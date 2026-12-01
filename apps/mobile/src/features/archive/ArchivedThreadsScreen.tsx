@@ -77,7 +77,7 @@ function ArchivedThreadsHeader(props: {
               title: gt({ context: "filter menu heading" })`Environment`,
               items: [
                 {
-                  id: "environment:all",
+                  id: "all-environments",
                   title: gt`All environments`,
                   selected: props.selectedEnvironmentId === null,
                   onPress: () => props.onEnvironmentChange(null),
