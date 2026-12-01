@@ -11,6 +11,13 @@
 /* bottega: Share the App runtime tokens with the shell. */
 @import "@t3tools/shared/bottega/tokens.css" layer(theme);
 
+/* Resizing changes this value every frame. Only width consumers opt into inheriting it. */
+@property --resizable-width {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 @custom-variant dark (&:is(.dark, .dark *));
 @custom-variant light (&:not(.dark, .dark *));
 /* Window Controls Overlay: active when Electron exposes native titlebar control geometry. */
