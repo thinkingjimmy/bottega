@@ -3620,9 +3620,10 @@ const make = Effect.gen(function* () {
       case "text":
         if (typeof message.text === "string" && message.text.length > 0) {
           // bottega: Keep the stream's existing per-frame limit on the host.
-          await session.send("Input.insertText", {
-            text: message.text.slice(0, PREVIEW_STREAM_MAX_TEXT_FRAME_LENGTH),
-          });
+          const text = message.text
+            .slice(0, PREVIEW_STREAM_MAX_TEXT_FRAME_LENGTH)
+            .replace(/[\uD800-\uDBFF]$/, "");
+          await session.send("Input.insertText", { text });
         }
         return;
       case "resize": {
