@@ -104,6 +104,7 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
 
   const highlightedEntry = entries.find((entry) => entry.id === highlightedId) ?? entries[0];
   const drawerRef = useRef<HTMLDivElement>(null);
+  const focusBeforeOpenRef = useRef<HTMLElement | null>(null);
 
   // bottega: The popover is portaled, so its trigger is scoped to the current composer form.
   const closeOnOutsidePointer = useEffectEvent((event: PointerEvent) => {
@@ -135,6 +136,8 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
       event.stopPropagation();
       if (isDrawerTarget) badge?.focus({ preventScroll: true });
       onClose();
+      const focusBeforeOpen = focusBeforeOpenRef.current;
+      if (focusBeforeOpen?.isConnected) focusBeforeOpen.focus({ preventScroll: true });
       return;
     }
     if (isBadgeTarget && event.key === "Tab" && !event.shiftKey) {
@@ -205,6 +208,10 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
     const drawer = drawerRef.current;
     const active = document.activeElement;
     if (!drawer || !active || active === document.body || drawer.contains(active)) return;
+    // StrictMode replays this effect after focus has moved, so keep the first opener.
+    if (active instanceof HTMLElement && !focusBeforeOpenRef.current) {
+      focusBeforeOpenRef.current = active;
+    }
     if (active.closest('[data-prompt-stash-badge="true"], [role="dialog"], [role="alertdialog"]')) {
       return;
     }
