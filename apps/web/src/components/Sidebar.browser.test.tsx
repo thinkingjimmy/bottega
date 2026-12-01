@@ -1036,3 +1036,47 @@ describe("sidebar thread card layout", () => {
     await expect.element(screen.getByText("Thread plain", { exact: true })).toBeInTheDocument();
   });
 });
+
+describe("sidebar folder row actions", () => {
+  it("offers snooze on an active thread row inside a boring sidebar folder", async () => {
+    using stack = new DisposableStack();
+    const style = document.createElement("style");
+    style.textContent = appCss;
+    document.head.append(style);
+    stack.defer(() => style.remove());
+    const previousSettings = getClientSettings();
+    stack.defer(() => __setClientSettingsForTests(previousSettings));
+    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, boringSidebarEnabled: true });
+
+    const activeProject = project("active");
+    const environmentId = activeProject.environmentId;
+    const thread = threadShell(activeProject.id, 0);
+    const serverConfig = {
+      environment: { capabilities: {} },
+    } as unknown as EnvironmentServerConfig;
+    vi.mocked(useServerConfigs).mockReturnValue(new Map([[environmentId, serverConfig]]));
+    vi.mocked(useProjects).mockReturnValue([activeProject]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([thread]);
+    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+    vi.mocked(useHandleNewThread).mockReturnValue({
+      activeDraftThread: null,
+      activeThread: null,
+      defaultProjectRef: { environmentId, projectId: activeProject.id },
+      defaultProjectFallbackReady: true,
+      handleNewThread: vi.fn().mockResolvedValue(null),
+      routeDraftId: null,
+      routeThreadRef: null,
+    });
+
+    await using screen = await render(
+      <SidebarProvider>
+        <div className="flex w-64 min-w-0 flex-col overflow-hidden">
+          <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+        </div>
+      </SidebarProvider>,
+    );
+    const row = screen.getByTestId("sidebar-row-folder").filter({ hasText: thread.title });
+    await expect.element(row.getByRole("button", { name: "Settle thread" })).toBeInTheDocument();
+    await expect.element(row.getByRole("button", { name: "Snooze thread" })).toBeInTheDocument();
+  });
+});
