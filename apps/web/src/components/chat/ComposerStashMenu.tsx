@@ -165,6 +165,7 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
     }
     if (event.key === "Enter") {
       if (isBadgeTarget) return;
+      if (event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) return;
       // Enter on a restore button follows the highlight, which can move without focus.
       if (
         isDrawerTarget &&
