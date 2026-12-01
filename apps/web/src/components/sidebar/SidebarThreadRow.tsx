@@ -1715,9 +1715,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       "inline-flex justify-end tabular-nums text-secondary-label transition-opacity",
                       hasRowActions &&
                         (props.boringSidebarEnabled
-                          ? "group-any-hover/sidebar-row:sr-only group-has-[:focus-visible]/sidebar-status-slot:sr-only"
-                          : "group-any-hover/sidebar-row:opacity-0 group-has-[:focus-visible]/sidebar-status-slot:opacity-0"),
-                      snoozeMenuOpen && (props.boringSidebarEnabled ? "sr-only" : "opacity-0"),
+                          ? "group-any-hover/sidebar-row:pointer-events-none group-any-hover/sidebar-row:sr-only group-has-[:focus-visible]/sidebar-status-slot:pointer-events-none group-has-[:focus-visible]/sidebar-status-slot:sr-only"
+                          : "group-any-hover/sidebar-row:pointer-events-none group-any-hover/sidebar-row:opacity-0 group-has-[:focus-visible]/sidebar-status-slot:pointer-events-none group-has-[:focus-visible]/sidebar-status-slot:opacity-0"),
+                      snoozeMenuOpen &&
+                        (props.boringSidebarEnabled
+                          ? "pointer-events-none sr-only"
+                          : "pointer-events-none opacity-0"),
                     )}
                   >
                     {pendingSync ? (
@@ -1762,7 +1765,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   {touchMenuButton || hasRowActions ? (
                     <span
                       className={cn(
-                        "pointer-events-none absolute inset-y-0 right-0 flex h-full items-center opacity-0 transition-opacity has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100 group-any-hover/sidebar-row:pointer-events-auto group-any-hover/sidebar-row:opacity-100",
+                        "pointer-events-none absolute inset-y-0 right-0 flex h-full items-center self-stretch opacity-0 transition-opacity has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100 group-any-hover/sidebar-row:pointer-events-auto group-any-hover/sidebar-row:opacity-100",
                         props.boringSidebarEnabled &&
                           "has-[:focus-visible]:static group-any-hover/sidebar-row:static",
                         snoozeMenuOpen && "pointer-events-auto static opacity-100",

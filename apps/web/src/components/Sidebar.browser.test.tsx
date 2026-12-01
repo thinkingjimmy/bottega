@@ -1078,5 +1078,16 @@ describe("sidebar folder row actions", () => {
     const row = screen.getByTestId("sidebar-row-folder").filter({ hasText: thread.title });
     await expect.element(row.getByRole("button", { name: "Settle thread" })).toBeInTheDocument();
     await expect.element(row.getByRole("button", { name: "Snooze thread" })).toBeInTheDocument();
+
+    // Hovered, the actions keep the slot's height and the hidden status label takes no clicks.
+    await userEvent.hover(row);
+    const settle = row.getByRole("button", { name: "Settle thread" }).element();
+    const actions = settle.parentElement;
+    const label = actions?.previousElementSibling;
+    expect(label && getComputedStyle(label).pointerEvents).toBe("none");
+    expect(actions?.getBoundingClientRect().height).toBe(24);
+    for (const name of ["Settle thread", "Snooze thread"]) {
+      expect(row.getByRole("button", { name }).element().getBoundingClientRect().height).toBe(20);
+    }
   });
 });
