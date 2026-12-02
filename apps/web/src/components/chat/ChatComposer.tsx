@@ -4277,6 +4277,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 <ComposerContextActionsContext value={composerContextActions}>
                   <ComposerPromptEditor
                     draftKey={composerDraftTargetKey}
+                    answeringQuestion={activePendingProgress !== null}
                     // bottega: Distinguish the inline editor from the visible bottom input.
                     ariaLabel={
                       onCancelMessageEdit
