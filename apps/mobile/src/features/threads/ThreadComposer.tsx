@@ -63,7 +63,7 @@ import {
 } from "../../state/use-composer-drafts";
 import { keptQueuedEditAttachments, type QueuedRunEdit } from "../../state/queued-run-edit";
 import type { ComposerDocumentAttachment } from "../../lib/composerContext";
-import { useProject, useVisibleThreadShells } from "../../state/entities";
+import { useProject, useProjects, useVisibleThreadShells } from "../../state/entities";
 import { useMentionableEnvironments } from "../../state/environments";
 import { useLinkedEnvironments } from "../../state/peerLinks";
 import { useEnvironmentScopeDenied } from "../../state/session";
@@ -285,6 +285,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
   const messages = useMessages();
   const composerProject = scopeProjectRef(props.environmentId, props.selectedThread.projectId);
   const project = useProject(composerProject);
+  const projects = useProjects();
   const theme = useUniwindTheme();
   const navigation = useNavigation();
   const foregroundColor = theme["--color-foreground"];
@@ -471,6 +472,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
   const sketchAvailable =
     !props.hidden && (props.canOperateThread || props.connectionState !== "connected");
   const composerMenu = useComposerCommandMenu({
+    projects,
     draftMessage: draftMessage,
     ownerKey: composerDraftKey,
     environmentId: props.environmentId,
