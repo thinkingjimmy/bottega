@@ -66,6 +66,7 @@ export function DraftThreadHeader(props: {
       environmentLabel={props.environmentLabel}
       onOpenDraftBranches={props.onOpenBranches}
       hasThreadCwd={props.cwd !== null}
+      cwd={props.cwd}
       inspectorMode={null}
       onOpenFilesInspector={openFiles}
       gitControls={{
