@@ -657,6 +657,9 @@ function withDescription(title: string, description: string | undefined) {
   return description ? { title, description } : { title };
 }
 
+const COMMIT_INDEX_SYNC_FAILED_DESCRIPTION =
+  "Git could not update its index after the commit. Check git status before your next commit.";
+
 function summarizeGitActionResult(
   result: Pick<GitRunStackedActionResult, "commit" | "push" | "pr">,
   terms: ChangeRequestTerminology,
@@ -2826,7 +2829,7 @@ export const make = Effect.gen(function* () {
     if (!committed) {
       return { status: "skipped_no_changes" as const };
     }
-    const { commitSha } = committed;
+    const { commitSha, indexSyncFailed = false } = committed;
     if (currentHookName !== null) {
       yield* emit({
         kind: "hook_finished",
@@ -2840,6 +2843,7 @@ export const make = Effect.gen(function* () {
       status: "created" as const,
       commitSha,
       subject: suggestion.subject,
+      indexSyncFailed,
     };
   });
 
@@ -4394,7 +4398,7 @@ export const make = Effect.gen(function* () {
           );
         }
 
-        const commit = commitAction
+        const commitStep = commitAction
           ? yield* Ref.set(currentPhase, Option.some("commit")).pipe(
               Effect.flatMap(() =>
                 runCommitStep(
@@ -4412,6 +4416,7 @@ export const make = Effect.gen(function* () {
               ),
             )
           : { status: "skipped_not_requested" as const };
+        const { indexSyncFailed, ...commit } = { indexSyncFailed: false, ...commitStep };
 
         const push = wantsPush
           ? yield* progress
@@ -4450,13 +4455,16 @@ export const make = Effect.gen(function* () {
               )
           : { status: "skipped_not_requested" as const };
 
-        const toast = yield* buildCompletionToast(input.cwd, {
+        const completionToast = yield* buildCompletionToast(input.cwd, {
           action: input.action,
           branch: branchStep,
           commit,
           push,
           pr,
         });
+        const toast = indexSyncFailed
+          ? { ...completionToast, description: COMMIT_INDEX_SYNC_FAILED_DESCRIPTION }
+          : completionToast;
 
         const result = {
           action: input.action,
