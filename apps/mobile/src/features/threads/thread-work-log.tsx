@@ -64,6 +64,7 @@ import {
   type RunId,
   type ScopedThreadRef,
   type ThreadId,
+  MessageId,
   type ToolActivityIcon,
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
@@ -487,7 +488,11 @@ export function collapsedWorkLogHeight(
 }
 
 // bottega: Proposed plans use the message palette and thinking uses the activity palette.
-export type WorkLogMarkdownRenderer = (text: string, kind: "reasoning" | "plan") => ReactNode;
+export type WorkLogMarkdownRenderer = (
+  text: string,
+  kind: "reasoning" | "plan",
+  sourceId?: MessageId,
+) => ReactNode;
 
 interface ThreadWorkLogProps {
   readonly continuesWorkLog?: boolean | undefined;
@@ -572,7 +577,7 @@ export function ThreadWorkLog(props: ThreadWorkLogProps) {
         environmentId={props.environmentId}
         workspaceRoot={props.workspaceRoot}
         markdown={plan.markdown}
-        renderMarkdown={(text) => props.renderWorkMarkdown(text, "plan")}
+        renderMarkdown={(text) => props.renderWorkMarkdown(text, "plan", MessageId.make(plan.id))}
       />
     );
   }
