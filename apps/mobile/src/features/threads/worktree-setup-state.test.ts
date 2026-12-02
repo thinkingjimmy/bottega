@@ -12,6 +12,7 @@ import { appendPendingThreadMessages } from "./pending-thread-feed";
 import {
   resolveWorktreeSetupAnchorIndex,
   resolveWorktreeSetupSnapshot,
+  worktreeSetupCardMode,
 } from "./worktree-setup-state";
 
 const threadId = ThreadId.make("setup-thread");
@@ -197,6 +198,12 @@ describe("mobile worktree setup handoff", () => {
     expect(resolveWorktreeSetupAnchorIndex(feed, settled("2026-09-17T00:02:00.000Z"))).toBe(3);
     expect(resolveWorktreeSetupAnchorIndex(feed, settled("2026-09-17T00:00:30.000Z"))).toBe(0);
     expect(resolveWorktreeSetupAnchorIndex(feed, null)).toBe(0);
+  });
+
+  it("keeps handed-off running setup in view when no Working fold carries its chip", () => {
+    expect(worktreeSetupCardMode(running, true, true)).toBeNull();
+    expect(worktreeSetupCardMode(running, true, false)).toBe("card");
+    expect(worktreeSetupCardMode({ ...running, phase: "done" }, true, false)).toBeNull();
   });
   it("does not carry a previous thread's progress across navigation", () => {
     const otherId = ThreadId.make("other-thread");
