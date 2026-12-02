@@ -282,6 +282,7 @@ export const make = Effect.gen(function* () {
       threadPullRequestLinking: true,
       serverResolvedCommandContext: true,
       threadStop: true,
+      threadWorkspaceMoves: true,
       // bottega: Codex tracks individual terminals across foreground turns.
       backgroundCommandStop: ["codex"],
       ...(hostPlatform === "win32" ? {} : { localServerStop: true }),
