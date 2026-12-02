@@ -38,8 +38,8 @@ export function MicrophonePicker({
   const gt = useGT();
   const selected = devices.find(({ deviceId }) => deviceId === value);
   const selection = value === "" ? SYSTEM_DEFAULT : value;
-  const systemDefault = gt("System default");
-  const unavailable = gt("Selected microphone (Unavailable)");
+  const systemDefault = gt`System default`;
+  const unavailable = gt`Selected microphone (Unavailable)`;
   const displayName =
     value === null ? label : value ? (selected?.label ?? unavailable) : systemDefault;
 

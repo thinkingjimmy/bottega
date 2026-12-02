@@ -110,7 +110,7 @@ export function AccessConfirmation({
               disabled={busy}
               onClick={() => void confirm()}
             >
-              {busy ? gt("Working…") : request.action}
+              {busy ? gt`Working…` : request.action}
             </Button>
           </AlertDialogFooter>
         </AlertDialogPopup>
@@ -133,7 +133,7 @@ function useAccessMutation(host: SharingHost) {
     if (!isAtomCommandInterrupted(result)) {
       toastManager.add({
         type: "error",
-        title: gt("Could not update device access"),
+        title: gt`Could not update device access`,
         description: thrownErrorMessage(squashAtomCommandFailure(result), m) ?? undefined,
       });
     }
@@ -163,9 +163,9 @@ function RowIcon({ children }: { readonly children: ReactNode }) {
 function useMethodLabels() {
   const gt = useGT();
   return {
-    connect: gt("Through account"),
-    wifi: gt("Same Wi-Fi"),
-    app: gt("Local app"),
+    connect: gt`Through account`,
+    wifi: gt`Same Wi-Fi`,
+    app: gt`Local app`,
     ssh: "SSH",
   };
 }
@@ -221,7 +221,7 @@ export function DeviceRow({
   function requestRevoke() {
     const environmentId = host.environmentId;
     if (!environmentId) return;
-    const title = gt("Remove {name}?", { name });
+    const title = gt`Remove ${{ name }}?`;
     const run = () =>
       device.kind === "account"
         ? mutate(() =>
@@ -245,11 +245,9 @@ export function DeviceRow({
       title,
       description:
         device.method === "connect"
-          ? gt(
-              "It disconnects right away. If it signs in to the same account again, you approve it again.",
-            )
-          : gt("It disconnects right away. It needs a new pairing code to connect again."),
-      action: gt("Remove"),
+          ? gt`It disconnects right away. If it signs in to the same account again, you approve it again.`
+          : gt`It disconnects right away. It needs a new pairing code to connect again.`,
+      action: gt`Remove`,
       run,
     });
   }
@@ -344,14 +342,14 @@ export function ComputerRow({
   const online = row.entry.enabled && row.connection.phase === "connected" && !awaiting;
   const detail = row.entry.enabled && !online ? connectionErrorText(row.connection, m) : null;
   const status = !row.entry.enabled
-    ? gt("Switched off")
+    ? gt`Switched off`
     : awaiting
-      ? gt("Waiting for approval on that computer")
+      ? gt`Waiting for approval on that computer`
       : online
-        ? gt("Online")
+        ? gt`Online`
         : row.connection.phase === "connecting" || row.connection.phase === "reconnecting"
-          ? gt("Connecting…")
-          : gt("Offline");
+          ? gt`Connecting…`
+          : gt`Offline`;
 
   async function toggle() {
     setChanging(true);
@@ -407,7 +405,7 @@ export function ComputerRow({
         <Menu>
           <MenuTrigger
             render={<Button size="icon-sm" variant="ghost-muted" />}
-            aria-label={gt("More actions for {computer}", { computer: row.label })}
+            aria-label={gt`More actions for ${{ computer: row.label }}`}
           >
             <EllipsisIcon aria-hidden />
           </MenuTrigger>
@@ -419,23 +417,19 @@ export function ComputerRow({
             <MenuItem disabled={changing} onClick={() => void toggle()}>
               <PowerIcon aria-hidden />
               {row.entry.enabled
-                ? gt("Switch off", { $context: "computer connection lifecycle" })
-                : gt("Switch on", { $context: "computer connection lifecycle" })}
+                ? gt({ context: "computer connection lifecycle" })`Switch off`
+                : gt({ context: "computer connection lifecycle" })`Switch on`}
             </MenuItem>
             <MenuSeparator />
             <MenuItem
               variant="destructive"
               onClick={() =>
                 setConfirmation({
-                  title: gt("Remove {computer}?", { computer: row.label }),
+                  title: gt`Remove ${{ computer: row.label }}?`,
                   description: row.relayManaged
-                    ? gt(
-                        "This computer forgets the connection. You can connect again while it stays on your account.",
-                      )
-                    : gt(
-                        "This computer forgets the connection. Connecting again needs a new pairing code.",
-                      ),
-                  action: gt("Remove"),
+                    ? gt`This computer forgets the connection. You can connect again while it stays on your account.`
+                    : gt`This computer forgets the connection. Connecting again needs a new pairing code.`,
+                  action: gt`Remove`,
                   run: async () => (await remove(row.environmentId))._tag === "Success",
                 })
               }
@@ -466,7 +460,7 @@ function CodeCells({ code }: { readonly code: string }) {
   return (
     <div
       role="img"
-      aria-label={gt("Verification code {code}", { code })}
+      aria-label={gt`Verification code ${{ code }}`}
       className="flex items-center gap-2.5"
     >
       {groups.map((group) => (
@@ -523,7 +517,7 @@ export function ApprovalBlock({
           }}
         >
           <CheckIcon aria-hidden />
-          {gt("Approve {device}", { device: name })}
+          {gt`Approve ${{ device: name }}`}
         </Button>
         <Button
           size="lg"
@@ -543,12 +537,7 @@ export function ApprovalBlock({
     return (
       <>
         <p className="text-muted-foreground">
-          {gt(
-            "{device} wants to control this computer. First check that its screen shows this code:",
-            {
-              device: name,
-            },
-          )}
+          {gt`${{ device: name }} wants to control this computer. First check that its screen shows this code:`}
         </p>
         {stack}
       </>
@@ -562,7 +551,7 @@ export function ApprovalBlock({
         </RowIcon>
         <div className="grid min-w-0">
           <p className="text-sm font-medium">
-            {gt("{device} wants to control this computer", { device: name })}
+            {gt`${{ device: name }} wants to control this computer`}
           </p>
           <p className="text-xs text-muted-foreground">
             <T>Through your account. Approve only if its screen shows the same code.</T>

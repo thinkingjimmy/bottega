@@ -16,10 +16,10 @@ import {
   collectComposerContextReferences,
   toKindScopedComposerContextId,
 } from "@t3tools/shared/composerContextReferences";
-import { msg } from "gt-i18n";
+import { msg, type M, type Msg } from "gt-i18n";
 
 export const composerCreationCommands = {
-  "create-app": { command: "app", label: msg("App", { $context: "composer creation menu" }) },
+  "create-app": { command: "app", label: msg({ context: "composer creation menu" })`App` },
   "design-options": { command: "design", label: msg("Design") },
   "open-artifact-create-slides": { command: "slides", label: msg("Slides") },
   "open-artifact-create-docs": { command: "doc", label: msg("Document") },
@@ -29,10 +29,10 @@ export const composerCreationCommands = {
   "open-artifact-create-design-system": { command: "design-system", label: msg("Design system") },
   "open-artifact-create-motion": {
     command: "motion",
-    label: msg("Motion", { $context: "animated artifact type" }),
+    label: msg({ context: "animated artifact type" })`Motion`,
   },
   "use-base": { command: "base", label: msg("Base record") },
-} satisfies Record<BottegaComposerSkillId, { command: string; label: string }>;
+} satisfies Record<BottegaComposerSkillId, { command: string; label: string | Msg }>;
 
 type ComposerSlashAction =
   | { readonly kind: "attach" }
@@ -65,7 +65,7 @@ function slashActionItem(
 
 export function buildComposerSlashActions(
   draft: { prompt: string; canAttach: boolean; canSketch: boolean; canCreate: boolean },
-  resolve: (message: string) => string,
+  resolve: M,
 ): ComposerSlashActionItem[] {
   const actions: ComposerSlashActionItem[] = [];
   if (draft.canAttach) {

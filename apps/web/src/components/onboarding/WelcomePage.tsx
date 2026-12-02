@@ -32,7 +32,7 @@ import {
 import { Link, useBlocker } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
 import { CheckIcon, ChevronDownIcon, FolderIcon, SmartphoneIcon, TerminalIcon } from "lucide-react";
-import { msg, T, useGT, useLocale, useMessages, Var } from "gt-react";
+import { msg, T, useGT, useLocale, useMessages, Var, plural, part } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 
 // bottega: Setup is a two-step scene with a product preview.
@@ -145,7 +145,7 @@ export function WelcomePage({
   const gt = useGT();
   const label =
     environments.find((environment) => environment.environmentId === environmentId)?.label ??
-    gt("this computer");
+    gt`this computer`;
   const welcomeAgents = useWelcomeAgents(environmentId);
   const agentReady = welcomeAgents.readyCount > 0;
   // The phone and `t3` on PATH belong to the primary computer, so only it offers them.
@@ -191,8 +191,8 @@ export function WelcomePage({
       toastManager.add({
         id: "welcome-finishing",
         type: "info",
-        title: gt("Finishing setup"),
-        description: gt("One moment."),
+        title: gt`Finishing setup`,
+        description: gt`One moment.`,
       });
       return true;
     },
@@ -230,17 +230,14 @@ export function WelcomePage({
         if (importWarning) {
           toastManager.add({
             type: "warning",
-            title: gt("Some history was not imported"),
+            title: gt`Some history was not imported`,
             description: importWarning,
             timeout: 0,
           });
         } else if (importedThreadCount > 0) {
           toastManager.add({
             type: "success",
-            title: gt(
-              "{count, plural, one {Imported {count} thread} other {Imported {count} threads}}",
-              { count: importedThreadCount },
-            ),
+            title: gt`${plural({ count: importedThreadCount }, { one: part`Imported ${{ count: importedThreadCount }} thread`, other: part`Imported ${{ count: importedThreadCount }} threads` })}`,
           });
         }
         return true;
@@ -249,8 +246,8 @@ export function WelcomePage({
         holdPageRef.current = false;
         const errorToast = {
           type: "error",
-          title: gt("Could not finish setup"),
-          description: gt("Your settings could not be saved. Try again."),
+          title: gt`Could not finish setup`,
+          description: gt`Your settings could not be saved. Try again.`,
         } as const;
         if (completionErrorToastIdRef.current === null) {
           completionErrorToastIdRef.current = toastManager.add(errorToast);
@@ -312,16 +309,13 @@ export function WelcomePage({
   const importSourcesLabel = importSources.label;
   const startLabel = isImporting
     ? selected.length > 0
-      ? gt("Importing…")
-      : gt("Starting…")
+      ? gt`Importing…`
+      : gt`Starting…`
     : newCount > 0
-      ? gt(
-          "{count, plural, one {Import {count} project and start} other {Import {count} projects and start}}",
-          { count: newCount },
-        )
+      ? gt`${plural({ count: newCount }, { one: part`Import ${{ count: newCount }} project and start`, other: part`Import ${{ count: newCount }} projects and start` })}`
       : selected.length > 0
-        ? gt("Import threads and start")
-        : gt("Start", { $context: "verb, finishes setup" });
+        ? gt`Import threads and start`
+        : gt({ context: "verb, finishes setup" })`Start`;
   const advance = hasProjectsStep ? () => setChosenStep("projects") : start;
   // bottega: The App path stays available on the last step after setting up an agent, unless the
   // product hides it.
@@ -352,7 +346,7 @@ export function WelcomePage({
 
   return (
     <SidebarInset
-      {...workspaceAreaProps("home", 1, gt("Welcome"))}
+      {...workspaceAreaProps("home", 1, gt`Welcome`)}
       role="main"
       // bottega: Clip, so nothing can scroll the welcome page out of reach.
       className="h-dvh min-h-0 overflow-clip overscroll-y-none"
@@ -380,25 +374,19 @@ export function WelcomePage({
                   </span>
                   .
                 </T>{" "}
-                {gt("Bottega runs the coding agents you already use. You need one to start.")}
+                {gt`Bottega runs the coding agents you already use. You need one to start.`}
               </p>
             </>
           ) : (
             <>
               {/* Trimmed to the cap height, so the title meets the preview window's top edge. */}
               <h1 className="text-3xl leading-8.5 font-semibold tracking-tight text-foreground [text-box:trim-both_cap_alphabetic]">
-                {gt("Bring your projects along")}
+                {gt`Bring your projects along`}
               </h1>
               <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
                 {scanRequested
-                  ? gt(
-                      "Pick the projects to bring from your {sources} history. Their threads come with them.",
-                      { sources: importSourcesLabel },
-                    )
-                  : gt(
-                      "Bottega can read your {sources} session history to find the folders you worked in, and their git remotes. Their threads come with them.",
-                      { sources: importSourcesLabel },
-                    )}
+                  ? gt`Pick the projects to bring from your ${{ sources: importSourcesLabel }} history. Their threads come with them.`
+                  : gt`Bottega can read your ${{ sources: importSourcesLabel }} session history to find the folders you worked in, and their git remotes. Their threads come with them.`}
               </p>
             </>
           )
@@ -453,11 +441,7 @@ export function WelcomePage({
                   disabled={isImporting}
                   onClick={advance}
                 >
-                  {hasProjectsStep ? (
-                    gt("Continue without an agent")
-                  ) : (
-                    <T>Start without an agent</T>
-                  )}
+                  {hasProjectsStep ? gt`Continue without an agent` : <T>Start without an agent</T>}
                 </Button>
               )}
               <span className="flex-1" />
@@ -466,7 +450,7 @@ export function WelcomePage({
                 disabled={!agentReady || isImporting}
                 onClick={advance}
               >
-                {hasProjectsStep ? gt("Continue") : startLabel}
+                {hasProjectsStep ? gt`Continue` : startLabel}
               </Button>
               {hasProjectsStep ? null : firstApp}
             </>
@@ -478,7 +462,7 @@ export function WelcomePage({
                 disabled={isImporting}
                 onClick={() => setChosenStep("agents")}
               >
-                {gt("Back")}
+                {gt`Back`}
               </Button>
               <span className="flex-1" />
               {scanRequested ? (
@@ -730,7 +714,7 @@ function AgentsSection({
         const cause = squashAtomCommandFailure(result);
         toastManager.add({
           type: "error",
-          title: gt("Could not turn on {agent}", { agent: agentName(provider) }),
+          title: gt`Could not turn on ${{ agent: agentName(provider) }}`,
           ...(cause instanceof Error ? { description: cause.message } : {}),
         });
       }
@@ -748,7 +732,7 @@ function AgentsSection({
       <Button
         size="xs"
         variant="outline"
-        aria-label={gt("{action}: {agent}", { action: actionLabel, agent: name })}
+        aria-label={gt`${{ action: actionLabel }}: ${{ agent: name }}`}
         render={
           <Link
             to="/settings/providers"
@@ -764,7 +748,7 @@ function AgentsSection({
         <Button
           size="xs"
           variant="outline"
-          aria-label={gt("Turn on: {agent}", { agent: name })}
+          aria-label={gt`Turn on: ${{ agent: name }}`}
           disabled={!canManageProviders || serverConfig === null}
           onClick={() => void turnOn(provider)}
         >
@@ -774,14 +758,14 @@ function AgentsSection({
     }
     // Settings updates a broken CLI the way it was installed, including a custom binary path.
     if (isBrokenVersion(provider))
-      return settingsAction(gt("Update", { $context: "verb, updates an agent CLI" }));
+      return settingsAction(gt({ context: "verb, updates an agent CLI" })`Update`);
     if (serverConfig !== null && codexNeedsSetup(provider, serverConfig.settings)) {
       const open = codexSetupId === provider.instanceId;
       return (
         <Button
           size="xs"
           variant="outline"
-          aria-label={gt("Set up: {agent}", { agent: name })}
+          aria-label={gt`Set up: ${{ agent: name }}`}
           aria-expanded={open}
           onClick={() => setCodexSetupId(open ? null : provider.instanceId)}
         >
@@ -804,7 +788,7 @@ function AgentsSection({
       );
     }
     return settingsAction(
-      state === "signIn" ? gt("Sign in") : state === "attention" ? gt("Details") : gt("Set up"),
+      state === "signIn" ? gt`Sign in` : state === "attention" ? gt`Details` : gt`Set up`,
     );
   };
 
@@ -814,7 +798,7 @@ function AgentsSection({
       (provider) =>
         needsInstallOrSignIn(provider) || codexNeedsSetup(provider, serverConfig?.settings),
     )
-      ? gt("This connection cannot control terminals.")
+      ? gt`This connection cannot control terminals.`
       : null,
     !canManageProviders &&
     (acpAllowed ||
@@ -822,7 +806,7 @@ function AgentsSection({
         (provider) =>
           stateOf(provider) === "disabled" || codexNeedsSetup(provider, serverConfig?.settings),
       ))
-      ? gt("This connection cannot manage agents.")
+      ? gt`This connection cannot manage agents.`
       : null,
   ].filter((note) => note !== null);
 
@@ -867,7 +851,7 @@ function AgentsSection({
           cwd={terminalSession.cwd}
           command={terminalSession.command}
           keybindings={terminalSession.keybindings}
-          label={gt("Install {agent}", { agent: terminalSession.driver })}
+          label={gt`Install ${{ agent: terminalSession.driver }}`}
           onCommandFinished={() =>
             void refreshProviders({
               environmentId,
@@ -900,7 +884,7 @@ function AgentsSection({
     }
   };
   if (found.length > 0) {
-    rows.push(<AgentGroupLabel key="label:found">{gt("On this computer")}</AgentGroupLabel>);
+    rows.push(<AgentGroupLabel key="label:found">{gt`On this computer`}</AgentGroupLabel>);
     for (const provider of found) pushRow(provider, false);
   }
   for (const note of notes) {
@@ -913,7 +897,7 @@ function AgentsSection({
   if (available.length > 0 || acpAllowed) {
     rows.push(
       <AgentGroupLabel key="label:available">
-        {found.length > 0 ? gt("You can add") : gt("Set up an agent")}
+        {found.length > 0 ? gt`You can add` : gt`Set up an agent`}
       </AgentGroupLabel>,
     );
   }
@@ -938,11 +922,8 @@ function AgentsSection({
           <>
             <span>
               {readyCount === 0
-                ? gt("Set up one agent to start.")
-                : gt("{ready} ready, {more} more you can add", {
-                    ready: readyCount,
-                    more: available.length,
-                  })}
+                ? gt`Set up one agent to start.`
+                : gt`${{ ready: readyCount }} ready, ${{ more: available.length }} more you can add`}
             </span>
             {/* bottega: The label, not the button box, lines up with the rows' right edge. */}
             <Button
@@ -951,7 +932,7 @@ function AgentsSection({
               className="-mr-2"
               onClick={() => void refreshProviders({ environmentId, input: {} })}
             >
-              {gt("Check again")}
+              {gt`Check again`}
             </Button>
           </>
         )}
@@ -986,7 +967,7 @@ function AgentsSection({
                       )}
                     />
                   </RowIcon>
-                  {showMore ? gt("Show fewer") : gt("Show {count} more", { count: hiddenCount })}
+                  {showMore ? gt`Show fewer` : gt`Show ${{ count: hiddenCount }} more`}
                 </button>
               ) : null}
               {acpAllowed && hiddenCount === 0 ? (
@@ -1067,7 +1048,7 @@ function useProjectHistoryFind(environmentId: EnvironmentId) {
     );
     // Discovery goes ahead either way; Usage asks again for any agent that did not save.
     if (results.some((result) => result._tag === "Failure" && !isAtomCommandInterrupted(result))) {
-      toastManager.add({ type: "error", title: gt("Could not save usage access") });
+      toastManager.add({ type: "error", title: gt`Could not save usage access` });
     }
   };
   return { includeUsage, setIncludeUsage, usageCheckboxId, find, importSourceCount };
@@ -1120,7 +1101,7 @@ function ProjectsSection({
         role="alert"
         className="mx-2.5 flex min-h-10 items-center justify-between gap-3 text-sm text-muted-foreground"
       >
-        <span>{gt("Could not check projects. {error}", { error: scan.error })}</span>
+        <span>{gt`Could not check projects. ${{ error: scan.error }}`}</span>
         {retry}
       </div>
     );
@@ -1148,7 +1129,7 @@ function ProjectsSection({
         {/* bottega: The same 8px inset as each row, so all checkboxes share one column. */}
         <label className="flex items-center gap-3 px-2 text-xs text-muted-foreground">
           <Checkbox
-            aria-label={gt("Select all projects")}
+            aria-label={gt`Select all projects`}
             checked={canWrite && selected.length === candidates.length}
             indeterminate={canWrite && selected.length > 0 && selected.length < candidates.length}
             disabled={isImporting || !canWrite}
@@ -1158,10 +1139,7 @@ function ProjectsSection({
             }}
           />
           <span role="status" className="tabular-nums">
-            {gt(
-              "{selected, plural, one {{selected} of {total} selected} other {{selected} of {total} selected}}",
-              { selected: selected.length, total: candidates.length },
-            )}
+            {gt`${plural({ selected: selected.length }, { one: part`${{ selected: selected.length }} of ${{ total: candidates.length }} selected`, other: part`${{ selected: selected.length }} of ${{ total: candidates.length }} selected` })}`}
           </span>
         </label>
         {canWrite && !suggested ? (
@@ -1171,7 +1149,7 @@ function ProjectsSection({
             disabled={isImporting}
             onClick={() => setSelectedKeys(new Set(defaultKeys))}
           >
-            {gt("Use suggested")}
+            {gt`Use suggested`}
           </Button>
         ) : null}
       </div>
@@ -1196,7 +1174,7 @@ function ProjectsSection({
           role="alert"
           className="mx-2.5 flex shrink-0 items-center justify-between gap-3 pt-2 text-sm text-muted-foreground"
         >
-          <span>{gt("Could not check projects again. {error}", { error: scan.error })}</span>
+          <span>{gt`Could not check projects again. ${{ error: scan.error }}`}</span>
           {retry}
         </div>
       ) : null}
@@ -1211,7 +1189,7 @@ function PhoneSection({ environmentId }: { readonly environmentId: EnvironmentId
   const gt = useGT();
   const [open, setOpen] = useState(false);
   return (
-    <WelcomeSection title={gt("Phone")}>
+    <WelcomeSection title={gt`Phone`}>
       <Collapsible open={open} onOpenChange={setOpen}>
         <div className="flex min-h-10 items-center gap-3 py-1">
           <RowIcon>
@@ -1221,7 +1199,7 @@ function PhoneSection({ environmentId }: { readonly environmentId: EnvironmentId
             <T>Use Bottega on your phone</T>
           </span>
           <CollapsibleTrigger render={<Button variant="ghost-muted" size="xs" />}>
-            {open ? gt("Hide") : gt("Set up")}
+            {open ? gt`Hide` : gt`Set up`}
             <ChevronDownIcon className={cn("size-3.5", open && "rotate-180")} />
           </CollapsibleTrigger>
         </div>
@@ -1244,7 +1222,7 @@ function PhoneSection({ environmentId }: { readonly environmentId: EnvironmentId
                 size={124}
                 level="M"
                 marginSize={2}
-                title={gt("Bottega app for iPhone and Android")}
+                title={gt`Bottega app for iPhone and Android`}
               />
             </div>
           </div>
@@ -1304,7 +1282,7 @@ function PhoneConnectLink({ environmentId }: { readonly environmentId: Environme
         <p className="text-sm text-foreground">
           <T>Could not check Bottega Connect.</T>
         </p>
-        {settingsLink(gt("Check Bottega Connect"))}
+        {settingsLink(gt`Check Bottega Connect`)}
       </>
     );
   }
@@ -1329,10 +1307,10 @@ function PhoneConnectLink({ environmentId }: { readonly environmentId: Environme
       <>
         <p className="text-sm text-foreground">
           {shared
-            ? gt("Bottega Connect is on, but the app cannot reach this computer.")
-            : gt("Signed in. Share this computer so the app can reach it.")}
+            ? gt`Bottega Connect is on, but the app cannot reach this computer.`
+            : gt`Signed in. Share this computer so the app can reach it.`}
         </p>
-        {settingsLink(shared ? gt("Check Bottega Connect") : gt("Set up Bottega Connect"))}
+        {settingsLink(shared ? gt`Check Bottega Connect` : gt`Set up Bottega Connect`)}
       </>
     );
   }
@@ -1396,7 +1374,7 @@ function OnboardingCodexSetup({
           const cause = squashAtomCommandFailure(result);
           toastManager.add({
             type: "error",
-            title: gt("Could not save Codex setup"),
+            title: gt`Could not save Codex setup`,
             ...(cause instanceof Error ? { description: cause.message } : {}),
           });
         }
@@ -1430,12 +1408,12 @@ function TerminalAction({
   readonly onClick: () => void;
 }) {
   const gt = useGT();
-  const label = signIn ? gt("Sign in") : gt("Install");
+  const label = signIn ? gt`Sign in` : gt`Install`;
   return (
     <Button
       size="xs"
       variant="outline"
-      aria-label={gt("{action}: {agent}", { action: label, agent: name })}
+      aria-label={gt`${{ action: label }}: ${{ agent: name }}`}
       disabled={disabled}
       onClick={onClick}
     >
@@ -1468,7 +1446,7 @@ function AgentRow({
     state === "install"
       ? isInstallableDriver(provider.driver)
         ? null
-        : gt("Not installed")
+        : gt`Not installed`
       : compact || state === "ready" || state === "checking"
         ? null
         : state === "attention"
@@ -1762,25 +1740,13 @@ function useProjectImport({
     const importedThreadCount = importedThreadTotal();
     if (importedProjectsCount < selection.length) {
       if (importedThreadCount > 0 && skippedThreadCount > 0) {
-        importWarningRef.current = `${gt(
-          "{count, plural, one {Imported {count} thread.} other {Imported {count} threads.}}",
-          { count: importedThreadCount },
-        )} ${gt(
-          "{count, plural, one {{count} thread could not be imported.} other {{count} threads could not be imported.}}",
-          { count: skippedThreadCount },
-        )}`;
+        importWarningRef.current = `${gt`${plural({ count: importedThreadCount }, { one: part`Imported ${{ count: importedThreadCount }} thread.`, other: part`Imported ${{ count: importedThreadCount }} threads.` })}`} ${gt`${plural({ count: skippedThreadCount }, { one: part`${{ count: skippedThreadCount }} thread could not be imported.`, other: part`${{ count: skippedThreadCount }} threads could not be imported.` })}`}`;
       } else if (skippedThreadCount > 0) {
-        importWarningRef.current = gt(
-          "{count, plural, one {{count} thread could not be imported.} other {{count} threads could not be imported.}}",
-          { count: skippedThreadCount },
-        );
+        importWarningRef.current = gt`${plural({ count: skippedThreadCount }, { one: part`${{ count: skippedThreadCount }} thread could not be imported.`, other: part`${{ count: skippedThreadCount }} threads could not be imported.` })}`;
       } else if (importedThreadCount > 0) {
-        importWarningRef.current = gt(
-          "{count, plural, one {Imported {count} thread. Some thread history could not be imported.} other {Imported {count} threads. Some thread history could not be imported.}}",
-          { count: importedThreadCount },
-        );
+        importWarningRef.current = gt`${plural({ count: importedThreadCount }, { one: part`Imported ${{ count: importedThreadCount }} thread. Some thread history could not be imported.`, other: part`Imported ${{ count: importedThreadCount }} threads. Some thread history could not be imported.` })}`;
       } else {
-        importWarningRef.current = gt("Could not import thread history.");
+        importWarningRef.current = gt`Could not import thread history.`;
       }
     }
     finishAfterImport();
@@ -1840,8 +1806,8 @@ function ImportCandidateList({
         <div className="mt-1 border-t border-dashed border-border pt-1">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-2 pt-2.5 pb-1 text-xs">
             <FolderIcon className="size-3.5 text-muted-foreground" />
-            <span className="text-foreground">{gt("Folders without git")}</span>
-            <span className="text-muted-foreground">{gt("They still bring their threads.")}</span>
+            <span className="text-foreground">{gt`Folders without git`}</span>
+            <span className="text-muted-foreground">{gt`They still bring their threads.`}</span>
           </p>
           {other.map((candidate) => (
             <ImportCandidateRow
@@ -1900,9 +1866,7 @@ function ImportRepositoryGroup({
               {repositoryName(group.label)}
             </span>
             <span className="shrink-0 rounded-full border border-border px-1.5 text-2xs text-muted-foreground">
-              {gt("{count, plural, one {{count} checkout} other {{count} checkouts}}", {
-                count: group.candidates.length,
-              })}
+              {gt`${plural({ count: group.candidates.length }, { one: part`${{ count: group.candidates.length }} checkout`, other: part`${{ count: group.candidates.length }} checkouts` })}`}
             </span>
             <ImportRowAge lastActiveAt={group.lastActiveAt} />
           </span>
@@ -2023,7 +1987,7 @@ function ImportRowAge({ lastActiveAt }: { readonly lastActiveAt: string | null }
   if (relative === null) return null;
   return (
     <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">
-      {relative.suffix === null ? gt("now", { $context: "relative time" }) : relative.value}
+      {relative.suffix === null ? gt({ context: "relative time" })`now` : relative.value}
     </span>
   );
 }
@@ -2049,7 +2013,7 @@ function ImportRowMeta({
             />
           </span>
         ))}
-      {gt("{count, plural, one {{count} thread} other {{count} threads}}", { count: threadCount })}
+      {gt`${plural({ count: threadCount }, { one: part`${{ count: threadCount }} thread`, other: part`${{ count: threadCount }} threads` })}`}
     </span>
   );
 }

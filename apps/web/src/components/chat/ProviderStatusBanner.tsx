@@ -120,9 +120,7 @@ export function getProviderStatusMessage(
   const providerName = status.displayName?.trim() || formatProviderDriverKindLabel(status.driver);
   if (!status.installed && hasProviderSetup(status)) {
     return resolve(
-      msg("Open provider setup to install {provider} on this environment.", {
-        provider: formatProviderDriverKindLabel(status.driver),
-      }),
+      msg`Open provider setup to install ${{ provider: formatProviderDriverKindLabel(status.driver) }} on this environment.`,
     );
   }
   if (status.auth.status === "unauthenticated") {
@@ -136,8 +134,8 @@ export function getProviderStatusMessage(
   return status.status === "ready"
     ? resolve(msg("No models are available for this provider."))
     : status.status === "error"
-      ? resolve(msg("{provider} provider is unavailable.", { provider: providerName }))
-      : resolve(msg("{provider} provider has limited availability.", { provider: providerName }));
+      ? resolve(msg`${{ provider: providerName }} provider is unavailable.`)
+      : resolve(msg`${{ provider: providerName }} provider has limited availability.`);
 }
 
 export const ProviderStatusBanner = memo(function ProviderStatusBanner({
@@ -190,12 +188,12 @@ export const ProviderStatusBanner = memo(function ProviderStatusBanner({
       <Button
         size="xs"
         variant="outline"
-        aria-label={gt("Check {provider} again", { provider: providerName })}
+        aria-label={gt`Check ${{ provider: providerName }} again`}
         disabled={!canRefresh || isRefreshing}
         onClick={() => void refresh()}
       >
         <RefreshIcon refreshing={isRefreshing} />
-        {isRefreshing ? gt("Checking…") : gt("Check again")}
+        {isRefreshing ? gt`Checking…` : gt`Check again`}
       </Button>
     ) : null;
 
@@ -215,7 +213,7 @@ export const ProviderStatusBanner = memo(function ProviderStatusBanner({
       description={withCommandChip(notice.description, notice.command)}
       details={notice.details}
       action={action}
-      dismissLabel={gt("Dismiss {provider} notice", { provider: providerName })}
+      dismissLabel={gt`Dismiss ${{ provider: providerName }} notice`}
       onDismiss={onDismiss}
     />
   );

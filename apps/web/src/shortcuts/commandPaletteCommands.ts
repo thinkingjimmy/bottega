@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { AnyRouter } from "@tanstack/react-router";
-import { msg } from "gt-react";
+import { msg, select } from "gt-react";
 
 import { USAGE_SETTINGS_PATH } from "../bottega/usage/settings";
 import {
@@ -85,10 +85,14 @@ export function installCommandPaletteCommands(
         toastManager.add({
           id: "appearance-cycle",
           title: m(
-            msg(
-              "{mode, select, system {Appearance: System} light {Appearance: Light} other {Appearance: Dark}}",
-            ),
-            { mode: nextMode },
+            msg`${select(
+              { mode: nextMode },
+              {
+                system: "Appearance: System",
+                light: "Appearance: Light",
+                other: "Appearance: Dark",
+              },
+            )}`,
           ),
           timeout: 1500,
         });

@@ -81,11 +81,11 @@ export function ContextWindowMeter({
   readonly className?: string;
 }) {
   const gt = useGT();
-  const title = gt("Context window");
+  const title = gt`Context window`;
   const label =
     fill !== null
-      ? gt("{used}% used", { used: Math.round(fill) })
-      : gt("{usedTokens} tokens used", { usedTokens: tokens(used) });
+      ? gt`${{ used: Math.round(fill) }}% used`
+      : gt`${{ usedTokens: tokens(used) }} tokens used`;
   const usedRows = breakdown?.categories.filter((row) => row.kind === "used") ?? [];
   const usedScale = Math.max(
     used,
@@ -179,13 +179,13 @@ export function ContextBreakdownList({
         <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-2 gap-y-1 border-t border-border/60 pt-2 text-xs text-muted-foreground tabular-nums">
           {breakdown.mcpToolCount ? (
             <>
-              <dt>{gt("MCP tools")}</dt>
+              <dt>{gt`MCP tools`}</dt>
               <dd className="text-end">{breakdown.mcpToolCount}</dd>
             </>
           ) : null}
           {breakdown.memoryFileCount ? (
             <>
-              <dt>{gt("Memory files")}</dt>
+              <dt>{gt`Memory files`}</dt>
               <dd className="text-end">{breakdown.memoryFileCount}</dd>
             </>
           ) : null}
@@ -207,9 +207,7 @@ export function ContextAutoCompactNote({
   const gt = useGT();
   return (
     <span className={cn("text-2xs text-muted-foreground tabular-nums", className)}>
-      {gt("{tokens} until auto-compact", {
-        tokens: tokens(Math.max(0, threshold - used)),
-      })}
+      {gt`${{ tokens: tokens(Math.max(0, threshold - used)) }} until auto-compact`}
     </span>
   );
 }
@@ -233,7 +231,7 @@ export function CompactSessionButton({
         onAfterCompact?.();
       }}
     >
-      {details.isCompacting ? gt("Compacting…") : gt("Compact session")}
+      {details.isCompacting ? gt`Compacting…` : gt`Compact session`}
     </Button>
   );
 }
@@ -265,15 +263,12 @@ export function ThreadContextWindow({
   });
   const label =
     fill !== null
-      ? gt("{used}% used", { used: Math.round(fill) })
-      : gt("{usedTokens} tokens used", { usedTokens: tokens(used) });
-  const title = gt("Context window");
+      ? gt`${{ used: Math.round(fill) }}% used`
+      : gt`${{ usedTokens: tokens(used) }} tokens used`;
+  const title = gt`Context window`;
   const exact =
     max && max > 0
-      ? gt("{used} of {max} tokens", {
-          used: used.toLocaleString(locale),
-          max: max.toLocaleString(locale),
-        })
+      ? gt`${{ used: used.toLocaleString(locale) }} of ${{ max: max.toLocaleString(locale) }} tokens`
       : label;
   const summary = <ContextWindowMeter used={used} max={max} fill={fill} breakdown={breakdown} />;
   return (
@@ -287,7 +282,7 @@ export function ThreadContextWindow({
                   type="button"
                   aria-expanded={expanded}
                   aria-controls={expanded ? detailsId : undefined}
-                  aria-label={gt("{label}: {value}", { label: title, value: label })}
+                  aria-label={gt`${{ label: title }}: ${{ value: label }}`}
                   className="w-full cursor-pointer rounded-lg text-start outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   onClick={onToggle}
                 />

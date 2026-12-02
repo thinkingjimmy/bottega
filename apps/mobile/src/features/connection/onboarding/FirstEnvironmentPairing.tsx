@@ -62,16 +62,14 @@ function useFirstPairing(runConnection: PairingScreenProps["runConnection"], man
       if (result._tag === "Success") return;
       const failure = squashAtomCommandFailure(result);
       if (isConnectionBlocked(failure) && isHostCredentialRefusal(failure)) {
-        const message = gt("Create a new pairing link on your computer and try again.");
+        const message = gt`Create a new pairing link on your computer and try again.`;
         setError(
           manual
             ? {
                 field: "code",
-                message: gt(
-                  "Pairing code is invalid or has expired. Create a new pairing link on your computer.",
-                ),
+                message: gt`Pairing code is invalid or has expired. Create a new pairing link on your computer.`,
               }
-            : { title: gt("Pairing code is invalid or has expired"), message },
+            : { title: gt`Pairing code is invalid or has expired`, message },
         );
         return;
       }
@@ -84,15 +82,15 @@ function useFirstPairing(runConnection: PairingScreenProps["runConnection"], man
         setError({
           title:
             failure.reason === "timeout"
-              ? gt("Connection timed out")
-              : gt("Could not reach your computer"),
-          message: gt("Check the address and make sure Bottega is running on your computer."),
+              ? gt`Connection timed out`
+              : gt`Could not reach your computer`,
+          message: gt`Check the address and make sure Bottega is running on your computer.`,
         });
         return;
       }
       setError({
-        title: gt("Could not connect"),
-        message: errorDisplayMessage(failure, messages) ?? gt("Try again"),
+        title: gt`Could not connect`,
+        message: errorDisplayMessage(failure, messages) ?? gt`Try again`,
       });
     });
 
@@ -140,7 +138,7 @@ export function FirstEnvironmentManual(
     if (props.busy) return;
     const trimmed = address.trim();
     if (!trimmed) {
-      setError({ field: "address", message: gt("Enter an address or a pairing link.") });
+      setError({ field: "address", message: gt`Enter an address or a pairing link.` });
       return;
     }
     const parsed = parsePairingUrl(extractPairingUrlFromQrPayload(trimmed));
@@ -150,8 +148,8 @@ export function FirstEnvironmentManual(
     if (invalidField) {
       setError(
         invalidField === "code"
-          ? { field: "code", message: gt("Enter a pairing code or paste a complete pairing link.") }
-          : { field: "address", message: gt("Enter a valid address or a complete pairing link.") },
+          ? { field: "code", message: gt`Enter a pairing code or paste a complete pairing link.` }
+          : { field: "address", message: gt`Enter a valid address or a complete pairing link.` },
       );
       return;
     }
@@ -162,17 +160,13 @@ export function FirstEnvironmentManual(
     <FirstEnvironmentScreen
       onBack={props.onBack}
       busy={props.busy}
-      title={gt("Connect manually")}
-      detail={gt("Paste a pairing link, or enter an address and pairing code.")}
+      title={gt`Connect manually`}
+      detail={gt`Paste a pairing link, or enter an address and pairing code.`}
       footer={
         <Button
           fullWidth
           label={
-            props.busy
-              ? gt("Connecting…")
-              : error && "title" in error
-                ? gt("Try again")
-                : gt("Connect")
+            props.busy ? gt`Connecting…` : error && "title" in error ? gt`Try again` : gt`Connect`
           }
           loading={props.busy}
           onPress={connect}
@@ -182,9 +176,9 @@ export function FirstEnvironmentManual(
     >
       <View className="gap-4">
         <View className="gap-1.5">
-          <Text className="text-sm font-t3-semibold">{gt("Address or pairing link")}</Text>
+          <Text className="text-sm font-t3-semibold">{gt`Address or pairing link`}</Text>
           <AppTextInput
-            accessibilityLabel={gt("Address or pairing link")}
+            accessibilityLabel={gt`Address or pairing link`}
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="url"
@@ -207,12 +201,12 @@ export function FirstEnvironmentManual(
           {addressError ? <FieldError message={addressError} /> : null}
         </View>
         <View className="gap-1.5">
-          <Text className="text-sm font-t3-semibold">{gt("Pairing code")}</Text>
+          <Text className="text-sm font-t3-semibold">{gt`Pairing code`}</Text>
           <AppTextInput
-            accessibilityLabel={gt("Pairing code")}
+            accessibilityLabel={gt`Pairing code`}
             autoCapitalize="none"
             autoCorrect={false}
-            placeholder={gt("Optional with a pairing link")}
+            placeholder={gt`Optional with a pairing link`}
             returnKeyType="go"
             editable={!props.busy}
             value={code}
@@ -274,8 +268,8 @@ export function FirstEnvironmentScanner(props: PairingScreenProps) {
       void submit(pairingUrl);
     } catch {
       setError({
-        title: gt("Invalid QR code"),
-        message: gt("Scan a pairing QR code from Bottega on your computer."),
+        title: gt`Invalid QR code`,
+        message: gt`Scan a pairing QR code from Bottega on your computer.`,
       });
     }
   };
@@ -285,17 +279,17 @@ export function FirstEnvironmentScanner(props: PairingScreenProps) {
     <FirstEnvironmentScreen
       onBack={props.onBack}
       busy={props.busy}
-      title={gt("Scan QR code")}
-      detail={gt("Point your camera at the pairing QR code on your computer.")}
+      title={gt`Scan QR code`}
+      detail={gt`Point your camera at the pairing QR code on your computer.`}
       footer={
         <>
           {props.busy ? (
-            <Button fullWidth tone="primary" label={gt("Connecting…")} loading onPress={() => {}} />
+            <Button fullWidth tone="primary" label={gt`Connecting…`} loading onPress={() => {}} />
           ) : notGranted ? (
             <Button
               fullWidth
               tone="primary"
-              label={permission.canAskAgain ? gt("Allow camera access") : gt("Open Settings")}
+              label={permission.canAskAgain ? gt`Allow camera access` : gt`Open Settings`}
               onPress={() => {
                 if (permission.canAskAgain) void requestPermission();
                 else void Linking.openSettings();
@@ -305,7 +299,7 @@ export function FirstEnvironmentScanner(props: PairingScreenProps) {
             <Button
               fullWidth
               tone="primary"
-              label={gt("Scan again")}
+              label={gt`Scan again`}
               onPress={() => {
                 scanned.current = false;
                 setError(null);
@@ -317,7 +311,7 @@ export function FirstEnvironmentScanner(props: PairingScreenProps) {
             fullWidth
             tone="text"
             disabled={props.busy}
-            label={gt("Connect manually")}
+            label={gt`Connect manually`}
             onPress={props.onManual}
           />
         </>
@@ -339,8 +333,8 @@ export function FirstEnvironmentScanner(props: PairingScreenProps) {
       </View>
       {notGranted ? (
         <SetupNotice
-          title={gt("Camera access needed")}
-          detail={gt("Allow camera access to scan, or connect manually.")}
+          title={gt`Camera access needed`}
+          detail={gt`Allow camera access to scan, or connect manually.`}
         />
       ) : null}
       <PairingFeedback error={error} setupError={props.setupError} />

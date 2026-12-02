@@ -35,8 +35,8 @@ export const ComposerStashBadge = memo(function ComposerStashBadge({
       data-pressed={props.menuOpen || undefined}
       aria-label={
         props.menuOpen
-          ? gt("Close stash")
-          : gt("Stashed prompts: {count}. Open stash.", { count: props.count })
+          ? gt`Close stash`
+          : gt`Stashed prompts: ${{ count: props.count }}. Open stash.`
       }
       aria-expanded={props.menuOpen}
       aria-controls={props.menuOpen ? props.popupId : undefined}
@@ -45,7 +45,7 @@ export const ComposerStashBadge = memo(function ComposerStashBadge({
     >
       <BookmarkIcon aria-hidden="true" />
       <span className="@max-[340px]/composer-surface:sr-only">
-        {gt("Stash", { $context: "noun, saved prompts set aside for later" })}
+        {gt({ context: "noun, saved prompts set aside for later" })`Stash`}
       </span>
       <span
         key={props.pulseKey}

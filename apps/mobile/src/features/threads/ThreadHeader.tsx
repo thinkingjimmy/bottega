@@ -135,7 +135,7 @@ export function ThreadHeader(props: ThreadHeaderProps) {
   const detailsAction: AppBarAction | undefined =
     props.environmentLabel || props.projectLabel || props.hasThreadCwd
       ? {
-          accessibilityLabel: gt("Thread details"),
+          accessibilityLabel: gt`Thread details`,
           icon: "doc.text",
           selected: detailsOpen,
           onPress: () => {
@@ -151,7 +151,7 @@ export function ThreadHeader(props: ThreadHeaderProps) {
   const actions: AppBarAction[] = props.hasThreadCwd
     ? [
         {
-          accessibilityLabel: filesVisible ? gt("Close files") : gt("Open files"),
+          accessibilityLabel: filesVisible ? gt`Close files` : gt`Open files`,
           icon: android ? "sidebar.right" : "folder",
           selected: filesVisible,
           disabled: !props.gitControls.canOpenFiles,
@@ -164,7 +164,7 @@ export function ThreadHeader(props: ThreadHeaderProps) {
   const rightAction: AppBarAction | undefined =
     !props.draft && props.inspectorMode !== null
       ? {
-          accessibilityLabel: inspectorVisible ? gt("Close right panel") : gt("Open right panel"),
+          accessibilityLabel: inspectorVisible ? gt`Close right panel` : gt`Open right panel`,
           icon: "sidebar.right",
           selected: inspectorVisible,
           onPress: () => {
@@ -176,7 +176,7 @@ export function ThreadHeader(props: ThreadHeaderProps) {
   const openInDevinAction: AppBarAction | undefined =
     props.cwd && serverConfig?.availableEditors.includes("devin")
       ? {
-          accessibilityLabel: gt("Open in {editor}", { editor: "Devin" }),
+          accessibilityLabel: gt`Open in ${{ editor: "Devin" }}`,
           icon: "desktopcomputer",
           subtitle: serverConfig.environment.label,
           overflowOnly: true,
@@ -189,10 +189,7 @@ export function ThreadHeader(props: ThreadHeaderProps) {
               input: { cwd: props.cwd, editor: "devin" },
             });
             if (AsyncResult.isFailure(result)) {
-              Dialog.alert(
-                gt("Open in {editor}", { editor: "Devin" }),
-                String(Cause.squash(result.cause)),
-              );
+              Dialog.alert(gt`Open in ${{ editor: "Devin" }}`, String(Cause.squash(result.cause)));
             }
           },
         }
@@ -218,9 +215,7 @@ export function ThreadHeader(props: ThreadHeaderProps) {
       leading={
         android && layout.usesSplitView && sidebarToggleable && !props.onReturnToThread ? (
           <IconButton
-            accessibilityLabel={
-              panes.primarySidebarVisible ? gt("Hide sidebar") : gt("Show sidebar")
-            }
+            accessibilityLabel={panes.primarySidebarVisible ? gt`Hide sidebar` : gt`Show sidebar`}
             icon="sidebar.left"
             iconSize={iconSize}
             onPress={togglePrimarySidebar}
@@ -230,7 +225,7 @@ export function ThreadHeader(props: ThreadHeaderProps) {
       backInSplitView={
         props.onReturnToThread
           ? {
-              accessibilityLabel: gt("Return to chat"),
+              accessibilityLabel: gt`Return to chat`,
               icon: "chevron.left",
               onPress: props.onReturnToThread,
             }

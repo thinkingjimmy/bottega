@@ -125,7 +125,7 @@ export function MicrophoneTest({
       typeof AudioWorkletNode === "undefined"
     ) {
       fail(
-        gt("Microphone testing is unavailable in this browser. Use HTTPS or the desktop app."),
+        gt`Microphone testing is unavailable in this browser. Use HTTPS or the desktop app.`,
         "unsupported",
       );
       return;
@@ -154,7 +154,7 @@ export function MicrophoneTest({
         releaseCapture();
         setLevel(0);
         if (!blob.size) {
-          fail(gt("No audio was recorded. Try again."));
+          fail(gt`No audio was recorded. Try again.`);
           return;
         }
         recordingUrl.current = URL.createObjectURL(blob);
@@ -163,7 +163,7 @@ export function MicrophoneTest({
       });
       const onRecordingError = () => {
         if (capture.current !== current) return;
-        fail(gt("Could not record microphone audio. Try again."));
+        fail(gt`Could not record microphone audio. Try again.`);
       };
       recorder.addEventListener("error", onRecordingError);
       for (const track of stream.getAudioTracks()) {
@@ -172,7 +172,7 @@ export function MicrophoneTest({
           () => {
             if (capture.current !== current) return;
             fail(
-              gt("The microphone disconnected. Choose another microphone and try again."),
+              gt`The microphone disconnected. Choose another microphone and try again.`,
               "disconnected",
             );
           },
@@ -213,8 +213,8 @@ export function MicrophoneTest({
       if (name === "NotFoundError" || name === "OverconstrainedError") {
         fail(
           deviceId
-            ? gt("The microphone disconnected. Choose another microphone and try again.")
-            : gt("No microphone found."),
+            ? gt`The microphone disconnected. Choose another microphone and try again.`
+            : gt`No microphone found.`,
           "disconnected",
         );
         return;
@@ -224,14 +224,14 @@ export function MicrophoneTest({
           ? messages(MICROPHONE_PERMISSION_ERROR)
           : cause instanceof Error
             ? (errorDisplayMessage(cause, m) ?? cause.message)
-            : gt("Could not access the microphone."),
+            : gt`Could not access the microphone.`,
       );
     }
   };
   const device = (deviceId: string) =>
     devices.find((input) => input.deviceId === deviceId) ?? {
       deviceId,
-      label: deviceId ? gt("Selected microphone (Unavailable)") : gt("System default"),
+      label: deviceId ? gt`Selected microphone (Unavailable)` : gt`System default`,
     };
   const changeOpen = (open: boolean) => {
     if (open) {
@@ -251,7 +251,7 @@ export function MicrophoneTest({
     phase === "recording" ? (
       <Button
         size="sm"
-        aria-label={gt("Stop recording")}
+        aria-label={gt`Stop recording`}
         onClick={() => {
           const recorder = capture.current?.recorder;
           if (recorder && recorder.state !== "inactive") recorder.stop();
@@ -263,7 +263,7 @@ export function MicrophoneTest({
     ) : error?.kind === "disconnected" ? (
       <MicrophonePicker
         value={null}
-        label={gt("Choose microphone")}
+        label={gt`Choose microphone`}
         className="max-w-full sm:w-56"
         devices={devices.filter(({ deviceId }) => deviceId !== activeDevice.deviceId)}
         onChange={(deviceId) => {
@@ -275,8 +275,8 @@ export function MicrophoneTest({
     ) : phase === "starting" || error?.kind === "unsupported" ? (
       <DialogClose render={<Button size="sm" variant="outline" />}>
         {error?.kind === "unsupported"
-          ? gt("Close", { $context: "button, closes the dialog" })
-          : gt("Cancel")}
+          ? gt({ context: "button, closes the dialog" })`Close`
+          : gt`Cancel`}
       </DialogClose>
     ) : (
       <>
@@ -287,7 +287,7 @@ export function MicrophoneTest({
         ) : null}
         <Button size="sm" onClick={() => void start(activeDevice.deviceId)}>
           <RotateCcwIcon />
-          {ready ? gt("Record again") : gt("Test again")}
+          {ready ? gt`Record again` : gt`Test again`}
         </Button>
       </>
     );
@@ -311,12 +311,12 @@ export function MicrophoneTest({
           </div>
           <span
             className="ms-auto shrink-0 text-xs tabular-nums text-muted-foreground"
-            aria-label={gt("Recording time")}
+            aria-label={gt`Recording time`}
           >
             {formatTime(elapsed)} / {formatTime(LOOPBACK_SECONDS)}
           </span>
           <meter
-            aria-label={gt("Microphone input level")}
+            aria-label={gt`Microphone input level`}
             min={0}
             max={1}
             value={level}
@@ -393,7 +393,7 @@ function MicrophonePlayback({ src, duration }: { src: string; duration: number }
       <Button
         size="icon-sm-pill"
         variant="outline"
-        aria-label={playing ? gt("Pause recording") : gt("Play recording")}
+        aria-label={playing ? gt`Pause recording` : gt`Play recording`}
         onClick={() => void togglePlayback()}
       >
         {playing ? <PauseIcon /> : <PlayIcon />}
@@ -405,7 +405,7 @@ function MicrophonePlayback({ src, duration }: { src: string; duration: number }
       ) : (
         <input
           type="range"
-          aria-label={gt("Recording playback position")}
+          aria-label={gt`Recording playback position`}
           min={0}
           max={duration}
           step={0.01}

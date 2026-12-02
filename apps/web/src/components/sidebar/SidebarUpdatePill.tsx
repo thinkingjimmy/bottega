@@ -291,10 +291,10 @@ function SidebarUpdateControl() {
     showCheckIcon,
   });
   const tooltip = updates.available
-    ? gt("Software updates")
+    ? gt`Software updates`
     : showCheckIcon
-      ? gt("Checking for updates…")
-      : gt("Check for updates");
+      ? gt`Checking for updates…`
+      : gt`Check for updates`;
   const isInteractionDisabled = !updates.available && (showCheckIcon || !canCheckForUpdate(state));
   const showReleaseNotesPopover =
     run === null &&
@@ -336,9 +336,9 @@ function SidebarUpdateControl() {
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: gt("Could not check for updates"),
+            title: gt`Could not check for updates`,
             description:
-              result.state.message ?? gt("Automatic updates are not available in this build."),
+              result.state.message ?? gt`Automatic updates are not available in this build.`,
           }),
         );
       })
@@ -346,8 +346,8 @@ function SidebarUpdateControl() {
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: gt("Could not check for updates"),
-            description: thrownErrorMessage(error, m) ?? gt("Update check failed."),
+            title: gt`Could not check for updates`,
+            description: thrownErrorMessage(error, m) ?? gt`Update check failed.`,
           }),
         );
       });
@@ -512,7 +512,7 @@ function SidebarUpdateControl() {
         {showReleaseNotesPopover && state ? (
           <PopoverPopup
             align="center"
-            aria-label={gt("Update release notes")}
+            aria-label={gt`Update release notes`}
             initialFocus={false}
             onKeyDownCapture={(event) => {
               if (

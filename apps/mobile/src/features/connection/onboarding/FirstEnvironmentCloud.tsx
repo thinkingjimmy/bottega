@@ -48,7 +48,7 @@ export function FirstEnvironmentCloud(props: {
       try {
         await signOut();
       } catch {
-        setError(gt("Could not sign out. Try again."));
+        setError(gt`Could not sign out. Try again.`);
       }
     });
   };
@@ -95,8 +95,7 @@ export function FirstEnvironmentCloud(props: {
       const result = await controller.connectRelayEnvironment(environment);
       if (result._tag === "Failure") {
         setError(
-          errorDisplayMessage(squashAtomCommandFailure(result), messages) ??
-            gt("Could not connect"),
+          errorDisplayMessage(squashAtomCommandFailure(result), messages) ?? gt`Could not connect`,
         );
       }
     });
@@ -104,8 +103,8 @@ export function FirstEnvironmentCloud(props: {
 
   return (
     <FirstEnvironmentScreen
-      title={gt("Choose a device")}
-      detail={gt("Connect to a Bottega device on the same account.")}
+      title={gt`Choose a device`}
+      detail={gt`Connect to a Bottega device on the same account.`}
       onBack={props.onBack}
       busy={props.busy}
       footer={
@@ -113,7 +112,7 @@ export function FirstEnvironmentCloud(props: {
           <Button
             fullWidth
             tone="secondary"
-            label={hasListingError ? gt("Try again") : gt("Refresh environments")}
+            label={hasListingError ? gt`Try again` : gt`Refresh environments`}
             loading={loading && available.length === 0}
             disabled={props.busy}
             onPress={refresh}
@@ -121,7 +120,7 @@ export function FirstEnvironmentCloud(props: {
           <Button
             fullWidth
             tone="text"
-            label={gt("Switch account")}
+            label={gt`Switch account`}
             onPress={switchAccount}
             disabled={props.busy}
           />
@@ -129,7 +128,7 @@ export function FirstEnvironmentCloud(props: {
             <Button
               fullWidth
               tone="text"
-              label={gt("Use Wi-Fi instead")}
+              label={gt`Use Wi-Fi instead`}
               onPress={props.onBack}
               disabled={props.busy}
             />
@@ -137,7 +136,7 @@ export function FirstEnvironmentCloud(props: {
         </>
       }
     >
-      {props.busy ? <SetupNotice title={gt("Connecting…")} /> : null}
+      {props.busy ? <SetupNotice title={gt`Connecting…`} /> : null}
       {available.map((entry) => {
         const availability = availableCloudEnvironmentPresentation(
           {
@@ -161,14 +160,14 @@ export function FirstEnvironmentCloud(props: {
             <View className="min-w-0 flex-1 gap-0.5">
               <Text className="font-t3-semibold">{entry.environment.label}</Text>
               <Text className="text-sm text-foreground-muted">
-                {unavailable ? availability.statusText : gt("Available")}
+                {unavailable ? availability.statusText : gt`Available`}
               </Text>
             </View>
             {!unavailable ? (
               <Button
                 size="compact"
                 tone="primary"
-                label={gt("Connect")}
+                label={gt`Connect`}
                 disabled={props.busy}
                 onPress={() => connect(entry.environment)}
               />
@@ -179,19 +178,17 @@ export function FirstEnvironmentCloud(props: {
       {hasListingError ? (
         <SetupNotice
           kind="error"
-          title={gt("Could not load devices")}
+          title={gt`Could not load devices`}
           detail={
             offline
-              ? gt("Check this device’s internet connection and try again.")
+              ? gt`Check this device’s internet connection and try again.`
               : (listingError ?? undefined)
           }
         />
       ) : showEmptyState ? (
         <SetupNotice
-          title={gt("No devices found")}
-          detail={gt(
-            "Sign in to the same Bottega account in Settings → Sharing & access on your computer.",
-          )}
+          title={gt`No devices found`}
+          detail={gt`Sign in to the same Bottega account in Settings → Sharing & access on your computer.`}
           icon="cloud"
         />
       ) : null}

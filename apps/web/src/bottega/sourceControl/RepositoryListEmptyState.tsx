@@ -87,7 +87,7 @@ export function RepositoryListNoResults({
     return (
       <PullRequestListGhost
         rows={5}
-        caption={gt("Searching every host for “{query}”", { query: shownQuery })}
+        caption={gt`Searching every host for “${{ query: shownQuery }}”`}
       />
     );
   }
@@ -100,7 +100,7 @@ export function RepositoryListNoResults({
             Nothing matches “<Var>{shownQuery}</Var>”
           </T>
         ) : filtered ? (
-          gt("Nothing under these filters")
+          gt`Nothing under these filters`
         ) : (
           title
         )
@@ -109,7 +109,7 @@ export function RepositoryListNoResults({
         query
           ? searchHint
           : filtered
-            ? gt("Widen the state, involvement or project filter to see more.")
+            ? gt`Widen the state, involvement or project filter to see more.`
             : description
       }
     >
@@ -123,7 +123,7 @@ export function RepositoryListNoResults({
       )}
       <Button size="sm" variant="outline" disabled={refreshing} onClick={onRefresh}>
         <RefreshIcon size="sm" refreshing={refreshing} />
-        {refreshing ? gt("Checking...") : gt("Check again")}
+        {refreshing ? gt`Checking...` : gt`Check again`}
       </Button>
     </RepositoryListEmptyState>
   );

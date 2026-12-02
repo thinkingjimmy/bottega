@@ -69,7 +69,7 @@ function Breadcrumb({
   const gt = useGT();
   return (
     <nav
-      aria-label={gt("Location")}
+      aria-label={gt`Location`}
       className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground"
     >
       <button
@@ -121,7 +121,7 @@ function LoadingSkeleton() {
         {row(140, 110)}
       </ul>
       <span role="status" className="sr-only">
-        {gt("Loading this computer’s access settings")}
+        {gt`Loading this computer’s access settings`}
       </span>
     </div>
   );
@@ -175,7 +175,7 @@ function SharingAccessPage({
   function finish(name: string) {
     saveGuideDraft(environmentId, null);
     setDraft({ adding: false, goal: "phone", route: "connect" });
-    toastManager.add({ type: "success", title: gt("{name} connected", { name }) });
+    toastManager.add({ type: "success", title: gt`${{ name }} connected` });
   }
 
   function closeAdding() {
@@ -231,14 +231,14 @@ function SharingAccessPage({
     });
   }
 
-  const remoteName = host.environment?.label ?? gt("Computer");
-  const localName = local?.label ?? gt("This computer");
+  const remoteName = host.environment?.label ?? gt`Computer`;
+  const localName = local?.label ?? gt`This computer`;
   const readOnly = remote && !host.canWrite;
   const waitingForData = !isReady || (host.canRead && host.access.isPending && !host.snapshot);
   const crumb: ReactNode = canCloseAdding ? (
     <Breadcrumb
-      back={remote ? remoteName : gt("Sharing & access")}
-      current={gt("Add device")}
+      back={remote ? remoteName : gt`Sharing & access`}
+      current={gt`Add device`}
       onBack={closeAdding}
     />
   ) : remote ? (
@@ -277,7 +277,7 @@ function SharingAccessPage({
         <div className="grid gap-1.5">
           {crumb}
           <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">
-            {canCloseAdding ? gt("Add device") : remote ? remoteName : gt("Sharing & access")}
+            {canCloseAdding ? gt`Add device` : remote ? remoteName : gt`Sharing & access`}
             {readOnly ? (
               <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">
                 <T>Read only</T>
@@ -286,13 +286,7 @@ function SharingAccessPage({
           </h1>
           {readOnly ? (
             <p className="text-sm text-muted-foreground">
-              {gt(
-                "You’re connected from {computer} and can only view. To make changes, use {remote}.",
-                {
-                  computer: localName,
-                  remote: remoteName,
-                },
-              )}
+              {gt`You’re connected from ${{ computer: localName }} and can only view. To make changes, use ${{ remote: remoteName }}.`}
             </p>
           ) : null}
         </div>

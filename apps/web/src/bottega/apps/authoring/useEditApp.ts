@@ -30,14 +30,14 @@ export function useEditApp(app: AppSummary, environmentId: EnvironmentId) {
       const project = scopeProjectRef(environmentId, app.projectId);
       const result = await newThread(project, {
         envMode: "local",
-        prompt: appSkillPrompt(gt("Create App"), { ...project, appId: app.appId }, text),
+        prompt: appSkillPrompt(gt`Create App`, { ...project, appId: app.appId }, text),
       });
       if (result)
         useRightPanelStore.getState().openApp(scopeThreadRef(environmentId, result.threadId), app);
     } catch {
       toastManager.add({
         type: "error",
-        title: gt("Could not open a conversation to edit the app."),
+        title: gt`Could not open a conversation to edit the app.`,
       });
     }
   }
@@ -48,7 +48,7 @@ export function useEditApp(app: AppSummary, environmentId: EnvironmentId) {
       void open("");
     },
     repair: () => {
-      void open(gt("Fix the error this app reported."));
+      void open(gt`Fix the error this app reported.`);
     },
   };
 }

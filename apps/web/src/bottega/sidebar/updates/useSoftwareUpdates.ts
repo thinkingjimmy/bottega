@@ -98,7 +98,7 @@ export function useSoftwareUpdates(
   const deviceFor = (environmentId: EnvironmentId, label: string): UpdateDevice => ({
     id: environmentId,
     label: devices.get(environmentId)?.hostedByThisApp
-      ? gt("This computer · {machine}", { machine: label })
+      ? gt`This computer · ${{ machine: label }}`
       : label,
   });
   const serversUpdating = new Set(
@@ -114,7 +114,7 @@ export function useSoftwareUpdates(
       name: BOTTEGA_NAME,
       device: localMachines[0]
         ? deviceFor(localMachines[0].environmentId, localMachines[0].label)
-        : { id: null, label: gt("On this computer") },
+        : { id: null, label: gt`On this computer` },
       kind: "desktop",
       currentVersion: desktop.currentVersion,
       targetVersion: desktopVersion,
@@ -135,7 +135,7 @@ export function useSoftwareUpdates(
     const id = `server:${server.environmentId}`;
     targets.set(id, {
       id,
-      name: desktopManaged ? gt("Bottega desktop app") : gt("Bottega server"),
+      name: desktopManaged ? gt`Bottega desktop app` : gt`Bottega server`,
       device: deviceFor(server.environmentId, server.serverLabel),
       kind: desktopManaged ? "remote-desktop" : "server",
       currentVersion:
@@ -230,10 +230,10 @@ export function useSoftwareUpdates(
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt("Could not start the update"),
+          title: gt`Could not start the update`,
           description:
             thrownErrorMessage(squashAtomCommandFailure(result), resolve) ??
-            gt("An unexpected error occurred."),
+            gt`An unexpected error occurred.`,
         }),
       );
     }

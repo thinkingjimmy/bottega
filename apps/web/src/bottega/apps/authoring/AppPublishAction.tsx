@@ -112,7 +112,7 @@ function RestorePublication({
     if (
       !canRestore ||
       busy ||
-      !window.confirm(gt("Restore this version? It will replace the app's current draft."))
+      !window.confirm(gt`Restore this version? It will replace the app's current draft.`)
     )
       return;
     setBusy(true);
@@ -121,9 +121,9 @@ function RestorePublication({
         environmentId,
         input: { projectId: result.projectId, appId: result.appId, snapshotId },
       });
-      toastManager.add({ type: "success", title: gt("App version restored.") });
+      toastManager.add({ type: "success", title: gt`App version restored.` });
     } catch {
-      toastManager.add({ type: "error", title: gt("Could not restore the app version.") });
+      toastManager.add({ type: "error", title: gt`Could not restore the app version.` });
     }
     setBusy(false);
   }

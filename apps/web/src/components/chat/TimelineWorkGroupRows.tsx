@@ -115,7 +115,7 @@ export const WorkGroupSection = memo(function WorkGroupSection({
   }
 
   return (
-    <section aria-label={gt("Activity")}>
+    <section aria-label={gt`Activity`}>
       {nonEmptyEntries.map((workEntry) => (
         <SimpleWorkEntryRow
           key={workEntry.id}
@@ -148,7 +148,7 @@ function useWorkGroupViewedImages(
 ): ReadonlyArray<WorkGroupViewedImage> {
   const { threadRef, workspaceRoot, activeThreadEnvironmentId } = use(TimelineRowCtx);
   const gt = useGT();
-  const fallbackName = gt("image", { $context: "fallback name of an image without alt text" });
+  const fallbackName = gt({ context: "fallback name of an image without alt text" })`image`;
   const viewed = threadRef
     ? workEntriesViewedImagePaths(groupedEntries).flatMap((path) => {
         const asset = resolveViewedImageAsset(path, {
@@ -333,7 +333,7 @@ function ExpandedWorkGroupEntries({
           onItemSizeChanged={updateExpandedContentHeight}
           tabIndex={0}
           role="region"
-          aria-label={gt("Tool calls")}
+          aria-label={gt`Tool calls`}
           data-tool-group-scroll
           style={{
             maxHeight: `calc(min(18rem, 50dvh) + ${
@@ -392,7 +392,7 @@ function BackgroundWorktreeSetupChip({ snapshot }: { snapshot: WorktreeSetupSnap
   const terminalId = snapshot.setupScript?.terminalId ?? null;
   const openTerminal = ctx.onOpenWorktreeSetupTerminal;
   const onOpenTerminal = openTerminal && terminalId ? () => openTerminal(terminalId) : null;
-  const scriptName = snapshot.setupScript?.name ?? gt("Setup script");
+  const scriptName = snapshot.setupScript?.name ?? gt`Setup script`;
   return (
     <Popover>
       <PopoverTrigger
@@ -401,10 +401,7 @@ function BackgroundWorktreeSetupChip({ snapshot }: { snapshot: WorktreeSetupSnap
             variant="ghost-muted"
             size="micro"
             className="ml-auto min-w-0 shrink-0"
-            aria-label={gt(
-              "Background setup is still running: {scriptName}. Show setup progress.",
-              { scriptName },
-            )}
+            aria-label={gt`Background setup is still running: ${{ scriptName }}. Show setup progress.`}
           />
         }
       >
@@ -459,7 +456,7 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
         (providerStartingLabel === null ? null : m(providerStartingLabel)) ??
         row.label ??
         liveAnswerPreview ??
-        gt("Thinking")
+        gt`Thinking`
       }
       iconName="brain"
       active={live}
@@ -560,7 +557,7 @@ function LiveActivityContent({
                   : "text-icon-muted",
             )}
             role={announceFailure ? "img" : undefined}
-            aria-label={announceFailure ? gt("Tool call failed") : undefined}
+            aria-label={announceFailure ? gt`Tool call failed` : undefined}
           >
             <ToolActivityIconView
               icon={toolIcon}
@@ -623,9 +620,7 @@ export function LiveWorkEntryTimelineRow({
     <WorkLogButton
       aria-label={
         failed
-          ? gt("{label}, tool call failed", {
-              label: `${thoughtLine ? `${thoughtLine} ` : ""}${threadLabel?.text ?? label}`,
-            })
+          ? gt`${{ label: `${thoughtLine ? `${thoughtLine} ` : ""}${threadLabel?.text ?? label}` }}, tool call failed`
           : undefined
       }
       expanded={row.expanded}
@@ -650,7 +645,7 @@ export function LiveWorkEntryTimelineRow({
                 text={thoughtLine}
                 cwd={ctx.markdownCwd}
                 parseRawHtml={false}
-                extensions={thoughtPreviewMarkdown(gt("Thought"))}
+                extensions={thoughtPreviewMarkdown(gt`Thought`)}
               />
             </span>
           }
@@ -663,9 +658,9 @@ export function LiveWorkEntryTimelineRow({
           label={
             thoughtIsStatus ? (
               row.active ? (
-                gt("Thinking")
+                gt`Thinking`
               ) : (
-                gt("Thought")
+                gt`Thought`
               )
             ) : row.entry.itemType === "reasoning" ? (
               <ChatMarkdown
@@ -675,8 +670,8 @@ export function LiveWorkEntryTimelineRow({
                 parseRawHtml={false}
                 extensions={
                   row.active
-                    ? thoughtPreviewMarkdown(gt("Thinking"))
-                    : thoughtPreviewMarkdown(gt("Thought"))
+                    ? thoughtPreviewMarkdown(gt`Thinking`)
+                    : thoughtPreviewMarkdown(gt`Thought`)
                 }
               />
             ) : threadLabel ? (
@@ -735,9 +730,7 @@ function WorkGroupHeader(props: {
   return (
     // bottega: Group summaries and individual steps share the same disclosure layout.
     <WorkLogButton
-      aria-label={
-        props.failed ? gt("{label}, tool call failed", { label: props.label }) : props.label
-      }
+      aria-label={props.failed ? gt`${{ label: props.label }}, tool call failed` : props.label}
       expanded={props.expanded}
       onClick={props.onToggle}
     >

@@ -46,7 +46,7 @@ export function LocalEnvironmentSetting() {
       setError(
         cause instanceof Error
           ? (thrownErrorMessage(cause, m) ?? cause.message)
-          : gt("Couldn't change this setting."),
+          : gt`Couldn't change this setting.`,
       );
       setIsUpdating(false);
     }
@@ -59,17 +59,15 @@ export function LocalEnvironmentSetting() {
         // bottega: Keep the effect on agent placement visible beside the switch.
         description={
           enabled
-            ? gt(
-                "Run agents on this computer. Turn off to use Bottega only with remote environments.",
-              )
-            : gt("Agents only run in remote environments.")
+            ? gt`Run agents on this computer. Turn off to use Bottega only with remote environments.`
+            : gt`Agents only run in remote environments.`
         }
         control={
           <Switch
             checked={enabled}
             disabled={isUpdating}
             onCheckedChange={() => setConfirmOpen(true)}
-            aria-label={gt("Local environment")}
+            aria-label={gt`Local environment`}
           />
         }
       />
@@ -84,14 +82,12 @@ export function LocalEnvironmentSetting() {
         <AlertDialogPopup>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {enabled ? gt("Turn off local environment?") : gt("Turn on local environment?")}
+              {enabled ? gt`Turn off local environment?` : gt`Turn on local environment?`}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {enabled
-                ? gt(
-                    "Bottega will restart without running a server on this computer. Any agents and terminals running here will stop, and other devices will no longer be able to connect to this computer. Your projects, history, and remote environments are unaffected.",
-                  )
-                : gt("Bottega will restart and start running a server on this computer again.")}
+                ? gt`Bottega will restart without running a server on this computer. Any agents and terminals running here will stop, and other devices will no longer be able to connect to this computer. Your projects, history, and remote environments are unaffected.`
+                : gt`Bottega will restart and start running a server on this computer again.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           {error ? <p className="px-6 pb-4 text-sm text-destructive">{error}</p> : null}
@@ -110,9 +106,9 @@ export function LocalEnvironmentSetting() {
                   <T>Restarting…</T>
                 </>
               ) : enabled ? (
-                gt("Restart and turn off")
+                gt`Restart and turn off`
               ) : (
-                gt("Restart and turn on")
+                gt`Restart and turn on`
               )}
             </Button>
           </AlertDialogFooter>

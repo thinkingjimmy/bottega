@@ -53,7 +53,7 @@ function PermissionSlider({
   const gt = useGT();
   // Mounted only while a picker is open, so this asks the server again each time one opens.
   useProviderRuntimeModeLimits(use(RuntimeModeLimitsTargetContext), "picker");
-  const label = gt("Permissions");
+  const label = gt`Permissions`;
   const descriptionId = useId();
   const [previewMode, setPreviewMode] = useState<RuntimeMode | null>(null);
   const [dragging, setDragging] = useState(false);

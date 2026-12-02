@@ -128,14 +128,12 @@ function SidebarDetailRows({
       {isFolders ? (
         <SidebarSettingRow
           {...rowTarget("boring-sidebar-multiline")}
-          description={gt(
-            "Show folder threads on two lines: the title, then the branch, pull request, and agent.",
-          )}
+          description={gt`Show folder threads on two lines: the title, then the branch, pull request, and agent.`}
           resetAction={
             settings.boringSidebarMultilineRows !==
             DEFAULT_UNIFIED_SETTINGS.boringSidebarMultilineRows ? (
               <SettingResetButton
-                ariaLabel={gt("Reset two-line folder rows to default")}
+                ariaLabel={gt`Reset two-line folder rows to default`}
                 onClick={() =>
                   updateSettings({
                     boringSidebarMultilineRows: DEFAULT_UNIFIED_SETTINGS.boringSidebarMultilineRows,
@@ -150,7 +148,7 @@ function SidebarDetailRows({
               onCheckedChange={(checked) =>
                 updateSettings({ boringSidebarMultilineRows: Boolean(checked) })
               }
-              aria-label={gt("Two-line folder rows")}
+              aria-label={gt`Two-line folder rows`}
             />
           }
         />
@@ -167,7 +165,7 @@ function SidebarDetailRows({
             settings.sidebarWorkingShelfEnabled !==
             DEFAULT_UNIFIED_SETTINGS.sidebarWorkingShelfEnabled ? (
               <SettingResetButton
-                ariaLabel={gt("Reset working section to default")}
+                ariaLabel={gt`Reset working section to default`}
                 onClick={() =>
                   updateSettings({
                     sidebarWorkingShelfEnabled: DEFAULT_UNIFIED_SETTINGS.sidebarWorkingShelfEnabled,
@@ -182,7 +180,7 @@ function SidebarDetailRows({
               onCheckedChange={(checked) =>
                 updateSettings({ sidebarWorkingShelfEnabled: Boolean(checked) })
               }
-              aria-label={gt("Working section")}
+              aria-label={gt`Working section`}
             />
           }
         />
@@ -195,7 +193,7 @@ function SidebarDetailRows({
           settings.sidebarProjectGroupingMode !==
           DEFAULT_UNIFIED_SETTINGS.sidebarProjectGroupingMode ? (
             <SettingResetButton
-              ariaLabel={gt("Reset project grouping to default")}
+              ariaLabel={gt`Reset project grouping to default`}
               onClick={() =>
                 updateSettings({
                   sidebarProjectGroupingMode: DEFAULT_UNIFIED_SETTINGS.sidebarProjectGroupingMode,
@@ -208,7 +206,7 @@ function SidebarDetailRows({
           <Switch
             checked={isProjectGroupingEnabled(settings.sidebarProjectGroupingMode)}
             onCheckedChange={(checked) => onToggleProjectGrouping(Boolean(checked))}
-            aria-label={gt("Project grouping")}
+            aria-label={gt`Project grouping`}
           />
         }
       />
@@ -220,7 +218,7 @@ function SidebarDetailRows({
         resetAction={
           settings.sidebarProjectSortOrder !== DEFAULT_UNIFIED_SETTINGS.sidebarProjectSortOrder ? (
             <SettingResetButton
-              ariaLabel={gt("Reset project order to default")}
+              ariaLabel={gt`Reset project order to default`}
               onClick={() =>
                 updateSettings({
                   sidebarProjectSortOrder: DEFAULT_UNIFIED_SETTINGS.sidebarProjectSortOrder,
@@ -241,7 +239,7 @@ function SidebarDetailRows({
             <SelectTrigger
               size="sm"
               className="w-full @min-[24rem]/sidebar-row:w-44"
-              aria-label={gt("Project order")}
+              aria-label={gt`Project order`}
             >
               <SelectValue>
                 {m(SIDEBAR_PROJECT_SORT_ORDER_LABELS[settings.sidebarProjectSortOrder])}
@@ -265,7 +263,7 @@ function SidebarDetailRows({
           settings.sidebarSettleConfettiEnabled !==
           DEFAULT_UNIFIED_SETTINGS.sidebarSettleConfettiEnabled ? (
             <SettingResetButton
-              ariaLabel={gt("Reset settle confetti to default")}
+              ariaLabel={gt`Reset settle confetti to default`}
               onClick={() =>
                 updateSettings({
                   sidebarSettleConfettiEnabled:
@@ -280,7 +278,7 @@ function SidebarDetailRows({
             {settings.sidebarSettleConfettiEnabled ? (
               <Button size="xs" variant="outline" onClick={onTryConfetti}>
                 <PartyPopperIcon className="size-3" />
-                <span>{gt("Try it")}</span>
+                <span>{gt`Try it`}</span>
               </Button>
             ) : null}
             <Switch
@@ -288,7 +286,7 @@ function SidebarDetailRows({
               onCheckedChange={(checked) =>
                 updateSettings({ sidebarSettleConfettiEnabled: Boolean(checked) })
               }
-              aria-label={gt("Confetti on settle")}
+              aria-label={gt`Confetti on settle`}
             />
           </div>
         }
@@ -327,14 +325,14 @@ export function SidebarAppearanceSection() {
       id: "inbox" as const,
       enabled: false,
       icon: InboxIcon,
-      title: gt("Inbox first"),
-      badge: gt("Default"),
+      title: gt`Inbox first`,
+      badge: gt`Default`,
     },
     {
       id: "folders" as const,
       enabled: true,
       icon: FolderIcon,
-      title: gt("Project folders"),
+      title: gt`Project folders`,
       badge: null,
     },
   ];
@@ -348,12 +346,10 @@ export function SidebarAppearanceSection() {
     >
       <div data-settings-scroll-target className="space-y-1">
         <h2 className="text-base font-semibold text-foreground">
-          {gt("Choose how your sidebar organizes work")}
+          {gt`Choose how your sidebar organizes work`}
         </h2>
         <p className="text-xs leading-relaxed text-muted-foreground">
-          {gt(
-            "Decide whether attention or project boundaries lead. Switch anytime, and your threads stay intact.",
-          )}
+          {gt`Decide whether attention or project boundaries lead. Switch anytime, and your threads stay intact.`}
         </p>
       </div>
 
@@ -368,7 +364,7 @@ export function SidebarAppearanceSection() {
         <div className="flex min-w-0 flex-col bg-background">
           <div
             role="radiogroup"
-            aria-label={gt("Sidebar layout")}
+            aria-label={gt`Sidebar layout`}
             className="grid grid-cols-2 border-b border-border/60 bg-muted/35"
           >
             {modeOptions.map((option, index) => {

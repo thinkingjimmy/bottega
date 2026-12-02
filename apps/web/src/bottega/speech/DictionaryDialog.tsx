@@ -85,13 +85,13 @@ function AliasEditor({
   const alias = normalizeWord(draft);
   const issue =
     entry.aliases.length >= MAX_ALIASES
-      ? gt("This word already has 8 aliases.")
+      ? gt`This word already has 8 aliases.`
       : alias.length > MAX_LENGTH
-        ? gt("An alias can have up to 50 characters.")
+        ? gt`An alias can have up to 50 characters.`
         : spellings.has(spelling(alias))
-          ? gt("This spelling is already saved.")
+          ? gt`This spelling is already saved.`
           : null;
-  const error = failed ? gt("Could not save the dictionary. Try again.") : issue;
+  const error = failed ? gt`Could not save the dictionary. Try again.` : issue;
   const canAdd = !busy && !issue && alias.length > 0;
 
   const changeOpen = (next: boolean) => {
@@ -113,7 +113,7 @@ function AliasEditor({
   return (
     <Popover open={open} onOpenChange={changeOpen}>
       <PopoverTrigger
-        aria-label={gt("Add an alias for {term}", { term: entry.term })}
+        aria-label={gt`Add an alias for ${{ term: entry.term }}`}
         render={<Button type="button" size="sm" variant="ghost-muted" disabled={busy} />}
       >
         <T>Alias</T>
@@ -127,7 +127,7 @@ function AliasEditor({
             </span>
           </PopoverTitle>
           <PopoverClose
-            aria-label={gt("Close", { $context: "button, closes the dialog" })}
+            aria-label={gt({ context: "button, closes the dialog" })`Close`}
             render={<Button type="button" size="icon-xs" variant="ghost-muted" />}
           >
             <XIcon />
@@ -146,10 +146,10 @@ function AliasEditor({
               size="sm"
               value={draft}
               disabled={busy}
-              aria-label={gt("Alias for {term}", { term: entry.term })}
+              aria-label={gt`Alias for ${{ term: entry.term }}`}
               aria-invalid={error !== null}
               aria-describedby={hintId}
-              placeholder={gt("Misspelling")}
+              placeholder={gt`Misspelling`}
               onChange={(event) => {
                 setDraft(event.target.value);
                 setFailed(false);
@@ -157,11 +157,11 @@ function AliasEditor({
               onKeyDown={submitOnEnter}
             />
             <Button type="submit" size="sm" disabled={!canAdd}>
-              {saving ? gt("Saving…") : failed ? gt("Retry") : gt("Add")}
+              {saving ? gt`Saving…` : failed ? gt`Retry` : gt`Add`}
             </Button>
           </div>
           <DictionaryHint id={hintId} error={error !== null}>
-            {error ?? gt("Up to 8 aliases per word.")}
+            {error ?? gt`Up to 8 aliases per word.`}
           </DictionaryHint>
         </form>
       </PopoverPopup>
@@ -206,21 +206,18 @@ export function DictionaryDialog({
   });
   const duplicates = entered.length - newTerms.length;
   const issue = newTerms.some((term) => term.length > MAX_LENGTH)
-    ? gt("A word or phrase can have up to 50 characters.")
+    ? gt`A word or phrase can have up to 50 characters.`
     : words.length + newTerms.length > MAX_WORDS
-      ? gt("This dictionary can hold up to 100 words.")
+      ? gt`This dictionary can hold up to 100 words.`
       : null;
   const duplicateHint = duplicates
     ? newTerms.length > 0
-      ? gt("{duplicates} already saved · {available} to add", {
-          duplicates,
-          available: newTerms.length,
-        })
+      ? gt`${{ duplicates }} already saved · ${{ available: newTerms.length }} to add`
       : entered.length === 1
-        ? gt("“{term}” is already in this dictionary.", { term: entered[0] ?? "" })
-        : gt("These words are already in this dictionary.")
+        ? gt`“${{ term: entered[0] ?? "" }}” is already in this dictionary.`
+        : gt`These words are already in this dictionary.`
     : null;
-  const saveError = gt("Could not save the dictionary. Try again.");
+  const saveError = gt`Could not save the dictionary. Try again.`;
   const error = saveFailed ? saveError : issue;
   const canAdd = !busy && !readOnlyMessage && !issue && newTerms.length > 0;
 
@@ -267,7 +264,7 @@ export function DictionaryDialog({
       }}
     >
       <DialogTrigger
-        aria-label={gt("Manage {dictionary}", { dictionary: title })}
+        aria-label={gt`Manage ${{ dictionary: title }}`}
         render={<Button type="button" size="sm" variant="outline" />}
       >
         <T>Manage</T>
@@ -302,7 +299,7 @@ export function DictionaryDialog({
                     size="sm"
                     disabled={busy}
                     value={draft}
-                    placeholder={gt("Add words, separated by commas")}
+                    placeholder={gt`Add words, separated by commas`}
                     aria-invalid={error !== null || (duplicates > 0 && newTerms.length === 0)}
                     aria-describedby={hintId}
                     onChange={(event) => {
@@ -313,13 +310,13 @@ export function DictionaryDialog({
                   />
                 </div>
                 <Button type="submit" size="sm" disabled={!canAdd}>
-                  {saving === "term" ? gt("Saving…") : saveFailed ? gt("Retry") : gt("Add")}
+                  {saving === "term" ? gt`Saving…` : saveFailed ? gt`Retry` : gt`Add`}
                 </Button>
               </div>
               <DictionaryHint id={hintId} error={Boolean(error || duplicateHint)}>
                 {error ??
                   duplicateHint ??
-                  gt("Separate words with commas or new lines. Use up to 50 characters per word.")}
+                  gt`Separate words with commas or new lines. Use up to 50 characters per word.`}
               </DictionaryHint>
             </form>
           )}
@@ -365,7 +362,7 @@ export function DictionaryDialog({
                           size="icon-sm"
                           variant="ghost-muted"
                           disabled={busy}
-                          aria-label={gt("Remove {term}", { term: entry.term })}
+                          aria-label={gt`Remove ${{ term: entry.term }}`}
                           onClick={() => void removeTerm(entry.term)}
                         >
                           <XIcon />

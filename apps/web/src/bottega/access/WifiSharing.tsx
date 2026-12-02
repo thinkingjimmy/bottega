@@ -79,7 +79,7 @@ export function WifiPairingCredential({
     const result = await revoke({ environmentId, input: { id: active.id } });
     if (result._tag === "Failure") {
       if (!isAtomCommandInterrupted(result))
-        setError(gt("Could not revoke the previous pairing code."));
+        setError(gt`Could not revoke the previous pairing code.`);
       return false;
     }
     credentialRef.current = null;
@@ -134,7 +134,7 @@ export function WifiPairingCredential({
           if (result && !isAtomCommandInterrupted(result)) {
             setError(
               thrownErrorMessage(squashAtomCommandFailure(result), m) ??
-                gt("Failed to create pairing URL."),
+                gt`Failed to create pairing URL.`,
             );
           }
         }
@@ -187,7 +187,7 @@ export function WifiPairingCredential({
     return (
       <p className="text-sm text-muted-foreground" role="status">
         {pairingDenial ??
-          gt("A local network address and permission to create pairing codes are required.")}
+          gt`A local network address and permission to create pairing codes are required.`}
       </p>
     );
   }
@@ -195,7 +195,7 @@ export function WifiPairingCredential({
   const remaining = expiresAt === null ? 0 : Math.max(0, Math.ceil((expiresAt - clock) / 1000));
   const stale = issuedSignature !== signature;
   if (!credential && !error && (busy || stale)) {
-    return <StepWaiting>{gt("Generating pairing code…")}</StepWaiting>;
+    return <StepWaiting>{gt`Generating pairing code…`}</StepWaiting>;
   }
   if (!credential || remaining === 0) {
     return (
@@ -211,7 +211,7 @@ export function WifiPairingCredential({
           </p>
         ) : null}
         <Button disabled={busy} onClick={() => void generate()}>
-          {busy ? gt("Generating…") : gt("Generate a new code")}
+          {busy ? gt`Generating…` : gt`Generate a new code`}
         </Button>
       </div>
     );
@@ -238,7 +238,7 @@ export function WifiPairingCredential({
     <div className={cn("flex flex-wrap items-center gap-4", (busy || stale) && "opacity-60")}>
       {showQr ? (
         <div className="overflow-hidden rounded-xl border border-border bg-white p-1.5">
-          <QRCodeSvg value={url} size={136} marginSize={2} title={gt("Pairing QR code")} />
+          <QRCodeSvg value={url} size={136} marginSize={2} title={gt`Pairing QR code`} />
         </div>
       ) : null}
       <div className="grid min-w-48 flex-1 gap-2">
@@ -250,19 +250,19 @@ export function WifiPairingCredential({
           )}
         </span>
         <output
-          aria-label={gt("Pairing code")}
+          aria-label={gt`Pairing code`}
           className="font-mono text-2xl font-semibold tracking-widest select-all"
         >
           {pairingCode}
         </output>
         <span className="text-xs text-muted-foreground">
-          {gt("Address {address}", { address: lanEndpoint })}
+          {gt`Address ${{ address: lanEndpoint }}`}
         </span>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-muted-foreground tabular-nums">
             {busy || stale
-              ? gt("Updating pairing code…")
-              : gt("Single use · expires in {time}", { time: countdown })}
+              ? gt`Updating pairing code…`
+              : gt`Single use · expires in ${{ time: countdown }}`}
           </span>
           <Button
             size="xs"
@@ -276,12 +276,12 @@ export function WifiPairingCredential({
         <div>
           <Button size="xs" variant="outline" onClick={() => void copy()}>
             <CopyIcon aria-hidden />
-            {copyState === "copied" ? gt("Copied") : gt("Copy pairing link")}
+            {copyState === "copied" ? gt`Copied` : gt`Copy pairing link`}
           </Button>
         </div>
         {copyState === "manual" ? (
           <Input
-            aria-label={gt("Pairing link")}
+            aria-label={gt`Pairing link`}
             value={url}
             readOnly
             onFocus={(event) => event.currentTarget.select()}
@@ -294,8 +294,8 @@ export function WifiPairingCredential({
         ) : null}
         <StepWaiting>
           {showQr
-            ? gt("Waiting for your phone to connect. This finishes on its own.")
-            : gt("Waiting for the other computer to connect. This finishes on its own.")}
+            ? gt`Waiting for your phone to connect. This finishes on its own.`
+            : gt`Waiting for the other computer to connect. This finishes on its own.`}
         </StepWaiting>
       </div>
     </div>
@@ -339,11 +339,11 @@ export function WifiPairingInput({
         onConnecting?.();
       } else if (!isAtomCommandInterrupted(result)) {
         setError(
-          thrownErrorMessage(squashAtomCommandFailure(result), m) ?? gt("Failed to add backend."),
+          thrownErrorMessage(squashAtomCommandFailure(result), m) ?? gt`Failed to add backend.`,
         );
       }
     } catch (cause) {
-      setError(thrownErrorMessage(cause, m) ?? gt("Failed to add backend."));
+      setError(thrownErrorMessage(cause, m) ?? gt`Failed to add backend.`);
     }
     setBusy(false);
   }
@@ -362,7 +362,7 @@ export function WifiPairingInput({
         </span>
         <Input
           value={code}
-          placeholder={gt("For example, ABCD EFGH or http://…")}
+          placeholder={gt`For example, ABCD EFGH or http://…`}
           onChange={(event) => setCode(event.target.value)}
           autoComplete="off"
           spellCheck={false}
@@ -375,7 +375,7 @@ export function WifiPairingInput({
           </span>
           <Input
             value={address}
-            placeholder={gt("For example, 192.168.1.10:3773")}
+            placeholder={gt`For example, 192.168.1.10:3773`}
             onChange={(event) => setAddress(event.target.value)}
             autoComplete="off"
             spellCheck={false}
@@ -397,7 +397,7 @@ export function WifiPairingInput({
         size="sm"
         disabled={busy || !code.trim() || (!pastedLink && !address.trim())}
       >
-        {busy ? gt("Connecting…") : gt("Connect")}
+        {busy ? gt`Connecting…` : gt`Connect`}
       </Button>
     </form>
   );

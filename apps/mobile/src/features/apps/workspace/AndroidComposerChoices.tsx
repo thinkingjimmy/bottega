@@ -93,7 +93,7 @@ function AddSheetRow(props: {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={props.back ? gt("Back") : props.title}
+      accessibilityLabel={props.back ? gt`Back` : props.title}
       className="min-h-[48px] flex-row items-center gap-3 rounded-lg px-3 py-2 active:bg-subtle"
       onPress={props.onPress}
     >
@@ -120,8 +120,8 @@ export function AndroidComposerAddSheet(props: {
   const containerStyle = useResolveClassNames("bg-sheet-solid");
   const [page, setPage] = useState<"main" | "attachments" | "create">("main");
   const selection = useAndroidSheetSelection(props.onSelect, props.onClose);
-  const addAttachment = gt("Add attachment");
-  const create = gt("Create");
+  const addAttachment = gt`Add attachment`;
+  const create = gt`Create`;
   const nestedActions = page === "create" ? props.creation : props.attachments;
   const openAttachment = () => {
     if (props.attachments.length > 1) setPage("attachments");
@@ -163,7 +163,7 @@ export function AndroidComposerAddSheet(props: {
                 <AddSheetRow title={addAttachment} icon="paperclip" onPress={openAttachment} />
                 {props.canSketch ? (
                   <AddSheetRow
-                    title={gt("Sketch")}
+                    title={gt`Sketch`}
                     icon="pencil"
                     onPress={() => selection.select("sketch")}
                   />
@@ -222,7 +222,7 @@ export function ComposerRuntimeControl(props: {
     setSheetOpen(false);
   }
 
-  const title = gt("Runtime", { $context: "agent permission mode setting" });
+  const title = gt({ context: "agent permission mode setting" })`Runtime`;
   const choices = props.choices.map((choice) => ({
     id: choice.mode,
     title: m(choice.label),

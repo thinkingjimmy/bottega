@@ -32,7 +32,7 @@ export function ComposerSlashSheet(props: {
     Keyboard.dismiss();
   }, []);
   return (
-    <Sheet title={gt("Commands")} onClose={props.onClose}>
+    <Sheet title={gt`Commands`} onClose={props.onClose}>
       <ComposerSlashMenu
         items={props.items}
         providerName={props.providerName}

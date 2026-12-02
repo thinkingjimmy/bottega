@@ -148,8 +148,8 @@ export function useSystemComposerBanners(input: SystemComposerBannersInput) {
       : null;
   const versionMismatchServerLabel =
     versionMismatchServerName !== null
-      ? gt("{environment} server", { environment: versionMismatchServerName })
-      : gt("server", { $context: "noun, the Bottega server" });
+      ? gt`${{ environment: versionMismatchServerName }} server`
+      : gt({ context: "noun, the Bottega server" })`server`;
   const serverUpdateEnvironmentId = activeThreadEnvironmentId;
   const versionMismatchSelfUpdate = resolveServerSelfUpdateCapability(serverConfig);
   const versionMismatchInstallation = serverConfig?.environment.capabilities.serverInstallation;
@@ -172,8 +172,8 @@ export function useSystemComposerBanners(input: SystemComposerBannersInput) {
       canDisconnectActiveEnvironment && activeEnvironmentUnavailableState ? (
         <NoticeIconAction
           icon={<CloudOffIcon />}
-          label={gt("Disconnect server")}
-          hint={gt("Hide this server's threads. Switch it on again in Environments.")}
+          label={gt`Disconnect server`}
+          hint={gt`Hide this server's threads. Switch it on again in Environments.`}
           disabled={disconnectingEnvironment}
           onClick={() =>
             void handleDisconnectActiveEnvironmentStable(
@@ -202,16 +202,10 @@ export function useSystemComposerBanners(input: SystemComposerBannersInput) {
         group: "environment",
         icon: <WifiOffIcon />,
         title: awaitingApproval
-          ? gt("{environment} is waiting to approve this device", {
-              environment: activeEnvironmentUnavailableState.label,
-            })
+          ? gt`${{ environment: activeEnvironmentUnavailableState.label }} is waiting to approve this device`
           : environmentReconnecting
-            ? gt("{environment} is reconnecting", {
-                environment: activeEnvironmentUnavailableState.label,
-              })
-            : gt("{environment} is offline", {
-                environment: activeEnvironmentUnavailableState.label,
-              }),
+            ? gt`${{ environment: activeEnvironmentUnavailableState.label }} is reconnecting`
+            : gt`${{ environment: activeEnvironmentUnavailableState.label }} is offline`,
         description: awaitingApproval ? (
           (unavailableConnection.error ?? undefined)
         ) : activeEnvironment ? (
@@ -222,7 +216,7 @@ export function useSystemComposerBanners(input: SystemComposerBannersInput) {
             {/* bottega: The retry shows a spinner while an attempt runs, instead of vanishing. */}
             <RetryConnectionButton
               environmentId={activeEnvironmentUnavailableState.environmentId}
-              label={environmentReconnecting ? gt("Retry now") : gt("Reconnect")}
+              label={environmentReconnecting ? gt`Retry now` : gt`Reconnect`}
               onRetry={() =>
                 handleReconnectActiveEnvironmentStable(
                   activeEnvironmentUnavailableState.environmentId,
@@ -251,13 +245,11 @@ export function useSystemComposerBanners(input: SystemComposerBannersInput) {
         title:
           versionMismatchServerName !== null
             ? updateFailed
-              ? gt("Could not update {environment} server", {
-                  environment: versionMismatchServerName,
-                })
-              : gt("Updating {environment} server", { environment: versionMismatchServerName })
+              ? gt`Could not update ${{ environment: versionMismatchServerName }} server`
+              : gt`Updating ${{ environment: versionMismatchServerName }} server`
             : updateFailed
-              ? gt("Could not update server")
-              : gt("Updating server"),
+              ? gt`Could not update server`
+              : gt`Updating server`,
         description:
           serverUpdateState.status === "failed"
             ? serverUpdateState.message
@@ -274,13 +266,13 @@ export function useSystemComposerBanners(input: SystemComposerBannersInput) {
             installation={versionMismatchInstallation}
             desktopAppUpdate={versionMismatchDesktopAppUpdate}
             targetVersion={versionMismatch.clientVersion}
-            label={gt("Retry", { $context: "verb, retries the server update" })}
+            label={gt({ context: "verb, retries the server update" })`Retry`}
             variant="ghost"
           />
         ),
         ...(updateFailed
           ? {
-              dismissLabel: gt("Dismiss update notice"),
+              dismissLabel: gt`Dismiss update notice`,
               onDismiss: () => {
                 dismissServerUpdateFailure(serverUpdateState);
                 setDismissedServerUpdateState(serverUpdateState);

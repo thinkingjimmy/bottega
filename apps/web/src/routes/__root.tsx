@@ -280,7 +280,7 @@ function RootRouteBranch() {
 function RootRouteErrorView({ error }: ErrorComponentProps) {
   const router = useRouter();
   const gt = useGT();
-  const message = errorMessage(error) ?? gt("An unexpected router error occurred.");
+  const message = errorMessage(error) ?? gt`An unexpected router error occurred.`;
   // Router pathname rather than window.location: desktop uses hash history, where the window path is always "/".
   const pathname = useLocation({ select: (location) => location.pathname });
   const report = errorReport(error, pathname);
@@ -295,7 +295,7 @@ function RootRouteErrorView({ error }: ErrorComponentProps) {
     >
       <div className="w-full max-w-xl [-webkit-app-region:no-drag]">
         <h1 className="text-2xl leading-tight font-semibold tracking-tight text-foreground">
-          {gt("Something went wrong.")}
+          {gt`Something went wrong.`}
         </h1>
         <p className="mt-2 break-words text-sm leading-relaxed text-muted-foreground">{message}</p>
 
@@ -342,7 +342,7 @@ function CopyErrorButton({ report }: { report: string }) {
   return (
     <Button size="xs" variant="ghost" onClick={() => copyToClipboard(report)}>
       {isCopied ? <CheckIcon className="text-success" /> : <CopyIcon />}
-      {isCopied ? gt("Copied") : gt("Copy error")}
+      {isCopied ? gt`Copied` : gt`Copy error`}
     </Button>
   );
 }
