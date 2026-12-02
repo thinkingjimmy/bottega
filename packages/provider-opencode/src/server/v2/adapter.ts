@@ -443,10 +443,9 @@ const rule = (action: string, effect: Rule["effect"]): Rule => ({ action, resour
 // bottega: Registration and tool permission rules share the same per-thread namespace.
 const THREAD_MCP_PREFIX = `${BOTTEGA_MCP_SERVER_NAME}-`;
 
-/** OpenCode hides tools for names over 64 chars and rejects names over 100; hash long thread IDs. */
+/** OpenCode names tools `<server>_<tool>` and models reject names over 64 chars; a short hashed
+ * server name leaves room for the longest T3 tool name. */
 export const threadMcpServerName = Effect.fn("threadMcpServerName")(function* (threadId: string) {
-  const name = `${THREAD_MCP_PREFIX}${threadId.replaceAll(/[^a-zA-Z0-9_-]/g, "_")}`;
-  if (name.length <= 64) return name;
   const crypto = yield* Digest.Digest;
   const digest = yield* crypto
     .digest(Digest.sha256, new TextEncoder().encode(threadId))
