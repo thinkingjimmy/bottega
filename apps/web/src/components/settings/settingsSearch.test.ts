@@ -501,10 +501,14 @@ describe("movedSettingsPath", () => {
     expect(movedSettingsPath("/settings/general", "sidebar")).toBe("/settings/appearance");
     expect(movedSettingsPath("/settings/general", "working-shelf")).toBe("/settings/appearance");
     expect(movedSettingsPath("/settings/labs", "boring-sidebar")).toBe("/settings/appearance");
+    expect(movedSettingsPath("/settings/beta", "toString")).toBe("/settings/labs");
   });
 
   it("leaves current pages alone", () => {
     expect(movedSettingsPath("/settings/general", "time-format")).toBeNull();
+    expect(movedSettingsPath("/settings/general", "toString")).toBeNull();
+    expect(movedSettingsPath("/settings/general", "constructor")).toBeNull();
+    expect(movedSettingsPath("/settings/general", "__proto__")).toBeNull();
     expect(movedSettingsPath("/settings/projects", "project-defaults")).toBeNull();
     expect(movedSettingsPath("/settings/connections", "remote-environments")).toBeNull();
     expect(movedSettingsPath("/settings/appearance", "theme")).toBeNull();
