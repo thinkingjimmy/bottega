@@ -57,6 +57,12 @@ vi.mock("../state/session", { spy: true });
 vi.mock("../state/environments", { spy: true });
 vi.mock("../state/use-orchestration-command", { spy: true });
 vi.mock("../localApi", { spy: true });
+
+// Keeps the real localApi, which would otherwise run environment discovery against the
+// test host, off the network; the sheet tests only need the context menu surface.
+function mockContextMenuApi(show: ReturnType<typeof vi.fn>) {
+  vi.mocked(readLocalApi).mockReturnValue({ contextMenu: { show } } as unknown as LocalApi);
+}
 vi.mock("../state/terminalSessions", { spy: true });
 vi.mock(import("../state/server"), async (original) => {
   const { Atom } = await import("effect/reactivity");
@@ -443,7 +449,7 @@ describe("sidebar thread menu", () => {
     const thread = threadShell(activeProject.id, 0);
     const threadRef = { environmentId: activeProject.environmentId, threadId: thread.id };
     const show = vi.fn().mockResolvedValue(null);
-    vi.mocked(readLocalApi).mockReturnValue({ contextMenu: { show } } as unknown as LocalApi);
+    mockContextMenuApi(show);
     vi.mocked(useProjects).mockReturnValue([activeProject]);
     vi.mocked(useQuietThreadShells).mockReturnValue([thread]);
     vi.mocked(useThreadRouteTarget).mockReturnValue({ kind: "server", threadRef });
@@ -505,7 +511,7 @@ describe("sidebar thread menu on a phone", () => {
     const threadRef = { environmentId: activeProject.environmentId, threadId: thread.id };
     const show = vi.fn().mockResolvedValue("new-thread-on-branch");
     const startThread = vi.fn().mockResolvedValue(null);
-    vi.mocked(readLocalApi).mockReturnValue({ contextMenu: { show } } as unknown as LocalApi);
+    mockContextMenuApi(show);
     vi.mocked(useProjects).mockReturnValue([activeProject]);
     vi.mocked(useQuietThreadShells).mockReturnValue([thread]);
     vi.mocked(useThreadRouteTarget).mockReturnValue({ kind: "server", threadRef });
@@ -549,6 +555,7 @@ describe("sidebar thread menu on a phone", () => {
       routeDraftId: null,
       routeThreadRef: null,
     });
+    mockContextMenuApi(vi.fn().mockResolvedValue(null));
     vi.mocked(openCommandPalette).mockClear();
     await using screen = await render(
       <SidebarProvider>
@@ -577,7 +584,7 @@ describe("sidebar selection menu", () => {
     });
     const settledRef = { environmentId: activeProject.environmentId, threadId: settledThread.id };
     const show = vi.fn().mockResolvedValue(null);
-    vi.mocked(readLocalApi).mockReturnValue({ contextMenu: { show } } as unknown as LocalApi);
+    mockContextMenuApi(show);
     vi.mocked(useProjects).mockReturnValue([activeProject]);
     vi.mocked(useQuietThreadShells).mockReturnValue([activeThread, settledThread]);
     vi.mocked(useThreadRouteTarget).mockReturnValue({ kind: "server", threadRef: settledRef });
