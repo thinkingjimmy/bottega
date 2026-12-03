@@ -16,6 +16,7 @@ import { useSupportsMultiplePullRequests } from "~/hooks/useSupportsMultiplePull
 import { useDeadlinePassed } from "~/hooks/useDeadline";
 import { useClientSettings } from "../../hooks/useSettings";
 import { resolveSidebarRowLayout } from "./sidebarRowLayout";
+import { SnoozeStatusIcon } from "~/bottega/notices/SnoozeStatusIcon";
 import { renderLaneRowLines, LANE_LINE_CLASS_NAME } from "~/bottega/sidebar/rows/LaneRowContent";
 import type { LaneRowItemNodes } from "~/bottega/sidebar/rows/laneRowModel";
 import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thread-pull-requests";
@@ -49,7 +50,6 @@ import {
 
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 import {
-  AlarmClockIcon,
   AlarmClockOffIcon,
   ArrowRightLeftIcon,
   CheckIcon,
@@ -615,7 +615,8 @@ const TOP_STATUS_ICONS = {
   failed: CircleAlertIcon,
   done: CircleCheckIcon,
   draft: SquarePenIcon,
-  woke: AlarmClockIcon,
+  // bottega: Match the clock in the timeline and the other sidebar layouts.
+  woke: SnoozeStatusIcon,
 } as const;
 
 function TopStatusIcon(props: { icon: keyof typeof TOP_STATUS_ICONS; className: string }) {
@@ -713,7 +714,6 @@ type SidebarThreadRowProps = {
   onSnooze: (threadRef: ScopedThreadRef, preset: Pick<SnoozePreset, "snoozedUntil">) => void;
   onUnsnooze: (threadRef: ScopedThreadRef) => void;
   onUnpin: (threadRef: ScopedThreadRef) => void;
-  onAcknowledgeWoke: (threadRef: ScopedThreadRef, visitedAt: string) => void;
   onFileDropThreads?: ((threadRef: ScopedThreadRef, files: File[]) => void) | undefined;
 };
 
@@ -767,7 +767,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     onCancelRename,
     onCommitRename,
     onContextMenu,
-    onAcknowledgeWoke,
     onFileDropThreads,
     onRenameTitleChange,
     onSettle,
@@ -943,7 +942,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           className: "text-muted-foreground",
         }
       : runStatus;
-  const isWokeStatus = topStatus?.icon === "woke";
   const isDraftStatus = topStatus?.icon === "draft";
   const showWorkingSpinner = props.boringSidebarEnabled && topStatus?.icon === "working";
   // bottega: Grouped rows carry the completion label in the accessible row name.
@@ -990,12 +988,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
 
   const handleClick = (event: ReactMouseEvent) => {
     onThreadClick(event, threadRef);
-  };
-  const handleAcknowledgeWokeClick = (event: ReactMouseEvent) => {
-    event.preventDefault();
-    event.stopPropagation();
-    if (props.wokeAt === null) return;
-    onAcknowledgeWoke(threadRef, props.wokeAt);
   };
   const handleContextMenu = (event: ReactMouseEvent) => {
     event.preventDefault();
@@ -1174,51 +1166,26 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     isActive: props.isActive,
   });
 
-  // bottega: The status or activity time, shared by the fixed design's status slot and the
-  // lane renderer's time item.
-  // bottega: The status or activity time, shared by the fixed design's status slot and the
-  // lane renderer's time item.
+  // bottega: The timeline owns wake dismissal, so all sidebar statuses share the same label.
   const statusTimeContent = pendingSync ? (
     <PendingSyncLabel />
   ) : showWorkingSpinner ? (
     <Spinner aria-hidden size="md" />
   ) : topStatus ? (
-    isWokeStatus ? (
-      <SharedTooltipTrigger
-        holdPositionOnExit
-        render={
-          <button
-            type="button"
-            aria-label={gt("Dismiss Woke notification")}
-            onClick={handleAcknowledgeWokeClick}
-            className={cn(
-              "inline-flex cursor-pointer items-center gap-1 rounded-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-              topStatus.className,
-            )}
-          >
-            <AlarmClockIcon aria-hidden className="size-4 shrink-0" />
-            <span role="status">{topStatus.label}</span>
-          </button>
-        }
-        side="top"
-        label={<T>Dismiss Woke notification</T>}
-      />
-    ) : (
-      <SidebarStatusLabel icon={topStatus.icon} className={topStatus.className}>
-        {/* Not a live region: a collapsed sidebar is inert, so
-          BackgroundThreadAnnouncer and the open thread's
-          timeline speak status changes instead. */}
-        {visibleStatusLabel}
-        {status === "waiting" ? (
-          <span aria-hidden>
-            <ElapsedDuration
-              environmentId={thread.environmentId}
-              startedAt={thread.latestRun?.completedAt ?? null}
-            />
-          </span>
-        ) : null}
-      </SidebarStatusLabel>
-    )
+    <SidebarStatusLabel icon={topStatus.icon} className={topStatus.className}>
+      {/* Not a live region: a collapsed sidebar is inert, so
+        BackgroundThreadAnnouncer and the open thread's
+        timeline speak status changes instead. */}
+      {visibleStatusLabel}
+      {status === "waiting" ? (
+        <span aria-hidden>
+          <ElapsedDuration
+            environmentId={thread.environmentId}
+            startedAt={thread.latestRun?.completedAt ?? null}
+          />
+        </span>
+      ) : null}
+    </SidebarStatusLabel>
   ) : (
     <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />
   );
@@ -1510,7 +1477,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     { count: runningSubagents },
   );
   // bottega: The lane renderer arranges the same items the fixed design draws; Bottega-only
-  // parts (pin, machine load, hover controls, Woke dismiss, sweep) are not layout items.
+  // parts (pin, machine load, hover controls, sweep) are not layout items.
   const laneItems: LaneRowItemNodes | null =
     laneLayout === null
       ? null
@@ -1741,11 +1708,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   <span
                     className={cn(
                       "inline-flex justify-end tabular-nums text-secondary-label transition-opacity",
-                      !isWoke &&
-                        primaryAction &&
+                      primaryAction &&
                         (props.boringSidebarEnabled
                           ? "group-any-hover/sidebar-row:sr-only group-has-[:focus-visible]/sidebar-status-slot:sr-only"
-                          : "group-any-hover/sidebar-row:opacity-0"),
+                          : "group-any-hover/sidebar-row:opacity-0 group-has-[:focus-visible]/sidebar-status-slot:opacity-0"),
                     )}
                   >
                     {pendingSync ? (
@@ -1755,29 +1721,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     ) : variantAction === "unsnooze" && props.snoozeWakeLabelText !== null ? (
                       <span className="inline-flex items-center gap-1 text-xs text-info-foreground tabular-nums">
                         {/* The clock tells a wake time from an age at a glance. */}
-                        <AlarmClockIcon aria-hidden className="size-3" />
+                        <SnoozeStatusIcon />
                         {props.snoozeWakeLabelText}
                       </span>
-                    ) : (inFolder ? isWokeStatus : isWoke) ? (
-                      <SharedTooltipTrigger
-                        holdPositionOnExit
-                        render={
-                          <button
-                            type="button"
-                            aria-label={gt("Dismiss Woke notification")}
-                            onClick={handleAcknowledgeWokeClick}
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-sm text-xs font-medium text-warning-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                          >
-                            <AlarmClockIcon aria-hidden className="size-3" />
-                            <span role="status">
-                              <T context="thread status: woke from snooze">Woke</T>
-                            </span>
-                          </button>
-                        }
-                        side="top"
-                        label={<T>Dismiss Woke notification</T>}
-                      />
-                    ) : topStatus && (inFolder || isDraftStatus) ? (
+                    ) : topStatus && (inFolder || isDraftStatus || topStatus.icon === "woke") ? (
                       // Folder rows have no status line, so the status takes the time slot.
                       <span
                         className={cn(
@@ -1810,7 +1757,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     <span
                       className={cn(
                         "pointer-events-none absolute inset-y-0 right-0 flex h-full items-center opacity-0 transition-opacity has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100 group-any-hover/sidebar-row:pointer-events-auto group-any-hover/sidebar-row:opacity-100",
-                        (props.boringSidebarEnabled || isWoke) &&
+                        props.boringSidebarEnabled &&
                           "has-[:focus-visible]:static group-any-hover/sidebar-row:static",
                         "gap-0.5 pointer-coarse:gap-6",
                         touchMenuVisibility,
@@ -1925,13 +1872,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   {laneContent !== null && laneContent.slotContent === null ? null : (
                     <span
                       className={cn(
-                        isWokeStatus ? "pointer-events-auto" : "pointer-events-none",
-                        !isWokeStatus &&
-                          hasCardHoverActions &&
+                        hasCardHoverActions &&
                           "group-has-[:focus-visible]/sidebar-status-slot:absolute group-has-[:focus-visible]/sidebar-status-slot:right-0 group-has-[:focus-visible]/sidebar-status-slot:opacity-0 group-any-hover/sidebar-row:absolute group-any-hover/sidebar-row:right-0 group-any-hover/sidebar-row:opacity-0",
-                        "flex items-center self-center justify-self-end tabular-nums",
+                        "pointer-events-none flex items-center self-center justify-self-end tabular-nums",
                         showWorkingSpinner ? topStatus.className : "text-secondary-label",
-                        snoozeMenuOpen && "pointer-events-none absolute right-0 opacity-0",
+                        snoozeMenuOpen && "absolute right-0 opacity-0",
                       )}
                     >
                       {statusTimeContent}

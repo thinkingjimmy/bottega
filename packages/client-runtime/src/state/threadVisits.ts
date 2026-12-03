@@ -22,13 +22,6 @@ interface VisitedShell {
   readonly updatedAt: string;
   readonly lastVisitedAt?: string | null | undefined;
   readonly latestRun: { readonly completedAt: string | null } | null;
-  /**
-   * When a scheduled wake the user is looking at took effect. A wake later
-   * than `updatedAt` is an update the server never sent, so the watermark
-   * advances to it, and at once: leaving within the throttle would cancel
-   * the dispatch and keep the thread marked Woke.
-   */
-  readonly wokeAt?: string | null | undefined;
 }
 
 export interface ThreadVisitTrackerOptions {
@@ -94,7 +87,9 @@ export function createThreadVisitTracker(options: ThreadVisitTrackerOptions) {
           lastAcceptedUpdatedAt = visitedAt;
       };
 
-      const dispatch = (shell: VisitedShell, visitedAt: string, opened: boolean) => {
+      // bottega: A scheduled wake has its own acknowledgement. Passive visits cover thread activity.
+      const dispatch = (shell: VisitedShell, opened: boolean) => {
+        const visitedAt = shell.updatedAt;
         clearTimer();
         retryPending = false;
         lastDispatchedUpdatedAt = visitedAt;
@@ -136,14 +131,10 @@ export function createThreadVisitTracker(options: ThreadVisitTrackerOptions) {
         if (shell === null) return;
         if (options.viewingAtom && !registry.get(options.viewingAtom)) return;
 
-        const shellUpdatedAtMs = Date.parse(shell.updatedAt);
-        if (Number.isNaN(shellUpdatedAtMs)) return;
-        const wokeAtMs = shell.wokeAt ? Date.parse(shell.wokeAt) : NaN;
-        const wakeIsLatest = wokeAtMs > shellUpdatedAtMs;
-        const visitedAt = wakeIsLatest && shell.wokeAt ? shell.wokeAt : shell.updatedAt;
-        const updatedAtMs = wakeIsLatest ? wokeAtMs : shellUpdatedAtMs;
+        const updatedAtMs = Date.parse(shell.updatedAt);
+        if (Number.isNaN(updatedAtMs)) return;
         if (shell.lastVisitedAt === undefined) {
-          options.markLocalVisit?.(ref, visitedAt);
+          options.markLocalVisit?.(ref, shell.updatedAt);
           return;
         }
         if (shell.lastVisitedAt) accept(shell.lastVisitedAt);
@@ -170,14 +161,14 @@ export function createThreadVisitTracker(options: ThreadVisitTrackerOptions) {
         // the shell arrives, so it still counts toward search ranking.
         if (openPending) {
           openPending = false;
-          dispatch(shell, visitedAt, true);
+          dispatch(shell, true);
           return;
         }
         const lastVisitedAtMs = shell.lastVisitedAt ? Date.parse(shell.lastVisitedAt) : NaN;
         if (!Number.isNaN(lastVisitedAtMs) && lastVisitedAtMs >= updatedAtMs) {
           // Already seen, so a later mark-unread stays sticky even when no open was sent.
           if (lastDispatchedUpdatedAt === null || Date.parse(lastDispatchedUpdatedAt) < updatedAtMs)
-            lastDispatchedUpdatedAt = visitedAt;
+            lastDispatchedUpdatedAt = shell.updatedAt;
           return;
         }
         if (
@@ -193,14 +184,11 @@ export function createThreadVisitTracker(options: ThreadVisitTrackerOptions) {
         const hasUnseenCompletion =
           !Number.isNaN(completedAtMs) &&
           (Number.isNaN(lastVisitedAtMs) || completedAtMs > lastVisitedAtMs);
-        if (hasUnseenCompletion || wakeIsLatest || elapsed >= VISIT_DISPATCH_THROTTLE_MS) {
-          dispatch(shell, visitedAt, false);
+        if (hasUnseenCompletion || elapsed >= VISIT_DISPATCH_THROTTLE_MS) {
+          dispatch(shell, false);
           return;
         }
-        timer = setTimeout(
-          () => dispatch(shell, visitedAt, false),
-          VISIT_DISPATCH_THROTTLE_MS - elapsed,
-        );
+        timer = setTimeout(() => dispatch(shell, false), VISIT_DISPATCH_THROTTLE_MS - elapsed);
       };
 
       // `subscribe`, not `get`: a rebuild would reset the open and throttle
