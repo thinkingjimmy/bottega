@@ -31,8 +31,7 @@ vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (i
 });
 
 // Its own file: the app's server config subscription outlives a test, and it must offer usage limits.
-// quarantine: #4 the app server config subscription outlives the test and it never completes on CI
-it.skip("Enter in a queued-message edit saves /usage-limits as its text", async () => {
+it("Enter in a queued-message edit saves /usage-limits as its text", async () => {
   const history = threadWithHistory("limits-edit", 2);
   const queued = { ...history.runs[1]!, status: "queued" as const, completedAt: null };
   const thread = { ...history, runs: [history.runs[0]!, queued] };
@@ -66,7 +65,9 @@ it.skip("Enter in a queued-message edit saves /usage-limits as its text", async 
 
   await userEvent.click(page.getByTestId("composer-editor"));
   await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}/usage-limits");
-  const suggestion = page.getByRole("option", { name: /^\/usage-limits/ });
+  // bottega: Slash rows lead with the description; the command name follows, so the
+  // option's accessible name does not start with the command.
+  const suggestion = page.getByRole("option", { name: /\/usage-limits/ });
   await expect.element(suggestion).toBeVisible();
   await userEvent.keyboard("{Enter}");
   await expect.element(suggestion).not.toBeInTheDocument();
