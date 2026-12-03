@@ -1655,6 +1655,11 @@ describe("MessagesTimeline messages", () => {
   });
 
   it("dismisses the minimap preview card on Escape while keeping focus on the jump button", async () => {
+    // bottega: Bottega's minimap groups past days into a single day marker; pin today to CREATED_AT.
+    vi.setSystemTime(new Date(CREATED_AT));
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     await using screen = await renderTimeline(
       [0, 1, 2].flatMap((i) => [
         message(`Question ${i}`, {}, `user-${i}`),
