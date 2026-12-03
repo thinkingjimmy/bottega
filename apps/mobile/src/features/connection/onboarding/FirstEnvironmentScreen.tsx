@@ -1,81 +1,175 @@
 /**
- * [INPUT]: Mobile theme, launch textures, Bottega wordmark, and setup page content.
- * [OUTPUT]: The first-connection layout, welcome illustration, and inline status notice.
- * [POS]: Handles Android system Back for first-connection pages, including native sign-in.
+ * [INPUT]: Mobile theme, launch sky textures, hinge/layout metrics, and setup page content.
+ * [OUTPUT]: Scheme B first-connection layout shell, pure welcome screen, and inline notice.
+ * [POS]: Shared shell for onboarding pages with Foldable/iPad adaptation and Android Back handling.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
 import { BOTTEGA_ANDROID_LAUNCH } from "@t3tools/shared/bottega/mark";
 import { Image } from "expo-image";
 import { useGT } from "gt-react-native";
-import { useEffect, useEffectEvent, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import {
   BackHandler,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
-import { useResolveClassNames, withUniwind } from "uniwind";
+import { useResolveClassNames } from "uniwind";
 
 import { SymbolView, type AppSymbolName } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
-import { Button } from "../../../components/ui/Button";
 import { cn } from "../../../lib/cn";
+import type { VerticalHinge } from "../../../lib/layout";
+import { AndroidHingeObserver } from "../../../native/AndroidHingeObserver";
+import { useNativeLayoutMetrics } from "../../../native/native-layout-metrics";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
+import {
+  deriveOnboardingLayout,
+  type OnboardingLayout,
+  type OnboardingLayoutMode,
+} from "./FirstEnvironmentLayout.logic";
+import {
+  OnboardingBackButton,
+  OnboardingBrandLockup,
+  OnboardingButton,
+  OnboardingWorkspacePreview,
+} from "./FirstEnvironmentPrimitives";
 
 const lightSky = require("../../../../assets/android-launch/sky-light.png");
 const darkSky = require("../../../../assets/android-launch/sky-dark.png");
-const wordmark = require("../../../../assets/bottega-wordmark.png");
-const ThemedImage = withUniwind(Image);
 
-function SetupBackground() {
-  const { width } = useWindowDimensions();
+function SetupBackground(props: {
+  readonly mode: OnboardingLayoutMode;
+  readonly isFoldable: boolean;
+}) {
   const { themeAppearance } = useAppearancePreferences();
+  const resolved = StyleSheet.flatten(useResolveClassNames("bg-screen"))?.backgroundColor;
   const screenColor =
-    StyleSheet.flatten(useResolveClassNames("bg-screen"))?.backgroundColor ??
-    BOTTEGA_ANDROID_LAUNCH[themeAppearance].surface;
+    typeof resolved === "string" ? resolved : BOTTEGA_ANDROID_LAUNCH[themeAppearance].surface;
   const dark = themeAppearance === "dark";
-  const wide = width >= 720;
+  const source = dark ? darkSky : lightSky;
 
+  if (props.mode === "portrait-welcome") {
+    return (
+      <View pointerEvents="none" accessible={false} style={StyleSheet.absoluteFill}>
+        <Image
+          accessible={false}
+          source={source}
+          contentFit="cover"
+          style={[styles.portraitWelcomeSky, { opacity: dark ? 0.56 : 0.72 }]}
+        />
+        <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+          <Defs>
+            <LinearGradient id="onboarding-portrait-welcome" x1="0%" y1="0%" x2="0%" y2="100%">
+              <Stop offset="0%" stopColor={screenColor} stopOpacity={0.08} />
+              <Stop offset="34%" stopColor={screenColor} stopOpacity={0.32} />
+              <Stop offset="54%" stopColor={screenColor} stopOpacity={0.9} />
+              <Stop offset="66%" stopColor={screenColor} stopOpacity={1} />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#onboarding-portrait-welcome)" />
+        </Svg>
+      </View>
+    );
+  }
+
+  if (props.mode === "portrait-subpage") {
+    return (
+      <View pointerEvents="none" accessible={false} style={StyleSheet.absoluteFill}>
+        <Image
+          accessible={false}
+          source={source}
+          contentFit="cover"
+          style={[styles.portraitSubpageSky, { opacity: dark ? 0.36 : 0.48 }]}
+        />
+        <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+          <Defs>
+            <LinearGradient id="onboarding-portrait-sub" x1="0%" y1="0%" x2="0%" y2="100%">
+              <Stop offset="0%" stopColor={screenColor} stopOpacity={0.14} />
+              <Stop offset="16%" stopColor={screenColor} stopOpacity={0.72} />
+              <Stop offset="28%" stopColor={screenColor} stopOpacity={1} />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#onboarding-portrait-sub)" />
+        </Svg>
+      </View>
+    );
+  }
+
+  if (props.mode === "welcome-split") {
+    const solidStop = props.isFoldable ? "47%" : "42%";
+    const fadeStop = props.isFoldable ? "53%" : "52%";
+    const clearStop = props.isFoldable ? "63%" : "65%";
+    return (
+      <View pointerEvents="none" accessible={false} style={StyleSheet.absoluteFill}>
+        <Image
+          accessible={false}
+          source={source}
+          contentFit="cover"
+          style={[StyleSheet.absoluteFill, { opacity: dark ? 0.5 : 0.62 }]}
+        />
+        <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+          <Defs>
+            <LinearGradient id="onboarding-welcome-split" x1="0%" y1="0%" x2="100%" y2="0%">
+              <Stop offset="0%" stopColor={screenColor} stopOpacity={1} />
+              <Stop offset={solidStop} stopColor={screenColor} stopOpacity={1} />
+              <Stop offset={fadeStop} stopColor={screenColor} stopOpacity={0.68} />
+              <Stop offset={clearStop} stopColor={screenColor} stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#onboarding-welcome-split)" />
+        </Svg>
+      </View>
+    );
+  }
+
+  // Scheme B centered-sky: full-bleed serene sky framing both flanks around a crisp center band.
   return (
     <View pointerEvents="none" accessible={false} style={StyleSheet.absoluteFill}>
       <Image
         accessible={false}
-        source={dark ? darkSky : lightSky}
+        source={source}
         contentFit="cover"
-        style={{
-          position: "absolute",
-          top: 0,
-          bottom: 0,
-          right: 0,
-          width: wide ? "62%" : "100%",
-          opacity: dark ? 0.43 : 0.53,
-        }}
+        style={[StyleSheet.absoluteFill, { opacity: dark ? 0.46 : 0.56 }]}
       />
       <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
         <Defs>
-          <LinearGradient
-            id="onboarding-veil"
-            x1="0%"
-            y1="0%"
-            x2={wide ? "100%" : "0%"}
-            y2={wide ? "0%" : "100%"}
-          >
-            <Stop offset="0%" stopColor={screenColor} stopOpacity={wide ? 1 : 0.15} />
-            <Stop offset="45%" stopColor={screenColor} stopOpacity={0.68} />
-            <Stop offset="70%" stopColor={screenColor} stopOpacity={0.62} />
-            <Stop offset="100%" stopColor={screenColor} stopOpacity={wide ? 0 : 0.8} />
+          <LinearGradient id="onboarding-centered-sky" x1="0%" y1="0%" x2="100%" y2="0%">
+            <Stop offset="0%" stopColor={screenColor} stopOpacity={0.04} />
+            <Stop offset="18%" stopColor={screenColor} stopOpacity={0.56} />
+            <Stop offset="30%" stopColor={screenColor} stopOpacity={0.95} />
+            <Stop offset="36%" stopColor={screenColor} stopOpacity={1} />
+            <Stop offset="64%" stopColor={screenColor} stopOpacity={1} />
+            <Stop offset="70%" stopColor={screenColor} stopOpacity={0.95} />
+            <Stop offset="82%" stopColor={screenColor} stopOpacity={0.56} />
+            <Stop offset="100%" stopColor={screenColor} stopOpacity={0.04} />
           </LinearGradient>
         </Defs>
-        <Rect width="100%" height="100%" fill="url(#onboarding-veil)" />
+        <Rect width="100%" height="100%" fill="url(#onboarding-centered-sky)" />
       </Svg>
+    </View>
+  );
+}
+
+function HeadingBlock(props: { readonly title?: string; readonly detail?: string }) {
+  if (!props.title) return null;
+  return (
+    <View className="gap-1.5">
+      <Text
+        accessibilityRole="header"
+        className="text-[27px] leading-[33px] font-t3-bold tracking-tight"
+      >
+        {props.title}
+      </Text>
+      {props.detail ? (
+        <Text className="text-sm leading-relaxed text-foreground-muted">{props.detail}</Text>
+      ) : null}
     </View>
   );
 }
@@ -86,15 +180,18 @@ export function FirstEnvironmentScreen(props: {
   readonly welcome?: boolean;
   readonly onBack?: () => void;
   readonly busy?: boolean;
-  readonly nativeContent?: boolean;
   readonly children?: ReactNode;
   readonly footer?: ReactNode;
 }) {
-  const gt = useGT();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const nativeMetrics = useNativeLayoutMetrics();
+  const [androidHinge, setAndroidHinge] = useState<VerticalHinge | null>(null);
   const hasBack = props.onBack !== undefined;
   const handleBack = useEffectEvent(() => {
     if (!props.busy) props.onBack?.();
   });
+
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Android system Back follows the setup pages instead of the hidden workspace stack
   useEffect(() => {
     if (!hasBack || Platform.OS !== "android") return;
@@ -105,65 +202,101 @@ export function FirstEnvironmentScreen(props: {
     return () => subscription.remove();
   }, [hasBack]);
 
-  if (props.nativeContent) {
-    // The native sign-in view supplies its own header and system bar insets.
-    return props.children;
-  }
-
-  const header = props.welcome ? (
-    <ThemedImage
-      accessibilityLabel={BOTTEGA_NAME}
-      accessible
-      source={wordmark}
-      contentFit="contain"
-      tintColorClassName="accent-foreground"
-      style={styles.wordmark}
-    />
-  ) : props.onBack ? (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={gt`Go back`}
-      accessibilityState={{ disabled: props.busy === true }}
-      disabled={props.busy}
-      onPress={props.onBack}
-      className="size-12 items-center justify-center rounded-full bg-subtle active:opacity-70"
-    >
-      <SymbolView name="chevron.left" size={22} tintColorClassName="accent-icon" />
-    </Pressable>
-  ) : null;
+  const layout: OnboardingLayout = deriveOnboardingLayout({
+    width,
+    height,
+    safeAreaLeft: insets.left,
+    safeAreaRight: insets.right,
+    androidHinge,
+    nativeMetrics,
+    isWelcome: props.welcome === true,
+  });
 
   return (
     <View className="flex-1 bg-screen" testID="first-environment-setup">
-      <SetupBackground />
+      <AndroidHingeObserver onChange={(hinge) => setAndroidHinge(hinge)} />
+      <SetupBackground mode={layout.mode} isFoldable={layout.isFoldable} />
       <SafeAreaView style={styles.fill} edges={["top", "left", "right", "bottom"]}>
         <KeyboardAvoidingView
           style={styles.fill}
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-          <View style={styles.column}>
-            <View style={styles.header}>{header}</View>
+          {layout.mode === "welcome-split" ? (
+            <View className="flex-1 flex-row">
+              <ScrollView
+                style={[styles.welcomeLeftColumn, { width: layout.leftColumnWidth ?? 390 }]}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={styles.welcomeSplitScroll}
+              >
+                <View style={styles.welcomeSplitUnit}>
+                  <OnboardingBrandLockup />
+                  <HeadingBlock title={props.title} detail={props.detail} />
+                  {props.children}
+                  {props.footer ? <View className="gap-2 pt-1">{props.footer}</View> : null}
+                </View>
+              </ScrollView>
+              {layout.hingeGap > 0 ? <View style={{ width: layout.hingeGap }} /> : null}
+              <OnboardingWorkspacePreview />
+            </View>
+          ) : layout.mode === "centered-sky" ? (
+            <View className="flex-1">
+              {props.onBack ? (
+                <View style={styles.centeredTopBar} pointerEvents="box-none">
+                  <OnboardingBackButton onPress={props.onBack} disabled={props.busy} floating />
+                </View>
+              ) : null}
+              <ScrollView
+                style={styles.fill}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={styles.centeredScroll}
+              >
+                <View
+                  style={[
+                    styles.centeredUnit,
+                    layout.contentMaxWidth ? { maxWidth: layout.contentMaxWidth } : undefined,
+                  ]}
+                >
+                  <HeadingBlock title={props.title} detail={props.detail} />
+                  {props.children}
+                  {props.footer ? <View className="gap-2 pt-1">{props.footer}</View> : null}
+                </View>
+              </ScrollView>
+            </View>
+          ) : layout.mode === "portrait-welcome" ? (
             <ScrollView
               style={styles.fill}
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
-              contentContainerStyle={styles.scrollContent}
+              contentContainerStyle={styles.portraitWelcomeScroll}
             >
-              {props.title ? (
-                <View className="gap-2">
-                  <Text accessibilityRole="header" className="text-3xl font-t3-bold tracking-tight">
-                    {props.title}
-                  </Text>
-                  {props.detail ? (
-                    <Text className="text-base leading-normal text-foreground-muted">
-                      {props.detail}
-                    </Text>
-                  ) : null}
+              <View className="gap-5">
+                <OnboardingBrandLockup />
+                <HeadingBlock title={props.title} detail={props.detail} />
+                {props.children}
+                {props.footer ? <View className="gap-2 pt-1">{props.footer}</View> : null}
+              </View>
+            </ScrollView>
+          ) : (
+            <View className="flex-1">
+              {props.onBack ? (
+                <View style={styles.portraitTopBar}>
+                  <OnboardingBackButton onPress={props.onBack} disabled={props.busy} />
                 </View>
               ) : null}
-              {props.children}
-              {props.footer ? <View style={styles.footer}>{props.footer}</View> : null}
-            </ScrollView>
-          </View>
+              <ScrollView
+                style={styles.fill}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={styles.portraitSubpageScroll}
+              >
+                <HeadingBlock title={props.title} detail={props.detail} />
+                {props.children}
+                {props.footer ? <View style={styles.portraitFooter}>{props.footer}</View> : null}
+              </ScrollView>
+            </View>
+          )}
         </KeyboardAvoidingView>
       </SafeAreaView>
     </View>
@@ -182,24 +315,27 @@ export function SetupNotice(props: {
     <View
       accessibilityLiveRegion={error ? "assertive" : "polite"}
       className={cn(
-        "flex-row items-start gap-3 rounded-2xl p-4",
-        error ? "bg-danger" : "bg-subtle",
+        "flex-row items-start gap-2.5 rounded-[10px] border p-3.5",
+        error ? "border-danger-border bg-danger" : "border-border bg-drawer",
       )}
     >
-      <SymbolView
-        name={props.icon ?? (error ? "exclamationmark.circle" : "info.circle")}
-        size={20}
-        tintColorClassName={error ? "accent-danger-foreground" : "accent-icon"}
-      />
-      <View className="min-w-0 flex-1 gap-1.5">
-        <Text className={cn("font-t3-semibold", error && "text-danger-foreground")}>
+      <View className="mt-0.5">
+        <SymbolView
+          name={props.icon ?? (error ? "exclamationmark.circle" : "info.circle")}
+          size={18}
+          tintColorClassName={error ? "accent-danger-foreground" : "accent-foreground-muted"}
+          type="monochrome"
+        />
+      </View>
+      <View className="min-w-0 flex-1 gap-1">
+        <Text className={cn("text-sm font-t3-semibold", error && "text-danger-foreground")}>
           {props.title}
         </Text>
         {props.detail ? (
           <Text
             className={cn(
-              "text-sm leading-normal",
-              error ? "text-danger-foreground" : "text-foreground-muted",
+              "text-xs leading-relaxed",
+              error ? "text-danger-foreground/90" : "text-foreground-muted",
             )}
           >
             {props.detail}
@@ -218,100 +354,133 @@ export function FirstEnvironmentWelcome(props: {
   readonly onManual: () => void;
 }) {
   const gt = useGT();
-  const desktopSymbol = props.cloudConfigured ? "laptopcomputer" : "qrcode.viewfinder";
-  const phoneSymbol = props.cloudConfigured ? "cloud" : "qrcode.viewfinder";
   return (
     <FirstEnvironmentScreen
       welcome
+      title={gt`Connect your computer`}
+      detail={
+        props.cloudConfigured
+          ? gt`Sign in with the same Bottega account as your computer, or scan a Wi-Fi QR code.`
+          : gt`Turn on same Wi-Fi access in Sharing & access on your computer.`
+      }
       footer={
         props.cloudConfigured ? (
           <>
-            <Button
+            <OnboardingButton
               fullWidth
               icon="cloud"
               label={gt`Sign in with Bottega`}
               onPress={props.onCloud}
               tone="primary"
             />
-            <Button
+            <OnboardingButton
               fullWidth
               icon="qrcode.viewfinder"
               label={gt`Scan Wi-Fi QR code`}
               onPress={props.onScan}
-              tone="secondary"
+              tone="outline"
             />
-            <Button fullWidth label={gt`Connect manually`} onPress={props.onManual} tone="text" />
+            <OnboardingButton
+              fullWidth
+              label={gt`Connect manually`}
+              onPress={props.onManual}
+              tone="ghost"
+            />
           </>
         ) : (
           <>
-            <Button
+            <OnboardingButton
               fullWidth
               icon="qrcode.viewfinder"
               label={gt`Scan QR code`}
               onPress={props.onScan}
               tone="primary"
             />
-            <Button fullWidth label={gt`Connect manually`} onPress={props.onManual} tone="text" />
+            <OnboardingButton
+              fullWidth
+              label={gt`Connect manually`}
+              onPress={props.onManual}
+              tone="ghost"
+            />
           </>
         )
       }
-    >
-      <View className="flex-1 justify-center gap-6" style={styles.welcomeBody}>
-        <View
-          accessible={false}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          className="flex-row items-center justify-center gap-4 rounded-[28px] border border-border bg-screen/50"
-          style={styles.illustration}
-        >
-          <View className="items-center">
-            <View className="h-[92px] w-[136px] items-center justify-center rounded-xl border border-border bg-card">
-              <View className="size-14 items-center justify-center rounded-xl bg-subtle">
-                <SymbolView name={desktopSymbol} size={34} tintColorClassName="accent-icon" />
-              </View>
-            </View>
-            <View className="h-3 w-1 bg-border" />
-            <View className="h-1 w-12 rounded-full bg-border" />
-          </View>
-          <SymbolView name="arrow.right" size={22} tintColorClassName="accent-foreground-muted" />
-          <View className="h-[112px] w-[62px] items-center justify-center rounded-2xl bg-primary">
-            <SymbolView
-              name={phoneSymbol}
-              size={29}
-              tintColorClassName="accent-primary-foreground"
-            />
-          </View>
-        </View>
-        <View className="gap-2">
-          <Text
-            accessibilityRole="header"
-            className="text-center text-3xl font-t3-bold tracking-tight"
-          >
-            {gt`Connect your computer`}
-          </Text>
-          <Text className="text-center text-sm leading-normal text-foreground-muted">
-            {props.cloudConfigured
-              ? gt`Sign in with the same Bottega account as your computer, or scan a Wi-Fi QR code.`
-              : gt`Turn on same Wi-Fi access in Sharing & access on your computer.`}
-          </Text>
-        </View>
-      </View>
-    </FirstEnvironmentScreen>
+    />
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  column: { flex: 1, width: "100%", maxWidth: 450, alignSelf: "center" },
-  header: {
-    minHeight: 58,
-    justifyContent: "center",
-    marginTop: 12,
-    paddingHorizontal: 26,
+  portraitWelcomeSky: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: "58%",
   },
-  wordmark: { width: 122, height: 43 },
-  scrollContent: { flexGrow: 1, paddingHorizontal: 26, paddingTop: 14, paddingBottom: 22, gap: 20 },
-  footer: { marginTop: "auto", paddingTop: 4, gap: 6 },
-  welcomeBody: { paddingBottom: 18 },
-  illustration: { minHeight: 194, paddingHorizontal: 12, paddingVertical: 22 },
+  portraitSubpageSky: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 200,
+  },
+  welcomeLeftColumn: {
+    flexGrow: 0,
+    flexShrink: 0,
+  },
+  welcomeSplitScroll: {
+    flexGrow: 1,
+    justifyContent: "center",
+    paddingHorizontal: 32,
+    paddingVertical: 28,
+  },
+  welcomeSplitUnit: {
+    width: "100%",
+    maxWidth: 356,
+    gap: 18,
+  },
+  centeredTopBar: {
+    position: "absolute",
+    top: 10,
+    left: 24,
+    zIndex: 10,
+  },
+  centeredScroll: {
+    flexGrow: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 32,
+    paddingTop: 56,
+    paddingBottom: 28,
+  },
+  centeredUnit: {
+    width: "100%",
+    gap: 18,
+  },
+  portraitWelcomeScroll: {
+    flexGrow: 1,
+    justifyContent: "flex-end",
+    paddingHorizontal: 24,
+    paddingTop: 64,
+    paddingBottom: 26,
+  },
+  portraitTopBar: {
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: 24,
+    paddingTop: 6,
+  },
+  portraitSubpageScroll: {
+    flexGrow: 1,
+    paddingHorizontal: 24,
+    paddingTop: 10,
+    paddingBottom: 26,
+    gap: 18,
+  },
+  portraitFooter: {
+    marginTop: "auto",
+    paddingTop: 12,
+    gap: 8,
+  },
 });

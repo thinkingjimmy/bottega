@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Expo camera, shared pairing validation, and the mobile pairing command.
- * [OUTPUT]: The first-connection scanner and manual form.
- * [POS]: Direct pairing within the setup flow, with retry and field errors in place.
+ * [INPUT]: Expo camera, FrostedCutout, shared pairing validation, and the mobile pairing command.
+ * [OUTPUT]: The redesigned first-connection scanner and grouped manual form.
+ * [POS]: Direct pairing within the setup flow, aligned with Bottega's 6/8/10/14px product chrome.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -19,18 +19,25 @@ import { useGT, useMessages } from "gt-react-native";
 import { useEffect, useRef, useState } from "react";
 import { AppState, Linking, StyleSheet, View } from "react-native";
 
-import { AppText as Text, AppTextInput } from "../../../components/ui/AppText";
 import { SymbolView } from "../../../components/ui/AppSymbol";
-import { Button } from "../../../components/ui/Button";
+import { AppText as Text, AppTextInput } from "../../../components/ui/AppText";
+import { FrostedCutout } from "../../../components/ui/FrostedCutout";
 import { connectPairingUrl } from "../../../connection/onboarding";
 import { cn } from "../../../lib/cn";
 import { useAtomCommand } from "../../../state/use-atom-command";
+import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
 import { buildPairingUrl, extractPairingUrlFromQrPayload, parsePairingUrl } from "../pairing";
+import { OnboardingButton } from "./FirstEnvironmentPrimitives";
 import { FirstEnvironmentScreen, SetupNotice } from "./FirstEnvironmentScreen";
 
 const isConnectionBlocked = Schema.is(ConnectionBlockedError);
 const isConnectionTransient = Schema.is(ConnectionTransientError);
 const isPairingCodeMissing = Schema.is(RemotePairingCodeMissingError);
+
+const SCAN_HEIGHT = 248;
+const SCAN_RETICLE_SIZE = 136;
+const SCAN_RETICLE_TOP = 34;
+const SCAN_RETICLE_RADIUS = 12;
 
 type SetupPairingError =
   | { readonly field: "address" | "code"; readonly message: string }
@@ -128,11 +135,15 @@ export function FirstEnvironmentManual(
   },
 ) {
   const gt = useGT();
+  const { themeAppearance } = useAppearancePreferences();
+  const successColor = themeAppearance === "dark" ? "#34d399" : "#059669";
   const { error, setError, submit } = useFirstPairing(props.runConnection, true);
+  const [autoSplit, setAutoSplit] = useState(false);
   const { address, code } = props.draft;
   const addressError =
     error && "field" in error && error.field === "address" ? error.message : null;
   const codeError = error && "field" in error && error.field === "code" ? error.message : null;
+  const hasFieldError = Boolean(addressError || codeError);
 
   const connect = () => {
     if (props.busy) return;
@@ -163,78 +174,103 @@ export function FirstEnvironmentManual(
       title={gt`Connect manually`}
       detail={gt`Paste a pairing link, or enter an address and pairing code.`}
       footer={
-        <Button
+        <OnboardingButton
           fullWidth
+          tone="primary"
           label={
             props.busy ? gt`Connecting…` : error && "title" in error ? gt`Try again` : gt`Connect`
           }
+          trailingIcon={props.busy ? undefined : "arrow.right"}
           loading={props.busy}
           onPress={connect}
-          tone="primary"
         />
       }
     >
-      <View className="gap-4">
-        <View className="gap-1.5">
-          <Text className="text-sm font-t3-semibold">{gt`Address or pairing link`}</Text>
-          <AppTextInput
-            accessibilityLabel={gt`Address or pairing link`}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-            placeholder="https://…"
-            value={address}
-            editable={!props.busy}
-            className={cn(addressError && "border-danger-foreground")}
-            onChangeText={(value) => {
-              const parsed = value.trim()
-                ? parsePairingUrl(extractPairingUrlFromQrPayload(value))
-                : { host: value, code: "" };
-              props.onChangeDraft(
-                parsed.code
-                  ? { address: parsed.host, code: parsed.code }
-                  : { address: value, code },
-              );
-              setError(null);
-            }}
-          />
-          {addressError ? <FieldError message={addressError} /> : null}
+      <View className="gap-3">
+        <View
+          className={cn(
+            "overflow-hidden rounded-[10px] border bg-card",
+            hasFieldError ? "border-danger-foreground" : "border-border",
+          )}
+        >
+          <View className="px-3 py-2.5">
+            <Text className="text-3xs font-t3-semibold text-foreground-muted">
+              {gt`Address or pairing link`}
+            </Text>
+            <AppTextInput
+              accessibilityLabel={gt`Address or pairing link`}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="url"
+              placeholder="https://192.168.1.42:3773"
+              value={address}
+              editable={!props.busy}
+              className="min-h-8 rounded-none border-0 bg-transparent px-0 py-1 text-[15px]"
+              onChangeText={(value) => {
+                const parsed = value.trim()
+                  ? parsePairingUrl(extractPairingUrlFromQrPayload(value))
+                  : { host: value, code: "" };
+                if (parsed.code) {
+                  props.onChangeDraft({ address: parsed.host, code: parsed.code });
+                  setAutoSplit(true);
+                } else {
+                  props.onChangeDraft({ address: value, code });
+                  setAutoSplit(false);
+                }
+                setError(null);
+              }}
+            />
+          </View>
+          <View className="h-px bg-border-subtle" />
+          <View className="px-3 py-2.5">
+            <Text className="text-3xs font-t3-semibold text-foreground-muted">
+              {gt`Pairing code`}
+            </Text>
+            <AppTextInput
+              accessibilityLabel={gt`Pairing code`}
+              autoCapitalize="none"
+              autoCorrect={false}
+              placeholder={gt`Optional with a pairing link`}
+              returnKeyType="go"
+              editable={!props.busy}
+              value={code}
+              className="min-h-8 rounded-none border-0 bg-transparent px-0 py-1 text-[15px]"
+              onSubmitEditing={connect}
+              onChangeText={(value) => {
+                props.onChangeDraft({ address, code: value });
+                setAutoSplit(false);
+                setError(null);
+              }}
+            />
+          </View>
         </View>
-        <View className="gap-1.5">
-          <Text className="text-sm font-t3-semibold">{gt`Pairing code`}</Text>
-          <AppTextInput
-            accessibilityLabel={gt`Pairing code`}
-            autoCapitalize="none"
-            autoCorrect={false}
-            placeholder={gt`Optional with a pairing link`}
-            returnKeyType="go"
-            editable={!props.busy}
-            value={code}
-            className={cn(codeError && "border-danger-foreground")}
-            onSubmitEditing={connect}
-            onChangeText={(value) => {
-              props.onChangeDraft({ address, code: value });
-              setError(null);
-            }}
-          />
-          {codeError ? <FieldError message={codeError} /> : null}
-        </View>
-      </View>
-      <PairingFeedback error={error} setupError={props.setupError} />
-    </FirstEnvironmentScreen>
-  );
-}
 
-function FieldError(props: { readonly message: string }) {
-  return (
-    <Text accessibilityLiveRegion="assertive" className="text-sm text-danger-foreground">
-      {props.message}
-    </Text>
+        {addressError ? (
+          <SetupNotice kind="error" title={addressError} />
+        ) : codeError ? (
+          <SetupNotice kind="error" title={codeError} />
+        ) : autoSplit ? (
+          <View className="flex-row items-center gap-1.5">
+            <SymbolView name="checkmark" size={14} tintColor={successColor} type="monochrome" />
+            <Text className="text-xs font-t3-medium" style={{ color: successColor }}>
+              {gt`Detected host address and pairing code automatically`}
+            </Text>
+          </View>
+        ) : (
+          <Text className="text-xs leading-relaxed text-foreground-muted">
+            {gt`For machines on your local network or tailnet. Credentials stay on your computer.`}
+          </Text>
+        )}
+
+        <PairingFeedback error={error} setupError={props.setupError} />
+      </View>
+    </FirstEnvironmentScreen>
   );
 }
 
 export function FirstEnvironmentScanner(props: PairingScreenProps) {
   const gt = useGT();
+  const { themeAppearance } = useAppearancePreferences();
   const [permission, requestPermission, refreshPermission] = useCameraPermissions();
   const [scanning, setScanning] = useState(true);
   const scanned = useRef(false);
@@ -275,6 +311,9 @@ export function FirstEnvironmentScanner(props: PairingScreenProps) {
   };
 
   const notGranted = permission !== null && !permission.granted;
+  const cameraActive = permission?.granted === true && scanning;
+  const hasInvalidError = error !== null && "title" in error;
+
   return (
     <FirstEnvironmentScreen
       onBack={props.onBack}
@@ -284,9 +323,15 @@ export function FirstEnvironmentScanner(props: PairingScreenProps) {
       footer={
         <>
           {props.busy ? (
-            <Button fullWidth tone="primary" label={gt`Connecting…`} loading onPress={() => {}} />
+            <OnboardingButton
+              fullWidth
+              tone="primary"
+              label={gt`Connecting…`}
+              loading
+              onPress={() => {}}
+            />
           ) : notGranted ? (
-            <Button
+            <OnboardingButton
               fullWidth
               tone="primary"
               label={permission.canAskAgain ? gt`Allow camera access` : gt`Open Settings`}
@@ -296,7 +341,7 @@ export function FirstEnvironmentScanner(props: PairingScreenProps) {
               }}
             />
           ) : !scanning ? (
-            <Button
+            <OnboardingButton
               fullWidth
               tone="primary"
               label={gt`Scan again`}
@@ -307,9 +352,10 @@ export function FirstEnvironmentScanner(props: PairingScreenProps) {
               }}
             />
           ) : null}
-          <Button
+          <OnboardingButton
             fullWidth
-            tone="text"
+            tone="outline"
+            icon="link"
             disabled={props.busy}
             label={gt`Connect manually`}
             onPress={props.onManual}
@@ -317,27 +363,86 @@ export function FirstEnvironmentScanner(props: PairingScreenProps) {
         </>
       }
     >
-      <View className="h-[224px] items-center justify-center overflow-hidden rounded-[24px] bg-black">
-        {permission?.granted && scanning ? (
-          <CameraView
-            barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
-            onBarcodeScanned={onScan}
-            style={StyleSheet.absoluteFill}
+      <View className="gap-3">
+        <View
+          className="overflow-hidden rounded-[14px] border border-border bg-[#141416]"
+          style={styles.scannerFrame}
+        >
+          {cameraActive ? (
+            <>
+              <CameraView
+                active
+                barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
+                onBarcodeScanned={onScan}
+                style={StyleSheet.absoluteFill}
+              />
+              <FrostedCutout
+                cutoutTop={SCAN_RETICLE_TOP}
+                cutoutWidth={SCAN_RETICLE_SIZE}
+                cutoutHeight={SCAN_RETICLE_SIZE}
+                cutoutRadius={SCAN_RETICLE_RADIUS}
+                appearance={themeAppearance === "light" ? "light" : "dark"}
+              />
+            </>
+          ) : null}
+
+          <View
+            pointerEvents="none"
+            className="absolute inset-x-0 items-center gap-3.5"
+            style={{ top: SCAN_RETICLE_TOP }}
+          >
+            <View
+              className={cn(
+                "items-center justify-center border-2",
+                hasInvalidError ? "border-danger-foreground" : "border-white/85",
+              )}
+              style={styles.reticle}
+            >
+              {cameraActive ? null : (
+                <SymbolView
+                  name={hasInvalidError ? "exclamationmark.circle" : "qrcode.viewfinder"}
+                  size={40}
+                  tintColorClassName={hasInvalidError ? "accent-danger-foreground" : "accent-white"}
+                  type="monochrome"
+                />
+              )}
+            </View>
+            <Text className="px-4 text-center text-xs font-t3-medium text-white/85">
+              {cameraActive
+                ? gt`Align QR code inside frame`
+                : notGranted
+                  ? gt`Camera access needed`
+                  : hasInvalidError
+                    ? error.title
+                    : gt`Scan paused`}
+            </Text>
+          </View>
+        </View>
+
+        {notGranted ? (
+          <SetupNotice
+            title={gt`Camera access needed`}
+            detail={gt`Allow camera access to scan, or connect manually.`}
           />
+        ) : !hasInvalidError && !props.setupError ? (
+          <Text className="text-xs leading-relaxed text-foreground-muted">
+            {gt`Run ${{ command: "bottega pair" }} or open Settings → Sharing & access → Add device on your computer.`}
+          </Text>
         ) : null}
-        {permission?.granted && scanning ? (
-          <View pointerEvents="none" className="size-32 rounded-[22px] border-2 border-white/80" />
-        ) : (
-          <SymbolView name="qrcode.viewfinder" size={112} tintColorClassName="accent-white" />
-        )}
+
+        <PairingFeedback error={error} setupError={props.setupError} />
       </View>
-      {notGranted ? (
-        <SetupNotice
-          title={gt`Camera access needed`}
-          detail={gt`Allow camera access to scan, or connect manually.`}
-        />
-      ) : null}
-      <PairingFeedback error={error} setupError={props.setupError} />
     </FirstEnvironmentScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  scannerFrame: {
+    height: SCAN_HEIGHT,
+  },
+  reticle: {
+    width: SCAN_RETICLE_SIZE,
+    height: SCAN_RETICLE_SIZE,
+    borderRadius: SCAN_RETICLE_RADIUS,
+  },
+});
