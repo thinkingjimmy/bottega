@@ -6,6 +6,8 @@ import * as ServerEnvironment from "../../environment/ServerEnvironment.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NodePath from "node:path";
+// bottega: Use the existing app-server peer to verify local CLI discovery.
+import * as NodeURL from "node:url";
 import { expect, it } from "@effect/vitest";
 import { EnvironmentId, ProviderInstanceId, ProviderSessionId, ThreadId } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -956,3 +958,77 @@ it.layer(layerTest)("CodexDriver", (it) => {
     }),
   );
 });
+
+// bottega: A package-manager shim can still exist after its executable is removed.
+it.live.skipIf(windowsHost)("uses the next Codex on PATH when the default launcher is broken", () =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const fixture = yield* fs.makeTempDirectoryScoped({ prefix: "bottega-codex-path-" });
+    const brokenBin = NodePath.join(fixture, "shim");
+    const workingBin = NodePath.join(fixture, "bin");
+    const executable = NodePath.join(workingBin, "codex");
+    const script = NodePath.join(fixture, "probe.json");
+    yield* fs.makeDirectory(brokenBin);
+    yield* fs.makeDirectory(workingBin);
+    yield* fs.writeFileString(
+      NodePath.join(brokenBin, "codex"),
+      '#!/bin/sh\necho "Error: spawn /missing/vendor/codex ENOENT" >&2\nexit 1\n',
+      { mode: 0o755 },
+    );
+    yield* fs.writeFileString(
+      executable,
+      '#!/bin/sh\nif [ "$1" = "--version" ]; then echo "codex-cli 0.166.0"; exit 0; fi\nexec "$BOTTEGA_TEST_NODE" "$BOTTEGA_TEST_CODEX_PEER"\n',
+      { mode: 0o755 },
+    );
+    yield* fs.writeFileString(script, JSON.stringify({ version: "0.166.0" }));
+    const instanceId = ProviderInstanceId.make("codex-path-fallback");
+    const launchPath = yield* Deferred.make<string>();
+    const instance = yield* CodexDriver.create({
+      instanceId,
+      displayName: "Codex fallback",
+      enabled: true,
+      environment: [
+        {
+          name: "PATH",
+          value: [brokenBin, workingBin, "/usr/bin", "/bin"].join(":"),
+          sensitive: false,
+        },
+        { name: "BOTTEGA_TEST_NODE", value: process.execPath, sensitive: false },
+        {
+          name: "BOTTEGA_TEST_CODEX_PEER",
+          value: NodeURL.fileURLToPath(
+            new URL("../testFixtures/codexCollabMockPeer.mjs", import.meta.url),
+          ),
+          sensitive: false,
+        },
+        { name: "T3_CODEX_COLLAB_SCRIPT", value: script, sensitive: false },
+      ],
+      config: { ...CodexDriver.defaultConfig(), homePath: fixture },
+    }).pipe(
+      Effect.provideService(CodexAdapterV2.CodexAppServerClientFactory, {
+        open: ({ settings }) =>
+          Deferred.succeed(launchPath, settings.binaryPath).pipe(Effect.andThen(Effect.interrupt)),
+      }),
+    );
+
+    yield* instance.snapshot.refresh;
+    expect(yield* instance.snapshot.getSnapshot).toMatchObject({
+      status: "ready",
+      version: "0.166.0",
+      runtimePaths: { binaryPath: executable },
+    });
+    yield* instance.orchestrationAdapter
+      .openSession({
+        threadId: ThreadId.make("codex-path-thread"),
+        providerSessionId: ProviderSessionId.make("codex-path-session"),
+        modelSelection: { instanceId, model: "gpt-5.4" },
+        runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+          runtimeMode: "full-access",
+          interactionMode: "default",
+          cwd: fixture,
+        }),
+      })
+      .pipe(Effect.scoped, Effect.exit);
+    expect(yield* Deferred.await(launchPath)).toBe(executable);
+  }).pipe(Effect.provide(layerTest)),
+);

@@ -6595,6 +6595,7 @@
     ]
   ],
   "e45dcf348dd8213e": "Esta conexão não pode alterar threads.",
+  "4cf9f622f256004d": "Pasta de trabalho ausente",
   "4a57287a5c4bd4c6": "Preparando a máquina",
   "0d6d366bbbfd7ebe": "Voltando a conversa",
   "5fe8a6634a3529f6": "Enviando feedback",
@@ -6679,6 +6680,9 @@
   "e4bcec8832791e02": "Falha ao abrir o projeto",
   "2ec3448d40aa5a90": "Não é possível adicionar o projeto",
   "5082405bb2a3d920": "Esta conexão não pode adicionar projetos.",
+  "fcd156036dc2d6e9": "Não foi possível alterar o espaço de trabalho.",
+  "a4c53bf5d0a7ed47": "Pasta do projeto atualizada",
+  "89b07083f1587c13": "Espaço de trabalho da conversa atualizado",
   "e6aeb62f76f62ea7": "Nome do repositório incompleto",
   "981cff7e9d5799b3": "Falha ao procurar o repositório",
   "24f2dbfdf9fed41a": "Clone indisponível",
@@ -6691,6 +6695,8 @@
   "ad9786acbc987855": "Criar repositório privado",
   "6e384a750c45e36f": ["Criar repositório privado no ", ["host"]],
   "8fba2e6a4e322633": ["Sua conta do ", ["host"]],
+  "e7bd97e7e42f893c": "Escolher uma pasta de trabalho",
+  "39db243430e8a76e": "Usar pasta",
   "afeb64b247fd2852": "Criar e clonar",
   "5af4328e261126f1": "Clonar",
   "81afb4e119ef782b": "Criar e adicionar",
@@ -6700,12 +6706,14 @@
   "e830dd7964291ac8": "Atualize o servidor para ativá-la.",
   "e42d269c5e4530d6": "Não foi possível executar o comando",
   "e0e454ea066773e1": "Ocorreu um erro inesperado.",
+  "58dcadb35e8e5fce": "Escolha uma pasta na máquina da conversa.",
   "cf90179b9f9ca510": "Não foi possível adicionar o projeto do WSL",
   "8d2f1c8737f1706f": "Inicie o backend do WSL correspondente e escolha a pasta novamente.",
   "8d74df14454ea6d5": "Escolha uma pasta no ambiente em que o repositório foi clonado.",
   "19c0dd65fb15f5dc": "Criando",
   "034129c5fe38c1ab": ["Criar (", ["shortcut"], ")"],
   "b3c32a92bdd14224": [["action"], " (Enter)"],
+  "3d7f0127e2fee356": "Salvando…",
   "3de978c3bdd21ee5": "Clonando",
   "a43f59dc4c63b58f": "Alternar",
   "fbe4817d2282af64": ["Abrir no ", ["app"]],
@@ -8567,6 +8575,7 @@
   "3c857a9759c68dc6": "Gerando novamente…",
   "a63790d180d14271": "Gerar título novamente",
   "9d28d58651b90271": "Marcar como não lida",
+  "37217296b2d03faf": "Mover para projeto…",
   "73b1134b02efda15": "Continuar em outra máquina…",
   "c3f232dde5df8094": "Mostrar todos os projetos",
   "67e4f470a455ad23": ["Filtrar por ", ["project"]],
@@ -9455,6 +9464,7 @@
   "8e83a1b175151ef7": "Não foi possível abrir um terminal.",
   "6eaf88ab2baeac4f": "Não foi possível executar aqui. Copie e execute no seu próprio terminal.",
   "c7833cf9956f8ca1": "Executando…",
+  "2ce2a96cf25ee1a9": "Parar",
   "82bae19370780d87": "Verificar novamente",
   "5b09219efd7c1ff9": "Concluída",
   "3e4009e52983e6cb": ["Copiar ", ["command"]],
@@ -9493,10 +9503,114 @@
   "c3d8d2c3bec5635f": "Configurar",
   "721aa00fbbe7f814": [["provider"], " está parcialmente disponível"],
   "6d7b5b412ae06806": "Alguns recursos podem não funcionar.",
+  "e0ba31a8b02bd1a8": "Ativar",
+  "01f3e3a0e3c90502": "Corrigir",
+  "2b2a670d42a82cb0": "Desativado",
+  "0ff2465b58b32b0c": "Não instalado",
+  "e30216308218f01e": "Precisa de atualização",
+  "05061234284028f9": "Não inicia",
+  "8eacea665a81477b": "Não configurado",
+  "3389f948f6b748a9": [["action"], ": ", ["agent"]],
+  "649baa54e0408cb8": ["Ativar ", ["agent"]],
+  "5104a3fd52b9baa2": ["Configurar ", ["agent"]],
+  "173661b658bcef5b": ["Entrar no ", ["agent"]],
+  "e960eb0326a56b4c": ["Atualizar ", ["agent"]],
+  "1b5c21f825edcd58": ["Corrigir ", ["agent"]],
+  "694643244db62758": [
+    "Executa o login do próprio ",
+    ["agent"],
+    ". Ele pode abrir seu navegador. O Bottega verifica de novo ao terminar."
+  ],
+  "d78512d5901f9148": "Instalar a versão mais recente resolve isso. O Bottega verifica de novo ao terminar.",
+  "9eb9179c7d5b7338": [
+    "O ",
+    ["agent"],
+    " não inicia. Reinstalar costuma resolver. O Bottega verifica de novo ao terminar."
+  ],
+  "2a10df9c9b99d2b1": "Execute o comando de instalação aqui. O Bottega verifica de novo ao terminar.",
+  "93badbc21f758518": [
+    "O Bottega não consegue instalar o ",
+    ["agent"],
+    " sozinho. Instale-o e verifique de novo aqui."
+  ],
+  "29228e16987f6c1e": [
+    "Entre no ",
+    ["agent"],
+    " pelo seu próprio terminal e verifique de novo aqui."
+  ],
+  "d7451444c16678fe": [
+    "Atualize o ",
+    ["agent"],
+    " do mesmo jeito que o instalou e verifique de novo aqui."
+  ],
+  "52b61e06ee083a4e": [
+    "O ",
+    ["agent"],
+    " não inicia, e o Bottega não consegue corrigi-lo sozinho."
+  ],
+  "9f9206f26dace16d": "Ainda não encontrado neste computador",
+  "11ee1fb4ab2bd531": "Se você acabou de instalar, abra um terminal novo uma vez e verifique de novo.",
+  "7454cf87b3f5c283": ["O ", ["agent"], " ainda não está pronto"],
+  "d83147f9bc913a06": "O que o Bottega encontrou",
+  "54aa046892677e0e": "Tentar novamente",
   "e91952ce5869d80c": "agora",
   "784b49560c5d717d": "Nenhum projeto ainda",
   "3db84e4b31c6c2bb": "Pronto",
   "179565d65b7426ab": "Adicionar mais agentes",
+  "b01f69c8e3f72c23": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " thread não foi importado"],
+        "other": [["count"], " threads não foram importados"]
+      }
+    ]
+  ],
+  "e3e334ddd37c8ac5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " projeto não foi importado"],
+        "other": [["count"], " projetos não foram importados"]
+      }
+    ]
+  ],
+  "11cb5b481534e6bf": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " agente pronto"],
+        "other": [["count"], " agentes prontos"]
+      }
+    ]
+  ],
+  "007f3f98f8b363b9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " projeto importado"],
+        "other": [["count"], " projetos importados"]
+      }
+    ]
+  ],
+  "d95855c349d15cb6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " conversa"],
+        "other": [["count"], " conversas"]
+      }
+    ]
+  ],
+  "c1e424b1544bf550": "Detalhes",
+  "dd0640588d3f5f52": "Salvar a configuração",
+  "f051259e97ee0343": "Não terminou",
+  "64775e54ca589d4f": "Todo o resto foi importado. Estes continuam no histórico dos seus agentes, então você pode tentar de novo quando quiser.",
   "0633c3bcdcb95b2f": "Assumir o controle",
   "0be6b2546df12f66": "Parar",
   "259d771279b2e103": "Menu da pré-visualização",
@@ -9606,7 +9720,6 @@
   "d1e37949be64f38d": "Fechar",
   "77c7740b0f77268b": ["Alias de ", ["term"]],
   "17cac761b50ad02a": "Erro de grafia",
-  "3d7f0127e2fee356": "Salvando…",
   "8d6ee489ac091221": "Até 8 aliases por entrada.",
   "b9a4ef2b0a541fb5": "Uma palavra ou expressão pode ter até 50 caracteres.",
   "eb42a9490576383f": "Este dicionário comporta até 100 entradas.",
@@ -11123,7 +11236,6 @@
   "99203222db28dd1c": "Esta cópia é somente leitura.",
   "be370e07948a1bd6": ["Abrir em ", ["machine"]],
   "8b89c0dbe806dc05": ["Não foi possível mover para ", ["machine"]],
-  "54aa046892677e0e": "Tentar novamente",
   "ad21c43bec138cbf": ["Não foi possível mover a thread para ", ["machine"]],
   "eb1ec0903b8ed338": "Esta máquina não tem máquinas vinculadas.",
   "36b67972144524cb": "Vincule uma em Configurações",
@@ -11259,6 +11371,18 @@
   ],
   "92347683e33e9f02": "Encaminhar para esta máquina, para qualquer app aqui",
   "3c7763243445b28d": "Parar servidor",
+  "16a8dea865f34121": "Projeto de destino",
+  "0ee67c40e79362f8": "Pasta de trabalho ausente",
+  "32cfc1bf9dd250a7": "Alterar pasta do projeto",
+  "23e7449cfd05fb45": "Escolher pasta",
+  "9f7c800f44d9f94c": "Continuar sem projeto",
+  "8c9cb890056dbc1b": "Mover conversa para projeto",
+  "2df76011417604dd": "Esta conversa continuará em uma pasta vazia. O histórico permanece aqui.",
+  "9ed416604a3e6a5f": "O histórico da conversa é mantido. Os arquivos ficam na pasta atual.",
+  "6837963e9a802a65": "Pasta atual",
+  "cf13d3cec58613fb": "Nenhum projeto",
+  "7ac4455553fe632a": "Continuar",
+  "dbdefddd97dbdbac": "Mover thread",
   "2eb5dc55455e0d27": "(resposta vazia)",
   "afe99176d9110617": "Criar fork a partir desta resposta",
   "11fc20f20336b19a": "Responder a esta resposta",
@@ -12310,7 +12434,6 @@
     ". O Bottega repassa sua resposta ao processo SSH local e a mantém na memória para reutilizar com este host. O Bottega não a grava no disco."
   ],
   "1c26f62937f27d39": "Chaves SSH podem substituir uma senha, mas seu servidor ainda pode exigir um código de verificação.",
-  "7ac4455553fe632a": "Continuar",
   "542ef10ed251b050": "O comando de dobrar atingiu o tempo limite.",
   "f3e4e502366e1243": "Não foi possível mudar a posição da dobra.",
   "0529864c1b04faee": "Controles de dobra do Android",
@@ -12474,7 +12597,6 @@
   "ad766ee78d4207ae": [["tool"], ": versão ", ["version"], ". Mostrar detalhes"],
   "31ad731a32e4dfe4": [["tool"], ": não instalado. Mostrar detalhes"],
   "95dc8e41958f66ae": [["tool"], ": versão desconhecida. Mostrar detalhes"],
-  "0ff2465b58b32b0c": "Não instalado",
   "43958d41c4759e96": "Versão desconhecida",
   "75fbeae8ec601c58": "Versões indisponíveis",
   "43fcfd1dcb02d09d": "Versões",
@@ -13242,7 +13364,6 @@
     " ganha um endereço https público, sem configurar o roteador."
   ],
   "8997cba2abc2b94f": "Só os apps que você aprovar podem usá-lo. Você pode desativá-lo nas Configurações.",
-  "e0ba31a8b02bd1a8": "Ativar",
   "92fb7ae87f357ba8": "Gerenciar túneis",
   "43e07764cca0b409": "Quando o app abrir a página de login, escolha o que ele pode fazer e aprove com sua conta do Bottega Connect.",
   "cdb88a7a1b7e9028": [
@@ -13374,19 +13495,6 @@
   "27e2c59b9e59f246": "Esta conexão não pode importar projetos nem histórico de threads.",
   "6ac430698dc9d51d": "Concluindo a configuração",
   "a8ee96b0bd7d584c": "Um momento.",
-  "b08f0a4eb88f4f02": "Parte do histórico não foi importada",
-  "eb0336dd4179c24c": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " thread importada"],
-        "other": [["count"], " threads importadas"]
-      }
-    ]
-  ],
-  "b56e9401514cd4dd": "Não foi possível concluir a configuração",
-  "33d42c9d59f5feb3": "Não foi possível salvar suas configurações. Tente novamente.",
   "20ef7845b99603bb": "Importando…",
   "e15b25bd53fb80a4": [
     [
@@ -13399,30 +13507,42 @@
     ]
   ],
   "642ecfa8af2c8496": "Importar threads e começar",
-  "ac9167d5a510730a": "Começar",
-  "271368293f28803c": "Boas-vindas",
-  "5a6fc6e354219e82": "O Bottega executa os agentes de programação que você já usa. Você precisa de um para começar.",
+  "79cfdf0aa6ebe8e6": "Começar sem importar",
+  "d4e12ad6d94280a9": "Quase lá",
+  "184d0bfc34412a31": "Tudo pronto",
+  "d1712ccd7f710b0d": "O Bottega não conseguiu salvar sua configuração. Nada foi perdido. Tente de novo.",
+  "de29a15cd577c541": ["O Bottega está pronto em ", ["computer"], "."],
+  "07b150c1a548cb7e": "Abrir o Bottega",
+  "bbe535dbeb7fe56f": "Boas-vindas ao Bottega",
+  "237630eaacd486b8": "Continuar sem agente",
   "b0da7f8704a49951": "Traga seus projetos",
   "43c8ac9ef07a631f": [
     "Escolha os projetos que quer trazer do seu histórico do ",
     ["sources"],
     ". As conversas vêm junto."
   ],
-  "24bbcb5a14df71a7": [
-    "O Bottega pode ler seu histórico de sessões do ",
+  "032facd8d3e11919": [
+    "O Bottega pode encontrar seus projetos no histórico do ",
     ["sources"],
-    " para encontrar as pastas em que você trabalhou e seus remotos de git. Os threads vêm junto."
+    ". Ele lê:"
   ],
-  "237630eaacd486b8": "Continuar sem agente",
-  "1c91c20dd24869e1": ["Não foi possível ativar ", ["agent"]],
-  "3389f948f6b748a9": [["action"], ": ", ["agent"]],
-  "1f0fe4c400e5f57d": ["Ativar: ", ["agent"]],
-  "850c0ee1a4e84cdc": ["Configurar: ", ["agent"]],
-  "c1e424b1544bf550": "Detalhes",
+  "271368293f28803c": "Boas-vindas",
+  "6478ece23010c0c6": "Pastas em que você trabalhou",
+  "3509529f7f2b57cd": "Cada uma vira um projeto na barra lateral.",
+  "77291fccf028a520": "Os remotes git delas",
+  "7a400afa2ee7762d": "Assim, cópias do mesmo repositório ficam juntas.",
+  "c7ee9778e6ec5463": "Conversas anteriores",
+  "977677ac3c17a288": "Elas vêm como threads que você pode continuar.",
+  "efa67a0a244810b1": "Lido neste computador. Nada é enviado para lugar nenhum.",
+  "5bdf5b074ea18df9": "Mostrar também meus limites de uso",
+  "41b37663983beb62": "Lê o login de cada agente para verificar os limites.",
+  "7ef80a5c51cd2dea": ["O ", ["agent"], " está pronto."],
+  "2166aed82f233ddc": ["Não foi possível ativar o ", ["agent"], "."],
   "441292fac46ad155": "Esta conexão não pode gerenciar agentes.",
   "f39d879d3d5ea5b9": "Neste computador",
   "257d7ed40fd273df": "Você pode adicionar",
   "df94c015517e1027": "Configurar um agente",
+  "46cf264e1b6161da": "A verificação está demorando mais que o normal.",
   "a58258f8a6c82137": "Configure um agente para começar.",
   "cda55fb39663a830": [["ready"], " prontos, mais ", ["more"], " que você pode adicionar"],
   "1f8486f9b5a75976": "Não foi possível salvar o acesso ao uso",
@@ -13446,38 +13566,19 @@
   "d789943c9ad90808": "Verificar o Bottega Connect",
   "409e735beaf48389": "O Bottega Connect está ativado, mas o app não consegue acessar este computador.",
   "2a87380f9cfca8b4": "Conectado. Compartilhe este computador para que o app consiga acessá-lo.",
-  "1f756cddcf5cbbd2": "Não foi possível salvar a configuração do Codex",
-  "b4279af606b15e73": [
+  "425cff0e1ea97726": "Não foi possível salvar a configuração do Codex.",
+  "46af66c29a7d4f11": "O Bottega não conseguiu adicionar este projeto.",
+  "6a02250ee0638810": [
     [
       "count",
       "plural",
       {
-        "one": [["count"], " thread importada."],
-        "other": [["count"], " threads importadas."]
+        "one": [["count"], " thread não pôde ser lido do histórico do agente."],
+        "other": [["count"], " threads não puderam ser lidos do histórico do agente."]
       }
     ]
   ],
-  "4f68d674d19acce9": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Não foi possível importar ", ["count"], " thread."],
-        "other": ["Não foi possível importar ", ["count"], " threads."]
-      }
-    ]
-  ],
-  "3dee4a71a8960eab": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " thread importada. Parte do histórico não pôde ser importada."],
-        "other": [["count"], " threads importadas. Parte do histórico não pôde ser importada."]
-      }
-    ]
-  ],
-  "8931b7c24573e388": "Não foi possível importar o histórico de threads.",
+  "3562e2e640104030": "Não foi possível importar as threads deste projeto.",
   "6df3345c815af545": "Pastas sem git",
   "9ca4a892c6ac35cb": "As conversas vêm junto mesmo assim.",
   "6b790262919a7486": [
@@ -13490,18 +13591,8 @@
       }
     ]
   ],
-  "d95855c349d15cb6": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " conversa"],
-        "other": [["count"], " conversas"]
-      }
-    ]
-  ],
-  "00a687d874914e3a": "Boas-vindas ao Bottega",
-  "85e54785ad23f0a9": [
+  "be6f0736b9bed582": "Começar sem importar",
+  "aa6c06d6a4ba7887": [
     "Configurando",
     " ",
     {
@@ -13512,14 +13603,13 @@
         "v": "v"
       }
     },
-    "."
+    ". O Bottega roda os agentes de programação que você já usa. Configure um para começar a conversar."
   ],
-  "1c90379ba4454864": "Mostrar também minhas estatísticas de uso desses agentes, o que pode ler o login deles para verificar limites",
   "216ab7514aea1d61": "Começar sem agente",
-  "be6f0736b9bed582": "Começar sem importar",
   "1cbe28d540f5cc0e": "Importar meus projetos",
-  "f77d000c0710f066": "Ativar",
-  "4ed27bf946e504db": "Configurar",
+  "fc05a3512bf05489": "Verificando…",
+  "b25c21c3fcdcb862": "Reconectando a este computador…",
+  "acf07d4d8c48df9a": "Nada do que você escolheu se perde",
   "d45aa3e45e1f98e3": [
     "Verificando ",
     {
@@ -13530,6 +13620,7 @@
   ],
   "41c978af6006ea19": "Mais agentes no ACP Registry",
   "2e2db5059c528f47": "Navegar",
+  "2eb756ce7da7d95d": "Pronto",
   "2b05cda909713662": [
     "Procurando projetos no seu histórico do ",
     {
@@ -13544,8 +13635,6 @@
   "7b10d40dd15938e5": "Seu celular consegue acessar este computador. Entre no app com a mesma conta.",
   "3d03500530629325": "O Bottega Connect está ativado neste computador. Entre no app com a mesma conta.",
   "e638a508841acf95": "Entre no Bottega Connect aqui e depois no app com a mesma conta.",
-  "2eb756ce7da7d95d": "Pronto",
-  "fc05a3512bf05489": "Verificando…",
   "7c1619e6ba91389a": [
     "Adicionado a ",
     {
@@ -22524,6 +22613,7 @@
   "6bb1e2138bb2258b": "Receba notificações e atividades em tempo real quando um agente terminar ou precisar de resposta.",
   "e7369e86292db91c": "Permita que Claude Desktop, Cursor e outros aplicativos usem o Bottega neste computador.",
   "fb46d4e1b2737a47": "Adicionar este computador",
+  "4ed27bf946e504db": "Configurar",
   "4264efa632a3e411": "Não foi possível atualizar o acesso do dispositivo",
   "85a6cb9f64c8d2a2": "Pela conta",
   "72381c5efdff2a2a": "Aplicativo local",
@@ -22885,24 +22975,5 @@
   "8a7fde7c3ead39fc": "Guia de revisão pronto",
   "6d7f7e9d1c304fbf": "O guia de revisão falhou",
   "3c0251c48f1b09b1": "Abrir guia",
-  "f105ebba00bd4f07": "Não foi possível iniciar um guia de revisão",
-  "4cf9f622f256004d": "Pasta de trabalho ausente",
-  "fcd156036dc2d6e9": "Não foi possível alterar o espaço de trabalho.",
-  "a4c53bf5d0a7ed47": "Pasta do projeto atualizada",
-  "89b07083f1587c13": "Espaço de trabalho da conversa atualizado",
-  "e7bd97e7e42f893c": "Escolher uma pasta de trabalho",
-  "39db243430e8a76e": "Usar pasta",
-  "58dcadb35e8e5fce": "Escolha uma pasta na máquina da conversa.",
-  "37217296b2d03faf": "Mover para projeto…",
-  "16a8dea865f34121": "Projeto de destino",
-  "0ee67c40e79362f8": "Pasta de trabalho ausente",
-  "32cfc1bf9dd250a7": "Alterar pasta do projeto",
-  "23e7449cfd05fb45": "Escolher pasta",
-  "9f7c800f44d9f94c": "Continuar sem projeto",
-  "8c9cb890056dbc1b": "Mover conversa para projeto",
-  "2df76011417604dd": "Esta conversa continuará em uma pasta vazia. O histórico permanece aqui.",
-  "9ed416604a3e6a5f": "O histórico da conversa é mantido. Os arquivos ficam na pasta atual.",
-  "6837963e9a802a65": "Pasta atual",
-  "cf13d3cec58613fb": "Nenhum projeto",
-  "dbdefddd97dbdbac": "Mover thread"
+  "f105ebba00bd4f07": "Não foi possível iniciar um guia de revisão"
 }
