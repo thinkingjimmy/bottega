@@ -149,6 +149,20 @@ vi.mock("./videoAudioSession", () => ({
   useMediaAudioSessionHold() {},
   useFullscreenVideoOpen: () => false,
 }));
+// bottega: UserMessageIntentMarker is Bottega's own addition to the inherited ThreadFeed; its
+// deep tabler icon import loads react-native-svg outside the reach of this file's mocks.
+vi.mock("../features/threads/notices/UserMessageIntentMarker", () => ({
+  UserMessageIntentMarker: () => null,
+}));
+
+// bottega: ArtifactFeedback is Bottega's own addition to the inherited ThreadFeed; its chain
+// reaches the native crypto runtime through state/preview, which cannot load in jsdom.
+vi.mock("../features/threads/artifact-feedback/ArtifactFeedback", () => ({
+  ArtifactPreviewLink: () => null,
+  ArtifactFeedbackNote: () => null,
+  ArtifactFeedbackDetails: () => null,
+}));
+
 vi.mock("../state/assets", () => ({
   useRefreshAssetUrl: () => audio.refresh,
   useAssetUrlState: () => ({ _tag: "Success", url: "https://example.com/clip.mp4" }),
