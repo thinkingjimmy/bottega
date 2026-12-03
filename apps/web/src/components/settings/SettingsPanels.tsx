@@ -805,6 +805,7 @@ export function useSettingsRestore(onRestored?: () => void) {
 
   return {
     hasGeneralChanges,
+    changedSettingLabels,
     restoreDefaults,
   };
 }

@@ -318,16 +318,16 @@ describe("searchSettings", () => {
 
   it("finds the shared dictionary by its displayed Japanese heading", () => {
     const japanese: Record<string, string> = {
-      "Shared dictionary": ja["1d6e4f086f8f60d5"],
+      "Shared dictionary": ja["4cc78a4b83d91915"],
       "speech voice transcription vocabulary shared dictionary team environment glossary":
-        ja["8b5e3daa380995f3"],
+        ja["85ee6e84044167f7"],
     };
 
     expect(
       searchSettings(
         "共有辞書",
         SETTINGS_SEARCH_ITEMS,
-        (message) => japanese[message] ?? message,
+        (message) => japanese[mFallback(message)] ?? mFallback(message),
       ).map((item) => item.id),
     ).toContain("speech-project-dictionary");
   });
