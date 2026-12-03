@@ -1,7 +1,7 @@
 /**
  * [INPUT]: The conversation, workspace pane, theme, transient status, and thread details actions.
  * [OUTPUT]: The fixed thread breadcrumb, floating status, details toggle, and workspace actions.
- * [POS]: Draws the header for draft and live thread screens.
+ * [POS]: Draws draft and live thread headers, with a compact row in the Android detail pane.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -14,6 +14,7 @@ import { AppBar } from "../../components/ui/AppBar";
 import type { AppBarAction } from "../../components/ui/AppBar.types";
 import { AppText } from "../../components/ui/AppText";
 import { IconButton } from "../../components/ui/IconButton";
+import { CompactToolbarContext } from "../../components/ui/useToolbarLayout";
 import { ANDROID_WORKSPACE_HEADER_ICON_SIZE } from "../../lib/designTokens";
 import { HeaderItemsWidthContext } from "../../native/header-items-width";
 import { useNativeColumnLayoutMetrics } from "../../native/native-layout-metrics";
@@ -233,7 +234,7 @@ export function ThreadHeader(props: ThreadHeaderProps) {
   return (
     <>
       <View ref={headerRef} collapsable={false} className="z-10">
-        {header}
+        <CompactToolbarContext value={android && inDetailPanel}>{header}</CompactToolbarContext>
         {android ? (
           <View pointerEvents="none" className="absolute inset-x-0 -bottom-3 h-3">
             <Svg width="100%" height="100%">
