@@ -6,7 +6,7 @@
  */
 import type { ScopedProjectRef } from "@t3tools/contracts";
 import { CheckIcon, CircleAlertIcon, TriangleAlertIcon } from "lucide-react";
-import { useGT, useLocale } from "gt-react";
+import { useGT, useLocale, part, plural } from "gt-react";
 import { useState, type ReactNode } from "react";
 
 import { Button } from "../../components/ui/button";
@@ -70,14 +70,8 @@ export function OnboardingReadyBody({
   const skipped = outcome.problems.reduce((sum, problem) => sum + (problem.skippedThreads ?? 0), 0);
   const problemTitle =
     skipped > 0
-      ? gt(
-          "{count, plural, one {{count} thread was not imported} other {{count} threads were not imported}}",
-          { count: skipped },
-        )
-      : gt(
-          "{count, plural, one {{count} project was not imported} other {{count} projects were not imported}}",
-          { count: outcome.problems.length },
-        );
+      ? gt`${plural({ count: skipped }, { one: part`${{ count: skipped }} thread was not imported`, other: part`${{ count: skipped }} threads were not imported` })}`
+      : gt`${plural({ count: outcome.problems.length }, { one: part`${{ count: outcome.problems.length }} project was not imported`, other: part`${{ count: outcome.problems.length }} projects were not imported` })}`;
   const details = outcome.problems
     .map((problem) => `${problem.title} (${problem.path}): ${problem.reason}`)
     .join("\n");
@@ -86,22 +80,15 @@ export function OnboardingReadyBody({
       {agents.length > 0 ? (
         <SummaryRow
           tone="ok"
-          label={gt("{count, plural, one {{count} agent ready} other {{count} agents ready}}", {
-            count: agents.length,
-          })}
+          label={gt`${plural({ count: agents.length }, { one: part`${{ count: agents.length }} agent ready`, other: part`${{ count: agents.length }} agents ready` })}`}
           meta={new Intl.ListFormat(locale, { type: "conjunction" }).format(agents)}
         />
       ) : null}
       {outcome.importedProjectCount > 0 ? (
         <SummaryRow
           tone="ok"
-          label={gt(
-            "{count, plural, one {{count} project imported} other {{count} projects imported}}",
-            { count: outcome.importedProjectCount },
-          )}
-          meta={gt("{count, plural, one {{count} thread} other {{count} threads}}", {
-            count: outcome.importedThreadCount,
-          })}
+          label={gt`${plural({ count: outcome.importedProjectCount }, { one: part`${{ count: outcome.importedProjectCount }} project imported`, other: part`${{ count: outcome.importedProjectCount }} projects imported` })}`}
+          meta={gt`${plural({ count: outcome.importedThreadCount }, { one: part`${{ count: outcome.importedThreadCount }} thread`, other: part`${{ count: outcome.importedThreadCount }} threads` })}`}
         />
       ) : null}
       {outcome.problems.length > 0 ? (
@@ -115,7 +102,7 @@ export function OnboardingReadyBody({
               className="-mr-2"
               onClick={() => setDetailsOpen(true)}
             >
-              {gt("Details")}
+              {gt`Details`}
             </Button>
           }
         />
@@ -123,10 +110,10 @@ export function OnboardingReadyBody({
       {outcome.saveFailed ? (
         <SummaryRow
           tone="err"
-          label={gt("Saving your setup")}
+          label={gt`Saving your setup`}
           meta={
             <span className="font-medium text-destructive-foreground">
-              {gt("Didn't finish", { $context: "the final save of setup failed" })}
+              {gt({ context: "the final save of setup failed" })`Didn't finish`}
             </span>
           }
         />
@@ -136,9 +123,7 @@ export function OnboardingReadyBody({
           <DialogHeader>
             <DialogTitle>{problemTitle}</DialogTitle>
             <DialogDescription>
-              {gt(
-                "Everything else came in. These stay in your agents' history, so you can try again any time.",
-              )}
+              {gt`Everything else came in. These stay in your agents' history, so you can try again any time.`}
             </DialogDescription>
           </DialogHeader>
           <DialogPanel>
@@ -149,9 +134,7 @@ export function OnboardingReadyBody({
                     <span className="min-w-0 text-sm font-medium break-words">{problem.title}</span>
                     {problem.skippedThreads ? (
                       <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                        {gt("{count, plural, one {{count} thread} other {{count} threads}}", {
-                          count: problem.skippedThreads,
-                        })}
+                        {gt`${plural({ count: problem.skippedThreads }, { one: part`${{ count: problem.skippedThreads }} thread`, other: part`${{ count: problem.skippedThreads }} threads` })}`}
                       </span>
                     ) : null}
                   </p>
@@ -171,7 +154,7 @@ export function OnboardingReadyBody({
               className="-ml-3"
               onClick={() => copyToClipboard(details)}
             >
-              {isCopied ? gt("Copied") : gt("Copy details")}
+              {isCopied ? gt`Copied` : gt`Copy details`}
             </Button>
             <span className="flex-1" />
             <DialogAction
@@ -181,7 +164,7 @@ export function OnboardingReadyBody({
                 onRetryImport();
               }}
             >
-              {gt("Try again")}
+              {gt`Try again`}
             </DialogAction>
           </DialogFooter>
         </DialogPopup>

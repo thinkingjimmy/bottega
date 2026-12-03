@@ -17,7 +17,7 @@ export async function listBrowserMicrophones(): Promise<BrowserMicrophone[]> {
     .filter(({ kind, deviceId }) => kind === "audioinput" && !isSystemDefaultDeviceId(deviceId))
     .map(({ deviceId, label }, index) => ({
       deviceId,
-      label: label || m(msg("Microphone {number}", { number: index + 1 })),
+      label: label || m(msg`Microphone ${{ number: index + 1 }}`),
     }));
 }
 

@@ -6,9 +6,19 @@
  */
 
 import { useGT } from "gt-react-native";
+import { useAtomValue } from "@effect/atom-react";
+import { AuthOrchestrationOperateScope, EnvironmentId } from "@t3tools/contracts";
+import * as Cause from "effect/Cause";
+import { AsyncResult } from "effect/reactivity";
 import { use, useCallback, useRef, useState, type ReactNode, type Ref } from "react";
 import { Keyboard, Platform, useWindowDimensions, View, type ViewInstance } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
+
+import * as Dialog from "../../components/ui/Dialog";
+import { serverEnvironment } from "../../state/server";
+import { shellEnvironment } from "../../state/shell";
+import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
+import { useAtomCommand } from "../../state/use-atom-command";
 
 import { AppBar } from "../../components/ui/AppBar";
 import type { AppBarAction } from "../../components/ui/AppBar.types";
@@ -41,6 +51,7 @@ interface ThreadHeaderProps {
   readonly onReturnToThread?: () => void;
   readonly draft?: boolean | undefined;
   readonly hasThreadCwd: boolean;
+  readonly cwd: string | null;
   readonly inspectorMode: ThreadInspectorMode | null;
   readonly onOpenFilesInspector: () => void;
 }
@@ -105,6 +116,10 @@ export function ThreadHeader(props: ThreadHeaderProps) {
   const { layout, toggleAuxiliaryPane, togglePrimarySidebar, startNewTask } =
     useAdaptiveWorkspaceLayout();
   const { panes, inspectorVisible, sidebarToggleable } = useWorkspacePaneState();
+  const environmentId = EnvironmentId.make(String(props.gitControls.environmentId));
+  const serverConfig = useAtomValue(serverEnvironment.configValueAtom(environmentId));
+  const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
+  const openInEditor = useAtomCommand(shellEnvironment.openInEditor, { reportFailure: false });
   // bottega: Keep floating header content anchored when UIKit draws the toolbar.
   const headerRef = useRef<ViewInstance>(null);
   const titleRef = useRef<ViewInstance>(null);
@@ -120,7 +135,7 @@ export function ThreadHeader(props: ThreadHeaderProps) {
   const detailsAction: AppBarAction | undefined =
     props.environmentLabel || props.projectLabel || props.hasThreadCwd
       ? {
-          accessibilityLabel: gt("Thread details"),
+          accessibilityLabel: gt`Thread details`,
           icon: "doc.text",
           selected: detailsOpen,
           onPress: () => {
@@ -136,7 +151,7 @@ export function ThreadHeader(props: ThreadHeaderProps) {
   const actions: AppBarAction[] = props.hasThreadCwd
     ? [
         {
-          accessibilityLabel: filesVisible ? gt("Close files") : gt("Open files"),
+          accessibilityLabel: filesVisible ? gt`Close files` : gt`Open files`,
           icon: android ? "sidebar.right" : "folder",
           selected: filesVisible,
           disabled: !props.gitControls.canOpenFiles,
@@ -149,7 +164,7 @@ export function ThreadHeader(props: ThreadHeaderProps) {
   const rightAction: AppBarAction | undefined =
     !props.draft && props.inspectorMode !== null
       ? {
-          accessibilityLabel: inspectorVisible ? gt("Close right panel") : gt("Open right panel"),
+          accessibilityLabel: inspectorVisible ? gt`Close right panel` : gt`Open right panel`,
           icon: "sidebar.right",
           selected: inspectorVisible,
           onPress: () => {
@@ -158,6 +173,27 @@ export function ThreadHeader(props: ThreadHeaderProps) {
           },
         }
       : actions[0];
+  const openInDevinAction: AppBarAction | undefined =
+    props.cwd && serverConfig?.availableEditors.includes("devin")
+      ? {
+          accessibilityLabel: gt`Open in ${{ editor: "Devin" }}`,
+          icon: "desktopcomputer",
+          subtitle: serverConfig.environment.label,
+          overflowOnly: true,
+          disabled: !canOperate,
+          onPress: async () => {
+            if (!props.cwd || !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope))
+              return;
+            const result = await openInEditor({
+              environmentId,
+              input: { cwd: props.cwd, editor: "devin" },
+            });
+            if (AsyncResult.isFailure(result)) {
+              Dialog.alert(gt`Open in ${{ editor: "Devin" }}`, String(Cause.squash(result.cause)));
+            }
+          },
+        }
+      : undefined;
 
   const header = (
     <AppBar
@@ -179,9 +215,7 @@ export function ThreadHeader(props: ThreadHeaderProps) {
       leading={
         android && layout.usesSplitView && sidebarToggleable && !props.onReturnToThread ? (
           <IconButton
-            accessibilityLabel={
-              panes.primarySidebarVisible ? gt("Hide sidebar") : gt("Show sidebar")
-            }
+            accessibilityLabel={panes.primarySidebarVisible ? gt`Hide sidebar` : gt`Show sidebar`}
             icon="sidebar.left"
             iconSize={iconSize}
             onPress={togglePrimarySidebar}
@@ -191,14 +225,16 @@ export function ThreadHeader(props: ThreadHeaderProps) {
       backInSplitView={
         props.onReturnToThread
           ? {
-              accessibilityLabel: gt("Return to chat"),
+              accessibilityLabel: gt`Return to chat`,
               icon: "chevron.left",
               onPress: props.onReturnToThread,
             }
           : undefined
       }
       actions={
-        android ? undefined : [rightAction, detailsAction].filter((action) => action !== undefined)
+        android
+          ? undefined
+          : [rightAction, detailsAction, openInDevinAction].filter((action) => action !== undefined)
       }
       trailing={
         android ? (

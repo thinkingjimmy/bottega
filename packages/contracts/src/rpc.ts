@@ -536,6 +536,7 @@ export const WS_METHODS = {
   projectsEnsureScratch: "projects.ensureScratch",
   projectsCreateNew: "projects.createNew",
   projectsCreateFromThread: "projects.createFromThread",
+  threadsMoveWorkspace: "threads.moveWorkspace",
   // bottega: The project database is available through the same authenticated transport.
   projectDbQuery: "projectDb.query",
   projectDbExec: "projectDb.exec",
@@ -1954,6 +1955,23 @@ const WsProjectDbSubscribeRpc = Rpc.make(WS_METHODS.projectDbSubscribe, {
   stream: true,
 });
 
+export const ThreadWorkspaceDestination = Schema.Union([
+  Schema.Struct({ type: Schema.Literal("project"), projectId: ProjectId }),
+  Schema.Struct({ type: Schema.Literal("scratch") }),
+  Schema.Struct({ type: Schema.Literal("directory"), path: TrimmedNonEmptyString }),
+  Schema.Struct({ type: Schema.Literal("project-directory"), path: TrimmedNonEmptyString }),
+]);
+export type ThreadWorkspaceDestination = typeof ThreadWorkspaceDestination.Type;
+
+const WsThreadsMoveWorkspaceRpc = Rpc.make(WS_METHODS.threadsMoveWorkspace, {
+  payload: Schema.Struct({
+    threadId: ThreadId,
+    target: ThreadWorkspaceDestination,
+  }),
+  success: Schema.Struct({ projectId: ProjectId, cwd: TrimmedNonEmptyString }),
+  error: Schema.Union([OrchestrationDispatchCommandError, EnvironmentAuthorizationError]),
+});
+
 const WsShellOpenInEditorRpc = Rpc.make(WS_METHODS.shellOpenInEditor, {
   payload: LaunchEditorInput,
   error: Schema.Union([ExternalLauncherError, EnvironmentAuthorizationError]),
@@ -2938,6 +2956,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsProjectsEnsureScratchRpc,
   WsProjectsCreateNewRpc,
   WsProjectsCreateFromThreadRpc,
+  WsThreadsMoveWorkspaceRpc,
   // bottega: Register the project database methods and change stream.
   WsProjectDbQueryRpc,
   WsProjectDbExecRpc,

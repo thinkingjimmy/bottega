@@ -22,26 +22,26 @@ function useAgentActionCopy() {
   return {
     label: (action: AgentAction) =>
       ({
-        turnOn: gt("Turn on"),
-        setUp: gt("Set up"),
-        install: gt("Install"),
-        signIn: gt("Sign in"),
-        update: gt("Update", { $context: "verb, updates an agent CLI" }),
-        fix: gt("Fix", { $context: "verb, repairs an agent CLI" }),
+        turnOn: gt`Turn on`,
+        setUp: gt`Set up`,
+        install: gt`Install`,
+        signIn: gt`Sign in`,
+        update: gt({ context: "verb, updates an agent CLI" })`Update`,
+        fix: gt({ context: "verb, repairs an agent CLI" })`Fix`,
       })[action.label],
     // The short status the hover card leads with.
     tag: (action: AgentAction) =>
       action.label === "turnOn"
-        ? gt("Turned off")
+        ? gt`Turned off`
         : action.label === "install"
-          ? gt("Not installed")
+          ? gt`Not installed`
           : action.label === "update"
-            ? gt("Update needed")
+            ? gt`Update needed`
             : action.tone === "err"
-              ? gt("Can't start")
+              ? gt`Can't start`
               : action.tone === "warn"
-                ? gt("Not signed in")
-                : gt("Not set up"),
+                ? gt`Not signed in`
+                : gt`Not set up`,
   };
 }
 
@@ -76,7 +76,7 @@ export function AgentActionButton({
             ? "warning-outline"
             : "outline"
       }
-      aria-label={gt("{action}: {agent}", { action: label, agent })}
+      aria-label={gt`${{ action: label }}: ${{ agent }}`}
       aria-description={reason ? `${tag}. ${reason}` : tag}
       disabled={disabled}
       onClick={onClick}
@@ -117,7 +117,7 @@ export function AgentActionButton({
               className="mt-1.5 -ml-2"
               onClick={() => copyToClipboard(reason)}
             >
-              {isCopied ? gt("Copied") : gt("Copy")}
+              {isCopied ? gt`Copied` : gt`Copy`}
             </Button>
           ) : null}
         </div>

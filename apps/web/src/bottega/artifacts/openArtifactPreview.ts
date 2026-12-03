@@ -53,8 +53,8 @@ export function useOpenArtifact(source: ScopedThreadRef | null) {
     if (result._tag === "Failure") {
       toastManager.add({
         type: "error",
-        title: gt("Could not open the artifact"),
-        description: gt("The artifact may have been deleted or you may no longer have access."),
+        title: gt`Could not open the artifact`,
+        description: gt`The artifact may have been deleted or you may no longer have access.`,
       });
     }
   };

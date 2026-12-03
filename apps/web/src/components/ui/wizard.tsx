@@ -82,7 +82,7 @@ export function WizardSteps({
   const Step = onStepChange ? "button" : "div";
   // bottega: A progress line (dots joined by a line) instead of a tab-like segmented bar.
   return (
-    <ol className="mt-2 flex items-center gap-3" role="list" aria-label={gt("Setup progress")}>
+    <ol className="mt-2 flex items-center gap-3" role="list" aria-label={gt`Setup progress`}>
       {steps.map((step, index) => (
         <li
           key={step}
@@ -110,12 +110,8 @@ export function WizardSteps({
             aria-current={index === currentStep ? "step" : undefined}
             aria-label={
               index < currentStep && summaries?.[index]
-                ? gt("{step}, step {number}, {summary}", {
-                    step,
-                    number: index + 1,
-                    summary: summaries[index],
-                  })
-                : gt("{step}, step {number}", { step, number: index + 1 })
+                ? gt`${{ step }}, step ${{ number: index + 1 }}, ${{ summary: summaries[index] }}`
+                : gt`${{ step }}, step ${{ number: index + 1 }}`
             }
             onClick={onStepChange ? () => onStepChange(index) : undefined}
           >

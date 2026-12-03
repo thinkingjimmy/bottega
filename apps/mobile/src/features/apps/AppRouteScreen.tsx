@@ -56,11 +56,11 @@ export function AppRouteScreen({ route }: StaticScreenProps<Params>) {
     return (
       <View className="flex-1 bg-screen" style={{ paddingTop: top }}>
         <AppBar
-          title={gt("App")}
+          title={gt`App`}
           onClose={() => navigation.goBack()}
-          closeAccessibilityLabel={gt("Back")}
+          closeAccessibilityLabel={gt`Back`}
         />
-        <AppText className="p-4 text-foreground">{gt("Could not open this App.")}</AppText>
+        <AppText className="p-4 text-foreground">{gt`Could not open this App.`}</AppText>
       </View>
     );
   }
@@ -106,11 +106,11 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
       <AppBar
         title={
           settingsOpen
-            ? gt("App settings")
-            : (app?.name ?? (appId === BOTTEGA_BASE_APP_ID ? gt("Base") : gt("App")))
+            ? gt`App settings`
+            : (app?.name ?? (appId === BOTTEGA_BASE_APP_ID ? gt`Base` : gt`App`))
         }
         onClose={() => (settingsOpen ? setSettingsOpen(false) : navigation.goBack())}
-        closeAccessibilityLabel={gt("Back")}
+        closeAccessibilityLabel={gt`Back`}
         actions={shortcut && !settingsOpen ? [shortcut] : []}
       />
       {app && !app.builtIn && !settingsOpen ? (
@@ -138,9 +138,9 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
       ) : detail.error || !origin ? (
         <View className="flex-1 items-center justify-center gap-3 px-6">
           <AppText className="text-center text-foreground">
-            {detail.error ?? gt("Connect to the App's computer and try again.")}
+            {detail.error ?? gt`Connect to the App's computer and try again.`}
           </AppText>
-          {origin ? <Button label={gt("Try again")} onPress={detail.refresh} /> : null}
+          {origin ? <Button label={gt`Try again`} onPress={detail.refresh} /> : null}
         </View>
       ) : (
         <View className="flex-1 items-center justify-center">
@@ -170,7 +170,7 @@ function useAppShortcut(
   const { pinned, input } = pin;
   return {
     icon: pinned ? "pin.slash" : "pin",
-    accessibilityLabel: pinned ? gt("Remove from navigation") : gt("Add to navigation"),
+    accessibilityLabel: pinned ? gt`Remove from navigation` : gt`Add to navigation`,
     loading: saving,
     onPress: () => {
       setSaving(true);
@@ -212,16 +212,16 @@ function AppActions({
   return (
     <View className="gap-2 px-4 pb-2">
       <View className="flex-row flex-wrap justify-end gap-2">
-        <Button label={gt("App settings")} size="compact" tone="text" onPress={onShowSettings} />
-        {onEdit ? <Button label={gt("Edit")} size="compact" onPress={() => onEdit(false)} /> : null}
+        <Button label={gt`App settings`} size="compact" tone="text" onPress={onShowSettings} />
+        {onEdit ? <Button label={gt`Edit`} size="compact" onPress={() => onEdit(false)} /> : null}
       </View>
       {errors.data?.errors.length ? (
         <View className="gap-2 rounded-xl bg-subtle p-2">
-          <AppText className="text-foreground">{gt("This App reported an error.")}</AppText>
+          <AppText className="text-foreground">{gt`This App reported an error.`}</AppText>
           <View className="flex-row flex-wrap justify-end gap-2">
             {canIgnore ? (
               <Button
-                label={gt("Ignore")}
+                label={gt`Ignore`}
                 size="compact"
                 tone="text"
                 loading={clearing}
@@ -229,7 +229,7 @@ function AppActions({
               />
             ) : null}
             {onEdit ? (
-              <Button label={gt("Fix with AI")} size="compact" onPress={() => onEdit(true)} />
+              <Button label={gt`Fix with AI`} size="compact" onPress={() => onEdit(true)} />
             ) : null}
           </View>
         </View>
@@ -256,11 +256,11 @@ function AppSettings({ environmentId, app }: { environmentId: EnvironmentId; app
       option.selection.instanceId === selection.instanceId &&
       option.selection.model === selection.model,
   );
-  const inherit = gt("Use global setting");
+  const inherit = gt`Use global setting`;
   const modelLabel = selection
     ? selected
       ? `${selected.group} · ${selected.label}`
-      : gt("Unavailable model")
+      : gt`Unavailable model`
     : inherit;
 
   function update(aiModelSelection: ModelSelection | null) {
@@ -278,7 +278,7 @@ function AppSettings({ environmentId, app }: { environmentId: EnvironmentId; app
   return (
     <ScreenScrollView contentInsetAdjustmentBehavior="never" contentContainerClassName="gap-5 p-4">
       <View className="gap-2">
-        <AppText className="font-t3-semibold text-foreground">{gt("Agent for AI calls")}</AppText>
+        <AppText className="font-t3-semibold text-foreground">{gt`Agent for AI calls`}</AppText>
         {settings.error ? <AppText className="text-foreground">{settings.error}</AppText> : null}
         <Button
           label={modelLabel}
@@ -288,7 +288,7 @@ function AppSettings({ environmentId, app }: { environmentId: EnvironmentId; app
         />
         {!options.length ? (
           <AppText className="text-foreground-muted">
-            {gt("No available providers support app AI calls.")}
+            {gt`No available providers support app AI calls.`}
           </AppText>
         ) : null}
         {choosing ? (
@@ -316,7 +316,7 @@ function AppSettings({ environmentId, app }: { environmentId: EnvironmentId; app
         ) : null}
       </View>
       <View className="gap-2">
-        <AppText className="font-t3-semibold text-foreground">{gt("Declared functions")}</AppText>
+        <AppText className="font-t3-semibold text-foreground">{gt`Declared functions`}</AppText>
         {functions.length ? (
           functions.map(({ name, description }) => (
             <View key={name}>
@@ -325,7 +325,7 @@ function AppSettings({ environmentId, app }: { environmentId: EnvironmentId; app
             </View>
           ))
         ) : (
-          <AppText className="text-foreground-muted">{gt("This app has no AI functions.")}</AppText>
+          <AppText className="text-foreground-muted">{gt`This app has no AI functions.`}</AppText>
         )}
       </View>
       <AiHistory environmentId={environmentId} projectId={app.projectId} appId={app.appId} />
@@ -345,11 +345,11 @@ function AiHistory({ environmentId, projectId, appId }: Omit<Params, "route">) {
   );
   return (
     <View className="gap-3">
-      <AppText className="font-t3-semibold text-foreground">{gt("AI history")}</AppText>
+      <AppText className="font-t3-semibold text-foreground">{gt`AI history`}</AppText>
       {history.isPending ? <AppActivityIndicator /> : null}
       {history.error ? <AppText className="text-foreground">{history.error}</AppText> : null}
       {history.data?.length === 0 ? (
-        <AppText className="text-foreground-muted">{gt("No AI calls yet.")}</AppText>
+        <AppText className="text-foreground-muted">{gt`No AI calls yet.`}</AppText>
       ) : null}
       {history.data?.map((entry) => (
         <View key={entry.id} className="gap-1 rounded-xl bg-subtle p-3">
@@ -359,10 +359,10 @@ function AiHistory({ environmentId, projectId, appId }: Omit<Params, "route">) {
           </AppText>
           <AppText className="text-foreground-muted">
             {entry.status === "completed"
-              ? gt("Completed", { $context: "agent status" })
+              ? gt({ context: "agent status" })`Completed`
               : entry.status === "agent_timeout"
-                ? gt("Timed out")
-                : gt("Failed", { $context: "agent status" })}
+                ? gt`Timed out`
+                : gt({ context: "agent status" })`Failed`}
             {" · "}
             {formatDuration(entry.durationMs, messages)} · {new Date(entry.at).toLocaleString()}
           </AppText>

@@ -130,8 +130,8 @@ function NoticeRow({ item }: { readonly item: ComposerBannerStackItem }) {
               ellipsisOnly
                 ? null
                 : typeof item.title === "string"
-                  ? gt("Show full title: {title}", { title: item.title })
-                  : gt("Show title details")
+                  ? gt`Show full title: ${{ title: item.title }}`
+                  : gt`Show title details`
             }
             className={cn(
               "min-w-0 truncate font-medium leading-7 sm:leading-6",
@@ -146,8 +146,8 @@ function NoticeRow({ item }: { readonly item: ComposerBannerStackItem }) {
                 ellipsisOnly
                   ? null
                   : typeof item.title === "string"
-                    ? gt("Show details: {title}", { title: item.title })
-                    : gt("Show notice details")
+                    ? gt`Show details: ${{ title: item.title }}`
+                    : gt`Show notice details`
               }
               className={cn(
                 "w-0 min-w-0 grow truncate text-muted-foreground",
@@ -163,7 +163,7 @@ function NoticeRow({ item }: { readonly item: ComposerBannerStackItem }) {
             {item.actions}
             {item.onDismiss ? (
               <ComposerBanner.Dismiss
-                aria-label={item.dismissLabel ?? gt("Dismiss warning")}
+                aria-label={item.dismissLabel ?? gt`Dismiss warning`}
                 onClick={item.onDismiss}
               />
             ) : null}
@@ -216,7 +216,7 @@ export function NoticeConfirmAction({
         <p className="mt-1.5 text-muted-foreground text-xs">{description}</p>
         <div className="mt-3 flex justify-end gap-1">
           <PopoverClose render={<Button ref={cancelRef} size="xs" variant="ghost" />}>
-            {gt("Cancel")}
+            {gt`Cancel`}
           </PopoverClose>
           <PopoverClose render={<Button size="xs" variant="destructive" />} onClick={onConfirm}>
             {confirmLabel}

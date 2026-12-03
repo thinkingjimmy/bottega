@@ -6,7 +6,7 @@
  */
 
 import { ProviderDriverKind, type SidebarProjectSortOrder } from "@t3tools/contracts";
-import { msg } from "gt-react";
+import { msg, type Msg } from "gt-react";
 
 export type PreviewThreadStatus = "attention" | "working" | "done";
 export type PreviewProjectColor = "green" | "blue" | "amber";
@@ -28,7 +28,7 @@ export interface SidebarPreviewThread {
   readonly projectId: string;
   readonly machine: string;
   readonly status: PreviewThreadStatus;
-  readonly title: string;
+  readonly title: string | Msg;
   readonly branch: string;
   readonly pr: string | null;
   readonly agentLabel: string;
@@ -78,7 +78,7 @@ export const SIDEBAR_PREVIEW_THREADS: readonly SidebarPreviewThread[] = [
     projectId: "bottega-app",
     machine: "Linux",
     status: "attention",
-    title: msg("Fix mobile pairing sheet", { $context: "sidebar preview sample thread" }),
+    title: msg({ context: "sidebar preview sample thread" })`Fix mobile pairing sheet`,
     branch: "fix/mobile-pairing",
     pr: "#412",
     agentLabel: "Codex",
@@ -90,7 +90,7 @@ export const SIDEBAR_PREVIEW_THREADS: readonly SidebarPreviewThread[] = [
     projectId: "project-rocket",
     machine: "MacBook Pro",
     status: "done",
-    title: msg("Prepare 0.9.4 release notes", { $context: "sidebar preview sample thread" }),
+    title: msg({ context: "sidebar preview sample thread" })`Prepare 0.9.4 release notes`,
     branch: "docs/release-094",
     pr: null,
     agentLabel: "Claude",
@@ -102,7 +102,7 @@ export const SIDEBAR_PREVIEW_THREADS: readonly SidebarPreviewThread[] = [
     projectId: "bottega-app",
     machine: "MacBook Pro",
     status: "done",
-    title: msg("Refactor sidebar layout motion", { $context: "sidebar preview sample thread" }),
+    title: msg({ context: "sidebar preview sample thread" })`Refactor sidebar layout motion`,
     branch: "feat/sidebar-motion",
     pr: "#419",
     agentLabel: "Claude",
@@ -114,7 +114,7 @@ export const SIDEBAR_PREVIEW_THREADS: readonly SidebarPreviewThread[] = [
     projectId: "project-rocket",
     machine: "MacBook Pro",
     status: "done",
-    title: msg("Review context usage ring spec", { $context: "sidebar preview sample thread" }),
+    title: msg({ context: "sidebar preview sample thread" })`Review context usage ring spec`,
     branch: "design/usage-ring",
     pr: null,
     agentLabel: "OpenCode",
@@ -126,7 +126,7 @@ export const SIDEBAR_PREVIEW_THREADS: readonly SidebarPreviewThread[] = [
     projectId: "bottega-app",
     machine: "MacBook Pro",
     status: "working",
-    title: msg("Optimize large diff virtual scroll", { $context: "sidebar preview sample thread" }),
+    title: msg({ context: "sidebar preview sample thread" })`Optimize large diff virtual scroll`,
     branch: "perf/diff-scroll",
     pr: "#421",
     agentLabel: "Claude",
@@ -138,7 +138,7 @@ export const SIDEBAR_PREVIEW_THREADS: readonly SidebarPreviewThread[] = [
     projectId: "bottega-mobile",
     machine: "Mac mini",
     status: "working",
-    title: msg("Adapt iOS swipe-back gesture", { $context: "sidebar preview sample thread" }),
+    title: msg({ context: "sidebar preview sample thread" })`Adapt iOS swipe-back gesture`,
     branch: "mobile/nav-gesture",
     pr: "#109",
     agentLabel: "Codex",

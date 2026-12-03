@@ -56,8 +56,8 @@ export function SidebarThreadHeader({
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const searchShortcutLabel = shortcutLabelForCommand(keybindings, "commandPalette.toggle");
   const newThreadLabel = newThreadShortcutLabel
-    ? gt("New thread ({shortcut})", { shortcut: newThreadShortcutLabel })
-    : gt("New thread");
+    ? gt`New thread (${{ shortcut: newThreadShortcutLabel }})`
+    : gt`New thread`;
 
   return (
     // bottega: The earlier Bottega app's rhythm: the wordmark sits close under the window controls, then
@@ -68,10 +68,10 @@ export function SidebarThreadHeader({
         <div className="ms-auto flex shrink-0 items-center">
           {hasProjects ? projectScope : null}
           <SidebarHeaderIconButton
-            label={gt("Search")}
+            label={gt`Search`}
             tooltip={
               <span className="flex items-center gap-2">
-                {gt("Search")}
+                {gt`Search`}
                 {searchShortcutLabel ? <Kbd>{searchShortcutLabel}</Kbd> : null}
               </span>
             }
@@ -97,7 +97,7 @@ export function SidebarThreadHeader({
               }
             >
               <SquarePenIcon />
-              <span>{gt("New thread")}</span>
+              <span>{gt`New thread`}</span>
             </TooltipTrigger>
             <TooltipPopup side="right">
               {showNewThreadInProjectHint ? (
@@ -105,10 +105,8 @@ export function SidebarThreadHeader({
                   <span>{newThreadLabel}</span>
                   <span className="text-muted-foreground">
                     {newThreadInProjectShortcutLabel
-                      ? gt("New thread in current project: Shift+click ({shortcut})", {
-                          shortcut: newThreadInProjectShortcutLabel,
-                        })
-                      : gt("New thread in current project: Shift+click")}
+                      ? gt`New thread in current project: Shift+click (${{ shortcut: newThreadInProjectShortcutLabel }})`
+                      : gt`New thread in current project: Shift+click`}
                   </span>
                 </span>
               ) : (

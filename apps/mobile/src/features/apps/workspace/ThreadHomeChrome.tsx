@@ -78,7 +78,7 @@ export function ThreadWorkspaceBrand(props: {
       ? [
           {
             id: "projects",
-            title: gt("Projects and Apps"),
+            title: gt`Projects and Apps`,
             image: "square.grid.2x2",
             select: openProjects,
           },
@@ -94,7 +94,7 @@ export function ThreadWorkspaceBrand(props: {
       })),
     {
       id: "connections",
-      title: gt("Connections"),
+      title: gt`Connections`,
       image: "desktopcomputer",
       select: props.onOpenEnvironments,
     },
@@ -102,7 +102,7 @@ export function ThreadWorkspaceBrand(props: {
 
   return (
     <Menu
-      title={gt("Bottega, Threads")}
+      title={gt`Bottega, Threads`}
       actions={workspaceSections.map(({ id, title, image }) => ({ id, title, image }))}
       onPressAction={({ nativeEvent }) =>
         workspaceSections.find(({ id }) => id === nativeEvent.event)?.select()
@@ -111,7 +111,7 @@ export function ThreadWorkspaceBrand(props: {
       <View
         accessible
         accessibilityRole="button"
-        accessibilityLabel={gt("Bottega, Threads")}
+        accessibilityLabel={gt`Bottega, Threads`}
         className="min-h-11 justify-center"
       >
         <Image
@@ -145,7 +145,7 @@ export function AndroidThreadHomeHeader(props: {
   const { layout } = useAdaptiveWorkspaceLayout();
   const { height: toolbarHeight, paddingTop } = useToolbarLayout();
   const [filterOpen, setFilterOpen] = useState(false);
-  const filterLabel = gt("Filter threads");
+  const filterLabel = gt`Filter threads`;
   const filterIcon = workspaceListFilterIcon(props.projectFiltered);
 
   return (
@@ -185,11 +185,7 @@ export function AndroidThreadHomeHeader(props: {
             />
           )
         ) : null}
-        <HeaderButton
-          label={gt("Search threads")}
-          icon="magnifyingglass"
-          onPress={props.onSearch}
-        />
+        <HeaderButton label={gt`Search threads`} icon="magnifyingglass" onPress={props.onSearch} />
       </View>
       <ThreadEnvironmentFilters
         environments={props.environments}
@@ -212,7 +208,7 @@ export function ThreadProjectFilterSheet(props: {
 }) {
   const gt = useGT();
   return (
-    <Sheet title={gt("Filter threads")} onClose={props.onClose}>
+    <Sheet title={gt`Filter threads`} onClose={props.onClose}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-1 px-3 pb-6"
@@ -272,7 +268,7 @@ export function ThreadHomeActions(props: {
 }) {
   const gt = useGT();
   const { controlSurface, controlShadow } = useThreadFloatingControls();
-  const newThreadLabel = gt("New thread");
+  const newThreadLabel = gt`New thread`;
   return (
     <View
       pointerEvents="box-none"
@@ -304,7 +300,7 @@ export function ThreadHomeActions(props: {
       <Pressable
         testID="android-home-settings"
         accessibilityRole="button"
-        accessibilityLabel={gt("Settings")}
+        accessibilityLabel={gt`Settings`}
         className={cn("size-[48px] items-center justify-center active:bg-subtle", controlSurface)}
         style={controlShadow}
         onPress={props.onSettings}

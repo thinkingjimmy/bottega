@@ -63,16 +63,16 @@ export function ProviderRepairSection({
     <>
       {provider.driver === "codex" && onUseBuiltIn ? (
         <SettingsRow
-          title={gt("Use Bottega’s built-in Codex")}
-          description={gt("You only need to sign in with ChatGPT. This CLI doesn’t need fixing.")}
+          title={gt`Use Bottega’s built-in Codex`}
+          description={gt`You only need to sign in with ChatGPT. This CLI doesn’t need fixing.`}
           control={<ChatGptConnectionButton size="sm" disabled={readOnly} onClick={onUseBuiltIn} />}
         />
       ) : null}
       {installCommand && serverConfig ? (
         // One step: the row holds the command and Run; the output opens below it after Run.
         <SettingsRow
-          title={gt("Repair CLI")}
-          description={gt("Reinstall it with the official installer.")}
+          title={gt`Repair CLI`}
+          description={gt`Reinstall it with the official installer.`}
         >
           <div className="pt-1 pb-2" inert={readOnly || undefined}>
             <CommandTerminal
@@ -81,7 +81,7 @@ export function ProviderRepairSection({
               cwd={serverConfig.cwd}
               command={installCommand}
               keybindings={serverConfig.keybindings}
-              label={gt("Install {agent}", { agent: provider.driver })}
+              label={gt`Install ${{ agent: provider.driver }}`}
               onCommandFinished={checkAgain}
             />
           </div>
@@ -89,10 +89,8 @@ export function ProviderRepairSection({
       ) : (
         // No installer Bottega knows: the fix happens outside Bottega, so Check again is the action.
         <SettingsRow
-          title={gt("Repair CLI")}
-          description={gt(
-            "Reinstall it the way you installed it, or set Binary path below. Then check again.",
-          )}
+          title={gt`Repair CLI`}
+          description={gt`Reinstall it the way you installed it, or set Binary path below. Then check again.`}
           control={
             <Button
               size="sm"
@@ -101,7 +99,7 @@ export function ProviderRepairSection({
               onClick={checkAgain}
             >
               <RefreshIcon refreshing={checking} />
-              {checking ? gt("Checking…") : gt("Check again")}
+              {checking ? gt`Checking…` : gt`Check again`}
             </Button>
           }
         />

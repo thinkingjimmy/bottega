@@ -226,7 +226,7 @@ export function SidebarPreviewStage({
           key: project.id,
           project,
           label: project.name,
-          machineHint: projectGroupingEnabled && project.machines > 1 ? gt("2 machines") : null,
+          machineHint: projectGroupingEnabled && project.machines > 1 ? gt`2 machines` : null,
           threads: projectThreads,
         },
       ];
@@ -254,7 +254,7 @@ export function SidebarPreviewStage({
           )}
         >
           <MessageCircleQuestionMarkIcon className="size-3" />
-          <span>{gt("Needs you")}</span>
+          <span>{gt`Needs you`}</span>
         </span>
       );
     }
@@ -267,7 +267,7 @@ export function SidebarPreviewStage({
           )}
         >
           <CircleDashedIcon className="size-3" />
-          <span>{gt("Working")}</span>
+          <span>{gt`Working`}</span>
         </span>
       );
     }
@@ -279,7 +279,7 @@ export function SidebarPreviewStage({
         )}
       >
         <CircleCheckIcon className="size-3" />
-        <span>{gt("Done")}</span>
+        <span>{gt`Done`}</span>
       </span>
     );
   };
@@ -314,7 +314,7 @@ export function SidebarPreviewStage({
             <span className="truncate">{project.name}</span>
             {projectGroupingEnabled && project.machines > 1 ? (
               <span className="shrink-0 rounded bg-muted px-1 text-3xs text-sidebar-muted-foreground">
-                {gt("2 machines")}
+                {gt`2 machines`}
               </span>
             ) : !projectGroupingEnabled && project.machines > 1 ? (
               <span className="shrink-0 rounded bg-muted px-1 text-3xs text-sidebar-muted-foreground">
@@ -440,11 +440,11 @@ export function SidebarPreviewStage({
         <div className="flex shrink-0 flex-col gap-0.5 px-2 pb-1.5 text-xs text-sidebar-muted-foreground">
           <div className="flex h-6.5 items-center gap-2 rounded-md px-2.5">
             <SquarePenIcon className="size-3.5 shrink-0" />
-            <span className="truncate">{gt("New thread")}</span>
+            <span className="truncate">{gt`New thread`}</span>
           </div>
           <div className="flex h-6.5 items-center gap-2 rounded-md px-2.5">
             <LayoutGridIcon className="size-3.5 shrink-0" />
-            <span className="truncate">{gt("Apps")}</span>
+            <span className="truncate">{gt`Apps`}</span>
           </div>
         </div>
 
@@ -511,7 +511,7 @@ export function SidebarPreviewStage({
                     onClick={() => setWorkingCollapsed((value) => !value)}
                     className="flex h-6.5 w-full cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs text-sidebar-muted-foreground transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
                   >
-                    <span className="mr-auto">{gt("Working")}</span>
+                    <span className="mr-auto">{gt`Working`}</span>
                     <span className="font-mono text-2xs tabular-nums">{workingThreads.length}</span>
                     {workingCollapsed ? (
                       <ChevronRightIcon className="size-3" />

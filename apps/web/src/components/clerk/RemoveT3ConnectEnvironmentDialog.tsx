@@ -51,7 +51,7 @@ export function RemoveT3ConnectEnvironmentDialog({
       <T>Bottega Connect settings</T>
     </InlineButton>
   ) : (
-    gt("Bottega Connect settings")
+    gt`Bottega Connect settings`
   );
 
   return (
@@ -79,7 +79,7 @@ export function RemoveT3ConnectEnvironmentDialog({
                   in <Var>{accountPageLink}</Var> to free it.
                 </T>
               ) : shown.registration === "unregistered" ? (
-                gt("It's no longer on your Bottega Connect account.")
+                gt`It's no longer on your Bottega Connect account.`
               ) : (
                 <T>
                   This doesn't change your Bottega Connect account. To deregister it there, use{" "}

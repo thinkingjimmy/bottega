@@ -90,7 +90,7 @@ export function useSharingAccess(environmentId: EnvironmentId | null, remote: bo
       await bridge.setServerExposureMode(enabled ? "network-accessible" : "local-only");
       updated = true;
     } catch (error) {
-      setWifiError(thrownErrorMessage(error, m) ?? gt("Failed to update network exposure."));
+      setWifiError(thrownErrorMessage(error, m) ?? gt`Failed to update network exposure.`);
     }
     refreshDesktopNetworkAccessState();
     setUpdatingWifi(false);

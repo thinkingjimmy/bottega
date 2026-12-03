@@ -1,5 +1,5 @@
 import { type EnvironmentId, type WorkflowRunSubject } from "@t3tools/contracts";
-import { msg, T, useGT, useMessages } from "gt-react";
+import { msg, T, useGT, useMessages, type Msg } from "gt-react";
 import { WorkflowIcon } from "lucide-react";
 import * as Schema from "effect/Schema";
 import { useState, type ReactNode } from "react";
@@ -47,13 +47,13 @@ const EVERY_WORKFLOW = "";
 // Never a kind: the questions of no kind are filtered by the empty kind.
 const EVERY_KIND = "*";
 const QUESTION_KIND_KEY = "t3code:workflows:question-kind";
-const TABS: ReadonlyArray<{ readonly value: WorkflowListTab; readonly label: string }> = [
+const TABS: ReadonlyArray<{ readonly value: WorkflowListTab; readonly label: string | Msg }> = [
   {
     value: "needs-you",
-    label: msg("Needs you", { $context: "tab: workflow runs that wait on the user" }),
+    label: msg({ context: "tab: workflow runs that wait on the user" })`Needs you`,
   },
-  { value: "running", label: msg("Running", { $context: "tab: workflow runs under way" }) },
-  { value: "all", label: msg("All", { $context: "tab: every workflow run" }) },
+  { value: "running", label: msg({ context: "tab: workflow runs under way" })`Running` },
+  { value: "all", label: msg({ context: "tab: every workflow run" })`All` },
 ];
 const NOTHING: Record<WorkflowListTab, string> = {
   "needs-you": msg("Nothing waits on you."),
@@ -114,7 +114,7 @@ export function WorkflowRunsView({
   const [showSkipped, setShowSkipped] = useState(false);
   const snapshot = live.data;
   if (live.error) {
-    return <WorkflowsEmpty title={gt("Could not load workflow runs")} description={live.error} />;
+    return <WorkflowsEmpty title={gt`Could not load workflow runs`} description={live.error} />;
   }
   if (!snapshot) {
     return (
@@ -154,7 +154,7 @@ export function WorkflowRunsView({
     );
   const notHere = (
     <WorkflowsEmpty
-      title={gt("This run is not here")}
+      title={gt`This run is not here`}
       description={
         <T>
           This environment has no run with that link.{" "}
@@ -176,7 +176,7 @@ export function WorkflowRunsView({
   if (snapshot.runs.length === 0 && snapshot.workflows.length === 0) {
     return withProblem(
       <WorkflowsEmpty
-        title={gt("No workflow runs yet")}
+        title={gt`No workflow runs yet`}
         description={
           <T>
             A workflow ties agents, code, schedules and questions to you into one run that survives
@@ -245,7 +245,7 @@ export function WorkflowRunsView({
         )
       : [];
   const kindLabel = (candidate: (typeof kinds)[number]) =>
-    candidate.label ?? gt("Other", { $context: "workflow questions that have no kind" });
+    candidate.label ?? gt({ context: "workflow questions that have no kind" })`Other`;
   // The first run among these that itself asks a question listed under the kind.
   const askingKind = (nodes: ReadonlyArray<WorkflowRunNode>, asked: string) =>
     workflowRunAskingKind(snapshot.workflows, nodes, asked);
@@ -303,7 +303,7 @@ export function WorkflowRunsView({
         >
           <div className="space-y-2 p-2 pb-1">
             <ToggleGroup
-              aria-label={gt("Which runs")}
+              aria-label={gt`Which runs`}
               className="w-full *:flex-1"
               value={[tab]}
               onValueChange={(next) => {
@@ -324,11 +324,11 @@ export function WorkflowRunsView({
               >
                 <SelectTrigger
                   size="sm"
-                  aria-label={gt("Workflow", { $context: "picker that filters runs by workflow" })}
+                  aria-label={gt({ context: "picker that filters runs by workflow" })`Workflow`}
                 >
                   <SelectValue>
                     {section === null
-                      ? gt("All {count} workflows", { count: groups.workflows.length })
+                      ? gt`All ${{ count: groups.workflows.length }} workflows`
                       : section.name}
                   </SelectValue>
                 </SelectTrigger>
@@ -351,13 +351,13 @@ export function WorkflowRunsView({
               <Select value={kind} onValueChange={(value) => pickKind(value ?? EVERY_KIND)}>
                 <SelectTrigger
                   size="sm"
-                  aria-label={gt("Kind of question", {
-                    $context: "picker that filters workflow runs by the kind of question they ask",
-                  })}
+                  aria-label={gt({
+                    context: "picker that filters workflow runs by the kind of question they ask",
+                  })`Kind of question`}
                 >
                   <SelectValue>
                     {kind === EVERY_KIND
-                      ? gt("All kinds")
+                      ? gt`All kinds`
                       : kinds
                           .filter((candidate) => candidate.kind === kind)
                           .map((candidate) => `${kindLabel(candidate)} ${candidate.count}`)}
@@ -381,7 +381,7 @@ export function WorkflowRunsView({
               </Select>
             )}
             {kinds.length === 0 || kind !== EVERY_KIND ? null : (
-              <ul aria-label={gt("Questions by kind")} className="text-xs text-muted-foreground">
+              <ul aria-label={gt`Questions by kind`} className="text-xs text-muted-foreground">
                 {kinds.map((candidate) => (
                   <li key={candidate.kind}>
                     <button
@@ -403,14 +403,14 @@ export function WorkflowRunsView({
             )}
           </div>
           <ScrollArea className="min-h-0 flex-1">
-            <nav aria-label={gt("Workflow runs")} className="p-2 pt-1">
+            <nav aria-label={gt`Workflow runs`} className="p-2 pt-1">
               {listed.length === 0 ? (
                 <p className="px-2 py-6 text-center text-xs text-muted-foreground">
                   {section?.neverRan
-                    ? gt("Has not run yet.")
+                    ? gt`Has not run yet.`
                     : kind === EVERY_KIND
                       ? m(NOTHING[tab])
-                      : gt("No questions of this kind wait on you.")}
+                      : gt`No questions of this kind wait on you.`}
                 </p>
               ) : (
                 <ul className="space-y-0.5">
@@ -431,9 +431,7 @@ export function WorkflowRunsView({
               {tab === "all" && skipped > 0 && !openedSkipped ? (
                 <div className="flex justify-center pt-2">
                   <Button size="xs" variant="ghost" onClick={() => setShowSkipped(!showSkipped)}>
-                    {showSkipped
-                      ? gt("Hide skipped")
-                      : gt("Show {count} skipped", { count: skipped })}
+                    {showSkipped ? gt`Hide skipped` : gt`Show ${{ count: skipped }} skipped`}
                   </Button>
                 </div>
               ) : null}

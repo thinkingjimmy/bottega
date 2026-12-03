@@ -41,7 +41,7 @@ import {
   SmartphoneIcon,
   TerminalIcon,
 } from "lucide-react";
-import { msg, T, useGT, useLocale, useMessages, Var } from "gt-react";
+import { msg, T, useGT, useLocale, useMessages, Var, part, plural } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 
 // bottega: Setup is a two-step scene with a product preview.
@@ -172,7 +172,7 @@ export function WelcomePage({
   const gt = useGT();
   const label =
     environments.find((environment) => environment.environmentId === environmentId)?.label ??
-    gt("this computer");
+    gt`this computer`;
   const welcomeAgents = useWelcomeAgents(environmentId);
   const agentReady = welcomeAgents.readyCount > 0;
   // The phone and `t3` on PATH belong to the primary computer, so only it offers them.
@@ -218,8 +218,8 @@ export function WelcomePage({
       toastManager.add({
         id: "welcome-finishing",
         type: "info",
-        title: gt("Finishing setup"),
-        description: gt("One moment."),
+        title: gt`Finishing setup`,
+        description: gt`One moment.`,
       });
       return true;
     },
@@ -310,16 +310,13 @@ export function WelcomePage({
   const importSourcesLabel = importSources.label;
   const startLabel = isImporting
     ? selected.length > 0
-      ? gt("Importing…")
-      : gt("Starting…")
+      ? gt`Importing…`
+      : gt`Starting…`
     : newCount > 0
-      ? gt(
-          "{count, plural, one {Import {count} project and start} other {Import {count} projects and start}}",
-          { count: newCount },
-        )
+      ? gt`${plural({ count: newCount }, { one: part`Import ${{ count: newCount }} project and start`, other: part`Import ${{ count: newCount }} projects and start` })}`
       : selected.length > 0
-        ? gt("Import threads and start")
-        : gt("Start without importing");
+        ? gt`Import threads and start`
+        : gt`Start without importing`;
   const advance = hasProjectsStep ? () => setChosenStep("projects") : start;
   // bottega: The App path stays available on the last step after setting up an agent, unless the
   // product hides it.
@@ -361,10 +358,10 @@ export function WelcomePage({
   const page =
     outcome !== null
       ? {
-          title: outcome.saveFailed ? gt("Almost there") : gt("You're all set"),
+          title: outcome.saveFailed ? gt`Almost there` : gt`You're all set`,
           lead: outcome.saveFailed
-            ? gt("Bottega could not save your setup. Nothing was lost. Try again.")
-            : gt("Bottega is ready on {computer}.", { computer: label }),
+            ? gt`Bottega could not save your setup. Nothing was lost. Try again.`
+            : gt`Bottega is ready on ${{ computer: label }}.`,
           body: (
             <OnboardingReadyBody
               outcome={outcome}
@@ -378,17 +375,17 @@ export function WelcomePage({
               <span className="flex-1" />
               <Button disabled={finishing || isImporting} onClick={() => void finish(outcome)}>
                 {isImporting
-                  ? gt("Importing…")
+                  ? gt`Importing…`
                   : outcome.saveFailed
-                    ? gt("Try again")
-                    : gt("Open Bottega")}
+                    ? gt`Try again`
+                    : gt`Open Bottega`}
               </Button>
             </>
           ),
         }
       : step === "agents"
         ? {
-            title: gt("Welcome to Bottega"),
+            title: gt`Welcome to Bottega`,
             lead: (
               <T>
                 Setting up{" "}
@@ -419,7 +416,7 @@ export function WelcomePage({
                     onClick={advance}
                   >
                     {hasProjectsStep ? (
-                      gt("Continue without an agent")
+                      gt`Continue without an agent`
                     ) : (
                       <T>Start without an agent</T>
                     )}
@@ -431,22 +428,17 @@ export function WelcomePage({
                   disabled={!agentReady || isImporting}
                   onClick={advance}
                 >
-                  {hasProjectsStep ? gt("Continue") : startLabel}
+                  {hasProjectsStep ? gt`Continue` : startLabel}
                 </Button>
                 {hasProjectsStep ? null : firstApp}
               </>
             ),
           }
         : {
-            title: gt("Bring your projects along"),
+            title: gt`Bring your projects along`,
             lead: scanRequested
-              ? gt(
-                  "Pick the projects to bring from your {sources} history. Their threads come with them.",
-                  { sources: importSourcesLabel },
-                )
-              : gt("Bottega can find your projects in your {sources} history. It reads:", {
-                  sources: importSourcesLabel,
-                }),
+              ? gt`Pick the projects to bring from your ${{ sources: importSourcesLabel }} history. Their threads come with them.`
+              : gt`Bottega can find your projects in your ${{ sources: importSourcesLabel }} history. It reads:`,
             body: scanRequested ? (
               <div id={`projects:${environmentId}`} className="flex min-h-0 flex-1 flex-col">
                 <ProjectsSection
@@ -481,7 +473,7 @@ export function WelcomePage({
                 {startWithoutImporting}
                 <span className="flex-1" />
                 <Button disabled={isImporting} onClick={scan.refresh}>
-                  {gt("Try again")}
+                  {gt`Try again`}
                 </Button>
               </>
             ) : (
@@ -501,7 +493,7 @@ export function WelcomePage({
 
   return (
     <SidebarInset
-      {...workspaceAreaProps("home", 1, gt("Welcome"))}
+      {...workspaceAreaProps("home", 1, gt`Welcome`)}
       role="main"
       // bottega: Clip, so nothing can scroll the welcome page out of reach.
       className="h-dvh min-h-0 overflow-clip overscroll-y-none"
@@ -536,18 +528,18 @@ function ProjectsAsk({
   const reads = [
     {
       icon: FolderIcon,
-      title: gt("Folders you worked in"),
-      detail: gt("Each becomes a project in the sidebar."),
+      title: gt`Folders you worked in`,
+      detail: gt`Each becomes a project in the sidebar.`,
     },
     {
       icon: GitBranchIcon,
-      title: gt("Their git remotes"),
-      detail: gt("So checkouts of one repository stay together."),
+      title: gt`Their git remotes`,
+      detail: gt`So checkouts of one repository stay together.`,
     },
     {
       icon: MessageSquareIcon,
-      title: gt("Past conversations"),
-      detail: gt("They come along as threads you can continue."),
+      title: gt`Past conversations`,
+      detail: gt`They come along as threads you can continue.`,
     },
   ];
   return (
@@ -565,7 +557,7 @@ function ProjectsAsk({
       </ul>
       <p className="flex items-center gap-2.5 border-t border-border py-3 text-xs text-muted-foreground">
         <LockIcon aria-hidden className="size-3.5 shrink-0" />
-        {gt("Read on this computer. Nothing is sent anywhere.")}
+        {gt`Read on this computer. Nothing is sent anywhere.`}
       </p>
       {/* bottega: Set apart from the list above, so the choice is not missed. */}
       {usage ? (
@@ -582,9 +574,9 @@ function ProjectsAsk({
             />
           </span>
           <span>
-            <span className="block text-sm text-foreground">{gt("Also show my usage limits")}</span>
+            <span className="block text-sm text-foreground">{gt`Also show my usage limits`}</span>
             <span className="block text-xs text-muted-foreground">
-              {gt("Reads each agent's sign-in to check its limits.")}
+              {gt`Reads each agent's sign-in to check its limits.`}
             </span>
           </span>
         </label>
@@ -720,7 +712,7 @@ function AgentsSection({
   const dialogProvider = dialog === null ? null : live(dialog.provider);
   if (dialog !== null && dialogProvider !== null && stateOf(dialogProvider) === "ready") {
     setDialog(null);
-    setNotice({ tone: "ok", text: gt("{agent} is ready.", { agent: agentName(dialogProvider) }) });
+    setNotice({ tone: "ok", text: gt`${{ agent: agentName(dialogProvider) }} is ready.` });
   }
 
   // "Use existing CLI" opens the CLI's terminal once Codex has checked the CLI.
@@ -751,7 +743,7 @@ function AgentsSection({
     if (result._tag === "Failure") {
       if (!isAtomCommandInterrupted(result)) {
         const cause = squashAtomCommandFailure(result);
-        const title = gt("Could not turn on {agent}.", { agent: agentName(provider) });
+        const title = gt`Could not turn on ${{ agent: agentName(provider) }}.`;
         setNotice({
           tone: "err",
           text: cause instanceof Error ? `${title} ${cause.message}` : title,
@@ -787,7 +779,7 @@ function AgentsSection({
           disabled={offline}
           onClick={() => void check(provider.instanceId)}
         >
-          {gt("Check again")}
+          {gt`Check again`}
         </Button>
       ) : (
         <span className="text-xs text-muted-foreground">
@@ -826,7 +818,7 @@ function AgentsSection({
     [...found, ...available].some(
       (provider) => resolveAgentAction(provider, serverConfig?.settings)?.opens === "terminal",
     )
-      ? gt("This connection cannot control terminals.")
+      ? gt`This connection cannot control terminals.`
       : null,
     !canManageProviders &&
     (acpAllowed ||
@@ -835,7 +827,7 @@ function AgentsSection({
           stateOf(provider) === "disabled" ||
           welcomeAgentNeedsSetup(provider, serverConfig?.settings),
       ))
-      ? gt("This connection cannot manage agents.")
+      ? gt`This connection cannot manage agents.`
       : null,
   ].filter((note) => note !== null);
 
@@ -858,7 +850,7 @@ function AgentsSection({
     );
   };
   if (found.length > 0) {
-    rows.push(<AgentGroupLabel key="label:found">{gt("On this computer")}</AgentGroupLabel>);
+    rows.push(<AgentGroupLabel key="label:found">{gt`On this computer`}</AgentGroupLabel>);
     for (const provider of found) pushRow(provider, false);
   }
   for (const note of notes) {
@@ -871,7 +863,7 @@ function AgentsSection({
   if (available.length > 0 || acpAllowed) {
     rows.push(
       <AgentGroupLabel key="label:available">
-        {found.length > 0 ? gt("You can add") : gt("Set up an agent")}
+        {found.length > 0 ? gt`You can add` : gt`Set up an agent`}
       </AgentGroupLabel>,
     );
   }
@@ -888,7 +880,7 @@ function AgentsSection({
         void check();
       }}
     >
-      {gt("Check again")}
+      {gt`Check again`}
     </Button>
   );
   const dialogAction =
@@ -938,13 +930,10 @@ function AgentsSection({
             ) : (
               <span>
                 {providers == null
-                  ? gt("Checking is taking longer than usual.")
+                  ? gt`Checking is taking longer than usual.`
                   : readyCount === 0
-                    ? gt("Set up one agent to start.")
-                    : gt("{ready} ready, {more} more you can add", {
-                        ready: readyCount,
-                        more: available.length,
-                      })}
+                    ? gt`Set up one agent to start.`
+                    : gt`${{ ready: readyCount }} ready, ${{ more: available.length }} more you can add`}
               </span>
             )}
             {checkAgain}
@@ -986,7 +975,7 @@ function AgentsSection({
                         )}
                       />
                     </RowIcon>
-                    {showMore ? gt("Show fewer") : gt("Show {count} more", { count: hiddenCount })}
+                    {showMore ? gt`Show fewer` : gt`Show ${{ count: hiddenCount }} more`}
                   </button>
                 ) : null}
                 {acpAllowed && hiddenCount === 0 ? (
@@ -1138,7 +1127,7 @@ function useProjectHistoryFind(environmentId: EnvironmentId) {
     );
     // Discovery goes ahead either way; Usage asks again for any agent that did not save.
     if (results.some((result) => result._tag === "Failure" && !isAtomCommandInterrupted(result))) {
-      toastManager.add({ type: "error", title: gt("Could not save usage access") });
+      toastManager.add({ type: "error", title: gt`Could not save usage access` });
     }
   };
   return { includeUsage, setIncludeUsage, usageCheckboxId, find, importSourceCount };
@@ -1191,7 +1180,7 @@ function ProjectsSection({
         role="alert"
         className="mx-2.5 flex min-h-10 items-center justify-between gap-3 text-sm text-muted-foreground"
       >
-        <span>{gt("Could not check projects. {error}", { error: scan.error })}</span>
+        <span>{gt`Could not check projects. ${{ error: scan.error }}`}</span>
         {retry}
       </div>
     );
@@ -1219,7 +1208,7 @@ function ProjectsSection({
         {/* bottega: The same 8px inset as each row, so all checkboxes share one column. */}
         <label className="flex items-center gap-3 px-2 text-xs text-muted-foreground">
           <Checkbox
-            aria-label={gt("Select all projects")}
+            aria-label={gt`Select all projects`}
             checked={canWrite && selected.length === candidates.length}
             indeterminate={canWrite && selected.length > 0 && selected.length < candidates.length}
             disabled={isImporting || !canWrite}
@@ -1229,10 +1218,7 @@ function ProjectsSection({
             }}
           />
           <span role="status" className="tabular-nums">
-            {gt(
-              "{selected, plural, one {{selected} of {total} selected} other {{selected} of {total} selected}}",
-              { selected: selected.length, total: candidates.length },
-            )}
+            {gt`${plural({ selected: selected.length }, { one: part`${{ selected: selected.length }} of ${{ total: candidates.length }} selected`, other: part`${{ selected: selected.length }} of ${{ total: candidates.length }} selected` })}`}
           </span>
         </label>
         {canWrite && !suggested ? (
@@ -1242,7 +1228,7 @@ function ProjectsSection({
             disabled={isImporting}
             onClick={() => setSelectedKeys(new Set(defaultKeys))}
           >
-            {gt("Use suggested")}
+            {gt`Use suggested`}
           </Button>
         ) : null}
       </div>
@@ -1267,7 +1253,7 @@ function ProjectsSection({
           role="alert"
           className="mx-2.5 flex shrink-0 items-center justify-between gap-3 pt-2 text-sm text-muted-foreground"
         >
-          <span>{gt("Could not check projects again. {error}", { error: scan.error })}</span>
+          <span>{gt`Could not check projects again. ${{ error: scan.error }}`}</span>
           {retry}
         </div>
       ) : null}
@@ -1282,7 +1268,7 @@ function PhoneSection({ environmentId }: { readonly environmentId: EnvironmentId
   const gt = useGT();
   const [open, setOpen] = useState(false);
   return (
-    <WelcomeSection title={gt("Phone")}>
+    <WelcomeSection title={gt`Phone`}>
       <Collapsible open={open} onOpenChange={setOpen}>
         <div className="flex min-h-10 items-center gap-3 py-1">
           <RowIcon>
@@ -1292,7 +1278,7 @@ function PhoneSection({ environmentId }: { readonly environmentId: EnvironmentId
             <T>Use Bottega on your phone</T>
           </span>
           <CollapsibleTrigger render={<Button variant="ghost-muted" size="xs" />}>
-            {open ? gt("Hide") : gt("Set up")}
+            {open ? gt`Hide` : gt`Set up`}
             <ChevronDownIcon className={cn("size-3.5", open && "rotate-180")} />
           </CollapsibleTrigger>
         </div>
@@ -1315,7 +1301,7 @@ function PhoneSection({ environmentId }: { readonly environmentId: EnvironmentId
                 size={124}
                 level="M"
                 marginSize={2}
-                title={gt("Bottega app for iPhone and Android")}
+                title={gt`Bottega app for iPhone and Android`}
               />
             </div>
           </div>
@@ -1375,7 +1361,7 @@ function PhoneConnectLink({ environmentId }: { readonly environmentId: Environme
         <p className="text-sm text-foreground">
           <T>Could not check Bottega Connect.</T>
         </p>
-        {settingsLink(gt("Check Bottega Connect"))}
+        {settingsLink(gt`Check Bottega Connect`)}
       </>
     );
   }
@@ -1400,10 +1386,10 @@ function PhoneConnectLink({ environmentId }: { readonly environmentId: Environme
       <>
         <p className="text-sm text-foreground">
           {shared
-            ? gt("Bottega Connect is on, but the app cannot reach this computer.")
-            : gt("Signed in. Share this computer so the app can reach it.")}
+            ? gt`Bottega Connect is on, but the app cannot reach this computer.`
+            : gt`Signed in. Share this computer so the app can reach it.`}
         </p>
-        {settingsLink(shared ? gt("Check Bottega Connect") : gt("Set up Bottega Connect"))}
+        {settingsLink(shared ? gt`Check Bottega Connect` : gt`Set up Bottega Connect`)}
       </>
     );
   }
@@ -1468,7 +1454,7 @@ function OnboardingCodexSetup({
         onUseCliChange(false);
         if (!isAtomCommandInterrupted(result)) {
           const cause = squashAtomCommandFailure(result);
-          const title = gt("Could not save Codex setup.");
+          const title = gt`Could not save Codex setup.`;
           setSaveError(cause instanceof Error ? `${title} ${cause.message}` : title);
         }
       }
@@ -1732,7 +1718,7 @@ function useProjectImport({
               failed(
                 candidate,
                 result._tag === "Failure" ? squashAtomCommandFailure(result) : null,
-                gt("Bottega could not add this project."),
+                gt`Bottega could not add this project.`,
               );
             }
             continue;
@@ -1768,10 +1754,7 @@ function useProjectImport({
               title: candidate.title,
               path: candidate.path,
               skippedThreads: skippedCount,
-              reason: gt(
-                "{count, plural, one {{count} thread could not be read from the agent's history.} other {{count} threads could not be read from the agent's history.}}",
-                { count: skippedCount },
-              ),
+              reason: gt`${plural({ count: skippedCount }, { one: part`${{ count: skippedCount }} thread could not be read from the agent's history.`, other: part`${{ count: skippedCount }} threads could not be read from the agent's history.` })}`,
             });
           }
         } else if (!isAtomCommandInterrupted(threadImportResult)) {
@@ -1782,7 +1765,7 @@ function useProjectImport({
             threadImportResult._tag === "Failure"
               ? squashAtomCommandFailure(threadImportResult)
               : null,
-            gt("Could not import this project's threads."),
+            gt`Could not import this project's threads.`,
           );
         }
       }
@@ -1864,8 +1847,8 @@ function ImportCandidateList({
         >
           <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-2 pt-2.5 pb-1 text-xs">
             <FolderIcon className="size-3.5 text-muted-foreground" />
-            <span className="text-foreground">{gt("Folders without git")}</span>
-            <span className="text-muted-foreground">{gt("They still bring their threads.")}</span>
+            <span className="text-foreground">{gt`Folders without git`}</span>
+            <span className="text-muted-foreground">{gt`They still bring their threads.`}</span>
           </p>
           {other.map((candidate) => (
             <ImportCandidateRow
@@ -1924,9 +1907,7 @@ function ImportRepositoryGroup({
               {repositoryName(group.label)}
             </span>
             <span className="shrink-0 rounded-full border border-border px-1.5 text-2xs text-muted-foreground">
-              {gt("{count, plural, one {{count} checkout} other {{count} checkouts}}", {
-                count: group.candidates.length,
-              })}
+              {gt`${plural({ count: group.candidates.length }, { one: part`${{ count: group.candidates.length }} checkout`, other: part`${{ count: group.candidates.length }} checkouts` })}`}
             </span>
             <ImportRowAge lastActiveAt={group.lastActiveAt} />
           </span>
@@ -2047,7 +2028,7 @@ function ImportRowAge({ lastActiveAt }: { readonly lastActiveAt: string | null }
   if (relative === null) return null;
   return (
     <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">
-      {relative.suffix === null ? gt("now", { $context: "relative time" }) : relative.value}
+      {relative.suffix === null ? gt({ context: "relative time" })`now` : relative.value}
     </span>
   );
 }
@@ -2073,7 +2054,7 @@ function ImportRowMeta({
             />
           </span>
         ))}
-      {gt("{count, plural, one {{count} thread} other {{count} threads}}", { count: threadCount })}
+      {gt`${plural({ count: threadCount }, { one: part`${{ count: threadCount }} thread`, other: part`${{ count: threadCount }} threads` })}`}
     </span>
   );
 }

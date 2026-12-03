@@ -55,7 +55,7 @@ export function RetryConnectionButton({
       {retrying ? (
         <>
           <Spinner aria-hidden />
-          {gt("Retrying…")}
+          {gt`Retrying…`}
         </>
       ) : (
         label

@@ -76,7 +76,7 @@ export function fileImageHoverSource(
 
 function ImageUnavailable() {
   const gt = useGT();
-  return <span className="block px-1 text-muted-foreground">{gt("Image unavailable")}</span>;
+  return <span className="block px-1 text-muted-foreground">{gt`Image unavailable`}</span>;
 }
 
 function ImagePlaceholder() {

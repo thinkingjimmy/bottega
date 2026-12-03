@@ -99,7 +99,7 @@ export function ArtifactFeedbackDetails({
           tone="muted"
           touchTarget="padded"
           className="max-w-full [--inline-button-white-space:normal]"
-          aria-label={gt("Open artifact {title}", { title: feedback.title })}
+          aria-label={gt`Open artifact ${{ title: feedback.title }}`}
           onClick={() => void openArtifact(sourceCard.itemId)}
         >
           <LayoutTemplateIcon aria-hidden className="size-3.5 shrink-0" />
@@ -113,7 +113,7 @@ export function ArtifactFeedbackDetails({
           </span>
           {accessDenied ? (
             <p className="mt-0.5 wrap-anywhere">
-              {gt("You need preview access to open this artifact.")}
+              {gt`You need preview access to open this artifact.`}
             </p>
           ) : null}
         </div>
@@ -139,7 +139,7 @@ export function ArtifactFeedbackDetails({
         </FeedbackDisclosure>
       ) : null}
       {feedback.legacyText !== undefined ? (
-        <FeedbackDisclosure label={gt("View original legacy message")}>
+        <FeedbackDisclosure label={gt`View original legacy message`}>
           <pre className="wrap-anywhere whitespace-pre-wrap">{feedback.legacyText}</pre>
         </FeedbackDisclosure>
       ) : null}

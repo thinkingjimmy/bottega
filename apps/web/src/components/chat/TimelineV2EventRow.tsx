@@ -13,7 +13,7 @@ import {
   subagentGroupSummary,
   summarizeSubagentStatuses,
 } from "@t3tools/client-runtime/state/subagent-display";
-import { useGT, useMessages } from "gt-react";
+import { useGT, useMessages, plural, part } from "gt-react";
 import { memo, use, useState } from "react";
 import { cn } from "~/lib/utils";
 import { Collapsible, CollapsibleTrigger, CollapsiblePanel } from "../ui/collapsible";
@@ -119,9 +119,13 @@ const V2SubagentGroup = memo(function V2SubagentGroup({
     };
   });
   const summary = subagentGroupSummary(agents, m);
-  const label = gt("{count, plural, one {{count} subagent} other {{count} subagents}}", {
-    count: members.length,
-  });
+  const label = gt`${plural(
+    { count: members.length },
+    {
+      one: part`${{ count: members.length }} subagent`,
+      other: part`${{ count: members.length }} subagents`,
+    },
+  )}`;
   const statusSummary = summarizeSubagentStatuses(
     agents.map(({ status }) => status),
     m,

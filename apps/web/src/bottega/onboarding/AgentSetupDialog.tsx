@@ -72,38 +72,30 @@ export function AgentSetupDialog({
   };
 
   const title = {
-    turnOn: gt("Turn on {agent}", { agent }),
-    setUp: gt("Set up {agent}", { agent }),
-    install: gt("Install {agent}", { agent }),
-    signIn: gt("Sign in to {agent}", { agent }),
-    update: gt("Update {agent}", { agent }),
-    fix: gt("Fix {agent}", { agent }),
+    turnOn: gt`Turn on ${{ agent }}`,
+    setUp: gt`Set up ${{ agent }}`,
+    install: gt`Install ${{ agent }}`,
+    signIn: gt`Sign in to ${{ agent }}`,
+    update: gt`Update ${{ agent }}`,
+    fix: gt`Fix ${{ agent }}`,
   }[action.label];
   const description =
     action.opens === "terminal"
       ? action.label === "signIn"
-        ? gt(
-            "Run {agent}'s own sign-in. It may open your browser. Bottega checks again when it finishes.",
-            { agent },
-          )
+        ? gt`Run ${{ agent }}'s own sign-in. It may open your browser. Bottega checks again when it finishes.`
         : action.label === "update"
-          ? gt("Installing the latest version fixes this. Bottega checks again when it finishes.")
+          ? gt`Installing the latest version fixes this. Bottega checks again when it finishes.`
           : action.label === "fix"
-            ? gt(
-                "{agent} can't start. Installing it again usually fixes this. Bottega checks again when it finishes.",
-                { agent },
-              )
-            : gt("Run the install command here. Bottega checks again when it finishes.")
+            ? gt`${{ agent }} can't start. Installing it again usually fixes this. Bottega checks again when it finishes.`
+            : gt`Run the install command here. Bottega checks again when it finishes.`
       : action.opens === "manual"
         ? action.label === "install"
-          ? gt("Bottega can't install {agent} by itself. Install it, then check again here.", {
-              agent,
-            })
+          ? gt`Bottega can't install ${{ agent }} by itself. Install it, then check again here.`
           : action.label === "signIn"
-            ? gt("Sign in to {agent} from your own terminal, then check again here.", { agent })
+            ? gt`Sign in to ${{ agent }} from your own terminal, then check again here.`
             : action.label === "update"
-              ? gt("Update {agent} the way you installed it, then check again here.", { agent })
-              : gt("{agent} can't start, and Bottega can't repair it by itself.", { agent })
+              ? gt`Update ${{ agent }} the way you installed it, then check again here.`
+              : gt`${{ agent }} can't start, and Bottega can't repair it by itself.`
         : null;
 
   // What went wrong leads the dialog: the reason for a broken agent, or a check that found no change.
@@ -111,16 +103,16 @@ export function AgentSetupDialog({
     stillNotReady && action.opens === "manual" && action.label === "install" ? (
       <Alert variant="warning">
         <TriangleAlertIcon />
-        <AlertTitle>{gt("Still not found on this computer")}</AlertTitle>
+        <AlertTitle>{gt`Still not found on this computer`}</AlertTitle>
         <AlertDescription>
-          {gt("If you just installed it, open a new terminal once, then check again.")}
+          {gt`If you just installed it, open a new terminal once, then check again.`}
         </AlertDescription>
       </Alert>
     ) : stillNotReady || (action.opens === "manual" && action.tone !== "none" && reason) ? (
       <Alert variant={action.tone === "warn" && !stillNotReady ? "warning" : "error"}>
         {action.tone === "warn" && !stillNotReady ? <TriangleAlertIcon /> : <CircleAlertIcon />}
         <AlertTitle>
-          {stillNotReady ? gt("{agent} still isn't ready", { agent }) : gt("What Bottega found")}
+          {stillNotReady ? gt`${{ agent }} still isn't ready` : gt`What Bottega found`}
         </AlertTitle>
         {reason ? (
           <AlertDescription>
@@ -132,7 +124,7 @@ export function AgentSetupDialog({
   const copyError =
     alert !== null && reason ? (
       <Button variant="ghost-muted" className="-ml-3" onClick={() => copyToClipboard(reason)}>
-        {isCopied ? gt("Copied") : gt("Copy error")}
+        {isCopied ? gt`Copied` : gt`Copy error`}
       </Button>
     ) : null;
   const footer =
@@ -142,7 +134,7 @@ export function AgentSetupDialog({
         <span className="flex-1" />
         <DialogAction disabled={checking} onClick={() => void checkAgain()}>
           {checking ? <Spinner className="size-3.5" /> : null}
-          {gt("Check again")}
+          {gt`Check again`}
         </DialogAction>
       </>
     ) : action.opens === "terminal" && stillNotReady ? (
@@ -155,7 +147,7 @@ export function AgentSetupDialog({
             setRun(run + 1);
           }}
         >
-          {gt("Try again")}
+          {gt`Try again`}
         </DialogAction>
       </>
     ) : null;

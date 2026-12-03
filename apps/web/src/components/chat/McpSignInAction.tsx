@@ -69,7 +69,7 @@ export function McpSignInAction({
   };
   const done = () => {
     close();
-    toastManager.add({ type: "success", title: gt("Signed in to {server}", { server }) });
+    toastManager.add({ type: "success", title: gt`Signed in to ${{ server }}` });
   };
   const begin = async () => {
     const current = ++attempt.current;
@@ -107,7 +107,7 @@ export function McpSignInAction({
       {/* bottega: Keep the visible sign-in pill smaller than its hit target. */}
       <button
         type="button"
-        aria-label={gt("Sign in to {server}", { server })}
+        aria-label={gt`Sign in to ${{ server }}`}
         aria-haspopup="dialog"
         onClick={() => void begin()}
         className="group/mcp-sign-in inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-md px-0.5 focus-visible:outline-2 focus-visible:outline-ring"
@@ -124,7 +124,7 @@ export function McpSignInAction({
       >
         <DialogPopup className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>{gt("Sign in to {server}", { server })}</DialogTitle>
+            <DialogTitle>{gt`Sign in to ${{ server }}`}</DialogTitle>
             <DialogDescription>
               <T>
                 Approve access in your browser. It then opens a page that may not load: copy that

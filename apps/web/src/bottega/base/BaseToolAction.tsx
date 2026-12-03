@@ -94,7 +94,7 @@ export function BaseTableCard({
     <PanelOpenButton
       title={table.name}
       icon={Table2Icon}
-      label={gt("Open {title}", { title: table.name })}
+      label={gt`Open ${{ title: table.name }}`}
       onClick={() => openBase(threadRef, table.projectId, route)}
     />
   );

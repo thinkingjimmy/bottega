@@ -22,7 +22,7 @@ export function ReachabilitySnippet({ snippet }: { readonly snippet: string }) {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt("Could not copy the rules"),
+          title: gt`Could not copy the rules`,
           description: error.message,
         }),
       ),
