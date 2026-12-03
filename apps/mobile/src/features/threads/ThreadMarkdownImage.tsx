@@ -39,16 +39,28 @@ class SvgLoadError extends Schema.TaggedError<SvgLoadError>()("SvgLoadError", {
   cause: Schema.Defect(),
 }) {}
 
+function decodeDataUriComponent(content: string): string {
+  const codePointEscapes =
+    /%[0-7][0-9a-f]|%[cd][0-9a-f]%[89ab][0-9a-f]|%e[0-9a-f](?:%[89ab][0-9a-f]){2}|%f[0-4](?:%[89ab][0-9a-f]){3}/gi;
+  return content.replace(codePointEscapes, (escapes) => {
+    try {
+      return decodeURIComponent(escapes);
+    } catch {
+      return escapes;
+    }
+  });
+}
+
 async function readSvgXml(uri: string, signal: AbortSignal): Promise<string> {
   if (uri.startsWith("data:image/svg+xml")) {
     const comma = uri.indexOf(",");
     if (comma < 0) throw new Error("SVG data URI has no content");
-    const content = decodeURIComponent(uri.slice(comma + 1));
-    return uri.slice(0, comma).includes(";base64")
-      ? new TextDecoder().decode(
-          Uint8Array.from(atob(content), (character) => character.charCodeAt(0)),
-        )
-      : content;
+    const content = uri.slice(comma + 1);
+    if (!/;base64[\t\n\f\r ]*$/i.test(uri.slice(0, comma))) return decodeDataUriComponent(content);
+    const base64 = decodeURIComponent(content.split("#", 1)[0]!);
+    return new TextDecoder().decode(
+      Uint8Array.from(atob(base64), (character) => character.charCodeAt(0)),
+    );
   }
   // expo/fetch, not the runtime HttpClient: it is the one that reads file:// URIs.
   const response = await fetch(uri, { signal });

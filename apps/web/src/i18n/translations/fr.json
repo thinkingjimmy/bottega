@@ -12026,6 +12026,7 @@
   "5608ecc50b01947d": "Les machines mises de côté ne peuvent pas aller dans une réponse",
   "ef4cb923bcc27e45": "Les fichiers mis de côté appartiennent à un autre environnement",
   "accf62d0df299c53": "Restaurez ce prompt dans l’environnement qui a reçu ses fichiers.",
+  "0fd73b26bb7d56d5": "Restaurez ce prompt une fois ses images enregistrées.",
   "ba7c2c6a906261d5": "Le prompt restauré peut réapparaître dans la réserve",
   "8cab6f88570418eb": "Le stockage du navigateur a refusé la mise à jour ; cette entrée pourrait donc encore être là après un rechargement.",
   "441e8d3f2548ab3f": [
@@ -12196,6 +12197,7 @@
   "994ab7ae7bbd56f2": "Interrompez le tour en cours avant de restaurer des points de contrôle.",
   "9148aa99d92e4736": "Échec de la restauration de l’état du fil.",
   "12cda0d485aba80e": "Ce message ne peut plus être modifié.",
+  "6742616f8bdf1698": ["Fork de ", ["title"]],
   "fdf333d770d205eb": "Impossible de créer un fork depuis cette réponse.",
   "9c6f5ea8d239c0b5": "Le fork a été créé, mais les données de son fil ne sont pas parvenues à ce client. Reconnectez-vous et essayez de l’ouvrir depuis la barre latérale.",
   "073385b60f0e5c2c": "Les limites d’utilisation ne sont pas disponibles pour ce fournisseur",
@@ -13089,6 +13091,7 @@
   "c721b2d1d3a71b6e": "Les aperçus de bases de données sont limités à 100 tables.",
   "1dee3d6aebe912dd": "Les aperçus de texte prennent en charge les fichiers jusqu’à 256 Mo.",
   "b32ba29fde7513d2": "Ce fichier contient des données binaires.",
+  "1739c231b22644c5": "Ce fichier n’est pas du texte UTF-8. Ouvrez-le dans une autre application pour afficher son contenu.",
   "6899ece6b5c96d88": "Une ligne ou un enregistrement dépasse la limite d’aperçu de 1 Mo.",
   "01747e7d54d77bcd": "Les aperçus de texte prennent en charge jusqu’à 5 millions de lignes.",
   "ff20cd8ef9ef937b": "Le téléchargement du fichier est incomplet. Fermez-le et réessayez.",
@@ -15830,7 +15833,16 @@
   "739c6af9b23c2762": "Impossible de désactiver la fusion automatique",
   "4567f447ab644255": "L’hôte a refusé. Vérifiez que vous avez l’accès en écriture et que la branche de base n’a pas divergé d’une manière que l’hôte ne peut pas fusionner.",
   "5aeab156de5a401f": "L’hôte a refusé. Vérifiez que la fusion automatique est activée pour ce dépôt et que vous avez l’accès en écriture.",
-  "359ab84295216d99": [["closed"], " pull requests fermées sur ", ["total"]],
+  "7d63b633f9abbc41": [
+    [
+      "total",
+      "plural",
+      {
+        "one": [["closed"], " pull request fermée sur ", ["total"]],
+        "other": [["closed"], " pull requests fermées sur ", ["total"]]
+      }
+    ]
+  ],
   "57ea90f3b2eb4784": [
     [
       "closed",
@@ -19036,7 +19048,6 @@
   "baae238d32303934": "Non défini",
   "7b421fa00833aeca": "Saisissez un nom.",
   "ee817488b5716bc0": "Saisissez le compte 1Password.",
-  "10c3f518f0ce2d86": "Le nom doit contenir au moins une lettre ou un chiffre.",
   "75302d75e5939d6a": "Un fournisseur de secrets porte déjà ce nom.",
   "96f46fc6fb6f61f4": ["Modifier ", ["label"]],
   "a6163bffd6001d73": "Ajouter un fournisseur 1Password",
@@ -19239,6 +19250,7 @@
   "d5110e041bd41b25": "Options de report",
   "ce4c1599719b5fd0": "Retour à la ligne",
   "50ae4184e50fc9f0": "Contexte de la zone de saisie",
+  "5b0e2687bc15a535": "Lignes de fil de la barre latérale",
   "7ab7e47220db2448": "État par défaut des fichiers du diff",
   "705185649eb930eb": "Modifications d’espaces dans le diff",
   "462923364881e9ec": "Ouvrir proactivement les panneaux des pull requests et des modifications",
@@ -21147,7 +21159,6 @@
   "a85e5014889a9732": "large pleine largeur colonne mise en page messages zone de saisie écran",
   "43641551d79f7e37": "large pleine largeur intégré page rendu graphique tableau de bord artefact centré",
   "817c75fd131771b6": "personnaliser afficher masquer panneau carte environnement éditeur scripts branche pull request modifications git serveurs automatisations lignée utilisation limites 5 heures hebdomadaire quota jetons fenêtre de contexte",
-  "5b0e2687bc15a535": "Lignes de fil de la barre latérale",
   "b5c67211f1634ede": "personnaliser disposition barre latérale fil ligne carte branche worktree environnement machine projet pull request tickets terminaux agents masquer déplacer",
   "cf92244be1a1c470": "hauteur uniforme même hauteur carte préréglage compact dev minimal personnalisé",
   "a9c3ac6e1ee4a822": "effort de raisonnement réflexion barres graphique mot libellé niveau zone de saisie",

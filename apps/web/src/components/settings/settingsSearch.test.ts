@@ -8,6 +8,8 @@ import { UNKNOWN_SOURCE_CONTROL_CLIENT } from "@t3tools/client-runtime/source-co
 import * as Schema from "effect/Schema";
 import { mFallback } from "gt-react";
 
+import ja from "../../i18n/translations/ja.json";
+
 import {
   filterAvailableSettingsSearchItems,
   getSettingsSearchTargetScope,
@@ -312,6 +314,22 @@ describe("searchSettings", () => {
     ] as const) {
       expect(searchSettings(title)[0]?.id, title).toBe(id);
     }
+  });
+
+  it("finds the shared dictionary by its displayed Japanese heading", () => {
+    const japanese: Record<string, string> = {
+      "Shared dictionary": ja["4cc78a4b83d91915"],
+      "speech voice transcription vocabulary shared dictionary team environment glossary":
+        ja["85ee6e84044167f7"],
+    };
+
+    expect(
+      searchSettings(
+        "共有辞書",
+        SETTINGS_SEARCH_ITEMS,
+        (message) => japanese[mFallback(message)] ?? mFallback(message),
+      ).map((item) => item.id),
+    ).toContain("speech-project-dictionary");
   });
 
   it("finds the project page for its Pin switch", () => {
