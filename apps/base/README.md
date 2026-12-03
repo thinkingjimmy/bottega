@@ -9,6 +9,6 @@ Base is a React and Vite App that runs in Bottega's App sandbox. It reads SQLite
 - `package.json`, `tsconfig.json`: Build and TypeScript workspace settings.
 - [`src/`](./src/): The Base UI, SQLite adapter, and ported components.
 - [`app.json`](./public/app.json): The built-in App manifest.
-- [`PROVENANCE.md`](./PROVENANCE.md), [`LICENSE`](./LICENSE): Where the reused code came from, and its MIT notice.
+- [`LICENSE`](./LICENSE): The MIT notice that the build packages with Base.
 
 [PROTOCOL]: Update this header when making changes.
