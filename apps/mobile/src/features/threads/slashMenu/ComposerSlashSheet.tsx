@@ -9,7 +9,7 @@ import { useGT } from "gt-react-native";
 import { useEffect, type ReactNode } from "react";
 import { Keyboard, useWindowDimensions } from "react-native";
 import { Sheet } from "../../../components/ui/Sheet";
-import type { ComposerCommandItem } from "../ComposerCommandPopover";
+import type { ComposerCommandItem } from "../composerCommandItem";
 import { ComposerSlashMenu } from "./ComposerSlashMenu";
 
 /** Below this width a window is a phone, not an unfolded foldable or a tablet. */

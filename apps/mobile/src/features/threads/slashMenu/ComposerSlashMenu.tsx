@@ -25,7 +25,7 @@ import { useKeyboardState } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText as Text } from "../../../components/ui/AppText";
 import { cn } from "../../../lib/cn";
-import type { ComposerCommandItem } from "../ComposerCommandPopover";
+import type { ComposerCommandItem } from "../composerCommandItem";
 
 export function ComposerSlashMenu(props: {
   readonly items: readonly ComposerCommandItem[];

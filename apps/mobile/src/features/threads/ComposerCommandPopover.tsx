@@ -4,20 +4,11 @@
  * [POS]: Renders search results and hosts the slash command tabs, or their sheet on portrait phones.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ComposerSlashActionItem } from "@t3tools/client-runtime/bottega/composer-slash-menu";
 import {
   resolveProviderSkillSourceKind,
   type ProviderSkillSourceKind,
 } from "@t3tools/client-runtime/providerSkills";
-import type {
-  BottegaComposerSkillId,
-  EnvironmentId,
-  EnvironmentMachineKind,
-  PullRequestContextMetadata,
-  ScopedThreadRef,
-  ServerProviderSkill,
-  ServerProviderSlashCommand,
-} from "@t3tools/contracts";
+import type { BottegaComposerSkillId } from "@t3tools/contracts";
 import type { ComposerTriggerKind } from "@t3tools/shared/composerTrigger";
 import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
 import { msg, useMessages } from "gt-react-native";
@@ -32,72 +23,11 @@ import { PierreEntryIcon } from "../../components/PierreEntryIcon";
 import { ProviderIcon } from "../../components/ProviderIcon";
 import type { MessageResolver } from "../../i18n/messages";
 import { cn } from "../../lib/cn";
-import type { ModelOption } from "../../lib/modelOptions";
+import type { ComposerCommandItem } from "./composerCommandItem";
 import { pullRequestStatus } from "../pull-requests/pullRequestStatus";
 // bottega: Category browsing reuses the same command rows as search.
 import { ComposerSlashMenu } from "./slashMenu/ComposerSlashMenu";
 import { ComposerSlashSheet, useSlashSheetPresentation } from "./slashMenu/ComposerSlashSheet";
-
-export type ComposerCommandItem =
-  | ComposerSlashActionItem
-  | {
-      readonly id: string;
-      readonly type: "pull-request";
-      readonly pullRequest: PullRequestContextMetadata;
-      readonly label: string;
-      readonly description: string;
-    }
-  | {
-      readonly id: string;
-      readonly type: "path";
-      readonly path: string;
-      readonly kind: "file" | "directory";
-      readonly label: string;
-      readonly description: string;
-    }
-  | {
-      readonly id: string;
-      readonly type: "thread";
-      readonly thread: ScopedThreadRef;
-      readonly label: string;
-      readonly description: string;
-    }
-  | {
-      readonly id: string;
-      readonly type: "environment";
-      readonly environmentId: EnvironmentId;
-      readonly machine: EnvironmentMachineKind;
-      readonly label: string;
-      readonly description: string;
-    }
-  | {
-      readonly id: string;
-      readonly type: "slash-command";
-      readonly command: string;
-      readonly label: string;
-      readonly description: string;
-    }
-  | {
-      readonly id: string;
-      readonly type: "provider-slash-command";
-      readonly command: ServerProviderSlashCommand;
-      readonly label: string;
-      readonly description: string;
-    }
-  | {
-      readonly id: string;
-      readonly type: "skill";
-      readonly skill: ServerProviderSkill;
-      readonly label: string;
-      readonly description: string;
-    }
-  | {
-      readonly id: string;
-      readonly type: "model";
-      readonly option: ModelOption;
-      readonly label: string;
-      readonly description: string;
-    };
 
 interface ComposerCommandPopoverProps {
   readonly items: ReadonlyArray<ComposerCommandItem>;

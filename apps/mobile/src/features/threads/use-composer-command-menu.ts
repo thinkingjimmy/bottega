@@ -77,7 +77,7 @@ import {
 } from "../../state/queries";
 import type { ModelOption } from "../../lib/modelOptions";
 import { m, type MessageResolver } from "../../i18n/messages";
-import type { ComposerCommandItem } from "./ComposerCommandPopover";
+import type { ComposerCommandItem } from "./composerCommandItem";
 import { scoreSlashSkillQuery } from "./composerSlashSkillSearch";
 import { insertAppSkill } from "../apps/composerSkills";
 
