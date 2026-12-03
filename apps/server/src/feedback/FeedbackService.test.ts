@@ -445,14 +445,15 @@ it("names a Bottega tool however a provider prefixed it, a bottega command, or g
   }
   expect(resolveFeedbackSubject(" general ", tools)).toBe("general");
   expect(resolveFeedbackSubject("bottega thread show", tools)).toBe("bottega thread show");
-  // bottega: The command is `bottega`, so a report cannot name a `t3` command.
+  // bottega: Not a Bottega tool or `bottega` command, so filed under general.
   for (const subject of [
     "",
+    "agent-device",
     "acme payments roadmap",
     "mcp__other__t3_thread_read",
     "t3 thread show",
   ]) {
-    expect(resolveFeedbackSubject(subject, tools), subject).toBeUndefined();
+    expect(resolveFeedbackSubject(subject, tools), subject).toBe("general");
   }
 });
 
@@ -465,9 +466,6 @@ it.effect("takes only a report the user asked for, from a thread, and shows 3 ca
         Effect.flip(feedback.submit({ ...input, ...report }, caller)).pipe(
           Effect.map((error) => error.message),
         );
-      expect(
-        yield* refused({ userRequested: true, subject: "acme payments roadmap" }, fromThread),
-      ).toBe("Set subject to the exact Bottega tool name, the bottega command, or `general`.");
       // bottega: No report without the user's request, from an agent or from the command line.
       expect(yield* refused({}, fromThread)).toBe(
         "Send a report only when the user asks for one, with userRequested set to true.",
