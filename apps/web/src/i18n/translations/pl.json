@@ -7303,6 +7303,7 @@
     ]
   ],
   "e45dcf348dd8213e": "To połączenie nie może zmieniać wątków.",
+  "4cf9f622f256004d": "Brak folderu roboczego",
   "4a57287a5c4bd4c6": "Przygotowywanie komputera",
   "0d6d366bbbfd7ebe": "Cofanie rozmowy",
   "5fe8a6634a3529f6": "Wysyłanie opinii",
@@ -7387,6 +7388,9 @@
   "e4bcec8832791e02": "Nie udało się otworzyć projektu",
   "2ec3448d40aa5a90": "Nie można dodać projektu",
   "5082405bb2a3d920": "To połączenie nie może dodawać projektów.",
+  "fcd156036dc2d6e9": "Nie udało się zmienić obszaru roboczego.",
+  "a4c53bf5d0a7ed47": "Zaktualizowano folder projektu",
+  "89b07083f1587c13": "Zaktualizowano obszar roboczy wątku",
   "e6aeb62f76f62ea7": "Niekompletna nazwa repozytorium",
   "981cff7e9d5799b3": "Wyszukanie repozytorium nie powiodło się",
   "24f2dbfdf9fed41a": "Klonowanie niedostępne",
@@ -7399,6 +7403,8 @@
   "ad9786acbc987855": "Utwórz prywatne repozytorium",
   "6e384a750c45e36f": ["Utwórz prywatne repozytorium na ", ["host"]],
   "8fba2e6a4e322633": ["Twoje konto ", ["host"]],
+  "e7bd97e7e42f893c": "Wybierz folder roboczy",
+  "39db243430e8a76e": "Użyj folderu",
   "afeb64b247fd2852": "Utwórz i sklonuj",
   "5af4328e261126f1": "Klonuj",
   "81afb4e119ef782b": "Utwórz i dodaj",
@@ -7408,12 +7414,14 @@
   "e830dd7964291ac8": "Zaktualizuj serwer, aby je włączyć.",
   "e42d269c5e4530d6": "Nie można uruchomić polecenia",
   "e0e454ea066773e1": "Wystąpił nieoczekiwany błąd.",
+  "58dcadb35e8e5fce": "Wybierz folder na komputerze, na którym działa wątek.",
   "cf90179b9f9ca510": "Nie udało się dodać projektu WSL",
   "8d2f1c8737f1706f": "Uruchom pasujący backend WSL, a następnie wybierz folder ponownie.",
   "8d74df14454ea6d5": "Wybierz folder w środowisku, do którego sklonowano repozytorium.",
   "19c0dd65fb15f5dc": "Tworzenie",
   "034129c5fe38c1ab": ["Utwórz (", ["shortcut"], ")"],
   "b3c32a92bdd14224": [["action"], " (Enter)"],
+  "3d7f0127e2fee356": "Zapisywanie…",
   "3de978c3bdd21ee5": "Klonowanie",
   "a43f59dc4c63b58f": "Przełącz",
   "fbe4817d2282af64": ["Otwórz w ", ["app"]],
@@ -9420,6 +9428,7 @@
   "3c857a9759c68dc6": "Ponowne generowanie…",
   "a63790d180d14271": "Wygeneruj ponownie tytuł",
   "9d28d58651b90271": "Oznacz jako nieprzeczytane",
+  "37217296b2d03faf": "Przenieś do projektu…",
   "73b1134b02efda15": "Kontynuuj na innym komputerze…",
   "c3f232dde5df8094": "Pokaż wszystkie projekty",
   "67e4f470a455ad23": ["Filtruj według ", ["project"]],
@@ -10344,6 +10353,7 @@
   "8e83a1b175151ef7": "Could not open a terminal.",
   "6eaf88ab2baeac4f": "Could not run it here. Copy it and run it in your own terminal.",
   "c7833cf9956f8ca1": "Running…",
+  "2ce2a96cf25ee1a9": "Stop",
   "82bae19370780d87": "Sprawdź ponownie",
   "5b09219efd7c1ff9": "Zakończone",
   "3e4009e52983e6cb": ["Copy ", ["command"]],
@@ -10382,10 +10392,101 @@
   "c3d8d2c3bec5635f": "Skonfiguruj",
   "721aa00fbbe7f814": [["provider"], " is partly available"],
   "6d7b5b412ae06806": "Some features may not work.",
+  "e0ba31a8b02bd1a8": "Włącz",
+  "01f3e3a0e3c90502": "Fix",
+  "2b2a670d42a82cb0": "Turned off",
+  "0ff2465b58b32b0c": "Nie zainstalowano",
+  "e30216308218f01e": "Update needed",
+  "05061234284028f9": "Can't start",
+  "8eacea665a81477b": "Not set up",
+  "3389f948f6b748a9": [["action"], ": ", ["agent"]],
+  "649baa54e0408cb8": ["Turn on ", ["agent"]],
+  "5104a3fd52b9baa2": ["Set up ", ["agent"]],
+  "173661b658bcef5b": ["Sign in to ", ["agent"]],
+  "e960eb0326a56b4c": ["Update ", ["agent"]],
+  "1b5c21f825edcd58": ["Fix ", ["agent"]],
+  "694643244db62758": [
+    "Run ",
+    ["agent"],
+    "'s own sign-in. It may open your browser. Bottega checks again when it finishes."
+  ],
+  "d78512d5901f9148": "Installing the latest version fixes this. Bottega checks again when it finishes.",
+  "9eb9179c7d5b7338": [
+    ["agent"],
+    " can't start. Installing it again usually fixes this. Bottega checks again when it finishes."
+  ],
+  "2a10df9c9b99d2b1": "Run the install command here. Bottega checks again when it finishes.",
+  "93badbc21f758518": [
+    "Bottega can't install ",
+    ["agent"],
+    " by itself. Install it, then check again here."
+  ],
+  "29228e16987f6c1e": ["Sign in to ", ["agent"], " from your own terminal, then check again here."],
+  "d7451444c16678fe": ["Update ", ["agent"], " the way you installed it, then check again here."],
+  "52b61e06ee083a4e": [["agent"], " can't start, and Bottega can't repair it by itself."],
+  "9f9206f26dace16d": "Still not found on this computer",
+  "11ee1fb4ab2bd531": "If you just installed it, open a new terminal once, then check again.",
+  "7454cf87b3f5c283": [["agent"], " still isn't ready"],
+  "d83147f9bc913a06": "What Bottega found",
+  "54aa046892677e0e": "Spróbuj ponownie",
   "e91952ce5869d80c": "teraz",
   "784b49560c5d717d": "Nie ma jeszcze projektów",
   "3db84e4b31c6c2bb": "Gotowe",
   "179565d65b7426ab": "Dodaj więcej agentów",
+  "b01f69c8e3f72c23": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " thread was not imported"],
+        "other": [["count"], " threads were not imported"]
+      }
+    ]
+  ],
+  "e3e334ddd37c8ac5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " project was not imported"],
+        "other": [["count"], " projects were not imported"]
+      }
+    ]
+  ],
+  "11cb5b481534e6bf": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " agent ready"],
+        "other": [["count"], " agents ready"]
+      }
+    ]
+  ],
+  "007f3f98f8b363b9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " project imported"],
+        "other": [["count"], " projects imported"]
+      }
+    ]
+  ],
+  "d95855c349d15cb6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " thread"],
+        "other": [["count"], " threads"]
+      }
+    ]
+  ],
+  "c1e424b1544bf550": "Szczegóły",
+  "dd0640588d3f5f52": "Saving your setup",
+  "f051259e97ee0343": "Didn't finish",
+  "64775e54ca589d4f": "Everything else came in. These stay in your agents' history, so you can try again any time.",
   "0633c3bcdcb95b2f": "Przejmij kontrolę",
   "0be6b2546df12f66": "Zatrzymaj",
   "259d771279b2e103": "Menu podglądu",
@@ -10497,7 +10598,6 @@
   "d1e37949be64f38d": "Zamknij",
   "77c7740b0f77268b": ["Alias dla ", ["term"]],
   "17cac761b50ad02a": "Literówka",
-  "3d7f0127e2fee356": "Zapisywanie…",
   "8d6ee489ac091221": "Up to 8 aliases per word.",
   "b9a4ef2b0a541fb5": "A word or phrase can have up to 50 characters.",
   "eb42a9490576383f": "This dictionary can hold up to 100 words.",
@@ -12047,7 +12147,6 @@
   "99203222db28dd1c": "Ta kopia jest tylko do odczytu.",
   "be370e07948a1bd6": ["Otwórz na ", ["machine"]],
   "8b89c0dbe806dc05": ["Nie udało się przenieść na ", ["machine"]],
-  "54aa046892677e0e": "Spróbuj ponownie",
   "ad21c43bec138cbf": ["Nie udało się przenieść wątku na ", ["machine"]],
   "eb1ec0903b8ed338": "Ten komputer nie ma powiązanych komputerów.",
   "36b67972144524cb": "Powiąż jeden w Ustawieniach",
@@ -12185,6 +12284,18 @@
   ],
   "92347683e33e9f02": "Przekieruj na ten komputer, dla dowolnej aplikacji tutaj",
   "3c7763243445b28d": "Zatrzymaj serwer",
+  "16a8dea865f34121": "Projekt docelowy",
+  "0ee67c40e79362f8": "Brak folderu roboczego",
+  "32cfc1bf9dd250a7": "Zmień folder projektu",
+  "23e7449cfd05fb45": "Wybierz folder",
+  "9f7c800f44d9f94c": "Kontynuuj bez projektu",
+  "8c9cb890056dbc1b": "Przenieś wątek do projektu",
+  "2df76011417604dd": "Ten wątek będzie kontynuowany w pustym folderze. Historia rozmowy zostanie tutaj.",
+  "9ed416604a3e6a5f": "Historia rozmowy zostanie w wątku. Pliki pozostaną w bieżącym folderze.",
+  "6837963e9a802a65": "Bieżący folder",
+  "cf13d3cec58613fb": "Brak projektu",
+  "7ac4455553fe632a": "Kontynuuj",
+  "dbdefddd97dbdbac": "Przenieś wątek",
   "2eb5dc55455e0d27": "(pusta odpowiedź)",
   "afe99176d9110617": "Forkuj z tej odpowiedzi",
   "11fc20f20336b19a": "Odpowiedz na tę odpowiedź",
@@ -13285,7 +13396,6 @@
     ". Bottega przekazuje Twoją odpowiedź do lokalnego procesu SSH i trzyma ją w pamięci, aby ponownie użyć dla tego hosta. Bottega nie zapisuje jej na dysk."
   ],
   "1c26f62937f27d39": "Klucze SSH mogą zastąpić hasło, ale Twój serwer może nadal wymagać kodu weryfikacyjnego.",
-  "7ac4455553fe632a": "Kontynuuj",
   "542ef10ed251b050": "Polecenie składania przekroczyło czas oczekiwania.",
   "f3e4e502366e1243": "Nie udało się zmienić pozycji składania.",
   "0529864c1b04faee": "Sterowanie składaniem Android",
@@ -13452,7 +13562,6 @@
   "ad766ee78d4207ae": [["tool"], ": wersja ", ["version"], ". Pokaż szczegóły"],
   "31ad731a32e4dfe4": [["tool"], ": nie zainstalowano. Pokaż szczegóły"],
   "95dc8e41958f66ae": [["tool"], ": nieznana wersja. Pokaż szczegóły"],
-  "0ff2465b58b32b0c": "Nie zainstalowano",
   "43958d41c4759e96": "Nieznana wersja",
   "75fbeae8ec601c58": "Wersje niedostępne",
   "43fcfd1dcb02d09d": "Wersje",
@@ -14254,7 +14363,6 @@
     " otrzymuje publiczny adres https, bez konfiguracji routera."
   ],
   "8997cba2abc2b94f": "Mogą go używać tylko aplikacje, które zatwierdzisz. Możesz go wyłączyć w Ustawieniach.",
-  "e0ba31a8b02bd1a8": "Włącz",
   "92fb7ae87f357ba8": "Zarządzaj tunelami",
   "43e07764cca0b409": "Gdy aplikacja otworzy stronę logowania, wybierz, co może robić, i zatwierdź kontem Bottega Connect.",
   "cdb88a7a1b7e9028": [
@@ -14382,21 +14490,6 @@
   "27e2c59b9e59f246": "To połączenie nie może importować projektów ani historii wątków.",
   "6ac430698dc9d51d": "Kończenie konfiguracji",
   "a8ee96b0bd7d584c": "Chwileczka.",
-  "b08f0a4eb88f4f02": "Część historii nie została zaimportowana",
-  "eb0336dd4179c24c": [
-    [
-      "count",
-      "plural",
-      {
-        "few": ["Zaimportowano ", ["count"], " wątki"],
-        "many": ["Zaimportowano ", ["count"], " wątków"],
-        "one": ["Zaimportowano ", ["count"], " wątek"],
-        "other": ["Zaimportowano ", ["count"], " wątków"]
-      }
-    ]
-  ],
-  "b56e9401514cd4dd": "Nie udało się ukończyć konfiguracji",
-  "33d42c9d59f5feb3": "Nie udało się zapisać ustawień. Spróbuj ponownie.",
   "20ef7845b99603bb": "Importowanie…",
   "e15b25bd53fb80a4": [
     [
@@ -14411,30 +14504,42 @@
     ]
   ],
   "642ecfa8af2c8496": "Zaimportuj wątki i rozpocznij",
-  "ac9167d5a510730a": "Rozpocznij",
-  "271368293f28803c": "Witamy",
-  "5a6fc6e354219e82": "Bottega runs the coding agents you already use. You need one to start.",
+  "79cfdf0aa6ebe8e6": "Start without importing",
+  "d4e12ad6d94280a9": "Almost there",
+  "184d0bfc34412a31": "You're all set",
+  "d1712ccd7f710b0d": "Bottega could not save your setup. Nothing was lost. Try again.",
+  "de29a15cd577c541": ["Bottega is ready on ", ["computer"], "."],
+  "07b150c1a548cb7e": "Open Bottega",
+  "bbe535dbeb7fe56f": "Welcome to Bottega",
+  "237630eaacd486b8": "Continue without an agent",
   "b0da7f8704a49951": "Bring your projects along",
   "43c8ac9ef07a631f": [
     "Pick the projects to bring from your ",
     ["sources"],
     " history. Their threads come with them."
   ],
-  "24bbcb5a14df71a7": [
-    "Bottega can read your ",
+  "032facd8d3e11919": [
+    "Bottega can find your projects in your ",
     ["sources"],
-    " session history to find the folders you worked in, and their git remotes. Their threads come with them."
+    " history. It reads:"
   ],
-  "237630eaacd486b8": "Continue without an agent",
-  "1c91c20dd24869e1": ["Nie udało się włączyć: ", ["agent"]],
-  "3389f948f6b748a9": [["action"], ": ", ["agent"]],
-  "1f0fe4c400e5f57d": ["Włącz: ", ["agent"]],
-  "850c0ee1a4e84cdc": ["Skonfiguruj: ", ["agent"]],
-  "c1e424b1544bf550": "Szczegóły",
+  "271368293f28803c": "Witamy",
+  "6478ece23010c0c6": "Folders you worked in",
+  "3509529f7f2b57cd": "Each becomes a project in the sidebar.",
+  "77291fccf028a520": "Their git remotes",
+  "7a400afa2ee7762d": "So checkouts of one repository stay together.",
+  "c7ee9778e6ec5463": "Past conversations",
+  "977677ac3c17a288": "They come along as threads you can continue.",
+  "efa67a0a244810b1": "Read on this computer. Nothing is sent anywhere.",
+  "5bdf5b074ea18df9": "Also show my usage limits",
+  "41b37663983beb62": "Reads each agent's sign-in to check its limits.",
+  "7ef80a5c51cd2dea": [["agent"], " is ready."],
+  "2166aed82f233ddc": ["Could not turn on ", ["agent"], "."],
   "441292fac46ad155": "To połączenie nie może zarządzać agentami.",
   "f39d879d3d5ea5b9": "On this computer",
   "257d7ed40fd273df": "You can add",
   "df94c015517e1027": "Skonfiguruj agenta",
+  "46cf264e1b6161da": "Checking is taking longer than usual.",
   "a58258f8a6c82137": "Aby rozpocząć, skonfiguruj jednego agenta.",
   "cda55fb39663a830": [["ready"], " ready, ", ["more"], " more you can add"],
   "1f8486f9b5a75976": "Nie udało się zapisać dostępu do użycia",
@@ -14460,60 +14565,19 @@
   "d789943c9ad90808": "Sprawdź Bottega Connect",
   "409e735beaf48389": "Bottega Connect jest włączone, ale aplikacja nie może uzyskać dostępu do tego komputera.",
   "2a87380f9cfca8b4": "Zalogowano. Udostępnij ten komputer, aby aplikacja miała do niego dostęp.",
-  "1f756cddcf5cbbd2": "Nie udało się zapisać konfiguracji Codex",
-  "b4279af606b15e73": [
+  "425cff0e1ea97726": "Could not save Codex setup.",
+  "46af66c29a7d4f11": "Bottega could not add this project.",
+  "6a02250ee0638810": [
     [
       "count",
       "plural",
       {
-        "few": ["Zaimportowano ", ["count"], " wątki."],
-        "many": ["Zaimportowano ", ["count"], " wątków."],
-        "one": ["Zaimportowano ", ["count"], " wątek."],
-        "other": ["Zaimportowano ", ["count"], " wątków."]
+        "one": [["count"], " thread could not be read from the agent's history."],
+        "other": [["count"], " threads could not be read from the agent's history."]
       }
     ]
   ],
-  "4f68d674d19acce9": [
-    [
-      "count",
-      "plural",
-      {
-        "few": ["Nie udało się zaimportować ", ["count"], " wątków."],
-        "many": ["Nie udało się zaimportować ", ["count"], " wątków."],
-        "one": ["Nie udało się zaimportować ", ["count"], " wątku."],
-        "other": ["Nie udało się zaimportować ", ["count"], " wątków."]
-      }
-    ]
-  ],
-  "3dee4a71a8960eab": [
-    [
-      "count",
-      "plural",
-      {
-        "few": [
-          "Zaimportowano ",
-          ["count"],
-          " wątki. Część historii wątków nie została zaimportowana."
-        ],
-        "many": [
-          "Zaimportowano ",
-          ["count"],
-          " wątków. Część historii wątków nie została zaimportowana."
-        ],
-        "one": [
-          "Zaimportowano ",
-          ["count"],
-          " wątek. Część historii wątków nie została zaimportowana."
-        ],
-        "other": [
-          "Zaimportowano ",
-          ["count"],
-          " wątków. Część historii wątków nie została zaimportowana."
-        ]
-      }
-    ]
-  ],
-  "8931b7c24573e388": "Nie udało się zaimportować historii wątków.",
+  "3562e2e640104030": "Could not import this project's threads.",
   "6df3345c815af545": "Folders without git",
   "9ca4a892c6ac35cb": "They still bring their threads.",
   "6b790262919a7486": [
@@ -14526,19 +14590,9 @@
       }
     ]
   ],
-  "d95855c349d15cb6": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " thread"],
-        "other": [["count"], " threads"]
-      }
-    ]
-  ],
-  "00a687d874914e3a": "Witamy w Bottega",
-  "85e54785ad23f0a9": [
-    "Konfigurowanie",
+  "be6f0736b9bed582": "Start without importing",
+  "aa6c06d6a4ba7887": [
+    "Setting up",
     " ",
     {
       "t": "span",
@@ -14548,14 +14602,13 @@
         "v": "v"
       }
     },
-    "."
+    ". Bottega runs the coding agents you already use. Set up one to start chatting."
   ],
-  "1c90379ba4454864": "Pokaż też moje statystyki użycia z tych agentów, co może odczytać ich dane logowania w celu sprawdzenia limitów",
   "216ab7514aea1d61": "Rozpocznij bez agenta",
-  "be6f0736b9bed582": "Start without importing",
   "1cbe28d540f5cc0e": "Import my projects",
-  "f77d000c0710f066": "Włącz",
-  "4ed27bf946e504db": "Skonfiguruj",
+  "fc05a3512bf05489": "Sprawdzanie…",
+  "b25c21c3fcdcb862": "Reconnecting to this computer…",
+  "acf07d4d8c48df9a": "Nothing you chose is lost",
   "d45aa3e45e1f98e3": [
     "Sprawdzanie ",
     {
@@ -14566,6 +14619,7 @@
   ],
   "41c978af6006ea19": "Więcej agentów w rejestrze ACP",
   "2e2db5059c528f47": "Przeglądaj",
+  "2eb756ce7da7d95d": "Gotowe",
   "2b05cda909713662": [
     "Przeglądanie ",
     {
@@ -14580,8 +14634,6 @@
   "7b10d40dd15938e5": "Twój telefon ma dostęp do tego komputera. Zaloguj się do aplikacji tym samym kontem.",
   "3d03500530629325": "Bottega Connect jest włączone dla tego komputera. Zaloguj się do aplikacji tym samym kontem.",
   "e638a508841acf95": "Zaloguj się do Bottega Connect tutaj, a następnie w aplikacji tym samym kontem.",
-  "2eb756ce7da7d95d": "Gotowe",
-  "fc05a3512bf05489": "Sprawdzanie…",
   "7c1619e6ba91389a": [
     "Added to ",
     {
@@ -24057,6 +24109,7 @@
   "6bb1e2138bb2258b": "Get notifications and Live Activities when an agent finishes or needs a reply.",
   "e7369e86292db91c": "Let Claude Desktop, Cursor, and other apps use Bottega on this computer.",
   "fb46d4e1b2737a47": "Dodaj ten komputer",
+  "4ed27bf946e504db": "Skonfiguruj",
   "4264efa632a3e411": "Could not update device access",
   "85a6cb9f64c8d2a2": "Through account",
   "72381c5efdff2a2a": "Local app",
@@ -24427,24 +24480,5 @@
   "8a7fde7c3ead39fc": "Przewodnik przeglądu gotowy",
   "6d7f7e9d1c304fbf": "Przewodnik przeglądu nie powiódł się",
   "3c0251c48f1b09b1": "Otwórz przewodnik",
-  "f105ebba00bd4f07": "Nie udało się rozpocząć przewodnika przeglądu",
-  "4cf9f622f256004d": "Brak folderu roboczego",
-  "fcd156036dc2d6e9": "Nie udało się zmienić obszaru roboczego.",
-  "a4c53bf5d0a7ed47": "Zaktualizowano folder projektu",
-  "89b07083f1587c13": "Zaktualizowano obszar roboczy wątku",
-  "e7bd97e7e42f893c": "Wybierz folder roboczy",
-  "39db243430e8a76e": "Użyj folderu",
-  "58dcadb35e8e5fce": "Wybierz folder na komputerze, na którym działa wątek.",
-  "37217296b2d03faf": "Przenieś do projektu…",
-  "16a8dea865f34121": "Projekt docelowy",
-  "0ee67c40e79362f8": "Brak folderu roboczego",
-  "32cfc1bf9dd250a7": "Zmień folder projektu",
-  "23e7449cfd05fb45": "Wybierz folder",
-  "9f7c800f44d9f94c": "Kontynuuj bez projektu",
-  "8c9cb890056dbc1b": "Przenieś wątek do projektu",
-  "2df76011417604dd": "Ten wątek będzie kontynuowany w pustym folderze. Historia rozmowy zostanie tutaj.",
-  "9ed416604a3e6a5f": "Historia rozmowy zostanie w wątku. Pliki pozostaną w bieżącym folderze.",
-  "6837963e9a802a65": "Bieżący folder",
-  "cf13d3cec58613fb": "Brak projektu",
-  "dbdefddd97dbdbac": "Przenieś wątek"
+  "f105ebba00bd4f07": "Nie udało się rozpocząć przewodnika przeglądu"
 }
