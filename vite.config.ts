@@ -8,6 +8,8 @@ import { cliTestFiles } from "./scripts/lib/cli-test-files.ts";
 const TEST_EXCLUDE = [
   // bottega: The web Chromium project owns Base's browser tests.
   "apps/base/src/**/*.browser.test.{ts,tsx}",
+  // bottega: Manual scripts run on purpose with `node --test` (test:acp) or by hand, never in a package run.
+  "**/manual/**",
   "**/.repos/**",
   "**/.t3/**",
   "**/node_modules/**",
