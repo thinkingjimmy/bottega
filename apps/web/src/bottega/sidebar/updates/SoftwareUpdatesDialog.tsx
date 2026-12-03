@@ -84,7 +84,7 @@ export function SoftwareUpdatesDialog({
             ))}
             {groups.length === 0 ? (
               <p role="status" className="text-muted-foreground text-sm">
-                {checking ? gt("Checking for updates…") : <T>No updates available</T>}
+                {checking ? gt`Checking for updates…` : <T>No updates available</T>}
               </p>
             ) : null}
           </div>
@@ -157,7 +157,7 @@ function UpdateRowAction({
       <Button
         size="md"
         variant="outline"
-        aria-label={gt("Download {name}", { name: row.name })}
+        aria-label={gt`Download ${{ name: row.name }}`}
         onClick={() => onAction(row.id)}
       >
         <T>Download</T>
@@ -168,14 +168,14 @@ function UpdateRowAction({
     return <UpgradeConfirmation row={row} onConfirm={() => onAction(row.id)} />;
   const status =
     row.status === "waiting"
-      ? gt("Waiting for another upgrade")
+      ? gt`Waiting for another upgrade`
       : row.status === "upgraded"
-        ? gt("Upgraded")
+        ? gt`Upgraded`
         : row.status === "downloading"
           ? row.progress == null
-            ? gt("Downloading…")
-            : gt("Downloading {percent}%", { percent: Math.floor(row.progress) })
-          : gt("Upgrading…");
+            ? gt`Downloading…`
+            : gt`Downloading ${{ percent: Math.floor(row.progress) }}%`
+          : gt`Upgrading…`;
   return (
     <span
       role="status"
@@ -198,17 +198,12 @@ function UpgradeConfirmation({
   const descriptionId = useId();
   const description =
     row.kind === "desktop"
-      ? gt("Bottega will restart on this computer. Running threads may be interrupted.")
+      ? gt`Bottega will restart on this computer. Running threads may be interrupted.`
       : row.kind === "remote-desktop"
-        ? gt("Bottega will restart on {machine}. Running threads there may be interrupted.", {
-            machine: row.device.label,
-          })
+        ? gt`Bottega will restart on ${{ machine: row.device.label }}. Running threads there may be interrupted.`
         : row.kind === "server"
-          ? gt(
-              "The Bottega server on {machine} will restart. Running threads there may be interrupted.",
-              { machine: row.device.label },
-            )
-          : gt("The upgrade waits for running work to finish. Bottega stays open.");
+          ? gt`The Bottega server on ${{ machine: row.device.label }} will restart. Running threads there may be interrupted.`
+          : gt`The upgrade waits for running work to finish. Bottega stays open.`;
 
   return (
     <Popover modal="trap-focus">
@@ -217,10 +212,7 @@ function UpgradeConfirmation({
           <Button
             size="md"
             variant="outline"
-            aria-label={gt("Upgrade {name} on {machine}", {
-              name: row.name,
-              machine: row.device.label,
-            })}
+            aria-label={gt`Upgrade ${{ name: row.name }} on ${{ machine: row.device.label }}`}
           />
         }
       >
@@ -243,8 +235,8 @@ function UpgradeConfirmation({
           ) : null}
           <PopoverTitle className="wrap-anywhere">
             {row.targetVersion === null || row.kind === "provider"
-              ? gt("Upgrade {name}?", { name: row.name })
-              : gt("Upgrade {name} to {version}?", { name: row.name, version: row.targetVersion })}
+              ? gt`Upgrade ${{ name: row.name }}?`
+              : gt`Upgrade ${{ name: row.name }} to ${{ version: row.targetVersion }}?`}
           </PopoverTitle>
         </div>
         <p

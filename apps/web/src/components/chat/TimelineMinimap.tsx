@@ -11,7 +11,7 @@ import {
   type TimelineMinimapMarker,
 } from "./timelineMinimapItems";
 import { useRef, useState } from "react";
-import { T, useGT, useLocale } from "gt-react";
+import { T, useGT, useLocale, plural, part } from "gt-react";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { Button } from "../ui/button";
 import {
@@ -251,12 +251,12 @@ export function TimelineMinimap({
               <button
                 {...markerProps}
                 className={markerClassName}
-                aria-label={gt("Jump to message: {text}", {
+                aria-label={gt`Jump to message: ${{
                   text:
                     activeIndex === index
-                      ? (activeItem?.userText ?? gt("User message"))
-                      : turn.userText?.slice(0, 120).trim() || gt("User message"),
-                })}
+                      ? (activeItem?.userText ?? gt`User message`)
+                      : turn.userText?.slice(0, 120).trim() || gt`User message`,
+                }}`}
                 key={marker.id}
                 onClick={() => onSelect(turn)}
                 onMouseDown={(event) => event.preventDefault()}
@@ -321,10 +321,7 @@ function TimelineMinimapDay({
       <div className="mx-2 mt-1 mb-2 space-y-1">
         <PopoverTitle>{date}</PopoverTitle>
         <p className="text-xs text-muted-foreground tabular-nums">
-          {gt("{range} · {count, plural, one {{count} turn} other {{count} turns}}", {
-            range,
-            count,
-          })}
+          {gt`${{ range }} · ${plural({ count }, { one: part`${{ count }} turn`, other: part`${{ count }} turns` })}`}
         </p>
       </div>
       <ul className="max-h-[min(20rem,50vh)] overflow-y-auto overscroll-contain">
@@ -372,7 +369,7 @@ function TimelineMinimapNavigationButton({
 }) {
   const gt = useGT();
   const previous = direction === "previous";
-  const label = previous ? gt("Previous turn") : gt("Next turn");
+  const label = previous ? gt`Previous turn` : gt`Next turn`;
   const Icon = previous ? ChevronUpIcon : ChevronDownIcon;
 
   return (

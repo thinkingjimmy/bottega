@@ -7,7 +7,7 @@
 import type { OrchestrationV2TurnItem } from "@t3tools/contracts";
 import { truncate } from "@t3tools/shared/String";
 import { msg } from "gt-i18n";
-import type { MFunctionType } from "gt-i18n/types";
+import type { M } from "gt-i18n";
 
 export type WorkLogNoticeItem = Extract<
   OrchestrationV2TurnItem,
@@ -46,7 +46,7 @@ function noticeSummary(text: string): string {
 
 export function presentWorkLogNotice(
   item: WorkLogNoticeItem,
-  resolve: MFunctionType,
+  resolve: M,
   { signedIn = false, resetTime }: { signedIn?: boolean; resetTime?: string | null } = {},
 ): WorkLogNotice {
   const notice = (
@@ -75,8 +75,8 @@ export function presentWorkLogNotice(
           resolve(msg("Original error")),
         ),
         accessibleLabel: signedIn
-          ? resolve(msg("Signed in to {server}", { server }))
-          : resolve(msg("{server} needs sign-in", { server })),
+          ? resolve(msg`Signed in to ${{ server }}`)
+          : resolve(msg`${{ server }} needs sign-in`),
       };
     }
 
@@ -102,12 +102,7 @@ export function presentWorkLogNotice(
           resolve(msg("Startup failed")),
           seconds === undefined
             ? startupServer
-            : resolve(
-                msg("{server} timed out after {seconds} seconds", {
-                  server: startupServer,
-                  seconds,
-                }),
-              ),
+            : resolve(msg`${{ server: startupServer }} timed out after ${{ seconds }} seconds`),
           item.message,
           resolve(msg("Original error")),
         ),
@@ -160,7 +155,7 @@ export function presentWorkLogNotice(
   if (item.status === "failed") {
     if (item.failure.class === "usage_limit") {
       const summary = resetTime
-        ? resolve(msg("Usage limit reached. Retry after {resetTime}.", { resetTime }))
+        ? resolve(msg`Usage limit reached. Retry after ${{ resetTime }}.`)
         : resolve(msg("Usage limit reached."));
       return notice("warning", resolve(msg("Turn stopped")), summary);
     }
@@ -189,17 +184,13 @@ export function presentWorkLogNotice(
   const nextAttempt =
     item.status === "running" && delay != null && delay > 0
       ? delay < 1_000
-        ? resolve(msg("Retrying in {delay}ms.", { delay }))
-        : resolve(
-            msg("Retrying in {delay}s.", {
-              delay: (delay / 1_000).toFixed(1).replace(/\.0$/u, ""),
-            }),
-          )
+        ? resolve(msg`Retrying in ${{ delay }}ms.`)
+        : resolve(msg`Retrying in ${{ delay: (delay / 1_000).toFixed(1).replace(/\.0$/u, "") }}s.`)
       : null;
   return notice(
     item.status === "completed" ? "success" : "neutral",
     status,
-    [progress ? resolve(msg("Attempt {progress}", { progress })) : item.title, nextAttempt]
+    [progress ? resolve(msg`Attempt ${{ progress }}`) : item.title, nextAttempt]
       .filter(Boolean)
       .join(" · ") || resolve(msg("Provider error")),
     item.failure.message,

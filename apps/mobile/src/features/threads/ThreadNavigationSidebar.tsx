@@ -603,13 +603,13 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   }));
   const header = (
     <WorkspaceListHeader
-      accessibilityLabel={gt("{appName}, Threads", { appName: "Bottega" })}
+      accessibilityLabel={gt`${{ appName: "Bottega" }}, Threads`}
       onOpenEnvironments={props.onOpenEnvironmentSettings}
       search={{
         value: props.searchQuery,
         onChangeText: props.onSearchQueryChange,
-        placeholder: gt("Search", { $context: "search field placeholder" }),
-        accessibilityLabel: gt("Search threads"),
+        placeholder: gt({ context: "search field placeholder" })`Search`,
+        accessibilityLabel: gt`Search threads`,
       }}
       filter={{
         customized: selectedProjectKey !== null,
@@ -636,18 +636,18 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
         }
       >
         {catalogState.isLoadingConnections
-          ? gt("Loading threads…")
+          ? gt`Loading threads…`
           : showAddEnvironment
-            ? gt("No environments connected")
+            ? gt`No environments connected`
             : props.searchQuery.trim().length > 0
               ? threadSearch.isPending
-                ? gt("Searching thread messages…")
+                ? gt`Searching thread messages…`
                 : threadSearch.failed
-                  ? gt("Couldn't search thread messages")
-                  : gt("No matching threads")
+                  ? gt`Couldn't search thread messages`
+                  : gt`No matching threads`
               : selectedProjectScope !== null
-                ? gt("No threads in {project}", { project: selectedProjectScope.title })
-                : gt("No threads yet")}
+                ? gt`No threads in ${{ project: selectedProjectScope.title }}`
+                : gt`No threads yet`}
       </Text>
       {showAddEnvironment ? (
         <View className={Platform.OS === "android" ? "self-center" : "px-2"}>
@@ -655,7 +655,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
             tone="primary"
             size="compact"
             icon="plus"
-            label={gt("Add environment")}
+            label={gt`Add environment`}
             onPress={props.onOpenEnvironmentSettings}
           />
         </View>
@@ -783,7 +783,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
         <AndroidThreadSearch
           query={props.searchQuery}
           matchedQuery={threadSearch.query}
-          scope={`${activeEnvironmentLabel ?? gt("All environments")} · ${selectedProjectScope?.title ?? gt("All projects")}`}
+          scope={`${activeEnvironmentLabel ?? gt`All environments`} · ${selectedProjectScope?.title ?? gt`All projects`}`}
           pending={threadSearch.isPending}
           failed={threadSearch.failed}
           results={listItems.flatMap((item) => {

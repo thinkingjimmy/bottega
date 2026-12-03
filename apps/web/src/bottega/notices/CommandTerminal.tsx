@@ -165,11 +165,11 @@ export function CommandTerminal({
     opened &&
     (shown === "starting" || shown === "running" || shown === "finished" || shown === "unobserved");
   const status = !canOperate
-    ? gt("This connection cannot control terminals.")
+    ? gt`This connection cannot control terminals.`
     : phase === "openFailed"
-      ? gt("Could not open a terminal.")
+      ? gt`Could not open a terminal.`
       : phase === "writeFailed"
-        ? gt("Could not run it here. Copy it and run it in your own terminal.")
+        ? gt`Could not run it here. Copy it and run it in your own terminal.`
         : null;
 
   return (
@@ -190,40 +190,40 @@ export function CommandTerminal({
         {shown === "running" || shown === "starting" ? (
           <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
             <Spinner className="size-3" />
-            {gt("Running…")}
+            {gt`Running…`}
           </span>
         ) : shown === "unobserved" ? (
           <Button size="xs" variant="outline" onClick={() => handleFinished()}>
-            {gt("Check again")}
+            {gt`Check again`}
           </Button>
         ) : shown === "finished" ? (
           <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-success-foreground">
             <CheckIcon className="size-3.5" />
-            {gt("Finished", { $context: "a setup command ended" })}
+            {gt({ context: "a setup command ended" })`Finished`}
           </span>
         ) : (
           <>
             <Button
               size="icon-xs"
               variant="ghost-muted"
-              aria-label={gt("Copy {command}", { command })}
+              aria-label={gt`Copy ${{ command }}`}
               onClick={() => copyToClipboard(command)}
             >
               {isCopied ? <CheckIcon /> : <CopyIcon />}
             </Button>
             {phase === "openFailed" ? (
               <Button size="xs" variant="outline" disabled={!canOperate} onClick={() => void run()}>
-                {gt("Retry")}
+                {gt`Retry`}
               </Button>
             ) : phase === "writeFailed" ? null : (
               <Button size="xs" variant="outline" disabled={!canOperate} onClick={() => void run()}>
-                {gt("Run", { $context: "verb, runs a setup command" })}
+                {gt({ context: "verb, runs a setup command" })`Run`}
               </Button>
             )}
           </>
         )}
         {ran || onClose ? (
-          <Button size="icon-xs" variant="ghost-muted" aria-label={gt("Close")} onClick={close}>
+          <Button size="icon-xs" variant="ghost-muted" aria-label={gt`Close`} onClick={close}>
             <XIcon />
           </Button>
         ) : null}

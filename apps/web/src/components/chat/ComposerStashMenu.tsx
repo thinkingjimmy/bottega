@@ -4,7 +4,7 @@
  * [POS]: ChatComposer mounts this popup and routes Stash keyboard navigation through it.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { msg, T, useGT, useMessages, Var } from "gt-react";
+import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
 import { memo, useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import { assistantCitationsToPlainText } from "@t3tools/shared/assistantCitations";
 import {
@@ -75,21 +75,15 @@ export function stashEntrySnippet(entry: PromptStashEntry, resolve: MessageResol
   }
   if (imageCount > 0 && fileCount > 0) {
     return resolve(
-      msg("{count, plural, one {({count} attachment)} other {({count} attachments)}}", {
-        count: attachmentCount,
-      }),
+      msg`${plural({ count: attachmentCount }, { one: part`(${{ count: attachmentCount }} attachment)`, other: part`(${{ count: attachmentCount }} attachments)` })}`,
     );
   }
   return fileCount > 0
     ? resolve(
-        msg("{count, plural, one {({count} file)} other {({count} files)}}", {
-          count: attachmentCount,
-        }),
+        msg`${plural({ count: attachmentCount }, { one: part`(${{ count: attachmentCount }} file)`, other: part`(${{ count: attachmentCount }} files)` })}`,
       )
     : resolve(
-        msg("{count, plural, one {({count} image)} other {({count} images)}}", {
-          count: attachmentCount,
-        }),
+        msg`${plural({ count: attachmentCount }, { one: part`(${{ count: attachmentCount }} image)`, other: part`(${{ count: attachmentCount }} images)` })}`,
       );
 }
 
@@ -233,7 +227,7 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
     >
       <ul
         role="list"
-        aria-label={gt("Stashed prompts")}
+        aria-label={gt`Stashed prompts`}
         className="m-0 flex list-none flex-col gap-0.5 p-0"
       >
         {entries.length === 0 ? (

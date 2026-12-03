@@ -39,7 +39,7 @@ export function ProjectsSettings() {
     scope.kind === "checkout" ||
     (scope.kind === "unavailable" &&
       (scope.reason === "project-missing" || scope.reason === "checkout-missing"));
-  const importProjectsTitle = gt("Import projects and their threads");
+  const importProjectsTitle = gt`Import projects and their threads`;
   if (value.project && projectScope) {
     return (
       <ProjectSettingsPanel
@@ -73,7 +73,7 @@ export function ProjectsSettings() {
       ) : null}
       <ProjectActionsSettings />
       <SettingsScopeNotice inline target="project">
-        {gt("Choose a project to manage its name, icon, checkouts and actions.")}
+        {gt`Choose a project to manage its name, icon, checkouts and actions.`}
       </SettingsScopeNotice>
     </SettingsPageContainer>
   );

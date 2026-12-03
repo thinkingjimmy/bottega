@@ -109,10 +109,10 @@ export function usageLimitRecoveryBannerItem(
   const resetDescription =
     formattedTime !== null
       ? resumesUpcoming
-        ? resolve(msg("Resumes {time}", { time: formattedTime }))
+        ? resolve(msg`Resumes ${{ time: formattedTime }}`)
         : resetPassed
-          ? resolve(msg("Reset {time}", { time: formattedTime }))
-          : resolve(msg("Resets {time}", { time: formattedTime }))
+          ? resolve(msg`Reset ${{ time: formattedTime }}`)
+          : resolve(msg`Resets ${{ time: formattedTime }}`)
       : resolve(msg("Reset time unavailable; retry manually"));
   if (!chatGptLimit) {
     return {
@@ -202,7 +202,7 @@ function RecoveryActions({
     setPending(false);
   }
   // Inline errors would widen the actions column and crush the title.
-  const snoozeLabel = snoozed ? gt("Wake now") : gt("Snooze until reset");
+  const snoozeLabel = snoozed ? gt`Wake now` : gt`Snooze until reset`;
   const snoozeDisabled = pending || (!snoozed && resetPassed);
   // bottega: The bold resume action comes first; snooze is a grey icon after it, or text
   // in the ChatGPT notice.
@@ -215,12 +215,12 @@ function RecoveryActions({
     >
       <InlineButton touchTarget="padded" disabled={pending} onClick={() => void toggle("resume")}>
         {pending
-          ? gt("Saving...")
+          ? gt`Saving...`
           : scheduled
-            ? gt("Cancel auto-resume")
+            ? gt`Cancel auto-resume`
             : resetPassed
-              ? gt("Resume now")
-              : gt("Resume at reset")}
+              ? gt`Resume now`
+              : gt`Resume at reset`}
       </InlineButton>
       {textActions ? (
         <InlineButton
@@ -228,7 +228,7 @@ function RecoveryActions({
           disabled={snoozeDisabled}
           onClick={() => void toggle("snooze")}
         >
-          {pending ? gt("Saving...") : snoozeLabel}
+          {pending ? gt`Saving...` : snoozeLabel}
         </InlineButton>
       ) : (
         <NoticeIconAction

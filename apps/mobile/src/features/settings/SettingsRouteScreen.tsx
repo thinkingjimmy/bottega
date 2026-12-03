@@ -106,7 +106,7 @@ export function SettingsListScreen(props: {
     >
       <View className="flex-1">
         <SettingsScreen
-          title={android ? "" : gt("Settings")}
+          title={android ? "" : gt`Settings`}
           workspaceRoot={props.sidebar}
           onReturnToWorkspace={android ? () => resetAndroidWorkspace(navigation) : undefined}
           menus={[environmentMenu]}
@@ -116,7 +116,7 @@ export function SettingsListScreen(props: {
                   value: settingsQuery ?? "",
                   onChangeText: (query) =>
                     workspace.dispatch({ type: "query", tab: "settings", query }),
-                  placeholder: gt("Search settings"),
+                  placeholder: gt`Search settings`,
                 }
               : undefined
           }
@@ -142,20 +142,20 @@ function ConfiguredSettingsRouteScreen() {
   const { user } = useUser();
   const { savedConnectionsById } = useSavedRemoteConnections();
   const accountLabel = !isLoaded
-    ? gt("Checking")
+    ? gt`Checking`
     : !isSignedIn
-      ? gt("Sign in")
-      : (user?.primaryEmailAddress?.emailAddress ?? gt("Signed in"));
+      ? gt`Sign in`
+      : (user?.primaryEmailAddress?.emailAddress ?? gt`Signed in`);
 
   return (
     <SettingsList
       connections={[
         // bottega: Environments leads the Connections group on desktop and mobile.
-        environmentsRow(gt("Environments"), Object.keys(savedConnectionsById).length),
+        environmentsRow(gt`Environments`, Object.keys(savedConnectionsById).length),
         {
           id: "account",
           icon: "person.crop.circle",
-          label: gt("Bottega Account"),
+          label: gt`Bottega Account`,
           value: accountLabel,
           disabled: !isLoaded,
           onPress: () => navigation.navigate("SettingsAuth"),
@@ -163,7 +163,7 @@ function ConfiguredSettingsRouteScreen() {
         {
           id: "SettingsNotifications",
           icon: "bell.badge",
-          label: gt("Notifications"),
+          label: gt`Notifications`,
           target: "SettingsNotifications",
         },
       ]}
@@ -176,7 +176,7 @@ function LocalSettingsRouteScreen() {
   const { savedConnectionsById } = useSavedRemoteConnections();
   return (
     <SettingsList
-      connections={[environmentsRow(gt("Environments"), Object.keys(savedConnectionsById).length)]}
+      connections={[environmentsRow(gt`Environments`, Object.keys(savedConnectionsById).length)]}
     />
   );
 }
@@ -236,8 +236,8 @@ function SettingsList(props: { readonly connections: readonly SettingsListRow[] 
         ) : (
           <EmptyState
             variant="plain"
-            title={gt("No results")}
-            detail={gt("No settings match “{query}”.", { query: query.trim() })}
+            title={gt`No results`}
+            detail={gt`No settings match “${{ query: query.trim() }}”.`}
           />
         )}
       </ScrollView>
@@ -263,7 +263,7 @@ function useSettingsIndexSections(connections: readonly SettingsListRow[]): Sett
           representative: scopedProjectMembers[0]!,
           members: scopedProjectMembers,
         })
-      : (selectedProject?.label ?? gt("Unavailable project"));
+      : (selectedProject?.label ?? gt`Unavailable project`);
   const page = (
     target: SettingsPageTarget,
     icon: SettingsListRow["icon"],
@@ -276,63 +276,63 @@ function useSettingsIndexSections(connections: readonly SettingsListRow[]): Sett
   return [
     {
       rows: [
-        page("SettingsOrganization", "gearshape", gt("General")),
-        page("SettingsAppearance", { ios: "paintbrush", android: "brush" }, gt("Appearance")),
-        page("SettingsFollowUp", "bubble.left.and.bubble.right", gt("Chat")),
+        page("SettingsOrganization", "gearshape", gt`General`),
+        page("SettingsAppearance", { ios: "paintbrush", android: "brush" }, gt`Appearance`),
+        page("SettingsFollowUp", "bubble.left.and.bubble.right", gt`Chat`),
         ...(navigationCustomizationAvailable()
-          ? [page("SettingsNavigation", "line.3.horizontal", gt("Navigation tabs"))]
+          ? [page("SettingsNavigation", "line.3.horizontal", gt`Navigation tabs`)]
           : []),
-        page("SettingsKeyboard", "keyboard", gt("Keyboard")),
-        page("SettingsVoice", "mic", gt("Voice")),
+        page("SettingsKeyboard", "keyboard", gt`Keyboard`),
+        page("SettingsVoice", "mic", gt`Voice`),
       ],
     },
     {
-      title: gt("Agents"),
+      title: gt`Agents`,
       rows: [
-        serverPage("SettingsProviderAccounts", "person.crop.circle", gt("Providers")),
-        page("SettingsUsage", "chart.bar.xaxis", gt("Usage")),
-        serverPage("SettingsThreads", "text.bubble", gt("Threads")),
+        serverPage("SettingsProviderAccounts", "person.crop.circle", gt`Providers`),
+        page("SettingsUsage", "chart.bar.xaxis", gt`Usage`),
+        serverPage("SettingsThreads", "text.bubble", gt`Threads`),
       ],
     },
     {
-      title: gt("Connections"),
+      title: gt`Connections`,
       rows: connections,
     },
     {
-      title: gt("Developer tools"),
+      title: gt`Developer tools`,
       rows: [
         page(
           "SettingsProjectOverview",
           "folder",
-          gt("Projects"),
+          gt`Projects`,
           selectedProjectKey !== null ? { value: projectLabel } : undefined,
         ),
         ...(!isHidden("worktrees")
-          ? [serverPage("SettingsWorktrees", "square.on.square", gt("Worktrees"))]
+          ? [serverPage("SettingsWorktrees", "square.on.square", gt`Worktrees`)]
           : []),
         ...(!isHidden("scheduled-tasks")
-          ? [page("SettingsScheduledTasks", "clock", gt("Scheduled tasks"))]
+          ? [page("SettingsScheduledTasks", "clock", gt`Scheduled tasks`)]
           : []),
         ...(!isHidden("pull-requests")
           ? [
               serverPage(
                 "SettingsEnvironmentSourceControl",
                 "arrow.triangle.branch",
-                gt("Source control & issues"),
+                gt`Source control & issues`,
               ),
             ]
           : []),
       ],
     },
     {
-      title: gt("Others"),
+      title: gt`Others`,
       rows: [
-        serverPage("SettingsEnvironmentMaintenance", "arrow.clockwise", gt("Maintenance")),
+        serverPage("SettingsEnvironmentMaintenance", "arrow.clockwise", gt`Maintenance`),
         ...(!isHidden("linked-environments") || !isHidden("worktrees")
-          ? [page("SettingsLabs", "flask", gt("Labs"))]
+          ? [page("SettingsLabs", "flask", gt`Labs`)]
           : []),
-        page("SettingsAbout", "info.circle", gt("About")),
-        page("SettingsArchive", "archivebox", gt("Archive")),
+        page("SettingsAbout", "info.circle", gt`About`),
+        page("SettingsArchive", "archivebox", gt`Archive`),
       ],
     },
   ];

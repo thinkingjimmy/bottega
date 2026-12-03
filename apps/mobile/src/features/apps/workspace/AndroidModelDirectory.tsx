@@ -86,15 +86,15 @@ export function AndroidModelDirectory(props: {
             testID="android-model-directory-search"
             value={props.query}
             onChangeText={props.onQuery}
-            placeholder={gt("Search models…")}
+            placeholder={gt`Search models…`}
             placeholderTextColorClassName="accent-placeholder"
-            accessibilityLabel={gt("Search models…")}
+            accessibilityLabel={gt`Search models…`}
             autoCorrect={false}
             className="min-h-[44px] min-w-0 flex-1 p-0 font-sans text-sm text-foreground"
           />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={gt("Close")}
+            accessibilityLabel={gt`Close`}
             className="size-[44px] items-center justify-center rounded-lg active:bg-subtle"
             onPress={props.onClose}
           >
@@ -110,7 +110,7 @@ export function AndroidModelDirectory(props: {
             contentContainerClassName="items-center px-2 pb-1"
           >
             {[
-              { id: FAVORITES, label: gt("Favorites"), model: undefined },
+              { id: FAVORITES, label: gt`Favorites`, model: undefined },
               ...props.groups.map((group) => ({
                 id: group.providerKey,
                 label: group.providerLabel,
@@ -185,8 +185,8 @@ export function AndroidModelDirectory(props: {
                   accessibilityRole="button"
                   accessibilityLabel={
                     props.favoriteKeys.has(item.key)
-                      ? gt("Remove from favorites")
-                      : gt("Add to favorites")
+                      ? gt`Remove from favorites`
+                      : gt`Add to favorites`
                   }
                   accessibilityState={{ selected: props.favoriteKeys.has(item.key) }}
                   className="size-[44px] items-center justify-center rounded-lg active:bg-subtle"
@@ -207,7 +207,7 @@ export function AndroidModelDirectory(props: {
           )}
           ListEmptyComponent={
             <AppText className="px-3 py-4 text-sm text-foreground-muted">
-              {gt("No models found")}
+              {gt`No models found`}
             </AppText>
           }
           ListFooterComponent={
@@ -219,7 +219,7 @@ export function AndroidModelDirectory(props: {
                 onPress={() => props.onShowLegacy(!props.showLegacy)}
               >
                 <AppText className="text-sm text-foreground-muted">
-                  {gt("Show legacy models")}
+                  {gt`Show legacy models`}
                 </AppText>
                 <SymbolView
                   name={props.showLegacy ? "chevron.up" : "chevron.down"}
@@ -264,8 +264,8 @@ function AndroidModelOptions(props: {
       ? selectableProviderOptionChoices(reasoning).map(({ id, label }) => ({ value: id, label }))
       : reasoning
         ? [
-            { value: false, label: gt("Off") },
-            { value: true, label: gt("On") },
+            { value: false, label: gt`Off` },
+            { value: true, label: gt`On` },
           ]
         : [];
   const reasoningValue = reasoning ? current(reasoning) : null;
@@ -283,10 +283,10 @@ function AndroidModelOptions(props: {
         ? [
             {
               value: false,
-              label: gt("Standard", { $context: "response speed" }),
+              label: gt({ context: "response speed" })`Standard`,
               isDefault: true,
             },
-            { value: true, label: gt("Fast", { $context: "response speed" }), isDefault: false },
+            { value: true, label: gt({ context: "response speed" })`Fast`, isDefault: false },
           ]
         : [];
   const speedValue = speed ? current(speed) : null;
@@ -316,10 +316,10 @@ function AndroidModelOptions(props: {
     <View className="shrink-0 bg-subtle" style={{ paddingBottom: bottom }}>
       {reasoning && reasoningChoices.length > 1 ? (
         <AndroidReasoningSlider
-          label={gt("Reasoning strength")}
+          label={gt`Reasoning strength`}
           options={reasoningChoices}
           selectedIndex={reasoningIndex}
-          lockedLabel={props.reasoningLocked ? gt("Reasoning controlled by prompt") : undefined}
+          lockedLabel={props.reasoningLocked ? gt`Reasoning controlled by prompt` : undefined}
           onChange={(index) => {
             const option = reasoningChoices[index];
             if (option) props.onOption(reasoning.id, option.value);
@@ -384,7 +384,7 @@ function AndroidModelOptions(props: {
             <View className="ml-auto shrink-0">
               <Menu
                 isAnchoredToRight
-                title={gt("More model options")}
+                title={gt`More model options`}
                 actions={moreGroups.flatMap<MenuAction>(({ option, entries }) =>
                   moreGroups.length === 1 || option.type === "boolean"
                     ? entries
@@ -402,7 +402,7 @@ function AndroidModelOptions(props: {
               >
                 <View
                   accessible
-                  accessibilityLabel={gt("More model options")}
+                  accessibilityLabel={gt`More model options`}
                   className="size-[44px] items-center justify-center rounded-lg"
                 >
                   <SymbolView

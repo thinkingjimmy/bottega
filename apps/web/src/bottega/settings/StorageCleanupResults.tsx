@@ -10,7 +10,7 @@ import type {
   StorageCleanupReport,
   StorageCleanupReportEntry,
 } from "@t3tools/contracts";
-import { msg, T, useGT, useMessages, Var } from "gt-react";
+import { msg, T, useGT, useMessages, Var, plural, part, type Msg } from "gt-react";
 import { useId, useState } from "react";
 
 import { useNowMinute } from "../../hooks/useNowMinute";
@@ -27,7 +27,7 @@ const FILTERS = {
   removed: { label: msg("Removed"), empty: msg("No items were removed.") },
   kept: { label: msg("Kept"), empty: msg("No items were kept.") },
   failed: { label: msg("Failed"), empty: msg("No items failed to be removed.") },
-} satisfies Record<CleanupFilter, { label: ReturnType<typeof msg>; empty: ReturnType<typeof msg> }>;
+} satisfies Record<CleanupFilter, { label: string | Msg; empty: string | Msg }>;
 
 const FILTER_ORDER: readonly CleanupFilter[] = ["all", "removed", "kept", "failed"];
 const OUTCOME_COLORS = {
@@ -92,16 +92,13 @@ function CleanupResultRow({
   const messages = useMessages();
   const name =
     entry.kind === "worktree"
-      ? (entry.path?.split(/[\\/]/).findLast(Boolean) ?? gt("Worktrees"))
+      ? (entry.path?.split(/[\\/]/).findLast(Boolean) ?? gt`Worktrees`)
       : entry.kind === "logs"
-        ? gt("Rotated logs")
-        : gt("Browser artifacts");
+        ? gt`Rotated logs`
+        : gt`Browser artifacts`;
   const fileCount =
     entry.files !== null && entry.kind !== "worktree"
-      ? gt("{count, plural, one {{formatted} file} other {{formatted} files}}", {
-          count: entry.files,
-          formatted: entry.files.toLocaleString(),
-        })
+      ? gt`${plural({ count: entry.files }, { one: part`${{ formatted: entry.files.toLocaleString() }} file`, other: part`${{ formatted: entry.files.toLocaleString() }} files` })}`
       : null;
   const entrySize =
     entry.bytes !== null &&
@@ -110,9 +107,9 @@ function CleanupResultRow({
       : null;
   const reason = entry.outcome === "removed" && fileCount !== null ? null : entry.reason;
   const details = [
-    { label: gt("Project"), value: entry.projectPath, code: true },
-    { label: gt("Folder"), value: entry.path, code: true },
-    { label: gt("Thread"), value: entry.threadTitle, code: false },
+    { label: gt`Project`, value: entry.projectPath, code: true },
+    { label: gt`Folder`, value: entry.path, code: true },
+    { label: gt`Thread`, value: entry.threadTitle, code: false },
   ].filter(({ value }) => value);
   const metadata = [
     { key: "machine", text: machineLabel },
@@ -173,13 +170,13 @@ export function StorageCleanupResults({
       className="[--cleanup-inset:calc(--spacing(3)-1px)] sm:[--cleanup-inset:calc(--spacing(4)-1px)]"
     >
       <CleanupRunHeading
-        title={gt("Last run")}
+        title={gt`Last run`}
         report={showMachineHeadings ? undefined : reports[0]?.report}
         nowMs={nowMs}
       />
       <search className="block px-(--cleanup-inset)">
         <fieldset className="flex min-w-0 flex-wrap gap-x-5">
-          <legend className="sr-only">{gt("Filter cleanup results")}</legend>
+          <legend className="sr-only">{gt`Filter cleanup results`}</legend>
           {FILTER_ORDER.map((outcome) => {
             const id = `${groupName}-${outcome}`;
             return (
@@ -231,10 +228,7 @@ export function StorageCleanupResults({
               )}
               {omitted > 0 ? (
                 <p className="px-(--cleanup-inset) py-3 text-xs text-muted-foreground">
-                  {gt(
-                    "{omitted, plural, one {{environment}: {count} more result.} other {{environment}: {count} more results.}}",
-                    { omitted, environment: label, count: omitted.toLocaleString() },
-                  )}
+                  {gt`${plural({ omitted }, { one: part`${{ environment: label }}: ${{ count: omitted.toLocaleString() }} more result.`, other: part`${{ environment: label }}: ${{ count: omitted.toLocaleString() }} more results.` })}`}
                 </p>
               ) : (
                 entries.length === 0 && (

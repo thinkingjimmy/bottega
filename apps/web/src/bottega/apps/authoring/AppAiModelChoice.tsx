@@ -55,7 +55,7 @@ export function AppAiModelChoice({
         <option value="">{follow}</option>
         {!known ? (
           <option value={value} disabled>
-            {gt("Unavailable model")}
+            {gt`Unavailable model`}
           </option>
         ) : null}
         {options.map((option) => (
@@ -85,14 +85,14 @@ export function GlobalAppAiSetting({
   const update = useUpdateEnvironmentSettings(environmentId);
   return (
     <SettingsRow
-      title={gt("App AI calls")}
-      description={gt("Choose the agent and model used for AI functions in your apps.")}
+      title={gt`App AI calls`}
+      description={gt`Choose the agent and model used for AI functions in your apps.`}
       control={
         <AppAiModelChoice
           environmentId={environmentId}
           selection={settings.appAiModelSelection}
-          label={gt("Default app AI model")}
-          follow={gt("Use text generation setting")}
+          label={gt`Default app AI model`}
+          follow={gt`Use text generation setting`}
           disabled={readOnly}
           update={(selection) => {
             update({ appAiModelSelection: selection });

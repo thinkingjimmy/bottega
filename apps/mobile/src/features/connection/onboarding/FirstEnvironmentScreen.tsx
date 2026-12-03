@@ -117,7 +117,7 @@ export function FirstEnvironmentScreen(props: {
   ) : props.onBack ? (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={gt("Go back")}
+      accessibilityLabel={gt`Go back`}
       accessibilityState={{ disabled: props.busy === true }}
       disabled={props.busy}
       onPress={props.onBack}
@@ -237,29 +237,29 @@ export function FirstEnvironmentWelcome(props: {
             <Button
               fullWidth
               icon="cloud"
-              label={gt("Sign in with Bottega")}
+              label={gt`Sign in with Bottega`}
               onPress={props.onCloud}
               tone="primary"
             />
             <Button
               fullWidth
               icon="qrcode.viewfinder"
-              label={gt("Scan Wi-Fi QR code")}
+              label={gt`Scan Wi-Fi QR code`}
               onPress={props.onScan}
               tone="secondary"
             />
-            <Button fullWidth label={gt("Connect manually")} onPress={props.onManual} tone="text" />
+            <Button fullWidth label={gt`Connect manually`} onPress={props.onManual} tone="text" />
           </>
         ) : (
           <>
             <Button
               fullWidth
               icon="qrcode.viewfinder"
-              label={gt("Scan QR code")}
+              label={gt`Scan QR code`}
               onPress={props.onScan}
               tone="primary"
             />
-            <Button fullWidth label={gt("Connect manually")} onPress={props.onManual} tone="text" />
+            <Button fullWidth label={gt`Connect manually`} onPress={props.onManual} tone="text" />
           </>
         )
       }
@@ -295,14 +295,12 @@ export function FirstEnvironmentWelcome(props: {
             accessibilityRole="header"
             className="text-center text-3xl font-t3-bold tracking-tight"
           >
-            {gt("Connect your computer")}
+            {gt`Connect your computer`}
           </Text>
           <Text className="text-center text-sm leading-normal text-foreground-muted">
             {props.cloudConfigured
-              ? gt(
-                  "Sign in with the same Bottega account as your computer, or scan a Wi-Fi QR code.",
-                )
-              : gt("Turn on same Wi-Fi access in Sharing & access on your computer.")}
+              ? gt`Sign in with the same Bottega account as your computer, or scan a Wi-Fi QR code.`
+              : gt`Turn on same Wi-Fi access in Sharing & access on your computer.`}
           </Text>
         </View>
       </View>

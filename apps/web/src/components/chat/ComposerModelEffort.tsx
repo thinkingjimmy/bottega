@@ -80,8 +80,8 @@ export function describeComposerEffort(
       ? null
       : reasoning.type === "boolean"
         ? reasoning.currentValue === true
-          ? resolve(msg("{option} On", { option: reasoning.label }))
-          : resolve(msg("{option} Off", { option: reasoning.label }))
+          ? resolve(msg`${{ option: reasoning.label }} On`)
+          : resolve(msg`${{ option: reasoning.label }} Off`)
         : ultrathink
           ? "Ultrathink"
           : (getProviderOptionCurrentLabel(
@@ -179,14 +179,14 @@ function EffortRows(props: {
   const messages = useMessages();
   const { descriptor, traits } = props;
   // bottega: Reasoning is one stepped slider under the model list, named for what it is.
-  const label = gt("Reasoning", { $context: "model option name" });
+  const label = gt({ context: "model option name" })`Reasoning`;
   if (descriptor.type === "boolean") {
     return (
       <ReasoningSlider
         label={label}
         options={[
-          { id: "off", label: gt("Off", { $context: "option state" }) },
-          { id: "on", label: gt("On", { $context: "option state" }) },
+          { id: "off", label: gt({ context: "option state" })`Off` },
+          { id: "on", label: gt({ context: "option state" })`On` },
         ]}
         value={descriptor.currentValue === true ? "on" : "off"}
         onPick={(id) => traits.changeBoolean(descriptor.id, id === "on")}
@@ -218,7 +218,7 @@ function NoEffortRow() {
   return (
     <div className="flex items-center justify-between gap-2 text-xs">
       <span className="text-muted-foreground">
-        {gt("Reasoning", { $context: "model option name" })}
+        {gt({ context: "model option name" })`Reasoning`}
       </span>
       <span className="text-muted-foreground/70">
         <T>No effort levels</T>

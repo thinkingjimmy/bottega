@@ -210,7 +210,7 @@ function AnchoredDetailsCard(props: {
       <Pressable
         className="absolute inset-0"
         accessibilityRole="button"
-        accessibilityLabel={gt("Close")}
+        accessibilityLabel={gt`Close`}
         onPress={props.onClose}
       />
       {cardStyle ? (
@@ -264,7 +264,7 @@ export function ThreadDetailsPopover(props: {
   const git = useThreadGitControlModel(gitControls);
   const terminalActions = threadTerminalActions(gitControls, messages);
   const workspaceLabel =
-    props.environmentLabel || props.projectLabel || (props.hasThreadCwd ? gt("Workspace") : null);
+    props.environmentLabel || props.projectLabel || (props.hasThreadCwd ? gt`Workspace` : null);
   const showWorkspace = workspaceLabel !== null || terminalActions.length > 0;
 
   const live = gitControls.hasThread !== false;
@@ -291,8 +291,8 @@ export function ThreadDetailsPopover(props: {
   if (gitControls.onMergeBack) {
     gitActions.push({
       id: "merge-back",
-      title: gt("Merge back to source"),
-      subtitle: gt("Bring this thread's latest turn into its source"),
+      title: gt`Merge back to source`,
+      subtitle: gt`Bring this thread's latest turn into its source`,
       icon: PullRequestGlyph.merged,
       onPress: gitControls.onMergeBack,
     });
@@ -300,10 +300,10 @@ export function ThreadDetailsPopover(props: {
   if (live) {
     gitActions.push({
       id: "more",
-      title: gt("More", { $context: "menu item that opens more git actions" }),
+      title: gt({ context: "menu item that opens more git actions" })`More`,
       subtitle: gitControls.tracksRepositories
-        ? gt("Commit, branches, repositories")
-        : gt("Commit, files, branches"),
+        ? gt`Commit, branches, repositories`
+        : gt`Commit, files, branches`,
       icon: "ellipsis",
       onPress: git.openGitInspector,
     });
@@ -320,8 +320,8 @@ export function ThreadDetailsPopover(props: {
       : workingTree;
   const baseRef = changes === branchChanges ? branchChanges?.baseRef : null;
   const comparison = baseRef
-    ? gt("vs {ref}", { ref: baseRef })
-    : changes && gt("Uncommitted", { $context: "diff section: working tree" });
+    ? gt`vs ${{ ref: baseRef }}`
+    : changes && gt({ context: "diff section: working tree" })`Uncommitted`;
 
   return (
     <OverlayPortal>
@@ -338,14 +338,14 @@ export function ThreadDetailsPopover(props: {
                 icon={<DetailIcon name={props.environmentLabel ? "laptopcomputer" : "folder"} />}
                 title={workspaceLabel}
                 accessory={onOpenFiles ? <DetailIcon name="folder" /> : undefined}
-                accessibilityHint={onOpenFiles ? gt("Open files") : undefined}
+                accessibilityHint={onOpenFiles ? gt`Open files` : undefined}
                 onPress={onOpenFiles && (() => select(onOpenFiles))}
               />
             ) : null}
             {terminalActions.length > 0 ? (
               <DetailActionGroup
                 icon={<DetailIcon name="wrench.and.screwdriver" />}
-                title={gt("Actions")}
+                title={gt`Actions`}
                 actions={terminalActions}
                 expanded={expanded === "actions"}
                 onToggle={() => toggleGroup("actions")}
@@ -377,7 +377,7 @@ export function ThreadDetailsPopover(props: {
                     <DetailIcon name={PullRequestGlyph.pullRequest} />
                   )
                 }
-                title={git.quickAction.disabled ? gt("Git controls") : git.quickAction.label}
+                title={git.quickAction.disabled ? gt`Git controls` : git.quickAction.label}
                 actions={gitActions}
                 expanded={expanded === "git"}
                 onToggle={() => toggleGroup("git")}
@@ -387,7 +387,7 @@ export function ThreadDetailsPopover(props: {
             {showChanges ? (
               <DetailRow
                 icon={<DetailIcon name="file.diff" />}
-                title={gt("Changes", { $context: "diff section: branch changes" })}
+                title={gt({ context: "diff section: branch changes" })`Changes`}
                 comparison={status?.isRepo ? comparison : undefined}
                 accessory={
                   status?.isRepo && changes ? (

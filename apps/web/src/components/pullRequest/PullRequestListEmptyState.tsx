@@ -55,8 +55,8 @@ export function PullRequestListEmptyState({
 
   return (
     <RepositoryListNoResults
-      title={gt("No pull requests")}
-      description={gt("Pull requests from every project in this workspace appear here.")}
+      title={gt`No pull requests`}
+      description={gt`Pull requests from every project in this workspace appear here.`}
       searchHint={
         <T>
           The hosts were searched for it. Try fewer words, or search by number, author or branch.
@@ -71,7 +71,7 @@ export function PullRequestListEmptyState({
     >
       {canLoadMore ? (
         <Button size="sm" variant="outline" disabled={loadingMore} onClick={onLoadMore}>
-          {loadingMore ? gt("Loading...") : gt("Load more pull requests")}
+          {loadingMore ? gt`Loading...` : gt`Load more pull requests`}
         </Button>
       ) : null}
     </RepositoryListNoResults>

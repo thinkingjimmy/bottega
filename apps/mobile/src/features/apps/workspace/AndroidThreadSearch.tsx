@@ -18,7 +18,7 @@ import {
   scoreSearchTerms,
   splitSearchText,
 } from "@t3tools/shared/paletteSearch";
-import { useGT } from "gt-react-native";
+import { useGT, plural, part } from "gt-react-native";
 import { useMemo, useRef, useState } from "react";
 import {
   Keyboard,
@@ -69,9 +69,9 @@ export function AndroidThreadSearch(props: {
   const list = useRef<LegendListRef>(null);
   const hasQuery = props.query.trim().length > 0;
   const categories: ReadonlyArray<{ id: SearchCategory; label: string }> = [
-    { id: "all", label: gt("All", { $context: "search results filter" }) },
-    { id: "titles", label: gt("Thread titles") },
-    { id: "messages", label: gt("Message content") },
+    { id: "all", label: gt({ context: "search results filter" })`All` },
+    { id: "titles", label: gt`Thread titles` },
+    { id: "messages", label: gt`Message content` },
   ];
   const results = useMemo(() => {
     if (!hasQuery) return [];
@@ -89,12 +89,12 @@ export function AndroidThreadSearch(props: {
     list.current?.scrollToOffset({ offset: 0, animated: false });
   };
   const emptyLabel = !hasQuery
-    ? gt("Search threads")
+    ? gt`Search threads`
     : props.pending
-      ? gt("Searching thread messages…")
+      ? gt`Searching thread messages…`
       : props.failed
-        ? gt("Couldn't search thread messages")
-        : gt("No matching threads");
+        ? gt`Couldn't search thread messages`
+        : gt`No matching threads`;
 
   return (
     <Modal
@@ -152,9 +152,7 @@ export function AndroidThreadSearch(props: {
                   accessibilityLiveRegion="polite"
                   className="text-xs tabular-nums text-foreground-muted"
                 >
-                  {gt("{count, plural, one {# thread} other {# threads}}", {
-                    count: results.length,
-                  })}
+                  {gt`${plural({ count: results.length }, { one: part`${{ count: results.length }} thread`, other: part`${{ count: results.length }} threads` })}`}
                 </AppText>
               ) : null}
             </View>
@@ -211,8 +209,8 @@ export function AndroidThreadSearch(props: {
                 <TextInput
                   ref={field}
                   testID="android-thread-search-field"
-                  accessibilityLabel={gt("Search threads")}
-                  placeholder={gt("Search", { $context: "search field placeholder" })}
+                  accessibilityLabel={gt`Search threads`}
+                  placeholder={gt({ context: "search field placeholder" })`Search`}
                   placeholderTextColorClassName="accent-placeholder"
                   value={props.query}
                   autoFocus
@@ -226,7 +224,7 @@ export function AndroidThreadSearch(props: {
                 {props.query.length > 0 ? (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={gt("Clear search")}
+                    accessibilityLabel={gt`Clear search`}
                     className="size-[44px] items-center justify-center rounded-full active:opacity-70"
                     onPress={() => {
                       changeQuery("");
@@ -243,7 +241,7 @@ export function AndroidThreadSearch(props: {
               </View>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={gt("Close search")}
+                accessibilityLabel={gt`Close search`}
                 className={cn(
                   "size-[48px] items-center justify-center active:bg-subtle",
                   controlSurface,
@@ -269,7 +267,7 @@ function AndroidSearchRow(props: {
 }) {
   const gt = useGT();
   const { thread, project, message, timeLabel } = props.item;
-  const title = thread.title || gt("New thread");
+  const title = thread.title || gt`New thread`;
   const parts = splitSearchText(title, findSearchTokenRanges(title, props.query));
   return (
     <Pressable

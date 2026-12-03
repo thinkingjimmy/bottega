@@ -108,30 +108,18 @@ export const homeOwnedMessage = (owner: Option.Option<HomeOwner>): string =>
       if (owner.serviceManaged) {
         return owner.serverVersion
           ? m(
-              msg(
-                "The Bottega background service is using this Bottega home (PID {pid}, port {port}, version {version}). Stop it with `bottega service uninstall`, passing `--base-dir` with this Bottega home, and reopen Bottega. You can also set a separate BOTTEGA_HOME and pair with the running server.",
-              ),
-              variables,
+              msg`The Bottega background service is using this Bottega home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). Stop it with \`bottega service uninstall\`, passing \`--base-dir\` with this Bottega home, and reopen Bottega. You can also set a separate BOTTEGA_HOME and pair with the running server.`,
             )
           : m(
-              msg(
-                "The Bottega background service is using this Bottega home (PID {pid}, port {port}). Stop it with `bottega service uninstall`, passing `--base-dir` with this Bottega home, and reopen Bottega. You can also set a separate BOTTEGA_HOME and pair with the running server.",
-              ),
-              variables,
+              msg`The Bottega background service is using this Bottega home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). Stop it with \`bottega service uninstall\`, passing \`--base-dir\` with this Bottega home, and reopen Bottega. You can also set a separate BOTTEGA_HOME and pair with the running server.`,
             );
       }
       return owner.serverVersion
         ? m(
-            msg(
-              "Another Bottega server (for example `bottega serve`, or one started over SSH) is using this Bottega home (PID {pid}, port {port}, version {version}). If a Bottega app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Bottega. You can also set a separate BOTTEGA_HOME and pair with the running server.",
-            ),
-            variables,
+            msg`Another Bottega server (for example \`bottega serve\`, or one started over SSH) is using this Bottega home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). If a Bottega app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Bottega. You can also set a separate BOTTEGA_HOME and pair with the running server.`,
           )
         : m(
-            msg(
-              "Another Bottega server (for example `bottega serve`, or one started over SSH) is using this Bottega home (PID {pid}, port {port}). If a Bottega app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Bottega. You can also set a separate BOTTEGA_HOME and pair with the running server.",
-            ),
-            variables,
+            msg`Another Bottega server (for example \`bottega serve\`, or one started over SSH) is using this Bottega home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). If a Bottega app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Bottega. You can also set a separate BOTTEGA_HOME and pair with the running server.`,
           );
     },
   });

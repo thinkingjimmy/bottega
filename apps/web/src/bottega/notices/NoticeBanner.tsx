@@ -106,7 +106,7 @@ export function NoticeCommand({ command }: { readonly command: string }) {
       <Button
         size="icon-micro"
         variant="ghost-muted"
-        aria-label={gt("Copy {command}", { command })}
+        aria-label={gt`Copy ${{ command }}`}
         onClick={() => copyToClipboard(command)}
       >
         {isCopied ? <CheckIcon /> : <CopyIcon />}

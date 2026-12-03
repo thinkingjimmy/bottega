@@ -32,7 +32,7 @@ export function ThreadEnvironmentFilters(props: EnvironmentFilterProps) {
       contentContainerClassName="items-center gap-1 px-2"
     >
       {[
-        { environmentId: null, label: gt("All environments"), kind: undefined },
+        { environmentId: null, label: gt`All environments`, kind: undefined },
         ...props.environments,
       ].map((environment) => {
         const selected = environment.environmentId === props.selectedEnvironmentId;
