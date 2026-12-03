@@ -1,4 +1,6 @@
 import {
+  // bottega: Only Connect sessions publish a device identity in the access list.
+  CLOUD_CONNECT_SUBJECT,
   AuthSessionId,
   AuthAdministrativeClientScopes,
   AuthStandardClientScopes,
@@ -548,6 +550,11 @@ function toClientMetadata(record: {
   };
 }
 
+// bottega: Only Connect sessions expose their public device key in the access list.
+function connectDeviceIdentity(subject: string, proofKeyThumbprint: string | undefined) {
+  return subject === CLOUD_CONNECT_SUBJECT && proofKeyThumbprint ? { proofKeyThumbprint } : {};
+}
+
 function toAuthClientSession(input: Omit<AuthClientSession, "current">): AuthClientSession {
   return {
     ...input,
@@ -642,6 +649,8 @@ const make = Effect.gen(function* () {
         expiresAt: row.value.expiresAt,
         lastConnectedAt: row.value.lastConnectedAt,
         connected,
+        // bottega: Keep the identity on connect and disconnect updates.
+        ...connectDeviceIdentity(row.value.subject, row.value.proofKeyThumbprint),
       }),
     );
   });
@@ -808,6 +817,8 @@ const make = Effect.gen(function* () {
           expiresAt: sessionExpiresAt,
           lastConnectedAt: null,
           connected: false,
+          // bottega: Include the identity in the first update.
+          ...connectDeviceIdentity(claims.sub, claims.jkt),
         }),
       );
 
@@ -1175,6 +1186,8 @@ const make = Effect.gen(function* () {
           expiresAt: row.expiresAt,
           lastConnectedAt: row.lastConnectedAt,
           connected: connectedSessions.has(row.sessionId),
+          // bottega: Include the identity in the initial snapshot.
+          ...connectDeviceIdentity(row.subject, row.proofKeyThumbprint),
         }),
       );
     },

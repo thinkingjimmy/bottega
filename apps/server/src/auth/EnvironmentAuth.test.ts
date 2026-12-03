@@ -386,6 +386,11 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
           });
           const [oldestDeviceSession, newestDeviceSession] = yield* deviceSessions();
           expect(newestDeviceSession).toBeDefined();
+          // bottega: Renewed sessions must identify the same phone in Sharing & access.
+          expect([oldestDeviceSession, newestDeviceSession]).toMatchObject([
+            { proofKeyThumbprint: deviceKey },
+            { proofKeyThumbprint: deviceKey },
+          ]);
           // Authorized clients lists T3 Connect sessions under this name.
           expect(newestDeviceSession?.client.label).toBe("Bottega Connect");
           // Revoking any one of the device's sessions ends all of them and its trust.

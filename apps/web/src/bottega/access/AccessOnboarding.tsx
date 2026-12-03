@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The selected host, the Bottega account, and the goal and method the person chose.
- * [OUTPUT]: The connection guide: goal cards and steps that advance on live account, network, and device state.
+ * [OUTPUT]: A settings card with connection goals and steps that advance on live account, network, and device state.
  * [POS]: The unconnected and add-device views of Sharing & access.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -30,6 +30,7 @@ import {
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { connectDeviceName } from "~/components/settings/ConnectionsSettings.logic";
+import { SettingsGroup } from "~/components/settings/SettingsGroup";
 import { useSettingsSearchTarget } from "~/components/settings/settingsLayout";
 import { Button } from "~/components/ui/button";
 import { environmentCatalog } from "~/connection/catalog";
@@ -300,10 +301,11 @@ export function AccessOnboarding({
   const computerName = host.environment?.label ?? gt`this computer`;
   const desktopHere = Boolean(window.desktopBridge) && !remote;
   const target = desktopHere ? gt`this computer` : computerName;
-  const accountAvailable = account.signInStatus !== "unavailable";
+  const incomingAccount = host.account.label ?? account.email ?? account.name ?? "Bottega";
   const incomingBlocked = Boolean(host.pairingDenial);
   const {
     activeGoal,
+    accountAvailable,
     wifiPossible,
     activeMethod: method,
   } = resolveGuideSelection({
@@ -312,7 +314,8 @@ export function AccessOnboarding({
     hosted,
     remote,
     incomingBlocked,
-    accountAvailable,
+    accountAvailable: account.signInStatus !== "unavailable",
+    incomingAccountActive: host.account.active,
     canChangeWifi: host.canChangeWifi,
     wifiEnabled: host.wifiEnabled,
   });
@@ -433,7 +436,7 @@ export function AccessOnboarding({
           </StepNotice>
           <div className="flex flex-wrap gap-2">
             {account.manage ? (
-              <Button variant="outline" onClick={account.manage}>
+              <Button variant="outline" onClick={() => account.manage?.()}>
                 <T>Manage computers on your account</T>
               </Button>
             ) : null}
@@ -531,16 +534,19 @@ export function AccessOnboarding({
   } else if (method === "connect") {
     const request = host.requests[0];
     const progress = incomingConnectProgress(
-      account.active,
+      host.account.active,
       host.configuration?.settings.requireConnectDeviceApproval,
       request !== undefined,
     );
     const needsApproval = progress.approval !== null;
     steps.push({
       id: "sign-in",
-      title: account.signedIn ? gt`Bottega account` : gt`Sign in or sign up for Bottega`,
+      title:
+        host.account.id || account.signedIn
+          ? gt`Bottega account`
+          : gt`Sign in or sign up for Bottega`,
       state: progress.signIn,
-      summary: gt`${{ account: account.email ?? account.name ?? "Bottega" }} · ${{ computer: target }} has joined`,
+      summary: gt`${{ account: incomingAccount }} · ${{ computer: target }} has joined`,
       aside: accountStepAside,
       content: signInContent(false),
     });
@@ -564,9 +570,7 @@ export function AccessOnboarding({
               {storeLinks}
             </li>
             <li>
-              <p className="font-medium">
-                {gt`Sign in with ${{ account: account.email ?? account.name ?? "Bottega" }}`}
-              </p>
+              <p className="font-medium">{gt`Sign in with ${{ account: incomingAccount }}`}</p>
               <p className="text-muted-foreground">
                 {gt`Use the same account as this computer. Already signed in? Open Settings → Environments → +.`}
               </p>
@@ -586,7 +590,7 @@ export function AccessOnboarding({
       ) : (
         <>
           <p className="text-muted-foreground">
-            {gt`On the other computer, open the Bottega desktop app or ${{ url: configuredHostedAppUrl().replace(/^https?:\/\//u, "") }} in a browser. Sign in with ${{ account: account.email ?? account.name ?? "Bottega" }}, then choose ${{ computer: computerName }} in the computer list.`}
+            {gt`On the other computer, open the Bottega desktop app or ${{ url: configuredHostedAppUrl().replace(/^https?:\/\//u, "") }} in a browser. Sign in with ${{ account: incomingAccount }}, then choose ${{ computer: computerName }} in the computer list.`}
           </p>
           <StepWaiting>
             {needsApproval
@@ -679,11 +683,12 @@ export function AccessOnboarding({
   }
 
   return (
-    <div
+    <SettingsGroup
       id="access-onboarding"
       ref={searchTarget}
       tabIndex={-1}
-      className="grid gap-5 outline-none"
+      divided={false}
+      className="grid min-w-0 gap-5 p-4 outline-none sm:p-5"
     >
       <div className="grid gap-1.5">
         <h2 className="text-lg font-semibold">{heading[0]}</h2>
@@ -726,6 +731,6 @@ export function AccessOnboarding({
       ) : null}
       <StepList steps={steps} />
       <AccessConfirmation request={confirmation} onClose={() => setConfirmation(null)} />
-    </div>
+    </SettingsGroup>
   );
 }
