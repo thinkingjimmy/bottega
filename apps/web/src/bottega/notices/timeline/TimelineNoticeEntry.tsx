@@ -91,7 +91,7 @@ export function TimelineNoticeEntry({
       </Button>
     ) : childThreadId ? (
       <InlineButton
-        aria-label={gt("Open subagent thread")}
+        aria-label={gt`Open subagent thread`}
         onClick={() => ctx.onOpenThread(childThreadId)}
       >
         <T>Open subagent</T>

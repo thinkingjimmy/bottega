@@ -153,8 +153,8 @@ function RightPanelActiveSurface(props: RightPanelSurfaceContentProps) {
       if (!pullRequest.supported) {
         return (
           <PullRequestsUnavailableState
-            title={gt("Pull requests unavailable")}
-            error={gt("Update this environment's Bottega server to browse pull requests.")}
+            title={gt`Pull requests unavailable`}
+            error={gt`Update this environment's Bottega server to browse pull requests.`}
           />
         );
       }
@@ -211,8 +211,8 @@ function RightPanelActiveSurface(props: RightPanelSurfaceContentProps) {
       if (!props.issuesSupported) {
         return (
           <PullRequestsUnavailableState
-            title={gt("Issues unavailable")}
-            error={gt("Update this environment's Bottega server to browse issues.")}
+            title={gt`Issues unavailable`}
+            error={gt`Update this environment's Bottega server to browse issues.`}
           />
         );
       }

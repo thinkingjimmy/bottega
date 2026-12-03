@@ -46,13 +46,11 @@ function PullRequestLinksOpenInAppSetting() {
     <SettingsRow
       devicePreference
       {...searchableSetting("pull-request-links-open-in-app")}
-      description={gt(
-        "Clicking a pull request link opens it in Bottega. Turn off to open pull request links like any other link, on your git host.",
-      )}
+      description={gt`Clicking a pull request link opens it in Bottega. Turn off to open pull request links like any other link, on your git host.`}
       resetAction={
         openInApp ? null : (
           <SettingResetButton
-            ariaLabel={gt("Reset open pull requests in Bottega to default")}
+            ariaLabel={gt`Reset open pull requests in Bottega to default`}
             onClick={() => updateSettings({ pullRequestLinksOpenInApp: true })}
           />
         )
@@ -63,7 +61,7 @@ function PullRequestLinksOpenInAppSetting() {
           onCheckedChange={(checked) =>
             updateSettings({ pullRequestLinksOpenInApp: Boolean(checked) })
           }
-          aria-label={gt("Open pull requests in Bottega")}
+          aria-label={gt`Open pull requests in Bottega`}
         />
       }
     />
@@ -76,17 +74,15 @@ function PullRequestOpeningSettings() {
   const proactivePanelsEnabled = useClientSettings((settings) => settings.proactivePanelsEnabled);
   const updateSettings = useUpdatePrimarySettings();
   return (
-    <SettingsSection id="pull-requests" title={gt("Opening")}>
+    <SettingsSection id="pull-requests" title={gt`Opening`}>
       <SettingsRow
         devicePreference
         {...setting("proactive-panels")}
-        description={gt(
-          "Open linked pull requests first. Otherwise, open Changes for edits to at least 3 files or 50 lines.",
-        )}
+        description={gt`Open linked pull requests first. Otherwise, open Changes for edits to at least 3 files or 50 lines.`}
         resetAction={
           proactivePanelsEnabled !== DEFAULT_UNIFIED_SETTINGS.proactivePanelsEnabled ? (
             <SettingResetButton
-              ariaLabel={gt("Reset proactive panels to default")}
+              ariaLabel={gt`Reset proactive panels to default`}
               onClick={() =>
                 updateSettings({
                   proactivePanelsEnabled: DEFAULT_UNIFIED_SETTINGS.proactivePanelsEnabled,
@@ -101,7 +97,7 @@ function PullRequestOpeningSettings() {
             onCheckedChange={(checked) =>
               updateSettings({ proactivePanelsEnabled: Boolean(checked) })
             }
-            aria-label={gt("Open pull requests and changes panels proactively")}
+            aria-label={gt`Open pull requests and changes panels proactively`}
           />
         }
       />
@@ -122,27 +118,25 @@ function PullRequestMergeSettings() {
   const mixedMergeMethod = useScopedSettingsMixed(["pullRequestMergeMethod"]);
 
   return (
-    <SettingsSection id="pull-request-merging" title={gt("Merging")}>
+    <SettingsSection id="pull-request-merging" title={gt`Merging`}>
       <SettingsRow
         serverScoped
         settingKeys={["removeAgentCreditsOnMerge"]}
         mixed={mixedAgentCredits}
         {...searchableSetting("remove-agent-credits-on-merge")}
-        description={gt(
-          "Remove recognized agent credit lines from merge and squash messages on hosts that support it, keeping human co-authors. Includes auto-merge. Excludes merge queues, stack merges, and existing commits.",
-        )}
+        description={gt`Remove recognized agent credit lines from merge and squash messages on hosts that support it, keeping human co-authors. Includes auto-merge. Excludes merge queues, stack merges, and existing commits.`}
         resetAction={
           settings.removeAgentCreditsOnMerge ? (
             <SettingResetButton
-              ariaLabel={gt("Reset agent credit removal to default")}
-              tooltip={gt("Keep agent credits")}
+              ariaLabel={gt`Reset agent credit removal to default`}
+              tooltip={gt`Keep agent credits`}
               onClick={() => updateSettings({ removeAgentCreditsOnMerge: false })}
             />
           ) : null
         }
         control={
           <Switch
-            aria-label={gt("Remove agent credits when merging")}
+            aria-label={gt`Remove agent credits when merging`}
             mixed={mixedAgentCredits}
             checked={mixedAgentCredits ? false : settings.removeAgentCreditsOnMerge}
             onCheckedChange={(enabled) => updateSettings({ removeAgentCreditsOnMerge: enabled })}
@@ -156,16 +150,14 @@ function PullRequestMergeSettings() {
         {...searchableSetting("pull-request-merge-method")}
         description={
           isProjectScope
-            ? gt("Pull requests in this project start with this method.")
-            : gt(
-                "Pull requests start with this method. Last selected reuses whatever you chose most recently on this device.",
-              )
+            ? gt`Pull requests in this project start with this method.`
+            : gt`Pull requests start with this method. Last selected reuses whatever you chose most recently on this device.`
         }
         resetAction={
           settings.pullRequestMergeMethod !== null ? (
             <SettingResetButton
-              ariaLabel={gt("Reset default merge method to default")}
-              tooltip={gt("Reset to last selected")}
+              ariaLabel={gt`Reset default merge method to default`}
+              tooltip={gt`Reset to last selected`}
               onClick={() => updateSettings({ pullRequestMergeMethod: null })}
             />
           ) : null
@@ -179,14 +171,14 @@ function PullRequestMergeSettings() {
                 updateSettings({ pullRequestMergeMethod: value });
             }}
           >
-            <SelectTrigger size="sm" aria-label={gt("Default pull request merge method")}>
+            <SelectTrigger size="sm" aria-label={gt`Default pull request merge method`}>
               <SelectValue>
                 {(value: string | null) =>
                   value === "merge" || value === "squash" || value === "rebase"
                     ? m(PULL_REQUEST_MERGE_METHOD_LABELS[value])
                     : value === "last"
-                      ? gt("Last selected")
-                      : gt("Mixed", { $context: "values differ across targets" })
+                      ? gt`Last selected`
+                      : gt({ context: "values differ across targets" })`Mixed`
                 }
               </SelectValue>
             </SelectTrigger>

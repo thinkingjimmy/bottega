@@ -241,10 +241,10 @@ function ConfiguredConnectOnboardingDialog() {
     }
     toastManager.add({
       type: "success",
-      title: gt("Bottega Connect enabled"),
+      title: gt`Bottega Connect enabled`,
       description: exposeEnvironment
-        ? gt("This environment is available to your other devices through Bottega Connect.")
-        : gt("This environment publishes agent activity to your mobile clients."),
+        ? gt`This environment is available to your other devices through Bottega Connect.`
+        : gt`This environment publishes agent activity to your mobile clients.`,
     });
     setStep("devices");
   };
@@ -267,7 +267,7 @@ function ConfiguredConnectOnboardingDialog() {
     >
       <WizardPopup>
         <WizardHeader
-          title={gt("Set up Bottega Connect")}
+          title={gt`Set up Bottega Connect`}
           // bottega: One short line keeps the header light above the progress line.
           description={<T>Publish this computer and connect your other devices.</T>}
         >
@@ -333,7 +333,7 @@ function ConfiguredConnectOnboardingDialog() {
                 disabled={isApplying || !canManageRelay || linkStateData === null}
                 onClick={() => void applyPublishSelection()}
               >
-                {isApplying ? gt("Enabling…") : gt("Continue")}
+                {isApplying ? gt`Enabling…` : gt`Continue`}
               </Button>
             </>
           ) : step === "download" ? (
@@ -388,29 +388,23 @@ function PublishStep({
     <div className="space-y-3">
       <div className="rounded-lg border">
         <OnboardingToggleRow
-          title={gt("Publish this environment")}
-          description={gt(
-            "Make this environment available to your other devices through Bottega Connect.",
-          )}
+          title={gt`Publish this environment`}
+          description={gt`Make this environment available to your other devices through Bottega Connect.`}
           checked={exposeEnvironment}
           disabled={disabled}
           onCheckedChange={onExposeEnvironmentChange}
         />
         <OnboardingToggleRow
-          title={gt("Publish agent activity")}
-          description={gt(
-            "Send activity from this environment to your mobile clients for push notifications and Live Activities.",
-          )}
+          title={gt`Publish agent activity`}
+          description={gt`Send activity from this environment to your mobile clients for push notifications and Live Activities.`}
           checked={publishAgentActivity}
           disabled={disabled}
           onCheckedChange={onPublishAgentActivityChange}
         />
         {requireDeviceApproval !== null ? (
           <OnboardingToggleRow
-            title={gt("Require approval for new devices")}
-            description={gt(
-              "Devices that sign in to your Bottega Connect account wait until someone already connected here approves them.",
-            )}
+            title={gt`Require approval for new devices`}
+            description={gt`Devices that sign in to your Bottega Connect account wait until someone already connected here approves them.`}
             checked={requireDeviceApproval}
             disabled={disabled || requireDeviceApprovalLocked}
             onCheckedChange={onRequireDeviceApprovalChange}

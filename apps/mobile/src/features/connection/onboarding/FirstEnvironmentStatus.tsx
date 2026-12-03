@@ -47,19 +47,19 @@ export function FirstEnvironmentStatus(props: {
 
   return (
     <FirstEnvironmentScreen
-      title={isRelayManaged ? gt("Choose a device") : gt("Connect an environment")}
+      title={isRelayManaged ? gt`Choose a device` : gt`Connect an environment`}
       onBack={props.onCancel}
       busy={props.busy}
       footer={
         <>
           {connecting ? (
-            <Button fullWidth tone="primary" label={gt("Connecting…")} loading onPress={() => {}} />
+            <Button fullWidth tone="primary" label={gt`Connecting…`} loading onPress={() => {}} />
           ) : authFailed && props.onSignInAgain ? (
             <Button
               fullWidth
               tone="primary"
               disabled={props.busy}
-              label={gt("Sign in again")}
+              label={gt`Sign in again`}
               onPress={props.onSignInAgain}
             />
           ) : hasFailure && !awaitingApproval ? (
@@ -67,7 +67,7 @@ export function FirstEnvironmentStatus(props: {
               fullWidth
               tone="primary"
               disabled={props.busy}
-              label={gt("Try again")}
+              label={gt`Try again`}
               onPress={() => void retry(environmentId)}
             />
           ) : null}
@@ -75,7 +75,7 @@ export function FirstEnvironmentStatus(props: {
             fullWidth
             tone="text"
             disabled={props.busy}
-            label={gt("Cancel connection")}
+            label={gt`Cancel connection`}
             onPress={props.onCancel}
           />
         </>
@@ -87,10 +87,8 @@ export function FirstEnvironmentStatus(props: {
       {props.setupError ? <SetupNotice kind="error" title={props.setupError} /> : null}
       {awaitingApproval ? (
         <SetupNotice
-          title={gt("Waiting for approval")}
-          detail={gt(
-            "Approve this device in Sharing & access on your computer. It will connect automatically.",
-          )}
+          title={gt`Waiting for approval`}
+          detail={gt`Approve this device in Sharing & access on your computer. It will connect automatically.`}
           icon="checkmark.shield"
         >
           {verificationCode ? (
@@ -105,7 +103,7 @@ export function FirstEnvironmentStatus(props: {
       ) : hasFailure ? (
         <SetupNotice
           kind="error"
-          title={diagnosis?.headline ?? gt("Could not connect")}
+          title={diagnosis?.headline ?? gt`Could not connect`}
           detail={diagnosis?.steps[0] ?? error ?? undefined}
         />
       ) : null}
@@ -113,7 +111,7 @@ export function FirstEnvironmentStatus(props: {
         <>
           <Button
             tone="text"
-            label={details ? gt("Hide details") : gt("View details")}
+            label={details ? gt`Hide details` : gt`View details`}
             onPress={() => setDetails(!details)}
           />
           {details ? (

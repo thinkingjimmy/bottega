@@ -26,7 +26,7 @@ export function IssueAppSettings() {
           environmentLabel={scope.environmentIds.length > 1 ? environment.label : undefined}
         />
       ) : (
-        <SettingsSection id="issue-trackers" title={gt("Issue trackers")}>
+        <SettingsSection id="issue-trackers" title={gt`Issue trackers`}>
           <p className="px-4 py-3 text-sm text-muted-foreground">
             <T>Connect an environment to manage its issue trackers.</T>
           </p>

@@ -149,7 +149,7 @@ function ConfiguredSharingAccount({
     turnOn.kind === "policy"
       ? turnOn.reason
       : turnOn.kind === "on-host"
-        ? gt("Open Bottega on that computer to enable Bottega Connect.")
+        ? gt`Open Bottega on that computer to enable Bottega Connect.`
         : null;
 
   function rememberIntent(value: boolean) {
@@ -211,7 +211,7 @@ function ConfiguredSharingAccount({
       });
     } catch {
       rememberIntent(false);
-      setMutationError(gt("Could not sign in. Try again."));
+      setMutationError(gt`Could not sign in. Try again.`);
     }
     setOAuthBusy(false);
   };
@@ -226,7 +226,7 @@ function ConfiguredSharingAccount({
       }
     } catch {
       rememberIntent(false);
-      setMutationError(gt("Could not sign in. Try again."));
+      setMutationError(gt`Could not sign in. Try again.`);
     }
     window.history.replaceState(window.history.state, "", url);
     setOAuthReturn(null);
@@ -252,7 +252,7 @@ function ConfiguredSharingAccount({
         signedOut = true;
       }
     } catch {
-      setMutationError(gt("Could not sign out."));
+      setMutationError(gt`Could not sign out.`);
     }
     setMutating(false);
     return signedOut;
@@ -288,7 +288,7 @@ function ConfiguredSharingAccount({
           mutationError ??
           cloud.operationError ??
           cloud.linkState.error ??
-          (outOfComputers ? gt("Your Bottega Connect account is out of tunnels.") : null),
+          (outOfComputers ? gt`Your Bottega Connect account is out of tunnels.` : null),
         hostDenial,
         usage,
         outOfComputers,
@@ -323,7 +323,7 @@ export function SharingSignIn({
   if (account.signInStatus === "loading") {
     return (
       <p role="status" className="text-sm text-muted-foreground">
-        {gt("Checking your account…")}
+        {gt`Checking your account…`}
       </p>
     );
   }
@@ -331,7 +331,7 @@ export function SharingSignIn({
     return (
       <div className="space-y-2">
         <p role="alert" className="text-sm text-muted-foreground">
-          {gt("Bottega Connect sign-in did not load. Check your connection, then try again.")}
+          {gt`Bottega Connect sign-in did not load. Check your connection, then try again.`}
         </p>
         <Button onClick={retryClerkLoad}>
           <T>Retry sign-in</T>

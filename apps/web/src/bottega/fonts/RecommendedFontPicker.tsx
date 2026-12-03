@@ -199,7 +199,7 @@ function FontPickerContent({
         <span className="flex shrink-0 items-center gap-1.5 text-muted-foreground">
           {isDownloadableFont(family) ? (
             cached.has(family) ? (
-              <span className="text-3xs">{gt("Downloaded")}</span>
+              <span className="text-3xs">{gt`Downloaded`}</span>
             ) : (
               <DownloadIcon aria-hidden className="size-3.5" />
             )
@@ -207,7 +207,7 @@ function FontPickerContent({
           {family === current && (
             <>
               <CheckIcon className="size-3.5" aria-hidden />
-              <span className="sr-only">{gt("Current font")}</span>
+              <span className="sr-only">{gt`Current font`}</span>
             </>
           )}
         </span>
@@ -250,8 +250,8 @@ function FontPickerContent({
         <div className="shrink-0 pb-2">
           <ComboboxSearchInput
             ref={input}
-            aria-label={gt("Search fonts")}
-            placeholder={gt("Search fonts…")}
+            aria-label={gt`Search fonts`}
+            placeholder={gt`Search fonts…`}
             maxLength={200}
           />
         </div>
@@ -262,9 +262,9 @@ function FontPickerContent({
           >
             <ComboboxListVirtualized>
               {recommended.length > 0 && (
-                <div role="group" aria-label={gt("Recommended fonts")}>
+                <div role="group" aria-label={gt`Recommended fonts`}>
                   <div className="px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground">
-                    {gt("Recommended fonts")}
+                    {gt`Recommended fonts`}
                   </div>
                   {recommended.map(option)}
                 </div>
@@ -272,11 +272,11 @@ function FontPickerContent({
               {(system.length > 0 || enumeration.status !== "granted") && (
                 <div
                   role="group"
-                  aria-label={gt("System fonts")}
+                  aria-label={gt`System fonts`}
                   className="mt-1 border-t border-border pt-1"
                 >
                   <div className="px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground">
-                    {gt("System fonts")}
+                    {gt`System fonts`}
                   </div>
                   {system.length > 0 ? (
                     <LegendList<string>
@@ -298,13 +298,13 @@ function FontPickerContent({
                     />
                   ) : (
                     <p className="px-2 pt-1 pb-2 text-xs text-muted-foreground">
-                      {gt("Type the name of an installed font.")}
+                      {gt`Type the name of an installed font.`}
                     </p>
                   )}
                 </div>
               )}
               {options.length === 0 && enumeration.status === "granted" && (
-                <p className="px-2 py-3 text-xs text-muted-foreground">{gt("No fonts found.")}</p>
+                <p className="px-2 py-3 text-xs text-muted-foreground">{gt`No fonts found.`}</p>
               )}
             </ComboboxListVirtualized>
           </div>
@@ -314,8 +314,8 @@ function FontPickerContent({
                 <h3 className="min-w-0 text-sm font-semibold wrap-anywhere">{candidate}</h3>
                 <span className="text-xs text-muted-foreground">
                   {isCurrent
-                    ? gt("Current font")
-                    : gt("Preview", { $context: "button, opens a font sample" })}
+                    ? gt`Current font`
+                    : gt({ context: "button, opens a font sample" })`Preview`}
                 </span>
               </div>
               <FontSample family={fontPreviewFamily(candidate)} kind={kind} render={renderSample} />
@@ -324,10 +324,10 @@ function FontPickerContent({
               {failed || status === "invalid" ? (
                 <p role="alert" className="text-xs text-destructive">
                   {failed
-                    ? gt("Download failed. The current font was kept.")
+                    ? gt`Download failed. The current font was kept.`
                     : kind === "mono"
-                      ? gt("Choose an installed monospace font.")
-                      : gt("Choose an installed font.")}
+                      ? gt`Choose an installed monospace font.`
+                      : gt`Choose an installed font.`}
                 </p>
               ) : null}
               <Button
@@ -344,14 +344,14 @@ function FontPickerContent({
                   />
                 ) : null}
                 {loading
-                  ? gt("Downloading…")
+                  ? gt`Downloading…`
                   : isCurrent
-                    ? gt("Current font")
+                    ? gt`Current font`
                     : failed
-                      ? gt("Retry download")
+                      ? gt`Retry download`
                       : needsDownload
-                        ? gt("Download and apply")
-                        : gt("Apply font")}
+                        ? gt`Download and apply`
+                        : gt`Apply font`}
               </Button>
             </div>
           </div>

@@ -34,7 +34,7 @@ export function StepList({ steps }: { readonly steps: ReadonlyArray<SetupStep> }
   }, [currentId]);
 
   return (
-    <ol aria-label={gt("Connection progress")} className="grid">
+    <ol aria-label={gt`Connection progress`} className="grid">
       {steps.map((step, index) => {
         const current = step.state === "current";
         const done = step.state === "done";

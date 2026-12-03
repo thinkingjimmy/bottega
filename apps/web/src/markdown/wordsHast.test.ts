@@ -337,6 +337,28 @@ describe("wordsHast", () => {
     ).toBe(
       '<ul dir="ltr">\n<li>x\n<pre><code>★ Insight ─────\n</code></pre>\n</li>\n</ul>\n<div dir="ltr">\n★ Insight ─────\n</div>\n<blockquote dir="ltr">\n<p>q\n★ Insight ─────</p>\n</blockquote>',
     );
+    const plain = "★ Insight ───\nThe note\n───";
+    for (const text of [plain, `\uFEFF${plain}`]) {
+      expect(wordsHtml(text, { insights: true })).toBe(
+        '<blockquote data-alert="insight" dir="ltr">\n<p>The note</p>\n</blockquote>',
+      );
+      expect(searchableMessageSegments({ role: "assistant", text, streaming: false })).toEqual([
+        "The note",
+      ]);
+    }
+    const multiline = "★ Insight ───\nfirst line\nsecond line\n───";
+    const multilineSegments = (text: string) =>
+      searchableMessageSegments({ role: "assistant", text, streaming: false });
+    expect(multilineSegments(`\uFEFF${multiline}`)).toEqual(multilineSegments(multiline));
+    expect(multilineSegments(multiline)).toHaveLength(2);
+    // Only one leading BOM is metadata; a second stays text, so `#` opens no heading.
+    expect(
+      searchableMessageSegments({
+        role: "assistant",
+        text: `\uFEFF\uFEFF# heading\nnext\n\n${plain}`,
+        streaming: false,
+      }),
+    ).toEqual(["\uFEFF# heading", " next", "The note"]);
     // What follows an opening keeps its offsets in the message, which components slice.
     const insight =
       "[x](./x.ts)\n\n★ Insight ─────\nSee [a](./a.ts)\n```sh\nls\n```\n─────\n\n[y](./y.ts)\n\n★ Insight ─────\n[z](./z.ts)\n─────";

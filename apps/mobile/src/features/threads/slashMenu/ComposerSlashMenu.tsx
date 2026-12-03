@@ -45,7 +45,7 @@ export function ComposerSlashMenu(props: {
   const labelOf = (id: ComposerSlashGroupId) => composerSlashGroupLabel(id, props.providerName, m);
   const sheet = props.presentation === "sheet";
   const tabs = [
-    { id: "all" as const, label: gt("All"), count: groups.reduce((n, g) => n + g.items.length, 0) },
+    { id: "all" as const, label: gt`All`, count: groups.reduce((n, g) => n + g.items.length, 0) },
     ...groups.map(({ id, items }) => ({ id, label: labelOf(id), count: items.length })),
   ];
 

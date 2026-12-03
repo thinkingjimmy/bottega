@@ -115,7 +115,7 @@ function ProblemPopover({
   const [dismissFailed, setDismissFailed] = useState(false);
   const [today] = useState(() => new Date().toDateString());
   const latest = errors[0]!;
-  const title = gt("{name} ran into a problem", { name: app.name });
+  const title = gt`${{ name: app.name }} ran into a problem`;
   const at = new Date(latest.at);
   const time = new Intl.DateTimeFormat(
     locale,
@@ -196,8 +196,8 @@ function ProblemPopover({
           </div>
           <p className="text-muted-foreground text-xs">
             {edit.available
-              ? gt("AI can read this error and fix the app.")
-              : gt("Reload {name} to try again.", { name: app.name })}
+              ? gt`AI can read this error and fix the app.`
+              : gt`Reload ${{ name: app.name }} to try again.`}
           </p>
           <div className="flex flex-col gap-1.5 rounded-md bg-muted/60 p-2">
             <code className="line-clamp-4 wrap-anywhere font-mono text-xs">{latest.message}</code>
@@ -205,7 +205,7 @@ function ProblemPopover({
               <span className="tabular-nums">
                 {errors.length === 1
                   ? time
-                  : gt("{count} problems · latest {time}", { count: errors.length, time })}
+                  : gt`${{ count: errors.length }} problems · latest ${{ time }}`}
               </span>
               <Button
                 size="micro"
@@ -213,18 +213,18 @@ function ProblemPopover({
                 onClick={() => copyToClipboard(details, undefined)}
               >
                 {isCopied ? <Check /> : <Copy />}
-                {isCopied ? gt("Copied") : gt("Copy details")}
+                {isCopied ? gt`Copied` : gt`Copy details`}
               </Button>
             </div>
           </div>
           {dismissFailed ? (
             <p role="alert" className="text-destructive-foreground text-xs">
-              {gt("Could not dismiss the problem.")}
+              {gt`Could not dismiss the problem.`}
             </p>
           ) : null}
           <div className="flex justify-end gap-1.5 pt-1">
             <Button size="xs" variant="ghost" disabled={!canDismiss} onClick={() => void dismiss()}>
-              {gt("Dismiss")}
+              {gt`Dismiss`}
             </Button>
             {edit.available ? (
               <Button
@@ -235,12 +235,12 @@ function ProblemPopover({
                 }}
               >
                 <Wrench />
-                {gt("Let AI fix it")}
+                {gt`Let AI fix it`}
               </Button>
             ) : (
               <Button size="xs" onClick={() => void reload()}>
                 <RotateCw />
-                {gt("Reload")}
+                {gt`Reload`}
               </Button>
             )}
           </div>

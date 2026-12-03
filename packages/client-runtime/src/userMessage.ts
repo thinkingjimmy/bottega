@@ -24,8 +24,8 @@ import {
 import { filePreviewKind } from "@t3tools/shared/filePreview";
 import { imageMimeType } from "@t3tools/shared/image";
 import { videoMimeType } from "@t3tools/shared/video";
-import { mFallback, msg } from "gt-i18n";
-import type { MFunctionType } from "gt-i18n/types";
+import { mFallback, msg, plural, part, select } from "gt-i18n";
+import type { M } from "gt-i18n";
 
 /** The working row while T3 Code's own compaction runs. */
 export const IDLE_COMPACTING_LABELS = {
@@ -60,7 +60,7 @@ export function artifactCardTitle(
     readonly message: string;
     readonly openArtifactType?: OpenArtifactTypeId | undefined;
   },
-  resolve: MFunctionType,
+  resolve: M,
 ): string {
   return (
     item.title ??
@@ -105,7 +105,7 @@ export function readUserArtifactFeedback(message: UserMessagePresentationSource)
     : undefined;
 }
 
-export function artifactFeedbackEntryText(entry: ArtifactFeedbackEntry, resolve: MFunctionType) {
+export function artifactFeedbackEntryText(entry: ArtifactFeedbackEntry, resolve: M) {
   switch (entry.kind) {
     case "note":
       return entry.note;
@@ -118,32 +118,22 @@ export function artifactFeedbackEntryText(entry: ArtifactFeedbackEntry, resolve:
   }
 }
 
-export function artifactFeedbackSelectionLabel(
-  selection: ArtifactFeedbackSelection,
-  resolve: MFunctionType,
-) {
+export function artifactFeedbackSelectionLabel(selection: ArtifactFeedbackSelection, resolve: M) {
   const { kind, count } = selection;
   if ("label" in selection && kind !== "elements" && kind !== "artboards") return selection.label;
   return kind === "artboards"
     ? resolve(
-        msg("{count, plural, one {{count} selected artboard} other {{count} selected artboards}}", {
-          count,
-        }),
+        msg`${plural({ count }, { one: part`${{ count }} selected artboard`, other: part`${{ count }} selected artboards` })}`,
       )
     : resolve(
-        msg("{count, plural, one {{count} selected element} other {{count} selected elements}}", {
-          count,
-        }),
+        msg`${plural({ count }, { one: part`${{ count }} selected element`, other: part`${{ count }} selected elements` })}`,
       );
 }
 
-export function artifactFeedbackSelectionDetails(
-  selection: ArtifactFeedbackSelection,
-  resolve: MFunctionType,
-) {
+export function artifactFeedbackSelectionDetails(selection: ArtifactFeedbackSelection, resolve: M) {
   const listedLabel = (listed: number) =>
     listed > 0 && listed < selection.count
-      ? resolve(msg("Showing {listed} of {total}", { listed, total: selection.count }))
+      ? resolve(msg`Showing ${{ listed }} of ${{ total: selection.count }}`)
       : undefined;
   if ("label" in selection && selection.kind !== "elements" && selection.kind !== "artboards") {
     const labels = (selection.items ?? []).slice(0, 5).map((item) => item.label ?? item.id);
@@ -160,7 +150,7 @@ export function artifactFeedbackSelectionDetails(
   if (selection.kind === "artboards" && boardNames.length === 0) {
     boardNames = items.flatMap((item) => (item.label ? [item.label] : []));
   }
-  const description = boardNames.map((name) => resolve(msg("Artboard {name}", { name })));
+  const description = boardNames.map((name) => resolve(msg`Artboard ${{ name }}`));
   const labels: string[] = [];
   if (selection.kind === "elements") {
     const counts = new Map<string, number>();
@@ -172,10 +162,7 @@ export function artifactFeedbackSelectionDetails(
     for (const [kind, count] of counts) {
       description.push(
         resolve(
-          msg(
-            "{kind, select, image {{count, plural, one {{count} image} other {{count} images}}} line {{count, plural, one {{count} line} other {{count} lines}}} shape {{count, plural, one {{count} shape} other {{count} shapes}}} text {{count, plural, one {{count} text element} other {{count} text elements}}} other {{count, plural, one {{count} element} other {{count} elements}}}}",
-            { kind, count },
-          ),
+          msg`${select({ kind }, { image: part`${plural({ count }, { one: part`${{ count }} image`, other: part`${{ count }} images` })}`, line: part`${plural({ count }, { one: part`${{ count }} line`, other: part`${{ count }} lines` })}`, shape: part`${plural({ count }, { one: part`${{ count }} shape`, other: part`${{ count }} shapes` })}`, text: part`${plural({ count }, { one: part`${{ count }} text element`, other: part`${{ count }} text elements` })}`, other: part`${plural({ count }, { one: part`${{ count }} element`, other: part`${{ count }} elements` })}` })}`,
         ),
       );
     }
@@ -188,14 +175,9 @@ export function artifactFeedbackSelectionDetails(
   };
 }
 
-export function artifactFeedbackMoreLabel(count: number, resolve: MFunctionType) {
+export function artifactFeedbackMoreLabel(count: number, resolve: M) {
   return resolve(
-    msg(
-      "{count, plural, one {{count} more feedback entry} other {{count} more feedback entries}}",
-      {
-        count,
-      },
-    ),
+    msg`${plural({ count }, { one: part`${{ count }} more feedback entry`, other: part`${{ count }} more feedback entries` })}`,
   );
 }
 
@@ -227,7 +209,7 @@ export function resolveUserMessageFileCards(message: {
 
 export function resolveUserMessagePresentation(
   message: UserMessagePresentationSource,
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ): {
   readonly text: string;
   readonly attribution: "automation" | "agent" | "t3code" | "guest" | null;

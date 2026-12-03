@@ -13,7 +13,7 @@ export function SidebarWordmarkLink() {
   const gt = useGT();
   return (
     <Link
-      aria-label={gt("Bottega home")}
+      aria-label={gt`Bottega home`}
       className="flex h-8 shrink-0 items-center rounded-md px-(--sidebar-row-content-inset) text-sidebar-foreground outline-hidden ring-ring focus-visible:ring-2 focus-visible:ring-inset"
       to="/"
     >

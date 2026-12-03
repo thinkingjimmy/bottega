@@ -8,7 +8,7 @@
     "dev": "next dev",
     "build": "pnpm test:i18n && next build --webpack && pnpm audit:i18n && pnpm audit:seo",
     "start": "next start",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "check": "pnpm build",
     "capture:foldable": "node components/home/stories/foldable/capture-textures.mjs",
     "test:i18n": "node --experimental-strip-types --test lib/i18n/*.test.mjs",

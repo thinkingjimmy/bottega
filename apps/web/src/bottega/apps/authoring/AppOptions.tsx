@@ -71,10 +71,7 @@ function Versions({ app, environmentId }: { app: AppSummary; environmentId: Envi
   const [error, setError] = useState(false);
 
   async function restore(snapshotId: string) {
-    if (
-      busy ||
-      !window.confirm(gt("Restore this version? It will replace the app's current draft."))
-    )
+    if (busy || !window.confirm(gt`Restore this version? It will replace the app's current draft.`))
       return;
     setError(false);
     setBusy(true);
@@ -185,8 +182,8 @@ function AiSettings({ app, environmentId }: { app: AppSummary; environmentId: En
           <AppAiModelChoice
             environmentId={environmentId}
             selection={settings.data?.aiModelSelection ?? null}
-            label={gt("Agent for AI calls")}
-            follow={gt("Use global setting")}
+            label={gt`Agent for AI calls`}
+            follow={gt`Use global setting`}
             disabled={!canSave || !settings.data || saving}
             update={async (aiModelSelection) => {
               setSaving(true);

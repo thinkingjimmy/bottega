@@ -63,7 +63,7 @@ function WelcomeRouteView() {
           await openNewThread(projectRef, {
             replace: true,
             ...(firstApp
-              ? { envMode: "local" as const, prompt: appSkillPrompt(gt("Create App")) }
+              ? { envMode: "local" as const, prompt: appSkillPrompt(gt`Create App`) }
               : {}),
           }).catch(() => navigate({ to: "/", replace: true }));
           return;

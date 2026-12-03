@@ -34,9 +34,7 @@ export function NotificationSettings() {
       {...searchableSetting("thread-notifications")}
       description={
         permissionMessage ??
-        gt(
-          "System alerts when a thread finishes, fails, or needs input or approval. Applies to this device while Bottega is open.",
-        )
+        gt`System alerts when a thread finishes, fails, or needs input or approval. Applies to this device while Bottega is open.`
       }
       control={
         <Select
@@ -55,9 +53,7 @@ export function NotificationSettings() {
             if (hasDesktopNotifications(value)) {
               if (typeof Notification === "undefined" || !window.isSecureContext) {
                 setPermissionMessage(
-                  gt(
-                    "Notifications need a supported browser over HTTPS, or the desktop app. Sound only is still available.",
-                  ),
+                  gt`Notifications need a supported browser over HTTPS, or the desktop app. Sound only is still available.`,
                 );
                 return;
               }
@@ -66,17 +62,13 @@ export function NotificationSettings() {
               setRequesting(false);
               if (permission._tag === "Failure") {
                 setPermissionMessage(
-                  gt(
-                    "Notifications are unavailable in this browser. Sound only is still available.",
-                  ),
+                  gt`Notifications are unavailable in this browser. Sound only is still available.`,
                 );
                 return;
               }
               if (permission.value !== "granted") {
                 setPermissionMessage(
-                  gt(
-                    "Allow notifications in your browser or system settings, then choose this option again. Sound only is still available.",
-                  ),
+                  gt`Allow notifications in your browser or system settings, then choose this option again. Sound only is still available.`,
                 );
                 return;
               }
@@ -85,11 +77,7 @@ export function NotificationSettings() {
           }}
         >
           {/* bottega: Align with the other select controls in General. */}
-          <SelectTrigger
-            size="sm"
-            className="w-full sm:w-40"
-            aria-label={gt("Thread notifications")}
-          >
+          <SelectTrigger size="sm" className="w-full sm:w-40" aria-label={gt`Thread notifications`}>
             <SelectValue>{m(NOTIFICATION_MODE_LABELS[mode])}</SelectValue>
           </SelectTrigger>
           <SelectPopup align="end" alignItemWithTrigger={false}>

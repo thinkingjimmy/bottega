@@ -60,35 +60,35 @@ function Overview(props: OverviewProps) {
     readonly visible: boolean;
     readonly detail?: string | undefined;
   }> = [
-    { key: "agents", label: gt("Agents"), icon: "person.2", visible: true, detail: agentStatus },
+    { key: "agents", label: gt`Agents`, icon: "person.2", visible: true, detail: agentStatus },
     {
       key: "files",
-      label: gt("Files", { $context: "screen title, workspace files" }),
+      label: gt({ context: "screen title, workspace files" })`Files`,
       icon: "folder",
       visible: props.hasWorkspace,
     },
     {
       key: "git",
-      label: gt("Changes"),
+      label: gt`Changes`,
       icon: "arrow.triangle.branch",
       visible: props.hasWorkspace,
     },
     {
       key: "browser",
-      label: gt("Browser", { $context: "screen title" }),
+      label: gt({ context: "screen title" })`Browser`,
       icon: "globe",
       visible: browser.tabs.length > 0,
     },
     {
       key: "device",
-      label: gt("Devices", { $context: "screen title" }),
+      label: gt({ context: "screen title" })`Devices`,
       icon: "iphone",
       visible: hasDevices,
     },
   ];
   return (
     <View className="flex-1 bg-screen" testID="thread-inspector-overview">
-      <AppBar title={gt("Open a surface")} hideBottomBorder />
+      <AppBar title={gt`Open a surface`} hideBottomBorder />
       <ScreenScrollView
         contentInsetAdjustmentBehavior="automatic"
         nestedScrollEnabled

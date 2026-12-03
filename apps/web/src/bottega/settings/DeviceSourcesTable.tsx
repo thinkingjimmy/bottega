@@ -59,7 +59,7 @@ export function DeviceSourcesTable({ rows }: { rows: ReadonlyArray<SourceRow> })
   return (
     <div className="@container">
       <table className="w-full table-fixed border-separate border-spacing-0 text-xs">
-        <caption className="sr-only">{gt("Device sources")}</caption>
+        <caption className="sr-only">{gt`Device sources`}</caption>
         <colgroup>
           <col />
           <col className="w-1/5 @min-[32rem]:w-20 @max-[22rem]:w-12" />
@@ -69,7 +69,7 @@ export function DeviceSourcesTable({ rows }: { rows: ReadonlyArray<SourceRow> })
         <thead className="text-muted-foreground [&_th]:border-b [&_th]:border-border/60 [&_th]:bg-muted/50 [&_th]:py-2 [&_th]:font-medium">
           <tr>
             <th scope="col" className="rounded-ss-xl px-3 text-start sm:px-4">
-              {gt("Source", { $context: "device source table column" })}
+              {gt({ context: "device source table column" })`Source`}
             </th>
             {PLATFORMS.map(({ platform, label, Icon }) => (
               <th key={platform} scope="col" className="px-0.5 text-center">
@@ -80,7 +80,7 @@ export function DeviceSourcesTable({ rows }: { rows: ReadonlyArray<SourceRow> })
               </th>
             ))}
             <th scope="col" className="rounded-se-xl px-0.5 text-center wrap-anywhere">
-              {gt("Actions")}
+              {gt`Actions`}
             </th>
           </tr>
         </thead>
@@ -185,7 +185,7 @@ function DeviceSourceActions({ label, actions }: { label: string; actions: Sourc
         size="icon-sm"
         variant="ghost-muted"
         disabled={actions.disabled}
-        aria-label={gt("Edit {name}", { name: label })}
+        aria-label={gt`Edit ${{ name: label }}`}
         aria-haspopup="dialog"
         onClick={actions.onEdit}
       >
@@ -198,7 +198,7 @@ function DeviceSourceActions({ label, actions }: { label: string; actions: Sourc
               size="icon-sm"
               variant="ghost-muted"
               disabled={actions.disabled}
-              aria-label={gt("More actions for {label}", { label })}
+              aria-label={gt`More actions for ${{ label }}`}
             />
           }
         >
@@ -207,7 +207,7 @@ function DeviceSourceActions({ label, actions }: { label: string; actions: Sourc
         <MenuPopup align="end">
           {actions.extra}
           <MenuItem variant="destructive" onClick={actions.onRemove}>
-            {gt("Remove", { $context: "verb, removes a device source" })}
+            {gt({ context: "verb, removes a device source" })`Remove`}
           </MenuItem>
         </MenuPopup>
       </Menu>
@@ -235,7 +235,7 @@ function PlatformStatus({
   const notAdded = row.environments.filter((environment) => !environment.added);
   const available = availableOn.length > 0;
   const partial = available && (unavailableOn.length > 0 || notAdded.length > 0);
-  const availableLabel = gt("Available", { $context: "device platform status" });
+  const availableLabel = gt({ context: "device platform status" })`Available`;
   if (available && !partial) {
     return (
       <span className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-1 align-middle text-muted-foreground">
@@ -245,8 +245,8 @@ function PlatformStatus({
     );
   }
 
-  const unavailableLabel = gt("Not available");
-  const statusLabel = partial ? gt("Partly available") : unavailableLabel;
+  const unavailableLabel = gt`Not available`;
+  const statusLabel = partial ? gt`Partly available` : unavailableLabel;
   const uniform =
     row.shared &&
     known.every((environment) => {
@@ -259,7 +259,7 @@ function PlatformStatus({
       ? [
           [
             "connected",
-            gt("Connected"),
+            gt`Connected`,
             row.environments.filter((environment) => environment.added),
           ] as const,
         ]
@@ -267,7 +267,7 @@ function PlatformStatus({
           ["available", availableLabel, availableOn] as const,
           ["unavailable", unavailableLabel, unavailableOn] as const,
         ]),
-    ["not-added", gt("Not added"), notAdded] as const,
+    ["not-added", gt`Not added`, notAdded] as const,
   ].filter(([, , environments]) => environments.length > 0);
   return (
     <Popover>
@@ -280,11 +280,7 @@ function PlatformStatus({
           <Button
             size="sm-multiline"
             variant="warning-outline"
-            aria-label={gt("{source}: {platform} {status}", {
-              source: row.title,
-              platform: entry.label,
-              status: statusLabel,
-            })}
+            aria-label={gt`${{ source: row.title }}: ${{ platform: entry.label }} ${{ status: statusLabel }}`}
           />
         }
       >
@@ -293,8 +289,8 @@ function PlatformStatus({
       <PopoverPopup side="top" align="end" width="sm" padding="compact">
         <PopoverTitle>
           {partial
-            ? gt("{platform} available on some", { platform: entry.label })
-            : gt("{platform} not available", { platform: entry.label })}
+            ? gt`${{ platform: entry.label }} available on some`
+            : gt`${{ platform: entry.label }} not available`}
         </PopoverTitle>
         {row.shared ? (
           <>
@@ -341,7 +337,7 @@ function PlatformStatus({
           </dl>
         ) : (
           <p className="mt-1 text-xs wrap-anywhere text-muted-foreground">
-            {firstReport.reason ?? gt("Not set up on this machine.")}
+            {firstReport.reason ?? gt`Not set up on this machine.`}
           </p>
         )}
       </PopoverPopup>

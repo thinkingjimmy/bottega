@@ -26,10 +26,11 @@ import { ThreadCommandOutput, useCommandOutputStreaming } from "./thread-command
 import {
   getQuestionAnswerPreview,
   hasQuestionAnswer,
+  userInputRequestQuestions,
 } from "@t3tools/client-runtime/work-log/user-input";
 import { artifactCardTitle } from "@t3tools/client-runtime/user-message";
 import * as Haptics from "expo-haptics";
-import { T, useGT, useMessages } from "gt-react-native";
+import { T, useGT, useMessages, plural, part } from "gt-react-native";
 import { Image } from "expo-image";
 import { type AppSymbolName, SymbolView } from "../../components/ui/AppSymbol";
 import { MaskedView } from "@expo/ui/community/masked-view";
@@ -860,10 +861,10 @@ function WorkspacePreparationRetryButton(props: {
     // bottega: Keep retry alongside the notice disclosure.
     <View className="shrink-0">
       <Button
-        label={gt("Retry")}
+        label={gt`Retry`}
         tone="secondary"
         size="compact"
-        accessibilityLabel={gt("Retry workspace preparation")}
+        accessibilityLabel={gt`Retry workspace preparation`}
         disabled={busy}
         onPress={() => {
           setBusy(true);
@@ -956,7 +957,7 @@ function ThreadReadWorkLogLink(props: {
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={gt("Open thread {title}", { title: props.title })}
+      accessibilityLabel={gt`Open thread ${{ title: props.title }}`}
       hitSlop={6}
       className="size-7 shrink-0 items-center justify-center rounded-md active:bg-subtle"
       onPress={() => {
@@ -1073,7 +1074,7 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
         action={
           verificationUrl !== undefined ? (
             <Button
-              label={gt("Verify Google account")}
+              label={gt`Verify Google account`}
               size="compact"
               tone="secondary"
               onPress={() => void tryOpenExternalUrl(verificationUrl, "provider-auth")}
@@ -1133,13 +1134,13 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
               ? fetchedItem.summary
               : outputImages.length > 0 || viewedImagePath
                 ? null
-                : gt("No output.")))
+                : gt`No output.`))
           : fetchedDetail.error
-            ? gt("Couldn't load output: {error}", { error: fetchedDetail.error })
+            ? gt`Couldn't load output: ${{ error: fetchedDetail.error }}`
             : row.fetchesDetail
               ? fetchedDetail.data
-                ? gt("Output is no longer available.")
-                : gt("Loading output…")
+                ? gt`Output is no longer available.`
+                : gt`Loading output…`
               : null;
   const exitLine =
     failedExitCode === null ? null : (
@@ -1151,7 +1152,10 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
   const previewText =
     readTitle ?? row.groupStandIn?.label ?? workEntryRowLabel(row.workEntry, false, messages);
   const answerPreview = row.workEntry.questionAnswer
-    ? getQuestionAnswerPreview(row.workEntry.questionAnswer)
+    ? getQuestionAnswerPreview(
+        row.workEntry.questionAnswer,
+        userInputRequestQuestions(row.projectedItem.item),
+      )
     : null;
   const accessiblePreview = [previewText, answerPreview].filter(Boolean).join(": ");
   // bottega: Reasoning keeps its title while the preview and full text trade places.
@@ -1204,18 +1208,16 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
           notifiedSubagentThreadId !== undefined ? "link" : canExpand ? "button" : undefined
         }
         accessibilityLabel={
-          failed
-            ? gt("{preview}, tool call failed", { preview: accessiblePreview })
-            : accessiblePreview
+          failed ? gt`${{ preview: accessiblePreview }}, tool call failed` : accessiblePreview
         }
         accessibilityHint={
           notifiedSubagentThreadId !== undefined
-            ? gt("Opens this agent's thread. Long press to copy.")
+            ? gt`Opens this agent's thread. Long press to copy.`
             : canExpand
               ? expanded
-                ? gt("Double tap to hide full details. Long press to copy.")
-                : gt("Double tap to show full details. Long press to copy.")
-              : gt("Long press to copy.")
+                ? gt`Double tap to hide full details. Long press to copy.`
+                : gt`Double tap to show full details. Long press to copy.`
+              : gt`Long press to copy.`
         }
         accessibilityState={canExpand ? { expanded } : undefined}
         onPress={() => {
@@ -1510,7 +1512,7 @@ export function ThreadWorkGroupToggle(props: {
 }) {
   const gt = useGT();
   const statusLabel = props.hasFailure
-    ? gt("{preview}, tool call failed", { preview: props.summary })
+    ? gt`${{ preview: props.summary }}, tool call failed`
     : props.summary;
   const accessibilityLabel = props.thought ? `${props.thought} ${statusLabel}` : statusLabel;
   const icon =
@@ -1548,14 +1550,8 @@ export function ThreadWorkGroupToggle(props: {
             accessibilityLabel={accessibilityLabel}
             accessibilityHint={
               props.expanded
-                ? gt(
-                    "{count, plural, one {Double tap to hide {count} tool call.} other {Double tap to hide {count} tool calls.}}",
-                    { count: props.hiddenCount },
-                  )
-                : gt(
-                    "{count, plural, one {Double tap to show {count} tool call.} other {Double tap to show {count} tool calls.}}",
-                    { count: props.hiddenCount },
-                  )
+                ? gt`${plural({ count: props.hiddenCount }, { one: part`Double tap to hide ${{ count: props.hiddenCount }} tool call.`, other: part`Double tap to hide ${{ count: props.hiddenCount }} tool calls.` })}`
+                : gt`${plural({ count: props.hiddenCount }, { one: part`Double tap to show ${{ count: props.hiddenCount }} tool call.`, other: part`Double tap to show ${{ count: props.hiddenCount }} tool calls.` })}`
             }
             onPress={() => {
               void Haptics.selectionAsync();
@@ -1608,7 +1604,7 @@ export function ThreadThinkingRow(props: {
   readonly providerStartingLabel?: string | undefined;
 }) {
   const gt = useGT();
-  const label = props.providerStartingLabel ?? props.label ?? gt("Thinking");
+  const label = props.providerStartingLabel ?? props.label ?? gt`Thinking`;
   return (
     <View
       accessible

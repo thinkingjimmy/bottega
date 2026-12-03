@@ -8,7 +8,7 @@ Bottega is a hard fork of [T3 Code](https://github.com/pingdotgg/t3code) (MIT).
 | Git remote name     | `upstream`                                 |
 | Baseline tag        | `v0.1.11`                                  |
 | Baseline commit     | `59651c1761f6c63e9b6056839067066968e6a406` |
-| Engine synced to    | `2bc37d97185f461d66de1aaf002cedab522cbdf8` |
+| Engine synced to    | `3fac5b2ad2b07a60ce21a43e4191cf8f86dafcd3` |
 | Engine version      | `v0.1.13`                                  |
 
 "Engine synced to" is the last upstream commit that a sync examined. The next sync starts after it. Commits before it that are not in Bottega are in [Not picked](#not-picked).
@@ -80,7 +80,7 @@ Bottega's migrations are in [apps/server/src/persistence/bottega/](apps/server/s
 
 The server refuses to start when the database records a migration number and an earlier number of the build is missing from it. So a picked commit that adds migration N must come after every commit that adds a lower number. A commit with a higher number waits until each lower number is in Bottega, or until the feature that owns the lower number is refused for good.
 
-Bottega has the upstream migrations up to 122. Builds between the fourth sync and the return of agent feedback had no migration 108 and ran 109 to 111. A database of such a build runs 108 late: `apps/server/src/persistence/bottega/lateUpstreamMigrations.ts` runs it and records it before the upstream sequence checks its ledger. Use that file only for a migration that no other migration depends on.
+Bottega has the upstream migrations up to 126. Builds between the fourth sync and the return of agent feedback had no migration 108 and ran 109 to 111. A database of such a build runs 108 late: `apps/server/src/persistence/bottega/lateUpstreamMigrations.ts` runs it and records it before the upstream sequence checks its ledger. Use that file only for a migration that no other migration depends on.
 
 ## Which names are Bottega's
 
@@ -140,13 +140,14 @@ A picked commit applies by file path. If an inherited file moves or gets a new n
 - Migration 121 (`257baaafe5`) landed only as the schema migration (`121_AgentFeedbackErrorCode.ts`) so upstream migration numbering stays contiguous; all unprompted anonymous agent-feedback reporting, repeat-window deduplication, and MCP tool failure analytics were left out per Bottega's privacy policy.
 - Desktop main-process and dependency changes in the sixth sync's second batch: `9c71170305` (attach saved captures to chat) and `d3293dde7e` (size desktop-hosted tabs for watching clients) modify `apps/desktop/src/`; `a269a67418` upgrades `@cursor/sdk` from 1.5.2 to 1.5.3 (mobile native Expo/Clerk bumps landed on `main` via `6848b5e71b` and `45b6979489`); `b7635d253c` updates `patches/@effect__platform-node-shared@4.1.6.patch`. No mobile native code or native dependencies changed in this batch.
 - The sixth sync's 2026-11-30 client pass picked 157 active client-only commits (140 auto-picked minus 4 reverted for product review, plus 21 hand-picked into Bottega's design), leaving 7 UI/appearance changes on the review page (`5dc6f2eafd`, `d04a016b11`, `08ea385f08`, `313b7a55f1`, `6993471505`, `9b8873a986`, `b09e680eeb`), 4 skipped for Bottega's own design or brand assets (`301dd13d5c`, `082b7b96bf`, `68cf22b5f4`, `28f0c938cd`), and 2 Polish-only catalog commits left out (`f459c51d65`, `809d6dd137`). Two commits touch desktop main-process or installer code and reach desktop users with the next desktop build: `3ab57d0b99` (`apps/desktop/src/electron/ElectronMenu.ts`, `apps/desktop/src/window/DesktopWindow.ts`) and `62adefa2c3` (`apps/desktop/resources/installer.nsh`, `patches/app-builder-lib@26.16.1.patch`, `pnpm-lock.yaml`). No mobile native code or native dependencies changed in this client pass.
+- Desktop main-process, mobile package, and dependency changes in the seventh engine sync (`2bc37d9718..3fac5b2ad2`, 296 engine commits across three daily batches): `b4b58d231c` moves web, mobile, and desktop i18n to General Translation v12 (`gt-react`, `gt-react-native`, `gt-node`, `@generaltranslation/*`), drops the four GT patches, and updates `apps/desktop/src/app/DesktopHomeOwner.ts` and `apps/mobile/package.json` (no iOS/Android native Kotlin/Swift code changed; reaches desktop with the next desktop build and mobile with the next store build); `42dbf4debc` upgrades Effect to 4.2.0 and moves the three Effect patches to `@4.2.0` (`63130cf701` and `0c459f62a0` also update `@effect/platform-node-shared`); `185e145d81` (Turkish dotted-I key matching) and `c764f20bf0` (POSIX PATH CLI fallback) touch `apps/desktop/src/` and reach desktop users with the next desktop build. `scripts/package.json` adds `@t3tools/provider-testing: workspace:*` so the 12 newly picked scenarios importing `@t3tools/provider-testing/fakeCli` typecheck cleanly.
 - On this macOS machine these tests fail on `main` before the sync too: three bulk-checkpoint cases in `apps/server/src/vcs/GitVcsDriver.test.ts`, one in `GitVcsDriverCore.test.ts`, one in `packages/shared/src/shell.test.ts`. `apps/server/src/watchDirectoryReplacements.test.ts` has a new upstream case with live timing that fails here. Same machine class in the sixth sync, each failing byte-identically in pure upstream at `3d2fde2de1` on this machine: `apps/server/src/process/externalLauncher.test.ts` has three launcher-detection cases that fail because this machine has VS Code and Antigravity installed (`keeps the macOS VS Code Insiders bundle out of stable VS Code`, `opens the Linux and Windows Kiro IDE launchers without ide`, `does not report the agy CLI as the Antigravity IDE on darwin`); `packages/shared/src/Net.test.ts` has two `findAvailablePort` cases on live LAN listeners (wildcard hosts `0.0.0.0` and the empty host). Same machine class in the sixth sync's second batch, each failing identically in pure upstream at `2bc37d9718` on this machine: `apps/server/src/preview/ServerBrowser.test.ts` (10 recording cases requiring `Uint8Array.fromBase64`), `apps/server/src/orchestration-v2/ProjectionStore.test.ts` (1 case) and `apps/server/src/orchestration-v2/Orchestrator.control-reads.test.ts` (2 cases requiring `node:sqlite` `statement.stat()`) because this machine runs Node 24.21.0 while `package.json` requires Node 26.13.1; `apps/server/src/provider/AntigravityInstallation.test.ts` (`explains that the linux-arm64 runtime needs 4 KiB pages when it aborts on a 16 KiB kernel`) fails 4/5 warm runs identically in pure upstream. Same machine class since the fifth sync: `ProjectSetupScriptRunner.test.ts` expects a syntax error's exit code 2, but a zsh login shell exits 1; `environmentTheme.test.ts` has a probe case on live timing; `packages/shared/src/threadLinks.test.ts` hits the stack-depth limit of `unist-util-visit-parents` in its deeply nested quotes case. Linux CI has not run this branch yet. `apps/web/src/components/ChatView.queuedEdit.browser.test.tsx` fails before the chat lane too (at `814252f77d`): the `/usage-limits` slash option never shows.
 
 ## Not picked
 
 Every upstream commit between the baseline and "Engine synced to" that changes `apps/server`, `packages/*`, or `infra/` and is not in Bottega is in this section. A later sync must read it first: a fix that builds on one of these commits does not apply until that commit is picked.
 
-Not listed one by one: 27 commits that change only the clients and wait for a product decision or are already settled (29 total in `status` including 2 refused), and 73 that change only documents, CI, the marketing site, or development scripts.
+Not listed one by one: 346 commits that change only the clients and wait for the client lanes or are already settled (348 total in `status` including 2 refused), and 89 that change only documents, CI, the marketing site, or development scripts.
 
 The `status` tool counts a pick by its cherry-pick line. So three picks that were later reverted still count as in Bottega: `ceb3d4584c`, `0276302ba7` and `34d3f155b9`; each has a row under [Parts left out](#parts-left-out). (`7e629f3963` was re-picked after `3571f28cca` landed `observeContent`. `f822f02f66`, `d04a016b11`, `313b7a55f1`, `6993471505` and `9b8873a986` are in again: each had its revert reverted.)
 
@@ -161,6 +162,7 @@ The `status` tool counts a pick by its cherry-pick line. So three picks that wer
 | `6b3899f224` | fix(server): analytics report custom models as custom:<provider>, not their names (#42465) |
 | `f0769f330d` | fix(server): drop PostHog naming from telemetry (#43099)                                   |
 | `5b1934d052` | fix(server): usage events report a WSL distro's family, not its name (#43543)              |
+| `b3f84fd0a9` | fix(server): MCP tool analytics name invalid params and cancelled calls (#47238)           |
 
 `packages/shared/src/telemetryId.ts` is in Bottega again as a plain hash helper, because the relay hashes the account id of an Android push with it (`8dbfe3cdf4`). No report uses it.
 
@@ -300,6 +302,15 @@ These commits are in Bottega, but one part of each is not, because that part bel
 | `179a2c6bcc`, `179e6c3e51` | Left out the `0276302ba7` badge-Enter browser test case from `ComposerStashMenu.browser.test.tsx`; Bottega keeps Enter on the stash badge native (`0276302ba7`). | Bottega's stash menu |
 | `62adefa2c3` | Kept Bottega's `'Bottega (Alpha)'`, `'Bottega (Beta)'` and `'Bottega (Nightly)'` process names in `apps/desktop/resources/installer.nsh`. | Bottega brand |
 | `5dc6f2eafd` | The mobile part (`apps/mobile/src/features/threads/thread-list-v2-items.tsx`): Bottega's mobile thread rows do not render issue badges, because the mobile part of `3952ee33ec` was left out. Web fixed and customized lane rows are in. | `3952ee33ec` (mobile part) |
+| `47e9e6bf71` | Neighbouring HTML-comment test assertions in `apps/web/src/markdown/wordsHast.test.ts`; the BOM test cases of `47e9e6bf71` are in. | Unpicked client-only commit |
+| `86d1ea67ba` | Upstream's scenario assertion in `scripts/scenarios/cleanup-skips-dangling-log-symlink.e2e.ts` (kept Bottega's cleanup assertion). | Bottega's cleanup scenario |
+| `c4d445b8c2` | `apps/web/src/components/sidebar/SidebarUpdatePill.tsx` and `SidebarUpdatePill.browser.test.tsx`: Bottega uses `SoftwareUpdatesDialog`, which already stays open while `updatesOpen`. `UpdateEverythingDialog.tsx` is in. | Bottega's `SoftwareUpdatesDialog` |
+| `d089b47919` | `docs/user/composer.md`. | Inherited docs Bottega deleted |
+| `b4b58d231c` | The TanStack Source hint in `packages/client-runtime/src/sourceControl/contractLabels.ts`, the `@vitest/browser@5.1.1` patch in `pnpm-workspace.yaml`, and upstream UI changes in 173 Bottega-edited web/mobile files (kept Bottega layouts and migrated all GT calls to v12; all 30 translation catalogs migrated with 0 lost translations). | Refused TanStack Source, unpicked `@vitest/browser` patch, and Bottega's own design |
+| `cb1ea9a213` | `docs/user/thread-sidebar.md`. | Inherited docs Bottega deleted |
+| `337735ac26` | Upstream's `writeFakeCli` helper in `scripts/scenarios/start-app.ts` (kept Bottega's `#!/bin/sh` cursor shim and applied the atomic `.tmp` + `mv` write directly). | `39a8d1f33e` (unpicked scripts commit) |
+| `250aaf8158` | The deleted `apps/web/src/components/chat/WorktreeRepositoriesControl.browser.test.tsx` (the `refresh()` fix in `WorktreeRepositoriesControl.tsx` is in). | Deleted browser test |
+| `42dbf4debc` | The `withToolAnalytics` update in `apps/server/src/mcp/McpHttpServer.ts` (kept `withToolAnalytics` deleted) and the `@vitest/browser@5.1.1` patch in `pnpm-workspace.yaml`. | Deleted reporting code and unpicked `@vitest/browser` patch |
 
 ### Features that Bottega changed
 
@@ -398,6 +409,9 @@ The product owner took these features with upstream's UI, to redesign in one pas
 | Read-only composer bar concentric corners (`6993471505`) | Mobile: the read-only composer bar on subagent and linked threads uses a 31px corner radius on iOS and 33px on Android to stay concentric with its inner pill button. |
 | Sidebar footer notice spacing (`9b8873a986`) | Web and desktop: footer notices at the bottom of the sidebar sit 4px above the Settings/Usage icon row (down from 8px), keeping Bottega's inset alignment and 8px spacing between stacked notices. |
 | Remove hover pin button on sidebar cards (`b09e680eeb`) | Web and desktop: hovering or focusing an unpinned sidebar card no longer shows a pin button (and no longer shifts the project name); pinning remains in the thread menu, shortcuts, and drag-to-Pinned, and pinned cards keep the unpin control. |
+| Open projects in Devin Desktop (`b0ba1b7963`) | Web and desktop: adds the `Devin` (`devin`) option and icon to the external editor picker when Devin Desktop is installed. Mobile: adds `Open in Devin` to the thread header overflow menu on iOS when Devin Desktop is available on the host. |
+| Reference other projects as folders in composer (`d089b47919`) | Web and mobile: typing `@` in the composer lists other projects from the same environment as mentionable folders alongside files and threads. |
+| Move threads between projects and recover missing workspace folders (`cb1ea9a213`) | Web and mobile: adds "Move to project…" in the thread menu and command palette, the "Move thread to project" / "Continue without project" dialog (`ThreadWorkspaceDialog`) and mobile sheet (`ThreadWorkspaceSheet`) plus folder picker ("Choose a workspace folder" / "Use folder"), and a "Workspace folder missing" warning banner/card (`MissingWorkspaceWarning` / `MissingWorkspaceCard`) with "Change project folder" / "Choose folder", "Continue without project", and "Check again" actions (disabling send, `/compact`, resume, and queued "Send now" until recovered). |
 
 ## Sync history
 
@@ -412,5 +426,8 @@ The product owner took these features with upstream's UI, to redesign in one pas
 | 5, batch 6 | 2026-11-30 | `63867d1ec8`     | 174    | 20              | 0            | 0 of 0                           |
 | 6, batch 1 | 2026-12-01 | `3d2fde2de1`     | 86     | 9               | 195          | 136 of 269                       |
 | 6, batch 2 | 2026-12-01 | `2bc37d9718`     | 238    | 31              | 13           | 12 of 31                         |
+| 7, batch 1 | 2026-12-03 | `5940790129`     | 47     | 3               | –            | –                                |
+| 7, batch 2 | 2026-12-03 | `dff224df1d`     | 134    | 16              | –            | –                                |
+| 7, batch 3 | 2026-12-03 | `3fac5b2ad2`     | 115    | 8               | 2            | 1 of 1                           |
 
 The batch 5 row is measured with `node scripts/bottega-sync.ts surface` against the commits still unpicked at its closing (the surface the sixth sync meets). The earlier rows were recorded before this measurement rule and are not recomputed. The batch 6 row reads 0 of 0: upstream was not fetched after `63867d1ec8`.

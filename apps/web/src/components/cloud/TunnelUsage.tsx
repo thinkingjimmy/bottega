@@ -24,25 +24,14 @@ export function tunnelUpgradeCopy(
   switch (upgrade) {
     case "link":
       return resolve(
-        msg("Link Bottega account Pro for up to {pro} tunnels, or Premier for up to {premier}.", {
-          pro,
-          premier,
-        }),
+        msg`Link Bottega account Pro for up to ${{ pro }} tunnels, or Premier for up to ${{ premier }}.`,
       );
     case "pro":
       return resolve(
-        msg(
-          "Upgrade to Bottega account Pro for up to {pro} tunnels, or Premier for up to {premier}.",
-          {
-            pro,
-            premier,
-          },
-        ),
+        msg`Upgrade to Bottega account Pro for up to ${{ pro }} tunnels, or Premier for up to ${{ premier }}.`,
       );
     case "premier":
-      return resolve(
-        msg("Upgrade to Bottega account Premier for up to {premier} tunnels.", { premier }),
-      );
+      return resolve(msg`Upgrade to Bottega account Premier for up to ${{ premier }} tunnels.`);
   }
 }
 
@@ -77,13 +66,13 @@ export function TunnelUsageMeter({
     <div className={cn("flex max-w-sm flex-col gap-1.5", className)}>
       <div className="flex items-baseline justify-between gap-3 text-xs">
         <span className={cn("tabular-nums", full ? "text-warning-foreground" : "text-foreground")}>
-          {gt("{used} of {limit} tunnels in use", { used, limit })}
+          {gt`${{ used }} of ${{ limit }} tunnels in use`}
         </span>
         {action}
       </div>
       <div
         role="meter"
-        aria-label={gt("Bottega Connect tunnels in use")}
+        aria-label={gt`Bottega Connect tunnels in use`}
         aria-valuemin={0}
         aria-valuemax={limit}
         aria-valuenow={used}
@@ -145,14 +134,10 @@ export function TunnelLimitAlert({
       </AlertTitle>
       <AlertDescription>
         {upgrade === "link"
-          ? gt(
-              "Switch to Tailscale or get more tunnels by linking your Bottega subscription (sorry!)",
-            )
+          ? gt`Switch to Tailscale or get more tunnels by linking your Bottega subscription (sorry!)`
           : upgrade
-            ? gt(
-                "Switch to Tailscale or get more tunnels by upgrading your Bottega subscription (sorry!)",
-              )
-            : gt("Remove an environment you no longer use to free a tunnel.")}
+            ? gt`Switch to Tailscale or get more tunnels by upgrading your Bottega subscription (sorry!)`
+            : gt`Remove an environment you no longer use to free a tunnel.`}
       </AlertDescription>
       {action ? <AlertAction>{action}</AlertAction> : null}
     </Alert>

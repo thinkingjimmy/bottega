@@ -107,7 +107,7 @@ export function ComposerSkillMenu({
     <Menu>
       <MenuTrigger
         render={
-          <Button type="button" variant="ghost" size="icon-sm" aria-label={gt("Add to message")} />
+          <Button type="button" variant="ghost" size="icon-sm" aria-label={gt`Add to message`} />
         }
       >
         <PlusIcon aria-hidden className="text-foreground/80" />
@@ -131,13 +131,13 @@ export function ComposerSkillMenu({
         ) : onAttach ? (
           <MenuItem onClick={onAttach}>
             <PaperclipIcon aria-hidden />
-            <MenuItemLabel>{gt("Attach files")}</MenuItemLabel>
+            <MenuItemLabel>{gt`Attach files`}</MenuItemLabel>
           </MenuItem>
         ) : null}
         {onSketch && (
           <MenuItem onClick={onSketch}>
             <PencilIcon aria-hidden />
-            <MenuItemLabel>{gt("Sketch")}</MenuItemLabel>
+            <MenuItemLabel>{gt`Sketch`}</MenuItemLabel>
           </MenuItem>
         )}
         {visibleComposerSkills.length > 0 && (
@@ -146,7 +146,7 @@ export function ComposerSkillMenu({
             <MenuSub>
               <MenuSubTrigger>
                 <PlusIcon aria-hidden />
-                <MenuItemLabel>{gt("Create")}</MenuItemLabel>
+                <MenuItemLabel>{gt`Create`}</MenuItemLabel>
               </MenuSubTrigger>
               <MenuSubPopup align="end" sideOffset={5} className={menuWidth}>
                 {appSkill && renderSkill(appSkill)}
@@ -154,7 +154,7 @@ export function ComposerSkillMenu({
                   <>
                     {appSkill && <MenuSeparator />}
                     <MenuGroup>
-                      <MenuGroupLabel>{gt("Artifact")}</MenuGroupLabel>
+                      <MenuGroupLabel>{gt`Artifact`}</MenuGroupLabel>
                       {artifactSkills.map(renderSkill)}
                     </MenuGroup>
                   </>
@@ -194,7 +194,7 @@ export function BottegaSkillChip({
       {skill ? <ComposerSkillIcon skillId={skill.skillId} /> : null}
       <ContextChipLabel>{label}</ContextChipLabel>
       {remove && (
-        <ContextChipAction aria-label={gt("Remove {label}", { label })} onClick={remove}>
+        <ContextChipAction aria-label={gt`Remove ${{ label }}`} onClick={remove}>
           <XIcon aria-hidden />
         </ContextChipAction>
       )}

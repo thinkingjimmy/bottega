@@ -105,14 +105,14 @@ export const ThreadErrorBanner = memo(function ThreadErrorBanner({
       title={
         chatGptLimit
           ? workspaceLimit
-            ? gt("Your workspace reached its ChatGPT limit")
-            : gt("ChatGPT usage limit reached")
-          : gt("The agent stopped")
+            ? gt`Your workspace reached its ChatGPT limit`
+            : gt`ChatGPT usage limit reached`
+          : gt`The agent stopped`
       }
       description={
         chatGptLimit
           ? workspaceLimit
-            ? gt("Ask your workspace admin for more usage.")
+            ? gt`Ask your workspace admin for more usage.`
             : null
           : summary
       }
@@ -126,7 +126,7 @@ export const ThreadErrorBanner = memo(function ThreadErrorBanner({
           <ChatGptUsageButton variant="outline" size="xs" />
         ) : null
       }
-      dismissLabel={gt("Dismiss error")}
+      dismissLabel={gt`Dismiss error`}
       {...(onDismiss ? { onDismiss } : {})}
     />
   );

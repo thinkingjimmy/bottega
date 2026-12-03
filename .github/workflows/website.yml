@@ -1,4 +1,4 @@
-# [INPUT]: The website and the shared package it imports on main, plus the Cloudflare repository secrets.
+# [INPUT]: The website, shared package, and production web icons on main, plus the Cloudflare repository secrets.
 # [OUTPUT]: The audited static export deployed to the bottega-website Cloudflare Worker.
 # [POS]: Production deployment for www.getbottega.app, separate from the application CI.
 # [PROTOCOL]: Update this header when making changes.
@@ -10,6 +10,7 @@ on:
     branches: [main]
     paths:
       - apps/website/**
+      - assets/prod/t3-black-web-*
       - packages/shared/**
       - .github/workflows/website.yml
   workflow_dispatch:
