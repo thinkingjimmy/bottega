@@ -702,7 +702,7 @@ it.each([
 
     const editor = page.getByTestId("composer-editor");
     await userEvent.click(editor);
-    const url = `https://app.t3.codes/threads/${ENVIRONMENT_ID}/${linked.id}`;
+    const url = `https://app.getbottega.app/threads/${ENVIRONMENT_ID}/${linked.id}`;
     const clipboardData = new DataTransfer();
     clipboardData.setData("text/plain", `See ${url}`);
     clipboardData.setData(
