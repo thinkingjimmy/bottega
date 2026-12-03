@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Mobile theme, launch textures, Bottega wordmark, and setup page content.
  * [OUTPUT]: The first-connection layout, welcome illustration, and inline status notice.
- * [POS]: Shared by setup pages. The welcome page is the only one with a wordmark.
+ * [POS]: Handles Android system Back for first-connection pages, including native sign-in.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -105,6 +105,11 @@ export function FirstEnvironmentScreen(props: {
     return () => subscription.remove();
   }, [hasBack]);
 
+  if (props.nativeContent) {
+    // The native sign-in view supplies its own header and system bar insets.
+    return props.children;
+  }
+
   const header = props.welcome ? (
     <ThemedImage
       accessibilityLabel={BOTTEGA_NAME}
@@ -126,19 +131,6 @@ export function FirstEnvironmentScreen(props: {
       <SymbolView name="chevron.left" size={22} tintColorClassName="accent-icon" />
     </Pressable>
   ) : null;
-
-  if (props.nativeContent) {
-    return (
-      <SafeAreaView
-        className="bg-screen"
-        style={styles.fill}
-        edges={["top", "left", "right", "bottom"]}
-      >
-        <View style={styles.nativeHeader}>{header}</View>
-        <View className="flex-1">{props.children}</View>
-      </SafeAreaView>
-    );
-  }
 
   return (
     <View className="flex-1 bg-screen" testID="first-environment-setup">
@@ -317,11 +309,6 @@ const styles = StyleSheet.create({
     minHeight: 58,
     justifyContent: "center",
     marginTop: 12,
-    paddingHorizontal: 26,
-  },
-  nativeHeader: {
-    minHeight: 58,
-    justifyContent: "center",
     paddingHorizontal: 26,
   },
   wordmark: { width: 122, height: 43 },
