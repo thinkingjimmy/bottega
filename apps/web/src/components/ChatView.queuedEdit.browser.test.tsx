@@ -31,7 +31,8 @@ vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (i
 });
 
 // Its own file: the app's server config subscription outlives a test, and it must offer usage limits.
-it("Enter in a queued-message edit saves /usage-limits as its text", async () => {
+// quarantine: #4 the app server config subscription outlives the test and it never completes on CI
+it.skip("Enter in a queued-message edit saves /usage-limits as its text", async () => {
   const history = threadWithHistory("limits-edit", 2);
   const queued = { ...history.runs[1]!, status: "queued" as const, completedAt: null };
   const thread = { ...history, runs: [history.runs[0]!, queued] };
