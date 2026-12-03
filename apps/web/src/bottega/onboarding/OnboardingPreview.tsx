@@ -1,7 +1,7 @@
 /**
  * [INPUT]: WelcomePage's checked projects and ready agents, ProviderInstanceIcon, formatRelativeTime, the wordmark mask.
  * [OUTPUT]: OnboardingPreview — an inert Bottega window drawn like the current shell, with abstract conversation bars.
- * [POS]: apps/web/src/bottega/onboarding's right half inside OnboardingScene; it shows only the user's real choices.
+ * [POS]: apps/web/src/bottega/onboarding's right half inside OnboardingScene, clear of the 440px setup column; it shows only the user's real choices.
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { ProviderDriverKind } from "@t3tools/contracts";
@@ -92,7 +92,7 @@ export function OnboardingPreview({
     const relative =
       lastActiveAt === null ? null : formatRelativeTime(lastActiveAt, undefined, messages);
     if (relative === null) return "";
-    return relative.suffix === null ? gt("now", { $context: "relative time" }) : relative.value;
+    return relative.suffix === null ? gt({ context: "relative time" })`now` : relative.value;
   };
   const current = agents[0];
   const first = projects[0];
@@ -102,7 +102,7 @@ export function OnboardingPreview({
       {/* Runs off the right and bottom edges; the projects step is a camera move onto the sidebar. */}
       <div
         style={{ transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)" }}
-        className="absolute top-26 left-130 flex h-[max(45rem,calc(100%-4rem))] w-[max(61.25rem,calc(100%-28.75rem))] origin-top-left overflow-hidden rounded-xl bg-sidebar text-xs text-foreground shadow-2xl ring-1 ring-foreground/10 motion-safe:transition-transform motion-safe:duration-900 group-data-[step=projects]/preview:translate-x-10 group-data-[step=projects]/preview:scale-130"
+        className="absolute top-26 left-140 flex h-168 w-182 origin-top-left overflow-hidden rounded-xl bg-sidebar text-xs text-foreground shadow-2xl ring-1 ring-foreground/10 motion-safe:transition-transform motion-safe:duration-900 group-data-[step=projects]/preview:translate-x-4 group-data-[step=projects]/preview:scale-130"
       >
         <aside className="flex w-60 shrink-0 flex-col px-2">
           <div className="flex h-10 items-center gap-4 px-1.5 text-muted-foreground">
@@ -126,15 +126,15 @@ export function OnboardingPreview({
           </div>
           <div className="flex h-7.5 items-center gap-2 px-1.5 text-xs">
             <SquarePenIcon className="size-3.5 text-muted-foreground" />
-            {gt("New thread")}
+            {gt`New thread`}
           </div>
           <div className="flex h-7.5 items-center gap-2 px-1.5 text-xs">
             <LayoutGridIcon className="size-3.5 text-muted-foreground" />
-            {gt("Apps")}
+            {gt`Apps`}
           </div>
           <div className="mt-2.5 flex min-h-0 flex-1 flex-col gap-0.5 overflow-hidden">
             {projects.length === 0 ? (
-              <p className="py-4 text-center text-muted-foreground">{gt("No projects yet")}</p>
+              <p className="py-4 text-center text-muted-foreground">{gt`No projects yet`}</p>
             ) : null}
             {projects.map((project, index) => (
               <div
@@ -204,7 +204,7 @@ export function OnboardingPreview({
                   />
                   <span className="min-w-0 flex-1 truncate">{agent.name}</span>
                   <span className="text-2xs text-success-foreground">
-                    {gt("Ready", { $context: "agent status" })}
+                    {gt({ context: "agent status" })`Ready`}
                   </span>
                   {index === 0 ? <CheckIcon className="size-3" /> : null}
                 </div>
@@ -212,11 +212,11 @@ export function OnboardingPreview({
               {agents.length > 0 ? <div className="mx-0.5 my-1 h-px bg-border" /> : null}
               <div className="flex h-8 items-center gap-2 px-2 text-xs text-muted-foreground">
                 <PlusIcon className="size-3.5" />
-                {gt("Add more agents")}
+                {gt`Add more agents`}
               </div>
             </div>
             <p className="px-3.5 pt-3 pb-1.5 text-xs text-muted-foreground">
-              {gt("Ask anything. @ files, $ skills, / commands")}
+              {gt`Ask anything. @ files, $ skills, / commands`}
             </p>
             <div className="flex items-center gap-1 px-2 pb-2 text-muted-foreground">
               <PlusIcon className="mx-1.5 size-3.5" />
@@ -240,7 +240,7 @@ export function OnboardingPreview({
           </div>
           <div className="flex max-w-130 items-center gap-1.5 px-5.5 pb-3 text-2xs text-muted-foreground">
             <FolderIcon className="size-3" />
-            {gt("Current checkout")}
+            {gt`Current checkout`}
           </div>
         </div>
       </div>

@@ -34,8 +34,8 @@ function SidebarDeveloperApp({
 
   const pullRequests = entry === "pull-requests";
   const label = pullRequests
-    ? gt("Pull requests")
-    : gt("Issues", { $context: "sidebar link to the list of issues" });
+    ? gt`Pull requests`
+    : gt({ context: "sidebar link to the list of issues" })`Issues`;
   const Icon = pullRequests ? PullRequestGlyph.pullRequest : IssueGlyph.issue;
   const link = developerAppLinks[entry];
 

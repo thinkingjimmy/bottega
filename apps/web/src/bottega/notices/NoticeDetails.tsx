@@ -25,18 +25,18 @@ export function NoticeDetails({ text }: { readonly text: string }) {
           />
         }
       >
-        {gt("Details", { $context: "link, shows the full error message" })}
+        {gt({ context: "link, shows the full error message" })`Details`}
       </PopoverTrigger>
       <PopoverPopup side="bottom" align="start" width="lg" padding="compact">
         <div className="flex items-center justify-between gap-2 pb-1.5 text-xs text-muted-foreground">
-          <span>{gt("Full message")}</span>
+          <span>{gt`Full message`}</span>
           <Button
             size="xs"
             variant="ghost-muted"
             className="-mr-2"
             onClick={() => copyToClipboard(text)}
           >
-            {isCopied ? gt("Copied") : gt("Copy", { $context: "verb, copies the error message" })}
+            {isCopied ? gt`Copied` : gt({ context: "verb, copies the error message" })`Copy`}
           </Button>
         </div>
         <pre className="max-h-56 overflow-auto font-mono text-2xs leading-relaxed whitespace-pre-wrap wrap-anywhere text-foreground">

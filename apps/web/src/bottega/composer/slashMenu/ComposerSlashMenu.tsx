@@ -32,7 +32,7 @@ export function ComposerSlashMenu(props: {
   const tallestList = useRef({ total: 0, height: 0 });
   const { category, groups, shownGroups } = props.view;
   const tabs = [
-    { id: "all" as const, label: gt("All"), count: groups.reduce((n, g) => n + g.items.length, 0) },
+    { id: "all" as const, label: gt`All`, count: groups.reduce((n, g) => n + g.items.length, 0) },
     ...groups.map(({ id, items }) => ({
       id,
       label: composerSlashGroupLabel(id, props.providerName, m),
@@ -75,7 +75,7 @@ export function ComposerSlashMenu(props: {
         <div
           ref={tabsRef}
           role="group"
-          aria-label={gt("Command categories")}
+          aria-label={gt`Command categories`}
           className="flex min-w-0 items-center overflow-x-auto [scrollbar-width:none]"
         >
           {tabs.map(({ id, label, count }) => (
@@ -96,7 +96,7 @@ export function ComposerSlashMenu(props: {
         {props.presentation === "popover" ? (
           <span className="ms-auto inline-flex h-8 shrink-0 items-center gap-1.5 self-end pe-1 text-muted-foreground text-xs @max-[520px]/slash-menu:hidden">
             <Kbd variant="outline">Tab</Kbd>
-            {gt("Switch category")}
+            {gt`Switch category`}
           </span>
         ) : null}
       </div>

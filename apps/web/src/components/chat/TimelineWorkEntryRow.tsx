@@ -22,6 +22,7 @@ import {
   getQuestionAnswerPreview,
   getQuestionTextPreview,
   hasQuestionAnswer,
+  userInputRequestQuestions,
 } from "@t3tools/client-runtime/work-log/user-input";
 import { type EnvironmentId, type ThreadId } from "@t3tools/contracts";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
@@ -41,8 +42,8 @@ import {
   turnItemNeedsDetailFetch,
 } from "@t3tools/client-runtime/work-log/item-detail";
 import { claudeSkillInvocation } from "@t3tools/shared/toolActivity";
-import { msg, T, useGT, useMessages, Var } from "gt-react";
-import { memo, use, useLayoutEffect, useRef, useState } from "react";
+import { msg, T, useGT, useMessages, Var, select, part } from "gt-react";
+import { memo, use, useState } from "react";
 import { observeResize } from "../../lib/observeResize";
 import {
   workEntryDisplayIndicatesToolFailure,
@@ -173,10 +174,7 @@ export function threadReadLabel(
     ...target,
     status,
     text: resolve(
-      msg(
-        "{status, select, inProgress {Reading thread “{title}”} completed {Read thread “{title}”} failed {Failed to read thread “{title}”} declined {Declined to read thread “{title}”} stopped {Stopped reading thread “{title}”} other {Reading thread “{title}”}}",
-        { status, title: target.title },
-      ),
+      msg`${select({ status }, { inProgress: part`Reading thread “${{ title: target.title }}”`, completed: part`Read thread “${{ title: target.title }}”`, failed: part`Failed to read thread “${{ title: target.title }}”`, declined: part`Declined to read thread “${{ title: target.title }}”`, stopped: part`Stopped reading thread “${{ title: target.title }}”`, other: part`Reading thread “${{ title: target.title }}”` })}`,
     ),
   };
 }
@@ -401,8 +399,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   const isReasoning = workEntry.itemType === "reasoning";
   const reasoningLabel = isReasoning
     ? workEntry.toolLifecycleStatus === "inProgress"
-      ? gt("Thinking")
-      : gt("Thought")
+      ? gt`Thinking`
+      : gt`Thought`
     : null;
   const questionHeading = workEntry.questionAnswer
     ? getQuestionTextPreview(workEntry.questionAnswer)
@@ -411,16 +409,12 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     (expanded ? reasoningLabel : null) ??
     (questionHeading || (displayLabel ?? workEntryDisplayLabel(workEntry, workspaceRoot, m)));
   const labelOnly = item !== undefined && inspectorRepeatsLabel(item, previewText);
-  const labelRef = useRef<HTMLSpanElement>(null);
   const [labelCutOff, setLabelCutOff] = useState(false);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- only layout knows whether the collapsed label fits
-  useLayoutEffect(() => {
-    const label = labelRef.current;
+  // bottega: Adding the disclosure button replaces the label node, so its observer follows the ref.
+  const labelRef = (label: HTMLSpanElement | null) => {
     if (!label || !labelOnly || expanded || !previewText) return;
-    const measure = () => setLabelCutOff(label.scrollWidth > label.clientWidth);
-    measure();
-    return observeResize(label, measure);
-  }, [labelOnly, expanded, previewText]);
+    return observeResize(label, () => setLabelCutOff(label.scrollWidth > label.clientWidth));
+  };
   const wrapLabel = expanded && labelOnly;
   // bottega: Keep each tagged notice at its existing position in the work log.
   if (projected && isWorkLogNotice(projected.item)) {
@@ -456,7 +450,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
 
   const answerPreview =
     workEntry.questionAnswer && hasQuestionAnswer(workEntry.questionAnswer)
-      ? getQuestionAnswerPreview(workEntry.questionAnswer)
+      ? getQuestionAnswerPreview(
+          workEntry.questionAnswer,
+          userInputRequestQuestions(workEntry.structuredPayload),
+        )
       : null;
   const viewedImagePath = workEntryViewedImagePath(workEntry);
   const payload = workEntry.structuredPayload;
@@ -547,7 +544,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     .filter(Boolean)
     .join(": ");
   const accessibleDisplayText = showFailedIndicator
-    ? gt("{label}, tool call failed", { label: accessiblePreview })
+    ? gt`${{ label: accessiblePreview }}, tool call failed`
     : accessiblePreview;
   return (
     <WorkLogRow
@@ -569,7 +566,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
         <span
           className={iconWrapperClass}
           role={showFailedIndicator ? "img" : undefined}
-          aria-label={showFailedIndicator ? gt("Tool call failed") : undefined}
+          aria-label={showFailedIndicator ? gt`Tool call failed` : undefined}
         >
           <ToolActivityIconView
             icon={entryToolIcon}
@@ -650,8 +647,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
               className="shrink-0 rounded-sm text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               aria-label={
                 createdThread.title != null
-                  ? gt("Open {title}", { title: createdThread.title })
-                  : gt("Open created thread")
+                  ? gt`Open ${{ title: createdThread.title }}`
+                  : gt`Open created thread`
               }
               onClick={() => ctx.onOpenThread(createdThread.targetThreadId)}
             >

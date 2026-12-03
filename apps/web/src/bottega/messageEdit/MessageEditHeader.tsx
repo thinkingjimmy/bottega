@@ -16,7 +16,7 @@ export function MessageEditHeader({
   readonly onCancel: () => void;
 }) {
   const gt = useGT();
-  const cancelLabel = gt("Cancel editing");
+  const cancelLabel = gt`Cancel editing`;
   return (
     <div
       className="flex min-h-9 items-center justify-between gap-2 rounded-t-2xl border-(--chat-composer-outline) border-b bg-muted px-3.5 text-muted-foreground group-has-[>[data-composer-notice-strips]]:rounded-t-none pointer-coarse:min-h-11"
@@ -24,7 +24,7 @@ export function MessageEditHeader({
     >
       <span className="flex min-w-0 items-center gap-2 text-xs font-semibold">
         <PencilIcon className="size-3.5 shrink-0" aria-hidden="true" />
-        {gt("Edit message")}
+        {gt`Edit message`}
       </span>
       <Button
         type="button"

@@ -65,10 +65,10 @@ export function SidebarRowStylePicker({
 
   const presetOptions: ReadonlyArray<{ readonly id: SidebarRowPresetId; readonly label: string }> =
     [
-      { id: "default", label: gt("Default", { $context: "sidebar thread row preset" }) },
-      { id: "compact", label: gt("Compact", { $context: "sidebar thread row preset" }) },
-      { id: "developer", label: gt("Dev", { $context: "sidebar thread row developer preset" }) },
-      { id: "minimal", label: gt("Minimal", { $context: "sidebar thread row preset" }) },
+      { id: "default", label: gt({ context: "sidebar thread row preset" })`Default` },
+      { id: "compact", label: gt({ context: "sidebar thread row preset" })`Compact` },
+      { id: "developer", label: gt({ context: "sidebar thread row developer preset" })`Dev` },
+      { id: "minimal", label: gt({ context: "sidebar thread row preset" })`Minimal` },
     ];
 
   const customSelected = activeChoice === "custom";
@@ -76,7 +76,7 @@ export function SidebarRowStylePicker({
   return (
     <div
       role="radiogroup"
-      aria-label={gt("Sidebar thread rows")}
+      aria-label={gt`Sidebar thread rows`}
       className="grid grid-cols-2 gap-1.5 @min-[25rem]/sidebar-row:grid-cols-5"
     >
       {presetOptions.map((option) => {
@@ -114,7 +114,7 @@ export function SidebarRowStylePicker({
       >
         <SlidersHorizontalIcon aria-hidden className="size-3.5 shrink-0" />
         <span className="truncate">
-          {gt("Custom", { $context: "sidebar thread row custom layout button" })}
+          {gt({ context: "sidebar thread row custom layout button" })`Custom`}
         </span>
         <ChevronRightIcon
           aria-hidden

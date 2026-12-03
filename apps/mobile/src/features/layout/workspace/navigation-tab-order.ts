@@ -7,7 +7,7 @@
 
 // bottega: Apply the shared feature policy to mobile entry points.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
-import { msg } from "gt-react-native";
+import { msg, type Msg } from "gt-react-native";
 
 // bottega: Usage is a Settings page on mobile as it is on desktop.
 export const NAVIGATION_TAB_ORDER = ["threads", "pullRequests", "issues"] as const;
@@ -37,11 +37,11 @@ export function navigationCustomizationAvailable(
   return registeredSections > 4;
 }
 
-export const NAVIGATION_TAB_LABELS: Readonly<Record<NavigationTab, string>> = {
-  threads: msg("Threads", { $context: "navigation tab, list of chat threads" }),
-  pullRequests: msg("Pulls", { $context: "navigation tab, pull requests" }),
-  issues: msg("Issues", { $context: "navigation tab, issues from an issue tracker" }),
-  workflows: msg("Workflows", { $context: "navigation tab, durable workflow runs" }),
+export const NAVIGATION_TAB_LABELS: Readonly<Record<NavigationTab, string | Msg>> = {
+  threads: msg({ context: "navigation tab, list of chat threads" })`Threads`,
+  pullRequests: msg({ context: "navigation tab, pull requests" })`Pulls`,
+  issues: msg({ context: "navigation tab, issues from an issue tracker" })`Issues`,
+  workflows: msg({ context: "navigation tab, durable workflow runs" })`Workflows`,
 };
 
 function isNavigationTab(value: unknown): value is NavigationTab {

@@ -120,7 +120,7 @@ function ConnectComputerPicker({
       if (!isAtomCommandInterrupted(result)) {
         setError(
           thrownErrorMessage(squashAtomCommandFailure(result), m) ??
-            gt("Could not connect environment"),
+            gt`Could not connect environment`,
         );
       }
       setConnecting(null);
@@ -149,13 +149,13 @@ function ConnectComputerPicker({
                     )}
                   />
                   {availability === "online"
-                    ? gt("Online")
+                    ? gt`Online`
                     : availability === "checking"
-                      ? gt("Checking…")
-                      : gt("Offline")}
+                      ? gt`Checking…`
+                      : gt`Offline`}
                 </span>
                 {alreadyConnected ? (
-                  <span className="text-xs text-muted-foreground">{gt("Connected")}</span>
+                  <span className="text-xs text-muted-foreground">{gt`Connected`}</span>
                 ) : (
                   <Button
                     variant="outline"
@@ -169,8 +169,8 @@ function ConnectComputerPicker({
                     onClick={() => void connect(environment)}
                   >
                     {connecting === environment.environmentId && !selected?.connection.error
-                      ? gt("Connecting…")
-                      : gt("Connect")}
+                      ? gt`Connecting…`
+                      : gt`Connect`}
                   </Button>
                 )}
               </li>
@@ -297,9 +297,9 @@ export function AccessOnboarding({
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   // No environment means the hosted web app: nothing here can be controlled, only other computers.
   const hosted = host.environmentId === null;
-  const computerName = host.environment?.label ?? gt("this computer");
+  const computerName = host.environment?.label ?? gt`this computer`;
   const desktopHere = Boolean(window.desktopBridge) && !remote;
-  const target = desktopHere ? gt("this computer") : computerName;
+  const target = desktopHere ? gt`this computer` : computerName;
   const accountAvailable = account.signInStatus !== "unavailable";
   const incomingBlocked = Boolean(host.pairingDenial);
   const {
@@ -335,11 +335,9 @@ export function AccessOnboarding({
         disabled={account.busy}
         onClick={() =>
           setConfirmation({
-            title: gt("Sign out of your Bottega account?"),
-            description: gt(
-              "Devices connected through your account will disconnect, and other computers on the account will no longer appear here. Wi-Fi connections stay available.",
-            ),
-            action: gt("Sign out"),
+            title: gt`Sign out of your Bottega account?`,
+            description: gt`Devices connected through your account will disconnect, and other computers on the account will no longer appear here. Wi-Fi connections stay available.`,
+            action: gt`Sign out`,
             run: account.signOut,
           })
         }
@@ -380,44 +378,42 @@ export function AccessOnboarding({
 
   const heading = hosted
     ? [
-        gt("Connect your computer"),
-        gt(
-          "The web app itself can’t be controlled. Sign in, then choose a computer on your account to control.",
-        ),
+        gt`Connect your computer`,
+        gt`The web app itself can’t be controlled. Sign in, then choose a computer on your account to control.`,
       ]
     : phone
       ? [
-          gt("Keep using {computer} from your phone", { computer: target }),
-          gt("See what agents are doing, reply to them, and start new tasks. About a minute."),
+          gt`Keep using ${{ computer: target }} from your phone`,
+          gt`See what agents are doing, reply to them, and start new tasks. About a minute.`,
         ]
       : outbound
         ? [
-            gt("Control another computer from here"),
-            gt("Once connected, that computer appears in the sidebar."),
+            gt`Control another computer from here`,
+            gt`Once connected, that computer appears in the sidebar.`,
           ]
         : [
-            gt("Let another computer control {computer}", { computer: target }),
-            gt("Use the projects, terminals, and agents here from another computer."),
+            gt`Let another computer control ${{ computer: target }}`,
+            gt`Use the projects, terminals, and agents here from another computer.`,
           ];
 
   const goals = [
     {
       goal: "phone",
       icon: <SmartphoneIcon />,
-      title: gt("Control from your phone"),
-      detail: gt("Most common"),
+      title: gt`Control from your phone`,
+      detail: gt`Most common`,
     },
     {
       goal: "allow-computer",
       icon: <LaptopIcon />,
-      title: gt("Let another computer control"),
-      detail: gt("Desktop app or web"),
+      title: gt`Let another computer control`,
+      detail: gt`Desktop app or web`,
     },
     {
       goal: "control-computer",
       icon: <MonitorIcon />,
-      title: gt("Control another computer"),
-      detail: gt("Starting from this computer"),
+      title: gt`Control another computer`,
+      detail: gt`Starting from this computer`,
     },
   ] as const;
   const goalBlocked = (option: AccessGoal) =>
@@ -431,11 +427,9 @@ export function AccessOnboarding({
           <StepNotice
             icon={<TriangleAlertIcon />}
             tone="warning"
-            title={gt("Your account has no free computer slot")}
+            title={gt`Your account has no free computer slot`}
           >
-            {gt(
-              "Remove a computer you no longer use from your account, or use the same Wi-Fi this time.",
-            )}
+            {gt`Remove a computer you no longer use from your account, or use the same Wi-Fi this time.`}
           </StepNotice>
           <div className="flex flex-wrap gap-2">
             {account.manage ? (
@@ -453,28 +447,17 @@ export function AccessOnboarding({
       );
     if (account.signedIn && !forOutbound)
       return account.hostDenial ? (
-        <StepNotice
-          icon={<InfoIcon />}
-          title={gt("Turn it on from {computer}", { computer: computerName })}
-        >
+        <StepNotice icon={<InfoIcon />} title={gt`Turn it on from ${{ computer: computerName }}`}>
           {account.hostDenial}
         </StepNotice>
       ) : (
         <>
           <p className="text-muted-foreground">
-            {gt(
-              "You’re signed in as {account}. One more step: let {computer} join the account so your other devices can find it.",
-              {
-                account: account.email ?? account.name ?? "Bottega",
-                computer: target,
-              },
-            )}
+            {gt`You’re signed in as ${{ account: account.email ?? account.name ?? "Bottega" }}. One more step: let ${{ computer: target }} join the account so your other devices can find it.`}
           </p>
           <div>
             <Button size="lg" disabled={account.busy} onClick={() => account.activate(true)}>
-              {account.busy
-                ? gt("Connecting…")
-                : gt("Let {computer} join the account", { computer: target })}
+              {account.busy ? gt`Connecting…` : gt`Let ${{ computer: target }} join the account`}
             </Button>
           </div>
           {account.error ? (
@@ -488,15 +471,8 @@ export function AccessOnboarding({
       <>
         <p className="text-muted-foreground">
           {forOutbound
-            ? gt(
-                "Sign in with the same account as that computer to see it here. An account is created if you don’t have one.",
-              )
-            : gt(
-                "{computer} joins your Bottega account, and devices signed in to the same account can find it from any network. An account is created if you don’t have one.",
-                {
-                  computer: target,
-                },
-              )}
+            ? gt`Sign in with the same account as that computer to see it here. An account is created if you don’t have one.`
+            : gt`${{ computer: target }} joins your Bottega account, and devices signed in to the same account can find it from any network. An account is created if you don’t have one.`}
         </p>
         <SharingSignIn linkHost={!forOutbound && !remote && !account.hostDenial} showProviders />
         {account.error ? (
@@ -511,7 +487,7 @@ export function AccessOnboarding({
     if (method === "connect") {
       steps.push({
         id: "sign-in",
-        title: account.signedIn ? gt("Bottega account") : gt("Sign in or sign up for Bottega"),
+        title: account.signedIn ? gt`Bottega account` : gt`Sign in or sign up for Bottega`,
         state: account.signedIn ? "done" : "current",
         summary: account.email ?? account.name ?? undefined,
         aside: accountStepAside,
@@ -519,7 +495,7 @@ export function AccessOnboarding({
       });
       steps.push({
         id: "choose",
-        title: gt("Choose a computer"),
+        title: gt`Choose a computer`,
         state: account.signedIn ? "current" : "todo",
         content: (
           <ConnectComputerPicker
@@ -532,7 +508,7 @@ export function AccessOnboarding({
     } else {
       steps.push({
         id: "other-wifi",
-        title: gt("Turn on same Wi-Fi access on that computer"),
+        title: gt`Turn on same Wi-Fi access on that computer`,
         state: "current",
         aside: toAccount,
         content: (
@@ -547,7 +523,7 @@ export function AccessOnboarding({
       });
       steps.push({
         id: "pair",
-        title: gt("Enter the pairing code it shows"),
+        title: gt`Enter the pairing code it shows`,
         state: "current",
         content: <WifiPairingInput onConnecting={onConnecting} onConnected={onConnected} />,
       });
@@ -562,76 +538,60 @@ export function AccessOnboarding({
     const needsApproval = progress.approval !== null;
     steps.push({
       id: "sign-in",
-      title: account.signedIn ? gt("Bottega account") : gt("Sign in or sign up for Bottega"),
+      title: account.signedIn ? gt`Bottega account` : gt`Sign in or sign up for Bottega`,
       state: progress.signIn,
-      summary: gt("{account} · {computer} has joined", {
-        account: account.email ?? account.name ?? "Bottega",
-        computer: target,
-      }),
+      summary: gt`${{ account: account.email ?? account.name ?? "Bottega" }} · ${{ computer: target }} has joined`,
       aside: accountStepAside,
       content: signInContent(false),
     });
     steps.push({
       id: "other-sign-in",
-      title: phone ? gt("Connect from the Bottega app") : gt("Sign in on the other computer"),
+      title: phone ? gt`Connect from the Bottega app` : gt`Sign in on the other computer`,
       state: progress.otherSignIn,
       summary: request?.connectDeviceRequest
-        ? gt("{device} signed in", {
+        ? gt`${{
             device: connectDeviceName(
               { client: sharingClientMetadata(request.connectDeviceRequest) },
               m,
             ),
-          })
+          }} signed in`
         : undefined,
       content: phone ? (
         <>
           <ol className="grid list-decimal gap-2.5 ps-5 marker:text-muted-foreground">
             <li>
-              <p className="font-medium">{gt("Open the Bottega app on your phone")}</p>
+              <p className="font-medium">{gt`Open the Bottega app on your phone`}</p>
               {storeLinks}
             </li>
             <li>
               <p className="font-medium">
-                {gt("Sign in with {account}", {
-                  account: account.email ?? account.name ?? "Bottega",
-                })}
+                {gt`Sign in with ${{ account: account.email ?? account.name ?? "Bottega" }}`}
               </p>
               <p className="text-muted-foreground">
-                {gt(
-                  "Use the same account as this computer. Already signed in? Open Settings → Environments → +.",
-                )}
+                {gt`Use the same account as this computer. Already signed in? Open Settings → Environments → +.`}
               </p>
             </li>
             <li>
               <p className="font-medium">
-                {gt("Choose {computer}, then tap Connect", {
-                  computer: computerName,
-                })}
+                {gt`Choose ${{ computer: computerName }}, then tap Connect`}
               </p>
             </li>
           </ol>
           <StepWaiting>
             {needsApproval
-              ? gt("Waiting for your phone to connect. This moves on by itself.")
-              : gt("Waiting for your phone to connect. No confirmation needed here.")}
+              ? gt`Waiting for your phone to connect. This moves on by itself.`
+              : gt`Waiting for your phone to connect. No confirmation needed here.`}
           </StepWaiting>
         </>
       ) : (
         <>
           <p className="text-muted-foreground">
-            {gt(
-              "On the other computer, open the Bottega desktop app or {url} in a browser. Sign in with {account}, then choose {computer} in the computer list.",
-              {
-                url: configuredHostedAppUrl().replace(/^https?:\/\//u, ""),
-                account: account.email ?? account.name ?? "Bottega",
-                computer: computerName,
-              },
-            )}
+            {gt`On the other computer, open the Bottega desktop app or ${{ url: configuredHostedAppUrl().replace(/^https?:\/\//u, "") }} in a browser. Sign in with ${{ account: account.email ?? account.name ?? "Bottega" }}, then choose ${{ computer: computerName }} in the computer list.`}
           </p>
           <StepWaiting>
             {needsApproval
-              ? gt("Waiting for the other computer to sign in. This moves on by itself.")
-              : gt("Waiting for the other computer to connect. No confirmation needed here.")}
+              ? gt`Waiting for the other computer to sign in. This moves on by itself.`
+              : gt`Waiting for the other computer to connect. No confirmation needed here.`}
           </StepWaiting>
         </>
       ),
@@ -639,7 +599,7 @@ export function AccessOnboarding({
     if (progress.approval !== null) {
       steps.push({
         id: "approve",
-        title: gt("Confirm here"),
+        title: gt`Confirm here`,
         state: progress.approval,
         content: request ? <ApprovalBlock host={host} request={request} framed={false} /> : null,
       });
@@ -648,17 +608,17 @@ export function AccessOnboarding({
     const on = host.wifiEnabled;
     steps.push({
       id: "wifi",
-      title: gt("Turn on same Wi-Fi access"),
+      title: gt`Turn on same Wi-Fi access`,
       state: on ? "done" : "current",
       summary: host.lanEndpoint ?? undefined,
       aside: host.canChangeWifi || on ? toAccount : null,
       content: host.pairingDenial ? (
-        <StepNotice icon={<LockIcon />} title={gt("Managed by your organization")}>
+        <StepNotice icon={<LockIcon />} title={gt`Managed by your organization`}>
           {host.pairingDenial}
         </StepNotice>
       ) : host.updatingWifi ? (
         <StepWaiting>
-          {gt("Bottega is restarting. This usually takes a few seconds and moves on by itself.")}
+          {gt`Bottega is restarting. This usually takes a few seconds and moves on by itself.`}
         </StepWaiting>
       ) : host.canChangeWifi ? (
         <>
@@ -685,16 +645,8 @@ export function AccessOnboarding({
         </>
       ) : (
         <>
-          <StepNotice
-            icon={<InfoIcon />}
-            title={gt("Turn it on from {computer}", { computer: computerName })}
-          >
-            {gt(
-              "It can’t be turned on from the web app. On {computer}, open Settings → Sharing & access in the desktop app, or run bottega up --lan. This moves on by itself once it’s on.",
-              {
-                computer: computerName,
-              },
-            )}
+          <StepNotice icon={<InfoIcon />} title={gt`Turn it on from ${{ computer: computerName }}`}>
+            {gt`It can’t be turned on from the web app. On ${{ computer: computerName }}, open Settings → Sharing & access in the desktop app, or run bottega up --lan. This moves on by itself once it’s on.`}
           </StepNotice>
           {accountAvailable ? (
             <div>
@@ -708,15 +660,13 @@ export function AccessOnboarding({
     });
     steps.push({
       id: "pair",
-      title: phone
-        ? gt("Scan with your phone")
-        : gt("Enter the pairing code on the other computer"),
+      title: phone ? gt`Scan with your phone` : gt`Enter the pairing code on the other computer`,
       state: on ? "current" : "todo",
       content: (
         <>
           {storeLinks}
           <PermissionChooser
-            subject={phone ? gt("Your phone") : gt("That computer")}
+            subject={phone ? gt`Your phone` : gt`That computer`}
             grant={grant}
             held={host.scopes}
             withName
@@ -747,7 +697,7 @@ export function AccessOnboarding({
       {hosted ? null : (
         <div
           role="group"
-          aria-label={gt("What do you want to do?")}
+          aria-label={gt`What do you want to do?`}
           className="grid gap-2 sm:grid-cols-3"
         >
           {goals.map((option) => (
@@ -758,8 +708,8 @@ export function AccessOnboarding({
               detail={
                 goalBlocked(option.goal)
                   ? incomingBlocked && option.goal !== "control-computer"
-                    ? gt("Blocked by your organization")
-                    : gt("Not available for another computer")
+                    ? gt`Blocked by your organization`
+                    : gt`Not available for another computer`
                   : option.detail
               }
               selected={activeGoal === option.goal}
@@ -770,10 +720,8 @@ export function AccessOnboarding({
         </div>
       )}
       {incomingBlocked && !hosted ? (
-        <StepNotice icon={<LockIcon />} title={gt("Only outgoing connections are allowed")}>
-          {gt(
-            "Your organization doesn’t allow other devices to control this computer. It can still control other computers.",
-          )}
+        <StepNotice icon={<LockIcon />} title={gt`Only outgoing connections are allowed`}>
+          {gt`Your organization doesn’t allow other devices to control this computer. It can still control other computers.`}
         </StepNotice>
       ) : null}
       <StepList steps={steps} />

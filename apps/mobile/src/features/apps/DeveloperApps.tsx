@@ -25,8 +25,8 @@ export function DeveloperApps() {
   const save = useAtomCommand(saveMobilePreferences);
   const ready = AsyncResult.isSuccess(preferences) && !preferences.waiting;
   const entries = [
-    { id: "pullRequests", label: gt("Pull requests") },
-    { id: "issues", label: gt("Issues", { $context: "screen title, list of issues" }) },
+    { id: "pullRequests", label: gt`Pull requests` },
+    { id: "issues", label: gt({ context: "screen title, list of issues" })`Issues` },
   ] as const;
   return (
     <View className="rounded-2xl border border-border px-3">
@@ -36,14 +36,14 @@ export function DeveloperApps() {
         onPress={() => setOpen(!open)}
         className="min-h-12 justify-center"
       >
-        <AppText className="font-t3-semibold text-foreground">{gt("Developer tools")}</AppText>
+        <AppText className="font-t3-semibold text-foreground">{gt`Developer tools`}</AppText>
       </Pressable>
       {open
         ? entries.map(({ id, label }) => (
             <View key={id} className="flex-row flex-wrap items-center justify-between gap-2 pb-2">
               <AppText className="text-foreground">{label}</AppText>
               <Button
-                label={hidden.includes(id) ? gt("Add to navigation") : gt("Remove from navigation")}
+                label={hidden.includes(id) ? gt`Add to navigation` : gt`Remove from navigation`}
                 size="compact"
                 disabled={!ready}
                 onPress={() =>

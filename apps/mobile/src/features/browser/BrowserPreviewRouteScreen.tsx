@@ -70,9 +70,9 @@ function BrowserUnavailableScreen({ onClose }: { readonly onClose: () => void })
       style={{ paddingTop: contentTopInset, paddingBottom: insets.bottom }}
     >
       <SheetHeader
-        title={gt("Browser", { $context: "screen title" })}
+        title={gt({ context: "screen title" })`Browser`}
         onClose={onClose}
-        accessibilityLabel={gt("Close browser")}
+        accessibilityLabel={gt`Close browser`}
       />
     </View>
   );
@@ -166,9 +166,7 @@ export function BrowserPreviewScreen({
                     android: "visibility",
                   }}
                   accessibilityLabel={
-                    pictureInPicture.active
-                      ? gt("Exit picture in picture")
-                      : gt("Picture in picture")
+                    pictureInPicture.active ? gt`Exit picture in picture` : gt`Picture in picture`
                   }
                   onPress={() => streamRef.current?.togglePictureInPicture()}
                 />
@@ -176,7 +174,7 @@ export function BrowserPreviewScreen({
               {tabs.length > 1 ? (
                 <Menu
                   accessible
-                  accessibilityLabel={gt("Tabs", { $context: "browser tabs menu" })}
+                  accessibilityLabel={gt({ context: "browser tabs menu" })`Tabs`}
                   accessibilityRole="button"
                   actions={tabs.map((entry) => ({
                     id: entry.tabId,
@@ -188,7 +186,7 @@ export function BrowserPreviewScreen({
                 >
                   <ControlPill
                     icon="square.on.square"
-                    accessibilityLabel={gt("Tabs", { $context: "browser tabs menu" })}
+                    accessibilityLabel={gt({ context: "browser tabs menu" })`Tabs`}
                   />
                 </Menu>
               ) : null}

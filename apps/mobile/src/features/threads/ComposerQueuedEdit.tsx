@@ -27,9 +27,9 @@ export function ComposerQueuedEditBanner(props: {
         <T>Editing queued message</T>
       </Text>
       <Button
-        label={gt("Cancel")}
+        label={gt`Cancel`}
         tone="text"
-        accessibilityLabel={gt("Cancel editing queued message")}
+        accessibilityLabel={gt`Cancel editing queued message`}
         disabled={props.saving}
         onPress={props.onCancel}
       />
@@ -108,11 +108,11 @@ function QueuedEditAttachmentChip(props: {
       {"editableSketch" in attachment && attachment.editableSketch ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={gt("Edit sketch")}
+          accessibilityLabel={gt`Edit sketch`}
           disabled={props.disabled}
           onPress={() => props.onEditSketch(attachment.id)}
         >
-          <Text className="text-xs text-foreground">{gt("Edit sketch")}</Text>
+          <Text className="text-xs text-foreground">{gt`Edit sketch`}</Text>
         </Pressable>
       ) : (
         <Text className="min-w-0 shrink text-xs text-foreground" numberOfLines={1}>
@@ -121,7 +121,7 @@ function QueuedEditAttachmentChip(props: {
       )}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={gt("Remove {name}", { name: attachment.name })}
+        accessibilityLabel={gt`Remove ${{ name: attachment.name }}`}
         disabled={props.disabled}
         hitSlop={8}
         onPress={() => props.onRemove(attachment.id)}

@@ -61,10 +61,10 @@ export function FirstEnvironmentFlow() {
       if (saved) {
         await attempt();
       } else {
-        setSetupError(gt("Could not save connection setup. Try again."));
+        setSetupError(gt`Could not save connection setup. Try again.`);
       }
     } catch {
-      setSetupError(gt("Could not connect"));
+      setSetupError(gt`Could not connect`);
     }
     operation.current = false;
     setBusy(false);
@@ -75,7 +75,7 @@ export function FirstEnvironmentFlow() {
     void runConnection(async () => {
       const result = await remove(environment.environmentId);
       if (result._tag !== "Success") {
-        setSetupError(gt("Could not cancel the connection. Try again."));
+        setSetupError(gt`Could not cancel the connection. Try again.`);
       }
     });
   };

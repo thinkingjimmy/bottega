@@ -126,53 +126,51 @@ function useVerdictCopy(
   switch (state.verdict.kind) {
     case "error-both":
       return {
-        title: gt("Context and usage critical"),
-        subtitle: gt("Context is near auto-compact and your usage limit is nearly exhausted."),
+        title: gt`Context and usage critical`,
+        subtitle: gt`Context is near auto-compact and your usage limit is nearly exhausted.`,
       };
     case "error-context":
       return {
-        title: gt("Context nearly full"),
-        subtitle: gt("Auto-compact will trigger soon. Compact now or start a new thread."),
+        title: gt`Context nearly full`,
+        subtitle: gt`Auto-compact will trigger soon. Compact now or start a new thread.`,
       };
     case "error-usage":
       return {
-        title: gt("Usage almost exhausted"),
-        subtitle: gt("The most constrained window is nearly empty until it resets."),
+        title: gt`Usage almost exhausted`,
+        subtitle: gt`The most constrained window is nearly empty until it resets.`,
       };
     case "warning-both":
       return {
-        title: gt("Context high and usage low"),
-        subtitle: gt("Consider compacting soon and watch your usage pace."),
+        title: gt`Context high and usage low`,
+        subtitle: gt`Consider compacting soon and watch your usage pace.`,
       };
     case "warning-context":
       return {
-        title: gt("Context is running high"),
+        title: gt`Context is running high`,
         subtitle:
           untilCompact !== null
-            ? gt("{tokens} until auto-compact. Consider compacting before long tasks.", {
-                tokens: tokens(untilCompact),
-              })
-            : gt("Consider compacting before long tasks."),
+            ? gt`${{ tokens: tokens(untilCompact) }} until auto-compact. Consider compacting before long tasks.`
+            : gt`Consider compacting before long tasks.`,
       };
     case "warning-usage":
       return {
-        title: gt("Usage is running low"),
-        subtitle: gt("At the current pace, the window may not last until it resets."),
+        title: gt`Usage is running low`,
+        subtitle: gt`At the current pace, the window may not last until it resets.`,
       };
     case "healthy-both":
       return {
-        title: gt("Looking good"),
-        subtitle: gt("Context and usage are both in a healthy range."),
+        title: gt`Looking good`,
+        subtitle: gt`Context and usage are both in a healthy range.`,
       };
     case "healthy-context-only":
       return {
-        title: gt("Looking good"),
-        subtitle: gt("Context window is in a healthy range."),
+        title: gt`Looking good`,
+        subtitle: gt`Context window is in a healthy range.`,
       };
     case "healthy-usage-only":
       return {
-        title: gt("Looking good"),
-        subtitle: gt("Usage limits are in a healthy range."),
+        title: gt`Looking good`,
+        subtitle: gt`Usage limits are in a healthy range.`,
       };
   }
 }
@@ -233,7 +231,7 @@ function PopoverUsageWindowRow({
           ) : null}
         </span>
         <span className={cn("text-end font-semibold tabular-nums", usageValueToneClass(tone))}>
-          {gt("{left}% left", { left })}
+          {gt`${{ left }}% left`}
         </span>
       </div>
       {meta ? <span className="text-2xs text-muted-foreground tabular-nums">{meta}</span> : null}
@@ -256,7 +254,7 @@ function InstanceWindowItem({
   const resetsAt = window.resetsAt ? Date.parse(window.resetsAt) : Number.NaN;
   const parts: string[] = [];
   if (window.resetsAt && resetsAt > now) {
-    parts.push(gt("Resets in {duration}", { duration: formatDuration(resetsAt - now, m) }));
+    parts.push(gt`Resets in ${{ duration: formatDuration(resetsAt - now, m) }}`);
   }
   if (pace) {
     parts.push(m(PACE_LABEL[pace]));
@@ -284,21 +282,21 @@ function PoolWindowItem({
   const accounts = window.members.length;
   const next = nextPoolReset(window, now);
   const from = poolSources(window);
-  const sourceLabels = [...from.hubs, ...(from.signedIn ? [gt("Signed-in accounts")] : [])];
+  const sourceLabels = [...from.hubs, ...(from.signedIn ? [gt`Signed-in accounts`] : [])];
   const parts: string[] = [];
   if (next) {
     const duration = formatDuration(next.at - now, m);
     parts.push(
       accounts > 1
-        ? gt("+{percent}% in {duration}", { percent: next.restoresPercent, duration })
-        : gt("Resets in {duration}", { duration }),
+        ? gt`+${{ percent: next.restoresPercent }}% in ${{ duration }}`
+        : gt`Resets in ${{ duration }}`,
     );
   }
   if (window.pace) {
     parts.push(m(PACE_LABEL[window.pace]));
   }
   if (sourceLabels.length > 0) {
-    parts.push(gt("From {sources}", { sources: sourceLabels.join(", ") }));
+    parts.push(gt`From ${{ sources: sourceLabels.join(", ") }}`);
   }
   return (
     <PopoverUsageWindowRow
@@ -323,13 +321,13 @@ function PopoverUsageSection({
   return (
     <div className="border-t border-border/70 px-3.5 py-2.5" data-composer-usage-limits="true">
       <div className="flex items-center justify-between gap-2 pb-1">
-        <span className="text-xs font-medium text-muted-foreground">{gt("Usage")}</span>
+        <span className="text-xs font-medium text-muted-foreground">{gt`Usage`}</span>
         <Link
           to={USAGE_SETTINGS_PATH}
           onClick={onClose}
           className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
-          <span>{gt("Open usage")}</span>
+          <span>{gt`Open usage`}</span>
           <ArrowRightIcon className="size-3" aria-hidden />
         </Link>
       </div>
@@ -436,13 +434,13 @@ export function ComposerUsageRing({
 
   const contextSummary =
     state.contextPercent !== null
-      ? gt("Context {percent}% used", { percent: Math.round(state.contextPercent) })
+      ? gt`Context ${{ percent: Math.round(state.contextPercent) }}% used`
       : contextSnapshot
-        ? gt("Context {tokens} tokens used", { tokens: tokens(contextSnapshot.usedTokens) })
+        ? gt`Context ${{ tokens: tokens(contextSnapshot.usedTokens) }} tokens used`
         : null;
   const usageSummary =
     state.minUsageRemainingPercent !== null
-      ? gt("Usage {left}% left", { left: Math.round(state.minUsageRemainingPercent) })
+      ? gt`Usage ${{ left: Math.round(state.minUsageRemainingPercent) }}% left`
       : null;
 
   const primaryLine =
@@ -451,11 +449,11 @@ export function ComposerUsageRing({
       : (usageSummary ?? contextSummary);
   const secondaryMetric = state.ring.driver === "context" ? usageSummary : contextSummary;
   const secondaryLine = secondaryMetric
-    ? gt("{summary} · Click for details", { summary: secondaryMetric })
-    : gt("Click for details");
+    ? gt`${{ summary: secondaryMetric }} · Click for details`
+    : gt`Click for details`;
   const ariaLabel = primaryLine
-    ? gt("Context and usage: {summary}", { summary: primaryLine })
-    : gt("Context and usage");
+    ? gt`Context and usage: ${{ summary: primaryLine }}`
+    : gt`Context and usage`;
 
   const triggerButton = (
     <Button

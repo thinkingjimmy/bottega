@@ -80,7 +80,7 @@ export function useAppSidebarToggle(app: AppSummary, environmentId: EnvironmentI
         input,
       });
     } catch {
-      toastManager.add({ type: "error", title: gt("Could not update the sidebar.") });
+      toastManager.add({ type: "error", title: gt`Could not update the sidebar.` });
     }
   }
   return {
@@ -152,7 +152,7 @@ export function AppActionsMenu({
           <Button
             size={compact ? "icon-tiny" : "icon-xs"}
             variant="ghost-muted"
-            aria-label={gt("App options for {name}", { name })}
+            aria-label={gt`App options for ${{ name }}`}
           />
         }
       >
@@ -257,7 +257,7 @@ export function AppMenu({
               void openBeside().catch(() =>
                 toastManager.add({
                   type: "error",
-                  title: gt("Could not open the app beside a chat."),
+                  title: gt`Could not open the app beside a chat.`,
                 }),
               )
             }

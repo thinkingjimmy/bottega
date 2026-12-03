@@ -11,6 +11,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 const decodeCheck = Schema.decodeUnknownOption(AppCheckResult);
+const isCallToolResult = Schema.is(McpSchema.CallToolResult);
 
 const checkMetadata = Schema.toJsonSchemaDocument(
   Schema.Struct({
@@ -33,7 +34,7 @@ export const appCheckOutputSchema = {
 export function addCheckImages<A extends McpSchema.CallToolResult | McpSchema.InputRequired>(
   result: A,
 ) {
-  if (result instanceof McpSchema.InputRequired || result.isError) return result;
+  if (!isCallToolResult(result) || result.isError) return result;
   const check = Option.getOrUndefined(decodeCheck(result.structuredContent));
   if (!check) return result;
   const metadata = {

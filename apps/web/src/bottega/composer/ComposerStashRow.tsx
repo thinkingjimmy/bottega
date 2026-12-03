@@ -4,7 +4,7 @@
  * [POS]: ComposerStashMenu renders a row for each saved prompt.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { useGT } from "gt-react";
+import { useGT, plural, part } from "gt-react";
 import { FileIcon, Trash2Icon } from "lucide-react";
 
 import type { PromptStashEntry } from "~/promptStashStore";
@@ -31,13 +31,9 @@ export function ComposerStashRow({
     entry.attachments.length - images.length + (entry.files?.length ?? 0) - Number(Boolean(file));
   const missingImages = entry.droppedImageNames.length + (entry.unreadableImageNames?.length ?? 0);
   const imageStatus = entry.pendingImageCount
-    ? gt("{count, plural, one {saving {count} image…} other {saving {count} images…}}", {
-        count: entry.pendingImageCount,
-      })
+    ? gt`${plural({ count: entry.pendingImageCount }, { one: part`saving ${{ count: entry.pendingImageCount }} image…`, other: part`saving ${{ count: entry.pendingImageCount }} images…` })}`
     : missingImages > 0
-      ? gt("{count, plural, one {{count} image dropped} other {{count} images dropped}}", {
-          count: missingImages,
-        })
+      ? gt`${plural({ count: missingImages }, { one: part`${{ count: missingImages }} image dropped`, other: part`${{ count: missingImages }} images dropped` })}`
       : undefined;
   const description = [
     ...entry.attachments.map((image) => image.name),
@@ -55,7 +51,7 @@ export function ComposerStashRow({
       <button
         type="button"
         data-stash-restore={entry.id}
-        aria-label={gt("Restore stashed prompt: {snippet}", { snippet })}
+        aria-label={gt`Restore stashed prompt: ${{ snippet }}`}
         aria-description={[description, imageStatus].filter(Boolean).join(". ") || undefined}
         className="flex min-h-9.5 min-w-0 flex-1 cursor-pointer flex-col justify-center gap-1 rounded-lg px-2 py-1.5 text-start text-sm leading-5 text-popover-foreground outline-none group-hover/stash-row:bg-accent group-focus-within/stash-row:bg-accent group-data-highlighted/stash-row:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [@media(hover:none)_and_(pointer:fine)]:pe-8 pointer-coarse:min-h-11 pointer-coarse:pe-12"
         onPointerDown={(event) => event.preventDefault()}
@@ -99,7 +95,7 @@ export function ComposerStashRow({
       </button>
       <button
         type="button"
-        aria-label={gt("Delete stashed prompt")}
+        aria-label={gt`Delete stashed prompt`}
         className="pointer-events-none absolute end-1 top-1 z-1 inline-flex size-6 cursor-pointer items-center justify-center rounded-md bg-popover text-muted-foreground opacity-0 shadow-sm outline-none group-hover/stash-row:pointer-events-auto group-hover/stash-row:opacity-100 group-focus-within/stash-row:pointer-events-auto group-focus-within/stash-row:opacity-100 hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100 [@media(hover:none)]:shadow-none pointer-coarse:pointer-events-auto pointer-coarse:end-0 pointer-coarse:top-0 pointer-coarse:size-11 pointer-coarse:bg-transparent pointer-coarse:opacity-100 pointer-coarse:shadow-none"
         onPointerDown={(event) => event.preventDefault()}
         onClick={onDelete}

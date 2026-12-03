@@ -645,14 +645,14 @@ export function buildBulkTitleRegenerationContextMenuItem(input: {
   if (input.actionableCount === 0) {
     return {
       id: "regenerate-title",
-      label: m(msg("Regenerating… ({count})", { count: input.supportedCount })),
+      label: m(msg`Regenerating… (${{ count: input.supportedCount }})`),
       icon: "refresh-cw",
       disabled: true,
     };
   }
   return {
     id: "regenerate-title",
-    label: m(msg("Regenerate titles ({count})", { count: input.actionableCount })),
+    label: m(msg`Regenerate titles (${{ count: input.actionableCount }})`),
     icon: "refresh-cw",
   };
 }
@@ -663,7 +663,7 @@ export function buildBulkUnpinContextMenuItem(input: {
   if (input.pinnedCount === 0) return null;
   return {
     id: "unpin",
-    label: m(msg("Unpin ({count})", { count: input.pinnedCount })),
+    label: m(msg`Unpin (${{ count: input.pinnedCount }})`),
     icon: "pin-off",
   };
 }

@@ -31,9 +31,9 @@ export const STANDARD_GRANT: WifiGrant = {
 export function usePermissionLabels() {
   const gt = useGT();
   return {
-    standard: gt("Full control", { $context: "device permission preset" }),
-    "read-only": gt("Read only"),
-    custom: gt("Custom"),
+    standard: gt({ context: "device permission preset" })`Full control`,
+    "read-only": gt`Read only`,
+    custom: gt`Custom`,
   } satisfies Record<PermissionPreset, string>;
 }
 
@@ -68,9 +68,9 @@ export function PermissionChooser({
     if (trimmed !== grant.label) onChange?.({ ...grant, label: trimmed });
   }
   const descriptions: Record<PermissionPreset, string> = {
-    standard: gt("View projects and conversations, reply to agents, and start tasks."),
-    "read-only": gt("View projects, conversations, and terminal output."),
-    custom: gt("Choose what this device can do."),
+    standard: gt`View projects and conversations, reply to agents, and start tasks.`,
+    "read-only": gt`View projects, conversations, and terminal output.`,
+    custom: gt`Choose what this device can do.`,
   };
 
   function selectPreset(preset: PermissionPreset) {
@@ -87,16 +87,13 @@ export function PermissionChooser({
     <div className="grid w-full gap-2.5 rounded-lg border border-border bg-muted/40 px-3.5 py-3">
       <p className="flex flex-wrap items-center gap-1.5 text-muted-foreground">
         {fixed ? (
-          gt("{device} will get {permission} access", {
-            device: subject,
-            permission: labels[grant.preset],
-          })
+          gt`${{ device: subject }} will get ${{ permission: labels[grant.preset] }} access`
         ) : (
           <>
-            <span>{gt("{device} will get", { device: subject })}</span>
+            <span>{gt`${{ device: subject }} will get`}</span>
             <Menu>
               <MenuTrigger
-                aria-label={gt("Permission")}
+                aria-label={gt`Permission`}
                 render={<Button size="xs" variant="outline" />}
               >
                 {labels[grant.preset]}
@@ -120,7 +117,7 @@ export function PermissionChooser({
                 </MenuRadioGroup>
               </MenuPopup>
             </Menu>
-            <span>{gt("access", { $context: "after a permission name in a sentence" })}</span>
+            <span>{gt({ context: "after a permission name in a sentence" })`access`}</span>
           </>
         )}
       </p>
@@ -160,7 +157,7 @@ export function PermissionChooser({
           </span>
           <Input
             value={draftLabel}
-            placeholder={gt("For example, Living room iPad")}
+            placeholder={gt`For example, Living room iPad`}
             onChange={(event) => setDraftLabel(event.target.value)}
             onBlur={commitLabel}
             onKeyDown={(event) => {

@@ -64,7 +64,7 @@ export function McpSignInNotice({
           target !== null && !signedIn ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={gt("Sign in to {server}", { server })}
+              accessibilityLabel={gt`Sign in to ${{ server }}`}
               onPress={() => {
                 void Haptics.selectionAsync();
                 setSignInOpen(true);

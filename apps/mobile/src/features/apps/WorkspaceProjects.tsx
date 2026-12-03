@@ -87,7 +87,7 @@ export function WorkspaceProjects({
             onLayout={({ nativeEvent }) => setProjectsButtonHeight(nativeEvent.layout.height)}
           >
             <Button
-              label={gt("Projects and Apps")}
+              label={gt`Projects and Apps`}
               icon="square.grid.2x2"
               size="compact"
               onPress={() => {
@@ -110,16 +110,12 @@ export function WorkspaceProjects({
           >
             <View className="flex-row flex-wrap items-center justify-between gap-2">
               <AppText className="text-2xl font-t3-bold text-foreground">
-                {gt("Projects and Apps")}
+                {gt`Projects and Apps`}
               </AppText>
               <View className="flex-row flex-wrap gap-2">
+                <Button label={gt`Threads`} size="compact" onPress={() => setCatalogOpen(false)} />
                 <Button
-                  label={gt("Threads")}
-                  size="compact"
-                  onPress={() => setCatalogOpen(false)}
-                />
-                <Button
-                  label={gt("Connections")}
+                  label={gt`Connections`}
                   size="compact"
                   tone="text"
                   onPress={() => openSettings(navigation, "SettingsEnvironments")}
@@ -137,20 +133,17 @@ export function WorkspaceProjects({
             ) : state.hasConnections ? (
               <View className="gap-3">
                 <AppText className="text-foreground-muted">
-                  {gt("Projects appear here when a computer is connected.")}
+                  {gt`Projects appear here when a computer is connected.`}
                 </AppText>
-                <Button
-                  label={gt("New project")}
-                  onPress={() => navigation.navigate("AddProject")}
-                />
+                <Button label={gt`New project`} onPress={() => navigation.navigate("AddProject")} />
               </View>
             ) : (
               <View className="gap-3">
                 <AppText className="text-foreground-muted">
-                  {gt("Connect to a computer to see its projects.")}
+                  {gt`Connect to a computer to see its projects.`}
                 </AppText>
                 <Button
-                  label={gt("Connect a computer")}
+                  label={gt`Connect a computer`}
                   onPress={() => openSettings(navigation, "SettingsEnvironmentNew")}
                 />
               </View>
@@ -192,7 +185,7 @@ function HostApps({
         />
       ))}
       {apps.isPending && apps.data === null ? <AppActivityIndicator /> : null}
-      {apps.error ? <Button label={gt("Try again")} size="compact" onPress={apps.refresh} /> : null}
+      {apps.error ? <Button label={gt`Try again`} size="compact" onPress={apps.refresh} /> : null}
     </>
   );
 }
@@ -228,7 +221,7 @@ function ProjectApps({
           {project.title}
         </AppText>
         <Button
-          label={gt("New thread")}
+          label={gt`New thread`}
           size="compact"
           tone="text"
           onPress={() =>
@@ -245,7 +238,7 @@ function ProjectApps({
         <>
           <AppRow
             testID={`bottega-app-${id}-${BOTTEGA_BASE_APP_ID}`}
-            label={gt("Base")}
+            label={gt`Base`}
             builtIn
             onPress={() => open(BOTTEGA_BASE_APP_ID)}
           />
@@ -278,7 +271,7 @@ function ProjectApps({
                 className="min-h-11 flex-row items-center justify-between gap-2 px-3"
                 onPress={() => setCatalogOpen(!catalogOpen)}
               >
-                <AppText className="font-t3-medium text-foreground">{gt("All Apps")}</AppText>
+                <AppText className="font-t3-medium text-foreground">{gt`All Apps`}</AppText>
                 <SymbolView
                   name={catalogOpen ? "chevron.down" : "chevron.right"}
                   size={13}

@@ -35,7 +35,7 @@ export function PromptFontPreview({ interfaceFont = false }: { interfaceFont?: b
   return (
     <div className="rounded-md border border-border/70 bg-muted/40 px-2.5 py-1.5">
       <ComposerPromptEditor
-        ariaLabel={gt("Prompt font preview")}
+        ariaLabel={gt`Prompt font preview`}
         editorRef={editorRef}
         value={prompt}
         cursor={cursor}
@@ -73,7 +73,7 @@ function FontPreviewSample({ label, children }: { label: string; children: React
 export function CodeFontPreview() {
   const gt = useGT();
   return (
-    <FontPreviewSample label={gt("Code", { $context: "sample of source code" })}>
+    <FontPreviewSample label={gt({ context: "sample of source code" })`Code`}>
       <code className="min-w-0 font-mono text-(length:--font-size-code) leading-snug wrap-anywhere text-(color:--code-foreground)">
         <span className="text-success-foreground">+</span>{" "}
         <span className="text-info-foreground">const</span> port ={" "}
@@ -87,7 +87,7 @@ export function CodeFontPreview() {
 export function TerminalFontPreview({ family, size }: { family: string; size: number }) {
   const gt = useGT();
   return (
-    <FontPreviewSample label={gt("Terminal")}>
+    <FontPreviewSample label={gt`Terminal`}>
       <code
         className="min-w-0 leading-snug wrap-anywhere text-(color:--terminal-foreground)"
         style={{ fontFamily: appearanceFontStack(family, DEFAULT_CODE_FONT_STACK), fontSize: size }}

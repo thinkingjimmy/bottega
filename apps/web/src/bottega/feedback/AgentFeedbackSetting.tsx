@@ -52,12 +52,10 @@ export function AgentFeedbackSetting() {
           then submit it as a GitHub issue. Nothing is sent without you.
         </T>
       }
-      {...(organization === undefined
-        ? {}
-        : { managed: gt("Managed by {organization}.", { organization }) })}
+      {...(organization === undefined ? {} : { managed: gt`Managed by ${{ organization }}.` })}
       control={
         <Switch
-          aria-label={gt("Agent feedback")}
+          aria-label={gt`Agent feedback`}
           mixed={mixed}
           checked={!mixed && on.length > 0}
           disabled={locked}

@@ -58,7 +58,7 @@ export function ComposerAttachmentButton(props: {
   const { skillDraft } = props;
   const skills = skillDraft ? mobileComposerSkills : [];
   const hasMenu = android || props.supportsFiles || Boolean(props.onSketch) || skills.length > 0;
-  const label = skills.length ? gt("Add to message") : gt("Add attachment");
+  const label = skills.length ? gt`Add to message` : gt`Add attachment`;
   const attachments = props.supportsFiles
     ? ATTACHMENT_MENU_ACTIONS
     : ATTACHMENT_MENU_ACTIONS.slice(0, 1);

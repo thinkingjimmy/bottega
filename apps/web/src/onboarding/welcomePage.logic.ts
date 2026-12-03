@@ -9,6 +9,8 @@ import {
   type ServerProvider,
   type ServerSettings,
 } from "@t3tools/contracts";
+// bottega: The setup page clarifies the default Antigravity name.
+import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
 
 import { getOnboardingProviderState } from "./providerReadiness.logic";
 
@@ -21,6 +23,13 @@ type FoundState = keyof typeof FOUND_ORDER;
 const isFoundState = (state: string): state is FoundState => state in FOUND_ORDER;
 
 const ACP_REGISTRY_DRIVER = ProviderDriverKind.make("acpRegistry");
+
+// bottega: Google distributes the Antigravity desktop app and CLI separately.
+export function welcomeAgentName(provider: ServerProvider): string {
+  const name = resolveProviderInstanceDisplayName(provider);
+  // oxlint-disable-next-line t3code/no-untranslated-copy -- Keep the official provider name in every language.
+  return provider.driver === "antigravity" && name === "Antigravity" ? "Antigravity CLI" : name;
+}
 
 /**
  * An agent's state for new threads on this computer. The server also lists agents that only some
@@ -144,6 +153,25 @@ export function codexNeedsSetup(
   );
 }
 
+// bottega: Antigravity installs and signs in through the provider setup controls.
+export function welcomeAgentNeedsSetup(
+  provider: ServerProvider,
+  settings: ComputerSettings | null | undefined,
+) {
+  if (provider.driver === "codex") return codexNeedsSetup(provider, settings);
+  if (
+    provider.driver !== "antigravity" ||
+    provider.setup === undefined ||
+    provider.auth.status === "authenticated" ||
+    !isProviderAvailable(provider) ||
+    isBrokenVersion(provider)
+  ) {
+    return false;
+  }
+  const state = welcomeAgentState(provider, settings);
+  return state === "install" || state === "signIn" || state === "attention";
+}
+
 /**
  * The phone joins by signing in to T3 Connect, which shares the primary computer. Another
  * computer, a build without T3 Connect, or a policy that turns it off gets no Phone section.
@@ -165,11 +193,12 @@ export function welcomeOffersPhone(input: {
 }
 
 /**
- * The Codex instance the setup card shows, or null when the card is closed. A rebuild briefly
+ * The instance the setup card shows, or null when the card is closed. A rebuild briefly
  * drops an instance from the list, so the card keeps its last status meanwhile instead of
  * unmounting and losing a sign-in in progress.
  */
-export function codexCardProvider(input: {
+// bottega: Keep the same setup panel mounted across refreshed provider snapshots.
+export function setupCardProvider(input: {
   readonly providers: ReadonlyArray<ServerProvider> | null | undefined;
   readonly instanceId: ProviderInstanceId | null;
   readonly last: ServerProvider | null;
@@ -181,7 +210,7 @@ export function codexCardProvider(input: {
     (input.last?.instanceId === input.instanceId ? input.last : undefined);
   if (provider === undefined) return null;
   const open =
-    codexNeedsSetup(provider, input.settings) ||
+    welcomeAgentNeedsSetup(provider, input.settings) ||
     welcomeAgentState(provider, input.settings) === "checking";
   return open ? provider : null;
 }

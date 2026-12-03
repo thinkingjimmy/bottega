@@ -45,9 +45,9 @@ export function ProjectSettingsHeading({
             }
             onClick={onShowProjects}
           >
-            {gt("Projects")}
+            {gt`Projects`}
           </TooltipTrigger>
-          <TooltipPopup role="tooltip">{gt("Back to project list")}</TooltipPopup>
+          <TooltipPopup role="tooltip">{gt`Back to project list`}</TooltipPopup>
         </Tooltip>
         <ChevronRightIcon
           aria-hidden

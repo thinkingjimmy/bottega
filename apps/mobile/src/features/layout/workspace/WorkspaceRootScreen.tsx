@@ -82,7 +82,7 @@ function WorkspaceRootTitle(props: {
   const enabled = useEnabledNavigationTabs();
   const tabTitle = enabled.length
     ? m(TAB_TITLES[state.selectedTab])
-    : gt("Navigation", { $context: "screen title when every navigation tab is hidden" });
+    : gt({ context: "screen title when every navigation tab is hidden" })`Navigation`;
   if (enabled.length > 0 && state.selectedTab === "threads") {
     return (
       <View className="min-h-11 flex-row items-center gap-2" style={{ maxWidth }}>
@@ -107,7 +107,7 @@ function WorkspaceRootTitle(props: {
             <SharedSlotTitle tab={state.selectedTab} />
           ) : (
             <CompactBrandTitle
-              accessibilityLabel={gt("{product}, {title}", { product: "Bottega", title: tabTitle })}
+              accessibilityLabel={gt`${{ product: "Bottega" }}, ${{ title: tabTitle }}`}
               fit
             />
           )
@@ -202,12 +202,10 @@ function WorkspaceRootContent() {
           ]}
           options={{
             title: settingsOpen
-              ? gt("Settings")
+              ? gt`Settings`
               : enabled.length
                 ? m(TAB_TITLES[state.selectedTab])
-                : gt("Navigation", {
-                    $context: "screen title when every navigation tab is hidden",
-                  }),
+                : gt({ context: "screen title when every navigation tab is hidden" })`Navigation`,
             headerShown: true,
             headerTransparent: NATIVE_LIQUID_GLASS_SUPPORTED,
             headerStyle: NATIVE_LIQUID_GLASS_SUPPORTED
@@ -224,7 +222,7 @@ function WorkspaceRootContent() {
                     withNativeGlassHeaderItem({
                       type: "button",
                       identifier: "workspace-settings-back",
-                      label: gt("Back"),
+                      label: gt`Back`,
                       icon: { type: "sfSymbol", name: "chevron.left" },
                       onPress: () => selectTab(state.selectedTab),
                     }),

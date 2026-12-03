@@ -46,14 +46,14 @@ export function FirstAppButton({
     setBusy(true);
     let ref = created;
     if (!ref) {
-      const result = await create({ environmentId, input: { name: gt("My first app") } });
+      const result = await create({ environmentId, input: { name: gt`My first app` } });
       if (result._tag === "Success") {
         ref = scopeProjectRef(environmentId, result.value.projectId);
         setCreated(ref);
       }
     }
     if (!ref || !(await openLoadedProject(ref, open)))
-      toastManager.add({ type: "error", title: gt("Could not open your first app project.") });
+      toastManager.add({ type: "error", title: gt`Could not open your first app project.` });
     setBusy(false);
   }
   return (

@@ -91,12 +91,12 @@ export function SettingsScreen(
           props.onReturnToWorkspace ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={gt("Navigate up")}
+              accessibilityLabel={gt`Navigate up`}
               className="min-h-12 flex-row items-center gap-1.5 rounded-lg px-2"
               onPress={props.onReturnToWorkspace}
             >
               <SymbolView name="arrow.left" size={17} tintColorClassName="accent-icon" />
-              <AppText className="text-sm font-t3-medium text-foreground">{gt("Back")}</AppText>
+              <AppText className="text-sm font-t3-medium text-foreground">{gt`Back`}</AppText>
             </Pressable>
           ) : undefined
         }

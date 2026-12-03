@@ -77,7 +77,7 @@ export function BackgroundWorkDetails(props: {
               const commandHeading = isCommandLabel && props.rows.length > 1;
               const title =
                 isCommandLabel && !commandHeading
-                  ? gt("Command", { $context: "title of a background shell command" })
+                  ? gt({ context: "title of a background shell command" })`Command`
                   : label;
               const itemId =
                 task.itemId ?? (item?.type === "command_execution" ? item.id : undefined);
@@ -98,8 +98,8 @@ export function BackgroundWorkDetails(props: {
                     </h3>
                     <span className="shrink-0 text-xs text-muted-foreground">
                       {backgroundWorkHoldsCompletion([task])
-                        ? gt("Waiting", { $context: "status of background work" })
-                        : gt("Running", { $context: "status of background work" })}
+                        ? gt({ context: "status of background work" })`Waiting`
+                        : gt({ context: "status of background work" })`Running`}
                     </span>
                   </div>
                   {progress ? <p className="text-muted-foreground">{progress}</p> : null}

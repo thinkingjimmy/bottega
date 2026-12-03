@@ -6,7 +6,7 @@
  */
 
 import { ProviderDriverKind, type SidebarProjectSortOrder } from "@t3tools/contracts";
-import { msg } from "gt-react";
+import { msg, type Msg } from "gt-react";
 
 export type PreviewThreadStatus = "attention" | "working" | "done" | "idle";
 export type PreviewProjectColor = "green" | "blue" | "amber";
@@ -31,7 +31,7 @@ export interface SidebarPreviewThread {
   readonly remote: boolean;
   readonly status: PreviewThreadStatus;
   readonly pinned?: boolean;
-  readonly title: string;
+  readonly title: string | Msg;
   readonly branch: string | null;
   readonly pr: string | null;
   readonly prState?: PreviewPullRequestState;
@@ -87,7 +87,7 @@ export const SIDEBAR_PREVIEW_THREADS: readonly SidebarPreviewThread[] = [
     remote: true,
     status: "attention",
     pinned: true,
-    title: msg("Fix mobile pairing sheet", { $context: "sidebar preview sample thread" }),
+    title: msg({ context: "sidebar preview sample thread" })`Fix mobile pairing sheet`,
     branch: "fix/mobile-pairing",
     pr: "#412",
     prState: "open",
@@ -104,9 +104,9 @@ export const SIDEBAR_PREVIEW_THREADS: readonly SidebarPreviewThread[] = [
     machine: "MacBook Pro",
     remote: false,
     status: "done",
-    title: msg("Refactor sidebar layout motion and track collapse timing in split view", {
-      $context: "sidebar preview sample thread, deliberately long",
-    }),
+    title: msg({
+      context: "sidebar preview sample thread, deliberately long",
+    })`Refactor sidebar layout motion and track collapse timing in split view`,
     branch: "feat/sidebar-motion",
     pr: "#419",
     prState: "merged",
@@ -123,7 +123,7 @@ export const SIDEBAR_PREVIEW_THREADS: readonly SidebarPreviewThread[] = [
     machine: "MacBook Pro",
     remote: false,
     status: "done",
-    title: msg("Review context usage ring spec", { $context: "sidebar preview sample thread" }),
+    title: msg({ context: "sidebar preview sample thread" })`Review context usage ring spec`,
     branch: "design/usage-ring",
     pr: null,
     terminals: 1,
@@ -139,7 +139,7 @@ export const SIDEBAR_PREVIEW_THREADS: readonly SidebarPreviewThread[] = [
     machine: "MacBook Pro",
     remote: false,
     status: "idle",
-    title: msg("Quick note on release copy", { $context: "sidebar preview sample thread" }),
+    title: msg({ context: "sidebar preview sample thread" })`Quick note on release copy`,
     branch: null,
     pr: null,
     terminals: 0,
@@ -155,7 +155,7 @@ export const SIDEBAR_PREVIEW_THREADS: readonly SidebarPreviewThread[] = [
     machine: "Studio Mac",
     remote: true,
     status: "working",
-    title: msg("Optimize large diff virtual scroll", { $context: "sidebar preview sample thread" }),
+    title: msg({ context: "sidebar preview sample thread" })`Optimize large diff virtual scroll`,
     branch: "perf/diff-scroll",
     pr: "#421",
     prState: "draft",
@@ -172,7 +172,7 @@ export const SIDEBAR_PREVIEW_THREADS: readonly SidebarPreviewThread[] = [
     machine: "Mac mini",
     remote: true,
     status: "working",
-    title: msg("Adapt iOS swipe-back gesture", { $context: "sidebar preview sample thread" }),
+    title: msg({ context: "sidebar preview sample thread" })`Adapt iOS swipe-back gesture`,
     branch: "mobile/nav-gesture",
     pr: "#109",
     prState: "open",

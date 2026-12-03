@@ -67,7 +67,7 @@ function DiagnosedEnvironment({
     action: (
       <RetryConnectionButton
         environmentId={environment.environmentId}
-        label={gt("Retry now")}
+        label={gt`Retry now`}
         size="sm"
         variant="outline"
         onRetry={() => retryNow(environment.environmentId)}

@@ -11,7 +11,8 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   cliTerminalStep,
-  codexCardProvider,
+  // bottega: Codex and Antigravity share the inline setup panel.
+  setupCardProvider,
   codexNeedsSetup,
   groupWelcomeAgents,
   turnedOnInstance,
@@ -216,11 +217,12 @@ describe("codexNeedsSetup", () => {
   });
 });
 
-describe("codexCardProvider", () => {
+// bottega: The same panel keeps its state across provider refreshes.
+describe("setupCardProvider", () => {
   it("keeps the card on Codex's last status while a rebuild drops it, and closes once signed in", () => {
     const signedOut = provider("Codex", { auth: { status: "unauthenticated" } });
     const card = (providers: ReadonlyArray<ServerProvider>, last: ServerProvider | null = null) =>
-      codexCardProvider({ providers, instanceId: signedOut.instanceId, last, settings: undefined });
+      setupCardProvider({ providers, instanceId: signedOut.instanceId, last, settings: undefined });
 
     expect(card([signedOut])).toBe(signedOut);
     // The instance is missing for one update while it is rebuilt.
@@ -228,7 +230,7 @@ describe("codexCardProvider", () => {
     expect(card([], provider("Other"))).toBeNull();
     expect(card([provider("Codex")])).toBeNull();
     expect(
-      codexCardProvider({
+      setupCardProvider({
         providers: [signedOut],
         instanceId: null,
         last: null,

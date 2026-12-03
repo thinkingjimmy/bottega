@@ -41,9 +41,9 @@ function BaseTableRow({
         <Button
           variant="ghost-muted"
           size="icon-sm"
-          aria-label={gt("Pin {table} to sidebar", { table: name })}
+          aria-label={gt`Pin ${{ table: name }} to sidebar`}
           aria-pressed={added}
-          title={added ? gt("Remove from sidebar") : gt("Add to sidebar")}
+          title={added ? gt`Remove from sidebar` : gt`Add to sidebar`}
           disabled={!available}
           onClick={() => void toggle()}
         >

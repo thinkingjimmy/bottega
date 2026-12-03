@@ -25,7 +25,7 @@ export function resolveUserMessageIntentBadge(
   return {
     label: unread
       ? resolve(msg("Steer · waiting to be read"))
-      : resolve(msg("Steer", { $context: "noun, a message that steers the running turn" })),
+      : resolve(msg({ context: "noun, a message that steers the running turn" })`Steer`),
     accessibilityLabel: unread
       ? resolve(msg("Steer waiting for the agent to read it after the running command finishes"))
       : intent === "promoted_queued_to_steer"

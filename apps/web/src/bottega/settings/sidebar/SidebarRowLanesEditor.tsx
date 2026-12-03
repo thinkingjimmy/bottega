@@ -158,12 +158,12 @@ function useFormLabel() {
   const gt = useGT();
   return (form: SidebarRowItemForm) =>
     form === "compact"
-      ? gt("Icon only")
+      ? gt`Icon only`
       : form === "wide"
-        ? gt("Icon and name")
+        ? gt`Icon and name`
         : form === "truncate"
-          ? gt("One line", { $context: "thread title stays on one line" })
-          : gt("Wrap to two lines", { $context: "thread title may wrap" });
+          ? gt({ context: "thread title stays on one line" })`One line`
+          : gt({ context: "thread title may wrap" })`Wrap to two lines`;
 }
 
 function ItemFace({ token }: { readonly token: SidebarRowToken }) {
@@ -236,7 +236,7 @@ function ItemFormMenu({
             type="button"
             size="icon-xs"
             variant="ghost-muted"
-            aria-label={gt("Show {item} as", { item: name })}
+            aria-label={gt`Show ${{ item: name }} as`}
           />
         }
       >
@@ -244,7 +244,7 @@ function ItemFormMenu({
       </MenuTrigger>
       <MenuPopup align="start">
         <MenuGroup>
-          <MenuGroupLabel>{gt("Show {item} as", { item: name })}</MenuGroupLabel>
+          <MenuGroupLabel>{gt`Show ${{ item: name }} as`}</MenuGroupLabel>
           <MenuRadioGroup
             value={token.form}
             onValueChange={(form: SidebarRowItemForm) =>
@@ -290,7 +290,7 @@ function DraggableChip({
   const { attributes, listeners, setNodeRef } = useDraggable({ id: token.key });
   const name = label(token.id);
   const tooltipText = folderOwned
-    ? gt("{item} · Owned by the folder header or title line in folder mode", { item: name })
+    ? gt`${{ item: name }} · Owned by the folder header or title line in folder mode`
     : name;
 
   const chip = (
@@ -301,7 +301,7 @@ function DraggableChip({
       onKeyDown={(event) => onKeyMove(token.key, event)}
       data-layout-key={token.key}
       data-layout-item-line={line}
-      aria-label={gt("Move {item}", { item: name })}
+      aria-label={gt`Move ${{ item: name }}`}
       className={cn(
         "cursor-grab touch-none rounded-md outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:cursor-grabbing",
         token.id === "spacer" && "min-w-14 flex-1",
@@ -513,10 +513,10 @@ export function SidebarRowLanesEditor({
   };
 
   const lineLabels: Record<SidebarRowLine, string> = {
-    top: gt("Top", { $context: "sidebar row line" }),
-    middle: gt("Middle", { $context: "sidebar row line" }),
-    bottom: gt("Bottom", { $context: "sidebar row line" }),
-    hidden: gt("Hidden", { $context: "sidebar row items that are not shown" }),
+    top: gt({ context: "sidebar row line" })`Top`,
+    middle: gt({ context: "sidebar row line" })`Middle`,
+    bottom: gt({ context: "sidebar row line" })`Bottom`,
+    hidden: gt({ context: "sidebar row items that are not shown" })`Hidden`,
   };
 
   const moveWithKey = (key: string, event: ReactKeyboardEvent) => {
@@ -547,18 +547,13 @@ export function SidebarRowLanesEditor({
     if (findSidebarRowToken(next, key) === null) {
       const saved = resolveSidebarRowLayout(storedSidebarRowLayout(next))[found.line];
       focusKeyRef.current = (saved[found.index] ?? saved[found.index - 1])?.key ?? null;
-      setAnnouncement(gt("Removed {item}.", { item }));
+      setAnnouncement(gt`Removed ${{ item }}.`);
     } else {
       const moved = findSidebarRowToken(next, key)!;
       focusKeyRef.current =
         resolveSidebarRowLayout(storedSidebarRowLayout(next))[moved.line][moved.index]?.key ?? key;
       setAnnouncement(
-        gt("{item} moved to {line}, position {position} of {count}.", {
-          item,
-          line: lineLabels[target.line],
-          position: moved.index + 1,
-          count: next[target.line].length,
-        }),
+        gt`${{ item }} moved to ${{ line: lineLabels[target.line] }}, position ${{ position: moved.index + 1 }} of ${{ count: next[target.line].length }}.`,
       );
     }
     onChangeLayout(next);
@@ -572,21 +567,19 @@ export function SidebarRowLanesEditor({
       autoScroll={false}
       accessibility={{
         screenReaderInstructions: {
-          draggable: gt(
-            "Use the arrow keys to move this item: left and right within its line, up and down to another line.",
-          ),
+          draggable: gt`Use the arrow keys to move this item: left and right within its line, up and down to another line.`,
         },
         announcements: {
           onDragStart: ({ active }) =>
-            gt("Picked up {item}.", { item: label(tokenIdOf(layout, active.id)) }),
+            gt`Picked up ${{ item: label(tokenIdOf(layout, active.id)) }}.`,
           onDragOver: () => undefined,
           onDragMove: () => undefined,
           onDragEnd: ({ active }) =>
             dragRef.current?.target
-              ? gt("Dropped {item}.", { item: label(tokenIdOf(layout, active.id)) })
-              : gt("Put {item} back.", { item: label(tokenIdOf(layout, active.id)) }),
+              ? gt`Dropped ${{ item: label(tokenIdOf(layout, active.id)) }}.`
+              : gt`Put ${{ item: label(tokenIdOf(layout, active.id)) }} back.`,
           onDragCancel: ({ active }) =>
-            gt("Put {item} back.", { item: label(tokenIdOf(layout, active.id)) }),
+            gt`Put ${{ item: label(tokenIdOf(layout, active.id)) }} back.`,
         },
       }}
       onDragStart={handleDragStart}
@@ -608,7 +601,7 @@ export function SidebarRowLanesEditor({
               </T>
             </span>
             <Button size="xs" variant="outline" onClick={onEnableMultilineRows}>
-              {gt("Enable two-line")}
+              {gt`Enable two-line`}
             </Button>
           </div>
         ) : boringSidebarEnabled ? (

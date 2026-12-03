@@ -35,24 +35,22 @@ function ConnectAccountRow({
   const gt = useGT();
   if (account === null) {
     return (
-      <SettingsSection id="connect-account" title={gt("Account")}>
+      <SettingsSection id="connect-account" title={gt`Account`}>
         <SettingsRow
-          title={gt("Not signed in")}
-          description={gt(
-            "Sign in to Bottega Connect to reach this computer from your phone and other devices.",
-          )}
+          title={gt`Not signed in`}
+          description={gt`Sign in to Bottega Connect to reach this computer from your phone and other devices.`}
           control={
             <Button size="sm" variant="outline" onClick={onSignIn}>
-              {gt("Sign in")}
+              {gt`Sign in`}
             </Button>
           }
         />
       </SettingsSection>
     );
   }
-  const label = account.name ?? account.email ?? gt("Bottega Connect account");
+  const label = account.name ?? account.email ?? gt`Bottega Connect account`;
   return (
-    <SettingsSection id="connect-account" title={gt("Account")}>
+    <SettingsSection id="connect-account" title={gt`Account`}>
       <SettingsRow
         title={
           <span className="flex items-center gap-2.5">
@@ -74,11 +72,11 @@ function ConnectAccountRow({
           <>
             {onManage ? (
               <Button size="sm" variant="outline" onClick={onManage}>
-                {gt("Manage account")}
+                {gt`Manage account`}
               </Button>
             ) : null}
             <Button size="sm" variant="ghost-muted" onClick={onSignOut}>
-              {gt("Sign out")}
+              {gt`Sign out`}
             </Button>
           </>
         }

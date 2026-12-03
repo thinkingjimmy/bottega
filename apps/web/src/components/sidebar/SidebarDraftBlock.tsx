@@ -10,7 +10,7 @@ import { contextMenuPositionOf, contextMenuSourceOf } from "../../contextMenuSou
 import { assistantCitationsToPlainText } from "@t3tools/shared/assistantCitations";
 import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineTokens";
-import { T, useGT, useMessages } from "gt-react";
+import { T, useGT, useMessages, plural, part } from "gt-react";
 import { EllipsisIcon } from "lucide-react";
 import {
   memo,
@@ -84,12 +84,10 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
   const preview =
     promptPreview.length > 0
       ? promptPreview
-      : gt("{count, plural, one {{count} attachment} other {{count} attachments}}", {
-          count: attachmentCount,
-        });
+      : gt`${plural({ count: attachmentCount }, { one: part`${{ count: attachmentCount }} attachment`, other: part`${{ count: attachmentCount }} attachments` })}`;
   const accessibility = resolveSidebarRowAccessibility({
     title: preview,
-    statusLabel: gt("Unsent draft"),
+    statusLabel: gt`Unsent draft`,
     projectDisplayName: props.projectDisplayName,
     isActive: props.isActive,
   });
@@ -152,7 +150,7 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
                     <Button
                       size="icon-micro"
                       variant="ghost-muted"
-                      aria-label={gt("More actions for {label}", { label: preview })}
+                      aria-label={gt`More actions for ${{ label: preview }}`}
                       aria-haspopup="menu"
                       onClick={(event) => {
                         event.stopPropagation();

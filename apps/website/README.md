@@ -250,8 +250,8 @@ Use `pnpm --filter bottega-website typecheck` for a source check.
 ## Deployment
 
 Cloudflare serves the static export through the `bottega-website` Worker. The root
-`.github/workflows/website.yml` builds and deploys it when `main` changes the website or the shared
-package, and can be started by hand from `main`. It uses the `CLOUDFLARE_ACCOUNT_ID` and
+`.github/workflows/website.yml` builds and deploys it when `main` changes the website, the shared
+package, or the production web icons. It can also be started by hand from `main`. It uses the `CLOUDFLARE_ACCOUNT_ID` and
 `CLOUDFLARE_API_TOKEN` repository secrets; the token must be able to edit Workers scripts, and Workers
 routes and DNS on the `getbottega.app` zone. The first deployment moves both hostnames to the Worker:
 in CI, wrangler replaces any DNS record that already holds one of these names. Files under

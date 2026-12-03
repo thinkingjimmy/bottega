@@ -104,17 +104,13 @@ export function VoiceInputSetup(props: {
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <WizardPopup>
         <WizardHeader
-          title={props.step === 0 ? gt("Set up voice input") : gt("Voice input is ready")}
+          title={props.step === 0 ? gt`Set up voice input` : gt`Voice input is ready`}
           description={
             props.step === 0
               ? environment?.label != null
-                ? gt("Download a speech model once. Your audio is transcribed on {destination}.", {
-                    destination: environment.label,
-                  })
-                : gt(
-                    "Download a speech model once. Your audio is transcribed on your transcription environment.",
-                  )
-              : gt("Pick a microphone, then start talking.")
+                ? gt`Download a speech model once. Your audio is transcribed on ${{ destination: environment.label }}.`
+                : gt`Download a speech model once. Your audio is transcribed on your transcription environment.`
+              : gt`Pick a microphone, then start talking.`
           }
         />
         <WizardPanel>
@@ -125,7 +121,7 @@ export function VoiceInputSetup(props: {
                   <div className="flex items-baseline justify-between gap-3">
                     <h3 className="min-w-0 truncate font-medium">{model.name}</h3>
                     <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                      {gt("{size} MB", { size: Math.round(model.size / 1024 / 1024) })}
+                      {gt`${{ size: Math.round(model.size / 1024 / 1024) }} MB`}
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground">
@@ -142,7 +138,7 @@ export function VoiceInputSetup(props: {
                     <div role="status" className="space-y-1.5">
                       <div
                         role="progressbar"
-                        aria-label={gt("Speech model download progress")}
+                        aria-label={gt`Speech model download progress`}
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-valuenow={progress ?? undefined}
@@ -155,10 +151,10 @@ export function VoiceInputSetup(props: {
                       </div>
                       <p className="text-xs text-muted-foreground tabular-nums">
                         {model.state === "verifying"
-                          ? gt("Verifying…")
+                          ? gt`Verifying…`
                           : progress === null
-                            ? gt("Starting download…")
-                            : gt("{progress}% downloaded", { progress })}
+                            ? gt`Starting download…`
+                            : gt`${{ progress }}% downloaded`}
                       </p>
                     </div>
                   ) : null}
@@ -183,7 +179,7 @@ export function VoiceInputSetup(props: {
               <div className="flex items-center gap-2">
                 <MicrophonePicker
                   id="voice-setup-microphone"
-                  label={gt("Microphone")}
+                  label={gt`Microphone`}
                   devices={microphones}
                   className="min-w-0 flex-1"
                   value={selectedMicrophone}
@@ -195,7 +191,7 @@ export function VoiceInputSetup(props: {
                   variant="ghost"
                   size="icon-sm"
                   disabled={loadingMicrophones}
-                  aria-label={gt("Refresh microphones")}
+                  aria-label={gt`Refresh microphones`}
                   onClick={() => void refreshMicrophones()}
                 >
                   <RefreshCwIcon className="size-3.5" />
@@ -218,7 +214,7 @@ export function VoiceInputSetup(props: {
           <WizardFooter
             leading={
               <Button variant="ghost" onClick={() => openSettings("speech-models")}>
-                {model ? gt("Other models") : gt("Choose a model")}
+                {model ? gt`Other models` : gt`Choose a model`}
               </Button>
             }
           >
@@ -238,12 +234,12 @@ export function VoiceInputSetup(props: {
                 onClick={props.onDownload}
               >
                 {props.downloading
-                  ? gt("Downloading…")
+                  ? gt`Downloading…`
                   : props.error
-                    ? gt("Try again")
+                    ? gt`Try again`
                     : canManage
-                      ? gt("Download model")
-                      : gt("Needs an admin to download")}
+                      ? gt`Download model`
+                      : gt`Needs an admin to download`}
               </Button>
             ) : null}
           </WizardFooter>
