@@ -10,8 +10,8 @@ import type { SiteCatalog } from "@/lib/i18n";
 export function TerminalFigure({ copy }: { copy: SiteCatalog["home"]["trust"]["source"] }) {
   // Each output sums up what the command shows; `pnpm why` prints nothing when no package matches.
   const steps = [
-    { command: "gh repo fork thinkingjimmy/Bottega --clone", mark: "✓", output: copy.cloned },
-    { command: "cd Bottega && head -1 LICENSE", mark: "", output: "MIT License" },
+    { command: "gh repo fork thinkingjimmy/bottega --clone", mark: "✓", output: copy.cloned },
+    { command: "cd bottega && head -1 LICENSE", mark: "", output: "MIT License" },
     { command: "pnpm install", mark: "✓", output: copy.installed },
     {
       command: "pnpm why posthog-js @sentry/browser mixpanel-browser",
