@@ -60,7 +60,7 @@ export function SidebarThreadHeader({
     : gt("New thread");
 
   return (
-    // bottega: Bottega-Dev's rhythm: the wordmark sits close under the window controls, then
+    // bottega: The earlier Bottega app's rhythm: the wordmark sits close under the window controls, then
     // New thread and Apps follow at one row pitch.
     <div className="flex flex-col">
       <div className="-mt-1 mb-3.5 flex h-10 items-center gap-1">
