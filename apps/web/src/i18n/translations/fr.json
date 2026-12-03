@@ -21504,7 +21504,6 @@
   "615d2fdc0a93bb24": "Réveillé",
   "3289313a9cc92802": "Terminé",
   "915c92ecde05b381": "En attente",
-  "4eee0e126aaba815": "Ignorer la notification Réveillé",
   "231c9f85d96ddef0": ["Ticket ", ["key"], " : ", ["title"], ", ", ["state"]],
   "aa39617918698ec0": [
     [
@@ -21544,12 +21543,10 @@
   "8e800a9dfe7f9487": "Clore",
   "dd46b84dfd8849bd": "Rouvrir",
   "5c3e33c17a1c7cf2": "Réveiller",
-  "4851fe12e61ec84b": "Ignorer la notification Réveillé",
   "b0b811c800c8af57": "Désépingler le fil",
   "467c8192b9726ba6": "Rouvrir le fil",
   "9e8470dfcf1004d6": "Clore le fil",
   "4fca00950ff1db87": "Régénération du titre",
-  "6bf3499c98fc67f2": "Réveillé",
   "a50ebf873ed7e8af": [
     [
       "count",

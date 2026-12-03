@@ -21463,7 +21463,6 @@
   "615d2fdc0a93bb24": "Aufgeweckt",
   "3289313a9cc92802": "Fertig",
   "915c92ecde05b381": "Ausstehend",
-  "4eee0e126aaba815": "Aufgeweckt-Hinweis schließen",
   "231c9f85d96ddef0": ["Issue ", ["key"], ": ", ["title"], ", ", ["state"]],
   "aa39617918698ec0": [
     [
@@ -21503,12 +21502,10 @@
   "8e800a9dfe7f9487": "Erledigen",
   "dd46b84dfd8849bd": "Erledigt aufheben",
   "5c3e33c17a1c7cf2": "Aufwecken",
-  "4851fe12e61ec84b": "Aufgeweckt-Hinweis schließen",
   "b0b811c800c8af57": "Thread loslösen",
   "467c8192b9726ba6": "Erledigt aufheben",
   "9e8470dfcf1004d6": "Thread erledigen",
   "4fca00950ff1db87": "Titel wird neu generiert",
-  "6bf3499c98fc67f2": "Aufgeweckt",
   "a50ebf873ed7e8af": [
     [
       "count",

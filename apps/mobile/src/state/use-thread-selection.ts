@@ -18,6 +18,7 @@ import {
   deriveLatestThreadRun,
   deriveThreadRuntime,
 } from "@t3tools/client-runtime/state/thread-execution";
+import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 
 import { scopedThreadKey } from "../lib/scopedEntities";
@@ -86,6 +87,10 @@ function threadDetailToShell(
     createdBy: thread.createdBy,
     creationSource: thread.creationSource,
     latestRunId: latestRun?.runId ?? null,
+    // bottega: A later edit to the thread cannot acknowledge a wake as a completed run.
+    latestRunCompletedAt: latestRun?.completedAt
+      ? DateTime.makeUnsafe(latestRun.completedAt)
+      : null,
     activeRunId: runtime?.activeRunId ?? null,
     status: runtime?.status ?? "idle",
     pendingRuntimeRequest:
@@ -109,6 +114,8 @@ function threadDetailToShell(
     pinOrderKey: thread.pinOrderKey,
     snoozedUntil: thread.snoozedUntil ?? null,
     snoozedAt: thread.snoozedAt ?? null,
+    // bottega: A dismissed wake stays dismissed when the detail arrives before the list.
+    lastVisitedAt: thread.lastVisitedAt,
     deletedAt: thread.deletedAt,
   });
 }
