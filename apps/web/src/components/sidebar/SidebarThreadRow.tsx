@@ -1495,7 +1495,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       >
         {isUnsettleAction ? <Undo2Icon aria-hidden /> : <CheckIcon aria-hidden />}
       </TooltipTrigger>
-      <TooltipPopup side="right">
+      {/* bottega: Match the adjacent Snooze button's tooltip placement. */}
+      <TooltipPopup>
         {isUnsettleAction ? <T>Un-settle thread</T> : <T>Settle thread</T>}
       </TooltipPopup>
     </Tooltip>
