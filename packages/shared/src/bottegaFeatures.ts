@@ -36,6 +36,8 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   "chat-width-setting",
   // Inline HTML previews follow the chat column width.
   "html-preview-width-setting",
+  // Sidebar thread row customization lives inside SidebarAppearanceSection instead of a separate Interface dialog row.
+  "sidebar-row-layout-dialog",
   "manual-storage-cleanup",
   // Agent feedback has one switch in Settings → About. Upstream's select of modes in Labs stays out.
   "agent-feedback-labs",

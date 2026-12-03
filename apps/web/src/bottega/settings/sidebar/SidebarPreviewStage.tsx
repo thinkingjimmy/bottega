@@ -1,6 +1,6 @@
 /**
- * [INPUT]: createOnboardingSky, ProviderInstanceIcon, sidebar wordmark, FLIP layout measurement, and live sidebar settings.
- * [OUTPUT]: SidebarPreviewStage rendering the drifting dot-matrix sky and bottom-bleed Bottega sidebar with FLIP reorganization.
+ * [INPUT]: createOnboardingSky, renderLaneRowLines, ProviderInstanceIcon, PullRequest/Issue glyphs, sidebarPreviewCamera, and live sidebar settings.
+ * [OUTPUT]: SidebarPreviewStage — lane-faithful Bottega sidebar preview with FLIP reorganization and Z1 whole-sidebar smooth camera zoom in Level 2.
  * [POS]: Right-hand live preview pane inside apps/web/src/bottega/settings/sidebar/SidebarAppearanceSection.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -9,24 +9,39 @@ import type { SidebarProjectSortOrder } from "@t3tools/contracts";
 import { createOnboardingSky, type OnboardingSky } from "@t3tools/shared/bottega/onboardingSky";
 import { useGT, useMessages } from "gt-react";
 import {
+  BotIcon,
   ChevronDownIcon,
+  ChevronLeftIcon,
   ChevronRightIcon,
   CircleCheckIcon,
   CircleDashedIcon,
   FolderPlusIcon,
+  GitBranchIcon,
+  LaptopIcon,
   LayoutGridIcon,
   ListFilterIcon,
   MessageCircleQuestionMarkIcon,
+  PinIcon,
   SearchIcon,
   SquarePenIcon,
+  TerminalIcon,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { renderLaneRowLines } from "~/bottega/sidebar/rows/LaneRowContent";
+import type { LaneRowItemNodes } from "~/bottega/sidebar/rows/laneRowModel";
+import wordmarkUrl from "~/bottega/sidebar/wordmark.png";
 import { ProviderInstanceIcon } from "~/components/chat/ProviderInstanceIcon";
+import { IssueGlyph } from "~/components/issue/issuePresentation";
+import { PULL_REQUEST_STATE_PRESENTATION } from "~/components/pullRequest/pullRequestIcons";
+import type { SidebarRowLayout } from "~/components/sidebar/sidebarRowLayout";
 import { useTheme } from "~/hooks/useTheme";
 import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
-import wordmarkUrl from "~/bottega/sidebar/wordmark.png";
+import {
+  computeSidebarPreviewCamera,
+  orderedFocusablePreviewThreadIds,
+} from "./sidebarPreviewCamera";
 import {
   resolvePreviewFolderDot,
   SIDEBAR_PREVIEW_PROJECTS,
@@ -46,13 +61,13 @@ const PROJECT_BADGE_CLASS: Record<PreviewProjectColor, string> = {
   amber: "bg-warning/14 text-warning",
 };
 
-const FOLDER_DOT_CLASS: Record<PreviewThreadStatus, string> = {
+const FOLDER_DOT_CLASS: Record<Exclude<PreviewThreadStatus, "idle">, string> = {
   attention: "bg-warning",
   working: "bg-info",
   done: "bg-success",
 };
 
-const STATUS_CLASS: Record<PreviewThreadStatus, string> = {
+const STATUS_CLASS: Record<Exclude<PreviewThreadStatus, "idle">, string> = {
   attention: "text-warning-foreground",
   working: "text-info-foreground",
   done: "text-success-foreground",
@@ -62,10 +77,24 @@ const INBOX_STATUS_RANK: Record<PreviewThreadStatus, number> = {
   attention: 0,
   done: 1,
   working: 2,
+  idle: 3,
 };
 
 const SKY_VEIL =
   "linear-gradient(to bottom, color-mix(in srgb, var(--muted) 62%, transparent) 0%, color-mix(in srgb, var(--muted) 14%, transparent) 30%, transparent 62%, color-mix(in srgb, var(--muted) 46%, transparent) 100%)";
+
+const ZOOM_BOTTOM_FADE =
+  "linear-gradient(to bottom, transparent 0%, transparent 72%, color-mix(in srgb, var(--muted) 90%, transparent) 100%)";
+
+function getUnscaledOffsetTop(element: HTMLElement, stopAt: HTMLElement): number {
+  let top = 0;
+  let current: HTMLElement | null = element;
+  while (current !== null && current !== stopAt) {
+    top += current.offsetTop;
+    current = current.offsetParent instanceof HTMLElement ? current.offsetParent : null;
+  }
+  return top;
+}
 
 export interface SidebarPreviewStageProps {
   readonly boringSidebarEnabled: boolean;
@@ -73,6 +102,8 @@ export interface SidebarPreviewStageProps {
   readonly workingShelfEnabled: boolean;
   readonly projectGroupingEnabled: boolean;
   readonly projectSortOrder: SidebarProjectSortOrder;
+  readonly rowLayout: SidebarRowLayout;
+  readonly zoomed: boolean;
 }
 
 export function SidebarPreviewStage({
@@ -81,12 +112,16 @@ export function SidebarPreviewStage({
   workingShelfEnabled,
   projectGroupingEnabled,
   projectSortOrder,
+  rowLayout,
+  zoomed,
 }: SidebarPreviewStageProps) {
   const gt = useGT();
   const m = useMessages();
   const { resolvedTheme } = useTheme();
 
   const stageRef = useRef<HTMLDivElement>(null);
+  const windowRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const skyRef = useRef<OnboardingSky | null>(null);
@@ -95,8 +130,13 @@ export function SidebarPreviewStage({
   const flipHostRef = useRef<HTMLDivElement>(null);
   const prevRectsRef = useRef(new Map<string, { left: number; top: number }>());
   const prevFlipKeyRef = useRef<string | null>(null);
+  const prevCameraTargetRef = useRef<{ zoomed: boolean; selectedId: string }>({
+    zoomed: false,
+    selectedId: "preview-pairing",
+  });
 
   const [selectedId, setSelectedId] = useState("preview-pairing");
+  const [multiEnv, setMultiEnv] = useState(true);
   const [workingCollapsed, setWorkingCollapsed] = useState(false);
   const [collapsedFolders, setCollapsedFolders] = useState<Readonly<Record<string, boolean>>>({
     "bottega-mobile": true,
@@ -203,23 +243,96 @@ export function SidebarPreviewStage({
     prevRectsRef.current = nextRects;
   }, [flipKey]);
 
+  const focusableIds = orderedFocusablePreviewThreadIds({
+    threads: SIDEBAR_PREVIEW_THREADS,
+    projects: SIDEBAR_PREVIEW_PROJECTS,
+    boringSidebarEnabled,
+    workingShelfEnabled,
+    projectSortOrder,
+  });
+
+  const activeThreadId = focusableIds.includes(selectedId)
+    ? selectedId
+    : (focusableIds[0] ?? selectedId);
+
+  const applyCameraNow = (animateScroll: boolean) => {
+    const stage = stageRef.current;
+    const windowEl = windowRef.current;
+    const scrollEl = scrollRef.current;
+    if (stage === null || windowEl === null || scrollEl === null) return;
+
+    const cardEl =
+      windowEl.querySelector<HTMLElement>(
+        `[data-preview-thread="${CSS.escape(activeThreadId)}"]`,
+      ) ?? windowEl.querySelector<HTMLElement>("[data-preview-thread]");
+
+    const camera = computeSidebarPreviewCamera({
+      zoomed,
+      stageHeight: stage.clientHeight || 468,
+      windowHeight: windowEl.offsetHeight || 450,
+      windowBaseTop: windowEl.offsetTop || 18,
+      scrollTopInWindow: getUnscaledOffsetTop(scrollEl, windowEl),
+      cardTopInScroll: cardEl ? getUnscaledOffsetTop(cardEl, scrollEl) : 0,
+      cardHeight: cardEl?.offsetHeight ?? 64,
+      maxScrollTop: Math.max(0, scrollEl.scrollHeight - scrollEl.clientHeight),
+    });
+
+    windowEl.style.transform = `translateY(${camera.translateY}px) scale(${camera.scale})`;
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (Math.abs(scrollEl.scrollTop - camera.scrollTop) > 1) {
+      if (typeof scrollEl.scrollTo === "function") {
+        scrollEl.scrollTo({
+          top: camera.scrollTop,
+          behavior: animateScroll && !reducedMotion ? "smooth" : "instant",
+        });
+      } else {
+        scrollEl.scrollTop = camera.scrollTop;
+      }
+    }
+  };
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- drives Z1 whole-sidebar camera transform and scroll framing from measured DOM geometry
+  useLayoutEffect(() => {
+    const prev = prevCameraTargetRef.current;
+    const targetMoved = prev.zoomed !== zoomed || prev.selectedId !== activeThreadId;
+    prevCameraTargetRef.current = { zoomed, selectedId: activeThreadId };
+    applyCameraNow(targetMoved);
+
+    const stage = stageRef.current;
+    if (stage === null) return;
+    let rafId = 0;
+    const stopResize = observeResize(stage, () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => applyCameraNow(false));
+    });
+    return () => {
+      cancelAnimationFrame(rafId);
+      stopResize();
+    };
+  });
+
+  const foundFocusIndex = focusableIds.indexOf(activeThreadId);
+  const activeFocusIndex = foundFocusIndex >= 0 ? foundFocusIndex : 0;
+
   const projectById = new Map<string, SidebarPreviewProject>(
     SIDEBAR_PREVIEW_PROJECTS.map((project) => [project.id, project]),
   );
 
-  const inboxMainThreads = [...SIDEBAR_PREVIEW_THREADS]
+  const pinnedThreads = SIDEBAR_PREVIEW_THREADS.filter((thread) => thread.pinned);
+  const unpinnedThreads = SIDEBAR_PREVIEW_THREADS.filter((thread) => !thread.pinned);
+
+  const inboxMainThreads = [...unpinnedThreads]
     .filter((thread) => (workingShelfEnabled ? thread.status !== "working" : true))
-    .sort((a, b) => INBOX_STATUS_RANK[a.status] - INBOX_STATUS_RANK[b.status]);
+    .toSorted((a, b) => INBOX_STATUS_RANK[a.status] - INBOX_STATUS_RANK[b.status]);
 
   const workingThreads = workingShelfEnabled
-    ? SIDEBAR_PREVIEW_THREADS.filter((thread) => thread.status === "working")
+    ? unpinnedThreads.filter((thread) => thread.status === "working")
     : [];
 
   const orderedProjects = sortPreviewProjects(SIDEBAR_PREVIEW_PROJECTS, projectSortOrder);
   const folderGroups = orderedProjects.flatMap((project) => {
-    const projectThreads = SIDEBAR_PREVIEW_THREADS.filter(
-      (thread) => thread.projectId === project.id,
-    );
+    const projectThreads = unpinnedThreads.filter((thread) => thread.projectId === project.id);
     if (projectGroupingEnabled || project.machines === 1) {
       return [
         {
@@ -244,147 +357,324 @@ export function SidebarPreviewStage({
     setCollapsedFolders((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const renderStatusBadge = (status: PreviewThreadStatus) => {
-    if (status === "attention") {
+  const focusThreadByStep = (delta: number) => {
+    if (focusableIds.length === 0) return;
+    const nextIndex = (activeFocusIndex + delta + focusableIds.length) % focusableIds.length;
+    const nextId = focusableIds[nextIndex];
+    if (!nextId) return;
+    setSelectedId(nextId);
+
+    if (boringSidebarEnabled) {
+      const target = SIDEBAR_PREVIEW_THREADS.find((thread) => thread.id === nextId);
+      if (target && !target.pinned) {
+        const directKey = target.projectId;
+        const machineKey = `${target.projectId}::${target.machine}`;
+        setCollapsedFolders((prev) => {
+          if (!prev[directKey] && !prev[machineKey]) return prev;
+          return { ...prev, [directKey]: false, [machineKey]: false };
+        });
+      }
+    }
+  };
+
+  const renderStatusTime = (thread: SidebarPreviewThread) => {
+    if (thread.status === "attention") {
       return (
         <span
           className={cn(
             "inline-flex shrink-0 items-center gap-1 text-2xs font-medium",
-            STATUS_CLASS[status],
+            STATUS_CLASS.attention,
           )}
         >
-          <MessageCircleQuestionMarkIcon className="size-3" />
+          <MessageCircleQuestionMarkIcon aria-hidden className="size-3" />
           <span>{gt("Needs you")}</span>
         </span>
       );
     }
-    if (status === "working") {
+    if (thread.status === "working") {
       return (
         <span
           className={cn(
             "inline-flex shrink-0 items-center gap-1 text-2xs font-medium",
-            STATUS_CLASS[status],
+            STATUS_CLASS.working,
           )}
         >
-          <CircleDashedIcon className="size-3" />
+          <CircleDashedIcon aria-hidden className="size-3" />
           <span>{gt("Working")}</span>
         </span>
       );
     }
+    if (thread.status === "done") {
+      return (
+        <span
+          className={cn(
+            "inline-flex shrink-0 items-center gap-1 text-2xs font-medium",
+            STATUS_CLASS.done,
+          )}
+        >
+          <CircleCheckIcon aria-hidden className="size-3" />
+          <span>{gt("Done")}</span>
+        </span>
+      );
+    }
     return (
-      <span
-        className={cn(
-          "inline-flex shrink-0 items-center gap-1 text-2xs font-medium",
-          STATUS_CLASS[status],
-        )}
-      >
-        <CircleCheckIcon className="size-3" />
-        <span>{gt("Done")}</span>
+      <span className="shrink-0 text-2xs tabular-nums text-sidebar-muted-foreground">
+        {thread.age}
       </span>
     );
+  };
+
+  const titleToken = rowLayout.middle
+    .concat(rowLayout.top, rowLayout.bottom)
+    .find((token) => token.id === "title");
+  const titleWraps = titleToken?.form === "wrap";
+  const hiddenIds = new Set(rowLayout.hidden.map((token) => token.id));
+
+  const buildLaneItems = (
+    thread: SidebarPreviewThread,
+    project: SidebarPreviewProject,
+  ): LaneRowItemNodes => {
+    const prPresentation = thread.pr
+      ? PULL_REQUEST_STATE_PRESENTATION[thread.prState ?? "open"]
+      : null;
+    const PrIcon = prPresentation?.Icon;
+    const IssueIcon = IssueGlyph.issue;
+
+    return {
+      projectIcon: (
+        <span
+          className={cn(
+            "grid size-3.5 shrink-0 place-items-center rounded-sm text-5xs font-bold tracking-tight",
+            PROJECT_BADGE_CLASS[project.color],
+          )}
+        >
+          {project.initials}
+        </span>
+      ),
+      projectName: (
+        <span className="min-w-0 truncate text-2xs text-sidebar-muted-foreground">
+          {project.name}
+        </span>
+      ),
+      environmentWide: multiEnv ? (
+        <span className="inline-flex min-w-0 items-center gap-1 text-2xs text-sidebar-muted-foreground">
+          <LaptopIcon aria-hidden className="size-3 shrink-0" />
+          <span className="min-w-0 truncate">{thread.machine}</span>
+        </span>
+      ) : null,
+      environmentCompact: multiEnv ? (
+        <span
+          role="img"
+          aria-label={thread.machine}
+          className="inline-flex shrink-0 items-center text-sidebar-muted-foreground"
+        >
+          <LaptopIcon aria-hidden className="size-3" />
+        </span>
+      ) : null,
+      branchWide: thread.branch ? (
+        <span className="inline-flex min-w-0 items-center gap-1 font-mono text-3xs text-sidebar-muted-foreground">
+          <GitBranchIcon aria-hidden className="size-2.5 shrink-0" />
+          <span className="min-w-0 truncate">{thread.branch}</span>
+        </span>
+      ) : null,
+      branchCompact: thread.branch ? (
+        <span
+          role="img"
+          aria-label={thread.branch}
+          className="inline-flex shrink-0 items-center text-sidebar-muted-foreground"
+        >
+          <GitBranchIcon aria-hidden className="size-3" />
+        </span>
+      ) : null,
+      terminals:
+        thread.terminals > 0 ? (
+          <span className="inline-flex shrink-0 items-center text-sidebar-muted-foreground">
+            <TerminalIcon aria-hidden className="size-3" />
+          </span>
+        ) : null,
+      subagents:
+        thread.subagents > 0 ? (
+          <span className="inline-flex shrink-0 items-center gap-0.5 text-2xs tabular-nums text-sidebar-muted-foreground">
+            <BotIcon aria-hidden className="size-3" />
+            <span>{thread.subagents}</span>
+          </span>
+        ) : null,
+      pullRequest:
+        thread.pr && prPresentation && PrIcon ? (
+          <span
+            className={cn(
+              "inline-flex shrink-0 items-center gap-0.5 font-mono text-3xs font-medium",
+              prPresentation.toneClassName,
+            )}
+          >
+            <PrIcon aria-hidden className="size-3 shrink-0" />
+            <span>{thread.pr}</span>
+          </span>
+        ) : null,
+      issues:
+        thread.issues > 0 ? (
+          <span className="inline-flex shrink-0 items-center gap-0.5 text-2xs tabular-nums text-sidebar-muted-foreground">
+            <IssueIcon aria-hidden className="size-3 shrink-0" />
+            <span>{thread.issues === 1 ? "41" : `+${thread.issues}`}</span>
+          </span>
+        ) : null,
+      agents: (
+        <span className="inline-flex shrink-0 items-center">
+          <ProviderInstanceIcon
+            driverKind={thread.driverKind}
+            displayName={thread.agentLabel}
+            size="compact"
+          />
+        </span>
+      ),
+      time: renderStatusTime(thread),
+      title: (
+        <span
+          className={cn(
+            "min-w-0 flex-1 text-xs font-medium leading-snug text-sidebar-foreground",
+            titleWraps ? "line-clamp-2" : "truncate",
+          )}
+        >
+          {m(thread.title)}
+        </span>
+      ),
+    };
   };
 
   const renderInboxCard = (thread: SidebarPreviewThread) => {
     const project = projectById.get(thread.projectId);
     if (!project) return null;
-    const selected = selectedId === thread.id;
+    const selected = activeThreadId === thread.id;
+    const lane = renderLaneRowLines({
+      layout: rowLayout,
+      variant: "card",
+      items: buildLaneItems(thread, project),
+    });
+
     return (
       <button
         key={thread.id}
         type="button"
         data-flip-id={`thread:${thread.id}`}
+        data-preview-thread={thread.id}
+        aria-pressed={selected}
         onClick={() => setSelectedId(thread.id)}
         className={cn(
-          "flex w-full cursor-pointer flex-col gap-0.5 rounded-md px-2.5 py-1.5 text-left transition-colors",
+          "flex w-full cursor-pointer flex-col gap-0.5 rounded-md px-2 py-1.5 text-left transition-colors",
           selected
-            ? "bg-sidebar-row-selected ring-1 ring-inset ring-border dark:ring-0"
+            ? "bg-sidebar-row-selected ring-1 ring-inset ring-border dark:ring-border/60"
             : "hover:bg-sidebar-row-hover",
         )}
       >
-        <span className="flex min-h-4.5 items-center justify-between gap-1.5 text-2xs text-sidebar-muted-foreground">
-          <span className="flex min-w-0 items-center gap-1.5">
-            <span
-              className={cn(
-                "grid size-3.5 shrink-0 place-items-center rounded-sm text-5xs font-bold tracking-tight",
-                PROJECT_BADGE_CLASS[project.color],
-              )}
-            >
-              {project.initials}
-            </span>
-            <span className="truncate">{project.name}</span>
-            {projectGroupingEnabled && project.machines > 1 ? (
-              <span className="shrink-0 rounded bg-muted px-1 text-3xs text-sidebar-muted-foreground">
-                {gt("2 machines")}
-              </span>
-            ) : !projectGroupingEnabled && project.machines > 1 ? (
-              <span className="shrink-0 rounded bg-muted px-1 text-3xs text-sidebar-muted-foreground">
-                {thread.machine}
-              </span>
-            ) : null}
-          </span>
-          {renderStatusBadge(thread.status)}
+        <span className="flex min-h-4 min-w-0 items-center gap-1.5">
+          {thread.pinned ? (
+            <PinIcon aria-hidden className="size-2.5 shrink-0 text-sidebar-muted-foreground/80" />
+          ) : null}
+          {lane.topItems}
+          {lane.slotContent !== null ? (
+            <span className="ms-auto inline-flex shrink-0 items-center">{lane.slotContent}</span>
+          ) : null}
         </span>
-        <span className="flex min-h-5 items-center justify-between gap-2">
-          <span className="min-w-0 truncate text-xs font-medium text-sidebar-foreground">
-            {m(thread.title)}
-          </span>
-          <span className="inline-flex shrink-0 items-center">
-            <ProviderInstanceIcon
-              driverKind={thread.driverKind}
-              displayName={thread.agentLabel}
-              size="compact"
-            />
-          </span>
-        </span>
+
+        {!lane.middleFolds ? (
+          <span className="flex min-h-4.5 min-w-0 items-center gap-1.5">{lane.middleItems}</span>
+        ) : null}
+
+        {!lane.bottomFolds ? (
+          <span className="flex min-h-4 min-w-0 items-center gap-1.5">{lane.bottomItems}</span>
+        ) : null}
       </button>
     );
   };
 
   const renderFolderRow = (thread: SidebarPreviewThread) => {
-    const selected = selectedId === thread.id;
+    const project = projectById.get(thread.projectId);
+    if (!project) return null;
+    const selected = activeThreadId === thread.id;
+
+    if (!boringSidebarMultilineRows) {
+      const IssueIcon = IssueGlyph.issue;
+      return (
+        <button
+          key={thread.id}
+          type="button"
+          data-flip-id={`thread:${thread.id}`}
+          data-preview-thread={thread.id}
+          aria-pressed={selected}
+          onClick={() => setSelectedId(thread.id)}
+          className={cn(
+            "flex w-full cursor-pointer flex-col gap-0.5 rounded-md px-2 py-1 text-left transition-colors",
+            selected
+              ? "bg-sidebar-row-selected ring-1 ring-inset ring-border dark:ring-border/60"
+              : "hover:bg-sidebar-row-hover",
+          )}
+        >
+          <span className="flex min-h-5 min-w-0 items-center gap-1.5">
+            <span className="inline-flex size-4 shrink-0 items-center justify-center">
+              <ProviderInstanceIcon
+                driverKind={thread.driverKind}
+                displayName={thread.agentLabel}
+                size="compact"
+                iconClassName="opacity-70"
+              />
+            </span>
+            <span className="min-w-0 flex-1 truncate text-xs text-sidebar-foreground">
+              {m(thread.title)}
+            </span>
+            {!hiddenIds.has("terminals") && thread.terminals > 0 ? (
+              <TerminalIcon aria-hidden className="size-3 shrink-0 text-sidebar-muted-foreground" />
+            ) : null}
+            {!hiddenIds.has("issues") && thread.issues > 0 ? (
+              <span className="inline-flex shrink-0 items-center gap-0.5 text-2xs tabular-nums text-sidebar-muted-foreground">
+                <IssueIcon aria-hidden className="size-3 shrink-0" />
+                <span>{thread.issues === 1 ? "41" : `+${thread.issues}`}</span>
+              </span>
+            ) : null}
+            <span className="ms-auto inline-flex shrink-0 items-center">
+              {renderStatusTime(thread)}
+            </span>
+          </span>
+        </button>
+      );
+    }
+
+    const lane = renderLaneRowLines({
+      layout: rowLayout,
+      variant: "folder-multiline",
+      items: buildLaneItems(thread, project),
+    });
+
     return (
       <button
         key={thread.id}
         type="button"
         data-flip-id={`thread:${thread.id}`}
+        data-preview-thread={thread.id}
+        aria-pressed={selected}
         onClick={() => setSelectedId(thread.id)}
         className={cn(
-          "flex w-full cursor-pointer flex-col gap-0.5 rounded-md px-2.5 py-1 text-left transition-colors",
-          selected ? "bg-sidebar-row-selected" : "hover:bg-sidebar-row-hover",
+          "flex w-full cursor-pointer flex-col gap-0.5 rounded-md px-2 py-1 text-left transition-colors",
+          selected
+            ? "bg-sidebar-row-selected ring-1 ring-inset ring-border dark:ring-border/60"
+            : "hover:bg-sidebar-row-hover",
         )}
       >
-        <span className="flex min-h-5 items-center gap-2">
-          <span className="inline-flex size-4 shrink-0 items-center justify-center">
-            <ProviderInstanceIcon
-              driverKind={thread.driverKind}
-              displayName={thread.agentLabel}
-              size="compact"
-              iconClassName="opacity-70"
-            />
-          </span>
-          <span className="min-w-0 flex-1 truncate text-xs text-sidebar-foreground">
+        <span className="flex min-h-5 min-w-0 items-center gap-1.5">
+          <span
+            className={cn(
+              "min-w-0 flex-1 text-xs font-medium leading-snug text-sidebar-foreground",
+              titleWraps ? "line-clamp-2" : "truncate",
+            )}
+          >
             {m(thread.title)}
           </span>
-          {thread.status === "attention" ? (
-            <MessageCircleQuestionMarkIcon className="size-3 shrink-0 text-warning-foreground" />
-          ) : thread.status === "working" ? (
-            <CircleDashedIcon className="size-3 shrink-0 text-info-foreground" />
-          ) : (
-            <span className="shrink-0 text-2xs tabular-nums text-sidebar-muted-foreground">
-              {thread.age}
-            </span>
-          )}
-        </span>
-        {boringSidebarMultilineRows ? (
-          <span className="flex items-center gap-1.5 pl-6 text-2xs text-sidebar-muted-foreground">
-            <span className="min-w-0 flex-1 truncate font-mono text-3xs">{thread.branch}</span>
-            {thread.pr ? (
-              <span className="shrink-0 rounded bg-muted px-1 font-mono text-3xs text-sidebar-foreground">
-                {thread.pr}
-              </span>
-            ) : null}
-            <span className="shrink-0">{thread.agentLabel}</span>
+          {lane.middleItems}
+          <span className="ms-auto inline-flex shrink-0 items-center">
+            {renderStatusTime(thread)}
           </span>
+        </span>
+        {!lane.bottomFolds ? (
+          <span className="flex min-h-4 min-w-0 items-center gap-1.5">{lane.bottomItems}</span>
         ) : null}
       </button>
     );
@@ -394,7 +684,8 @@ export function SidebarPreviewStage({
     <div
       ref={stageRef}
       data-testid="sidebar-appearance-preview"
-      className="relative isolate flex min-h-[456px] items-start justify-center overflow-hidden border-t border-border/60 bg-muted/40 px-4 pt-4.5 @min-[44rem]/sidebar-card:border-t-0 @min-[44rem]/sidebar-card:border-l"
+      data-zoomed={zoomed || undefined}
+      className="relative isolate flex min-h-[468px] items-stretch justify-center overflow-hidden border-t border-border/60 bg-muted/40 @min-[48rem]/sidebar-card:border-t-0 @min-[48rem]/sidebar-card:border-l"
     >
       {/* Shared Website Hero / Onboarding WebGL dot-matrix drifting sky */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
@@ -407,153 +698,267 @@ export function SidebarPreviewStage({
         <div className="absolute inset-0" style={{ backgroundImage: SKY_VEIL }} />
       </div>
 
-      {/* Bottom-bleed real Bottega Sidebar window (no inner scroll) */}
-      <div className="absolute top-4.5 bottom-0 left-1/2 flex w-[min(268px,calc(100%-32px))] -translate-x-1/2 flex-col overflow-hidden rounded-t-xl bg-sidebar text-sidebar-foreground shadow-2xl ring-1 ring-foreground/10">
-        {/* macOS window traffic lights */}
-        <div aria-hidden className="flex h-7 shrink-0 items-center gap-1.75 px-3">
-          {TRAFFIC_LIGHTS.map((color) => (
-            <span key={color} className="size-2.5 rounded-full" style={{ background: color }} />
-          ))}
-        </div>
-
-        {/* Authentic Bottega script wordmark + 3 header action icons */}
-        <div className="mb-0.5 flex h-8 shrink-0 items-center px-3.5 pr-2">
-          <span
-            aria-hidden
-            className="mr-auto block h-[24px] w-[66px] translate-y-0.5 bg-current forced-color-adjust-none"
-            style={{ mask: `url("${wordmarkUrl}") left center / contain no-repeat` }}
-          />
-          <span aria-hidden className="flex items-center text-sidebar-muted-foreground">
-            <span className="flex size-7 items-center justify-center">
-              <ListFilterIcon className="size-3.5" />
-            </span>
-            <span className="flex size-7 items-center justify-center">
-              <FolderPlusIcon className="size-3.5" />
-            </span>
-            <span className="flex size-7 items-center justify-center">
-              <SearchIcon className="size-3.5" />
-            </span>
-          </span>
-        </div>
-
-        {/* Authentic vertical navigation rows */}
-        <div className="flex shrink-0 flex-col gap-0.5 px-2 pb-1.5 text-xs text-sidebar-muted-foreground">
-          <div className="flex h-6.5 items-center gap-2 rounded-md px-2.5">
-            <SquarePenIcon className="size-3.5 shrink-0" />
-            <span className="truncate">{gt("New thread")}</span>
+      {/* Centered flex frame so Z1 camera transform (translateY + scale) never collides with horizontal centering */}
+      <div className="absolute inset-0 flex items-stretch justify-center px-3.5 pt-4.5">
+        <div
+          ref={windowRef}
+          data-testid="sidebar-preview-window"
+          className={cn(
+            "relative flex w-[min(266px,100%)] origin-top flex-col overflow-hidden rounded-t-xl bg-sidebar text-sidebar-foreground ring-1 ring-foreground/10 motion-safe:transition-[transform,box-shadow] motion-safe:duration-400 motion-safe:ease-(--ease-drawer)",
+            zoomed ? "shadow-2xl ring-border" : "shadow-2xl",
+          )}
+        >
+          {/* macOS window traffic lights */}
+          <div aria-hidden className="flex h-6.5 shrink-0 items-center gap-1.75 px-3">
+            {TRAFFIC_LIGHTS.map((color) => (
+              <span key={color} className="size-2.5 rounded-full" style={{ background: color }} />
+            ))}
           </div>
-          <div className="flex h-6.5 items-center gap-2 rounded-md px-2.5">
-            <LayoutGridIcon className="size-3.5 shrink-0" />
-            <span className="truncate">{gt("Apps")}</span>
-          </div>
-        </div>
 
-        {/* Live FLIP-animated thread list */}
-        <div ref={flipHostRef} className="flex flex-col gap-0.5 px-2 pb-9">
-          {boringSidebarEnabled ? (
-            <div className="flex flex-col gap-1">
-              {folderGroups.map((group) => {
-                const isCollapsed = Boolean(collapsedFolders[group.key]);
-                const dot = resolvePreviewFolderDot(group.threads);
-                return (
-                  <div key={group.key} className="flex flex-col">
-                    <button
-                      type="button"
-                      data-flip-id={`folder:${group.key}`}
-                      aria-expanded={!isCollapsed}
-                      onClick={() => toggleFolder(group.key)}
-                      className="flex h-7.5 w-full cursor-pointer items-center gap-2 rounded-md px-2.5 text-left transition-colors hover:bg-sidebar-row-hover"
-                    >
-                      <span
-                        className={cn(
-                          "grid size-4 shrink-0 place-items-center rounded-sm text-4xs font-bold tracking-tight",
-                          PROJECT_BADGE_CLASS[group.project.color],
-                        )}
-                      >
-                        {group.project.initials}
-                      </span>
-                      <span className="min-w-0 flex-1 truncate text-xs font-medium text-sidebar-foreground">
-                        {group.label}
-                      </span>
-                      {group.machineHint ? (
-                        <span className="shrink-0 rounded bg-muted px-1 text-3xs text-sidebar-muted-foreground">
-                          {group.machineHint}
-                        </span>
-                      ) : null}
-                      {isCollapsed && group.threads.length > 0 ? (
-                        <span className="flex shrink-0 items-center gap-1.5">
-                          {dot ? (
-                            <span className={cn("size-1.5 rounded-full", FOLDER_DOT_CLASS[dot])} />
-                          ) : null}
-                          <span className="text-2xs tabular-nums text-sidebar-muted-foreground">
-                            {group.threads.length}
-                          </span>
-                        </span>
-                      ) : null}
-                    </button>
-                    {!isCollapsed ? (
-                      <div className="flex flex-col gap-0.5 pl-2">
-                        {group.threads.map((thread) => renderFolderRow(thread))}
-                      </div>
-                    ) : null}
-                  </div>
-                );
-              })}
+          {/* Authentic Bottega script wordmark + 3 header action icons */}
+          <div className="mb-0.5 flex h-7.5 shrink-0 items-center px-3.5 pr-2">
+            <span
+              aria-hidden
+              className="mr-auto block h-[22px] w-[64px] translate-y-0.5 bg-current forced-color-adjust-none"
+              style={{ mask: `url("${wordmarkUrl}") left center / contain no-repeat` }}
+            />
+            <span aria-hidden className="flex items-center text-sidebar-muted-foreground">
+              <span className="flex size-6.5 items-center justify-center">
+                <ListFilterIcon className="size-3.5" />
+              </span>
+              <span className="flex size-6.5 items-center justify-center">
+                <FolderPlusIcon className="size-3.5" />
+              </span>
+              <span className="flex size-6.5 items-center justify-center">
+                <SearchIcon className="size-3.5" />
+              </span>
+            </span>
+          </div>
+
+          {/* Authentic vertical navigation rows */}
+          <div className="flex shrink-0 flex-col gap-0.5 px-2 pb-1.5 text-xs text-sidebar-muted-foreground">
+            <div className="flex h-6 items-center gap-2 rounded-md px-2">
+              <SquarePenIcon className="size-3.5 shrink-0" />
+              <span className="truncate">{gt("New thread")}</span>
             </div>
-          ) : (
-            <div className="flex flex-col gap-0.5">
-              {inboxMainThreads.map((thread) => renderInboxCard(thread))}
-              {workingShelfEnabled && workingThreads.length > 0 ? (
-                <div data-flip-id="working-shelf" className="mt-1 flex flex-col">
-                  <button
-                    type="button"
-                    aria-expanded={!workingCollapsed}
-                    onClick={() => setWorkingCollapsed((value) => !value)}
-                    className="flex h-6.5 w-full cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs text-sidebar-muted-foreground transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
-                  >
-                    <span className="mr-auto">{gt("Working")}</span>
-                    <span className="font-mono text-2xs tabular-nums">{workingThreads.length}</span>
-                    {workingCollapsed ? (
-                      <ChevronRightIcon className="size-3" />
-                    ) : (
-                      <ChevronDownIcon className="size-3" />
-                    )}
-                  </button>
-                  {!workingCollapsed ? (
-                    <div className="flex flex-col gap-0.5 pt-0.5">
-                      {workingThreads.map((thread) => (
+            <div className="flex h-6 items-center gap-2 rounded-md px-2">
+              <LayoutGridIcon className="size-3.5 shrink-0" />
+              <span className="truncate">{gt("Apps")}</span>
+            </div>
+          </div>
+
+          {/* Live FLIP-animated thread list (scrolls cleanly when Z1 centers lower threads) */}
+          <div
+            ref={scrollRef}
+            className={cn(
+              "relative min-h-0 flex-1 overflow-y-auto px-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+              zoomed ? "pb-14" : "pb-6",
+            )}
+          >
+            <div ref={flipHostRef} className="flex flex-col gap-0.5">
+              {pinnedThreads.length > 0 ? (
+                <div className="flex flex-col gap-0.5">
+                  {pinnedThreads.map((thread) => renderInboxCard(thread))}
+                  <div
+                    data-flip-id="pinned-divider"
+                    className="mx-1.5 my-1 h-px bg-border/60"
+                    aria-hidden
+                  />
+                </div>
+              ) : null}
+
+              {boringSidebarEnabled ? (
+                <div className="flex flex-col gap-1">
+                  {folderGroups.map((group) => {
+                    const isCollapsed = Boolean(collapsedFolders[group.key]);
+                    const dot = resolvePreviewFolderDot(group.threads);
+                    return (
+                      <div key={group.key} className="flex flex-col">
                         <button
-                          key={thread.id}
                           type="button"
-                          data-flip-id={`thread:${thread.id}`}
-                          onClick={() => setSelectedId(thread.id)}
-                          className={cn(
-                            "flex h-6.5 w-full cursor-pointer items-center gap-2 rounded-md px-2.5 text-left text-xs transition-colors",
-                            selectedId === thread.id
-                              ? "bg-sidebar-row-selected"
-                              : "hover:bg-sidebar-row-hover",
-                          )}
+                          data-flip-id={`folder:${group.key}`}
+                          aria-expanded={!isCollapsed}
+                          onClick={() => toggleFolder(group.key)}
+                          className="flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left transition-colors hover:bg-sidebar-row-hover"
                         >
-                          <ProviderInstanceIcon
-                            driverKind={thread.driverKind}
-                            displayName={thread.agentLabel}
-                            size="compact"
-                            iconClassName="opacity-70"
-                          />
-                          <span className="min-w-0 flex-1 truncate text-sidebar-foreground">
-                            {m(thread.title)}
+                          <span
+                            className={cn(
+                              "grid size-4 shrink-0 place-items-center rounded-sm text-4xs font-bold tracking-tight",
+                              PROJECT_BADGE_CLASS[group.project.color],
+                            )}
+                          >
+                            {group.project.initials}
                           </span>
-                          <span className="shrink-0 text-2xs tabular-nums text-sidebar-muted-foreground">
-                            {thread.age}
+                          <span className="min-w-0 flex-1 truncate text-xs font-medium text-sidebar-foreground">
+                            {group.label}
                           </span>
+                          {group.machineHint ? (
+                            <span className="shrink-0 rounded bg-muted px-1 text-3xs text-sidebar-muted-foreground">
+                              {group.machineHint}
+                            </span>
+                          ) : null}
+                          {isCollapsed && group.threads.length > 0 ? (
+                            <span className="flex shrink-0 items-center gap-1.5">
+                              {dot ? (
+                                <span
+                                  className={cn("size-1.5 rounded-full", FOLDER_DOT_CLASS[dot])}
+                                />
+                              ) : null}
+                              <span className="text-2xs tabular-nums text-sidebar-muted-foreground">
+                                {group.threads.length}
+                              </span>
+                            </span>
+                          ) : null}
                         </button>
-                      ))}
+                        {!isCollapsed ? (
+                          <div className="flex flex-col gap-0.5 pl-2">
+                            {group.threads.map((thread) => renderFolderRow(thread))}
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="flex flex-col gap-0.5">
+                  {inboxMainThreads.map((thread) => renderInboxCard(thread))}
+                  {workingShelfEnabled && workingThreads.length > 0 ? (
+                    <div data-flip-id="working-shelf" className="mt-1 flex flex-col">
+                      <button
+                        type="button"
+                        aria-expanded={!workingCollapsed}
+                        onClick={() => setWorkingCollapsed((value) => !value)}
+                        className="flex h-6.5 w-full cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs text-sidebar-muted-foreground transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
+                      >
+                        <span className="mr-auto">{gt("Working")}</span>
+                        <span className="font-mono text-2xs tabular-nums">
+                          {workingThreads.length}
+                        </span>
+                        {workingCollapsed ? (
+                          <ChevronRightIcon className="size-3" />
+                        ) : (
+                          <ChevronDownIcon className="size-3" />
+                        )}
+                      </button>
+                      {!workingCollapsed ? (
+                        <div className="flex flex-col gap-0.5 pt-0.5">
+                          {workingThreads.map((thread) => (
+                            <button
+                              key={thread.id}
+                              type="button"
+                              data-flip-id={`thread:${thread.id}`}
+                              onClick={() => setSelectedId(thread.id)}
+                              className={cn(
+                                "flex h-6.5 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-xs transition-colors",
+                                selectedId === thread.id
+                                  ? "bg-sidebar-row-selected"
+                                  : "hover:bg-sidebar-row-hover",
+                              )}
+                            >
+                              <ProviderInstanceIcon
+                                driverKind={thread.driverKind}
+                                displayName={thread.agentLabel}
+                                size="compact"
+                                iconClassName="opacity-70"
+                              />
+                              <span className="min-w-0 flex-1 truncate text-sidebar-foreground">
+                                {m(thread.title)}
+                              </span>
+                              <span className="shrink-0 text-2xs tabular-nums text-sidebar-muted-foreground">
+                                {thread.age}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      ) : null}
                     </div>
                   ) : null}
                 </div>
-              ) : null}
+              )}
             </div>
-          )}
+          </div>
+        </div>
+      </div>
+
+      {/* Soft bottom cushion behind the Level 2 floating dock */}
+      <div
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute inset-0 z-10 motion-safe:transition-opacity motion-safe:duration-300",
+          zoomed ? "opacity-100" : "opacity-0",
+        )}
+        style={{ backgroundImage: ZOOM_BOTTOM_FADE }}
+      />
+
+      {/* Compact Z1 Bottom Floating Dock (1 env / Multi-env + thread stepper) */}
+      <div
+        aria-hidden={!zoomed}
+        inert={!zoomed ? true : undefined}
+        data-testid="sidebar-preview-zoom-dock"
+        className={cn(
+          "absolute bottom-3 left-1/2 z-20 -translate-x-1/2 motion-safe:transition-[transform,opacity] motion-safe:duration-280 motion-safe:ease-(--ease-drawer)",
+          zoomed
+            ? "pointer-events-auto translate-y-0 opacity-100"
+            : "pointer-events-none translate-y-2.5 opacity-0",
+        )}
+      >
+        <div className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background/90 p-0.75 shadow-lg backdrop-blur-md">
+          <div
+            role="group"
+            aria-label={gt("Environment preview")}
+            className="inline-flex gap-0.5 rounded-md bg-muted p-0.5"
+          >
+            <button
+              type="button"
+              aria-pressed={!multiEnv}
+              onClick={() => setMultiEnv(false)}
+              className={cn(
+                "cursor-pointer rounded-sm px-2 py-0.5 text-2xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                !multiEnv
+                  ? "bg-background text-foreground shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {gt("1 env", { $context: "single environment preview toggle" })}
+            </button>
+            <button
+              type="button"
+              aria-pressed={multiEnv}
+              onClick={() => setMultiEnv(true)}
+              className={cn(
+                "cursor-pointer rounded-sm px-2 py-0.5 text-2xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                multiEnv
+                  ? "bg-background text-foreground shadow-2xs"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {gt("Multi-env", { $context: "multiple environments preview toggle" })}
+            </button>
+          </div>
+
+          {focusableIds.length > 1 ? (
+            <div className="inline-flex items-center gap-0.5 border-l border-border/60 pl-1">
+              <button
+                type="button"
+                aria-label={gt("Previous sample thread")}
+                onClick={() => focusThreadByStep(-1)}
+                className="grid size-5.5 cursor-pointer place-items-center rounded-sm text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              >
+                <ChevronLeftIcon aria-hidden className="size-3" />
+              </button>
+              <span className="min-w-6 text-center font-mono text-2xs tabular-nums text-muted-foreground">
+                {activeFocusIndex + 1}/{focusableIds.length}
+              </span>
+              <button
+                type="button"
+                aria-label={gt("Next sample thread")}
+                onClick={() => focusThreadByStep(1)}
+                className="grid size-5.5 cursor-pointer place-items-center rounded-sm text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              >
+                <ChevronRightIcon aria-hidden className="size-3" />
+              </button>
+            </div>
+          ) : null}
         </div>
       </div>
     </div>
