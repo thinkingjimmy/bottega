@@ -62,7 +62,9 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { useUiStateStore } from "../../uiStateStore";
 import { type ChatMessage, DEFAULT_INTERACTION_MODE } from "../../types";
-import { AlarmClockIcon, CheckCircle2Icon } from "lucide-react";
+import { CheckCircle2Icon } from "lucide-react";
+// bottega: Inline snooze labels use the same clock as the sidebar.
+import { SnoozeStatusIcon } from "~/bottega/notices/SnoozeStatusIcon";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { titleRegenerationToast } from "../threadTitleRegenerationToast";
 import { newMessageId } from "~/lib/utils";
@@ -729,7 +731,7 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
   const threadStatusLine = activeThreadSnoozed ? (
     limitRecoveryHoldsSnooze ? null : (
       <ThreadStatusLine
-        icon={<AlarmClockIcon />}
+        icon={<SnoozeStatusIcon />}
         label={
           snoozeWake
             ? gt`Snoozed, ${{ remaining: snoozeWake }} left`
@@ -747,7 +749,7 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
     )
   ) : activeThreadWokeVisible ? (
     <ThreadStatusLine
-      icon={<AlarmClockIcon />}
+      icon={<SnoozeStatusIcon />}
       label={gt`Woke from snooze`}
       actionLabel={gt`Dismiss`}
       onAction={acknowledgeActiveThreadWokeStable}

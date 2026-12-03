@@ -26,6 +26,8 @@ vi.mock("electron", async (importOriginal) => ({
     })),
   },
   screen: {
+    // bottega: The setup window fits inside the current display's work area.
+    getDisplayMatching: vi.fn(),
     getAllDisplays: vi.fn(() => [
       {
         bounds: { x: 0, y: 0, width: 1920, height: 1080 },
@@ -127,6 +129,11 @@ function makeFakeBrowserWindow() {
     isVisible: vi.fn(() => true),
     loadURL: vi.fn<(url: string) => Promise<void>>(() => Promise.resolve()),
     maximize: vi.fn(),
+    // bottega: Setup temporarily owns the size and resizing controls.
+    setBounds: vi.fn((bounds: Electron.Rectangle) => window.getBounds.mockReturnValue(bounds)),
+    setResizable: vi.fn(),
+    setMaximizable: vi.fn(),
+    setFullScreenable: vi.fn(),
     on: vi.fn((eventName: string, listener: (...args: readonly unknown[]) => void) => {
       windowListeners.set(eventName, listener);
     }),
@@ -168,6 +175,8 @@ function makeFakeBrowserWindow() {
     setAutoHideCursor: window.setAutoHideCursor,
     setFullScreen: window.setFullScreen,
     setOpacity: window.setOpacity,
+    // bottega: Inspect the temporary onboarding resize lock.
+    setResizable: window.setResizable,
     webContentsListeners,
     webContentsOnce: webContents.once,
     windowListeners,
@@ -1133,6 +1142,62 @@ describe("DesktopWindow", () => {
             Layer.mergeAll(layer, Logger.layer([logger], { mergeWithExisting: false })),
           ),
         );
+      }),
+  );
+
+  // bottega: Opening setup must preserve the workspace frame across relaunches.
+  it.effect.each([
+    {
+      screen: "a large display",
+      stepSeparator: "#",
+      workArea: { x: 100, y: 40, width: 1600, height: 900 },
+      setupBounds: { x: 300, y: 110, width: 1200, height: 760 },
+    },
+    {
+      screen: "a small display",
+      stepSeparator: "%23",
+      workArea: { x: 100, y: 40, width: 1024, height: 700 },
+      setupBounds: { x: 100, y: 40, width: 1024, height: 700 },
+    },
+  ])(
+    "fixes the setup size on $screen and restores the workspace bounds on exit",
+    ({ stepSeparator, workArea, setupBounds }) =>
+      Effect.gen(function* () {
+        const fake = makeFakeBrowserWindow();
+        const workspaceBounds = { x: 200, y: 80, width: 1380, height: 860 };
+        fake.getBounds.mockReturnValue(workspaceBounds);
+        fake.getNormalBounds.mockReturnValue(workspaceBounds);
+        const mainWindowBoundsUpdates: DesktopAppSettings.DesktopWindowBounds[] = [];
+        const layer = layerTest({
+          window: fake.window,
+          createCount: yield* Ref.make(0),
+          mainWindow: yield* Ref.make(Option.none<Electron.BrowserWindow>()),
+          mainWindowBoundsUpdates,
+        });
+
+        yield* Effect.gen(function* () {
+          const windows = yield* DesktopWindow.DesktopWindow;
+          yield* windows.handleBackendReady(new URL("http://127.0.0.1:3773"));
+
+          const navigate = fake.webContentsListeners.get("did-navigate-in-page");
+          const setup = `bottega-dev://app/#/welcome${stepSeparator}projects:local`;
+          vi.mocked(Electron.screen.getDisplayMatching).mockReturnValueOnce({
+            workArea,
+          } as Electron.Display);
+          navigate?.({}, setup, false);
+          assert.deepEqual(fake.getBounds(), workspaceBounds);
+          navigate?.({}, setup, true);
+          assert.deepEqual(fake.getBounds(), setupBounds);
+          assert.deepEqual(fake.setResizable.mock.calls, [[false]]);
+          yield* windows.flushMainWindowBounds;
+          assert.deepEqual(mainWindowBoundsUpdates, []);
+
+          navigate?.({}, "bottega-dev://app/#/settings/general", true);
+          assert.deepEqual(fake.getBounds(), workspaceBounds);
+          assert.deepEqual(fake.setResizable.mock.calls, [[false], [true]]);
+          yield* windows.flushMainWindowBounds;
+          assert.deepEqual(mainWindowBoundsUpdates, [workspaceBounds]);
+        }).pipe(Effect.provide(layer));
       }),
   );
 

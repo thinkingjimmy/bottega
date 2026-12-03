@@ -9432,6 +9432,7 @@
   "8e83a1b175151ef7": "No se pudo abrir un terminal.",
   "6eaf88ab2baeac4f": "No se pudo ejecutar aquí. Cópialo y ejecútalo en tu propio terminal.",
   "c7833cf9956f8ca1": "Ejecutando…",
+  "2ce2a96cf25ee1a9": "Detener",
   "82bae19370780d87": "Volver a comprobar",
   "5b09219efd7c1ff9": "Finalizada",
   "3e4009e52983e6cb": ["Copiar ", ["command"]],
@@ -9470,10 +9471,109 @@
   "c3d8d2c3bec5635f": "Configurar",
   "721aa00fbbe7f814": [["provider"], " está disponible en parte"],
   "6d7b5b412ae06806": "Es posible que algunas funciones no funcionen.",
+  "e0ba31a8b02bd1a8": "Activar",
+  "01f3e3a0e3c90502": "Reparar",
+  "2b2a670d42a82cb0": "Desactivado",
+  "0ff2465b58b32b0c": "No instalado",
+  "e30216308218f01e": "Necesita actualizarse",
+  "05061234284028f9": "No se puede iniciar",
+  "8eacea665a81477b": "Sin configurar",
+  "3389f948f6b748a9": [["action"], ": ", ["agent"]],
+  "649baa54e0408cb8": ["Activar ", ["agent"]],
+  "5104a3fd52b9baa2": ["Configurar ", ["agent"]],
+  "173661b658bcef5b": ["Iniciar sesión en ", ["agent"]],
+  "e960eb0326a56b4c": ["Actualizar ", ["agent"]],
+  "1b5c21f825edcd58": ["Reparar ", ["agent"]],
+  "694643244db62758": [
+    "Ejecuta el inicio de sesión de ",
+    ["agent"],
+    ". Puede abrir tu navegador. Bottega vuelve a comprobar al terminar."
+  ],
+  "d78512d5901f9148": "Instalar la última versión lo soluciona. Bottega vuelve a comprobar al terminar.",
+  "9eb9179c7d5b7338": [
+    ["agent"],
+    " no se puede iniciar. Reinstalarlo suele solucionarlo. Bottega vuelve a comprobar al terminar."
+  ],
+  "2a10df9c9b99d2b1": "Ejecuta aquí el comando de instalación. Bottega vuelve a comprobar al terminar.",
+  "93badbc21f758518": [
+    "Bottega no puede instalar ",
+    ["agent"],
+    " por sí solo. Instálalo y vuelve a comprobar aquí."
+  ],
+  "29228e16987f6c1e": [
+    "Inicia sesión en ",
+    ["agent"],
+    " desde tu propia terminal y vuelve a comprobar aquí."
+  ],
+  "d7451444c16678fe": [
+    "Actualiza ",
+    ["agent"],
+    " del mismo modo en que lo instalaste y vuelve a comprobar aquí."
+  ],
+  "52b61e06ee083a4e": [["agent"], " no se puede iniciar y Bottega no puede repararlo por sí solo."],
+  "9f9206f26dace16d": "Aún no se encuentra en este equipo",
+  "11ee1fb4ab2bd531": "Si acabas de instalarlo, abre una terminal nueva una vez y vuelve a comprobar.",
+  "7454cf87b3f5c283": [["agent"], " aún no está listo"],
+  "d83147f9bc913a06": "Lo que encontró Bottega",
+  "54aa046892677e0e": "Volver a intentar",
   "e91952ce5869d80c": "ahora",
   "784b49560c5d717d": "Aún no hay proyectos",
   "3db84e4b31c6c2bb": "Listo",
   "179565d65b7426ab": "Añadir más agentes",
+  "b01f69c8e3f72c23": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["No se importó ", ["count"], " hilo"],
+        "other": ["No se importaron ", ["count"], " hilos"]
+      }
+    ]
+  ],
+  "e3e334ddd37c8ac5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["No se importó ", ["count"], " proyecto"],
+        "other": ["No se importaron ", ["count"], " proyectos"]
+      }
+    ]
+  ],
+  "11cb5b481534e6bf": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " agente listo"],
+        "other": [["count"], " agentes listos"]
+      }
+    ]
+  ],
+  "007f3f98f8b363b9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " proyecto importado"],
+        "other": [["count"], " proyectos importados"]
+      }
+    ]
+  ],
+  "d95855c349d15cb6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " hilo"],
+        "other": [["count"], " hilos"]
+      }
+    ]
+  ],
+  "c1e424b1544bf550": "Detalles",
+  "dd0640588d3f5f52": "Guardar la configuración",
+  "f051259e97ee0343": "No terminó",
+  "64775e54ca589d4f": "Todo lo demás se importó. Estos siguen en el historial de tus agentes, así que puedes volver a intentarlo cuando quieras.",
   "0633c3bcdcb95b2f": "Tomar el control",
   "0be6b2546df12f66": "Detener",
   "259d771279b2e103": "Menú de la vista previa",
@@ -11099,7 +11199,6 @@
   "99203222db28dd1c": "Esta copia es de solo lectura.",
   "be370e07948a1bd6": ["Abrir en ", ["machine"]],
   "8b89c0dbe806dc05": ["No se pudo mover a ", ["machine"]],
-  "54aa046892677e0e": "Volver a intentar",
   "ad21c43bec138cbf": ["No se pudo mover el hilo a ", ["machine"]],
   "eb1ec0903b8ed338": "Esta máquina no tiene máquinas vinculadas.",
   "36b67972144524cb": "Vincula una en Ajustes",
@@ -12469,7 +12568,6 @@
   "ad766ee78d4207ae": [["tool"], ": versión ", ["version"], ". Mostrar detalles"],
   "31ad731a32e4dfe4": [["tool"], ": no instalado. Mostrar detalles"],
   "95dc8e41958f66ae": [["tool"], ": versión desconocida. Mostrar detalles"],
-  "0ff2465b58b32b0c": "No instalado",
   "43958d41c4759e96": "Versión desconocida",
   "75fbeae8ec601c58": "Versiones no disponibles",
   "43fcfd1dcb02d09d": "Versiones",
@@ -13230,7 +13328,6 @@
     " obtiene una dirección https pública, sin configurar el router."
   ],
   "8997cba2abc2b94f": "Solo las apps que apruebes pueden usarla. Puedes desactivarla en Ajustes.",
-  "e0ba31a8b02bd1a8": "Activar",
   "92fb7ae87f357ba8": "Gestionar túneles",
   "43e07764cca0b409": "Cuando la app abra la página de inicio de sesión, elige lo que puede hacer y apruébalo con tu cuenta de Bottega Connect.",
   "cdb88a7a1b7e9028": [
@@ -13362,19 +13459,6 @@
   "27e2c59b9e59f246": "Esta conexión no puede importar proyectos ni historial de hilos.",
   "6ac430698dc9d51d": "Terminando la configuración",
   "a8ee96b0bd7d584c": "Un momento.",
-  "b08f0a4eb88f4f02": "Parte del historial no se importó",
-  "eb0336dd4179c24c": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Se importó ", ["count"], " hilo"],
-        "other": ["Se importaron ", ["count"], " hilos"]
-      }
-    ]
-  ],
-  "b56e9401514cd4dd": "No se pudo terminar la configuración",
-  "33d42c9d59f5feb3": "No se pudieron guardar tus ajustes. Vuelve a intentarlo.",
   "20ef7845b99603bb": "Importando…",
   "e15b25bd53fb80a4": [
     [
@@ -13387,30 +13471,42 @@
     ]
   ],
   "642ecfa8af2c8496": "Importar hilos y empezar",
-  "ac9167d5a510730a": "Empezar",
-  "271368293f28803c": "Te damos la bienvenida",
-  "5a6fc6e354219e82": "Bottega ejecuta los agentes de programación que ya usas. Necesitas uno para empezar.",
+  "79cfdf0aa6ebe8e6": "Empezar sin importar",
+  "d4e12ad6d94280a9": "Ya casi está",
+  "184d0bfc34412a31": "Todo listo",
+  "d1712ccd7f710b0d": "Bottega no pudo guardar tu configuración. No se perdió nada. Inténtalo de nuevo.",
+  "de29a15cd577c541": ["Bottega está listo en ", ["computer"], "."],
+  "07b150c1a548cb7e": "Abrir Bottega",
+  "bbe535dbeb7fe56f": "Te damos la bienvenida a Bottega",
+  "237630eaacd486b8": "Continuar sin agente",
   "b0da7f8704a49951": "Trae tus proyectos",
   "43c8ac9ef07a631f": [
     "Elige los proyectos que quieres traer de tu historial de ",
     ["sources"],
     ". Sus hilos vienen con ellos."
   ],
-  "24bbcb5a14df71a7": [
-    "Bottega puede leer tu historial de sesiones de ",
+  "032facd8d3e11919": [
+    "Bottega puede encontrar tus proyectos en el historial de ",
     ["sources"],
-    " para encontrar las carpetas en las que trabajaste y sus remotos de git. Sus hilos vienen con ellas."
+    ". Lee:"
   ],
-  "237630eaacd486b8": "Continuar sin agente",
-  "1c91c20dd24869e1": ["No se pudo activar ", ["agent"]],
-  "3389f948f6b748a9": [["action"], ": ", ["agent"]],
-  "1f0fe4c400e5f57d": ["Activar: ", ["agent"]],
-  "850c0ee1a4e84cdc": ["Configurar: ", ["agent"]],
-  "c1e424b1544bf550": "Detalles",
+  "271368293f28803c": "Te damos la bienvenida",
+  "6478ece23010c0c6": "Las carpetas en las que trabajaste",
+  "3509529f7f2b57cd": "Cada una se convierte en un proyecto en la barra lateral.",
+  "77291fccf028a520": "Sus remotos de git",
+  "7a400afa2ee7762d": "Así, las copias de un mismo repositorio quedan juntas.",
+  "c7ee9778e6ec5463": "Las conversaciones anteriores",
+  "977677ac3c17a288": "Llegan como hilos que puedes continuar.",
+  "efa67a0a244810b1": "Se lee en este equipo. No se envía nada a ningún sitio.",
+  "5bdf5b074ea18df9": "Mostrar también mis límites de uso",
+  "41b37663983beb62": "Lee el inicio de sesión de cada agente para comprobar sus límites.",
+  "7ef80a5c51cd2dea": [["agent"], " está listo."],
+  "2166aed82f233ddc": ["No se pudo activar ", ["agent"], "."],
   "441292fac46ad155": "Esta conexión no puede gestionar agentes.",
   "f39d879d3d5ea5b9": "En este ordenador",
   "257d7ed40fd273df": "Puedes añadir",
   "df94c015517e1027": "Configurar un agente",
+  "46cf264e1b6161da": "La comprobación está tardando más de lo habitual.",
   "a58258f8a6c82137": "Configura un agente para empezar.",
   "cda55fb39663a830": [["ready"], " listos, ", ["more"], " más que puedes añadir"],
   "1f8486f9b5a75976": "No se pudo guardar el acceso al uso",
@@ -13434,46 +13530,19 @@
   "d789943c9ad90808": "Comprobar Bottega Connect",
   "409e735beaf48389": "Bottega Connect está activado, pero la app no puede acceder a este equipo.",
   "2a87380f9cfca8b4": "Sesión iniciada. Comparte este equipo para que la app pueda acceder a él.",
-  "1f756cddcf5cbbd2": "No se pudo guardar la configuración de Codex",
-  "b4279af606b15e73": [
+  "425cff0e1ea97726": "No se pudo guardar la configuración de Codex.",
+  "46af66c29a7d4f11": "Bottega no pudo añadir este proyecto.",
+  "6a02250ee0638810": [
     [
       "count",
       "plural",
       {
-        "one": ["Se importó ", ["count"], " hilo."],
-        "other": ["Se importaron ", ["count"], " hilos."]
+        "one": ["No se pudo leer ", ["count"], " hilo del historial del agente."],
+        "other": ["No se pudieron leer ", ["count"], " hilos del historial del agente."]
       }
     ]
   ],
-  "4f68d674d19acce9": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["No se pudo importar ", ["count"], " hilo."],
-        "other": ["No se pudieron importar ", ["count"], " hilos."]
-      }
-    ]
-  ],
-  "3dee4a71a8960eab": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [
-          "Se importó ",
-          ["count"],
-          " hilo. Parte del historial de hilos no se pudo importar."
-        ],
-        "other": [
-          "Se importaron ",
-          ["count"],
-          " hilos. Parte del historial de hilos no se pudo importar."
-        ]
-      }
-    ]
-  ],
-  "8931b7c24573e388": "No se pudo importar el historial de hilos.",
+  "3562e2e640104030": "No se pudieron importar los hilos de este proyecto.",
   "6df3345c815af545": "Carpetas sin git",
   "9ca4a892c6ac35cb": "Sus hilos también vienen.",
   "6b790262919a7486": [
@@ -13486,18 +13555,8 @@
       }
     ]
   ],
-  "d95855c349d15cb6": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " hilo"],
-        "other": [["count"], " hilos"]
-      }
-    ]
-  ],
-  "00a687d874914e3a": "Te damos la bienvenida a Bottega",
-  "85e54785ad23f0a9": [
+  "be6f0736b9bed582": "Empezar sin importar",
+  "aa6c06d6a4ba7887": [
     "Configurando",
     " ",
     {
@@ -13508,14 +13567,13 @@
         "v": "v"
       }
     },
-    "."
+    ". Bottega ejecuta los agentes de programación que ya usas. Configura uno para empezar a chatear."
   ],
-  "1c90379ba4454864": "Mostrar también mis estadísticas de uso de estos agentes, lo que puede leer su inicio de sesión para consultar límites",
   "216ab7514aea1d61": "Empezar sin agente",
-  "be6f0736b9bed582": "Empezar sin importar",
   "1cbe28d540f5cc0e": "Importar mis proyectos",
-  "f77d000c0710f066": "Activar",
-  "4ed27bf946e504db": "Configurar",
+  "fc05a3512bf05489": "Comprobando…",
+  "b25c21c3fcdcb862": "Reconectando con este equipo…",
+  "acf07d4d8c48df9a": "No se pierde nada de lo que elegiste",
   "d45aa3e45e1f98e3": [
     "Comprobando ",
     {
@@ -13526,6 +13584,7 @@
   ],
   "41c978af6006ea19": "Más agentes en el ACP Registry",
   "2e2db5059c528f47": "Explorar",
+  "2eb756ce7da7d95d": "Listo",
   "2b05cda909713662": [
     "Buscando proyectos en tu historial de ",
     {
@@ -13540,8 +13599,6 @@
   "7b10d40dd15938e5": "Tu teléfono puede acceder a este equipo. Inicia sesión en la app con la misma cuenta.",
   "3d03500530629325": "Bottega Connect está activado en este equipo. Inicia sesión en la app con la misma cuenta.",
   "e638a508841acf95": "Inicia sesión en Bottega Connect aquí y luego en la app con la misma cuenta.",
-  "2eb756ce7da7d95d": "Listo",
-  "fc05a3512bf05489": "Comprobando…",
   "7c1619e6ba91389a": [
     "Añadido a ",
     {
@@ -20979,6 +21036,7 @@
   "43641551d79f7e37": "ancho ancho completo en línea página renderizar gráfico panel artefacto centrado",
   "817c75fd131771b6": "personalizar mostrar ocultar panel tarjeta entorno editor scripts rama pull request git cambios servidores automatizaciones linaje uso límites 5 horas semanal cuota tokens ventana de contexto",
   "b5c67211f1634ede": "personalizar diseño barra lateral hilo fila tarjeta línea rama worktree entorno máquina proyecto pull request incidencias terminales agentes ocultar mover",
+  "cf92244be1a1c470": "altura uniforme misma altura tarjeta preajuste compacto dev mínimo personalizado",
   "a9c3ac6e1ee4a822": "esfuerzo de razonamiento pensamiento barras gráfico palabra etiqueta nivel cuadro mensaje compositor",
   "d588ba32a73e7116": "latex tex katex ecuaciones fórmulas markdown",
   "083607c9731cf2e5": "dev nightly latest canal ilustración píldora etiqueta ocultar ninguno",
@@ -21344,7 +21402,6 @@
   "615d2fdc0a93bb24": "Reactivado",
   "3289313a9cc92802": "Hecho",
   "915c92ecde05b381": "Pendiente",
-  "4eee0e126aaba815": "Descartar notificación de reactivación",
   "231c9f85d96ddef0": ["Incidencia ", ["key"], ": ", ["title"], ", ", ["state"]],
   "aa39617918698ec0": [
     [
@@ -21384,12 +21441,10 @@
   "8e800a9dfe7f9487": "Resolver",
   "dd46b84dfd8849bd": "Quitar de resueltos",
   "5c3e33c17a1c7cf2": "Reactivar",
-  "4851fe12e61ec84b": "Descartar notificación de reactivación",
   "b0b811c800c8af57": "Desfijar hilo",
   "467c8192b9726ba6": "Quitar hilo de resueltos",
   "9e8470dfcf1004d6": "Resolver hilo",
   "4fca00950ff1db87": "Regenerando título",
-  "6bf3499c98fc67f2": "Reactivado",
   "a50ebf873ed7e8af": [
     [
       "count",
@@ -22538,6 +22593,7 @@
   "6bb1e2138bb2258b": "Recibe notificaciones y actividades en directo cuando un agente termina o necesita una respuesta.",
   "e7369e86292db91c": "Permite que Claude Desktop, Cursor y otras aplicaciones usen Bottega en este ordenador.",
   "fb46d4e1b2737a47": "Unir este ordenador",
+  "4ed27bf946e504db": "Configurar",
   "4264efa632a3e411": "No se pudo actualizar el acceso del dispositivo",
   "85a6cb9f64c8d2a2": "Mediante la cuenta",
   "72381c5efdff2a2a": "Aplicación local",
@@ -22698,27 +22754,51 @@
   "83690272e2be1308": "Último mensaje",
   "a5c1aee697204304": "Fecha de creación",
   "a0d235e2e38f9a13": "Manual",
-  "56b3ec0ed2a93d48": "Mostrar los hilos de carpetas en dos líneas: el título y luego la rama, la solicitud de cambios y el agente.",
+  "db0b9779935f092f": "Muestra los hilos de carpeta en dos líneas: el título y debajo tus elementos personalizados.",
   "90d68748a9887ccb": "Restablecer filas de carpeta en dos líneas al valor predeterminado",
   "a5169b903d6a9126": "Restablecer la sección En curso al valor predeterminado",
   "d3fcfd3978110b84": "Restablecer la agrupación de proyectos al valor predeterminado",
   "2d56fec612cd7754": "Restablecer el orden de proyectos al valor predeterminado",
   "c8d9783097aa24ec": "Restablecer el ajuste de confeti al resolver un hilo",
   "6f35ce6463235127": "Probar",
+  "7db317fcab77f117": "Altura uniforme de tarjeta",
+  "d6507d680b0c7a1c": "Mantiene líneas vacías en hilos con menos detalles para que todas las filas queden alineadas.",
+  "7b49bfe016b9eeef": "Restablecer la altura uniforme de tarjeta",
   "d3beb906c1a1f798": "Bandeja primero",
   "69026729d113c6c1": "Elige cómo organiza el trabajo tu barra lateral",
-  "4d7a4a77804b78c9": "Decide si priorizar la atención o los límites por proyecto. Cambia en cualquier momento y tus hilos seguirán intactos.",
+  "ce39c1ecb39bcfe7": "Decide si priorizar la atención o los proyectos y personaliza qué muestra cada fila de hilo.",
   "22df1a632255e43f": "Diseño de la barra lateral",
+  "2dfd077e65cad4e0": "Volver",
+  "5440bd4adadcd17f": "Diseño personalizado",
+  "b35f3e01cce70c76": "Restablecer",
   "cdfd32ad4d328c61": "Agrupa los hilos en ejecución y en seguimiento en la sección En curso. Vuelven arriba de la bandeja cuando te necesitan.",
   "83ca942c7163904f": "Combina los repositorios coincidentes de distintos entornos.",
   "609da998ca13521e": "Orden de los proyectos en el selector de la barra lateral y en la paleta de comandos.",
   "7d1f28fb3358e45d": "Muestra confeti cuando resuelves un hilo con el botón de la barra lateral.",
   "7fa5da79a0066d30": "2 equipos",
   "4b4347a583a51a97": "Te necesitan",
+  "52b8ce05a374aa5a": "Vista previa de entornos",
+  "ab502a6aa5ee5b8f": "1 entorno",
+  "ce2b139c2f74c520": "Varios",
+  "6f5f7050e03e7708": "Hilo de ejemplo anterior",
+  "28f7bb76d30be522": "Siguiente hilo de ejemplo",
+  "9f0b946a45db9a53": [
+    ["item"],
+    " · En el modo de carpetas lo controla el encabezado o la línea del título"
+  ],
+  "f86b800796490ddd": "Activar dos líneas",
+  "20b3d2db13590851": "Las carpetas de proyecto están en una sola línea. Activa las filas de dos líneas para previsualizar elementos personalizados.",
+  "bb56069503753420": "En las carpetas de proyecto, los elementos personalizados se agrupan en el título y la segunda línea.",
+  "a91c76f22f31f7d5": "Diseño · arrastra elementos o usa las flechas",
+  "25a763f8f73f534c": "Predet.",
+  "c37f52d84a975050": "Compacto",
+  "db538e2eba4af9d6": "Dev",
+  "e76cb447b12276ee": "Mínimo",
+  "59a8f8e9fba3109c": "Editar",
   "a9a823ced37afa27": "Corregir panel de enlace móvil",
-  "4927319cde4867e1": "Preparar notas de versión 0.9.4",
-  "bae698d5508331ef": "Refactorizar transición de barra lateral",
+  "050628720a77ba21": "Refactorizar la animación de la barra lateral y el plegado en vista dividida",
   "696069652c0361da": "Revisar especificación del anillo de uso",
+  "1803b485908a2ff4": "Nota rápida sobre el texto de lanzamiento",
   "884319e9066e7ad0": "Optimizar desplazamiento virtual de diffs",
   "32ca78593ae33d49": "Adaptar gesto de retroceso en iOS",
   "61a3d1ef248832b0": ["Descargar ", ["name"]],

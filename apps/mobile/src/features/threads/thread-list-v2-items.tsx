@@ -181,6 +181,13 @@ const DONE_STATUS_LABEL: StatusLabel = {
   className: "text-adaptive-emerald-700-300",
   iconTintClassName: "accent-adaptive-emerald-700-300",
 };
+// bottega: Wake dismissal belongs to the notice in the thread.
+const WOKE_STATUS_LABEL: StatusLabel = {
+  label: msg({ context: "thread came back from snooze" })`Woke`,
+  icon: "alarm",
+  className: "text-warning-foreground",
+  iconTintClassName: "accent-warning-foreground",
+};
 
 // DM Sans has no tabular figures, so a ticking timer in it reflows the row every second.
 const TABULAR_DURATION_STYLE = {
@@ -914,16 +921,17 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
 
   const rawStatus = resolveThreadListV2Status(thread);
   const status = resolveThreadListV2RowStatus(thread);
-  const isUnread = status === "ready" && threadHasUnseenCompletion(thread);
-  const workingLabel = STATUS_LABEL_BY_STATUS[status];
-  const showsWoke = status === "ready" && props.wokeAt !== null;
-  const statusEntry =
-    (status === "working" && workingLabel !== undefined && thread.goal?.status === "active"
-      ? {
-          ...workingLabel,
-          label: msg({ context: "thread status, working toward a goal" })`Goal`,
-        }
-      : workingLabel) ?? (isUnread ? DONE_STATUS_LABEL : undefined);
+  let statusEntry = STATUS_LABEL_BY_STATUS[status];
+  if (status === "ready" && props.wokeAt !== null) {
+    statusEntry = WOKE_STATUS_LABEL;
+  } else if (status === "ready" && threadHasUnseenCompletion(thread)) {
+    statusEntry = DONE_STATUS_LABEL;
+  } else if (status === "working" && statusEntry && thread.goal?.status === "active") {
+    statusEntry = {
+      ...statusEntry,
+      label: msg({ context: "thread status, working toward a goal" })`Goal`,
+    };
+  }
   const statusLabel = statusEntry && {
     ...statusEntry,
     label: statusEntry.label === null ? null : m(statusEntry.label),
@@ -943,7 +951,6 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     {
       title: thread.title,
       variant,
-      woke: showsWoke,
       // Working and waiting rows show only an icon and a duration, so name them for speech.
       statusLabel:
         statusLabel &&
@@ -964,23 +971,14 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       ? baseAccessibilityLabel
       : `${baseAccessibilityLabel}, ${hostPressure.title}`;
 
-  const visitThread = useAtomCommand(threadEnvironment.visit, { reportFailure: false });
   const markThreadUnread = useAtomCommand(threadEnvironment.markUnread, { reportFailure: false });
-  const handleAcknowledgeWoke = useCallback(() => {
-    if (props.wokeAt === null) return;
-    void visitThread({
-      environmentId: thread.environmentId,
-      input: { threadId: thread.id, visitedAt: props.wokeAt },
-    });
-  }, [props.wokeAt, thread.environmentId, thread.id, visitThread]);
   // VoiceOver cannot focus buttons inside the accessible row.
   const rowAccessibilityActions = useMemo(
     () => [
       ...(prBadgeLabel ? [{ name: "openPullRequests", label: prBadgeLabel }] : []),
-      ...(showsWoke ? [{ name: "dismissWoke", label: gt`Dismiss Woke notification` }] : []),
       ...(hostPressure ? [{ name: "hostPressure", label: hostPressure.title }] : []),
     ],
-    [gt, hostPressure, prBadgeLabel, showsWoke],
+    [hostPressure, prBadgeLabel],
   );
 
   const handleDelete = useCallback(() => onDeleteThread(thread), [onDeleteThread, thread]);
@@ -1498,34 +1496,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
           }
         />
       ) : null}
-      {showsWoke ? (
-        <Pressable
-          className="-m-2.5 flex-row items-center gap-1 p-2.5"
-          accessibilityRole="button"
-          accessibilityLabel={gt`Dismiss Woke notification`}
-          onPress={handleAcknowledgeWoke}
-          onLongPress={() => undefined}
-          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-        >
-          <SymbolView
-            name="bell.badge"
-            size={13}
-            tintColorClassName={
-              selected ? selectedThreadRowColors.iconTintClassName : "accent-warning-foreground"
-            }
-            type="monochrome"
-            weight="semibold"
-          />
-          <Text
-            className={cn(
-              "text-xs font-t3-bold",
-              selected ? selectedThreadRowColors.foregroundClassName : "text-warning-foreground",
-            )}
-          >
-            {gt({ context: "thread came back from snooze" })`Woke`}
-          </Text>
-        </Pressable>
-      ) : statusLabel ? (
+      {statusLabel ? (
         <View className="flex-row items-center gap-1">
           <SymbolView
             name={statusLabel.icon}
@@ -1786,7 +1757,6 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
         accessibilityActions={rowAccessibilityActions}
         onAccessibilityAction={(event) => {
           if (event.nativeEvent.actionName === "openPullRequests") handleOpenPullRequests();
-          if (event.nativeEvent.actionName === "dismissWoke") handleAcknowledgeWoke();
           if (event.nativeEvent.actionName === "hostPressure" && hostPressure) {
             showThreadHostPressureNote(hostPressure);
           }

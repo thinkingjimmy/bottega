@@ -28,7 +28,7 @@ import {
 import { isMacPlatform } from "@t3tools/shared/keybindings";
 import { AsyncResult } from "effect/reactivity";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { page, userEvent } from "vite-plus/test/browser";
+import { commands, page, userEvent } from "vite-plus/test/browser";
 
 import { act, fakeTimers, render } from "../../test/render";
 import { openCommandPalette } from "../commandPaletteBus";
@@ -816,7 +816,7 @@ describe("sidebar settled pagination", () => {
 
 describe("sidebar thread card layout", () => {
   // bottega: Upstream's lane-geometry cases assert its own row's exact heights, which Bottega's
-  // row shells do not share; they stay out. These two cover the contract Bottega keeps.
+  // row shells do not share; these cases cover layout and interaction instead.
   const layoutThread = () =>
     makeThreadFixture({
       environmentId: project("web").environmentId,
@@ -826,7 +826,10 @@ describe("sidebar thread card layout", () => {
       branch: "fix/login",
     });
 
-  async function renderCardWithLayout(layout: Record<string, ReadonlyArray<string>>) {
+  async function renderCardWithLayout(
+    layout: Record<string, ReadonlyArray<string>>,
+    thread = layoutThread(),
+  ) {
     const viewport = { width: window.innerWidth, height: window.innerHeight };
     await page.viewport(1280, 800);
     const style = document.createElement("style");
@@ -842,7 +845,7 @@ describe("sidebar thread card layout", () => {
     } as unknown as EnvironmentServerConfig;
     vi.mocked(useServerConfigs).mockReturnValue(new Map([[environmentId, serverConfig]]));
     vi.mocked(useProjects).mockReturnValue([shortProject]);
-    vi.mocked(useQuietThreadShells).mockReturnValue([layoutThread()]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([thread]);
     vi.mocked(useThreadRouteTarget).mockReturnValue(null);
     vi.mocked(useHandleNewThread).mockReturnValue({
       activeDraftThread: null,
@@ -879,6 +882,33 @@ describe("sidebar thread card layout", () => {
     expect(card, "a card row renders").not.toBeNull();
     await expect.element(screen.getByText("Thread plain", { exact: true })).toBeInTheDocument();
     await expect.element(screen.getByText("web", { exact: true })).toBeInTheDocument();
+  });
+
+  it("replaces the wake status with row actions on hover and keyboard focus", async () => {
+    vi.mocked(useNowMinute).mockReturnValue("2026-01-01T10:01");
+    const thread = {
+      ...layoutThread(),
+      settledOverride: "active" as const,
+      lastVisitedAt: "2026-01-01T08:00:00.000Z",
+      snoozedAt: "2026-01-01T09:00:00.000Z",
+      snoozedUntil: "2026-01-01T10:00:00.000Z",
+    };
+    await using rendered = await renderCardWithLayout({}, thread);
+    const card = rendered.screen.getByTestId("sidebar-row-card");
+    const woke = card.getByText("Woke", { exact: true });
+    const snooze = card.getByRole("button", { name: "Snooze thread" });
+    const isWokeVisible = () => woke.element().checkVisibility({ opacityProperty: true });
+    expect(isWokeVisible()).toBe(true);
+    await userEvent.hover(card);
+    expect(snooze.element().checkVisibility({ opacityProperty: true })).toBe(true);
+    expect(isWokeVisible()).toBe(false);
+    await commands.resetPointer();
+    expect(isWokeVisible()).toBe(true);
+    expect(woke.element().closest("button")).toBeNull();
+    (card.element() as HTMLElement).focus();
+    await userEvent.tab();
+    await expect.element(snooze).toHaveFocus();
+    expect(isWokeVisible()).toBe(false);
   });
 
   it("a customized layout hides and moves items", async () => {

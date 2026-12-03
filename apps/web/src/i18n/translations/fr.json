@@ -9483,6 +9483,7 @@
   "8e83a1b175151ef7": "Impossible d’ouvrir un terminal.",
   "6eaf88ab2baeac4f": "Impossible de l’exécuter ici. Copiez-la et exécutez-la dans votre propre terminal.",
   "c7833cf9956f8ca1": "En cours…",
+  "2ce2a96cf25ee1a9": "Arrêter",
   "82bae19370780d87": "Vérifier à nouveau",
   "5b09219efd7c1ff9": "Terminée",
   "3e4009e52983e6cb": ["Copier ", ["command"]],
@@ -9521,10 +9522,109 @@
   "c3d8d2c3bec5635f": "Configurer",
   "721aa00fbbe7f814": [["provider"], " est partiellement disponible"],
   "6d7b5b412ae06806": "Certaines fonctions peuvent ne pas marcher.",
+  "e0ba31a8b02bd1a8": "Activer",
+  "01f3e3a0e3c90502": "Réparer",
+  "2b2a670d42a82cb0": "Désactivé",
+  "0ff2465b58b32b0c": "Non installé",
+  "e30216308218f01e": "Mise à jour requise",
+  "05061234284028f9": "Ne démarre pas",
+  "8eacea665a81477b": "Non configuré",
+  "3389f948f6b748a9": [["action"], " : ", ["agent"]],
+  "649baa54e0408cb8": ["Activer ", ["agent"]],
+  "5104a3fd52b9baa2": ["Configurer ", ["agent"]],
+  "173661b658bcef5b": ["Se connecter à ", ["agent"]],
+  "e960eb0326a56b4c": ["Mettre à jour ", ["agent"]],
+  "1b5c21f825edcd58": ["Réparer ", ["agent"]],
+  "694643244db62758": [
+    "Lance la connexion propre à ",
+    ["agent"],
+    ". Votre navigateur peut s'ouvrir. Bottega vérifie à nouveau ensuite."
+  ],
+  "d78512d5901f9148": "Installer la dernière version corrige cela. Bottega vérifie à nouveau ensuite.",
+  "9eb9179c7d5b7338": [
+    ["agent"],
+    " ne démarre pas. Le réinstaller corrige généralement cela. Bottega vérifie à nouveau ensuite."
+  ],
+  "2a10df9c9b99d2b1": "Lancez la commande d'installation ici. Bottega vérifie à nouveau ensuite.",
+  "93badbc21f758518": [
+    "Bottega ne peut pas installer ",
+    ["agent"],
+    " seul. Installez-le, puis vérifiez à nouveau ici."
+  ],
+  "29228e16987f6c1e": [
+    "Connectez-vous à ",
+    ["agent"],
+    " depuis votre propre terminal, puis vérifiez à nouveau ici."
+  ],
+  "d7451444c16678fe": [
+    "Mettez à jour ",
+    ["agent"],
+    " comme vous l'avez installé, puis vérifiez à nouveau ici."
+  ],
+  "52b61e06ee083a4e": [["agent"], " ne démarre pas et Bottega ne peut pas le réparer seul."],
+  "9f9206f26dace16d": "Toujours introuvable sur cet ordinateur",
+  "11ee1fb4ab2bd531": "Si vous venez de l'installer, ouvrez un nouveau terminal une fois, puis vérifiez à nouveau.",
+  "7454cf87b3f5c283": [["agent"], " n'est toujours pas prêt"],
+  "d83147f9bc913a06": "Ce que Bottega a trouvé",
+  "54aa046892677e0e": "Réessayer",
   "e91952ce5869d80c": "maintenant",
   "784b49560c5d717d": "Pas encore de projet",
   "3db84e4b31c6c2bb": "Prêt",
   "179565d65b7426ab": "Ajouter d’autres agents",
+  "b01f69c8e3f72c23": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " fil n'a pas été importé"],
+        "other": [["count"], " fils n'ont pas été importés"]
+      }
+    ]
+  ],
+  "e3e334ddd37c8ac5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " projet n'a pas été importé"],
+        "other": [["count"], " projets n'ont pas été importés"]
+      }
+    ]
+  ],
+  "11cb5b481534e6bf": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " agent prêt"],
+        "other": [["count"], " agents prêts"]
+      }
+    ]
+  ],
+  "007f3f98f8b363b9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " projet importé"],
+        "other": [["count"], " projets importés"]
+      }
+    ]
+  ],
+  "d95855c349d15cb6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " fil"],
+        "other": [["count"], " fils"]
+      }
+    ]
+  ],
+  "c1e424b1544bf550": "Détails",
+  "dd0640588d3f5f52": "Enregistrement de la configuration",
+  "f051259e97ee0343": "Inachevé",
+  "64775e54ca589d4f": "Tout le reste a été importé. Ceux-ci restent dans l'historique de vos agents ; vous pouvez réessayer à tout moment.",
   "0633c3bcdcb95b2f": "Prendre le contrôle",
   "0be6b2546df12f66": "Arrêter",
   "259d771279b2e103": "Menu de l’aperçu",
@@ -11165,7 +11265,6 @@
   "99203222db28dd1c": "Cette copie est en lecture seule.",
   "be370e07948a1bd6": ["Ouvrir sur ", ["machine"]],
   "8b89c0dbe806dc05": ["Impossible de déplacer vers ", ["machine"]],
-  "54aa046892677e0e": "Réessayer",
   "ad21c43bec138cbf": ["Impossible de déplacer le fil vers ", ["machine"]],
   "eb1ec0903b8ed338": "Cette machine n’a aucune machine associée.",
   "36b67972144524cb": "Associez-en une dans les Paramètres",
@@ -12538,7 +12637,6 @@
   "ad766ee78d4207ae": [["tool"], " : version ", ["version"], ". Afficher les détails"],
   "31ad731a32e4dfe4": [["tool"], " : non installé. Afficher les détails"],
   "95dc8e41958f66ae": [["tool"], " : version inconnue. Afficher les détails"],
-  "0ff2465b58b32b0c": "Non installé",
   "43958d41c4759e96": "Version inconnue",
   "75fbeae8ec601c58": "Versions indisponibles",
   "43fcfd1dcb02d09d": "Versions",
@@ -13303,7 +13401,6 @@
     " obtient une adresse https publique, sans configuration du routeur."
   ],
   "8997cba2abc2b94f": "Seules les apps que vous approuvez peuvent l’utiliser. Vous pouvez le désactiver dans les Paramètres.",
-  "e0ba31a8b02bd1a8": "Activer",
   "92fb7ae87f357ba8": "Gérer les tunnels",
   "43e07764cca0b409": "Quand l’app ouvre la page de connexion, choisissez ce qu’elle peut faire et approuvez avec votre compte Bottega Connect.",
   "cdb88a7a1b7e9028": [
@@ -13431,19 +13528,6 @@
   "27e2c59b9e59f246": "Cette connexion ne peut pas importer de projets ni d’historique de fils.",
   "6ac430698dc9d51d": "Finalisation de la configuration",
   "a8ee96b0bd7d584c": "Un instant.",
-  "b08f0a4eb88f4f02": "Une partie de l’historique n’a pas été importée",
-  "eb0336dd4179c24c": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " fil importé"],
-        "other": [["count"], " fils importés"]
-      }
-    ]
-  ],
-  "b56e9401514cd4dd": "Impossible de terminer la configuration",
-  "33d42c9d59f5feb3": "Impossible d’enregistrer vos paramètres. Réessayez.",
   "20ef7845b99603bb": "Import…",
   "e15b25bd53fb80a4": [
     [
@@ -13456,30 +13540,42 @@
     ]
   ],
   "642ecfa8af2c8496": "Importer les fils et commencer",
-  "ac9167d5a510730a": "Commencer",
-  "271368293f28803c": "Bienvenue",
-  "5a6fc6e354219e82": "Bottega exécute les agents de code que vous utilisez déjà. Il vous en faut un pour commencer.",
+  "79cfdf0aa6ebe8e6": "Commencer sans importer",
+  "d4e12ad6d94280a9": "Presque terminé",
+  "184d0bfc34412a31": "Tout est prêt",
+  "d1712ccd7f710b0d": "Bottega n'a pas pu enregistrer votre configuration. Rien n'est perdu. Réessayez.",
+  "de29a15cd577c541": ["Bottega est prêt sur ", ["computer"], "."],
+  "07b150c1a548cb7e": "Ouvrir Bottega",
+  "bbe535dbeb7fe56f": "Bienvenue dans Bottega",
+  "237630eaacd486b8": "Continuer sans agent",
   "b0da7f8704a49951": "Importez vos projets",
   "43c8ac9ef07a631f": [
     "Choisissez les projets à importer depuis votre historique ",
     ["sources"],
     ". Leurs fils les accompagnent."
   ],
-  "24bbcb5a14df71a7": [
-    "Bottega peut lire votre historique de sessions ",
+  "032facd8d3e11919": [
+    "Bottega peut trouver vos projets dans l'historique de ",
     ["sources"],
-    " pour trouver les dossiers dans lesquels vous avez travaillé, ainsi que leurs remotes git. Leurs fils viennent avec eux."
+    ". Il lit :"
   ],
-  "237630eaacd486b8": "Continuer sans agent",
-  "1c91c20dd24869e1": ["Impossible d’activer ", ["agent"]],
-  "3389f948f6b748a9": [["action"], " : ", ["agent"]],
-  "1f0fe4c400e5f57d": ["Activer : ", ["agent"]],
-  "850c0ee1a4e84cdc": ["Configurer : ", ["agent"]],
-  "c1e424b1544bf550": "Détails",
+  "271368293f28803c": "Bienvenue",
+  "6478ece23010c0c6": "Les dossiers où vous avez travaillé",
+  "3509529f7f2b57cd": "Chacun devient un projet dans la barre latérale.",
+  "77291fccf028a520": "Leurs dépôts git distants",
+  "7a400afa2ee7762d": "Ainsi, les copies d'un même dépôt restent groupées.",
+  "c7ee9778e6ec5463": "Les conversations passées",
+  "977677ac3c17a288": "Ils arrivent sous forme de fils que vous pouvez reprendre.",
+  "efa67a0a244810b1": "Lu sur cet ordinateur. Rien n'est envoyé nulle part.",
+  "5bdf5b074ea18df9": "Afficher aussi mes limites d'utilisation",
+  "41b37663983beb62": "Lit la connexion de chaque agent pour vérifier ses limites.",
+  "7ef80a5c51cd2dea": [["agent"], " est prêt."],
+  "2166aed82f233ddc": ["Impossible d'activer ", ["agent"], "."],
   "441292fac46ad155": "Cette connexion ne peut pas gérer les agents.",
   "f39d879d3d5ea5b9": "Sur cet ordinateur",
   "257d7ed40fd273df": "À ajouter",
   "df94c015517e1027": "Configurer un agent",
+  "46cf264e1b6161da": "La vérification prend plus de temps que d'habitude.",
   "a58258f8a6c82137": "Configurez un agent pour commencer.",
   "cda55fb39663a830": [["ready"], " prêts, ", ["more"], " autres à ajouter"],
   "1f8486f9b5a75976": "Impossible d'enregistrer l'accès à l'utilisation",
@@ -13503,38 +13599,19 @@
   "d789943c9ad90808": "Vérifier Bottega Connect",
   "409e735beaf48389": "Bottega Connect est activé, mais l’app ne parvient pas à joindre cet ordinateur.",
   "2a87380f9cfca8b4": "Connecté. Partagez cet ordinateur pour que l’app puisse le joindre.",
-  "1f756cddcf5cbbd2": "Impossible d’enregistrer la configuration de Codex",
-  "b4279af606b15e73": [
+  "425cff0e1ea97726": "Impossible d'enregistrer la configuration de Codex.",
+  "46af66c29a7d4f11": "Bottega n'a pas pu ajouter ce projet.",
+  "6a02250ee0638810": [
     [
       "count",
       "plural",
       {
-        "one": [["count"], " fil importé."],
-        "other": [["count"], " fils importés."]
+        "one": [["count"], " fil n'a pas pu être lu dans l'historique de l'agent."],
+        "other": [["count"], " fils n'ont pas pu être lus dans l'historique de l'agent."]
       }
     ]
   ],
-  "4f68d674d19acce9": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " fil n’a pas pu être importé."],
-        "other": [["count"], " fils n’ont pas pu être importés."]
-      }
-    ]
-  ],
-  "3dee4a71a8960eab": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " fil importé. Une partie de l’historique n’a pas pu être importée."],
-        "other": [["count"], " fils importés. Une partie de l’historique n’a pas pu être importée."]
-      }
-    ]
-  ],
-  "8931b7c24573e388": "Impossible d’importer l’historique des fils.",
+  "3562e2e640104030": "Impossible d'importer les fils de ce projet.",
   "6df3345c815af545": "Dossiers sans git",
   "9ca4a892c6ac35cb": "Leurs fils sont tout de même importés.",
   "6b790262919a7486": [
@@ -13547,18 +13624,8 @@
       }
     ]
   ],
-  "d95855c349d15cb6": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " fil"],
-        "other": [["count"], " fils"]
-      }
-    ]
-  ],
-  "00a687d874914e3a": "Bienvenue dans Bottega",
-  "85e54785ad23f0a9": [
+  "be6f0736b9bed582": "Démarrer sans importer",
+  "aa6c06d6a4ba7887": [
     "Configuration de",
     " ",
     {
@@ -13569,14 +13636,13 @@
         "v": "v"
       }
     },
-    "."
+    ". Bottega fait tourner les agents de code que vous utilisez déjà. Configurez-en un pour commencer à discuter."
   ],
-  "1c90379ba4454864": "Afficher aussi mes statistiques d’utilisation de ces agents, ce qui peut lire leur connexion pour vérifier les limites",
   "216ab7514aea1d61": "Commencer sans agent",
-  "be6f0736b9bed582": "Démarrer sans importer",
   "1cbe28d540f5cc0e": "Importer mes projets",
-  "f77d000c0710f066": "Activer",
-  "4ed27bf946e504db": "Configurer",
+  "fc05a3512bf05489": "Vérification…",
+  "b25c21c3fcdcb862": "Reconnexion à cet ordinateur…",
+  "acf07d4d8c48df9a": "Vos choix sont conservés",
   "d45aa3e45e1f98e3": [
     "Vérification de ",
     {
@@ -13587,6 +13653,7 @@
   ],
   "41c978af6006ea19": "Plus d’agents dans l’ACP Registry",
   "2e2db5059c528f47": "Parcourir",
+  "2eb756ce7da7d95d": "Prêt",
   "2b05cda909713662": [
     "Recherche de projets dans votre historique ",
     {
@@ -13601,8 +13668,6 @@
   "7b10d40dd15938e5": "Votre téléphone peut joindre cet ordinateur. Connectez-vous à l’app avec le même compte.",
   "3d03500530629325": "Bottega Connect est activé pour cet ordinateur. Connectez-vous à l’app avec le même compte.",
   "e638a508841acf95": "Connectez-vous à Bottega Connect ici, puis dans l’app avec le même compte.",
-  "2eb756ce7da7d95d": "Prêt",
-  "fc05a3512bf05489": "Vérification…",
   "7c1619e6ba91389a": [
     "Ajouté à ",
     {
@@ -21095,6 +21160,7 @@
   "43641551d79f7e37": "large pleine largeur intégré page rendu graphique tableau de bord artefact centré",
   "817c75fd131771b6": "personnaliser afficher masquer panneau carte environnement éditeur scripts branche pull request modifications git serveurs automatisations lignée utilisation limites 5 heures hebdomadaire quota jetons fenêtre de contexte",
   "b5c67211f1634ede": "personnaliser disposition barre latérale fil ligne carte branche worktree environnement machine projet pull request tickets terminaux agents masquer déplacer",
+  "cf92244be1a1c470": "hauteur uniforme même hauteur carte préréglage compact dev minimal personnalisé",
   "a9c3ac6e1ee4a822": "effort de raisonnement réflexion barres graphique mot libellé niveau zone de saisie",
   "d588ba32a73e7116": "latex tex katex équations formules markdown",
   "083607c9731cf2e5": "dev nightly dernière canal illustration pastille libellé masquer aucun",
@@ -21450,7 +21516,6 @@
   "615d2fdc0a93bb24": "Réveillé",
   "3289313a9cc92802": "Terminé",
   "915c92ecde05b381": "En attente",
-  "4eee0e126aaba815": "Ignorer la notification Réveillé",
   "231c9f85d96ddef0": ["Ticket ", ["key"], " : ", ["title"], ", ", ["state"]],
   "aa39617918698ec0": [
     [
@@ -21490,12 +21555,10 @@
   "8e800a9dfe7f9487": "Clore",
   "dd46b84dfd8849bd": "Rouvrir",
   "5c3e33c17a1c7cf2": "Réveiller",
-  "4851fe12e61ec84b": "Ignorer la notification Réveillé",
   "b0b811c800c8af57": "Désépingler le fil",
   "467c8192b9726ba6": "Rouvrir le fil",
   "9e8470dfcf1004d6": "Clore le fil",
   "4fca00950ff1db87": "Régénération du titre",
-  "6bf3499c98fc67f2": "Réveillé",
   "a50ebf873ed7e8af": [
     [
       "count",
@@ -22639,6 +22702,7 @@
   "6bb1e2138bb2258b": "Recevez des notifications et activités en direct quand un agent termine ou attend une réponse.",
   "e7369e86292db91c": "Autorisez Claude Desktop, Cursor et d’autres applications à utiliser Bottega sur cet ordinateur.",
   "fb46d4e1b2737a47": "Faire rejoindre cet ordinateur",
+  "4ed27bf946e504db": "Configurer",
   "4264efa632a3e411": "Impossible de modifier l’accès de cet appareil",
   "85a6cb9f64c8d2a2": "Via le compte",
   "72381c5efdff2a2a": "Application locale",
@@ -22802,27 +22866,51 @@
   "83690272e2be1308": "Dernier message envoyé",
   "a5c1aee697204304": "Date de création",
   "a0d235e2e38f9a13": "Manuel",
-  "56b3ec0ed2a93d48": "Afficher les fils des dossiers sur deux lignes : le titre, puis la branche, la demande de fusion et l'agent.",
+  "db0b9779935f092f": "Affiche les fils des dossiers sur deux lignes : le titre, puis vos éléments personnalisés.",
   "90d68748a9887ccb": "Réinitialiser les lignes de dossier sur deux lignes",
   "a5169b903d6a9126": "Réinitialiser la section En cours à la valeur par défaut",
   "d3fcfd3978110b84": "Réinitialiser le regroupement des projets à la valeur par défaut",
   "2d56fec612cd7754": "Réinitialiser l’ordre des projets à la valeur par défaut",
   "c8d9783097aa24ec": "Rétablir le réglage par défaut des confettis à la clôture",
   "6f35ce6463235127": "Essayer",
+  "7db317fcab77f117": "Hauteur uniforme des cartes",
+  "d6507d680b0c7a1c": "Conserve les lignes vides sur les fils courts pour garder un alignement régulier.",
+  "7b49bfe016b9eeef": "Réinitialiser la hauteur uniforme des cartes",
   "d3beb906c1a1f798": "Boîte de réception d’abord",
   "69026729d113c6c1": "Choisissez comment la barre latérale organise le travail",
-  "4d7a4a77804b78c9": "Décidez si la priorité ou les dossiers de projet guident la liste. Changez à tout moment sans perdre vos fils.",
+  "ce39c1ecb39bcfe7": "Choisissez de privilégier les priorités ou les projets, et personnalisez le contenu de chaque ligne.",
   "22df1a632255e43f": "Disposition de la barre latérale",
+  "2dfd077e65cad4e0": "Retour",
+  "5440bd4adadcd17f": "Disposition personnalisée",
+  "b35f3e01cce70c76": "Réinitialiser",
   "cdfd32ad4d328c61": "Regroupez les fils en cours et surveillés dans une section En cours. Ils remontent en haut lorsqu’ils ont besoin de vous.",
   "83ca942c7163904f": "Regroupe les dépôts identiques de tous les environnements.",
   "609da998ca13521e": "Ordre des projets dans le sélecteur de la barre latérale et dans la palette de commandes.",
   "7d1f28fb3358e45d": "Affiche des confettis lorsque vous clôturez un fil avec le bouton de la barre latérale.",
   "7fa5da79a0066d30": "2 machines",
   "4b4347a583a51a97": "Vous attendent",
+  "52b8ce05a374aa5a": "Aperçu des environnements",
+  "ab502a6aa5ee5b8f": "1 env.",
+  "ce2b139c2f74c520": "Multi-env.",
+  "6f5f7050e03e7708": "Fil d’exemple précédent",
+  "28f7bb76d30be522": "Fil d’exemple suivant",
+  "9f0b946a45db9a53": [
+    ["item"],
+    " · Géré par l’en-tête du dossier ou la ligne du titre en mode dossiers"
+  ],
+  "f86b800796490ddd": "Activer 2 lignes",
+  "20b3d2db13590851": "Les dossiers de projet sont sur une ligne. Activez deux lignes pour prévisualiser vos éléments.",
+  "bb56069503753420": "Dans les dossiers de projet, vos éléments sont regroupés sur la ligne de titre et la seconde ligne.",
+  "a91c76f22f31f7d5": "Disposition · glissez les éléments ou utilisez les flèches",
+  "25a763f8f73f534c": "Défaut",
+  "c37f52d84a975050": "Compact",
+  "db538e2eba4af9d6": "Dev",
+  "e76cb447b12276ee": "Minimal",
+  "59a8f8e9fba3109c": "Perso",
   "a9a823ced37afa27": "Corriger la feuille d’appairage mobile",
-  "4927319cde4867e1": "Préparer les notes de version 0.9.4",
-  "bae698d5508331ef": "Améliorer la transition de la barre latérale",
+  "050628720a77ba21": "Refactoriser les transitions de la barre latérale en vue scindée",
   "696069652c0361da": "Revoir l’anneau d’utilisation du contexte",
+  "1803b485908a2ff4": "Note rapide sur le texte de sortie",
   "884319e9066e7ad0": "Optimiser le défilement des grands diffs",
   "32ca78593ae33d49": "Adapter le geste retour sur iOS",
   "61a3d1ef248832b0": ["Télécharger ", ["name"]],

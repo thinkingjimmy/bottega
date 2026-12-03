@@ -831,7 +831,8 @@ const probeCodexAppServerProvider = Effect.fn("probeCodexAppServerProvider")(fun
 });
 
 // Old CLIs can exit before initialize reports the version needed for compatibility advice.
-const probeCodexCliVersion = Effect.fn("probeCodexCliVersion")(
+// bottega: The local binary resolver also uses this probe to skip broken launchers.
+export const probeCodexCliVersion = Effect.fn("probeCodexCliVersion")(
   function* (input: {
     readonly binaryPath: string;
     readonly homePath?: string | undefined;
@@ -1123,6 +1124,8 @@ const quotePath = Schema.encodeSync(Schema.fromJsonString(Schema.String));
 function accountProbeStatus(
   { account, rateLimits }: CodexAppServerProviderSnapshot,
   codexHome: string | undefined,
+  // bottega: An automatic fallback can differ from the shell's codex command.
+  binaryPath: string,
 ): {
   readonly status: Exclude<ServerProviderState, "disabled">;
   readonly auth: ServerProvider["auth"];
@@ -1148,12 +1151,16 @@ function accountProbeStatus(
   }
 
   if (account.requiresOpenaiAuth) {
+    // bottega: Point manual sign-in at the executable that reported the account status.
+    const login =
+      binaryPath === "codex"
+        ? "Run `codex login`"
+        : `Run the \`login\` subcommand using ${quotePath(binaryPath)}`;
+    const home = codexHome ? ` with CODEX_HOME set to ${quotePath(codexHome)}` : "";
     return {
       status: "error",
       auth: { status: "unauthenticated" },
-      message: codexHome
-        ? `Codex CLI is not authenticated. Run \`codex login\` with CODEX_HOME set to ${quotePath(codexHome)} and try again.`
-        : "Codex CLI is not authenticated. Run `codex login` and try again.",
+      message: `Codex CLI is not authenticated. ${login}${home} and try again.`,
     };
   }
 
@@ -1280,6 +1287,8 @@ export const checkCodexProviderStatus = Effect.fn("checkCodexProviderStatus")(fu
         codexSettings.homePath
           ? expandHomePath(codexSettings.homePath, yield* HostProcess.HomeDirectory)
           : undefined,
+        // bottega: Provider discovery can change the effective executable.
+        codexSettings.binaryPath,
       );
   // Sign-in guidance still applies when Codex itself says it needs an OpenAI login.
   const usageLimits =

@@ -299,6 +299,8 @@ export const ServerProvider = Schema.Struct({
     Schema.Struct({
       homePath: TrimmedNonEmptyString,
       shadowHomePath: Schema.NullOr(TrimmedNonEmptyString),
+      // bottega: CLI sign-in uses the same executable that passed the provider check.
+      binaryPath: Schema.optionalKey(TrimmedNonEmptyString),
     }),
   ),
   enabled: Schema.Boolean,

@@ -73,6 +73,21 @@ describe("getOnboardingProviderState", () => {
 });
 
 describe("resolveOnboardingProviderLoginCommand", () => {
+  // bottega: A working fallback must also be the CLI used to sign in.
+  it("signs in with the Codex executable selected by the server", () => {
+    const provider = {
+      ...readyCodex,
+      runtimePaths: {
+        binaryPath: "/Applications/Codex Tools.app/bin/codex",
+        homePath: "/home/user/.codex",
+        shadowHomePath: null,
+      },
+    };
+    expect(resolveOnboardingProviderLoginCommand(provider, DEFAULT_SERVER_SETTINGS, "darwin")).toBe(
+      "'/Applications/Codex Tools.app/bin/codex' login",
+    );
+  });
+
   it("uses the selected Codex account binary", () => {
     const provider = { ...readyCodex, instanceId: ProviderInstanceId.make("codex_work") };
 
