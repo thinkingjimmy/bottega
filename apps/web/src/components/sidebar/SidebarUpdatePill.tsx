@@ -264,7 +264,7 @@ function SidebarUpdateControl() {
   const checkProviderUpdates = useCheckProviderUpdates();
   const run = useUpdateEverythingRun();
   // bottega: The capsule's retry state reads the fleet machines as upstream does; the per-software list below stays Bottega's.
-  const everything = useUpdateEverything(localUpdateVersion);
+  const everything = useUpdateEverything(localUpdateVersion, undefined, updatesOpen);
   // bottega: Open the same per-software list for desktop, server, and provider updates.
   const updates = useSoftwareUpdates(
     state,
