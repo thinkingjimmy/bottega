@@ -270,7 +270,7 @@ export const es = {
         {
           question: "¿Qué plataformas son compatibles?",
           answer:
-            "Bottega ofrece actualmente un instalador de escritorio para Mac con chip de Apple (aún no incluye instaladores para Windows ni Linux). También puedes usar tus Chats sincronizados desde la web, iOS y Android. Consulta las novedades para ver las notas de versión y actualización.",
+            "Bottega tiene instaladores de escritorio para Mac con chip de Apple, Windows (x64) y Linux (x64). También puedes usar tus Chats sincronizados desde la web, iOS y Android. Consulta las novedades para ver las notas de versión y actualización.",
         },
         {
           question: "¿Puedo publicar mi propia versión?",

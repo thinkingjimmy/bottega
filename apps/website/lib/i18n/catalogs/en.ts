@@ -275,7 +275,7 @@ export const en = {
         {
           question: "Which platforms are supported?",
           answer:
-            "Bottega currently ships a desktop installer for Apple silicon Macs (Windows and Linux installers are not included yet). You can also access synced Chats from the web and on iOS and Android. See the Changelog for version and upgrade notes.",
+            "Bottega has desktop installers for Apple silicon Macs, Windows (x64) and Linux (x64). You can also access synced Chats from the web and on iOS and Android. See the Changelog for version and upgrade notes.",
         },
         {
           question: "Can I ship my own version?",

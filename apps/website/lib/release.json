@@ -1,10 +1,10 @@
 {
-  "version": "0.4.6",
-  "tag": "v0.4.6",
+  "version": "0.1.1",
+  "tag": "v0.1.1",
   "prerelease": false,
   "assets": {
-    "mac": "Bottega-0.4.6-arm64.dmg",
-    "windows": null,
-    "linux": null
+    "mac": "Bottega-0.1.1-arm64.dmg",
+    "windows": "Bottega-0.1.1-x64.exe",
+    "linux": "Bottega-x86_64.AppImage"
   }
 }

@@ -1,4 +1,4 @@
-# Bottega Website — the marketing site for [Bottega](https://github.com/thinkingjimmy/Bottega)
+# Bottega Website — the marketing site for [Bottega](https://github.com/thinkingjimmy/bottega)
 
 Next.js 16 App Router + React 19 + TypeScript + plain CSS + static export
 
@@ -210,7 +210,7 @@ prepaint platform selection and the native disclosure still work without a clien
 
 The snapshot is checked in. Static builds validate release, platform, version, and installer links against it.
 
-The changelog starts at v0.1.1, the first version of Bottega (2026-11-29). No installer of 0.1.1 is published yet: the verified `lib/release.json` snapshot still holds the last published installer, v0.4.6 of the earlier product line, and it drives the download button and the structured data. When the 0.1.1 installer is published, the snapshot's `version`, `tag`, and `assets` must be replaced so the download link points at it. The published GitHub Release and synchronized snapshot identify actual availability. macOS downloads are for Apple silicon on the official stable release channel; Windows and Linux installers are not included. Releases of the earlier product line from 0.2.6 onward use the stable update channel. The 0.2.5 personal build needs a manual installation. Upgrade instructions do not certify a completed installed upgrade.
+The changelog starts at v0.1.1, the first version of Bottega (2026-11-29). The verified `lib/release.json` snapshot holds v0.1.1 of this repository and drives the download button and the structured data; it is updated by hand after each release (see `docs/operations/release.md`). The published GitHub Release and synchronized snapshot identify actual availability. macOS downloads are for Apple silicon on the official stable release channel; Windows and Linux installers are x64. Releases of the earlier product line from 0.2.6 onward use the stable update channel. The 0.2.5 personal build needs a manual installation. Upgrade instructions do not certify a completed installed upgrade.
 
 Bottega first-party code uses the MIT License. Bundled components retain their own terms; the modified Canvas, Slides and Design System editors retain the BaoCut Community License. Commercial distribution, inclusion in commercial software supplied to others, or commercial hosted access to covered editor code requires a separate written license from the applicable rights holders. The application JSON-LD points to the complete component disclosure instead of describing the entire product as MIT.
 

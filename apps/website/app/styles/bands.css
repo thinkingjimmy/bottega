@@ -10,6 +10,7 @@
  * ────────────────────────────────────────────────────────── */
 .download-band {
   position: relative;
+  z-index: 1;
   isolation: isolate;
   border-block-start: 1px solid var(--line);
   background: #0a0a0a;
