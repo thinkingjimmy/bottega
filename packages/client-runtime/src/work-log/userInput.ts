@@ -6,6 +6,7 @@
  */
 
 import type {
+  OrchestrationV2TurnItem,
   OrchestrationV2UserInputQuestion,
   UserInputAttachmentAnswerPayload,
 } from "@t3tools/contracts";
@@ -18,6 +19,14 @@ function record(value: unknown): Record<string, unknown> | undefined {
     : undefined;
 }
 
+type AnsweredQuestion = Pick<OrchestrationV2UserInputQuestion, "id" | "options">;
+
+export function userInputRequestQuestions(
+  item: OrchestrationV2TurnItem | undefined,
+): ReadonlyArray<AnsweredQuestion> | undefined {
+  return item?.type === "user_input_request" ? item.questions : undefined;
+}
+
 function getQuestionAnswerValues(value: unknown): string[] {
   if (typeof value === "string") return [value];
   if (Array.isArray(value)) return value.flatMap(getQuestionAnswerValues);
@@ -25,13 +34,24 @@ function getQuestionAnswerValues(value: unknown): string[] {
   return nested ? getQuestionAnswerValues(nested.answers) : [];
 }
 
-export function getQuestionAnswerText(value: unknown): string {
-  // Answers holding context chips are stored in provider form.
-  if (typeof value === "string") return composerContextProviderTextForDisplay(value);
-  return getQuestionAnswerValues(value)
-    .map(composerContextProviderTextForDisplay)
-    .filter(Boolean)
-    .join(", ");
+export function getQuestionAnswerText(
+  value: unknown,
+  question?: Pick<AnsweredQuestion, "options">,
+): string {
+  if (typeof value === "string") {
+    // Options with an explicit value were submitted as that value, not their label.
+    const option = question?.options.find((candidate) => candidate.value === value);
+    // Answers holding context chips are stored in provider form.
+    return option ? option.label : composerContextProviderTextForDisplay(value);
+  }
+  if (Array.isArray(value)) {
+    return value
+      .map((entry) => getQuestionAnswerText(entry, question))
+      .filter(Boolean)
+      .join(", ");
+  }
+  const nested = record(value);
+  return nested ? getQuestionAnswerText(nested.answers, question) : "";
 }
 
 // bottega: Match each saved value against the choices that were offered when the question was asked.
@@ -81,8 +101,18 @@ export function getQuestionTextPreview(answer: UserInputAttachmentAnswerPayload)
     .join(" · ");
 }
 
-export function getQuestionAnswerPreview(answer: UserInputAttachmentAnswerPayload): string {
-  const answers = Object.values(answer.answers).map(getQuestionAnswerText).filter(Boolean);
+export function getQuestionAnswerPreview(
+  answer: UserInputAttachmentAnswerPayload,
+  questions?: ReadonlyArray<AnsweredQuestion>,
+): string {
+  const answers = Object.entries(answer.answers)
+    .map(([questionId, value]) =>
+      getQuestionAnswerText(
+        value,
+        questions?.find((question) => question.id === questionId),
+      ),
+    )
+    .filter(Boolean);
   const attachments = Object.values(answer.attachmentsByQuestionId)
     .flat()
     .map((attachment) => attachment.name);
@@ -99,7 +129,7 @@ export function getQuestionAnswerPreview(answer: UserInputAttachmentAnswerPayloa
 
 export function hasQuestionAnswer(answer: UserInputAttachmentAnswerPayload): boolean {
   return (
-    Object.values(answer.answers).some(getQuestionAnswerText) ||
+    Object.values(answer.answers).some((value) => getQuestionAnswerText(value)) ||
     Object.values(answer.attachmentsByQuestionId).some((attachments) => attachments.length > 0)
   );
 }

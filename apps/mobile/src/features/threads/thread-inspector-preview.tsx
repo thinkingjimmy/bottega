@@ -147,7 +147,7 @@ function InspectorAgents(props: {
   const openLinkedThread = useOpenLinkedThreadRead();
   return (
     <View className="flex-1 bg-screen" testID="thread-inspector-agents">
-      <AppBar title={gt("Agents")} />
+      <AppBar title={gt`Agents`} />
       <ScreenContent insetHorizontal={false}>
         <ThreadAgentsList
           target={{

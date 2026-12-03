@@ -95,7 +95,7 @@ export function TextGenerationModelSetting() {
     if (reason) {
       toastManager.add({
         type: "error",
-        title: gt("Text generation model not saved"),
+        title: gt`Text generation model not saved`,
         description: reason,
       });
       return;
@@ -124,18 +124,16 @@ export function TextGenerationModelSetting() {
   );
 
   return (
-    <SettingsSection id="text-generation" title={gt("Text generation")}>
+    <SettingsSection id="text-generation" title={gt`Text generation`}>
       <SettingsRow
         serverScoped
         settingKeys={["textGenerationModelSelection"]}
         {...setting("text-generation-model")}
-        description={gt(
-          "For thread titles and other generated text. Source control has its own setting. Text generators from Providers also appear here.",
-        )}
+        description={gt`For thread titles and other generated text. Source control has its own setting. Text generators from Providers also appear here.`}
         resetAction={
           canReset ? (
             <SettingResetButton
-              ariaLabel={gt("Reset text generation model to default")}
+              ariaLabel={gt`Reset text generation model to default`}
               onClick={() => updateSettings({ textGenerationModelSelection: defaultSelection })}
             />
           ) : null
@@ -160,7 +158,7 @@ export function TextGenerationModelSetting() {
               popupAlign="end"
               triggerClassName={`${SETTINGS_PICKER_TRIGGER_CLASSNAME} max-w-full shrink`}
               showChevron
-              {...(mixed ? { triggerLabel: gt("Mixed") } : {})}
+              {...(mixed ? { triggerLabel: gt`Mixed` } : {})}
               triggerSuffix={effort.suffix}
               triggerDetail={effort.detail}
               effortColumn={<ComposerEffortColumn traits={traits} />}

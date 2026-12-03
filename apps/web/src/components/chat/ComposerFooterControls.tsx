@@ -47,10 +47,7 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
     props.runtimeModeOptions.find((option) => option.mode === props.runtimeMode) ??
     resolveRuntimeModeOption("approval-required", messages);
   const RuntimeModeIcon = runtimeModeOption.icon;
-  const permissionsTooltip = gt("Permissions: {mode}. {description}", {
-    mode: runtimeModeOption.label,
-    description: runtimeModeOption.description,
-  });
+  const permissionsTooltip = gt`Permissions: ${{ mode: runtimeModeOption.label }}. ${{ description: runtimeModeOption.description }}`;
   const permissionsChip = (
     <Menu
       open={open}
@@ -70,7 +67,7 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
                   size={size}
                   // Mirrors the model trigger's trailing pe-1 so the gaps on both sides of the chip match.
                   className="ps-1.5"
-                  aria-label={gt("Permissions: {mode}", { mode: runtimeModeOption.label })}
+                  aria-label={gt`Permissions: ${{ mode: runtimeModeOption.label }}`}
                 />
               }
             />

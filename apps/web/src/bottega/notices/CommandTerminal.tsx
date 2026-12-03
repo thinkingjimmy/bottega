@@ -1,7 +1,7 @@
 /**
  * [INPUT]: terminalEnvironment open/write/close, useThreadRunningTerminalIds, ThreadTerminalDrawer's TerminalViewport, NoticeCommand-style copy.
- * [OUTPUT]: CommandTerminal — one setup command shown as a line with Copy and Run; Run opens the shell and shows the live output below.
- * [POS]: apps/web/src/bottega/notices' way to run an install or sign-in command. WelcomePage's agent rows and ProviderRepairSection use it.
+ * [OUTPUT]: CommandTerminal — one setup command shown as a line with Copy and Run; Run opens the shell and shows the live output below, with Stop while it runs.
+ * [POS]: apps/web/src/bottega/notices' way to run an install or sign-in command. Onboarding's AgentSetupDialog and ProviderRepairSection use it.
  * [PROTOCOL]: Update this header when making changes.
  */
 import {
@@ -152,6 +152,14 @@ export function CommandTerminal({
       }
     }, UNOBSERVED_AFTER_MS);
   };
+  // Ctrl-C ends the command and keeps the shell, so Run can start it again.
+  const stop = () => {
+    if (!readEnvironmentScope(environmentId, AuthTerminalOperateScope)) return;
+    void writeTerminal({
+      environmentId,
+      input: { threadId: SETUP_THREAD_ID, terminalId, data: "\u0003" },
+    });
+  };
   const close = () => {
     endShell();
     setOpened(false);
@@ -165,11 +173,11 @@ export function CommandTerminal({
     opened &&
     (shown === "starting" || shown === "running" || shown === "finished" || shown === "unobserved");
   const status = !canOperate
-    ? gt("This connection cannot control terminals.")
+    ? gt`This connection cannot control terminals.`
     : phase === "openFailed"
-      ? gt("Could not open a terminal.")
+      ? gt`Could not open a terminal.`
       : phase === "writeFailed"
-        ? gt("Could not run it here. Copy it and run it in your own terminal.")
+        ? gt`Could not run it here. Copy it and run it in your own terminal.`
         : null;
 
   return (
@@ -188,42 +196,49 @@ export function CommandTerminal({
           </TooltipPopup>
         </Tooltip>
         {shown === "running" || shown === "starting" ? (
-          <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
-            <Spinner className="size-3" />
-            {gt("Running…")}
-          </span>
+          <>
+            <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+              <Spinner className="size-3" />
+              {gt`Running…`}
+            </span>
+            {shown === "running" ? (
+              <Button size="xs" variant="outline" onClick={stop}>
+                {gt({ context: "verb, stops a running setup command" })`Stop`}
+              </Button>
+            ) : null}
+          </>
         ) : shown === "unobserved" ? (
           <Button size="xs" variant="outline" onClick={() => handleFinished()}>
-            {gt("Check again")}
+            {gt`Check again`}
           </Button>
         ) : shown === "finished" ? (
           <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-success-foreground">
             <CheckIcon className="size-3.5" />
-            {gt("Finished", { $context: "a setup command ended" })}
+            {gt({ context: "a setup command ended" })`Finished`}
           </span>
         ) : (
           <>
             <Button
               size="icon-xs"
               variant="ghost-muted"
-              aria-label={gt("Copy {command}", { command })}
+              aria-label={gt`Copy ${{ command }}`}
               onClick={() => copyToClipboard(command)}
             >
               {isCopied ? <CheckIcon /> : <CopyIcon />}
             </Button>
             {phase === "openFailed" ? (
               <Button size="xs" variant="outline" disabled={!canOperate} onClick={() => void run()}>
-                {gt("Retry")}
+                {gt`Retry`}
               </Button>
             ) : phase === "writeFailed" ? null : (
               <Button size="xs" variant="outline" disabled={!canOperate} onClick={() => void run()}>
-                {gt("Run", { $context: "verb, runs a setup command" })}
+                {gt({ context: "verb, runs a setup command" })`Run`}
               </Button>
             )}
           </>
         )}
         {ran || onClose ? (
-          <Button size="icon-xs" variant="ghost-muted" aria-label={gt("Close")} onClick={close}>
+          <Button size="icon-xs" variant="ghost-muted" aria-label={gt`Close`} onClick={close}>
             <XIcon />
           </Button>
         ) : null}

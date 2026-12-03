@@ -43,7 +43,7 @@ export function AppTaskPane({
   return (
     <aside
       data-side-chat-pane={threadId}
-      aria-label={gt("App task")}
+      aria-label={gt`App task`}
       className="flex h-3/5 min-h-0 min-w-0 flex-col border-t border-border lg:h-auto lg:w-[40%] lg:min-w-80 lg:border-t-0 lg:border-s"
     >
       <div className="flex shrink-0 items-center gap-2 border-b border-border px-2 py-1">
@@ -54,7 +54,7 @@ export function AppTaskPane({
         >
           <T>App task</T>
         </Link>
-        <Button size="icon-xs" variant="ghost" aria-label={gt("Close app task")} onClick={close}>
+        <Button size="icon-xs" variant="ghost" aria-label={gt`Close app task`} onClick={close}>
           <XIcon />
         </Button>
       </div>

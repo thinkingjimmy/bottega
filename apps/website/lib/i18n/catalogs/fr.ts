@@ -271,7 +271,7 @@ export const fr = {
         {
           question: "Quelles plateformes sont prises en charge ?",
           answer:
-            "Bottega propose actuellement un installateur de bureau pour Mac avec puce Apple (les installateurs Windows et Linux ne sont pas encore inclus). Vous pouvez aussi piloter vos Chats synchronisés depuis le Web, iOS et Android. Consultez les nouveautés pour les notes de version et de mise à jour.",
+            "Bottega propose des installateurs de bureau pour Mac avec puce Apple, Windows (x64) et Linux (x64). Vous pouvez aussi piloter vos Chats synchronisés depuis le Web, iOS et Android. Consultez les nouveautés pour les notes de version et de mise à jour.",
         },
         {
           question: "Puis-je publier ma propre version ?",

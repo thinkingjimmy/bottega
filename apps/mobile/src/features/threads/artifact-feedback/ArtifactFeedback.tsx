@@ -81,7 +81,7 @@ export function ArtifactPreviewLink(props: {
         <View className="min-w-0 flex-row items-center gap-1.5">{content}</View>
         {accessDenied ? (
           <Text className="mt-0.5 text-xs text-user-bubble-foreground-muted">
-            {gt("You need preview access to open this artifact.")}
+            {gt`You need preview access to open this artifact.`}
           </Text>
         ) : null}
       </View>
@@ -91,7 +91,7 @@ export function ArtifactPreviewLink(props: {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={gt("Open artifact {title}", { title: props.title })}
+      accessibilityLabel={gt`Open artifact ${{ title: props.title }}`}
       className="max-w-full flex-row items-center gap-1.5 active:opacity-70"
       style={styles.feedbackControl}
       onPress={async () => {
@@ -119,8 +119,8 @@ export function ArtifactPreviewLink(props: {
           });
         } else {
           Dialog.alert(
-            gt("Could not open the artifact"),
-            gt("The artifact may have been deleted or you may no longer have access."),
+            gt`Could not open the artifact`,
+            gt`The artifact may have been deleted or you may no longer have access.`,
           );
         }
       }}
@@ -140,10 +140,10 @@ export function ArtifactFeedbackNote(props: {
   return (
     <Menu
       shouldOpenOnLongPress
-      actions={[{ id: "copy", title: gt("Copy message"), image: "doc.on.doc" }]}
+      actions={[{ id: "copy", title: gt`Copy message`, image: "doc.on.doc" }]}
       onPressAction={async ({ nativeEvent }) => {
         if (nativeEvent.event === "copy" && !(await tryCopyTextWithHaptic(props.copyText))) {
-          Dialog.alert(gt("Could not copy"), gt("Try again."));
+          Dialog.alert(gt`Could not copy`, gt`Try again.`);
         }
       }}
     >
@@ -241,7 +241,7 @@ export function ArtifactFeedbackDetails(props: {
         </FeedbackDisclosure>
       ) : null}
       {feedback.legacyText !== undefined ? (
-        <FeedbackDisclosure label={gt("View original legacy message")}>
+        <FeedbackDisclosure label={gt`View original legacy message`}>
           <Text selectable className="text-xs text-user-bubble-foreground-muted">
             {feedback.legacyText}
           </Text>

@@ -12,7 +12,6 @@ import type {
   ServerProvider,
 } from "@t3tools/contracts";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-import { resolveProviderInstanceDisplayName as agentName } from "@t3tools/client-runtime/state/provider-instance-display";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -31,23 +30,50 @@ import {
 } from "@t3tools/contracts";
 import { Link, useBlocker } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
-import { CheckIcon, ChevronDownIcon, FolderIcon, SmartphoneIcon, TerminalIcon } from "lucide-react";
-import { msg, T, useGT, useLocale, useMessages, Var } from "gt-react";
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  CircleAlertIcon,
+  FolderIcon,
+  GitBranchIcon,
+  LockIcon,
+  MessageSquareIcon,
+  SmartphoneIcon,
+  TerminalIcon,
+} from "lucide-react";
+import { msg, T, useGT, useLocale, useMessages, Var, part, plural } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 
 // bottega: Setup is a two-step scene with a product preview.
 import { OnboardingPreview } from "../../bottega/onboarding/OnboardingPreview";
 import { OnboardingScene } from "../../bottega/onboarding/OnboardingScene";
+// bottega: Set up Antigravity without leaving onboarding.
+import { OnboardingAntigravitySetup } from "../../bottega/onboarding/OnboardingAntigravitySetup";
 import {
   type OnboardingStep,
   resolveOnboardingStep,
   resolveOnboardingSteps,
   toggleAllOnboardingProjects,
 } from "../../bottega/onboarding/onboardingSteps.logic";
-// bottega: Raw agent errors read as one short line with Details.
-import { NoticeDetails } from "../../bottega/notices/NoticeDetails";
-import { CommandTerminal } from "../../bottega/notices/CommandTerminal";
-import { summarizeProviderDetail } from "../../bottega/notices/providerNotice.logic";
+// bottega: An agent row's one action opens one dialog for its install, sign-in, update or fix.
+import { AgentActionButton } from "../../bottega/onboarding/AgentActionButton";
+import {
+  type AgentAction,
+  isTerminalDriver,
+  resolveAgentAction,
+} from "../../bottega/onboarding/agentAction.logic";
+import {
+  AgentSetupDialog,
+  type AgentSetupTerminal,
+} from "../../bottega/onboarding/AgentSetupDialog";
+// bottega: The last page, shown only when something did not finish.
+import {
+  EMPTY_IMPORT_REPORT,
+  type ImportProblem,
+  type ImportReport,
+  OnboardingReadyBody,
+  type OnboardingOutcome,
+} from "../../bottega/onboarding/OnboardingReady";
 import { MOBILE_APP_URL } from "../../branding";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { usePersistEnvironmentProviderInstanceMutation } from "../../hooks/useSettings";
@@ -75,11 +101,12 @@ import {
 } from "../../onboarding/providerReadiness.logic";
 import {
   cliTerminalStep,
-  codexCardProvider,
   isBrokenCli,
-  codexNeedsSetup,
   groupWelcomeAgents,
   isBrokenVersion,
+  welcomeAgentNeedsSetup,
+  // bottega: Clarify which Antigravity install the setup page uses.
+  welcomeAgentName as agentName,
   turnedOnInstance,
   welcomeAgentState,
   welcomeOffersPhone,
@@ -92,7 +119,8 @@ import {
 import { newProjectId } from "../../lib/utils";
 import { agentSessionImport } from "../../state/agentSessions";
 import { readProjects, useProjects, waitForProject } from "../../state/entities";
-import { useEnvironments, usePrimaryEnvironmentId } from "../../state/environments";
+import { useEnvironment, useEnvironments, usePrimaryEnvironmentId } from "../../state/environments";
+import { useEnvironmentStateHeldFor } from "../../hooks/useEnvironmentDisconnectDelay";
 import { useManagedPolicy } from "../../state/managedPolicy";
 import { useProjectScans } from "../../onboarding/useProjectScans";
 import { projectEnvironment } from "../../state/projects";
@@ -111,7 +139,6 @@ import { readCodexSetupMode } from "../settings/CodexSetupSection.logic";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { ACPRegistryIcon } from "../Icons";
 import { Button } from "../ui/button";
-import { T3Wordmark } from "../T3Wordmark";
 import { Checkbox } from "../ui/checkbox";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
 import { QRCodeSvg } from "../ui/qr-code";
@@ -145,7 +172,7 @@ export function WelcomePage({
   const gt = useGT();
   const label =
     environments.find((environment) => environment.environmentId === environmentId)?.label ??
-    gt("this computer");
+    gt`this computer`;
   const welcomeAgents = useWelcomeAgents(environmentId);
   const agentReady = welcomeAgents.readyCount > 0;
   // The phone and `t3` on PATH belong to the primary computer, so only it offers them.
@@ -191,8 +218,8 @@ export function WelcomePage({
       toastManager.add({
         id: "welcome-finishing",
         type: "info",
-        title: gt("Finishing setup"),
-        description: gt("One moment."),
+        title: gt`Finishing setup`,
+        description: gt`One moment.`,
       });
       return true;
     },
@@ -202,64 +229,30 @@ export function WelcomePage({
   const finishingPromiseRef = useRef<Promise<boolean> | null>(null);
   // Starting before the project list loads keeps saved picks, such as an import a quit cut short.
   const keepChoicesRef = useRef(false);
-  const completionErrorToastIdRef = useRef<ReturnType<typeof toastManager.add> | null>(null);
-  const finish = (
-    projectRef?: ScopedProjectRef,
-    importWarning?: string,
-    importedThreadCount = 0,
-    firstApp = false,
-  ) => {
+  // bottega: Setup opens Bottega directly. The Ready page shows only when an import or the final
+  // save had a problem, so nothing about it needs a toast.
+  const [outcome, setOutcome] = useState<OnboardingOutcome | null>(null);
+  const [finishing, setFinishing] = useState(false);
+  const finish = (report: ImportReport = EMPTY_IMPORT_REPORT, firstApp = false) => {
     if (finishingPromiseRef.current !== null) return finishingPromiseRef.current;
-    if (completionErrorToastIdRef.current !== null) {
-      toastManager.close(completionErrorToastIdRef.current);
-      completionErrorToastIdRef.current = null;
-    }
-
     holdPageRef.current = true;
+    setFinishing(true);
     const completion = completeOnboarding()
       .then(async () => {
-        if (completionErrorToastIdRef.current !== null) {
-          toastManager.close(completionErrorToastIdRef.current);
-          completionErrorToastIdRef.current = null;
-        }
         // Release before onDone so its own navigation is not blocked.
         holdPageRef.current = false;
         // bottega: Start the first App with the Create App skill selected.
-        await onDone(projectRef, firstApp);
+        await onDone(report.projectRef, firstApp);
         if (!keepChoicesRef.current) setImportSelection(null);
-        if (importWarning) {
-          toastManager.add({
-            type: "warning",
-            title: gt("Some history was not imported"),
-            description: importWarning,
-            timeout: 0,
-          });
-        } else if (importedThreadCount > 0) {
-          toastManager.add({
-            type: "success",
-            title: gt(
-              "{count, plural, one {Imported {count} thread} other {Imported {count} threads}}",
-              { count: importedThreadCount },
-            ),
-          });
-        }
         return true;
       })
       .catch(() => {
         holdPageRef.current = false;
-        const errorToast = {
-          type: "error",
-          title: gt("Could not finish setup"),
-          description: gt("Your settings could not be saved. Try again."),
-        } as const;
-        if (completionErrorToastIdRef.current === null) {
-          completionErrorToastIdRef.current = toastManager.add(errorToast);
-        } else {
-          toastManager.update(completionErrorToastIdRef.current, errorToast);
-        }
+        setOutcome({ ...report, saveFailed: true });
         return false;
       })
       .finally(() => {
+        setFinishing(false);
         if (finishingPromiseRef.current === completion) {
           finishingPromiseRef.current = null;
         }
@@ -274,7 +267,12 @@ export function WelcomePage({
     isImporting,
     setIsImporting,
     holdPageRef,
-    onDone: finish,
+    onDone: (report) => {
+      if (report.problems.length === 0) return finish(report);
+      setIsImporting(false);
+      setOutcome({ ...report, saveFailed: false });
+      return Promise.resolve(true);
+    },
   });
   // Without import permission, starting simply skips the projects.
   const selected = projectImport.canWrite ? projectImport.selected : [];
@@ -312,16 +310,13 @@ export function WelcomePage({
   const importSourcesLabel = importSources.label;
   const startLabel = isImporting
     ? selected.length > 0
-      ? gt("Importing…")
-      : gt("Starting…")
+      ? gt`Importing…`
+      : gt`Starting…`
     : newCount > 0
-      ? gt(
-          "{count, plural, one {Import {count} project and start} other {Import {count} projects and start}}",
-          { count: newCount },
-        )
+      ? gt`${plural({ count: newCount }, { one: part`Import ${{ count: newCount }} project and start`, other: part`Import ${{ count: newCount }} projects and start` })}`
       : selected.length > 0
-        ? gt("Import threads and start")
-        : gt("Start", { $context: "verb, finishes setup" });
+        ? gt`Import threads and start`
+        : gt`Start without importing`;
   const advance = hasProjectsStep ? () => setChosenStep("projects") : start;
   // bottega: The App path stays available on the last step after setting up an agent, unless the
   // product hides it.
@@ -330,7 +325,7 @@ export function WelcomePage({
       <FirstAppButton
         environmentId={environmentId}
         blocked={isImporting}
-        open={(ref) => finish(ref, undefined, 0, true)}
+        open={(ref) => finish({ ...EMPTY_IMPORT_REPORT, projectRef: ref }, true)}
       />
     ) : null;
   const previewProjects = [...selected]
@@ -340,183 +335,253 @@ export function WelcomePage({
       name: candidate.title,
       lastActiveAt: candidate.lastActiveAt,
     }));
-  const previewAgents = welcomeAgents.found
-    .filter(
-      (provider) => welcomeAgentState(provider, welcomeAgents.serverConfig?.settings) === "ready",
-    )
-    .map((provider) => ({
-      key: provider.instanceId,
-      driver: provider.driver,
-      name: agentName(provider),
-    }));
+  const readyAgents = welcomeAgents.found.filter(
+    (provider) => welcomeAgentState(provider, welcomeAgents.serverConfig?.settings) === "ready",
+  );
+  const previewAgents = readyAgents.map((provider) => ({
+    key: provider.instanceId,
+    driver: provider.driver,
+    name: agentName(provider),
+  }));
+  const scanFailedEmpty =
+    scanRequested &&
+    scan !== undefined &&
+    scan.error !== null &&
+    projectImport.candidates.length === 0 &&
+    !scan.isPending;
+  const startWithoutImporting = (
+    <Button variant="ghost-muted" className="-ml-3" disabled={isImporting} onClick={start}>
+      <T>Start without importing</T>
+    </Button>
+  );
+
+  const page =
+    outcome !== null
+      ? {
+          title: outcome.saveFailed ? gt`Almost there` : gt`You're all set`,
+          lead: outcome.saveFailed
+            ? gt`Bottega could not save your setup. Nothing was lost. Try again.`
+            : gt`Bottega is ready on ${{ computer: label }}.`,
+          body: (
+            <OnboardingReadyBody
+              outcome={outcome}
+              agents={readyAgents.map(agentName)}
+              retrying={isImporting || finishing}
+              onRetryImport={() => void projectImport.retryImport()}
+            />
+          ),
+          actions: (
+            <>
+              <span className="flex-1" />
+              <Button disabled={finishing || isImporting} onClick={() => void finish(outcome)}>
+                {isImporting
+                  ? gt`Importing…`
+                  : outcome.saveFailed
+                    ? gt`Try again`
+                    : gt`Open Bottega`}
+              </Button>
+            </>
+          ),
+        }
+      : step === "agents"
+        ? {
+            title: gt`Welcome to Bottega`,
+            lead: (
+              <T>
+                Setting up{" "}
+                <span className="text-foreground">
+                  <Var>{label}</Var>
+                </span>
+                . Bottega runs the coding agents you already use. Set up one to start chatting.
+              </T>
+            ),
+            body: (
+              <>
+                <AgentsSection
+                  environmentId={environmentId}
+                  label={label}
+                  isPrimary={isPrimary}
+                  onImportSourceEnabled={() => scans[0]?.refresh()}
+                />
+                {showPhone ? <PhoneSection environmentId={environmentId} /> : null}
+              </>
+            ),
+            actions: (
+              <>
+                {agentReady ? null : (
+                  <Button
+                    variant="ghost-muted"
+                    className="-ml-3"
+                    disabled={isImporting}
+                    onClick={advance}
+                  >
+                    {hasProjectsStep ? (
+                      gt`Continue without an agent`
+                    ) : (
+                      <T>Start without an agent</T>
+                    )}
+                  </Button>
+                )}
+                <span className="flex-1" />
+                <Button
+                  variant={firstApp ? "outline" : "default"}
+                  disabled={!agentReady || isImporting}
+                  onClick={advance}
+                >
+                  {hasProjectsStep ? gt`Continue` : startLabel}
+                </Button>
+                {hasProjectsStep ? null : firstApp}
+              </>
+            ),
+          }
+        : {
+            title: gt`Bring your projects along`,
+            lead: scanRequested
+              ? gt`Pick the projects to bring from your ${{ sources: importSourcesLabel }} history. Their threads come with them.`
+              : gt`Bottega can find your projects in your ${{ sources: importSourcesLabel }} history. It reads:`,
+            body: scanRequested ? (
+              <div id={`projects:${environmentId}`} className="flex min-h-0 flex-1 flex-col">
+                <ProjectsSection
+                  environmentId={environmentId}
+                  scan={scan}
+                  projectImport={projectImport}
+                  isImporting={isImporting}
+                />
+              </div>
+            ) : (
+              <ProjectsAsk
+                usage={projectFind.importSourceCount === 0 ? null : projectFind}
+                disabled={isImporting}
+              />
+            ),
+            // bottega: No Back. Skipping the import is the quiet action on the left.
+            actions: !scanRequested ? (
+              <>
+                {startWithoutImporting}
+                <span className="flex-1" />
+                <Button
+                  className="whitespace-nowrap"
+                  disabled={isImporting}
+                  onClick={() => void projectFind.find(() => setScanRequested(true))}
+                >
+                  <T>Import my projects</T>
+                </Button>
+                {firstApp}
+              </>
+            ) : scanFailedEmpty ? (
+              <>
+                {startWithoutImporting}
+                <span className="flex-1" />
+                <Button disabled={isImporting} onClick={scan.refresh}>
+                  {gt`Try again`}
+                </Button>
+              </>
+            ) : (
+              <>
+                <span className="flex-1" />
+                <Button
+                  variant={firstApp ? "outline" : "default"}
+                  disabled={isImporting}
+                  onClick={start}
+                >
+                  {startLabel}
+                </Button>
+                {firstApp}
+              </>
+            ),
+          };
 
   return (
     <SidebarInset
-      {...workspaceAreaProps("home", 1, gt("Welcome"))}
+      {...workspaceAreaProps("home", 1, gt`Welcome`)}
       role="main"
       // bottega: Clip, so nothing can scroll the welcome page out of reach.
       className="h-dvh min-h-0 overflow-clip overscroll-y-none"
     >
       <OnboardingScene
-        step={step}
+        step={outcome !== null ? "ready" : step}
         preview={
-          <OnboardingPreview step={step} projects={previewProjects} agents={previewAgents} />
+          <OnboardingPreview
+            step={outcome !== null ? "projects" : step}
+            projects={previewProjects}
+            agents={previewAgents}
+          />
         }
-        header={
-          step === "agents" ? (
-            <>
-              {/* bottega: The mark sits on the theme's primary color, unlike the fixed app icon image. */}
-              <div className="mb-6 grid size-11 place-items-center rounded-(--bottega-radius-lg) bg-primary text-primary-foreground">
-                <T3Wordmark className="size-6" aria-hidden />
-              </div>
-              <h1 className="text-3xl leading-8.5 font-semibold tracking-tight text-foreground">
-                <T>Welcome to Bottega</T>
-              </h1>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                <T>
-                  Setting up{" "}
-                  <span className="text-foreground">
-                    <Var>{label}</Var>
-                  </span>
-                  .
-                </T>{" "}
-                {gt("Bottega runs the coding agents you already use. You need one to start.")}
-              </p>
-            </>
-          ) : (
-            <>
-              {/* Trimmed to the cap height, so the title meets the preview window's top edge. */}
-              <h1 className="text-3xl leading-8.5 font-semibold tracking-tight text-foreground [text-box:trim-both_cap_alphabetic]">
-                {gt("Bring your projects along")}
-              </h1>
-              <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-                {scanRequested
-                  ? gt(
-                      "Pick the projects to bring from your {sources} history. Their threads come with them.",
-                      { sources: importSourcesLabel },
-                    )
-                  : gt(
-                      "Bottega can read your {sources} session history to find the folders you worked in, and their git remotes. Their threads come with them.",
-                      { sources: importSourcesLabel },
-                    )}
-              </p>
-            </>
-          )
-        }
-        body={
-          step === "agents" ? (
-            <>
-              <AgentsSection
-                environmentId={environmentId}
-                label={label}
-                isPrimary={isPrimary}
-                onImportSourceEnabled={() => scans[0]?.refresh()}
-              />
-              {showPhone ? <PhoneSection environmentId={environmentId} /> : null}
-            </>
-          ) : scanRequested ? (
-            <div id={`projects:${environmentId}`} className="flex min-h-0 flex-1 flex-col">
-              <ProjectsSection
-                environmentId={environmentId}
-                scan={scan}
-                projectImport={projectImport}
-                isImporting={isImporting}
-              />
-            </div>
-          ) : projectFind.importSourceCount === 0 ? null : (
-            <label
-              htmlFor={projectFind.usageCheckboxId}
-              className="flex items-center gap-3 py-1 text-xs"
-            >
-              <Checkbox
-                id={projectFind.usageCheckboxId}
-                checked={projectFind.includeUsage}
-                disabled={isImporting}
-                onCheckedChange={(checked) => projectFind.setIncludeUsage(Boolean(checked))}
-              />
-              <span className="text-muted-foreground">
-                <T>
-                  Also show my usage stats from these agents, which can read their sign-in to check
-                  limits
-                </T>
-              </span>
-            </label>
-          )
-        }
-        actions={
-          step === "agents" ? (
-            <>
-              {agentReady ? null : (
-                <Button
-                  variant="ghost-muted"
-                  className="-ml-3"
-                  disabled={isImporting}
-                  onClick={advance}
-                >
-                  {hasProjectsStep ? (
-                    gt("Continue without an agent")
-                  ) : (
-                    <T>Start without an agent</T>
-                  )}
-                </Button>
-              )}
-              <span className="flex-1" />
-              <Button
-                variant={firstApp ? "outline" : "default"}
-                disabled={!agentReady || isImporting}
-                onClick={advance}
-              >
-                {hasProjectsStep ? gt("Continue") : startLabel}
-              </Button>
-              {hasProjectsStep ? null : firstApp}
-            </>
-          ) : (
-            <>
-              <Button
-                variant="ghost-muted"
-                className="-ml-3"
-                disabled={isImporting}
-                onClick={() => setChosenStep("agents")}
-              >
-                {gt("Back")}
-              </Button>
-              <span className="flex-1" />
-              {scanRequested ? (
-                <>
-                  <Button
-                    variant={firstApp ? "outline" : "default"}
-                    disabled={isImporting}
-                    onClick={start}
-                  >
-                    {startLabel}
-                  </Button>
-                  {firstApp}
-                </>
-              ) : (
-                <>
-                  <Button
-                    variant="outline"
-                    className="whitespace-nowrap"
-                    disabled={isImporting}
-                    onClick={start}
-                  >
-                    <T>Start without importing</T>
-                  </Button>
-                  <Button
-                    className="whitespace-nowrap"
-                    disabled={isImporting}
-                    onClick={() => void projectFind.find(() => setScanRequested(true))}
-                  >
-                    <T>Import my projects</T>
-                  </Button>
-                  {firstApp}
-                </>
-              )}
-            </>
-          )
-        }
+        title={page.title}
+        lead={page.lead}
+        body={page.body}
+        actions={page.actions}
       />
     </SidebarInset>
+  );
+}
+
+/** Says what the history scan reads before it runs, and offers usage stats alongside. */
+function ProjectsAsk({
+  usage,
+  disabled,
+}: {
+  readonly usage: ReturnType<typeof useProjectHistoryFind> | null;
+  readonly disabled: boolean;
+}) {
+  const gt = useGT();
+  const reads = [
+    {
+      icon: FolderIcon,
+      title: gt`Folders you worked in`,
+      detail: gt`Each becomes a project in the sidebar.`,
+    },
+    {
+      icon: GitBranchIcon,
+      title: gt`Their git remotes`,
+      detail: gt`So checkouts of one repository stay together.`,
+    },
+    {
+      icon: MessageSquareIcon,
+      title: gt`Past conversations`,
+      detail: gt`They come along as threads you can continue.`,
+    },
+  ];
+  return (
+    <div className="px-2.5">
+      <ul>
+        {reads.map(({ icon: Icon, title, detail }) => (
+          <li key={title} className="flex items-start gap-3 py-2">
+            <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+            <span>
+              <span className="block text-sm text-foreground">{title}</span>
+              <span className="block text-xs text-muted-foreground">{detail}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="flex items-center gap-2.5 border-t border-border py-3 text-xs text-muted-foreground">
+        <LockIcon aria-hidden className="size-3.5 shrink-0" />
+        {gt`Read on this computer. Nothing is sent anywhere.`}
+      </p>
+      {/* bottega: Set apart from the list above, so the choice is not missed. */}
+      {usage ? (
+        <label
+          htmlFor={usage.usageCheckboxId}
+          className="mt-5 flex cursor-pointer items-start gap-3 border-t border-border pt-4"
+        >
+          <span className="flex h-5 items-center">
+            <Checkbox
+              id={usage.usageCheckboxId}
+              checked={usage.includeUsage}
+              disabled={disabled}
+              onCheckedChange={(checked) => usage.setIncludeUsage(Boolean(checked))}
+            />
+          </span>
+          <span>
+            <span className="block text-sm text-foreground">{gt`Also show my usage limits`}</span>
+            <span className="block text-xs text-muted-foreground">
+              {gt`Reads each agent's sign-in to check its limits.`}
+            </span>
+          </span>
+        </label>
+      ) : null}
+    </div>
   );
 }
 
@@ -556,20 +621,6 @@ function RowIcon({
   );
 }
 
-const INSTALLABLE_DRIVERS = ["codex", "claudeAgent"] as const;
-type OnboardingAgentDriver = (typeof INSTALLABLE_DRIVERS)[number];
-const isInstallableDriver = (driver: string): driver is OnboardingAgentDriver =>
-  (INSTALLABLE_DRIVERS as ReadonlyArray<string>).includes(driver);
-
-interface AgentTerminalSession {
-  readonly environmentId: EnvironmentId;
-  readonly driver: OnboardingAgentDriver;
-  readonly providerInstanceId: ServerProvider["instanceId"];
-  readonly cwd: string;
-  readonly command: string;
-  readonly keybindings: ServerConfig["keybindings"];
-}
-
 // Shared by the page (to enable Start) and the agents section, so both agree on what is ready.
 function useWelcomeAgents(environmentId: EnvironmentId) {
   const providers = useAtomValue(serverEnvironment.providersValueAtom(environmentId));
@@ -586,21 +637,15 @@ function useWelcomeAgents(environmentId: EnvironmentId) {
 
 const isImportSource = Schema.is(AgentSessionSource);
 
-// bottega: Bring the setup panel into view by scrolling the list only. scrollIntoView also scrolls
-// the scene's overflow-hidden parents, which the user cannot scroll back, so the page got stuck.
-const revealInList = (node: HTMLElement | null) => {
-  const viewport = node?.closest<HTMLElement>('[data-slot="scroll-area-viewport"]');
-  if (!node || !viewport) return;
-  const panel = node.getBoundingClientRect();
-  const view = viewport.getBoundingClientRect();
-  // Keep the agent's own row (about 3rem above the panel) in view.
-  const delta = Math.min(panel.bottom - view.bottom + 8, panel.top - view.top - 48);
-  if (delta <= 0) return;
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  viewport.scrollBy({ top: delta, behavior: reduce ? "auto" : "smooth" });
-};
-
 const ACP_REGISTRY_DRIVER_KIND = ProviderDriverKind.make("acpRegistry");
+// bottega: A check that runs this long stops holding the list; Check again starts it over.
+const SLOW_CHECK_MS = 15_000;
+
+// "Use existing CLI" for Codex installs the CLI, or signs in to one that is installed.
+const cliAction = (provider: ServerProvider): AgentAction =>
+  provider.installed && !isBrokenCli(provider)
+    ? { label: "signIn", tone: "warn", opens: "terminal", command: "login" }
+    : { label: "install", tone: "none", opens: "terminal", command: "install" };
 
 function AgentsSection({
   environmentId,
@@ -617,17 +662,35 @@ function AgentsSection({
   const { providers, serverConfig, checking, readyCount, found, available } =
     useWelcomeAgents(environmentId);
   const gt = useGT();
+  const messages = useMessages();
   const refreshProviders = useAtomCommand(serverEnvironment.refreshProviders, {
     reportFailure: false,
   });
   const persistProviderInstance = usePersistEnvironmentProviderInstanceMutation(environmentId);
   const canOperateTerminal = useEnvironmentScope(environmentId, AuthTerminalOperateScope);
   const canManageProviders = useEnvironmentScope(environmentId, AuthProvidersManageScope);
-  const [terminalSession, setTerminalSession] = useState<AgentTerminalSession | null>(null);
+  const connectionPhase = useEnvironment(environmentId)?.connection.phase;
+  // bottega: While the connection is down the list stays, dimmed, so no choice is lost.
+  const offline =
+    connectionPhase === "reconnecting" ||
+    connectionPhase === "offline" ||
+    connectionPhase === "error";
+  const slowCheck = useEnvironmentStateHeldFor(checking ? environmentId : null, SLOW_CHECK_MS);
   const [moreOpen, setMoreOpen] = useState<boolean | null>(null);
   const [addingProvider, setAddingProvider] = useState(false);
-  const [codexSetupId, setCodexSetupId] = useState<ProviderInstanceId | null>(null);
+  // bottega: One dialog for an agent's install, sign-in, update, fix or setup.
+  const [dialog, setDialog] = useState<{
+    readonly provider: ServerProvider;
+    readonly action: AgentAction;
+  } | null>(null);
   const [cliTerminalFor, setCliTerminalFor] = useState<ProviderInstanceId | null>(null);
+  // The status line's latest news: an agent the dialog just set up, or a change that failed.
+  const [notice, setNotice] = useState<{
+    readonly tone: "ok" | "err";
+    readonly text: string;
+  } | null>(null);
+  const check = (instanceId?: ProviderInstanceId) =>
+    refreshProviders({ environmentId, input: instanceId === undefined ? {} : { instanceId } });
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- asks the environment to refresh its provider list when the environment changes
   useEffect(() => {
@@ -638,61 +701,19 @@ function AgentsSection({
   // status can be wrong, so this waits for the checks, and a later check never closes it.
   if (moreOpen === null && !checking && found.length === 0) setMoreOpen(true);
   const showMore = moreOpen ?? false;
-  const acpAllowed = isManagedDriverAllowed(serverConfig?.managedPolicy, ACP_REGISTRY_DRIVER_KIND);
+  const acpAllowed =
+    !isHidden("onboarding-acp-registry") &&
+    isManagedDriverAllowed(serverConfig?.managedPolicy, ACP_REGISTRY_DRIVER_KIND);
   const stateOf = (provider: ServerProvider) => welcomeAgentState(provider, serverConfig?.settings);
-  const needsInstallOrSignIn = (provider: ServerProvider) => {
-    const state = stateOf(provider);
-    return (
-      isInstallableDriver(provider.driver) &&
-      !isBrokenVersion(provider) &&
-      (state === "install" || state === "signIn")
-    );
-  };
-  // Codex's card also offers ChatGPT sign-in, which still works when the CLI check failed.
-  // Codex setup stays mounted by instance while its status changes, so a sign-in that starts
-  // after an install is not lost when the agent moves between groups or briefly leaves the list.
-  const [lastCodex, setLastCodex] = useState<ServerProvider | null>(null);
-  const listedCodex =
-    codexSetupId === null
-      ? undefined
-      : providers?.find((provider) => provider.instanceId === codexSetupId);
-  if (listedCodex !== undefined && listedCodex !== lastCodex) setLastCodex(listedCodex);
-  const codexSetupProvider = codexCardProvider({
-    providers,
-    instanceId: codexSetupId,
-    last: lastCodex,
-    settings: serverConfig?.settings,
-  });
-  // Once the card closes, a later status change does not reopen it and move the page.
-  if (listedCodex !== undefined && codexSetupProvider === null) setCodexSetupId(null);
+  const live = (provider: ServerProvider) =>
+    providers?.find((candidate) => candidate.instanceId === provider.instanceId) ?? provider;
 
-  const openTerminal = (provider: ServerProvider) => {
-    if (
-      !isInstallableDriver(provider.driver) ||
-      serverConfig === null ||
-      !readEnvironmentScope(environmentId, AuthTerminalOperateScope)
-    )
-      return;
-    setTerminalSession({
-      environmentId,
-      driver: provider.driver,
-      providerInstanceId: provider.instanceId,
-      cwd: serverConfig.cwd,
-      // bottega: A CLI that is installed but cannot start is reinstalled, not signed in to.
-      command:
-        provider.installed && !isBrokenCli(provider)
-          ? resolveOnboardingProviderLoginCommand(
-              provider,
-              serverConfig.settings,
-              serverConfig.environment.platform.os,
-            )
-          : resolveOnboardingProviderInstallCommand(
-              provider.driver,
-              serverConfig.environment.platform.os,
-            ),
-      keybindings: serverConfig.keybindings,
-    });
-  };
+  // bottega: Success closes the dialog; the row's Ready and the status line say it worked.
+  const dialogProvider = dialog === null ? null : live(dialog.provider);
+  if (dialog !== null && dialogProvider !== null && stateOf(dialogProvider) === "ready") {
+    setDialog(null);
+    setNotice({ tone: "ok", text: gt`${{ agent: agentName(dialogProvider) }} is ready.` });
+  }
 
   // "Use existing CLI" opens the CLI's terminal once Codex has checked the CLI.
   const cliProvider =
@@ -703,20 +724,14 @@ function AgentsSection({
     cliProvider === undefined ? "done" : cliTerminalStep(cliProvider, serverConfig?.settings);
   if (cliProvider !== undefined && cliStep !== "wait") {
     setCliTerminalFor(null);
-    if (cliStep === "open") openTerminal(cliProvider);
-  }
-  // bottega: Once the install or sign-in leaves the agent ready, its terminal has nothing left to
-  // show; the row's Ready says it worked.
-  const terminalProvider =
-    terminalSession === null
-      ? undefined
-      : providers?.find((provider) => provider.instanceId === terminalSession.providerInstanceId);
-  if (terminalProvider !== undefined && stateOf(terminalProvider) === "ready") {
-    setTerminalSession(null);
+    if (cliStep === "open" && canOperateTerminal) {
+      setDialog({ provider: cliProvider, action: cliAction(cliProvider) });
+    }
   }
 
   const turnOn = async (provider: ServerProvider) => {
     if (serverConfig === null) return;
+    setNotice(null);
     const instance = serverConfig.settings.providerInstances[provider.instanceId] ?? {
       driver: provider.driver,
     };
@@ -728,179 +743,114 @@ function AgentsSection({
     if (result._tag === "Failure") {
       if (!isAtomCommandInterrupted(result)) {
         const cause = squashAtomCommandFailure(result);
-        toastManager.add({
-          type: "error",
-          title: gt("Could not turn on {agent}", { agent: agentName(provider) }),
-          ...(cause instanceof Error ? { description: cause.message } : {}),
+        const title = gt`Could not turn on ${{ agent: agentName(provider) }}.`;
+        setNotice({
+          tone: "err",
+          text: cause instanceof Error ? `${title} ${cause.message}` : title,
         });
       }
       return;
     }
-    void refreshProviders({ environmentId, input: { instanceId: provider.instanceId } });
+    void check(provider.instanceId);
     if (isImportSource(provider.driver)) onImportSourceEnabled();
   };
 
-  // One action per agent, the same in the list and in the grid.
+  // The full reason from the agent's check, for the row's hover card and the dialog.
+  const reasonOf = (provider: ServerProvider) => {
+    const state = stateOf(provider);
+    if (state === "disabled" || state === "install") return null;
+    if (isBrokenVersion(provider)) return provider.compatibilityAdvisory?.message ?? null;
+    const headline = getProviderSummary(provider, messages).headline;
+    // The agent's own message often names its login command, which the dialog lets the user copy.
+    return state === "attention"
+      ? (provider.unavailableReason ?? provider.message ?? headline)
+      : (provider.message ?? headline);
+  };
+
   const actionFor = (provider: ServerProvider) => {
     const state = stateOf(provider);
-    const name = agentName(provider);
-    const settingsAction = (actionLabel: string) => (
-      <Button
-        size="xs"
-        variant="outline"
-        aria-label={gt("{action}: {agent}", { action: actionLabel, agent: name })}
-        render={
-          <Link
-            to="/settings/providers"
-            search={{ environmentId, instanceId: provider.instanceId }}
-          />
+    if (state === "ready") return <ReadyMark />;
+    if (state === "checking") {
+      return slowCheck ? (
+        <Button
+          size="xs"
+          variant="ghost-muted"
+          className="-mr-2"
+          disabled={offline}
+          onClick={() => void check(provider.instanceId)}
+        >
+          {gt`Check again`}
+        </Button>
+      ) : (
+        <span className="text-xs text-muted-foreground">
+          <T>Checking…</T>
+        </span>
+      );
+    }
+    const action = resolveAgentAction(provider, serverConfig?.settings);
+    if (action === null) return null;
+    return (
+      <AgentActionButton
+        agent={agentName(provider)}
+        action={action}
+        reason={reasonOf(provider)}
+        disabled={
+          offline ||
+          serverConfig === null ||
+          (action.opens === "turnOn" && !canManageProviders) ||
+          (action.opens === "setup" && provider.driver === "antigravity" && !canManageProviders) ||
+          (action.opens === "terminal" && !canOperateTerminal)
         }
-      >
-        {actionLabel}
-      </Button>
-    );
-    if (state === "disabled") {
-      return (
-        <Button
-          size="xs"
-          variant="outline"
-          aria-label={gt("Turn on: {agent}", { agent: name })}
-          disabled={!canManageProviders || serverConfig === null}
-          onClick={() => void turnOn(provider)}
-        >
-          <T>Turn on</T>
-        </Button>
-      );
-    }
-    // Settings updates a broken CLI the way it was installed, including a custom binary path.
-    if (isBrokenVersion(provider))
-      return settingsAction(gt("Update", { $context: "verb, updates an agent CLI" }));
-    if (serverConfig !== null && codexNeedsSetup(provider, serverConfig.settings)) {
-      const open = codexSetupId === provider.instanceId;
-      return (
-        <Button
-          size="xs"
-          variant="outline"
-          aria-label={gt("Set up: {agent}", { agent: name })}
-          aria-expanded={open}
-          onClick={() => setCodexSetupId(open ? null : provider.instanceId)}
-        >
-          <T>Set up</T>
-        </Button>
-      );
-    }
-    if (needsInstallOrSignIn(provider)) {
-      return (
-        <TerminalAction
-          name={name}
-          signIn={state === "signIn"}
-          disabled={
-            terminalSession?.providerInstanceId === provider.instanceId ||
-            serverConfig === null ||
-            !canOperateTerminal
+        onClick={() => {
+          if (action.opens === "turnOn") {
+            void turnOn(provider);
+            return;
           }
-          onClick={() => openTerminal(provider)}
-        />
-      );
-    }
-    return settingsAction(
-      state === "signIn" ? gt("Sign in") : state === "attention" ? gt("Details") : gt("Set up"),
+          setNotice(null);
+          setDialog({ provider, action });
+        }}
+      />
     );
   };
 
   const notes = [
     !canOperateTerminal &&
     [...found, ...available].some(
-      (provider) =>
-        needsInstallOrSignIn(provider) || codexNeedsSetup(provider, serverConfig?.settings),
+      (provider) => resolveAgentAction(provider, serverConfig?.settings)?.opens === "terminal",
     )
-      ? gt("This connection cannot control terminals.")
+      ? gt`This connection cannot control terminals.`
       : null,
     !canManageProviders &&
     (acpAllowed ||
       [...found, ...available].some(
         (provider) =>
-          stateOf(provider) === "disabled" || codexNeedsSetup(provider, serverConfig?.settings),
+          stateOf(provider) === "disabled" ||
+          welcomeAgentNeedsSetup(provider, serverConfig?.settings),
       ))
-      ? gt("This connection cannot manage agents.")
+      ? gt`This connection cannot manage agents.`
       : null,
   ].filter((note) => note !== null);
 
-  // bottega: One status line, then a fixed-height list that scrolls inside, so nothing below it
-  // moves when the checks finish or the list grows.
+  // bottega: One status line, then a list that fills the page and scrolls inside, so nothing
+  // below it moves when the checks finish or the list grows.
   const shownAvailable = showMore ? available : available.slice(0, AVAILABLE_PREVIEW_COUNT);
   const hiddenCount = available.length - shownAvailable.length;
-  const stillChecking = checking && found.length === 0;
+  const stillChecking = checking && found.length === 0 && !slowCheck;
   // A re-check keeps the list the user is working in; placeholders only stand in for an empty one.
   const nothingToList = stillChecking && available.length === 0;
-  // bottega: One flat keyed list, so the Codex panel sits under its own row and keeps its state
-  // (a sign-in in progress) when Codex moves between the groups.
-  const codexPanel =
-    codexSetupProvider !== null && serverConfig !== null ? (
-      <div
-        key={`codex-setup:${codexSetupProvider.instanceId}`}
-        ref={revealInList}
-        className="pb-2 pl-8 motion-safe:transition-opacity motion-safe:duration-200 motion-safe:starting:opacity-0"
-      >
-        <OnboardingCodexSetup
-          environmentId={environmentId}
-          provider={codexSetupProvider}
-          serverConfig={serverConfig}
-          onUseCliChange={(useCli) =>
-            setCliTerminalFor(useCli ? codexSetupProvider.instanceId : null)
-          }
-        />
-      </div>
-    ) : null;
-  // bottega: The install or sign-in terminal also opens under its agent's row (after the Codex
-  // panel), not at the end of the list.
-  const terminal =
-    terminalSession !== null ? (
-      <div
-        key={`terminal:${terminalSession.environmentId}:${terminalSession.providerInstanceId}:${terminalSession.driver}`}
-        ref={revealInList}
-        className="pb-2 pl-8"
-      >
-        <CommandTerminal
-          environmentId={terminalSession.environmentId}
-          providerInstanceId={terminalSession.providerInstanceId}
-          cwd={terminalSession.cwd}
-          command={terminalSession.command}
-          keybindings={terminalSession.keybindings}
-          label={gt("Install {agent}", { agent: terminalSession.driver })}
-          onCommandFinished={() =>
-            void refreshProviders({
-              environmentId,
-              input: { instanceId: terminalSession.providerInstanceId },
-            })
-          }
-          onClose={() => {
-            setTerminalSession(null);
-            void refreshProviders({ environmentId, input: {} });
-          }}
-        />
-      </div>
-    ) : null;
   const rows: ReactNode[] = [];
   const pushRow = (provider: ServerProvider, compact: boolean) => {
     rows.push(
       <AgentRow
         key={provider.instanceId}
         provider={provider}
-        state={stateOf(provider)}
         compact={compact}
         action={actionFor(provider)}
       />,
     );
-    if (codexPanel !== null && provider.instanceId === codexSetupProvider?.instanceId) {
-      rows.push(codexPanel);
-    }
-    if (terminal !== null && provider.instanceId === terminalSession?.providerInstanceId) {
-      rows.push(terminal);
-    }
   };
   if (found.length > 0) {
-    rows.push(<AgentGroupLabel key="label:found">{gt("On this computer")}</AgentGroupLabel>);
+    rows.push(<AgentGroupLabel key="label:found">{gt`On this computer`}</AgentGroupLabel>);
     for (const provider of found) pushRow(provider, false);
   }
   for (const note of notes) {
@@ -913,21 +863,48 @@ function AgentsSection({
   if (available.length > 0 || acpAllowed) {
     rows.push(
       <AgentGroupLabel key="label:available">
-        {found.length > 0 ? gt("You can add") : gt("Set up an agent")}
+        {found.length > 0 ? gt`You can add` : gt`Set up an agent`}
       </AgentGroupLabel>,
     );
   }
   for (const provider of shownAvailable) pushRow(provider, true);
-  // The panel's row can briefly leave the list during a re-check; the panel stays at the end then.
-  if (codexPanel !== null && !rows.includes(codexPanel)) rows.push(codexPanel);
-  if (terminal !== null && !rows.includes(terminal)) rows.push(terminal);
+
+  const checkAgain = (
+    <Button
+      variant="ghost-muted"
+      size="xs"
+      className="-mr-2"
+      disabled={offline}
+      onClick={() => {
+        setNotice(null);
+        void check();
+      }}
+    >
+      {gt`Check again`}
+    </Button>
+  );
+  const dialogAction =
+    dialog === null || dialogProvider === null
+      ? null
+      : // A setup card that a re-check briefly calls "checking" keeps its dialog.
+        dialog.action;
   return (
     <>
       <div
         role="status"
         className="mx-2.5 flex min-h-7 shrink-0 items-center justify-between gap-3 border-b border-border pb-2 text-xs text-muted-foreground tabular-nums"
       >
-        {stillChecking ? (
+        {offline ? (
+          <>
+            <span className="flex items-center gap-1.5 text-foreground">
+              <Spinner className="size-3" />
+              <T>Reconnecting to this computer…</T>
+            </span>
+            <span>
+              <T>Nothing you chose is lost</T>
+            </span>
+          </>
+        ) : stillChecking ? (
           <span className="flex items-center gap-1.5">
             <Spinner className="size-3" />
             <T>
@@ -936,83 +913,136 @@ function AgentsSection({
           </span>
         ) : (
           <>
-            <span>
-              {readyCount === 0
-                ? gt("Set up one agent to start.")
-                : gt("{ready} ready, {more} more you can add", {
-                    ready: readyCount,
-                    more: available.length,
-                  })}
-            </span>
-            {/* bottega: The label, not the button box, lines up with the rows' right edge. */}
-            <Button
-              variant="ghost-muted"
-              size="xs"
-              className="-mr-2"
-              onClick={() => void refreshProviders({ environmentId, input: {} })}
-            >
-              {gt("Check again")}
-            </Button>
+            {notice !== null ? (
+              <span
+                className={cn(
+                  "flex min-w-0 items-center gap-1.5",
+                  notice.tone === "ok" ? "text-success-foreground" : "text-destructive-foreground",
+                )}
+              >
+                {notice.tone === "ok" ? (
+                  <CheckIcon aria-hidden className="size-3.5 shrink-0" />
+                ) : (
+                  <CircleAlertIcon aria-hidden className="size-3.5 shrink-0" />
+                )}
+                <span className="truncate">{notice.text}</span>
+              </span>
+            ) : (
+              <span>
+                {providers == null
+                  ? gt`Checking is taking longer than usual.`
+                  : readyCount === 0
+                    ? gt`Set up one agent to start.`
+                    : gt`${{ ready: readyCount }} ready, ${{ more: available.length }} more you can add`}
+              </span>
+            )}
+            {checkAgain}
           </>
         )}
       </div>
-      <ScrollArea scrollFade className="h-81 min-h-30 shrink">
-        <div className="px-2.5 pb-2">
-          {nothingToList ? (
-            <div aria-hidden className="flex flex-col gap-3 pt-4">
-              {[64, 52, 44, 56, 40].map((width) => (
-                <div key={width} className="flex h-7 items-center gap-3">
-                  <Skeleton className="size-4 shrink-0" />
-                  <Skeleton className="h-2.5" style={{ width: `${width}%` }} />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <>
-              {rows}
-              {available.length > AVAILABLE_PREVIEW_COUNT ? (
-                // bottega: The chevron takes the icon column, so the label lines up with the names.
-                <button
-                  type="button"
-                  aria-expanded={showMore}
-                  onClick={() => setMoreOpen(!showMore)}
-                  className="flex min-h-8 w-full cursor-pointer items-center gap-3 rounded-md text-left text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                >
-                  <RowIcon>
-                    <ChevronDownIcon
-                      className={cn(
-                        "size-3.5 motion-safe:transition-transform",
-                        showMore && "rotate-180",
-                      )}
-                    />
-                  </RowIcon>
-                  {showMore ? gt("Show fewer") : gt("Show {count} more", { count: hiddenCount })}
-                </button>
-              ) : null}
-              {acpAllowed && hiddenCount === 0 ? (
-                <div className="flex min-h-9 items-center gap-3">
-                  <RowIcon>
-                    <ACPRegistryIcon className="size-4" />
-                  </RowIcon>
-                  <span className="min-w-0 flex-1 text-sm text-muted-foreground">
-                    <T>More agents in the ACP Registry</T>
-                  </span>
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    disabled={!canManageProviders}
-                    onClick={() => setAddingProvider(true)}
+      <div
+        inert={offline}
+        aria-disabled={offline || undefined}
+        className={cn("flex min-h-30 flex-1 flex-col", offline && "opacity-50")}
+      >
+        <ScrollArea scrollFade className="min-h-0 flex-1">
+          <div className="px-2.5 pb-2">
+            {nothingToList ? (
+              <div aria-hidden className="flex flex-col gap-3 pt-4">
+                {[64, 52, 44, 56, 40].map((width) => (
+                  <div key={width} className="flex h-7 items-center gap-3">
+                    <Skeleton className="size-4 shrink-0" />
+                    <Skeleton className="h-2.5" style={{ width: `${width}%` }} />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <>
+                {rows}
+                {available.length > AVAILABLE_PREVIEW_COUNT ? (
+                  // bottega: The chevron takes the icon column, so the label lines up with the names.
+                  <button
+                    type="button"
+                    aria-expanded={showMore}
+                    onClick={() => setMoreOpen(!showMore)}
+                    className="flex min-h-8 w-full cursor-pointer items-center gap-3 rounded-md text-left text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                   >
-                    <T>Browse</T>
-                  </Button>
-                </div>
-              ) : null}
-            </>
-          )}
-        </div>
-      </ScrollArea>
+                    <RowIcon>
+                      <ChevronDownIcon
+                        className={cn(
+                          "size-3.5 motion-safe:transition-transform",
+                          showMore && "rotate-180",
+                        )}
+                      />
+                    </RowIcon>
+                    {showMore ? gt`Show fewer` : gt`Show ${{ count: hiddenCount }} more`}
+                  </button>
+                ) : null}
+                {acpAllowed && hiddenCount === 0 ? (
+                  <div className="flex min-h-9 items-center gap-3">
+                    <RowIcon>
+                      <ACPRegistryIcon className="size-4" />
+                    </RowIcon>
+                    <span className="min-w-0 flex-1 text-sm text-muted-foreground">
+                      <T>More agents in the ACP Registry</T>
+                    </span>
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      disabled={!canManageProviders}
+                      onClick={() => setAddingProvider(true)}
+                    >
+                      <T>Browse</T>
+                    </Button>
+                  </div>
+                ) : null}
+              </>
+            )}
+          </div>
+        </ScrollArea>
+      </div>
       {/* bottega: `bottega` on PATH is set up from Settings, not during setup. */}
       {isPrimary && !isHidden("onboarding-cli-path") ? <CliPathSetup /> : null}
+      {dialog !== null && dialogProvider !== null && dialogAction !== null ? (
+        <AgentSetupDialog
+          key={`${dialogProvider.instanceId}:${dialogAction.label}`}
+          agent={agentName(dialogProvider)}
+          action={dialogAction}
+          reason={reasonOf(dialogProvider)}
+          setupPanel={
+            serverConfig === null ? null : dialogProvider.driver === "antigravity" ? (
+              <OnboardingAntigravitySetup
+                environmentId={environmentId}
+                environmentLabel={label}
+                provider={dialogProvider}
+                config={serverConfig.settings.providerInstances[dialogProvider.instanceId]?.config}
+                readOnly={!canManageProviders}
+                onEnable={() => void turnOn(dialogProvider)}
+              />
+            ) : (
+              <OnboardingCodexSetup
+                environmentId={environmentId}
+                provider={dialogProvider}
+                serverConfig={serverConfig}
+                onUseCliChange={(useCli) =>
+                  setCliTerminalFor(useCli ? dialogProvider.instanceId : null)
+                }
+              />
+            )
+          }
+          terminal={
+            serverConfig === null || dialogAction.opens !== "terminal"
+              ? undefined
+              : agentTerminal(environmentId, dialogProvider, dialogAction, serverConfig)
+          }
+          onCheckAgain={() => check(dialogProvider.instanceId)}
+          onClose={() => {
+            setDialog(null);
+            setCliTerminalFor(null);
+            void check();
+          }}
+        />
+      ) : null}
       {addingProvider ? (
         <AddProviderInstanceDialog
           open
@@ -1021,13 +1051,43 @@ function AgentsSection({
           showMoreProviders
           onOpenChange={setAddingProvider}
           onCreated={(_instanceId, driver) => {
-            void refreshProviders({ environmentId, input: {} });
+            void check();
             // A new Claude Code, Codex, or Pi instance can bring more history to import.
             if (isImportSource(driver)) onImportSourceEnabled();
           }}
         />
       ) : null}
     </>
+  );
+}
+
+// The terminal an install, sign-in, update or fix runs in, for agents Bottega can install.
+function agentTerminal(
+  environmentId: EnvironmentId,
+  provider: ServerProvider,
+  action: AgentAction,
+  serverConfig: ServerConfig,
+): AgentSetupTerminal | undefined {
+  if (!isTerminalDriver(provider.driver)) return undefined;
+  const os = serverConfig.environment.platform.os;
+  return {
+    environmentId,
+    providerInstanceId: provider.instanceId,
+    cwd: serverConfig.cwd,
+    command:
+      action.command === "login"
+        ? resolveOnboardingProviderLoginCommand(provider, serverConfig.settings, os)
+        : resolveOnboardingProviderInstallCommand(provider.driver, os),
+    keybindings: serverConfig.keybindings,
+  };
+}
+
+function ReadyMark() {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-success-foreground">
+      <CheckIcon className="size-3.5" />
+      <T context="agent status">Ready</T>
+    </span>
   );
 }
 
@@ -1067,7 +1127,7 @@ function useProjectHistoryFind(environmentId: EnvironmentId) {
     );
     // Discovery goes ahead either way; Usage asks again for any agent that did not save.
     if (results.some((result) => result._tag === "Failure" && !isAtomCommandInterrupted(result))) {
-      toastManager.add({ type: "error", title: gt("Could not save usage access") });
+      toastManager.add({ type: "error", title: gt`Could not save usage access` });
     }
   };
   return { includeUsage, setIncludeUsage, usageCheckboxId, find, importSourceCount };
@@ -1120,7 +1180,7 @@ function ProjectsSection({
         role="alert"
         className="mx-2.5 flex min-h-10 items-center justify-between gap-3 text-sm text-muted-foreground"
       >
-        <span>{gt("Could not check projects. {error}", { error: scan.error })}</span>
+        <span>{gt`Could not check projects. ${{ error: scan.error }}`}</span>
         {retry}
       </div>
     );
@@ -1148,7 +1208,7 @@ function ProjectsSection({
         {/* bottega: The same 8px inset as each row, so all checkboxes share one column. */}
         <label className="flex items-center gap-3 px-2 text-xs text-muted-foreground">
           <Checkbox
-            aria-label={gt("Select all projects")}
+            aria-label={gt`Select all projects`}
             checked={canWrite && selected.length === candidates.length}
             indeterminate={canWrite && selected.length > 0 && selected.length < candidates.length}
             disabled={isImporting || !canWrite}
@@ -1158,10 +1218,7 @@ function ProjectsSection({
             }}
           />
           <span role="status" className="tabular-nums">
-            {gt(
-              "{selected, plural, one {{selected} of {total} selected} other {{selected} of {total} selected}}",
-              { selected: selected.length, total: candidates.length },
-            )}
+            {gt`${plural({ selected: selected.length }, { one: part`${{ selected: selected.length }} of ${{ total: candidates.length }} selected`, other: part`${{ selected: selected.length }} of ${{ total: candidates.length }} selected` })}`}
           </span>
         </label>
         {canWrite && !suggested ? (
@@ -1171,7 +1228,7 @@ function ProjectsSection({
             disabled={isImporting}
             onClick={() => setSelectedKeys(new Set(defaultKeys))}
           >
-            {gt("Use suggested")}
+            {gt`Use suggested`}
           </Button>
         ) : null}
       </div>
@@ -1196,7 +1253,7 @@ function ProjectsSection({
           role="alert"
           className="mx-2.5 flex shrink-0 items-center justify-between gap-3 pt-2 text-sm text-muted-foreground"
         >
-          <span>{gt("Could not check projects again. {error}", { error: scan.error })}</span>
+          <span>{gt`Could not check projects again. ${{ error: scan.error }}`}</span>
           {retry}
         </div>
       ) : null}
@@ -1211,7 +1268,7 @@ function PhoneSection({ environmentId }: { readonly environmentId: EnvironmentId
   const gt = useGT();
   const [open, setOpen] = useState(false);
   return (
-    <WelcomeSection title={gt("Phone")}>
+    <WelcomeSection title={gt`Phone`}>
       <Collapsible open={open} onOpenChange={setOpen}>
         <div className="flex min-h-10 items-center gap-3 py-1">
           <RowIcon>
@@ -1221,7 +1278,7 @@ function PhoneSection({ environmentId }: { readonly environmentId: EnvironmentId
             <T>Use Bottega on your phone</T>
           </span>
           <CollapsibleTrigger render={<Button variant="ghost-muted" size="xs" />}>
-            {open ? gt("Hide") : gt("Set up")}
+            {open ? gt`Hide` : gt`Set up`}
             <ChevronDownIcon className={cn("size-3.5", open && "rotate-180")} />
           </CollapsibleTrigger>
         </div>
@@ -1244,7 +1301,7 @@ function PhoneSection({ environmentId }: { readonly environmentId: EnvironmentId
                 size={124}
                 level="M"
                 marginSize={2}
-                title={gt("Bottega app for iPhone and Android")}
+                title={gt`Bottega app for iPhone and Android`}
               />
             </div>
           </div>
@@ -1304,7 +1361,7 @@ function PhoneConnectLink({ environmentId }: { readonly environmentId: Environme
         <p className="text-sm text-foreground">
           <T>Could not check Bottega Connect.</T>
         </p>
-        {settingsLink(gt("Check Bottega Connect"))}
+        {settingsLink(gt`Check Bottega Connect`)}
       </>
     );
   }
@@ -1329,10 +1386,10 @@ function PhoneConnectLink({ environmentId }: { readonly environmentId: Environme
       <>
         <p className="text-sm text-foreground">
           {shared
-            ? gt("Bottega Connect is on, but the app cannot reach this computer.")
-            : gt("Signed in. Share this computer so the app can reach it.")}
+            ? gt`Bottega Connect is on, but the app cannot reach this computer.`
+            : gt`Signed in. Share this computer so the app can reach it.`}
         </p>
-        {settingsLink(shared ? gt("Check Bottega Connect") : gt("Set up Bottega Connect"))}
+        {settingsLink(shared ? gt`Check Bottega Connect` : gt`Set up Bottega Connect`)}
       </>
     );
   }
@@ -1379,9 +1436,12 @@ function OnboardingCodexSetup({
   const config =
     instance.config !== null && typeof instance.config === "object" ? instance.config : {};
   const mode = readCodexSetupMode(config);
+  // bottega: A failed save shows in the dialog, not in a toast.
+  const [saveError, setSaveError] = useState<string | null>(null);
   const changeMode = (setupMode: "managed" | "existing") => {
     // "Use existing CLI" also opens a terminal to install or sign in to the CLI.
     onUseCliChange(setupMode === "existing");
+    setSaveError(null);
     const unchanged = mode === setupMode && provider.enabled;
     if (unchanged || !readEnvironmentScope(environmentId, AuthProvidersManageScope)) return;
     // One-instance upsert keeps a provider another client added in the meantime.
@@ -1394,131 +1454,61 @@ function OnboardingCodexSetup({
         onUseCliChange(false);
         if (!isAtomCommandInterrupted(result)) {
           const cause = squashAtomCommandFailure(result);
-          toastManager.add({
-            type: "error",
-            title: gt("Could not save Codex setup"),
-            ...(cause instanceof Error ? { description: cause.message } : {}),
-          });
+          const title = gt`Could not save Codex setup.`;
+          setSaveError(cause instanceof Error ? `${title} ${cause.message}` : title);
         }
       }
     });
   };
   return (
-    <CodexSetupSection
-      presentation="onboarding"
-      environmentId={environmentId}
-      instanceId={instanceId}
-      provider={provider}
-      mode={mode}
-      enabled={provider.enabled}
-      readOnly={!canManageProviders}
-      existingCliDisabled={!canOperateTerminal}
-      onModeChange={changeMode}
-    />
+    <>
+      <CodexSetupSection
+        presentation="onboarding"
+        environmentId={environmentId}
+        instanceId={instanceId}
+        provider={provider}
+        mode={mode}
+        enabled={provider.enabled}
+        readOnly={!canManageProviders}
+        existingCliDisabled={!canOperateTerminal}
+        onModeChange={changeMode}
+      />
+      {saveError ? (
+        <p role="alert" className="text-sm text-destructive-foreground">
+          {saveError}
+        </p>
+      ) : null}
+    </>
   );
 }
 
-function TerminalAction({
-  name,
-  signIn,
-  disabled,
-  onClick,
-}: {
-  readonly name: string;
-  readonly signIn: boolean;
-  readonly disabled: boolean;
-  readonly onClick: () => void;
-}) {
-  const gt = useGT();
-  const label = signIn ? gt("Sign in") : gt("Install");
-  return (
-    <Button
-      size="xs"
-      variant="outline"
-      aria-label={gt("{action}: {agent}", { action: label, agent: name })}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      <TerminalIcon className="size-3.5" />
-      {label}
-    </Button>
-  );
-}
-
+// bottega: One line per agent: the status lives in the action on the right.
 function AgentRow({
   provider,
-  state,
   action,
   compact = false,
 }: {
   readonly provider: ServerProvider;
-  readonly state: ReturnType<typeof welcomeAgentState>;
-  readonly action?: ReactNode;
-  // A row in the "Add more agents" grid: the button carries the state, so no detail line.
+  readonly action: ReactNode;
+  // A row among the agents to add.
   readonly compact?: boolean;
 }) {
   const name = agentName(provider);
-  const gt = useGT();
-  const messages = useMessages();
-  // Claude Code and Codex tiles show Install or Set up; other agents that are on say why not.
-  const brokenMessage = isBrokenVersion(provider)
-    ? (provider.compatibilityAdvisory?.message ?? null)
-    : null;
-  const detail =
-    state === "install"
-      ? isInstallableDriver(provider.driver)
-        ? null
-        : gt("Not installed")
-      : compact || state === "ready" || state === "checking"
-        ? null
-        : state === "attention"
-          ? (provider.unavailableReason ??
-            brokenMessage ??
-            provider.message ??
-            getProviderSummary(provider, messages).headline)
-          : (brokenMessage ?? getProviderSummary(provider, messages).headline);
-  const shownDetail = detail ? summarizeProviderDetail(detail, messages) : null;
   return (
     <div className={cn("flex items-center gap-3", compact ? "min-h-9" : "min-h-10 py-1")}>
-      {/* bottega: With a detail line, the icon stays on the name's line. */}
-      <RowIcon className={shownDetail ? "self-start" : undefined}>
+      <RowIcon>
         <ProviderInstanceIcon
           driverKind={provider.driver}
           displayName={name}
           iconClassName={compact ? "size-4" : "size-[18px]"}
         />
       </RowIcon>
-      <div className="min-w-0 flex-1">
-        <span className={cn("block truncate text-sm text-foreground", !compact && "font-medium")}>
-          {name}
-        </span>
-        {/* bottega: A long or raw message shows a short line; the full text sits behind Details. */}
-        {shownDetail ? (
-          <p className="text-xs leading-relaxed break-words text-muted-foreground">
-            {shownDetail.summary}
-            {shownDetail.details ? (
-              <>
-                {" "}
-                <NoticeDetails text={shownDetail.details} />
-              </>
-            ) : null}
-          </p>
-        ) : null}
-      </div>
-      <div className="shrink-0">
-        {state === "ready" ? (
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-success-foreground">
-            <CheckIcon className="size-3.5" />
-            <T context="agent status">Ready</T>
-          </span>
-        ) : state === "checking" ? (
-          <span className="text-xs text-muted-foreground">
-            <T>Checking…</T>
-          </span>
-        ) : (
-          action
-        )}
-      </div>
+      <span
+        className={cn("min-w-0 flex-1 truncate text-sm text-foreground", !compact && "font-medium")}
+      >
+        {name}
+      </span>
+      <div className="shrink-0">{action}</div>
     </div>
   );
 }
@@ -1543,17 +1533,14 @@ function useProjectImport({
   readonly setIsImporting: (value: boolean) => void;
   // Blocks leaving the page; onDone releases it before landing.
   readonly holdPageRef: { current: boolean };
-  readonly onDone: (
-    projectRef?: ScopedProjectRef,
-    importWarning?: string,
-    importedThreadCount?: number,
-  ) => Promise<boolean>;
+  readonly onDone: (report: ImportReport) => Promise<boolean>;
 }) {
   const writableEnvironments = useEnvironmentsWithScope(scans, AuthOrchestrationOperateScope);
   const gt = useGT();
   const createProject = useAtomCommand(projectEnvironment.create, { reportFailure: false });
   const importThreads = useAtomCommand(agentSessionImport, { reportFailure: false });
-  const importWarningRef = useRef("");
+  // bottega: Per project, what did not come in; the Ready page lists them.
+  const problemsRef = useRef(new Map<string, ImportProblem>());
   // Per project, so a retry that skips finished projects still counts their threads.
   const importedThreadsRef = useRef(new Map<string, number>());
   const importedProjectsRef = useRef(new Map<string, ScopedProjectRef>());
@@ -1617,6 +1604,16 @@ function useProjectImport({
       0,
     );
 
+  const report = (projectRef: ScopedProjectRef | undefined): ImportReport => ({
+    projectRef,
+    importedProjectCount: lastImportSelectionRef.current.filter(
+      (key) =>
+        importedProjectsRef.current.has(key) || projectsWithImportedHistoryRef.current.has(key),
+    ).length,
+    importedThreadCount: importedThreadTotal(),
+    problems: [...problemsRef.current.values()],
+  });
+
   const finishAfterImport = () => {
     const projectRef = resolveOnboardingLandingProject(
       lastImportSelectionRef.current,
@@ -1626,7 +1623,7 @@ function useProjectImport({
     // Busy until setup is saved, so Start cannot run the import again meanwhile.
     setIsImporting(true);
     if (projectRef === undefined) {
-      void onDone(undefined, importWarningRef.current, importedThreadTotal()).then((completed) => {
+      void onDone(report(undefined)).then((completed) => {
         if (!completed) setIsImporting(false);
       });
       return;
@@ -1645,7 +1642,7 @@ function useProjectImport({
           holdPageRef.current = false;
           return;
         }
-        const completed = await onDone(landing, importWarningRef.current, importedThreadTotal());
+        const completed = await onDone(report(landing));
         if (!completed) setIsImporting(false);
       });
   };
@@ -1663,17 +1660,22 @@ function useProjectImport({
       return;
     }
     setIsImporting(true);
-    importWarningRef.current = "";
+    problemsRef.current.clear();
     lastImportSelectionRef.current = selection.map((candidate) => candidate.key);
     const importGeneration = importGenerationRef.current;
     const importedThreads = importedThreadsRef.current;
     const importedProjects = importedProjectsRef.current;
     const projectAttempts = projectAttemptsRef.current;
-    let importedProjectsCount =
-      importedProjects.size > 0
-        ? selection.filter((candidate) => importedProjects.has(candidate.key)).length
-        : 0;
-    let skippedThreadCount = 0;
+    const problems = problemsRef.current;
+    const failed = (candidate: ImportCandidate, cause: unknown, fallback: string) => {
+      problems.set(candidate.key, {
+        key: candidate.key,
+        title: candidate.title,
+        path: candidate.path,
+        skippedThreads: null,
+        reason: cause instanceof Error && cause.message ? cause.message : fallback,
+      });
+    };
     const refreshEnvironments = new Set<EnvironmentId>();
     // Resolves false when the run stopped early: a newer run, an unmount, or lost access.
     const importEach = async () => {
@@ -1713,6 +1715,11 @@ function useProjectImport({
             if (!isAtomCommandInterrupted(result)) {
               projectAttempts.delete(candidate.key);
               refreshEnvironments.add(environmentId);
+              failed(
+                candidate,
+                result._tag === "Failure" ? squashAtomCommandFailure(result) : null,
+                gt`Bottega could not add this project.`,
+              );
             }
             continue;
           }
@@ -1732,20 +1739,34 @@ function useProjectImport({
             candidate.key,
             (importedThreads.get(candidate.key) ?? 0) + threadImportResult.value.importedCount,
           );
-          skippedThreadCount += threadImportResult.value.skippedCount;
           if (threadImportResult.value.importedCount > 0) {
             projectsWithImportedHistoryRef.current.set(
               candidate.key,
               scopeProjectRef(environmentId, projectId),
             );
           }
-          if (threadImportResult.value.skippedCount === 0) {
-            importedProjectsCount += 1;
+          const { skippedCount } = threadImportResult.value;
+          if (skippedCount === 0) {
             importedProjects.set(candidate.key, scopeProjectRef(environmentId, projectId));
+          } else {
+            problems.set(candidate.key, {
+              key: candidate.key,
+              title: candidate.title,
+              path: candidate.path,
+              skippedThreads: skippedCount,
+              reason: gt`${plural({ count: skippedCount }, { one: part`${{ count: skippedCount }} thread could not be read from the agent's history.`, other: part`${{ count: skippedCount }} threads could not be read from the agent's history.` })}`,
+            });
           }
         } else if (!isAtomCommandInterrupted(threadImportResult)) {
           projectAttempts.delete(candidate.key);
           refreshEnvironments.add(environmentId);
+          failed(
+            candidate,
+            threadImportResult._tag === "Failure"
+              ? squashAtomCommandFailure(threadImportResult)
+              : null,
+            gt`Could not import this project's threads.`,
+          );
         }
       }
       return true;
@@ -1759,30 +1780,6 @@ function useProjectImport({
       if (refreshEnvironments.has(scan.environmentId)) scan.refresh();
     }
     setIsImporting(false);
-    const importedThreadCount = importedThreadTotal();
-    if (importedProjectsCount < selection.length) {
-      if (importedThreadCount > 0 && skippedThreadCount > 0) {
-        importWarningRef.current = `${gt(
-          "{count, plural, one {Imported {count} thread.} other {Imported {count} threads.}}",
-          { count: importedThreadCount },
-        )} ${gt(
-          "{count, plural, one {{count} thread could not be imported.} other {{count} threads could not be imported.}}",
-          { count: skippedThreadCount },
-        )}`;
-      } else if (skippedThreadCount > 0) {
-        importWarningRef.current = gt(
-          "{count, plural, one {{count} thread could not be imported.} other {{count} threads could not be imported.}}",
-          { count: skippedThreadCount },
-        );
-      } else if (importedThreadCount > 0) {
-        importWarningRef.current = gt(
-          "{count, plural, one {Imported {count} thread. Some thread history could not be imported.} other {Imported {count} threads. Some thread history could not be imported.}}",
-          { count: importedThreadCount },
-        );
-      } else {
-        importWarningRef.current = gt("Could not import thread history.");
-      }
-    }
     finishAfterImport();
   };
 
@@ -1796,6 +1793,11 @@ function useProjectImport({
     setSelectedKeys,
     visibleImportError,
     runImport,
+    // Runs the last import again; projects that fully came in are skipped.
+    retryImport: () => {
+      const keys = new Set(lastImportSelectionRef.current);
+      return runImport(candidates.filter((candidate) => keys.has(candidate.key)));
+    },
     finishAfterImport,
   };
 }
@@ -1837,11 +1839,16 @@ function ImportCandidateList({
         />
       ))}
       {other.length > 0 ? (
-        <div className="mt-1 border-t border-dashed border-border pt-1">
+        // bottega: The toolbar already separates the first group from the controls above it.
+        <div
+          className={
+            repositories.length > 0 ? "mt-1 border-t border-dashed border-border pt-1" : undefined
+          }
+        >
           <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-2 pt-2.5 pb-1 text-xs">
             <FolderIcon className="size-3.5 text-muted-foreground" />
-            <span className="text-foreground">{gt("Folders without git")}</span>
-            <span className="text-muted-foreground">{gt("They still bring their threads.")}</span>
+            <span className="text-foreground">{gt`Folders without git`}</span>
+            <span className="text-muted-foreground">{gt`They still bring their threads.`}</span>
           </p>
           {other.map((candidate) => (
             <ImportCandidateRow
@@ -1900,9 +1907,7 @@ function ImportRepositoryGroup({
               {repositoryName(group.label)}
             </span>
             <span className="shrink-0 rounded-full border border-border px-1.5 text-2xs text-muted-foreground">
-              {gt("{count, plural, one {{count} checkout} other {{count} checkouts}}", {
-                count: group.candidates.length,
-              })}
+              {gt`${plural({ count: group.candidates.length }, { one: part`${{ count: group.candidates.length }} checkout`, other: part`${{ count: group.candidates.length }} checkouts` })}`}
             </span>
             <ImportRowAge lastActiveAt={group.lastActiveAt} />
           </span>
@@ -2023,7 +2028,7 @@ function ImportRowAge({ lastActiveAt }: { readonly lastActiveAt: string | null }
   if (relative === null) return null;
   return (
     <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">
-      {relative.suffix === null ? gt("now", { $context: "relative time" }) : relative.value}
+      {relative.suffix === null ? gt({ context: "relative time" })`now` : relative.value}
     </span>
   );
 }
@@ -2049,7 +2054,7 @@ function ImportRowMeta({
             />
           </span>
         ))}
-      {gt("{count, plural, one {{count} thread} other {{count} threads}}", { count: threadCount })}
+      {gt`${plural({ count: threadCount }, { one: part`${{ count: threadCount }} thread`, other: part`${{ count: threadCount }} threads` })}`}
     </span>
   );
 }

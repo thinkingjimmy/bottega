@@ -57,14 +57,11 @@ const EXACT = new RegExp(`^=?${VERSION}$`);
 export function readableVersionRange(range: string, resolve: MessageResolver = m): string {
   const value = range.trim();
   const atLeast = AT_LEAST.exec(value)?.[1];
-  if (atLeast) return resolve(msg("{version} or later", { version: atLeast }));
+  if (atLeast) return resolve(msg`${{ version: atLeast }} or later`);
   const caret = CARET.exec(value)?.[1];
   if (caret) {
     return resolve(
-      msg("{version} or a later {major}.x version", {
-        version: caret,
-        major: caret.split(".")[0] ?? caret,
-      }),
+      msg`${{ version: caret }} or a later ${{ major: caret.split(".")[0] ?? caret }}.x version`,
     );
   }
   return EXACT.exec(value)?.[1] ?? value;
@@ -121,7 +118,7 @@ export function providerNotice(
   if (status.auth.status === "unauthenticated") {
     return notice({
       tone: "info",
-      title: resolve(msg("{provider} is signed out", { provider })),
+      title: resolve(msg`${{ provider }} is signed out`),
       description: inApp
         ? resolve(msg("Sign in to keep using it on this computer."))
         : resolve(msg("Sign in with its CLI in a terminal, then check again.")),
@@ -135,16 +132,14 @@ export function providerNotice(
     const target = incompatible.recommendedRange
       ? readableVersionRange(incompatible.recommendedRange, resolve)
       : incompatible.recommendedVersion;
-    const update = settings(resolve(msg("Update", { $context: "verb, updates an agent CLI" })));
+    const update = settings(resolve(msg({ context: "verb, updates an agent CLI" })`Update`));
     const homebrew = HOMEBREW_STALE.test(incompatible.message ?? "");
     if (homebrew) {
       return notice({
         tone: incompatible.status === "broken" ? "error" : "warning",
-        title: resolve(msg("{provider} {version} is out of date", { provider, version })),
+        title: resolve(msg`${{ provider }} ${{ version }} is out of date`),
         description: resolve(
-          msg("Homebrew doesn’t list the new version yet. Run {command}, then update.", {
-            command: HOMEBREW_COMMAND,
-          }),
+          msg`Homebrew doesn’t list the new version yet. Run ${{ command: HOMEBREW_COMMAND }}, then update.`,
         ),
         command: HOMEBREW_COMMAND,
         action: update,
@@ -153,19 +148,17 @@ export function providerNotice(
     return incompatible.status === "broken"
       ? notice({
           tone: "error",
-          title: resolve(
-            msg("{provider} {version} doesn’t work with Bottega", { provider, version }),
-          ),
+          title: resolve(msg`${{ provider }} ${{ version }} doesn’t work with Bottega`),
           description: target
-            ? resolve(msg("Update to {target} to keep using it.", { target }))
+            ? resolve(msg`Update to ${{ target }} to keep using it.`)
             : resolve(msg("Update it to keep using it.")),
           action: update,
         })
       : notice({
           tone: "warning",
-          title: resolve(msg("{provider} {version} is out of date", { provider, version })),
+          title: resolve(msg`${{ provider }} ${{ version }} is out of date`),
           description: target
-            ? resolve(msg("Bottega needs {target}. Some features may fail.", { target }))
+            ? resolve(msg`Bottega needs ${{ target }}. Some features may fail.`)
             : resolve(msg("Some features may fail with this version.")),
           action: update,
         });
@@ -174,7 +167,7 @@ export function providerNotice(
   if (!status.installed) {
     return notice({
       tone: "error",
-      title: resolve(msg("{provider} isn’t installed", { provider })),
+      title: resolve(msg`${{ provider }} isn’t installed`),
       description: resolve(msg("Install it to use it on this computer.")),
       action: settings(inApp ? resolve(msg("Install")) : resolve(msg("Open settings"))),
     });
@@ -187,14 +180,14 @@ export function providerNotice(
   return status.status === "error"
     ? notice({
         tone: "error",
-        title: resolve(msg("{provider} can’t start", { provider })),
+        title: resolve(msg`${{ provider }} can’t start`),
         description: detail?.summary ?? null,
         details: detail?.details ?? null,
         action: settings(resolve(msg("Set up"))),
       })
     : notice({
         tone: "warning",
-        title: resolve(msg("{provider} is partly available", { provider })),
+        title: resolve(msg`${{ provider }} is partly available`),
         description: detail?.summary ?? resolve(msg("Some features may not work.")),
         details: detail?.details ?? null,
         action: { kind: "recheck" },

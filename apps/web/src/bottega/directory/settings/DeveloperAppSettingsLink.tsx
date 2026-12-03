@@ -21,7 +21,7 @@ declare module "@tanstack/react-router" {
 
 export function DeveloperAppSettingsLink({ entry }: { entry: DevEntry }) {
   const gt = useGT();
-  const label = entry === "issues" ? gt("Issue settings") : gt("Pull request settings");
+  const label = entry === "issues" ? gt`Issue settings` : gt`Pull request settings`;
 
   return (
     <Tooltip>

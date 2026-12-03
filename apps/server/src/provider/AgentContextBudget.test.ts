@@ -174,6 +174,7 @@ it.effect("Claude Code loads the built-in tools up front", () =>
       .sort();
     expect(alwaysLoad).toEqual(
       [
+        "t3_background_wait",
         "request_secret",
         "send_to_user",
         ...Object.values(BOTTEGA_BASE_TOOLS),

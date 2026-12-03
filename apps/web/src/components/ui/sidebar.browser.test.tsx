@@ -15,7 +15,10 @@ function CollapseFromInside() {
   );
 }
 
-function Harness(props: { readonly onResize?: (width: number) => void }) {
+function Harness(props: {
+  readonly onResize?: (width: number) => void;
+  readonly onRelease?: (width: number) => void;
+}) {
   return (
     <SidebarProvider defaultOpen>
       <Sidebar
@@ -25,6 +28,8 @@ function Harness(props: { readonly onResize?: (width: number) => void }) {
           minWidth: 200,
           maxWidth: 600,
           ...(props.onResize ? { onResize: props.onResize } : {}),
+          // bottega: Exercise the workspace rail with a learned width close to its minimum.
+          ...(props.onRelease ? { gesture: { snapPoint: 204, onRelease: props.onRelease } } : {}),
         }}
       >
         <CollapseFromInside />
@@ -128,7 +133,8 @@ describe("Sidebar", () => {
     dispatch(rail, "pointerup", 0);
     await vi.waitFor(() => expect(sidebar.dataset.state).toBe("collapsed"));
     expect(container.getBoundingClientRect().right).toBe(0);
-    expect(onResize).toHaveBeenLastCalledWith(200);
+    // bottega: Hiding the sidebar preserves the width from the completed open drag.
+    expect(onResize).toHaveBeenCalledExactlyOnceWith(281);
     expect(sidebar.inert).toBe(true);
     const handle = screen.container.querySelector<HTMLElement>(
       '[data-slot="sidebar-restore-handle"]',
@@ -163,7 +169,7 @@ describe("Sidebar", () => {
     );
     dispatch(handle, "pointerup", startX);
     expect(sidebar.dataset.state).toBe("collapsed");
-    expect(onResize).toHaveBeenCalledTimes(2);
+    expect(onResize).toHaveBeenCalledTimes(1);
     dispatch(handle, "pointerdown", startX);
     dispatch(handle, "pointermove", endX);
     await vi.waitFor(() =>
@@ -176,6 +182,39 @@ describe("Sidebar", () => {
     expect(container.getBoundingClientRect().left).toBe(0);
     expect(onResize).toHaveBeenLastCalledWith(258);
     expect(sidebar.inert).toBe(false);
+  });
+
+  // bottega: A learned width must allow the same drag to cross the minimum in either direction.
+  it("collapses below a learned width and reopens at the last released width", async () => {
+    await page.viewport(1280, 800);
+    const onRelease = vi.fn();
+    await using screen = await render(<Harness onRelease={onRelease} />, {
+      router: false /* no routes involved */,
+    });
+    const rail = screen.getByRole("button", { name: "Resize Sidebar" }).element();
+    const gap = screen.container.querySelector<HTMLElement>('[data-slot="sidebar-gap"]')!;
+    const toggle = screen.container.querySelector<HTMLElement>('[data-slot="sidebar-trigger"]')!;
+    const pointer = (type: string, clientX: number) =>
+      rail.dispatchEvent(
+        new PointerEvent(type, { bubbles: true, pointerId: 1, pointerType: "mouse", clientX }),
+      );
+
+    pointer("pointerdown", gap.getBoundingClientRect().width);
+    pointer("pointermove", 201);
+    await vi.waitFor(() => expect(gap.getBoundingClientRect().width).toBe(204));
+    pointer("pointermove", 199);
+    await vi.waitFor(() => expect(gap.getBoundingClientRect().width).toBe(0));
+    pointer("pointermove", 300);
+    await vi.waitFor(() => expect(gap.getBoundingClientRect().width).toBe(300));
+    pointer("pointerup", 300);
+    expect(onRelease).toHaveBeenCalledExactlyOnceWith(300);
+
+    pointer("pointerdown", 300);
+    pointer("pointerup", 199);
+    await expect.element(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(onRelease).toHaveBeenCalledTimes(1);
+    await userEvent.click(toggle);
+    await vi.waitFor(() => expect(gap.getBoundingClientRect().width).toBe(300));
   });
 
   it.each(["pointercancel", "lostpointercapture", "blur"])(

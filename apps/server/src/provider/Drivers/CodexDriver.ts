@@ -26,6 +26,8 @@ import {
 } from "../../orchestration-v2/Adapters/CodexAdapterV2.ts";
 import { ProviderDriverError } from "../Errors.ts";
 import * as ResetCreditCoordinator from "../resetCreditCoordinator.ts";
+// bottega: Discover a working local CLI before launching the default Codex command.
+import { resolveDefaultCodexBinary } from "../CodexLocalExecutable.ts";
 import {
   checkCodexProviderStatus,
   makeCodexAppServerHelper,
@@ -218,11 +220,25 @@ export const CodexDriver: ProviderDriver<
           }),
       ),
     );
+    const homePath = homeLayout.effectiveHomePath ?? "";
+    // bottega: Use the same binary for checks, maintenance, and sessions.
+    const binaryPath =
+      enabled && config.binaryPath === "codex"
+        ? yield* resolveDefaultCodexBinary({ environment: processEnv, homePath })
+        : expandHomePath(config.binaryPath, yield* HostProcess.HomeDirectory);
+    const runtimePaths =
+      config.binaryPath === "codex" && binaryPath !== "codex"
+        ? {
+            binaryPath,
+            homePath: homeLayout.sharedHomePath,
+            shadowHomePath: homeLayout.mode === "authOverlay" ? homePath : null,
+          }
+        : undefined;
     const effectiveConfig = {
       ...config,
       enabled,
-      binaryPath: expandHomePath(config.binaryPath, yield* HostProcess.HomeDirectory),
-      homePath: homeLayout.effectiveHomePath ?? "",
+      binaryPath,
+      homePath,
       launchArgs: codexHomeLaunchArgs(pathService, homeLayout, config.launchArgs),
     } satisfies CodexSettings;
     const resolveInstallation = yield* makeCachedProviderMaintenanceResolution(
@@ -251,7 +267,8 @@ export const CodexDriver: ProviderDriver<
         accentColor,
         environment,
         enabled,
-        config: homeConfig,
+        // bottega: The session must open the same executable that passed the provider check.
+        config: { ...homeConfig, binaryPath },
       },
       {
         onUsageLimits: (update) => snapshot.applyUsageLimits(update),
@@ -279,7 +296,12 @@ export const CodexDriver: ProviderDriver<
         Effect.zipWith(
           checkCodexProviderStatus(effectiveConfig, undefined, processEnv),
           currentCatalog,
-          (draft, catalog) => stampIdentity(applyCodexModelCatalog(draft, catalog)),
+          // bottega: The setup terminal signs in with the discovered local CLI.
+          (draft, catalog) =>
+            stampIdentity({
+              ...applyCodexModelCatalog(draft, catalog),
+              ...(runtimePaths && draft.installed ? { runtimePaths } : {}),
+            }),
           { concurrent: true },
         ),
       ),
@@ -309,6 +331,7 @@ export const CodexDriver: ProviderDriver<
         ),
       checkProvider,
       checkUsageLimits,
+      awaitEnrichmentOnRefresh: true,
       enrichSnapshot: ({ settings, snapshot, publishSnapshot }) =>
         resolveMaintenance().pipe(
           Effect.flatMap((maintenanceCapabilities) =>

@@ -116,8 +116,8 @@ function SpeedControl({ option, traits }: { option: ModelOptionControl; traits: 
               speed={value ? "Fast" : "Standard"}
               label={
                 value
-                  ? gt("Fast", { $context: "response speed" })
-                  : gt("Standard", { $context: "response speed" })
+                  ? gt({ context: "response speed" })`Fast`
+                  : gt({ context: "response speed" })`Standard`
               }
               onPick={() => traits.changeBoolean(option.id, value)}
             />
@@ -148,7 +148,7 @@ function OptionChoices(props: {
             </span>
             {choice.isDefault ? (
               <span className="text-muted-foreground/70 text-xs">
-                {gt("Default", { $context: "marks the default option" })}
+                {gt({ context: "marks the default option" })`Default`}
               </span>
             ) : null}
             <MenuRadioItemIndicator />
@@ -164,7 +164,7 @@ function MoreModelOptions(props: {
   traits: TraitsSelection;
 }) {
   const gt = useGT();
-  const label = gt("More model options");
+  const label = gt`More model options`;
   const popupRef = useRef<HTMLDivElement>(null);
   const [expandedOptionId, setExpandedOptionId] = useState<string | null>(null);
   const { options, traits } = props;

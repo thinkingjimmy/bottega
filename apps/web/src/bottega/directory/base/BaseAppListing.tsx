@@ -42,7 +42,7 @@ function UseBaseButton() {
     const skill = formatComposerContextReference({
       kind: skillKind,
       contextId: baseSkillContextId,
-      label: gt("Use Base to record"),
+      label: gt`Use Base to record`,
     });
     await handleNewThread(project, { prompt: skill + " " });
   }
@@ -51,7 +51,7 @@ function UseBaseButton() {
     setStarting(true);
     void openDraft()
       .catch(() => {
-        toastManager.add({ type: "error", title: gt("Could not start a Base draft.") });
+        toastManager.add({ type: "error", title: gt`Could not start a Base draft.` });
       })
       .finally(() => setStarting(false));
   }

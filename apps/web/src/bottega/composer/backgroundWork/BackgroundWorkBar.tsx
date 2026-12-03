@@ -52,10 +52,10 @@ export function BackgroundWorkBar(props: BackgroundWorkBarProps) {
     .filter((row) => row.progress)
     .sort((a, b) => b.updatedAtMs - a.updatedAtMs)[0];
   const status = props.stopping
-    ? gt("Stopping", { $context: "status of background work" })
+    ? gt({ context: "status of background work" })`Stopping`
     : presentation.waiting
-      ? gt("Waiting", { $context: "status of background work" })
-      : gt("Running", { $context: "status of background work" });
+      ? gt({ context: "status of background work" })`Waiting`
+      : gt({ context: "status of background work" })`Running`;
   return (
     <div
       data-background-work-bar=""
@@ -68,7 +68,7 @@ export function BackgroundWorkBar(props: BackgroundWorkBarProps) {
         onOpenThread={props.onOpenThread}
       >
         <DialogTrigger
-          aria-label={gt("Show details for {name}", { name: title })}
+          aria-label={gt`Show details for ${{ name: title }}`}
           aria-describedby={statusId}
           render={
             <Button
@@ -127,7 +127,7 @@ export function BackgroundWorkBar(props: BackgroundWorkBarProps) {
           onClick={() => void props.onStop()}
         >
           <SquareIcon aria-hidden="true" className="size-3" />
-          {only ? gt("Stop", { $context: "verb, stops background work" }) : gt("Stop all")}
+          {only ? gt({ context: "verb, stops background work" })`Stop` : gt`Stop all`}
         </Button>
       </div>
     </div>

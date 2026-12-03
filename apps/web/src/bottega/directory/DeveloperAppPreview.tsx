@@ -6,7 +6,7 @@
  */
 
 import type { IssueState } from "@t3tools/contracts";
-import { T, useGT } from "gt-react";
+import { T, useGT, plural, part } from "gt-react";
 import { FileDiffIcon, ListFilterIcon } from "lucide-react";
 import { IssueStateGlyph } from "~/components/issue/issuePresentation";
 import {
@@ -63,17 +63,14 @@ function PullRequestCodePreview({ title }: { title: string }) {
         updated={null}
         base={<code>main</code>}
         head={<code className="truncate">empty-list</code>}
-        files={gt("{count, plural, one {{formatted} file} other {{formatted} files}}", {
-          count: 1,
-          formatted: "1",
-        })}
+        files={gt`${plural({ count: 1 }, { one: part`${{ formatted: "1" }} file`, other: part`${{ formatted: "1" }} files` })}`}
         diffStat={<PullRequestDiffStat additions={1} deletions={1} className="font-mono" />}
       />
       <PullRequestDetailTabBar
         tabs={[
-          { value: "summary", label: gt("Summary", { $context: "pull request tab" }) },
-          { value: "timeline", label: gt("Timeline", { $context: "pull request tab" }) },
-          { value: "code", label: gt("Code", { $context: "pull request tab" }) },
+          { value: "summary", label: gt({ context: "pull request tab" })`Summary` },
+          { value: "timeline", label: gt({ context: "pull request tab" })`Timeline` },
+          { value: "code", label: gt({ context: "pull request tab" })`Code` },
         ]}
         value="code"
         inert
@@ -130,8 +127,8 @@ function IssueDetailPreview({ title, state }: { title: string; state: IssueState
 export function DeveloperAppPreview({ entry }: { entry: DevEntry }) {
   const gt = useGT();
   const isPullRequests = entry === "pull-requests";
-  const title = gt("Improve the empty list");
-  const openState = { category: "open", name: gt("Open", { $context: "issue state" }) } as const;
+  const title = gt`Improve the empty list`;
+  const openState = { category: "open", name: gt({ context: "issue state" })`Open` } as const;
   const rows = [
     {
       number: exampleNumber,
@@ -143,7 +140,7 @@ export function DeveloperAppPreview({ entry }: { entry: DevEntry }) {
     },
     {
       number: 31,
-      title: gt("Fix keyboard navigation"),
+      title: gt`Fix keyboard navigation`,
       project: "Studio",
       prState: "open",
       isDraft: true,
@@ -151,18 +148,18 @@ export function DeveloperAppPreview({ entry }: { entry: DevEntry }) {
     },
     {
       number: 18,
-      title: gt("Update the getting started guide"),
+      title: gt`Update the getting started guide`,
       project: "Website",
       prState: "merged",
       isDraft: false,
       issueState: {
         category: "closed",
-        name: gt("Closed", { $context: "issue state" }),
+        name: gt({ context: "issue state" })`Closed`,
         closeReason: "completed",
       },
     },
   ] as const;
-  const search = isPullRequests ? gt("Search pull requests") : gt("Search issues");
+  const search = isPullRequests ? gt`Search pull requests` : gt`Search issues`;
   const tone = tones[entry];
   const { title: appTitle, icon: Icon } = builtinEntries[entry];
 

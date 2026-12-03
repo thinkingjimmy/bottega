@@ -48,7 +48,7 @@ export function ThreadNotice({
         <Pressable
           accessibilityRole={canExpand ? "button" : undefined}
           accessibilityLabel={notice.accessibleLabel ?? `${notice.status} ${notice.summary}`}
-          accessibilityHint={gt("Long press to copy.")}
+          accessibilityHint={gt`Long press to copy.`}
           accessibilityState={canExpand ? { expanded } : undefined}
           onPress={
             canExpand

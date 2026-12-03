@@ -72,7 +72,7 @@ function ExpoHostHelp({ label, children }: { label: string; children: ReactNode 
             type="button"
             size="icon-micro"
             variant="ghost-muted"
-            aria-label={gt("Help for {setting}", { setting: label })}
+            aria-label={gt`Help for ${{ setting: label }}`}
           >
             <InfoIcon aria-hidden className="size-3.5" />
           </Button>
@@ -137,10 +137,10 @@ export function EasDeviceHostEditor(props: {
   const problem = valid
     ? null
     : !tokenValid
-      ? gt("Enter a valid secret reference.")
+      ? gt`Enter a valid secret reference.`
       : draft.maxSessionMinutes > 0 && draft.idleMinutes >= draft.maxSessionMinutes
-        ? gt("Idle minutes must be smaller than session minutes.")
-        : gt("Give the host a label and limits within the ranges shown.");
+        ? gt`Idle minutes must be smaller than session minutes.`
+        : gt`Give the host a label and limits within the ranges shown.`;
   const apps = account.status === "signed-in" ? account.account.apps : [];
 
   // A check answers for the credential it was asked about: a later check or a
@@ -214,9 +214,9 @@ export function EasDeviceHostEditor(props: {
       </div>
     );
   };
-  const title = props.isNew ? gt("Add Expo host") : gt("Edit Expo host");
-  const projectLabel = gt("Expo project");
-  const limitsLabel = gt("Runtime limits");
+  const title = props.isNew ? gt`Add Expo host` : gt`Edit Expo host`;
+  const projectLabel = gt`Expo project`;
+  const limitsLabel = gt`Runtime limits`;
 
   return (
     <Dialog
@@ -281,8 +281,8 @@ export function EasDeviceHostEditor(props: {
                       {account.status === "failed"
                         ? account.error
                         : account.status === "checking"
-                          ? gt("Checking the Expo account…")
-                          : gt("Check the Expo account before choosing a project.")}
+                          ? gt`Checking the Expo account…`
+                          : gt`Check the Expo account before choosing a project.`}
                     </p>
                   )}
                 </div>
@@ -310,7 +310,7 @@ export function EasDeviceHostEditor(props: {
                     <label htmlFor={tokenId} className="font-medium">
                       <T>Expo access token</T>
                     </label>
-                    <ExpoHostHelp label={gt("Expo access token")}>
+                    <ExpoHostHelp label={gt`Expo access token`}>
                       <T>Without a token here, the server uses EXPO_TOKEN, then its eas login.</T>
                     </ExpoHostHelp>
                   </div>
@@ -318,7 +318,7 @@ export function EasDeviceHostEditor(props: {
                     <SecretSourceInput
                       key={tokenInputKey}
                       id={tokenId}
-                      aria-label={gt("Expo access token")}
+                      aria-label={gt`Expo access token`}
                       className="min-w-0 flex-1"
                       configured={
                         token.kind === "saved" && typeof props.host.accessToken === "string"
@@ -341,7 +341,7 @@ export function EasDeviceHostEditor(props: {
                         resetAccount();
                       }}
                       disabled={props.busy}
-                      placeholder={gt("Optional")}
+                      placeholder={gt`Optional`}
                       onChange={(event) => {
                         const value = event.target.value;
                         // Emptying the field is not clearing the saved token; the
@@ -362,7 +362,7 @@ export function EasDeviceHostEditor(props: {
                         size="icon-sm"
                         variant="ghost-destructive"
                         disabled={props.busy}
-                        aria-label={gt("Clear access token")}
+                        aria-label={gt`Clear access token`}
                         onClick={() => {
                           setToken({ kind: "cleared" });
                           setTokenValid(true);
@@ -404,7 +404,7 @@ export function EasDeviceHostEditor(props: {
                   <SelectValue>
                     {(value: string) =>
                       value === FROM_THREAD_PROJECT
-                        ? gt("From the thread's project")
+                        ? gt`From the thread's project`
                         : (apps.find((app) => app.id === value)?.fullName ?? value)
                     }
                   </SelectValue>
@@ -435,9 +435,9 @@ export function EasDeviceHostEditor(props: {
                 </ExpoHostHelp>
               </div>
               <div className="grid gap-x-3 gap-y-1.5 min-[440px]:grid-cols-3">
-                {limit("maxConcurrentSessions", gt("Sessions at once"), 20)}
-                {limit("maxSessionMinutes", gt("Session limit"), 115)}
-                {limit("idleMinutes", gt("Idle timeout"), 60)}
+                {limit("maxConcurrentSessions", gt`Sessions at once`, 20)}
+                {limit("maxSessionMinutes", gt`Session limit`, 115)}
+                {limit("idleMinutes", gt`Idle timeout`, 60)}
               </div>
             </section>
             {props.isNew ? null : (

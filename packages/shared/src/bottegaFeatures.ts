@@ -30,6 +30,8 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   "onboarding-cli-path",
   // Setup ends with Start; the first App is made from the Apps page.
   "onboarding-first-app",
+  // Setup lists the agents Bottega knows; the ACP Registry is browsed from Settings → Providers.
+  "onboarding-acp-registry",
   // The Bottega Connect account (avatar and sign-in) lives in Settings → Sharing & access, not the sidebar.
   "connect-sidebar-account",
   // The chat column keeps the Comfortable width; the width mechanism stays, the setting does not.

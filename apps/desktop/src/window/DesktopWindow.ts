@@ -56,6 +56,8 @@ import { makeQuitShortcutHandler } from "./QuitHold.ts";
 import { copyContextMenuImage } from "./ContextMenuImage.ts";
 import { installMainWindowRemoteRequestHeaderPolicy } from "./RemoteRequestHeaders.ts";
 import { resolveSpellCheckerLanguages } from "./SpellCheckerLanguages.ts";
+// bottega: Fix the frame while the main window shows onboarding.
+import { bindOnboardingWindow } from "./OnboardingWindow.ts";
 
 const TITLEBAR_HEIGHT = 40;
 
@@ -531,12 +533,20 @@ export const make = Effect.gen(function* () {
     let boundsPersistFiber: Fiber.Fiber<void, never> | undefined;
     let pendingBoundsPersistFiber: Fiber.Fiber<void, never> | undefined;
     let boundsPersistenceEnabled = persistedBounds === null || restoredPersistedBounds;
+    let firstRevealComplete = false;
+    // bottega: Keep temporary setup bounds out of the saved workspace frame.
+    const onboardingOwnsFrame = bindOnboardingWindow(
+      window,
+      (navigationUrl) => isSameOriginRendererNavigation({ applicationUrl, navigationUrl }),
+      () => !firstRevealComplete && persistedSettings.mainWindowMaximized,
+    );
     let lastPersistableState: {
       readonly bounds: DesktopAppSettings.DesktopWindowBounds;
       readonly isMaximized: boolean;
     } | null = null;
     const readPersistableState = () => {
-      if (window.isDestroyed()) {
+      // bottega: A close during setup keeps the prior workspace frame.
+      if (window.isDestroyed() || onboardingOwnsFrame()) {
         return null;
       }
       // Minimized windows report stale state on some platforms (macOS: not maximized, the
@@ -588,6 +598,8 @@ export const make = Effect.gen(function* () {
       return pendingBoundsPersistFiber;
     };
     const scheduleBoundsPersist = () => {
+      // bottega: Native resize events also fire when entering setup.
+      if (onboardingOwnsFrame()) return;
       const state = readPersistableState();
       if (
         !boundsPersistenceEnabled &&
@@ -756,22 +768,22 @@ export const make = Effect.gen(function* () {
         menuTemplate.push(
           {
             role: "cut",
-            label: m(msg("Cut", { $context: "Edit menu item" })),
+            label: m(msg({ context: "Edit menu item" })`Cut`),
             enabled: params.editFlags.canCut,
           },
           {
             role: "copy",
-            label: m(msg("Copy", { $context: "Edit menu item" })),
+            label: m(msg({ context: "Edit menu item" })`Copy`),
             enabled: params.editFlags.canCopy,
           },
           {
             role: "paste",
-            label: m(msg("Paste", { $context: "Edit menu item" })),
+            label: m(msg({ context: "Edit menu item" })`Paste`),
             enabled: params.editFlags.canPaste,
           },
           {
             role: "selectAll",
-            label: m(msg("Select All", { $context: "Edit menu item" })),
+            label: m(msg({ context: "Edit menu item" })`Select All`),
             enabled: params.editFlags.canSelectAll,
           },
         );
@@ -1091,7 +1103,6 @@ export const make = Effect.gen(function* () {
       revealSubscribers.push((fire) => window.webContents.once("did-finish-load", fire));
     }
     let rendererReady = false;
-    let firstRevealComplete = false;
     const revealWhenReady = Effect.gen(function* () {
       if (
         !rendererReady ||
@@ -1103,7 +1114,8 @@ export const make = Effect.gen(function* () {
       firstRevealComplete = true;
       pendingMainReveals.delete(window);
       window.webContents.setBackgroundThrottling(true);
-      if (persistedSettings.mainWindowMaximized) window.maximize();
+      // bottega: Setup defers the saved maximize state until the workspace returns.
+      if (persistedSettings.mainWindowMaximized && !onboardingOwnsFrame()) window.maximize();
       yield* electronWindow.reveal(window);
       yield* dismissConnectingSplash;
     });

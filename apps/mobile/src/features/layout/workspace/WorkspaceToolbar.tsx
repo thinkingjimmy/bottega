@@ -135,14 +135,14 @@ export function WorkspaceToolbar(props: {
   const searchButton = foldedSearch ? (
     <Toolbar.Button
       identifier="workspace-search"
-      accessibilityLabel={searchVisible ? gt("Close search") : searchLabel}
+      accessibilityLabel={searchVisible ? gt`Close search` : searchLabel}
       icon={searchVisible ? "xmark" : "magnifyingglass"}
       onPress={searchVisible ? () => searchRef.current?.cancelSearch() : focusSearch}
       separateBackground
     />
   ) : null;
   const projectFilter = props.threadProjectFilter;
-  const filterLabel = gt("Filter threads");
+  const filterLabel = gt`Filter threads`;
   const filterIcon = workspaceListFilterIcon(projectFilter?.active === true);
   const projectFilterButton = projectFilter?.choices.length ? (
     layout.usesSplitView ? (

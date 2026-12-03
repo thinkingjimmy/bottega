@@ -133,7 +133,7 @@ export function AndroidPickerOverlay(props: {
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={gt("Close")}
+          accessibilityLabel={gt`Close`}
           className={anchored ? "absolute inset-0" : "absolute inset-0 bg-black/25"}
           onPress={props.onClose}
         />

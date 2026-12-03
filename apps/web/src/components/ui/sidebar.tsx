@@ -402,7 +402,7 @@ function Sidebar({
             }
           >
             <SheetHeader className="sr-only">
-              <SheetTitle>{props["aria-label"] ?? gt("Sidebar")}</SheetTitle>
+              <SheetTitle>{props["aria-label"] ?? gt`Sidebar`}</SheetTitle>
               <SheetDescription>
                 <T>Displays the mobile sidebar.</T>
               </SheetDescription>
@@ -531,6 +531,8 @@ function commitSidebarWidth(
     }
   }
   options.onResize?.(width);
+  // bottega: Both the divider and the restore handle can set a new preferred width.
+  options.gesture?.onRelease(width);
 }
 
 function SidebarRestoreHandle({ options }: { options: SidebarResolvedResizableOptions }) {
@@ -594,7 +596,7 @@ function SidebarRestoreHandle({ options }: { options: SidebarResolvedResizableOp
       onPointerLeave={() => setNear(false)}
     >
       <button
-        aria-label={gt("Show sidebar")}
+        aria-label={gt`Show sidebar`}
         className={cn(
           // bottega: Draw the restore handle as a subtle pill matching the card frame border.
           "absolute inset-0 cursor-e-resize transition-opacity duration-150 before:absolute before:inset-y-0 before:left-0 before:w-1.5 before:rounded-full before:bg-sidebar-border before:transition-colors before:duration-150 hover:before:bg-muted-foreground/50",
@@ -638,8 +640,8 @@ function SidebarRail({
   const suppressClickRef = React.useRef(false);
   const resolvedResizable = sidebarInstance?.resizable ?? null;
   const canResize = resolvedResizable !== null && open;
-  const railLabel = canResize ? gt("Resize Sidebar") : gt("Toggle Sidebar");
-  const railTitle = canResize ? gt("Drag to resize sidebar") : gt("Toggle Sidebar");
+  const railLabel = canResize ? gt`Resize Sidebar` : gt`Toggle Sidebar`;
+  const railTitle = canResize ? gt`Drag to resize sidebar` : gt`Toggle Sidebar`;
   const resize = useResizeDrag<HTMLButtonElement>((event) => {
     const options = resolvedResizable;
     if (!options || !open) return null;
@@ -662,11 +664,14 @@ function SidebarRail({
     const widthTargets = [sidebarGap, sidebarContainer].filter(
       (element): element is HTMLElement => element !== null,
     );
-    // bottega: Snap to the learned width, and collapse when the hand passes the minimum width.
+    // bottega: The workspace collapses as soon as the pointer crosses its minimum open width.
+    const collapseBelow = options.gesture
+      ? options.minWidth
+      : options.minWidth * (1 - SIDEBAR_COLLAPSE_DRAG_RATIO);
     const gesture = options.gesture
       ? startSidebarDragGesture(
-          { rail, gap: sidebarGap, container: sidebarContainer, wrapper, side },
-          { width, minWidth: options.minWidth, maxWidth: options.maxWidth },
+          { rail, container: sidebarContainer, widthTargets },
+          options,
           options.gesture.snapPoint,
         )
       : null;
@@ -691,15 +696,14 @@ function SidebarRail({
       bounds: { min: options.minWidth, max: options.maxWidth },
       cancelOnInterrupt: canCollapse,
       resize(clampedWidth, rawWidth) {
-        const shouldCollapse =
-          canCollapse && rawWidth < options.minWidth * (1 - SIDEBAR_COLLAPSE_DRAG_RATIO);
+        const shouldCollapse = canCollapse && rawWidth < collapseBelow;
         if (shouldCollapse !== collapsePending) {
           collapsePending = shouldCollapse;
           wrapper.dataset.sidebarDragState = collapsePending ? "collapsed" : "expanded";
+          gesture?.animateToggle();
         }
-        const snappedWidth =
-          !collapsePending && gesture ? gesture.resolve(clampedWidth) : clampedWidth;
-        const nextWidth = snappedWidth ?? clampedWidth;
+        // bottega: The snap needs the pointer position even when the rendered width is clamped.
+        const nextWidth = gesture?.resolve(rawWidth) ?? clampedWidth;
         const accepted =
           options.shouldAcceptWidth?.({
             currentWidth: width,
@@ -717,12 +721,13 @@ function SidebarRail({
       },
       finish(finalWidth, moved) {
         suppressClickRef.current = moved;
-        commitSidebarWidth(wrapper, options, finalWidth);
-        if (moved && collapsePending) {
+        // bottega: Closing only changes visibility. Reopening restores the last chosen width.
+        if (!moved) return;
+        if (collapsePending) {
           setOpen(false);
           return;
         }
-        if (moved) options.gesture?.onRelease(finalWidth);
+        commitSidebarWidth(wrapper, options, finalWidth);
       },
       cleanup() {
         gesture?.dispose();

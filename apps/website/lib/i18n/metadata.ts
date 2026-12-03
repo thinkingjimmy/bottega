@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Uses Next Metadata, locale paths, localized copy, and the shared production site identity
+ * [INPUT]: Uses Next Metadata, locale paths, localized copy, the production site identity, and production app icons
  * [OUTPUT]: Exports page metadata inputs/resolution and canonical, hreflang, crawler, Open Graph, Twitter and platform icon metadata.
  * [POS]: Localized metadata authority shared by static routes and structured data
  * [PROTOCOL]: Update this header when making changes.
@@ -7,6 +7,9 @@
 
 import type { Metadata } from "next";
 
+import appleTouchIcon from "@/public/apple-touch-icon.png";
+import favicon from "@/public/favicon.ico";
+import favicon32 from "../../../../assets/prod/t3-black-web-favicon-32x32.png";
 import type { SiteCatalog } from "./index";
 import { LOCALES, localizedPath, type Locale } from "./locale";
 import { SITE_URL, SOCIAL_IMAGE, absoluteUrl } from "../seo/site";
@@ -95,10 +98,10 @@ export function buildMetadata(input: PageMetadataInput): Metadata {
     },
     icons: {
       icon: [
-        { url: "/favicon.ico", sizes: "any" },
-        { url: "/mark.png", type: "image/png", sizes: "64x64" },
+        { url: favicon.src, type: "image/x-icon" },
+        { url: favicon32.src, type: "image/png", sizes: "32x32" },
       ],
-      apple: { url: "/apple-touch-icon.png", sizes: "180x180" },
+      apple: { url: appleTouchIcon.src, sizes: "180x180" },
     },
   };
 }

@@ -268,7 +268,7 @@ export const zhCN = {
         {
           question: "支持哪些平台？",
           answer:
-            "目前桌面端提供 Apple 芯片 Mac 安装包（暂不含 Windows 和 Linux 安装包）。开启同步后，也可以通过网页以及 iOS、Android 手机远程使用。版本与升级说明请查看更新日志。",
+            "桌面端提供 Apple 芯片 Mac、Windows（x64）和 Linux（x64）安装包。开启同步后，也可以通过网页以及 iOS、Android 手机远程使用。版本与升级说明请查看更新日志。",
         },
         {
           question: "可以发布我自己的版本吗？",

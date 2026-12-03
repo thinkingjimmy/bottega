@@ -1080,8 +1080,7 @@ describe("MessagesTimeline messages", () => {
     await vi.waitFor(() => expect(viewport.scrollTop).toBeLessThan(atEnd));
   });
 
-  // quarantine: #2 the popover open animation never settles on the CI runner, so the click target never turns stable
-  it.skip("opens a daily list on hover and jumps to the selected historical message", async () => {
+  it("opens a daily list on hover and jumps to the selected historical message", async () => {
     setup();
     vi.setSystemTime(new Date(2026, 10, 25, 12));
     onTestFinished(() => {
@@ -1098,18 +1097,18 @@ describe("MessagesTimeline messages", () => {
     ];
     const props = baseProps();
     await using screen = await renderTimeline(entries, props);
+    // bottega: The timeline and its portaled day list share the browser viewport in the app.
+    screen.container.style.height = "100dvh";
     const rail = screen.container.querySelector('[data-testid="timeline-minimap"]')!;
     const days = rail.querySelectorAll<HTMLButtonElement>("[data-minimap-day]");
     expect(days).toHaveLength(2);
-    expect(rail.querySelectorAll("[data-minimap-strip]")).toHaveLength(3);
+    const strips = rail.querySelectorAll("[data-minimap-strip]");
+    expect(strips).toHaveLength(3);
+    // bottega: The current turn lights up once the virtual list has measured the viewport.
+    await vi.waitFor(() => expect(strips[2]).toHaveAttribute("data-in-view", "true"));
 
     const day = days[1]!;
-    const rect = day.getBoundingClientRect();
-    await cdp().send("Input.dispatchMouseEvent", {
-      type: "mouseMoved",
-      x: rect.x + rect.width / 2,
-      y: rect.y + rect.height / 2,
-    });
+    await userEvent.hover(day);
     const menu = page.getByRole("dialog", { name: day.getAttribute("aria-label")! });
     const range = new Intl.DateTimeFormat("en", { timeStyle: "short" }).formatRange(
       new Date(localTime(1, 10)),
@@ -3367,13 +3366,13 @@ it("shows Bottega's push hooks approval as its own question and another server's
   expect(onRespondToApproval).toHaveBeenLastCalledWith(otherRequest, "decline");
 });
 
-// quarantine: #3 the approval row never becomes actionable in time on the CI runner
-it.skip("keeps concurrent approvals actionable outside collapsed work and restores settled rows", async () => {
+it("keeps concurrent approvals actionable outside collapsed work and restores settled rows", async () => {
   setup();
   const fixture = makeStreamingTimelineFixture();
   const source = fixture.visibleTurnItems[4]!;
   if (source.item.type !== "dynamic_tool") throw new Error("Expected fixture tool");
   const sourceItem = source.item;
+  const command = "git diff --cached -- apps/web/src/components/chat/MessagesTimeline.tsx";
   const commandRequest = RuntimeRequestId.make("command-approval");
   const appRequest = RuntimeRequestId.make("app-approval");
   const approvals: PendingApproval[] = [
@@ -3381,7 +3380,7 @@ it.skip("keeps concurrent approvals actionable outside collapsed work and restor
       requestId: commandRequest,
       requestKind: "command",
       createdAt: fixture.time(6),
-      detail: "printf '" + "long-command ".repeat(80) + "'",
+      detail: command,
       reason: "Needs permission to run the command",
       fullAccessOverride: "ask_rule",
       responseCapability: "live",
@@ -3521,6 +3520,7 @@ it.skip("keeps concurrent approvals actionable outside collapsed work and restor
     .element(screen.getByText("Provider process is gone. Interrupt or restart the run to respond."))
     .toBeVisible();
   await vi.waitFor(() => expect(screen.buttons("Approve")).toHaveLength(0));
+  screen.container.style.width = "360px";
   await screen.rerender(
     ui({ pendingApprovals: [], timelineEntries: entries(true), isWorking: false }),
   );
@@ -3529,10 +3529,18 @@ it.skip("keeps concurrent approvals actionable outside collapsed work and restor
     .not.toBeInTheDocument();
   await vi.waitFor(() => expect(screen.text()).not.toContain("Waiting for approval"));
   await screen.getByRole("button", { expanded: false }).click();
-  await expect
-    .element(screen.getByRole("button", { name: approvals[0]!.detail!, exact: true }))
-    .toBeVisible();
+  const commandRow = screen.getByRole("button", { name: command, exact: true });
+  await commandRow.click();
+  await expect.element(commandRow).toHaveAttribute("aria-expanded", "true");
+  await commandRow.click();
+  await expect.element(commandRow).toHaveAttribute("aria-expanded", "false");
   await expect.element(screen.getByText("Open the current tab", { exact: true })).toBeVisible();
+
+  screen.container.style.width = "900px";
+  await expect.element(commandRow).not.toBeInTheDocument();
+  await expect.element(screen.getByText(command, { exact: true })).toBeVisible();
+  screen.container.style.width = "360px";
+  await expect.element(commandRow).toBeVisible();
 });
 
 it("opens adjacent subagent previews without repeating the hover delay", async () => {

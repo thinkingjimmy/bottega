@@ -64,11 +64,8 @@ export function T3ChatUserProfilePage() {
 
   return (
     <ClerkUserProfilePage
-      title={gt("Bottega account")}
-      description={gt(
-        "Link a paid Bottega account account for more Bottega Connect tunnels: up to {pro} with Pro, {premier} with Premier.",
-        { pro: T3CHAT_PLAN_TUNNEL_LIMITS.pro, premier: T3CHAT_PLAN_TUNNEL_LIMITS.premier },
-      )}
+      title={gt`Bottega account`}
+      description={gt`Link a paid Bottega account account for more Bottega Connect tunnels: up to ${{ pro: T3CHAT_PLAN_TUNNEL_LIMITS.pro }} with Pro, ${{ premier: T3CHAT_PLAN_TUNNEL_LIMITS.premier }} with Premier.`}
       action={
         <ClerkUserProfileRefreshButton
           disabled={pending !== null}
@@ -94,7 +91,7 @@ export function T3ChatUserProfilePage() {
             <div className="flex items-start gap-4">
               <div className="min-w-0 flex-1">
                 <h3 className="truncate text-sm leading-4.5 font-medium text-foreground">
-                  {link ? link.email : gt("Not linked")}
+                  {link ? link.email : gt`Not linked`}
                 </h3>
                 <p className="mt-1 text-xs leading-4.5 text-muted-foreground">
                   {link ? (
@@ -113,7 +110,7 @@ export function T3ChatUserProfilePage() {
                       , then select Refresh.
                     </T>
                   ) : (
-                    gt("You confirm the link on t3.chat.")
+                    gt`You confirm the link on t3.chat.`
                   )}
                 </p>
               </div>
@@ -124,11 +121,11 @@ export function T3ChatUserProfilePage() {
                   disabled={pending !== null}
                   onClick={() => void handleUnlink()}
                 >
-                  {pending === "unlink" ? gt("Unlinking…") : gt("Unlink")}
+                  {pending === "unlink" ? gt`Unlinking…` : gt`Unlink`}
                 </Button>
               ) : (
                 <Button size="sm" disabled={pending !== null} onClick={() => void handleLink()}>
-                  {pending === "link" ? gt("Opening…") : gt("Link Bottega account")}
+                  {pending === "link" ? gt`Opening…` : gt`Link Bottega account`}
                 </Button>
               )}
             </div>

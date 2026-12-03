@@ -61,7 +61,7 @@ export const prepareHome = Effect.fn("startApp.prepareHome")(function* (home: st
   const editor = path.join(home, "bin", "cursor");
   yield* fs.writeFileString(
     editor,
-    `#!/bin/sh\nprintf '%s\\n' "$@" > "$(dirname "$0")/../editor-args.txt"\n`,
+    `#!/bin/sh\ndir="$(dirname "$0")/.."\nprintf '%s\\n' "$@" > "$dir/editor-args.txt.tmp"\nmv "$dir/editor-args.txt.tmp" "$dir/editor-args.txt"\n`,
   );
   yield* fs.chmod(editor, 0o755);
   const noModel = path.join(home, "bin/no-model");

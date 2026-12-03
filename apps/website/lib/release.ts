@@ -6,7 +6,7 @@
  */
 import snapshot from "./release.json" with { type: "json" };
 
-export const REPO = "https://github.com/thinkingjimmy/Bottega";
+export const REPO = "https://github.com/thinkingjimmy/bottega";
 export const PLATFORMS = ["mac", "windows", "linux"] as const;
 export type PlatformId = (typeof PLATFORMS)[number];
 

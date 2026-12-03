@@ -124,7 +124,7 @@ function AccountSection({
           </p>
         </div>
         {account.signInStatus === "loading" ? (
-          <StepWaiting>{gt("Checking your account…")}</StepWaiting>
+          <StepWaiting>{gt`Checking your account…`}</StepWaiting>
         ) : (
           <Button disabled={account.busy} onClick={() => account.activate(!account.hostDenial)}>
             <T>Sign in or sign up</T>
@@ -134,15 +134,15 @@ function AccountSection({
     );
   } else {
     const detail = hosted
-      ? gt("Used to connect the computers on your account")
+      ? gt`Used to connect the computers on your account`
       : account.active
         ? used !== null && limit !== null
-          ? gt("This computer has joined · {used} of {limit} computers used", { used, limit })
-          : gt("This computer has joined")
+          ? gt`This computer has joined · ${{ used }} of ${{ limit }} computers used`
+          : gt`This computer has joined`
         : account.outOfComputers
-          ? gt("Your account has no free computer slot, so this computer hasn’t joined")
+          ? gt`Your account has no free computer slot, so this computer hasn’t joined`
           : (account.hostDenial ??
-            gt("This computer hasn’t joined yet, so devices can’t connect through the account"));
+            gt`This computer hasn’t joined yet, so devices can’t connect through the account`);
     body = (
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-3">
         <Avatar
@@ -169,9 +169,7 @@ function AccountSection({
               variant={account.outOfComputers ? "outline" : "ghost"}
               onClick={account.manage}
             >
-              {account.outOfComputers
-                ? gt("Manage computers on your account")
-                : gt("Manage account")}
+              {account.outOfComputers ? gt`Manage computers on your account` : gt`Manage account`}
             </Button>
           ) : null}
           <Button size="sm" variant="ghost-destructive" disabled={account.busy} onClick={onSignOut}>
@@ -188,7 +186,7 @@ function AccountSection({
       tabIndex={-1}
       className="grid gap-2.5 outline-none"
     >
-      <SectionHeading title={gt("Bottega account")} />
+      <SectionHeading title={gt`Bottega account`} />
       {body}
     </section>
   );
@@ -225,11 +223,9 @@ export function AccessManagement({
           hosted={hosted}
           onSignOut={() =>
             setConfirmation({
-              title: gt("Sign out of your Bottega account?"),
-              description: gt(
-                "Devices connected through your account will disconnect, and other computers on the account will no longer appear here. Wi-Fi connections stay available.",
-              ),
-              action: gt("Sign out"),
+              title: gt`Sign out of your Bottega account?`,
+              description: gt`Devices connected through your account will disconnect, and other computers on the account will no longer appear here. Wi-Fi connections stay available.`,
+              action: gt`Sign out`,
               run: account.signOut,
             })
           }
@@ -245,10 +241,10 @@ export function AccessManagement({
         className="grid gap-3 outline-none"
       >
         <SectionHeading
-          title={hosted ? gt("Connected computers") : gt("Connected devices")}
+          title={hosted ? gt`Connected computers` : gt`Connected devices`}
           action={
             reconnecting ? (
-              <StepWaiting>{gt("Reconnecting. The list below may be out of date.")}</StepWaiting>
+              <StepWaiting>{gt`Reconnecting. The list below may be out of date.`}</StepWaiting>
             ) : canAdd ? (
               <Button
                 size="sm"
@@ -257,7 +253,7 @@ export function AccessManagement({
                 onClick={onAdd}
               >
                 <PlusIcon aria-hidden />
-                {hosted ? gt("Connect a computer") : gt("Add device")}
+                {hosted ? gt`Connect a computer` : gt`Add device`}
               </Button>
             ) : null
           }
@@ -268,7 +264,7 @@ export function AccessManagement({
               <T>Controlling this computer</T>
             </GroupLabel>
             {host.devices.length ? (
-              <ul aria-label={gt("Controlling this computer")} className={LIST_CLASS}>
+              <ul aria-label={gt`Controlling this computer`} className={LIST_CLASS}>
                 {host.devices.map((device) => (
                   <DeviceRow key={device.key} host={host} device={device} />
                 ))}
@@ -276,10 +272,8 @@ export function AccessManagement({
             ) : (
               <EmptyList>
                 {host.environmentId && !host.canRead
-                  ? gt("You don’t have permission to see who can control this computer.")
-                  : gt("No devices can control {computer} yet.", {
-                      computer: host.environment?.label ?? gt("this computer"),
-                    })}
+                  ? gt`You don’t have permission to see who can control this computer.`
+                  : gt`No devices can control ${{ computer: host.environment?.label ?? gt`this computer` }} yet.`}
               </EmptyList>
             )}
             {host.access.error ? (
@@ -296,7 +290,7 @@ export function AccessManagement({
                 <T>Controlled by this computer</T>
               </GroupLabel>
             )}
-            <ul aria-label={gt("Controlled by this computer")} className={LIST_CLASS}>
+            <ul aria-label={gt`Controlled by this computer`} className={LIST_CLASS}>
               {outbound.map((row) => (
                 <ComputerRow
                   key={row.environmentId}

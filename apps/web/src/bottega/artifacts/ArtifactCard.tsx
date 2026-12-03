@@ -31,7 +31,7 @@ export function ArtifactCard({
     <PanelOpenButton
       title={title}
       icon={item.openArtifactType ? artifactTypeIcons[item.openArtifactType] : BoxesIcon}
-      label={gt("Open artifact {title}", { title })}
+      label={gt`Open artifact ${{ title }}`}
       disabled={!canOpen}
       onClick={() => void openArtifact(item.id)}
     />

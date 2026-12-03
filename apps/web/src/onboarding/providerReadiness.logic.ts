@@ -79,7 +79,12 @@ export function resolveOnboardingProviderLoginCommand(
 
   if (provider.driver === "codex") {
     const config = decodeCodexSettings(instance?.config ?? {});
-    const binaryPath = Option.isSome(config) ? config.value.binaryPath : "codex";
+    // bottega: Sign in with the same fallback the server used for the provider check.
+    const configuredPath = Option.isSome(config) ? config.value.binaryPath : "codex";
+    const binaryPath =
+      configuredPath === "codex"
+        ? (provider.runtimePaths?.binaryPath ?? configuredPath)
+        : configuredPath;
     return `${quoteProviderBinary(binaryPath, "codex", platform)} login`;
   }
 

@@ -98,7 +98,7 @@ export function SidebarApps() {
   };
   // The thread sidebar's header places this menu under New thread.
   return (
-    <SidebarMenu aria-label={gt("Apps")}>
+    <SidebarMenu aria-label={gt`Apps`}>
       <SidebarMenuItem>
         <SidebarMenuButton
           isActive={path === "/apps" || path.startsWith("/apps/catalog/")}

@@ -78,7 +78,5 @@ export function ConnectDownloadActions() {
       </>
     );
   }
-  return (
-    <Button disabled>{view.status === "installing" ? gt("Installing…") : gt("Enabling…")}</Button>
-  );
+  return <Button disabled>{view.status === "installing" ? gt`Installing…` : gt`Enabling…`}</Button>;
 }
