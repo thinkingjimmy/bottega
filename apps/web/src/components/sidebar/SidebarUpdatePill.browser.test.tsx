@@ -180,7 +180,7 @@ describe("SidebarUpdatePill release notes", () => {
         status: "downloaded",
         downloadedVersion: "0.0.50-nightly.2",
       },
-      { hasUpdates: true },
+      [serverTarget("Development server")],
     );
     await using _screen = await render(<SidebarUpdatePill />);
     await userEvent.tab();
