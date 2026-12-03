@@ -319,6 +319,10 @@ function SidebarUpdateControl() {
     if (updates.available) {
       setUpdatesOpen(true);
       setReleaseNotesOpen(false);
+      // With no app update on offer, a newer build found now adds this app's row too.
+      if (bridge && action === "none" && canCheckForUpdate(state)) {
+        void bridge.checkForUpdate().catch(() => undefined);
+      }
       return;
     }
 
@@ -526,11 +530,7 @@ function SidebarUpdateControl() {
             side="top"
             tooltipStyle
           >
-            <SidebarUpdateReleaseNotes
-              shell={window.desktopBridge}
-              state={state}
-              tooltip={tooltip}
-            />
+            <SidebarUpdateReleaseNotes shell={window.desktopBridge} state={state} />
           </PopoverPopup>
         ) : null}
       </Popover>
