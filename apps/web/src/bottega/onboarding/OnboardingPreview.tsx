@@ -102,7 +102,7 @@ export function OnboardingPreview({
       {/* Runs off the right and bottom edges; the projects step is a camera move onto the sidebar. */}
       <div
         style={{ transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)" }}
-        className="absolute top-26 left-130 flex h-[max(45rem,calc(100%-4rem))] w-[max(61.25rem,calc(100%-28.75rem))] origin-top-left overflow-hidden rounded-xl bg-sidebar text-xs text-foreground shadow-2xl ring-1 ring-foreground/10 motion-safe:transition-transform motion-safe:duration-900 group-data-[step=projects]/preview:translate-x-10 group-data-[step=projects]/preview:scale-130"
+        className="absolute top-26 left-120 flex h-168 w-182 origin-top-left overflow-hidden rounded-xl bg-sidebar text-xs text-foreground shadow-2xl ring-1 ring-foreground/10 motion-safe:transition-transform motion-safe:duration-900 group-data-[step=projects]/preview:translate-x-24 group-data-[step=projects]/preview:scale-130"
       >
         <aside className="flex w-60 shrink-0 flex-col px-2">
           <div className="flex h-10 items-center gap-4 px-1.5 text-muted-foreground">

@@ -12,7 +12,6 @@ import type {
   ServerProvider,
 } from "@t3tools/contracts";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-import { resolveProviderInstanceDisplayName as agentName } from "@t3tools/client-runtime/state/provider-instance-display";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -38,6 +37,8 @@ import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "rea
 // bottega: Setup is a two-step scene with a product preview.
 import { OnboardingPreview } from "../../bottega/onboarding/OnboardingPreview";
 import { OnboardingScene } from "../../bottega/onboarding/OnboardingScene";
+// bottega: Set up Antigravity without leaving onboarding.
+import { OnboardingAntigravitySetup } from "../../bottega/onboarding/OnboardingAntigravitySetup";
 import {
   type OnboardingStep,
   resolveOnboardingStep,
@@ -75,11 +76,15 @@ import {
 } from "../../onboarding/providerReadiness.logic";
 import {
   cliTerminalStep,
-  codexCardProvider,
   isBrokenCli,
   codexNeedsSetup,
   groupWelcomeAgents,
   isBrokenVersion,
+  // bottega: Codex and Antigravity share the inline setup slot.
+  setupCardProvider,
+  welcomeAgentNeedsSetup,
+  // bottega: Clarify which Antigravity install the setup page uses.
+  welcomeAgentName as agentName,
   turnedOnInstance,
   welcomeAgentState,
   welcomeOffersPhone,
@@ -626,7 +631,8 @@ function AgentsSection({
   const [terminalSession, setTerminalSession] = useState<AgentTerminalSession | null>(null);
   const [moreOpen, setMoreOpen] = useState<boolean | null>(null);
   const [addingProvider, setAddingProvider] = useState(false);
-  const [codexSetupId, setCodexSetupId] = useState<ProviderInstanceId | null>(null);
+  // bottega: Keep one agent setup card open in the list.
+  const [setupId, setSetupId] = useState<ProviderInstanceId | null>(null);
   const [cliTerminalFor, setCliTerminalFor] = useState<ProviderInstanceId | null>(null);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- asks the environment to refresh its provider list when the environment changes
@@ -648,23 +654,21 @@ function AgentsSection({
       (state === "install" || state === "signIn")
     );
   };
-  // Codex's card also offers ChatGPT sign-in, which still works when the CLI check failed.
-  // Codex setup stays mounted by instance while its status changes, so a sign-in that starts
-  // after an install is not lost when the agent moves between groups or briefly leaves the list.
-  const [lastCodex, setLastCodex] = useState<ServerProvider | null>(null);
-  const listedCodex =
-    codexSetupId === null
-      ? undefined
-      : providers?.find((provider) => provider.instanceId === codexSetupId);
-  if (listedCodex !== undefined && listedCodex !== lastCodex) setLastCodex(listedCodex);
-  const codexSetupProvider = codexCardProvider({
+  // bottega: Hold the setup card open while an installing agent moves between groups.
+  const [lastSetupProvider, setLastSetupProvider] = useState<ServerProvider | null>(null);
+  const listedSetupProvider =
+    setupId === null ? undefined : providers?.find((provider) => provider.instanceId === setupId);
+  if (listedSetupProvider !== undefined && listedSetupProvider !== lastSetupProvider) {
+    setLastSetupProvider(listedSetupProvider);
+  }
+  const setupProvider = setupCardProvider({
     providers,
-    instanceId: codexSetupId,
-    last: lastCodex,
+    instanceId: setupId,
+    last: lastSetupProvider,
     settings: serverConfig?.settings,
   });
   // Once the card closes, a later status change does not reopen it and move the page.
-  if (listedCodex !== undefined && codexSetupProvider === null) setCodexSetupId(null);
+  if (listedSetupProvider !== undefined && setupProvider === null) setSetupId(null);
 
   const openTerminal = (provider: ServerProvider) => {
     if (
@@ -775,15 +779,16 @@ function AgentsSection({
     // Settings updates a broken CLI the way it was installed, including a custom binary path.
     if (isBrokenVersion(provider))
       return settingsAction(gt("Update", { $context: "verb, updates an agent CLI" }));
-    if (serverConfig !== null && codexNeedsSetup(provider, serverConfig.settings)) {
-      const open = codexSetupId === provider.instanceId;
+    // bottega: Install and sign in under the provider's row.
+    if (serverConfig !== null && welcomeAgentNeedsSetup(provider, serverConfig.settings)) {
+      const open = setupId === provider.instanceId;
       return (
         <Button
           size="xs"
           variant="outline"
           aria-label={gt("Set up: {agent}", { agent: name })}
           aria-expanded={open}
-          onClick={() => setCodexSetupId(open ? null : provider.instanceId)}
+          onClick={() => setSetupId(open ? null : provider.instanceId)}
         >
           <T>Set up</T>
         </Button>
@@ -820,7 +825,8 @@ function AgentsSection({
     (acpAllowed ||
       [...found, ...available].some(
         (provider) =>
-          stateOf(provider) === "disabled" || codexNeedsSetup(provider, serverConfig?.settings),
+          stateOf(provider) === "disabled" ||
+          welcomeAgentNeedsSetup(provider, serverConfig?.settings),
       ))
       ? gt("This connection cannot manage agents.")
       : null,
@@ -833,23 +839,31 @@ function AgentsSection({
   const stillChecking = checking && found.length === 0;
   // A re-check keeps the list the user is working in; placeholders only stand in for an empty one.
   const nothingToList = stillChecking && available.length === 0;
-  // bottega: One flat keyed list, so the Codex panel sits under its own row and keeps its state
-  // (a sign-in in progress) when Codex moves between the groups.
-  const codexPanel =
-    codexSetupProvider !== null && serverConfig !== null ? (
+  // bottega: Keep setup cards aligned with their rows and mounted across list moves.
+  const setupPanel =
+    setupProvider !== null && serverConfig !== null ? (
       <div
-        key={`codex-setup:${codexSetupProvider.instanceId}`}
+        key={`provider-setup:${setupProvider.instanceId}`}
         ref={revealInList}
-        className="pb-2 pl-8 motion-safe:transition-opacity motion-safe:duration-200 motion-safe:starting:opacity-0"
+        className="pb-2 motion-safe:transition-opacity motion-safe:duration-200 motion-safe:starting:opacity-0"
       >
-        <OnboardingCodexSetup
-          environmentId={environmentId}
-          provider={codexSetupProvider}
-          serverConfig={serverConfig}
-          onUseCliChange={(useCli) =>
-            setCliTerminalFor(useCli ? codexSetupProvider.instanceId : null)
-          }
-        />
+        {setupProvider.driver === "antigravity" ? (
+          <OnboardingAntigravitySetup
+            environmentId={environmentId}
+            environmentLabel={label}
+            provider={setupProvider}
+            config={serverConfig.settings.providerInstances[setupProvider.instanceId]?.config}
+            readOnly={!canManageProviders}
+            onEnable={() => void turnOn(setupProvider)}
+          />
+        ) : (
+          <OnboardingCodexSetup
+            environmentId={environmentId}
+            provider={setupProvider}
+            serverConfig={serverConfig}
+            onUseCliChange={(useCli) => setCliTerminalFor(useCli ? setupProvider.instanceId : null)}
+          />
+        )}
       </div>
     ) : null;
   // bottega: The install or sign-in terminal also opens under its agent's row (after the Codex
@@ -859,7 +873,7 @@ function AgentsSection({
       <div
         key={`terminal:${terminalSession.environmentId}:${terminalSession.providerInstanceId}:${terminalSession.driver}`}
         ref={revealInList}
-        className="pb-2 pl-8"
+        className="pb-2"
       >
         <CommandTerminal
           environmentId={terminalSession.environmentId}
@@ -892,8 +906,8 @@ function AgentsSection({
         action={actionFor(provider)}
       />,
     );
-    if (codexPanel !== null && provider.instanceId === codexSetupProvider?.instanceId) {
-      rows.push(codexPanel);
+    if (setupPanel !== null && provider.instanceId === setupProvider?.instanceId) {
+      rows.push(setupPanel);
     }
     if (terminal !== null && provider.instanceId === terminalSession?.providerInstanceId) {
       rows.push(terminal);
@@ -919,7 +933,7 @@ function AgentsSection({
   }
   for (const provider of shownAvailable) pushRow(provider, true);
   // The panel's row can briefly leave the list during a re-check; the panel stays at the end then.
-  if (codexPanel !== null && !rows.includes(codexPanel)) rows.push(codexPanel);
+  if (setupPanel !== null && !rows.includes(setupPanel)) rows.push(setupPanel);
   if (terminal !== null && !rows.includes(terminal)) rows.push(terminal);
   return (
     <>
@@ -1431,6 +1445,7 @@ function TerminalAction({
 }) {
   const gt = useGT();
   const label = signIn ? gt("Sign in") : gt("Install");
+  // bottega: Use the row's text-only style. The setup card shows the terminal command.
   return (
     <Button
       size="xs"
@@ -1439,7 +1454,6 @@ function TerminalAction({
       disabled={disabled}
       onClick={onClick}
     >
-      <TerminalIcon className="size-3.5" />
       {label}
     </Button>
   );
@@ -1480,18 +1494,20 @@ function AgentRow({
   const shownDetail = detail ? summarizeProviderDetail(detail, messages) : null;
   return (
     <div className={cn("flex items-center gap-3", compact ? "min-h-9" : "min-h-10 py-1")}>
-      {/* bottega: With a detail line, the icon stays on the name's line. */}
-      <RowIcon className={shownDetail ? "self-start" : undefined}>
-        <ProviderInstanceIcon
-          driverKind={provider.driver}
-          displayName={name}
-          iconClassName={compact ? "size-4" : "size-[18px]"}
-        />
-      </RowIcon>
+      {/* bottega: Align the status with the start of the row. */}
       <div className="min-w-0 flex-1">
-        <span className={cn("block truncate text-sm text-foreground", !compact && "font-medium")}>
-          {name}
-        </span>
+        <div className="flex items-center gap-3">
+          <RowIcon>
+            <ProviderInstanceIcon
+              driverKind={provider.driver}
+              displayName={name}
+              iconClassName={compact ? "size-4" : "size-[18px]"}
+            />
+          </RowIcon>
+          <span className={cn("truncate text-sm text-foreground", !compact && "font-medium")}>
+            {name}
+          </span>
+        </div>
         {/* bottega: A long or raw message shows a short line; the full text sits behind Details. */}
         {shownDetail ? (
           <p className="text-xs leading-relaxed break-words text-muted-foreground">
@@ -1837,7 +1853,12 @@ function ImportCandidateList({
         />
       ))}
       {other.length > 0 ? (
-        <div className="mt-1 border-t border-dashed border-border pt-1">
+        // bottega: The toolbar already separates the first group from the controls above it.
+        <div
+          className={
+            repositories.length > 0 ? "mt-1 border-t border-dashed border-border pt-1" : undefined
+          }
+        >
           <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-2 pt-2.5 pb-1 text-xs">
             <FolderIcon className="size-3.5 text-muted-foreground" />
             <span className="text-foreground">{gt("Folders without git")}</span>

@@ -2,6 +2,8 @@ import { RegistryContext } from "@effect/atom-react";
 import {
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
+  // bottega: Onboarding can start Antigravity's managed setup.
+  AuthProvidersManageScope,
   AuthRelayReadScope,
   AuthRelayWriteScope,
   AuthTerminalOperateScope,
@@ -411,6 +413,49 @@ it("reads no agent history before Import my projects is pressed", async () => {
 
   await click("Import my projects");
   expect(state.scan).toHaveBeenCalledWith({ environmentId: primaryId });
+});
+
+// bottega: Setting up Antigravity keeps the user in the welcome flow.
+it("opens Antigravity setup within the welcome page", async () => {
+  using _now = setup();
+  const antigravity = ProviderDriverKind.make("antigravity");
+  const antigravityId = ProviderInstanceId.make("antigravity");
+  appAtomRegistry.set(
+    sessionAtom(primaryId),
+    AsyncResult.success(session([AuthOrchestrationOperateScope, AuthProvidersManageScope])),
+  );
+  appAtomRegistry.set(state.config as Atom.Writable<unknown>, {
+    cwd: "/workspace",
+    environment: { platform: { os: "darwin" } },
+    settings: {
+      providerInstances: { [antigravityId]: { driver: antigravity, enabled: true } },
+      projectSettingsOverrides: {},
+    },
+  });
+  const provider = {
+    ...readyClaude,
+    instanceId: antigravityId,
+    driver: antigravity,
+    installed: false,
+    status: "error",
+    auth: { status: "unknown" },
+    setup: { canAuthenticate: true, canInstall: true },
+  } satisfies ServerProvider;
+  const providers = state.providers as Atom.Writable<ReadonlyArray<ServerProvider>>;
+  appAtomRegistry.set(providers, [readyClaude, provider]);
+  await using screen = await mountWelcome();
+  await screen.getByRole("button", { name: "Set up: Antigravity CLI" }).click();
+  await expect.element(screen.getByRole("button", { name: "Install Antigravity" })).toBeVisible();
+
+  await act(async () => {
+    appAtomRegistry.set(providers, [
+      readyClaude,
+      { ...provider, installed: true, auth: { status: "unauthenticated" } },
+    ]);
+  });
+  await expect.element(screen.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Install Antigravity" }).query()).toBeNull();
+  await expect.element(screen.getByRole("heading", { name: "Welcome to Bottega" })).toBeVisible();
 });
 
 it("starts without importing with no scan and no usage-access write, even with the checkbox checked", async () => {

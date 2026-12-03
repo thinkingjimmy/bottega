@@ -13,7 +13,7 @@ import { observeResize } from "../../lib/observeResize";
 import { cn } from "../../lib/utils";
 
 const VEIL =
-  "linear-gradient(90deg, var(--background) 0, var(--background) 27.5rem, color-mix(in oklab, var(--background) 55%, transparent) 32.5rem, transparent 38.75rem)";
+  "linear-gradient(90deg, var(--background) var(--onboarding-veil-edge), color-mix(in oklab, var(--background) 55%, transparent) calc(var(--onboarding-veil-edge) + 5rem), transparent calc(var(--onboarding-veil-edge) + 11.25rem))";
 
 export function OnboardingScene({
   step,
@@ -61,7 +61,7 @@ export function OnboardingScene({
     // focus or scroll-into-view could scroll the scene and strand the header out of reach.
     <div
       data-onboarding-step={step}
-      className="relative isolate flex min-h-0 flex-1 flex-col overflow-clip bg-background"
+      className="relative isolate m-auto flex max-h-[47.5rem] min-h-0 w-full max-w-[75rem] flex-1 flex-col overflow-clip bg-background [--onboarding-veil-edge:27.5rem] data-[onboarding-step=projects]:[--onboarding-veil-edge:33.5rem]"
     >
       {/* The sky fades in once; its dots then drift slowly. A fixed grid of gaps sits on top. */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-30 overflow-hidden">
@@ -83,11 +83,11 @@ export function OnboardingScene({
       </div>
       <div className={cn("h-13 shrink-0", isElectron && "drag-region")} />
       {/* The column starts level with the preview window's top edge (6.5rem from the top). */}
-      <div className="relative z-10 flex min-h-0 flex-1 flex-col px-8 pt-13 pb-11 lg:pl-18">
+      <div className="relative z-10 flex min-h-0 w-full max-w-140 flex-1 flex-col overflow-y-auto px-8 pt-13 pb-11 lg:pl-18 [@media(max-height:40rem)]:pt-6 [@media(max-height:40rem)]:pb-6">
         <div
           key={step}
           className={cn(
-            "flex min-h-0 w-full flex-col motion-safe:transition-[opacity,translate] motion-safe:duration-500 motion-safe:ease-out motion-safe:starting:translate-y-3 motion-safe:starting:opacity-0",
+            "flex min-h-0 w-full flex-col motion-safe:transition-[opacity,translate] motion-safe:duration-500 motion-safe:ease-out motion-safe:starting:translate-y-3 motion-safe:starting:opacity-0 [@media(max-height:40rem)]:shrink-0",
             // bottega: The projects step holds two footer buttons side by side.
             step === "projects" ? "max-w-110" : "max-w-92",
           )}
