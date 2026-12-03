@@ -2019,9 +2019,7 @@ function ComposerPromptEditorTiptapInner(
         return selectionRangeRef.current;
       },
       captureAttachmentInsertion: () =>
-        editor
-          ? captureComposerAttachmentInsertion(editor, () => appliedDraftKeyRef.current)
-          : undefined,
+        editor ? captureComposerAttachmentInsertion(editor) : undefined,
       requestCitationComment: (request) => {
         citationRequestRef.current = request;
         if (!editor) return;
