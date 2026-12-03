@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The composer model session, provider option descriptors, and the trigger frame.
- * [OUTPUT]: Android's PC-style model directory, reasoning control, and speed and option footer.
+ * [OUTPUT]: Android's model directory with provider and Favorites tabs, reasoning, and model options.
  * [POS]: Presented over the Android composer in both window sizes.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -28,8 +28,6 @@ import { modelMatchesCatalogQuery } from "../../threads/thread-settings-sheet-st
 import { AndroidPickerOverlay, type AndroidPickerAnchor } from "./AndroidPickerOverlay";
 import { AndroidReasoningSlider } from "./AndroidReasoningSlider";
 
-const FAVORITES = "@favorites";
-
 export function AndroidModelDirectory(props: {
   readonly anchor?: AndroidPickerAnchor | undefined;
   readonly groups: ReadonlyArray<ProviderGroup>;
@@ -39,11 +37,12 @@ export function AndroidModelDirectory(props: {
   readonly reasoningLocked: boolean;
   readonly favoriteKeys: ReadonlySet<string>;
   readonly favoritesLoaded: boolean;
+  readonly favoritesOnly: boolean;
   readonly providerFilter: string | null;
   readonly query: string;
   readonly showLegacy: boolean;
   readonly hasLegacy: boolean;
-  readonly onProvider: (provider: string | null) => void;
+  readonly onSelectTab: (provider: string | null) => void;
   readonly onQuery: (query: string) => void;
   readonly onShowLegacy: (show: boolean) => void;
   readonly onSelect: (option: ModelOption) => void;
@@ -58,18 +57,18 @@ export function AndroidModelDirectory(props: {
   const models = props.groups.flatMap((group) =>
     group.models.filter((model) => !model.isHidden || isSelected(model)),
   );
-  const filter =
+  const activeTab =
     props.providerFilter ??
-    (models.some((model) => props.favoriteKeys.has(model.key))
-      ? FAVORITES
+    (props.favoritesOnly || models.some((model) => props.favoriteKeys.has(model.key))
+      ? null
       : (props.selected?.instanceId ?? props.groups[0]?.providerKey));
   const query = props.query.trim().toLowerCase();
   const listed = models.filter((model) => {
     if (query)
       return modelMatchesCatalogQuery({ model, providerLabel: model.providerLabel, query });
-    if (filter === FAVORITES) return props.favoriteKeys.has(model.key);
+    if (activeTab === null) return props.favoriteKeys.has(model.key);
     return (
-      model.providerKey === filter &&
+      model.providerKey === activeTab &&
       (props.showLegacy ||
         !model.isLegacy ||
         isSelected(model) ||
@@ -110,31 +109,31 @@ export function AndroidModelDirectory(props: {
             contentContainerClassName="items-center px-2 pb-1"
           >
             {[
-              { id: FAVORITES, label: gt`Favorites`, model: undefined },
+              { id: null, label: gt`Favorites`, model: undefined },
               ...props.groups.map((group) => ({
                 id: group.providerKey,
                 label: group.providerLabel,
                 model: group.models[0],
               })),
-            ].map((provider) => (
+            ].map((tab) => (
               <Pressable
-                key={provider.id}
+                key={tab.id ?? "tab:favorites"}
                 accessibilityRole="button"
-                accessibilityLabel={provider.label}
-                accessibilityState={{ selected: filter === provider.id }}
-                onPress={() => props.onProvider(provider.id)}
+                accessibilityLabel={tab.label}
+                accessibilityState={{ selected: activeTab === tab.id }}
+                onPress={() => props.onSelectTab(tab.id)}
                 className="size-[44px] items-center justify-center rounded-lg active:bg-subtle"
               >
                 <View
                   className={cn(
                     "size-[34px] items-center justify-center rounded-md",
-                    filter === provider.id && "bg-foreground/10",
+                    activeTab === tab.id && "bg-foreground/10",
                   )}
                 >
-                  {provider.model ? (
+                  {tab.model ? (
                     <ProviderIcon
-                      provider={provider.model.providerDriver}
-                      iconUrl={provider.model.providerIconUrl}
+                      provider={tab.model.providerDriver}
+                      iconUrl={tab.model.providerIconUrl}
                       size={20}
                     />
                   ) : (
@@ -207,11 +206,11 @@ export function AndroidModelDirectory(props: {
           )}
           ListEmptyComponent={
             <AppText className="px-3 py-4 text-sm text-foreground-muted">
-              {gt`No models found`}
+              {!query && activeTab === null ? gt`No favorite models` : gt`No models found`}
             </AppText>
           }
           ListFooterComponent={
-            !query && filter !== FAVORITES && props.hasLegacy ? (
+            !query && activeTab !== null && props.hasLegacy ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityState={{ expanded: props.showLegacy }}

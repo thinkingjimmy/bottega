@@ -1596,6 +1596,7 @@ export function ThreadSettingsPickerScreen(
   );
 }
 
+// bottega: The Favorites tab spans providers and has no provider ID for a workspace scan.
 function AndroidComposerDirectory(props: {
   readonly anchor?: AndroidPickerAnchor | undefined;
   readonly onClose: () => void;
@@ -1611,11 +1612,15 @@ function AndroidComposerDirectory(props: {
       reasoningLocked={session.promptTraits.ultrathinkInBodyText}
       favoriteKeys={session.favoriteKeys}
       favoritesLoaded={session.favoritesLoaded}
+      favoritesOnly={session.favoritesOnly}
       providerFilter={session.providerFilter}
       query={session.searchQuery}
       showLegacy={session.showLegacy}
       hasLegacy={session.hasLegacyModels}
-      onProvider={session.setProviderFilter}
+      onSelectTab={(provider) => {
+        session.setProviderFilter(provider);
+        session.setFavoritesOnly(provider === null);
+      }}
       onQuery={session.setSearchQuery}
       onShowLegacy={session.setShowLegacy}
       onSelect={session.pressModel}
