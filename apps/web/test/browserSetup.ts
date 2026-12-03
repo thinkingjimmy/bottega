@@ -22,5 +22,12 @@ beforeEach(async () => {
   await commands.resetPointer();
 });
 
+// Files in a shard share one browser origin, so a store rehydrating at module load
+// inherits whatever an earlier file persisted (composer drafts flush their debounced
+// writes on unload). Setup evaluates before the test file's imports, so clearing
+// here empties storage before any store of this file rehydrates.
+window.localStorage.clear();
+window.sessionStorage.clear();
+
 // The app initializes GT at startup; components using its hooks need the same here.
 initializeI18n(() => {});
