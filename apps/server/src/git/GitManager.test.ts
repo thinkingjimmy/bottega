@@ -8804,7 +8804,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
       );
       yield* runGit(repoDir, ["worktree", "add", worktreePath, "feature/pr-switched"]);
       const gate = {
-        // The reused worktree's upstream read, after T3 found which branch it holds.
+        // The reused worktree's upstream read, after Bottega found which branch it holds.
         matches: (args: ReadonlyArray<string>) => args.join(" ").endsWith("@{upstream}^{commit}"),
         reached: yield* Deferred.make<void>(),
         release: yield* Deferred.make<void>(),

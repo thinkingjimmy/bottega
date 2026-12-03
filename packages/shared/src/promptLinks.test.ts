@@ -156,7 +156,7 @@ describe("link round trips", () => {
   });
 
   it("normalizes a trailing slash on hosted new-thread prompt links", () => {
-    expect(promptLinkAppPath("https://app.t3.codes/new/?prompt=hi")).toBe("/new?prompt=hi");
+    expect(promptLinkAppPath("https://app.getbottega.app/new/?prompt=hi")).toBe("/new?prompt=hi");
   });
 
   it("maps links in browsers without URL.canParse, such as Safari before 17", () => {
