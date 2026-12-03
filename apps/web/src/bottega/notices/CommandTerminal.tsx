@@ -1,7 +1,7 @@
 /**
  * [INPUT]: terminalEnvironment open/write/close, useThreadRunningTerminalIds, ThreadTerminalDrawer's TerminalViewport, NoticeCommand-style copy.
- * [OUTPUT]: CommandTerminal — one setup command shown as a line with Copy and Run; Run opens the shell and shows the live output below.
- * [POS]: apps/web/src/bottega/notices' way to run an install or sign-in command. WelcomePage's agent rows and ProviderRepairSection use it.
+ * [OUTPUT]: CommandTerminal — one setup command shown as a line with Copy and Run; Run opens the shell and shows the live output below, with Stop while it runs.
+ * [POS]: apps/web/src/bottega/notices' way to run an install or sign-in command. Onboarding's AgentSetupDialog and ProviderRepairSection use it.
  * [PROTOCOL]: Update this header when making changes.
  */
 import {
@@ -152,6 +152,14 @@ export function CommandTerminal({
       }
     }, UNOBSERVED_AFTER_MS);
   };
+  // Ctrl-C ends the command and keeps the shell, so Run can start it again.
+  const stop = () => {
+    if (!readEnvironmentScope(environmentId, AuthTerminalOperateScope)) return;
+    void writeTerminal({
+      environmentId,
+      input: { threadId: SETUP_THREAD_ID, terminalId, data: "\u0003" },
+    });
+  };
   const close = () => {
     endShell();
     setOpened(false);
@@ -188,10 +196,17 @@ export function CommandTerminal({
           </TooltipPopup>
         </Tooltip>
         {shown === "running" || shown === "starting" ? (
-          <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
-            <Spinner className="size-3" />
-            {gt("Running…")}
-          </span>
+          <>
+            <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+              <Spinner className="size-3" />
+              {gt("Running…")}
+            </span>
+            {shown === "running" ? (
+              <Button size="xs" variant="outline" onClick={stop}>
+                {gt("Stop", { $context: "verb, stops a running setup command" })}
+              </Button>
+            ) : null}
+          </>
         ) : shown === "unobserved" ? (
           <Button size="xs" variant="outline" onClick={() => handleFinished()}>
             {gt("Check again")}

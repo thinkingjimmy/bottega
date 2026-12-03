@@ -56,6 +56,7 @@ const state = vi.hoisted(() => ({
   writeTerminal: vi.fn(),
   closeTerminal: vi.fn(),
   showOnboardingPhone: false,
+  connectionPhase: "connected" as string,
   hideHistoryImport: false,
 }));
 
@@ -119,6 +120,7 @@ vi.mock(import("../../state/environments"), async (original) => ({
     environments: [{ environmentId: "primary", label: "primary" }],
   })) as never,
   usePrimaryEnvironmentId: (() => "primary") as never,
+  useEnvironment: (() => ({ connection: { phase: state.connectionPhase } })) as never,
 }));
 vi.mock(import("../../state/server"), async (original) => {
   const actual = await original();
@@ -389,6 +391,7 @@ function setup() {
   state.waitForProject.mockReset().mockImplementation(waitForRecordedProject);
   state.cloud = false;
   state.showOnboardingPhone = false;
+  state.connectionPhase = "connected";
   state.hideHistoryImport = false;
   state.auth = { isLoaded: true, isSignedIn: false, userId: null };
   state.linkState = Atom.make<EnvironmentCloudLinkStateResult | null>(null).pipe(Atom.keepAlive);
@@ -455,7 +458,11 @@ it("opens Antigravity setup within the welcome page", async () => {
   });
   await expect.element(screen.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   expect(screen.getByRole("button", { name: "Install Antigravity" }).query()).toBeNull();
-  await expect.element(screen.getByRole("heading", { name: "Welcome to Bottega" })).toBeVisible();
+  // The setup is a dialog over the welcome page, not a trip to Settings.
+  await expect
+    .element(screen.getByRole("dialog", { name: "Set up Antigravity CLI" }))
+    .toBeVisible();
+  expect(pageText()).toContain("Welcome to Bottega");
 });
 
 it("starts without importing with no scan and no usage-access write, even with the checkbox checked", async () => {
@@ -545,19 +552,18 @@ it("finishes setup without landing when the imported project never reaches the c
 
   await click("Import 1 project and start");
   await vi.waitFor(() => expect(state.completeOnboarding).toHaveBeenCalledOnce());
-  // A failed completion hands the step back instead of leaving it importing.
-  await vi.waitFor(() => expect(button("Import 1 project and start").disabled).toBe(false));
+  // A failed save stays on the page with what came in, and saves again from there.
+  await vi.waitFor(() => expect(pageText()).toContain("Almost there"));
+  expect(pageText()).toContain("1 project imported");
+  expect(pageText()).toContain("Didn't finish");
   expect(state.onDone).not.toHaveBeenCalled();
 
-  await click("Import 1 project and start");
+  await click("Try again");
   await vi.waitFor(() => expect(state.onDone).toHaveBeenCalledOnce());
   expect(state.onDone).toHaveBeenCalledWith(undefined, false);
-  // The retry skips the project it already imported, but still counts its thread.
-  await vi.waitFor(() =>
-    expect(toastAdd).toHaveBeenCalledWith(
-      expect.objectContaining({ type: "success", title: "Imported 1 thread" }),
-    ),
-  );
+  expect(state.completeOnboarding).toHaveBeenCalledTimes(2);
+  expect(state.createProject).toHaveBeenCalledOnce();
+  expect(toastAdd).not.toHaveBeenCalled();
 });
 
 it("waits for a ready agent to continue, and Continue without an agent still imports", async () => {
@@ -649,7 +655,7 @@ it("gives projects a later scan finds the default, unless the main box was unche
 
   await act(async () => headerCheckbox().click());
   await findProject("/projects/fourth");
-  await vi.waitFor(() => expect(button("Start").disabled).toBe(false));
+  await vi.waitFor(() => expect(button("Start without importing").disabled).toBe(false));
 });
 
 it("keeps the project choice across a visit to Settings until setup finishes", async () => {
@@ -658,14 +664,14 @@ it("keeps the project choice across a visit to Settings until setup finishes", a
     await using _first = await mountWelcome();
     await toProjects();
     await act(async () => headerCheckbox().click());
-    await vi.waitFor(() => expect(button("Start").disabled).toBe(false));
+    await vi.waitFor(() => expect(button("Start without importing").disabled).toBe(false));
   }
   // Coming back from Settings mounts the page again.
   {
     await using _second = await mountWelcome();
     await toProjects();
-    expect(button("Start").disabled).toBe(false);
-    await click("Start");
+    expect(button("Start without importing").disabled).toBe(false);
+    await click("Start without importing");
     await vi.waitFor(() => expect(state.onDone).toHaveBeenCalledOnce());
     expect(state.createProject).not.toHaveBeenCalled();
   }
@@ -677,9 +683,9 @@ it("keeps the project choice across a visit to Settings until setup finishes", a
 it("stays busy while setup saves after an import with nothing to open", async () => {
   using _now = setup();
   appAtomRegistry.set(candidatesAtom(), [candidate("/projects/first")]);
-  state.importThreads.mockResolvedValue(AsyncResult.success({ importedCount: 0, skippedCount: 1 }));
   const saved = deferred<void>();
   state.completeOnboarding.mockImplementationOnce(() => saved.promise);
+  state.waitForProject.mockRejectedValue(new Error("The project did not appear."));
   await using _screen = await mountWelcome();
   await toProjects();
 
@@ -690,6 +696,30 @@ it("stays busy while setup saves after an import with nothing to open", async ()
     saved.resolve();
     await saved.promise;
   });
+  await vi.waitFor(() => expect(state.onDone).toHaveBeenCalledOnce());
+  expect(state.createProject).toHaveBeenCalledOnce();
+});
+
+it("shows what did not come in before opening Bottega, and can import it again", async () => {
+  using _now = setup();
+  appAtomRegistry.set(candidatesAtom(), [candidate("/projects/first")]);
+  state.importThreads.mockResolvedValueOnce(
+    AsyncResult.success({ importedCount: 1, skippedCount: 2 }),
+  );
+  await using _screen = await mountWelcome();
+  await toProjects();
+
+  await click("Import 1 project and start");
+  await vi.waitFor(() => expect(pageText()).toContain("2 threads were not imported"));
+  expect(state.completeOnboarding).not.toHaveBeenCalled();
+  await click("Details");
+  await vi.waitFor(() =>
+    expect(pageText()).toContain("2 threads could not be read from the agent's history."),
+  );
+
+  await click("Try again");
+  await vi.waitFor(() => expect(state.importThreads).toHaveBeenCalledTimes(2));
+  // Everything came in on the second run, so setup finishes and opens Bottega.
   await vi.waitFor(() => expect(state.onDone).toHaveBeenCalledOnce());
   expect(state.createProject).toHaveBeenCalledOnce();
 });
@@ -767,7 +797,7 @@ it("keeps saved picks when Start comes before the project list loads", async () 
   await using _screen = await mountWelcome();
 
   await toProjects();
-  await click("Start");
+  await click("Start without importing");
   await vi.waitFor(() => expect(state.onDone).toHaveBeenCalledOnce());
   // An import a quit cut short is still checked on the next visit.
   expect(localStorage.getItem(welcomeImportSelectionKey(primaryId))).toBe(saved);
@@ -786,13 +816,30 @@ it("offers Update for a signed-in agent whose version is broken, and keeps Start
       },
     },
   ]);
-  await using _screen = await mountWelcome();
-  await vi.waitFor(() => expect(pageText()).toContain("Update Claude Code to 2.0 or later."));
-  const update = [...document.querySelectorAll("a")].find(
-    (element) => element.textContent?.trim() === "Update",
+  appAtomRegistry.set(
+    sessionAtom(primaryId),
+    AsyncResult.success(session([AuthOrchestrationOperateScope, AuthTerminalOperateScope])),
   );
-  expect(update?.getAttribute("href")).toContain("/settings/providers");
+  appAtomRegistry.set(state.config as Atom.Writable<unknown>, {
+    cwd: "/Users/dev",
+    environment: { platform: { os: "darwin" } },
+    keybindings: [],
+    settings: { providerInstances: {}, projectSettingsOverrides: {} },
+  });
+  await using screen = await mountWelcome();
+  await vi.waitFor(() => button("Update"));
+  const update = button("Update");
+  expect(update.getAttribute("aria-label")).toMatch(/^Update: /);
+  expect(update.getAttribute("aria-description")).toBe(
+    "Update needed. Update Claude Code to 2.0 or later.",
+  );
   expect(button("Continue").disabled).toBe(true);
+
+  // Updating stays in setup: the dialog installs the latest version in a terminal.
+  await act(async () => update.click());
+  await expect.element(screen.getByRole("dialog", { name: /^Update / })).toBeVisible();
+  expect(document.querySelector('a[href*="/settings"]')).toBeNull();
+  await vi.waitFor(() => expect(button("Run").disabled).toBe(false));
 });
 
 it("checks an agent again once its install command finishes in the setup terminal", async () => {
@@ -851,7 +898,7 @@ it("keeps an import opt-out on the page when storage cannot save it", async () =
   });
   await act(async () => headerCheckbox().click());
 
-  await click("Start");
+  await click("Start without importing");
   await vi.waitFor(() => expect(state.onDone).toHaveBeenCalledOnce());
   expect(state.createProject).not.toHaveBeenCalled();
 });
@@ -901,7 +948,7 @@ it("starts without importing when this connection cannot import projects", async
   expect(pageText()).toContain(permissionMessage);
   expect(document.querySelectorAll('[role="checkbox"]')).toHaveLength(1);
 
-  await click("Start");
+  await click("Start without importing");
   await vi.waitFor(() => expect(state.onDone).toHaveBeenCalledOnce());
   expect(state.createProject).not.toHaveBeenCalled();
 });
@@ -967,4 +1014,17 @@ it("says the phone is set up only once this computer is shared with the signed-i
   await share({ status: "reachable", checkedAt, readyConnections: 4, protocol: "quic" });
   await vi.waitFor(() => expect(pageText()).toContain("Your phone can reach this computer."));
   expect(pageText()).not.toContain("Check Bottega Connect");
+});
+
+it("keeps the agent list, dimmed and paused, while the connection comes back", async () => {
+  using _now = setup();
+  state.connectionPhase = "reconnecting";
+  appAtomRegistry.set(state.providers as Atom.Writable<ReadonlyArray<ServerProvider>>, [
+    { ...readyClaude, installed: false, status: "error", auth: { status: "unknown" } },
+  ]);
+  await using _screen = await mountWelcome();
+  await vi.waitFor(() => expect(pageText()).toContain("Reconnecting to this computer…"));
+  expect(pageText()).toContain("Nothing you chose is lost");
+  expect(button("Install").disabled).toBe(true);
+  expect(button("Install").closest("[inert]")).not.toBeNull();
 });
