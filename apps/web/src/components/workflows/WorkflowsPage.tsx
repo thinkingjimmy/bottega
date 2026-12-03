@@ -351,7 +351,7 @@ export function WorkflowsPage() {
                     keybindings,
                     "rightPanel.toggle",
                   )}
-                  rightPanelUnavailableLabel={gt("Select a run first")}
+                  rightPanelUnavailableLabel={gt`Select a run first`}
                   onToggleTerminal={() => undefined}
                   onToggleRightPanel={toggleRunPanel}
                 />
