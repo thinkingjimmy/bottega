@@ -1,0 +1,212 @@
+/**
+ * [INPUT]: Uses the preview palette and typography tokens from ../tokens.css.
+ * [OUTPUT]: Styles elapsed work, Canvas attachments and their press cue, replies, and streaming status.
+ * [POS]: Shared transcript presentation for the thread workspace and phone mirror.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+/* ── 计时头：标签在前，箭头紧随其后，下缘一条全宽发丝线 ────────────
+ * 抄自 chat/transcript 的 WorkedForRow：`w-full border-b pb-2` +
+ * `Marker`（14px 弱对比一行）+ 尾随的 `ChevronRight`，展开时旋 90°。
+ * 那条线不是装饰，它说的是「过程到此为止，下面是结论」。
+ * 箭头不推到行尾：推过去，标签与它之间会裂开一片空白，整行读成两栏表格。
+ * ────────────────────────────────────────────────────────── */
+.turn {
+  width: 100%;
+}
+.worked {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 0 0 8px;
+  border: 0;
+  border-bottom: 1px solid var(--app-border);
+  background: transparent;
+  color: var(--app-muted-fg);
+  font-size: 14px;
+  text-align: left;
+  transition: color 120ms ease;
+}
+button.worked {
+  cursor: pointer;
+}
+button.worked:hover {
+  color: var(--app-fg);
+}
+.worked-caret {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  transition: transform 160ms ease;
+}
+.worked-caret.on {
+  transform: rotate(90deg);
+}
+/* 痕迹不额外缩进：行首那格图标槽已经把「我是过程」说清楚了，
+   再加一段左padding 就成了第二种说法。 */
+.turn-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 16px;
+  font-size: 14px;
+  color: var(--app-muted-fg);
+}
+.trace {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 1.5;
+}
+.trace .mark {
+  margin-top: 3px;
+}
+
+.transcript-artifact {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  background: var(--app-bg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+  color: var(--app-fg);
+  font-size: 14px;
+  font-weight: 550;
+  text-align: start;
+}
+
+.transcript-artifact svg {
+  flex: none;
+  color: var(--app-muted-fg);
+}
+
+.transcript-artifact span {
+  overflow-wrap: anywhere;
+}
+
+button.transcript-artifact {
+  cursor: pointer;
+}
+
+button.transcript-artifact:hover {
+  background: var(--app-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scene-body[data-artifact-phase="intro"] .win-main button.transcript-artifact {
+    --press-background: var(--app-bg);
+
+    animation: preview-press 180ms cubic-bezier(0.4, 0, 0.2, 1)
+      calc(var(--workspace-spread) + 180ms);
+  }
+}
+
+.artifact-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-inline-start: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--app-info-fg);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.artifact-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+.artifact-feedback {
+  margin-block-start: 10px;
+}
+
+.chat code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--app-accent);
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+}
+
+.reply {
+  font-size: 14px;
+  line-height: 1.62;
+}
+.reply ul {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.reply li {
+  position: relative;
+  padding-left: 18px;
+}
+.reply li::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 10px;
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--app-muted-fg);
+}
+
+/* ── 流式状态行：orb + 扫光文字 ────────────────────────────────────
+ * 抄自 ai-elements 的 ThinkingShimmer / Shimmer：orb 与工具图标同槽同号
+ * （16px 槽里 14px 字形），文字是 text-transparent + background-clip 的
+ * 扫动渐变，两端同色故瓦片接缝无痕。
+ * 恒为一行：它表达的是「此刻在做什么」这一瞬态事实，占多少高度不该由
+ * 内容长度决定，否则每换一个工具整条流就抖一次。
+ * ────────────────────────────────────────────────────────── */
+@keyframes bt-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+.shimmer-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 0;
+}
+.shimmer {
+  display: inline-block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  user-select: none;
+  background-image: linear-gradient(
+    90deg,
+    var(--app-muted-fg) 40%,
+    var(--app-fg) 50%,
+    var(--app-muted-fg) 60%
+  );
+  background-size: 200% 100%;
+  background-repeat: repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: bt-shimmer 2s linear infinite;
+}

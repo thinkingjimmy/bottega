@@ -1,0 +1,22 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.getbottega.mobile",
+      "sha256_cert_fingerprints": [
+        "0E:AC:7C:EA:34:AA:F5:DA:31:19:E3:E7:37:E5:9B:30:F5:24:DF:7A:54:9C:7A:90:B8:B9:F2:A4:F4:55:27:7D"
+      ]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.getbottega.mobile.dev",
+      "sha256_cert_fingerprints": [
+        "64:B2:21:C4:02:50:70:2F:B5:01:08:0A:9F:4D:5C:25:85:61:4A:50:F9:F9:F8:2A:98:4D:1C:00:2A:A7:3A:15"
+      ]
+    }
+  }
+]

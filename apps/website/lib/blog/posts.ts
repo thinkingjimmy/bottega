@@ -1,0 +1,144 @@
+/**
+ * [INPUT]: Uses node:fs, node:path, and localized MDX files under content/blog/<slug>/<locale>.mdx.
+ * [OUTPUT]: Exports BlogPost, BlogHeading, getBlogSlugs, readBlogPost, and readBlogPosts.
+ * [POS]: Build-time MDX blog content loader and heading/frontmatter extractor.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Locale } from "../i18n/locale";
+
+export type BlogHeading = {
+  id: string;
+  label: string;
+};
+
+export type BlogPostMeta = {
+  slug: string;
+  title: string;
+  description: string;
+  date: string;
+  category: string;
+  author: string;
+  readingTime: string;
+};
+
+export type BlogPost = BlogPostMeta & {
+  body: string;
+  headings: BlogHeading[];
+};
+
+function blogRoot() {
+  return join(process.cwd(), "content", "blog");
+}
+
+function stripQuotes(value: string): string {
+  const trimmed = value.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1);
+  }
+  return trimmed;
+}
+
+function parseFrontmatter(raw: string): { fields: Record<string, string>; body: string } {
+  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+  if (!match) return { fields: {}, body: raw.trim() };
+
+  const fields: Record<string, string> = {};
+  for (const line of match[1].split(/\r?\n/)) {
+    const colon = line.indexOf(":");
+    if (colon <= 0) continue;
+    const key = line.slice(0, colon).trim();
+    const value = stripQuotes(line.slice(colon + 1));
+    if (key) fields[key] = value;
+  }
+  return { fields, body: match[2].trim() };
+}
+
+function extractHeadings(body: string): BlogHeading[] {
+  const headings: BlogHeading[] = [];
+  let fence: string | null = null;
+
+  for (const line of body.split(/\r?\n/)) {
+    const marker = line.match(/^\s*(`{3,}|~{3,})/);
+    if (fence) {
+      if (
+        marker &&
+        marker[1][0] === fence[0] &&
+        marker[1].length >= fence.length &&
+        !line.slice(marker[0].length).trim()
+      ) {
+        fence = null;
+      }
+      continue;
+    }
+    if (marker) {
+      fence = marker[1];
+      continue;
+    }
+    const heading = line.match(/^##\s+(.+)$/);
+    if (!heading) continue;
+    const label = heading[1]
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+      .replace(/[`*_~]/g, "")
+      .trim();
+    if (!label) continue;
+    headings.push({ id: `section-${headings.length + 1}`, label });
+  }
+  return headings;
+}
+
+export function getBlogSlugs(): string[] {
+  const root = blogRoot();
+  if (!existsSync(root)) return [];
+  return readdirSync(root, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && existsSync(join(root, entry.name, "en.mdx")))
+    .map((entry) => entry.name)
+    .sort();
+}
+
+export function readBlogPost(locale: Locale, slug: string): BlogPost | null {
+  const dir = join(blogRoot(), slug);
+  const localizedFile = join(dir, `${locale}.mdx`);
+  const fallbackFile = join(dir, "en.mdx");
+  const file = existsSync(localizedFile)
+    ? localizedFile
+    : existsSync(fallbackFile)
+      ? fallbackFile
+      : null;
+  if (!file) return null;
+
+  const raw = readFileSync(file, "utf8");
+  const { fields, body } = parseFrontmatter(raw);
+  return {
+    slug,
+    title: fields.title ?? slug,
+    description: fields.description ?? "",
+    date: fields.date ?? "",
+    category: fields.category ?? "",
+    author: fields.author ?? "Bottega",
+    readingTime: fields.readingTime ?? "",
+    body,
+    headings: extractHeadings(body),
+  };
+}
+
+export function readBlogPosts(locale: Locale): BlogPostMeta[] {
+  return getBlogSlugs()
+    .map((slug) => readBlogPost(locale, slug))
+    .filter((post): post is BlogPost => post !== null)
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map(({ slug, title, description, date, category, author, readingTime }) => ({
+      slug,
+      title,
+      description,
+      date,
+      category,
+      author,
+      readingTime,
+    }));
+}

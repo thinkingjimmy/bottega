@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "gallery",
+  "name": "Photo Gallery",
+  "description": "Collect project photos and captions.",
+  "entry": "index.html",
+  "tables": ["photos"],
+  "sdk": "1"
+}

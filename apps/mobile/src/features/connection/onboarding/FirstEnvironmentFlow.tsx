@@ -1,0 +1,138 @@
+/**
+ * [INPUT]: Saved environments, mobile preferences, and the setup screens.
+ * [OUTPUT]: FirstEnvironmentFlow, the full-window setup before the workspace.
+ * [POS]: Owns setup navigation and serializes changes to the first environment.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import { useAtomValue } from "@effect/atom-react";
+import { AsyncResult } from "effect/reactivity";
+import { useGT } from "gt-react-native";
+import { useEffect, useRef, useState } from "react";
+
+import { environmentCatalog } from "../../../connection/catalog";
+import { mobilePreferencesAtom, saveMobilePreferences } from "../../../state/preferences";
+import { useAtomCommand } from "../../../state/use-atom-command";
+import { useWorkspaceEnvironments } from "../../../state/workspace";
+import { suppressConnectOnboarding } from "../../cloud/connectOnboarding";
+import { hasCloudPublicConfig } from "../../cloud/publicConfig";
+import { FirstEnvironmentCloud } from "./FirstEnvironmentCloud";
+import { FirstEnvironmentManual, FirstEnvironmentScanner } from "./FirstEnvironmentPairing";
+import { FirstEnvironmentWelcome } from "./FirstEnvironmentScreen";
+import { FirstEnvironmentStatus } from "./FirstEnvironmentStatus";
+
+type Step = "welcome" | "scan" | "manual" | "cloud";
+
+export function FirstEnvironmentFlow() {
+  const gt = useGT();
+  const environment = useWorkspaceEnvironments()[0];
+  const preferences = useAtomValue(mobilePreferencesAtom);
+  const savePreferences = useAtomCommand(saveMobilePreferences, { reportFailure: false });
+  const remove = useAtomCommand(environmentCatalog.remove, { reportFailure: false });
+  const [steps, setSteps] = useState<ReadonlyArray<Step>>(() =>
+    environment ? ["welcome", environment.isRelayManaged ? "cloud" : "manual"] : ["welcome"],
+  );
+  const [draft, setDraft] = useState({ address: "", code: "" });
+  const [busy, setBusy] = useState(false);
+  const [setupError, setSetupError] = useState<string | null>(null);
+  const operation = useRef(false);
+  const step = steps.at(-1) ?? "welcome";
+  const cloudConfigured = hasCloudPublicConfig();
+  const pending =
+    AsyncResult.isSuccess(preferences) && preferences.value.firstEnvironmentPending === true;
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- this screen owns Connect discovery while first setup is mounted
+  useEffect(suppressConnectOnboarding, []);
+
+  const open = (next: Step) => {
+    setSetupError(null);
+    setSteps((previous) => [...previous, next]);
+  };
+
+  const runConnection = async (attempt: () => Promise<void>) => {
+    if (operation.current) return;
+    operation.current = true;
+    setBusy(true);
+    setSetupError(null);
+    const rememberPending = async () =>
+      pending || (await savePreferences({ firstEnvironmentPending: true }))._tag === "Success";
+    try {
+      const saved = await rememberPending();
+      if (saved) {
+        await attempt();
+      } else {
+        setSetupError(gt("Could not save connection setup. Try again."));
+      }
+    } catch {
+      setSetupError(gt("Could not connect"));
+    }
+    operation.current = false;
+    setBusy(false);
+  };
+
+  const cancelConnection = () => {
+    if (!environment) return;
+    void runConnection(async () => {
+      const result = await remove(environment.environmentId);
+      if (result._tag !== "Success") {
+        setSetupError(gt("Could not cancel the connection. Try again."));
+      }
+    });
+  };
+
+  const goBack = () => {
+    if (operation.current) return;
+    if (environment) {
+      cancelConnection();
+      return;
+    }
+    setSetupError(null);
+    setSteps((previous) => (previous.length > 1 ? previous.slice(0, -1) : previous));
+  };
+
+  if (cloudConfigured && (step === "cloud" || environment?.isRelayManaged)) {
+    return (
+      <FirstEnvironmentCloud
+        environment={environment}
+        busy={busy}
+        setupError={setupError}
+        onBack={goBack}
+        onCancelConnection={cancelConnection}
+        runConnection={runConnection}
+      />
+    );
+  }
+  if (environment) {
+    return (
+      <FirstEnvironmentStatus
+        environment={environment}
+        busy={busy}
+        setupError={setupError}
+        onCancel={cancelConnection}
+      />
+    );
+  }
+
+  const pairing = {
+    busy,
+    setupError,
+    onBack: goBack,
+    onManual: () => open("manual"),
+    runConnection,
+  };
+  switch (step) {
+    case "scan":
+      return <FirstEnvironmentScanner {...pairing} />;
+    case "manual":
+      return <FirstEnvironmentManual {...pairing} draft={draft} onChangeDraft={setDraft} />;
+    default:
+      return (
+        <FirstEnvironmentWelcome
+          cloudConfigured={cloudConfigured}
+          onCloud={() => open("cloud")}
+          onScan={() => open("scan")}
+          onManual={() => open("manual")}
+        />
+      );
+  }
+}

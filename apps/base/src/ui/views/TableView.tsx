@@ -1,0 +1,466 @@
+/**
+ * [INPUT]: Paged SQLite rows, TanStack Table and Virtual, typed cell editors, saved column widths, and live totals.
+ * [OUTPUT]: A virtual table with in-cell editing, grouped totals, and resizable, frozen leading columns.
+ * [POS]: Adapts the former Base table's rendering and resize behavior to server paging.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import { Fragment, useCallback, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import { getCoreRowModel, useReactTable } from "@tanstack/react-table";
+import { defaultRangeExtractor, useVirtualizer, type Range } from "@tanstack/react-virtual";
+import { ArrowDown, ArrowUp, Ellipsis, Pencil, Plus, Trash2 } from "lucide-react";
+import { Button } from "../../components/controls/button";
+import { SlimScroller } from "../../components/layout/slim-scroller";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../../components/overlays/dropdown-menu";
+import { useCoarsePointer } from "../../components/hooks/use-mobile";
+import { ColumnResizeHandle } from "./table/ColumnResizeHandle";
+import { baseCellText, type BaseColumn, type BaseRow } from "../../core/model/base-values";
+import { MoreRows, ReadError, useViewPages, type ViewProps } from "./common";
+import { deleteRows } from "../../data/mutations";
+import { FormDialog } from "../editors/FormDialog";
+import { TableCell } from "../editors/table/TableCell";
+import { editorKind, useCellEditing } from "../editors/table/useCellEditing";
+import { ColumnMenuItems, columnIcon, type ColumnActions } from "../chrome/ColumnMenu";
+import { useBaseText } from "../i18n/translate";
+import type { TableCalculation } from "../../core/model/views";
+import { groupRows } from "./table/groupRows";
+import { GroupSubtotal, TableSummary } from "./TableSummary";
+
+const rowHeight = 40;
+const rowsPerPage = 100;
+const maxFrozenWidth = 240;
+const selectionWidth = 36;
+const actionsWidth = 48;
+
+export function TableView(
+  props: ViewProps<"table"> & {
+    savingView: boolean;
+    refresh: () => Promise<number>;
+    columnActions: ColumnActions;
+    changeWidth: (column: string, width: number) => void;
+    changeCalculation: (column: string, value: TableCalculation | null) => void;
+  },
+) {
+  const t = useBaseText();
+  const caption = useId();
+  const errorId = useId();
+  const scroll = useRef<HTMLDivElement>(null);
+  const coarse = useCoarsePointer();
+  const [preview, setPreview] = useState<{ column: string; width: number } | null>(null);
+  const { table, view, writable, edit, remove, changeSort, savingView, columnActions } = props;
+  const [visiblePage, setVisiblePage] = useState(0);
+  const [selected, setSelected] = useState<Record<string, BaseRow>>({});
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const selectedRows = Object.values(selected);
+  const data = useViewPages(props, rowsPerPage, view.config.groupBy ? undefined : visiblePage);
+  const hidden = view.config.hiddenColumns;
+  const visible = useMemo(
+    () => table.columns.filter((column) => !column.hidden && !hidden?.includes(column.id)),
+    [table.columns, hidden],
+  );
+  const columns = useMemo(
+    () =>
+      visible.map((column) => ({
+        id: column.id,
+        accessorFn: (row: BaseRow) => row.values[column.id],
+      })),
+    [visible],
+  );
+  const editing = useCellEditing({
+    table,
+    rows: data.rows,
+    columns: visible,
+    revision: data.revision,
+    writable,
+    refresh: props.refresh,
+    viewport: scroll,
+  });
+  const original = editing.active?.row;
+  const originalIndex = editing.active?.index ?? 0;
+  const shown = useMemo(() => {
+    if (!original || data.rows.some(({ id }) => id === original.id)) return data.rows;
+    // Keep the draft addressable when another writer deletes the row or moves it out of the view.
+    const rows = [...data.rows];
+    rows.splice(originalIndex, 0, original);
+    return rows;
+  }, [data.rows, original, originalIndex]);
+  const groupField = view.config.groupBy
+    ? table.columns.find(({ id }) => id === view.config.groupBy)
+    : undefined;
+  const layout = useMemo(
+    () => (groupField && data.revision >= 0 ? groupRows(shown, groupField, data.more) : undefined),
+    [groupField, shown, data.more, data.revision],
+  );
+  const pinned = useMemo(
+    () => (original ? (layout ?? shown).findIndex(({ id }) => id === original.id) : -1),
+    [original, layout, shown],
+  );
+  const rangeExtractor = useCallback(
+    (range: Range) => {
+      const indexes = defaultRangeExtractor(range);
+      return pinned >= 0 && !indexes.includes(pinned)
+        ? [...indexes, pinned].sort((a, b) => a - b)
+        : indexes;
+    },
+    [pinned],
+  );
+  // oxlint-disable-next-line react/incompatible-library -- The TanStack row model is consumed within this component.
+  const grid = useReactTable({
+    data: shown,
+    columns,
+    getRowId: (row) => row.id,
+    getCoreRowModel: getCoreRowModel(),
+    manualPagination: true,
+    autoResetAll: false,
+  });
+  const rows = grid.getRowModel().rows;
+  const virtual = useVirtualizer({
+    count: layout?.length ?? rows.length,
+    getScrollElement: () => scroll.current,
+    estimateSize: () => rowHeight,
+    rangeExtractor,
+    getItemKey: (index) => layout?.[index]?.id ?? rows[index]?.id ?? index,
+    initialRect: { width: 320, height: 480 },
+    overscan: 8,
+    // This release of react-virtual may otherwise synchronously flush inside React's mounting effect.
+    useFlushSync: false,
+  });
+  const items = virtual.getVirtualItems();
+  const padEnd = Math.max(0, virtual.getTotalSize() - (items.at(-1)?.end ?? 0));
+  const colspan = Math.max(1, visible.length + (writable ? 2 : 0));
+  const widths = view.config.columnWidths;
+  const widthFor = (column: BaseColumn) => {
+    if (preview?.column === column.id) return preview.width;
+    if (widths && Object.hasOwn(widths, column.id)) return widths[column.id]!;
+    return column.type === "number" || column.type === "checkbox" ? 112 : 160;
+  };
+  const first = visible[0];
+  const firstWidth = first ? widthFor(first) : 0;
+  const freezeFirst = firstWidth > 0 && firstWidth <= maxFrozenWidth;
+  const leadingWidth = writable ? selectionWidth : 0;
+  const tableWidth = visible.reduce(
+    (total, column) => total + widthFor(column),
+    writable ? selectionWidth + actionsWidth : 0,
+  );
+  const sort = view.config.sort ?? [];
+  const colgroup = (
+    <colgroup>
+      {writable ? <col style={{ inlineSize: selectionWidth }} /> : null}
+      {visible.map((column) => (
+        <col key={column.id} style={{ inlineSize: widthFor(column) }} />
+      ))}
+      {writable ? <col style={{ inlineSize: actionsWidth }} /> : null}
+      {/* Extra viewport space belongs to this gutter so saved widths remain exact. */}
+      <col />
+    </colgroup>
+  );
+
+  return (
+    <>
+      {editing.active?.error && editorKind(editing.active) !== "fields" ? (
+        <div className="feedback error" role="alert" id={errorId}>
+          <span>
+            {editing.active.column.name} · {editing.active.error}
+          </span>
+          <Button type="button" size="sm" variant="ghost" onClick={editing.cancel}>
+            {t("cancel")}
+          </Button>
+        </div>
+      ) : null}
+      {writable && selectedRows.length ? (
+        <div className="flex flex-wrap items-center gap-2 px-3 py-2">
+          <Button type="button" size="sm" variant="outline" onClick={() => setConfirmDelete(true)}>
+            {t("deleteSelected", { count: selectedRows.length })}
+          </Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => setSelected({})}>
+            {t("clear")}
+          </Button>
+        </div>
+      ) : null}
+      <SlimScroller
+        ref={scroll}
+        className="table-viewport"
+        style={{ scrollPaddingInlineStart: leadingWidth + (freezeFirst ? firstWidth : 0) }}
+        role="region"
+        aria-labelledby={caption}
+        tabIndex={0}
+        onScroll={(event) => {
+          const index = Math.floor(event.currentTarget.scrollTop / rowHeight);
+          const item = layout?.[index];
+          if (!layout || item?.kind === "row")
+            setVisiblePage(Math.floor((item?.kind === "row" ? item.index : index) / rowsPerPage));
+        }}
+      >
+        {data.error ? <ReadError error={data.error} /> : null}
+        <div
+          className="table-content"
+          data-freeze-first={freezeFirst || undefined}
+          style={
+            {
+              inlineSize: tableWidth,
+              "--base-leading-width": `${leadingWidth}px`,
+            } as CSSProperties
+          }
+        >
+          <table className="data-table">
+            <caption id={caption} className="sr-only">
+              {table.name}
+            </caption>
+            {colgroup}
+            <thead>
+              <tr>
+                {writable ? (
+                  <th scope="col" data-pin="selection">
+                    <span className="sr-only">{t("selectRows")}</span>
+                  </th>
+                ) : null}
+                {visible.map((column) => {
+                  const { id, name } = column;
+                  const priority = sort.findIndex((item) => item.column === id);
+                  const direction = sort[priority]?.dir;
+                  const TypeIcon = columnIcon(column.type);
+                  const SortIcon = direction === "asc" ? ArrowUp : ArrowDown;
+                  return (
+                    <th
+                      key={id}
+                      data-pin={column === first ? "first" : undefined}
+                      scope="col"
+                      aria-sort={
+                        priority === 0
+                          ? direction === "asc"
+                            ? "ascending"
+                            : "descending"
+                          : undefined
+                      }
+                    >
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <button
+                            type="button"
+                            className="sort-column"
+                            aria-disabled={savingView || undefined}
+                            onPointerDown={(event) => {
+                              if (!event.shiftKey) return;
+                              // Shift-click keeps adding a secondary sort without opening the menu.
+                              event.preventDefault();
+                              changeSort(id, true);
+                            }}
+                          >
+                            <TypeIcon size={13} aria-hidden className="column-type" />
+                            <span>{name}</span>
+                            {direction ? <SortIcon size={13} aria-hidden /> : null}
+                            {sort.length > 1 && priority >= 0 ? (
+                              <small>{priority + 1}</small>
+                            ) : null}
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="w-auto min-w-44">
+                          <ColumnMenuItems column={column} actions={columnActions} />
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                      <ColumnResizeHandle
+                        label={t("resizeColumn", { column: name })}
+                        width={widthFor(column)}
+                        saving={savingView}
+                        preview={(width) =>
+                          setPreview(width === null ? null : { column: id, width })
+                        }
+                        commit={(width) => props.changeWidth(id, width)}
+                      />
+                    </th>
+                  );
+                })}
+                {writable ? (
+                  <th scope="col" className="add-column">
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label={t("addColumn")}
+                      onClick={columnActions.addColumn}
+                    >
+                      <Plus size={14} />
+                    </Button>
+                  </th>
+                ) : null}
+              </tr>
+            </thead>
+            <tbody>
+              {items.map(({ index: positionInGrid, start }, position) => {
+                const item = layout?.[positionInGrid];
+                const height = start - (items[position - 1]?.end ?? 0);
+                const gap =
+                  height > 0 ? (
+                    <tr aria-hidden className="table-gap">
+                      <td colSpan={colspan} style={{ height }} />
+                    </tr>
+                  ) : null;
+                if (groupField && item && item.kind !== "row") {
+                  const { group } = item;
+                  const label =
+                    group.option?.label ??
+                    (group.value === null
+                      ? t("unassigned")
+                      : baseCellText(groupField, group.value) ||
+                        String(group.value) ||
+                        t("statEmpty"));
+                  return (
+                    <Fragment key={item.id}>
+                      {gap}
+                      {item.kind === "group" ? (
+                        <tr className="table-group">
+                          <th scope="row" colSpan={colspan}>
+                            <span className="group-heading">
+                              <span>{label}</span>
+                              <small>{t("rows", { count: group.count })}</small>
+                            </span>
+                          </th>
+                        </tr>
+                      ) : (
+                        <GroupSubtotal
+                          table={table}
+                          view={view}
+                          revision={data.revision}
+                          columns={visible}
+                          rowActions={writable}
+                          group={{
+                            column: groupField.id,
+                            storage: group.storage,
+                            value: group.value,
+                          }}
+                          label={label}
+                        />
+                      )}
+                    </Fragment>
+                  );
+                }
+                const index = item?.kind === "row" ? item.index : positionInGrid;
+                const row = rows[index]?.original;
+                if (!row) return null;
+                const canEdit = writable && row.key !== null;
+                return (
+                  <Fragment key={row.id}>
+                    {gap}
+                    <tr data-row-id={row.id} className="data-row">
+                      {writable ? (
+                        <td data-pin="selection">
+                          <label className="row-selection">
+                            <input
+                              type="checkbox"
+                              aria-label={t("selectRow", { count: index + 1 })}
+                              checked={Object.hasOwn(selected, row.id)}
+                              disabled={!canEdit || !row.tableVersion}
+                              onChange={(event) => {
+                                const checked = event.target.checked;
+                                setSelected((previous) => {
+                                  if (checked) return { ...previous, [row.id]: row };
+                                  const next = { ...previous };
+                                  delete next[row.id];
+                                  return next;
+                                });
+                              }}
+                            />
+                          </label>
+                        </td>
+                      ) : null}
+                      {visible.map((column) => (
+                        <td
+                          key={column.id}
+                          data-column-id={column.id}
+                          data-pin={column === first ? "first" : undefined}
+                        >
+                          {canEdit && !column.generated ? (
+                            <TableCell
+                              cell={{ row, column, index }}
+                              editing={editing}
+                              coarse={coarse}
+                              openSheet={() => edit(row, column)}
+                              errorId={errorId}
+                            />
+                          ) : (
+                            <span className="cell-text">
+                              {baseCellText(column, row.values[column.id])}
+                            </span>
+                          )}
+                        </td>
+                      ))}
+                      {writable ? (
+                        <td>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                type="button"
+                                size="icon-sm"
+                                variant="ghost"
+                                aria-label={t("rowActions")}
+                                disabled={!canEdit}
+                              >
+                                <Ellipsis size={16} />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onSelect={() => edit(row)}>
+                                <Pencil size={14} />
+                                {t("editRow")}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onSelect={() => remove(row)}>
+                                <Trash2 size={14} />
+                                {t("deleteRow")}
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </td>
+                      ) : null}
+                    </tr>
+                  </Fragment>
+                );
+              })}
+              {padEnd > 0 ? (
+                <tr aria-hidden className="table-gap">
+                  <td colSpan={colspan} style={{ height: padEnd }} />
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+          {!data.busy && !data.error && !rows.length ? (
+            <p className="empty">{t("noRows")}</p>
+          ) : null}
+          {data.more ? <MoreRows loading={data.busy} onMore={data.loadMore} /> : null}
+          {/* Read the first page before sending a full-table calculation to the same SQLite worker. */}
+          {visible.length > 0 && data.revision >= 0 ? (
+            <TableSummary
+              table={table}
+              view={view}
+              revision={data.revision}
+              columns={visible}
+              colgroup={colgroup}
+              rowActions={writable}
+              saving={savingView}
+              onChange={props.changeCalculation}
+            />
+          ) : null}
+        </div>
+      </SlimScroller>
+      {writable && confirmDelete ? (
+        <FormDialog
+          title={t("deleteSelected", { count: selectedRows.length })}
+          description={t("deleteRowsDescription")}
+          submitLabel={t("deleteAction")}
+          onClose={() => setConfirmDelete(false)}
+          onSave={async () => {
+            await deleteRows(table, selectedRows);
+            setSelected({});
+            await props.refresh();
+          }}
+        >
+          <></>
+        </FormDialog>
+      ) : null}
+    </>
+  );
+}

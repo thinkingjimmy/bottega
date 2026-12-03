@@ -1,0 +1,151 @@
+<!doctype html>
+<!--
+[INPUT]: The injected SDK and the contacts table.
+[OUTPUT]: Contacts controls, in-page removal confirmation, and data display.
+[POS]: Standalone Create App starter.
+[PROTOCOL]: Update this header when making changes.
+-->
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Contacts</title>
+  <style>
+    body {
+      margin: var(--space-5);
+      background: var(--bg);
+      color: var(--fg);
+      font: var(--text-md) var(--font-sans);
+    }
+    form {
+      display: grid;
+      gap: var(--space-2);
+      max-width: 28rem;
+      margin-block: var(--space-4);
+    }
+    input,
+    button,
+    select,
+    textarea {
+      box-sizing: border-box;
+      max-width: 100%;
+      padding: var(--space-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font: inherit;
+    }
+    button {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+    dialog:modal {
+      max-inline-size: calc(100% - var(--space-5));
+      padding: var(--space-4);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      color: var(--fg);
+      overscroll-behavior: contain;
+    }
+    dialog::backdrop {
+      background: rgb(0 0 0 / 40%);
+      overflow: hidden;
+    }
+    dialog form {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      margin-block-end: 0;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+      gap: var(--space-3);
+    }
+    article,
+    figure {
+      margin: var(--space-2) 0;
+      padding: var(--space-3);
+      background: var(--bg-subtle);
+    }
+    img {
+      display: block;
+      width: 100%;
+      border-radius: var(--radius-sm);
+    }
+  </style>
+  <main>
+    <h1>Contacts</h1>
+    <form id="contact-form">
+      <label for="name">Name</label><input id="name" required /><button id="save">
+        Save contact
+      </button>
+    </form>
+    <ul id="rows"></ul>
+  </main>
+  <dialog id="removal" aria-labelledby="removal-title">
+    <h2 id="removal-title">Remove contact?</h2>
+    <form method="dialog">
+      <button value="cancel" autofocus>Cancel</button>
+      <button value="remove">Remove</button>
+    </form>
+  </dialog>
+  <script type="module">
+    const app = window.bottega;
+    await app.init();
+    const field = document.querySelector("#name");
+    const confirmation = document.querySelector("#removal");
+    const confirmationTitle = document.querySelector("#removal-title");
+    let editing = null;
+    let removing = null;
+    async function render() {
+      const { rows } = await app.db.query("SELECT id, name FROM contacts ORDER BY name");
+      const list = document.querySelector("#rows");
+      list.replaceChildren();
+      for (const { id, name } of rows) {
+        const item = document.createElement("li");
+        const edit = document.createElement("button");
+        const remove = document.createElement("button");
+        edit.textContent = "Edit";
+        edit.onclick = () => {
+          editing = id;
+          field.value = name;
+          field.focus();
+        };
+        remove.textContent = "Remove";
+        remove.onclick = () => {
+          removing = id;
+          confirmationTitle.textContent = `Remove ${name}?`;
+          confirmation.showModal();
+        };
+        item.append(name + " ", edit, " ", remove);
+        list.append(item);
+      }
+      if (rows.length === 0) list.textContent = "Add your first contact.";
+    }
+    confirmation.onclose = async () => {
+      const id = removing;
+      const confirmed = confirmation.returnValue === "remove";
+      confirmation.returnValue = "";
+      removing = null;
+      if (!confirmed || id === null) return;
+      await app.db.exec("DELETE FROM contacts WHERE id = ?", [id]);
+      if (editing === id) {
+        editing = null;
+        field.value = "";
+      }
+      await render();
+    };
+    document.querySelector("#contact-form").onsubmit = async (event) => {
+      event.preventDefault();
+      const name = field.value.trim();
+      if (!name) return;
+      if (editing === null) await app.db.exec("INSERT INTO contacts (name) VALUES (?)", [name]);
+      else await app.db.exec("UPDATE contacts SET name = ? WHERE id = ?", [name, editing]);
+      editing = null;
+      field.value = "";
+      await render();
+    };
+    app.db.subscribe(["contacts"], render);
+    await render();
+  </script>
+</html>

@@ -1,0 +1,221 @@
+/**
+ * [INPUT]: The injected SDK context and the project database catalog.
+ * [OUTPUT]: The live Base workspace with table, view, and record navigation on every host.
+ * [POS]: The common entry used by all three AppFrame surfaces.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import { useEffect, useState, useSyncExternalStore } from "react";
+import {
+  baseTargetFromRoute,
+  baseTargetRoute,
+  maxBaseRouteLength,
+} from "@t3tools/contracts/baseRoutes";
+import { RecordTarget } from "./records/RecordTarget";
+import { ChevronLeft, Table2 } from "lucide-react";
+import { Button } from "../components/controls/button";
+import { Spinner } from "../components/feedback/spinner";
+import { TooltipProvider } from "../components/overlays/tooltip";
+import { tableHasPrimaryKey } from "../data/catalog";
+import { useCatalog } from "../data/live";
+import { sdk } from "../data/sdk";
+import { TableList, TableSwitcher } from "./chrome/TablePicker";
+import { CsvDialog } from "./editors/table/CsvDialog";
+import { CreateTableDialog, StructureDialog } from "./editors/table/TableDialogs";
+import type { StructureAction } from "../data/schema/structure";
+import { baseLocale, translations, useBaseText } from "./i18n/translate";
+import { ReadError } from "./views/common";
+import { Workbench } from "./Workbench";
+
+type Structure = { action: StructureAction; column?: string | undefined };
+
+const narrowTouch = "(max-width: 640px) and (pointer: coarse)";
+function subscribeToNarrowTouch(notify: () => void) {
+  const media = window.matchMedia(narrowTouch);
+  media.addEventListener("change", notify);
+  return () => media.removeEventListener("change", notify);
+}
+
+export function BaseApp() {
+  const t = useBaseText();
+  const [dialog, setDialog] = useState<"create" | "import" | Structure>();
+  const [target, setTarget] = useState(() => baseTargetFromRoute(sdk.context.route));
+  const [canWrite, setCanWrite] = useState(sdk.context.canWrite);
+  const [theme, setTheme] = useState(sdk.context.theme);
+  const catalog = useCatalog();
+  const usesTablePages = useSyncExternalStore(
+    subscribeToNarrowTouch,
+    () => window.matchMedia(narrowTouch).matches,
+  );
+  const showsTableList = usesTablePages && target.table === undefined;
+  const active =
+    catalog.tables?.find(({ name }) => name === target.table) ??
+    catalog.tables?.find(({ name }) => name.toLowerCase() === target.table?.toLowerCase()) ??
+    (showsTableList || target.record ? undefined : catalog.tables?.[0]);
+
+  const activeName = active?.name;
+  const view = activeName?.toLowerCase() === target.table?.toLowerCase() ? target.view : undefined;
+  const route = activeName
+    ? baseTargetRoute({
+        table: activeName,
+        ...(view ? { view } : {}),
+        ...(target.record ? { record: target.record } : {}),
+      })
+    : target.record
+      ? baseTargetRoute(target)
+      : "";
+  const ready = catalog.tables !== undefined;
+  useEffect(() => {
+    if (ready) void sdk.ui.routeChanged(route).catch(() => undefined);
+  }, [ready, route]);
+
+  useEffect(() => {
+    const select = sdk.on("navigate", (route) => setTarget(baseTargetFromRoute(route)));
+    const updatePermission = sdk.on("permissionschange", setCanWrite);
+    const updateTheme = sdk.on("themechange", setTheme);
+    const updateLocale = sdk.on("localechange", (locale) => {
+      const language = baseLocale(locale);
+      document.documentElement.lang = language;
+      void translations.changeLanguage(language);
+    });
+    return () => {
+      select();
+      updatePermission();
+      updateTheme();
+      updateLocale();
+    };
+  }, []);
+
+  const newTable = canWrite ? () => setDialog("create") : undefined;
+  const picker = active &&
+    catalog.tables && {
+      tables: catalog.tables,
+      active,
+      select: (table: string) => setTarget({ table }),
+      create: newTable,
+    };
+  async function changed(table?: string) {
+    await catalog.refresh(true);
+    setTarget(table ? { table } : {});
+  }
+
+  return (
+    <TooltipProvider>
+      <main className="base" data-base-ready={ready}>
+        {catalog.error ? (
+          <div className="load-status">
+            <ReadError error={catalog.error} />
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                void catalog.refresh(true);
+              }}
+            >
+              {t("retry")}
+            </Button>
+          </div>
+        ) : null}
+        {!catalog.tables && !catalog.error ? (
+          <p className="load-status" role="status">
+            <Spinner aria-hidden />
+            {t("loading")}
+          </p>
+        ) : null}
+        {catalog.tables?.length === 0 ? (
+          <div className="base-empty">
+            <Table2 size={28} aria-hidden />
+            <p>{canWrite ? t("emptyTableChoices") : t("noTables")}</p>
+            {newTable ? (
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button type="button" onClick={newTable}>
+                  {t("newTable")}
+                </Button>
+                <Button type="button" variant="outline" onClick={() => setDialog("import")}>
+                  {t("importCsv")}
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+        {showsTableList && catalog.tables?.length ? (
+          <TableList
+            tables={catalog.tables}
+            select={(table) => setTarget({ table })}
+            create={newTable}
+            importCsv={canWrite ? () => setDialog("import") : undefined}
+          />
+        ) : null}
+        {ready && target.record && !active ? (
+          <RecordTarget
+            token={target.record}
+            table={undefined}
+            writable={false}
+            close={() => setTarget({})}
+          />
+        ) : null}
+        {active && picker ? (
+          <Workbench
+            key={active.name}
+            switcher={
+              usesTablePages ? (
+                <button
+                  type="button"
+                  className="table-switch base-table-back"
+                  onClick={() => setTarget({})}
+                  aria-label={t("tables")}
+                >
+                  <ChevronLeft size={18} aria-hidden />
+                  <span className="table-switch-name">{active.name}</span>
+                </button>
+              ) : (
+                <TableSwitcher {...picker} />
+              )
+            }
+            table={active}
+            revision={catalog.revision}
+            refresh={catalog.refresh}
+            theme={theme}
+            canWrite={canWrite}
+            targetView={target.view}
+            targetRecord={target.record}
+            selectRecord={(record) => {
+              const next = {
+                table: active.name,
+                ...(view ? { view } : {}),
+                ...(record ? { record } : {}),
+              };
+              if (record && baseTargetRoute(next).length > maxBaseRouteLength) return false;
+              setTarget(next);
+              return true;
+            }}
+            changeStructure={(action, column) => setDialog({ action, column })}
+            importCsv={() => setDialog("import")}
+            choose={(view) => setTarget({ table: active.name, view })}
+          />
+        ) : null}
+        {canWrite && dialog === "create" ? (
+          <CreateTableDialog close={() => setDialog(undefined)} created={changed} />
+        ) : null}
+        {canWrite && dialog === "import" ? (
+          <CsvDialog table={active} close={() => setDialog(undefined)} imported={changed} />
+        ) : null}
+        {canWrite &&
+        active &&
+        tableHasPrimaryKey(active) &&
+        dialog &&
+        dialog !== "create" &&
+        dialog !== "import" ? (
+          <StructureDialog
+            key={`${active.name}:${dialog.action}:${dialog.column ?? ""}`}
+            action={dialog.action}
+            column={dialog.column}
+            table={active}
+            close={() => setDialog(undefined)}
+            changed={changed}
+          />
+        ) : null}
+      </main>
+    </TooltipProvider>
+  );
+}

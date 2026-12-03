@@ -1,0 +1,39 @@
+import { expect, it } from "vite-plus/test";
+
+import { isComposerSkillVisible, isHidden } from "./bottegaFeatures.ts";
+
+const FEATURES_THE_FORK_HIDES = [
+  "tailscale",
+  "account-link",
+  "guest-links",
+  "mobile-store-links",
+  "terminal-drawer-toggle",
+  "custom-themes",
+  "environment-artwork",
+  "onboarding-phone",
+  "onboarding-cli-path",
+  "onboarding-first-app",
+  "connect-sidebar-account",
+  "chat-width-setting",
+  "html-preview-width-setting",
+  "manual-storage-cleanup",
+  "agent-feedback-labs",
+  "workflows",
+  "locale-pl",
+];
+
+it("reports every feature the fork hides as hidden", () => {
+  for (const feature of FEATURES_THE_FORK_HIDES) {
+    expect(isHidden(feature), feature).toBe(true);
+  }
+});
+
+it("keeps a feature outside the hidden list visible", () => {
+  for (const feature of ["diff", "terminal", "worktrees", "pull-requests", "issues"]) {
+    expect(isHidden(feature), feature).toBe(false);
+  }
+});
+
+it("keeps a composer skill visible when its artifact type is not hidden", () => {
+  expect(isComposerSkillVisible("bottega.new-app" as never)).toBe(true);
+});

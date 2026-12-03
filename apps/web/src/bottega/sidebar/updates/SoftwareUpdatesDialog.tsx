@@ -1,0 +1,267 @@
+/**
+ * [INPUT]: Live update groups, check and download progress, and the single-item upgrade action.
+ * [OUTPUT]: The sidebar software update dialog and anchored upgrade confirmations.
+ * [POS]: Presentation for the sidebar's per-device upgrade list.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import { ServerIcon, TriangleAlertIcon } from "lucide-react";
+import { T, useGT } from "gt-react";
+import { useId, useRef } from "react";
+
+import { ProviderInstanceIcon } from "~/components/chat/ProviderInstanceIcon";
+import { Button } from "~/components/ui/button";
+import { Dialog, DialogPopup, DialogTitle } from "~/components/ui/dialog";
+import {
+  Popover,
+  PopoverClose,
+  PopoverPopup,
+  PopoverTitle,
+  PopoverTrigger,
+} from "~/components/ui/popover";
+import { ScrollArea } from "~/components/ui/scroll-area";
+import { useStableCallback } from "~/hooks/useStableCallback";
+import type { SoftwareUpdateGroup, SoftwareUpdateRow } from "./useSoftwareUpdates";
+
+export function SoftwareUpdatesDialog({
+  open,
+  onOpenChange,
+  groups,
+  checking,
+  onAction,
+}: {
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly groups: ReadonlyArray<SoftwareUpdateGroup>;
+  readonly checking: boolean;
+  readonly onAction: (id: string) => void;
+}) {
+  const gt = useGT();
+  const popupRef = useRef<HTMLDivElement>(null);
+  const fitPopupOnOpen = useStableCallback((popup: HTMLDivElement | null) => {
+    popupRef.current = popup;
+    if (!popup) return;
+    // Keep the centered dialog still as results arrive. A new opening fits the current list.
+    popup.style.height = "";
+    popup.style.height = `${popup.offsetHeight}px`;
+  });
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogPopup
+        ref={open ? fitPopupOnOpen : undefined}
+        initialFocus={popupRef}
+        finalFocus={(interaction) => interaction === "keyboard"}
+        bottomStickOnMobile={false}
+        className="max-h-[calc(100dvh-2rem)] sm:max-w-[27rem]"
+      >
+        <header className="shrink-0 ps-5 pe-12 pt-4 pb-3">
+          <DialogTitle>
+            <T>Software updates</T>
+          </DialogTitle>
+        </header>
+        <ScrollArea scrollFade className="min-h-0">
+          <div className="flex flex-col gap-3 px-5 pb-4">
+            {groups.map((group) => (
+              <section key={group.id ?? "this-computer"} className="flex min-w-0 flex-col gap-1">
+                <h3 className="wrap-anywhere text-muted-foreground text-xs font-medium">
+                  {group.label}
+                </h3>
+                {group.rows.length > 0 ? (
+                  <ul className="flex min-w-0 flex-col" aria-label={group.label}>
+                    {group.rows.map((row) => (
+                      <UpdateRow
+                        key={`${row.id}:${row.targetVersion ?? ""}`}
+                        row={row}
+                        onAction={onAction}
+                      />
+                    ))}
+                  </ul>
+                ) : null}
+                {group.unavailable ? (
+                  <p className="wrap-anywhere text-muted-foreground text-xs">{group.unavailable}</p>
+                ) : null}
+              </section>
+            ))}
+            {groups.length === 0 ? (
+              <p role="status" className="text-muted-foreground text-sm">
+                {checking ? gt("Checking for updates…") : <T>No updates available</T>}
+              </p>
+            ) : null}
+          </div>
+        </ScrollArea>
+      </DialogPopup>
+    </Dialog>
+  );
+}
+
+function UpdateRow({
+  row,
+  onAction,
+}: {
+  readonly row: SoftwareUpdateRow;
+  readonly onAction: (id: string) => void;
+}) {
+  const version =
+    row.status === "upgraded"
+      ? row.targetVersion
+      : row.currentVersion && row.targetVersion && row.currentVersion !== row.targetVersion
+        ? `${row.currentVersion} → ${row.targetVersion}`
+        : (row.targetVersion ?? row.currentVersion);
+  return (
+    <li className="flex min-h-12 min-w-0 items-center gap-3 py-1">
+      <span
+        aria-hidden
+        className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center text-muted-foreground"
+      >
+        {row.provider ? (
+          <ProviderInstanceIcon
+            driverKind={row.provider.driver}
+            displayName={row.name}
+            iconClassName="size-[18px]"
+          />
+        ) : row.kind === "server" ? (
+          <ServerIcon className="size-[18px]" />
+        ) : (
+          <img src="/icon-192x192.png" alt="" width={20} height={20} className="rounded-sm" />
+        )}
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="wrap-anywhere text-sm font-medium">{row.name}</span>
+        {version ? (
+          <span className="wrap-anywhere text-muted-foreground text-xs tabular-nums">
+            {version}
+            {row.downloaded && row.status !== "upgraded" ? (
+              <>
+                {" "}
+                · <T>Downloaded</T>
+              </>
+            ) : null}
+          </span>
+        ) : null}
+      </div>
+      <UpdateRowAction row={row} onAction={onAction} />
+    </li>
+  );
+}
+
+function UpdateRowAction({
+  row,
+  onAction,
+}: {
+  readonly row: SoftwareUpdateRow;
+  readonly onAction: (id: string) => void;
+}) {
+  const gt = useGT();
+  if (row.status === "download") {
+    return (
+      <Button
+        size="md"
+        variant="outline"
+        aria-label={gt("Download {name}", { name: row.name })}
+        onClick={() => onAction(row.id)}
+      >
+        <T>Download</T>
+      </Button>
+    );
+  }
+  if (row.status === "upgrade")
+    return <UpgradeConfirmation row={row} onConfirm={() => onAction(row.id)} />;
+  const status =
+    row.status === "waiting"
+      ? gt("Waiting for another upgrade")
+      : row.status === "upgraded"
+        ? gt("Upgraded")
+        : row.status === "downloading"
+          ? row.progress == null
+            ? gt("Downloading…")
+            : gt("Downloading {percent}%", { percent: Math.floor(row.progress) })
+          : gt("Upgrading…");
+  return (
+    <span
+      role="status"
+      className="max-w-[45%] text-right text-muted-foreground text-xs tabular-nums"
+    >
+      {status}
+    </span>
+  );
+}
+
+function UpgradeConfirmation({
+  row,
+  onConfirm,
+}: {
+  readonly row: SoftwareUpdateRow;
+  readonly onConfirm: () => void;
+}) {
+  const gt = useGT();
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const descriptionId = useId();
+  const description =
+    row.kind === "desktop"
+      ? gt("Bottega will restart on this computer. Running threads may be interrupted.")
+      : row.kind === "remote-desktop"
+        ? gt("Bottega will restart on {machine}. Running threads there may be interrupted.", {
+            machine: row.device.label,
+          })
+        : row.kind === "server"
+          ? gt(
+              "The Bottega server on {machine} will restart. Running threads there may be interrupted.",
+              { machine: row.device.label },
+            )
+          : gt("The upgrade waits for running work to finish. Bottega stays open.");
+
+  return (
+    <Popover modal="trap-focus">
+      <PopoverTrigger
+        render={
+          <Button
+            size="md"
+            variant="outline"
+            aria-label={gt("Upgrade {name} on {machine}", {
+              name: row.name,
+              machine: row.device.label,
+            })}
+          />
+        }
+      >
+        <T>Upgrade</T>
+      </PopoverTrigger>
+      <PopoverPopup
+        align="end"
+        width="md"
+        sideOffset={6}
+        padding="compact"
+        showArrow
+        touchBackdrop
+        collisionAvoidance={{ side: "flip", align: "shift", fallbackAxisSide: "none" }}
+        initialFocus={cancelRef}
+        aria-describedby={descriptionId}
+      >
+        <div className="flex items-start gap-2">
+          {row.kind !== "provider" ? (
+            <TriangleAlertIcon aria-hidden className="size-4 shrink-0 text-warning-foreground" />
+          ) : null}
+          <PopoverTitle className="wrap-anywhere">
+            {row.targetVersion === null || row.kind === "provider"
+              ? gt("Upgrade {name}?", { name: row.name })
+              : gt("Upgrade {name} to {version}?", { name: row.name, version: row.targetVersion })}
+          </PopoverTitle>
+        </div>
+        <p
+          id={descriptionId}
+          className="mt-1.5 wrap-anywhere text-muted-foreground text-sm leading-5"
+        >
+          {description}
+        </p>
+        <div className="mt-3 flex flex-wrap justify-end gap-x-2 gap-y-3">
+          <PopoverClose render={<Button ref={cancelRef} size="md" variant="secondary" />}>
+            <T>Cancel</T>
+          </PopoverClose>
+          <PopoverClose render={<Button size="md" />} onClick={onConfirm}>
+            <T>Continue upgrade</T>
+          </PopoverClose>
+        </div>
+      </PopoverPopup>
+    </Popover>
+  );
+}

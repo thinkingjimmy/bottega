@@ -1,0 +1,1038 @@
+/**
+ * [INPUT]: Uses the English baseline and CatalogShape parity type
+ * [OUTPUT]: Exports the complete Japanese website catalog
+ * [POS]: Japanese translation of every visitor-visible website string
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import type { CatalogShape } from "../catalog-shape.ts";
+import type { en } from "./en.ts";
+
+export const ja = {
+  meta: {
+    siteTitle: "Bottega — AI エージェントワークスペース",
+    siteDescription:
+      "Codex、Claude Code、Kimi Code、OpenCode をひとつのデスクトップに。お持ちのプランのままアプリを作り、すべてのデータをローカルに保存できます。",
+    socialImageAlt:
+      "Bottega：Codex、Claude Code、Kimi Code、OpenCode をまとめるデスクトップワークスペース",
+  },
+  language: { label: "言語", selected: "選択中" },
+  theme: {
+    toggle: "現在のテーマは{current}です。{next}に切り替えます。",
+    auto: "システム設定（{system}）",
+    light: "ライト",
+    dark: "ダーク",
+  },
+  nav: { features: "機能", blog: "ブログ", changelog: "更新履歴" },
+  download: {
+    short: "ダウンロード",
+    viewRelease: "リリースを見る",
+    releaseNotes: "リリースノートとインストール",
+    action: {
+      mac: "macOS 版をダウンロード",
+      windows: "Windows 版をダウンロード",
+      linux: "Linux 版をダウンロード",
+    },
+    menuLabel: "プラットフォームを選択",
+    platforms: {
+      mac: "Mac — Apple シリコン",
+      windows: "Windows — x64",
+      linux: "Linux — AppImage",
+    },
+  },
+  downloadSection: {
+    title: "いつもの Agent で、今すぐ始めよう。",
+    description:
+      "Apple シリコン搭載 Mac 向けに無料配布。お持ちのプランとローカルデータのまま、テレメトリーなし。",
+    note: "コア MIT · macOS Apple シリコン",
+    github: "GitHub で見る",
+  },
+  footer: {
+    navigation: "フッターナビゲーション",
+    tagline: "AI Agent・ビジュアル編集・ローカルデータをひとつにまとめたワークスペース。",
+    groups: {
+      product: "プロダクト",
+      compare: "比較",
+      resources: "リソース",
+    },
+    links: {
+      compare: "すべての比較",
+      blog: "ブログ",
+      changelog: "更新履歴",
+      privacy: "プライバシー",
+      thanks: "特別感謝",
+      docs: "ドキュメント",
+      github: "GitHub",
+      issues: "Issues",
+      download: "ダウンロード",
+    },
+  },
+  common: { readMore: "詳しく見る" },
+  home: {
+    hero: {
+      title: "AI エージェントをひとつのワークスペースに",
+      description:
+        "Codex、Claude Code、Kimi Code、OpenCode をひとつの画面で。作業を確認しながら、デザインや文書、データをチャットの隣で編集できます。",
+      phoneTime: "9:36",
+      chatChip: "チャット",
+      appChip: "アプリ",
+      artifactChip: "Canvas",
+    },
+    agents: {
+      title: ["いつもの Agent をそのまま。", "プランもそのまま。"],
+      lede: "Codex、Claude Code、Kimi Code、OpenCode などをひとつのワークスペースに集約。お持ちのアカウントや API キーでそのまま接続できます。",
+      roster: {
+        codex: "公式 Codex CLI。お使いのアカウント・モデル・承認ルールをそのまま利用できます。",
+        claude: "ローカルの Claude Code をそのまま利用。ご自身のプランと全モデルが使えます。",
+        kimi: "公式 Kimi Code CLI。お使いのアカウントでそのままサインインできます。",
+        opencode: "OpenCode に対応。設定済みのモデルプロバイダーをそのまま使えます。",
+      },
+      more: {
+        title: "その他の Agent",
+        connection: "直接追加 / ACP 対応",
+        description:
+          "Pi の追加に加え、ローカル ACP で Hermes Agent や DeepSeek Harness も接続できます。",
+      },
+      handoff: {
+        eyebrow: "Agent 連携",
+        title: "設計はこの Agent、実装は別の Agent。",
+        body: "Claude が Canvas でデザインし、実装は Codex、モバイル確認は Kimi へ。結果はすべて同じチャットに集まります。",
+      },
+      build: {
+        eyebrow: "アプリ開発",
+        title: "設計して、動かして、指して直す。",
+        body: "Canvas で画面を設計し、チャットの横のシミュレーターで動作確認。要素をクリックして修正を指示できます。",
+        cases: {
+          canvas: {
+            name: "Canvas",
+            description: "画面を並べて設計",
+          },
+          device: {
+            name: "デバイス",
+            description: "iOS・Android で実行",
+          },
+          browser: {
+            name: "ブラウザー",
+            description: "要素をクリックして修正指示",
+          },
+        },
+      },
+      docs: {
+        eyebrow: "文書とデータ",
+        title: "コードだけじゃない。文書、スライド、データも。",
+        body: "文書・スライド・表の作成をどの Agent にも頼めて、チャットの隣でそのまま編集できます。共有データは Base に保存。エディターは {project} チームによるものです。",
+        formats: {
+          docs: {
+            name: "文書",
+            description: "企画書やメモ",
+          },
+          slides: {
+            name: "スライド",
+            description: "プレゼン資料",
+          },
+          sheets: {
+            name: "表計算",
+            description: "一覧・進捗管理",
+          },
+          base: {
+            name: "Base",
+            description: "全 Agent で共有するデータ",
+          },
+        },
+      },
+    },
+    trust: {
+      title: ["データは自分のパソコンに。", "スマホからも作業の続きを。"],
+      lede: "作業はあなたのパソコンに保存されます。同期は任意で、接続する端末は自分で選べます。",
+      comingSoon: "近日公開",
+      claims: {
+        folder: {
+          title: "自分のフォルダー",
+          body: "選んだフォルダーに保存。Bottega なしでも開けて、コピーだけでバックアップできます。",
+        },
+        noTelemetry: {
+          title: "テレメトリーなし",
+          body: "追跡コードは一切ありません。利用状況が私たちのサーバーに送られることはありません。",
+        },
+        openSource: {
+          title: "オープンソース",
+          body: "Bottega のソースコードは公開されており、誰でも確認・監査できます。",
+        },
+        accounts: {
+          title: "自分のアカウント",
+          body: "各 Agent は公式 CLI からあなたのアカウントで直接動作。Bottega が仲介しません。",
+        },
+        encrypted: {
+          title: "暗号化同期",
+          body: "チャットを送信前にパソコンで暗号化し、トンネルの提供元が内容を読めないようにする予定です。",
+        },
+      },
+      sync: {
+        eyebrow: "同期とリモート操作",
+        title: "パソコン上の Agent をスマホで操作。",
+        body: "Web やスマホでチャットを開けます。スマホからタスクを開始し、進捗を確認して、変更を承認できます。",
+        encryption: "エンドツーエンド暗号化",
+      },
+      foldables: {
+        eyebrow: "折りたたみスマホ",
+        title: "開くと、広いワークスペースに。",
+        body: "開いた内側の画面では、チャット一覧と会話が並んで表示されます。閉じてもそのまま同じ会話を続けられます。",
+        replay: "開くアニメーションをもう一度再生",
+      },
+      source: {
+        eyebrow: "ソースとプライバシー",
+        title: "オープンソース。テレメトリーなし。",
+        body: "Bottega 独自のコードは MIT ライセンスで、追跡コードは含まれていません。利用状況は当社のサーバーに送信されず、ログも自分で外部送信を設定しない限りローカルに残ります。同梱の Canvas・Slides・Design System などのエディターは各ライセンスに従います。商用配布やホスティングの前にご確認ください。",
+        fork: "GitHub で fork",
+        browse: "ソースを見る",
+        cloned: "Bottega を ./Bottega にクローンしました",
+        installed: "依存関係をインストールしました",
+        noTracking: "分析・トラッキング用のパッケージはありません",
+      },
+    },
+    apps: {
+      eyebrow: "Apps · Dock · ウィジェット",
+      title: ["AI ネイティブな App を作る。", "いつでもワンクリックで開ける。"],
+      lede: "App を説明すれば、Bottega がデータ、画面、権限まで含めて作ります。Bottega Dock に固定すれば Mac のほかのアプリと並び、作業中はウィジェットが AI プランの残りを見守ります。",
+      cells: [
+        {
+          title: "Apps",
+          tag: "説明 → 作成 → 変更",
+          body: "必要なものを伝えれば、データと画面を備えた動く App が手に入ります。変更も同じやり方——対話で。",
+        },
+        {
+          title: "Bottega Dock",
+          tag: "置き換えても、並べても",
+          body: "App、Finder、ダウンロード、ゴミ箱を並べる画面下部のバー。システムの Dock にはいつでもワンクリックで戻せます。",
+        },
+        {
+          title: "ウィジェット",
+          tag: "リアルタイム · 画面共有時は非表示に",
+          body: "AI の利用上限と今日の使用量を Dock に表示。プランの残りが少なくなるとリングがオレンジに変わります。",
+        },
+      ],
+      build: {
+        eyebrow: "Apps",
+        title: "説明すれば、Bottega が作る。",
+        body: "AI フィットネスコーチ、AI 家計簿、あるいはまったく自分だけのもの。Bottega がアイデアをデータから画面まで動く App に仕上げます。四つの App が同梱されています：",
+      },
+      dock: {
+        eyebrow: "Dock",
+        title: "あなたの App に、専用の Dock を。",
+        body: "Bottega Dock は、macOS 26.x または 27.x の Apple シリコン向けプラグインです。専用バーから Bottega の App を開けます。共存モードでは macOS の Dock を維持します。置き換えにはインストールの検証と最終確認が必要です。macOS 26 の実機、署名済みパッケージによる置き換え、ログアウトや再起動後の復旧、ディスプレイ変更は別途検証が必要です。",
+        points: [
+          "Bottega の App をワンクリックで開く",
+          "共存モードでは macOS の Dock を維持",
+          "Finder、ダウンロード、Mac のアプリも隣に",
+        ],
+      },
+      widgets: {
+        eyebrow: "ウィジェット",
+        title: "ウィジェットは、自分で作る。",
+        body: "Dock にはウィジェットも置けます。作り方は App と同じ——説明すれば Agent が作ります。まずは各 Agent のプランの残りを示す AI 利用上限から。予算や今週のトレーニングを追うものも頼めます。",
+        cases: [
+          "Codex、Claude、Kimi を並べて表示",
+          "今日のトークン数と推定コスト",
+          "支出トラッカーの今月の合計",
+          "フィットネスログの連続日数",
+        ],
+      },
+    },
+    faq: {
+      title: "よくある質問",
+      lede: "ほかにも気になることがあれば、ぜひどうぞ。開発チームがすべての issue を読んでいます。",
+      issues: "GitHub で質問する",
+      items: [
+        {
+          question: "Bottega は無料ですか？",
+          answer:
+            "はい、無料です。アプリ自体は無料で、お持ちの Agent プランをそのまま使えます。Bottega 独自のコードは MIT ライセンスで、同梱コンポーネントには各ライセンスが適用されます。同期機能はパブリックベータ期間中は無料で、将来的に有料オプションになる予定です。",
+        },
+        {
+          question: "どの Agent に対応していますか？",
+          answer:
+            "「設定 › プロバイダー」から Codex、Claude Code、OpenCode、Cursor、Grok、Antigravity、Kiro、Pi、Muse Code、fx を追加できます。ACP Registry から Kimi Code や Devin などを追加したり、Hermes Agent や DeepSeek Harness をローカル ACP で接続したりすることも可能です。",
+        },
+        {
+          question: "API キーや新しい契約は必要ですか？",
+          answer:
+            "いいえ。お持ちの Agent アカウントやプランをそのまま使えます。Agent に応じてサインインするか、API キーを入力するだけです。",
+        },
+        {
+          question: "データはどこに保存されますか？",
+          answer:
+            "あなたが選んだパソコン上のフォルダーに保存されます。チャット、添付ファイル、プロジェクト、Base、アプリ、Skills はすべて読めるファイル形式なので、フォルダーをコピーするだけでバックアップできます。",
+        },
+        {
+          question: "同期したチャットを誰かに読まれますか？",
+          answer:
+            "Bottega Connect は通信中のチャットを保護します。現時点では、トンネルの提供元が転送時に内容を読み取れます。エンドツーエンド暗号化の導入後は、端末で暗号化してから送るため、転送時に内容を読み取れなくなります。",
+        },
+        {
+          question: "対応プラットフォームは？",
+          answer:
+            "現在、デスクトップ版は Apple シリコン搭載 Mac 向けインストーラーを提供しています（Windows・Linux 版は未同梱）。同期をオンにすると、Web や iOS・Android からも利用できます。バージョンやアップデートの詳細は更新履歴をご覧ください。",
+        },
+        {
+          question: "自分のバージョンを公開できますか？",
+          answer:
+            "はい。リポジトリを fork して自由にカスタマイズし、3 つのコマンドでビルドできます。Bottega 独自のコードは MIT ライセンスですが、同梱コンポーネントには各ライセンスが適用されます。Canvas・Slides・Design System の各エディターは BaoCut Community License のため、商用再配布、商用ソフトへの組み込み、商用ホスティングには各権利者からの書面による許諾が必要です。",
+        },
+      ],
+    },
+  },
+  blog: {
+    metaTitle: "ブログ",
+    metaDescription:
+      "Bottega の設計思想、ローカル優先のアーキテクチャ、マルチ Agent ワークフローに関する記事。",
+    eyebrow: "ブログ",
+    title: "工房からのノート。",
+    introduction:
+      "なぜ Bottega をこの形で作っているのか——プロダクトの考え方、ローカル設計、Agent 活用の実践を記録します。",
+    readPost: "記事を読む",
+    backToBlog: "記事一覧に戻る",
+  },
+  changelog: {
+    metaTitle: "更新履歴",
+    metaDescription:
+      "Bottega の各機能が、初めて一貫した形になった時点を記録する製品マイルストーン。",
+    eyebrow: "更新履歴",
+    title: "実際に届けたもの。",
+    introduction:
+      "内部の細かな反復ではなく、製品のマイルストーンを記録します。各日付は、その機能が初めて人に使える一貫した形になった時点です。",
+  },
+  privacy: {
+    metaTitle: "プライバシー",
+    metaDescription:
+      "Bottega は利用データを収集しません。コンピューターに残るもの、外に出るもの、その理由を説明します。",
+    eyebrow: "プライバシー",
+    title: "あなたの作業は、あなたのものです。",
+    introduction:
+      "Bottega は利用状況のデータを収集しません。そのようなデータを送信するコードは製品に含まれていないため、オフにする設定もありません。",
+    updated: "最終更新：2026-11-26",
+    sections: [
+      {
+        title: "収集しないもの",
+        paragraphs: [
+          "Bottega には、デスクトップ、Web、スマートフォンのいずれにも、製品アナリティクス、クラッシュレポート、利用状況の追跡がありません。",
+        ],
+        items: [
+          "操作内容、使った機能、選んだモデルを記録しません。",
+          "クラッシュやエラーを報告しません。",
+          "あなた、アカウント、デバイス、コンピューターの識別子を記録しません。",
+          "このウェブサイトにアナリティクスやトラッカーはありません。",
+        ],
+      },
+      {
+        title: "作業の保存場所",
+        paragraphs: [
+          "会話、コード、データ、ドキュメント、App は、あなたのコンピューター上のファイルです。プロジェクトフォルダーと Bottega のホームフォルダーにあり、Bottega がなくても開けます。",
+        ],
+        items: ["ログと利用履歴はローカルファイルです。Bottega はそれらをどこにも送信しません。"],
+      },
+      {
+        title: "コンピューターの外に出るもの",
+        paragraphs: [
+          "一部の機能はネットワークを必要とします。以下の各リクエストは、その機能のためだけに使われます。",
+        ],
+        items: [
+          "選んだ AI：メッセージとコードは、あなたがインストールして選択したエージェントの提供元に送られます。その提供元の規約が適用されます。",
+          "アップデート：アプリは自身のバージョンとプラットフォームを添えて、GitHub に最新バージョンを問い合わせます。",
+          "モデル一覧と価格：各提供元と GitHub の公開ファイルです。",
+          "リンクのアイコン：公開ウェブサイトへのリンクについて、アプリはそのサイト名を添えて Google のアイコンサービスにアイコンを要求します。ローカルやプライベートなアドレスは送信しません。",
+          "エージェントのフィードバック：エージェントに Bottega の問題の報告を頼むと、レポートがカードに表示されます。カードから新しい GitHub Issue として開き、自分の GitHub アカウントで送信します。レポートにメッセージの本文は含まれず、Issue はほかの人も読めます。この機能は設定でオフにできます。",
+          "地図：Base の地図ビューは、画面上の範囲を OpenFreeMap に要求します。",
+          "トレースのエクスポート：設定であなた自身が入力したアドレスにのみ送信します。",
+        ],
+      },
+      {
+        title: "Bottega Connect",
+        paragraphs: [
+          "Bottega Connect は任意の機能で、スマートフォンからコンピューターに接続できます。サインインすると、サインインサービスと Bottega のリレーが、アカウント、コンピューターとデバイスの名前、通知用のトークンを保持します。",
+          "スマートフォンとコンピューターの間の通信は、トンネルを通ってコンピューターに届きます。リレーのプログラムはその経路上にありません。リレーはエラー率や所要時間などサービスの状態だけを記録し、誰が使っているかは記録しません。",
+        ],
+        items: [
+          "質問や訂正：GitHub の Bottega リポジトリで issue を作成してください。",
+          "このページの変更は、新しい日付とともにここに掲載します。",
+        ],
+      },
+    ],
+  },
+  thanks: {
+    metaTitle: "特別感謝",
+    metaDescription:
+      "Bottega を支えるオープンソースプロジェクト — T3 Code と Open Artifact への感謝。",
+    eyebrow: "特別感謝",
+    title: "感謝を込めて。",
+    introduction:
+      "Bottega は、ものづくりを公開してくれたオープンソース開発者たちの土台の上に成り立っています。特にこの 2 つのプロジェクトが Bottega を可能にしました。",
+    visitRepo: "GitHub で見る",
+    projects: [
+      {
+        id: "t3code",
+        name: "T3 Code",
+        repo: "pingdotgg/t3code",
+        url: "https://github.com/pingdotgg/t3code",
+        role: "アップストリーム基盤 · MIT ライセンス",
+        summary:
+          "Bottega は T3 Code のハードフォークです。デスクトップ・Web・モバイルの基盤、イベントソーシングによるオーケストレーション、マルチプロバイダー実行環境が Bottega の土台になっています。",
+        note: "高速でオープンな Agent ワークスペースを築いてくれた Theo、Julius、そしてすべての T3 Code コントリビューターに感謝します。",
+      },
+      {
+        id: "open-artifact",
+        name: "Open Artifact",
+        repo: "JimLiu/open-artifact",
+        url: "https://github.com/JimLiu/open-artifact",
+        role: "ビジュアルエディター · Canvas・文書・スライド・表計算",
+        summary:
+          "Open Artifact は Bottega 内のリッチエディターを支えています。Canvas デザイン、文書、スライド、表計算、デザインシステムをチャットの隣で直接編集できます。",
+        note: "Agent の成果をテキストの枠から広げるエディターを作ってくれた JimLiu と Open Artifact チームに感謝します。",
+      },
+    ],
+    closingTitle: "そしてオープンソースコミュニティへ",
+    closingBody:
+      "各プロバイダー CLI チーム、すべての OSS メンテナー、そしてフィードバックを届けてくれる初期ユーザーの皆さんに感謝します。",
+    licensesLink: "GitHub で同梱コンポーネントのライセンスを見る",
+  },
+  features: {
+    sidebarLabel: "機能",
+    onThisPage: "このページの内容",
+    sidebarNavigation: "機能ドキュメント",
+    breadcrumb: "機能",
+    agents: {
+      metaTitle: "Codex と Claude Code をひとつのデスクトップで",
+      metaDescription:
+        "Codex、Claude Code、Kimi Code、OpenCode の公式 CLI を同じローカルワークスペースで利用。既存のプランのまま Agent 間で作業を引き継げます。",
+      label: "Agents",
+      menuCopy: "Codex、Claude、Kimi、OpenCode",
+      title: "Agent を替えても、ワークスペースはそのまま。",
+      deck: "Codex、Claude Code、Kimi Code、OpenCode、ローカル ACP Agent をひとつのワークスペースで実行。公式 CLI とお持ちのプランをそのまま使えます。",
+    },
+    apps: {
+      metaTitle: "AI エージェントでアプリを構築・インストール",
+      metaDescription:
+        "専用の画面、ローカルデータ、明確な権限を持つ AI アプリを構築。デザインキャンバス、開発カンバン、支出トラッカー、フィットネスログを同梱。",
+      label: "Apps",
+      menuCopy: "業務に合わせてつくる専用アプリ",
+      title: "Agent の成果を、使い続けられるアプリに。",
+      deck: "各 App は専用の画面、ローカルデータ、明確な権限を備え、便利なツールが会話ログに埋もれることはありません。",
+      screenshot: {
+        alt: "Bottega Apps ライブラリ。インストール済みの Bottega Design Canvas が Ready と表示されている",
+        caption: "インストール済み App は Apps ライブラリに並び、いつでもワンクリックで開けます。",
+      },
+      sections: [
+        {
+          heading: "タスクに合わせた専用画面",
+          paragraphs: [
+            "汎用ダッシュボードではなく、仕事ごとに最適化された画面とローカルデータを用意。調整したいときは隣のチャットから Agent に頼めます。",
+            "Design Canvas、Development Kanban、Expense Tracker、Fitness Log の 4 つが標準で付属します。",
+          ],
+          points: [],
+        },
+        {
+          heading: "画面とデータが常につながる",
+          paragraphs: [
+            "各 App は裏側の Base レコードと直結。人は専用 UI で操作し、Agent は同じデータを読み書きして支援します。",
+          ],
+          points: [
+            "Design Canvas：HTML デザイン案を表示し、番号付きピンをチャットへ送り返せます。",
+            "Development Kanban：実装タスクとレビュー指摘を構造化レコードで管理。",
+            "Expense Tracker：自然な言葉の支出メモを台帳とグラフへ整理。",
+            "Fitness Log：トレーニングを記録し、筋肉ヒートマップに可視化。",
+          ],
+        },
+        {
+          heading: "明確な権限コントロール",
+          paragraphs: [
+            "各 App は利用前に必要なデータ権限（読み取り・追加・変更・削除・添付）を明示し、承認後にのみ動作します。",
+            "ローカルの認証情報や非公開ファイルを含めずに、再利用可能な App だけを安全に共有できます。",
+          ],
+          points: [],
+        },
+      ],
+    },
+    customizable: {
+      metaTitle: "AI との対話でアプリをカスタマイズ",
+      metaDescription:
+        "チャットで話すだけで Bottega アプリの画面や機能をカスタマイズ。同じワークスペース内でコードを更新して再ビルドできます。",
+      label: "カスタマイズ",
+      menuCopy: "チャットで話すだけでアプリを編集",
+      title: "チャットで話すだけで、App を編集。",
+      deck: "新しいビューや項目がほしいときは「App を編集」を開くだけ。別のエディターへ移らず、会話でそのまま更新・再ビルドできます。",
+      screenshot: {
+        alt: "App と Data タブ、設定、Chat、その他メニューを表示した Bottega Design Canvas の詳細画面",
+        caption: "App の画面、データ、設定、ソース編集をひとつの詳細ページにまとめています。",
+      },
+      sections: [
+        {
+          heading: "作ったのと同じやり方で直す",
+          paragraphs: [
+            "編集可能な App のメニューから「App を編集」を選ぶと、ソースに紐づいた通常の Agent チャットが開きます。",
+            "変えたい内容を言葉で伝えるだけで、選択した Agent がコードを更新して再ビルドします。",
+          ],
+          points: [],
+        },
+        {
+          heading: "利用と編集ははっきり分離",
+          paragraphs: [
+            "普段の利用とソース変更は別々のチャットに分かれるため、通常の依頼が意図せずコードを書き換えることはありません。",
+          ],
+          points: [
+            "利用チャットはインストール済み App とデータの操作に集中。",
+            "App を編集は専用のソースプロジェクトで安全に変更。",
+            "データ権限は常にインストール済み App の範囲に限定。",
+          ],
+        },
+        {
+          heading: "ブラックボックスにしないソース管理",
+          paragraphs: [
+            "バージョン履歴の確認、ワークベンチ、更新の取り込み、GitHub 共有まで透明に扱えます。",
+            "実際に編集できるソースがある App にだけ編集アクションを表示します。",
+          ],
+          points: [],
+        },
+      ],
+    },
+    base: {
+      metaTitle: "Base：AI と管理するローカルデータと6つのビュー",
+      metaDescription:
+        "Bottega Base で AI と対話しながらローカルデータを作成・整理・検索。テーブル、リスト、カンバン、チャート、ギャラリー、マップで同じ記録を共有できます。",
+      label: "Base",
+      menuCopy: "Agent と一緒にデータを整理・活用",
+      title: "会話の情報を、使えるデータに。",
+      deck: "Base はあなたと全 Agent が共有するローカルデータ空間。チャットで記録・検索し、6 つのビューで自由に確認できます。",
+      sections: [
+        {
+          heading: "記録したいことを伝えるだけ",
+          paragraphs: [
+            "経費管理や在庫、タスク一覧までチャットで伝えるかレシートを送るだけ。Agent が Base に列と行を作り、「今月いくら使った？」といった質問にもすぐ答えます。",
+          ],
+          points: [],
+        },
+        {
+          heading: "ひとつのデータを 6 つのビューで",
+          paragraphs: [
+            "テーブル、リスト、カンバン、チャート、ギャラリー、マップを複製なしで切り替え。すべてのビューが同じローカルデータに連動します。",
+          ],
+          points: [
+            "フィルター・並べ替え・グループ化で瞬時に絞り込み。",
+            "数式による自動計算とテーブル間のリレーションに対応。",
+            "レシートや画像を添付し、変更履歴も確認可能。",
+            "CSV・JSON・XLSX のインポートとエクスポートに対応。",
+          ],
+        },
+        {
+          heading: "チャット・Agent・App をまたいで活用",
+          paragraphs: [
+            "1 つのチャット専用にも、プロジェクト全体の共有 Base としても使えます。今日 Claude で記録したデータを、明日 Codex からそのまま参照できます。",
+            "App から専用 UI で操作することもでき、すべての更新は明示的な権限と競合チェックで保護されます。",
+          ],
+          points: [],
+        },
+        {
+          heading: "シンプルなローカルバックアップ",
+          paragraphs: [
+            "すべてのデータは選んだローカルフォルダーに保存されます。Bottega を終了してフォルダーをコピーすればバックアップ完了。設定 › 一般 › フォルダーを移動からいつでも移動できます。",
+            "複数端末で使う場合は、iCloud Drive や Dropbox などの同期フォルダーではなく Bottega Cloud Sync をご利用ください。",
+          ],
+          points: [],
+        },
+      ],
+    },
+    agentsArticle: {
+      stories: [
+        {
+          index: "01 · Multi-Agent",
+          title: "公式 CLI を、ひとつの仕事場で。",
+          paragraphs: [
+            "Bottega は Codex、Claude Code、Kimi Code、OpenCode、ローカル ACP Agent を公式 CLI のまま実行します。",
+            "ログイン・プラン・モデル一覧・推論レベルは各 CLI から直接取得。作業途中で Agent を切り替えても、履歴や画像・ファイルはそのまま引き継がれます。",
+          ],
+        },
+        {
+          index: "02 · 操作体験の統一",
+          title: "どの Agent でも、迷わない同じ操作感。",
+          paragraphs: [
+            "各 Agent 固有の実行方式や承認ルール（手動確認・自動承認）を尊重しつつ、Bottega が一貫した操作インターフェースへ整えます。",
+            "ストリーミング応答、ツール状態、キュー送信、@ メンション、フォーク、メッセージ編集をどの Agent でも同じ感覚で使えます。",
+          ],
+        },
+        {
+          index: "03 · Agent 間コラボレーション",
+          title: "1 つのチャットから複数 Agent に分担。",
+          paragraphs: [
+            "Claude に Canvas でナビゲーション案を任せ、実装を Codex、モバイル確認を Kimi へ同時に委任できます。",
+            "下のタスクをクリックすると、サブエージェントの会話・結果・所要時間を確認できます。",
+          ],
+        },
+      ],
+    },
+  },
+  demo: {
+    chrome: {
+      newThread: "新しいスレッド",
+      apps: "Apps",
+      settings: "設定",
+      usage: "使用量",
+      noProject: "プロジェクトなし",
+      working: "作業中",
+      needsInput: "入力待ち",
+      done: "完了",
+      settled: "対応済み",
+      ledger: "台帳",
+      analysis: "分析",
+      date: "日付",
+      amount: "金額",
+      category: "カテゴリ",
+      note: "メモ",
+      sum: "合計",
+      ready: "準備完了",
+      appTab: "アプリ",
+      dataTab: "データ",
+      askAnything: "何でも聞いてください",
+      approveForMe: "代わりに承認",
+      currentAgent: "現在の Agent: {name}",
+      currentModel: "現在のモデル: {name}",
+      recommended: "おすすめ",
+      anotherApproach: "どれにも当てはまらない。別の方法を Agent に伝える",
+      workedFor: "作業時間 {duration}",
+    },
+    model: {
+      search: "モデルを検索...",
+      noModels: "モデルが見つかりません",
+      favorites: "お気に入り",
+      showMore: "もっと見る",
+      showLess: "折りたたむ",
+      speed: "応答速度",
+      model: "モデル",
+      effort: "推論",
+      efforts: {
+        low: "軽量",
+        medium: "中",
+        high: "高",
+        xhigh: "非常に高",
+        max: "最大",
+        ultra: "Ultra",
+      },
+    },
+    apps: {
+      items: [
+        { name: "デザインキャンバス", description: "アイデアを編集できるビジュアルキャンバスに" },
+        { name: "開発カンバン", description: "開発タスク、進捗、課題をボードで管理" },
+        { name: "支出トラッカー", description: "支出を記録し、カテゴリと傾向を確認" },
+        { name: "フィットネスログ", description: "トレーニングと筋肉への負荷を記録" },
+      ],
+    },
+    baseViews: [
+      {
+        name: "テーブルビュー",
+        tab: "テーブル",
+        blurb: "型付き列、並べ替え、フィルター、任意列の合計",
+      },
+      { name: "チャートビュー", tab: "チャート", blurb: "カテゴリ別比率、日別支出" },
+      { name: "ギャラリービュー", tab: "ギャラリー", blurb: "添付列をサムネイルで表示" },
+      { name: "マップビュー", tab: "マップ", blurb: "位置列をピンで表示" },
+    ],
+    ledger: {
+      categories: ["交通", "機器", "食料品", "健康", "外食"],
+      notes: [
+        "DiDi、空港まで",
+        "Apple Store",
+        "Hema Fresh",
+        "ジム、四半期",
+        "ラーメン一幸舎",
+        "高速鉄道",
+        "近所の市場",
+        "チームランチ",
+        "空港エクスプレス",
+        "週末の買い物",
+        "モニターアーム",
+        "コーヒー 2 杯",
+        "薬局",
+        "地下鉄チャージ",
+        "メカニカルキーボード",
+        "Hema Fresh",
+        "夜食の麺",
+        "歯科",
+      ],
+      categoryShare: "カテゴリ別比率",
+      dailySpend: "日別支出",
+      topExpenses: "支出の大きい順",
+      receipt: "領収書",
+      location: "位置",
+      where: "場所",
+      label: "ラベル",
+    },
+    kanban: {
+      tabs: ["タスク", "指摘", "すべて"],
+      lanes: ["進行中", "レビュー", "完了"],
+      task: "タスク",
+      source: "ソース",
+      doc: "文書",
+      titles: [
+        "設定パネルを Agents の下へ移す",
+        "CLI インポート経路に統合テストを追加",
+        "自動更新フローを監査",
+        "ACP ハンドシェイクを文書化",
+        "ブックマークを壊さず /settings/backends を変更",
+        "オンボーディング文を 42 語へ短縮",
+        "インストールプロトコルを定義",
+        "公開 identity と取得元を分離",
+        "0.2.0 リリースノートを公開",
+      ],
+    },
+    canvas: {
+      live: "ライブ",
+      focus: "フォーカス",
+      directions: "方向",
+      compare: "比較",
+      browse: "閲覧",
+      element: "要素",
+      region: "領域",
+      desktop: "デスクトップ",
+      tablet: "タブレット",
+      mobile: "モバイル",
+      fit: "全体表示",
+      anchors: "アンカー",
+      selectedCount: "{count} 件を選択",
+      stale: "古い",
+      clear: "クリア",
+      addToChat: "Chat に追加",
+    },
+    fitness: {
+      trainingRecord: "Fitness Log · トレーニング記録",
+      title: "指導ではなく、網羅",
+      subtitle:
+        "完了したセットだけを集計します。Use Chat またはデータ表から記録・修正してください。",
+      revision: "リビジョン",
+      createPlan: "トレーニング計画を作成",
+      coverage: "カバレッジ",
+      heatmap: "筋肉ヒートマップ",
+      body: "身体",
+      male: "男性",
+      timeRange: "期間",
+      last30Days: "過去 30 日",
+      front: "前面",
+      back: "背面",
+      intensity: "カバレッジ強度",
+      offlineCatalog: "オフラインカタログ · 1324 種目",
+      exerciseCatalog: "エクササイズカタログ",
+      clearFilters: "フィルターを解除",
+      search: "検索",
+      searchHint: "名前、別名、筋肉、器具",
+      bodyPart: "身体部位",
+      muscleRegion: "筋肉領域",
+      equipment: "器具",
+      all: "すべて",
+      exercises: "1324 種目",
+      showing: "1–24 を表示",
+      groups: ["胸", "大腿", "背中", "肩", "腕"],
+    },
+    sync: {
+      device: "MacBook Pro",
+      phone: "iPhone",
+      ask: "計画を承認して書いて。",
+      handledOn: "{device} で処理済み",
+      edited: "編集済み",
+      editing: "CHANGELOG.md を編集中",
+      protectedInTransit: "通信経路を保護",
+      runningOn: "現在は {device} で実行中",
+    },
+    widgets: {
+      limits: "AI 利用上限",
+      usage: "AI 使用量",
+      spend: "今月の支出",
+      streak: "連続トレーニング",
+      leftInWindow: "この枠の残り",
+      today: "今日",
+      tokens: "トークン",
+      estimatedCost: "推定コスト約 {cost}",
+      inMonth: "9 月の合計",
+      month: "9 月",
+      streakUnit: "日連続",
+      days: "日",
+    },
+    artifact: {
+      title: "Bottega 公式サイト · トップページ",
+      viewCanvas: "Canvas を見る",
+      closeCanvas: "Canvas を閉じる",
+      viewDesign: "案を見る",
+      artboard: "アートボード",
+      page: "ページ {number}",
+      askAgent: "Agent に聞く",
+      zoom: "Canvas のズーム",
+      play: "再生",
+      stop: "停止",
+      feedback: "Canvas で案を選び、コメントを付けて Agent に送信します。",
+      boards: {
+        desktop: {
+          title: "デスクトップ版",
+          description: "最初の画面で作業スペースとスマートフォンのプレビューを並べます。",
+        },
+        mobile: { title: "モバイル版", description: "製品プレビューを読みやすい1列にまとめます。" },
+        dark: {
+          title: "ダークテーマ",
+          description: "製品のダーク配色とオンボーディングの壁紙を使います。",
+        },
+      },
+    },
+    chats: {
+      websiteDesign: {
+        title: "Bottega 公式サイトをデザイン",
+        ask: "製品プレビューを最初に見せ、ダウンロードボタンが見つけやすいトップページを作ってください。",
+        trace: ["サイトの構成とアプリのブランドを確認", "Canvas にトップページの案を3つ作成"],
+        reply: "トップページの案を Canvas にまとめました。再生を押すとテーマ切り替えを試せます。",
+        status: "トップページを調整中",
+      },
+      settingsPanel: {
+        title: "設定パネルを移行",
+        ask: "backend 設定を Agents の下へ移し、deep link を維持して。",
+        trace: ["components/settings の 9 ファイルを確認", "12 の呼び出し箇所を発見"],
+        reply: "方法は 3 つ。違いは保存済みリンクの扱いだけです。",
+        bullets: [
+          "12 箇所の変更はいずれも機械的です。",
+          "機械的でないのは 2 本の deep link と command palette 項目です。",
+          "本当の問いは、古いリンクに何を約束するかです。",
+        ],
+        question: {
+          eyebrow: "Main Agent · ルート戦略",
+          text: "古い設定ルートはブックマークされています。どう移しますか？",
+          options: [
+            {
+              label: "redirect を残す",
+              description: "旧パスを新パスへ解決し、ブックマークと palette を維持。",
+            },
+            {
+              label: "完全に改名",
+              description: "最もきれいですが、保存されたリンクはすべて切れます。",
+            },
+            {
+              label: "1 リリース併存",
+              description: "今は 2 ルートを提供し、0.3.0 で旧ルートを削除。",
+            },
+          ],
+        },
+      },
+      changelog: {
+        title: "更新履歴を作成",
+        ask: "今週のマージを更新履歴ページ向けに要約して。",
+        trace: ["24 件の commit message を確認", "docs/changelog/README.md を編集"],
+        reply: "6 項目です。マージ一覧ではなく、ひとつの物語として読めます。",
+        bullets: [
+          "6 項目、新しい順、各 1 行。",
+          "内部リファクタ 2 件はまとめる——外部の人には影響がない。",
+          "日付は絶対表記。更新履歴は数か月後にも読まれます。",
+        ],
+      },
+      importTests: {
+        title: "CLI import 経路をカバー",
+        ask: "既存 CLI session の import に統合テストを追加して。",
+        trace: ["import module を確認", "48 テストを実行"],
+        reply: "すべて成功。これまで未検証だった経路にもテストができました。",
+        bullets: [
+          "新規 4 件を含む 48 テストが成功。",
+          "壊れた session file は App ではなく import を失敗させます。",
+          "Fixture は module の隣にあり、次の読者が見つけられます。",
+        ],
+      },
+      onboarding: {
+        title: "Onboarding 文を短縮",
+        ask: "初回画面が説明書のようです。最初の Chat 前に必要な内容だけにして。",
+        trace: ["Onboarding 4 画面を確認", "5 言語の onboarding.ts を編集"],
+        reply: "削った内容はすべて、画面自身がすでに語っていました。",
+        bullets: [
+          "140 語から 42 語へ。",
+          "権限説明を権限選択の場所へ移動。",
+          "5 言語すべてを書き直し、英語から機械翻訳しない。",
+        ],
+      },
+      updatePath: {
+        title: "更新経路を監査",
+        ask: "自動更新を追い、半分だけ落ちた Release がどこで人を止めるか教えて。",
+        trace: ["3 つの更新状態を追跡", "updater suite を実行"],
+        reply: "本物の穴が 1 つあり、不安定な回線で当たる場所です。",
+        bullets: [
+          "中断された install でボタンが永遠に Installing のまま。",
+          "ほかは再起動で復旧し、download は ledger から再開。",
+          "installer process 不在を pending ではなく failed phase として扱うべき。",
+        ],
+        status: "electron/main/updater.ts を確認中",
+      },
+      settingsRoutes: {
+        title: "設定ルートを改名",
+        ask: "ブックマークを壊さず /settings/backends を /settings/agents に変えて。",
+        trace: ["12 の呼び出し箇所を発見", "12 ファイルを編集"],
+        reply: "すべて改名し、ブックマークには気づかれません。",
+        bullets: [
+          "12 箇所を改名し、検索置換には頼っていません。",
+          "旧ルートは redirect のため、ブックマークも palette も到達します。",
+          "ルートテスト成功。",
+        ],
+      },
+      iconGrid: {
+        title: "2 つのアイコングリッドを比較",
+        ask: "サイドバーのアイコンが Composer より 1px ずれて見えます。どちらが誤り？",
+        trace: ["14 のアイコンスロットを計測", "sidebar-row.tsx を確認"],
+        reply: "どちらも正しいです。ずれに見えるのは意図的な 1px の余白です。",
+        bullets: [
+          "どちらも正しく、スロットは両方 16px。",
+          "サイドバーは 14px mark、Composer はスロットを満たします。",
+          "見えているのはアイコンではなくスロットです。",
+        ],
+      },
+      acp: {
+        title: "ACP ハンドシェイクを説明",
+        ask: "CLI 起動から最初の token までに起きることを説明して。",
+        trace: ["ACP session module を確認", "6 メッセージを追跡"],
+        reply: "最初の token まで 3 往復。その後は 1 本の stream です。",
+        bullets: [
+          "initialize — client が描画能力を宣言。",
+          "session/new — CLI が作業ディレクトリで session を開始。",
+          "session/prompt — 以後は同じ channel で streaming。",
+        ],
+      },
+    },
+    agentsVisual: {
+      pickerLabel: "Composer の Agent 選択メニューを開いた Bottega ホーム Hero の製品ウインドウ",
+      matrixLabel: "Codex、Claude、Kimi、OpenCode の機能マトリクス",
+      capability: "機能",
+      rows: [
+        { label: "ストリーミング応答", values: ["✅", "✅", "✅", "✅"] },
+        { label: "Model / Thinking 選択", values: ["✅", "✅", "✅", "✅"] },
+        { label: "ツール状態", values: ["✅", "✅", "✅", "✅"] },
+        { label: "キューモード", values: ["✅", "✅", "✅", "✅"] },
+        { label: "ユーザー承認", values: ["✅", "✅", "✅", "✅"] },
+        { label: "@ 機能", values: ["✅", "✅", "✅", "✅"] },
+        { label: "Browser Use", values: ["✅", "✅", "✅", "✅"] },
+        { label: "Fork", values: ["✅", "✅", "✅", "✅"] },
+        { label: "直前のメッセージを修正", values: ["✅", "✅", "✅", "✅"] },
+      ],
+    },
+    handoff: {
+      chatTitle: "ナビゲーションの統一",
+      userLabel: "あなた",
+      request: "ナビゲーションを整理して、デスクトップでもモバイルでも使いやすくできますか？",
+      reply:
+        "Canvas でシンプルな案にまとめました。Codex に実装を、Kimi にモバイルのレイアウト確認を頼みます。",
+      groupLabel: "{count} 個のサブエージェント",
+      completed: "{count} 件完了",
+      reel: {
+        replay: "引き継ぎを再生",
+        description: "Bottega が Codex と Kimi に作業を引き継ぎ、3 列目で Codex の会話を開きます。",
+      },
+      inspector: { parent: "親 Chat", completed: "完了", close: "サブエージェントの詳細を閉じる" },
+      tasks: {
+        codex: {
+          title: "ナビゲーションを実装",
+          summary: "Canvas のデザインを反映",
+          intro:
+            "Canvas の案に沿ってデスクトップ版のナビゲーションを実装し、キーボード操作を確認します。",
+          report:
+            "ナビゲーションを React で実装しました。選択、ホバー、フォーカス時の表示はデザインどおりで、各項目をキーボードで操作できます。",
+        },
+        kimi: {
+          title: "モバイルのレイアウトを確認",
+          summary: "コンパクトメニューを確認",
+          intro: "狭い画面でメニューやタップ領域、ラベルの表示を確認します。",
+          report:
+            "メニューは幅 320 px に収まりました。長いラベルが一つだけ二行に折り返すため、短い名前を提案しました。",
+        },
+      },
+    },
+    build: {
+      canvas: {
+        chatTitle: "モバイルアプリのデザイン",
+        request:
+          "iPhone 向けに Weekend Atlas アプリをデザインして。Explore、Trail、Saved の 3 画面で。",
+        reply: "3 つの画面を Canvas に置きました。Play を押すと Explore からルートを開けます。",
+        link: "キャンバスを見る",
+        feedback: "画面にコメントして「Agent に送信」を選ぶと、その画面を修正します。",
+        author: "あなた",
+        comment: "各カードに写真を入れて、歩く時間も表示して。",
+        send: "Agent に送信",
+      },
+      device: {
+        chatTitle: "iOS アプリのビルド",
+        request: "Canvas のデザインからアプリを作って、iPhone で動かして。",
+        reply:
+          "Weekend Atlas を iPhone 18 Pro で実行中です。Explore、Trail、Saved を順にタップして、2 か所を直しました。",
+        fixes: ["シートがルートを隠さなくなりました。", "長いルート名が切れずに折り返します。"],
+      },
+      browser: {
+        chatTitle: "ランディングページ",
+        request: "ランディングページを起動してブラウザーで開いて。",
+        reply:
+          "{url} で動いていて、ブラウザーパネルで開いています。ページのどこでもクリックして、直したい所を教えてください。",
+        note: "アプリと同じ濃い緑にして、このボタンを大きくして。",
+        tools: ["選択", "範囲", "描画", "消去"],
+        attach: "添付",
+      },
+    },
+    docs: {
+      docs: {
+        chatTitle: "パイロット展開",
+        request: "ルートのパイロットの展開計画を書いて。",
+        reply:
+          "計画を文書にまとめました。最初の 6 ルート、パイロット前の確認事項、フィードバックの集め方です。",
+        link: "文書を開く",
+      },
+      slides: {
+        chatTitle: "パイロット資料",
+        request: "展開計画を金曜用の短いスライドにして。",
+        reply: "3 枚です。概要、ルートの探し方、最初の 6 ルート。",
+        link: "スライドを開く",
+      },
+      sheets: {
+        chatTitle: "パイロット管理表",
+        request: "パイロットのルートを表で管理して。",
+        reply: "6 ルートの距離・地形・写真数です。合計は 8 行目、2 ルートはまだ計画中です。",
+        link: "表を開く",
+      },
+      base: {
+        chatTitle: "8 月の支出",
+        request: "このレシートを{table}に追加して。",
+        reply:
+          "Base の{table}に 16 行追加しました。合計は {sum} です。次からはどの Agent でも読めます。",
+        link: "テーブルを開く",
+      },
+    },
+    baseVisual: {
+      schemaLabel: "Chat に送られたレシートと、その隣の列で Base が記録した 1 行",
+      chatLedger: "経費",
+      askReceipt: "このレシートを記録して。",
+      replyReceipt: "記録しました——{row}。",
+      typesLabel: "列タイプ",
+      columnTypes: [
+        "テキスト",
+        "数値",
+        "日付",
+        "選択",
+        "チェックボックス",
+        "URL",
+        "位置",
+        "添付",
+        "数式",
+        "関連レコード",
+      ],
+      schemaCaption:
+        "Base はこの Chat の 3 番目の列であり、別のウィンドウではありません。ツール名は製品そのものです。base_describe が列と現在の revision を読み、base_insert_rows が呼び出し側の id でこの行を書きます。この台帳は下の 10 種類の列タイプのうち 4 つを使っています。",
+      viewsLabel:
+        "ひとつの Base がテーブル、リスト、カンバン、マップ、チャート、ギャラリーを順に切り替える様子",
+      viewNames: ["テーブル", "リスト", "カンバン", "マップ", "チャート", "ギャラリー"],
+      viewsCaption:
+        "ビュータイプは 6 つで固定、それ以上はありません: table、list、kanban、map、chart、gallery。タブの下に複製は 1 つもなく、どのビューも同じ 18 行にフィルター、並べ替え、少しの設定を重ねているだけです。カンバンは選択列でレーンを分け、マップは位置列を、ギャラリーは添付列を参照します。",
+      chatsLabel:
+        "ひとつのワークスペースの 3 コマ：レシートを記録する Chat、行が落ちる Project Base、そこから月の合計を読み戻すもうひとつの Chat",
+      chatMonthly: "月次支出",
+      askMonthly: "先月はいくら使った？",
+      replyMonthly: "{count} 件、合計 {sum} です。",
+      baseOwner: "同じ Project Base",
+      noteFile: "レシートを渡すだけ——\n行は Agent が書く",
+      noteStore: "行が落ちるのは Base、\nこの Chat ではない",
+      noteReuse: "別の Chat から聞き直す",
+      noteSame: "合計は上の行から\n読み戻したもの",
+      chatsCaption:
+        "同じワークスペースの 3 コマを上から下へ。手書き以外はすべて製品そのままの文字です。最初の返答が挙げた行は、下の Base の 1 行目そのもの。最後の返答の合計は、その Base 自身のサマリー行です——2 つ目の Chat は答えを教わったのではなく、読み取っています。",
+    },
+  },
+} satisfies CatalogShape<typeof en>;

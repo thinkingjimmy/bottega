@@ -1,0 +1,35 @@
+{
+  "name": "bottega-website",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Marketing site for Bottega — the workshop that builds itself.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "next dev",
+    "build": "pnpm test:i18n && next build --webpack && pnpm audit:i18n && pnpm audit:seo",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "check": "pnpm build",
+    "capture:foldable": "node components/home/stories/foldable/capture-textures.mjs",
+    "test:i18n": "node --experimental-strip-types --test lib/i18n/*.test.mjs",
+    "audit:i18n": "node --experimental-strip-types scripts/audit-static-i18n.mjs",
+    "audit:seo": "node --experimental-strip-types scripts/audit-static-seo.mjs"
+  },
+  "dependencies": {
+    "@mdx-js/mdx": "3.1.1",
+    "@t3tools/shared": "workspace:*",
+    "next": "16.3.3",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "remark-gfm": "4.0.1",
+    "thinking-orbs": "0.1.1",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.1",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "0.180.0",
+    "typescript": "5.9.3"
+  }
+}

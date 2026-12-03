@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out/
+.wrangler/
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+.env*.local
+.seo-cache/
+.claude/

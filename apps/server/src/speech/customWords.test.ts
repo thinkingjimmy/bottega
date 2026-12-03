@@ -1,0 +1,44 @@
+import { expect, it } from "vite-plus/test";
+
+import {
+  applySpeechAliases,
+  makeSpeechTextCorrector,
+  normalizeSpeechCustomWords,
+} from "./customWords.ts";
+
+it("refuses duplicate terms case-insensitively and drops blank or overlong entries", () => {
+  const normalized = normalizeSpeechCustomWords([
+    { term: "Bottega", aliases: [] },
+    { term: "  bottega  ", aliases: [] },
+    { term: "   ", aliases: [] },
+    { term: "x".repeat(51), aliases: [] },
+    { term: "Cursor", aliases: ["cursor", "CURSOR "] },
+  ]);
+  expect(normalized.map(({ term }) => term)).toEqual(["Bottega", "Cursor"]);
+  expect(normalized[1]?.aliases).toEqual([]);
+});
+
+it("caps the dictionary at 100 terms and the aliases at 8", () => {
+  const normalized = normalizeSpeechCustomWords([
+    {
+      term: "term",
+      aliases: Array.from({ length: 12 }, (_, index) => `alias-${index}`),
+    },
+    ...Array.from({ length: 120 }, (_, index) => ({ term: `word-${index}`, aliases: [] })),
+  ]);
+  expect(normalized.length).toBe(100);
+  expect(normalized[0]?.aliases.length).toBe(8);
+});
+
+it("rewrites an alias to its preferred spelling without touching other words", () => {
+  const corrected = applySpeechAliases("open botega and then bottega please", [
+    { term: "Bottega", aliases: ["botega"] },
+  ]);
+  expect(corrected).toBe("open Bottega and then Bottega please");
+});
+
+it("corrects a close misspelling of a custom word and preserves the case", () => {
+  const correct = makeSpeechTextCorrector(["Bottega"]);
+  expect(correct("let us open bottegga now")).toBe("let us open Bottega now");
+  expect(correct("BOTTEGGA")).toBe("BOTTEGA");
+});

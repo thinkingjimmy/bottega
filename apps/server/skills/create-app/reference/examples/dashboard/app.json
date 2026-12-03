@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "dashboard",
+  "name": "Expense Dashboard",
+  "description": "Compare spending by category.",
+  "entry": "index.html",
+  "tables": ["expenses"],
+  "sdk": "1"
+}

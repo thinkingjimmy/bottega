@@ -1,0 +1,295 @@
+/**
+ * [INPUT]: The upstream migration runner, the Bottega migration sequence, and the service preflight.
+ * [OUTPUT]: Checks migration order, numbering, and ledger repair on new and existing databases.
+ * [POS]: Tests of the Bottega migration sequence.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import * as NodeSqlite from "node:sqlite";
+
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { assert, describe, it } from "@effect/vitest";
+import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
+import * as SqlClient from "effect/sql/SqlClient";
+
+import { runServicePreflight } from "../../cloud/servicePreflight.ts";
+import { SERVICE_LAUNCHER_PROTOCOL } from "../../cloud/serviceProtocol.ts";
+import { BUILD_MIGRATION_HEAD, databaseMigrationHead } from "../databaseMigrationHead.ts";
+import { hasPendingMigrations, migrationManifest, runMigrations } from "../Migrations.ts";
+import AppAiCalls from "./001_AppAiCalls.ts";
+import { BOTTEGA_LEDGER, bottegaMigrationManifest } from "./BottegaMigrations.ts";
+
+// The last upstream migration that existed when Bottega recorded its own one as 103.
+const LAST_UPSTREAM_BEFORE_THE_SPLIT = 102;
+const upstreamSinceTheSplit = migrationManifest.filter(
+  ([id]) => id > LAST_UPSTREAM_BEFORE_THE_SPLIT,
+);
+
+const memory = Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }));
+
+const ledger = (table: string) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const rows = yield* sql<{ readonly migration_id: number; readonly name: string }>`
+      SELECT migration_id, name FROM ${sql(table)} ORDER BY migration_id
+    `;
+    return rows.map((row) => [row.migration_id, row.name] as const);
+  });
+
+const tableExists = (name: string) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const rows = yield* sql`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ${name}`;
+    return rows.length > 0;
+  });
+
+// Builds before the split recorded AppAiCalls as upstream migration 103 and had no Bottega ledger.
+const databaseFromBeforeTheSplit = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* runMigrations({ toMigrationInclusive: LAST_UPSTREAM_BEFORE_THE_SPLIT });
+  yield* AppAiCalls;
+  yield* sql`
+    INSERT INTO effect_sql_migrations (migration_id, created_at, name)
+    VALUES (103, '2026-11-21 08:00:00', 'AppAiCalls')
+  `;
+  yield* sql`
+    INSERT INTO bottega_app_ai_calls
+      (project_id, app_id, name, at, duration_ms, status, instance_id, model)
+    VALUES ('project', 'app', 'summarize', '2026-11-21T08:00:00Z', 12, 'ok', 'codex', 'model')
+  `;
+});
+
+// Builds between the fourth upstream sync and the return of agent feedback had no migration 108:
+// they ran 109 to 111 without it. Left: no ledger row and no table.
+const databaseWithoutAgentFeedback = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* runMigrations();
+  yield* sql`DROP TABLE agent_feedback`;
+  yield* sql`DELETE FROM effect_sql_migrations WHERE migration_id = 108`;
+  yield* sql`
+    INSERT INTO bottega_app_ai_calls
+      (project_id, app_id, name, at, duration_ms, status, instance_id, model)
+    VALUES ('project', 'app', 'summarize', '2026-11-25T08:00:00Z', 12, 'ok', 'codex', 'model')
+  `;
+});
+
+describe("Bottega migrations", () => {
+  it.effect("a new database keeps the two sequences in their own ledgers", () =>
+    Effect.gen(function* () {
+      yield* runMigrations();
+
+      assert.deepStrictEqual(yield* ledger("effect_sql_migrations"), migrationManifest);
+      assert.deepStrictEqual(yield* ledger(BOTTEGA_LEDGER), bottegaMigrationManifest);
+      assert.isTrue(yield* tableExists("bottega_app_ai_calls"));
+      assert.isFalse(yield* hasPendingMigrations());
+    }).pipe(memory),
+  );
+
+  it.effect("a database from before the split runs upstream's 103 and keeps its data", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* databaseFromBeforeTheSplit;
+      // The owner lock is taken only for a pending database, and the move writes.
+      assert.isTrue(yield* hasPendingMigrations());
+
+      // The migrator runs only ids above the highest recorded. With the Bottega row still at 103,
+      // upstream's own 103 would never run.
+      assert.deepStrictEqual(yield* runMigrations(), upstreamSinceTheSplit);
+      assert.deepStrictEqual(yield* ledger("effect_sql_migrations"), migrationManifest);
+      assert.deepStrictEqual(
+        yield* sql`SELECT migration_id, created_at, name FROM ${sql(BOTTEGA_LEDGER)}`,
+        [{ migration_id: 1, created_at: "2026-11-21 08:00:00", name: "AppAiCalls" }],
+      );
+      assert.deepStrictEqual(yield* sql`SELECT name FROM bottega_app_ai_calls`, [
+        { name: "summarize" },
+      ]);
+
+      // query_only rejects every write: a second start must find nothing to do.
+      assert.isFalse(yield* hasPendingMigrations());
+      yield* sql`PRAGMA query_only = ON`;
+      assert.deepStrictEqual(yield* runMigrations(), []);
+    }).pipe(memory),
+  );
+
+  it.effect("a move that stopped halfway finishes without a second ledger row", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* databaseFromBeforeTheSplit;
+      yield* sql`
+        CREATE TABLE ${sql(BOTTEGA_LEDGER)} (
+          migration_id integer PRIMARY KEY NOT NULL,
+          created_at datetime NOT NULL DEFAULT current_timestamp,
+          name VARCHAR(255) NOT NULL
+        )
+      `;
+      yield* sql`INSERT INTO ${sql(BOTTEGA_LEDGER)} (migration_id, name) VALUES (1, 'AppAiCalls')`;
+
+      yield* runMigrations();
+
+      assert.deepStrictEqual(yield* ledger("effect_sql_migrations"), migrationManifest);
+      assert.deepStrictEqual(yield* ledger(BOTTEGA_LEDGER), bottegaMigrationManifest);
+    }).pipe(memory),
+  );
+
+  it.effect("a database from a build without agent feedback runs upstream's 108 late", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* databaseWithoutAgentFeedback;
+      assert.isTrue(yield* hasPendingMigrations());
+
+      yield* runMigrations();
+
+      assert.deepStrictEqual(yield* ledger("effect_sql_migrations"), migrationManifest);
+      assert.deepStrictEqual(yield* ledger(BOTTEGA_LEDGER), bottegaMigrationManifest);
+      // The table works, and the rest of the database is as it was.
+      yield* sql`
+        INSERT INTO agent_feedback
+          (id, created_at, kind, subject, expected, actual, workaround, source)
+        VALUES ('report', '2026-11-25T08:00:00Z', 'bug', 'general', 'a', 'b', '', 'mcp')
+      `;
+      const calls = yield* sql<{ readonly name: string }>`SELECT name FROM bottega_app_ai_calls`;
+      assert.deepStrictEqual(calls, [{ name: "summarize" }]);
+      assert.isFalse(yield* hasPendingMigrations());
+      assert.deepStrictEqual(yield* runMigrations(), []);
+    }).pipe(memory),
+  );
+
+  it.effect("a late 108 that finds its table only records the migration", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* runMigrations();
+      yield* sql`
+        INSERT INTO agent_feedback
+          (id, created_at, kind, subject, expected, actual, workaround, source)
+        VALUES ('kept', '2026-11-25T08:00:00Z', 'bug', 'general', 'a', 'b', '', 'mcp')
+      `;
+      yield* sql`DELETE FROM effect_sql_migrations WHERE migration_id = 108`;
+
+      yield* runMigrations();
+
+      assert.deepStrictEqual(yield* ledger("effect_sql_migrations"), migrationManifest);
+      const reports = yield* sql<{ readonly id: string }>`SELECT id FROM agent_feedback`;
+      assert.deepStrictEqual(reports, [{ id: "kept" }]);
+    }).pipe(memory),
+  );
+
+  it.effect("a database that stopped before 108 runs it in its place, not late", () =>
+    Effect.gen(function* () {
+      yield* runMigrations({ toMigrationInclusive: 107 });
+      assert.isFalse(yield* tableExists("agent_feedback"));
+
+      const ran = yield* runMigrations();
+
+      assert.deepStrictEqual(
+        ran.map(([id]) => id),
+        migrationManifest.filter(([id]) => id > 107).map(([id]) => id),
+      );
+      assert.isTrue(yield* tableExists("agent_feedback"));
+    }).pipe(memory),
+  );
+
+  it.effect("a partial upstream run does not start the Bottega sequence", () =>
+    Effect.gen(function* () {
+      yield* runMigrations({ toMigrationInclusive: 54 });
+
+      assert.isFalse(yield* tableExists(BOTTEGA_LEDGER));
+      assert.isFalse(yield* tableExists("bottega_app_ai_calls"));
+
+      const sql = yield* SqlClient.SqlClient;
+      yield* sql`CREATE TABLE orchestration_v2_events (blocked INTEGER)`;
+      assert.strictEqual((yield* Effect.exit(runMigrations()))._tag, "Failure");
+      assert.isFalse(yield* tableExists(BOTTEGA_LEDGER));
+      assert.isFalse(yield* tableExists("bottega_app_ai_calls"));
+
+      yield* sql`DROP TABLE orchestration_v2_events`;
+      yield* runMigrations();
+      assert.deepStrictEqual(yield* ledger("effect_sql_migrations"), migrationManifest);
+      assert.deepStrictEqual(yield* ledger(BOTTEGA_LEDGER), bottegaMigrationManifest);
+    }).pipe(memory),
+  );
+});
+
+it.layer(NodeServices.layer)("Bottega migrations in the service preflight", (it) => {
+  it.effect("accepts a database from before the split and blocks a newer Bottega sequence", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const databasePath = path.join(
+        yield* fs.makeTempDirectoryScoped({ prefix: "bottega-preflight-" }),
+        "state.sqlite",
+      );
+      const db = new NodeSqlite.DatabaseSync(databasePath);
+      db.exec("CREATE TABLE effect_sql_migrations (migration_id INTEGER PRIMARY KEY, name TEXT)");
+      const insert = db.prepare("INSERT INTO effect_sql_migrations VALUES (?, ?)");
+      for (const [id, name] of migrationManifest) {
+        if (id <= LAST_UPSTREAM_BEFORE_THE_SPLIT) insert.run(id, name);
+      }
+      insert.run(103, "AppAiCalls");
+      const preflight = () =>
+        runServicePreflight({ databasePath, launcherProtocol: SERVICE_LAUNCHER_PROTOCOL });
+
+      // The update to this build starts on that database, so the preflight must let it through.
+      assert.strictEqual(preflight().status, "ready");
+      assert.strictEqual(databaseMigrationHead(databasePath), BUILD_MIGRATION_HEAD);
+
+      const newerId = Math.max(...bottegaMigrationManifest.map(([id]) => id)) + 1;
+      db.exec(`CREATE TABLE ${BOTTEGA_LEDGER} (migration_id INTEGER PRIMARY KEY, name TEXT)`);
+      db.prepare(`INSERT INTO ${BOTTEGA_LEDGER} VALUES (?, ?)`).run(newerId, "FromANewerBuild");
+      db.close();
+
+      const blocked = preflight();
+      assert.strictEqual(blocked.status, "blocked");
+      assert.include(
+        blocked.status === "blocked" ? blocked.reason : "",
+        `bottega ${newerId}_FromANewerBuild`,
+      );
+    }),
+  );
+
+  it.effect("accepts a database from a build without agent feedback", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const databasePath = path.join(
+        yield* fs.makeTempDirectoryScoped({ prefix: "bottega-preflight-" }),
+        "state.sqlite",
+      );
+      const db = new NodeSqlite.DatabaseSync(databasePath);
+      db.exec("CREATE TABLE effect_sql_migrations (migration_id INTEGER PRIMARY KEY, name TEXT)");
+      const insert = db.prepare("INSERT INTO effect_sql_migrations VALUES (?, ?)");
+      for (const [id, name] of migrationManifest) {
+        if (id !== 108) insert.run(id, name);
+      }
+      db.close();
+
+      // The update to this build starts on that database, so the preflight must let it through.
+      const preflight = runServicePreflight({
+        databasePath,
+        launcherProtocol: SERVICE_LAUNCHER_PROTOCOL,
+      });
+      assert.strictEqual(preflight.status === "blocked" ? preflight.reason : "ready", "ready");
+    }),
+  );
+
+  // The ledger records ids, so a file that is not registered would never run.
+  it.effect("registers every Bottega migration file", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const files = (yield* fs.readDirectory(import.meta.dirname)).flatMap((name) => {
+        const match = /^(\d+)_(\w+)\.ts$/.exec(name);
+        return match ? [[Number(match[1]), match[2]] as const] : [];
+      });
+      assert.deepStrictEqual(
+        files.toSorted(([a], [b]) => a - b),
+        bottegaMigrationManifest,
+      );
+      assert.deepStrictEqual(
+        bottegaMigrationManifest.map(([id]) => id),
+        bottegaMigrationManifest.map((_, index) => index + 1),
+      );
+    }),
+  );
+});

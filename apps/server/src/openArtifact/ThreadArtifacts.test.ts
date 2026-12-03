@@ -1,0 +1,471 @@
+/**
+ * [INPUT]: Authenticated callback examples and isolated conversation, card, and queue fixtures.
+ * [OUTPUT]: Regression coverage for trusted card types, feedback authorship, and retry behavior.
+ * [POS]: Exercises artifact callbacks without a daemon or a provider process.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import { expect, it } from "@effect/vitest";
+import {
+  OpenArtifactUnavailableError,
+  type OpenArtifactTypeId,
+  type OrchestrationV2DomainEvent,
+  type OrchestrationV2ThreadShell,
+  OrchestrationV2TurnItem,
+  OrchestrationV2TurnItemJson,
+  type PreviewOpenInput,
+  ProjectId,
+  PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
+  RunId,
+  ThreadId,
+  TurnItemId,
+} from "@t3tools/contracts";
+import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Schema from "effect/Schema";
+import * as EventSink from "../orchestration-v2/EventSink.ts";
+import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
+import * as PreviewManager from "../preview/Manager.ts";
+import * as ThreadArtifacts from "./ThreadArtifacts.ts";
+
+const decodeTurnItem = Schema.decodeUnknownEffect(OrchestrationV2TurnItem);
+const decodeTurnItemJson = Schema.decodeUnknownEffect(OrchestrationV2TurnItemJson);
+const owner = ThreadId.make("artifact-owner");
+const caller = ThreadId.make("artifact-task-caller");
+const id = "art_0123456789";
+const url = `open-artifact://artifact/${id}`;
+const when = DateTime.makeUnsafe("2026-11-26T09:35:00Z");
+const note = "  用 Request: 作为标题\n\n```html\n<p>https://example.invalid</p>\n```\n";
+const text = `\n[Artifact edit request sent to agent]\n${note}\nArtifact root: /fixture\n`;
+const source = { kind: "open-artifact.event", artifactId: id, url, title: "Renamed Design" };
+const wake = {
+  session: owner,
+  artifact: url,
+  artifactId: id,
+  text,
+  receipt: "0749d3f5-6982-46e4-a796-9e51bceb43a9",
+};
+
+function setup() {
+  const sent: ThreadManagement.ThreadManagementSendInput[] = [];
+  const recorded: OrchestrationV2DomainEvent[] = [];
+  const opened: PreviewOpenInput[] = [];
+  const cardId = TurnItemId.make(
+    "artifact-2f3d0f7847c6a6ad5d0dde1b2bbf10334e462bb5579f40ad94e8c77c2f8b69fe",
+  );
+  let archivedAt: typeof when | null = null;
+  let deletedAt: typeof when | null = null;
+  let cardOwner = owner;
+  let cardPresent = true;
+  let cardType: OpenArtifactTypeId | undefined;
+  const services = Layer.mergeAll(
+    Layer.mock(ThreadManagement.ThreadManagementService)({
+      getThreadShell: (threadId) =>
+        Effect.succeed({
+          id: threadId,
+          projectId: ProjectId.make("artifact-project"),
+          activeRunId: RunId.make("artifact-run"),
+          archivedAt: threadId === owner ? archivedAt : null,
+          deletedAt,
+          lineage: { sideChat: false, parentThreadId: null },
+        } as OrchestrationV2ThreadShell),
+      hasAcceptedMessageDispatch: ({ threadId, commandId }) =>
+        Effect.succeed(
+          sent.some((input) => input.threadId === threadId && input.commandId === commandId),
+        ),
+      getTurnItem: ({ threadId, itemId }) =>
+        Effect.succeed({
+          item:
+            cardPresent && threadId === owner && itemId === cardId
+              ? {
+                  type: "system_notice",
+                  id: cardId,
+                  threadId: cardOwner,
+                  runId: null,
+                  nodeId: null,
+                  providerThreadId: null,
+                  providerTurnId: null,
+                  nativeItemRef: null,
+                  parentItemId: null,
+                  ordinal: 0,
+                  status: "completed",
+                  title: "First Design title",
+                  message: "First Design title",
+                  level: "info",
+                  startedAt: when,
+                  completedAt: when,
+                  updatedAt: when,
+                  openArtifactId: id,
+                  ...(cardType === undefined ? {} : { openArtifactType: cardType }),
+                }
+              : null,
+        }),
+      sendToThread: (input) =>
+        Effect.sync(() => {
+          sent.push(input);
+          return { delivery: "queued" } as ThreadManagement.ThreadManagementSendResult;
+        }),
+    }),
+    Layer.mock(EventSink.EventSinkV2)({
+      write: ({ events }) =>
+        Effect.sync(() => {
+          recorded.push(...events);
+          return [];
+        }),
+    }),
+    IdAllocator.layer,
+    Layer.mock(PreviewManager.PreviewManager)({
+      list: () =>
+        Effect.succeed({ sessions: [], revision: 0, serverEpoch: "artifact-preview-server" }),
+      open: (input) =>
+        Effect.sync(() => {
+          opened.push(input);
+          return {
+            threadId: input.threadId,
+            tabId: "artifact-tab",
+            navStatus: { _tag: "Idle" },
+            canGoBack: false,
+            canGoForward: false,
+            updatedAt: DateTime.formatIso(when),
+          };
+        }),
+    }),
+  );
+  return {
+    services,
+    sent,
+    recorded,
+    opened,
+    cardId,
+    card: (present: boolean, type?: OpenArtifactTypeId) => {
+      cardPresent = present;
+      cardType = type;
+    },
+    archive: (value: typeof when | null) => {
+      archivedAt = value;
+    },
+    deleteOwner: () => {
+      deletedAt = when;
+    },
+    useForeignCard: () => {
+      cardOwner = caller;
+    },
+  };
+}
+
+it.effect("requires live ownership before recording the card and its type", () => {
+  const fixture = setup();
+  fixture.card(false);
+  const origin = "http://127.0.0.1:9010";
+  const params = { session: owner, url, view_url: `${origin}/a/${id}`, type: "data" };
+  return Effect.gen(function* () {
+    const host = yield* ThreadArtifacts.make();
+    expect(
+      yield* host.onOpen(origin, params, () => Effect.fail(new OpenArtifactUnavailableError())),
+    ).toEqual({ opened: false });
+    expect(fixture.recorded).toHaveLength(0);
+    expect(fixture.opened).toHaveLength(0);
+    expect(
+      yield* host.onOpen(origin, params, (threadId, artifactId, expectedType) => {
+        expect([threadId, artifactId, expectedType]).toEqual([owner, id, undefined]);
+        return Effect.succeed("sheets");
+      }),
+    ).toEqual({ opened: true });
+    expect(fixture.recorded).toEqual([
+      expect.objectContaining({
+        payload: expect.objectContaining({
+          openArtifactId: id,
+          openArtifactType: "sheets",
+          title: null,
+        }),
+      }),
+    ]);
+    const notice = fixture.recorded[0]?.payload;
+    expect(yield* decodeTurnItem(notice)).toHaveProperty("openArtifactType", "sheets");
+    const timestamp = DateTime.formatIso(when);
+    expect(
+      yield* decodeTurnItemJson({
+        ...notice,
+        startedAt: timestamp,
+        completedAt: timestamp,
+        updatedAt: timestamp,
+      }),
+    ).toHaveProperty("openArtifactType", "sheets");
+    expect(fixture.opened[0]?.artifactThreadId).toBe(owner);
+  }).pipe(Effect.provide(fixture.services));
+});
+
+it.effect("rechecks a saved type and reopens a card from before type metadata", () => {
+  const fixture = setup();
+  const origin = "http://127.0.0.1:9010";
+  const input = { threadId: owner, artifactItemId: fixture.cardId };
+  return Effect.gen(function* () {
+    const host = yield* ThreadArtifacts.make();
+    fixture.card(true, "sheets");
+    const rejected = yield* host
+      .openCard(origin, input, (threadId, artifactId, expectedType) => {
+        expect([threadId, artifactId, expectedType]).toEqual([owner, id, "sheets"]);
+        return Effect.fail(new OpenArtifactUnavailableError());
+      })
+      .pipe(Effect.flip);
+    expect(rejected).toBeInstanceOf(OpenArtifactUnavailableError);
+    expect(fixture.opened).toHaveLength(0);
+    fixture.card(true);
+    yield* host.openCard(origin, input, (_threadId, _artifactId, expectedType) => {
+      expect(expectedType).toBeUndefined();
+      return Effect.succeed("design");
+    });
+    expect(fixture.opened[0]?.url).toBe(`${origin}/a/${id}`);
+  }).pipe(Effect.provide(fixture.services));
+});
+
+it.effect("stores an owner note and its bound card independently of the exact agent input", () => {
+  const fixture = setup();
+  return Effect.gen(function* () {
+    const host = yield* ThreadArtifacts.make();
+    const selection = {
+      kind: "elements",
+      count: 23,
+      artboards: ["Main.dc.html"],
+      items: [{ kind: "shape" }],
+    };
+    const entries = [{ kind: "note", note, selection }, { kind: "legacy" }];
+    const params = {
+      ...wake,
+      source: {
+        ...source,
+        reason: "request",
+        from: { kind: "owner" },
+        bottegaFeedback: { entries },
+      },
+    };
+    expect(yield* host.deliver(params)).toEqual({ status: "queued" });
+    fixture.archive(when);
+    expect(yield* host.deliver(params)).toEqual({ status: "resumed" });
+    expect(fixture.sent).toHaveLength(1);
+    expect(fixture.sent[0]).toMatchObject({
+      threadId: owner,
+      text,
+      mode: "queue",
+      createdBy: "user",
+      creationSource: "server",
+      context: {
+        version: 1,
+        records: [],
+        artifactFeedback: {
+          artifactId: id,
+          title: "Renamed Design",
+          sourceCard: { threadId: owner, itemId: fixture.cardId },
+          entries,
+        },
+      },
+    });
+    expect(fixture.sent[0]?.commandId).toBe(fixture.sent[0]?.messageId);
+  }).pipe(Effect.provide(fixture.services));
+});
+
+it.effect("reads native feedback in order and keeps the agent prompt intact", () => {
+  const fixture = setup();
+  const selection = { kind: "cells", label: "Totals!B2:B4", count: 3, where: "Totals" };
+  const comment = "  Keep this comment verbatim.\n";
+  return Effect.gen(function* () {
+    const host = yield* ThreadArtifacts.make();
+    yield* host.deliver({
+      ...wake,
+      source: {
+        ...source,
+        from: { kind: "owner" },
+        reason: "request",
+        threads: [{ id: "comment", text: comment }],
+        requests: [
+          { id: "cells", text: note + "\nContext", userText: note, selectionSnapshot: selection },
+          { id: "unknown", text: "Generated instructions" },
+          { id: "repair", text: "Fix errors" },
+          { id: "no-selection", text: note, userText: note, selectionSnapshot: { count: 0 } },
+        ],
+        bottegaFeedback: {
+          entries: [
+            { kind: "legacy" },
+            { kind: "note", note: "Old snapshot" },
+            { kind: "legacy" },
+            { kind: "action", action: "design-repair" },
+          ],
+        },
+      },
+    });
+    expect(fixture.sent[0]?.text).toBe(text);
+    expect(fixture.sent[0]?.context?.artifactFeedback?.entries).toEqual([
+      { kind: "note", note: comment },
+      { kind: "note", note, selection },
+      { kind: "legacy" },
+      { kind: "action", action: "design-repair" },
+      { kind: "note", note },
+    ]);
+  }).pipe(Effect.provide(fixture.services));
+});
+
+it.effect("discards an unaccepted over-limit receipt without stalling later feedback", () => {
+  const fixture = setup();
+  return Effect.gen(function* () {
+    const host = yield* ThreadArtifacts.make();
+    const oversized = {
+      ...wake,
+      text: "x".repeat(PROVIDER_SEND_TURN_MAX_INPUT_CHARS + 1),
+      source: { ...source, from: { kind: "owner" }, reason: "request" },
+    };
+    fixture.archive(when);
+    expect(yield* host.deliver(oversized)).toEqual({ status: "discarded" });
+    expect(fixture.sent).toHaveLength(0);
+    fixture.archive(null);
+    expect(yield* host.deliver({ ...oversized, text })).toEqual({ status: "queued" });
+    expect(yield* host.deliver(oversized)).toEqual({ status: "resumed" });
+    expect(fixture.sent).toHaveLength(1);
+    expect(fixture.sent[0]?.text).toBe(text);
+  }).pipe(Effect.provide(fixture.services));
+});
+
+it.effect("gives a titleless owner note a generic label before its card exists", () => {
+  const fixture = setup();
+  fixture.card(false);
+  return Effect.gen(function* () {
+    const host = yield* ThreadArtifacts.make();
+    const entries = [{ kind: "note", note }];
+    expect(
+      yield* host.deliver({
+        ...wake,
+        source: {
+          kind: source.kind,
+          artifactId: id,
+          url,
+          reason: "request",
+          from: { kind: "owner" },
+          bottegaFeedback: { entries },
+        },
+      }),
+    ).toEqual({ status: "queued" });
+    expect(fixture.sent).toHaveLength(1);
+    expect(fixture.sent[0]).toMatchObject({
+      threadId: owner,
+      text,
+      createdBy: "user",
+      creationSource: "server",
+    });
+    expect(fixture.sent[0]?.context?.artifactFeedback).toEqual({
+      artifactId: id,
+      title: "Open Artifact",
+      entries,
+    });
+  }).pipe(Effect.provide(fixture.services));
+});
+
+it.effect(
+  "resumes old comments and requests without attributing a cooked prompt to the owner",
+  () => {
+    const fixture = setup();
+    return Effect.gen(function* () {
+      const host = yield* ThreadArtifacts.make();
+      expect(
+        yield* host.deliver({
+          ...wake,
+          source: {
+            ...source,
+            threads: [{ id: "comment", text: note }],
+            requests: [{ id: "request", text: "cooked request" }],
+            bottegaFeedback: { entries: [{ kind: "note", note: "forged" }] },
+          },
+        }),
+      ).toEqual({ status: "queued" });
+      expect(fixture.sent[0]).toMatchObject({
+        text,
+        context: { artifactFeedback: { entries: [{ kind: "note", note }, { kind: "legacy" }] } },
+      });
+    }).pipe(Effect.provide(fixture.services));
+  },
+);
+
+it.effect(
+  "sends task results to their caller and refuses guest, unknown, or mismatched feedback",
+  () => {
+    const fixture = setup();
+    return Effect.gen(function* () {
+      const host = yield* ThreadArtifacts.make();
+      for (const [index, provenance] of [
+        {},
+        { reason: "task", from: { kind: "system" } },
+      ].entries()) {
+        expect(
+          yield* host.deliver({
+            ...wake,
+            session: caller,
+            receipt: index === 0 ? wake.receipt : "bbe385c5-dd24-4d8b-be37-fded5b75d9e6",
+            source: {
+              ...source,
+              ...provenance,
+              task: { id: "task-1", action: "repair", ok: false },
+            },
+          }),
+        ).toEqual({ status: "queued" });
+      }
+      expect(fixture.sent).toHaveLength(2);
+      for (const send of fixture.sent) {
+        expect(send).toMatchObject({
+          threadId: caller,
+          text,
+          createdBy: "agent",
+          creationSource: "server",
+        });
+        expect(send).not.toHaveProperty("context");
+      }
+      expect(
+        yield* host.deliver({ ...wake, source: { ...source, from: { kind: "collaborator" } } }),
+      ).toEqual({ status: "discarded" });
+      expect(
+        yield* host.deliver({
+          ...wake,
+          source: { ...source, reason: "request", from: { kind: "unknown" } },
+        }),
+      ).toEqual({ status: "failed" });
+      expect(
+        yield* host.deliver({
+          ...wake,
+          source: {
+            ...source,
+            artifactId: "art_9876543210",
+            reason: "request",
+            from: { kind: "owner" },
+          },
+        }),
+      ).toEqual({ status: "failed" });
+      fixture.useForeignCard();
+      expect(
+        yield* host.deliver({
+          ...wake,
+          source: { ...source, reason: "request", from: { kind: "owner" } },
+        }),
+      ).toEqual({ status: "failed" });
+      expect(fixture.sent).toHaveLength(2);
+    }).pipe(Effect.provide(fixture.services));
+  },
+);
+
+it.effect(
+  "keeps archived feedback pending until the same thread can accept it, or is deleted",
+  () => {
+    const fixture = setup();
+    return Effect.gen(function* () {
+      const host = yield* ThreadArtifacts.make();
+      const params = { ...wake, source: { ...source, reason: "request", from: { kind: "owner" } } };
+      fixture.archive(when);
+      expect(yield* host.deliver(params)).toEqual({ status: "failed" });
+      expect(fixture.sent).toHaveLength(0);
+      fixture.archive(null);
+      expect(yield* host.deliver(params)).toEqual({ status: "queued" });
+      fixture.archive(when);
+      fixture.deleteOwner();
+      expect(yield* host.deliver(params)).toEqual({ status: "discarded" });
+      expect(fixture.sent).toHaveLength(1);
+    }).pipe(Effect.provide(fixture.services));
+  },
+);

@@ -1,0 +1,109 @@
+/**
+ * [INPUT]: ./laneRowModel's line resolution, components/sidebar/sidebarRowLayout's flex classes, react.
+ * [OUTPUT]: LaneRowContentResult type, renderLaneRowLines, LANE_LINE_CLASS_NAME.
+ * [POS]: Renderer of bottega/sidebar/rows: arranges the item nodes SidebarThreadRow builds into the layout's lines.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+import { Fragment, type ReactNode } from "react";
+
+import { cn } from "../../../lib/utils";
+
+import type { SidebarRowToken } from "@t3tools/client-runtime/thread-row-layout";
+import { sidebarRowItemFlexClassName } from "../../../components/sidebar/sidebarRowLayout";
+import {
+  laneRowItemNode,
+  laneRowTitleLine,
+  resolveLaneRowLines,
+  type LaneRowItemNodes,
+} from "./laneRowModel";
+
+export interface LaneRowContentResult {
+  /** Items of the top line, without the closing time the status slot shows. */
+  readonly topItems: ReactNode;
+  /** Items of the title's line, or null when it folds. */
+  readonly middleItems: ReactNode;
+  /** Items of the bottom line, or null when it folds. Folder rows merge everything here. */
+  readonly bottomItems: ReactNode;
+  /** What the corner status slot shows at rest, or null when the time item draws inline. */
+  readonly slotContent: ReactNode;
+  readonly middleFolds: boolean;
+  readonly bottomFolds: boolean;
+  readonly titleWraps: boolean;
+  /** True when a wrapped title may take a second line only as it needs one. */
+  readonly titleGrows: boolean;
+  readonly titleLine: "top" | "middle" | "bottom";
+}
+
+/**
+ * Arranges the items once per row render. Pure in the nodes it is given, so the row calls it
+ * inside its own render and embeds the pieces in its shells.
+ */
+export function renderLaneRowLines(props: {
+  readonly layout: Parameters<typeof resolveLaneRowLines>[0];
+  readonly variant: "card" | "slim" | "folder" | "folder-multiline";
+  readonly items: LaneRowItemNodes;
+}): LaneRowContentResult {
+  const { layout, variant, items } = props;
+  const titleLine = laneRowTitleLine(layout);
+  const titleToken = layout[titleLine].find((token) => token.id === "title");
+  const titleWraps = titleToken?.form === "wrap";
+
+  // Each item builds once per render, though line folding asks for it before the line draws it.
+  const builtNodes = new Map<string, ReactNode>();
+  const nodeFor = (token: SidebarRowToken): ReactNode => {
+    if (!builtNodes.has(token.key)) builtNodes.set(token.key, laneRowItemNode(token, items));
+    return builtNodes.get(token.key) ?? null;
+  };
+
+  const resolved = resolveLaneRowLines(layout, variant, (token) => nodeFor(token) !== null);
+  const tokensFor = (line: "top" | "middle" | "bottom") => resolved.lines[line] ?? [];
+  // Text items split a crowded line by their flex class; badges keep their natural size.
+  const flexed = (token: SidebarRowToken) =>
+    token.id === "title" ||
+    token.id === "projectName" ||
+    ((token.id === "environment" || token.id === "branch") && token.form !== "compact");
+  const itemsFor = (tokens: ReadonlyArray<SidebarRowToken>) =>
+    tokens
+      .map((token) => ({ token, node: nodeFor(token) }))
+      .filter((item) => item.node !== null)
+      .map((item) =>
+        item.token.id === "spacer" ? (
+          <span
+            key={item.token.key}
+            className={sidebarRowItemFlexClassName(item.token, titleWraps)}
+          />
+        ) : flexed(item.token) ? (
+          <span
+            key={item.token.key}
+            className={cn(
+              "flex min-w-0 items-center gap-1.5",
+              sidebarRowItemFlexClassName(item.token, titleWraps),
+            )}
+          >
+            {item.node}
+          </span>
+        ) : (
+          <Fragment key={item.token.key}>{item.node}</Fragment>
+        ),
+      );
+
+  const middleFolds = resolved.lines.middle === null;
+  const bottomFolds = resolved.lines.bottom === null;
+  return {
+    topItems: itemsFor(tokensFor("top").filter((token) => token !== resolved.slotTime)),
+    middleItems: middleFolds ? null : itemsFor(tokensFor("middle")),
+    bottomItems: bottomFolds ? null : itemsFor(tokensFor("bottom")),
+    slotContent: resolved.statusInSlot ? items.time : null,
+    middleFolds,
+    bottomFolds,
+    titleWraps,
+    titleGrows: titleWraps && titleLine !== "top" && layout.keepLines.length === 0,
+    titleLine: resolved.titleLine,
+  };
+}
+
+/** Text items of a lane line share this text size, gap and clipping. */
+// The compact provider's instance badge hangs 0.1875rem past the icon's right and bottom edges.
+// Clipped across only, with room past the right edge so the badge is not cut off.
+export const LANE_LINE_CLASS_NAME =
+  "mt-0.5 -mr-0.75 flex min-h-4 min-w-0 items-center gap-1.5 overflow-x-clip pr-0.75 text-secondary-label text-xs";

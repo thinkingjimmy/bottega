@@ -1,0 +1,12 @@
+{
+  "name": "@bottega/app-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./sdk.js": "./sdk.js"
+  },
+  "scripts": {
+    "test": "vp test run --config ../../vite.config.ts --dir ."
+  }
+}

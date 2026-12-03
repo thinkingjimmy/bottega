@@ -1,0 +1,296 @@
+/**
+ * [INPUT]: A published App, its route, appearance settings, and the authenticated environment.
+ * [OUTPUT]: A sandboxed App iframe with per-document resource renewal, reconnect status, and reloads requested by AppProblem.
+ * [POS]: Shared by page, panel, and window surfaces.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import {
+  APP_ASSET_GRANT_TTL_MS,
+  BOTTEGA_BASE_APP_ID,
+  type AppDetail,
+  type EnvironmentId,
+} from "@t3tools/contracts";
+import { T, useLocale } from "gt-react";
+import { useContext, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { Button } from "../../components/ui/button";
+import { useTheme } from "../../hooks/useTheme";
+import { useEnvironmentHttpBaseUrl } from "../../state/environments";
+import { bridgeRpc } from "./appRpc";
+import { attachAppBridge, type AppAccess, type AppSurface } from "./appBridge";
+import { createAppAccessRenewal } from "./appAccessRenewal.logic";
+import { useAppReloadRequest } from "./AppProblem";
+import { AppTaskPane } from "./authoring/AppTaskPane";
+
+const grantRefreshLeadTime = 5 * 60_000;
+const grantRefreshInterval = APP_ASSET_GRANT_TTL_MS - grantRefreshLeadTime;
+const grantRetryInterval = 30_000;
+const readyTimeout = 12_000;
+
+type FrameProps = {
+  app: AppDetail;
+  environmentId: EnvironmentId;
+  surface: AppSurface;
+  route?: string | undefined;
+  routeRevision?: number | undefined;
+  reportRoute?: ((route: string) => void) | undefined;
+  renewAccess: (assetMount?: string) => Promise<AppDetail | undefined>;
+  reloadKey: string;
+};
+
+export function AppFrame(props: FrameProps) {
+  const httpBaseUrl = useEnvironmentHttpBaseUrl(props.environmentId);
+  const { app, environmentId, surface } = props;
+  return (
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col" data-app-surface={surface}>
+      {httpBaseUrl ? (
+        <AppDocument
+          key={JSON.stringify([
+            environmentId,
+            app.projectId,
+            app.appId,
+            app.snapshotId,
+            httpBaseUrl,
+          ])}
+          {...props}
+          httpBaseUrl={httpBaseUrl}
+        />
+      ) : (
+        <p role="status" className="p-6 text-center text-sm text-muted-foreground">
+          <T>Loading app…</T>
+        </p>
+      )}
+    </section>
+  );
+}
+
+function accessUrls(app: AppDetail, httpBaseUrl: string, session: string): AppAccess | undefined {
+  try {
+    const host = new URL(httpBaseUrl);
+    const entry = new URL(app.entryUrl, host);
+    const files = new URL(app.fileUrlPrefix, host);
+    if (entry.origin !== host.origin || files.origin !== host.origin) return;
+    entry.searchParams.set("bottega", session);
+    entry.searchParams.set("parent", window.origin);
+    return { entryUrl: entry.href, fileUrlPrefix: files.href };
+  } catch {
+    return undefined;
+  }
+}
+
+function AppDocument({
+  app,
+  environmentId,
+  surface,
+  httpBaseUrl,
+  route = "",
+  routeRevision = 0,
+  reportRoute,
+  renewAccess,
+  reloadKey,
+}: FrameProps & { httpBaseUrl: string }) {
+  const registry = useContext(RegistryContext);
+  const locale = useLocale();
+  const canWriteRows = useAtomValue(bridgeRpc.exec.permissionAtom(environmentId));
+  const canMigrate = useAtomValue(bridgeRpc.migrate.permissionAtom(environmentId));
+  const canUpload = useAtomValue(bridgeRpc.put.permissionAtom(environmentId));
+  const canWrite = canWriteRows && canMigrate && canUpload;
+  const { resolvedTheme: theme } = useTheme();
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const bridge = useRef<ReturnType<typeof attachAppBridge> | undefined>(undefined);
+  const [session] = useState(() =>
+    Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) =>
+      n.toString(16).padStart(8, "0"),
+    ).join(""),
+  );
+  const [initialAccess] = useState(() => accessUrls(app, httpBaseUrl, session));
+  const [document, setDocument] = useState({ src: initialAccess?.entryUrl, revision: 0 });
+  const { src, revision } = document;
+  const [status, setStatus] = useState<"loading" | "ready" | "failed" | "navigated">(
+    src ? "loading" : "failed",
+  );
+  const [task, setTask] = useState<import("@t3tools/contracts").ThreadId>();
+  const access = useRef(initialAccess);
+  const refreshAt = useRef(app.accessExpiresAt - grantRefreshLeadTime);
+  const [renew] = useState(createAppAccessRenewal);
+
+  function documentMount() {
+    return (
+      bridge.current?.assetMount() ??
+      (src && new URL(src).pathname.split("/").find((part) => part.startsWith("~")))
+    );
+  }
+
+  function refreshAccess() {
+    return renew({
+      readMount: documentMount,
+      request: (assetMount) =>
+        renewAccess(assetMount).then(
+          (detail) => detail && accessUrls(detail, httpBaseUrl, session),
+        ),
+      apply: (next) => {
+        access.current = next;
+        refreshAt.current = Date.now() + grantRefreshInterval;
+        bridge.current?.setAccess(next);
+      },
+    });
+  }
+
+  async function retry() {
+    const next = await refreshAccess();
+    if (!next) return;
+    setStatus("loading");
+    setDocument((previous) => ({ src: next.entryUrl, revision: previous.revision + 1 }));
+  }
+  useAppReloadRequest(reloadKey, () => void retry());
+
+  const readContext = useEffectEvent(() => ({
+    locale,
+    theme,
+    surface,
+    route,
+    routeRevision,
+    canWrite,
+  }));
+  const refreshInEffect = useEffectEvent(refreshAccess);
+  const reportRouteInEffect = useEffectEvent((next: string) => reportRoute?.(next));
+  const mount = useEffectEvent((frame: HTMLIFrameElement, onReady: () => void) =>
+    attachAppBridge({
+      frame,
+      session,
+      registry,
+      environmentId,
+      app,
+      context: readContext,
+      access: () => access.current,
+      renewAccess: refreshInEffect,
+      onReady,
+      onTask: setTask,
+      onRoute: reportRouteInEffect,
+    }),
+  );
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Attach the channel before the iframe document executes.
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    if (!frame || !document.src) return;
+    let deadline = window.setTimeout(() => setStatus("failed"), readyTimeout);
+    let firstLoad = true;
+    let loadedGeneration = 0;
+    const connection = mount(frame, () => {
+      window.clearTimeout(deadline);
+      if (!firstLoad && loadedGeneration === 0) loadedGeneration = connection.generation();
+      setStatus("ready");
+    });
+    const onLoad = () => {
+      window.clearTimeout(deadline);
+      const generation = connection.generation();
+      if (!firstLoad && generation === loadedGeneration) {
+        connection.close();
+        setStatus("navigated");
+        return;
+      }
+      firstLoad = false;
+      loadedGeneration = generation;
+      deadline = window.setTimeout(() => setStatus("failed"), readyTimeout);
+      connection.probe();
+    };
+    frame.addEventListener("load", onLoad);
+    bridge.current = connection;
+    return () => {
+      window.clearTimeout(deadline);
+      frame.removeEventListener("load", onLoad);
+      connection.close();
+      bridge.current = undefined;
+    };
+  }, [document]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Renew the resource grant while the same App document stays mounted.
+  useEffect(() => {
+    if (!initialAccess) return;
+    let active = true;
+    let timer: number;
+    const schedule = (delay: number) => {
+      timer = window.setTimeout(async () => {
+        const remaining = refreshAt.current - Date.now();
+        if (remaining <= 0) {
+          const next = await refreshInEffect();
+          if (active) schedule(next ? grantRefreshInterval : grantRetryInterval);
+        } else {
+          schedule(remaining);
+        }
+      }, delay);
+    };
+    const now = Date.now();
+    refreshAt.current = Math.min(refreshAt.current, now + grantRefreshInterval);
+    schedule(Math.max(0, refreshAt.current - now));
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [initialAccess]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Push the host theme into the isolated App document.
+  useEffect(() => {
+    bridge.current?.setTheme(theme);
+  }, [theme]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Keep the sandbox's context current without reloading the document.
+  useEffect(() => {
+    bridge.current?.updateContext({ route, routeRevision, locale, canWrite });
+  }, [route, routeRevision, locale, canWrite]);
+
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:flex-row">
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+        {status !== "ready" ? (
+          <div className="absolute inset-0 z-10 grid place-content-center gap-3 bg-background p-6 text-center text-sm">
+            {status === "loading" ? (
+              <p role="status" className="text-muted-foreground">
+                <T>Loading app…</T>
+              </p>
+            ) : (
+              <>
+                <p role="alert">
+                  {status === "navigated" ? (
+                    <T>The app tried to open a different page.</T>
+                  ) : (
+                    <T>Could not open this app.</T>
+                  )}
+                </p>
+                <div>
+                  <Button variant="outline" onClick={() => void retry()}>
+                    <T>Try again</T>
+                  </Button>
+                </div>
+              </>
+            )}
+          </div>
+        ) : null}
+        {status === "navigated" ? null : (
+          <iframe
+            key={revision}
+            ref={frameRef}
+            src={src}
+            title={app.name}
+            sandbox={
+              app.appId === BOTTEGA_BASE_APP_ID
+                ? "allow-scripts allow-forms allow-downloads"
+                : "allow-scripts allow-forms"
+            }
+            referrerPolicy="no-referrer"
+            className="min-h-0 w-full flex-1 border-0 bg-background"
+          />
+        )}
+      </div>
+      {task ? (
+        <AppTaskPane
+          environmentId={environmentId}
+          threadId={task}
+          close={() => setTask(undefined)}
+        />
+      ) : null}
+    </div>
+  );
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "id": "hello-app",
+  "name": "Hello Ledger",
+  "description": "Keep a shared list of entries.",
+  "icon": "notebook-pen",
+  "entry": "index.html",
+  "tables": ["entries"],
+  "sdk": "1"
+}

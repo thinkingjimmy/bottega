@@ -1,0 +1,29 @@
+# Open Artifact
+
+> L2 | Parent [Server README](../../README.md)
+
+- `Daemon.ts` owns the pinned loopback daemon, registers the eight bundled types, and gives the daemon a pipe that closes when Bottega exits.
+- `FeedbackAuthorization.ts` authorizes feedback and Sheets imports from native tabs, streamed controllers, and remote desktop tunnels. Streamed requests match the active card's Shell, direct owner mount, and registered loopback type server. An attached native tab uses the active desktop bootstrap session. Both operations require preview and orchestration permissions.
+- `Harness.ts` accepts callbacks on the daemon's bidirectional JSON-RPC socket after authentication.
+- `Adapter.ts` attaches threads to the Harness with their workspace or worktree. Tool calls and card reopening verify the current artifact owner. Discovery scopes recommendations and pagination to the calling conversation.
+- `Runtime.ts` resolves the installed package, including Electron's unpacked files, and runs the daemon and registered editor workers in standalone CLI archives.
+- `ThreadArtifacts.ts` saves each card with its verified type, links owner feedback to the original conversation, and sends task results to the caller. Cards saved without a type can reopen after live ownership verification.
+- `ThreadArtifacts.test.ts` checks callback attribution, body preservation, typed card binding, and retries using isolated conversation and queue fixtures.
+
+The managed daemon creates artifacts under `.bottega/artifacts/` in the conversation’s workspace or worktree and serves private previews over loopback. The owner saves exports on their current paired device through the browser or desktop preview. The managed server rejects legacy requests to write exports to the host's Downloads folder. Data PDF can use a fresh packaged Mac's Electron runtime in a hidden, temporary profile when neither the pinned preview browser nor system Chrome is available.
+
+The CLI patch supplies the daemon's ownership pipe handler, HTTP authorization hooks, and feedback outbox. If the primary outbox cannot write, the daemon saves the receipt in its own inbox. It drains both stores in submission order per conversation and retries each receipt until orchestration accepts it or the conversation is deleted. Archived conversations pause their own queue. Before the daemon saves feedback, the host measures the assembled provider message, including expanded assistant quotes. The host discards unaccepted over-limit receipts recovered from older outboxes so later feedback can continue.
+
+The host stores the full agent prompt as message text. Owner requests supply `userText` and `selectionSnapshot` for chat display and copying. The managed editors preserve surrounding whitespace and let the host check long feedback before accepting it. Stored receipts from earlier versions and generated actions can also supply Bottega feedback entries. System task results use Bottega attribution.
+
+The managed title bar refreshes the current artifact. Design reads the current file list and merges changed artboards into the mounted editor so its camera, selection, and feedback draft survive. During playback, refresh then restarts from the artboard that opened the preview. The Restart icon in the fullscreen floating controls or on the active canvas artboard recreates the preview without fetching files. The fullscreen controls float over the stage. Fill and Fit share the playback toolbar and use the theme's foreground and surface colors to mark the selected mode. Other types use the Shell's editor reload.
+
+The managed Shell opens Ask Agent as a card over the editor. Design also places Version history in a card below the canvas controls and reports when it opens, so the Shell can hide Ask Agent without losing its draft. Both cards slide in when the device allows motion.
+
+Design defaults to the bottom toolbar and keeps a saved position. The Shell advertises the position control when it shows the artifact title menu. Design keeps the zoom-menu control available when the title menu is absent.
+
+The title menu marks the current artifact in the switch submenu. The count stays with the All artifacts action.
+
+The patch is [`patches/@open-artifact__cli@0.17.0.patch`](../../../../patches/@open-artifact__cli@0.17.0.patch). The package is Apache-2.0. The modified upstream files start with a notice that Bottega changed them. To upgrade the package, re-create the patch against the new vendor bundle and keep the notices.
+
+[PROTOCOL]: Update this header when making changes.

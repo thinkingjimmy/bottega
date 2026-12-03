@@ -1,0 +1,400 @@
+/**
+ * [INPUT]: Uses website and product tokens, and the Agents article classes.
+ * [OUTPUT]: Styles the article layout, Agent picker, capability matrix, and Handoff workspace and side pane.
+ * [POS]: Agents detail page layout for the three product demonstrations.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+/* ── Story rhythm ────────────────────────────────────────────── */
+.agents-feature-article h1 {
+  max-width: none;
+  text-wrap: balance;
+}
+
+.agents-feature-stories {
+  margin-top: 56px;
+}
+
+.agents-feature-story {
+  padding: 52px 0 68px;
+  border-top: 1px solid var(--line);
+}
+
+.agents-feature-copy .agents-feature-index {
+  margin-bottom: 12px;
+  color: var(--accent);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.agents-feature-copy h2 {
+  margin-bottom: 16px;
+  font-size: clamp(24px, 2.4vw, 32px);
+  font-weight: 500;
+  line-height: 1.16;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.agents-feature-copy p {
+  max-width: 68ch;
+  color: var(--ink-2);
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.agents-feature-copy p + p {
+  margin-top: 14px;
+}
+
+/* ── Shared product frame ────────────────────────────────────── */
+.afd-figure {
+  margin: 32px 0 0;
+}
+
+.afd-visual {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--app-bg);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 18px 40px -28px rgba(0, 0, 0, 0.24);
+  color: var(--app-fg);
+  font-size: 12px;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* The first illustration is the Home Hero's ProductWindow itself. Only the
+   host dimensions change; the sidebar, transcript, composer, and menu keep
+   their canonical Hero geometry and selectors. */
+.afd-visual--hero-window .window {
+  width: 100%;
+  height: 560px;
+  border-radius: 0;
+  box-shadow: none;
+  animation: none;
+}
+
+.afd-figure--handoff {
+  container: handoff / inline-size;
+}
+
+.afd-handoff-workspace {
+  display: grid;
+  max-inline-size: var(--figure-w);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--app-bg);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 18px 40px -28px rgba(0, 0, 0, 0.24);
+  color: var(--app-fg);
+}
+
+.afd-handoff-workspace .handoff-window {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.afd-handoff-workspace .handoff-head,
+.afd-handoff-tabbar {
+  min-block-size: 62px;
+  padding-block: 10px;
+}
+
+.afd-handoff-workspace .handoff-tasks {
+  overflow: hidden;
+}
+
+.afd-handoff-task.handoff-row {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  width: 100%;
+  padding-inline: 9px;
+  border: 0;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.afd-handoff-task > svg,
+.afd-handoff-close {
+  color: var(--app-muted-fg);
+}
+
+.afd-handoff-task[aria-expanded="true"],
+.afd-handoff-task:active,
+.afd-handoff-close:active {
+  background: var(--app-accent);
+}
+
+.afd-handoff-task:focus-visible,
+.afd-handoff-close:focus-visible {
+  outline: 2px solid var(--app-info-fg);
+  outline-offset: -2px;
+}
+
+.afd-handoff-pane:not([hidden]) {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  border-block-start: 1px solid var(--app-border);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.afd-handoff-tabbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: 12px;
+  border-block-end: 1px solid var(--app-border);
+  background: var(--app-sidebar);
+}
+
+.afd-handoff-tab {
+  display: flex;
+  min-inline-size: 0;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: var(--app-accent);
+}
+
+.afd-handoff-tab svg,
+.afd-handoff-parent svg {
+  flex: none;
+}
+
+.afd-handoff-tab h3 {
+  font-size: 13px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.afd-handoff-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.afd-handoff-transcript {
+  display: grid;
+  align-content: start;
+  flex: 1;
+  gap: 12px;
+  padding: 18px;
+  overflow-wrap: anywhere;
+}
+
+.afd-handoff-parent {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--app-muted-fg);
+  font-size: 11px;
+  text-align: center;
+}
+
+.afd-handoff-parent::before,
+.afd-handoff-parent::after {
+  content: "";
+  min-inline-size: 6px;
+  flex: 1;
+  border-block-start: 1px solid var(--app-border);
+}
+
+.afd-handoff-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0 14px 14px;
+  padding: 8px 10px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  color: var(--app-muted-fg);
+  font-size: 12px;
+}
+
+.afd-handoff-status strong {
+  color: var(--app-fg);
+  font-weight: 550;
+}
+
+.afd-handoff-status time {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (hover: hover) {
+  .afd-handoff-task:hover,
+  .afd-handoff-close:hover {
+    background: var(--app-accent);
+  }
+}
+
+@container handoff (min-width: 620px) {
+  .afd-handoff-workspace[data-open="true"] {
+    max-inline-size: none;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+
+  .afd-handoff-pane:not([hidden]) {
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--app-border);
+  }
+}
+
+@media (max-width: 480px) {
+  .afd-handoff-task.handoff-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .afd-handoff-task > svg {
+    grid-row: span 2;
+  }
+
+  .afd-handoff-close {
+    inline-size: 44px;
+    block-size: 44px;
+  }
+}
+
+/* ── Capability matrix ───────────────────────────────────────── */
+.afd-matrix-grid {
+  overflow: hidden;
+  border: 1px solid var(--app-border);
+  border-radius: 11px;
+  background: var(--app-bg);
+  color: var(--app-fg);
+  pointer-events: none;
+  user-select: none;
+}
+
+.afd-matrix-row {
+  display: grid;
+  grid-template-columns: minmax(160px, 1.25fr) repeat(4, minmax(0, 1fr));
+  min-height: 61px;
+  border-top: 1px solid var(--app-border);
+}
+
+.afd-matrix-header {
+  min-height: 48px;
+}
+
+.afd-matrix-row:first-child {
+  border-top: 0;
+}
+
+.afd-matrix-row:nth-child(odd) {
+  background: var(--app-sidebar);
+}
+
+.afd-matrix-row > span,
+.afd-matrix-row > strong {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  padding: 8px 10px;
+  border-left: 1px solid var(--app-border);
+}
+
+.afd-matrix-row > :first-child {
+  border-left: 0;
+}
+
+.afd-matrix-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.afd-agent-column {
+  gap: 9px;
+  color: var(--app-fg);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.afd-matrix-cell {
+  justify-content: flex-start;
+}
+
+.afd-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* ── Responsive rendering ────────────────────────────────────── */
+@media (max-width: 700px) {
+  .agents-feature-stories {
+    margin-top: 54px;
+  }
+
+  .agents-feature-story {
+    padding: 48px 0 64px;
+  }
+
+  .afd-figure:not(.afd-figure--handoff) {
+    margin-inline: calc(var(--edge) * -1);
+  }
+
+  .afd-visual {
+    border-right: 0;
+    border-left: 0;
+    border-radius: 0;
+  }
+
+  .afd-matrix-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .afd-matrix-row .afd-matrix-label {
+    grid-column: 1 / -1;
+    min-height: 31px;
+    border-bottom: 1px solid var(--app-border);
+    border-left: 0;
+    background: var(--app-sidebar);
+  }
+
+  .afd-matrix-header .afd-matrix-label {
+    display: none;
+  }
+
+  .afd-matrix-row > :nth-child(2) {
+    border-left: 0;
+  }
+
+  .afd-agent-column {
+    justify-content: center;
+    padding-inline: 4px !important;
+    font-size: 8.5px;
+  }
+
+  .afd-matrix-cell {
+    justify-content: center;
+    padding-inline: 3px !important;
+  }
+
+  .afd-status {
+    font-size: 12px;
+  }
+}

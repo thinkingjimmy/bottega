@@ -1,0 +1,43 @@
+/**
+ * [INPUT]: Uses the hero sky markup, shared backdrop veil, and theme colors.
+ * [OUTPUT]: Layers the canvas and grid behind the hero with a reduced-motion-aware fade.
+ * [POS]: Ambient background treatment for the homepage hero.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+.hero-sky {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: clip;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hero-sky[data-painted] {
+  opacity: 1;
+}
+
+.hero-sky canvas,
+.hero-sky-grid,
+.hero-sky::after {
+  position: absolute;
+  inset: 0;
+}
+
+.hero-sky canvas {
+  background: var(--ground);
+  image-rendering: pixelated;
+}
+
+.hero-sky::after {
+  content: "";
+  background: var(--hero-veil);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-sky {
+    transition: opacity 360ms ease-out;
+  }
+}

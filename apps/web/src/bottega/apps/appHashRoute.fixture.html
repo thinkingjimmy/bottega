@@ -1,0 +1,45 @@
+<!--
+[INPUT]: The SDK URL and session in the query string, and a route in the location hash.
+[OUTPUT]: A route heading after the SDK connects and makes a request to the host.
+[POS]: A navigable App document for AppFrameReload.browser.test.tsx.
+[PROTOCOL]: Update this header when making changes.
+-->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Ledger fixture</title>
+  </head>
+  <body>
+    <a href="#/expenses">Expenses</a>
+    <button type="button">Reload App</button>
+    <h1></h1>
+    <script>
+      const heading = document.querySelector("h1");
+      const params = new URLSearchParams(location.search);
+      const showRoute = () => {
+        heading.textContent = location.hash === "#/expenses" ? "Expenses" : "Overview";
+        parent.postMessage(
+          {
+            type: "app-route",
+            heading: heading.textContent,
+            hash: location.hash,
+            navigation: performance.getEntriesByType("navigation")[0].type,
+          },
+          params.get("parent"),
+        );
+      };
+
+      document.querySelector("button").addEventListener("click", () => location.reload());
+      window.addEventListener("load", async () => {
+        await window.bottega.assets.renew();
+        window.addEventListener("hashchange", showRoute);
+        showRoute();
+      });
+
+      const sdk = document.createElement("script");
+      sdk.src = params.get("sdk");
+      document.head.append(sdk);
+    </script>
+  </body>
+</html>

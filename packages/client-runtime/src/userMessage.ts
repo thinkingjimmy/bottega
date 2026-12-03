@@ -1,0 +1,321 @@
+/**
+ * [INPUT]: Stored messages, attribution, and verified artifact notes and selection snapshots.
+ * [OUTPUT]: User message text, attachment cards, and artifact titles and feedback.
+ * [POS]: Shared display rules for web and mobile chat and queue rows.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import {
+  type ChatAttachment,
+  type ChatFileAttachment,
+  type GuestMessageAttribution,
+  type OpenArtifactTypeId,
+  type OrchestrationMessageContext,
+  type OrchestrationV2Actor,
+  type OrchestrationV2CreationSource,
+  type OrchestrationV2IdleCompaction,
+  type OrchestrationV2UserMessageInputIntent,
+  ScheduledTaskId,
+} from "@t3tools/contracts";
+import {
+  isAttachmentOnlyBootstrapPrompt,
+  replaceComposerContextReferences,
+} from "@t3tools/shared/composerContextReferences";
+import { filePreviewKind } from "@t3tools/shared/filePreview";
+import { imageMimeType } from "@t3tools/shared/image";
+import { videoMimeType } from "@t3tools/shared/video";
+import { mFallback, msg } from "gt-i18n";
+import type { MFunctionType } from "gt-i18n/types";
+
+/** The working row while T3 Code's own compaction runs. */
+export const IDLE_COMPACTING_LABELS = {
+  beforeCacheExpires: msg("Compacting before the cache expires…"),
+  onReturn: msg("Compacting…"),
+} satisfies Record<OrchestrationV2IdleCompaction, string>;
+
+/** Leads the finished compaction's token counts, in place of "Context compacted". */
+export const IDLE_COMPACTION_TITLES = {
+  beforeCacheExpires: msg("Auto-compacted before cache expiry"),
+  onReturn: msg("Context compacted before sending"),
+} satisfies Record<OrchestrationV2IdleCompaction, string>;
+
+const LEGACY_AUTOMATION_PREFIX = /^\[Triggered by schedule task: [^\r\n]+\]\r?\n\r?\n/;
+const LEGACY_AUTOMATION_MESSAGE_ID = /^scheduled-task-message:(.+):\d+:(?:scheduled|manual)$/;
+
+// bottega: Untitled cards still identify which type the preview opens.
+const untitledArtifact = {
+  design: msg("Untitled design"),
+  slides: msg("Untitled presentation"),
+  docs: msg("Untitled document"),
+  whiteboard: msg("Untitled whiteboard"),
+  sheets: msg("Untitled spreadsheet"),
+  data: msg("Untitled data report"),
+  "design-system": msg("Untitled design system"),
+  motion: msg("Untitled animation"),
+} satisfies Record<OpenArtifactTypeId, string>;
+
+export function artifactCardTitle(
+  item: {
+    readonly title?: string | null | undefined;
+    readonly message: string;
+    readonly openArtifactType?: OpenArtifactTypeId | undefined;
+  },
+  resolve: MFunctionType,
+): string {
+  return (
+    item.title ??
+    (item.openArtifactType ? resolve(untitledArtifact[item.openArtifactType]) : item.message)
+  );
+}
+
+// bottega: A verified receipt holds the original notes independently of the agent prompt.
+type ArtifactFeedback = NonNullable<OrchestrationMessageContext["artifactFeedback"]>;
+type ArtifactFeedbackEntry = ArtifactFeedback["entries"][number];
+type ArtifactFeedbackSelection = NonNullable<
+  Extract<ArtifactFeedbackEntry, { kind: "note" }>["selection"]
+>;
+
+export type ArtifactFeedbackPresentation = ArtifactFeedback & {
+  readonly copyText: string;
+  readonly legacyText: string | undefined;
+};
+
+type UserMessagePresentationSource = {
+  readonly id?: string;
+  readonly role: string;
+  readonly text: string;
+  readonly createdBy?: OrchestrationV2Actor;
+  readonly creationSource?: OrchestrationV2CreationSource;
+  readonly scheduledTaskId?: ScheduledTaskId | undefined;
+  readonly context?:
+    | {
+        readonly guest?: GuestMessageAttribution | undefined;
+        readonly artifactFeedback?: ArtifactFeedback | undefined;
+      }
+    | undefined;
+};
+
+export function readUserArtifactFeedback(message: UserMessagePresentationSource) {
+  return message.role === "user" &&
+    message.createdBy === "user" &&
+    message.creationSource === "server" &&
+    message.context?.guest === undefined &&
+    message.scheduledTaskId === undefined
+    ? message.context?.artifactFeedback
+    : undefined;
+}
+
+export function artifactFeedbackEntryText(entry: ArtifactFeedbackEntry, resolve: MFunctionType) {
+  switch (entry.kind) {
+    case "note":
+      return entry.note;
+    case "action":
+      return entry.action === "design-repair"
+        ? resolve(msg("Requested a fix for artboard errors"))
+        : resolve(msg("Requested an Excel import"));
+    case "legacy":
+      return resolve(msg("Sent artifact feedback"));
+  }
+}
+
+export function artifactFeedbackSelectionLabel(
+  selection: ArtifactFeedbackSelection,
+  resolve: MFunctionType,
+) {
+  const { kind, count } = selection;
+  if ("label" in selection && kind !== "elements" && kind !== "artboards") return selection.label;
+  return kind === "artboards"
+    ? resolve(
+        msg("{count, plural, one {{count} selected artboard} other {{count} selected artboards}}", {
+          count,
+        }),
+      )
+    : resolve(
+        msg("{count, plural, one {{count} selected element} other {{count} selected elements}}", {
+          count,
+        }),
+      );
+}
+
+export function artifactFeedbackSelectionDetails(
+  selection: ArtifactFeedbackSelection,
+  resolve: MFunctionType,
+) {
+  const listedLabel = (listed: number) =>
+    listed > 0 && listed < selection.count
+      ? resolve(msg("Showing {listed} of {total}", { listed, total: selection.count }))
+      : undefined;
+  if ("label" in selection && selection.kind !== "elements" && selection.kind !== "artboards") {
+    const labels = (selection.items ?? []).slice(0, 5).map((item) => item.label ?? item.id);
+    const context = [selection.where, selection.text].filter(Boolean).join(" · ");
+    return {
+      description: context || labels.join(" · "),
+      itemLabels: context ? labels.join(" · ") : "",
+      shown: listedLabel(labels.length),
+    };
+  }
+  const items = selection.items?.slice(0, 5) ?? [];
+  let boardNames =
+    "artboards" in selection ? selection.artboards : selection.where ? [selection.where] : [];
+  if (selection.kind === "artboards" && boardNames.length === 0) {
+    boardNames = items.flatMap((item) => (item.label ? [item.label] : []));
+  }
+  const description = boardNames.map((name) => resolve(msg("Artboard {name}", { name })));
+  const labels: string[] = [];
+  if (selection.kind === "elements") {
+    const counts = new Map<string, number>();
+    for (const item of items) {
+      const kind = item.kind ?? "other";
+      counts.set(kind, (counts.get(kind) ?? 0) + 1);
+      if (item.label) labels.push(item.label);
+    }
+    for (const [kind, count] of counts) {
+      description.push(
+        resolve(
+          msg(
+            "{kind, select, image {{count, plural, one {{count} image} other {{count} images}}} line {{count, plural, one {{count} line} other {{count} lines}}} shape {{count, plural, one {{count} shape} other {{count} shapes}}} text {{count, plural, one {{count} text element} other {{count} text elements}}} other {{count, plural, one {{count} element} other {{count} elements}}}}",
+            { kind, count },
+          ),
+        ),
+      );
+    }
+  }
+  const listed = selection.kind === "artboards" ? boardNames.length : items.length;
+  return {
+    description: description.join(" · "),
+    itemLabels: labels.join(" · "),
+    shown: listedLabel(listed),
+  };
+}
+
+export function artifactFeedbackMoreLabel(count: number, resolve: MFunctionType) {
+  return resolve(
+    msg(
+      "{count, plural, one {{count} more feedback entry} other {{count} more feedback entries}}",
+      {
+        count,
+      },
+    ),
+  );
+}
+
+export function resolveUserMessageFileCards(message: {
+  readonly text: string;
+  readonly attachments: ReadonlyArray<ChatAttachment>;
+  readonly context?: OrchestrationMessageContext | undefined;
+}): ReadonlyArray<ChatFileAttachment> | null {
+  const files = message.attachments.filter(
+    (attachment): attachment is ChatFileAttachment =>
+      attachment.type === "file" &&
+      imageMimeType(attachment) === null &&
+      videoMimeType(attachment) === null &&
+      filePreviewKind(attachment) !== "audio",
+  );
+  if (files.length === 0 || files.length !== message.attachments.length) return null;
+  const fileIds = new Set(files.map((file) => file.id));
+  const remaining = replaceComposerContextReferences(message.text, (reference) => {
+    const record = message.context?.records.find((item) => item.contextId === reference.contextId);
+    return reference.kind === "file" &&
+      record?.kind === "file" &&
+      "attachmentId" in record &&
+      fileIds.has(record.attachmentId)
+      ? ""
+      : reference.label || reference.kind;
+  });
+  return remaining.trim() === "" ? files : null;
+}
+
+export function resolveUserMessagePresentation(
+  message: UserMessagePresentationSource,
+  resolve: MFunctionType = mFallback,
+): {
+  readonly text: string;
+  readonly attribution: "automation" | "agent" | "t3code" | "guest" | null;
+  readonly scheduledTaskId: ScheduledTaskId | undefined;
+  /** Set when `attribution` is "guest". */
+  readonly guestName?: string;
+  readonly artifactFeedback?: ArtifactFeedbackPresentation;
+} {
+  if (message.role !== "user") {
+    return { text: message.text, attribution: null, scheduledTaskId: undefined };
+  }
+  // The stored text names the guest for the agent; people see the guest's own words.
+  const guest = message.context?.guest;
+  if (guest !== undefined) {
+    return {
+      text: guest.text,
+      attribution: "guest",
+      scheduledTaskId: undefined,
+      guestName: guest.name,
+    };
+  }
+  if (message.scheduledTaskId !== undefined) {
+    return {
+      text: message.text,
+      attribution: "automation",
+      scheduledTaskId: message.scheduledTaskId,
+    };
+  }
+  // bottega: Keep authored notes and clipboard text separate from the receipt's agent context.
+  const feedback = readUserArtifactFeedback(message);
+  const firstEntry = feedback?.entries[0];
+  if (feedback !== undefined && firstEntry !== undefined) {
+    return {
+      text: artifactFeedbackEntryText(firstEntry, resolve),
+      attribution: null,
+      scheduledTaskId: undefined,
+      artifactFeedback: {
+        ...feedback,
+        copyText: feedback.entries
+          .flatMap((entry) => (entry.kind === "note" ? [entry.note] : []))
+          .join("\n\n"),
+        legacyText: feedback.entries.some((entry) => entry.kind === "legacy")
+          ? message.text
+          : undefined,
+      },
+    };
+  }
+  const legacyPrefix = LEGACY_AUTOMATION_PREFIX.exec(message.text);
+  const legacyTaskId = legacyPrefix
+    ? LEGACY_AUTOMATION_MESSAGE_ID.exec(message.id ?? "")?.[1]
+    : undefined;
+  if (legacyPrefix !== null && (legacyTaskId !== undefined || message.createdBy === "agent")) {
+    return {
+      text: message.text.slice(legacyPrefix[0].length),
+      attribution: "automation",
+      scheduledTaskId: legacyTaskId === undefined ? undefined : ScheduledTaskId.make(legacyTaskId),
+    };
+  }
+  return {
+    // The agent needs words to start a turn; people sent only the attachments.
+    text: isAttachmentOnlyBootstrapPrompt(message.text) ? "" : message.text,
+    attribution:
+      message.createdBy !== "agent"
+        ? null
+        : message.creationSource === "server"
+          ? "t3code"
+          : "agent",
+    scheduledTaskId: undefined,
+  };
+}
+
+type GroupableUserMessage = Parameters<typeof resolveUserMessagePresentation>[0] & {
+  readonly inputIntent?: OrchestrationV2UserMessageInputIntent;
+};
+
+export function resolveUserMessageGrouping(
+  message: GroupableUserMessage | undefined,
+  previous: GroupableUserMessage | undefined,
+  next: GroupableUserMessage | undefined,
+) {
+  const isOwnMessage = (value: GroupableUserMessage | undefined) =>
+    value?.role === "user" && resolveUserMessagePresentation(value).attribution === null;
+  const isSteer = (value: GroupableUserMessage | undefined) =>
+    value?.inputIntent === "steer" || value?.inputIntent === "promoted_queued_to_steer";
+  const groupedWithPrevious = isOwnMessage(message) && isOwnMessage(previous);
+  return {
+    groupedWithPrevious,
+    groupedWithNext: isOwnMessage(message) && isOwnMessage(next),
+    continuesSteer: groupedWithPrevious && isSteer(message) && isSteer(previous),
+  };
+}

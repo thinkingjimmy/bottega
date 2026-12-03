@@ -1,0 +1,104 @@
+/**
+ * [INPUT]: Uses class names defined by every earlier stylesheet in the cascade
+ * [OUTPUT]: Provides entrance motion, reduced-motion overrides, and narrow-screen page layout
+ * [POS]: Final cascade layer whose order lets accessibility and narrow-screen rules override earlier styles
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+/* ============================================================
+ * 6 · 动效
+ * 进场一次，然后留一点活气。
+ *
+ * 正文每一节的进场是滚动驱动的，但那条老规矩仍然成立——「一旦没触发，
+ * 元素就永久停在 opacity:0」这个坑之所以被绕开，是因为**藏是脚本藏的**：
+ * 没有 data-reveal 属性时下面这两条规则一条都不匹配，服务端渲染出来的
+ * 就是完好的一节。脚本没跑、observer 没触发、JS 挂了，看到的都是它
+ * 本来的样子。见 components/reveal.tsx。
+ * ============================================================ */
+.reveal[data-reveal="out"] {
+  opacity: 0;
+  transform: translateY(18px);
+}
+.reveal[data-reveal="in"] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.7s ease-out,
+    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .shimmer,
+  .reel-cam,
+  .sk {
+    animation: none !important;
+  }
+  /* 关掉动效的人不该为了看见一节内容而等它淡进来：直接到位。 */
+  .reveal[data-reveal="out"] {
+    opacity: 1;
+    transform: none;
+  }
+  .reveal[data-reveal="in"] {
+    transition: none;
+  }
+  /* 换页与那条进度线一并停。脚本在 apps-stage.tsx 里也会读同一条查询，
+     于是「不再自动走」与「不再有动画」是同一个决定的两半。 */
+  .app-pane {
+    transition: none;
+  }
+  /* 首屏 App 那一面同理：按下那一格与开窗那一下都不演，窗仍然开——
+     hero.tsx 读的是同一条查询，那一拍的等待也一并撤掉。
+     关掉动效的人要的是「到位」，不是「别开」。 */
+  .app-gallery > .app-card,
+  .as-shell {
+    animation: none !important;
+  }
+  .app-card {
+    transition: none;
+  }
+  .cases button::after {
+    animation: none !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .phone {
+    display: none;
+  }
+  .split,
+  .split-figure-first {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+  /* --z 一个字不动：窄屏若跟着缩，1320 的机器要落到 0.25，产品里的 12px
+     就成了 3px——那已经不是「小一点的界面」，是一张认不出内容的缩略图。
+     只把画框收窄，机器照旧按 0.4 画，于是窗小了、字没小：
+     读得出的大半台机器，比读不出的整台说得多。 */
+  .figure-card,
+  .app-stage,
+  .reel {
+    width: 100%;
+  }
+  /* 方阵留住，限定语收起：167 宽的格子里那句要断成三行，方阵就变成了
+     一堵字墙。名字留住，限定语交还给正文。 */
+  .cases {
+    gap: 6px;
+  }
+  .cases-description {
+    display: none;
+  }
+  .section {
+    padding: 88px 0 0;
+  }
+  .entry {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .footer-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .footer-links {
+    justify-content: flex-start;
+  }
+}

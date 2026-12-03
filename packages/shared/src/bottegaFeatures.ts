@@ -1,0 +1,57 @@
+/**
+ * [INPUT]: The product scope: upstream features that Bottega does not offer.
+ * [OUTPUT]: Client feature visibility and the composer creation entry policy.
+ * [POS]: Shared feature visibility for web, desktop, and mobile.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import {
+  openArtifactCreationKey,
+  openArtifactTypeForComposerSkill,
+  type BottegaComposerSkillId,
+} from "@t3tools/contracts";
+
+// Developer features (worktrees, diff, pull requests, issues, terminal, scheduled tasks, history
+// import, linked environments, the device and side chat panels) stay visible: Bottega keeps them
+// and simplifies their UI instead. Their entry points still call isHidden, so one line here hides
+// one again.
+const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
+  "tailscale",
+  "account-link",
+  "guest-links",
+  "mobile-store-links",
+  "terminal-drawer-toggle",
+  // Bottega ships one theme; only its light and dark appearance can change.
+  "custom-themes",
+  // The Dev and Nightly sidebar artwork.
+  "environment-artwork",
+  // Setup covers agents and projects only; the phone and `bottega` on PATH live in Settings.
+  "onboarding-phone",
+  "onboarding-cli-path",
+  // Setup ends with Start; the first App is made from the Apps page.
+  "onboarding-first-app",
+  // The Bottega Connect account (avatar and sign-in) lives in Settings → Sharing & access, not the sidebar.
+  "connect-sidebar-account",
+  // The chat column keeps the Comfortable width; the width mechanism stays, the setting does not.
+  "chat-width-setting",
+  // Inline HTML previews follow the chat column width.
+  "html-preview-width-setting",
+  "manual-storage-cleanup",
+  // Agent feedback has one switch in Settings → About. Upstream's select of modes in Labs stays out.
+  "agent-feedback-labs",
+  // Durable workflows are in the engine and stay Off. The Labs setting and the command palette
+  // entry appear when the Workflows page has Bottega's design; the page's route stays reachable.
+  "workflows",
+  // Polish ships its catalogs but stays out of the pickers and detection until Bottega's own
+  // strings are translated; upstream's pl.json covers only upstream's text.
+  "locale-pl",
+]);
+
+export function isHidden(feature: string): boolean {
+  return BOTTEGA_HIDDEN_FEATURES.has(feature);
+}
+
+export function isComposerSkillVisible(skillId: BottegaComposerSkillId): boolean {
+  const type = openArtifactTypeForComposerSkill(skillId);
+  return type === undefined || !isHidden(openArtifactCreationKey(type));
+}

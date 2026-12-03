@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "editor",
+  "name": "Project Editor",
+  "description": "Draft and save project notes.",
+  "entry": "index.html",
+  "tables": ["notes"],
+  "sdk": "1"
+}

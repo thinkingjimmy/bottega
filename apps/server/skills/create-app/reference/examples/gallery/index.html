@@ -1,0 +1,103 @@
+<!doctype html>
+<!--
+[INPUT]: The injected SDK and the photos table.
+[OUTPUT]: Photo Gallery controls and data display.
+[POS]: Standalone Create App starter.
+[PROTOCOL]: Update this header when making changes.
+-->
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Photo Gallery</title>
+  <style>
+    body {
+      margin: var(--space-5);
+      background: var(--bg);
+      color: var(--fg);
+      font: var(--text-md) var(--font-sans);
+    }
+    form {
+      display: grid;
+      gap: var(--space-2);
+      max-width: 28rem;
+      margin-block: var(--space-4);
+    }
+    input,
+    button,
+    select,
+    textarea {
+      box-sizing: border-box;
+      max-width: 100%;
+      padding: var(--space-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font: inherit;
+    }
+    button {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+      gap: var(--space-3);
+    }
+    article,
+    figure {
+      margin: var(--space-2) 0;
+      padding: var(--space-3);
+      background: var(--bg-subtle);
+    }
+    img {
+      display: block;
+      width: 100%;
+      border-radius: var(--radius-sm);
+    }
+  </style>
+  <main>
+    <h1>Photo Gallery</h1>
+    <form>
+      <label for="caption">Caption</label><input id="caption" required />
+      <label for="photo">Photo</label
+      ><input id="photo" type="file" accept="image/png,image/jpeg,image/webp" required />
+      <button id="save">Save photo</button>
+    </form>
+    <div class="grid" id="gallery"></div>
+  </main>
+  <script type="module">
+    const app = window.bottega;
+    await app.init();
+    const form = document.querySelector("form");
+    async function render() {
+      const { rows } = await app.db.query(
+        "SELECT caption, attachment FROM photos ORDER BY id DESC",
+      );
+      const gallery = document.querySelector("#gallery");
+      gallery.replaceChildren();
+      if (rows.length === 0) gallery.textContent = "Add your first photo.";
+      for (const { caption, attachment } of rows) {
+        const figure = document.createElement("figure");
+        const image = document.createElement("img");
+        image.src = app.files.url(attachment);
+        image.alt = caption;
+        const label = document.createElement("figcaption");
+        label.textContent = caption;
+        figure.append(image, label);
+        gallery.append(figure);
+      }
+    }
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      const photo = document.querySelector("#photo").files[0];
+      const caption = document.querySelector("#caption").value.trim();
+      if (!photo || !caption) return;
+      const { id } = await app.files.put(photo, photo.name);
+      await app.db.exec("INSERT INTO photos (caption, attachment) VALUES (?, ?)", [caption, id]);
+      form.reset();
+      await render();
+    };
+    app.db.subscribe(["photos"], render);
+    app.on("fileaccesschange", render);
+    await render();
+  </script>
+</html>

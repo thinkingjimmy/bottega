@@ -1,0 +1,470 @@
+/**
+ * [INPUT]: An authenticated document transport, an App reference, and the scoped environment commands.
+ * [OUTPUT]: A document bridge with grant renewal, subscriptions, SDK call history, and native Base exports.
+ * [POS]: Shared by Web and mobile App surfaces. The host binds the project and App ID.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import {
+  APP_FILE_LIMIT,
+  APP_RECENT_CALL_LIMIT,
+  AppAgentRun,
+  AppAgentStarted,
+  AppAiCall,
+  AppMigrationWarningInput,
+  maxBaseRouteLength,
+  BOTTEGA_BASE_APP_ID,
+  baseTableFromRoute,
+  type AppCallSummary,
+  AppErrorReport,
+  AppRuntimeError,
+  EnvironmentAuthorizationError,
+  type AppDetail,
+  type BottegaErrorCode,
+  type EnvironmentId,
+  type ThreadId,
+  ProjectDbError,
+  ProjectDbExecOptions,
+  ProjectDbMigrateOptions,
+  ProjectDbQueryOptions,
+} from "@t3tools/contracts";
+import * as Schema from "effect/Schema";
+import { AsyncResult, type Atom, type AtomRegistry } from "effect/reactivity";
+import { type createAppRpc, runAppCommand } from "./appRpc.ts";
+
+export type AppTheme = "light" | "dark";
+export type AppSurface = "page" | "panel" | "window";
+export type AppAccess = { entryUrl: string; fileUrlPrefix: string };
+export type AppContextUpdates = {
+  route: string;
+  routeRevision: number;
+  locale: string;
+  canWrite: boolean;
+};
+type BridgeError = { code: BottegaErrorCode; message: string };
+export type AppBridgePort = { send: (data: unknown) => void; close: () => void };
+type BridgeMessages = { invalidRequest: string; forbidden: string; unavailable: string };
+type AppChannel = {
+  port: AppBridgePort;
+  assetMount: string | undefined;
+  subscriptions: Map<number, () => void>;
+  tasks: Set<() => void>;
+  recentCalls: ReadonlyArray<AppCallSummary>;
+  context: AppContextUpdates;
+};
+
+const queryParams = Schema.decodeUnknownSync(ProjectDbQueryOptions);
+const execParams = Schema.decodeUnknownSync(ProjectDbExecOptions);
+const migrationParams = Schema.decodeUnknownSync(ProjectDbMigrateOptions);
+const subscribeParams = Schema.decodeUnknownSync(
+  Schema.Struct({
+    subscriptionId: Schema.Int,
+    tables: Schema.Array(Schema.String).check(Schema.isMaxLength(500)),
+  }),
+);
+const unsubscribeParams = Schema.decodeUnknownSync(Schema.Struct({ subscriptionId: Schema.Int }));
+const reportParams = Schema.decodeUnknownSync(AppErrorReport);
+const aiParams = Schema.decodeUnknownSync(
+  Schema.Struct({
+    name: AppAiCall.fields.name,
+    input: AppAiCall.fields.input,
+  }),
+);
+const agentParams = Schema.decodeUnknownSync(
+  Schema.Struct({
+    prompt: AppAgentRun.fields.prompt,
+    title: AppAgentRun.fields.title,
+  }),
+);
+const isAgentStarted = Schema.is(AppAgentStarted);
+const resizeParams = Schema.decodeUnknownSync(Schema.Struct({ height: Schema.Finite }));
+const shareCsvParams = Schema.decodeUnknownSync(
+  Schema.Struct({
+    name: Schema.String.check(Schema.isMaxLength(255)),
+    text: Schema.String.check(Schema.isMaxLength(APP_FILE_LIMIT)),
+  }),
+);
+const isDbError = Schema.is(ProjectDbError);
+const isAppError = Schema.is(AppRuntimeError);
+const isDenied = Schema.is(EnvironmentAuthorizationError);
+
+const failed = (code: BottegaErrorCode, message: string) => new AppRuntimeError({ code, message });
+
+function bridgeError(cause: unknown, messages: BridgeMessages): BridgeError {
+  if (isDbError(cause) || isAppError(cause)) return { code: cause.code, message: cause.message };
+  if (Schema.isSchemaError(cause))
+    return { code: "invalid_request", message: messages.invalidRequest };
+  if (isDenied(cause))
+    return {
+      code: "invalid_request",
+      message: messages.forbidden,
+    };
+  return { code: "host_unavailable", message: messages.unavailable };
+}
+
+export function isAppBridgeRequest(value: unknown): value is {
+  bottega: 1;
+  type: "request";
+  id: number;
+  method: string;
+  params: unknown;
+  session?: string;
+} {
+  if (!value || typeof value !== "object") return false;
+  const request = value as { bottega?: unknown; type?: unknown; id?: unknown; method?: unknown };
+  return (
+    request.bottega === 1 &&
+    request.type === "request" &&
+    typeof request.id === "number" &&
+    Number.isSafeInteger(request.id) &&
+    typeof request.method === "string"
+  );
+}
+
+function base64(bytes: Uint8Array): string {
+  if ("toBase64" in bytes && typeof bytes.toBase64 === "function")
+    return bytes.toBase64() as string;
+  const parts: string[] = [];
+  for (let offset = 0; offset < bytes.length; offset += 24_576) {
+    parts.push(btoa(String.fromCharCode(...bytes.subarray(offset, offset + 24_576))));
+  }
+  return parts.join("");
+}
+
+const migrationWarningParams = Schema.decodeUnknownSync(AppMigrationWarningInput);
+
+export type AppBridgeOptions = {
+  rpc: ReturnType<typeof createAppRpc>["bridgeRpc"];
+  messages: BridgeMessages;
+  taskStatus: (threadId: ThreadId) => Atom.Atom<string | undefined>;
+  registry: AtomRegistry.AtomRegistry;
+  environmentId: EnvironmentId;
+  app: AppDetail;
+  context: () => AppContextUpdates & { theme: AppTheme; surface: AppSurface };
+  access: () => AppAccess | undefined;
+  renewAccess: () => Promise<AppAccess | undefined>;
+  onReady: () => void;
+  onTask: (threadId: ThreadId) => void;
+  onRoute?: ((route: string) => void) | undefined;
+  onShareCsv?: (name: string, bytes: Uint8Array) => Promise<boolean>;
+};
+
+export function createAppBridge(input: AppBridgeOptions) {
+  const { rpc: bridgeRpc, messages, registry, environmentId, app } = input;
+  const { projectId, appId, version } = app;
+  const ref = { projectId, appId, version };
+  let channel: AppChannel | undefined;
+  let generation = 0;
+
+  const call = <W, A, E>(
+    command: Parameters<typeof runAppCommand<{ environmentId: EnvironmentId; input: W }, A, E>>[1],
+    payload: W,
+  ) => runAppCommand(registry, command, { environmentId, input: payload });
+
+  function closeChannel() {
+    const previous = channel;
+    channel = undefined;
+    previous?.port.close();
+    for (const unsubscribe of previous?.subscriptions.values() ?? []) unsubscribe();
+    for (const dispose of previous?.tasks ?? []) dispose();
+  }
+
+  function watchTask(active: AppChannel, threadId: ThreadId) {
+    const atom = input.taskStatus(threadId);
+    const check = () => {
+      const status = registry.get(atom);
+      const final =
+        status === "completed" || status === "failed"
+          ? status
+          : status === "cancelled" || status === "interrupted" || status === "rolled_back"
+            ? "cancelled"
+            : undefined;
+      if (!final) return;
+      active.port.send({
+        bottega: 1,
+        type: "event",
+        event: "agentdone",
+        payload: { threadId, status: final },
+      });
+      dispose();
+      active.tasks.delete(dispose);
+    };
+    const dispose = registry.subscribe(atom, check);
+    active.tasks.add(dispose);
+    check();
+  }
+
+  async function handle(active: AppChannel, method: string, params: unknown) {
+    const { port, subscriptions } = active;
+    switch (method) {
+      case "db.query":
+        return call(bridgeRpc.query, { ...queryParams(params), projectId });
+      case "db.exec":
+        return call(bridgeRpc.exec, { ...execParams(params), projectId, source: "app" });
+      case "db.migrate":
+        return call(bridgeRpc.migrate, {
+          ...migrationParams(params),
+          projectId,
+          source: `app:${appId}`,
+        });
+      case "db.migrationWarnings": {
+        if (appId !== BOTTEGA_BASE_APP_ID)
+          throw failed("invalid_request", "Only Base can preview schema changes.");
+        const preview = migrationWarningParams({
+          ...(params as object),
+          projectId,
+        });
+        return call(bridgeRpc.migrationWarnings, preview);
+      }
+      case "db.tables":
+        return call(bridgeRpc.tables, { projectId });
+      case "db.subscribe": {
+        const { subscriptionId, tables } = subscribeParams(params);
+        if (subscriptions.has(subscriptionId)) return {};
+        if (subscriptions.size >= 32)
+          throw failed("invalid_request", "The App has too many subscriptions.");
+        const stream = bridgeRpc.dbChanges({ environmentId, input: { projectId, tables } });
+        const unsubscribe = registry.subscribe(stream, (event) => {
+          if (channel === active && AsyncResult.isSuccess(event)) {
+            const { tables: changed, schemaChanged } = event.value;
+            port.send({
+              bottega: 1,
+              type: "event",
+              event: "db.changed",
+              payload: { subscriptionId, tables: changed, schemaChanged },
+            });
+          }
+        });
+        subscriptions.set(subscriptionId, unsubscribe);
+        return {};
+      }
+      case "db.unsubscribe": {
+        const { subscriptionId } = unsubscribeParams(params);
+        subscriptions.get(subscriptionId)?.();
+        subscriptions.delete(subscriptionId);
+        return {};
+      }
+      case "ai.call":
+        return call(bridgeRpc.aiCall, { ...ref, ...aiParams(params) });
+      case "agent.run":
+        return call(bridgeRpc.agentRun, { ...ref, ...agentParams(params) });
+      case "assets.renew":
+        if (!(await input.renewAccess()))
+          throw failed("host_unavailable", "Could not renew the App's resource access.");
+        return {};
+      case "files.put": {
+        const file = params as { name?: unknown; bytes?: unknown } | null;
+        if (
+          typeof file?.name !== "string" ||
+          file.name.length === 0 ||
+          file.name.length > 255 ||
+          (!(file.bytes instanceof ArrayBuffer) && typeof file.bytes !== "string")
+        ) {
+          throw failed("invalid_request", "Choose a valid file and name.");
+        }
+        if (file.bytes instanceof ArrayBuffer && file.bytes.byteLength > APP_FILE_LIMIT)
+          throw failed("too_large", "The file exceeds 25 MB.");
+        const bytes =
+          typeof file.bytes === "string" ? file.bytes : base64(new Uint8Array(file.bytes));
+        const padding = bytes.endsWith("==") ? 2 : bytes.endsWith("=") ? 1 : 0;
+        if ((bytes.length / 4) * 3 - padding > APP_FILE_LIMIT)
+          throw failed("too_large", "The file exceeds 25 MB.");
+        if (
+          typeof file.bytes === "string" &&
+          (bytes.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(bytes))
+        )
+          throw failed("invalid_request", "Choose a valid file and name.");
+        const result = await call(bridgeRpc.put, {
+          projectId,
+          name: file.name,
+          bytes,
+        });
+        if (!(await input.renewAccess()))
+          throw failed("host_unavailable", "Could not renew the App's file access.");
+        return result;
+      }
+      case "app.error":
+        return call(bridgeRpc.reportAppError, {
+          ...ref,
+          report: reportParams(params),
+          recentCalls: active.recentCalls,
+        });
+      case "ui.routeChanged": {
+        const route = (params as { route?: unknown } | null)?.route;
+        if (
+          appId !== BOTTEGA_BASE_APP_ID ||
+          typeof route !== "string" ||
+          route.length > maxBaseRouteLength ||
+          (route !== "" && !baseTableFromRoute(route))
+        )
+          throw failed("invalid_request", "Choose a valid Base route.");
+        input.onRoute?.(route);
+        return {};
+      }
+      case "ui.resize":
+        resizeParams(params);
+        return {};
+      case "ui.shareCsv": {
+        if (appId !== BOTTEGA_BASE_APP_ID || !input.onShareCsv)
+          throw failed("method_not_found", "CSV sharing is available in native Base.");
+        const { name, text } = shareCsvParams(params);
+        if (!name.endsWith(".csv")) throw failed("invalid_request", "Choose a CSV file name.");
+        const bytes = new TextEncoder().encode(text);
+        if (bytes.byteLength > APP_FILE_LIMIT) throw failed("too_large", "The file exceeds 25 MB.");
+        if (!(await input.onShareCsv(name, bytes)))
+          throw failed(
+            "host_unavailable",
+            "Saving and sharing files is unavailable on this device.",
+          );
+        return {};
+      }
+      default:
+        throw failed("method_not_found", "The App host does not support this method.");
+    }
+  }
+
+  async function onRequest(active: AppChannel, data: unknown) {
+    if (channel !== active) return;
+    if (
+      data &&
+      typeof data === "object" &&
+      "bottega" in data &&
+      data.bottega === 1 &&
+      "type" in data &&
+      data.type === "event" &&
+      "event" in data &&
+      data.event === "app.ready"
+    ) {
+      input.onReady();
+      return;
+    }
+    if (!isAppBridgeRequest(data)) return;
+    const { port } = active;
+    const { id, method, params } = data;
+    const started = performance.now();
+    let success = false;
+    try {
+      const result = await handle(active, method, params);
+      if (channel === active) {
+        port.send({ bottega: 1, type: "response", id, result });
+        if (method === "agent.run" && isAgentStarted(result)) {
+          watchTask(active, result.threadId);
+          input.onTask(result.threadId);
+        }
+      }
+      success = true;
+    } catch (cause) {
+      if (channel === active)
+        port.send({ bottega: 1, type: "response", id, error: bridgeError(cause, messages) });
+    } finally {
+      if (method !== "app.error" && method.length > 0 && method.length <= 100) {
+        const sql =
+          params && typeof params === "object" && "sql" in params && typeof params.sql === "string"
+            ? params.sql.slice(0, 8000)
+            : undefined;
+        // Recorded in the same task as the response, before the SDK can report this call's failure.
+        active.recentCalls = [
+          {
+            method,
+            ...(sql === undefined ? {} : { sql }),
+            success,
+            durationMs: Math.round(performance.now() - started),
+          },
+          ...active.recentCalls,
+        ].slice(0, APP_RECENT_CALL_LIMIT);
+      }
+    }
+  }
+
+  function connect(data: unknown, port: AppBridgePort) {
+    if (!isAppBridgeRequest(data) || data.method !== "init") return;
+    const { id, params } = data;
+    if (!params || typeof params !== "object" || !("sdk" in params) || params.sdk !== "1") {
+      port.send({
+        bottega: 1,
+        type: "response",
+        id,
+        error: bridgeError(failed("invalid_request", "Unsupported App SDK."), messages),
+      });
+      port.close();
+      return;
+    }
+    // A reload keeps the iframe's window proxy and creates a new port for the incoming document.
+    closeChannel();
+    const mount = "assetMount" in params ? params.assetMount : undefined;
+    const assetMount =
+      typeof mount === "string" && mount.length <= 2_000 && /^~[\w-]+\.[\w-]+$/.test(mount)
+        ? mount
+        : undefined;
+    const { routeRevision, ...context } = input.context();
+    const active: AppChannel = {
+      port,
+      assetMount,
+      subscriptions: new Map(),
+      tasks: new Set(),
+      recentCalls: [],
+      context: { ...context, routeRevision },
+    };
+    channel = active;
+    generation++;
+    port.send({
+      bottega: 1,
+      type: "response",
+      id,
+      result: { appId, projectId, ...context, ...input.access() },
+    });
+    input.onReady();
+    return (request: unknown) => void onRequest(active, request);
+  }
+
+  return {
+    connect,
+    assetMount: () => channel?.assetMount,
+    generation: () => generation,
+    probe() {
+      channel?.port.send({ bottega: 1, type: "event", event: "app.probe", payload: {} });
+    },
+    setAccess(access: AppAccess) {
+      channel?.port.send({
+        bottega: 1,
+        type: "event",
+        event: "app.access",
+        payload: access,
+      });
+    },
+    updateContext(next: AppContextUpdates) {
+      if (!channel) return;
+      const { port, context } = channel;
+      if (next.route !== context.route || next.routeRevision !== context.routeRevision) {
+        port.send({ bottega: 1, type: "event", event: "navigate", payload: next.route });
+      }
+      if (next.locale !== context.locale) {
+        port.send({
+          bottega: 1,
+          type: "event",
+          event: "localechange",
+          payload: next.locale,
+        });
+      }
+      if (next.canWrite !== context.canWrite) {
+        port.send({
+          bottega: 1,
+          type: "event",
+          event: "permissionschange",
+          payload: next.canWrite,
+        });
+      }
+      channel.context = next;
+    },
+    setTheme: (theme: AppTheme) => {
+      const port = channel?.port;
+      port?.send({
+        bottega: 1,
+        type: "event",
+        event: "themechange",
+        payload: { theme },
+      });
+    },
+    close: closeChannel,
+  };
+}

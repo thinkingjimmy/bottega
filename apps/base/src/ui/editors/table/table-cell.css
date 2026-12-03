@@ -1,0 +1,88 @@
+/**
+ * [INPUT]: Base theme tokens and the table's fixed row height.
+ * [OUTPUT]: In-cell input, choice, and anchored form styles.
+ * [POS]: Scoped to editable Base table cells.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+.table-cell-input,
+.table-cell-choice select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+}
+
+.table-cell-input {
+  background: var(--bg);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+[data-cell-control][aria-invalid="true"] {
+  outline: 2px solid var(--danger);
+  outline-offset: -2px;
+}
+
+.table-cell-choice {
+  position: relative;
+}
+
+.table-cell-choice select {
+  appearance: none;
+  padding-inline-end: 28px;
+  text-overflow: ellipsis;
+}
+
+.table-cell-choice svg {
+  position: absolute;
+  inset-inline-end: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--fg-muted);
+  pointer-events: none;
+}
+
+.table-cell-date {
+  display: flex;
+  align-items: center;
+  padding-inline-end: 4px;
+  background: var(--bg);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.table-cell-date .table-cell-input {
+  background: transparent;
+  outline: 0;
+}
+
+.table-cell-date:has([aria-invalid="true"]) {
+  box-shadow: inset 0 0 0 2px var(--danger);
+}
+
+.table-cell-check {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  padding-inline: 12px;
+  cursor: pointer;
+}
+
+.table-cell-form {
+  display: grid;
+  gap: 12px;
+  width: 16rem;
+  max-width: 100%;
+}
+
+.table-cell-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}

@@ -1,0 +1,58 @@
+/**
+ * [INPUT]: Base's table catalog and shared design tokens.
+ * [OUTPUT]: Touch-sized table navigation and a scrollable catalog.
+ * [POS]: Styles the narrow Base table list and its back button.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+.base-table-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+.base-table-list-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.base-table-list h1 {
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+.base-table-list input {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  min-height: 44px;
+  padding-inline: 12px;
+  font-size: 16px;
+}
+.base-table-group {
+  display: grid;
+  gap: 4px;
+}
+.base-table-group h2 {
+  color: var(--fg-muted);
+  padding-inline: 8px;
+}
+.base-table-group .table-option {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 48px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  text-align: start;
+}
+.base-table-group .table-option-copy {
+  flex: 1;
+}
+.base-table-back {
+  min-height: 44px;
+}

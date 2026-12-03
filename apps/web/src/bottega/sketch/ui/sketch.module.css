@@ -1,0 +1,458 @@
+/**
+ * [INPUT]: Bottega surface, border, typography and control tokens, including the composer send colors.
+ * [OUTPUT]: A square drawing surface with fixed tool rows and a compact landscape layout.
+ * [POS]: Shared visual language for the composer dialog and the standalone mobile editor.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+.dialog {
+  --sketch-bg: var(--popover, var(--bottega-bg-elevated));
+  --sketch-fg: var(--foreground, var(--bottega-fg));
+  --sketch-muted: var(--muted-foreground, var(--bottega-fg-muted));
+  --sketch-line: var(--contrast-border, var(--bottega-border));
+  --sketch-hover: var(--muted, var(--bottega-bg-muted));
+  --sketch-active: var(--bottega-bg-selected);
+  --sketch-accent: var(--primary, var(--bottega-accent));
+  --sketch-on-accent: var(--primary-foreground, var(--bottega-accent-fg));
+  --sketch-ring: var(--ring, var(--bottega-accent));
+  --control: 36px;
+  --rail: 48px;
+  --inset: 10px;
+  --dialog-width: min(744px, calc(100vw - 32px), calc(100dvh - 32px - 2 * var(--rail)));
+  position: fixed;
+  inset: 0;
+  width: var(--dialog-width);
+  height: calc(var(--dialog-width) + 2 * var(--rail));
+  max-width: 100%;
+  max-height: 100%;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--sketch-line);
+  border-radius: var(--bottega-radius-lg);
+  background: var(--sketch-bg);
+  color: var(--sketch-fg);
+  box-shadow: 0 16px 40px -18px rgb(0 0 0 / 35%);
+  font: 14px/1.4 var(--font-sans, system-ui, sans-serif);
+}
+.dialog::backdrop,
+.discard::backdrop {
+  background: rgb(0 0 0 / 34%);
+}
+.panel {
+  width: 100%;
+  height: 100%;
+  container-type: size;
+  -webkit-app-region: no-drag;
+}
+.layout {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  height: 100%;
+  min-height: 0;
+  grid-template: "exit tools history" var(--rail) "paper paper paper" minmax(
+      0,
+      1fr
+    ) "palette palette actions" var(--rail) / auto minmax(0, 1fr) auto;
+}
+.header,
+.footer {
+  display: contents;
+}
+.exit,
+.tools,
+.history,
+.actions {
+  display: flex;
+  align-items: center;
+  align-self: center;
+}
+.exit {
+  grid-area: exit;
+  margin-inline-start: var(--inset);
+}
+.tools {
+  grid-area: tools;
+  justify-self: center;
+}
+.history {
+  grid-area: history;
+  justify-self: end;
+  margin-inline-end: var(--inset);
+}
+.actions {
+  grid-area: actions;
+  justify-self: end;
+  margin-inline-end: var(--inset);
+  gap: 4px;
+}
+.button,
+.swatch {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--control);
+  height: var(--control);
+  padding: 0;
+  border: 0;
+  border-radius: var(--bottega-radius-md);
+  background: transparent;
+  color: var(--sketch-muted);
+  cursor: pointer;
+}
+.button svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.75;
+}
+.button {
+  position: relative;
+}
+@media (hover: hover) and (min-height: 501px) {
+  .button:is(:hover, :focus-visible):not(:disabled)::after {
+    content: attr(data-sketch-hint);
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 50%;
+    z-index: 3;
+    width: max-content;
+    max-width: 160px;
+    transform: translateX(-50%);
+    border-radius: var(--bottega-radius-sm);
+    padding: 3px 7px;
+    pointer-events: none;
+    background: var(--sketch-accent);
+    color: var(--sketch-on-accent);
+    font-size: 12px;
+  }
+  .exit .button::after {
+    left: 0;
+    transform: none;
+  }
+  .actions .button::after {
+    top: auto;
+    bottom: calc(100% + 4px);
+    right: 0;
+    left: auto;
+    transform: none;
+  }
+}
+.button[aria-pressed="true"],
+.button[aria-checked="true"] {
+  background: var(--sketch-active);
+  color: var(--sketch-fg);
+}
+.dialog button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+.dialog :is(button, input):focus-visible {
+  outline: 2px solid var(--sketch-ring);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .button:not(:disabled):not([aria-pressed="true"]):hover,
+  .swatch:not(:disabled):hover {
+    color: var(--sketch-fg);
+    background: var(--sketch-hover);
+  }
+}
+.button.done {
+  border-radius: 50%;
+  background: var(--message-action, var(--sketch-accent));
+  color: var(--message-action-foreground, var(--sketch-on-accent));
+}
+.button.done:not(:disabled):hover {
+  background: var(
+    --message-action-hover,
+    color-mix(in srgb, var(--sketch-accent) 90%, var(--sketch-bg))
+  );
+  color: var(--message-action-foreground, var(--sketch-on-accent));
+}
+.paper {
+  position: relative;
+  grid-area: paper;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bottega-bg-muted);
+}
+.paper [data-sketch-well] {
+  display: grid;
+  place-items: center;
+}
+.paper [data-sketch-canvas] {
+  background: white;
+}
+.paper [data-sketch-selection],
+.paper [data-sketch-handle] > span {
+  border-color: var(--bottega-outline, #3777db);
+}
+.colors {
+  position: relative;
+  grid-area: palette;
+  min-width: 0;
+  align-self: center;
+  margin-inline: var(--inset) 4px;
+}
+.swatches {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.swatches::-webkit-scrollbar {
+  display: none;
+}
+.swatch > span {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid rgb(0 0 0 / 16%);
+}
+.swatch[aria-pressed="true"] > span {
+  outline: 1.5px solid var(--sketch-fg);
+  outline-offset: 2px;
+}
+.shapePicker {
+  position: relative;
+}
+.shapes,
+.colorPopup,
+.notice {
+  position: absolute;
+  z-index: 2;
+  padding: 4px;
+  color: var(--sketch-fg);
+  background: var(--sketch-bg);
+  border: 1px solid var(--sketch-line);
+  border-radius: var(--bottega-radius-md);
+  box-shadow: 0 4px 14px -5px rgb(0 0 0 / 24%);
+}
+.shapes {
+  top: calc(100% + 4px);
+  right: calc(-1 * var(--control));
+  display: grid;
+  grid-template-columns: repeat(4, var(--control));
+}
+.colorPopup {
+  bottom: calc(100% + 4px);
+  left: 0;
+  width: min(224px, calc(100cqw - 20px));
+  padding: 10px;
+}
+.colorPopup input[type="color"] {
+  display: block;
+  width: 100%;
+  height: 44px;
+}
+.colorPopup button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+}
+.notice {
+  top: calc(var(--rail) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 6px 10px;
+  text-align: center;
+  font-size: 12px;
+  pointer-events: none;
+}
+.notice:empty {
+  display: none;
+}
+.widthRail {
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.widthControl {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: clamp(64px, 20cqh, 144px);
+  color: #525252;
+  pointer-events: auto;
+}
+.widthTrack {
+  position: absolute;
+  inset-block: 9px;
+  width: 2px;
+  border-radius: 2px;
+  background: #b8b8b8;
+}
+.widthControl input {
+  appearance: none;
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 44px;
+  height: 100%;
+  background: transparent;
+  cursor: ns-resize;
+}
+.widthControl input::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: white;
+  border: 1px solid #919191;
+}
+.widthControl input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: white;
+  border: 1px solid #919191;
+}
+.widthValue {
+  position: absolute;
+  top: -18px;
+  opacity: 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.widthControl:is(:hover, :focus-within) .widthValue {
+  opacity: 1;
+}
+.preparation {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  height: 100%;
+}
+.discard {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 18px;
+  color: var(--sketch-fg);
+  background: var(--sketch-bg);
+  border: 1px solid var(--sketch-line);
+  border-radius: var(--bottega-radius-lg);
+}
+.discard h2 {
+  margin-bottom: 14px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.discard div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.preparation button,
+.discard button {
+  min-height: var(--control);
+  padding: 0 12px;
+  font: inherit;
+  border: 1px solid var(--sketch-line);
+  border-radius: var(--bottega-radius-md);
+}
+.discard button:last-child {
+  color: white;
+  background: var(--destructive, var(--bottega-danger));
+  border-color: transparent;
+}
+@media (pointer: coarse) {
+  .dialog {
+    --control: 44px;
+    --rail: 52px;
+    --inset: 6px;
+  }
+}
+@media (max-width: 600px) {
+  .dialog {
+    --dialog-width: min(calc(100vw - 12px), calc(100dvh - 12px - 2 * var(--rail)));
+  }
+}
+@container (max-width: 365px) {
+  .layout {
+    grid-template: "exit tools tools tools" var(--rail) "paper paper paper paper" minmax(
+        0,
+        1fr
+      ) "palette palette history actions" var(--rail) / auto minmax(0, 1fr) auto auto;
+  }
+  .tools {
+    justify-self: start;
+    margin-inline-start: 2px;
+  }
+  .history {
+    margin-inline-end: 2px;
+  }
+}
+@media (max-height: 500px) and (min-aspect-ratio: 3/2) {
+  .dialog {
+    width: min(calc(100vw - 12px), calc(100dvh + 176px));
+    height: calc(100dvh - 12px);
+  }
+}
+@container (max-height: 500px) and (min-aspect-ratio: 6/5) {
+  .layout {
+    grid-template: "exit paper actions" var(--rail) "tools paper palette" minmax(
+        0,
+        1fr
+      ) "history paper palette" var(--rail) / calc(2 * var(--control) + 8px) minmax(0, 1fr) calc(
+        2 * var(--control) + 8px
+      );
+  }
+  .exit,
+  .tools,
+  .history,
+  .actions {
+    margin: 0;
+    justify-self: center;
+  }
+  .tools {
+    flex-direction: column;
+    max-height: 100%;
+  }
+  .paper {
+    border-block: 0;
+    border-inline: 1px solid var(--sketch-line);
+  }
+  .colors {
+    align-self: stretch;
+    min-height: 0;
+    margin: 0;
+  }
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(2, var(--control));
+    justify-content: center;
+    align-content: start;
+    max-height: 100%;
+    overflow-y: auto;
+  }
+  .colorPopup {
+    inset: auto calc(100% + 4px) 4px auto;
+  }
+  .shapes {
+    left: calc(100% + 4px);
+    right: auto;
+    top: auto;
+    bottom: 0;
+  }
+  .notice {
+    top: 8px;
+    max-width: calc(100% - 4 * var(--control) - 24px);
+  }
+}
+@container (max-height: 334px) and (min-aspect-ratio: 6/5) {
+  .tools {
+    display: grid;
+    grid-template-columns: repeat(2, var(--control));
+  }
+}

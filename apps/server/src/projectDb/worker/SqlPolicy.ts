@@ -1,0 +1,344 @@
+/**
+ * [INPUT]: node:sqlite, a timer, and the failure and cancellation services of the subprocess.
+ * [OUTPUT]: makeSqlPolicy: SQL authorization, Base schema protection, the definition of Base's metadata tables, direct writes, touched tables, and busy retries.
+ * [POS]: The SQL restrictions shared by Connection and Migrator. Runs inside the subprocess.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import type * as NodeSqlite from "node:sqlite";
+import type { SqlValue } from "@t3tools/contracts";
+import type { Cancellation, Failures } from "./Host.ts";
+
+interface SqlPolicyParts {
+  readonly nameKey: typeof nameKey;
+  readonly sqlite: typeof NodeSqlite;
+  readonly sleep: (milliseconds: number) => Promise<unknown>;
+  readonly failures: Failures;
+  readonly cancellation: Cancellation;
+}
+
+type Mode = "query" | "exec" | "migrate" | "createTable";
+type DirectWrite = { action: number; table: string };
+
+// Changes.ts compares table names with this function on the main thread, and Host.ts sends it to
+// the worker as source text.
+export const nameKey = (name: string) => name.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+
+// Host.ts sends this function to the worker as source text. Use only its parameters and globals.
+export function makeSqlPolicy({
+  nameKey,
+  sqlite: { constants: sqlite, DatabaseSync },
+  sleep,
+  failures: { fail },
+  cancellation,
+}: SqlPolicyParts) {
+  const isReserved = (name: string) => nameKey(name).startsWith("_bottega_");
+  const isInternal = (name: string) => nameKey(name).startsWith("sqlite_");
+  const quoteIdentifier = (name: string) => '"' + name.replaceAll('"', '""') + '"';
+
+  // Base, the use-base skill, and section 10.1 of docs/bottega/interfaces.md use this definition.
+  const baseMetadataSql = `
+    CREATE TABLE _base_fields (
+      table_name TEXT NOT NULL, column_name TEXT NOT NULL, kind TEXT NOT NULL,
+      options TEXT, position INTEGER, hidden INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (table_name, column_name)
+    ) WITHOUT ROWID;
+    CREATE TABLE _base_views (
+      id TEXT PRIMARY KEY, table_name TEXT NOT NULL, name TEXT NOT NULL,
+      kind TEXT NOT NULL, config TEXT NOT NULL, position INTEGER NOT NULL
+    );`;
+  const tableShape = (database: NodeSqlite.DatabaseSync, name: string) =>
+    JSON.stringify(
+      [
+        'SELECT name, type, "notnull", dflt_value, pk, hidden FROM pragma_table_xinfo(?)',
+        "SELECT wr, strict FROM pragma_table_list WHERE schema = 'main' AND name = ?",
+        "SELECT origin FROM pragma_index_list(?)",
+        'SELECT "table", "from", "to" FROM pragma_foreign_key_list(?)',
+      ].map((sql) => database.prepare(sql).all(name)),
+    );
+  let baseMetadataShapes: ReadonlyMap<string, string> | undefined;
+  function isBaseMetadata(database: NodeSqlite.DatabaseSync, name: string): boolean {
+    if (baseMetadataShapes === undefined) {
+      const reference = new DatabaseSync(":memory:");
+      try {
+        reference.exec(baseMetadataSql);
+        baseMetadataShapes = new Map(
+          ["_base_fields", "_base_views"].map((table) => [table, tableShape(reference, table)]),
+        );
+      } finally {
+        reference.close();
+      }
+    }
+    return baseMetadataShapes.get(name) === tableShape(database, name);
+  }
+
+  async function retryBusy<A>(run: () => A): Promise<A> {
+    const deadline = performance.now() + 5_000;
+    for (;;) {
+      try {
+        return await run();
+      } catch (cause) {
+        if (
+          !(cause instanceof Error) ||
+          !("errcode" in cause) ||
+          typeof cause.errcode !== "number" ||
+          (cause.errcode & 0xff) !== 5
+        ) {
+          throw cause;
+        }
+        const remaining = deadline - performance.now();
+        if (remaining <= 0) throw cause;
+        // Wait off the call stack between SQLITE_BUSY attempts so the thread can receive messages.
+        await sleep(Math.min(remaining, 25));
+      }
+    }
+  }
+
+  async function inTransaction<A>(
+    database: NodeSqlite.DatabaseSync,
+    final: boolean,
+    run: () => A,
+  ): Promise<A> {
+    database.exec("BEGIN IMMEDIATE");
+    try {
+      const result = run();
+      await cancellation.commit(database, final);
+      return result;
+    } catch (cause) {
+      // SQLite rolls back on its own for some conflict modes, including OR ROLLBACK.
+      if (database.isTransaction) database.exec("ROLLBACK");
+      throw cause;
+    }
+  }
+
+  function singleStatement(sql: string): string {
+    if (sql.includes("\0")) throw fail("invalid_request", "SQL cannot contain a NUL byte.");
+
+    let terminator = -1;
+    let firstToken = -1;
+    let index = 0;
+    while (index < sql.length) {
+      const char = sql[index];
+      if (char !== undefined && " \t\n\r\f\ufeff".includes(char)) {
+        index++;
+        continue;
+      }
+      const pair = sql.slice(index, index + 2);
+      if (pair === "--") {
+        const end = sql.indexOf("\n", index + 2);
+        index = end === -1 ? sql.length : end + 1;
+        continue;
+      }
+      if (pair === "/*") {
+        const end = sql.indexOf("*/", index + 2);
+        index = end === -1 ? sql.length : end + 2;
+        continue;
+      }
+      if (terminator !== -1) throw fail("multiple_statements", "Pass one SQL statement per call.");
+      if (char === ";") {
+        terminator = index++;
+        continue;
+      }
+      if (firstToken === -1) firstToken = index;
+      index++;
+      if (char === "'" || char === '"' || char === "`" || char === "[") {
+        const closing = char === "[" ? "]" : char;
+        while (index < sql.length) {
+          if (sql[index++] !== closing) continue;
+          if (char === "[" || sql[index] !== closing) break;
+          index++;
+        }
+      }
+    }
+
+    if (firstToken === -1) throw fail("invalid_request", "Pass a SQL statement.");
+    // EXPLAIN reports the same actions as its underlying statement without performing them.
+    if (/^EXPLAIN\b/i.test(sql.slice(firstToken))) {
+      throw fail("sql_not_allowed", "EXPLAIN is not supported here.");
+    }
+    return terminator === -1 ? sql : sql.slice(0, terminator);
+  }
+
+  function bindings(values: ReadonlyArray<typeof SqlValue.Type> = []) {
+    const result: Array<number | string | null> = [];
+    for (const value of values) {
+      if (typeof value === "boolean") {
+        result.push(Number(value));
+      } else if (value === null || typeof value === "string" || Number.isFinite(value)) {
+        result.push(value);
+      } else {
+        throw fail(
+          "invalid_request",
+          "SQL parameters must be strings, finite numbers, booleans, or null.",
+        );
+      }
+    }
+    return result;
+  }
+
+  const writes: ReadonlySet<number> = new Set([
+    sqlite.SQLITE_INSERT,
+    sqlite.SQLITE_UPDATE,
+    sqlite.SQLITE_DELETE,
+  ]);
+  const changesTable: ReadonlySet<number> = new Set([
+    sqlite.SQLITE_CREATE_TABLE,
+    sqlite.SQLITE_DROP_TABLE,
+    sqlite.SQLITE_CREATE_VIEW,
+    sqlite.SQLITE_DROP_VIEW,
+  ]);
+  const changesObjectOnTable: ReadonlySet<number> = new Set([
+    sqlite.SQLITE_CREATE_INDEX,
+    sqlite.SQLITE_DROP_INDEX,
+    sqlite.SQLITE_CREATE_TRIGGER,
+    sqlite.SQLITE_DROP_TRIGGER,
+    sqlite.SQLITE_ALTER_TABLE,
+  ]);
+
+  function withSqlPolicy<A>(
+    database: NodeSqlite.DatabaseSync,
+    mode: Mode,
+    run: (getWrite: () => DirectWrite | undefined) => A,
+    {
+      readOnlyTables,
+      observeRead,
+    }: {
+      readOnlyTables?: ReadonlySet<string>;
+      observeRead?: (table: string | null, origin: string | null) => void;
+    } = {},
+  ): { value: A; tables: Set<string>; changesTableLayout: boolean; alteredTable?: string } {
+    const tables = new Set<string>();
+    const created = new Set<string>();
+    let denied: Error | undefined;
+    let topLevelWrite: DirectWrite | undefined;
+    let changesTableLayout = false;
+    let alteredTable: string | undefined;
+    const deny = (
+      code: "reserved_table" | "sql_not_allowed" | "invalid_request",
+      message: string,
+    ) => {
+      denied ??= fail(code, message);
+      return sqlite.SQLITE_DENY;
+    };
+    const notAllowed = () =>
+      deny("sql_not_allowed", "This operation does not allow that SQL statement.");
+    const record = (name: string) => {
+      if (!isInternal(name)) tables.add(name);
+    };
+
+    database.setAuthorizer((action, first, second, schema, origin) => {
+      if (action === sqlite.SQLITE_FUNCTION) {
+        return second === "load_extension" ? notAllowed() : sqlite.SQLITE_OK;
+      }
+      if (action === sqlite.SQLITE_READ) {
+        observeRead?.(first, origin);
+        return sqlite.SQLITE_OK;
+      }
+      if (action === sqlite.SQLITE_SELECT || action === sqlite.SQLITE_RECURSIVE) {
+        return sqlite.SQLITE_OK;
+      }
+
+      if (writes.has(action) && first !== null) {
+        if (mode === "query") return notAllowed();
+        if (isReserved(first)) return deny("reserved_table", "Bottega manages that table.");
+        if (mode === "exec" && isInternal(first)) return notAllowed();
+        if (mode === "createTable" && !isInternal(first) && !created.has(nameKey(first))) {
+          return notAllowed();
+        }
+        if (schema !== "main" && !(mode === "migrate" && schema === "temp" && isInternal(first))) {
+          return notAllowed();
+        }
+        record(first);
+        if (origin === null) topLevelWrite ??= { action, table: first };
+        return sqlite.SQLITE_OK;
+      }
+
+      const createsTable = action === sqlite.SQLITE_CREATE_TABLE;
+      if (
+        mode === "migrate" ||
+        (mode === "createTable" && (createsTable || action === sqlite.SQLITE_CREATE_INDEX))
+      ) {
+        // SQLite checks STRICT column types internally as part of ALTER TABLE.
+        if (
+          alteredTable !== undefined &&
+          action === sqlite.SQLITE_PRAGMA &&
+          first === "quick_check" &&
+          second === alteredTable &&
+          schema === "main"
+        ) {
+          return sqlite.SQLITE_OK;
+        }
+        if (action === sqlite.SQLITE_REINDEX) return sqlite.SQLITE_OK;
+        const table = changesTable.has(action)
+          ? first
+          : changesObjectOnTable.has(action)
+            ? second
+            : null;
+        const targetSchema = action === sqlite.SQLITE_ALTER_TABLE ? first : schema;
+        if (table !== null && targetSchema === "main") {
+          if (isReserved(table) || (first !== null && isReserved(first))) {
+            return deny("reserved_table", "Bottega manages that table.");
+          }
+          const key = nameKey(table);
+          // The migrator rejects a new metadata table that differs from Base's definition.
+          const setupMetadata =
+            (key === "_base_fields" || key === "_base_views") &&
+            (createsTable ||
+              (action === sqlite.SQLITE_CREATE_INDEX &&
+                created.has(key) &&
+                first?.startsWith("sqlite_autoindex_")));
+          if (key.startsWith("_base_") && !setupMetadata) {
+            return deny("reserved_table", "Base manages that table.");
+          }
+          if (
+            (action === sqlite.SQLITE_ALTER_TABLE || action === sqlite.SQLITE_DROP_TABLE) &&
+            readOnlyTables?.has(key)
+          ) {
+            return deny(
+              "invalid_request",
+              "This table is read-only in Base because it has no primary key.",
+            );
+          }
+          if (createsTable && !isInternal(table)) created.add(key);
+          if (action === sqlite.SQLITE_ALTER_TABLE) alteredTable = table;
+          changesTableLayout ||=
+            createsTable ||
+            action === sqlite.SQLITE_DROP_TABLE ||
+            action === sqlite.SQLITE_ALTER_TABLE;
+          record(table);
+          return sqlite.SQLITE_OK;
+        }
+      }
+      return notAllowed();
+    });
+
+    try {
+      const value = run(() => topLevelWrite);
+      return {
+        value,
+        tables,
+        changesTableLayout,
+        ...(alteredTable === undefined ? {} : { alteredTable }),
+      };
+    } catch (cause) {
+      throw denied ?? cause;
+    } finally {
+      database.setAuthorizer(null);
+    }
+  }
+
+  return {
+    nameKey,
+    isReserved,
+    isInternal,
+    quoteIdentifier,
+    isBaseMetadata,
+    retryBusy,
+    inTransaction,
+    singleStatement,
+    bindings,
+    withSqlPolicy,
+  };
+}
+
+export type SqlPolicy = ReturnType<typeof makeSqlPolicy>;

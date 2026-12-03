@@ -1,0 +1,43 @@
+Foldable phone demonstration
+
+Flexible display deformation adapted from:
+https://github.com/akashtdev/iphone-duo-animation/tree/6a670ad22e947c82439d3aeb35097631c0f89381
+Screen projection and edge blur adapted from:
+https://github.com/chuspeeism/iphone-duo/blob/2662ebbeb6aa844cd4f6888f7d6f8958662249fd/main.js
+
+MIT License
+
+Copyright (c) 2026 Akash T
+Copyright (c) 2026 jadon7
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+This work is based on "iPhone Duo 3D Model - By Pikkme Studio"
+(https://sketchfab.com/3d-models/iphone-duo-3d-model-by-pikkme-studio-d2ca6bff92c141d1b1c5759b19d533e0)
+by PikkmeStudios (https://sketchfab.com/stockpikkme)
+licensed under CC-BY-4.0
+(http://creativecommons.org/licenses/by/4.0/)
+
+phone.glb is adapted from foldable.glb in @space_holder/react-widgets 0.3.1
+(https://github.com/SpaceHolderdJs/react-widgets). That preparation kept one
+device, removed the maker's mark and branded screen images, posed the wings
+flat, divided the inner display at the hinge, and quantized the geometry.
+Bottega removes the embedded texture, changes the metal finish, reflects
+the wings, reduces the chassis depth, and overlays its own cover and inner
+display surfaces at render time.

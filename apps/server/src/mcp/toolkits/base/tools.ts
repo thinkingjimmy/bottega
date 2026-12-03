@@ -1,0 +1,147 @@
+/**
+ * [INPUT]: Project database schemas and the authenticated MCP invocation.
+ * [OUTPUT]: BaseToolkit and legacy and modern MCP adapters that send Base instructions to thread callers.
+ * [POS]: The public MCP interface to a thread's project database.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import {
+  BOTTEGA_BASE_TOOLS,
+  OrchestratorMcpFailure,
+  ProjectDbError,
+  ProjectDbExecInput,
+  ProjectDbExecResult,
+  ProjectDbMigrateOptions,
+  ProjectDbQueryOptions,
+  ProjectDbQueryResult,
+  ProjectDbTableInfo,
+  ProjectDbTablesResult,
+  ProjectDbMigrateResult,
+} from "@t3tools/contracts";
+import { McpProtocol, McpSchema, Tool, Toolkit } from "effect/ai";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
+import * as Schema from "effect/Schema";
+import { ThreadManagementService } from "../../../orchestration-v2/ThreadManagementService.ts";
+import { AppRegistry } from "../../../apps/AppRegistry.ts";
+import { ProjectDb } from "../../../projectDb/ProjectDb.ts";
+import { hiddenFromOutsideClients, McpInvocationContext } from "../../McpInvocationContext.ts";
+
+export const baseInstructions =
+  "This project has a built-in SQLite database. When the user asks to record, track, or look up " +
+  "structured data (expenses, tasks, logs, contacts), use the bottega_base_* tools. Do not write the " +
+  "data to files. Call bottega_base_list_tables first and reuse a table when its description fits.";
+
+function instructionsForRequest(): string | undefined {
+  const fiber = Fiber.getCurrent();
+  const scope = fiber && Context.getOrUndefined(fiber.context, McpInvocationContext);
+  return scope?.thread !== undefined ? baseInstructions : undefined;
+}
+
+interface InitializeLifecycle {
+  readonly initialize: (...args: ReadonlyArray<unknown>) => Effect.Effect<object>;
+}
+
+export const protocolWithBaseInstructions: typeof McpProtocol.v2025_06_18 = {
+  ...McpProtocol.v2025_06_18,
+  // Effect configures instructions globally and skips RPC middleware for initialize.
+  installHandlers: (core, lifecycle: InitializeLifecycle, target) =>
+    // @effect-diagnostics-next-line anyUnknownInErrorContext:off -- The public protocol erases handler requirements.
+    McpProtocol.v2025_06_18.installHandlers(
+      core,
+      {
+        ...lifecycle,
+        initialize: Effect.fn("Base.initialize")(function* (...args: ReadonlyArray<unknown>) {
+          const result = yield* lifecycle.initialize(...args);
+          const instructions = instructionsForRequest();
+          return instructions === undefined ? result : { ...result, instructions };
+        }),
+      },
+      target,
+    ),
+};
+
+interface DiscoveryTarget {
+  readonly context: { readonly serverInfo: object };
+}
+
+export const discoveryWithBaseInstructions: typeof McpProtocol.v2026_07_28 = {
+  ...McpProtocol.v2026_07_28,
+  installHandlers: (core, lifecycle: undefined, target: DiscoveryTarget) =>
+    // @effect-diagnostics-next-line anyUnknownInErrorContext:off -- The public protocol erases handler requirements.
+    McpProtocol.v2026_07_28.installHandlers(core, lifecycle, {
+      ...target,
+      context: {
+        ...target.context,
+        serverInfo: {
+          ...target.context.serverInfo,
+          // Discovery reads instructions inside the authenticated request.
+          get instructions() {
+            return instructionsForRequest();
+          },
+        },
+      },
+    }),
+};
+
+const shared = {
+  failure: Schema.Union([OrchestratorMcpFailure, ProjectDbError]),
+  failureMode: "return" as const,
+  dependencies: [McpInvocationContext, ThreadManagementService, ProjectDb],
+};
+
+const tableMigration = Schema.Struct({ migrationId: ProjectDbMigrateResult.fields.id });
+const toolMeta = { "anthropic/alwaysLoad": true };
+
+export const BaseToolkit = Toolkit.make(
+  Tool.make(BOTTEGA_BASE_TOOLS.listTables, {
+    ...shared,
+    description: "List the project database tables and their purposes before creating a table.",
+    success: Schema.Struct({ tables: ProjectDbTablesResult }),
+  })
+    .annotate(Tool.Readonly, true)
+    .annotate(Tool.Meta, toolMeta)
+    .annotate(McpSchema.EnabledWhen, hiddenFromOutsideClients),
+  Tool.make(BOTTEGA_BASE_TOOLS.query, {
+    ...shared,
+    description: "Run one read-only SQL statement on the project database.",
+    parameters: Schema.Struct({
+      sql: ProjectDbQueryOptions.fields.sql,
+      params: ProjectDbQueryOptions.fields.params,
+      limit: ProjectDbQueryOptions.fields.limit,
+    }),
+    success: ProjectDbQueryResult,
+  })
+    .annotate(Tool.Readonly, true)
+    .annotate(Tool.Meta, toolMeta)
+    .annotate(McpSchema.EnabledWhen, hiddenFromOutsideClients),
+  Tool.make(BOTTEGA_BASE_TOOLS.exec, {
+    ...shared,
+    description: "Run one INSERT, UPDATE or DELETE on the project database.",
+    parameters: Schema.Struct({
+      sql: ProjectDbExecInput.fields.sql,
+      params: ProjectDbExecInput.fields.params,
+    }),
+    success: ProjectDbExecResult,
+  })
+    .annotate(Tool.Meta, toolMeta)
+    .annotate(McpSchema.EnabledWhen, hiddenFromOutsideClients),
+  Tool.make(BOTTEGA_BASE_TOOLS.createTable, {
+    ...shared,
+    description: "Create a new table using one CREATE TABLE statement and a purpose description.",
+    parameters: Schema.Struct({ ...ProjectDbTableInfo.fields, sql: Schema.String }),
+    success: tableMigration,
+  })
+    .annotate(Tool.Meta, toolMeta)
+    .annotate(McpSchema.EnabledWhen, hiddenFromOutsideClients),
+  Tool.make(BOTTEGA_BASE_TOOLS.migrate, {
+    ...shared,
+    dependencies: [...shared.dependencies, AppRegistry],
+    description: "Change the project database schema with an automatic backup.",
+    parameters: ProjectDbMigrateOptions,
+    success: Schema.Struct({ ...tableMigration.fields, warnings: Schema.Array(Schema.String) }),
+  })
+    .annotate(Tool.Meta, toolMeta)
+    .annotate(McpSchema.EnabledWhen, hiddenFromOutsideClients),
+);

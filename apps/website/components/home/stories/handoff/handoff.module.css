@@ -1,0 +1,483 @@
+/**
+ * [INPUT]: Uses the figure card, shared product window and Handoff transcript styles, and the reel's measured size and shot state.
+ * [OUTPUT]: Lays out one desktop workspace on its wallpaper, frames it with a camera (the scene or a close-up without the sidebar), and places replay inside the card.
+ * [POS]: Scoped presentation for the homepage Handoff reel.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+:global(.figure-card--flow):has(> .reel) {
+  grid-template-areas: "reel";
+  align-content: stretch;
+  padding: 0;
+}
+
+/* The reel measures the card (--cw, --ch) and picks the stage width (--w0), in unitless pixels. */
+.reel {
+  --cw: 580;
+  --ch: 432;
+  --w0: 841;
+
+  position: relative;
+  grid-area: reel;
+  container: handoff-reel / inline-size;
+  min-block-size: 432px;
+  overflow: clip;
+  color: var(--app-fg);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* The reel draws its own wallpaper and inset, so it skips the Agents table's figure padding. */
+:global(.stories--table .story > .figure-card--flow):has(> .reel) {
+  padding: 0;
+}
+
+.reel + :global(.figure-playback) {
+  grid-area: reel;
+}
+
+/* Stage lengths stay unitless so the camera can divide by them. A shot is a region: left, top, width. */
+.camera {
+  --sb: 232;
+  --iw: 360;
+  --chat-w: min(560, var(--w0) - var(--sb) - 40);
+  /* Card pixels of wallpaper around the scene shot: the Agents table's figure inset, 36 across and 34 down. */
+  --inset: 36;
+  --inset-y: 34;
+  --margin: calc(var(--inset) * var(--w0) / (var(--cw) - 2 * var(--inset)));
+  --margin-y: calc(var(--inset-y) * var(--w0) / (var(--cw) - 2 * var(--inset)));
+  --rx: 0;
+  --ry: 0;
+  --rw: var(--w0);
+  --k: calc(var(--cw) / var(--rw));
+  --sidebar-width: calc(var(--sb) * 1px);
+
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: calc(var(--w0) * 1px);
+  block-size: calc(
+    var(--w0) * (var(--ch) - 2 * var(--inset-y)) / (var(--cw) - 2 * var(--inset)) * 1px
+  );
+  transform: translate(calc(var(--rx) * var(--k) * -1px), calc(var(--ry) * var(--k) * -1px))
+    scale(var(--k));
+  transform-origin: 0 0;
+}
+
+/* The scene shot leaves a margin of wallpaper around the window, centred on both axes. */
+.reel[data-shot="scene"] .camera {
+  --rx: calc(var(--margin) * -1);
+  --ry: calc(var(--margin-y) * -1);
+  --rw: calc(var(--w0) + var(--margin) * 2);
+}
+
+/* The close-up drops the sidebar: first the parent thread alone, later beside the subagent column. */
+.reel[data-shot="workspace"] .camera {
+  --rx: var(--sb);
+  --rw: calc(var(--w0) - var(--sb));
+}
+
+/* Wallpaper lives inside the camera so it scales with the window; the scene shot frames it exactly. */
+.camera::before {
+  position: absolute;
+  inset: calc(var(--margin-y) * -1px) calc(var(--margin) * -1px);
+  background: var(--ground-2) var(--wall) var(--wall-pos, 50% 40%) / cover no-repeat;
+  content: "";
+}
+
+.camera > :global(.window) {
+  position: absolute;
+  inset: 0;
+}
+
+.reel:not([data-shot="scene"]) .camera > :global(.window) {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.camera :global(.win-sidebar) {
+  display: flex;
+}
+
+.camera :global(.win-workspace) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 0px;
+  grid-template-rows: minmax(0, 1fr);
+  margin: var(--workspace-inset);
+  margin-inline-start: 0;
+}
+
+.reel[data-panel="true"] .camera :global(.win-workspace) {
+  grid-template-columns: minmax(0, 1fr) calc(var(--iw) * 1px);
+}
+
+/* The sidebar keeps the new thread's slot so the list below slides instead of jumping. */
+.newCard {
+  display: grid;
+}
+
+.thread :global(.win-thread-head) {
+  padding-inline: 20px 10px;
+}
+
+/* Like a chat scrolled to its latest turn: overflow leaves at the top, so the composer stays whole. */
+.transcript {
+  display: flex;
+  flex: 1;
+  min-block-size: 0;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, transparent, #000 14px);
+}
+
+.thread :global(.handoff-body) {
+  flex: 1 0 auto;
+  inline-size: min(100%, calc(var(--chat-w) * 1px));
+  gap: 10px;
+  margin-inline: auto;
+  padding: 12px 16px;
+}
+
+.thread :global(.handoff-request) {
+  max-inline-size: 88%;
+  padding: 9px 13px;
+  font-size: 14px;
+}
+
+.thread :global(.handoff-reply) {
+  font-size: 14px;
+}
+
+.thread :global(.handoff-row) {
+  grid-template-columns: auto minmax(0, 1fr);
+  padding: 7px;
+  row-gap: 0;
+}
+
+.thread :global(.handoff-row .handoff-title) {
+  font-size: 13px;
+}
+
+.thread :global(.handoff-row .handoff-avatar) {
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+.thread :global(.handoff-tasks) {
+  position: relative;
+  padding: 3px;
+}
+
+.thread :global(.handoff-tasks > li) {
+  border: 0;
+  border-radius: 6px;
+}
+
+.thread :global(.handoff-row > :first-child) {
+  grid-row: auto;
+}
+
+.thread :global(.handoff-row time),
+.thread :global(.handoff-tasks .handoff-meta),
+.thread[data-message="false"] :global(.handoff-request),
+.thread[data-reply="false"] :global(.handoff-reply),
+.thread[data-tasks="false"] :global(.handoff-group) {
+  display: none;
+}
+
+.thread :global(.handoff-tasks > li:first-child) {
+  position: relative;
+}
+
+.thread :global(.handoff-tasks > li:first-child)::after {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 10px;
+  inline-size: 6px;
+  block-size: 6px;
+  border-block-start: 1.5px solid currentColor;
+  border-inline-end: 1.5px solid currentColor;
+  color: var(--app-muted-fg);
+  content: "";
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.thread :global(.handoff-tasks > li:first-child .handoff-title) {
+  padding-inline-end: 14px;
+}
+
+.reel:is([data-phase="click"], [data-panel="true"])
+  .thread
+  :global(.handoff-tasks > li:first-child) {
+  background: var(--app-accent);
+}
+
+/* Pointer and click ring share the task list's box; the arrow's tip is its top-left corner. */
+.thread :global(.handoff-tasks)::before,
+.thread :global(.handoff-tasks)::after {
+  position: absolute;
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+}
+
+.thread :global(.handoff-tasks)::after {
+  z-index: 1;
+  inset-block-start: 22px;
+  inset-inline-start: 46%;
+  inline-size: 20px;
+  block-size: 28px;
+  background: center / contain no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 20'%3E%3Cpath d='M1 1v15.5l3.9-3.7 2.6 5.9 2.6-1.1-2.6-5.8H13z' fill='%23111' stroke='%23fff' stroke-width='1.3' stroke-linejoin='round'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.25));
+  transform-origin: top left;
+}
+
+.thread :global(.handoff-tasks)::before {
+  inset-block-start: 22px;
+  inset-inline-start: 46%;
+  inline-size: 36px;
+  block-size: 36px;
+  margin: -18px 0 0 -18px;
+  border: 1.5px solid var(--app-info-fg);
+  border-radius: 50%;
+}
+
+.thread :global(.composer) {
+  --composer-gutter: 10px;
+
+  inline-size: min(calc(100% - 24px), calc(var(--chat-w) * 1px));
+  min-block-size: 96px;
+  margin: 16px auto 12px;
+}
+
+.thread :global(.composer-field) {
+  padding: 10px 10px 4px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+
+.thread :global(.composer-field[data-draft]) {
+  color: var(--app-fg);
+}
+
+.reel:is([data-phase="typing"], [data-phase="send"]) .thread :global(.send) {
+  background: var(--app-primary);
+  color: var(--app-primary-fg);
+}
+
+.panel {
+  position: relative;
+  min-inline-size: 0;
+  overflow: clip;
+}
+
+/* Fixed width, pinned to the track's leading edge, so the column slides in as the track opens. */
+.inspector {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  display: flex;
+  inline-size: calc(var(--iw) * 1px);
+  flex-direction: column;
+  border-inline-start: 1px solid var(--app-border);
+  background: var(--app-bg);
+}
+
+.inspector :global(.artifact-file-tab) {
+  max-inline-size: calc(100% - 56px);
+}
+
+.inspector :global(.chat) {
+  gap: 12px;
+  padding: 16px 20px;
+  overflow-wrap: anywhere;
+}
+
+.inspector :global(.reply) {
+  font-size: 14px;
+}
+
+.parentThread,
+.completed {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--app-muted-fg);
+  font-size: 12px;
+}
+
+.parentThread svg {
+  flex: none;
+}
+
+.completed svg {
+  color: var(--app-ok-fg);
+}
+
+@container handoff-reel (width < 440px) {
+  .camera {
+    --sb: 180;
+    --iw: 260;
+    --inset: 14;
+  }
+
+  .thread :global(.composer-access) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reel[data-motion="true"] .camera {
+    transition: transform 950ms cubic-bezier(0.6, 0, 0.3, 1);
+  }
+
+  .reel[data-motion="true"] .camera > :global(.window) {
+    transition:
+      border-radius 950ms cubic-bezier(0.6, 0, 0.3, 1),
+      box-shadow 950ms cubic-bezier(0.6, 0, 0.3, 1);
+  }
+
+  .reel[data-motion="true"] .camera :global(.win-workspace) {
+    transition: grid-template-columns 560ms cubic-bezier(0.3, 0, 0.2, 1);
+  }
+
+  .reel[data-motion="true"] .newCard {
+    animation: grow 420ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  .reel[data-motion="true"] .newCard > :global(*) {
+    min-block-size: 0;
+    overflow: hidden;
+  }
+
+  .reel[data-motion="true"] .thread[data-message="true"] :global(.win-thread-head .win-title) {
+    animation: fade 300ms ease-out both;
+  }
+
+  .reel[data-motion="true"] .thread[data-message="true"] :global(.handoff-request),
+  .reel[data-motion="true"] .thread[data-reply="true"] :global(.handoff-reply),
+  .reel[data-motion="true"] .thread[data-tasks="true"] :global(.handoff-group),
+  .reel[data-motion="true"] .thread[data-tasks="true"] :global(.handoff-tasks > li) {
+    animation: appear 380ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  .reel[data-motion="true"] .thread[data-tasks="true"] :global(.handoff-tasks > li:nth-child(1)) {
+    animation-delay: 120ms;
+  }
+
+  .reel[data-motion="true"] .thread[data-tasks="true"] :global(.handoff-tasks > li:nth-child(2)) {
+    animation-delay: 220ms;
+  }
+
+  .reel[data-phase="send"] .thread :global(.send) {
+    animation: press 300ms ease-out;
+  }
+
+  .reel[data-phase="point"] .thread :global(.handoff-tasks)::after {
+    animation: pointer-in 650ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  .reel[data-phase="click"] .thread :global(.handoff-tasks)::after {
+    opacity: 1;
+    animation: pointer-press 260ms ease-out;
+  }
+
+  .reel[data-phase="click"] .thread :global(.handoff-tasks)::before {
+    animation: click-ring 450ms ease-out both;
+  }
+
+  .reel[data-phase="open"][data-motion="true"] .thread :global(.handoff-tasks)::after {
+    animation: pointer-out 260ms ease-in both;
+  }
+
+  .reel[data-panel="true"][data-motion="true"] .inspector :global(.chat > :nth-child(1)) {
+    animation: appear 420ms 260ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  .reel[data-phase="open"][data-motion="true"] .inspector :global(.chat > :nth-child(n + 2)) {
+    opacity: 0;
+  }
+
+  .reel[data-phase="details"][data-motion="true"] .inspector :global(.chat > :nth-child(n + 2)) {
+    animation: appear 420ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  .reel[data-phase="details"][data-motion="true"] .inspector :global(.chat > :nth-child(2)) {
+    animation-delay: 450ms;
+  }
+
+  .reel[data-phase="details"][data-motion="true"] .inspector :global(.chat > :nth-child(3)) {
+    animation-delay: 750ms;
+  }
+
+  .reel[data-phase="details"][data-motion="true"] .inspector :global(.chat) > .completed {
+    animation-delay: 1050ms;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes grow {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+
+  to {
+    grid-template-rows: 1fr;
+  }
+}
+
+@keyframes press {
+  45% {
+    transform: scale(0.92);
+  }
+}
+
+@keyframes pointer-in {
+  from {
+    opacity: 0;
+    transform: translate(60px, 70px);
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pointer-out {
+  from {
+    opacity: 1;
+  }
+}
+
+@keyframes pointer-press {
+  40% {
+    transform: scale(0.86);
+  }
+}
+
+@keyframes click-ring {
+  from {
+    opacity: 0.8;
+    transform: scale(0.4);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}

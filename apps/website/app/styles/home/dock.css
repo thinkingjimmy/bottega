@@ -1,0 +1,548 @@
+/**
+ * [INPUT]: Uses the --app palette, --app-shadow, --ink scale and --line from ../tokens.css, and .fig-panel from ./figures.css
+ * [OUTPUT]: Defines the coloured .tile squircle and its tones, the .ring limit gauge, Bottega Dock drawn to product metrics (pd-*), the Dock figure (dkf-*), the Widgets figure and its centred widget cards (the wgf- and wgc- classes), and the Apps check list
+ * [POS]: Home-only layer after figures.css; everything the Apps section draws that the other sections do not, plus the tiles the Trust claims borrow
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+/* ── 彩色方章 ──────────────────────────────────────────────────
+ * 渐变自上而下、白色字形、圆角 24%。一枚章的颜色只在这里写一次，
+ * 格子、清单、Dock 与 Local first 的主张图标共用。 */
+.tile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 24%;
+  background: linear-gradient(180deg, var(--tile-from), var(--tile-to));
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+  color: #ffffff;
+}
+.tile[data-tone="design"] {
+  --tile-from: #d9643f;
+  --tile-to: #b8432a;
+}
+.tile[data-tone="kanban"] {
+  --tile-from: #3b4048;
+  --tile-to: #1f2328;
+}
+.tile[data-tone="expense"] {
+  --tile-from: #24b07d;
+  --tile-to: #0f8a5f;
+}
+.tile[data-tone="fitness"] {
+  --tile-from: #e8872a;
+  --tile-to: #c2610c;
+}
+.tile[data-tone="finder"] {
+  --tile-from: #63b6ff;
+  --tile-to: #1d8bf1;
+}
+.tile[data-tone="browser"] {
+  --tile-from: #ffffff;
+  --tile-to: #eef2f7;
+}
+.tile[data-tone="notes"] {
+  --tile-from: #fffbe6;
+  --tile-to: #fff4c2;
+}
+.tile[data-tone="blue"] {
+  --tile-from: #5fb4f7;
+  --tile-to: #2b8fe0;
+}
+.tile[data-tone="graphite"] {
+  --tile-from: #474d57;
+  --tile-to: #1f2328;
+}
+.tile[data-tone="violet"] {
+  --tile-from: #9a6bf0;
+  --tile-to: #6d3fd8;
+}
+.tile[data-tone="green"] {
+  --tile-from: #2cb582;
+  --tile-to: #0f8a5f;
+}
+/* 主张那一档（28px）比 Dock 里的章多一道落影：它站在纸上，不在玻璃里。 */
+.tile--claim {
+  box-shadow:
+    inset 0 0 0 0.5px rgba(0, 0, 0, 0.12),
+    0 1px 2px rgba(0, 0, 0, 0.12);
+}
+[data-theme="dark"] .tile {
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+}
+[data-theme="dark"] .tile[data-tone="graphite"],
+[data-theme="dark"] .tile[data-tone="kanban"] {
+  --tile-from: #5a616d;
+  --tile-to: #2f343b;
+}
+
+/* ── AI Limits 的环 ────────────────────────────────────────────
+ * 颜色取自产品 system-dock/common/base.css：轨道 12%/18%，低额度转橙。 */
+.ring {
+  --ring-ink: #1d1d1f;
+  --ring-track: rgba(0, 0, 0, 0.12);
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+}
+[data-theme="dark"] .ring {
+  --ring-ink: #f4f4f6;
+  --ring-track: rgba(255, 255, 255, 0.18);
+}
+.ring > svg {
+  position: absolute;
+  inset: 0;
+}
+.ring-track,
+.ring-arc {
+  fill: none;
+  stroke-width: 3;
+}
+.ring-track {
+  stroke: var(--ring-track);
+}
+.ring-arc {
+  stroke: var(--ring-ink);
+  stroke-linecap: round;
+}
+.ring[data-low] .ring-arc {
+  stroke: #ff9f0a;
+}
+.ring-center {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  line-height: 1;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ring-ink);
+}
+.ring[data-low] .ring-center > span {
+  color: #c46a00;
+}
+[data-theme="dark"] .ring[data-low] .ring-center > span {
+  color: #ffab5c;
+}
+
+/* ── Bottega Dock，照产品画 ────────────────────────────────────
+ * 几何抄 apps/desktop 的 shared/system-dock/metrics.ts 与 bar.css：格 48、
+ * 圆角 12、间距 6、内边距 10、分隔 13（中线 1px、上下各让 14）、条高 68、
+ * 圆角 17；运行中的点 4px、落在格下 7px；打开中的格垫一层选中蓝。颜色抄
+ * common/base.css。玻璃在产品里是窗口的原生材质，这里用模糊近似，亮边照抄。
+ * 画框放不下原尺寸时整条按 --dz 一起缩，比例一格不改。 */
+.pd {
+  --pd-text: #1d1d1f;
+  --pd-muted: #6b6b70;
+  --pd-caution: #a34a00;
+  --pd-selected: rgba(10, 100, 214, 0.14);
+  --pd-line: rgba(0, 0, 0, 0.1);
+  --pd-track: rgba(0, 0, 0, 0.12);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 68px;
+  padding: 0 10px;
+  border-radius: 17px;
+  background: rgba(246, 246, 248, 0.55);
+  -webkit-backdrop-filter: blur(30px) saturate(1.8);
+  backdrop-filter: blur(30px) saturate(1.8);
+  box-shadow:
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 0 0 0.5px rgba(0, 0, 0, 0.14),
+    0 10px 30px rgba(0, 0, 0, 0.18);
+  font:
+    13px/1.35 -apple-system,
+    BlinkMacSystemFont,
+    "Helvetica Neue",
+    sans-serif;
+  color: var(--pd-text);
+  white-space: nowrap;
+  transform: scale(var(--dz, 1));
+  transform-origin: 50% 100%;
+}
+[data-theme="dark"] .pd {
+  --pd-text: #f4f4f6;
+  --pd-muted: #a3a3aa;
+  --pd-caution: #ffab5c;
+  --pd-selected: rgba(76, 157, 255, 0.22);
+  --pd-line: rgba(255, 255, 255, 0.12);
+  --pd-track: rgba(255, 255, 255, 0.18);
+  background: rgba(36, 36, 40, 0.6);
+  box-shadow:
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 0 0.5px rgba(0, 0, 0, 0.35),
+    0 10px 30px rgba(0, 0, 0, 0.4);
+}
+.pd-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  height: 48px;
+  border-radius: 12px;
+  transition: background 200ms ease;
+}
+.pd-slot[data-open] {
+  background: var(--pd-selected);
+}
+.pd-slot[data-running]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--pd-text);
+  opacity: 0.7;
+}
+.pd-sep {
+  position: relative;
+  flex: none;
+  align-self: stretch;
+  width: 13px;
+  margin: 14px 0;
+}
+.pd-sep::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--pd-line);
+}
+.pd-face {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  padding: 4px 8px;
+  font-variant-numeric: tabular-nums;
+}
+.pd-face--limits {
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0;
+}
+.pd-face--value {
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 2px;
+}
+.pd-face-row {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.pd-face-row b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.pd-face-unit,
+.pd-face-caption {
+  font-size: 10px;
+  color: var(--pd-muted);
+}
+.pd-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+.pd-ring > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+}
+.pd-ring-track,
+.pd-ring-arc {
+  stroke-width: 3;
+}
+.pd-ring-track {
+  stroke: var(--pd-track);
+}
+.pd-ring-arc {
+  stroke: var(--pd-text);
+  stroke-linecap: round;
+}
+.pd-ring-center {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  line-height: 1;
+}
+.pd-ring-center svg {
+  opacity: 0.75;
+}
+.pd-ring-center span {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: -0.2px;
+}
+.pd-ring[data-low] .pd-ring-arc {
+  stroke: var(--pd-caution);
+}
+.pd-ring[data-low] .pd-ring-center {
+  color: var(--pd-caution);
+}
+
+/* ── 06 · Dock：上一节那只 Expense Tracker 开着，下面是 Dock ────────
+ * 界面就是 Apps 舞台渲染的同一只组件，按 1320×780 原尺寸落笔、整体缩到
+ * --z；Dock 贴画框底边，窗口停在剩下那块的正中。 */
+.dkf,
+.wgf {
+  position: absolute;
+  inset: 0;
+}
+.dkf-app {
+  --z: 0.32;
+  position: absolute;
+  left: calc(50% - 1320px * var(--z) / 2);
+  top: max(20px, calc((100% - 92px - 780px * var(--z)) / 2));
+  width: calc(1320px * var(--z));
+  height: calc(780px * var(--z));
+}
+.dkf-canvas {
+  width: 1320px;
+  height: 780px;
+  overflow: hidden;
+  transform: scale(var(--z));
+  transform-origin: 0 0;
+  border-radius: calc(9px / var(--z));
+  box-shadow:
+    0 0 0 calc(1px / var(--z)) rgba(0, 0, 0, 0.08),
+    0 calc(2px / var(--z)) calc(6px / var(--z)) rgba(0, 0, 0, 0.06),
+    0 calc(44px / var(--z)) calc(90px / var(--z)) calc(-30px / var(--z)) rgba(0, 0, 0, 0.35);
+}
+.dkf-dock,
+.wgf-dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  display: flex;
+  justify-content: center;
+}
+
+/* ── 07 · Widgets：选中的那只放大居中，Dock 上它那一格开着 ──────────
+ * 大卡只是示意这只 Widget 在说什么，不照抄产品面板；四张叠在同一格里
+ * 靠透明度换页（与 Apps 舞台同一个做法）。 */
+.wgf-cards {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 84px;
+  display: grid;
+  place-items: center;
+}
+.wgc {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 360px;
+  padding: 20px 22px 22px;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--app-bg) 88%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: var(--app-shadow);
+  color: var(--app-fg);
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 320ms ease,
+    transform 320ms ease;
+}
+.wgf[data-active="0"] .wgc:nth-child(1),
+.wgf[data-active="1"] .wgc:nth-child(2),
+.wgf[data-active="2"] .wgc:nth-child(3),
+.wgf[data-active="3"] .wgc:nth-child(4) {
+  opacity: 1;
+  transform: none;
+}
+.wgc-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.wgc-head span:last-child {
+  font-weight: 500;
+  color: var(--app-muted-fg);
+}
+.wgc-big {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.wgc-big b {
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+.wgc-big span,
+.wgc-line {
+  font-size: 13px;
+  color: var(--app-muted-fg);
+}
+.wgc-rings {
+  display: flex;
+  justify-content: space-around;
+  margin-top: 4px;
+}
+.wgc-ring {
+  --wgc-ink: var(--app-fg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.wgc-ring[data-agent="claude"] {
+  --wgc-ink: #d97757;
+}
+.wgc-ring[data-agent="kimi"] {
+  --wgc-ink: #027aff;
+}
+.wgc-ring[data-low] {
+  --wgc-ink: #c2410c;
+}
+.wgc-ring-gauge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+}
+.wgc-ring-gauge svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke-width: 7;
+}
+.wgc-ring-track {
+  stroke: color-mix(in srgb, var(--app-fg) 10%, transparent);
+}
+.wgc-ring-arc {
+  stroke: var(--wgc-ink);
+  stroke-linecap: round;
+}
+.wgc-ring-gauge b {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--wgc-ink);
+}
+.wgc-ring[data-agent="claude"]:not([data-low]) .wgc-ring-gauge b,
+.wgc-ring[data-agent="kimi"] .wgc-ring-gauge b {
+  color: var(--app-fg);
+}
+.wgc-ring-gauge small {
+  font-size: 11px;
+}
+.wgc-ring-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--app-muted-fg);
+}
+.wgc-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 52px;
+}
+.wgc-bars i {
+  flex: 1;
+  border-radius: 3px;
+  background: var(--app-fg);
+}
+.wgc-spark {
+  display: block;
+  width: 100%;
+  height: 60px;
+}
+.wgc-spark-fill {
+  fill: rgba(15, 138, 95, 0.12);
+}
+.wgc-spark-line {
+  fill: none;
+  stroke: #0f8a5f;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.wgc-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 7px;
+}
+.wgc-days i {
+  height: 22px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--app-fg) 10%, transparent);
+}
+.wgc-days i[data-on] {
+  background: #e8872a;
+}
+.wgc-days i[data-later] {
+  background: color-mix(in srgb, var(--app-fg) 4%, transparent);
+}
+
+/* ── Apps 节的字栏：勾选清单、静态案例清单、一行小注 ───────────── */
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.checks li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.checks svg {
+  flex: none;
+  color: var(--app-ok-fg);
+}
+
+/* 窄屏：画框跟着屏幕变窄（最窄约 340），Dock 整条再缩一档、窗口与大卡收进画框，不裁掉任何一格。 */
+@media (max-width: 640px) {
+  .dkf-dock .pd,
+  .wgf-dock .pd {
+    transform: scale(0.52);
+  }
+  .dkf-app {
+    --z: 0.24;
+  }
+  .wgc {
+    width: min(360px, calc(100% - 28px));
+  }
+}

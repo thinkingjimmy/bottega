@@ -1,0 +1,377 @@
+/**
+ * [INPUT]: Clerk, the Connect controller, the hosted web app address, and the selected environment.
+ * [OUTPUT]: Client sign-in state, available sign-in actions, account preferences, and the setup identity.
+ * [POS]: Account state shared by access onboarding and management.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import { useAuth, useClerk, useUser } from "@clerk/react";
+import { useSignIn } from "@clerk/react/legacy";
+import { type EnvironmentId, AuthRelayWriteScope } from "@t3tools/contracts";
+import { ArrowRightIcon, ExternalLinkIcon } from "lucide-react";
+import { T, useGT } from "gt-react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
+
+import { resolveClerkSignInProps } from "~/components/clerk/authRedirect";
+import { retryClerkLoad } from "~/components/clerk/clerkLoadFailure";
+import { useT3ConnectAccountPage } from "~/components/clerk/T3ConnectAccountPages";
+import { useT3ConnectAuthPrompt } from "~/components/clerk/useT3ConnectAuthPrompt";
+import { useManagedTunnelUsage } from "~/cloud/managedRelayState";
+import { hasCloudPublicConfig } from "~/cloud/publicConfig";
+import { useCloudLinkController } from "~/cloud/useCloudLinkController";
+import { useT3ConnectTurnOn } from "~/cloud/useT3ConnectTurnOn";
+import { Button } from "~/components/ui/button";
+import { isElectron } from "~/env";
+import { configuredHostedAppUrl, isHostedStaticApp } from "~/hostedPairing";
+import { useEnvironmentScope } from "~/state/session";
+import { isSharingAccountFull } from "./AccessAccount.logic";
+import { SHARING_OAUTH_CALLBACK, sharingConnectIntentKey } from "./accessState";
+import { SignInActions } from "./parts/SignInActions";
+
+export type SocialProvider = "oauth_google" | "oauth_apple";
+
+interface SharingAccount {
+  readonly signInStatus: "unavailable" | "loading" | "failed" | "ready";
+  readonly signedIn: boolean;
+  readonly name: string | null;
+  readonly email: string | null;
+  readonly avatar: string | null;
+  readonly active: boolean;
+  readonly busy: boolean;
+  readonly error: string | null;
+  readonly hostDenial: string | null;
+  readonly usage: { readonly used: number | null; readonly limit: number | null };
+  /** The account has no free computer slot, so this computer cannot join it. */
+  readonly outOfComputers: boolean;
+  readonly publish: boolean;
+  readonly holdWebhooks: boolean;
+  readonly canChangePreferences: boolean;
+  readonly manage: (() => void) | null;
+  readonly activate: (linkHost: boolean) => void;
+  readonly signInWith: (provider: SocialProvider, linkHost: boolean) => Promise<void>;
+  readonly signOut: () => Promise<boolean>;
+  readonly updatePreferences: (patch: {
+    publish?: boolean;
+    holdWebhooks?: boolean;
+  }) => Promise<void>;
+}
+
+const SharingAccountContext = createContext<SharingAccount>({
+  signInStatus: "unavailable",
+  signedIn: false,
+  name: null,
+  email: null,
+  avatar: null,
+  active: false,
+  busy: false,
+  error: null,
+  hostDenial: null,
+  usage: { used: null, limit: null },
+  outOfComputers: false,
+  publish: false,
+  holdWebhooks: false,
+  canChangePreferences: false,
+  manage: null,
+  activate: () => {},
+  signInWith: async () => {},
+  signOut: async () => false,
+  updatePreferences: async () => {},
+});
+
+export function useSharingAccount() {
+  return useContext(SharingAccountContext);
+}
+
+export function SharingAccountProvider({
+  environmentId,
+  children,
+}: {
+  readonly environmentId: EnvironmentId | null;
+  readonly children: ReactNode;
+}) {
+  return hasCloudPublicConfig() ? (
+    <ConfiguredSharingAccount key={environmentId ?? "client"} environmentId={environmentId}>
+      {children}
+    </ConfiguredSharingAccount>
+  ) : (
+    children
+  );
+}
+
+function ConfiguredSharingAccount({
+  environmentId,
+  children,
+}: {
+  readonly environmentId: EnvironmentId | null;
+  readonly children: ReactNode;
+}) {
+  const gt = useGT();
+  const { isLoaded, isSignedIn } = useAuth();
+  const { signIn } = useSignIn();
+  const { user } = useUser();
+  const clerk = useClerk();
+  const profile = useT3ConnectAccountPage();
+  const { openAuthPrompt } = useT3ConnectAuthPrompt();
+  const cloud = useCloudLinkController(environmentId);
+  const turnOn = useT3ConnectTurnOn(environmentId);
+  const canManageRelay = useEnvironmentScope(environmentId, AuthRelayWriteScope);
+  const usage = useManagedTunnelUsage();
+  // The refusal stays recorded until the next attempt; a freed slot lets the user try again.
+  const outOfComputers = isSharingAccountFull(cloud.tunnelLimit, usage);
+  const intentKey = environmentId ? sharingConnectIntentKey(environmentId) : null;
+  const [activateAfterLogin, setActivateAfterLogin] = useState(() => {
+    try {
+      return intentKey !== null && sessionStorage.getItem(intentKey) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [mutating, setMutating] = useState(false);
+  const [mutationError, setMutationError] = useState<string | null>(null);
+  const [oauthBusy, setOAuthBusy] = useState(false);
+  const [oauthReturn, setOAuthReturn] = useState(() => {
+    if (isElectron) return null;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get(SHARING_OAUTH_CALLBACK) !== "1") return null;
+    url.searchParams.delete(SHARING_OAUTH_CALLBACK);
+    return url.href;
+  });
+  const handledOAuthReturn = useRef(false);
+  const hostDenial =
+    turnOn.kind === "policy"
+      ? turnOn.reason
+      : turnOn.kind === "on-host"
+        ? gt("Open Bottega on that computer to enable Bottega Connect.")
+        : null;
+
+  function rememberIntent(value: boolean) {
+    setActivateAfterLogin(value);
+    if (!intentKey) return;
+    try {
+      if (value) sessionStorage.setItem(intentKey, "1");
+      else sessionStorage.removeItem(intentKey);
+    } catch {
+      // The login prompt usually returns in the same window.
+    }
+  }
+
+  const completeActivation = useEffectEvent(async () => {
+    rememberIntent(false);
+    if (cloud.managedTunnelActive) return;
+    setMutating(true);
+    await cloud
+      .reconcileCloudState({ managedTunnel: true, publish: cloud.publishAgentActivity })
+      .finally(() => setMutating(false));
+  });
+  const linkLoaded = cloud.linkState.data !== null;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Finish a user-requested link after Clerk returns and the host link settings load.
+  useEffect(() => {
+    if (activateAfterLogin && isSignedIn && linkLoaded && turnOn.kind === "here") {
+      // oxlint-disable-next-line react/set-state-in-effect -- Clerk authentication is the external event that finishes the requested link.
+      void completeActivation();
+    }
+  }, [activateAfterLogin, isSignedIn, linkLoaded, turnOn.kind]);
+
+  const activate: SharingAccount["activate"] = (linkHost) => {
+    setMutationError(null);
+    rememberIntent(linkHost && turnOn.kind === "here");
+    if (!isSignedIn) openAuthPrompt();
+  };
+
+  const signInWith: SharingAccount["signInWith"] = async (strategy, linkHost) => {
+    if (!isLoaded || isSignedIn || !signIn || oauthBusy || oauthReturn) return;
+    rememberIntent(linkHost && turnOn.kind === "here");
+    setMutationError(null);
+    setOAuthBusy(true);
+    const redirectUrlComplete =
+      resolveClerkSignInProps(window.location.href, isElectron).forceRedirectUrl ??
+      window.location.href;
+    const callback = new URL(redirectUrlComplete);
+    callback.searchParams.set(SHARING_OAUTH_CALLBACK, "1");
+    try {
+      // The legacy Clerk method uses Electron's OAuth transport and handles its callback in-process.
+      await signIn.authenticateWithRedirect({
+        strategy,
+        redirectUrl: callback.href,
+        redirectUrlComplete,
+        ...(isElectron && {
+          __internal_callbackParams: {
+            signInForceRedirectUrl: redirectUrlComplete,
+            signUpForceRedirectUrl: redirectUrlComplete,
+          },
+        }),
+      });
+    } catch {
+      rememberIntent(false);
+      setMutationError(gt("Could not sign in. Try again."));
+    }
+    setOAuthBusy(false);
+  };
+
+  const completeOAuthReturn = useEffectEvent(async (url: string) => {
+    try {
+      if (!isSignedIn) {
+        await clerk.handleRedirectCallback({
+          signInForceRedirectUrl: url,
+          signUpForceRedirectUrl: url,
+        });
+      }
+    } catch {
+      rememberIntent(false);
+      setMutationError(gt("Could not sign in. Try again."));
+    }
+    window.history.replaceState(window.history.state, "", url);
+    setOAuthReturn(null);
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Complete the OAuth redirect when Clerk is ready on return to Settings.
+  useEffect(() => {
+    if (!oauthReturn || !isLoaded || handledOAuthReturn.current) return;
+    handledOAuthReturn.current = true;
+    void completeOAuthReturn(oauthReturn);
+  }, [isLoaded, oauthReturn]);
+
+  const signOut = async () => {
+    rememberIntent(false);
+    setMutating(true);
+    setMutationError(null);
+    let signedOut = false;
+    try {
+      const unlinked =
+        !cloud.linked ||
+        (await cloud.reconcileCloudState({ managedTunnel: false, publish: false }));
+      if (unlinked) {
+        await clerk.signOut();
+        signedOut = true;
+      }
+    } catch {
+      setMutationError(gt("Could not sign out."));
+    }
+    setMutating(false);
+    return signedOut;
+  };
+
+  const updatePreferences: SharingAccount["updatePreferences"] = async (patch) => {
+    setMutating(true);
+    await cloud
+      .reconcileCloudState({
+        managedTunnel: cloud.managedTunnelActive,
+        publish: patch.publish ?? cloud.publishAgentActivity,
+        ...(patch.holdWebhooks !== undefined && { holdWebhooksWhileOffline: patch.holdWebhooks }),
+      })
+      .finally(() => setMutating(false));
+  };
+  const name = user?.fullName?.trim() || null;
+  const email = user?.primaryEmailAddress?.emailAddress ?? null;
+  return (
+    <SharingAccountContext
+      value={{
+        signInStatus: clerk.status === "error" ? "failed" : isLoaded ? "ready" : "loading",
+        signedIn: Boolean(isSignedIn),
+        active: cloud.managedTunnelActive,
+        name,
+        email,
+        avatar: user?.hasImage ? user.imageUrl : null,
+        busy:
+          mutating ||
+          oauthBusy ||
+          oauthReturn !== null ||
+          (activateAfterLogin && Boolean(isSignedIn) && cloud.linkState.isPending),
+        error:
+          mutationError ??
+          cloud.operationError ??
+          cloud.linkState.error ??
+          (outOfComputers ? gt("Your Bottega Connect account is out of tunnels.") : null),
+        hostDenial,
+        usage,
+        outOfComputers,
+        publish: cloud.publishAgentActivity,
+        holdWebhooks: cloud.holdWebhooksWhileOffline,
+        canChangePreferences: canManageRelay && linkLoaded && !cloud.linkRevoked && !mutating,
+        manage: profile.open ? () => profile.open?.() : null,
+        activate,
+        signInWith,
+        signOut,
+        updatePreferences,
+      }}
+    >
+      {children}
+      {oauthReturn ? <div id="clerk-captcha" /> : null}
+      {profile.portals}
+    </SharingAccountContext>
+  );
+}
+
+export function SharingSignIn({
+  linkHost,
+  showProviders = false,
+  disabled = false,
+}: {
+  readonly linkHost: boolean;
+  readonly showProviders?: boolean;
+  readonly disabled?: boolean;
+}) {
+  const gt = useGT();
+  const account = useSharingAccount();
+  if (account.signInStatus === "loading") {
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        {gt("Checking your account…")}
+      </p>
+    );
+  }
+  if (account.signInStatus === "failed") {
+    return (
+      <div className="space-y-2">
+        <p role="alert" className="text-sm text-muted-foreground">
+          {gt("Bottega Connect sign-in did not load. Check your connection, then try again.")}
+        </p>
+        <Button onClick={retryClerkLoad}>
+          <T>Retry sign-in</T>
+        </Button>
+      </div>
+    );
+  }
+  if (account.signInStatus === "unavailable") {
+    if (isHostedStaticApp()) {
+      return (
+        <p className="text-sm text-muted-foreground">
+          <T>Account sign-in is unavailable here.</T>
+        </p>
+      );
+    }
+    return (
+      <div className="space-y-2">
+        <p className="text-sm text-muted-foreground">
+          <T>Sign in to the web app to see the computers on your account.</T>
+        </p>
+        <Button
+          render={<a href={configuredHostedAppUrl()} target="_blank" rel="noopener noreferrer" />}
+        >
+          <T>Open web app</T>
+          <ExternalLinkIcon aria-hidden />
+        </Button>
+      </div>
+    );
+  }
+  const open = () => account.activate(linkHost);
+  return showProviders ? (
+    <SignInActions
+      disabled={disabled || account.busy}
+      onEmail={open}
+      onSignIn={(provider) => void account.signInWith(provider, linkHost)}
+    />
+  ) : (
+    <Button disabled={disabled || account.busy} onClick={open}>
+      <T>Sign in</T>
+      <ArrowRightIcon aria-hidden />
+    </Button>
+  );
+}

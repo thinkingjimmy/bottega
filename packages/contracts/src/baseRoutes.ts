@@ -1,0 +1,80 @@
+/**
+ * [INPUT]: Base table names, view IDs, and lossless SQLite primary-key fields.
+ * [OUTPUT]: Portable table and record routes, target parsing, and validated record identities.
+ * [POS]: The dependency-free route format shared by the Base document and its hosts.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+export type BaseTarget = { table?: string; view?: string; record?: string };
+type Cell = { column: string; storage: string; value: unknown };
+export type BaseRecordField = {
+  column: string;
+  storage: "integer" | "real" | "text" | "blob";
+  value: string | number;
+};
+
+export const maxBaseRouteLength = 2_000;
+export const baseTableRoute = (table: string) => `table/${encodeURIComponent(table)}`;
+export const baseRecordToken = (key: readonly Cell[]) =>
+  JSON.stringify(key.map(({ column, storage, value }) => [column, storage, value]));
+
+export function baseTargetRoute({ table, view, record }: BaseTarget) {
+  if (!table) return "";
+  return (
+    baseTableRoute(table) +
+    (view ? "/view/" + encodeURIComponent(view) : "") +
+    (record ? "/record/" + encodeURIComponent(record) : "")
+  );
+}
+
+export function baseTargetFromRoute(route: string): BaseTarget {
+  const match = /^table\/([^/]+)(?:\/view\/([^/]+))?(?:\/record\/([^/]+))?$/.exec(route);
+  if (!match?.[1]) return {};
+  try {
+    return {
+      table: decodeURIComponent(match[1]),
+      ...(match[2] ? { view: decodeURIComponent(match[2]) } : {}),
+      ...(match[3] ? { record: decodeURIComponent(match[3]) } : {}),
+    };
+  } catch {
+    return {};
+  }
+}
+
+export const baseTableFromRoute = (route: string) => baseTargetFromRoute(route).table;
+
+export function parseBaseRecordToken(token: string): BaseRecordField[] | undefined {
+  let parts: unknown;
+  try {
+    parts = JSON.parse(token);
+  } catch {
+    return;
+  }
+  if (!Array.isArray(parts) || !parts.length) return;
+  const key: BaseRecordField[] = [];
+  for (const part of parts) {
+    if (!Array.isArray(part) || part.length !== 3) return;
+    const [column, storage, value] = part;
+    if (typeof column !== "string" || !column || key.some((field) => field.column === column))
+      return;
+    if (storage === "text" || storage === "blob") {
+      if (typeof value !== "string") return;
+    } else if (storage === "integer") {
+      if (typeof value === "string") {
+        if (
+          !/^-?(?:0|[1-9]\d{0,18})$/.test(value) ||
+          BigInt.asIntN(64, BigInt(value)) !== BigInt(value)
+        )
+          return;
+      } else if (typeof value !== "number" || !Number.isSafeInteger(value)) return;
+    } else if (storage === "real") {
+      if (
+        !(typeof value === "number" && Number.isFinite(value)) &&
+        value !== "Infinity" &&
+        value !== "-Infinity"
+      )
+        return;
+    } else return;
+    key.push({ column, storage, value });
+  }
+  return key;
+}

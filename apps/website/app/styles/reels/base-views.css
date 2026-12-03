@@ -1,0 +1,423 @@
+/**
+ * [INPUT]: Uses the --app-* tokens from ../tokens.css
+ * [OUTPUT]: Provides the Base workspace with table, chart, gallery, and map projections
+ * [POS]: The Base panel inside the Docs & data story window; the view switch is the only motion
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+/* One ledger, four views. The view tabs carry the motion; the window around it stays still. */
+.vw {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--app-bg);
+  color: var(--app-fg);
+}
+/* Base 那一栏：原来的工具条与舞台整体退到这里面。 */
+.vw-work {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.vw-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  flex: none;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--app-border);
+}
+.vw-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.vw-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--app-muted-fg);
+}
+.vw-tab svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+/* 落选那一格自己不动，动的是它底下那块底色——产品里也是换个类名，
+   不是让药丸滑过去。 */
+.vw-tab i {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 6px;
+  background: var(--app-accent);
+  opacity: 0;
+}
+.vw-act {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.vw-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 6px;
+  color: var(--app-muted-fg);
+}
+.vw-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.vw-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.vw-pane {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+}
+
+/* ── 明细：表头 36 粘顶、行 36、逐格 border-r ──────────────────────── */
+.vw-head {
+  display: flex;
+  height: 36px;
+  flex: none;
+  border-bottom: 1px solid var(--app-border);
+  background: color-mix(in srgb, var(--app-accent) 85%, transparent);
+  font-size: 12px;
+}
+.vw-head > * {
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  border-right: 1px solid var(--app-border);
+  font-weight: 500;
+}
+.vw-row {
+  display: flex;
+  height: 36px;
+  border-bottom: 1px solid var(--app-border);
+  font-size: 12px;
+}
+.vw-row > * {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 8px;
+  border-right: 1px solid var(--app-border);
+}
+.k-num {
+  width: 36px;
+  flex: none;
+  justify-content: center;
+  color: var(--app-muted-fg);
+  font-variant-numeric: tabular-nums;
+}
+.k-date {
+  width: 104px;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.k-amt {
+  width: 118px;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.k-cat {
+  width: 150px;
+  flex: none;
+  justify-content: space-between;
+  padding-right: 12px;
+}
+.k-cat svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  color: var(--app-muted-fg);
+}
+.k-note {
+  flex: 1;
+  min-width: 0;
+}
+.k-plus {
+  width: 36px;
+  flex: none;
+  justify-content: center;
+  color: var(--app-muted-fg);
+  border-right: 0;
+}
+.k-plus svg {
+  width: 14px;
+  height: 14px;
+}
+/* 汇总条钉在底边——这一节说的就是它：一句话进来，一个总数出去。 */
+.vw-foot {
+  display: flex;
+  height: 36px;
+  flex: none;
+  margin-top: auto;
+  border-top: 1px solid var(--app-border);
+  font-size: 12px;
+}
+.vw-foot > * {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+}
+.vw-foot .lbl {
+  color: var(--app-muted-fg);
+  font-size: 11px;
+}
+
+/* ── 分析：两行铺满一屏，卡片 rounded-xl + border，栅格 gap-3 p-3 ──────
+ * 行高不写死：画框跟着文栏长高，这一屏就跟着长；写死 180 会在高画框里
+ * 留下半屏空白。两张半宽 + 一张通栏，是产品 chart 视图按列打包的形状。
+ * ────────────────────────────────────────────────────────── */
+.vw-charts {
+  display: grid;
+  height: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px;
+}
+.ch {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+}
+.ch--wide {
+  grid-column: span 2;
+}
+.ch-h {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  flex: none;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--app-border);
+  font-size: 14px;
+  font-weight: 500;
+}
+.ch-b {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+  padding: 10px;
+}
+/* 环自己不带尺寸（见 components/base-charts.tsx）：高给满、宽拿剩下的，
+   圆由 viewBox 的 meet 保住。按高撑成正圆再让宽跟上是不行的——卡矮宽高
+   时还好，卡高起来它会把图例顶出卡外。 */
+.ch-b > svg {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+/* 横条那张卡：一列标签、一列条、一列数，三列各自定宽，条才有共同的基准线。 */
+.ch-b--rows {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-evenly;
+  gap: 8px;
+  padding: 6px 14px;
+}
+.ch-row {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr) 64px;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+}
+.ch-row-label {
+  overflow: hidden;
+  color: var(--app-muted-fg);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-row-track {
+  display: block;
+  height: 10px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--app-muted-fg) 10%, transparent);
+}
+.ch-row-track i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+}
+.ch-row-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ch-lg {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: none;
+  font-size: 10px;
+  color: var(--app-muted-fg);
+}
+.ch-lg span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.ch-lg i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 2px;
+}
+.ch-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+}
+.ch-bars i {
+  display: block;
+  flex: 1;
+  border-radius: 2px 2px 0 0;
+  background: #3b82f6;
+}
+
+/* ── 相册：缩略图 aspect-square + rounded-lg，栅格 gap-3 px-3 ───────── */
+.vw-gal {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px;
+  align-content: start;
+}
+.gl {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gl-t {
+  aspect-ratio: 1;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--app-muted-fg) 16%, transparent);
+}
+.gl-c {
+  font-size: 10.5px;
+  color: var(--app-muted-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 地图：视图配置条 + 一整幅地图 ────────────────────────────────
+ * 底图画得克制：一层地色、两条水、几条路、七枚落点。真机跑的是瓦片，
+ * 这里不去仿一张假的街道图——仿得越像，越是在替产品许一个它没许的诺。
+ * ────────────────────────────────────────────────────────── */
+.vw-cfg {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  height: 36px;
+  flex: none;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--app-border);
+  font-size: 11.5px;
+  color: var(--app-muted-fg);
+}
+.vw-cfg b {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--app-fg);
+}
+.vw-cfg svg {
+  width: 11px;
+  height: 11px;
+}
+.vw-map {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: color-mix(in srgb, var(--app-muted-fg) 8%, transparent);
+  overflow: hidden;
+}
+.vw-map svg.plate {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.vw-map .pin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  color: #c94f2f;
+}
+.vw-map .pin svg {
+  width: 20px;
+  height: 20px;
+  fill: color-mix(in srgb, #c94f2f 18%, transparent);
+}
+
+/* ── 同一份行，四种看法 ────────────────────────────────────────────
+ * 哪一格露脸由右栏那份换挡杆决定（见 base-section.tsx），样式这边只回答
+ * 「露脸的是哪一格」。原来这里是四条 keyframes 自己轮播——换成换挡杆之后
+ * 那四条必须删干净：一边按 data-active 显隐、一边还有 keyframes 在跑，
+ * 谁赢取决于谁写在后面，而那不是一个能读出来的答案。
+ *
+ * 叠着改透明度，不用 display:none——那样每次切换都要重排一次 450px 的版面。
+ * ────────────────────────────────────────────────────────── */
+.vw-pane {
+  transition: opacity 320ms ease;
+}
+.vw[data-active="0"] .vw-pane:nth-child(1),
+.vw[data-active="1"] .vw-pane:nth-child(2),
+.vw[data-active="2"] .vw-pane:nth-child(3),
+.vw[data-active="3"] .vw-pane:nth-child(4) {
+  opacity: 1;
+}
+/* 页签的字跟着底色一起变实，否则选中的那一格只有底没有字。 */
+.vw[data-active="0"] .vw-tab:nth-child(1) i,
+.vw[data-active="1"] .vw-tab:nth-child(2) i,
+.vw[data-active="2"] .vw-tab:nth-child(3) i,
+.vw[data-active="3"] .vw-tab:nth-child(4) i {
+  opacity: 1;
+}
+.vw[data-active="0"] .vw-tab:nth-child(1),
+.vw[data-active="1"] .vw-tab:nth-child(2),
+.vw[data-active="2"] .vw-tab:nth-child(3),
+.vw[data-active="3"] .vw-tab:nth-child(4) {
+  color: var(--app-fg);
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vw-pane {
+    transition: none;
+  }
+}

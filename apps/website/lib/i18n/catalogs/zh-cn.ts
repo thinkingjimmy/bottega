@@ -1,0 +1,997 @@
+/**
+ * [INPUT]: Uses the English baseline and CatalogShape parity type
+ * [OUTPUT]: Exports the complete Simplified Chinese website catalog
+ * [POS]: Simplified Chinese translation of every visitor-visible website string
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import type { CatalogShape } from "../catalog-shape.ts";
+import type { en } from "./en.ts";
+
+export const zhCN = {
+  meta: {
+    siteTitle: "Bottega — AI Agent 桌面工作台",
+    siteDescription:
+      "在一个桌面工作台里同时使用 Codex、Claude Code、Kimi Code 和 OpenCode。沿用你已有的订阅，构建应用，所有数据留在本地。",
+    socialImageAlt: "Bottega：统一使用 Codex、Claude Code、Kimi Code 和 OpenCode 的桌面工作台",
+  },
+  language: { label: "语言", selected: "已选择" },
+  theme: {
+    toggle: "当前主题为{current}。切换到{next}。",
+    auto: "跟随系统（{system}）",
+    light: "浅色",
+    dark: "深色",
+  },
+  nav: { features: "功能", blog: "博客", changelog: "更新日志" },
+  download: {
+    short: "下载",
+    viewRelease: "查看发布版本",
+    releaseNotes: "发布说明与安装方法",
+    action: {
+      mac: "下载 macOS 版",
+      windows: "下载 Windows 版",
+      linux: "下载 Linux 版",
+    },
+    menuLabel: "选择平台",
+    platforms: {
+      mac: "Mac — Apple 芯片",
+      windows: "Windows — x64",
+      linux: "Linux — AppImage",
+    },
+  },
+  downloadSection: {
+    title: "用你已有的 Agent，立刻开始。",
+    description: "Apple 芯片 Mac 免费下载。沿用已有订阅，文件留在本地，绝无遥测。",
+    note: "核心代码 MIT · macOS Apple 芯片",
+    github: "在 GitHub 查看",
+  },
+  footer: {
+    navigation: "页脚导航",
+    tagline: "本地优先的多 AI Agent 工作台，集对话、可视化编辑与数据于一体。",
+    groups: {
+      product: "产品",
+      compare: "产品对比",
+      resources: "资源",
+    },
+    links: {
+      compare: "全部对比",
+      blog: "博客",
+      changelog: "更新日志",
+      privacy: "隐私",
+      thanks: "特别感谢",
+      docs: "文档",
+      github: "GitHub",
+      issues: "问题",
+      download: "下载",
+    },
+  },
+  common: { readMore: "了解更多" },
+  home: {
+    hero: {
+      title: "所有 AI Agent，一个工作台",
+      description:
+        "同时使用 Codex、Claude Code、Kimi Code 和 OpenCode。在对话旁直接查看进度，修改设计、文档和数据。",
+      phoneTime: "9:36",
+      chatChip: "对话",
+      appChip: "应用",
+      artifactChip: "画布",
+    },
+    agents: {
+      title: ["继续用你熟悉的 Agent。", "订阅还是你自己的。"],
+      lede: "在一个工作台里使用 Codex、Claude Code、Kimi Code、OpenCode 等 Agent。登录你自己的账号，或填入 API Key 即可。",
+      roster: {
+        codex: "官方 Codex CLI，沿用你的账号、模型和审批权限。",
+        claude: "直接调用本地 Claude Code，沿用你的订阅和全部模型。",
+        kimi: "官方 Kimi Code CLI，直接登录你已有的账号。",
+        opencode: "支持 OpenCode 及你配置好的所有模型服务商。",
+      },
+      more: {
+        title: "更多 Agent",
+        connection: "内置或通过 ACP 接入",
+        description: "支持添加 Pi，也可通过本地 ACP 接入 Hermes Agent 和 DeepSeek Harness。",
+      },
+      handoff: {
+        eyebrow: "多 Agent 协作",
+        title: "一个做设计，另一个来开发。",
+        body: "Claude 在 Canvas 定稿后，把开发交给 Codex、移动端检查交给 Kimi。所有结果都汇总回同一个对话。",
+      },
+      build: {
+        eyebrow: "构建应用",
+        title: "先设计，再运行，指哪改哪。",
+        body: "在画布上设计界面，在对话旁的模拟器里直接运行，点选页面上的任意元素，告诉 Agent 怎么改。",
+        cases: {
+          canvas: {
+            name: "画布",
+            description: "可视化排布每个界面",
+          },
+          device: {
+            name: "设备",
+            description: "在 iOS 和 Android 上运行",
+          },
+          browser: {
+            name: "浏览器",
+            description: "点选元素，直接提修改",
+          },
+        },
+      },
+      docs: {
+        eyebrow: "文档与数据",
+        title: "不止写代码，还能做文档、PPT 和数据。",
+        body: "让任意 Agent 写文档、做 PPT、建表格，在对话旁直接编辑。Base 统一保存共享数据，换哪个 Agent 都能接着用。编辑器来自 {project} 团队。",
+        formats: {
+          docs: {
+            name: "文档",
+            description: "方案与笔记",
+          },
+          slides: {
+            name: "PPT",
+            description: "演示文稿",
+          },
+          sheets: {
+            name: "电子表格",
+            description: "数据与进度表",
+          },
+          base: {
+            name: "Base",
+            description: "多 Agent 共享数据",
+          },
+        },
+      },
+    },
+    trust: {
+      title: ["数据留在你的电脑。", "在手机上也能接着做。"],
+      lede: "工作保存在你的电脑上。你可以按需开启同步，并选择要连接的设备。",
+      comingSoon: "即将推出",
+      claims: {
+        folder: {
+          title: "你的文件夹",
+          body: "保存在你指定的文件夹里。不用 Bottega 也能打开，直接复制就能备份。",
+        },
+        noTelemetry: {
+          title: "无遥测",
+          body: "不含任何统计和追踪代码，你的使用数据绝不会上传到我们的服务器。",
+        },
+        openSource: {
+          title: "开源",
+          body: "Bottega 源码完全公开，任何人都可以查看和审计。",
+        },
+        accounts: {
+          title: "你的账号",
+          body: "每个 Agent 都直接通过官方 CLI 登录你的账号，Bottega 不做中转。",
+        },
+        encrypted: {
+          title: "加密同步",
+          body: "推出后，对话会先在你的电脑上加密再发送。隧道服务商只能看到密文。",
+        },
+      },
+      sync: {
+        eyebrow: "同步与远程控制",
+        title: "用手机操控电脑上的 Agent。",
+        body: "在网页或手机上打开对话。你可以用手机发起任务、查看进度和批准变更。",
+        encryption: "端到端加密",
+      },
+      foldables: {
+        eyebrow: "折叠屏适配",
+        title: "展开手机，工作区更宽。",
+        body: "展开内屏，对话列表和聊天内容并排呈现；合上手机，无缝回到当前对话继续。",
+        replay: "重播展开动效",
+      },
+      source: {
+        eyebrow: "源码与隐私",
+        title: "开源透明，绝无遥测。",
+        body: "Bottega 自研代码采用 MIT 许可，不含任何追踪代码：使用数据不会上传到我们的服务器，日志也仅留在本机（除非你自行配置导出）。内置的 Canvas、Slides 和 Design System 等编辑器保留各自许可，商业分发或托管前请先查阅。",
+        fork: "在 GitHub 上 fork",
+        browse: "浏览源码",
+        cloned: "已把 Bottega 克隆到 ./Bottega",
+        installed: "依赖已安装",
+        noTracking: "没有分析或跟踪相关的依赖",
+      },
+    },
+    apps: {
+      eyebrow: "App · Dock · 小组件",
+      title: ["构建 AI 原生 App。", "让它们始终一键可达。"],
+      lede: "描述一个 App，Bottega 就把它造出来——数据、界面、权限都在内。把它固定到 Bottega Dock，与 Mac 上的其他应用并排；工作时，让小组件替你盯着各家 AI 套餐。",
+      cells: [
+        {
+          title: "App",
+          tag: "描述 → 构建 → 修改",
+          body: "说出你要什么，得到一个自带数据和界面、可以直接用的 App。要改，也还是同一种方式：对话。",
+        },
+        {
+          title: "Bottega Dock",
+          tag: "替代，或与系统程序坞并存",
+          body: "屏幕底部的一条栏，放你的 App、访达、下载和废纸篓。系统程序坞始终一键就能换回来。",
+        },
+        {
+          title: "小组件",
+          tag: "实时 · 共享屏幕时可隐藏",
+          body: "AI 额度和今日用量，直接显示在 Dock 上。套餐快用完时，圆环会变成橙色。",
+        },
+      ],
+      build: {
+        eyebrow: "App",
+        title: "说出来，Bottega 就造出来。",
+        body: "构建 AI 健身教练、AI 记账工具，或任何只属于你的东西。Bottega 会把想法从数据到界面变成可运行的 App。随产品附带四个 App：",
+      },
+      dock: {
+        eyebrow: "Dock",
+        title: "你的 App，有自己的 Dock。",
+        body: "Bottega Dock 适用于搭载 Apple 芯片并运行 macOS 26.x 或 27.x 的 Mac，让你从专属栏打开 Bottega App。共存模式保留系统程序坞。替代模式需要安装校验通过，并由你最终确认。物理 macOS 26、签名包替代、注销或重启后的恢复以及显示器切换仍需单独验收。",
+        points: [
+          "一次点击打开任意 Bottega App",
+          "共存模式保留 macOS 程序坞",
+          "访达、下载和 Mac 应用也能放在旁边",
+        ],
+      },
+      widgets: {
+        eyebrow: "小组件",
+        title: "小组件，自己做。",
+        body: "Dock 上也能放小组件，做法和 App 一样：描述一个，Agent 就把它做出来。从 AI 额度开始——各个 Agent 套餐还剩多少——或者让它帮你盯预算、盯这周的训练。",
+        cases: [
+          "Codex、Claude 和 Kimi 并排显示",
+          "今日 Token 数与估算费用",
+          "支出追踪器里本月的总支出",
+          "健身日志里的连续训练天数",
+        ],
+      },
+    },
+    faq: {
+      title: "常见问题",
+      lede: "还有其他问题？Bottega 开发者会阅读每一条 issue。",
+      issues: "去 GitHub 提问",
+      items: [
+        {
+          question: "Bottega 免费吗？",
+          answer:
+            "免费。App 本身免费使用，直接用你已有的 Agent 订阅即可。Bottega 自研代码采用 MIT 许可，内置组件保留各自许可。云同步在公测期间免费，后续将作为付费选项提供。",
+        },
+        {
+          question: "支持哪些 Agent？",
+          answer:
+            "在「设置 › 智能体提供方」中可直接添加 Codex、Claude Code、OpenCode、Cursor、Grok、Antigravity、Kiro、Pi、Muse Code 和 fx。也可以在 ACP Registry 中添加 Kimi Code、Devin 等，或接入 Hermes Agent、DeepSeek Harness 等本地 ACP Agent。",
+        },
+        {
+          question: "需要 API Key 或新的订阅吗？",
+          answer:
+            "不需要。直接用你已有的 Agent 账号或订阅就行——按各家 Agent 的方式登录或填入 API Key 即可。",
+        },
+        {
+          question: "我的数据存在哪里？",
+          answer:
+            "保存在你指定的本地文件夹里。对话、附件、项目、Base、App 和 Skills 都是普通可读文件，直接复制整个文件夹就能备份。",
+        },
+        {
+          question: "同步后的对话会被别人看到吗？",
+          answer:
+            "Bottega Connect 会保护传输中的对话。隧道服务商可以在转发时读取对话内容。端到端加密推出后，对话会先在你的设备上加密再发送，转发服务只能看到密文。",
+        },
+        {
+          question: "支持哪些平台？",
+          answer:
+            "目前桌面端提供 Apple 芯片 Mac 安装包（暂不含 Windows 和 Linux 安装包）。开启同步后，也可以通过网页以及 iOS、Android 手机远程使用。版本与升级说明请查看更新日志。",
+        },
+        {
+          question: "可以发布我自己的版本吗？",
+          answer:
+            "可以。Fork 仓库后按需修改，三条命令即可构建。Bottega 自研代码采用 MIT 许可，内置组件保留各自许可。其中 Canvas、Slides 和 Design System 编辑器采用 BaoCut Community License，如需商业分发、集成到商业软件或提供商业托管服务，需向相关权利方另行取得书面授权。",
+        },
+      ],
+    },
+  },
+  blog: {
+    metaTitle: "博客",
+    metaDescription: "来自 Bottega 的产品思考、本地优先架构笔记与多 Agent 工作流实践。",
+    eyebrow: "博客",
+    title: "来自工坊的笔记。",
+    introduction: "记录我们为什么要做 Bottega——产品取舍、本地优先架构以及多 Agent 协作实践。",
+    readPost: "阅读全文",
+    backToBlog: "返回博客列表",
+  },
+  changelog: {
+    metaTitle: "更新日志",
+    metaDescription: "Bottega 产品里程碑，以及各项能力首次形成完整形态的时间。",
+    eyebrow: "更新日志",
+    title: "真正交付了什么。",
+    introduction:
+      "这里只记录产品里程碑，不堆叠内部迭代。每个日期表示对应能力首次形成真正可用的完整形态。",
+  },
+  privacy: {
+    metaTitle: "隐私",
+    metaDescription: "Bottega 不收集使用数据。哪些内容留在你的电脑上，哪些会离开，以及原因。",
+    eyebrow: "隐私",
+    title: "你的工作属于你自己。",
+    introduction:
+      "Bottega 不收集你的使用数据。发送这类数据的代码不在产品里，所以没有需要关闭的开关。",
+    updated: "最后更新：2026-11-26",
+    sections: [
+      {
+        title: "我们不收集什么",
+        paragraphs: ["Bottega 的桌面端、网页端和手机端都没有产品分析、崩溃上报和使用追踪。"],
+        items: [
+          "不记录你做了什么、用了哪些功能、选了哪个模型。",
+          "不上报崩溃和错误。",
+          "不记录你、你的账号、设备或电脑的标识。",
+          "本网站没有统计脚本和追踪器。",
+        ],
+      },
+      {
+        title: "你的工作存在哪里",
+        paragraphs: [
+          "你的对话、代码、数据、文档和 App 都是你自己电脑上的文件，位于项目文件夹和 Bottega 的主目录里。不用 Bottega 也能打开它们。",
+        ],
+        items: ["日志和使用记录是本地文件。Bottega 不会把它们发送到任何地方。"],
+      },
+      {
+        title: "哪些内容会离开你的电脑",
+        paragraphs: ["有些功能需要联网。下面的每个请求只用于对应的功能。"],
+        items: [
+          "你选的 AI：你的消息和代码会发给你安装并选择的 agent 的提供方，适用该提供方自己的条款。",
+          "更新：应用向 GitHub 查询最新版本，带上自己的版本号和平台。",
+          "模型列表和价格：来自各提供方和 GitHub 的公开文件。",
+          "链接图标：对话里出现公开网站的链接时，应用向 Google 的图标服务请求图标，带上该网站的域名。本机和内网地址不会发送。",
+          "Agent 反馈：你让 agent 报告 Bottega 的问题时，它会先在一张卡片里把报告给你看。你从卡片把它作为新的 GitHub issue 打开，并用自己的 GitHub 账号提交。报告不包含对话内容，其他人可以看到这个 issue。你可以在设置里关闭这个功能。",
+          "地图：Base 的地图视图向 OpenFreeMap 请求屏幕上的区域。",
+          "追踪导出：只发送到你自己在设置里填写的地址。",
+        ],
+      },
+      {
+        title: "Bottega Connect",
+        paragraphs: [
+          "Bottega Connect 是可选功能，让手机可以连接你的电脑。登录后，登录服务和 Bottega 中继会保存你的账号、电脑和设备的名称，以及通知用的令牌。",
+          "手机和电脑之间的流量通过隧道直达你的电脑，中继程序不在这条通路上。中继只记录服务是否健康，例如错误率和耗时，不记录是谁在使用。",
+        ],
+        items: [
+          "有疑问或发现错误：请在 GitHub 的 Bottega 仓库提交 issue。",
+          "本页内容有变更时，会在这里更新并标明新的日期。",
+        ],
+      },
+    ],
+  },
+  thanks: {
+    metaTitle: "特别感谢",
+    metaDescription: "成就 Bottega 的开源项目——特别感谢 T3 Code 与 Open Artifact。",
+    eyebrow: "特别感谢",
+    title: "心怀感激，携手共建。",
+    introduction: "Bottega 站在公开分享作品的开源建设者肩上。以下两个项目让 Bottega 成为可能。",
+    visitRepo: "访问 GitHub",
+    projects: [
+      {
+        id: "t3code",
+        name: "T3 Code",
+        repo: "pingdotgg/t3code",
+        url: "https://github.com/pingdotgg/t3code",
+        role: "上游基础架构 · MIT 许可",
+        summary:
+          "Bottega 基于 T3 Code 分支演进而来。它的桌面端、网页端与移动端架构、事件溯源编排引擎以及多 Agent 运行时，构成了 Bottega 的根基。",
+        note: "感谢 Theo、Julius 以及所有 T3 Code 贡献者，以开源方式打造了如此轻快出色的编程 Agent 工作台。",
+      },
+      {
+        id: "open-artifact",
+        name: "Open Artifact",
+        repo: "JimLiu/open-artifact",
+        url: "https://github.com/JimLiu/open-artifact",
+        role: "可视化编辑器 · 画布、文档、PPT 与表格",
+        summary:
+          "Open Artifact 为 Bottega 提供了丰富的内置编辑器，让你能在对话旁直接预览和编辑 Canvas 画布、文档、PPT、电子表格与设计系统。",
+        note: "感谢 JimLiu 和 Open Artifact 团队打造了这些编辑器，让 Agent 的产出不再局限于纯文本。",
+      },
+    ],
+    closingTitle: "同样感谢开源社区的每一位伙伴",
+    closingBody:
+      "感谢各家 Agent CLI 团队、所有开源依赖的维护者，以及提出反馈和建议、推动 Bottega 不断前进的用户。",
+    licensesLink: "在 GitHub 查看完整组件许可说明",
+  },
+  features: {
+    sidebarLabel: "功能",
+    onThisPage: "本页内容",
+    sidebarNavigation: "功能文档",
+    breadcrumb: "功能",
+    agents: {
+      metaTitle: "Codex 与 Claude Code 的统一桌面工作台",
+      metaDescription:
+        "在同一个本地工作台使用 Codex、Claude Code、Kimi Code 和 OpenCode 的官方 CLI，沿用已有订阅，支持跨 Agent 协作交接。",
+      label: "Agents",
+      menuCopy: "Codex、Claude、Kimi 和 OpenCode",
+      title: "换 Agent，不换工作台。",
+      deck: "在同一个本地工作台里并排运行 Codex、Claude Code、Kimi Code、OpenCode 与本地 ACP Agent——直接调用官方 CLI，沿用你已有的订阅。",
+    },
+    apps: {
+      metaTitle: "用 AI Agent 构建与安装应用",
+      metaDescription:
+        "把 Agent 的成果变成自带界面、本地数据和明确权限的专用应用。内置设计画布、开发看板、记账工具和健身日志。",
+      label: "Apps",
+      menuCopy: "按你的需求生成的专用应用",
+      title: "把 Agent 的成果，变成长期可用的应用。",
+      deck: "每个 App 都拥有专属界面、本地数据和清晰权限，让好用的工具不再困在聊天记录里。",
+      screenshot: {
+        alt: "Bottega Apps 库，其中已安装的 Bottega Design Canvas 标记为 Ready",
+        caption: "已安装的 App 固定在 Apps 库中，状态清晰，随时一键打开。",
+      },
+      sections: [
+        {
+          heading: "围绕具体任务定制",
+          paragraphs: [
+            "不是千篇一律的通用面板——每个 App 都有为当前任务量身打造的界面和本地数据，需要调整时随时在旁边的对话里交给 Agent。",
+            "产品开箱附带四款应用：设计画布、开发看板、支出追踪器与健身日志。",
+          ],
+          points: [],
+        },
+        {
+          heading: "界面与数据实时相连",
+          paragraphs: [
+            "每个 App 都直接连接底层的 Base 数据：你在专属界面里操作，Agent 用同一套数据帮你记录、查询和汇总。",
+          ],
+          points: [
+            "设计画布：渲染交互式 HTML 方案，并把带编号的视觉批注直接发回对话。",
+            "开发看板：把实现任务与评审意见保存为清晰的结构化记录。",
+            "支出追踪器：把日常一句话记账自动整理成账本与消费图表。",
+            "健身日志：记录训练组数，自动生成肌群负荷热力图。",
+          ],
+        },
+        {
+          heading: "权限清晰可控",
+          paragraphs: [
+            "每个 App 在使用前都会明确声明所需权限（读取、新增、修改、删除或附件），经你确认后才会生效。",
+            "分享可复用的 App 时，绝不会夹带你的本地凭据或私人工作区文件。",
+          ],
+          points: [],
+        },
+      ],
+    },
+    customizable: {
+      metaTitle: "通过 AI 对话定制应用",
+      metaDescription:
+        "在 Bottega 中直接通过对话修改任何可编辑应用的界面、字段或逻辑，在同一个工作台内完成代码更新与重建。",
+      label: "可定制",
+      menuCopy: "直接对话就能修改应用",
+      title: "直接对话，随时改造你的应用。",
+      deck: "想加新视图、新字段或改样式？在 Bottega 里点开编辑，用自然语言告诉 Agent 怎么改，修改并重新构建一步完成。",
+      screenshot: {
+        alt: "Bottega Design Canvas 详情页，包含 App 与 Data 标签、设置、Chat 和更多操作菜单",
+        caption: "应用详情页把界面、底层数据、设置与源码编辑集中在一个清晰入口里。",
+      },
+      sections: [
+        {
+          heading: "怎么造的，就怎么改",
+          paragraphs: [
+            "在任意可编辑应用的菜单里点「编辑应用」，Bottega 会直接打开绑定源码的 Agent 对话。",
+            "像平时聊天一样描述你想加的功能或修改，选中的 Agent 会在工作区内改好代码并自动重新构建。",
+          ],
+          points: [],
+        },
+        {
+          heading: "使用与修改彼此隔离",
+          paragraphs: [
+            "日常使用和修改源码分别在独立的对话里进行，普通操作请求绝不会误改应用代码。",
+          ],
+          points: [
+            "使用对话专注处理当前应用和数据记录。",
+            "编辑应用打开独立的源码项目，改动安全可控。",
+            "数据访问权限始终严格限定在已安装的应用内。",
+          ],
+        },
+        {
+          heading: "透明源码，不是黑箱",
+          paragraphs: [
+            "你可以随时查看版本历史、打开工作台、导入更新或通过 GitHub 分享，整个生命周期一目了然。",
+            "只有真正具备可编辑源码的应用才会显示编辑入口，绝不把定制藏在黑箱重新生成后面。",
+          ],
+          points: [],
+        },
+      ],
+    },
+    base: {
+      metaTitle: "Base：用 AI 管理本地数据与六种视图",
+      metaDescription:
+        "通过 AI 对话在 Bottega Base 中创建、整理和查询本地数据。用表格、列表、看板、图表、画廊和地图查看同一份记录，跨对话和 Agent 复用。",
+      label: "Base",
+      menuCopy: "和 Agent 一起整理、查看数据",
+      title: "让对话里的信息，沉淀为可用数据。",
+      deck: "Base 是你和所有 Agent 共享的本地数据空间。在对话中记录和提问，再用六种视图随时切换查看同一份数据。",
+      sections: [
+        {
+          heading: "想记什么，说一句就行",
+          paragraphs: [
+            "记账、管库存还是理任务，直接告诉 Agent 或丢进一张票据，它会自动在 Base 里建表写记录；追问“这个月花了多少”也能立刻汇总回答。",
+          ],
+          points: [],
+        },
+        {
+          heading: "一份数据，六种实时视图",
+          paragraphs: [
+            "表格、列表、看板、图表、画廊、地图自由切换，不用复制数据——六种视图始终同步同一份本地记录。",
+          ],
+          points: [
+            "随时筛选、排序和分组，快速聚焦重点。",
+            "支持公式计算与跨表关联字段。",
+            "支持图片/票据附件，并可查看记录修改历史。",
+            "随时导入导出 CSV、JSON、XLSX 文件。",
+          ],
+        },
+        {
+          heading: "跨对话、跨 Agent、跨应用复用",
+          paragraphs: [
+            "一张 Base 可以只归单个对话，也可以作为项目共享数据供所有 Agent 读写——今天用 Claude 记下的内容，明天换 Codex 照样直接用。",
+            "App 也能直接围绕 Base 打造专属界面，每次读写都有独立权限与冲突检查保护。",
+          ],
+          points: [],
+        },
+        {
+          heading: "本地备份，简单直接",
+          paragraphs: [
+            "所有数据保存在你指定的本地文件夹里。完全退出 Bottega 后复制整个文件夹就是完整备份，也可在「设置 › 通用 › 移动文件夹」随时迁移位置。",
+            "如需多设备使用，请使用 Bottega Cloud Sync，避免直接放在 iCloud Drive、Dropbox 或 OneDrive 等网盘同步目录中。",
+          ],
+          points: [],
+        },
+      ],
+    },
+    agentsArticle: {
+      stories: [
+        {
+          index: "01 · Multi-Agent",
+          title: "官方 CLI，同一个工作台。",
+          paragraphs: [
+            "Bottega 直接调用 Codex、Claude Code、Kimi Code、OpenCode 与本地 ACP Agent 的官方 CLI，不做阉割封装。",
+            "你的账号、已有订阅、模型列表和推理档位全部直接来自各家 CLI。项目做到一半切换 Agent，历史对话、图片和文件都完整保留。",
+          ],
+        },
+        {
+          index: "02 · 交互统一",
+          title: "一套顺手交互，驾驭所有 Agent。",
+          paragraphs: [
+            "不同 Agent 各有原生运行方式与审批机制（逐项确认或自动审核），Bottega 把它们整理成统一、可预期的操作界面。",
+            "无论选哪个 Agent，流式回复、工具状态、排队消息、@ 引用、分支对话和编辑重发都保持一致体验。",
+          ],
+        },
+        {
+          index: "03 · 跨 Agent 协作",
+          title: "同一个对话里，给不同 Agent 分工。",
+          paragraphs: [
+            "让 Claude 在 Canvas 里定好导航栏方案，再把代码实现交给 Codex、移动端检查交给 Kimi，两项任务并行推进。",
+            "点击下方任意子任务，就能展开它的子对话、执行结果与耗时。",
+          ],
+        },
+      ],
+    },
+  },
+  demo: {
+    chrome: {
+      newThread: "新建会话",
+      apps: "Apps",
+      settings: "设置",
+      usage: "用量",
+      noProject: "无项目",
+      working: "运行中",
+      needsInput: "待输入",
+      done: "完成",
+      settled: "已收尾",
+      ledger: "账本",
+      analysis: "分析",
+      date: "日期",
+      amount: "金额",
+      category: "分类",
+      note: "备注",
+      sum: "合计",
+      ready: "已就绪",
+      appTab: "应用",
+      dataTab: "数据",
+      askAnything: "问任何问题",
+      approveForMe: "替我批准",
+      currentAgent: "当前 Agent：{name}",
+      currentModel: "当前模型：{name}",
+      recommended: "推荐",
+      anotherApproach: "都不合适；告诉 Agent 另一种方案",
+      workedFor: "工作了 {duration}",
+    },
+    model: {
+      search: "搜索模型…",
+      noModels: "未找到模型",
+      favorites: "收藏",
+      showMore: "显示更多",
+      showLess: "收起",
+      speed: "响应速度",
+      model: "模型",
+      effort: "推理",
+      efforts: {
+        low: "轻量",
+        medium: "中等",
+        high: "高",
+        xhigh: "极高",
+        max: "Max",
+        ultra: "Ultra",
+      },
+    },
+    apps: {
+      items: [
+        { name: "设计画布", description: "把想法整理成可编辑的视觉画布" },
+        { name: "开发看板", description: "规划开发任务、进度与发现" },
+        { name: "支出追踪器", description: "记录支出，查看分类与消费趋势" },
+        { name: "健身日志", description: "记录训练，查看肌群负荷" },
+      ],
+    },
+    baseViews: [
+      { name: "表格视图", tab: "表格", blurb: "类型化列、排序、筛选，以及任意列汇总" },
+      { name: "图表视图", tab: "图表", blurb: "分类占比与每日支出" },
+      { name: "画廊视图", tab: "画廊", blurb: "把附件列显示为缩略图" },
+      { name: "地图视图", tab: "地图", blurb: "把位置列显示为图钉" },
+    ],
+    ledger: {
+      categories: ["交通", "设备", "杂货", "健康", "外出就餐"],
+      notes: [
+        "滴滴，机场行程",
+        "Apple Store",
+        "盒马鲜生",
+        "健身房，季度",
+        "博多一幸舍拉面",
+        "高铁",
+        "社区市场",
+        "团队午餐",
+        "机场快线",
+        "周末采购",
+        "显示器支架",
+        "咖啡，两杯",
+        "药房",
+        "地铁充值",
+        "机械键盘",
+        "盒马鲜生",
+        "深夜面条",
+        "牙医",
+      ],
+      categoryShare: "分类占比",
+      dailySpend: "每日支出",
+      topExpenses: "金额最大的几笔",
+      receipt: "票据",
+      location: "位置",
+      where: "地址",
+      label: "标签",
+    },
+    kanban: {
+      tabs: ["任务", "发现", "全部"],
+      lanes: ["进行中", "评审", "完成"],
+      task: "任务",
+      source: "来源",
+      doc: "文档",
+      titles: [
+        "把设置面板移到 Agents 下",
+        "为 CLI 导入路径补集成测试",
+        "审计自动更新流程",
+        "在文档中解释 ACP 握手",
+        "重命名 /settings/backends 且不破坏书签",
+        "把 onboarding 文案缩到 42 个词",
+        "定义安装协议",
+        "拆分发布身份与获取源",
+        "发布 0.2.0 更新说明",
+      ],
+    },
+    canvas: {
+      live: "实时",
+      focus: "聚焦",
+      directions: "方向",
+      compare: "比较",
+      browse: "浏览",
+      element: "元素",
+      region: "区域",
+      desktop: "桌面",
+      tablet: "平板",
+      mobile: "手机",
+      fit: "适合",
+      anchors: "锚点",
+      selectedCount: "已选 {count} 个",
+      stale: "已过期",
+      clear: "清除",
+      addToChat: "添加到 Chat",
+    },
+    fitness: {
+      trainingRecord: "Fitness Log · 训练记录",
+      title: "覆盖，而非指导",
+      subtitle: "只统计已完成的组。通过使用 Chat 或数据表记录和修正条目。",
+      revision: "修订版本",
+      createPlan: "创建训练计划",
+      coverage: "覆盖",
+      heatmap: "肌群热力图",
+      body: "身体",
+      male: "男性",
+      timeRange: "时间范围",
+      last30Days: "最近 30 天",
+      front: "正面",
+      back: "背面",
+      intensity: "覆盖强度",
+      offlineCatalog: "离线目录 · 1324 个动作",
+      exerciseCatalog: "动作目录",
+      clearFilters: "清除筛选",
+      search: "搜索",
+      searchHint: "名称、别名、肌群或器械",
+      bodyPart: "身体部位",
+      muscleRegion: "肌群区域",
+      equipment: "器械",
+      all: "全部",
+      exercises: "1324 个动作",
+      showing: "显示 1–24",
+      groups: ["胸部", "大腿", "背部", "肩部", "手臂"],
+    },
+    sync: {
+      device: "MacBook Pro",
+      phone: "iPhone",
+      ask: "批准这份计划并开始写。",
+      handledOn: "已在 {device} 处理",
+      edited: "已编辑",
+      editing: "正在编辑 CHANGELOG.md",
+      protectedInTransit: "传输中受保护",
+      runningOn: "现在由 {device} 执行",
+    },
+    widgets: {
+      limits: "AI 额度",
+      usage: "AI 用量",
+      spend: "本月支出",
+      streak: "连续训练",
+      leftInWindow: "本窗口剩余",
+      today: "今天",
+      tokens: "Token",
+      estimatedCost: "估算费用约 {cost}",
+      inMonth: "9 月至今",
+      month: "9 月",
+      streakUnit: "天连续",
+      days: "天",
+    },
+    artifact: {
+      title: "Bottega 官网 · 首页设计",
+      viewCanvas: "查看画布",
+      closeCanvas: "关闭画布",
+      viewDesign: "查看方案",
+      artboard: "画板",
+      page: "第 {number} 页",
+      askAgent: "询问 Agent",
+      zoom: "画布缩放",
+      play: "试玩",
+      stop: "停止",
+      feedback: "在画布上选好方案、写下评论，再点“发送给 Agent”。",
+      boards: {
+        desktop: { title: "桌面首页", description: "首屏并排展示桌面工作区和手机预览。" },
+        mobile: { title: "移动端首页", description: "用单列布局保留清晰的产品预览。" },
+        dark: { title: "深色首页", description: "沿用产品深色配色和 onboarding 背景。" },
+      },
+    },
+    chats: {
+      websiteDesign: {
+        title: "设计 Bottega 官网",
+        ask: "用产品预览做首屏，把下载入口放在显眼的位置。",
+        trace: ["检查官网结构和 App 品牌样式", "在画布上制作三张首页稿"],
+        reply: "首页稿已在画布就绪，点“试玩”可以体验主题切换。",
+        status: "正在完善首页",
+      },
+      settingsPanel: {
+        title: "迁移设置面板",
+        ask: "把后端设置移到 Agents 下，同时保留 deep link。",
+        trace: ["读取 components/settings 中的 9 个文件", "找到 12 个调用点"],
+        reply: "有三种做法，差别只在用户已经保存的链接会怎样。",
+        bullets: [
+          "12 个调用点无论如何都只是机械修改。",
+          "真正不能机械决定的是两个 deep link 和 command palette 入口。",
+          "所以问题其实是：你想对旧链接作出什么承诺。",
+        ],
+        question: {
+          eyebrow: "Main Agent · 路由策略",
+          text: "旧设置路由已被加入书签。该怎么迁移？",
+          options: [
+            { label: "保留重定向", description: "旧路径跳到新路径，书签与 palette 仍能到达。" },
+            { label: "直接重命名", description: "目录最干净，但所有已保存链接都会失效。" },
+            { label: "保留两个版本", description: "本版同时提供两套路由，在 0.3.0 删除旧路由。" },
+          ],
+        },
+      },
+      changelog: {
+        title: "起草更新日志",
+        ask: "汇总本周 merge，写成更新日志页面。",
+        trace: ["读取 24 条 commit message", "编辑 docs/changelog/README.md"],
+        reply: "六条。本周读起来是一段完整故事，而不是 merge 清单。",
+        bullets: [
+          "六条，最新优先，每条一行。",
+          "两项内部重构合并在一起——仓库之外没人感受到它们。",
+          "日期使用绝对值，不用相对时间：更新日志会在数月后被阅读。",
+        ],
+      },
+      importTests: {
+        title: "覆盖 CLI 导入路径",
+        ask: "为导入现有 CLI session 增加集成测试。",
+        trace: ["读取导入模块", "运行 48 个测试"],
+        reply: "全部通过，而且此前没有测试的一条路径现在有了。",
+        bullets: [
+          "48 个测试通过，包括 4 个新增用例。",
+          "畸形 session 文件现在让导入失败，而不是让 App 崩溃。",
+          "Fixture 与模块放在一起，下一位读者可以直接找到。",
+        ],
+      },
+      onboarding: {
+        title: "精简 Onboarding 文案",
+        ask: "首次启动页像一本手册。把它精简到第一次 Chat 前真正需要的内容。",
+        trace: ["读取 4 个 Onboarding 页面", "编辑 5 种语言的 onboarding.ts"],
+        reply: "删掉的每句话，界面本身都已经说过。",
+        bullets: [
+          "从 140 词缩到 42 词。",
+          "权限说明移到真正选择权限的位置。",
+          "五种语言全部重写，不从英文机器翻译。",
+        ],
+      },
+      updatePath: {
+        title: "审计更新路径",
+        ask: "走查自动更新流程，找出下载一半的 Release 会把人卡在哪里。",
+        trace: ["追踪 3 个更新状态", "运行更新器测试套件"],
+        reply: "有一个真实漏洞，而且网络不稳时正会撞上。",
+        bullets: [
+          "一个真实漏洞：安装中断后按钮会永远显示正在安装。",
+          "其他状态都能在重启时恢复——下载会从自己的 ledger 继续。",
+          "建议：安装进程缺失应视为失败阶段，而不是等待中。",
+        ],
+        status: "正在读取 electron/main/updater.ts",
+      },
+      settingsRoutes: {
+        title: "重命名设置路由",
+        ask: "把 /settings/backends 改成 /settings/agents，同时不破坏任何书签。",
+        trace: ["找到 12 个调用点", "编辑 12 个文件"],
+        reply: "所有地方都已重命名，书签毫无察觉。",
+        bullets: [
+          "重命名 12 个调用点，没有使用搜索替换。",
+          "旧路由保留重定向，书签与 palette 仍能到达。",
+          "路由测试全绿。",
+        ],
+      },
+      iconGrid: {
+        title: "比较两套图标网格",
+        ask: "侧栏图标看起来比 Composer 偏了一个像素。哪套网格错了？",
+        trace: ["测量 14 个图标槽", "读取 sidebar-row.tsx"],
+        reply: "两套网格都没错。看起来的错位，是刻意留出的 1px 空气。",
+        bullets: [
+          "两套网格都没错——槽位都是 16px。",
+          "侧栏在槽中放 14px 标记，Composer 图标填满槽位。",
+          "你看到的是槽位，而不是图标。",
+        ],
+      },
+      acp: {
+        title: "解释 ACP 握手",
+        ask: "说明从启动 CLI 到收到第一个 token 之间发生了什么。",
+        trace: ["读取 ACP session 模块", "追踪 6 条消息"],
+        reply: "第一个 token 前有三次往返，此后全都进入同一条 stream。",
+        bullets: [
+          "initialize——client 声明自己能渲染什么。",
+          "session/new——CLI 在你的工作目录中打开 session。",
+          "session/prompt——从此之后都在同一 channel 上流式传输。",
+        ],
+      },
+    },
+    agentsVisual: {
+      pickerLabel: "Bottega 首页产品窗口，Composer 中的 Agent 选择器已展开",
+      matrixLabel: "Codex、Claude、Kimi 与 OpenCode 能力矩阵",
+      capability: "能力",
+      rows: [
+        { label: "流式回复", values: ["✅", "✅", "✅", "✅"] },
+        { label: "Model / Thinking 选择", values: ["✅", "✅", "✅", "✅"] },
+        { label: "工具状态", values: ["✅", "✅", "✅", "✅"] },
+        { label: "队列模式", values: ["✅", "✅", "✅", "✅"] },
+        { label: "用户审批功能", values: ["✅", "✅", "✅", "✅"] },
+        { label: "@ 功能", values: ["✅", "✅", "✅", "✅"] },
+        { label: "Browser Use", values: ["✅", "✅", "✅", "✅"] },
+        { label: "Fork", values: ["✅", "✅", "✅", "✅"] },
+        { label: "修订上一条消息", values: ["✅", "✅", "✅", "✅"] },
+      ],
+    },
+    handoff: {
+      chatTitle: "统一导航栏",
+      userLabel: "你",
+      request: "能把导航简化一下吗？桌面端和移动端都要好用。",
+      reply: "我在 Canvas 里定好了布局。接下来让 Codex 实现，Kimi 同时检查移动端布局。",
+      groupLabel: "{count} 个子 Agent",
+      completed: "{count} 个已完成",
+      reel: {
+        replay: "重播协作演示",
+        description: "Bottega 把任务交给 Codex 和 Kimi，然后在第三栏打开 Codex 的对话。",
+      },
+      inspector: { parent: "隶属于", completed: "已完成", close: "关闭子 Agent 详情" },
+      tasks: {
+        codex: {
+          title: "实现导航栏",
+          summary: "已按 Canvas 设计实现",
+          intro: "我会按 Canvas 里的布局实现桌面导航，并检查键盘操作。",
+          report:
+            "已用 React 实现导航栏。选中、悬停和聚焦状态都符合设计，每个导航项都支持键盘操作。",
+        },
+        kimi: {
+          title: "检查移动端布局",
+          summary: "已检查窄屏菜单",
+          intro: "我会检查窄屏上的菜单、触控区域和标签。",
+          report: "菜单在 320 像素宽的屏幕上能完整显示。有一个较长的标签会换成两行，我建议缩短它。",
+        },
+      },
+    },
+    build: {
+      canvas: {
+        chatTitle: "设计移动端 App",
+        request: "为 iPhone 设计 Weekend Atlas App：Explore、Trail 和 Saved 三个界面。",
+        reply: "三个界面都放在 Canvas 上了。点 Play 可以从 Explore 点进一条路线。",
+        link: "查看画布",
+        feedback: "在界面上留评论，再选择“发送给 Agent”，我就按评论修改。",
+        author: "你",
+        comment: "每张卡片加一张照片，再写上走完要多久。",
+        send: "发送给 Agent",
+      },
+      device: {
+        chatTitle: "构建 iOS App",
+        request: "按 Canvas 的设计实现 App，在 iPhone 上跑起来。",
+        reply:
+          "Weekend Atlas 已在 iPhone 18 Pro 上运行。我依次点过 Explore、Trail 和 Saved，修了两处：",
+        fixes: ["底部面板不再挡住路线。", "过长的路线名会换行，不再被截断。"],
+      },
+      browser: {
+        chatTitle: "落地页",
+        request: "启动落地页，在浏览器里打开。",
+        reply: "已在 {url} 运行，并在浏览器面板里打开。点页面上任何地方，告诉我要改什么。",
+        note: "用 App 里的深绿色，把这个按钮做大一点。",
+        tools: ["选择", "区域", "绘制", "擦除"],
+        attach: "附加",
+      },
+    },
+    docs: {
+      docs: {
+        chatTitle: "试点上线",
+        request: "为路线试点写一份上线计划。",
+        reply: "计划写在文档里了：先上六条路线、试点前要检查什么、怎么收集反馈。",
+        link: "打开文档",
+      },
+      slides: {
+        chatTitle: "试点 PPT",
+        request: "把上线计划做成一份周五用的简短 PPT。",
+        reply: "共三页：项目介绍、怎么找路线、首批六条路线。",
+        link: "打开 PPT",
+      },
+      sheets: {
+        chatTitle: "试点追踪",
+        request: "用表格追踪试点路线。",
+        reply: "六条路线，含距离、地形和照片数。合计在第 8 行，还有两条在计划中。",
+        link: "打开表格",
+      },
+      base: {
+        chatTitle: "八月开销",
+        request: "把这些票据记进我的{table}。",
+        reply: "已在 Base 的{table}里新增 16 行，合计 {sum}。下次任何 Agent 都能直接读到。",
+        link: "打开表格",
+      },
+    },
+    baseVisual: {
+      schemaLabel: "一张小票发进对话，Base 在旁边那一栏里记下的那一行",
+      chatLedger: "记账",
+      askReceipt: "帮我把这张小票记一下。",
+      replyReceipt: "已记入——{row}。",
+      typesLabel: "列类型",
+      columnTypes: [
+        "文本",
+        "数字",
+        "日期",
+        "单选",
+        "复选框",
+        "链接",
+        "位置",
+        "附件",
+        "公式",
+        "关联记录",
+      ],
+      schemaCaption:
+        "Base 是这条 Chat 的第三栏，不是另开的一扇窗。工具名都是产品自己的：base_describe 读列与当前 revision，base_insert_rows 按调用方给定的 id 写下这一行。这本账用掉下面十种列类型里的四种。",
+      viewsLabel: "同一张 Base 在表格、列表、看板、地图、图表与画廊之间轮换",
+      viewNames: ["表格", "列表", "看板", "地图", "图表", "画廊"],
+      viewsCaption:
+        "视图类型固定六种，不多不少：table、list、kanban、map、chart、gallery。页签底下没有一份是副本——每一种读的都是同样这十八行，外加一道筛选、一次排序和一点配置。看板按单选列分道，地图认位置列，画廊认附件列。",
+      chatsLabel:
+        "同一处工作区的三帧：一条 Chat 记下小票，行落进 Project Base，另一条 Chat 再从中读回月度总额",
+      chatMonthly: "月度支出",
+      askMonthly: "上个月一共花了多少？",
+      replyMonthly: "{count} 笔，合计 {sum}。",
+      baseOwner: "同一张 Project Base",
+      noteFile: "小票丢给它——\n那一行由 Agent 写",
+      noteStore: "行落在 Base 里，\n不在这条 Chat 里",
+      noteReuse: "换一条 Chat 接着问",
+      noteSame: "总数是从上面那些行\n里读回来的",
+      chatsCaption:
+        "同一处工作区的三帧，自上而下。手写之外的每一句都是产品原文：第一句回答点名的那一行，就是下面那张 Base 的第一行；最后一句回答里的总数，就是那张 Base 自己的汇总条——第二条 Chat 不是被告知答案，是读出来的。",
+    },
+  },
+} satisfies CatalogShape<typeof en>;

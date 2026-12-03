@@ -1,0 +1,78 @@
+/**
+ * [INPUT]: Uses --figure-w/h and the --app-* tokens from ../tokens.css
+ * [OUTPUT]: Sizes the reels and styles the skeleton bars and figure utilities.
+ * [POS]: Shared primitives for the home reel and the static home figures; the wallpaper frame lives in ../home/stories.css
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+/* ── 三支 reel 共用的尺寸 ────────────────────────────────────────
+ * 形状、圆角与底色已经不在这里了：那是六张图共用的一件事，写在
+ * base.css 的画框那一条上。原来「要不要底色」由每一支自己回答，于是
+ * 两支镜头垫 --ground-2、另外四张什么都不垫——六张图长出四种答案。
+ * 现在答案只有一个：--surface，比页面亮一档的一张纸。
+ *
+ * 这一条只剩下「多大」，而那两个数也不在这里，在 tokens.css。
+ * ────────────────────────────────────────────────────────── */
+.reel {
+  position: relative;
+  /* 尺寸读 tokens.css 那两个数——全站六张图共用它们。形状、圆角与底色
+     由 base.css 的画框那一条统一给出，这里只管「多大」。
+     写成 aspect-ratio 而不是定高：窄屏画框跟着栏宽收，机器照旧按 1.7
+     画，于是窗小了、字没小。 */
+  width: var(--figure-w);
+  aspect-ratio: calc(var(--figure-w) / var(--figure-h));
+  max-width: 100%;
+}
+
+@keyframes bt-sk {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+/* 比产品的 Skeleton 深一档：那边的骨架躺在真尺寸的界面里，这里要在
+   0.639 倍的全景镜头下仍然看得出「那边有一台在干活的机器」。 */
+/* --sk-ink 让纸面 App 各用各的墨：Design Canvas 的白板与 Fitness Log 的
+   纸都不是产品那套中性灰，套上去会读成一块脏。 */
+.sk {
+  display: block;
+  flex: none;
+  border-radius: 9999px;
+  background: var(--sk-ink, color-mix(in srgb, var(--app-muted-fg) 22%, transparent));
+  animation: bt-sk 2s ease-in-out infinite;
+}
+.sk-dot {
+  width: 12px;
+  height: 12px;
+}
+.sk-bar {
+  height: 7px;
+}
+.sk-bubble {
+  align-self: flex-end;
+  width: 132px;
+  height: 26px;
+  margin-bottom: 4px;
+  border-radius: 8px;
+}
+
+.sk-static {
+  display: block;
+  height: 10px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--app-muted-fg) 22%, transparent);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

@@ -1,0 +1,225 @@
+# [INPUT]: Bottega source, GitHub-hosted desktop runners, and optional Mac signing for manual builds.
+# [OUTPUT]: Mac DMG and ZIP, Windows NSIS EXE, and Linux AppImage and DEB as Actions artifacts; a version tag also publishes one GitHub Release with the installers and the electron-updater manifests.
+# [POS]: Packages version tags and manual main builds with the existing Bottega desktop packager, and releases tagged versions.
+# [PROTOCOL]: Update this header when making changes.
+
+name: Bottega Desktop Build
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      sign_macos:
+        description: Sign and notarize the macOS build
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: desktop-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    if: >-
+      github.repository == 'thinkingjimmy/bottega' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ${{ matrix.runner }}
+    environment: ${{ matrix.platform == 'mac' && (github.event_name == 'push' || inputs.sign_macos) && 'desktop-signing' || '' }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS ARM64
+            runner: macos-26
+            platform: mac
+            arch: arm64
+            target: dmg
+            rust_target: aarch64-apple-darwin
+            extensions: dmg zip
+            manifest: latest-mac.yml
+          - name: Windows x64
+            runner: windows-2025
+            platform: win
+            arch: x64
+            target: nsis
+            rust_target: x86_64-pc-windows-msvc
+            extensions: exe
+            manifest: latest.yml
+          - name: Linux x64
+            runner: ubuntu-24.04
+            platform: linux
+            arch: x64
+            target: AppImage
+            rust_target: x86_64-unknown-linux-gnu
+            extensions: AppImage deb
+            manifest: latest-linux.yml
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          sparse-checkout: |
+            /*
+            !/.repos/
+            !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
+          sparse-checkout-cone-mode: false
+      - uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
+        with:
+          node-version-file: package.json
+          cache: false
+          run-install: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: stable
+          targets: ${{ matrix.rust_target }}
+      - name: Install Linux packaging dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libsecret-1-dev pkg-config imagemagick \
+            libgtk-3-0t64 libnss3 libasound2t64 libgbm1
+      - run: vp install --frozen-lockfile
+      - name: Configure Bottega Connect
+        run: cp .env.example .env
+      - name: Package desktop app
+        env:
+          T3CODE_DESKTOP_PLATFORM: ${{ matrix.platform }}
+          T3CODE_DESKTOP_ARCH: ${{ matrix.arch }}
+          T3CODE_DESKTOP_TARGET: ${{ matrix.target }}
+          T3CODE_DESKTOP_SIGNED: ${{ matrix.platform == 'mac' && (github.event_name == 'push' || inputs.sign_macos) }}
+          CSC_LINK: ${{ matrix.platform == 'mac' && secrets.CSC_LINK || '' }}
+          CSC_KEY_PASSWORD: ${{ matrix.platform == 'mac' && secrets.CSC_KEY_PASSWORD || '' }}
+          APPLE_API_KEY: ${{ matrix.platform == 'mac' && secrets.APPLE_API_KEY || '' }}
+          APPLE_API_KEY_ID: ${{ matrix.platform == 'mac' && secrets.APPLE_API_KEY_ID || '' }}
+          APPLE_API_ISSUER: ${{ matrix.platform == 'mac' && secrets.APPLE_API_ISSUER || '' }}
+          T3CODE_APPLE_TEAM_ID: ${{ matrix.platform == 'mac' && secrets.APPLE_TEAM_ID || '' }}
+          MACOS_PROVISIONING_PROFILE: ${{ matrix.platform == 'mac' && secrets.MACOS_PROVISIONING_PROFILE || '' }}
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            export T3CODE_DESKTOP_VERSION="${GITHUB_REF_NAME#v}"
+            export T3CODE_DESKTOP_UPDATE_REPOSITORY="$GITHUB_REPOSITORY"
+          fi
+
+          if [[ "$T3CODE_DESKTOP_SIGNED" == true ]]; then
+            for name in CSC_LINK CSC_KEY_PASSWORD APPLE_API_KEY APPLE_API_KEY_ID \
+              APPLE_API_ISSUER T3CODE_APPLE_TEAM_ID MACOS_PROVISIONING_PROFILE; do
+              if [[ -z "${!name}" ]]; then
+                echo "::error::Missing $name in the desktop-signing environment."
+                exit 1
+              fi
+            done
+
+            umask 077
+            signing_dir=$(mktemp -d "$RUNNER_TEMP/bottega-signing.XXXXXX")
+            trap 'rm -rf -- "$signing_dir"' EXIT
+            printf '%s\n' "$APPLE_API_KEY" > "$signing_dir/notary.p8"
+            printf '%s' "$MACOS_PROVISIONING_PROFILE" | base64 -D > "$signing_dir/Bottega.provisionprofile"
+            export APPLE_API_KEY="$signing_dir/notary.p8"
+            export T3CODE_MACOS_PROVISIONING_PROFILE="$signing_dir/Bottega.provisionprofile"
+            unset MACOS_PROVISIONING_PROFILE
+          fi
+
+          vp run dist:desktop:artifact
+      - name: Verify installer files
+        env:
+          EXTENSIONS: ${{ matrix.extensions }}
+          MANIFEST: ${{ matrix.manifest }}
+        run: |
+          read -ra extensions <<< "$EXTENSIONS"
+          for extension in "${extensions[@]}"; do
+            if ! compgen -G "release/Bottega-*.$extension" > /dev/null; then
+              echo "::error::Missing a Bottega .$extension installer."
+              exit 1
+            fi
+          done
+          if [[ "$GITHUB_REF_TYPE" == tag ]] && [[ ! -f "release/$MANIFEST" ]]; then
+            echo "::error::Missing the update manifest release/$MANIFEST."
+            exit 1
+          fi
+      - name: Verify macOS signature and notarization
+        if: matrix.platform == 'mac' && (github.event_name == 'push' || inputs.sign_macos)
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          verify_dir=$(mktemp -d "$RUNNER_TEMP/bottega-verify.XXXXXX")
+          trap 'rm -rf -- "$verify_dir"' EXIT
+          zip_files=(release/Bottega-*.zip)
+          ditto -x -k "${zip_files[0]}" "$verify_dir"
+          apps=("$verify_dir"/*.app)
+          codesign --verify --deep --strict --verbose=2 -R "=anchor apple generic and certificate leaf[subject.OU] = \"$APPLE_TEAM_ID\"" "${apps[0]}"
+          xcrun stapler validate "${apps[0]}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bottega-${{ matrix.platform }}-${{ matrix.arch }}
+          path: |
+            release/Bottega-*.dmg
+            release/Bottega-*.zip
+            release/Bottega-*.exe
+            release/Bottega-*.AppImage
+            release/Bottega-*.deb
+            release/latest*.yml
+            release/*.blockmap
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: >-
+      github.repository == 'thinkingjimmy/bottega' &&
+      startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          for manifest in latest-mac.yml latest.yml latest-linux.yml; do
+            if [[ ! -f "release-assets/$manifest" ]]; then
+              echo "::error::Missing the update manifest $manifest."
+              exit 1
+            fi
+          done
+          for extension in dmg zip exe AppImage deb; do
+            if ! compgen -G "release-assets/Bottega-*.$extension" > /dev/null; then
+              echo "::error::Missing a Bottega .$extension installer."
+              exit 1
+            fi
+          done
+
+          prerelease=()
+          if [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-.+ ]]; then
+            prerelease+=(--prerelease)
+          fi
+
+          # Draft first, publish after every file is in: no user may see a release
+          # that lacks a platform. Fails when a release for the tag already exists.
+          # The Bottega-* glob also matches the blockmaps, so dedupe the list.
+          readarray -t files < <(ls release-assets/Bottega-* release-assets/latest*.yml release-assets/*.blockmap | sort -u)
+          gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --draft \
+            --verify-tag \
+            --title "Bottega ${TAG#v}" \
+            --generate-notes \
+            "${prerelease[@]}" \
+            "${files[@]}"
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false

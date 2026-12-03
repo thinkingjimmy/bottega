@@ -1,0 +1,361 @@
+/**
+ * [INPUT]: The sandboxed App document, its original asset mount, and its authenticated Web or native host channel.
+ * [OUTPUT]: window.bottega with database access, attachment URLs, resource renewal, context, and native Base exports.
+ * [POS]: Standalone browser script injected before App code.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+(() => {
+  "use strict";
+
+  const version = "1";
+  const documentUrl = new URL(window.location.href);
+  const locationParams = documentUrl.searchParams;
+  const assetMount = documentUrl.pathname.split("/").find((part) => part.startsWith("~"));
+  const session = locationParams.get("bottega");
+  const nativeTransport = locationParams.get("transport") === "webview";
+  const parentOrigin = nativeTransport
+    ? "*" // The WebView wrapper authenticates the source and session before forwarding.
+    : (locationParams.get("parent") ?? new URL(document.currentScript.src).origin);
+  const channel = new MessageChannel();
+  const pending = new Map();
+  const subscriptions = new Map();
+  const listeners = new Map();
+  const sdkErrors = new WeakSet();
+  let nextId = 0;
+  let context;
+  let fileUrlPrefix;
+
+  function setAccess({ entryUrl, fileUrlPrefix: prefix }) {
+    const changed = fileUrlPrefix !== prefix;
+    fileUrlPrefix = prefix;
+    if (changed) {
+      for (const listener of listeners.get("fileaccesschange") ?? [])
+        callListener(listener, undefined);
+    }
+    const current = new URL(window.location.href);
+    const next = new URL(entryUrl);
+    if (next.origin !== current.origin || next.pathname === current.pathname) return;
+    next.search = current.search;
+    next.hash = current.hash;
+    try {
+      window.history.replaceState(window.history.state, "", next);
+    } catch {
+      // File links still renew if the browser has already started a document navigation.
+    }
+  }
+
+  class BottegaError extends Error {
+    constructor(code, message, details) {
+      super(message);
+      this.name = "BottegaError";
+      this.code = code;
+      if (details !== undefined) this.details = details;
+    }
+  }
+
+  function setTheme(theme) {
+    context = Object.freeze({ ...context, theme });
+    document.documentElement.dataset.theme = theme;
+  }
+
+  const scrubAssetGrant = (text) => text.replace(/~[\w-]+\.[\w-]+(?=\/)/g, "~[grant]");
+
+  function describe(reason) {
+    return reason instanceof Error
+      ? {
+          message: scrubAssetGrant(reason.message).slice(0, 2000),
+          ...(reason.stack ? { stack: scrubAssetGrant(reason.stack).slice(0, 4000) } : {}),
+        }
+      : { message: scrubAssetGrant(String(reason)).slice(0, 2000) };
+  }
+
+  function report(kind, reason, call) {
+    void ready
+      .then(() =>
+        send("app.error", {
+          kind,
+          ...describe(reason),
+          ...(call ? { call } : {}),
+          at: new Date().toISOString(),
+        }),
+      )
+      .catch(() => {});
+  }
+
+  function errorOf(cause) {
+    return cause instanceof BottegaError
+      ? cause
+      : new BottegaError("invalid_request", describe(cause).message);
+  }
+
+  function recordFailure(method, params, cause) {
+    const error = errorOf(cause);
+    if (!sdkErrors.has(error)) {
+      sdkErrors.add(error);
+      report("sdk", error, {
+        method,
+        code: error.code,
+        ...(typeof params?.sql === "string" ? { sql: params.sql.slice(0, 8000) } : {}),
+      });
+    }
+    return error;
+  }
+
+  function callListener(listener, value) {
+    try {
+      const result = listener(value);
+      if (result && typeof result.then === "function") {
+        void Promise.resolve(result).catch((reason) => {
+          if (!sdkErrors.has(reason)) report("rejection", reason);
+        });
+      }
+    } catch (reason) {
+      report("exception", reason);
+    }
+  }
+
+  channel.port1.onmessage = ({ data }) => {
+    if (data?.bottega !== 1) return;
+    if (data.type === "response") {
+      const request = pending.get(data.id);
+      if (!request) return;
+      pending.delete(data.id);
+      clearTimeout(request.timer);
+      if (data.error) {
+        request.reject(new BottegaError(data.error.code, data.error.message, data.error.details));
+      } else {
+        request.resolve(data.result);
+      }
+      return;
+    }
+    if (data.type !== "event") return;
+    if (data.event === "app.probe") {
+      channel.port1.postMessage({ bottega: 1, type: "event", event: "app.ready", payload: {} });
+    } else if (data.event === "app.access") {
+      setAccess(data.payload);
+    } else if (data.event === "db.changed") {
+      const { subscriptionId, tables, schemaChanged } = data.payload;
+      const listener = subscriptions.get(subscriptionId);
+      if (listener) callListener(listener, { tables, schemaChanged });
+    } else if (data.event === "themechange") {
+      setTheme(data.payload.theme);
+      for (const listener of listeners.get("themechange") ?? []) {
+        callListener(listener, data.payload.theme);
+      }
+    } else {
+      const { event, payload } = data;
+      if (event === "navigate" && typeof payload === "string") {
+        context = Object.freeze({ ...context, route: payload });
+      } else if (event === "localechange" && typeof payload === "string") {
+        context = Object.freeze({ ...context, locale: payload });
+      } else if (event === "permissionschange" && typeof payload === "boolean") {
+        context = Object.freeze({ ...context, canWrite: payload });
+      } else if (event !== "agentdone") {
+        return;
+      }
+      for (const listener of listeners.get(event) ?? []) callListener(listener, payload);
+    }
+  };
+
+  function nativeFileBytes(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(reader.error);
+      reader.onload = () => resolve(String(reader.result).split(",", 2)[1]);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function send(method, params, transfer = []) {
+    const id = ++nextId;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(
+        () => {
+          pending.delete(id);
+          reject(new BottegaError("host_unavailable", "The App host did not respond."));
+        },
+        method === "init" ? 12_000 : 125_000,
+      );
+      pending.set(id, { resolve, reject, timer });
+      const message = { bottega: 1, type: "request", id, method, params };
+      try {
+        if (method === "init") {
+          window.parent.postMessage({ ...message, session }, parentOrigin, [channel.port2]);
+        } else {
+          channel.port1.postMessage(message, { transfer });
+        }
+      } catch (cause) {
+        clearTimeout(timer);
+        pending.delete(id);
+        reject(errorOf(cause));
+      }
+    });
+  }
+
+  const ready = send("init", { sdk: version, assetMount }).then(
+    ({ entryUrl, fileUrlPrefix, ...initial }) => {
+      setAccess({ entryUrl, fileUrlPrefix });
+      context = { route: "", canWrite: false, ...initial };
+      setTheme(initial.theme);
+      return context;
+    },
+  );
+  void ready.catch(() => {});
+
+  async function request(method, params, transfer) {
+    try {
+      await ready;
+      return await send(method, params, transfer);
+    } catch (cause) {
+      throw recordFailure(method, params, cause);
+    }
+  }
+
+  function fileUrl(id) {
+    if (!/^[0-9a-f]{64}\.[a-z0-9]{1,12}$/.test(id)) {
+      throw recordFailure(
+        "files.url",
+        undefined,
+        new BottegaError("invalid_request", "Invalid attachment ID."),
+      );
+    }
+    if (!fileUrlPrefix) {
+      throw recordFailure(
+        "files.url",
+        undefined,
+        new BottegaError("host_unavailable", "Call init() before using files.url()."),
+      );
+    }
+    return new URL(id, fileUrlPrefix).href;
+  }
+
+  window.addEventListener(
+    "error",
+    (event) => {
+      if (event.error || event.message) {
+        report("exception", event.error ?? event.message);
+      } else if (event.target instanceof HTMLScriptElement && event.target.src) {
+        const filename = new URL(event.target.src).pathname.split("/").at(-1) || "script";
+        report("exception", `Could not load the App script ${filename}.`);
+      }
+    },
+    true,
+  );
+  window.addEventListener("unhandledrejection", (event) => {
+    if (!sdkErrors.has(event.reason)) report("rejection", event.reason);
+  });
+  const consoleError = console.error.bind(console);
+  console.error = (...args) => {
+    consoleError(...args);
+    const error = args.find((arg) => arg instanceof Error);
+    report("console", error ?? args.map((arg) => describe(arg).message).join(" "));
+  };
+
+  window.bottega = Object.freeze({
+    version,
+    get context() {
+      return context;
+    },
+    init: () => ready.catch((cause) => Promise.reject(recordFailure("init", undefined, cause))),
+    db: Object.freeze({
+      query: (sql, params, page) =>
+        request("db.query", { ...page, sql, ...(params === undefined ? {} : { params }) }),
+      exec: (sql, params, options) =>
+        request("db.exec", {
+          ...options,
+          sql,
+          ...(params === undefined ? {} : { params }),
+        }),
+      migrate: (input) => request("db.migrate", input),
+      migrationWarnings: (input) => request("db.migrationWarnings", input),
+      tables: () => request("db.tables", {}),
+      subscribe(tables, listener) {
+        if (
+          !Array.isArray(tables) ||
+          !tables.every((table) => typeof table === "string") ||
+          typeof listener !== "function"
+        ) {
+          throw recordFailure(
+            "db.subscribe",
+            undefined,
+            new BottegaError("invalid_request", "Choose the tables and a subscription listener."),
+          );
+        }
+        const subscriptionId = ++nextId;
+        subscriptions.set(subscriptionId, listener);
+        void request("db.subscribe", { subscriptionId, tables }).catch(() => {
+          subscriptions.delete(subscriptionId);
+        });
+        return () => {
+          if (subscriptions.delete(subscriptionId)) {
+            void request("db.unsubscribe", { subscriptionId }).catch(() => {});
+          }
+        };
+      },
+    }),
+    ui: Object.freeze({
+      routeChanged: (route) => request("ui.routeChanged", { route }),
+      ...(nativeTransport
+        ? { shareCsv: (name, text) => request("ui.shareCsv", { name, text }) }
+        : {}),
+    }),
+    ai: Object.freeze({ call: (name, input) => request("ai.call", { name, input }) }),
+    agent: Object.freeze({ run: (input) => request("agent.run", input) }),
+    assets: Object.freeze({
+      async renew() {
+        await request("assets.renew", {});
+      },
+    }),
+    files: Object.freeze({
+      url: fileUrl,
+      async put(file, name) {
+        try {
+          if (
+            !(file instanceof Blob) ||
+            typeof name !== "string" ||
+            !name.length ||
+            name.length > 255
+          ) {
+            throw new BottegaError("invalid_request", "Choose a file and a name.");
+          }
+          if (file.size > 25 * 1024 * 1024) {
+            throw new BottegaError("too_large", "The file exceeds 25 MB.");
+          }
+          const bytes = await (nativeTransport ? nativeFileBytes(file) : file.arrayBuffer());
+          const { id } = await request(
+            "files.put",
+            { name, bytes },
+            nativeTransport ? [] : [bytes],
+          );
+          return { id, url: fileUrl(id) };
+        } catch (cause) {
+          throw recordFailure("files.put", undefined, cause);
+        }
+      },
+    }),
+    on(event, listener) {
+      if (
+        ![
+          "themechange",
+          "navigate",
+          "localechange",
+          "permissionschange",
+          "fileaccesschange",
+          "agentdone",
+        ].includes(event) ||
+        typeof listener !== "function"
+      ) {
+        throw recordFailure(
+          "on",
+          undefined,
+          new BottegaError("invalid_request", "Choose an App event and a listener."),
+        );
+      }
+      const group = listeners.get(event) ?? new Set();
+      group.add(listener);
+      listeners.set(event, group);
+      return () => group.delete(listener);
+    },
+  });
+})();

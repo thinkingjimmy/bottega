@@ -1,0 +1,305 @@
+/**
+ * [INPUT]: A paired environment, a published App grant, and the native theme and locale.
+ * [OUTPUT]: A full-screen App document with grant renewal, an authenticated bridge, and native Base exports.
+ * [POS]: Hosts Base and project Apps in the same WebView.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import { useAtomValue } from "@effect/atom-react";
+import {
+  createAppBridge,
+  isAppBridgeRequest,
+  type AppAccess,
+} from "@t3tools/client-runtime/bottega/app-bridge";
+import { runAppCommand } from "@t3tools/client-runtime/bottega/app-rpc";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import {
+  BOTTEGA_BASE_APP_ID,
+  type AppDetail,
+  type EnvironmentId,
+  type ThreadId,
+} from "@t3tools/contracts";
+import { Atom } from "effect/reactivity";
+import { msg, useLocale, useMessages } from "gt-react-native";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { View } from "react-native";
+import { WebView, type WebViewMessageEvent } from "react-native-webview";
+import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
+import { AppText } from "../../components/ui/AppText";
+import { Button } from "../../components/ui/Button";
+import { shareGeneratedAttachment } from "../../lib/attachmentDownload";
+import { uuidv4 } from "../../lib/uuid";
+import { appAtomRegistry } from "../../state/atom-registry";
+import { environmentThreadDetails } from "../../state/threads";
+import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
+import {
+  inlineJson,
+  isAppNavigation,
+  mobileAppAccess,
+  mobileAppDocument,
+  mobileShellPath,
+} from "./appDocument";
+import { readMobileAppMessage } from "./AppWebView.logic";
+import { APP_ACCESS_REFRESH_LEAD_MS, mobileApps } from "./mobileApps";
+
+type DocumentStatus = "loading" | "ready" | "failed";
+
+export function AppWebView(props: {
+  readonly app: AppDetail;
+  readonly environmentId: EnvironmentId;
+  readonly origin: string;
+  readonly route?: string | undefined;
+  readonly onRoute: (route: string) => void;
+  readonly onTask: (threadId: ThreadId) => void;
+}) {
+  const [active, setActive] = useState({ app: props.app, attempt: 0 });
+  const { projectId, appId } = props.app;
+  const retry = async () => {
+    const app = await runAppCommand(appAtomRegistry, mobileApps.getAppAccess, {
+      environmentId: props.environmentId,
+      input: { projectId, appId, embedOrigin: props.origin },
+    });
+    setActive((current) => ({ app, attempt: current.attempt + 1 }));
+  };
+  return <AppDocument key={active.attempt} {...props} app={active.app} retry={retry} />;
+}
+
+function AppDocument({
+  app,
+  environmentId,
+  origin,
+  route = "",
+  onRoute,
+  onTask,
+  retry,
+}: Parameters<typeof AppWebView>[0] & { retry: () => Promise<void> }) {
+  const m = useMessages();
+  const locale = useLocale();
+  const { themeAppearance: theme } = useAppearancePreferences();
+  const { bridgeRpc } = mobileApps;
+  const canExec = useAtomValue(bridgeRpc.exec.permissionAtom(environmentId));
+  const canMigrate = useAtomValue(bridgeRpc.migrate.permissionAtom(environmentId));
+  const canUpload = useAtomValue(bridgeRpc.put.permissionAtom(environmentId));
+  const context = {
+    surface: "page" as const,
+    route,
+    routeRevision: 0,
+    locale,
+    canWrite: canExec && canMigrate && canUpload,
+    theme,
+  };
+  const bridge = useRef<ReturnType<typeof createAppBridge> | null>(null);
+  const receive = useRef<((data: unknown) => void) | undefined>(undefined);
+  const webView = useRef<Pick<WebView, "injectJavaScript"> | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const latest = useRef(context);
+  const [status, setStatus] = useState<DocumentStatus>("loading");
+  const [retrying, setRetrying] = useState(false);
+  const [document] = useState(() => {
+    const session = uuidv4();
+    const nonce = uuidv4();
+    const access = mobileAppAccess(app, origin, session);
+    const baseUrl = new URL(mobileShellPath, origin).href;
+    const allowsDownloads = app.appId === BOTTEGA_BASE_APP_ID;
+    return {
+      access,
+      session,
+      nonce,
+      source: {
+        html: mobileAppDocument(access.entryUrl, session, nonce, allowsDownloads),
+        baseUrl,
+      },
+    };
+  });
+  const access = useRef(document.access);
+  const expires = useRef(app.accessExpiresAt);
+  const renewal = useRef<Promise<AppAccess | undefined> | undefined>(undefined);
+
+  const renew = useEffectEvent(() => {
+    if (renewal.current) return renewal.current;
+    const assetMount = bridge.current?.assetMount();
+    const pending = runAppCommand(appAtomRegistry, mobileApps.getAppAccess, {
+      environmentId,
+      input: {
+        projectId: app.projectId,
+        appId: app.appId,
+        embedOrigin: origin,
+        ...(assetMount ? { renewAssetMount: assetMount } : {}),
+      },
+    })
+      .then((next) => {
+        if (next.snapshotId !== app.snapshotId) return undefined;
+        const granted = mobileAppAccess(next, origin, document.session);
+        access.current = granted;
+        expires.current = next.accessExpiresAt;
+        bridge.current?.setAccess(granted);
+        return granted;
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        renewal.current = undefined;
+      });
+    renewal.current = pending;
+    return pending;
+  });
+
+  const makeBridge = useEffectEvent((signal: AbortSignal) =>
+    createAppBridge({
+      app,
+      environmentId,
+      registry: appAtomRegistry,
+      rpc: bridgeRpc,
+      messages: {
+        invalidRequest: m(msg("Check the App request parameters.")),
+        forbidden: m(msg("This session does not allow that operation.")),
+        unavailable: m(msg("The App could not reach the host.")),
+      },
+      context: () => latest.current,
+      access: () => access.current,
+      renewAccess: renew,
+      onShareCsv: (name, bytes) =>
+        shareGeneratedAttachment({ bytes, attachment: { name, mimeType: "text/csv" }, signal }),
+      onReady: () => {
+        clearTimeout(timer.current);
+        setStatus("ready");
+      },
+      onTask,
+      onRoute,
+      taskStatus: (threadId) =>
+        Atom.map(
+          environmentThreadDetails.threadAtom(scopeThreadRef(environmentId, threadId)),
+          (thread) => thread?.projection.runs[0]?.status,
+        ),
+    }),
+  );
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- A WebView document owns its bridge and the signed resource grant.
+  useEffect(() => {
+    const lifetime = new AbortController();
+    const connection = makeBridge(lifetime.signal);
+    bridge.current = connection;
+    timer.current = setTimeout(() => setStatus("failed"), 12_000);
+    let active = true;
+    let refreshTimer: ReturnType<typeof setTimeout>;
+    function schedule(delay: number) {
+      refreshTimer = setTimeout(
+        async () => {
+          const grant = await renew();
+          if (active)
+            schedule(grant ? expires.current - APP_ACCESS_REFRESH_LEAD_MS - Date.now() : 30_000);
+        },
+        Math.max(delay, 1_000),
+      );
+    }
+    schedule(expires.current - APP_ACCESS_REFRESH_LEAD_MS - Date.now());
+    return () => {
+      active = false;
+      lifetime.abort();
+      clearTimeout(timer.current);
+      clearTimeout(refreshTimer);
+      connection.close();
+      bridge.current = null;
+      receive.current = undefined;
+    };
+  }, []);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Send native appearance, permissions and language changes to the active document.
+  useEffect(() => {
+    const previous = latest.current;
+    latest.current = context;
+    bridge.current?.updateContext(context);
+    if (previous.theme !== theme) bridge.current?.setTheme(theme);
+  }, [context, theme]);
+
+  function fail() {
+    clearTimeout(timer.current);
+    bridge.current?.close();
+    receive.current = undefined;
+    setStatus("failed");
+  }
+
+  function onMessage(event: WebViewMessageEvent) {
+    const incoming = readMobileAppMessage(event.nativeEvent.data, document.nonce);
+    if (!incoming) return;
+    if (incoming.type === "navigation") {
+      fail();
+      return;
+    }
+    const { message } = incoming;
+    if (receive.current) receive.current(message);
+    else if (
+      isAppBridgeRequest(message) &&
+      message.session === document.session &&
+      status === "loading"
+    ) {
+      receive.current = bridge.current?.connect(message, {
+        send: (data) =>
+          webView.current?.injectJavaScript(`window.__bottegaReceive(${inlineJson(data)});true;`),
+        close: () => {},
+      });
+    }
+  }
+
+  if (status === "failed") {
+    return (
+      <View className="flex-1 items-center justify-center gap-3 px-6">
+        <AppText className="text-center text-foreground">
+          {m(msg("Could not open this App."))}
+        </AppText>
+        <Button
+          label={m(msg("Try again"))}
+          loading={retrying}
+          onPress={() => {
+            setRetrying(true);
+            void retry().catch(() => setRetrying(false));
+          }}
+        />
+      </View>
+    );
+  }
+  return (
+    <View className="flex-1 bg-screen">
+      <WebView
+        ref={(view) => {
+          webView.current = view;
+        }}
+        source={document.source}
+        style={{ flex: 1, backgroundColor: "transparent" }}
+        automaticallyAdjustContentInsets={false}
+        contentInsetAdjustmentBehavior="never"
+        originWhitelist={["*"]}
+        onShouldStartLoadWithRequest={(request) => {
+          const permitted = isAppNavigation(
+            request.url,
+            document.access.entryUrl,
+            document.source.baseUrl,
+          );
+          if (
+            permitted ||
+            isAppNavigation(request.url, access.current.entryUrl, document.source.baseUrl)
+          )
+            return true;
+          fail();
+          return false;
+        }}
+        setSupportMultipleWindows={false}
+        javaScriptCanOpenWindowsAutomatically={false}
+        allowFileAccess={false}
+        sharedCookiesEnabled={false}
+        thirdPartyCookiesEnabled={false}
+        onMessage={onMessage}
+        onError={fail}
+        onContentProcessDidTerminate={fail}
+        onRenderProcessGone={fail}
+        webviewDebuggingEnabled={__DEV__}
+      />
+      {status === "loading" ? (
+        <View
+          accessibilityRole="progressbar"
+          className="absolute inset-0 items-center justify-center bg-screen"
+        >
+          <AppActivityIndicator />
+        </View>
+      ) : null}
+    </View>
+  );
+}

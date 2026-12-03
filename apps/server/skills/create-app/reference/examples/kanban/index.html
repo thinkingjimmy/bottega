@@ -1,0 +1,107 @@
+<!doctype html>
+<!--
+[INPUT]: The injected SDK and the tasks table.
+[OUTPUT]: Task Board controls and data display.
+[POS]: Standalone Create App starter.
+[PROTOCOL]: Update this header when making changes.
+-->
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Task Board</title>
+  <style>
+    body {
+      margin: var(--space-5);
+      background: var(--bg);
+      color: var(--fg);
+      font: var(--text-md) var(--font-sans);
+    }
+    form {
+      display: grid;
+      gap: var(--space-2);
+      max-width: 28rem;
+      margin-block: var(--space-4);
+    }
+    input,
+    button,
+    select,
+    textarea {
+      box-sizing: border-box;
+      max-width: 100%;
+      padding: var(--space-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font: inherit;
+    }
+    button {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+      gap: var(--space-3);
+    }
+    article,
+    figure {
+      margin: var(--space-2) 0;
+      padding: var(--space-3);
+      background: var(--bg-subtle);
+    }
+    img {
+      display: block;
+      width: 100%;
+      border-radius: var(--radius-sm);
+    }
+  </style>
+  <main>
+    <h1>Task Board</h1>
+    <form>
+      <label for="name">Task</label><input id="name" required /><button id="save">Add task</button>
+    </form>
+    <div id="board" class="grid"></div>
+  </main>
+  <script type="module">
+    const app = window.bottega;
+    await app.init();
+    const stages = ["To do", "Doing", "Done"];
+    const field = document.querySelector("#name");
+    async function render() {
+      const { rows } = await app.db.query("SELECT id, title, stage FROM tasks ORDER BY id");
+      const board = document.querySelector("#board");
+      board.replaceChildren();
+      for (const [index, stage] of stages.entries()) {
+        const column = document.createElement("section");
+        const heading = document.createElement("h2");
+        heading.textContent = stage;
+        column.append(heading);
+        for (const row of rows.filter((item) => item.stage === stage)) {
+          const card = document.createElement("article");
+          card.textContent = row.title + " ";
+          const next = stages[index + 1];
+          if (next) {
+            const move = document.createElement("button");
+            move.textContent = `Move to ${next}`;
+            move.onclick = async () => {
+              await app.db.exec("UPDATE tasks SET stage = ? WHERE id = ?", [next, row.id]);
+              await render();
+            };
+            card.append(move);
+          }
+          column.append(card);
+        }
+        board.append(column);
+      }
+    }
+    document.querySelector("form").onsubmit = async (event) => {
+      event.preventDefault();
+      const title = field.value.trim();
+      if (!title) return;
+      await app.db.exec("INSERT INTO tasks (title) VALUES (?)", [title]);
+      field.value = "";
+      await render();
+    };
+    app.db.subscribe(["tasks"], render);
+    await render();
+  </script>
+</html>

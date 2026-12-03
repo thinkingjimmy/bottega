@@ -1,0 +1,417 @@
+/**
+ * [INPUT]: App summaries, scoped Bottega projects and chats, sidebar menu controls, and the right panel store.
+ * [OUTPUT]: App actions menus, sidebar rows and pin controls, the App detail hook, panel launcher pickers, and the App panel tab's popup event boundary.
+ * [POS]: Shared navigation across the App list, sidebar, and App surfaces.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { useRouter } from "@tanstack/react-router";
+import {
+  BOTTEGA_BASE_APP_ID,
+  baseTableFromRoute,
+  type AppRef,
+  type AppSummary,
+  type EnvironmentId,
+  type ProjectId,
+  type ScopedThreadRef,
+} from "@t3tools/contracts";
+import {
+  scopedThreadKey,
+  scopeProjectRef,
+  scopeThreadRef,
+} from "@t3tools/client-runtime/environment";
+import { T, useGT } from "gt-react";
+import {
+  AppWindow,
+  Ellipsis,
+  ExternalLink,
+  HistoryIcon,
+  PanelRight,
+  PencilIcon,
+  Pin,
+  PinOff,
+  SettingsIcon,
+} from "lucide-react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  type Ref,
+  type SyntheticEvent,
+  useContext,
+  useState,
+} from "react";
+import { Button } from "../../components/ui/button";
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../../components/ui/menu";
+import { SidebarMenuButton } from "../../components/ui/sidebar";
+import { toastManager } from "../../components/ui/toast";
+import { useNewThreadHandler } from "../../hooks/useHandleNewThread";
+import { cn } from "../../lib/utils";
+import { useRightPanelStore } from "../../rightPanelStore";
+import { useOpenPanelApp } from "../base/useOpenPanelApp";
+import { PanelPicker, PanelPickerMenu } from "../panel/PanelPicker";
+import { readThreadShells } from "../../state/entities";
+import { useEnvironmentQuery } from "../../state/query";
+import { primaryEnvironmentIdAtom } from "../../state/primaryEnvironment";
+import { appPanelRouteKey, useAppPanelRoutes } from "./routes/appPanelRoutes";
+import { appSidebarPin } from "./appNavigation.logic";
+import { appDetail, appList, pinApp, runAppCommand } from "./appRpc";
+import { appWindowPath } from "./routes/appWindowPath";
+import { AppOptions, type AppOption } from "./authoring/AppOptions";
+import { useEditApp } from "./authoring/useEditApp";
+
+export type AppPanelTarget = { threadRef: ScopedThreadRef; projectId: ProjectId };
+export const APP_PANEL_SHORTCUT = "A";
+
+export function useAppSidebarToggle(app: AppSummary, environmentId: EnvironmentId, route?: string) {
+  const gt = useGT();
+  const registry = useContext(RegistryContext);
+  const canPin = useAtomValue(pinApp.permissionAtom(environmentId));
+  const base = app.appId === BOTTEGA_BASE_APP_ID;
+  const table = base && route ? baseTableFromRoute(route) : undefined;
+  const apps = useEnvironmentQuery(
+    table ? appList({ environmentId, input: { projectId: app.projectId } }) : null,
+  );
+  const { added, input } = appSidebarPin(app, table, apps.data);
+  async function toggle() {
+    try {
+      await runAppCommand(registry, pinApp, {
+        environmentId,
+        input,
+      });
+    } catch {
+      toastManager.add({ type: "error", title: gt("Could not update the sidebar.") });
+    }
+  }
+  return {
+    visible: !base || table !== undefined,
+    available: canPin && (!base || table !== undefined),
+    added,
+    toggle,
+  };
+}
+
+export function useAppDetail(app: AppRef, environmentId: EnvironmentId | null) {
+  const location = window.location;
+  const embedOrigin =
+    location.protocol === "http:" || location.protocol === "https:" ? location.origin : undefined;
+  const target = environmentId
+    ? {
+        environmentId,
+        input: {
+          projectId: app.projectId,
+          appId: app.appId,
+          ...(embedOrigin === undefined ? {} : { embedOrigin }),
+        },
+      }
+    : null;
+  return { target, detail: useEnvironmentQuery(target ? appDetail(target) : null) };
+}
+
+export function SidebarAppRow({
+  actions,
+  isActive = false,
+  ...link
+}: Pick<
+  ComponentProps<typeof SidebarMenuButton>,
+  "children" | "isActive" | "onClick" | "render"
+> & {
+  actions: ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        "group/sidebar-app-row flex items-center rounded-md active:bg-sidebar-row-active",
+        isActive ? "bg-sidebar-row-selected" : "any-hover:bg-sidebar-row-hover",
+      )}
+    >
+      <div className="min-w-0 flex-1">
+        <SidebarMenuButton {...link} isActive={isActive} variant="row" />
+      </div>
+      <div className="flex shrink-0 opacity-0 group-any-hover/sidebar-app-row:opacity-100 group-has-focus-visible/sidebar-app-row:opacity-100 has-data-popup-open:opacity-100 pointer-coarse:opacity-100 [@media(hover:none)]:opacity-100">
+        {actions}
+      </div>
+    </div>
+  );
+}
+
+export function AppActionsMenu({
+  name,
+  compact = false,
+  children,
+}: {
+  name: string;
+  compact?: boolean;
+  children: ReactNode;
+}) {
+  const gt = useGT();
+  return (
+    <Menu>
+      <MenuTrigger
+        render={
+          <Button
+            size={compact ? "icon-tiny" : "icon-xs"}
+            variant="ghost-muted"
+            aria-label={gt("App options for {name}", { name })}
+          />
+        }
+      >
+        <Ellipsis />
+      </MenuTrigger>
+      <MenuPopup align="end">{children}</MenuPopup>
+    </Menu>
+  );
+}
+
+export function AppSidebarMenuItem({
+  added,
+  available = true,
+  toggle,
+}: {
+  added: boolean;
+  available?: boolean;
+  toggle: () => void | Promise<void>;
+}) {
+  return (
+    <MenuItem disabled={!available} onClick={() => void toggle()}>
+      {added ? <PinOff /> : <Pin />}
+      {added ? <T>Remove from sidebar</T> : <T>Add to sidebar</T>}
+    </MenuItem>
+  );
+}
+
+export function AppMenu({
+  app,
+  environmentId,
+  route,
+  beside = true,
+  windowed = false,
+  compact = false,
+}: {
+  app: AppSummary;
+  environmentId: EnvironmentId;
+  route?: string | undefined;
+  beside?: boolean;
+  windowed?: boolean;
+  compact?: boolean;
+}) {
+  const gt = useGT();
+  const router = useRouter();
+  const newThread = useNewThreadHandler();
+  const sidebar = useAppSidebarToggle(app, environmentId, route);
+  const primaryEnvironmentId = useAtomValue(primaryEnvironmentIdAtom);
+  const edit = useEditApp(app, environmentId);
+  const [option, setOption] = useState<AppOption | null>(null);
+
+  async function openBeside() {
+    const latest = readThreadShells()
+      .filter(
+        (thread) =>
+          thread.environmentId === environmentId &&
+          thread.projectId === app.projectId &&
+          !thread.archivedAt &&
+          !thread.deletedAt,
+      )
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+
+    if (latest) {
+      const ref = scopeThreadRef(environmentId, latest.id);
+      useRightPanelStore.getState().openApp(ref, { ...app, ...(route ? { route } : {}) });
+      await router.navigate({
+        to: "/$environmentId/$threadId",
+        params: { environmentId, threadId: latest.id },
+      });
+      return;
+    }
+    const created = await newThread(scopeProjectRef(environmentId, app.projectId));
+    if (created)
+      useRightPanelStore.getState().openApp(scopeThreadRef(environmentId, created.threadId), {
+        ...app,
+        ...(route ? { route } : {}),
+      });
+  }
+
+  return (
+    <>
+      <AppActionsMenu name={app.name} compact={compact}>
+        {!app.builtIn ? (
+          <>
+            <MenuItem disabled={!edit.available} onClick={edit.edit}>
+              <PencilIcon />
+              <T>Edit app</T>
+            </MenuItem>
+            <MenuItem onClick={() => setOption("versions")}>
+              <HistoryIcon />
+              <T>Versions</T>
+            </MenuItem>
+            <MenuItem onClick={() => setOption("settings")}>
+              <SettingsIcon />
+              <T>App settings</T>
+            </MenuItem>
+          </>
+        ) : null}
+        {sidebar.visible ? <AppSidebarMenuItem {...sidebar} /> : null}
+        {beside ? (
+          <MenuItem
+            onClick={() =>
+              void openBeside().catch(() =>
+                toastManager.add({
+                  type: "error",
+                  title: gt("Could not open the app beside a chat."),
+                }),
+              )
+            }
+          >
+            <PanelRight />
+            <T>Open beside chat</T>
+          </MenuItem>
+        ) : null}
+        {windowed ? null : (
+          <MenuItem
+            onClick={() => {
+              window.open(
+                appWindowPath(
+                  app,
+                  environmentId === primaryEnvironmentId ? undefined : environmentId,
+                  route,
+                ),
+                "_blank",
+                "popup,noopener,width=900,height=720",
+              );
+            }}
+          >
+            <ExternalLink />
+            <T>Open in new window</T>
+          </MenuItem>
+        )}
+      </AppActionsMenu>
+      <AppOptions
+        app={app}
+        environmentId={environmentId}
+        option={option}
+        close={() => setOption(null)}
+      />
+    </>
+  );
+}
+
+export function AppPanelTabMenu({
+  app,
+  surfaceId,
+  threadRef,
+}: {
+  app: AppRef & { route?: string | undefined };
+  surfaceId: string;
+  threadRef: ScopedThreadRef;
+}) {
+  const { detail } = useAppDetail(app, threadRef.environmentId);
+  const route = useAppPanelRoutes(
+    (state) => state.routes[appPanelRouteKey(scopedThreadKey(threadRef), surfaceId)],
+  );
+  if (!detail.data) return null;
+  return (
+    <AppMenu
+      app={detail.data}
+      environmentId={threadRef.environmentId}
+      route={route ?? app.route}
+      beside={false}
+      compact
+    />
+  );
+}
+
+// React events bubble through portals, so a target outside this element belongs to a popup.
+function stopPortalEvent(event: SyntheticEvent<HTMLElement>) {
+  if (!event.currentTarget.contains(event.target as Node)) event.stopPropagation();
+}
+
+/** Keeps events from the tab's portaled popups (problem details, App menu, dialogs) from acting as tab gestures. */
+export function AppPanelTabExtras({ children }: { children: ReactNode }) {
+  return (
+    <span
+      className="contents"
+      onPointerDown={stopPortalEvent}
+      onMouseDown={stopPortalEvent}
+      onMouseUp={stopPortalEvent}
+      onAuxClick={stopPortalEvent}
+      onContextMenu={stopPortalEvent}
+    >
+      {children}
+    </span>
+  );
+}
+
+export function usePanelApps(target: AppPanelTarget | undefined) {
+  const query = useEnvironmentQuery(
+    target
+      ? appList({
+          environmentId: target.threadRef.environmentId,
+          input: { projectId: target.projectId },
+        })
+      : null,
+  );
+  // Base leads the list, so the picker is usable before the project has an App of its own.
+  const published = (query.data ?? []).toSorted(
+    (a, b) => Number(b.appId === BOTTEGA_BASE_APP_ID) - Number(a.appId === BOTTEGA_BASE_APP_ID),
+  );
+  return {
+    published,
+    available: published.length > 0,
+    isPending: query.isPending,
+  };
+}
+
+type AppPickerProps = {
+  target: AppPanelTarget;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  shortcut?: string;
+};
+
+function useAppPicker({ target, shortcut = APP_PANEL_SHORTCUT, ...state }: AppPickerProps) {
+  const { published, isPending } = usePanelApps(target);
+  const openPanelApp = useOpenPanelApp(target);
+  return {
+    ...state,
+    icon: AppWindow,
+    label: <T>App</T>,
+    shortcut,
+    emptyHint: isPending ? <T>Loading apps…</T> : <T>No apps in this project</T>,
+    items: published.map((app) => ({
+      key: app.appId,
+      name: app.name,
+      onSelect: () => openPanelApp(app),
+    })),
+  };
+}
+
+export function AppPanelMenu({
+  onSelect,
+  triggerRef,
+  ...props
+}: AppPickerProps & { onSelect: () => void; triggerRef?: Ref<HTMLDivElement> }) {
+  return <PanelPickerMenu {...useAppPicker(props)} onSelect={onSelect} triggerRef={triggerRef} />;
+}
+
+export function AppPanelPicker({
+  triggerRef,
+  highlighted,
+  onMouseEnter,
+  onMouseLeave,
+  ...props
+}: AppPickerProps & {
+  triggerRef?: Ref<HTMLButtonElement>;
+  highlighted?: boolean;
+  onMouseEnter?: () => void;
+  onMouseLeave?: () => void;
+}) {
+  return (
+    <PanelPicker
+      {...useAppPicker(props)}
+      triggerRef={triggerRef}
+      highlighted={highlighted}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+    />
+  );
+}

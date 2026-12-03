@@ -1,0 +1,81 @@
+import type {
+  EnvironmentId,
+  PreviewAppearancePreference,
+  PreviewOpenInput,
+  PreviewRuntime,
+  PreviewSessionSnapshot,
+  PreviewViewportSetting,
+  PreviewZoomFactor,
+  ScopedThreadRef,
+} from "@t3tools/contracts";
+import type { AtomCommandResult } from "@t3tools/client-runtime/state/runtime";
+import * as Cause from "effect/Cause";
+import { AsyncResult } from "effect/reactivity";
+
+import { resolveBrowserDefaults } from "~/browser/browserDefaults";
+import { BrowserSettingsReadError, isBrowserSettingsReadError } from "~/browser/openFileInPreview";
+import { previewRuntimeFor } from "~/browser/previewRuntime";
+import { applyPreviewServerSnapshot, rememberPreviewUrl } from "~/previewStateStore";
+
+// bottega: Rehosting a Design must retain its source and its permission checks.
+interface OpenPreviewSessionInput<E> extends Pick<
+  PreviewOpenInput,
+  "artifactItemId" | "artifactThreadId"
+> {
+  openPreview: (input: {
+    readonly environmentId: EnvironmentId;
+    readonly input: PreviewOpenInput;
+  }) => Promise<AtomCommandResult<PreviewSessionSnapshot, E>>;
+  threadRef: ScopedThreadRef;
+  url?: string;
+  viewport?: PreviewViewportSetting;
+  profileId?: string;
+  zoomFactor?: PreviewZoomFactor;
+  colorScheme?: PreviewAppearancePreference;
+  runtime?: PreviewRuntime;
+}
+
+export async function openPreviewSession<E>(
+  input: OpenPreviewSessionInput<E>,
+): Promise<AtomCommandResult<PreviewSessionSnapshot, E | BrowserSettingsReadError>> {
+  // Wait for settings hydration so new tabs cannot retain uncorrected schema defaults.
+  const defaults = await resolveBrowserDefaults().catch(
+    (cause: unknown) => new BrowserSettingsReadError({ cause }),
+  );
+  if (isBrowserSettingsReadError(defaults)) {
+    return AsyncResult.failure(Cause.fail(defaults));
+  }
+  const runtime = input.runtime ?? previewRuntimeFor(input.threadRef.environmentId);
+  const result = await input.openPreview({
+    environmentId: input.threadRef.environmentId,
+    input: {
+      threadId: input.threadRef.threadId,
+      ...(input.url === undefined ? {} : { url: input.url }),
+      ...(input.artifactItemId === undefined ? {} : { artifactItemId: input.artifactItemId }),
+      ...(input.artifactThreadId === undefined ? {} : { artifactThreadId: input.artifactThreadId }),
+      viewport: input.viewport ?? defaults.viewport,
+      profileId: input.profileId ?? defaults.profileId,
+      ...(runtime === "server"
+        ? {
+            runtime,
+            zoomFactor: input.zoomFactor ?? defaults.zoomFactor,
+            colorScheme: input.colorScheme ?? defaults.appearance,
+          }
+        : runtime === "desktop" && input.artifactItemId !== undefined
+          ? { runtime }
+          : {}),
+    },
+  });
+  if (result._tag === "Failure") {
+    return result;
+  }
+  const snapshot = result.value;
+  applyPreviewServerSnapshot(input.threadRef, snapshot);
+  if (input.url !== undefined) {
+    rememberPreviewUrl(
+      input.threadRef,
+      snapshot.navStatus._tag === "Idle" ? input.url : snapshot.navStatus.url,
+    );
+  }
+  return result;
+}

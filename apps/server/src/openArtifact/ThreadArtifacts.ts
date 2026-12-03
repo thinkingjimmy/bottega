@@ -1,0 +1,356 @@
+/**
+ * [INPUT]: Authenticated Harness callbacks with upstream feedback parts, verified cards, orchestration, and the browser manager.
+ * [OUTPUT]: Saved artifact cards and types, preview tabs, owner feedback, and agent task results.
+ * [POS]: Maps Open Artifact callbacks to Bottega conversation behavior.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+// @effect-diagnostics nodeBuiltinImport:off -- Deterministic IDs make callback retries idempotent.
+import * as NodeCrypto from "node:crypto";
+import {
+  CommandId,
+  ForwardCompatibleOptional,
+  MessageId,
+  OpenArtifactFeedbackEntry,
+  OpenArtifactId,
+  OpenArtifactSelectionSnapshot,
+  OpenArtifactUnavailableError,
+  type OpenArtifactTypeId,
+  ThreadId,
+  TurnItemId,
+  type OpenArtifactFeedback,
+  type PreviewOpenInput,
+} from "@t3tools/contracts";
+import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+import * as Semaphore from "effect/Semaphore";
+import * as EventSink from "../orchestration-v2/EventSink.ts";
+import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
+import * as PreviewManager from "../preview/Manager.ts";
+import { isArtifactFeedbackOverBudget } from "./FeedbackAuthorization.ts";
+
+const hostOpen = Schema.decodeUnknownOption(
+  Schema.Struct({
+    session: ThreadId,
+    url: Schema.String,
+    view_url: Schema.String,
+    title: Schema.optional(Schema.String),
+  }),
+);
+const wakeSource = Schema.Struct({
+  kind: Schema.Literal("open-artifact.event"),
+  artifactId: OpenArtifactId,
+  url: Schema.String,
+  title: Schema.optionalKey(Schema.String),
+  reason: Schema.optionalKey(Schema.String),
+  from: Schema.optionalKey(Schema.Struct({ kind: Schema.String.check(Schema.isMaxLength(40)) })),
+  threads: Schema.optionalKey(Schema.Array(Schema.Unknown)),
+  requests: Schema.optionalKey(Schema.Array(Schema.Unknown)),
+  task: Schema.optionalKey(
+    Schema.Struct({
+      id: Schema.NonEmptyString,
+      action: Schema.NonEmptyString,
+      ok: Schema.Boolean,
+    }),
+  ),
+  bottegaFeedback: Schema.optionalKey(Schema.Unknown),
+});
+const wake = Schema.decodeUnknownOption(
+  Schema.Struct({
+    session: ThreadId,
+    artifact: Schema.String,
+    artifactId: OpenArtifactId,
+    text: Schema.NonEmptyString,
+    receipt: Schema.String.check(Schema.isUUID(4)),
+    source: wakeSource,
+  }),
+);
+const structuredEntries = Schema.decodeUnknownOption(
+  Schema.Struct({ entries: Schema.Array(Schema.Unknown).check(Schema.isMinLength(1)) }),
+);
+const feedbackEntry = Schema.decodeUnknownOption(OpenArtifactFeedbackEntry);
+const threadFeedback = Schema.decodeUnknownOption(Schema.Struct({ text: Schema.NonEmptyString }));
+const requestFeedback = Schema.decodeUnknownOption(
+  Schema.Struct({
+    userText: Schema.NonEmptyString,
+    selectionSnapshot: ForwardCompatibleOptional(OpenArtifactSelectionSnapshot),
+  }),
+);
+const legacyFeedback = { kind: "legacy" } as const;
+const artifactIdFromUrl = /^open-artifact:\/\/artifact\/(art_[0-9a-z]{10,40})$/;
+const digest = (...parts: ReadonlyArray<string>) =>
+  NodeCrypto.createHash("sha256").update(JSON.stringify(parts)).digest("hex");
+const artifactCardId = (threadId: ThreadId, id: string) =>
+  TurnItemId.make(`artifact-${digest(threadId, id)}`);
+
+type VerifyCard = (
+  threadId: ThreadId,
+  id: typeof OpenArtifactId.Type,
+  expectedType?: OpenArtifactTypeId,
+) => Effect.Effect<OpenArtifactTypeId, OpenArtifactUnavailableError>;
+
+export function artifactId(url: string) {
+  return artifactIdFromUrl.exec(url)?.[1];
+}
+
+function artifactAddress(origin: string, id: string, candidate?: string) {
+  const view = candidate === undefined ? new URL(`/a/${id}`, origin) : URL.parse(candidate);
+  if (
+    !view ||
+    view.origin !== origin ||
+    view.pathname !== `/a/${id}` ||
+    view.username ||
+    view.password
+  )
+    return;
+  return view.href;
+}
+
+function feedbackEntries(source: typeof wakeSource.Type): ReadonlyArray<OpenArtifactFeedbackEntry> {
+  const owner = source.from?.kind === "owner";
+  const snapshot = structuredEntries(owner ? source.bottegaFeedback : undefined);
+  const fallback =
+    snapshot._tag === "Some"
+      ? snapshot.value.entries.map((entry) => {
+          const decoded = feedbackEntry(entry);
+          return decoded._tag === "Some" ? decoded.value : legacyFeedback;
+        })
+      : [];
+  const comments = source.threads ?? [];
+  const entries = [
+    ...comments.map((entry, index) => {
+      const comment = threadFeedback(entry);
+      return comment._tag === "Some"
+        ? { kind: "note" as const, note: comment.value.text }
+        : (fallback[index] ?? legacyFeedback);
+    }),
+    ...(source.requests ?? []).map((entry, index) => {
+      const request = owner ? requestFeedback(entry) : undefined;
+      if (request?._tag === "Some")
+        return {
+          kind: "note" as const,
+          note: request.value.userText,
+          ...(request.value.selectionSnapshot && { selection: request.value.selectionSnapshot }),
+        };
+      return fallback[comments.length + index] ?? legacyFeedback;
+    }),
+  ];
+  if (entries.length > 0) return entries;
+  return fallback.length > 0 ? fallback : [legacyFeedback];
+}
+
+export const make = Effect.fn("ThreadArtifacts.make")(function* () {
+  const threads = yield* ThreadManagement.ThreadManagementService;
+  const events = yield* EventSink.EventSinkV2;
+  const ids = yield* IdAllocator.IdAllocatorV2;
+  const preview = yield* PreviewManager.PreviewManager;
+  const openGate = yield* Semaphore.make(1);
+
+  const show = Effect.fn("ThreadArtifacts.show")(function* (
+    input: PreviewOpenInput & { readonly artifactItemId: TurnItemId },
+    url: string,
+    reveal: boolean,
+  ) {
+    const { sessions } = yield* preview.list({ threadId: input.threadId });
+    const runtime = input.runtime ?? "server";
+    const existing = sessions.find(
+      (session) =>
+        session.runtime === runtime &&
+        session.artifactItemId === input.artifactItemId &&
+        "url" in session.navStatus &&
+        session.navStatus.url === url,
+    );
+    if (existing) {
+      if (reveal)
+        yield* preview.requestReveal({
+          threadId: input.threadId,
+          tabId: existing.tabId,
+          force: true,
+        });
+      return existing;
+    }
+    return yield* preview.open({
+      ...input,
+      url,
+      runtime,
+      reveal,
+      revealInPanel: true,
+    });
+  });
+
+  const onOpen = Effect.fn("ThreadArtifacts.onOpen")(function* (
+    origin: string,
+    params: unknown,
+    verify: VerifyCard,
+  ) {
+    const payload = hostOpen(params);
+    if (payload._tag === "None") return { opened: false };
+    const { session: threadId, url, view_url, title } = payload.value;
+    const id = artifactId(url);
+    if (!id) return { opened: false };
+    const address = artifactAddress(origin, id, view_url);
+    if (!address) return { opened: false };
+    const thread = yield* threads.getThreadShell(threadId);
+    const runId = thread?.activeRunId ?? thread?.latestRunId;
+    if (!thread || thread.deletedAt !== null || thread.archivedAt !== null || !runId)
+      return { opened: false };
+    const itemId = artifactCardId(threadId, id);
+    const { item } = yield* threads.getTurnItem({ threadId, itemId });
+    if (
+      item !== null &&
+      (item.type !== "system_notice" ||
+        item.id !== itemId ||
+        item.threadId !== threadId ||
+        item.openArtifactId !== id)
+    )
+      return { opened: false };
+    const verified = yield* Effect.option(verify(threadId, id, item?.openArtifactType));
+    if (verified._tag === "None") return { opened: false };
+    if (item === null) {
+      const now = yield* DateTime.now;
+      const name = title?.trim().slice(0, 200) || null;
+      yield* events.write({
+        events: [
+          {
+            id: yield* ids.allocate.event({ threadId }),
+            type: "turn-item.updated",
+            threadId,
+            runId,
+            occurredAt: now,
+            payload: {
+              type: "system_notice",
+              openArtifactId: id,
+              openArtifactType: verified.value,
+              id: itemId,
+              threadId,
+              runId,
+              nodeId: null,
+              providerThreadId: null,
+              providerTurnId: null,
+              nativeItemRef: null,
+              parentItemId: null,
+              ordinal: 0,
+              status: "completed",
+              title: name,
+              message: name ?? "Open Artifact",
+              level: "info",
+              startedAt: now,
+              completedAt: now,
+              updatedAt: now,
+            },
+          },
+        ],
+      });
+    }
+    const panelThreadId = thread.lineage.sideChat
+      ? (thread.lineage.parentThreadId ?? threadId)
+      : threadId;
+    yield* show(
+      { threadId: panelThreadId, artifactThreadId: threadId, artifactItemId: itemId },
+      address,
+      true,
+    );
+    return { opened: true };
+  }, openGate.withPermit);
+
+  const deliver = Effect.fn("ThreadArtifacts.deliver")(function* (params: unknown) {
+    const payload = wake(params);
+    if (payload._tag === "None") return { status: "failed" };
+    const { session: threadId, artifact, artifactId: id, text, receipt, source } = payload.value;
+    yield* Effect.annotateCurrentSpan({
+      "open_artifact.feedback.from.kind": source.from?.kind ?? "legacy",
+      "open_artifact.feedback.receipt": receipt,
+    });
+    if (source.from?.kind === "collaborator") return { status: "discarded" };
+    if (artifactId(artifact) !== id || source.artifactId !== id || artifactId(source.url) !== id)
+      return { status: "failed" };
+
+    const legacy = source.from === undefined && source.reason === undefined;
+    const task =
+      source.task !== undefined &&
+      (legacy || (source.from?.kind === "system" && source.reason === "task"));
+    const ownerFeedback =
+      source.task === undefined &&
+      ((legacy && ((source.threads?.length ?? 0) > 0 || (source.requests?.length ?? 0) > 0)) ||
+        (source.from?.kind === "owner" &&
+          (source.reason === "comment" || source.reason === "request")));
+    if (!task && !ownerFeedback) return { status: "failed" };
+
+    const thread = yield* threads.getThreadShell(threadId);
+    if (!thread || thread.deletedAt !== null) return { status: "discarded" };
+    const messageKey = `artifact-feedback-${digest(threadId, id, receipt)}`;
+    const commandId = CommandId.make(messageKey);
+    if (yield* threads.hasAcceptedMessageDispatch({ threadId, commandId }))
+      return { status: "resumed" };
+    // Old outboxes can contain an over-limit receipt saved before the daemon checked its budget.
+    if (ownerFeedback && isArtifactFeedbackOverBudget(text)) return { status: "discarded" };
+    if (thread.archivedAt !== null) return { status: "failed" };
+    let feedback: OpenArtifactFeedback | undefined;
+    if (ownerFeedback) {
+      const itemId = artifactCardId(threadId, id);
+      const { item } = yield* threads.getTurnItem({ threadId, itemId });
+      if (
+        item !== null &&
+        (item.type !== "system_notice" ||
+          item.id !== itemId ||
+          item.threadId !== threadId ||
+          item.openArtifactId !== id)
+      )
+        return { status: "failed" };
+      feedback = {
+        artifactId: id,
+        title:
+          source.title?.trim().slice(0, 200) || item?.title || item?.message || "Open Artifact",
+        ...(item === null ? {} : { sourceCard: { threadId, itemId } }),
+        entries: feedbackEntries(source),
+      };
+    }
+    const { delivery } = yield* threads.sendToThread({
+      threadId,
+      projectId: thread.projectId,
+      commandId,
+      messageId: MessageId.make(messageKey),
+      text,
+      mode: "queue",
+      attachments: [],
+      ...(feedback === undefined
+        ? {}
+        : { context: { version: 1, records: [], artifactFeedback: feedback } }),
+      createdBy: task ? "agent" : "user",
+      creationSource: "server",
+    });
+    return { status: delivery === "queued" ? "queued" : "resumed" };
+  });
+
+  const openCard = Effect.fn("ThreadArtifacts.openCard")(function* (
+    origin: string,
+    input: PreviewOpenInput & { readonly artifactItemId: TurnItemId },
+    verify: VerifyCard,
+  ) {
+    const sourceThreadId = input.artifactThreadId ?? input.threadId;
+    if (sourceThreadId !== input.threadId) {
+      const source = yield* threads.getThreadShell(sourceThreadId);
+      if (source?.lineage.sideChat !== true || source.lineage.parentThreadId !== input.threadId)
+        return yield* new OpenArtifactUnavailableError();
+    }
+    const { item } = yield* threads.getTurnItem({
+      threadId: sourceThreadId,
+      itemId: input.artifactItemId,
+    });
+    if (
+      item?.type !== "system_notice" ||
+      item.threadId !== sourceThreadId ||
+      !item.openArtifactId ||
+      item.id !== artifactCardId(sourceThreadId, item.openArtifactId)
+    )
+      return yield* new OpenArtifactUnavailableError();
+    const address = artifactAddress(origin, item.openArtifactId);
+    if (!address) return yield* new OpenArtifactUnavailableError();
+    yield* verify(sourceThreadId, item.openArtifactId, item.openArtifactType);
+    return yield* show(input, address, false);
+  }, openGate.withPermit);
+
+  return { onOpen, deliver, openCard };
+});

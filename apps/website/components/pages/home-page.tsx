@@ -1,0 +1,55 @@
+/**
+ * [INPUT]: Uses SiteCatalog, page structured data, the hero sky and preview, and home sections.
+ * [OUTPUT]: Exports the localized homepage with its animated hero and static JSON-LD.
+ * [POS]: Locale-neutral home composition and section visibility
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import { createDemoData } from "@/lib/agents";
+import { getCatalog, type Locale } from "@/lib/i18n";
+import { DownloadButton } from "../download";
+import { DownloadSection } from "../download-section";
+import { Hero, HeroSky } from "../hero";
+import { AgentsSection } from "../home/agents-section";
+import { AppsSection } from "../home/apps-section";
+import { FaqSection } from "../home/faq-section";
+import { TrustSection } from "../home/trust-section";
+import { SiteFooter } from "../site-footer";
+import { SiteHeader } from "../site-header";
+import { featuresFor } from "../features/catalog";
+import { PageStructuredData } from "./structured-data";
+
+const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set(["home-apps"]);
+
+export function HomePageView({ locale }: { locale: Locale }) {
+  const catalog = getCatalog(locale);
+  const demo = createDemoData(catalog);
+  const features = featuresFor(catalog);
+  const hero = catalog.home.hero;
+
+  return (
+    <>
+      <PageStructuredData locale={locale} logicalPath="/" catalog={catalog} />
+      <SiteHeader locale={locale} catalog={catalog} features={features} />
+      <section className="site-hero" id="top" aria-labelledby="hero-title">
+        <HeroSky />
+        <div className="hero-intro">
+          <h1 id="hero-title">{hero.title}</h1>
+          <p>{hero.description}</p>
+          <DownloadButton copy={catalog.download} variant="hero" />
+        </div>
+        <Hero demo={demo} copy={hero} />
+      </section>
+      <div className="content">
+        <AgentsSection demo={demo} catalog={catalog} locale={locale} />
+        <TrustSection demo={demo} catalog={catalog} locale={locale} />
+        {!BOTTEGA_HIDDEN_FEATURES.has("home-apps") && (
+          <AppsSection demo={demo} catalog={catalog} locale={locale} />
+        )}
+        <FaqSection catalog={catalog} />
+        <DownloadSection catalog={catalog} />
+        <SiteFooter locale={locale} logicalPath="/" catalog={catalog} />
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,258 @@
+/**
+ * [INPUT]: Has no dependencies; every color, font, and geometry value is self-contained
+ * [OUTPUT]: Provides shared colors, hero backdrop and veil, type stacks, page and figure geometry, and the reset.
+ * [POS]: Foundation of the stylesheet cascade; every later stylesheet consumes these tokens
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+/* ============================================================
+ * 0 · reset
+ * ============================================================ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+img {
+  max-width: 100%;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+/* ============================================================
+ * 1 · token
+ *
+ * 一套中性阶，两个地界：
+ *   --ground/--ink/--line…  是「网站」的纸——取值逐项来自产品
+ *                           packages/ui/src/styles/globals.css 的 shadcn
+ *                           中性阶（oklch → hex：1 0 0 → #FFFFFF，0.985 →
+ *                           #FAFAFA，0.97 → #F5F5F5，0.922 → #E5E5E5，
+ *                           0.556 → #737373，0.205 → #171717，0.145 → #0A0A0A）；
+ *   --app-*                 是「产品窗口」的中性色系，同一阶、同一组值。
+ * 页面压在 --secondary 那一档（#F5F5F5）上，卡片与产品窗口是 --background
+ * （#FFFFFF）：产品里侧栏与主区就是这样一深一浅地挨着，网站照搬这一层关系，
+ * 于是一扇白色产品窗落在页面上时是同一种材质，而不是压在一张米黄纸上。
+ * 线是 10% 的墨：白底上恰好等于产品的 --border #E5E5E5，页面上深一档。
+ * 唯一的彩色是 app 图标上那颗橙点（amber-700）：只给故事编号，别处不用。
+ * ============================================================ */
+:root,
+.artifact-website {
+  color-scheme: light;
+
+  --ground: #f5f5f5;
+  --ground-2: #ebebeb;
+  --surface: #ffffff;
+  --surface-2: #ffffff;
+  --card: #ffffff;
+
+  --ink: #0a0a0a;
+  --ink-2: #525252;
+  --ink-3: #737373;
+
+  --line: rgba(10, 10, 10, 0.1);
+  --line-2: rgba(10, 10, 10, 0.18);
+
+  /* 语义色只剩两族：emerald 是产品「Ready」与终端提示符那一档，
+     amber 是图标橙点的文字档——都不是装饰色。 */
+  --green: #047857;
+  --green-lit: #10b981;
+  --amber: #b45309;
+  --amber-lit: #d97706;
+  --accent: var(--amber);
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 18px 44px -18px rgba(0, 0, 0, 0.16);
+
+  --app-bg: #ffffff;
+  --app-sidebar: #fafafa;
+  --app-sidebar-selected: #efefef;
+  --app-border: #e5e5e5;
+  --app-fg: #0a0a0a;
+  --app-muted-fg: #737373;
+  --app-accent: #f5f5f5;
+  --app-primary: #171717;
+  --app-primary-fg: #fafafa;
+  /* 浮在壁纸上的产品面板共用这一道影：一圈发丝边把它从照片里切出来，
+     一道散开的环境影说明它是浮着的，不是印上去的。 */
+  --app-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.06),
+    0 44px 90px -30px rgba(0, 0, 0, 0.35);
+  /* Apps 页那枚 ready 徽标唯一的一处彩色，取自产品的
+     `bg-emerald-500/10 text-emerald-700`。它只归 ready 一档：
+     多给一档，颜色就不再是一句话，而是装饰。 */
+  --app-ok-bg: rgba(16, 185, 129, 0.1);
+  --app-ok-fg: #047857;
+  --app-info-fg: oklch(48.8% 0.243 264.376);
+  --app-input-fg: oklch(51.1% 0.262 276.966);
+
+  --wall: url("/hero-onboarding-light.webp");
+  --hero-veil: linear-gradient(
+    to bottom,
+    var(--ground),
+    color-mix(in srgb, var(--ground) 86%, transparent) 25%,
+    transparent 56%
+  );
+  --hero-background: var(--hero-veil), var(--ground-2) var(--wall) center / cover no-repeat;
+
+  /* ── 两只带 GUI 的 App 自带的纸面 ──────────────────────────────
+   * Design Canvas 是暖中性的工作台，Fitness Log 是一本训练手册，取值各自
+   * 逐项抄自它们自己的 gui/styles.css。它们不跟产品的中性灰走，也不跟
+   * 营销页的暖纸走——四只 App 长得都不一样，正是这一节唯一的证据，
+   * 把它们的纸统一成一种色，这句话当场作废。
+   * ────────────────────────────────────────────────────── */
+  --dc-paper: #e9e8e2;
+  --dc-chrome: #f7f6f2;
+  --dc-panel: #ffffff;
+  --dc-recessed: #eeede7;
+  --dc-ink: #1e1f1b;
+  --dc-muted: #67685f;
+  --dc-disabled: #9b9c94;
+  --dc-line: rgba(30, 31, 27, 0.12);
+  --dc-accent: #c94f2f;
+  --dc-accent-ink: #fffaf7;
+  --dc-warning: #8b5b13;
+
+  --fl-bg: oklch(96.5% 0.014 84);
+  --fl-panel: oklch(99.2% 0.006 84);
+  --fl-ink: oklch(24% 0.022 60);
+  --fl-muted: oklch(51% 0.024 64);
+  --fl-dim: oklch(62% 0.022 66);
+  --fl-line: oklch(86% 0.02 78);
+  --fl-rule: oklch(32% 0.022 62);
+  --fl-accent: oklch(56% 0.19 27);
+  --fl-neutral: oklch(88% 0.012 74);
+  --fl-figure: oklch(95% 0.008 78);
+  --fl-figure-line: oklch(70% 0.02 72);
+  --fl-zone-line: oklch(62% 0.02 70);
+  /* 热度四档。深浅两档各自单调：浅色档「越练越深」，深色档「越练越亮」——
+     直接把浅色那套搬到深色底上，热度就反着读了。 */
+  --h1c: oklch(86% 0.07 35);
+  --h2c: oklch(75% 0.12 32);
+  --h3c: oklch(65% 0.17 29);
+  --h4c: oklch(54% 0.21 26);
+
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Helvetica Neue", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --font-serif:
+    ui-serif, "Iowan Old Style", Charter, "Songti SC", "Source Han Serif SC", "Noto Serif SC",
+    SimSun, Georgia, serif;
+
+  /* ── 手写：批注用的那一支 ────────────────────────────────────────
+   * 拉丁走本地 Caveat（见 components/site-document.tsx），
+   * 中文没有自托管的手写体——CJK 字重整本下发要几十兆，为一页图上的四句
+   * 批注付这个代价不划算，所以交给本机：翩翩体/手札体/行楷/楷体依次退。
+   * 一台机器上退到楷体仍读得出「这是写上去的」，而不是「排上去的」——
+   * 这是这条 stack 唯一要守住的事。
+   * ────────────────────────────────────────────────────────── */
+  --font-hand:
+    var(--font-caveat, ui-rounded), "Hanzipen SC", "HanziPen SC", "Hannotate SC", "Xingkai SC",
+    STXingkai, "Kaiti SC", KaiTi, STKaiti, cursive;
+
+  --site-header-height: 52px;
+  --site-control-radius: 8px;
+  --site-max: 1280px;
+  --site-margin: clamp(4px, 1.5%, 16px);
+  --edge: clamp(12px, 2vw, 24px);
+  /* Full product surfaces use the shared inset. Close-up reels set their own framing. */
+  --figure-w: 580px;
+  --figure-h: 360px;
+  --figure-inset-x: 26px;
+  --figure-inset-y: 24px;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --ground: #0a0a0a;
+  --ground-2: #1f1f1f;
+  --surface: #171717;
+  --surface-2: #171717;
+  --card: #171717;
+
+  --ink: #fafafa;
+  --ink-2: #a3a3a3;
+  --ink-3: #737373;
+
+  --line: rgba(255, 255, 255, 0.1);
+  --line-2: rgba(255, 255, 255, 0.2);
+
+  --green: #34d399;
+  --green-lit: #34d399;
+  --amber: #fbbf24;
+  --amber-lit: #fbbf24;
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 24px 60px -20px rgba(0, 0, 0, 0.7);
+
+  --app-bg: #0a0a0a;
+  --app-sidebar: #171717;
+  --app-sidebar-selected: #2e2e2e;
+  --app-border: rgba(255, 255, 255, 0.1);
+  --app-fg: #fafafa;
+  --app-muted-fg: #a3a3a3;
+  --app-accent: #262626;
+  --app-primary: #e5e5e5;
+  --app-primary-fg: #171717;
+  --app-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.1), 0 2px 6px rgba(0, 0, 0, 0.4),
+    0 44px 90px -30px rgba(0, 0, 0, 0.8);
+  /* 深色下 emerald-700 落在 #0a0a0a 上读不出来：底色留在同一档，
+     字换成 emerald-400。 */
+  --app-ok-bg: rgba(16, 185, 129, 0.16);
+  --app-ok-fg: #34d399;
+  --app-info-fg: oklch(70.7% 0.165 254.624);
+  --app-input-fg: oklch(78.5% 0.115 274.713);
+
+  --wall: url("/hero-onboarding-dark.webp");
+
+  --dc-paper: #11120f;
+  --dc-chrome: #1b1c18;
+  --dc-panel: #242520;
+  --dc-recessed: #2a2b25;
+  --dc-ink: #f4f2ea;
+  --dc-muted: #aaaba1;
+  --dc-disabled: #707168;
+  --dc-line: #383a33;
+  --dc-accent: #ff8867;
+  --dc-accent-ink: #fffaf7;
+  --dc-warning: #f2bd63;
+
+  --fl-bg: oklch(18% 0.018 65);
+  --fl-panel: oklch(22.5% 0.018 65);
+  --fl-ink: oklch(94% 0.01 75);
+  --fl-muted: oklch(72% 0.02 70);
+  --fl-dim: oklch(60% 0.02 68);
+  --fl-line: oklch(34% 0.025 65);
+  --fl-rule: oklch(58% 0.025 65);
+  --fl-accent: oklch(70% 0.17 40);
+  --fl-neutral: oklch(32% 0.018 65);
+  --fl-figure: oklch(26% 0.014 65);
+  --fl-figure-line: oklch(43% 0.02 65);
+  --fl-zone-line: oklch(52% 0.022 65);
+  --h1c: oklch(40% 0.06 34);
+  --h2c: oklch(52% 0.11 32);
+  --h3c: oklch(65% 0.16 30);
+  --h4c: oklch(78% 0.19 40);
+}

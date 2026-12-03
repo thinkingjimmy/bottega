@@ -1,0 +1,541 @@
+/**
+ * [INPUT]: Uses the product window, Canvas editor, transcript, and Composer styles from ../hero/, the --app-* tokens, and the editor screenshots.
+ * [OUTPUT]: Lays out the sidebar-less window and the Canvas, Device, Browser, editor, and Base panels of the Build apps and Docs & data stories.
+ * [POS]: Home-only presentation for components/home/stories/workspace/.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+.ws-story .cases {
+  margin-block-start: 24px;
+}
+/* Side by side the Agents table stacks the cases (stories.css); stacked rows keep three across. */
+@media (max-width: 1300px) {
+  .ws-story .cases:has(> li:nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.artifact-credit {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+.artifact-credit:hover {
+  color: var(--ink-2);
+}
+
+/* ── The window ────────────────────────────────────────────────────
+ * One desktop layout, 1000 wide, zoomed to the card by StoryWindow; 540 tall unless the card sets its height.
+ * Zoom rather than transform so the card measures the drawn size.
+ * ──────────────────────────────────────────────────────────────── */
+.ws-story .figure-card--flow {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ws-fit {
+  width: 100%;
+  min-width: 0;
+  user-select: none;
+  pointer-events: none;
+}
+.ws-window {
+  width: 1000px;
+  height: var(--ws-height, 540px);
+  zoom: var(--ws-zoom, 0.716);
+}
+/* In the Agents table the copy column sets the card's height: the window fills the card inside
+   the figure inset, centred when the card is wider than the window it can draw. */
+.stories--table .ws-story .figure-card--flow > .ws-fit {
+  position: absolute;
+  inset: var(--figure-inset-y) var(--figure-inset-x);
+  display: flex;
+  justify-content: center;
+  width: auto;
+}
+.ws-workspace {
+  margin: var(--workspace-inset);
+}
+.ws-main {
+  flex: 0 0 372px;
+  border-inline-end: 1px solid var(--app-border);
+}
+.ws-traffic {
+  display: flex;
+  flex: none;
+  gap: 7px;
+  margin-inline-end: 14px;
+}
+.ws-traffic i {
+  display: block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+.ws-panel {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--app-bg);
+}
+
+/* ── Canvas ──────────────────────────────────────────────────────── */
+.ws-canvas {
+  margin: 5px;
+}
+.ws-boards {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-inline-start: 26px;
+}
+.ws-board {
+  width: 118px;
+  margin: 0;
+}
+.ws-board figcaption {
+  margin-block-end: 5px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--app-muted-fg);
+}
+.ws-board img {
+  display: block;
+  width: 100%;
+  height: auto;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.08),
+    0 2px 6px rgba(0, 0, 0, 0.06);
+}
+.ws-board[data-selected="true"] img {
+  outline: 1px solid var(--app-info-fg);
+  outline-offset: 3px;
+}
+.ws-comment {
+  position: absolute;
+  top: 30%;
+  left: 392px;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.ws-comment-pin {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50% 50% 50% 4px;
+  background: #7c3aed;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow:
+    0 0 0 2px var(--app-bg),
+    0 4px 10px rgba(0, 0, 0, 0.2);
+}
+.ws-comment-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 168px;
+  padding: 9px 11px 10px;
+  border-radius: 10px;
+  background: var(--app-bg);
+  box-shadow:
+    0 0 0 1px var(--app-border),
+    0 12px 28px -10px rgba(0, 0, 0, 0.3);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--app-fg);
+}
+.ws-comment-card strong {
+  font-size: 11px;
+  font-weight: 600;
+}
+.ws-comment-send {
+  align-self: flex-end;
+  margin-top: 5px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: var(--app-primary);
+  color: var(--app-primary-fg);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+/* ── Device ──────────────────────────────────────────────────────────
+ * Front-facing and drawn, not modelled: a thick dark frame reads as "a phone"
+ * at this size without claiming to be a particular one.
+ * ──────────────────────────────────────────────────────────────── */
+.ws-device {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding-inline-end: 48px;
+  background: var(--app-sidebar);
+}
+.ws-phone {
+  position: relative;
+  width: 204px;
+  padding: 10px;
+  border-radius: 44px;
+  background: #1c1c1e;
+  box-shadow:
+    inset 0 0 0 1.5px #48484a,
+    0 0 0 1px rgba(0, 0, 0, 0.25),
+    0 24px 48px -18px rgba(0, 0, 0, 0.4);
+}
+.ws-phone img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 34px;
+}
+.ws-island {
+  position: absolute;
+  top: 19px;
+  left: 50%;
+  z-index: 1;
+  width: 60px;
+  height: 17px;
+  border-radius: 10px;
+  background: #000;
+  translate: -50% 0;
+}
+.ws-rail {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px;
+  border: 1px solid color-mix(in srgb, var(--app-border) 50%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--app-bg) 80%, transparent);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  translate: 0 -50%;
+}
+.ws-rail-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ws-rail-group:not([data-first]) {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--app-border);
+}
+.ws-rail-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  color: var(--app-muted-fg);
+}
+.ws-rail-btn[data-on] {
+  background: var(--app-accent);
+  color: var(--app-fg);
+}
+.ws-device-name {
+  position: absolute;
+  right: 52px;
+  bottom: 12px;
+  left: 0;
+  font-size: 12px;
+  text-align: center;
+  color: var(--app-muted-fg);
+}
+
+/* ── Browser ─────────────────────────────────────────────────────── */
+.ws-browser {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.ws-chrome {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  height: 42px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--app-border);
+}
+.ws-icon-btn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  color: var(--app-muted-fg);
+}
+.ws-icon-btn[data-dim] {
+  opacity: 0.4;
+}
+.ws-icon-btn[data-on] {
+  background: var(--app-accent);
+  color: var(--app-info-fg);
+}
+.ws-url {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 28px;
+  margin: 0 6px;
+  padding: 0 10px;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--app-fg);
+}
+.ws-url > svg {
+  margin-inline-start: auto;
+  color: var(--app-muted-fg);
+}
+.ws-favicon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: #1f3a2c;
+}
+/* The page under review is the user's own site, so it keeps its own colours in both themes. */
+.ws-site {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  isolation: isolate;
+  background: #f4ecd8;
+  color: #1f3a2c;
+}
+.ws-site-nav {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 18px 28px;
+  font-size: 13px;
+}
+.ws-site-nav b {
+  margin-inline-end: auto;
+  font-size: 14px;
+}
+.ws-site-nav span {
+  opacity: 0.75;
+}
+.ws-site-art {
+  position: absolute;
+  top: 90px;
+  right: -90px;
+  z-index: 0;
+  width: 400px;
+  height: 400px;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle at 62% 62%, #9cc08c 0 9px, #85ad75 9px 10.5px);
+}
+.ws-site-copy {
+  position: relative;
+  z-index: 1;
+  width: 330px;
+  padding: 46px 28px 0;
+}
+.ws-site-copy h4 {
+  margin: 0;
+  font-size: 48px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+.ws-site-copy p {
+  width: 290px;
+  margin: 14px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #3c4b40;
+}
+.ws-site-cta {
+  position: relative;
+  display: inline-block;
+  margin-top: 34px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: #3b5a45;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  outline: 2px solid var(--app-info-fg);
+  outline-offset: 4px;
+}
+.ws-pick-tag {
+  position: absolute;
+  top: -30px;
+  left: -6px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--app-info-fg);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+/* The annotation tools float above everything on the page, as the product's overlay does. */
+.ws-pick-tools,
+.ws-pick-editor {
+  position: absolute;
+  z-index: 10;
+  background: #fff;
+  color: #0a0a0a;
+}
+.ws-pick-tools {
+  top: 12px;
+  left: 50%;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.08),
+    0 6px 16px -6px rgba(0, 0, 0, 0.25);
+  font-size: 12.5px;
+  color: #525252;
+  translate: -50% 0;
+}
+.ws-pick-tools span {
+  padding: 5px 10px;
+  border-radius: 7px;
+}
+.ws-pick-tools span[data-on] {
+  background: #f0f0f0;
+  color: #0a0a0a;
+  font-weight: 500;
+}
+.ws-pick-editor {
+  top: 352px;
+  left: 28px;
+  display: flex;
+  flex-direction: column;
+  width: 300px;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.08),
+    0 16px 36px -12px rgba(0, 0, 0, 0.35);
+}
+.ws-pick-editor p {
+  margin: 0;
+  padding: 12px 26px 8px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.ws-pick-drag {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  font-size: 12px;
+  color: #a3a3a3;
+}
+.ws-pick-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 0 8px 8px;
+}
+.ws-pick-row .ws-icon-btn {
+  color: #737373;
+}
+.ws-pick-attach {
+  padding: 5px 12px;
+  border-radius: 7px;
+  background: #171717;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* ── Docs, Slides, Sheets: the managed editors' own screenshots ───── */
+/* The capture fits the panel's width from the top; when the panel is taller than the capture,
+   the editor's own bottom edge colours continue below it (Slides: filmstrip, then canvas). */
+.ws-shot {
+  --ws-shot-ground-light: linear-gradient(var(--app-bg), var(--app-bg));
+  --ws-shot-ground-dark: linear-gradient(var(--app-bg), var(--app-bg));
+
+  flex: 1;
+  background-color: var(--app-bg);
+  background-image: var(--ws-shot-light), var(--ws-shot-ground-light);
+  background-position:
+    50% 0,
+    0 0;
+  background-size:
+    100% auto,
+    100% 100%;
+  background-repeat: no-repeat;
+}
+[data-theme="dark"] .ws-shot {
+  background-image: var(--ws-shot-dark), var(--ws-shot-ground-dark);
+}
+.ws-shot[data-shot="docs"] {
+  --ws-shot-ground-light: linear-gradient(#fff, #fff);
+  --ws-shot-ground-dark: linear-gradient(#0b0b0b, #0b0b0b);
+}
+.ws-shot[data-shot="sheets"] {
+  --ws-shot-ground-light: linear-gradient(#f9f9f7, #f9f9f7);
+  --ws-shot-ground-dark: linear-gradient(#1f1f1e, #1f1f1e);
+}
+.ws-shot[data-shot="slides"] {
+  --ws-shot-ground-light: linear-gradient(
+    to right,
+    #fff 26.53%,
+    #e6e6e6 26.53% 26.67%,
+    #ebebeb 26.67%
+  );
+  --ws-shot-ground-dark: linear-gradient(
+    to right,
+    #1f1f1f 26.53%,
+    #353535 26.53% 26.67%,
+    #141414 26.67%
+  );
+}
+
+/* ── Base ────────────────────────────────────────────────────────── */
+.ws-panel > .vw {
+  flex: 1;
+  border-radius: 0;
+}
+
+@media (max-width: 640px) {
+  .ws-story .story {
+    gap: 24px;
+  }
+  .ws-story .figure-card {
+    min-height: 0;
+  }
+  .ws-story .cases,
+  .ws-story .cases:has(> li:nth-child(3):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ws-story .cases button {
+    min-height: 44px;
+    justify-content: center;
+    padding: 10px 10px 13px;
+  }
+  .ws-story .cases-head {
+    gap: 6px;
+    font-size: 14px;
+  }
+  .ws-story .cases button[aria-pressed="true"]::after {
+    inset-inline: 10px;
+    bottom: 6px;
+  }
+}

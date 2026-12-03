@@ -1,0 +1,21 @@
+/**
+ * [INPUT]: Provider model option descriptors and the shared reasoning option rules.
+ * [OUTPUT]: The options with dedicated reasoning and speed controls.
+ * [POS]: Shared by the composer model trigger, reasoning panel, and footer.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import { isReasoningControl, isReasoningSelect } from "@t3tools/client-runtime/model-traits";
+import type { ProviderOptionDescriptor } from "@t3tools/contracts";
+
+export function getModelPickerControls(descriptors: ReadonlyArray<ProviderOptionDescriptor>) {
+  const speed =
+    descriptors.find((option) => option.type === "select" && option.id === "serviceTier") ??
+    descriptors.find((option) => option.type === "boolean" && option.id === "fastMode");
+  const reasoning =
+    descriptors.find((option) => option !== speed && isReasoningSelect(option)) ??
+    descriptors.find(
+      (option) => option !== speed && option.type === "boolean" && isReasoningControl(option),
+    );
+  return { speed, reasoning };
+}

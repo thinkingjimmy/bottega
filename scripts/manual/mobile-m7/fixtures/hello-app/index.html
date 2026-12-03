@@ -1,0 +1,121 @@
+<!doctype html>
+<!--
+[INPUT]: The host-injected tokens, SDK, and UI SDK.
+[OUTPUT]: A small ledger with an entry form and a paginated list.
+[POS]: The published document of the Hello Ledger acceptance fixture.
+[PROTOCOL]: Update this header when making changes.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hello Ledger</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font: var(--text-md)/1.5 var(--font-sans);
+      }
+      main {
+        max-inline-size: 38rem;
+        margin-inline: auto;
+        padding: clamp(1rem, 6vw, 2.5rem);
+      }
+      h1 {
+        margin: 0 0 var(--space-2);
+        font-size: var(--text-xl);
+      }
+      form {
+        margin-block: var(--space-4);
+      }
+      form > div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+      }
+      label {
+        display: block;
+        margin-block-end: var(--space-1);
+        font-size: var(--text-sm);
+      }
+      input,
+      button {
+        min-block-size: 2.5rem;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        font: inherit;
+      }
+      input {
+        min-inline-size: 0;
+        flex: 1 1 9rem;
+        padding-inline: var(--space-3);
+        background: var(--bg-elevated);
+        color: var(--fg);
+      }
+      button {
+        padding-inline: var(--space-3);
+        background: var(--bg-elevated);
+        color: var(--fg);
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      button[type="submit"] {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: var(--accent-fg);
+      }
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      ul {
+        padding: 0;
+        margin-block: var(--space-2) var(--space-4);
+        list-style: none;
+      }
+      li {
+        border-block-end: 1px solid var(--border);
+        padding-block: var(--space-2);
+        overflow-wrap: anywhere;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2);
+        color: var(--fg-muted);
+        font-size: var(--text-sm);
+      }
+      #error {
+        color: var(--danger);
+      }
+    </style>
+    <script defer crossorigin="anonymous" src="./app.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Hello Ledger</h1>
+      <form>
+        <label for="entry">Entry</label>
+        <div>
+          <input id="entry" name="entry" required maxlength="120" />
+          <button type="submit" disabled>Add entry</button>
+        </div>
+      </form>
+      <p id="error" role="alert" hidden></p>
+      <ul aria-label="Entries"></ul>
+      <nav aria-label="Entry pages">
+        <button id="previous" type="button" disabled>Previous</button>
+        <span id="page" aria-live="polite"></span>
+        <button id="next" type="button" disabled>Next</button>
+      </nav>
+    </main>
+  </body>
+</html>

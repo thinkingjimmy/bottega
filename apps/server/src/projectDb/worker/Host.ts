@@ -1,0 +1,267 @@
+/**
+ * [INPUT]: The Connection, Migrator, and SqlPolicy factories, and the Node built-ins the subprocess loads.
+ * [OUTPUT]: workerSource and runConnectionWorker for the project database subprocess, plus its IPC messages.
+ * [POS]: The entry of the database subprocess. It serves one project's connection to ConnectionWorker.ts.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+// @effect-diagnostics nodeBuiltinImport:off -- The subprocess has no Effect runtime and loads the Node built-ins itself.
+import type * as NodeCrypto from "node:crypto";
+import type * as NodeFS from "node:fs";
+import type * as NodePath from "node:path";
+import type * as NodeSqlite from "node:sqlite";
+import type * as NodeTimersPromises from "node:timers/promises";
+import * as NodeModule from "node:module";
+import type {
+  ProjectDbErrorCode,
+  ProjectDbMigrationMetadata,
+  ProjectDbQueryResult,
+  ProjectDbTablesResult,
+} from "@t3tools/contracts";
+import {
+  makeConnection,
+  type BaseCatalog,
+  type Connection,
+  type ExecInput,
+  type ExecResult,
+  type QueryInput,
+} from "./Connection.ts";
+import { makeMigrator, type CommittedMigration, type MigrationInput } from "./Migrator.ts";
+import { makeSqlPolicy, nameKey } from "./SqlPolicy.ts";
+
+export interface Failures {
+  readonly fail: (code: ProjectDbErrorCode, message: string) => Error;
+  readonly codeOf: (cause: unknown) => ProjectDbErrorCode | undefined;
+}
+
+export interface Cancellation {
+  readonly commit: (database: NodeSqlite.DatabaseSync, final: boolean) => Promise<void>;
+}
+
+export interface Files {
+  readonly statIfPresent: (path: string) => NodeFS.Stats | undefined;
+  readonly ensureDirectory: (path: string) => void;
+}
+
+export interface Operations {
+  readonly open: {
+    readonly input: string | { readonly directory: string; readonly empty: boolean };
+    readonly output: null;
+  };
+  readonly check: { readonly input: null; readonly output: null };
+  readonly query: { readonly input: QueryInput; readonly output: ProjectDbQueryResult };
+  readonly exec: { readonly input: ExecInput; readonly output: ExecResult };
+  readonly catalog: {
+    readonly input: number;
+    readonly output: BaseCatalog;
+  };
+  readonly tables: { readonly input: null; readonly output: ProjectDbTablesResult };
+  readonly migrate: {
+    readonly input: { readonly migration: MigrationInput; readonly expectedTable?: string };
+    readonly output: CommittedMigration;
+  };
+}
+
+type Request = {
+  readonly [Op in keyof Operations]: { readonly op: Op; readonly input: Operations[Op]["input"] };
+}[keyof Operations];
+
+export type ToWorker =
+  | Request
+  | { readonly decoded: ProjectDbMigrationMetadata | null }
+  | { readonly commit: true };
+
+export type FromWorker =
+  | { readonly type: "done"; readonly value: unknown }
+  | { readonly type: "failed"; readonly code: ProjectDbErrorCode; readonly message: string }
+  | { readonly type: "recovered"; readonly migration: CommittedMigration }
+  | { readonly type: "decode"; readonly raw: unknown }
+  | { readonly type: "commit"; readonly final: boolean }
+  | { readonly type: "commitFinished" };
+
+interface Parts {
+  readonly nameKey: typeof nameKey;
+  readonly makeSqlPolicy: typeof makeSqlPolicy;
+  readonly makeConnection: typeof makeConnection;
+  readonly makeMigrator: typeof makeMigrator;
+}
+
+// workerSource holds this function as source text. Use only its parameters and globals.
+function serve(require: NodeJS.Require, parts: Parts): void {
+  const crypto = require("node:crypto") as typeof NodeCrypto;
+  const fs = require("node:fs") as typeof NodeFS;
+  const path = require("node:path") as typeof NodePath;
+  const sqlite = require("node:sqlite") as typeof NodeSqlite;
+  const timers = require("node:timers/promises") as typeof NodeTimersPromises;
+  if (!process.send) return;
+  process.on("disconnect", () => process.exit(0));
+  const post = (message: FromWorker) => process.send?.(message);
+
+  const codes = new WeakMap<Error, ProjectDbErrorCode>();
+  const failures: Failures = {
+    fail(code, message) {
+      const error = new Error(message);
+      codes.set(error, code);
+      return error;
+    },
+    codeOf: (cause) => (cause instanceof Error ? codes.get(cause) : undefined),
+  };
+  let approveCommit: (() => void) | undefined;
+  const cancellation: Cancellation = {
+    async commit(database, final) {
+      await new Promise<void>((resolve) => {
+        approveCommit = resolve;
+        post({ type: "commit", final });
+      });
+      try {
+        database.exec("COMMIT");
+      } finally {
+        post({ type: "commitFinished" });
+      }
+    },
+  };
+  const files: Files = {
+    statIfPresent: (target) => fs.lstatSync(target, { throwIfNoEntry: false }),
+    ensureDirectory(target) {
+      try {
+        fs.mkdirSync(target, { mode: 0o700 });
+      } catch (cause) {
+        if (!files.statIfPresent(target)?.isDirectory()) throw cause;
+      }
+    },
+  };
+
+  let decoded: ((metadata: ProjectDbMigrationMetadata | null) => void) | undefined;
+  const decodeMetadata = (raw: unknown) =>
+    new Promise<ProjectDbMigrationMetadata>((resolve, reject) => {
+      decoded = (metadata) =>
+        metadata === null ? reject(new Error("The metadata is invalid.")) : resolve(metadata);
+      post({ type: "decode", raw });
+    });
+
+  const policy = parts.makeSqlPolicy({
+    nameKey: parts.nameKey,
+    sqlite,
+    sleep: timers.setTimeout,
+    failures,
+    cancellation,
+  });
+  const { open } = parts.makeConnection({
+    path,
+    sqlite,
+    policy,
+    files,
+    failures,
+    newConnectionId: crypto.randomUUID,
+  });
+  const migrator = parts.makeMigrator({
+    crypto,
+    fs,
+    path,
+    sqlite,
+    policy,
+    files,
+    failures,
+    cancellation,
+    decodeMetadata,
+  });
+  let connection: Connection | undefined;
+
+  const run = async (request: Request): Promise<unknown> => {
+    if (request.op === "open") {
+      const input = request.input;
+      const opened =
+        typeof input === "string" ? await open(input) : await open(input.directory, input);
+      try {
+        if (!opened.check) await migrator.recover(opened);
+        opened.assertPresent();
+      } catch (cause) {
+        opened.close();
+        throw cause;
+      }
+      connection = opened;
+      return null;
+    }
+    const active = connection;
+    if (active === undefined) throw failures.fail("db_error", "The database is not open.");
+    active.assertPresent();
+    switch (request.op) {
+      case "check":
+        return null;
+      case "query":
+        return active.query(request.input);
+      case "exec":
+        return active.exec(request.input);
+      case "catalog":
+        return active.catalog(request.input);
+      case "tables":
+        return active.tables();
+      case "migrate": {
+        if (active.check) {
+          const committed = await migrator.migrateCheck(active, request.input.migration);
+          active.recordWrites(committed.tables);
+          return committed;
+        }
+        const committed = await migrator.migrate(
+          active,
+          request.input.migration,
+          request.input.expectedTable,
+          (migration) => {
+            active.recordWrites(migration.tables);
+            post({ type: "recovered", migration });
+          },
+        );
+        active.recordWrites(committed.tables);
+        return committed;
+      }
+    }
+  };
+
+  process.on("message", (message: ToWorker) => {
+    if ("commit" in message) {
+      approveCommit?.();
+      approveCommit = undefined;
+      return;
+    }
+    if ("decoded" in message) {
+      decoded?.(message.decoded);
+      decoded = undefined;
+      return;
+    }
+    void run(message).then(
+      (value) => post({ type: "done", value }),
+      (cause: unknown) => {
+        const code = failures.codeOf(cause);
+        if (code !== undefined && cause instanceof Error) {
+          post({ type: "failed", code, message: cause.message });
+          return;
+        }
+        post({
+          type: "failed",
+          code: "db_error",
+          message:
+            cause instanceof Error && "errcode" in cause && typeof cause.errcode === "number"
+              ? cause.message.slice(0, 500)
+              : "The project database files could not be accessed.",
+        });
+      },
+    );
+  });
+}
+
+export function runConnectionWorker(): void {
+  serve(NodeModule.createRequire(import.meta.url), {
+    nameKey,
+    makeSqlPolicy,
+    makeConnection,
+    makeMigrator,
+  });
+}
+
+export const workerSource = `"use strict";
+(${serve.toString()})(require, {
+  nameKey: ${nameKey.toString()},
+  makeSqlPolicy: ${makeSqlPolicy.toString()},
+  makeConnection: ${makeConnection.toString()},
+  makeMigrator: ${makeMigrator.toString()},
+});`;

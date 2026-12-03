@@ -1,0 +1,25 @@
+/**
+ * [INPUT]: Bottega design tokens and the shared editor's Tailwind utilities.
+ * [OUTPUT]: The offline WebView theme and native viewport reset.
+ * [POS]: Mobile stylesheet bundled without the Web shell.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+@import "tailwindcss" source(none);
+@import "@t3tools/shared/bottega/tokens.css";
+@source "../editor";
+@source "../ui";
+html,
+body,
+#sketch {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: var(--bottega-bg-subtle);
+}
+dialog:has([data-sketch-panel])::backdrop {
+  background: var(--bottega-bg-subtle);
+}
+
+dialog:has([data-sketch-panel]) {
+  box-shadow: none;
+}

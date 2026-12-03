@@ -1,0 +1,15 @@
+# [INPUT]: The paths of the files that Cloudflare serves from the static export without the Worker
+# [OUTPUT]: A one-year immutable cache lifetime for hashed build files and versioned fonts, and cross-origin access to fonts
+# [POS]: Response headers for directly served files; wrangler.jsonc sends files past worker.ts, so the Worker cannot set them
+# [PROTOCOL]: Update this header when making changes.
+
+# A file under /_next/static has a content hash in its name, and a font has a version in its name,
+# so the browser keeps each one without asking again.
+# A rule also applies to a 404. A browser that asks for a new file in the few seconds while a
+# deployment spreads can keep that 404 until the file name changes.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/fonts/*.woff2
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=31536000, immutable

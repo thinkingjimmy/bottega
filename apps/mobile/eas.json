@@ -1,0 +1,96 @@
+{
+  "cli": {
+    "version": ">= 18.4.0",
+    "appVersionSource": "remote",
+    "promptToConfigurePushNotifications": false
+  },
+  "build": {
+    "toolchain": {
+      "node": "26.13.1",
+      "pnpm": "12.14.0"
+    },
+    "development": {
+      "extends": "toolchain",
+      "env": {
+        "APP_VARIANT": "development",
+        "NODE_OPTIONS": "--max-old-space-size=4096"
+      },
+      "channel": "development",
+      "developmentClient": true,
+      "distribution": "internal",
+      "ios": {
+        "image": "macos-tahoe-26.6-xcode-27.1"
+      }
+    },
+    "development-simulator": {
+      "extends": "development",
+      "ios": {
+        "simulator": true,
+        "image": "macos-tahoe-26.6-xcode-27.1"
+      }
+    },
+    "preview": {
+      "extends": "toolchain",
+      "env": {
+        "APP_VARIANT": "preview",
+        "NODE_OPTIONS": "--max-old-space-size=4096"
+      },
+      "channel": "preview",
+      "environment": "preview",
+      "distribution": "internal",
+      "ios": {
+        "image": "macos-tahoe-26.6-xcode-27.1"
+      }
+    },
+    "preview:dev": {
+      "extends": "toolchain",
+      "env": {
+        "APP_VARIANT": "preview",
+        "NODE_OPTIONS": "--max-old-space-size=4096"
+      },
+      "channel": "preview",
+      "environment": "preview",
+      "developmentClient": true,
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "ios": {
+        "image": "macos-tahoe-26.6-xcode-27.1"
+      }
+    },
+    "testflight": {
+      "extends": "production"
+    },
+    "production": {
+      "extends": "toolchain",
+      "env": {
+        "APP_VARIANT": "production",
+        "NODE_OPTIONS": "--max-old-space-size=4096",
+        "ORG_GRADLE_PROJECT_reactNativeArchitectures": "armeabi-v7a,arm64-v8a"
+      },
+      "channel": "production",
+      "environment": "production",
+      "autoIncrement": true,
+      "android": {
+        "gradleCommand": ":app:bundleRelease -x lintVitalAnalyzeRelease -x lintVitalRelease"
+      },
+      "ios": {
+        "image": "macos-tahoe-26.6-xcode-27.1"
+      }
+    }
+  },
+  "submit": {
+    "testflight": {
+      "extends": "production"
+    },
+    "production": {
+      "ios": {
+        "ascAppId": "6838967669"
+      },
+      "android": {
+        "track": "internal"
+      }
+    }
+  }
+}

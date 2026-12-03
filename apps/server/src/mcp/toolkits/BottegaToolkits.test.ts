@@ -1,0 +1,194 @@
+/**
+ * [INPUT]: The production Base, Apps, and Open Artifact MCP registrations with isolated services.
+ * [OUTPUT]: Tests valid and rejected requests, caller scope, and structured tool results.
+ * [POS]: Tests for the Bottega MCP toolkits at the registration boundary.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import { expect, it } from "@effect/vitest";
+import {
+  BOTTEGA_APP_TOOLS as app,
+  BOTTEGA_BASE_TOOLS as base,
+  BOTTEGA_OPEN_ARTIFACT_TOOLS as artifact,
+  EnvironmentId,
+  ThreadId,
+} from "@t3tools/contracts";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import { McpSchema, McpServer } from "effect/ai";
+import { AppRegistry } from "../../apps/AppRegistry.ts";
+import { AppCheck } from "../../apps/check/AppCheck.ts";
+import { OpenArtifact } from "../../openArtifact/Adapter.ts";
+import { ThreadManagementService } from "../../orchestration-v2/ThreadManagementService.ts";
+import { ProjectDb } from "../../projectDb/ProjectDb.ts";
+import { layerInProcessMcpServer, toolkitRegistration } from "../McpHttpServer.ts";
+import { McpInvocationContext } from "../McpInvocationContext.ts";
+import { liveThreadShell } from "../McpToolAccess.testkit.ts";
+import * as AppHandlers from "./app/handlers.ts";
+import { AppToolkit } from "./app/tools.ts";
+import * as BaseHandlers from "./base/handlers.ts";
+import { BaseToolkit } from "./base/tools.ts";
+import * as ArtifactHandlers from "./openArtifact/handlers.ts";
+import { OpenArtifactToolkit } from "./openArtifact/tools.ts";
+
+const thread = liveThreadShell(ThreadId.make("bottega-tool-caller"));
+const plan = liveThreadShell(ThreadId.make("bottega-tool-plan"), { interactionMode: "plan" });
+const missing = liveThreadShell(ThreadId.make("bottega-tool-missing"));
+const client = McpSchema.McpServerClient.of({
+  clientId: 1,
+  protocolVersion: "2025-06-18",
+  clientCapabilities: {},
+  clientInfo: { name: "bottega-tool-test", version: "1" },
+  initializePayload: {
+    protocolVersion: "2025-06-18",
+    capabilities: {},
+    clientInfo: { name: "bottega-tool-test", version: "1" },
+  },
+  getClient: Effect.die("No transport is needed for an in-process MCP tool."),
+});
+
+const layer = Layer.mergeAll(
+  toolkitRegistration(BaseToolkit, BaseHandlers.layer),
+  toolkitRegistration(AppToolkit, AppHandlers.layer),
+  toolkitRegistration(OpenArtifactToolkit, ArtifactHandlers.layer),
+).pipe(
+  Layer.provideMerge(layerInProcessMcpServer),
+  Layer.provide(NodeCrypto.layer),
+  Layer.provide(
+    Layer.mergeAll(
+      Layer.mock(ThreadManagementService)({
+        getThreadShell: (id) =>
+          Effect.succeed([thread, plan].find((caller) => caller.id === id) ?? null),
+      }),
+      Layer.mock(ProjectDb)({
+        tables: () => Effect.succeed([]),
+        query: ({ projectId }) => Effect.succeed({ rows: [{ projectId }], hasMore: false }),
+        exec: () => Effect.succeed({ changes: 1, lastInsertRowid: 12 }),
+        createTable: () => Effect.succeed({ id: 4 }),
+        migrate: () => Effect.succeed({ id: 5, destructive: [{ table: "expenses" }] }),
+      }),
+      Layer.mock(AppRegistry)({
+        create: (projectId, input) => Effect.succeed({ path: `/${projectId}/${input.id}` }),
+        errors: () => Effect.succeed({ errors: [], recentCalls: [] }),
+        migrationWarnings: (_projectId, changes) =>
+          Effect.succeed(changes.map(({ table }) => `App uses ${table}`)),
+      }),
+      Layer.mock(AppCheck)({
+        check: () => Effect.succeed({ ok: true, findings: [], shots: [] }),
+        publish: (ref) =>
+          Effect.succeed({ ...ref, version: 2, url: "/apps/expenses", previousSnapshotId: null }),
+      }),
+      Layer.mock(OpenArtifact)({
+        call: (owner, tool) => Effect.succeed({ owner, tool }),
+      }),
+    ),
+  ),
+);
+
+const appRef = { id: "expenses" };
+const url = "open-artifact://artifact/art_0123456789";
+const cases = [
+  { name: base.listTables, valid: {}, result: { tables: [] }, invalid: {}, caller: missing },
+  {
+    name: base.query,
+    valid: { sql: "SELECT * FROM expenses" },
+    result: { rows: [{ projectId: thread.projectId }], hasMore: false },
+    invalid: { sql: "SELECT * FROM expenses", projectId: "other-project" },
+  },
+  {
+    name: base.exec,
+    valid: { sql: "INSERT INTO expenses (amount) VALUES (?)", params: [35] },
+    result: { changes: 1, lastInsertRowid: 12 },
+    invalid: { sql: "INSERT INTO expenses (amount) VALUES (35)" },
+    caller: plan,
+  },
+  {
+    name: base.createTable,
+    valid: { name: "expenses", description: "Expenses", sql: "CREATE TABLE expenses (amount INT)" },
+    result: { migrationId: 4 },
+    invalid: { name: "expenses", sql: "CREATE TABLE expenses (amount INT)" },
+  },
+  {
+    name: base.migrate,
+    valid: { name: "remove_expenses", sql: "DROP TABLE expenses" },
+    result: { migrationId: 5, warnings: ["App uses expenses"] },
+    invalid: { name: "Remove Expenses", sql: "DROP TABLE expenses" },
+  },
+  {
+    name: app.create,
+    valid: { ...appRef, name: "Expenses", description: "Track spending" },
+    result: { path: `/${thread.projectId}/expenses` },
+    invalid: { ...appRef, name: "Expenses" },
+  },
+  {
+    name: app.check,
+    valid: { ...appRef, steps: [{ do: "expect", selector: "h1" }] },
+    result: { ok: true, findings: [], shots: [] },
+    invalid: { ...appRef, steps: [{ do: "fill", selector: "input" }] },
+  },
+  {
+    name: app.publish,
+    valid: appRef,
+    result: { projectId: thread.projectId, appId: "expenses", version: 2, url: "/apps/expenses" },
+    invalid: appRef,
+    caller: plan,
+  },
+  {
+    name: app.errors,
+    valid: appRef,
+    result: { errors: [], recentCalls: [] },
+    invalid: { id: "not an app id" },
+  },
+  {
+    name: artifact.artifact,
+    valid: { action: "quickstart", type_url: "open-artifact://type/design" },
+    result: { owner: thread.id, tool: "Artifact" },
+    invalid: { action: "quickstart", type_url: "open-artifact://type/unknown" },
+  },
+  {
+    name: artifact.data,
+    valid: { action: "get", url, path: "table/record" },
+    result: { owner: thread.id, tool: "ArtifactData" },
+    invalid: { action: "get" },
+  },
+  {
+    name: artifact.comments,
+    valid: { action: "read", url },
+    result: { owner: thread.id, tool: "ArtifactComments" },
+    invalid: { action: "delete", url },
+  },
+];
+
+it.effect.each(cases)("$name validates input and returns a result for the calling thread", (test) =>
+  Effect.gen(function* () {
+    const server = yield* McpServer.McpServer;
+    const call = (args: Record<string, unknown>, caller = thread) =>
+      server.callTool({ name: test.name, arguments: args }).pipe(
+        Effect.provideService(McpSchema.McpServerClient, client),
+        Effect.provideService(McpInvocationContext, {
+          environmentId: EnvironmentId.make("bottega-tool-test"),
+          requestNamespace: "bottega-tool-test",
+          thread: {
+            threadId: caller.id,
+            providerSessionId: "bottega-tool-test",
+            providerInstanceId: caller.providerInstanceId,
+          },
+          client: undefined,
+          issuedAt: 0,
+          capabilities: new Set<never>(),
+        }),
+      );
+
+    const accepted = yield* call(test.valid);
+    expect(accepted.isError).not.toBe(true);
+    expect(accepted.structuredContent).toMatchObject(test.result);
+    if (test.caller) {
+      const rejected = yield* call(test.invalid, test.caller);
+      expect(rejected.isError).toBe(true);
+      expect(rejected.structuredContent).toBeUndefined();
+    } else {
+      expect(yield* call(test.invalid).pipe(Effect.flip)).toMatchObject({ _tag: "InvalidParams" });
+    }
+  }).pipe(Effect.provide(layer)),
+);

@@ -1,0 +1,143 @@
+"use client";
+
+/**
+ * [INPUT]: Uses the shared onboarding sky, browser observers, localized copy, and product windows.
+ * [OUTPUT]: Exports the animated background and interactive product preview of the homepage hero.
+ * [POS]: Owns the ambient sky and switches the showcase between Chat, Canvas Artifacts, and Apps.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import { useEffect, useRef, useState } from "react";
+import { D, Stroke } from "./icons";
+import { OnboardingSky } from "./onboarding-sky";
+import { AppStudioWindow } from "./window/product-apps";
+import { ProductPhone } from "./window/product-phone";
+import { ProductWindow } from "./window/product-window";
+import type { App, ArtifactBoard, DemoData, DemoSurface } from "@/lib/agents";
+import type { SiteCatalog } from "@/lib/i18n";
+
+// Let the Apps card's press cue finish before opening the App window.
+const APP_LEAD_OPEN = 1150;
+
+export function HeroSky() {
+  return <OnboardingSky appearance="auto" />;
+}
+
+export function Hero({ demo, copy }: { demo: DemoData; copy: SiteCatalog["home"]["hero"] }) {
+  const [surface, setSurface] = useState<DemoSurface>("chat");
+  const [board, setBoard] = useState<ArtifactBoard | null>(null);
+  const [openApp, setOpenApp] = useState<App | null>(null);
+  const [lead, setLead] = useState<"app" | "artifact" | null>(null);
+  const [run, setRun] = useState(0);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const artifactLead = lead === "artifact";
+
+  const show = (next: DemoSurface, nextBoard: ArtifactBoard | null = null) => {
+    setSurface(next);
+    if (next === "artifact") setBoard(nextBoard);
+    setOpenApp(null);
+    setLead(next === "app" ? "app" : null);
+    if (next === "app") setRun((at) => at + 1);
+  };
+
+  const showArtifact = () => {
+    if (surface === "artifact") return;
+    show("artifact");
+    setLead("artifact");
+  };
+
+  const openNow = (app: App) => {
+    setOpenApp(app);
+    setLead(null);
+  };
+
+  useEffect(() => {
+    if (lead === "artifact") {
+      const stage = stageRef.current;
+      const attachment = stage?.querySelector<HTMLButtonElement>(
+        ".win-main button.transcript-artifact",
+      );
+      if (!attachment) return;
+      let cancelled = false;
+      void Promise.allSettled(
+        attachment.getAnimations().map((animation) => animation.finished),
+      ).then(() => {
+        if (!cancelled && stage?.dataset.artifactPhase === "intro") attachment.click();
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+    if (lead !== "app") return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = setTimeout(
+      () => {
+        setOpenApp(demo.galleryApps[0]);
+        setLead(null);
+      },
+      reduce ? 0 : APP_LEAD_OPEN,
+    );
+    return () => clearTimeout(timer);
+  }, [demo.galleryApps, lead, run]);
+
+  return (
+    <div className="scene">
+      <div
+        className="scene-body"
+        ref={stageRef}
+        data-surface={surface}
+        data-artifact-phase={surface === "artifact" ? (artifactLead ? "intro" : "open") : undefined}
+      >
+        <ProductWindow
+          surface={surface}
+          board={board}
+          artifactLead={artifactLead}
+          onSurface={show}
+          renderMirror={(chat) => <ProductPhone chat={chat} demo={demo} time={copy.phoneTime} />}
+          onOpenApp={openNow}
+          appOpen={openApp !== null}
+          appLead={lead === "app"}
+          demo={demo}
+        />
+        {surface === "app" && openApp ? (
+          <AppStudioWindow
+            demo={demo}
+            app={openApp}
+            onClose={() => setOpenApp(null)}
+            key={`${run}:${openApp.id}`}
+          />
+        ) : null}
+      </div>
+
+      <div className="chip-bar">
+        <button
+          type="button"
+          className="chip"
+          onClick={() => show("chat")}
+          aria-pressed={surface === "chat"}
+        >
+          <Stroke d={D.message} size={15} />
+          <span>{copy.chatChip}</span>
+        </button>
+        <button
+          type="button"
+          className="chip"
+          onClick={showArtifact}
+          aria-pressed={surface === "artifact"}
+        >
+          <Stroke d={D.layoutTemplate} size={15} />
+          <span>{copy.artifactChip}</span>
+        </button>
+        <button
+          type="button"
+          className="chip"
+          onClick={() => show("app")}
+          aria-pressed={surface === "app"}
+        >
+          <Stroke d={D.grid} size={15} />
+          <span>{copy.appChip}</span>
+        </button>
+      </div>
+    </div>
+  );
+}

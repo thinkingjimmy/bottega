@@ -1,0 +1,27 @@
+// [INPUT]: The static export in out/ (with its _headers file) and worker.ts
+// [OUTPUT]: The bottega-website Cloudflare Worker on getbottega.app and www.getbottega.app
+// [POS]: Production hosting for the website; .github/workflows/website.yml deploys it
+// [PROTOCOL]: Update this header when making changes.
+{
+  "name": "bottega-website",
+  "main": "worker.ts",
+  "compatibility_date": "2025-10-11",
+  // Only the canonical domain serves pages, so no duplicate host can be indexed.
+  "workers_dev": false,
+  "preview_urls": false,
+  // wrangler dev presents a request as http by default, and the Worker redirects http.
+  "dev": { "upstream_protocol": "https" },
+  "routes": [
+    { "pattern": "www.getbottega.app", "custom_domain": true },
+    { "pattern": "getbottega.app", "custom_domain": true },
+  ],
+  "assets": {
+    "directory": "./out",
+    "binding": "ASSETS",
+    // Only page URLs reach the Worker. A path with a dot is a file: Cloudflare serves it directly,
+    // and that request does not count against the Workers request limit.
+    "run_worker_first": ["/*", "!/*.*"],
+    "html_handling": "force-trailing-slash",
+    "not_found_handling": "404-page",
+  },
+}

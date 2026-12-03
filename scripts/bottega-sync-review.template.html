@@ -1,0 +1,467 @@
+<!doctype html>
+<!--
+  [INPUT]: The review data that `bottega-sync-review.ts build` writes into the `review-data` script element.
+  [OUTPUT]: One self-contained page: a table of upstream changes that wait for the owner, and one section with captures for each.
+  [POS]: Page template of the upstream sync review. `bottega-sync-review.ts` fills it; it never loads a file from disk or the network.
+  [PROTOCOL]: Update this header when making changes.
+-->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title></title>
+    <style>
+      :root {
+        --paper: #f5f6f2;
+        --sheet: #ffffff;
+        --ink: #17221f;
+        --quiet: #5c6964;
+        --rule: #d3d9d3;
+        --bottle: #1d5a4b;
+        --bottle-wash: #e4efe9;
+        --marker: #f3dc5a;
+        --text: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+        --display: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, serif;
+        --hash: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font: 16px/1.7 var(--text);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      a {
+        color: var(--bottle);
+        text-underline-offset: 3px;
+      }
+
+      a:focus-visible,
+      button:focus-visible {
+        outline: 2px solid var(--bottle);
+        outline-offset: 3px;
+      }
+
+      .page {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 56px 32px 96px;
+      }
+
+      .opening h1 {
+        margin: 0;
+        font: 700 clamp(34px, 5vw, 56px) / 1.15 var(--display);
+        letter-spacing: 0.01em;
+      }
+
+      .opening p {
+        max-width: 40em;
+        margin: 20px 0 0;
+        color: var(--quiet);
+      }
+
+      .opening .source-note {
+        display: inline-block;
+        margin-top: 20px;
+        padding: 2px 10px;
+        background: var(--marker);
+        color: var(--ink);
+      }
+
+      .ledger-wrap {
+        margin-top: 48px;
+        overflow-x: auto;
+        background: var(--sheet);
+        border: 1px solid var(--rule);
+        border-radius: 6px;
+      }
+
+      table.ledger {
+        width: 100%;
+        min-width: 920px;
+        border-collapse: collapse;
+      }
+
+      .ledger th,
+      .ledger td {
+        padding: 18px 20px;
+        text-align: left;
+        vertical-align: top;
+        border-bottom: 1px solid var(--rule);
+      }
+
+      .ledger tbody tr:last-child td {
+        border-bottom: 0;
+      }
+
+      .ledger th {
+        font-weight: 600;
+        font-size: 14px;
+        color: var(--quiet);
+        background: var(--paper);
+        white-space: nowrap;
+      }
+
+      .ledger .name {
+        font-weight: 600;
+        font-size: 17px;
+        line-height: 1.4;
+      }
+
+      .ledger .name a {
+        color: var(--ink);
+        text-decoration-color: var(--rule);
+      }
+
+      .ledger .name a:hover {
+        text-decoration-color: var(--bottle);
+      }
+
+      .hash {
+        font: 14px/1.4 var(--hash);
+        padding: 2px 7px;
+        background: var(--bottle-wash);
+        color: var(--bottle);
+        border-radius: 4px;
+        white-space: nowrap;
+      }
+
+      .where {
+        white-space: nowrap;
+        color: var(--quiet);
+        font-size: 15px;
+      }
+
+      .ledger .what {
+        max-width: 30em;
+        font-size: 15px;
+      }
+
+      .ledger .shot {
+        width: 220px;
+      }
+
+      .thumb {
+        display: block;
+        width: 200px;
+        height: 124px;
+        padding: 0;
+        border: 1px solid var(--rule);
+        border-radius: 4px;
+        background: var(--paper);
+        cursor: zoom-in;
+        overflow: hidden;
+      }
+
+      .thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+
+      .detail {
+        margin-top: 72px;
+        padding-top: 32px;
+        border-top: 2px solid var(--ink);
+      }
+
+      .detail h2 {
+        margin: 0;
+        font: 700 30px/1.25 var(--display);
+      }
+
+      .detail .meta {
+        margin: 10px 0 0;
+        color: var(--quiet);
+        font-size: 15px;
+      }
+
+      .detail .meta .hash {
+        margin-right: 8px;
+      }
+
+      .facts {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 12px 48px;
+        margin: 24px 0 0;
+        max-width: 62em;
+      }
+
+      .facts div {
+        padding-left: 14px;
+        border-left: 3px solid var(--bottle-wash);
+      }
+
+      .facts dt {
+        font-weight: 600;
+        font-size: 14px;
+        color: var(--quiet);
+      }
+
+      .facts dd {
+        margin: 2px 0 0;
+      }
+
+      .media {
+        display: grid;
+        gap: 20px;
+        margin-top: 28px;
+        align-items: start;
+      }
+
+      .media.two {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .media.three {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .media.phones {
+        grid-template-columns: repeat(3, minmax(0, 260px));
+      }
+
+      figure {
+        margin: 0;
+      }
+
+      figure button,
+      figure video {
+        display: block;
+        width: 100%;
+        padding: 0;
+        border: 1px solid var(--rule);
+        border-radius: 4px;
+        background: var(--sheet);
+        overflow: hidden;
+      }
+
+      figure button {
+        cursor: zoom-in;
+      }
+
+      figure img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      figcaption {
+        margin-top: 8px;
+        font-size: 14px;
+        color: var(--quiet);
+      }
+
+      figcaption b {
+        margin-right: 1em;
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      dialog {
+        max-width: 96vw;
+        max-height: 94vh;
+        padding: 0;
+        border: 0;
+        border-radius: 6px;
+        background: var(--sheet);
+      }
+
+      dialog::backdrop {
+        background: rgba(23, 34, 31, 0.72);
+      }
+
+      dialog img {
+        display: block;
+        max-width: 96vw;
+        max-height: 94vh;
+        cursor: zoom-out;
+      }
+
+      footer {
+        margin-top: 88px;
+        padding-top: 20px;
+        border-top: 1px solid var(--rule);
+        color: var(--quiet);
+        font-size: 14px;
+      }
+
+      @media (max-width: 760px) {
+        .page {
+          padding: 32px 18px 64px;
+        }
+
+        .facts,
+        .media.two,
+        .media.three,
+        .media.phones {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="opening">
+        <h1></h1>
+        <p></p>
+        <span class="source-note"></span>
+      </header>
+      <div class="ledger-wrap">
+        <table class="ledger">
+          <thead>
+            <tr></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <main></main>
+      <footer></footer>
+    </div>
+
+    <dialog id="zoom"><img alt="" /></dialog>
+
+    <script type="application/json" id="review-data">
+      /*__REVIEW_DATA__*/
+    </script>
+    <script>
+      const review = JSON.parse(document.getElementById("review-data").textContent);
+      const { labels, files } = review;
+
+      const element = (tag, className, text) => {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+      };
+
+      // Text between backticks is a commit id and gets the id style.
+      const withIds = (node, text) => {
+        text.split(/(`[^`]+`)/).forEach((part) => {
+          if (part.startsWith("`") && part.endsWith("`") && part.length > 2)
+            node.append(element("span", "hash", part.slice(1, -1)));
+          else if (part) node.append(part);
+        });
+        return node;
+      };
+
+      const zoom = document.getElementById("zoom");
+      const zoomImage = zoom.querySelector("img");
+      zoom.addEventListener("click", () => zoom.close());
+
+      const picture = (file, alt, className) => {
+        const button = element("button", className);
+        button.type = "button";
+        const image = element("img");
+        image.src = files[file];
+        image.alt = alt ?? "";
+        button.append(image);
+        button.addEventListener("click", () => {
+          zoomImage.src = image.src;
+          zoomImage.alt = image.alt;
+          zoom.showModal();
+        });
+        return button;
+      };
+
+      document.documentElement.lang = review.lang;
+      document.title = review.title;
+      document.querySelector(".opening h1").textContent = review.title;
+      document.querySelector(".opening p").textContent = review.intro;
+      const note = document.querySelector(".opening .source-note");
+      if (review.note) note.textContent = review.note;
+      else note.remove();
+      document.querySelector("footer").textContent = review.footer ?? "";
+
+      const headRow = document.querySelector(".ledger thead tr");
+      [labels.name, labels.id, labels.platform, labels.summary, labels.capture].forEach((label) => {
+        const cell = element("th", "", label);
+        cell.scope = "col";
+        headRow.append(cell);
+      });
+
+      const body = document.querySelector(".ledger tbody");
+      const main = document.querySelector("main");
+      for (const feature of review.features) {
+        const anchor = `f-${feature.id}`;
+
+        const row = element("tr");
+        const name = element("td", "name");
+        const link = element("a", "", feature.name);
+        link.href = `#${anchor}`;
+        name.append(link);
+        const id = element("td");
+        id.append(element("span", "hash", feature.id));
+        const shot = element("td", "shot");
+        if (feature.thumb) shot.append(picture(feature.thumb, feature.name, "thumb"));
+        row.append(
+          name,
+          id,
+          element("td", "where", feature.platform),
+          withIds(element("td", "what"), feature.summary),
+          shot,
+        );
+        body.append(row);
+
+        const section = element("section", "detail");
+        section.id = anchor;
+        section.append(element("h2", "", feature.name));
+        const meta = element("p", "meta");
+        meta.append(element("span", "hash", feature.id));
+        if (feature.link) {
+          const source = element("a", "", feature.link.label);
+          source.href = feature.link.url;
+          meta.append(source);
+        }
+        section.append(meta);
+
+        const facts = element("dl", "facts");
+        for (const fact of feature.facts ?? []) {
+          const group = element("div");
+          group.append(element("dt", "", fact.label), withIds(element("dd"), fact.text));
+          facts.append(group);
+        }
+        section.append(facts);
+
+        for (const group of feature.media ?? []) {
+          const grid = element("div", `media ${group.layout ?? "two"}`);
+          for (const item of group.items) {
+            const figure = element("figure");
+            if (/\.(mp4|mov|webm)$/i.test(item.file)) {
+              const video = element("video");
+              video.controls = true;
+              video.preload = "metadata";
+              video.src = files[item.file];
+              figure.append(video);
+            } else figure.append(picture(item.file, item.alt ?? item.caption));
+            const caption = element("figcaption");
+            if (item.label) caption.append(element("b", "", item.label));
+            caption.append(item.caption ?? "");
+            figure.append(caption);
+            grid.append(figure);
+          }
+          section.append(grid);
+        }
+        main.append(section);
+      }
+    </script>
+  </body>
+</html>

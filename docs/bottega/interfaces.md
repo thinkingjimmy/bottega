@@ -1,0 +1,1211 @@
+# 接口规范
+
+> L3 | Parent: [Bottega](../../README.md)
+> 状态: 开发依据。修改任何接口前先修改本文件。
+> [PROTOCOL]: Update this header when making changes.
+
+本文件规定所有新增模块之间的契约。代码中的标识符、文件名、错误码使用英文，并与本文件一致。
+
+Browser 预览的控制权通过预览串流连接传递。桌面原生预览可用 `controlsOnly=true` 订阅同一个连接的控制消息，网页画面由桌面绘制。拥有操作权限的观看者可以发送 `takeControl` 或 `stopAgent`。两者都将当前标签页交给该观看者。`stopAgent` 还取消该标签页正在运行的 Agent 操作，关闭其待处理网页对话框并停止其页面加载。其他标签页和聊天轮次独立运行。
+
+后台命令的「停止」通过 `orchestration.stopBackgroundCommands` 提交对话 ID 和选中的任务 ID。主机通过 `backgroundCommandStop` 公布支持此操作的 provider。Codex 只终止已结束轮次中对应的终端。正在回复的轮次、待回答的问题和后来启动的命令继续运行。
+
+会话详情通过只读的 `orchestration.getContextBreakdown` 查询当前对话和 provider 线程。支持 `reportsContextBreakdown` 的实例可以从现有会话返回分类、token 数、容量、压缩阈值和工具及记忆文件的数量。Claude Code 使用本地摘要。会话不可用或没有分类时返回 `null`，客户端沿用已记录的用量。手动压缩复用会话的 `/compact` 操作。
+
+约定：
+
+- "必须"表示实现和验收都要满足。
+- `<repo>` 表示 fork 后的仓库根目录。文中的路径是 T3 v0.1.11（提交 `59651c1`）里的路径。
+- TypeScript 片段是契约，不是实现。
+
+## 1. 常量
+
+| 名称           | 值                                 | 说明                                               |
+| -------------- | ---------------------------------- | -------------------------------------------------- |
+| 产品名         | `Bottega`                          |                                                    |
+| 初始版本       | `0.1.0`                            |                                                    |
+| 代码仓库       | `github.com/thinkingjimmy/bottega` | M0 关闭自动更新，M8 接入该仓库的 Release           |
+| 许可           | MIT                                |                                                    |
+| 应用 ID        | `app.getbottega.desktop`           | 必须与旧产品的 `com.jimmywong.bottega` 不同        |
+| 主机数据目录   | `~/.bottega`                       | 取代 T3 的 `~/.t3`。环境变量 `BOTTEGA_HOME` 可覆盖 |
+| 项目内隐藏目录 | `.bottega/`                        | 下文写作 `<project>/.bottega/`                     |
+| MCP 服务名     | `bottega`                          | 取代 T3 的 `t3-code`                               |
+| MCP 工具前缀   | `bottega_`                         |                                                    |
+| 桥协议版本     | `1`                                | 消息字段 `bottega: 1`                              |
+| SDK 全局对象   | `window.bottega`                   |                                                    |
+
+注意：旧产品的资料库是 `~/Bottega`，其中也有一个 `.bottega` 目录。新产品不读取它。
+
+## 2. 项目文件夹
+
+```
+<project>/
+  .bottega/
+    project.json          项目元数据
+    data.db               项目数据库（SQLite，WAL 模式）
+    base-index.json       Base 表目录和侧边栏入口（可重建）
+    migrations/           表结构变更。文件名 NNNN_<slug>.sql
+    backups/              迁移前的备份。文件名 data-<UTC 时间戳>.db。保留最近 10 个
+    files/                附件。文件名 <sha256>.<ext>
+    apps/
+      <appId>/            工作文件夹。Agent 在这里修改
+        app.json          App 清单
+        index.html        入口
+        ...               其他静态文件
+    app-versions/
+      <appId>/
+        current           当前快照的目录名
+        0003-<uuid>/      已发布的版本。工作文件夹在发布时的副本
+          version.json    发布时间和来源
+          app.json
+          index.html
+          ...
+```
+
+规则：
+
+- 产品只写 `<project>/.bottega/`。不修改项目里的其他文件。
+- 项目位于 Git 工作树内时，产品沿用已生效的仓库规则，或把 `.bottega/` 加入所属仓库的本地 `info/exclude`。创建目录、首次打开数据库或在应用内启用 Git 时，使用 Git 检查仓库规则和索引。检查排除用户级规则。遇到冲突时，产品会提示用户修正规则。`.gitignore` 仍由用户管理。
+- 添加已有文件夹时，如果该文件夹只读，仍可打开项目。数据库会在有写入权限后首次使用时初始化。
+- `appId` 的格式：`^[a-z][a-z0-9-]{1,39}$`。
+
+### 2.1 project.json
+
+```json
+{
+  "version": 1,
+  "name": "记账",
+  "createdAt": "2026-11-20T08:00:00.000Z"
+}
+```
+
+`project.json` 没有 `id` 字段。项目只有一个 ID：服务端的 `ProjectId`（T3 已有，保存在主机的状态数据库里）。本文件里所有的 `projectId` 都指它。
+
+### 2.2 Base 表索引
+
+`<project>/.bottega/base-index.json` 使用 UTF-8 JSON。格式为 `{ version: 1, migrationId, tables: [{ name, description, pinned }] }`，旧索引可以省略 `migrationId`。个人数据库使用同样的文件。服务端在打开数据库、迁移后和 Base 读取表结构时按项目锁原子更新索引，将已应用的迁移编号与入口一起保存。服务端根据 SQLite 中记录的改名和删除重放尚未应用到索引的变更，即使进程中断，重开后也能保留改名表的入口。目录查询只读该文件，缺失或无法解析时提示打开项目的 Base。索引不存行数据或行数。
+
+### 2.3 托管的文件夹
+
+T3 已经实现了这三种情况（`<repo>/apps/server/src/project/ManagedProjectFolders.ts`）。Bottega 复用它，只增加 `.bottega/` 的初始化。
+
+| 情况             | 文件夹位置                                                | 来源                                       |
+| ---------------- | --------------------------------------------------------- | ------------------------------------------ |
+| 用户新建项目     | `~/.bottega/projects/<文件夹名>/`                         | `createNamedProject`                       |
+| 不属于项目的对话 | `~/.bottega/scratch/<日期>-<首条消息的前几个词>-<短 id>/` | `folderForThread`                          |
+| "个人"数据库     | `~/.bottega/scratch/.bottega/data.db`                     | 隐藏项目"No project"的数据库。见下面的说明 |
+
+规则：
+
+- 文件夹名由项目名称生成，只保留拉丁字母和数字。名称没有这些字符时（例如中文名称），文件夹名是 `project`，重名时是 `project-2`、`project-3`。用户看到的始终是项目名称，不是文件夹名。
+- 新建项目必须在没有安装 Git 的主机上成功。有 Git 时沿用 T3 的做法（`git init` 加首次提交）。没有 Git 时只创建文件夹，不报错。
+- T3 把"不属于项目的对话"实现为一个隐藏的项目，它的根目录是 `~/.bottega/scratch/`。"个人"数据库就是这个隐藏项目的数据库，不是一个新的概念，也没有单独的目录。
+- 不属于项目的对话使用"个人"数据库。它的文件仍然写在自己的 scratch 文件夹里。
+
+## 3. App 清单（app.json）
+
+```json
+{
+  "version": 1,
+  "id": "expense-tracker",
+  "name": "记账",
+  "description": "记录每天的支出，并按类别汇总。",
+  "icon": "wallet",
+  "entry": "index.html",
+  "tables": ["expenses"],
+  "agent": {
+    "permissionMode": "supervised"
+  },
+  "ai": {
+    "functions": [
+      {
+        "name": "analyze_month",
+        "description": "Summarize one month of expenses.",
+        "prompt": "Summarize these expenses for {{month}}. Rows: {{rows}}",
+        "input": {
+          "type": "object",
+          "properties": { "month": { "type": "string" }, "rows": { "type": "array" } },
+          "required": ["month", "rows"]
+        },
+        "output": {
+          "type": "object",
+          "properties": { "summary": { "type": "string" }, "total": { "type": "number" } },
+          "required": ["summary", "total"]
+        }
+      }
+    ]
+  },
+  "sdk": "1"
+}
+```
+
+| 字段                   | 必填 | 规则                                                                                               |
+| ---------------------- | ---- | -------------------------------------------------------------------------------------------------- |
+| `version`              | 是   | 固定为 `1`                                                                                         |
+| `id`                   | 是   | 与所在目录名相同                                                                                   |
+| `name`                 | 是   | 1 到 40 个字符                                                                                     |
+| `description`          | 是   | 一句话，最多 200 个字符                                                                            |
+| `icon`                 | 否   | 图标库 lucide 的图标名。默认 `app-window`                                                          |
+| `entry`                | 是   | 相对路径，必须在 App 目录内                                                                        |
+| `tables`               | 是   | App 使用的表名。可以为空数组。用于提示和 Base 的归类，不用于权限                                   |
+| `agent.permissionMode` | 否   | `supervised`（默认）或 `auto-accept-edits`。不允许 `full-access`                                   |
+| `ai.functions`         | 否   | App 可以调用的 AI 函数，最多 20 个。见第 11.1 节                                                   |
+| `sdk`                  | 是   | SDK 的主版本号                                                                                     |
+| `network`              | 否   | 允许页面请求的外部 origin 的数组。只有内置 App 可以使用。Agent 生成的 App 带有这个字段时，校验失败 |
+
+内置 App 的 `id` 以 `bottega.` 开头，例如 `bottega.base`。这个前缀对 agent 生成的 App 是保留的。
+
+### 3.1 工作文件夹与版本
+
+用户使用的是已发布的版本。Agent 修改的是工作文件夹。两者分开。
+
+原因：
+
+- Agent 修改期间，用户继续使用上一个版本，不会看到改到一半的 App。
+- 修改不满意时可以恢复到之前的版本。这不依赖 git。T3 的撤销（checkpoint）覆盖不到 App 的文件：它用 `git add -A` 收集文件，会跳过被排除的 `.bottega/`；项目不是 git 仓库时它不做任何快照。
+
+规则：
+
+- 版本编号是四位数字，从 `0001` 开始递增。
+- 每份新快照使用独立的 UUID。同一个 App 删除后重建时也会生成新的快照地址。
+- 静态文件路由（第 7 节）和 `apps.list`、`apps.get` 只读取 `current` 指向的版本。没有发布过的 App 不出现在列表里。
+- `bottega_app_check`（第 9.2 节）检查的是工作文件夹。
+- 内置 App 没有版本。它们由构建产物提供。
+
+```ts
+type AppVersion = {
+  version: number;
+  snapshotId: string; // Immutable snapshot ID used for restoration
+  publishedAt: string; // UTC ISO 8601
+  sourceThreadId: string | null; // 发布它的对话
+  current: boolean;
+};
+```
+
+发布的步骤，必须按此顺序：
+
+1. 校验工作文件夹里的 `app.json`（第 3 节）。工作文件夹超过 50 MB 时返回 `too_large`。
+2. 持有该 App 的跨进程发布锁后分配编号。把工作文件夹复制到本次发布专用的临时目录，写入 `version.json`，再改名为 `<编号>-<UUID>/`。复制时跳过 Finder 生成的 `.DS_Store` 文件。
+3. 将新的快照目录名写入 `current`。先写临时文件，再改名。
+4. 保留新快照、发布前正在使用的快照和其余最新的快照，共最多 5 份。完成版本清理后释放锁。
+5. 清空该 App 的错误记录（第 6.5 节），广播 App 列表的变更。打开着的 App 重新加载。
+
+恢复到一个版本的步骤：
+
+1. 持有同一把跨进程发布锁，按 `snapshotId` 查找保留的快照。快照不可用时返回错误。准备该快照的工作文件副本（不包含 `version.json`），再更新 `current`。
+2. 用准备好的副本替换工作文件夹。替换失败时恢复原有指针和工作文件夹。下一次修改从恢复后的版本开始，用户也可以切换到其他保留的版本。
+3. 清空该 App 的错误记录，广播 App 列表的变更。
+
+恢复不改变数据库。所以表结构只增加（第 9.2 节的规则）：旧版本的 App 仍然能在新的表结构上运行。
+
+### 3.2 内置 App
+
+内置 App 的文件在服务端的构建产物里，不在项目文件夹里。它的 `id` 以 `bottega.` 开头。
+
+- 内置 App 对每个项目都可用，包括不属于项目的对话使用的那个隐藏项目。`apps.list` 和 `apps.get` 返回它时 `builtIn` 为 `true`。
+- 内置 App 没有版本目录，不能发布、恢复或删除。`AppDetail.version` 为 0。`snapshotId` 是构建产物的内容哈希，所以产品更新后打开着的页面会重新加载。
+- 静态文件、签名凭证、桥、三种打开方式与项目里的 App 相同。
+- 内置 App 默认不固定到 sidebar。用户固定某个项目的内置 App 时，状态保存在该项目的 `.bottega/` 里。
+- 只有内置 App 的清单可以有 `network` 字段（第 7 节）。
+- 内置 App 用构建工具产出静态文件时，资源必须用相对路径引用。原因：App 的文件在带签名凭证的路径下提供。
+- 服务端在启动时加载内置 App。它按顺序查找三个位置：静态文件目录下的 `built-in-apps/`、服务端打包文件旁边的 `client/built-in-apps/`（桌面开发版使用打包后的服务端，并且没有静态文件目录）、源码里的 `apps/base/dist`。三处都没有，或者构建产物不完整或无效时（缺少 `app.json`、清单无法读取或校验失败、清单的 `id` 不符、入口文件缺失），服务端跳过该 App，记录一条包含 App `id` 和原因的警告，其余功能照常启动。
+
+## 4. 项目数据库
+
+### 4.1 文件与连接
+
+- 文件：`<project>/.bottega/data.db`。
+- 打开时设置 `PRAGMA journal_mode = WAL`、`PRAGMA foreign_keys = ON` 和 `PRAGMA busy_timeout = 0`。遇到 `SQLITE_BUSY` 时，应用异步重试，最多等待 5 秒。
+- 服务端对每个项目持有一个写连接和一个只读连接。查询只使用只读连接。
+- 这两个连接在该项目专用的子进程中。主进程不执行 SQL，也不读写迁移文件；它保留服务接口、项目锁和变更通知。
+- 每次操作有时间限制，由主线程计时：查询、写入、列出表为 10 秒；迁移、建表、首次打开数据库为 60 秒。超时返回 `db_error`，该操作不保存任何更改，下一次调用使用新的连接。
+- Node 不能中断正在执行的单条 SQLite 语句。超时时，主进程终止子进程，等它退出并释放写锁后返回。子进程在提交前向主进程请求许可。已获许可的提交会先等待结果。
+- 项目没有变更通知的订阅者，且连续 5 分钟没有进行中或等待中的调用时，主进程在项目锁内关闭它的子进程；下一次调用重新打开。项目有订阅者时子进程保持打开，因为新的子进程会让删除确认使用的表版本失效；最后一个订阅者离开后重新开始计时。
+
+### 4.2 保留的表
+
+以 `_bottega_` 开头的表由平台管理。任何 SDK 调用和 MCP 工具都不能直接写入它们。
+
+```sql
+CREATE TABLE _bottega_tables (
+  name              TEXT PRIMARY KEY,   -- table name in this database
+  description       TEXT NOT NULL,      -- one sentence: what the table is for
+  group_label       TEXT,               -- e.g. '记账'
+  created_by_thread TEXT,               -- thread id, or NULL
+  created_by_app    TEXT,               -- app id, or NULL
+  created_at        TEXT NOT NULL       -- UTC ISO 8601
+) WITHOUT ROWID;
+
+CREATE TABLE _bottega_migrations (
+  id         INTEGER PRIMARY KEY,       -- NNNN from the file name
+  name       TEXT NOT NULL,             -- <slug> from the file name
+  sha256     TEXT NOT NULL,             -- hash of the file content
+  source     TEXT NOT NULL,             -- 'agent' | 'app:<appId>' | 'user'
+  applied_at TEXT NOT NULL
+);
+```
+
+以 `_base_` 开头的表属于 Base。`_base_fields` 或 `_base_views` 不存在时，任何来源（Base、agent、用户）的迁移都可以创建它，迁移名不限。新表必须与第 10.1 节的定义一致，服务端比较这些内容：表名（区分大小写）、每一列的名称、声明类型、非空、默认值和主键位置，`WITHOUT ROWID` 与 `STRICT`，约束产生的索引，以及外键。`CHECK` 和 `COLLATE` 不在比较范围内。有任何不同时迁移失败。服务端还拒绝创建其他 `_base_` 表、把表改名为 `_base_` 开头，以及对这两张表做 `ALTER`、`DROP`、建索引和建触发器。这些情况的错误码是 `migration_failed`，信息是 `Base manages that table.`。见第 10 节。
+
+### 4.3 SQL 的限制
+
+| 操作 | 允许的语句                               | 其他限制                                  |
+| ---- | ---------------------------------------- | ----------------------------------------- |
+| 查询 | 一条 `SELECT` 或 `WITH ... SELECT`       | 在只读连接上执行                          |
+| 写入 | 一条 `INSERT`、`UPDATE`、`DELETE`        | 目标不能是 `_bottega_` 开头的表           |
+| 迁移 | 一条或多条 DDL，以及随迁移执行的数据语句 | 不能创建、修改、删除 `_bottega_` 开头的表 |
+
+判断方式（已在 Node 26.13 和桌面端 Electron 自带的 Node 24.22 上验证，记录见 plan.md 的 M1）：
+
+- **只读。** 查询在只读连接上执行，写入由 SQLite 拒绝。`node:sqlite` 没有暴露 `sqlite3_stmt_readonly`，不使用它。
+- **语句类型和目标表。** 用授权回调（`DatabaseSync.setAuthorizer`）判断。它在语句编译时报告每一个动作和表名，包括触发器间接写入的表。写入接口只放行 `INSERT`、`UPDATE`、`DELETE`，并拒绝目标是 `_bottega_` 开头的表。迁移拒绝创建、修改、删除 `_bottega_` 开头的表。
+- **语句数量。** `node:sqlite` 的 `prepare` 收到多条语句时不报错，只执行第一条。所以查询和写入接口在编译前先用一个分隔器检查：第一条语句之后只能有空白、注释和一个可选的分号，否则返回错误 `multiple_statements`。分隔器只识别字符串、标识符引号和注释之外的分号。
+- 不通过匹配关键字判断语句的类型。
+
+参数必须通过占位符 `?` 传递。
+
+一次 `query`、`exec`、`createTable` 或 `migrate` 请求的 SQL 文本和字符串参数合计不能超过 40 MiB（按 UTF-16 码元计）。超过时服务端返回 `invalid_request`，不打开事务，不备份，也不写迁移文件。WebSocket 传输收到超过 100 MiB 的消息时直接断开连接，不返回错误；SQLite 自身的上限是 1,000,000,000 字节。
+
+### 4.4 迁移
+
+文件名：`NNNN_<slug>.sql`。`NNNN` 是四位数字，从 `0001` 开始，连续递增。`slug` 的格式：`^[a-z0-9_]{1,40}$`。
+
+应用一个迁移的步骤，必须按此顺序：
+
+1. 获取该项目的迁移锁，使用 `BEGIN IMMEDIATE` 取得 SQLite 写锁。持锁校验迁移文件和账本，再确认本次迁移的编号。写锁持续到迁移提交或回滚。
+2. 通过独立的只读连接和 SQLite 备份接口，把已提交的数据复制到备份目录的临时文件。复制完成后，原子改名为 `backups/data-<时间戳>.db`。下次备份会清理上次中断留下的临时文件。
+3. 把迁移内容写入 `migrations/NNNN_<slug>.sql`。
+4. 在一个事务里执行迁移内容，并插入 `_bottega_migrations` 的一行。
+5. 更新 `_bottega_tables`。服务端按语句追踪表的创建、删除和重命名。新建或同名重建的表使用新用途。重命名时，用途随原表移动。
+6. 在同一事务里更新 Base 的字段、视图引用和 `_bottega_table_moves` 中的表改名及删除记录，再提交事务。被删除的列在受影响的视图中显示提示。
+7. 更新 Base 表索引并将备份修剪为最新 10 份，并广播 `schemaChanged` 为真的变更通知。
+
+失败时回滚事务，删除本次生成的迁移文件并返回错误。下次打开数据库时，在写锁内用临时硬链接和迁移账本处理子进程中断留下的文件。已经完成的备份也计入最近 10 份。
+
+首次打开数据库和分配新迁移编号前，服务端先校验已应用文件的名称和 `sha256`，再按编号应用待处理文件。检测到已应用文件缺失、被修改或编号重复时，返回 `migration_modified`。
+
+服务端写入的迁移文件以 `-- bottega: <JSON>` 开头，记录 `source`、新增表的 `tables` 说明和可选的 `threadId`。没有这行的手工 SQL 文件以 `user` 为来源。手工迁移如果新增表，也需要在这行提供用途说明。拒绝未记录用途说明的新表时返回 `invalid_request`。
+
+### 4.5 变更通知
+
+每次写入或迁移提交后，服务端广播：
+
+```ts
+type ProjectDbChanged = {
+  projectId: string;
+  tables: string[]; // 受影响的表名
+  schemaChanged: boolean;
+  source: "agent" | "app" | "user";
+  at: string; // UTC ISO 8601
+};
+```
+
+受影响的表通过授权回调收集：语句编译时，回调报告它写入的每一张表，包括触发器间接写入的表。不通过解析 SQL。`node:sqlite` 没有更新钩子（update hook），不使用它。
+
+服务端先按项目和订阅表过滤通知。客户端暂时跟不上时，同一来源的待发送通知合并受影响的表和结构变更标记。外部工具（例如 `sqlite3`）直接修改文件时，客户端在下一次查询时看到新数据。
+
+## 5. SDK
+
+SDK 是注入到每个 App 页面的脚本。它提供 `window.bottega`。
+
+```ts
+interface Bottega {
+  readonly version: "1";
+  init(): Promise<Bottega["context"]>;
+  readonly context: {
+    appId: string;
+    projectId: string;
+    locale: string; // e.g. "zh-CN"
+    theme: "light" | "dark";
+    surface: "page" | "panel" | "window" | "widget"; // 第 6.6 节
+    route: string; // 第 6.7 节。没有指定时是 ""
+    canWrite: boolean; // 当前环境会话是否有项目数据库与文件的写权限
+  };
+
+  db: {
+    query<Row = Record<string, unknown>>(
+      sql: string,
+      params?: SqlValue[],
+      page?: { limit?: number; offset?: number; withTableVersion?: string },
+    ): Promise<{ rows: Row[]; hasMore: boolean; tableVersion?: string }>;
+
+    exec(
+      sql: string,
+      params?: SqlValue[],
+      options?: { guard?: WriteGuard; expectedChanges?: number },
+    ): Promise<{
+      changes: number;
+      lastInsertRowid: number | string;
+      rejected?: "table_changed" | "missing_primary_key";
+    }>;
+
+    migrate(input: { name: string; sql: string; tables?: TableInfo[] }): Promise<{ id: number }>;
+
+    // Base only. Lists Apps affected by a proposed rename or deletion.
+    migrationWarnings(input: { table: string; column?: string }): Promise<string[]>;
+    tables(): Promise<
+      Array<TableInfo & { columns: ColumnInfo[]; rowCount: number; strict?: boolean }>
+    >;
+
+    subscribe(
+      tables: string[],
+      listener: (change: { tables: string[]; schemaChanged: boolean }) => void,
+    ): () => void;
+  };
+
+  ai: {
+    // Calls one function declared in app.json "ai.functions". No tools. Returns the validated output.
+    call<Result = unknown>(
+      name: string,
+      input?: Record<string, unknown>,
+    ): Promise<{ result: Result }>;
+  };
+
+  agent: {
+    // Opens a thread for work that needs tools. The user watches and approves in that thread.
+    run(input: { prompt: string; title?: string }): Promise<{ threadId: string }>;
+  };
+
+  ui: { routeChanged(route: string): Promise<void> }; // Base only
+
+  assets: {
+    renew(): Promise<void>;
+  };
+
+  files: {
+    put(file: Blob, name: string): Promise<{ id: string; url: string }>;
+    url(id: string): string;
+  };
+
+  on(event: "themechange", listener: (theme: "light" | "dark") => void): () => void;
+  on(event: "navigate", listener: (route: string) => void): () => void; // 第 6.7 节
+  on(event: "localechange", listener: (locale: string) => void): () => void;
+  on(event: "permissionschange", listener: (canWrite: boolean) => void): () => void;
+  on(event: "fileaccesschange", listener: () => void): () => void;
+  on(
+    event: "agentdone",
+    listener: (done: { threadId: string; status: "completed" | "failed" | "cancelled" }) => void,
+  ): () => void;
+}
+
+type SqlValue = string | number | null | boolean;
+type WriteGuard =
+  | { kind: "delete"; table: string; version: string }
+  | { kind: "insert" | "insertBatch"; table: string };
+type TableInfo = { name: string; description: string; groupLabel?: string };
+type ColumnInfo = {
+  name: string;
+  type: string;
+  notNull: boolean;
+  primaryKey: boolean;
+  rowIdAlias?: boolean; // The key aliases SQLite's generated rowid.
+  hasDefault?: boolean; // Whether SQLite defines a primary-key default.
+  generated?: boolean; // A virtual or stored generated column.
+};
+type JsonSchema = Record<string, unknown>;
+```
+
+规则：
+
+- `db.query` 的 `limit` 默认 100，最大 500。`offset` 默认 0。服务端多取一行来计算 `hasMore`。
+- 查询结果和 `lastInsertRowid` 将超出 JavaScript 安全整数范围的整数转为十进制字符串。查询结果中的 BLOB 转为 Base64 字符串。绑定的布尔参数按 SQLite 约定写入为 0 或 1。
+- Base 使用 `expectedChanges` 校验批量写入的行数。行数不同则事务回滚。删除确认使用 `db.query` 返回的表版本。宿主在写入事务内检查版本。单行插入可要求宿主在触发器执行后回查主键。检查失败时，宿主回滚并通过 `rejected` 返回原因。
+- `db.subscribe` 的 `tables` 为空数组时，订阅整个数据库。
+- `ai.call` 和 `agent.run` 是两种不同的能力，见第 11 节。
+- SDK 自动收集运行时的错误并交给宿主，见第 6.5 节。App 不需要调用任何接口。
+- `db.migrate` 的 `tables` 给出迁移新建的每张表的用途说明。迁移新建了表但没有给出说明时，返回 `invalid_request`。
+- `ai.call` 的超时是 120 秒。`agent.run` 立即返回对话的 ID，不等待结果；这一轮结束时 App 收到 `agentdone` 事件。
+- `files.put` 的单个文件上限是 25 MB。
+- SDK 的所有方法在失败时抛出 `BottegaError`。
+
+```ts
+interface BottegaError extends Error {
+  code: ErrorCode;
+  details?: unknown;
+}
+
+type ErrorCode =
+  | "invalid_request" // 参数不合法
+  | "sql_not_allowed" // 语句类型不符合 4.3
+  | "multiple_statements" // 一次调用里有多于一条语句
+  | "reserved_table" // 写入保留的表
+  | "db_error" // SQLite 返回的错误。message 是 SQLite 的原始信息
+  | "migration_failed"
+  | "migration_modified"
+  | "agent_unavailable" // 没有可用的 agent
+  | "agent_timeout"
+  | "schema_mismatch" // agent 的结果不符合 schema
+  | "too_large"
+  | "host_unavailable" // 与主机的连接断开
+  | "method_not_found";
+```
+
+## 6. 桥协议
+
+App 页面与宿主之间使用 `window.postMessage`。所有消息是可结构化克隆的对象。
+
+### 6.1 信封
+
+```ts
+type BridgeMessage =
+  | { bottega: 1; type: "request"; id: number; method: string; params: unknown }
+  | { bottega: 1; type: "response"; id: number; result: unknown }
+  | {
+      bottega: 1;
+      type: "response";
+      id: number;
+      error: { code: ErrorCode; message: string; details?: unknown };
+    }
+  | { bottega: 1; type: "event"; event: string; payload: unknown };
+```
+
+### 6.2 方法
+
+| 方法             | 方向       | 参数                                                | 结果                                           |
+| ---------------- | ---------- | --------------------------------------------------- | ---------------------------------------------- |
+| `init`           | App → 宿主 | `{ sdk: "1", assetMount? }`                         | `Bottega["context"]` 和 SDK 内部使用的签名地址 |
+| `db.query`       | App → 宿主 | `{ sql, params, limit, offset, withTableVersion? }` | `{ rows, hasMore, tableVersion? }`             |
+| `db.exec`        | App → 宿主 | `{ sql, params, guard? }`                           | `{ changes, lastInsertRowid, rejected? }`      |
+| `db.migrate`     | App → 宿主 | `{ name, sql, tables }`                             | `{ id }`                                       |
+| `db.tables`      | App → 宿主 | `{}`                                                | 表的数组                                       |
+| `db.subscribe`   | App → 宿主 | `{ subscriptionId, tables }`                        | `{}`                                           |
+| `db.unsubscribe` | App → 宿主 | `{ subscriptionId }`                                | `{}`                                           |
+| `ai.call`        | App → 宿主 | `{ name, input }`                                   | `{ result }`                                   |
+| `agent.run`      | App → 宿主 | `{ prompt, title }`                                 | `{ threadId }`                                 |
+| `app.error`      | App → 宿主 | `AppErrorReport`（第 6.5 节）                       | `{}`                                           |
+| `files.put`      | App → 宿主 | `{ name, bytes }`                                   | `{ id, url }`                                  |
+| `ui.resize`      | App → 宿主 | `{ height }`                                        | `{}`                                           |
+
+| 事件          | 方向       | 负载                                        |
+| ------------- | ---------- | ------------------------------------------- |
+| `db.changed`  | 宿主 → App | `{ subscriptionId, tables, schemaChanged }` |
+| `themechange` | 宿主 → App | `{ theme }`                                 |
+| `agentdone`   | 宿主 → App | `{ threadId, status }`                      |
+| `navigate`    | 宿主 → App | `{ route }`                                 |
+| `app.access`  | 宿主 → SDK | `{ entryUrl, fileUrlPrefix }`               |
+
+### 6.3 宿主的校验
+
+宿主必须：
+
+- 浏览器在 `init` 时校验 `event.source` 和该 iframe 的随机标识，然后为当前文档绑定专用消息通道。随机标识位于入口地址的查询参数，页内路由可以使用 URL 片段。文档刷新后重新校验并关闭旧通道和订阅。沙箱 iframe 的 origin 是 `null`，多个 iframe 可有相同的序列化 origin。
+- 把 `appId` 和 `projectId` 绑定在 iframe 上，由宿主填入。忽略消息里出现的这两个字段。
+- 对未知的方法返回 `method_not_found`。
+
+### 6.4 手机端
+
+手机端在 WebView 的沙箱 iframe 中运行 App。SDK 根据入口的 `transport=webview` 选择通道。外层文档验证 iframe 来源与会话标识，接收专用 MessagePort，再通过 `window.ReactNativeWebView.postMessage` 转发消息。原生宿主验证只有外层文档持有的随机标识，使用注入脚本沿原通道回复。信封与 Web 相同，附件在原生通道上用 Base64 传输。
+
+WebView 拦截 App 入口以外的导航。离开当前文档时关闭桥和订阅，重试创建新文档。App 的权限和签名资源续期沿用 Web 规则。手机端使用 `context.surface = "page"`。窄屏 Base 先显示表列表，选表后进入视图。
+
+Base 的 iframe 启用 `allow-downloads`。原生 Base 通过 `ui.shareCsv(name, text)` 把生成的 CSV 交给系统分享面板。上限为 25 MiB。桥只接受内置 Base 的导出请求，CSV 保存在设备的临时文件目录。
+
+### 6.5 运行时错误的收集
+
+目的：App 在使用中出错时，agent 能拿到可以复现的现场。用户不需要描述问题。
+
+SDK 在加载时安装收集器，并把每条错误用 `app.error` 交给宿主：
+
+```ts
+type AppErrorReport = {
+  kind: "exception" | "rejection" | "console" | "sdk";
+  message: string; // 最多 2000 个字符
+  stack?: string; // 最多 4000 个字符
+  // kind 为 "sdk" 时：失败的 SDK 调用
+  call?: { method: string; sql?: string; code: ErrorCode };
+  at: string; // UTC ISO 8601
+};
+```
+
+| 来源                                           | `kind`      |
+| ---------------------------------------------- | ----------- |
+| `window` 的 `error` 事件及捕获到的脚本加载失败 | `exception` |
+| `unhandledrejection` 事件                      | `rejection` |
+| `console.error`                                | `console`   |
+| 任何以错误结束的 SDK 调用                      | `sdk`       |
+
+宿主在内存里为每个 App 文档保留最近 20 次 SDK 调用的摘要：方法、SQL、是否成功、耗时。成功的调用不产生额外的 RPC。文档刷新后，摘要重新开始。
+
+宿主把每条报告连同这份摘要（从新到旧）转交服务端（`apps.reportError`）。宿主先把失败的调用记入摘要，SDK 随后才报告这次失败，所以摘要包含失败的调用。服务端为每个 App 在内存里保留：
+
+- 最近 50 条错误。5 秒内内容相同的错误只记一条。每个 App 每分钟最多接收 20 条，超出的丢弃。
+- 最新一条被接收的报告所附带的调用摘要，即导致这次错误的调用。被去重或限流丢弃的报告不改变它。
+
+这些记录不写入磁盘。App 通过检查并重新发布后清空。"忽略"清空错误和调用摘要。
+
+界面：一个 App 有未处理的错误时，App 区域的上方显示一条提示，带两个操作："让 AI 修复"和"忽略"。"让 AI 修复"打开该 App 的编辑对话，并预先填入一句说明。Agent 用 `bottega_app_errors`（第 9.2 节）读取详细内容。
+
+### 6.6 App 的打开方式
+
+一个 App 有三种打开方式。三种方式使用同一个显示组件（`AppFrame`）、同一个桥、同一个版本。
+
+| 方式     | `context.surface` | 入口                                                                           | 外观                               |
+| -------- | ----------------- | ------------------------------------------------------------------------------ | ---------------------------------- |
+| 整页     | `page`            | Sidebar 的"Apps"入口打开 App 列表，点击一个 App。固定的 App 直接显示在 sidebar | 占据主区域。Sidebar 保留           |
+| 第三栏   | `panel`           | 对话右侧面板的列表里的"App"和"Base"。也可以从整页的菜单选择"在对话旁边打开"    | 右侧面板里的一个标签页，与对话并排 |
+| 独立窗口 | `window`          | 整页和第三栏的菜单里的"在新窗口打开"                                           | 只有 App，没有 sidebar，没有对话   |
+
+规则：
+
+- 同一个 App 可以同时以多种方式打开。每一处有自己的 iframe 和桥。它们通过 `db.subscribe` 保持一致。
+- 切换标签或收起第三栏后，已打开的 App 保留当前页面。关闭 App 标签会释放该页面。
+- App 可以读取 `context.surface` 来调整布局。第三栏的宽度可以小到 320 像素，App 必须在这个宽度下可用。
+- 路由：整页是 `/apps/<projectId>/<appId>`，App 列表是 `/apps`，独立窗口是 `/app-window/<projectId>/<appId>`。远程 App 窗口用 `environmentId` 指向已配对的环境，从该环境加载页面和数据库。
+- 独立窗口：桌面端打开一个新的应用窗口；Web 端用 `window.open` 打开这个路由。手机端没有这种方式。
+- 桌面端的远程窗口只使用自己的配对记录。SSH 窗口沿用该环境已有的会话凭证。
+- 桌面连接目录读取接口返回加密文件解密后的 JSON、表示目录不存在的 `null`，或表示钥匙串暂时不可用的 `false`。客户端遇到 `false` 时可打开本地环境，下次读写仍须重新读取原目录。
+- 第三栏的列表列出当前对话所在项目的 App 和内置 App。不属于项目的对话列出"个人"数据库的内置 App。
+- Agent 创建表成功后，对话显示以表名命名的按钮。点击按钮会在第三栏打开 Base 的对应表。如果 Base 标签已打开，按钮会在同一标签内切换表。
+- 第三栏里的 App 是右侧面板的一种标签（`kind: "app"`），可以同时打开多个，也可以与浏览器、文件等其他标签并存。
+- 切换第三栏标签时保留已打开的 App 文档。页面、附件和桥的 RPC 使用同一个环境。
+- 首次发布时 App 固定在 sidebar。固定状态随项目保存。侧栏显示已连接且有读取权限的主机上的固定 App，入口保留原来的主机。没有固定的 App 仍然在 App 列表里。
+
+### 6.7 打开 App 里的指定页面
+
+宿主可以告诉 App 打开哪个页面。例子：对话里的"在 Base 里打开"要定位到一张表。
+
+- `route` 是一个字符串，最多 500 个字符。它的格式由 App 自己定义。宿主不解释它。
+- 打开 App 时，宿主把 `route` 放进 `init` 的结果。App 从 `bottega.context.route` 读取。
+- App 已经打开时，宿主发送 `navigate` 事件。App 用 `bottega.on("navigate", listener)` 接收，并且不重新加载。
+- 第三栏的 App 标签保存它最近一次的 `route`。
+- 语言或写权限改变时，宿主更新 SDK 的上下文并发送 `localechange` 或 `permissionschange`。服务端始终执行实际的权限校验。
+- Base 用 `table/<表名>` 打开表，可追加 `/view/<视图 id>` 选择视图，再追加 `/record/<记录键>` 直达记录。每段分别用 `encodeURIComponent` 编码。记录键是 JSON 数组，每个主键字段保存列名、SQLite 存储类型和值。
+
+Base 通过 `ui.routeChanged` 报告当前表和视图。整页的 `route` 查询参数随之更新，侧栏链接可以再次导航到原来的表。菜单打开独立窗口时带上当前 `route`。
+
+## 7. App 页面的安全
+
+| 项目             | 规则                                                                                                                                                     |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| iframe           | `sandbox="allow-scripts allow-forms"`。不加 `allow-same-origin`                                                                                          |
+| 静态文件路由     | `GET /api/apps/<projectId>/<appId>/<path>`。要求 `orchestration:read`。沙箱用 `<appId>/~<签名凭证>/<path>`，App 的子资源用相对路径。只提供当前版本文件。 |
+| SDK 与 UI 库路由 | `GET /api/app-runtime/<version>/sdk.js`、`/api/app-runtime/<version>/ui/*`、`/api/app-runtime/<version>/tokens.css`。仅包含通用构建产物。                |
+| CSP              | 由静态文件路由的响应头给出。见下                                                                                                                         |
+| 服务端           | 所有数据操作走已认证的 RPC。静态文件路由不接受任何写入                                                                                                   |
+
+CSP 的内容：
+
+```
+default-src 'none';
+script-src 'unsafe-inline' <主机 origin>/api/app-runtime/ <主机 origin>/api/apps/ https://esm.sh https://cdn.jsdelivr.net;
+style-src 'unsafe-inline' <主机 origin>/api/app-runtime/ <主机 origin>/api/apps/;
+img-src data: blob: <主机 origin>/api/;
+font-src <主机 origin>/api/app-runtime/;
+connect-src 'none';
+base-uri 'none';
+form-action 'none';
+sandbox allow-scripts allow-forms;
+```
+
+`connect-src 'none'` 表示 App 不能自己发起网络请求。所有数据通过桥。
+
+App 的 HTML 允许同源 Web 外壳、Bottega 的 Electron 外壳和签名凭证指定的 Web 源嵌入。`apps.get` 为有读取权限的会话签发一小时有效的凭证，范围限定为指定 App 的当前快照及同一项目的附件。宿主在到期前和上传附件时续签，通过桥更新 App 的页面和附件地址。续签保留当前页面和页内路由。凭证只用于读取静态资源。普通文件地址仍需要有读取权限的会话。
+
+App 在按需加载代码前可调用 `assets.renew()`。SDK 在每次文档连接时传入该文档实际加载的静态资源目录，宿主为 SDK 运行时和当前快照的非入口文件续签。服务端确认原签名属于同一项目、App、快照和嵌入来源。入口 HTML 和附件使用各自有效的签名。
+
+例外：内置 App 的清单里有 `network` 时，这些 origin 加入 `connect-src` 和 `img-src`。Base 用它加载地图瓦片：`"network": ["https://tiles.openfreemap.org"]`。
+
+Base 的 MapLibre 使用 Vite 打包的经典 worker。MapLibre 先读取 `blob:` 包装脚本，再用它在不透明来源的 iframe 内启动 worker。宿主只对内置 App 在 `worker-src` 和 `connect-src` 放行 `blob:`。地图保留来源署名，并在瓦片请求失败时保留位置标记和状态提示。原瓦片服务要求浏览器发送 Referer，因此改用 OpenFreeMap 并保留 `no-referrer`。见 [OpenStreetMap 瓦片使用规则](https://operations.osmfoundation.org/policies/tiles/)、[OpenFreeMap 使用条款](https://openfreemap.org/tos/)。
+
+已知的限制：这套策略阻止 App 发起请求、加载外部图片、打开新窗口和提交表单。它不能阻止 App 把自己的页面导航到一个外部地址（`location.href`，或 `<meta http-equiv="refresh">`），并把数据放在这个地址里带出去。浏览器没有提供限制这种导航的 CSP 指令。实测确认了这一点。发生时，宿主在 12 秒后显示"无法打开这个 App"。桌面端和手机端的外壳可以拦截这种导航，Web 端不能。项目里的 App 由用户自己的 agent 编写，所以首版接受这个限制；App 可以分发之前必须重新评估（规划仓库的 decisions.md D-40）。
+
+注入：静态文件路由在返回 `entry` 指向的 HTML 时，在 `<head>` 的最前面插入三行：设计令牌的样式表、SDK 脚本、UI 库的自动加载脚本。
+
+附件由 `GET /api/app-files/<projectId>/<id>` 提供。SDK 用 `/api/app-files/<projectId>/~<签名凭证>/<id>` 生成显示地址。`files.put` 在 RPC 中以 Base64 传输文件内容。版本、未知路径和文件类型的校验在服务端执行。
+
+App 静态文件和运行时文件需要读取权限。宿主在注入 SDK、样式和 UI 模块时，使用 App 入口的签名路径作为运行时请求的授权前缀。宿主续期时会延续当前文档已有的运行时前缀，使之后加载的 UI 组件仍有权限。续期只作用于同一项目、App、版本和嵌入来源。只有内置 Base 的沙箱允许从页面下载 CSV。
+
+### 7.1 设计令牌
+
+`tokens.css` 定义这些 CSS 变量。明暗模式通过 `:root[data-theme]` 切换。
+
+| 变量                                                 | 用途                                    |
+| ---------------------------------------------------- | --------------------------------------- |
+| `--bg`、`--bg-subtle`、`--bg-elevated`、`--bg-muted` | 背景（`--bg-muted` 用于悬停和次要控件） |
+| `--fg`、`--fg-muted`                                 | 文字                                    |
+| `--border`                                           | 边框                                    |
+| `--accent`、`--accent-fg`                            | 强调色及其上的文字                      |
+| `--danger`、`--success`、`--warning`                 | 状态色                                  |
+| `--radius-sm`、`--radius-md`、`--radius-lg`          | 圆角                                    |
+| `--space-1` 到 `--space-8`                           | 间距                                    |
+| `--font-sans`、`--font-mono`                         | 字体                                    |
+| `--text-sm`、`--text-md`、`--text-lg`、`--text-xl`   | 字号                                    |
+
+`--bg-selected`（侧栏选中行）、`--island-*`（通知浮层）和 `--sky-*`（引导页星空）也在 `tokens.css` 里，只供外壳使用，不属于 App 的令牌契约。
+
+外壳的主题与 `tokens.css` 必须来自同一份令牌定义。
+
+注入到 App 页面的 `sdk.js` 和 `tokens.css` 地址带 `?v=<文件内容的哈希>`，`ui/web.js` 带 `?v=<UI 库的版本>`。只有哈希与当前文件一致的 `sdk.js`、`tokens.css` 请求可以长期缓存；其余请求和 `ui/*` 每次向服务端重新验证。
+
+### 7.2 UI 库
+
+- 由宿主提供 `@ui-sdk/web` 包里的 `browser/` 目录。App 运行环境第 1 版使用 `0.1.0-beta.13`。
+- App 用 `<ui-*>` 标签。组件在标签第一次出现时自动加载。
+- 已生成的 App 绑定在 `/api/app-runtime/<version>/` 的版本号上。升级 UI 库时增加新的版本目录，保留旧的。
+
+## 8. 服务端 RPC
+
+新增的方法加在 `<repo>/packages/contracts/src/rpc.ts` 的 `WS_METHODS`，处理函数加在 `<repo>/apps/server/src/ws.ts`。类型定义放在新文件 `<repo>/packages/contracts/src/bottega.ts`。
+
+| 方法名                | 输入                                                   | 输出                           | 说明                                                          |
+| --------------------- | ------------------------------------------------------ | ------------------------------ | ------------------------------------------------------------- |
+| `projectDb.query`     | `{ projectId, sql, params, limit, offset }`            | `{ rows, hasMore }`            |                                                               |
+| `projectDb.exec`      | `{ projectId, sql, params, source }`                   | `{ changes, lastInsertRowid }` |                                                               |
+| `projectDb.migrate`   | `{ projectId, name, sql, tables?, source }`            | `{ id }`                       | `source` 可为 `agent`、`app:<appId>` 或 `user`                |
+| `projectDb.tables`    | `{ projectId }`                                        | 表的数组                       |                                                               |
+| `projectDb.subscribe` | `{ projectId, tables }`                                | `ProjectDbChanged` 的流        | 流式 RPC                                                      |
+| `apps.list`           | `{ projectId?, baseCatalog? }`                         | `AppSummary[]`                 | 不给 `projectId` 时返回所有项目的 App 和全局 App              |
+| `apps.get`            | `{ projectId, appId, embedOrigin? }`                   | `AppDetail`                    | 包含清单和已签名的入口地址、附件地址前缀                      |
+| `apps.pin`            | `{ projectId, appId, pinned, route? }`                 | `{}`                           | 固定到 sidebar                                                |
+| `apps.remove`         | `{ projectId, appId }`                                 | `{}`                           | 删除工作文件夹和全部版本。不删除数据                          |
+| `apps.publish`        | `{ projectId, appId }`                                 | `{ version }`                  | 第 3.1 节的发布步骤。不运行检查                               |
+| `apps.versions`       | `{ projectId, appId }`                                 | `AppVersion[]`                 | 从新到旧                                                      |
+| `apps.restore`        | `{ projectId, appId, snapshotId }`                     | `{}`                           | 第 3.1 节的恢复步骤                                           |
+| `apps.aiCall`         | `{ projectId, appId, name, input }`                    | `{ result }`                   | 第 11.1 节                                                    |
+| `apps.agentRun`       | `{ projectId, appId, prompt, title }`                  | `{ threadId }`                 | 第 11.2 节                                                    |
+| `apps.getSettings`    | `{ projectId, appId }`                                 | `AppSettings`                  | 第 11.3 节                                                    |
+| `apps.setSettings`    | `{ projectId, appId, settings }`                       | `{}`                           | 第 11.3 节                                                    |
+| `apps.aiLog`          | `{ projectId, appId }`                                 | 最近 50 次 AI 调用的记录       | 第 11.1 节                                                    |
+| `apps.reportError`    | `{ projectId, appId, version?, report, recentCalls? }` | `{}`                           | 第 6.5 节。`recentCalls` 最多 20 条。带版本时忽略旧页面的记录 |
+| `apps.errors`         | `{ projectId, appId }`                                 | `{ errors, recentCalls }`      | 第 6.5 节                                                     |
+| `apps.clearErrors`    | `{ projectId, appId }`                                 | `{}`                           | "忽略"按钮                                                    |
+| `apps.subscribe`      | `{}`                                                   | App 列表变更的流               | sidebar 用                                                    |
+| `files.put`           | `{ projectId, name, bytes }`                           | `{ id, url }`                  |                                                               |
+
+```ts
+type AppSummary = {
+  projectId: string;
+  projectName: string;
+  appId: string;
+  name: string;
+  description: string;
+  icon: string;
+  pinned: boolean;
+  builtIn: boolean;
+};
+
+type AppDetail = AppSummary & {
+  manifest: AppManifest; // 第 3 节
+  entryUrl: string; // 已签名的 App 入口地址
+  fileUrlPrefix: string; // 同一项目的已签名附件地址前缀
+  accessExpiresAt: number; // 签名地址到期的 Unix 毫秒时间
+  snapshotId: string; // 当前快照的标识。客户端在它变化时重新加载 App
+  version: number; // 当前版本的显示编号。内置 App 为 0
+  runtimeVersion: string;
+};
+```
+
+`baseCatalog` 为真时，Base 的摘要附上索引中的表。空数组表示索引已知且无表。Base 调用 `apps.pin` 时使用 `table/<表名>`。Pull Requests 和 Issues 的添加状态只存在于客户端。
+
+`apps.migrationWarnings` 接受 `{ projectId, table, column? }` 并返回受影响的 App 名称。它仅读取已发布的清单。
+
+权限沿用服务端已有的 scope。读操作需要 `orchestration:read`。写操作、迁移、`apps.aiCall`、`apps.agentRun`、`apps.setSettings`、`apps.publish`、`apps.restore` 需要 `orchestration:operate`。
+
+服务端的模块：
+
+| 文件                                                    | 职责                               |
+| ------------------------------------------------------- | ---------------------------------- |
+| `<repo>/apps/server/src/projectDb/ProjectDb.ts`         | 服务接口、项目锁、变更发布         |
+| `<repo>/apps/server/src/projectDb/ConnectionWorker.ts`  | 每个项目一个子进程，4.1 的时间限制 |
+| `<repo>/apps/server/src/projectDb/worker/Connection.ts` | 打开数据库、执行查询和写入         |
+| `<repo>/apps/server/src/projectDb/worker/SqlPolicy.ts`  | 4.3 的 SQL 限制                    |
+| `<repo>/apps/server/src/projectDb/worker/Migrator.ts`   | 4.4 的步骤                         |
+| `<repo>/apps/server/src/projectDb/Changes.ts`           | 4.5 的广播                         |
+| `<repo>/apps/server/src/apps/AppRegistry.ts`            | 读取每个 App 的当前版本，校验清单  |
+| `<repo>/apps/server/src/apps/AppVersions.ts`            | 第 3.1 节的发布、列出、恢复        |
+| `<repo>/apps/server/src/apps/AppAssets.ts`              | 第 7 节的两个路由、注入、CSP       |
+| `<repo>/apps/server/src/apps/ai/AppAi.ts`               | 第 11.1 节                         |
+| `<repo>/apps/server/src/apps/ai/AppAgent.ts`            | 第 11.2 节                         |
+| `<repo>/apps/server/src/apps/AppErrors.ts`              | 第 6.5 节的记录                    |
+| `<repo>/apps/server/src/apps/check/AppCheck.ts`         | 第 9.2 节的检查                    |
+
+### 8.1 聊天链接预览
+
+`POST /api/link-preview` 接受 `{ url }`，需要 `orchestration:read`。结果是网页的标题、摘要和可选封面，或直接链接到的图片。无法预览时返回 `null`。图片以受大小限制的 Base64 数据随 HTTP 响应返回。
+
+客户端在浮卡打开时发出请求。主机只读取公开的 HTTP(S) 地址，对每次跳转和封面请求执行相同的地址检查。请求不携带会话凭证。工作区图片沿用 `assets.createUrl` 和文件读取权限。
+
+## 9. MCP 工具
+
+工具集放在 `<repo>/apps/server/src/mcp/toolkits/` 下。每个工具集两个文件：`tools.ts`（定义）和 `handlers.ts`（实现）。在 `<repo>/apps/server/src/mcp/McpHttpServer.ts` 里注册。参照 `toolkits/theme/`。
+
+注意：
+
+- 没有参数的工具必须省略 `parameters`。
+- 每次增加或修改工具后，更新 `<repo>/apps/server/src/provider/agentContextBudget.json`。
+- 工具描述保持一句话。详细说明在 skill 里。
+- 工具作用于调用它的对话所在的项目。对话不属于项目时，作用于"个人"数据库。
+- `base` 工具集必须直接出现在每个 provider 的工具列表里。它不能只通过工具搜索（deferred exposure）取得。
+- 服务端给每个对话一段常驻说明（见 9.3）。Skill 注入（第 12 节）完成之前，它是 agent 知道"用项目数据库记录数据"的唯一来源。
+- 支持 HTTP MCP 的本地命令 ACP agent 可在 provider 配置中设置 `mcpTransport: "http"`。注册的 agent 仍按其已有的方式选择传输。
+
+### 9.1 `base` 工具集
+
+| 工具                        | 输入                                      | 输出                                                                                   | 描述（写入工具定义）                                                           |
+| --------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `bottega_base_list_tables`  | 无                                        | `{ tables: [{ name, description, groupLabel, columns: [{ name, type }], rowCount }] }` | List the tables of the project database. Call before creating a table.         |
+| `bottega_base_query`        | `{ sql, params?, limit? }`                | `{ rows, hasMore }`                                                                    | Run one read-only SQL statement on the project database.                       |
+| `bottega_base_exec`         | `{ sql, params? }`                        | `{ changes, lastInsertRowid }`                                                         | Run one INSERT, UPDATE or DELETE on the project database.                      |
+| `bottega_base_create_table` | `{ name, description, groupLabel?, sql }` | `{ migrationId }`                                                                      | Create a table. Fails if the name exists. `sql` is the CREATE TABLE statement. |
+| `bottega_base_migrate`      | `{ name, sql, tables? }`                  | `{ migrationId, warnings: string[] }`                                                  | Change the schema of the project database. A backup is taken first.            |
+
+`bottega_base_query` 的 `limit` 默认 100，最大 500。
+
+`bottega_base_create_table` 在同名表存在时返回错误，信息里包含已有表的用途说明。
+
+### 9.2 `app` 工具集
+
+| 工具                  | 输入                        | 输出                                                   | 描述                                                                            |
+| --------------------- | --------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| `bottega_app_create`  | `{ id, name, description }` | `{ path }`                                             | Create an App skeleton in this project. Returns the folder to write files in.   |
+| `bottega_app_check`   | `{ id, steps? }`            | `{ ok, findings: [{ level, message, file? }], shots }` | Check that an App loads and works. Fix every error before you finish.           |
+| `bottega_app_publish` | `{ id }`                    | `{ url, version, previousSnapshotId }`                 | Publish a checked App as a new version. The user sees it in the sidebar.        |
+| `bottega_app_errors`  | `{ id }`                    | `{ errors, recentCalls }`                              | Read the errors this App raised while the user used it. Call before you fix it. |
+
+`bottega_app_check` 检查 App 能否使用，不只检查能否打开。
+
+它运行两次：一次用只有表结构、没有数据的数据库副本，一次用带数据的副本。两次都使用内存中的副本，所以检查不会修改真实数据。检查使用 T3 已有的无头浏览器（`<repo>/apps/server/src/htmlRender/headlessChrome.ts`）。
+
+`steps` 是 agent 给出的操作，最多 10 步，在带数据的那一次里执行：
+
+```ts
+type CheckStep =
+  | { do: "click"; selector: string }
+  | { do: "fill"; selector: string; value: string }
+  | { do: "press"; key: string }
+  | { do: "expect"; selector: string; text?: string; count?: number };
+```
+
+检查项：
+
+| 检查                                                      | 级别                      |
+| --------------------------------------------------------- | ------------------------- |
+| `app.json` 存在并符合第 3 节                              | error                     |
+| `entry` 指向的文件存在                                    | error                     |
+| 页面加载，以及执行 `steps` 的过程中，没有未捕获的异常     | error                     |
+| 页面加载，以及执行 `steps` 的过程中，没有失败的 SDK 调用  | error                     |
+| `ai.call` 的输入和检查用模拟输出符合函数声明的 Schema     | error                     |
+| App 代码没有直接修改页面地址或设置 HTML 自动跳转          | error                     |
+| 每一个 `expect` 步骤成立                                  | error                     |
+| 没有给出 `steps`，而 App 有按钮或表单                     | warning                   |
+| 页面加载，以及执行 `steps` 的过程中，没有 `console.error` | warning                   |
+| 页面使用了 `localStorage`、`fetch`、`XMLHttpRequest`      | error，信息说明应改用 SDK |
+| `tables` 里列出的表存在                                   | error                     |
+| `ai.functions` 的每一项符合第 11.1 节                     | error                     |
+| 清单里有 `network` 字段，而 App 不是内置的                | error                     |
+| 页面宽度 390 像素时没有横向滚动                           | warning                   |
+
+`shots` 包含三张截图：没有数据时、有数据时、执行完 `steps` 后。Agent 用它们检查布局和空状态。
+
+检查用的 AI 模拟结果通过正式输出校验后才会返回。检查无法生成合法结果时，可在 `output.examples` 提供一个符合 Schema 的示例。导航检查按 HTML 声明的加载方式解析外部脚本，区分浏览器的 `location` 和代码声明的局部变量。
+
+`bottega_app_publish` 在最近一次检查不是 `ok`，或者工作文件夹在那次检查之后被修改过时，返回错误。否则执行第 3.1 节的发布步骤。在发布之前，用户看到的仍然是上一个版本。
+
+检查使用静态文件副本。发布在锁内对本次暂存的文件内容进行校验，以确认它们与检查的副本一致。工具在发布结果中提供 App 页面的 URL、版本编号和发布前正在使用的快照 ID（首次发布时为 `null`），供客户端打开 App 和恢复。
+
+`bottega_app_errors` 返回第 6.5 节的记录。
+
+表结构的规则：`bottega_base_migrate` 的结果增加 `warnings` 数组。迁移删除或改名一张表或一列，而某个 App 的 `tables` 列出了这张表时，返回一条警告，写明受影响的 App。迁移仍然执行。
+
+### 9.3 常驻说明
+
+内容固定，不超过 80 个英文单词，计入 `agentContextBudget.json`：
+
+```
+This project has a built-in SQLite database. When the user asks to record, track, or look up
+structured data (expenses, tasks, logs, contacts), use the bottega_base_* tools. Do not write the
+data to files. Call bottega_base_list_tables first and reuse a table when its description fits.
+```
+
+Bottega 通过 MCP `initialize.instructions` 或 `server/discover.instructions` 向有 Base 工具访问权限的对话提供说明。Pi 的 MCP 桥把收到的说明附到 system prompt。脚本化 ACP 验收检查了说明和直出的五个工具。Claude Code、Codex 和 ACP 真人模型的采纳效果仍待验证。验收时在不带 skill 的对话里发送"帮我记一笔账：午饭 35 元"，确认模型调用 `bottega_base_*` 并把记录存进数据库。
+
+## 10. Base
+
+Base 是内置 App，`id` 为 `bottega.base`。它的代码在 `<repo>/apps/base/`，构建产物随产品发布。它只使用第 5 节的 SDK。
+
+### 10.1 Base 的表
+
+由 Base 的 `base_metadata` 迁移创建，或者由 agent 按 `use-base` skill 用 `bottega_base_migrate` 创建。两者使用同一份定义，服务端在 `apps/server/src/projectDb/worker/SqlPolicy.ts` 里按它校验（第 4.2 节）：
+
+```sql
+CREATE TABLE _base_fields (
+  table_name  TEXT NOT NULL,
+  column_name TEXT NOT NULL,
+  kind        TEXT NOT NULL,    -- text | number | checkbox | date | select | multiselect | url | attachment | location
+  options     TEXT,             -- JSON. For select: [{ "value": "food", "label": "餐饮", "color": "orange" }]
+  position    INTEGER,
+  hidden      INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (table_name, column_name)
+) WITHOUT ROWID;
+
+CREATE TABLE _base_views (
+  id         TEXT PRIMARY KEY,
+  table_name TEXT NOT NULL,
+  name       TEXT NOT NULL,
+  kind       TEXT NOT NULL,     -- table | list | kanban | chart | gallery | map
+  config     TEXT NOT NULL,     -- JSON, see 10.3
+  position   INTEGER NOT NULL
+);
+```
+
+这两张表在第一次需要写入它们时创建：用户修改列的展示类型，用户或 agent 创建、修改视图。打开 Base 不创建它们。它们不存在时，Base 按第 10.2 节的默认规则显示，并且只读的会话也能使用 Base。
+
+创建它们的迁移必须给出用途说明（第 5 节 `db.migrate` 的规则），让 agent 能在 `bottega_base_list_tables` 的结果里理解它们。Base 自己的表列表不显示这两张表。
+
+### 10.2 没有元数据时的默认展示
+
+| SQLite 的列类型                                         | 默认的 `kind` |
+| ------------------------------------------------------- | ------------- |
+| `INTEGER`、`REAL`、`NUMERIC`                            | `number`      |
+| 列名以 `is_` 或 `has_` 开头的 `INTEGER`                 | `checkbox`    |
+| 列名是 `date`、`day`，或以 `_at`、`_date` 结尾的 `TEXT` | `date`        |
+| 其他                                                    | `text`        |
+
+没有任何视图时，Base 显示一个默认的表格视图。它不写入 `_base_views`，直到用户修改它。
+
+### 10.3 视图配置
+
+```ts
+type TableViewConfig = {
+  sort?: Array<{ column: string; dir: "asc" | "desc" }>;
+  filter?: Filter[];
+  groupBy?: string;
+  hiddenColumns?: string[];
+  columnWidths?: Record<string, number>;
+  columnAggregations?: Array<{
+    column: string;
+    aggregate:
+      | "sum"
+      | "avg"
+      | "median"
+      | "min"
+      | "max"
+      | "range"
+      | "stddev"
+      | "filled"
+      | "empty"
+      | "unique"
+      | null;
+  }>;
+};
+type KanbanViewConfig = {
+  groupBy: string; // Falls back to the first select column.
+  cardTitle: string; // Falls back to the first visible text column.
+  cardFields?: string[]; // An empty selection previews up to four fields and the first image.
+  sort?: Array<{ column: string; dir: "asc" | "desc" }>; // Order within each group.
+  filter?: Filter[];
+};
+type ChartViewConfig = {
+  chart: "bar" | "line" | "pie";
+  x: string;
+  y: { column: string; aggregate: "sum" | "count" | "avg" };
+  filter?: Filter[];
+};
+type ListViewConfig = {
+  title: string;
+  fields?: string[];
+  sort?: Array<{ column: string; dir: "asc" | "desc" }>;
+  filter?: Filter[];
+};
+type GalleryViewConfig = { image: string; title: string; fields?: string[]; filter?: Filter[] }; // image: an attachment column
+type MapViewConfig = { location: string; title: string; fields?: string[]; filter?: Filter[] }; // location: a location column
+type Filter = {
+  column: string;
+  op: "eq" | "neq" | "gt" | "lt" | "contains" | "empty" | "not_empty";
+  value?: SqlValue;
+};
+```
+
+Agent 创建视图的方式：用 `bottega_base_exec` 向 `_base_views` 插入一行。表不存在时，agent 先用 `bottega_base_migrate` 按第 10.1 节的定义创建它。Skill 里给出这份定义和配置格式。
+
+表格视图的分组字段随视图保存。组内小计使用列底选择的计算方式，统计通过筛选的全部组员。所有视图都可用工具栏的「查找记录」搜索当前视图内的源记录。带完整主键的记录可以从链接重新打开。无主键的搜索结果可查看详情。
+
+在表头拖动列的右边缘可调整列宽，也可以聚焦边缘后按左右方向键。列宽按表格视图保存，范围为 80 至 640 像素。只读会话内的调整保留在当前页面。横向滚动时，选择框保持可见。首个可见数据列宽度不超过 240 像素时也会固定，表头、记录、小计与合计保持对齐。
+
+### 10.4 写入规则
+
+| 用户的操作                 | Base 的调用                 |
+| -------------------------- | --------------------------- |
+| 修改单元格、增加行、删除行 | `db.exec`                   |
+| 增加列                     | `db.migrate`                |
+| 修改列的展示类型、单选选项 | `db.exec` 写 `_base_fields` |
+| 创建或修改视图             | `db.exec` 写 `_base_views`  |
+
+桥固定了写入的来源，App 不能自己指定：`db.exec` 记为 `app`，`db.migrate` 记为 `app:bottega.base`。
+
+Base 在更新或删除时匹配打开记录时的值和 SQLite 存储类型。删除还须匹配读取时的表版本。表有新写入时，Base 刷新数据并要求重新核对删除。普通编辑保留原有 BLOB 的二进制类型，看板移动保留目标分组的存储类型。
+
+在桌面表格中，点文本、数字、网址或日期即可在格内输入。Enter 或离开单元格保存，Esc 取消。Tab 和 Shift+Tab 保存并移至下一个或上一个可编辑单元格。复选框和单选在桌面、触屏上都可直接修改。多选、附件、位置和二进制值在桌面使用贴近单元格的编辑器。触屏上的输入和复合字段使用底部表单。
+
+SQLite 的默认值、自动行号或触发器可以填充主键。新增记录在触发器执行后回查主键，主键为空时整笔写入回滚。生成列在表格和行编辑器中只读。Base 在 `STRICT` 表里用 `REAL` 添加数字列。
+
+首版不提供删除列和修改列类型。
+
+### 10.5 附件与位置
+
+| `kind`       | 列里存储的值                                                                                         | 说明                                                                                        |
+| ------------ | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `attachment` | JSON 数组：`[{ "id": "<files.put 返回的 id>", "name": "a.png", "type": "image/png", "size": 1234 }]` | 文件本身在 `<project>/.bottega/files/`。缩略图由页面用 `files.url(id)` 加载并在浏览器里缩放 |
+| `location`   | JSON 对象：`{ "lat": 31.23, "lng": 121.47, "label": "上海" }`                                        | 地图视图读取它                                                                              |
+
+这两种类型不能由默认规则推断。它们只在 `_base_fields` 里有记录时生效。
+
+画廊通过 `fileaccesschange` 更新待加载缩略图的签名地址。
+
+新建表需提供表名和用途说明。Base 的默认表有自增 `id`、`status`、`image` 和 `created_at`。
+CSV 的第一行是列名。Base 使用带双引号的文本、未加双引号的整数和小数、SQLite 十六进制字面量和空字段来区分存储类型。例如 `42` 是整数，`"42"` 是文本，`42.0` 是小数，`X'0102FF'` 是二进制值。Base 在导出的每一页和下载前核对表版本，版本变化时中止并提示重试。回导已有表时，由 SQLite 重算生成列。`insertBatch` 在同一事务里核对触发器执行后的主键，发现无效主键时回滚整批。导入新表把建表和插入放在同一个迁移事务。
+
+导入的 CSV 文件不能超过 2 MiB（2,097,152 字节，界面显示为 2 MB）。Base 在读取和解析文件之前检查大小，超过时提示用户把文件拆小后逐个导入，不创建表，也不写迁移文件。这个上限按最坏情况确定：一个全是一位数字的 2 MiB 文件会生成 33 MiB 的 SQL 和 41 MiB 的请求，写入耗时约 2 秒，低于第 4.3 节的 40 MiB 请求上限、100 MiB 的传输上限和 `exec` 的 10 秒时限。普通内容的 2 MiB 文件约 25,000 行，请求约 4 MiB。
+表格支持多选后在一次写入里删除，按住 Shift 可以追加排序列。列统计从 SQLite 读取当前视图筛选后的数据。
+
+表格的数字列默认在列底显示总和。点击列底可以预览并选择统计方式，或清除该列的统计。所有列都可以统计空值、非空值和不重复值。数字列还支持平均值、中位数、最小值、最大值、极差和总体标准差。统计涵盖当前筛选命中的全部记录。空值和空字符串不参与非空计数，数字计算忽略非数字值。没有数字时，总和为零，其他数字统计显示「–」。
+
+有写入权限时，Base 将选择保存在当前视图。显式清除以 `null` 保存。只读会话也可以切换统计方式，选择仅在本次会话生效。
+
+Base 要求表有主键才能编辑行或修改表结构。没有主键的表以只读方式显示，服务端会在执行 Base 的迁移前检查目标表。
+
+### 10.6 查询规则
+
+`db.query` 每次最多返回 500 行。所以排序、筛选和汇总由数据库执行，不在页面里对已加载的行做。
+
+- 视图配置里的 `sort` 翻译成 `ORDER BY`，`filter` 翻译成 `WHERE`。值全部用参数绑定。表名和列名用双引号转义（把名称里的 `"` 写成 `""`）。
+- 没有指定排序时，按主键排序，保证分页稳定。
+
+| 视图       | 加载方式                                                                   |
+| ---------- | -------------------------------------------------------------------------- |
+| 表格、列表 | 每页 100 行，滚动时加载下一页                                              |
+| 画廊       | 每页 50 行                                                                 |
+| 看板       | 分组每页 50 个。每组独立滚动，每次加载 50 张卡片，只渲染可见范围附近的卡片 |
+| 图表       | 一条 `GROUP BY` 查询返回汇总的结果。不加载明细行。最多显示 500 个分组      |
+| 地图       | 最多加载 1000 个位置。超出时提示用户增加筛选条件                           |
+
+总行数：没有筛选时取 `db.tables()` 的 `rowCount`；有筛选时用 `count(*)` 查询。
+
+看板按单选列分组时，空值和已删除选项的记录归入「未分配」。分组计数与卡片查询使用同一套 SQLite 比较规则。新建卡片会带入所在组的值。分组改名和换色只更新选项的展示信息，记录保留原来的值。没有分组列时，可以选用已有列，也可以在一次迁移中添加单选列并应用到该视图。
+
+数据变化（`db.subscribe`）时，Base 重新查询当前显示的范围。重新查询不改变滚动位置，不打断正在编辑的单元格。
+
+### 10.7 M3 移植验证
+
+- 固定提交 `456904c3333b35697fb370598fbef926ccea987c` 的原始 `base-core`、`base-ui`（排除测试和云同步）在本工作区运行检查。TypeScript 报告 410 项，主要是旧包路径、上下文推断和可选属性。Lint 报告 78 项错误、10 项警告，主要是 React 组件和 effect、原生提示和旧 lint 抑制。保留共用规则，修正移植保留下来的组件。
+- 在与 App 相同的 iframe 沙箱里，Chromium 拦截了没有 `worker-src blob:` 的 worker。允许内置 App 读取 Blob 包装脚本并运行经典 worker 后，MapLibre 成功加载 OpenFreeMap 风格和 PBF 瓦片，实际请求无 Referer 并返回 HTTP 200。策略见第 7 节。
+- `base: "./"` 构建的静态 App 在聊天第三栏、整页和独立窗口都使用签名地址启动。自动化验收在三处检查了 CSS 计算样式和按需加载的图表，表格首屏未请求图表和地图脚本。
+
+## 11. App 使用 AI
+
+App 使用 AI 有两种方式。它们解决不同的问题，不能互相代替。
+
+|                | AI 调用（`ai.call`）               | Agent 任务（`agent.run`）              |
+| -------------- | ---------------------------------- | -------------------------------------- |
+| 用途           | 分析、分类、摘要、从文字里提取字段 | 需要改文件、批量改数据、运行命令的工作 |
+| 工具           | 全部关闭                           | 按对话的权限模式                       |
+| 审批           | 不需要                             | 需要。用户在对话里审批                 |
+| 返回           | 符合输出结构的结果                 | 对话的 ID。结果在对话里                |
+| 提示词         | 写在清单里。App 的代码只传字段的值 | App 的代码给出                         |
+| 用户看到的记录 | App 的调用记录                     | 一个对话                               |
+
+### 11.1 AI 调用
+
+清单的 `ai.functions` 的每一项：
+
+| 字段          | 必填 | 规则                                                                                |
+| ------------- | ---- | ----------------------------------------------------------------------------------- |
+| `name`        | 是   | `^[a-z][a-z0-9_]{0,39}$`。在一个 App 里唯一                                         |
+| `description` | 是   | 一句话。显示在 App 的设置里                                                         |
+| `prompt`      | 是   | 提示词模板，最多 4000 个字符。`{{字段名}}` 被替换为输入的值。对象和数组按 JSON 写入 |
+| `input`       | 是   | 输入的 JSON Schema。`type` 必须是 `object`                                          |
+| `output`      | 是   | 输出的 JSON Schema。`type` 必须是 `object`                                          |
+| `access`      | 否   | `none`（默认）或 `read-project`。后者允许 agent 只读地查看项目文件夹，不能写入      |
+
+发布时校验输入和输出的 JSON Schema，包括嵌套字段，只接受同步 Schema。默认使用 2020-12，也支持显式声明的 draft-07。
+
+提示词写在清单里的原因：App 向 agent 发送什么内容是可以审查的；App 的代码不能拼出任意的提示词来消耗用户的额度。
+
+`apps.aiCall` 的步骤：
+
+1. 在清单里找到 `name`。找不到返回 `invalid_request`。
+2. 按 `input` 校验输入。不符合返回 `invalid_request`。App 检查使用同样的输入校验。
+3. 按输入的字段名替换模板，包括中文和连字符。替换后超过 100 KB 返回 `too_large`。
+4. 按第 11.3 节确定 agent 和模型。没有可用的返回 `agent_unavailable`。
+5. 通过该 provider 的文本生成通道执行，传入提示词和 `output`。工具全部关闭。`access` 为 `read-project` 时使用该通道的只读调查模式；provider 不支持时返回 `agent_unavailable`。
+6. 按 `output` 校验结果。不符合返回 `schema_mismatch`。
+7. 写入调用记录，返回 `{ result }`。
+
+限制：一次调用最长 120 秒，超时返回 `agent_timeout`。一个 App 同时最多 2 个调用，超出的排队。
+
+Codex 调用前会核对并关闭已启用的 MCP 服务。无法核对时返回 `agent_unavailable`。
+
+调用记录：服务端为每个 App 保留最近 50 次调用，包含函数名、时间、耗时、状态、agent 和模型。不保存输入和输出的内容。它显示在 App 的设置里。
+
+实现方式：T3 的每个 provider 已经有文本生成通道（`<repo>/packages/provider-core/src/server/textGeneration.ts`），用于对话标题、提交信息等六种固定的操作。它内部的执行器接受任意的提示词和输出结构（`textGenerationOperations.ts` 的 `Runner`）。Bottega 增加第七种操作 `generateStructured`，直接把提示词和输出结构交给执行器。用 `fromRunner` 构建的 provider 自动得到它。这是对继承文件的修改，范围限于这一个接口和 `fromRunner` 里的一个方法。
+
+有文本生成通道的 provider：Claude、Codex、OpenCode、Cursor、Pi、Grok、Antigravity。通过 ACP Registry 接入的 agent（例如 Kimi、Devin）没有这个通道，不能用于 AI 调用。
+
+### 11.2 Agent 任务
+
+`apps.agentRun` 的步骤：
+
+1. 读取 App 的清单，得到 `permissionMode`。
+2. 在该项目里创建一个对话。标题是 `title`，或 `<App 名>: <prompt 的前 40 个字符>`。对话带标记 `origin: { kind: "app", appId }`。
+3. 优先使用项目默认 agent 和模型。项目未指定时继承主机默认值。默认 provider 在项目中停用、不可用或设置为自动时，沿用新对话的选模规则。也支持通过 ACP 接入的 agent。
+4. 发送 `prompt`，立即返回 `{ threadId }`。不等待这一轮结束。
+5. 客户端在 App 旁边打开这个对话。用户在对话里查看过程并审批。
+6. 这一轮结束时，宿主向 App 发送 `agentdone` 事件。App 用 `db.subscribe` 得到数据的变化。
+
+限制：一个 App 同时最多有 2 个由它发起、最新一轮还没有结束（排队、启动、运行、等待审批或输入）的对话；超出时 `apps.agentRun` 返回 `agent_unavailable`，其中一个结束或失败后可以再次发起。
+
+带 `origin.kind = "app"` 的对话默认折叠在侧栏中对应主机的 App 下面。
+
+### 11.3 App 的 AI 设置
+
+```ts
+type AppSettings = {
+  // null 表示跟随全局设置
+  aiModelSelection: ModelSelection | null;
+};
+```
+
+`ModelSelection` 是 T3 已有的类型（provider 实例加模型）。
+
+AI 调用使用的 agent 和模型按这个顺序确定：
+
+1. 该 App 的 `aiModelSelection`。
+2. 全局设置"App 的 AI 调用"（服务端设置 `appAiModelSelection`）。
+3. T3 已有的全局设置 `textGenerationModelSelection`。
+
+界面：
+
+- 全局设置里增加一项"App 的 AI 调用"。
+- 每个 App 的设置里有一项"AI 调用使用的 agent"，可以覆盖全局设置，并列出该 App 声明的 AI 函数和调用记录。
+- 两处的选择列表只包含有文本生成通道的 provider 实例。通过 ACP 接入的 agent 不出现在列表里。
+- 没有任何可用的 provider 时，设置里显示说明，`ai.call` 返回 `agent_unavailable`。
+
+这些设置保存在主机的服务端设置里，不写入 `app.json`。原因：`app.json` 由 agent 编写并且可以分发；使用哪个 agent 是这台主机上的用户的选择。
+
+## 12. Skill 注入
+
+### 12.1 Skill 的文件
+
+内置 skill 在 `<repo>/apps/server/skills/<skillId>/`：
+
+```
+create-app/
+  SKILL.md            正文。发送时注入
+  reference/          详细资料。Agent 按需读取
+    sdk.md
+    ui.md
+    examples/
+```
+
+对话 `+` 提供以下内置 skill。
+
+| `skillId`        | `+` 菜单里的名称 | 用途                                      |
+| ---------------- | ---------------- | ----------------------------------------- |
+| `create-app`     | 创建 App         | 新建或修改 App                            |
+| `use-base`       | 用 Base 记录     | 把数据写入项目数据库，并创建合适的视图    |
+| `design-options` | 先出设计方案     | 用 Open Artifact 的 Design 类型出多个方案 |
+
+其余七种制品的标签以 `open-artifact-create-<type>` 保存选择。服务端使用同一份 `open-artifact-create/SKILL.md` 正文，将该选择映射为 `open-artifact://type/<type>`，让 agent 先读取对应说明。打开菜单或插入标签时只修改草稿，发送后才会请求创建。
+
+八种制品的菜单入口均使用 `open-artifact-create-<type>` 隐藏键，Design 也适用。隐藏入口后，保存的标签仍能恢复，已有卡片仍按原权限打开。
+
+### 12.2 上下文记录
+
+在 `<repo>/packages/contracts/src/composerContext.ts` 的记录联合类型里增加一种：
+
+```ts
+const BottegaSkillContextRecord = Schema.Struct({
+  ...recordBase,
+  kind: Schema.Literal("bottega-skill"),
+  skillId: TrimmedNonEmptyString.check(Schema.isMaxLength(64)),
+  target: Schema.optional(
+    Schema.Struct({
+      appId: AppId,
+      environmentId: Schema.optionalKey(EnvironmentId),
+      projectId: Schema.optionalKey(ProjectId),
+    }),
+  ),
+});
+```
+
+T3 已有的 `skill` 类型是对 provider 自己的 skill 的引用，不携带内容。两者不同，不要复用。
+
+发送给 provider 时（`<repo>/packages/shared/src/composerContextReferences.ts` 的 `projectComposerContextForProvider`），这条记录在 `<bottega_context>` 区块里输出为：
+
+```xml
+<context kind="bottega-skill" id="ctx_1" skill="create-app" path="/abs/path/to/skills/create-app">
+...SKILL.md 的正文...
+</context>
+```
+
+规则：
+
+- 正文由服务端在发送时读取。客户端发送 `skillId`，编辑 App 时附上 `appId`、`environmentId` 和 `projectId`。
+- 正文上限 16 KB。
+- 仅当 `target.environmentId` 和 `target.projectId` 都与接收对话匹配时，服务端才在正文前加一行 "You are changing the existing App `<appId>` at `<path>`."。缺少范围的旧标签在对话里保留显示。
+- 同一条消息里的有效 App 编辑标签优先于通用的 `create-app` 标签。
+- Web 保存排队消息时，保留仍由正文引用、且对当前项目有效的原始标签记录。手机的「创建 App」只把对当前项目有效的标签算作已有选择。
+
+### 12.3 重新注入
+
+| 情况                               | 行为                                                      |
+| ---------------------------------- | --------------------------------------------------------- |
+| 对话的第一条消息带有该记录         | 注入                                                      |
+| 同一对话的后续消息                 | 不重复注入                                                |
+| 对话切换了 provider 后的第一条消息 | 重新注入该对话用过的 skill                                |
+| 用户从 App 的"编辑"入口新开对话    | 输入框里带有当前主机、项目和 App 的 `create-app` 编辑标签 |
+
+结构化上下文记录保存选择。切换 provider 后，服务端从已有 provider 完成回执且仍保留的轮次读取 skill。App 和 Base 分别采用各自最后一条有效消息的选择。制品制作采用本条消息里选中的类型。没有选择时，恢复最近一条选过制品类型的有效消息里的所有制品标签。同一轮的追加消息也按消息顺序处理。如果恢复操作成功重发了此前未送达的请求，采用实际送达的原标签。历史用户消息原文继续交给接续流程。首轮被拒收时，下一条普通消息继续携带 skill。`/compact` 和原生 `/goal` 命令保持原文。普通提示词里的 `/goal` 可以携带 skill。
+
+## 13. Open Artifact 适配
+
+### 13.1 进程
+
+- 服务端启动时以子进程运行 Open Artifact 的 daemon。数据在当前 Bottega 数据目录下的 `open-artifact/`，默认是 `~/.bottega/open-artifact`。daemon 通过父进程的管道检测退出并释放锁，重启时继续使用同一数据目录。
+- 版本固定在 `<repo>/apps/server/package.json`。
+- `@open-artifact/cli` 使用 Apache-2.0 许可。Bottega 分发它的修改版，补丁在 `<repo>/patches/@open-artifact__cli@0.17.0.patch`。修改的上游文件在开头带有修改声明，许可文本和 NOTICE 收录在 `third-party-licenses.json`。升级这个包时，必须基于新版本的 vendor 文件重新制作补丁，并保留修改声明。
+- daemon 注册八种随包类型。它和各类型服务只监听回环地址。已配对的用户可按权限编辑，并在当前设备保存导出文件。服务端关闭局域网分享、访客会话和云同步。
+
+### 13.2 适配器
+
+文件：`<repo>/apps/server/src/openArtifact/Adapter.ts`。它通过 WebSocket 连接 daemon 的 `/__harness`，使用 JSON-RPC 2.0。
+
+| 方向            | 方法                                | 适配器的行为                                                                             |
+| --------------- | ----------------------------------- | ---------------------------------------------------------------------------------------- |
+| 适配器 → daemon | `hello`                             | 声明 harness 名称 `bottega`                                                              |
+| 适配器 → daemon | `session.attach` / `session.detach` | 对话开始和结束时调用。会话 id 用对话 id                                                  |
+| 适配器 → daemon | `tools.list` / `tools.call`         | 把 Open Artifact 的工具转成 MCP 工具，放入 `open-artifact` 工具集                        |
+| daemon → 适配器 | `host.open`                         | 在该对话的浏览器面板里打开给出的地址                                                     |
+| daemon → 适配器 | `wake.deliver`                      | 把本人反馈送入制品所属对话，把后台任务结果送入发起对话。空闲时开始新的一轮，运行中时排队 |
+
+适配器在 daemon 数据目录的 `harnesses/` 里写入 `bottega.json`，并用 daemon 的本地令牌完成握手。MCP 工具以 `bottega_open_artifact`、`bottega_open_artifact_data` 和 `bottega_open_artifact_comments` 注册。工具使用调用它的对话的工作目录。独立 Git 工作树中的对话在该工作树内生成设计和读取上传素材。
+
+`host.open` 向受管 daemon 核对制品的 ID、所有者对话和实际类型，再把 ID 和类型保存到卡片。早期卡片可以在重新核对归属后打开。侧边对话的卡片通过 `preview.open` 同时提供卡片所在对话和父面板对话，父面板持有预览，评论回到原对话。
+
+发送反馈和从 Sheets 导入 Excel 需要 `preview:operate` 和 `orchestration:operate`。画面流确认当前卡片、Shell、直接挂载的编辑器、类型服务的回环来源和编辑器 owner 身份。Sheets 在读取上传内容、保存文件和排队前完成权限检查。
+
+daemon 在确认发送前保存回执。主待发送目录不可写时，daemon 使用自己的备用目录。两个目录按对话和提交顺序补发。归档暂停该对话的投递，取消归档后继续。对话接受反馈或已删除时移除回执。重试沿用同一标识。
+
+### 13.3 显示
+
+- 主机本机的桌面端：浏览器面板直接显示。
+- 远端的桌面端使用已启用的预览隧道在本地渲染。隧道关闭时使用画面流。
+- Windows 桌面连接本机的第二个 WSL 环境时，受管制品使用带发送权限检查的画面流。
+- Web 端和手机端使用画面流。
+- 本人反馈优先使用上游请求的 `userText` 和 `selectionSnapshot`。聊天显示和复制保留原话的换行和首行缩进。服务端把完整输入交给 agent，并在 `context.artifactFeedback` 保存发送时的标题、选区和原卡片引用。排队期间可取消反馈并从画布重新发送。后台任务结果显示「Sent by Bottega」。
+
+## 14. 命名与标记
+
+| 项目                  | 规则                                                                    |
+| --------------------- | ----------------------------------------------------------------------- |
+| 新增的服务端目录      | `projectDb/`、`apps/`、`openArtifact/`、`skills/`                       |
+| 新增的 contracts 文件 | `bottega.ts`                                                            |
+| 新增的 Web 目录       | `apps/web/src/bottega/`、`apps/web/src/bottega/apps/`                   |
+| 官网                  | `apps/website/`                                                         |
+| 完整的仓库规则        | 见根目录 `AGENTS.md` 的 Bottega 一节                                    |
+| 对上游文件的修改      | 每处修改的上方加注释 `// bottega:` 加一句原因。便于从上游挑选提交时定位 |
+| 功能隐藏              | 用一个编译期常量集合 `BOTTEGA_HIDDEN_FEATURES`，不删除上游代码          |
+
+### 画板附件
+
+网页、桌面、iOS 和 Android 共用画板编辑器。草稿使用 PNG 的私有块 `bsKT` 保存可编辑内容。主机接收画板后保留两份表示，消息和 agent 读取普通 PNG，已保存的图片附件带有 `editableSketch: true`。编辑排队消息时，客户端给 `assets.createUrl` 的 attachment 资源传入 `editableSketch: true`，签名链接只用于读取可编辑版本。两份文件随同一个附件清理。

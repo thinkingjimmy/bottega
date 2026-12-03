@@ -1,0 +1,291 @@
+/**
+ * [INPUT]: Uses the shared preview palette, conversation classes, and project badge.
+ * [OUTPUT]: Styles the phone frame, native-style thread header, latest turn, and compact Composer.
+ * [POS]: Shared device styling for the hero and the sync illustration.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+.phone {
+  position: relative;
+  z-index: 3;
+  width: 232px;
+  height: 474px;
+  min-width: 0;
+  padding: 4px;
+  border-radius: 34px;
+  background: linear-gradient(160deg, #4a4a4d, #2b2b2e 45%, #3a3a3d);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 28%),
+    0 0 0 1px rgb(0 0 0 / 28%),
+    0 2px 6px rgb(0 0 0 / 20%),
+    0 40px 70px -28px rgb(0 0 0 / 60%);
+}
+
+.phone-screen {
+  position: relative;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: clip;
+  border-radius: 30px;
+  background: var(--app-bg);
+  color: var(--app-fg);
+  line-height: 1.4;
+}
+
+.ph-island {
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  width: 54px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #1c1c1e;
+  transform: translateX(-50%);
+}
+
+.ph-status {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 34px;
+  padding: 2px 22px 0;
+  color: var(--app-muted-fg);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ph-signal {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 10px;
+}
+
+.ph-signal i {
+  display: block;
+  width: 2.5px;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+.ph-signal i:nth-child(1) {
+  height: 4px;
+}
+.ph-signal i:nth-child(2) {
+  height: 6px;
+}
+.ph-signal i:nth-child(3) {
+  height: 8px;
+}
+.ph-signal i:nth-child(4) {
+  height: 10px;
+}
+
+.ph-head {
+  display: grid;
+  flex: none;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 9px 8px;
+}
+
+.ph-back,
+.ph-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 30px;
+  border-radius: 9999px;
+  background: var(--app-bg);
+  box-shadow: 0 3px 14px rgb(0 0 0 / 10%);
+}
+
+[data-theme="dark"] :is(.ph-back, .ph-actions) {
+  background: var(--app-accent);
+}
+
+.ph-back {
+  width: 30px;
+}
+
+.ph-actions {
+  padding-inline: 8px;
+}
+
+.ph-heading {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ph-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ph-title-row .thread-project-badge {
+  align-self: start;
+  margin-top: 2px;
+  width: 12px;
+  height: 12px;
+  font-size: 7px;
+}
+
+.ph-title {
+  color: var(--app-fg);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.ph-context {
+  color: var(--app-muted-fg);
+  font-size: 10.5px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.phone .chat {
+  --phone-thread-text: clamp(0.75rem, 5cqi, 0.875rem);
+
+  gap: 11px;
+  padding: 10px 13px 11px;
+  overflow-wrap: anywhere;
+}
+
+.phone .chat > :first-child {
+  margin-block-start: auto;
+}
+
+.phone :is(.bubble, .reply) {
+  font-size: var(--phone-thread-text);
+  line-height: 1.45;
+}
+
+.phone .bubble {
+  max-width: 91%;
+  padding: 9px 10px;
+  border-radius: 13px;
+}
+
+.phone .worked {
+  padding-block-end: 6px;
+  font-size: 11px;
+}
+
+.phone .transcript-artifact {
+  gap: 5px;
+  padding: 7px 8px;
+  font-size: 12px;
+}
+
+.phone .transcript-artifact > svg {
+  width: 13px;
+  height: 13px;
+}
+
+.phone .compact-artifact-list {
+  gap: 4px;
+  margin-block-start: 7px;
+}
+
+.phone .compact-artifact-list li {
+  padding-inline-start: 13px;
+  font-size: 11px;
+}
+
+.phone .compact-artifact-list li::before {
+  inset-inline-start: 3px;
+  top: 0.65em;
+}
+
+.phone .shimmer-row {
+  gap: 5px;
+  padding: 0;
+  color: var(--app-muted-fg);
+}
+
+.phone .shimmer {
+  color: var(--app-muted-fg);
+  background: none;
+  font-size: 11px;
+  animation: none;
+}
+
+.ph-question {
+  flex: none;
+  margin: 0 11px 6px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  background: var(--app-accent);
+  color: var(--app-fg);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.ph-composer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin: 0 8px 8px;
+  padding: 4px 5px 4px 8px;
+  border: 1px solid var(--app-border);
+  border-radius: 17px;
+}
+
+.ph-composer > svg {
+  flex: none;
+}
+
+.ph-field {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--app-muted-fg);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ph-controls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+}
+
+.ph-controls > :last-child {
+  color: var(--app-muted-fg);
+}
+
+.ph-send {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--app-fg) 13%, var(--app-bg));
+  color: var(--app-muted-fg);
+}
+
+.ph-home {
+  flex: none;
+  align-self: center;
+  width: 88px;
+  height: 4px;
+  margin: 2px 0 6px;
+  border-radius: 9999px;
+  background: var(--app-fg);
+  opacity: 0.85;
+}

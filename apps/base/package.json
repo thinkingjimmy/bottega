@@ -1,0 +1,39 @@
+{
+  "name": "@bottega/base",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vp build",
+    "test": "vp test run --config ../../vite.config.ts --dir . --exclude '**/*.browser.test.*'",
+    "typecheck": "effect-tsgo tsrs --noEmit"
+  },
+  "dependencies": {
+    "@dnd-kit/core": "6.3.1",
+    "@t3tools/contracts": "workspace:*",
+    "@tanstack/react-table": "8.21.3",
+    "@tanstack/react-virtual": "3.14.8",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "cmdk": "1.1.1",
+    "echarts": "6.1.0",
+    "i18next": "26.3.6",
+    "lucide-react": "1.24.0",
+    "maplibre-gl": "6.0.0",
+    "radix-ui": "1.6.2",
+    "react": "catalog:",
+    "react-day-picker": "10.0.1",
+    "react-dom": "catalog:",
+    "react-i18next": "17.0.11",
+    "tailwind-merge": "3.6.0",
+    "zod": "4.6.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "^6.1.2",
+    "tailwindcss": "catalog:",
+    "vite": "catalog:"
+  }
+}

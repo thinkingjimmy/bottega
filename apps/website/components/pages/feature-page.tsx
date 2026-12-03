@@ -1,0 +1,52 @@
+/**
+ * [INPUT]: Uses locale/slug, localized feature copy, page structured data, DemoData, landing showcase views, Base figures, DownloadSection, and site chrome.
+ * [OUTPUT]: Exports FeaturePageView rendering homepage-style static landing pages with closing DownloadSection for all localized feature routes.
+ * [POS]: Locale-neutral feature landing page composition with Agents and showcase branches.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import { notFound } from "next/navigation";
+import { createDemoData } from "@/lib/agents";
+import { getCatalog, type Locale } from "@/lib/i18n";
+import { DownloadSection } from "../download-section";
+import { AgentsFeatureArticle } from "../features/agents-feature-article";
+import { baseSectionFigures } from "../features/base-feature-visuals";
+import { DocumentFeatureArticle } from "../features/document-feature-article";
+import { featureBySlug, featuresFor } from "../features/catalog";
+import { SiteFooter } from "../site-footer";
+import { SiteHeader } from "../site-header";
+import { PageStructuredData } from "./structured-data";
+
+export function FeaturePageView({ locale, slug }: { locale: Locale; slug: string }) {
+  const catalog = getCatalog(locale);
+  const features = featuresFor(catalog);
+  const feature = featureBySlug(catalog, slug);
+  if (!feature) notFound();
+  const demo = createDemoData(catalog);
+  const logicalPath = `/features/${feature.slug}/`;
+
+  return (
+    <div className="content">
+      <PageStructuredData
+        locale={locale}
+        logicalPath={logicalPath}
+        catalog={catalog}
+        title={catalog.features[feature.slug].metaTitle}
+        description={catalog.features[feature.slug].metaDescription}
+      />
+      <SiteHeader locale={locale} catalog={catalog} features={features} />
+      {feature.layout === "agents" ? (
+        <AgentsFeatureArticle feature={feature} catalog={catalog} demo={demo} locale={locale} />
+      ) : (
+        <DocumentFeatureArticle
+          feature={feature}
+          breadcrumb={catalog.features.breadcrumb}
+          download={catalog.download}
+          figures={feature.slug === "base" ? baseSectionFigures(demo) : undefined}
+        />
+      )}
+      <DownloadSection catalog={catalog} />
+      <SiteFooter locale={locale} logicalPath={logicalPath} catalog={catalog} />
+    </div>
+  );
+}

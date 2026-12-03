@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "id": "bottega.base",
+  "name": "Base",
+  "description": "View and edit the data in this project.",
+  "icon": "table",
+  "entry": "index.html",
+  "tables": [],
+  "sdk": "1",
+  "network": ["https://tiles.openfreemap.org"]
+}

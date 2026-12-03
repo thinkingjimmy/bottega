@@ -1,0 +1,82 @@
+/**
+ * [INPUT]: Uses --figure-w/h and --figure-inset-* from ../../tokens.css
+ * [OUTPUT]: Provides the Apps stage: the canvas that fills the figure card and the four scaled panes that fade in one at a time
+ * [POS]: Structural layer for the Apps home feature; the copy, case list and wallpaper card come from ../home; sibling stylesheets own each product surface
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+/* ── 一次只放一台机器 ────────────────────────────────────────────
+ * 四只 App 的表面全部按真值画在 1120×780 的自然尺寸上，由画框统一缩到
+ * 0.518——产品里的 12px 在这里仍是 12px，只是一起退后了将近一半。
+ *
+ * 三个数都不是凑的：
+ *   994 > 900 → Fitness Log 按真规则展成两栏（图版 + 动作目录）
+ *   994 > 860 → Design Canvas 按真规则把 .button-label 放出来
+ *   780       → 图版固定开销约 375，人体图按 min(52vh, 400px) 吃掉 400，
+ *               775 就是「整幅图版连图例都在框内」的临界值。再矮一格，
+ *               热力图就得滚动，图例落到框外
+ * 于是「图矮一点」只能由缩放比去收，不能由画框去裁：裁掉的是内容，
+ * 缩掉的只是观看距离。
+ *
+ * 四台叠在同一只画框里靠透明度换页，不用 display:none——那样每次切换
+ * 都要重排一次 830px 的版面，改透明度只花一次合成。
+ * ────────────────────────────────────────────────────────── */
+.app-stage {
+  /* 0.4 不是调出来的，是解出来的。内框是 528×312（580 − 26×2，360 − 24×2），
+     780 × 528 / 312 = 1320，于是 312 / 780 = 0.4 正好把 1320×780 的画布放进
+     内框：整幅高度一刀不裁，而 775 正是 Fitness Log 的图例掉出框的临界值，
+     780 一格都让不得。
+     1320 也仍然越过四只 App 真正读的那两条断点（>900 出两栏、>860 出按钮
+     文字），所以加宽不改变任何一只 App 的行为。
+     原来这里是 0.518，画框由它反推成 580×404——六张图里唯一一张不是 360 的。
+     现在尺寸不再由 --z 反推，而是与另外五张图一起读 tokens.css。 */
+  --z: 0.4;
+  position: relative;
+  width: var(--figure-w);
+  height: var(--figure-h);
+}
+/* 每一台机器就是一格 1120×780 的画布，原尺寸落笔，整体缩到 0.518。
+   尺寸写在这一层而不是写在 .dc / .ba / .fl 上：那三支各自带着
+   width:100% 的规则，同权重、后出现，会把这里的定宽悄悄压掉——
+   于是机器缩成一团，画框空着一大片。这一层是它们的画布，不是它们自己。
+   1120×780 是四台的自然尺寸。780 是下限，一格不让：图版固定开销约 375，
+   人体图按 min(52vh, 400px) 吃掉 400，775 就是「整幅图版连图例都在框内」的
+   临界值。宽度则从 994 放到 1120——画框原来是 1.275 的近方形，而三支 reel
+   是 1.611，四张图并排读起来不是一族。加宽而不是压矮，是因为矮下去要么
+   裁掉图例，要么把人体图缩到真值以下；加宽只是让每台机器多露出一截，
+   一处真值都不用动（994 > 900、> 860 那两条触发线也仍然成立）。
+   不画边也不落影：桌面色已经把机器托起来了，再套一圈框，读到的是
+   「一张被裱起来的截图」，而不是「一台摆在那儿的机器」。 */
+.app-pane {
+  position: absolute;
+  top: var(--figure-inset-y);
+  left: var(--figure-inset-x);
+  width: 1320px;
+  /* 高度从画框推出：舞台铺满画框，画框比 360 高多少，机器的画布就按
+     1/--z 多长高多少——780 是下限（图例落框的临界值），不是定值。 */
+  height: max(780px, calc((100% - var(--figure-inset-y) * 2) / var(--z)));
+  transform: scale(var(--z));
+  transform-origin: 0 0;
+  /* 边与圆角都除回缩放：直接写 1px 会被缩成 0.4px（多半画不出来），
+     9px 会缩成 3.6px。除回去之后落到屏幕上正好是 1 与 9，与另外五张图
+     上的机器一致。 */
+  border-radius: calc(9px / var(--z));
+  /* 机器浮在壁纸上：一圈发丝边把它从照片里切出来，一道环境影说明它是浮着的。
+     数值除以 --z，落到屏幕上仍是 1px 的边与真实尺度的影。 */
+  box-shadow:
+    0 0 0 calc(1px / var(--z)) rgba(0, 0, 0, 0.08),
+    0 calc(2px / var(--z)) calc(6px / var(--z)) rgba(0, 0, 0, 0.06),
+    0 calc(44px / var(--z)) calc(90px / var(--z)) calc(-30px / var(--z)) rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+.app-stage[data-active="0"] > .app-pane:nth-child(1),
+.app-stage[data-active="1"] > .app-pane:nth-child(2),
+.app-stage[data-active="2"] > .app-pane:nth-child(3),
+.app-stage[data-active="3"] > .app-pane:nth-child(4) {
+  opacity: 1;
+}
+
+/* ════════════════════════════════════════════════════════════════
+ * 四只 App 各自的表面。以下全部是 1:1 的真值，由上面那条 scale 统一缩小。
+ * ════════════════════════════════════════════════════════════════ */

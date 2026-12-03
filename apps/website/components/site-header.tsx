@@ -1,0 +1,87 @@
+/**
+ * [INPUT]: Uses the current locale, site copy, feature links, repository URL, and the App icon.
+ * [OUTPUT]: Exports the shared header with navigation, GitHub button with icon, and download control.
+ * [POS]: Persistent navigation at the top of every website page.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import Image from "next/image";
+import Link from "next/link";
+
+import type { FeatureRecord } from "./features/catalog";
+import { FeatureIcon } from "./features/feature-icon";
+import { Disclosure } from "./disclosure";
+import { DownloadButton } from "./download";
+import { D, Glyph, Stroke, glyph } from "./icons";
+import type { SiteCatalog } from "@/lib/i18n";
+import { localizedPath, type Locale } from "@/lib/i18n/locale";
+import { REPO } from "@/lib/release";
+
+export function SiteHeader({
+  locale,
+  catalog,
+  features,
+}: {
+  locale: Locale;
+  catalog: Pick<SiteCatalog, "nav" | "download">;
+  features: FeatureRecord[];
+}) {
+  return (
+    <header className="site-header">
+      <Link className="site-header-brand" href={localizedPath(locale, "/")}>
+        <Image src="/mark.png" width={32} height={32} alt="Bottega" loading="eager" />
+      </Link>
+      <nav>
+        {/* 这一层是客户端的，只为了「点空白处收起」与 Esc；里面的四条仍是
+            服务端渲染的，catalog 不进客户端包。 */}
+        <Disclosure className="nav-menu">
+          <summary
+            className="nav-trigger"
+            aria-label={catalog.nav.features}
+            title={catalog.nav.features}
+          >
+            <span className="nav-trigger-label">{catalog.nav.features}</span>
+            <span className="nav-trigger-compact" aria-hidden="true">
+              <Stroke d={D.menu} size={18} width={1.8} />
+            </span>
+            <Stroke d={glyph("chevronDown")} size={14} width={1.8} />
+          </summary>
+          <div className="nav-menu-panel">
+            <ul>
+              {features.map((feature) => (
+                <li key={feature.slug}>
+                  <Link href={localizedPath(locale, `/features/${feature.slug}/`)}>
+                    <FeatureIcon feature={feature} />
+                    <span>
+                      <strong>{feature.label}</strong>
+                      <small>{feature.menuCopy}</small>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Disclosure>
+        <Link className="nav-link" href={localizedPath(locale, "/blog/")}>
+          {catalog.nav.blog}
+        </Link>
+        <Link className="nav-link" href={localizedPath(locale, "/changelog/")}>
+          {catalog.nav.changelog}
+        </Link>
+      </nav>
+      <div className="header-actions">
+        <a
+          className="header-github"
+          href={REPO}
+          rel="noreferrer"
+          target="_blank"
+          aria-label="GitHub"
+        >
+          <Glyph d={D.github} size={15} />
+          <span>GitHub</span>
+        </a>
+        <DownloadButton copy={catalog.download} variant="nav" />
+      </div>
+    </header>
+  );
+}

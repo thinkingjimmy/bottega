@@ -1,0 +1,90 @@
+/**
+ * [INPUT]: A provider's MCP sign-in state, work-log callbacks, and the shared native notice.
+ * [OUTPUT]: The sign-in notice with independent sign-in, disclosure, and copy controls.
+ * [POS]: Renders MCP sign-in notices in the native thread feed.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import { useAtomValue } from "@effect/atom-react";
+import { presentWorkLogNotice } from "@t3tools/client-runtime/work-log/notice";
+import type { EnvironmentId, OrchestrationV2TurnItem } from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
+import * as Haptics from "expo-haptics";
+import { T, useGT, useMessages } from "gt-react-native";
+import { useState } from "react";
+import { Pressable } from "react-native";
+
+import { AppText as Text } from "../../../components/ui/AppText";
+import { threadEnvironment } from "../../../state/threads";
+import { McpSignInSheet } from "../McpSignInSheet";
+import { ThreadNotice } from "../notices/ThreadNotice";
+
+export function McpSignInNotice({
+  item,
+  server,
+  environmentId,
+  expanded,
+  copied,
+  onToggle,
+  onCopy,
+}: {
+  item: Extract<OrchestrationV2TurnItem, { type: "system_notice" }>;
+  server: string;
+  environmentId: EnvironmentId;
+  expanded: boolean;
+  copied: boolean;
+  onToggle: () => void;
+  onCopy: () => void;
+}) {
+  const gt = useGT();
+  const m = useMessages();
+  const [signInOpen, setSignInOpen] = useState(false);
+  const allowed = useAtomValue(threadEnvironment.mcpSignInStart.permissionAtom(environmentId));
+  const signedIn = useAtomValue(
+    threadEnvironment.mcpSignedInAtom(environmentId, {
+      threadId: item.threadId,
+      server,
+      noticeAt: DateTime.toEpochMillis(item.updatedAt),
+    }),
+  );
+  const target =
+    allowed && item.providerThreadId !== null
+      ? { threadId: item.threadId, providerThreadId: item.providerThreadId, server }
+      : null;
+  return (
+    <>
+      <ThreadNotice
+        notice={presentWorkLogNotice(item, m, { signedIn })}
+        expanded={expanded}
+        copied={copied}
+        onToggle={onToggle}
+        onCopy={onCopy}
+        showCopyButton
+        action={
+          target !== null && !signedIn ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={gt("Sign in to {server}", { server })}
+              onPress={() => {
+                void Haptics.selectionAsync();
+                setSignInOpen(true);
+              }}
+              className="min-h-11 min-w-11 shrink-0 items-center justify-center px-0.5 active:opacity-70"
+            >
+              <Text className="rounded-md border border-border bg-background px-2.5 py-1 font-t3-medium text-xs text-foreground">
+                <T>Sign in</T>
+              </Text>
+            </Pressable>
+          ) : null
+        }
+      />
+      {signInOpen && target !== null ? (
+        <McpSignInSheet
+          environmentId={environmentId}
+          target={target}
+          onClose={() => setSignInOpen(false)}
+        />
+      ) : null}
+    </>
+  );
+}

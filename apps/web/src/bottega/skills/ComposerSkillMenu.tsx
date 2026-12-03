@@ -1,0 +1,203 @@
+/**
+ * [INPUT]: Visible composer skills, shared creation labels, and file and sketch actions.
+ * [OUTPUT]: The composer plus menu, removable skill chips, and their creation icons.
+ * [POS]: Supplies Bottega actions to the Web and Electron chat composer.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import { composerCreationCommands } from "@t3tools/client-runtime/bottega/composer-slash-menu";
+import { openArtifactTypeForComposerSkill, type BottegaComposerSkillId } from "@t3tools/contracts";
+import { collectComposerContextReferences } from "@t3tools/shared/composerContextReferences";
+import { T, useGT, useMessages } from "gt-react";
+import { createElement } from "react";
+import {
+  AppWindowIcon,
+  DatabaseIcon,
+  FileIcon,
+  FolderIcon,
+  PaperclipIcon,
+  PencilIcon,
+  PlusIcon,
+  XIcon,
+} from "lucide-react";
+import { ContextChip, ContextChipAction, ContextChipLabel } from "~/components/ContextChip";
+import { Button } from "~/components/ui/button";
+import {
+  Menu,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuItemLabel,
+  MenuPopup,
+  MenuSeparator,
+  MenuSub,
+  MenuSubPopup,
+  MenuSubTrigger,
+  MenuTrigger,
+} from "~/components/ui/menu";
+import { type ComposerContextReference } from "~/lib/composerContextReferences";
+import { artifactTypeIcons } from "../artifacts/artifactTypeIcons";
+import { composerSkillByReference, visibleComposerSkills } from "./composerSkills";
+
+export function ComposerSkillIcon({
+  skillId,
+  className,
+}: {
+  skillId: BottegaComposerSkillId;
+  className?: string;
+}) {
+  const type = openArtifactTypeForComposerSkill(skillId);
+  const Icon = type
+    ? artifactTypeIcons[type]
+    : skillId === "create-app"
+      ? AppWindowIcon
+      : DatabaseIcon;
+  return createElement(Icon, { "aria-hidden": true, className });
+}
+
+const appSkill = visibleComposerSkills.find(({ skillId }) => skillId === "create-app");
+const artifactSkills = visibleComposerSkills.filter(
+  ({ artifactType }) => artifactType !== undefined,
+);
+const baseSkill = visibleComposerSkills.find(({ skillId }) => skillId === "use-base");
+// Leave room for the composer inset and viewport gutter when both menus are open.
+const menuWidth = "w-[min(11.75rem,calc(50dvw-1.5rem))] min-w-0";
+
+export function ComposerSkillMenu({
+  prompt,
+  onAttach,
+  onPickFolder,
+  onSketch,
+  onSelect,
+}: {
+  prompt: string;
+  onSketch?: (() => void) | undefined;
+  onAttach?: (() => void) | undefined;
+  onPickFolder?: (() => void) | undefined;
+  onSelect: (skill: ComposerContextReference) => void;
+}) {
+  const gt = useGT();
+  const translate = useMessages();
+  const selected = new Set(
+    collectComposerContextReferences(prompt).map(
+      ({ kind, contextId }) => composerSkillByReference(kind, contextId)?.skillId,
+    ),
+  );
+
+  function renderSkill({
+    skillId,
+    contextId,
+    label,
+    actionId,
+  }: (typeof visibleComposerSkills)[number]) {
+    return (
+      <MenuItem
+        key={skillId}
+        data-bottega-action={actionId}
+        disabled={selected.has(skillId)}
+        onClick={() => onSelect({ kind: "bottega-skill", contextId, label: translate(label) })}
+      >
+        <ComposerSkillIcon skillId={skillId} />
+        <MenuItemLabel>{translate(composerCreationCommands[skillId].label)}</MenuItemLabel>
+      </MenuItem>
+    );
+  }
+
+  return (
+    <Menu>
+      <MenuTrigger
+        render={
+          <Button type="button" variant="ghost" size="icon-sm" aria-label={gt("Add to message")} />
+        }
+      >
+        <PlusIcon aria-hidden className="text-foreground/80" />
+      </MenuTrigger>
+      <MenuPopup side="top" align="start" className={menuWidth}>
+        {onAttach && onPickFolder ? (
+          <>
+            <MenuItem onClick={onAttach}>
+              <FileIcon aria-hidden />
+              <MenuItemLabel>
+                <T context="attach menu item, opens a file picker">Files…</T>
+              </MenuItemLabel>
+            </MenuItem>
+            <MenuItem onClick={onPickFolder}>
+              <FolderIcon aria-hidden />
+              <MenuItemLabel>
+                <T context="attach menu item, opens a folder picker">Folder…</T>
+              </MenuItemLabel>
+            </MenuItem>
+          </>
+        ) : onAttach ? (
+          <MenuItem onClick={onAttach}>
+            <PaperclipIcon aria-hidden />
+            <MenuItemLabel>{gt("Attach files")}</MenuItemLabel>
+          </MenuItem>
+        ) : null}
+        {onSketch && (
+          <MenuItem onClick={onSketch}>
+            <PencilIcon aria-hidden />
+            <MenuItemLabel>{gt("Sketch")}</MenuItemLabel>
+          </MenuItem>
+        )}
+        {visibleComposerSkills.length > 0 && (
+          <>
+            {(onAttach || onSketch) && <MenuSeparator />}
+            <MenuSub>
+              <MenuSubTrigger>
+                <PlusIcon aria-hidden />
+                <MenuItemLabel>{gt("Create")}</MenuItemLabel>
+              </MenuSubTrigger>
+              <MenuSubPopup align="end" sideOffset={5} className={menuWidth}>
+                {appSkill && renderSkill(appSkill)}
+                {artifactSkills.length > 0 && (
+                  <>
+                    {appSkill && <MenuSeparator />}
+                    <MenuGroup>
+                      <MenuGroupLabel>{gt("Artifact")}</MenuGroupLabel>
+                      {artifactSkills.map(renderSkill)}
+                    </MenuGroup>
+                  </>
+                )}
+                {baseSkill && (
+                  <>
+                    {(appSkill || artifactSkills.length > 0) && <MenuSeparator />}
+                    {renderSkill(baseSkill)}
+                  </>
+                )}
+              </MenuSubPopup>
+            </MenuSub>
+          </>
+        )}
+      </MenuPopup>
+    </Menu>
+  );
+}
+
+export function BottegaSkillChip({
+  kind,
+  contextId,
+  referenceLabel,
+  remove,
+}: {
+  kind: string;
+  contextId: string;
+  referenceLabel: string;
+  remove?: (() => void) | undefined;
+}) {
+  const gt = useGT();
+  const translate = useMessages();
+  const skill = composerSkillByReference(kind, contextId);
+  const label = skill ? translate(skill.label) : referenceLabel;
+  return (
+    <ContextChip kind="skill">
+      {skill ? <ComposerSkillIcon skillId={skill.skillId} /> : null}
+      <ContextChipLabel>{label}</ContextChipLabel>
+      {remove && (
+        <ContextChipAction aria-label={gt("Remove {label}", { label })} onClick={remove}>
+          <XIcon aria-hidden />
+        </ContextChipAction>
+      )}
+    </ContextChip>
+  );
+}

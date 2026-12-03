@@ -1,0 +1,266 @@
+/**
+ * [INPUT]: Uses --ground, --card, the --ink and --line scales, --accent, --edge and the mono stack from ../tokens.css
+ * [OUTPUT]: Defines home section spacing, dividers, headings, responsive cell grids, coming-soon labels, and case lists.
+ * [POS]: Home-only layer above base.css; stories, figures, the Open source story and the FAQ build on it
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+.home-section {
+  padding: 96px var(--edge);
+}
+
+/* 以表格收尾的一节：最后一行直接落在下一节的顶线上，不再留一段空白。 */
+.home-section.home-section--table-end {
+  padding-block-end: 0;
+}
+
+.home-section + .home-section {
+  border-block-start: 1px solid var(--line);
+}
+.home-title {
+  max-width: 24ch;
+  font-size: 36px;
+  line-height: 1.12;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.home-lede {
+  max-width: 64ch;
+  margin-top: 22px;
+  font-size: 16.5px;
+  line-height: 1.65;
+  color: var(--ink-2);
+}
+
+/* 眉题：等宽小字，全站一种。故事编号那一档借图标上那颗橙点的颜色——
+   这一页唯一的彩色，只给编号。 */
+.eyebrow {
+  margin-bottom: 14px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.eyebrow--num {
+  color: var(--accent);
+}
+
+.cell-grid {
+  display: grid;
+  margin-top: 44px;
+  border-top: 1px solid var(--line);
+  border-inline-start: 1px solid var(--line);
+}
+.cell-grid--full-width {
+  margin-inline: calc(-1 * var(--edge));
+  border-inline-start: 0;
+}
+.cell-grid--5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.cell-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.cell {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px 22px 24px;
+  border-inline-end: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.cell-grid--full-width > :last-child {
+  border-inline-end: 0;
+}
+.cell-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.coming-soon {
+  display: inline-block;
+  padding: 1px 8px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink-2);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.cell-marks {
+  display: flex;
+  flex: none;
+  gap: 5px;
+}
+.cell-cmd,
+.cell-note {
+  margin-top: -4px;
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+.cell-cmd {
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+.cell p {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+/* ── 图旁的案例清单 ──────────────────────────────────────────────
+ * Apps 的四只 App、Base 的四个视图都用它。清单即开关：选中那一格垫一张
+ * 卡片，底边一条刻度跟着自动轮播走；有人点过就停。 */
+.cases {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  width: 100%;
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cases li {
+  display: flex;
+}
+.cases button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 14px 14px 17px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  transition: background 160ms ease;
+}
+.cases button:hover {
+  background: color-mix(in srgb, var(--card) 60%, transparent);
+}
+.cases button:focus-visible {
+  outline: 2px solid var(--ink-3);
+  outline-offset: 2px;
+}
+.cases button[aria-pressed="true"] {
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.cases-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink-2);
+  transition: color 160ms ease;
+}
+.cases button[aria-pressed="true"] .cases-head {
+  color: var(--ink);
+}
+.cases-icon {
+  display: inline-flex;
+  color: var(--ink-3);
+}
+.cases button[aria-pressed="true"] .cases-icon {
+  color: var(--ink);
+}
+.cases-description {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+/* 圆环只在 Agents 表格竖排时出现（stories.css），别处仍用底下那条刻度。 */
+.cases-ring {
+  display: none;
+}
+/* 刻度：轮播一格的时长走一遍。选中项换了，动画随之撤销、新的一条重新起跑。
+   不写在 button 上而写在 ::after 上，是因为它是状态的旁注，不是按钮的一部分。 */
+@keyframes bt-tick {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.cases button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 8px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--line-2);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+.cases[data-auto="on"] button[aria-pressed="true"]::after {
+  animation: bt-tick 5000ms linear both; /* 与 reels/use-carousel 的 DWELL 同一个数 */
+}
+.cases[data-auto="off"] button[aria-pressed="true"]::after {
+  transform: scaleX(1);
+  background: var(--line);
+}
+
+/* ── 一节的出口：一行带箭头的字 ──────────────────────────────── */
+.feature-more {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  margin-top: 28px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  transition: color 140ms ease;
+}
+.feature-more:hover {
+  color: var(--ink-2);
+}
+.feature-more svg {
+  transition: transform 140ms ease;
+}
+.feature-more:hover svg {
+  transform: translateX(2px);
+}
+
+@media (max-width: 1200px) {
+  .cell-grid--5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cell-grid--5 > :last-child {
+    grid-column: 1 / -1;
+  }
+  .cell-grid--5 > :nth-child(2n) {
+    border-inline-end: 0;
+  }
+}
+@media (max-width: 640px) {
+  .home-section {
+    padding: 64px var(--edge);
+  }
+  .home-title {
+    font-size: 30px;
+  }
+  .cell-grid--5,
+  .cell-grid--3 {
+    grid-template-columns: 1fr;
+  }
+  .cell-grid--full-width > .cell {
+    border-inline-end: 0;
+  }
+  .cases {
+    grid-template-columns: 1fr;
+  }
+}

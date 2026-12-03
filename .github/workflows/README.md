@@ -1,0 +1,41 @@
+# workflows/
+
+> L2 | Parent [Repository README](../../README.md)
+
+- `ci.yml` runs type, lint, and language checks for each push. For pull requests to `main`, pushes to `main`, and manual runs, it also runs the unit tests, the Web browser tests, and the project database tests in plain Node and in Electron on Linux. Client, server, and package suites run on separate runners. A branch push also runs the Web privacy check. A newer run for the same event and ref cancels the older run.
+
+- `relay.yml` checks the Bottega Connect deployment secrets, prepares an Alchemy plan, and can apply it. It has no automatic trigger: start it by hand from `main`. By default, a run checks the credentials and prints the plan. A run with the `apply` checkbox set also deploys to production and checks the relay health endpoint. The repository variable `RELAY_RUNS_ON` selects a self-hosted runner for this job while the repository is private. The value has the same JSON format as `CI_RUNS_ON`. Without the variable, the job uses `ubuntu-latest`.
+
+- For privacy-filtered relay spans, set `RELAY_OBSERVABILITY_ENABLED` to `true` and supply the `AXIOM_TOKEN` and `AXIOM_ORG_ID` secrets. The `RELAY_ALERT_NOTIFIER_ID` repository variable enables the health dashboard and paging alerts. The optional `RELAY_WARNING_NOTIFIER_ID` routes warnings to a separate Axiom notifier.
+- `website.yml` builds the website in `apps/website` and deploys it to Cloudflare when `main` changes the website or `packages/shared`. It can also be started by hand from `main`; a run from another branch deploys nothing. It uses the `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` secrets and the `CI_RUNS_ON` runner variable.
+- `mobile.yml` runs the signed production profile on Expo EAS for iOS, Android, or both. It uses the repository `EXPO_TOKEN` secret and waits for EAS to finish.
+
+- `build-desktop.yml` packages macOS ARM64, Windows x64, and Linux x64 when you push a `v*.*.*` tag, and then publishes one GitHub Release for the tag with the installers, the `latest*.yml` update manifests, and the blockmaps. Use **Run workflow** on `main` for the same builds on demand; manual builds have no update feed and publish no release. The run stores the installers in Actions artifacts for 14 days. Windows produces an unsigned NSIS installer and Linux produces an AppImage and a DEB.
+
+### macOS signing
+
+Version tags always require a signed and notarized Mac build. Clear **Sign and notarize the macOS build** on a manual run to build a Mac package for testing without Developer ID signing.
+
+Set the following secrets in the `desktop-signing` environment, which allows only `main` and `v*.*.*` tags.
+
+| Secret                       | Value                                                                            |
+| ---------------------------- | -------------------------------------------------------------------------------- |
+| `CSC_LINK`                   | Base64 Developer ID Application PKCS#12 file with its private key                |
+| `CSC_KEY_PASSWORD`           | PKCS#12 export password                                                          |
+| `APPLE_TEAM_ID`              | Apple Developer Team ID                                                          |
+| `APPLE_API_KEY`              | App Store Connect team API key file contents                                     |
+| `APPLE_API_KEY_ID`           | App Store Connect API key ID                                                     |
+| `APPLE_API_ISSUER`           | App Store Connect API issuer ID                                                  |
+| `MACOS_PROVISIONING_PROFILE` | Base64 Developer ID profile for `app.getbottega.desktop` with Associated Domains |
+
+The Mac job checks the signature and stapled notarization ticket on the app inside the ZIP.
+
+## Runner
+
+The repository variable `CI_RUNS_ON` selects the runner for every job. The value is JSON: a label string or a label array, for example `["self-hosted","linux","x64"]`. Without the variable, the jobs use `ubuntu-latest`.
+
+The test jobs install Playwright with `--with-deps`, and the desktop suite installs `libsecret` with `apt-get`. A self-hosted host that is not Debian or Ubuntu must run the jobs in a container or have these dependencies installed.
+
+Do not use a self-hosted runner while the repository is public: a pull request from a fork would run its code on that machine.
+
+[PROTOCOL]: Update this header when making changes.

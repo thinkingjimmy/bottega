@@ -1,0 +1,292 @@
+/**
+ * [INPUT]: The standalone App SDK and an isolated host that speaks its MessagePort protocol.
+ * [OUTPUT]: Checks initialization, public methods, subscription cleanup, failures, and attachment renewal.
+ * [POS]: Unit tests for sdk.js on web and native transports.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import * as NodeEvents from "node:events";
+import * as NodeFS from "node:fs";
+import * as NodeVM from "node:vm";
+import * as NodeWorkerThreads from "node:worker_threads";
+import { expect, it } from "vite-plus/test";
+
+const source = NodeFS.readFileSync(new URL("./sdk.js", import.meta.url), "utf8");
+const origin = "https://host.example";
+const entry = origin + "/api/apps/project/expenses/~original.signature/index.html";
+const filePrefix = origin + "/api/app-files/project/~original.signature/";
+const nextEntry = entry.replace("original", "renewed");
+const nextPrefix = filePrefix.replace("original", "renewed");
+const fileId = "a".repeat(64) + ".bin";
+
+class FileReaderFixture {
+  readAsDataURL(blob) {
+    void blob.arrayBuffer().then(
+      (buffer) => {
+        this.result =
+          "data:application/octet-stream;base64," + Buffer.from(buffer).toString("base64");
+        this.onload();
+      },
+      (error) => {
+        this.error = error;
+        this.onerror();
+      },
+    );
+  }
+}
+
+function setup({ native = false, results = {} } = {}) {
+  const channel = new NodeWorkerThreads.MessageChannel();
+  const host = channel.port2;
+  const calls = [];
+  const location = {
+    href: entry + "?bottega=session" + (native ? "&transport=webview" : "") + "#tab",
+  };
+  const document = { documentElement: { dataset: {} }, currentScript: { src: origin + "/sdk.js" } };
+  const event = (name, payload) =>
+    host.postMessage({ bottega: 1, type: "event", event: name, payload }, []);
+  let handshake;
+  const reply = (call) => {
+    calls.push(call);
+    const { id, method, params } = call;
+    const result = results[method]?.(params);
+    host.postMessage(
+      {
+        bottega: 1,
+        type: "response",
+        id,
+        ...(result?.error ? { error: result.error } : { result: result ?? {} }),
+      },
+      [],
+    );
+  };
+  host.on("message", (message) => {
+    if (message.type === "request") reply(message);
+  });
+  const window = {
+    location,
+    history: {
+      replaceState: (_state, _unused, url) => {
+        location.href = url.href;
+      },
+    },
+    addEventListener() {},
+    parent: {
+      postMessage(message, targetOrigin, ports) {
+        handshake = { message, targetOrigin, ports };
+        host.postMessage(
+          {
+            bottega: 1,
+            type: "response",
+            id: message.id,
+            result: { entryUrl: entry, fileUrlPrefix: filePrefix, theme: "dark", locale: "en" },
+          },
+          [],
+        );
+      },
+    },
+  };
+  try {
+    NodeVM.runInNewContext(source, {
+      Blob,
+      URL,
+      window,
+      document,
+      FileReader: FileReaderFixture,
+      MessageChannel: function () {
+        return channel;
+      },
+      setTimeout: () => undefined,
+      clearTimeout: () => {},
+    });
+  } catch (error) {
+    channel.port1.close();
+    host.close();
+    throw error;
+  }
+  return {
+    sdk: window.bottega,
+    location,
+    document,
+    calls,
+    handshake,
+    event,
+    async flushEvents() {
+      const ready = NodeEvents.once(host, "message");
+      event("app.probe");
+      const [message] = await ready;
+      expect(message).toMatchObject({ type: "event", event: "app.ready" });
+    },
+    [Symbol.dispose]() {
+      channel.port1.close();
+      host.close();
+    },
+  };
+}
+
+it("initializes a session and round-trips database, UI, AI, and agent requests", async () => {
+  const rows = { rows: [{ amount: 35 }], hasMore: true };
+  const withError = {
+    error: { code: "invalid_request", message: "Expected changes differ", details: { changes: 0 } },
+  };
+  using host = setup({
+    results: {
+      "db.query": () => rows,
+      "db.exec": (params) =>
+        params.expectedChanges === 2 ? withError : { changes: 1, lastInsertRowid: 12 },
+      "db.migrate": () => ({ id: 3 }),
+      "db.migrationWarnings": () => ["Expenses"],
+      "db.tables": () => [{ name: "expenses", description: "Record expenses" }],
+      "ai.call": () => ({ total: 35 }),
+      "agent.run": () => ({ threadId: "task-thread" }),
+    },
+  });
+  const { sdk } = host;
+  expect(await sdk.init()).toEqual({ route: "", canWrite: false, theme: "dark", locale: "en" });
+  expect(host.handshake).toMatchObject({
+    targetOrigin: origin,
+    message: {
+      type: "request",
+      method: "init",
+      session: "session",
+      params: { sdk: "1", assetMount: "~original.signature" },
+    },
+  });
+  expect(host.handshake.ports).toHaveLength(1);
+  expect(host.document.documentElement.dataset.theme).toBe("dark");
+  expect(await sdk.db.query("SELECT amount FROM expenses", [], { limit: 1, offset: 2 })).toEqual(
+    rows,
+  );
+  expect(
+    await sdk.db.exec("INSERT INTO expenses VALUES (?)", [35], { expectedChanges: 1 }),
+  ).toEqual({ changes: 1, lastInsertRowid: 12 });
+  await expect(
+    sdk.db.exec("UPDATE expenses SET amount = 40", undefined, { expectedChanges: 2 }),
+  ).rejects.toMatchObject({
+    name: "BottegaError",
+    ...withError.error,
+  });
+  const migration = { name: "new_note", sql: "ALTER TABLE expenses ADD COLUMN note TEXT" };
+  expect(await sdk.db.migrate(migration)).toEqual({ id: 3 });
+  expect(await sdk.db.migrationWarnings({ table: "expenses", column: "note" })).toEqual([
+    "Expenses",
+  ]);
+  expect(await sdk.db.tables()).toEqual([{ name: "expenses", description: "Record expenses" }]);
+  expect(await sdk.ai.call("summarize", { month: 12 })).toEqual({ total: 35 });
+  expect(await sdk.agent.run({ prompt: "Check the receipt", title: "Receipt" })).toEqual({
+    threadId: "task-thread",
+  });
+  expect(await sdk.ui.routeChanged("/table/expenses")).toEqual({});
+  expect(sdk.ui.shareCsv).toBeUndefined();
+  expect(host.calls.map(({ method, params }) => [method, params])).toEqual([
+    ["db.query", { sql: "SELECT amount FROM expenses", params: [], limit: 1, offset: 2 }],
+    ["db.exec", { sql: "INSERT INTO expenses VALUES (?)", params: [35], expectedChanges: 1 }],
+    ["db.exec", { sql: "UPDATE expenses SET amount = 40", expectedChanges: 2 }],
+    [
+      "app.error",
+      expect.objectContaining({
+        kind: "sdk",
+        call: {
+          method: "db.exec",
+          code: "invalid_request",
+          sql: "UPDATE expenses SET amount = 40",
+        },
+      }),
+    ],
+    ["db.migrate", migration],
+    ["db.migrationWarnings", { table: "expenses", column: "note" }],
+    ["db.tables", {}],
+    ["ai.call", { name: "summarize", input: { month: 12 } }],
+    ["agent.run", { prompt: "Check the receipt", title: "Receipt" }],
+    ["ui.routeChanged", { route: "/table/expenses" }],
+  ]);
+});
+
+it("delivers changes only to current subscribers and updates the context", async () => {
+  using host = setup();
+  const { sdk } = host;
+  await sdk.init();
+  const changes = [];
+  const stop = sdk.db.subscribe(["expenses"], (change) => changes.push(change));
+  await sdk.db.tables();
+  const request = host.calls.find(({ method }) => method === "db.subscribe");
+  expect(request.params.tables).toEqual(["expenses"]);
+  const { subscriptionId } = request.params;
+  const payload = { tables: ["expenses"], schemaChanged: true };
+  const navigations = [];
+  const stopNavigation = sdk.on("navigate", (route) => navigations.push(route));
+  const tasks = [];
+  sdk.on("agentdone", (task) => tasks.push(task));
+  host.event("db.changed", { ...payload, subscriptionId: subscriptionId + 1 });
+  host.event("db.changed", { ...payload, subscriptionId });
+  host.event("navigate", "/table/expenses");
+  host.event("localechange", "zh-CN");
+  host.event("permissionschange", true);
+  host.event("themechange", { theme: "light" });
+  host.event("agentdone", { threadId: "task-thread", status: "completed" });
+  await host.flushEvents();
+  expect(changes).toEqual([payload]);
+  expect(navigations).toEqual(["/table/expenses"]);
+  expect(tasks).toEqual([{ threadId: "task-thread", status: "completed" }]);
+  expect(sdk.context).toEqual({
+    route: "/table/expenses",
+    locale: "zh-CN",
+    canWrite: true,
+    theme: "light",
+  });
+  expect(host.document.documentElement.dataset.theme).toBe("light");
+
+  stop();
+  stop();
+  stopNavigation();
+  await sdk.db.tables();
+  host.event("db.changed", { ...payload, subscriptionId });
+  host.event("navigate", "/table/receipts");
+  await host.flushEvents();
+  expect(host.calls.filter(({ method }) => method === "db.unsubscribe")).toMatchObject([
+    { params: { subscriptionId } },
+  ]);
+  expect(changes).toHaveLength(1);
+  expect(navigations).toHaveLength(1);
+  expect(sdk.context.route).toBe("/table/receipts");
+});
+
+it.each([false, true])("uploads and renews attachment access (native: %s)", async (native) => {
+  using host = setup({
+    native,
+    results: {
+      "files.put": ({ bytes }) => {
+        expect(bytes).toEqual(native ? "AQI=" : Uint8Array.of(1, 2).buffer);
+        return { id: fileId };
+      },
+      "assets.renew": () => {
+        host.event("app.access", { entryUrl: nextEntry, fileUrlPrefix: nextPrefix });
+      },
+    },
+  });
+  const { sdk } = host;
+  await sdk.init();
+  expect(host.handshake.targetOrigin).toBe(native ? "*" : origin);
+  expect(() => sdk.files.url("../receipt")).toThrow("Invalid attachment ID");
+  await expect(sdk.files.put(new Blob(), "")).rejects.toMatchObject({ code: "invalid_request" });
+  const file = new Blob([Uint8Array.of(1, 2)]);
+  expect(await sdk.files.put(file, "receipt.bin")).toEqual({
+    id: fileId,
+    url: filePrefix + fileId,
+  });
+  const renewals = [];
+  sdk.on("fileaccesschange", () => renewals.push(sdk.files.url(fileId)));
+  await sdk.assets.renew();
+  expect(sdk.files.url(fileId)).toBe(nextPrefix + fileId);
+  expect(renewals).toEqual([nextPrefix + fileId]);
+  expect(host.location.href).toBe(
+    nextEntry + "?bottega=session" + (native ? "&transport=webview" : "") + "#tab",
+  );
+  if (native) {
+    await sdk.ui.shareCsv("expenses.csv", "amount\n35");
+    expect(host.calls.at(-1)).toMatchObject({
+      method: "ui.shareCsv",
+      params: { name: "expenses.csv", text: "amount\n35" },
+    });
+  }
+});

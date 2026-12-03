@@ -1,0 +1,114 @@
+<!doctype html>
+<!--
+[INPUT]: The injected SDK and the notes table.
+[OUTPUT]: Project Editor controls and data display.
+[POS]: Standalone Create App starter.
+[PROTOCOL]: Update this header when making changes.
+-->
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Project Editor</title>
+  <style>
+    body {
+      margin: var(--space-5);
+      background: var(--bg);
+      color: var(--fg);
+      font: var(--text-md) var(--font-sans);
+    }
+    form {
+      display: grid;
+      gap: var(--space-2);
+      max-width: 28rem;
+      margin-block: var(--space-4);
+    }
+    input,
+    button,
+    select,
+    textarea {
+      box-sizing: border-box;
+      max-width: 100%;
+      padding: var(--space-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font: inherit;
+    }
+    button {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+      gap: var(--space-3);
+    }
+    article,
+    figure {
+      margin: var(--space-2) 0;
+      padding: var(--space-3);
+      background: var(--bg-subtle);
+    }
+    img {
+      display: block;
+      width: 100%;
+      border-radius: var(--radius-sm);
+    }
+  </style>
+  <main>
+    <h1>Project Editor</h1>
+    <label for="note">Open note</label
+    ><select id="note"></select>
+    <form>
+      <label for="title">Title</label><input id="title" required /> <label for="body">Note</label
+      ><textarea id="body" rows="9"></textarea> <button id="save">Save note</button>
+    </form>
+    <p id="status" role="status"></p>
+  </main>
+  <script type="module">
+    const app = window.bottega;
+    await app.init();
+    const select = document.querySelector("#note");
+    const title = document.querySelector("#title");
+    const body = document.querySelector("#body");
+    async function refresh() {
+      const selected = select.value;
+      const { rows } = await app.db.query("SELECT id, title FROM notes ORDER BY title");
+      select.replaceChildren(
+        new Option("New note", ""),
+        ...rows.map((row) => new Option(row.title, row.id)),
+      );
+      select.value = rows.some((row) => String(row.id) === selected) ? selected : "";
+    }
+    select.onchange = async () => {
+      const { rows } = await app.db.query("SELECT title, body FROM notes WHERE id = ?", [
+        select.value,
+      ]);
+      title.value = rows[0]?.title ?? "";
+      body.value = rows[0]?.body ?? "";
+    };
+    document.querySelector("form").onsubmit = async (event) => {
+      event.preventDefault();
+      const name = title.value.trim();
+      if (!name) return;
+      const id = select.value;
+      if (id)
+        await app.db.exec("UPDATE notes SET title = ?, body = ? WHERE id = ?", [
+          name,
+          body.value,
+          id,
+        ]);
+      else {
+        const saved = await app.db.exec("INSERT INTO notes (title, body) VALUES (?, ?)", [
+          name,
+          body.value,
+        ]);
+        await refresh();
+        select.value = String(saved.lastInsertRowid);
+      }
+      await refresh();
+      document.querySelector("#status").textContent = "Saved";
+    };
+    app.db.subscribe(["notes"], refresh);
+    await refresh();
+  </script>
+</html>

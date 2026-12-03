@@ -1,0 +1,202 @@
+/**
+ * [INPUT]: Node child-process IPC, the worker source and messages of worker/Host.ts, and migration metadata.
+ * [OUTPUT]: makeConnectionWorkers and time limits for one SQLite subprocess per open project.
+ * [POS]: Parent side of the process boundary. ProjectDb.ts calls it for all SQL and migration file work.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+// @effect-diagnostics nodeBuiltinImport:off globalTimers:off -- Process exit and the operation deadline arbitrate access to SQLite.
+import * as NodeChildProcess from "node:child_process";
+import * as NodeSea from "node:sea";
+import { ProjectDbError, ProjectDbMigrationMetadata } from "@t3tools/contracts";
+import * as Schema from "effect/Schema";
+import { workerSource, type FromWorker, type Operations, type ToWorker } from "./worker/Host.ts";
+import type { CommittedMigration } from "./worker/Migrator.ts";
+
+export interface TimeLimits {
+  readonly query: number;
+  readonly exec: number;
+  readonly tables: number;
+  readonly migrate: number;
+  readonly createTable: number;
+}
+
+export const defaultTimeLimits: TimeLimits = {
+  query: 10_000,
+  exec: 10_000,
+  tables: 10_000,
+  migrate: 60_000,
+  createTable: 60_000,
+};
+
+const decodeMetadata = Schema.decodeUnknownSync(ProjectDbMigrationMetadata);
+const dbError = (message: string) => new ProjectDbError({ code: "db_error", message });
+
+export type ConnectionWorker = Awaited<
+  ReturnType<ReturnType<typeof makeConnectionWorkers>["open"]>
+>;
+
+export function makeConnectionWorkers(
+  spawn: (
+    command: string,
+    args: string[],
+    options: NodeChildProcess.SpawnOptions,
+  ) => NodeChildProcess.ChildProcess = NodeChildProcess.spawn,
+) {
+  const connections = new Set<{ readonly close: () => Promise<void> }>();
+
+  async function open(directory: Operations["open"]["input"], openLimit: number) {
+    const sea = NodeSea.isSea();
+    const child = spawn(
+      process.execPath,
+      sea
+        ? ["__project-db-worker"]
+        : ["--input-type=commonjs", "--eval", "process.once('message', source => eval(source))"],
+      {
+        stdio: ["ignore", "ignore", "ignore", "ipc"],
+        serialization: "advanced",
+        windowsHide: true,
+        env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
+      },
+    );
+    const exited = new Promise<void>((resolve) => child.once("close", () => resolve()));
+    const send = (message: ToWorker | string) => {
+      if (child.connected) child.send(message);
+    };
+
+    let pending:
+      | {
+          settle: (result: Extract<FromWorker, { type: "done" | "failed" }>) => void;
+          fail: (error: ProjectDbError) => void;
+          onRecovered: ((migration: CommittedMigration) => void) | undefined;
+          committing: boolean;
+          finalCommit: boolean;
+        }
+      | undefined;
+    let discarded = false;
+    let stopping: Promise<void> | undefined;
+
+    const stop = (error: ProjectDbError) => {
+      if (stopping !== undefined) return stopping;
+      discarded = true;
+      child.kill("SIGKILL");
+      stopping = exited.then(() => {
+        pending?.fail(error);
+        connections.delete(connection);
+      });
+      return stopping;
+    };
+
+    child.on("message", (message: FromWorker) => {
+      if (discarded || pending === undefined) return;
+      switch (message.type) {
+        case "decode": {
+          let decoded: ProjectDbMigrationMetadata | null = null;
+          try {
+            decoded = decodeMetadata(message.raw);
+          } catch {
+            // The child reports the operation that required this metadata.
+          }
+          send({ decoded });
+          break;
+        }
+        case "commit":
+          pending.committing = true;
+          pending.finalCommit = message.final;
+          send({ commit: true });
+          break;
+        case "commitFinished":
+          pending.committing = false;
+          break;
+        case "recovered":
+          pending.onRecovered?.(message.migration);
+          break;
+        case "done":
+        case "failed":
+          pending.settle(message);
+          break;
+      }
+    });
+    child.on("error", () => void stop(dbError("The project database process stopped.")));
+    child.once(
+      "disconnect",
+      () => void stop(dbError("The project database process disconnected.")),
+    );
+    child.once("close", () => {
+      if (!discarded) {
+        discarded = true;
+        connections.delete(connection);
+        pending?.fail(dbError("The project database process stopped."));
+      }
+    });
+
+    function call<Op extends keyof Operations>(
+      op: Op,
+      input: Operations[Op]["input"],
+      limit: number,
+      onRecovered?: (migration: CommittedMigration) => void,
+    ): Promise<Operations[Op]["output"]> {
+      if (discarded) return Promise.reject(dbError("The project database process stopped."));
+      return new Promise((resolve, reject) => {
+        let timer = setTimeout(() => {
+          if (pending?.committing || pending?.finalCommit) {
+            timer = setTimeout(() => {
+              void stop(
+                dbError(
+                  "The project database process stopped during commit. Check the database before retrying.",
+                ),
+              );
+            }, 5_000);
+            return;
+          }
+          void stop(
+            dbError(
+              `The project database operation passed its time limit of ${limit / 1000} seconds and was cancelled. It saved no changes.`,
+            ),
+          );
+        }, limit);
+        const finish = () => {
+          clearTimeout(timer);
+          pending = undefined;
+        };
+        pending = {
+          committing: false,
+          finalCommit: false,
+          settle(result) {
+            finish();
+            if (result.type === "done") resolve(result.value as Operations[Op]["output"]);
+            else reject(new ProjectDbError({ code: result.code, message: result.message }));
+          },
+          fail(error) {
+            finish();
+            reject(error);
+          },
+          onRecovered,
+        };
+        // The operation and its corresponding input are paired by the caller.
+        send({ op, input } as ToWorker);
+      });
+    }
+
+    const connection = {
+      call,
+      isDiscarded: () => discarded,
+      close: () => stop(dbError("The project database closed.")),
+    };
+    connections.add(connection);
+    if (!sea) send(workerSource);
+
+    try {
+      await call("open", directory, openLimit);
+    } catch (cause) {
+      await connection.close();
+      throw cause;
+    }
+    return connection;
+  }
+
+  return {
+    open,
+    closeAll: () => Promise.all([...connections].map((connection) => connection.close())),
+  };
+}

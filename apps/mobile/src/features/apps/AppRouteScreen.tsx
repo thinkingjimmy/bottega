@@ -1,0 +1,373 @@
+/**
+ * [INPUT]: A project App route, paired host, provider inventory, and App permissions.
+ * [OUTPUT]: Full-screen Apps, shortcuts, repair and dismissal actions, and per-App AI settings.
+ * [POS]: Opens the same App and database for both direct and managed connections.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import { useAtomValue } from "@effect/atom-react";
+import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
+import { appAiModelOptions } from "@t3tools/client-runtime/bottega/app-rpc";
+import {
+  AppRef,
+  AuthOrchestrationOperateScope,
+  BOTTEGA_BASE_APP_ID,
+  baseTableFromRoute,
+  EnvironmentId,
+  type AppDetail,
+  type ModelSelection,
+} from "@t3tools/contracts";
+import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
+import * as Schema from "effect/Schema";
+import { useGT, useMessages } from "gt-react-native";
+import { useState } from "react";
+import { View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
+import { AppBar } from "../../components/ui/AppBar";
+import type { AppBarAction } from "../../components/ui/AppBar.types";
+import { AppText } from "../../components/ui/AppText";
+import { Button } from "../../components/ui/Button";
+import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
+import { SelectionRow } from "../../components/ui/SelectionRow";
+import { useBarOverlap } from "../../components/ui/useBarInset";
+import { uuidv4 } from "../../lib/uuid";
+import { useEnvironmentServerConfig } from "../../state/entities";
+import { useEnvironmentQuery } from "../../state/query";
+import { useEnvironmentScope, usePreparedConnection } from "../../state/session";
+import { useAtomCommand } from "../../state/use-atom-command";
+import { resolveAppShortcutPin } from "./AppRouteScreen.logic";
+import { AppWebView } from "./AppWebView";
+import { mobileApps } from "./mobileApps";
+
+const RouteParams = Schema.Struct({
+  environmentId: EnvironmentId,
+  ...AppRef.fields,
+  route: Schema.optionalKey(Schema.String),
+});
+const isAppRoute = Schema.is(RouteParams);
+type Params = typeof RouteParams.Type;
+
+export function AppRouteScreen({ route }: StaticScreenProps<Params>) {
+  const gt = useGT();
+  const navigation = useNavigation();
+  const top = useBarOverlap();
+  if (!isAppRoute(route.params)) {
+    return (
+      <View className="flex-1 bg-screen" style={{ paddingTop: top }}>
+        <AppBar
+          title={gt("App")}
+          onClose={() => navigation.goBack()}
+          closeAccessibilityLabel={gt("Back")}
+        />
+        <AppText className="p-4 text-foreground">{gt("Could not open this App.")}</AppText>
+      </View>
+    );
+  }
+  return <AppPage {...route.params} top={top} />;
+}
+
+function AppPage({ environmentId, projectId, appId, route, top }: Params & { top: number }) {
+  const gt = useGT();
+  const insets = useSafeAreaInsets();
+  const navigation = useNavigation();
+  const connection = usePreparedConnection(environmentId);
+  const origin =
+    connection._tag === "Some" ? new URL(connection.value.httpBaseUrl).origin : undefined;
+  const detail = useEnvironmentQuery(
+    origin
+      ? mobileApps.appDetail({
+          environmentId,
+          input: { projectId, appId, embedOrigin: origin },
+        })
+      : null,
+  );
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [currentRoute, setCurrentRoute] = useState<string>();
+  const allowEdit = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
+  const app = detail.data;
+  const editable = app && !app.builtIn && allowEdit;
+  const shortcut = useAppShortcut(app, environmentId, currentRoute ?? route);
+  const edit = (repair: boolean) => {
+    navigation.dispatch(
+      StackActions.push("Thread", {
+        draft: {
+          requestId: uuidv4(),
+          environmentId,
+          projectId,
+          appEdit: { appId, repair },
+        },
+      }),
+    );
+  };
+
+  return (
+    <View className="flex-1 bg-screen" style={{ paddingTop: top, paddingBottom: insets.bottom }}>
+      <AppBar
+        title={
+          settingsOpen
+            ? gt("App settings")
+            : (app?.name ?? (appId === BOTTEGA_BASE_APP_ID ? gt("Base") : gt("App")))
+        }
+        onClose={() => (settingsOpen ? setSettingsOpen(false) : navigation.goBack())}
+        closeAccessibilityLabel={gt("Back")}
+        actions={shortcut && !settingsOpen ? [shortcut] : []}
+      />
+      {app && !app.builtIn && !settingsOpen ? (
+        <AppActions
+          environmentId={environmentId}
+          app={app}
+          onEdit={editable ? edit : undefined}
+          onShowSettings={() => setSettingsOpen(true)}
+        />
+      ) : null}
+      {app && origin ? (
+        <View className={settingsOpen ? "hidden" : "flex-1"}>
+          <AppWebView
+            key={JSON.stringify([environmentId, projectId, appId, app.snapshotId, origin])}
+            app={app}
+            environmentId={environmentId}
+            origin={origin}
+            route={route}
+            onRoute={setCurrentRoute}
+            onTask={(threadId) =>
+              navigation.dispatch(StackActions.push("Thread", { environmentId, threadId }))
+            }
+          />
+        </View>
+      ) : detail.error || !origin ? (
+        <View className="flex-1 items-center justify-center gap-3 px-6">
+          <AppText className="text-center text-foreground">
+            {detail.error ?? gt("Connect to the App's computer and try again.")}
+          </AppText>
+          {origin ? <Button label={gt("Try again")} onPress={detail.refresh} /> : null}
+        </View>
+      ) : (
+        <View className="flex-1 items-center justify-center">
+          <AppActivityIndicator />
+        </View>
+      )}
+      {settingsOpen && app ? <AppSettings app={app} environmentId={environmentId} /> : null}
+    </View>
+  );
+}
+
+function useAppShortcut(
+  app: AppDetail | null,
+  environmentId: EnvironmentId,
+  route?: string,
+): AppBarAction | null {
+  const gt = useGT();
+  const allowed = useAtomValue(mobileApps.pinApp.permissionAtom(environmentId));
+  const save = useAtomCommand(mobileApps.pinApp);
+  const [saving, setSaving] = useState(false);
+  const table = app?.builtIn && route ? baseTableFromRoute(route) : undefined;
+  const apps = useEnvironmentQuery(
+    table && app ? mobileApps.appList({ environmentId, input: {} }) : null,
+  );
+  const pin = resolveAppShortcutPin(app, table, allowed, apps.data);
+  if (!pin) return null;
+  const { pinned, input } = pin;
+  return {
+    icon: pinned ? "pin.slash" : "pin",
+    accessibilityLabel: pinned ? gt("Remove from navigation") : gt("Add to navigation"),
+    loading: saving,
+    onPress: () => {
+      setSaving(true);
+      void save({
+        environmentId,
+        input,
+      }).finally(() => setSaving(false));
+    },
+  };
+}
+
+function AppActions({
+  environmentId,
+  app,
+  onEdit,
+  onShowSettings,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly app: AppDetail;
+  readonly onEdit: ((repair: boolean) => void) | undefined;
+  readonly onShowSettings: () => void;
+}) {
+  const gt = useGT();
+  const canIgnore = useAtomValue(mobileApps.clearAppErrors.permissionAtom(environmentId));
+  const clearErrors = useAtomCommand(mobileApps.clearAppErrors);
+  const [clearing, setClearing] = useState(false);
+  const target = { environmentId, input: { projectId: app.projectId, appId: app.appId } };
+  const errors = useEnvironmentQuery(onEdit || canIgnore ? mobileApps.appErrors(target) : null);
+
+  function ignore() {
+    setClearing(true);
+    void clearErrors(target)
+      .then((result) => {
+        if (result._tag === "Success") errors.refresh();
+      })
+      .finally(() => setClearing(false));
+  }
+
+  return (
+    <View className="gap-2 px-4 pb-2">
+      <View className="flex-row flex-wrap justify-end gap-2">
+        <Button label={gt("App settings")} size="compact" tone="text" onPress={onShowSettings} />
+        {onEdit ? <Button label={gt("Edit")} size="compact" onPress={() => onEdit(false)} /> : null}
+      </View>
+      {errors.data?.errors.length ? (
+        <View className="gap-2 rounded-xl bg-subtle p-2">
+          <AppText className="text-foreground">{gt("This App reported an error.")}</AppText>
+          <View className="flex-row flex-wrap justify-end gap-2">
+            {canIgnore ? (
+              <Button
+                label={gt("Ignore")}
+                size="compact"
+                tone="text"
+                loading={clearing}
+                onPress={ignore}
+              />
+            ) : null}
+            {onEdit ? (
+              <Button label={gt("Fix with AI")} size="compact" onPress={() => onEdit(true)} />
+            ) : null}
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function AppSettings({ environmentId, app }: { environmentId: EnvironmentId; app: AppDetail }) {
+  const gt = useGT();
+  const target = { environmentId, input: { projectId: app.projectId, appId: app.appId } };
+  const settings = useEnvironmentQuery(mobileApps.appAiSettings(target));
+  const canSave = useAtomValue(mobileApps.saveAppAiSettings.permissionAtom(environmentId));
+  const save = useAtomCommand(mobileApps.saveAppAiSettings);
+  const [choosing, setChoosing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const providers = useEnvironmentServerConfig(environmentId)?.providers ?? [];
+  const options = appAiModelOptions(providers);
+  const functions = app.manifest.ai?.functions ?? [];
+  const selection = settings.data?.aiModelSelection ?? null;
+  const selected = options.find(
+    (option) =>
+      selection !== null &&
+      option.selection.instanceId === selection.instanceId &&
+      option.selection.model === selection.model,
+  );
+  const inherit = gt("Use global setting");
+  const modelLabel = selection
+    ? selected
+      ? `${selected.group} · ${selected.label}`
+      : gt("Unavailable model")
+    : inherit;
+
+  function update(aiModelSelection: ModelSelection | null) {
+    setSaving(true);
+    void save({ environmentId, input: { ...target.input, settings: { aiModelSelection } } })
+      .then((result) => {
+        if (result._tag === "Success") {
+          settings.refresh();
+          setChoosing(false);
+        }
+      })
+      .finally(() => setSaving(false));
+  }
+
+  return (
+    <ScreenScrollView contentInsetAdjustmentBehavior="never" contentContainerClassName="gap-5 p-4">
+      <View className="gap-2">
+        <AppText className="font-t3-semibold text-foreground">{gt("Agent for AI calls")}</AppText>
+        {settings.error ? <AppText className="text-foreground">{settings.error}</AppText> : null}
+        <Button
+          label={modelLabel}
+          loading={settings.isPending || saving}
+          disabled={!canSave || !settings.data || (!options.length && !selection)}
+          onPress={() => setChoosing(!choosing)}
+        />
+        {!options.length ? (
+          <AppText className="text-foreground-muted">
+            {gt("No available providers support app AI calls.")}
+          </AppText>
+        ) : null}
+        {choosing ? (
+          <View>
+            <SelectionRow
+              title={inherit}
+              selected={!selection}
+              disabled={saving || !canSave}
+              isFirst
+              isLast={!options.length}
+              onPress={() => update(null)}
+            />
+            {options.map((option, index) => (
+              <SelectionRow
+                key={JSON.stringify([option.selection.instanceId, option.selection.model])}
+                title={option.label}
+                subtitle={option.group}
+                selected={selected === option}
+                disabled={saving || !canSave}
+                isLast={index === options.length - 1}
+                onPress={() => update(option.selection)}
+              />
+            ))}
+          </View>
+        ) : null}
+      </View>
+      <View className="gap-2">
+        <AppText className="font-t3-semibold text-foreground">{gt("Declared functions")}</AppText>
+        {functions.length ? (
+          functions.map(({ name, description }) => (
+            <View key={name}>
+              <AppText className="text-foreground">{name}</AppText>
+              <AppText className="text-foreground-muted">{description}</AppText>
+            </View>
+          ))
+        ) : (
+          <AppText className="text-foreground-muted">{gt("This app has no AI functions.")}</AppText>
+        )}
+      </View>
+      <AiHistory environmentId={environmentId} projectId={app.projectId} appId={app.appId} />
+    </ScreenScrollView>
+  );
+}
+
+function AiHistory({ environmentId, projectId, appId }: Omit<Params, "route">) {
+  const gt = useGT();
+  const messages = useMessages();
+  const providers = useEnvironmentServerConfig(environmentId)?.providers ?? [];
+  const agentNames = new Map(
+    providers.map(({ instanceId, displayName }) => [instanceId, displayName]),
+  );
+  const history = useEnvironmentQuery(
+    mobileApps.appAiLog({ environmentId, input: { projectId, appId } }),
+  );
+  return (
+    <View className="gap-3">
+      <AppText className="font-t3-semibold text-foreground">{gt("AI history")}</AppText>
+      {history.isPending ? <AppActivityIndicator /> : null}
+      {history.error ? <AppText className="text-foreground">{history.error}</AppText> : null}
+      {history.data?.length === 0 ? (
+        <AppText className="text-foreground-muted">{gt("No AI calls yet.")}</AppText>
+      ) : null}
+      {history.data?.map((entry) => (
+        <View key={entry.id} className="gap-1 rounded-xl bg-subtle p-3">
+          <AppText className="font-t3-semibold text-foreground">{entry.name}</AppText>
+          <AppText className="text-foreground-muted">
+            {agentNames.get(entry.instanceId) ?? entry.instanceId} · {entry.model}
+          </AppText>
+          <AppText className="text-foreground-muted">
+            {entry.status === "completed"
+              ? gt("Completed", { $context: "agent status" })
+              : entry.status === "agent_timeout"
+                ? gt("Timed out")
+                : gt("Failed", { $context: "agent status" })}
+            {" · "}
+            {formatDuration(entry.durationMs, messages)} · {new Date(entry.at).toLocaleString()}
+          </AppText>
+        </View>
+      ))}
+    </View>
+  );
+}

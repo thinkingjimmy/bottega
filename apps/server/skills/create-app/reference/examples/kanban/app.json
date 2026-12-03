@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "kanban",
+  "name": "Task Board",
+  "description": "Add tasks and move them between stages.",
+  "entry": "index.html",
+  "tables": ["tasks"],
+  "sdk": "1"
+}

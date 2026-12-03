@@ -1,0 +1,591 @@
+/**
+ * [INPUT]: ProjectStore, built-in builds, published snapshots, the host clock, and the asset signer.
+ * [OUTPUT]: App discovery, working-folder and version operations, renewable signed resources, and changes.
+ * [POS]: Scope and lifecycle for published Apps shared by the HTTP and WebSocket routes.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+// @effect-diagnostics nodeBuiltinImport:off -- File watches are owned by the AppRegistry scope.
+import * as NodeFS from "node:fs";
+import * as NodeFSP from "node:fs/promises";
+import * as NodePath from "node:path";
+import {
+  APP_ASSET_ROUTE_PREFIX,
+  APP_ASSET_GRANT_TTL_MS,
+  APP_FILE_ROUTE_PREFIX,
+  APP_RUNTIME_VERSION,
+  BOTTEGA_BASE_APP_ID,
+  baseTableFromRoute,
+  AppCreate,
+  AppDetail,
+  AppGetInput,
+  AppId,
+  AppRef,
+  AppRestore,
+  type AppChanged,
+  type AppFilePutInput,
+  type AppListInput,
+  type AppMigrationWarningInput,
+  type AppPinInput,
+  type AppReportInput,
+  type AppSummary,
+  type ProjectId,
+  type ThreadId,
+} from "@t3tools/contracts";
+import * as KeyedLock from "@t3tools/shared/KeyedLock";
+import * as Cache from "effect/Cache";
+import * as Clock from "effect/Clock";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as DateTime from "effect/DateTime";
+import * as Duration from "effect/Duration";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as PubSub from "effect/PubSub";
+import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
+import * as AssetSigner from "../assets/AssetSigner.ts";
+import { base64UrlDecodeUtf8, base64UrlEncode } from "../auth/utils.ts";
+import { ProjectStoreV2, type ProjectRow } from "../orchestration-v2/ProjectStore.ts";
+import { ServerConfig } from "../config.ts";
+import { ProjectDb } from "../projectDb/ProjectDb.ts";
+import { baseIndexName, readBaseIndex } from "../projectDb/tableIndex/BaseTableIndex.ts";
+import { ensureProjectFolder } from "../projectDb/ProjectFolder.ts";
+import type { CommittedMigration } from "../projectDb/worker/Migrator.ts";
+import { nameKey } from "../projectDb/worker/SqlPolicy.ts";
+import { makeAppErrors } from "./AppErrors.ts";
+import { putAttachment, readAttachment } from "./AppFiles.ts";
+import { appDirectory, appError, appFile, mapAppError } from "./AppPaths.ts";
+import * as Versions from "./AppVersions.ts";
+import * as BuiltIn from "./builtIn/assets.ts";
+
+const isAppId = Schema.is(AppId);
+const io = <A>(read: () => Promise<A>) => Effect.tryPromise({ try: read, catch: mapAppError });
+const AssetGrant = Schema.Struct({
+  ...AppRef.fields,
+  embedOrigin: AppGetInput.fields.embedOrigin,
+  snapshotId: AppDetail.fields.snapshotId,
+  expiresAt: Schema.Number,
+});
+const AssetGrantJson = Schema.fromJsonString(AssetGrant);
+const encodeAssetGrant = Schema.encodeEffect(AssetGrantJson);
+const decodeAssetGrant = Schema.decodeUnknownOption(AssetGrantJson);
+const assetPayload = (encoded: string) => `bottega-app-assets.v2.${encoded}`;
+type PublishedApp = NonNullable<Awaited<ReturnType<typeof Versions.readCurrent>>>;
+type RegisteredApp = PublishedApp | (BuiltIn.BuiltInApp & { pinned: boolean });
+
+function toSummary(project: ProjectRow, app: RegisteredApp): AppSummary {
+  const { id: appId, name, description, icon = "app-window" } = app.manifest;
+  return {
+    projectId: project.projectId,
+    projectName: project.title,
+    appId,
+    name,
+    description,
+    icon,
+    pinned: app.pinned,
+    builtIn: "builtIn" in app,
+  };
+}
+
+const make = Effect.gen(function* () {
+  const projects = yield* ProjectStoreV2;
+  const db = yield* ProjectDb;
+  const signer = yield* AssetSigner.AssetSigner;
+  const { staticDir } = yield* ServerConfig;
+  const { apps: builtInApps, skipped } = yield* io(() => BuiltIn.loadBuiltInApps(staticDir)).pipe(
+    Effect.orDie,
+  );
+  yield* Effect.forEach(
+    skipped,
+    ({ id, reason }) => Effect.logWarning(`Skipped the built-in App ${id}: ${reason}.`),
+    { discard: true },
+  );
+  const readApp = async (root: string, id: string): Promise<RegisteredApp | undefined> => {
+    if (!BuiltIn.isBuiltInAppId(id)) return Versions.readCurrent(root, id);
+    const app = builtInApps.get(id);
+    if (app) return { ...app, pinned: await BuiltIn.builtInPinned(root, id).catch(() => false) };
+  };
+  const lock = yield* KeyedLock.make<string>();
+  const changes = yield* PubSub.sliding<AppChanged>(128);
+  const assetMounts = yield* Cache.make<string, typeof AssetGrant.Type | undefined>({
+    capacity: 512,
+    timeToLive: Duration.millis(APP_ASSET_GRANT_TTL_MS),
+    lookup: () => Effect.undefined,
+  });
+  const histories = makeAppErrors();
+  const watchers = new Map<ProjectId, Map<string, NodeFS.FSWatcher>>();
+  const notify = (event: AppChanged) => PubSub.publishUnsafe(changes, event);
+  const registryChanged = (ref: AppRef) => notify({ ...ref, reason: "registry" });
+  yield* Effect.addFinalizer(() =>
+    Effect.sync(() => {
+      for (const projectWatches of watchers.values()) {
+        for (const watcher of projectWatches.values()) watcher.close();
+      }
+      watchers.clear();
+    }),
+  );
+
+  function observe(
+    project: ProjectRow,
+    targets: Map<
+      string,
+      { name?: string | undefined; names?: ReadonlySet<string>; appId?: string }
+    >,
+  ) {
+    const projectId = project.projectId;
+    const registered = watchers.get(projectId) ?? new Map<string, NodeFS.FSWatcher>();
+    watchers.set(projectId, registered);
+    for (const [directory, watcher] of registered) {
+      if (!targets.has(directory)) {
+        watcher.close();
+        registered.delete(directory);
+      }
+    }
+    for (const [directory, filter] of targets) {
+      if (registered.has(directory)) continue;
+      try {
+        const watcher = NodeFS.watch(directory, { persistent: false }, (_event, filename) => {
+          if (
+            filename !== null &&
+            ((filter.name !== undefined && filename !== filter.name) ||
+              (filter.names !== undefined && !filter.names.has(filename)))
+          )
+            return;
+          notify({
+            reason: "registry",
+            projectId,
+            ...(filter.appId ? { appId: filter.appId } : {}),
+          });
+        });
+        registered.set(directory, watcher);
+        const close = () => {
+          if (registered.get(directory) === watcher) registered.delete(directory);
+        };
+        watcher.on("close", close);
+        watcher.on("error", () => {
+          watcher.close();
+          close();
+        });
+      } catch {
+        // The next list can reopen a directory moved or removed during discovery.
+      }
+    }
+  }
+
+  const requireProject = Effect.fn("AppRegistry.requireProject")(function* (projectId: ProjectId) {
+    const project = yield* projects.get(projectId).pipe(Effect.mapError(mapAppError));
+    if (Option.isNone(project)) return yield* appError("Project not found.");
+    return project.value;
+  });
+
+  const listProject = Effect.fn("AppRegistry.listProject")(
+    (project: ProjectRow, baseCatalog = false) =>
+      io(async () => {
+        const root = project.workspaceRoot;
+        const managed = await appDirectory(root, [".bottega"]);
+        const versions = await Versions.versionRoot(root).catch(() => undefined);
+        const targets = new Map<
+          string,
+          { name?: string | undefined; names?: ReadonlySet<string>; appId?: string }
+        >();
+        targets.set(
+          managed ?? root,
+          managed
+            ? { names: new Set(["app-versions", "built-in-pins", baseIndexName]) }
+            : { name: ".bottega" },
+        );
+        const pins = await BuiltIn.builtInPins(root).catch(() => undefined);
+        if (pins) targets.set(pins, {});
+        const apps: AppSummary[] = [];
+        for (const app of builtInApps.values()) {
+          if (app.manifest.id === BOTTEGA_BASE_APP_ID) {
+            const index = await readBaseIndex(root);
+            apps.push({
+              ...toSummary(project, { ...app, pinned: false }),
+              baseTablePins:
+                index?.filter((table) => table.pinned).map((table) => table.name) ?? [],
+              ...(baseCatalog && index ? { baseTables: index } : {}),
+            });
+          } else {
+            const pinned = await BuiltIn.builtInPinned(root, app.manifest.id).catch(() => false);
+            apps.push(toSummary(project, { ...app, pinned }));
+          }
+        }
+        if (!versions) {
+          observe(project, targets);
+          return apps;
+        }
+        targets.set(versions, {});
+        for (const entry of await NodeFSP.readdir(versions, { withFileTypes: true })) {
+          if (!entry.isDirectory() || !isAppId(entry.name) || BuiltIn.isBuiltInAppId(entry.name))
+            continue;
+          targets.set(NodePath.join(versions, entry.name), { name: "current", appId: entry.name });
+          const app = await Versions.readCurrent(root, entry.name).catch(() => undefined);
+          if (app !== undefined) apps.push(toSummary(project, app));
+        }
+        observe(project, targets);
+        return apps.sort((a, b) => a.name.localeCompare(b.name) || a.appId.localeCompare(b.appId));
+      }).pipe(Effect.orElseSucceed(() => [])),
+  );
+
+  const list = Effect.fn("AppRegistry.list")(function* ({
+    projectId,
+    baseCatalog,
+  }: typeof AppListInput.Type) {
+    if (projectId !== undefined)
+      return yield* listProject(yield* requireProject(projectId), baseCatalog);
+    const rows = yield* projects.list().pipe(Effect.mapError(mapAppError));
+    const live = new Set(rows.map((project) => project.projectId));
+    for (const [id, projectWatches] of watchers) {
+      if (live.has(id)) continue;
+      for (const watcher of projectWatches.values()) watcher.close();
+      watchers.delete(id);
+    }
+    return (yield* Effect.forEach(rows, (project) => listProject(project, baseCatalog), {
+      concurrency: 8,
+    })).flat();
+  });
+
+  const requirePublished = Effect.fn("AppRegistry.requirePublished")(function* ({
+    projectId,
+    appId,
+  }: AppRef) {
+    const project = yield* requireProject(projectId);
+    const app = yield* io(() => readApp(project.workspaceRoot, appId));
+    if (!app) return yield* appError("This App has not been published.");
+    return { project, app };
+  });
+
+  const inspectMigrationWarnings = Effect.fn("AppRegistry.inspectMigrationWarnings")(function* (
+    projectId: ProjectId,
+    changes: NonNullable<CommittedMigration["destructive"]>,
+    preview: boolean,
+  ) {
+    if (!changes.length) return [];
+    const project = yield* requireProject(projectId);
+    const published = yield* listProject(project);
+    const warnings: string[] = [];
+    for (const item of published) {
+      const app = yield* io(() => readApp(project.workspaceRoot, item.appId));
+      const tables = new Set(app?.manifest.tables.map(nameKey));
+      for (const change of changes) {
+        if (!tables.has(nameKey(change.table))) continue;
+        const removed = change.columns
+          ? `${change.table} columns ${change.columns.join(", ")}`
+          : `table ${change.table}`;
+        warnings.push(
+          preview
+            ? `${item.name} (${item.appId})`
+            : `${item.name} (${item.appId}) uses ${removed}, which this migration removed or renamed.`,
+        );
+      }
+    }
+    return warnings;
+  });
+  const migrationWarnings = Effect.fn("AppRegistry.migrationWarnings")(
+    (projectId: ProjectId, changes: NonNullable<CommittedMigration["destructive"]>) =>
+      inspectMigrationWarnings(projectId, changes, false),
+    Effect.orElseSucceed(() => [
+      "The migration was saved. Could not check published Apps for affected tables.",
+    ]),
+  );
+
+  const readAssetGrant = Effect.fn("AppRegistry.readAssetGrant")(function* (mount: string) {
+    if (mount.length > 2_000) return;
+    const parts = /^~([\w-]+)\.([\w-]+)$/.exec(mount);
+    if (!parts) return;
+    const [, payload, signature] = parts;
+    const valid = yield* signer
+      .verify(assetPayload(payload!), signature!)
+      .pipe(Effect.mapError(mapAppError));
+    if (valid) {
+      return Option.getOrUndefined(decodeAssetGrant(base64UrlDecodeUtf8(payload!)));
+    }
+  });
+
+  const get = Effect.fn("AppRegistry.get")(function* (input: typeof AppGetInput.Type) {
+    const { project, app } = yield* requirePublished(input);
+    const expiresAt = (yield* Clock.currentTimeMillis) + APP_ASSET_GRANT_TTL_MS;
+    const grant = {
+      projectId: input.projectId,
+      appId: input.appId,
+      ...(input.embedOrigin === undefined ? {} : { embedOrigin: input.embedOrigin }),
+      snapshotId: app.snapshotId,
+      expiresAt,
+    };
+    if (input.renewAssetMount) {
+      const previous = yield* readAssetGrant(input.renewAssetMount);
+      if (
+        previous?.projectId === grant.projectId &&
+        previous.appId === grant.appId &&
+        previous.embedOrigin === grant.embedOrigin &&
+        previous.snapshotId === grant.snapshotId
+      ) {
+        // Keep the URLs already recorded in the iframe's module graph valid.
+        yield* Cache.set(assetMounts, input.renewAssetMount, grant);
+      }
+    }
+    const encoded = yield* encodeAssetGrant(grant).pipe(Effect.mapError(mapAppError));
+    const payload = base64UrlEncode(encoded);
+    const signature = yield* signer.sign(assetPayload(payload)).pipe(Effect.mapError(mapAppError));
+    const prefix = encodeURIComponent(input.projectId);
+    const mount = `~${payload}.${signature}`;
+    const entry = app.manifest.entry.split("/").map(encodeURIComponent).join("/");
+    return {
+      ...toSummary(project, app),
+      manifest: app.manifest,
+      version: app.version,
+      snapshotId: app.snapshotId,
+      accessExpiresAt: expiresAt,
+      entryUrl: `${APP_ASSET_ROUTE_PREFIX}/${prefix}/${input.appId}/${mount}/${entry}`,
+      fileUrlPrefix: `${APP_FILE_ROUTE_PREFIX}/${prefix}/${mount}/`,
+      runtimeVersion: APP_RUNTIME_VERSION,
+    } satisfies AppDetail;
+  });
+
+  const resolveAssetGrant = Effect.fn("AppRegistry.resolveAssetGrant")(function* (
+    mount: string,
+    includeRenewedAssets = false,
+  ) {
+    const grant = yield* readAssetGrant(mount);
+    if (!grant) return;
+    const now = yield* Clock.currentTimeMillis;
+    if (grant.expiresAt > now) return { ...grant, assetsOnly: false };
+    if (includeRenewedAssets) {
+      const cached = Option.getOrUndefined(yield* Cache.getOption(assetMounts, mount));
+      if (cached && cached.expiresAt > now) return { ...cached, assetsOnly: true };
+    }
+  });
+
+  const withApp = <A>(
+    ref: AppRef,
+    operation: (project: ProjectRow) => Effect.Effect<A, ReturnType<typeof appError>>,
+  ) =>
+    lock.withLock(
+      JSON.stringify([ref.projectId, ref.appId]),
+      requireProject(ref.projectId).pipe(Effect.flatMap(operation), Effect.uninterruptible),
+    );
+
+  const working = Effect.fn("AppRegistry.working")(function* (ref: AppRef) {
+    const project = yield* requireProject(ref.projectId);
+    if (BuiltIn.isBuiltInAppId(ref.appId))
+      return yield* appError("Built-in Apps have no working folder.");
+    const path = yield* io(() => Versions.findWorkingDirectory(project.workspaceRoot, ref.appId));
+    if (!path) return yield* appError("The App working folder does not exist.");
+    return { path, project };
+  });
+
+  const create = Effect.fn("AppRegistry.create")(function* (
+    projectId: ProjectId,
+    input: typeof AppCreate.Type,
+  ) {
+    return yield* withApp({ projectId, appId: input.id }, (project) =>
+      io(async () => {
+        await ensureProjectFolder(project);
+        return Versions.createWorkingDirectory(project.workspaceRoot, input);
+      }),
+    );
+  });
+
+  const publishVersion = Effect.fn("AppRegistry.publishVersion")(function* (
+    ref: AppRef,
+    checked?: { readonly fingerprint: string; readonly sourceThreadId: ThreadId },
+  ) {
+    return yield* withApp(ref, (project) =>
+      Effect.gen(function* () {
+        if (BuiltIn.isBuiltInAppId(ref.appId))
+          return yield* appError("Built-in Apps cannot be published.");
+        yield* io(() => ensureProjectFolder(project));
+        const publishedAt = DateTime.formatIso(yield* DateTime.now);
+        const result = yield* io(() =>
+          Versions.publishVersion(project.workspaceRoot, ref.appId, publishedAt, checked),
+        );
+        histories.clear(ref);
+        registryChanged(ref);
+        return result;
+      }),
+    );
+  });
+
+  const publish = Effect.fn("AppRegistry.publish")(function* (ref: AppRef) {
+    const { version } = yield* publishVersion(ref);
+    return { version };
+  });
+
+  const publishChecked = Effect.fn("AppRegistry.publishChecked")(function* (
+    ref: AppRef,
+    fingerprint: string,
+    sourceThreadId: ThreadId,
+  ) {
+    const version = yield* publishVersion(ref, { fingerprint, sourceThreadId });
+    const url = `/apps/${encodeURIComponent(ref.projectId)}/${encodeURIComponent(ref.appId)}`;
+    return { ...ref, ...version, url };
+  });
+
+  const restore = Effect.fn("AppRegistry.restore")(function* (ref: typeof AppRestore.Type) {
+    return yield* withApp(ref, (project) =>
+      Effect.gen(function* () {
+        if (BuiltIn.isBuiltInAppId(ref.appId))
+          return yield* appError("Built-in Apps cannot be restored.");
+        const result = yield* io(() =>
+          Versions.restoreVersion(project.workspaceRoot, ref.appId, ref.snapshotId),
+        );
+        histories.clear(ref);
+        registryChanged({ projectId: ref.projectId, appId: ref.appId });
+        return result;
+      }),
+    );
+  });
+
+  const pin = Effect.fn("AppRegistry.pin")(function* (ref: typeof AppPinInput.Type) {
+    if (ref.appId === BOTTEGA_BASE_APP_ID) {
+      const table = ref.route ? baseTableFromRoute(ref.route) : undefined;
+      if (!table) return yield* appError("Choose a Base table to add to the sidebar.");
+      yield* db
+        .pinTable(ref.projectId, table, ref.pinned)
+        .pipe(Effect.mapError((error) => appError(error.message)));
+      registryChanged(ref);
+      return {};
+    }
+    if (ref.route !== undefined) return yield* appError("Only Base table pins use a route.");
+    return yield* withApp(ref, (project) =>
+      (BuiltIn.isBuiltInAppId(ref.appId)
+        ? io(async () => {
+            if (!builtInApps.has(ref.appId)) throw appError("This App is unavailable.");
+            if (ref.pinned) await ensureProjectFolder(project);
+            await BuiltIn.setBuiltInPinned(project.workspaceRoot, ref.appId, ref.pinned);
+            return {};
+          })
+        : io(() => Versions.setPinned(project.workspaceRoot, ref.appId, ref.pinned))
+      ).pipe(Effect.tap(() => Effect.sync(() => registryChanged(ref)))),
+    );
+  });
+
+  const remove = Effect.fn("AppRegistry.remove")((ref: AppRef) =>
+    withApp(ref, (project) =>
+      (BuiltIn.isBuiltInAppId(ref.appId)
+        ? Effect.fail(appError("Built-in Apps cannot be removed."))
+        : io(() => Versions.removeApp(project.workspaceRoot, ref.appId))
+      ).pipe(
+        Effect.tap(() =>
+          Effect.sync(() => {
+            histories.clear(ref);
+            registryChanged(ref);
+          }),
+        ),
+      ),
+    ),
+  );
+
+  const versions = Effect.fn("AppRegistry.versions")(function* (ref: AppRef) {
+    const project = yield* requireProject(ref.projectId);
+    if (BuiltIn.isBuiltInAppId(ref.appId)) return [];
+    return yield* io(() => Versions.listVersions(project.workspaceRoot, ref.appId));
+  });
+
+  const reportError = Effect.fn("AppRegistry.reportError")(function* (
+    input: typeof AppReportInput.Type,
+  ) {
+    const { projectId, appId, version, report, recentCalls = [] } = input;
+    const ref = { projectId, appId };
+    const { app } = yield* requirePublished(ref);
+    if (version !== undefined && app.version !== version) return {};
+    if (histories.report(ref, report, recentCalls, yield* Clock.currentTimeMillis)) {
+      notify({ ...ref, reason: "errors" });
+    }
+    return {};
+  });
+
+  const errors = Effect.fn("AppRegistry.errors")(function* (ref: AppRef) {
+    yield* requirePublished(ref);
+    return histories.get(ref);
+  });
+
+  const clearErrors = Effect.fn("AppRegistry.clearErrors")(function* (ref: AppRef) {
+    yield* requirePublished(ref);
+    histories.ignore(ref);
+    notify({ ...ref, reason: "errors" });
+    return {};
+  });
+
+  const file = Effect.fn("AppRegistry.file")(function* (
+    ref: AppRef,
+    path: string,
+    snapshotId?: string,
+  ) {
+    const project = yield* requireProject(ref.projectId);
+    const app = yield* io(() => readApp(project.workspaceRoot, ref.appId));
+    if (
+      !app ||
+      (snapshotId !== undefined && app.snapshotId !== snapshotId) ||
+      path === "version.json"
+    )
+      return;
+    const filename = yield* io(() => appFile(app.directory, path));
+    if (filename)
+      return {
+        filename,
+        manifest: app.manifest,
+        builtIn: "builtIn" in app,
+        isEntry: path === app.manifest.entry,
+      };
+  });
+
+  const putFile = Effect.fn("AppRegistry.putFile")(function* (input: typeof AppFilePutInput.Type) {
+    const project = yield* requireProject(input.projectId);
+    yield* io(() => ensureProjectFolder(project));
+    return yield* io(() => putAttachment(project.workspaceRoot, input));
+  });
+
+  const attachment = Effect.fn("AppRegistry.attachment")(function* (
+    projectId: ProjectId,
+    id: string,
+    grant?: typeof AssetGrant.Type,
+  ) {
+    const project = yield* requireProject(projectId);
+    if (grant) {
+      const app = yield* io(() => readApp(project.workspaceRoot, grant.appId));
+      if (app?.snapshotId !== grant.snapshotId) return;
+    }
+    return yield* io(() => readAttachment(project.workspaceRoot, id));
+  });
+
+  const subscribe = () =>
+    Stream.fromPubSub(changes).pipe(Stream.prepend([{ reason: "registry" } satisfies AppChanged]));
+
+  return {
+    list,
+    get,
+    requirePublished,
+    migrationWarnings,
+    previewMigration: ({ projectId, table, column }: typeof AppMigrationWarningInput.Type) =>
+      inspectMigrationWarnings(
+        projectId,
+        [{ table, ...(column === undefined ? {} : { columns: [column] }) }],
+        true,
+      ),
+    working,
+    create,
+    resolveAssetGrant,
+    pin,
+    remove,
+    versions,
+    publish,
+    publishChecked,
+    restore,
+    reportError,
+    errors,
+    clearErrors,
+    file,
+    putFile,
+    attachment,
+    subscribe,
+  };
+});
+
+export class AppRegistry extends Context.Service<AppRegistry, Effect.Success<typeof make>>()(
+  "bottega/apps/AppRegistry",
+) {}
+
+export const layer = Layer.effect(AppRegistry, make);

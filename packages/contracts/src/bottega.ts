@@ -1,0 +1,574 @@
+/**
+ * [INPUT]: Effect Schema, shared identifiers and schemas, and the Open Artifact type catalog.
+ * [OUTPUT]: Project database, App, artifact, link preview, background command, and context breakdown contracts.
+ * [POS]: Bottega contracts shared by the host, agents, and clients.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import * as Schema from "effect/Schema";
+import {
+  IsoDateTime,
+  NonNegativeInt,
+  PositiveInt,
+  ProjectId,
+  ProviderThreadId,
+  ThreadId,
+  TrimmedNonEmptyString,
+} from "./baseSchemas.ts";
+import { ModelSelection } from "./modelSelection.ts";
+import { OPEN_ARTIFACT_TYPE_IDS } from "./openArtifactTypes.ts";
+import { ProviderInstanceId } from "./providerInstance.ts";
+
+export { OPEN_ARTIFACT_TYPE_IDS, isOpenArtifactTypeId } from "./openArtifactTypes.ts";
+export type { OpenArtifactTypeId } from "./openArtifactTypes.ts";
+
+export const GetContextBreakdownInput = Schema.Struct({
+  threadId: ThreadId,
+  providerThreadId: ProviderThreadId,
+});
+export type GetContextBreakdownInput = typeof GetContextBreakdownInput.Type;
+
+export const ContextBreakdown = Schema.Struct({
+  usedTokens: NonNegativeInt,
+  maxTokens: PositiveInt,
+  measuredAt: IsoDateTime,
+  autoCompactThreshold: Schema.optionalKey(PositiveInt),
+  categories: Schema.Array(
+    Schema.Struct({
+      id: Schema.optionalKey(TrimmedNonEmptyString),
+      label: TrimmedNonEmptyString,
+      kind: Schema.Literals(["used", "buffer", "free", "deferred"]),
+      tokens: NonNegativeInt,
+    }),
+  ),
+  mcpToolCount: Schema.optionalKey(NonNegativeInt),
+  memoryFileCount: Schema.optionalKey(NonNegativeInt),
+});
+export type ContextBreakdown = typeof ContextBreakdown.Type;
+
+export const StopBackgroundCommandsInput = Schema.Struct({
+  threadId: ThreadId,
+  taskIds: Schema.Array(TrimmedNonEmptyString).check(Schema.isMinLength(1)),
+});
+export type StopBackgroundCommandsInput = typeof StopBackgroundCommandsInput.Type;
+
+export class StopBackgroundCommandsError extends Schema.TaggedError<StopBackgroundCommandsError>()(
+  "StopBackgroundCommandsError",
+  { threadId: ThreadId, message: Schema.String, cause: Schema.optional(Schema.Defect()) },
+) {}
+
+export const WebsitePreviewInput = Schema.Struct({
+  url: TrimmedNonEmptyString.check(Schema.isMaxLength(4096)),
+});
+
+export const WEBSITE_PREVIEW_MAX_IMAGE_BYTES = 512 * 1024;
+export const WebsitePreviewImageMimeType = Schema.Literals([
+  "image/avif",
+  "image/bmp",
+  "image/gif",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/x-icon",
+  "image/vnd.microsoft.icon",
+]);
+const WebsitePreviewImage = Schema.Struct({
+  mimeType: WebsitePreviewImageMimeType,
+  base64: Schema.String.check(
+    Schema.isMinLength(1),
+    Schema.isMaxLength(4 * Math.ceil(WEBSITE_PREVIEW_MAX_IMAGE_BYTES / 3)),
+  ),
+});
+export type WebsitePreviewImage = typeof WebsitePreviewImage.Type;
+
+export const WebsitePreviewResult = Schema.NullOr(
+  Schema.Union([
+    Schema.Struct({
+      kind: Schema.Literal("website"),
+      title: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(200))),
+      description: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(400))),
+      image: Schema.optionalKey(WebsitePreviewImage),
+    }),
+    Schema.Struct({ kind: Schema.Literal("image"), image: WebsitePreviewImage }),
+  ]),
+);
+export type WebsitePreviewResult = typeof WebsitePreviewResult.Type;
+
+export const BOTTEGA_BASE_TOOLS = {
+  listTables: "bottega_base_list_tables",
+  query: "bottega_base_query",
+  exec: "bottega_base_exec",
+  createTable: "bottega_base_create_table",
+  migrate: "bottega_base_migrate",
+} as const;
+
+export const BaseTableRef = Schema.Struct({ projectId: ProjectId, name: TrimmedNonEmptyString });
+export type BaseTableRef = typeof BaseTableRef.Type;
+
+export const BOTTEGA_APP_TOOLS = {
+  create: "bottega_app_create",
+  check: "bottega_app_check",
+  publish: "bottega_app_publish",
+  errors: "bottega_app_errors",
+} as const;
+
+export const OpenArtifactId = Schema.String.check(Schema.isPattern(/^art_[0-9a-z]{10,40}$/));
+export const OpenArtifactTypeIdSchema = Schema.Literals(OPEN_ARTIFACT_TYPE_IDS);
+
+export const BOTTEGA_OPEN_ARTIFACT_TOOLS = {
+  artifact: "bottega_open_artifact",
+  data: "bottega_open_artifact_data",
+  comments: "bottega_open_artifact_comments",
+} as const;
+
+export const SqlValue = Schema.Union([Schema.String, Schema.Finite, Schema.Null, Schema.Boolean]);
+export const ProjectDbQueryOptions = Schema.Struct({
+  sql: Schema.String,
+  params: Schema.optionalKey(Schema.Array(SqlValue)),
+  limit: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 500 }))),
+  offset: Schema.optionalKey(NonNegativeInt),
+  withTableVersion: Schema.optionalKey(Schema.String),
+});
+export const ProjectDbQueryInput = Schema.Struct({
+  projectId: ProjectId,
+  withRecord: Schema.optionalKey(Schema.Boolean),
+  ...ProjectDbQueryOptions.fields,
+});
+export type ProjectDbQueryInput = typeof ProjectDbQueryInput.Type;
+
+export const BaseRecordRef = Schema.Struct({
+  table: Schema.String,
+  key: Schema.Array(
+    Schema.Struct({
+      column: Schema.String,
+      storage: Schema.Literals(["integer", "real", "text", "blob"]),
+      value: Schema.Union([Schema.String, Schema.Finite]),
+    }),
+  ),
+});
+export const ProjectDbQueryResult = Schema.Struct({
+  record: Schema.optionalKey(BaseRecordRef),
+  rows: Schema.Array(Schema.Record(Schema.String, SqlValue)),
+  hasMore: Schema.Boolean,
+  tableVersion: Schema.optionalKey(Schema.String),
+});
+export type ProjectDbQueryResult = typeof ProjectDbQueryResult.Type;
+
+export const ProjectDbChangeSource = Schema.Literals(["agent", "app", "user"]);
+export const ProjectDbExecOptions = Schema.Struct({
+  sql: Schema.String,
+  expectedChanges: Schema.optionalKey(NonNegativeInt),
+  params: Schema.optionalKey(Schema.Array(SqlValue)),
+  guard: Schema.optionalKey(
+    Schema.Union([
+      Schema.Struct({
+        kind: Schema.Literal("delete"),
+        table: Schema.String,
+        version: Schema.String,
+      }),
+      Schema.Struct({ kind: Schema.Literal("insert"), table: Schema.String }),
+      Schema.Struct({ kind: Schema.Literal("insertBatch"), table: Schema.String }),
+    ]),
+  ),
+});
+export const ProjectDbExecInput = Schema.Struct({
+  projectId: ProjectId,
+  withRecord: Schema.optionalKey(Schema.Boolean),
+  ...ProjectDbExecOptions.fields,
+  source: ProjectDbChangeSource,
+});
+export type ProjectDbExecInput = typeof ProjectDbExecInput.Type;
+
+export const ProjectDbExecResult = Schema.Struct({
+  record: Schema.optionalKey(BaseRecordRef),
+  changes: NonNegativeInt,
+  lastInsertRowid: Schema.Union([
+    Schema.Int,
+    Schema.String.check(Schema.isPattern(/^-?[1-9][0-9]{15,18}$/)),
+  ]),
+  rejected: Schema.optionalKey(Schema.Literals(["table_changed", "missing_primary_key"])),
+});
+export type ProjectDbExecResult = typeof ProjectDbExecResult.Type;
+
+export const ProjectDbTableInfo = Schema.Struct({
+  name: TrimmedNonEmptyString,
+  description: TrimmedNonEmptyString,
+  groupLabel: Schema.optionalKey(TrimmedNonEmptyString),
+});
+export type ProjectDbTableInfo = typeof ProjectDbTableInfo.Type;
+
+const MigrationSource = Schema.Union([
+  Schema.Literals(["agent", "user"]),
+  Schema.String.check(Schema.isPattern(/^app:(?:bottega\.)?[a-z][a-z0-9-]{1,39}$/)),
+]);
+export const ProjectDbMigrationMetadata = Schema.Struct({
+  source: MigrationSource,
+  tables: Schema.optionalKey(Schema.Array(ProjectDbTableInfo)),
+  threadId: Schema.optionalKey(ThreadId),
+});
+export type ProjectDbMigrationMetadata = typeof ProjectDbMigrationMetadata.Type;
+
+export const ProjectDbMigrateOptions = Schema.Struct({
+  name: Schema.String.check(Schema.isPattern(/^[a-z0-9_]{1,40}$/)),
+  sql: Schema.String,
+  tables: ProjectDbMigrationMetadata.fields.tables,
+});
+
+export const ProjectDbMigrateInput = Schema.Struct({
+  projectId: ProjectId,
+  ...ProjectDbMigrateOptions.fields,
+  source: MigrationSource,
+});
+export type ProjectDbMigrateInput = typeof ProjectDbMigrateInput.Type;
+
+export const ProjectDbMigrateResult = Schema.Struct({ id: NonNegativeInt });
+export type ProjectDbMigrateResult = typeof ProjectDbMigrateResult.Type;
+
+export const ProjectDbTablesInput = Schema.Struct({ projectId: ProjectId });
+export type ProjectDbTablesInput = typeof ProjectDbTablesInput.Type;
+
+const ColumnInfo = Schema.Struct({
+  name: Schema.String,
+  type: Schema.String,
+  notNull: Schema.Boolean,
+  primaryKey: Schema.Boolean,
+  rowIdAlias: Schema.optionalKey(Schema.Boolean),
+  hasDefault: Schema.optionalKey(Schema.Boolean),
+  generated: Schema.optionalKey(Schema.Boolean),
+});
+export const ProjectDbTablesResult = Schema.Array(
+  Schema.Struct({
+    name: Schema.String,
+    description: Schema.String,
+    groupLabel: Schema.optionalKey(Schema.String),
+    columns: Schema.Array(ColumnInfo),
+    rowCount: NonNegativeInt,
+    strict: Schema.optionalKey(Schema.Boolean),
+  }),
+);
+export type ProjectDbTablesResult = typeof ProjectDbTablesResult.Type;
+
+export const ProjectDbSubscribeInput = Schema.Struct({
+  projectId: ProjectId,
+  tables: Schema.Array(Schema.String),
+});
+export type ProjectDbSubscribeInput = typeof ProjectDbSubscribeInput.Type;
+
+export const ProjectDbChanged = Schema.Struct({
+  projectId: ProjectId,
+  tables: Schema.Array(Schema.String),
+  schemaChanged: Schema.Boolean,
+  source: ProjectDbChangeSource,
+  at: IsoDateTime,
+});
+export type ProjectDbChanged = typeof ProjectDbChanged.Type;
+
+const ProjectDbErrorCode = Schema.Literals([
+  "invalid_request",
+  "sql_not_allowed",
+  "multiple_statements",
+  "reserved_table",
+  "db_error",
+  "migration_failed",
+  "migration_modified",
+]);
+export type ProjectDbErrorCode = typeof ProjectDbErrorCode.Type;
+
+export class ProjectDbError extends Schema.TaggedError<ProjectDbError>()("ProjectDbError", {
+  code: ProjectDbErrorCode,
+  message: Schema.String,
+}) {}
+
+export const BOTTEGA_BASE_APP_ID = "bottega.base";
+export const APP_RUNTIME_VERSION = "1";
+export const APP_FILE_LIMIT = 25 * 1024 * 1024;
+export const APP_ASSET_ROUTE_PREFIX = "/api/apps";
+export const APP_FILE_ROUTE_PREFIX = "/api/app-files";
+export const APP_ASSET_GRANT_TTL_MS = 60 * 60 * 1_000;
+export const AppId = Schema.String.check(Schema.isPattern(/^(?:bottega\.)?[a-z][a-z0-9-]{1,39}$/));
+export const AppRelativePath = Schema.String.check(
+  Schema.isMaxLength(512),
+  Schema.isPattern(/^(?:[a-zA-Z0-9_-][a-zA-Z0-9_. -]*\/)*[a-zA-Z0-9_-][a-zA-Z0-9_. -]*$/),
+);
+const bounded = (minimum: number, maximum: number) =>
+  Schema.String.check(Schema.isMinLength(minimum), Schema.isMaxLength(maximum));
+
+const AppFunctionJsonSchema = Schema.StructWithRest(
+  Schema.Struct({ type: Schema.Literal("object") }),
+  [Schema.Record(Schema.String, Schema.Json)],
+);
+const AppFunction = Schema.Struct({
+  name: Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9_]{0,39}$/)),
+  description: TrimmedNonEmptyString,
+  prompt: bounded(1, 4_000),
+  input: AppFunctionJsonSchema,
+  output: AppFunctionJsonSchema,
+  access: Schema.optionalKey(Schema.Literals(["none", "read-project"])),
+});
+
+const AppNetworkOrigin = bounded(1, 512).check(
+  Schema.makeFilter(
+    (value) => {
+      try {
+        const url = new URL(value);
+        return url.protocol === "https:" && url.origin === value;
+      } catch {
+        return false;
+      }
+    },
+    { expected: "an HTTPS origin" },
+  ),
+);
+
+export const AppManifest = Schema.Struct({
+  version: Schema.Literal(1),
+  id: AppId,
+  name: bounded(1, 40),
+  description: bounded(0, 200),
+  icon: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9-]*$/))),
+  entry: AppRelativePath,
+  tables: Schema.Array(Schema.String),
+  agent: Schema.optionalKey(
+    Schema.Struct({
+      permissionMode: Schema.optionalKey(Schema.Literals(["supervised", "auto-accept-edits"])),
+    }),
+  ),
+  ai: Schema.optionalKey(
+    Schema.Struct({
+      functions: Schema.Array(AppFunction).check(
+        Schema.isMaxLength(20),
+        Schema.makeFilter(
+          (functions) => new Set(functions.map(({ name }) => name)).size === functions.length,
+          { expected: "AI functions with unique names" },
+        ),
+      ),
+    }),
+  ),
+  sdk: Schema.Literal(APP_RUNTIME_VERSION),
+  network: Schema.optionalKey(Schema.Array(AppNetworkOrigin).check(Schema.isMaxLength(20))),
+});
+export type AppManifest = typeof AppManifest.Type;
+
+export const AppRef = Schema.Struct({ projectId: ProjectId, appId: AppId });
+export type AppRef = typeof AppRef.Type;
+export const AppCreate = Schema.Struct({
+  id: AppId.check(Schema.makeFilter((id) => !id.startsWith("bottega."))),
+  name: AppManifest.fields.name,
+  description: AppManifest.fields.description,
+});
+const AppSnapshotId = bounded(1, 128);
+export const AppRestore = Schema.Struct({
+  ...AppRef.fields,
+  snapshotId: AppSnapshotId,
+});
+const AppEmbedOrigin = bounded(1, 512).check(
+  Schema.makeFilter(
+    (value) => {
+      try {
+        const url = new URL(value);
+        return (url.protocol === "https:" || url.protocol === "http:") && url.origin === value;
+      } catch {
+        return false;
+      }
+    },
+    { expected: "an HTTP or HTTPS origin" },
+  ),
+);
+export const AppGetInput = Schema.Struct({
+  ...AppRef.fields,
+  embedOrigin: Schema.optionalKey(AppEmbedOrigin),
+  renewAssetMount: Schema.optionalKey(bounded(1, 2_000)),
+});
+export const BaseTableIndexEntry = Schema.Struct({
+  name: Schema.String,
+  description: Schema.String,
+  pinned: Schema.Boolean,
+});
+export const AppMigrationWarningInput = Schema.Struct({
+  projectId: ProjectId,
+  table: bounded(1, 512),
+  column: Schema.optionalKey(bounded(1, 512)),
+});
+export const AppListInput = Schema.Struct({
+  projectId: Schema.optionalKey(ProjectId),
+  baseCatalog: Schema.optionalKey(Schema.Boolean),
+});
+export const AppPinInput = Schema.Struct({
+  ...AppRef.fields,
+  pinned: Schema.Boolean,
+  route: Schema.optionalKey(bounded(1, 2_000)),
+});
+export { baseTableFromRoute, baseTableRoute, maxBaseRouteLength } from "./baseRoutes.ts";
+export const AppSummary = Schema.Struct({
+  ...AppRef.fields,
+  projectName: Schema.String,
+  name: Schema.String,
+  description: Schema.String,
+  icon: Schema.String,
+  pinned: Schema.Boolean,
+  builtIn: Schema.Boolean,
+  baseTablePins: Schema.optionalKey(Schema.Array(Schema.String)),
+  baseTables: Schema.optionalKey(Schema.Array(BaseTableIndexEntry)),
+});
+export type AppSummary = typeof AppSummary.Type;
+export const AppDetail = Schema.Struct({
+  ...AppSummary.fields,
+  manifest: AppManifest,
+  entryUrl: Schema.String,
+  fileUrlPrefix: Schema.String,
+  accessExpiresAt: Schema.Int,
+  snapshotId: Schema.String,
+  version: NonNegativeInt,
+  runtimeVersion: Schema.String,
+});
+export type AppDetail = typeof AppDetail.Type;
+export const AppVersion = Schema.Struct({
+  version: NonNegativeInt,
+  snapshotId: AppSnapshotId,
+  publishedAt: IsoDateTime,
+  sourceThreadId: Schema.NullOr(ThreadId),
+  current: Schema.Boolean,
+});
+export type AppVersion = typeof AppVersion.Type;
+export const AppPublished = Schema.Struct({ version: NonNegativeInt });
+export const AppToolPublished = Schema.Struct({
+  ...AppRef.fields,
+  ...AppPublished.fields,
+  url: Schema.String,
+  previousSnapshotId: Schema.NullOr(AppSnapshotId),
+});
+export const AppCheckStep = Schema.Union([
+  Schema.Struct({ do: Schema.Literal("click"), selector: bounded(1, 500) }),
+  Schema.Struct({ do: Schema.Literal("fill"), selector: bounded(1, 500), value: bounded(0, 4000) }),
+  Schema.Struct({ do: Schema.Literal("press"), key: bounded(1, 64) }),
+  Schema.Struct({
+    do: Schema.Literal("expect"),
+    selector: bounded(1, 500),
+    text: Schema.optionalKey(bounded(0, 1000)),
+    count: Schema.optionalKey(NonNegativeInt),
+  }),
+]);
+export type AppCheckStep = typeof AppCheckStep.Type;
+export const AppCheckShot = Schema.Struct({
+  state: Schema.Literals(["empty", "populated", "after-steps"]),
+  mimeType: Schema.Literal("image/png"),
+  data: Schema.String,
+});
+export const AppCheckResult = Schema.Struct({
+  ok: Schema.Boolean,
+  findings: Schema.Array(
+    Schema.Struct({
+      level: Schema.Literals(["error", "warning"]),
+      message: Schema.String,
+      file: Schema.optionalKey(Schema.String),
+    }),
+  ),
+  shots: Schema.Array(AppCheckShot),
+});
+export type AppCheckResult = typeof AppCheckResult.Type;
+export const BottegaAppAiDrivers: ReadonlySet<string> = new Set([
+  "claudeAgent",
+  "codex",
+  "opencode",
+  "cursor",
+  "pi",
+  "grok",
+  "antigravity",
+]);
+export const AppAiCall = Schema.Struct({
+  ...AppRef.fields,
+  name: AppFunction.fields.name,
+  input: Schema.optionalKey(Schema.Record(Schema.String, Schema.Json)),
+});
+export const AppAiResult = Schema.Struct({ result: Schema.Json });
+export const AppAiSettings = Schema.Struct({ aiModelSelection: Schema.NullOr(ModelSelection) });
+export const AppAiSettingsInput = Schema.Struct({ ...AppRef.fields, settings: AppAiSettings });
+export const AppAiLogEntry = Schema.Struct({
+  id: NonNegativeInt,
+  name: Schema.String,
+  at: IsoDateTime,
+  durationMs: NonNegativeInt,
+  status: Schema.String,
+  instanceId: ProviderInstanceId,
+  model: Schema.String,
+});
+export const AppAgentRun = Schema.Struct({
+  ...AppRef.fields,
+  prompt: TrimmedNonEmptyString.check(Schema.isMaxLength(100_000)),
+  title: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(160))),
+});
+export const AppAgentStarted = Schema.Struct({ threadId: ThreadId });
+export const AppThreadOrigin = Schema.Struct({ kind: Schema.Literal("app"), appId: AppId });
+export type AppThreadOrigin = typeof AppThreadOrigin.Type;
+export const AppChanged = Schema.Struct({
+  projectId: Schema.optionalKey(ProjectId),
+  appId: Schema.optionalKey(AppId),
+  reason: Schema.Literals(["registry", "errors"]),
+});
+export type AppChanged = typeof AppChanged.Type;
+
+export const AppFileId = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}\.[a-z0-9]{1,12}$/));
+export const AppFilePutInput = Schema.Struct({
+  projectId: ProjectId,
+  name: bounded(1, 255),
+  bytes: Schema.String.check(Schema.isMaxLength(Math.ceil(APP_FILE_LIMIT / 3) * 4)),
+});
+export const AppFile = Schema.Struct({ id: AppFileId, url: Schema.String });
+export type AppFile = typeof AppFile.Type;
+
+export const BottegaErrorCode = Schema.Union([
+  ProjectDbErrorCode,
+  Schema.Literals([
+    "agent_unavailable",
+    "agent_timeout",
+    "schema_mismatch",
+    "too_large",
+    "host_unavailable",
+    "method_not_found",
+  ]),
+]);
+export type BottegaErrorCode = typeof BottegaErrorCode.Type;
+export class AppRuntimeError extends Schema.TaggedError<AppRuntimeError>()("AppRuntimeError", {
+  code: BottegaErrorCode,
+  message: Schema.String,
+}) {}
+
+export const AppErrorReport = Schema.Struct({
+  kind: Schema.Literals(["exception", "rejection", "console", "sdk"]),
+  message: bounded(0, 2000),
+  stack: Schema.optionalKey(bounded(0, 4000)),
+  call: Schema.optionalKey(
+    Schema.Struct({
+      method: bounded(1, 100),
+      sql: Schema.optionalKey(bounded(0, 8000)),
+      code: BottegaErrorCode,
+    }),
+  ),
+  at: IsoDateTime,
+});
+export type AppErrorReport = typeof AppErrorReport.Type;
+export const AppCallSummary = Schema.Struct({
+  method: bounded(1, 100),
+  sql: Schema.optionalKey(bounded(0, 8000)),
+  success: Schema.Boolean,
+  durationMs: NonNegativeInt,
+});
+export type AppCallSummary = typeof AppCallSummary.Type;
+export const APP_RECENT_CALL_LIMIT = 20;
+export const AppReportInput = Schema.Struct({
+  ...AppRef.fields,
+  version: Schema.optionalKey(NonNegativeInt),
+  report: AppErrorReport,
+  recentCalls: Schema.optionalKey(
+    Schema.Array(AppCallSummary).check(Schema.isMaxLength(APP_RECENT_CALL_LIMIT)),
+  ),
+});
+export const AppErrorsResult = Schema.Struct({
+  errors: Schema.Array(AppErrorReport),
+  recentCalls: Schema.Array(AppCallSummary),
+});
+export type AppErrorsResult = typeof AppErrorsResult.Type;
+
+export function appFileUrl(projectId: ProjectId, id: string): string {
+  return `${APP_FILE_ROUTE_PREFIX}/${encodeURIComponent(projectId)}/${id}`;
+}

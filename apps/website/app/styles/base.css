@@ -1,0 +1,280 @@
+/**
+ * [INPUT]: Uses site colors, type, page geometry, and the Bottega wordmark asset.
+ * [OUTPUT]: Defines global typography, the centered page frame, shared full-width rules, and the sticky header with a viewport-wide backdrop.
+ * [POS]: Foundation layer consumed by every route before feature- or section-specific presentation
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+/* ============================================================
+ * 2 · 基础排版
+ * ============================================================ */
+html {
+  background: var(--ground);
+  scroll-padding-top: calc(var(--site-header-height) + 8px);
+}
+
+body {
+  inline-size: min(var(--site-max), 100% - 2 * var(--site-margin));
+  min-block-size: 100svh;
+  margin-inline: auto;
+  border-inline: 1px solid var(--line);
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 600;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-feature-settings: "tnum" 1;
+}
+
+.wrap {
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 var(--edge);
+}
+
+/* 明暗两版字标都在 DOM 里，靠这两条让其中一版让位。
+   显示与否只能由这里裁决——元素上一旦写了内联 display，
+   类选择器就再也压不过它，两版会同时画出来。 */
+.img-light {
+  display: block;
+}
+.img-dark {
+  display: none;
+}
+[data-theme="dark"] .img-light {
+  display: none;
+}
+[data-theme="dark"] .img-dark {
+  display: block;
+}
+
+.bottega-wordmark {
+  display: block;
+  flex: none;
+  width: 83px;
+  height: 31px;
+  background: currentColor;
+  mask: url("/bottega-wordmark.png") left center / contain no-repeat;
+  forced-color-adjust: none;
+}
+
+.site-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(4px, 1dvw, 16px);
+  height: var(--site-header-height);
+  padding-inline: var(--edge);
+}
+
+.site-header::before {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: -1;
+  block-size: calc(var(--site-header-height) - 1px);
+  background: var(--ground);
+  background: color-mix(in srgb, var(--ground) 88%, transparent);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  pointer-events: none;
+  content: "";
+}
+
+.site-header::after {
+  position: absolute;
+  inset-block: 0;
+  /* Align with the page borders outside the header's box. */
+  inset-inline: -1px;
+  z-index: -1;
+  border-inline: 1px solid var(--line);
+  pointer-events: none;
+  content: "";
+}
+
+.site-header,
+.site-hero {
+  border-block-end: 1px solid var(--line);
+}
+
+.site-header,
+.site-hero,
+#faq,
+.download-band,
+.site-footer {
+  /* Extend the rule past the page frame without widening the scroll area. */
+  border-image: linear-gradient(var(--line), var(--line)) 1 / 1 / 0 100vmax;
+}
+
+.site-header-brand {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  min-height: 40px;
+  border-radius: 6px;
+}
+
+.site-header-brand img {
+  border-radius: 7px;
+}
+
+.site-header nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  justify-self: center;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 6px;
+}
+
+.header-github {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: var(--site-control-radius);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background 160ms ease,
+    color 160ms ease;
+}
+
+.header-github:hover {
+  background: var(--ground-2);
+  color: var(--ink);
+}
+
+@media (min-width: 900px) {
+  .site-header {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .site-header nav {
+    justify-self: end;
+  }
+
+  .site-header .nav-link {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .header-actions {
+    gap: 4px;
+  }
+
+  .header-github {
+    width: 32px;
+    padding: 0;
+  }
+
+  .header-github span {
+    display: none;
+  }
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-2);
+  transition:
+    background 160ms ease,
+    color 160ms ease;
+}
+.nav-link:hover {
+  background: var(--ground-2);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink-3);
+  outline-offset: 2px;
+}
+
+/* ============================================================
+ * 5 · 正文
+ * ============================================================ */
+.content {
+  position: relative;
+  z-index: 1;
+  background: var(--ground);
+}
+
+.section {
+  padding: 132px 0 0;
+}
+
+/* 文吃余量、图定宽 580（Agents 一节）：460 那一版里图只占内容宽的 38%、
+   高度又比文矮四分之一，两边分量对不上，读起来像文字旁边配了一张缩略图。
+   540 那一版分量够了，却比左边那栏文字高出 41px——图与文各站各的高度，
+   两栏就没有共同的下缘，读起来是两块拼在一起而不是一件事的两面。
+   580×360 是从文字块量出来的：段落封在 56ch，所以文字栏只要不窄于 565px，
+   这块文字就恒是 359px 高；1440 视口下 580 的图恰好给文字栏留 567px，
+   于是图高 360 与文高 359 落在同一条线上。
+   图定宽的另一个原因是镜头那四个数按 580 算，栏一浮动它们就全不作数。
+   列宽写在样式表里而不是内联：内联会压过下面窄屏那条 1fr，于是手机上
+   两栏永远拆不开——fork-band 原来就是这个毛病。 */
+/* 72 是全页唯一的外沿距。原来 .split 是 90 而图在左那一版是 72，
+   于是「文左图右」那几节的沟比「图左文右」那节宽 35px——同一页两种呼吸，
+   单看每一节都不觉得，并排一放就露馅。三条网格共用一个数之后，
+   四节正文的两栏之间是同一口气。 */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--figure-w);
+  gap: 72px;
+  align-items: center;
+}
+/* 图在左那一版，与上一节的图在右交替。
+   DOM 里图仍排在前——它 aria-hidden，本就不在阅读顺序里；堆叠时由下面
+   那条 order 把它退到标题之后，手机上先读到的仍是那句话。
+
+   580 是全页唯一的图宽。原来这条是 556（Apps 那台桌子量出来的数），
+   而三支 reel 是 580——于是两个「图在左」的小节右缘差 24px，
+   四节正文的图各站各的边。桌子改由网格定宽、机器在里头居中之后，
+   四节的图左右两缘都落在同一条竖线上。
+   两栏之间的 72 继承 .split：一个外沿距管全页。 */
+/* 对齐只有一种：center。原来这里是 stretch，再由 .split-middle 把
+   Subscription 一节掰回 center——同一个决定写了三条规则，而 Base 一节
+   因此被拉高 114px，六张图里唯一一张不是 360 的。图不再被文栏的高度
+   牵着走之后，那两条规则一起没了存在的理由。 */
+.split-figure-first {
+  grid-template-columns: var(--figure-w) minmax(0, 1fr);
+  align-items: center;
+}

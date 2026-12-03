@@ -1,0 +1,322 @@
+/**
+ * [INPUT]: Adapts the CSS 3D Lab folded chassis to the story's playback state and localized screen slots.
+ * [OUTPUT]: Positions and shadows the WebGL canvas and styles its CSS fallback.
+ * [POS]: FoldableStory hardware illustration. Product UI is styled in app/styles/home/figures.css.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+/*!
+ * Adapted from CSS 3D Lab's Foldable phone model
+ * https://css3dlab.edgarasneverdauskas.com/models/foldphone/
+ *
+ * MIT License
+ * Copyright (c) 2026 Edgaras Neverdauskas
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+.scene {
+  position: absolute;
+  inset: 0 0 24px;
+  display: grid;
+  place-items: center;
+  container-type: inline-size;
+}
+
+/* In the Agents table the scene takes the whole cell inside the figure inset, like every other figure. */
+:global(.stories--table) .scene {
+  inset: var(--figure-inset-y) var(--figure-inset-x);
+}
+
+.viewport {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+
+.viewport canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 16px 18px rgb(0 0 0 / 0.14)) drop-shadow(0 2px 3px rgb(0 0 0 / 0.12));
+}
+
+.scene[data-renderer="webgl"] .viewport {
+  visibility: visible;
+}
+
+.scene:is([data-renderer="loading"], [data-renderer="webgl"]) .device {
+  visibility: hidden;
+}
+
+.device {
+  --unit: min(2.18px, 0.4cqi);
+  --half-width: calc(100 * var(--unit));
+  --phone-height: calc(142 * var(--unit));
+  --depth: calc(2.6 * var(--unit));
+  --corner: calc(8 * var(--unit));
+  --rim: calc(2.5 * var(--unit));
+  --metal: linear-gradient(90deg, #3b4147, #939ba2 45%, #515960);
+  --unfold-duration: 1.4s;
+  --unfold-delay: 140ms;
+
+  position: relative;
+  width: 0;
+  height: 0;
+  perspective: calc(1100 * var(--unit));
+}
+
+.device::before {
+  --closed: scaleX(0.52);
+  --open: scaleX(1);
+
+  content: "";
+  position: absolute;
+  top: calc(64 * var(--unit));
+  left: calc(-105 * var(--unit));
+  width: calc(210 * var(--unit));
+  height: calc(14 * var(--unit));
+  background: radial-gradient(ellipse, rgb(10 16 24 / 34%), transparent 70%);
+  transform: var(--closed);
+}
+
+.view,
+.slide,
+.half {
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+
+.view {
+  --closed: rotateX(-7deg) rotateY(-23deg);
+  --open: rotateX(0deg) rotateY(0deg);
+}
+
+.slide {
+  --closed: translateX(calc(var(--half-width) / -2));
+  --open: translateX(0);
+}
+
+.half {
+  position: absolute;
+}
+
+.left {
+  --closed: rotateY(180deg);
+  --open: rotateY(0deg);
+}
+
+.face {
+  position: absolute;
+  top: calc(var(--phone-height) / -2);
+  width: var(--half-width);
+  height: var(--phone-height);
+  box-sizing: border-box;
+}
+
+.left .face {
+  left: calc(-1 * var(--half-width));
+  border-radius: var(--corner) 0 0 var(--corner);
+}
+
+.right .face {
+  left: 0;
+  border-radius: 0 var(--corner) var(--corner) 0;
+}
+
+.screen {
+  background: linear-gradient(150deg, #2b3035, #111417 42%, #0b0d0f);
+  backface-visibility: hidden;
+  box-shadow: inset 0 0 0 1px #626a72;
+}
+
+.core {
+  background: #626a72;
+  transform: translateZ(calc(var(--depth) / -2));
+}
+
+.back {
+  background: linear-gradient(160deg, #777f88, #565e66 55%, #353b40);
+  backface-visibility: hidden;
+  box-shadow: inset 0 0 0 1px #8a939b;
+  transform: translateZ(calc(-1 * var(--depth))) rotateY(180deg);
+}
+
+.left .back {
+  border-radius: 0 var(--corner) var(--corner) 0;
+}
+
+.right .back {
+  border-radius: var(--corner) 0 0 var(--corner);
+}
+
+.edge {
+  position: absolute;
+  background: var(--metal);
+}
+
+.edge.top,
+.edge.bottom {
+  width: calc(var(--half-width) - var(--corner));
+  height: var(--depth);
+  transform: translateZ(calc(var(--depth) / -2)) rotateX(90deg);
+}
+
+.edge.top {
+  top: calc((var(--phone-height) + var(--depth)) / -2);
+}
+
+.edge.bottom {
+  top: calc((var(--phone-height) - var(--depth)) / 2);
+}
+
+.left :is(.top, .bottom) {
+  left: calc(var(--corner) - var(--half-width));
+}
+
+.right :is(.top, .bottom) {
+  left: 0;
+}
+
+.edge.outer {
+  top: calc(var(--phone-height) / -2 + var(--corner));
+  width: var(--depth);
+  height: calc(var(--phone-height) - 2 * var(--corner));
+  background: linear-gradient(#8a939a, #666f77 35%, #4c555d);
+  transform: translateZ(calc(var(--depth) / -2)) rotateY(90deg);
+}
+
+.left .outer {
+  left: calc(-1 * var(--half-width) - var(--depth) / 2);
+}
+
+.right .outer {
+  left: calc(var(--half-width) - var(--depth) / 2);
+}
+
+.spine {
+  --face-turn: translateZ(calc(-0.5 * var(--unit))) rotateY(180deg);
+  --closed: rotateY(90deg) var(--face-turn);
+  --open: rotateY(0deg) var(--face-turn);
+
+  position: absolute;
+  left: calc(-1 * var(--depth));
+  top: calc(var(--phone-height) / -2 + var(--rim));
+  width: calc(2 * var(--depth));
+  height: calc(var(--phone-height) - 2 * var(--rim));
+  border-radius: 3px;
+  background: linear-gradient(90deg, #2d3338, #919aa3 48%, #343b41);
+}
+
+.glass,
+/* The shell occludes the inner display until the hinge exposes it. */
+.display {
+  position: absolute;
+  overflow: hidden;
+  background: #0b0d0f;
+}
+
+.glass {
+  inset: var(--rim);
+  border-radius: 0 calc(var(--corner) - var(--rim)) calc(var(--corner) - var(--rim)) 0;
+}
+
+.glass::after {
+  content: "";
+  position: absolute;
+  top: calc(2 * var(--unit));
+  left: 50%;
+  width: calc(2.3 * var(--unit));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #20262d;
+  box-shadow: 0 0 0 1px rgb(94 105 122 / 32%);
+  transform: translateX(-50%);
+}
+
+.display {
+  inset: var(--rim) 0;
+}
+
+.left .display {
+  left: var(--rim);
+  border-radius: calc(var(--corner) - var(--rim)) 0 0 calc(var(--corner) - var(--rim));
+}
+
+.right .display {
+  right: var(--rim);
+  border-radius: 0 calc(var(--corner) - var(--rim)) calc(var(--corner) - var(--rim)) 0;
+}
+
+.innerApp {
+  position: absolute;
+  inset-block: 0;
+  width: calc(2 * (var(--half-width) - var(--rim)));
+}
+
+.left .innerApp {
+  left: 0;
+}
+
+.right .innerApp {
+  right: 0;
+}
+
+:is(.view, .slide, .left, .spine) {
+  transform: var(--closed);
+}
+
+.scene[data-fold-state="open"] :is(.view, .slide, .left, .spine),
+.scene[data-fold-state="open"] .device::before {
+  transform: var(--open);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scene[data-renderer="webgl"] .viewport {
+    animation: show-device 180ms ease-out both;
+  }
+
+  .scene[data-renderer="css"][data-fold-state="opening"] :is(.view, .slide, .left, .spine),
+  .scene[data-renderer="css"][data-fold-state="opening"] .device::before {
+    animation: unfold var(--unfold-duration) cubic-bezier(0.45, 0, 0.2, 1) var(--unfold-delay) both;
+  }
+}
+
+@keyframes show-device {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes unfold {
+  from {
+    transform: var(--closed);
+  }
+  to {
+    transform: var(--open);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.view, .slide, .left, .spine),
+  .device::before {
+    transform: var(--open);
+  }
+}

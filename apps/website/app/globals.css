@@ -1,0 +1,50 @@
+/**
+ * [INPUT]: Imports the site stylesheets, including the hero sky, Canvas preview, and the home Build apps and Docs & data windows, in cascade order.
+ * [OUTPUT]: Provides the only global style entry consumed by app/layout.tsx
+ * [POS]: Manifest for the complete presentation layer; each imported file owns one visual concern
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+/* ── Order is correctness, not decoration ──────────────────────
+ * Equal-specificity rules are resolved by source order. Tokens must remain
+ * first, motion must remain last, and bands must precede motion so its 1300px
+ * layout yields to the 900px mobile override.
+ * ────────────────────────────────────────────────────────── */
+@import "./styles/tokens.css";
+@import "./styles/base.css";
+
+@import "./styles/hero/shell.css";
+@import "./styles/hero/sky.css";
+@import "./styles/hero/surface.css";
+@import "./styles/hero/artifact.css";
+@import "./styles/hero/composer.css";
+@import "./styles/hero/apps.css";
+@import "./styles/hero/phone.css";
+
+@import "./styles/download.css";
+@import "./styles/features.css";
+@import "./styles/agents-feature.css";
+@import "./styles/compare/compare.css";
+@import "./styles/blog/blog.css";
+@import "./styles/base-feature/frame.css";
+@import "./styles/base-feature/receipt.css";
+@import "./styles/base-feature/views.css";
+@import "./styles/base-feature/sharing.css";
+
+@import "./styles/apps/stage.css";
+@import "./styles/apps/base.css";
+@import "./styles/apps/canvas.css";
+@import "./styles/apps/fitness.css";
+
+@import "./styles/reels/shared.css";
+@import "./styles/reels/base-views.css";
+@import "./styles/home/sections.css";
+@import "./styles/home/stories.css";
+@import "./styles/home/figures.css";
+@import "./styles/home/workspace.css";
+@import "./styles/home/dock.css";
+@import "./styles/home/source.css";
+@import "./styles/home/faq.css";
+@import "./styles/bands.css";
+
+@import "./styles/motion.css";

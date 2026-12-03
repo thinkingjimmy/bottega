@@ -1,0 +1,1060 @@
+/**
+ * [INPUT]: Has no runtime dependencies
+ * [OUTPUT]: Exports the complete English website copy baseline
+ * [POS]: Canonical catalog whose structure defines every translated catalog
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+export const en = {
+  meta: {
+    siteTitle: "Bottega — AI Agent Workspace",
+    siteDescription:
+      "Run Codex, Claude Code, Kimi Code, and OpenCode in one desktop workspace. Keep your own subscriptions, build apps, and keep all your data local.",
+    socialImageAlt: "Bottega, a desktop workspace for Codex, Claude Code, Kimi Code, and OpenCode",
+  },
+  language: {
+    label: "Language",
+    selected: "Selected",
+  },
+  theme: {
+    toggle: "Theme is {current}. Switch to {next}.",
+    auto: "System ({system})",
+    light: "light",
+    dark: "dark",
+  },
+  nav: {
+    features: "Features",
+    blog: "Blog",
+    changelog: "Changelog",
+  },
+  download: {
+    short: "Download",
+    viewRelease: "View release",
+    releaseNotes: "Release notes & installation",
+    action: {
+      mac: "Download for macOS",
+      windows: "Download for Windows",
+      linux: "Download for Linux",
+    },
+    menuLabel: "Choose a platform",
+    platforms: {
+      mac: "Mac — Apple Silicon",
+      windows: "Windows — x64",
+      linux: "Linux — AppImage",
+    },
+  },
+  downloadSection: {
+    title: "Start with the Agents you already use.",
+    description:
+      "Free to download for Apple silicon Mac. Keep your own subscriptions, local files, and zero telemetry.",
+    note: "MIT core · macOS Apple Silicon",
+    github: "View on GitHub",
+  },
+  footer: {
+    navigation: "Footer navigation",
+    tagline: "One local workspace for your AI Agents, data, and visual editors.",
+    groups: {
+      product: "Product",
+      compare: "Compare",
+      resources: "Resources",
+    },
+    links: {
+      compare: "All comparisons",
+      blog: "Blog",
+      changelog: "Changelog",
+      privacy: "Privacy",
+      thanks: "Special Thanks",
+      docs: "Docs",
+      github: "GitHub",
+      issues: "Issues",
+      download: "Download",
+    },
+  },
+  common: {
+    readMore: "Read More",
+  },
+  home: {
+    hero: {
+      title: "One workspace for your AI Agents",
+      description:
+        "Run Codex, Claude Code, Kimi Code, and OpenCode side by side. Review their work and edit designs, docs, and data right beside the chat.",
+      phoneTime: "9:36",
+      chatChip: "Chat",
+      appChip: "Apps",
+      artifactChip: "Canvas",
+    },
+    agents: {
+      title: ["Bring the Agents you already use.", "Keep the plans you already pay for."],
+      lede: "Run Codex, Claude Code, Kimi Code, OpenCode, and more in one place—with your own accounts or API keys.",
+      roster: {
+        codex: "Official Codex CLI with your account, models, and approval rules.",
+        claude: "Your local Claude Code, with your subscription and all its models.",
+        kimi: "Official Kimi Code CLI, signed in with your own account.",
+        opencode: "OpenCode with every model provider you’ve already configured.",
+      },
+      more: {
+        title: "More Agents",
+        connection: "Built-in or via ACP",
+        description: "Add Pi, or connect Hermes Agent and DeepSeek Harness via local ACP.",
+      },
+      handoff: {
+        eyebrow: "Handoff",
+        title: "Design with one Agent. Build with another.",
+        body: "Claude designs in Canvas, then hands the build to Codex and the mobile review to Kimi. Everything reports back to the same Chat.",
+      },
+      build: {
+        eyebrow: "Build apps",
+        title: "Design it. Run it. Point at what to change.",
+        body: "Lay out screens on a Canvas, run your app in a simulator beside the Chat, and click any element to tell the Agent what to change.",
+        cases: {
+          canvas: {
+            name: "Canvas",
+            description: "Lay out every screen",
+          },
+          device: {
+            name: "Device",
+            description: "Run on iOS and Android",
+          },
+          browser: {
+            name: "Browser",
+            description: "Click an element, leave a note",
+          },
+        },
+      },
+      docs: {
+        eyebrow: "Docs & data",
+        title: "Not just code. Docs, decks, and data.",
+        body: "Ask any Agent to create a doc, deck, or spreadsheet, then edit it beside your Chat. Base keeps shared data every Agent can use. Editors by the {project} team.",
+        formats: {
+          docs: {
+            name: "Docs",
+            description: "Specs and notes",
+          },
+          slides: {
+            name: "Slides",
+            description: "Presentations",
+          },
+          sheets: {
+            name: "Sheets",
+            description: "Tables and trackers",
+          },
+          base: {
+            name: "Base",
+            description: "Shared data",
+          },
+        },
+      },
+    },
+    trust: {
+      title: ["Yours, on your computer.", "Within reach on your phone."],
+      lede: "Your work stays on your computer. You choose which devices to sync with.",
+      comingSoon: "Coming soon",
+      claims: {
+        folder: {
+          title: "Your folder",
+          body: "Saved in a folder you choose. Open files without Bottega, and back up by copying.",
+        },
+        noTelemetry: {
+          title: "No telemetry",
+          body: "No tracking or analytics code. Your usage never gets sent to our servers.",
+        },
+        openSource: {
+          title: "Open source",
+          body: "Bottega’s source code is public—anyone can read and audit it.",
+        },
+        accounts: {
+          title: "Your accounts",
+          body: "Each Agent runs through its own CLI with your login. Bottega never sits in the middle.",
+        },
+        encrypted: {
+          title: "Encrypted sync",
+          body: "Your computer will encrypt Chats before they enter the tunnel.",
+        },
+      },
+      sync: {
+        eyebrow: "Sync & remote control",
+        title: "Control your Agents from your phone.",
+        body: "Open your Chats on the web or on mobile. From your phone, start tasks, check progress, and approve changes.",
+        encryption: "End-to-end encryption",
+      },
+      foldables: {
+        eyebrow: "Foldable phones",
+        title: "Unfold for a wider workspace.",
+        body: "On the inner screen, your Chat list sits beside the conversation. Fold the phone to pick up right where you left off.",
+        replay: "Replay unfolding",
+      },
+      source: {
+        eyebrow: "Source & privacy",
+        title: "Open source. No telemetry.",
+        body: "Bottega’s own code is MIT-licensed with zero tracking—your usage never reaches our servers, and logs stay local unless you export them yourself. Bundled editors (Canvas, Slides, and Design System) keep their own licenses; review them before commercial distribution or hosting.",
+        fork: "Fork on GitHub",
+        browse: "Browse source",
+        cloned: "Cloned Bottega into ./Bottega",
+        installed: "Dependencies installed",
+        noTracking: "No analytics or tracking packages",
+      },
+    },
+    apps: {
+      eyebrow: "Apps · Dock · Widgets",
+      title: ["Build AI-native Apps.", "Keep them one click away."],
+      lede: "Describe an App and Bottega builds it — the data, the interface, the permissions. Pin it to Bottega Dock, next to the rest of your Mac, and let widgets keep an eye on your AI plans while you work.",
+      cells: [
+        {
+          title: "Apps",
+          tag: "describe → build → change",
+          body: "Say what you need; get a working App with its own data and interface. Change it the same way — by chatting.",
+        },
+        {
+          title: "Bottega Dock",
+          tag: "replace or sit alongside",
+          body: "A bar at the bottom of the screen for your Apps, Finder, Downloads and the Trash. The system Dock is always one click away.",
+        },
+        {
+          title: "Widgets",
+          tag: "live · private when you share",
+          body: "AI limits and today’s usage, right on the Dock. Rings turn orange when a plan is running low.",
+        },
+      ],
+      build: {
+        eyebrow: "Apps",
+        title: "Describe it. Bottega builds it.",
+        body: "Build an AI fitness coach, an AI expense tracker, or something entirely your own. Bottega turns the idea into a working App, from data to interface. Four Apps ship with it:",
+      },
+      dock: {
+        eyebrow: "Dock",
+        title: "Your Apps, on their own Dock.",
+        body: "Bottega Dock is a plugin for Apple silicon Macs running macOS 26.x or 27.x. Open your Bottega Apps from their own bar. Coexistence keeps the macOS Dock. Replacement requires a verified installation and your final confirmation. Physical macOS 26 validation, signed replacement, recovery after logout or restart, and display changes remain separate.",
+        points: [
+          "One click opens any Bottega App",
+          "Coexistence keeps the macOS Dock",
+          "Finder, Downloads and Mac apps fit alongside",
+        ],
+      },
+      widgets: {
+        eyebrow: "Widgets",
+        title: "Widgets you build yourself.",
+        body: "The Dock holds widgets, too, and you make them the way you make Apps: describe one, and your Agent builds it. Start with AI Limits — what’s left of every Agent’s plan — or ask for one that tracks a budget or this week’s workouts.",
+        cases: [
+          "Codex, Claude and Kimi, side by side",
+          "Tokens and estimated cost for today",
+          "This month’s total from Expense Tracker",
+          "Days in a row, from Fitness Log",
+        ],
+      },
+    },
+    faq: {
+      title: "Questions, answered.",
+      lede: "Have another question? The team behind Bottega reads every issue.",
+      issues: "Ask on GitHub",
+      items: [
+        {
+          question: "Is Bottega free?",
+          answer:
+            "Yes. The app is free, and you run it with the Agent plans you already pay for. Bottega’s own code is MIT-licensed; bundled components keep their own licenses. Sync is free during the public beta and will become a paid option later.",
+        },
+        {
+          question: "Which Agents does it work with?",
+          answer:
+            "Built-in support in Settings › Providers includes Codex, Claude Code, OpenCode, Cursor, Grok, Antigravity, Kiro, Pi, Muse Code, and fx. You can also add Kimi Code, Devin, and more from the ACP Registry, or connect local ACP Agents like Hermes Agent and DeepSeek Harness.",
+        },
+        {
+          question: "Do I need API keys or a new subscription?",
+          answer:
+            "No. Keep using your existing Agent accounts or subscriptions—just sign in or enter your API key, depending on the Agent.",
+        },
+        {
+          question: "Where is my data stored?",
+          answer:
+            "In a folder you choose on your computer. Chats, attachments, Projects, Base, Apps, and Skills are saved as readable files—copy the folder to back everything up.",
+        },
+        {
+          question: "Can anyone read my synced Chats?",
+          answer:
+            "Bottega Connect protects your Chats in transit. The tunnel provider can access their contents while forwarding them. When end-to-end encryption arrives, your device will encrypt Chats before sending them, so the tunnel provider will only see encrypted data.",
+        },
+        {
+          question: "Which platforms are supported?",
+          answer:
+            "Bottega currently ships a desktop installer for Apple silicon Macs (Windows and Linux installers are not included yet). You can also access synced Chats from the web and on iOS and Android. See the Changelog for version and upgrade notes.",
+        },
+        {
+          question: "Can I ship my own version?",
+          answer:
+            "Yes. Fork the repository, customize it, and build with three commands. Bottega’s own code is MIT-licensed, while bundled components keep their own licenses. Note that the Canvas, Slides, and Design System editors use the BaoCut Community License—commercial redistribution, bundling into commercial software, or commercial hosting requires a separate written license from their rights holders.",
+        },
+      ],
+    },
+  },
+  blog: {
+    metaTitle: "Blog",
+    metaDescription:
+      "Stories, architecture notes, and workflow guides from the team building Bottega.",
+    eyebrow: "Blog",
+    title: "Notes from the workshop.",
+    introduction:
+      "Why we build Bottega the way we do—product thinking, local-first architecture, and multi-agent workflows.",
+    readPost: "Read article",
+    backToBlog: "Back to all posts",
+  },
+  changelog: {
+    metaTitle: "Changelog",
+    metaDescription:
+      "Product milestones for Bottega — when each capability reached its first coherent form.",
+    eyebrow: "Changelog",
+    title: "What actually shipped.",
+    introduction:
+      "Product milestones, not internal iterations. Each date is when that capability first reached a coherent shape a person could use.",
+  },
+  privacy: {
+    metaTitle: "Privacy",
+    metaDescription:
+      "Bottega does not collect usage data. What stays on your computer, what leaves it, and why.",
+    eyebrow: "Privacy",
+    title: "Your work stays yours.",
+    introduction:
+      "Bottega does not collect data about how you use it. The code that would send such data is not in the product, so there is nothing to turn off.",
+    updated: "Last updated: 2026-11-26",
+    sections: [
+      {
+        title: "What we do not collect",
+        paragraphs: [
+          "Bottega has no product analytics, no crash reporting, and no usage tracking, on the desktop, on the web, or on the phone.",
+        ],
+        items: [
+          "No record of what you do, which features you use, or which models you choose.",
+          "No crash or error reports.",
+          "No identifier of you, your account, your device, or your computer.",
+          "No analytics or trackers on this website.",
+        ],
+      },
+      {
+        title: "Where your work stays",
+        paragraphs: [
+          "Your conversations, code, data, documents, and Apps are files on your own computer, in your project folders and in the Bottega home folder. You can open them without Bottega.",
+        ],
+        items: ["Logs and usage history are local files. Bottega does not send them anywhere."],
+      },
+      {
+        title: "What leaves your computer",
+        paragraphs: [
+          "Some functions need the network. Each request below serves that function and nothing else.",
+        ],
+        items: [
+          "The AI you chose: your messages and code go to the provider of the agent that you installed and selected. That provider's own terms apply.",
+          "Updates: the app asks GitHub for the latest version, with its own version and platform.",
+          "Model lists and prices: public files from the providers and from GitHub.",
+          "Link icons: for a link to a public website, the app asks Google's icon service for the icon, with the name of that website. Local and private addresses are never sent.",
+          "Agent feedback: when you ask an agent to report a problem with Bottega, it shows you the report in a card. From the card you open it as a new GitHub issue and submit it yourself, under your GitHub account. The report holds no message text, and others can read the issue. You can turn this off in Settings.",
+          "Maps: a map view in Base asks OpenFreeMap for the area on the screen.",
+          "Trace export: only to an address that you enter yourself in Settings.",
+        ],
+      },
+      {
+        title: "Bottega Connect",
+        paragraphs: [
+          "Bottega Connect is optional. It lets your phone reach your computer. When you sign in, the sign-in service and the Bottega relay hold your account, the names of your computers and devices, and the tokens for notifications.",
+          "The traffic between your phone and your computer goes through a tunnel to your computer. The relay program is not in that path. The relay records the health of the service, such as error rates and durations. It does not record who uses it.",
+        ],
+        items: [
+          "Questions or a correction: open an issue in the Bottega repository on GitHub.",
+          "A change to this page appears here with a new date.",
+        ],
+      },
+    ],
+  },
+  thanks: {
+    metaTitle: "Special Thanks",
+    metaDescription:
+      "The open-source projects behind Bottega — special thanks to T3 Code and Open Artifact.",
+    eyebrow: "Special Thanks",
+    title: "Built with gratitude.",
+    introduction:
+      "Bottega stands on the work of open-source builders who chose to share their craft in public. These two projects make Bottega possible.",
+    visitRepo: "View on GitHub",
+    projects: [
+      {
+        id: "t3code",
+        name: "T3 Code",
+        repo: "pingdotgg/t3code",
+        url: "https://github.com/pingdotgg/t3code",
+        role: "Upstream foundation · MIT License",
+        summary:
+          "Bottega is a hard fork of T3 Code. Its desktop, web, and mobile architecture, event-sourced orchestration engine, and multi-provider runtime form the bedrock of Bottega.",
+        note: "Thank you to Theo, Julius, and every T3 Code contributor for building a fast, open workspace for coding agents.",
+      },
+      {
+        id: "open-artifact",
+        name: "Open Artifact",
+        repo: "JimLiu/open-artifact",
+        url: "https://github.com/JimLiu/open-artifact",
+        role: "Visual editors · Canvas, Docs, Slides & Sheets",
+        summary:
+          "Open Artifact powers the rich editors inside Bottega—letting you review and edit Canvas designs, Docs, Slides, Sheets, and Design Systems right beside your Chat.",
+        note: "Thank you to JimLiu and the Open Artifact team for crafting editors that bring Agent output beyond plain text.",
+      },
+    ],
+    closingTitle: "And to the open-source community",
+    closingBody:
+      "Thank you to every provider CLI team, open-source maintainer, and early user who files issues and pushes Bottega forward.",
+    licensesLink: "View full component licenses on GitHub",
+  },
+  features: {
+    sidebarLabel: "Features",
+    onThisPage: "On this page",
+    sidebarNavigation: "Feature documentation",
+    breadcrumb: "Features",
+    agents: {
+      metaTitle: "Codex & Claude Code Desktop Workspace",
+      metaDescription:
+        "Run Codex, Claude Code, Kimi Code, and OpenCode in one desktop workspace. Use official CLIs, your existing subscriptions, and cross-Agent handoffs.",
+      label: "Agents",
+      menuCopy: "Codex, Claude, Kimi, and OpenCode",
+      title: "Switch Agents, keep your workspace.",
+      deck: "Run Codex, Claude Code, Kimi Code, OpenCode, and local ACP Agents side by side—with their official CLIs and the plans you already pay for.",
+    },
+    apps: {
+      metaTitle: "Build AI Apps with Your Coding Agents",
+      metaDescription:
+        "Turn Agent work into durable personal apps with their own UI, local data, and clear permissions. Explore Design Canvas, Kanban, Expense Tracker, and Fitness Log.",
+      label: "Apps",
+      menuCopy: "Custom apps built for your workflow",
+      title: "Turn Agent work into apps you keep using.",
+      deck: "Every App pairs a dedicated interface with local data and clear permissions, so useful tools never stay trapped inside chat logs.",
+      screenshot: {
+        alt: "Bottega Apps library showing an installed Bottega Design Canvas marked Ready",
+        caption:
+          "Installed Apps stay one click away in your Apps library with a clear ready state.",
+      },
+      sections: [
+        {
+          heading: "Built around your task",
+          paragraphs: [
+            "Instead of one generic dashboard, each App gets its own tailored UI and local data—while Chat remains right beside it whenever you want an Agent to help.",
+            "Four first-party Apps ship out of the box: Design Canvas, Development Kanban, Expense Tracker, and Fitness Log.",
+          ],
+          points: [],
+        },
+        {
+          heading: "Interface and data stay in sync",
+          paragraphs: [
+            "Every App connects cleanly to its underlying Base records—you work in a purpose-built interface, and your Agent reads or updates the exact same data.",
+          ],
+          points: [
+            "Design Canvas previews interactive HTML directions and sends visual pins back to Chat.",
+            "Development Kanban tracks implementation tasks and review notes as structured records.",
+            "Expense Tracker turns natural-language expenses into a ledger and spending charts.",
+            "Fitness Log records training sets and projects them onto a muscle heatmap.",
+          ],
+        },
+        {
+          heading: "Explicit permissions by design",
+          paragraphs: [
+            "Every App declares what data access it needs—read, add, edit, delete, or attachments—and asks for your approval before running.",
+            "Share reusable Apps freely without ever bundling your local credentials or private workspace files.",
+          ],
+          points: [],
+        },
+      ],
+    },
+    customizable: {
+      metaTitle: "Customize Apps Through AI Chat",
+      metaDescription:
+        "Customize any editable Bottega App by chatting with an AI Agent. Describe a change, update the source, and rebuild inside the same workspace.",
+      label: "Customizable",
+      menuCopy: "Edit any App just by chatting",
+      title: "Edit any App just by chatting.",
+      deck: "Want a new view, field, or layout? Open the App’s source Chat right inside Bottega, describe the change, and rebuild—no separate editor required.",
+      screenshot: {
+        alt: "Bottega Design Canvas detail screen with App and Data tabs, settings, Chat, and a More actions menu",
+        caption:
+          "Each App keeps its interface, underlying data, settings, and source actions in one view.",
+      },
+      sections: [
+        {
+          heading: "Change it like you built it",
+          paragraphs: [
+            "Pick Edit App from any editable App’s menu to open a standard Agent Chat attached to its source project.",
+            "Describe what to add or fix in plain language—your chosen Agent updates the code and rebuilds the App right inside your workspace.",
+          ],
+          points: [],
+        },
+        {
+          heading: "Using and editing stay separate",
+          paragraphs: [
+            "Day-to-day use and source editing live in separate Chats, so an ordinary request never accidentally rewrites your App’s code.",
+          ],
+          points: [
+            "Use Chat works directly with the installed App and its records.",
+            "Edit App opens the dedicated source project for safe changes.",
+            "Data permissions stay scoped to the installed App at all times.",
+          ],
+        },
+        {
+          heading: "Real source code, never a black box",
+          paragraphs: [
+            "Inspect version history, open the source workbench, import updates, or share via GitHub whenever you like.",
+            "Bottega only shows Edit App when real, editable source code is present—nothing is hidden behind opaque regeneration.",
+          ],
+          points: [],
+        },
+      ],
+    },
+    base: {
+      metaTitle: "Local AI Database with Six Data Views",
+      metaDescription:
+        "Organize local data with AI chat in Bottega Base. Explore one set of records in table, list, Kanban, chart, gallery, and map views across Chats and Apps.",
+      label: "Base",
+      menuCopy: "Organize and explore data with your Agent",
+      title: "Turn conversations into structured data.",
+      deck: "Base is a local data space shared by you and every Agent. Log and query records in Chat, then explore the same data across six live views.",
+      sections: [
+        {
+          heading: "Say what to track. Base builds the table.",
+          paragraphs: [
+            "Track expenses, inventory, or project tasks simply by chatting. Your Agent creates fields, logs new entries from text or receipts, and answers follow-up questions directly beside the table.",
+          ],
+          points: [],
+        },
+        {
+          heading: "Six views. One source of truth.",
+          paragraphs: [
+            "Switch between Table, List, Kanban, Chart, Gallery, and Map without duplicating a single row—every view stays synced to the same local records.",
+          ],
+          points: [
+            "Filter, sort, and group records in seconds.",
+            "Compute values with formulas and link tables with relations.",
+            "Attach receipts or images and inspect record history.",
+            "Import and export CSV, JSON, and XLSX anytime.",
+          ],
+        },
+        {
+          heading: "Shared across Chats, Agents, and Apps",
+          paragraphs: [
+            "Keep a Base scoped to one Chat or share a Project Base across every Agent and conversation. Switch from Claude to Codex tomorrow and the same data is already there.",
+            "Apps can also build tailored interfaces on top of Base, with explicit read and write permissions on every update.",
+          ],
+          points: [],
+        },
+        {
+          heading: "Simple local backups",
+          paragraphs: [
+            "Everything lives in your chosen folder on disk. Quit Bottega and copy the folder to back up, or move it anytime in Settings › General › Move folder.",
+            "For multiple devices, use Bottega Cloud Sync instead of file-sync folders like iCloud Drive, Dropbox, or OneDrive.",
+          ],
+          points: [],
+        },
+      ],
+    },
+    agentsArticle: {
+      stories: [
+        {
+          index: "01 · Multi-Agent",
+          title: "Official CLIs. One workspace.",
+          paragraphs: [
+            "Bottega runs Codex, Claude Code, Kimi Code, OpenCode, and local ACP Agents through their official CLIs—never a watered-down wrapper.",
+            "Your login, subscriptions, model catalogs, and reasoning controls come straight from each CLI. Switch Agents mid-project and keep all your files, images, and Chat history intact.",
+          ],
+        },
+        {
+          index: "02 · Conversation parity",
+          title: "One clean interface across every Agent.",
+          paragraphs: [
+            "Each Agent has its own native runtime and approval model—whether you approve actions step by step or let automatic review handle routine steps. Bottega adapts them into one consistent experience.",
+            "Streaming replies, tool status, message queues, @ mentions, forks, and message edits work the same way whichever Agent you pick.",
+          ],
+        },
+        {
+          index: "03 · Cross-Agent collaboration",
+          title: "Hand off tasks across Agents in one Chat.",
+          paragraphs: [
+            "Ask Claude to design a cleaner navigation bar in Canvas, then delegate the build to Codex and the mobile layout review to Kimi—all in parallel.",
+            "Click either task below to inspect its live subagent thread, output, and elapsed time.",
+          ],
+        },
+      ],
+    },
+  },
+  demo: {
+    chrome: {
+      newThread: "New thread",
+      apps: "Apps",
+      settings: "Settings",
+      usage: "Usage",
+      noProject: "No project",
+      working: "Working",
+      needsInput: "Input",
+      done: "Done",
+      settled: "Settled",
+      ledger: "Ledger",
+      analysis: "Analysis",
+      date: "Date",
+      amount: "Amount",
+      category: "Category",
+      note: "Note",
+      sum: "Sum",
+      ready: "Ready",
+      appTab: "App",
+      dataTab: "Data",
+      askAnything: "Ask anything",
+      approveForMe: "Approve for me",
+      currentAgent: "Current Agent: {name}",
+      currentModel: "Current model: {name}",
+      recommended: "Recommended",
+      anotherApproach: "None of these; tell the Agent another approach",
+      workedFor: "Worked for {duration}",
+    },
+    model: {
+      search: "Search models...",
+      noModels: "No models found",
+      favorites: "Favorites",
+      showMore: "Show more",
+      showLess: "Show less",
+      speed: "Response speed",
+      model: "Model",
+      effort: "Reasoning",
+      efforts: {
+        low: "Low",
+        medium: "Medium",
+        high: "High",
+        xhigh: "Extra High",
+        max: "Max",
+        ultra: "Ultra",
+      },
+    },
+    apps: {
+      items: [
+        { name: "Design Canvas", description: "Turn ideas into an editable visual canvas" },
+        {
+          name: "Development Kanban",
+          description: "Plan tasks, progress, and findings on one board",
+        },
+        { name: "Expense Tracker", description: "Track spending by category and over time" },
+        { name: "Fitness Log", description: "Log workouts and see which muscles worked" },
+      ],
+    },
+    baseViews: [
+      {
+        name: "Table view",
+        tab: "Table",
+        blurb: "Typed columns, sorts, filters, a sum on any of them",
+      },
+      { name: "Chart view", tab: "Chart", blurb: "Share by category, spend by day" },
+      { name: "Gallery view", tab: "Gallery", blurb: "The attachment column, as thumbnails" },
+      { name: "Map view", tab: "Map", blurb: "The location column, as pins" },
+    ],
+    ledger: {
+      categories: ["Transit", "Equipment", "Groceries", "Health", "Eating out"],
+      notes: [
+        "Didi, airport run",
+        "Apple Store",
+        "Hema Fresh",
+        "Gym, quarterly",
+        "Ramen Ikkousha",
+        "High-speed rail",
+        "Corner market",
+        "Team lunch",
+        "Airport express",
+        "Weekend run",
+        "Monitor arm",
+        "Coffee, twice",
+        "Pharmacy",
+        "Metro top-up",
+        "Mechanical keyboard",
+        "Hema Fresh",
+        "Noodles, late",
+        "Dentist",
+      ],
+      categoryShare: "Category share",
+      dailySpend: "Daily spend",
+      topExpenses: "Largest expenses",
+      receipt: "Receipt",
+      location: "Location",
+      where: "Where",
+      label: "Label",
+    },
+    kanban: {
+      tabs: ["Tasks", "Findings", "All"],
+      lanes: ["In progress", "Review", "Done"],
+      task: "Task",
+      source: "Source",
+      doc: "Doc",
+      titles: [
+        "Port the settings panel under Agents",
+        "Cover the CLI import path with integration tests",
+        "Audit the auto-update flow",
+        "Explain the ACP handshake in the docs",
+        "Rename /settings/backends without breaking bookmarks",
+        "Trim the onboarding copy to 42 words",
+        "Define the install protocol",
+        "Split publish identity from fetch source",
+        "Ship the 0.2.0 release notes",
+      ],
+    },
+    canvas: {
+      live: "Live",
+      focus: "Focus",
+      directions: "Directions",
+      compare: "Compare",
+      browse: "Browse",
+      element: "Element",
+      region: "Region",
+      desktop: "Desktop",
+      tablet: "Tablet",
+      mobile: "Mobile",
+      fit: "Fit",
+      anchors: "Anchors",
+      selectedCount: "{count} selected",
+      stale: "stale",
+      clear: "Clear",
+      addToChat: "Add to Chat",
+    },
+    fitness: {
+      trainingRecord: "Fitness Log · Training record",
+      title: "Coverage, not coaching",
+      subtitle:
+        "Counts completed sets only. Log and correct entries through Use Chat or the data table.",
+      revision: "Revision",
+      createPlan: "Create training plan",
+      coverage: "Coverage",
+      heatmap: "Muscle heatmap",
+      body: "Body",
+      male: "Male",
+      timeRange: "Time range",
+      last30Days: "Last 30 days",
+      front: "Front",
+      back: "Back",
+      intensity: "Coverage intensity",
+      offlineCatalog: "Offline catalog · 1324 exercises",
+      exerciseCatalog: "Exercise catalog",
+      clearFilters: "Clear filters",
+      search: "Search",
+      searchHint: "Name, alias, muscle, or equipment",
+      bodyPart: "Body part",
+      muscleRegion: "Muscle region",
+      equipment: "Equipment",
+      all: "All",
+      exercises: "1324 exercises",
+      showing: "Showing 1–24",
+      groups: ["Chest", "Upper legs", "Back", "Shoulders", "Arms"],
+    },
+    sync: {
+      device: "MacBook Pro",
+      phone: "iPhone",
+      ask: "Approve the plan and write it.",
+      handledOn: "Handled on {device}",
+      edited: "Edited",
+      editing: "Editing CHANGELOG.md",
+      protectedInTransit: "Protected in transit",
+      runningOn: "Now running on {device}",
+    },
+    widgets: {
+      limits: "AI Limits",
+      usage: "AI Usage",
+      spend: "Monthly spend",
+      streak: "Workout streak",
+      leftInWindow: "Left in this window",
+      today: "Today",
+      tokens: "tokens",
+      estimatedCost: "≈ {cost} estimated cost",
+      inMonth: "in September",
+      month: "September",
+      streakUnit: "days in a row",
+      days: "days",
+    },
+    artifact: {
+      title: "Bottega website · Homepage",
+      viewCanvas: "View canvas",
+      closeCanvas: "Close canvas",
+      viewDesign: "View design",
+      artboard: "Artboard",
+      page: "Page {number}",
+      askAgent: "Ask Agent",
+      zoom: "Canvas zoom",
+      play: "Play",
+      stop: "Stop",
+      feedback: "On the Canvas, choose a design, leave a comment, and pick Send to Agent.",
+      boards: {
+        desktop: {
+          title: "Desktop homepage",
+          description: "Put the workspace and phone preview up front.",
+        },
+        mobile: {
+          title: "Mobile homepage",
+          description: "Give the product preview one readable column.",
+        },
+        dark: {
+          title: "Dark homepage",
+          description: "Use the dark palette and onboarding wallpaper.",
+        },
+      },
+    },
+    chats: {
+      websiteDesign: {
+        title: "Design the Bottega website",
+        ask: "Design our homepage with the product preview up front and a clear download button.",
+        trace: [
+          "Reviewed the website and App branding",
+          "Built three homepage artboards on Canvas",
+        ],
+        reply: "The homepage is ready to review on Canvas. Press Play to try the theme switch.",
+        status: "Polishing the homepage",
+      },
+      settingsPanel: {
+        title: "Port the settings panel",
+        ask: "Move the backend settings under Agents and keep the deep links working.",
+        trace: ["Read 9 files in components/settings", "Found 12 call sites"],
+        reply:
+          "Three ways to do it, and they differ only in what happens to links people already saved.",
+        bullets: [
+          "The 12 call sites are mechanical either way.",
+          "What is not mechanical is the two deep links and the command palette entry.",
+          "So the question is really what you want to promise about old links.",
+        ],
+        question: {
+          eyebrow: "Main Agent · Route strategy",
+          text: "The old settings routes are bookmarked. How should I move them?",
+          options: [
+            {
+              label: "Keep them as redirects",
+              description:
+                "Old paths resolve to the new ones; bookmarks and the palette keep landing.",
+            },
+            {
+              label: "Hard rename",
+              description: "Cleanest tree, but every link anyone saved stops working.",
+            },
+            {
+              label: "Ship both for one release",
+              description: "Two live routes now, drop the old pair in 0.3.0.",
+            },
+          ],
+        },
+      },
+      changelog: {
+        title: "Draft the changelog",
+        ask: "Summarise this week's merges for the changelog page.",
+        trace: ["Read 24 commit messages", "Edited docs/changelog/README.md"],
+        reply: "Six entries. The week reads as one story, not as a list of merges.",
+        bullets: [
+          "Six entries, newest first, each one line.",
+          "The two internal refactors are folded together — nobody outside the repo felt them.",
+          "Dates are absolute, not relative: a changelog is read months later.",
+        ],
+      },
+      importTests: {
+        title: "Cover the CLI import path",
+        ask: "Add integration tests for importing existing CLI sessions.",
+        trace: ["Read the import module", "Ran 48 tests"],
+        reply: "All green, and one path that had no test before now has one.",
+        bullets: [
+          "48 tests pass, including the four new ones.",
+          "A malformed session file now fails the import, not the App.",
+          "Fixtures live beside the module, so the next reader finds them.",
+        ],
+      },
+      onboarding: {
+        title: "Trim the onboarding copy",
+        ask: "The first-run screen reads like a manual. Cut it to what someone needs before their first Chat.",
+        trace: ["Read 4 onboarding screens", "Edited onboarding.ts in 5 locales"],
+        reply: "Everything I cut was something the interface already says on its own.",
+        bullets: [
+          "140 words down to 42.",
+          "The permission explainer moved to the place where permission is chosen.",
+          "All five locales rewritten, not machine-translated from the English.",
+        ],
+      },
+      updatePath: {
+        title: "Audit the update path",
+        ask: "Walk the auto-update flow and tell me where a half-downloaded release can strand someone.",
+        trace: ["Traced 3 update states", "Ran the updater suite"],
+        reply: "One real hole, and it is the one you would hit on a flaky connection.",
+        bullets: [
+          "One real hole: an interrupted install leaves the button reading Installing forever.",
+          "Everything else recovers on relaunch — the download resumes from its own ledger.",
+          "Suggested fix: treat a missing installer process as a failed phase, not a pending one.",
+        ],
+        status: "Reading electron/main/updater.ts",
+      },
+      settingsRoutes: {
+        title: "Rename the settings routes",
+        ask: "Rename /settings/backends to /settings/agents without breaking anyone's bookmarks.",
+        trace: ["Found 12 call sites", "Edited 12 files"],
+        reply: "Renamed everywhere, and nobody's bookmark notices.",
+        bullets: [
+          "12 call sites renamed, none of them by search-and-replace.",
+          "The old route is a redirect, so bookmarks and the palette both still land.",
+          "Route tests green.",
+        ],
+      },
+      iconGrid: {
+        title: "Compare the two icon grids",
+        ask: "The sidebar icons look a pixel off from the Composer's. Which grid is wrong?",
+        trace: ["Measured 14 icon slots", "Read sidebar-row.tsx"],
+        reply: "Neither grid is wrong. What looks like a misalignment is a deliberate 1px of air.",
+        bullets: [
+          "Neither grid is wrong — both slots are 16px.",
+          "The sidebar puts a 14px mark inside its slot; the Composer's icon fills it.",
+          "What you are seeing is the slot, not the icon.",
+        ],
+      },
+      acp: {
+        title: "Explain the ACP handshake",
+        ask: "Walk me through what happens between launching a CLI and the first token arriving.",
+        trace: ["Read the ACP session module", "Traced 6 messages"],
+        reply: "Three round trips before the first token. Everything after them is one stream.",
+        bullets: [
+          "initialize — the client states what it can render.",
+          "session/new — the CLI opens a session against your working directory.",
+          "session/prompt — everything after this is streaming on the same channel.",
+        ],
+      },
+    },
+    agentsVisual: {
+      pickerLabel:
+        "The Bottega Home Hero product window with the Agent picker open in the Composer",
+      matrixLabel: "Capability matrix for Codex, Claude, Kimi, and OpenCode",
+      capability: "Capability",
+      rows: [
+        { label: "Streaming replies", values: ["✅", "✅", "✅", "✅"] },
+        { label: "Model / Thinking selection", values: ["✅", "✅", "✅", "✅"] },
+        { label: "Tool status", values: ["✅", "✅", "✅", "✅"] },
+        { label: "Queue mode", values: ["✅", "✅", "✅", "✅"] },
+        { label: "User approvals", values: ["✅", "✅", "✅", "✅"] },
+        { label: "@ mentions", values: ["✅", "✅", "✅", "✅"] },
+        { label: "Browser Use", values: ["✅", "✅", "✅", "✅"] },
+        { label: "Fork", values: ["✅", "✅", "✅", "✅"] },
+        { label: "Edit previous message", values: ["✅", "✅", "✅", "✅"] },
+      ],
+    },
+    handoff: {
+      chatTitle: "Unify the nav bar",
+      userLabel: "You",
+      request: "Can you simplify the navigation and make it work on desktop and mobile?",
+      reply:
+        "I’ve picked a simpler layout in Canvas. I’ll ask Codex to build it and Kimi to check the mobile layout.",
+      groupLabel: "{count} subagents",
+      completed: "{count} completed",
+      reel: {
+        replay: "Replay Handoff",
+        description:
+          "A Bottega Chat hands work to Codex and Kimi, then opens the Codex conversation in the third column.",
+      },
+      inspector: { parent: "Belongs to", completed: "Completed", close: "Close subagent details" },
+      tasks: {
+        codex: {
+          title: "Build the navigation",
+          summary: "Built from the Canvas design",
+          intro:
+            "I’ll use the Canvas layout to build the desktop navigation and check keyboard navigation.",
+          report:
+            "I built the navigation in React. The active, hover, and focus states match Canvas, and every item works with the keyboard.",
+        },
+        kimi: {
+          title: "Review the mobile layout",
+          summary: "Checked the compact menu",
+          intro: "I’ll check the compact menu, tap targets, and labels at narrow widths.",
+          report:
+            "The menu fits at 320 px. I found one label that wraps onto two lines and suggested a shorter name.",
+        },
+      },
+    },
+    build: {
+      canvas: {
+        chatTitle: "Design the mobile app",
+        request: "Design the Weekend Atlas app for iPhone: Explore, Trail and Saved.",
+        reply: "The three screens are on the Canvas. Press Play to tap from Explore into a trail.",
+        link: "View canvas",
+        feedback: "Comment on a screen and pick Send to Agent to revise it.",
+        author: "You",
+        comment: "Put a photo on each card, and show how long the walk takes.",
+        send: "Send to Agent",
+      },
+      device: {
+        chatTitle: "Build the iOS app",
+        request: "Build the app from the Canvas and run it on the iPhone.",
+        reply:
+          "Weekend Atlas is running on iPhone 18 Pro. I tapped through Explore, Trail and Saved and fixed two things:",
+        fixes: [
+          "The sheet no longer covers the route.",
+          "Long trail names wrap instead of clipping.",
+        ],
+      },
+      browser: {
+        chatTitle: "Landing page",
+        request: "Start the landing page and open it in the browser.",
+        reply:
+          "It’s running at {url} in the browser panel. Click anything on the page and tell me what to change.",
+        note: "Use the dark green from the app, and make this button bigger.",
+        tools: ["Select", "Region", "Draw", "Erase"],
+        attach: "Attach",
+      },
+    },
+    docs: {
+      docs: {
+        chatTitle: "Pilot rollout",
+        request: "Write the rollout plan for the trail pilot.",
+        reply:
+          "The plan is in Docs: six trails to start with, what to check before the pilot, and how we collect feedback.",
+        link: "Open doc",
+      },
+      slides: {
+        chatTitle: "Pilot deck",
+        request: "Turn the rollout plan into a short deck for Friday.",
+        reply: "Three slides: the pitch, how to find a route, and the first six trails.",
+        link: "Open deck",
+      },
+      sheets: {
+        chatTitle: "Pilot tracker",
+        request: "Track the pilot trails in a sheet.",
+        reply:
+          "Six trails with distance, terrain and photos. Totals are in row 8, and two trails are still planned.",
+        link: "Open sheet",
+      },
+      base: {
+        chatTitle: "August spending",
+        request: "Add these receipts to my {table}.",
+        reply:
+          "Added 16 rows to {table} in Base. The total comes to {sum}, and any Agent can read them next time.",
+        link: "Open table",
+      },
+    },
+    baseVisual: {
+      schemaLabel:
+        "A receipt sent into a Chat, and the row Base records from it in the column beside the conversation",
+      chatLedger: "Expenses",
+      askReceipt: "Log this receipt.",
+      replyReceipt: "Logged it — {row}.",
+      typesLabel: "Column types",
+      columnTypes: [
+        "Text",
+        "Number",
+        "Date",
+        "Select",
+        "Checkbox",
+        "URL",
+        "Location",
+        "Attachment",
+        "Formula",
+        "Relation",
+      ],
+      schemaCaption:
+        "Base is the Chat's third column, not a window of its own. The tool names are the product's own: base_describe reads the columns and the current revision, base_insert_rows writes the row under a caller-supplied id. This ledger uses four of the ten column types below.",
+      viewsLabel: "One Base cycling through its table, list, Kanban, map, chart, and gallery views",
+      viewNames: ["Table", "List", "Kanban", "Map", "Chart", "Gallery"],
+      viewsCaption:
+        "Six view types, and only six: table, list, kanban, map, chart, gallery. Nothing under the tab bar is a copy — every view reads the same eighteen rows plus a filter, a sort, and a little configuration. Kanban groups by the select column, Map binds the location column, Gallery binds the attachment column.",
+      chatsLabel:
+        "Three frames of one workspace: a Chat filing a receipt, the Project Base the row lands in, and a second Chat reading the month's total back out",
+      chatMonthly: "Monthly spend",
+      askMonthly: "How much did I spend last month?",
+      replyMonthly: "{count} records, {sum} in total.",
+      baseOwner: "One Project Base",
+      noteFile: "Hand the receipt over —\nthe Agent writes the row",
+      noteStore: "The row lands in Base,\nnot in this Chat",
+      noteReuse: "Ask again from another Chat",
+      noteSame: "and the total is read back\nout of those same rows",
+      chatsCaption:
+        "Three frames of the same workspace, top to bottom. Everything outside the handwriting is the product's own: the row named in the first reply is the first row of the Base below it, and the total in the last reply is that Base's own summary — the second Chat is not told the answer, it reads it.",
+    },
+  },
+} as const;

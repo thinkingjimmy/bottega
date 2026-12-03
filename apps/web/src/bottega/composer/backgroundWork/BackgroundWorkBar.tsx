@@ -1,0 +1,135 @@
+/**
+ * [INPUT]: Pending work, matching turn items, localized status, and thread-scoped actions.
+ * [OUTPUT]: The attached background work row with details and a separate Stop control.
+ * [POS]: Sits in the composer's top bar alongside the checkout context.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
+import { presentPendingBackgroundWork } from "@t3tools/client-runtime/state/thread-execution";
+import type {
+  EnvironmentId,
+  OrchestrationV2PendingBackgroundTask,
+  ThreadId,
+} from "@t3tools/contracts";
+import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
+import * as DateTime from "effect/DateTime";
+import { useGT, useMessages } from "gt-react";
+import { ChevronRightIcon, SquareIcon } from "lucide-react";
+import { useId } from "react";
+import { BackgroundWorkDetails } from "~/components/chat/BackgroundWorkDetails";
+import { Button } from "~/components/ui/button";
+import { DialogTrigger } from "~/components/ui/dialog";
+import { tickTextContent } from "~/lib/tickTextContent";
+import { cn } from "~/lib/utils";
+import { backgroundWorkRow } from "./rows";
+
+interface BackgroundWorkBarProps {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+  readonly tasks: ReadonlyArray<OrchestrationV2PendingBackgroundTask>;
+  readonly turnItems: ThreadStructure["turnItems"];
+  readonly stopDisabled: boolean;
+  readonly stopping: boolean;
+  readonly onStop: () => Promise<void>;
+  readonly onOpenThread: (threadId: ThreadId) => void;
+}
+
+export function BackgroundWorkBar(props: BackgroundWorkBarProps) {
+  const gt = useGT();
+  const messages = useMessages();
+  const statusId = useId();
+  const presentation = presentPendingBackgroundWork(props.tasks, messages);
+  if (!presentation) return null;
+  const labels = new Map(presentation.items.map((item) => [item.taskId, item.label]));
+  const rows = props.tasks.map((task) =>
+    backgroundWorkRow(task, props.turnItems, labels.get(task.taskId)!),
+  );
+  const only = rows.length === 1 ? rows[0] : undefined;
+  const title = only?.label ?? presentation.label;
+  const startedAt = only?.item?.startedAt;
+  const startedAtMs = startedAt ? DateTime.toEpochMillis(startedAt) : null;
+  const latestProgress = rows
+    .filter((row) => row.progress)
+    .sort((a, b) => b.updatedAtMs - a.updatedAtMs)[0];
+  const status = props.stopping
+    ? gt("Stopping", { $context: "status of background work" })
+    : presentation.waiting
+      ? gt("Waiting", { $context: "status of background work" })
+      : gt("Running", { $context: "status of background work" });
+  return (
+    <div
+      data-background-work-bar=""
+      className="@container/work flex min-h-10 min-w-0 items-center gap-2 px-2 text-xs pointer-coarse:min-h-11"
+    >
+      <BackgroundWorkDetails
+        environmentId={props.environmentId}
+        threadId={props.threadId}
+        rows={rows}
+        onOpenThread={props.onOpenThread}
+      >
+        <DialogTrigger
+          aria-label={gt("Show details for {name}", { name: title })}
+          aria-describedby={statusId}
+          render={
+            <Button
+              variant="ghost-muted"
+              size="compact"
+              className="group/work min-w-0 shrink pointer-coarse:min-h-11"
+            />
+          }
+        >
+          <span
+            aria-hidden="true"
+            className={cn(
+              "me-0.5 size-1.5 shrink-0 rounded-full",
+              props.stopping || presentation.waiting ? "bg-warning" : "bg-success",
+            )}
+          />
+          <span
+            className={cn(
+              "truncate font-medium text-foreground",
+              only?.isCommandLabel && "font-mono",
+            )}
+          >
+            {title}
+          </span>
+          <span aria-hidden="true" className="text-muted-foreground">
+            ·
+          </span>
+          <span id={statusId} role="status" className="shrink-0 font-normal text-muted-foreground">
+            {status}
+          </span>
+          <ChevronRightIcon
+            aria-hidden="true"
+            className="size-3 shrink-0 text-muted-foreground group-hover/work:text-foreground rtl:rotate-180"
+          />
+        </DialogTrigger>
+      </BackgroundWorkDetails>
+      {latestProgress ? (
+        <span className="min-w-0 truncate text-muted-foreground @max-[420px]/work:hidden">
+          {only ? latestProgress.progress : `${latestProgress.label} · ${latestProgress.progress}`}
+        </span>
+      ) : null}
+      <div className="ms-auto flex shrink-0 items-center gap-2">
+        {startedAtMs === null ? null : (
+          <span
+            className="text-muted-foreground tabular-nums @max-[360px]/work:hidden"
+            ref={tickTextContent(
+              (now) => formatDuration(Math.max(1_000, now - startedAtMs), messages),
+              true,
+            )}
+          />
+        )}
+        <Button
+          variant="ghost-muted"
+          size="compact"
+          disabled={props.stopDisabled || props.stopping}
+          onClick={() => void props.onStop()}
+        >
+          <SquareIcon aria-hidden="true" className="size-3" />
+          {only ? gt("Stop", { $context: "verb, stops background work" }) : gt("Stop all")}
+        </Button>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,66 @@
+---
+title: Why I Built Bottega
+description: Why I built Bottega on top of T3 Code and Open Artifact—so your AI work stays as local data, docs, and apps you own, with zero telemetry.
+date: 2026-11-29
+category: Story
+author: Jimmy
+readingTime: 4 min read
+---
+
+<Callout title="Draft outline">
+  This is a structured starter draft. Edit{" "}
+  <code>apps/website/content/blog/why-i-built-bottega/en.mdx</code> directly to add your personal
+  stories, examples, and screenshots.
+</Callout>
+
+## The frustration that started it all
+
+Every day I switch between multiple AI Agents—Claude Code for design and exploration, Codex for deep implementation, plus Kimi and OpenCode when they fit the job.
+
+The bottleneck was never model intelligence. The bottleneck was that **everything fell apart once a conversation ended**:
+
+- Decisions and records created in Claude disappeared when I opened a fresh thread in Codex.
+- Prototypes, briefs, slides, and trackers were trapped inside chat transcripts instead of living as editable files.
+- Most tools want to keep your memory inside their own cloud, making it painful to switch providers.
+
+_(Draft note: Add a concrete personal moment where switching tools forced you to start from scratch.)_
+
+## Why the name Bottega
+
+In Renaissance Italy, a **Bottega** was a workshop where masters and apprentices built real work together.
+
+Inside a workshop, **the craftspeople can change—but the materials, sketches, and tools stay in the room.**
+
+Mapped onto AI workflows, the model becomes obvious:
+
+- **The craftspeople** are your Agents (Codex, Claude Code, Kimi Code, OpenCode, and local ACP Agents).
+- **The materials** are your project folders, documents, and shared local data in Base.
+- **The tools and deliverables** are editable Canvas screens, docs, decks, spreadsheets, and personal Apps.
+
+Bottega is not another single-vendor chat wrapper. It is a neutral workshop that belongs to you—whichever Agent you pick next can pick up right where the last one left off.
+
+## Local-first and zero telemetry, by design
+
+Two rules shaped Bottega from the start:
+
+1. **Your work lives as plain files on your computer.** Even without Bottega, you can open your project folders and SQLite data directly—copying the folder is a complete backup.
+2. **Zero telemetry by deletion, not by toggle.** Analytics, connection tracing, crash reporting, and website trackers are removed from the codebase and guarded by automated tests. Your work goes only to your machine and the AI provider you chose.
+
+## Standing on open shoulders
+
+Bottega did not start from zero. Two open-source projects made it possible:
+
+- **[T3 Code](https://github.com/pingdotgg/t3code)** gave us a fast, open multi-agent engine across desktop, web, and mobile.
+- **[Open Artifact](https://github.com/JimLiu/open-artifact)** brought rich Canvas, Docs, Slides, and Sheets editors right beside the conversation.
+
+In the same spirit, Bottega’s own core is MIT-licensed and open to inspect, audit, and fork.
+
+## What comes next
+
+This is only the beginning. Three things guide where Bottega goes next:
+
+- Making shared project data and documents effortlessly visible across every Agent you use.
+- Polishing mobile and foldable remote control so you can steer work on your Mac from anywhere.
+- Keeping the product fast, calm, and focused—saying no to bloat.
+
+_(Draft note: Close with an invitation to download Bottega and share feedback on [GitHub Issues](https://github.com/thinkingjimmy/Bottega/issues).)_

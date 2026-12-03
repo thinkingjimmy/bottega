@@ -1,0 +1,148 @@
+import {
+  RelayClientInstallProgressStageSchema,
+  type RelayClientInstallProgressEvent,
+  type RelayClientInstallProgressStage,
+} from "@t3tools/contracts";
+import * as Schema from "effect/Schema";
+
+export class RelayClientInstallConfirmationConflictError extends Schema.TaggedError<RelayClientInstallConfirmationConflictError>()(
+  "RelayClientInstallConfirmationConflictError",
+  {
+    requestedVersion: Schema.String,
+    activeVersion: Schema.String,
+    activeDialogStatus: Schema.Literals(["confirming", "installing", "closing"]),
+    activeInstallStage: Schema.optional(RelayClientInstallProgressStageSchema),
+  },
+) {
+  override get message(): string {
+    return `Cannot confirm relay client installation ${this.requestedVersion}; installation ${this.activeVersion} has dialog status ${this.activeDialogStatus}.`;
+  }
+}
+
+export type RelayClientInstallDialogState =
+  | { readonly status: "idle" }
+  | { readonly status: "confirming"; readonly version: string }
+  | {
+      readonly status: "installing";
+      readonly version: string;
+      readonly stage: RelayClientInstallProgressStage;
+    }
+  | {
+      readonly status: "closing";
+      readonly view:
+        | { readonly status: "confirming"; readonly version: string }
+        | {
+            readonly status: "installing";
+            readonly version: string;
+            readonly stage: RelayClientInstallProgressStage;
+          };
+    };
+
+const idleState: RelayClientInstallDialogState = { status: "idle" };
+let state: RelayClientInstallDialogState = idleState;
+let resolveConfirmation: ((confirmed: boolean) => void) | null = null;
+const listeners = new Set<() => void>();
+// bottega: The Bottega Connect setup wizard shows the install as its own step instead of this dialog.
+let inlineHosts = 0;
+
+function notify() {
+  for (const listener of listeners) {
+    listener();
+  }
+}
+
+function publish(next: RelayClientInstallDialogState) {
+  state = next;
+  notify();
+}
+
+// bottega: An inline host has no close animation, so it settles straight to idle.
+function settle(view: Extract<RelayClientInstallDialogState, { status: "closing" }>["view"]) {
+  publish(inlineHosts > 0 ? idleState : { status: "closing", view });
+}
+
+export function hostRelayClientInstallInline(): () => void {
+  inlineHosts += 1;
+  notify();
+  return () => {
+    inlineHosts -= 1;
+    notify();
+  };
+}
+
+export function readRelayClientInstallHostedInline(): boolean {
+  return inlineHosts > 0;
+}
+
+export function readRelayClientInstallDialogState(): RelayClientInstallDialogState {
+  return state;
+}
+
+export function subscribeRelayClientInstallDialog(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function requestRelayClientInstallConfirmation(version: string): Promise<boolean> {
+  if (state.status !== "idle") {
+    const activeInstall = state.status === "closing" ? state.view : state;
+    return Promise.reject(
+      new RelayClientInstallConfirmationConflictError({
+        requestedVersion: version,
+        activeVersion: activeInstall.version,
+        activeDialogStatus: state.status,
+        ...(activeInstall.status === "installing"
+          ? { activeInstallStage: activeInstall.stage }
+          : {}),
+      }),
+    );
+  }
+
+  publish({ status: "confirming", version });
+  return new Promise<boolean>((resolve) => {
+    resolveConfirmation = resolve;
+  });
+}
+
+export function respondToRelayClientInstallConfirmation(confirmed: boolean): void {
+  if (state.status !== "confirming" || !resolveConfirmation) {
+    return;
+  }
+
+  const resolve = resolveConfirmation;
+  resolveConfirmation = null;
+  if (confirmed) publish({ status: "installing", version: state.version, stage: "checking" });
+  else settle(state);
+  resolve(confirmed);
+}
+
+export function reportRelayClientInstallProgress(event: RelayClientInstallProgressEvent): void {
+  if (state.status !== "installing" || event.type !== "progress") {
+    return;
+  }
+  publish({ ...state, stage: event.stage });
+}
+
+export function finishRelayClientInstall(): void {
+  resolveConfirmation?.(false);
+  resolveConfirmation = null;
+  if (state.status === "confirming" || state.status === "installing") {
+    settle(state);
+  }
+}
+
+export function completeRelayClientInstallDialogClose(): void {
+  if (state.status === "closing") {
+    publish(idleState);
+  }
+}
+
+export function resetRelayClientInstallDialogForTests(): void {
+  resolveConfirmation?.(false);
+  resolveConfirmation = null;
+  inlineHosts = 0;
+  publish(idleState);
+  listeners.clear();
+}

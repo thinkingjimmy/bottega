@@ -1,0 +1,10 @@
+{
+  "version": "0.4.6",
+  "tag": "v0.4.6",
+  "prerelease": false,
+  "assets": {
+    "mac": "Bottega-0.4.6-arm64.dmg",
+    "windows": null,
+    "linux": null
+  }
+}

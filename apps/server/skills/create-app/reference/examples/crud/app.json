@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "crud",
+  "name": "Contacts",
+  "description": "Add, edit, and remove contacts.",
+  "entry": "index.html",
+  "tables": ["contacts"],
+  "sdk": "1"
+}

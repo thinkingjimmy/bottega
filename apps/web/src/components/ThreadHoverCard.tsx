@@ -1,0 +1,43 @@
+/**
+ * [INPUT]: TooltipPopup and thread metadata from callers.
+ * [OUTPUT]: ThreadHoverCardPopup and ThreadHoverCard.
+ * [POS]: Shared hover details for threads in the sidebar and chat.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import type { ComponentProps, ReactNode } from "react";
+import { TooltipPopup } from "./ui/tooltip";
+import { cn } from "~/lib/utils";
+
+const HOVER_CARD_CLASS_NAME = "max-w-80 text-left whitespace-normal";
+
+// bottega: Let the sidebar choose the glass surface without a shadow.
+export function ThreadHoverCardPopup({
+  className,
+  variant = "glass",
+  ...props
+}: ComponentProps<typeof TooltipPopup>) {
+  return (
+    <TooltipPopup {...props} variant={variant} className={cn(HOVER_CARD_CLASS_NAME, className)} />
+  );
+}
+
+export function ThreadHoverCard({
+  title,
+  children,
+  footer,
+}: {
+  title: string;
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
+  return (
+    <div className="flex min-w-0 max-w-80 flex-col gap-2 px-1 py-2">
+      <div className="min-w-0 truncate text-xs leading-tight font-medium text-foreground">
+        {title}
+      </div>
+      <div className="grid gap-1.5 pl-0.5 text-xs text-muted-foreground">{children}</div>
+      {footer}
+    </div>
+  );
+}

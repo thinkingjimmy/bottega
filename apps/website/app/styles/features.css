@@ -1,0 +1,586 @@
+/**
+ * [INPUT]: Uses the shared site tokens, header geometry, icon primitives, and feature page class names
+ * [OUTPUT]: Styles the header dropdown, wiki sidebar, feature article, and responsive states
+ * [POS]: Complete presentation layer for discovering and reading the four feature detail pages
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+/* ── Header feature menu ────────────────────────────────────────
+ * 面板始终在 DOM 里；opacity / visibility / pointer-events 决定它现不现身。
+ *
+ * 现身与否只认一个条件：details 的 open。原来 :hover 与 :focus-within 也各自
+ * 能把它打开——三个开关并联，于是「点触发器把它关掉」在鼠标还停在上面时
+ * 永远不成立：open 被取消了，hover 还举着它。触屏上更糟，第一次点同时触发
+ * 两者。开合归 FeatureMenu（点、点空白处、Esc），这里只负责画。
+ * ────────────────────────────────────────────────────────────── */
+.nav-menu {
+  position: relative;
+  height: 32px;
+  min-width: 0;
+}
+.nav-menu summary {
+  list-style: none;
+}
+.nav-menu summary::-webkit-details-marker {
+  display: none;
+}
+.nav-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  max-width: 100%;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background 160ms ease,
+    color 160ms ease;
+}
+.nav-trigger-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.nav-trigger:hover,
+.nav-menu[open] .nav-trigger {
+  background: var(--ground-2);
+  color: var(--ink);
+}
+.nav-trigger > svg {
+  flex: none;
+  transition: transform 160ms ease;
+}
+.nav-menu[open] .nav-trigger > svg {
+  transform: rotate(180deg);
+}
+
+.nav-trigger-compact {
+  display: none;
+}
+
+.nav-menu-panel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  left: 0;
+  display: block;
+  width: 352px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  pointer-events: none;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  transition:
+    opacity 150ms ease,
+    visibility 150ms ease,
+    transform 150ms ease;
+}
+.nav-menu[open] .nav-menu-panel {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+}
+.nav-menu-panel ul,
+.feature-side-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nav-menu-panel li + li {
+  margin-top: 1px;
+}
+/* 行高不再由 min-height 撑：56 里有 22 是空的。让内边距与两行字自己
+   决定高度，行落到 53——省下的不是像素，是那台机器少被盖住的一截。 */
+.nav-menu-panel a {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 11px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 8px;
+  transition: background 140ms ease;
+}
+/* hover 底色用 --surface 而不是 --ground-2。后者是为「压在 --ground 上」
+   调的——在那条带子上它是一记轻推（对比阶 1.09），可面板的地基是
+   --surface-2，高了两阶，同一个 token 落上去就成了 1.27 的一块板。
+   产品自己那只菜单是 1.10（--app-accent 压 --app-bg），这里回到 1.05。
+   敢让这一步这么轻，是因为它不是唯一的信号：下面那条让图标一并加深。
+   两个信号各喊各的，才是它读起来重的真正原因。 */
+.nav-menu-panel a:hover,
+.nav-menu-panel a:focus-visible {
+  background: var(--surface);
+}
+/* 图标不进画框。原来那只框底色 --surface 与面板 --surface-2 只差一档，
+   边框在独扛存在感——读出来是左边四个空盒子，不是四枚图标。
+   1px 下沉把 20 网格的视觉重心压回标题基线。 */
+/* 图标在整块内容里居中，不是靠着标题。它是这个 feature 的身份标记——
+   同一枚还在详情页侧栏代表整个页面——标注的是「这一项」，不是「这个词」。
+   靠标题对齐等于把它降格成标题的项目符号。
+   居中这件事交给 grid 的 align-items，不拿 margin 去凑：凑出来的对齐
+   只在写它的那一刻是对的，描述一换行它就又歪了。 */
+.nav-menu-panel a > svg {
+  color: var(--ink-2);
+  transition: color 140ms ease;
+}
+.nav-menu-panel a:hover > svg,
+.nav-menu-panel a:focus-visible > svg {
+  color: var(--ink);
+}
+.nav-menu-panel strong,
+.nav-menu-panel small {
+  display: block;
+}
+/* 标题与描述之间已经有三重区分：字号 14 对 12.5、颜色 --ink 对 --ink-2、
+   位置首行。字重是第四重，多余——产品自己那只菜单的行根本不加粗（400）。
+   落在 500 而不是 400，只因为这里的行是两行，标题得先被读到；
+   14 与 12.5 只差 1.5px，光靠字号顶不住。
+   原来那句 letter-spacing 一并删掉：-0.005em 在 14px 上是 -0.07px，
+   本就是给 560 的紧凑感配的补偿，字重让开之后它连补偿的对象都没有了。 */
+.nav-menu-panel strong {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--ink);
+}
+/* 描述换行，不再 nowrap + ellipsis。352 宽下文字列净宽 293，四句里最长的
+   那句（Base，45 字）落得下；纵使某套字体把它挤到第二行，那也只是两行——
+   而截断是把话说了一半。
+   色阶从 --ink-3 提到 --ink-2：前者压在 --surface-2 上实测 4.39:1，
+   没到 AA 的 4.5。描述是内容，不是装饰。 */
+.nav-menu-panel small {
+  margin-top: 2px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.38;
+}
+
+/* ── Architectural right-rail TOC layout (borderless editorial list) ─ */
+.feature-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 244px;
+  align-items: stretch;
+}
+.feature-aside {
+  border-inline-start: 1px solid var(--line);
+  padding: 64px var(--edge) 64px 24px;
+}
+.feature-aside-inner {
+  position: sticky;
+  top: calc(var(--site-header-height) + 28px);
+}
+.feature-aside-label {
+  margin: 0 0 12px;
+  color: var(--ink-3);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.feature-toc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.feature-toc-list a {
+  display: block;
+  margin-inline: -10px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  color: var(--ink-2);
+  font-size: 13.5px;
+  line-height: 1.45;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
+}
+.feature-toc-list a:hover {
+  background: color-mix(in srgb, var(--card) 78%, transparent);
+  color: var(--ink);
+}
+
+.feature-article {
+  min-width: 0;
+  padding: 64px clamp(28px, 4vw, 56px) 96px var(--edge);
+}
+.feature-article h1 {
+  max-width: 20ch;
+  font-size: clamp(36px, 3.6vw, 48px);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+}
+.feature-deck {
+  max-width: 62ch;
+  margin-top: 18px;
+  color: var(--ink-2);
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+/* ── Homepage-style static landing pages for /features/* ─────── */
+.feature-hero {
+  border-block-end: 1px solid var(--line);
+  padding: 76px 0 60px;
+}
+
+.feature-hero-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: start;
+}
+
+.feature-hero-intro .eyebrow {
+  margin-bottom: 14px;
+}
+
+.feature-hero-intro h1 {
+  max-inline-size: 20ch;
+  font-size: clamp(34px, 3.8vw, 48px);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.032em;
+  text-wrap: balance;
+}
+
+.feature-hero-deck {
+  max-inline-size: 58ch;
+  margin-top: 18px;
+  color: var(--ink-2);
+  font-size: 16.5px;
+  line-height: 1.65;
+}
+
+.feature-hero-action {
+  margin-top: 26px;
+}
+
+/* ── Left-copy / right-visual rows (matches homepage .stories--table) ─ */
+.feature-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.feature-row {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  align-items: stretch;
+}
+
+.feature-row + .feature-row {
+  border-block-start: 1px solid var(--line);
+}
+
+.feature-row-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 48px 40px 48px var(--edge);
+}
+
+.feature-row-copy h2 {
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.feature-row-copy > p:not(.eyebrow) {
+  margin-top: 16px;
+  color: var(--ink-2);
+  font-size: 15.5px;
+  line-height: 1.66;
+}
+
+.feature-row-copy > p:not(.eyebrow) + p:not(.eyebrow) {
+  margin-top: 12px;
+}
+
+.feature-row-stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 34px 36px;
+  border-inline-start: 1px solid var(--line);
+}
+
+.feature-row-stage--wall {
+  background: var(--ground-2) var(--wall) var(--wall-pos, 50% 44%) / cover no-repeat;
+}
+
+.feature-row-stage .afd-figure,
+.feature-row-stage .bfd-figure {
+  margin: 0;
+}
+
+.feature-row-stage--wall .afd-visual,
+.feature-row-stage--wall .afd-handoff-workspace,
+.feature-row-stage--wall .afd-matrix-grid,
+.feature-row-stage--wall .bfd-visual {
+  border: 0;
+  box-shadow: var(--app-shadow);
+}
+
+.feature-row-stage .afd-visual--hero-window .window {
+  --sidebar-width: 210px;
+  height: 500px;
+}
+
+.feature-row-stage .afd-handoff-workspace {
+  max-inline-size: none;
+}
+
+.feature-row-stage .afd-matrix-row {
+  grid-template-columns: minmax(136px, 1.3fr) repeat(4, minmax(0, 1fr));
+  min-height: 52px;
+}
+
+.feature-row-stage .bfd-figure .bfd-schema {
+  grid-template-columns: 256px minmax(0, 1fr);
+}
+
+.feature-row-stage--wall .bfd-figure figcaption,
+.feature-row-stage--wall .bfd-figure .bfd-types {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.feature-row-shot {
+  margin: 0;
+}
+
+.feature-row-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--app-shadow);
+}
+
+.feature-row-shot figcaption {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.5;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.feature-row--text .feature-row-copy {
+  padding-block: 44px;
+}
+
+.feature-row-note {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  padding: 44px var(--edge) 44px 40px;
+  border-inline-start: 1px solid var(--line);
+}
+
+.feature-row-note p {
+  max-width: 60ch;
+  color: var(--ink-2);
+  font-size: 15.5px;
+  line-height: 1.66;
+}
+
+.feature-pillars {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-block-start: 1px solid var(--line);
+}
+
+.feature-pillars--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.feature-pillar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 44px var(--edge) 52px;
+}
+
+.feature-pillar + .feature-pillar {
+  border-inline-start: 1px solid var(--line);
+}
+
+.feature-pillar .eyebrow {
+  margin-bottom: 0;
+}
+
+.feature-pillar .eyebrow--num {
+  color: var(--accent);
+}
+
+.feature-pillar h2 {
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+.feature-pillar p {
+  max-width: 56ch;
+  color: var(--ink-2);
+  font-size: 15.5px;
+  line-height: 1.66;
+}
+
+.feature-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feature-checks li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  color: var(--ink-2);
+  font-size: 14.5px;
+  line-height: 1.58;
+}
+
+.feature-checks svg {
+  margin-top: 4px;
+  color: var(--accent);
+}
+
+@media (max-width: 1120px) {
+  .feature-row {
+    grid-template-columns: 1fr;
+  }
+  .feature-row-copy {
+    padding: 40px var(--edge) 32px;
+  }
+  .feature-row-stage {
+    padding: 24px var(--edge);
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--line);
+  }
+  .feature-row-note {
+    padding: 0 var(--edge) 40px;
+    border-inline-start: 0;
+  }
+  .feature-row--text .feature-row-copy {
+    padding-bottom: 14px;
+  }
+}
+
+@media (max-width: 960px) {
+  .nav-menu-panel {
+    position: fixed;
+    top: calc(var(--site-header-height) - 4px);
+    right: 16px;
+    left: 16px;
+    width: auto;
+    /* 整幅铺开时行距屏边要回到 16：面板 6 + 行 10。桌面那 4 是给
+       352 宽的紧面板的，照搬到全幅上字就贴边了。 */
+    padding: 6px;
+  }
+  .feature-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .feature-aside {
+    display: none;
+  }
+  .feature-article {
+    padding: 40px var(--edge) 72px;
+  }
+  .feature-article h1 {
+    font-size: clamp(32px, 8vw, 44px);
+  }
+  .feature-hero {
+    padding: 52px 0 44px;
+  }
+  .feature-pillars,
+  .feature-pillars--2 {
+    grid-template-columns: 1fr;
+  }
+  .feature-pillar {
+    padding: 36px var(--edge) 40px;
+  }
+  .feature-pillar + .feature-pillar {
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 560px) {
+  .site-header .nav-trigger {
+    padding-inline: 9px;
+  }
+  .feature-article h1 {
+    font-size: 32px;
+  }
+  .feature-deck {
+    font-size: 16px;
+  }
+  .feature-row-stage {
+    padding: 16px var(--edge);
+  }
+  .feature-row-stage .bfd-figure .bfd-schema {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-menu-panel,
+  .nav-trigger svg,
+  .feature-more,
+  .feature-more svg {
+    transition: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .site-header .nav-menu {
+    flex: none;
+  }
+
+  .site-header .nav-trigger {
+    justify-content: center;
+    width: 32px;
+    padding: 0;
+  }
+
+  .nav-trigger-label,
+  .nav-trigger > svg {
+    display: none;
+  }
+
+  .nav-trigger-compact {
+    display: flex;
+  }
+}

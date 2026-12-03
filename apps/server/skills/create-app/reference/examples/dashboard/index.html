@@ -1,0 +1,92 @@
+<!doctype html>
+<!--
+[INPUT]: The injected SDK and the expenses table.
+[OUTPUT]: Expense Dashboard controls and data display.
+[POS]: Standalone Create App starter.
+[PROTOCOL]: Update this header when making changes.
+-->
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Expense Dashboard</title>
+  <style>
+    body {
+      margin: var(--space-5);
+      background: var(--bg);
+      color: var(--fg);
+      font: var(--text-md) var(--font-sans);
+    }
+    form {
+      display: grid;
+      gap: var(--space-2);
+      max-width: 28rem;
+      margin-block: var(--space-4);
+    }
+    input,
+    button,
+    select,
+    textarea {
+      box-sizing: border-box;
+      max-width: 100%;
+      padding: var(--space-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font: inherit;
+    }
+    button {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+      gap: var(--space-3);
+    }
+    article,
+    figure {
+      margin: var(--space-2) 0;
+      padding: var(--space-3);
+      background: var(--bg-subtle);
+    }
+    img {
+      display: block;
+      width: 100%;
+      border-radius: var(--radius-sm);
+    }
+  </style>
+  <main>
+    <h1>Expense Dashboard</h1>
+    <p id="total" role="status"></p>
+    <ul id="categories"></ul>
+  </main>
+  <script type="module">
+    const app = window.bottega;
+    await app.init();
+    const amount = new Intl.NumberFormat(app.context.locale, { maximumFractionDigits: 2 });
+    async function render() {
+      const { rows } = await app.db.query(
+        "SELECT category, SUM(amount) AS total FROM expenses GROUP BY category ORDER BY total DESC",
+      );
+      const list = document.querySelector("#categories");
+      const total = rows.reduce((sum, row) => sum + row.total, 0);
+      document.querySelector("#total").textContent = rows.length
+        ? `Total: ${amount.format(total)}`
+        : "Add an expense in Base.";
+      list.replaceChildren();
+      const max = Math.max(1, ...rows.map((row) => Math.abs(row.total)));
+      for (const row of rows) {
+        const item = document.createElement("li");
+        const bar = document.createElement("meter");
+        item.textContent = `${row.category}: ${amount.format(row.total)} `;
+        bar.min = 0;
+        bar.max = max;
+        bar.value = Math.abs(row.total);
+        bar.setAttribute("aria-label", `${row.category} relative total`);
+        item.append(bar);
+        list.append(item);
+      }
+    }
+    app.db.subscribe(["expenses"], render);
+    await render();
+  </script>
+</html>
