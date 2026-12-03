@@ -135,7 +135,7 @@ describe("AcpMcpOverAcpBridge", () => {
           );
         },
       });
-      const { connectionId } = yield* bridge.connect({ serverId: "t3-code" });
+      const { connectionId } = yield* bridge.connect({ serverId: "bottega" });
       const initialize = yield* bridge
         .message({
           connectionId,

@@ -522,7 +522,7 @@ describe("provider projection", () => {
     const inline = `Show the literal syntax: \`${link}\``;
     expect(projectComposerContextForProvider({ text: inline, records: [] })).toBe(inline);
     expect(projectComposerContextForProvider({ text: `${inline} ${link}`, records: [] })).toBe(
-      `${inline} [File: example; ref=demo]\n\n<t3_context version="1">\n<context kind="file" id="demo" unavailable="true"/>\n</t3_context>`,
+      `${inline} [File: example; ref=demo]\n\n<bottega_context version="1">\n<context kind="file" id="demo" unavailable="true"/>\n</bottega_context>`,
     );
     // A backtick in a chip's own label can pair with one outside it without hiding the chip.
     for (const [text, marker] of [
