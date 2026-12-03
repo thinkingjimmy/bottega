@@ -7,7 +7,7 @@ import {
 import { createModelCapabilities } from "@t3tools/shared/model";
 import { useState } from "react";
 import { expect, it } from "vite-plus/test";
-import { page, userEvent } from "vite-plus/test/browser";
+import { userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../../test/render";
 import {
@@ -115,8 +115,15 @@ it("draws an agent's reasoning as bars and keeps its mode out of the levels", as
   await expect.element(slider).toHaveAttribute("aria-valuetext", "High");
   await expect.element(slider).toHaveFocus();
 
-  await userEvent.click(screen.getByRole("button", { name: "More model options" }));
+  // More options open in place under the footer, not in a menu.
+  const more = screen.getByRole("button", { name: "More model options" });
+  await userEvent.click(more);
+  await expect.element(more).toHaveAttribute("aria-expanded", "true");
+  const mode = screen.getByRole("radiogroup", { name: "Session Mode" });
+  await expect.element(mode.getByRole("radio", { name: "Bypass Permissions" })).toBeInTheDocument();
   await expect
-    .element(page.getByRole("menuitem", { name: /Session Mode.*Bypass Permissions/ }))
+    .element(screen.getByRole("switch", { name: "Auto-approve tools" }))
     .toBeInTheDocument();
+  await userEvent.click(more);
+  await expect.element(mode).not.toBeInTheDocument();
 });

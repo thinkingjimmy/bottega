@@ -24446,5 +24446,12 @@
   "9ed416604a3e6a5f": "Historia rozmowy zostanie w wątku. Pliki pozostaną w bieżącym folderze.",
   "6837963e9a802a65": "Bieżący folder",
   "cf13d3cec58613fb": "Brak projektu",
-  "dbdefddd97dbdbac": "Przenieś wątek"
+  "dbdefddd97dbdbac": "Przenieś wątek",
+  "fe3d179fd568b5ea": "Użycie wymaga twojej zgody",
+  "353f06a88a38cba6": "Kompaktuj teraz",
+  "55632635233da81b": "Podsumowywanie wcześniejszych wiadomości, aby zwolnić miejsce…",
+  "50b768f427ae0902": ["Skompaktowano. Zwolniono ", ["tokens"], "."],
+  "a37c3b5b52b3dc9d": "Wymaga zgody",
+  "7f55084639ff370e": ["Pozwól Bottega odczytywać limity ", ["agent"], " na tym urządzeniu."],
+  "d003467135c33dde": "Zezwól…"
 }

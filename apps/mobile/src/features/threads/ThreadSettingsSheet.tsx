@@ -46,7 +46,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Platform, Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { READABLE_WIDTH_STYLE, ROW_MIN_HEIGHT } from "../../components/ui/listMetrics";
 import { RefreshControl } from "../../components/ui/RefreshControl";
 import Animated, {
@@ -1130,7 +1130,8 @@ function ThreadSettingsOptionsItem(props: {
         <Animated.View layout={THREAD_SETTINGS_OPTIONS_LAYOUT_TRANSITION}>
           <DisclosureRow
             isLast
-            label={gt({ context: "agent permission mode setting" })`Runtime`}
+            // bottega: The permission mode is named for what it is, the same as the composer.
+            label={gt({ context: "agent permission mode setting" })`Permissions`}
             value={(() => {
               const label = session.runtimeModeChoices.find(
                 (choice) => choice.mode === session.runtimeMode,
@@ -1521,7 +1522,8 @@ function ThreadSettingsModelsScreen() {
           onOpenSubmenu={(submenu) => {
             const title =
               submenu.kind === "runtime"
-                ? gt({ context: "agent permission mode setting" })`Runtime`
+                ? // bottega: The permission mode is named for what it is, the same as the composer.
+                  gt({ context: "agent permission mode setting" })`Permissions`
                 : (session.displayedDescriptors.find(
                     (descriptor) => descriptor.type === "select" && descriptor.id === submenu.id,
                   )?.label ?? gt`Option`);
@@ -1584,7 +1586,8 @@ export function ThreadSettingsPickerScreen(
     readonly composerDirectory?: { readonly anchor?: AndroidPickerAnchor | undefined };
   },
 ) {
-  const directory = Platform.OS === "android" ? props.composerDirectory : undefined;
+  // bottega: iOS and Android share the composer's model directory.
+  const directory = props.composerDirectory;
   return (
     <ThreadSettingsSessionProvider {...props} applyImmediately={directory !== undefined}>
       {directory ? (

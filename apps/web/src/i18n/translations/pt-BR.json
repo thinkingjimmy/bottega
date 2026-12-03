@@ -22904,5 +22904,16 @@
   "9ed416604a3e6a5f": "O histórico da conversa é mantido. Os arquivos ficam na pasta atual.",
   "6837963e9a802a65": "Pasta atual",
   "cf13d3cec58613fb": "Nenhum projeto",
-  "dbdefddd97dbdbac": "Mover thread"
+  "dbdefddd97dbdbac": "Mover thread",
+  "fe3d179fd568b5ea": "O uso precisa da sua permissão",
+  "353f06a88a38cba6": "Compactar agora",
+  "55632635233da81b": "Resumindo mensagens anteriores para liberar espaço…",
+  "50b768f427ae0902": ["Compactado. ", ["tokens"], " liberados."],
+  "a37c3b5b52b3dc9d": "Precisa de permissão",
+  "7f55084639ff370e": [
+    "Permita que o Bottega leia os limites de ",
+    ["agent"],
+    " neste dispositivo."
+  ],
+  "d003467135c33dde": "Permitir…"
 }

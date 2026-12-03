@@ -22748,5 +22748,12 @@
   "9ed416604a3e6a5f": "Konversationen följer med tråden. Filerna ligger kvar i den nuvarande mappen.",
   "6837963e9a802a65": "Nuvarande mapp",
   "cf13d3cec58613fb": "Inget projekt",
-  "dbdefddd97dbdbac": "Flytta tråd"
+  "dbdefddd97dbdbac": "Flytta tråd",
+  "fe3d179fd568b5ea": "Användning behöver ditt tillstånd",
+  "353f06a88a38cba6": "Komprimera nu",
+  "55632635233da81b": "Sammanfattar tidigare meddelanden för att frigöra utrymme…",
+  "50b768f427ae0902": ["Komprimerat. ", ["tokens"], " frigjordes."],
+  "a37c3b5b52b3dc9d": "Kräver tillstånd",
+  "7f55084639ff370e": ["Låt Bottega läsa gränserna för ", ["agent"], " på den här enheten."],
+  "d003467135c33dde": "Tillåt…"
 }

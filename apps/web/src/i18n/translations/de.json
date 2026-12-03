@@ -22949,5 +22949,16 @@
   "9ed416604a3e6a5f": "Der Gesprächsverlauf bleibt im Thread. Die Dateien bleiben in ihrem aktuellen Ordner.",
   "6837963e9a802a65": "Aktueller Ordner",
   "cf13d3cec58613fb": "Kein Projekt",
-  "dbdefddd97dbdbac": "Thread verschieben"
+  "dbdefddd97dbdbac": "Thread verschieben",
+  "fe3d179fd568b5ea": "Nutzung braucht deine Erlaubnis",
+  "353f06a88a38cba6": "Jetzt komprimieren",
+  "55632635233da81b": "Frühere Nachrichten werden zusammengefasst, um Platz zu schaffen…",
+  "50b768f427ae0902": ["Komprimiert. ", ["tokens"], " frei geworden."],
+  "a37c3b5b52b3dc9d": "Erlaubnis nötig",
+  "7f55084639ff370e": [
+    "Erlaube Bottega, die Limits von ",
+    ["agent"],
+    " auf diesem Gerät zu lesen."
+  ],
+  "d003467135c33dde": "Erlauben…"
 }

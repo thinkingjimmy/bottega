@@ -22894,5 +22894,16 @@
   "9ed416604a3e6a5f": "La conversación sigue en el hilo. Los archivos se quedan en su carpeta actual.",
   "6837963e9a802a65": "Carpeta actual",
   "cf13d3cec58613fb": "Sin proyecto",
-  "dbdefddd97dbdbac": "Mover hilo"
+  "dbdefddd97dbdbac": "Mover hilo",
+  "fe3d179fd568b5ea": "El uso necesita tu permiso",
+  "353f06a88a38cba6": "Compactar ahora",
+  "55632635233da81b": "Resumiendo mensajes anteriores para liberar espacio…",
+  "50b768f427ae0902": ["Compactado. Se liberaron ", ["tokens"], "."],
+  "a37c3b5b52b3dc9d": "Requiere permiso",
+  "7f55084639ff370e": [
+    "Permite que Bottega lea los límites de ",
+    ["agent"],
+    " en este dispositivo."
+  ],
+  "d003467135c33dde": "Permitir…"
 }
