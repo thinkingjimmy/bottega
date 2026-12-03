@@ -448,6 +448,8 @@ export const SETTINGS_SEARCH_ITEMS = [
       msg(
         "customize layout sidebar thread row card line branch worktree environment machine project pull request issues terminals agents hide move",
       ),
+      // bottega: Also match uniform card height and built-in row presets in the unified sidebar card.
+      msg("uniform card height same height preset compact developer minimal custom"),
     ],
   },
   {
