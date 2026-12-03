@@ -10071,7 +10071,8 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
                     const subagentThreadId = yield* getNativeThreadId(context.providerThread);
                     for (const item of runningItems.get(context.nativeTurnId)?.values() ?? []) {
                       if (item.processId === undefined) continue;
-                      yield* terminateBackgroundTerminal(subagentThreadId, item.processId);
+                      // bottega: Bottega's terminateBackgroundTerminal takes the tracked command item.
+                      yield* terminateBackgroundTerminal(subagentThreadId, item);
                     }
                   }
                   const completedAt = yield* DateTime.now;

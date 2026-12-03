@@ -86,14 +86,14 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
       const path = yield* Path.Path;
       const prefix = yield* fs.makeTempDirectoryScoped();
       const bin = path.join(prefix, "npm bin");
-      const launcher = path.join(bin, "t3");
+      const launcher = path.join(bin, "bottega");
       yield* fs.makeDirectory(bin);
       yield* fs.writeFileString(launcher, "#!/bin/sh\n", { mode: 0o755 });
 
       expect(
         yield* rootCommand({
           node: "/usr/bin/node",
-          entry: path.join(prefix, "lib/node_modules/t3/dist/bin.mjs"),
+          entry: path.join(prefix, "lib/node_modules/bottega/dist/bin.mjs"),
           path: bin,
           args: ["--base-dir", "/tmp/my home"],
         }),

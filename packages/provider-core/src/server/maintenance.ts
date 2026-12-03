@@ -19,7 +19,7 @@ export interface ProviderMaintenanceCapabilities {
   readonly installPath?: string;
   /** Displayed for manual updates; never executed by T3 Code. */
   readonly manualCommand?: string;
-  /** Updates a runtime T3 Code installed itself, used when there is no `update` command. */
+  /** Updates a runtime Bottega installed itself, used when there is no `update` command. */
   readonly managedUpdate?: ProviderMaintenanceManagedAction;
 }
 

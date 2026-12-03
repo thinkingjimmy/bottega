@@ -444,7 +444,7 @@ const rule = (action: string, effect: Rule["effect"]): Rule => ({ action, resour
 const THREAD_MCP_PREFIX = `${BOTTEGA_MCP_SERVER_NAME}-`;
 
 /** OpenCode names tools `<server>_<tool>` and models reject names over 64 chars; a short hashed
- * server name leaves room for the longest T3 tool name. */
+ * server name leaves room for the longest Bottega tool name. */
 export const threadMcpServerName = Effect.fn("threadMcpServerName")(function* (threadId: string) {
   const crypto = yield* Digest.Digest;
   const digest = yield* crypto
