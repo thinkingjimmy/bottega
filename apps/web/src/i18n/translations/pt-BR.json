@@ -8491,6 +8491,8 @@
     ". Revise o canal de atualização em Configurações para concluir a troca."
   ],
   "da7dbb06eb0521bc": "Atualizado",
+  "1d45e88138b4a837": "Atualização pronta para baixar",
+  "f44a122983fb1952": "Atualização pronta para instalar",
   "42d4320e289ee692": [
     "Instalar a atualização ",
     ["version"],
@@ -12121,6 +12123,8 @@
     "” foi mantida no editor de mensagens."
   ],
   "93da381284a75ab3": ["Sua edição não salva em “", ["title"], "” foi descartada."],
+  "0550e4adbe79adcf": "Não foi possível mover a mensagem da fila para o stash",
+  "486d0cee0fb48dda": "A mensagem ainda está na fila.",
   "4b8bc85206949238": ["Uma mensagem pode ter no máximo ", ["max"], " anexos."],
   "e52142cc42fac170": "A edição anterior foi salva. Revise suas alterações mais recentes e salve novamente.",
   "52174c81d384c1b8": "Não foi possível abrir o navegador",
@@ -21570,7 +21574,6 @@
       }
     ]
   ],
-  "05c953d942199bee": "Atualização pronta para baixar",
   "bf9b64067962d8fa": "O que mudou",
   "bfb881c6040ecffa": [
     "Alterações em ",
@@ -21649,6 +21652,18 @@
     ]
   ],
   "14eb31f3eb6dda11": "Atualizar",
+  "c8bac68c57d8335f": [
+    "Servidores para",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
+  ],
   "3d9a2f6b9c114039": "Provedores",
   "f4baf8deafbb227d": "Ignorado",
   "f938bb483eb3d189": "reinicia por último",
@@ -22277,6 +22292,7 @@
   "4d5b104acfa26dae": "Abrir como thread completa",
   "e9fa2a9e07bc739a": "Abrir na própria página",
   "8d190462c2dd9550": "Fechar o painel",
+  "cfb5a6c51e948b3f": "Este link não diz de qual execução isto vem.",
   "c39d3d15fe08b066": "Esta execução não o lista mais.",
   "a7cada74ffde72c4": [
     [
@@ -22486,21 +22502,20 @@
   "faddd2cd3785f761": "Nada aguarda você.",
   "d7f98b25055ea418": "Nada em execução.",
   "bda714d03cbf0785": "Nenhuma execução ainda.",
-  "7d6347e616f3d1dd": "Não foi possível carregar as execuções de workflow",
   "e9afc8b777d5ad22": "Esta execução não está aqui",
-  "fe37795066feca8e": "Nenhuma execução de workflow ainda",
   "4ac409f8bf70ce6e": "Outras",
+  "f299f44b785e5853": "Execução do fluxo de trabalho",
+  "7d6347e616f3d1dd": "Não foi possível carregar as execuções de workflow",
+  "fe37795066feca8e": "Nenhuma execução de workflow ainda",
   "dad7e61158a4075a": "Quais execuções",
   "7a14fd27fb7d2023": "Workflow",
   "a6db5719ad269d1a": ["Todos os workflows (", ["count"], ")"],
   "6502b0bb43939849": "Tipo de pergunta",
   "543a3951db444a35": "Todos os tipos",
-  "ea6ecfc223bf49a4": "Perguntas por tipo",
   "cbffef669b8d6c8f": "Ainda não foi executado.",
   "343254bd9478dcea": "Nenhuma pergunta desse tipo aguarda você.",
   "63b544ca065ab8d5": "Ocultar puladas",
   "8ee0c7ef7b01eb58": ["Mostrar puladas (", ["count"], ")"],
-  "2400254d362de84d": "Carregando execuções de workflow…",
   "cae5c3205c01d062": [
     {
       "t": "span",
@@ -22520,6 +22535,7 @@
       "c": "Voltar às execuções"
     }
   ],
+  "2400254d362de84d": "Carregando execuções de workflow…",
   "783e616cb0476c17": [
     "Um workflow reúne agentes, código, agendamentos e perguntas para você em uma única execução que sobrevive a reinicializações. Escreva um em",
     " ",
@@ -22544,6 +22560,7 @@
   "4963c6955bddfb92": "Carregando a thread…",
   "11dd359b78813cb2": "Trilha de navegação de workflows",
   "d97ec972ecac785e": "Ambiente",
+  "aef880ea5764d8c4": "Selecione uma execução primeiro",
   "97c2f81dfd3f97c7": "Os workflows estão desativados",
   "6b3d4937bd201f1a": "Nenhum ambiente conectado",
   "1f4cbbe2dbf718ea": "Conecte um ambiente para ver as execuções de workflow dele.",

@@ -11582,6 +11582,7 @@
   "f2c2d92538d121a6": "Failed",
   "9a8534c8e2ca9b28": "Limited",
   "52faf41995975ee3": "Done",
+  "3b5b5a99c61ce092": "Woke",
   "768276567a03861e": "Settle",
   "52bae2226f9ab016": "Delete",
   "b4ed06cfd051c3f4": "Wake thread",
@@ -11663,7 +11664,6 @@
   "b24786c2d168ef2b": "Opens the thread. Swipe left for settle and snooze actions.",
   "b457763e63509c34": ["Choose when to snooze ", ["title"]],
   "898d04352debc06e": "Opens the thread",
-  "3b5b5a99c61ce092": "Woke",
   "a94f4f487f873c7c": "Draft",
   "79e1c2414afe8ab5": "Sends on reconnect",
   "b0ee53f27b5d15c8": ["New thread on ", ["branch"]],
@@ -12083,7 +12083,16 @@
   "30337227be32fc13": "Cached input",
   "5867d500a13a9f32": [["share"], " of observed input"],
   "75c9bfc379dc7215": "Uncached input",
-  "346bfa9458cdec0d": [["tokens"], " cache writes"],
+  "0bc681fd24f62161": [
+    [
+      "n",
+      "plural",
+      {
+        "one": [["tokens"], " token written to cache"],
+        "other": [["tokens"], " tokens written to cache"]
+      }
+    ]
+  ],
   "4d2f2a8680252882": "Output",
   "d86785f65e61d31d": ["incl. ", ["tokens"], " reasoning"],
   "1b5bc8f1067541c6": "Unpriced",

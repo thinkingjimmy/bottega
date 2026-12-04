@@ -8471,6 +8471,8 @@
     ". Revisa el canal de actualizaciones en Ajustes para terminar el cambio."
   ],
   "da7dbb06eb0521bc": "Actualizado",
+  "1d45e88138b4a837": "Actualización lista para descargar",
+  "f44a122983fb1952": "Actualización lista para instalar",
   "42d4320e289ee692": [
     "¿Instalar la actualización ",
     ["version"],
@@ -12076,6 +12078,8 @@
     "» se conservó en el cuadro de mensaje."
   ],
   "93da381284a75ab3": ["Tu edición sin guardar en «", ["title"], "» se descartó."],
+  "0550e4adbe79adcf": "No se pudo mover el mensaje en cola al stash",
+  "486d0cee0fb48dda": "El mensaje sigue en la cola.",
   "4b8bc85206949238": ["Un mensaje puede tener como máximo ", ["max"], " adjuntos."],
   "e52142cc42fac170": "Se guardó la edición anterior. Revisa tus cambios más recientes y vuelve a guardar.",
   "52174c81d384c1b8": "No se puede abrir el navegador",
@@ -21533,7 +21537,6 @@
       }
     ]
   ],
-  "05c953d942199bee": "Actualización lista para descargar",
   "bf9b64067962d8fa": "Novedades",
   "bfb881c6040ecffa": [
     "Cambios en ",
@@ -21614,6 +21617,18 @@
     ]
   ],
   "14eb31f3eb6dda11": "Actualizar",
+  "c8bac68c57d8335f": [
+    "Servidores a",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
+  ],
   "3d9a2f6b9c114039": "Proveedores",
   "f4baf8deafbb227d": "Omitido",
   "f938bb483eb3d189": "se reinicia el último",
@@ -22248,6 +22263,7 @@
   "4d5b104acfa26dae": "Abrir como hilo completo",
   "e9fa2a9e07bc739a": "Abrir en su propia página",
   "8d190462c2dd9550": "Cerrar el panel",
+  "cfb5a6c51e948b3f": "Este enlace no indica de qué ejecución proviene.",
   "c39d3d15fe08b066": "Esta ejecución ya no lo incluye.",
   "a7cada74ffde72c4": [
     [
@@ -22457,21 +22473,20 @@
   "faddd2cd3785f761": "Nada espera tu respuesta.",
   "d7f98b25055ea418": "No hay nada en ejecución.",
   "bda714d03cbf0785": "Aún no hay ejecuciones.",
-  "7d6347e616f3d1dd": "No se pudieron cargar las ejecuciones de flujos de trabajo",
   "e9afc8b777d5ad22": "Esta ejecución no está aquí",
-  "fe37795066feca8e": "Aún no hay ejecuciones de flujos de trabajo",
   "4ac409f8bf70ce6e": "Otras",
+  "f299f44b785e5853": "Ejecución del flujo de trabajo",
+  "7d6347e616f3d1dd": "No se pudieron cargar las ejecuciones de flujos de trabajo",
+  "fe37795066feca8e": "Aún no hay ejecuciones de flujos de trabajo",
   "dad7e61158a4075a": "Qué ejecuciones",
   "7a14fd27fb7d2023": "Flujo de trabajo",
   "a6db5719ad269d1a": ["Los ", ["count"], " flujos de trabajo"],
   "6502b0bb43939849": "Tipo de pregunta",
   "543a3951db444a35": "Todos los tipos",
-  "ea6ecfc223bf49a4": "Preguntas por tipo",
   "cbffef669b8d6c8f": "Aún no se ha ejecutado.",
   "343254bd9478dcea": "No hay preguntas de este tipo esperándote.",
   "63b544ca065ab8d5": "Ocultar omitidos",
   "8ee0c7ef7b01eb58": ["Mostrar ", ["count"], " omitidos"],
-  "2400254d362de84d": "Cargando ejecuciones de flujos de trabajo…",
   "cae5c3205c01d062": [
     {
       "t": "span",
@@ -22491,6 +22506,7 @@
       "c": "Volver a las ejecuciones"
     }
   ],
+  "2400254d362de84d": "Cargando ejecuciones de flujos de trabajo…",
   "783e616cb0476c17": [
     "Un flujo de trabajo une agentes, código, programaciones y preguntas para ti en una sola ejecución que sobrevive a los reinicios. Escribe uno en",
     " ",
@@ -22515,6 +22531,7 @@
   "4963c6955bddfb92": "Cargando el hilo…",
   "11dd359b78813cb2": "Ruta de navegación de flujos de trabajo",
   "d97ec972ecac785e": "Entorno",
+  "aef880ea5764d8c4": "Selecciona primero una ejecución",
   "97c2f81dfd3f97c7": "Los flujos de trabajo están desactivados",
   "6b3d4937bd201f1a": "Ningún entorno conectado",
   "1f4cbbe2dbf718ea": "Conecta un entorno para ver sus ejecuciones de flujos de trabajo.",
