@@ -48,13 +48,11 @@ function ForkButton({ onFinished }: { onFinished: () => void }) {
     timelineMessages: [],
     phase: "ready",
     isSendBusy: false,
-    isRevertingCheckpoint: false,
+    canEditMessage: true,
     supportsConversationRollback: true,
     activeEnvironmentUnavailable: false,
     activeEnvironmentUnavailableLabel: null,
-    promptRef: { current: "" },
-    composerRef: { current: null },
-    composerDraftTarget: routeThreadRef,
+    availableRevertTurnCounts: new Set(),
     setThreadError: () => {},
   });
   return (
