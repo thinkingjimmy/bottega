@@ -14,6 +14,7 @@ import { resolveEnvironmentMachineKind } from "@t3tools/contracts";
 import { BOTTEGA_CONNECT_NAME } from "@t3tools/shared/bottega/brand";
 import * as Schema from "effect/Schema";
 import { T, useGT, useMessages } from "gt-react-native";
+import { Fragment } from "react";
 import { Pressable, View } from "react-native";
 
 import { EnvironmentMachineSymbol } from "../../../components/EnvironmentMachineSymbol";
@@ -28,7 +29,7 @@ import type { WorkspaceEnvironment } from "../../../state/workspaceModel";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
 import { useConnectionDiagnosis } from "../ConnectionDiagnosisDetails";
 import { useRetryEnvironment } from "../useRetryEnvironment";
-import { splitVerificationCodeDigits } from "./FirstEnvironmentLayout.logic";
+import { splitVerificationCodeGroups } from "./FirstEnvironmentLayout.logic";
 import { OnboardingButton } from "./FirstEnvironmentPrimitives";
 import { FirstEnvironmentScreen, SetupNotice } from "./FirstEnvironmentScreen";
 
@@ -56,7 +57,7 @@ export function FirstEnvironmentStatus(props: {
   const awaitingApproval =
     presentation?.connection.awaitingApproval === true || failure?.reason === "approval-pending";
   const verificationCode = isConnectionTransient(failure) ? failure.verificationCode : undefined;
-  const verificationDigits = verificationCode ? splitVerificationCodeDigits(verificationCode) : [];
+  const verificationGroups = verificationCode ? splitVerificationCodeGroups(verificationCode) : [];
   const authFailed =
     isRelayManaged && failure?.reason === "authentication" && failure.hop === "relay";
   const error = presentation ? connectionErrorText(presentation.connection, messages) : null;
@@ -177,7 +178,7 @@ export function FirstEnvironmentStatus(props: {
           {/* Unified status body: approval code, single-spinner progress, or expanded diagnostics */}
           {awaitingApproval ? (
             <View className="gap-3 bg-drawer px-3.5 py-3.5">
-              {verificationCode && verificationDigits.length > 0 ? (
+              {verificationCode && verificationGroups.length > 0 ? (
                 <>
                   <View className="flex-row items-center justify-between">
                     <Text className="text-xs font-t3-semibold text-foreground-muted">
@@ -203,23 +204,35 @@ export function FirstEnvironmentStatus(props: {
                   </View>
                   <View
                     accessibilityLabel={verificationCode}
-                    className="flex-row items-center justify-center gap-1.5"
+                    className="w-full flex-row items-center justify-center gap-1"
                   >
-                    {verificationDigits.map((cell) => (
-                      <View
-                        key={cell.id}
-                        className={cn(
-                          "h-11 w-9 items-center justify-center rounded-lg border border-border bg-card",
-                          cell.gapBefore && "ml-2",
-                        )}
-                      >
-                        <Text
-                          selectable
-                          className="font-mono text-lg font-t3-semibold text-foreground"
-                        >
-                          {cell.digit}
-                        </Text>
-                      </View>
+                    {verificationGroups.map((group, groupIndex) => (
+                      <Fragment key={group.id}>
+                        {groupIndex > 0 ? (
+                          <Text
+                            accessible={false}
+                            accessibilityElementsHidden
+                            importantForAccessibility="no"
+                            className="shrink-0 px-0.5 font-mono text-sm font-t3-semibold text-foreground-muted"
+                          >
+                            -
+                          </Text>
+                        ) : null}
+                        {group.cells.map((cell) => (
+                          <View
+                            key={cell.id}
+                            className="h-11 min-w-0 max-w-9 flex-1 items-center justify-center rounded-lg border border-border bg-card"
+                          >
+                            <Text
+                              selectable
+                              numberOfLines={1}
+                              className="font-mono text-base font-t3-semibold text-foreground"
+                            >
+                              {cell.character}
+                            </Text>
+                          </View>
+                        ))}
+                      </Fragment>
                     ))}
                   </View>
                   <Text className="text-center text-xs text-foreground-muted">

@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { connectDeviceVerificationCode } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -13,7 +14,7 @@ import {
   isLikelyEmailAddress,
   normalizeOtpCode,
   sortOnboardingCloudEnvironments,
-  splitVerificationCodeDigits,
+  splitVerificationCodeGroups,
 } from "./FirstEnvironmentLayout.logic";
 
 describe("deriveOnboardingLayout", () => {
@@ -140,15 +141,61 @@ describe("onboarding helpers", () => {
     expect(isLikelyEmailAddress("user@.com")).toBe(false);
   });
 
-  it("splits verification codes into individual characters with a midpoint gap", () => {
-    expect(splitVerificationCodeDigits("482 917")).toEqual([
-      { id: "slot-0", digit: "4", gapBefore: false },
-      { id: "slot-1", digit: "8", gapBefore: false },
-      { id: "slot-2", digit: "2", gapBefore: false },
-      { id: "slot-3", digit: "9", gapBefore: true },
-      { id: "slot-4", digit: "1", gapBefore: false },
-      { id: "slot-5", digit: "7", gapBefore: false },
+  it("splits XXXX-XXXX Connect verification codes into two 4-character groups without a hyphen cell", () => {
+    const generated = connectDeviceVerificationCode("abc12345xyz");
+    const [firstHalf = "", secondHalf = ""] = generated.split("-");
+    const groups = splitVerificationCodeGroups(generated);
+    expect(groups).toHaveLength(2);
+    expect(groups.map((group) => group.cells.map((cell) => cell.character).join(""))).toEqual([
+      firstHalf,
+      secondHalf,
     ]);
-    expect(splitVerificationCodeDigits("   ")).toEqual([]);
+    expect(groups.flatMap((group) => group.cells)).toHaveLength(8);
+    expect(groups.flatMap((group) => group.cells).some((cell) => cell.character === "-")).toBe(
+      false,
+    );
+  });
+
+  it("groups 8-character, 6-character, and empty verification codes cleanly", () => {
+    expect(splitVerificationCodeGroups("K7M2P9Q4")).toEqual([
+      {
+        id: "group-0",
+        cells: [
+          { id: "slot-0-0", character: "K" },
+          { id: "slot-0-1", character: "7" },
+          { id: "slot-0-2", character: "M" },
+          { id: "slot-0-3", character: "2" },
+        ],
+      },
+      {
+        id: "group-1",
+        cells: [
+          { id: "slot-1-0", character: "P" },
+          { id: "slot-1-1", character: "9" },
+          { id: "slot-1-2", character: "Q" },
+          { id: "slot-1-3", character: "4" },
+        ],
+      },
+    ]);
+    expect(splitVerificationCodeGroups("482 917")).toEqual([
+      {
+        id: "group-0",
+        cells: [
+          { id: "slot-0-0", character: "4" },
+          { id: "slot-0-1", character: "8" },
+          { id: "slot-0-2", character: "2" },
+        ],
+      },
+      {
+        id: "group-1",
+        cells: [
+          { id: "slot-1-0", character: "9" },
+          { id: "slot-1-1", character: "1" },
+          { id: "slot-1-2", character: "7" },
+        ],
+      },
+    ]);
+    expect(splitVerificationCodeGroups("   ")).toEqual([]);
+    expect(splitVerificationCodeGroups(" - - ")).toEqual([]);
   });
 });

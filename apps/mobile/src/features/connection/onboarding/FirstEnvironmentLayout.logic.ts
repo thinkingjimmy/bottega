@@ -156,16 +156,33 @@ export function isLikelyEmailAddress(raw: string): boolean {
 
 export interface VerificationCodeCell {
   readonly id: string;
-  readonly digit: string;
-  readonly gapBefore: boolean;
+  readonly character: string;
 }
 
-export function splitVerificationCodeDigits(code: string): ReadonlyArray<VerificationCodeCell> {
-  const compact = code.replace(/\s+/g, "");
-  if (compact.length === 0) return [];
-  return Array.from(compact, (digit, position) => ({
-    id: `slot-${position}`,
-    digit,
-    gapBefore: position === 3 && compact.length === 6,
+export interface VerificationCodeGroup {
+  readonly id: string;
+  readonly cells: ReadonlyArray<VerificationCodeCell>;
+}
+
+export function splitVerificationCodeGroups(code: string): ReadonlyArray<VerificationCodeGroup> {
+  const parts = code
+    .trim()
+    .split(/[\s-]+/)
+    .filter((part) => part.length > 0);
+  if (parts.length === 0) return [];
+  const rawGroups =
+    parts.length > 1
+      ? parts
+      : parts[0]!.length === 8
+        ? [parts[0]!.slice(0, 4), parts[0]!.slice(4)]
+        : parts[0]!.length === 6
+          ? [parts[0]!.slice(0, 3), parts[0]!.slice(3)]
+          : parts;
+  return rawGroups.map((group, groupIndex) => ({
+    id: `group-${groupIndex}`,
+    cells: Array.from(group, (character, cellIndex) => ({
+      id: `slot-${groupIndex}-${cellIndex}`,
+      character,
+    })),
   }));
 }
