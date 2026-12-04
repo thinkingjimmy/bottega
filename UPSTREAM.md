@@ -56,7 +56,7 @@ The engine and the `auto` class go every day: upstream added 246, 361 and 383 co
 The agent that runs a sync lands it when all of these hold. When one does not hold, it lands nothing, keeps its branch, and reports.
 
 - The closing checks of the `bottega-upstream-sync` skill pass.
-- Every job of the `CI` workflow passes on the commit that lands. A push to a branch runs only the fast checks: for a pull request read the jobs of its head, for a fast-forward start the workflow on the branch first (`gh workflow run CI --ref <branch>`).
+- Every job of the `CI` workflow passes on the commit that lands; a test job that the workflow skips through its `changes` rules counts as passed. A push to a branch runs only the fast checks: for a pull request read the jobs of its head, for a fast-forward start the workflow on the branch first (`gh workflow run CI --ref <branch>`).
 - No `// bottega:` line and no `isHidden(` call is lost.
 - The comparison shows no visible change other than the small changes of the next section.
 - No release freeze is on.

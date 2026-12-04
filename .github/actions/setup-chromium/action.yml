@@ -1,0 +1,27 @@
+# [INPUT]: Root Playwright package version, GitHub Actions cache, and scripts/ci-linux-deps.sh.
+# [OUTPUT]: Cached Playwright Chromium headless shell verified ready to launch on Linux runners.
+# [POS]: Shared composite action for CI jobs that run headless Chromium tests.
+# [PROTOCOL]: Update this header when making changes.
+
+name: Setup Chromium
+description: Restore or install Playwright's Chromium headless shell and verify Linux dependencies.
+runs:
+  using: composite
+  steps:
+    - name: Resolve Playwright version
+      id: playwright_version
+      shell: bash
+      run: echo "version=$(node -p "require('./node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Chromium
+      id: chromium_cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-chromium-shell-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright_version.outputs.version }}
+
+    - name: Ensure Chromium headless shell is ready
+      shell: bash
+      env:
+        CI_CHROMIUM_CACHE_HIT: ${{ steps.chromium_cache.outputs.cache-hit }}
+      run: bash scripts/ci-linux-deps.sh chromium
