@@ -998,6 +998,7 @@
   "0bb229440fb631b5": "Nueva tarea",
   "0bb31efa69b62247": "Ver entorno",
   "0bb9f236205a2fd7": ["No se pudo obtener la prueba de vinculación del entorno: ", ["detail"]],
+  "0bc98b9d13adf5ff": "Puedes cambiarlo más tarde en Proveedores de agentes.",
   "0bd010593ad7eac7": "Elige un modelo",
   "0bd1b8f50cb4b363": "Dar estrella en GitHub",
   "0be6b2546df12f66": "Detener",
@@ -1278,6 +1279,7 @@
   "0f9749e966e8230f": "Sin cambios",
   "0f9de8001f153304": "Automático (mixto)",
   "0f9ee33c83dbc5da": "Redirigir ahora",
+  "0fa351ca6075b871": ["Contar el uso de ", ["agent"]],
   "0faf99576edf98ea": "Añadir un generador de texto",
   "0fcc836b691057f8": [
     [
@@ -5298,6 +5300,16 @@
   ],
   "3c6d1caef66f3135": "Remoto",
   "3c7763243445b28d": "Detener servidor",
+  "3c78f8841b6516ba": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " agente nuevo sin contar"],
+        "other": [["count"], " agentes nuevos sin contar"]
+      }
+    ]
+  ],
   "3c857a9759c68dc6": "Regenerando…",
   "3c8915c9260b5385": "Texto de los controles de la barra de herramientas",
   "3c8d7447f0ca2b4e": ["Tono de ", ["label"]],
@@ -10900,6 +10912,7 @@
   "77a5a402f217da4b": "Permisos",
   "77aaf74150206a69": "No se pudo leer la respuesta del visor de Office.",
   "77af5578e04f5d57": "Clics del ratón en grabaciones",
+  "77b272969ad5d1f1": "Activar todos",
   "77b5f98f1f9a4ca7": "Siguiente",
   "77b6d6c4da179db9": "Intervalo de fetch de Git en segundos",
   "77b6eadd6d957a32": "Vista previa parcial del diff",
@@ -11017,6 +11030,7 @@
   "78f1a93496fc08c7": "Este ajuste afecta a todo el entorno y un proyecto no puede anularlo.",
   "78f24f0bffc911e5": [["organization"], " limita los hilos a Supervisado."],
   "78f6d1e1dbb5b986": "Emoji",
+  "78fceaa32d1160c9": "Ignorar",
   "79088ee5bdc1853e": "No se pudo aprobar el comando",
   "790951b4fc82052f": "Probar modelo",
   "790f22fda326432d": "El enlace funciona una vez y caduca en 24 horas.",
@@ -11639,6 +11653,7 @@
   "7e2cba596d81ca14": "El hilo principal se eliminó",
   "7e36fa960692e061": "Editar host de Simlock",
   "7e3fe38a53ce718a": ["Introduce minutos enteros del 1 al ", ["max"], ", o déjalo en blanco."],
+  "7e45e6b6841bb0b1": "Actívalo para contar su uso",
   "7e478f4c3717ea92": ["Demasiadas copias de \"", ["label"], "\"."],
   "7e4d1ce9725c2327": "Sigue un repositorio o una carpeta en cualquier lugar del equipo de este proyecto.",
   "7e4e0b984dd8e00d": "beta tab autocompletar predecir siguiente mensaje claude codex texto fantasma",
@@ -16777,6 +16792,7 @@
   "b9142ec18aebf60f": [["label"], " falló: ", ["detail"]],
   "b9180a40ba90af63": "Las cookies se importaron, pero no se pudo guardar el nuevo perfil. Inténtalo de nuevo.",
   "b91973365a9c9ca2": "Cerrar herramientas",
+  "b9257da65ef7153a": [["count"], " más: ", ["names"]],
   "b92ed6e2a1ff7185": "Worktree",
   "b92f8d767141ea49": "Fusión automática desactivada",
   "b93a0fc300745519": "No se pudieron sincronizar los mensajes",
@@ -21608,6 +21624,7 @@
   "ee21fef822c4f18b": "Nombre visible",
   "ee22957b5fbb641a": "Esta conexión no puede buscar archivos del host.",
   "ee29435a561b86a5": "No programada",
+  "ee2ea29c03916f58": "Agentes aún sin contar",
   "ee305820609daa52": [
     "Crear ",
     [

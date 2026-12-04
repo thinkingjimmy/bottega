@@ -25,6 +25,8 @@ import { environmentPresentations } from "./presentation";
 import { serverEnvironment } from "./server";
 import { environmentSession, readEnvironmentScope, sessionHasScope } from "./session";
 import { m } from "../i18n/messages";
+// bottega: See hasAllowedAccess below.
+import { hasAllowedUsageAccess } from "../bottega/usage/usageAccessState";
 
 export interface EnvironmentUsageStatus {
   readonly environmentId: EnvironmentId;
@@ -33,6 +35,8 @@ export interface EnvironmentUsageStatus {
   readonly canReadDiagnostics: boolean;
   /** Agents still waiting for a usage access answer that this session may save. */
   readonly accessRequests: readonly UsageAccessRequest[];
+  // bottega: The Usage page asks in one card until an agent is allowed, then in the provider list.
+  readonly hasAllowedAccess: boolean;
   readonly isConnected: boolean;
   readonly error: string | null;
   readonly summary: UsageSummary | null;
@@ -62,6 +66,7 @@ const usageByWindowAtom = Atom.family((windowKey: string) =>
           isConnected,
           ...access,
           accessRequests: [],
+          hasAllowedAccess: false,
           summary: null,
         });
         continue;
@@ -76,6 +81,7 @@ const usageByWindowAtom = Atom.family((windowKey: string) =>
         }),
       );
       const summary = AsyncResult.getOrElse(result, () => null);
+      const config = get(serverEnvironment.configValueAtom(environmentId));
       statuses.push({
         environmentId,
         label: presentation.entry.target.label,
@@ -84,8 +90,10 @@ const usageByWindowAtom = Atom.family((windowKey: string) =>
         accessRequests: unansweredUsageAccessRequests({
           canAnswer: sessionHasScope(sessionResult, AuthProvidersManageScope),
           summary,
-          config: get(serverEnvironment.configValueAtom(environmentId)),
+          config,
         }),
+        // bottega: See hasAllowedAccess above.
+        hasAllowedAccess: hasAllowedUsageAccess(config),
         isConnected,
         error:
           result._tag === "Failure" ? m(msg("This environment could not report usage.")) : null,

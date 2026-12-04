@@ -994,6 +994,7 @@
   "0bb229440fb631b5": "New task",
   "0bb31efa69b62247": "View environment",
   "0bb9f236205a2fd7": ["Could not obtain environment link proof: ", ["detail"]],
+  "0bc98b9d13adf5ff": "You can change this later in Agent providers.",
   "0bd010593ad7eac7": "Choose a model",
   "0bd1b8f50cb4b363": "Star on GitHub",
   "0be6b2546df12f66": "Stop",
@@ -1268,6 +1269,7 @@
   "0f9749e966e8230f": "Unchanged",
   "0f9de8001f153304": "Automatic (mixed)",
   "0f9ee33c83dbc5da": "Steer now",
+  "0fa351ca6075b871": ["Count ", ["agent"], " usage"],
   "0faf99576edf98ea": "Add a text generator",
   "0fcc836b691057f8": [
     [
@@ -5245,6 +5247,16 @@
   ],
   "3c6d1caef66f3135": "Remote",
   "3c7763243445b28d": "Stop server",
+  "3c78f8841b6516ba": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " new agent not counted"],
+        "other": [["count"], " new agents not counted"]
+      }
+    ]
+  ],
   "3c857a9759c68dc6": "Regenerating…",
   "3c8915c9260b5385": "Toolbar control text",
   "3c8d7447f0ca2b4e": [["label"], " hue"],
@@ -10761,6 +10773,7 @@
   "77a5a402f217da4b": "Permissions",
   "77aaf74150206a69": "Could not read the Office viewer response.",
   "77af5578e04f5d57": "Recording mouse presses",
+  "77b272969ad5d1f1": "Turn all on",
   "77b5f98f1f9a4ca7": "Next",
   "77b6d6c4da179db9": "Git fetch interval in seconds",
   "77b6eadd6d957a32": "Partial diff preview",
@@ -10879,6 +10892,7 @@
   "78f1a93496fc08c7": "This setting is environment-wide and cannot be overridden by a project.",
   "78f24f0bffc911e5": [["organization"], " limits threads to Supervised."],
   "78f6d1e1dbb5b986": "Emoji",
+  "78fceaa32d1160c9": "Ignore",
   "79088ee5bdc1853e": "Could not approve the command",
   "790951b4fc82052f": "Test model",
   "790f22fda326432d": "The link works once and expires in 24 hours.",
@@ -11492,6 +11506,7 @@
   "7e2cba596d81ca14": "The parent thread was deleted",
   "7e36fa960692e061": "Edit Simlock host",
   "7e3fe38a53ce718a": ["Enter whole minutes from 1 to ", ["max"], ", or leave it blank."],
+  "7e45e6b6841bb0b1": "Turn on to count its usage",
   "7e478f4c3717ea92": ["Too many copies of \"", ["label"], "\"."],
   "7e4d1ce9725c2327": "Track a repository or folder anywhere on this project's machine.",
   "7e4e0b984dd8e00d": "beta tab autocomplete predict next message claude codex ghost text",
@@ -16555,6 +16570,7 @@
   "b9142ec18aebf60f": [["label"], " failed: ", ["detail"]],
   "b9180a40ba90af63": "The cookies were imported, but the new profile couldn't be saved. Try again.",
   "b91973365a9c9ca2": "Close tools",
+  "b9257da65ef7153a": [["count"], " more: ", ["names"]],
   "b92ed6e2a1ff7185": "Worktree",
   "b92f8d767141ea49": "Auto-merge disabled",
   "b93a0fc300745519": "Could not sync messages",
@@ -21335,6 +21351,7 @@
   "ee21fef822c4f18b": "Display name",
   "ee22957b5fbb641a": "This connection cannot search host files.",
   "ee29435a561b86a5": "Not scheduled",
+  "ee2ea29c03916f58": "Agents not counted yet",
   "ee305820609daa52": [
     "Create ",
     [
