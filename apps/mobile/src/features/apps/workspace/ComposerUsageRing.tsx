@@ -27,7 +27,7 @@ import { AppActivityIndicator } from "../../../components/ui/AppActivityIndicato
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
 import { cn } from "../../../lib/cn";
-import { UsageAccessCard } from "../../usage/UsageAccessCard";
+import { UsageAccessCard, type UsageAccessPrompt } from "../../usage/UsageAccessCard";
 import { useAdaptiveWorkspaceLayout } from "../../layout/adaptive-workspace-context";
 import { type AndroidPickerAnchor, measurePickerAnchor } from "./AndroidPickerOverlay";
 import { ComposerPanel } from "./ComposerPanel";
@@ -36,6 +36,7 @@ import { deriveMobileUsageRing, type MobileUsageRingState } from "./composerUsag
 const RING_RADIUS = 5.5;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 const PANEL_HEIGHT = 460;
+const ACCESS_DIALOG_HEIGHT = 520;
 
 export interface ComposerUsageAgent {
   readonly instanceId: ProviderInstanceId;
@@ -56,7 +57,10 @@ export function ComposerUsageRing(props: {
 }) {
   const gt = useGT();
   const trigger = useRef<ViewInstance>(null);
-  const [panel, setPanel] = useState<{ readonly anchor?: AndroidPickerAnchor } | null>(null);
+  const [panel, setPanel] = useState<{
+    readonly anchor?: AndroidPickerAnchor;
+    readonly access?: boolean;
+  } | null>(null);
   const { layout } = useAdaptiveWorkspaceLayout();
   const state = deriveMobileUsageRing({ contextWindow: props.contextWindow, report: props.report });
   if (state === null) return null;
@@ -79,22 +83,69 @@ export function ComposerUsageRing(props: {
           }
         />
       </View>
+      {/* One Modal for both, so asking for access swaps its content instead of presenting another. */}
       {panel ? (
         <ComposerPanel
-          anchor={panel.anchor}
-          height={PANEL_HEIGHT}
-          width={360}
+          anchor={panel.access ? undefined : panel.anchor}
+          dialog={panel.access === true}
+          height={panel.access ? ACCESS_DIALOG_HEIGHT : PANEL_HEIGHT}
+          width={panel.access ? 400 : 360}
           onClose={() => setPanel(null)}
         >
-          <UsagePanel
-            {...props}
-            state={state}
-            sheet={!(layout.usesSplitView && panel.anchor)}
-            onClose={() => setPanel(null)}
-          />
+          {panel.access && props.agent ? (
+            <UsageAccessDialog
+              prompt={{
+                environmentId: props.environmentId,
+                environmentLabel: props.environmentLabel,
+                instanceId: props.agent.instanceId,
+                driver: props.agent.driver,
+              }}
+              onClose={() => setPanel(null)}
+            />
+          ) : (
+            <UsagePanel
+              {...props}
+              state={state}
+              sheet={!(layout.usesSplitView && panel.anchor)}
+              onAskAccess={() => setPanel({ access: true })}
+              onClose={() => setPanel(null)}
+            />
+          )}
         </ComposerPanel>
       ) : null}
     </>
+  );
+}
+
+function UsageAccessDialog(props: {
+  readonly prompt: UsageAccessPrompt;
+  readonly onClose: () => void;
+}) {
+  const gt = useGT();
+  return (
+    <View>
+      <ScrollView
+        testID="composer-usage-access-dialog"
+        style={{ maxHeight: ACCESS_DIALOG_HEIGHT }}
+        contentContainerClassName="px-5 pb-5 pt-3"
+      >
+        <UsageAccessCard prompts={[props.prompt]} onAnswered={props.onClose} />
+      </ScrollView>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={gt`Close`}
+        hitSlop={8}
+        className="absolute right-3 top-3 size-8 items-center justify-center rounded-full bg-subtle active:opacity-70"
+        onPress={props.onClose}
+      >
+        <SymbolView
+          name="xmark"
+          size={12}
+          tintColorClassName="accent-icon-muted"
+          type="monochrome"
+        />
+      </Pressable>
+    </View>
   );
 }
 
@@ -191,15 +242,14 @@ function UsagePanel(
   props: Parameters<typeof ComposerUsageRing>[0] & {
     readonly state: MobileUsageRingState;
     readonly sheet: boolean;
+    readonly onAskAccess: () => void;
     readonly onClose: () => void;
   },
 ) {
   const gt = useGT();
   const m = useMessages();
   const navigation = useNavigation();
-  const [asking, setAsking] = useState(false);
   const { state } = props;
-  const askingAccess = asking && state.needsUsageAccess && props.agent !== null;
   const verdict = useVerdict(state, props.contextWindow);
   const now = props.report ? Date.parse(props.report.createdAt) : 0;
   const plans = [...new Set(state.accounts.flatMap((account) => account.plan ?? []))];
@@ -227,27 +277,6 @@ function UsagePanel(
       </Pressable>
     </View>
   ) : null;
-
-  if (askingAccess && props.agent) {
-    return (
-      <>
-        {header}
-        <ScrollView contentContainerClassName="px-4 pb-6 pt-3">
-          <UsageAccessCard
-            prompts={[
-              {
-                environmentId: props.environmentId,
-                environmentLabel: props.environmentLabel,
-                instanceId: props.agent.instanceId,
-                driver: props.agent.driver,
-              },
-            ]}
-            onAnswered={() => setAsking(false)}
-          />
-        </ScrollView>
-      </>
-    );
-  }
 
   const openUsage = (
     <Pressable
@@ -301,7 +330,7 @@ function UsagePanel(
                 accessibilityRole="button"
                 hitSlop={10}
                 className="flex-row items-center gap-1.5 active:opacity-60"
-                onPress={() => setAsking(true)}
+                onPress={props.onAskAccess}
               >
                 <View className="size-1.5 rounded-full bg-blue-500" />
                 <Text className="text-[13px] font-t3-medium text-blue-600">
