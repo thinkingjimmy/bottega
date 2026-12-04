@@ -60,7 +60,7 @@ These rules are specific to Bottega. Read them before the engineering rules.
 ### Upstream sync
 
 - Upstream commits come in with `git cherry-pick -x`, never with a merge of `upstream/main`. Follow the `bottega-upstream-sync` skill and [UPSTREAM.md](UPSTREAM.md).
-- A change that adds a control or changes what a screen shows waits for the maintainer's decision, whatever upstream labels it.
+- An upstream `fix` that adds or changes a control on a screen that exists comes in, drawn in Bottega's design, and the weekly report lists it. An upstream `feat`, a new screen or flow, and any change to onboarding, to sign-in and accounts, to permissions and consent, or to what leaves the machine wait for the maintainer's decision, whatever upstream labels them. [UPSTREAM.md](UPSTREAM.md#rhythm) says when a sync runs and who lands it.
 
 ### Public repository
 

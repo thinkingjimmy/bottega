@@ -13,6 +13,7 @@ Bottega never merges `upstream/main`. It cherry-picks, so every upstream commit 
 - `git fetch upstream` once, at the start. Never again during the sync: batch boundaries are commit ids of that fetch.
 - Measure first: `node scripts/bottega-sync.ts status --to upstream/main` and `node scripts/bottega-sync.ts list`. Report numbers from the tools, never from arithmetic of your own.
 - A round goes in this order: engine commits (section 1), client lanes (section 2), then sort what is still out (section 2b). The sort decides who does the rest: a subagent, an agent with a prompt, or the owner on a review page (section 2c).
+- `UPSTREAM.md` ("Rhythm") says when a run happens and who lands it. The daily run does section 1 and the `auto` class of section 2b. The weekly run does the `hand` class, the comparison of section 2a, the review page and the weekly report. A run lands its own work only when the landing conditions there hold. Check the release freeze first: `gh issue list --repo <origin repository> --state open --search "Release freeze in:title"`.
 
 ## 1. Engine commits (`apps/server`, `packages/*`, `infra/relay`)
 
@@ -25,7 +26,7 @@ Bottega never merges `upstream/main`. It cherry-picks, so every upstream commit 
 3. A batch that adds migrations: run `pick --feats --to <commit of each migration>` one segment at a time and settle that segment's open commits before the next. The server refuses to start with a gap in migration numbers.
 4. `node scripts/bottega-sync.ts pick --feats --to <end> --log .bottega/sync/<name>.tsv`. Settle each `open` commit by hand, oldest first, with the conflict rules in section 3.
 5. Close the batch, in this order, each must pass: `node scripts/bottega-rebrand.ts apply <start>` → `pnpm install` → set `agentContextBudget.json` to the measured values → `pnpm run i18n:generate` and `pnpm run i18n:check` → `node scripts/bottega-sync.ts catalogs <start>` → `CHECK_CHANGED_TIMEOUT=3000 pnpm run check:changed <start>`.
-6. Update `UPSTREAM.md` ("Engine synced to", counts from `status`, rows for everything left out, a "Sync history" row with `node scripts/bottega-sync.ts surface`). Push the branch to `main` as a fast-forward only after step 5 is green.
+6. Update `UPSTREAM.md` ("Engine synced to", counts from `status`, rows for everything left out, a "Sync history" row with `node scripts/bottega-sync.ts surface`). Push the branch to `main` as a fast-forward only after step 5 is green and the landing conditions of `UPSTREAM.md` hold: start the `CI` workflow on the branch (`gh workflow run CI --ref <branch>`) and push when every job has passed.
 
 ## 2. Client-only commits (`apps/web`, `apps/mobile`, `apps/desktop`)
 
@@ -40,7 +41,7 @@ These are many and mostly mechanical, so a script does the mechanical part and p
    - The pick needs upstream code that is a small client-only fix → pick that fix too.
    - The pick needs a refactor or feature Bottega does not have → `git revert` the pick and record it.
    - A test case rode in for code Bottega does not have, or asserts a design Bottega replaced → remove the case and record the commit it belongs to. Never loosen an assertion, add a timeout, or skip a test to get green.
-4. Merge the lane into the sync branch, then run the catalog step: `node scripts/bottega-sync.ts catalog <id>…` for every `auto` row, `pnpm run i18n:generate`, real translations in the nine visible locales, `i18n:check`, `catalogs <base>`.
+4. Run the catalog step in the lane: `node scripts/bottega-sync.ts catalog <id>…` for every `auto` row, `pnpm run i18n:generate`, real translations in the nine visible locales, `i18n:check`, `catalogs <base>`.
 5. The rows the script left as `conflict` are the hand list. Work it by file family, the family with the most conflicts first, with the rules in section 3.
 
 6. **Converge a directory instead of picking commit by commit** when all three hold: every upstream commit that touches the directory and is still out is on the client list (`git log <baseline>..<sync point> -- <dir>` minus the picked ones; none refused, none engine); Bottega has no file of its own there; and Bottega's design edits there are in a handful of files (own commits or `// bottega:` lines). Then: take the directory's content at the sync point, re-apply Bottega's edits to those few files by hand, pick the commits that also change files outside the directory as real picks afterwards, and record the others in one commit that carries one `(cherry picked from commit <40 hex>)` line each. This took 69 commits of the file-preview family in one pass after commit-by-commit picks had conflicted on all of them, because an earlier settlement had already moved several files to a later upstream state.
@@ -50,15 +51,17 @@ These are many and mostly mechanical, so a script does the mechanical part and p
    1. List the upstream commits still out that touch the directory, in upstream order (`git log <baseline>..<sync point> -- <dir>` minus the picked ones).
    2. Sort each one before picking, from its subject and diff:
       - a behaviour fix → pick it;
-      - new UI, a new control, or a change of what a row or page shows → hold it. The owner decides, one line each on what it would change. Do not take such a commit apart on your own.
+      - a `fix` that adds, changes or moves a control or a text on a screen that exists → pick it into Bottega's design (step 5) and list it for the weekly report with its capture;
+      - a `feat`, a new screen or flow, or a change to onboarding, to sign-in and accounts, to permissions and consent, or to what leaves the machine → hold it. The owner decides, one line each on what it would change. Do not take such a commit apart on your own.
+      - a change that only restyles Bottega's design → "parts left out", not picked;
       - a fix to a component Bottega does not render → "does not apply", not picked. Check first that the component is still reachable; the sidebar's update capsule was.
    3. Pick in a lane with `git cherry-pick -x`, one at a time, at most about 8 minutes each. In a conflict Bottega's layout, texts, controls, radii and every `// bottega:` line stay, and only the fix's logic goes in. Never take a whole file from upstream here. A commit that needs code of a commit still out, or whose target structure differs (Bottega's draft block, folder header, sidebar context), is aborted and recorded with its reason. A commit that could not be settled often can after a later one is in: retry once at the end.
    4. Count `// bottega:` and `isHidden(` lines in the directory before and after. None may be lost.
-   5. An approved feature is drawn with the components and classes of the Bottega code around it; its behaviour is upstream's. When the owner says "as upstream", remove Bottega's parallel control too, so there is one entry and not two.
+   5. An approved feature or a small visible change is drawn with the components and classes of the Bottega code around it; its behaviour is upstream's. When the owner says "as upstream", remove Bottega's parallel control too, so there is one entry and not two.
 
 ## 2a. The comparison the owner gets for every visible change
 
-The owner judges a merge by looking, so a client lane is not merged until the lead has made this. A list of file names is not a comparison.
+The owner judges a merge by looking, so a client lane is not merged until the lead has made this. A list of file names is not a comparison. The comparison also decides the landing: a lane whose pairs show no visible change, or only small changes as `UPSTREAM.md` defines them, lands by the landing conditions there. Its pairs go into the weekly report.
 
 1. The lane stays unmerged. "Before" is the sync worktree at the lane's base; "after" is the lane. Run both dev servers at the same time (`pnpm exec vp run dev --no-seed`; each worktree has its own ports and its own `.bottega`).
 2. Same data in both: stop both servers and copy `<sync worktree>/.bottega/userdata` into the lane's `.bottega/` before starting them. Never use `~/.bottega`. Make threads without a paid model: `node apps/server/src/bin.ts thread start --base-dir .bottega --provider devReplay --model showcase <path inside the project> "go"`. A list that must overflow (for example "Show more" after six) needs that many threads.
@@ -81,12 +84,12 @@ To run surfaces in parallel, the lead runs one `run` per lane worktree from its 
 | `review`  | Its subject starts with `feat`, or its row waits under "Features that wait for a product decision". | The owner, on the review page of section 2c. |
 | `settled` | A row in `UPSTREAM.md` already says why it is out (refused, does not apply, parts left out).        | Nobody, until its reason is gone.            |
 
-1. **`auto` goes to one foreground subagent.** The lead makes the lane worktree and installs. The subagent runs `node scripts/bottega-sync-clients.ts run --worktree <lane>`, the gate of section 2 step 3 and the catalog step of step 4, commits, and does not push. The lead reads the diff and lands it as a fast-forward. The trial is one commit against `HEAD`: a commit that applies alone can still need the commit before it, so the gate decides, not the clean apply (`f822f02f66` applied cleanly and missed the code it builds on).
-2. **`hand` goes out as prompts, one for each file family.** A prompt names its commits by id in upstream order, the commits that are out of its scope, the rules (section 2 step 7, sections 3 and 4), the checks, the comparison of section 2a, the record in `UPSTREAM.md`, and delivery as a pull request, never a push to `main`. Before you write it:
+1. **`auto` goes to one foreground subagent.** The lead makes the lane worktree and installs. The subagent runs `node scripts/bottega-sync-clients.ts run --worktree <lane>`, the gate of section 2 step 3 and the catalog step of step 4, commits, and does not push. The lead reads the diff, opens a pull request, and merges it with a merge commit when the landing conditions of `UPSTREAM.md` hold. The trial is one commit against `HEAD`: a commit that applies alone can still need the commit before it, so the gate decides, not the clean apply (`f822f02f66` applied cleanly and missed the code it builds on).
+2. **`hand` goes out as prompts, one for each file family.** A prompt names its commits by id in upstream order, the commits that are out of its scope, the rules (section 2 step 7, sections 3 and 4), the checks, the comparison of section 2a, the record in `UPSTREAM.md`, and delivery as a pull request, never a push to `main`. The agent that made the pull request merges it, with a merge commit, when the landing conditions of `UPSTREAM.md` hold. Before you write it:
    - Close the set. For the files its commits change, list the other upstream commits that are still out (`git log <baseline>..<sync point> -- <file>`, minus the picked ones). An earlier one is a prerequisite: put it in the prompt or name it as the blocker.
    - Commits that need each other's code are one group in one prompt: upstream order, in segments that each pass the gate, and a segment that fails is reverted so that a whole prefix is delivered. The draft-workspace chain was nine commits that no single pick could bring in.
    - Two prompts whose commits change the same files run one after the other. Tell the owner which one waits for which.
-3. **`review` goes to the owner, not into a branch.** The tool only knows the `feat` prefix. A `fix` that adds a control or changes what a screen shows is `review` too; the hand pass holds it (section 2 step 7.2) and it joins the page. Two of the eight changes on the first page were `fix` commits upstream. A `feat` that is only a development tool is not for the owner: give it a row under "Does not apply to Bottega".
+3. **`review` goes to the owner, not into a branch.** The tool only knows the `feat` prefix. A `fix` that adds or changes a control on a screen that exists is a small visible change: the hand pass picks it into Bottega's design (section 2 step 7.2) and the weekly report lists it. A `fix` that brings a new screen or flow, or that changes onboarding, sign-in and accounts, permissions and consent, or what leaves the machine, is `review` too: the hand pass holds it and it joins the page. Two of the eight changes on the first page were `fix` commits upstream. A `feat` that is only a development tool is not for the owner: give it a row under "Does not apply to Bottega".
 4. **`settled` rows are read again when a round ends.** A row whose reason names a commit that is in now is `hand` again (`b4a5a4927f` after `e6ae5810a3`).
 
 ## 2c. The review page: what the owner decides by looking
@@ -113,7 +116,8 @@ Is it a client file Bottega never changed?
 └── Yes → take upstream's hunks. If they need code Bottega lacks, convert by hand; do not import that code.
 Is it a client file Bottega redesigned?
 ├── The commit fixes behaviour → put the fix into Bottega's layout. Layout, texts and controls stay Bottega's.
-└── The commit changes the look or adds UI → leave that part out, record it under "Parts left out".
+├── The commit adds or changes a control → `UPSTREAM.md` ("Visible changes") decides: a small change comes in, drawn in Bottega's design; a change that waits is left out and recorded.
+└── The commit only restyles the surface → leave that part out, record it under "Parts left out".
 Is it a permission, consent, or secret fix?
 └── The server guard and the upstream client path must be intact end to end. If you cannot show that in the code, stop and ask.
 ```
@@ -137,5 +141,7 @@ Upstream commits that touch `oxlint-plugin-t3code/` are picked with `git -c merg
 - **Hidden stays hidden.** New entry points to a hidden feature go behind its id in `packages/shared/src/bottegaFeatures.ts`.
 
 ## 5. What to tell the owner at the end
+
+The daily run tells the owner what landed, with the numbers of `status`, and why it stopped if it did. The weekly run writes the weekly report that `UPSTREAM.md` describes. Both draw on the following.
 
 Numbers from `status`, `surface` and `triage` (how many are `auto`, `hand`, `review`, `settled`, and who has each class now); the review page when a change waits for a decision; what was refused, skipped, reverted or left out and why; every user-visible change (consent asks, onboarding steps, new settings); what was verified and what was not (Linux CI, end-to-end tests, mobile).
