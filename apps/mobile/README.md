@@ -11,7 +11,7 @@
 The [thread feed](./src/lib/threadActivity.ts) groups completed compactions with turn details and keeps standalone compaction results visible. Its work log uses muted labels and regular weight for standalone thought headings.
 The [model switch row](./src/features/threads/thread-handoff-row.tsx) displays a provider icon beside each label in the [context divider](./src/features/threads/thread-context-divider.tsx).
 
-The [mobile workspace](./src/features/apps/workspace/README.md) shares thread-list, composer, and inspector
+The [mobile workspace](./src/features/apps/workspace/) shares thread-list, composer, and inspector
 styles across Android and iOS. Wide windows show the thread list beside the conversation.
 [Workspace navigation](./src/features/layout/workspace/workspace-tab-navigation.ts) opens Environments
 beside the Settings list when the window has room for both.
