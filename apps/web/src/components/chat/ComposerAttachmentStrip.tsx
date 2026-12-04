@@ -821,6 +821,7 @@ export function ComposerAttachButton({
     readonly prompt: string;
     readonly allowFiles: boolean;
     readonly onSketch?: (() => void) | undefined;
+    readonly onMention?: (() => void) | undefined;
     readonly select: (skill: ComposerContextReference) => void;
   };
 }) {
@@ -832,6 +833,7 @@ export function ComposerAttachButton({
       <ComposerSkillMenu
         prompt={skills.prompt}
         onSketch={skills.onSketch}
+        onMention={skills.onMention}
         onAttach={skills.allowFiles ? openFilePicker : undefined}
         onPickFolder={skills.allowFiles ? onPickFolder : undefined}
         onSelect={skills.select}

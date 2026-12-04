@@ -154,8 +154,9 @@ import {
   ComposerNoticeStrips,
   ComposerQuestionFrame,
 } from "~/bottega/composer/ComposerNoticeStrips";
-// bottega: Slash menu categories narrow keyboard navigation.
-import { useComposerSlashCategory } from "~/bottega/composer/slashMenu/useComposerSlashCategory";
+// bottega: Dual-trigger (@ and /) drill-down menu and local recents.
+import type { ComposerTriggerMenuEntry } from "@t3tools/client-runtime/bottega/composer-trigger-menu";
+import { useComposerTriggerMenu } from "~/bottega/composer/triggerMenu/useComposerTriggerMenu";
 import {
   attachmentsToReleaseOnUploadCapabilityLoss,
   classifyComposerAttachmentFile,
@@ -1224,6 +1225,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const composerSelectLockRef = useRef(false);
   const composerMenuItemsRef = useRef<ComposerCommandItem[]>([]);
   const activeComposerMenuItemRef = useRef<ComposerCommandItem | null>(null);
+  // bottega: Tracks both item rows and category folder rows for keyboard navigation.
+  const composerMenuEntriesRef = useRef<
+    ReadonlyArray<ComposerTriggerMenuEntry<ComposerCommandItem>>
+  >([]);
+  const activeComposerMenuEntryRef = useRef<ComposerTriggerMenuEntry<ComposerCommandItem> | null>(
+    null,
+  );
   const attachInputRef = useRef<HTMLInputElement>(null);
   const composerBlurFrameRef = useRef<number | null>(null);
   const mobileComposerExpandFrameRef = useRef<number | null>(null);
@@ -1348,25 +1356,37 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     modelMentions: { instanceEntries: providerInstanceEntries, modelOptionsByInstance },
   });
 
-  // bottega: The slash menu shows one category at a time, and Tab moves between them.
-  const slashCategory = useComposerSlashCategory(composerTrigger, composerQueryMenuItems);
-  const composerMenuItems = slashCategory.items;
+  // bottega: Unified @ and / trigger menu with local recents and in-place category drill-down.
+  const triggerMenuScopeKey = activeProjectId ?? gitCwd ?? environmentId;
+  const triggerMenu = useComposerTriggerMenu({
+    trigger: composerTrigger,
+    items: composerQueryMenuItems,
+    scopeKey: triggerMenuScopeKey,
+  });
+  const composerMenuEntries = triggerMenu.entries;
+  const composerMenuItems = composerMenuEntries.flatMap((entry) =>
+    entry.kind === "item" ? [entry.item] : [],
+  );
 
   const composerMenuOpen = Boolean(composerTrigger);
   const composerMenuSearchKey = composerTrigger
-    ? `${composerSuggestionListId}:${composerTrigger.kind}:${composerTrigger.query.trim().toLowerCase()}:${slashCategory.view?.category ?? ""}`
+    ? `${composerSuggestionListId}:${composerTrigger.kind}:${composerTrigger.query.trim().toLowerCase()}:${triggerMenu.view?.viewKind ?? ""}:${triggerMenu.view?.drilledCategory ?? ""}`
     : null;
   const activeComposerMenuItemId = resolveComposerMenuActiveItemId({
-    items: composerMenuItems,
+    items: composerMenuEntries,
     highlightedItemId: composerHighlightedItemId,
     currentSearchKey: composerMenuSearchKey,
     highlightedSearchKey: composerHighlightedSearchKey,
   });
+  const activeComposerMenuEntry =
+    composerMenuEntries.find((entry) => entry.id === activeComposerMenuItemId) ?? null;
   const activeComposerMenuItem =
-    composerMenuItems.find((item) => item.id === activeComposerMenuItemId) ?? null;
+    activeComposerMenuEntry?.kind === "item" ? activeComposerMenuEntry.item : null;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes committed composer menu state to refs read by editor key handlers
   useLayoutEffect(() => {
+    composerMenuEntriesRef.current = composerMenuEntries;
+    activeComposerMenuEntryRef.current = activeComposerMenuEntry;
     composerMenuItemsRef.current = composerMenuItems;
     activeComposerMenuItemRef.current = activeComposerMenuItem;
   });
@@ -1380,7 +1400,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     ? "steer"
     : settings.followUpBehavior;
   const composerSuggestionsVisible = composerMenuOpen;
-  const composerSuggestionListVisible = composerSuggestionsVisible && composerMenuItems.length > 0;
+  const composerSuggestionListVisible =
+    composerSuggestionsVisible && composerMenuEntries.length > 0;
   const activePendingUserInput = pendingUserInputs[0] ?? null;
   const isChoiceOnlyPendingQuestion =
     activePendingProgress?.activeQuestion?.allowCustomAnswer === false;
@@ -2234,6 +2255,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         else sketch.create();
       }
       setComposerHighlightedItemId(null);
+      triggerMenu.recordSelection(item);
       return;
     }
     if (item.type === "path") {
@@ -2249,6 +2271,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       });
       if (applied) {
         setComposerHighlightedItemId(null);
+        // bottega: Record local MRU for @ recents.
+        triggerMenu.recordSelection(item);
       }
       return;
     }
@@ -2260,6 +2284,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         });
         if (applied) {
           setComposerHighlightedItemId(null);
+          // bottega: Record local MRU for / recents.
+          triggerMenu.recordSelection(item);
           setIsComposerModelPickerOpen(true);
         }
         return;
@@ -2270,6 +2296,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         });
         if (applied) {
           setComposerHighlightedItemId(null);
+          // bottega: Record local MRU for / recents.
+          triggerMenu.recordSelection(item);
           props.onFreshSession?.();
         }
         return;
@@ -2282,7 +2310,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           `/${item.command} `,
           { expectedText: snapshot.value.slice(trigger.rangeStart, trigger.rangeEnd) },
         );
-        if (applied) setComposerHighlightedItemId(null);
+        if (applied) {
+          setComposerHighlightedItemId(null);
+          // bottega: Record local MRU for / recents.
+          triggerMenu.recordSelection(item);
+        }
         return;
       }
       return;
@@ -2295,6 +2327,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         });
         if (applied) {
           setComposerHighlightedItemId(null);
+          // bottega: Record local MRU for / recents.
+          triggerMenu.recordSelection(item);
           onUsageLimitsCommand();
         }
         return;
@@ -2310,6 +2344,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       });
       if (applied) {
         setComposerHighlightedItemId(null);
+        // bottega: Record local MRU for / recents.
+        triggerMenu.recordSelection(item);
       }
       return;
     }
@@ -2325,6 +2361,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       });
       if (applied) {
         setComposerHighlightedItemId(null);
+        // bottega: Record local MRU for @ recents.
+        triggerMenu.recordSelection(item);
       }
       return;
     }
@@ -2374,6 +2412,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           appendReference: false,
         });
         setComposerHighlightedItemId(null);
+        // bottega: Record local MRU for @ recents.
+        triggerMenu.recordSelection(item);
       }
       return;
     }
@@ -2390,6 +2430,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       });
       if (applied) {
         setComposerHighlightedItemId(null);
+        // bottega: Record local MRU for @ recents.
+        triggerMenu.recordSelection(item);
       }
       return;
     }
@@ -2410,6 +2452,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           appendReference: false,
         });
         setComposerHighlightedItemId(null);
+        // bottega: Record local MRU for @ recents.
+        triggerMenu.recordSelection(item);
       }
       return;
     }
@@ -2422,19 +2466,58 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   };
   const onComposerMenuItemHighlightedStable = useStableCallback(onComposerMenuItemHighlighted);
 
+  // bottega: Navigate across both recent items and category folder rows.
   const nudgeComposerMenuHighlight = (key: "ArrowDown" | "ArrowUp") => {
-    if (composerMenuItems.length === 0) return;
-    const highlightedIndex = composerMenuItems.findIndex(
-      (item) => item.id === activeComposerMenuItemId,
+    if (composerMenuEntries.length === 0) return;
+    const highlightedIndex = composerMenuEntries.findIndex(
+      (entry) => entry.id === activeComposerMenuItemId,
     );
     const normalizedIndex = highlightedIndex >= 0 ? highlightedIndex : key === "ArrowDown" ? -1 : 0;
     const offset = key === "ArrowDown" ? 1 : -1;
     const nextIndex =
-      (normalizedIndex + offset + composerMenuItems.length) % composerMenuItems.length;
-    const nextItem = composerMenuItems[nextIndex];
-    setComposerHighlightedItemId(nextItem?.id ?? null);
+      (normalizedIndex + offset + composerMenuEntries.length) % composerMenuEntries.length;
+    const nextEntry = composerMenuEntries[nextIndex];
+    setComposerHighlightedItemId(nextEntry?.id ?? null);
     setComposerHighlightedSearchKey(composerMenuSearchKey);
   };
+
+  // bottega: Drill into a highlighted category row and restore highlight on the folder row when stepping back.
+  const drillComposerMenuCategory = () => {
+    const activeEntry = activeComposerMenuEntryRef.current;
+    if (activeEntry?.kind !== "category") return false;
+    if (!triggerMenu.drillIn(activeEntry.categoryId)) return false;
+    setComposerHighlightedItemId(null);
+    setComposerHighlightedSearchKey(null);
+    return true;
+  };
+
+  const stepBackComposerMenuCategory = () => {
+    const result = triggerMenu.stepBack();
+    if (!result.exited) return false;
+    const rootSearchKey =
+      composerTrigger && composerTrigger.query.trim() === ""
+        ? `${composerSuggestionListId}:${composerTrigger.kind}::root:`
+        : null;
+    setComposerHighlightedItemId(rootSearchKey ? result.focusEntryId : null);
+    setComposerHighlightedSearchKey(rootSearchKey);
+    return true;
+  };
+  const stepBackComposerMenuCategoryStable = useStableCallback(stepBackComposerMenuCategory);
+
+  const openMentionTrigger = () => {
+    const { snapshot, trigger } = resolveActiveComposerTrigger();
+    if (trigger?.kind === "path") {
+      scheduleComposerFocus();
+      return;
+    }
+    const before = snapshot.value.slice(0, snapshot.expandedCursor);
+    const needsSpace = before.length > 0 && !/\s$/.test(before);
+    const insertion = needsSpace ? " @" : "@";
+    applyPromptReplacement(snapshot.expandedCursor, snapshot.expandedCursor, insertion, {
+      expectedText: "",
+    });
+  };
+  const openMentionTriggerStable = useStableCallback(openMentionTrigger);
 
   const blurMobileComposerAfterSend = () => {
     if (!isSoftwareKeyboardOpen) return;
@@ -2813,7 +2896,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       setComposerHighlightedItemId,
       dismissComposerTrigger,
       nudgeComposerMenuHighlight,
-      stepSlashCategory: slashCategory.step,
+      drillComposerMenuCategory,
+      stepBackComposerMenuCategory,
+      hasComposerMenuEntries: () => composerMenuEntriesRef.current.length > 0,
       onSelectComposerItem,
       resolveActiveComposerTrigger,
       readComposerSnapshot,
@@ -3984,6 +4069,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 prompt,
                 allowFiles: showComposerAttachAction,
                 onSketch: sketchEnabled ? sketch.create : undefined,
+                onMention: openMentionTriggerStable,
                 select: (skill) => {
                   insertAttachmentReferences([skill]);
                 },
@@ -4249,7 +4335,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               )}
 
               <div role="status" aria-atomic="true" className="sr-only">
-                {composerSuggestionsVisible && composerMenuItems.length === 0
+                {composerSuggestionsVisible &&
+                triggerMenu.view === null &&
+                composerQueryMenuItems.length === 0
                   ? isComposerMenuLoading
                     ? composerTriggerKind === "pull-request"
                       ? gt`Finding pull request...`
@@ -4269,13 +4357,15 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   resolvedTheme={resolvedTheme}
                   isLoading={isComposerMenuLoading}
                   triggerKind={composerTriggerKind}
-                  slashMenu={slashCategory.view}
-                  onSelectSlashCategory={slashCategory.select}
-                  slashSheet={slashCategory.sheet}
-                  onCloseSlashSheet={slashCategory.closeSheet}
+                  triggerQuery={composerTrigger?.query ?? ""}
+                  triggerMenu={triggerMenu.view}
+                  onDrillCategory={triggerMenu.drillIn}
+                  onStepBackCategory={stepBackComposerMenuCategoryStable}
+                  triggerSheet={triggerMenu.sheet}
+                  onCloseTriggerSheet={triggerMenu.closeSheet}
                   providerName={composerSlashProviderName(selectedProviderStatus)}
                   emptyStateText={composerMenuEmptyState}
-                  activeItemId={activeComposerMenuItem?.id ?? null}
+                  activeItemId={activeComposerMenuEntry?.id ?? null}
                   onHighlightedItemChange={onComposerMenuItemHighlightedStable}
                   onSelect={onSelectComposerItemStable}
                 />
@@ -4322,10 +4412,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     }
                     suggestionListId={composerSuggestionListId}
                     activeSuggestionId={
-                      composerSuggestionListVisible && activeComposerMenuItem
+                      composerSuggestionListVisible && activeComposerMenuEntry
                         ? composerSuggestionOptionId(
                             composerSuggestionListId,
-                            activeComposerMenuItem.id,
+                            activeComposerMenuEntry.id,
                           )
                         : undefined
                     }

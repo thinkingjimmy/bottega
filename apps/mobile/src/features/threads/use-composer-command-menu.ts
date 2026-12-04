@@ -5,8 +5,15 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { threadPullRequestKeyOf } from "@t3tools/client-runtime/thread-pull-requests";
-// bottega: Native slash actions share the first-party command catalog.
+// bottega: Native slash actions and bare-@ browsing share the unified trigger menu runtime.
 import { buildComposerSlashActions } from "@t3tools/client-runtime/bottega/composer-slash-menu";
+import {
+  browseComposerEnvironmentItems,
+  browseComposerProjectItems,
+  browseComposerThreadItems,
+  isBtwSlashAliasQuery,
+} from "@t3tools/client-runtime/bottega/composer-trigger-menu";
+import { recordMobileComposerTriggerMru } from "./slashMenu/composerTriggerMru";
 import * as Dialog from "../../components/ui/Dialog";
 import type {
   EnvironmentId,
@@ -155,20 +162,15 @@ export function buildComposerSlashCommandItems(
   // Providers expand commands only at the start of a message. T3 commands
   // change local state and do not have this restriction, except `/clear`.
   if (!input.atMessageStart) return items;
-  if (input.offersSideChat) {
-    for (const [command, description] of [
-      ["side", resolve(msg("Ask a side question in a new side chat"))],
-      ["btw", resolve(msg("Same as /side"))],
-    ] as const) {
-      if (!command.includes(query)) continue;
-      items.push({
-        id: `cmd:${command}`,
-        type: "slash-command",
-        command,
-        label: `/${command}`,
-        description,
-      });
-    }
+  // bottega: Keep /btw as a silent alias matching /side without rendering a duplicate row.
+  if (input.offersSideChat && ("side".includes(query) || isBtwSlashAliasQuery(query))) {
+    items.push({
+      id: "cmd:side",
+      type: "slash-command",
+      command: "side",
+      label: "/side",
+      description: resolve(msg("Ask a side question in a new side chat")),
+    });
   }
   if (input.offersFreshSession && "clear".includes(query)) {
     items.push({
@@ -221,22 +223,30 @@ export function buildComposerModelItems(
       )
       .map((provider) => provider.instanceId),
   );
-  return rankComposerModelMentions(
-    modelOptions.filter(
-      (option) =>
-        readyProviderIds.has(option.selection.instanceId) &&
-        !option.isUnavailable &&
-        !option.isHidden &&
-        !option.isLegacy,
-    ),
-    query,
-    (option) => ({
-      name: option.label,
-      ...(option.subtitle ? { subProvider: option.subtitle } : {}),
-      driverKind: option.providerDriver,
-      providerDisplayName: option.providerLabel,
-    }),
-  ).map((option) => ({
+  const readyVisibleOptions = modelOptions.filter(
+    (option) =>
+      readyProviderIds.has(option.selection.instanceId) &&
+      !option.isUnavailable &&
+      !option.isHidden &&
+      !option.isLegacy,
+  );
+  // bottega: Bare `@` browses ready visible models so `@` → Models is populated before typing.
+  const orderedOptions =
+    query.trim().length === 0
+      ? [...readyVisibleOptions]
+          .sort(
+            (left, right) =>
+              left.providerLabel.localeCompare(right.providerLabel) ||
+              left.label.localeCompare(right.label),
+          )
+          .slice(0, 24)
+      : rankComposerModelMentions(readyVisibleOptions, query, (option) => ({
+          name: option.label,
+          ...(option.subtitle ? { subProvider: option.subtitle } : {}),
+          driverKind: option.providerDriver,
+          providerDisplayName: option.providerLabel,
+        }));
+  return orderedOptions.map((option) => ({
     id: `model:${option.key}`,
     type: "model",
     option,
@@ -244,6 +254,81 @@ export function buildComposerModelItems(
     description: option.subtitle
       ? `${option.providerLabel} · ${option.subtitle}`
       : option.providerLabel,
+  }));
+}
+
+// bottega: Share skill search between `@` mentions and silent `$` compatibility.
+function buildComposerSkillItems(
+  skills: ReadonlyArray<ServerProvider["skills"][number]>,
+  query: string,
+): ComposerCommandItem[] {
+  const enabledSkills = dedupeProviderSkillsByName(skills.filter(isProviderSkillUserInvocable));
+  const normalizedQuery = normalizeSearchQuery(query, {
+    trimLeadingPattern: /^\p{Sc}+/u,
+  });
+
+  if (!normalizedQuery) {
+    return enabledSkills.slice(0, 20).map((skill) => ({
+      id: `skill:${skill.name}`,
+      type: "skill" as const,
+      skill,
+      label: skill.displayName ?? skill.name,
+      description: skill.shortDescription ?? skill.description ?? "",
+    }));
+  }
+
+  const ranked: Array<{
+    item: (typeof enabledSkills)[number];
+    score: number;
+    tieBreaker: string;
+  }> = [];
+  for (const skill of enabledSkills) {
+    const displayLabel = (skill.displayName ?? skill.name).toLowerCase();
+    const directScore = scoreSlashSkillQuery(skill, normalizedQuery);
+    const fuzzyScores =
+      directScore !== null
+        ? [directScore]
+        : [
+            scoreQueryMatch({
+              value: skill.name.toLowerCase(),
+              query: normalizedQuery,
+              exactBase: 0,
+              prefixBase: 2,
+              boundaryBase: 4,
+              includesBase: 6,
+              fuzzyBase: 100,
+              boundaryMarkers: ["-", "_", "/"],
+            }),
+            scoreQueryMatch({
+              value: displayLabel,
+              query: normalizedQuery,
+              exactBase: 1,
+              prefixBase: 3,
+              boundaryBase: 5,
+              includesBase: 7,
+              fuzzyBase: 110,
+            }),
+          ].filter((score): score is number => score !== null);
+
+    if (fuzzyScores.length > 0) {
+      insertRankedSearchResult(
+        ranked,
+        {
+          item: skill,
+          score: Math.min(...fuzzyScores),
+          tieBreaker: `${displayLabel}\u0000${skill.name}`,
+        },
+        20,
+      );
+    }
+  }
+
+  return ranked.map(({ item: skill }) => ({
+    id: `skill:${skill.name}`,
+    type: "skill" as const,
+    skill,
+    label: skill.displayName ?? skill.name,
+    description: skill.shortDescription ?? skill.description ?? "",
   }));
 }
 
@@ -448,20 +533,7 @@ export function useComposerCommandMenu({
         messages,
       );
 
-      const skillItems = visibleSkills
-        .flatMap((skill) => {
-          const score = scoreSlashSkillQuery(skill, q);
-          return score === null ? [] : [{ skill, score }];
-        })
-        .sort((left, right) => left.score - right.score)
-        .map(({ skill }) => ({
-          id: `skill:${skill.name}`,
-          type: "skill" as const,
-          skill,
-          label: `/skill:${skill.name}`,
-          description: skill.shortDescription ?? skill.description ?? "",
-        }));
-
+      // bottega: Skills live under `@` → Skills so `/` stays focused on actions and commands.
       const actionItems = slashActions
         ? buildComposerSlashActions(
             {
@@ -473,125 +545,67 @@ export function useComposerCommandMenu({
             messages,
           ).filter((item) => item.command.includes(q) || item.description.toLowerCase().includes(q))
         : [];
-      return [...actionItems, ...commandItems, ...skillItems];
+      return [...actionItems, ...commandItems];
     }
 
     if (trigger.kind === "skill") {
-      const enabledSkills = dedupeProviderSkillsByName(skills.filter(isProviderSkillUserInvocable));
-      const normalizedQuery = normalizeSearchQuery(trigger.query, {
-        trimLeadingPattern: /^\p{Sc}+/u,
-      });
-
-      if (!normalizedQuery) {
-        return enabledSkills.slice(0, 20).map((skill) => ({
-          id: `skill:${skill.name}`,
-          type: "skill" as const,
-          skill,
-          label: skill.displayName ?? skill.name,
-          description: skill.shortDescription ?? skill.description ?? "",
-        }));
-      }
-
-      const ranked: Array<{
-        item: (typeof enabledSkills)[number];
-        score: number;
-        tieBreaker: string;
-      }> = [];
-      for (const skill of enabledSkills) {
-        const displayLabel = (skill.displayName ?? skill.name).toLowerCase();
-        const scores = [
-          scoreQueryMatch({
-            value: skill.name.toLowerCase(),
-            query: normalizedQuery,
-            exactBase: 0,
-            prefixBase: 2,
-            boundaryBase: 4,
-            includesBase: 6,
-            fuzzyBase: 100,
-            boundaryMarkers: ["-", "_", "/"],
-          }),
-          scoreQueryMatch({
-            value: displayLabel,
-            query: normalizedQuery,
-            exactBase: 1,
-            prefixBase: 3,
-            boundaryBase: 5,
-            includesBase: 7,
-            fuzzyBase: 110,
-          }),
-          scoreQueryMatch({
-            value: skill.shortDescription?.toLowerCase() ?? "",
-            query: normalizedQuery,
-            exactBase: 20,
-            prefixBase: 22,
-            boundaryBase: 24,
-            includesBase: 26,
-          }),
-          scoreQueryMatch({
-            value: skill.description?.toLowerCase() ?? "",
-            query: normalizedQuery,
-            exactBase: 30,
-            prefixBase: 32,
-            boundaryBase: 34,
-            includesBase: 36,
-          }),
-        ].filter((score): score is number => score !== null);
-
-        if (scores.length > 0) {
-          insertRankedSearchResult(
-            ranked,
-            {
-              item: skill,
-              score: Math.min(...scores),
-              tieBreaker: `${displayLabel}\u0000${skill.name}`,
-            },
-            20,
-          );
-        }
-      }
-
-      return ranked.map(({ item: skill }) => ({
-        id: `skill:${skill.name}`,
-        type: "skill" as const,
-        skill,
-        label: skill.displayName ?? skill.name,
-        description: skill.shortDescription ?? skill.description ?? "",
-      }));
+      return buildComposerSkillItems(skills, trigger.query);
     }
 
     if (trigger.kind === "path") {
+      // bottega: Bare `@` populates browse lists for threads, skills, models, machines, and projects.
+      const isBrowse = trigger.query.trim().length === 0;
       const threadItems = environmentId
-        ? matchComposerThreadItems(
-            {
-              shells: threadShells,
-              environmentId,
-              linkedEnvironments,
-              excludeThreadId: currentThreadId,
-              query: trigger.query,
-              now,
-            },
-            messages,
-          )
+        ? isBrowse
+          ? browseComposerThreadItems(
+              {
+                shells: threadShells,
+                environmentId,
+                linkedEnvironments,
+                excludeThreadId: currentThreadId,
+              },
+              messages,
+            )
+          : matchComposerThreadItems(
+              {
+                shells: threadShells,
+                environmentId,
+                linkedEnvironments,
+                excludeThreadId: currentThreadId,
+                query: trigger.query,
+                now,
+              },
+              messages,
+            )
         : [];
       const environmentItems = environmentId
-        ? matchComposerEnvironmentItems(
-            { environments, linkedEnvironments, environmentId, query: trigger.query },
-            messages,
-          )
+        ? isBrowse
+          ? browseComposerEnvironmentItems(
+              { environments, linkedEnvironments, environmentId },
+              messages,
+            )
+          : matchComposerEnvironmentItems(
+              { environments, linkedEnvironments, environmentId, query: trigger.query },
+              messages,
+            )
         : [];
       const modelItems =
         modelOptions && modelProviders
           ? buildComposerModelItems(modelOptions, trigger.query, modelProviders)
           : [];
+      const skillItems = buildComposerSkillItems(skills, trigger.query);
+      const projectItems = environmentId
+        ? (isBrowse
+            ? browseComposerProjectItems({ projects, environmentId })
+            : matchComposerProjectItems({ projects, environmentId, query: trigger.query })
+          ).map((item) => ({ ...item, kind: "directory" as const }))
+        : [];
       return [
         ...threadItems,
         ...environmentItems,
         ...modelItems,
-        ...(environmentId
-          ? matchComposerProjectItems({ projects, environmentId, query: trigger.query }).map(
-              (item) => ({ ...item, kind: "directory" as const }),
-            )
-          : []),
+        ...skillItems,
+        ...projectItems,
         ...pathSearch.entries.map((entry) => {
           const parts = entry.path.normalize("NFC").split("/");
           return {
@@ -608,6 +622,22 @@ export function useComposerCommandMenu({
 
     return [];
   })();
+
+  // bottega: Project-scoped key for local `@` recents.
+  const scopeKey =
+    pullRequestProjectId ??
+    slashActions?.project.projectId ??
+    projectCwd ??
+    environmentId ??
+    "global";
+  const recordMruForTrigger = (item: ComposerCommandItem) => {
+    if (!trigger) return;
+    if (trigger.kind === "slash-command") {
+      recordMobileComposerTriggerMru("slash", scopeKey, item.id);
+    } else if (trigger.kind === "path" || trigger.kind === "skill") {
+      recordMobileComposerTriggerMru("mention", scopeKey, item.id);
+    }
+  };
 
   const onSelect = (
     item: ComposerCommandItem,
@@ -641,6 +671,7 @@ export function useComposerCommandMenu({
         });
       }
       setSelection({ start: result.cursor, end: result.cursor });
+      recordMruForTrigger(item);
       return;
     }
     if (item.type === "thread") {
@@ -676,6 +707,7 @@ export function useComposerCommandMenu({
         });
       }
       setSelection({ start: result.cursor, end: result.cursor });
+      recordMruForTrigger(item);
       return;
     }
     if (item.type === "pull-request") {
@@ -737,17 +769,21 @@ export function useComposerCommandMenu({
             selection: { start: trigger.rangeStart, end: trigger.rangeEnd },
           },
         );
+        recordMruForTrigger(item);
       } else if (onAttachmentAction && (action.kind === "attach" || slashActions.canSketch)) {
         clearTriggerThen(() => onAttachmentAction(action.kind));
+        recordMruForTrigger(item);
       }
       return;
     }
     if (item.type === "slash-command" && item.command === "model") {
       clearTriggerThen(onOpenModelPicker);
+      recordMruForTrigger(item);
       return;
     }
     if (item.type === "slash-command" && item.command === "clear" && onFreshSession) {
       clearTriggerThen(onFreshSession);
+      recordMruForTrigger(item);
       return;
     }
     if (
@@ -756,18 +792,21 @@ export function useComposerCommandMenu({
       onUsageLimits
     ) {
       clearTriggerThen(onUsageLimits);
+      recordMruForTrigger(item);
       return;
     }
 
     const result = resolveComposerCommandSelection({ draftMessage, trigger, item });
     setSelection({ start: result.cursor, end: result.cursor });
     onChangeDraftMessage(result.text);
+    recordMruForTrigger(item);
   };
 
   return {
     selection,
     onSelectionChange,
     trigger,
+    scopeKey,
     items,
     skills,
     isLoading:
