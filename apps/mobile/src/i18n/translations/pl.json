@@ -3150,6 +3150,7 @@
   "d6f44d120a640f67": "Untitled animation",
   "ff4de7e6d83a4e9b": "Requested a fix for artboard errors",
   "f8894e2683df8dd7": "Requested an Excel import",
+  "755c6b1e21a98f04": "Poproszono o odświeżenie tabeli",
   "2eeff7454753db0f": "Sent artifact feedback",
   "97017b4059a5c912": [
     [
@@ -12790,6 +12791,7 @@
   "f2c2d92538d121a6": "Niepowodzenie",
   "9a8534c8e2ca9b28": "Ograniczone",
   "52faf41995975ee3": "Gotowe",
+  "3b5b5a99c61ce092": "Obudzony",
   "768276567a03861e": "Dokończ",
   "52bae2226f9ab016": "Usuń",
   "b4ed06cfd051c3f4": "Obudź wątek",
@@ -12877,7 +12879,6 @@
   "b24786c2d168ef2b": "Otwiera wątek. Przesuń w lewo, aby dokończyć lub uśpić.",
   "b457763e63509c34": ["Wybierz, kiedy uśpić ", ["title"]],
   "898d04352debc06e": "Otwiera wątek",
-  "3b5b5a99c61ce092": "Obudzony",
   "a94f4f487f873c7c": "Szkic",
   "79e1c2414afe8ab5": "Wyśle po ponownym połączeniu",
   "b0ee53f27b5d15c8": ["Nowy wątek na ", ["branch"]],

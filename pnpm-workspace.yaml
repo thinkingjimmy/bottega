@@ -291,12 +291,12 @@ patchedDependencies:
   react-native-pdf-jsi@6.1.0: patches/react-native-pdf-jsi@6.1.0.patch
   # The MCP Events extension (SEP-3415) on effect/ai, until Effect ships it.
   effect@4.2.0: patches/effect@4.2.0.patch
-  "@open-artifact/cli@0.17.0": patches/@open-artifact__cli@0.17.0.patch
   # Hermes cannot parse the computed import for optional external codecs. Built-in ZIP codecs still work.
   "@zip.js/zip.js@2.25.0": patches/@zip.js__zip.js@2.25.0.patch
   # Android: a color cache hit no longer deletes and re-adds its entry, which stalled renders of
   # SVG icons on Hermes.
   "@react-native/normalize-colors@0.88.1": patches/@react-native__normalize-colors@0.88.1.patch
+  "@open-artifact/cli@0.20.0": patches/@open-artifact__cli@0.20.0.patch
 
 # Unmet peers fail resolution, so a pin outside a dependency's peer range is
 # caught when the lockfile changes instead of scrolling past as a warning.
@@ -358,7 +358,6 @@ minimumReleaseAgeExclude:
   - "@effect/sql-sqlite-do@4.2.0"
   - "@effect/vitest@4.2.0"
   - effect@4.2.0
-  - "@open-artifact/cli@0.17.0"
   - "@voidzero-dev/vite-plus-core@8.3.8001"
   - "@voidzero-dev/vite-plus-darwin-arm64@1.8.0"
   - "@voidzero-dev/vite-plus-darwin-x64@1.8.0"

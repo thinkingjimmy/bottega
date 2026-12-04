@@ -2531,6 +2531,7 @@
   "d6f44d120a640f67": "Untitled animation",
   "ff4de7e6d83a4e9b": "Requested a fix for artboard errors",
   "f8894e2683df8dd7": "Requested an Excel import",
+  "755c6b1e21a98f04": "Requested a table refresh",
   "2eeff7454753db0f": "Sent artifact feedback",
   "97017b4059a5c912": [
     [
@@ -11582,6 +11583,7 @@
   "f2c2d92538d121a6": "Failed",
   "9a8534c8e2ca9b28": "Limited",
   "52faf41995975ee3": "Done",
+  "3b5b5a99c61ce092": "Woke",
   "768276567a03861e": "Settle",
   "52bae2226f9ab016": "Delete",
   "b4ed06cfd051c3f4": "Wake thread",
@@ -11663,7 +11665,6 @@
   "b24786c2d168ef2b": "Opens the thread. Swipe left for settle and snooze actions.",
   "b457763e63509c34": ["Choose when to snooze ", ["title"]],
   "898d04352debc06e": "Opens the thread",
-  "3b5b5a99c61ce092": "Woke",
   "a94f4f487f873c7c": "Draft",
   "79e1c2414afe8ab5": "Sends on reconnect",
   "b0ee53f27b5d15c8": ["New thread on ", ["branch"]],

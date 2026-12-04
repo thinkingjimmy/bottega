@@ -2568,6 +2568,7 @@
   "d6f44d120a640f67": "Animation utan titel",
   "ff4de7e6d83a4e9b": "Begärde en rättning av fel på ritytorna",
   "f8894e2683df8dd7": "Begärde en Excel-import",
+  "755c6b1e21a98f04": "Begärde en tabelluppdatering",
   "2eeff7454753db0f": "Skickade feedback om artefakten",
   "97017b4059a5c912": [
     [
@@ -11670,6 +11671,7 @@
   "f2c2d92538d121a6": "Misslyckades",
   "9a8534c8e2ca9b28": "Begränsad",
   "52faf41995975ee3": "Klar",
+  "3b5b5a99c61ce092": "Väckt",
   "768276567a03861e": "Markera som klar",
   "52bae2226f9ab016": "Ta bort",
   "b4ed06cfd051c3f4": "Väck tråd",
@@ -11751,7 +11753,6 @@
   "b24786c2d168ef2b": "Öppnar tråden. Svep åt vänster för att markera som klar eller snooza.",
   "b457763e63509c34": ["Välj när ", ["title"], " ska snoozas"],
   "898d04352debc06e": "Öppnar tråden",
-  "3b5b5a99c61ce092": "Väckt",
   "a94f4f487f873c7c": "Utkast",
   "79e1c2414afe8ab5": "Skickas vid återanslutning",
   "b0ee53f27b5d15c8": ["Ny tråd på ", ["branch"]],

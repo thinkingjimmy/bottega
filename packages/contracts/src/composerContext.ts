@@ -448,7 +448,7 @@ export const OpenArtifactFeedbackEntry = Schema.Union([
   }),
   Schema.Struct({
     kind: Schema.Literal("action"),
-    action: Schema.Literals(["design-repair", "sheet-import"]),
+    action: Schema.Literals(["design-repair", "sheet-import", "sheet-refresh"]),
   }),
   Schema.Struct({ kind: Schema.Literal("legacy") }),
 ]);

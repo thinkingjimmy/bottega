@@ -1163,8 +1163,8 @@ T3 已有的 `skill` 类型是对 provider 自己的 skill 的引用，不携带
 
 - 服务端启动时以子进程运行 Open Artifact 的 daemon。数据在当前 Bottega 数据目录下的 `open-artifact/`，默认是 `~/.bottega/open-artifact`。daemon 通过父进程的管道检测退出并释放锁，重启时继续使用同一数据目录。
 - 版本固定在 `<repo>/apps/server/package.json`。
-- `@open-artifact/cli` 使用 Apache-2.0 许可。Bottega 分发它的修改版，补丁在 `<repo>/patches/@open-artifact__cli@0.17.0.patch`。修改的上游文件在开头带有修改声明，许可文本和 NOTICE 收录在 `third-party-licenses.json`。升级这个包时，必须基于新版本的 vendor 文件重新制作补丁，并保留修改声明。
-- daemon 注册八种随包类型。它和各类型服务只监听回环地址。已配对的用户可按权限编辑，并在当前设备保存导出文件。服务端关闭局域网分享、访客会话和云同步。
+- `@open-artifact/cli` 使用 Apache-2.0 许可。Bottega 分发它的修改版，补丁在 `<repo>/patches/@open-artifact__cli@0.20.0.patch`。修改的上游文件在开头带有修改声明，许可文本和 NOTICE 收录在 `third-party-licenses.json`。升级这个包时，必须基于新版本的 vendor 文件重新制作补丁，并保留修改声明。
+- daemon 注册八种随包类型。它和各类型服务只监听回环地址。daemon 通过 `OPEN_ARTIFACT_DOWNLOADS=browser` 让已配对的用户按权限编辑并在当前设备保存导出文件。服务端关闭局域网分享、访客会话、运行时自更新和云同步，并暂不开放未决策的上游新增能力（页面模型采样、页面连接器代理、成员提及、评论指派、Data 连接器分享与共享草稿、Slides 独立窗口放映）。
 
 ### 13.2 适配器
 
@@ -1182,7 +1182,7 @@ T3 已有的 `skill` 类型是对 provider 自己的 skill 的引用，不携带
 
 `host.open` 向受管 daemon 核对制品的 ID、所有者对话和实际类型，再把 ID 和类型保存到卡片。早期卡片可以在重新核对归属后打开。侧边对话的卡片通过 `preview.open` 同时提供卡片所在对话和父面板对话，父面板持有预览，评论回到原对话。
 
-发送反馈和从 Sheets 导入 Excel 需要 `preview:operate` 和 `orchestration:operate`。画面流确认当前卡片、Shell、直接挂载的编辑器、类型服务的回环来源和编辑器 owner 身份。Sheets 在读取上传内容、保存文件和排队前完成权限检查。
+发送反馈、从 Sheets 导入 Excel 以及刷新 Sheets 关联数据表需要 `preview:operate` 和 `orchestration:operate`。画面流确认当前卡片、Shell、直接挂载的编辑器、类型服务的回环来源和编辑器 owner 身份。Sheets 在读取上传内容、保存文件或发起刷新排队前完成权限检查。
 
 daemon 在确认发送前保存回执。主待发送目录不可写时，daemon 使用自己的备用目录。两个目录按对话和提交顺序补发。归档暂停该对话的投递，取消归档后继续。对话接受反馈或已删除时移除回执。重试沿用同一标识。
 
