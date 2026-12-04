@@ -8510,6 +8510,8 @@
     ". Vérifiez le canal de mise à jour dans les Réglages pour terminer le changement."
   ],
   "da7dbb06eb0521bc": "À jour",
+  "1d45e88138b4a837": "Mise à jour prête à être téléchargée",
+  "f44a122983fb1952": "Mise à jour prête à être installée",
   "42d4320e289ee692": [
     "Installer la mise à jour ",
     ["version"],
@@ -12153,6 +12155,8 @@
     ["title"],
     " » a été abandonnée."
   ],
+  "0550e4adbe79adcf": "Impossible de déplacer le message en file d’attente vers le stash",
+  "486d0cee0fb48dda": "Le message est toujours en file d’attente.",
   "4b8bc85206949238": ["Un message peut contenir au plus ", ["max"], " pièces jointes."],
   "e52142cc42fac170": "La modification précédente a été enregistrée. Relisez vos changements plus récents et enregistrez à nouveau.",
   "52174c81d384c1b8": "Impossible d’ouvrir le navigateur",
@@ -21647,7 +21651,6 @@
       }
     ]
   ],
-  "05c953d942199bee": "Mise à jour prête à être téléchargée",
   "bf9b64067962d8fa": "Nouveautés",
   "bfb881c6040ecffa": [
     "Modifications dans ",
@@ -21726,6 +21729,18 @@
     ]
   ],
   "14eb31f3eb6dda11": "Mettre à jour",
+  "c8bac68c57d8335f": [
+    "Serveurs vers",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
+  ],
   "3d9a2f6b9c114039": "Fournisseurs",
   "f4baf8deafbb227d": "Ignorés",
   "f938bb483eb3d189": "redémarre en dernier",
@@ -22357,6 +22372,7 @@
   "4d5b104acfa26dae": "Ouvrir comme fil complet",
   "e9fa2a9e07bc739a": "Ouvrir sur sa propre page",
   "8d190462c2dd9550": "Fermer le panneau",
+  "cfb5a6c51e948b3f": "Ce lien n’indique pas de quelle exécution cela provient.",
   "c39d3d15fe08b066": "Cette exécution ne le mentionne plus.",
   "a7cada74ffde72c4": [
     [
@@ -22566,21 +22582,20 @@
   "faddd2cd3785f761": "Rien n’attend votre réponse.",
   "d7f98b25055ea418": "Rien n’est en cours.",
   "bda714d03cbf0785": "Aucune exécution pour l’instant.",
-  "7d6347e616f3d1dd": "Impossible de charger les exécutions de workflow",
   "e9afc8b777d5ad22": "Cette exécution n’est pas ici",
-  "fe37795066feca8e": "Aucune exécution de workflow pour l’instant",
   "4ac409f8bf70ce6e": "Autres",
+  "f299f44b785e5853": "Exécution du workflow",
+  "7d6347e616f3d1dd": "Impossible de charger les exécutions de workflow",
+  "fe37795066feca8e": "Aucune exécution de workflow pour l’instant",
   "dad7e61158a4075a": "Quelles exécutions",
   "7a14fd27fb7d2023": "Workflow",
   "a6db5719ad269d1a": ["Les ", ["count"], " workflows"],
   "6502b0bb43939849": "Type de question",
   "543a3951db444a35": "Tous les types",
-  "ea6ecfc223bf49a4": "Questions par type",
   "cbffef669b8d6c8f": "Pas encore exécuté.",
   "343254bd9478dcea": "Aucune question de ce type ne vous attend.",
   "63b544ca065ab8d5": "Masquer les éléments ignorés",
   "8ee0c7ef7b01eb58": ["Afficher ", ["count"], " ignorés"],
-  "2400254d362de84d": "Chargement des exécutions de workflow…",
   "cae5c3205c01d062": [
     {
       "t": "span",
@@ -22600,6 +22615,7 @@
       "c": "Retour aux exécutions"
     }
   ],
+  "2400254d362de84d": "Chargement des exécutions de workflow…",
   "783e616cb0476c17": [
     "Un workflow réunit agents, code, planifications et questions qui vous sont posées en une seule exécution qui survit aux redémarrages. Écrivez-en un dans",
     " ",
@@ -22624,6 +22640,7 @@
   "4963c6955bddfb92": "Chargement du fil…",
   "11dd359b78813cb2": "Fil d’Ariane des workflows",
   "d97ec972ecac785e": "Environnement",
+  "aef880ea5764d8c4": "Sélectionnez d’abord une exécution",
   "97c2f81dfd3f97c7": "Les workflows sont désactivés",
   "6b3d4937bd201f1a": "Aucun environnement connecté",
   "1f4cbbe2dbf718ea": "Connectez un environnement pour voir ses exécutions de workflow.",

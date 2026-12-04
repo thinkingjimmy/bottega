@@ -9344,6 +9344,8 @@
     ". Sprawdź tor aktualizacji w Ustawieniach, aby zakończyć przełączanie."
   ],
   "da7dbb06eb0521bc": "Aktualne",
+  "1d45e88138b4a837": "Aktualizacja gotowa do pobrania",
+  "f44a122983fb1952": "Aktualizacja gotowa do instalacji",
   "42d4320e289ee692": [
     "Zainstalować aktualizację ",
     ["version"],
@@ -13088,6 +13090,8 @@
     "” została zachowana w kompozytorze."
   ],
   "93da381284a75ab3": ["Twoja niezapisana edycja w “", ["title"], "” została odrzucona."],
+  "0550e4adbe79adcf": "Nie udało się przenieść wiadomości z kolejki do schowka",
+  "486d0cee0fb48dda": "Wiadomość nadal jest w kolejce.",
   "4b8bc85206949238": ["Wiadomość może mieć co najwyżej ", ["max"], " załączników."],
   "e52142cc42fac170": "Wcześniejsza edycja została zapisana. Przejrzyj nowsze zmiany i zapisz ponownie.",
   "52174c81d384c1b8": "Nie można otworzyć przeglądarki",
@@ -23016,7 +23020,6 @@
       }
     ]
   ],
-  "05c953d942199bee": "Aktualizacja gotowa do pobrania",
   "bf9b64067962d8fa": "Co się zmieniło",
   "bfb881c6040ecffa": [
     "Zmiany w ",
@@ -23113,6 +23116,18 @@
     ]
   ],
   "14eb31f3eb6dda11": "Aktualizuj",
+  "c8bac68c57d8335f": [
+    "Serwery do",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
+  ],
   "3d9a2f6b9c114039": "Dostawcy",
   "f4baf8deafbb227d": "Pominięte",
   "f938bb483eb3d189": "uruchamia się ponownie jako ostatni",
@@ -23771,6 +23786,7 @@
   "4d5b104acfa26dae": "Otwórz jako pełny wątek",
   "e9fa2a9e07bc739a": "Otwórz na osobnej stronie",
   "8d190462c2dd9550": "Zamknij panel",
+  "cfb5a6c51e948b3f": "Ten link nie wskazuje, z którego uruchomienia to pochodzi.",
   "c39d3d15fe08b066": "To uruchomienie już go nie listuje.",
   "a7cada74ffde72c4": [
     [
@@ -23980,21 +23996,20 @@
   "faddd2cd3785f761": "Nic nie czeka na Ciebie.",
   "d7f98b25055ea418": "Nic nie działa.",
   "bda714d03cbf0785": "Nie ma jeszcze uruchomień.",
-  "7d6347e616f3d1dd": "Nie udało się wczytać uruchomień workflowów",
   "e9afc8b777d5ad22": "Tego uruchomienia tu nie ma",
-  "fe37795066feca8e": "Nie ma jeszcze uruchomień workflowów",
   "4ac409f8bf70ce6e": "Inne",
+  "f299f44b785e5853": "Uruchomienie przepływu pracy",
+  "7d6347e616f3d1dd": "Nie udało się wczytać uruchomień workflowów",
+  "fe37795066feca8e": "Nie ma jeszcze uruchomień workflowów",
   "dad7e61158a4075a": "Które uruchomienia",
   "7a14fd27fb7d2023": "Przepływ pracy",
   "a6db5719ad269d1a": ["Wszystkie workflowy (", ["count"], ")"],
   "6502b0bb43939849": "Rodzaj pytania",
   "543a3951db444a35": "Wszystkie rodzaje",
-  "ea6ecfc223bf49a4": "Pytania według rodzaju",
   "cbffef669b8d6c8f": "Jeszcze się nie uruchomiło.",
   "343254bd9478dcea": "Żadne pytania tego rodzaju nie czekają na Ciebie.",
   "63b544ca065ab8d5": "Ukryj pominięte",
   "8ee0c7ef7b01eb58": ["Pokaż ", ["count"], " pominiętych"],
-  "2400254d362de84d": "Wczytywanie uruchomień workflowów…",
   "cae5c3205c01d062": [
     {
       "t": "span",
@@ -24014,6 +24029,7 @@
       "c": "Powrót do uruchomień"
     }
   ],
+  "2400254d362de84d": "Wczytywanie uruchomień workflowów…",
   "783e616cb0476c17": [
     "Workflow wiąże agentów, kod, harmonogramy i pytania do Ciebie w jedno uruchomienie, które przeżywa restarty. Napisz go w",
     " ",
@@ -24038,6 +24054,7 @@
   "4963c6955bddfb92": "Wczytywanie wątku…",
   "11dd359b78813cb2": "Okruszek workflowów",
   "d97ec972ecac785e": "Środowisko",
+  "aef880ea5764d8c4": "Najpierw wybierz uruchomienie",
   "97c2f81dfd3f97c7": "Workflowy są wyłączone",
   "6b3d4937bd201f1a": "Brak połączonego środowiska",
   "1f4cbbe2dbf718ea": "Połącz środowisko, aby zobaczyć jego uruchomienia workflowów.",

@@ -11823,6 +11823,7 @@
   "f2c2d92538d121a6": "Échec",
   "9a8534c8e2ca9b28": "Limité",
   "52faf41995975ee3": "Terminé",
+  "3b5b5a99c61ce092": "Réveillé",
   "768276567a03861e": "Clore",
   "52bae2226f9ab016": "Supprimer",
   "b4ed06cfd051c3f4": "Réveiller le fil",
@@ -11904,7 +11905,6 @@
   "b24786c2d168ef2b": "Ouvre le fil. Balayez vers la gauche pour les actions de clôture et de report.",
   "b457763e63509c34": ["Choisir quand reporter ", ["title"]],
   "898d04352debc06e": "Ouvre le fil",
-  "3b5b5a99c61ce092": "Réveillé",
   "a94f4f487f873c7c": "Brouillon",
   "79e1c2414afe8ab5": "Envoi à la reconnexion",
   "b0ee53f27b5d15c8": ["Nouveau fil sur ", ["branch"]],
@@ -12324,7 +12324,16 @@
   "30337227be32fc13": "Entrée en cache",
   "5867d500a13a9f32": [["share"], " de l’entrée observée"],
   "75c9bfc379dc7215": "Entrée hors cache",
-  "346bfa9458cdec0d": [["tokens"], " écritures en cache"],
+  "0bc681fd24f62161": [
+    [
+      "n",
+      "plural",
+      {
+        "one": [["tokens"], " token écrit en cache"],
+        "other": [["tokens"], " tokens écrits en cache"]
+      }
+    ]
+  ],
   "4d2f2a8680252882": "Sortie",
   "d86785f65e61d31d": ["dont ", ["tokens"], " de raisonnement"],
   "1b5bc8f1067541c6": "Sans prix",

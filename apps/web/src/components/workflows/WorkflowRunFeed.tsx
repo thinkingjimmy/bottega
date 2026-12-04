@@ -237,7 +237,7 @@ export function WorkflowRunFeed({
   readonly shownTab: WorkflowPaneTab | null;
   readonly onSelect: (runId: string | null) => void;
   readonly onOpenThread: (thread: WorkflowThreadTarget) => void;
-  readonly onOpenReference: (reference: WorkflowRunReference) => void;
+  readonly onOpenReference: (reference: WorkflowRunReference, opener: HTMLButtonElement) => void;
 }) {
   const { run } = node;
   const gt = useGT();
@@ -308,7 +308,7 @@ export function WorkflowRunFeed({
         shownTab.kind === reference.kind &&
         shownTab.key === reference.key
       }
-      onOpen={() => onOpenReference(reference)}
+      onOpen={(opener) => onOpenReference(reference, opener)}
     />
   );
   const feed =
