@@ -912,9 +912,9 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
               key={`${composerDraftKey}:${selectedProviderStatus?.instanceId ?? ""}:${composerMenu.trigger.rangeStart}`}
               items={composerMenu.items}
               triggerKind={composerMenu.trigger.kind}
-              browseSlashCommands={
-                composerMenu.trigger.kind === "slash-command" && composerMenu.trigger.query === ""
-              }
+              triggerQuery={composerMenu.trigger.query}
+              atMessageStart={composerMenu.trigger.rangeStart === 0}
+              scopeKey={composerMenu.scopeKey}
               providerName={composerSlashProviderName(selectedProviderStatus)}
               isLoading={composerMenu.isLoading}
               error={composerMenu.error}

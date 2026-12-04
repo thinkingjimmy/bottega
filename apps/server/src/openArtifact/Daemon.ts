@@ -111,6 +111,7 @@ export async function startDaemon(
         OPEN_ARTIFACT_BUILTIN_TYPES: typeRoot,
         OPEN_ARTIFACT_HARNESS_PROFILES: NodePath.join(home, "harnesses"),
         OPEN_ARTIFACT_BROWSER: "off",
+        OPEN_ARTIFACT_DOWNLOADS: "browser",
         ...(packagedPdfWorker ? { OPEN_ARTIFACT_BOTTEGA_ELECTRON_PDF: "1" } : {}),
         ...(browser.version === null
           ? {}

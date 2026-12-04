@@ -41,3 +41,33 @@ export function matchComposerModelItems(input: {
     description: option.subProvider ?? entry.displayName,
   }));
 }
+
+// bottega: Bare `@` lists ready visible models inside its Models category.
+export function browseComposerModelItems(input: {
+  readonly instanceEntries: ReadonlyArray<ProviderInstanceEntry>;
+  readonly modelOptionsByInstance: ReadonlyMap<ProviderInstanceId, ReadonlyArray<ModelEsque>>;
+  readonly limit?: number;
+}): ComposerModelItem[] {
+  const limit = input.limit ?? 20;
+  const items: ComposerModelItem[] = [];
+  for (const entry of input.instanceEntries) {
+    if (!isProviderInstancePickerReady(entry)) continue;
+    for (const option of input.modelOptionsByInstance.get(entry.instanceId) ?? []) {
+      if (option.isLegacy || option.isUnavailable) continue;
+      items.push({
+        id: `model:${entry.instanceId}:${option.slug}`,
+        type: "model",
+        instanceId: entry.instanceId,
+        model: option.slug,
+        driverKind: entry.driverKind,
+        providerDisplayName: entry.displayName,
+        acpRegistryAgentId: entry.acpRegistryAgentId,
+        acpRegistryIconUrl: entry.acpRegistryIconUrl,
+        label: getDisplayModelName(option),
+        description: option.subProvider ?? entry.displayName,
+      });
+      if (items.length >= limit) return items;
+    }
+  }
+  return items;
+}

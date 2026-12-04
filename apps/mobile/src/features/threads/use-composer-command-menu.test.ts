@@ -121,6 +121,27 @@ describe("mobile slash commands", () => {
     expect(build(false)).toEqual(["pcmd:clear"]);
     expect(build(true, false)).toEqual([]);
   });
+
+  it("matches /btw silently to /side without duplicating the row", () => {
+    const bareIds = buildComposerSlashCommandItems({
+      query: "",
+      atMessageStart: true,
+      hasThread: true,
+      offersSideChat: true,
+      selectedProviderStatus: null,
+    }).map((item) => item.id);
+    expect(bareIds).toContain("cmd:side");
+    expect(bareIds).not.toContain("cmd:btw");
+
+    const btwIds = buildComposerSlashCommandItems({
+      query: "btw",
+      atMessageStart: true,
+      hasThread: true,
+      offersSideChat: true,
+      selectedProviderStatus: null,
+    }).map((item) => item.id);
+    expect(btwIds).toEqual(["cmd:side"]);
+  });
 });
 
 describe("mobile model mentions", () => {

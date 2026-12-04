@@ -16,6 +16,10 @@
       "types": "./src/bottega/composerSlashMenu.ts",
       "default": "./src/bottega/composerSlashMenu.ts"
     },
+    "./bottega/composer-trigger-menu": {
+      "types": "./src/bottega/composerTriggerMenu.ts",
+      "default": "./src/bottega/composerTriggerMenu.ts"
+    },
     "./pull-request-diff-fold": {
       "types": "./src/pullRequestDiffFold.ts",
       "default": "./src/pullRequestDiffFold.ts"

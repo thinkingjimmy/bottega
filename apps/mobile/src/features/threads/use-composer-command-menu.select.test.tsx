@@ -54,7 +54,7 @@ it("/model clears only its trigger and opens the model picker", async () => {
   act(() => root.unmount());
 });
 
-it("/ ranks a skill whose name matches exactly above skills that only mention it", async () => {
+it("@ ranks a skill whose name matches exactly above skills that only mention it, and / does not duplicate skills", async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const skill = (name: string, description: string) => ({
     name,
@@ -74,11 +74,23 @@ it("/ ranks a skill whose name matches exactly above skills that only mention it
   } as unknown as NonNullable<
     Parameters<typeof useComposerCommandMenu>[0]["selectedProviderStatus"]
   >;
-  let menu: ReturnType<typeof useComposerCommandMenu> | undefined;
+  let mentionMenu: ReturnType<typeof useComposerCommandMenu> | undefined;
+  let slashMenu: ReturnType<typeof useComposerCommandMenu> | undefined;
   function Probe() {
-    menu = useComposerCommandMenu({
-      draftMessage: "/review",
+    mentionMenu = useComposerCommandMenu({
+      draftMessage: "@review",
       ownerKey: "draft",
+      environmentId: null,
+      projectCwd: null,
+      selectedProviderStatus: provider,
+      hasThread: true,
+      hasCompactableConversation: false,
+      onChangeDraftMessage: vi.fn(),
+      onOpenModelPicker: vi.fn(),
+    });
+    slashMenu = useComposerCommandMenu({
+      draftMessage: "/review",
+      ownerKey: "draft-slash",
       environmentId: null,
       projectCwd: null,
       selectedProviderStatus: provider,
@@ -93,6 +105,7 @@ it("/ ranks a skill whose name matches exactly above skills that only mention it
   const root = createRoot(document.createElement("div"));
   await act(async () => root.render(<Probe />));
 
-  expect(menu?.items[0]?.id).toBe("skill:review");
+  expect(mentionMenu?.items[0]?.id).toBe("skill:review");
+  expect(slashMenu?.items.some((item) => item.type === "skill")).toBe(false);
   act(() => root.unmount());
 });

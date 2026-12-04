@@ -407,7 +407,7 @@ patchedDependencies:
   '@ff-labs/fff-node@0.11.0': 93f62a76399b435a76588b2bef237db0a1e85880c1ac0d0759c416e9cc579252
   '@legendapp/list@3.7.3': c4bf72fc2117c7357839807722ed379370cdd91dffd4edaa6b836236597d83ae
   '@muse-code/sdk@1.4.6': 7b495b607fc5d76b444c7c4d58821e839726a30e6f3c53564f0d59f2d5b42101
-  '@open-artifact/cli@0.17.0': 317c7a04cf7bc4872508c5f172f2aa1fc7543bd84749f2cd04768d52c444f715
+  '@open-artifact/cli@0.20.0': 7dd3f0bab0a7935684710491a2f612aa08ea7a5109bf3e9fd5a9f17a652d8db1
   '@pierre/diffs@1.7.0-beta.4': 0f89a9f7036f16e2391e9d99dab0e5aaa8ef8b31908de98f60d73b49fec50ff7
   '@react-native-menu/menu@2.0.0': 6872ba71b9847c5a0210b1b896923dadc3860faedfe28d9f062bcedfe786ef1d
   '@react-native/normalize-colors@0.88.1': 0c038b393348a4a113ca2e152d982c76f09f0cf5e46b19383c6232032b1e0928
@@ -962,8 +962,8 @@ importers:
         specifier: 1.4.6
         version: 1.4.6(patch_hash=7b495b607fc5d76b444c7c4d58821e839726a30e6f3c53564f0d59f2d5b42101)(@types/node@24.12.4)
       '@open-artifact/cli':
-        specifier: 0.17.0
-        version: 0.17.0(patch_hash=317c7a04cf7bc4872508c5f172f2aa1fc7543bd84749f2cd04768d52c444f715)
+        specifier: 0.20.0
+        version: 0.20.0(patch_hash=7dd3f0bab0a7935684710491a2f612aa08ea7a5109bf3e9fd5a9f17a652d8db1)
       '@t3tools/issue-tracker-jira':
         specifier: workspace:*
         version: link:../../packages/issue-tracker-jira
@@ -5534,8 +5534,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@open-artifact/cli@0.17.0':
-    resolution: {integrity: sha512-mljBo9vOZxnePm9qwABO0uwH3a6ceSs4NBJQTK784Mk7P0RCWH007vuj5tbpjar53aZ17YIbDePrXgo1wdxpQw==}
+  '@open-artifact/cli@0.20.0':
+    resolution: {integrity: sha512-VftHXxaQ6g+G0dAvhXckEWcUY0lzWiTS1j1kIwasd8LRKUWhbjzPzbCwWsWVGdnyZkjBL8CEGTyZcib82VZIiA==}
     engines: {node: '>=22.18'}
     hasBin: true
 
@@ -17282,7 +17282,7 @@ snapshots:
   '@noxcturnal/noxcturnal-win32-x64-msvc@0.1.14':
     optional: true
 
-  '@open-artifact/cli@0.17.0(patch_hash=317c7a04cf7bc4872508c5f172f2aa1fc7543bd84749f2cd04768d52c444f715)': {}
+  '@open-artifact/cli@0.20.0(patch_hash=7dd3f0bab0a7935684710491a2f612aa08ea7a5109bf3e9fd5a9f17a652d8db1)': {}
 
   '@opencode-ai/sdk@1.15.13':
     dependencies:
