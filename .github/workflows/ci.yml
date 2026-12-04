@@ -1,5 +1,5 @@
 # [INPUT]: The locked Bottega workspace, Linux runners, scripts/lib/ci-changes.cjs, scripts/ci-linux-deps.sh, .github/actions/setup-chromium, and the optional CI_RUNS_ON repository variable.
-# [OUTPUT]: Change classification, type, lint, language, privacy, affected workspace test, server test, and acceptance results.
+# [OUTPUT]: Change classification, type, lint, language, privacy, affected workspace test, website build, server test, and acceptance results.
 # [POS]: Runs fast checks for every push and gates test suites by changed packages on pull requests and pushes to main; manual runs execute everything unless base_ref is given, and runs on main finish.
 # [PROTOCOL]: Update this header when making changes.
 
@@ -41,6 +41,7 @@ jobs:
       test_packages: ${{ steps.detect.outputs.test_packages }}
       test_server: ${{ steps.detect.outputs.test_server }}
       acceptance: ${{ steps.detect.outputs.acceptance }}
+      test_website: ${{ steps.detect.outputs.test_website }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         timeout-minutes: 2
@@ -75,6 +76,7 @@ jobs:
           test_packages=true
           test_server=true
           acceptance=true
+          test_website=true
           EOF
             fi
             exit 0
@@ -241,6 +243,34 @@ jobs:
             done
           fi
           pnpm "${filters[@]}" -r --no-bail --workspace-concurrency=2 run test --maxWorkers=2
+
+  # The website is a leaf package: nothing depends on it, so its changes never enter the
+  # product suites. Its own build runs its i18n and SEO audits instead. Same event gate
+  # as the suites: pull requests and main pushes, not branch pushes.
+  website:
+    needs: changes
+    if: needs.changes.outputs.test_website == 'true' && (github.event_name != 'push' || github.ref == 'refs/heads/main')
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          sparse-checkout: |
+            /*
+            !/.repos/
+            !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
+          sparse-checkout-cone-mode: false
+      - uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
+        timeout-minutes: 3
+        with:
+          node-version-file: package.json
+          cache: false
+          run-install: false
+      - name: Install dependencies
+        timeout-minutes: 5
+        run: vp install --frozen-lockfile --ignore-scripts --filter 'bottega-website...'
+      - name: Build the website
+        run: pnpm --filter bottega-website build
 
   server-tests:
     name: server-tests (${{ matrix.shard }})

@@ -50,5 +50,6 @@ export function decideCi(
     test_packages: boolean;
     test_server: boolean;
     acceptance: boolean;
+    test_website: boolean;
   };
 };
