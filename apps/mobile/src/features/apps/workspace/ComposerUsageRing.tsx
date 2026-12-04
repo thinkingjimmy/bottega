@@ -22,12 +22,10 @@ import { Pressable, ScrollView, View, type ViewInstance } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { useResolveClassNames } from "uniwind";
 
-import { ProviderIcon } from "../../../components/ProviderIcon";
 import { ComposerInlineControl } from "../../../components/ComposerToolbar";
 import { AppActivityIndicator } from "../../../components/ui/AppActivityIndicator";
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
-import { Button } from "../../../components/ui/Button";
 import { cn } from "../../../lib/cn";
 import { UsageAccessCard } from "../../usage/UsageAccessCard";
 import { useAdaptiveWorkspaceLayout } from "../../layout/adaptive-workspace-context";
@@ -298,32 +296,41 @@ function UsagePanel(
           <Section
             title={gt`Usage`}
             trailing={
-              <View className="flex-row items-center gap-1.5">
+              <Pressable
+                testID="composer-usage-ask-access"
+                accessibilityRole="button"
+                hitSlop={10}
+                className="flex-row items-center gap-1.5 active:opacity-60"
+                onPress={() => setAsking(true)}
+              >
                 <View className="size-1.5 rounded-full bg-blue-500" />
-                <Text className="text-[13px] font-t3-medium text-blue-600">{gt`Needs permission`}</Text>
-              </View>
+                <Text className="text-[13px] font-t3-medium text-blue-600">
+                  {gt`Needs permission`}
+                </Text>
+                <SymbolView
+                  name="arrow.up.right"
+                  size={11}
+                  tintColorClassName="accent-blue-600"
+                  type="monochrome"
+                />
+              </Pressable>
             }
           >
-            <View className="gap-3">
-              <View className="gap-[7px]" aria-hidden>
-                <View className="flex-row items-center justify-between">
-                  <View className="h-2.5 w-28 rounded bg-subtle-strong" />
-                  <View className="h-2.5 w-20 rounded bg-subtle-strong" />
+            <View className="gap-[13px]" aria-hidden>
+              {[62, 38].map((width) => (
+                <View key={width} className="gap-[7px]">
+                  <View className="flex-row items-center justify-between">
+                    <View className="h-2.5 w-28 rounded bg-subtle-strong" />
+                    <View className="h-2.5 w-20 rounded bg-subtle-strong" />
+                  </View>
+                  <View className="h-1 overflow-hidden rounded-full bg-subtle-strong">
+                    <View
+                      className="h-full rounded-full bg-subtle"
+                      style={{ width: `${width}%` }}
+                    />
+                  </View>
                 </View>
-                <View className="h-1 rounded-full bg-subtle-strong" />
-              </View>
-              <View className="flex-row items-center gap-2">
-                <ProviderIcon provider={props.agent.driver} size={16} />
-                <Text className="min-w-0 flex-1 text-[13px] leading-[19px] text-foreground-muted">
-                  {gt`Allow Bottega to read ${{ agent: props.agent.label }}'s limits on this device.`}
-                </Text>
-              </View>
-              <Button
-                label={gt({ context: "open the usage access request" })`Allow…`}
-                tone="primary"
-                size="compact"
-                onPress={() => setAsking(true)}
-              />
+              ))}
             </View>
           </Section>
         ) : null}

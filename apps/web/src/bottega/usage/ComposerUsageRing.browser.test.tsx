@@ -3,6 +3,11 @@ import { EnvironmentId, ProviderInstanceId, type ServerProvider } from "@t3tools
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
+vi.mock(import("~/state/session"), async (original) => ({
+  ...(await original()),
+  useEnvironmentScope: () => true,
+}));
+
 import "~/index.css";
 import { render } from "../../../test/render";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
@@ -28,7 +33,7 @@ const provider = {
   },
 } as unknown as ServerProvider;
 
-const ring = (onCompact: (() => void) | null) => (
+const ring = (onCompact: (() => void) | null, agent: ServerProvider = provider) => (
   <RegistryContext.Provider value={appAtomRegistry}>
     <ComposerUsageRing
       environmentId={EnvironmentId.make("primary")}
@@ -36,7 +41,7 @@ const ring = (onCompact: (() => void) | null) => (
       usage={{
         providerInstanceId: instanceId,
         model: null,
-        providers: [provider],
+        providers: [agent],
         sources: [],
         contextWindow: {
           usedTokens: 88_200,
@@ -71,4 +76,16 @@ it("opens on a click without putting a focus ring on its first link", async () =
   await screen.getByRole("button", { name: /Context and usage/ }).click();
   await expect.element(page.getByText("Weekly · 83% left")).toBeVisible();
   expect(document.activeElement?.closest("a")).toBeNull();
+});
+
+it("asks for usage access from its status, with no prompt text under the skeleton", async () => {
+  const waiting = {
+    ...provider,
+    usageLimits: { checkedAt: "2026-12-01T00:00:00.000Z", windows: [], needsUsageAccess: true },
+  } as unknown as ServerProvider;
+  await using screen = await render(ring(null, waiting));
+  await screen.getByRole("button", { name: /Context and usage/ }).click();
+  await expect.element(page.getByText(/limits on this device/)).not.toBeInTheDocument();
+  await page.getByRole("button", { name: "Needs permission" }).click();
+  await expect.element(page.getByRole("dialog")).toBeVisible();
 });

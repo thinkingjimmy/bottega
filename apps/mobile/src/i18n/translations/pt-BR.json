@@ -6255,11 +6255,6 @@
   "7f312331e19e4fea": "A transcrição ao vivo parou de responder.",
   "7f4410b72f4ab572": ["Beta: ", ["feature"]],
   "7f4aa5f6eee7e85e": "Salvar e ativar",
-  "7f55084639ff370e": [
-    "Permita que o Bottega leia os limites de ",
-    ["agent"],
-    " neste dispositivo."
-  ],
   "7f6dda27bd0ba283": [["message"], " Escolha outro modelo."],
   "7f700cec3baf64a3": [
     "Talvez ",
@@ -10605,7 +10600,6 @@
   "cfe3ec51e6372cf5": "Títulos das conversas",
   "cfe4a7be59986805": ["Parada ", ["position"], ": ", ["title"]],
   "d0014927278c92ef": "Código-fonte",
-  "d003467135c33dde": "Permitir…",
   "d01cbbcbbb3545c6": "Mover para cima",
   "d01f134c637412ad": "Os projetos aparecem aqui quando um computador é conectado.",
   "d0318fa3dbd215cf": [

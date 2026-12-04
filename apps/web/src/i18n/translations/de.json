@@ -11757,11 +11757,6 @@
   "7f4b166614d1fe7c": "Chatbreite auf Standard zurücksetzen",
   "7f4f2ba57d3d1c76": "Gib einen Port von 1 bis 65535 ein.",
   "7f5185486aa8e9e7": "Oberfläche",
-  "7f55084639ff370e": [
-    "Erlaube Bottega, die Limits von ",
-    ["agent"],
-    " auf diesem Gerät zu lesen."
-  ],
   "7f5a37821edc1814": "Erlaubt",
   "7f5db54c4b687546": "Diese Erweiterung enthält keine Farbdesigns.",
   "7f6d34983e89a91c": "Aktion löschen",
@@ -18989,7 +18984,6 @@
   "cfed8e1691896c65": "Zurück zu den Pull Requests dieses Threads",
   "cfedfc18aae52319": "App-Aufgabe",
   "cfee91ca237c457d": "Kodierung",
-  "d003467135c33dde": "Erlauben…",
   "d0091af66f464127": "Verbundene Umgebungen werden geprüft.",
   "d00aa47a947923ee": "Ordner werden geladen…",
   "d00ce5f6ca7e5cb0": "Push-Benachrichtigungen",

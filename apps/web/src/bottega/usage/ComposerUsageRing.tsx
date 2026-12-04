@@ -5,7 +5,6 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
-import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
 import type { EnvironmentId, ServerProviderUsageWindow, ThreadId } from "@t3tools/contracts";
 import {
   type LimitPace,
@@ -451,29 +450,40 @@ function PopoverUsageSection({
   );
 }
 
-/** The agent's limits wait for the user's answer; the skeleton shows where they will appear. */
+/** The agent's limits wait for the user's answer; "Needs permission" asks for it. */
 function PopoverUsageAccessSection({
   environmentId,
-  usage,
   onAsk,
 }: {
   readonly environmentId: EnvironmentId;
-  readonly usage: ThreadDetailsUsageInput;
   readonly onAsk: () => void;
 }) {
   const gt = useGT();
   const canAnswer = useEnvironmentScope(environmentId, AuthProvidersManageScope);
-  const provider = usage.providers.find((entry) => entry.instanceId === usage.providerInstanceId);
+  const status = (
+    <>
+      <span aria-hidden className="size-1.5 rounded-full bg-info" />
+      {gt`Needs permission`}
+    </>
+  );
   return (
     <div className="border-t border-border/70 px-3.5 py-2.5" data-composer-usage-access="true">
       <div className="flex items-center justify-between gap-2 pb-2 text-xs font-medium">
         <span className="text-muted-foreground">{gt`Usage`}</span>
-        <span className="inline-flex items-center gap-1.5 text-info-foreground">
-          <span aria-hidden className="size-1.5 rounded-full bg-info" />
-          {gt`Needs permission`}
-        </span>
+        {canAnswer ? (
+          <button
+            type="button"
+            onClick={onAsk}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-info-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          >
+            {status}
+            <ArrowUpRightIcon aria-hidden className="size-3" />
+          </button>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 text-info-foreground">{status}</span>
+        )}
       </div>
-      <div aria-hidden className="flex flex-col gap-2.5 pb-3">
+      <div aria-hidden className="flex flex-col gap-2.5 pb-1">
         {[62, 38].map((width) => (
           <div key={width} className="flex flex-col gap-1.5">
             <div className="flex justify-between">
@@ -488,18 +498,6 @@ function PopoverUsageAccessSection({
             </span>
           </div>
         ))}
-      </div>
-      <div className="flex items-center justify-between gap-3">
-        <p className="min-w-0 text-xs leading-snug text-muted-foreground">
-          {provider
-            ? gt`Allow Bottega to read ${{ agent: resolveProviderInstanceDisplayName(provider) }}'s limits on this device.`
-            : gt`Allow usage access to show this agent's limits.`}
-        </p>
-        {canAnswer && provider ? (
-          <Button size="xs" className="shrink-0" onClick={onAsk}>
-            {gt({ context: "open the usage access request" })`Allow…`}
-          </Button>
-        ) : null}
       </div>
     </div>
   );
@@ -547,11 +545,7 @@ function ComposerUsagePopoverBody({
       ) : null}
 
       {state.usage?.kind === "access" ? (
-        <PopoverUsageAccessSection
-          environmentId={environmentId}
-          usage={usage}
-          onAsk={onAskAccess}
-        />
+        <PopoverUsageAccessSection environmentId={environmentId} onAsk={onAskAccess} />
       ) : state.usage ? (
         <PopoverUsageSection
           display={state.usage}

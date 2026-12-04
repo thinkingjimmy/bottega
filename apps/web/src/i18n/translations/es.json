@@ -11746,11 +11746,6 @@
   "7f4b166614d1fe7c": "Restablecer el ancho del chat al valor predeterminado",
   "7f4f2ba57d3d1c76": "Introduce un puerto del 1 al 65535.",
   "7f5185486aa8e9e7": "Superficie",
-  "7f55084639ff370e": [
-    "Permite que Bottega lea los límites de ",
-    ["agent"],
-    " en este dispositivo."
-  ],
   "7f5a37821edc1814": "Permitido",
   "7f5db54c4b687546": "Esa extensión no contiene temas de color.",
   "7f6d34983e89a91c": "Eliminar acción",
@@ -18944,7 +18939,6 @@
   "cfed8e1691896c65": "Volver a las pull requests de este hilo",
   "cfedfc18aae52319": "Tarea de la app",
   "cfee91ca237c457d": "Codificación",
-  "d003467135c33dde": "Permitir…",
   "d0091af66f464127": "Comprobando los entornos conectados.",
   "d00aa47a947923ee": "Cargando carpetas…",
   "d00ce5f6ca7e5cb0": "Notificaciones push",

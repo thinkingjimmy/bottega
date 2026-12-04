@@ -11742,11 +11742,6 @@
   "7f4b166614d1fe7c": "Redefinir a largura do chat para o padrão",
   "7f4f2ba57d3d1c76": "Informe uma porta de 1 a 65535.",
   "7f5185486aa8e9e7": "Superfície",
-  "7f55084639ff370e": [
-    "Permita que o Bottega leia os limites de ",
-    ["agent"],
-    " neste dispositivo."
-  ],
   "7f5a37821edc1814": "Permitido",
   "7f5db54c4b687546": "Essa extensão não contém temas de cores.",
   "7f6d34983e89a91c": "Excluir ação",
@@ -18949,7 +18944,6 @@
   "cfed8e1691896c65": "Voltar aos pull requests desta thread",
   "cfedfc18aae52319": "Tarefa do app",
   "cfee91ca237c457d": "Codificação",
-  "d003467135c33dde": "Permitir…",
   "d0091af66f464127": "Verificando os ambientes conectados.",
   "d00aa47a947923ee": "Carregando pastas…",
   "d00ce5f6ca7e5cb0": "Notificações push",
