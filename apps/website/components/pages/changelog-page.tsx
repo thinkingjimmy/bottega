@@ -62,8 +62,21 @@ export function ChangelogPageView({ locale }: { locale: Locale }) {
                   <h2 style={{ fontSize: 22, lineHeight: 1.3, marginBottom: 16 }}>{entry.title}</h2>
                   <ul>
                     {entry.items.map((item) => (
-                      <li key={item}>
-                        <Inline text={item} />
+                      <li key={item.text}>
+                        <Inline text={item.text} />
+                        {item.images.map((image) => (
+                          <figure className="entry-figure" key={image.src}>
+                            {/* Plain img: the file is static and already sized, no optimizer needed. */}
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={image.src}
+                              alt={image.alt}
+                              width={image.width}
+                              height={image.height}
+                              loading="lazy"
+                            />
+                          </figure>
+                        ))}
                       </li>
                     ))}
                   </ul>
