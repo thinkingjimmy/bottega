@@ -1,6 +1,6 @@
-# [INPUT]: The locked Bottega workspace, Linux runners, scripts/ci-linux-deps.sh, and the optional CI_RUNS_ON repository variable.
-# [OUTPUT]: Type, lint, language, privacy, workspace test, and acceptance results.
-# [POS]: Runs the fast checks for every push. Adds test suites for main, pull requests, and manual runs; lets runs on main finish.
+# [INPUT]: The locked Bottega workspace, Linux runners, scripts/lib/ci-changes.cjs, scripts/ci-linux-deps.sh, .github/actions/setup-chromium, and the optional CI_RUNS_ON repository variable.
+# [OUTPUT]: Change classification, type, lint, language, privacy, affected workspace test, server test, and acceptance results.
+# [POS]: Runs fast checks for every push and gates test suites by changed packages on pull requests and pushes to main; manual runs execute everything unless base_ref is given, and runs on main finish.
 # [PROTOCOL]: Update this header when making changes.
 
 name: CI
@@ -10,23 +10,123 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      base_ref:
+        description: Optional base ref to diff against (empty runs every job)
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Checkout uses its default credential lifetime because Git cannot enumerate gitlinks
 # embedded in the vendored reference trees during early credential cleanup.
 jobs:
-  checks:
+  changes:
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
-    timeout-minutes: 20
+    timeout-minutes: 3
+    outputs:
+      docs_only: ${{ steps.detect.outputs.docs_only }}
+      has_workspace_tests: ${{ steps.detect.outputs.has_workspace_tests }}
+      workspace_suites: ${{ steps.detect.outputs.workspace_suites }}
+      package_filters: ${{ steps.detect.outputs.package_filters }}
+      test_web: ${{ steps.detect.outputs.test_web }}
+      test_desktop: ${{ steps.detect.outputs.test_desktop }}
+      test_mobile: ${{ steps.detect.outputs.test_mobile }}
+      test_packages: ${{ steps.detect.outputs.test_packages }}
+      test_server: ${{ steps.detect.outputs.test_server }}
+      acceptance: ${{ steps.detect.outputs.acceptance }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        timeout-minutes: 5
+        timeout-minutes: 2
+        with:
+          fetch-depth: 2
+          sparse-checkout: |
+            /pnpm-workspace.yaml
+            /scripts/lib/ci-changes.cjs
+            /*/package.json
+            /*/*/package.json
+            !/.repos/
+          sparse-checkout-cone-mode: false
+      - id: detect
+        name: Detect affected jobs
+        timeout-minutes: 1
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          BASE_REF: ${{ inputs.base_ref }}
+        run: |
+          set -uo pipefail
+          run_full() {
+            if ! node scripts/lib/ci-changes.cjs --ci --full | tee -a "$GITHUB_OUTPUT"; then
+              cat <<'EOF' | tee -a "$GITHUB_OUTPUT"
+          docs_only=false
+          has_workspace_tests=true
+          workspace_suites=[{"suite":"web-unit","timeout":12,"test_timeout":9},{"suite":"web-browser-1","browser_batches":"1 3 5","timeout":14,"test_timeout":10},{"suite":"web-browser-2","browser_batches":"2 4 6","timeout":15,"test_timeout":11},{"suite":"desktop","timeout":8,"test_timeout":5},{"suite":"mobile","timeout":10,"test_timeout":7},{"suite":"packages","timeout":14,"test_timeout":11}]
+          package_filters=
+          test_web=true
+          test_desktop=true
+          test_mobile=true
+          test_packages=true
+          test_server=true
+          acceptance=true
+          EOF
+            fi
+            exit 0
+          }
+          fail_open() {
+            echo "$* Running every test job."
+            run_full
+          }
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            if [[ -z "$BASE_REF" ]]; then
+              echo "Manual run: running every test job."
+              run_full
+            fi
+            if [[ "$BASE_REF" == -* ]]; then
+              fail_open "Invalid base_ref ${BASE_REF}."
+            fi
+            git fetch --quiet --no-tags --depth=1 --filter=blob:none origin -- "$BASE_REF" \
+              || fail_open "Could not fetch ${BASE_REF}."
+            base="FETCH_HEAD"
+          elif [[ "$EVENT_NAME" == "pull_request" ]]; then
+            # A pull request checks out GitHub's merge commit with fetch-depth: 2,
+            # so HEAD^1 is the base branch tip.
+            base="HEAD^1"
+          elif [[ "$EVENT_NAME" == "push" ]]; then
+            if [[ -n "$BEFORE_SHA" && "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]]; then
+              base="$BEFORE_SHA"
+              if ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+                git fetch --quiet --no-tags --depth=1 --filter=blob:none origin "$base" \
+                  || fail_open "Could not fetch ${base}."
+              fi
+            else
+              base="HEAD^1"
+            fi
+          else
+            fail_open "Unsupported event ${EVENT_NAME}."
+          fi
+          git rev-parse --verify "${base}^{commit}" >/dev/null 2>&1 \
+            || fail_open "Base commit ${base} is unavailable."
+          git -c core.quotepath=false diff --name-only -z --no-renames "$base" HEAD > "$RUNNER_TEMP/changed-paths" \
+            || fail_open "Could not diff against ${base}."
+          echo "Changed files against ${base}:"
+          tr '\0' '\n' < "$RUNNER_TEMP/changed-paths" | head -n 50
+          result="$(node scripts/lib/ci-changes.cjs --ci --nul --paths "$RUNNER_TEMP/changed-paths")" \
+            || fail_open "Could not classify changed files."
+          echo "$result" | tee -a "$GITHUB_OUTPUT"
+
+  checks:
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        timeout-minutes: 3
         with:
           sparse-checkout: |
             /*
@@ -34,49 +134,47 @@ jobs:
             !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
           sparse-checkout-cone-mode: false
       - uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
-        timeout-minutes: 5
+        timeout-minutes: 3
         with:
           node-version-file: package.json
           cache: false
           run-install: false
       - name: Install workspace dependencies
-        timeout-minutes: 8
+        timeout-minutes: 5
         run: vp install --frozen-lockfile || vp install --frozen-lockfile
-      - timeout-minutes: 8
+      - timeout-minutes: 5
         run: pnpm run typecheck
-      - timeout-minutes: 5
+      - timeout-minutes: 3
         run: pnpm run lint
-      - timeout-minutes: 5
+      - timeout-minutes: 3
         run: pnpm run i18n:check
       # bottega: Other events run this test in the Web browser shards.
-      - name: Install Chromium for the privacy check
+      - name: Setup Chromium for the privacy check
         if: github.event_name == 'push' && github.ref != 'refs/heads/main'
-        timeout-minutes: 5
-        run: bash scripts/ci-linux-deps.sh chromium
+        timeout-minutes: 4
+        uses: ./.github/actions/setup-chromium
       - name: Check Web client privacy
         if: github.event_name == 'push' && github.ref != 'refs/heads/main'
-        timeout-minutes: 5
+        timeout-minutes: 3
         run: pnpm --dir apps/web exec vp test run --project browser src/bottega/privacy.browser.test.tsx
 
   workspace-tests:
-    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    name: workspace-tests (${{ matrix.suite }})
+    needs: changes
+    if: >-
+      !cancelled() &&
+      (github.event_name != 'push' || github.ref == 'refs/heads/main') &&
+      needs.changes.outputs.docs_only != 'true' &&
+      needs.changes.outputs.has_workspace_tests == 'true'
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
-    timeout-minutes: 35
+    timeout-minutes: ${{ matrix.timeout }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - suite: web-unit
-          - suite: web-browser-1
-            browser-batches: "1 3 5"
-          - suite: web-browser-2
-            browser-batches: "2 4 6"
-          - suite: desktop
-          - suite: mobile
-          - suite: packages
+        include: ${{ fromJSON(needs.changes.outputs.workspace_suites || '[]') }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        timeout-minutes: 5
+        timeout-minutes: 3
         with:
           sparse-checkout: |
             /*
@@ -84,33 +182,33 @@ jobs:
             !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
           sparse-checkout-cone-mode: false
       - uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
-        timeout-minutes: 5
+        timeout-minutes: 3
         with:
           node-version-file: package.json
           cache: false
           run-install: false
       - name: Install workspace dependencies
-        timeout-minutes: 8
-        run: vp install --frozen-lockfile || vp install --frozen-lockfile
-      - name: Install Chromium
-        if: matrix.browser-batches
         timeout-minutes: 5
-        run: bash scripts/ci-linux-deps.sh chromium
+        run: vp install --frozen-lockfile || vp install --frozen-lockfile
+      - name: Setup Chromium
+        if: matrix.browser_batches
+        timeout-minutes: 4
+        uses: ./.github/actions/setup-chromium
       - name: Install Linux desktop dependencies
         if: matrix.suite == 'desktop'
-        timeout-minutes: 5
+        timeout-minutes: 4
         run: bash scripts/ci-linux-deps.sh apt libsecret-1-dev pkg-config
-      - timeout-minutes: 5
+      - timeout-minutes: 4
         run: pnpm --dir apps/desktop run ensure:electron
         if: matrix.suite == 'desktop'
-      - timeout-minutes: 15
+      - timeout-minutes: ${{ matrix.test_timeout }}
         run: pnpm --dir apps/web exec vp test run --project unit --maxWorkers=2
         if: matrix.suite == 'web-unit'
       - name: Run Web browser tests
-        if: matrix.browser-batches
-        timeout-minutes: 20
+        if: matrix.browser_batches
+        timeout-minutes: ${{ matrix.test_timeout }}
         env:
-          BROWSER_BATCHES: ${{ matrix.browser-batches }}
+          BROWSER_BATCHES: ${{ matrix.browser_batches }}
         run: |
           # Use a fresh Chromium process for each batch to avoid long-running disconnections.
           failed=0
@@ -118,26 +216,53 @@ jobs:
             pnpm --dir apps/web exec vp test run --project browser --shard="$batch/6" --maxWorkers=1 || failed=1
           done
           exit "$failed"
-      - timeout-minutes: 15
+      - timeout-minutes: ${{ matrix.test_timeout }}
         run: pnpm --dir apps/${{ matrix.suite }} run test --maxWorkers=2
         if: matrix.suite == 'desktop' || matrix.suite == 'mobile'
-      - timeout-minutes: 15
-        run: >-
-          pnpm --filter '!bottega' --filter '!@t3tools/web' --filter '!@t3tools/desktop'
-          --filter '!@t3tools/mobile' -r --no-bail --workspace-concurrency=2 run test --maxWorkers=2
+      - name: Run package tests
         if: matrix.suite == 'packages'
+        timeout-minutes: ${{ matrix.test_timeout }}
+        env:
+          PACKAGE_FILTERS: ${{ needs.changes.outputs.package_filters }}
+        run: |
+          filters=(--filter '!bottega' --filter '!@t3tools/web' --filter '!@t3tools/desktop' --filter '!@t3tools/mobile')
+          if [[ -n "$PACKAGE_FILTERS" ]]; then
+            filters=()
+            for pkg in $PACKAGE_FILTERS; do
+              filters+=(--filter "$pkg")
+            done
+          fi
+          pnpm "${filters[@]}" -r --no-bail --workspace-concurrency=2 run test --maxWorkers=2
 
   server-tests:
-    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    name: server-tests (${{ matrix.shard }})
+    needs: changes
+    if: >-
+      !cancelled() &&
+      (github.event_name != 'push' || github.ref == 'refs/heads/main') &&
+      needs.changes.outputs.docs_only != 'true' &&
+      needs.changes.outputs.test_server != 'false'
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
-    timeout-minutes: 25
+    timeout-minutes: ${{ matrix.timeout }}
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        include:
+          - shard: 1
+            timeout: 14
+            test_timeout: 11
+          - shard: 2
+            timeout: 18
+            test_timeout: 15
+          - shard: 3
+            timeout: 16
+            test_timeout: 13
+          - shard: 4
+            timeout: 20
+            test_timeout: 17
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        timeout-minutes: 5
+        timeout-minutes: 3
         with:
           sparse-checkout: |
             /*
@@ -145,27 +270,32 @@ jobs:
             !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
           sparse-checkout-cone-mode: false
       - uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
-        timeout-minutes: 5
+        timeout-minutes: 3
         with:
           node-version-file: package.json
           cache: false
           run-install: false
       - name: Install workspace dependencies
-        timeout-minutes: 8
-        run: vp install --frozen-lockfile || vp install --frozen-lockfile
-      - name: Install Chromium
         timeout-minutes: 5
-        run: bash scripts/ci-linux-deps.sh chromium
-      - timeout-minutes: 20
+        run: vp install --frozen-lockfile || vp install --frozen-lockfile
+      - name: Setup Chromium
+        timeout-minutes: 4
+        uses: ./.github/actions/setup-chromium
+      - timeout-minutes: ${{ matrix.test_timeout }}
         run: pnpm --dir apps/server run test --shard=${{ matrix.shard }}/4 --maxWorkers=2
 
   acceptance:
-    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    needs: changes
+    if: >-
+      !cancelled() &&
+      (github.event_name != 'push' || github.ref == 'refs/heads/main') &&
+      needs.changes.outputs.docs_only != 'true' &&
+      needs.changes.outputs.acceptance != 'false'
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
-    timeout-minutes: 20
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        timeout-minutes: 5
+        timeout-minutes: 3
         with:
           sparse-checkout: |
             /*
@@ -173,18 +303,18 @@ jobs:
             !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
           sparse-checkout-cone-mode: false
       - uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
-        timeout-minutes: 5
+        timeout-minutes: 3
         with:
           node-version-file: package.json
           cache: false
           run-install: false
       - id: dependencies
         name: Install workspace dependencies
-        timeout-minutes: 8
+        timeout-minutes: 5
         run: vp install --frozen-lockfile || vp install --frozen-lockfile
-      - timeout-minutes: 5
+      - timeout-minutes: 4
         run: pnpm --dir apps/desktop run ensure:electron
-      - timeout-minutes: 5
+      - timeout-minutes: 2
         run: pnpm run test:m1:sqlite
-      - timeout-minutes: 5
+      - timeout-minutes: 2
         run: pnpm run test:m1:electron

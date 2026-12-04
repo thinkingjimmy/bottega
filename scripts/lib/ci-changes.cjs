@@ -1,7 +1,7 @@
 /**
  * [INPUT]: The workspace manifest, dependency graph, and changed paths.
- * [OUTPUT]: Workspace discovery and affected-package selection for check:changed.
- * [POS]: Local check tooling imported by scripts/check-changed.ts.
+ * [OUTPUT]: Workspace discovery and affected-package/suite selection for check:changed and CI.
+ * [POS]: Shared change-gating logic imported by scripts/check-changed.ts and invoked by .github/workflows/ci.yml.
  * [PROTOCOL]: Update this header when making changes.
  */
 // Unknown paths run every job; recognized packages pull in their dependents.
@@ -16,6 +16,16 @@ const INERT = [
   /^\.(agents|cursor|vscode|devcontainer|macroscope|repos)\//,
   /^[^/]+\.md$/,
   /^LICENSE$/,
+];
+
+// CI skips test suites only for documentation paths; skills, evals, and the website run the full suite.
+const CI_DOCS_ONLY = [/^docs\//, /^[^/]+\.md$/, /^\.agents\//];
+const CI_FULL_SUITE = [
+  /^apps\/server\/skills\//,
+  /^skills\//,
+  /^evals\//,
+  /^apps\/website\//,
+  /^scripts\/(ci-linux-deps\.sh|lib\/ci-changes\.cjs)$/,
 ];
 
 // Shared test setup and vendored mobile dependencies affect every package.
@@ -35,6 +45,13 @@ const EXTRA_OWNERS = [
   [/^native\/libghostty-vt\//, ["@t3tools/web"]],
   // apps/server/src/cloud/ConnectReachability.test.ts checks the guide's headings.
   [/^docs\/bottega\/connection-troubleshooting\.md$/, ["bottega"]],
+  // Mobile app config, Metro config, and chrome read these Web files directly.
+  [
+    /^apps\/web\/public\/\.well-known\/(apple-app-site-association|assetlinks)\.json$/,
+    ["@t3tools/mobile"],
+  ],
+  [/^apps\/web\/src\/bottega\/sidebar\/wordmark\.png$/, ["@t3tools/mobile"]],
+  [/^apps\/web\/scripts\/build-sketch-webview\.mts$/, ["@t3tools/mobile"]],
 ];
 const RUST = /^native\/(resource-monitor|kde-snap-shot|hyprland-snap-shot)\//;
 
@@ -43,6 +60,10 @@ const TEST_ONLY_DEPS = {
   // Evals import the server's source to test its real model-facing text.
   "@t3tools/evals": ["bottega"],
   "@t3tools/provider-pi": ["@t3tools/client-runtime"],
+  // packages/ssh/src/launcherTestHarness.ts imports apps/server/src/cli/sshHelper.ts.
+  "@t3tools/ssh": ["bottega"],
+  // apps/web/vite.config.ts runs apps/base browser tests inside the Web browser suites.
+  "@t3tools/web": ["@bottega/base"],
   "@t3tools/scripts": [
     "@t3tools/desktop",
     "@t3tools/mobile",
@@ -73,6 +94,31 @@ const DESKTOP_LAUNCH = [
 ];
 
 const OWN_TEST_JOB = new Set(["bottega", "@t3tools/web", "@t3tools/monorepo"]);
+const CI_APP_PACKAGES = new Set([
+  "bottega",
+  "@t3tools/web",
+  "@t3tools/desktop",
+  "@t3tools/mobile",
+  "@t3tools/monorepo",
+]);
+const CI_WORKSPACE_SUITES = {
+  webUnit: { suite: "web-unit", timeout: 12, test_timeout: 9 },
+  webBrowser1: {
+    suite: "web-browser-1",
+    browser_batches: "1 3 5",
+    timeout: 14,
+    test_timeout: 10,
+  },
+  webBrowser2: {
+    suite: "web-browser-2",
+    browser_batches: "2 4 6",
+    timeout: 15,
+    test_timeout: 11,
+  },
+  desktop: { suite: "desktop", timeout: 8, test_timeout: 5 },
+  mobile: { suite: "mobile", timeout: 10, test_timeout: 7 },
+  packages: { suite: "packages", timeout: 14, test_timeout: 11 },
+};
 
 function readWorkspace() {
   const patterns = [];
@@ -114,9 +160,10 @@ function readWorkspace() {
 }
 
 // [] means inert; null means unknown and requires every job.
-function ownersOf(file, packages) {
+function ownersOf(file, packages, inertPatterns = INERT, fullSuitePatterns = []) {
+  if (fullSuitePatterns.some((pattern) => pattern.test(file))) return null;
   const extra = EXTRA_OWNERS.flatMap(([pattern, names]) => (pattern.test(file) ? names : []));
-  if (INERT.some((pattern) => pattern.test(file))) return extra;
+  if (inertPatterns.some((pattern) => pattern.test(file))) return extra;
   // A manifest can change dependencies or versions other packages read.
   if (path.posix.basename(file) === "package.json") return null;
   if (RUNS_EVERYTHING.some((pattern) => pattern.test(file))) return null;
@@ -128,6 +175,25 @@ function ownersOf(file, packages) {
     .sort((a, b) => b.dir.length - a.dir.length)[0];
   if (owner) return [owner.name, ...extra];
   return extra.length > 0 ? extra : null;
+}
+
+function expandAffected(affected, packages) {
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const pkg of packages) {
+      if (!affected.has(pkg.name) && pkg.deps.some((dep) => affected.has(dep))) {
+        affected.add(pkg.name);
+        grew = true;
+      }
+    }
+  }
+  const scriptsChanged = affected.has("@t3tools/scripts");
+  const propagated = new Set(affected);
+  for (const [name, deps] of Object.entries(TEST_ONLY_DEPS)) {
+    if (deps.some((dep) => propagated.has(dep))) affected.add(name);
+  }
+  return scriptsChanged;
 }
 
 function decide(files, packages, full) {
@@ -152,20 +218,7 @@ function decide(files, packages, full) {
   if (everything) {
     affected = all;
   } else {
-    let grew = true;
-    while (grew) {
-      grew = false;
-      for (const pkg of packages) {
-        if (!affected.has(pkg.name) && pkg.deps.some((dep) => affected.has(dep))) {
-          affected.add(pkg.name);
-          grew = true;
-        }
-      }
-    }
-    scriptsChanged = affected.has("@t3tools/scripts");
-    for (const [name, deps] of Object.entries(TEST_ONLY_DEPS)) {
-      if (deps.some((dep) => affected.has(dep))) affected.add(name);
-    }
+    scriptsChanged = expandAffected(affected, packages);
   }
 
   const tested = packages.filter(
@@ -196,22 +249,91 @@ function decide(files, packages, full) {
   };
 }
 
+function decideCi(files, packages, full) {
+  const all = new Set(packages.map((pkg) => pkg.name));
+  let affected = new Set();
+  let everything = full || files === null || files.length === 0;
+
+  if (!everything) {
+    for (const file of files) {
+      const owners = ownersOf(file, packages, CI_DOCS_ONLY, CI_FULL_SUITE);
+      if (owners === null) {
+        everything = true;
+        console.error(`Runs everything: ${file}`);
+      } else {
+        for (const owner of owners) affected.add(owner);
+      }
+    }
+  }
+
+  if (everything) {
+    affected = all;
+  } else {
+    expandAffected(affected, packages);
+  }
+
+  const docsOnly = !everything && affected.size === 0;
+  const has = (name) => everything || affected.has(name);
+  const testWeb = has("@t3tools/web");
+  const testDesktop = has("@t3tools/desktop");
+  const testMobile = has("@t3tools/mobile");
+  const nonAppTested = packages
+    .filter((pkg) => pkg.hasTest && !CI_APP_PACKAGES.has(pkg.name) && affected.has(pkg.name))
+    .map((pkg) => pkg.name)
+    .sort();
+  const testPackages = everything || nonAppTested.length > 0;
+  const testServer = has("bottega");
+  const acceptance = testServer || testDesktop;
+
+  const suites = [];
+  if (testWeb) {
+    suites.push(
+      CI_WORKSPACE_SUITES.webUnit,
+      CI_WORKSPACE_SUITES.webBrowser1,
+      CI_WORKSPACE_SUITES.webBrowser2,
+    );
+  }
+  if (testDesktop) suites.push(CI_WORKSPACE_SUITES.desktop);
+  if (testMobile) suites.push(CI_WORKSPACE_SUITES.mobile);
+  if (testPackages) suites.push(CI_WORKSPACE_SUITES.packages);
+
+  return {
+    affected: [...affected].sort(),
+    outputs: {
+      docs_only: docsOnly,
+      has_workspace_tests: suites.length > 0,
+      workspace_suites: JSON.stringify(suites),
+      // Empty means every non-app package the packages suite covers.
+      package_filters: everything ? "" : nonAppTested.join(" "),
+      test_web: testWeb,
+      test_desktop: testDesktop,
+      test_mobile: testMobile,
+      test_packages: testPackages,
+      test_server: testServer,
+      acceptance,
+    },
+  };
+}
+
 function main() {
   const args = process.argv.slice(2);
   const pathsIndex = args.indexOf("--paths");
+  const separator = args.includes("--nul") ? "\0" : "\n";
   const files =
     pathsIndex === -1
       ? null
       : fs
           .readFileSync(args[pathsIndex + 1], "utf8")
-          .split("\n")
+          .split(separator)
           .filter(Boolean);
-  const { affected, outputs } = decide(files, readWorkspace(), args.includes("--full"));
+  const decision = args.includes("--ci")
+    ? decideCi(files, readWorkspace(), args.includes("--full"))
+    : decide(files, readWorkspace(), args.includes("--full"));
 
-  console.error(`Affected packages: ${affected.join(", ") || "none"}`);
-  for (const [key, value] of Object.entries(outputs)) console.log(`${key}=${value}`);
+  console.error(`Affected packages: ${decision.affected.join(", ") || "none"}`);
+  for (const [key, value] of Object.entries(decision.outputs)) console.log(`${key}=${value}`);
 }
 
-module.exports = { readWorkspace, decide };
+module.exports = { readWorkspace, decide, decideCi };
 
 if (require.main === module) main();
