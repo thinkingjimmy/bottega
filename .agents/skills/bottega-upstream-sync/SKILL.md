@@ -138,6 +138,7 @@ Upstream commits that touch `oxlint-plugin-t3code/` are picked with `git -c merg
 - **Server names in picked tests.** Bottega registers its MCP server as `bottega` / `bottega-direct`. A picked test that passes `t3-code` as the adapter's own server tests nothing; change the literal, not the assertion.
 - **No half features.** When a pick brings a control or a test whose behaviour belongs to an unpicked commit, either complete that commit or take the piece out.
 - **Delegated work runs in windows of at most 35 minutes** with a clean checkpoint and a state file. Longer handoffs lose their tool access here.
+- **A catalog conflict is settled by key, not by hand.** The catalogs keep their keys sorted. When a merge or a rebase of Bottega's own branches stops on a catalog, run `node scripts/i18n-catalog.ts merge`: it merges each conflicted catalog key by key and regenerates. For an upstream pick use `resolve` and `catalog <id>` (section 2 step 4).
 - **Hidden stays hidden.** New entry points to a hidden feature go behind its id in `packages/shared/src/bottegaFeatures.ts`.
 
 ## 5. What to tell the owner at the end
