@@ -5,7 +5,12 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { connectionErrorText } from "@t3tools/client-runtime/connection";
+import {
+  RelayConnectionRegistration,
+  RelayConnectionTarget,
+  connectionErrorText,
+} from "@t3tools/client-runtime/connection";
+import type { Discovery } from "@t3tools/client-runtime/relay";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import {
   type AtomCommandResult,
@@ -441,6 +446,79 @@ export function ComputerRow({
         </Menu>
       )}
       <AccessConfirmation request={confirmation} onClose={() => setConfirmation(null)} />
+    </li>
+  );
+}
+
+/** One computer discovered on the signed-in Bottega account that is not connected here yet. */
+export function AccountComputerRow({
+  entry,
+}: {
+  readonly entry: Discovery.RelayDiscoveredEnvironment;
+}) {
+  const gt = useGT();
+  const m = useMessages();
+  const methods = useMethodLabels();
+  const register = useAtomCommand(environmentCatalog.register, { reportFailure: false });
+  const [connecting, setConnecting] = useState(false);
+  const { environment, availability } = entry;
+  const online = availability === "online";
+  const status = online ? gt`Online` : availability === "checking" ? gt`Checking…` : gt`Offline`;
+
+  async function connect() {
+    if (!online || connecting) return;
+    setConnecting(true);
+    const result = await register(
+      new RelayConnectionRegistration({
+        target: new RelayConnectionTarget({
+          environmentId: environment.environmentId,
+          label: environment.label,
+        }),
+      }),
+    ).finally(() => setConnecting(false));
+    if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+      toastManager.add({
+        type: "error",
+        title: gt`Could not connect environment`,
+        description: thrownErrorMessage(squashAtomCommandFailure(result), m) ?? undefined,
+      });
+    }
+  }
+
+  return (
+    <li className="flex items-center gap-3 px-3.5 py-2.5">
+      <RowIcon>
+        <LaptopIcon aria-hidden className="size-4" />
+      </RowIcon>
+      <span className="grid min-w-0 flex-1 gap-0.5">
+        <span className="text-sm font-medium">{environment.label}</span>
+        <Meta
+          status={
+            <>
+              {online ? (
+                <OnlineDot tone="online" />
+              ) : (
+                <span aria-hidden className="size-1.5 rounded-full bg-muted-foreground/40" />
+              )}
+              {status}
+            </>
+          }
+          method={
+            <>
+              <CloudIcon aria-hidden className="size-3.5" />
+              {methods.connect}
+            </>
+          }
+        />
+      </span>
+      <Button
+        size="xs"
+        variant="outline"
+        disabled={!online || connecting}
+        onClick={() => void connect()}
+      >
+        {connecting ? gt`Connecting…` : gt`Connect`}
+      </Button>
     </li>
   );
 }

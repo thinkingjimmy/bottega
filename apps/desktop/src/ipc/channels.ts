@@ -160,3 +160,6 @@ export const COMPLETE_LEGACY_LOCAL_STORAGE_CHANNEL = "desktop:complete-legacy-lo
 export const RESTART_AUDIO_SERVICE_CHANNEL = "desktop:restart-audio-service";
 
 export const START_FILE_DRAG_CHANNEL = "desktop:start-file-drag";
+
+// bottega: Resolve the desktop OAuth return page URL.
+export const RESOLVE_DESKTOP_AUTH_RETURN_URL_CHANNEL = "bottega:resolve-desktop-auth-return-url";

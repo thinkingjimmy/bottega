@@ -27,6 +27,10 @@
       "types": "./src/bottega/feedbackIssue.ts",
       "import": "./src/bottega/feedbackIssue.ts"
     },
+    "./bottega/desktopAuthReturn": {
+      "types": "./src/bottega/desktopAuthReturn.ts",
+      "import": "./src/bottega/desktopAuthReturn.ts"
+    },
     "./bottega/tokens.css": "./src/bottega/tokens.css",
     "./bottegaFeatures": {
       "types": "./src/bottegaFeatures.ts",

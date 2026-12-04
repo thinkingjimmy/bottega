@@ -22,7 +22,8 @@ import {
   DialogPopup,
   DialogTitle,
 } from "../ui/dialog";
-const installSteps: ReadonlyArray<{
+// bottega: Export install step metadata for the compact Bottega Connect setup checklist.
+export const RELAY_CLIENT_INSTALL_STEPS: ReadonlyArray<{
   readonly stage: RelayClientInstallProgressStage;
   readonly label: string;
 }> = [
@@ -34,6 +35,7 @@ const installSteps: ReadonlyArray<{
   { stage: "validating", label: msg("Validating executable") },
   { stage: "activating", label: msg("Activating installation") },
 ];
+const installSteps = RELAY_CLIENT_INSTALL_STEPS;
 
 // bottega: The Bottega Connect setup wizard renders the same install view as one of its steps.
 export type RelayClientInstallView = Exclude<RelayClientInstallDialogState, { status: "closing" }>;
@@ -47,7 +49,7 @@ export function useRelayClientInstallView(): RelayClientInstallView {
   return state.status === "closing" ? state.view : state;
 }
 
-export function useRelayClientInstallCopy(view: RelayClientInstallView) {
+function useRelayClientInstallCopy(view: RelayClientInstallView) {
   const gt = useGT();
   const isInstalling = view.status === "installing";
   return {
@@ -58,7 +60,7 @@ export function useRelayClientInstallCopy(view: RelayClientInstallView) {
   };
 }
 
-export function RelayClientInstallDetails({ view }: { readonly view: RelayClientInstallView }) {
+function RelayClientInstallDetails({ view }: { readonly view: RelayClientInstallView }) {
   const gt = useGT();
   const m = useMessages();
   if (view.status !== "installing") {

@@ -46,5 +46,6 @@
 @import "./styles/home/source.css";
 @import "./styles/home/faq.css";
 @import "./styles/bands.css";
+@import "./styles/pages/auth-return.css";
 
 @import "./styles/motion.css";

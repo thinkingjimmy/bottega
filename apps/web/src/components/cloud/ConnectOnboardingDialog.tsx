@@ -1,4 +1,4 @@
-import { useAuth } from "@clerk/react";
+import { useAuth, useUser } from "@clerk/react";
 import { useAtomValue } from "@effect/atom-react";
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
 import {
@@ -9,7 +9,7 @@ import {
   type EnvironmentId,
 } from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
-import { msg, T, useGT, useMessages } from "gt-react";
+import { useGT } from "gt-react";
 import { useState } from "react";
 
 import {
@@ -17,7 +17,6 @@ import {
   ConnectOnboardingOptOutSchema,
   EMPTY_CONNECT_ONBOARDING_OPT_OUT_STATE,
 } from "~/cloud/connectOnboarding";
-import { useManagedTunnelUsage } from "~/cloud/managedRelayState";
 import { hasCloudPublicConfig } from "~/cloud/publicConfig";
 import { useCloudLinkController } from "~/cloud/useCloudLinkController";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
@@ -40,19 +39,13 @@ import {
   type T3ConnectAccountPageUrl,
   useT3ConnectAccountPage,
 } from "../clerk/T3ConnectAccountPages";
-import { CloudEnvironmentConnectRows } from "./CloudEnvironmentConnectList";
-import { TunnelLimitAlert } from "./TunnelUsage";
-import { Button } from "../ui/button";
-import { Checkbox } from "../ui/checkbox";
-import { Dialog } from "../ui/dialog";
-import { Switch } from "../ui/switch";
 import { toastManager } from "../ui/toast";
-import { WizardSteps, WizardPopup, WizardHeader, WizardPanel, WizardFooter } from "../ui/wizard";
+// bottega: Render the compact Bottega Connect checklist setup dialog.
 import {
-  ConnectDownloadActions,
-  ConnectDownloadStep,
+  ConnectSetupDialog,
   useRelayClientInstallInlineHost,
-} from "~/bottega/connect/ConnectDownloadStep";
+} from "~/bottega/connect/ConnectSetupDialog";
+import type { ConnectSetupStep } from "~/bottega/connect/ConnectSetupDialog.logic";
 
 export function ConnectOnboardingDialog() {
   if (!hasCloudPublicConfig()) return null;
@@ -60,8 +53,7 @@ export function ConnectOnboardingDialog() {
   return <ConfiguredConnectOnboardingDialog />;
 }
 
-// bottega: Download installs the relay client inside the wizard instead of a second dialog.
-type OnboardingStep = "publish" | "download" | "devices";
+type OnboardingStep = ConnectSetupStep;
 
 const EMPTY_SESSION_STATE_ATOM = Atom.make(AsyncResult.initial<AuthSessionState>());
 
@@ -77,9 +69,9 @@ function canPublishOnEnvironment(id: EnvironmentId | null): boolean {
 function ConfiguredConnectOnboardingDialog() {
   // Pending Clerk sessions must not look signed out or activation would look like a new sign-in.
   const { isLoaded, isSignedIn, userId } = useAuth({ treatPendingAsSignedOut: false });
+  const { user } = useUser();
   const gt = useGT();
-  const m = useMessages();
-  const [optOutState, setOptOutState] = useLocalStorage(
+  const [optOutState] = useLocalStorage(
     CONNECT_ONBOARDING_OPT_OUT_STORAGE_KEY,
     EMPTY_CONNECT_ONBOARDING_OPT_OUT_STATE,
     ConnectOnboardingOptOutSchema,
@@ -89,6 +81,7 @@ function ConfiguredConnectOnboardingDialog() {
   // The empty hosted home already adds account computers after sign-in.
   const homeScreenAddsComputers =
     isHostedStaticApp() && environmentsReady && environments.length === 0;
+  const primaryEnvironment = usePrimaryEnvironment();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const primarySessionState = useAtomValue(
     primaryEnvironmentId === null
@@ -104,7 +97,7 @@ function ConfiguredConnectOnboardingDialog() {
   const canManageRelay = canReadRelay && canWriteRelay && canConfigureRelay && connectAllowed;
   const canRequireDeviceApproval = useEnvironmentScope(primaryEnvironmentId, AuthAccessWriteScope);
   const deviceApprovalRequired =
-    usePrimaryEnvironment()?.serverConfig?.settings.requireConnectDeviceApproval === true;
+    primaryEnvironment?.serverConfig?.settings.requireConnectDeviceApproval === true;
   const updatePrimarySettings = useUpdatePrimarySettings();
   const sessionScopesKnown =
     primaryEnvironmentId === null ? environmentsReady : primarySessionState._tag !== "Initial";
@@ -115,26 +108,15 @@ function ConfiguredConnectOnboardingDialog() {
 
   const [requestedAccount, setRequestedAccount] = useState<string | null>(null);
   const [openForAccount, setOpenForAccount] = useState<string | null>(null);
-  const [step, setStep] = useState<OnboardingStep>("devices");
+  const [step, setStep] = useState<OnboardingStep>("publish");
   const [exposeEnvironment, setExposeEnvironment] = useState(true);
-  // bottega: Only a published environment needs the relay client.
-  const steps: ReadonlyArray<OnboardingStep> = showPublishStep
-    ? exposeEnvironment
-      ? ["publish", "download", "devices"]
-      : ["publish", "devices"]
-    : ["devices"];
   useRelayClientInstallInlineHost(openForAccount !== null && step === "download");
   const [publishAgentActivity, setPublishAgentActivity] = useState(true);
   const [requireDeviceApproval, setRequireDeviceApproval] = useState(false);
-  const [dontShowAgain, setDontShowAgain] = useState(false);
   const [isApplying, setIsApplying] = useState(false);
   const [prefilledFromLinkState, setPrefilledFromLinkState] = useState(false);
   // Start undefined so an existing account never looks like a fresh sign-in.
   const [observedAccount, setObservedAccount] = useState<string | null | undefined>(undefined);
-
-  if (step !== "devices" && sessionScopesKnown && !showPublishStep && !isApplying) {
-    setStep("devices");
-  }
 
   const optOutAccounts = optOutState.optOutAccounts;
 
@@ -156,12 +138,17 @@ function ConfiguredConnectOnboardingDialog() {
     setRequestedAccount(null);
   }
 
-  // Wait for the publish target before opening; otherwise the wizard can freeze on devices before publish
+  // Wait for the publish target before opening; otherwise the dialog can open before publish
   // becomes available.
   const publishStepDecided = !canManageRelay || controller.linkState.target !== null;
 
   if (requestedAccount !== null && openForAccount === null) {
-    if (homeScreenAddsComputers || optOutAccounts.includes(requestedAccount)) {
+    // bottega: Account computers appear directly in Sharing & access, so skip opening when there is no local host to publish.
+    if (
+      homeScreenAddsComputers ||
+      optOutAccounts.includes(requestedAccount) ||
+      (sessionScopesKnown && publishStepDecided && !showPublishStep)
+    ) {
       setRequestedAccount(null);
     } else if (sessionScopesKnown && publishStepDecided) {
       setRequestedAccount(null);
@@ -169,8 +156,7 @@ function ConfiguredConnectOnboardingDialog() {
       setExposeEnvironment(true);
       setPublishAgentActivity(true);
       setRequireDeviceApproval(false);
-      setDontShowAgain(false);
-      setStep(canManageRelay && controller.linkState.target !== null ? "publish" : "devices");
+      setStep("publish");
       setOpenForAccount(requestedAccount);
     }
   }
@@ -188,17 +174,9 @@ function ConfiguredConnectOnboardingDialog() {
     }
   }
 
-  const complete = () => {
-    if (isApplying) return;
-    const account = openForAccount;
+  // bottega: Allow dismissing cleanly at any step, including moving active setup to the background.
+  const dismiss = () => {
     setOpenForAccount(null);
-    if (account !== null && dontShowAgain) {
-      setOptOutState((state) =>
-        state.optOutAccounts.includes(account)
-          ? state
-          : { optOutAccounts: [...state.optOutAccounts, account] },
-      );
-    }
   };
 
   const applyPublishSelection = async () => {
@@ -217,25 +195,25 @@ function ConfiguredConnectOnboardingDialog() {
       if (!saved) return;
     }
     if (!canPublishOnEnvironment(primaryEnvironmentId)) {
-      setStep("devices");
+      dismiss();
       return;
     }
     if (linkStateData === null || controller.linkState.error !== null) return;
     // Onboarding only enables links; both toggles off must preserve existing links.
     if (!exposeEnvironment && !publishAgentActivity) {
-      setStep("devices");
+      dismiss();
       return;
     }
     setIsApplying(true);
-    // bottega: Publishing may install the relay client, which the Download step shows.
-    if (exposeEnvironment) setStep("download");
+    // bottega: Enter the persistent 3-row checklist while checking/installing the relay helper.
+    setStep("download");
     const ok = await controller.reconcileCloudState({
       managedTunnel: exposeEnvironment,
       publish: publishAgentActivity,
     });
     setIsApplying(false);
     if (!ok) {
-      // bottega: The Publish step shows the error and the tunnel limit, and Continue retries.
+      // bottega: Return to configure so inline errors or tunnel limits are visible and retryable.
       setStep("publish");
       return;
     }
@@ -253,238 +231,41 @@ function ConfiguredConnectOnboardingDialog() {
   // The account page is a Clerk modal, so close this dialog before it opens.
   const leaveForAccountPage = openAccountPage
     ? (page: T3ConnectAccountPageUrl) => {
-        complete();
+        dismiss();
         openAccountPage(page);
       }
     : null;
 
+  const accountLabel = user?.primaryEmailAddress?.emailAddress ?? user?.fullName?.trim() ?? null;
+
+  // bottega: Delegate presentation to Bottega's compact checklist setup dialog.
   return (
-    <Dialog
+    <ConnectSetupDialog
       open={openForAccount !== null}
-      onOpenChange={(open) => {
-        if (!open && !isApplying) complete();
+      step={step}
+      isApplying={isApplying}
+      computerName={primaryEnvironment?.label ?? null}
+      accountLabel={accountLabel}
+      exposeEnvironment={exposeEnvironment}
+      publishAgentActivity={publishAgentActivity}
+      requireDeviceApproval={
+        canRequireDeviceApproval ? requireDeviceApproval || deviceApprovalRequired : null
+      }
+      requireDeviceApprovalLocked={deviceApprovalRequired}
+      disabled={isApplying || !canManageRelay || linkStateData === null}
+      operationError={controller.operationError ?? controller.linkState.error}
+      tunnelLimit={controller.tunnelLimit}
+      portals={accountPage.portals}
+      onOpenAccountPage={leaveForAccountPage}
+      onExposeEnvironmentChange={(enabled) => {
+        if (canPublishOnEnvironment(primaryEnvironmentId)) setExposeEnvironment(enabled);
       }}
-    >
-      <WizardPopup>
-        <WizardHeader
-          title={gt`Set up Bottega Connect`}
-          // bottega: One short line keeps the header light above the progress line.
-          description={<T>Publish this computer and connect your other devices.</T>}
-        >
-          {steps.length > 1 ? (
-            <WizardSteps
-              steps={steps.map((id) => m(STEP_LABELS[id]))}
-              currentStep={steps.indexOf(step)}
-              // bottega: Only Continue on the Publish step enters Download.
-              isStepDisabled={(index) => isApplying || steps[index] === "download"}
-              onStepChange={(index) => {
-                const next = steps[index];
-                if (next === "download") return;
-                if (next === "publish" && !canPublishOnEnvironment(primaryEnvironmentId)) return;
-                if (next) setStep(next);
-              }}
-            />
-          ) : null}
-        </WizardHeader>
-        <WizardPanel>
-          {step === "publish" ? (
-            <PublishStep
-              exposeEnvironment={exposeEnvironment}
-              publishAgentActivity={publishAgentActivity}
-              requireDeviceApproval={
-                canRequireDeviceApproval ? requireDeviceApproval || deviceApprovalRequired : null
-              }
-              requireDeviceApprovalLocked={deviceApprovalRequired}
-              onRequireDeviceApprovalChange={setRequireDeviceApproval}
-              disabled={isApplying || !canManageRelay || linkStateData === null}
-              operationError={controller.operationError ?? controller.linkState.error}
-              tunnelLimit={controller.tunnelLimit}
-              onOpenAccountPage={leaveForAccountPage}
-              onExposeEnvironmentChange={(enabled) => {
-                if (canPublishOnEnvironment(primaryEnvironmentId)) setExposeEnvironment(enabled);
-              }}
-              onPublishAgentActivityChange={(enabled) => {
-                if (canPublishOnEnvironment(primaryEnvironmentId)) setPublishAgentActivity(enabled);
-              }}
-            />
-          ) : step === "download" ? (
-            <ConnectDownloadStep />
-          ) : (
-            <DevicesStep />
-          )}
-        </WizardPanel>
-        <WizardFooter
-          leading={
-            <label className="flex cursor-pointer items-center gap-2 self-start text-xs text-muted-foreground sm:self-center">
-              <Checkbox
-                checked={dontShowAgain}
-                onCheckedChange={(checked) => setDontShowAgain(checked === true)}
-              />
-              <T>Don&apos;t show this again</T>
-            </label>
-          }
-        >
-          {step === "publish" ? (
-            <>
-              <Button variant="ghost" disabled={isApplying} onClick={() => setStep("devices")}>
-                <T>Not now</T>
-              </Button>
-              <Button
-                disabled={isApplying || !canManageRelay || linkStateData === null}
-                onClick={() => void applyPublishSelection()}
-              >
-                {isApplying ? gt`Enabling…` : gt`Continue`}
-              </Button>
-            </>
-          ) : step === "download" ? (
-            <ConnectDownloadActions />
-          ) : (
-            <Button disabled={isApplying} onClick={complete}>
-              <T>Done</T>
-            </Button>
-          )}
-        </WizardFooter>
-      </WizardPopup>
-      {/* Base UI renders Root children while closed, so this keeps the account page mounted. */}
-      {accountPage.portals}
-    </Dialog>
-  );
-}
-
-const STEP_LABELS: Record<OnboardingStep, string> = {
-  publish: msg("Publish"),
-  download: msg("Download"),
-  devices: msg("Connect devices"),
-};
-
-function PublishStep({
-  exposeEnvironment,
-  publishAgentActivity,
-  requireDeviceApproval,
-  requireDeviceApprovalLocked,
-  onRequireDeviceApprovalChange,
-  disabled,
-  operationError,
-  tunnelLimit,
-  onOpenAccountPage,
-  onExposeEnvironmentChange,
-  onPublishAgentActivityChange,
-}: {
-  readonly exposeEnvironment: boolean;
-  readonly publishAgentActivity: boolean;
-  /** Null when this session cannot change who may connect. */
-  readonly requireDeviceApproval: boolean | null;
-  readonly requireDeviceApprovalLocked: boolean;
-  readonly onRequireDeviceApprovalChange: (enabled: boolean) => void;
-  readonly disabled: boolean;
-  readonly operationError: string | null;
-  readonly tunnelLimit: number | null;
-  readonly onOpenAccountPage: ((page: T3ConnectAccountPageUrl) => void) | null;
-  readonly onExposeEnvironmentChange: (enabled: boolean) => void;
-  readonly onPublishAgentActivityChange: (enabled: boolean) => void;
-}) {
-  const gt = useGT();
-  return (
-    <div className="space-y-3">
-      <div className="rounded-lg border">
-        <OnboardingToggleRow
-          title={gt`Publish this environment`}
-          description={gt`Make this environment available to your other devices through Bottega Connect.`}
-          checked={exposeEnvironment}
-          disabled={disabled}
-          onCheckedChange={onExposeEnvironmentChange}
-        />
-        <OnboardingToggleRow
-          title={gt`Publish agent activity`}
-          description={gt`Send activity from this environment to your mobile clients for push notifications and Live Activities.`}
-          checked={publishAgentActivity}
-          disabled={disabled}
-          onCheckedChange={onPublishAgentActivityChange}
-        />
-        {requireDeviceApproval !== null ? (
-          <OnboardingToggleRow
-            title={gt`Require approval for new devices`}
-            description={gt`Devices that sign in to your Bottega Connect account wait until someone already connected here approves them.`}
-            checked={requireDeviceApproval}
-            disabled={disabled || requireDeviceApprovalLocked}
-            onCheckedChange={onRequireDeviceApprovalChange}
-          />
-        ) : null}
-      </div>
-      {operationError ? <p className="text-xs text-destructive">{operationError}</p> : null}
-      {tunnelLimit !== null ? (
-        <OnboardingTunnelLimitAlert onOpenAccountPage={onOpenAccountPage} />
-      ) : null}
-    </div>
-  );
-}
-
-function OnboardingTunnelLimitAlert({
-  onOpenAccountPage,
-}: {
-  readonly onOpenAccountPage: ((page: T3ConnectAccountPageUrl) => void) | null;
-}) {
-  const { upgrade } = useManagedTunnelUsage();
-  return (
-    <TunnelLimitAlert
-      upgrade={upgrade}
-      onLinkT3Chat={onOpenAccountPage ? () => onOpenAccountPage("t3-chat") : null}
-      onManageTunnels={onOpenAccountPage ? () => onOpenAccountPage("t3-connect") : null}
+      onPublishAgentActivityChange={(enabled) => {
+        if (canPublishOnEnvironment(primaryEnvironmentId)) setPublishAgentActivity(enabled);
+      }}
+      onRequireDeviceApprovalChange={setRequireDeviceApproval}
+      onTurnOn={() => void applyPublishSelection()}
+      onDismiss={dismiss}
     />
-  );
-}
-
-function OnboardingToggleRow({
-  title,
-  description,
-  checked,
-  disabled,
-  onCheckedChange,
-}: {
-  readonly title: string;
-  readonly description: string;
-  readonly checked: boolean;
-  readonly disabled: boolean;
-  readonly onCheckedChange: (enabled: boolean) => void;
-}) {
-  return (
-    <div className="flex items-start justify-between gap-4 border-t border-border/60 px-4 py-3 first:border-t-0">
-      <div className="min-w-0">
-        <p className="text-sm font-medium">{title}</p>
-        <p className="mt-1 text-xs text-muted-foreground">{description}</p>
-      </div>
-      <Switch
-        aria-label={title}
-        checked={checked}
-        disabled={disabled}
-        onCheckedChange={onCheckedChange}
-      />
-    </div>
-  );
-}
-
-function DevicesStep() {
-  const { environments } = useEnvironments();
-  const primaryEnvironment = usePrimaryEnvironment();
-  const savedEnvironments = environments.filter(
-    (environment) => environment.entry.target._tag !== "PrimaryConnectionTarget",
-  );
-
-  return (
-    <div className="overflow-hidden rounded-lg border">
-      <CloudEnvironmentConnectRows
-        primaryEnvironmentId={primaryEnvironment?.environmentId ?? null}
-        savedEnvironments={savedEnvironments}
-        showSavedEnvironments
-        empty={
-          <p className="px-4 py-6 text-center text-sm text-muted-foreground">
-            <T>
-              No other environments are published to your account yet. Publish one from another
-              device and it will show up here.
-            </T>
-          </p>
-        }
-      />
-    </div>
   );
 }
