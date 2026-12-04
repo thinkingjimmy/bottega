@@ -588,8 +588,8 @@ function SidebarRestoreHandle({ options }: { options: SidebarResolvedResizableOp
   const { ref: handleRef, ...drag } = resize;
   return (
     <div
-      // bottega: Hide the grip as soon as the sidebar reappears while keeping pointer capture for reversal.
-      className="fixed top-1/2 left-[8px] z-41 h-16 w-[16px] -translate-y-1/2 in-data-[sidebar-drag-state=expanded]:opacity-0 [-webkit-app-region:no-drag]"
+      // bottega: Leave the timeline markers clickable and hide the grip during a drag-open preview.
+      className="fixed top-1/2 left-[8px] z-41 h-16 w-[12px] -translate-y-1/2 in-data-[sidebar-drag-state=expanded]:opacity-0 [-webkit-app-region:no-drag]"
       data-slot="sidebar-restore-edge"
       onPointerEnter={(event) => {
         if (event.pointerType === "mouse") setNear(true);
