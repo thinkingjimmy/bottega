@@ -38,10 +38,10 @@ export function ScrollToEndButton(props: {
         data-scroll-to-end="true"
         onPointerDown={(event) => event.preventDefault()}
         onClick={props.onScrollToEnd}
-        // bottega: Center the visible label and summary on the chevron, regardless of font leading.
-        className="pointer-events-auto sm:[&>span]:[text-box:trim-both_cap_alphabetic]"
+        // bottega: The 12px label and the larger Chinese label need an odd height for even vertical margins.
+        className="pointer-events-auto max-sm:[&:lang(zh)]:h-7.25 sm:h-6.25 sm:[&>span]:[text-box:trim-both_cap_alphabetic]"
         size="xs"
-        variant="glass"
+        variant="glass-subtle"
       >
         <ChevronDownIcon className="size-3.5" />
         <span>
