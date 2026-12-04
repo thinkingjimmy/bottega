@@ -1,6 +1,6 @@
-# [INPUT]: The locked Bottega workspace, Linux runners, and the optional CI_RUNS_ON repository variable.
+# [INPUT]: The locked Bottega workspace, Linux runners, scripts/ci-linux-deps.sh, and the optional CI_RUNS_ON repository variable.
 # [OUTPUT]: Type, lint, language, privacy, workspace test, and acceptance results.
-# [POS]: Runs the fast checks for every push. Adds test suites for main, pull requests, and manual runs.
+# [POS]: Runs the fast checks for every push. Adds test suites for main, pull requests, and manual runs; lets runs on main finish.
 # [PROTOCOL]: Update this header when making changes.
 
 name: CI
@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 # Checkout uses its default credential lifetime because Git cannot enumerate gitlinks
 # embedded in the vendored reference trees during early credential cleanup.
@@ -26,6 +26,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        timeout-minutes: 5
         with:
           sparse-checkout: |
             /*
@@ -33,20 +34,28 @@ jobs:
             !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
           sparse-checkout-cone-mode: false
       - uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
+        timeout-minutes: 5
         with:
           node-version-file: package.json
           cache: false
           run-install: false
-      - run: vp install --frozen-lockfile
-      - run: pnpm run typecheck
-      - run: pnpm run lint
-      - run: pnpm run i18n:check
+      - name: Install workspace dependencies
+        timeout-minutes: 8
+        run: vp install --frozen-lockfile || vp install --frozen-lockfile
+      - timeout-minutes: 8
+        run: pnpm run typecheck
+      - timeout-minutes: 5
+        run: pnpm run lint
+      - timeout-minutes: 5
+        run: pnpm run i18n:check
       # bottega: Other events run this test in the Web browser shards.
       - name: Install Chromium for the privacy check
         if: github.event_name == 'push' && github.ref != 'refs/heads/main'
-        run: pnpm exec playwright install --with-deps --only-shell chromium
+        timeout-minutes: 5
+        run: bash scripts/ci-linux-deps.sh chromium
       - name: Check Web client privacy
         if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+        timeout-minutes: 5
         run: pnpm --dir apps/web exec vp test run --project browser src/bottega/privacy.browser.test.tsx
 
   workspace-tests:
@@ -67,6 +76,7 @@ jobs:
           - suite: packages
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        timeout-minutes: 5
         with:
           sparse-checkout: |
             /*
@@ -74,24 +84,31 @@ jobs:
             !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
           sparse-checkout-cone-mode: false
       - uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
+        timeout-minutes: 5
         with:
           node-version-file: package.json
           cache: false
           run-install: false
-      - run: vp install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - name: Install workspace dependencies
+        timeout-minutes: 8
+        run: vp install --frozen-lockfile || vp install --frozen-lockfile
+      - name: Install Chromium
         if: matrix.browser-batches
-      # The image's package index can name a version the archive no longer serves.
-      - run: |
-          sudo apt-get update
-          sudo apt-get install -y libsecret-1-dev pkg-config
+        timeout-minutes: 5
+        run: bash scripts/ci-linux-deps.sh chromium
+      - name: Install Linux desktop dependencies
         if: matrix.suite == 'desktop'
-      - run: pnpm --dir apps/desktop run ensure:electron
+        timeout-minutes: 5
+        run: bash scripts/ci-linux-deps.sh apt libsecret-1-dev pkg-config
+      - timeout-minutes: 5
+        run: pnpm --dir apps/desktop run ensure:electron
         if: matrix.suite == 'desktop'
-      - run: pnpm --dir apps/web exec vp test run --project unit --maxWorkers=2
+      - timeout-minutes: 15
+        run: pnpm --dir apps/web exec vp test run --project unit --maxWorkers=2
         if: matrix.suite == 'web-unit'
       - name: Run Web browser tests
         if: matrix.browser-batches
+        timeout-minutes: 20
         env:
           BROWSER_BATCHES: ${{ matrix.browser-batches }}
         run: |
@@ -101,9 +118,11 @@ jobs:
             pnpm --dir apps/web exec vp test run --project browser --shard="$batch/6" --maxWorkers=1 || failed=1
           done
           exit "$failed"
-      - run: pnpm --dir apps/${{ matrix.suite }} run test --maxWorkers=2
+      - timeout-minutes: 15
+        run: pnpm --dir apps/${{ matrix.suite }} run test --maxWorkers=2
         if: matrix.suite == 'desktop' || matrix.suite == 'mobile'
-      - run: >-
+      - timeout-minutes: 15
+        run: >-
           pnpm --filter '!bottega' --filter '!@t3tools/web' --filter '!@t3tools/desktop'
           --filter '!@t3tools/mobile' -r --no-bail --workspace-concurrency=2 run test --maxWorkers=2
         if: matrix.suite == 'packages'
@@ -118,6 +137,7 @@ jobs:
         shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        timeout-minutes: 5
         with:
           sparse-checkout: |
             /*
@@ -125,13 +145,19 @@ jobs:
             !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
           sparse-checkout-cone-mode: false
       - uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
+        timeout-minutes: 5
         with:
           node-version-file: package.json
           cache: false
           run-install: false
-      - run: vp install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps --only-shell chromium
-      - run: pnpm --dir apps/server run test --shard=${{ matrix.shard }}/4 --maxWorkers=2
+      - name: Install workspace dependencies
+        timeout-minutes: 8
+        run: vp install --frozen-lockfile || vp install --frozen-lockfile
+      - name: Install Chromium
+        timeout-minutes: 5
+        run: bash scripts/ci-linux-deps.sh chromium
+      - timeout-minutes: 20
+        run: pnpm --dir apps/server run test --shard=${{ matrix.shard }}/4 --maxWorkers=2
 
   acceptance:
     if: github.event_name != 'push' || github.ref == 'refs/heads/main'
@@ -139,6 +165,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        timeout-minutes: 5
         with:
           sparse-checkout: |
             /*
@@ -146,12 +173,18 @@ jobs:
             !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
           sparse-checkout-cone-mode: false
       - uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
+        timeout-minutes: 5
         with:
           node-version-file: package.json
           cache: false
           run-install: false
       - id: dependencies
-        run: vp install --frozen-lockfile
-      - run: pnpm --dir apps/desktop run ensure:electron
-      - run: pnpm run test:m1:sqlite
-      - run: pnpm run test:m1:electron
+        name: Install workspace dependencies
+        timeout-minutes: 8
+        run: vp install --frozen-lockfile || vp install --frozen-lockfile
+      - timeout-minutes: 5
+        run: pnpm --dir apps/desktop run ensure:electron
+      - timeout-minutes: 5
+        run: pnpm run test:m1:sqlite
+      - timeout-minutes: 5
+        run: pnpm run test:m1:electron

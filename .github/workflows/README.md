@@ -2,7 +2,7 @@
 
 > L2 | Parent [Repository README](../../README.md)
 
-- `ci.yml` runs type, lint, and language checks for each push. For pull requests to `main`, pushes to `main`, and manual runs, it also runs the unit tests, the Web browser tests, and the project database tests in plain Node and in Electron on Linux. Client, server, and package suites run on separate runners. A branch push also runs the Web privacy check. A newer run for the same event and ref cancels the older run.
+- `ci.yml` runs type, lint, and language checks for each push. For pull requests to `main`, pushes to `main`, and manual runs, it also runs the unit tests, the Web browser tests, and the project database tests in plain Node and in Electron on Linux. Client, server, and package suites run on separate runners. A branch push also runs the Web privacy check. A newer run for the same event and ref cancels the older run, except runs on `main`, which queue behind the active run and finish. Each download, setup, and test step carries its own timeout limit.
 
 - `relay.yml` checks the Bottega Connect deployment secrets, prepares an Alchemy plan, and can apply it. It has no automatic trigger: start it by hand from `main`. By default, a run checks the credentials and prints the plan. A run with the `apply` checkbox set also deploys to production and checks the relay health endpoint. The repository variable `RELAY_RUNS_ON` selects a self-hosted runner for this job while the repository is private. The value has the same JSON format as `CI_RUNS_ON`. Without the variable, the job uses `ubuntu-latest`.
 
@@ -34,7 +34,7 @@ The Mac job checks the signature and stapled notarization ticket on the app insi
 
 The repository variable `CI_RUNS_ON` selects the runner for every job. The value is JSON: a label string or a label array, for example `["self-hosted","linux","x64"]`. Without the variable, the jobs use `ubuntu-latest`.
 
-The test jobs install Playwright with `--with-deps`, and the desktop suite installs `libsecret` with `apt-get`. A self-hosted host that is not Debian or Ubuntu must run the jobs in a container or have these dependencies installed.
+The test jobs install Playwright's Chromium headless shell via `scripts/ci-linux-deps.sh`, running `playwright install-deps` only when Chromium cannot launch on the host, and the desktop suite installs `libsecret` with `apt-get` (falling back past `azure.archive.ubuntu.com` if a download stalls or fails). A self-hosted host that is not Debian or Ubuntu must run the jobs in a container or have these dependencies installed.
 
 Do not use a self-hosted runner while the repository is public: a pull request from a fork would run its code on that machine.
 
