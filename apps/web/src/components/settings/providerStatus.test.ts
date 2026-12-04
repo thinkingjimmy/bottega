@@ -65,7 +65,7 @@ describe("Antigravity with unchecked sign-in", () => {
     for (const auth of [unchecked.auth, { status: "unknown", type: "oauth-personal" }] as const) {
       const candidate = { ...unchecked, auth };
       expect.soft(getProviderSummary(candidate)).toEqual({
-        headline: "Installed · Sign-in not checked",
+        headline: "Ready to sign in",
         detail: unchecked.message,
       });
       expect(getProviderStatusKey(candidate)).toBe("neutral");

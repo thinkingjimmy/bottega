@@ -25,6 +25,8 @@ import { Button } from "../ui/button";
 import { SettingsRow } from "./settingsLayout";
 import { ProviderAuthenticationSection } from "./ProviderAuthenticationSection";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+// bottega: A gear menu replaces the install button when the device already has Antigravity.
+import { InstalledRuntimeMenu } from "../../bottega/settings/InstalledRuntimeMenu";
 // bottega: The same provider controls fit inside an onboarding card.
 import { cn } from "../../lib/utils";
 
@@ -40,6 +42,8 @@ interface ProviderSetupSectionProps {
   readonly onEnable: () => void;
   // bottega: Onboarding leads users through installation and then sign-in.
   readonly presentation?: "onboarding";
+  // bottega: A signed-in provider shows its account row at the top of its settings instead.
+  readonly hideAccount?: boolean;
 }
 
 export function readAntigravityAuthMethod(config: unknown): AntigravityAuthMethod {
@@ -101,6 +105,7 @@ export function ProviderSetupSection(props: ProviderSetupSectionProps) {
           authMethod={props.authMethod ?? "oauth-personal"}
           enabled={props.enabled}
           onboarding={onboarding}
+          hideAccount={props.hideAccount ?? false}
         />
       )}
     </section>
@@ -115,6 +120,7 @@ function ProviderSetupActions({
   enabled,
   binaryPath,
   onboarding,
+  hideAccount,
 }: Pick<
   ProviderSetupSectionProps,
   "environmentId" | "environmentLabel" | "instanceId" | "enabled" | "binaryPath"
@@ -122,6 +128,7 @@ function ProviderSetupActions({
   readonly provider: ServerProvider;
   readonly authMethod: AntigravityAuthMethod;
   readonly onboarding: boolean;
+  readonly hideAccount: boolean;
 }) {
   const gt = useGT();
   const target = { environmentId, input: { instanceId } };
@@ -152,6 +159,16 @@ function ProviderSetupActions({
   const installed =
     provider.installed || (!usesCustomBinary && installation?.installedVersion != null);
   const queryError = authQuery.error ?? installQuery.error;
+  // bottega: Antigravity found on the device needs no install button; the managed copy is a choice.
+  const usesDeviceInstall =
+    !onboarding &&
+    !installActive &&
+    provider.installed &&
+    !usesCustomBinary &&
+    installation != null &&
+    installation.installedVersion == null &&
+    installation.phase !== "failed" &&
+    provider.setup?.canInstall === true;
   const actionsDisabled = pendingLabel !== null || queryError !== null;
   const installationStatusMessage =
     installation === null
@@ -244,104 +261,119 @@ function ProviderSetupActions({
             </div>
           }
           control={
-            <div className="flex w-full min-w-0 flex-col gap-2 @min-[32rem]/settings-row:w-56 @min-[32rem]/settings-row:text-right">
-              <p role="status" className="min-h-4 text-muted-foreground tabular-nums">
-                {installationStatusMessage}
-              </p>
-              <div className={onboarding ? "empty:hidden" : "h-1"}>
-                {installation?.phase === "downloading" &&
-                installation.totalBytes !== null &&
-                installation.totalBytes > 0 ? (
-                  <progress
-                    aria-label={gt`Antigravity download`}
-                    // Forced-colors mode repaints the track and fill as Canvas, and
-                    // appearance:auto cannot bring the native widget back: the
-                    // preflight border reset marks every <progress> as author-styled,
-                    // so Chromium keeps its fallback paint. Use system colors instead.
-                    className="block h-1 w-full appearance-none overflow-hidden rounded-full bg-muted forced-colors:border [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-primary forced-colors:[&::-moz-progress-bar]:bg-[Highlight] [&::-webkit-progress-bar]:rounded-full [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-primary forced-colors:[&::-webkit-progress-value]:bg-[Highlight]"
-                    value={installation.downloadedBytes}
-                    max={installation.totalBytes}
-                  />
-                ) : null}
+            usesDeviceInstall ? (
+              <div className="flex items-center gap-2">
+                <span role="status" className="text-muted-foreground">
+                  {installationStatusMessage}
+                </span>
+                <InstalledRuntimeMenu
+                  runtimeTargetId={`provider-instance-${instanceId}-runtime`}
+                  disabled={actionsDisabled || authActive}
+                  onUseManaged={() =>
+                    void runCommand(gt`Starting installation`, () => startInstall(target))
+                  }
+                />
               </div>
-              {!installActive &&
-              installation?.message &&
-              installation.message !== installationStatusMessage ? (
-                <p className="text-muted-foreground [overflow-wrap:anywhere]">
-                  {installation.message}
+            ) : (
+              <div className="flex w-full min-w-0 flex-col gap-2 @min-[32rem]/settings-row:w-56 @min-[32rem]/settings-row:text-right">
+                <p role="status" className="min-h-4 text-muted-foreground tabular-nums">
+                  {installationStatusMessage}
                 </p>
-              ) : null}
-              <div
-                className={
-                  onboarding ? "flex" : "grid min-h-7 grid-cols-[1.75rem_minmax(0,1fr)] gap-2"
-                }
-              >
-                <div className="col-start-2 row-start-1 grid">
-                  {installActive && installation.operationId ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={actionsDisabled}
-                      onClick={() => {
-                        const operationId = installation.operationId;
-                        if (!operationId) return;
-                        void runCommand(gt`Cancelling installation`, () =>
-                          cancelInstall({ environmentId, input: { instanceId, operationId } }),
-                        );
-                      }}
-                    >
-                      <T>Cancel installation</T>
-                    </Button>
-                  ) : !installActive && provider.setup?.canInstall ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={actionsDisabled || authActive}
-                      onClick={() =>
-                        void runCommand(gt`Starting installation`, () => startInstall(target))
-                      }
-                    >
-                      {installation?.installedVersion
-                        ? installation.version &&
-                          installation.version !== installation.installedVersion
-                          ? gt`Update Antigravity`
-                          : gt`Reinstall Antigravity`
-                        : installation?.phase === "failed" || installation?.phase === "cancelled"
-                          ? gt`Retry installation`
-                          : installed
-                            ? gt`Install managed runtime`
-                            : gt`Install Antigravity`}
-                    </Button>
+                <div className={onboarding ? "empty:hidden" : "h-1"}>
+                  {installation?.phase === "downloading" &&
+                  installation.totalBytes !== null &&
+                  installation.totalBytes > 0 ? (
+                    <progress
+                      aria-label={gt`Antigravity download`}
+                      // Forced-colors mode repaints the track and fill as Canvas, and
+                      // appearance:auto cannot bring the native widget back: the
+                      // preflight border reset marks every <progress> as author-styled,
+                      // so Chromium keeps its fallback paint. Use system colors instead.
+                      className="block h-1 w-full appearance-none overflow-hidden rounded-full bg-muted forced-colors:border [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-primary forced-colors:[&::-moz-progress-bar]:bg-[Highlight] [&::-webkit-progress-bar]:rounded-full [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-primary forced-colors:[&::-webkit-progress-value]:bg-[Highlight]"
+                      value={installation.downloadedBytes}
+                      max={installation.totalBytes}
+                    />
                   ) : null}
                 </div>
-                {!onboarding && installation?.canRemove && !installActive ? (
-                  <SharedTooltipTrigger
-                    render={
-                      <Button
-                        size="icon-sm"
-                        variant="ghost"
-                        className="col-start-1 row-start-1"
-                        aria-label={gt`Remove downloaded runtime`}
-                        disabled={actionsDisabled || authActive}
-                        onClick={() => void removeRuntime()}
-                      />
-                    }
-                    label={
-                      <>
-                        <T>Remove downloaded runtime</T>
-                      </>
-                    }
-                  >
-                    <Trash2Icon className="size-3.5" />
-                  </SharedTooltipTrigger>
+                {!installActive &&
+                installation?.message &&
+                installation.message !== installationStatusMessage ? (
+                  <p className="text-muted-foreground [overflow-wrap:anywhere]">
+                    {installation.message}
+                  </p>
                 ) : null}
+                <div
+                  className={
+                    onboarding ? "flex" : "grid min-h-7 grid-cols-[1.75rem_minmax(0,1fr)] gap-2"
+                  }
+                >
+                  <div className="col-start-2 row-start-1 grid">
+                    {installActive && installation.operationId ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={actionsDisabled}
+                        onClick={() => {
+                          const operationId = installation.operationId;
+                          if (!operationId) return;
+                          void runCommand(gt`Cancelling installation`, () =>
+                            cancelInstall({ environmentId, input: { instanceId, operationId } }),
+                          );
+                        }}
+                      >
+                        <T>Cancel installation</T>
+                      </Button>
+                    ) : !installActive && provider.setup?.canInstall ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={actionsDisabled || authActive}
+                        onClick={() =>
+                          void runCommand(gt`Starting installation`, () => startInstall(target))
+                        }
+                      >
+                        {installation?.installedVersion
+                          ? installation.version &&
+                            installation.version !== installation.installedVersion
+                            ? gt`Update Antigravity`
+                            : gt`Reinstall Antigravity`
+                          : installation?.phase === "failed" || installation?.phase === "cancelled"
+                            ? gt`Retry installation`
+                            : installed
+                              ? gt`Install managed runtime`
+                              : gt`Install Antigravity`}
+                      </Button>
+                    ) : null}
+                  </div>
+                  {!onboarding && installation?.canRemove && !installActive ? (
+                    <SharedTooltipTrigger
+                      render={
+                        <Button
+                          size="icon-sm"
+                          variant="ghost"
+                          className="col-start-1 row-start-1"
+                          aria-label={gt`Remove downloaded runtime`}
+                          disabled={actionsDisabled || authActive}
+                          onClick={() => void removeRuntime()}
+                        />
+                      }
+                      label={
+                        <>
+                          <T>Remove downloaded runtime</T>
+                        </>
+                      }
+                    >
+                      <Trash2Icon className="size-3.5" />
+                    </SharedTooltipTrigger>
+                  ) : null}
+                </div>
               </div>
-            </div>
+            )
           }
         />
       ) : null}
 
-      {!onboarding || provider.installed ? (
+      {(!onboarding || provider.installed) && !hideAccount ? (
         <ProviderAuthenticationSection
           environmentId={environmentId}
           environmentLabel={environmentLabel}

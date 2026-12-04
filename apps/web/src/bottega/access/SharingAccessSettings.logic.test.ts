@@ -21,7 +21,12 @@ import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import { expect, it } from "vite-plus/test";
 import { incomingDevices } from "./accessState";
-import { controlledComputers, findNewIncomingDevice } from "./SharingAccessSettings.logic";
+import {
+  availableAccountComputers,
+  controlledComputers,
+  findNewIncomingDevice,
+  hasSharingSetup,
+} from "./SharingAccessSettings.logic";
 
 function environment(
   target: ConnectionCatalogEntry["target"],
@@ -122,4 +127,68 @@ it("finishes Connect setup for newly approved trust before a socket is online", 
   expect(findNewIncomingDevice(devices, new Set(), true, "phone", "connect")?.key).toBe(
     "new-trust",
   );
+});
+
+it("treats a joined host or discovered account computer as set up so management opens instead of onboarding", () => {
+  expect(
+    hasSharingSetup({
+      incomingCount: 0,
+      outboundCount: 0,
+      remote: false,
+      hostAccountJoined: false,
+      accountComputerCount: 0,
+    }),
+  ).toBe(false);
+
+  expect(
+    hasSharingSetup({
+      incomingCount: 0,
+      outboundCount: 0,
+      remote: false,
+      hostAccountJoined: true,
+      accountComputerCount: 0,
+    }),
+  ).toBe(true);
+
+  expect(
+    hasSharingSetup({
+      incomingCount: 0,
+      outboundCount: 0,
+      remote: false,
+      hostAccountJoined: false,
+      accountComputerCount: 1,
+    }),
+  ).toBe(true);
+
+  expect(
+    hasSharingSetup({
+      incomingCount: 0,
+      outboundCount: 1,
+      remote: true,
+      hostAccountJoined: false,
+      accountComputerCount: 2,
+    }),
+  ).toBe(false);
+});
+
+it("lists other computers discovered on the account while excluding this computer and already-connected ones", () => {
+  const localId = EnvironmentId.make("local-mac");
+  const connectedId = EnvironmentId.make("connected-mac");
+  const availableId = EnvironmentId.make("office-mac");
+  const discovered = [
+    { environment: { environmentId: localId, label: "This Mac" }, availability: "online" as const },
+    {
+      environment: { environmentId: connectedId, label: "Studio Mac" },
+      availability: "online" as const,
+    },
+    {
+      environment: { environmentId: availableId, label: "Office MacBook" },
+      availability: "online" as const,
+    },
+  ];
+
+  expect(availableAccountComputers(discovered, localId, [{ environmentId: connectedId }])).toEqual([
+    discovered[2],
+  ]);
+  expect(availableAccountComputers(discovered, null, [])).toEqual(discovered);
 });

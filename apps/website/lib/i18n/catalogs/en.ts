@@ -313,7 +313,7 @@ export const en = {
     title: "Your work stays yours.",
     introduction:
       "Bottega does not collect data about how you use it. The code that would send such data is not in the product, so there is nothing to turn off.",
-    updated: "Last updated: 2026-11-26",
+    updated: "Last updated: 2026-12-04",
     sections: [
       {
         title: "What we do not collect",
@@ -352,7 +352,7 @@ export const en = {
       {
         title: "Bottega Connect",
         paragraphs: [
-          "Bottega Connect is optional. It lets your phone reach your computer. When you sign in, the sign-in service and the Bottega relay hold your account, the names of your computers and devices, and the tokens for notifications.",
+          "Bottega Connect is optional. It lets your phone reach your computer. When you sign in, the sign-in service and the Bottega relay hold your account, the names of your computers and devices, and the tokens for notifications. On desktop, the app also checks that the static sign-in return page on www.getbottega.app/auth/desktop/ is reachable (sending no account data) so your browser lands on a confirmation page and hands sign-in back locally.",
           "The traffic between your phone and your computer goes through a tunnel to your computer. The relay program is not in that path. The relay records the health of the service, such as error rates and durations. It does not record who uses it.",
         ],
         items: [

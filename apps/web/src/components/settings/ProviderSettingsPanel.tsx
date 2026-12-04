@@ -113,6 +113,11 @@ import { useSecretSources } from "./SecretSourceInput";
 import { TextGeneratorsSettings } from "./TextGeneratorsSettings";
 import { UsageProviderSettings } from "./UsageProviderSettings";
 import { ProviderSetupSection, readAntigravityAuthMethod } from "./ProviderSetupSection";
+// bottega: Antigravity shows one setup step at a time until it can run.
+import {
+  AntigravitySetupGate,
+  isAntigravitySignedIn,
+} from "../../bottega/settings/AntigravitySetupGate";
 import { ProviderAuthenticationSection } from "./ProviderAuthenticationSection";
 import { CodexSetupSection, CodexManagedRuntimeFields } from "./CodexSetupSection";
 import { readCodexSetupMode } from "./CodexSetupSection.logic";
@@ -1447,8 +1452,11 @@ function ProviderInstanceRow({
     Boolean(liveProvider.compatibilityAdvisory?.message) &&
     Boolean(recommendedVersion) &&
     liveProvider.versionAdvisory?.canInstallVersion === true;
+  // bottega: A signed-in Antigravity shows its account first, beside its name and usage access.
+  const antigravityAccountFirst =
+    mode === "editor" && driver === "antigravity" && isAntigravitySignedIn(liveProvider);
 
-  return (
+  const card = (
     <ProviderInstanceCard
       environmentId={environmentId}
       secretSources={secretSources}
@@ -1487,6 +1495,8 @@ function ProviderInstanceRow({
             enabled={resolveProviderInstanceEnabled(instance)}
             readOnly={readOnly}
             onEnable={() => actions.enableInstance(instanceId, { ...instance, enabled: true })}
+            // bottega: The account row moves to the top once signed in.
+            hideAccount={antigravityAccountFirst && !readOnly}
           />
         ) : mode === "editor" && codexSetupMode === "managed" ? (
           <CodexSetupSection
@@ -1620,6 +1630,45 @@ function ProviderInstanceRow({
           : undefined
       }
       isUpdating={isInstanceUpdateRunning}
+      account={
+        antigravityAccountFirst && liveProvider && !readOnly ? (
+          <ProviderAuthenticationSection
+            environmentId={environmentId}
+            environmentLabel={environmentLabel}
+            instanceId={instanceId}
+            provider={liveProvider}
+            readOnly={readOnly}
+          />
+        ) : undefined
+      }
+      setupAfterModels={antigravityAccountFirst}
     />
+  );
+  if (mode !== "editor" || driver !== "antigravity") return card;
+  // bottega: Until Antigravity can run, the pane shows only its next setup step.
+  const displayName = instance.displayName?.trim() || driverOption?.label || String(driver);
+  return (
+    <AntigravitySetupGate
+      environmentId={environmentId}
+      environmentLabel={environmentLabel}
+      instanceId={instanceId}
+      provider={liveProvider}
+      displayName={displayName}
+      icon={
+        <ProviderInstanceIcon
+          driverKind={driver}
+          displayName={displayName}
+          accentColor={instance.accentColor}
+          className="size-5"
+          iconClassName="size-4 text-foreground/80"
+        />
+      }
+      binaryPath={configuredBinaryPath(instance.config)}
+      authMethod={readAntigravityAuthMethod(instance.config)}
+      enabled={resolveProviderInstanceEnabled(instance)}
+      readOnly={readOnly}
+    >
+      {card}
+    </AntigravitySetupGate>
   );
 }

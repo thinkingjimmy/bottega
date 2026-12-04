@@ -308,7 +308,7 @@ export const es = {
     title: "Tu trabajo sigue siendo tuyo.",
     introduction:
       "Bottega no recopila datos sobre cómo lo usas. El código que enviaría esos datos no está en el producto, así que no hay nada que desactivar.",
-    updated: "Última actualización: 2026-11-26",
+    updated: "Última actualización: 2026-12-04",
     sections: [
       {
         title: "Lo que no recopilamos",
@@ -349,7 +349,7 @@ export const es = {
       {
         title: "Bottega Connect",
         paragraphs: [
-          "Bottega Connect es opcional. Permite que tu teléfono llegue a tu ordenador. Cuando inicias sesión, el servicio de inicio de sesión y el relay de Bottega guardan tu cuenta, los nombres de tus ordenadores y dispositivos, y los tokens de notificación.",
+          "Bottega Connect es opcional. Permite que tu teléfono llegue a tu ordenador. Cuando inicias sesión, el servicio de inicio de sesión y el relay de Bottega guardan tu cuenta, los nombres de tus ordenadores y dispositivos, y los tokens de notificación. En escritorio, la aplicación también comprueba que la página estática de retorno www.getbottega.app/auth/desktop/ esté disponible (sin enviar datos de cuenta) para que tu navegador muestre una página de confirmación y devuelva la sesión de forma local.",
           "El tráfico entre tu teléfono y tu ordenador pasa por un túnel hasta tu ordenador. El programa del relay no está en ese camino. El relay registra el estado del servicio, como las tasas de error y las duraciones. No registra quién lo usa.",
         ],
         items: [

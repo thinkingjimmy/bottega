@@ -93,7 +93,7 @@ export function getProviderSummary(
   }
   if (isAntigravitySignInUnchecked(provider)) {
     return {
-      headline: resolve(msg("Installed · Sign-in not checked")),
+      headline: resolve(msg("Ready to sign in")),
       detail: provider.message ?? null,
     };
   }

@@ -88,6 +88,8 @@ import {
 import * as PreviewIpc from "./methods/preview.ts";
 import * as AppActivationIpc from "./methods/appActivation.ts";
 import * as WebLinksIpc from "./methods/webLinks.ts";
+// bottega: Resolve the desktop OAuth return page URL.
+import { resolveDesktopAuthReturnUrl } from "../bottega/desktopAuthReturn.ts";
 import {
   completeLegacyLocalStorage,
   takeLegacyLocalStorage,
@@ -202,4 +204,6 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   }
   yield* ipc.handle(PreviewIpc.listBrowserImportSources);
   yield* ipc.handle(PreviewIpc.importBrowserCookies);
+  // bottega: Resolve the desktop OAuth return page URL.
+  yield* ipc.handle(resolveDesktopAuthReturnUrl);
 });

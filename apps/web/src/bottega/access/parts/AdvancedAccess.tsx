@@ -56,16 +56,12 @@ export function AdvancedAccess({
     host.configuration?.managedPolicy &&
     isManagedSettingPath(host.configuration.managedPolicy, "enablePreviewTunnel");
   const wifiDevices = host.devices.filter(({ method }) => method === "wifi").length;
-  const { used, limit } = account.usage;
 
   const connect = (() => {
     if (host.account.active) {
       const label = host.account.label ?? "Bottega";
       return {
-        description:
-          host.account.viewerMatches && used !== null && limit !== null
-            ? gt`Devices signed in to ${{ account: label }} can connect · ${{ used }} of ${{ limit }} computers used`
-            : gt`Devices signed in to ${{ account: label }} can connect`,
+        description: gt`Devices signed in to ${{ account: label }} can connect`,
         control: <span className="text-sm text-muted-foreground">{gt`On`}</span>,
       };
     }
