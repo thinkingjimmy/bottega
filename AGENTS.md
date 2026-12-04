@@ -94,7 +94,7 @@ See [development.md](docs/operations/development.md) for setup, ports, seeding (
 - **Process lifecycle:** Start dev servers, Metro, and builds from your own shell so that they exit with your session. Never detach them (`nohup`, `setsid`, `tmux`, `systemd-run`) unless asked. Stop them with your harness's own stop; `vp` does not forward SIGTERM to its children.
 - **Sharing (`vp run dev --share`):** Wait for `pairingUrl:` and hand the full URL to the user. Never open it yourself or consume the user's one-time pairing link. Mint another with `node apps/server/src/bin.ts pair`.
 - **Test data:** Copy in, never symlink. Refresh `statev2.sqlite`, not `state.sqlite`. Bring `secrets` / `settings.json` only if the flow under test needs them.
-- **Extra checkouts:** Put `git worktree add` next to this worktree, not in `/tmp`, and remove it when done.
+- **Extra checkouts:** Make one with `node scripts/bottega-work.ts tree <name> <git worktree add arguments>`. It goes in `bottega-work/trees/<name>` beside the main checkout, not beside this worktree and not in `/tmp`. Captures, review pages and reports go in the directory that `node scripts/bottega-work.ts artifacts <name>` prints. Remove your worktree with `git worktree remove` when your branch is pushed and you hand back. Whoever merges a pull request runs `node scripts/bottega-work.ts sweep`: it removes the worktrees, artifacts and local branches of merged work and leaves anything with uncommitted changes.
 
 ## Verifying
 
@@ -132,7 +132,7 @@ Most code changes do not need a documentation change. Agents can read the code.
 ## Plans and work artifacts
 
 - Development todo lists, plans, roadmaps, and requirement documents do not belong in this repository. Save them in the planning repository, `project-rocket` (private, checked out beside this one), and follow that repository's own rules.
-- Do not commit research notes, review pages, captures, or scratch files either. Keep them outside the worktree.
+- Do not commit research notes, review pages, captures, or scratch files either. Keep them outside the worktree, in `bottega-work/artifacts` (see [Dev servers and test data](#dev-servers-and-test-data)).
 - A merged PR is the implementation record.
 
 ## Where code lives
