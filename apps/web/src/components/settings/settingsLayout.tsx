@@ -340,6 +340,7 @@ export function SettingsRow({
   managedPaths = EMPTY_MANAGED_PATHS,
   mixed: mixedOverride,
   managed,
+  compact = false,
   children,
   className,
   ...rowProps
@@ -361,6 +362,8 @@ export function SettingsRow({
   mixed?: boolean;
   /** Why an administrator's policy turns this row's control off, from the contract's denial helpers. */
   managed?: string | undefined;
+  // bottega: Keep split-pane detail rows horizontal at narrower container widths.
+  compact?: boolean;
   children?: ReactNode;
 }) {
   const gt = useGT();
@@ -447,14 +450,20 @@ export function SettingsRow({
       render={
         <span
           tabIndex={0}
-          className="flex w-full items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring @min-[32rem]/settings-row:w-auto"
+          className={cn(
+            "flex w-full items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+            compact ? "@min-[24rem]/settings-row:w-auto" : "@min-[32rem]/settings-row:w-auto",
+          )}
         />
       }
       label={message}
     >
       <div
         inert
-        className="flex w-full items-center gap-2 opacity-50 @min-[32rem]/settings-row:w-auto"
+        className={cn(
+          "flex w-full items-center gap-2 opacity-50",
+          compact ? "@min-[24rem]/settings-row:w-auto" : "@min-[32rem]/settings-row:w-auto",
+        )}
       >
         {control}
       </div>
@@ -553,7 +562,15 @@ export function SettingsRow({
         className,
       )}
     >
-      <div className="flex flex-col gap-3 @min-[32rem]/settings-row:grid @min-[32rem]/settings-row:grid-cols-[minmax(0,1fr)_auto] @min-[32rem]/settings-row:items-center @min-[32rem]/settings-row:gap-8">
+      <div
+        className={cn(
+          "flex flex-col gap-3",
+          // bottega: Split-pane detail rows stay horizontal once the card clears 24rem.
+          compact
+            ? "@min-[24rem]/settings-row:grid @min-[24rem]/settings-row:grid-cols-[minmax(0,1fr)_auto] @min-[24rem]/settings-row:items-center @min-[24rem]/settings-row:gap-6"
+            : "@min-[32rem]/settings-row:grid @min-[32rem]/settings-row:grid-cols-[minmax(0,1fr)_auto] @min-[32rem]/settings-row:items-center @min-[32rem]/settings-row:gap-8",
+        )}
+      >
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex min-h-5 items-center gap-1.5">
             <h3 className="text-sm font-medium text-foreground">{title}</h3>
@@ -584,7 +601,14 @@ export function SettingsRow({
           ) : null}
         </div>
         {renderedControl ? (
-          <div className="flex w-full min-w-0 shrink-0 items-center gap-2 @min-[32rem]/settings-row:w-auto @min-[32rem]/settings-row:justify-end @min-[32rem]/settings-row:[&_[data-slot=select-trigger]]:min-w-40">
+          <div
+            className={cn(
+              "flex w-full min-w-0 shrink-0 items-center gap-2",
+              compact
+                ? "@min-[24rem]/settings-row:w-auto @min-[24rem]/settings-row:justify-end @min-[24rem]/settings-row:[&_[data-slot=select-trigger]]:min-w-40"
+                : "@min-[32rem]/settings-row:w-auto @min-[32rem]/settings-row:justify-end @min-[32rem]/settings-row:[&_[data-slot=select-trigger]]:min-w-40",
+            )}
+          >
             {renderedControl}
           </div>
         ) : null}

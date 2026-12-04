@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Thread context window snapshot, provider usage limits, and current timestamp.
- * [OUTPUT]: Adaptive urgency ring state, verdict classification, and normalized usage presentation data.
+ * [OUTPUT]: Ring state, verdict, normalized usage data, and whether usage access is pending.
  * [POS]: Pure logic for the composer's adaptive context-and-usage ring and verdict-first popover.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -32,12 +32,14 @@ export type UsageRingVerdictKind =
   | "warning-usage"
   | "healthy-both"
   | "healthy-context-only"
-  | "healthy-usage-only";
+  | "healthy-usage-only"
+  | "usage-access";
 
 export type ComposerUsageLimitsDisplay =
   | { readonly kind: "instance"; readonly windows: readonly ServerProviderUsageWindow[] }
   | { readonly kind: "pool"; readonly windows: readonly LimitPoolWindow[] }
-  | { readonly kind: "unavailable"; readonly limits: ServerProviderUsageLimits };
+  | { readonly kind: "unavailable"; readonly limits: ServerProviderUsageLimits }
+  | { readonly kind: "access" };
 
 export interface ComposerUsageRingState {
   readonly ring: {
@@ -49,6 +51,8 @@ export interface ComposerUsageRingState {
     readonly kind: UsageRingVerdictKind;
     readonly tone: UsageRingTone;
   };
+  /** The agent can report limits once the user allows Bottega to read them. */
+  readonly needsUsageAccess: boolean;
   readonly contextPercent: number | null;
   readonly minUsageRemainingPercent: number | null;
   readonly usage: ComposerUsageLimitsDisplay | null;
@@ -86,6 +90,9 @@ function normalizeUsageDisplay(resolved: ThreadDetailsLimits | null): {
   readonly minRemainingPercent: number | null;
 } {
   if (!resolved) return { display: null, minRemainingPercent: null };
+  if (resolved.kind === "instance" && resolved.limits.needsUsageAccess) {
+    return { display: { kind: "access" }, minRemainingPercent: null };
+  }
   if (resolved.kind === "pool") {
     if (resolved.windows.length === 0) return { display: null, minRemainingPercent: null };
     const minRemainingPercent = Math.min(
@@ -121,6 +128,7 @@ function deriveVerdict(input: {
   readonly hasUsageWindows: boolean;
   readonly contextTone: UsageRingTone;
   readonly usageTone: UsageRingTone;
+  readonly needsUsageAccess: boolean;
 }): { readonly kind: UsageRingVerdictKind; readonly tone: UsageRingTone } {
   const { hasContext, hasUsageWindows, contextTone, usageTone } = input;
   if (contextTone === "error" && usageTone === "error") {
@@ -133,6 +141,7 @@ function deriveVerdict(input: {
   }
   if (contextTone === "warning") return { kind: "warning-context", tone: "warning" };
   if (usageTone === "warning") return { kind: "warning-usage", tone: "warning" };
+  if (input.needsUsageAccess) return { kind: "usage-access", tone: null };
   if (hasContext && hasUsageWindows) return { kind: "healthy-both", tone: null };
   if (hasContext) return { kind: "healthy-context-only", tone: null };
   return { kind: "healthy-usage-only", tone: null };
@@ -156,7 +165,8 @@ export function deriveComposerUsageRingState(input: {
   const { display: usage, minRemainingPercent } = normalizeUsageDisplay(resolved);
   const hasUsageWindows = minRemainingPercent !== null;
   const hasContext = input.contextWindow !== null;
-  if (!hasContext && !hasUsageWindows) return null;
+  const needsUsageAccess = usage?.kind === "access";
+  if (!hasContext && !hasUsageWindows && !needsUsageAccess) return null;
 
   const contextMax = input.contextWindow?.maxTokens ?? null;
   const contextPercent =
@@ -183,7 +193,9 @@ export function deriveComposerUsageRingState(input: {
       hasUsageWindows,
       contextTone,
       usageTone,
+      needsUsageAccess,
     }),
+    needsUsageAccess,
     contextPercent,
     minUsageRemainingPercent: minRemainingPercent,
     usage,

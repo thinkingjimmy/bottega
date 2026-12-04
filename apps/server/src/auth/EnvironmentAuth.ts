@@ -5,6 +5,8 @@ import {
   AuthOrchestrationOperateScope,
   AuthAdministrativeClientScopes,
   AuthStandardClientScopes,
+  // bottega: The server and device list share the Connect session subject.
+  CLOUD_CONNECT_SUBJECT,
   type AuthAccessTokenResult,
   type AuthBrowserSessionResult,
   type AuthClientMetadata,
@@ -61,7 +63,8 @@ import { requestUrl } from "../requestUrl.ts";
 const DEFAULT_SESSION_SUBJECT = "cli-issued-session";
 export const INTERNAL_ADMINISTRATIVE_BOOTSTRAP_SUBJECT = "administrative-bootstrap";
 /** Sessions and pairing links T3 Connect minted for a device signed in to the linked account. */
-export const CLOUD_CONNECT_SUBJECT = "cloud-connect";
+// bottega: Keep the subject available to server callers.
+export { CLOUD_CONNECT_SUBJECT };
 
 export interface IssuedPairingLink {
   readonly id: string;

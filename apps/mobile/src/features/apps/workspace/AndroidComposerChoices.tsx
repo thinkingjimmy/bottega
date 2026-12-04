@@ -1,27 +1,30 @@
 /**
  * [INPUT]: Composer actions, permissions, workspace layout, and sheet selection lifecycle.
- * [OUTPUT]: Android attachment and creation sheets, and mobile runtime permission controls.
+ * [OUTPUT]: Android attachment and creation sheets, and the shared mobile permission control.
  * [POS]: Connects draft and existing-thread composers to their platform's pickers.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import type { RuntimeMode } from "@t3tools/contracts";
 import { useGT, useMessages } from "gt-react-native";
-import { useState } from "react";
-import { Platform, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { useRef, useState } from "react";
+import { Pressable, ScrollView, View, useWindowDimensions, type ViewInstance } from "react-native";
 import { FormSheet } from "react-native-screens";
 import { useResolveClassNames } from "uniwind";
 import { ComposerInlineControl } from "../../../components/ComposerToolbar";
-import { AndroidAnchoredMenu } from "../../../components/ui/AndroidAnchoredMenu.android";
 import { AppText } from "../../../components/ui/AppText";
 import { BottomSheetContext } from "../../../components/ui/BottomSheetContext";
-import { Menu } from "../../../components/ui/Menu";
 import { SymbolView, type AppSymbolName } from "../../../components/ui/AppSymbol";
 import { Sheet } from "../../../components/ui/Sheet";
 import { cn } from "../../../lib/cn";
-import { useAdaptiveWorkspaceLayout } from "../../layout/adaptive-workspace-context";
 import type { RuntimeModeChoice } from "../../threads/thread-settings-options";
-import { useAndroidSheetSelection } from "./AndroidPickerOverlay";
+import {
+  type AndroidPickerAnchor,
+  measurePickerAnchor,
+  useAndroidSheetSelection,
+} from "./AndroidPickerOverlay";
+import { AndroidReasoningSlider } from "./AndroidReasoningSlider";
+import { ComposerPanel } from "./ComposerPanel";
 
 export function AndroidComposerChoiceSheet(props: {
   readonly title: string;
@@ -206,6 +209,10 @@ const RUNTIME_ICONS = {
   "full-access": "shield.slash",
 } satisfies Record<RuntimeMode, AppSymbolName>;
 
+/**
+ * The permission control: a stepped slider with the chosen mode's description above it, in the
+ * same panel on iOS and Android, as a sheet on phones and anchored to the trigger in split view.
+ */
 export function ComposerRuntimeControl(props: {
   readonly mode: RuntimeMode;
   readonly choices: ReadonlyArray<RuntimeModeChoice>;
@@ -216,76 +223,66 @@ export function ComposerRuntimeControl(props: {
 }) {
   const gt = useGT();
   const m = useMessages();
-  const { layout } = useAdaptiveWorkspaceLayout();
-  const [sheetOpen, setSheetOpen] = useState(false);
-  if (sheetOpen && (props.disabled || layout.usesSplitView)) {
-    setSheetOpen(false);
+  const trigger = useRef<ViewInstance>(null);
+  const [panel, setPanel] = useState<{ readonly anchor?: AndroidPickerAnchor } | null>(null);
+  if (panel && props.disabled) {
+    setPanel(null);
   }
 
-  const title = gt({ context: "agent permission mode setting" })`Runtime`;
+  const title = gt({ context: "agent permission mode setting" })`Permissions`;
   const choices = props.choices.map((choice) => ({
-    id: choice.mode,
-    title: m(choice.label),
+    value: choice.mode,
+    label: m(choice.label),
     detail: choice.disabledReason ?? m(choice.description),
-    icon: RUNTIME_ICONS[choice.mode],
-    selected: choice.mode === props.mode,
     disabled: choice.disabledReason !== undefined,
   }));
-  const selectedLabel = choices.find((choice) => choice.selected)?.title ?? title;
-  const selectMode = (id: string) => {
-    const choice = choices.find((choice) => choice.id === id);
-    if (choice && !choice.disabled) props.onSelect(choice.id);
-  };
-  const control = (onPress?: () => void) => (
-    <ComposerInlineControl
-      accessibilityLabel={`${title}, ${selectedLabel}`}
-      icon={RUNTIME_ICONS[props.mode]}
-      label={selectedLabel}
-      iconOnly={props.iconOnly}
-      showChevron={props.showChevron}
-      disabled={props.disabled}
-      {...(onPress ? { onPress } : {})}
-    />
-  );
+  const selectedIndex = choices.findIndex((choice) => choice.value === props.mode);
+  const selectedLabel = choices[selectedIndex]?.label ?? title;
 
-  if (props.disabled) return control();
-
-  if (Platform.OS === "android" && !layout.usesSplitView) {
-    return (
-      <>
-        {control(() => setSheetOpen(true))}
-        {sheetOpen ? (
-          <AndroidComposerChoiceSheet
-            title={title}
-            choices={choices}
-            onSelect={selectMode}
-            onClose={() => setSheetOpen(false)}
-          />
-        ) : null}
-      </>
-    );
-  }
-
-  const menuProps = {
-    title,
-    actions: choices.map((choice) => ({
-      id: choice.id,
-      title: choice.title,
-      subtitle: choice.detail,
-      image: choice.icon,
-      state: choice.selected ? ("on" as const) : ("off" as const),
-      attributes: { disabled: choice.disabled },
-    })),
-  };
-  const onPressAction = ({ nativeEvent }: { nativeEvent: { event: string } }) =>
-    selectMode(nativeEvent.event);
-  return Platform.OS === "android" ? (
-    <AndroidAnchoredMenu inline {...menuProps} onPressAction={onPressAction}>
-      {control}
-    </AndroidAnchoredMenu>
-  ) : (
-    <Menu {...menuProps} onPressAction={onPressAction}>
-      {control()}
-    </Menu>
+  return (
+    <>
+      <View ref={trigger} collapsable={false}>
+        <ComposerInlineControl
+          accessibilityLabel={`${title}, ${selectedLabel}`}
+          icon={RUNTIME_ICONS[props.mode]}
+          label={selectedLabel}
+          iconOnly={props.iconOnly}
+          showChevron={props.showChevron}
+          disabled={props.disabled}
+          {...(props.disabled
+            ? {}
+            : {
+                onPress: () =>
+                  measurePickerAnchor(trigger.current, (anchor) =>
+                    setPanel(anchor ? { anchor } : {}),
+                  ),
+              })}
+        />
+      </View>
+      {panel ? (
+        <ComposerPanel
+          anchor={panel.anchor}
+          height={PERMISSION_PANEL_HEIGHT}
+          width={320}
+          onClose={() => setPanel(null)}
+        >
+          <View testID="composer-permission-panel" className="pb-2">
+            <AndroidReasoningSlider
+              label={title}
+              options={choices}
+              selectedIndex={selectedIndex}
+              lockedLabel={undefined}
+              highlightTop={false}
+              onChange={(index) => {
+                const choice = choices[index];
+                if (choice && !choice.disabled) props.onSelect(choice.value);
+              }}
+            />
+          </View>
+        </ComposerPanel>
+      ) : null}
+    </>
   );
 }
+
+const PERMISSION_PANEL_HEIGHT = 168;

@@ -384,9 +384,14 @@ export const AuthConnectDevice = Schema.Struct({
 });
 export type AuthConnectDevice = typeof AuthConnectDevice.Type;
 
+// bottega: The access list joins Connect sessions to the device that owns them.
+export const CLOUD_CONNECT_SUBJECT = "cloud-connect";
+
 export const AuthClientSession = Schema.Struct({
   sessionId: AuthSessionId,
   subject: TrimmedNonEmptyString,
+  // bottega: A public identifier for grouping this device's Connect sessions.
+  proofKeyThumbprint: Schema.optionalKey(TrimmedNonEmptyString),
   ...authScopeResponseFields,
   method: ServerAuthSessionMethod,
   client: AuthClientMetadata,

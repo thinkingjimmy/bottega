@@ -33,6 +33,8 @@ export type AuthSessionClientMetadataRecord = typeof AuthSessionClientMetadataRe
 
 export const AuthSessionRecord = Schema.Struct({
   sessionId: AuthSessionId,
+  // bottega: Keep the device key with both the initial snapshot and later session updates.
+  proofKeyThumbprint: Schema.optionalKey(Schema.String),
   subject: Schema.String,
   scopes: AuthEnvironmentScopes,
   method: ServerAuthSessionMethod,
@@ -150,6 +152,8 @@ export class AuthSessionRepository extends Context.Service<
 
 const AuthSessionDbRow = Schema.Struct({
   sessionId: AuthSessionId,
+  // bottega: Existing sessions already store this public identifier.
+  proofKeyThumbprint: Schema.NullOr(Schema.String),
   subject: Schema.String,
   scopes: Schema.fromJsonString(AuthEnvironmentScopes),
   method: ServerAuthSessionMethod,
@@ -167,6 +171,8 @@ const AuthSessionDbRow = Schema.Struct({
 
 const AuthSessionRawDbRow = Schema.Struct({
   sessionId: Schema.String,
+  // bottega: Decode the key with the rest of the session.
+  proofKeyThumbprint: Schema.Unknown,
   subject: Schema.Unknown,
   scopes: Schema.Unknown,
   method: Schema.Unknown,
@@ -187,6 +193,8 @@ const decodeAuthSessionDbRow = Schema.decodeUnknownEffect(AuthSessionDbRow);
 function toAuthSessionRecord(row: typeof AuthSessionDbRow.Type): AuthSessionRecord {
   return {
     sessionId: row.sessionId,
+    // bottega: Unbound sessions have no device key.
+    ...(row.proofKeyThumbprint ? { proofKeyThumbprint: row.proofKeyThumbprint } : {}),
     subject: row.subject,
     scopes: row.scopes,
     method: row.method,
@@ -273,6 +281,8 @@ export const make = Effect.gen(function* () {
     execute: ({ sessionId }) =>
       sql`
         SELECT
+          -- bottega: Live updates carry the same device identity as the snapshot.
+          proof_key_thumbprint AS "proofKeyThumbprint",
           session_id AS "sessionId",
           subject AS "subject",
           scopes AS "scopes",
@@ -317,6 +327,8 @@ export const make = Effect.gen(function* () {
     execute: ({ now, connectedSessionIds = [] }) =>
       sql`
         SELECT
+          -- bottega: Read device identity in the same query as session activity.
+          proof_key_thumbprint AS "proofKeyThumbprint",
           session_id AS "sessionId",
           subject AS "subject",
           scopes AS "scopes",

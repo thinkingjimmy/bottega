@@ -65,7 +65,7 @@ export function TextGenerationModelSetting() {
     projectId: target?.projectId ?? null,
     selections: [settings.textGenerationModelSelection],
   });
-  const selection = resolveAppModelSelectionState(settings, providers);
+  const selection = resolveAppModelSelectionState(settings, providers, entries);
   const { instanceId, model, options } = selection;
   const entry = entries.find((candidate) => candidate.instanceId === instanceId);
   const modelOptionsByInstance = getTextGenerationModelOptionsByInstance(
@@ -86,6 +86,7 @@ export function TextGenerationModelSetting() {
       textGenerationModelSelection: resolveAppModelSelectionState(
         { ...settings, textGenerationModelSelection: nextSelection },
         providers,
+        entries,
       ),
     });
   };

@@ -35,6 +35,11 @@ import {
   hasProviderUsageLimits,
   isUsageLimitsCommand,
 } from "@t3tools/shared/usageLimits";
+// bottega: The composer's context-and-usage ring.
+import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
+import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
+import { ComposerUsageRing } from "../apps/workspace/ComposerUsageRing";
+import { useNowMinuteMs } from "../../lib/clock";
 import { StackActions, useFocusEffect, useNavigation } from "@react-navigation/native";
 import { msg, T, useGT, useMessages } from "gt-react-native";
 import type { ReactNode } from "react";
@@ -132,6 +137,7 @@ import {
   ComposerDictationStartAction,
   ComposerDictationStatus,
   ComposerDictationToolbar,
+  useDictationAccessibilityFocus,
 } from "../voice-input/ComposerDictationControl";
 import { useVoiceInputController } from "../voice-input/useVoiceInputController";
 import { resolveVoiceComposerPresentation } from "../voice-input/voiceInputPresentation";
@@ -213,6 +219,12 @@ export interface ThreadComposerProps {
     stillSendable?: () => boolean,
   ) => Promise<MessageId | null>;
   readonly onShowUsageLimits: (report: UsageLimitsReport | null) => void;
+  // bottega: Context window and compaction for the composer's context-and-usage ring.
+  readonly contextUsage?: {
+    readonly contextWindow: ContextWindowSnapshot | null;
+    readonly isCompacting: boolean;
+    readonly onCompact: (() => void) | null;
+  };
   readonly canSwitchProvider: boolean;
   readonly onHeightChange?: (height: number) => void;
   readonly onEditorFocusChange?: (focused: boolean) => void;
@@ -318,15 +330,12 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
       );
     },
   });
+  // bottega: Both platforms anchor the model directory to its trigger in split view.
   const openSettings = () => {
-    if (Platform.OS === "android") {
-      measurePickerAnchor(modelTrigger.current, (anchor) => {
-        modelPickerAnchor.current = anchor;
-        settingsSheetPresentation.open();
-      });
-    } else {
+    measurePickerAnchor(modelTrigger.current, (anchor) => {
+      modelPickerAnchor.current = anchor;
       settingsSheetPresentation.open();
-    }
+    });
   };
   const disposeSettingsSheetPresentation = useEffectEvent(settingsSheetPresentation.dispose);
   const wasExpandedBeforePreviewRef = useRef(false);
@@ -553,6 +562,12 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
   );
   const showsCompactDictation = isVoiceInputPresented;
   const isToolbarVisible = isVoiceInputPresented;
+  const {
+    startRef: dictationStartRef,
+    finishRef: dictationFinishRef,
+    focusStart,
+    focusFinish,
+  } = useDictationAccessibilityFocus();
   const hasEditingAttachments =
     queuedEditAttachments.length > 0 || stripAttachments.length > 0 || pendingNativeImageCount > 0;
   const attachmentBlockReason = composerAttachmentUploadBlockReason(
@@ -810,6 +825,44 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
       />
     </View>
   );
+
+  // bottega: The ring shows the selected agent's limits and the thread's context window.
+  const nowMinuteMs = useNowMinuteMs();
+  const usageRing =
+    props.contextUsage && !props.isDraft && queuedEdit === null ? (
+      <ComposerUsageRing
+        size={usesLargeControls ? "large" : "regular"}
+        contextWindow={props.contextUsage.contextWindow}
+        report={
+          usageLimitsOffered
+            ? collectProviderUsageLimits(
+                currentModelSelection.instanceId,
+                props.serverConfig?.providers ?? [],
+                props.serverConfig?.usageLimitSources ?? [],
+                nowMinuteMs,
+                currentModelSelection.model,
+              )
+            : null
+        }
+        agent={
+          selectedProviderStatus
+            ? {
+                instanceId: selectedProviderStatus.instanceId,
+                driver: selectedProviderStatus.driver,
+                label: resolveProviderInstanceDisplayName(selectedProviderStatus),
+              }
+            : null
+        }
+        environmentId={props.environmentId}
+        environmentLabel={props.environmentLabel ?? BOTTEGA_NAME}
+        isCompacting={props.contextUsage.isCompacting}
+        onCompact={
+          selectedProviderStatus?.slashCommands.some((command) => command.name === "compact")
+            ? props.contextUsage.onCompact
+            : null
+        }
+      />
+    ) : null;
 
   const compactBeforeSend =
     props.compactBeforeSend && !showResumeAction && queuedEdit === null
@@ -1139,9 +1192,12 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                   {compactControl}
                   {modelControl}
                   {runtimeControl}
+                  {/* bottega: Context and usage at a glance, beside the model and permissions. */}
+                  {usageRing}
                 </Animated.View>
                 {!compactPickerTriggers ? (
                   <ComposerDictationStartAction
+                    ref={dictationStartRef}
                     size={usesLargeControls ? "large" : "regular"}
                     state={voiceInput.state}
                     isAvailable={voiceInput.isAvailable}
@@ -1188,6 +1244,8 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
           >
             <ComposerDictationToolbar
               showsDictation={isVoiceInputPresented}
+              onShown={focusFinish}
+              onHidden={focusStart}
               visible={isToolbarVisible}
             >
               <ComposerToolbarRow
@@ -1209,6 +1267,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                 />
                 <View className="shrink-0 flex-row items-center">
                   <ComposerDictationPrimaryAction
+                    ref={dictationFinishRef}
                     size={usesLargeControls ? "large" : "regular"}
                     state={voiceInput.state}
                     presentation={voicePresentation}

@@ -81,7 +81,10 @@ jobs:
       - run: vp install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps --only-shell chromium
         if: matrix.browser-batches
-      - run: sudo apt-get install -y libsecret-1-dev pkg-config
+      # The image's package index can name a version the archive no longer serves.
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libsecret-1-dev pkg-config
         if: matrix.suite == 'desktop'
       - run: pnpm --dir apps/desktop run ensure:electron
         if: matrix.suite == 'desktop'

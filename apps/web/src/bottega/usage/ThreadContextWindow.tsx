@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Thread context usage, a live provider's category counts, and the composer's compact action.
- * [OUTPUT]: ThreadContextWindow plus reusable context meter, breakdown list, auto-compact note, and compact button.
+ * [OUTPUT]: ThreadContextWindow plus reusable context meter and bar, breakdown list, auto-compact note, and compact button.
  * [POS]: Shared context window renderer for the thread details card and the composer usage popover.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -67,7 +67,7 @@ export function useThreadContextMetrics({
   return { breakdown, used, max, fill, threshold };
 }
 
-export function ContextWindowMeter({
+function ContextWindowMeter({
   used,
   max,
   fill,
@@ -81,17 +81,10 @@ export function ContextWindowMeter({
   readonly className?: string;
 }) {
   const gt = useGT();
-  const title = gt`Context window`;
   const label =
     fill !== null
       ? gt`${{ used: Math.round(fill) }}% used`
       : gt`${{ usedTokens: tokens(used) }} tokens used`;
-  const usedRows = breakdown?.categories.filter((row) => row.kind === "used") ?? [];
-  const usedScale = Math.max(
-    used,
-    usedRows.reduce((sum, row) => sum + row.tokens, 0),
-    1,
-  );
   return (
     <span className={cn("flex flex-col gap-1.5 px-2.5 py-1.5", className)}>
       <span className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
@@ -102,39 +95,64 @@ export function ContextWindowMeter({
           </span>
         ) : null}
       </span>
-      <span
-        role="progressbar"
-        aria-label={title}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={fill === null ? undefined : Math.round(fill)}
-        aria-valuetext={label}
-        className="flex h-1 w-full overflow-hidden rounded-full bg-muted-foreground/15"
-      >
-        {fill !== null && (
-          <span
-            className="flex h-full shrink-0 overflow-hidden bg-muted-foreground/75"
-            style={{ width: `${fill}%` }}
-          >
-            {usedRows.map((row) => (
-              <span
-                key={row.id ?? row.label}
-                className={cn("h-full shrink-0", contextCategoryColor(row))}
-                style={{ width: `${(row.tokens / usedScale) * 100}%` }}
-              />
-            ))}
-          </span>
-        )}
-        {breakdown?.categories
-          .filter((row) => row.kind === "buffer")
-          .map((row) => (
+      <ContextWindowBar used={used} fill={fill} breakdown={breakdown} label={label} />
+    </span>
+  );
+}
+
+/** The fill bar alone, colored by category when the provider reports them. */
+export function ContextWindowBar({
+  used,
+  fill,
+  breakdown,
+  label,
+}: {
+  readonly used: number;
+  readonly fill: number | null;
+  readonly breakdown: ResolvedContextBreakdown | null;
+  readonly label: string;
+}) {
+  const gt = useGT();
+  const title = gt`Context window`;
+  const usedRows = breakdown?.categories.filter((row) => row.kind === "used") ?? [];
+  const usedScale = Math.max(
+    used,
+    usedRows.reduce((sum, row) => sum + row.tokens, 0),
+    1,
+  );
+  return (
+    <span
+      role="progressbar"
+      aria-label={title}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={fill === null ? undefined : Math.round(fill)}
+      aria-valuetext={label}
+      className="flex h-1 w-full overflow-hidden rounded-full bg-muted-foreground/15"
+    >
+      {fill !== null && (
+        <span
+          className="flex h-full shrink-0 overflow-hidden bg-muted-foreground/75"
+          style={{ width: `${fill}%` }}
+        >
+          {usedRows.map((row) => (
             <span
               key={row.id ?? row.label}
-              className={contextCategoryColor(row)}
-              style={{ width: `${(row.tokens / breakdown.maxTokens) * 100}%` }}
+              className={cn("h-full shrink-0", contextCategoryColor(row))}
+              style={{ width: `${(row.tokens / usedScale) * 100}%` }}
             />
           ))}
-      </span>
+        </span>
+      )}
+      {breakdown?.categories
+        .filter((row) => row.kind === "buffer")
+        .map((row) => (
+          <span
+            key={row.id ?? row.label}
+            className={contextCategoryColor(row)}
+            style={{ width: `${(row.tokens / breakdown.maxTokens) * 100}%` }}
+          />
+        ))}
     </span>
   );
 }
@@ -195,7 +213,7 @@ export function ContextBreakdownList({
   );
 }
 
-export function ContextAutoCompactNote({
+function ContextAutoCompactNote({
   threshold,
   used,
   className,
@@ -212,7 +230,7 @@ export function ContextAutoCompactNote({
   );
 }
 
-export function CompactSessionButton({
+function CompactSessionButton({
   details,
   onAfterCompact,
 }: {

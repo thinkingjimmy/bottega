@@ -12,6 +12,8 @@ export function shouldHandleAppLink(url: string, cloudConfigured: boolean): bool
   return (
     !route.includes("://expo-development-client") &&
     !route.includes("://expo-sharing") &&
+    // bottega: Ignore OAuth return callbacks handled by expo-web-browser auth sessions.
+    !route.includes("://sso-callback") &&
     // bottega: Ignore the registered app schemes when there is no route.
     !/^bottega(-dev|-preview)?:\/*$/.test(url) &&
     (cloudConfigured || !CLOUD_ONLY_LINK_PATH.test(route))

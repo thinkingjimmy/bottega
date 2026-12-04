@@ -43,7 +43,9 @@ export function AdvancedAccess({
   const updateSettings = useUpdateEnvironmentSettings(host.environmentId);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const linkHost = !remote && !account.hostDenial;
-  const showAccountSettings = remote ? account.active : account.signedIn;
+  const showAccountSettings = host.account.id !== null || (!remote && account.signedIn);
+  const canChangePreferences =
+    account.canChangePreferences && (host.account.id === null || host.account.viewerMatches);
   const approval = host.configuration?.settings.requireConnectDeviceApproval;
   const previewDenial = managedCapabilityDenial(
     host.configuration?.managedPolicy,
@@ -57,6 +59,37 @@ export function AdvancedAccess({
   const { used, limit } = account.usage;
 
   const connect = (() => {
+    if (host.account.active) {
+      const label = host.account.label ?? "Bottega";
+      return {
+        description:
+          host.account.viewerMatches && used !== null && limit !== null
+            ? gt`Devices signed in to ${{ account: label }} can connect · ${{ used }} of ${{ limit }} computers used`
+            : gt`Devices signed in to ${{ account: label }} can connect`,
+        control: <span className="text-sm text-muted-foreground">{gt`On`}</span>,
+      };
+    }
+    if (host.account.id) {
+      const canEnable =
+        linkHost &&
+        account.signInStatus !== "unavailable" &&
+        (!account.signedIn || host.account.viewerMatches);
+      return {
+        description: gt`This computer has joined`,
+        control: canEnable ? (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={account.busy}
+            onClick={() => account.activate(true)}
+          >
+            <T>Turn on</T>
+          </Button>
+        ) : (
+          <span className="text-sm text-muted-foreground">{gt`Off`}</span>
+        ),
+      };
+    }
     if (account.signInStatus === "unavailable")
       return { description: gt`This build is not connected to Bottega accounts.`, control: null };
     if (!account.signedIn)
@@ -72,14 +105,6 @@ export function AdvancedAccess({
             <T>Sign in or sign up</T>
           </Button>
         ),
-      };
-    if (account.active)
-      return {
-        description:
-          used !== null && limit !== null
-            ? gt`Devices signed in to ${{ account: account.email ?? "" }} can connect · ${{ used }} of ${{ limit }} computers used`
-            : gt`Devices signed in to ${{ account: account.email ?? "" }} can connect`,
-        control: <span className="text-sm text-muted-foreground">{gt`On`}</span>,
       };
     return {
       description:
@@ -184,7 +209,7 @@ export function AdvancedAccess({
               <Switch
                 aria-label={gt({ context: "sharing setting" })`Hold webhooks while offline`}
                 checked={account.holdWebhooks}
-                disabled={!account.canChangePreferences || !account.active}
+                disabled={!canChangePreferences || !account.active}
                 onCheckedChange={(holdWebhooks) => void account.updatePreferences({ holdWebhooks })}
               />
             }
@@ -220,7 +245,7 @@ export function AdvancedAccess({
               <Switch
                 aria-label={gt`Send agent activity to your phone`}
                 checked={account.publish}
-                disabled={!account.canChangePreferences}
+                disabled={!canChangePreferences}
                 onCheckedChange={(publish) => void account.updatePreferences({ publish })}
               />
             }

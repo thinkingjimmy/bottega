@@ -1,7 +1,7 @@
 /**
  * [INPUT]: The model's reasoning levels and selected option.
- * [OUTPUT]: A stepped reasoning slider that supports touch and accessibility actions.
- * [POS]: The reasoning panel below the Android model list.
+ * [OUTPUT]: A stepped slider for touch and accessibility, optionally with details above the track.
+ * [POS]: The reasoning panel below the model list and the composer's permission panel.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -16,9 +16,17 @@ const DOT_SIZE = 5;
 
 export function AndroidReasoningSlider(props: {
   readonly label: string;
-  readonly options: ReadonlyArray<{ readonly value: string | boolean; readonly label: string }>;
+  readonly options: ReadonlyArray<{
+    readonly value: string | boolean;
+    readonly label: string;
+    /** Shown under the title above the track; any detail switches to the stacked layout. */
+    readonly detail?: string | undefined;
+    readonly disabled?: boolean | undefined;
+  }>;
   readonly selectedIndex: number;
   readonly lockedLabel: string | undefined;
+  /** The top stop's gradient marks reasoning's maximum; other scales stay plain. */
+  readonly highlightTop?: boolean;
   readonly onChange: (index: number) => void;
 }) {
   const [width, setWidth] = useState(0);
@@ -28,27 +36,42 @@ export function AndroidReasoningSlider(props: {
   const valueLabel = props.lockedLabel ?? props.options[index]?.label;
   const last = props.options.length - 1;
   const travel = Math.max(0, width - THUMB_SIZE);
-  const atTop = last >= 2 && index === last;
+  const atTop = props.highlightTop !== false && last >= 2 && index === last;
+  const stacked = props.options.some((option) => option.detail !== undefined);
   const thumbLeft = (stop: number) => (travel * stop) / last;
   const stopAt = (x: number) =>
     Math.min(last, Math.max(0, Math.round(((x - THUMB_SIZE / 2) / Math.max(1, travel)) * last)));
   const commit = (next: number) => {
     if (disabled || next === props.selectedIndex || !props.options[next]) return;
+    if (props.options[next]?.disabled) return;
     void Haptics.selectionAsync().catch(() => undefined);
     props.onChange(next);
   };
 
   return (
-    <View className="border-t border-border-subtle px-3 pt-2 pb-1">
-      <View className="flex-row items-baseline justify-between gap-2">
-        <AppText className="shrink text-xs text-foreground-muted">{props.label}</AppText>
-        <AppText
-          className={cn("shrink text-xs font-t3-medium", atTop && "text-primary-text")}
-          numberOfLines={1}
-        >
-          {valueLabel}
-        </AppText>
-      </View>
+    <View className={stacked ? "px-4 pt-3 pb-2" : "border-t border-border-subtle px-3 pt-2 pb-1"}>
+      {stacked ? (
+        // Above the track, so the finger dragging it never covers the description.
+        <View className="min-h-[64px] gap-0.5 pb-1">
+          <AppText className="text-xs text-foreground-muted">{props.label}</AppText>
+          <AppText className="text-base font-t3-semibold text-foreground" numberOfLines={1}>
+            {valueLabel}
+          </AppText>
+          <AppText className="text-sm text-foreground-muted" numberOfLines={2}>
+            {props.options[index]?.detail}
+          </AppText>
+        </View>
+      ) : (
+        <View className="flex-row items-baseline justify-between gap-2">
+          <AppText className="shrink text-xs text-foreground-muted">{props.label}</AppText>
+          <AppText
+            className={cn("shrink text-xs font-t3-medium", atTop && "text-primary-text")}
+            numberOfLines={1}
+          >
+            {valueLabel}
+          </AppText>
+        </View>
+      )}
       <View
         accessible
         accessibilityLabel={props.label}
