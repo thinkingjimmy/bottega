@@ -155,7 +155,8 @@ it("keeps a mark-unread on a read thread reopened within the open dedupe window"
   expect(t.visits).toEqual([]);
 });
 
-it("keeps mark unread sticky after an expired wake is retired", () => {
+// bottega: Opening a thread and dismissing its scheduled wake are separate actions.
+it("keeps a wake on open and respects a later dismissal and mark unread", () => {
   using t = setup("thread-unread-retired-wake", {
     updatedAt: at(10),
     lastVisitedAt: at(0),
@@ -163,7 +164,7 @@ it("keeps mark unread sticky after an expired wake is retired", () => {
     wokeAt: at(15),
   });
   t.mount();
-  expect(t.visits).toEqual([{ threadId: t.ref.threadId, visitedAt: at(15), opened: true }]);
+  expect(t.visits).toEqual([{ threadId: t.ref.threadId, visitedAt: at(10), opened: true }]);
   t.update({ lastVisitedAt: at(15) });
   t.update({ lastVisitedAt: at(8), wokeAt: null });
   vi.advanceTimersByTime(VISIT_DISPATCH_THROTTLE_MS);
@@ -206,15 +207,14 @@ it("sends the open with the first visit when the shell arrives after the thread 
   expect(t.visits).toHaveLength(1);
 });
 
-it("advances the watermark to a wake without waiting for the throttle", () => {
+it("keeps a wake that falls due while viewing the thread until new activity arrives", () => {
   using t = setup("thread-wake", { updatedAt: at(10), lastVisitedAt: at(0), latestRun: null });
   t.mount();
   t.update({ wokeAt: at(15) });
-  expect(t.visits.slice(1)).toEqual([{ threadId: t.ref.threadId, visitedAt: at(15) }]);
-
-  vi.advanceTimersByTime(1_000);
+  vi.advanceTimersByTime(VISIT_DISPATCH_THROTTLE_MS);
+  expect(t.visits).toEqual([{ threadId: t.ref.threadId, visitedAt: at(10), opened: true }]);
   t.update({ updatedAt: at(16) });
-  expect(t.visits).toHaveLength(2);
+  expect(t.visits.slice(1)).toEqual([{ threadId: t.ref.threadId, visitedAt: at(16) }]);
 });
 
 it("retries a failed visit when the same shell returns after reconnect", async () => {
@@ -439,8 +439,9 @@ it("retries only the watermark after reconnect when another device opens an olde
 
 it("drops the open flag in the failure callback while keeping the watermark retry pending", async () => {
   using t = setup("thread-open-confirmed-before-reject", {
-    updatedAt: at(10),
-    wokeAt: at(15),
+    updatedAt: at(15),
+    // bottega: Retrying the content visit must leave the later wake unseen.
+    wokeAt: at(20),
     lastVisitedAt: at(0),
     opens: { openedAt: 1_000 },
     latestRun: null,

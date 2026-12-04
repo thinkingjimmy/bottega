@@ -5,6 +5,7 @@ import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments"
 import { ChevronLeftIcon, ChevronRightIcon, FileIcon, FolderIcon } from "lucide-react";
 import { msg, T, useGT, useMessages, plural, part } from "gt-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { m } from "~/i18n/messages";
 
@@ -130,6 +131,10 @@ export default function BinaryViewer(props: {
   const [error, setError] = useState<string | null>(null);
   const workerRef = useRef<Worker | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The worker answers entry requests in order; replies to members the user left are dropped.
+  const entryRepliesRef = useRef({ pending: 0, dismissed: 0 });
+  const archiveHeaderRef = useRef<HTMLDivElement | null>(null);
+  const archiveListRef = useRef<HTMLDivElement | null>(null);
   const send = (request: BinaryWorkerRequest) => {
     setBusy(true);
     setError(null);
@@ -167,8 +172,16 @@ export default function BinaryViewer(props: {
     );
     worker.addEventListener("message", (event: MessageEvent<BinaryWorkerResult>) => {
       if (controller.signal.aborted) return;
-      if (timerRef.current) clearTimeout(timerRef.current);
       const result = event.data;
+      const replies = entryRepliesRef.current;
+      if (replies.pending > 0 && (result.type === "entry" || result.type === "error")) {
+        replies.pending -= 1;
+        if (replies.dismissed > 0) {
+          replies.dismissed -= 1;
+          return;
+        }
+      }
+      if (timerRef.current) clearTimeout(timerRef.current);
       setBusy(false);
       if (result.type === "password") setIncorrectPassword(result.incorrect);
       else if (result.type === "error") setError(previewFailureText(result));
@@ -217,7 +230,12 @@ export default function BinaryViewer(props: {
   for (const item of archive?.entries ?? []) {
     // Give directories a trailing slash so the root marker "." normalizes like "./".
     const memberPath = item.directory ? `${item.path}/` : item.path;
-    const name = memberPath.replace(/^(?:\.?\/)+|\/+$/g, "").replace(/\/{2,}/g, "/");
+    const name = memberPath
+      .split("/")
+      .filter(
+        (segment, index, segments) => segment && (segment !== "." || index === segments.length - 1),
+      )
+      .join("/");
     if (!name.startsWith(folder)) continue;
     const rest = name.slice(folder.length);
     if (!rest) continue;
@@ -242,15 +260,31 @@ export default function BinaryViewer(props: {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       {archive ? (
-        <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border/60 px-3 text-xs">
+        <div
+          ref={archiveHeaderRef}
+          className="flex h-10 shrink-0 items-center gap-2 border-b border-border/60 px-3 text-xs"
+        >
           <FileSurfaceAction
             label={selectedPath ? gt`Back to archive` : gt`Parent folder`}
             disabled={!selectedPath && !folder}
             onPress={() => {
-              setError(null);
-              setEntry(null);
-              if (selectedPath) setSelectedPath(null);
-              else setFolder(folder.replace(/(?:[^/]+)?\/$/, ""));
+              const nextFolder = selectedPath ? folder : folder.replace(/(?:[^/]+)?\/$/, "");
+              const reachesRoot = !nextFolder;
+              flushSync(() => {
+                setError(null);
+                setEntry(null);
+                const replies = entryRepliesRef.current;
+                if (selectedPath && replies.pending > replies.dismissed) {
+                  replies.dismissed += 1;
+                  if (timerRef.current) clearTimeout(timerRef.current);
+                  setBusy(false);
+                }
+                if (selectedPath) setSelectedPath(null);
+                else setFolder(nextFolder);
+              });
+              if (reachesRoot) {
+                archiveListRef.current?.focus({ preventScroll: true });
+              }
             }}
           >
             <ChevronLeftIcon className="size-3.5" />
@@ -349,6 +383,7 @@ export default function BinaryViewer(props: {
         ) : null
       ) : archive ? (
         <div
+          ref={archiveListRef}
           tabIndex={-1}
           onKeyDown={selectRenderedContentOnSelectAll}
           className="scrollbar-gutter-both min-h-0 flex-1 overflow-auto outline-none"
@@ -381,12 +416,18 @@ export default function BinaryViewer(props: {
                       type="button"
                       className="flex w-full items-center gap-2 px-3 py-2 text-left hover:text-primary focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                       onClick={() => {
-                        if (item.directory) setFolder(`${item.path}/`);
-                        else {
-                          setSelectedPath(item.path);
-                          setEntry(null);
-                          send({ type: "entry", path: item.entryPath });
-                        }
+                        flushSync(() => {
+                          if (item.directory) setFolder(`${item.path}/`);
+                          else {
+                            setSelectedPath(item.path);
+                            setEntry(null);
+                            entryRepliesRef.current.pending += 1;
+                            send({ type: "entry", path: item.entryPath });
+                          }
+                        });
+                        archiveHeaderRef.current
+                          ?.querySelector<HTMLElement>("button:not(:disabled)")
+                          ?.focus({ preventScroll: true });
                       }}
                     >
                       {item.directory ? (

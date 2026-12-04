@@ -116,7 +116,10 @@ function TooltipTrigger(props: TooltipPrimitive.Trigger.Props) {
   );
 }
 
-function TooltipPositioner(props: TooltipPrimitive.Positioner.Props) {
+function TooltipPositioner({
+  instantPosition = false,
+  ...props
+}: TooltipPrimitive.Positioner.Props & { instantPosition?: boolean }) {
   const titlebarHeight = useNativeTitlebarHeight();
   const holdPositionOnExit = use(TooltipScrollContext)?.holdPositionOnExit;
   return (
@@ -126,6 +129,7 @@ function TooltipPositioner(props: TooltipPrimitive.Positioner.Props) {
         "pointer-events-none z-[140] max-w-(--available-width) transition-[top,left,right,bottom,transform] data-instant:transition-none",
         // Defer repositioning until the popup's fade finishes when its trigger scrolls away.
         holdPositionOnExit && "data-closed:delay-(--default-transition-duration)",
+        instantPosition && "transition-none",
       )}
       collisionPadding={{
         top: COLLISION_PADDING + titlebarHeight,
@@ -147,6 +151,7 @@ function TooltipPopup({
   side = "top",
   variant = "default",
   anchor,
+  instantPosition = false,
   children,
   ...props
 }: TooltipPrimitive.Popup.Props & {
@@ -156,6 +161,8 @@ function TooltipPopup({
   // bottega: Sidebar previews use a glass surface without elevation.
   variant?: "default" | "glass" | "glass-flat" | "code" | "preview";
   anchor?: TooltipPrimitive.Positioner.Props["anchor"];
+  /** Move to a new anchor at once rather than sliding from the previous one. */
+  instantPosition?: boolean;
 }) {
   const isGlass = variant === "glass" || variant === "glass-flat";
   // bottega: Media cards describe the link without changing its action.
@@ -167,6 +174,7 @@ function TooltipPopup({
         anchor={anchor}
         side={side}
         sideOffset={sideOffset ?? (isPreview ? 8 : 4)}
+        instantPosition={instantPosition}
       >
         <TooltipPrimitive.Popup
           className={cn(
@@ -202,6 +210,8 @@ function TooltipPopup({
 
 /** The enclosing TooltipScrollDismissArea's tracker, for triggers that bypass TooltipTrigger. */
 const useTooltipScrollTracker = () => use(TooltipScrollContext)?.tracker ?? null;
+/** Whether the enclosing TooltipScrollDismissArea keeps a closing tooltip where it opened. */
+const useTooltipHoldPositionOnExit = () => use(TooltipScrollContext)?.holdPositionOnExit ?? false;
 
 export {
   TooltipProvider,
@@ -209,5 +219,6 @@ export {
   TooltipTrigger,
   TooltipPopup,
   TooltipScrollDismissArea,
+  useTooltipHoldPositionOnExit,
   useTooltipScrollTracker,
 };

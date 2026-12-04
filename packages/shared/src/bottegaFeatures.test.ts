@@ -13,6 +13,7 @@ const FEATURES_THE_FORK_HIDES = [
   "onboarding-phone",
   "onboarding-cli-path",
   "onboarding-first-app",
+  "onboarding-acp-registry",
   "connect-sidebar-account",
   "chat-width-setting",
   "html-preview-width-setting",

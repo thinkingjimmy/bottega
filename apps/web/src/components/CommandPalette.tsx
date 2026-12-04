@@ -66,6 +66,7 @@ import {
   type FilesystemBrowseResult,
   SourceControlProviderKind,
   PRIMARY_LOCAL_ENVIRONMENT_ID,
+  type Project,
   resolveEnvironmentMachineKind,
   type ScopedProjectRef,
 } from "@t3tools/contracts";
@@ -686,11 +687,17 @@ function OpenCommandPaletteDialog(props: {
   };
   const openAddedProject = async (
     projectRef: ScopedProjectRef,
+    created: Project,
     projectOpen: ReturnType<typeof captureProjectOpen>,
   ): Promise<void> => {
-    // A moved draft is keyed from the project record, so wait for it to reach this client.
+    // Project defaults read the synced record, but a lagging shell must not strand the draft.
     const project =
-      addProjectDraftId === null ? null : await waitForProject(projectRef, 3_000).catch(() => null);
+      addProjectDraftId === null
+        ? null
+        : ((await waitForProject(projectRef, 3_000).catch(() => null)) ?? {
+            ...created,
+            environmentId: projectRef.environmentId,
+          });
     await openSyncedProject(projectRef, project, projectOpen);
   };
   const createNewProject = useNewProject();
@@ -2097,13 +2104,16 @@ function OpenCommandPaletteDialog(props: {
     return { ...group, items: group.items.map((item) => jumpItems.get(item.value) ?? item) };
   });
 
-  function captureProjectViewClose(): () => void {
+  function captureProjectViewCurrent(): () => boolean {
     const palette = useCommandPaletteStore.getState();
     const view = viewGeneration.current;
+    return () => useCommandPaletteStore.getState() === palette && viewGeneration.current === view;
+  }
+
+  function captureProjectViewClose(): () => void {
+    const isCurrent = captureProjectViewCurrent();
     return () => {
-      if (useCommandPaletteStore.getState() === palette && viewGeneration.current === view) {
-        setOpen(false);
-      }
+      if (isCurrent()) setOpen(false);
     };
   }
 
@@ -2243,7 +2253,11 @@ function OpenCommandPaletteDialog(props: {
     }
 
     const navigationResult = await settlePromise(() =>
-      openAddedProject(scopeProjectRef(input.environmentId, projectId), projectOpen),
+      openAddedProject(
+        scopeProjectRef(input.environmentId, projectId),
+        createResult.value,
+        projectOpen,
+      ),
     );
     if (navigationResult._tag === "Failure") {
       const error = squashAtomCommandFailure(navigationResult);
@@ -2270,6 +2284,7 @@ function OpenCommandPaletteDialog(props: {
       );
       if (path.length === 0) return;
       const close = closeProjectView ?? captureProjectViewClose();
+      const isCurrent = captureProjectViewCurrent();
       workspaceFolderSubmitting.current = true;
       setWorkspaceFolderPending(true);
       setWorkspaceFolderError(null);
@@ -2283,10 +2298,20 @@ function OpenCommandPaletteDialog(props: {
       workspaceFolderSubmitting.current = false;
       setWorkspaceFolderPending(false);
       if (result._tag === "Failure") {
-        setWorkspaceFolderError(
+        const message =
           thrownErrorMessage(squashAtomCommandFailure(result), m) ??
-            gt`Could not change the workspace.`,
-        );
+          gt`Could not change the workspace.`;
+        if (isCurrent()) {
+          setWorkspaceFolderError(message);
+        } else {
+          toastManager.add(
+            stackedThreadToast({
+              type: "error",
+              title: gt`Could not change the workspace.`,
+              description: message,
+            }),
+          );
+        }
         return;
       }
       toastManager.add({

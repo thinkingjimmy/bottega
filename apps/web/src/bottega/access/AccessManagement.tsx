@@ -7,12 +7,11 @@
 
 import type { EnvironmentId } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
-import { CloudIcon, PlusIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { useSettingsSearchTarget } from "~/components/settings/settingsLayout";
 import { Button } from "~/components/ui/button";
-import { useCloudLinkState } from "~/cloud/cloudLinkState";
 import type { EnvironmentPresentation } from "~/state/environments";
 import { useSharingAccount } from "./AccessAccount";
 import { AdvancedAccess } from "./parts/AdvancedAccess";
@@ -69,46 +68,21 @@ function Avatar({ src, initial }: { readonly src: string | null; readonly initia
   );
 }
 
-/** Signed out: a banner that asks to sign in. Signed in: the account and its actions. */
-function AccountSection({
-  host,
-  hosted,
-  onSignOut,
-}: {
-  readonly host: SharingHost;
-  readonly hosted: boolean;
-  readonly onSignOut: () => void;
-}) {
+export function AccountSection({ host }: { readonly host: SharingHost }) {
   const gt = useGT();
   const account = useSharingAccount();
-  const link = useCloudLinkState(host.environmentId);
+  const linked = host.account;
+  const hosted = host.environmentId === null;
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const searchTarget = useSettingsSearchTarget<HTMLElement>("connect-account");
-  const hostLinked = link.data?.linked === true && !link.data.linkRevoked;
+  const hostLinked = linked.id !== null;
+  const viewerAccount = !hostLinked || linked.viewerMatches;
+  const label = linked.label ?? account.email ?? account.name;
   const { used, limit } = account.usage;
-  if (account.signInStatus === "unavailable") return null;
+  if (!hostLinked && account.signInStatus === "unavailable") return null;
 
   let body: ReactNode;
-  if (!account.signedIn && hostLinked) {
-    body = (
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-3">
-        <Avatar src={null} initial={<CloudIcon className="size-4" />} />
-        <div className="grid min-w-48 flex-1">
-          <p className="text-sm font-medium">
-            <T>This computer has joined a Bottega account</T>
-          </p>
-          <p className="text-xs text-muted-foreground">
-            <T>
-              Devices that connect through the account keep working. Sign in here to see the other
-              computers on the account.
-            </T>
-          </p>
-        </div>
-        <Button size="sm" disabled={account.busy} onClick={() => account.activate(false)}>
-          <T>Sign in</T>
-        </Button>
-      </div>
-    );
-  } else if (!account.signedIn) {
+  if (!account.signedIn && !hostLinked) {
     if (hosted) return null;
     body = (
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3.5">
@@ -123,7 +97,7 @@ function AccountSection({
             </T>
           </p>
         </div>
-        {account.signInStatus === "loading" ? (
+        {account.signInStatus === "loading" || linked.loading ? (
           <StepWaiting>{gt`Checking your account…`}</StepWaiting>
         ) : (
           <Button disabled={account.busy} onClick={() => account.activate(!account.hostDenial)}>
@@ -135,8 +109,8 @@ function AccountSection({
   } else {
     const detail = hosted
       ? gt`Used to connect the computers on your account`
-      : account.active
-        ? used !== null && limit !== null
+      : hostLinked
+        ? viewerAccount && used !== null && limit !== null
           ? gt`This computer has joined · ${{ used }} of ${{ limit }} computers used`
           : gt`This computer has joined`
         : account.outOfComputers
@@ -146,35 +120,53 @@ function AccountSection({
     body = (
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-3">
         <Avatar
-          src={account.avatar}
-          initial={(account.name ?? account.email ?? "B").charAt(0).toUpperCase()}
+          src={viewerAccount ? account.avatar : null}
+          initial={(label ?? "B").charAt(0).toUpperCase()}
         />
         <div className="grid min-w-48 flex-1">
-          <p className="text-sm font-medium break-all">{account.email ?? account.name}</p>
+          <p className="text-sm font-medium break-all">
+            {linked.id && label === linked.id ? gt`Account ID ${{ id: linked.id }}` : label}
+          </p>
           <p className="text-xs text-muted-foreground">{detail}</p>
-          {account.error && !account.outOfComputers ? (
+          {linked.error && !account.outOfComputers ? (
             <p role="alert" className="text-xs text-destructive">
-              {account.error}
+              {linked.error}
             </p>
           ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-1">
-          {!hosted && !account.active && !account.outOfComputers && !account.hostDenial ? (
+          {!hosted && !hostLinked && !account.outOfComputers && !account.hostDenial ? (
             <Button size="sm" disabled={account.busy} onClick={() => account.activate(true)}>
               <T>Let this computer join</T>
             </Button>
-          ) : account.manage ? (
+          ) : (viewerAccount || !account.signedIn) && account.manage ? (
             <Button
               size="sm"
               variant={account.outOfComputers ? "outline" : "ghost"}
-              onClick={account.manage}
+              onClick={() => account.manage?.(linked.id ?? undefined)}
             >
               {account.outOfComputers ? gt`Manage computers on your account` : gt`Manage account`}
             </Button>
           ) : null}
-          <Button size="sm" variant="ghost-destructive" disabled={account.busy} onClick={onSignOut}>
-            <T>Sign out</T>
-          </Button>
+          {linked.canSignOut ? (
+            <Button
+              size="sm"
+              variant="ghost-destructive"
+              disabled={linked.busy}
+              onClick={() =>
+                setConfirmation({
+                  title: gt`Sign out of your Bottega account?`,
+                  description: viewerAccount
+                    ? gt`Devices connected through your account will disconnect, and other computers on the account will no longer appear here. Wi-Fi connections stay available.`
+                    : gt`This turns off Bottega Connect on this computer. It may still appear in your account’s computer list. Wi-Fi connections stay available.`,
+                  action: gt`Sign out`,
+                  run: linked.signOut,
+                })
+              }
+            >
+              <T>Sign out</T>
+            </Button>
+          ) : null}
         </div>
       </div>
     );
@@ -188,6 +180,7 @@ function AccountSection({
     >
       <SectionHeading title={gt`Bottega account`} />
       {body}
+      <AccessConfirmation request={confirmation} onClose={() => setConfirmation(null)} />
     </section>
   );
 }
@@ -208,7 +201,6 @@ export function AccessManagement({
   const gt = useGT();
   const account = useSharingAccount();
   const devicesTarget = useSettingsSearchTarget<HTMLElement>("access-devices");
-  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const hosted = host.environmentId === null;
   const phase = host.environment?.connection.phase;
   const reconnecting =
@@ -217,20 +209,7 @@ export function AccessManagement({
 
   return (
     <>
-      {remote ? null : (
-        <AccountSection
-          host={host}
-          hosted={hosted}
-          onSignOut={() =>
-            setConfirmation({
-              title: gt`Sign out of your Bottega account?`,
-              description: gt`Devices connected through your account will disconnect, and other computers on the account will no longer appear here. Wi-Fi connections stay available.`,
-              action: gt`Sign out`,
-              run: account.signOut,
-            })
-          }
-        />
-      )}
+      {remote ? null : <AccountSection host={host} />}
       {host.requests.map((request) => (
         <ApprovalBlock key={request.id} host={host} request={request} framed />
       ))}
@@ -304,7 +283,6 @@ export function AccessManagement({
         ) : null}
       </section>
       {hosted ? null : <AdvancedAccess host={host} remote={remote} />}
-      <AccessConfirmation request={confirmation} onClose={() => setConfirmation(null)} />
     </>
   );
 }

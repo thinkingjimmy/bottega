@@ -43,7 +43,7 @@ import {
 } from "@t3tools/client-runtime/work-log/item-detail";
 import { claudeSkillInvocation } from "@t3tools/shared/toolActivity";
 import { msg, T, useGT, useMessages, Var, select, part } from "gt-react";
-import { memo, use, useLayoutEffect, useRef, useState } from "react";
+import { memo, use, useState } from "react";
 import { observeResize } from "../../lib/observeResize";
 import {
   workEntryDisplayIndicatesToolFailure,
@@ -377,19 +377,16 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       ? workEntry.projectedItem.item
       : undefined;
   const groupView = use(WorkGroupViewCtx);
-  const [expanded, setExpanded] = useState(
-    () => groupView?.state.expandedEntries.has(workEntry.id) ?? false,
-  );
+  const expandedEntries =
+    groupView?.state.expandedEntries ?? ctx.workGroupViewState.expandedEntries;
+  const [expanded, setExpanded] = useState(() => expandedEntries.has(workEntry.id));
   const syncLayout = useSyncLayout();
   const toggleExpanded = () => {
     const next = !expanded;
-    if (groupView) {
-      groupView.onToggleEntry();
-      if (next) groupView.state.expandedEntries.add(workEntry.id);
-      else groupView.state.expandedEntries.delete(workEntry.id);
-    } else {
-      props.onToggleEntry?.();
-    }
+    if (groupView) groupView.onToggleEntry();
+    else props.onToggleEntry?.();
+    if (next) expandedEntries.add(workEntry.id);
+    else expandedEntries.delete(workEntry.id);
     setExpanded(next);
     syncLayout();
   };
@@ -409,16 +406,12 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     (expanded ? reasoningLabel : null) ??
     (questionHeading || (displayLabel ?? workEntryDisplayLabel(workEntry, workspaceRoot, m)));
   const labelOnly = item !== undefined && inspectorRepeatsLabel(item, previewText);
-  const labelRef = useRef<HTMLSpanElement>(null);
   const [labelCutOff, setLabelCutOff] = useState(false);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- only layout knows whether the collapsed label fits
-  useLayoutEffect(() => {
-    const label = labelRef.current;
+  // bottega: Adding the disclosure button replaces the label node, so its observer follows the ref.
+  const labelRef = (label: HTMLSpanElement | null) => {
     if (!label || !labelOnly || expanded || !previewText) return;
-    const measure = () => setLabelCutOff(label.scrollWidth > label.clientWidth);
-    measure();
-    return observeResize(label, measure);
-  }, [labelOnly, expanded, previewText]);
+    return observeResize(label, () => setLabelCutOff(label.scrollWidth > label.clientWidth));
+  };
   const wrapLabel = expanded && labelOnly;
   // bottega: Keep each tagged notice at its existing position in the work log.
   if (projected && isWorkLogNotice(projected.item)) {

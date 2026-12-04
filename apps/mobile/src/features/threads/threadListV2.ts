@@ -362,7 +362,6 @@ export function threadListV2RowAccessibilityLabel(
   input: {
     readonly title: string;
     readonly variant: "card" | "slim";
-    readonly woke: boolean;
     readonly statusLabel: string | undefined;
     readonly timeLabel: string;
     readonly snoozeWakeLabel: string | undefined;
@@ -372,13 +371,11 @@ export function threadListV2RowAccessibilityLabel(
   },
   resolve: MessageResolver = m,
 ): string {
-  // Mirrors the row's meta line: a card shows Woke, else its status, else the time.
+  // bottega: Use the card's visible status for its accessible name.
   const meta =
     input.variant === "slim"
       ? (input.snoozeWakeLabel ?? input.timeLabel)
-      : input.woke
-        ? resolve(msg({ context: "thread came back from snooze" })`Woke`)
-        : (input.statusLabel ?? input.timeLabel);
+      : (input.statusLabel ?? input.timeLabel);
   return [
     input.title,
     meta,

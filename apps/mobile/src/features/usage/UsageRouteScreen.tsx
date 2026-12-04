@@ -227,14 +227,6 @@ export function UsageRouteScreen() {
   const providers = <ProviderSection merged={merged} metric={metric} compact={wide} />;
 
   const showEnvironmentFilter = environments.length > 0 || selectedEnvironmentIds !== null;
-  const selectEnvironment = (value: string) => {
-    if (value === "all") {
-      setSelectedEnvironmentIds(null);
-      return;
-    }
-    const id = EnvironmentId.make(value);
-    setSelectedEnvironmentIds((selected) => toggleUsageEnvironment(selected, environments, id));
-  };
   const environmentMenu = {
     title: gt`Filter usage environments`,
     icon:
@@ -246,15 +238,18 @@ export function UsageRouteScreen() {
         id: "all",
         title: gt`All environments`,
         selected: selectedEnvironmentIds === null,
-        onPress: () => selectEnvironment("all"),
+        onPress: () => setSelectedEnvironmentIds(null),
       },
       ...environments.map((environment) => ({
-        id: environment.environmentId,
+        id: `environment:${environment.environmentId}`,
         title: environment.label,
         subtitle: usageEnvironmentStatus(environment, refreshingUsage, m),
         selected:
           selectedEnvironmentIds === null || selectedEnvironmentIds.has(environment.environmentId),
-        onPress: () => selectEnvironment(environment.environmentId),
+        onPress: () =>
+          setSelectedEnvironmentIds((selected) =>
+            toggleUsageEnvironment(selected, environments, environment.environmentId),
+          ),
       })),
     ],
   };
@@ -695,7 +690,13 @@ function TotalsSection(props: {
           columns={props.columns}
           label={gt`Uncached input`}
           value={formatTokens(merged.uncachedInputTokens)}
-          detail={gt`${{ tokens: formatTokens(merged.cacheCreationTokens) }} cache writes`}
+          detail={gt`${plural(
+            { n: merged.cacheCreationTokens },
+            {
+              one: part`${{ tokens: formatTokens(merged.cacheCreationTokens) }} token written to cache`,
+              other: part`${{ tokens: formatTokens(merged.cacheCreationTokens) }} tokens written to cache`,
+            },
+          )}`}
         />
         <MetricCell
           columns={props.columns}

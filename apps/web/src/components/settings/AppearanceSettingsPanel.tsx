@@ -331,7 +331,8 @@ export function AppearanceSettingsPanel() {
           />
         )}
         <ThreadDetailsItemsRow />
-        <SidebarRowLayoutRow />
+        {/* bottega: Sidebar thread row customization is integrated into SidebarAppearanceSection above. */}
+        {isHidden("sidebar-row-layout-dialog") ? null : <SidebarRowLayoutRow />}
         <SettingsRow
           {...searchableSetting("effort-display")}
           description={gt`Show reasoning effort in the composer as its name, such as High, or as bars.`}

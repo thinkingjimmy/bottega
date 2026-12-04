@@ -30,12 +30,16 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   "onboarding-cli-path",
   // Setup ends with Start; the first App is made from the Apps page.
   "onboarding-first-app",
+  // Setup lists the agents Bottega knows; the ACP Registry is browsed from Settings → Providers.
+  "onboarding-acp-registry",
   // The Bottega Connect account (avatar and sign-in) lives in Settings → Sharing & access, not the sidebar.
   "connect-sidebar-account",
   // The chat column keeps the Comfortable width; the width mechanism stays, the setting does not.
   "chat-width-setting",
   // Inline HTML previews follow the chat column width.
   "html-preview-width-setting",
+  // Sidebar thread row customization lives inside SidebarAppearanceSection instead of a separate Interface dialog row.
+  "sidebar-row-layout-dialog",
   "manual-storage-cleanup",
   // Agent feedback has one switch in Settings → About. Upstream's select of modes in Labs stays out.
   "agent-feedback-labs",

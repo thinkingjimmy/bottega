@@ -41,6 +41,7 @@ export type SocialProvider = "oauth_google" | "oauth_apple";
 interface SharingAccount {
   readonly signInStatus: "unavailable" | "loading" | "failed" | "ready";
   readonly signedIn: boolean;
+  readonly userId: string | null;
   readonly name: string | null;
   readonly email: string | null;
   readonly avatar: string | null;
@@ -54,7 +55,7 @@ interface SharingAccount {
   readonly publish: boolean;
   readonly holdWebhooks: boolean;
   readonly canChangePreferences: boolean;
-  readonly manage: (() => void) | null;
+  readonly manage: ((linkedUserId?: string) => void) | null;
   readonly activate: (linkHost: boolean) => void;
   readonly signInWith: (provider: SocialProvider, linkHost: boolean) => Promise<void>;
   readonly signOut: () => Promise<boolean>;
@@ -67,6 +68,7 @@ interface SharingAccount {
 const SharingAccountContext = createContext<SharingAccount>({
   signInStatus: "unavailable",
   signedIn: false,
+  userId: null,
   name: null,
   email: null,
   avatar: null,
@@ -145,6 +147,7 @@ function ConfiguredSharingAccount({
     return url.href;
   });
   const handledOAuthReturn = useRef(false);
+  const requestedProfile = useRef<string | null>(null);
   const hostDenial =
     turnOn.kind === "policy"
       ? turnOn.reason
@@ -181,6 +184,7 @@ function ConfiguredSharingAccount({
   }, [activateAfterLogin, isSignedIn, linkLoaded, turnOn.kind]);
 
   const activate: SharingAccount["activate"] = (linkHost) => {
+    requestedProfile.current = null;
     setMutationError(null);
     rememberIntent(linkHost && turnOn.kind === "here");
     if (!isSignedIn) openAuthPrompt();
@@ -188,6 +192,7 @@ function ConfiguredSharingAccount({
 
   const signInWith: SharingAccount["signInWith"] = async (strategy, linkHost) => {
     if (!isLoaded || isSignedIn || !signIn || oauthBusy || oauthReturn) return;
+    requestedProfile.current = null;
     rememberIntent(linkHost && turnOn.kind === "here");
     setMutationError(null);
     setOAuthBusy(true);
@@ -239,6 +244,7 @@ function ConfiguredSharingAccount({
   }, [isLoaded, oauthReturn]);
 
   const signOut = async () => {
+    requestedProfile.current = null;
     rememberIntent(false);
     setMutating(true);
     setMutationError(null);
@@ -270,11 +276,32 @@ function ConfiguredSharingAccount({
   };
   const name = user?.fullName?.trim() || null;
   const email = user?.primaryEmailAddress?.emailAddress ?? null;
+  const openRequestedProfile = useEffectEvent(() => {
+    const requested = requestedProfile.current;
+    requestedProfile.current = null;
+    if (requested && requested === user?.id && requested === cloud.linkState.data?.cloudUserId) {
+      profile.open?.();
+    }
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Finish opening the linked account after Clerk authenticates its owner.
+  useEffect(() => {
+    if (isSignedIn && user?.id) openRequestedProfile();
+  }, [isSignedIn, user?.id]);
+
+  function manage(linkedUserId?: string) {
+    if (profile.open) {
+      profile.open();
+    } else if (linkedUserId) {
+      activate(false);
+      requestedProfile.current = linkedUserId;
+    }
+  }
   return (
     <SharingAccountContext
       value={{
         signInStatus: clerk.status === "error" ? "failed" : isLoaded ? "ready" : "loading",
         signedIn: Boolean(isSignedIn),
+        userId: user?.id ?? null,
         active: cloud.managedTunnelActive,
         name,
         email,
@@ -295,7 +322,7 @@ function ConfiguredSharingAccount({
         publish: cloud.publishAgentActivity,
         holdWebhooks: cloud.holdWebhooksWhileOffline,
         canChangePreferences: canManageRelay && linkLoaded && !cloud.linkRevoked && !mutating,
-        manage: profile.open ? () => profile.open?.() : null,
+        manage: profile.open || (!isSignedIn && isLoaded) ? manage : null,
         activate,
         signInWith,
         signOut,

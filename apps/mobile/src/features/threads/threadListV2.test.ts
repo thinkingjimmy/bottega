@@ -347,7 +347,6 @@ describe("threadListV2RowAccessibilityLabel", () => {
   const row = {
     title: "Fix login",
     variant: "card",
-    woke: false,
     statusLabel: undefined,
     timeLabel: "5m",
     snoozeWakeLabel: undefined,
@@ -357,13 +356,10 @@ describe("threadListV2RowAccessibilityLabel", () => {
   } as const;
 
   it("speaks the status or time the row shows beside its title", () => {
-    expect(threadListV2RowAccessibilityLabel({ ...row, statusLabel: "Approval" })).toBe(
-      "Fix login, Approval, Codex",
-    );
-    expect(threadListV2RowAccessibilityLabel(row)).toBe("Fix login, 5m, Codex");
-    expect(threadListV2RowAccessibilityLabel({ ...row, woke: true, statusLabel: "Done" })).toBe(
+    expect(threadListV2RowAccessibilityLabel({ ...row, statusLabel: "Woke" })).toBe(
       "Fix login, Woke, Codex",
     );
+    expect(threadListV2RowAccessibilityLabel(row)).toBe("Fix login, 5m, Codex");
     expect(
       threadListV2RowAccessibilityLabel({
         ...row,

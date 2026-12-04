@@ -38,6 +38,7 @@ import {
 } from "lucide-react";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { m } from "~/i18n/messages";
@@ -484,6 +485,8 @@ export function IssueDetailPanel({
         ]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const restoringScroll = useRef(false);
+  const editTitleButtonRef = useRef<HTMLButtonElement>(null);
+  const editDescriptionButtonRef = useRef<HTMLButtonElement>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- restores the issue scroller before paint, including when detail loads after a remount
   useLayoutEffect(() => {
     const scroller = scrollRef.current;
@@ -556,6 +559,15 @@ export function IssueDetailPanel({
     if (failure) {
       toastManager.add({ type: "error", title: m(msg("Older comments could not be read")) });
     }
+  };
+
+  const cancelEditing = (target: "title" | "body") => {
+    flushSync(() => setEditing(null));
+    if (target === "title") {
+      editTitleButtonRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    editDescriptionButtonRef.current?.focus({ preventScroll: true });
   };
 
   const save = async (patch: { title?: string; body?: string }) => {
@@ -738,7 +750,7 @@ export function IssueDetailPanel({
                   if (event.key !== "Escape") return;
                   event.preventDefault();
                   event.stopPropagation();
-                  setEditing(null);
+                  cancelEditing("title");
                 }}
               />
               <Button type="submit" size="sm" disabled={saving}>
@@ -749,7 +761,7 @@ export function IssueDetailPanel({
                 size="sm"
                 variant="outline"
                 disabled={saving}
-                onClick={() => setEditing(null)}
+                onClick={() => cancelEditing("title")}
               >
                 <T>Cancel</T>
               </Button>
@@ -761,6 +773,7 @@ export function IssueDetailPanel({
               </h2>
               {canEdit ? (
                 <PullRequestEditButton
+                  ref={editTitleButtonRef}
                   aria-label={gt`Edit title`}
                   onClick={() => {
                     setTitleDraft(detail.title);
@@ -861,11 +874,13 @@ export function IssueDetailPanel({
 
         <PullRequestSection
           key={`description:${detail.url}`}
+          openKey={`${scrollKey}:description`}
           title={gt`Description`}
           keepMounted
           actions={
             canEdit && editing !== "body" ? (
               <PullRequestEditButton
+                ref={editDescriptionButtonRef}
                 aria-label={gt`Edit description`}
                 onClick={() => setEditing("body")}
               />
@@ -884,7 +899,7 @@ export function IssueDetailPanel({
                 saving={saving}
                 allowEmpty
                 onSave={(next) => void save({ body: next })}
-                onCancel={() => setEditing(null)}
+                onCancel={() => cancelEditing("body")}
               />
             ) : (
               <PullRequestMarkdown
@@ -906,7 +921,11 @@ export function IssueDetailPanel({
         </PullRequestSection>
 
         {detail.linkedPullRequests.length > 0 ? (
-          <PullRequestSection key={`linked:${detail.url}`} title={gt`Linked pull requests`}>
+          <PullRequestSection
+            key={`linked:${detail.url}`}
+            openKey={`${scrollKey}:linked`}
+            title={gt`Linked pull requests`}
+          >
             <div className="flex flex-col gap-1">
               {detail.linkedPullRequests.map((link) => (
                 <LinkedPullRequestRow
@@ -932,6 +951,7 @@ export function IssueDetailPanel({
 
         <PullRequestSection
           key={`activity:${detail.url}`}
+          openKey={`${scrollKey}:activity`}
           title={
             detail.commentCount > 0
               ? gt`Activity (${{ count: detail.commentCount }})`
@@ -997,6 +1017,7 @@ export function IssueDetailPanel({
                     </PullRequestMetaLine>
                   </h3>
                   <PullRequestCommentBody
+                    expandedKey={`${scrollKey}:${item.comment.id}`}
                     text={item.comment.body}
                     cwd={cwd}
                     environmentId={environmentId}

@@ -8,6 +8,8 @@ import { UNKNOWN_SOURCE_CONTROL_CLIENT } from "@t3tools/client-runtime/source-co
 import * as Schema from "effect/Schema";
 import { mFallback } from "gt-react";
 
+import ja from "../../i18n/translations/ja.json";
+
 import {
   filterAvailableSettingsSearchItems,
   getSettingsSearchTargetScope,
@@ -314,6 +316,22 @@ describe("searchSettings", () => {
     }
   });
 
+  it("finds the shared dictionary by its displayed Japanese heading", () => {
+    const japanese: Record<string, string> = {
+      "Shared dictionary": ja["4cc78a4b83d91915"],
+      "speech voice transcription vocabulary shared dictionary team environment glossary":
+        ja["85ee6e84044167f7"],
+    };
+
+    expect(
+      searchSettings(
+        "共有辞書",
+        SETTINGS_SEARCH_ITEMS,
+        (message) => japanese[mFallback(message)] ?? mFallback(message),
+      ).map((item) => item.id),
+    ).toContain("speech-project-dictionary");
+  });
+
   it("finds the project page for its Pin switch", () => {
     for (const query of ["pin", "pin project", "pinned projects"]) {
       expect(
@@ -483,10 +501,14 @@ describe("movedSettingsPath", () => {
     expect(movedSettingsPath("/settings/general", "sidebar")).toBe("/settings/appearance");
     expect(movedSettingsPath("/settings/general", "working-shelf")).toBe("/settings/appearance");
     expect(movedSettingsPath("/settings/labs", "boring-sidebar")).toBe("/settings/appearance");
+    expect(movedSettingsPath("/settings/beta", "toString")).toBe("/settings/labs");
   });
 
   it("leaves current pages alone", () => {
     expect(movedSettingsPath("/settings/general", "time-format")).toBeNull();
+    expect(movedSettingsPath("/settings/general", "toString")).toBeNull();
+    expect(movedSettingsPath("/settings/general", "constructor")).toBeNull();
+    expect(movedSettingsPath("/settings/general", "__proto__")).toBeNull();
     expect(movedSettingsPath("/settings/projects", "project-defaults")).toBeNull();
     expect(movedSettingsPath("/settings/connections", "remote-environments")).toBeNull();
     expect(movedSettingsPath("/settings/appearance", "theme")).toBeNull();
