@@ -81,10 +81,12 @@ export function OnboardingPreview({
   step,
   projects,
   agents,
+  showUsageBadge = false,
 }: {
   readonly step: OnboardingStep;
   readonly projects: ReadonlyArray<OnboardingPreviewProject>;
   readonly agents: ReadonlyArray<OnboardingPreviewAgent>;
+  readonly showUsageBadge?: boolean;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -156,8 +158,17 @@ export function OnboardingPreview({
               </div>
             ))}
           </div>
-          <div className="flex h-10 items-center gap-3.5 px-1.5 text-muted-foreground">
-            <SettingsIcon className="size-3.5" />
+          <div className="flex h-10 items-center justify-between gap-2 px-1.5 text-muted-foreground">
+            <SettingsIcon className="size-3.5 shrink-0" />
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2 py-0.5 text-2xs font-medium text-foreground motion-safe:transition-[opacity,translate] motion-safe:duration-200",
+                showUsageBadge ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0",
+              )}
+            >
+              <span aria-hidden className="size-2 rounded-full bg-success" />
+              {gt`Usage limits`}
+            </span>
           </div>
         </aside>
 

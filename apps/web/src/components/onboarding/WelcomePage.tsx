@@ -29,10 +29,6 @@ import {
   CheckIcon,
   ChevronDownIcon,
   CircleAlertIcon,
-  FolderIcon,
-  GitBranchIcon,
-  LockIcon,
-  MessageSquareIcon,
   SmartphoneIcon,
   TerminalIcon,
 } from "lucide-react";
@@ -41,6 +37,8 @@ import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "rea
 
 // bottega: Setup is a two-step scene with a product preview.
 import { OnboardingPreview } from "../../bottega/onboarding/OnboardingPreview";
+// bottega: Bring-your-projects ask screen with local privacy in the lead and an optional Switch card.
+import { OnboardingProjectsAsk } from "../../bottega/onboarding/OnboardingProjectsAsk";
 import { OnboardingScene } from "../../bottega/onboarding/OnboardingScene";
 // bottega: Set up Antigravity without leaving onboarding.
 import { OnboardingAntigravitySetup } from "../../bottega/onboarding/OnboardingAntigravitySetup";
@@ -120,7 +118,6 @@ import { readCodexSetupMode } from "../settings/CodexSetupSection.logic";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { ACPRegistryIcon } from "../Icons";
 import { Button } from "../ui/button";
-import { Checkbox } from "../ui/checkbox";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
 import { QRCodeSvg } from "../ui/qr-code";
 import { ScrollArea } from "../ui/scroll-area";
@@ -410,9 +407,10 @@ export function WelcomePage({
           }
         : {
             title: gt`Bring your projects along`,
+            // bottega: Keep the local-only privacy promise in the lead instead of a middle divider row.
             lead: scanRequested
               ? gt`Pick the projects to bring from your ${{ sources: importSourcesLabel }} history. Their threads come with them.`
-              : gt`Bottega can find your projects in your ${{ sources: importSourcesLabel }} history. It reads:`,
+              : gt`Find projects and threads in your ${{ sources: importSourcesLabel }} history. Read locally; nothing is sent anywhere.`,
             body: scanRequested ? (
               <div id={`projects:${environmentId}`} className="flex min-h-0 flex-1 flex-col">
                 <ProjectImportList
@@ -422,7 +420,8 @@ export function WelcomePage({
                 />
               </div>
             ) : (
-              <ProjectsAsk
+              // bottega: Present usage limits as an optional Settings-style Switch card.
+              <OnboardingProjectsAsk
                 usage={projectFind.importSourceCount === 0 ? null : projectFind}
                 disabled={isImporting}
               />
@@ -478,6 +477,13 @@ export function WelcomePage({
             step={outcome !== null ? "projects" : step}
             projects={previewProjects}
             agents={previewAgents}
+            showUsageBadge={
+              outcome === null &&
+              step === "projects" &&
+              !scanRequested &&
+              projectFind.importSourceCount > 0 &&
+              projectFind.includeUsage
+            }
           />
         }
         title={page.title}
@@ -486,75 +492,6 @@ export function WelcomePage({
         actions={page.actions}
       />
     </SidebarInset>
-  );
-}
-
-/** Says what the history scan reads before it runs, and offers usage stats alongside. */
-function ProjectsAsk({
-  usage,
-  disabled,
-}: {
-  readonly usage: ReturnType<typeof useProjectHistoryFind> | null;
-  readonly disabled: boolean;
-}) {
-  const gt = useGT();
-  const reads = [
-    {
-      icon: FolderIcon,
-      title: gt`Folders you worked in`,
-      detail: gt`Each becomes a project in the sidebar.`,
-    },
-    {
-      icon: GitBranchIcon,
-      title: gt`Their git remotes`,
-      detail: gt`So checkouts of one repository stay together.`,
-    },
-    {
-      icon: MessageSquareIcon,
-      title: gt`Past conversations`,
-      detail: gt`They come along as threads you can continue.`,
-    },
-  ];
-  return (
-    <div className="px-2.5">
-      <ul>
-        {reads.map(({ icon: Icon, title, detail }) => (
-          <li key={title} className="flex items-start gap-3 py-2">
-            <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-            <span>
-              <span className="block text-sm text-foreground">{title}</span>
-              <span className="block text-xs text-muted-foreground">{detail}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-      <p className="flex items-center gap-2.5 border-t border-border py-3 text-xs text-muted-foreground">
-        <LockIcon aria-hidden className="size-3.5 shrink-0" />
-        {gt`Read on this computer. Nothing is sent anywhere.`}
-      </p>
-      {/* bottega: Set apart from the list above, so the choice is not missed. */}
-      {usage ? (
-        <label
-          htmlFor={usage.usageCheckboxId}
-          className="mt-5 flex cursor-pointer items-start gap-3 border-t border-border pt-4"
-        >
-          <span className="flex h-5 items-center">
-            <Checkbox
-              id={usage.usageCheckboxId}
-              checked={usage.includeUsage}
-              disabled={disabled}
-              onCheckedChange={(checked) => usage.setIncludeUsage(Boolean(checked))}
-            />
-          </span>
-          <span>
-            <span className="block text-sm text-foreground">{gt`Also show my usage limits`}</span>
-            <span className="block text-xs text-muted-foreground">
-              {gt`Reads each agent's sign-in to check its limits.`}
-            </span>
-          </span>
-        </label>
-      ) : null}
-    </div>
   );
 }
 
@@ -979,12 +916,14 @@ function AgentsSection({
       {dialog !== null && dialogProvider !== null && dialogAction !== null ? (
         <AgentSetupDialog
           key={`${dialogProvider.instanceId}:${dialogAction.label}`}
+          driver={dialogProvider.driver}
           agent={agentName(dialogProvider)}
           action={dialogAction}
           reason={reasonOf(dialogProvider)}
           setupPanel={
             serverConfig === null ? null : dialogProvider.driver === "antigravity" ? (
               <OnboardingAntigravitySetup
+                agent={agentName(dialogProvider)}
                 environmentId={environmentId}
                 environmentLabel={label}
                 provider={dialogProvider}
@@ -1303,24 +1242,18 @@ function OnboardingCodexSetup({
     });
   };
   return (
-    <>
-      <CodexSetupSection
-        presentation="onboarding"
-        environmentId={environmentId}
-        instanceId={instanceId}
-        provider={provider}
-        mode={mode}
-        enabled={provider.enabled}
-        readOnly={!canManageProviders}
-        existingCliDisabled={!canOperateTerminal}
-        onModeChange={changeMode}
-      />
-      {saveError ? (
-        <p role="alert" className="text-sm text-destructive-foreground">
-          {saveError}
-        </p>
-      ) : null}
-    </>
+    <CodexSetupSection
+      presentation="onboarding"
+      environmentId={environmentId}
+      instanceId={instanceId}
+      provider={provider}
+      mode={mode}
+      enabled={provider.enabled}
+      readOnly={!canManageProviders}
+      existingCliDisabled={!canOperateTerminal}
+      externalError={saveError}
+      onModeChange={changeMode}
+    />
   );
 }
 
