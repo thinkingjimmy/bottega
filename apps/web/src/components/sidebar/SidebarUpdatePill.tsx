@@ -264,7 +264,7 @@ function SidebarUpdateControl() {
   const checkProviderUpdates = useCheckProviderUpdates();
   const run = useUpdateEverythingRun();
   // bottega: The capsule's retry state reads the fleet machines as upstream does; the per-software list below stays Bottega's.
-  const everything = useUpdateEverything(localUpdateVersion);
+  const everything = useUpdateEverything(localUpdateVersion, undefined, updatesOpen);
   // bottega: Open the same per-software list for desktop, server, and provider updates.
   const updates = useSoftwareUpdates(
     state,
@@ -319,6 +319,10 @@ function SidebarUpdateControl() {
     if (updates.available) {
       setUpdatesOpen(true);
       setReleaseNotesOpen(false);
+      // With no app update on offer, a newer build found now adds this app's row too.
+      if (bridge && action === "none" && canCheckForUpdate(state)) {
+        void bridge.checkForUpdate().catch(() => undefined);
+      }
       return;
     }
 
@@ -526,11 +530,7 @@ function SidebarUpdateControl() {
             side="top"
             tooltipStyle
           >
-            <SidebarUpdateReleaseNotes
-              shell={window.desktopBridge}
-              state={state}
-              tooltip={tooltip}
-            />
+            <SidebarUpdateReleaseNotes shell={window.desktopBridge} state={state} />
           </PopoverPopup>
         ) : null}
       </Popover>

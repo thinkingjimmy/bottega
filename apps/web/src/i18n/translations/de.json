@@ -8511,6 +8511,8 @@
     "-Releases. Prüfe den Update-Kanal in den Einstellungen, um den Wechsel abzuschließen."
   ],
   "da7dbb06eb0521bc": "Auf dem neuesten Stand",
+  "1d45e88138b4a837": "Update bereit zum Herunterladen",
+  "f44a122983fb1952": "Update bereit zum Installieren",
   "42d4320e289ee692": [
     "Update ",
     ["version"],
@@ -12207,6 +12209,8 @@
     "“ wurde im Eingabefeld behalten."
   ],
   "93da381284a75ab3": ["Deine nicht gespeicherte Änderung in „", ["title"], "“ wurde verworfen."],
+  "0550e4adbe79adcf": "Die Nachricht in der Warteschlange konnte nicht in den Stash verschoben werden",
+  "486d0cee0fb48dda": "Die Nachricht ist weiterhin in der Warteschlange.",
   "4b8bc85206949238": ["Eine Nachricht kann höchstens ", ["max"], " Anhänge haben."],
   "e52142cc42fac170": "Die frühere Änderung wurde gespeichert. Prüfe deine neueren Änderungen und speichere erneut.",
   "52174c81d384c1b8": "Browser kann nicht geöffnet werden",
@@ -21606,7 +21610,6 @@
       }
     ]
   ],
-  "05c953d942199bee": "Update bereit zum Herunterladen",
   "bf9b64067962d8fa": "Was ist neu",
   "bfb881c6040ecffa": [
     "Änderungen in ",
@@ -21685,6 +21688,18 @@
     ]
   ],
   "14eb31f3eb6dda11": "Aktualisieren",
+  "c8bac68c57d8335f": [
+    "Server auf",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
+  ],
   "3d9a2f6b9c114039": "Anbieter",
   "f4baf8deafbb227d": "Übersprungen",
   "f938bb483eb3d189": "startet zuletzt neu",
@@ -22316,6 +22331,7 @@
   "4d5b104acfa26dae": "Als vollständigen Thread öffnen",
   "e9fa2a9e07bc739a": "Auf eigener Seite öffnen",
   "8d190462c2dd9550": "Bereich schließen",
+  "cfb5a6c51e948b3f": "Dieser Link nennt nicht die Ausführung, aus der das stammt.",
   "c39d3d15fe08b066": "Diese Ausführung führt es nicht mehr auf.",
   "a7cada74ffde72c4": [
     [
@@ -22524,21 +22540,20 @@
   "faddd2cd3785f761": "Nichts wartet auf dich.",
   "d7f98b25055ea418": "Es läuft nichts.",
   "bda714d03cbf0785": "Noch keine Ausführungen.",
-  "7d6347e616f3d1dd": "Workflow-Ausführungen konnten nicht geladen werden",
   "e9afc8b777d5ad22": "Diesen Lauf gibt es hier nicht",
-  "fe37795066feca8e": "Noch keine Workflow-Ausführungen",
   "4ac409f8bf70ce6e": "Sonstige",
+  "f299f44b785e5853": "Workflow-Lauf",
+  "7d6347e616f3d1dd": "Workflow-Ausführungen konnten nicht geladen werden",
+  "fe37795066feca8e": "Noch keine Workflow-Ausführungen",
   "dad7e61158a4075a": "Welche Ausführungen",
   "7a14fd27fb7d2023": "Workflow",
   "a6db5719ad269d1a": ["Alle ", ["count"], " Workflows"],
   "6502b0bb43939849": "Art der Frage",
   "543a3951db444a35": "Alle Arten",
-  "ea6ecfc223bf49a4": "Fragen nach Art",
   "cbffef669b8d6c8f": "Noch nie gelaufen.",
   "343254bd9478dcea": "Keine Fragen dieser Art warten auf dich.",
   "63b544ca065ab8d5": "Übersprungene ausblenden",
   "8ee0c7ef7b01eb58": [["count"], " übersprungene anzeigen"],
-  "2400254d362de84d": "Workflow-Ausführungen werden geladen…",
   "cae5c3205c01d062": [
     {
       "t": "span",
@@ -22558,6 +22573,7 @@
       "c": "Zurück zu den Läufen"
     }
   ],
+  "2400254d362de84d": "Workflow-Ausführungen werden geladen…",
   "783e616cb0476c17": [
     "Ein Workflow verbindet Agenten, Code, Zeitpläne und Fragen an dich zu einer Ausführung, die Neustarts übersteht. Schreib einen unter",
     " ",
@@ -22582,6 +22598,7 @@
   "4963c6955bddfb92": "Thread wird geladen…",
   "11dd359b78813cb2": "Workflows-Breadcrumb",
   "d97ec972ecac785e": "Umgebung",
+  "aef880ea5764d8c4": "Wähle zuerst einen Lauf aus",
   "97c2f81dfd3f97c7": "Workflows sind aus",
   "6b3d4937bd201f1a": "Keine Umgebung verbunden",
   "1f4cbbe2dbf718ea": "Verbinde eine Umgebung, um ihre Workflow-Ausführungen zu sehen.",

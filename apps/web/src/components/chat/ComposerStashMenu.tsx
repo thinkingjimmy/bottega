@@ -22,12 +22,12 @@ const STASH_BADGE_SELECTOR = '[data-prompt-stash-badge="true"]';
 const COMPOSER_TEXTBOX_SELECTOR = 'textarea, [role="textbox"]';
 const snippetGraphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
-// Deleting the last entry closes the menu before the held key stops repeating.
-function suppressHeldBackspace(composerForm: HTMLFormElement | null) {
+// A stash action can close the menu before the held key stops repeating.
+function suppressHeldKey(key: "Backspace" | "Enter", composerForm: HTMLFormElement | null) {
   const heldKey = new AbortController();
   const capture = { capture: true, signal: heldKey.signal };
-  const onBackspace = (event: KeyboardEvent) => {
-    if (event.key !== "Backspace") return;
+  const onKey = (event: KeyboardEvent) => {
+    if (event.key !== key) return;
     // A fresh press also clears the listener if the browser missed the keyup.
     if (event.type === "keyup" || !event.repeat) {
       heldKey.abort();
@@ -37,8 +37,9 @@ function suppressHeldBackspace(composerForm: HTMLFormElement | null) {
     event.preventDefault();
     event.stopPropagation();
   };
-  window.addEventListener("keydown", onBackspace, capture);
-  window.addEventListener("keyup", onBackspace, capture);
+  window.addEventListener("keydown", onKey, capture);
+  window.addEventListener("keyup", onKey, capture);
+  window.addEventListener("blur", () => heldKey.abort(), { signal: heldKey.signal });
 }
 
 function missingImageCount(entry: PromptStashEntry): number {
@@ -104,6 +105,7 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
 
   const highlightedEntry = entries.find((entry) => entry.id === highlightedId) ?? entries[0];
   const drawerRef = useRef<HTMLDivElement>(null);
+  const focusBeforeOpenRef = useRef<HTMLElement | null>(null);
 
   // bottega: The popover is portaled, so its trigger is scoped to the current composer form.
   const closeOnOutsidePointer = useEffectEvent((event: PointerEvent) => {
@@ -135,6 +137,8 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
       event.stopPropagation();
       if (isDrawerTarget) badge?.focus({ preventScroll: true });
       onClose();
+      const focusBeforeOpen = focusBeforeOpenRef.current;
+      if (focusBeforeOpen?.isConnected) focusBeforeOpen.focus({ preventScroll: true });
       return;
     }
     if (isBadgeTarget && event.key === "Tab" && !event.shiftKey) {
@@ -146,6 +150,7 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
     }
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       if (entries.length === 0) return;
+      if (event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) return;
       event.preventDefault();
       event.stopPropagation();
       const currentIndex = isBadgeTarget
@@ -165,6 +170,17 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
     }
     if (event.key === "Enter") {
       if (isBadgeTarget) return;
+      if (event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) {
+        // A focused restore button would otherwise fire its native click.
+        if (
+          target instanceof Element &&
+          drawer.contains(target) &&
+          target.closest("[data-stash-restore]")
+        ) {
+          event.preventDefault();
+        }
+        return;
+      }
       // Enter on a restore button follows the highlight, which can move without focus.
       if (
         isDrawerTarget &&
@@ -176,6 +192,8 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
       if (!highlightedEntry) return;
       event.preventDefault();
       event.stopPropagation();
+      if (event.repeat) return;
+      suppressHeldKey("Enter", composerFormRef.current);
       onRestore(highlightedEntry);
       return;
     }
@@ -184,7 +202,7 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
       event.preventDefault();
       event.stopPropagation();
       if (event.repeat) return;
-      suppressHeldBackspace(composerFormRef.current);
+      suppressHeldKey("Backspace", composerFormRef.current);
       onDelete(highlightedEntry);
     }
   });
@@ -193,6 +211,10 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
     const drawer = drawerRef.current;
     const active = document.activeElement;
     if (!drawer || !active || active === document.body || drawer.contains(active)) return;
+    // StrictMode replays this effect after focus has moved, so keep the first opener.
+    if (active instanceof HTMLElement && !focusBeforeOpenRef.current) {
+      focusBeforeOpenRef.current = active;
+    }
     if (active.closest('[data-prompt-stash-badge="true"], [role="dialog"], [role="alertdialog"]')) {
       return;
     }

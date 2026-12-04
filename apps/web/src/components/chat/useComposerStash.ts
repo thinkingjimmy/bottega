@@ -83,12 +83,17 @@ import {
 import { BackgroundThreadContext, HiddenThreadContext } from "./backgroundThread";
 import { isInsideRestingComposerControlScope } from "./composerEventScope";
 import { isEditableFocused } from "../../lib/editableFocus";
-import { isInSideChatPane } from "../../lib/sideChatPane";
+import { isSideChatCommandTarget, isSideChatShortcutTarget } from "./useChatShortcuts";
 import { useStableCallback } from "../../hooks/useStableCallback";
 
 const OPEN_MODAL_DIALOG_SELECTOR =
   ':is([data-slot="dialog-popup"], [data-slot="alert-dialog-popup"], [data-slot="command-dialog-popup"], [data-slot="sidebar"][data-mobile="true"]):is([data-open],[data-ending-style])';
 const OPEN_SHEET_SELECTOR = '[data-slot="sheet-popup"]:is([data-open],[data-ending-style])';
+
+export interface QueuedMessageStashMove {
+  readonly unstash: () => void;
+  readonly clearComposer: () => void;
+}
 
 /**
  * The prompt stash: saving the draft aside, restoring or deleting an entry, the badge pulse,
@@ -127,8 +132,11 @@ export function useComposerStash(input: {
   readonly editingQueuedMessage?: {
     /** False when the queued message has attachments or context records the stash cannot hold. */
     readonly canMoveToStash: boolean;
-    /** Ends the edit and removes the queued message once its text is stashed. */
-    readonly onMovedToStash: () => void;
+    /**
+     * Called once the entry is written: removes the queued message, then calls `clearComposer`,
+     * or `unstash` when the message stays queued. False when the message stays queued.
+     */
+    readonly onMovedToStash: (move: QueuedMessageStashMove) => Promise<boolean>;
   } | null;
 }) {
   const {
@@ -744,28 +752,44 @@ export function useComposerStash(input: {
         });
       }
 
-      promptRef.current = "";
-      clearComposerDraftPromptAndImages(stashTarget);
-      clearComposerDraftTerminalContexts(stashTarget);
-      setComposerDraftThreadContexts(stashTarget, []);
-      setComposerDraftEnvironmentContexts(stashTarget, []);
-      setComposerDraftReplyTo(stashTarget, null);
-      for (const comment of composerReviewComments) {
-        removeComposerDraftReviewComment(stashTarget, comment.id);
+      // A queued edit's cancel can settle after the user switched threads; the live refs then
+      // belong to the thread on screen.
+      const clearComposer = () => {
+        const targetOpen = isComposerDraftTargetOpen(composerTargetKey(stashTarget));
+        if (targetOpen) promptRef.current = "";
+        clearComposerDraftPromptAndImages(stashTarget);
+        clearComposerDraftTerminalContexts(stashTarget);
+        setComposerDraftThreadContexts(stashTarget, []);
+        setComposerDraftEnvironmentContexts(stashTarget, []);
+        setComposerDraftReplyTo(stashTarget, null);
+        for (const comment of composerReviewComments) {
+          removeComposerDraftReviewComment(stashTarget, comment.id);
+        }
+        for (const annotation of composerPreviewAnnotations) {
+          releaseAttachmentUpload(annotation.id);
+          removeComposerDraftPreviewAnnotation(stashTarget, annotation.id);
+        }
+        setComposerDraftPrompt(stashTarget, "");
+        for (const image of images) {
+          releaseAttachmentUpload(image.id);
+        }
+        if (targetOpen) {
+          setComposerCursor(0);
+          setComposerTrigger(null);
+        }
+      };
+      if (movedQueuedMessage) {
+        // Written before the cancel so a failed write leaves the message queued; a refused
+        // cancel takes the entry back out.
+        const moved = await movedQueuedMessage.onMovedToStash({
+          unstash: () => takeStashEntry(entryId),
+          clearComposer,
+        });
+        if (!moved) return;
+      } else {
+        clearComposer();
       }
-      for (const annotation of composerPreviewAnnotations) {
-        releaseAttachmentUpload(annotation.id);
-        removeComposerDraftPreviewAnnotation(stashTarget, annotation.id);
-      }
-      setComposerDraftPrompt(stashTarget, "");
-      for (const image of images) {
-        releaseAttachmentUpload(image.id);
-      }
-      setComposerCursor(0);
-      setComposerTrigger(null);
       pulseStashBadge();
-      // The stash now holds the edited text; leaving the message queued would still send it.
-      movedQueuedMessage?.onMovedToStash();
 
       // Images are re-encoded for the stash rather than stored verbatim: the
       // composer allows up to 10MB per image, but localStorage gives the whole
@@ -862,6 +886,7 @@ export function useComposerStash(input: {
     if (isCommandPaletteOpen() || isRevertingCheckpoint()) return;
     if (isContextMenuOpen() || document.querySelector(OPEN_MODAL_DIALOG_SELECTOR) !== null) return;
     if (!embedded && document.querySelector(OPEN_SHEET_SELECTOR) !== null) return;
+    if (embedded && !isSideChatCommandTarget(event.target)) return;
     if (
       event.target instanceof Element &&
       isEditableFocused(event.target) &&
@@ -897,8 +922,8 @@ export function useComposerStash(input: {
       {
         capture: true,
         context: readShortcutContext,
-        // A side chat's composer takes the keys pressed in its pane; the main one takes the rest.
-        when: (event) => isInSideChatPane(event.target) === embedded,
+        // A side chat's composer claims the keys pressed in its pane or its popups; the main one takes the rest.
+        when: (event) => isSideChatShortcutTarget(event.target) === embedded,
       },
     );
   }, [embedded, hiddenThread, handleStashShortcut, readShortcutContext]);
