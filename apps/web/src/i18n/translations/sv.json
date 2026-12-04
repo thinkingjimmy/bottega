@@ -13207,6 +13207,7 @@
     "-konto"
   ],
   "91e5a5c66217e7d0": "utdata token stycke buffrad vänta omgång äldre",
+  "91f07fad3442d6d2": ["Användning · ", ["plan"]],
   "920a5aff23fb3601": "Det gick inte att uppdatera det här ärendet",
   "9218dce2812c9f0d": "tillåt inaktivera aktivera öppna styr förhandsvisning verktyg sessioner projekt åsidosätt",
   "921adb918d97c345": ["Följande återställs: ", ["settings"], "."],
@@ -15996,6 +15997,7 @@
     " ",
     "/ 30 s"
   ],
+  "b160873f7d86e789": [["label"], " · ", ["left"], "% kvar"],
   "b1757125d041023c": [
     "After you stop, ",
     ["environment"],
@@ -16714,6 +16716,7 @@
     " manuellt; det kan inte uppdatera sig självt."
   ],
   "b969a1b480d68ad4": "Arbetsyta",
+  "b971c34c2a6001c1": "Hastighet",
   "b9738f9cabe3e03e": "Fyll panelen",
   "b979489374076690": "Förbättra visningen av tomma listor",
   "b982e147a6e551d4": "Tema-JSON",

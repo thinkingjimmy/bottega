@@ -7392,6 +7392,7 @@
     " registriert werden, daher erscheinen noch keine Aktivitäts-Updates. Sie starten, sobald die Registrierung erfolgreich ist."
   ],
   "91f00ce131649230": "Anfragen überspringen, die älter sind als (Minuten)",
+  "91f07fad3442d6d2": ["Nutzung · ", ["plan"]],
   "91f39260b17d267c": "Lizenzhinweis",
   "91fd96002f12aebc": "Plan aktualisiert",
   "9206d477561d1383": "Der Kopplungscode ist ungültig oder abgelaufen. Erstelle einen neuen Kopplungslink auf deinem Computer.",
@@ -9108,6 +9109,7 @@
     ["verificationCode"],
     " angezeigt."
   ],
+  "b160873f7d86e789": [["label"], " · ", ["left"], "% übrig"],
   "b1757125d041023c": [
     "After you stop, ",
     ["environment"],
@@ -9513,6 +9515,7 @@
     " manuell; es kann sich nicht selbst aktualisieren."
   ],
   "b96cead693434224": "Dieser Anbieter unterstützt das Mergen hier nicht.",
+  "b971c34c2a6001c1": "Geschwindigkeit",
   "b9743b02c1cb496d": "Das Bild konnte nicht dargestellt werden.",
   "b97458947ebf9019": "in host-ordner klonen",
   "b985e97baaf49843": "Melde dich mit demselben Bottega-Konto wie auf deinem Computer an oder scanne einen WLAN-QR-Code.",
@@ -11941,6 +11944,7 @@
   "e5d6452f7cc33d19": "Bild speichern",
   "e5d7d7bfda837f88": "Umgebung erneut verbinden",
   "e5dd1bc7e06d05c5": "Mikrofonaudio konnte nicht gesendet werden.",
+  "e5e8ba5c8b18773d": ["Zurücksetzen in ", ["duration"]],
   "e5ed88ce92d09cc2": [
     ["organization"],
     " verwaltet die Updates von Bottega. Nur stabile Versionen können installiert werden."

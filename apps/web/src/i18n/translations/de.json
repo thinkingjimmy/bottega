@@ -13301,6 +13301,7 @@
     "-Konto"
   ],
   "91e5a5c66217e7d0": "ausgabe token absatz gepuffert warten turn runde legacy",
+  "91f07fad3442d6d2": ["Nutzung · ", ["plan"]],
   "920a5aff23fb3601": "Dieses Issue konnte nicht aktualisiert werden",
   "9218dce2812c9f0d": "erlauben deaktivieren aktivieren öffnen steuern vorschau tools sitzungen projekt überschreiben",
   "921adb918d97c345": ["Dadurch wird zurückgesetzt: ", ["settings"], "."],
@@ -16135,6 +16136,7 @@
     " ",
     "/ 30 s"
   ],
+  "b160873f7d86e789": [["label"], " · ", ["left"], "% übrig"],
   "b1757125d041023c": [
     "After you stop, ",
     ["environment"],
@@ -16848,6 +16850,7 @@
     " manuell; es kann sich nicht selbst aktualisieren."
   ],
   "b969a1b480d68ad4": "Arbeitsbereich",
+  "b971c34c2a6001c1": "Geschwindigkeit",
   "b9738f9cabe3e03e": "Bereich füllen",
   "b979489374076690": "Anzeige leerer Listen verbessern",
   "b982e147a6e551d4": "Design-JSON",

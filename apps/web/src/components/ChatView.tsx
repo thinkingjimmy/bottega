@@ -3859,6 +3859,14 @@ export default function ChatView(props: ChatViewProps) {
             isCompacting,
           }
         : null,
+    // bottega: The ring offers /compact to every agent that supports it, not only Claude.
+    compact: {
+      onCompact:
+        !compactDisabled && composerMounted && !freshSessionPending && !pendingHandoff
+          ? onComposerCompactContextStable
+          : null,
+      isCompacting,
+    },
   };
 
   // bottega: Both positions use the same composer while only one receives thread shortcuts.

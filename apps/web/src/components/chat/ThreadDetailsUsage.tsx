@@ -30,7 +30,7 @@ import { usePrimarySettings } from "../../hooks/useSettings";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { useEnvironmentScope } from "../../state/session";
 import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
-import type { ThreadContextDetails } from "~/bottega/usage/ThreadContextWindow";
+import type { ThreadCompaction, ThreadContextDetails } from "~/bottega/usage/ThreadContextWindow";
 import { cn } from "../../lib/utils";
 import { formatUpcomingTimestamp } from "../../timestampFormat";
 import { Button } from "../ui/button";
@@ -57,6 +57,8 @@ export interface ThreadDetailsUsageInput {
   readonly sources: UsageLimitSourceSnapshots;
   readonly contextWindow: ContextWindowSnapshot | null;
   readonly contextDetails: ThreadContextDetails | null;
+  /** Compaction for an agent that supports /compact, whether or not it reports a breakdown. */
+  readonly compact?: ThreadCompaction | null;
 }
 
 export type UsageTone = "error" | "warning" | null;

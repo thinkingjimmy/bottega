@@ -252,12 +252,20 @@ function FooterControls({ input }: { input: TraitsSelectionInput }) {
 
   return (
     <div className="flex shrink-0 flex-col border-t border-border/70 bg-muted/40 px-3">
-      <div className="flex items-center gap-2 py-2">
-        {hasSpeed ? <SpeedControl option={speedControl} traits={traits} /> : null}
+      <div className="flex min-h-11 items-center gap-2 py-1.5">
+        {hasSpeed ? (
+          <>
+            <span className="shrink-0 text-muted-foreground text-xs">{gt`Speed`}</span>
+            <span className="flex-1" />
+            <SpeedControl option={speedControl} traits={traits} />
+          </>
+        ) : (
+          <span className="flex-1" />
+        )}
         {options.length > 0 ? (
           <ComposerControl
             className={cn(
-              "ms-auto h-7 shrink-0 gap-0.5 px-1.5",
+              "h-7 shrink-0 gap-0.5 px-1.5",
               moreOpen &&
                 "bg-foreground text-background hover:bg-foreground/90 hover:text-background",
             )}

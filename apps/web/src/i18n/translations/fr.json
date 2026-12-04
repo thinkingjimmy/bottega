@@ -13337,6 +13337,7 @@
     " actif"
   ],
   "91e5a5c66217e7d0": "sortie jeton paragraphe mis en tampon attendre tour ancien",
+  "91f07fad3442d6d2": ["Utilisation · ", ["plan"]],
   "920a5aff23fb3601": "Impossible d’actualiser ce ticket",
   "9218dce2812c9f0d": "autoriser désactiver activer ouvrir piloter aperçu outils sessions remplacement par projet",
   "921adb918d97c345": ["Seront réinitialisés : ", ["settings"], "."],
@@ -16172,6 +16173,7 @@
     " ",
     "/ 30 s"
   ],
+  "b160873f7d86e789": [["label"], " · ", ["left"], "% restant"],
   "b1757125d041023c": [
     "After you stop, ",
     ["environment"],
@@ -16890,6 +16892,7 @@
     " manuellement ; il ne peut pas se mettre à jour seul."
   ],
   "b969a1b480d68ad4": "Espace de travail",
+  "b971c34c2a6001c1": "Vitesse",
   "b9738f9cabe3e03e": "Remplir le panneau",
   "b979489374076690": "Améliorer l’affichage des listes vides",
   "b982e147a6e551d4": "JSON du thème",

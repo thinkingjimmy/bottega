@@ -14077,6 +14077,7 @@
     " "
   ],
   "91e5a5c66217e7d0": "wyjście token akapit buforowany czekaj tura starszy tryb",
+  "91f07fad3442d6d2": ["Użycie · ", ["plan"]],
   "920a5aff23fb3601": "Nie udało się odświeżyć tego zgłoszenia",
   "9218dce2812c9f0d": "zezwól wyłącz włącz otwórz steruj podgląd narzędzia sesje nadpisanie projektu",
   "921adb918d97c345": ["To zresetuje: ", ["settings"], "."],
@@ -17112,6 +17113,7 @@
     " ",
     "/ 30 s"
   ],
+  "b160873f7d86e789": [["label"], " · pozostało ", ["left"], "%"],
   "b1757125d041023c": [
     "After you stop, ",
     ["environment"],
@@ -17889,6 +17891,7 @@
     " ręcznie; nie może zaktualizować się samodzielnie."
   ],
   "b969a1b480d68ad4": "Workspace",
+  "b971c34c2a6001c1": "Szybkość",
   "b9738f9cabe3e03e": "Wypełnij panel",
   "b979489374076690": "Improve the empty list",
   "b982e147a6e551d4": "JSON motywu",

@@ -13299,6 +13299,7 @@
     " ativa"
   ],
   "91e5a5c66217e7d0": "saída token parágrafo em buffer aguardar turno legado",
+  "91f07fad3442d6d2": ["Uso · ", ["plan"]],
   "920a5aff23fb3601": "Não foi possível atualizar esta issue",
   "9218dce2812c9f0d": "permitir desativar ativar abrir controlar ferramentas de pré-visualização sessões substituição por projeto",
   "921adb918d97c345": ["Isto vai redefinir: ", ["settings"], "."],
@@ -16121,6 +16122,7 @@
     " ",
     "/ 30 s"
   ],
+  "b160873f7d86e789": [["label"], " · ", ["left"], "% restante"],
   "b1757125d041023c": [
     "After you stop, ",
     ["environment"],
@@ -16836,6 +16838,7 @@
     " manualmente; ele não consegue se atualizar sozinho."
   ],
   "b969a1b480d68ad4": "Workspace",
+  "b971c34c2a6001c1": "Velocidade",
   "b9738f9cabe3e03e": "Preencher painel",
   "b979489374076690": "Melhorar a exibição da lista vazia",
   "b982e147a6e551d4": "JSON do tema",

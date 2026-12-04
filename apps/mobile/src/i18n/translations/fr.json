@@ -7408,6 +7408,7 @@
     ", les mises à jour d’activité n’apparaîtront donc pas encore. Elles commenceront dès que l’inscription aura réussi."
   ],
   "91f00ce131649230": "Ignorer les requêtes de plus de (minutes)",
+  "91f07fad3442d6d2": ["Utilisation · ", ["plan"]],
   "91f39260b17d267c": "Mention de licence",
   "91fd96002f12aebc": "Plan mis à jour",
   "9206d477561d1383": "Le code d’association est invalide ou a expiré. Créez un nouveau lien d’association sur votre ordinateur.",
@@ -9114,6 +9115,7 @@
     ["verificationCode"],
     "."
   ],
+  "b160873f7d86e789": [["label"], " · ", ["left"], "% restant"],
   "b1757125d041023c": [
     "After you stop, ",
     ["environment"],
@@ -9523,6 +9525,7 @@
     " manuellement ; il ne peut pas se mettre à jour seul."
   ],
   "b96cead693434224": "Ce fournisseur ne permet pas la fusion ici.",
+  "b971c34c2a6001c1": "Vitesse",
   "b9743b02c1cb496d": "L’image n’a pas pu être affichée.",
   "b97458947ebf9019": "cloner dans des dossiers par hôte",
   "b985e97baaf49843": "Connectez-vous avec le même compte Bottega que votre ordinateur, ou scannez un code QR Wi-Fi.",
@@ -11937,6 +11940,7 @@
   "e5d6452f7cc33d19": "Enregistrer l’image",
   "e5d7d7bfda837f88": "Reconnecter l’environnement",
   "e5dd1bc7e06d05c5": "Impossible d’envoyer l’audio du microphone.",
+  "e5e8ba5c8b18773d": ["Réinitialisation dans ", ["duration"]],
   "e5ed88ce92d09cc2": [
     ["organization"],
     " gère les mises à jour de Bottega. Seules les versions stables peuvent être installées."

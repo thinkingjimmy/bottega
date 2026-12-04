@@ -7925,6 +7925,7 @@
     ", więc aktualizacje aktywności jeszcze się nie pojawią. Zaczną działać, gdy rejestracja się uda."
   ],
   "91f00ce131649230": "Pomiń żądania starsze niż (minuty)",
+  "91f07fad3442d6d2": ["Użycie · ", ["plan"]],
   "91f39260b17d267c": "Nota licencyjna",
   "91fd96002f12aebc": "Plan zaktualizowany",
   "9206d477561d1383": "Pairing code is invalid or has expired. Create a new pairing link on your computer.",
@@ -9787,6 +9788,7 @@
     ["verificationCode"],
     "."
   ],
+  "b160873f7d86e789": [["label"], " · pozostało ", ["left"], "%"],
   "b1757125d041023c": [
     "After you stop, ",
     ["environment"],
@@ -10204,6 +10206,7 @@
     " ręcznie; nie może zaktualizować się sam."
   ],
   "b96cead693434224": "Ten dostawca nie obsługuje scalania tutaj.",
+  "b971c34c2a6001c1": "Szybkość",
   "b9743b02c1cb496d": "Nie udało się wyrenderować obrazu.",
   "b97458947ebf9019": "klonuj do folderów hosta",
   "b985e97baaf49843": "Zaloguj się na to samo konto Bottega co na komputerze albo zeskanuj kod QR Wi-Fi.",
@@ -12892,6 +12895,7 @@
   "e5d6452f7cc33d19": "Zapisz obraz",
   "e5d7d7bfda837f88": "Połącz środowisko ponownie",
   "e5dd1bc7e06d05c5": "Nie udało się wysłać audio z mikrofonu.",
+  "e5e8ba5c8b18773d": ["Resets in ", ["duration"]],
   "e5ed88ce92d09cc2": [
     ["organization"],
     " zarządza aktualizacjami Bottega. Instalować można tylko stabilne wydania."

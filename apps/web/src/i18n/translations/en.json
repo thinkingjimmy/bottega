@@ -13113,6 +13113,7 @@
     " account"
   ],
   "91e5a5c66217e7d0": "output token paragraph buffered wait turn legacy",
+  "91f07fad3442d6d2": ["Usage · ", ["plan"]],
   "920a5aff23fb3601": "Could not refresh this issue",
   "9218dce2812c9f0d": "allow disable enable open drive preview tools sessions project override",
   "921adb918d97c345": ["This will reset: ", ["settings"], "."],
@@ -15895,6 +15896,7 @@
     " ",
     "/ 30 s"
   ],
+  "b160873f7d86e789": [["label"], " · ", ["left"], "% left"],
   "b1757125d041023c": [
     "After you stop, ",
     ["environment"],
@@ -16605,6 +16607,7 @@
   "b964f298bb5a040b": "Use for both light and dark",
   "b9657c6a1e89dd46": ["Update Bottega on ", ["host"], " manually; it cannot update itself."],
   "b969a1b480d68ad4": "Workspace",
+  "b971c34c2a6001c1": "Speed",
   "b9738f9cabe3e03e": "Fill panel",
   "b979489374076690": "Improve the empty list",
   "b982e147a6e551d4": "Theme JSON",
