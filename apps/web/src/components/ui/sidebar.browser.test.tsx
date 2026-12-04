@@ -147,6 +147,9 @@ describe("Sidebar", () => {
     const y = bounds.top + bounds.height / 2;
     expect(handle.contains(document.elementFromPoint(startX, y))).toBe(true);
     expect(edge.contains(document.elementFromPoint(2, y))).toBe(false);
+    // bottega: The restore handle is visible only while the dragged sidebar is closed.
+    const handleVisible = () => handle.checkVisibility({ opacityProperty: true });
+    await vi.waitFor(() => expect(handleVisible()).toBe(true));
     dispatch(handle, "pointerdown", startX);
     dispatch(handle, "pointermove", endX);
     await vi.waitFor(() =>
@@ -154,6 +157,7 @@ describe("Sidebar", () => {
         sidebar.querySelector('[data-slot="sidebar-gap"]')!.getBoundingClientRect().width,
       ).toBe(258),
     );
+    expect(handleVisible()).toBe(false);
     expect(sidebar.dataset.state).toBe("collapsed");
     expect(
       sidebar.querySelector('[data-slot="sidebar-container"]')!.getBoundingClientRect().left,
@@ -164,6 +168,7 @@ describe("Sidebar", () => {
         sidebar.querySelector('[data-slot="sidebar-container"]')!.getBoundingClientRect().right,
       ).toBe(0),
     );
+    expect(handleVisible()).toBe(true);
     expect(sidebar.querySelector('[data-slot="sidebar-gap"]')!.getBoundingClientRect().width).toBe(
       0,
     );
