@@ -784,6 +784,8 @@ interface ProviderInstanceCardProps {
   readonly runtime?: ReactNode;
   // bottega: A signed-in account row leads the settings, and Setup then follows Models.
   readonly account?: ReactNode;
+  // bottega: The setup section is the sign-in itself, so it takes the account's place.
+  readonly setupIsAccount?: boolean;
   readonly setupAfterModels?: boolean;
   readonly hiddenModels: ReadonlyArray<string>;
   readonly favoriteModels: ReadonlyArray<string>;
@@ -859,7 +861,8 @@ export function ProviderInstanceCard({
   headerAction,
   setup,
   runtime,
-  account,
+  account: accountProp,
+  setupIsAccount = false,
   setupAfterModels = false,
   hiddenModels,
   favoriteModels,
@@ -1132,8 +1135,10 @@ export function ProviderInstanceCard({
       ) : null}
     </span>
   ) : null;
+  const account = setupIsAccount ? setup : accountProp;
   const editorStatusNode =
-    isAuthenticated && authEmail ? (
+    // bottega: With an account row above, the status does not repeat the email.
+    isAuthenticated && authEmail && !account ? (
       <>
         {needsAttention ? statusDotNode : null}
         <span className="min-w-0 max-w-full">
@@ -1487,10 +1492,11 @@ export function ProviderInstanceCard({
     />
   );
 
+  const setupBody = setupIsAccount ? null : setup;
   const setupSection =
-    setup || environmentFields.length > 0 ? (
+    setupBody || environmentFields.length > 0 ? (
       <SettingsSection title={gt`Setup`}>
-        {setup}
+        {setupBody}
         {environmentFields.length > 0 ? (
           <div
             inert={readOnly}

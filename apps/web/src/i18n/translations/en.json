@@ -61,6 +61,11 @@
   "004b2b37fbbf025e": ["Managed by ", ["organization"], "."],
   "004c34bbb5234882": "Terminal commands can read or change files within the server account’s permissions.",
   "004c41aff9c97873": "Runs",
+  "005ac9d13408140f": [
+    "Continue with ChatGPT to use Bottega's built-in Codex, or run the official installer on ",
+    ["environment"],
+    "."
+  ],
   "0060cf3253f851c6": "On OpenAI, sign in with the account you choose here.",
   "0062b49ebba3d569": ["“", ["term"], "” is already in this dictionary."],
   "0064c9cb5e658322": "skipped",
@@ -867,6 +872,7 @@
   "0a390286be34ef82": "Saving",
   "0a3b48e9d137869d": "Shortcut saved",
   "0a3bd9db09d2ee46": "Use your shortcut from another app",
+  "0a3dcfed964cb87c": ["Sign in from a terminal on ", ["environment"], ", then check again."],
   "0a3e1d8a05d8e7be": "Reconnect this machine to update",
   "0a492183a4c7bb3d": "Unpriced",
   "0a4bbc41d13b74eb": "Get code",
@@ -4508,6 +4514,7 @@
   "3485db010ff57d6d": "Clipboard copy unavailable",
   "348af08b0abfeedd": "Add a project",
   "348cf43ef42f8ae2": "Check that this device is signed in to the same Bottega Connect account as the host.",
+  "3497974d8ff00c73": "Run the sign-in command. It opens your browser, and Bottega checks again when it finishes.",
   "34a2e814d1437969": "Mic blocked",
   "34a4998e4c2bc901": ["Option ", ["position"], " has a choice without a value."],
   "34a59f5a86403a52": "Could not turn thread into a project",
@@ -9297,6 +9304,7 @@
   "68b22e747355ffc4": ["Cloning ", ["name"]],
   "68bbd009a6d1b2d9": "Stopped",
   "68be0490e24fc785": "Approve workflows to run",
+  "68bea1f01e35a0c5": ["Signed in · ", ["plan"]],
   "68c3690b2351b448": "Enter Git clone URL",
   "68c7c2b2ff49a6a3": "This server does not accept file attachments right now. Remove the files to send.",
   "68d02c9009506e3a": "More send options",
@@ -13636,6 +13644,11 @@
   "981734974dd1e4e5": "No run was started for this request.",
   "9818db0d6372ba41": "Icon type",
   "98192642bb3e48bc": "Sources",
+  "981987e60882946a": [
+    "Bottega downloads Codex to ",
+    ["environment"],
+    " and keeps it up to date. You only need your ChatGPT account."
+  ],
   "981bf38a0194ba8d": "Open issue",
   "981cff7e9d5799b3": "Repository lookup failed",
   "98221e86b713e652": "Checking…",
@@ -15409,6 +15422,7 @@
   ],
   "ac29b0467dc525e8": "Recent",
   "ac2b8c939e6cb51b": "Open in browser",
+  "ac2e22b4e62ee519": ["Install it on ", ["environment"], ", then check again."],
   "ac3fff08b014545c": "Take control to respond.",
   "ac4686684b004c65": "Keep requests for up to 24 hours and deliver them when this computer is online. When off, requests are forwarded without storing them.",
   "ac497701853768ee": [["provider"], " is turned off."],
@@ -16386,6 +16400,11 @@
   "b5fcf7e670a2760b": "All checkouts",
   "b61178c878fa19de": "Actions",
   "b6153d9339da71e2": "on settle",
+  "b617c535ed5ccd91": [
+    "Run the official installer on ",
+    ["environment"],
+    ". Bottega checks again when it finishes."
+  ],
   "b61b6fd318d4cd4c": "No prefix",
   "b62419981ad56c12": "Copy table",
   "b628586cd575faab": ["Close ", ["terminal"]],
@@ -19886,6 +19905,7 @@
     " to change its settings."
   ],
   "dc8379827614781d": "updating providers",
+  "dc85f6e0c0acf129": "Sign in with ChatGPT",
   "dc86c8aff6df73a3": ["New thread in current project: Shift+click (", ["shortcut"], ")"],
   "dc87902396b8ade4": "Letters, digits, '-', or '_'.",
   "dc9a0b68d101e904": "Already linked. Linking again renews it with the access you pick.",
