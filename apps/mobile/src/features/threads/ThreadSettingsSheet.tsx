@@ -46,7 +46,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Platform, Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { READABLE_WIDTH_STYLE, ROW_MIN_HEIGHT } from "../../components/ui/listMetrics";
 import { RefreshControl } from "../../components/ui/RefreshControl";
 import Animated, {
@@ -1129,7 +1129,8 @@ function ThreadSettingsOptionsItem(props: {
         <Animated.View layout={THREAD_SETTINGS_OPTIONS_LAYOUT_TRANSITION}>
           <DisclosureRow
             isLast
-            label={gt({ context: "agent permission mode setting" })`Runtime`}
+            // bottega: The permission mode is named for what it is, the same as the composer.
+            label={gt({ context: "agent permission mode setting" })`Permissions`}
             value={(() => {
               const label = session.runtimeModeChoices.find(
                 (choice) => choice.mode === session.runtimeMode,
@@ -1520,7 +1521,8 @@ function ThreadSettingsModelsScreen() {
           onOpenSubmenu={(submenu) => {
             const title =
               submenu.kind === "runtime"
-                ? gt({ context: "agent permission mode setting" })`Runtime`
+                ? // bottega: The permission mode is named for what it is, the same as the composer.
+                  gt({ context: "agent permission mode setting" })`Permissions`
                 : (session.displayedDescriptors.find(
                     (descriptor) => descriptor.type === "select" && descriptor.id === submenu.id,
                   )?.label ?? gt`Option`);
@@ -1583,7 +1585,8 @@ export function ThreadSettingsPickerScreen(
     readonly composerDirectory?: { readonly anchor?: AndroidPickerAnchor | undefined };
   },
 ) {
-  const directory = Platform.OS === "android" ? props.composerDirectory : undefined;
+  // bottega: iOS and Android share the composer's model directory.
+  const directory = props.composerDirectory;
   return (
     <ThreadSettingsSessionProvider {...props} applyImmediately={directory !== undefined}>
       {directory ? (
@@ -1595,6 +1598,7 @@ export function ThreadSettingsPickerScreen(
   );
 }
 
+// bottega: The Favorites tab spans providers and has no provider ID for a workspace scan.
 function AndroidComposerDirectory(props: {
   readonly anchor?: AndroidPickerAnchor | undefined;
   readonly onClose: () => void;
@@ -1610,11 +1614,15 @@ function AndroidComposerDirectory(props: {
       reasoningLocked={session.promptTraits.ultrathinkInBodyText}
       favoriteKeys={session.favoriteKeys}
       favoritesLoaded={session.favoritesLoaded}
+      favoritesOnly={session.favoritesOnly}
       providerFilter={session.providerFilter}
       query={session.searchQuery}
       showLegacy={session.showLegacy}
       hasLegacy={session.hasLegacyModels}
-      onProvider={session.setProviderFilter}
+      onSelectTab={(provider) => {
+        session.setProviderFilter(provider);
+        session.setFavoritesOnly(provider === null);
+      }}
       onQuery={session.setSearchQuery}
       onShowLegacy={session.setShowLegacy}
       onSelect={session.pressModel}

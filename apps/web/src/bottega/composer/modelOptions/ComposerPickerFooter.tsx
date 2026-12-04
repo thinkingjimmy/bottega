@@ -1,32 +1,20 @@
 /**
  * [INPUT]: The active model's option descriptors and selection handlers, and the web menu primitives.
- * [OUTPUT]: ComposerPickerFooter with the speed controls and the model options menu.
- * [POS]: The single-row footer below the reasoning panel in the composer model picker.
+ * [OUTPUT]: ComposerPickerFooter with the speed controls and the model options that open in place.
+ * [POS]: The footer below the reasoning panel in the composer model picker.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { selectableProviderOptionChoices } from "@t3tools/client-runtime/model-traits";
 import type { ProviderOptionDescriptor } from "@t3tools/contracts";
 import { useGT } from "gt-react";
-import { ChevronDownIcon, SlidersHorizontalIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { CheckIcon, ChevronDownIcon, SlidersHorizontalIcon } from "lucide-react";
+import { useId, useState } from "react";
 
 import { ComposerControl, ComposerControlIcon } from "~/components/chat/ComposerControl";
-import { composerFloatingLayerProps } from "~/components/chat/composerEventScope";
 import { FastBolt } from "~/components/chat/EffortGlyph";
 import { type TraitsSelectionInput, useTraitsSelection } from "~/components/chat/TraitsPicker";
-import {
-  Menu,
-  MenuCheckboxItem,
-  MenuGroup,
-  MenuGroupLabel,
-  MenuItem,
-  MenuPopup,
-  MenuRadioGroup,
-  MenuRadioItem,
-  MenuRadioItemIndicator,
-  MenuTrigger,
-} from "~/components/ui/menu";
+import { Switch } from "~/components/ui/switch";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { cn } from "~/lib/utils";
 
@@ -126,141 +114,127 @@ function SpeedControl({ option, traits }: { option: ModelOptionControl; traits: 
   );
 }
 
-function OptionChoices(props: {
-  option: ModelSelectControl;
-  closeOnClick: boolean;
-  onPick: (value: string) => void;
-}) {
+/** A choice list that opens under its row, so long option sets never leave the picker. */
+function OptionChoiceList(props: { option: ModelSelectControl; onPick: (value: string) => void }) {
   const gt = useGT();
   const { option } = props;
   return (
-    <MenuRadioGroup aria-label={option.label} value={option.value} onValueChange={props.onPick}>
-      {option.choices.map((choice) => (
-        <MenuRadioItem key={choice.id} value={choice.id} closeOnClick={props.closeOnClick}>
-          <span className="flex items-center gap-2">
+    <div role="radiogroup" aria-label={option.label} className="flex flex-col pb-1.5">
+      {option.choices.map((choice) => {
+        const checked = choice.id === option.value;
+        return (
+          <button
+            key={choice.id}
+            type="button"
+            role="radio"
+            aria-checked={checked}
+            onClick={() => props.onPick(choice.id)}
+            className="flex min-h-8 items-center gap-2 rounded-md px-2 py-1 text-start text-xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          >
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className="wrap-anywhere">{choice.label}</span>
+              <span className={cn("wrap-anywhere", checked && "font-medium")}>{choice.label}</span>
               {choice.description ? (
-                <span className="line-clamp-2 text-muted-foreground text-xs">
-                  {choice.description}
-                </span>
+                <span className="line-clamp-2 text-muted-foreground">{choice.description}</span>
               ) : null}
             </span>
             {choice.isDefault ? (
-              <span className="text-muted-foreground/70 text-xs">
+              <span className="text-muted-foreground/70">
                 {gt({ context: "marks the default option" })`Default`}
               </span>
             ) : null}
-            <MenuRadioItemIndicator />
-          </span>
-        </MenuRadioItem>
-      ))}
-    </MenuRadioGroup>
+            <CheckIcon
+              aria-hidden="true"
+              className={cn("size-3.5 shrink-0", checked ? "opacity-100" : "opacity-0")}
+            />
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
-function MoreModelOptions(props: {
-  options: ReadonlyArray<ModelOptionControl>;
-  traits: TraitsSelection;
-}) {
-  const gt = useGT();
-  const label = gt`More model options`;
-  const popupRef = useRef<HTMLDivElement>(null);
-  const [expandedOptionId, setExpandedOptionId] = useState<string | null>(null);
-  const { options, traits } = props;
-  const single = options.length === 1;
+// Up to this many choices fit beside the label as segments; more open a list under the row.
+const INLINE_SEGMENT_LIMIT = 3;
 
-  return (
-    <div className="ms-auto shrink-0">
-      <Menu
-        modal={false}
-        onOpenChange={(open) => {
-          if (!open) setExpandedOptionId(null);
-        }}
-        onOpenChangeComplete={(open) => {
-          if (!open || !single) return;
-          const checked = popupRef.current?.querySelector<HTMLElement>(
-            '[role="menuitemradio"][aria-checked="true"]',
-          );
-          checked?.focus({ preventScroll: true });
-          checked?.scrollIntoView({ block: "nearest" });
-        }}
-      >
-        <MenuTrigger
-          render={
-            <ComposerControl
-              className="size-7 p-0 data-popup-open:bg-accent data-popup-open:text-accent-foreground"
-              aria-label={label}
-              title={label}
+function ModelOptionRow(props: { option: ModelOptionControl; traits: TraitsSelection }) {
+  const [open, setOpen] = useState(false);
+  const { option, traits } = props;
+  const row = "flex min-h-9 items-center gap-2 border-t border-border/60";
+  if (option.type === "boolean") {
+    return (
+      <label className={cn(row, "cursor-pointer")}>
+        <span className="min-w-0 flex-1 text-xs wrap-anywhere">{option.label}</span>
+        <Switch
+          checked={option.currentValue === true}
+          onCheckedChange={(checked) => traits.changeBoolean(option.id, Boolean(checked))}
+        />
+      </label>
+    );
+  }
+  const pick = (value: string) => {
+    if (value !== option.value) traits.changeSelect(option, value);
+  };
+  if (option.choices.length <= INLINE_SEGMENT_LIMIT) {
+    return (
+      <div className={row}>
+        <span className="min-w-0 flex-1 text-xs wrap-anywhere">{option.label}</span>
+        <div
+          role="radiogroup"
+          aria-label={option.label}
+          className="flex min-w-0 overflow-x-auto rounded-lg bg-input/40 p-0.5 [scrollbar-width:none]"
+        >
+          {option.choices.map((choice) => (
+            <SpeedSegment
+              key={choice.id}
+              checked={choice.id === option.value}
+              label={choice.label}
+              speed=""
+              description={choice.description}
+              onPick={() => pick(choice.id)}
             />
-          }
-        >
-          <ComposerControlIcon icon={SlidersHorizontalIcon} />
-        </MenuTrigger>
-        <MenuPopup
-          ref={popupRef}
-          side="top"
-          align="end"
-          className="w-52"
-          data-model-picker-option-menu
-          {...composerFloatingLayerProps}
-        >
-          {options.map((option) => {
-            if (option.type === "boolean") {
-              return (
-                <MenuCheckboxItem
-                  key={option.id}
-                  checked={option.currentValue === true}
-                  onCheckedChange={(checked) => traits.changeBoolean(option.id, checked)}
-                  variant="switch"
-                  closeOnClick={false}
-                >
-                  <span className="wrap-anywhere">{option.label}</span>
-                </MenuCheckboxItem>
-              );
-            }
-            const expanded = expandedOptionId === option.id;
-            return (
-              <MenuGroup key={option.id}>
-                {single ? (
-                  <MenuGroupLabel>{option.label}</MenuGroupLabel>
-                ) : (
-                  <MenuItem
-                    label={option.label}
-                    aria-expanded={expanded}
-                    closeOnClick={false}
-                    onClick={() => setExpandedOptionId(expanded ? null : option.id)}
-                  >
-                    <span className="min-w-0 flex-1 wrap-anywhere">{option.label}</span>
-                    <span className="flex min-w-0 max-w-[45%] items-center gap-1 text-muted-foreground text-xs">
-                      <span className="truncate">{traits.currentLabel(option)}</span>
-                      <ChevronDownIcon
-                        aria-hidden="true"
-                        className={cn("size-3 shrink-0", expanded && "rotate-180")}
-                      />
-                    </span>
-                  </MenuItem>
-                )}
-                {single || expanded ? (
-                  <OptionChoices
-                    option={option}
-                    closeOnClick={single}
-                    onPick={(value) => {
-                      if (value !== option.value) traits.changeSelect(option, value);
-                    }}
-                  />
-                ) : null}
-              </MenuGroup>
-            );
-          })}
-        </MenuPopup>
-      </Menu>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+        className={cn(
+          row,
+          "w-full cursor-pointer text-start outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+        )}
+      >
+        <span className="min-w-0 flex-1 text-xs wrap-anywhere">{option.label}</span>
+        <span className="flex min-w-0 max-w-[45%] items-center gap-1 text-muted-foreground text-xs">
+          <span className="truncate">{traits.currentLabel(option)}</span>
+          <ChevronDownIcon
+            aria-hidden="true"
+            className={cn("size-3 shrink-0 transition-transform", open && "rotate-180")}
+          />
+        </span>
+      </button>
+      {open ? (
+        <OptionChoiceList
+          option={option}
+          onPick={(value) => {
+            pick(value);
+            setOpen(false);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
 
 function FooterControls({ input }: { input: TraitsSelectionInput }) {
+  const gt = useGT();
   const traits = useTraitsSelection(input);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreId = useId();
   if (traits.modelIsUnavailable) return null;
   const { speed, reasoning } = getModelPickerControls(traits.descriptors);
   const speedControl = speed ? modelOptionControl(speed, traits) : null;
@@ -274,16 +248,40 @@ function FooterControls({ input }: { input: TraitsSelectionInput }) {
         option.type === "boolean" || option.choices.some((choice) => choice.id !== option.value),
     );
   if (!hasSpeed && options.length === 0) return null;
+  const moreLabel = gt`More model options`;
 
   return (
-    <div className="flex shrink-0 items-center gap-2 border-t border-border/70 bg-muted/40 px-3 py-2">
-      {hasSpeed ? <SpeedControl option={speedControl} traits={traits} /> : null}
-      {options.length > 0 ? (
-        <MoreModelOptions
-          key={JSON.stringify([input.instanceId ?? input.provider, input.model])}
-          options={options}
-          traits={traits}
-        />
+    <div className="flex shrink-0 flex-col border-t border-border/70 bg-muted/40 px-3">
+      <div className="flex items-center gap-2 py-2">
+        {hasSpeed ? <SpeedControl option={speedControl} traits={traits} /> : null}
+        {options.length > 0 ? (
+          <ComposerControl
+            className={cn(
+              "ms-auto h-7 shrink-0 gap-0.5 px-1.5",
+              moreOpen &&
+                "bg-foreground text-background hover:bg-foreground/90 hover:text-background",
+            )}
+            aria-label={moreLabel}
+            title={moreLabel}
+            aria-expanded={moreOpen}
+            aria-controls={moreOpen ? moreId : undefined}
+            data-model-picker-more
+            onClick={() => setMoreOpen((value) => !value)}
+          >
+            <ComposerControlIcon icon={SlidersHorizontalIcon} />
+            <ChevronDownIcon
+              aria-hidden="true"
+              className={cn("size-3 transition-transform", moreOpen && "rotate-180")}
+            />
+          </ComposerControl>
+        ) : null}
+      </div>
+      {moreOpen ? (
+        <div id={moreId} data-model-picker-option-menu className="max-h-48 overflow-y-auto">
+          {options.map((option) => (
+            <ModelOptionRow key={option.id} option={option} traits={traits} />
+          ))}
+        </div>
       ) : null}
     </div>
   );

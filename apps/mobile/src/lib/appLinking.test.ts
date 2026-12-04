@@ -29,12 +29,13 @@ describe("shouldHandleAppLink", () => {
     expect(shouldHandleAppLink(url, true)).toBe(true);
   });
 
-  it.each(["bottega://expo-development-client/?url=x", "bottega://expo-sharing/anything"])(
-    "ignores lifecycle URL %s",
-    (url) => {
-      expect(shouldHandleAppLink(url, true)).toBe(false);
-    },
-  );
+  it.each([
+    "bottega://expo-development-client/?url=x",
+    "bottega://expo-sharing/anything",
+    "bottega://sso-callback?rotating_token_nonce=abc",
+  ])("ignores lifecycle URL %s", (url) => {
+    expect(shouldHandleAppLink(url, true)).toBe(false);
+  });
 });
 
 describe("file deep links", () => {

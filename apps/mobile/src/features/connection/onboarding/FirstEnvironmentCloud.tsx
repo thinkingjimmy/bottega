@@ -1,29 +1,33 @@
 /**
- * [INPUT]: Native Bottega account sign-in, relay discovery, and existing connection commands.
- * [OUTPUT]: The Bottega Connect sign-in, device picker, and first connection status.
+ * [INPUT]: Clerk auth/user state, relay discovery, custom auth screen, and connection commands.
+ * [OUTPUT]: Bottega Connect custom sign-in, single-card computer picker, and first connection status.
  * [POS]: The managed relay branch of first-environment setup.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { useAuth } from "@clerk/expo";
-import { AuthView } from "@clerk/expo/native-components";
+import { useAuth, useUser } from "@clerk/expo";
 import { useAtomValue } from "@effect/atom-react";
-import { BOTTEGA_CONNECT_NAME } from "@t3tools/shared/bottega/brand";
+import { resolveEnvironmentMachineKind } from "@t3tools/contracts";
 import type { RelayClientEnvironmentRecord } from "@t3tools/contracts/relay";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
-import { AppActivityIndicator } from "../../../components/ui/AppActivityIndicator";
-import { AppText as Text } from "../../../components/ui/AppText";
-import { Button } from "../../../components/ui/Button";
 import { EnvironmentMachineSymbol } from "../../../components/EnvironmentMachineSymbol";
+import { AppActivityIndicator } from "../../../components/ui/AppActivityIndicator";
+import { SymbolView } from "../../../components/ui/AppSymbol";
+import { AppText as Text } from "../../../components/ui/AppText";
+import { cn } from "../../../lib/cn";
 import { relayEnvironmentDiscovery } from "../../../state/relay";
 import type { WorkspaceEnvironment } from "../../../state/workspaceModel";
 import { availableCloudEnvironmentPresentation } from "../../cloud/cloudEnvironmentPresentation";
+import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
 import { useConnectionController } from "../useConnectionController";
+import { FirstEnvironmentAuth } from "./FirstEnvironmentAuth";
+import { sortOnboardingCloudEnvironments } from "./FirstEnvironmentLayout.logic";
+import { OnboardingButton } from "./FirstEnvironmentPrimitives";
 import { FirstEnvironmentScreen, SetupNotice } from "./FirstEnvironmentScreen";
 import { FirstEnvironmentStatus } from "./FirstEnvironmentStatus";
 
@@ -32,12 +36,16 @@ export function FirstEnvironmentCloud(props: {
   readonly setupError: string | null;
   readonly environment: WorkspaceEnvironment | undefined;
   readonly onBack: () => void;
+  readonly onUseWifi: () => void;
   readonly onCancelConnection: () => void;
   readonly runConnection: (operation: () => Promise<void>) => Promise<void>;
 }) {
   const gt = useGT();
   const messages = useMessages();
+  const { themeAppearance } = useAppearancePreferences();
+  const onlineDotColor = themeAppearance === "dark" ? "#34d399" : "#059669";
   const { isLoaded, isSignedIn, signOut } = useAuth({ treatPendingAsSignedOut: false });
+  const { user } = useUser();
   const [error, setError] = useState<string | null>(null);
   const discovery = useAtomValue(relayEnvironmentDiscovery.stateValueAtom);
   const controller = useConnectionController();
@@ -52,20 +60,26 @@ export function FirstEnvironmentCloud(props: {
       }
     });
   };
+
   if (!isLoaded) {
     return (
-      <FirstEnvironmentScreen onBack={props.onBack} title={BOTTEGA_CONNECT_NAME}>
-        <AppActivityIndicator colorClassName="accent-foreground-muted" />
+      <FirstEnvironmentScreen
+        onBack={props.onBack}
+        title={gt`Sign in to Bottega`}
+        detail={gt`Use the same account as your computer to discover linked devices automatically.`}
+      >
+        <View className="flex-row items-center gap-3 rounded-[10px] border border-border bg-drawer p-3.5">
+          <AppActivityIndicator size="small" colorClassName="accent-foreground-muted" />
+          <Text className="text-sm text-foreground-muted">{gt`Preparing sign-in…`}</Text>
+        </View>
       </FirstEnvironmentScreen>
     );
   }
+
   if (!isSignedIn) {
-    return (
-      <FirstEnvironmentScreen onBack={props.onBack} nativeContent>
-        <AuthView isDismissible={false} onHostBack={props.onBack} />
-      </FirstEnvironmentScreen>
-    );
+    return <FirstEnvironmentAuth onBack={props.onBack} />;
   }
+
   if (props.environment) {
     return (
       <FirstEnvironmentStatus
@@ -84,11 +98,14 @@ export function FirstEnvironmentCloud(props: {
   const loading =
     controller.relayDiscovery.isRefreshing || (!discovery.listed && !listingError && !offline);
   const hasListingError = listingError !== null || offline;
-  const showEmptyState = !loading && available.length === 0;
+  const showEmptyState = !loading && !hasListingError && available.length === 0;
+  const accountEmail = user?.primaryEmailAddress?.emailAddress ?? null;
+
   const refresh = () => {
     setError(null);
     void controller.refreshRelayEnvironments();
   };
+
   const connect = (environment: RelayClientEnvironmentRecord) => {
     void props.runConnection(async () => {
       setError(null);
@@ -101,80 +118,223 @@ export function FirstEnvironmentCloud(props: {
     });
   };
 
+  const sortedItems = sortOnboardingCloudEnvironments(
+    available.map((entry) => {
+      const presentation = availableCloudEnvironmentPresentation(
+        {
+          isStatusPending: entry.availability === "checking",
+          status: entry.status,
+          statusError: entry.error,
+          statusErrorTraceId: entry.traceId,
+        },
+        messages,
+      );
+      const online =
+        entry.availability === "online" && presentation.connectionState !== "unsupported";
+      return {
+        entry,
+        presentation,
+        available: online,
+        machineKind: resolveEnvironmentMachineKind(
+          entry.status?.descriptor === undefined ? null : { environment: entry.status.descriptor },
+        ),
+      };
+    }),
+  );
+
+  const accountFootnote = (
+    <View className="flex-row items-center justify-center gap-1.5 pt-1">
+      {accountEmail ? (
+        <>
+          <Text
+            className="max-w-[210px] text-xs text-foreground-muted"
+            numberOfLines={1}
+            ellipsizeMode="middle"
+          >
+            {accountEmail}
+          </Text>
+          <Text className="text-xs text-foreground-muted/50">·</Text>
+        </>
+      ) : null}
+      <Pressable
+        accessibilityRole="button"
+        disabled={props.busy}
+        onPress={switchAccount}
+        className="min-h-8 justify-center px-0.5 active:opacity-70"
+      >
+        <Text className="text-xs font-t3-medium text-foreground underline">
+          {gt`Switch account`}
+        </Text>
+      </Pressable>
+    </View>
+  );
+
   return (
     <FirstEnvironmentScreen
-      title={gt`Choose a device`}
-      detail={gt`Connect to a Bottega device on the same account.`}
+      title={gt`Choose a computer`}
+      detail={gt`Tap an online computer on this account to connect.`}
       onBack={props.onBack}
       busy={props.busy}
       footer={
-        <>
-          <Button
-            fullWidth
-            tone="secondary"
-            label={hasListingError ? gt`Try again` : gt`Refresh environments`}
-            loading={loading && available.length === 0}
-            disabled={props.busy}
-            onPress={refresh}
-          />
-          <Button
-            fullWidth
-            tone="text"
-            label={gt`Switch account`}
-            onPress={switchAccount}
-            disabled={props.busy}
-          />
-          {hasListingError || showEmptyState ? (
-            <Button
+        hasListingError || showEmptyState ? (
+          <>
+            <OnboardingButton
               fullWidth
-              tone="text"
-              label={gt`Use Wi-Fi instead`}
-              onPress={props.onBack}
+              tone="primary"
+              icon="arrow.clockwise"
+              label={hasListingError ? gt`Try again` : gt`Refresh environments`}
+              loading={loading && available.length === 0}
               disabled={props.busy}
+              onPress={refresh}
             />
-          ) : null}
-        </>
+            <OnboardingButton
+              fullWidth
+              tone="ghost"
+              icon="qrcode.viewfinder"
+              label={gt`Use Wi-Fi QR instead`}
+              disabled={props.busy}
+              onPress={props.onUseWifi}
+            />
+            {accountFootnote}
+          </>
+        ) : (
+          accountFootnote
+        )
       }
     >
-      {props.busy ? <SetupNotice title={gt`Connecting…`} /> : null}
-      {available.map((entry) => {
-        const availability = availableCloudEnvironmentPresentation(
-          {
-            isStatusPending: entry.availability === "checking",
-            status: entry.status,
-            statusError: entry.error,
-            statusErrorTraceId: entry.traceId,
-          },
-          messages,
-        );
-        const unavailable =
-          entry.availability !== "online" || availability.connectionState === "unsupported";
-        return (
-          <View
-            key={entry.environment.environmentId}
-            className="flex-row items-center gap-3 rounded-[20px] border border-border bg-card px-3 py-3"
-          >
-            <View className="size-11 items-center justify-center rounded-xl bg-subtle">
-              <EnvironmentMachineSymbol kind="desktop" size={22} tintColorClassName="accent-icon" />
-            </View>
-            <View className="min-w-0 flex-1 gap-0.5">
-              <Text className="font-t3-semibold">{entry.environment.label}</Text>
-              <Text className="text-sm text-foreground-muted">
-                {unavailable ? availability.statusText : gt`Available`}
-              </Text>
-            </View>
-            {!unavailable ? (
-              <Button
-                size="compact"
-                tone="primary"
-                label={gt`Connect`}
-                disabled={props.busy}
-                onPress={() => connect(entry.environment)}
-              />
-            ) : null}
+      {props.busy ? (
+        <View className="flex-row items-center gap-3 rounded-[10px] border border-border bg-drawer p-3.5">
+          <AppActivityIndicator size="small" colorClassName="accent-foreground-muted" />
+          <Text className="text-sm font-t3-medium text-foreground">{gt`Connecting…`}</Text>
+        </View>
+      ) : null}
+
+      {loading && available.length === 0 ? (
+        <View className="flex-row items-center gap-3 rounded-[10px] border border-border bg-drawer p-3.5">
+          <AppActivityIndicator size="small" colorClassName="accent-foreground-muted" />
+          <View className="min-w-0 flex-1 gap-0.5">
+            <Text className="text-sm font-t3-semibold text-foreground">
+              {gt`Looking for your computers…`}
+            </Text>
+            <Text className="text-xs text-foreground-muted">
+              {gt`Checking devices linked to your Bottega account.`}
+            </Text>
           </View>
-        );
-      })}
+        </View>
+      ) : null}
+
+      {sortedItems.length > 0 ? (
+        <View className="gap-1.5">
+          <View className="flex-row items-center justify-between px-0.5">
+            <Text className="text-xs font-t3-medium text-foreground-muted">
+              {gt`Linked computers`}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={gt`Refresh environments`}
+              disabled={props.busy || loading}
+              onPress={refresh}
+              className="flex-row items-center gap-1 rounded-md px-1.5 py-1 active:opacity-70"
+            >
+              <SymbolView
+                name="arrow.clockwise"
+                size={12}
+                tintColorClassName="accent-foreground-muted"
+                type="monochrome"
+              />
+              <Text className="text-xs font-t3-medium text-foreground-muted">{gt`Refresh`}</Text>
+            </Pressable>
+          </View>
+
+          <View className="overflow-hidden rounded-[10px] border border-border bg-card">
+            {sortedItems.map((item, index) => {
+              const isLast = index === sortedItems.length - 1;
+              if (item.available) {
+                return (
+                  <Pressable
+                    key={item.entry.environment.environmentId}
+                    accessibilityRole="button"
+                    accessibilityLabel={gt`Connect to ${{ environment: item.entry.environment.label }}`}
+                    disabled={props.busy}
+                    onPress={() => connect(item.entry.environment)}
+                    className={cn(
+                      "flex-row items-center gap-3 px-3.5 py-3 active:bg-subtle",
+                      !isLast && "border-b border-border-subtle",
+                    )}
+                  >
+                    <View className="size-9 items-center justify-center rounded-lg border border-border-subtle bg-subtle">
+                      <EnvironmentMachineSymbol
+                        kind={item.machineKind}
+                        size={17}
+                        tintColorClassName="accent-foreground"
+                      />
+                    </View>
+                    <View className="min-w-0 flex-1 gap-0.5">
+                      <Text
+                        className="text-[14.5px] font-t3-semibold text-foreground"
+                        numberOfLines={1}
+                      >
+                        {item.entry.environment.label}
+                      </Text>
+                      <View className="flex-row items-center gap-1.5">
+                        <View
+                          className="size-[6.5px] rounded-full"
+                          style={{ backgroundColor: onlineDotColor }}
+                        />
+                        <Text className="text-xs text-foreground-muted" numberOfLines={1}>
+                          {gt`Online · Ready to connect`}
+                        </Text>
+                      </View>
+                    </View>
+                    <SymbolView
+                      name="chevron.right"
+                      size={15}
+                      tintColorClassName="accent-foreground-muted"
+                      type="monochrome"
+                    />
+                  </Pressable>
+                );
+              }
+
+              return (
+                <View
+                  key={item.entry.environment.environmentId}
+                  className={cn(
+                    "flex-row items-center gap-3 bg-drawer/70 px-3.5 py-3 opacity-65",
+                    !isLast && "border-b border-border-subtle",
+                  )}
+                >
+                  <View className="size-9 items-center justify-center rounded-lg border border-border-subtle bg-subtle">
+                    <EnvironmentMachineSymbol
+                      kind={item.machineKind}
+                      size={17}
+                      tintColorClassName="accent-foreground-muted"
+                    />
+                  </View>
+                  <View className="min-w-0 flex-1 gap-0.5">
+                    <Text
+                      className="text-[14.5px] font-t3-semibold text-foreground"
+                      numberOfLines={1}
+                    >
+                      {item.entry.environment.label}
+                    </Text>
+                    <View className="flex-row items-center gap-1.5">
+                      <View className="size-[6.5px] rounded-full bg-foreground-muted/45" />
+                      <Text className="text-xs text-foreground-muted" numberOfLines={1}>
+                        {item.presentation.statusText}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text className="text-3xs font-t3-medium text-foreground-muted">
+                    {gt`Offline`}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
+
       {hasListingError ? (
         <SetupNotice
           kind="error"
@@ -192,6 +352,7 @@ export function FirstEnvironmentCloud(props: {
           icon="cloud"
         />
       ) : null}
+
       {error || props.setupError ? (
         <SetupNotice kind="error" title={error ?? props.setupError!} />
       ) : null}

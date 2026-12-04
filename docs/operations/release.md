@@ -6,6 +6,8 @@ A release is a tag `vX.Y.Z` on a commit of `main`. The tag triggers `build-deskt
 
 ## Before the release
 
+Open an issue with the title `Release freeze vX.Y.Z` first. While it is open, the upstream sync lands nothing on `main` ([UPSTREAM.md](../../UPSTREAM.md#release-freeze)). Close it after the tag.
+
 Run the main-flow scenarios, the manual scripts, and smoke-test what automation cannot reach, in a packaged app where noted. Each scenario runs alone with `pnpm --dir scripts exec e2e run scenarios/<name>.e2e.ts` or all together with `vp run scenarios`.
 
 Main-flow scenarios:

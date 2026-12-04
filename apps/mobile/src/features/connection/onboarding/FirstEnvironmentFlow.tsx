@@ -97,6 +97,7 @@ export function FirstEnvironmentFlow() {
         busy={busy}
         setupError={setupError}
         onBack={goBack}
+        onUseWifi={() => open("scan")}
         onCancelConnection={cancelConnection}
         runConnection={runConnection}
       />

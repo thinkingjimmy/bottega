@@ -38,9 +38,56 @@ Three rules decide the doubtful cases:
 2. **Pick in upstream order.** A fix often builds on the commit before it.
 3. **Bottega's code lives in Bottega's directories.** An inherited file gets one line that registers it. Each fork edit inside an inherited file is a future conflict; the five hand-settled conflicts of the first sync were all at such edits in `apps/server`, none in `apps/web`.
 
-Sync every day. Upstream added 246, 361 and 383 commits a day from 2026-11-26 to 2026-11-28, and 130 to 270 of them a day were in the engine. A small batch has short dependency chains.
+## Rhythm
 
-After each sync, the product owner gets a short list to decide on: features that were skipped, client parts that were left out, and security fixes that need a port.
+Users get upstream's changes only with a Bottega release. So the sync follows Bottega's releases, agents run it without the owner, and the owner looks at it once a week.
+
+| Work                                                       | When                                  | Who lands it                                                     | The owner                        |
+| ---------------------------------------------------------- | ------------------------------------- | ---------------------------------------------------------------- | -------------------------------- |
+| Engine commits and client-only commits of the class `auto` | Every day                             | The agent that runs the sync, when the landing conditions hold   | Nothing, unless the agent stops  |
+| Client-only commits of the class `hand`                    | Once a week, before the weekly report | The agent, in one pull request, when the landing conditions hold | Nothing, unless the agent stops  |
+| Visible changes                                            | Once a week, in the weekly report     | A small change is in already. A feature waits.                   | Reads the report and decides     |
+| Release                                                    | After the weekly report               | The owner                                                        | Runs the release checks and tags |
+
+The engine and the `auto` class go every day: upstream added 246, 361 and 383 commits a day from 2026-11-26 to 2026-11-28, and 130 to 270 of them a day were in the engine. A small batch has short dependency chains, and a run that stops leaves one day behind it, not a week. The `hand` class goes once a week: it changes files of Bottega's own design, so it meets the owner's open pull requests and needs the comparison.
+
+### Landing conditions
+
+The agent that runs a sync lands it when all of these hold. When one does not hold, it lands nothing, keeps its branch, and reports.
+
+- The closing checks of the `bottega-upstream-sync` skill pass.
+- Every job of the `CI` workflow passes on the commit that lands. A push to a branch runs only the fast checks: for a pull request read the jobs of its head, for a fast-forward start the workflow on the branch first (`gh workflow run CI --ref <branch>`).
+- No `// bottega:` line and no `isHidden(` call is lost.
+- The comparison shows no visible change other than the small changes of the next section.
+- No release freeze is on.
+
+Engine commits land as a fast-forward of `main`. Client-only commits land through a pull request with a merge commit, never squashed: the tools count the cherry-pick lines.
+
+### Visible changes
+
+- **Small, comes in.** An upstream `fix` that adds, changes or moves a control or a text on a screen that exists. It is drawn with the components of the Bottega code around it. The weekly report shows it with a capture and names the commit to revert.
+- **Waits for the owner.** An upstream `feat`. A new screen or a new flow. Any change, whatever upstream labels it, to onboarding, to sign-in and accounts, to permissions and consent, or to what leaves the machine. It gets a row under [Features that wait for a product decision](#features-that-wait-for-a-product-decision) and a place on the review page.
+- **Stays out.** A change that only restyles a surface of Bottega's design, and each [refused feature](#features-that-are-refused).
+
+### Release freeze
+
+While an open issue of the repository has a title that starts with `Release freeze`, a sync does its work on its branch and lands nothing. The owner opens the issue before the release checks of [release.md](docs/operations/release.md) and closes it after the tag. The next run lands what waited.
+
+### Other pull requests
+
+The owner's pull requests land at any time. Whichever is second, the sync or the pull request, takes `main` into its branch and runs its checks again before it lands.
+
+### The weekly report
+
+The agent of the weekly run writes it for the owner, in the owner's language, after the `hand` class is settled:
+
+- the numbers of `status` and `triage` at the start and at the end of the week;
+- what landed without the owner, in one line for each run;
+- each small visible change that is in, with its capture and the commit to revert;
+- each change that waits for a decision, on the review page of the skill;
+- each feature that was skipped, client part that was left out, and security fix that needs a port;
+- each run that stopped, and why;
+- what was not verified, and what reaches users only with a new desktop or store build.
 
 ## How to sync
 

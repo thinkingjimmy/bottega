@@ -5,7 +5,11 @@ import * as Dialog from "../components/ui/Dialog";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
 import { readEnvironmentScope } from "./session";
 import { useAtomValue } from "@effect/atom-react";
-import { compactBeforeSendTokens } from "@t3tools/client-runtime/state/context-window";
+import {
+  compactBeforeSendTokens,
+  deriveLatestContextWindowSnapshot,
+  latestProviderTurnTokenUsage,
+} from "@t3tools/client-runtime/state/context-window";
 import { threadRuntimeIsActive } from "@t3tools/client-runtime/state/shell";
 import {
   runStopRequested,
@@ -488,6 +492,24 @@ export function useThreadComposerState(input: {
     selectedDraft.freshContext === true
       ? null
       : resumeCompactionTokens(modelSelection, "", new Date(nowMinuteMs).toISOString());
+  // bottega: The composer's context ring reads the active conversation's latest report.
+  const contextWindow = (() => {
+    if (selectedThreadProjection === null) return null;
+    const { projection } = selectedThreadProjection;
+    const activeProviderThreadId = projection.thread.activeProviderThreadId;
+    const providerThread = projection.providerThreads.find(
+      (thread) => thread.id === activeProviderThreadId,
+    );
+    return deriveLatestContextWindowSnapshot(
+      selectedThreadVisibleTurnItems,
+      latestProviderTurnTokenUsage(
+        projection.providerTurns.filter((turn) => turn.providerThreadId === activeProviderThreadId),
+        projection,
+        providerThread,
+      ),
+      providerThread,
+    );
+  })();
   const fullHistoryThreadKeys = useAtomValue(fullHistoryThreadKeysAtom);
   const keepFullHistory =
     selectedThreadKey !== null && fullHistoryThreadKeys[selectedThreadKey] === true;
@@ -1054,6 +1076,7 @@ export function useThreadComposerState(input: {
     ),
     providerSubagentStatus,
     isCompacting,
+    contextWindow,
     compactBeforeSend:
       compactTokens === null || selectedThreadKey === null
         ? null

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Supported runtime modes, their localized labels and policy limits, and the menu focus scope.
- * [OUTPUT]: PermissionSliderPopup and its RuntimeModeOption type.
+ * [OUTPUT]: PermissionSliderPopup and its RuntimeModeOption type, with the description above the track.
  * [POS]: Permission picker shared by the composer footer, context strip, and overflow menu.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -84,10 +84,17 @@ function PermissionSlider({
   };
 
   return (
-    <div data-composer-permissions className="flex h-35 flex-col px-2.5 pt-2.5 pb-0.5">
-      <div className="flex shrink-0 items-baseline justify-between gap-2 px-0.5 font-semibold text-xs leading-4">
-        <span className="text-muted-foreground">{label}</span>
-        <span className="truncate text-foreground">{options[thumb]?.label}</span>
+    <div data-composer-permissions className="flex flex-col px-3 pt-2.5 pb-3">
+      <span className="px-0.5 font-medium text-muted-foreground text-xs leading-4">{label}</span>
+      <div
+        aria-hidden="true"
+        data-slot="permission-details"
+        className="mt-0.5 grid min-h-14 shrink-0 content-start gap-0.5 px-0.5 wrap-anywhere"
+      >
+        <span className="font-semibold text-foreground text-sm leading-5">{shown?.label}</span>
+        <span className="line-clamp-2 text-muted-foreground text-xs leading-4">
+          {shown?.disabledReason ?? shown?.description}
+        </span>
       </div>
       <Menu.RadioGroup
         aria-label={label}
@@ -95,7 +102,7 @@ function PermissionSlider({
         onValueChange={(value: RuntimeMode) => {
           if (value !== runtimeMode) onRuntimeModeChange(value);
         }}
-        className="mt-3 shrink-0"
+        className="mt-2 shrink-0"
         onKeyDown={(event) => {
           if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
           const stops = Array.from(
@@ -166,14 +173,6 @@ function PermissionSlider({
           )}
         </SteppedSliderTrack>
       </Menu.RadioGroup>
-      <div aria-hidden="true" className="flex min-h-0 flex-1 flex-col overflow-y-auto px-0.5">
-        <div data-slot="permission-details" className="my-auto grid shrink-0 gap-0.5 wrap-anywhere">
-          <span className="font-semibold text-foreground text-sm leading-5">{shown?.label}</span>
-          <span className="text-muted-foreground text-xs leading-4">
-            {shown?.disabledReason ?? shown?.description}
-          </span>
-        </div>
-      </div>
     </div>
   );
 }
