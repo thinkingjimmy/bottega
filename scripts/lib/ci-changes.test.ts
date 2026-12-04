@@ -64,8 +64,6 @@ describe("ci-changes decideCi", () => {
     "skills/custom/SKILL.md",
     "evals/README.md",
     "evals/mcp-tool-use/README.md",
-    "apps/website/app/page.tsx",
-    "apps/website/content/blog/post.mdx",
     ".github/workflows/ci.yml",
     ".github/actions/setup-chromium/action.yml",
     "scripts/ci-linux-deps.sh",
@@ -209,6 +207,42 @@ describe("ci-changes decideCi", () => {
     expect(outputs.test_server).toBe(false);
     expect(outputs.acceptance).toBe(false);
     expect(suiteNames(outputs)).toEqual(["packages"]);
+  });
+
+  it.each([
+    [["apps/website/app/page.tsx"]],
+    [["apps/website/content/blog/post.mdx"]],
+    [["apps/website/lib/release.json", "docs/internals/testing.md", "README.md"]],
+  ])("skips the product suites and runs the website job for website-only changes (%j)", (files) => {
+    const { outputs } = decideCi(files, packages, false);
+    expect(outputs.docs_only).toBe(false);
+    expect(outputs.has_workspace_tests).toBe(false);
+    expect(suiteNames(outputs)).toEqual([]);
+    expect(outputs.test_web).toBe(false);
+    expect(outputs.test_desktop).toBe(false);
+    expect(outputs.test_mobile).toBe(false);
+    expect(outputs.test_server).toBe(false);
+    expect(outputs.acceptance).toBe(false);
+    expect(outputs.test_website).toBe(true);
+  });
+
+  it("runs the product suites for a website change mixed with product code", () => {
+    const { outputs } = decideCi(
+      ["apps/website/app/page.tsx", "apps/server/src/ws.ts"],
+      packages,
+      false,
+    );
+    expect(outputs.test_server).toBe(true);
+    expect(outputs.acceptance).toBe(true);
+    expect(outputs.test_website).toBe(true);
+  });
+
+  it("runs everything and the website job when packages/shared changes", () => {
+    const { outputs } = decideCi(["packages/shared/src/brand.ts"], packages, false);
+    expect(outputs.test_server).toBe(true);
+    expect(outputs.acceptance).toBe(true);
+    expect(suiteNames(outputs)).toEqual(ALL_SUITES);
+    expect(outputs.test_website).toBe(true);
   });
 
   it("fails open and runs every suite on null, empty, or full manual runs", () => {

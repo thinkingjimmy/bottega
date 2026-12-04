@@ -1,0 +1,68 @@
+# [INPUT]: Downloaded release assets (installers, update manifests, blockmaps) in one directory, a tag, and a token.
+# [OUTPUT]: Verified release assets; when publish is true, one published GitHub Release with the installers and electron-updater manifests.
+# [POS]: Shared verification and assembly for the tag-push publish job and the candidate promote job of build-desktop.yml.
+# [PROTOCOL]: Update this header when making changes.
+
+name: Verify and publish release assets
+inputs:
+  tag:
+    description: Release tag, form vX.Y.Z
+    required: true
+  publish:
+    description: Create and publish the GitHub Release when "true"; verify only otherwise
+    required: true
+  assets:
+    description: Directory holding the merged release assets
+    required: false
+    default: release-assets
+  token:
+    description: GitHub token with contents write
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Verify release assets
+      shell: bash
+      env:
+        ASSETS: ${{ inputs.assets }}
+      run: |
+        set -euo pipefail
+        for manifest in latest-mac.yml latest.yml latest-linux.yml; do
+          if [[ ! -f "$ASSETS/$manifest" ]]; then
+            echo "::error::Missing the update manifest $manifest."
+            exit 1
+          fi
+        done
+        for extension in dmg zip exe AppImage deb; do
+          if ! compgen -G "$ASSETS/Bottega-*.$extension" > /dev/null; then
+            echo "::error::Missing a Bottega .$extension installer."
+            exit 1
+          fi
+        done
+    - name: Publish the release
+      if: inputs.publish == 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        TAG: ${{ inputs.tag }}
+        ASSETS: ${{ inputs.assets }}
+      run: |
+        set -euo pipefail
+        prerelease=()
+        if [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-.+ ]]; then
+          prerelease+=(--prerelease)
+        fi
+
+        # Draft first, publish after every file is in: no user may see a release
+        # that lacks a platform. Fails when a release for the tag already exists.
+        # The Bottega-* glob also matches the blockmaps, so dedupe the list.
+        readarray -t files < <(ls "$ASSETS"/Bottega-* "$ASSETS"/latest*.yml "$ASSETS"/*.blockmap | sort -u)
+        gh release create "$TAG" \
+          --repo "$GITHUB_REPOSITORY" \
+          --draft \
+          --verify-tag \
+          --title "Bottega ${TAG#v}" \
+          --generate-notes \
+          "${prerelease[@]}" \
+          "${files[@]}"
+        gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
