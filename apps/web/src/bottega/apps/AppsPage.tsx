@@ -18,7 +18,7 @@ import {
 import { Link, useLocation } from "@tanstack/react-router";
 import { AsyncResult } from "effect/reactivity";
 import { T, useGT } from "gt-react";
-import { AppWindow, LayoutGrid, Table2 } from "lucide-react";
+import { AppWindow } from "lucide-react";
 import {
   SidebarMenu,
   SidebarMenuButton,
@@ -32,6 +32,7 @@ import { useEnvironmentsWithScope } from "../../state/session";
 import { useQuietThreadShells } from "../../state/entities";
 import { SidebarDeveloperApps } from "../directory/SidebarDeveloperApps";
 import { AppMenu, SidebarAppRow } from "./appNavigation";
+import { SidebarGridIcon } from "../sidebar/SidebarRowIcons";
 import { appList } from "./appRpc";
 
 const listedApps = environmentAtomList("bottega:sidebar:apps", (environmentId) =>
@@ -105,7 +106,7 @@ export function SidebarApps() {
           onClick={dismiss}
           render={<Link to="/apps" />}
         >
-          <LayoutGrid />
+          <SidebarGridIcon />
           <span>
             <T>Apps</T>
           </span>
@@ -174,7 +175,7 @@ function SidebarEnvironmentApps({
               onClick={dismiss}
               render={<Link {...link} search={{ ...link.search, route }} />}
             >
-              <Table2 />
+              <SidebarGridIcon table />
               <span>{label}</span>
             </SidebarAppRow>
           </SidebarMenuItem>

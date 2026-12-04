@@ -92,7 +92,7 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
         onClick={() => props.onToggle(group)}
         onContextMenu={handleContextMenu}
         // bottega: Leave room for the New thread button when the mouse reveals it.
-        className="flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-(--control-radius) px-(--sidebar-row-content-inset) text-left outline-none group-any-hover/project-folder:bg-sidebar-row-hover group-any-hover/project-folder:pe-8 group-has-[:focus-visible]/project-folder:pe-8 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring pointer-coarse:pe-24"
+        className="flex h-8 w-full cursor-pointer items-center gap-(--sidebar-control-gap) rounded-(--control-radius) px-(--sidebar-row-content-inset) text-left outline-none group-any-hover/project-folder:bg-sidebar-row-hover group-any-hover/project-folder:pe-8 group-has-[:focus-visible]/project-folder:pe-8 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring pointer-coarse:pe-24"
       >
         <ProjectFavicon
           project={group}

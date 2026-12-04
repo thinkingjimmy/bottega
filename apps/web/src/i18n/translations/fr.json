@@ -162,6 +162,7 @@
   "013b586a2034d312": "Redémarrer pour mettre à jour",
   "014634359a640bbb": "Supprimer l’enregistrement",
   "014ce9d78c4cf59d": "Votre nom a été conservé. Enregistrez-le comme nouvelle vue ou annulez.",
+  "014f348c5f38b427": "Importer",
   "014fa4b777e09303": "En attente",
   "01717a8c21b9b8f8": [
     "Cette action va pousser les commits locaux sur « ",
@@ -14756,6 +14757,7 @@
       }
     ]
   ],
+  "a32b27b74cfe0438": "Aucun projet à importer.",
   "a32bedfa7112003e": "Repère facultatif affiché dans le sélecteur.",
   "a338ec1b5745c745": [["count"], " s"],
   "a33947f17a81a235": "Approuver",

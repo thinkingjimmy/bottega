@@ -1,9 +1,10 @@
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { EnvironmentId } from "@t3tools/contracts";
-import { Link } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { LayersIcon } from "lucide-react";
 
+// bottega: Import into the selected environment without leaving Settings.
+import { ProjectImportDialog } from "../../bottega/projectImport/ProjectImportDialog";
 import { Button } from "../ui/button";
 import { ProjectActionsSettings } from "./ProjectActionsSettings";
 import { ProjectSettingsPanel } from "./ProjectSettingsPanel";
@@ -53,20 +54,18 @@ export function ProjectsSettings() {
   if (unavailable) return unavailable;
   return (
     <SettingsPageContainer className="gap-6">
-      {/* bottega: Keep project imports inside Bottega's page container below the Projects heading and follow the shared history-import visibility policy. */}
+      {/* bottega: The history-import policy also applies when reopening the importer from Settings. */}
       {!isHidden("history-import") && environment ? (
         <SettingsSection title={importProjectsTitle} hideTitle>
           <SettingsRow
             title={importProjectsTitle}
             description={environment.label}
             control={
-              <Button
-                size="sm"
-                variant="outline"
-                render={<Link to="/welcome" hash={`projects:${environment.environmentId}`} />}
-              >
-                <T context="verb, opens a page">Open</T>
-              </Button>
+              <ProjectImportDialog
+                key={environment.environmentId}
+                environmentId={environment.environmentId}
+                environmentLabel={environment.label}
+              />
             }
           />
         </SettingsSection>

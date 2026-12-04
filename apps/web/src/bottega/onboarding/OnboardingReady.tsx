@@ -1,10 +1,11 @@
 /**
- * [INPUT]: WelcomePage's import report and ready agents, the product Dialog and Button, useCopyToClipboard.
- * [OUTPUT]: ImportReport, EMPTY_IMPORT_REPORT, OnboardingOutcome, ImportProblem, OnboardingReadyBody — the summary shown when setup did not fully finish, and its Details dialog.
+ * [INPUT]: The shared project import report and ready agents, the product Dialog and Button, useCopyToClipboard.
+ * [OUTPUT]: EMPTY_IMPORT_REPORT, OnboardingOutcome, OnboardingReadyBody — the summary shown when setup did not fully finish, and its Details dialog.
  * [POS]: apps/web/src/bottega/onboarding's last page. WelcomePage shows it only when an import or the final save had a problem; otherwise setup opens Bottega directly.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ScopedProjectRef } from "@t3tools/contracts";
+import { ProjectImportProblems } from "../projectImport/ProjectImportList";
+import type { ImportReport } from "../projectImport/useProjectImport";
 import { CheckIcon, CircleAlertIcon, TriangleAlertIcon } from "lucide-react";
 import { useGT, useLocale, part, plural } from "gt-react";
 import { useState, type ReactNode } from "react";
@@ -21,24 +22,6 @@ import {
   DialogTitle,
 } from "../../components/ui/dialog";
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
-
-/** A project whose history did not fully come in, and why. */
-export interface ImportProblem {
-  readonly key: string;
-  readonly title: string;
-  readonly path: string;
-  // Threads left out, when the import got that far.
-  readonly skippedThreads: number | null;
-  readonly reason: string;
-}
-
-/** What an import brought in, and where setup lands afterwards. */
-export interface ImportReport {
-  readonly projectRef: ScopedProjectRef | undefined;
-  readonly importedProjectCount: number;
-  readonly importedThreadCount: number;
-  readonly problems: ReadonlyArray<ImportProblem>;
-}
 
 export const EMPTY_IMPORT_REPORT: ImportReport = {
   projectRef: undefined,
@@ -127,26 +110,7 @@ export function OnboardingReadyBody({
             </DialogDescription>
           </DialogHeader>
           <DialogPanel>
-            <ul className="border-b border-border">
-              {outcome.problems.map((problem) => (
-                <li key={problem.key} className="border-t border-border py-2.5">
-                  <p className="flex justify-between gap-3">
-                    <span className="min-w-0 text-sm font-medium break-words">{problem.title}</span>
-                    {problem.skippedThreads ? (
-                      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                        {gt`${plural({ count: problem.skippedThreads }, { one: part`${{ count: problem.skippedThreads }} thread`, other: part`${{ count: problem.skippedThreads }} threads` })}`}
-                      </span>
-                    ) : null}
-                  </p>
-                  <p className="mt-0.5 text-sm break-words text-muted-foreground">
-                    {problem.reason}
-                  </p>
-                  <p className="mt-0.5 truncate font-mono text-2xs text-muted-foreground">
-                    {problem.path}
-                  </p>
-                </li>
-              ))}
-            </ul>
+            <ProjectImportProblems problems={outcome.problems} />
           </DialogPanel>
           <DialogFooter className="sm:justify-start">
             <Button

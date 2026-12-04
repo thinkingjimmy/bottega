@@ -162,6 +162,7 @@
   "013b586a2034d312": "Reiniciar para actualizar",
   "014634359a640bbb": "Descartar grabación",
   "014ce9d78c4cf59d": "Se conservó tu nombre. Guárdalo como una vista nueva o cancela.",
+  "014f348c5f38b427": "Importar",
   "014fa4b777e09303": "Esperando",
   "01717a8c21b9b8f8": [
     "Esta acción hará push de los commits locales en \"",
@@ -14707,6 +14708,7 @@
       }
     ]
   ],
+  "a32b27b74cfe0438": "No se encontraron proyectos para importar.",
   "a32bedfa7112003e": "Marcador opcional que se muestra en el selector.",
   "a338ec1b5745c745": [["count"], " s"],
   "a33947f17a81a235": "Aprobar",

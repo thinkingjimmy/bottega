@@ -159,6 +159,7 @@
   "013b586a2034d312": "Neu starten zum Aktualisieren",
   "014634359a640bbb": "Aufnahme verwerfen",
   "014ce9d78c4cf59d": "Dein Name wurde beibehalten. Speichere ihn als neue Ansicht oder brich ab.",
+  "014f348c5f38b427": "Importieren",
   "014fa4b777e09303": "Wartet",
   "01717a8c21b9b8f8": [
     "Diese Aktion pusht lokale Commits auf „",
@@ -14710,6 +14711,7 @@
       }
     ]
   ],
+  "a32b27b74cfe0438": "Keine Projekte zum Importieren gefunden.",
   "a32bedfa7112003e": "Optionale Markierung, die in der Auswahl angezeigt wird.",
   "a338ec1b5745c745": [["count"], " s"],
   "a33947f17a81a235": "Genehmigen",

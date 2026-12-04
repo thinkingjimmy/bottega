@@ -6,6 +6,8 @@
  */
 
 import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, SettingsIcon } from "lucide-react";
+// bottega: Labeled Back actions share their optical alignment with Settings.
+import { SidebarBackIcon } from "~/bottega/sidebar/SidebarRowIcons";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
@@ -230,7 +232,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
       {showBackButton ? (
         <SidebarMenuItem className="min-w-0 flex-1">
           <SidebarMenuButton onClick={handleBackClick}>
-            <ArrowLeftIcon />
+            <SidebarBackIcon />
             <span>
               <T>Back</T>
             </span>

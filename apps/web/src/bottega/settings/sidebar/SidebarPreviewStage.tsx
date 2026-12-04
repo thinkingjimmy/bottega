@@ -18,7 +18,6 @@ import {
   FolderPlusIcon,
   GitBranchIcon,
   LaptopIcon,
-  LayoutGridIcon,
   ListFilterIcon,
   MessageCircleQuestionMarkIcon,
   PinIcon,
@@ -29,6 +28,7 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { renderLaneRowLines } from "~/bottega/sidebar/rows/LaneRowContent";
+import { SidebarGridIcon } from "~/bottega/sidebar/SidebarRowIcons";
 import type { LaneRowItemNodes } from "~/bottega/sidebar/rows/laneRowModel";
 import wordmarkUrl from "~/bottega/sidebar/wordmark.png";
 import { ProviderInstanceIcon } from "~/components/chat/ProviderInstanceIcon";
@@ -382,7 +382,7 @@ export function SidebarPreviewStage({
       return (
         <span
           className={cn(
-            "inline-flex shrink-0 items-center gap-1 text-2xs font-medium",
+            "inline-flex shrink-0 items-center gap-(--sidebar-control-gap) text-2xs font-medium",
             STATUS_CLASS.attention,
           )}
         >
@@ -395,7 +395,7 @@ export function SidebarPreviewStage({
       return (
         <span
           className={cn(
-            "inline-flex shrink-0 items-center gap-1 text-2xs font-medium",
+            "inline-flex shrink-0 items-center gap-(--sidebar-control-gap) text-2xs font-medium",
             STATUS_CLASS.working,
           )}
         >
@@ -408,7 +408,7 @@ export function SidebarPreviewStage({
       return (
         <span
           className={cn(
-            "inline-flex shrink-0 items-center gap-1 text-2xs font-medium",
+            "inline-flex shrink-0 items-center gap-(--sidebar-control-gap) text-2xs font-medium",
             STATUS_CLASS.done,
           )}
         >
@@ -457,7 +457,7 @@ export function SidebarPreviewStage({
         </span>
       ),
       environmentWide: multiEnv ? (
-        <span className="inline-flex min-w-0 items-center gap-1 text-2xs text-sidebar-muted-foreground">
+        <span className="inline-flex min-w-0 items-center gap-(--sidebar-control-gap) text-2xs text-sidebar-muted-foreground">
           <LaptopIcon aria-hidden className="size-3 shrink-0" />
           <span className="min-w-0 truncate">{thread.machine}</span>
         </span>
@@ -472,7 +472,7 @@ export function SidebarPreviewStage({
         </span>
       ) : null,
       branchWide: thread.branch ? (
-        <span className="inline-flex min-w-0 items-center gap-1 font-mono text-3xs text-sidebar-muted-foreground">
+        <span className="inline-flex min-w-0 items-center gap-(--sidebar-control-gap) font-mono text-3xs text-sidebar-muted-foreground">
           <GitBranchIcon aria-hidden className="size-2.5 shrink-0" />
           <span className="min-w-0 truncate">{thread.branch}</span>
         </span>
@@ -566,7 +566,7 @@ export function SidebarPreviewStage({
             : "hover:bg-sidebar-row-hover",
         )}
       >
-        <span className="flex min-h-4 min-w-0 items-center gap-1.5">
+        <span className="flex min-h-4 min-w-0 items-center gap-(--sidebar-control-gap)">
           {thread.pinned ? (
             <PinIcon aria-hidden className="size-2.5 shrink-0 text-sidebar-muted-foreground/80" />
           ) : null}
@@ -577,11 +577,15 @@ export function SidebarPreviewStage({
         </span>
 
         {!lane.middleFolds ? (
-          <span className="flex min-h-4.5 min-w-0 items-center gap-1.5">{lane.middleItems}</span>
+          <span className="flex min-h-4.5 min-w-0 items-center gap-(--sidebar-control-gap)">
+            {lane.middleItems}
+          </span>
         ) : null}
 
         {!lane.bottomFolds ? (
-          <span className="flex min-h-4 min-w-0 items-center gap-1.5">{lane.bottomItems}</span>
+          <span className="flex min-h-4 min-w-0 items-center gap-(--sidebar-control-gap)">
+            {lane.bottomItems}
+          </span>
         ) : null}
       </button>
     );
@@ -609,8 +613,8 @@ export function SidebarPreviewStage({
               : "hover:bg-sidebar-row-hover",
           )}
         >
-          <span className="flex min-h-5 min-w-0 items-center gap-1.5">
-            <span className="inline-flex size-4 shrink-0 items-center justify-center">
+          <span className="flex min-h-5 min-w-0 items-center gap-(--sidebar-control-gap)">
+            <span className="inline-flex size-4 shrink-0 items-center justify-end">
               <ProviderInstanceIcon
                 driverKind={thread.driverKind}
                 displayName={thread.agentLabel}
@@ -659,7 +663,7 @@ export function SidebarPreviewStage({
             : "hover:bg-sidebar-row-hover",
         )}
       >
-        <span className="flex min-h-5 min-w-0 items-center gap-1.5">
+        <span className="flex min-h-5 min-w-0 items-center gap-(--sidebar-control-gap)">
           <span
             className={cn(
               "min-w-0 flex-1 text-xs font-medium leading-snug text-sidebar-foreground",
@@ -674,7 +678,9 @@ export function SidebarPreviewStage({
           </span>
         </span>
         {!lane.bottomFolds ? (
-          <span className="flex min-h-4 min-w-0 items-center gap-1.5">{lane.bottomItems}</span>
+          <span className="flex min-h-4 min-w-0 items-center gap-(--sidebar-control-gap)">
+            {lane.bottomItems}
+          </span>
         ) : null}
       </button>
     );
@@ -737,12 +743,12 @@ export function SidebarPreviewStage({
 
           {/* Authentic vertical navigation rows */}
           <div className="flex shrink-0 flex-col gap-0.5 px-2 pb-1.5 text-xs text-sidebar-muted-foreground">
-            <div className="flex h-6 items-center gap-2 rounded-md px-2">
-              <SquarePenIcon className="size-3.5 shrink-0" />
+            <div className="flex h-6 items-center gap-(--sidebar-control-gap) rounded-md px-2">
+              <SquarePenIcon className="size-4 shrink-0" />
               <span className="truncate">{gt`New thread`}</span>
             </div>
-            <div className="flex h-6 items-center gap-2 rounded-md px-2">
-              <LayoutGridIcon className="size-3.5 shrink-0" />
+            <div className="flex h-6 items-center gap-(--sidebar-control-gap) rounded-md px-2">
+              <SidebarGridIcon />
               <span className="truncate">{gt`Apps`}</span>
             </div>
           </div>
@@ -779,7 +785,7 @@ export function SidebarPreviewStage({
                           data-flip-id={`folder:${group.key}`}
                           aria-expanded={!isCollapsed}
                           onClick={() => toggleFolder(group.key)}
-                          className="flex h-7 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left transition-colors hover:bg-sidebar-row-hover"
+                          className="flex h-7 w-full cursor-pointer items-center gap-(--sidebar-control-gap) rounded-md px-2 text-left transition-colors hover:bg-sidebar-row-hover"
                         >
                           <span
                             className={cn(
@@ -811,7 +817,7 @@ export function SidebarPreviewStage({
                           ) : null}
                         </button>
                         {!isCollapsed ? (
-                          <div className="flex flex-col gap-0.5 pl-2">
+                          <div className="flex flex-col gap-0.5 ps-(--sidebar-row-indent)">
                             {group.threads.map((thread) => renderFolderRow(thread))}
                           </div>
                         ) : null}
@@ -849,7 +855,7 @@ export function SidebarPreviewStage({
                               data-flip-id={`thread:${thread.id}`}
                               onClick={() => setSelectedId(thread.id)}
                               className={cn(
-                                "flex h-6.5 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-xs transition-colors",
+                                "flex h-6.5 w-full cursor-pointer items-center gap-(--sidebar-control-gap) rounded-md px-2 text-left text-xs transition-colors",
                                 selectedId === thread.id
                                   ? "bg-sidebar-row-selected"
                                   : "hover:bg-sidebar-row-hover",

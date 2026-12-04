@@ -6,7 +6,6 @@
  */
 import { useLocation } from "@tanstack/react-router";
 import { T } from "gt-react";
-import { ArrowLeftIcon } from "lucide-react";
 import { useContext, useEffect, type ReactNode } from "react";
 
 import { SettingsSidebarNav } from "~/components/settings/SettingsSidebarNav";
@@ -22,6 +21,7 @@ import {
 import { isElectron } from "~/env";
 import { registerCommands } from "~/shortcuts/dispatcher";
 import { SettingsBackActionContext } from "./SettingsBackAction";
+import { SidebarBackIcon } from "./SidebarRowIcons";
 
 export function isSettingsPage(pathname: string) {
   return pathname === "/settings" || pathname.startsWith("/settings/");
@@ -69,7 +69,7 @@ function SettingsSidebar({ pathname }: { pathname: string }) {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton onClick={goBack}>
-              <ArrowLeftIcon />
+              <SidebarBackIcon />
               <span>
                 <T>Back</T>
               </span>

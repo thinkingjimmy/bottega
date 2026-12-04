@@ -3,15 +3,12 @@ import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useAuth } from "@clerk/react";
 import { useAtomValue } from "@effect/atom-react";
 import type {
-  AgentSessionProjectCandidate,
   EnvironmentId,
-  ProjectId,
   ProviderInstanceId,
   ScopedProjectRef,
   ServerConfig,
   ServerProvider,
 } from "@t3tools/contracts";
-import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -22,8 +19,6 @@ import {
   AuthRelayReadScope,
   AuthRelayWriteScope,
   AuthTerminalOperateScope,
-  CommandId,
-  AuthOrchestrationOperateScope,
   isManagedDriverAllowed,
   ProviderDriverKind,
   withProviderUsageAccess,
@@ -41,7 +36,7 @@ import {
   SmartphoneIcon,
   TerminalIcon,
 } from "lucide-react";
-import { msg, T, useGT, useLocale, useMessages, Var, part, plural } from "gt-react";
+import { T, useGT, useMessages, Var, part, plural } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 
 // bottega: Setup is a two-step scene with a product preview.
@@ -53,7 +48,6 @@ import {
   type OnboardingStep,
   resolveOnboardingStep,
   resolveOnboardingSteps,
-  toggleAllOnboardingProjects,
 } from "../../bottega/onboarding/onboardingSteps.logic";
 // bottega: An agent row's one action opens one dialog for its install, sign-in, update or fix.
 import { AgentActionButton } from "../../bottega/onboarding/AgentActionButton";
@@ -69,8 +63,6 @@ import {
 // bottega: The last page, shown only when something did not finish.
 import {
   EMPTY_IMPORT_REPORT,
-  type ImportProblem,
-  type ImportReport,
   OnboardingReadyBody,
   type OnboardingOutcome,
 } from "../../bottega/onboarding/OnboardingReady";
@@ -85,16 +77,12 @@ import { useT3ConnectAuthPrompt } from "../clerk/useT3ConnectAuthPrompt";
 import { completeOnboarding } from "../../onboarding/firstRun";
 // bottega: Finish setup by opening a first App project.
 import { FirstAppButton } from "../../bottega/home/FirstAppButton";
+// bottega: Settings and first run share project selection and import.
 import {
-  groupOnboardingProjects,
-  partitionOnboardingProjects,
-  onboardingProjectKey,
-  resolveOnboardingLandingProject,
-  isNewOnboardingProject,
-  resolveOnboardingProjectId,
-  type OnboardingProjectGroup,
-  splitOnboardingProjectPath,
-} from "../../onboarding/projectImport.logic";
+  ProjectImportList,
+  useImportSourcesLabel,
+} from "../../bottega/projectImport/ProjectImportList";
+import { useProjectImport, type ImportReport } from "../../bottega/projectImport/useProjectImport";
 import {
   resolveOnboardingProviderInstallCommand,
   resolveOnboardingProviderLoginCommand,
@@ -116,20 +104,13 @@ import {
   type WelcomeImportSelection,
   welcomeImportSelectionKey,
 } from "../../onboarding/welcomeState";
-import { newProjectId } from "../../lib/utils";
-import { agentSessionImport } from "../../state/agentSessions";
-import { readProjects, useProjects, waitForProject } from "../../state/entities";
+import { waitForProject } from "../../state/entities";
 import { useEnvironment, useEnvironments, usePrimaryEnvironmentId } from "../../state/environments";
 import { useEnvironmentStateHeldFor } from "../../hooks/useEnvironmentDisconnectDelay";
 import { useManagedPolicy } from "../../state/managedPolicy";
 import { useProjectScans } from "../../onboarding/useProjectScans";
-import { projectEnvironment } from "../../state/projects";
 import { serverEnvironment } from "../../state/server";
-import {
-  readEnvironmentScope,
-  useEnvironmentScope,
-  useEnvironmentsWithScope,
-} from "../../state/session";
+import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { getProviderSummary } from "../settings/providerStatus";
 import { AddProviderInstanceDialog } from "../settings/AddProviderInstanceDialog";
@@ -142,18 +123,12 @@ import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
 import { QRCodeSvg } from "../ui/qr-code";
-import { Tooltip, TooltipTrigger, TooltipPopup } from "../ui/tooltip";
 import { ScrollArea } from "../ui/scroll-area";
 import { Skeleton } from "../ui/skeleton";
 import { Spinner } from "../ui/spinner";
 import { SidebarInset } from "../ui/sidebar";
 import { toastManager } from "../ui/toast";
 import { cn } from "../../lib/utils";
-import { formatRelativeTime } from "../../timestampFormat";
-
-const SCAN_LIMIT_MESSAGE = msg(
-  "Scan limit reached. Some projects or conversations may be missing.",
-);
 
 /**
  * First-run page for one computer: its agents, the projects found in agent history, and the
@@ -195,7 +170,7 @@ export function WelcomePage({
     null,
     StoredWelcomeImportSelection,
   );
-  // Agent history is read only after the user asks: a saved selection or the Settings import shortcut.
+  // Agent history is read only after the user asks: a saved selection or an explicit project review link.
   const [scanRequested, setScanRequested] = useState(
     () => storedSelection !== null || reviewProjects,
   );
@@ -209,7 +184,6 @@ export function WelcomePage({
     setImportSelectionState(next);
     storeSelection(next);
   };
-  const [isImporting, setIsImporting] = useState(false);
   // True from Start until the landing; leaving earlier would drop the import or the landing.
   const holdPageRef = useRef(false);
   useBlocker({
@@ -264,16 +238,18 @@ export function WelcomePage({
     scans,
     importSelection,
     onImportSelectionChange: setImportSelection,
-    isImporting,
-    setIsImporting,
-    holdPageRef,
-    onDone: (report) => {
-      if (report.problems.length === 0) return finish(report);
-      setIsImporting(false);
-      setOutcome({ ...report, saveFailed: false });
-      return Promise.resolve(true);
+    // bottega: Only first run needs the selected project to reach the client before opening it.
+    busyRef: holdPageRef,
+    waitForLanding: waitForProject,
+    onDone: async (report) => {
+      if (report.problems.length > 0) {
+        setOutcome({ ...report, saveFailed: false });
+      } else {
+        await finish(report);
+      }
     },
   });
+  const { isImporting } = projectImport;
   // Without import permission, starting simply skips the projects.
   const selected = projectImport.canWrite ? projectImport.selected : [];
   const newCount = selected.filter(projectImport.isNew).length;
@@ -284,12 +260,10 @@ export function WelcomePage({
     }
     keepChoicesRef.current = scans.some((scan) => scan.data === null);
     if (selected.length === 0) {
-      projectImport.finishAfterImport();
+      void projectImport.finishAfterImport();
       return;
     }
-    // Stored now, so after a restart mid-import these stay checked even once they exist.
-    projectImport.setSelectedKeys(new Set(selected.map((candidate) => candidate.key)));
-    void projectImport.runImport(selected);
+    void projectImport.importSelected();
   };
 
   // bottega: Agents first, then projects while there is history to import.
@@ -441,11 +415,10 @@ export function WelcomePage({
               : gt`Bottega can find your projects in your ${{ sources: importSourcesLabel }} history. It reads:`,
             body: scanRequested ? (
               <div id={`projects:${environmentId}`} className="flex min-h-0 flex-1 flex-col">
-                <ProjectsSection
+                <ProjectImportList
                   environmentId={environmentId}
                   scan={scan}
                   projectImport={projectImport}
-                  isImporting={isImporting}
                 />
               </div>
             ) : (
@@ -1133,137 +1106,6 @@ function useProjectHistoryFind(environmentId: EnvironmentId) {
   return { includeUsage, setIncludeUsage, usageCheckboxId, find, importSourceCount };
 }
 
-function ProjectsSection({
-  environmentId,
-  scan,
-  projectImport,
-  isImporting,
-}: {
-  readonly environmentId: EnvironmentId;
-  readonly scan: ReturnType<typeof useProjectScans>[number] | undefined;
-  readonly projectImport: ReturnType<typeof useProjectImport>;
-  readonly isImporting: boolean;
-}) {
-  const gt = useGT();
-  const m = useMessages();
-  const { label: importSourcesLabel } = useImportSourcesLabel(environmentId);
-  const {
-    canWrite,
-    candidates,
-    isNew,
-    recent,
-    selected,
-    selectedKeys,
-    setSelectedKeys,
-    visibleImportError,
-  } = projectImport;
-  if (scan === undefined) return null;
-  // bottega: The section sits in the setup column, so its states drop the side label.
-  if (scan.isPending && candidates.length === 0) {
-    return (
-      <p className="mx-2.5 flex items-center gap-2 text-sm text-muted-foreground">
-        <Spinner className="size-3.5" />
-        <T>
-          Looking for projects in your <Var>{importSourcesLabel}</Var> history…
-        </T>
-      </p>
-    );
-  }
-  const retry = (
-    <Button variant="ghost" size="sm" onClick={scan.refresh}>
-      <T>Retry</T>
-    </Button>
-  );
-  if (scan.error !== null && candidates.length === 0) {
-    return (
-      <div
-        role="alert"
-        className="mx-2.5 flex min-h-10 items-center justify-between gap-3 text-sm text-muted-foreground"
-      >
-        <span>{gt`Could not check projects. ${{ error: scan.error }}`}</span>
-        {retry}
-      </div>
-    );
-  }
-  if (candidates.length === 0) {
-    return scan.data?.truncated ? (
-      <p className="mx-2.5 text-xs text-muted-foreground" role="status">
-        {m(SCAN_LIMIT_MESSAGE)}
-      </p>
-    ) : null;
-  }
-
-  const allKeys = candidates.map((candidate) => candidate.key);
-  // The suggestion is recent new projects, else any new ones, else everything listed.
-  const fresh = candidates.filter(isNew);
-  const defaultKeys = (recent.length > 0 ? recent : fresh.length > 0 ? fresh : candidates).map(
-    (candidate) => candidate.key,
-  );
-  const suggested =
-    selected.length === defaultKeys.length && defaultKeys.every((key) => selectedKeys.has(key));
-  // bottega: One header checkbox replaces Select all / Select none; the list scrolls inside.
-  return (
-    <>
-      <div className="mx-2.5 flex min-h-8 shrink-0 items-center justify-between gap-3 border-b border-border pb-2">
-        {/* bottega: The same 8px inset as each row, so all checkboxes share one column. */}
-        <label className="flex items-center gap-3 px-2 text-xs text-muted-foreground">
-          <Checkbox
-            aria-label={gt`Select all projects`}
-            checked={canWrite && selected.length === candidates.length}
-            indeterminate={canWrite && selected.length > 0 && selected.length < candidates.length}
-            disabled={isImporting || !canWrite}
-            onCheckedChange={() => {
-              const next = toggleAllOnboardingProjects(selected.length, allKeys);
-              setSelectedKeys(new Set(next.keys), { optedOut: next.optedOut });
-            }}
-          />
-          <span role="status" className="tabular-nums">
-            {gt`${plural({ selected: selected.length }, { one: part`${{ selected: selected.length }} of ${{ total: candidates.length }} selected`, other: part`${{ selected: selected.length }} of ${{ total: candidates.length }} selected` })}`}
-          </span>
-        </label>
-        {canWrite && !suggested ? (
-          <Button
-            variant="ghost-muted"
-            size="xs"
-            disabled={isImporting}
-            onClick={() => setSelectedKeys(new Set(defaultKeys))}
-          >
-            {gt`Use suggested`}
-          </Button>
-        ) : null}
-      </div>
-      {canWrite ? (
-        <ScrollArea scrollFade className="h-auto min-h-0 shrink">
-          <fieldset className="min-w-0 px-2.5 pt-1 pb-2" disabled={isImporting}>
-            <ImportCandidateList
-              candidates={candidates}
-              selectedKeys={selectedKeys}
-              onSelectionChange={setSelectedKeys}
-            />
-          </fieldset>
-        </ScrollArea>
-      ) : null}
-      {scan.data?.truncated ? (
-        <p className="mx-2.5 pt-2 text-xs text-muted-foreground" role="status">
-          {m(SCAN_LIMIT_MESSAGE)}
-        </p>
-      ) : null}
-      {scan.error !== null ? (
-        <div
-          role="alert"
-          className="mx-2.5 flex shrink-0 items-center justify-between gap-3 pt-2 text-sm text-muted-foreground"
-        >
-          <span>{gt`Could not check projects again. ${{ error: scan.error }}`}</span>
-          {retry}
-        </div>
-      ) : null}
-      {visibleImportError ? (
-        <p className="mx-2.5 pt-2 text-sm text-destructive">{m(visibleImportError)}</p>
-      ) : null}
-    </>
-  );
-}
-
 function PhoneSection({ environmentId }: { readonly environmentId: EnvironmentId }) {
   const gt = useGT();
   const [open, setOpen] = useState(false);
@@ -1510,552 +1352,6 @@ function AgentRow({
       </span>
       <div className="shrink-0">{action}</div>
     </div>
-  );
-}
-
-const IMPORT_PERMISSION_MESSAGE = msg("This connection cannot import projects or thread history.");
-
-// Creates the selected projects, then imports each one's agent history. Owns retry state so a
-// second Start resumes instead of recreating projects.
-function useProjectImport({
-  scans,
-  importSelection,
-  onImportSelectionChange,
-  isImporting,
-  setIsImporting,
-  holdPageRef,
-  onDone,
-}: {
-  readonly scans: ReturnType<typeof useProjectScans>;
-  readonly importSelection: WelcomeImportSelection | null;
-  readonly onImportSelectionChange: (next: WelcomeImportSelection) => void;
-  readonly isImporting: boolean;
-  readonly setIsImporting: (value: boolean) => void;
-  // Blocks leaving the page; onDone releases it before landing.
-  readonly holdPageRef: { current: boolean };
-  readonly onDone: (report: ImportReport) => Promise<boolean>;
-}) {
-  const writableEnvironments = useEnvironmentsWithScope(scans, AuthOrchestrationOperateScope);
-  const gt = useGT();
-  const createProject = useAtomCommand(projectEnvironment.create, { reportFailure: false });
-  const importThreads = useAtomCommand(agentSessionImport, { reportFailure: false });
-  // bottega: Per project, what did not come in; the Ready page lists them.
-  const problemsRef = useRef(new Map<string, ImportProblem>());
-  // Per project, so a retry that skips finished projects still counts their threads.
-  const importedThreadsRef = useRef(new Map<string, number>());
-  const importedProjectsRef = useRef(new Map<string, ScopedProjectRef>());
-  const projectsWithImportedHistoryRef = useRef(new Map<string, ScopedProjectRef>());
-  const lastImportSelectionRef = useRef<ReadonlyArray<string>>([]);
-  const projectAttemptsRef = useRef(
-    new Map<string, { readonly projectId: ProjectId; readonly commandId: CommandId }>(),
-  );
-  const importGenerationRef = useRef(0);
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- bumps the import generation on mount and unmount so in-flight imports drop stale results
-  useEffect(() => {
-    importGenerationRef.current += 1;
-    return () => {
-      importGenerationRef.current += 1;
-    };
-  }, []);
-
-  const { available: candidates, recent: recentActive } = partitionOnboardingProjects(
-    scans.flatMap((scan) =>
-      (scan.data?.candidates ?? []).map((candidate) => ({
-        ...candidate,
-        environmentId: scan.environmentId,
-        key: onboardingProjectKey(scan.environmentId, candidate.path),
-      })),
-    ),
-  );
-  // Projects already in T3 Code stay in the list, but reopening the page does not import their
-  // history again unless the user picks them. The scan can be 30 s old, so the live list decides.
-  const projects = useProjects();
-  const isNewProject = isNewOnboardingProject(projects);
-  const isNew = (candidate: ImportCandidate) => isNewProject(candidate.environmentId, candidate);
-  const recent = recentActive.filter(isNew);
-  const recentKeys = new Set(recent.map((candidate) => candidate.key));
-  const knownKeys = new Set(importSelection?.knownKeys);
-  const pickedKeys = new Set(importSelection?.keys);
-  const selected = importSelection?.optedOut
-    ? []
-    : candidates.filter((candidate) =>
-        knownKeys.has(candidate.key)
-          ? pickedKeys.has(candidate.key)
-          : recentKeys.has(candidate.key),
-      );
-  const selectedKeys = new Set(selected.map((candidate) => candidate.key));
-  const setSelectedKeys = (keys: ReadonlySet<string>, { optedOut = false } = {}) =>
-    onImportSelectionChange({
-      knownKeys: candidates.map((candidate) => candidate.key),
-      keys: [...keys],
-      optedOut,
-    });
-
-  const canWrite = scans.every((scan) => writableEnvironments.has(scan.environmentId));
-  const canImport = selected.every((candidate) =>
-    writableEnvironments.has(candidate.environmentId),
-  );
-  const visibleImportError = canWrite && canImport ? "" : IMPORT_PERMISSION_MESSAGE;
-
-  const importedThreadTotal = () =>
-    lastImportSelectionRef.current.reduce(
-      (total, key) => total + (importedThreadsRef.current.get(key) ?? 0),
-      0,
-    );
-
-  const report = (projectRef: ScopedProjectRef | undefined): ImportReport => ({
-    projectRef,
-    importedProjectCount: lastImportSelectionRef.current.filter(
-      (key) =>
-        importedProjectsRef.current.has(key) || projectsWithImportedHistoryRef.current.has(key),
-    ).length,
-    importedThreadCount: importedThreadTotal(),
-    problems: [...problemsRef.current.values()],
-  });
-
-  const finishAfterImport = () => {
-    const projectRef = resolveOnboardingLandingProject(
-      lastImportSelectionRef.current,
-      projectsWithImportedHistoryRef.current,
-      importedProjectsRef.current,
-    );
-    // Busy until setup is saved, so Start cannot run the import again meanwhile.
-    setIsImporting(true);
-    if (projectRef === undefined) {
-      void onDone(report(undefined)).then((completed) => {
-        if (!completed) setIsImporting(false);
-      });
-      return;
-    }
-    holdPageRef.current = true;
-    const importGeneration = importGenerationRef.current;
-    // waitForProject gives up after its timeout, so a project that never reaches the client
-    // still finishes setup, just without landing in it.
-    void waitForProject(projectRef)
-      .then(
-        () => projectRef,
-        () => undefined,
-      )
-      .then(async (landing) => {
-        if (importGeneration !== importGenerationRef.current) {
-          holdPageRef.current = false;
-          return;
-        }
-        const completed = await onDone(report(landing));
-        if (!completed) setIsImporting(false);
-      });
-  };
-
-  const runImport = async (selection: typeof candidates) => {
-    if (isImporting) return;
-    const hasAccess = () =>
-      selection.every((candidate) =>
-        readEnvironmentScope(candidate.environmentId, AuthOrchestrationOperateScope),
-      );
-    // The permission message shows from the session's scopes.
-    const stopForDeniedAccess = () => setIsImporting(false);
-    if (!hasAccess()) {
-      stopForDeniedAccess();
-      return;
-    }
-    setIsImporting(true);
-    problemsRef.current.clear();
-    lastImportSelectionRef.current = selection.map((candidate) => candidate.key);
-    const importGeneration = importGenerationRef.current;
-    const importedThreads = importedThreadsRef.current;
-    const importedProjects = importedProjectsRef.current;
-    const projectAttempts = projectAttemptsRef.current;
-    const problems = problemsRef.current;
-    const failed = (candidate: ImportCandidate, cause: unknown, fallback: string) => {
-      problems.set(candidate.key, {
-        key: candidate.key,
-        title: candidate.title,
-        path: candidate.path,
-        skippedThreads: null,
-        reason: cause instanceof Error && cause.message ? cause.message : fallback,
-      });
-    };
-    const refreshEnvironments = new Set<EnvironmentId>();
-    // Resolves false when the run stopped early: a newer run, an unmount, or lost access.
-    const importEach = async () => {
-      for (const candidate of selection) {
-        const { environmentId } = candidate;
-        if (importGeneration !== importGenerationRef.current) return false;
-        if (!hasAccess()) {
-          stopForDeniedAccess();
-          return false;
-        }
-        if (importedProjects.has(candidate.key)) continue;
-        let projectId = resolveOnboardingProjectId(readProjects(), environmentId, candidate);
-        if (projectId === null) {
-          let attempt = projectAttempts.get(candidate.key);
-          if (attempt === undefined) {
-            const nextProjectId = newProjectId();
-            attempt = {
-              projectId: nextProjectId,
-              commandId: CommandId.make(`onboarding:project:create:${nextProjectId}`),
-            };
-            projectAttempts.set(candidate.key, attempt);
-          }
-          projectId = attempt.projectId;
-          const result = await createProject({
-            environmentId,
-            input: {
-              projectId,
-              commandId: attempt.commandId,
-              title: candidate.title,
-              workspaceRoot: candidate.path,
-              createWorkspaceRootIfMissing: false,
-              defaultModelSelection: null,
-            },
-          });
-          if (importGeneration !== importGenerationRef.current) return false;
-          if (result._tag !== "Success") {
-            if (!isAtomCommandInterrupted(result)) {
-              projectAttempts.delete(candidate.key);
-              refreshEnvironments.add(environmentId);
-              failed(
-                candidate,
-                result._tag === "Failure" ? squashAtomCommandFailure(result) : null,
-                gt`Bottega could not add this project.`,
-              );
-            }
-            continue;
-          }
-        }
-
-        if (!hasAccess()) {
-          stopForDeniedAccess();
-          return false;
-        }
-        const threadImportResult = await importThreads({
-          environmentId,
-          input: { projectId, expectedWorkspaceRoot: candidate.path },
-        });
-        if (importGeneration !== importGenerationRef.current) return false;
-        if (threadImportResult._tag === "Success") {
-          importedThreads.set(
-            candidate.key,
-            (importedThreads.get(candidate.key) ?? 0) + threadImportResult.value.importedCount,
-          );
-          if (threadImportResult.value.importedCount > 0) {
-            projectsWithImportedHistoryRef.current.set(
-              candidate.key,
-              scopeProjectRef(environmentId, projectId),
-            );
-          }
-          const { skippedCount } = threadImportResult.value;
-          if (skippedCount === 0) {
-            importedProjects.set(candidate.key, scopeProjectRef(environmentId, projectId));
-          } else {
-            problems.set(candidate.key, {
-              key: candidate.key,
-              title: candidate.title,
-              path: candidate.path,
-              skippedThreads: skippedCount,
-              reason: gt`${plural({ count: skippedCount }, { one: part`${{ count: skippedCount }} thread could not be read from the agent's history.`, other: part`${{ count: skippedCount }} threads could not be read from the agent's history.` })}`,
-            });
-          }
-        } else if (!isAtomCommandInterrupted(threadImportResult)) {
-          projectAttempts.delete(candidate.key);
-          refreshEnvironments.add(environmentId);
-          failed(
-            candidate,
-            threadImportResult._tag === "Failure"
-              ? squashAtomCommandFailure(threadImportResult)
-              : null,
-            gt`Could not import this project's threads.`,
-          );
-        }
-      }
-      return true;
-    };
-    holdPageRef.current = true;
-    const completed = await importEach().finally(() => {
-      holdPageRef.current = false;
-    });
-    if (!completed) return;
-    for (const scan of scans) {
-      if (refreshEnvironments.has(scan.environmentId)) scan.refresh();
-    }
-    setIsImporting(false);
-    finishAfterImport();
-  };
-
-  return {
-    canWrite,
-    candidates,
-    isNew,
-    recent,
-    selected,
-    selectedKeys,
-    setSelectedKeys,
-    visibleImportError,
-    runImport,
-    // Runs the last import again; projects that fully came in are skipped.
-    retryImport: () => {
-      const keys = new Set(lastImportSelectionRef.current);
-      return runImport(candidates.filter((candidate) => keys.has(candidate.key)));
-    },
-    finishAfterImport,
-  };
-}
-
-type ImportCandidate = AgentSessionProjectCandidate & {
-  readonly environmentId: EnvironmentId;
-  readonly key: string;
-};
-
-// bottega: Two-line rows: the name and age, then the folder and its history, so names never truncate.
-function ImportCandidateList({
-  candidates,
-  selectedKeys,
-  onSelectionChange,
-}: {
-  readonly candidates: ReadonlyArray<ImportCandidate>;
-  readonly selectedKeys: ReadonlySet<string>;
-  readonly onSelectionChange: (next: ReadonlySet<string>) => void;
-}) {
-  const gt = useGT();
-  const { repositories, other } = groupOnboardingProjects(candidates);
-  const setKeys = (keys: ReadonlyArray<string>, checked: boolean) => {
-    const next = new Set(selectedKeys);
-    for (const key of keys) {
-      if (checked) next.add(key);
-      else next.delete(key);
-    }
-    onSelectionChange(next);
-  };
-
-  return (
-    <>
-      {repositories.map((group) => (
-        <ImportRepositoryGroup
-          key={group.key}
-          group={group}
-          selectedKeys={selectedKeys}
-          onToggle={setKeys}
-        />
-      ))}
-      {other.length > 0 ? (
-        // bottega: The toolbar already separates the first group from the controls above it.
-        <div
-          className={
-            repositories.length > 0 ? "mt-1 border-t border-dashed border-border pt-1" : undefined
-          }
-        >
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-2 pt-2.5 pb-1 text-xs">
-            <FolderIcon className="size-3.5 text-muted-foreground" />
-            <span className="text-foreground">{gt`Folders without git`}</span>
-            <span className="text-muted-foreground">{gt`They still bring their threads.`}</span>
-          </p>
-          {other.map((candidate) => (
-            <ImportCandidateRow
-              key={candidate.key}
-              candidate={candidate}
-              label={splitOnboardingProjectPath(candidate.path).name}
-              checked={selectedKeys.has(candidate.key)}
-              onCheckedChange={(checked) => setKeys([candidate.key], checked)}
-            />
-          ))}
-        </div>
-      ) : null}
-    </>
-  );
-}
-
-// `owner/repo` repeats the owner on every row; the repository's own name is what tells rows apart.
-const repositoryName = (label: string) => label.split("/").at(-1) || label;
-
-function ImportRepositoryGroup({
-  group,
-  selectedKeys,
-  onToggle,
-}: {
-  readonly group: OnboardingProjectGroup<ImportCandidate>;
-  readonly selectedKeys: ReadonlySet<string>;
-  readonly onToggle: (keys: ReadonlyArray<string>, checked: boolean) => void;
-}) {
-  const gt = useGT();
-  const keys = group.candidates.map((candidate) => candidate.key);
-  const selectedCount = keys.filter((key) => selectedKeys.has(key)).length;
-  const only = group.candidates[0];
-  if (group.candidates.length === 1 && only !== undefined) {
-    return (
-      <ImportCandidateRow
-        candidate={only}
-        label={repositoryName(group.label)}
-        checked={selectedKeys.has(only.key)}
-        onCheckedChange={(checked) => onToggle([only.key], checked)}
-      />
-    );
-  }
-  return (
-    <>
-      <label className="flex cursor-pointer items-start gap-3 rounded-md px-2 py-2 hover:bg-muted/40 has-disabled:cursor-default">
-        <span className="flex h-5 items-center">
-          <Checkbox
-            checked={selectedCount === keys.length}
-            indeterminate={selectedCount > 0 && selectedCount < keys.length}
-            onCheckedChange={(checked) => onToggle(keys, checked === true)}
-          />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2">
-            <span className="min-w-0 text-sm font-medium break-words">
-              {repositoryName(group.label)}
-            </span>
-            <span className="shrink-0 rounded-full border border-border px-1.5 text-2xs text-muted-foreground">
-              {gt`${plural({ count: group.candidates.length }, { one: part`${{ count: group.candidates.length }} checkout`, other: part`${{ count: group.candidates.length }} checkouts` })}`}
-            </span>
-            <ImportRowAge lastActiveAt={group.lastActiveAt} />
-          </span>
-          <span className="flex items-center justify-end gap-2 text-2xs text-muted-foreground">
-            <ImportRowMeta
-              sources={[...new Set(group.candidates.flatMap((candidate) => candidate.sources))]}
-              threadCount={group.threadCount}
-            />
-          </span>
-        </span>
-      </label>
-      {group.candidates.map((candidate) => (
-        <ImportCandidateRow
-          key={candidate.key}
-          candidate={candidate}
-          label={splitOnboardingProjectPath(candidate.path).name}
-          nested
-          checked={selectedKeys.has(candidate.key)}
-          onCheckedChange={(checked) => onToggle([candidate.key], checked)}
-        />
-      ))}
-    </>
-  );
-}
-
-function ProjectPathText({
-  path,
-  className,
-}: {
-  readonly path: string;
-  readonly className?: string;
-}) {
-  const { name, parent } = splitOnboardingProjectPath(path);
-  return (
-    <span className={cn("flex min-w-0 items-baseline font-mono", className)}>
-      {parent.length > 0 ? <span className="truncate">{parent}</span> : null}
-      <span className="max-w-full shrink-0 truncate">{name}</span>
-    </span>
-  );
-}
-
-function ImportCandidateRow({
-  candidate,
-  label,
-  nested = false,
-  checked,
-  onCheckedChange,
-}: {
-  readonly candidate: ImportCandidate;
-  readonly label: string;
-  readonly nested?: boolean;
-  readonly checked: boolean;
-  readonly onCheckedChange: (checked: boolean) => void;
-}) {
-  return (
-    <label
-      className={cn(
-        "flex cursor-pointer items-start gap-3 rounded-md px-2 py-2 hover:bg-muted/40 has-disabled:cursor-default",
-        nested && "pl-9",
-      )}
-    >
-      <span className="flex h-5 items-center">
-        <Checkbox checked={checked} onCheckedChange={(value) => onCheckedChange(value === true)} />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2">
-          <span
-            className={cn(
-              "min-w-0 flex-1 text-sm break-words",
-              nested ? "text-foreground" : "font-medium",
-            )}
-          >
-            {label}
-          </span>
-          <ImportRowAge lastActiveAt={candidate.lastActiveAt} />
-        </span>
-        <span className="flex items-center gap-2 text-2xs text-muted-foreground">
-          <Tooltip>
-            <TooltipTrigger render={<span className="flex min-w-0 flex-1" />}>
-              <ProjectPathText path={candidate.path} />
-            </TooltipTrigger>
-            <TooltipPopup variant="code">{candidate.path}</TooltipPopup>
-          </Tooltip>
-          <ImportRowMeta
-            sources={nested ? null : candidate.sources}
-            threadCount={candidate.threadCount}
-          />
-        </span>
-      </span>
-    </label>
-  );
-}
-
-const IMPORT_SOURCE_NAMES: Record<AgentSessionSource, string> = {
-  claudeAgent: "Claude Code",
-  codex: "Codex",
-  pi: "Pi",
-};
-// The scan reads only agents that are turned on, so name only those.
-function useImportSourcesLabel(environmentId: EnvironmentId) {
-  const providers = useAtomValue(serverEnvironment.providersValueAtom(environmentId));
-  const sources = AgentSessionSource.literals.filter((source) =>
-    providers?.some((provider) => provider.enabled && provider.driver === source),
-  );
-  return {
-    count: sources.length,
-    label: new Intl.ListFormat(useLocale(), { type: "conjunction" }).format(
-      sources.map((source) => IMPORT_SOURCE_NAMES[source]),
-    ),
-  };
-}
-
-function ImportRowAge({ lastActiveAt }: { readonly lastActiveAt: string | null }) {
-  const gt = useGT();
-  const messages = useMessages();
-  const relative =
-    lastActiveAt === null ? null : formatRelativeTime(lastActiveAt, undefined, messages);
-  if (relative === null) return null;
-  return (
-    <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">
-      {relative.suffix === null ? gt({ context: "relative time" })`now` : relative.value}
-    </span>
-  );
-}
-
-function ImportRowMeta({
-  sources,
-  threadCount,
-}: {
-  readonly sources: ReadonlyArray<AgentSessionSource> | null;
-  readonly threadCount: number;
-}) {
-  const gt = useGT();
-  return (
-    <span className="flex shrink-0 items-center gap-1.5 tabular-nums">
-      {AgentSessionSource.literals
-        .filter((source) => sources?.includes(source))
-        .map((source) => (
-          <span key={source} role="img" aria-label={IMPORT_SOURCE_NAMES[source]}>
-            <ProviderInstanceIcon
-              driverKind={ProviderDriverKind.make(source)}
-              displayName={IMPORT_SOURCE_NAMES[source]}
-              iconClassName="size-3"
-            />
-          </span>
-        ))}
-      {gt`${plural({ count: threadCount }, { one: part`${{ count: threadCount }} thread`, other: part`${{ count: threadCount }} threads` })}`}
-    </span>
   );
 }
 

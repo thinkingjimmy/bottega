@@ -74,7 +74,7 @@ export function ComposerNoticeStrips({
     <div
       data-composer-notice-strips=""
       data-composer-notice-severity={noticeSeverity(ordered)}
-      className="overflow-hidden rounded-t-2xl"
+      className="overflow-hidden rounded-t-(--chat-composer-radius)"
     >
       {ordered.map((item) => (
         <div key={item.id} className={FADE_IN}>

@@ -38,12 +38,15 @@ export function ScrollToEndButton(props: {
         data-scroll-to-end="true"
         onPointerDown={(event) => event.preventDefault()}
         onClick={props.onScrollToEnd}
-        className="pointer-events-auto"
+        // bottega: Center the visible label and summary on the chevron, regardless of font leading.
+        className="pointer-events-auto sm:[&>span]:[text-box:trim-both_cap_alphabetic]"
         size="xs"
         variant="glass"
       >
         <ChevronDownIcon className="size-3.5" />
-        <T>Scroll to end</T>
+        <span>
+          <T>Scroll to end</T>
+        </span>
         {props.summary === null ? null : (
           <span className="text-muted-foreground">
             <span aria-hidden>· </span>

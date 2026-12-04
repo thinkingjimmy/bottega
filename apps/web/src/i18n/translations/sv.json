@@ -162,6 +162,7 @@
   "013b586a2034d312": "Starta om för att uppdatera",
   "014634359a640bbb": "Kasta inspelningen",
   "014ce9d78c4cf59d": "Ditt namn har behållits. Spara det som en ny vy eller avbryt.",
+  "014f348c5f38b427": "Importera",
   "014fa4b777e09303": "Väntar",
   "01717a8c21b9b8f8": [
     "Den här åtgärden pushar lokala commits på ”",
@@ -14615,6 +14616,7 @@
       }
     ]
   ],
+  "a32b27b74cfe0438": "Inga projekt hittades att importera.",
   "a32bedfa7112003e": "Valfri markering som visas i väljaren.",
   "a338ec1b5745c745": [["count"], " s"],
   "a33947f17a81a235": "Godkänn",

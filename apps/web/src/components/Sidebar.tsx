@@ -80,7 +80,9 @@ import {
   type OlderSettledScope,
 } from "@t3tools/client-runtime/state/threads";
 
-import { CheckIcon, ChevronDownIcon, FolderIcon, FolderPlusIcon, SettingsIcon } from "lucide-react";
+import { CheckIcon, FolderIcon, FolderPlusIcon, SettingsIcon } from "lucide-react";
+// bottega: The narrow disclosure arrow aligns its visible edge with other sidebar row icons.
+import { SidebarDisclosureIcon } from "~/bottega/sidebar/SidebarRowIcons";
 import {
   useEffect,
   useLayoutEffect,
@@ -347,8 +349,9 @@ const EMPTY_THREADS: readonly EnvironmentThreadShell[] = [];
 
 const SETTLED_TAIL_INITIAL_COUNT = 10;
 const SETTLED_TAIL_PAGE_COUNT = 25;
+// bottega: Reveal actions use the same icon-to-label gap as the navigation rows.
 const REVEAL_ROW_CLASS_NAME =
-  "flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground aria-disabled:cursor-default";
+  "flex h-9 w-full cursor-pointer items-center gap-(--sidebar-control-gap) rounded-md px-(--sidebar-row-content-inset) text-left text-sm text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground aria-disabled:cursor-default";
 const SETTLED_SHELF_EXPANDED_KEY = "t3code:sidebar:settled-expanded";
 const SNOOZED_SHELF_EXPANDED_KEY = "t3code:sidebar:snoozed-expanded";
 const WORKING_SHELF_EXPANDED_KEY = "t3code:sidebar:working-expanded";
@@ -3744,10 +3747,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                     }
                                     className={REVEAL_ROW_CLASS_NAME}
                                   >
-                                    <ChevronDownIcon
-                                      aria-hidden
-                                      className={cn("size-4 shrink-0", !showMore && "rotate-180")}
-                                    />
+                                    <SidebarDisclosureIcon expanded={!showMore} />
                                     {showMore
                                       ? gt`${plural({ count: folder.hiddenThreads.length }, { one: part`Show ${{ count: folder.hiddenThreads.length }} more`, other: part`Show ${{ count: folder.hiddenThreads.length }} more` })}`
                                       : gt`Show less`}
@@ -3885,7 +3885,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           className={REVEAL_ROW_CLASS_NAME}
                         >
                           {/* Plus means "add", so revealing more uses a chevron. */}
-                          <ChevronDownIcon aria-hidden className="size-4 shrink-0" />
+                          <SidebarDisclosureIcon />
                           {olderSettledShelf.loading
                             ? gt`Loading`
                             : olderSettledShelf.failed

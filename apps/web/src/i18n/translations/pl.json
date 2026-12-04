@@ -170,6 +170,7 @@
   "013b586a2034d312": "Zrestartuj, aby zaktualizować",
   "014634359a640bbb": "Odrzuć nagranie",
   "014ce9d78c4cf59d": "Twoja nazwa została zachowana. Zapisz ją jako nowy widok albo anuluj.",
+  "014f348c5f38b427": "Importuj",
   "014fa4b777e09303": "Oczekiwanie",
   "01717a8c21b9b8f8": [
     "Ta akcja wypchnie lokalne commity na \"",
@@ -15590,6 +15591,7 @@
       }
     ]
   ],
+  "a32b27b74cfe0438": "Nie znaleziono projektów do zaimportowania.",
   "a32bedfa7112003e": "Opcjonalny znacznik wyświetlany w selektorze.",
   "a338ec1b5745c745": [["count"], "s"],
   "a33947f17a81a235": "Zatwierdź",
