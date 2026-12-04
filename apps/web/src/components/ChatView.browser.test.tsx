@@ -1718,7 +1718,8 @@ it("picking /clear while editing a queued message does not arm a fresh session",
   await userEvent.click(editor);
   await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}");
   await insertText("/");
-  // bottega: Slash rows lead with the description and end with the command name.
+  // bottega: Bare `/` groups commands under categories; drill into Conversation to check /model and /clear.
+  await userEvent.click(page.getByRole("option", { name: /^Conversation\b/ }));
   await expect.element(page.getByRole("option", { name: /\/model\b/ })).toBeVisible();
 
   // The queued edit owns the composer, as on mobile, so /clear must not arm the next send.

@@ -73,8 +73,10 @@ export function composerCommandKeyHandler(input: {
   readonly setComposerHighlightedItemId: Dispatch<SetStateAction<string | null>>;
   readonly dismissComposerTrigger: (trigger: ComposerTrigger | null) => void;
   readonly nudgeComposerMenuHighlight: (key: "ArrowDown" | "ArrowUp") => void;
-  // bottega: Moves the open slash menu to another category; false when no slash menu is open.
-  readonly stepSlashCategory: (direction: 1 | -1) => boolean;
+  // bottega: Drill-down navigation for category rows; Enter and Tab confirm uniformly across triggers.
+  readonly drillComposerMenuCategory: () => boolean;
+  readonly stepBackComposerMenuCategory: () => boolean;
+  readonly hasComposerMenuEntries: () => boolean;
   readonly onSelectComposerItem: (item: ComposerCommandItem) => void;
   readonly resolveActiveComposerTrigger: () => { trigger: ComposerTrigger | null };
   readonly readComposerSnapshot: () => { value: string };
@@ -121,7 +123,9 @@ export function composerCommandKeyHandler(input: {
     setComposerHighlightedItemId,
     dismissComposerTrigger,
     nudgeComposerMenuHighlight,
-    stepSlashCategory,
+    drillComposerMenuCategory,
+    stepBackComposerMenuCategory,
+    hasComposerMenuEntries,
     onSelectComposerItem,
     resolveActiveComposerTrigger,
     readComposerSnapshot,
@@ -245,19 +249,6 @@ export function composerCommandKeyHandler(input: {
       sendShortcut,
       prompt: promptRef.current,
     });
-    // bottega: Tab and Shift+Tab move between slash menu categories; Enter confirms.
-    if (
-      key === "Tab" &&
-      submissionIntent === null &&
-      !isLiteralPendingAnswer &&
-      !event.altKey &&
-      !event.metaKey &&
-      !event.ctrlKey &&
-      !event.isComposing &&
-      stepSlashCategory(event.shiftKey ? -1 : 1)
-    ) {
-      return true;
-    }
     if (key === "Tab" && event.shiftKey && submissionIntent === null) {
       return applyListEdit(event, listOutdentForTab);
     }
@@ -270,27 +261,42 @@ export function composerCommandKeyHandler(input: {
         return true;
       }
       if (!menuIsActive) return false;
+      // bottega: Escape steps back out of a drilled category before dismissing the menu.
+      if (stepBackComposerMenuCategory()) return true;
       dismissComposerTrigger(trigger);
       return true;
     }
     if (
       menuIsActive &&
       !event.shiftKey &&
+      !event.altKey &&
+      !event.metaKey &&
+      !event.ctrlKey &&
       (submissionIntent === null || submissionIntent === "foreground")
     ) {
       const currentItems = composerMenuItemsRef.current;
       const selectedItem = activeComposerMenuItemRef.current ?? currentItems[0];
-      if (key === "ArrowDown" && currentItems.length > 0) {
+      if (key === "ArrowDown" && hasComposerMenuEntries()) {
         nudgeComposerMenuHighlight("ArrowDown");
         return true;
       }
-      if (key === "ArrowUp" && currentItems.length > 0) {
+      if (key === "ArrowUp" && hasComposerMenuEntries()) {
         nudgeComposerMenuHighlight("ArrowUp");
         return true;
       }
-      if ((key === "Enter" || key === "Tab") && selectedItem) {
-        onSelectComposerItem(selectedItem);
+      // bottega: ArrowRight drills into a highlighted category; ArrowLeft and empty-query Backspace step back.
+      if (key === "ArrowRight" && drillComposerMenuCategory()) {
         return true;
+      }
+      if ((key === "ArrowLeft" || key === "Backspace") && trigger.query === "") {
+        if (stepBackComposerMenuCategory()) return true;
+      }
+      if (key === "Enter" || key === "Tab") {
+        if (drillComposerMenuCategory()) return true;
+        if (selectedItem) {
+          onSelectComposerItem(selectedItem);
+          return true;
+        }
       }
     }
     const acceptedSuggestion = promptSuggestionToAccept(promptSuggestion, promptRef.current);

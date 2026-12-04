@@ -5,11 +5,13 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
-import type {
-  ComposerSlashActionItem,
-  ComposerSlashCategory,
-  ComposerSlashMenuView,
-} from "@t3tools/client-runtime/bottega/composer-slash-menu";
+import type { ComposerSlashActionItem } from "@t3tools/client-runtime/bottega/composer-slash-menu";
+// bottega: Unified dual-trigger drill-down menu types and alias helper.
+import {
+  isBtwSlashAliasQuery,
+  type ComposerTriggerCategoryId,
+  type ComposerTriggerMenuView,
+} from "@t3tools/client-runtime/bottega/composer-trigger-menu";
 import type { ComposerPathSearchTarget } from "@t3tools/client-runtime/state/threads";
 import {
   resolveProviderSkillSourceKind,
@@ -28,7 +30,6 @@ import {
 } from "@t3tools/contracts";
 import {
   BlocksIcon,
-  CornerDownLeftIcon,
   FolderIcon,
   MessagesSquareIcon,
   PackageIcon,
@@ -52,8 +53,8 @@ import { PierreEntryIcon } from "./PierreEntryIcon";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { ComposerBanner } from "./ComposerBanner";
 import { resolvePullRequestState } from "../pullRequest/pullRequestPresentation";
-// bottega: Browse slash commands by category while the editor owns selection.
-import { ComposerSlashMenu } from "~/bottega/composer/slashMenu/ComposerSlashMenu";
+// bottega: Drill-down trigger menu handles @, /, and silent $ browsing.
+import { ComposerTriggerMenu } from "~/bottega/composer/triggerMenu/ComposerTriggerMenu";
 import { Sheet, SheetPopup, SheetTitle } from "../ui/sheet";
 import { ComposerSkillIcon } from "~/bottega/skills/ComposerSkillMenu";
 
@@ -132,10 +133,12 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
   resolvedTheme: "light" | "dark";
   isLoading: boolean;
   triggerKind: ComposerTriggerKind | null;
-  slashMenu: ComposerSlashMenuView<ComposerCommandItem> | null;
-  onSelectSlashCategory: (category: ComposerSlashCategory) => void;
-  slashSheet: boolean;
-  onCloseSlashSheet: () => void;
+  triggerQuery: string;
+  triggerMenu: ComposerTriggerMenuView<ComposerCommandItem> | null;
+  onDrillCategory: (category: ComposerTriggerCategoryId) => void;
+  onStepBackCategory: () => void;
+  triggerSheet: boolean;
+  onCloseTriggerSheet: () => void;
   providerName: string | undefined;
   emptyStateText?: string;
   activeItemId: string | null;
@@ -157,12 +160,14 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
 
   const slashMenu = props.triggerKind === "slash-command";
   const listLabel = props.triggerKind ? m(LISTBOX_LABEL_BY_TRIGGER[props.triggerKind]) : undefined;
-  const renderItem = (item: ComposerCommandItem) => (
+  const renderItem = (item: ComposerCommandItem, options?: { readonly trailingMeta?: string }) => (
     <ComposerCommandMenuItem
       key={item.id}
       optionId={composerSuggestionOptionId(props.listId, item.id)}
       item={item}
       triggerKind={props.triggerKind}
+      triggerQuery={props.triggerQuery}
+      trailingMeta={options?.trailingMeta}
       resolvedTheme={props.resolvedTheme}
       isActive={props.activeItemId === item.id}
       onHighlight={props.onHighlightedItemChange}
@@ -180,12 +185,12 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
         );
       }}
     >
-      {/* bottega: A portrait phone browses a bare slash in a bottom sheet. */}
-      {props.slashMenu && props.slashSheet ? (
+      {/* bottega: A portrait phone browses a bare @ or / trigger in a bottom sheet. */}
+      {props.triggerMenu && props.triggerSheet ? (
         <Sheet
           open
           onOpenChange={(open) => {
-            if (!open) props.onCloseSlashSheet();
+            if (!open) props.onCloseTriggerSheet();
           }}
         >
           <SheetPopup
@@ -195,9 +200,7 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
             initialFocus={listRef}
             className="max-h-[75dvh]"
           >
-            <SheetTitle className="sr-only">
-              {m(LISTBOX_LABEL_BY_TRIGGER["slash-command"])}
-            </SheetTitle>
+            <SheetTitle className="sr-only">{listLabel}</SheetTitle>
             <div
               ref={listRef}
               tabIndex={-1}
@@ -207,13 +210,17 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
                 aria-hidden
                 className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-foreground/15"
               />
-              <ComposerSlashMenu
+              <ComposerTriggerMenu
                 listId={props.listId}
-                listLabel={m(LISTBOX_LABEL_BY_TRIGGER["slash-command"])}
-                view={props.slashMenu}
+                listLabel={listLabel ?? gt`Commands`}
+                query={props.triggerQuery}
+                view={props.triggerMenu}
                 providerName={props.providerName}
                 presentation="sheet"
-                onSelectCategory={props.onSelectSlashCategory}
+                activeEntryId={props.activeItemId}
+                onHighlight={props.onHighlightedItemChange}
+                onDrillCategory={props.onDrillCategory}
+                onStepBack={props.onStepBackCategory}
                 renderItem={renderItem}
               />
             </div>
@@ -225,19 +232,23 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
           detached
           className={cn(
             "@container/slash-menu flex min-h-0 w-full flex-col overflow-hidden rounded-2xl before:shadow-none! **:data-[slot=scroll-area-scrollbar]:data-[orientation=vertical]:my-2",
-            slashMenu &&
+            (slashMenu || props.triggerMenu !== null) &&
               "shadow-composer before:bg-(--chat-composer-attached-surface)! before:backdrop-filter-none! dark:shadow-composer-dark",
           )}
           data-composer-command-drawer="true"
         >
-          {props.slashMenu ? (
-            <ComposerSlashMenu
+          {props.triggerMenu ? (
+            <ComposerTriggerMenu
               listId={props.listId}
-              listLabel={m(LISTBOX_LABEL_BY_TRIGGER["slash-command"])}
-              view={props.slashMenu}
+              listLabel={listLabel ?? gt`Commands`}
+              query={props.triggerQuery}
+              view={props.triggerMenu}
               providerName={props.providerName}
               presentation="popover"
-              onSelectCategory={props.onSelectSlashCategory}
+              activeEntryId={props.activeItemId}
+              onHighlight={props.onHighlightedItemChange}
+              onDrillCategory={props.onDrillCategory}
+              onStepBack={props.onStepBackCategory}
               renderItem={renderItem}
             />
           ) : props.items.length > 0 ? (
@@ -247,7 +258,7 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
               className="min-h-0"
               scrollAreaClassName="max-h-72"
             >
-              <CommandGroup>{props.items.map(renderItem)}</CommandGroup>
+              <CommandGroup>{props.items.map((item) => renderItem(item))}</CommandGroup>
             </CommandList>
           ) : (
             <div className="px-5 py-3.5">
@@ -260,9 +271,9 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
                       : gt`Searching workspace files...`
                   : (props.emptyStateText ??
                     (props.triggerKind === "skill"
-                      ? gt`No skills found. Try / to browse provider commands.`
+                      ? gt`No skills found. Try @ to browse skills and references.`
                       : props.triggerKind === "path"
-                        ? gt`No matching files or folders.`
+                        ? gt`No matching files, threads, or skills.`
                         : gt`No matching command.`))}
               </p>
             </div>
@@ -277,11 +288,14 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
   optionId: string;
   item: ComposerCommandItem;
   triggerKind: ComposerTriggerKind | null;
+  triggerQuery: string;
+  trailingMeta?: string | undefined;
   resolvedTheme: "light" | "dark";
   isActive: boolean;
   onHighlight: (itemId: string | null) => void;
   onSelect: (item: ComposerCommandItem) => void;
 }) {
+  const gt = useGT();
   const m = useMessages();
   const skillSourceKind =
     props.item.type === "skill" ? resolveProviderSkillSourceKind(props.item.skill) : null;
@@ -291,6 +305,11 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
     props.item.type === "pull-request" ? resolvePullRequestState(props.item.pullRequest, m) : null;
   const descriptionRef = useRef<HTMLSpanElement>(null);
   const slashMenu = props.triggerKind === "slash-command";
+  const showBtwAlias =
+    slashMenu &&
+    props.item.type === "slash-command" &&
+    props.item.command === "side" &&
+    isBtwSlashAliasQuery(props.triggerQuery);
 
   const option = (
     <CommandItem
@@ -310,6 +329,9 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
       }}
     >
       {slashMenu ? <SlashItemIcon item={props.item} /> : null}
+      {!slashMenu && props.item.type === "skill" ? (
+        <PackageIcon aria-hidden="true" className={slashIconClass} />
+      ) : null}
       {props.item.type === "path" ? (
         <PierreEntryIcon
           pathValue={props.item.path}
@@ -345,24 +367,23 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
         />
       ) : null}
       {slashMenu ? (
-        // bottega: Slash rows lead with what the command does; the command name follows.
+        // bottega: Slash rows lead with what the command does; the command name follows without trailing Enter icons.
         <span className="flex min-w-0 flex-1 items-center gap-2.5">
           <span ref={descriptionRef} className="min-w-0 flex-1 truncate text-left text-sm">
             {props.item.description}
           </span>
+          {showBtwAlias ? (
+            <span className="shrink-0 text-muted-foreground text-xs">{gt`alias /btw`}</span>
+          ) : null}
           <span className="min-w-0 max-w-[45%] shrink-0 truncate font-mono text-secondary-label text-xs">
             {isSlashSkill
               ? `/skill:${formatProviderSkillDisplayName(isSlashSkill)}`
               : props.item.label}
           </span>
-          <CornerDownLeftIcon
-            aria-hidden
-            className={cn("size-3.5 shrink-0 text-secondary-label", !props.isActive && "invisible")}
-          />
         </span>
       ) : (
         <span className="flex min-w-0 flex-1 items-center gap-2">
-          <span className="min-w-0 max-w-[45%] shrink-0 truncate font-medium font-sans text-xs">
+          <span className="min-w-0 max-w-[45%] shrink-0 truncate font-medium font-sans text-sm">
             {props.item.label}
           </span>
           <span
@@ -371,7 +392,11 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
           >
             {props.item.description}
           </span>
-          {skillSourceKind ? (
+          {props.trailingMeta ? (
+            <span className="ms-auto shrink-0 text-muted-foreground text-xs">
+              {props.trailingMeta}
+            </span>
+          ) : skillSourceKind ? (
             <SkillSourceBadge
               kind={skillSourceKind}
               showSkillSuffix={props.triggerKind === "skill"}
