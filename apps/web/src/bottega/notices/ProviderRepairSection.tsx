@@ -63,6 +63,7 @@ export function ProviderRepairSection({
     <>
       {provider.driver === "codex" && onUseBuiltIn ? (
         <SettingsRow
+          compact
           title={gt`Use Bottega’s built-in Codex`}
           description={gt`You only need to sign in with ChatGPT. This CLI doesn’t need fixing.`}
           control={<ChatGptConnectionButton size="sm" disabled={readOnly} onClick={onUseBuiltIn} />}
@@ -89,6 +90,7 @@ export function ProviderRepairSection({
       ) : (
         // No installer Bottega knows: the fix happens outside Bottega, so Check again is the action.
         <SettingsRow
+          compact
           title={gt`Repair CLI`}
           description={gt`Reinstall it the way you installed it, or set Binary path below. Then check again.`}
           control={
