@@ -11814,6 +11814,7 @@
   "f2c2d92538d121a6": "Fehlgeschlagen",
   "9a8534c8e2ca9b28": "Limitiert",
   "52faf41995975ee3": "Fertig",
+  "3b5b5a99c61ce092": "Aufgeweckt",
   "768276567a03861e": "Erledigen",
   "52bae2226f9ab016": "Löschen",
   "b4ed06cfd051c3f4": "Thread wecken",
@@ -11895,7 +11896,6 @@
   "b24786c2d168ef2b": "Öffnet den Thread. Nach links wischen für Erledigen und Zurückstellen.",
   "b457763e63509c34": ["Wählen, wann ", ["title"], " zurückgestellt wird"],
   "898d04352debc06e": "Öffnet den Thread",
-  "3b5b5a99c61ce092": "Aufgeweckt",
   "a94f4f487f873c7c": "Entwurf",
   "79e1c2414afe8ab5": "Wird bei Verbindung gesendet",
   "b0ee53f27b5d15c8": ["Neuer Thread auf ", ["branch"]],
@@ -12315,7 +12315,16 @@
   "30337227be32fc13": "Gecachte Eingabe",
   "5867d500a13a9f32": [["share"], " der beobachteten Eingabe"],
   "75c9bfc379dc7215": "Nicht gecachte Eingabe",
-  "346bfa9458cdec0d": [["tokens"], " Cache-Schreibvorgänge"],
+  "0bc681fd24f62161": [
+    [
+      "n",
+      "plural",
+      {
+        "one": [["tokens"], " Token in den Cache geschrieben"],
+        "other": [["tokens"], " Tokens in den Cache geschrieben"]
+      }
+    ]
+  ],
   "4d2f2a8680252882": "Ausgabe",
   "d86785f65e61d31d": ["inkl. ", ["tokens"], " Reasoning"],
   "1b5bc8f1067541c6": "Ohne Preis",
