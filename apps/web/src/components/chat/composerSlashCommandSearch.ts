@@ -52,19 +52,25 @@ function scoreSlashCommandItem(item: SlashSearchItem, query: string): number | n
     return "skill".startsWith(query) ? Number.MAX_SAFE_INTEGER : null;
   }
 
-  const primaryValue = (
-    item.type === "provider-slash-command" ? item.command.name : item.command
-  ).toLowerCase();
+  const primaryValue =
+    item.type === "slash-command"
+      ? item.command.toLowerCase()
+      : item.command.name.normalize("NFC").toLowerCase();
+  const commandQuery = query.normalize("NFC");
   // bottega: Typing `/btw` matches `/side` without duplicating a row in the menu.
-  if (item.type === "slash-command" && item.command === "side" && isBtwSlashAliasQuery(query)) {
+  if (
+    item.type === "slash-command" &&
+    item.command === "side" &&
+    isBtwSlashAliasQuery(commandQuery)
+  ) {
     return 1;
   }
-  const description = item.description.toLowerCase();
+  const description = item.description.normalize("NFC").toLowerCase();
 
   const scores = [
     scoreQueryMatch({
       value: primaryValue,
-      query,
+      query: commandQuery,
       exactBase: 0,
       prefixBase: 2,
       boundaryBase: 4,
@@ -74,7 +80,7 @@ function scoreSlashCommandItem(item: SlashSearchItem, query: string): number | n
     }),
     scoreQueryMatch({
       value: description,
-      query,
+      query: commandQuery,
       exactBase: 20,
       prefixBase: 22,
       boundaryBase: 24,
