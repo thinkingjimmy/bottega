@@ -31,9 +31,11 @@ import {
   useEnvironmentSessionState,
 } from "~/state/session";
 import { incomingDevices } from "./accessState";
+import { useLinkedSharingAccount } from "./useLinkedSharingAccount";
 
 export function useSharingAccess(environmentId: EnvironmentId | null, remote: boolean) {
   const gt = useGT();
+  const account = useLinkedSharingAccount(environmentId);
   const m = useMessages();
   const environment = useEnvironment(environmentId);
   const primaryId = usePrimaryEnvironmentId();
@@ -98,6 +100,7 @@ export function useSharingAccess(environmentId: EnvironmentId | null, remote: bo
   }
 
   return {
+    account,
     environmentId,
     environment,
     configuration,
