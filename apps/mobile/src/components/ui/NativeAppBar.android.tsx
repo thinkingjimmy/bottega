@@ -17,12 +17,10 @@ export function NativeAppBar(props: {
   const { colors } = useControlTheme();
   const layout = useToolbarLayout();
   return (
-    // The bar's height is fixed, so React Native lays out the screen below it from the first frame
-    // instead of at zero height until Compose has measured and reported the bar.
+    // bottega: Give React Native the bar's full height before Compose reports its first measurement.
     <NativeThemeHost style={{ width: "100%", height: layout.height }}>
       <TopAppBar
         windowInsets={{}}
-        // Every header shares the list toolbar's height, so titles line up across panes.
         modifiers={[fillMaxWidth(), height(layout.height)]}
         colors={{
           containerColor: props.transparent ? "transparent" : colors["--color-header"],

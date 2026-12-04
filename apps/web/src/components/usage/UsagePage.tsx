@@ -508,9 +508,10 @@ export function UsagePage() {
     <SettingsPageContainer width="expanded" className="gap-6">
       {/* bottega: The report shares the same content edge as the page heading. */}
       <div className="@container/usage flex min-w-0 flex-col gap-6">
-        {toolbar}
+        {/* bottega: While agents wait for usage access, the filters sit inside the question card. */}
+        {accessPrompts.length > 0 ? null : toolbar}
         {accessPrompts.length > 0 ? (
-          <UsageAccessQuestion prompts={accessPrompts} />
+          <UsageAccessQuestion prompts={accessPrompts} toolbar={toolbar} />
         ) : selectedEnvironments.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             {environments.length === 0

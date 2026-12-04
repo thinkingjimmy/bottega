@@ -1,0 +1,188 @@
+/**
+ * [INPUT]: Viewport size, safe area, foldable hinge geometry, and onboarding input values.
+ * [OUTPUT]: Pure Scheme B layout resolver, device sorter, and auth/verification helpers.
+ * [POS]: Logic module backing the redesigned mobile onboarding screens and their unit tests.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import type { VerticalHinge } from "../../../lib/layout";
+import type { NativeLayoutMetrics } from "../../../lib/reserved-regions";
+
+const WIDE_MIN_WIDTH = 720;
+const WIDE_MIN_HEIGHT = 480;
+const MIN_SPLIT_PANE_WIDTH = 300;
+const WELCOME_LEFT_FRACTION = 0.43;
+const WELCOME_LEFT_MIN_WIDTH = 360;
+const WELCOME_LEFT_MAX_WIDTH = 464;
+export const CENTERED_SUBPAGE_MAX_WIDTH = 400;
+export const OTP_CODE_LENGTH = 6;
+
+export type OnboardingLayoutMode =
+  | "portrait-welcome"
+  | "portrait-subpage"
+  | "welcome-split"
+  | "centered-sky";
+
+export interface OnboardingLayout {
+  readonly mode: OnboardingLayoutMode;
+  readonly isWide: boolean;
+  readonly isFoldable: boolean;
+  readonly leftColumnWidth: number | null;
+  readonly hingeGap: number;
+  readonly contentMaxWidth: number | null;
+}
+
+function resolveVerticalHinge(input: {
+  readonly width: number;
+  readonly height: number;
+  readonly safeAreaLeft: number;
+  readonly safeAreaRight: number;
+  readonly androidHinge: VerticalHinge | null;
+  readonly nativeMetrics: NativeLayoutMetrics | null;
+}): VerticalHinge | null {
+  const candidate =
+    input.androidHinge ??
+    (() => {
+      const division = input.nativeMetrics?.reservedRegions.find(
+        (region) => region.kind === "division" && region.height >= input.height / 2,
+      );
+      return division ? { x: division.x, width: division.width } : null;
+    })();
+  if (!candidate) return null;
+  const leftWidth = candidate.x - input.safeAreaLeft;
+  const rightWidth = input.width - candidate.x - candidate.width - input.safeAreaRight;
+  if (leftWidth < MIN_SPLIT_PANE_WIDTH || rightWidth < MIN_SPLIT_PANE_WIDTH) return null;
+  return candidate;
+}
+
+/**
+ * Scheme B responsive geometry:
+ * - Portrait: pure sky welcome (bottom-anchored) and left-aligned subpages.
+ * - Foldable / iPad Welcome: left vertically-centered actions clear of the hinge + right PC preview.
+ * - Foldable / iPad Subpages: top-left Back + symmetrically centered content over pure sky.
+ */
+export function deriveOnboardingLayout(input: {
+  readonly width: number;
+  readonly height: number;
+  readonly safeAreaLeft?: number;
+  readonly safeAreaRight?: number;
+  readonly androidHinge?: VerticalHinge | null;
+  readonly nativeMetrics?: NativeLayoutMetrics | null;
+  readonly isWelcome: boolean;
+}): OnboardingLayout {
+  const safeAreaLeft = input.safeAreaLeft ?? input.nativeMetrics?.safeArea.left ?? 0;
+  const safeAreaRight = input.safeAreaRight ?? input.nativeMetrics?.safeArea.right ?? 0;
+  const usableWidth = Math.max(0, input.width - safeAreaLeft - safeAreaRight);
+  const hinge = resolveVerticalHinge({
+    width: input.width,
+    height: input.height,
+    safeAreaLeft,
+    safeAreaRight,
+    androidHinge: input.androidHinge ?? null,
+    nativeMetrics: input.nativeMetrics ?? null,
+  });
+  const isRegularNative =
+    input.nativeMetrics?.horizontalSizeClass === "regular" &&
+    usableWidth >= MIN_SPLIT_PANE_WIDTH * 2 &&
+    input.height >= 400;
+  const isWide =
+    hinge !== null ||
+    isRegularNative ||
+    (input.width >= WIDE_MIN_WIDTH && input.height >= WIDE_MIN_HEIGHT);
+
+  if (!isWide) {
+    return {
+      mode: input.isWelcome ? "portrait-welcome" : "portrait-subpage",
+      isWide: false,
+      isFoldable: false,
+      leftColumnWidth: null,
+      hingeGap: 0,
+      contentMaxWidth: null,
+    };
+  }
+
+  if (input.isWelcome) {
+    const leftColumnWidth = hinge
+      ? Math.max(MIN_SPLIT_PANE_WIDTH, Math.round(hinge.x - safeAreaLeft))
+      : Math.round(
+          Math.min(
+            WELCOME_LEFT_MAX_WIDTH,
+            Math.max(WELCOME_LEFT_MIN_WIDTH, usableWidth * WELCOME_LEFT_FRACTION),
+          ),
+        );
+    return {
+      mode: "welcome-split",
+      isWide: true,
+      isFoldable: hinge !== null || input.nativeMetrics?.hasHinge === true,
+      leftColumnWidth,
+      hingeGap: hinge ? Math.max(0, Math.round(hinge.width)) : 0,
+      contentMaxWidth: null,
+    };
+  }
+
+  return {
+    mode: "centered-sky",
+    isWide: true,
+    isFoldable: hinge !== null || input.nativeMetrics?.hasHinge === true,
+    leftColumnWidth: null,
+    hingeGap: 0,
+    contentMaxWidth: CENTERED_SUBPAGE_MAX_WIDTH,
+  };
+}
+
+export function sortOnboardingCloudEnvironments<T extends { readonly available: boolean }>(
+  items: ReadonlyArray<T>,
+): ReadonlyArray<T> {
+  const online: T[] = [];
+  const offline: T[] = [];
+  for (const item of items) {
+    if (item.available) online.push(item);
+    else offline.push(item);
+  }
+  return [...online, ...offline];
+}
+
+export function normalizeOtpCode(raw: string): string {
+  return raw.replace(/\D/g, "").slice(0, OTP_CODE_LENGTH);
+}
+
+export function isLikelyEmailAddress(raw: string): boolean {
+  const trimmed = raw.trim();
+  const at = trimmed.indexOf("@");
+  if (at <= 0 || at !== trimmed.lastIndexOf("@")) return false;
+  const domain = trimmed.slice(at + 1);
+  return domain.includes(".") && !domain.startsWith(".") && !domain.endsWith(".");
+}
+
+export interface VerificationCodeCell {
+  readonly id: string;
+  readonly character: string;
+}
+
+export interface VerificationCodeGroup {
+  readonly id: string;
+  readonly cells: ReadonlyArray<VerificationCodeCell>;
+}
+
+export function splitVerificationCodeGroups(code: string): ReadonlyArray<VerificationCodeGroup> {
+  const parts = code
+    .trim()
+    .split(/[\s-]+/)
+    .filter((part) => part.length > 0);
+  if (parts.length === 0) return [];
+  const rawGroups =
+    parts.length > 1
+      ? parts
+      : parts[0]!.length === 8
+        ? [parts[0]!.slice(0, 4), parts[0]!.slice(4)]
+        : parts[0]!.length === 6
+          ? [parts[0]!.slice(0, 3), parts[0]!.slice(3)]
+          : parts;
+  return rawGroups.map((group, groupIndex) => ({
+    id: `group-${groupIndex}`,
+    cells: Array.from(group, (character, cellIndex) => ({
+      id: `slot-${groupIndex}-${cellIndex}`,
+      character,
+    })),
+  }));
+}

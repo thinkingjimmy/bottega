@@ -154,6 +154,49 @@ describe("deriveComposerUsageRingState", () => {
     expect(state?.usage?.kind).toBe("unavailable");
   });
 
+  it("asks for usage access instead of hiding the limits the agent cannot read yet", () => {
+    const needsAccess: ServerProviderUsageLimits = {
+      checkedAt,
+      windows: [],
+      needsUsageAccess: true,
+    };
+    const withContext = deriveComposerUsageRingState({
+      providerInstanceId: instanceId,
+      model: "claude-opus-4-5",
+      providers: [makeProvider(needsAccess)],
+      sources: [],
+      contextWindow: makeContext(40_000, 200_000),
+      now,
+    });
+    expect(withContext?.usage).toEqual({ kind: "access" });
+    expect(withContext?.needsUsageAccess).toBe(true);
+    expect(withContext?.verdict).toEqual({ kind: "usage-access", tone: null });
+    expect(withContext?.ring.driver).toBe("context");
+
+    // A new thread with no context yet still shows the ring so the request can be answered.
+    const withoutContext = deriveComposerUsageRingState({
+      providerInstanceId: instanceId,
+      model: "claude-opus-4-5",
+      providers: [makeProvider(needsAccess)],
+      sources: [],
+      contextWindow: null,
+      now,
+    });
+    expect(withoutContext?.needsUsageAccess).toBe(true);
+    expect(withoutContext?.ring.fillPercent).toBe(0);
+
+    // A warning still outranks the request.
+    const warning = deriveComposerUsageRingState({
+      providerInstanceId: instanceId,
+      model: "claude-opus-4-5",
+      providers: [makeProvider(needsAccess)],
+      sources: [],
+      contextWindow: makeContext(150_000, 200_000),
+      now,
+    });
+    expect(warning?.verdict.kind).toBe("warning-context");
+  });
+
   it("renders usage-only state on a new draft thread before any context tokens exist", () => {
     const state = deriveComposerUsageRingState({
       providerInstanceId: instanceId,
