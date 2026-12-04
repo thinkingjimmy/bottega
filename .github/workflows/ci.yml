@@ -122,6 +122,8 @@ jobs:
           echo "$result" | tee -a "$GITHUB_OUTPUT"
 
   checks:
+    needs: changes
+    if: always() && !cancelled()
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 10
     steps:
@@ -148,13 +150,19 @@ jobs:
         run: pnpm run lint
       - timeout-minutes: 3
         run: pnpm run i18n:check
-      # bottega: Other events run this test in the Web browser shards.
+      # bottega: Run the privacy check directly whenever the Web browser shards will not run.
       - name: Setup Chromium for the privacy check
-        if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+        if: >-
+          (github.event_name == 'push' && github.ref != 'refs/heads/main') ||
+          needs.changes.outputs.docs_only == 'true' ||
+          needs.changes.outputs.test_web != 'true'
         timeout-minutes: 4
         uses: ./.github/actions/setup-chromium
       - name: Check Web client privacy
-        if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+        if: >-
+          (github.event_name == 'push' && github.ref != 'refs/heads/main') ||
+          needs.changes.outputs.docs_only == 'true' ||
+          needs.changes.outputs.test_web != 'true'
         timeout-minutes: 3
         run: pnpm --dir apps/web exec vp test run --project browser src/bottega/privacy.browser.test.tsx
 
