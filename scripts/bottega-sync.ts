@@ -19,6 +19,7 @@ import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
 import { rebrandText } from "./bottega-rebrand.ts";
+import { sortCatalogs } from "./i18n-catalog.ts";
 import {
   ledgerCounts,
   ledgerFile,
@@ -515,7 +516,8 @@ function catalog(shas: ReadonlyArray<string>) {
       if (Object.keys(added).length === 0) continue;
       keys += Object.keys(added).length;
       files += 1;
-      // The new entries go to the end of the text, so the lines that the formatter wrote do not change.
+      // The entries are appended at the end of the text and `sortCatalogs` then sorts the catalog by
+      // entry, so the lines that the formatter wrote do not change.
       const entries = JSON.stringify(added, null, 2).slice(2, -2);
       const body = text.trimEnd().slice(0, -1).trimEnd();
       NodeFS.writeFileSync(file, `${body}${body.endsWith("{") ? "" : ","}\n${entries}\n}\n`);
@@ -523,6 +525,7 @@ function catalog(shas: ReadonlyArray<string>) {
     console.log(`${short(sha)}: added ${keys} keys in ${files} catalogs.`);
   }
   rekeyCatalogs();
+  sortCatalogs(root);
 }
 
 // A key is the hash of the English text, so an entry whose text got a Bottega name sits under a

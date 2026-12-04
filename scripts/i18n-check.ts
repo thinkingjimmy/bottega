@@ -5,6 +5,9 @@
 import * as NodeChildProcess from "node:child_process";
 import * as NodePath from "node:path";
 
+// bottega: The check also fails on an unsorted catalog.
+import { unsortedCatalogs } from "./i18n-catalog.ts";
+
 const APPS = ["apps/web", "apps/mobile", "apps/desktop"];
 const root = NodePath.resolve(import.meta.dirname, "..");
 let failed = false;
@@ -20,6 +23,12 @@ for (const app of APPS) {
     failed = true;
     console.error(`${app}: catalogs are out of date\n${gt.stdout}${gt.stderr}`);
   }
+}
+
+// bottega: Sorted keys keep two branches from changing the same catalog lines.
+for (const file of unsortedCatalogs(root)) {
+  failed = true;
+  console.error(`${file}: keys are not sorted`);
 }
 
 if (failed) {
