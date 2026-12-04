@@ -988,6 +988,7 @@
   "0bb229440fb631b5": "Ny uppgift",
   "0bb31efa69b62247": "Visa miljö",
   "0bb9f236205a2fd7": ["Kunde inte hämta miljöns länkbevis: ", ["detail"]],
+  "0bc98b9d13adf5ff": "Du kan ändra detta senare under Agentleverantörer.",
   "0bd010593ad7eac7": "Välj en modell",
   "0bd1b8f50cb4b363": "Stjärnmärk på GitHub",
   "0be6b2546df12f66": "Stoppa",
@@ -1273,6 +1274,7 @@
   "0f9749e966e8230f": "Oförändrad",
   "0f9de8001f153304": "Automatisk (blandad)",
   "0f9ee33c83dbc5da": "Styr nu",
+  "0fa351ca6075b871": ["Räkna användning för ", ["agent"]],
   "0faf99576edf98ea": "Lägg till en textgenerator",
   "0fcc836b691057f8": [
     [
@@ -5294,6 +5296,16 @@
   ],
   "3c6d1caef66f3135": "Fjärr",
   "3c7763243445b28d": "Stoppa server",
+  "3c78f8841b6516ba": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " ny agent räknas inte"],
+        "other": [["count"], " nya agenter räknas inte"]
+      }
+    ]
+  ],
   "3c857a9759c68dc6": "Genererar om…",
   "3c8915c9260b5385": "Text i verktygsfältets kontroll",
   "3c8d7447f0ca2b4e": ["Nyans för ", ["label"]],
@@ -10875,6 +10887,7 @@
   "77a5a402f217da4b": "Behörigheter",
   "77aaf74150206a69": "Kunde inte läsa svaret från Office-visaren.",
   "77af5578e04f5d57": "Musklick i inspelning",
+  "77b272969ad5d1f1": "Slå på alla",
   "77b5f98f1f9a4ca7": "Nästa",
   "77b6d6c4da179db9": "Intervall för Git fetch i sekunder",
   "77b6eadd6d957a32": "Partiell diffförhandsvisning",
@@ -10993,6 +11006,7 @@
   "78f1a93496fc08c7": "Inställningen gäller hela miljön och kan inte åsidosättas av ett projekt.",
   "78f24f0bffc911e5": [["organization"], " begränsar trådar till Övervakat."],
   "78f6d1e1dbb5b986": "Emoji",
+  "78fceaa32d1160c9": "Ignorera",
   "79088ee5bdc1853e": "Det gick inte att godkänna kommandot",
   "790951b4fc82052f": "Testa modell",
   "790f22fda326432d": "Länken fungerar en gång och går ut om 24 timmar.",
@@ -11613,6 +11627,7 @@
   "7e2cba596d81ca14": "Den överordnade tråden togs bort",
   "7e36fa960692e061": "Redigera Simlock-värd",
   "7e3fe38a53ce718a": ["Ange hela minuter från 1 till ", ["max"], ", eller lämna tomt."],
+  "7e45e6b6841bb0b1": "Slå på för att räkna användningen",
   "7e478f4c3717ea92": ["För många kopior av ”", ["label"], "”."],
   "7e4d1ce9725c2327": "Spåra ett repo eller en mapp var som helst på projektets dator.",
   "7e4e0b984dd8e00d": "beta tabb autokomplettering förutsäg nästa meddelande claude codex spöktext",
@@ -16712,6 +16727,7 @@
   "b9142ec18aebf60f": [["label"], " misslyckades: ", ["detail"]],
   "b9180a40ba90af63": "Cookies importerades, men den nya profilen kunde inte sparas. Försök igen.",
   "b91973365a9c9ca2": "Stäng verktyg",
+  "b9257da65ef7153a": [["count"], " till: ", ["names"]],
   "b92ed6e2a1ff7185": "Worktree",
   "b92f8d767141ea49": "Automatisk merge inaktiverad",
   "b93a0fc300745519": "Det gick inte att synkronisera meddelanden",
@@ -21568,6 +21584,7 @@
   "ee21fef822c4f18b": "Visningsnamn",
   "ee22957b5fbb641a": "Den här anslutningen kan inte söka i värdens filer.",
   "ee29435a561b86a5": "Inte schemalagd",
+  "ee2ea29c03916f58": "Agenter som inte räknas än",
   "ee305820609daa52": [
     "Skapa ",
     [

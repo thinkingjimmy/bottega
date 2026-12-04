@@ -1000,6 +1000,7 @@
     "Verknüpfungsnachweis der Umgebung konnte nicht abgerufen werden: ",
     ["detail"]
   ],
+  "0bc98b9d13adf5ff": "Du kannst das später unter Agent-Anbieter ändern.",
   "0bd010593ad7eac7": "Modell wählen",
   "0bd1b8f50cb4b363": "Stern auf GitHub",
   "0be6b2546df12f66": "Stoppen",
@@ -1285,6 +1286,7 @@
   "0f9749e966e8230f": "Unverändert",
   "0f9de8001f153304": "Automatisch (gemischt)",
   "0f9ee33c83dbc5da": "Jetzt lenken",
+  "0fa351ca6075b871": ["Nutzung von ", ["agent"], " zählen"],
   "0faf99576edf98ea": "Textgenerator hinzufügen",
   "0fcc836b691057f8": [
     [
@@ -5307,6 +5309,16 @@
   ],
   "3c6d1caef66f3135": "Remote",
   "3c7763243445b28d": "Server stoppen",
+  "3c78f8841b6516ba": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " neuer Agent nicht gezählt"],
+        "other": [["count"], " neue Agenten nicht gezählt"]
+      }
+    ]
+  ],
   "3c857a9759c68dc6": "Wird neu erzeugt…",
   "3c8915c9260b5385": "Text der Bedienelemente der Werkzeugleiste",
   "3c8d7447f0ca2b4e": ["Farbton von ", ["label"]],
@@ -10957,6 +10969,7 @@
   "77a5a402f217da4b": "Berechtigungen",
   "77aaf74150206a69": "Die Antwort des Office-Betrachters konnte nicht gelesen werden.",
   "77af5578e04f5d57": "Mausklicks aufnehmen",
+  "77b272969ad5d1f1": "Alle einschalten",
   "77b5f98f1f9a4ca7": "Weiter",
   "77b6d6c4da179db9": "Git-Fetch-Intervall in Sekunden",
   "77b6eadd6d957a32": "Teilweise Diff-Vorschau",
@@ -11075,6 +11088,7 @@
   "78f1a93496fc08c7": "Diese Einstellung gilt umgebungsweit und kann nicht von einem Projekt überschrieben werden.",
   "78f24f0bffc911e5": [["organization"], " beschränkt Threads auf „Beaufsichtigt“."],
   "78f6d1e1dbb5b986": "Emoji",
+  "78fceaa32d1160c9": "Ignorieren",
   "79088ee5bdc1853e": "Der Befehl konnte nicht genehmigt werden",
   "790951b4fc82052f": "Modell testen",
   "790f22fda326432d": "Der Link funktioniert einmal und läuft in 24 Stunden ab.",
@@ -11692,6 +11706,7 @@
   "7e2cba596d81ca14": "Der übergeordnete Thread wurde gelöscht",
   "7e36fa960692e061": "Simlock-Host bearbeiten",
   "7e3fe38a53ce718a": ["Gib ganze Minuten von 1 bis ", ["max"], " ein oder lass das Feld leer."],
+  "7e45e6b6841bb0b1": "Einschalten, um die Nutzung zu zählen",
   "7e478f4c3717ea92": ["Zu viele Kopien von „", ["label"], "“."],
   "7e4d1ce9725c2327": "Verfolge ein Repository oder einen Ordner an beliebiger Stelle auf dem Rechner dieses Projekts.",
   "7e4e0b984dd8e00d": "beta tab autovervollständigung nächste nachricht vorhersagen claude codex ghost text",
@@ -16842,6 +16857,7 @@
   "b9142ec18aebf60f": [["label"], " fehlgeschlagen: ", ["detail"]],
   "b9180a40ba90af63": "Die Cookies wurden importiert, aber das neue Profil konnte nicht gespeichert werden. Versuche es erneut.",
   "b91973365a9c9ca2": "Tools schließen",
+  "b9257da65ef7153a": [["count"], " weitere: ", ["names"]],
   "b92ed6e2a1ff7185": "Worktree",
   "b92f8d767141ea49": "Auto-Merge deaktiviert",
   "b93a0fc300745519": "Nachrichten konnten nicht synchronisiert werden",
@@ -21744,6 +21760,7 @@
   "ee21fef822c4f18b": "Anzeigename",
   "ee22957b5fbb641a": "Diese Verbindung kann keine Host-Dateien durchsuchen.",
   "ee29435a561b86a5": "Nicht geplant",
+  "ee2ea29c03916f58": "Noch nicht gezählte Agenten",
   "ee305820609daa52": [
     [
       "term",

@@ -1052,6 +1052,7 @@
   "0bb229440fb631b5": "Nowe zadanie",
   "0bb31efa69b62247": "Wyświetlanie środowiska",
   "0bb9f236205a2fd7": ["Nie udało się uzyskać dowodu linku środowiska: ", ["detail"]],
+  "0bc98b9d13adf5ff": "Możesz to później zmienić w Dostawcach agentów.",
   "0bd010593ad7eac7": "Wybierz model",
   "0bd1b8f50cb4b363": "Daj gwiazdkę na GitHubie",
   "0be6b2546df12f66": "Zatrzymaj",
@@ -1353,6 +1354,7 @@
   "0f9749e966e8230f": "Bez zmian",
   "0f9de8001f153304": "Automatycznie (mieszane)",
   "0f9ee33c83dbc5da": "Steer now",
+  "0fa351ca6075b871": ["Licz użycie ", ["agent"]],
   "0faf99576edf98ea": "Dodaj generator tekstu",
   "0fcc836b691057f8": [
     [
@@ -5584,6 +5586,18 @@
   ],
   "3c6d1caef66f3135": "Remote",
   "3c7763243445b28d": "Zatrzymaj serwer",
+  "3c78f8841b6516ba": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " nowi agenci nieliczeni"],
+        "many": [["count"], " nowych agentów nieliczonych"],
+        "one": [["count"], " nowy agent nieliczony"],
+        "other": [["count"], " nowego agenta nieliczonego"]
+      }
+    ]
+  ],
   "3c857a9759c68dc6": "Ponowne generowanie…",
   "3c8915c9260b5385": "Tekst kontrolki paska narzędzi",
   "3c8d7447f0ca2b4e": ["Odcień ", ["label"]],
@@ -11602,6 +11616,7 @@
   "77a5a402f217da4b": "Uprawnienia",
   "77aaf74150206a69": "Nie udało się odczytać odpowiedzi przeglądarki Office.",
   "77af5578e04f5d57": "Nagrywanie naciśnięć myszy",
+  "77b272969ad5d1f1": "Włącz wszystkie",
   "77b5f98f1f9a4ca7": "Dalej",
   "77b6d6c4da179db9": "Interwał pobierania Gita w sekundach",
   "77b6eadd6d957a32": "Częściowy podgląd różnic",
@@ -11728,6 +11743,7 @@
   "78f1a93496fc08c7": "To ustawienie dotyczy całego środowiska i nie może być nadpisane przez projekt.",
   "78f24f0bffc911e5": [["organization"], " ogranicza wątki do trybu Nadzorowany."],
   "78f6d1e1dbb5b986": "Emoji",
+  "78fceaa32d1160c9": "Ignoruj",
   "79088ee5bdc1853e": "Nie udało się zatwierdzić polecenia",
   "790951b4fc82052f": "Przetestuj model",
   "790f22fda326432d": "Link działa jednorazowo i wygasa po 24 godzinach.",
@@ -12392,6 +12408,7 @@
   "7e2cba596d81ca14": "Wątek nadrzędny został usunięty",
   "7e36fa960692e061": "Edytuj hosta Simlock",
   "7e3fe38a53ce718a": ["Podaj pełne minuty od 1 do ", ["max"], " albo zostaw puste."],
+  "7e45e6b6841bb0b1": "Włącz, aby liczyć jego użycie",
   "7e478f4c3717ea92": ["Zbyt wiele kopii „", ["label"], "”."],
   "7e4d1ce9725c2327": "Śledź repozytorium lub folder w dowolnym miejscu na komputerze tego projektu.",
   "7e4e0b984dd8e00d": "beta tab autouzupełnianie przewiduj następną wiadomość claude codex tekst widmo",
@@ -17887,6 +17904,7 @@
   "b9142ec18aebf60f": [["label"], ": niepowodzenie: ", ["detail"]],
   "b9180a40ba90af63": "Pliki cookie zaimportowano, ale nie udało się zapisać nowego profilu. Spróbuj ponownie.",
   "b91973365a9c9ca2": "Zamknij narzędzia",
+  "b9257da65ef7153a": ["Jeszcze ", ["count"], ": ", ["names"]],
   "b92ed6e2a1ff7185": "Katalog roboczy",
   "b92f8d767141ea49": "Wyłączono automatyczne scalanie",
   "b93a0fc300745519": "Nie udało się zsynchronizować wiadomości",
@@ -23138,6 +23156,7 @@
   "ee21fef822c4f18b": "Nazwa wyświetlana",
   "ee22957b5fbb641a": "To połączenie nie może przeszukiwać plików hosta.",
   "ee29435a561b86a5": "Nie zaplanowano",
+  "ee2ea29c03916f58": "Agenci jeszcze nieliczeni",
   "ee305820609daa52": [
     "Utwórz ",
     [

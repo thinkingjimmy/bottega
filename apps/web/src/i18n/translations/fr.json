@@ -1011,6 +1011,7 @@
     "Impossible d’obtenir la preuve d’association de l’environnement : ",
     ["detail"]
   ],
+  "0bc98b9d13adf5ff": "Vous pourrez le modifier plus tard dans Fournisseurs d’agents.",
   "0bd010593ad7eac7": "Choisir un modèle",
   "0bd1b8f50cb4b363": "Mettre une étoile sur GitHub",
   "0be6b2546df12f66": "Arrêter",
@@ -1300,6 +1301,7 @@
   "0f9749e966e8230f": "Inchangé",
   "0f9de8001f153304": "Automatique (mixte)",
   "0f9ee33c83dbc5da": "Réorienter maintenant",
+  "0fa351ca6075b871": ["Compter l’utilisation de ", ["agent"]],
   "0faf99576edf98ea": "Ajouter un générateur de texte",
   "0fcc836b691057f8": [
     [
@@ -5337,6 +5339,16 @@
   ],
   "3c6d1caef66f3135": "Distant",
   "3c7763243445b28d": "Arrêter le serveur",
+  "3c78f8841b6516ba": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " nouvel agent non compté"],
+        "other": [["count"], " nouveaux agents non comptés"]
+      }
+    ]
+  ],
   "3c857a9759c68dc6": "Régénération…",
   "3c8915c9260b5385": "Texte des contrôles de la barre d’outils",
   "3c8d7447f0ca2b4e": ["Teinte de ", ["label"]],
@@ -10986,6 +10998,7 @@
   "77a5a402f217da4b": "Autorisations",
   "77aaf74150206a69": "Impossible de lire la réponse de la visionneuse Office.",
   "77af5578e04f5d57": "Clics dans les enregistrements",
+  "77b272969ad5d1f1": "Tout activer",
   "77b5f98f1f9a4ca7": "Suivant",
   "77b6d6c4da179db9": "Intervalle de fetch Git en secondes",
   "77b6eadd6d957a32": "Aperçu partiel du diff",
@@ -11103,6 +11116,7 @@
   "78f1a93496fc08c7": "Ce paramètre s’applique à tout l’environnement et ne peut pas être remplacé par un projet.",
   "78f24f0bffc911e5": [["organization"], " limite les fils au mode Supervisé."],
   "78f6d1e1dbb5b986": "Emoji",
+  "78fceaa32d1160c9": "Ignorer",
   "79088ee5bdc1853e": "Impossible d’approuver la commande",
   "790951b4fc82052f": "Tester le modèle",
   "790f22fda326432d": "Le lien fonctionne une seule fois et expire dans 24 heures.",
@@ -11726,6 +11740,7 @@
     ["max"],
     ", ou laissez vide."
   ],
+  "7e45e6b6841bb0b1": "Activez pour compter son utilisation",
   "7e478f4c3717ea92": ["Trop de copies de « ", ["label"], " »."],
   "7e4d1ce9725c2327": "Suivez un dépôt ou un dossier situé n’importe où sur la machine de ce projet.",
   "7e4e0b984dd8e00d": "bêta tab autocomplétion prédire prochain message claude codex texte fantôme",
@@ -16888,6 +16903,7 @@
   "b9142ec18aebf60f": [["label"], " en échec : ", ["detail"]],
   "b9180a40ba90af63": "Les cookies ont été importés, mais le nouveau profil n’a pas pu être enregistré. Réessayez.",
   "b91973365a9c9ca2": "Fermer les outils",
+  "b9257da65ef7153a": [["count"], " de plus : ", ["names"]],
   "b92ed6e2a1ff7185": "Worktree",
   "b92f8d767141ea49": "Fusion automatique désactivée",
   "b93a0fc300745519": "Impossible de synchroniser les messages",
@@ -21786,6 +21802,7 @@
   "ee21fef822c4f18b": "Nom affiché",
   "ee22957b5fbb641a": "Cette connexion ne peut pas rechercher dans les fichiers de l’hôte.",
   "ee29435a561b86a5": "Non planifiée",
+  "ee2ea29c03916f58": "Agents pas encore comptés",
   "ee305820609daa52": [
     "Créer une ",
     [
