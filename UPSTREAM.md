@@ -75,7 +75,7 @@ While an open issue of the repository has a title that starts with `Release free
 
 ### Other pull requests
 
-The owner's pull requests land at any time. Whichever is second, the sync or the pull request, lands as it is when `main` has not changed a file that it changes. When `main` has changed such a file, it takes `main` into its branch and runs its checks again before it lands. A translation catalog that git merges without a conflict does not count as such a file.
+The owner's pull requests land at any time. Whichever is second, the sync or the pull request, lands as it is when `main` has not changed a file that it changes. When `main` has changed such a file, it takes `main` into its branch and runs its checks again before it lands. A translation catalog that git merges without a conflict does not count as such a file. Neither does a file that the `changes` rules of the `CI` workflow treat as documentation, when git merges it without a conflict.
 
 ### The weekly report
 
