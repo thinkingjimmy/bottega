@@ -110,9 +110,14 @@ export function artifactFeedbackEntryText(entry: ArtifactFeedbackEntry, resolve:
     case "note":
       return entry.note;
     case "action":
-      return entry.action === "design-repair"
-        ? resolve(msg("Requested a fix for artboard errors"))
-        : resolve(msg("Requested an Excel import"));
+      switch (entry.action) {
+        case "design-repair":
+          return resolve(msg("Requested a fix for artboard errors"));
+        case "sheet-import":
+          return resolve(msg("Requested an Excel import"));
+        case "sheet-refresh":
+          return resolve(msg("Requested a table refresh"));
+      }
     case "legacy":
       return resolve(msg("Sent artifact feedback"));
   }

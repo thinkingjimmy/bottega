@@ -29,6 +29,7 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { toastManager } from "../ui/toast";
+import { SettingsGroup } from "./SettingsGroup";
 import { SettingsRow } from "./settingsLayout";
 
 interface AcpSessionProject {
@@ -408,7 +409,8 @@ function InstanceSessionManagement(
   };
 
   return (
-    <div className="grid gap-3">
+    // bottega: Frame ACP session controls with the same rounded border as other detail sections.
+    <SettingsGroup divided={false} className="grid gap-3">
       <SettingsRow
         title={gt`Native sessions`}
         description={gt`Resume agent-owned conversations as Bottega threads.`}
@@ -710,6 +712,6 @@ function InstanceSessionManagement(
           ) : null}
         </div>
       ) : null}
-    </div>
+    </SettingsGroup>
   );
 }

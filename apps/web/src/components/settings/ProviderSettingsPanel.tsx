@@ -119,7 +119,13 @@ import { readCodexSetupMode } from "./CodexSetupSection.logic";
 // bottega: Fixes for an installed CLI that cannot start.
 import { ProviderRepairSection } from "../../bottega/notices/ProviderRepairSection";
 import { isBrokenCli } from "../../onboarding/welcomePage.logic";
-import { getProviderReinstallCommand } from "./providerStatus";
+import { normalizeProviderAccentColor } from "../../providerInstances";
+import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
+import {
+  getProviderReinstallCommand,
+  getProviderStatusKey,
+  PROVIDER_STATUS_STYLES,
+} from "./providerStatus";
 import { providerClients } from "./providerDriverMeta";
 import { useSearchableSetting } from "./settingsSearch";
 import { CompactIdleThreadsRow } from "./SettingsPanels";
@@ -344,7 +350,8 @@ interface ProviderSettingsTarget {
 
 export function ProviderSettingsPanel(target: ProviderSettingsTarget) {
   return (
-    <SettingsPageContainer className="@container/providers gap-8">
+    // bottega: Keep room in the two-column providers pane for padded section cards and two-column rows.
+    <SettingsPageContainer width="wide" className="@container/providers gap-8">
       <ProviderSettingsPanelContent
         key={`${target.environmentId ?? ""}:${target.instanceId ?? ""}`}
         {...target}
@@ -1086,14 +1093,97 @@ export function EnvironmentProviderSettings({
             />
           </SettingsGroup>
         ) : null}
-        <SettingsGroup
-          divided={false}
+        {/* bottega: Use horizontal provider tabs above aligned sections on narrow viewports, keeping the split card on desktop. */}
+        <div
           className={cn(
             providerCardHeightClassName,
-            "overflow-hidden @min-[48rem]/providers:grid @min-[48rem]/providers:grid-cols-[17rem_minmax(0,1fr)]",
+            "space-y-4 @min-[48rem]/providers:grid @min-[48rem]/providers:grid-cols-[17rem_minmax(0,1fr)] @min-[48rem]/providers:space-y-0 @min-[48rem]/providers:overflow-hidden @min-[48rem]/providers:rounded-lg @min-[48rem]/providers:border @min-[48rem]/providers:border-border/60 @min-[48rem]/providers:bg-card/40",
           )}
         >
-          <div className="border-b border-border/60 bg-muted/10 @min-[48rem]/providers:flex @min-[48rem]/providers:min-h-0 @min-[48rem]/providers:flex-col @min-[48rem]/providers:border-r @min-[48rem]/providers:border-b-0">
+          {rows.length > 0 ? (
+            <div className="min-w-0 @min-[48rem]/providers:hidden">
+              <ScrollArea radius="none" hideScrollbars scrollFade className="min-w-0">
+                <ToggleGroup
+                  aria-label={gt`Providers`}
+                  variant="segmented"
+                  value={selectedRow ? [selectedRow.instanceId] : []}
+                  onValueChange={(next) => {
+                    const instanceId = next[0] as ProviderInstanceId | undefined;
+                    if (instanceId) setSelectedInstanceId(instanceId);
+                  }}
+                >
+                  {rows.map((row) => {
+                    const instance = row.explicitInstance ?? { driver: row.driver };
+                    const liveProvider = serverProviders.find(
+                      (candidate) => candidate.instanceId === row.instanceId,
+                    );
+                    const label = providerInstanceName(instance);
+                    const accentColor = normalizeProviderAccentColor(instance.accentColor);
+                    const showProjectOverride =
+                      representativeProjectId !== undefined && supportsProjectProviderOverrides;
+                    const enabled = showProjectOverride
+                      ? resolveProjectProviderInstanceEnabled(
+                          settings,
+                          representativeProjectId,
+                          row.instanceId,
+                        )
+                      : resolveProviderInstanceEnabled(instance);
+                    const statusKey = enabled
+                      ? getProviderStatusKey(liveProvider && { ...liveProvider, enabled })
+                      : "disabled";
+                    const needsAttention = statusKey === "warning" || statusKey === "error";
+                    return (
+                      <Toggle
+                        key={row.instanceId}
+                        value={row.instanceId}
+                        aria-label={gt`Select ${{ provider: label }}`}
+                      >
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1.5",
+                            !enabled && "opacity-60",
+                          )}
+                        >
+                          <ProviderInstanceIcon
+                            driverKind={row.driver}
+                            displayName={label}
+                            accentColor={accentColor}
+                            acpRegistryAgentId={
+                              providerConfigString(instance.config, "source") === "local"
+                                ? undefined
+                                : (providerConfigString(instance.config, "agentId") ?? undefined)
+                            }
+                            acpRegistryIconUrl={
+                              providerConfigString(instance.config, "source") === "local"
+                                ? undefined
+                                : (providerConfigString(instance.config, "registryIconUrl") ??
+                                  undefined)
+                            }
+                            showBadge={Boolean(accentColor)}
+                            size="compact"
+                            className="size-4"
+                            iconClassName="size-3.5 text-foreground/80"
+                          />
+                          <span className="max-w-36 truncate">{label}</span>
+                          {needsAttention ? (
+                            <span
+                              className={cn(
+                                "size-1.5 shrink-0 rounded-full",
+                                PROVIDER_STATUS_STYLES[statusKey].dot,
+                              )}
+                              aria-hidden
+                            />
+                          ) : null}
+                        </span>
+                      </Toggle>
+                    );
+                  })}
+                </ToggleGroup>
+              </ScrollArea>
+            </div>
+          ) : null}
+
+          <div className="hidden bg-muted/10 @min-[48rem]/providers:flex @min-[48rem]/providers:min-h-0 @min-[48rem]/providers:flex-col @min-[48rem]/providers:border-r @min-[48rem]/providers:border-border/60">
             <ScrollArea
               scrollFade
               chainVerticalScroll
@@ -1107,21 +1197,25 @@ export function EnvironmentProviderSettings({
 
           <div data-provider-detail className="min-w-0 @min-[48rem]/providers:min-h-0">
             {selectedRow ? (
-              <ScrollArea scrollFade chainVerticalScroll className="@min-[48rem]/providers:h-full">
-                {/* Flat sections run dividers edge to edge and inset text like the list beside them. */}
-                <div className="space-y-6 py-4">
+              <ScrollArea
+                scrollFade
+                chainVerticalScroll
+                className="@max-[48rem]/providers:-mx-2 @max-[48rem]/providers:w-[calc(100%+1rem)] @min-[48rem]/providers:h-full"
+              >
+                {/* bottega: Inset the detail column inside the desktop split card while keeping narrow sections aligned with the page edges. */}
+                <div className="space-y-6 @max-[48rem]/providers:px-2 @max-[48rem]/providers:py-0.5 @min-[48rem]/providers:p-5">
                   {renderProviderInstance(selectedRow, "editor")}
                 </div>
               </ScrollArea>
             ) : (
-              <div className="p-6 text-sm text-muted-foreground">
+              <div className="p-6 text-sm text-muted-foreground @max-[48rem]/providers:rounded-lg @max-[48rem]/providers:border @max-[48rem]/providers:border-border/60 @max-[48rem]/providers:bg-card/40">
                 {targetInstanceMissing
                   ? gt`This provider instance is no longer available on this device.`
                   : gt`No providers configured.`}
               </div>
             )}
           </div>
-        </SettingsGroup>
+        </div>
       </SettingsSection>
 
       <UsageProviderSettings

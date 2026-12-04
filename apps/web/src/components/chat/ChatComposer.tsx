@@ -154,8 +154,9 @@ import {
   ComposerNoticeStrips,
   ComposerQuestionFrame,
 } from "~/bottega/composer/ComposerNoticeStrips";
-// bottega: Slash menu categories narrow keyboard navigation.
-import { useComposerSlashCategory } from "~/bottega/composer/slashMenu/useComposerSlashCategory";
+// bottega: Dual-trigger (@ and /) drill-down menu and local recents.
+import type { ComposerTriggerMenuEntry } from "@t3tools/client-runtime/bottega/composer-trigger-menu";
+import { useComposerTriggerMenu } from "~/bottega/composer/triggerMenu/useComposerTriggerMenu";
 import {
   attachmentsToReleaseOnUploadCapabilityLoss,
   classifyComposerAttachmentFile,
@@ -292,9 +293,12 @@ import { hasProviderSetup } from "./ProviderStatusBanner";
 import { type AppModelOption, getAppModelOptionsForInstance } from "../../modelSelection";
 import type { UnifiedSettings } from "@t3tools/contracts/settings";
 import { isVideoAttachment, type SessionPhase, type Thread } from "../../types";
-import { type ComposerPromptHistoryPosition } from "./composerPromptHistory";
+import {
+  type ComposerPromptHistory,
+  type ComposerPromptHistoryPosition,
+} from "./composerPromptHistory";
 import { usePendingUserInputDraft } from "./usePendingThreadRequests";
-import type { PendingApproval, PendingUserInput, TimelineEntry } from "../../session-logic";
+import type { PendingApproval, PendingUserInput } from "../../session-logic";
 import { parseCodexFeedbackCommand } from "@t3tools/client-runtime/state/threads";
 import {
   alternateComposerDispatchAction,
@@ -331,7 +335,7 @@ import {
 } from "../../state/runtimeModeLimits";
 import { useComposerProviderModel } from "./useComposerProviderModel";
 import { useComposerImageGroups } from "./useComposerImageGroups";
-import { useComposerStash } from "./useComposerStash";
+import { type QueuedMessageStashMove, useComposerStash } from "./useComposerStash";
 import { useComposerContextImport } from "./useComposerContextImport";
 import { useComposerAttachmentIntake } from "./useComposerAttachmentIntake";
 import { isQueuedFileAttachment, isQueuedImageAttachment } from "./queuedMessageEdit";
@@ -447,7 +451,7 @@ export interface ChatComposerProps {
   activeThreadId: ThreadId | null;
   activeThread: Thread | undefined;
   activeThreadRuns: ReadonlyArray<OrchestrationV2Run>;
-  promptHistoryEntries: ReadonlyArray<TimelineEntry>;
+  readPromptHistory: () => ComposerPromptHistory;
   forceExpandedOnMobile: boolean;
   projectSelectionRequired: boolean;
 
@@ -530,7 +534,9 @@ export interface ChatComposerProps {
   onRemoveEditingQueuedAttachment: (attachmentId: string) => void;
   onRestoreEditingQueuedAttachment?: ((attachment: ContractChatAttachment) => void) | undefined;
   canMoveEditingQueuedMessageToStash?: boolean | undefined;
-  onMoveEditingQueuedMessageToStash?: (() => void) | undefined;
+  onMoveEditingQueuedMessageToStash?:
+    | ((move: QueuedMessageStashMove) => Promise<boolean>)
+    | undefined;
 
   onCompactContext: () => void;
   onSend: (
@@ -605,7 +611,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     activeThreadId,
     activeThread,
     activeThreadRuns,
-    promptHistoryEntries,
+    readPromptHistory,
     forceExpandedOnMobile,
     projectSelectionRequired,
     phase,
@@ -723,9 +729,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const applyThreadModelPick = useApplyThreadModelPick();
   const composerDraft = useComposerThreadDraft(composerDraftTarget);
   const composerDraftTargetKeyRef = useRef("");
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes the committed draft target key to a ref read by async handlers
+  const committedComposerDraftTargetRef = useRef(composerDraftTarget);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes the committed draft target to refs read by async handlers
   useLayoutEffect(() => {
     composerDraftTargetKeyRef.current = composerDraftTargetKey;
+    committedComposerDraftTargetRef.current = composerDraftTarget;
   });
   const questionAttachmentTarget =
     pendingUserInputs[0] && activePendingProgress?.activeQuestion
@@ -1181,6 +1189,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     targetKey: string;
     position: ComposerPromptHistoryPosition;
   } | null>(null);
+  const pendingPromptHistoryRef = useRef<{ targetKey: string } | null>(null);
   const [composerHighlightedSearchKey, setComposerHighlightedSearchKey] = useState<string | null>(
     null,
   );
@@ -1216,6 +1225,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const composerSelectLockRef = useRef(false);
   const composerMenuItemsRef = useRef<ComposerCommandItem[]>([]);
   const activeComposerMenuItemRef = useRef<ComposerCommandItem | null>(null);
+  // bottega: Tracks both item rows and category folder rows for keyboard navigation.
+  const composerMenuEntriesRef = useRef<
+    ReadonlyArray<ComposerTriggerMenuEntry<ComposerCommandItem>>
+  >([]);
+  const activeComposerMenuEntryRef = useRef<ComposerTriggerMenuEntry<ComposerCommandItem> | null>(
+    null,
+  );
   const attachInputRef = useRef<HTMLInputElement>(null);
   const composerBlurFrameRef = useRef<number | null>(null);
   const mobileComposerExpandFrameRef = useRef<number | null>(null);
@@ -1340,25 +1356,37 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     modelMentions: { instanceEntries: providerInstanceEntries, modelOptionsByInstance },
   });
 
-  // bottega: The slash menu shows one category at a time, and Tab moves between them.
-  const slashCategory = useComposerSlashCategory(composerTrigger, composerQueryMenuItems);
-  const composerMenuItems = slashCategory.items;
+  // bottega: Unified @ and / trigger menu with local recents and in-place category drill-down.
+  const triggerMenuScopeKey = activeProjectId ?? gitCwd ?? environmentId;
+  const triggerMenu = useComposerTriggerMenu({
+    trigger: composerTrigger,
+    items: composerQueryMenuItems,
+    scopeKey: triggerMenuScopeKey,
+  });
+  const composerMenuEntries = triggerMenu.entries;
+  const composerMenuItems = composerMenuEntries.flatMap((entry) =>
+    entry.kind === "item" ? [entry.item] : [],
+  );
 
   const composerMenuOpen = Boolean(composerTrigger);
   const composerMenuSearchKey = composerTrigger
-    ? `${composerSuggestionListId}:${composerTrigger.kind}:${composerTrigger.query.trim().toLowerCase()}:${slashCategory.view?.category ?? ""}`
+    ? `${composerSuggestionListId}:${composerTrigger.kind}:${composerTrigger.query.trim().toLowerCase()}:${triggerMenu.view?.viewKind ?? ""}:${triggerMenu.view?.drilledCategory ?? ""}`
     : null;
   const activeComposerMenuItemId = resolveComposerMenuActiveItemId({
-    items: composerMenuItems,
+    items: composerMenuEntries,
     highlightedItemId: composerHighlightedItemId,
     currentSearchKey: composerMenuSearchKey,
     highlightedSearchKey: composerHighlightedSearchKey,
   });
+  const activeComposerMenuEntry =
+    composerMenuEntries.find((entry) => entry.id === activeComposerMenuItemId) ?? null;
   const activeComposerMenuItem =
-    composerMenuItems.find((item) => item.id === activeComposerMenuItemId) ?? null;
+    activeComposerMenuEntry?.kind === "item" ? activeComposerMenuEntry.item : null;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes committed composer menu state to refs read by editor key handlers
   useLayoutEffect(() => {
+    composerMenuEntriesRef.current = composerMenuEntries;
+    activeComposerMenuEntryRef.current = activeComposerMenuEntry;
     composerMenuItemsRef.current = composerMenuItems;
     activeComposerMenuItemRef.current = activeComposerMenuItem;
   });
@@ -1372,7 +1400,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     ? "steer"
     : settings.followUpBehavior;
   const composerSuggestionsVisible = composerMenuOpen;
-  const composerSuggestionListVisible = composerSuggestionsVisible && composerMenuItems.length > 0;
+  const composerSuggestionListVisible =
+    composerSuggestionsVisible && composerMenuEntries.length > 0;
   const activePendingUserInput = pendingUserInputs[0] ?? null;
   const isChoiceOnlyPendingQuestion =
     activePendingProgress?.activeQuestion?.allowCustomAnswer === false;
@@ -1851,6 +1880,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       return;
     }
     onTypingGuardDraftChange();
+    if (textChanged) pendingPromptHistoryRef.current = null;
     promptRef.current = nextPrompt;
     setPrompt(nextPrompt);
     if (promptHistoryPositionRef.current?.position.recalled !== nextPrompt) {
@@ -2225,6 +2255,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         else sketch.create();
       }
       setComposerHighlightedItemId(null);
+      triggerMenu.recordSelection(item);
       return;
     }
     if (item.type === "path") {
@@ -2240,6 +2271,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       });
       if (applied) {
         setComposerHighlightedItemId(null);
+        // bottega: Record local MRU for @ recents.
+        triggerMenu.recordSelection(item);
       }
       return;
     }
@@ -2251,6 +2284,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         });
         if (applied) {
           setComposerHighlightedItemId(null);
+          // bottega: Record local MRU for / recents.
+          triggerMenu.recordSelection(item);
           setIsComposerModelPickerOpen(true);
         }
         return;
@@ -2261,6 +2296,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         });
         if (applied) {
           setComposerHighlightedItemId(null);
+          // bottega: Record local MRU for / recents.
+          triggerMenu.recordSelection(item);
           props.onFreshSession?.();
         }
         return;
@@ -2273,7 +2310,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           `/${item.command} `,
           { expectedText: snapshot.value.slice(trigger.rangeStart, trigger.rangeEnd) },
         );
-        if (applied) setComposerHighlightedItemId(null);
+        if (applied) {
+          setComposerHighlightedItemId(null);
+          // bottega: Record local MRU for / recents.
+          triggerMenu.recordSelection(item);
+        }
         return;
       }
       return;
@@ -2286,6 +2327,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         });
         if (applied) {
           setComposerHighlightedItemId(null);
+          // bottega: Record local MRU for / recents.
+          triggerMenu.recordSelection(item);
           onUsageLimitsCommand();
         }
         return;
@@ -2301,6 +2344,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       });
       if (applied) {
         setComposerHighlightedItemId(null);
+        // bottega: Record local MRU for / recents.
+        triggerMenu.recordSelection(item);
       }
       return;
     }
@@ -2316,6 +2361,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       });
       if (applied) {
         setComposerHighlightedItemId(null);
+        // bottega: Record local MRU for @ recents.
+        triggerMenu.recordSelection(item);
       }
       return;
     }
@@ -2365,6 +2412,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           appendReference: false,
         });
         setComposerHighlightedItemId(null);
+        // bottega: Record local MRU for @ recents.
+        triggerMenu.recordSelection(item);
       }
       return;
     }
@@ -2381,6 +2430,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       });
       if (applied) {
         setComposerHighlightedItemId(null);
+        // bottega: Record local MRU for @ recents.
+        triggerMenu.recordSelection(item);
       }
       return;
     }
@@ -2401,6 +2452,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           appendReference: false,
         });
         setComposerHighlightedItemId(null);
+        // bottega: Record local MRU for @ recents.
+        triggerMenu.recordSelection(item);
       }
       return;
     }
@@ -2413,19 +2466,58 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   };
   const onComposerMenuItemHighlightedStable = useStableCallback(onComposerMenuItemHighlighted);
 
+  // bottega: Navigate across both recent items and category folder rows.
   const nudgeComposerMenuHighlight = (key: "ArrowDown" | "ArrowUp") => {
-    if (composerMenuItems.length === 0) return;
-    const highlightedIndex = composerMenuItems.findIndex(
-      (item) => item.id === activeComposerMenuItemId,
+    if (composerMenuEntries.length === 0) return;
+    const highlightedIndex = composerMenuEntries.findIndex(
+      (entry) => entry.id === activeComposerMenuItemId,
     );
     const normalizedIndex = highlightedIndex >= 0 ? highlightedIndex : key === "ArrowDown" ? -1 : 0;
     const offset = key === "ArrowDown" ? 1 : -1;
     const nextIndex =
-      (normalizedIndex + offset + composerMenuItems.length) % composerMenuItems.length;
-    const nextItem = composerMenuItems[nextIndex];
-    setComposerHighlightedItemId(nextItem?.id ?? null);
+      (normalizedIndex + offset + composerMenuEntries.length) % composerMenuEntries.length;
+    const nextEntry = composerMenuEntries[nextIndex];
+    setComposerHighlightedItemId(nextEntry?.id ?? null);
     setComposerHighlightedSearchKey(composerMenuSearchKey);
   };
+
+  // bottega: Drill into a highlighted category row and restore highlight on the folder row when stepping back.
+  const drillComposerMenuCategory = () => {
+    const activeEntry = activeComposerMenuEntryRef.current;
+    if (activeEntry?.kind !== "category") return false;
+    if (!triggerMenu.drillIn(activeEntry.categoryId)) return false;
+    setComposerHighlightedItemId(null);
+    setComposerHighlightedSearchKey(null);
+    return true;
+  };
+
+  const stepBackComposerMenuCategory = () => {
+    const result = triggerMenu.stepBack();
+    if (!result.exited) return false;
+    const rootSearchKey =
+      composerTrigger && composerTrigger.query.trim() === ""
+        ? `${composerSuggestionListId}:${composerTrigger.kind}::root:`
+        : null;
+    setComposerHighlightedItemId(rootSearchKey ? result.focusEntryId : null);
+    setComposerHighlightedSearchKey(rootSearchKey);
+    return true;
+  };
+  const stepBackComposerMenuCategoryStable = useStableCallback(stepBackComposerMenuCategory);
+
+  const openMentionTrigger = () => {
+    const { snapshot, trigger } = resolveActiveComposerTrigger();
+    if (trigger?.kind === "path") {
+      scheduleComposerFocus();
+      return;
+    }
+    const before = snapshot.value.slice(0, snapshot.expandedCursor);
+    const needsSpace = before.length > 0 && !/\s$/.test(before);
+    const insertion = needsSpace ? " @" : "@";
+    applyPromptReplacement(snapshot.expandedCursor, snapshot.expandedCursor, insertion, {
+      expectedText: "",
+    });
+  };
+  const openMentionTriggerStable = useStableCallback(openMentionTrigger);
 
   const blurMobileComposerAfterSend = () => {
     if (!isSoftwareKeyboardOpen) return;
@@ -2676,9 +2768,22 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     );
   };
   const submitCitationAndSendStable = useStableCallback(submitCitationAndSend);
-  // A question took the editor while a citation comment was
+  // A question or another thread took the editor while a citation comment was
   // unsaved. Keep the comment in the prompt that comes back afterward.
-  const saveCitationDraftToPrompt = (replacedValue: string, savedValue: string) => {
+  const saveCitationDraftToPrompt = (
+    replacedValue: string,
+    savedValue: string,
+    draftKey: string,
+  ) => {
+    if (draftKey !== composerDraftTargetKey) {
+      // The editor's layout effect runs before this component's, so the ref still holds the thread being left.
+      const previousTarget = committedComposerDraftTargetRef.current;
+      if (composerTargetKey(previousTarget) !== draftKey) return;
+      const live = resolveLiveComposerDraftTarget(previousTarget);
+      if (live === null || readComposerDraftPrompt(live) !== replacedValue) return;
+      setComposerDraftPrompt(live, savedValue);
+      return;
+    }
     if (replacedValue !== prompt) return;
     if (promptRef.current === replacedValue) promptRef.current = savedValue;
     setPrompt(savedValue);
@@ -2746,6 +2851,18 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       ? promptSuggestion
       : null;
 
+  const canRecallPromptHistory = useStableCallback(
+    (targetKey: string, edge: "start" | "end") =>
+      composerDraftTargetKey === targetKey &&
+      pendingUserInputs.length === 0 &&
+      composerImagesRef.current.length === 0 &&
+      composerFilesRef.current.length === 0 &&
+      composerTerminalContextsRef.current.length === 0 &&
+      composerPreviewAnnotations.length === 0 &&
+      composerReviewComments.length === 0 &&
+      composerEditorRef.current?.isCaretOnVisualEdge(edge) === true,
+  );
+
   const onComposerCommandKey = (key: string, event: KeyboardEvent, isTaskItem?: boolean) => {
     if (key === "Escape" && composerSendHeld && !event.isComposing) {
       cancelHeldSend();
@@ -2762,16 +2879,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       followUpBehavior,
       isSoftwareKeyboardOpen,
       isLiteralPendingAnswer,
-      pendingUserInputs,
-      promptHistoryEntries,
+      readPromptHistory,
+      canRecallPromptHistory,
+      pendingPromptHistoryRef,
       promptHistoryPositionRef,
       composerDraftTarget,
       promptRef,
-      composerImagesRef,
-      composerFilesRef,
-      composerTerminalContextsRef,
-      composerPreviewAnnotations,
-      composerReviewComments,
       composerEditorRef,
       composerMenuItemsRef,
       activeComposerMenuItemRef,
@@ -2783,7 +2896,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       setComposerHighlightedItemId,
       dismissComposerTrigger,
       nudgeComposerMenuHighlight,
-      stepSlashCategory: slashCategory.step,
+      drillComposerMenuCategory,
+      stepBackComposerMenuCategory,
+      hasComposerMenuEntries: () => composerMenuEntriesRef.current.length > 0,
       onSelectComposerItem,
       resolveActiveComposerTrigger,
       readComposerSnapshot,
@@ -3140,6 +3255,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       insertAttachmentReferences,
     });
 
+  const addComposerAttachmentsAndFocus = (files: File[]) => {
+    const draftKey = attachmentTargetKeyRef.current;
+    // Inserting a chip refocuses the editor after the draft renders. Intake can finish after a
+    // switch to another chat; leave that chat's focus alone.
+    void addComposerAttachments(files).then((inserted) => {
+      const sameDraft = composerMountedRef.current && attachmentTargetKeyRef.current === draftKey;
+      if (!inserted && sameDraft) focusComposer();
+    });
+  };
+
   const onComposerCommandKeyStable = useStableCallback(onComposerCommandKey);
   const isPathQueryActiveStable = useStableCallback(
     () => resolveActiveComposerTrigger().trigger?.kind === "path",
@@ -3288,7 +3413,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     const bypassAutoAttachment = consumePasteAsTextShortcut(pasteAsTextShortcutUntilRef);
     const paste = readClipboard(bypassAutoAttachment);
     const pastedContext = Boolean(paste.context?.records.length);
-    const canAttachFiles = !pastedContext && activeThreadId !== null && files.length > 0;
+    // A copied draft brings its pictures and files as records; the clipboard's copies would repeat them.
+    const pastedContextHasFiles = Boolean(
+      paste.context?.records.some((record) => record.kind === "image" || record.kind === "file"),
+    );
+    const canAttachFiles = !pastedContextHasFiles && activeThreadId !== null && files.length > 0;
     const htmlImageContent =
       canAttachFiles && plainText.length > 0
         ? clipboardHtmlImageContent(event.clipboardData.getData("text/html"))
@@ -3296,6 +3425,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     if (
       folders.length > 0 ||
       (canAttachFiles &&
+        !pastedContext &&
         shouldHandleComposerAttachmentPaste({
           files,
           plainText,
@@ -3312,14 +3442,18 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       return;
     }
 
-    if (pastedContext) return;
+    if (pastedContextHasFiles) return;
     const imagesBesideText = imagesToAttachBesidePastedText({
       files,
       plainText,
       bypassAutoAttachment,
-      htmlHasImageAndText: htmlImageContent === "image-and-text",
+      // Text that resolved to chips is the message, not the URL a Copy Image puts beside its <img>.
+      htmlHasImageAndText:
+        htmlImageContent === "image-and-text" ||
+        (pastedContext && htmlImageContent === "only-image"),
     });
     if (imagesBesideText.length > 0) void addComposerAttachments(imagesBesideText);
+    if (pastedContext) return;
     if (!foldPastedText(paste.text, bypassAutoAttachment)) {
       return;
     }
@@ -3574,11 +3708,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       focusAt: (cursor: number) => {
         composerEditorRef.current?.focusAt(cursor);
       },
-      addDroppedFiles: (files: File[]) => {
-        void addComposerAttachments(files).then((inserted) => {
-          if (!inserted) focusComposer();
-        });
-      },
+      addDroppedFiles: addComposerAttachmentsAndFocus,
       attachFilesToThread: (threadRef, files) => {
         if (!composerBelongsToThread(threadRef)) return null;
         const draftKey = attachmentTargetKeyRef.current;
@@ -3939,6 +4069,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 prompt,
                 allowFiles: showComposerAttachAction,
                 onSketch: sketchEnabled ? sketch.create : undefined,
+                onMention: openMentionTriggerStable,
                 select: (skill) => {
                   insertAttachmentReferences([skill]);
                 },
@@ -4002,6 +4133,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           event.target instanceof Element &&
           event.target.closest('[data-testid="composer-editor"]')
         ) {
+          pendingPromptHistoryRef.current = null;
           onTypingGuardBlur();
         }
         scheduleComposerCollapseCheck();
@@ -4029,8 +4161,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       {showComposerAttachAction ? (
         <ComposerAttachInput
           inputRef={attachInputRef}
-          addComposerAttachments={addComposerAttachments}
-          focusComposer={focusComposer}
+          onPickFiles={addComposerAttachmentsAndFocus}
         />
       ) : null}
       <div className="relative">
@@ -4205,7 +4336,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               )}
 
               <div role="status" aria-atomic="true" className="sr-only">
-                {composerSuggestionsVisible && composerMenuItems.length === 0
+                {composerSuggestionsVisible &&
+                triggerMenu.view === null &&
+                composerQueryMenuItems.length === 0
                   ? isComposerMenuLoading
                     ? composerTriggerKind === "pull-request"
                       ? gt`Finding pull request...`
@@ -4225,13 +4358,15 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   resolvedTheme={resolvedTheme}
                   isLoading={isComposerMenuLoading}
                   triggerKind={composerTriggerKind}
-                  slashMenu={slashCategory.view}
-                  onSelectSlashCategory={slashCategory.select}
-                  slashSheet={slashCategory.sheet}
-                  onCloseSlashSheet={slashCategory.closeSheet}
+                  triggerQuery={composerTrigger?.query ?? ""}
+                  triggerMenu={triggerMenu.view}
+                  onDrillCategory={triggerMenu.drillIn}
+                  onStepBackCategory={stepBackComposerMenuCategoryStable}
+                  triggerSheet={triggerMenu.sheet}
+                  onCloseTriggerSheet={triggerMenu.closeSheet}
                   providerName={composerSlashProviderName(selectedProviderStatus)}
                   emptyStateText={composerMenuEmptyState}
-                  activeItemId={activeComposerMenuItem?.id ?? null}
+                  activeItemId={activeComposerMenuEntry?.id ?? null}
                   onHighlightedItemChange={onComposerMenuItemHighlightedStable}
                   onSelect={onSelectComposerItemStable}
                 />
@@ -4267,6 +4402,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 <ComposerContextActionsContext value={composerContextActions}>
                   <ComposerPromptEditor
                     draftKey={composerDraftTargetKey}
+                    answeringQuestion={activePendingProgress !== null}
                     // bottega: Distinguish the inline editor from the visible bottom input.
                     ariaLabel={
                       onCancelMessageEdit
@@ -4277,10 +4413,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     }
                     suggestionListId={composerSuggestionListId}
                     activeSuggestionId={
-                      composerSuggestionListVisible && activeComposerMenuItem
+                      composerSuggestionListVisible && activeComposerMenuEntry
                         ? composerSuggestionOptionId(
                             composerSuggestionListId,
-                            activeComposerMenuItem.id,
+                            activeComposerMenuEntry.id,
                           )
                         : undefined
                     }

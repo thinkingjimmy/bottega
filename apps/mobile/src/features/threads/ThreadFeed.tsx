@@ -278,6 +278,7 @@ import {
   type ThreadFeedEntry,
   type ThreadFeedLatestRun,
   messageFoldRunId,
+  threadFeedEntryMatchesSource,
 } from "../../lib/threadActivity";
 import {
   historyGapSeamsByRow,
@@ -353,7 +354,7 @@ import {
   resolveWorkspaceFilePath,
   resolveWorkspaceRelativeFilePath,
 } from "../files/filePath";
-import { waitForThreadShell } from "./threadForkNavigation";
+import { waitForThreadShell, watchShownPage } from "./threadForkNavigation";
 import {
   resolveUserMessageIntentBadge,
   type UserMessageIntentBadgePresentation,
@@ -370,6 +371,7 @@ import {
   ThreadMarkdownImageUnavailable,
   ThreadMarkdownImageView,
 } from "./ThreadMarkdownImage";
+import { INLINE_SVG_DATA_URL } from "../../lib/svgDataUrl";
 import { ZoomableImagePressable } from "./ZoomableImagePressable";
 import { openSettings } from "../settings/settings-navigation";
 import { loopbackUrlForDevice } from "../browser/browserTabs";
@@ -538,6 +540,7 @@ function AssistantForkButton(props: {
       disabled={busy}
       onPress={() => {
         const targetThreadId = ThreadId.make(uuidv4());
+        const stillOnSourcePage = watchShownPage();
         setBusy(true);
         void Haptics.selectionAsync();
         void forkFromRun({
@@ -569,6 +572,7 @@ function AssistantForkButton(props: {
               );
               return;
             }
+            if (!stillOnSourcePage()) return;
             selectDetail({
               name: "Thread",
               params: { environmentId: props.environmentId, threadId: targetThreadId },
@@ -3805,8 +3809,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
           uri={normalizeNativeMarkdownUrl(imageSource.uri)}
           sourceKey={imageSource.uri}
           format={
-            /\.svg(?:[?#]|$)/i.test(imageSource.uri) ||
-            imageSource.uri.startsWith("data:image/svg+xml")
+            /\.svg(?:[?#]|$)/i.test(imageSource.uri) || INLINE_SVG_DATA_URL.test(imageSource.uri)
               ? "svg"
               : undefined
           }
@@ -3881,10 +3884,16 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   const thoughtHeadingStyles = {
     nativeTextStyle: { ...thoughtTextStyle, boldFontFamily: thoughtTextStyle.fontFamily },
   };
-  const renderWorkMarkdown: WorkLogMarkdownRenderer = (text, kind) => (
+  const renderWorkMarkdown: WorkLogMarkdownRenderer = (text, kind, sourceId) => (
     <AssistantMarkdownContent
       markdown={text}
       environmentId={props.environmentId}
+      {...(sourceId
+        ? {
+            citationSource: { threadId: props.threadId, messageId: sourceId },
+            onCiteAssistantText: props.onCiteAssistantText,
+          }
+        : {})}
       markdownStyles={
         kind === "plan"
           ? markdownStyles.assistant
@@ -4019,7 +4028,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     presentedFeed.findLast((entry) => entry.type === "pending-fold")?.messageId ?? null;
   const jumpRunId =
     jumpReady &&
-    !presentedFeed.some((entry) => entry.type === "message" && entry.id === jumpToMessageId)
+    !presentedFeed.some((entry) => threadFeedEntryMatchesSource(entry, jumpToMessageId))
       ? messageFoldRunId(props.feed, jumpToMessageId, presentedFeed)
       : null;
   if (jumpRunId && !expandedTurnIds.has(jumpRunId)) {
@@ -4072,7 +4081,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     if (list && bottom > 0) list.reportContentInset({ bottom });
   };
   const jumpIndex = jumpReady
-    ? presentedFeed.findIndex((entry) => entry.type === "message" && entry.id === jumpToMessageId)
+    ? presentedFeed.findIndex((entry) => threadFeedEntryMatchesSource(entry, jumpToMessageId))
     : null;
   const landJump = useEffectEvent((index: number) => {
     const list = listRef.current;
@@ -4480,6 +4489,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
             <WorktreeSetupCard
               key={props.threadId}
               {...props.worktreeSetup}
+              chipCarried={setupFoldRowId !== null}
               detailsOpen={setupDetailsOpen}
               onOpenDetails={openSetupDetails}
             />
@@ -4589,6 +4599,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
                   <WorktreeSetupCard
                     key={props.threadId}
                     {...props.worktreeSetup}
+                    chipCarried={setupFoldRowId !== null}
                     detailsOpen={setupDetailsOpen}
                     onOpenDetails={openSetupDetails}
                   />

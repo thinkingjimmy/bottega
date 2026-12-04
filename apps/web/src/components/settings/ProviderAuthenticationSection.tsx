@@ -175,7 +175,9 @@ export function ProviderAuthenticationSection({
   }
 
   return (
+    // bottega: Keep account controls horizontal inside the split provider detail pane.
     <SettingsRow
+      compact
       title={gt`Account`}
       description={
         signedIn && !active && provider.auth.email?.trim() ? (

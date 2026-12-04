@@ -42,6 +42,7 @@ import {
   EnvironmentId,
   isProviderNativeSubagentThread,
   MessageId,
+  type RunId,
   ThreadId,
   type ProjectScript,
 } from "@t3tools/contracts";
@@ -67,6 +68,7 @@ import { Platform, View } from "react-native";
 import { HeaderHeightContext } from "@react-navigation/elements";
 import { scopedThreadKey } from "../../lib/scopedEntities";
 import { useDelayedStatus } from "../../lib/useDelayedStatus";
+import { useStableCallback } from "../../lib/useStableCallback";
 import { connectionRetryLabel } from "./floating-working-status";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { useThreadShell } from "../../state/entities";
@@ -939,14 +941,24 @@ function ThreadRouteContent(
   const handleOpenConnectionEditor = () => {
     void navigation.navigate("Connections");
   };
-  const handleStopThread = () => {
+  const confirmedStopTargetsRef = useRef(new Set<string>());
+  const handleStopThread = useStableCallback((threadKey: string, confirmedRunId: RunId | null) => {
     if (
       !selectedThread ||
+      scopedThreadKey(selectedThread.environmentId, selectedThread.id) !== threadKey ||
       !readEnvironmentScope(selectedThread.environmentId, AuthOrchestrationOperateScope) ||
-      composer.interruptibleRunId === null
+      composer.interruptibleRunId === null ||
+      (confirmedRunId !== null && confirmedRunId !== composer.interruptibleRunId)
     ) {
       return;
     }
+    confirmedStopTargetsRef.current.add(
+      JSON.stringify([
+        selectedThread.environmentId,
+        selectedThread.id,
+        composer.interruptibleRunId,
+      ]),
+    );
     return interruptThreadTurn({
       environmentId: selectedThread.environmentId,
       input: {
@@ -954,7 +966,7 @@ function ThreadRouteContent(
         runId: composer.interruptibleRunId,
       },
     });
-  };
+  });
 
   const handleResumeQueue = async () => {
     if (!selectedThread || missingWorkspace) return;
@@ -1158,9 +1170,43 @@ function ThreadRouteContent(
   const cancelWorktreeSetup = useAtomCommand(vcsEnvironment.cancelWorktreeSetup);
   const handleCancelWorktreeSetup = () => {
     if (!selectedThread) return;
-    void cancelWorktreeSetup({
+    return cancelWorktreeSetup({
       environmentId: selectedThread.environmentId,
       input: { threadId: selectedThread.id },
+    });
+  };
+  const stopTarget =
+    selectedThread && (awaitingBootstrapTurn || composer.interruptibleRunId !== null)
+      ? JSON.stringify([
+          selectedThread.environmentId,
+          selectedThread.id,
+          composer.interruptibleRunId ?? worktreeSetup?.startedAt,
+        ])
+      : null;
+  const stopConfirmedRun = useStableCallback(async (target: string) => {
+    if (!selectedThread || target !== stopTarget) return;
+    confirmedStopTargetsRef.current.add(target);
+    if (awaitingBootstrapTurn) {
+      const result = await handleCancelWorktreeSetup();
+      if (result?._tag !== "Success" || result.value.cancelled) return;
+    }
+    void handleStopThread(
+      scopedThreadKey(selectedThread.environmentId, selectedThread.id),
+      composer.interruptibleRunId,
+    );
+  });
+  const handleRequestStopThread = () => {
+    if (!selectedThread || stopTarget === null) return;
+    if (confirmedStopTargetsRef.current.has(stopTarget)) {
+      void stopConfirmedRun(stopTarget);
+      return;
+    }
+    Dialog.confirm({
+      title: gt`Stop agent?`,
+      message: gt`Stop ${{ label: selectedThread.title }}?`,
+      confirmText: gt({ context: "verb, confirm button" })`Stop`,
+      destructive: true,
+      onConfirm: () => void stopConfirmedRun(stopTarget),
     });
   };
   const startLocalThread = useAtomCommand(threadEnvironment.startTurn, "work locally");
@@ -1364,6 +1410,8 @@ function ThreadRouteContent(
             : composer.activeWorkStartedAt
         }
         isCompacting={composer.isCompacting}
+        // bottega: Feeds the composer's context-and-usage ring.
+        contextWindow={composer.contextWindow}
         compactBeforeSend={composer.compactBeforeSend}
         runlessWorkActive={composer.runlessWorkActive}
         extensionStatuses={composer.extensionStatuses}
@@ -1374,7 +1422,7 @@ function ThreadRouteContent(
             ? {
                 snapshot: worktreeSetup,
                 turnStarted: setupTurnStartedAt !== null,
-                onCancel: handleCancelWorktreeSetup,
+                onCancel: () => void handleCancelWorktreeSetup(),
                 onWorkLocally: setupMessage && selectedThreadProject ? handleWorkLocally : null,
               }
             : null
@@ -1389,7 +1437,7 @@ function ThreadRouteContent(
         connectionStateLabel={routeConnectionState}
         historyControls={historyControls}
         activeThreadBusy={composer.activeThreadBusy}
-        canStopThread={awaitingBootstrapTurn || composer.interruptibleRunId !== null}
+        canStopThread={stopTarget !== null}
         queuedRunEdit={composer.queuedRunEdit}
         composerDraftKey={composer.composerDraftKey}
         followUpBehavior={composer.followUpBehavior}
@@ -1417,7 +1465,7 @@ function ThreadRouteContent(
         onNativePasteText={composer.onNativePasteText}
         onRemoveDraftImage={composer.onRemoveDraftImage}
         serverConfig={serverConfig}
-        onStopThread={awaitingBootstrapTurn ? handleCancelWorktreeSetup : handleStopThread}
+        onStopThread={handleRequestStopThread}
         missingWorkspace={missingWorkspace}
         onResumeQueue={composer.canResume && missingWorkspace === null ? handleResumeQueue : null}
         onSendMessage={composer.onSendMessage}

@@ -1,7 +1,7 @@
 import { DEFAULT_RESOLVED_KEYBINDINGS } from "@t3tools/shared/keybindings";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { DraftId } from "../../composerDraftStore";
+import { composerTargetKey, DraftId } from "../../composerDraftStore";
 import { composerCommandKeyHandler } from "./composerCommandKey";
 
 function setup(prompt: string, composerRichTextEnabled: boolean) {
@@ -19,23 +19,21 @@ function setup(prompt: string, composerRichTextEnabled: boolean) {
     }),
     sendShortcut: "enter",
     composerRichTextEnabled,
-    stepSlashCategory: () => false,
+    drillComposerMenuCategory: () => false,
+    stepBackComposerMenuCategory: () => false,
+    hasComposerMenuEntries: () => false,
     routeKind: "draft",
     phase: "ready",
     canSteer: true,
     followUpBehavior: "queue",
     isSoftwareKeyboardOpen: false,
     isLiteralPendingAnswer: false,
-    pendingUserInputs: [],
-    promptHistoryEntries: [],
+    readPromptHistory: () => ({ entries: [], earlier: null }),
+    canRecallPromptHistory: () => false,
+    pendingPromptHistoryRef: { current: null },
     promptHistoryPositionRef: { current: null },
     composerDraftTarget: DraftId.make("draft"),
     promptRef: { current: prompt },
-    composerImagesRef: { current: [] },
-    composerFilesRef: { current: [] },
-    composerTerminalContextsRef: { current: [] },
-    composerPreviewAnnotations: [],
-    composerReviewComments: [],
     composerEditorRef: {
       current: {
         focus: vi.fn(),
@@ -73,6 +71,7 @@ function setup(prompt: string, composerRichTextEnabled: boolean) {
     dismissPromptSuggestion: vi.fn(),
   };
   return {
+    input,
     onKey: composerCommandKeyHandler(input),
     applyPromptReplacement,
     submitComposer,
@@ -93,5 +92,116 @@ describe.each([false, true])("composer list keys (rich text: %s)", (richText) =>
     onKey(key, keyEvent(key, shift));
     expect(applyPromptReplacement).toHaveBeenCalledTimes(richText ? 1 : 0);
     expect(submitComposer).not.toHaveBeenCalled();
+  });
+});
+
+it("keeps ArrowUp in the editor after a recalled prompt changes outside the editor", () => {
+  const { input } = setup("Edited prompt", true);
+  const load = vi.fn(() => Promise.resolve());
+  const onKey = composerCommandKeyHandler({
+    ...input,
+    canRecallPromptHistory: () => true,
+    readPromptHistory: () => ({ entries: [], earlier: { cursor: "older", load } }),
+    promptHistoryPositionRef: {
+      current: {
+        targetKey: composerTargetKey(input.composerDraftTarget),
+        position: { entryId: "last-loaded-prompt", recalled: "Original prompt" },
+      },
+    },
+  });
+
+  const handled = onKey("ArrowUp", keyEvent("ArrowUp", false));
+  input.pendingPromptHistoryRef.current = null;
+
+  expect(load).not.toHaveBeenCalled();
+  expect(handled).toBe(false);
+});
+
+describe("composer trigger menu keyboard navigation", () => {
+  const sampleSlashItem = {
+    id: "slash:clear",
+    type: "slash-command" as const,
+    command: "clear" as const,
+    label: "/clear",
+    description: "Start a fresh session",
+  };
+
+  it("drills into a highlighted category on ArrowRight, Enter, and Tab", () => {
+    for (const key of ["ArrowRight", "Enter", "Tab"] as const) {
+      const { input } = setup("@", true);
+      const drill = vi.fn(() => true);
+      const onSelect = vi.fn();
+      const onKey = composerCommandKeyHandler({
+        ...input,
+        resolveActiveComposerTrigger: () => ({
+          trigger: { kind: "path", query: "", rangeStart: 0, rangeEnd: 1 },
+        }),
+        hasComposerMenuEntries: () => true,
+        drillComposerMenuCategory: drill,
+        onSelectComposerItem: onSelect,
+      });
+
+      expect(onKey(key, keyEvent(key, false))).toBe(true);
+      expect(drill).toHaveBeenCalledOnce();
+      expect(onSelect).not.toHaveBeenCalled();
+    }
+  });
+
+  it("confirms the highlighted item uniformly on Enter and Tab inside slash menus", () => {
+    for (const key of ["Enter", "Tab"] as const) {
+      const { input } = setup("/", true);
+      const onSelect = vi.fn();
+      const onKey = composerCommandKeyHandler({
+        ...input,
+        resolveActiveComposerTrigger: () => ({
+          trigger: { kind: "slash-command", query: "", rangeStart: 0, rangeEnd: 1 },
+        }),
+        composerMenuItemsRef: { current: [sampleSlashItem] },
+        activeComposerMenuItemRef: { current: sampleSlashItem },
+        hasComposerMenuEntries: () => true,
+        onSelectComposerItem: onSelect,
+      });
+
+      expect(onKey(key, keyEvent(key, false))).toBe(true);
+      expect(onSelect).toHaveBeenCalledWith(sampleSlashItem);
+    }
+  });
+
+  it("steps back out of a drilled category on ArrowLeft, empty-query Backspace, and Escape", () => {
+    for (const key of ["ArrowLeft", "Backspace", "Escape"] as const) {
+      const { input } = setup("@", true);
+      const stepBack = vi.fn(() => true);
+      const dismiss = vi.fn();
+      const onKey = composerCommandKeyHandler({
+        ...input,
+        resolveActiveComposerTrigger: () => ({
+          trigger: { kind: "path", query: "", rangeStart: 0, rangeEnd: 1 },
+        }),
+        stepBackComposerMenuCategory: stepBack,
+        dismissComposerTrigger: dismiss,
+      });
+
+      expect(onKey(key, keyEvent(key, false))).toBe(true);
+      expect(stepBack).toHaveBeenCalledOnce();
+      expect(dismiss).not.toHaveBeenCalled();
+    }
+  });
+
+  it("lets Backspace delete characters while filtering inside a category, while Escape steps back", () => {
+    const { input } = setup("@src", true);
+    const stepBack = vi.fn(() => true);
+    const onKey = composerCommandKeyHandler({
+      ...input,
+      resolveActiveComposerTrigger: () => ({
+        trigger: { kind: "path", query: "src", rangeStart: 0, rangeEnd: 4 },
+      }),
+      stepBackComposerMenuCategory: stepBack,
+    });
+
+    expect(onKey("Backspace", keyEvent("Backspace", false))).toBe(false);
+    expect(stepBack).not.toHaveBeenCalled();
+
+    expect(onKey("Escape", keyEvent("Escape", false))).toBe(true);
+    expect(stepBack).toHaveBeenCalledOnce();
   });
 });

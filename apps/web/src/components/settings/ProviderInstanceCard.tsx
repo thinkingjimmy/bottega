@@ -254,9 +254,19 @@ function ProviderVersionUpdateAction(props: {
   readonly progress: string | null;
   readonly problem: string | null;
   readonly stretch: boolean;
+  readonly showStatus?: boolean;
   readonly onRun: () => void;
 }) {
-  const { advisory, isReinstall, isUpdating, progress, problem, stretch, onRun } = props;
+  const {
+    advisory,
+    isReinstall,
+    isUpdating,
+    progress,
+    problem,
+    stretch,
+    showStatus = true,
+    onRun,
+  } = props;
   const gt = useGT();
   return (
     <>
@@ -277,7 +287,7 @@ function ProviderVersionUpdateAction(props: {
               ? gt`Reinstall`
               : gt`Update now`}
       </Button>
-      {progress || problem ? (
+      {showStatus && (progress || problem) ? (
         <p
           aria-live="polite"
           className={cn(
@@ -513,6 +523,7 @@ export function ProviderEnvironmentSection(props: {
 
   return (
     <SettingsRow
+      compact
       title={gt`Variables`}
       description={gt`API keys, base URLs, and other per-instance CLI settings.`}
       control={
@@ -1231,6 +1242,39 @@ export function ProviderInstanceCard({
     </Popover>
   ) : null;
 
+  // bottega: Share provider enablement between the desktop list row and the narrow-screen editor header.
+  const enablementControlNode = (
+    <>
+      {projectOverride?.value !== undefined ? (
+        <span className="flex items-center">
+          <ProjectOverrideInheritance
+            projectEnabled={projectOverride.value}
+            deviceEnabled={resolveProviderInstanceEnabled(instance)}
+          />
+          <SettingResetButton
+            ariaLabel={gt`Reset ${{ provider: displayName }} enablement to default`}
+            tooltip={gt`Reset to the device setting`}
+            disabled={readOnly || !canWriteSettings}
+            onClick={projectOverride.onReset}
+          />
+        </span>
+      ) : null}
+      {/* The policy refuses switching it on; switching it off stays the user's call. */}
+      <ManagedControl reason={enabled ? undefined : managedDriverReason}>
+        <Switch
+          checked={enabled}
+          disabled={
+            instance.driver === "grok" ||
+            readOnly ||
+            (projectOverride !== undefined && !canWriteSettings)
+          }
+          onCheckedChange={(checked) => updateEnabled(Boolean(checked))}
+          aria-label={gt`Enable ${{ provider: displayName }}`}
+        />
+      </ManagedControl>
+    </>
+  );
+
   if (mode === "list") {
     return (
       <div
@@ -1291,33 +1335,7 @@ export function ProviderInstanceCard({
           </span>
         </div>
         <span className="pointer-events-none relative flex h-5 shrink-0 items-center gap-1 *:pointer-events-auto">
-          {projectOverride?.value !== undefined ? (
-            <span className="flex items-center">
-              <ProjectOverrideInheritance
-                projectEnabled={projectOverride.value}
-                deviceEnabled={resolveProviderInstanceEnabled(instance)}
-              />
-              <SettingResetButton
-                ariaLabel={gt`Reset ${{ provider: displayName }} enablement to default`}
-                tooltip={gt`Reset to the device setting`}
-                disabled={readOnly || !canWriteSettings}
-                onClick={projectOverride.onReset}
-              />
-            </span>
-          ) : null}
-          {/* The policy refuses switching it on; switching it off stays the user's call. */}
-          <ManagedControl reason={enabled ? undefined : managedDriverReason}>
-            <Switch
-              checked={enabled}
-              disabled={
-                instance.driver === "grok" ||
-                readOnly ||
-                (projectOverride !== undefined && !canWriteSettings)
-              }
-              onCheckedChange={(checked) => updateEnabled(Boolean(checked))}
-              aria-label={gt`Enable ${{ provider: displayName }}`}
-            />
-          </ManagedControl>
+          {enablementControlNode}
         </span>
       </div>
     );
@@ -1352,10 +1370,15 @@ export function ProviderInstanceCard({
           </Button>
         ) : null}
       </span>
+      {/* bottega: Keep enablement accessible in the editor header when narrow screens collapse the list into tabs. */}
+      <span className="ms-1 inline-flex h-5 shrink-0 items-center gap-1 @min-[48rem]/providers:hidden">
+        {enablementControlNode}
+      </span>
     </div>
   );
 
   // Provider status gets its own row instead of hanging under the name field.
+  // bottega: Keep status details on the left and place update/auth buttons in the row's right control slot.
   const statusContent = (
     <>
       <ProviderStatusDiagnostic detail={statusDiagnostic}>
@@ -1371,8 +1394,29 @@ export function ProviderInstanceCard({
           {restartNotice}
         </p>
       ) : null}
-      {versionAdvisory && onRunVersionAction ? (
-        <div className="flex flex-wrap items-center gap-2 pt-1">
+      {versionAdvisory && onRunVersionAction && (updateProgress || updateProblem) ? (
+        <p
+          aria-live="polite"
+          className={cn(
+            "pt-1 text-xs leading-snug [overflow-wrap:anywhere]",
+            updateProblem ? "text-warning" : "text-muted-foreground",
+          )}
+        >
+          {updateProgress ?? updateProblem}
+        </p>
+      ) : null}
+      {urlAuthAction && onAcceptUrlAuth ? (
+        <div className="grid max-w-xl gap-1 pt-1 text-xs">
+          <p>{urlAuthAction.message}</p>
+          <code className="break-all text-2xs">{urlAuthAction.url}</code>
+        </div>
+      ) : null}
+    </>
+  );
+  const statusControl =
+    (versionAdvisory && onRunVersionAction) || (urlAuthAction && onAcceptUrlAuth) ? (
+      <div className="flex flex-wrap items-center gap-2">
+        {versionAdvisory && onRunVersionAction ? (
           <ProviderVersionUpdateAction
             advisory={versionAdvisory}
             isReinstall={isReinstall}
@@ -1380,14 +1424,11 @@ export function ProviderInstanceCard({
             progress={updateProgress}
             problem={updateProblem}
             stretch={false}
+            showStatus={false}
             onRun={onRunVersionAction}
           />
-        </div>
-      ) : null}
-      {urlAuthAction && onAcceptUrlAuth ? (
-        <div className="grid max-w-xl gap-1.5 pt-1 text-xs">
-          <p>{urlAuthAction.message}</p>
-          <code className="break-all text-2xs">{urlAuthAction.url}</code>
+        ) : null}
+        {urlAuthAction && onAcceptUrlAuth ? (
           <Button
             render={
               <a
@@ -1405,10 +1446,9 @@ export function ProviderInstanceCard({
             <ExternalLinkIcon />
             <T>Continue authentication</T>
           </Button>
-        </div>
-      ) : null}
-    </>
-  );
+        ) : null}
+      </div>
+    ) : undefined;
 
   const usesManagedCodexRuntime =
     instance.driver === "codex" && readCodexSetupMode(instance.config) === "managed";
@@ -1449,15 +1489,17 @@ export function ProviderInstanceCard({
   return (
     <>
       <SettingsSection title={displayName} icon={titleIconNode} headerAction={editorHeaderAction}>
-        <SettingsRow title={gt`Status`} status={statusContent} />
+        {/* bottega: Keep Status, Display name, and Usage access in a horizontal two-column layout inside the split detail pane. */}
+        <SettingsRow compact title={gt`Status`} status={statusContent} control={statusControl} />
         <SettingsRow
+          compact
           title={gt`Display name`}
           control={
             <div
               inert={readOnly}
               aria-disabled={readOnly || undefined}
               className={cn(
-                "flex w-full min-w-0 items-center justify-end gap-2 @min-[32rem]/settings-row:w-auto",
+                "flex w-full min-w-0 items-center justify-end gap-2 @min-[24rem]/settings-row:w-auto",
                 readOnly && "opacity-50 select-none",
               )}
             >
@@ -1470,7 +1512,7 @@ export function ProviderInstanceCard({
               <DraftInput
                 id={`provider-instance-${instanceId}-display-name`}
                 size="sm"
-                className="min-w-0 flex-1 @min-[32rem]/settings-row:w-56"
+                className="min-w-0 flex-1 @min-[24rem]/settings-row:w-48 @min-[32rem]/settings-row:w-56"
                 value={instance.displayName ?? ""}
                 onCommit={updateDisplayName}
                 placeholder={driverOption?.label ?? gt`Instance label`}
@@ -1481,6 +1523,7 @@ export function ProviderInstanceCard({
         />
         {readsUsage ? (
           <SettingsRow
+            compact
             title={gt`Usage access`}
             description={<UsageAccessReads driver={instance.driver} />}
             control={
@@ -1502,7 +1545,8 @@ export function ProviderInstanceCard({
             <div
               inert={readOnly}
               aria-disabled={readOnly || undefined}
-              className={readOnly ? "opacity-50 select-none" : undefined}
+              // bottega: Separate stacked environment fields inside the bordered Setup card.
+              className={cn("divide-y divide-border/50", readOnly && "opacity-50 select-none")}
             >
               {environmentFields.map((field) => (
                 <ProviderEnvironmentFieldRow

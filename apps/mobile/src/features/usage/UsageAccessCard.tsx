@@ -29,7 +29,8 @@ import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { SettingsSection } from "../settings/components/SettingsSection";
 
-export interface UsageAccessPrompt extends UsageAccessRequest {
+// bottega: The composer's usage panel asks for one agent and knows only its instance and driver.
+export interface UsageAccessPrompt extends Pick<UsageAccessRequest, "instanceId" | "driver"> {
   readonly environmentId: EnvironmentId;
   readonly environmentLabel: string;
 }
@@ -37,7 +38,14 @@ export interface UsageAccessPrompt extends UsageAccessRequest {
 const promptKey = (prompt: UsageAccessPrompt) => `${prompt.environmentId}\0${prompt.instanceId}`;
 
 /** Asks before Bottega reads an agent's usage files or sign-in. It stays until every agent is answered. */
-export function UsageAccessCard({ prompts }: { readonly prompts: readonly UsageAccessPrompt[] }) {
+// bottega: onAnswered lets the composer's usage panel return once the answer is saved.
+export function UsageAccessCard({
+  prompts,
+  onAnswered,
+}: {
+  readonly prompts: readonly UsageAccessPrompt[];
+  readonly onAnswered?: () => void;
+}) {
   const gt = useGT();
   const messages = useMessages();
   const mutateProviderInstance = useAtomCommand(serverEnvironment.mutateProviderInstance, {
@@ -94,7 +102,9 @@ export function UsageAccessCard({ prompts }: { readonly prompts: readonly UsageA
           ? (errorDisplayMessage(cause, m) ?? cause.message)
           : gt`Could not save usage access`,
       );
+      return;
     }
+    onAnswered?.();
   };
 
   return (

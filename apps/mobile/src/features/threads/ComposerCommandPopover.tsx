@@ -5,13 +5,17 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import {
+  isBtwSlashAliasQuery,
+  type ComposerTriggerMenuMode,
+} from "@t3tools/client-runtime/bottega/composer-trigger-menu";
+import {
   resolveProviderSkillSourceKind,
   type ProviderSkillSourceKind,
 } from "@t3tools/client-runtime/providerSkills";
 import type { BottegaComposerSkillId } from "@t3tools/contracts";
 import type { ComposerTriggerKind } from "@t3tools/shared/composerTrigger";
 import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
-import { msg, useMessages } from "gt-react-native";
+import { msg, useGT, useMessages } from "gt-react-native";
 import { memo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View, type ViewStyle } from "react-native";
 
@@ -32,7 +36,9 @@ import { ComposerSlashSheet, useSlashSheetPresentation } from "./slashMenu/Compo
 interface ComposerCommandPopoverProps {
   readonly items: ReadonlyArray<ComposerCommandItem>;
   readonly triggerKind: ComposerTriggerKind | null;
-  readonly browseSlashCommands: boolean;
+  readonly triggerQuery: string;
+  readonly atMessageStart: boolean;
+  readonly scopeKey: string;
   readonly providerName: string | undefined;
   readonly isLoading: boolean;
   readonly error?: string | null;
@@ -135,9 +141,9 @@ function emptyText(
     case "pull-request":
       return resolve(msg("No matching pull requests."));
     case "path":
-      return resolve(msg("No matching mentions."));
+      return resolve(msg("No matching files, threads, or skills."));
     case "skill":
-      return resolve(msg("No skills found."));
+      return resolve(msg("No skills found. Try @ to browse skills and references."));
     case "slash-command":
       return resolve(msg("No matching commands."));
     default:
@@ -150,7 +156,10 @@ const CommandRow = memo(function CommandRow(props: {
   readonly onPress: () => void;
   readonly isLast: boolean;
   readonly slashCommand: boolean;
+  readonly showBtwAlias: boolean;
+  readonly trailingMeta?: string | undefined;
 }) {
+  const gt = useGT();
   const iconName = itemIcon(props.item);
 
   return (
@@ -159,7 +168,7 @@ const CommandRow = memo(function CommandRow(props: {
       onPress={props.onPress}
       className={cn(
         "flex-row items-center gap-2.5 border-border px-3.5 active:opacity-60",
-        props.slashCommand ? "min-h-[44px] py-2" : "py-2.5",
+        props.slashCommand ? "min-h-[44px] py-2" : "min-h-[44px] py-2",
       )}
       style={{ borderBottomWidth: props.isLast ? 0 : StyleSheet.hairlineWidth }}
     >
@@ -175,7 +184,7 @@ const CommandRow = memo(function CommandRow(props: {
         <SymbolView
           aria-hidden={props.slashCommand || undefined}
           name={iconName}
-          size={props.slashCommand ? 16 : 14}
+          size={props.slashCommand ? 16 : 15}
           tintColorClassName={
             props.item.type === "pull-request"
               ? pullRequestStatus(props.item.pullRequest).tint
@@ -190,6 +199,11 @@ const CommandRow = memo(function CommandRow(props: {
           <Text className="min-w-0 flex-1 text-base text-foreground" numberOfLines={1}>
             {props.item.description}
           </Text>
+          {props.showBtwAlias ? (
+            <Text className="shrink-0 text-xs text-foreground-muted" numberOfLines={1}>
+              {gt`alias /btw`}
+            </Text>
+          ) : null}
           <Text
             className="max-w-[45%] shrink-0 font-mono text-xs text-foreground-muted"
             numberOfLines={1}
@@ -203,7 +217,7 @@ const CommandRow = memo(function CommandRow(props: {
         <Text
           className={cn(
             "shrink-0 font-t3-medium text-base text-foreground",
-            props.item.type === "thread" && "max-w-[45%]",
+            (props.item.type === "thread" || props.item.type === "skill") && "max-w-[45%]",
           )}
           numberOfLines={1}
         >
@@ -215,9 +229,20 @@ const CommandRow = memo(function CommandRow(props: {
           {props.item.description}
         </Text>
       ) : null}
+      {!props.slashCommand && props.trailingMeta ? (
+        <Text className="ml-auto shrink-0 text-xs text-foreground-muted" numberOfLines={1}>
+          {props.trailingMeta}
+        </Text>
+      ) : null}
     </Pressable>
   );
 });
+
+function triggerMenuMode(triggerKind: ComposerTriggerKind | null): ComposerTriggerMenuMode | null {
+  if (triggerKind === "slash-command") return "slash";
+  if (triggerKind === "path" || triggerKind === "skill") return "mention";
+  return null;
+}
 
 export const ComposerCommandPopover = memo(function ComposerCommandPopover(
   props: ComposerCommandPopoverProps,
@@ -226,22 +251,39 @@ export const ComposerCommandPopover = memo(function ComposerCommandPopover(
   const slashSheet = useSlashSheetPresentation();
   const [slashSheetClosed, setSlashSheetClosed] = useState(false);
   const label = groupLabel(props.triggerKind, props.items, m);
-  const renderItem = (item: ComposerCommandItem, isLast: boolean) => (
+  const mode = triggerMenuMode(props.triggerKind);
+  const lockedFromDollar = props.triggerKind === "skill";
+  const renderItem = (
+    item: ComposerCommandItem,
+    isLast: boolean,
+    options?: { readonly trailingMeta?: string },
+  ) => (
     <CommandRow
       key={item.id}
       item={item}
       onPress={() => props.onSelect(item)}
       isLast={isLast}
       slashCommand={props.triggerKind === "slash-command"}
+      showBtwAlias={
+        props.triggerKind === "slash-command" &&
+        item.type === "slash-command" &&
+        item.command === "side" &&
+        isBtwSlashAliasQuery(props.triggerQuery)
+      }
+      trailingMeta={options?.trailingMeta}
     />
   );
 
-  // bottega: A portrait phone browses a bare slash in a sheet; typing after it filters here.
-  if (props.triggerKind === "slash-command" && props.items.length > 0) {
-    if (props.browseSlashCommands && slashSheet) {
+  // bottega: A portrait phone browses a bare @ or / trigger in a sheet; typing after it filters here.
+  if (mode !== null && props.items.length > 0) {
+    if (!lockedFromDollar && props.triggerQuery === "" && slashSheet) {
       return slashSheetClosed ? null : (
         <ComposerSlashSheet
           items={props.items}
+          mode={mode}
+          query={props.triggerQuery}
+          atMessageStart={props.atMessageStart}
+          scopeKey={props.scopeKey}
           providerName={props.providerName}
           renderItem={renderItem}
           onClose={() => setSlashSheetClosed(true)}
@@ -252,6 +294,11 @@ export const ComposerCommandPopover = memo(function ComposerCommandPopover(
       <PopoverSurface style={{ borderRadius: 20 }}>
         <ComposerSlashMenu
           items={props.items}
+          mode={mode}
+          query={props.triggerQuery}
+          atMessageStart={props.atMessageStart}
+          lockedFromDollar={lockedFromDollar}
+          scopeKey={props.scopeKey}
           providerName={props.providerName}
           presentation="popover"
           renderItem={renderItem}

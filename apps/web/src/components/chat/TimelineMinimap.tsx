@@ -125,6 +125,15 @@ export function TimelineMinimap({
             "absolute top-1/2 -translate-y-1/2",
             hitStripWidth > 0 && !passThrough ? "pointer-events-auto" : "pointer-events-none",
           )}
+          // Capture so Escape dismisses the preview before embedded side-chat bubble listeners.
+          onKeyDownCapture={(event) => {
+            if (event.key !== "Escape" || activeItem === null || event.defaultPrevented) return;
+            if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            event.preventDefault();
+            event.stopPropagation();
+            setFocusedId(null);
+            setHoveredId(null);
+          }}
           onKeyDown={(event) => {
             if (!(event.target instanceof HTMLButtonElement)) return;
             const index = Number(event.target.dataset.minimapIndex);

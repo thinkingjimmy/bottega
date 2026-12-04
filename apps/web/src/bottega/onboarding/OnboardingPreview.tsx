@@ -216,7 +216,7 @@ export function OnboardingPreview({
               </div>
             </div>
             <p className="px-3.5 pt-3 pb-1.5 text-xs text-muted-foreground">
-              {gt`Ask anything. @ files, $ skills, / commands`}
+              {gt`Ask anything. @ files, threads & skills, / commands`}
             </p>
             <div className="flex items-center gap-1 px-2 pb-2 text-muted-foreground">
               <PlusIcon className="mx-1.5 size-3.5" />

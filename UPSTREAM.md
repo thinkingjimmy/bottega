@@ -38,9 +38,56 @@ Three rules decide the doubtful cases:
 2. **Pick in upstream order.** A fix often builds on the commit before it.
 3. **Bottega's code lives in Bottega's directories.** An inherited file gets one line that registers it. Each fork edit inside an inherited file is a future conflict; the five hand-settled conflicts of the first sync were all at such edits in `apps/server`, none in `apps/web`.
 
-Sync every day. Upstream added 246, 361 and 383 commits a day from 2026-11-26 to 2026-11-28, and 130 to 270 of them a day were in the engine. A small batch has short dependency chains.
+## Rhythm
 
-After each sync, the product owner gets a short list to decide on: features that were skipped, client parts that were left out, and security fixes that need a port.
+Users get upstream's changes only with a Bottega release. So the sync follows Bottega's releases, agents run it without the owner, and the owner looks at it once a week.
+
+| Work                                                       | When                                  | Who lands it                                                     | The owner                        |
+| ---------------------------------------------------------- | ------------------------------------- | ---------------------------------------------------------------- | -------------------------------- |
+| Engine commits and client-only commits of the class `auto` | Every day                             | The agent that runs the sync, when the landing conditions hold   | Nothing, unless the agent stops  |
+| Client-only commits of the class `hand`                    | Once a week, before the weekly report | The agent, in one pull request, when the landing conditions hold | Nothing, unless the agent stops  |
+| Visible changes                                            | Once a week, in the weekly report     | A small change is in already. A feature waits.                   | Reads the report and decides     |
+| Release                                                    | After the weekly report               | The owner                                                        | Runs the release checks and tags |
+
+The engine and the `auto` class go every day: upstream added 246, 361 and 383 commits a day from 2026-11-26 to 2026-11-28, and 130 to 270 of them a day were in the engine. A small batch has short dependency chains, and a run that stops leaves one day behind it, not a week. The `hand` class goes once a week: it changes files of Bottega's own design, so it meets the owner's open pull requests and needs the comparison.
+
+### Landing conditions
+
+The agent that runs a sync lands it when all of these hold. When one does not hold, it lands nothing, keeps its branch, and reports.
+
+- The closing checks of the `bottega-upstream-sync` skill pass.
+- Every job of the `CI` workflow passes on the commit that lands. A push to a branch runs only the fast checks: for a pull request read the jobs of its head, for a fast-forward start the workflow on the branch first (`gh workflow run CI --ref <branch>`).
+- No `// bottega:` line and no `isHidden(` call is lost.
+- The comparison shows no visible change other than the small changes of the next section.
+- No release freeze is on.
+
+Engine commits land as a fast-forward of `main`. Client-only commits land through a pull request with a merge commit, never squashed: the tools count the cherry-pick lines.
+
+### Visible changes
+
+- **Small, comes in.** An upstream `fix` that adds, changes or moves a control or a text on a screen that exists. It is drawn with the components of the Bottega code around it. The weekly report shows it with a capture and names the commit to revert.
+- **Waits for the owner.** An upstream `feat`. A new screen or a new flow. Any change, whatever upstream labels it, to onboarding, to sign-in and accounts, to permissions and consent, or to what leaves the machine. It gets a row under [Features that wait for a product decision](#features-that-wait-for-a-product-decision) and a place on the review page.
+- **Stays out.** A change that only restyles a surface of Bottega's design, and each [refused feature](#features-that-are-refused).
+
+### Release freeze
+
+While an open issue of the repository has a title that starts with `Release freeze`, a sync does its work on its branch and lands nothing. The owner opens the issue before the release checks of [release.md](docs/operations/release.md) and closes it after the tag. The next run lands what waited.
+
+### Other pull requests
+
+The owner's pull requests land at any time. Whichever is second, the sync or the pull request, lands as it is when `main` has not changed a file that it changes. When `main` has changed such a file, it takes `main` into its branch and runs its checks again before it lands. A translation catalog that git merges without a conflict does not count as such a file.
+
+### The weekly report
+
+The agent of the weekly run writes it for the owner, in the owner's language, after the `hand` class is settled:
+
+- the numbers of `status` and `triage` at the start and at the end of the week;
+- what landed without the owner, in one line for each run;
+- each small visible change that is in, with its capture and the commit to revert;
+- each change that waits for a decision, on the review page of the skill;
+- each feature that was skipped, client part that was left out, and security fix that needs a port;
+- each run that stopped, and why;
+- what was not verified, and what reaches users only with a new desktop or store build.
 
 ## How to sync
 
@@ -63,7 +110,7 @@ pnpm run check:changed <rev>
 4. `pick` writes the outcome of each commit to a log in `.bottega/sync/`, and prints the open commits at the end. Pick each open commit again by hand, in upstream order. Run `resolve`, settle the real conflict by hand, and keep each `// bottega:` change. End a hand-settled pick with `git -c core.editor=true cherry-pick --continue`, never with `git commit` and your own message: the tool reads only the full 40-character id of the `-x` line, and the pick keeps upstream's author. When a batch adds migrations, run `pick --to <the commit of each migration>` one segment at a time and settle the open commits of a segment before the next, so no migration is held.
 5. `apply <rev>` gives the Bottega names to the lines that the picks added. A pick without a conflict brings upstream's names with it.
 6. `pnpm install` writes the lockfile again. Then set `apps/server/src/provider/agentContextBudget.json` to the values that `AgentContextBudget.test.ts` measures.
-7. `check:changed` must pass. Then run `pnpm run i18n:check`: when `resolve` kept the fork's copy of a translation catalog, the entries that the pick added are lost, and the check names them. `node scripts/bottega-sync.ts catalog <commit>` copies those entries from the upstream commit, with the Bottega name. A file that `graphqlgen` writes (`*.graphql.ts`) is written again with `pnpm --dir <package> run generate`. Then run `node scripts/bottega-sync.ts catalogs <rev>`: it fails when any catalog lost translations since the sync started, which a parse-merge or a regeneration can do silently.
+7. `check:changed` must pass. Then run `pnpm run i18n:check`: when `resolve` kept the fork's copy of a translation catalog, the entries that the pick added are lost, and the check names them. `node scripts/bottega-sync.ts catalog <commit>` copies those entries from the upstream commit, with the Bottega name. Bottega's catalogs keep their keys sorted and upstream's do not, so each upstream pick that changes a catalog conflicts in it; `resolve` keeps the fork's copy and `catalog <commit>` restores the entries, as above. A file that `graphqlgen` writes (`*.graphql.ts`) is written again with `pnpm --dir <package> run generate`. Then run `node scripts/bottega-sync.ts catalogs <rev>`: it fails when any catalog lost translations since the sync started, which a parse-merge or a regeneration can do silently.
 8. Run the end-to-end tests of the areas that the picks touch. A large sync changes more test files than the test step of `check:changed` can run in its default 900 seconds; set `CHECK_CHANGED_TIMEOUT=3000`.
 9. Update "Engine synced to" and [Not picked](#not-picked) in this file.
 10. Run `node scripts/bottega-sync.ts surface` and add a row to [Sync history](#sync-history).
@@ -142,15 +189,23 @@ A picked commit applies by file path. If an inherited file moves or gets a new n
 - The sixth sync's 2026-11-30 client pass picked 157 active client-only commits (140 auto-picked minus 4 reverted for product review, plus 21 hand-picked into Bottega's design), leaving 7 UI/appearance changes on the review page (`5dc6f2eafd`, `d04a016b11`, `08ea385f08`, `313b7a55f1`, `6993471505`, `9b8873a986`, `b09e680eeb`), 4 skipped for Bottega's own design or brand assets (`301dd13d5c`, `082b7b96bf`, `68cf22b5f4`, `28f0c938cd`), and 2 Polish-only catalog commits left out (`f459c51d65`, `809d6dd137`). Two commits touch desktop main-process or installer code and reach desktop users with the next desktop build: `3ab57d0b99` (`apps/desktop/src/electron/ElectronMenu.ts`, `apps/desktop/src/window/DesktopWindow.ts`) and `62adefa2c3` (`apps/desktop/resources/installer.nsh`, `patches/app-builder-lib@26.16.1.patch`, `pnpm-lock.yaml`). No mobile native code or native dependencies changed in this client pass.
 - Desktop main-process, mobile package, and dependency changes in the seventh engine sync (`2bc37d9718..3fac5b2ad2`, 296 engine commits across three daily batches): `b4b58d231c` moves web, mobile, and desktop i18n to General Translation v12 (`gt-react`, `gt-react-native`, `gt-node`, `@generaltranslation/*`), drops the four GT patches, and updates `apps/desktop/src/app/DesktopHomeOwner.ts` and `apps/mobile/package.json` (no iOS/Android native Kotlin/Swift code changed; reaches desktop with the next desktop build and mobile with the next store build); `42dbf4debc` upgrades Effect to 4.2.0 and moves the three Effect patches to `@4.2.0` (`63130cf701` and `0c459f62a0` also update `@effect/platform-node-shared`); `185e145d81` (Turkish dotted-I key matching) and `c764f20bf0` (POSIX PATH CLI fallback) touch `apps/desktop/src/` and reach desktop users with the next desktop build. `scripts/package.json` adds `@t3tools/provider-testing: workspace:*` so the 12 newly picked scenarios importing `@t3tools/provider-testing/fakeCli` typecheck cleanly.
 - The seventh sync's 2026-12-03 client auto lane (`bottega/client-lane-1203`) picked 231 active client-only commits (232 auto-picked minus 1 reverted: `acb45eb218`, which depends on `appliedDraftKeyRef` from unpicked `9b671699d4`), leaving 0 `auto`, 82 `hand`, 3 `review` (`2f3b4e0d6b`, `cd9cda589b`, `08acacd321` — untouched, waiting for the owner), and 29 `settled` (adding `2a8b392b95` whose Russian fix is already in via `b4b58d231c` and Polish-only `1194aa4d91`). Desktop main-process fixes that reach desktop users with the next desktop build: `f039a7b9be`, `2b2bc06316`, `909eeee779`, `3f6d0dd3a7`, `4453c5a11e`, and `f58b9a504c`. Mobile native changes that reach mobile users with the next store build (not compiled or run on iOS/Android devices on this sync machine): `6d49f5ec95` (`libghostty-vt` 1.0.2 Android JNI C++ / `.so` libraries and web WASM), `bcf08fe20e` and `30d67b1c95` (iOS `T3ComposerEditorView.swift`), and `18884987f5` (iOS `T3TerminalView.swift`). `bf478ca81e` also updates `patches/@pierre__diffs@1.7.0-beta.4.patch` and `pnpm-lock.yaml`.
+- The seventh sync's 2026-12-03 client hand pass (`bottega/client-hand-1203`) picked 70 of the 82 `hand` commits across 9 file families into Bottega's design, applied the `ComposerPromptEditorTiptap.tsx` draft-reuse patch from `9b671699d4`, and reapplied `acb45eb218` via `git revert f13dfe28fa`. Four UI/control changes are held for the product owner (`bbde8dc3c2`, `19094fd86d`, `e9da1b0920`, `c3faadd76b`) and eight are left out with reasons recorded below (`52682d10f9`, `b21923b3b8`, `515b8c978f`, `3763606d20`, `891bf1afa3`, `9e0de5137b`, `b4fd7ba418`, `ae6ebf3b3e`), leaving 0 `auto`, 0 `hand`, 7 `review`, and 37 `settled` (plus 2 refused). Desktop main-process change that reaches desktop users with the next desktop build: `ee2203a203` (`apps/desktop/src/updates/DesktopUpdates.ts`). Mobile native changes that reach mobile users with the next store build (not compiled or run on iOS/Android devices on this sync machine): `react-native-enriched-markdown` fork tarball `t3.19-9a8bc858` → `t3.20-f770272a` (`f96d66dfdb`, `fda9e005ca`), Android/iOS composer editor Kotlin/Swift (`f96d66dfdb`), and iOS `T3NativeFilePresentation.swift` (`63dc9d4237`).
+- The seventh sync's 2026-12-04 approved-client pass (`bottega/client-approved-1204`) picked all seven owner-approved client changes in upstream order (`19094fd86d`, `e9da1b0920`, `bbde8dc3c2`, `c3faadd76b`, `2f3b4e0d6b`, `cd9cda589b`, `08acacd321`), leaving 0 `auto`, 0 `hand`, 0 `review`, and 37 `settled` (plus 2 refused). What a user sees for each:
+  - Folder-row snooze (`19094fd86d`, `e9da1b0920`): hovering or focusing an active thread row inside a project folder shows a Snooze clock button beside Settle, opening the snooze menu (and snoozed rows keep Wake as the reverse); hidden status text no longer blocks clicks and the action buttons keep their height.
+  - Project new-thread button (`bbde8dc3c2`): hovering a project folder header in the web sidebar now shows a `+` button instead of a pen icon. Other new-thread entries on web and mobile keep their existing pen icons until decided separately.
+  - Mobile stop confirmation (`c3faadd76b`): tapping Stop while an agent run is active on mobile now opens a native "Stop agent?" confirmation dialog once per run before interrupting; tapping Cancel leaves the run active, and confirming Stop stops it.
+  - Cite text from proposed plans (`2f3b4e0d6b`): selecting text in a proposed plan card on web shows the floating "Cite" popover (and inline comment box), and long-pressing text in a proposed plan on mobile adds "Cite" to the selection menu, inserting the quoted passage directly into the composer.
+  - Image annotation arrows and text (`cd9cda589b`): the web image attachment annotation editor adds Arrow (`A`) and Text (`T`) tools alongside Draw and Erase, with translations across all visible web locales; annotations bake into the saved and sent image.
+  - iOS terminal on `libghostty-vt` (`08acacd321`): the iOS terminal runs on the official `libghostty-vt` xcframework (matching web and Android, and updating `T3TerminalNative.podspec` and the third-party license manifest to name `libghostty-vt` instead of `GhosttyKit`), rendering at true UIKit point sizes. This change modifies iOS native code and reaches mobile users only with a new store build. Verified on an iPhone 16 Pro simulator (colours, scrollback, selection/copy, paste, resize, keyboard accessory row, Simplified Chinese Pinyin IME, long-running command + Ctrl-C, and background reconnect) against `origin/main`; `c3faadd76b` and the mobile part of `2f3b4e0d6b` were verified on iOS and not verified on Android (no Android SDK or emulator on this machine).
 - On this macOS machine these tests fail on `main` before the sync too: three bulk-checkpoint cases in `apps/server/src/vcs/GitVcsDriver.test.ts`, one in `GitVcsDriverCore.test.ts`, one in `packages/shared/src/shell.test.ts`. `apps/server/src/watchDirectoryReplacements.test.ts` has a new upstream case with live timing that fails here. Same machine class in the sixth sync, each failing byte-identically in pure upstream at `3d2fde2de1` on this machine: `apps/server/src/process/externalLauncher.test.ts` has three launcher-detection cases that fail because this machine has VS Code and Antigravity installed (`keeps the macOS VS Code Insiders bundle out of stable VS Code`, `opens the Linux and Windows Kiro IDE launchers without ide`, `does not report the agy CLI as the Antigravity IDE on darwin`); `packages/shared/src/Net.test.ts` has two `findAvailablePort` cases on live LAN listeners (wildcard hosts `0.0.0.0` and the empty host). Same machine class in the sixth sync's second batch, each failing identically in pure upstream at `2bc37d9718` on this machine: `apps/server/src/preview/ServerBrowser.test.ts` (10 recording cases requiring `Uint8Array.fromBase64`), `apps/server/src/orchestration-v2/ProjectionStore.test.ts` (1 case) and `apps/server/src/orchestration-v2/Orchestrator.control-reads.test.ts` (2 cases requiring `node:sqlite` `statement.stat()`) because this machine runs Node 24.21.0 while `package.json` requires Node 26.13.1; `apps/server/src/provider/AntigravityInstallation.test.ts` (`explains that the linux-arm64 runtime needs 4 KiB pages when it aborts on a 16 KiB kernel`) fails 4/5 warm runs identically in pure upstream. Same machine class since the fifth sync: `ProjectSetupScriptRunner.test.ts` expects a syntax error's exit code 2, but a zsh login shell exits 1; `environmentTheme.test.ts` has a probe case on live timing; `packages/shared/src/threadLinks.test.ts` hits the stack-depth limit of `unist-util-visit-parents` in its deeply nested quotes case. Linux CI has not run this branch yet. `apps/web/src/components/ChatView.queuedEdit.browser.test.tsx` fails before the chat lane too (at `814252f77d`): the `/usage-limits` slash option never shows.
 
 ## Not picked
 
 Every upstream commit between the baseline and "Engine synced to" that changes `apps/server`, `packages/*`, or `infra/` and is not in Bottega is in this section. A later sync must read it first: a fix that builds on one of these commits does not apply until that commit is picked.
 
-Not listed one by one: 114 commits that change only the clients and wait for the hand passes, product review, or are already settled (116 total in `status` including 2 refused), and 89 that change only documents, CI, the marketing site, or development scripts.
+Not listed one by one: 37 commits that change only the clients and are already settled (39 total in `status` including 2 refused), and 89 that change only documents, CI, the marketing site, or development scripts.
 
-The `status` tool counts a pick by its cherry-pick line. So four picks that were later reverted still count as in Bottega: `ceb3d4584c`, `0276302ba7`, `34d3f155b9` and `acb45eb218`; each has a row under [Parts left out](#parts-left-out). (`7e629f3963` was re-picked after `3571f28cca` landed `observeContent`. `f822f02f66`, `d04a016b11`, `313b7a55f1`, `6993471505` and `9b8873a986` are in again: each had its revert reverted.)
+The `status` tool counts a pick by its cherry-pick line. So three picks that were later reverted still count as in Bottega: `ceb3d4584c`, `0276302ba7` and `34d3f155b9`; each has a row under [Parts left out](#parts-left-out). (`7e629f3963` was re-picked after `3571f28cca` landed `observeContent`. `f822f02f66`, `d04a016b11`, `313b7a55f1`, `6993471505`, `9b8873a986` and `acb45eb218` are in again: each had its revert reverted.)
 
 ### Features that are refused
 
@@ -181,7 +236,7 @@ The `status` tool counts a pick by its cherry-pick line. So four picks that were
 
 These upstream features change what the owner designed or add UI he has not approved. Each waits for his decision.
 
-None at the current sync point (the 7 items from the 2026-11-30 client pass were approved and moved to [UI that came from upstream as it is](#ui-that-came-from-upstream-as-it-is)).
+None.
 
 ### Does not apply to Bottega
 
@@ -212,6 +267,7 @@ Upstream release preparation, documents that Bottega replaced, recordings that B
 | `68cf22b5f4` | fix(mobile): fit Android monochrome icon inside adaptive safe zone (#40063): updates upstream's T3 Code icon artwork; Bottega uses its own brand icons (`d973a019b5`).                                                              |
 | `2a8b392b95` | fix(web): use the right case for one minute in Russian and Polish snooze settings (#46833): the Russian `"минуту"` fix is already in `apps/web/src/i18n/translations/ru.json` via `b4b58d231c`, and Polish is hidden (`locale-pl`). |
 | `1194aa4d91` | fix(i18n): Polish web labels use one word for snooze (#46919): Polish is hidden (`locale-pl`) and the pre-commit hook rejects it.                                                                                                   |
+| `52682d10f9` | chore(mobile): bump app version to 2.4.1: Bottega has its own version (0.1.1).                                                                                                                                                      |
 
 ### Parts left out
 
@@ -246,7 +302,7 @@ These commits are in Bottega, but one part of each is not, because that part bel
 | `8bca5f825f` | The inherited composer docs.                                                                                                                                                                                                              | Inherited docs Bottega deleted          |
 
 | `cc2e1c4e07` | The browser-test case of a second Escape after Tab refocuses a variant option. The first half passes in Bottega and covers the fix. | The shared-tooltip chain, picked without its test helpers |
-| `9b671699d4` | The pull-request detail refactor is in with the directory convergence, and `lib/preserveReadingPosition.ts` came in with `b4a5a4927f`; still out are its remaining files outside the two directories (`sidebar/useThreadIntentPrefetch.ts`, `sidebar/routeReveal.ts`, `state/threads.ts`, `chat/useTallEnoughToFold.ts`, the composer editor files) and the three dependency patches. | The refactor's outside files and patches |
+| `9b671699d4` | The pull-request detail refactor is in with the directory convergence, `lib/preserveReadingPosition.ts` came in with `b4a5a4927f`, and `ComposerPromptEditorTiptap.tsx` (with its input browser test) came in with the 2026-12-03 client hand pass; still out are its remaining files outside those (`sidebar/useThreadIntentPrefetch.ts`, `sidebar/routeReveal.ts`, `state/threads.ts`, `chat/useTallEnoughToFold.ts`, `markdown-clipboard.ts`) and the three dependency patches. | The refactor's outside files and patches |
 | `20c2b7bd84` | The `ThemeSettings` trigger; custom themes are hidden in Bottega and the file is on the old tooltip. | Bottega's hidden custom themes |
 | `ea3328c50c` | The conversion of the files listed under "The shared tooltip" in [For the product owner](#for-the-product-owner). The nine files Bottega never edited are converted; the rest need a hand conversion pass, file by file, in Bottega's layout. | A conversion pass of this fork |
 | `34d3f155b9` | The whole pick (`/compact` stays in the slash menu while a turn runs; picked as `e9db1e69c2`) is reverted: upstream's browser test cannot reproduce its harness in Bottega — a thread without provider threads does not render its last message here, and with provider threads the `/compact` slash-menu option never appears. | Upstream test-harness machinery Bottega does not have |
@@ -305,7 +361,6 @@ These commits are in Bottega, but one part of each is not, because that part bel
 | `179a2c6bcc`, `179e6c3e51` | Left out the `0276302ba7` badge-Enter browser test case from `ComposerStashMenu.browser.test.tsx`; Bottega keeps Enter on the stash badge native (`0276302ba7`). | Bottega's stash menu |
 | `62adefa2c3` | Kept Bottega's `'Bottega (Alpha)'`, `'Bottega (Beta)'` and `'Bottega (Nightly)'` process names in `apps/desktop/resources/installer.nsh`. | Bottega brand |
 | `5dc6f2eafd` | The mobile part (`apps/mobile/src/features/threads/thread-list-v2-items.tsx`): Bottega's mobile thread rows do not render issue badges, because the mobile part of `3952ee33ec` was left out. Web fixed and customized lane rows are in. | `3952ee33ec` (mobile part) |
-| `47e9e6bf71` | Neighbouring HTML-comment test assertions in `apps/web/src/markdown/wordsHast.test.ts`; the BOM test cases of `47e9e6bf71` are in. | Unpicked client-only commit |
 | `86d1ea67ba` | Upstream's scenario assertion in `scripts/scenarios/cleanup-skips-dangling-log-symlink.e2e.ts` (kept Bottega's cleanup assertion). | Bottega's cleanup scenario |
 | `c4d445b8c2` | `apps/web/src/components/sidebar/SidebarUpdatePill.tsx` and `SidebarUpdatePill.browser.test.tsx`: Bottega uses `SoftwareUpdatesDialog`, which already stays open while `updatesOpen`. `UpdateEverythingDialog.tsx` is in. | Bottega's `SoftwareUpdatesDialog` |
 | `d089b47919` | `docs/user/composer.md`. | Inherited docs Bottega deleted |
@@ -314,7 +369,18 @@ These commits are in Bottega, but one part of each is not, because that part bel
 | `337735ac26` | Upstream's `writeFakeCli` helper in `scripts/scenarios/start-app.ts` (kept Bottega's `#!/bin/sh` cursor shim and applied the atomic `.tmp` + `mv` write directly). | `39a8d1f33e` (unpicked scripts commit) |
 | `250aaf8158` | The deleted `apps/web/src/components/chat/WorktreeRepositoriesControl.browser.test.tsx` (the `refresh()` fix in `WorktreeRepositoriesControl.tsx` is in). | Deleted browser test |
 | `42dbf4debc` | The `withToolAnalytics` update in `apps/server/src/mcp/McpHttpServer.ts` (kept `withToolAnalytics` deleted) and the `@vitest/browser@5.1.1` patch in `pnpm-workspace.yaml`. | Deleted reporting code and unpicked `@vitest/browser` patch |
-| `acb45eb218` | The whole pick (`fix(web): a pasted image keeps its place after visiting another thread (#47273)`, picked as `af58213c79`, reverted in `f13dfe28fa`): references `appliedDraftKeyRef` in `ComposerPromptEditorTiptap.tsx`, which Bottega does not have. | `9b671699d4` (unpicked `ComposerPromptEditorTiptap.tsx` refactor) |
+| `b21923b3b8`, `515b8c978f` | The whole picks (effort shortcut / Tab inside nested Permissions menu in the model picker): Bottega's `ComposerModelEffort.tsx` has no nested `PermissionsMenu`. | Bottega's composer model/effort picker |
+| `3763606d20`, `891bf1afa3`, `9e0de5137b` | The whole picks (auto-opening slash-command description tooltip closes on blur, late results, or pointer leave): target `setDescriptionDismissed` from upstream's auto-opening highlighted-row tooltip (`ceb3d4584c`, reverted); Bottega's slash tooltip opens only on pointer hover. | Bottega's hover tooltip of the slash menu |
+| `b4fd7ba418` | The whole pick (let Escape and app shortcuts pass through the Ghostty terminal font preview): Bottega's `TerminalFontPreview` in `SettingsFontPreviews.tsx` is a static `<code>` sample with no Ghostty canvas (`301dd13d5c`). | Bottega's static font previews |
+| `ae6ebf3b3e` | The whole pick (sidebar update pill shows skipped servers before a desktop-only update): Bottega's `SidebarUpdatePill` always opens `SoftwareUpdatesDialog`, which already lists all desktop, server, and skipped rows (`c4d445b8c2`). | Bottega's `SoftwareUpdatesDialog` |
+| `8f6990c03d` | `docs/user/composer.md` (kept deleted); `readPromptHistory` is wired into Bottega's `renderComposer`. | Inherited docs Bottega deleted |
+| `5b670136d2` | The `attachmentChips` context from `163ac53ffd` (Bottega edits sent messages in place). | `163ac53ffd` |
+| `63dc9d4237` | The TanStack Source test case in `apps/mobile/src/components/ui/FilePreviewSession.test.tsx`. | `951ac71a85` (refused TanStack Source) |
+| `be3cc6c193` | Neighbouring `WorkLogRow` notice test assertions from `66cc44d75b` in `MessagesTimeline.browser.test.tsx`. | `66cc44d75b` (Bottega's notice layout) |
+| `ee2203a203` | The unused `getDesktopUpdateIdleTooltip` helper in `desktopUpdate.logic.ts`; desktop check-on-open is wired into Bottega's `SoftwareUpdatesDialog`. | Bottega's `SoftwareUpdatesDialog` |
+| `37f7e4dae9`, `60aff83980`, `f0b8fd2658` | Browser-test adaptations: `ExpandedImageDialog.browser.test.tsx` matches Bottega's `"Close"` button label; `MessagesTimeline.browser.test.tsx` tests Escape dismissal against Bottega's per-turn/day minimap (`56a6830a90`) with pinned system time; `useTimelineRewind.browser.test.tsx` matches Bottega's `TimelineRewindInput`. | Bottega's own design |
+| `19094fd86d`, `e9da1b0920` | Upstream's boring-sidebar row layout and standalone `apps/web/src/components/Sidebar.folderRow.browser.test.tsx`; kept Bottega's folder-row layout and `icon-micro` buttons in `SidebarThreadRow.tsx` and placed the folder-row action tests in `apps/web/src/components/Sidebar.browser.test.tsx`. | Bottega's own design |
+| `2f3b4e0d6b` | `docs/user/composer.md` (kept deleted). | Inherited docs Bottega deleted |
 
 ### Features that Bottega changed
 
@@ -416,22 +482,29 @@ The product owner took these features with upstream's UI, to redesign in one pas
 | Open projects in Devin Desktop (`b0ba1b7963`) | Web and desktop: adds the `Devin` (`devin`) option and icon to the external editor picker when Devin Desktop is installed. Mobile: adds `Open in Devin` to the thread header overflow menu on iOS when Devin Desktop is available on the host. |
 | Reference other projects as folders in composer (`d089b47919`) | Web and mobile: typing `@` in the composer lists other projects from the same environment as mentionable folders alongside files and threads. |
 | Move threads between projects and recover missing workspace folders (`cb1ea9a213`) | Web and mobile: adds "Move to project…" in the thread menu and command palette, the "Move thread to project" / "Continue without project" dialog (`ThreadWorkspaceDialog`) and mobile sheet (`ThreadWorkspaceSheet`) plus folder picker ("Choose a workspace folder" / "Use folder"), and a "Workspace folder missing" warning banner/card (`MissingWorkspaceWarning` / `MissingWorkspaceCard`) with "Change project folder" / "Choose folder", "Continue without project", and "Check again" actions (disabling send, `/compact`, resume, and queued "Send now" until recovered). |
+| Folder-row snooze action and click-target fix (`19094fd86d`, `e9da1b0920`, approved 2026-12-04) | Web and desktop: hovering or focusing an active project-folder thread row reveals Bottega's `icon-micro` Snooze menu button beside Settle/Wake, with `pointer-events-none` on hidden status labels and full-height action targets. |
+| Plus icon for project folder new-thread buttons (`bbde8dc3c2`, approved 2026-12-04) | Web and desktop: the project folder header new-thread button in `SidebarProjectFolderHeader.tsx` shows `PlusIcon` instead of `SquarePenIcon`. |
+| Confirm before stopping an active mobile run (`c3faadd76b`, approved 2026-12-04) | Mobile: tapping Stop on an active thread run prompts once per run with Bottega's native `Dialog.confirm` ("Stop agent?" / "Stop {label}?" with Cancel and destructive Stop). |
+| Cite text from proposed plans (`2f3b4e0d6b`, approved 2026-12-04) | Web and mobile: selecting text in a proposed plan card offers "Cite" (floating popover + optional comment box on web; native selection menu action on mobile) and inserts the cited passage into the composer while keeping Bottega's plan card and message designs. |
+| Arrow and text tools in image annotations (`cd9cda589b`, approved 2026-12-04) | Web and desktop: `ImageAnnotationOverlay.tsx` adds Arrow (`A`) and Text (`T`) tools alongside Draw and Erase in Bottega's expanded image viewer, baking them into the saved and sent image attachment. |
+| iOS terminal on official `libghostty-vt` (`08acacd321`, approved 2026-12-04) | Mobile (iOS): replaces `GhosttyKit.xcframework` with the official `libghostty-vt.xcframework` and `VTTerminalViewport.swift`, aligning iOS with web and Android and updating `third-party-licenses.config.json` (reaches users with a new store build). |
 
 ## Sync history
 
-| Sync       | Date       | Engine synced to | Picked | Settled by hand | Shared files | Upstream commits on shared files |
-| ---------- | ---------- | ---------------- | ------ | --------------- | ------------ | -------------------------------- |
-| 1–4        | 2026-11-24 | `d36fb7d263`     | 480    | not recorded    | 280          | 367 of 956                       |
-| 5, batch 1 | 2026-11-29 | `2fe7febc8d`     | 31     | 4               | –            | –                                |
-| 5, batch 2 | 2026-11-29 | `2fbb071e0c`     | 163    | 27              | 241          | 280 of 764                       |
-| 5, batch 3 | 2026-11-29 | `b8ef0600d5`     | 132    | 11              | 199          | 226 of 626                       |
-| 5, batch 4 | 2026-11-30 | `f0a2574793`     | 175    | 16              | 178          | 175 of 437                       |
-| 5, batch 5 | 2026-11-30 | `a23b8bb92c`     | 269    | 23              | 103          | 79 of 167                        |
-| 5, batch 6 | 2026-11-30 | `63867d1ec8`     | 174    | 20              | 0            | 0 of 0                           |
-| 6, batch 1 | 2026-12-01 | `3d2fde2de1`     | 86     | 9               | 195          | 136 of 269                       |
-| 6, batch 2 | 2026-12-01 | `2bc37d9718`     | 238    | 31              | 13           | 12 of 31                         |
-| 7, batch 1 | 2026-12-03 | `5940790129`     | 47     | 3               | –            | –                                |
-| 7, batch 2 | 2026-12-03 | `dff224df1d`     | 134    | 16              | –            | –                                |
-| 7, batch 3 | 2026-12-03 | `3fac5b2ad2`     | 115    | 8               | 2            | 1 of 1                           |
+| Sync        | Date       | Engine synced to | Picked | Settled by hand | Shared files | Upstream commits on shared files |
+| ----------- | ---------- | ---------------- | ------ | --------------- | ------------ | -------------------------------- |
+| 1–4         | 2026-11-24 | `d36fb7d263`     | 480    | not recorded    | 280          | 367 of 956                       |
+| 5, batch 1  | 2026-11-29 | `2fe7febc8d`     | 31     | 4               | –            | –                                |
+| 5, batch 2  | 2026-11-29 | `2fbb071e0c`     | 163    | 27              | 241          | 280 of 764                       |
+| 5, batch 3  | 2026-11-29 | `b8ef0600d5`     | 132    | 11              | 199          | 226 of 626                       |
+| 5, batch 4  | 2026-11-30 | `f0a2574793`     | 175    | 16              | 178          | 175 of 437                       |
+| 5, batch 5  | 2026-11-30 | `a23b8bb92c`     | 269    | 23              | 103          | 79 of 167                        |
+| 5, batch 6  | 2026-11-30 | `63867d1ec8`     | 174    | 20              | 0            | 0 of 0                           |
+| 6, batch 1  | 2026-12-01 | `3d2fde2de1`     | 86     | 9               | 195          | 136 of 269                       |
+| 6, batch 2  | 2026-12-01 | `2bc37d9718`     | 238    | 31              | 13           | 12 of 31                         |
+| 7, batch 1  | 2026-12-03 | `5940790129`     | 47     | 3               | –            | –                                |
+| 7, batch 2  | 2026-12-03 | `dff224df1d`     | 134    | 16              | –            | –                                |
+| 7, batch 3  | 2026-12-03 | `3fac5b2ad2`     | 115    | 8               | 2            | 1 of 1                           |
+| 7, approved | 2026-12-04 | `3fac5b2ad2`     | 7      | 6               | 0            | 0 of 0                           |
 
 The batch 5 row is measured with `node scripts/bottega-sync.ts surface` against the commits still unpicked at its closing (the surface the sixth sync meets). The earlier rows were recorded before this measurement rule and are not recomputed. The batch 6 row reads 0 of 0: upstream was not fetched after `63867d1ec8`.

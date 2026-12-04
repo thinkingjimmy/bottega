@@ -785,12 +785,10 @@ export function ComposerQueuedAttachmentRow({
 // footer unmounts, and a detached input never delivers its change event.
 export function ComposerAttachInput({
   inputRef,
-  addComposerAttachments,
-  focusComposer,
+  onPickFiles,
 }: {
   readonly inputRef: RefObject<HTMLInputElement | null>;
-  readonly addComposerAttachments: (files: File[]) => Promise<boolean>;
-  readonly focusComposer: () => void;
+  readonly onPickFiles: (files: File[]) => void;
 }) {
   return (
     <input
@@ -801,12 +799,7 @@ export function ComposerAttachInput({
       onChange={(event) => {
         const files = Array.from(event.currentTarget.files ?? []);
         event.currentTarget.value = "";
-        // Inserting a chip refocuses the editor after the draft renders;
-        // focusing synchronously here would report the editor's stale text
-        // over the prompt that was just written.
-        void addComposerAttachments(files).then((inserted) => {
-          if (!inserted) focusComposer();
-        });
+        onPickFiles(files);
       }}
     />
   );
@@ -828,6 +821,7 @@ export function ComposerAttachButton({
     readonly prompt: string;
     readonly allowFiles: boolean;
     readonly onSketch?: (() => void) | undefined;
+    readonly onMention?: (() => void) | undefined;
     readonly select: (skill: ComposerContextReference) => void;
   };
 }) {
@@ -839,6 +833,7 @@ export function ComposerAttachButton({
       <ComposerSkillMenu
         prompt={skills.prompt}
         onSketch={skills.onSketch}
+        onMention={skills.onMention}
         onAttach={skills.allowFiles ? openFilePicker : undefined}
         onPickFolder={skills.allowFiles ? onPickFolder : undefined}
         onSelect={skills.select}

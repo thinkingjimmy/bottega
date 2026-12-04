@@ -6,9 +6,9 @@ import {
 } from "@t3tools/client-runtime/state/composer-dispatch";
 import { type ComposerPromptEditorHandle } from "../ComposerPromptEditorTiptap";
 import {
+  type ComposerPromptHistory,
   type ComposerPromptHistoryMentions,
   type ComposerPromptHistoryPosition,
-  buildComposerPromptHistoryEntries,
   stepComposerPromptHistory,
 } from "./composerPromptHistory";
 import {
@@ -17,14 +17,8 @@ import {
   collapseExpandedComposerCursor,
   composerSubmissionIntentForKey,
 } from "../../composer-logic";
-import { type PendingUserInput } from "../../session-logic";
 import { promptSuggestionToAccept } from "./usePromptSuggestion";
-import {
-  type EnvironmentContextRecord,
-  type PreviewAnnotationPayload,
-  type ThreadContextRecord,
-} from "@t3tools/contracts";
-import { type ReviewCommentContext } from "../../reviewCommentContext";
+import { type EnvironmentContextRecord, type ThreadContextRecord } from "@t3tools/contracts";
 import { composerTargetKey } from "../../composerDraftStore";
 import {
   type ComposerListEdit,
@@ -50,19 +44,15 @@ export function composerCommandKeyHandler(input: {
   readonly followUpBehavior: ChatComposerProps["settings"]["followUpBehavior"];
   readonly isSoftwareKeyboardOpen: boolean;
   readonly isLiteralPendingAnswer: boolean;
-  readonly pendingUserInputs: ReadonlyArray<PendingUserInput>;
-  readonly promptHistoryEntries: ChatComposerProps["promptHistoryEntries"];
+  readonly readPromptHistory: ChatComposerProps["readPromptHistory"];
+  readonly canRecallPromptHistory: (targetKey: string, edge: "start" | "end") => boolean;
+  readonly pendingPromptHistoryRef: RefObject<{ targetKey: string } | null>;
   readonly promptHistoryPositionRef: RefObject<{
     targetKey: string;
     position: ComposerPromptHistoryPosition;
   } | null>;
   readonly composerDraftTarget: ChatComposerProps["composerDraftTarget"];
   readonly promptRef: ChatComposerProps["promptRef"];
-  readonly composerImagesRef: ChatComposerProps["composerImagesRef"];
-  readonly composerFilesRef: ChatComposerProps["composerFilesRef"];
-  readonly composerTerminalContextsRef: ChatComposerProps["composerTerminalContextsRef"];
-  readonly composerPreviewAnnotations: ReadonlyArray<PreviewAnnotationPayload>;
-  readonly composerReviewComments: ReadonlyArray<ReviewCommentContext>;
   readonly composerEditorRef: RefObject<ComposerPromptEditorHandle | null>;
   readonly composerMenuItemsRef: RefObject<ComposerCommandItem[]>;
   readonly activeComposerMenuItemRef: RefObject<ComposerCommandItem | null>;
@@ -83,8 +73,10 @@ export function composerCommandKeyHandler(input: {
   readonly setComposerHighlightedItemId: Dispatch<SetStateAction<string | null>>;
   readonly dismissComposerTrigger: (trigger: ComposerTrigger | null) => void;
   readonly nudgeComposerMenuHighlight: (key: "ArrowDown" | "ArrowUp") => void;
-  // bottega: Moves the open slash menu to another category; false when no slash menu is open.
-  readonly stepSlashCategory: (direction: 1 | -1) => boolean;
+  // bottega: Drill-down navigation for category rows; Enter and Tab confirm uniformly across triggers.
+  readonly drillComposerMenuCategory: () => boolean;
+  readonly stepBackComposerMenuCategory: () => boolean;
+  readonly hasComposerMenuEntries: () => boolean;
   readonly onSelectComposerItem: (item: ComposerCommandItem) => void;
   readonly resolveActiveComposerTrigger: () => { trigger: ComposerTrigger | null };
   readonly readComposerSnapshot: () => { value: string };
@@ -114,16 +106,12 @@ export function composerCommandKeyHandler(input: {
     followUpBehavior,
     isSoftwareKeyboardOpen,
     isLiteralPendingAnswer,
-    pendingUserInputs,
-    promptHistoryEntries,
+    readPromptHistory,
+    canRecallPromptHistory,
+    pendingPromptHistoryRef,
     promptHistoryPositionRef,
     composerDraftTarget,
     promptRef,
-    composerImagesRef,
-    composerFilesRef,
-    composerTerminalContextsRef,
-    composerPreviewAnnotations,
-    composerReviewComments,
     composerEditorRef,
     composerMenuItemsRef,
     activeComposerMenuItemRef,
@@ -135,7 +123,9 @@ export function composerCommandKeyHandler(input: {
     setComposerHighlightedItemId,
     dismissComposerTrigger,
     nudgeComposerMenuHighlight,
-    stepSlashCategory,
+    drillComposerMenuCategory,
+    stepBackComposerMenuCategory,
+    hasComposerMenuEntries,
     onSelectComposerItem,
     resolveActiveComposerTrigger,
     readComposerSnapshot,
@@ -170,39 +160,62 @@ export function composerCommandKeyHandler(input: {
     if (event.shiftKey || event.altKey || event.metaKey || event.ctrlKey || event.isComposing) {
       return false;
     }
-    if (pendingUserInputs.length > 0) return false;
-    if (
-      composerImagesRef.current.length > 0 ||
-      composerFilesRef.current.length > 0 ||
-      composerTerminalContextsRef.current.length > 0 ||
-      composerPreviewAnnotations.length > 0 ||
-      composerReviewComments.length > 0
-    ) {
-      return false;
-    }
+    const edge = direction === "backward" ? "start" : "end";
+    if (!canRecallPromptHistory(promptHistoryTargetKey, edge)) return false;
+    const currentPrompt = promptRef.current;
     const recalled = promptHistoryPositionRef.current;
-    const position = recalled?.targetKey === promptHistoryTargetKey ? recalled.position : null;
-    if (position === null && promptRef.current.length > 0) {
-      return false;
+    const position =
+      recalled?.targetKey === promptHistoryTargetKey && recalled.position.recalled === currentPrompt
+        ? recalled.position
+        : null;
+    if (position === null && currentPrompt.length > 0) return false;
+
+    if (direction === "forward") {
+      pendingPromptHistoryRef.current = null;
+    } else if (pendingPromptHistoryRef.current?.targetKey === promptHistoryTargetKey) {
+      return true;
     }
-    const editor = composerEditorRef.current;
-    if (!editor?.isCaretOnVisualEdge(direction === "backward" ? "start" : "end")) {
-      return false;
-    }
-    const step = stepComposerPromptHistory({
-      direction,
-      // Built on the keypress, not per render: the timeline changes on every streamed delta.
-      entries: buildComposerPromptHistoryEntries(
-        promptHistoryEntries.flatMap((entry) => (entry.kind === "message" ? [entry.message] : [])),
-      ),
-      position,
-      currentPrompt: promptRef.current,
-    });
-    if (!step) return false;
-    promptHistoryPositionRef.current = step.position
-      ? { targetKey: promptHistoryTargetKey, position: step.position }
-      : null;
-    replacePromptFromHistory(step.prompt, step.mentions);
+
+    const recallStep = (history: ComposerPromptHistory) => {
+      const step = stepComposerPromptHistory({
+        direction,
+        entries: history.entries,
+        position,
+        currentPrompt,
+      });
+      if (!step) return false;
+      promptHistoryPositionRef.current = step.position
+        ? { targetKey: promptHistoryTargetKey, position: step.position }
+        : null;
+      replacePromptFromHistory(step.prompt, step.mentions);
+      return true;
+    };
+    const history = readPromptHistory();
+    if (recallStep(history)) return true;
+    if (direction === "forward" || history.earlier === null) return false;
+
+    const target = event.target;
+    const request = { targetKey: promptHistoryTargetKey };
+    pendingPromptHistoryRef.current = request;
+    void (async () => {
+      let earlier = history.earlier;
+      while (earlier !== null) {
+        await earlier.load();
+        if (
+          pendingPromptHistoryRef.current !== request ||
+          promptHistoryPositionRef.current !== recalled ||
+          promptRef.current !== currentPrompt ||
+          !(target instanceof HTMLElement) ||
+          target.ownerDocument.activeElement !== target ||
+          !canRecallPromptHistory(promptHistoryTargetKey, edge)
+        )
+          break;
+        const next = readPromptHistory();
+        if (recallStep(next) || next.earlier?.cursor === earlier.cursor) break;
+        earlier = next.earlier;
+      }
+      if (pendingPromptHistoryRef.current === request) pendingPromptHistoryRef.current = null;
+    })();
     return true;
   };
 
@@ -236,19 +249,6 @@ export function composerCommandKeyHandler(input: {
       sendShortcut,
       prompt: promptRef.current,
     });
-    // bottega: Tab and Shift+Tab move between slash menu categories; Enter confirms.
-    if (
-      key === "Tab" &&
-      submissionIntent === null &&
-      !isLiteralPendingAnswer &&
-      !event.altKey &&
-      !event.metaKey &&
-      !event.ctrlKey &&
-      !event.isComposing &&
-      stepSlashCategory(event.shiftKey ? -1 : 1)
-    ) {
-      return true;
-    }
     if (key === "Tab" && event.shiftKey && submissionIntent === null) {
       return applyListEdit(event, listOutdentForTab);
     }
@@ -261,27 +261,42 @@ export function composerCommandKeyHandler(input: {
         return true;
       }
       if (!menuIsActive) return false;
+      // bottega: Escape steps back out of a drilled category before dismissing the menu.
+      if (stepBackComposerMenuCategory()) return true;
       dismissComposerTrigger(trigger);
       return true;
     }
     if (
       menuIsActive &&
       !event.shiftKey &&
+      !event.altKey &&
+      !event.metaKey &&
+      !event.ctrlKey &&
       (submissionIntent === null || submissionIntent === "foreground")
     ) {
       const currentItems = composerMenuItemsRef.current;
       const selectedItem = activeComposerMenuItemRef.current ?? currentItems[0];
-      if (key === "ArrowDown" && currentItems.length > 0) {
+      if (key === "ArrowDown" && hasComposerMenuEntries()) {
         nudgeComposerMenuHighlight("ArrowDown");
         return true;
       }
-      if (key === "ArrowUp" && currentItems.length > 0) {
+      if (key === "ArrowUp" && hasComposerMenuEntries()) {
         nudgeComposerMenuHighlight("ArrowUp");
         return true;
       }
-      if ((key === "Enter" || key === "Tab") && selectedItem) {
-        onSelectComposerItem(selectedItem);
+      // bottega: ArrowRight drills into a highlighted category; ArrowLeft and empty-query Backspace step back.
+      if (key === "ArrowRight" && drillComposerMenuCategory()) {
         return true;
+      }
+      if ((key === "ArrowLeft" || key === "Backspace") && trigger.query === "") {
+        if (stepBackComposerMenuCategory()) return true;
+      }
+      if (key === "Enter" || key === "Tab") {
+        if (drillComposerMenuCategory()) return true;
+        if (selectedItem) {
+          onSelectComposerItem(selectedItem);
+          return true;
+        }
       }
     }
     const acceptedSuggestion = promptSuggestionToAccept(promptSuggestion, promptRef.current);

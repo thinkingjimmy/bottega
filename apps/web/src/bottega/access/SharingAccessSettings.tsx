@@ -17,7 +17,7 @@ import { SettingsPageContainer } from "~/components/settings/settingsLayout";
 import { toastManager } from "~/components/ui/toast";
 import { useEnvironment, useEnvironments, usePrimaryEnvironmentId } from "~/state/environments";
 import { SharingAccountProvider, useSharingAccount } from "./AccessAccount";
-import { AccessManagement } from "./AccessManagement";
+import { AccessManagement, AccountSection } from "./AccessManagement";
 import { AccessOnboarding } from "./AccessOnboarding";
 import {
   type AccessGoal,
@@ -28,7 +28,6 @@ import {
   saveGuideDraft,
 } from "./accessState";
 import { controlledComputers, findNewIncomingDevice } from "./SharingAccessSettings.logic";
-import { AdvancedAccess } from "./parts/AdvancedAccess";
 import { useSharingAccess } from "./useSharingAccess";
 
 export function SharingAccessSettings() {
@@ -161,7 +160,6 @@ function SharingAccessPage({
   const hasConnections = host.devices.length > 0 || (!remote && outbound.length > 0);
   const showGuide = adding || (!remote && !hasConnections);
   const hosted = host.environmentId === null;
-  const showLandingAdvanced = showGuide && !adding && !remote && !hosted;
 
   function updateDraft(next: {
     readonly adding: boolean;
@@ -188,7 +186,7 @@ function SharingAccessPage({
     updateDraft({
       adding: true,
       goal: "phone",
-      route: account.signedIn || !host.wifiEnabled ? "connect" : "wifi",
+      route: host.account.active || account.signedIn || !host.wifiEnabled ? "connect" : "wifi",
     });
   }
   const canCloseAdding = adding && (remote || hasConnections);
@@ -201,6 +199,7 @@ function SharingAccessPage({
     remote,
     incomingBlocked: Boolean(host.pairingDenial),
     accountAvailable: account.signInStatus !== "unavailable",
+    incomingAccountActive: host.account.active,
     canChangeWifi: host.canChangeWifi,
     wifiEnabled: host.wifiEnabled,
   });
@@ -256,15 +255,13 @@ function SharingAccessPage({
               "access-controlled-computers": "access-onboarding",
               "connections-environment": "access-onboarding",
               "connect-account": "access-onboarding",
-              ...(!showLandingAdvanced && {
-                "access-connect": "access-onboarding",
-                "network-access": "access-onboarding",
-                "connect-device-approval": "access-onboarding",
-                "hold-webhooks-while-offline": "access-onboarding",
-                "preview-tunnel": "access-onboarding",
-                "publish-agent-activity": "access-onboarding",
-                "access-mcp": "access-onboarding",
-              }),
+              "access-connect": "access-onboarding",
+              "network-access": "access-onboarding",
+              "connect-device-approval": "access-onboarding",
+              "hold-webhooks-while-offline": "access-onboarding",
+              "preview-tunnel": "access-onboarding",
+              "publish-agent-activity": "access-onboarding",
+              "access-mcp": "access-onboarding",
             }
           : {
               "authorized-clients": "access-devices",
@@ -296,12 +293,13 @@ function SharingAccessPage({
         <LoadingSkeleton />
       ) : showGuide ? (
         <>
+          {!adding && !remote && host.account.id ? <AccountSection host={host} /> : null}
           <AccessOnboarding
             host={host}
             remote={remote}
             goal={goal}
             route={route}
-            showSignOut={!remote && !hasConnections}
+            showSignOut={!remote && !hasConnections && !host.account.id}
             onGoal={(nextGoal) => updateDraft({ ...draft, goal: nextGoal })}
             onRoute={(nextRoute) => updateDraft({ ...draft, route: nextRoute })}
             onConnecting={() => {
@@ -309,7 +307,6 @@ function SharingAccessPage({
             }}
             onConnected={finish}
           />
-          {showLandingAdvanced ? <AdvancedAccess host={host} remote={false} /> : null}
         </>
       ) : (
         <AccessManagement

@@ -9,6 +9,8 @@ import {
   normalizeSearchQuery,
   scoreQueryMatch,
 } from "@t3tools/shared/searchRanking";
+// bottega: Keep `/btw` as a silent alias that resolves directly to `/side`.
+import { isBtwSlashAliasQuery } from "@t3tools/client-runtime/bottega/composer-trigger-menu";
 
 import type { ComposerCommandItem } from "./ComposerCommandMenu";
 import { scoreProviderSkill } from "../../providerSkillSearch";
@@ -53,6 +55,10 @@ function scoreSlashCommandItem(item: SlashSearchItem, query: string): number | n
   const primaryValue = (
     item.type === "provider-slash-command" ? item.command.name : item.command
   ).toLowerCase();
+  // bottega: Typing `/btw` matches `/side` without duplicating a row in the menu.
+  if (item.type === "slash-command" && item.command === "side" && isBtwSlashAliasQuery(query)) {
+    return 1;
+  }
   const description = item.description.toLowerCase();
 
   const scores = [

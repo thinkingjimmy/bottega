@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The preview controller's intercepted request, the server HTTP client, or a scoped desktop tunnel socket.
- * [OUTPUT]: Loopback authorization for feedback and Excel imports, and provider input validation for feedback.
+ * [OUTPUT]: Loopback authorization for feedback, Excel imports, and connected-table refreshes, and provider input validation for feedback.
  * [POS]: Keeps Bottega session credentials outside the Open Artifact pages.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -35,7 +35,7 @@ const feedbackHeader = "x-bottega-artifact-feedback";
 const budgetRequestMaxBytes = 8 * 1024 * 1024;
 const shellAskPath = "/api/open-artifact.artifacts.ask";
 const editorSendPath =
-  /^(\/([a-z-]+)\/[a-f0-9]{32}\/)(_api\/(?:agent\/send|comments\/send|sheet\/import))$/;
+  /^(\/([a-z-]+)\/[a-f0-9]{32}\/)(_api\/(?:agent\/send|comments\/send|sheet\/import|sheet\/send))$/;
 const isArtifactId = Schema.is(OpenArtifactId);
 const decodeEditorSession = Schema.decodeUnknownOption(
   Schema.Struct({
@@ -52,10 +52,24 @@ function editorTarget(url: URL) {
   if (
     !mount ||
     !isOpenArtifactTypeId(type) ||
-    (action === "_api/sheet/import" && type !== "sheets")
+    ((action === "_api/sheet/import" || action === "_api/sheet/send") && type !== "sheets")
   )
     return;
-  return { mount, type };
+  return { mount, type, action };
+}
+
+function isSheetConnectedTableRefresh(request: Request) {
+  try {
+    const body: unknown = request.postDataJSON();
+    return (
+      typeof body === "object" &&
+      body !== null &&
+      "kind" in body &&
+      body.kind === "refreshConnectedTable"
+    );
+  } catch {
+    return false;
+  }
 }
 
 function asksAboutArtifact(request: Request, artifactId: string) {
@@ -290,17 +304,23 @@ const make = Effect.gen(function* () {
         async (route) => {
           const request = route.request();
           try {
-            if (request.method() !== "POST" || !(await canSendFromShell())) return route.continue();
+            if (request.method() !== "POST") return route.continue();
             const destination = new URL(request.url());
+            const isShellAsk = shellAsk(destination);
+            const target = isShellAsk ? undefined : editorTarget(destination);
+            if (!isShellAsk && !target) return route.continue();
+            if (target?.action === "_api/sheet/send" && !isSheetConnectedTableRefresh(request)) {
+              return route.continue();
+            }
+            if (!(await canSendFromShell())) return route.continue();
             const main = page.mainFrame();
             const frame = request.frame();
             const headers = await request.allHeaders();
-            if (shellAsk(destination)) {
+            if (isShellAsk) {
               if (!(await canSendFromShell())) return route.continue();
               if (frame !== main || !asksAboutArtifact(request, artifactId))
                 return route.continue();
             } else {
-              const target = editorTarget(destination);
               if (!target) return route.continue();
               if (frame !== main && frame.parentFrame() !== main) return route.continue();
               const state = await NodeFSP.readFile(

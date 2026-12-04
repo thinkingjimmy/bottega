@@ -12,6 +12,7 @@ import { T, useGT, useMessages } from "gt-react";
 import { createElement } from "react";
 import {
   AppWindowIcon,
+  AtSignIcon,
   DatabaseIcon,
   FileIcon,
   FolderIcon,
@@ -61,19 +62,22 @@ const artifactSkills = visibleComposerSkills.filter(
 );
 const baseSkill = visibleComposerSkills.find(({ skillId }) => skillId === "use-base");
 // Leave room for the composer inset and viewport gutter when both menus are open.
-const menuWidth = "w-[min(11.75rem,calc(50dvw-1.5rem))] min-w-0";
+const menuWidth = "w-[min(12rem,calc(50dvw-1.5rem))] min-w-0";
+const createSubMenuWidth = "w-[min(16rem,calc(50dvw-1.5rem))] min-w-0";
 
 export function ComposerSkillMenu({
   prompt,
   onAttach,
   onPickFolder,
   onSketch,
+  onMention,
   onSelect,
 }: {
   prompt: string;
   onSketch?: (() => void) | undefined;
   onAttach?: (() => void) | undefined;
   onPickFolder?: (() => void) | undefined;
+  onMention?: (() => void) | undefined;
   onSelect: (skill: ComposerContextReference) => void;
 }) {
   const gt = useGT();
@@ -90,6 +94,7 @@ export function ComposerSkillMenu({
     label,
     actionId,
   }: (typeof visibleComposerSkills)[number]) {
+    const command = composerCreationCommands[skillId];
     return (
       <MenuItem
         key={skillId}
@@ -98,7 +103,10 @@ export function ComposerSkillMenu({
         onClick={() => onSelect({ kind: "bottega-skill", contextId, label: translate(label) })}
       >
         <ComposerSkillIcon skillId={skillId} />
-        <MenuItemLabel>{translate(composerCreationCommands[skillId].label)}</MenuItemLabel>
+        <MenuItemLabel>{translate(command.label)}</MenuItemLabel>
+        <span className="ms-auto shrink-0 font-mono text-muted-foreground text-xs">
+          /{command.command}
+        </span>
       </MenuItem>
     );
   }
@@ -140,15 +148,22 @@ export function ComposerSkillMenu({
             <MenuItemLabel>{gt`Sketch`}</MenuItemLabel>
           </MenuItem>
         )}
+        {onMention && (
+          <MenuItem onClick={onMention}>
+            <AtSignIcon aria-hidden />
+            <MenuItemLabel>{gt`Reference…`}</MenuItemLabel>
+            <span className="ms-auto shrink-0 font-mono text-muted-foreground text-xs">@</span>
+          </MenuItem>
+        )}
         {visibleComposerSkills.length > 0 && (
           <>
-            {(onAttach || onSketch) && <MenuSeparator />}
+            {(onAttach || onSketch || onMention) && <MenuSeparator />}
             <MenuSub>
               <MenuSubTrigger>
                 <PlusIcon aria-hidden />
                 <MenuItemLabel>{gt`Create`}</MenuItemLabel>
               </MenuSubTrigger>
-              <MenuSubPopup align="end" sideOffset={5} className={menuWidth}>
+              <MenuSubPopup align="end" sideOffset={5} className={createSubMenuWidth}>
                 {appSkill && renderSkill(appSkill)}
                 {artifactSkills.length > 0 && (
                   <>

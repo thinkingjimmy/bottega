@@ -51,6 +51,40 @@ it("merges a uniquely matched Connect session and keeps ambiguous and current se
     { key: "other-session", kind: "session", current: true },
     { key: "phone-key", kind: "account", connected: false },
   ]);
+
+  const connect = {
+    ...session,
+    proofKeyThumbprint: device.proofKeyThumbprint,
+    client: { ...client, label: "Bottega Connect" },
+  };
+  const renewed = {
+    ...connect,
+    sessionId: another.sessionId,
+    connected: false,
+    current: true,
+    lastConnectedAt: approvedAt,
+  };
+  const secondPhone = { ...device, proofKeyThumbprint: "second-phone" };
+  const phones = {
+    ...snapshot,
+    connectDevices: [device, secondPhone],
+    clientSessions: [renewed, connect],
+  };
+  expect(incomingDevices(phones, true)).toMatchObject([
+    {
+      key: device.proofKeyThumbprint,
+      kind: "account",
+      metadata: client,
+      current: true,
+      connected: true,
+      lastActivity: lastConnectedAt.epochMilliseconds,
+      permission: "read-only",
+    },
+    { key: secondPhone.proofKeyThumbprint, connected: false, current: false },
+  ]);
+  expect(incomingDevices(phones, false).map(({ key }) => key)).toEqual([
+    secondPhone.proofKeyThumbprint,
+  ]);
 });
 
 it("keeps the guide on a route usable by the selected environment", () => {

@@ -283,6 +283,7 @@ it.effect("reads native feedback in order and keeps the agent prompt intact", ()
           { id: "cells", text: note + "\nContext", userText: note, selectionSnapshot: selection },
           { id: "unknown", text: "Generated instructions" },
           { id: "repair", text: "Fix errors" },
+          { id: "refresh", text: "Refresh table" },
           { id: "no-selection", text: note, userText: note, selectionSnapshot: { count: 0 } },
         ],
         bottegaFeedback: {
@@ -291,6 +292,7 @@ it.effect("reads native feedback in order and keeps the agent prompt intact", ()
             { kind: "note", note: "Old snapshot" },
             { kind: "legacy" },
             { kind: "action", action: "design-repair" },
+            { kind: "action", action: "sheet-refresh" },
           ],
         },
       },
@@ -301,6 +303,7 @@ it.effect("reads native feedback in order and keeps the agent prompt intact", ()
       { kind: "note", note, selection },
       { kind: "legacy" },
       { kind: "action", action: "design-repair" },
+      { kind: "action", action: "sheet-refresh" },
       { kind: "note", note },
     ]);
   }).pipe(Effect.provide(fixture.services));

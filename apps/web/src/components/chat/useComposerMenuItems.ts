@@ -5,8 +5,13 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { useGT, useMessages } from "gt-react";
-// bottega: First-party actions use the same slash search as provider commands.
+// bottega: First-party actions and bare-@ browsing share the unified trigger menu helpers.
 import { buildComposerSlashActions } from "@t3tools/client-runtime/bottega/composer-slash-menu";
+import {
+  browseComposerEnvironmentItems,
+  browseComposerProjectItems,
+  browseComposerThreadItems,
+} from "@t3tools/client-runtime/bottega/composer-trigger-menu";
 import {
   legacyThreadPullRequestKey,
   threadPullRequestKeyOf,
@@ -58,7 +63,7 @@ import {
   rankPullRequestMatches,
 } from "../pullRequest/pullRequestList.logic";
 import type { ComposerCommandItem } from "./ComposerCommandMenu";
-import { matchComposerModelItems } from "./composerModelMentions";
+import { browseComposerModelItems, matchComposerModelItems } from "./composerModelMentions";
 import type { ModelEsque } from "./providerIconUtils";
 import type { ProviderInstanceEntry } from "../../providerInstances";
 import {
@@ -223,44 +228,92 @@ export function useComposerMenuItems({
   const items = ((): ComposerCommandItem[] => {
     if (!composerTrigger) return [];
     if (composerTrigger.kind === "path") {
-      return [
-        ...matchComposerThreadItems(
-          {
-            shells: environmentThreadShells,
-            environmentId,
-            linkedEnvironments,
-            excludeThreadId: activeThreadId,
+      // bottega: Bare `@` lists browse candidates across all mention categories, including skills.
+      const isBareMention = composerTrigger.query.trim().length === 0;
+      const threadItems = isBareMention
+        ? browseComposerThreadItems(
+            {
+              shells: environmentThreadShells,
+              environmentId,
+              linkedEnvironments,
+              excludeThreadId: activeThreadId,
+            },
+            messages,
+          )
+        : matchComposerThreadItems(
+            {
+              shells: environmentThreadShells,
+              environmentId,
+              linkedEnvironments,
+              excludeThreadId: activeThreadId,
+              query: composerTrigger.query,
+              now,
+            },
+            messages,
+          );
+      const environmentItems =
+        questionAttachmentTarget === null && offersMachines
+          ? isBareMention
+            ? browseComposerEnvironmentItems(
+                {
+                  environments: mentionableEnvironments,
+                  linkedEnvironments,
+                  environmentId,
+                },
+                messages,
+              )
+            : matchComposerEnvironmentItems(
+                {
+                  environments: mentionableEnvironments,
+                  linkedEnvironments,
+                  environmentId,
+                  query: composerTrigger.query,
+                },
+                messages,
+              )
+          : [];
+      const modelItems = isBareMention
+        ? browseComposerModelItems({
+            instanceEntries: modelMentions.instanceEntries,
+            modelOptionsByInstance: modelMentions.modelOptionsByInstance,
+          })
+        : matchComposerModelItems({
+            instanceEntries: modelMentions.instanceEntries,
+            modelOptionsByInstance: modelMentions.modelOptionsByInstance,
             query: composerTrigger.query,
-            now,
-          },
-          messages,
-        ),
-        // An answer to an agent's question carries thread links, not machines.
-        ...(questionAttachmentTarget === null && offersMachines
-          ? matchComposerEnvironmentItems(
-              {
-                environments: mentionableEnvironments,
-                linkedEnvironments,
-                environmentId,
-                query: composerTrigger.query,
-              },
-              messages,
-            )
-          : []),
-        ...matchComposerModelItems({
-          instanceEntries: modelMentions.instanceEntries,
-          modelOptionsByInstance: modelMentions.modelOptionsByInstance,
-          query: composerTrigger.query,
+          });
+      const projectItems = (
+        isBareMention
+          ? browseComposerProjectItems({ projects, environmentId })
+          : matchComposerProjectItems({
+              projects,
+              environmentId,
+              query: composerTrigger.query,
+            })
+      ).map((item) => ({
+        ...item,
+        pathKind: "directory" as const,
+        searchTarget: { environmentId, cwd: gitCwd, query: composerTrigger.query.trim() },
+      }));
+      const skillItems = searchProviderSkills(selectedProviderSkills, composerTrigger.query).map(
+        (skill) => ({
+          id: `skill:${selectedProvider}:${skill.name}`,
+          type: "skill" as const,
+          provider: selectedProvider,
+          skill,
+          label: formatProviderSkillDisplayName(skill),
+          description:
+            skill.shortDescription ??
+            skill.description ??
+            (skill.scope ? gt`${{ scope: skill.scope }} skill` : gt`Run provider skill`),
         }),
-        ...matchComposerProjectItems({
-          projects,
-          environmentId,
-          query: composerTrigger.query,
-        }).map((item) => ({
-          ...item,
-          pathKind: "directory" as const,
-          searchTarget: { environmentId, cwd: gitCwd, query: composerTrigger.query.trim() },
-        })),
+      );
+      return [
+        ...threadItems,
+        ...environmentItems,
+        ...modelItems,
+        ...projectItems,
+        ...skillItems,
         ...workspaceEntries.entries.map((entry) => ({
           id: `path:${entry.kind}:${entry.path}`,
           type: "path" as const,
@@ -275,6 +328,7 @@ export function useComposerMenuItems({
       ];
     }
     if (composerTrigger.kind === "slash-command") {
+      // bottega: `/btw` stays a silent alias for `/side` instead of taking a duplicate row.
       const builtInSlashCommandItems = [
         {
           id: "slash:model",
@@ -291,13 +345,6 @@ export function useComposerMenuItems({
                 command: "side",
                 label: "/side",
                 description: sideChatDisabledReason ?? gt`Ask a side question in a new side chat`,
-              },
-              {
-                id: "slash:btw",
-                type: "slash-command",
-                command: "btw",
-                label: "/btw",
-                description: sideChatDisabledReason ?? gt`Same as /side`,
               },
             ] as const)
           : []),
@@ -329,29 +376,18 @@ export function useComposerMenuItems({
         description: command.description ?? command.input?.hint ?? gt`Run provider command`,
       }));
       const query = composerTrigger.query.trim().toLowerCase();
-      const skillItems = slashMenuSkills.map((skill) => ({
-        id: `skill:${selectedProvider}:${skill.name}`,
-        type: "skill" as const,
-        provider: selectedProvider,
-        skill,
-        label: `/skill:${skill.name}`,
-        description:
-          skill.shortDescription ??
-          skill.description ??
-          (skill.scope ? gt`${{ scope: skill.scope }} skill` : ""),
-      }));
       // T3's `/clear` replaces the provider's, which would clear a session T3 still treats as live.
       const visibleProviderSlashCommandItems = providerSlashCommandItems.filter(
         (item) =>
           (item.command.name !== "compact" || compactSlashCommandAvailable) &&
           (item.command.name !== "clear" || !freshSessionAvailable),
       );
+      // bottega: Skills now live under `@` → Skills so `/` stays focused on actions and commands.
       const slashCommandItems = slashCommandItemsForPromptPosition(
         [
           ...buildComposerSlashActions(slashActions, messages),
           ...builtInSlashCommandItems,
           ...visibleProviderSlashCommandItems,
-          ...skillItems,
         ],
         composerTrigger.rangeStart === 0,
       );
@@ -443,8 +479,8 @@ export function useComposerMenuItems({
   })();
   const isLoading =
     (composerTriggerKind === "path" && workspaceEntries.isPending) ||
-    ((composerTriggerKind === "skill" || composerTriggerKind === "slash-command") &&
-      workspaceSkillsScanning) ||
+    // bottega: Skills live under `@` and silent `$`, no longer under `/`.
+    (composerTriggerKind === "skill" && workspaceSkillsScanning) ||
     (composerTriggerKind === "pull-request" &&
       pullRequestProjectId !== null &&
       pullRequestRepository !== null &&
@@ -454,7 +490,8 @@ export function useComposerMenuItems({
         exactPullRequestLookup.isPending));
   const emptyState = (() => {
     if (composerTriggerKind === "skill") {
-      return gt`No skills found. Try / to browse provider commands.`;
+      // bottega: Point legacy `$` users to `@` where skills now live.
+      return gt`No skills found. Try @ to browse skills and references.`;
     }
     if (composerTriggerKind === "pull-request") {
       if (pullRequestProjectId === null || pullRequestRepository === null) {
@@ -471,7 +508,7 @@ export function useComposerMenuItems({
         : gt`No pull requests found in this repository.`;
     }
     return composerTriggerKind === "path"
-      ? gt`No matching files or folders.`
+      ? gt`No matching files, threads, or skills.`
       : gt`No matching command.`;
   })();
 
