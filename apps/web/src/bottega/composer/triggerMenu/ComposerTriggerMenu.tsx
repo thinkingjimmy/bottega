@@ -96,7 +96,7 @@ export function ComposerTriggerMenu(props: {
         <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border/80 px-1.5">
           {view.lockedFromDollar ? (
             <span className="inline-flex h-7 items-center gap-1.5 px-1.5 font-medium text-foreground text-sm">
-              <span>{categoryLabel}</span>
+              <span>{categoryLabel}</span>{" "}
               <span className="font-normal text-muted-foreground text-xs tabular-nums">
                 {items.length}
               </span>
@@ -109,7 +109,7 @@ export function ComposerTriggerMenu(props: {
               onClick={props.onStepBack}
             >
               <ChevronLeftIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-              <span>{categoryLabel}</span>
+              <span>{categoryLabel}</span>{" "}
               <span className="font-normal text-muted-foreground text-xs tabular-nums">
                 {items.length}
               </span>
@@ -216,7 +216,7 @@ export function ComposerTriggerMenu(props: {
               >
                 <CategoryIcon category={id} />
                 <span className="flex min-w-0 flex-1 items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate text-left text-sm">{label}</span>
+                  <span className="min-w-0 flex-1 truncate text-left text-sm">{label}</span>{" "}
                   <span className="shrink-0 text-muted-foreground text-xs tabular-nums">
                     {items.length}
                   </span>
