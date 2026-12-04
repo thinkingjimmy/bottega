@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Project fixtures, Settings routes, and the browser renderer.
- * [OUTPUT]: Browser checks for project management and scope navigation.
+ * [OUTPUT]: Browser checks for project management, history import, and scope navigation.
  * [POS]: Covers the project panel and its Settings route.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -17,6 +17,7 @@ import {
   EnvironmentId,
   ProjectId,
   ProviderInstanceId,
+  type AgentSessionProjectCandidate,
   type AuthEnvironmentScope,
   type AuthSessionState,
 } from "@t3tools/contracts";
@@ -35,6 +36,7 @@ import { AsyncResult, Atom } from "effect/reactivity";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
+import "~/index.css";
 import { act, render, type Screen } from "../../../test/render";
 import type { Project } from "../../types";
 
@@ -60,6 +62,8 @@ const state = vi.hoisted(() => ({
   releaseUploads: vi.fn(),
   clearDraft: vi.fn(),
   toast: vi.fn(),
+  scan: vi.fn<typeof import("../../onboarding/useProjectScans").useProjectScans>(),
+  importThreads: vi.fn(),
 }));
 
 // Session grants come from the server; each test drives them through these atoms.
@@ -105,7 +109,12 @@ vi.mock(import("~/state/projects"), async (original) => {
 });
 vi.mock(import("~/state/use-atom-command"), async (original) => ({
   ...(await original()),
-  useAtomCommand: ((command: "update" | "delete") => state[command]) as never,
+  useAtomCommand: ((command: "update" | "delete" | "importThreads") => state[command]) as never,
+}));
+vi.mock(import("../../onboarding/useProjectScans"), () => ({ useProjectScans: state.scan }));
+vi.mock(import("~/state/agentSessions"), async (original) => ({
+  ...(await original()),
+  agentSessionImport: "importThreads" as never,
 }));
 vi.mock(import("~/hooks/useSettings"), async (original) => ({
   ...(await original()),
@@ -675,6 +684,78 @@ describe("project settings scope", () => {
     await using _screen = await mountSettings({});
 
     await expect.element(page.getByTestId("project-actions")).toBeInTheDocument();
+  });
+
+  it("imports history on the selected machine without leaving project settings", async () => {
+    setup();
+    const remote = state.projects[1]!;
+    let candidates: ReadonlyArray<AgentSessionProjectCandidate> = [
+      {
+        path: remote.workspaceRoot,
+        title: "Remote history",
+        projectId: remote.id,
+        alreadyImported: true,
+        sources: ["codex"],
+        threadCount: 3,
+        lastActiveAt: remote.updatedAt,
+      },
+    ];
+    state.scan.mockImplementation((ids) =>
+      ids.map((environmentId) => ({
+        environmentId,
+        isPending: false,
+        error: null,
+        refresh: () => {},
+        data: { scannedAt: remote.updatedAt, candidates },
+      })),
+    );
+    const imported =
+      deferred<AsyncResult.Success<{ importedCount: number; skippedCount: number }>>();
+    state.importThreads.mockReturnValueOnce(imported.promise);
+    state.importThreads.mockResolvedValueOnce(
+      AsyncResult.success({ importedCount: 2, skippedCount: 0 }),
+    );
+
+    await using screen = await mountSettings({ machine: remoteId });
+    const settingsUrl = screen.router.state.location.href;
+    const trigger = screen.getByRole("button", { name: "Import", exact: true });
+    const dialog = page.getByRole("dialog", { name: "Import projects and their threads" });
+    expect(state.scan).not.toHaveBeenCalled();
+    await userEvent.click(trigger);
+    await expect.element(dialog).toBeVisible();
+    expect(state.scan).toHaveBeenCalledWith([remoteId]);
+    const selectAll = dialog.getByRole("checkbox", { name: "Select all projects" });
+    const submit = dialog.getByRole("button", { name: "Import", exact: true });
+    await expect.element(submit).toBeDisabled();
+    await userEvent.click(selectAll);
+    await userEvent.keyboard("{Escape}");
+    await expect.element(dialog).not.toBeInTheDocument();
+    await expect.element(trigger).toHaveFocus();
+    expect(state.importThreads).not.toHaveBeenCalled();
+
+    await userEvent.click(trigger);
+    await expect.element(submit).toBeDisabled();
+    await userEvent.click(selectAll);
+    await userEvent.click(submit);
+    await userEvent.keyboard("{Escape}");
+    await expect.element(dialog).toBeVisible();
+    expect(state.importThreads).toHaveBeenCalledWith({
+      environmentId: remoteId,
+      input: { projectId: remote.id, expectedWorkspaceRoot: remote.workspaceRoot },
+    });
+    // A later scan no longer lists the project. Retry must still finish its missing threads.
+    candidates = [];
+    await act(async () =>
+      imported.resolve(AsyncResult.success({ importedCount: 1, skippedCount: 2 })),
+    );
+    await expect
+      .element(dialog.getByText("2 threads could not be read from the agent's history."))
+      .toBeVisible();
+    await userEvent.click(dialog.getByRole("button", { name: "Try again" }));
+    await expect.element(dialog).not.toBeInTheDocument();
+    await expect.element(trigger).toHaveFocus();
+    expect(screen.router.state.location.href).toBe(settingsUrl);
+    expect(state.importThreads).toHaveBeenCalledTimes(2);
   });
 
   it("lists only the selected environment's projects and keeps it when one is opened", async () => {

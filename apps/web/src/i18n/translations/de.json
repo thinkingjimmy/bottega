@@ -18222,6 +18222,8 @@
   "c92657bb7f2293ff": "Genehmigung nötig",
   "f1e5c1be1ac92361": "Genehmigen",
   "fcb5f3c4d4753326": "Über diese Verbindung lassen sich keine Befehle genehmigen. Verwende einen Client, der das Terminal verwenden darf.",
+  "014f348c5f38b427": "Importieren",
+  "a32b27b74cfe0438": "Keine Projekte zum Importieren gefunden.",
   "c58ba8b3cb30b7ea": "Projekte mit ihren Threads importieren",
   "8e312c92e9aaa529": "Wähle ein Projekt, um Name, Symbol, Checkouts und Aktionen zu verwalten.",
   "067beea7d8f6e2c9": "Alle Umgebungen anzeigen",

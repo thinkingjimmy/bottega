@@ -18194,6 +18194,8 @@
   "c92657bb7f2293ff": "Precisa de aprovação",
   "f1e5c1be1ac92361": "Aprovar",
   "fcb5f3c4d4753326": "Esta conexão não pode aprovar comandos. Use um cliente que possa usar o terminal.",
+  "014f348c5f38b427": "Importar",
+  "a32b27b74cfe0438": "Nenhum projeto encontrado para importar.",
   "c58ba8b3cb30b7ea": "Importar projetos e suas threads",
   "8e312c92e9aaa529": "Escolha um projeto para gerenciar o nome, o ícone, os checkouts e as ações dele.",
   "067beea7d8f6e2c9": "Mostrar todos os ambientes",

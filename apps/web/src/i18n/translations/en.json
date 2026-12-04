@@ -17921,6 +17921,8 @@
   "c92657bb7f2293ff": "Needs approval",
   "f1e5c1be1ac92361": "Approve",
   "fcb5f3c4d4753326": "This connection cannot approve commands. Use a client that can use the terminal.",
+  "014f348c5f38b427": "Import",
+  "a32b27b74cfe0438": "No projects found to import.",
   "c58ba8b3cb30b7ea": "Import projects and their threads",
   "8e312c92e9aaa529": "Choose a project to manage its name, icon, checkouts and actions.",
   "067beea7d8f6e2c9": "Show all environments",
