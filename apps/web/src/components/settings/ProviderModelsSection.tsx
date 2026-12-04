@@ -377,6 +377,8 @@ export function ProviderModelsSection({
             type="button"
             size="xs"
             variant="ghost-muted"
+            // bottega: Align the leading ghost button label with the description when no filter sits ahead of it.
+            className={!showFilter ? "-ms-2" : undefined}
             onClick={() => {
               setHeldPlacements(new Map());
               onHiddenModelsChange(
