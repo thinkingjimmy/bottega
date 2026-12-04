@@ -76,7 +76,7 @@ export function renderLaneRowLines(props: {
           <span
             key={item.token.key}
             className={cn(
-              "flex min-w-0 items-center gap-1.5",
+              "flex min-w-0 items-center gap-(--sidebar-control-gap)",
               sidebarRowItemFlexClassName(item.token, titleWraps),
             )}
           >
@@ -103,7 +103,5 @@ export function renderLaneRowLines(props: {
 }
 
 /** Text items of a lane line share this text size, gap and clipping. */
-// The compact provider's instance badge hangs 0.1875rem past the icon's right and bottom edges.
-// Clipped across only, with room past the right edge so the badge is not cut off.
 export const LANE_LINE_CLASS_NAME =
-  "mt-0.5 -mr-0.75 flex min-h-4 min-w-0 items-center gap-1.5 overflow-x-clip pr-0.75 text-secondary-label text-xs";
+  "mt-0.5 flex min-h-4 min-w-0 items-center gap-(--sidebar-control-gap) overflow-x-clip text-secondary-label text-xs";

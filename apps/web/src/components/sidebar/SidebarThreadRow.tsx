@@ -261,6 +261,8 @@ function SidebarProviderStack(props: {
       acpRegistryIconUrl={currentEntry.acpRegistryIconUrl}
       showBadge={showInstanceBadge}
       size="compact"
+      // bottega: Count the compact badge's overhang in the visible width of the icon stack.
+      className="has-data-instance-badge:mr-0.75"
       iconClassName="opacity-60"
     />
   );
@@ -639,7 +641,10 @@ export function SidebarStatusLabel(props: {
 }) {
   return (
     <span
-      className={cn("inline-flex shrink-0 items-center gap-1 text-xs font-medium", props.className)}
+      className={cn(
+        "inline-flex shrink-0 items-center gap-(--sidebar-control-gap) text-xs font-medium",
+        props.className,
+      )}
     >
       <TopStatusIcon icon={props.icon} className="size-4" />
       {props.children}
@@ -1391,7 +1396,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     runningTerminalIds.length === 0 &&
     !showDraftTimestamp;
   const metaLine = metaLineEmpty ? null : (
-    <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-secondary-label text-xs">
+    <div className="mt-0.5 flex min-w-0 items-center gap-(--sidebar-control-gap) text-secondary-label text-xs">
       {props.environmentLabel !== null ? (
         <>
           <EnvironmentMachineIcon
@@ -1495,7 +1500,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           ) : null,
           environmentWide:
             props.environmentLabel === null ? null : (
-              <span className="flex min-w-0 items-center gap-1.5 text-secondary-label text-xs">
+              <span className="flex min-w-0 items-center gap-(--sidebar-control-gap) text-secondary-label text-xs">
                 <EnvironmentMachineIcon
                   aria-hidden
                   kind={props.environmentMachine}
@@ -1525,7 +1530,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               </SharedTooltipTrigger>
             ),
           branchWide: checkoutThread.branch ? (
-            <span className="flex min-w-0 items-center gap-1.5 text-secondary-label text-xs">
+            <span className="flex min-w-0 items-center gap-(--sidebar-control-gap) text-secondary-label text-xs">
               {showsWorktree ? <ThreadWorktreeIndicator thread={checkoutThread} /> : null}
               <span className="flex min-w-0">
                 <MiddleTruncate value={checkoutThread.branch} showTitle={false} />
@@ -1647,10 +1652,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 className={cn(
                   rowSurfaceClassName,
                   multiline
-                    ? "flex flex-col justify-center px-2.5 py-1.5"
-                    : "flex h-9 items-center gap-2.5 px-2.5",
-                  // bottega: Start folder row contents under the folder name.
-                  inFolder && "ps-9",
+                    ? "flex flex-col justify-center px-(--sidebar-row-content-inset) py-1.5"
+                    : "flex h-9 items-center gap-(--sidebar-control-gap) px-(--sidebar-row-content-inset)",
+                  // bottega: A child starts under its parent label, including after interface zoom.
+                  inFolder && "ps-(--sidebar-child-content-inset)",
                 )}
                 onClick={handleClick}
                 onDoubleClick={handleDoubleClick}
@@ -1660,7 +1665,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             }
           >
             {/* `contents` keeps one-line rows a single flex row. */}
-            <div className={multiline ? "flex h-6 min-w-0 items-center gap-2.5" : "contents"}>
+            <div
+              className={
+                multiline ? "flex h-6 min-w-0 items-center gap-(--sidebar-control-gap)" : "contents"
+              }
+            >
               {inFolder ? null : (
                 <span
                   className={cn(
@@ -1674,11 +1683,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   ) : null}
                 </span>
               )}
-              {/* bottega: Keep titles aligned while agent details load. */}
+              {/* bottega: Anchor the visible edge next to the title. Earlier agent icons stack into the indent. */}
               {variant === "folder" ? (
                 <span
                   aria-hidden
-                  className="pointer-events-none flex size-4 shrink-0 items-center justify-center"
+                  className="pointer-events-none flex size-4 shrink-0 items-center justify-end"
                 >
                   <SidebarProviderStack
                     thread={thread}
@@ -1722,7 +1731,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         <PendingSyncLabel />
                       </span>
                     ) : variantAction === "unsnooze" && props.snoozeWakeLabelText !== null ? (
-                      <span className="inline-flex items-center gap-1 text-xs text-info-foreground tabular-nums">
+                      <span className="inline-flex items-center gap-(--sidebar-control-gap) text-xs text-info-foreground tabular-nums">
                         {/* The clock tells a wake time from an age at a glance. */}
                         <SnoozeStatusIcon />
                         {props.snoozeWakeLabelText}
@@ -1731,7 +1740,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       // Folder rows have no status line, so the status takes the time slot.
                       <span
                         className={cn(
-                          "inline-flex items-center gap-1 text-xs font-medium",
+                          "inline-flex items-center gap-(--sidebar-control-gap) text-xs font-medium",
                           topStatus.className,
                         )}
                       >
@@ -1833,7 +1842,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               (metaLineEmpty || laneContent !== null) && "h-auto",
             )}
           >
-            <div className="flex h-5 min-w-0 items-center gap-1.5">
+            <div className="flex h-5 min-w-0 items-center gap-(--sidebar-control-gap)">
               {laneContent !== null ? (
                 <>
                   {pinIndicator}
@@ -1916,7 +1925,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {laneContent !== null ? (
               <>
                 {laneContent.middleItems !== null ? (
-                  <div className="mt-1 flex min-w-0 items-center gap-1.5">
+                  <div className="mt-1 flex min-w-0 items-center gap-(--sidebar-control-gap)">
                     {laneContent.middleItems}
                   </div>
                 ) : null}
@@ -1926,7 +1935,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               </>
             ) : (
               <>
-                <div className="mt-1 flex min-w-0 items-center gap-1.5">
+                <div className="mt-1 flex min-w-0 items-center gap-(--sidebar-control-gap)">
                   {title}
                   {isRegeneratingTitle ? (
                     <span role="status" className="sr-only">
@@ -2096,7 +2105,7 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
                 );
               }}
               className={cn(
-                "group/sidebar-row group/v2-row flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-1 text-left text-sm outline-none",
+                "group/sidebar-row group/v2-row flex min-h-9 w-full cursor-pointer items-center gap-(--sidebar-control-gap) rounded-md px-(--sidebar-row-content-inset) py-1 text-left text-sm outline-none",
                 props.isHighlighted || props.isRouteActive
                   ? "bg-sidebar-row-active text-sidebar-foreground"
                   : "text-sidebar-muted-foreground/75 hover:bg-sidebar-row-hover hover:text-sidebar-foreground",

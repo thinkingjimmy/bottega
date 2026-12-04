@@ -179,6 +179,8 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
       )}
       {isCustomEndpoint ? null : props.showBadge ? (
         <span
+          // bottega: Sidebar rows reserve space only when the badge is present.
+          data-instance-badge=""
           className={cn(
             "pointer-events-none absolute right-0 bottom-0 z-10 flex h-3.5 min-w-3.5 items-center justify-center rounded-full border px-0.5 text-4xs font-semibold leading-none shadow-sm",
             accentColor

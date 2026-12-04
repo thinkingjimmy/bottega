@@ -125,6 +125,9 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     var(--sidebar)
   );
   --sidebar-row-content-inset: 0.625rem;
+  /* bottega: A child row's icon starts at its parent project's label. */
+  --sidebar-row-indent: calc(--spacing(4) + var(--sidebar-control-gap));
+  --sidebar-child-content-inset: calc(var(--sidebar-row-content-inset) + var(--sidebar-row-indent));
   --command-shell-inset: 0.5rem;
   --command-content-inset: 1rem;
   --floating-content-inset: 0.75rem;
