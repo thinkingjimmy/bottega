@@ -4,6 +4,8 @@ import {
   CheckpointId,
   CheckpointRef,
   CheckpointScopeId,
+  // bottega: Exercise context recovery in the chat timeline.
+  ContextHandoffId,
   NodeId,
   PlanId,
   ProviderInstanceId,
@@ -1229,6 +1231,44 @@ describe("native provider presentation in the v2 timeline", () => {
     sourceThreadId: item.threadId,
     sourceItemId: item.id,
     item,
+  });
+
+  // bottega: A background recovery is silent only when the user stays with the same model.
+  it("omits same-model recoveries and keeps other handoff rows", () => {
+    const providerThread = ProviderThreadId.make("provider-thread");
+    const model = { instanceId: ProviderInstanceId.make("codex"), model: "gpt-6.2-astra" };
+    const recovery = {
+      ...base,
+      type: "handoff",
+      contextHandoffId: ContextHandoffId.make("handoff"),
+      fromProviderThreadIds: [providerThread],
+      toProviderThreadId: providerThread,
+      fromProviderInstanceIds: [model.instanceId],
+      toProviderInstanceId: model.instanceId,
+      fromModelSelections: [model],
+      toModel: model.model,
+      strategy: "full_thread_summary",
+      summary: "Earlier conversation",
+    } satisfies OrchestrationV2TurnItem;
+    const entries = deriveTimelineEntriesFromVisibleTurnItems({
+      visibleTurnItems: [
+        visible(recovery),
+        visible({
+          ...recovery,
+          id: TurnItemId.make("fork"),
+          toProviderThreadId: ProviderThreadId.make("child"),
+        }),
+        visible({
+          ...recovery,
+          id: TurnItemId.make("instance"),
+          toProviderInstanceId: ProviderInstanceId.make("work"),
+        }),
+        visible({ ...recovery, id: TurnItemId.make("model"), toModel: "gpt-6.2-sol" }),
+        visible({ ...recovery, id: TurnItemId.make("failure"), status: "failed" }),
+      ],
+      optimisticMessages: [],
+    });
+    expect(entries.map((entry) => entry.id)).toEqual(["fork", "instance", "model", "failure"]);
   });
 
   it("keeps async answers in the question row, including incrementally appended replies", () => {
