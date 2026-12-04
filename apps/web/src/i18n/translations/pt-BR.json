@@ -308,11 +308,6 @@
   "031b07fed8a4c4a8": ["Saturação ", ["value"], "%"],
   "031f46152ebac07b": ["Configurar snapshots para ", ["desktop"]],
   "03266c0790a8be16": ["Você entrou em ", ["server"]],
-  "032facd8d3e11919": [
-    "O Bottega pode encontrar seus projetos no histórico do ",
-    ["sources"],
-    ". Ele lê:"
-  ],
   "0337e93cb6c39f61": "O desafio de vínculo de ambiente do relay atingiu o tempo limite.",
   "033c5775e5fb5b00": "Usar só o WSL",
   "034099202926ab1d": "30 dias",
@@ -320,6 +315,7 @@
   "034609141b80bfb0": "Painel direito: alternar maximizado",
   "03473350af39c96c": "Dimensões",
   "034c3b83bc55849a": ["no canal ", ["channel"]],
+  "037122fac520aa47": "Concluindo login",
   "03728d59d210ff9e": "Barra de dispositivos do navegador",
   "0379c50b189c248a": "Viewport do navegador",
   "037a4916bf2b0460": ["Não foi possível decodificar o catálogo de conexões local: ", ["cause"]],
@@ -382,6 +378,7 @@
   "0449dbaf4b856fcd": "Iniciar a gravação do navegador de pré-visualização",
   "044afcb0ca6a65e0": "Redefinir a conclusão automática no merge para o padrão",
   "04546221d0bb4365": "Não foi possível atualizar a barra lateral.",
+  "0455feaa7a010e90": "Falha ao configurar o Codex",
   "0456cc6a5159b7f9": "Abrir Compartilhamento e acesso",
   "0458289e876625d8": ["Ver commit ", ["sha"]],
   "045ede436cff0fe1": ["Maximizar painel (", ["shortcut"], ")"],
@@ -496,6 +493,7 @@
   "05ef30f104d234b1": "Relay offline",
   "05f89c8c6ec39a3f": "Em execução",
   "05feec65e7f5810d": "Terminal: anterior",
+  "060d025da8aa6031": "Preparando login…",
   "0611af5c77d01f62": "Neste repositório",
   "061db4286660c980": "Este dispositivo está offline",
   "062584d739230c90": [
@@ -587,6 +585,7 @@
   "0765135698602fa1": "Latitude",
   "0778e0c500d63f63": "Vincular Bottega account",
   "0785d19a6f4077ec": "Laranja",
+  "0786bb63fb05fb38": "Use sua CLI local do Codex no terminal e o login existente.",
   "078a838cc1bfe7d2": ["Padrão (", ["mode"], ")"],
   "078f2b8cc66de67c": "Não foi possível carregar a pré-visualização do arquivo.",
   "07907e17fcc4625b": "Leitura total",
@@ -673,6 +672,7 @@
       }
     ]
   ],
+  "088fe2ef96986a6f": "Não foi possível baixar o Antigravity CLI",
   "08a0961d90770ea1": "Escolher editor",
   "08a21c563e58a6e1": [
     "Instalado em ",
@@ -863,6 +863,7 @@
   "0a4cf0287cf73528": "Fechar guardados",
   "0a4d897ac2f3206b": "Rolar abas para a esquerda",
   "0a50dcfccedd6ac3": "Conecte-se a um ambiente para limpar os dados do perfil",
+  "0a56b5f63ccd3a8b": "Credenciais",
   "0a58171324dc365f": "Não foi possível abrir a pré-visualização",
   "0a64b8e3c2f85eed": "Próximo resultado",
   "0a6674147206c0d4": [
@@ -1108,6 +1109,7 @@
   "0d6574bb41b3c877": ["Esta thread não está mais em ", ["label"]],
   "0d67a123a8dd869d": "Copiar diagnóstico",
   "0d6a19b554e8592c": "Indisponível com o Apple Speech.",
+  "0d6cde0671caea11": "Método de configuração do Codex",
   "0d6d366bbbfd7ebe": "Voltando a conversa",
   "0d6e856d1fabda98": "Não foi possível criar o projeto",
   "0d98ad687ea383e8": [
@@ -1243,6 +1245,7 @@
   ],
   "0eba3deea7f61d00": "Vincule este ambiente ao Bottega Connect para ter uma URL pública.",
   "0ebf9046d78c81e0": "Anexar arquivos ou uma pasta",
+  "0ebfdc9051cd91f8": "Usar CLI existente",
   "0ecdc77e7853ea0b": ["Ajuda do ", ["app"]],
   "0ece23c84a555473": "O ambiente deste checkout não está mais disponível.",
   "0ed43d49be8a8631": "Status do relay indisponível",
@@ -1266,6 +1269,7 @@
   "0f5b427987aa98b9": "Rascunho",
   "0f617530b2649b5d": "Cancelando instalação",
   "0f653542ff9c0cae": [["action"], " para ", ["serverLabel"]],
+  "0f6921106b4dd164": "Não foi possível cancelar a instalação.",
   "0f6d03b1323bca27": "Algo deu errado. Tente novamente.",
   "0f76b72a688bd2b0": "Atualizar diagnóstico de processos",
   "0f789aa53e979191": "Revogando…",
@@ -1398,7 +1402,6 @@
   "113f80410a1d881b": "Pesquisar threads ou projetos...",
   "114072624c01ed47": "Pesquisando arquivos do projeto…",
   "114274f13a0c0d40": "Este contexto não está mais disponível.",
-  "1149ab4fea5e60a8": "Reparar CLI",
   "114edde9e2c5b90c": "Preparando o worktree...",
   "1156c17fac334260": "Esta pasta não está mais disponível.",
   "115c69de3202f664": "Abrir",
@@ -1559,6 +1562,7 @@
   "1381f649a54865d2": "Nome",
   "138b1600461284c3": "Resumo",
   "139ae8a183eb311f": "Mais comum",
+  "139d0f8f88f38576": "Falha no login",
   "139dbbc06b2cbf27": "Fechar o painel do dispositivo",
   "13a25e6203718ec1": [
     [
@@ -1975,6 +1979,7 @@
   "179f379d4573d10f": "ex.: dsh",
   "17a0b5c6314db438": "Reduzir transparência",
   "17b6d4a362afabc4": "Atualizar arquivos",
+  "17b9971826e92fef": "Fez login, mas não voltou ao Bottega",
   "17c269657b2c23a1": "Atalho",
   "17c5901350cb0438": "Você atingiu o limite do seu workspace para usar o plano do ChatGPT em outros apps.",
   "17c9ab9aeaeaba26": ["Remover ", ["label"]],
@@ -2510,6 +2515,7 @@
   ],
   "1dee05196915a0c0": "Mini PC",
   "1dee3d6aebe912dd": "As pré-visualizações de texto suportam arquivos de até 256 MB.",
+  "1df3e802de6a1373": "Cole abaixo a URL completa da página final em localhost:",
   "1dfac1ff9d18080f": "Chat: novo",
   "1e01c8fef070fabc": ["Excluir permanentemente a sessão ACP nativa \"", ["session"], "\"?"],
   "1e04834c2ea257b5": "Não foi possível importar com segurança um ou mais temas de cores dessa extensão.",
@@ -2591,6 +2597,7 @@
     " tokens"
   ],
   "1ef799371d37970d": "Pré-visualização da gravação",
+  "1ef8347df949159c": "Cancelando login",
   "1f05d83c5885d069": "Escolher arquivo",
   "1f0b4e11d0f21fc5": "Falha ao fixar o projeto",
   "1f1233e893f475ff": "Falha ao publicar",
@@ -2998,6 +3005,7 @@
       }
     ]
   ],
+  "2389b59a41f0e0ba": ["Instalado v", ["version"]],
   "238e97d628be7d44": "Total",
   "23a019c5631983d3": "O arquivo enviado expirou.",
   "23aec268bfdb8bfa": "O nome é obrigatório.",
@@ -3064,6 +3072,7 @@
   ],
   "24ad1d8afab5ea75": "Rosé",
   "24b652dda26e8062": "Esse crédito já foi resgatado.",
+  "24c4f87970c59c35": "Download do Codex",
   "24c5d8406a2e7e44": "Este computador esquece a conexão. Para conectar de novo é preciso um novo código de pareamento.",
   "24c7241120452811": "O Git não está instalado neste host.",
   "24c98c5086b8e76e": "Selecionar nenhum",
@@ -3516,6 +3525,7 @@
   "29d8b88c443dab1f": "Atualizados recentemente",
   "29da4b42e31e8c18": "Tema: selecionar",
   "29e03bbf849d87e3": "Falha ao ler o texto da área de transferência.",
+  "29ecaaa3a2cb1ce8": "Não foi possível cancelar o login.",
   "29f12928c6d2982d": "Leitura/s",
   "29f56c2d422b090a": "Opcional. Inclui texto e controles do app capturado.",
   "29fb3b6df867952f": "Comentário",
@@ -3523,7 +3533,6 @@
   "2a0148ea9068a814": "Porta HTTPS",
   "2a10055efb49728d": "Sistema de design",
   "2a1064967909956d": "Não foi possível selecionar o modelo",
-  "2a10df9c9b99d2b1": "Execute o comando de instalação aqui. O Bottega verifica de novo ao terminar.",
   "2a1bb6d6e945a5e9": "Copiar detalhes",
   "2a1ec0dca9cd50a0": "Transcrição",
   "2a2f509dc02395c0": "Clicar no navegador de pré-visualização",
@@ -3761,6 +3770,7 @@
   "2d026c2e19cc1dfc": "Falha ao iniciar o device hub.",
   "2d06ff26e89863c0": "Redefinir o zoom padrão do navegador para o padrão",
   "2d16a9e7dc76fa4f": "Método de merge padrão de pull requests",
+  "2d186f443eb07acf": "Iniciando login",
   "2d192f49e02b8859": "Acesso",
   "2d1a5f9429b12bf0": "Ocultar rascunhos",
   "2d1dde7291f55d13": "Taxa de quadros da gravação do navegador",
@@ -3992,6 +4002,7 @@
   "2f1833ad03b2c8e2": "Agentes anteriores",
   "2f1902bea5d4da3c": "Falha ao excluir as threads",
   "2f19f17367b3ab23": "Atualizar histórico de recursos",
+  "2f1b0c888a265008": "Copie o link de login e abra-o em qualquer navegador.",
   "2f203d694df1d443": "Atualizar o servidor e controlar os processos do ambiente.",
   "2f235e2cee4e0fa0": "Redefinir a quebra de linha para o padrão",
   "2f293c801d4dea02": "Fechar a pré-visualização flutuante",
@@ -4537,6 +4548,7 @@
   "34c0716e0a543b58": "Dispensar aviso de atualização",
   "34c43b7f8aa5b66c": "Linhas anteriores",
   "34c59c18996e6305": "O navegador integrado não está disponível neste runtime.",
+  "34d373f18ed2424f": "Executar manualmente no seu próprio terminal",
   "34dc99d92eeeff71": "Um alias pode ter até 50 caracteres.",
   "34e472ad2c868a09": "Abrir configurações de voz",
   "34e636c7270974ef": "Remover opção",
@@ -5528,6 +5540,7 @@
     ["environment"],
     ". Cada app ainda precisa da sua aprovação."
   ],
+  "3e975aef951b9085": "Não foi possível baixar o Antigravity CLI. Verifique sua rede ou proxy e tente novamente.",
   "3e9ddb26c2c59bcc": "Alterações",
   "3ea184a9c11fcf12": ["Adicionar um alias para ", ["term"]],
   "3ea879ebf405b05e": [
@@ -5565,6 +5578,7 @@
       }
     ]
   ],
+  "3ee390701ef50744": "Insira suas credenciais abaixo para conectar o Antigravity CLI.",
   "3ee53199085cd423": ["Contexto de execução: ", ["context"]],
   "3eea9d71e49b0c3f": ["Tarefas ", ["done"], "/", ["total"]],
   "3ef224a6d1edb064": "Não foi possível verificar atualizações",
@@ -5706,6 +5720,7 @@
   "4013359d1e4b68ef": "URL de redirecionamento do login do ChatGPT",
   "40149cfc72f02040": "Falha ao arquivar o projeto",
   "4014c9f0505a6337": "As informações de exposição na rede não estão disponíveis.",
+  "40199ad7ae78f7f7": "Antigravity CLI gerenciado",
   "4028a06ca7011326": "Atualização baixada. Clique para reiniciar e instalar.",
   "402b33ad4cdd5fbf": "Coletando amostras de recursos dos processos...",
   "402ea76cc48ce536": "Caminho do binário da CLI do Grok.",
@@ -5823,7 +5838,6 @@
   "419f0d628cf40808": "Branch",
   "41a2829acf1b4b06": ["A partir de ", ["source"]],
   "41ac21fdaa637d6d": "A anotação foi mantida sem a captura de tela.",
-  "41b37663983beb62": "Lê o login de cada agente para verificar os limites.",
   "41b6d988e2415a3f": "Pré-visualização limitada ao primeiro 1 MB. Salve o arquivo para lê-lo por inteiro.",
   "41c978af6006ea19": "Mais agentes no ACP Registry",
   "41d0b1af4ffb4911": [
@@ -6022,6 +6036,7 @@
     ["sources"],
     ". As conversas vêm junto."
   ],
+  "43d2180a3b547e5d": "Não foi possível instalar o Codex",
   "43d344f85cc9b2ba": "O painel direito não está disponível",
   "43e07764cca0b409": "Quando o app abrir a página de login, escolha o que ele pode fazer e aprove com sua conta do Bottega Connect.",
   "43f352fb68f0096a": "Expressão when",
@@ -6156,6 +6171,7 @@
   "451292eabe8e5d5a": [["environment"], ": ", ["error"]],
   "451565a3fbe62ebe": "Corrigir as verificações com falha em uma nova thread",
   "451a087fb60a4fa5": "Redefinir a fonte do terminal para o padrão",
+  "4520268ce1a2a2e6": "O Antigravity CLI está instalado. Entre com sua conta Google para começar a conversar no Bottega.",
   "453dc3b2f0e25df0": [
     "Não foi possível carregar o app ",
     {
@@ -6717,6 +6733,7 @@
   "4a9aafccd5a90045": "Status desconhecido",
   "4aade0e144617518": "Navegador",
   "4aafe1baf113088a": "Mesclar pilha",
+  "4ab06b1ab9186fcb": "O runtime configurado do Antigravity ainda não foi verificado.",
   "4ab1ca1cbcc0fcf8": "Adicionar paleta escura",
   "4ab3f217246fe953": "risada",
   "4aba6b8ab9dc0484": "Claro",
@@ -7357,6 +7374,7 @@
   "51871067d54921fa": "Salvar reinicia este host e encerra as sessões em execução.",
   "518ab3d00c796a64": "Resultado da pesquisa",
   "518bcedca1107e81": "Fixar projeto",
+  "518d7dbfb3828a51": "Com problemas?",
   "51922e4821d3a5fd": ["Iniciando servidores MCP do ", ["provider"]],
   "51a0a7b4979ebaaf": "Seguir a aparência do sistema",
   "51ad61d5f3c5a30e": ["Repositório do ", ["source"]],
@@ -7493,6 +7511,11 @@
   ],
   "52e82e18a1f3be1c": "Reinstale com o instalador oficial.",
   "52ef3fd63ce86c7e": ["Usado por todos que ditam em ", ["label"], "."],
+  "52f52a58c631943f": [
+    "Encontre projetos e conversas no seu histórico do ",
+    ["sources"],
+    ". Lido localmente; nada é enviado a lugar nenhum."
+  ],
   "52f7c129588fb5af": [
     "Publicando o repositório no ",
     {
@@ -7827,6 +7850,7 @@
     }
   ],
   "56b08973f1be2a25": "Feedback enviado para a OpenAI",
+  "56b59219f0bb717c": "URL de retorno do login",
   "56bee13ecd65205d": "Armazenado com segurança, nunca mostrado ao agente",
   "56bf3393b6277ba5": ["Não foi possível desconectar o ambiente SSH: ", ["cause"]],
   "56c556d2f7d7c682": "Entre no outro computador",
@@ -7956,6 +7980,7 @@
   "57f8e0da97bc4ed7": "Aguardando seu telefone conectar. Não é preciso confirmar aqui.",
   "5800d26cbadde60a": "Exibição",
   "58087f17fa326f0f": "Mostrar árvore de arquivos",
+  "580eae42cf7f6a8b": "Conclua o login com o Google no seu navegador.",
   "5810d4c001447b2f": "Base",
   "581c0a331106a4b4": "Não foi possível verificar o acesso desta conexão ao diagnóstico e ao uso.",
   "5828ed299c99b791": "Pesquisando temas...",
@@ -8245,6 +8270,7 @@
   "5b971ee9c0fee782": ["Os repositórios começam a partir de ", ["branch"], " quando o têm"],
   "5b9acf8a434c232e": "Salvo com segurança e mantido privado",
   "5baf27d764acc26d": "Executa só quando todos os filtros correspondem. As outras requisições são registradas como filtradas. Separe os valores de “é um de” com vírgulas; um valor não pode conter vírgula.",
+  "5bb92ea8d6c20d6a": "Runtime local gerenciado · Instalado neste computador.",
   "5bbac0e5afeec779": "Thread atual",
   "5bbacca51fb6de81": ["Não foi possível preparar o ambiente SSH: ", ["message"]],
   "5bbb6ed279c8181a": "Conexões pela conta sempre recebem controle total. Você pode remover o dispositivo a qualquer momento.",
@@ -8255,7 +8281,6 @@
   "5bd30d8401172eb3": ["Resumir ", ["tokens"], " tokens do histórico e enviar"],
   "5bd3710d01a7adb0": "Filtrar estas máquinas por nome",
   "5bd4a5cb8c55d592": "App para computador ou web",
-  "5bdf5b074ea18df9": "Mostrar também meus limites de uso",
   "5be9c337d69e3d16": "Acesso dos agentes a dispositivos",
   "5beb2a689598f6b9": "Copiando arquivos",
   "5bf1bff850b56ce0": [
@@ -8342,6 +8367,7 @@
   "5d0073f8f89c6872": "Iniciar uma thread de projeto",
   "5d029724f9064b65": "O texto aparece quando o agente termina o turno.",
   "5d09342051320986": "Usar o checkout do projeto",
+  "5d104ed7b2891f52": "A página de login não abriu",
   "5d10a3131a8d5949": "Automação",
   "5d1c75098c21a509": "Este link de pareamento tem um host de backend inválido.",
   "5d32a2f2dc3fa825": "Usar padrão",
@@ -8936,6 +8962,7 @@
   "6423b27becef73d8": "Não foi possível carregar os dados do Bottega Connect.",
   "6423fe9168b2edb6": "começa com",
   "642ecfa8af2c8496": "Importar threads e começar",
+  "64317b1e5d13a0e1": "Aguardando login do ChatGPT…",
   "6437de1d2ec3e1ec": "Resposta",
   "643c9b87c32198a6": "O agente tem o controle",
   "643ce90b70e3e880": "Worktrees",
@@ -9394,6 +9421,7 @@
   "693b52d94887fcc3": "É necessário acesso ao microfone para a entrada de voz. Permita o acesso nas configurações do navegador ou do sistema e tente novamente.",
   "693e114c9f789723": "Não foi possível criar o tema.",
   "693e7e95fa5c8b8a": "Não foi possível ler os temas instalados.",
+  "693ea2b78c273b2a": "Instalado",
   "694643244db62758": [
     "Executa o login do próprio ",
     ["agent"],
@@ -9549,12 +9577,14 @@
   "6a2ffa44596f88ca": "Pessoal",
   "6a328224de0502b9": "padrão",
   "6a34c0d17c259cc9": "Nenhum projeto",
+  "6a36b258f0b65614": "Mantenha o Bottega aberto durante a instalação. O login começa logo em seguida.",
   "6a3ad942ccef649c": "Não foi possível copiar o link",
   "6a3e1703658aff72": "Não foi possível inicializar o libghostty-vt",
   "6a49813d2ae570a1": "Abra a configuração do provedor para entrar com o Google.",
   "6a566abbb26c0730": ["Tentando novamente em ", ["delay"], "s."],
   "6a6517cbda0536d4": "O esquema de cores que as páginas devem preferir. \"Sistema\" segue a configuração do sistema operacional.",
   "6a66deb361123960": "Publicando comentário",
+  "6a68b0c4c94c88c0": "O Bottega baixa e gerencia o Codex neste computador e depois faz login com o ChatGPT.",
   "6a6e92b79568d715": "acessibilidade a11y leitor de tela nvda jaws voiceover orca narrador título da janela título da aba alt tab barra de tarefas status da thread ordem trabalhando aprovação",
   "6a79152ed8331ff2": "Falha ao inicializar o Git",
   "6a7eefcdebd51956": "A credencial do ambiente é inválida.",
@@ -9665,6 +9695,7 @@
   "6af062189346cfa1": ["Instale a CLI do Origin com ", ["install"], " e execute ", ["login"], "."],
   "6b03a76101be7b38": [["done"], " de ", ["total"], " atualizados"],
   "6b15826a94660c9d": "Pausar narração",
+  "6b1985b5803e1bf4": "Extraindo Antigravity…",
   "6b1b2a61ea19e415": "Desativar todos",
   "6b1b95bae924cf54": "Tente novamente ou remova os uploads de arquivos que falharam antes de guardar este prompt",
   "6b24800eb19dce6d": "Logs rotacionados",
@@ -10533,6 +10564,7 @@
       }
     ]
   ],
+  "7408b77a6da05891": "Lê o login de cada agente para verificar os limites restantes.",
   "740b3b11c3230091": "Sua organização não permite que outros dispositivos controlem este computador. Ele ainda pode controlar outros computadores.",
   "7415081303b3f0f8": [
     [
@@ -10750,6 +10782,7 @@
   "75c450c2fa57ab13": "Esse tema do Open VSX não tem um checksum legível.",
   "75c9bfc379dc7215": "Entrada sem cache",
   "75cdbffdefbbae3a": "Modo Ultrafast ativado",
+  "75e26b150d38479a": "O runtime configurado do Antigravity está indisponível. A instalação mantém seu caminho personalizado do binário.",
   "75e52cedfdbdcedd": "Falha ao analisar o patch. Mostrando o patch bruto.",
   "75eb4fd9db07ee00": "Comando ACP local",
   "75ec6d7388a5eaff": "Falha ao mover o cursor",
@@ -11671,6 +11704,7 @@
   "7ed26b9d8bbcd20a": "Unicórnio",
   "7ee89f8b69b18700": ["Falha ao copiar ", ["target"], " para a área de transferência."],
   "7ef80a5c51cd2dea": ["O ", ["agent"], " está pronto."],
+  "7efafe90702c7dfc": "A configuração do provedor é somente leitura nesta conexão.",
   "7efb4e8a964f7eb9": [
     [
       "count",
@@ -11723,11 +11757,6 @@
   "7f4b166614d1fe7c": "Redefinir a largura do chat para o padrão",
   "7f4f2ba57d3d1c76": "Informe uma porta de 1 a 65535.",
   "7f5185486aa8e9e7": "Superfície",
-  "7f55084639ff370e": [
-    "Permita que o Bottega leia os limites de ",
-    ["agent"],
-    " neste dispositivo."
-  ],
   "7f5a37821edc1814": "Permitido",
   "7f5db54c4b687546": "Essa extensão não contém temas de cores.",
   "7f6d34983e89a91c": "Excluir ação",
@@ -12523,6 +12552,7 @@
     ]
   ],
   "8892e553d5365d77": "Temas",
+  "889d47079e18c8cd": "Baixando Codex",
   "889dc706634b035f": "Não foi possível carregar a pasta.",
   "88a050751d858e0e": "Comando executado",
   "88c91fd12cf0f7d7": "Escolher editor",
@@ -13279,6 +13309,7 @@
     " ativa"
   ],
   "91e5a5c66217e7d0": "saída token parágrafo em buffer aguardar turno legado",
+  "91f07fad3442d6d2": ["Uso · ", ["plan"]],
   "920a5aff23fb3601": "Não foi possível atualizar esta issue",
   "9218dce2812c9f0d": "permitir desativar ativar abrir controlar ferramentas de pré-visualização sessões substituição por projeto",
   "921adb918d97c345": ["Isto vai redefinir: ", ["settings"], "."],
@@ -13325,6 +13356,7 @@
   "92c853549ed35b31": "Mostrar celular 3D",
   "92c8d5032c9246f6": "Deixe em branco para manter a chave salva.",
   "92d06a062c5b5236": "Adicionar ambiente",
+  "92d3c6ae5ed923fd": "A instalação automática não está disponível aqui. Defina um caminho de binário em Configurações ou use outro ambiente.",
   "92dc35c84197a455": "Cor de destaque",
   "92e0c20d16914811": "Rótulos",
   "92e49aaf78e105ee": ["Workflow iniciado: ", ["title"]],
@@ -14034,6 +14066,7 @@
   "9b8a2cadad7dce59": ["Uso ", ["left"], "% restante"],
   "9b8d730a3582217a": "Este login não pode continuar",
   "9b8d881b556685c7": "Não é possível entrar na conta aqui.",
+  "9b9c9836dbad493b": "A instalação não foi concluída. Verifique sua rede ou proxy e tente novamente.",
   "9b9e4718603d7ee4": "Trocar o modelo de resposta desta thread",
   "9ba436dab2b1d109": "Filtro",
   "9bae66086b8f8021": "confuso",
@@ -14220,6 +14253,7 @@
   "9dd53d8800e2c835": "Build Intel no Apple Silicon",
   "9dde74668b73ad29": "Responder",
   "9de99270831274a7": "Modelos do Cursor",
+  "9de9cc62077e033e": "O Antigravity CLI está instalado. Conecte suas credenciais para carregar os modelos disponíveis.",
   "9df5ffc1581d2291": "Outro…",
   "9df82bb0a795d054": "Não foi possível atualizar este branch",
   "9dfc8e8321893f3b": "Volte ao rascunho original e envie ou limpe o prompt atual antes de restaurar.",
@@ -15002,6 +15036,7 @@
   ],
   "a66251fe1217fca8": "Desativado",
   "a66519f411a1aaa2": ["Não foi possível ler ", ["names"], " quando este prompt foi salvo."],
+  "a66cd684f5e50516": "Conecte-se com permissões de gerenciamento de provedores para instalar ou entrar no Antigravity CLI.",
   "a6881a37378baf12": [
     "Novos commits foram enviados. Um merge ou uma revisão ainda se aplica a ",
     ["sha"],
@@ -15733,7 +15768,6 @@
   "ad9eee7524568002": "Atualizar esperas em segundo plano",
   "ada1e0284f14e997": "Não foi possível ativar o merge automático da pilha",
   "adaba1f556e715e1": "Itens do arquivo compactado",
-  "adb02e7b08c65a4a": "Continuar com o ChatGPT",
   "adb95d3bb4905033": "Ordenar pull requests",
   "adbd941b0bcc0657": ["Faltam ", ["hours"], "h"],
   "adc1435d48c7bf60": "Renderizar uma página HTML",
@@ -16098,6 +16132,7 @@
     " ",
     "/ 30 s"
   ],
+  "b160873f7d86e789": [["label"], " · ", ["left"], "% restante"],
   "b1757125d041023c": [
     "After you stop, ",
     ["environment"],
@@ -16178,6 +16213,7 @@
   ],
   "b20362cefa63c004": "A captura precisa de atenção",
   "b2087513c8c98673": "Falha ao copiar o plano para a área de transferência.",
+  "b20b95288d63ce15": "Este ambiente executa um servidor antigo que não pode instalar o Antigravity automaticamente.",
   "b20c254fc4f4c948": "Executando um subagente",
   "b20c269e7ad96f42": "Um agente nunca recebe lá mais acesso do que o próprio modo dele aqui. Abaixo do acesso total, ele só pode alterar threads iniciadas por este vínculo, não as threads, projetos ou configurações daquela máquina.",
   "b20f155f055c7bce": "Empilhado",
@@ -16465,6 +16501,7 @@
   "b4d3e3d43fd03323": "Disco",
   "b4d65967585aebbc": ["Ir para a mensagem: ", ["text"]],
   "b4daeec78d3aa287": ["Porta ", ["port"], " em ", ["environment"]],
+  "b4e5e6db4d22d368": "O login não foi concluído. Verifique sua rede ou conta e tente novamente.",
   "b4ed06cfd051c3f4": "Despertar thread",
   "b4f2e68371e5be85": ["URL base do ", ["provider"]],
   "b4f559305d53abfa": "Rótulo",
@@ -16537,6 +16574,7 @@
   "b59db11faa0ed7ac": "Não foi possível abrir a pré-visualização",
   "b59e148b58063f63": "Não foi possível desenhar estas células. Tente rolar para outra área.",
   "b5b1d34a29df2ce4": "Anima as janelas capturadas até o seu rascunho.",
+  "b5b5054c9251907b": "O login não foi concluído. Verifique sua conexão e tente novamente.",
   "b5b841f1f227da08": "Manter o contexto do editor de mensagens visível nas threads ativas",
   "b5be1c0e1fdaeff5": "Redefinir a aparência padrão do navegador para o padrão",
   "b5bff551bd7a6858": "Editor: iniciar ou terminar ditado",
@@ -16811,6 +16849,7 @@
     " manualmente; ele não consegue se atualizar sozinho."
   ],
   "b969a1b480d68ad4": "Workspace",
+  "b971c34c2a6001c1": "Velocidade",
   "b9738f9cabe3e03e": "Preencher painel",
   "b979489374076690": "Melhorar a exibição da lista vazia",
   "b982e147a6e551d4": "JSON do tema",
@@ -16834,6 +16873,7 @@
     " não oferece aqui, então o modelo padrão dele será usado."
   ],
   "b9d6cc05ed639b3c": "Este rascunho não aponta mais para um projeto disponível.",
+  "b9db3a5dd2817ed8": "Use sua assinatura do ChatGPT com o Codex integrado do Bottega ou conecte sua CLI existente.",
   "b9dfc7a0e0eda610": "Reabrir aba fechada",
   "b9e49ec03efc8383": "Nenhuma thread ativa",
   "b9ebecdb8db71466": "\"Padrão do sistema\" usa o formato de horário do navegador ou do sistema operacional.",
@@ -16880,6 +16920,7 @@
       }
     ]
   ],
+  "ba58f96850068f18": "Cancelar login",
   "ba7287eed2517b93": "Incluído no Bottega. Não é preciso baixar nada.",
   "ba742ef27be1950e": "Intervalo de verificação de saúde",
   "ba7c2c6a906261d5": "O prompt restaurado pode reaparecer nos guardados",
@@ -16955,6 +16996,7 @@
   "bb45f1f3e73b1a88": "Misto",
   "bb4618e0ce4f63fd": "Erro de rede",
   "bb486e5e3f188b25": "Vinculada em um sentido",
+  "bb51cc638d157ff8": "Codex CLI",
   "bb56069503753420": "Em pastas de projeto, os itens personalizados se combinam na linha de título e na segunda linha.",
   "bb5a5ea74c0d66a4": "Fast e Ultrafast não estão disponíveis com esta conexão do ChatGPT. Use um login existente do Codex CLI para as opções de velocidade que sua conta permite.",
   "bb60a3700a8053c6": "Há mais resultados. Refine sua pesquisa.",
@@ -17108,6 +17150,7 @@
   "bc9204b56ac17f2f": "Revisão de alterações anteriores descartada",
   "bc98e8d56c68de29": "Fazer commit e push no branch padrão?",
   "bc9e4fcf7d11860e": "Acesso pelo mesmo Wi-Fi",
+  "bca5cb7c2e10335d": "Aguardando login no navegador…",
   "bcb66ad9e277f5d3": "Compactar sessão",
   "bcc11c0a63bb6a3c": "Falha ao copiar a URL para a área de transferência.",
   "bcc224427dcbd12b": ["Autenticado · ", ["method"]],
@@ -17598,6 +17641,7 @@
       }
     ]
   ],
+  "c2d81fad5868cdae": ["Entre em ", ["environment"], " para carregar os modelos disponíveis."],
   "c2dd19b9617988e9": "Desenhar à mão livre (D)",
   "c2debe4f557551bb": "Não foi possível atualizar a discussão",
   "c2df5bdda884d8bc": "Transferir a thread para um worktree do git",
@@ -17660,6 +17704,7 @@
   "c40dd083ef2241c1": "Mostrar menos",
   "c412a233e745bdd0": "O arquivo está pronto para ser copiado. Use o comando “Copiar” novamente.",
   "c4187917b1a58a7f": "Redefinir a compactação de threads ociosas para o padrão",
+  "c41c01593c963152": "O Bottega continuará automaticamente assim que a autorização for concluída.",
   "c41d78e668dd462a": "O segredo de assinatura é obrigatório",
   "c4280e2f9ff0e319": "Trocar de branch",
   "c431bd0090bc628c": "A consulta do vínculo com o Bottega account no relay atingiu o tempo limite.",
@@ -17713,6 +17758,7 @@
   "c46e85ad555813b3": "Nenhum processo descendente ativo encontrado.",
   "c47139011d99f0e2": "Atualizando",
   "c4753af3e09f2b90": "Gerenciar relay",
+  "c476183779639239": "O Bottega baixa e gerencia o Antigravity CLI neste computador e depois faz login com sua conta Google.",
   "c47dc3908b63dd1e": "Quebrar em duas linhas",
   "c4828c33d09ed09c": "Avançar",
   "c48f2bf0d17a0dce": "Superfície sutil",
@@ -17762,6 +17808,7 @@
     ]
   ],
   "c4c0a9a5a182aa6b": [["label"], ": não está pronto."],
+  "c4c344b690fb546e": "Baixando Antigravity CLI",
   "c4cfc99a4b70fd7b": ["O túnel funciona, mas o Bottega em ", ["host"], " não respondeu"],
   "c4cff8f4d61cd9fd": "Span",
   "c4d6af780a065085": [
@@ -17772,6 +17819,7 @@
     ". Branches locais e worktrees não mudam."
   ],
   "c4d98b8e8539d89c": "Painel da thread: alternar",
+  "c4dade196e0005ba": "Verificando runtime baixado…",
   "c4e024a0269050de": ["Excluir o chat paralelo \"", ["title"], "\"?"],
   "c4e68ca143d1cb28": "Trocar de conta",
   "c4e936e6f0030294": "A janela mais restrita está quase vazia até ser redefinida.",
@@ -18213,6 +18261,7 @@
   "c93553a31cf568c7": ["ontem às ", ["time"]],
   "c93735cce1552446": "Não foi possível copiar o caminho completo",
   "c940675f5257fa3a": "Igual ao chat (padrão)",
+  "c948a39abdd3ce1a": "A configuração do Codex não foi concluída. Verifique sua rede ou conta e tente novamente.",
   "c94b268c64af397b": "Intervalo de energia do host ativo em segundos",
   "c951d8fc93fcfd22": [
     "Vincule uma conta paga do Bottega account para ter mais túneis do Bottega Connect: até ",
@@ -18443,6 +18492,7 @@
   "cb68cc443bde7c35": "Usar um modelo de limpeza separado",
   "cb7082b43eca91e3": "Carregando tarefas agendadas…",
   "cb786d50180baabf": "Abrir uso",
+  "cb78e2584edf76d0": [["downloaded"], " MB"],
   "cb7b45021f0dc0b9": ["Nenhum resultado para \"", ["query"], "\" em ", ["category"], "."],
   "cb839884c61d3288": "Taxa máxima de gravação. 30 fps economiza CPU e armazenamento; 60 fps é mais fluido.",
   "cb8537abe04821da": "nome ícone emoji imagem checkout remover excluir",
@@ -18910,7 +18960,6 @@
   "cfed8e1691896c65": "Voltar aos pull requests desta thread",
   "cfedfc18aae52319": "Tarefa do app",
   "cfee91ca237c457d": "Codificação",
-  "d003467135c33dde": "Permitir…",
   "d0091af66f464127": "Verificando os ambientes conectados.",
   "d00aa47a947923ee": "Carregando pastas…",
   "d00ce5f6ca7e5cb0": "Notificações push",
@@ -19076,7 +19125,6 @@
   "d2093947a3362732": ["A opção ", ["position"], " precisa de pelo menos uma escolha."],
   "d20f79d41609a48e": "Bloco de código do chat",
   "d2163c2201ff8bd5": "Bateria",
-  "d231933c667aec40": "Programe com sua assinatura do ChatGPT.",
   "d2332b6459392f0d": [
     "Usando ",
     ["usage"],
@@ -19445,6 +19493,7 @@
   "d63c0bde4186681f": "Define a velocidade de abertura e fechamento dos painéis.",
   "d63f5cf5fed19b5b": "tipografia família tamanho sistema sans",
   "d64269d2c1506700": "Oculta as threads deste servidor. Ative-o novamente em Ambientes.",
+  "d6495ef4abb39b50": "Mostrar limites de uso dos agentes",
   "d6507d680b0c7a1c": "Mantém linhas vazias em threads simples para alinhar toda a lista.",
   "d65253205c9f4a93": "Não foi possível confirmar a instalação do cliente do relay.",
   "d654e5ddaaf7538b": "Copiar endereço",
@@ -19792,6 +19841,11 @@
         "other": [["count"], " conversas"]
       }
     ]
+  ],
+  "d9601fb2566345bb": [
+    "Runtime local gerenciado · ~",
+    ["size"],
+    " MB · Instalado neste computador."
   ],
   "d963b815412a7698": "Copiar atalho",
   "d967b0104ee266d8": "Tem conflitos",
@@ -20750,6 +20804,7 @@
   "e45372c7581bd054": ["Zoom em ", ["name"]],
   "e4578896f73e2944": ["Seletor de modelos: ir para: ", ["n"]],
   "e45dcf348dd8213e": "Esta conexão não pode alterar threads.",
+  "e4644ff0438cff45": "Conclua o login com o ChatGPT no seu navegador.",
   "e4646a16c0d24ef2": "Como usar o mapa",
   "e466d65f3252de93": ["Não foi possível atualizar o ", ["provider"]],
   "e466d85b01957916": "Não foi possível abrir no navegador",
@@ -20816,6 +20871,7 @@
   "e5d2c41a59c3848f": "Remover selecionados",
   "e5d6452f7cc33d19": "Salvar imagem",
   "e5d971af81227ba0": "Carregando aplicativo…",
+  "e5dbb629c642caa1": [["downloaded"], " / ", ["total"], " MB"],
   "e5dd1bc7e06d05c5": "Não foi possível enviar o áudio do microfone.",
   "e5de18ea241cee1e": "Em execução: desativado",
   "e5dfaa50846e9451": ["Mensagem para ", ["title"]],
@@ -21352,6 +21408,7 @@
   "eb2279b8e7b7659f": "Rolar as abas do painel",
   "eb26df2cde78651e": ["em execução há ", ["duration"]],
   "eb2c6bd744940fda": "A chave pública DPoP gerada é inválida.",
+  "eb332a2a1137d6c0": "Enviando resposta de login",
   "eb34ce091b425e55": "Verificando atalho…",
   "eb3d2650a8b6632a": "Pesquisa na web",
   "eb42a9490576383f": "Este dicionário comporta até 100 entradas.",
@@ -21773,7 +21830,6 @@
   "ef8e07afd76da1f0": ["↻ ", ["duration"]],
   "efa31f38b611e912": "Não foi possível reproduzir esta gravação. Tente gravar novamente.",
   "efa55bbb1d3aa45e": "Revisar alterações",
-  "efa67a0a244810b1": "Lido neste computador. Nada é enviado para lugar nenhum.",
   "efae3b7c2acd13c8": "Pré-visualização cancelada.",
   "efb19324bb4104ae": ["Referência de ", ["label"]],
   "efb98697b6de79a5": "Usar o Bottega em outro app (MCP)",
@@ -21865,6 +21921,7 @@
   "f105ebba00bd4f07": "Não foi possível iniciar um guia de revisão",
   "f106196e1bc1a00a": "Não foi possível destacar a pré-visualização",
   "f10b3c4292c41962": "Despertar agora",
+  "f111451253420256": "Execute o comando oficial de instalação aqui. O Bottega verifica novamente ao terminar.",
   "f127c8501fcc93c3": "ex.: Trabalho",
   "f12e33ac6932d443": "Processos filhos",
   "f134aa83fccea1fb": "Diff empilhado",
@@ -22435,6 +22492,7 @@
     ]
   ],
   "f809f708e9efd0d7": "Pastas de projeto",
+  "f80f53bfc46db408": "Configurar Codex",
   "f8104fd35fd5272a": "valor",
   "f8117eec5bb99dd1": "Aparência do navegador",
   "f812675493d85e09": "Carregando as pessoas",
@@ -22639,6 +22697,8 @@
   "fa8a5a7ee922e4dc": "Retrato",
   "fa8c2a354a92a66a": ["Esta thread continua em ", ["machine"]],
   "fa8fc2599c4baea4": [["program"], " recusado"],
+  "fa9ae82cd3823ae7": "Reabrir página de login",
+  "fa9e283f17497586": "Reabrir navegador",
   "faa445c38ffaeb3f": "Dispensar aviso de feedback",
   "faa750474945192c": [
     [
@@ -22916,6 +22976,7 @@
   "fde32582280275c3": "Layout de worktree",
   "fde4e843d123ffe2": "Fechar aba",
   "fde6363e9a175991": "O manifesto de licenças demorou demais para carregar.",
+  "fdea91327651f5de": "O Codex está conectado e pronto para conversar.",
   "fdeb205d613d82e7": ["Abrir o artefato ", ["title"]],
   "fdebafe2d78433fd": "Verifique a conta Expo antes de escolher um projeto.",
   "fded5ecafb4a8e2c": ["Expandir tarefas, ", ["done"], " de ", ["total"], " concluídas"],

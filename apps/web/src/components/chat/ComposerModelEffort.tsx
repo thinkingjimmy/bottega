@@ -178,8 +178,8 @@ function EffortRows(props: {
   const gt = useGT();
   const messages = useMessages();
   const { descriptor, traits } = props;
-  // bottega: Reasoning is one stepped slider under the model list, named for what it is.
-  const label = gt({ context: "model option name" })`Reasoning`;
+  // bottega: Reasoning is one stepped slider under the model list, named for what it sets.
+  const label = gt`Reasoning effort`;
   if (descriptor.type === "boolean") {
     return (
       <ReasoningSlider
@@ -217,9 +217,7 @@ function NoEffortRow() {
   const gt = useGT();
   return (
     <div className="flex items-center justify-between gap-2 text-xs">
-      <span className="text-muted-foreground">
-        {gt({ context: "model option name" })`Reasoning`}
-      </span>
+      <span className="text-muted-foreground">{gt`Reasoning effort`}</span>
       <span className="text-muted-foreground/70">
         <T>No effort levels</T>
       </span>

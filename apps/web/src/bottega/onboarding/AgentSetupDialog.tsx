@@ -1,29 +1,33 @@
 /**
- * [INPUT]: agentAction.logic's AgentAction, the product Dialog and Alert, CommandTerminal, useCopyToClipboard.
- * [OUTPUT]: AgentSetupDialog — the one dialog for Install, Sign in, Update, Fix and Set up of an agent during setup.
+ * [INPUT]: agentAction.logic's AgentAction, AgentSetupDialogParts, the product Dialog and Alert, CommandTerminal, useCopyToClipboard.
+ * [OUTPUT]: AgentSetupDialog — the unified Scheme A dialog for Install, Sign in, Update, Fix and Set up of an agent during onboarding.
  * [POS]: apps/web/src/bottega/onboarding's agent dialog; WelcomePage's AgentsSection opens it from a row and closes it once the agent is ready.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { EnvironmentId, ProviderInstanceId, ServerConfig } from "@t3tools/contracts";
-import { CircleAlertIcon, TriangleAlertIcon } from "lucide-react";
+import type {
+  EnvironmentId,
+  ProviderDriverKind,
+  ProviderInstanceId,
+  ServerConfig,
+} from "@t3tools/contracts";
+import { ChevronRightIcon, CircleAlertIcon, RefreshCwIcon, TriangleAlertIcon } from "lucide-react";
 import { useGT } from "gt-react";
-import { useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import {
   Dialog,
   DialogAction,
-  DialogDescription,
   DialogFooter,
-  DialogHeader,
   DialogPanel,
   DialogPopup,
-  DialogTitle,
 } from "../../components/ui/dialog";
 import { Spinner } from "../../components/ui/spinner";
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
+import { cn } from "../../lib/utils";
 import { CommandTerminal } from "../notices/CommandTerminal";
+import { AgentDialogHeader } from "./AgentSetupDialogParts";
 import type { AgentAction } from "./agentAction.logic";
 
 export interface AgentSetupTerminal {
@@ -40,6 +44,7 @@ export interface AgentSetupTerminal {
  * dialog from outside, when the agent's row turns Ready.
  */
 export function AgentSetupDialog({
+  driver,
   agent,
   action,
   reason,
@@ -48,10 +53,11 @@ export function AgentSetupDialog({
   onCheckAgain,
   onClose,
 }: {
+  readonly driver: ProviderDriverKind;
   readonly agent: string;
   readonly action: AgentAction;
   readonly reason: string | null;
-  // The agent's own setup card, for `opens: "setup"`.
+  // The agent's own full dialog contents (header + panel + footer), for `opens: "setup"`.
   readonly setupPanel?: ReactNode;
   readonly terminal?: AgentSetupTerminal | undefined;
   // Checks the agent again; resolves once the check is back.
@@ -59,9 +65,12 @@ export function AgentSetupDialog({
   readonly onClose: () => void;
 }) {
   const gt = useGT();
+  const popupRef = useRef<HTMLDivElement>(null);
+  const manualCmdId = useId();
   const { copyToClipboard, isCopied } = useCopyToClipboard();
   // Set once a check after the user's step came back and the agent is still not ready.
   const [stillNotReady, setStillNotReady] = useState(false);
+  const [manualCmdOpen, setManualCmdOpen] = useState(false);
   const [checking, setChecking] = useState(false);
   const [run, setRun] = useState(0);
   const checkAgain = async () => {
@@ -81,13 +90,17 @@ export function AgentSetupDialog({
   }[action.label];
   const description =
     action.opens === "terminal"
-      ? action.label === "signIn"
-        ? gt`Run ${{ agent }}'s own sign-in. It may open your browser. Bottega checks again when it finishes.`
-        : action.label === "update"
-          ? gt`Installing the latest version fixes this. Bottega checks again when it finishes.`
-          : action.label === "fix"
-            ? gt`${{ agent }} can't start. Installing it again usually fixes this. Bottega checks again when it finishes.`
-            : gt`Run the install command here. Bottega checks again when it finishes.`
+      ? stillNotReady
+        ? action.label === "signIn"
+          ? gt`Sign-in didn't finish. Check your connection and try again.`
+          : gt`Installation didn't finish. Check your network or proxy settings and try again.`
+        : action.label === "signIn"
+          ? gt`Run ${{ agent }}'s own sign-in. It may open your browser. Bottega checks again when it finishes.`
+          : action.label === "update"
+            ? gt`Installing the latest version fixes this. Bottega checks again when it finishes.`
+            : action.label === "fix"
+              ? gt`${{ agent }} can't start. Installing it again usually fixes this. Bottega checks again when it finishes.`
+              : gt`Run the official install command here. Bottega checks again when it finishes.`
       : action.opens === "manual"
         ? action.label === "install"
           ? gt`Bottega can't install ${{ agent }} by itself. Install it, then check again here.`
@@ -144,38 +157,92 @@ export function AgentSetupDialog({
         <DialogAction
           onClick={() => {
             setStillNotReady(false);
+            setManualCmdOpen(false);
             setRun(run + 1);
           }}
         >
+          <RefreshCwIcon className="size-3.5" />
           {gt`Try again`}
         </DialogAction>
       </>
     ) : null;
 
+  const commandTerminal =
+    action.opens === "terminal" && terminal ? (
+      <CommandTerminal
+        key={run}
+        environmentId={terminal.environmentId}
+        providerInstanceId={terminal.providerInstanceId}
+        cwd={terminal.cwd}
+        command={terminal.command}
+        keybindings={terminal.keybindings}
+        label={title}
+        onCommandFinished={() => void checkAgain()}
+      />
+    ) : null;
+
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogPopup className="max-w-120">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          {description ? <DialogDescription>{description}</DialogDescription> : null}
-        </DialogHeader>
-        <DialogPanel>
-          {alert}
-          {action.opens === "setup" ? setupPanel : null}
-          {action.opens === "terminal" && terminal ? (
-            <CommandTerminal
-              key={run}
-              environmentId={terminal.environmentId}
-              providerInstanceId={terminal.providerInstanceId}
-              cwd={terminal.cwd}
-              command={terminal.command}
-              keybindings={terminal.keybindings}
-              label={title}
-              onCommandFinished={() => void checkAgain()}
+      <DialogPopup
+        ref={popupRef}
+        initialFocus={popupRef}
+        finalFocus={(interaction) => interaction === "keyboard"}
+        className="max-w-120"
+      >
+        {action.opens === "setup" ? (
+          setupPanel
+        ) : (
+          <>
+            <AgentDialogHeader
+              driver={driver}
+              agent={agent}
+              title={title}
+              description={description}
             />
-          ) : null}
-        </DialogPanel>
-        {footer ? <DialogFooter className="sm:justify-start">{footer}</DialogFooter> : null}
+            {alert || commandTerminal ? (
+              <DialogPanel>
+                {alert}
+                {commandTerminal ? (
+                  <div
+                    className={cn(
+                      "w-full",
+                      action.opens === "terminal" &&
+                        stillNotReady &&
+                        "flex flex-col items-start gap-2",
+                    )}
+                  >
+                    {action.opens === "terminal" && stillNotReady ? (
+                      <button
+                        type="button"
+                        aria-expanded={manualCmdOpen}
+                        aria-controls={manualCmdId}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-sm py-0.5 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                        onClick={() => setManualCmdOpen((open) => !open)}
+                      >
+                        <span>{gt`Run manually in your own terminal`}</span>
+                        <ChevronRightIcon
+                          aria-hidden
+                          className={cn(
+                            "size-3.5 transition-transform",
+                            manualCmdOpen && "rotate-90",
+                          )}
+                        />
+                      </button>
+                    ) : null}
+                    <div
+                      id={manualCmdId}
+                      hidden={action.opens === "terminal" && stillNotReady && !manualCmdOpen}
+                      className="w-full"
+                    >
+                      {commandTerminal}
+                    </div>
+                  </div>
+                ) : null}
+              </DialogPanel>
+            ) : null}
+            {footer ? <DialogFooter className="sm:justify-start">{footer}</DialogFooter> : null}
+          </>
+        )}
       </DialogPopup>
     </Dialog>
   );

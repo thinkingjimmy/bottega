@@ -5,7 +5,6 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
-import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
 import type { EnvironmentId, ServerProviderUsageWindow, ThreadId } from "@t3tools/contracts";
 import {
   type LimitPace,
@@ -19,7 +18,7 @@ import { Link } from "@tanstack/react-router";
 import { msg, useGT, useMessages } from "gt-react";
 import { AuthProvidersManageScope } from "@t3tools/contracts";
 import { ArrowUpRightIcon, ChevronDownIcon, LoaderCircleIcon } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import type { ThreadDetailsUsageInput } from "~/components/chat/ThreadDetailsUsage";
 import { nextPoolReset, poolSources } from "~/components/chat/ThreadDetailsUsage.logic";
@@ -35,6 +34,7 @@ import { cn } from "~/lib/utils";
 import {
   ContextBreakdownList,
   ContextWindowBar,
+  type ThreadCompaction,
   type ThreadContextDetails,
   useThreadContextMetrics,
 } from "./ThreadContextWindow";
@@ -186,7 +186,7 @@ function useVerdictCopy(
 }
 
 /** Compacting runs in place: the link turns into progress, then reports the space it freed. */
-function useCompactLink(details: ThreadContextDetails | null, used: number) {
+function useCompactLink(details: ThreadCompaction | null, used: number) {
   const [usedBefore, setUsedBefore] = useState<number | null>(null);
   const compacting = details?.isCompacting ?? false;
   const freed = usedBefore !== null && !compacting && used < usedBefore ? usedBefore - used : null;
@@ -208,15 +208,17 @@ function useCompactLink(details: ThreadContextDetails | null, used: number) {
 function PopoverContextSection({
   metrics,
   details,
+  compaction,
 }: {
   readonly metrics: ReturnType<typeof useThreadContextMetrics>;
   readonly details: ThreadContextDetails | null;
+  readonly compaction: ThreadCompaction | null;
 }) {
   const gt = useGT();
   const detailsId = useId();
   const [showDetails, setShowDetails] = useState(false);
   const { breakdown, used, max, fill, threshold } = metrics;
-  const compact = useCompactLink(details, used);
+  const compact = useCompactLink(compaction ?? details, used);
   const label =
     fill !== null
       ? gt`${{ used: Math.round(fill) }}% used`
@@ -296,43 +298,46 @@ function PopoverContextSection({
   );
 }
 
+/** One limit window: its room left and next reset above a full-width bar, notes below. */
 function PopoverUsageWindowRow({
   label,
   left,
   tick = null,
-  meta,
+  reset,
+  notes,
 }: {
   readonly label: string;
   readonly left: number;
   readonly tick?: number | null;
-  readonly meta: string | null;
+  readonly reset: string | null;
+  readonly notes: string | null;
 }) {
   const gt = useGT();
   const tone = usageRemainingTone(left);
   return (
-    <div className="flex flex-col gap-0.5">
-      <div className="grid grid-cols-[auto_minmax(3rem,1fr)_auto] items-center gap-x-2.5 text-xs">
-        <span className="max-w-28 truncate font-medium text-foreground">{label}</span>
-        <span className="relative h-[3px] rounded-full bg-muted-foreground/25 dark:bg-muted-foreground/20">
-          {left > 0 ? (
-            <span
-              className={cn("absolute inset-y-0 left-0 rounded-full", usageBarToneClass(tone))}
-              style={{ width: `max(${left}%, 6px)` }}
-            />
-          ) : null}
-          {tick !== null ? (
-            <span
-              aria-hidden
-              className="absolute -top-[3px] h-[9px] w-px -translate-x-1/2 bg-foreground/75"
-              style={{ left: `clamp(0.5px, ${tick}%, calc(100% - 0.5px))` }}
-            />
-          ) : null}
+    <div className="flex flex-col gap-1.5" data-composer-usage-window="true">
+      <div className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
+        <span className={cn("min-w-0 truncate font-medium", usageValueToneClass(tone))}>
+          {gt`${{ label }} · ${{ left }}% left`}
         </span>
-        <span className={cn("text-end font-semibold tabular-nums", usageValueToneClass(tone))}>
-          {gt`${{ left }}% left`}
-        </span>
+        {reset ? <span className="shrink-0 text-muted-foreground">{reset}</span> : null}
       </div>
-      {meta ? <span className="text-2xs text-muted-foreground tabular-nums">{meta}</span> : null}
+      <span className="relative h-1 w-full rounded-full bg-muted-foreground/15">
+        {left > 0 ? (
+          <span
+            className={cn("absolute inset-y-0 left-0 rounded-full", usageBarToneClass(tone))}
+            style={{ width: `max(${left}%, 4px)` }}
+          />
+        ) : null}
+        {tick !== null ? (
+          <span
+            aria-hidden
+            className="absolute -top-[3px] h-2.5 w-px -translate-x-1/2 bg-foreground/75"
+            style={{ left: `clamp(0.5px, ${tick}%, calc(100% - 0.5px))` }}
+          />
+        ) : null}
+      </span>
+      {notes ? <span className="text-2xs text-muted-foreground">{notes}</span> : null}
     </div>
   );
 }
@@ -350,19 +355,17 @@ function InstanceWindowItem({
   const pace = paceOf(window, now);
   const tick = paceRemainingPercent(window, now);
   const resetsAt = window.resetsAt ? Date.parse(window.resetsAt) : Number.NaN;
-  const parts: string[] = [];
-  if (window.resetsAt && resetsAt > now) {
-    parts.push(gt`Resets in ${{ duration: formatDuration(resetsAt - now, m) }}`);
-  }
-  if (pace) {
-    parts.push(m(PACE_LABEL[pace]));
-  }
   return (
     <PopoverUsageWindowRow
       label={window.label}
       left={left}
       tick={tick}
-      meta={parts.length > 0 ? parts.join(" · ") : null}
+      reset={
+        window.resetsAt && resetsAt > now
+          ? gt`Resets in ${{ duration: formatDuration(resetsAt - now, m) }}`
+          : null
+      }
+      notes={pace ? m(PACE_LABEL[pace]) : null}
     />
   );
 }
@@ -381,36 +384,35 @@ function PoolWindowItem({
   const next = nextPoolReset(window, now);
   const from = poolSources(window);
   const sourceLabels = [...from.hubs, ...(from.signedIn ? [gt`Signed-in accounts`] : [])];
-  const parts: string[] = [];
-  if (next) {
-    const duration = formatDuration(next.at - now, m);
-    parts.push(
-      accounts > 1
-        ? gt`+${{ percent: next.restoresPercent }}% in ${{ duration }}`
-        : gt`Resets in ${{ duration }}`,
-    );
-  }
-  if (window.pace) {
-    parts.push(m(PACE_LABEL[window.pace]));
-  }
-  if (sourceLabels.length > 0) {
-    parts.push(gt`From ${{ sources: sourceLabels.join(", ") }}`);
-  }
+  const duration = next ? formatDuration(next.at - now, m) : null;
+  const notes = [
+    ...(window.pace ? [m(PACE_LABEL[window.pace])] : []),
+    ...(sourceLabels.length > 0 ? [gt`From ${{ sources: sourceLabels.join(", ") }}`] : []),
+  ];
   return (
     <PopoverUsageWindowRow
       label={window.label}
       left={left}
-      meta={parts.length > 0 ? parts.join(" · ") : null}
+      reset={
+        next && duration
+          ? accounts > 1
+            ? gt`+${{ percent: next.restoresPercent }}% in ${{ duration }}`
+            : gt`Resets in ${{ duration }}`
+          : null
+      }
+      notes={notes.length > 0 ? notes.join(" · ") : null}
     />
   );
 }
 
 function PopoverUsageSection({
   display,
+  plan,
   now,
   onClose,
 }: {
   readonly display: ComposerUsageLimitsDisplay;
+  readonly plan: string | null;
   readonly now: number;
   readonly onClose: () => void;
 }) {
@@ -418,8 +420,10 @@ function PopoverUsageSection({
   const m = useMessages();
   return (
     <div className="border-t border-border/70 px-3.5 py-2.5" data-composer-usage-limits="true">
-      <div className="flex items-center justify-between gap-2 pb-1">
-        <span className="text-xs font-medium text-muted-foreground">{gt`Usage`}</span>
+      <div className="flex items-center justify-between gap-2 pb-1.5">
+        <span className="min-w-0 truncate text-xs font-medium text-muted-foreground">
+          {plan ? gt`Usage · ${{ plan }}` : gt`Usage`}
+        </span>
         <Link
           to={USAGE_SETTINGS_PATH}
           onClick={onClose}
@@ -432,7 +436,7 @@ function PopoverUsageSection({
       {display.kind === "access" ? null : display.kind === "unavailable" ? (
         <p className="pt-1 text-xs text-muted-foreground">{limitsNotice(display.limits, m)}</p>
       ) : (
-        <div className="mt-1.5 flex flex-col gap-2.5">
+        <div className="flex flex-col gap-3">
           {display.kind === "pool"
             ? display.windows.map((window) => (
                 <PoolWindowItem key={window.id} window={window} now={now} />
@@ -446,29 +450,40 @@ function PopoverUsageSection({
   );
 }
 
-/** The agent's limits wait for the user's answer; the skeleton shows where they will appear. */
+/** The agent's limits wait for the user's answer; "Needs permission" asks for it. */
 function PopoverUsageAccessSection({
   environmentId,
-  usage,
   onAsk,
 }: {
   readonly environmentId: EnvironmentId;
-  readonly usage: ThreadDetailsUsageInput;
   readonly onAsk: () => void;
 }) {
   const gt = useGT();
   const canAnswer = useEnvironmentScope(environmentId, AuthProvidersManageScope);
-  const provider = usage.providers.find((entry) => entry.instanceId === usage.providerInstanceId);
+  const status = (
+    <>
+      <span aria-hidden className="size-1.5 rounded-full bg-info" />
+      {gt`Needs permission`}
+    </>
+  );
   return (
     <div className="border-t border-border/70 px-3.5 py-2.5" data-composer-usage-access="true">
       <div className="flex items-center justify-between gap-2 pb-2 text-xs font-medium">
         <span className="text-muted-foreground">{gt`Usage`}</span>
-        <span className="inline-flex items-center gap-1.5 text-info-foreground">
-          <span aria-hidden className="size-1.5 rounded-full bg-info" />
-          {gt`Needs permission`}
-        </span>
+        {canAnswer ? (
+          <button
+            type="button"
+            onClick={onAsk}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-info-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          >
+            {status}
+            <ArrowUpRightIcon aria-hidden className="size-3" />
+          </button>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 text-info-foreground">{status}</span>
+        )}
       </div>
-      <div aria-hidden className="flex flex-col gap-2.5 pb-3">
+      <div aria-hidden className="flex flex-col gap-2.5 pb-1">
         {[62, 38].map((width) => (
           <div key={width} className="flex flex-col gap-1.5">
             <div className="flex justify-between">
@@ -483,18 +498,6 @@ function PopoverUsageAccessSection({
             </span>
           </div>
         ))}
-      </div>
-      <div className="flex items-center justify-between gap-3">
-        <p className="min-w-0 text-xs leading-snug text-muted-foreground">
-          {provider
-            ? gt`Allow Bottega to read ${{ agent: resolveProviderInstanceDisplayName(provider) }}'s limits on this device.`
-            : gt`Allow usage access to show this agent's limits.`}
-        </p>
-        {canAnswer && provider ? (
-          <Button size="xs" className="shrink-0" onClick={onAsk}>
-            {gt({ context: "open the usage access request" })`Allow…`}
-          </Button>
-        ) : null}
       </div>
     </div>
   );
@@ -534,17 +537,28 @@ function ComposerUsagePopoverBody({
       </div>
 
       {contextSnapshot ? (
-        <PopoverContextSection metrics={contextMetrics} details={usage.contextDetails} />
+        <PopoverContextSection
+          metrics={contextMetrics}
+          details={usage.contextDetails}
+          compaction={usage.compact ?? null}
+        />
       ) : null}
 
       {state.usage?.kind === "access" ? (
-        <PopoverUsageAccessSection
-          environmentId={environmentId}
-          usage={usage}
-          onAsk={onAskAccess}
-        />
+        <PopoverUsageAccessSection environmentId={environmentId} onAsk={onAskAccess} />
       ) : state.usage ? (
-        <PopoverUsageSection display={state.usage} now={now} onClose={onClose} />
+        <PopoverUsageSection
+          display={state.usage}
+          plan={
+            state.usage.kind === "pool"
+              ? null
+              : (usage.providers.find(
+                  (provider) => provider.instanceId === usage.providerInstanceId,
+                )?.auth.label ?? null)
+          }
+          now={now}
+          onClose={onClose}
+        />
       ) : null}
     </div>
   );
@@ -564,6 +578,7 @@ export function ComposerUsageRing({
   const gt = useGT();
   const [open, setOpen] = useState(false);
   const [askingAccess, setAskingAccess] = useState(false);
+  const popupRef = useRef<HTMLDivElement>(null);
   const nowMinute = useNowMinute();
   const now = Date.parse(`${nowMinute}:00Z`);
   const contextMetrics = useThreadContextMetrics({
@@ -660,6 +675,9 @@ export function ComposerUsageRing({
       </Tooltip>
       <PopoverPopup
         {...composerFloatingLayerProps}
+        ref={popupRef}
+        // A click opens it on the popup itself, so its first link shows no focus ring.
+        initialFocus={(openType) => (openType === "keyboard" ? true : popupRef.current)}
         side="top"
         align="end"
         sideOffset={8}

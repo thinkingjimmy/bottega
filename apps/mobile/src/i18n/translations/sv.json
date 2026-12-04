@@ -6216,7 +6216,6 @@
   "7f312331e19e4fea": "Livetranskriberingen slutade svara.",
   "7f4410b72f4ab572": ["Beta: ", ["feature"]],
   "7f4aa5f6eee7e85e": "Spara och aktivera",
-  "7f55084639ff370e": ["Låt Bottega läsa gränserna för ", ["agent"], " på den här enheten."],
   "7f6dda27bd0ba283": [["message"], " Välj en annan modell."],
   "7f700cec3baf64a3": [["via"], " kan behöva uppdateras innan den kan läsa länkade trådar."],
   "7f749da297b2a09d": "Forka den här tråden",
@@ -7325,6 +7324,7 @@
     ", så aktivitetsuppdateringar visas inte än. De startar när registreringen lyckas."
   ],
   "91f00ce131649230": "Hoppa över begäranden äldre än (minuter)",
+  "91f07fad3442d6d2": ["Användning · ", ["plan"]],
   "91f39260b17d267c": "Licensmeddelande",
   "91fd96002f12aebc": "Planen uppdaterades",
   "9206d477561d1383": "Parkopplingskoden är ogiltig eller har gått ut. Skapa en ny parkopplingslänk på datorn.",
@@ -9010,6 +9010,7 @@
     ["verificationCode"],
     "."
   ],
+  "b160873f7d86e789": [["label"], " · ", ["left"], "% kvar"],
   "b1757125d041023c": [
     "After you stop, ",
     ["environment"],
@@ -9414,6 +9415,7 @@
     " manuellt; det kan inte uppdatera sig självt."
   ],
   "b96cead693434224": "Leverantören stöder inte merge här.",
+  "b971c34c2a6001c1": "Hastighet",
   "b9743b02c1cb496d": "Bilden kunde inte återges.",
   "b97458947ebf9019": "klona till värdmappar",
   "b985e97baaf49843": "Logga in med samma Bottega-konto som på din dator, eller skanna en Wi-Fi-QR-kod.",
@@ -10499,7 +10501,6 @@
   "cfe3ec51e6372cf5": "Trådrubriker",
   "cfe4a7be59986805": ["Stopp ", ["position"], ": ", ["title"]],
   "d0014927278c92ef": "Källa",
-  "d003467135c33dde": "Tillåt…",
   "d01cbbcbbb3545c6": "Flytta upp",
   "d01f134c637412ad": "Projekt visas här när en dator är ansluten.",
   "d0318fa3dbd215cf": [
@@ -11788,6 +11789,7 @@
   "e5d6452f7cc33d19": "Spara bild",
   "e5d7d7bfda837f88": "Återanslut miljön",
   "e5dd1bc7e06d05c5": "Kunde inte skicka ljud från mikrofonen.",
+  "e5e8ba5c8b18773d": ["Återställs om ", ["duration"]],
   "e5ed88ce92d09cc2": [
     ["organization"],
     " hanterar uppdateringar av Bottega. Bara stabila versioner kan installeras."

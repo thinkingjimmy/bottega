@@ -19,20 +19,20 @@ import { codexAuthHandoffUrl } from "@t3tools/shared/codexAuthHandoff";
 import { providerAuthReturnUrl } from "@t3tools/shared/providerAuthReturnUrl";
 import { isLoopbackHost } from "@t3tools/shared/preview";
 import { CheckIcon, ChevronRightIcon, ExternalLinkIcon } from "lucide-react";
-import {
-  Children,
-  useEffect,
-  useEffectEvent,
-  useId,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { T, useGT, useMessages } from "gt-react";
 
+import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { ensureLocalApi } from "../../localApi";
+// bottega: Render Codex onboarding using Bottega's standard setup dialog layout.
+import {
+  OnboardingCodexChoiceDialog,
+  OnboardingCodexErrorDialog,
+  OnboardingCodexInstallDialog,
+  OnboardingCodexStatusDialog,
+  OnboardingCodexWaitingDialog,
+} from "../../bottega/onboarding/OnboardingCodexDialog";
 import { managedInstanceLocks, useManagedPolicy } from "../../state/managedPolicy";
-import { ManagedControl } from "../ManagedPolicy";
 import { useEnvironmentHttpBaseUrl } from "../../state/environments";
 import { environmentPresentations } from "../../state/presentation";
 import { primaryEnvironmentIdAtom } from "../../state/primaryEnvironment";
@@ -105,6 +105,8 @@ interface CodexSetupSectionProps {
   readonly autoStart?: boolean;
   readonly onAutoStartConsumed?: () => void;
   readonly onSignInCancelled?: (() => void) | undefined;
+  // bottega: Show persistence errors from the onboarding wrapper inside the dialog panel.
+  readonly externalError?: string | null;
 }
 
 export function CodexSetupSection(props: CodexSetupSectionProps) {
@@ -125,13 +127,30 @@ export function CodexSetupSection(props: CodexSetupSectionProps) {
   const existingSummary = getProviderSummary(props.provider, m);
   // bottega: An installed CLI that fails its check is repaired or bypassed, not signed in to.
   const cliBroken = props.provider !== undefined && isBrokenCli(props.provider);
+  const dialogTitle = gt`Set up Codex`;
   const content =
     props.mode === "existing" && props.presentation === "onboarding" ? (
-      <CodexWelcomeCard
-        description={
-          existingReady ? (
-            props.provider?.auth.email?.trim() ? (
-              <>
+      existingReady || existingChecking || existingAuthenticated ? (
+        // bottega: Show existing CLI status in the standard onboarding dialog layout.
+        <OnboardingCodexStatusDialog
+          title={dialogTitle}
+          description={gt`Use your ChatGPT subscription with Bottega's built-in Codex, or connect your existing CLI.`}
+          statusTitle={gt`Codex CLI`}
+          statusBadge={
+            existingReady ? (
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-success-foreground">
+                <CheckIcon className="size-3.5" />
+                <T>Ready</T>
+              </span>
+            ) : existingChecking ? (
+              <span className="text-xs text-muted-foreground">
+                <T>Checking...</T>
+              </span>
+            ) : null
+          }
+          statusDescription={
+            existingReady ? (
+              props.provider?.auth.email?.trim() ? (
                 <T>
                   Signed in as{" "}
                   <RedactedSensitiveText
@@ -143,72 +162,58 @@ export function CodexSetupSection(props: CodexSetupSectionProps) {
                   />
                   .
                 </T>
-              </>
+              ) : (
+                gt`Connected with your Codex CLI.`
+              )
+            ) : existingChecking ? (
+              gt`Checking your Codex CLI...`
             ) : (
-              gt`Connected with your Codex CLI.`
+              existingSummary.headline
             )
-          ) : existingChecking ? (
-            gt`Checking your Codex CLI...`
-          ) : cliBroken ? (
-            gt`Use Bottega’s built-in Codex instead. You only need to sign in with ChatGPT.`
-          ) : props.provider?.installed ? (
-            existingSummary.headline
-          ) : (
-            gt`Code with your ChatGPT subscription.`
-          )
-        }
-        control={
-          existingReady ? (
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-success-foreground">
-              <CheckIcon className="size-3.5" />
-              <T>Ready</T>
-            </span>
-          ) : existingChecking ? (
-            <span className="text-xs text-muted-foreground">
-              <T>Checking...</T>
-            </span>
-          ) : existingAuthenticated ? (
-            <span className="text-xs text-muted-foreground">{existingSummary.headline}</span>
-          ) : (
-            <ManagedControl reason={chatGptDenial}>
-              <ChatGptConnectionButton
-                size="sm"
-                disabled={props.readOnly}
-                onClick={() => {
-                  setRequested(true);
-                  props.onModeChange("managed");
-                }}
-              >
-                <T>Continue with ChatGPT</T>
-              </ChatGptConnectionButton>
-            </ManagedControl>
-          )
-        }
-        secondaryControl={
-          !existingAuthenticated && !existingReady && !existingChecking ? (
-            <Button
-              size="sm"
-              variant="ghost-muted"
-              disabled={props.existingCliDisabled}
-              onClick={() => props.onModeChange("existing")}
-            >
-              {cliBroken ? <T>Repair CLI</T> : <T>Use existing CLI</T>}
-            </Button>
-          ) : null
-        }
-      />
+          }
+        />
+      ) : (
+        // bottega: Choose between managed ChatGPT sign-in and existing CLI in the standard onboarding dialog.
+        <OnboardingCodexChoiceDialog
+          title={dialogTitle}
+          description={
+            cliBroken
+              ? gt`Use Bottega’s built-in Codex instead. You only need to sign in with ChatGPT.`
+              : gt`Use your ChatGPT subscription with Bottega's built-in Codex, or connect your existing CLI.`
+          }
+          chatGptLabel={gt`Continue with ChatGPT`}
+          chatGptDescription={gt`Bottega downloads and manages Codex for you.`}
+          chatGptDisabled={Boolean(props.readOnly)}
+          chatGptDenial={chatGptDenial}
+          allowExistingCli
+          existingCliLabel={cliBroken ? gt`Repair CLI` : gt`Use existing CLI`}
+          existingCliDescription={
+            props.provider?.installed
+              ? existingSummary.headline
+              : gt`Use your local terminal Codex CLI and existing sign-in.`
+          }
+          existingCliDisabled={Boolean(props.existingCliDisabled)}
+          error={props.externalError}
+          onSelectChatGpt={() => {
+            setRequested(true);
+            props.onModeChange("managed");
+          }}
+          onSelectExistingCli={() => props.onModeChange("existing")}
+        />
+      )
     ) : props.mode === "existing" ? null : !props.provider?.setup?.canAuthenticate ? (
       props.presentation === "onboarding" ? (
-        <CodexWelcomeCard
-          description={<CodexSignInDescription />}
-          control={
-            <Button size="sm" variant="outline" className="min-w-44" disabled>
+        // bottega: Show preparing state in the standard waiting card layout.
+        <OnboardingCodexWaitingDialog
+          title={dialogTitle}
+          statusTitle={gt`Preparing sign-in…`}
+          statusDescription={gt`Bottega will continue automatically once authorization completes.`}
+          showCancel={false}
+          cancelDisabled
+          onCancel={noop}
+          actionButton={
+            <Button variant="outline" disabled>
               <T>Open sign-in page</T>
-            </Button>
-          }
-          secondaryControl={
-            <Button size="sm" variant="ghost-muted" disabled>
-              <T>Cancel</T>
             </Button>
           }
         />
@@ -279,12 +284,14 @@ function ManagedCodexSetup({
   existingCliDisabled,
   presentation,
   onSignInCancelled,
+  externalError,
 }: CodexSetupSectionProps & {
   readonly autoStart: boolean;
   readonly onAutoStartConsumed: () => void;
   readonly allowExistingCli?: boolean;
 }) {
   const gt = useGT();
+  const { copyToClipboard: copySignInUrl, isCopied: signInUrlCopied } = useCopyToClipboard();
   const target = { environmentId, input: { instanceId } };
   const authQuery = useEnvironmentQuery(serverEnvironment.providerAuthState(target), useMessages());
   const installQuery = useEnvironmentQuery(
@@ -836,134 +843,243 @@ function ManagedCodexSetup({
     auth?.phase === "idle" && auth.message?.startsWith("Signed out locally.") ? auth.message : null;
 
   if (presentation === "onboarding") {
+    const dialogTitle = gt`Set up Codex`;
     const setupError =
+      externalError ??
       logoutWarning ??
       error ??
       (authQuery.error || installQuery.error
         ? gt`Could not read setup status. Reconnect and try again.`
         : installation?.phase === "failed"
           ? installation.message
-          : null);
-    return (
-      <>
-        {accountPicker}
-        <CodexWelcomeCard
-          description={
-            installActive ? (
-              runtimeDescription
-            ) : authenticated ? (
-              provider?.auth.email?.trim() ? (
-                <>
-                  <T>
-                    Signed in as{" "}
-                    <RedactedSensitiveText
-                      value={provider.auth.email.trim()}
-                      ariaLabel={gt`Toggle account email visibility`}
-                      revealTooltip={gt`Click to reveal email`}
-                      hideTooltip={gt`Click to hide email`}
-                      className="break-all"
-                    />
-                    .
-                  </T>
-                </>
-              ) : (
-                gt`Connected to ChatGPT.`
-              )
-            ) : callbackCompletion && !needsManualCallback ? (
-              <CodexSignInDescription
-                expanded={callbackHelpOpen}
-                controls={callbackHelpId}
-                onToggle={() => setCallbackHelpOpen((open) => !open)}
-              />
-            ) : startingAutomatically ||
-              waitingForAuthState ||
-              auth?.phase === "starting" ||
-              auth?.phase === "waiting" ||
-              (pending && !installActive) ? (
-              <CodexSignInDescription />
-            ) : authActive || auth?.phase === "failed" || auth?.phase === "cancelled" ? (
-              accountDescription
-            ) : (
-              gt`Code with your ChatGPT subscription.`
-            )
-          }
-          control={
-            authenticated && !busy ? (
+          : auth?.phase === "failed"
+            ? (auth.message ?? gt`ChatGPT sign-in could not finish. Try again.`)
+            : null);
+
+    if (installActive) {
+      const phaseLabel =
+        installation?.phase === "downloading"
+          ? gt`Downloading Codex`
+          : installation?.phase === "extracting"
+            ? gt`Installing Codex.`
+            : gt`Checking Codex.`;
+      const detail =
+        installation?.phase === "downloading"
+          ? installation.totalBytes === null
+            ? gt`${{ downloaded: (installation.downloadedBytes / 1_000_000).toFixed(1) }} MB`
+            : gt`${{ downloaded: (installation.downloadedBytes / 1_000_000).toFixed(1) }} / ${{ total: (installation.totalBytes / 1_000_000).toFixed(1) }} MB`
+          : undefined;
+      return (
+        <>
+          {accountPicker}
+          {/* bottega: Render Codex download progress in the standard onboarding dialog layout. */}
+          <OnboardingCodexInstallDialog
+            title={dialogTitle}
+            label={phaseLabel}
+            detail={detail}
+            downloadedBytes={
+              installation?.phase === "downloading" ? installation.downloadedBytes : undefined
+            }
+            totalBytes={
+              installation?.phase === "downloading"
+                ? (installation.totalBytes ?? undefined)
+                : undefined
+            }
+            canCancel={Boolean(installation?.operationId)}
+            cancelDisabled={pending || Boolean(readOnly)}
+            onCancel={() => {
+              abortOperation();
+              if (installation?.operationId) {
+                void run(() =>
+                  cancelInstall({
+                    environmentId,
+                    input: { instanceId, operationId: installation.operationId! },
+                  }),
+                );
+              }
+            }}
+          />
+        </>
+      );
+    }
+
+    if (authActive) {
+      const waitingStatusTitle = finishingSignIn
+        ? gt`Finishing sign-in...`
+        : auth?.phase === "waiting" && requestedAccountEmail
+          ? gt`Continue as ${{ email: requestedAccountEmail }} on OpenAI.`
+          : gt`Waiting for ChatGPT sign-in…`;
+      return (
+        <>
+          {accountPicker}
+          {/* bottega: Render ChatGPT browser waiting state with integrated troubleshooting card. */}
+          <OnboardingCodexWaitingDialog
+            title={dialogTitle}
+            statusTitle={waitingStatusTitle}
+            statusDescription={gt`Bottega will continue automatically once authorization completes.`}
+            url={!handoff && auth?.phase === "waiting" ? url : null}
+            callbackValue={callbackUrl}
+            callbackDisabled={pending || Boolean(readOnly)}
+            defaultTroubleshootingOpen={needsManualCallback}
+            onCallbackChange={(value) => setCallbackDraft({ flowId: auth?.flowId ?? "", value })}
+            onCallbackSubmit={(event) => {
+              event.preventDefault();
+              if (!auth?.flowId || !callbackUrl.trim()) return;
+              const value = callbackUrl.trim();
+              const submittedFlowId = auth.flowId;
+              void run(() =>
+                completeAuth({
+                  environmentId,
+                  input: { instanceId, flowId: submittedFlowId, callbackUrl: value },
+                }),
+              ).then((connected) => {
+                if (connected) setCallbackDraft({ flowId: submittedFlowId, value: "" });
+              });
+            }}
+            onCopyLink={url ? () => copySignInUrl(url) : undefined}
+            linkCopied={signInUrlCopied}
+            onOpenExternal={
+              !remoteWeb && url ? () => void ensureLocalApi().shell.openExternal(url) : undefined
+            }
+            handoffUrl={handoffUrl}
+            showCancel={!finishingSignIn}
+            cancelDisabled={pending || Boolean(readOnly)}
+            onCancel={() => {
+              abortOperation();
+              if (handoff || auth?.flowId) void cancelSignIn();
+            }}
+            actionButton={
+              <Button
+                variant={remoteWeb ? "default" : "outline"}
+                disabled={
+                  handoffQuery.data?.phase === "finished"
+                    ? pending || !transferFailed
+                    : !url || auth?.phase !== "waiting"
+                }
+                onClick={() => {
+                  if (handoffQuery.data?.phase === "finished")
+                    void transferProfile(handoffQuery.data.profile);
+                  else if (url) void openPage(url, auth?.flowId ?? null, clientCallback);
+                }}
+              >
+                <ExternalLinkIcon className="size-3.5" />
+                {finishingSignIn
+                  ? gt`Finishing sign-in...`
+                  : handoffQuery.data?.phase === "finished"
+                    ? transferFailed
+                      ? gt`Retry connection`
+                      : gt`Finishing sign-in...`
+                    : remoteWeb
+                      ? gt`Open ChatGPT sign-in`
+                      : gt`Reopen sign-in page`}
+              </Button>
+            }
+            error={error}
+          />
+        </>
+      );
+    }
+
+    if (authenticated && !busy) {
+      return (
+        <>
+          {accountPicker}
+          <OnboardingCodexStatusDialog
+            title={dialogTitle}
+            description={gt`Codex is connected and ready to chat.`}
+            statusTitle={gt`ChatGPT account`}
+            statusBadge={
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-success-foreground">
                 <CheckIcon className="size-3.5" />
                 <T>Ready</T>
               </span>
-            ) : authActive ? (
-              waitingControl
-            ) : (
-              <ChatGptConnectionButton
-                size="sm"
-                disabled={
-                  unavailable ||
-                  busy ||
-                  (!installed ? !provider?.setup?.canInstall : !provider?.setup?.canAuthenticate)
-                }
-                onClick={() => {
-                  if (hasSavedAccount) setAccountPickerOpen(true);
-                  else void setup();
-                }}
-              >
-                {installActive || pending
-                  ? gt`Setting up...`
-                  : hasSavedAccount
-                    ? gt`Reconnect account`
-                    : gt`Continue with ChatGPT`}
-              </ChatGptConnectionButton>
-            )
+            }
+            statusDescription={
+              provider?.auth.email?.trim() ? (
+                <T>
+                  Signed in as{" "}
+                  <RedactedSensitiveText
+                    value={provider.auth.email.trim()}
+                    ariaLabel={gt`Toggle account email visibility`}
+                    revealTooltip={gt`Click to reveal email`}
+                    hideTooltip={gt`Click to hide email`}
+                    className="break-all"
+                  />
+                  .
+                </T>
+              ) : (
+                gt`Connected to ChatGPT.`
+              )
+            }
+          />
+        </>
+      );
+    }
+
+    if (setupError) {
+      return (
+        <>
+          {accountPicker}
+          {/* bottega: Render Codex setup errors as a single clean alert card. */}
+          <OnboardingCodexErrorDialog
+            title={dialogTitle}
+            errorTitle={
+              installation?.phase === "failed"
+                ? gt`Could not install Codex`
+                : gt`Codex setup failed`
+            }
+            error={setupError}
+            retryLabel={hasSavedAccount ? gt`Reconnect account` : gt`Try again`}
+            retryDisabled={
+              unavailable ||
+              busy ||
+              (!installed ? !provider?.setup?.canInstall : !provider?.setup?.canAuthenticate)
+            }
+            onRetry={() => {
+              if (hasSavedAccount) setAccountPickerOpen(true);
+              else void setup();
+            }}
+          />
+        </>
+      );
+    }
+
+    return (
+      <>
+        {accountPicker}
+        {/* bottega: Render Codex onboarding options in the standard dialog layout. */}
+        <OnboardingCodexChoiceDialog
+          title={dialogTitle}
+          description={gt`Use your ChatGPT subscription with Bottega's built-in Codex, or connect your existing CLI.`}
+          chatGptLabel={hasSavedAccount ? gt`Reconnect account` : gt`Continue with ChatGPT`}
+          chatGptDescription={gt`Bottega downloads and manages Codex for you.`}
+          chatGptDisabled={
+            unavailable ||
+            busy ||
+            (!installed ? !provider?.setup?.canInstall : !provider?.setup?.canAuthenticate)
           }
-          secondaryControl={
-            (authActive && !finishingSignIn) || installActive ? (
+          allowExistingCli={Boolean(allowExistingCli && !hasSavedAccount)}
+          existingCliLabel={gt`Use existing CLI`}
+          existingCliDescription={gt`Use your local terminal Codex CLI and existing sign-in.`}
+          existingCliDisabled={Boolean(readOnly || busy || existingCliDisabled)}
+          secondaryAction={
+            hasSavedAccount ? (
               <Button
-                size="sm"
                 variant="ghost-muted"
-                disabled={pending || readOnly}
-                onClick={() => {
-                  abortOperation();
-                  if (handoff || (authActive && auth?.flowId)) void cancelSignIn();
-                  else if (installation?.operationId)
-                    void run(() =>
-                      cancelInstall({
-                        environmentId,
-                        input: { instanceId, operationId: installation.operationId! },
-                      }),
-                    );
-                }}
-              >
-                <T>Cancel</T>
-              </Button>
-            ) : !authActive && !authenticated && hasSavedAccount ? (
-              <Button
-                size="sm"
-                variant="ghost-muted"
+                className="-ml-3"
                 disabled={unavailable || busy}
                 onClick={() => void setup("chatgpt-change-account")}
               >
                 <T>Use a different account</T>
               </Button>
-            ) : !authActive && !authenticated && allowExistingCli ? (
-              <Button
-                size="sm"
-                variant="ghost-muted"
-                disabled={readOnly || busy || existingCliDisabled}
-                onClick={() => onModeChange("existing")}
-              >
-                <T>Use existing CLI</T>
-              </Button>
             ) : null
           }
-        >
-          {needsManualCallback ? callbackFallback : callbackHelpContent}
-          {setupError ? (
-            <p role="alert" className="text-xs text-destructive">
-              {setupError}
-            </p>
-          ) : null}
-        </CodexWelcomeCard>
+          onSelectChatGpt={() => {
+            if (hasSavedAccount) setAccountPickerOpen(true);
+            else void setup();
+          }}
+          onSelectExistingCli={() => onModeChange("existing")}
+        />
       </>
     );
   }
@@ -1215,35 +1331,5 @@ function CodexSignInDescription({
       {label}
       <ChevronRightIcon aria-hidden className={`size-3 shrink-0 ${expanded ? "rotate-90" : ""}`} />
     </button>
-  );
-}
-
-// bottega: Onboarding opens this panel under the Codex row, which already shows the name and icon,
-// so the panel holds only the help line and the choices, starting with the main one.
-function CodexWelcomeCard({
-  description,
-  control,
-  secondaryControl,
-  children,
-}: {
-  readonly description: ReactNode;
-  readonly control?: ReactNode;
-  readonly secondaryControl?: ReactNode;
-  readonly children?: ReactNode;
-}) {
-  const footer = Children.toArray(children);
-  return (
-    <div className="rounded-lg bg-muted/60 px-3 py-2.5">
-      <div className="text-xs leading-relaxed text-muted-foreground">{description}</div>
-      {control || secondaryControl ? (
-        <div className="mt-2.5 flex flex-wrap items-center gap-2">
-          {control}
-          {secondaryControl}
-        </div>
-      ) : null}
-      {footer.length > 0 ? (
-        <div className="mt-2 flex flex-wrap items-center gap-2">{footer}</div>
-      ) : null}
-    </div>
   );
 }

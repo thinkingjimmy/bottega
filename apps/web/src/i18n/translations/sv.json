@@ -306,11 +306,6 @@
   "031b07fed8a4c4a8": ["Mättnad ", ["value"], " %"],
   "031f46152ebac07b": ["Konfigurera ögonblicksbilder för ", ["desktop"]],
   "03266c0790a8be16": ["Inloggad på ", ["server"]],
-  "032facd8d3e11919": [
-    "Bottega kan hitta dina projekt i historiken för ",
-    ["sources"],
-    ". Den läser:"
-  ],
   "0337e93cb6c39f61": "Tidsgränsen nåddes för reläets länkutmaning för miljön.",
   "033c5775e5fb5b00": "Använd endast WSL",
   "034099202926ab1d": "30 dagar",
@@ -318,6 +313,7 @@
   "034609141b80bfb0": "Högerpanel: växla maximerad",
   "03473350af39c96c": "Mått",
   "034c3b83bc55849a": ["på kanalen ", ["channel"]],
+  "037122fac520aa47": "Slutför inloggning",
   "03728d59d210ff9e": "Enhetsverktygsfält för webbläsaren",
   "0379c50b189c248a": "Webbläsarens visningsyta",
   "037a4916bf2b0460": ["Kunde inte avkoda den lokala anslutningskatalogen: ", ["cause"]],
@@ -380,6 +376,7 @@
   "0449dbaf4b856fcd": "Starta inspelning av förhandsvisningswebbläsaren",
   "044afcb0ca6a65e0": "Återställ markera som klar automatiskt vid merge till standard",
   "04546221d0bb4365": "Det gick inte att uppdatera sidofältet.",
+  "0455feaa7a010e90": "Codex-konfiguration misslyckades",
   "0456cc6a5159b7f9": "Öppna Delning och åtkomst",
   "0458289e876625d8": ["Visa commit ", ["sha"]],
   "045ede436cff0fe1": ["Maximera panelen (", ["shortcut"], ")"],
@@ -494,6 +491,7 @@
   "05ef30f104d234b1": "Reläet är offline",
   "05f89c8c6ec39a3f": "Körs",
   "05feec65e7f5810d": "Terminal: föregående",
+  "060d025da8aa6031": "Förbereder inloggning…",
   "0611af5c77d01f62": "I det här repot",
   "061db4286660c980": "Den här enheten är offline",
   "062584d739230c90": [
@@ -585,6 +583,7 @@
   "0765135698602fa1": "Latitud",
   "0778e0c500d63f63": "Länka Bottega account",
   "0785d19a6f4077ec": "Orange",
+  "0786bb63fb05fb38": "Använd din lokala Codex CLI i terminalen och befintlig inloggning.",
   "078a838cc1bfe7d2": ["Standard (", ["mode"], ")"],
   "078f2b8cc66de67c": "Det gick inte att läsa in förhandsvisningen av filen.",
   "07907e17fcc4625b": "Läsning totalt",
@@ -671,6 +670,7 @@
       }
     ]
   ],
+  "088fe2ef96986a6f": "Kunde inte ladda ned Antigravity CLI",
   "08a0961d90770ea1": "Välj redigerare",
   "08a21c563e58a6e1": [
     "Installerad i ",
@@ -861,6 +861,7 @@
   "0a4cf0287cf73528": "Stäng undanlagda promptar",
   "0a4d897ac2f3206b": "Rulla flikar åt vänster",
   "0a50dcfccedd6ac3": "Anslut till en miljö för att rensa profildata",
+  "0a56b5f63ccd3a8b": "Inloggningsuppgifter",
   "0a58171324dc365f": "Kunde inte öppna förhandsvisningen",
   "0a64b8e3c2f85eed": "Nästa träff",
   "0a6674147206c0d4": [
@@ -1100,6 +1101,7 @@
   "0d6574bb41b3c877": ["Den här tråden finns inte längre på ", ["label"]],
   "0d67a123a8dd869d": "Kopiera diagnostik",
   "0d6a19b554e8592c": "Inte tillgängligt med Apple Speech.",
+  "0d6cde0671caea11": "Metod för Codex-konfiguration",
   "0d6d366bbbfd7ebe": "Spolar tillbaka konversationen",
   "0d6e856d1fabda98": "Kunde inte skapa projektet",
   "0d98ad687ea383e8": [
@@ -1232,6 +1234,7 @@
   "0eb6b4d6d8d550e8": ["Reläet kan inte etablera den hanterade slutpunkten (", ["reason"], ")."],
   "0eba3deea7f61d00": "Länka den här miljön till Bottega Connect för en publik URL.",
   "0ebf9046d78c81e0": "Bifoga filer eller en mapp",
+  "0ebfdc9051cd91f8": "Använd befintlig CLI",
   "0ecdc77e7853ea0b": ["Hjälp för ", ["app"]],
   "0ece23c84a555473": "Utcheckningens miljö är inte längre tillgänglig.",
   "0ed43d49be8a8631": "Reläets status är inte tillgänglig",
@@ -1255,6 +1258,7 @@
   "0f5b427987aa98b9": "Utkast",
   "0f617530b2649b5d": "Avbryter installationen",
   "0f653542ff9c0cae": [["action"], " för ", ["serverLabel"]],
+  "0f6921106b4dd164": "Kunde inte avbryta installationen.",
   "0f6d03b1323bca27": "Något gick fel. Försök igen.",
   "0f76b72a688bd2b0": "Uppdatera processdiagnostik",
   "0f789aa53e979191": "Återkallar…",
@@ -1386,7 +1390,6 @@
   "113f80410a1d881b": "Sök trådar eller projekt...",
   "114072624c01ed47": "Söker i projektfiler…",
   "114274f13a0c0d40": "Kontexten är inte längre tillgänglig.",
-  "1149ab4fea5e60a8": "Laga CLI",
   "114edde9e2c5b90c": "Förbereder worktree...",
   "1156c17fac334260": "Den här mappen är inte längre tillgänglig.",
   "115c69de3202f664": "Öppna",
@@ -1547,6 +1550,7 @@
   "1381f649a54865d2": "Namn",
   "138b1600461284c3": "Sammanfattning",
   "139ae8a183eb311f": "Vanligast",
+  "139d0f8f88f38576": "Inloggningen misslyckades",
   "139dbbc06b2cbf27": "Stäng enhetspanelen",
   "13a25e6203718ec1": [
     [
@@ -1961,6 +1965,7 @@
   "179f379d4573d10f": "t.ex. dsh",
   "17a0b5c6314db438": "Minska genomskinlighet",
   "17b6d4a362afabc4": "Uppdatera filer",
+  "17b9971826e92fef": "Inloggad, men återvände inte till Bottega",
   "17c269657b2c23a1": "Kortkommando",
   "17c5901350cb0438": "Du har nått arbetsytans gräns för att använda ditt ChatGPT-abonnemang i andra appar.",
   "17c9ab9aeaeaba26": ["Ta bort ", ["label"]],
@@ -2495,6 +2500,7 @@
   ],
   "1dee05196915a0c0": "Mini-PC",
   "1dee3d6aebe912dd": "Textförhandsvisning stöder filer på upp till 256 MB.",
+  "1df3e802de6a1373": "Klistra in den fullständiga URL:en från den sista localhost-sidan nedan:",
   "1dfac1ff9d18080f": "Chatt: ny",
   "1e01c8fef070fabc": ["Ta bort den inbyggda ACP-sessionen ”", ["session"], "” permanent?"],
   "1e04834c2ea257b5": "Ett eller flera färgteman i tillägget kunde inte importeras säkert.",
@@ -2576,6 +2582,7 @@
     " token"
   ],
   "1ef799371d37970d": "Spelar in förhandsvisning",
+  "1ef8347df949159c": "Avbryter inloggning",
   "1f05d83c5885d069": "Välj fil",
   "1f0b4e11d0f21fc5": "Det gick inte att fästa projektet",
   "1f1233e893f475ff": "Publiceringen misslyckades",
@@ -2972,6 +2979,7 @@
     ["number"],
     " hittades inte"
   ],
+  "2389b59a41f0e0ba": ["Installerad v", ["version"]],
   "238e97d628be7d44": "Full",
   "23a019c5631983d3": "Den uppladdade filen har gått ut.",
   "23aec268bfdb8bfa": "Namn krävs.",
@@ -3038,6 +3046,7 @@
   ],
   "24ad1d8afab5ea75": "Rosenröd",
   "24b652dda26e8062": "Krediten har redan lösts in.",
+  "24c4f87970c59c35": "Codex-nedladdning",
   "24c5d8406a2e7e44": "Den här datorn glömmer anslutningen. För att ansluta igen behövs en ny parkopplingskod.",
   "24c7241120452811": "Git saknas på den här värden.",
   "24c98c5086b8e76e": "Välj ingen",
@@ -3495,6 +3504,7 @@
   "29d8b88c443dab1f": "Nyligen uppdaterade",
   "29da4b42e31e8c18": "Tema: välj",
   "29e03bbf849d87e3": "Kunde inte läsa text från urklipp.",
+  "29ecaaa3a2cb1ce8": "Kunde inte avbryta inloggningen.",
   "29f12928c6d2982d": "Läsning/s",
   "29f56c2d422b090a": "Valfritt. Ta med text och kontroller från den fångade appen.",
   "29fb3b6df867952f": "Kommentar",
@@ -3502,7 +3512,6 @@
   "2a0148ea9068a814": "HTTPS-port",
   "2a10055efb49728d": "Designsystem",
   "2a1064967909956d": "Kunde inte välja modellen",
-  "2a10df9c9b99d2b1": "Kör installationskommandot här. Bottega kontrollerar igen när det är klart.",
   "2a1bb6d6e945a5e9": "Kopiera detaljer",
   "2a1ec0dca9cd50a0": "Transkript",
   "2a2f509dc02395c0": "Klicka i förhandsvisningswebbläsaren",
@@ -3744,6 +3753,7 @@
   "2d026c2e19cc1dfc": "Enhetshubben kunde inte starta.",
   "2d06ff26e89863c0": "Återställ webbläsarens standardzoom till standard",
   "2d16a9e7dc76fa4f": "Standardmetod för merge av pull requests",
+  "2d186f443eb07acf": "Startar inloggning",
   "2d192f49e02b8859": "Åtkomst",
   "2d1a5f9429b12bf0": "Dölj utkast",
   "2d1dde7291f55d13": "Bildfrekvens för webbläsarinspelning",
@@ -3977,6 +3987,7 @@
   "2f1833ad03b2c8e2": "Tidigare agenter",
   "2f1902bea5d4da3c": "Det gick inte att ta bort trådarna",
   "2f19f17367b3ab23": "Uppdatera resurshistorik",
+  "2f1b0c888a265008": "Kopiera inloggningslänken och öppna den i valfri webbläsare.",
   "2f203d694df1d443": "Uppdatera servern och styra miljöns processer.",
   "2f235e2cee4e0fa0": "Återställ radbrytning till standard",
   "2f293c801d4dea02": "Stäng svävande förhandsvisning",
@@ -4521,6 +4532,7 @@
   "34c0716e0a543b58": "Stäng uppdateringsmeddelandet",
   "34c43b7f8aa5b66c": "Föregående rader",
   "34c59c18996e6305": "Den integrerade webbläsaren är inte tillgänglig i den här körmiljön.",
+  "34d373f18ed2424f": "Kör manuellt i din egen terminal",
   "34dc99d92eeeff71": "Ett alias får innehålla högst 50 tecken.",
   "34e472ad2c868a09": "Öppna röstinställningar",
   "34e636c7270974ef": "Ta bort val",
@@ -5502,6 +5514,7 @@
     ["environment"],
     " den adressen. Varje app behöver fortfarande ditt godkännande."
   ],
+  "3e975aef951b9085": "Kunde inte ladda ned Antigravity CLI. Kontrollera nätverks- eller proxyinställningarna och försök igen.",
   "3e9ddb26c2c59bcc": "Ändringar",
   "3ea184a9c11fcf12": ["Lägg till ett alias för ", ["term"]],
   "3ea879ebf405b05e": [
@@ -5539,6 +5552,7 @@
       }
     ]
   ],
+  "3ee390701ef50744": "Ange dina inloggningsuppgifter nedan för att ansluta Antigravity CLI.",
   "3ee53199085cd423": ["Körkontext: ", ["context"]],
   "3eea9d71e49b0c3f": ["Uppgifter ", ["done"], "/", ["total"]],
   "3ef224a6d1edb064": "Kunde inte söka efter uppdateringar",
@@ -5681,6 +5695,7 @@
   "4013359d1e4b68ef": "Omdirigerings-URL för ChatGPT-inloggning",
   "40149cfc72f02040": "Kunde inte arkivera projektet",
   "4014c9f0505a6337": "Information om nätverksexponering är inte tillgänglig.",
+  "40199ad7ae78f7f7": "Hanterad Antigravity CLI",
   "4028a06ca7011326": "Uppdateringen har laddats ned. Klicka för att starta om och installera.",
   "402b33ad4cdd5fbf": "Samlar in resurssampel för processer...",
   "402ea76cc48ce536": "Sökväg till Grok CLI-binären.",
@@ -5798,7 +5813,6 @@
   "419f0d628cf40808": "Gren",
   "41a2829acf1b4b06": ["Från ", ["source"]],
   "41ac21fdaa637d6d": "Anteckningen behölls utan skärmbilden.",
-  "41b37663983beb62": "Läser varje agents inloggning för att kontrollera dess gränser.",
   "41b6d988e2415a3f": "Förhandsvisningen är begränsad till den första 1 MB. Spara filen för att läsa hela.",
   "41c978af6006ea19": "Fler agenter i ACP Registry",
   "41d0b1af4ffb4911": [
@@ -6000,6 +6014,7 @@
     ["sources"],
     "-historik. Deras trådar följer med."
   ],
+  "43d2180a3b547e5d": "Kunde inte installera Codex",
   "43d344f85cc9b2ba": "Högerpanelen är inte tillgänglig",
   "43e07764cca0b409": "När appen öppnar inloggningssidan väljer du vad den får göra och godkänner med ditt Bottega Connect-konto.",
   "43f352fb68f0096a": "När-uttryck",
@@ -6134,6 +6149,7 @@
   "451292eabe8e5d5a": [["environment"], ": ", ["error"]],
   "451565a3fbe62ebe": "Åtgärda de misslyckade kontrollerna i en ny tråd",
   "451a087fb60a4fa5": "Återställ terminaltypsnitt till standard",
+  "4520268ce1a2a2e6": "Antigravity CLI är installerat. Logga in med ditt Google-konto för att börja chatta i Bottega.",
   "453dc3b2f0e25df0": [
     "Det gick inte att läsa in appen ",
     {
@@ -6693,6 +6709,7 @@
   "4a9aafccd5a90045": "Status okänd",
   "4aade0e144617518": "Webbläsare",
   "4aafe1baf113088a": "Merga stacken",
+  "4ab06b1ab9186fcb": "Den konfigurerade Antigravity-körtiden har inte kontrollerats ännu.",
   "4ab1ca1cbcc0fcf8": "Lägg till mörk palett",
   "4ab3f217246fe953": "skratt",
   "4aba6b8ab9dc0484": "Ljust",
@@ -7333,6 +7350,7 @@
   "51871067d54921fa": "När du sparar startas värden om och dess pågående sessioner stoppas.",
   "518ab3d00c796a64": "Sökresultat",
   "518bcedca1107e81": "Fäst projekt",
+  "518d7dbfb3828a51": "Har du problem?",
   "51922e4821d3a5fd": ["Startar MCP-servrar för ", ["provider"]],
   "51a0a7b4979ebaaf": "Följ systemets utseende",
   "51ad61d5f3c5a30e": [["source"], "-repo"],
@@ -7457,6 +7475,11 @@
   ],
   "52e82e18a1f3be1c": "Installera om den med det officiella installationsprogrammet.",
   "52ef3fd63ce86c7e": ["Används av alla som dikterar i ", ["label"], "."],
+  "52f52a58c631943f": [
+    "Hitta projekt och trådar i din ",
+    ["sources"],
+    "-historik. Läses lokalt; inget skickas någonstans."
+  ],
   "52f7c129588fb5af": [
     "Publicerar repot till ",
     {
@@ -7791,6 +7814,7 @@
     }
   ],
   "56b08973f1be2a25": "Feedback skickad till OpenAI",
+  "56b59219f0bb717c": "Återkopplings-URL för inloggning",
   "56bee13ecd65205d": "Lagras säkert, visas aldrig för agenten",
   "56bf3393b6277ba5": ["Kunde inte koppla från SSH-miljön: ", ["cause"]],
   "56c556d2f7d7c682": "Logga in på den andra datorn",
@@ -7920,6 +7944,7 @@
   "57f8e0da97bc4ed7": "Väntar på att din telefon ansluter. Ingen bekräftelse behövs här.",
   "5800d26cbadde60a": "Visning",
   "58087f17fa326f0f": "Visa filträd",
+  "580eae42cf7f6a8b": "Slutför inloggningen med Google i din webbläsare.",
   "5810d4c001447b2f": "Grund",
   "581c0a331106a4b4": "Kunde inte kontrollera den här anslutningens åtkomst till diagnostik och användning.",
   "5828ed299c99b791": "Söker teman...",
@@ -8209,6 +8234,7 @@
   "5b971ee9c0fee782": ["Repon utgår från ", ["branch"], " där den finns"],
   "5b9acf8a434c232e": "Sparad säkert och hålls privat",
   "5baf27d764acc26d": "Kör bara när alla filter matchar. Andra begäranden loggas som filtrerade. Separera värden för ”är en av” med kommatecken; ett värde får inte innehålla kommatecken.",
+  "5bb92ea8d6c20d6a": "Hanterad lokal körtid · Installeras på den här datorn.",
   "5bbac0e5afeec779": "Aktuell tråd",
   "5bbacca51fb6de81": ["Kunde inte förbereda SSH-miljön: ", ["message"]],
   "5bbb6ed279c8181a": "Kontoanslutningar får alltid full kontroll. Du kan ta bort enheten när som helst.",
@@ -8219,7 +8245,6 @@
   "5bd30d8401172eb3": ["Sammanfatta ", ["tokens"], " token historik och skicka sedan"],
   "5bd3710d01a7adb0": "Filtrera dessa maskiner efter namn",
   "5bd4a5cb8c55d592": "Skrivbordsapp eller webb",
-  "5bdf5b074ea18df9": "Visa även mina användningsgränser",
   "5be9c337d69e3d16": "Agenters enhetsåtkomst",
   "5beb2a689598f6b9": "Kopierar filer",
   "5bf1bff850b56ce0": [
@@ -8307,6 +8332,7 @@
   "5d0073f8f89c6872": "Starta en projekttråd",
   "5d029724f9064b65": "Texten visas när agenten har avslutat sin omgång.",
   "5d09342051320986": "Använd projektets utcheckning",
+  "5d104ed7b2891f52": "Inloggningssidan öppnades inte",
   "5d10a3131a8d5949": "Automatisering",
   "5d1c75098c21a509": "Den här parkopplingslänken har en ogiltig backend-värd.",
   "5d32a2f2dc3fa825": "Använd standard",
@@ -8889,6 +8915,7 @@
   "6423b27becef73d8": "Kunde inte läsa in data från Bottega Connect.",
   "6423fe9168b2edb6": "börjar med",
   "642ecfa8af2c8496": "Importera trådar och starta",
+  "64317b1e5d13a0e1": "Väntar på ChatGPT-inloggning…",
   "6437de1d2ec3e1ec": "Svar",
   "643c9b87c32198a6": "Agenten har kontrollen",
   "643ce90b70e3e880": "Worktrees",
@@ -9339,6 +9366,7 @@
   "693b52d94887fcc3": "Mikrofonåtkomst krävs för röstinmatning. Tillåt åtkomst i webbläsarens eller systemets inställningar och försök igen.",
   "693e114c9f789723": "Kunde inte skapa temat.",
   "693e7e95fa5c8b8a": "Installerade teman kunde inte läsas.",
+  "693ea2b78c273b2a": "Installerad",
   "694643244db62758": [
     "Kör ",
     ["agent"],
@@ -9490,12 +9518,14 @@
   "6a2ffa44596f88ca": "Personligt",
   "6a328224de0502b9": "standard",
   "6a34c0d17c259cc9": "Inget projekt",
+  "6a36b258f0b65614": "Håll Bottega öppet under installationen. Inloggningen startar direkt efteråt.",
   "6a3ad942ccef649c": "Kunde inte kopiera länken",
   "6a3e1703658aff72": "Det gick inte att initiera libghostty-vt",
   "6a49813d2ae570a1": "Öppna leverantörskonfigurationen för att logga in med Google.",
   "6a566abbb26c0730": ["Försöker igen om ", ["delay"], " s."],
   "6a6517cbda0536d4": "Färgschemat som sidorna ombeds föredra. System följer inställningen i operativsystemet.",
   "6a66deb361123960": "Publicerar kommentar",
+  "6a68b0c4c94c88c0": "Bottega laddar ned och hanterar Codex på den här datorn och loggar sedan in med ChatGPT.",
   "6a6e92b79568d715": "tillgänglighet a11y skärmläsare nvda jaws voiceover orca skärmläsaren fönstertitel fliktitel alt tab aktivitetsfält trådstatus ordning arbetar godkännande",
   "6a79152ed8331ff2": "Git-initieringen misslyckades",
   "6a7eefcdebd51956": "Miljöns autentiseringsuppgift är ogiltig.",
@@ -9612,6 +9642,7 @@
   ],
   "6b03a76101be7b38": [["done"], " av ", ["total"], " uppdaterade"],
   "6b15826a94660c9d": "Pausa uppläsningen",
+  "6b1985b5803e1bf4": "Packar upp Antigravity…",
   "6b1b2a61ea19e415": "Inaktivera alla",
   "6b1b95bae924cf54": "Försök igen eller ta bort misslyckade filuppladdningar innan du sparar denna prompt",
   "6b24800eb19dce6d": "Roterade loggar",
@@ -10469,6 +10500,7 @@
       }
     ]
   ],
+  "7408b77a6da05891": "Läser varje agents inloggning för att kontrollera återstående gränser.",
   "740b3b11c3230091": "Din organisation tillåter inte att andra enheter styr den här datorn. Den kan fortfarande styra andra datorer.",
   "7415081303b3f0f8": [
     [
@@ -10687,6 +10719,7 @@
   "75c450c2fa57ab13": "Open VSX-temat har ingen läsbar kontrollsumma.",
   "75c9bfc379dc7215": "Ej cachad indata",
   "75cdbffdefbbae3a": "Ultrasnabbt läge på",
+  "75e26b150d38479a": "Den konfigurerade Antigravity-körtiden är otillgänglig. Installationen behåller din anpassade binärsökväg.",
   "75e52cedfdbdcedd": "Det gick inte att tolka patchen. Visar rå patch.",
   "75eb4fd9db07ee00": "Lokalt ACP-kommando",
   "75ec6d7388a5eaff": "Det gick inte att flytta markören",
@@ -11608,6 +11641,7 @@
   "7ed26b9d8bbcd20a": "Enhörning",
   "7ee89f8b69b18700": ["Det gick inte att kopiera ", ["target"], " till urklipp."],
   "7ef80a5c51cd2dea": [["agent"], " är redo."],
+  "7efafe90702c7dfc": "Leverantörskonfigurationen är skrivskyddad på den här anslutningen.",
   "7efb4e8a964f7eb9": [
     [
       "count",
@@ -11660,7 +11694,6 @@
   "7f4b166614d1fe7c": "Återställ chattbredd till standard",
   "7f4f2ba57d3d1c76": "Ange en port mellan 1 och 65535.",
   "7f5185486aa8e9e7": "Yta",
-  "7f55084639ff370e": ["Låt Bottega läsa gränserna för ", ["agent"], " på den här enheten."],
   "7f5a37821edc1814": "Tillåten",
   "7f5db54c4b687546": "Tillägget innehåller inga färgteman.",
   "7f6d34983e89a91c": "Ta bort åtgärd",
@@ -12437,6 +12470,7 @@
     ]
   ],
   "8892e553d5365d77": "Teman",
+  "889d47079e18c8cd": "Laddar ned Codex",
   "889dc706634b035f": "Det gick inte att läsa in mappen.",
   "88a050751d858e0e": "Körde kommando",
   "88c91fd12cf0f7d7": "Välj redigerare",
@@ -13187,6 +13221,7 @@
     "-konto"
   ],
   "91e5a5c66217e7d0": "utdata token stycke buffrad vänta omgång äldre",
+  "91f07fad3442d6d2": ["Användning · ", ["plan"]],
   "920a5aff23fb3601": "Det gick inte att uppdatera det här ärendet",
   "9218dce2812c9f0d": "tillåt inaktivera aktivera öppna styr förhandsvisning verktyg sessioner projekt åsidosätt",
   "921adb918d97c345": ["Följande återställs: ", ["settings"], "."],
@@ -13233,6 +13268,7 @@
   "92c853549ed35b31": "Visa 3D-telefon",
   "92c8d5032c9246f6": "Lämna tomt för att behålla den sparade nyckeln.",
   "92d06a062c5b5236": "Lägg till miljö",
+  "92d3c6ae5ed923fd": "Automatisk installation är inte tillgänglig här. Ange en binärsökväg i Inställningar eller använd en annan miljö.",
   "92dc35c84197a455": "Accentfärg",
   "92e0c20d16914811": "Etiketter",
   "92e49aaf78e105ee": ["Arbetsflödet startades: ", ["title"]],
@@ -13934,6 +13970,7 @@
   "9b8a2cadad7dce59": ["Användning ", ["left"], "% kvar"],
   "9b8d730a3582217a": "Den här inloggningen kan inte fortsätta",
   "9b8d881b556685c7": "Det går inte att logga in här.",
+  "9b9c9836dbad493b": "Installationen slutfördes inte. Kontrollera nätverks- eller proxyinställningarna och försök igen.",
   "9b9e4718603d7ee4": "Byt svarsmodell för den här tråden",
   "9ba436dab2b1d109": "Filtrera",
   "9bae66086b8f8021": "förvirrad",
@@ -14120,6 +14157,7 @@
   "9dd53d8800e2c835": "Intel-version på Apple Silicon",
   "9dde74668b73ad29": "Svara",
   "9de99270831274a7": "Cursor-modeller",
+  "9de9cc62077e033e": "Antigravity CLI är installerat. Anslut dina inloggningsuppgifter för att läsa in tillgängliga modeller.",
   "9df5ffc1581d2291": "Något annat…",
   "9df82bb0a795d054": "Kunde inte uppdatera den här grenen",
   "9dfc8e8321893f3b": "Gå tillbaka till det ursprungliga utkastet och skicka eller rensa dess aktuella prompt innan du återställer.",
@@ -14893,6 +14931,7 @@
   ],
   "a66251fe1217fca8": "Av",
   "a66519f411a1aaa2": [["names"], " kunde inte läsas när prompten sparades."],
+  "a66cd684f5e50516": "Anslut med behörighet att hantera leverantörer för att installera eller logga in i Antigravity CLI.",
   "a6881a37378baf12": [
     "Nya commits har pushats. En merge eller granskning gäller fortfarande ",
     ["sha"],
@@ -15594,7 +15633,6 @@
   "ad9eee7524568002": "Uppdatera bakgrundsväntan",
   "ada1e0284f14e997": "Kunde inte aktivera automatisk merge för stacken",
   "adaba1f556e715e1": "Arkivposter",
-  "adb02e7b08c65a4a": "Fortsätt med ChatGPT",
   "adb95d3bb4905033": "Sortera pull requests",
   "adbd941b0bcc0657": [["hours"], " h kvar"],
   "adc1435d48c7bf60": "Rendera en HTML-sida",
@@ -15973,6 +16011,7 @@
     " ",
     "/ 30 s"
   ],
+  "b160873f7d86e789": [["label"], " · ", ["left"], "% kvar"],
   "b1757125d041023c": [
     "After you stop, ",
     ["environment"],
@@ -16053,6 +16092,7 @@
   ],
   "b20362cefa63c004": "Skärmfångsten behöver åtgärdas",
   "b2087513c8c98673": "Kunde inte kopiera planen till urklipp.",
+  "b20b95288d63ce15": "Den här miljön kör en äldre server som inte kan installera Antigravity automatiskt.",
   "b20c254fc4f4c948": "Kör en subagent",
   "b20c269e7ad96f42": "En agent får aldrig mer åtkomst där än sitt eget läge här. Utan full åtkomst kan den bara ändra trådar som den här länken startade, inte den datorns egna trådar, projekt eller inställningar.",
   "b20f155f055c7bce": "Staplad",
@@ -16340,6 +16380,7 @@
   "b4d3e3d43fd03323": "Disk",
   "b4d65967585aebbc": ["Hoppa till meddelande: ", ["text"]],
   "b4daeec78d3aa287": ["Port ", ["port"], " på ", ["environment"]],
+  "b4e5e6db4d22d368": "Inloggningen slutfördes inte. Kontrollera ditt nätverk eller konto och försök igen.",
   "b4ed06cfd051c3f4": "Väck tråd",
   "b4f2e68371e5be85": ["Bas-URL för ", ["provider"]],
   "b4f559305d53abfa": "Etikett",
@@ -16412,6 +16453,7 @@
   "b59db11faa0ed7ac": "Det gick inte att öppna förhandsvisningen",
   "b59e148b58063f63": "Cellerna kunde inte ritas. Försök rulla till ett annat område.",
   "b5b1d34a29df2ce4": "Animera fångade fönster in i ditt utkast.",
+  "b5b5054c9251907b": "Inloggningen slutfördes inte. Kontrollera din anslutning och försök igen.",
   "b5b841f1f227da08": "Håll inmatningsfältets kontext synlig i aktiva trådar",
   "b5be1c0e1fdaeff5": "Återställ webbläsarens standardutseende till standard",
   "b5bff551bd7a6858": "Inmatningsfält: starta eller avsluta diktering",
@@ -16689,6 +16731,7 @@
     " manuellt; det kan inte uppdatera sig självt."
   ],
   "b969a1b480d68ad4": "Arbetsyta",
+  "b971c34c2a6001c1": "Hastighet",
   "b9738f9cabe3e03e": "Fyll panelen",
   "b979489374076690": "Förbättra visningen av tomma listor",
   "b982e147a6e551d4": "Tema-JSON",
@@ -16712,6 +16755,7 @@
     " inte erbjuder här, så dess standardmodell används."
   ],
   "b9d6cc05ed639b3c": "Det här utkastet pekar inte längre på ett tillgängligt projekt.",
+  "b9db3a5dd2817ed8": "Använd ditt ChatGPT-abonnemang med Bottegas inbyggda Codex eller anslut din befintliga CLI.",
   "b9dfc7a0e0eda610": "Öppna stängd flik igen",
   "b9e49ec03efc8383": "Ingen aktiv tråd",
   "b9ebecdb8db71466": "Systemstandard följer webbläsarens eller operativsystemets klockinställning.",
@@ -16758,6 +16802,7 @@
       }
     ]
   ],
+  "ba58f96850068f18": "Avbryt inloggning",
   "ba7287eed2517b93": "Ingår i Bottega. Ingen nedladdning behövs.",
   "ba742ef27be1950e": "Intervall för hälsokontroll",
   "ba7c2c6a906261d5": "Den återställda prompten kan dyka upp bland de undanlagda igen",
@@ -16832,6 +16877,7 @@
   "bb45f1f3e73b1a88": "Blandat",
   "bb4618e0ce4f63fd": "Nätverksfel",
   "bb486e5e3f188b25": "Länkad åt ett håll",
+  "bb51cc638d157ff8": "Codex CLI",
   "bb56069503753420": "I projektmappar slås anpassade objekt ihop på titelraden och den andra raden.",
   "bb5a5ea74c0d66a4": "Snabb och Ultrasnabb är inte tillgängliga med den här ChatGPT-anslutningen. Använd en befintlig Codex CLI-inloggning för de hastighetsalternativ ditt konto stöder.",
   "bb60a3700a8053c6": "Fler träffar finns. Förfina sökningen.",
@@ -16985,6 +17031,7 @@
   "bc9204b56ac17f2f": "Granskning av tidigare ändringar avfärdad",
   "bc98e8d56c68de29": "Committa och pusha till standardgrenen?",
   "bc9e4fcf7d11860e": "Åtkomst via samma wifi",
+  "bca5cb7c2e10335d": "Väntar på inloggning i webbläsaren…",
   "bcb66ad9e277f5d3": "Komprimera sessionen",
   "bcc11c0a63bb6a3c": "Kunde inte kopiera URL:en till urklipp.",
   "bcc224427dcbd12b": ["Autentiserad · ", ["method"]],
@@ -17469,6 +17516,7 @@
       }
     ]
   ],
+  "c2d81fad5868cdae": ["Logga in på ", ["environment"], " för att läsa in tillgängliga modeller."],
   "c2dd19b9617988e9": "Rita på fri hand (D)",
   "c2debe4f557551bb": "Konversationen kunde inte uppdateras",
   "c2df5bdda884d8bc": "Lämna över tråden till en git-worktree",
@@ -17531,6 +17579,7 @@
   "c40dd083ef2241c1": "Visa färre",
   "c412a233e745bdd0": "Filen är klar att kopieras. Använd kommandot Kopiera igen.",
   "c4187917b1a58a7f": "Återställ komprimering av inaktiva trådar till standard",
+  "c41c01593c963152": "Bottega fortsätter automatiskt så snart auktoriseringen är klar.",
   "c41d78e668dd462a": "Signeringshemlighet krävs",
   "c4280e2f9ff0e319": "Byt gren",
   "c431bd0090bc628c": "Tidsgränsen nåddes vid uppslag av Bottega account-länk hos reläet.",
@@ -17584,6 +17633,7 @@
   "c46e85ad555813b3": "Inga aktiva underordnade processer hittades.",
   "c47139011d99f0e2": "Uppdaterar",
   "c4753af3e09f2b90": "Hantera relä",
+  "c476183779639239": "Bottega laddar ned och hanterar Antigravity CLI på den här datorn och loggar sedan in med ditt Google-konto.",
   "c47dc3908b63dd1e": "Radbryt till två rader",
   "c4828c33d09ed09c": "Gå framåt",
   "c48f2bf0d17a0dce": "Diskret yta",
@@ -17627,6 +17677,7 @@
     ]
   ],
   "c4c0a9a5a182aa6b": [["label"], ": Inte redo."],
+  "c4c344b690fb546e": "Laddar ned Antigravity CLI",
   "c4cfc99a4b70fd7b": ["Tunneln fungerar, men Bottega på ", ["host"], " svarade inte"],
   "c4cff8f4d61cd9fd": "Spann",
   "c4d6af780a065085": [
@@ -17637,6 +17688,7 @@
     ". Lokala grenar och worktrees ändras inte."
   ],
   "c4d98b8e8539d89c": "Trådpanel: växla",
+  "c4dade196e0005ba": "Verifierar nedladdad körtid…",
   "c4e024a0269050de": ["Ta bort sidochatten ”", ["title"], "”?"],
   "c4e68ca143d1cb28": "Byt konto",
   "c4e936e6f0030294": "Det mest begränsade fönstret är nästan tomt tills det återställs.",
@@ -18078,6 +18130,7 @@
   "c93553a31cf568c7": ["i går kl. ", ["time"]],
   "c93735cce1552446": "Kunde inte kopiera den fullständiga sökvägen",
   "c940675f5257fa3a": "Samma som chatten (standard)",
+  "c948a39abdd3ce1a": "Codex-konfigurationen slutfördes inte. Kontrollera ditt nätverk eller konto och försök igen.",
   "c94b268c64af397b": "Strömintervall för aktiv värd i sekunder",
   "c951d8fc93fcfd22": [
     "Länka ett betalt Bottega account-konto för fler Bottega Connect-tunnlar: upp till ",
@@ -18312,6 +18365,7 @@
   "cb68cc443bde7c35": "Använd en separat rensningsmodell",
   "cb7082b43eca91e3": "Läser in schemalagda uppgifter…",
   "cb786d50180baabf": "Öppna användning",
+  "cb78e2584edf76d0": [["downloaded"], " MB"],
   "cb7b45021f0dc0b9": ["Inga träffar för \"", ["query"], "\" i ", ["category"], "."],
   "cb839884c61d3288": "Högsta inspelningshastighet. 30 fps sparar CPU och lagring; 60 fps är jämnare.",
   "cb8537abe04821da": "namn ikon emoji bild utcheckning ta bort radera",
@@ -18775,7 +18829,6 @@
   "cfed8e1691896c65": "Tillbaka till trådens pull requests",
   "cfedfc18aae52319": "Appuppgift",
   "cfee91ca237c457d": "Kodning",
-  "d003467135c33dde": "Tillåt…",
   "d0091af66f464127": "Kontrollerar anslutna miljöer.",
   "d00aa47a947923ee": "Läser in mappar…",
   "d00ce5f6ca7e5cb0": "Push-aviseringar",
@@ -18941,7 +18994,6 @@
   "d2093947a3362732": ["Alternativ ", ["position"], " behöver minst ett val."],
   "d20f79d41609a48e": "Kodblock i chatten",
   "d2163c2201ff8bd5": "Batteri",
-  "d231933c667aec40": "Koda med ditt ChatGPT-abonnemang.",
   "d2332b6459392f0d": [
     "Använder ",
     ["usage"],
@@ -19306,6 +19358,7 @@
   "d63c0bde4186681f": "Ange hur snabbt paneler öppnas och stängs.",
   "d63f5cf5fed19b5b": "typografi typsnitt familj storlek system sans",
   "d64269d2c1506700": "Dölj den här serverns trådar. Slå på den igen under Miljöer.",
+  "d6495ef4abb39b50": "Visa användningsgränser för agenter",
   "d6507d680b0c7a1c": "Behåll tomma rader på korta trådar så att alla rader linjerar jämnt.",
   "d65253205c9f4a93": "Kunde inte bekräfta installationen av reläklienten.",
   "d654e5ddaaf7538b": "Kopiera adress",
@@ -19650,6 +19703,11 @@
         "other": [["count"], " trådar"]
       }
     ]
+  ],
+  "d9601fb2566345bb": [
+    "Hanterad lokal körtid · ~",
+    ["size"],
+    " MB · Installeras på den här datorn."
   ],
   "d963b815412a7698": "Kopiera kortkommando",
   "d967b0104ee266d8": "Har konflikter",
@@ -20611,6 +20669,7 @@
   "e45372c7581bd054": ["Zooma ", ["name"]],
   "e4578896f73e2944": ["Modellväljare: hoppa: ", ["n"]],
   "e45dcf348dd8213e": "Den här anslutningen kan inte ändra trådar.",
+  "e4644ff0438cff45": "Slutför inloggningen med ChatGPT i din webbläsare.",
   "e4646a16c0d24ef2": "Så använder du kartan",
   "e466d65f3252de93": ["Kunde inte uppdatera ", ["provider"]],
   "e466d85b01957916": "Det gick inte att öppna i webbläsaren",
@@ -20673,6 +20732,7 @@
   "e5d2c41a59c3848f": "Ta bort valda",
   "e5d6452f7cc33d19": "Spara bild",
   "e5d971af81227ba0": "Läser in appen…",
+  "e5dbb629c642caa1": [["downloaded"], " / ", ["total"], " MB"],
   "e5dd1bc7e06d05c5": "Kunde inte skicka ljud från mikrofonen.",
   "e5de18ea241cee1e": "Körning: inaktiverad",
   "e5dfaa50846e9451": ["Meddelande till ", ["title"]],
@@ -21206,6 +21266,7 @@
   "eb2279b8e7b7659f": "Rulla panelflikar",
   "eb26df2cde78651e": ["har körts i ", ["duration"]],
   "eb2c6bd744940fda": "Den genererade publika DPoP-nyckeln är ogiltig.",
+  "eb332a2a1137d6c0": "Skickar inloggningssvar",
   "eb34ce091b425e55": "Kontrollerar kortkommandot…",
   "eb3d2650a8b6632a": "Webbsökning",
   "eb42a9490576383f": "Den här ordlistan rymmer upp till 100 poster.",
@@ -21622,7 +21683,6 @@
   "ef8e07afd76da1f0": ["↻ ", ["duration"]],
   "efa31f38b611e912": "Kunde inte spela upp inspelningen. Försök spela in igen.",
   "efa55bbb1d3aa45e": "Granska ändringar",
-  "efa67a0a244810b1": "Läses på den här datorn. Inget skickas någonstans.",
   "efae3b7c2acd13c8": "Förhandsvisningen avbröts.",
   "efb19324bb4104ae": ["Referens för ", ["label"]],
   "efb98697b6de79a5": "Använd Bottega i en annan app (MCP)",
@@ -21708,6 +21768,7 @@
   "f105ebba00bd4f07": "Kunde inte starta en granskningsguide",
   "f106196e1bc1a00a": "Det gick inte att bryta ut förhandsvisningen",
   "f10b3c4292c41962": "Väck nu",
+  "f111451253420256": "Kör det officiella installationskommandot här. Bottega kontrollerar igen när det är klart.",
   "f127c8501fcc93c3": "t.ex. Jobb",
   "f12e33ac6932d443": "Underordnade processer",
   "f134aa83fccea1fb": "Staplad diffvy",
@@ -22266,6 +22327,7 @@
     ]
   ],
   "f809f708e9efd0d7": "Projektmappar",
+  "f80f53bfc46db408": "Konfigurera Codex",
   "f8104fd35fd5272a": "värde",
   "f8117eec5bb99dd1": "Webbläsarens utseende",
   "f812675493d85e09": "Läser in personer",
@@ -22470,6 +22532,8 @@
   "fa8a5a7ee922e4dc": "Stående",
   "fa8c2a354a92a66a": ["Den här tråden fortsätter på ", ["machine"]],
   "fa8fc2599c4baea4": ["Avböjde ", ["program"]],
+  "fa9ae82cd3823ae7": "Öppna inloggningssidan igen",
+  "fa9e283f17497586": "Öppna webbläsaren igen",
   "faa445c38ffaeb3f": "Stäng feedbackmeddelandet",
   "faa750474945192c": [
     [
@@ -22748,6 +22812,7 @@
   "fde32582280275c3": "Worktree-layout",
   "fde4e843d123ffe2": "Stäng flik",
   "fde6363e9a175991": "Det tog för lång tid att läsa in licensmanifestet.",
+  "fdea91327651f5de": "Codex är ansluten och redo för chatt.",
   "fdeb205d613d82e7": ["Öppna artefakten ", ["title"]],
   "fdebafe2d78433fd": "Kontrollera Expo-kontot innan du väljer ett projekt.",
   "fded5ecafb4a8e2c": ["Fäll ut uppgifter, ", ["done"], " av ", ["total"], " slutförda"],

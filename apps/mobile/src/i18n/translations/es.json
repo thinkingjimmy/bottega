@@ -6255,11 +6255,6 @@
   "7f312331e19e4fea": "La transcripción en directo dejó de responder.",
   "7f4410b72f4ab572": ["Beta: ", ["feature"]],
   "7f4aa5f6eee7e85e": "Guardar y activar",
-  "7f55084639ff370e": [
-    "Permite que Bottega lea los límites de ",
-    ["agent"],
-    " en este dispositivo."
-  ],
   "7f6dda27bd0ba283": [["message"], " Elige otro modelo."],
   "7f700cec3baf64a3": [
     "Puede que ",
@@ -7381,6 +7376,7 @@
     ", así que aún no aparecerán actualizaciones de actividad. Empezarán cuando el registro se complete."
   ],
   "91f00ce131649230": "Omitir solicitudes con más de (minutos)",
+  "91f07fad3442d6d2": ["Uso · ", ["plan"]],
   "91f39260b17d267c": "Aviso de licencia",
   "91fd96002f12aebc": "Plan actualizado",
   "9206d477561d1383": "El código de vinculación no es válido o ha caducado. Crea un nuevo enlace de vinculación en tu equipo.",
@@ -9096,6 +9092,7 @@
     ["verificationCode"],
     "."
   ],
+  "b160873f7d86e789": [["label"], " · ", ["left"], "% restante"],
   "b1757125d041023c": [
     "After you stop, ",
     ["environment"],
@@ -9505,6 +9502,7 @@
     " manualmente; no puede actualizarse solo."
   ],
   "b96cead693434224": "Este proveedor no admite fusionar aquí.",
+  "b971c34c2a6001c1": "Velocidad",
   "b9743b02c1cb496d": "No se pudo renderizar la imagen.",
   "b97458947ebf9019": "clonar en carpetas por host",
   "b985e97baaf49843": "Inicia sesión con la misma cuenta de Bottega que en tu equipo o escanea un código QR de Wi-Fi.",
@@ -10610,7 +10608,6 @@
   "cfe3ec51e6372cf5": "Títulos de las conversaciones",
   "cfe4a7be59986805": ["Parada ", ["position"], ": ", ["title"]],
   "d0014927278c92ef": "Código fuente",
-  "d003467135c33dde": "Permitir…",
   "d01cbbcbbb3545c6": "Subir",
   "d01f134c637412ad": "Los proyectos aparecen aquí cuando conectas un equipo.",
   "d0318fa3dbd215cf": [
@@ -11913,6 +11910,7 @@
   "e5d6452f7cc33d19": "Guardar imagen",
   "e5d7d7bfda837f88": "Reconectar entorno",
   "e5dd1bc7e06d05c5": "No se pudo enviar el audio del micrófono.",
+  "e5e8ba5c8b18773d": ["Se restablece en ", ["duration"]],
   "e5ed88ce92d09cc2": [
     ["organization"],
     " gestiona las actualizaciones de Bottega. Solo se pueden instalar versiones estables."

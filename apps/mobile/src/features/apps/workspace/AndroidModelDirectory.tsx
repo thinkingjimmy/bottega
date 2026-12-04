@@ -312,7 +312,11 @@ function AndroidModelOptions(props: {
         />
       ) : null}
       {speedChoices.length > 0 || more.length > 0 ? (
-        <View className="min-h-[44px] flex-row items-center gap-2 border-t border-border-subtle px-3">
+        <View className="min-h-[46px] flex-row items-center gap-2 border-t border-border-subtle px-3">
+          {speed && speedChoices.length > 0 ? (
+            <AppText className="shrink-0 text-sm text-foreground-muted">{gt`Speed`}</AppText>
+          ) : null}
+          <View className="min-w-0 flex-1" />
           {speed && speedChoices.length > 0 ? (
             <ScrollView
               horizontal
@@ -370,7 +374,7 @@ function AndroidModelOptions(props: {
               accessibilityRole="button"
               accessibilityLabel={gt`More model options`}
               accessibilityState={{ expanded: moreOpen }}
-              className="ml-auto min-h-[44px] shrink-0 justify-center"
+              className="min-h-[44px] shrink-0 justify-center"
               onPress={() => setMoreOpen((open) => !open)}
             >
               <View

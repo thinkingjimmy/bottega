@@ -43,9 +43,10 @@ import { workEntryIconName } from "./TimelineWorkEntryRow.logic";
 
 describe("resolveTimelineMinimapHitStrip", () => {
   it.each([
-    { gutter: 256, left: 32, width: 40 },
-    { gutter: 48, left: 32, width: 16 },
-    { gutter: 32, left: 0, width: 8 },
+    // bottega: Leave 16 px between the chat edge and the directory when its controls fit.
+    { gutter: 256, left: 16, width: 40 },
+    { gutter: 48, left: 16, width: 32 },
+    { gutter: 32, left: 16, width: 16 },
     { gutter: 24, left: 0, width: 8 },
     { gutter: 6, left: 0, width: 6 },
     { gutter: 0, left: 0, width: 0 },

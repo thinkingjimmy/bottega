@@ -22,6 +22,8 @@ import {
   contextCategoryLabel,
 } from "./contextBreakdown";
 
+export type ThreadCompaction = Pick<ThreadContextDetails, "onCompact" | "isCompacting">;
+
 export interface ThreadContextDetails {
   readonly providerThreadId: ProviderThreadId;
   readonly revision: string;

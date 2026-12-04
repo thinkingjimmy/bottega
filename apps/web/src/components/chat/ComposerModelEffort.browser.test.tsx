@@ -49,8 +49,8 @@ const models: ReadonlyArray<ServerProviderModel> = [
           ],
         },
         {
-          id: "speed",
-          label: "Speed",
+          id: "serviceTier",
+          label: "Service tier",
           type: "select",
           currentValue: "standard",
           options: [
@@ -99,7 +99,7 @@ it("draws an agent's reasoning as bars and keeps its mode out of the levels", as
   await expect.element(status).toHaveTextContent("");
 
   // The levels are one stepped slider; the mode is not one of its stops.
-  const slider = screen.getByRole("slider", { name: "Reasoning" });
+  const slider = screen.getByRole("slider", { name: "Reasoning effort" });
   await expect.element(slider).toHaveAttribute("aria-valuemax", "2");
   await expect.element(slider).toHaveAttribute("aria-valuetext", "Medium");
   await expect.element(screen.getByRole("radio", { name: "Plan" })).not.toBeInTheDocument();
@@ -114,6 +114,10 @@ it("draws an agent's reasoning as bars and keeps its mode out of the levels", as
   await userEvent.keyboard("{End}");
   await expect.element(slider).toHaveAttribute("aria-valuetext", "High");
   await expect.element(slider).toHaveFocus();
+
+  // The speed row names itself and keeps its choices beside the more button.
+  const speedRow = screen.getByRole("radiogroup", { name: "Service tier" }).element().parentElement;
+  expect(speedRow?.firstElementChild?.textContent).toBe("Speed");
 
   // More options open in place under the footer, not in a menu.
   const more = screen.getByRole("button", { name: "More model options" });

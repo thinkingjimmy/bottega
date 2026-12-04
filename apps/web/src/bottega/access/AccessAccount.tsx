@@ -1,12 +1,13 @@
 /**
  * [INPUT]: Clerk, the Connect controller, the hosted web app address, and the selected environment.
- * [OUTPUT]: Client sign-in state, available sign-in actions, account preferences, and the setup identity.
+ * [OUTPUT]: Client sign-in state, retryable desktop sign-in, account preferences, and the setup identity.
  * [POS]: Account state shared by access onboarding and management.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { useAuth, useClerk, useUser } from "@clerk/react";
 import { useSignIn } from "@clerk/react/legacy";
+import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { type EnvironmentId, AuthRelayWriteScope } from "@t3tools/contracts";
 import { ArrowRightIcon, ExternalLinkIcon } from "lucide-react";
 import { T, useGT } from "gt-react";
@@ -31,12 +32,16 @@ import { useT3ConnectTurnOn } from "~/cloud/useT3ConnectTurnOn";
 import { Button } from "~/components/ui/button";
 import { isElectron } from "~/env";
 import { configuredHostedAppUrl, isHostedStaticApp } from "~/hostedPairing";
+import { subscribeDocumentReturn } from "~/lib/documentActivity";
 import { useEnvironmentScope } from "~/state/session";
 import { isSharingAccountFull } from "./AccessAccount.logic";
 import { SHARING_OAUTH_CALLBACK, sharingConnectIntentKey } from "./accessState";
 import { SignInActions } from "./parts/SignInActions";
 
 export type SocialProvider = "oauth_google" | "oauth_apple";
+
+// A browser sign-in can outlive Settings. Only the latest attempt for a host owns its saved link request.
+const pendingSignIns = new Map<EnvironmentId | null, symbol>();
 
 interface SharingAccount {
   readonly signInStatus: "unavailable" | "loading" | "failed" | "ready";
@@ -166,6 +171,11 @@ function ConfiguredSharingAccount({
     }
   }
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Closing the system browser returns focus without settling Clerk's sign-in promise.
+  useEffect(() => {
+    if (isElectron && oauthBusy) return subscribeDocumentReturn(() => setOAuthBusy(false));
+  }, [oauthBusy]);
+
   const completeActivation = useEffectEvent(async () => {
     rememberIntent(false);
     if (cloud.managedTunnelActive) return;
@@ -183,27 +193,33 @@ function ConfiguredSharingAccount({
     }
   }, [activateAfterLogin, isSignedIn, linkLoaded, turnOn.kind]);
 
-  const activate: SharingAccount["activate"] = (linkHost) => {
+  function prepareAccountChange(linkHost: boolean) {
+    pendingSignIns.delete(environmentId);
     requestedProfile.current = null;
     setMutationError(null);
     rememberIntent(linkHost && turnOn.kind === "here");
+  }
+
+  const activate: SharingAccount["activate"] = (linkHost) => {
+    prepareAccountChange(linkHost);
+    setOAuthBusy(false);
     if (!isSignedIn) openAuthPrompt();
   };
 
   const signInWith: SharingAccount["signInWith"] = async (strategy, linkHost) => {
     if (!isLoaded || isSignedIn || !signIn || oauthBusy || oauthReturn) return;
-    requestedProfile.current = null;
-    rememberIntent(linkHost && turnOn.kind === "here");
-    setMutationError(null);
+    prepareAccountChange(linkHost);
+    const attempt = Symbol();
+    pendingSignIns.set(environmentId, attempt);
     setOAuthBusy(true);
     const redirectUrlComplete =
       resolveClerkSignInProps(window.location.href, isElectron).forceRedirectUrl ??
       window.location.href;
     const callback = new URL(redirectUrlComplete);
     callback.searchParams.set(SHARING_OAUTH_CALLBACK, "1");
-    try {
-      // The legacy Clerk method uses Electron's OAuth transport and handles its callback in-process.
-      await signIn.authenticateWithRedirect({
+    // The legacy Clerk method uses Electron's OAuth transport and handles its callback in-process.
+    const result = await settlePromise(() =>
+      signIn.authenticateWithRedirect({
         strategy,
         redirectUrl: callback.href,
         redirectUrlComplete,
@@ -213,8 +229,11 @@ function ConfiguredSharingAccount({
             signUpForceRedirectUrl: redirectUrlComplete,
           },
         }),
-      });
-    } catch {
+      }),
+    );
+    if (pendingSignIns.get(environmentId) !== attempt) return;
+    pendingSignIns.delete(environmentId);
+    if (result._tag === "Failure") {
       rememberIntent(false);
       setMutationError(gt`Could not sign in. Try again.`);
     }
@@ -244,10 +263,9 @@ function ConfiguredSharingAccount({
   }, [isLoaded, oauthReturn]);
 
   const signOut = async () => {
-    requestedProfile.current = null;
-    rememberIntent(false);
+    prepareAccountChange(false);
+    setOAuthBusy(false);
     setMutating(true);
-    setMutationError(null);
     let signedOut = false;
     try {
       const unlinked =
