@@ -207,19 +207,22 @@ function ThreadServersList(props: ThreadServersPanelProps) {
                     />
                   }
                 >
-                  <GlobeIcon aria-hidden className={THREAD_DETAILS_PANEL_ICON_CLASS} />
-                  {/* The end padding keeps text clear of the stop button. */}
+                  {/* bottega: Align the text lines and leave room for the row actions. */}
                   <span
                     className={cn(
-                      "flex min-w-0 flex-1 flex-col gap-0.5",
+                      "grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-1.5 gap-y-0.5",
                       actionCount === 1 && "pe-6",
                       actionCount === 2 && "pe-12",
                     )}
                   >
+                    <GlobeIcon
+                      aria-hidden
+                      className={cn(THREAD_DETAILS_PANEL_ICON_CLASS, "size-3.5")}
+                    />
                     <span className="truncate text-sm font-medium leading-4 text-foreground/85">
                       localhost:{server.port}
                     </span>
-                    <span className="truncate text-2xs font-normal leading-4 text-muted-foreground">
+                    <span className="col-start-2 truncate text-2xs font-normal leading-4 text-muted-foreground">
                       {[
                         // First, so the narrow panel truncates the less useful parts.
                         forward
