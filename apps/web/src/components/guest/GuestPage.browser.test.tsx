@@ -1,6 +1,7 @@
 import {
   EventId,
   GUEST_COMMAND_OUTPUT_ROUTE,
+  GUEST_HISTORY_ROUTE,
   GUEST_RENDER_ROUTE,
   GuestMessageId,
   GuestShareId,

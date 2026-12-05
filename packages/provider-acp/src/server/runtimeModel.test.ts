@@ -1934,7 +1934,7 @@ describe("extractMcpToolCallIdentity", () => {
   });
 
   // regression: #48623 omp 19.1 replaced xd:// devices with tool commands run through `bash`.
-  it("recovers T3 identity from OMP tool commands run through bash", () => {
+  it("recovers Bottega identity from OMP tool commands run through bash", () => {
     const command = 'mcp__t3_code_html_render "clean-call probe" 80 --path /tmp/probe/probe.html';
     const text = JSON.stringify({
       htmlRender: {

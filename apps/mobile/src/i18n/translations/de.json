@@ -6352,6 +6352,7 @@
   "801f4cb6cb615722": "Die geteilten Inhalte konnten nicht sicher wiederhergestellt werden.",
   "8026905e4e0749c4": "Jedem neuen Thread einen eigenen Checkout geben.",
   "80391d61ed9e0839": "Thread fortsetzen",
+  "803b8be95bc84f86": ["In ", ["folder"], " gespeichert"],
   "804788512db53b4b": [["target"], " verknüpfen"],
   "8048ae6fddf973ba": "Das Sitzungstoken für Bottega Connect konnte nicht abgerufen werden.",
   "8049865375899930": "Submodule überspringen, die innerhalb anderer Submodule deklariert sind.",
@@ -8780,6 +8781,7 @@
   "aa7a3de97e94ec43": [["organization"], " beschränkt Threads auf „Vollzugriff“."],
   "aa9a4fcd17ffd3c9": "Neue Datei hat keinen Zeilenumbruch am Dateiende.",
   "aa9d6b9fc5e5238a": "Verknüpfte Issues",
+  "aaa8d2ef5b9ce1ab": "Video speichern",
   "aab252b6f21fd9e3": "Bearbeiten",
   "aabca63ff16b7016": [["count"], " angespart · läuft ab in ", ["expires"]],
   "aad5a5d9845ece1b": [["title"], " erledigen"],
@@ -8923,6 +8925,7 @@
       }
     ]
   ],
+  "adf5b34fa8c2558e": "Video konnte nicht gespeichert werden",
   "adfbaeb670de7c00": "Entwürfe bleiben in dieser Sitzung erhalten, konnten aber nicht auf diesem Gerät gespeichert werden.",
   "ae0851d12d2bdf5d": "Issues aus den Projekten deiner Umgebungen erscheinen hier.",
   "ae0871f26313fba4": "30 T.",
@@ -9794,6 +9797,7 @@
   "bfb9a8421ee70d25": ["Umgebung wählen, ", ["label"], ", Verbunden"],
   "bfe15d7f26aa7012": "Branches des Arbeitsbereichs auflisten",
   "bfea440b9c1f4c9d": "Änderungen speichern",
+  "bfea4e1c08096661": "Video wird gespeichert…",
   "bff148052d4f9ff3": ["Auf ", ["label"], " über ", ["via"]],
   "bff221736dc3a885": "Dateien auswählen",
   "bff2cac3aec08574": "Wird heruntergeladen…",

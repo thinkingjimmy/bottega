@@ -6323,6 +6323,7 @@
   "801f4cb6cb615722": "No se pudo restaurar el contenido compartido de forma segura.",
   "8026905e4e0749c4": "Da a cada hilo nuevo un checkout propio.",
   "80391d61ed9e0839": "Reanudar hilo",
+  "803b8be95bc84f86": ["Guardado en ", ["folder"]],
   "804788512db53b4b": ["Vincular ", ["target"]],
   "8048ae6fddf973ba": "No se pudo obtener el token de sesión de Bottega Connect.",
   "8049865375899930": "Omite los submódulos declarados dentro de otros submódulos.",
@@ -8768,6 +8769,7 @@
   "aa7a3de97e94ec43": [["organization"], " limita los hilos a Acceso total."],
   "aa9a4fcd17ffd3c9": "El archivo nuevo no tiene salto de línea al final.",
   "aa9d6b9fc5e5238a": "Issues vinculados",
+  "aaa8d2ef5b9ce1ab": "Guardar vídeo",
   "aab252b6f21fd9e3": "Editar",
   "aabca63ff16b7016": [["count"], " acumulados · caduca en ", ["expires"]],
   "aad5a5d9845ece1b": ["Resolver ", ["title"]],
@@ -8912,6 +8914,7 @@
       }
     ]
   ],
+  "adf5b34fa8c2558e": "No se pudo guardar el vídeo",
   "adfbaeb670de7c00": "Los borradores se conservan en esta sesión, pero no se pudieron guardar en este dispositivo.",
   "ae0851d12d2bdf5d": "Aquí aparecen las issues de los proyectos de tus entornos.",
   "ae0871f26313fba4": "30 d",
@@ -9786,6 +9789,7 @@
   "bfb9a8421ee70d25": ["Elegir entorno, ", ["label"], ", conectado"],
   "bfe15d7f26aa7012": "Listar ramas del espacio de trabajo",
   "bfea440b9c1f4c9d": "Guardar cambios",
+  "bfea4e1c08096661": "Guardando vídeo…",
   "bff148052d4f9ff3": ["En ", ["label"], " a través de ", ["via"]],
   "bff221736dc3a885": "Elegir archivos",
   "bff2cac3aec08574": "Descargando…",

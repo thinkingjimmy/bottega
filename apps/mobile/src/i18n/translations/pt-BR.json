@@ -6321,6 +6321,7 @@
   "801f4cb6cb615722": "Não foi possível restaurar o conteúdo compartilhado com segurança.",
   "8026905e4e0749c4": "Dá a cada nova thread um checkout separado.",
   "80391d61ed9e0839": "Retomar thread",
+  "803b8be95bc84f86": ["Salvo em ", ["folder"]],
   "804788512db53b4b": ["Vincular ", ["target"]],
   "8048ae6fddf973ba": "Não foi possível obter o token de sessão do Bottega Connect.",
   "8049865375899930": "Ignora os submódulos declarados dentro de outros submódulos.",
@@ -8768,6 +8769,7 @@
   "aa7a3de97e94ec43": [["organization"], " limita as threads a Acesso total."],
   "aa9a4fcd17ffd3c9": "O arquivo novo não tem quebra de linha no final.",
   "aa9d6b9fc5e5238a": "Issues vinculadas",
+  "aaa8d2ef5b9ce1ab": "Salvar vídeo",
   "aab252b6f21fd9e3": "Editar",
   "aabca63ff16b7016": [["count"], " guardados · expira em ", ["expires"]],
   "aad5a5d9845ece1b": ["Concluir ", ["title"]],
@@ -8912,6 +8914,7 @@
       }
     ]
   ],
+  "adf5b34fa8c2558e": "Não foi possível salvar o vídeo",
   "adfbaeb670de7c00": "Os rascunhos são mantidos nesta sessão, mas não puderam ser salvos neste dispositivo.",
   "ae0851d12d2bdf5d": "As issues dos projetos dos seus ambientes aparecem aqui.",
   "ae0871f26313fba4": "30 d",
@@ -9772,6 +9775,7 @@
   "bfb9a8421ee70d25": ["Escolher ambiente, ", ["label"], ", conectado"],
   "bfe15d7f26aa7012": "Listar os branches do workspace",
   "bfea440b9c1f4c9d": "Salvar alterações",
+  "bfea4e1c08096661": "Salvando vídeo…",
   "bff148052d4f9ff3": ["Em ", ["label"], " via ", ["via"]],
   "bff221736dc3a885": "Escolher arquivos",
   "bff2cac3aec08574": "Baixando…",

@@ -1320,7 +1320,7 @@ function deriveTurnFolds(input: {
     }
     // bottega: A turn whose only result is compaction uses the divider as its answer.
     if (
-      !group.terminalEntry &&
+      !terminalEntry &&
       !group.entries.some(
         (entry) => hiddenEntryIds.has(entry.id) && !timelineEntryIsCompaction(entry),
       )

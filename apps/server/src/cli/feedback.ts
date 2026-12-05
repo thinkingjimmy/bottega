@@ -172,14 +172,12 @@ export const feedbackCommand = Command.make("feedback", {
         yield* Console.log("Open this link, check the report, and submit the issue on GitHub:");
         yield* Console.log(issue.url);
       },
-      Effect.catchIf(
-        (error) => error._tag !== "FeedbackListError",
-        (error) =>
-          oneLine(
-            error._tag === "FeedbackOffError"
-              ? error.message
-              : `Could not prepare the report: ${firstLine(error)}`,
-          ),
+      Effect.catch((error) =>
+        oneLine(
+          error._tag === "FeedbackOffError"
+            ? error.message
+            : `Could not prepare the report: ${firstLine(error)}`,
+        ),
       ),
     ),
   ),
