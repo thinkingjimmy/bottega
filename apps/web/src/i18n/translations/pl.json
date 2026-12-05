@@ -2618,6 +2618,7 @@
   "1dba319be363366f": "Brak wyników.",
   "1dc0cb0161f8c271": "domyślna",
   "1dc7d71048455fa8": "Nie udało się załadować terminala logowania. Anuluj i spróbuj zalogować się ponownie.",
+  "1dcc88da1fc5acbc": "Zostań tutaj",
   "1dd3bbf9648270cd": "To środowisko przestanie publikować aktywność agenta.",
   "1ddb46b3a3bfed32": "Nie ma go już na Twoim koncie Bottega Connect.",
   "1ddb7b8a0c05f4ba": "Przełącz zadanie",
@@ -4646,6 +4647,7 @@
   "335f16c766b675f9": "Przeszukano hosty. Spróbuj mniejszej liczby słów albo wyszukaj po numerze, autorze lub gałęzi.",
   "336454176dc64618": "Wersja robocza",
   "336b538d6e55ed78": "Ponowne uruchamianie…",
+  "336c202f70263cef": "Pokaż poprzednią gałąź",
   "33822b085993c953": "Średnia CPU",
   "3389f948f6b748a9": [["action"], ": ", ["agent"]],
   "3392a38671707f35": "Zapisz bieżący widok…",
@@ -4655,6 +4657,7 @@
   "33ca2955ef490a23": "Free space",
   "33d049d4935616a6": "Menu kontekstowe",
   "33d18dda74f6d7b3": "Anuluj automatyczne scalanie stacku",
+  "33d71d438cef9b32": "Wróć",
   "33de3826e1268c6a": "Naciśnij swój skrót. Esc anuluje.",
   "33e46d95a6e43975": "Zamknąłem ją",
   "33e5bc3860f0adaf": "Nie zapisano modelu zapisu",
@@ -6766,6 +6769,7 @@
   "46c9b68e8ae24217": "Projekt",
   "46cf264e1b6161da": "Checking is taking longer than usual.",
   "46cff07dcff340b3": "To archiwum nie ma czytelnych wpisów.",
+  "46d08679a714c89e": "Bieżąca gałąź",
   "46d65943e4f39c17": ["Włącz ", ["provider"]],
   "46db66aa80b96c4f": [
     [
@@ -6919,6 +6923,7 @@
       }
     ]
   ],
+  "48a25cbda0f4ddac": "Poprzednia gałąź",
   "48a27989d7021873": ["Nie udało się wylistować celów: ", ["cause"]],
   "48ac658eee08010e": "Ustawienia projektu",
   "48af782b161a950c": [
@@ -13780,7 +13785,6 @@
   "8daf99417e8bf8ee": "Wrażliwe wartości są przechowywane osobno i nigdy nie są zwracane do aplikacji.",
   "8db02b98d4297404": ["Działania wątku dla ", ["title"]],
   "8dbf2dcb39fe9180": ["Duplikuj ", ["label"]],
-  "8dc01c69f37e07bb": "Przywróć gałąź",
   "8dcc303435fdb484": [
     [
       "count",
@@ -17424,20 +17428,6 @@
   "b396d0685d40620a": "Nie udało się wczytać listy modeli.",
   "b3976c9787134fd1": "Wybrany",
   "b39959839820cb3f": "Składaj matematykę LaTeX, taką jak $x^2$ albo \\[x^2\\], w wiadomościach i podglądach Markdown. Edytor zachowuje edytowalne źródło TeX.",
-  "b39e709c216e32ce": [
-    "Ten wątek ostatnio działał na ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". Wysyłanie będzie kontynuowane na",
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    "."
-  ],
   "b3ac1bafdfdf800b": [
     [
       "count",
@@ -18074,17 +18064,6 @@
   ],
   "bae9cdecaafbce8c": "Kolekcja motywów nie może być pusta.",
   "baeb1c0595509188": "Nieobsługiwany katalog ZIP64.",
-  "baec24b57be07732": [
-    {
-      "t": "span",
-      "i": 1,
-      "c": "Gałą zmieniona z"
-    },
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
   "baed1a3d4278b6be": "Naciśnij klawisz w przeglądarce podglądu",
   "baee9cb9a8a0b76c": "Podstawki iPhone Duo",
   "baef74dfde58150f": "Nikt inny nie ma dostępu do tego repozytorium.",
@@ -22961,7 +22940,6 @@
     }
   ],
   "ec3eb511c34cda27": "Projekt Expo",
-  "ec4a8e73f4673cde": "Zamknij powiadomienie o zmianie gałęzi",
   "ec4bf0bce12d6b9c": "Podlinkowywanie...",
   "ec537f9a128255ed": "Migawka nie jest już dostępna.",
   "ec53e7669c2028c5": ["Pobieranie ", ["percent"], "%"],

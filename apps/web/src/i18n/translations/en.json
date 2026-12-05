@@ -2484,6 +2484,7 @@
   "1dba319be363366f": "No results found.",
   "1dc0cb0161f8c271": "default",
   "1dc7d71048455fa8": "Could not load the sign-in terminal. Cancel and retry sign-in.",
+  "1dcc88da1fc5acbc": "Stay on this branch",
   "1dd3bbf9648270cd": "This environment will stop publishing agent activity.",
   "1ddb46b3a3bfed32": "It's no longer on your Bottega Connect account.",
   "1ddb7b8a0c05f4ba": "Toggle task",
@@ -4392,6 +4393,7 @@
   "335f16c766b675f9": "The hosts were searched for it. Try fewer words, or search by number, author or branch.",
   "336454176dc64618": "Draft",
   "336b538d6e55ed78": "Restarting…",
+  "336c202f70263cef": "Show previous branch",
   "33822b085993c953": "CPU average",
   "3389f948f6b748a9": [["action"], ": ", ["agent"]],
   "3392a38671707f35": "Save current view…",
@@ -4401,6 +4403,7 @@
   "33ca2955ef490a23": "Free space",
   "33d049d4935616a6": "Context menu",
   "33d18dda74f6d7b3": "Cancel stack auto-merge",
+  "33d71d438cef9b32": "Switch back",
   "33de3826e1268c6a": "Press your shortcut. Esc cancels.",
   "33e46d95a6e43975": "I’ve quit it",
   "33e5bc3860f0adaf": "Writer model not saved",
@@ -6340,6 +6343,7 @@
   "46c9b68e8ae24217": "Project",
   "46cf264e1b6161da": "Checking is taking longer than usual.",
   "46cff07dcff340b3": "This archive has no readable entries.",
+  "46d08679a714c89e": "Current branch",
   "46d65943e4f39c17": ["Enable ", ["provider"]],
   "46db66aa80b96c4f": [
     [
@@ -6481,6 +6485,7 @@
       }
     ]
   ],
+  "48a25cbda0f4ddac": "Previous branch",
   "48a27989d7021873": ["Could not list targets: ", ["cause"]],
   "48ac658eee08010e": "Project settings",
   "48af782b161a950c": [
@@ -12821,7 +12826,6 @@
   "8daf99417e8bf8ee": "Sensitive values are stored separately and never returned to the app.",
   "8db02b98d4297404": ["Thread actions for ", ["title"]],
   "8dbf2dcb39fe9180": ["Duplicate ", ["label"]],
-  "8dc01c69f37e07bb": "Restore branch",
   "8dcc303435fdb484": [
     [
       "count",
@@ -16153,20 +16157,6 @@
   "b396d0685d40620a": "The model list couldn't load.",
   "b3976c9787134fd1": "Selected",
   "b39959839820cb3f": "Typeset LaTeX math, such as $x^2$ or \\[x^2\\], in messages and Markdown previews. The composer keeps TeX source editable.",
-  "b39e709c216e32ce": [
-    "This thread last ran on ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". Sending will continue on",
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    "."
-  ],
   "b3ac1bafdfdf800b": [
     [
       "count",
@@ -16762,17 +16752,6 @@
   ],
   "bae9cdecaafbce8c": "A theme collection cannot be empty.",
   "baeb1c0595509188": "Unsupported ZIP64 directory.",
-  "baec24b57be07732": [
-    {
-      "t": "span",
-      "i": 1,
-      "c": "Branch changed from"
-    },
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
   "baed1a3d4278b6be": "Press a key in the preview browser",
   "baee9cb9a8a0b76c": "iPhone Duo stands",
   "baef74dfde58150f": "Nobody else has access to this repository.",
@@ -21241,7 +21220,6 @@
     }
   ],
   "ec3eb511c34cda27": "Expo project",
-  "ec4a8e73f4673cde": "Dismiss branch change notice",
   "ec4bf0bce12d6b9c": "Linking...",
   "ec537f9a128255ed": "Snapshot is no longer available.",
   "ec53e7669c2028c5": ["Downloading ", ["percent"], "%"],

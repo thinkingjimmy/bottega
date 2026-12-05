@@ -2502,6 +2502,7 @@
   "1dba319be363366f": "Keine Ergebnisse gefunden.",
   "1dc0cb0161f8c271": "Standard",
   "1dc7d71048455fa8": "Das Anmeldeterminal konnte nicht geladen werden. Brich ab und versuche die Anmeldung erneut.",
+  "1dcc88da1fc5acbc": "Branch beibehalten",
   "1dd3bbf9648270cd": "Diese Umgebung veröffentlicht keine Agentenaktivität mehr.",
   "1ddb46b3a3bfed32": "Es ist nicht mehr in deinem Bottega-Connect-Konto.",
   "1ddb7b8a0c05f4ba": "Aufgabe umschalten",
@@ -4428,6 +4429,7 @@
   "335f16c766b675f9": "Die Hosts wurden danach durchsucht. Versuche weniger Wörter oder suche nach Nummer, Autor oder Branch.",
   "336454176dc64618": "Entwurf",
   "336b538d6e55ed78": "Wird neu gestartet…",
+  "336c202f70263cef": "Vorherigen Branch anzeigen",
   "33822b085993c953": "CPU-Durchschnitt",
   "3389f948f6b748a9": [["action"], ": ", ["agent"]],
   "3392a38671707f35": "Aktuelle Ansicht speichern…",
@@ -4437,6 +4439,7 @@
   "33ca2955ef490a23": "Freier Platz",
   "33d049d4935616a6": "Kontextmenü",
   "33d18dda74f6d7b3": "Auto-Merge für Stack abbrechen",
+  "33d71d438cef9b32": "Zurückwechseln",
   "33de3826e1268c6a": "Drücke dein Tastenkürzel. Esc bricht ab.",
   "33e46d95a6e43975": "Ich habe es beendet",
   "33e5bc3860f0adaf": "Schreibmodell nicht gespeichert",
@@ -6426,6 +6429,7 @@
   "46c9b68e8ae24217": "Projekt",
   "46cf264e1b6161da": "Die Prüfung dauert länger als üblich.",
   "46cff07dcff340b3": "Dieses Archiv hat keine lesbaren Einträge.",
+  "46d08679a714c89e": "Aktueller Branch",
   "46d65943e4f39c17": [["provider"], " aktivieren"],
   "46db66aa80b96c4f": [
     [
@@ -6567,6 +6571,7 @@
       }
     ]
   ],
+  "48a25cbda0f4ddac": "Vorheriger Branch",
   "48a27989d7021873": ["Ziele konnten nicht aufgelistet werden: ", ["cause"]],
   "48ac658eee08010e": "Projekteinstellungen",
   "48af782b161a950c": [
@@ -12996,7 +13001,6 @@
   "8daf99417e8bf8ee": "Sensible Werte werden separat gespeichert und nie an die App zurückgegeben.",
   "8db02b98d4297404": ["Thread-Aktionen für ", ["title"]],
   "8dbf2dcb39fe9180": [["label"], " duplizieren"],
-  "8dc01c69f37e07bb": "Branch wiederherstellen",
   "8dcc303435fdb484": [
     [
       "count",
@@ -16393,20 +16397,6 @@
   "b396d0685d40620a": "Die Modellliste konnte nicht geladen werden.",
   "b3976c9787134fd1": "Ausgewählt",
   "b39959839820cb3f": "LaTeX-Formeln wie $x^2$ oder \\[x^2\\] in Nachrichten und Markdown-Vorschauen setzen. Im Eingabefeld bleibt der TeX-Quelltext bearbeitbar.",
-  "b39e709c216e32ce": [
-    "Dieser Thread lief zuletzt auf ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". Beim Senden geht es auf",
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    " weiter."
-  ],
   "b3ac1bafdfdf800b": [
     [
       "count",
@@ -17011,17 +17001,6 @@
   ],
   "bae9cdecaafbce8c": "Eine Design-Sammlung darf nicht leer sein.",
   "baeb1c0595509188": "Nicht unterstütztes ZIP64-Verzeichnis.",
-  "baec24b57be07732": [
-    {
-      "t": "span",
-      "i": 1,
-      "c": "Branch geändert von"
-    },
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
   "baed1a3d4278b6be": "Taste im Vorschaubrowser drücken",
   "baee9cb9a8a0b76c": "iPhone-Duo-Haltungen",
   "baef74dfde58150f": "Niemand sonst hat Zugriff auf dieses Repository.",
@@ -21588,7 +21567,6 @@
     }
   ],
   "ec3eb511c34cda27": "Expo-Projekt",
-  "ec4a8e73f4673cde": "Hinweis zur Branch-Änderung schließen",
   "ec4bf0bce12d6b9c": "Wird verknüpft...",
   "ec537f9a128255ed": "Der Snapshot ist nicht mehr verfügbar.",
   "ec53e7669c2028c5": ["Wird heruntergeladen ", ["percent"], " %"],

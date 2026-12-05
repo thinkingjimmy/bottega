@@ -2505,6 +2505,7 @@
   "1dba319be363366f": "Nenhum resultado encontrado.",
   "1dc0cb0161f8c271": "padrão",
   "1dc7d71048455fa8": "Não foi possível carregar o terminal de login. Cancele e tente entrar novamente.",
+  "1dcc88da1fc5acbc": "Manter esta branch",
   "1dd3bbf9648270cd": "Este ambiente vai parar de publicar a atividade dos agentes.",
   "1ddb46b3a3bfed32": "Ele não está mais na sua conta do Bottega Connect.",
   "1ddb7b8a0c05f4ba": "Alternar tarefa",
@@ -4431,6 +4432,7 @@
   "335f16c766b675f9": "Os hosts foram pesquisados. Tente menos palavras ou pesquise por número, autor ou branch.",
   "336454176dc64618": "Rascunho",
   "336b538d6e55ed78": "Reiniciando…",
+  "336c202f70263cef": "Mostrar a branch anterior",
   "33822b085993c953": "CPU média",
   "3389f948f6b748a9": [["action"], ": ", ["agent"]],
   "3392a38671707f35": "Salvar visualização atual…",
@@ -4440,6 +4442,7 @@
   "33ca2955ef490a23": "Espaço livre",
   "33d049d4935616a6": "Menu de contexto",
   "33d18dda74f6d7b3": "Cancelar merge automático da pilha",
+  "33d71d438cef9b32": "Voltar",
   "33de3826e1268c6a": "Pressione seu atalho. Esc cancela.",
   "33e46d95a6e43975": "Já fechei",
   "33e5bc3860f0adaf": "Modelo de escrita não salvo",
@@ -6398,6 +6401,7 @@
   "46c9b68e8ae24217": "Projeto",
   "46cf264e1b6161da": "A verificação está demorando mais que o normal.",
   "46cff07dcff340b3": "Este arquivo compactado não tem entradas legíveis.",
+  "46d08679a714c89e": "Branch atual",
   "46d65943e4f39c17": ["Ativar ", ["provider"]],
   "46db66aa80b96c4f": [
     [
@@ -6539,6 +6543,7 @@
       }
     ]
   ],
+  "48a25cbda0f4ddac": "Branch anterior",
   "48a27989d7021873": ["Não foi possível listar os destinos: ", ["cause"]],
   "48ac658eee08010e": "Configurações do projeto",
   "48af782b161a950c": [
@@ -12993,7 +12998,6 @@
   "8daf99417e8bf8ee": "Valores sensíveis são armazenados separadamente e nunca são devolvidos ao app.",
   "8db02b98d4297404": ["Ações da thread ", ["title"]],
   "8dbf2dcb39fe9180": ["Duplicar ", ["label"]],
-  "8dc01c69f37e07bb": "Restaurar branch",
   "8dcc303435fdb484": [
     [
       "count",
@@ -16375,20 +16379,6 @@
   "b396d0685d40620a": "Não foi possível carregar a lista de modelos.",
   "b3976c9787134fd1": "Selecionado",
   "b39959839820cb3f": "Formata matemática em LaTeX, como $x^2$ ou \\[x^2\\], nas mensagens e nas pré-visualizações de Markdown. O editor de mensagens mantém o código TeX editável.",
-  "b39e709c216e32ce": [
-    "Esta thread rodou por último em ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". O envio vai continuar em",
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    "."
-  ],
   "b3ac1bafdfdf800b": [
     [
       "count",
@@ -16996,17 +16986,6 @@
   ],
   "bae9cdecaafbce8c": "Uma coleção de temas não pode ficar vazia.",
   "baeb1c0595509188": "Diretório ZIP64 não suportado.",
-  "baec24b57be07732": [
-    {
-      "t": "span",
-      "i": 1,
-      "c": "Branch alterado de"
-    },
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
   "baed1a3d4278b6be": "Pressionar uma tecla no navegador de pré-visualização",
   "baee9cb9a8a0b76c": "Suportes do iPhone Duo",
   "baef74dfde58150f": "Ninguém mais tem acesso a este repositório.",
@@ -21539,7 +21518,6 @@
     }
   ],
   "ec3eb511c34cda27": "Projeto Expo",
-  "ec4a8e73f4673cde": "Dispensar aviso de mudança de branch",
   "ec4bf0bce12d6b9c": "Vinculando...",
   "ec537f9a128255ed": "O snapshot não está mais disponível.",
   "ec53e7669c2028c5": ["Baixando ", ["percent"], "%"],

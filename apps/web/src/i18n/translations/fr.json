@@ -2531,6 +2531,7 @@
   "1dba319be363366f": "Aucun résultat trouvé.",
   "1dc0cb0161f8c271": "par défaut",
   "1dc7d71048455fa8": "Impossible de charger le terminal de connexion. Annulez et relancez la connexion.",
+  "1dcc88da1fc5acbc": "Rester ici",
   "1dd3bbf9648270cd": "Cet environnement va cesser de publier l’activité des agents.",
   "1ddb46b3a3bfed32": "Il ne figure plus sur votre compte Bottega Connect.",
   "1ddb7b8a0c05f4ba": "Cocher/décocher la tâche",
@@ -4453,6 +4454,7 @@
   "335f16c766b675f9": "La recherche a porté sur les hôtes. Essayez moins de mots, ou cherchez par numéro, auteur ou branche.",
   "336454176dc64618": "Brouillon",
   "336b538d6e55ed78": "Redémarrage…",
+  "336c202f70263cef": "Afficher la branche précédente",
   "33822b085993c953": "CPU moyen",
   "3389f948f6b748a9": [["action"], " : ", ["agent"]],
   "3392a38671707f35": "Enregistrer la vue actuelle…",
@@ -4462,6 +4464,7 @@
   "33ca2955ef490a23": "Espace libre",
   "33d049d4935616a6": "Menu contextuel",
   "33d18dda74f6d7b3": "Annuler la fusion automatique de la pile",
+  "33d71d438cef9b32": "Revenir",
   "33de3826e1268c6a": "Appuyez sur votre raccourci. Esc pour annuler.",
   "33e46d95a6e43975": "Je l’ai quitté",
   "33e5bc3860f0adaf": "Modèle de rédaction non enregistré",
@@ -6438,6 +6441,7 @@
   "46c9b68e8ae24217": "Projet",
   "46cf264e1b6161da": "La vérification prend plus de temps que d'habitude.",
   "46cff07dcff340b3": "Cette archive ne contient aucune entrée lisible.",
+  "46d08679a714c89e": "Branche actuelle",
   "46d65943e4f39c17": ["Activer ", ["provider"]],
   "46db66aa80b96c4f": [
     [
@@ -6579,6 +6583,7 @@
       }
     ]
   ],
+  "48a25cbda0f4ddac": "Branche précédente",
   "48a27989d7021873": ["Impossible de lister les cibles : ", ["cause"]],
   "48ac658eee08010e": "Paramètres du projet",
   "48af782b161a950c": [
@@ -13041,7 +13046,6 @@
   "8daf99417e8bf8ee": "Les valeurs sensibles sont stockées séparément et ne sont jamais renvoyées à l’app.",
   "8db02b98d4297404": ["Actions du fil ", ["title"]],
   "8dbf2dcb39fe9180": ["Dupliquer ", ["label"]],
-  "8dc01c69f37e07bb": "Restaurer la branche",
   "8dcc303435fdb484": [
     [
       "count",
@@ -16443,20 +16447,6 @@
   "b396d0685d40620a": "Impossible de charger la liste des modèles.",
   "b3976c9787134fd1": "Sélectionné",
   "b39959839820cb3f": "Composer les formules LaTeX, comme $x^2$ ou \\[x^2\\], dans les messages et les aperçus Markdown. La zone de saisie garde la source TeX modifiable.",
-  "b39e709c216e32ce": [
-    "Ce fil a tourné pour la dernière fois sur ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". L’envoi continuera sur",
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    "."
-  ],
   "b3ac1bafdfdf800b": [
     [
       "count",
@@ -17064,17 +17054,6 @@
   ],
   "bae9cdecaafbce8c": "Une collection de thèmes ne peut pas être vide.",
   "baeb1c0595509188": "Répertoire ZIP64 non pris en charge.",
-  "baec24b57be07732": [
-    {
-      "t": "span",
-      "i": 1,
-      "c": "Branche modifiée depuis"
-    },
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
   "baed1a3d4278b6be": "Appuyer sur une touche dans le navigateur d’aperçu",
   "baee9cb9a8a0b76c": "Supports de l’iPhone Duo",
   "baef74dfde58150f": "Personne d’autre n’a accès à ce dépôt.",
@@ -21620,7 +21599,6 @@
     }
   ],
   "ec3eb511c34cda27": "Projet Expo",
-  "ec4a8e73f4673cde": "Ignorer l’avis de changement de branche",
   "ec4bf0bce12d6b9c": "Association...",
   "ec537f9a128255ed": "L’instantané n’est plus disponible.",
   "ec53e7669c2028c5": ["Téléchargement ", ["percent"], " %"],

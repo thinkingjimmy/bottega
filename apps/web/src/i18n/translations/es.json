@@ -2507,6 +2507,7 @@
   "1dba319be363366f": "No se encontraron resultados.",
   "1dc0cb0161f8c271": "predeterminada",
   "1dc7d71048455fa8": "No se pudo cargar la terminal de inicio de sesión. Cancela y vuelve a intentar iniciar sesión.",
+  "1dcc88da1fc5acbc": "Seguir en esta rama",
   "1dd3bbf9648270cd": "Este entorno dejará de publicar la actividad de agentes.",
   "1ddb46b3a3bfed32": "Ya no está en tu cuenta de Bottega Connect.",
   "1ddb7b8a0c05f4ba": "Alternar tarea",
@@ -4433,6 +4434,7 @@
   "335f16c766b675f9": "Se buscó en los hosts. Prueba con menos palabras o busca por número, autor o rama.",
   "336454176dc64618": "Borrador",
   "336b538d6e55ed78": "Reiniciando…",
+  "336c202f70263cef": "Mostrar la rama anterior",
   "33822b085993c953": "CPU media",
   "3389f948f6b748a9": [["action"], ": ", ["agent"]],
   "3392a38671707f35": "Guardar vista actual…",
@@ -4442,6 +4444,7 @@
   "33ca2955ef490a23": "Espacio libre",
   "33d049d4935616a6": "Menú contextual",
   "33d18dda74f6d7b3": "Cancelar la fusión automática de la pila",
+  "33d71d438cef9b32": "Volver",
   "33de3826e1268c6a": "Pulsa tu atajo. Esc cancela.",
   "33e46d95a6e43975": "Ya lo he cerrado",
   "33e5bc3860f0adaf": "No se guardó el modelo de escritura",
@@ -6408,6 +6411,7 @@
   "46c9b68e8ae24217": "Proyecto",
   "46cf264e1b6161da": "La comprobación está tardando más de lo habitual.",
   "46cff07dcff340b3": "Este archivo comprimido no tiene entradas legibles.",
+  "46d08679a714c89e": "Rama actual",
   "46d65943e4f39c17": ["Activar ", ["provider"]],
   "46db66aa80b96c4f": [
     [
@@ -6549,6 +6553,7 @@
       }
     ]
   ],
+  "48a25cbda0f4ddac": "Rama anterior",
   "48a27989d7021873": ["No se pudieron listar los destinos: ", ["cause"]],
   "48ac658eee08010e": "Ajustes del proyecto",
   "48af782b161a950c": [
@@ -12992,7 +12997,6 @@
   "8daf99417e8bf8ee": "Los valores confidenciales se guardan aparte y nunca se devuelven a la app.",
   "8db02b98d4297404": ["Acciones del hilo ", ["title"]],
   "8dbf2dcb39fe9180": ["Duplicar ", ["label"]],
-  "8dc01c69f37e07bb": "Restaurar rama",
   "8dcc303435fdb484": [
     [
       "count",
@@ -16374,20 +16378,6 @@
   "b396d0685d40620a": "No se pudo cargar la lista de modelos.",
   "b3976c9787134fd1": "Seleccionado",
   "b39959839820cb3f": "Compone matemáticas LaTeX, como $x^2$ o \\[x^2\\], en los mensajes y las vistas previas de Markdown. El cuadro de mensaje mantiene editable el código TeX.",
-  "b39e709c216e32ce": [
-    "Este hilo se ejecutó por última vez en ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". Al enviar continuará en",
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    "."
-  ],
   "b3ac1bafdfdf800b": [
     [
       "count",
@@ -16992,17 +16982,6 @@
   ],
   "bae9cdecaafbce8c": "Una colección de temas no puede estar vacía.",
   "baeb1c0595509188": "Directorio ZIP64 no compatible.",
-  "baec24b57be07732": [
-    {
-      "t": "span",
-      "i": 1,
-      "c": "La rama cambió desde"
-    },
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
   "baed1a3d4278b6be": "Pulsar una tecla en el navegador de vista previa",
   "baee9cb9a8a0b76c": "Soportes del iPhone Duo",
   "baef74dfde58150f": "Nadie más tiene acceso a este repositorio.",
@@ -21521,7 +21500,6 @@
     }
   ],
   "ec3eb511c34cda27": "Proyecto de Expo",
-  "ec4a8e73f4673cde": "Descartar el aviso de cambio de rama",
   "ec4bf0bce12d6b9c": "Vinculando...",
   "ec537f9a128255ed": "La instantánea ya no está disponible.",
   "ec53e7669c2028c5": ["Descargando ", ["percent"], "%"],

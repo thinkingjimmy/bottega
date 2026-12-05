@@ -2494,6 +2494,7 @@
   "1dba319be363366f": "Inga resultat hittades.",
   "1dc0cb0161f8c271": "standard",
   "1dc7d71048455fa8": "Kunde inte läsa in inloggningsterminalen. Avbryt och försök logga in igen.",
+  "1dcc88da1fc5acbc": "Stanna på grenen",
   "1dd3bbf9648270cd": "Miljön slutar publicera agentaktivitet.",
   "1ddb46b3a3bfed32": "Den finns inte längre på ditt Bottega Connect-konto.",
   "1ddb7b8a0c05f4ba": "Växla uppgift",
@@ -4419,6 +4420,7 @@
   "335f16c766b675f9": "Värdarna söktes igenom. Prova färre ord eller sök efter nummer, författare eller gren.",
   "336454176dc64618": "Utkast",
   "336b538d6e55ed78": "Startar om…",
+  "336c202f70263cef": "Visa föregående gren",
   "33822b085993c953": "CPU-genomsnitt",
   "3389f948f6b748a9": [["action"], ": ", ["agent"]],
   "3392a38671707f35": "Spara aktuell vy…",
@@ -4428,6 +4430,7 @@
   "33ca2955ef490a23": "Ledigt utrymme",
   "33d049d4935616a6": "Snabbmeny",
   "33d18dda74f6d7b3": "Avbryt automatisk merge för stacken",
+  "33d71d438cef9b32": "Byt tillbaka",
   "33de3826e1268c6a": "Tryck på ditt kortkommando. Esc avbryter.",
   "33e46d95a6e43975": "Jag har avslutat den",
   "33e5bc3860f0adaf": "Skrivmodellen sparades inte",
@@ -6378,6 +6381,7 @@
   "46c9b68e8ae24217": "Projekt",
   "46cf264e1b6161da": "Kontrollen tar längre tid än vanligt.",
   "46cff07dcff340b3": "Det här arkivet har inga läsbara poster.",
+  "46d08679a714c89e": "Aktuell gren",
   "46d65943e4f39c17": ["Aktivera ", ["provider"]],
   "46db66aa80b96c4f": [
     [
@@ -6519,6 +6523,7 @@
       }
     ]
   ],
+  "48a25cbda0f4ddac": "Föregående gren",
   "48a27989d7021873": ["Kunde inte lista mål: ", ["cause"]],
   "48ac658eee08010e": "Projektinställningar",
   "48af782b161a950c": [
@@ -12913,7 +12918,6 @@
   "8daf99417e8bf8ee": "Känsliga värden lagras separat och skickas aldrig tillbaka till appen.",
   "8db02b98d4297404": ["Trådåtgärder för ", ["title"]],
   "8dbf2dcb39fe9180": ["Duplicera ", ["label"]],
-  "8dc01c69f37e07bb": "Återställ gren",
   "8dcc303435fdb484": [
     [
       "count",
@@ -16258,20 +16262,6 @@
   "b396d0685d40620a": "Modellistan kunde inte läsas in.",
   "b3976c9787134fd1": "Vald",
   "b39959839820cb3f": "Typsätt LaTeX-matematik, till exempel $x^2$ eller \\[x^2\\], i meddelanden och Markdown-förhandsvisningar. Inmatningsfältet behåller TeX-källan redigerbar.",
-  "b39e709c216e32ce": [
-    "Den här tråden kördes senast på ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". Om du skickar fortsätter det på",
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    "."
-  ],
   "b3ac1bafdfdf800b": [
     [
       "count",
@@ -16878,17 +16868,6 @@
   ],
   "bae9cdecaafbce8c": "En temasamling kan inte vara tom.",
   "baeb1c0595509188": "ZIP64-katalogen stöds inte.",
-  "baec24b57be07732": [
-    {
-      "t": "span",
-      "i": 1,
-      "c": "Grenen ändrades från"
-    },
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
   "baed1a3d4278b6be": "Tryck på en tangent i förhandsvisningswebbläsaren",
   "baee9cb9a8a0b76c": "Ställ för iPhone Duo",
   "baef74dfde58150f": "Ingen annan har åtkomst till det här repot.",
@@ -21404,7 +21383,6 @@
     }
   ],
   "ec3eb511c34cda27": "Expo-projekt",
-  "ec4a8e73f4673cde": "Stäng meddelandet om grenbyte",
   "ec4bf0bce12d6b9c": "Länkar...",
   "ec537f9a128255ed": "Ögonblicksbilden är inte längre tillgänglig.",
   "ec53e7669c2028c5": ["Laddar ned ", ["percent"], " %"],
