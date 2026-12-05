@@ -8595,6 +8595,7 @@
   "b18de8ccd6aeb49f": [["sha"], " 검토 중"],
   "b194c0c461e28712": ["OpenAI에 피드백을 보냈습니다.\n\n스레드 ID: `", ["feedbackId"], "`"],
   "b1aa1415f4b1aef4": "대기 중인 질문 읽기",
+  "b1ae8148afe613c6": [["time"], " 전에 정리됨"],
   "b1b8ae88be7ecccd": [
     "요구 사항이 충족되면 #",
     ["number"],

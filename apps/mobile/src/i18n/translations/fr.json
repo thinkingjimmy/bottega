@@ -9130,6 +9130,7 @@
   "b18de8ccd6aeb49f": ["revue de ", ["sha"]],
   "b194c0c461e28712": ["Commentaires envoyés à OpenAI.\n\nID du fil : `", ["feedbackId"], "`"],
   "b1aa1415f4b1aef4": "Lire les questions en attente",
+  "b1ae8148afe613c6": ["Clos il y a ", ["time"]],
   "b1b8ae88be7ecccd": [
     "Fusionner #",
     ["number"],

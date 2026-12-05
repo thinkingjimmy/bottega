@@ -83,12 +83,10 @@ import {
 import { VideoPreviewModal, type VideoPreviewSource } from "../../components/ui/VideoPreviewModal";
 import { ComposerEditor, type ComposerEditorHandle } from "../../components/ComposerEditor";
 import {
-  COMPOSER_BOTTOM_GUTTER,
   COMPOSER_TRANSITION_DURATION_MS,
-  ComposerSurface,
   INLINE_EDITOR_MIN_WIDTH,
-  useComposerChrome,
   useCompactComposerEditor,
+  type useComposerChrome,
 } from "../../components/ComposerSurface";
 import { fileRoutePathSegments } from "../files/filePath";
 import {
@@ -145,6 +143,12 @@ import {
   type AndroidPickerAnchor,
 } from "../apps/workspace/AndroidPickerOverlay";
 import { useAdaptiveWorkspaceLayout } from "../layout/adaptive-workspace-context";
+// bottega: Both thread states share the editor's glass and bottom inset.
+import {
+  ThreadComposerDock,
+  ThreadComposerSurface,
+  type SettledComposerState,
+} from "../apps/workspace/ThreadComposerDock";
 import {
   useThreadSettingsSheetPresentation,
   type NavigationWithFinishTransitioning,
@@ -153,11 +157,14 @@ import {
 // bottega: Android uses its workspace toolbar and picker directory.
 const android = Platform.OS === "android";
 export const COMPOSER_COLLAPSED_CHROME = 60;
-export const THREAD_COMPOSER_BOTTOM_GUTTER = COMPOSER_BOTTOM_GUTTER;
 
 const NO_MACHINES: ReadonlyArray<ComposerEnvironmentCandidate> = [];
 
 export interface ThreadComposerProps {
+  // bottega: Closing a thread replaces the editor while keeping its stored draft.
+  readonly settled: SettledComposerState | null;
+  // bottega: Both thread states use the same control size and padding.
+  readonly chrome: ReturnType<typeof useComposerChrome>;
   readonly isDraft?: boolean;
   readonly canOperateThread: boolean;
   readonly placeholder: string;
@@ -287,6 +294,25 @@ function SendActionButton(props: {
 }
 
 export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps) {
+  // bottega: Mount the editor only when the thread accepts messages.
+  const navigation = useNavigation();
+  return (
+    <ThreadComposerDock
+      settled={props.settled}
+      chrome={props.chrome}
+      bottomInset={props.bottomInset}
+      contentMaxWidth={props.contentMaxWidth}
+      onHeightChange={props.onHeightChange}
+      onFocusEditor={() => {
+        if (!props.hidden && navigation.isFocused()) props.editorRef?.current?.focus();
+      }}
+    >
+      <EditableThreadComposer {...props} />
+    </ThreadComposerDock>
+  );
+};
+
+function EditableThreadComposer(props: ThreadComposerProps) {
   const gt = useGT();
   const messages = useMessages();
   const composerProject = scopeProjectRef(props.environmentId, props.selectedThread.projectId);
@@ -544,11 +570,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     isFocused || (android ? queuedEdit !== null : settingsSheetPresentation.keepsComposerExpanded);
   const compactPickerTriggers = android && !isExpanded;
   // bottega: Use the shared composer dimensions for the glass outline and toolbar.
-  const {
-    borderRadius,
-    paddingVertical: surfacePaddingVertical,
-    usesLargeControls,
-  } = useComposerChrome();
+  const { paddingVertical: surfacePaddingVertical, usesLargeControls } = props.chrome;
   const [compactRowWidth, setCompactRowWidth] = useState(0);
   const compactAttachmentLimit = compactRowWidth >= 500 ? 3 : 1;
   // Animate only while typing; a thread switch or restored draft lands in place.
@@ -833,20 +855,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     ) : null;
 
   return (
-    <Animated.View
-      onLayout={(event) => props.onHeightChange?.(event.nativeEvent.layout.height)}
-      className="px-[12px]"
-      style={{
-        paddingTop: 6,
-        paddingBottom: (props.bottomInset ?? 0) + THREAD_COMPOSER_BOTTOM_GUTTER,
-      }}
-    >
-      {!android && (
-        <View
-          pointerEvents="none"
-          className="absolute inset-0 bg-linear-to-b from-screen/0 via-screen/60 to-screen/90"
-        />
-      )}
+    <>
       <Animated.View
         className="relative w-full self-center"
         style={{ maxWidth: props.contentMaxWidth }}
@@ -904,17 +913,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
           />
         ) : null}
 
-        <ComposerSurface
-          animateLayout={false}
-          // bottega: Only Android threads use the solid card.
-          solidOnAndroid
-          style={{
-            borderRadius,
-            borderCurve: "circular",
-            overflow: "hidden",
-            paddingVertical: surfacePaddingVertical,
-          }}
-        >
+        <ThreadComposerSurface chrome={props.chrome}>
           <ComposerDictationError
             error={voiceInput.state.phase === "error" ? voiceInput.state.error : null}
             onDismiss={voiceInput.cancel}
@@ -1282,7 +1281,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
               </ComposerToolbarRow>
             </ComposerDictationToolbar>
           </Animated.View>
-        </ComposerSurface>
+        </ThreadComposerSurface>
 
         {props.connectionState === "connected" && operateDenied ? (
           <Text className="pt-2 text-xs text-foreground-muted">
@@ -1294,6 +1293,6 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
       <VideoPreviewModal source={previewVideo} onRequestClose={closePreview} />
       <FilePreviewModal source={previewFile} onRequestClose={closePreview} />
       {sketch.sheet}
-    </Animated.View>
+    </>
   );
-};
+}

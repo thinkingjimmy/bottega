@@ -9112,6 +9112,7 @@
   "b18de8ccd6aeb49f": ["revisando ", ["sha"]],
   "b194c0c461e28712": ["Comentarios enviados a OpenAI.\n\nID del hilo: `", ["feedbackId"], "`"],
   "b1aa1415f4b1aef4": "Leer preguntas pendientes",
+  "b1ae8148afe613c6": ["Resuelto hace ", ["time"]],
   "b1b8ae88be7ecccd": [
     "Fusionar #",
     ["number"],
