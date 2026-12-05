@@ -4,6 +4,16 @@
 
 This file records product milestones, not internal implementation iterations. Dates describe when each capability reached its first coherent product form.
 
+## 2026-12-05 — v0.1.3
+
+- In chat, hover over a permission level to see what the agent can do before you select it.
+  ![The chat permission slider previews Supervised mode, which asks before running commands or changing files.](/changelog/v0.1.3/permission-slider.png)
+- In Settings, open an agent provider to see the next step for installation or sign-in.
+- In Usage → Limits, you can give Bottega access to an agent’s usage and still see the quotas already available.
+- When the project switches Git branches, the chat shows the current branch and lets you stay on it or switch back.
+- In Sharing & access, connect to another computer on the same account.
+- Scroll to the end of one chat without losing your place in another.
+
 ## 2026-12-04 — v0.1.2
 
 - In chat, type `@` to find files, threads, skills, or models. Type `/` for commands. Both menus remember recent choices on this device.
