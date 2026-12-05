@@ -6,6 +6,8 @@
  */
 
 import { T, useGT, Var } from "gt-react";
+// bottega: The fixed card offers item visibility from its context menu.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 
 import { updateClientSettings, useClientSettings } from "../../hooks/useSettings";
 import { ThreadDetailsItemsMenuItems } from "../chat/ThreadDetailsItemsMenu";
@@ -32,7 +34,12 @@ export function ThreadDetailsItemsRow() {
   return (
     <SettingsRow
       {...searchableSetting("thread-details-items")}
-      description={gt`Choose what the thread details card shows. On the card, right-click for this list or drag an item to move it.`}
+      // bottega: Only describe actions available on the card.
+      description={
+        isHidden("thread-details-reordering")
+          ? gt`You can also right-click the thread details card to choose which items it shows.`
+          : gt`Choose what the thread details card shows. On the card, right-click for this list or drag an item to move it.`
+      }
       resetAction={
         isDefaultThreadDetailsVisibility(visibility) &&
         isDefaultThreadDetailsOrder(order) ? null : (

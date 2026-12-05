@@ -2,6 +2,8 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   moveThreadDetailsBlock,
+  // bottega: Keep coverage for the saved order when reordering is enabled.
+  resolveSavedThreadDetailsOrder,
   resolveThreadDetailsOrder,
   resolveThreadDetailsVisibility,
   setThreadDetailsItem,
@@ -36,9 +38,16 @@ describe("thread details items", () => {
     expect(setThreadDetailsItem(hidden, servers, true)).toEqual({});
   });
 
+  // bottega: The fixed layout also applies when a device has an older, custom order.
+  it("uses the default block order for a previously reordered card", () => {
+    expect(resolveThreadDetailsOrder({ threadDetailsOrder: ["git", "branch"] })).toEqual(
+      resolveThreadDetailsOrder({ threadDetailsOrder: [] }),
+    );
+  });
+
   it("orders blocks from the saved list, keeping unknown ids out and missing ones near their default neighbor", () => {
     expect(
-      resolveThreadDetailsOrder({
+      resolveSavedThreadDetailsOrder({
         threadDetailsOrder: ["relationships", "retired", "environment", "branch", "relationships"],
       }),
     ).toEqual([
@@ -59,12 +68,12 @@ describe("thread details items", () => {
   });
 
   it("saves an order equal to the default as empty", () => {
-    const order = resolveThreadDetailsOrder({ threadDetailsOrder: [] });
+    const order = resolveSavedThreadDetailsOrder({ threadDetailsOrder: [] });
     const moved = moveThreadDetailsBlock(order, "usage", "environment");
     expect(moved[0]).toBe("usage");
     expect(
       moveThreadDetailsBlock(
-        resolveThreadDetailsOrder({ threadDetailsOrder: moved }),
+        resolveSavedThreadDetailsOrder({ threadDetailsOrder: moved }),
         "usage",
         "tasks",
       ),

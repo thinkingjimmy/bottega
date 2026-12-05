@@ -37,6 +37,7 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   "connect-sidebar-account",
   // The chat column keeps the Comfortable width; the width mechanism stays, the setting does not.
   "chat-width-setting",
+  "thread-details-reordering",
   "same-model-context-recovery",
   // Inline HTML previews follow the chat column width.
   "html-preview-width-setting",

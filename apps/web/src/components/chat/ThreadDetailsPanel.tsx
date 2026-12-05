@@ -45,7 +45,9 @@ import {
   THREAD_DETAILS_ITEMS,
   type ThreadDetailsBlockId,
 } from "./threadDetailsItems";
-import { ThreadDetailsBlocks } from "./ThreadDetailsBlocks";
+// bottega: Only the sortable card mounts drag sensors and focusable grips.
+import { ThreadDetailsBlockList } from "~/bottega/composer/ThreadDetailsBlockList";
+import { ThreadDetailsBlocks as SortableThreadDetailsBlocks } from "./ThreadDetailsBlocks";
 import { useClientSettings } from "../../hooks/useSettings";
 import { useProject, useServerConfigs } from "../../state/entities";
 import { filesystemEnvironment } from "../../state/filesystem";
@@ -59,6 +61,11 @@ import {
   THREAD_DETAILS_PANEL_LABEL_CLASS,
 } from "./threadDetailsPanelStyles";
 import { Menu, MenuPopup } from "../ui/menu";
+
+// bottega: Both the inline card and its popover use the same fixed layout.
+const ThreadDetailsBlocks = isHidden("thread-details-reordering")
+  ? ThreadDetailsBlockList
+  : SortableThreadDetailsBlocks;
 
 interface ThreadDetailsPanelProps extends Pick<
   ComponentProps<typeof ThreadDetailsCard>,
