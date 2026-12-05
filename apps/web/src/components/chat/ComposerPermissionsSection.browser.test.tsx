@@ -190,3 +190,44 @@ it("opens permissions directly from the context strip and applies a supported mo
   await userEvent.keyboard("{Escape}");
   await expect.element(trigger).toHaveFocus();
 });
+
+it("keeps hover preview stable when radio-item blur fires inside the track and omits the Permissions eyebrow", async () => {
+  await using screen = await render(<OverflowMenu initialMode="auto" />, { router: false }); // no routes involved
+  await userEvent.click(screen.getByRole("button", { name: "More composer controls" }));
+  const details = page.getByRole("group", { name: "Permissions" });
+  await expect.element(details).toBeVisible();
+  expect(
+    document.querySelector("[data-composer-permissions]")?.textContent?.includes("Permissions"),
+  ).toBe(false);
+
+  const editStop = page.getByRole("menuitemradio", { name: "Auto-accept edits" });
+  await userEvent.hover(editStop);
+  await vi.waitFor(() =>
+    expect(document.querySelector('[data-slot="permission-details"]')?.textContent).toContain(
+      "Auto-accept edits",
+    ),
+  );
+
+  // Simulates Base UI blurring the 32px radio item while the pointer stays inside the track.
+  const editEl = editStop.element() as HTMLElement;
+  editEl.focus();
+  editEl.blur();
+  expect(document.querySelector('[data-slot="permission-details"]')?.textContent).toContain(
+    "Auto-accept edits",
+  );
+});
+
+it("lets a picked stop settle before closing and can be redirected by another click", async () => {
+  await using screen = await render(<OverflowMenu initialMode="auto" />, { router: false }); // no routes involved
+  await userEvent.click(screen.getByRole("button", { name: "More composer controls" }));
+  const editStop = page.getByRole("menuitemradio", { name: "Auto-accept edits" });
+  const supervisedStop = page.getByRole("menuitemradio", { name: "Supervised" });
+
+  await userEvent.click(editStop);
+  // Popup stays mounted briefly while the thumb glides so the user can see it land or redirect.
+  expect(document.querySelector('[role="menuitemradio"]')).not.toBeNull();
+
+  await userEvent.click(supervisedStop);
+  await expect.element(screen.getByRole("status")).toHaveTextContent("approval-required");
+  await expect.element(supervisedStop).not.toBeInTheDocument();
+});

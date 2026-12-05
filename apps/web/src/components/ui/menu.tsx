@@ -76,9 +76,9 @@ function MenuPopup({
         <MenuPrimitive.Popup
           className={cn(
             "relative flex origin-(--transform-origin) outline-none focus:outline-none",
-            // bottega: Cards own their internal spacing and use an opaque reading surface.
+            // bottega: Cards own their internal spacing, opaque reading surface, and soft directional enter/exit motion.
             variant === "card"
-              ? "rounded-xl border border-border bg-popover"
+              ? "rounded-xl border border-border bg-popover transition-[opacity,scale,translate] duration-150 ease-drawer motion-reduce:transition-none data-ending-style:pointer-events-none data-ending-style:scale-97 data-ending-style:opacity-0 data-starting-style:scale-97 data-starting-style:opacity-0 data-[side=bottom]:data-ending-style:-translate-y-1 data-[side=bottom]:data-starting-style:-translate-y-1 data-[side=top]:data-ending-style:translate-y-1 data-[side=top]:data-starting-style:translate-y-1"
               : "dropdown-glass rounded-lg",
             shadow &&
               "shadow-[0_16px_40px_-18px_rgb(0_0_0/55%)] dark:shadow-[0_18px_44px_-18px_rgb(0_0_0/80%)]",
