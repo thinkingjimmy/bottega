@@ -63,10 +63,10 @@ it("offers compaction to an agent that reports no context breakdown", async () =
   expect(onCompact).toHaveBeenCalledOnce();
 });
 
-it("names the plan and puts each window's room and reset above its bar", async () => {
+it("names the agent and puts each window's room and reset above its bar", async () => {
   await using screen = await render(ring(null));
   await screen.getByRole("button", { name: /Context and usage/ }).click();
-  await expect.element(page.getByText("Usage · ChatGPT Plus")).toBeVisible();
+  await expect.element(page.getByText("Usage · Codex")).toBeVisible();
   await expect.element(page.getByText("Weekly · 83% left")).toBeVisible();
   await expect.element(page.getByRole("button", { name: "Compact now" })).not.toBeInTheDocument();
 });

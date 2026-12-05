@@ -10,6 +10,7 @@ import type {
   ServerProvider,
   UsageLimitSourceSnapshots,
 } from "@t3tools/contracts";
+import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
 import { useGT } from "gt-react";
 import { useState } from "react";
 import { normalizeUsageDisplay } from "~/bottega/usage/contextUsageRing.logic";
@@ -105,7 +106,7 @@ export function ThreadDetailsUsage({
         <UsageLimitsSection
           className={DETAILS_FRAME}
           display={limits}
-          plan={limits.kind === "pool" ? null : (provider?.auth.label ?? null)}
+          agentName={provider ? resolveProviderInstanceDisplayName(provider) : null}
           now={now}
         >
           {quotaRows}

@@ -9851,6 +9851,7 @@
   "6b5f4968cdc321b8": [["count"], " parados"],
   "6b608cfb8e3d6161": "Pull request empilhado",
   "6b66574410eb43ef": "A solicitação de status do ambiente do relay atingiu o tempo limite.",
+  "6b70f8ea4fa11f89": ["Uso · ", ["agent"]],
   "6b76175b7c5c7080": [
     [
       "others",
@@ -13477,7 +13478,6 @@
     " ativa"
   ],
   "91e5a5c66217e7d0": "saída token parágrafo em buffer aguardar turno legado",
-  "91f07fad3442d6d2": ["Uso · ", ["plan"]],
   "920a5aff23fb3601": "Não foi possível atualizar esta issue",
   "9218dce2812c9f0d": "permitir desativar ativar abrir controlar ferramentas de pré-visualização sessões substituição por projeto",
   "921adb918d97c345": ["Isto vai redefinir: ", ["settings"], "."],

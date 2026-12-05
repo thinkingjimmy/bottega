@@ -7,7 +7,7 @@ import {
   type UsageLimitSourceSnapshots,
 } from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
-import { page } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 
 vi.mock(import("~/state/session"), async (original) => ({
   ...(await original()),
@@ -17,6 +17,7 @@ vi.mock(import("~/state/session"), async (original) => ({
 import "~/index.css";
 import { render } from "../../../test/render";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
+import { SharedTooltipProvider } from "../ui/shared-tooltip";
 import { ThreadDetailsUsage } from "./ThreadDetailsUsage";
 
 const instanceId = ProviderInstanceId.make("codex");
@@ -25,24 +26,29 @@ const codex = (usageLimits: unknown) =>
     instanceId,
     driver: "codex",
     enabled: true,
+    displayName: "Work Codex",
     auth: { status: "authenticated", label: "ChatGPT Plus" },
     usageLimits,
   }) as unknown as ServerProvider;
 
 const details = (provider: ServerProvider, sources: UsageLimitSourceSnapshots = []) => (
   <RegistryContext.Provider value={appAtomRegistry}>
-    <ThreadDetailsUsage
-      environmentId={EnvironmentId.make("primary")}
-      providerInstanceId={instanceId}
-      model={null}
-      providers={[provider]}
-      sources={sources}
-    />
+    <SharedTooltipProvider>
+      <ThreadDetailsUsage
+        environmentId={EnvironmentId.make("primary")}
+        providerInstanceId={instanceId}
+        model={null}
+        providers={[provider]}
+        sources={sources}
+      />
+    </SharedTooltipProvider>
   </RegistryContext.Provider>
 );
 
-it("reads like the composer popover: the plan in the heading and the room left on each row", async () => {
-  await using _screen = await render(
+it("names the agent and keeps Open usage usable when its label does not fit", async () => {
+  const container = document.createElement("div");
+  container.style.width = "320px";
+  await using screen = await render(
     details(
       codex({
         checkedAt: "2026-12-01T00:00:00.000Z",
@@ -57,10 +63,28 @@ it("reads like the composer popover: the plan in the heading and the room left o
         ],
       }),
     ),
+    { container },
   );
-  await expect.element(page.getByText("Usage · ChatGPT Plus")).toBeVisible();
-  await expect.element(page.getByText("Weekly · 63% left")).toBeVisible();
-  await expect.element(page.getByRole("link", { name: "Open usage" })).toBeVisible();
+  await expect.element(screen.getByText("Usage · Work Codex")).toBeVisible();
+  await expect.element(screen.getByText("Weekly · 63% left")).toBeVisible();
+  const action = screen.getByRole("link", { name: "Open usage" });
+  const label = action.getByText("Open usage", { exact: true });
+  const labelFits = () =>
+    label.element().getBoundingClientRect().top < action.element().getBoundingClientRect().bottom;
+  expect(labelFits()).toBe(true);
+
+  container.style.width = "178px";
+  expect(labelFits()).toBe(false);
+  const tooltipText = () =>
+    document.querySelector('[data-slot="tooltip-popup"][data-open]')?.textContent;
+  await userEvent.hover(action);
+  await vi.waitFor(() => expect(tooltipText()).toBe("Open usage"));
+  await userEvent.unhover(action);
+  await vi.waitFor(() => expect(tooltipText()).toBeUndefined());
+
+  await userEvent.keyboard("{Tab}");
+  await expect.element(action).toHaveFocus();
+  await vi.waitFor(() => expect(tooltipText()).toBe("Open usage"));
 });
 
 it("shows independent quotas while the provider is waiting for usage access", async () => {

@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
+import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { useGT } from "gt-react";
 import { useRef, useState } from "react";
@@ -166,6 +167,7 @@ function ComposerUsagePopoverBody({
   readonly onAskAccess: () => void;
 }) {
   const verdict = useVerdictCopy(state, contextSnapshot);
+  const provider = usage.providers.find((entry) => entry.instanceId === usage.providerInstanceId);
   return (
     <div className="flex flex-col text-xs" data-composer-usage-popover="true">
       <div className="flex flex-col gap-1 px-3.5 py-3">
@@ -192,13 +194,7 @@ function ComposerUsagePopoverBody({
       ) : state.usage ? (
         <UsageLimitsSection
           display={state.usage}
-          plan={
-            state.usage.kind === "pool"
-              ? null
-              : (usage.providers.find(
-                  (provider) => provider.instanceId === usage.providerInstanceId,
-                )?.auth.label ?? null)
-          }
+          agentName={provider ? resolveProviderInstanceDisplayName(provider) : null}
           now={now}
           onClose={onClose}
         />
