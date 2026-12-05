@@ -550,7 +550,12 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     queuedEdit !== null ||
     (Platform.OS === "ios" && settingsSheetPresentation.keepsComposerExpanded);
   const compactPickerTriggers = !isExpanded;
-  const { usesLargeControls, paddingVertical: surfacePaddingVertical } = useComposerChrome();
+  // bottega: Use the shared composer dimensions for the glass outline and toolbar.
+  const {
+    borderRadius,
+    paddingVertical: surfacePaddingVertical,
+    usesLargeControls,
+  } = useComposerChrome();
   const [compactRowWidth, setCompactRowWidth] = useState(0);
   const compactAttachmentLimit = compactRowWidth >= 500 ? 3 : 1;
   // Animate only while typing; a thread switch or restored draft lands in place.
@@ -957,7 +962,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
           // bottega: Only Android threads use the solid card.
           solidOnAndroid
           style={{
-            borderRadius: 18,
+            borderRadius,
             borderCurve: "circular",
             overflow: "hidden",
             paddingVertical: surfacePaddingVertical,

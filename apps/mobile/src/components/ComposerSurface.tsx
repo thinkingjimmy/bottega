@@ -222,7 +222,10 @@ export function ComposerSurface(props: {
     return (
       <View
         className="border border-composer-border"
-        style={[props.style, { backgroundColor: colors["--color-composer-surface"] }]}
+        style={[
+          props.style,
+          { borderRadius: 18, backgroundColor: colors["--color-composer-surface"] },
+        ]}
       >
         {props.children}
       </View>
