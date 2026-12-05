@@ -130,15 +130,12 @@ import type { MessageResolver } from "../../i18n/messages";
 // bottega: Reuse the model session in the Android composer's docked directory.
 import { AndroidModelDirectory } from "../apps/workspace/AndroidModelDirectory";
 import type { AndroidPickerAnchor } from "../apps/workspace/AndroidPickerOverlay";
-// bottega: Present the redesigned iOS composer Agent sheet and its pushed All models directory.
-import { IosAgentAllModelsScreen } from "../apps/workspace/IosAgentAllModelsScreen";
-import { IosAgentModelsRoot } from "../apps/workspace/IosAgentModelsRoot";
-import { IosAgentSheet } from "../apps/workspace/IosAgentSheet";
+// bottega: The iOS composer Agent sheet has its own root and All models screens.
+import { IosAgentAllModelsRoute, IosAgentModelsRoute } from "../apps/workspace/IosAgentSheetRoutes";
 // bottega: The Agent sheet uses iOS setting rows with the existing picker actions.
 import { IosAgentSettingRow } from "../apps/workspace/IosAgentSettingRow";
 import { composerContextWindow } from "../apps/workspace/composerUsageRing.logic";
 import type { AgentSheetPresentation, AgentSheetRoute } from "../apps/workspace/agentSheetSession";
-import { useAgentCatalogRefresh } from "../apps/workspace/useAgentCatalogRefresh";
 
 const PRIMARY_PROVIDER_DRIVERS: ReadonlySet<string> = new Set([
   "claudeAgent",
@@ -1466,109 +1463,38 @@ function useThreadSettingsPickerPresentation() {
   return value;
 }
 
-// bottega: Root screen for the iOS composer Agent sheet with quick models and inline settings.
-function IosAgentModelsScreen() {
+// bottega: The iOS composer Agent sheet opens on its quick-switch root instead of the picker.
+function ThreadSettingsRootScreen() {
   const session = useThreadSettingsSession();
   const presentation = useThreadSettingsPickerPresentation();
   const navigation = useNavigation<NativeStackNavigationProp<ThreadSettingsPickerStackParams>>();
-  const configs = useAtomValue(environmentServerConfigsAtom);
-  const activeInstanceId =
-    session.displayedModelSelection?.instanceId ?? session.providerInstanceId;
-  const selectedProvider = session.environmentId
-    ? (configs
-        .get(session.environmentId)
-        ?.providers.find((provider) => provider.instanceId === activeInstanceId) ?? null)
-    : null;
-  const refresh = useAgentCatalogRefresh({
-    environmentId: session.environmentId,
-    workspaceScan: session.workspaceScan,
-    refreshOnMount: true,
-  });
-
+  if (!presentation.agent) return <ThreadSettingsModelsScreen />;
   return (
-    <IosAgentSheet
-      presentation={presentation.agent!}
-      environmentId={session.environmentId}
-      selection={session.displayedModelSelection}
+    <IosAgentModelsRoute
+      session={session}
+      presentation={presentation.agent}
+      runtimeLabel={presentation.runtimeLabel}
       onClose={presentation.onClose}
-    >
-      <IosAgentModelsRoot
-        providerGroups={session.providerGroups}
-        favoriteKeys={session.favoriteKeys}
-        isDisplayed={session.isDisplayed}
-        onSelectModel={session.pressModel}
-        onOpenAllModels={() => navigation.navigate("ThreadSettingsAllModels")}
-        displayedDescriptors={session.displayedDescriptors}
-        displayedModelSelection={session.displayedModelSelection}
-        reportedModelSelection={session.reportedModelSelection}
-        promptTraits={session.promptTraits}
-        onApplyOptionChange={session.applyOptionChange}
-        runtimeLabel={presentation.runtimeLabel}
-        runtimeMode={session.runtimeMode}
-        runtimeModeChoices={session.runtimeModeChoices}
-        onUpdateRuntimeMode={session.onUpdateRuntimeMode}
-        selectedProvider={selectedProvider}
-        canRefresh={refresh.canRefresh}
-        isRefreshing={refresh.isRefreshing}
-        onRefresh={refresh.onRefresh}
-      />
-    </IosAgentSheet>
+      onOpenAllModels={() => navigation.navigate("ThreadSettingsAllModels")}
+    />
   );
 }
 
 // bottega: Pushed full catalog directory for the iOS composer Agent sheet.
 function ThreadSettingsAllModelsScreen() {
-  const m = useMessages();
-  const locale = useLocale();
   const session = useThreadSettingsSession();
+  const catalogItems = buildThreadSettingsCatalogItems(session, useMessages(), useLocale());
   const navigation = useNavigation<NativeStackNavigationProp<ThreadSettingsPickerStackParams>>();
-  const refresh = useAgentCatalogRefresh({
-    environmentId: session.environmentId,
-    workspaceScan: session.workspaceScan,
-  });
-  const catalogItems = buildThreadSettingsCatalogItems(session, m, locale).filter(
-    (item) => item.kind !== "options",
-  );
-
   return (
-    <IosAgentAllModelsScreen
-      items={catalogItems}
-      providerGroups={session.providerGroups}
-      favoriteKeys={session.favoriteKeys}
-      favoritesLoaded={session.favoritesLoaded}
-      favoritesOnly={session.favoritesOnly}
-      providerFilter={session.providerFilter}
-      searchQuery={session.searchQuery}
-      showLegacy={session.showLegacy}
-      hasLegacyModels={session.hasLegacyModels}
-      manageHidden={session.manageHidden}
-      pendingHiddenKeys={session.pendingHiddenKeys}
-      isDisplayed={session.isDisplayed}
-      onSelectModel={session.pressModel}
-      onToggleFavorite={session.toggleFavorite}
-      onToggleHidden={session.toggleHidden}
-      onToggleSection={session.toggleProvider}
-      onSetFavoritesOnly={session.setFavoritesOnly}
-      onSetProviderFilter={session.setProviderFilter}
-      onSetSearchQuery={session.setSearchQuery}
-      onSetShowLegacy={session.setShowLegacy}
-      onSetManageHidden={session.setManageHidden}
+    <IosAgentAllModelsRoute
+      session={session}
+      catalogItems={catalogItems}
       onBack={() => navigation.goBack()}
-      canRefresh={refresh.canRefresh}
-      isRefreshing={refresh.isRefreshing}
-      onRefresh={refresh.onRefresh}
     />
   );
 }
 
 function ThreadSettingsModelsScreen() {
-  const presentation = useThreadSettingsPickerPresentation();
-  // bottega: The iOS composer Agent sheet renders its quick-switch root view.
-  if (presentation.agent) return <IosAgentModelsScreen />;
-  return <ThreadSettingsStandaloneModelsScreen />;
-}
-
-function ThreadSettingsStandaloneModelsScreen() {
   const gt = useGT();
   const session = useThreadSettingsSession();
   const presentation = useThreadSettingsPickerPresentation();
@@ -1698,9 +1624,10 @@ function ThreadSettingsPickerNavigator(props: ThreadSettingsPickerPresentation) 
         initialRouteName="ThreadSettingsModels"
         screenOptions={screenOptions}
       >
+        {/* bottega: The Agent sheet replaces the root screen; other callers get the picker. */}
         <ThreadSettingsPickerStack.Screen
           name="ThreadSettingsModels"
-          component={ThreadSettingsModelsScreen}
+          component={ThreadSettingsRootScreen}
           options={{ headerBackVisible: false, title: gt`Thread settings` }}
         />
         {/* bottega: Pushed full catalog directory for the iOS composer Agent sheet. */}
