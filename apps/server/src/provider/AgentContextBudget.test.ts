@@ -27,6 +27,7 @@ import { GitManager } from "../git/GitManager.ts";
 import { GitWorkflowService } from "../git/GitWorkflowService.ts";
 import { HostResources } from "../resourceTelemetry/HostResources.ts";
 import { TaskFolders } from "../workspace/TaskFolders.ts";
+import { WorkspaceFolders } from "../workspace/WorkspaceFolders.ts";
 import * as McpHttpServer from "../mcp/McpHttpServer.ts";
 // bottega: Measure the standing instructions as well as the tool declarations.
 import { baseInstructions } from "../mcp/toolkits/base/tools.ts";
@@ -86,6 +87,7 @@ const toolHandlerServices = Layer.mergeAll(
   Layer.mock(GitWorkflowService)({}),
   Layer.mock(HostResources)({}),
   Layer.mock(TaskFolders)({}),
+  Layer.mock(WorkspaceFolders)({}),
   Layer.mock(IssueService)({}),
   Layer.mock(ManagedProjectFolders)({ namedProjectsRoot: "" }),
   Layer.mock(McpProviderSessions)({}),
