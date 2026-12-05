@@ -557,6 +557,14 @@
   "068936885f990c0e": "Review verworfen",
   "0694e0e11af3b700": "Tastenkürzel speichern",
   "06982c843603cbbf": "Elementrahmen einblenden",
+  "06a8cac168bb5f7d": [
+    "Keine aktiven Threads auf ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Threads in anderen Umgebungen lassen sich hier nicht verknüpfen."
+  ],
   "06aefab4ead61303": "Workflows konnten nicht genehmigt werden",
   "06b27eebdd3f33be": "Ordnerauswahl konnte nicht geöffnet werden",
   "06b52c7c27f85367": "Slack-Vorlage",
@@ -3116,6 +3124,14 @@
   "24f2dbfdf9fed41a": "Klonen nicht verfügbar",
   "2509339fe338e38f": "Daumen runter",
   "250a9fc4b7e8bbda": "beta workflow dauerhafte läufe automatisierung schritte zeitplan webhook ordner",
+  "250b26e22ab65d29": [
+    "Keine passenden aktiven Threads auf ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Threads in anderen Umgebungen lassen sich hier nicht verknüpfen."
+  ],
   "2511766c65226760": "Wird vorbereitet",
   "251dfec07b7c3612": "Dieser Treiber erfordert keine Konfiguration. Du kannst die Instanz jetzt hinzufügen.",
   "2525b77b189c24a5": [
@@ -3749,6 +3765,7 @@
   "2c2a108aee32383b": [["name"], " wird heruntergeladen"],
   "2c2b437431e4cd1d": "Keine Anbieter verfügbar",
   "2c451ef753d87b29": "Zugriff vor dem Speichern prüfen",
+  "2c50aed59a4f08c7": [["value"], " Min."],
   "2c55e87df6e25a97": ["Kapitel ", ["page"], " von ", ["count"]],
   "2c5ad3233c3687d6": "Angemeldet",
   "2c5c798252f91fdc": "Hinzufügen",
@@ -5069,6 +5086,29 @@
   "3a046338454e5d36": "Dateien",
   "3a062e698b951ddc": "Projekt nicht verfügbar",
   "3a0c16593c1a52e9": "Wird aktualisiert…",
+  "3a11ba8042e776cd": [
+    ["results"],
+    " ",
+    [
+      "resultCount",
+      "plural",
+      {
+        "one": "Ergebnis",
+        "other": "Ergebnisse"
+      }
+    ],
+    " in ",
+    ["files"],
+    " ",
+    [
+      "fileCount",
+      "plural",
+      {
+        "one": "Datei",
+        "other": "Dateien"
+      }
+    ]
+  ],
   "3a1561ff3a5676df": [
     [
       "count",
@@ -5812,7 +5852,6 @@
   "40d1fbb1d4441fae": "adressleiste duckduckgo google bing brave kagi ecosia eigene url",
   "40dd065b753f5977": "Führt einen Monitor aus",
   "40e1974e273b1144": ["Skill ", ["label"]],
-  "40ef11933aa35e8e": "⌘/Ctrl Enter zum Senden",
   "40f2237f3d34185f": "Anmeldung abgelehnt",
   "40fb3e84f3a54aca": [
     "Zeile ",
@@ -11864,6 +11903,7 @@
   "7fd226b539c077b0": "Barrierefreiheitsdaten",
   "7fd44b542a653a6b": "Dunkel",
   "7fd508716da071e1": "Inaktive Threads komprimieren",
+  "7fd6e543b3d475d1": [["value"], " Std."],
   "7fd704ecd22e0262": "Ziel konnte nicht gelöscht werden.",
   "7fe127faedc0decb": "Wird von allen verwendet, die in dieser Umgebung diktieren.",
   "7fe7519ff2e6ca4a": "Zeitüberschreitung beim Upload",
@@ -14742,7 +14782,6 @@
   ],
   "a29ce759c3db9fc9": "Screenshot gespeichert",
   "a2a0374a53c10794": "Beenden",
-  "a2a27acd6d1908e1": [["results"], "+ Ergebnisse in ", ["files"], " Dateien"],
   "a2a2f8a1295648e2": "Unbekannt",
   "a2a54b44fa627376": "Dein neuerer Entwurf ist unverändert. Stelle den fehlgeschlagenen Prompt wieder her, wenn dieses Eingabefeld leer ist.",
   "a2aa9ead8070e476": "Ordner konnte nicht entfernt werden",
@@ -14985,6 +15024,7 @@
   "a4f43ec3d6dbdef6": "Automatisch",
   "a4f50c37343a8f52": "Transkribiert noch",
   "a4f79a86f16abbaf": "Die Sprachtranskription ist nicht vorbereitet.",
+  "a50be788ea7f39dd": "Dieses Tabellenblatt enthält Werte jenseits der angezeigten Spalten.",
   "a50d607b7b8b5313": "sprache spracheingabe transkript bereinigung anbieter modell nachbearbeitung",
   "a50ebf873ed7e8af": [
     [
@@ -16293,6 +16333,21 @@
   "b20f155f055c7bce": "Untereinander",
   "b2174f1ce1985736": "Ursache",
   "b21c1d0c74f1cffd": "Tritt einem Netzwerk bei, in dem es sich befindet, etwa seinem Tailscale-Netzwerk, und versuche es erneut. Du kannst hier weiterlesen.",
+  "b22081731a91c44d": [
+    ["results"],
+    "+ Ergebnisse",
+    " in ",
+    ["files"],
+    " ",
+    [
+      "fileCount",
+      "plural",
+      {
+        "one": "Datei",
+        "other": "Dateien"
+      }
+    ]
+  ],
   "b220feac2662ad6e": "angesehen",
   "b22224bfce87b5d0": "Anhang wird noch hochgeladen",
   "b2278352631abb42": "Änderungen angefordert",
@@ -17359,6 +17414,7 @@
   "be6f0736b9bed582": "Ohne Import starten",
   "be70f543a8ce23d6": "Stern",
   "be77eeb30301c795": "Code kopieren",
+  "be7ff035ead03fdb": [["shortcut"], " zum Senden"],
   "be81ceabbb653b72": ["Bearbeitet ", ["label"]],
   "be82bbfef472ab44": "Keine Einstellungen gefunden",
   "be82c3e203203181": "Beliebig",
@@ -17458,7 +17514,6 @@
   "bf63e0d9bf073911": ["Das Design „", ["label"], "“ ist nicht installiert."],
   "bf6cf9f06276433c": "Einen Moment, diese Umgebung prüft die Anfrage des Agenten.",
   "bf753d700be48474": "Der Code ist abgelaufen.",
-  "bf85cd584645f3df": [["results"], " Ergebnisse in ", ["files"], " Dateien"],
   "bf893040e7e8c981": "Erweiterte Designfarben verwenden",
   "bf8dc75bfb03ff52": "Anbieterinstanz konnte nicht aktualisiert werden",
   "bf90eca789f2918e": "Ausgelagerte Vorschau kann nicht aktualisiert werden",
