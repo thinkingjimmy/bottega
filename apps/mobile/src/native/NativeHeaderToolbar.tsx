@@ -42,6 +42,8 @@ type NativeStackHeaderVisibilityPriority = Extract<
   NativeStackHeaderItem,
   { type: "button" }
 >["visibilityPriority"];
+// bottega: Expose iOS 26 bar button badges for active filter counts.
+type NativeStackHeaderBadge = Extract<NativeStackHeaderItem, { type: "button" }>["badge"];
 type NativeToolbarItem = NativeStackHeaderItem | HeaderBarButtonSearchBarPlacementItem;
 type NativeStackOptionsWithToolbar = NativeStackNavigationOptions & {
   unstable_headerToolbarItems?: () => NativeToolbarItem[];
@@ -167,6 +169,8 @@ function convertToolbarChild(
           : "plain",
       identifier: typeof child.props.identifier === "string" ? child.props.identifier : undefined,
       visibilityPriority: child.props.visibilityPriority as NativeStackHeaderVisibilityPriority,
+      // bottega: Forward iOS 26 bar button badges when provided.
+      badge: child.props.badge as NativeStackHeaderBadge,
     };
   }
 
@@ -296,6 +300,8 @@ function NativeHeaderToolbarButton(_props: {
   readonly variant?: "plain" | "done" | "prominent";
   readonly identifier?: string;
   readonly visibilityPriority?: NativeStackHeaderVisibilityPriority;
+  // bottega: Forward iOS 26 bar button badges when provided.
+  readonly badge?: NativeStackHeaderBadge;
 }) {
   return null;
 }

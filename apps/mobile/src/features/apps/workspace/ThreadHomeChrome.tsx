@@ -1,22 +1,16 @@
 /**
  * [INPUT]: The desktop wordmark, workspace scope, navigation actions, and mobile theme.
- * [OUTPUT]: The workspace wordmark, project filter sheet, and floating actions, plus the Android list header.
+ * [OUTPUT]: The workspace wordmark, Android list header with badged filter trigger, and floating actions.
  * [POS]: Draws the thread workspace chrome in compact and expanded windows.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentId, EnvironmentMachineKind } from "@t3tools/contracts";
-import { useGT, useMessages } from "gt-react-native";
+import { part, plural, useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
-import { Image, Platform, Pressable, ScrollView, View, type ViewStyle } from "react-native";
+import { Image, Platform, Pressable, View, type ViewStyle } from "react-native";
 import { SymbolView, type AppSymbolName } from "../../../components/ui/AppSymbol";
 import { AppText } from "../../../components/ui/AppText";
 import { Menu } from "../../../components/ui/Menu";
-import { Sheet } from "../../../components/ui/Sheet";
-import {
-  findAppBarMenuItem,
-  menuActionsFromAppBarItems,
-} from "../../../components/ui/menuActionItems";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { useToolbarLayout } from "../../../components/ui/useToolbarLayout";
 import { cn } from "../../../lib/cn";
@@ -25,8 +19,6 @@ import {
   ANDROID_WORKSPACE_HEADER_ICON_SIZE,
   WORKSPACE_PANEL_GUTTER,
 } from "../../../lib/designTokens";
-import { ThreadEnvironmentFilters } from "../../home/ThreadListFilters";
-import type { HomeProjectFilterChoice } from "../../home/home-list-filter-menu";
 import { useAdaptiveWorkspaceLayout } from "../../layout/adaptive-workspace-context";
 import {
   NAVIGATION_TAB_ICONS,
@@ -34,21 +26,25 @@ import {
   useEnabledNavigationTabs,
 } from "../../layout/workspace/navigation-tabs";
 import { useSelectWorkspaceTab } from "../../layout/workspace/useSelectWorkspaceTab";
-import { workspaceListFilterIcon } from "../../layout/workspace/WorkspaceListHeader.types";
 import { useWorkspaceProjectCatalog } from "../WorkspaceProjects";
+import { ThreadFilterSheet } from "./ThreadFilterSheet";
+import { threadFilterBadgeValue, type ThreadFilterState } from "./threadFilterSheet.logic";
 
 const wordmark = require("../../../../../web/src/bottega/sidebar/wordmark.png");
 
 function HeaderButton(props: {
   readonly label: string;
   readonly icon: AppSymbolName;
+  readonly badge?: string | undefined;
+  readonly testID?: string;
   readonly onPress?: () => void;
 }) {
   return (
     <Pressable
+      testID={props.testID}
       accessibilityRole="button"
       accessibilityLabel={props.label}
-      className="size-12 items-center justify-center rounded-lg active:bg-subtle"
+      className="relative size-12 items-center justify-center rounded-lg active:bg-subtle"
       onPress={props.onPress}
     >
       <SymbolView
@@ -56,6 +52,19 @@ function HeaderButton(props: {
         size={ANDROID_WORKSPACE_HEADER_ICON_SIZE}
         tintColorClassName="accent-icon"
       />
+      {props.badge ? (
+        <View
+          pointerEvents="none"
+          className="absolute top-1.5 right-1.5 h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-drawer bg-primary px-1"
+        >
+          <AppText
+            allowFontScaling={false}
+            className="text-[10px] leading-3 font-t3-bold tabular-nums text-primary-foreground"
+          >
+            {props.badge}
+          </AppText>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -129,15 +138,7 @@ export function ThreadWorkspaceBrand(props: {
 }
 
 export function AndroidThreadHomeHeader(props: {
-  readonly environments: ReadonlyArray<{
-    readonly environmentId: EnvironmentId;
-    readonly label: string;
-    readonly kind: EnvironmentMachineKind | undefined;
-  }>;
-  readonly selectedEnvironmentId: EnvironmentId | null;
-  readonly onEnvironmentChange: (environmentId: EnvironmentId | null) => void;
-  readonly projectOptions: ReadonlyArray<HomeProjectFilterChoice>;
-  readonly projectFiltered: boolean;
+  readonly filter: ThreadFilterState;
   readonly onSearch: () => void;
   readonly onOpenEnvironments: () => void;
 }) {
@@ -145,8 +146,17 @@ export function AndroidThreadHomeHeader(props: {
   const { layout } = useAdaptiveWorkspaceLayout();
   const { height: toolbarHeight, paddingTop } = useToolbarLayout();
   const [filterOpen, setFilterOpen] = useState(false);
-  const filterLabel = gt`Filter threads`;
-  const filterIcon = workspaceListFilterIcon(props.projectFiltered);
+  const badge = threadFilterBadgeValue(props.filter.activeCount);
+  const filterLabel =
+    props.filter.activeCount > 0
+      ? gt`${plural(
+          { count: props.filter.activeCount },
+          {
+            one: part`Filters, ${{ count: props.filter.activeCount }} active`,
+            other: part`Filters, ${{ count: props.filter.activeCount }} active`,
+          },
+        )}`
+      : gt`Filter threads`;
 
   return (
     <View
@@ -165,77 +175,21 @@ export function AndroidThreadHomeHeader(props: {
         <View className="min-w-0 flex-1">
           <ThreadWorkspaceBrand onOpenEnvironments={props.onOpenEnvironments} />
         </View>
-        {props.projectOptions.length > 0 ? (
-          layout.usesSplitView ? (
-            <Menu
-              isAnchoredToRight
-              title={filterLabel}
-              actions={menuActionsFromAppBarItems(props.projectOptions)}
-              onPressAction={({ nativeEvent }) =>
-                findAppBarMenuItem(props.projectOptions, nativeEvent.event)?.onPress()
-              }
-            >
-              <HeaderButton label={filterLabel} icon={filterIcon} />
-            </Menu>
-          ) : (
-            <HeaderButton
-              label={filterLabel}
-              icon={filterIcon}
-              onPress={() => setFilterOpen(true)}
-            />
-          )
+        {props.filter.hasChoices ? (
+          <HeaderButton
+            testID="workspace-thread-filter"
+            label={filterLabel}
+            icon="line.3.horizontal.decrease"
+            badge={badge}
+            onPress={() => setFilterOpen(true)}
+          />
         ) : null}
         <HeaderButton label={gt`Search threads`} icon="magnifyingglass" onPress={props.onSearch} />
       </View>
-      <ThreadEnvironmentFilters
-        environments={props.environments}
-        selectedEnvironmentId={props.selectedEnvironmentId}
-        onEnvironmentChange={props.onEnvironmentChange}
-      />
       {filterOpen ? (
-        <ThreadProjectFilterSheet
-          choices={props.projectOptions}
-          onClose={() => setFilterOpen(false)}
-        />
+        <ThreadFilterSheet filter={props.filter} onClose={() => setFilterOpen(false)} />
       ) : null}
     </View>
-  );
-}
-
-export function ThreadProjectFilterSheet(props: {
-  readonly choices: ReadonlyArray<HomeProjectFilterChoice>;
-  readonly onClose: () => void;
-}) {
-  const gt = useGT();
-  return (
-    <Sheet title={gt`Filter threads`} onClose={props.onClose}>
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerClassName="gap-1 px-3 pb-6"
-        keyboardShouldPersistTaps="handled"
-      >
-        {props.choices.map((project) => (
-          <Pressable
-            key={project.id}
-            accessibilityRole="button"
-            accessibilityState={{ selected: project.selected === true }}
-            className={cn(
-              "min-h-12 flex-row items-center justify-between gap-3 rounded-xl px-3",
-              project.selected && "bg-subtle",
-            )}
-            onPress={() => {
-              props.onClose();
-              project.onPress();
-            }}
-          >
-            <AppText className="flex-1 text-sm text-foreground">{project.title}</AppText>
-            {project.selected ? (
-              <SymbolView name="checkmark" size={16} tintColorClassName="accent-icon" />
-            ) : null}
-          </Pressable>
-        ))}
-      </ScrollView>
-    </Sheet>
   );
 }
 

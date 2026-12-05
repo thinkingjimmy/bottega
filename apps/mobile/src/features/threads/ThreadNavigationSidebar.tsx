@@ -8,6 +8,7 @@
 import { useGT, useMessages } from "gt-react-native";
 import { useActiveNewTask } from "../../state/active-new-task";
 import { ThreadUndoNotice } from "../home/ThreadUndoNotice";
+import type { EnvironmentId } from "@t3tools/contracts";
 import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 import type {
   EnvironmentProject,
@@ -54,10 +55,14 @@ import { useThreadListSearchMatches } from "./useThreadListSearchMatches";
 import { useHomeListOptions } from "../home/home-list-options";
 import { useAtomValueWhileVisible } from "../home/home-route-visibility";
 import {
-  buildHomeProjectFilterChoices,
+  buildHomeListFilterMenuItems,
   homeListFilterEnvironments,
 } from "../home/home-list-filter-menu";
-import { ThreadEnvironmentFilters } from "../home/ThreadListFilters";
+// bottega: Share the unified environment and project filter state with Android and fallback sidebars.
+import {
+  buildThreadFilterState,
+  nextProjectKeyForEnvironmentChange,
+} from "../apps/workspace/threadFilterSheet.logic";
 import {
   buildHomeProjectScopes,
   resolveHomeProjectFilterScope,
@@ -604,18 +609,36 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
         );
     }
   };
-  const projectOptions = buildHomeProjectFilterChoices(
-    {
-      projects: projectFilterOptions,
-      selectedProjectKey,
-      onProjectChange: setSelectedProjectKey,
-    },
-    messages,
-  );
+  // bottega: Keep environment switching and project filtering unified across sidebar layouts.
+  const handleEnvironmentChange = (nextEnvironmentId: EnvironmentId | null) => {
+    const nextProjectKey = nextProjectKeyForEnvironmentChange(
+      {
+        projects,
+        nextEnvironmentId,
+        selectedProjectKey,
+        projectGroupingMode: options.projectGroupingMode,
+      },
+      messages,
+    );
+    setSelectedEnvironmentId(nextEnvironmentId);
+    if (nextProjectKey !== options.selectedProjectKey) {
+      setSelectedProjectKey(nextProjectKey);
+    }
+  };
   const filterEnvironments = environments.map((environment) => ({
     ...environment,
     kind: machineByEnvironmentId.get(environment.environmentId),
   }));
+  const threadFilter = buildThreadFilterState({
+    environments: filterEnvironments,
+    selectedEnvironmentId: options.selectedEnvironmentId,
+    onEnvironmentChange: handleEnvironmentChange,
+    projectScopes: orderedProjectScopes,
+    selectedProjectKey,
+    onProjectChange: setSelectedProjectKey,
+    threads: launchingThreads,
+    pendingTasks,
+  });
   const header = (
     <WorkspaceListHeader
       accessibilityLabel={gt`${{ appName: "Bottega" }}, Threads`}
@@ -627,8 +650,18 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
         accessibilityLabel: gt`Search threads`,
       }}
       filter={{
-        customized: selectedProjectKey !== null,
-        items: projectOptions,
+        customized: threadFilter.activeCount > 0,
+        items: buildHomeListFilterMenuItems(
+          {
+            environments,
+            projects: projectFilterOptions,
+            selectedEnvironmentId: options.selectedEnvironmentId,
+            selectedProjectKey,
+            onEnvironmentChange: handleEnvironmentChange,
+            onProjectChange: setSelectedProjectKey,
+          },
+          messages,
+        ),
       }}
       sidebar={{
         width: props.width,
@@ -699,13 +732,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
                 automaticallyAdjustsScrollIndicatorInsets
                 // The column lays the list under its bar, glass or solid; UIKit insets it past both.
                 contentInsetAdjustmentBehavior="automatic"
-                ListHeaderComponent={
-                  <ThreadEnvironmentFilters
-                    environments={filterEnvironments}
-                    selectedEnvironmentId={options.selectedEnvironmentId}
-                    onEnvironmentChange={setSelectedEnvironmentId}
-                  />
-                }
                 contentContainerStyle={[
                   styles.threadListContent,
                   {
@@ -736,11 +762,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   return (
     <View testID="thread-navigation-sidebar" className="flex-1 bg-drawer">
       <AndroidThreadHomeHeader
-        environments={filterEnvironments}
-        selectedEnvironmentId={options.selectedEnvironmentId}
-        onEnvironmentChange={setSelectedEnvironmentId}
-        projectOptions={projectOptions}
-        projectFiltered={selectedProjectKey !== null}
+        filter={threadFilter}
         onSearch={openAndroidSearch}
         onOpenEnvironments={props.onOpenEnvironmentSettings}
       />
