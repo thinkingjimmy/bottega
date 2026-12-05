@@ -280,11 +280,8 @@ function WorkspaceColumns(
   const selectedTab = workspaceTabs?.state.selectedTab;
   const settingsOpen = workspaceTabs?.settingsOpen ?? false;
   const openNewTask = startNewTask;
-  // bottega: The Duo keeps compose available when its sidebar is closed.
   const compose = useWorkspaceCompose();
-  const sidebarActions = compose !== null && panes.primarySidebarVisible;
-  const detailCompose =
-    deviceType === "duo-unfolded" && !sidebarActions ? (compose ?? undefined) : undefined;
+  const detailCompose = deviceType === "duo-unfolded" ? (compose ?? undefined) : undefined;
   // Pages a hidden tab opens as it's shown belong to the tab, so they appear in place.
   const headerOnly = use(NativeWorkspaceTabActivityContext)?.headerOnly === true;
   const [shownPages, setShownPages] = useState({ headerOnly, keys: new Set<string>() });
@@ -401,11 +398,7 @@ function WorkspaceColumns(
           <ColumnScreen
             descriptor={primary}
             primary
-            footer={
-              deviceType === "pad" && !settingsOpen && compose === null ? (
-                <WorkspaceTabDock placement="column" />
-              ) : undefined
-            }
+            footer={deviceType === "pad" ? <WorkspaceTabDock placement="column" /> : undefined}
             selectedThreadKey={selectedThreadKey}
             selectedPullRequestKey={selectedPullRequestKey}
             selectedIssueKey={selectedIssueKey}
@@ -430,7 +423,7 @@ function WorkspaceColumns(
             >
               <WorkspaceEmptyDetail
                 tab={settingsOpen ? "settings" : selectedTab}
-                onStartNewTask={detailCompose || sidebarActions ? undefined : openNewTask}
+                onStartNewTask={detailCompose ? undefined : openNewTask}
               />
             </ColumnContent>
           </Stack.Screen>

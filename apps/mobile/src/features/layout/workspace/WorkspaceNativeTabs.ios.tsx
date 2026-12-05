@@ -6,11 +6,7 @@
  */
 
 import { useGT, useMessages } from "gt-react-native";
-import {
-  WORKSPACE_TAB_LABELS,
-  NAVIGATION_TAB_ICONS,
-  useEnabledNavigationTabs,
-} from "./navigation-tabs";
+import { WORKSPACE_TAB_LABELS, NAVIGATION_TAB_ICONS } from "./navigation-tabs";
 import {
   useEffect,
   useLayoutEffect,
@@ -44,6 +40,8 @@ import { useDeviceType } from "../../../native/native-layout-metrics";
 import { WorkspaceTabDock } from "./WorkspaceTabDock";
 import { useAdaptiveWorkspaceLayout, useWorkspacePaneState } from "../AdaptiveWorkspaceLayout";
 import { useSelectWorkspaceTab } from "./useSelectWorkspaceTab";
+// bottega: The home tab bar omits developer sections even when they are enabled.
+import { useIosWorkspaceTabBar } from "../../apps/workspace/useIosWorkspaceTabBar";
 
 const PULL_REQUEST_ICON = require("../../../../assets/icons/pull-request.png");
 const ISSUE_ICON = require("../../../../assets/icons/issue.png");
@@ -169,12 +167,14 @@ export function WorkspaceNativeTabs(props: {
   const gt = useGT();
   const m = useMessages();
   const workspace = useWorkspaceTabs()!;
-  const order = useEnabledNavigationTabs();
-  const primaryTabs = order.slice(0, 4);
-  const overflow = order[4];
+  const tabBar = useIosWorkspaceTabBar();
   const selectTab = useSelectWorkspaceTab();
   const [provenance, setProvenance] = useState(0);
   const systemTabBar = useSystemWorkspaceTabBar();
+  // bottega: Behind a separate dock, keep an independent stack for each enabled section.
+  const primaryTabs: readonly NavigationTab[] = systemTabBar
+    ? tabBar.primary
+    : tabBar.enabled.slice(0, 4);
   const deviceType = useDeviceType();
   const compactTabs = useCompactWorkspaceTabs();
   const { layout } = useAdaptiveWorkspaceLayout();
@@ -187,11 +187,6 @@ export function WorkspaceNativeTabs(props: {
     !panes.primarySidebarVisible;
   const { colors } = useControlTheme();
   const selectedTab = workspace.state.selectedTab;
-  // bottega: Threads draws its own actions. Settings only needs its Back button.
-  const showWorkspaceTabs =
-    !props.hidden &&
-    !workspace.settingsOpen &&
-    (selectedTab !== "threads" || !order.includes("threads"));
   const selectedSlot = workspace.settingsOpen ? -1 : primaryTabs.indexOf(selectedTab);
   const selectedScreenKey =
     selectedSlot === -1 ? "settings" : NATIVE_WORKSPACE_TAB_SLOTS[selectedSlot]!;
@@ -229,7 +224,7 @@ export function WorkspaceNativeTabs(props: {
       <WorkspaceColumnMetricsContext value={sharedColumnMetrics}>
         <Tabs.Host
           navStateRequest={request}
-          tabBarHidden={!showWorkspaceTabs || !systemTabBar}
+          tabBarHidden={props.hidden || !systemTabBar}
           ios={{
             tabBarControllerMode: "tabBar",
             tabBarMinimizeBehavior: "never",
@@ -249,7 +244,7 @@ export function WorkspaceNativeTabs(props: {
         >
           {NATIVE_WORKSPACE_TAB_SLOTS.map((slot, index) => {
             const settings = slot === "settings";
-            const tab = settings ? (overflow ?? selectedTab) : primaryTabs[index];
+            const tab = settings ? selectedTab : primaryTabs[index];
             if (!tab) return null;
             return (
               <Tabs.Screen
@@ -304,7 +299,7 @@ export function WorkspaceNativeTabs(props: {
         compactTabs ||
         (layout.variant === "medium" &&
           !workspaceUsesColumns(selectedTab, workspace.settingsOpen))) &&
-      showWorkspaceTabs &&
+      !props.hidden &&
       !props.tabsInSidebarColumn &&
       !hiddenWithSidebar ? (
         <WorkspaceTabDock placement="window" />

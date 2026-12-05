@@ -7,6 +7,7 @@
 
 import { msg, useGT, useMessages } from "gt-react-native";
 import { Toolbar } from "../../../components/ui/Toolbar";
+import { useActiveNewTask } from "../../../state/active-new-task";
 import { useFocusEffect, useIsFocused, useNavigationState } from "@react-navigation/native";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { isDuoDevice } from "../../../lib/device-type";
@@ -27,7 +28,7 @@ import { useHardwareKeyboardCommand } from "../../keyboard/hardwareKeyboardComma
 import { useAdaptiveWorkspaceLayout, useWorkspacePaneState } from "../AdaptiveWorkspaceLayout";
 import { useWorkspaceTabs } from "./WorkspaceTabsContext";
 import { shouldRestoreNativeSearch } from "./workspace-tabs-state";
-import { useSidebarWorkspaceTabs } from "./useSystemWorkspaceTabBar";
+import { useFloatingWorkspaceTabs, useSidebarWorkspaceTabs } from "./useSystemWorkspaceTabBar";
 import { WorkspaceTabToolbarButtons } from "./WorkspaceSectionToolbar";
 import { useWorkspaceCompose } from "./useWorkspaceCompose";
 import { workspaceListFilterIcon } from "./WorkspaceListHeader.types";
@@ -49,10 +50,12 @@ export function WorkspaceToolbar(props: {
   const deviceType = useDeviceType();
   const sidebarTabs = useSidebarWorkspaceTabs();
   const duoSearch = NATIVE_LIQUID_GLASS_SUPPORTED && isDuoDevice(deviceType);
-  const threadHome = useWorkspaceCompose() !== null;
+  const bottomSearch = duoSearch && sidebarTabs !== "picker";
   const foldedSearch = deviceType === "duo-folded";
-  // bottega: Keep the bottom edge open for the shared actions when search is at rest.
-  const bottomSearch = duoSearch && sidebarTabs !== "picker" && (!threadHome || foldedSearch);
+  const floatingTabs = useFloatingWorkspaceTabs();
+  const compose = useWorkspaceCompose();
+  const activeNewTask = useActiveNewTask();
+  const nativeToolbarCompose = foldedSearch && compose !== null && activeNewTask === null;
   const tabActive = use(NativeWorkspaceTabActivityContext)?.active ?? true;
   const focused = useIsFocused();
   const { layout, togglePrimarySidebar } = useAdaptiveWorkspaceLayout();
@@ -211,6 +214,27 @@ export function WorkspaceToolbar(props: {
       ) : (
         <Toolbar placement="right">
           {searchButton}
+          {nativeToolbarCompose ? <Toolbar.Spacer width={8} /> : null}
+          {nativeToolbarCompose ? (
+            <Toolbar.Button
+              identifier="workspace-compose"
+              accessibilityLabel={gt`New chat`}
+              icon="square.and.pencil"
+              onPress={compose}
+              separateBackground
+            />
+          ) : null}
+          {compose === null ||
+          isDuoDevice(deviceType) ||
+          (deviceType === "pad" && layout.usesSplitView) ||
+          sidebarTabs === "picker" ||
+          floatingTabs ? null : (
+            <Toolbar.Button
+              accessibilityLabel={gt`New chat`}
+              icon="square.and.pencil"
+              onPress={compose}
+            />
+          )}
           {NATIVE_LIQUID_GLASS_SUPPORTED ? null : (
             <Toolbar.Button
               accessibilityLabel={searchLabel}
@@ -222,9 +246,7 @@ export function WorkspaceToolbar(props: {
         </Toolbar>
       )}
       <Toolbar placement="bottom">
-        {!workspace.settingsOpen && !threadHome && sidebarTabs === "toolbar" ? (
-          <WorkspaceTabToolbarButtons />
-        ) : null}
+        {sidebarTabs === "toolbar" ? <WorkspaceTabToolbarButtons /> : null}
         {bottomSearch && searchVisible ? <Toolbar.SearchBarSlot /> : null}
       </Toolbar>
       {projectFilterOpen && projectFilter ? (

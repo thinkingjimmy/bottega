@@ -35,11 +35,7 @@ import {
 } from "../../../native/native-layout-metrics";
 // bottega: Threads and the project catalog share the workspace's primary pane.
 import { WorkspaceProjects } from "../../apps/WorkspaceProjects";
-import {
-  THREAD_HOME_ACTIONS_HEIGHT,
-  ThreadHomeActions,
-  ThreadWorkspaceBrand,
-} from "../../apps/workspace/ThreadHomeChrome";
+import { ThreadWorkspaceBrand } from "../../apps/workspace/ThreadHomeChrome";
 import { HomeRouteScreen } from "../../home/HomeRouteScreen";
 import { WorkspaceConnectionTitle } from "../../home/WorkspaceConnectionTitle";
 import { useAdaptiveWorkspaceLayout } from "../AdaptiveWorkspaceLayout";
@@ -65,7 +61,6 @@ import {
   useSystemWorkspaceTabBar,
 } from "./useSystemWorkspaceTabBar";
 import { openSettings } from "../../settings/settings-navigation";
-import { useWorkspaceConnectionState } from "../../../state/workspace";
 import { useSelectWorkspaceTab } from "./useSelectWorkspaceTab";
 
 const TAB_TITLES = WORKSPACE_TAB_LABELS;
@@ -132,7 +127,6 @@ function WorkspaceRootContent() {
   const systemTabBar = useSystemWorkspaceTabBar();
   const compactTabs = useCompactWorkspaceTabs();
   const selectTab = useSelectWorkspaceTab();
-  const { hasReadyEnvironment } = useWorkspaceConnectionState();
   const enabled = useEnabledNavigationTabs();
   const sidebarTabs = useSidebarWorkspaceTabs();
   const sidebarPicker = sidebarTabs === "picker" || (deviceType === "pad" && layout.usesSplitView);
@@ -162,19 +156,15 @@ function WorkspaceRootContent() {
       onOpenProjects={nativeThreadHome ? () => setCatalogOpen(true) : undefined}
     />
   );
-  // bottega: The shared actions belong to the list, including the native iPad and Duo columns.
-  const threadHomeActions = nativeThreadHome && tab.searchMode === "resting";
-  const bottom = Math.max(insets.bottom, keyboardHeight);
   const bottomClearance =
-    settingsOpen || threadHome
-      ? bottom + (threadHomeActions ? THREAD_HOME_ACTIONS_HEIGHT : 16)
-      : (layout.variant === "medium" && !workspaceUsesColumns(state.selectedTab)) ||
-          compactTabs ||
-          deviceType === "pad"
-        ? workspaceDockBottomClearance({ bottomInset: insets.bottom, keyboardHeight })
-        : isDuoDevice(deviceType)
-          ? Math.max(insets.bottom + (sidebarPicker ? 64 : 0), keyboardHeight) + 16
-          : bottom +
+    layout.variant === "medium" && !workspaceUsesColumns(state.selectedTab)
+      ? workspaceDockBottomClearance({ bottomInset: insets.bottom, keyboardHeight })
+      : isDuoDevice(deviceType)
+        ? // The column's safe area holds the Duo's search toolbar, but not the sidebar's own tab bar.
+          Math.max(insets.bottom + (sidebarPicker ? 64 : 0), keyboardHeight) + 16
+        : compactTabs || deviceType === "pad"
+          ? workspaceDockBottomClearance({ bottomInset: insets.bottom, keyboardHeight })
+          : Math.max(insets.bottom, keyboardHeight) +
             (systemTabBar || sidebarTabs || tab.searchMode !== "resting"
               ? sidebarPicker
                 ? 80
@@ -215,7 +205,7 @@ function WorkspaceRootContent() {
             ...(enabled.length === 0
               ? { headerSearchBarOptions: undefined, unstable_headerRightItems: () => [] }
               : {}),
-            // bottega: Settings has its own Back action while workspace navigation is hidden.
+            // bottega: Back returns to the section that opened Settings.
             unstable_headerLeftItems: () =>
               settingsOpen
                 ? [
@@ -235,9 +225,7 @@ function WorkspaceRootContent() {
                 : undefined,
           }}
         />
-        <SafeAreaInsetsContext
-          value={compactTabs && !settingsOpen ? { ...insets, bottom: 0 } : insets}
-        >
+        <SafeAreaInsetsContext value={compactTabs ? { ...insets, bottom: 0 } : insets}>
           {headerOnly ? null : settingsOpen ? (
             <WorkspaceSettingsList />
           ) : enabled.length === 0 ? (
@@ -273,15 +261,7 @@ function WorkspaceRootContent() {
             <WorkspaceExtraTab />
           )}
         </SafeAreaInsetsContext>
-        {!headerOnly && threadHomeActions ? (
-          <ThreadHomeActions
-            bottom={insets.bottom}
-            canCompose={hasReadyEnvironment}
-            onNewThread={startNewTask}
-            onSettings={() => selectTab("settings")}
-          />
-        ) : null}
-        {!settingsOpen && !threadHome && deviceType === "duo-unfolded" && sidebarPicker ? (
+        {deviceType === "duo-unfolded" && sidebarPicker ? (
           <WorkspaceTabDock placement="column" />
         ) : null}
         {(nativeThreadHome && !headerOnly) ||

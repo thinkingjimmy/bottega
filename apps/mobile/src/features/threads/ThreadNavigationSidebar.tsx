@@ -111,7 +111,6 @@ type SidebarListItem =
 interface ThreadNavigationSidebarProps {
   readonly width: number;
   readonly visible: boolean;
-  readonly showHomeActions: boolean;
   readonly selectedThreadKey: string | null;
   readonly onOpenSettings: () => void;
   readonly onStartNewTask: () => void;
@@ -694,9 +693,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
                 contentContainerStyle={[
                   styles.threadListContent,
                   {
-                    paddingBottom:
-                      Math.max(insets.bottom, 16) +
-                      (props.showHomeActions ? THREAD_HOME_ACTIONS_HEIGHT : 16),
+                    paddingBottom: Math.max(insets.bottom, 16) + 16,
                     paddingTop: 6,
                   },
                 ]}
@@ -711,14 +708,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
               />
             </GestureDetector>
           </SwipeableScrollGateProvider>
-          {props.showHomeActions ? (
-            <ThreadHomeActions
-              bottom={insets.bottom}
-              canCompose={catalogState.hasReadyEnvironment}
-              onNewThread={props.onStartNewTask}
-              onSettings={props.onOpenSettings}
-            />
-          ) : null}
           <ThreadUndoNotice visible={props.visible} onOpenThread={props.onOpenThread} />
         </View>
       </>

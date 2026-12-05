@@ -30,6 +30,8 @@ A client-only upstream commit whose product files are all in the workflows UI (`
 
 The iOS chat composer follows upstream for its layout, controls, and interactions in both new and existing conversations. Android uses Bottega’s composer.
 
+The iOS Home bar uses the upstream native Chats and Settings tabs and separate compose button. Pull requests and issues open from the workspace menu when enabled. Usage opens in Settings.
+
 When a pick conflicts next to code of a commit that is not picked, keep the change of the pick and leave that neighbouring code out. Record the part that was left out in [Parts left out](#parts-left-out).
 
 Bottega takes no code that reports data about its users to the maker of the product. A commit whose purpose is such a report is refused, also when it is a server feature. See [Features that are refused](#features-that-are-refused) and [docs/bottega/privacy.md](docs/bottega/privacy.md).
@@ -333,7 +335,7 @@ These commits are in Bottega, but one part of each is not, because that part bel
 | `43d9d67140`, `c39c21f870` | The two browser cases in `TypographySettings.browser.test.tsx` target the advanced `Prompt font family` text input instead of `Interface font family`, because Bottega uses a curated picker button for Interface and Code fonts. | Bottega's curated font picker |
 | `c959fac84c` | `thread-list-v2-row-appearance.ts` keeps Bottega's row padding and dividers. | Bottega's own design |
 | `85d855bd82` | Adapted into Bottega's 2-step Welcome wizard (`step="projects"`, `firstApp`) and rendered inside `SettingsPageContainer` as a settings card behind `!isHidden("history-import")` instead of an edge-to-edge top bar. | Bottega's own design |
-| `ef9b826f53` | The Compose button of the floating iPad tab dock, and the dock on Threads and Settings: Bottega's Threads page draws its own compose action and Settings shows only Back (`b57935e655`; the gate is restored in `7a0166cd56`). | Bottega's own design |
+| `ef9b826f53` | The iPad uses the upstream floating dock with the two tabs listed in [Rules](#rules). | Bottega's iOS Home navigation |
 | `9ab7da2a3e` | Upstream's `toggle` prop on the work-log row: Bottega's row already has a real disclosure button with the output outside it. Only the test is in. | Bottega's work-log row |
 | `26d81d88c1` | Timeline row actions stay put on hover, and notices expand only when cut off: Bottega's work-log row keeps the time at the end of the row and draws notices and the MCP sign-in with its own notice layout, so upstream's reorder has no anchor. | Bottega's work-log row |
 | `b312bc3c9b` | Minimap marks stay distinct in very long conversations: Bottega's minimap has one button per turn or day (`56a6830a90`), upstream's shared strips on one rail button have no anchor. | Bottega's minimap |

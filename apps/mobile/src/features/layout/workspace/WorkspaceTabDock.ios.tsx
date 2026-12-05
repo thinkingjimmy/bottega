@@ -1,13 +1,13 @@
-import { selectedNavigationTab, visibleNavigationTabs } from "./navigation-tab-order";
+// bottega: The dock shows Chats and Settings; the brand menu opens developer sections.
+import { useIosWorkspaceTabBar } from "../../apps/workspace/useIosWorkspaceTabBar";
 import { requireNativeView } from "expo";
 import { View, useWindowDimensions, type NativeSyntheticEvent, type ViewProps } from "react-native";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { nativeSidebarColumnWidth } from "../../../lib/layout";
 import { useDeviceType } from "../../../native/native-layout-metrics";
-import { useNavigationTabOrder, useHiddenNavigationTabs } from "./navigation-tabs";
-import { useWorkspaceTabs } from "./WorkspaceTabsContext";
 import { useSelectWorkspaceTab } from "./useSelectWorkspaceTab";
 import { useFloatingWorkspaceTabs } from "./useSystemWorkspaceTabBar";
+import { useWorkspaceCompose } from "./useWorkspaceCompose";
 import { useAdaptiveWorkspaceLayout } from "../adaptive-workspace-context";
 
 const NativeSidebarTabBar = requireNativeView<
@@ -28,17 +28,17 @@ const NativeSidebarTabBar = requireNativeView<
  * column; over a page the window hosts it at the column's width, so both draw the same bar.
  */
 export function WorkspaceTabDock(props: { readonly placement: "column" | "window" }) {
-  const workspace = useWorkspaceTabs()!;
+  const { primary, selected } = useIosWorkspaceTabBar();
   const { layout } = useAdaptiveWorkspaceLayout();
   const deviceType = useDeviceType();
   const { width: windowWidth } = useWindowDimensions();
-  const order = useNavigationTabOrder();
-  const hidden = useHiddenNavigationTabs();
-  const tabs = [...visibleNavigationTabs(order, hidden), "settings" as const];
+  const tabs = [...primary, "settings" as const];
   const selectTab = useSelectWorkspaceTab();
   const { colors, colorScheme } = useControlTheme();
-  // bottega: Threads draws its own compose action. Floating tabs only keep its room so they hold still.
+  const compose = useWorkspaceCompose();
+  // Floating tabs carry compose beside them, and keep its room when it's gone so the tabs hold still.
   const compact = useFloatingWorkspaceTabs();
+  const onCompose = compact ? compose : null;
   const width =
     props.placement === "column"
       ? undefined
@@ -63,17 +63,12 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
       <NativeSidebarTabBar
         key={tabBarKey}
         tabs={tabs}
-        selectedTab={selectedNavigationTab(
-          order,
-          workspace.state.selectedTab,
-          workspace.settingsOpen,
-          hidden,
-        )}
+        selectedTab={selected}
         selectedColor={colors["--color-primary"]}
         appearance={colorScheme}
-        showsCompose={false}
+        showsCompose={onCompose !== null}
         compact={compact}
-        onCompose={() => undefined}
+        onCompose={() => onCompose?.()}
         onSelectionChange={({ nativeEvent }) => {
           const tab = tabs.find((candidate) => candidate === nativeEvent.tab);
           if (tab) selectTab(tab);
@@ -84,7 +79,7 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
           bottom: 0,
           left: compact ? 8 : 0,
           maxWidth: layout.variant === "medium" ? 280 : undefined,
-          right: compact ? 76 : 0,
+          right: compact ? 12 + (onCompose ? 0 : 64) : 0,
           height: 128,
         }}
       />

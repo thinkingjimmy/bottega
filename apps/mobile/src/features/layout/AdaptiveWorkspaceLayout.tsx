@@ -139,7 +139,6 @@ import {
 } from "./workspace/workspace-tabs-state";
 import { workspaceRoutesOf } from "./workspace-overlay-routes";
 import { SettingsWorkspaceLayout } from "../settings/SettingsWorkspaceLayout";
-import { isSettingsRoute } from "../settings/settings-navigation";
 import { WorkspaceThreadSidebar } from "./workspace/WorkspaceThreadSidebar";
 import { MOBILE_SHAPE } from "../../lib/designTokens";
 
@@ -1063,13 +1062,7 @@ function AdaptiveWorkspaceLayoutContent(
                 )}
               >
                 {/* Without a sidebar route (iPadOS before 26) the columns draw the thread list. */}
-                {sidebar ?? (
-                  <WorkspaceThreadSidebar
-                    showHomeActions={
-                      Platform.OS === "ios" && !isSettingsRoute(props.workspaceRouteName ?? "")
-                    }
-                  />
-                )}
+                {sidebar ?? <WorkspaceThreadSidebar />}
               </RenderErrorBoundary>
             </PaneContext>
             {/* Keep the pill under the content throughout the sidebar's clipping animation. */}
