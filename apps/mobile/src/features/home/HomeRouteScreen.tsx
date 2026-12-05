@@ -21,7 +21,10 @@ import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-gro
 
 import { useProjects } from "../../state/entities";
 import { threadListEnvironmentsAtom } from "../../state/presentation";
-import { steadyNavigationThreadShellsAtom } from "../../state/threads";
+import {
+  steadyLiveNavigationThreadShellsAtom,
+  steadyNavigationThreadShellsAtom,
+} from "../../state/threads";
 import { useLaunchingThreads, usePendingNewTasks } from "../../state/use-pending-new-tasks";
 import { useWorkspaceState } from "../../state/workspace";
 import { useSavedRemoteConnections } from "../../state/use-remote-environment-registry";
@@ -75,8 +78,17 @@ export function HomeRouteScreen(props: {
   const projects = useProjects();
   // Stop rebuilding the streaming thread list while Thread covers Home.
   const visible = useHomeRouteVisible();
+  const threadsTab = useWorkspaceTabsSelector((state) => state.tabs.threads);
+  const [localSearchQuery, setLocalSearchQuery] = useState("");
+  const searchQuery =
+    Platform.OS === "android" ? primarySidebarSearchQuery : (threadsTab?.query ?? localSearchQuery);
   const threads = useLaunchingThreads(
-    useAtomValueWhileVisible(steadyNavigationThreadShellsAtom, visible),
+    useAtomValueWhileVisible(
+      searchQuery.trim().length > 0
+        ? steadyLiveNavigationThreadShellsAtom
+        : steadyNavigationThreadShellsAtom,
+      visible,
+    ),
   );
   const { environments: workspaceEnvironments, state: catalogState } = useWorkspaceState();
   const { machineByEnvironmentId } = useAtomValue(threadListEnvironmentsAtom);
@@ -84,10 +96,6 @@ export function HomeRouteScreen(props: {
   const navigation = useNavigation();
   const selectTab = useSelectWorkspaceTab();
   const workspace = useWorkspaceTabControls();
-  const threadsTab = useWorkspaceTabsSelector((state) => state.tabs.threads);
-  const [localSearchQuery, setLocalSearchQuery] = useState("");
-  const searchQuery =
-    Platform.OS === "android" ? primarySidebarSearchQuery : (threadsTab?.query ?? localSearchQuery);
   const setSearchQuery = (query: string) => {
     if (Platform.OS === "android") setPrimarySidebarSearchQuery(query);
     else if (workspace) workspace.dispatch({ type: "query", query, tab: "threads" });
