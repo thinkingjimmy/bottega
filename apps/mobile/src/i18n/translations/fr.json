@@ -6353,6 +6353,7 @@
   "801f4cb6cb615722": "Le contenu partagé n’a pas pu être restauré en toute sécurité.",
   "8026905e4e0749c4": "Donne à chaque nouveau fil un checkout distinct.",
   "80391d61ed9e0839": "Reprendre le fil",
+  "803b8be95bc84f86": ["Enregistré dans ", ["folder"]],
   "804788512db53b4b": ["Associer ", ["target"]],
   "8048ae6fddf973ba": "Impossible d’obtenir le jeton de session Bottega Connect.",
   "8049865375899930": "Ignore les sous-modules déclarés dans d’autres sous-modules.",
@@ -8798,6 +8799,7 @@
   "aa7a3de97e94ec43": [["organization"], " limite les fils au mode Accès complet."],
   "aa9a4fcd17ffd3c9": "Le nouveau fichier n’a pas de saut de ligne final.",
   "aa9d6b9fc5e5238a": "Tickets liés",
+  "aaa8d2ef5b9ce1ab": "Enregistrer la vidéo",
   "aab252b6f21fd9e3": "Modifier",
   "aabca63ff16b7016": [["count"], " en réserve · expire dans ", ["expires"]],
   "aad5a5d9845ece1b": ["Clore ", ["title"]],
@@ -8930,6 +8932,7 @@
       }
     ]
   ],
+  "adf5b34fa8c2558e": "Impossible d’enregistrer la vidéo",
   "adfbaeb670de7c00": "Les brouillons sont conservés dans cette session, mais n’ont pas pu être enregistrés sur cet appareil.",
   "ae0851d12d2bdf5d": "Les tickets des projets de vos environnements apparaissent ici.",
   "ae0871f26313fba4": "30 j",
@@ -9800,6 +9803,7 @@
   "bfb9a8421ee70d25": ["Choisir l’environnement, ", ["label"], ", connecté"],
   "bfe15d7f26aa7012": "Lister les branches de l’espace de travail",
   "bfea440b9c1f4c9d": "Enregistrer les modifications",
+  "bfea4e1c08096661": "Enregistrement de la vidéo…",
   "bff148052d4f9ff3": ["Sur ", ["label"], " via ", ["via"]],
   "bff221736dc3a885": "Choisir des fichiers",
   "bff2cac3aec08574": "Téléchargement…",

@@ -18,7 +18,6 @@ import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as ServerSettings from "../serverSettings.ts";
 
 import {
-  FEEDBACK_SUBJECT_MESSAGE,
   FeedbackInput,
   FeedbackOffError,
   resolveFeedbackSubject,
@@ -160,7 +159,6 @@ export const feedbackCommand = Command.make("feedback", {
         const resolved = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/u.test(subject.trim())
           ? subject.trim()
           : resolveFeedbackSubject(subject, []);
-        if (resolved === undefined) return yield* oneLine(FEEDBACK_SUBJECT_MESSAGE);
         const sensitive = [NodeOS.homedir(), NodeOS.userInfo().username, NodeOS.hostname()];
         const issue = feedbackIssue({
           kind,
@@ -174,14 +172,12 @@ export const feedbackCommand = Command.make("feedback", {
         yield* Console.log("Open this link, check the report, and submit the issue on GitHub:");
         yield* Console.log(issue.url);
       },
-      Effect.catchIf(
-        (error) => error._tag !== "FeedbackListError",
-        (error) =>
-          oneLine(
-            error._tag === "FeedbackOffError"
-              ? error.message
-              : `Could not prepare the report: ${firstLine(error)}`,
-          ),
+      Effect.catch((error) =>
+        oneLine(
+          error._tag === "FeedbackOffError"
+            ? error.message
+            : `Could not prepare the report: ${firstLine(error)}`,
+        ),
       ),
     ),
   ),

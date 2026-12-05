@@ -94,12 +94,26 @@ it.effect("prints the issue link of a report, and reads reports only while feedb
     expect(issue.searchParams.get("body")).toContain("The failure reason");
     expect(issue.searchParams.get("body")).not.toContain(NodeOS.homedir());
     expect(session).not.toHaveBeenCalled();
-    // A subject that names nothing of Bottega is refused, as the agent tool refuses it.
-    yield* expectOneLine(
-      ["--kind", "bug", "--subject", "my code", "--expected", "a", "--actual", "b"],
+    // A subject that names nothing of Bottega is filed under general instead of refused.
+    const beforeGeneral = (yield* TestConsole.logLines).length;
+    yield* Command.runWith(feedbackCommand, { version: "0.0.0" })([
+      "--kind",
+      "bug",
+      "--subject",
+      "my code",
+      "--expected",
+      "a",
+      "--actual",
+      "b",
+      "--base-dir",
       baseDir,
-      "Set subject to",
-    );
+    ]);
+    const generalLink = (yield* TestConsole.logLines)
+      .slice(beforeGeneral)
+      .map(String)
+      .find((line) => line.startsWith("https://github.com/"));
+    const generalIssue = new URL(generalLink ?? "");
+    expect(generalIssue.searchParams.get("title")).toBe("Agent feedback: general (bug)");
 
     // Off: one line, for a report and for the list.
     yield* setMode(baseDir, "off");

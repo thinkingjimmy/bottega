@@ -22,6 +22,7 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { RpcClient, RpcSerialization } from "effect/rpc";
 import { Socket } from "effect/socket";
@@ -92,8 +93,8 @@ const uuid = SecureRandom.SecureRandom.pipe(
 );
 
 /** State for the server on `home`, made through the app's own CLI and API: real events, not inserted rows. */
-export function makeState(home: string, env: NodeJS.ProcessEnv = {}) {
-  const cli = Effect.fn("scenario.cli")(function* (
+const makeCli = (home: string, env: NodeJS.ProcessEnv = {}) =>
+  Effect.fn("scenario.cli")(function* (
     args: ReadonlyArray<string>,
     allowExit: ReadonlyArray<number> = [0],
   ) {
@@ -108,6 +109,9 @@ export function makeState(home: string, env: NodeJS.ProcessEnv = {}) {
       },
     );
   });
+
+export function makeState(home: string, env: NodeJS.ProcessEnv = {}) {
+  const cli = makeCli(home, env);
 
   // The server writes its origin beside its database once it listens. It also prints its pairing
   // token, which can come first, so a missing file is read again.
@@ -200,7 +204,31 @@ export function makeState(home: string, env: NodeJS.ProcessEnv = {}) {
     const turn = (args: ReadonlyArray<string>) =>
       cli(["thread", ...args, "--wait", "--json"], [0, 2]);
     const [first = "Start", ...rest] = input.messages;
-    const replay = ["--provider", "devReplay", "--model", input.model ?? "multi-turn"];
+    const model = input.model ?? "multi-turn";
+    // The replay provider is an ACP agent: its recorded models are advertised when its
+    // handshake finishes, not when the server starts. A thread started in that window fails
+    // with "not advertised", so wait until the recording this turn needs is advertised.
+    const { origin } = yield* runtimeState;
+    yield* Effect.gen(function* () {
+      const client = yield* rpcClient(home, origin);
+      yield* client.subscribeServerConfig({}).pipe(
+        Stream.filter((event) => {
+          const providers =
+            event.type === "snapshot"
+              ? event.config.providers
+              : event.type === "providerStatuses"
+                ? event.payload.providers
+                : [];
+          return providers.some(
+            (provider) =>
+              provider.instanceId === "devReplay" &&
+              provider.models?.some((advertised) => advertised.slug === model),
+          );
+        }),
+        Stream.runHead,
+      );
+    }).pipe(Effect.scoped);
+    const replay = ["--provider", "devReplay", "--model", model];
     const started = yield* turn(["start", input.project, first, "--title", input.title, ...replay]);
     const { threadId } = yield* decodeLaunched(started.stdout);
     for (const message of rest) yield* turn(["send", threadId, message]);
@@ -252,7 +280,7 @@ export const environmentId = (baseUrl: string) =>
 
 /** The typed RPC client of the server on `home` at `origin`, signed in through its own CLI. */
 export const rpcClient = Effect.fn("scenario.rpcClient")(function* (home: string, origin: string) {
-  const issued = yield* makeState(home).cli(["auth", "session", "issue", "--token-only"]);
+  const issued = yield* makeCli(home)(["auth", "session", "issue", "--token-only"]);
   const { ticket } = yield* HttpClient.execute(
     HttpClientRequest.post(`${origin}/api/auth/websocket-ticket`).pipe(
       HttpClientRequest.bearerToken(issued.stdout.trim()),

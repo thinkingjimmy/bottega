@@ -1138,6 +1138,8 @@ const HOST_MCP_TITLE_CALL = new RegExp(
   "i",
 );
 
+const T3_MCP_COMMAND_CALL = /^\s*(?<program>mcp__[A-Za-z0-9_.-]+)(?<args>(?:\s[\s\S]*)?)$/;
+
 const HOST_MCP_TITLE_SUFFIX_CALL = new RegExp(
   String.raw`^(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*?)(?: \(${HOST_MCP_NAMESPACE} MCP Server\)(?::|$)|[-_.]${HOST_MCP_NAMESPACE}$)`,
   "i",
@@ -1283,6 +1285,15 @@ export function extractMcpToolCallIdentity(
         tool: deviceTool,
         ...(input === undefined ? {} : { input }),
       };
+    }
+  }
+  // Agents may expose MCP tools as shell commands named after the tool (`mcp__t3_code_<tool> args`);
+  // checked before titles so a `__` inside an argument cannot pass for a foreign server name.
+  const commandCall = T3_MCP_COMMAND_CALL.exec(toolCall.command ?? "")?.groups;
+  if (commandCall?.program !== undefined && !/^\s*(?:--help|-h)\s*$/.test(commandCall.args ?? "")) {
+    const commandTool = HOST_MCP_TITLE_CALL.exec(commandCall.program)?.groups?.tool;
+    if (commandTool !== undefined && T3_MCP_TOOL_NAMES.has(commandTool)) {
+      return { server: BOTTEGA_MCP_SERVER_NAME, tool: commandTool };
     }
   }
   const candidates = [
@@ -1661,7 +1672,8 @@ export function parseSessionUpdateEvent(params: EffectAcpSchema.SessionNotificat
       break;
     }
     case "current_mode_update": {
-      modeId = upd.currentModeId.trim();
+      // An empty ID is a mode an agent can advertise; a whitespace-only ID is not.
+      modeId = upd.currentModeId === "" ? "" : upd.currentModeId.trim() || undefined;
       if (modeId) {
         events.push({
           _tag: "ModeChanged",

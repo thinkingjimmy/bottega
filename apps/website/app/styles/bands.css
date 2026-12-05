@@ -537,6 +537,21 @@
   font-weight: 600;
 }
 
+/* 配图跟着它注解的那条走：最多 720 宽，再宽就压过正文栏了。圆角和细线框
+   沿用手法截图的边框 token，只是去掉投影——条目里一行一图，投影太重。 */
+.entry-figure {
+  margin: 12px 0 2px;
+  max-width: 720px;
+}
+.entry-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+
 /* 两栏只在图那一栏（540px）旁边还剩得下一栏文字时才成立。1300 是从标题
    倒推的：内容宽 ≈ 0.87vw − 16，减去 540 + 90 之后要给 56px/16ch 的标题
    留下约 520px，解出 vw ≥ 1340；取 1300 收在这一档上。

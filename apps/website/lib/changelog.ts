@@ -9,12 +9,35 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Locale } from "./i18n/locale";
 
+export type EntryImage = {
+  src: string;
+  alt: string;
+  width?: number;
+  height?: number;
+};
+
+export type EntryItem = {
+  text: string;
+  images: EntryImage[];
+};
+
 export type Entry = {
   date: string;
   title: string;
-  items: string[];
+  items: EntryItem[];
   paragraphs: string[];
 };
+
+/** A PNG keeps its pixel size big-endian at bytes 16-24; no dependency needed for that. */
+function pngSize(path: string): { width: number; height: number } | null {
+  try {
+    const bytes = readFileSync(path);
+    if (bytes.length < 24 || bytes.readUInt32BE(0) !== 0x89504e47) return null;
+    return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+  } catch {
+    return null;
+  }
+}
 
 /** Keeps milestone lists unchanged and collects plain release context without a Markdown dependency. */
 export function readEntries(locale: Locale): Entry[] {
@@ -60,8 +83,21 @@ export function readEntries(locale: Locale): Entry[] {
     const item = line.match(/^[-*]\s+(.+)$/);
     if (item) {
       flushParagraph();
-      if (current) current.items.push(item[1].trim());
-    } else if (!line.trim()) flushParagraph();
+      if (current) current.items.push({ text: item[1].trim(), images: [] });
+      continue;
+    }
+    const image = line.match(/^\s*!\[([^\]]*)\]\((\/changelog\/[^)\s]+)\)\s*$/);
+    if (image && current && current.items.length > 0) {
+      flushParagraph();
+      const size = pngSize(join(process.cwd(), "public", image[2]));
+      current.items[current.items.length - 1].images.push({
+        src: image[2],
+        alt: image[1],
+        ...(size ?? {}),
+      });
+      continue;
+    }
+    if (!line.trim()) flushParagraph();
     else if (current) paragraph.push(line.trim());
   }
   flushParagraph();

@@ -7,20 +7,14 @@ import { isEntrypoint } from "./entrypoint.ts";
 // bottega: CLI archives use their embedded runtime for Open Artifact workers.
 import { runPackagedArtifactWorker } from "./openArtifact/Runtime.ts";
 
-// bottega: The CLI and artifact worker both need Node's filesystem module loader in SEA.
-function loadExecutableModule<T>(source: Uint8Array | string): T {
-  // Keep the executable's module URL so the CLI finds the web client and native packages beside it.
+// bottega: The artifact worker needs Node's filesystem module loader in SEA.
+function loadExecutableModule<T>(source: string): T {
   const require = NodeModule.createRequire(import.meta.url);
-  // require() resolves links in the executable path, such as a Windows junction.
   const cliUrl = NodeURL.pathToFileURL(require.resolve(process.execPath)).href;
   const hook = NodeModule.registerHooks({
     load(url, context, next) {
       if (url !== cliUrl) return next(url, context);
-      return {
-        format: "module",
-        source,
-        shortCircuit: true,
-      };
+      return { format: "module", source, shortCircuit: true };
     },
   });
   try {
@@ -33,7 +27,37 @@ function loadExecutableModule<T>(source: Uint8Array | string): T {
 // Loads the CLI outside the launcher's module graph. Packaged builds embed it as a raw asset.
 async function loadCliMain(): Promise<typeof import("./binMain.ts")> {
   if (!NodeSea.isSea()) return import("./binMain.ts");
-  return loadExecutableModule(new Uint8Array(NodeSea.getRawAsset("binMain.mjs")));
+  // Keep the executable's module URL so the CLI finds the web client and native packages beside it.
+  const require = NodeModule.createRequire(import.meta.url);
+  // require() resolves links in the executable path, such as a Windows junction.
+  const cliUrl = NodeURL.pathToFileURL(require.resolve(process.execPath)).href;
+  // The CLI's chunks are assets that appear to sit beside the executable. The hooks stay
+  // registered because the CLI imports most of its chunks lazily.
+  const assets = new Map([[cliUrl, "binMain.mjs"]]);
+  for (const key of NodeSea.getAssetKeys()) {
+    if (key !== "binMain.mjs") assets.set(new URL(key, cliUrl).href, key);
+  }
+  NodeModule.registerHooks({
+    resolve(specifier, context, next) {
+      const { parentURL } = context;
+      const url =
+        parentURL !== undefined && assets.has(parentURL) && specifier.startsWith("./")
+          ? new URL(specifier, parentURL).href
+          : undefined;
+      if (url === undefined || !assets.has(url)) return next(specifier, context);
+      return { url, format: "module", shortCircuit: true };
+    },
+    load(url, context, next) {
+      const asset = assets.get(url);
+      if (asset === undefined) return next(url, context);
+      return {
+        format: "module",
+        source: new Uint8Array(NodeSea.getRawAsset(asset)),
+        shortCircuit: true,
+      };
+    },
+  });
+  return require(process.execPath) as typeof import("./binMain.ts");
 }
 
 // bottega: The shipped daemon uses top-level await and needs an ESM import from disk.

@@ -18,13 +18,13 @@ const INERT = [
   /^LICENSE$/,
 ];
 
-// CI skips test suites only for documentation paths; skills, evals, and the website run the full suite.
+// CI skips test suites only for documentation paths; skills and evals run the full suite.
+// The website is a leaf package: its changes run its own job, not the product suites.
 const CI_DOCS_ONLY = [/^docs\//, /^[^/]+\.md$/, /^\.agents\//];
 const CI_FULL_SUITE = [
   /^apps\/server\/skills\//,
   /^skills\//,
   /^evals\//,
-  /^apps\/website\//,
   /^scripts\/(ci-linux-deps\.sh|lib\/ci-changes\.cjs)$/,
 ];
 
@@ -311,6 +311,7 @@ function decideCi(files, packages, full) {
       test_packages: testPackages,
       test_server: testServer,
       acceptance,
+      test_website: has("bottega-website"),
     },
   };
 }

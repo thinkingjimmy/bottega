@@ -206,9 +206,6 @@ export const T3_CLI_COMMANDS: ReadonlyArray<string> = [
 export type FeedbackInput = typeof FeedbackInput.Type;
 export type FeedbackReport = typeof FeedbackReport.Type;
 
-export const FEEDBACK_SUBJECT_MESSAGE =
-  "Set subject to the exact Bottega tool name, the bottega command, or `general`.";
-
 // The shared resolver knows the presented tools; the prefix covers the rest, such as these.
 // Codex also registers `t3-code-direct` for Bottega tools it keeps out of Code Mode.
 // bottega: The MCP server is `bottega` here. `t3-code` stays for the names inherited code writes.
@@ -226,11 +223,15 @@ export const resolveT3ToolName = (name: string, toolNames: ReadonlyArray<string>
     .toSorted((a, b) => b.length - a.length)[0];
 };
 
-/** The stored subject, or undefined when the value names no Bottega tool, `bottega` command, or `general`. */
+/**
+ * The stored subject: a Bottega tool, a `bottega` command, or `general` for anything else. An agent
+ * names what it had trouble with, such as a bundled CLI; refusing that loses the report, and
+ * storing it would send its free text.
+ */
 export const resolveFeedbackSubject = (value: string, toolNames: ReadonlyArray<string>) => {
   const subject = value.trim();
   // bottega: The command is `bottega`. The list keeps upstream's `t3` paths, so its changes apply.
   const listed = /^bottega(?= |$)/u.test(subject) ? `t3${subject.slice("bottega".length)}` : "";
-  if (subject === "general" || T3_CLI_COMMANDS.includes(listed)) return subject;
-  return resolveT3ToolName(subject, toolNames);
+  if (T3_CLI_COMMANDS.includes(listed)) return subject;
+  return resolveT3ToolName(subject, toolNames) ?? "general";
 };

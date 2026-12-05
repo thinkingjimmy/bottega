@@ -11,7 +11,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "check": "pnpm build",
     "capture:foldable": "node components/home/stories/foldable/capture-textures.mjs",
-    "test:i18n": "node --experimental-strip-types --test lib/i18n/*.test.mjs",
+    "test:i18n": "node --experimental-strip-types --test lib/i18n/*.test.mjs lib/changelog.test.mjs",
     "audit:i18n": "node --experimental-strip-types scripts/audit-static-i18n.mjs",
     "audit:seo": "node --experimental-strip-types scripts/audit-static-seo.mjs"
   },

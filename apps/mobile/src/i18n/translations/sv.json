@@ -6273,6 +6273,7 @@
   "801f4cb6cb615722": "Det delade innehållet kunde inte återställas säkert.",
   "8026905e4e0749c4": "Ge varje ny tråd en egen utcheckning.",
   "80391d61ed9e0839": "Återuppta tråd",
+  "803b8be95bc84f86": ["Sparad i ", ["folder"]],
   "804788512db53b4b": ["Länka ", ["target"]],
   "8048ae6fddf973ba": "Kunde inte hämta sessionstoken för Bottega Connect.",
   "8049865375899930": "Hoppa över submoduler som deklareras i andra submoduler.",
@@ -8696,6 +8697,7 @@
   "aa7a3de97e94ec43": [["organization"], " begränsar trådar till Full åtkomst."],
   "aa9a4fcd17ffd3c9": "Den nya filen saknar radbrytning i slutet av filen.",
   "aa9d6b9fc5e5238a": "Länkade ärenden",
+  "aaa8d2ef5b9ce1ab": "Spara video",
   "aab252b6f21fd9e3": "Redigera",
   "aabca63ff16b7016": [["count"], " sparade · går ut om ", ["expires"]],
   "aad5a5d9845ece1b": ["Markera ", ["title"], " som klar"],
@@ -8828,6 +8830,7 @@
       }
     ]
   ],
+  "adf5b34fa8c2558e": "Kunde inte spara videon",
   "adfbaeb670de7c00": "Utkasten behålls i den här sessionen men kunde inte sparas på den här enheten.",
   "ae0851d12d2bdf5d": "Ärenden från dina miljöers projekt visas här.",
   "ae0871f26313fba4": "30 d",
@@ -9693,6 +9696,7 @@
   "bfb9a8421ee70d25": ["Välj miljö, ", ["label"], ", ansluten"],
   "bfe15d7f26aa7012": "Lista arbetsytans grenar",
   "bfea440b9c1f4c9d": "Spara ändringar",
+  "bfea4e1c08096661": "Sparar videon…",
   "bff148052d4f9ff3": ["På ", ["label"], " via ", ["via"]],
   "bff221736dc3a885": "Välj filer",
   "bff2cac3aec08574": "Laddar ned…",

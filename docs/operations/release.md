@@ -66,10 +66,14 @@ Packaged CLI install (macOS archive or npm tarball):
 
 ## Steps
 
+A candidate builds once and is published as it is; nothing is built twice.
+
 1. Check that `main` is where the release should be.
-2. `git tag vX.Y.Z <commit> && git push origin vX.Y.Z`.
-3. Watch the run of `build-desktop.yml` for the tag.
-4. If a platform fails, no release is published. Fix the cause and push a new tag. A tag is never moved.
+2. Run `build-desktop.yml` by hand on `main` with `version` set to `X.Y.Z` and `sign_macos` on. The run builds the same installers, update manifests, and version stamping that the tag `vX.Y.Z` on that commit would build.
+3. When the run ends green, run `build-desktop.yml` again with `promote_run_id` set to the candidate's run id. With `promote_dry_run` on it verifies the candidate and reports only. With `promote_dry_run` off it verifies the candidate again, creates the tag `vX.Y.Z` at the candidate's commit, and publishes the GitHub Release from the candidate's artifacts. It refuses a candidate whose macOS build was not signed. The tag the workflow makes does not start a second build: GitHub never starts workflows for refs the workflow token creates.
+4. If a platform fails, no release is published. Fix the cause and start a new candidate. A tag is never moved.
+
+The tag-push path stays as the fallback: `git tag vX.Y.Z <commit> && git push origin vX.Y.Z` builds and publishes in one run, exactly as before.
 
 ## After the release
 

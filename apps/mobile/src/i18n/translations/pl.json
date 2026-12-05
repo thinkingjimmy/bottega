@@ -6733,6 +6733,7 @@
   "801f4cb6cb615722": "Nie udało się bezpiecznie przywrócić udostępnionej treści.",
   "8026905e4e0749c4": "Daj każdemu nowemu wątkowi osobny checkout.",
   "80391d61ed9e0839": "Wznów wątek",
+  "803b8be95bc84f86": ["Zapisano w ", ["folder"]],
   "804788512db53b4b": ["Podłącz ", ["target"]],
   "8048ae6fddf973ba": "Nie udało się uzyskać tokena sesji Bottega Connect.",
   "8049865375899930": "Pomiń podmoduły zadeklarowane wewnątrz innych podmodułów.",
@@ -9418,6 +9419,7 @@
   "aa7a3de97e94ec43": [["organization"], " ogranicza wątki do trybu Pełny dostęp."],
   "aa9a4fcd17ffd3c9": "Nowy plik nie ma znaku nowej linii na końcu pliku.",
   "aa9d6b9fc5e5238a": "Powiązane zgłoszenia",
+  "aaa8d2ef5b9ce1ab": "Zapisz film",
   "aab252b6f21fd9e3": "Edytuj",
   "aabca63ff16b7016": ["odłożono ", ["count"], " · wygasa za ", ["expires"]],
   "aad5a5d9845ece1b": ["Dokończ ", ["title"]],
@@ -9575,6 +9577,7 @@
       }
     ]
   ],
+  "adf5b34fa8c2558e": "Nie udało się zapisać filmu",
   "adfbaeb670de7c00": "Szkice są zachowywane w tej sesji, ale nie udało się zapisać ich na tym urządzeniu.",
   "ae0851d12d2bdf5d": "Zgłoszenia z projektów Twoich środowisk pojawiają się tutaj.",
   "ae0871f26313fba4": "30d",
@@ -10493,6 +10496,7 @@
   "bfb9a8421ee70d25": ["Wybierz środowisko, ", ["label"], ", Połączono"],
   "bfe15d7f26aa7012": "Wyświetl listę gałęzi obszaru roboczego",
   "bfea440b9c1f4c9d": "Zapisz zmiany",
+  "bfea4e1c08096661": "Zapisywanie filmu…",
   "bff148052d4f9ff3": ["Na ", ["label"], " przez ", ["via"]],
   "bff221736dc3a885": "Wybierz pliki",
   "bff2cac3aec08574": "Pobieranie…",

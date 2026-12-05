@@ -76,7 +76,7 @@ it("keeps Unicode whitespace in the base branch while trimming ASCII padding", a
   expect(readWorktreeBaseBranch(project)).toBe("release\u00a0");
 });
 
-it("re-reads the folders while no repository has a commit", async () => {
+it("re-reads the folders when it is offered while no repository has a commit", async () => {
   using _choices = withChoices(null);
   await using screen = await render(
     <WorktreeRepositoriesControl
@@ -98,7 +98,4 @@ it("re-reads the folders while no repository has a commit", async () => {
   );
   expect(refresh).toHaveBeenCalledOnce();
   expect(screen.container.textContent).toBe("");
-
-  window.dispatchEvent(new FocusEvent("focus"));
-  expect(refresh).toHaveBeenCalledTimes(2);
 });

@@ -78,7 +78,10 @@ async function selectProviderModel(page: Page, agent: AcpAgent) {
     .locator(`[data-model-picker-sidebar] [aria-label="${agent.displayName}"]`)
     .first()
     .click();
-  const options = page.getByRole("listbox").getByRole("option");
+  const options = page
+    .getByRole("listbox")
+    .getByRole("option")
+    .filter({ hasText: agent.displayName });
   if (agent.model) {
     await search.fill(agent.model);
     try {
@@ -181,15 +184,16 @@ NodeTest.test("Bottega real ACP agents", async () => {
         viewport: { width: 1440, height: 900 },
       });
       page.on("pageerror", (error) => console.error(error.message));
-      await openWorkspace(page, pairing);
-
       const cli = (...args: string[]) =>
         exec(
           process.execPath,
           [NodePath.join(root, "apps/server/src/bin.ts"), ...args, "--base-dir", home],
           { cwd: root },
         );
+      // With a project registered the current onboarding opens the workspace directly;
+      // without one it shows first-run setup, which has no Start button to skip it with.
       await cli("project", "add", project);
+      await openWorkspace(page, pairing);
 
       for (const agent of AGENTS) {
         const result: (typeof results)[number] = {
