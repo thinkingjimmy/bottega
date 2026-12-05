@@ -39,6 +39,8 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
   const insets = useSafeAreaInsets();
   const [row, setRow] = useState<TabRowLayout>();
   const tabs = [...primary, "settings" as const];
+  // bottega: Allow both tabs their full native spacing, including UIKit's side insets.
+  const compactTabWidth = tabs.length === 1 ? 80 : 232;
   const selectTab = useSelectWorkspaceTab();
   const { colorScheme } = useControlTheme();
   const compose = useWorkspaceCompose();
@@ -65,6 +67,7 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
           flexDirection: "row",
           alignItems: "flex-end",
           justifyContent: "space-between",
+          columnGap: 12,
           paddingLeft: insets.left,
           paddingRight: insets.right,
         }),
@@ -84,7 +87,7 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
         }}
         style={
           compact
-            ? { width: 16 + 64 * tabs.length, height: 128, marginStart: 8, flexShrink: 1 }
+            ? { width: compactTabWidth, height: 128, marginStart: 8, flexShrink: 1 }
             : {
                 width: "100%",
                 height: 128,

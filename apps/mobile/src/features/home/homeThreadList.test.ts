@@ -7,7 +7,21 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { buildHomeProjectScopes, findHomeProjectScope } from "./homeThreadList";
 import { makeThreadShellFixture } from "../../test-fixtures";
+// bottega: The home list and sidebar share the same computer subtitle.
+import { threadRowEnvironmentLabel } from "../apps/workspace/threadRowEnvironmentLabel";
 import { buildThreadListV2Items } from "../threads/threadListV2";
+
+it("identifies a thread's computer on iOS even with a single saved environment", () => {
+  const laptop = EnvironmentId.make("laptop");
+  const desktop = EnvironmentId.make("desktop");
+  const connections = { [laptop]: { environmentLabel: "Laptop" } };
+  expect(threadRowEnvironmentLabel("ios", connections, laptop)).toBe("Laptop");
+  expect(threadRowEnvironmentLabel("ios", connections, desktop)).toBeNull();
+  expect(threadRowEnvironmentLabel("android", connections, laptop)).toBeNull();
+  const both = { ...connections, [desktop]: { environmentLabel: "Desktop" } };
+  expect(threadRowEnvironmentLabel("ios", both, desktop)).toBe("Desktop");
+  expect(threadRowEnvironmentLabel("android", both, desktop)).toBe("Desktop");
+});
 
 function makeProject(
   input: Partial<EnvironmentProject> & Pick<EnvironmentProject, "environmentId" | "id" | "title">,

@@ -112,6 +112,8 @@ import {
 } from "../layout/workspace/WorkspaceTabsContext";
 import { ThreadEnvironmentFilters } from "./ThreadListFilters";
 import { deriveHomeEmptyState } from "./home-empty-state";
+// bottega: Identify each conversation's computer even in a single-environment iOS workspace.
+import { threadRowEnvironmentLabel } from "../apps/workspace/threadRowEnvironmentLabel";
 
 interface HomeScreenProps {
   /** Whether this list is the one on screen; see `useHomeRouteVisible`. */
@@ -486,12 +488,11 @@ export function HomeScreen(props: HomeScreenProps) {
                 selectedThreadKey)
           }
           project={projectByKey.get(pendingScopeKey) ?? null}
-          environmentLabel={
-            Object.keys(props.savedConnectionsById).length > 1
-              ? (props.savedConnectionsById[item.pendingTask.environmentId]?.environmentLabel ??
-                null)
-              : null
-          }
+          environmentLabel={threadRowEnvironmentLabel(
+            Platform.OS,
+            props.savedConnectionsById,
+            item.pendingTask.environmentId,
+          )}
           environmentMachine={machineByEnvironmentId.get(item.pendingTask.environmentId)}
           showPendingDivider={item.showPendingDivider}
           showTrailingDivider={item.showTrailingDivider}
@@ -562,11 +563,11 @@ export function HomeScreen(props: HomeScreenProps) {
         project={projectByKey.get(scopedProjectKey(thread.environmentId, thread.projectId)) ?? null}
         providerInstance={resolveProviderInstance(thread)}
         providers={providersByEnvironmentId.get(thread.environmentId)}
-        environmentLabel={
-          Object.keys(props.savedConnectionsById).length > 1
-            ? (props.savedConnectionsById[thread.environmentId]?.environmentLabel ?? null)
-            : null
-        }
+        environmentLabel={threadRowEnvironmentLabel(
+          Platform.OS,
+          props.savedConnectionsById,
+          thread.environmentId,
+        )}
         environmentMachine={machineByEnvironmentId.get(thread.environmentId)}
         searchMatch={
           // Only rows listed for their messages show one and open at it.
