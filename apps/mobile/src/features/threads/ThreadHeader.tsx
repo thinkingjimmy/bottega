@@ -8,6 +8,8 @@
 import { useGT } from "gt-react-native";
 import { useAtomValue } from "@effect/atom-react";
 import { AuthOrchestrationOperateScope, EnvironmentId } from "@t3tools/contracts";
+// bottega: The iOS thread toolbar omits the desktop editor shortcut.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
 import { use, useCallback, useRef, useState, type ReactNode, type Ref } from "react";
@@ -175,7 +177,10 @@ export function ThreadHeader(props: ThreadHeaderProps) {
         }
       : actions[0];
   const openInDevinAction: AppBarAction | undefined =
-    props.cwd && serverConfig?.availableEditors.includes("devin")
+    // bottega: Keep the iOS toolbar focused on the current conversation.
+    !isHidden("ios-thread-open-in-devin") &&
+    props.cwd &&
+    serverConfig?.availableEditors.includes("devin")
       ? {
           accessibilityLabel: gt`Open in ${{ editor: "Devin" }}`,
           icon: "desktopcomputer",

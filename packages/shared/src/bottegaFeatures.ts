@@ -20,6 +20,7 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   "account-link",
   "guest-links",
   "mobile-store-links",
+  "ios-thread-open-in-devin",
   "terminal-drawer-toggle",
   // Bottega ships one theme; only its light and dark appearance can change.
   "custom-themes",
