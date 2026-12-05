@@ -1,12 +1,17 @@
 // bottega: The dock shows Chats and Settings; the brand menu opens developer sections.
 import { useIosWorkspaceTabBar } from "../../apps/workspace/useIosWorkspaceTabBar";
 import { requireNativeView } from "expo";
-import { View, useWindowDimensions, type NativeSyntheticEvent, type ViewProps } from "react-native";
+import {
+  View,
+  useWindowDimensions,
+  type ColorValue,
+  type NativeSyntheticEvent,
+  type ViewProps,
+} from "react-native";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { nativeSidebarColumnWidth } from "../../../lib/layout";
-import { useDeviceType } from "../../../native/native-layout-metrics";
 import { useSelectWorkspaceTab } from "./useSelectWorkspaceTab";
-import { useFloatingWorkspaceTabs } from "./useSystemWorkspaceTabBar";
+import { useCompactWorkspaceDock } from "./useSystemWorkspaceTabBar";
 import { useWorkspaceCompose } from "./useWorkspaceCompose";
 import { useAdaptiveWorkspaceLayout } from "../adaptive-workspace-context";
 
@@ -14,7 +19,7 @@ const NativeSidebarTabBar = requireNativeView<
   ViewProps & {
     tabs: readonly string[];
     selectedTab: string;
-    selectedColor: string;
+    selectedColor: ColorValue;
     appearance: string;
     showsCompose: boolean;
     compact?: boolean;
@@ -28,25 +33,22 @@ const NativeSidebarTabBar = requireNativeView<
  * column; over a page the window hosts it at the column's width, so both draw the same bar.
  */
 export function WorkspaceTabDock(props: { readonly placement: "column" | "window" }) {
-  const { primary, selected } = useIosWorkspaceTabBar();
+  const { primary, selected, selectedColor } = useIosWorkspaceTabBar();
   const { layout } = useAdaptiveWorkspaceLayout();
-  const deviceType = useDeviceType();
   const { width: windowWidth } = useWindowDimensions();
   const tabs = [...primary, "settings" as const];
   const selectTab = useSelectWorkspaceTab();
-  const { colors, colorScheme } = useControlTheme();
+  const { colorScheme } = useControlTheme();
   const compose = useWorkspaceCompose();
-  // Floating tabs carry compose beside them, and keep its room when it's gone so the tabs hold still.
-  const compact = useFloatingWorkspaceTabs();
+  // bottega: The compact dock spans its pane so New chat can sit at the opposite edge.
+  const compact = useCompactWorkspaceDock();
   const onCompose = compact ? compose : null;
   const width =
     props.placement === "column"
       ? undefined
-      : deviceType === "pad" && compact
-        ? Math.min(280, windowWidth)
-        : layout.usesSplitView
-          ? nativeSidebarColumnWidth(layout)
-          : windowWidth;
+      : layout.usesSplitView
+        ? nativeSidebarColumnWidth(layout)
+        : windowWidth;
   // UIKit loses accessible names when updating nil-titled items in place.
   const tabBarKey = tabs.join(":");
   return (
@@ -64,7 +66,7 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
         key={tabBarKey}
         tabs={tabs}
         selectedTab={selected}
-        selectedColor={colors["--color-primary"]}
+        selectedColor={selectedColor}
         appearance={colorScheme}
         showsCompose={onCompose !== null}
         compact={compact}
@@ -77,9 +79,9 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
         style={{
           position: "absolute",
           bottom: 0,
-          left: compact ? 8 : 0,
-          maxWidth: layout.variant === "medium" ? 280 : undefined,
-          right: compact ? 12 + (onCompose ? 0 : 64) : 0,
+          start: compact ? 8 : 0,
+          maxWidth: !compact && layout.variant === "medium" ? 280 : undefined,
+          end: compact ? 12 : 0,
           height: 128,
         }}
       />

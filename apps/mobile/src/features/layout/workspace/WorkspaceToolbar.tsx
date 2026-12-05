@@ -28,7 +28,7 @@ import { useHardwareKeyboardCommand } from "../../keyboard/hardwareKeyboardComma
 import { useAdaptiveWorkspaceLayout, useWorkspacePaneState } from "../AdaptiveWorkspaceLayout";
 import { useWorkspaceTabs } from "./WorkspaceTabsContext";
 import { shouldRestoreNativeSearch } from "./workspace-tabs-state";
-import { useFloatingWorkspaceTabs, useSidebarWorkspaceTabs } from "./useSystemWorkspaceTabBar";
+import { useCompactWorkspaceDock, useSidebarWorkspaceTabs } from "./useSystemWorkspaceTabBar";
 import { WorkspaceTabToolbarButtons } from "./WorkspaceSectionToolbar";
 import { useWorkspaceCompose } from "./useWorkspaceCompose";
 import { workspaceListFilterIcon } from "./WorkspaceListHeader.types";
@@ -52,7 +52,7 @@ export function WorkspaceToolbar(props: {
   const duoSearch = NATIVE_LIQUID_GLASS_SUPPORTED && isDuoDevice(deviceType);
   const bottomSearch = duoSearch && sidebarTabs !== "picker";
   const foldedSearch = deviceType === "duo-folded";
-  const floatingTabs = useFloatingWorkspaceTabs();
+  const compactDock = useCompactWorkspaceDock();
   const compose = useWorkspaceCompose();
   const activeNewTask = useActiveNewTask();
   const nativeToolbarCompose = foldedSearch && compose !== null && activeNewTask === null;
@@ -206,45 +206,38 @@ export function WorkspaceToolbar(props: {
         }}
       />
       {/* UIKit lays trailing items out from the edge inward. */}
-      {workspace.settingsOpen ? (
-        <Toolbar placement="right">
-          {searchButton}
-          {createNativeHeaderMenu(settingsMenu)}
-        </Toolbar>
-      ) : (
-        <Toolbar placement="right">
-          {searchButton}
-          {nativeToolbarCompose ? <Toolbar.Spacer width={8} /> : null}
-          {nativeToolbarCompose ? (
-            <Toolbar.Button
-              identifier="workspace-compose"
-              accessibilityLabel={gt`New chat`}
-              icon="square.and.pencil"
-              onPress={compose}
-              separateBackground
-            />
-          ) : null}
-          {compose === null ||
-          isDuoDevice(deviceType) ||
-          (deviceType === "pad" && layout.usesSplitView) ||
-          sidebarTabs === "picker" ||
-          floatingTabs ? null : (
-            <Toolbar.Button
-              accessibilityLabel={gt`New chat`}
-              icon="square.and.pencil"
-              onPress={compose}
-            />
-          )}
-          {NATIVE_LIQUID_GLASS_SUPPORTED ? null : (
-            <Toolbar.Button
-              accessibilityLabel={searchLabel}
-              icon="magnifyingglass"
-              onPress={focusSearch}
-            />
-          )}
-          {projectFilterButton}
-        </Toolbar>
-      )}
+      <Toolbar placement="right">
+        {searchButton}
+        {nativeToolbarCompose ? <Toolbar.Spacer width={8} /> : null}
+        {nativeToolbarCompose ? (
+          <Toolbar.Button
+            identifier="workspace-compose"
+            accessibilityLabel={gt`New chat`}
+            icon="square.and.pencil"
+            onPress={compose}
+            separateBackground
+          />
+        ) : null}
+        {compose === null ||
+        isDuoDevice(deviceType) ||
+        (deviceType === "pad" && layout.usesSplitView) ||
+        sidebarTabs === "picker" ||
+        compactDock ? null : (
+          <Toolbar.Button
+            accessibilityLabel={gt`New chat`}
+            icon="square.and.pencil"
+            onPress={compose}
+          />
+        )}
+        {workspace.settingsOpen || NATIVE_LIQUID_GLASS_SUPPORTED ? null : (
+          <Toolbar.Button
+            accessibilityLabel={searchLabel}
+            icon="magnifyingglass"
+            onPress={focusSearch}
+          />
+        )}
+        {workspace.settingsOpen ? createNativeHeaderMenu(settingsMenu) : projectFilterButton}
+      </Toolbar>
       <Toolbar placement="bottom">
         {sidebarTabs === "toolbar" ? <WorkspaceTabToolbarButtons /> : null}
         {bottomSearch && searchVisible ? <Toolbar.SearchBarSlot /> : null}

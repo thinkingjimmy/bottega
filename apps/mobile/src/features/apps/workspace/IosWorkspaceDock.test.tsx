@@ -46,6 +46,7 @@ function NativeBar(props: NativeBarProps) {
 
 vi.mock("expo", () => ({ requireNativeView: () => NativeBar }));
 vi.mock("react-native", () => ({
+  PlatformColor: (name: string) => ({ semantic: [name] }),
   View: ({ children }: { children: ReactNode }) => children,
   useWindowDimensions: () => ({ width: 390 }),
 }));
@@ -74,11 +75,11 @@ vi.mock("../../layout/workspace/useSelectWorkspaceTab", () => ({
   useSelectWorkspaceTab: () => state.selectTab,
 }));
 vi.mock("../../layout/workspace/useSystemWorkspaceTabBar", () => ({
-  useFloatingWorkspaceTabs: () => true,
+  useCompactWorkspaceDock: () => true,
 }));
 
 it.each([false, true])(
-  "switches between Chats and Settings, with compose only in Chats (settings open: %s)",
+  "starts a new chat from either home tab (settings open: %s)",
   async (settingsOpen) => {
     state.settingsOpen = settingsOpen;
     state.selectTab.mockClear();
@@ -99,12 +100,8 @@ it.each([false, true])(
     await act(async () => tabs.find((tab) => tab.textContent === target)?.click());
     expect(state.selectTab).toHaveBeenCalledWith(target);
     const compose = host.querySelector<HTMLButtonElement>("button:not([role])");
-    if (settingsOpen) {
-      expect(compose).toBeNull();
-    } else {
-      expect(compose).not.toBeNull();
-      await act(async () => compose?.click());
-      expect(state.startNewTask).toHaveBeenCalledOnce();
-    }
+    expect(compose).not.toBeNull();
+    await act(async () => compose?.click());
+    expect(state.startNewTask).toHaveBeenCalledOnce();
   },
 );

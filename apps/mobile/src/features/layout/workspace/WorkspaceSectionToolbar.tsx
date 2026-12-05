@@ -2,7 +2,6 @@ import { useGT, useMessages } from "gt-react-native";
 // bottega: Use the same tabs in the sidebar toolbar and the floating dock.
 import { useIosWorkspaceTabBar } from "../../apps/workspace/useIosWorkspaceTabBar";
 import { Toolbar } from "../../../components/ui/Toolbar";
-import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { useDeviceType } from "../../../native/native-layout-metrics";
 import { NAVIGATION_TAB_ICONS, WORKSPACE_TAB_LABELS } from "./navigation-tabs";
 import { useSelectWorkspaceTab } from "./useSelectWorkspaceTab";
@@ -11,9 +10,8 @@ import { useCompactWorkspaceTabs, useSidebarWorkspaceTabs } from "./useSystemWor
 export function WorkspaceTabToolbarButtons() {
   const gt = useGT();
   const m = useMessages();
-  const { primary, selected } = useIosWorkspaceTabBar();
+  const { primary, selected, selectedColor } = useIosWorkspaceTabBar();
   const selectTab = useSelectWorkspaceTab();
-  const selectedTint = useControlTheme().colors["--color-primary"];
   return (
     <>
       {primary.map((tab) => (
@@ -22,7 +20,7 @@ export function WorkspaceTabToolbarButtons() {
           identifier={`workspace-tab-${tab}`}
           accessibilityLabel={m(WORKSPACE_TAB_LABELS[tab])}
           icon={NAVIGATION_TAB_ICONS[tab]}
-          tintColor={selected === tab ? selectedTint : undefined}
+          tintColor={selected === tab ? selectedColor : undefined}
           onPress={() => selectTab(tab)}
         />
       ))}
@@ -31,7 +29,7 @@ export function WorkspaceTabToolbarButtons() {
         accessibilityLabel={gt`Settings`}
         // bottega: The toolbar uses the same selected gear as the tab bar.
         icon={selected === "settings" ? "gearshape.fill" : "gearshape"}
-        tintColor={selected === "settings" ? selectedTint : undefined}
+        tintColor={selected === "settings" ? selectedColor : undefined}
         onPress={() => selectTab("settings")}
       />
     </>

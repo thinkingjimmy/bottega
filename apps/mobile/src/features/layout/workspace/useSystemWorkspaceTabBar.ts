@@ -1,6 +1,5 @@
 import { isDuoDevice } from "../../../lib/device-type";
 import { Platform } from "react-native";
-import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../../../native/native-glass";
 import { useAdaptiveWorkspaceLayout } from "../adaptive-workspace-context";
 import { useDeviceType, useNativeLayoutMetrics } from "../../../native/native-layout-metrics";
 import { useWorkspaceTabControls, useWorkspaceTabsSelector } from "./WorkspaceTabsContext";
@@ -39,16 +38,12 @@ export function useCompactWorkspaceTabs() {
   );
 }
 
-/** The workspace tab bar floats with compose beside it. Before iOS 26 UITabBar is opaque and
- * full width, so it sits flush and compose stays in the header. */
-export function useFloatingWorkspaceTabs() {
+// bottega: In a compact workspace the dock owns New chat on both home tabs.
+export function useCompactWorkspaceDock() {
   const { layout } = useAdaptiveWorkspaceLayout();
   const deviceType = useDeviceType();
   const compactTabs = useCompactWorkspaceTabs();
-  return (
-    NATIVE_LIQUID_GLASS_SUPPORTED &&
-    (compactTabs || (deviceType === "pad" && !layout.usesSplitView))
-  );
+  return compactTabs || (Platform.OS === "ios" && deviceType === "pad" && !layout.usesSplitView);
 }
 
 export function useSystemWorkspaceTabBar() {
