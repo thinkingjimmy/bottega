@@ -9,6 +9,7 @@ import { useAtomValue } from "@effect/atom-react";
 import * as Dialog from "../../components/ui/Dialog";
 import type { ThreadRowProviderInstance } from "./thread-provider-instance";
 import {
+  PROJECT_FOLDER_ROW_CONTENT_CLASS_NAME,
   THREAD_LIST_V2_ROW_CONTENT_CLASS_NAME,
   THREAD_LIST_V2_ROW_DIVIDERS,
   selectedThreadRowColors,
@@ -508,6 +509,8 @@ const DRAFT_TASK_MENU_ACTIONS: UnresolvedMenuAction[] = [
 
 export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props: {
   readonly pendingTask: PendingNewTask;
+  // bottega: Drafts use the same compact layout as other conversations in the folder.
+  readonly inProjectFolder?: boolean | undefined;
   readonly selected?: boolean;
   readonly project: EnvironmentProject | null;
   readonly environmentLabel: string | null;
@@ -592,11 +595,12 @@ export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props
     [onDeletePendingTask, pendingTask],
   );
 
-  const titleTextInset = props.project ? projectIconSize + 8 : 0;
+  const folderRow = props.inProjectFolder === true;
+  const titleTextInset = !folderRow && props.project ? projectIconSize + 8 : 0;
   const rowContent = (
     <>
       <View className="flex-row items-start gap-2">
-        {props.project ? (
+        {!folderRow && props.project ? (
           <View className="justify-center" style={{ height: titleLineHeight }}>
             <ProjectFavicon
               environmentId={pendingTask.environmentId}
@@ -610,12 +614,13 @@ export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props
         ) : null}
         <Text
           className={cn(
-            "flex-1 text-base font-t3-medium",
+            "flex-1 font-t3-medium",
+            folderRow ? "text-sm" : "text-base",
             selected
               ? selectedThreadRowColors.foregroundClassName
               : rowAppearance.foregroundClassName,
           )}
-          numberOfLines={2}
+          numberOfLines={folderRow ? 1 : 2}
           onTextLayout={
             Platform.OS === "android"
               ? ({ nativeEvent }) => {
@@ -773,9 +778,16 @@ export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props
               interactionClassName={rowAppearance.interactionClassName}
               interactionOpacity={rowAppearance.interactionOpacity}
               onPress={() => onSelectPendingTask(pendingTask)}
-              style={rowAppearance.cardStyle}
+              style={folderRow ? rowAppearance.style : rowAppearance.cardStyle}
             >
-              {sidebarPane ? (
+              {folderRow ? (
+                <View
+                  className={PROJECT_FOLDER_ROW_CONTENT_CLASS_NAME}
+                  style={rowAppearance.projectFolderContentStyle}
+                >
+                  {rowContent}
+                </View>
+              ) : sidebarPane ? (
                 rowContent
               ) : (
                 <View>
@@ -796,6 +808,8 @@ export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props
 export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
   readonly thread: EnvironmentThreadShell;
   readonly variant: "card" | "slim";
+  // bottega: Use the folder as the project label for its compact children.
+  readonly inProjectFolder?: boolean | undefined;
   readonly hasQueuedMessages?: boolean;
   readonly snoozed?: boolean;
   readonly pinned?: boolean;
@@ -1471,7 +1485,10 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
 
   // bottega: Android lists the project and status above the thread title and provider.
   // bottega: Both platforms use compact rows beside the detail pane.
-  const titleTextInset = !sidebarPane && props.project ? projectIconSize + 8 : 0;
+  // bottega: A folder supplies the project label for all its children.
+  const folderRow = props.inProjectFolder === true;
+  const standaloneCard = !sidebarPane && !folderRow;
+  const titleTextInset = standaloneCard && props.project ? projectIconSize + 8 : 0;
   const threadError =
     rawStatus === "failed" || rawStatus === "limited" ? thread.runtime?.lastError : undefined;
   const rowStatus = (
@@ -1594,7 +1611,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
   ) : null;
   const cardContent = (
     <>
-      {sidebarPane ? (
+      {sidebarPane && !folderRow ? (
         <View className="flex-row items-center gap-1.5">
           {projectIcon}
           <Text
@@ -1611,20 +1628,25 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
           {rowStatus}
         </View>
       ) : null}
-      <View className={cn("flex-row gap-2", sidebarPane ? "mt-0.5 items-center" : "items-start")}>
-        {!sidebarPane ? projectIcon : null}
+      <View
+        className={cn(
+          "flex-row gap-2",
+          folderRow ? "items-center" : sidebarPane ? "mt-0.5 items-center" : "items-start",
+        )}
+      >
+        {standaloneCard ? projectIcon : null}
         <Text
           className={cn(
-            sidebarPane ? "flex-1 text-sm" : "flex-1 text-base",
+            sidebarPane || folderRow ? "flex-1 text-sm" : "flex-1 text-base",
             !recede && "font-t3-medium",
             selected
               ? selectedThreadRowColors.foregroundClassName
               : rowAppearance.foregroundClassName,
             isRegeneratingTitle && "opacity-55",
           )}
-          numberOfLines={sidebarPane ? 1 : 2}
+          numberOfLines={sidebarPane || folderRow ? 1 : 2}
           onTextLayout={
-            Platform.OS === "android" && !sidebarPane
+            Platform.OS === "android" && standaloneCard
               ? ({ nativeEvent }) => {
                   const firstLine = nativeEvent.lines[0];
                   if (firstLine && Math.abs(firstLine.height - titleLineHeight) > 0.5) {
@@ -1636,7 +1658,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
         >
           {thread.title}
         </Text>
-        {sidebarPane ? providerIndicator : rowStatus}
+        {sidebarPane && !folderRow ? providerIndicator : rowStatus}
       </View>
       {props.searchMatch ? (
         <View className="mt-1" style={{ paddingLeft: titleTextInset }}>
@@ -1648,7 +1670,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
           />
         </View>
       ) : null}
-      {!sidebarPane || props.environmentLabel || threadError || pr ? (
+      {standaloneCard || props.environmentLabel || threadError || pr ? (
         <View className="mt-1 flex-row items-center gap-2" style={{ paddingLeft: titleTextInset }}>
           {threadError ? (
             <Text
@@ -1765,9 +1787,17 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
           close();
           selectThread();
         }}
-        style={rowAppearance.cardStyle}
+        style={folderRow ? rowAppearance.style : rowAppearance.cardStyle}
       >
-        {sidebarPane ? (
+        {/* bottega: Project rows keep the thread status and all existing press and swipe actions. */}
+        {folderRow ? (
+          <View
+            className={PROJECT_FOLDER_ROW_CONTENT_CLASS_NAME}
+            style={rowAppearance.projectFolderContentStyle}
+          >
+            {fadedCardContent}
+          </View>
+        ) : sidebarPane ? (
           fadedCardContent
         ) : (
           <View>

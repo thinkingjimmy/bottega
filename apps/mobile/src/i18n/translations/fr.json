@@ -5004,6 +5004,7 @@
   "68cefbce5ffdea09": ["Ouvrir ", ["host"]],
   "68e178d0ad5e4929": "Flèche",
   "68fe54fc4a6d82fb": "Tokens traités par heure",
+  "69026729d113c6c1": "Choisissez comment la barre latérale organise le travail",
   "6903fa29c0537efd": "Diffs des tours et modifications du worktree",
   "691c08f08800a319": "Fournisseur non autorisé",
   "691d159de2a9d31e": "Le fournisseur n’a pas pu effectuer cette action.",
@@ -10841,6 +10842,7 @@
     ]
   ],
   "d3a4862f72c90c1e": "Cette app ne peut pas être affichée.",
+  "d3beb906c1a1f798": "Boîte de réception d’abord",
   "d3d4ee48c1a1c271": "Impossible d’annuler le téléchargement",
   "d3e9f11d91301868": [["mark"], "  ", ["hop"], " · Non vérifié"],
   "d3ea21118ce2b4eb": "La modification des libellés nécessite un accès de triage sur ce dépôt.",
@@ -12796,6 +12798,7 @@
   "f7b7925a1f069786": "Réessayez avant de quitter cet écran.",
   "f7f2709e6c390635": "Impossible de changer de machine",
   "f7fe8b092bcd2ed7": "Transcription",
+  "f809f708e9efd0d7": "Dossiers de projet",
   "f821e2d5a7b9f13b": "La connexion vocale s’est fermée. Veuillez enregistrer à nouveau.",
   "f82afa7fcd46d6f0": "Impossible d’épingler le fil",
   "f83c068684fc0a79": "Utilisation presque épuisée",

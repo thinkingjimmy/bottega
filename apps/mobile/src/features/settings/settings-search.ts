@@ -36,6 +36,11 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`agent activity`,
   ],
   SettingsAppearance: [
+    msg("Choose how your sidebar organizes work"),
+    msg("Inbox first"),
+    msg("Project folders"),
+    msg("Color scheme"),
+    msg({ context: "appearance follows the system" })`System`,
     msg({ context: "settings search keyword" })`theme`,
     msg({ context: "settings search keyword" })`dark mode`,
     msg({ context: "settings search keyword" })`light mode`,

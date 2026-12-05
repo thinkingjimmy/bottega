@@ -153,21 +153,21 @@ export function HomeRouteScreen(props: {
       ),
     [listOptions.projectGroupingMode, projects, selectedEnvironmentId, m],
   );
-  const projectFilterOptions = useMemo(
+  // bottega: The project picker and sidebar folders share the same project order.
+  const orderedProjectScopes = useMemo(
     () =>
-      pickableProjectGroups(
-        sortHomeProjectScopes({
-          scopes: projectScopes,
-          threads,
-          pendingTasks: [],
-          projectSortOrder: "updated_at",
-        }),
-      ).map((scope) => ({
-        key: scope.key,
-        label: scope.title,
-      })),
-    [projectScopes, threads],
+      sortHomeProjectScopes({
+        scopes: projectScopes,
+        threads,
+        pendingTasks,
+        projectSortOrder: listOptions.projectSortOrder,
+      }),
+    [projectScopes, threads, pendingTasks, listOptions.projectSortOrder],
   );
+  const projectFilterOptions = pickableProjectGroups(orderedProjectScopes).map((scope) => ({
+    key: scope.key,
+    label: scope.title,
+  }));
   const selectedProjectKey =
     resolveHomeProjectFilterScope(projectScopes, projects, listOptions)?.key ?? null;
 
@@ -250,9 +250,8 @@ export function HomeRouteScreen(props: {
           }}
           onStartNewTask={startNewTask}
           pendingTasks={pendingTasks}
-          projectGroupingMode={listOptions.projectGroupingMode}
+          projectScopes={orderedProjectScopes}
           projects={projects}
-          projectSortOrder={listOptions.projectSortOrder}
           savedConnectionsById={savedConnectionsById}
           searchQuery={searchQuery}
           selectedEnvironmentId={selectedEnvironmentId}

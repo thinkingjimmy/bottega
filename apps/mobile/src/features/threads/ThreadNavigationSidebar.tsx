@@ -94,6 +94,8 @@ import {
   AndroidThreadHomeHeader,
 } from "../apps/workspace/ThreadHomeChrome";
 import { AndroidThreadSearch } from "../apps/workspace/AndroidThreadSearch";
+import { ProjectFolderRow } from "../apps/workspace/ProjectFolderRow";
+import { isSelectedPendingTask } from "../apps/workspace/projectFolderRows";
 import { useHardwareKeyboardCommand } from "../keyboard/hardwareKeyboardCommands";
 import { useAndroidWorkspaceRoot } from "../layout/workspace/AndroidWorkspaceTabsProvider";
 import { useWorkspaceTabs } from "../layout/workspace/WorkspaceTabsContext";
@@ -227,14 +229,18 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
       ),
     [projects, options.selectedEnvironmentId, options.projectGroupingMode, messages],
   );
-  const projectFilterOptions = pickableProjectGroups(
-    sortHomeProjectScopes({
-      scopes: projectScopes,
-      threads,
-      pendingTasks: [],
-      projectSortOrder: "updated_at",
-    }),
-  ).map((scope) => ({
+  // bottega: Share the project order between the filter and the folder rows.
+  const orderedProjectScopes = useMemo(
+    () =>
+      sortHomeProjectScopes({
+        scopes: projectScopes,
+        threads,
+        pendingTasks,
+        projectSortOrder: options.projectSortOrder,
+      }),
+    [projectScopes, threads, pendingTasks, options.projectSortOrder],
+  );
+  const projectFilterOptions = pickableProjectGroups(orderedProjectScopes).map((scope) => ({
     key: scope.key,
     label: scope.title,
   }));
@@ -286,6 +292,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     setSettledVisibleCount((count) => count + THREAD_LIST_V2_SETTLED_PAGE_COUNT);
   const {
     loaded: shelfPreferencesLoaded,
+    projectFoldersEnabled,
+    collapsedProjectGroups,
     settledShelfExpanded,
     snoozedShelfExpanded,
     workingShelfEnabled,
@@ -316,6 +324,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   const {
     layout: threadListV2Layout,
     items: threadListV2Items,
+    activeReorderEnabled,
     contentOnlyThreadKeys,
     olderSettledShelf,
   } = useThreadListV2({
@@ -323,6 +332,9 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     pendingTasks,
     environmentId: options.selectedEnvironmentId,
     projectRefs: selectedProjectScope === null ? null : selectedProjectScope.projectRefs,
+    folderScopes: projectFoldersEnabled ? orderedProjectScopes : null,
+    collapsedProjectGroups,
+    selectedPendingKey: activeNewTask?.pendingKey,
     searchQuery: props.searchQuery,
     searchMatches: threadSearchMatchByKey,
     settlementEnvironmentIds,
@@ -409,7 +421,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     listEnvironments,
     rowPermissionsByEnvironmentId,
     threadSearchMatchByKey,
-    workingShelfEnabled,
+    activeReorderEnabled,
   };
   useThreadJumpShortcuts(listItems, handleSelectThread);
   const sidebarItemsAreEqual = (previous: SidebarListItem, item: SidebarListItem): boolean => {
@@ -423,6 +435,9 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   };
   const renderListItem = ({ item }: { readonly item: SidebarListItem }) => {
     switch (item.type) {
+      // bottega: The sidebar uses the phone's folder disclosures and compact child rows.
+      case "project-folder":
+        return <ProjectFolderRow folder={item} />;
       case "v2-pending": {
         const pendingScopeKey = scopedProjectKey(
           item.pendingTask.environmentId,
@@ -431,14 +446,12 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
         return (
           <ThreadListV2PendingRow
             pendingTask={item.pendingTask}
-            selected={
-              activeNewTask?.pendingKey === item.pendingTask.key ||
-              (item.pendingTask.kind === "pending" &&
-                scopedThreadKey(
-                  item.pendingTask.environmentId,
-                  item.pendingTask.message.threadId,
-                ) === selectedThreadKey)
-            }
+            inProjectFolder={item.inProjectFolder}
+            selected={isSelectedPendingTask(
+              item.pendingTask,
+              activeNewTask?.pendingKey,
+              selectedThreadKey,
+            )}
             project={projectByKey.get(pendingScopeKey) ?? null}
             environmentLabel={
               Object.keys(savedConnectionsById).length > 1
@@ -467,6 +480,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
             onNewThreadOnBranch={props.onNewThreadOnBranch}
             thread={thread}
             variant={item.item.variant}
+            inProjectFolder={item.inProjectFolder}
             hasQueuedMessages={item.hasQueuedMessages}
             snoozed={item.item.snoozed}
             pinned={item.item.pinned}
@@ -528,7 +542,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
             reorderSupported={
               item.item.pinned
                 ? pinReorderEnvironmentIds.has(thread.environmentId)
-                : !workingShelfEnabled && activeReorderEnvironmentIds.has(thread.environmentId)
+                : activeReorderEnabled && activeReorderEnvironmentIds.has(thread.environmentId)
             }
             canMoveUp={item.canMoveUp}
             canMoveDown={item.canMoveDown}
