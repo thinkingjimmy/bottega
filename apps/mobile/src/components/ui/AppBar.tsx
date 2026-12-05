@@ -104,9 +104,12 @@ export function AppBar(props: AppBarProps) {
   const { themeVariables } = useAppearancePreferences();
   const { colors } = useControlTheme();
   const usesNativeMailSearchToolbar = useNativeMailSearchToolbar();
-  const { search, menus } = props;
+  // bottega: Null relinquishes the search toolbar when a sibling tab uses the same route.
+  const search = props.search ?? undefined;
+  const { menus } = props;
   const menu = menus?.[0];
-  const searchBarRef = useRef<SearchBarCommands>(null);
+  const localSearchBarRef = useRef<SearchBarCommands>(null);
+  const searchBarRef = search?.nativeRef ?? localSearchBarRef;
   const nativeSearchText = useRef(search?.value ?? "");
   const searchValue = search?.value;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the native search bar keeps its own text; a value the caller changes (a reset) has to be pushed into it
@@ -114,7 +117,7 @@ export function AppBar(props: AppBarProps) {
     if (searchValue === undefined || searchValue === nativeSearchText.current) return;
     nativeSearchText.current = searchValue;
     searchBarRef.current?.setText(searchValue);
-  }, [searchValue]);
+  }, [searchValue, searchBarRef]);
   const reportSearchText = (text: string) => {
     nativeSearchText.current = text;
     search?.onChangeText(text);
@@ -179,8 +182,8 @@ export function AppBar(props: AppBarProps) {
             !listBeside &&
             !(props.guardBack && props.onBack),
           ...(props.guardBack ? { gestureEnabled: false } : undefined),
+          // bottega: UIKit lays out the title and subtitle together on iOS.
           title: props.title,
-          ...(props.titleContent ? { headerTitle: () => props.titleContent } : {}),
           unstable_headerSubtitle: props.subtitle || undefined,
           ...(props.matchSearchSurface
             ? { contentStyle: { backgroundColor: themeVariables["--color-sheet-solid"] } }
@@ -193,7 +196,8 @@ export function AppBar(props: AppBarProps) {
                         {
                           showsSearchDismissButton: true,
                           placeholder: search.compactPlaceholder ?? search.placeholder,
-                          onSearchTextChange: search.onChangeText,
+                          // bottega: Echo only changes made outside the native field, preserving its selection and IME.
+                          onSearchTextChange: reportSearchText,
                           searchTextChangeId: `${headerId}-search-text`,
                           ...(menu
                             ? {
@@ -208,7 +212,7 @@ export function AppBar(props: AppBarProps) {
                     ]
                   : () => [],
                 headerSearchBarOptions: compactSearch
-                  ? undefined
+                  ? search.nativeRef && { ref: search.nativeRef, obscureBackground: false }
                   : {
                       allowToolbarIntegration: true,
                       ...(duoBottomSearch
@@ -227,7 +231,9 @@ export function AppBar(props: AppBarProps) {
                       onCancelButtonPress: () => reportSearchText(""),
                     },
               }
-            : undefined),
+            : props.search === null
+              ? { unstable_headerToolbarItems: () => [], headerSearchBarOptions: undefined }
+              : undefined),
         }}
       />
       {props.onClose ? (

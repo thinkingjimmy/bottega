@@ -5,6 +5,8 @@ import { ProviderInstanceId, type ProviderOptionSelection } from "@t3tools/contr
 import { getProviderOptionDescriptors } from "@t3tools/shared/model";
 
 import type { ModelOption } from "../../lib/modelOptions";
+// bottega: Favorites and provider scopes must resolve independently of the applied model.
+import { agentCatalogModels } from "../apps/workspace/agentModelCatalog";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { modelOptionMemoryAtom } from "../../state/use-composer-drafts";
 import {
@@ -74,6 +76,32 @@ afterEach(() => {
 });
 
 describe("thread settings sheet state", () => {
+  it("lists models once and searches favorites across provider instances", () => {
+    const personal = modelOption("shared");
+    const work = { ...personal, key: "work:shared", providerKey: "work", providerLabel: "Work" };
+    const legacy = { ...modelOption("old"), isLegacy: true };
+    const filters = {
+      providerGroups: [
+        { providerKey: "codex", providerLabel: "Codex", models: [personal, legacy] },
+        { providerKey: "work", providerLabel: "Work", models: [work] },
+      ],
+      favoriteKeys: new Set([work.key]),
+      favoritesOnly: false,
+      providerFilter: null,
+      showLegacy: false,
+      searchQuery: "",
+      isDisplayed: (option: ModelOption) => option.key === personal.key,
+    };
+    expect(agentCatalogModels(filters)).toEqual([personal, work]);
+    expect(agentCatalogModels({ ...filters, favoritesOnly: true, searchQuery: "Work" })).toEqual([
+      work,
+    ]);
+    expect(agentCatalogModels({ ...filters, providerFilter: "work" })).toEqual([work]);
+    expect(agentCatalogModels({ ...filters, providerFilter: "codex", searchQuery: "old" })).toEqual(
+      [legacy],
+    );
+  });
+
   it("preserves in-progress edits when the staged model is pressed again", () => {
     rememberModelOptions("codex", "gpt-next", [{ id: "effort", value: "medium" }]);
     const pending = modelOption("gpt-next", [{ id: "effort", value: "high" }]);

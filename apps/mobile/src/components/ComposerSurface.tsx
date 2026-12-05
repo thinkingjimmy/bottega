@@ -34,6 +34,8 @@ import { useUniwindTheme } from "../lib/useUniwindTheme";
 import { GlassSurface } from "./ui/GlassSurface";
 
 const COLLAPSED_EDITOR_DEFAULT_INSET = 6;
+// bottega: The thread surface and its editor use the same control row.
+export const COMPOSER_CONTROL_ROW_HEIGHT = 44;
 // iOS puts line-height slack above glyphs. DM Sans's lowercase midline is
 // descender (0.31em) + half x-height (0.504em) above the line bottom.
 const LOWERCASE_MIDLINE_EM = 0.562;
@@ -84,7 +86,7 @@ export function useCompactComposerEditor(
           (compactWidth > 0 && contentSize.width > compactWidth))));
   const compactHeight = layout ? singleLineHeight : minimum;
   const editorHeight = layout?.expanded === false ? compactHeight : height;
-  const compactRowHeight = Math.max(44, compactHeight);
+  const compactRowHeight = Math.max(COMPOSER_CONTROL_ROW_HEIGHT, compactHeight);
   const compactBottom = (compactRowHeight - compactHeight) / 2;
   const isRTL = I18nManager.isRTL;
   const expandedRowHeight = height + EXPANDED_EDITOR_BOTTOM;

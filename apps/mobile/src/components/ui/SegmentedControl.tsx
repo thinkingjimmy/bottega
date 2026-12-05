@@ -12,10 +12,11 @@ const NativeSegmentedControl = requireNativeView<
   ViewProps & {
     labels: string[];
     selectedIndex: number;
-    trackColor: string;
-    selectedColor: string;
-    textColor: string;
-    mutedColor: string;
+    // bottega: Omitting colors lets UIKit draw its adaptive track, titles and selection.
+    trackColor?: string;
+    selectedColor?: string;
+    textColor?: string;
+    mutedColor?: string;
     appearance: string;
     onSelectionChange: (event: NativeSyntheticEvent<{ index: number }>) => void;
   }
@@ -37,18 +38,19 @@ export function SegmentedControl<Value extends string | number>(
   return (
     <View className={props.className}>
       <NativeSegmentedControl
+        // bottega: Restore UIKit defaults if the same control switches away from a custom tint.
+        key={props.variant === "system" ? "system" : "themed"}
         labels={props.options.map((option) => option.label)}
         selectedIndex={props.options.findIndex((option) => option.value === props.selected)}
-        trackColor={trackColor}
-        selectedColor={selectedColor}
-        textColor={selectedTextColor}
-        mutedColor={mutedColor}
+        {...(props.variant === "system"
+          ? {}
+          : { trackColor, selectedColor, textColor: selectedTextColor, mutedColor })}
         appearance={colorScheme}
         onSelectionChange={({ nativeEvent }) => {
           const option = props.options[nativeEvent.index];
           if (option) props.onSelect(option.value);
         }}
-        style={{ height: props.size === "compact" ? 32 : 36 }}
+        style={{ height: props.size === "large" ? 44 : props.size === "compact" ? 32 : 36 }}
       />
     </View>
   );
