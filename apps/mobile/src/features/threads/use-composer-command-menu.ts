@@ -57,11 +57,7 @@ import {
   serializeComposerFileLink,
   type ComposerTrigger,
 } from "@t3tools/shared/composerTrigger";
-import {
-  insertRankedSearchResult,
-  normalizeSearchQuery,
-  scoreQueryMatch,
-} from "@t3tools/shared/searchRanking";
+import { insertRankedSearchResult, normalizeSearchQuery } from "@t3tools/shared/searchRanking";
 import {
   dedupeProviderSkillsByName,
   getProviderSkillsForSlashMenu,
@@ -89,7 +85,7 @@ import {
 import type { ModelOption } from "../../lib/modelOptions";
 import { m, type MessageResolver } from "../../i18n/messages";
 import type { ComposerCommandItem } from "./composerCommandItem";
-import { scoreSlashSkillQuery } from "./composerSlashSkillSearch";
+import { scoreSkillReferenceQuery, scoreSlashSkillQuery } from "./composerSlashSkillSearch";
 import { insertAppSkill } from "../apps/composerSkills";
 
 const idleWorkspaceSnapshotRefreshAtom: Atom.Atom<unknown> = Atom.make<void>(undefined).pipe(
@@ -142,6 +138,7 @@ export function buildComposerSlashCommandItems(
     /** T3's `/clear` replaces the provider's, which would clear a session T3 still treats as live. */
     readonly offersFreshSession?: boolean;
     readonly offersSideChat?: boolean;
+    readonly groupSideChatAliases?: boolean;
     readonly selectedProviderStatus: Pick<ServerProvider, "driver" | "slashCommands"> | null;
   },
   resolve: MessageResolver = m,
@@ -162,15 +159,23 @@ export function buildComposerSlashCommandItems(
   // Providers expand commands only at the start of a message. T3 commands
   // change local state and do not have this restriction, except `/clear`.
   if (!input.atMessageStart) return items;
-  // bottega: Keep /btw as a silent alias matching /side without rendering a duplicate row.
-  if (input.offersSideChat && ("side".includes(query) || isBtwSlashAliasQuery(query))) {
-    items.push({
-      id: "cmd:side",
-      type: "slash-command",
-      command: "side",
-      label: "/side",
-      description: resolve(msg("Ask a side question in a new side chat")),
-    });
+  if (input.offersSideChat) {
+    for (const [command, description] of [
+      ["side", resolve(msg("Ask a side question in a new side chat"))],
+      ["btw", resolve(msg("Same as /side"))],
+    ] as const) {
+      // bottega: Android groups the /btw alias under /side in its command directory.
+      if (input.groupSideChatAliases && command === "btw") continue;
+      if (!command.includes(query) && !(input.groupSideChatAliases && isBtwSlashAliasQuery(query)))
+        continue;
+      items.push({
+        id: `cmd:${command}`,
+        type: "slash-command",
+        command,
+        label: `/${command}`,
+        description,
+      });
+    }
   }
   if (input.offersFreshSession && "clear".includes(query)) {
     items.push({
@@ -210,6 +215,7 @@ export function buildComposerModelItems(
   modelOptions: ReadonlyArray<ModelOption>,
   query: string,
   providers: ReadonlyArray<ServerProvider>,
+  browse = false,
 ): ComposerCommandItem[] {
   // The picker retains saved selections even when their provider is no longer usable.
   const readyProviderIds = new Set(
@@ -232,7 +238,7 @@ export function buildComposerModelItems(
   );
   // bottega: Bare `@` browses ready visible models so `@` → Models is populated before typing.
   const orderedOptions =
-    query.trim().length === 0
+    browse && query.trim().length === 0
       ? [...readyVisibleOptions]
           .sort(
             (left, right) =>
@@ -257,10 +263,11 @@ export function buildComposerModelItems(
   }));
 }
 
-// bottega: Share skill search between `@` mentions and silent `$` compatibility.
+// bottega: Android also offers these skill references in its @ directory.
 function buildComposerSkillItems(
   skills: ReadonlyArray<ServerProvider["skills"][number]>,
   query: string,
+  browse: boolean,
 ): ComposerCommandItem[] {
   const enabledSkills = dedupeProviderSkillsByName(skills.filter(isProviderSkillUserInvocable));
   const normalizedQuery = normalizeSearchQuery(query, {
@@ -284,38 +291,14 @@ function buildComposerSkillItems(
   }> = [];
   for (const skill of enabledSkills) {
     const displayLabel = (skill.displayName ?? skill.name).toLowerCase();
-    const directScore = scoreSlashSkillQuery(skill, normalizedQuery);
-    const fuzzyScores =
-      directScore !== null
-        ? [directScore]
-        : [
-            scoreQueryMatch({
-              value: skill.name.toLowerCase(),
-              query: normalizedQuery,
-              exactBase: 0,
-              prefixBase: 2,
-              boundaryBase: 4,
-              includesBase: 6,
-              fuzzyBase: 100,
-              boundaryMarkers: ["-", "_", "/"],
-            }),
-            scoreQueryMatch({
-              value: displayLabel,
-              query: normalizedQuery,
-              exactBase: 1,
-              prefixBase: 3,
-              boundaryBase: 5,
-              includesBase: 7,
-              fuzzyBase: 110,
-            }),
-          ].filter((score): score is number => score !== null);
-
-    if (fuzzyScores.length > 0) {
+    const directScore = browse ? scoreSlashSkillQuery(skill, normalizedQuery) : null;
+    const score = directScore ?? scoreSkillReferenceQuery(skill, normalizedQuery);
+    if (score !== null) {
       insertRankedSearchResult(
         ranked,
         {
           item: skill,
-          score: Math.min(...fuzzyScores),
+          score,
           tieBreaker: `${displayLabel}\u0000${skill.name}`,
         },
         20,
@@ -520,6 +503,7 @@ export function useComposerCommandMenu({
           offersUsageLimits,
           offersFreshSession: onFreshSession !== undefined,
           offersSideChat,
+          groupSideChatAliases: !!slashActions,
           selectedProviderStatus: selectedProviderStatus
             ? {
                 ...selectedProviderStatus,
@@ -533,28 +517,44 @@ export function useComposerCommandMenu({
         messages,
       );
 
-      // bottega: Skills live under `@` → Skills so `/` stays focused on actions and commands.
-      const actionItems = slashActions
-        ? buildComposerSlashActions(
-            {
-              prompt: draftMessage,
-              canAttach: true,
-              canSketch: slashActions.canSketch,
-              canCreate: true,
-            },
-            messages,
-          ).filter((item) => item.command.includes(q) || item.description.toLowerCase().includes(q))
-        : [];
-      return [...actionItems, ...commandItems];
+      // bottega: Android puts skills under @ and adds creation actions under /.
+      if (slashActions) {
+        const actionItems = buildComposerSlashActions(
+          {
+            prompt: draftMessage,
+            canAttach: true,
+            canSketch: slashActions.canSketch,
+            canCreate: true,
+          },
+          messages,
+        ).filter((item) => item.command.includes(q) || item.description.toLowerCase().includes(q));
+        return [...actionItems, ...commandItems];
+      }
+
+      const skillItems = visibleSkills
+        .flatMap((skill) => {
+          const score = scoreSlashSkillQuery(skill, q);
+          return score === null ? [] : [{ skill, score }];
+        })
+        .sort((left, right) => left.score - right.score)
+        .map(({ skill }) => ({
+          id: `skill:${skill.name}`,
+          type: "skill" as const,
+          skill,
+          label: `skill:${skill.name}`,
+          description: skill.shortDescription ?? skill.description ?? "",
+        }));
+
+      return [...commandItems, ...skillItems];
     }
 
     if (trigger.kind === "skill") {
-      return buildComposerSkillItems(skills, trigger.query);
+      return buildComposerSkillItems(skills, trigger.query, !!slashActions);
     }
 
     if (trigger.kind === "path") {
       // bottega: Bare `@` populates browse lists for threads, skills, models, machines, and projects.
-      const isBrowse = trigger.query.trim().length === 0;
+      const isBrowse = !!slashActions && trigger.query.trim().length === 0;
       const threadItems = environmentId
         ? isBrowse
           ? browseComposerThreadItems(
@@ -591,9 +591,9 @@ export function useComposerCommandMenu({
         : [];
       const modelItems =
         modelOptions && modelProviders
-          ? buildComposerModelItems(modelOptions, trigger.query, modelProviders)
+          ? buildComposerModelItems(modelOptions, trigger.query, modelProviders, isBrowse)
           : [];
-      const skillItems = buildComposerSkillItems(skills, trigger.query);
+      const skillItems = slashActions ? buildComposerSkillItems(skills, trigger.query, true) : [];
       const projectItems = environmentId
         ? (isBrowse
             ? browseComposerProjectItems({ projects, environmentId })
@@ -631,7 +631,7 @@ export function useComposerCommandMenu({
     environmentId ??
     "global";
   const recordMruForTrigger = (item: ComposerCommandItem) => {
-    if (!trigger) return;
+    if (!slashActions || !trigger) return;
     if (trigger.kind === "slash-command") {
       recordMobileComposerTriggerMru("slash", scopeKey, item.id);
     } else if (trigger.kind === "path" || trigger.kind === "skill") {

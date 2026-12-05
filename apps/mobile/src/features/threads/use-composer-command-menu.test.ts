@@ -122,26 +122,27 @@ describe("mobile slash commands", () => {
     expect(build(true, false)).toEqual([]);
   });
 
-  it("matches /btw silently to /side without duplicating the row", () => {
-    const bareIds = buildComposerSlashCommandItems({
-      query: "",
-      atMessageStart: true,
-      hasThread: true,
-      offersSideChat: true,
-      selectedProviderStatus: null,
-    }).map((item) => item.id);
-    expect(bareIds).toContain("cmd:side");
-    expect(bareIds).not.toContain("cmd:btw");
-
-    const btwIds = buildComposerSlashCommandItems({
-      query: "btw",
-      atMessageStart: true,
-      hasThread: true,
-      offersSideChat: true,
-      selectedProviderStatus: null,
-    }).map((item) => item.id);
-    expect(btwIds).toEqual(["cmd:side"]);
-  });
+  it.each([
+    { groupAliases: false, query: "", sides: ["cmd:side", "cmd:btw"] },
+    { groupAliases: false, query: "btw", sides: ["cmd:btw"] },
+    { groupAliases: true, query: "", sides: ["cmd:side"] },
+    { groupAliases: true, query: "btw", sides: ["cmd:side"] },
+  ])(
+    "lists the matching side commands for '$query' with grouping $groupAliases",
+    ({ groupAliases, query, sides }) => {
+      const items = buildComposerSlashCommandItems({
+        query,
+        groupSideChatAliases: groupAliases,
+        atMessageStart: true,
+        hasThread: true,
+        offersSideChat: true,
+        selectedProviderStatus: null,
+      });
+      expect(
+        items.map((item) => item.id).filter((id) => id === "cmd:side" || id === "cmd:btw"),
+      ).toEqual(sides);
+    },
+  );
 });
 
 describe("mobile model mentions", () => {
@@ -178,6 +179,15 @@ describe("mobile model mentions", () => {
       ...overrides,
     };
   };
+
+  it("shows models for an empty @ query only when browsing the Android directory", () => {
+    const options = [option("traex:gpt-6.1")];
+    const providers = [provider("traex")];
+    expect(buildComposerModelItems(options, "", providers)).toEqual([]);
+    expect(buildComposerModelItems(options, "", providers, true).map((item) => item.id)).toEqual([
+      "model:traex:gpt-6.1",
+    ]);
+  });
 
   it("offers current, visible models labelled with their provider", () => {
     const items = buildComposerModelItems(

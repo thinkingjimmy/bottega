@@ -46,7 +46,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Platform, Pressable, ScrollView, View } from "react-native";
 import { READABLE_WIDTH_STYLE, ROW_MIN_HEIGHT } from "../../components/ui/listMetrics";
 import { RefreshControl } from "../../components/ui/RefreshControl";
 import Animated, {
@@ -1063,6 +1063,7 @@ function ThreadSettingsOptionsItem(props: {
   readonly onOpenSubmenu: (submenu: ThreadSettingsSubmenuPage) => void;
 }) {
   const insets = useSafeAreaInsets();
+  const { runtimeLabel } = useThreadSettingsPickerPresentation();
   const gt = useGT();
   const m = useMessages();
   const session = useThreadSettingsSession();
@@ -1129,8 +1130,7 @@ function ThreadSettingsOptionsItem(props: {
         <Animated.View layout={THREAD_SETTINGS_OPTIONS_LAYOUT_TRANSITION}>
           <DisclosureRow
             isLast
-            // bottega: The permission mode is named for what it is, the same as the composer.
-            label={gt({ context: "agent permission mode setting" })`Permissions`}
+            label={runtimeLabel}
             value={(() => {
               const label = session.runtimeModeChoices.find(
                 (choice) => choice.mode === session.runtimeMode,
@@ -1412,6 +1412,7 @@ type ThreadSettingsPickerStackParams = {
 
 type ThreadSettingsPickerPresentation = {
   readonly onClose: () => void;
+  readonly runtimeLabel: string;
 };
 
 const ThreadSettingsPickerStack = createNativeStackNavigator<ThreadSettingsPickerStackParams>();
@@ -1521,8 +1522,7 @@ function ThreadSettingsModelsScreen() {
           onOpenSubmenu={(submenu) => {
             const title =
               submenu.kind === "runtime"
-                ? // bottega: The permission mode is named for what it is, the same as the composer.
-                  gt({ context: "agent permission mode setting" })`Permissions`
+                ? presentation.runtimeLabel
                 : (session.displayedDescriptors.find(
                     (descriptor) => descriptor.type === "select" && descriptor.id === submenu.id,
                   )?.label ?? gt`Option`);
@@ -1554,12 +1554,9 @@ function ThreadSettingsChoiceScreen() {
 function ThreadSettingsPickerNavigator(props: ThreadSettingsPickerPresentation) {
   const screenOptions = useSheetStackOptions();
   const gt = useGT();
-  const presentation = {
-    onClose: props.onClose,
-  };
 
   return (
-    <ThreadSettingsPickerPresentationContext.Provider value={presentation}>
+    <ThreadSettingsPickerPresentationContext.Provider value={props}>
       <ThreadSettingsPickerStack.Navigator
         initialRouteName="ThreadSettingsModels"
         screenOptions={screenOptions}
@@ -1582,17 +1579,22 @@ function ThreadSettingsPickerNavigator(props: ThreadSettingsPickerPresentation) 
 export function ThreadSettingsPickerScreen(
   props: ThreadSettingsSessionProps & {
     readonly onClose: () => void;
-    readonly composerDirectory?: { readonly anchor?: AndroidPickerAnchor | undefined };
+    readonly composer?: { readonly anchor?: AndroidPickerAnchor | undefined };
   },
 ) {
-  // bottega: iOS and Android share the composer's model directory.
-  const directory = props.composerDirectory;
+  // bottega: Android applies selections from its model directory immediately.
+  const directory = Platform.OS === "android" ? props.composer : undefined;
+  const gt = useGT();
+  const runtimeLabel =
+    Platform.OS === "ios" && props.composer
+      ? gt({ context: "agent permission mode setting" })`Runtime`
+      : gt({ context: "agent permission mode setting" })`Permissions`;
   return (
     <ThreadSettingsSessionProvider {...props} applyImmediately={directory !== undefined}>
       {directory ? (
         <AndroidComposerDirectory anchor={directory.anchor} onClose={props.onClose} />
       ) : (
-        <ThreadSettingsPickerNavigator onClose={props.onClose} />
+        <ThreadSettingsPickerNavigator onClose={props.onClose} runtimeLabel={runtimeLabel} />
       )}
     </ThreadSettingsSessionProvider>
   );
@@ -1684,7 +1686,7 @@ export function ExistingThreadSettingsRouteScreen({
 
   return (
     <ThreadSettingsPickerScreen
-      composerDirectory={{ anchor: route.params.anchor }}
+      composer={{ anchor: route.params.anchor }}
       environmentId={selectedThread.environmentId}
       projectId={selectedThread.projectId}
       cwd={selectedThreadCwd}
@@ -1732,7 +1734,7 @@ export function NewTaskThreadSettingsRouteScreen({
 
   return (
     <ThreadSettingsPickerScreen
-      composerDirectory={{ anchor: route.params?.anchor }}
+      composer={{ anchor: route.params?.anchor }}
       environmentId={flow.selectedEnvironmentId}
       projectId={flow.selectedProject?.id ?? null}
       cwd={flow.workspaceCwd}

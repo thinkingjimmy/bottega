@@ -1,4 +1,5 @@
 import { act } from "react";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vite-plus/test";
 
@@ -54,58 +55,78 @@ it("/model clears only its trigger and opens the model picker", async () => {
   act(() => root.unmount());
 });
 
-it("@ ranks a skill whose name matches exactly above skills that only mention it, and / does not duplicate skills", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  const skill = (name: string, description: string) => ({
-    name,
-    description,
-    path: `/skills/${name}/SKILL.md`,
-    enabled: true,
-  });
-  const provider = {
-    instanceId: "codex",
-    driver: "codex",
-    slashCommands: [],
-    skills: [
-      skill("lint", "Run lint before review"),
-      skill("ship", "Open a pull request after review"),
-      skill("review", "Review the current diff"),
-    ],
-  } as unknown as NonNullable<
-    Parameters<typeof useComposerCommandMenu>[0]["selectedProviderStatus"]
-  >;
-  let mentionMenu: ReturnType<typeof useComposerCommandMenu> | undefined;
-  let slashMenu: ReturnType<typeof useComposerCommandMenu> | undefined;
-  function Probe() {
-    mentionMenu = useComposerCommandMenu({
-      draftMessage: "@review",
-      ownerKey: "draft",
+it.each(["ios", "android"] as const)(
+  "offers skills under the %s composer's trigger",
+  async (platform) => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const skill = (name: string, description: string) => ({
+      name,
+      description,
+      path: `/skills/${name}/SKILL.md`,
+      enabled: true,
+    });
+    const provider = {
+      instanceId: "codex",
+      driver: "codex",
+      slashCommands: [],
+      skills: [
+        skill("lint", "Run lint before review"),
+        skill("ship", "Open a pull request after review"),
+        skill("review", "Review the current diff"),
+      ],
+    } as unknown as NonNullable<
+      Parameters<typeof useComposerCommandMenu>[0]["selectedProviderStatus"]
+    >;
+    const directory =
+      platform === "android"
+        ? {
+            slashActions: {
+              project: {
+                environmentId: EnvironmentId.make("local"),
+                projectId: ProjectId.make("project"),
+              },
+              canSketch: true,
+            },
+          }
+        : {};
+    const onChangeDraftMessage = vi.fn();
+    const options = {
       environmentId: null,
       projectCwd: null,
       selectedProviderStatus: provider,
+      ...directory,
       hasThread: true,
       hasCompactableConversation: false,
-      onChangeDraftMessage: vi.fn(),
+      onChangeDraftMessage,
       onOpenModelPicker: vi.fn(),
-    });
-    slashMenu = useComposerCommandMenu({
-      draftMessage: "/review",
-      ownerKey: "draft-slash",
-      environmentId: null,
-      projectCwd: null,
-      selectedProviderStatus: provider,
-      hasThread: true,
-      hasCompactableConversation: false,
-      onChangeDraftMessage: vi.fn(),
-      onOpenModelPicker: vi.fn(),
-    });
-    return null;
-  }
+    };
+    let mentionMenu: ReturnType<typeof useComposerCommandMenu> | undefined;
+    let slashMenu: ReturnType<typeof useComposerCommandMenu> | undefined;
+    function Probe() {
+      mentionMenu = useComposerCommandMenu({
+        ...options,
+        draftMessage: "@review",
+        ownerKey: "draft",
+      });
+      slashMenu = useComposerCommandMenu({
+        ...options,
+        draftMessage: "/review",
+        ownerKey: "draft-slash",
+      });
+      return null;
+    }
 
-  const root = createRoot(document.createElement("div"));
-  await act(async () => root.render(<Probe />));
+    const root = createRoot(document.createElement("div"));
+    await act(async () => root.render(<Probe />));
 
-  expect(mentionMenu?.items[0]?.id).toBe("skill:review");
-  expect(slashMenu?.items.some((item) => item.type === "skill")).toBe(false);
-  act(() => root.unmount());
-});
+    const [skillMenu, otherMenu] =
+      platform === "ios" ? [slashMenu, mentionMenu] : [mentionMenu, slashMenu];
+    expect(otherMenu?.items.some((item) => item.type === "skill")).toBe(false);
+    const topSkill = skillMenu?.items.find((item) => item.type === "skill");
+    expect(topSkill?.id).toBe("skill:review");
+    if (!topSkill) throw new Error("Expected the review skill");
+    await act(async () => skillMenu?.onSelect(topSkill));
+    expect(onChangeDraftMessage).toHaveBeenCalledWith("$review ");
+    act(() => root.unmount());
+  },
+);

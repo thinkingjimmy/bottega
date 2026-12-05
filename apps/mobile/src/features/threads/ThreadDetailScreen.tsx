@@ -158,7 +158,11 @@ import { assistantCitationDraftWithinLimit } from "../../lib/composerContext";
 import { serializeAssistantCitation } from "@t3tools/shared/assistantCitations";
 import type { AssistantCitation } from "@t3tools/contracts";
 import { RenderErrorBoundary, RenderFailureView } from "../../components/RenderErrorBoundary";
-import { THREAD_READING_MAX_WIDTH, type LayoutVariant } from "../../lib/layout";
+import {
+  CHAT_CONTENT_MAX_WIDTH,
+  THREAD_READING_MAX_WIDTH,
+  type LayoutVariant,
+} from "../../lib/layout";
 import { editPendingThreadMessage } from "../../state/edit-pending-thread-message";
 import { environmentCatalog } from "../../connection/catalog";
 import { useThreadDevicePreviewCount } from "../../state/device";
@@ -1305,6 +1309,13 @@ function ThreadDetailBody(
   const isSplitLayout = layoutVariant !== "compact";
   // bottega: Keep the feed and input at the same reading width on both platforms.
   const contentMaxWidth = THREAD_READING_MAX_WIDTH;
+  // bottega: Android aligns the composer with its reading column.
+  const composerMaxWidth =
+    Platform.OS === "android"
+      ? contentMaxWidth
+      : isSplitLayout
+        ? CHAT_CONTENT_MAX_WIDTH
+        : undefined;
   const providerSubagentProvider = props.serverConfig?.providers.find(
     (provider) => provider.instanceId === props.selectedThread.modelSelection.instanceId,
   );
@@ -2006,7 +2017,7 @@ function ThreadDetailBody(
                               : gt`Send a message to decline and redirect the agent`
                             : gt`Ask anything`
                         }
-                        contentMaxWidth={contentMaxWidth}
+                        contentMaxWidth={composerMaxWidth}
                         draftControls={props.draftMode?.controls(draftViewportHeight)}
                         connectionState={props.connectionStateLabel}
                         environmentLabel={props.environmentLabel}

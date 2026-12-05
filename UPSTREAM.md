@@ -28,6 +28,8 @@ Do not merge `upstream/main`. Bottega follows the engine and owns the clients.
 
 A client-only upstream commit whose product files are all in the workflows UI (`apps/web/src/components/workflows/`, `apps/mobile/src/features/workflows/`, the workflows routes) is picked in upstream order. Bottega takes that UI from upstream as it is, and later engine picks build on it. `list` does not show these commits. Three are picked so far: `1a11aed1f8`, `20a3bed880` and `da0636af94`. Beyond the workflows UI, the sixth sync picked four client-only fixes whose tests were already in the tree: `fdcb71a476`, `13a910f50e`, `5df0356a02` (theme search), and `cc2e1c4e07` (theme variant picker Escape). The seventh sync picked the shared-tooltip chain `9a87dbb99a`, `9b671699d4` (partial), `ea3328c50c`, `336b8c70fc`, `91bbd5f99c` and `20c2b7bd84` (partial): one shared tooltip serves the converted triggers, and a moving trigger's tooltip fades in place.
 
+The iOS chat composer follows upstream for its layout, controls, and interactions in both new and existing conversations. Android uses Bottega’s composer.
+
 When a pick conflicts next to code of a commit that is not picked, keep the change of the pick and leave that neighbouring code out. Record the part that was left out in [Parts left out](#parts-left-out).
 
 Bottega takes no code that reports data about its users to the maker of the product. A commit whose purpose is such a report is refused, also when it is a server feature. See [Features that are refused](#features-that-are-refused) and [docs/bottega/privacy.md](docs/bottega/privacy.md).

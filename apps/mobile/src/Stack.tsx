@@ -240,9 +240,9 @@ const THREAD_SETTINGS_ROUTE = sheetRoute({
   android: "card",
   spansRail: true,
 });
-// bottega: The live composer opens its model directory over the current draft, the same on iOS
-// and Android: a sheet on phones, anchored to the trigger in split view.
-const COMPOSER_MODEL_PICKER_ROUTE = androidPickerRoute;
+// bottega: Android anchors its model directory to the composer in split view.
+const COMPOSER_MODEL_PICKER_ROUTE =
+  Platform.OS === "android" ? androidPickerRoute : THREAD_SETTINGS_ROUTE;
 
 // Search sheets push on Android like the branch picker; a formSheet there leaves the list's
 // header peeking above it once the keyboard opens.
