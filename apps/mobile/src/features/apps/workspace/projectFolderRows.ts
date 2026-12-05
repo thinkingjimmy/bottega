@@ -16,14 +16,6 @@ import type {
   ThreadListV2ThreadListItem,
 } from "../../threads/threadListV2";
 
-export interface ProjectFolderListItem {
-  readonly type: "project-folder";
-  readonly key: string;
-  readonly scope: HomeProjectScope;
-  readonly count: number;
-  readonly expanded: boolean;
-}
-
 export function isSelectedPendingTask(
   task: PendingNewTask,
   selectedPendingKey: string | null | undefined,

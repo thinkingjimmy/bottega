@@ -18,7 +18,7 @@ import {
   PROJECT_FOLDER_HEADER_STYLE,
   PROJECT_FOLDER_ICON_SIZE,
 } from "../../threads/thread-list-v2-row-appearance";
-import type { ProjectFolderListItem } from "./projectFolderRows";
+import type { ProjectFolderListItem } from "../../threads/threadListV2";
 
 export function ProjectFolderRow({ folder }: { readonly folder: ProjectFolderListItem }) {
   const save = useAtomCommand(saveMobilePreferences);

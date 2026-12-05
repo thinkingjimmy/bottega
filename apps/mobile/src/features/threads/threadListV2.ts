@@ -41,7 +41,8 @@ import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
 import type { MenuAction } from "@react-native-menu/menu";
 
 import type { ThreadListProvider } from "../../state/thread-list-environments";
-import type { ProjectFolderListItem } from "../apps/workspace/projectFolderRows";
+// bottega: Project headers use the same scopes as the Home project filter.
+import type { HomeProjectScope } from "../home/homeThreadList";
 import type { ThreadMoveAvailability } from "./threadOrder";
 
 import { relativeTime } from "../../lib/time";
@@ -478,6 +479,15 @@ export interface ThreadListV2Layout {
   readonly nextSnoozeWakeAt: string | null;
   /** Threads listed only because their messages match the search. */
   readonly contentOnlyThreadKeys: ReadonlySet<string>;
+}
+
+// bottega: Keep project headers with the other row types shared by Home and the sidebar.
+export interface ProjectFolderListItem {
+  readonly type: "project-folder";
+  readonly key: string;
+  readonly scope: HomeProjectScope;
+  readonly count: number;
+  readonly expanded: boolean;
 }
 
 export interface ThreadListV2ThreadListItem {
