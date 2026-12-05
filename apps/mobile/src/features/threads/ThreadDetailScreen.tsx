@@ -158,7 +158,11 @@ import { assistantCitationDraftWithinLimit } from "../../lib/composerContext";
 import { serializeAssistantCitation } from "@t3tools/shared/assistantCitations";
 import type { AssistantCitation } from "@t3tools/contracts";
 import { RenderErrorBoundary, RenderFailureView } from "../../components/RenderErrorBoundary";
-import { THREAD_READING_MAX_WIDTH, type LayoutVariant } from "../../lib/layout";
+import {
+  CHAT_CONTENT_MAX_WIDTH,
+  THREAD_READING_MAX_WIDTH,
+  type LayoutVariant,
+} from "../../lib/layout";
 import { editPendingThreadMessage } from "../../state/edit-pending-thread-message";
 import { environmentCatalog } from "../../connection/catalog";
 import { useThreadDevicePreviewCount } from "../../state/device";
@@ -220,7 +224,7 @@ import {
   ESTIMATED_KEYBOARD_HEIGHT,
   USER_INPUT_TOGGLE_DURATION_MS,
 } from "./pendingUserInputLayout";
-import { useComposerBottomInset } from "../../components/ComposerSurface";
+import { useComposerBottomInset, useComposerChrome } from "../../components/ComposerSurface";
 import {
   COMPOSER_COLLAPSED_CHROME,
   ThreadComposer,
@@ -555,6 +559,16 @@ function ThreadDetailBody(
   const defaultComposerEditorRef = useRef<ComposerEditorHandle>(null);
   const composerEditorRef = props.draftMode?.editorRef ?? defaultComposerEditorRef;
   const isProviderSubagent = isProviderNativeSubagentThread(props.selectedThread.source);
+  // bottega: A cached settled thread opens directly into its iOS status dock.
+  const showSettledComposer =
+    Platform.OS === "ios" &&
+    !isProviderSubagent &&
+    props.selectedThread.settledOverride === "settled";
+  const activeUserInputRequestId = props.activePendingUserInput?.requestId ?? null;
+  const composerSlotHidden =
+    activeUserInputRequestId !== null ||
+    props.creationState?.kind === "failed" ||
+    threadHandoffClosesComposer(props.selectedThread.handoff);
   const editingRunId = props.queuedRunEdit?.runId ?? null;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- focuses the composer editor on the next animation frame when a queued run edit starts
   useEffect(() => {
@@ -587,6 +601,8 @@ function ThreadDetailBody(
   const [sendingWithKeyboard, setSendingWithKeyboard] = useState(false);
   if (sendingWithKeyboard && !isKeyboardVisible) setSendingWithKeyboard(false);
   const hasSidebarTabBar = useSidebarWorkspaceTabs() === "picker";
+  // bottega: The editable and settled docks share the same composer dimensions.
+  const composerChrome = useComposerChrome();
   const composerBottomInset = useComposerBottomInset();
   const composerKeyboardOffset = composerBottomInset;
   const contentPresentationKind = props.contentPresentation.kind;
@@ -719,7 +735,7 @@ function ThreadDetailBody(
   const runStatusAction = async (action: "stop" | "wake" | "unsettle" | "dismiss") => {
     const permitted =
       action === "wake" || action === "unsettle" ? canTriageThread : props.canOperateThread;
-    if (statusPending || !permitted || (action === "stop" && !canStopBackground)) return;
+    if (statusPending || !permitted || (action === "stop" && !canStopBackground)) return false;
     const request: BackgroundWorkStopRequest = {
       threadKey: selectedThreadKey,
       taskIds: action === "stop" ? backgroundTasks.map((task) => task.taskId) : [],
@@ -782,6 +798,8 @@ function ThreadDetailBody(
       const error = squashAtomCommandFailure(result);
       Dialog.alert(gt`Could not update thread`, errorDisplayMessage(error, m) ?? gt`Try again.`);
     }
+    // bottega: Only a successful local reopen should focus the restored editor.
+    return result._tag !== "Failure";
   };
   const [goalCommandPending, setGoalCommandPending] = useState(false);
   const runGoalCommand = async (command: string) => {
@@ -831,7 +849,10 @@ function ThreadDetailBody(
     };
   })();
   const lifecycleLine = ((): ThreadStatusLineModel | null => {
-    if (contentPresentationKind !== "ready" || !(lifecycleSnoozed || settled || woke)) return null;
+    // bottega: Show the settled action inline only when the dock cannot present it.
+    const inlineSettled = settled && (!showSettledComposer || composerSlotHidden);
+    if (contentPresentationKind !== "ready" || !(lifecycleSnoozed || inlineSettled || woke))
+      return null;
     const actionLabel = lifecycleSnoozed
       ? gt`Wake now`
       : settled
@@ -1047,13 +1068,10 @@ function ThreadDetailBody(
     readonly requestId: RuntimeRequestId;
     readonly collapsed: boolean;
   } | null>(null);
-  const activeUserInputRequestId = props.activePendingUserInput?.requestId ?? null;
   const questionInFlow = Platform.OS === "android" && activeUserInputRequestId !== null;
-  const composerSlotHidden =
-    activeUserInputRequestId !== null ||
-    props.creationState?.kind === "failed" ||
-    threadHandoffClosesComposer(props.selectedThread.handoff);
   const pendingMessageEditBlocked =
+    // bottega: A queued edit needs an open editor.
+    showSettledComposer ||
     composerSlotHidden ||
     queuedRunEditBlockedReason(
       { openQuestionCount: activeUserInputRequestId === null ? 0 : 1 },
@@ -1305,6 +1323,13 @@ function ThreadDetailBody(
   const isSplitLayout = layoutVariant !== "compact";
   // bottega: Keep the feed and input at the same reading width on both platforms.
   const contentMaxWidth = THREAD_READING_MAX_WIDTH;
+  // bottega: Android aligns the composer with its reading column.
+  const composerMaxWidth =
+    Platform.OS === "android"
+      ? contentMaxWidth
+      : isSplitLayout
+        ? CHAT_CONTENT_MAX_WIDTH
+        : undefined;
   const providerSubagentProvider = props.serverConfig?.providers.find(
     (provider) => provider.instanceId === props.selectedThread.modelSelection.instanceId,
   );
@@ -1475,6 +1500,8 @@ function ThreadDetailBody(
 
   const canCiteAssistantText =
     props.composerDraftKey !== null &&
+    // bottega: Quoting a message needs an open editor.
+    !showSettledComposer &&
     !isProviderSubagent &&
     !composerSlotHidden &&
     !props.isSavingQueuedEdit &&
@@ -1645,7 +1672,10 @@ function ThreadDetailBody(
                   onIsAtEndChange={setIsAtEnd}
                   skills={selectedProviderSkills}
                   onCiteAssistantText={canCiteAssistantText ? handleCiteAssistantText : undefined}
-                  onUseArtifactTemplate={handleUseArtifactTemplate}
+                  // bottega: Applying a template inserts text into the active draft.
+                  onUseArtifactTemplate={
+                    showSettledComposer ? undefined : handleUseArtifactTemplate
+                  }
                 />
               </ColumnWidth>
             </WorkspaceMutationIdProvider>
@@ -1995,6 +2025,18 @@ function ThreadDetailBody(
                   ) : (
                     <>
                       <ThreadComposer
+                        // bottega: A settled thread offers an explicit way back to the same draft.
+                        settled={
+                          showSettledComposer
+                            ? {
+                                settledAt: props.selectedThread.settledAt,
+                                now: lifecycleNow,
+                                canUnsettle: configLoaded && canTriageThread && !statusPending,
+                                onUnsettle: () => runStatusAction("unsettle"),
+                              }
+                            : null
+                        }
+                        chrome={composerChrome}
                         isDraft={Boolean(props.draftMode)}
                         canOperateThread={props.canOperateThread}
                         reportedModelSelection={reportedModelSelection}
@@ -2006,7 +2048,7 @@ function ThreadDetailBody(
                               : gt`Send a message to decline and redirect the agent`
                             : gt`Ask anything`
                         }
-                        contentMaxWidth={contentMaxWidth}
+                        contentMaxWidth={composerMaxWidth}
                         draftControls={props.draftMode?.controls(draftViewportHeight)}
                         connectionState={props.connectionStateLabel}
                         environmentLabel={props.environmentLabel}

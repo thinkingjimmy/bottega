@@ -7,6 +7,7 @@ const FEATURES_THE_FORK_HIDES = [
   "account-link",
   "guest-links",
   "mobile-store-links",
+  "ios-thread-open-in-devin",
   "terminal-drawer-toggle",
   "custom-themes",
   "environment-artwork",

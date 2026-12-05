@@ -41,7 +41,7 @@ export function ComposerQueuedEditAttachments(props: {
   readonly environmentId: EnvironmentId;
   readonly attachments: ReadonlyArray<ChatAttachment>;
   readonly disabled: boolean;
-  readonly onEditSketch: (id: string) => void;
+  readonly onEditSketch?: ((id: string) => void) | undefined;
   readonly onRemove: (attachmentId: string) => void;
 }) {
   if (props.attachments.length === 0) return null;
@@ -71,7 +71,7 @@ function QueuedEditAttachmentChip(props: {
   readonly environmentId: EnvironmentId;
   readonly attachment: ChatAttachment;
   readonly disabled: boolean;
-  readonly onEditSketch: (id: string) => void;
+  readonly onEditSketch?: ((id: string) => void) | undefined;
   readonly onRemove: (attachmentId: string) => void;
 }) {
   const gt = useGT();
@@ -105,12 +105,12 @@ function QueuedEditAttachmentChip(props: {
           />
         </View>
       )}
-      {"editableSketch" in attachment && attachment.editableSketch ? (
+      {props.onEditSketch && "editableSketch" in attachment && attachment.editableSketch ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={gt`Edit sketch`}
           disabled={props.disabled}
-          onPress={() => props.onEditSketch(attachment.id)}
+          onPress={() => props.onEditSketch?.(attachment.id)}
         >
           <Text className="text-xs text-foreground">{gt`Edit sketch`}</Text>
         </Pressable>

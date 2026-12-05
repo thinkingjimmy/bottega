@@ -3937,6 +3937,7 @@
   "4bc673fc6e560b1e": "Powiadomienia urządzenia",
   "4bd35765a78a3771": ["Zarządzaj ", ["environment"]],
   "4bd5e84ea39b7c8b": "Brak przydzielonych",
+  "4be158f9c86c2b99": "Brak pasujących wzmianek.",
   "4beca993956cc147": "Updated",
   "4bfa5e884d46125d": "oczy",
   "4c021f76b1e2d51b": [
@@ -7885,6 +7886,7 @@
   "90e1ef609e516583": "powiązane środowiska",
   "90ecdfedb06bde94": "Sprawdź połączenie ze środowiskiem i swoje uprawnienia ustawień.",
   "90f531e74be9f1ea": ["Co mamy zbudować w ", ["project"], "?"],
+  "9102cb0042528fe0": "Środowisko uruchomieniowe",
   "911cf331aff7a987": "Edytuj etykiety",
   "911df238f32f635f": "Otwieraj dokumenty prawne w zewnętrznej przeglądarce",
   "912e399e7987bff4": "Osiągnąłeś limit profili. Usuń profil albo zaimportuj do istniejącego.",
@@ -7929,6 +7931,7 @@
   "91f07fad3442d6d2": ["Użycie · ", ["plan"]],
   "91f39260b17d267c": "Nota licencyjna",
   "91fd96002f12aebc": "Plan zaktualizowany",
+  "9202658afc17a39b": "Nie znaleziono umiejętności.",
   "9206d477561d1383": "Pairing code is invalid or has expired. Create a new pairing link on your computer.",
   "92163b55f329fb76": "checkouty",
   "921d084f1108785b": "Maszyna",
@@ -9807,6 +9810,7 @@
     "`"
   ],
   "b1aa1415f4b1aef4": "Przeczytaj oczekujące pytania",
+  "b1ae8148afe613c6": ["Dokończone ", ["time"], " temu"],
   "b1b8ae88be7ecccd": [
     "Scal #",
     ["number"],
@@ -13970,6 +13974,7 @@
   "fbc4eeaff3065c7c": "Niebezpieczeństwo",
   "fbd8f6c6e68baa18": "Środowisko zostało usunięte.",
   "fbe5b2ed4be9d1cc": "Ukryj sterowanie urządzeniem",
+  "fc03ea4f0b8998b7": "To samo co /side",
   "fc064ca26ee7531b": "Dodaj opcjonalny komentarz…",
   "fc080539514cc277": "Szukaj poleceń, projektów i wątków",
   "fc230b458d2e6847": ["Nie znaleziono wydania ", ["channel"], "."],

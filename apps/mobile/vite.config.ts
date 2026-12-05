@@ -17,6 +17,9 @@ const reactTests = [
   "src/features/threads/new-task-flow-provider.test.tsx",
   "src/features/threads/NewTaskRouteScreen.test.tsx",
   "src/features/layout/workspace/workspace-tabs-state.test.ts",
+  "src/features/apps/workspace/IosWorkspaceDock.test.tsx",
+  // bottega: Exercise the settled thread action with the same compiler as the iOS client.
+  "src/features/apps/workspace/ThreadComposerDock.test.tsx",
   "src/state/use-thread-pr.demand.test.tsx",
   "src/features/threads/git/GitBranchesSheet.occupancy.test.tsx",
   "src/features/threads/git/GitBranchesSheet.pagination.test.tsx",

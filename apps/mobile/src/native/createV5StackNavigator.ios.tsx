@@ -32,6 +32,8 @@ import { NativeScrollEdgeEffectsContext } from "./NativeScrollViewMarker";
 import { V5StackHeader } from "./V5StackHeader.ios";
 import type { AppNativeStackNavigationOptions } from "./StackHeader";
 import { NativeColumnContent } from "./NativeColumnContent.ios";
+// bottega: The floating dock distinguishes an interactive reveal from a completed return.
+import type { WorkspaceRootVisibilityChange } from "../features/apps/workspace/useIosWorkspaceDockVisibility";
 import {
   isPresentedRoute,
   nativeStackPopAction,
@@ -58,7 +60,7 @@ export function modalEnvelopeOptions(options: NativeStackNavigationOptions) {
 /** Keep outgoing screens until UIKit completes its pop, as required by v5. */
 export function V5CardStackView(
   props: V5StackViewProps & {
-    readonly onRootVisibilityChange?: (visible: boolean) => void;
+    readonly onRootVisibilityChange?: WorkspaceRootVisibilityChange;
     /** The card native Back is popping, which the router still shows until the pop finishes. */
     readonly onNativePopChange?: (key: string | null) => void;
   },
@@ -185,7 +187,8 @@ export function V5CardStackView(
               }}
               onWillAppear={() => {
                 cardRevealed.current = true;
-                if (isActiveTabSlot()) props.onRootVisibilityChange?.(index === 0);
+                if (isActiveTabSlot())
+                  props.onRootVisibilityChange?.(index === 0, "transitionStart");
                 props.navigation.emit({
                   type: "transitionStart",
                   target: route.key,
@@ -193,7 +196,7 @@ export function V5CardStackView(
                 });
               }}
               onDidAppear={() => {
-                if (index > 0 && isActiveTabSlot()) props.onRootVisibilityChange?.(false);
+                if (isActiveTabSlot()) props.onRootVisibilityChange?.(index === 0, "transitionEnd");
                 const source = nativePopSource.current;
                 if (source === route.key) {
                   setNativePopSource(null);
@@ -224,7 +227,8 @@ export function V5CardStackView(
                 });
               }}
               onWillDisappear={() => {
-                if (index === 0 && isActiveTabSlot()) props.onRootVisibilityChange?.(false);
+                if (index === 0 && isActiveTabSlot())
+                  props.onRootVisibilityChange?.(false, "transitionStart");
                 const state = props.navigation.getState();
                 // Only native Back leaves the disappearing card active; JS navigation already changed history.
                 if (
