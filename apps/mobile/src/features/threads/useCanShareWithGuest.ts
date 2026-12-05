@@ -1,10 +1,10 @@
 // bottega: Apply the shared feature policy to mobile entry points.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useAtomValue } from "@effect/atom-react";
+import { canShareWithGuest } from "@t3tools/client-runtime/state/guest-share";
 import type { EnvironmentId } from "@t3tools/contracts";
 
 import { environmentServerConfigsAtom, serverEnvironment } from "../../state/server";
-import { canShareWithGuest } from "./guestShareAvailability";
 
 /**
  * Whether this environment offers "Share with guest": the user may create links there, and its

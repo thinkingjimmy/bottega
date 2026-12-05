@@ -149,7 +149,7 @@ import {
   type ThreadInspectorSurface,
 } from "../apps/workspace/inspector/ThreadInspectorOverview";
 import { ProjectFavicon } from "../../components/ProjectFavicon";
-import { resumeThread } from "./resume-thread";
+import { resumeThread } from "@t3tools/client-runtime/state/resume-thread";
 import {
   useAndroidWorkspaceBack,
   useWorkspaceBackNavigation,
