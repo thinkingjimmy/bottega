@@ -2342,7 +2342,6 @@
   "1c4e8f979f5fe1f0": "Escuchando",
   "1c4f80ecded69e28": "Elige Añadir conector personalizado y pega la URL.",
   "1c50d91a9669277e": ["Instalando asistente de retransmisión (", ["step"], " de ", ["total"], ")"],
-  "1c528b5b00db717f": [["available"], " disponibles"],
   "1c536540feb64924": "Actualizar mensaje en cola",
   "1c56b4b9364b22d4": ["Falta ", ["description"], " en el paquete de la extensión."],
   "1c58480c6ab4f8f5": [
@@ -6460,7 +6459,6 @@
   "4740c38b2edd194d": "Solo lectura. Estos subagentes no pueden recibir mensajes.",
   "474774458cbb272c": "Dirección",
   "474db3fce8eb73f9": "Actualizaciones",
-  "4758c1f6b3acba93": "Donde Bottega guarda sus datos y worktrees",
   "47618e124a8c9437": ["lo reintenta sola en ", ["duration"]],
   "4764ea56fa675e1b": "Buscar en el hilo",
   "4765c26f3c0df655": "Verde",

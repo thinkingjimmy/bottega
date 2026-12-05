@@ -2336,7 +2336,6 @@
   "1c4e8f979f5fe1f0": "Aguardando",
   "1c4f80ecded69e28": "Escolha Add custom connector e cole a URL.",
   "1c50d91a9669277e": ["Instalando assistente de relay (", ["step"], " de ", ["total"], ")"],
-  "1c528b5b00db717f": [["available"], " disponíveis"],
   "1c536540feb64924": "Atualizar mensagem na fila",
   "1c56b4b9364b22d4": [["description"], " não está no pacote da extensão."],
   "1c58480c6ab4f8f5": [
@@ -6450,7 +6449,6 @@
   "4740c38b2edd194d": "Somente leitura. Estes subagentes não aceitam mensagens.",
   "474774458cbb272c": "Endereço",
   "474db3fce8eb73f9": "Atualizações",
-  "4758c1f6b3acba93": "Onde o Bottega guarda seus dados e worktrees",
   "47618e124a8c9437": ["tenta de novo sozinha em ", ["duration"]],
   "4764ea56fa675e1b": "Localizar na thread",
   "4765c26f3c0df655": "Verde",

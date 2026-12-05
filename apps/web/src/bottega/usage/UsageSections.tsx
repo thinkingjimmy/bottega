@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Context metrics, compaction, normalized usage limits, and the usage access request.
- * [OUTPUT]: ContextSection, UsageLimitsSection, UsageAccessSection, InstanceWindowItem and ThreadContextWindow.
+ * [OUTPUT]: ContextSection, UsageLimitsSection, UsageAccessSection, InstanceWindowItem, MeterRow and ThreadContextWindow.
  * [POS]: The context and usage sections shared by the composer ring popover and thread details.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -183,6 +183,52 @@ export function ContextSection({
   );
 }
 
+/** A meter in the sections' shape: a title and an aside above a full-width bar, notes below. */
+export function MeterRow({
+  title,
+  aside,
+  fill,
+  tick = null,
+  barClassName,
+  titleClassName = "text-foreground",
+  notes,
+  ...props
+}: {
+  readonly title: string;
+  readonly aside: string | null;
+  /** From 0 to 100. */
+  readonly fill: number;
+  readonly tick?: number | null;
+  readonly barClassName: string;
+  readonly titleClassName?: string;
+  readonly notes: string | null;
+} & { readonly [data: `data-${string}`]: string }) {
+  return (
+    <div className="flex flex-col gap-1.5" {...props}>
+      <div className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
+        <span className={cn("min-w-0 truncate font-medium", titleClassName)}>{title}</span>
+        {aside ? <span className="shrink-0 text-muted-foreground">{aside}</span> : null}
+      </div>
+      <span className="relative h-1 w-full rounded-full bg-muted-foreground/15">
+        {fill > 0 ? (
+          <span
+            className={cn("absolute inset-y-0 left-0 rounded-full", barClassName)}
+            style={{ width: `max(${Math.min(100, fill)}%, 4px)` }}
+          />
+        ) : null}
+        {tick !== null ? (
+          <span
+            aria-hidden
+            className="absolute -top-[3px] h-2.5 w-px -translate-x-1/2 bg-foreground/75"
+            style={{ left: `clamp(0.5px, ${tick}%, calc(100% - 0.5px))` }}
+          />
+        ) : null}
+      </span>
+      {notes ? <span className="text-2xs text-muted-foreground">{notes}</span> : null}
+    </div>
+  );
+}
+
 /** One limit window: its room left and next reset above a full-width bar, notes below. */
 function UsageWindowRow({
   label,
@@ -200,30 +246,16 @@ function UsageWindowRow({
   const gt = useGT();
   const tone = usageRemainingTone(left);
   return (
-    <div className="flex flex-col gap-1.5" data-composer-usage-window="true">
-      <div className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
-        <span className={cn("min-w-0 truncate font-medium", usageValueToneClass(tone))}>
-          {gt`${{ label }} · ${{ left }}% left`}
-        </span>
-        {reset ? <span className="shrink-0 text-muted-foreground">{reset}</span> : null}
-      </div>
-      <span className="relative h-1 w-full rounded-full bg-muted-foreground/15">
-        {left > 0 ? (
-          <span
-            className={cn("absolute inset-y-0 left-0 rounded-full", usageBarToneClass(tone))}
-            style={{ width: `max(${left}%, 4px)` }}
-          />
-        ) : null}
-        {tick !== null ? (
-          <span
-            aria-hidden
-            className="absolute -top-[3px] h-2.5 w-px -translate-x-1/2 bg-foreground/75"
-            style={{ left: `clamp(0.5px, ${tick}%, calc(100% - 0.5px))` }}
-          />
-        ) : null}
-      </span>
-      {notes ? <span className="text-2xs text-muted-foreground">{notes}</span> : null}
-    </div>
+    <MeterRow
+      data-composer-usage-window="true"
+      title={gt`${{ label }} · ${{ left }}% left`}
+      titleClassName={usageValueToneClass(tone)}
+      aside={reset}
+      fill={left}
+      tick={tick}
+      barClassName={usageBarToneClass(tone)}
+      notes={notes}
+    />
   );
 }
 

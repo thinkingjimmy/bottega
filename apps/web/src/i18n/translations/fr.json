@@ -2366,7 +2366,6 @@
     ["total"],
     ")"
   ],
-  "1c528b5b00db717f": [["available"], " disponibles"],
   "1c536540feb64924": "Mettre à jour le message en file d’attente",
   "1c56b4b9364b22d4": [["description"], " est absent du paquet de l’extension."],
   "1c58480c6ab4f8f5": [
@@ -6490,7 +6489,6 @@
   "4740c38b2edd194d": "Lecture seule. Ces sous-agents ne peuvent pas recevoir de messages.",
   "474774458cbb272c": "Adresse",
   "474db3fce8eb73f9": "Mises à jour",
-  "4758c1f6b3acba93": "Là où Bottega conserve ses données et ses worktrees",
   "47618e124a8c9437": ["réessaie d’elle-même dans ", ["duration"]],
   "4764ea56fa675e1b": "Rechercher dans le fil",
   "4765c26f3c0df655": "Vert",

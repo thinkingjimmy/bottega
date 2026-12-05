@@ -2449,7 +2449,6 @@
   "1c4e8f979f5fe1f0": "Nasłuchiwanie",
   "1c4f80ecded69e28": "Wybierz Add custom connector i wklej adres URL.",
   "1c50d91a9669277e": ["Instalowanie klienta przekaźnika (", ["step"], " z ", ["total"], ")"],
-  "1c528b5b00db717f": ["Dostępne: ", ["available"]],
   "1c536540feb64924": "Zaktualizuj wiadomość w kolejce",
   "1c56b4b9364b22d4": ["Brak ", ["description"], " w pakiecie rozszerzenia."],
   "1c58480c6ab4f8f5": [
@@ -6826,7 +6825,6 @@
   "4740c38b2edd194d": "Tylko do odczytu. Te subagenty nie mogą przyjmować wiadomości.",
   "474774458cbb272c": "Adres",
   "474db3fce8eb73f9": "Aktualizacje",
-  "4758c1f6b3acba93": "Miejsce, w którym Bottega trzyma dane i worktree",
   "47618e124a8c9437": ["spróbuje ponownie sam za ", ["duration"]],
   "4764ea56fa675e1b": "Znajdź w wątku",
   "4765c26f3c0df655": "Zielony",

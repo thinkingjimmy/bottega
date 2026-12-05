@@ -2335,7 +2335,6 @@
   "1c4e8f979f5fe1f0": "Lauscht",
   "1c4f80ecded69e28": "Wähle „Add custom connector“ und füge die URL ein.",
   "1c50d91a9669277e": ["Relay-Hilfsprogramm wird installiert (", ["step"], " von ", ["total"], ")"],
-  "1c528b5b00db717f": [["available"], " verfügbar"],
   "1c536540feb64924": "Nachricht in der Warteschlange aktualisieren",
   "1c56b4b9364b22d4": [["description"], " fehlt im Erweiterungspaket."],
   "1c58480c6ab4f8f5": [
@@ -6478,7 +6477,6 @@
   "4740c38b2edd194d": "Nur lesen. Diese Subagenten können keine Nachrichten annehmen.",
   "474774458cbb272c": "Adresse",
   "474db3fce8eb73f9": "Updates",
-  "4758c1f6b3acba93": "Wo Bottega seine Daten und Worktrees speichert",
   "47618e124a8c9437": ["versucht es in ", ["duration"], " von selbst erneut"],
   "4764ea56fa675e1b": "Im Thread suchen",
   "4765c26f3c0df655": "Grün",
