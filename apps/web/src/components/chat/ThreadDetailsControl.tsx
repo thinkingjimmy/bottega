@@ -13,8 +13,6 @@ import {
   THREAD_DETAILS_PANEL_ICON_ACTION_CLASS,
   THREAD_DETAILS_PANEL_META_ACTION_CLASS,
   THREAD_DETAILS_PANEL_CHEVRON_CLASS,
-  THREAD_DETAILS_PANEL_SELECT_LABEL_CLASS,
-  THREAD_DETAILS_PANEL_SELECT_ICON_CLASS,
 } from "./threadDetailsPanelStyles";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 
@@ -78,14 +76,14 @@ export function ThreadDetailsControl({
       props,
       {
         children:
+          // bottega: The chevron is a visual cue for the same button as the label.
           part === "select" ? (
             <>
-              <span data-slot="select-label" className={THREAD_DETAILS_PANEL_SELECT_LABEL_CLASS}>
-                {children}
-              </span>
-              <span data-slot="select-icon" className={THREAD_DETAILS_PANEL_SELECT_ICON_CLASS}>
-                <ChevronDownIcon className={THREAD_DETAILS_PANEL_CHEVRON_CLASS} />
-              </span>
+              {children}
+              <ChevronDownIcon
+                aria-hidden
+                className={cn("ms-auto", THREAD_DETAILS_PANEL_CHEVRON_CLASS)}
+              />
             </>
           ) : (
             children
