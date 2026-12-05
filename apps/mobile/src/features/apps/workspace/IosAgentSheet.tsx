@@ -1,70 +1,94 @@
 /**
- * [INPUT]: The model search, selected model and originating composer's usage.
- * [OUTPUT]: A model-first sheet with a native picker below the navigation bar.
- * [POS]: Root view of the routed iOS composer sheet.
+ * [INPUT]: The selected model, originating composer's usage, and the root Models body.
+ * [OUTPUT]: A Bottega-themed iOS sheet with a navigation-bar Models/Usage control and prominent Done button.
+ * [POS]: Root container of the routed iOS composer sheet.
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { EnvironmentId, ModelSelection } from "@t3tools/contracts";
-import { useGT } from "gt-react-native";
-import { useRef, useState, type ReactNode } from "react";
+import { useGT, useLocale } from "gt-react-native";
+import { useState, type ReactNode } from "react";
 import { View } from "react-native";
-import { KeyboardController } from "react-native-keyboard-controller";
-import type { SearchBarCommands } from "react-native-screens";
-import { AppBar, type AppBarSearch } from "../../../components/ui/AppBar";
+import { AppBar } from "../../../components/ui/AppBar";
 import { SegmentedControl } from "../../../components/ui/SegmentedControl";
-import { useBarInset } from "../../../components/ui/useBarInset";
+import { NativeStackScreenOptions } from "../../../native/StackHeader";
 import type { AgentSheetPresentation } from "./agentSheetSession";
+import { useIosAgentSheetSurface } from "./iosAgentSheetTheme";
 import { IosAgentUsage } from "./IosAgentUsage";
 
 type AgentSheetTab = "models" | "usage";
+
+function IosAgentHeaderTabs(props: {
+  readonly tab: AgentSheetTab;
+  readonly modelsLabel: string;
+  readonly usageLabel: string;
+  readonly onSelect: (tab: AgentSheetTab) => void;
+}) {
+  return (
+    <View style={{ width: 212, height: 36, justifyContent: "center" }}>
+      <SegmentedControl<AgentSheetTab>
+        variant="system"
+        size="default"
+        role="tab"
+        selected={props.tab}
+        onSelect={props.onSelect}
+        options={[
+          { value: "models", label: props.modelsLabel },
+          { value: "usage", label: props.usageLabel },
+        ]}
+      />
+    </View>
+  );
+}
 
 export function IosAgentSheet(props: {
   readonly presentation: AgentSheetPresentation;
   readonly environmentId: EnvironmentId | null;
   readonly selection: ModelSelection | null;
   readonly onClose: () => void;
-  readonly search: AppBarSearch;
   readonly children: ReactNode;
 }) {
   const gt = useGT();
+  const locale = useLocale();
+  const surface = useIosAgentSheetSurface();
   const [tab, setTab] = useState<AgentSheetTab>("models");
-  const requestedTab = useRef<AgentSheetTab>("models");
-  const searchBar = useRef<SearchBarCommands>(null);
-  const top = useBarInset();
-  const selectTab = async (next: AgentSheetTab) => {
-    requestedTab.current = next;
-    if (next === tab) return;
-    if (next === "usage") {
-      // UIKit presents search over the sheet. End that presentation while its toolbar still exists.
-      searchBar.current?.setActive(false);
-      await KeyboardController.dismiss();
-      if (requestedTab.current !== next) return;
-      props.search.onChangeText("");
-    }
-    setTab(next);
-  };
+  const contextWindow = props.presentation.contextWindow ?? null;
+  const usagePercent =
+    contextWindow && contextWindow.maxTokens != null && contextWindow.maxTokens > 0
+      ? Math.min(100, Math.round((100 * contextWindow.usedTokens) / contextWindow.maxTokens))
+      : null;
+  const modelsLabel = gt`Models`;
+  const usageLabel = usagePercent !== null ? `${gt`Usage`} ${usagePercent}%` : gt`Usage`;
+  const optionsVersion = [tab, usagePercent, surface.sheetBg, locale];
+  const renderHeaderTitle = () => (
+    <IosAgentHeaderTabs
+      tab={tab}
+      modelsLabel={modelsLabel}
+      usageLabel={usageLabel}
+      onSelect={setTab}
+    />
+  );
+
   return (
     <>
       <AppBar
-        title={gt`Thread settings`}
-        onClose={props.onClose}
-        optionsVersion={tab}
-        search={tab === "models" ? { ...props.search, nativeRef: searchBar } : null}
+        title={modelsLabel}
+        confirm={{
+          label: gt({ context: "button that closes the sheet" })`Done`,
+          onPress: props.onClose,
+        }}
+        search={null}
+        optionsVersion={optionsVersion}
         hideBottomBorder
       />
-      <View className="flex-1 bg-sheet" style={{ paddingTop: top }}>
-        <SegmentedControl<AgentSheetTab>
-          className="mx-4 mb-2 mt-1"
-          variant="system"
-          size="large"
-          role="tab"
-          selected={tab}
-          onSelect={selectTab}
-          options={[
-            { value: "models", label: gt`Models` },
-            { value: "usage", label: gt`Context and usage` },
-          ]}
-        />
+      <NativeStackScreenOptions
+        optionsVersion={optionsVersion}
+        options={{
+          headerBackVisible: false,
+          contentStyle: { backgroundColor: surface.sheetBg },
+          headerTitle: renderHeaderTitle,
+        }}
+      />
+      <View className="flex-1" style={{ backgroundColor: surface.sheetBg }}>
         {tab === "models" ? (
           props.children
         ) : (

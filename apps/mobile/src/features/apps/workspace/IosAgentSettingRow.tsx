@@ -1,6 +1,6 @@
 /**
  * [INPUT]: A model option, its current value or selection, and the upstream change handler.
- * [OUTPUT]: A system toggle, disclosure or selectable settings row with an inset separator.
+ * [OUTPUT]: A monochrome system toggle, disclosure or selectable settings row with an inset separator.
  * [POS]: Presents settings for the iOS Agent sheet and its nested option pages.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -14,12 +14,19 @@ import {
   padding,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
-import { Pressable, StyleSheet, Switch, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { AppText } from "../../../components/ui/AppText";
 import { SymbolView } from "../../../components/ui/AppSymbol";
+import { ThemedSwitch } from "../../../components/ui/ThemedSwitch";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
+import { useIosAgentSheetSurface } from "./iosAgentSheetTheme";
 
-type AgentSetting = { readonly label: string; readonly isLast?: boolean } & (
+type AgentSetting = {
+  readonly label: string;
+  readonly isLast?: boolean;
+  readonly surfaceBg?: string;
+  readonly separatorColor?: string;
+} & (
   | { readonly value: boolean; readonly onValueChange: (value: boolean) => void }
   | {
       readonly onPress: () => void;
@@ -32,8 +39,11 @@ type AgentSetting = { readonly label: string; readonly isLast?: boolean } & (
 
 export function IosAgentSettingRow(props: AgentSetting) {
   const { colorScheme } = useControlTheme();
+  const surface = useIosAgentSheetSurface();
+  const surfaceBg = props.surfaceBg ?? surface.cardBg;
+  const separatorColor = props.separatorColor ?? surface.separatorColor;
   return (
-    <View className="bg-grouped-card">
+    <View style={{ backgroundColor: surfaceBg }}>
       {"onValueChange" in props ? (
         <View
           accessible
@@ -41,17 +51,17 @@ export function IosAgentSettingRow(props: AgentSetting) {
           accessibilityLabel={props.label}
           accessibilityState={{ checked: props.value }}
           onAccessibilityTap={() => props.onValueChange(!props.value)}
-          className="min-h-12 flex-row items-center px-4"
+          className="min-h-[50px] flex-row items-center px-4"
         >
           <Pressable
             accessible={false}
             onPress={() => props.onValueChange(!props.value)}
-            className="min-h-12 flex-1 justify-center py-2 pr-3 active:opacity-60"
+            className="min-h-[50px] flex-1 justify-center py-2 pr-3 active:opacity-60"
           >
             <AppText textRole="body">{props.label}</AppText>
           </Pressable>
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <Switch value={props.value} onValueChange={props.onValueChange} />
+            <ThemedSwitch value={props.value} onValueChange={props.onValueChange} />
           </View>
         </View>
       ) : (
@@ -61,7 +71,7 @@ export function IosAgentSettingRow(props: AgentSetting) {
             supportingText={props.description}
             modifiers={[
               padding({ horizontal: 16, vertical: 8 }),
-              frame({ minHeight: 48 }),
+              frame({ minHeight: 50 }),
               contentShape(shapes.rectangle()),
               disabled(props.disabled === true),
               accessibilityLabel(
@@ -81,7 +91,7 @@ export function IosAgentSettingRow(props: AgentSetting) {
                     name={props.selected ? "checkmark" : "chevron.right"}
                     size={props.selected ? 17 : 13}
                     weight="semibold"
-                    tintColorClassName={props.selected ? "accent-primary-text" : "accent-chevron"}
+                    tintColorClassName={props.selected ? "accent-icon" : "accent-chevron"}
                   />
                 </View>
               )
@@ -92,7 +102,10 @@ export function IosAgentSettingRow(props: AgentSetting) {
         </Host>
       )}
       {props.isLast ? null : (
-        <View className="ml-4 bg-border" style={{ height: StyleSheet.hairlineWidth }} />
+        <View
+          className="ml-4"
+          style={{ height: StyleSheet.hairlineWidth, backgroundColor: separatorColor }}
+        />
       )}
     </View>
   );
