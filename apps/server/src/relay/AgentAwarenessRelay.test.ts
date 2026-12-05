@@ -228,6 +228,7 @@ const makeTestRelay = Effect.fnUntraced(function* (
           ),
     listActiveSubagentThreadIds: unused,
     listAppOwnedChildThreadIds: unused,
+    findAppOwnedTaskThreadId: unused,
     listActiveShellIndex: () => Effect.succeed([]),
     listOlderSettledThreads: unused,
     readShellSnapshot: unused,
