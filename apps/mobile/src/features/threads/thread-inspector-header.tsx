@@ -1,12 +1,12 @@
 /**
  * [INPUT]: The thread title, transient status, and inspector presentation controls.
- * [OUTPUT]: A stable header and floating status for the inspector or full-screen thread.
+ * [OUTPUT]: The thread title, connection status, and inspector or full-screen controls.
  * [POS]: Draws the toolbar for a thread shown outside its usual workspace route.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { useGT } from "gt-react-native";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 
 import { AppBar } from "../../components/ui/AppBar";
 import { SheetHeader } from "../../components/ui/SheetHeader";
@@ -24,12 +24,15 @@ export function ThreadInspectorHeader(
   },
 ) {
   const gt = useGT();
-  // bottega: The overlay sits above the body without changing the toolbar's height.
+  // bottega: Android floats the status below the toolbar.
+  const android = Platform.OS === "android";
+  const subtitle = android ? undefined : (props.statusLabel ?? undefined);
   return (
     <View collapsable={false} className="z-10">
       {"onMaximize" in props ? (
         <AppBar
           title={props.title}
+          subtitle={subtitle}
           actions={[
             {
               accessibilityLabel: gt`Maximize thread`,
@@ -41,11 +44,12 @@ export function ThreadInspectorHeader(
       ) : (
         <SheetHeader
           title={props.title}
+          subtitle={subtitle}
           onClose={props.onClose}
           accessibilityLabel={gt`Close thread`}
         />
       )}
-      {props.statusLabel ? <ThreadHeaderStatus label={props.statusLabel} /> : null}
+      {android && props.statusLabel ? <ThreadHeaderStatus label={props.statusLabel} /> : null}
     </View>
   );
 }

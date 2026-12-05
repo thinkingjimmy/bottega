@@ -1,18 +1,16 @@
 /**
  * [INPUT]: A delayed thread status and optional native title anchor.
  * [OUTPUT]: A short status label below the header that fades out in place.
- * [POS]: Shares transient status presentation across mobile thread headers.
+ * [POS]: Shares transient status presentation across Android thread headers.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { useState, type RefObject } from "react";
-import { Platform, View, type ViewInstance } from "react-native";
+import { View, type ViewInstance } from "react-native";
 import Animated, { Easing, FadeOut, ReduceMotion } from "react-native-reanimated";
 
 import { AppText } from "../../../components/ui/AppText";
-import { useBarOverlap } from "../../../components/ui/useBarInset";
 import { MOBILE_MOTION } from "../../../lib/designTokens";
-import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../../../native/native-glass";
 
 const STATUS_GAP = 4;
 const STATUS_INSET = 16;
@@ -28,8 +26,6 @@ export function ThreadHeaderStatus(props: {
     readonly titleRef: RefObject<ViewInstance | null>;
   };
 }) {
-  const barOverlap = useBarOverlap();
-  const top = Platform.OS === "android" ? "100%" : NATIVE_LIQUID_GLASS_SUPPORTED ? barOverlap : 0;
   const [left, setLeft] = useState<number | null>(props.anchor ? null : STATUS_INSET);
   const alignToTitle = () => {
     const header = props.anchor?.headerRef.current;
@@ -54,7 +50,7 @@ export function ThreadHeaderStatus(props: {
       style={{
         left: left ?? STATUS_INSET,
         right: STATUS_INSET,
-        top,
+        top: "100%",
         marginTop: STATUS_GAP,
         opacity: left === null ? 0 : 1,
       }}

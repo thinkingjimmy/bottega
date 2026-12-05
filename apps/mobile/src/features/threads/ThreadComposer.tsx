@@ -41,7 +41,7 @@ import { AndroidThreadComposerControls } from "../apps/workspace/AndroidThreadCo
 import { StackActions, useFocusEffect, useNavigation } from "@react-navigation/native";
 import { msg, T, useGT, useMessages } from "gt-react-native";
 import type { ReactNode } from "react";
-import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, type RefObject } from "react";
 import { Keyboard, Platform, View, type ViewInstance } from "react-native";
 import { composerImageGallery } from "../../lib/composerImageGallery";
 import { filePreviewGallery } from "../../lib/filePreviewGallery";
@@ -86,7 +86,6 @@ import {
   COMPOSER_TRANSITION_DURATION_MS,
   INLINE_EDITOR_MIN_WIDTH,
   useCompactComposerEditor,
-  type useComposerChrome,
 } from "../../components/ComposerSurface";
 import { fileRoutePathSegments } from "../files/filePath";
 import {
@@ -138,11 +137,15 @@ import {
 import { useVoiceInputController } from "../voice-input/useVoiceInputController";
 import { resolveVoiceComposerPresentation } from "../voice-input/voiceInputPresentation";
 import type { ExistingThreadSettingsRouteParams } from "./ThreadSettingsSheet";
+// bottega: The Agent button shares the thread's context and compact action with its sheet.
+import { IosAgentButton } from "../apps/workspace/IosAgentUsage";
+import { useComposerAgentSession } from "../apps/workspace/agentSheetSession";
 import {
   measurePickerAnchor,
   type AndroidPickerAnchor,
 } from "../apps/workspace/AndroidPickerOverlay";
 import { useAdaptiveWorkspaceLayout } from "../layout/adaptive-workspace-context";
+import type { useThreadComposerChrome } from "../apps/workspace/useThreadComposerChrome";
 // bottega: Both thread states share the editor's glass and bottom inset.
 import {
   ThreadComposerDock,
@@ -156,15 +159,14 @@ import {
 
 // bottega: Android uses its workspace toolbar and picker directory.
 const android = Platform.OS === "android";
-export const COMPOSER_COLLAPSED_CHROME = 60;
 
 const NO_MACHINES: ReadonlyArray<ComposerEnvironmentCandidate> = [];
 
 export interface ThreadComposerProps {
   // bottega: Closing a thread replaces the editor while keeping its stored draft.
   readonly settled: SettledComposerState | null;
-  // bottega: Both thread states use the same control size and padding.
-  readonly chrome: ReturnType<typeof useComposerChrome>;
+  // bottega: The feed reserves the same height that the composer draws on its first layout.
+  readonly chrome: ReturnType<typeof useThreadComposerChrome>;
   readonly isDraft?: boolean;
   readonly canOperateThread: boolean;
   readonly placeholder: string;
@@ -332,25 +334,38 @@ function EditableThreadComposer(props: ThreadComposerProps) {
   const settingsRoutePresentedRef = useRef(false);
   const modelTrigger = useRef<ViewInstance>(null);
   const modelPickerAnchor = useRef<AndroidPickerAnchor | undefined>(undefined);
+  const agentSessionId = useId();
   const settingsSheetPresentation = useThreadSettingsSheetPresentation({
     editorRef: inputRef,
     onPresent: () => {
       if (settingsRoutePresentedRef.current) return;
       settingsRoutePresentedRef.current = true;
+      // bottega: The iOS model picker reads live usage from the composer that presented it.
+      const origin = android ? {} : { agent: { sessionId: agentSessionId } };
       // The draft composer edits the new-task flow, which owns its own settings route.
       navigation.dispatch(
         props.isDraft
-          ? StackActions.push("NewTaskThreadSettings", { anchor: modelPickerAnchor.current })
+          ? StackActions.push("NewTaskThreadSettings", {
+              anchor: modelPickerAnchor.current,
+              ...origin,
+            })
           : StackActions.push("ThreadSettingsSheet", {
               environmentId: props.environmentId,
               threadId: props.selectedThread.id,
               draftKey: composerDraftKey,
               anchor: modelPickerAnchor.current,
+              ...origin,
             } satisfies ExistingThreadSettingsRouteParams),
       );
     },
   });
-  // bottega: Only Android needs a trigger anchor for its model directory.
+  // bottega: A draft or queued edit has its own settings but no live conversation to compact.
+  const agentContext = !props.isDraft && !props.queuedEdit ? (props.contextUsage ?? null) : null;
+  useComposerAgentSession(
+    agentSessionId,
+    !android && settingsSheetPresentation.isActive,
+    agentContext,
+  );
   const openSettings = () => {
     if (!android) {
       settingsSheetPresentation.open();
@@ -479,7 +494,6 @@ function EditableThreadComposer(props: ThreadComposerProps) {
       currentModelSelection.instanceId,
       props.serverConfig?.providers ?? [],
       props.serverConfig?.usageLimitSources ?? [],
-      // oxlint-disable-next-line react/purity -- oxc#27309: the report reads the clock from a user action
       Date.now(),
       currentModelSelection.model,
     );
@@ -801,7 +815,17 @@ function EditableThreadComposer(props: ThreadComposerProps) {
     </>
   ) : null;
 
-  const modelControl = (
+  // bottega: A single 44-point target surrounds the iOS Agent icon with the usage ring.
+  const modelControl = !android ? (
+    <IosAgentButton
+      selection={currentModelSelection}
+      option={currentModelOption}
+      provider={selectedProviderStatus}
+      config={props.serverConfig}
+      contextWindow={agentContext?.contextWindow ?? null}
+      onPress={openSettings}
+    />
+  ) : (
     // Only the expanded label can truncate; shrinking the icon-only control clips the icon.
     <View
       ref={modelTrigger}

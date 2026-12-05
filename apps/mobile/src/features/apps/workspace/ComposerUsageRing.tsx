@@ -117,7 +117,7 @@ export function ComposerUsageRing(props: {
   );
 }
 
-function UsageAccessDialog(props: {
+export function UsageAccessDialog(props: {
   readonly prompt: UsageAccessPrompt;
   readonly onClose: () => void;
 }) {

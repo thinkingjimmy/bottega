@@ -367,8 +367,10 @@
   "08a29ac62ed7b44d": "Désépingler",
   "08a665e9d68c0120": "Impossible de se connecter à la transcription en direct.",
   "08ace06c89b1257e": "Terminer la connexion",
+  "08b8901d288e71c7": "Outils système (différés)",
   "08c7ad8e62cb1049": [["names"], " a réagi avec l’emoji pouce baissé"],
   "08cbda46f4044edb": "Non lié",
+  "08d58d2e42859f79": "Aucune donnée d’utilisation pour le moment",
   "08dda9f2f412fd4b": ["Réinitialisation le ", ["date"], "."],
   "08e6731c7e71f01a": "Vous ne pouvez pas modifier ce ticket.",
   "08f39c0fb3e4e22b": "Contexte presque plein",
@@ -973,6 +975,7 @@
   "15fbf832826c8bb5": ["Passer en ", ["mode"]],
   "1606ea78606fccb5": "Jamais",
   "16145d56041713d5": "Gomme",
+  "1649f055993d6ad9": "Réserve de compactage automatique",
   "1650099f658e2d29": "Répondre sur une pull request",
   "1650e6f8bef29cb7": ["Copier ", ["count"], " URL d’images"],
   "165a1c9ccc2ccb64": "échec",
@@ -1095,6 +1098,7 @@
       }
     ]
   ],
+  "18b6681ab0ef2528": "Choisir un modèle ou consulter l’utilisation",
   "19074843c7d134dc": "Pas encore de transcription.",
   "190cadff227856cd": "Adresse ou lien d’association",
   "191fbce0f977ee6b": "App",
@@ -1535,6 +1539,7 @@
     ]
   ],
   "1fb72ef67210fc7b": "Saisissez un nom pour ce compte.",
+  "1fb972d0cb05caab": [["used"], " / ", ["max"], " jetons"],
   "1fbb9b3b758e0d32": "Guide",
   "1fc10612259e5bb7": [
     [
@@ -1786,6 +1791,7 @@
     },
     ", les requêtes utilisent donc ici votre propre identifiant GitHub et sa limite de débit plus basse."
   ],
+  "2482e5cf1d3e2443": "Instructions des serveurs MCP",
   "24894c6827082fb9": "Supprimer la branche",
   "24acaf6376f08666": ["Thème ", ["theme"]],
   "24ad1bebc3d6d26c": [
@@ -2534,6 +2540,7 @@
   "33acdacef7e0371e": "Récupération des dernières modifications",
   "33b3a991b631fde5": ["Ouvrir la discussion annexe ", ["title"]],
   "33bc2aeaf6694cf8": "Pile",
+  "33ca2955ef490a23": "Espace libre",
   "33ceaf55cd028504": "Une nouvelle version a été téléchargée et s’installera automatiquement la prochaine fois que vous quitterez l’app. L’installer maintenant ?",
   "33d20d9ca15c2e17": ["Aucun fichier ne correspond à « ", ["query"], " »"],
   "33daf35a0a576a16": "Limite de pièces jointes atteinte",
@@ -2896,6 +2903,7 @@
   "3a406f232980d076": ["Va dans ", ["path"], " sur ", ["environment"]],
   "3a572375d74f0cb9": "pull automatique",
   "3a5a0fec59ad0d3d": "a référencé ce ticket",
+  "3a6cc2ccead5e6d8": "Tous les modèles",
   "3a6f11d4be6c0bfe": [
     "Associez-le à nouveau dans Paramètres → Connexions de ",
     ["via"],
@@ -2966,6 +2974,7 @@
   "3b547051bce84063": "Aucun dépôt",
   "3b5b5a99c61ce092": "Réveillé",
   "3b5b767e7f5cb670": "Durée",
+  "3b66bac8a672db9d": "Aucune donnée de contexte pour le moment",
   "3b6b67cac10b6869": [
     [
       "count",
@@ -3066,6 +3075,7 @@
   "3d04fa76db44a4c8": ["Cette connexion nécessite ", ["scope"], "."],
   "3d0a4088eec48975": "Arrêter de suivre une pull request",
   "3d12acadefe6229e": "Créer une feuille de calcul",
+  "3d2a1aac654b24e8": "Aucun détail disponible",
   "3d487b1b50bfa8ae": "Ouvre le fil. Balayez vers la gauche pour le rouvrir.",
   "3d4be11b053efa4a": ["Route ", ["position"], " sur ", ["count"]],
   "3d544795d27b02ee": "Essayez de copier à nouveau.",
@@ -3350,6 +3360,7 @@
   "42fe44dc8844d5bd": "Mettre à jour la vue enregistrée",
   "43041d19ddc9da7c": ["Cloner ", ["provider"], " ", ["hint"]],
   "431afaa7ca10fdc8": "Impossible de joindre cet environnement via Bottega Connect avec ce compte.",
+  "43203dffad763065": "Dernière entrée",
   "4324218013bcca9f": [
     [
       "status",
@@ -3938,6 +3949,7 @@
   "4f6f8b15315d1da7": "Une erreur s’est produite.",
   "4f73aac278a4d819": "Rédiger un document",
   "4f7ce0311aa2eebb": "Résultat attendu",
+  "4f8fb2b6c9670148": "Outils MCP (différés)",
   "4f9ba0db5b2c8772": ["Ligne ", ["n"], " : ", ["content"]],
   "4f9fe492d32c6974": "cache",
   "4fa5f8de74277060": "comportement des fils",
@@ -4159,6 +4171,7 @@
   "53f8c86c48b6c357": "Citation de l’assistant",
   "53fefcb6e5f1ac2f": "Il n’a pas répondu à Arrêter. Forcer l’arrêt termine le tour et tue les processus de l’agent, sauf si d’autres fils en cours les partagent.",
   "5409427d66947407": "Modifier la description",
+  "541e1f1b4a82f55b": "Réglages du modèle",
   "542dfedb71a8bb8d": "L’espace de travail est vide.",
   "542f563738933b63": "Les agents n'envoient aucun retour à l'équipe Bottega.",
   "5431f3353811fbc6": [
@@ -4489,6 +4502,7 @@
       }
     ]
   ],
+  "5cdb6073cacc0c32": "Détail du contexte",
   "5cdc1ca17324be8e": [["mark"], "  ", ["hop"], " · Échec"],
   "5ce0a9e744bc0d05": "Formes",
   "5cf1711f75abaf49": "Suivre en direct",
@@ -5727,6 +5741,7 @@
   "754ba940c1d26125": "Fil plus disponible",
   "755c6b1e21a98f04": "Actualisation du tableau demandée",
   "756cd5b9680a8ab3": "L’objectif a atteint une limite d’utilisation",
+  "756d835d9b447145": "Agents personnalisés",
   "7575ab5ac39016f6": "authentification",
   "758efd84eae21704": [
     [
@@ -6146,6 +6161,7 @@
   ],
   "7aed2deab99c1f43": "Réorienter",
   "7b073faf6d51f8a6": "Dans les messages",
+  "7b1be7423c10f2eb": "Fichiers de mémoire",
   "7b24d6356be51736": "Démarrer la dictée",
   "7b40332712128cb9": "worktree",
   "7b43c9e41d7bb5eb": "Nom de la nouvelle branche",
@@ -6539,6 +6555,7 @@
   "840a2c62208b6191": "Inclure la conversation",
   "840e673a677949cd": "Tous les états",
   "840f960ceb691cbb": "Fermer les modèles de transcription",
+  "84173d68900b5a55": "Messages",
   "84207cfdd492fd97": "Contexte, sans code",
   "842ced6f4ffb6e4f": [
     [
@@ -7460,6 +7477,7 @@
   ],
   "9291d0f6e8eeb956": "Photothèque",
   "92b38d7625968c1e": "Mot de passe incorrect. Réessayez.",
+  "92bd394f12ce9d85": "Depuis la dernière mise à jour",
   "92be104537cb5f65": "Démarrage du fil…",
   "92c2bd8b839ab9ac": "Refuser",
   "92d06a062c5b5236": "Ajouter un environnement",
@@ -8757,6 +8775,7 @@
   "a98430e73239726f": "Ajouter un projet",
   "a98dd2820514f1f8": "Mise à jour en file d’attente",
   "a9a7f56f27a80bf6": "Faire pivoter l’appareil",
+  "a9b692cdf5e1d5a1": "Utilisation du compte",
   "a9c009ddc444e832": "Ignorer",
   "a9c9b92f663fa340": "L’import depuis ce navigateur n’est pas possible sur cette plateforme.",
   "a9da278d73fa80ae": "Retour à la discussion",
@@ -9011,6 +9030,7 @@
   "aef62d5995a9efb9": "Impossible d’associer l’environnement au relais.",
   "af202eef507795c9": "Échec",
   "af303641e397a79c": "Désactiver les notifications",
+  "af8cf253663d2106": "Instructions système",
   "af8f2a96e9672196": [["error"], " Enregistrez le ZIP pour l’ouvrir dans une autre app."],
   "afb937fdab286709": [["label"], " en ", ["elapsed"]],
   "afbd60f79b703561": ["Demande : ", ["question"]],
@@ -10327,6 +10347,7 @@
   "ca125bcb6f054c11": "Connectez un environnement pour créer une tâche planifiée.",
   "ca1fe70966326619": "Impossible de générer la paire de clés DPoP.",
   "ca2186d929e928bc": ["Retirer ", ["name"]],
+  "ca32de27642c674e": "Dernière sortie",
   "ca4576ffc99ac11c": "L'utilisation devient faible",
   "ca4a81232e0343af": "Impossible d’envoyer le message de la discussion annexe.",
   "ca4c9a2f87404e30": "Machines",
@@ -10422,6 +10443,7 @@
     ]
   ],
   "cc563f6e2a0129a4": "Ce répertoire ZIP est endommagé.",
+  "cc61c0e08d01bcfe": "Tous",
   "cc68f10e6c5a1150": "Les agents attendent sans cesse que le système libère de la mémoire, ils peuvent donc cesser de répondre. Arrêter le plus gros agent aide les autres.",
   "cc6b97daa44e416c": "Le serveur s’est arrêté avant la fin du tour.",
   "cc6d02876c26af67": "Annuler le commit",
@@ -10895,6 +10917,7 @@
   "d4b2f7ee5a355f8b": "Espace de travail",
   "d4c2ae84e841347e": ["Cela retire ", ["count"], " entrées de projet regroupées."],
   "d4c37d2d4ca7393d": "Indisponible",
+  "d4d1dccfcf1729bb": "Outils système",
   "d4d523fadb7d9297": "Gérer les tâches",
   "d4dbd9a00b4fdd05": "En savoir plus",
   "d4e09351930b6f94": ["'", ["name"], "' est vide ou illisible."],
@@ -12123,6 +12146,7 @@
   "e99e4f88c2647948": "Envoyez ou ignorez les messages de l'invité en attente dans le fil avant de créer un nouveau lien.",
   "e9a32d3bc6c4b17d": "En dessous du rythme",
   "e9ad5923798dfaa4": "Masquer le navigateur de fichiers",
+  "e9b2315015789459": "Réserve de compactage",
   "e9b63d6b3c0d76d8": [
     [
       "status",
@@ -12407,6 +12431,7 @@
   "efc1c9bd6297535c": "Réinitialiser les onglets",
   "efdbea5c2d108c35": "Live Activities activées",
   "efe494823426a7f9": "Se reconnecter au compte",
+  "efe68a5abe55a3c9": "Outils MCP",
   "efecdbff3e0124d7": "Compacte d’abord",
   "effd38f94f9c4f95": "Rectangle",
   "f000b56920d8deae": "Démarrage",
@@ -12723,6 +12748,7 @@
     " là où Bottega conserve ses données et ses worktrees. Les agents échouent une fois l’espace plein. Supprimez les worktrees dont vous n’avez plus besoin."
   ],
   "f7068768fdf3e96b": "Fils associés",
+  "f70dcd91536eb023": "Fenêtre de contexte",
   "f70dd18f2a580564": [
     [
       "count",

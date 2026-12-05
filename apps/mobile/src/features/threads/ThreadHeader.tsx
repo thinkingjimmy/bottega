@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The conversation, workspace pane, theme, transient status, and thread details actions.
- * [OUTPUT]: The fixed thread breadcrumb, floating status, details toggle, and workspace actions.
+ * [OUTPUT]: The native iOS title, Android breadcrumb, thread status, and workspace actions.
  * [POS]: Draws draft and live thread headers, with a compact row in the Android detail pane.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -28,8 +28,6 @@ import { AppText } from "../../components/ui/AppText";
 import { IconButton } from "../../components/ui/IconButton";
 import { CompactToolbarContext } from "../../components/ui/useToolbarLayout";
 import { ANDROID_WORKSPACE_HEADER_ICON_SIZE } from "../../lib/designTokens";
-import { HeaderItemsWidthContext } from "../../native/header-items-width";
-import { useNativeColumnLayoutMetrics } from "../../native/native-layout-metrics";
 import { AndroidWorkspaceDetailPanelContext } from "../../components/ui/Pane";
 import {
   useAdaptiveWorkspaceLayout,
@@ -59,27 +57,18 @@ interface ThreadHeaderProps {
   readonly onOpenFilesInspector: () => void;
 }
 
-function ThreadHeaderTitle({
+// bottega: Android shows the project and thread together in its workspace header.
+function AndroidThreadHeaderTitle({
   title,
   projectLabel,
   projectIcon,
   draft,
-  columnWidth,
   ref,
 }: Pick<ThreadHeaderProps, "title" | "projectLabel" | "projectIcon" | "draft"> & {
-  readonly columnWidth?: number | undefined;
   readonly ref: Ref<ViewInstance>;
 }) {
-  const toolbarWidth = use(HeaderItemsWidthContext) ?? 160;
-  const availableWidth =
-    columnWidth === undefined ? undefined : Math.max(0, columnWidth - toolbarWidth);
   return (
-    <View
-      ref={ref}
-      collapsable={false}
-      className="min-w-0 flex-row items-center gap-1.5"
-      style={availableWidth === undefined ? undefined : { width: availableWidth }}
-    >
+    <View ref={ref} collapsable={false} className="min-w-0 flex-row items-center gap-1.5">
       {!draft && projectLabel ? (
         <>
           {projectIcon ? (
@@ -112,7 +101,6 @@ export function ThreadHeader(props: ThreadHeaderProps) {
   const { themeVariables } = useAppearancePreferences();
   const android = Platform.OS === "android";
   const { width } = useWindowDimensions();
-  const columnWidth = useNativeColumnLayoutMetrics()?.width ?? width;
   const inDetailPanel = use(AndroidWorkspaceDetailPanelContext);
   const iconSize = inDetailPanel ? ANDROID_WORKSPACE_HEADER_ICON_SIZE : undefined;
   const goBack = useWorkspaceBackNavigation();
@@ -205,16 +193,16 @@ export function ThreadHeader(props: ThreadHeaderProps) {
     <AppBar
       title={props.title}
       subtitle={android ? undefined : props.subtitle}
-      optionsVersion={[props.projectLabel, props.draft, columnWidth]}
       titleContent={
-        <ThreadHeaderTitle
-          title={props.title}
-          projectLabel={props.projectLabel}
-          projectIcon={props.projectIcon}
-          ref={titleRef}
-          draft={props.draft}
-          columnWidth={android ? undefined : columnWidth}
-        />
+        android ? (
+          <AndroidThreadHeaderTitle
+            title={props.title}
+            projectLabel={props.projectLabel}
+            projectIcon={props.projectIcon}
+            ref={titleRef}
+            draft={props.draft}
+          />
+        ) : undefined
       }
       onBackToList={goBack}
       onCompose={props.draft || android ? undefined : startNewTask}
@@ -289,7 +277,7 @@ export function ThreadHeader(props: ThreadHeaderProps) {
             </Svg>
           </View>
         ) : null}
-        {props.statusLabel ? (
+        {android && props.statusLabel ? (
           <ThreadHeaderStatus label={props.statusLabel} anchor={{ headerRef, titleRef }} />
         ) : null}
       </View>

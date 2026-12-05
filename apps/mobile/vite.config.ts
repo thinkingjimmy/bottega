@@ -20,6 +20,8 @@ const reactTests = [
   "src/features/apps/workspace/IosWorkspaceDock.test.tsx",
   // bottega: Exercise the settled thread action with the same compiler as the iOS client.
   "src/features/apps/workspace/ThreadComposerDock.test.tsx",
+  // bottega: Exercise the handoff from native search to the usage tab with a focused input.
+  "src/features/apps/workspace/IosAgentSheet.test.tsx",
   "src/state/use-thread-pr.demand.test.tsx",
   "src/features/threads/git/GitBranchesSheet.occupancy.test.tsx",
   "src/features/threads/git/GitBranchesSheet.pagination.test.tsx",
