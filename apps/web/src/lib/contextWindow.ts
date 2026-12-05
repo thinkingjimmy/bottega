@@ -12,7 +12,7 @@ export function formatContextWindowTokens(value: number | null): string {
     return `${Math.round(value)}`;
   }
   if (value < 999_950) {
-    return `${Number((value / 1_000).toFixed(1))}k`;
+    return `${Math.round(value / 100) / 10}k`;
   }
-  return `${Number((value / 1_000_000).toFixed(1))}M`;
+  return `${Math.round(value / 100_000) / 10}M`;
 }
