@@ -1,6 +1,6 @@
 import "~/index.css";
 
-import { page, userEvent } from "vite-plus/test/browser";
+import { commands, page, userEvent } from "vite-plus/test/browser";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { render } from "../../test/render";
@@ -21,6 +21,60 @@ vi.mock(import("../state/server"), async (original) => {
 vi.mock(import("./Sidebar"), () => ({ default: (() => null) as never }));
 
 import { AppSidebarLayout } from "./AppSidebarLayout";
+
+it.each(["release", "lost pointer capture"])(
+  "keeps the width reached by dragging the sidebar after %s",
+  async (ending) => {
+    await page.viewport(1280, 800);
+    await using screen = await render(
+      <AppSidebarLayout>
+        <SidebarInset />
+      </AppSidebarLayout>,
+    );
+    const wrapper = screen.container.querySelector('[data-slot="sidebar-wrapper"]')!;
+    const gap = wrapper.querySelector('[data-slot="sidebar-gap"]')!;
+    const sidebar = wrapper.querySelector('[data-slot="sidebar-container"]')!;
+    const rail = screen.getByRole("button", { name: "Resize Sidebar" });
+    const surface = page.elementLocator(wrapper);
+    const { left, top } = wrapper.getBoundingClientRect();
+
+    for (const delta of [-32, 64]) {
+      const targetWidth = gap.getBoundingClientRect().width + delta;
+      const handle = rail.element() as HTMLElement;
+      const edge = handle.getBoundingClientRect();
+      const pointer = Promise.withResolvers<number>();
+      handle.addEventListener("pointerdown", (event) => pointer.resolve(event.pointerId), {
+        once: true,
+      });
+      const position = {
+        x: edge.left + edge.width / 2 + delta - left,
+        y: edge.top + edge.height / 2 - top,
+      };
+      await userEvent.hover(rail);
+      await commands.pointerDown();
+      try {
+        await userEvent.hover(surface, { force: true, position });
+        await vi.waitFor(() => expect(gap.getBoundingClientRect().width).toBe(targetWidth));
+        if (ending === "lost pointer capture") {
+          const lostCapture = Promise.withResolvers<void>();
+          handle.addEventListener("lostpointercapture", () => lostCapture.resolve(), {
+            once: true,
+          });
+          handle.releasePointerCapture(await pointer.promise);
+          await userEvent.hover(surface, {
+            force: true,
+            position: { ...position, y: position.y + 1 },
+          });
+          await lostCapture.promise;
+        }
+      } finally {
+        await commands.pointerUp();
+      }
+      expect(gap.getBoundingClientRect().width).toBe(targetWidth);
+      expect(sidebar.getBoundingClientRect().width).toBe(targetWidth);
+    }
+  },
+);
 
 describe("sidebar toggle shortcut", () => {
   it("leaves the key to a focused terminal when its rule excludes terminalFocus", async () => {

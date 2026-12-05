@@ -1857,7 +1857,6 @@
   "158a785cabe10dda": "Panneau de l’espace de travail",
   "1591611d81463719": "Cette connexion ne peut pas tester les hôtes d’appareils.",
   "159a22a3fe191ef2": "Impossible de copier la version",
-  "159ddd0d146a0f22": "Surveillance : l’agent se réveille quand les checks se terminent, que quelqu’un commente ou que la branche entre en conflit. Cliquez pour arrêter.",
   "15a10219aff982fb": "Réussie",
   "15a560968264b0ed": "Ouvrir",
   "15acc9e2fc4d0919": ["Règle de regroupement de ", ["path"], " sur ", ["environment"]],
@@ -6520,16 +6519,6 @@
   "46b0d70b1b7b9425": [["names"], " utilisé"],
   "46bd7ce240cbac30": ["La prise en charge de ", ["platform"], " n’a pas été détectée."],
   "46c3d2feea6cc44c": "Vos agents tournent sur votre ordinateur. Lancez d’abord Bottega dessus.",
-  "46c60b6d49263467": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " en attente d’action"],
-        "other": [["count"], " en attente d’action"]
-      }
-    ]
-  ],
   "46c9b68e8ae24217": "Projet",
   "46cf264e1b6161da": "La vérification prend plus de temps que d'habitude.",
   "46cff07dcff340b3": "Cette archive ne contient aucune entrée lisible.",
@@ -8939,6 +8928,16 @@
   ],
   "61918b75e76d6335": "Équilibré",
   "619892264737e0aa": "Interrogation des machines associées…",
+  "61a0a7a471298bcc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " vérification en cours"],
+        "other": [["count"], " vérifications en cours"]
+      }
+    ]
+  ],
   "61a3d1ef248832b0": ["Télécharger ", ["name"]],
   "61b6cb85c6bb0640": "L’hôte a refusé d’annuler la fusion automatique. Actualisez et réessayez.",
   "61baf378ec5ec79b": "Désépingler le projet",
@@ -9897,6 +9896,7 @@
   "6b5f4968cdc321b8": [["count"], " arrêté(s)"],
   "6b608cfb8e3d6161": "Pull request empilée",
   "6b66574410eb43ef": "Délai dépassé pour la demande de statut de l’environnement du relais.",
+  "6b70f8ea4fa11f89": ["Utilisation · ", ["agent"]],
   "6b76175b7c5c7080": [
     [
       "others",
@@ -11374,6 +11374,7 @@
   "799ec087e40f686e": "Fichier",
   "79a016978deafdfc": "Plus de personnes correspondent que celles renvoyées par l’hôte. Continuez à taper pour affiner.",
   "79a3055f03746fc2": "Limite d’utilisation ChatGPT atteinte",
+  "79b066b30260e963": "L’agent surveille cette demande. Cliquez pour arrêter la surveillance.",
   "79b4b9784e2e167c": "Impossible de copier le lien dans le presse-papiers.",
   "79be67c8885af022": "Se reconnecter",
   "79c05050047edc88": "Connectez cet ordinateur pour que vos autres appareils puissent y accéder.",
@@ -13529,7 +13530,6 @@
     " actif"
   ],
   "91e5a5c66217e7d0": "sortie jeton paragraphe mis en tampon attendre tour ancien",
-  "91f07fad3442d6d2": ["Utilisation · ", ["plan"]],
   "920a5aff23fb3601": "Impossible d’actualiser ce ticket",
   "9218dce2812c9f0d": "autoriser désactiver activer ouvrir piloter aperçu outils sessions remplacement par projet",
   "921adb918d97c345": ["Seront réinitialisés : ", ["settings"], "."],
@@ -18155,6 +18155,16 @@
       {
         "one": ["Tickets associés vérifiés ", ["count"], " fois"],
         "other": ["Tickets associés vérifiés ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "c5ed4ba1a8bc3db2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " vérification en échec"],
+        "other": [["count"], " vérifications en échec"]
       }
     ]
   ],

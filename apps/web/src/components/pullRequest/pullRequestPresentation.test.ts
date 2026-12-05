@@ -12,12 +12,12 @@ describe("pullRequestChecksCountLabel", () => {
       pullRequestChecksCountLabel(
         checks("failure", "cancelled", "action-required", "pending", "success"),
       ),
-    ).toBe("2 failed");
+    ).toBe("2 checks failed");
     expect(pullRequestChecksCountLabel(checks("action-required", "pending", "pending"))).toBe(
-      "1 awaiting action",
+      "1 check awaiting action",
     );
     expect(pullRequestChecksCountLabel(checks("pending", "pending", "success", "skipped"))).toBe(
-      "2 running",
+      "2 checks in progress",
     );
   });
 

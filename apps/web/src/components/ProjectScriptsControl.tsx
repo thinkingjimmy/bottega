@@ -407,66 +407,39 @@ export default function ProjectScriptsControl({
           </Menu>
         </ActionGroup>
       ) : scripts.length > 0 || importableScripts.length > 0 ? (
-        isPanel ? (
-          <div
-            role="group"
-            aria-label={gt`Project actions`}
-            className={THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS}
-            ref={panelAnchorRef}
+        // bottega: Without a runnable default, the label and chevron open the same menu.
+        <Menu
+          highlightItemOnHover={false}
+          open={actionsMenuOpen.imports}
+          onOpenChange={(open) => openActionsMenu({ scripts: false, imports: open })}
+        >
+          <MenuTrigger
+            render={
+              <ThreadDetailsControl
+                size={isPanel ? "sm" : "xs"}
+                variant={isPanel ? "ghost" : "outline"}
+                part="select"
+                panel={isPanel}
+                aria-label={isPanel ? gt`Choose project action` : gt`Project actions`}
+              />
+            }
           >
-            <ThreadDetailsControl
-              size="sm"
-              variant="ghost"
-              part="primary"
-              aria-label={gt`Project actions`}
-              onClick={() => openActionsMenu({ scripts: false, imports: true })}
+            <WrenchIcon className={isPanel ? THREAD_DETAILS_PANEL_ICON_CLASS : "size-3.5"} />
+            <span
+              className={
+                isPanel
+                  ? cn("min-w-0 truncate", THREAD_DETAILS_PANEL_LABEL_CLASS)
+                  : "sr-only @3xl/header-actions:not-sr-only @3xl/header-actions:ml-0.5"
+              }
             >
-              <WrenchIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} />
-              <span className={cn("min-w-0 truncate", THREAD_DETAILS_PANEL_LABEL_CLASS)}>
-                <T context="project actions menu">Actions</T>
-              </span>
-            </ThreadDetailsControl>
-            <span aria-hidden="true" className={THREAD_DETAILS_PANEL_SPLIT_SEPARATOR_CLASS} />
-            <Menu
-              highlightItemOnHover={false}
-              open={actionsMenuOpen.imports}
-              onOpenChange={(open) => openActionsMenu({ scripts: false, imports: open })}
-            >
-              <MenuTrigger
-                render={
-                  <ThreadDetailsControl
-                    size="sm"
-                    variant="ghost"
-                    part="secondary"
-                    aria-label={gt`Choose project action`}
-                  />
-                }
-              >
-                <ChevronDownIcon className={THREAD_DETAILS_PANEL_CHEVRON_CLASS} />
-              </MenuTrigger>
-              <MenuPopup align="end" anchor={panelAnchorRef} className="w-(--anchor-width)">
-                {scriptItems}
-              </MenuPopup>
-            </Menu>
-          </div>
-        ) : (
-          <Menu
-            highlightItemOnHover={false}
-            open={actionsMenuOpen.imports}
-            onOpenChange={(open) => openActionsMenu({ scripts: false, imports: open })}
-          >
-            <MenuTrigger
-              render={<Button size="xs" variant="outline" aria-label={gt`Project actions`} />}
-            >
-              <WrenchIcon className="size-3.5" />
-              <span className="sr-only @3xl/header-actions:not-sr-only @3xl/header-actions:ml-0.5">
-                <T context="project actions menu">Actions</T>
-              </span>
-              <ChevronDownIcon className="size-3.5" />
-            </MenuTrigger>
-            <MenuPopup align="end">{scriptItems}</MenuPopup>
-          </Menu>
-        )
+              <T context="project actions menu">Actions</T>
+            </span>
+            {!isPanel && <ChevronDownIcon aria-hidden className="size-3.5" />}
+          </MenuTrigger>
+          <MenuPopup align="end" className={isPanel ? "w-(--anchor-width)" : undefined}>
+            {scriptItems}
+          </MenuPopup>
+        </Menu>
       ) : (
         <SharedTooltipTrigger
           render={

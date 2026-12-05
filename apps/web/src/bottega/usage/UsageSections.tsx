@@ -17,11 +17,12 @@ import {
 import { formatDuration, limitsNotice } from "@t3tools/shared/usageLimitsCopy";
 import { Link } from "@tanstack/react-router";
 import { msg, useGT, useMessages } from "gt-react";
-import { ArrowUpRightIcon, ChevronDownIcon, LoaderCircleIcon } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
+import { ArrowUpRightIcon, ChevronDownIcon, LoaderCircleIcon, Minimize2Icon } from "lucide-react";
+import { type ReactElement, type ReactNode, useId, useState } from "react";
 
 import { ThreadDetailsSection } from "~/components/chat/ThreadDetailsSection";
 import { nextPoolReset, poolSources } from "~/components/chat/ThreadDetailsUsage.logic";
+import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { formatContextWindowTokens as tokens } from "~/lib/contextWindow";
 import { cn } from "~/lib/utils";
 import { useEnvironmentScope } from "~/state/session";
@@ -61,8 +62,37 @@ function usageValueToneClass(tone: UsageRingTone): string {
   return "text-foreground";
 }
 
-/** Compacting runs in place: the link turns into progress, then reports the space it freed. */
-function useCompactLink(details: ThreadCompaction | null, used: number) {
+function SectionAction({
+  label,
+  icon,
+  render,
+}: {
+  readonly label: string;
+  readonly icon: ReactNode;
+  readonly render: (props: { className: string; "aria-label": string }) => ReactElement;
+}) {
+  return (
+    <SharedTooltipTrigger
+      label={label}
+      render={render({
+        "aria-label": label,
+        // The icon stays in the visible line when the whole label needs a second line.
+        className:
+          "inline-flex h-5 min-w-6 cursor-pointer flex-row-reverse flex-wrap content-start items-center gap-x-1 overflow-hidden rounded-sm text-xs font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-default disabled:text-muted-foreground",
+      })}
+    >
+      <span aria-hidden className="flex h-5 shrink-0 items-center [&_svg]:size-3">
+        {icon}
+      </span>
+      <span aria-hidden className="shrink-0 leading-5 whitespace-nowrap">
+        {label}
+      </span>
+    </SharedTooltipTrigger>
+  );
+}
+
+/** Compacting runs in place and reports the space it frees. */
+function useCompactAction(details: ThreadCompaction | null, used: number) {
   const [usedBefore, setUsedBefore] = useState<number | null>(null);
   const compacting = details?.isCompacting ?? false;
   const freed = usedBefore !== null && !compacting && used < usedBefore ? usedBefore - used : null;
@@ -103,7 +133,7 @@ export function ContextSection({
   const showDetails = expanded ?? ownExpanded;
   const toggleDetails = onToggle ?? (() => setOwnExpanded((value) => !value));
   const { breakdown, used, max, fill, threshold } = metrics;
-  const compact = useCompactLink(compaction ?? details, used);
+  const compact = useCompactAction(compaction ?? details, used);
   const label =
     fill !== null
       ? gt`${{ used: Math.round(fill) }}% used`
@@ -119,30 +149,40 @@ export function ContextSection({
         ) : null}
       </div>
       <div className="flex flex-col gap-1.5">
-        <div className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
-          <span className="font-medium text-foreground">{label}</span>
-          <span className="flex min-w-0 items-baseline gap-1.5 text-muted-foreground">
+        <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
+          <span className="min-w-0 truncate font-medium text-foreground">{label}</span>
+          <span
+            className={cn(
+              "flex min-w-0 items-center justify-end gap-1.5 text-muted-foreground",
+              compact.available && "min-w-6",
+            )}
+          >
             {threshold ? (
               <span className="truncate">
                 {gt`${{ tokens: tokens(Math.max(0, threshold - used)) }} until auto-compact`}
+                {compact.available ? <span aria-hidden>{" ·"}</span> : null}
               </span>
             ) : null}
             {compact.available ? (
-              <>
-                {threshold ? <span aria-hidden>·</span> : null}
-                <button
-                  type="button"
-                  data-composer-usage-compact="true"
-                  disabled={compact.start === null}
-                  onClick={() => compact.start?.()}
-                  className="inline-flex shrink-0 items-center gap-1 font-medium text-foreground/80 underline-offset-2 hover:text-foreground hover:underline disabled:cursor-default disabled:text-muted-foreground disabled:no-underline"
-                >
-                  {compact.compacting ? (
-                    <LoaderCircleIcon className="size-3 animate-spin" aria-hidden />
-                  ) : null}
-                  {compact.compacting ? gt`Compacting…` : gt`Compact now`}
-                </button>
-              </>
+              <SectionAction
+                label={compact.compacting ? gt`Compacting…` : gt`Compact now`}
+                icon={
+                  compact.compacting ? (
+                    <LoaderCircleIcon className="animate-spin" />
+                  ) : (
+                    <Minimize2Icon />
+                  )
+                }
+                render={(props) => (
+                  <button
+                    type="button"
+                    data-composer-usage-compact="true"
+                    disabled={compact.start === null}
+                    onClick={compact.start ?? undefined}
+                    {...props}
+                  />
+                )}
+              />
             ) : null}
           </span>
         </div>
@@ -326,7 +366,7 @@ function PoolWindowItem({
 
 export function UsageLimitsSection({
   display,
-  plan,
+  agentName,
   now,
   onClose,
   className = POPOVER_FRAME,
@@ -336,7 +376,7 @@ export function UsageLimitsSection({
   /** Rows after the agent's own, such as quotas reported by another source. */
   readonly children?: ReactNode;
   readonly display: ComposerUsageLimitsDisplay;
-  readonly plan: string | null;
+  readonly agentName: string | null;
   readonly now: number;
   readonly onClose?: () => void;
 }) {
@@ -345,17 +385,14 @@ export function UsageLimitsSection({
   return (
     <div className={className} data-composer-usage-limits="true">
       <div className="flex items-center justify-between gap-2 pb-1.5">
-        <span className="min-w-0 truncate text-xs font-medium text-muted-foreground">
-          {plan ? gt`Usage · ${{ plan }}` : gt`Usage`}
+        <span className="min-w-0 max-w-[calc(100%-2rem)] shrink-0 truncate text-xs font-medium text-muted-foreground">
+          {agentName ? gt`Usage · ${{ agent: agentName }}` : gt`Usage`}
         </span>
-        <Link
-          to={USAGE_SETTINGS_PATH}
-          onClick={onClose}
-          className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <span>{gt`Open usage`}</span>
-          <ArrowUpRightIcon className="size-3" aria-hidden />
-        </Link>
+        <SectionAction
+          label={gt`Open usage`}
+          icon={<ArrowUpRightIcon />}
+          render={(props) => <Link to={USAGE_SETTINGS_PATH} onClick={onClose} {...props} />}
+        />
       </div>
       {display.kind === "access" ? null : display.kind === "unavailable" ? (
         <p className="pt-1 text-xs text-muted-foreground">{limitsNotice(display.limits, m)}</p>

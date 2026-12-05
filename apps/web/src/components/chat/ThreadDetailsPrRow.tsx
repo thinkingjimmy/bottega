@@ -1,8 +1,9 @@
 import { resolvePullRequestDetailChecks } from "@t3tools/client-runtime/pull-request-checks";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { changeRequestTermKind } from "../pullRequest/changeRequestTerm";
-import { T, useGT, useMessages, Var, select, plural, part as gtPart } from "gt-react";
-import { PullRequestChangeBreakdownRows } from "../pullRequest/PullRequestChangeBreakdownStat";
+import { T, useGT, useMessages, Var, select } from "gt-react";
+// bottega: Share numeric columns across the file total and its breakdown.
+import { ThreadPullRequestChanges } from "~/bottega/sourceControl/ThreadPullRequestChanges";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import { selectEnvironmentQueryData } from "@t3tools/client-runtime/state/runtime";
@@ -12,7 +13,6 @@ import {
   ArrowUpRightIcon,
   EyeIcon,
   EyeOffIcon,
-  FileDiffIcon,
   GitBranchIcon,
   TriangleAlertIcon,
 } from "lucide-react";
@@ -46,7 +46,6 @@ import { PullRequestChecksPopover } from "../pullRequest/PullRequestChecksPopove
 import {
   pullRequestChecksState,
   PullRequestCheckStatusIcon,
-  PullRequestDiffStat,
   resolvePullRequestState,
 } from "../pullRequest/pullRequestPresentation";
 import {
@@ -390,29 +389,12 @@ export function ThreadDetailsPrRow({
                     </div>
                   </div>
                 ) : null}
-                <div className="flex min-w-0 items-center gap-2">
-                  <FileDiffIcon className="size-3 shrink-0 stroke-muted-foreground" />
-                  <div className="min-w-0 flex items-baseline gap-1 truncate text-foreground/75">
-                    {gt`${plural(
-                      { count: detail.changedFiles },
-                      {
-                        one: gtPart`${{ formatted: detail.changedFiles.toLocaleString() }} file`,
-                        other: gtPart`${{ formatted: detail.changedFiles.toLocaleString() }} files`,
-                      },
-                    )}`}
-                    <PullRequestDiffStat
-                      additions={detail.additions}
-                      deletions={detail.deletions}
-                    />
-                  </div>
-                </div>
-                {reference !== null && (detail.additions > 0 || detail.deletions > 0) ? (
-                  <PullRequestChangeBreakdownRows
-                    environmentId={environmentId}
-                    reference={reference}
-                    className="pl-5 text-foreground/75"
-                  />
-                ) : null}
+                {/* bottega: Keep each change count under the matching total. */}
+                <ThreadPullRequestChanges
+                  environmentId={environmentId}
+                  reference={reference}
+                  detail={detail}
+                />
               </div>
             </div>
           ),
@@ -518,28 +500,25 @@ export function ThreadDetailsPrRow({
             onClick={onStopWatching}
           />
         }
-        label={
-          <>
-            <T>
-              Watching: the agent wakes when checks finish, someone comments, or the branch
-              conflicts. Click to stop.
-            </T>
-          </>
-        }
+        // bottega: Keep the watch action legible in a narrow details panel.
+        label={<T>The agent is watching. Click to stop watching.</T>}
       >
         <EyeIcon
           aria-hidden
-          className={cn(part === "icon" ? "size-3.5" : "size-4", "group-hover/watch:hidden")}
+          className={cn(part === "icon" ? "size-[13px]" : "size-4", "group-hover/watch:hidden")}
         />
         <EyeOffIcon
           aria-hidden
-          className={cn(part === "icon" ? "size-3.5" : "size-4", "hidden group-hover/watch:block")}
+          className={cn(
+            part === "icon" ? "size-[13px]" : "size-4",
+            "hidden group-hover/watch:block",
+          )}
         />
       </SharedTooltipTrigger>
     ) : null;
 
   // The title row wraps to two lines; a conventional-commit prefix eats most of one line.
-  const openRow = (text: string, part: "row" | "primary", wrap = false) => (
+  const openRow = (text: string, part: "row" | "primary" | "summaryTitle") => (
     <SharedTooltipTrigger
       {...rowTooltip}
       render={
@@ -547,7 +526,7 @@ export function ThreadDetailsPrRow({
           type="button"
           variant="ghost"
           size="sm"
-          part={wrap ? "title" : part}
+          part={part}
           aria-label={openAriaLabel}
           onClick={onOpen}
           onAuxClick={onOpen}
@@ -558,7 +537,7 @@ export function ThreadDetailsPrRow({
       <span
         className={cn(
           "min-w-0 flex-1 text-left",
-          wrap
+          part === "summaryTitle"
             ? "line-clamp-2 whitespace-normal leading-4.5"
             : cn("truncate", THREAD_DETAILS_PANEL_LABEL_CLASS),
         )}
@@ -572,23 +551,25 @@ export function ThreadDetailsPrRow({
 
   return (
     <>
-      {detail !== null && (showChecks || trailingAction !== null || watching) ? (
-        <div className="pb-1.5">
-          {openRow(detail.title, "row", true)}
-          <div className="flex h-5 min-w-0 items-center gap-0.5 ps-9 pe-2.5 text-xs text-muted-foreground">
-            <span aria-hidden className="me-1 shrink-0 tabular-nums">
-              #{number}
-            </span>
+      {/* bottega: Show the title as soon as it is known, including from the saved PR link. */}
+      {title || showChecks || trailingAction !== null ? (
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] pb-1 pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_button]:min-w-11">
+          {openRow(title || label, "summaryTitle")}
+          <div className="col-start-2 flex min-w-0 items-center gap-1 pe-2.5 text-xs text-muted-foreground">
+            {title ? (
+              <span aria-hidden className="shrink-0 tabular-nums">
+                #{number}
+              </span>
+            ) : null}
             {showChecks && checksRollup !== null ? (
               <PullRequestChecksPopover
                 checksState={checksRollup}
                 checks={detail.checks}
                 variant="count"
-                render={<ThreadDetailsControl part="meta" className="min-w-0 shrink" />}
+                render={<ThreadDetailsControl part="status" />}
               />
             ) : null}
-            {watchControl("icon")}
-            <span className="flex-1" />
+            <span aria-hidden className="flex-1" />
             {trailingAction ? (
               <SharedTooltipTrigger
                 render={
@@ -608,6 +589,7 @@ export function ThreadDetailsPrRow({
                 {trailingAction.suffix}
               </SharedTooltipTrigger>
             ) : null}
+            {watchControl("icon")}
           </div>
         </div>
       ) : watching ? (

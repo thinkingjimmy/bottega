@@ -1378,7 +1378,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const diff = latestRunDiff(thread);
   // bottega: Reserve card space for task branches and worktree indicators.
   const isCard = variant === "card";
-  const showDraftTimestamp = isDraftStatus && (isCard || variant === "folder-multiline");
   const showsWorktree = Boolean(checkoutThread.branch && checkoutThread.worktreePath?.trim());
   const identityIcons = (
     <span aria-hidden className="pointer-events-none inline-flex shrink-0 items-center gap-1">
@@ -1388,13 +1387,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       />
     </span>
   );
+  // bottega: Draft status occupies the time slot so the metadata icons stay aligned.
   const metaLineEmpty =
     props.environmentLabel === null &&
     prBadge === null &&
     issueBadge === null &&
     diff === null &&
-    runningTerminalIds.length === 0 &&
-    !showDraftTimestamp;
+    runningTerminalIds.length === 0;
   const metaLine = metaLineEmpty ? null : (
     <div className="mt-0.5 flex min-w-0 items-center gap-(--sidebar-control-gap) text-secondary-label text-xs">
       {props.environmentLabel !== null ? (
@@ -1419,9 +1418,6 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         </span>
       ) : null}
       {isCard ? null : identityIcons}
-      {showDraftTimestamp ? (
-        <SidebarDraftTimestamp timestamp={resolveThreadActivityTimestamp(thread)} />
-      ) : null}
     </div>
   );
 

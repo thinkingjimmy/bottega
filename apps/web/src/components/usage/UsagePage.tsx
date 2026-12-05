@@ -556,14 +556,14 @@ export function UsagePage() {
                 : gt`Select an environment to see usage.`}
           </p>
         ) : showingLimits ? (
-          // bottega: Keep consent and available limits together in the selected view.
+          // bottega: Show available limits before asking for additional access.
           <>
-            {pendingAgents}
             <UsageLimitsSection
               selectedEnvironmentIds={selectedEnvironmentIds}
               hiddenProviders={hiddenProviders}
               now={limitsNow}
             />
+            {pendingAgents}
           </>
         ) : shown === null ? (
           <UsageSkeleton metric={metric === "tokens" ? "tokens" : "cost"} hourly={isPast24Hours} />

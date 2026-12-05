@@ -4,7 +4,7 @@
  * [POS]: Pure decision behind the Usage page's first-run card and its new-agent rows.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ServerConfig } from "@t3tools/contracts";
+import type { ServerConfig, UsageSummary } from "@t3tools/contracts";
 
 export function hasAllowedUsageAccess(config: Pick<ServerConfig, "settings"> | null): boolean {
   if (config === null) return false;
@@ -13,18 +13,33 @@ export function hasAllowedUsageAccess(config: Pick<ServerConfig, "settings"> | n
   );
 }
 
-/**
- * "first-run" while no selected environment has an allowed agent: there is nothing to show yet.
- * "new-agents" once one has: the report stays, and only the unanswered agents are asked for.
- */
+/** Asks after the report has loaded, with inline requests when usage is already allowed. */
 export function usageAccessAsk(
   environments: readonly {
     readonly accessRequests: readonly unknown[];
     readonly hasAllowedAccess: boolean;
+    readonly canReadDiagnostics: boolean;
+    readonly isConnected: boolean;
+    readonly isPending: boolean;
+    readonly error: string | null;
+    readonly summary: Pick<UsageSummary, "buckets" | "sources"> | null;
   }[],
 ): "first-run" | "new-agents" | null {
   if (!environments.some((environment) => environment.accessRequests.length > 0)) return null;
-  return environments.some((environment) => environment.hasAllowedAccess)
+
+  const loading = environments.some((environment) => {
+    if (!environment.isPending || environment.error !== null) return false;
+    if (!environment.canReadDiagnostics) return true;
+    if (!environment.isConnected) return false;
+    // A provisional answer can contain requests while the first scan is still finding figures.
+    const { summary } = environment;
+    return summary === null || summary.sources.some((source) => source.refreshing === true);
+  });
+  if (loading) return null;
+
+  return environments.some(
+    (environment) => environment.hasAllowedAccess || (environment.summary?.buckets.length ?? 0) > 0,
+  )
     ? "new-agents"
     : "first-run";
 }

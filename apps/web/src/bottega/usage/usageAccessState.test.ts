@@ -29,21 +29,53 @@ describe("hasAllowedUsageAccess", () => {
 });
 
 describe("usageAccessAsk", () => {
+  const ready = {
+    accessRequests: [] as readonly string[],
+    hasAllowedAccess: false,
+    isPending: false,
+    canReadDiagnostics: true,
+    isConnected: true,
+    error: null,
+    summary: { buckets: [], sources: [] },
+  } satisfies Parameters<typeof usageAccessAsk>[0][number];
+
   it("asks nothing when every agent has an answer", () => {
-    expect(usageAccessAsk([{ accessRequests: [], hasAllowedAccess: true }])).toBeNull();
+    expect(usageAccessAsk([{ ...ready, hasAllowedAccess: true }])).toBeNull();
   });
 
-  it("asks in one card while no agent is allowed", () => {
-    expect(usageAccessAsk([{ accessRequests: ["codex"], hasAllowedAccess: false }])).toBe(
-      "first-run",
-    );
+  it("asks in one card when no agent is allowed and the report is ready", () => {
+    expect(usageAccessAsk([{ ...ready, accessRequests: ["codex"] }])).toBe("first-run");
   });
 
   it("keeps the report and asks for new agents once one agent is allowed anywhere", () => {
     expect(
       usageAccessAsk([
-        { accessRequests: ["codex", "cursor"], hasAllowedAccess: false },
-        { accessRequests: [], hasAllowedAccess: true },
+        { ...ready, accessRequests: ["codex", "cursor"] },
+        { ...ready, hasAllowedAccess: true },
+      ]),
+    ).toBe("new-agents");
+  });
+
+  it("waits for another environment's session before showing the first-run question", () => {
+    expect(
+      usageAccessAsk([
+        { ...ready, accessRequests: ["codex"] },
+        {
+          ...ready,
+          isConnected: false,
+          isPending: true,
+          canReadDiagnostics: false,
+          summary: null,
+        },
+      ]),
+    ).toBeNull();
+  });
+
+  it("keeps requests visible with a completed report during refresh", () => {
+    expect(
+      usageAccessAsk([
+        { ...ready, accessRequests: ["codex"], hasAllowedAccess: true, isPending: true },
+        { ...ready, isConnected: false, isPending: true, summary: null },
       ]),
     ).toBe("new-agents");
   });

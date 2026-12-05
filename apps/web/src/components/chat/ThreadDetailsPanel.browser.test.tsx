@@ -12,7 +12,7 @@ import {
 import * as Effect from "effect/Effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
-import { page } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 
 const SCRATCH_ROOT = "/home/user/.t3/scratch";
 
@@ -413,15 +413,17 @@ it("lists the t3.json actions on disk when the actions menu opens again after th
   await using _screen = await render(<Panel fixture={fixture} withScripts />);
 
   const chooser = page.getByRole("button", { name: "Choose project action" });
-  await chooser.click();
+  // bottega: The visible label opens the menu and Escape returns to that same trigger.
+  await chooser.getByText("Actions", { exact: true }).click();
   await expect.element(page.getByRole("menuitem", { name: /Dev 4100/ })).toBeVisible();
-  await chooser.click();
+  await userEvent.keyboard("{Escape}");
   await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
+  await expect.element(chooser).toHaveFocus();
 
   // A setup hook rewrites this checkout's t3.json outside T3 Code.
   t3File.disk = t3Json("Dev 4200");
 
-  await chooser.click();
+  await userEvent.keyboard("{Enter}");
   await expect.element(page.getByRole("menuitem", { name: /Dev 4200/ })).toBeVisible();
 });
 

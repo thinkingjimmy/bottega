@@ -190,7 +190,18 @@ export function PullRequestChecksPopover({
         }
         onClick={(event) => event.stopPropagation()}
       >
-        <presentation.Icon aria-hidden className={cn("size-3.5", presentation.toneClassName)} />
+        {/* bottega: Beside a pending count, a small dot leaves the emphasis on the text. */}
+        {variant === "count" && checksState === "pending" && countLabel !== null ? (
+          <span
+            aria-hidden
+            className={cn(
+              "size-[5px] shrink-0 rounded-full bg-current",
+              presentation.toneClassName,
+            )}
+          />
+        ) : (
+          <presentation.Icon aria-hidden className={cn("size-3.5", presentation.toneClassName)} />
+        )}
         {variant === "count" && countLabel !== null ? (
           <span className="min-w-0 truncate tabular-nums">{countLabel}</span>
         ) : null}
