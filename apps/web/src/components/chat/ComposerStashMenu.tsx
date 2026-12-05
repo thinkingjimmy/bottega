@@ -46,7 +46,7 @@ function missingImageCount(entry: PromptStashEntry): number {
   return entry.droppedImageNames.length + (entry.unreadableImageNames?.length ?? 0);
 }
 
-export function stashEntrySnippet(entry: PromptStashEntry, resolve: MessageResolver = m): string {
+function stashEntrySnippet(entry: PromptStashEntry, resolve: MessageResolver = m): string {
   // bottega: The row already presents its saved images and files below the excerpt.
   const attachmentIds = new Set([
     ...entry.attachments.map((image) => toKindScopedComposerContextId("image", image.id)),

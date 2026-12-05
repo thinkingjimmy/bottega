@@ -21,7 +21,7 @@ export interface ThreadRowProviderInstance {
 }
 
 /** Scope by environment; default instance ids name different accounts on different servers. */
-export function resolveThreadProviderInstance(
+function resolveThreadProviderInstance(
   providers: ReadonlyArray<ThreadListProvider> | undefined,
   thread: EnvironmentThreadShell,
 ): ThreadRowProviderInstance | null {

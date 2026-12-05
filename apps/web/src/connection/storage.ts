@@ -552,7 +552,7 @@ export interface CatalogBackend {
 const secureStorageUnavailable = () =>
   catalogError("save", m(msg("Desktop secure storage is unavailable in this system context.")));
 
-export function makeCatalogBackend(database: DatabaseHandle): CatalogBackend {
+function makeCatalogBackend(database: DatabaseHandle): CatalogBackend {
   const bridge = window.desktopBridge;
   if (bridge !== undefined) {
     return {

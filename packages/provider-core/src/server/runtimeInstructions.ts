@@ -3,7 +3,7 @@ import type { AgentFeedbackMode } from "@t3tools/contracts";
 import type { ProviderAdapterV2RuntimePolicy } from "./ProviderAdapter.ts";
 
 /** None while agent feedback is off, so users who never opt in pay no context for it. */
-export const AGENT_FEEDBACK_INSTRUCTIONS = {
+const AGENT_FEEDBACK_INSTRUCTIONS = {
   off: "",
   "on-request": "Use `t3_feedback` only when the user asks you to send Bottega feedback.",
 } satisfies Record<AgentFeedbackMode, string>;
