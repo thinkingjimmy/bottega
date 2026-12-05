@@ -1490,9 +1490,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     </Tooltip>
   ) : null;
 
-  const runningSubagents = thread.pendingBackgroundTasks.filter(
-    (task) => task.kind === "subagent",
-  ).length;
+  const runningSubagents = thread.runningSubagentCount ?? 0;
   const subagentsLabel = gt`${plural({ count: runningSubagents }, { one: part`${{ count: runningSubagents }} subagent running`, other: part`${{ count: runningSubagents }} subagents running` })}`;
   // bottega: The lane renderer arranges the same items the fixed design draws; Bottega-only
   // parts (pin, machine load, hover controls, sweep) are not layout items.
