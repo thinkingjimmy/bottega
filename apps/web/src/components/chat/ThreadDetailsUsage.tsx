@@ -77,6 +77,7 @@ export function ThreadDetailsUsage({
       headingId="thread-details-usage-heading"
       title={gt`Usage limits`}
       showHeading={false}
+      data-thread-details-compact-rows
     >
       {limits.kind === "access" && provider ? (
         <>

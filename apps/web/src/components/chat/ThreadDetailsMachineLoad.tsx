@@ -35,6 +35,7 @@ export function ThreadDetailsMachineLoad({
       headingId="thread-details-machine-load-heading"
       title={gt`Machine load`}
       showHeading={false}
+      data-thread-details-compact-rows
     >
       {/* bottega: Machine load is drawn like the usage and context sections beside it. */}
       <MachineLoadSection snapshot={sample} pressure={pressure} />
