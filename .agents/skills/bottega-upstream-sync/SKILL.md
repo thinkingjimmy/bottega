@@ -22,6 +22,7 @@ Bottega never merges `upstream/main`. It cherry-picks, so every upstream commit 
    - Its purpose is to report user data to the maker, or TanStack Source → refuse, record under "Features that are refused".
    - Its engine part only serves code Bottega deleted → skip, record under "Does not apply".
    - The owner said no → skip, record under "Features that wait for a product decision".
+   - It changes what a user sees in a client (a new control, setting, screen, flow, file type or action), and Bottega does not hide that surface already → pick it and hide its entry point in the same batch: one id in `BOTTEGA_HIDDEN_FEATURES` and an `isHidden` guard at each entry point; the implementation stays. Record it under "Features that wait for a product decision" with the id. If a guard at the entry point cannot hide it, do not pick it: record it there with the later commits that wait for it.
    - Otherwise → pick. A skipped feature blocks the later fixes that build on it.
 3. A batch that adds migrations: run `pick --feats --to <commit of each migration>` one segment at a time and settle that segment's open commits before the next. The server refuses to start with a gap in migration numbers.
 4. `node scripts/bottega-sync.ts pick --feats --to <end> --log .bottega/sync/<name>.tsv`. Settle each `open` commit by hand, oldest first, with the conflict rules in section 3.
@@ -61,7 +62,7 @@ These are many and mostly mechanical, so a script does the mechanical part and p
 
 ## 2a. The comparison the owner gets for every visible change
 
-The owner judges a merge by looking, so a client lane is not merged until the lead has made this. A list of file names is not a comparison. The comparison also decides the landing: a lane whose pairs show no visible change, or only small changes as `UPSTREAM.md` defines them, lands by the landing conditions there. Its pairs go into the weekly report.
+The owner judges a merge by looking, so a client lane is not merged until the lead has made this. A list of file names is not a comparison. The comparison also decides the landing: a lane whose pairs show no visible change, or only small changes as `UPSTREAM.md` defines them, lands by the landing conditions there. Its pairs go into the weekly report. Upload the pairs to the lane's pull request before it lands. A lane without its pairs does not land.
 
 1. The lane stays unmerged. "Before" is the sync worktree at the lane's base; "after" is the lane. Run both dev servers at the same time (`pnpm exec vp run dev --no-seed`; each worktree has its own ports and its own `.bottega`).
 2. Same data in both: stop both servers and copy `<sync worktree>/.bottega/userdata` into the lane's `.bottega/` before starting them. Never use `~/.bottega`. Make threads without a paid model: `node apps/server/src/bin.ts thread start --base-dir .bottega --provider devReplay --model showcase <path inside the project> "go"`. A list that must overflow (for example "Show more" after six) needs that many threads.
