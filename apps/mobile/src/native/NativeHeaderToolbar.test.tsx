@@ -283,3 +283,30 @@ it("isolates toolbar handlers and ignores retained actions after their toolbar u
   second.onPress?.();
   expect(onPress).not.toHaveBeenCalled();
 });
+
+it("forwards an iOS 26 badge on toolbar buttons", () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  root = createRoot(document.createElement("div"));
+  const badge = {
+    value: "2",
+    style: { backgroundColor: "#171717", color: "#fafafa" },
+  };
+  act(() =>
+    root!.render(
+      <NativeHeaderToolbar placement="right">
+        <NativeHeaderToolbar.Button
+          identifier="workspace-thread-filter"
+          accessibilityLabel="Filters, 2 active"
+          icon="line.3.horizontal.decrease"
+          badge={badge}
+          separateBackground
+          onPress={() => {}}
+        />
+      </NativeHeaderToolbar>,
+    ),
+  );
+  const button = harness.renderedItems[0];
+  if (button?.type !== "button") throw new Error("Expected the native button");
+  expect(button.badge).toEqual(badge);
+  expect(button.sharesBackground).toBe(false);
+});

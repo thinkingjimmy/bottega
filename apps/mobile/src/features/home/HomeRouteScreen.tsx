@@ -14,10 +14,13 @@ import { useMemo, useState } from "react";
 import { Platform } from "react-native";
 import { useGT, useMessages } from "gt-react-native";
 
+import type { EnvironmentId } from "@t3tools/contracts";
+import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 
 import { useProjects } from "../../state/entities";
+import { threadListEnvironmentsAtom } from "../../state/presentation";
 import { steadyNavigationThreadShellsAtom } from "../../state/threads";
 import { useLaunchingThreads, usePendingNewTasks } from "../../state/use-pending-new-tasks";
 import { useWorkspaceState } from "../../state/workspace";
@@ -50,17 +53,15 @@ import { useSelectWorkspaceTab } from "../layout/workspace/useSelectWorkspaceTab
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
 import { WorkspaceListEmptyDetail } from "../layout/workspace/WorkspaceListEmptyDetail";
 import { WorkspaceListHeader } from "../layout/workspace/WorkspaceListHeader";
+import { buildHomeListFilterMenuItems, homeListFilterEnvironments } from "./home-list-filter-menu";
+// bottega: Project and environment filtering live together in the header sheet.
 import {
-  buildHomeListFilterMenuItems,
-  buildHomeProjectFilterChoices,
-  homeListFilterEnvironments,
-  type HomeProjectFilterChoice,
-} from "./home-list-filter-menu";
+  buildThreadFilterState,
+  nextProjectKeyForEnvironmentChange,
+  type ThreadFilterState,
+} from "../apps/workspace/threadFilterSheet.logic";
 
-export interface ThreadProjectFilter {
-  readonly choices: ReadonlyArray<HomeProjectFilterChoice>;
-  readonly active: boolean;
-}
+export type ThreadProjectFilter = ThreadFilterState;
 
 export function HomeRouteScreen(props: {
   readonly renderFrame?: (filter: ThreadProjectFilter, content: ReactNode) => ReactNode;
@@ -78,6 +79,7 @@ export function HomeRouteScreen(props: {
     useAtomValueWhileVisible(steadyNavigationThreadShellsAtom, visible),
   );
   const { environments: workspaceEnvironments, state: catalogState } = useWorkspaceState();
+  const { machineByEnvironmentId } = useAtomValue(threadListEnvironmentsAtom);
   const { savedConnectionsById } = useSavedRemoteConnections();
   const navigation = useNavigation();
   const selectTab = useSelectWorkspaceTab();
@@ -170,6 +172,35 @@ export function HomeRouteScreen(props: {
   }));
   const selectedProjectKey =
     resolveHomeProjectFilterScope(projectScopes, projects, listOptions)?.key ?? null;
+  // bottega: Switching environments keeps a shared project or falls back to all projects.
+  const handleEnvironmentChange = (nextEnvironmentId: EnvironmentId | null) => {
+    const nextProjectKey = nextProjectKeyForEnvironmentChange(
+      {
+        projects,
+        nextEnvironmentId,
+        selectedProjectKey,
+        projectGroupingMode: listOptions.projectGroupingMode,
+      },
+      m,
+    );
+    setSelectedEnvironmentId(nextEnvironmentId);
+    if (nextProjectKey !== listOptions.selectedProjectKey) {
+      setSelectedProjectKey(nextProjectKey);
+    }
+  };
+  const threadFilter = buildThreadFilterState({
+    environments: environments.map((environment) => ({
+      ...environment,
+      kind: machineByEnvironmentId.get(environment.environmentId),
+    })),
+    selectedEnvironmentId,
+    onEnvironmentChange: handleEnvironmentChange,
+    projectScopes: orderedProjectScopes,
+    selectedProjectKey,
+    onProjectChange: setSelectedProjectKey,
+    threads,
+    pendingTasks,
+  });
 
   if (layout.usesSplitView && !nativePrimaryColumn) {
     return (
@@ -207,7 +238,7 @@ export function HomeRouteScreen(props: {
                   environments,
                   ...projectFilter,
                   selectedEnvironmentId,
-                  onEnvironmentChange: setSelectedEnvironmentId,
+                  onEnvironmentChange: handleEnvironmentChange,
                 },
                 m,
               ),
@@ -231,7 +262,6 @@ export function HomeRouteScreen(props: {
           onMoveThread={moveThread}
           onRenameThread={renameThread}
           onRegenerateThreadTitle={regenerateThreadTitle}
-          onEnvironmentChange={setSelectedEnvironmentId}
           onOpenSettings={() => selectTab("settings")}
           onSearchQueryChange={setSearchQuery}
           onSelectThread={handleSelectThread}
@@ -263,13 +293,5 @@ export function HomeRouteScreen(props: {
       </>
     </AndroidHomeFabLayout>
   );
-  return props.renderFrame
-    ? props.renderFrame(
-        {
-          choices: buildHomeProjectFilterChoices(projectFilter, m),
-          active: selectedProjectKey !== null,
-        },
-        content,
-      )
-    : content;
+  return props.renderFrame ? props.renderFrame(threadFilter, content) : content;
 }

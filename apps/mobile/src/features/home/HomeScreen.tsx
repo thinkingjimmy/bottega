@@ -100,7 +100,6 @@ import {
   useWorkspaceTabControls,
   useWorkspaceTabsSelector,
 } from "../layout/workspace/WorkspaceTabsContext";
-import { ThreadEnvironmentFilters } from "./ThreadListFilters";
 import { deriveHomeEmptyState } from "./home-empty-state";
 // bottega: Identify each conversation's computer even in a single-environment iOS workspace.
 import { threadRowEnvironmentLabel } from "../apps/workspace/threadRowEnvironmentLabel";
@@ -121,7 +120,6 @@ interface HomeScreenProps {
   readonly selectedProjectKey: string | null;
   readonly projectScopes: readonly HomeProjectScope[];
   readonly onSearchQueryChange: (query: string) => void;
-  readonly onEnvironmentChange: (environmentId: EnvironmentId | null) => void;
   readonly onAddConnection: () => void;
   readonly onOpenSettings: () => void;
   readonly onStartNewTask: () => void;
@@ -638,26 +636,11 @@ export function HomeScreen(props: HomeScreenProps) {
       : (props.savedConnectionsById[props.selectedEnvironmentId]?.environmentLabel ??
         "this environment");
   const emptyState = deriveHomeEmptyState(props.catalogState, props.projects.length, m);
-  // bottega: The list starts with environment chips, leaving project selection in the header.
-  const environmentFilters =
-    Platform.OS === "ios" && workspace && props.environments.length > 1 ? (
-      <ThreadEnvironmentFilters
-        environments={props.environments.map((environment) => ({
-          ...environment,
-          kind: machineByEnvironmentId.get(environment.environmentId),
-        }))}
-        selectedEnvironmentId={props.selectedEnvironmentId}
-        onEnvironmentChange={props.onEnvironmentChange}
-      />
-    ) : null;
-
+  // bottega: Environment selection lives inside the top-right filter sheet instead of an inline strip.
   if (!hasAnyThreads) {
     return (
       <View className={containerClassName}>
         <ScreenContent surface={sidebarSurface ? "drawer" : "screen"}>
-          {environmentFilters ? (
-            <View style={{ paddingTop: contentTopInset }}>{environmentFilters}</View>
-          ) : null}
           <View
             className={cn(
               "flex-1 items-center justify-center px-8",
@@ -666,7 +649,7 @@ export function HomeScreen(props: HomeScreenProps) {
             style={{
               paddingBottom:
                 Platform.OS === "ios" ? iosBottomClearance : Math.max(insets.bottom, 24),
-              paddingTop: environmentFilters ? 0 : emptyTopInset,
+              paddingTop: emptyTopInset,
               paddingLeft: 32 + (contentSideInsets?.left ?? 0),
               paddingRight: 32 + (contentSideInsets?.right ?? 0),
             }}
@@ -702,7 +685,8 @@ export function HomeScreen(props: HomeScreenProps) {
     );
   }
 
-  const listHeader = Platform.OS === "ios" ? environmentFilters : <HomeTopContentSpacer />;
+  // bottega: Keep the top of the iOS list clear without an inline environment strip.
+  const listHeader = Platform.OS === "ios" ? null : <HomeTopContentSpacer />;
 
   const v2ListEmpty =
     hasSearchQuery && threadSearch.isPending ? (
