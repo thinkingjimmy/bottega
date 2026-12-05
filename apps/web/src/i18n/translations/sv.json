@@ -61,6 +61,11 @@
   "004b2b37fbbf025e": ["Hanteras av ", ["organization"], "."],
   "004c34bbb5234882": "Terminalkommandon kan läsa eller ändra filer inom serverkontots behörigheter.",
   "004c41aff9c97873": "Körningar",
+  "005ac9d13408140f": [
+    "Fortsätt med ChatGPT för att använda Bottegas inbyggda Codex, eller kör det officiella installationsprogrammet på ",
+    ["environment"],
+    "."
+  ],
   "0060cf3253f851c6": "Logga in hos OpenAI med kontot du väljer här.",
   "0062b49ebba3d569": ["”", ["term"], "” finns redan i den här ordlistan."],
   "0064c9cb5e658322": "överhoppad",
@@ -857,6 +862,11 @@
   "0a390286be34ef82": "Sparar",
   "0a3b48e9d137869d": "Kortkommandot sparades",
   "0a3bd9db09d2ee46": "Använd ditt kortkommando från en annan app",
+  "0a3dcfed964cb87c": [
+    "Logga in i en terminal på ",
+    ["environment"],
+    " och kontrollera sedan igen."
+  ],
   "0a3e1d8a05d8e7be": "Återanslut den här datorn för att uppdatera",
   "0a492183a4c7bb3d": "Utan pris",
   "0a4bbc41d13b74eb": "Hämta kod",
@@ -4530,6 +4540,7 @@
   "3485db010ff57d6d": "Kopiering till urklipp är inte tillgänglig",
   "348af08b0abfeedd": "Lägg till ett projekt",
   "348cf43ef42f8ae2": "Kontrollera att den här enheten är inloggad på samma Bottega Connect-konto som värden.",
+  "3497974d8ff00c73": "Kör inloggningskommandot. Det öppnar webbläsaren, och Bottega kontrollerar igen när det är klart.",
   "34a2e814d1437969": "Mikrofonen blockerad",
   "34a4998e4c2bc901": ["Alternativ ", ["position"], " har ett val utan värde."],
   "34a59f5a86403a52": "Kunde inte göra om tråden till ett projekt",
@@ -9348,6 +9359,7 @@
   "68b22e747355ffc4": ["Klonar ", ["name"]],
   "68bbd009a6d1b2d9": "Stoppad",
   "68be0490e24fc785": "Godkänn att arbetsflöden körs",
+  "68bea1f01e35a0c5": ["Inloggad · ", ["plan"]],
   "68c3690b2351b448": "Ange Git-klonings-URL",
   "68c7c2b2ff49a6a3": "Den här servern tar inte emot filbilagor just nu. Ta bort filerna för att skicka.",
   "68d02c9009506e3a": "Fler skickalternativ",
@@ -13720,6 +13732,11 @@
   "981734974dd1e4e5": "Ingen körning startades för den här begäran.",
   "9818db0d6372ba41": "Ikontyp",
   "98192642bb3e48bc": "Källor",
+  "981987e60882946a": [
+    "Bottega laddar ner Codex till ",
+    ["environment"],
+    " och håller det uppdaterat. Du behöver bara ditt ChatGPT-konto."
+  ],
   "981bf38a0194ba8d": "Öppet ärende",
   "981cff7e9d5799b3": "Uppslagningen av repot misslyckades",
   "98221e86b713e652": "Kontrollerar…",
@@ -15485,6 +15502,7 @@
   ],
   "ac29b0467dc525e8": "Senaste",
   "ac2b8c939e6cb51b": "Öppna i webbläsaren",
+  "ac2e22b4e62ee519": ["Installera det på ", ["environment"], " och kontrollera sedan igen."],
   "ac3fff08b014545c": "Ta kontrollen för att svara.",
   "ac4686684b004c65": "Spara förfrågningar i upp till 24 timmar och leverera dem när datorn är online. När inställningen är avstängd vidarebefordras förfrågningar utan att sparas.",
   "ac497701853768ee": [["provider"], " är avstängd."],
@@ -16484,6 +16502,11 @@
   "b5fcf7e670a2760b": "Alla utcheckningar",
   "b61178c878fa19de": "Åtgärder",
   "b6153d9339da71e2": "vid klar",
+  "b617c535ed5ccd91": [
+    "Kör det officiella installationsprogrammet på ",
+    ["environment"],
+    ". Bottega kontrollerar igen när det är klart."
+  ],
   "b61b6fd318d4cd4c": "Inget prefix",
   "b62419981ad56c12": "Kopiera tabell",
   "b628586cd575faab": ["Stäng ", ["terminal"]],
@@ -20027,6 +20050,7 @@
     " för att ändra dess inställningar."
   ],
   "dc8379827614781d": "uppdaterar leverantörer",
+  "dc85f6e0c0acf129": "Logga in med ChatGPT",
   "dc86c8aff6df73a3": ["Ny tråd i aktuellt projekt: Shift+klick (", ["shortcut"], ")"],
   "dc87902396b8ade4": "Bokstäver, siffror, '-' eller '_'.",
   "dc9a0b68d101e904": "Redan länkad. Om du länkar igen förnyas den med den åtkomst du väljer.",

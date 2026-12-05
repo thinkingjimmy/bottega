@@ -61,6 +61,11 @@
   "004b2b37fbbf025e": ["Gestionado por ", ["organization"], "."],
   "004c34bbb5234882": "Los comandos de terminal pueden leer o modificar archivos según los permisos de la cuenta del servidor.",
   "004c41aff9c97873": "Ejecuciones",
+  "005ac9d13408140f": [
+    "Continúa con ChatGPT para usar el Codex integrado de Bottega, o ejecuta el instalador oficial en ",
+    ["environment"],
+    "."
+  ],
   "0060cf3253f851c6": "En OpenAI, inicia sesión con la cuenta que elijas aquí.",
   "0062b49ebba3d569": ["«", ["term"], "» ya está en este diccionario."],
   "0064c9cb5e658322": "omitido",
@@ -864,6 +869,11 @@
   "0a390286be34ef82": "Guardando",
   "0a3b48e9d137869d": "Atajo guardado",
   "0a3bd9db09d2ee46": "Usa tu atajo desde otra app",
+  "0a3dcfed964cb87c": [
+    "Inicia sesión desde una terminal en ",
+    ["environment"],
+    " y vuelve a comprobar."
+  ],
   "0a3e1d8a05d8e7be": "Vuelve a conectar esta máquina para actualizarla",
   "0a492183a4c7bb3d": "Sin precio",
   "0a4bbc41d13b74eb": "Obtener código",
@@ -4544,6 +4554,7 @@
   "3485db010ff57d6d": "No se puede copiar al portapapeles",
   "348af08b0abfeedd": "Añade un proyecto",
   "348cf43ef42f8ae2": "Comprueba que este dispositivo ha iniciado sesión en la misma cuenta de Bottega Connect que el host.",
+  "3497974d8ff00c73": "Ejecuta el comando de inicio de sesión. Abre tu navegador y Bottega vuelve a comprobar cuando termina.",
   "34a2e814d1437969": "Micrófono bloqueado",
   "34a4998e4c2bc901": ["La opción ", ["position"], " tiene un valor vacío."],
   "34a59f5a86403a52": "No se pudo convertir el hilo en un proyecto",
@@ -9394,6 +9405,7 @@
   "68b22e747355ffc4": ["Clonando ", ["name"]],
   "68bbd009a6d1b2d9": "Detenida",
   "68be0490e24fc785": "Aprobar la ejecución de los flujos de trabajo",
+  "68bea1f01e35a0c5": ["Sesión iniciada · ", ["plan"]],
   "68c3690b2351b448": "Introduce la URL de clonación de Git",
   "68c7c2b2ff49a6a3": "Este servidor no acepta archivos adjuntos ahora mismo. Quita los archivos para enviar.",
   "68d02c9009506e3a": "Más opciones de envío",
@@ -13808,6 +13820,11 @@
   "981734974dd1e4e5": "No se inició ninguna ejecución para esta solicitud.",
   "9818db0d6372ba41": "Tipo de icono",
   "98192642bb3e48bc": "Orígenes",
+  "981987e60882946a": [
+    "Bottega descarga Codex en ",
+    ["environment"],
+    " y lo mantiene actualizado. Solo necesitas tu cuenta de ChatGPT."
+  ],
   "981bf38a0194ba8d": "Issue abierta",
   "981cff7e9d5799b3": "Falló la búsqueda del repositorio",
   "98221e86b713e652": "Comprobando…",
@@ -15603,6 +15620,7 @@
   ],
   "ac29b0467dc525e8": "Recientes",
   "ac2b8c939e6cb51b": "Abrir en el navegador",
+  "ac2e22b4e62ee519": ["Instálalo en ", ["environment"], " y vuelve a comprobar."],
   "ac3fff08b014545c": "Toma el control para responder.",
   "ac4686684b004c65": "Guarda las solicitudes durante un máximo de 24 horas y las entrega cuando este ordenador vuelve a estar en línea. Si lo desactivas, las solicitudes se reenvían sin guardarlas.",
   "ac497701853768ee": [["provider"], " está desactivado."],
@@ -16600,6 +16618,11 @@
   "b5fcf7e670a2760b": "Todos los checkouts",
   "b61178c878fa19de": "Acciones",
   "b6153d9339da71e2": "al resolver",
+  "b617c535ed5ccd91": [
+    "Ejecuta el instalador oficial en ",
+    ["environment"],
+    ". Bottega vuelve a comprobar cuando termina."
+  ],
   "b61b6fd318d4cd4c": "Sin prefijo",
   "b62419981ad56c12": "Copiar tabla",
   "b628586cd575faab": ["Cerrar ", ["terminal"]],
@@ -20143,6 +20166,7 @@
     " para cambiar sus ajustes."
   ],
   "dc8379827614781d": "actualizando proveedores",
+  "dc85f6e0c0acf129": "Iniciar sesión con ChatGPT",
   "dc86c8aff6df73a3": ["Nuevo hilo en el proyecto actual: Shift+clic (", ["shortcut"], ")"],
   "dc87902396b8ade4": "Letras, dígitos, '-' o '_'.",
   "dc9a0b68d101e904": "Ya está vinculado. Vincularlo de nuevo lo renueva con el acceso que elijas.",

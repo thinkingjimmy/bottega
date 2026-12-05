@@ -1,7 +1,7 @@
 /**
  * [INPUT]: An Antigravity instance, its live provider snapshot, and the full provider settings as children.
  * [OUTPUT]: A focused screen with the one next setup step (install, then Google sign-in) until the provider is ready.
- * [POS]: Bottega's setup gate in the provider settings detail pane; the inherited panel wraps the editor with it.
+ * [POS]: Antigravity's in-app setup steps; ProviderSetupGate hands an Antigravity instance to it.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -32,14 +32,6 @@ import { isWebUrl } from "../../browser/webUrl";
 import { ProviderSetupSection } from "../../components/settings/ProviderSetupSection";
 import { Button } from "../../components/ui/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../../components/ui/collapsible";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "../../components/ui/empty";
 import { Input } from "../../components/ui/input";
 import { writeTextToClipboard } from "../../hooks/useCopyToClipboard";
 import { m } from "../../i18n/messages";
@@ -47,6 +39,7 @@ import { ensureLocalApi } from "../../localApi";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
+import { SetupGateLayout } from "./SetupGateLayout";
 
 interface AntigravitySetupGateProps {
   readonly environmentId: EnvironmentId;
@@ -67,7 +60,7 @@ function antigravityUsesGoogleSignIn(authMethod: AntigravityAuthMethod): boolean
   return authMethod === "oauth-personal" || authMethod === "oauth-business";
 }
 
-export function isAntigravitySignedIn(provider: ServerProvider | undefined): boolean {
+function isAntigravitySignedIn(provider: ServerProvider | undefined): boolean {
   return provider?.auth.status === "authenticated";
 }
 
@@ -441,39 +434,21 @@ function AntigravitySetupFocus({
   }
 
   return (
-    <section
-      aria-label={displayName}
-      className="flex flex-col @min-[48rem]/providers:min-h-[max(29rem,calc(min(44rem,100dvh-11rem)-2.5rem))]"
-    >
-      <h2 className="flex min-h-7 items-center gap-2 text-base font-semibold text-foreground">
-        {icon}
-        {displayName}
-      </h2>
-      <Empty size="compact" className="flex-1">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">{media}</EmptyMedia>
-          <EmptyTitle>{title}</EmptyTitle>
-          <EmptyDescription>{description}</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
-          {extra}
-          {error ? (
-            <p role="alert" className="text-xs text-destructive [overflow-wrap:anywhere]">
-              {error}
-            </p>
-          ) : null}
-        </EmptyContent>
-      </Empty>
-      <p className="text-center text-xs text-muted-foreground">
-        {installed && provider.version
+    <SetupGateLayout
+      displayName={displayName}
+      icon={icon}
+      media={media}
+      title={title}
+      description={description}
+      actions={actions}
+      extra={extra}
+      error={error}
+      footer={
+        installed && provider.version
           ? gt`Installed ${{ version: provider.version }} on ${{ environment: environmentLabel }}`
-          : environmentLabel}
-        {" · "}
-        <Button size="xs" variant="link" onClick={onShowAll}>
-          <T>Show all settings</T>
-        </Button>
-      </p>
-    </section>
+          : environmentLabel
+      }
+      onShowAll={onShowAll}
+    />
   );
 }

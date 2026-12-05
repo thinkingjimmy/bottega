@@ -113,11 +113,9 @@ import { useSecretSources } from "./SecretSourceInput";
 import { TextGeneratorsSettings } from "./TextGeneratorsSettings";
 import { UsageProviderSettings } from "./UsageProviderSettings";
 import { ProviderSetupSection, readAntigravityAuthMethod } from "./ProviderSetupSection";
-// bottega: Antigravity shows one setup step at a time until it can run.
-import {
-  AntigravitySetupGate,
-  isAntigravitySignedIn,
-} from "../../bottega/settings/AntigravitySetupGate";
+// bottega: A provider shows one setup step at a time until it can run, then its account first.
+import { ProviderAccountRow } from "../../bottega/settings/ProviderAccountRow";
+import { ProviderSetupGate } from "../../bottega/settings/ProviderSetupGate";
 import { ProviderAuthenticationSection } from "./ProviderAuthenticationSection";
 import { CodexSetupSection, CodexManagedRuntimeFields } from "./CodexSetupSection";
 import { readCodexSetupMode } from "./CodexSetupSection.logic";
@@ -1452,9 +1450,32 @@ function ProviderInstanceRow({
     Boolean(liveProvider.compatibilityAdvisory?.message) &&
     Boolean(recommendedVersion) &&
     liveProvider.versionAdvisory?.canInstallVersion === true;
-  // bottega: A signed-in Antigravity shows its account first, beside its name and usage access.
-  const antigravityAccountFirst =
-    mode === "editor" && driver === "antigravity" && isAntigravitySignedIn(liveProvider);
+  // bottega: Switches this Codex to Bottega's built-in runtime; the ChatGPT sign-in then starts.
+  const switchToBuiltInCodex = () => {
+    setStartChatGptSignIn(true);
+    actions.enableInstance(instanceId, {
+      ...instance,
+      enabled: true,
+      config: {
+        ...(instance.config !== null && typeof instance.config === "object" ? instance.config : {}),
+        enabled: true,
+        setupMode: "managed",
+      },
+    });
+  };
+  // bottega: A signed-in provider shows its account first, beside its name and usage access.
+  const accountFirst =
+    mode === "editor" && !readOnly && liveProvider?.auth.status === "authenticated";
+  // bottega: Where the setup section below is the sign-in itself, it is the account and moves up.
+  const setupIsAccount =
+    accountFirst &&
+    driver !== "antigravity" &&
+    (codexSetupMode === "managed" ||
+      (!isBrokenCli(liveProvider) &&
+        Boolean(
+          liveProvider.setup?.canAuthenticate ||
+          (liveProvider.driver === "acpRegistry" && liveProvider.installed),
+        )));
 
   const card = (
     <ProviderInstanceCard
@@ -1496,7 +1517,7 @@ function ProviderInstanceRow({
             readOnly={readOnly}
             onEnable={() => actions.enableInstance(instanceId, { ...instance, enabled: true })}
             // bottega: The account row moves to the top once signed in.
-            hideAccount={antigravityAccountFirst && !readOnly}
+            hideAccount={accountFirst}
           />
         ) : mode === "editor" && codexSetupMode === "managed" ? (
           <CodexSetupSection
@@ -1531,20 +1552,7 @@ function ProviderInstanceRow({
             readOnly={readOnly}
             {...(driver === "codex"
               ? {
-                  onUseBuiltIn: () => {
-                    setStartChatGptSignIn(true);
-                    actions.enableInstance(instanceId, {
-                      ...instance,
-                      enabled: true,
-                      config: {
-                        ...(instance.config !== null && typeof instance.config === "object"
-                          ? instance.config
-                          : {}),
-                        enabled: true,
-                        setupMode: "managed",
-                      },
-                    });
-                  },
+                  onUseBuiltIn: switchToBuiltInCodex,
                 }
               : {})}
           />
@@ -1631,24 +1639,29 @@ function ProviderInstanceRow({
       }
       isUpdating={isInstanceUpdateRunning}
       account={
-        antigravityAccountFirst && liveProvider && !readOnly ? (
-          <ProviderAuthenticationSection
-            environmentId={environmentId}
-            environmentLabel={environmentLabel}
-            instanceId={instanceId}
-            provider={liveProvider}
-            readOnly={readOnly}
-          />
+        accountFirst && !setupIsAccount ? (
+          driver === "antigravity" ? (
+            <ProviderAuthenticationSection
+              environmentId={environmentId}
+              environmentLabel={environmentLabel}
+              instanceId={instanceId}
+              provider={liveProvider}
+              readOnly={readOnly}
+            />
+          ) : (
+            <ProviderAccountRow provider={liveProvider} />
+          )
         ) : undefined
       }
-      setupAfterModels={antigravityAccountFirst}
+      setupIsAccount={setupIsAccount}
+      setupAfterModels={accountFirst}
     />
   );
-  if (mode !== "editor" || driver !== "antigravity") return card;
-  // bottega: Until Antigravity can run, the pane shows only its next setup step.
+  if (mode !== "editor") return card;
+  // bottega: Until a provider can run, the pane shows only its next setup step.
   const displayName = instance.displayName?.trim() || driverOption?.label || String(driver);
   return (
-    <AntigravitySetupGate
+    <ProviderSetupGate
       environmentId={environmentId}
       environmentLabel={environmentLabel}
       instanceId={instanceId}
@@ -1664,11 +1677,14 @@ function ProviderInstanceRow({
         />
       }
       binaryPath={configuredBinaryPath(instance.config)}
-      authMethod={readAntigravityAuthMethod(instance.config)}
+      antigravityAuthMethod={readAntigravityAuthMethod(instance.config)}
+      managedCodex={codexSetupMode === "managed"}
       enabled={resolveProviderInstanceEnabled(instance)}
       readOnly={readOnly}
+      onUseBuiltInCodex={codexSetupMode === "existing" ? switchToBuiltInCodex : undefined}
+      onStartManagedSignIn={() => setStartChatGptSignIn(true)}
     >
       {card}
-    </AntigravitySetupGate>
+    </ProviderSetupGate>
   );
 }
