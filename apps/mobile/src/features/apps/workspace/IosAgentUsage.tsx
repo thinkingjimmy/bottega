@@ -19,7 +19,7 @@ import { formatTokens } from "@t3tools/shared/usageFormat";
 import { collectProviderUsageLimits } from "@t3tools/shared/usageLimits";
 import { msg, useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { useResolveClassNames } from "uniwind";
 import { ProviderInstanceIcon } from "../../../components/ProviderIcon";
@@ -32,6 +32,7 @@ import { orchestrationEnvironment } from "../../../state/orchestration";
 import { useEnvironmentQuery } from "../../../state/query";
 import { environmentServerConfigsAtom } from "../../../state/server";
 import { useAgentSheetContext, type AgentSheetPresentation } from "./agentSheetSession";
+import { useIosAgentSheetSurface } from "./iosAgentSheetTheme";
 import { IosAgentUsagePanel } from "./IosAgentUsagePanel";
 import { contextTone, deriveMobileUsageRing } from "./composerUsageRing.logic";
 
@@ -147,6 +148,7 @@ export function IosAgentUsage(props: {
 }) {
   const gt = useGT();
   const m = useMessages();
+  const surface = useIosAgentSheetSurface();
   const configs = useAtomValue(environmentServerConfigsAtom);
   const config = props.environmentId ? (configs.get(props.environmentId) ?? null) : null;
   const provider = config?.providers.find(
@@ -211,64 +213,89 @@ export function IosAgentUsage(props: {
       onClose={props.onClose}
       detailsExpanded={expanded}
       contextSection={
-        <View className="gap-2 px-5">
-          <View className="flex-row items-baseline justify-between gap-2">
-            <Text
-              accessibilityRole="header"
-              className="text-lg font-t3-semibold text-foreground"
-            >{gt`Context window`}</Text>
-            {percent !== null ? (
-              <Text className="text-sm font-t3-medium tabular-nums text-foreground">{gt`${{ percent }}% used`}</Text>
-            ) : null}
-          </View>
-          {used !== undefined ? (
-            <>
-              <Text className="text-sm tabular-nums text-foreground-muted">
-                {max != null
-                  ? gt`${{ used: formatTokens(used) }} / ${{ max: formatTokens(max) }} tokens`
-                  : gt`${{ tokens: formatTokens(used) }} used`}
+        <View className="gap-2">
+          <Text
+            accessibilityRole="header"
+            className="px-3 text-xs font-t3-semibold text-foreground-muted"
+          >
+            {gt`Context window`}
+          </Text>
+          <View
+            className="gap-2.5 rounded-[22px] p-4"
+            style={{
+              backgroundColor: surface.cardBg,
+              borderWidth: StyleSheet.hairlineWidth,
+              borderColor: surface.borderColor,
+            }}
+          >
+            <View className="flex-row items-baseline justify-between gap-2">
+              <Text className="text-base font-t3-semibold text-foreground">
+                {used !== undefined
+                  ? max != null
+                    ? gt`${{ used: formatTokens(used) }} / ${{ max: formatTokens(max) }} tokens`
+                    : gt`${{ tokens: formatTokens(used) }} used`
+                  : gt`No context data yet`}
               </Text>
               {percent !== null ? (
-                <View className="h-1 overflow-hidden rounded-full bg-subtle-strong">
-                  <View
-                    className={
-                      tone === "error"
-                        ? "h-full bg-danger-foreground"
-                        : tone === "warning"
-                          ? "h-full bg-warning-foreground"
-                          : "h-full bg-foreground-muted"
-                    }
-                    style={{ width: `${percent}%` }}
-                  />
-                </View>
+                <Text className="text-sm font-t3-semibold tabular-nums text-foreground">
+                  {gt`${{ percent }}% used`}
+                </Text>
               ) : null}
-              {threshold != null ? (
-                <Text className="text-xs text-foreground-muted">{gt`${{ tokens: formatTokens(Math.max(0, threshold - used)) }} until auto-compact`}</Text>
-              ) : null}
-            </>
-          ) : (
-            <Text className="text-sm text-foreground-muted">{gt`No context data yet`}</Text>
-          )}
+            </View>
+            {percent !== null ? (
+              <View
+                className="h-1.5 overflow-hidden rounded-full"
+                style={{ backgroundColor: surface.progressTrackColor }}
+              >
+                <View
+                  className={
+                    tone === "error"
+                      ? "h-full rounded-full bg-danger-foreground"
+                      : tone === "warning"
+                        ? "h-full rounded-full bg-warning-foreground"
+                        : "h-full rounded-full bg-foreground"
+                  }
+                  style={{ width: `${percent}%` }}
+                />
+              </View>
+            ) : null}
+            {used !== undefined && threshold != null ? (
+              <Text className="text-xs text-foreground-muted">{gt`${{ tokens: formatTokens(Math.max(0, threshold - used)) }} until auto-compact`}</Text>
+            ) : null}
+          </View>
         </View>
       }
       details={
         usage ? (
-          <View className="mx-4 border-t border-border-subtle">
+          <View
+            className="overflow-hidden rounded-[22px]"
+            style={{
+              backgroundColor: surface.cardBg,
+              borderWidth: StyleSheet.hairlineWidth,
+              borderColor: surface.borderColor,
+            }}
+          >
             <Pressable
-              className="min-h-[44px] flex-row items-center justify-between px-1 active:opacity-60"
+              className="min-h-[48px] flex-row items-center justify-between px-4 active:opacity-60"
               accessibilityRole="button"
               accessibilityState={{ expanded }}
               onPress={() => setExpanded(!expanded)}
             >
-              <Text className="text-base text-foreground">{gt`Context breakdown`}</Text>
+              <Text className="text-base font-t3-medium text-foreground">{gt`Context breakdown`}</Text>
               <SymbolView
                 name={expanded ? "chevron.down" : "chevron.right"}
                 size={13}
-                tintColorClassName="accent-icon-muted"
+                tintColorClassName="accent-chevron"
               />
             </Pressable>
             {expanded ? (
-              <View className="gap-1 rounded-2xl bg-grouped-card px-4 py-2">
+              <View
+                className="gap-1 px-4 py-2"
+                style={{
+                  borderTopWidth: StyleSheet.hairlineWidth,
+                  borderTopColor: surface.separatorColor,
+                }}
+              >
                 {result.isPending ? <AppActivityIndicator size="small" /> : null}
                 {categories.map((row) => (
                   <View

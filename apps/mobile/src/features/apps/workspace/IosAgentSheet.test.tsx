@@ -1,93 +1,132 @@
 /**
- * [INPUT]: A focused model search and the completion of keyboard dismissal.
- * [OUTPUT]: Coverage of switching tabs while UIKit still owns the search field.
- * [POS]: Checks the search and selection lifetime of the iOS composer sheet.
+ * [INPUT]: The iOS Agent sheet root with navigation-bar tab control and Done confirmation.
+ * [OUTPUT]: Coverage of navigation bar wiring, tab switching, usage percent badge, and Done dismissal.
+ * [POS]: Verifies the root navigation bar contract and tab state of IosAgentSheet.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { act, useImperativeHandle, useRef, type ReactNode, type Ref } from "react";
+import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { KeyboardController } from "react-native-keyboard-controller";
 import { expect, it, vi } from "vite-plus/test";
 import { IosAgentSheet } from "./IosAgentSheet";
+
+const appBarPropsSpy = vi.fn();
 
 vi.mock("react-native", () => ({
   View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
 }));
-vi.mock("react-native-keyboard-controller", () => ({
-  KeyboardController: { dismiss: vi.fn(async () => undefined) },
+vi.mock("./IosAgentUsage", () => ({
+  IosAgentUsage: () => <output data-testid="usage-view">Usage view</output>,
 }));
-vi.mock("../../../components/ui/useBarInset", () => ({ useBarInset: () => 0 }));
-vi.mock("./IosAgentUsage", () => ({ IosAgentUsage: () => <output /> }));
+vi.mock("./iosAgentSheetTheme", () => ({
+  useIosAgentSheetSurface: () => ({
+    sheetBg: "#f5f5f5",
+    cardBg: "#ffffff",
+    selectedBg: "#efefef",
+    iconTileBg: "#f5f5f5",
+    borderColor: "rgba(10,10,10,0.06)",
+    separatorColor: "rgba(10,10,10,0.08)",
+    progressTrackColor: "rgba(10,10,10,0.08)",
+  }),
+}));
 vi.mock("../../../components/ui/AppBar", () => ({
-  AppBar({
-    search,
-  }: {
-    search: { nativeRef: Ref<{ setActive: (active: boolean) => void }> } | null;
+  AppBar(props: {
+    readonly onClose?: () => void;
+    readonly search?: unknown;
+    readonly confirm?: { readonly label: string; readonly onPress: () => void };
   }) {
-    const field = useRef<HTMLInputElement>(null);
-    useImperativeHandle(search?.nativeRef, () => ({
-      setActive(active: boolean) {
-        if (!active) field.current?.blur();
-      },
-    }));
-    return search ? <input ref={field} /> : null;
+    appBarPropsSpy(props);
+    return props.confirm ? (
+      <button type="button" data-confirm onClick={props.confirm.onPress}>
+        {props.confirm.label}
+      </button>
+    ) : null;
+  },
+}));
+vi.mock("../../../native/StackHeader", () => ({
+  NativeStackScreenOptions(props: {
+    readonly options?: {
+      readonly headerTitle?: () => ReactNode;
+    };
+  }) {
+    return <header>{props.options?.headerTitle?.()}</header>;
   },
 }));
 vi.mock("../../../components/ui/SegmentedControl", () => ({
   SegmentedControl(props: {
-    options: { value: string; label: string }[];
-    selected: string;
-    onSelect: (value: string) => void;
+    readonly options: ReadonlyArray<{ readonly value: string; readonly label: string }>;
+    readonly selected: string;
+    readonly onSelect: (value: string) => void;
   }) {
-    return props.options.map(({ value, label }) => (
-      <button
-        key={value}
-        data-tab={value}
-        aria-selected={props.selected === value}
-        onClick={() => props.onSelect(value)}
-      >
-        {label}
-      </button>
-    ));
+    return (
+      <div>
+        {props.options.map(({ value, label }) => (
+          <button
+            key={value}
+            type="button"
+            data-tab={value}
+            aria-selected={props.selected === value}
+            onClick={() => props.onSelect(value)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    );
   },
 }));
 
-it("ends native search before removing its toolbar and honors the last tab tapped during dismissal", async () => {
+it("places Models/Usage tabs in the header, omits cancel/search, and wires Done confirm", () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  appBarPropsSpy.mockClear();
+  const onClose = vi.fn();
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
   try {
-    const keyboard = Promise.withResolvers<void>();
-    vi.mocked(KeyboardController.dismiss).mockReturnValueOnce(keyboard.promise);
     act(() =>
       root.render(
         <IosAgentSheet
-          presentation={{}}
+          presentation={{
+            contextWindow: {
+              usedTokens: 42_000,
+              maxTokens: 100_000,
+              remainingTokens: 58_000,
+              usedPercentage: 42,
+              remainingPercentage: 58,
+              updatedAt: "2026-01-01T00:00:00.000Z",
+            },
+          }}
           environmentId={null}
           selection={null}
-          onClose={() => {}}
-          search={{ value: "", placeholder: "Search", onChangeText: () => {} }}
+          onClose={onClose}
         >
-          Models
+          <section data-testid="models-root">Models body</section>
         </IosAgentSheet>,
       ),
     );
-    const models = host.querySelector<HTMLButtonElement>('[data-tab="models"]')!;
-    const usage = host.querySelector<HTMLButtonElement>('[data-tab="usage"]')!;
-    const field = host.querySelector("input")!;
-    field.focus();
-    act(() => usage.click());
-    expect(field.isConnected).toBe(true);
-    expect(document.activeElement).not.toBe(field);
 
-    act(() => models.click());
-    await act(async () => keyboard.resolve());
-    expect(models.getAttribute("aria-selected")).toBe("true");
-    expect(field.isConnected).toBe(true);
+    const lastAppBar = appBarPropsSpy.mock.calls.at(-1)?.[0] as {
+      onClose?: unknown;
+      search?: unknown;
+    };
+    expect(lastAppBar.onClose).toBeUndefined();
+    expect(lastAppBar.search).toBeNull();
 
-    await act(async () => usage.click());
-    expect(field.isConnected).toBe(false);
-    expect(host.querySelector("output")).not.toBeNull();
+    const modelsTab = host.querySelector<HTMLButtonElement>('[data-tab="models"]')!;
+    const usageTab = host.querySelector<HTMLButtonElement>('[data-tab="usage"]')!;
+    const confirmBtn = host.querySelector<HTMLButtonElement>("[data-confirm]")!;
+
+    expect(modelsTab.getAttribute("aria-selected")).toBe("true");
+    expect(usageTab.textContent).toBe("Usage 42%");
+    expect(host.querySelector('[data-testid="models-root"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="usage-view"]')).toBeNull();
+
+    act(() => usageTab.click());
+    expect(usageTab.getAttribute("aria-selected")).toBe("true");
+    expect(host.querySelector('[data-testid="models-root"]')).toBeNull();
+    expect(host.querySelector('[data-testid="usage-view"]')).not.toBeNull();
+
+    act(() => confirmBtn.click());
+    expect(onClose).toHaveBeenCalledTimes(1);
   } finally {
     act(() => root.unmount());
     host.remove();
