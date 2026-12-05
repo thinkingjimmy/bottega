@@ -774,6 +774,8 @@ describe("source file scroll", () => {
         }
       });
       await mouse("mouseReleased", startRect.left + 80, outsideEdgeY);
+      // bottega: Chromium can deliver the clipped native selection after the drag ends.
+      document.dispatchEvent(new Event("selectionchange"));
 
       const overlayRanges = shadowRoot()!.querySelectorAll("[data-selection-range]");
       expect(overlayRanges.length).toBeGreaterThan(0);
