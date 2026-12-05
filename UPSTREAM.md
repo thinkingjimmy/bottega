@@ -528,3 +528,5 @@ The product owner took these features with upstream's UI, to redesign in one pas
 | 8, batch 2  | 2026-12-04 | `527abfe31e`     | 64     | 1               | 0            | 0 of 0                           |
 
 The batch 5 row is measured with `node scripts/bottega-sync.ts surface` against the commits still unpicked at its closing (the surface the sixth sync meets). The earlier rows were recorded before this measurement rule and are not recomputed. The batch 6 row reads 0 of 0: upstream was not fetched after `63867d1ec8`.
+
+On 2026-12-05, Bottega picked `37e14f5c81` separately to preserve the start of a text selection when its line scrolls out of the file preview.
