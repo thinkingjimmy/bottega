@@ -10,6 +10,7 @@ import { expect, it, vi } from "vite-plus/test";
 
 import { olderSettledThreads } from "../../state/threads";
 import { makeRawThreadShell } from "../../test-fixtures";
+import { buildHomeProjectScopes } from "../home/homeThreadList";
 import { useThreadListV2 } from "./useThreadListV2";
 
 vi.mock("../../state/threads", () => ({
@@ -101,6 +102,59 @@ it("reuses a large thread list across tab renders and updates when its inputs ch
   expect(seen.at(-1)!.items.find((item) => item.type === "v2-thread")).toMatchObject({
     snoozePresetMinute: nextMinute.now,
   });
+
+  // bottega: The same list switches layouts and searches through collapsed folders.
+  const folderScopes = buildHomeProjectScopes({
+    environmentId: null,
+    projectGroupingMode: "separate",
+    projects: [environmentId, otherEnvironmentId].map((id) => ({
+      environmentId: id,
+      id: ProjectId.make("project-test"),
+      title: id,
+      workspaceRoot: "/repo",
+      repositoryIdentity: null,
+      defaultModelSelection: null,
+      scripts: [],
+      createdAt: input.now,
+      updatedAt: input.now,
+      pinnedAt: id === otherEnvironmentId ? input.now : null,
+    })),
+  });
+  const collapsedProject = folderScopes.find(
+    (scope) => scope.representative.environmentId === environmentId,
+  )!;
+  const folderInput = { ...input, folderScopes, collapsedProjectGroups: [collapsedProject.key] };
+  await act(async () => root.render(<Probe input={folderInput} tab="chats" />));
+  const grouped = seen.at(-1)!.items;
+  expect(grouped.filter((row) => row.type === "project-folder")).toMatchObject([
+    { scope: { title: otherEnvironmentId }, expanded: true, count: 75 },
+    { scope: { title: environmentId }, expanded: false, count: 75 },
+  ]);
+  expect(grouped.filter((row) => row.type === "v2-thread" && row.inProjectFolder)).toHaveLength(75);
+  expect(grouped.some((row) => row.type === "v2-settled-shelf")).toBe(true);
+  await act(async () =>
+    root.render(
+      <Probe
+        input={{ ...folderInput, selectedThreadKey: `${environmentId}:thread-0` }}
+        tab="chats"
+      />,
+    ),
+  );
+  expect(
+    seen.at(-1)!.items.filter((row) => row.type === "v2-thread" && row.inProjectFolder),
+  ).toHaveLength(76);
+  expect(seen.at(-1)!.items).toContainEqual(
+    expect.objectContaining({
+      inProjectFolder: true,
+      item: expect.objectContaining({ thread: threads[0] }),
+    }),
+  );
+  await act(async () =>
+    root.render(<Probe input={{ ...folderInput, searchQuery: "Thread 0" }} tab="chats" />),
+  );
+  expect(seen.at(-1)!.items[0]).toMatchObject({ type: "v2-thread", item: { thread: threads[0] } });
+  await act(async () => root.render(<Probe input={input} tab="chats" />));
+  expect(seen.at(-1)!.items).toEqual(initial.items);
 
   await act(async () => root.render(<Probe input={{ ...input, environmentId }} tab="chats" />));
   expect(seen.at(-1)!.layout.items).toHaveLength(85);

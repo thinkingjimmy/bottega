@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Settings routes, sidebars, and environment and search filters.
- * [OUTPUT]: The grouped Settings index, including Usage under Agents.
+ * [OUTPUT]: The grouped Settings index, with Connections first in local and Connect builds.
  * [POS]: Builds Settings navigation for compact and split layouts on mobile.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -28,7 +28,7 @@ import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScroll
 import { EmptyState } from "../../components/ui/EmptyState";
 import { useAuth, useUser } from "@clerk/expo";
 import { useNavigation, useNavigationState } from "@react-navigation/native";
-import { use, type ComponentProps } from "react";
+import { use } from "react";
 import { Platform, View } from "react-native";
 import { useNativeColumnLayoutMetrics } from "../../native/native-layout-metrics";
 import { deriveProjectGroupLabel } from "@t3tools/client-runtime/state/project-grouping";
@@ -36,7 +36,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { hasCloudPublicConfig } from "../cloud/publicConfig";
 import { useAdaptiveWorkspaceLayout } from "../layout/adaptive-workspace-context";
-import { useSavedRemoteConnections } from "../../state/use-remote-environment-registry";
+// bottega: Local and Connect builds share the same connection settings.
+import {
+  useConnectionSettingsRows,
+  type SettingsAccountAction,
+  type SettingsListRow,
+} from "../apps/workspace/useConnectionSettingsRows";
 import { SettingsRow } from "./components/SettingsRow";
 import { SettingsSection, SettingsSidebarContext } from "./components/SettingsSection";
 import { SettingsScreen } from "./components/SettingsScreen";
@@ -83,7 +88,8 @@ function useSettingsListPlacement() {
 }
 
 function SettingsListContent() {
-  return hasCloudPublicConfig() ? <ConfiguredSettingsRouteScreen /> : <LocalSettingsRouteScreen />;
+  // bottega: Only the configured build has a Clerk provider for the account action.
+  return hasCloudPublicConfig() ? <ConfiguredSettingsRouteScreen /> : <SettingsList />;
 }
 
 export function SettingsListScreen(props: {
@@ -128,8 +134,6 @@ export function SettingsListScreen(props: {
   );
 }
 
-type SettingsListRow = ComponentProps<typeof SettingsRow> & { readonly id: string };
-
 interface SettingsListSection {
   readonly title?: string;
   readonly rows: readonly SettingsListRow[];
@@ -140,7 +144,6 @@ function ConfiguredSettingsRouteScreen() {
   const navigation = useNavigation();
   const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
   const { user } = useUser();
-  const { savedConnectionsById } = useSavedRemoteConnections();
   const accountLabel = !isLoaded
     ? gt`Checking`
     : !isSignedIn
@@ -149,50 +152,16 @@ function ConfiguredSettingsRouteScreen() {
 
   return (
     <SettingsList
-      connections={[
-        // bottega: Environments leads the Connections group on desktop and mobile.
-        environmentsRow(gt`Environments`, Object.keys(savedConnectionsById).length),
-        {
-          id: "account",
-          icon: "person.crop.circle",
-          label: gt`Bottega Account`,
-          value: accountLabel,
-          disabled: !isLoaded,
-          onPress: () => navigation.navigate("SettingsAuth"),
-        },
-        {
-          id: "SettingsNotifications",
-          icon: "bell.badge",
-          label: gt`Notifications`,
-          target: "SettingsNotifications",
-        },
-      ]}
+      account={{
+        value: accountLabel,
+        disabled: !isLoaded,
+        onPress: () => navigation.navigate("SettingsAuth"),
+      }}
     />
   );
 }
 
-function LocalSettingsRouteScreen() {
-  const gt = useGT();
-  const { savedConnectionsById } = useSavedRemoteConnections();
-  return (
-    <SettingsList
-      connections={[environmentsRow(gt`Environments`, Object.keys(savedConnectionsById).length)]}
-    />
-  );
-}
-
-function environmentsRow(label: string, count: number): SettingsListRow {
-  return {
-    id: "SettingsEnvironments",
-    icon: "desktopcomputer",
-    label,
-    value: `${count}`,
-    valuePosition: "trailing",
-    target: "SettingsEnvironments",
-  };
-}
-
-function SettingsList(props: { readonly connections: readonly SettingsListRow[] }) {
+function SettingsList(props: { readonly account?: SettingsAccountAction }) {
   const gt = useGT();
   const m = useMessages();
   // UIKit's scroll-edge material takes the scroll view's own color; like the chat list, match
@@ -205,7 +174,9 @@ function SettingsList(props: { readonly connections: readonly SettingsListRow[] 
   const workspace = useWorkspaceTabControls();
   const query = useWorkspaceTabsSelector((state) => state.tabs.settings.query) ?? "";
   const overflowRows = useOverflowRows();
-  const indexSections = useSettingsIndexSections(props.connections);
+  // bottega: The account action is optional, but the three connection rows are always visible.
+  const connections = useConnectionSettingsRows(props.account);
+  const indexSections = useSettingsIndexSections(connections);
   const sections = filterSettingsSections([{ rows: overflowRows }, ...indexSections], query, m);
 
   return (
@@ -272,8 +243,12 @@ function useSettingsIndexSections(connections: readonly SettingsListRow[]): Sett
   ): SettingsListRow => ({ id: target, icon, label, target, ...extra });
   const serverPage = (target: SettingsPageTarget, icon: SettingsListRow["icon"], label: string) =>
     page(target, icon, label, { disabled: noServerTargets });
-  // bottega: Follow the desktop Settings group order for the pages mobile supports.
+  // bottega: Keep Connections first on mobile, then follow the desktop group order.
   return [
+    {
+      title: gt`Connections`,
+      rows: connections,
+    },
     {
       rows: [
         page("SettingsOrganization", "gearshape", gt`General`),
@@ -293,10 +268,6 @@ function useSettingsIndexSections(connections: readonly SettingsListRow[]): Sett
         page("SettingsUsage", "chart.bar.xaxis", gt`Usage`),
         serverPage("SettingsThreads", "text.bubble", gt`Threads`),
       ],
-    },
-    {
-      title: gt`Connections`,
-      rows: connections,
     },
     {
       title: gt`Developer tools`,

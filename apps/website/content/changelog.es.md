@@ -2,6 +2,16 @@
 
 Este archivo registra hitos del producto, no iteraciones internas de implementación.
 
+## 2026-12-05 — v0.1.3
+
+- En el chat, pasa el puntero por un nivel de permisos para ver qué puede hacer el agente antes de seleccionarlo.
+  ![El selector de permisos del chat muestra el modo supervisado, que pide confirmación antes de ejecutar comandos o cambiar archivos.](/changelog/v0.1.3/permission-slider.png)
+- En Ajustes, abre la ficha de un proveedor de agentes para ver el siguiente paso de la instalación o del inicio de sesión.
+- En Uso → Límites, elige de qué agentes puede leer Bottega los datos de uso sin perder de vista las cuotas disponibles.
+- Cuando el proyecto cambia de rama de Git, el chat muestra la rama actual y te permite quedarte en ella o volver a la anterior.
+- En Compartir y acceso, conéctate a otro ordenador de la misma cuenta.
+- Ve al final de un chat sin perder el punto de lectura en otro.
+
 ## 2026-12-04 — v0.1.2
 
 - En el chat, escribe `@` para buscar archivos, hilos, habilidades o modelos. Escribe `/` para ver los comandos. Ambos menús recuerdan tus últimas selecciones en este dispositivo.

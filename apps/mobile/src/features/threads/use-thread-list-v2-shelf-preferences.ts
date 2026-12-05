@@ -43,6 +43,9 @@ export function useThreadListV2ShelfPreferences() {
   };
 
   return {
+    // bottega: Both list surfaces share the layout and folder disclosure state.
+    projectFoldersEnabled: loaded && preferencesResult.value.boringSidebarEnabled === true,
+    collapsedProjectGroups: loaded ? preferencesResult.value.collapsedProjectGroups : undefined,
     loaded,
     settledShelfExpanded,
     snoozedShelfExpanded,

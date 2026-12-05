@@ -1,58 +1,39 @@
 import { useGT, useMessages } from "gt-react-native";
-import { selectedNavigationTab, visibleNavigationTabs } from "./navigation-tab-order";
-import { Toolbar } from "../../../components/ui/Toolbar";
-import { useControlTheme } from "../../../components/ui/useControlTheme";
-import { useDeviceType } from "../../../native/native-layout-metrics";
+// bottega: Use the same tabs in the sidebar toolbar and the floating dock.
 import {
-  NAVIGATION_TAB_ICONS,
-  WORKSPACE_TAB_LABELS,
-  useNavigationTabOrder,
-  useHiddenNavigationTabs,
-} from "./navigation-tabs";
-import { useWorkspaceTabs } from "./WorkspaceTabsContext";
+  IOS_HOME_SELECTED_SYMBOLS,
+  useIosWorkspaceTabBar,
+} from "../../apps/workspace/useIosWorkspaceTabBar";
+import { Toolbar } from "../../../components/ui/Toolbar";
+import { useDeviceType } from "../../../native/native-layout-metrics";
+import { NAVIGATION_TAB_ICONS, WORKSPACE_TAB_LABELS } from "./navigation-tabs";
 import { useSelectWorkspaceTab } from "./useSelectWorkspaceTab";
 import { useCompactWorkspaceTabs, useSidebarWorkspaceTabs } from "./useSystemWorkspaceTabBar";
-
-const PULL_REQUEST_ICON = require("../../../../assets/icons/pull-request.png");
-const ISSUE_ICON = require("../../../../assets/icons/issue.png");
 
 export function WorkspaceTabToolbarButtons() {
   const gt = useGT();
   const m = useMessages();
-  const order = useNavigationTabOrder();
-  const hidden = useHiddenNavigationTabs();
-  const workspace = useWorkspaceTabs()!;
+  const { primary, selected, selectedColor } = useIosWorkspaceTabBar();
   const selectTab = useSelectWorkspaceTab();
-  const selected = selectedNavigationTab(
-    order,
-    workspace.state.selectedTab,
-    workspace.settingsOpen,
-    hidden,
-  );
-  const selectedTint = useControlTheme().colors["--color-primary"];
   return (
     <>
-      {visibleNavigationTabs(order, hidden).map((tab) => (
+      {primary.map((tab) => (
         <Toolbar.Button
           key={tab}
           identifier={`workspace-tab-${tab}`}
           accessibilityLabel={m(WORKSPACE_TAB_LABELS[tab])}
-          icon={
-            tab === "pullRequests"
-              ? { type: "image", source: PULL_REQUEST_ICON, tinted: true }
-              : tab === "issues"
-                ? { type: "image", source: ISSUE_ICON, tinted: true }
-                : NAVIGATION_TAB_ICONS[tab]
-          }
-          tintColor={selected === tab ? selectedTint : undefined}
+          // bottega: Use the same reversed chat symbol in all native home bars.
+          icon={selected === tab ? IOS_HOME_SELECTED_SYMBOLS[tab] : NAVIGATION_TAB_ICONS[tab]}
+          tintColor={selected === tab ? selectedColor : undefined}
           onPress={() => selectTab(tab)}
         />
       ))}
       <Toolbar.Button
         identifier="workspace-tab-settings"
         accessibilityLabel={gt`Settings`}
-        icon="gearshape"
-        tintColor={selected === "settings" ? selectedTint : undefined}
+        // bottega: The toolbar uses the same selected gear as the tab bar.
+        icon={selected === "settings" ? IOS_HOME_SELECTED_SYMBOLS.settings : "gearshape"}
+        tintColor={selected === "settings" ? selectedColor : undefined}
         onPress={() => selectTab("settings")}
       />
     </>

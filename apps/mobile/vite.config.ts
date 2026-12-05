@@ -17,6 +17,11 @@ const reactTests = [
   "src/features/threads/new-task-flow-provider.test.tsx",
   "src/features/threads/NewTaskRouteScreen.test.tsx",
   "src/features/layout/workspace/workspace-tabs-state.test.ts",
+  "src/features/apps/workspace/IosWorkspaceDock.test.tsx",
+  // bottega: Exercise the settled thread action with the same compiler as the iOS client.
+  "src/features/apps/workspace/ThreadComposerDock.test.tsx",
+  // bottega: Exercise the handoff from native search to the usage tab with a focused input.
+  "src/features/apps/workspace/IosAgentSheet.test.tsx",
   "src/state/use-thread-pr.demand.test.tsx",
   "src/features/threads/git/GitBranchesSheet.occupancy.test.tsx",
   "src/features/threads/git/GitBranchesSheet.pagination.test.tsx",
@@ -43,6 +48,8 @@ const reactTests = [
   "src/features/files/ZipArchiveView.test.tsx",
   "src/features/pull-requests/guide/useReviewGuide.test.tsx",
   "src/features/settings/SettingsServerControlsRouteScreen.test.tsx",
+  // bottega: Exercise the Settings index both with and without an account provider.
+  "src/features/settings/SettingsRouteScreen.test.tsx",
   "src/features/settings/SettingsScheduledTasksRouteScreen.test.tsx",
   "src/features/settings/components/BranchNamingSettings.test.tsx",
   "src/features/settings/components/SettingsDragHandle.test.tsx",

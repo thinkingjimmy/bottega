@@ -17,7 +17,7 @@ import type { ComposerTriggerKind } from "@t3tools/shared/composerTrigger";
 import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
 import { msg, useGT, useMessages } from "gt-react-native";
 import { memo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View, type ViewStyle } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, View, type ViewStyle } from "react-native";
 
 import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
@@ -32,6 +32,9 @@ import { pullRequestStatus } from "../pull-requests/pullRequestStatus";
 // bottega: Category browsing reuses the same command rows as search.
 import { ComposerSlashMenu } from "./slashMenu/ComposerSlashMenu";
 import { ComposerSlashSheet, useSlashSheetPresentation } from "./slashMenu/ComposerSlashSheet";
+
+// bottega: Android browses commands and mentions by category.
+const android = Platform.OS === "android";
 
 interface ComposerCommandPopoverProps {
   readonly items: ReadonlyArray<ComposerCommandItem>;
@@ -141,9 +144,13 @@ function emptyText(
     case "pull-request":
       return resolve(msg("No matching pull requests."));
     case "path":
-      return resolve(msg("No matching files, threads, or skills."));
+      return android
+        ? resolve(msg("No matching files, threads, or skills."))
+        : resolve(msg("No matching mentions."));
     case "skill":
-      return resolve(msg("No skills found. Try @ to browse skills and references."));
+      return android
+        ? resolve(msg("No skills found. Try @ to browse skills and references."))
+        : resolve(msg("No skills found."));
     case "slash-command":
       return resolve(msg("No matching commands."));
     default:
@@ -156,6 +163,7 @@ const CommandRow = memo(function CommandRow(props: {
   readonly onPress: () => void;
   readonly isLast: boolean;
   readonly slashCommand: boolean;
+  readonly isSlashSkill: boolean;
   readonly showBtwAlias: boolean;
   readonly trailingMeta?: string | undefined;
 }) {
@@ -168,7 +176,7 @@ const CommandRow = memo(function CommandRow(props: {
       onPress={props.onPress}
       className={cn(
         "flex-row items-center gap-2.5 border-border px-3.5 active:opacity-60",
-        props.slashCommand ? "min-h-[44px] py-2" : "min-h-[44px] py-2",
+        android ? "min-h-[44px] py-2" : "py-2.5",
       )}
       style={{ borderBottomWidth: props.isLast ? 0 : StyleSheet.hairlineWidth }}
     >
@@ -184,7 +192,7 @@ const CommandRow = memo(function CommandRow(props: {
         <SymbolView
           aria-hidden={props.slashCommand || undefined}
           name={iconName}
-          size={props.slashCommand ? 16 : 15}
+          size={android ? (props.slashCommand ? 16 : 15) : 14}
           tintColorClassName={
             props.item.type === "pull-request"
               ? pullRequestStatus(props.item.pullRequest).tint
@@ -217,11 +225,19 @@ const CommandRow = memo(function CommandRow(props: {
         <Text
           className={cn(
             "shrink-0 font-t3-medium text-base text-foreground",
-            (props.item.type === "thread" || props.item.type === "skill") && "max-w-[45%]",
+            (props.item.type === "thread" || (android && props.item.type === "skill")) &&
+              "max-w-[45%]",
           )}
           numberOfLines={1}
         >
-          {props.item.label}
+          {props.isSlashSkill && props.item.type === "skill" ? (
+            <>
+              <Text className="text-foreground-muted">skill:</Text>
+              {formatProviderSkillDisplayName(props.item.skill)}
+            </>
+          ) : (
+            props.item.label
+          )}
         </Text>
       )}
       {!props.slashCommand && props.item.description ? (
@@ -251,7 +267,7 @@ export const ComposerCommandPopover = memo(function ComposerCommandPopover(
   const slashSheet = useSlashSheetPresentation();
   const [slashSheetClosed, setSlashSheetClosed] = useState(false);
   const label = groupLabel(props.triggerKind, props.items, m);
-  const mode = triggerMenuMode(props.triggerKind);
+  const mode = android ? triggerMenuMode(props.triggerKind) : null;
   const lockedFromDollar = props.triggerKind === "skill";
   const renderItem = (
     item: ComposerCommandItem,
@@ -263,7 +279,8 @@ export const ComposerCommandPopover = memo(function ComposerCommandPopover(
       item={item}
       onPress={() => props.onSelect(item)}
       isLast={isLast}
-      slashCommand={props.triggerKind === "slash-command"}
+      slashCommand={android && props.triggerKind === "slash-command"}
+      isSlashSkill={!android && props.triggerKind === "slash-command" && item.type === "skill"}
       showBtwAlias={
         props.triggerKind === "slash-command" &&
         item.type === "slash-command" &&

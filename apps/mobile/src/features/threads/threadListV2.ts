@@ -41,6 +41,8 @@ import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
 import type { MenuAction } from "@react-native-menu/menu";
 
 import type { ThreadListProvider } from "../../state/thread-list-environments";
+// bottega: Project headers use the same scopes as the Home project filter.
+import type { HomeProjectScope } from "../home/homeThreadList";
 import type { ThreadMoveAvailability } from "./threadOrder";
 
 import { relativeTime } from "../../lib/time";
@@ -479,8 +481,19 @@ export interface ThreadListV2Layout {
   readonly contentOnlyThreadKeys: ReadonlySet<string>;
 }
 
+// bottega: Keep project headers with the other row types shared by Home and the sidebar.
+export interface ProjectFolderListItem {
+  readonly type: "project-folder";
+  readonly key: string;
+  readonly scope: HomeProjectScope;
+  readonly count: number;
+  readonly expanded: boolean;
+}
+
 export interface ThreadListV2ThreadListItem {
   readonly type: "v2-thread";
+  // bottega: Folder rows share thread actions but use a compact title and status.
+  readonly inProjectFolder?: boolean;
   readonly key: string;
   readonly item: ThreadListV2Item;
   readonly snoozeWakeLabelText: string | undefined;
@@ -495,6 +508,8 @@ export interface ThreadListV2ThreadListItem {
 
 export interface ThreadListV2PendingListItem {
   readonly type: "v2-pending";
+  // bottega: Drafts and offline sends can appear inside their project folder.
+  readonly inProjectFolder?: boolean;
   readonly key: string;
   readonly pendingTask: PendingNewTask;
   readonly showPendingDivider: boolean;
@@ -527,6 +542,7 @@ export interface ThreadListV2SettledShelfListItem {
 }
 
 export type ThreadListV2ListItem =
+  | ProjectFolderListItem
   | ThreadListV2ThreadListItem
   | ThreadListV2PendingListItem
   | ThreadListV2WorkingShelfListItem
@@ -537,6 +553,7 @@ export function isThreadListV2ListItem(value: {
   readonly type: string;
 }): value is ThreadListV2ListItem {
   return (
+    value.type === "project-folder" ||
     value.type === "v2-thread" ||
     value.type === "v2-pending" ||
     value.type === "v2-working-shelf" ||
@@ -551,9 +568,19 @@ export function threadListV2ListItemsAreEqual(
   item: ThreadListV2ListItem,
 ): boolean {
   switch (item.type) {
+    // bottega: Refresh a recycled header when its project or a fallback icon source changes.
+    case "project-folder":
+      return (
+        previous.type === "project-folder" &&
+        previous.key === item.key &&
+        previous.scope === item.scope &&
+        previous.count === item.count &&
+        previous.expanded === item.expanded
+      );
     case "v2-thread":
       return (
         previous.type === "v2-thread" &&
+        previous.inProjectFolder === item.inProjectFolder &&
         previous.key === item.key &&
         previous.item.thread === item.item.thread &&
         previous.item.variant === item.item.variant &&
@@ -571,6 +598,7 @@ export function threadListV2ListItemsAreEqual(
     case "v2-pending":
       return (
         previous.type === "v2-pending" &&
+        previous.inProjectFolder === item.inProjectFolder &&
         previous.key === item.key &&
         previous.pendingTask === item.pendingTask &&
         previous.showPendingDivider === item.showPendingDivider &&
@@ -770,6 +798,8 @@ export function buildThreadListV2Items(input: {
   readonly snoozeEnvironmentIds?: ReadonlySet<EnvironmentId>;
   readonly settledLimit?: number;
   readonly now: string;
+  // bottega: Inside project folders, order conversations by the user's latest send.
+  readonly sortActiveBySend?: boolean;
   readonly workingShelfEnabled?: boolean;
   readonly workingShelfExpanded?: boolean;
   readonly isWorking?: (thread: EnvironmentThreadShell) => boolean;
@@ -906,9 +936,11 @@ export function buildThreadListV2Items(input: {
     };
   }
 
-  const orderedActive = workingShelfEnabled
-    ? sortInboxThreadsByReturn(active, input.inboxReturnAt)
-    : applyPendingThreadOrder(sortThreadsForListV2(active), "active", pending);
+  const orderedActive = input.sortActiveBySend
+    ? sortWorkingThreadsBySend(active)
+    : workingShelfEnabled
+      ? sortInboxThreadsByReturn(active, input.inboxReturnAt)
+      : applyPendingThreadOrder(sortThreadsForListV2(active), "active", pending);
   const orderedWorking = sortWorkingThreadsBySend(working);
   const orderedSnoozed = [...snoozed].sort(
     (left, right) =>

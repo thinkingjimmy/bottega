@@ -44,8 +44,11 @@ import { scopedThreadKey } from "../../lib/scopedEntities";
 import { WorkspaceTabsProvider, useWorkspaceTabs } from "./workspace/WorkspaceTabsContext";
 import { WorkspaceNativeTabs } from "./workspace/WorkspaceNativeTabs.ios";
 import { WorkspaceTabDock } from "./workspace/WorkspaceTabDock";
+// bottega: The compact home dock follows the active native card.
+import { useIosWorkspaceDockVisibility } from "../apps/workspace/useIosWorkspaceDockVisibility";
 import { workspaceUsesColumns } from "./workspace/workspace-tabs-state";
 import { useWorkspaceCompose } from "./workspace/useWorkspaceCompose";
+import { useCompactWorkspaceTabs } from "./workspace/useSystemWorkspaceTabBar";
 import { NAVIGATION_TAB_ORDER } from "./workspace/navigation-tab-order";
 import { selectedIssueKeyOf } from "../issues/issueParams";
 import { isSettingsRoute, settingsOpenIn } from "../settings/settings-navigation";
@@ -280,11 +283,8 @@ function WorkspaceColumns(
   const selectedTab = workspaceTabs?.state.selectedTab;
   const settingsOpen = workspaceTabs?.settingsOpen ?? false;
   const openNewTask = startNewTask;
-  // bottega: The Duo keeps compose available when its sidebar is closed.
   const compose = useWorkspaceCompose();
-  const sidebarActions = compose !== null && panes.primarySidebarVisible;
-  const detailCompose =
-    deviceType === "duo-unfolded" && !sidebarActions ? (compose ?? undefined) : undefined;
+  const detailCompose = deviceType === "duo-unfolded" ? (compose ?? undefined) : undefined;
   // Pages a hidden tab opens as it's shown belong to the tab, so they appear in place.
   const headerOnly = use(NativeWorkspaceTabActivityContext)?.headerOnly === true;
   const [shownPages, setShownPages] = useState({ headerOnly, keys: new Set<string>() });
@@ -401,11 +401,7 @@ function WorkspaceColumns(
           <ColumnScreen
             descriptor={primary}
             primary
-            footer={
-              deviceType === "pad" && !settingsOpen && compose === null ? (
-                <WorkspaceTabDock placement="column" />
-              ) : undefined
-            }
+            footer={deviceType === "pad" ? <WorkspaceTabDock placement="column" /> : undefined}
             selectedThreadKey={selectedThreadKey}
             selectedPullRequestKey={selectedPullRequestKey}
             selectedIssueKey={selectedIssueKey}
@@ -430,7 +426,7 @@ function WorkspaceColumns(
             >
               <WorkspaceEmptyDetail
                 tab={settingsOpen ? "settings" : selectedTab}
-                onStartNewTask={detailCompose || sidebarActions ? undefined : openNewTask}
+                onStartNewTask={detailCompose ? undefined : openNewTask}
               />
             </ColumnContent>
           </Stack.Screen>
@@ -497,21 +493,12 @@ function WorkspaceStackView(props: ViewProps & { readonly nativeColumns: boolean
   const { layout } = useAdaptiveWorkspaceLayout();
   const deviceType = useDeviceType();
   const workspace = useWorkspaceTabs()!;
-  // Native dismiss commits the route pop after the transition. Restore the dock
-  // when the primary screen starts appearing, including interactive back gestures.
-  const [primaryVisible, setPrimaryVisible] = useState(false);
+  const compactTabs = useCompactWorkspaceTabs();
   const metrics = useNativeLayoutMetrics();
   const projection = projectWorkspaceStack(props.state, (route) => {
     return isPresentedRoute(props.descriptors[route.key]?.options);
   });
-  // The root's willDisappear reaches JS frames into the push, so hide the dock in the commit that
-  // pushes; the native events still own every later change, including back gestures.
-  const topDetailKey = projection.detail.at(-1)?.key;
-  const [pushedDetailKey, setPushedDetailKey] = useState(topDetailKey);
-  if (pushedDetailKey !== topDetailKey) {
-    setPushedDetailKey(topDetailKey);
-    if (topDetailKey !== undefined && primaryVisible) setPrimaryVisible(false);
-  }
+  const dock = useIosWorkspaceDockVisibility(projection.detail.at(-1)?.key, compactTabs);
   // Detail-only histories must stay single-stack: placeholder descriptors cannot own sidebar actions or setOptions.
   const primaryRoute = projection.primary;
   if (!primaryRoute) return <V5StackView {...props} />;
@@ -531,10 +518,7 @@ function WorkspaceStackView(props: ViewProps & { readonly nativeColumns: boolean
       <WorkspaceNativeTabs
         tabsInSidebarColumn={props.nativeColumns && !workspacePage && deviceType === "pad"}
         hidden={
-          projection.detail.length > 0 &&
-          !primaryVisible &&
-          !layout.usesSplitView &&
-          (metrics?.verticalBarEdge ?? "none") === "none"
+          dock.hidden && !layout.usesSplitView && (metrics?.verticalBarEdge ?? "none") === "none"
         }
       >
         {(slotWorkspace, headerOnly) => {
@@ -564,7 +548,7 @@ function WorkspaceStackView(props: ViewProps & { readonly nativeColumns: boolean
           ) : (
             <V5CardStackView
               {...props}
-              onRootVisibilityChange={setPrimaryVisible}
+              onRootVisibilityChange={dock.onRootVisibilityChange}
               onNativePopChange={setNativelyPoppingWorkspaceRoute}
               descriptors={slotDescriptors}
               state={{

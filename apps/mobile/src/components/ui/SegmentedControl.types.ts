@@ -6,9 +6,9 @@ export interface SegmentedControlProps<Value extends number | string> {
   }[];
   readonly selected: Value;
   readonly onSelect: (value: Value) => void;
-  /** Compact uses a 32-point capsule; default uses 36 points on iOS and 40 on Android. */
-  readonly size?: "default" | "compact";
-  readonly variant?: "standalone" | "card";
+  // bottega: A sheet-level picker can use a full 44-point target and UIKit's own selection colors.
+  readonly size?: "default" | "compact" | "large";
+  readonly variant?: "standalone" | "card" | "system";
   readonly role?: "tab" | "button";
   readonly className?: string;
 }

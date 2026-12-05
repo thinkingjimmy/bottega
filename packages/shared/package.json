@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./bottega/contextBreakdown": "./src/bottega/contextBreakdown.ts",
     "./bottega/sketch": "./src/bottega/sketch/png.ts",
     "./bottega/sketch-labels": "./src/bottega/sketch/labels.ts",
     "./bottega/brand": {

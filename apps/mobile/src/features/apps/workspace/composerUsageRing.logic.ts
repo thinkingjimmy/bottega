@@ -4,8 +4,13 @@
  * [POS]: Pure logic behind the mobile ComposerUsageRing, with the web ring's thresholds.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
-import type { UsageLimitsReport } from "@t3tools/contracts";
+import {
+  deriveLatestContextWindowSnapshot,
+  latestProviderTurnTokenUsage,
+  type ContextWindowSnapshot,
+} from "@t3tools/client-runtime/state/context-window";
+import type { ThreadStructure } from "@t3tools/client-runtime/state/models";
+import type { ModelSelection, UsageLimitsReport } from "@t3tools/contracts";
 import { remainingPercent } from "@t3tools/shared/usageLimits";
 import { limitsNotice } from "@t3tools/shared/usageLimitsCopy";
 
@@ -30,6 +35,30 @@ export interface MobileUsageRingState {
 }
 
 const clamp = (value: number) => Math.max(0, Math.min(100, value));
+
+export function composerContextWindow(
+  projection: ThreadStructure | undefined,
+  selection: ModelSelection | null,
+  items = projection?.visibleTurnItems ?? [],
+): ContextWindowSnapshot | null {
+  if (!projection) return null;
+  const id = projection.thread.activeProviderThreadId;
+  const conversation = projection.providerThreads.find((entry) => entry.id === id);
+  if (
+    (conversation?.providerInstanceId ?? projection.thread.modelSelection.instanceId) !==
+    selection?.instanceId
+  )
+    return null;
+  return deriveLatestContextWindowSnapshot(
+    items,
+    latestProviderTurnTokenUsage(
+      projection.providerTurns.filter((turn) => turn.providerThreadId === id),
+      projection,
+      conversation,
+    ),
+    conversation,
+  );
+}
 
 export function contextTone(usedPercent: number): UsageRingTone {
   if (usedPercent >= 85) return "error";

@@ -17,6 +17,8 @@ export type ModelRowProps = {
   readonly onToggleHidden?: () => void;
   readonly hiddenUpdatePending?: boolean;
   readonly showProvider?: boolean;
+  // bottega: The flat Agent catalog names the provider below each model.
+  readonly showProviderLabel?: boolean;
   readonly isFirst: boolean;
   readonly isLast: boolean;
 };
@@ -46,7 +48,13 @@ export function ModelRowContent(
 ) {
   const gt = useGT();
   const badge = props.option.providerBadge;
-  const providerNameLabel = props.showProvider && badge?.showBadge ? badge.displayName : null;
+  // bottega: Preserve instance names when two providers expose the same model.
+  const providerNameLabel =
+    props.showProvider && badge?.showBadge
+      ? badge.displayName
+      : props.showProviderLabel
+        ? props.option.providerLabel
+        : null;
   const subtitle = [providerNameLabel, props.option.subtitle].filter(Boolean).join(" · ");
   const surfaceClassName = props.surfaceClassName ?? "border-grouped-card";
   return (

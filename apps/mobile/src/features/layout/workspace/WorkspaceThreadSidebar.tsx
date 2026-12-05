@@ -52,7 +52,7 @@ function selectedThreadKey(state: { readonly index: number; readonly routes: rea
 }
 
 /** The thread list in the workspace's sidebar column. */
-export function WorkspaceThreadSidebar(props: { readonly showHomeActions?: boolean }) {
+export function WorkspaceThreadSidebar() {
   const navigation = useNavigation();
   const dimensions = useWindowDimensions();
   const {
@@ -76,7 +76,6 @@ export function WorkspaceThreadSidebar(props: { readonly showHomeActions?: boole
       <ThreadNavigationSidebar
         width={panes.primarySidebarWidth ?? dimensions.width}
         visible={(!layout.usesSplitView || panes.primarySidebarVisible) && tabActive}
-        showHomeActions={props.showHomeActions ?? false}
         onRequestVisibility={revealPrimarySidebar}
         selectedThreadKey={selectedThread}
         onOpenSettings={() => openWorkspaceTab("settings")}

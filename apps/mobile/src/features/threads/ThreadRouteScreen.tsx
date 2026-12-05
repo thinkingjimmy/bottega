@@ -773,6 +773,7 @@ function ThreadRouteContent(
   // The title it had at delegation, until this client sees the parent itself.
   const delegatedFromThread = useThreadShell(delegatedFromRef);
   const headerSubtitle = [
+    selectedThreadProject?.title ?? null,
     selectedEnvironmentConnection?.environmentLabel ?? null,
     // A linked environment's delegated task names its parent; other linked work its origin.
     delegatedFrom !== null
@@ -1311,7 +1312,7 @@ function ThreadRouteContent(
           m,
         )
       : null;
-  // bottega: Delay transient updates before showing them below the header.
+  // bottega: Android shows the delayed status below its breadcrumb.
   const threadStatusLabel = useDelayedStatus(
     selectedThread === null ? "" : scopedThreadKey(selectedThread.environmentId, selectedThread.id),
     connectionStatusLabel !== null ? connectionStatusLabel : threadSyncLabel,
@@ -1362,7 +1363,7 @@ function ThreadRouteContent(
           props.inspectorPresentation ? null : (
             <ThreadHeader
               title={selectedThread.title}
-              subtitle={headerSubtitle}
+              subtitle={threadStatusLabel ?? headerSubtitle}
               projectLabel={selectedThreadProject?.title}
               projectIcon={
                 selectedThreadProject ? (

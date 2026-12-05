@@ -37,13 +37,11 @@ import {
 } from "@t3tools/shared/usageLimits";
 // bottega: The composer's context-and-usage ring.
 import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
-import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
-import { ComposerUsageRing } from "../apps/workspace/ComposerUsageRing";
-import { useNowMinuteMs } from "../../lib/clock";
+import { AndroidThreadComposerControls } from "../apps/workspace/AndroidThreadComposerControls";
 import { StackActions, useFocusEffect, useNavigation } from "@react-navigation/native";
 import { msg, T, useGT, useMessages } from "gt-react-native";
 import type { ReactNode } from "react";
-import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, type RefObject } from "react";
 import { Keyboard, Platform, View, type ViewInstance } from "react-native";
 import { composerImageGallery } from "../../lib/composerImageGallery";
 import { filePreviewGallery } from "../../lib/filePreviewGallery";
@@ -64,7 +62,6 @@ import {
   countComposerDraftAttachmentsAfterSelection,
   useComposerDraft,
   useComposerDraftResetGeneration,
-  updateComposerDraftSettings,
 } from "../../state/use-composer-drafts";
 import { keptQueuedEditAttachments, type QueuedRunEdit } from "../../state/queued-run-edit";
 import type { ComposerDocumentAttachment } from "../../lib/composerContext";
@@ -86,10 +83,8 @@ import {
 import { VideoPreviewModal, type VideoPreviewSource } from "../../components/ui/VideoPreviewModal";
 import { ComposerEditor, type ComposerEditorHandle } from "../../components/ComposerEditor";
 import {
-  COMPOSER_BOTTOM_GUTTER,
   COMPOSER_TRANSITION_DURATION_MS,
-  ComposerSurface,
-  useComposerChrome,
+  INLINE_EDITOR_MIN_WIDTH,
   useCompactComposerEditor,
 } from "../../components/ComposerSurface";
 import { fileRoutePathSegments } from "../files/filePath";
@@ -142,28 +137,36 @@ import {
 import { useVoiceInputController } from "../voice-input/useVoiceInputController";
 import { resolveVoiceComposerPresentation } from "../voice-input/voiceInputPresentation";
 import type { ExistingThreadSettingsRouteParams } from "./ThreadSettingsSheet";
+// bottega: The Agent button shares the thread's context and compact action with its sheet.
+import { IosAgentButton } from "../apps/workspace/IosAgentUsage";
+import { useComposerAgentSession } from "../apps/workspace/agentSheetSession";
 import {
   measurePickerAnchor,
   type AndroidPickerAnchor,
 } from "../apps/workspace/AndroidPickerOverlay";
-import { ComposerRuntimeControl } from "../apps/workspace/AndroidComposerChoices";
 import { useAdaptiveWorkspaceLayout } from "../layout/adaptive-workspace-context";
+import type { useThreadComposerChrome } from "../apps/workspace/useThreadComposerChrome";
+// bottega: Both thread states share the editor's glass and bottom inset.
 import {
-  compatibleRuntimeModeForChoices,
-  runtimeModeChoicesForSupportedModes,
-  withManagedRuntimeModeLimits,
-} from "./thread-settings-options";
+  ThreadComposerDock,
+  ThreadComposerSurface,
+  type SettledComposerState,
+} from "../apps/workspace/ThreadComposerDock";
 import {
   useThreadSettingsSheetPresentation,
   type NavigationWithFinishTransitioning,
 } from "./use-thread-settings-sheet-presentation";
 
-export const COMPOSER_COLLAPSED_CHROME = 60;
-export const THREAD_COMPOSER_BOTTOM_GUTTER = COMPOSER_BOTTOM_GUTTER;
+// bottega: Android uses its workspace toolbar and picker directory.
+const android = Platform.OS === "android";
 
 const NO_MACHINES: ReadonlyArray<ComposerEnvironmentCandidate> = [];
 
 export interface ThreadComposerProps {
+  // bottega: Closing a thread replaces the editor while keeping its stored draft.
+  readonly settled: SettledComposerState | null;
+  // bottega: The feed reserves the same height that the composer draws on its first layout.
+  readonly chrome: ReturnType<typeof useThreadComposerChrome>;
   readonly isDraft?: boolean;
   readonly canOperateThread: boolean;
   readonly placeholder: string;
@@ -293,6 +296,25 @@ function SendActionButton(props: {
 }
 
 export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps) {
+  // bottega: Mount the editor only when the thread accepts messages.
+  const navigation = useNavigation();
+  return (
+    <ThreadComposerDock
+      settled={props.settled}
+      chrome={props.chrome}
+      bottomInset={props.bottomInset}
+      contentMaxWidth={props.contentMaxWidth}
+      onHeightChange={props.onHeightChange}
+      onFocusEditor={() => {
+        if (!props.hidden && navigation.isFocused()) props.editorRef?.current?.focus();
+      }}
+    >
+      <EditableThreadComposer {...props} />
+    </ThreadComposerDock>
+  );
+};
+
+function EditableThreadComposer(props: ThreadComposerProps) {
   const gt = useGT();
   const messages = useMessages();
   const composerProject = scopeProjectRef(props.environmentId, props.selectedThread.projectId);
@@ -312,26 +334,43 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
   const settingsRoutePresentedRef = useRef(false);
   const modelTrigger = useRef<ViewInstance>(null);
   const modelPickerAnchor = useRef<AndroidPickerAnchor | undefined>(undefined);
+  const agentSessionId = useId();
   const settingsSheetPresentation = useThreadSettingsSheetPresentation({
     editorRef: inputRef,
     onPresent: () => {
       if (settingsRoutePresentedRef.current) return;
       settingsRoutePresentedRef.current = true;
+      // bottega: The iOS model picker reads live usage from the composer that presented it.
+      const origin = android ? {} : { agent: { sessionId: agentSessionId } };
       // The draft composer edits the new-task flow, which owns its own settings route.
       navigation.dispatch(
         props.isDraft
-          ? StackActions.push("NewTaskThreadSettings", { anchor: modelPickerAnchor.current })
+          ? StackActions.push("NewTaskThreadSettings", {
+              anchor: modelPickerAnchor.current,
+              ...origin,
+            })
           : StackActions.push("ThreadSettingsSheet", {
               environmentId: props.environmentId,
               threadId: props.selectedThread.id,
               draftKey: composerDraftKey,
               anchor: modelPickerAnchor.current,
+              ...origin,
             } satisfies ExistingThreadSettingsRouteParams),
       );
     },
   });
-  // bottega: Both platforms anchor the model directory to its trigger in split view.
+  // bottega: A draft or queued edit has its own settings but no live conversation to compact.
+  const agentContext = !props.isDraft && !props.queuedEdit ? (props.contextUsage ?? null) : null;
+  useComposerAgentSession(
+    agentSessionId,
+    !android && settingsSheetPresentation.isActive,
+    agentContext,
+  );
   const openSettings = () => {
+    if (!android) {
+      settingsSheetPresentation.open();
+      return;
+    }
     measurePickerAnchor(modelTrigger.current, (anchor) => {
       modelPickerAnchor.current = anchor;
       settingsSheetPresentation.open();
@@ -455,7 +494,6 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
       currentModelSelection.instanceId,
       props.serverConfig?.providers ?? [],
       props.serverConfig?.usageLimitSources ?? [],
-      // oxlint-disable-next-line react/purity -- oxc#27309: the report reads the clock from a user action
       Date.now(),
       currentModelSelection.model,
     );
@@ -479,7 +517,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
   );
   // bottega: Local drafts also accept drawings while the host is offline.
   const sketchAvailable =
-    !props.hidden && (props.canOperateThread || props.connectionState !== "connected");
+    android && !props.hidden && (props.canOperateThread || props.connectionState !== "connected");
   const composerMenu = useComposerCommandMenu({
     projects,
     draftMessage: draftMessage,
@@ -507,10 +545,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     modelProviders: props.serverConfig?.providers,
     ...(props.onFreshSession === undefined ? {} : { onFreshSession: props.onFreshSession }),
     offersSideChat: props.offersSideChat === true,
-    slashActions: {
-      project: composerProject,
-      canSketch: sketchAvailable,
-    },
+    ...(android ? { slashActions: { project: composerProject, canSketch: sketchAvailable } } : {}),
   });
   const voiceInput = useVoiceInputController({
     ownerKey: composerDraftKey,
@@ -544,13 +579,12 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
   );
   const isVoiceInputPresented = voicePresentation.statusKind === "active";
   const { layout } = useAdaptiveWorkspaceLayout();
-  // bottega: An unfocused draft fits one line at both workspace sizes.
+  // bottega: Android expands on focus or queued edits; iOS measures the text.
   const isExpanded =
-    isFocused ||
-    queuedEdit !== null ||
-    (Platform.OS === "ios" && settingsSheetPresentation.keepsComposerExpanded);
-  const compactPickerTriggers = !isExpanded;
-  const { usesLargeControls, paddingVertical: surfacePaddingVertical } = useComposerChrome();
+    isFocused || (android ? queuedEdit !== null : settingsSheetPresentation.keepsComposerExpanded);
+  const compactPickerTriggers = android && !isExpanded;
+  // bottega: Use the shared composer dimensions for the glass outline and toolbar.
+  const { paddingVertical: surfacePaddingVertical, usesLargeControls } = props.chrome;
   const [compactRowWidth, setCompactRowWidth] = useState(0);
   const compactAttachmentLimit = compactRowWidth >= 500 ? 3 : 1;
   // Animate only while typing; a thread switch or restored draft lands in place.
@@ -558,7 +592,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     bodyText,
     draftMessage,
     Platform.OS === "ios" && isFocused,
-    { expanded: isExpanded },
+    android ? { expanded: isExpanded } : undefined,
   );
   const showsCompactDictation = isVoiceInputPresented;
   const isToolbarVisible = isVoiceInputPresented;
@@ -712,28 +746,6 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
         option.selection.instanceId === currentModelSelection.instanceId &&
         option.selection.model === currentModelSelection.model,
     ) ?? null;
-  // bottega: Runtime permission stays on the toolbar beside the model trigger.
-  const runtimeChoices = withManagedRuntimeModeLimits(
-    runtimeModeChoicesForSupportedModes(currentModelOption?.supportedRuntimeModes),
-    [props.serverConfig?.managedPolicy],
-    messages,
-  );
-  const runtimeControl = (
-    <View className={isExpanded ? "min-w-[44px] shrink" : "shrink-0"}>
-      <ComposerRuntimeControl
-        mode={compatibleRuntimeModeForChoices(props.selectedThread.runtimeMode, runtimeChoices)}
-        choices={runtimeChoices}
-        disabled={isSubmissionLocked || !props.canOperateThread}
-        iconOnly={compactPickerTriggers}
-        showChevron={!compactPickerTriggers}
-        onSelect={(runtimeMode) =>
-          updateComposerDraftSettings(props.isDraft ? composerDraftKey : composerOwnerKey, {
-            runtimeMode,
-          })
-        }
-      />
-    </View>
-  );
   useFocusEffect(() => {
     if (!settingsRoutePresentedRef.current) {
       return;
@@ -766,8 +778,8 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
           <ComposerQueuedEditAttachments
             environmentId={props.environmentId}
             attachments={queuedEditAttachments}
-            disabled={!sketchEnabled}
-            onEditSketch={sketch.editQueued}
+            disabled={android ? !sketchEnabled : isSubmissionLocked}
+            onEditSketch={android ? sketch.editQueued : undefined}
             onRemove={queuedEdit.onRemoveExistingAttachment}
           />
         </Animated.View>
@@ -803,12 +815,24 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     </>
   ) : null;
 
-  const modelControl = (
+  // bottega: A single 44-point target surrounds the iOS Agent icon with the usage ring.
+  const modelControl = !android ? (
+    <IosAgentButton
+      selection={currentModelSelection}
+      option={currentModelOption}
+      provider={selectedProviderStatus}
+      config={props.serverConfig}
+      contextWindow={agentContext?.contextWindow ?? null}
+      onPress={openSettings}
+    />
+  ) : (
     // Only the expanded label can truncate; shrinking the icon-only control clips the icon.
     <View
       ref={modelTrigger}
       collapsable={false}
-      className={compactEditor.isExpanded ? "min-w-[44px] shrink" : "shrink-0"}
+      className={
+        compactEditor.isExpanded ? (android ? "min-w-[44px] shrink" : "min-w-0 shrink") : "shrink-0"
+      }
     >
       <ComposerModelControl
         size={usesLargeControls ? "large" : "regular"}
@@ -817,52 +841,16 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
         provider={selectedProviderStatus?.driver}
         reportedSelection={props.reportedModelSelection}
         prompt={draftMessage}
-        surfaceColor={theme["--color-composer-surface"]}
-        iconOnly={compactPickerTriggers}
+        surfaceColor={theme[android ? "--color-composer-surface" : "--color-composer-panel"]}
+        iconOnly={android ? compactPickerTriggers : !compactEditor.isExpanded}
         showChevron={!compactPickerTriggers}
-        hideSummary={compactPickerTriggers || (!layout.usesSplitView && compactRowWidth <= 520)}
+        hideSummary={
+          android && (compactPickerTriggers || (!layout.usesSplitView && compactRowWidth <= 520))
+        }
         onPress={openSettings}
       />
     </View>
   );
-
-  // bottega: The ring shows the selected agent's limits and the thread's context window.
-  const nowMinuteMs = useNowMinuteMs();
-  const usageRing =
-    props.contextUsage && !props.isDraft && queuedEdit === null ? (
-      <ComposerUsageRing
-        size={usesLargeControls ? "large" : "regular"}
-        contextWindow={props.contextUsage.contextWindow}
-        report={
-          usageLimitsOffered
-            ? collectProviderUsageLimits(
-                currentModelSelection.instanceId,
-                props.serverConfig?.providers ?? [],
-                props.serverConfig?.usageLimitSources ?? [],
-                nowMinuteMs,
-                currentModelSelection.model,
-              )
-            : null
-        }
-        agent={
-          selectedProviderStatus
-            ? {
-                instanceId: selectedProviderStatus.instanceId,
-                driver: selectedProviderStatus.driver,
-                label: resolveProviderInstanceDisplayName(selectedProviderStatus),
-              }
-            : null
-        }
-        environmentId={props.environmentId}
-        environmentLabel={props.environmentLabel ?? BOTTEGA_NAME}
-        isCompacting={props.contextUsage.isCompacting}
-        onCompact={
-          selectedProviderStatus?.slashCommands.some((command) => command.name === "compact")
-            ? props.contextUsage.onCompact
-            : null
-        }
-      />
-    ) : null;
 
   const compactBeforeSend =
     props.compactBeforeSend && !showResumeAction && queuedEdit === null
@@ -891,14 +879,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     ) : null;
 
   return (
-    <Animated.View
-      onLayout={(event) => props.onHeightChange?.(event.nativeEvent.layout.height)}
-      className="px-[12px]"
-      style={{
-        paddingTop: 6,
-        paddingBottom: (props.bottomInset ?? 0) + THREAD_COMPOSER_BOTTOM_GUTTER,
-      }}
-    >
+    <>
       <Animated.View
         className="relative w-full self-center"
         style={{ maxWidth: props.contentMaxWidth }}
@@ -909,7 +890,11 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
         (composerMenu.items.length > 0 || composerMenu.trigger.kind === "pull-request") ? (
           <ComposerPopoverAnchor>
             <ComposerCommandPopover
-              key={`${composerDraftKey}:${selectedProviderStatus?.instanceId ?? ""}:${composerMenu.trigger.rangeStart}`}
+              key={
+                android
+                  ? `${composerDraftKey}:${selectedProviderStatus?.instanceId ?? ""}:${composerMenu.trigger.rangeStart}`
+                  : undefined
+              }
               items={composerMenu.items}
               triggerKind={composerMenu.trigger.kind}
               triggerQuery={composerMenu.trigger.query}
@@ -952,15 +937,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
           />
         ) : null}
 
-        <ComposerSurface
-          solid
-          style={{
-            borderRadius: 18,
-            borderCurve: "circular",
-            overflow: "hidden",
-            paddingVertical: surfacePaddingVertical,
-          }}
-        >
+        <ThreadComposerSurface chrome={props.chrome}>
           <ComposerDictationError
             error={voiceInput.state.phase === "error" ? voiceInput.state.error : null}
             onDismiss={voiceInput.cancel}
@@ -997,7 +974,9 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                 size={usesLargeControls ? "large" : "regular"}
                 disabled={isSubmissionLocked}
                 supportsFiles={props.serverConfig !== null}
-                skillDraft={{ key: composerDraftKey, project: composerProject }}
+                {...(android
+                  ? { skillDraft: { key: composerDraftKey, project: composerProject } }
+                  : {})}
                 onSketch={sketchEnabled ? sketch.create : undefined}
                 onPickMedia={props.onPickDraftMedia}
                 onPickFiles={props.onPickDraftFiles}
@@ -1006,6 +985,14 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                 className="min-w-0 flex-1"
                 onLayout={compactEditor.onEditorLayout}
                 style={[
+                  !android && {
+                    minWidth:
+                      compactEditor.isExpanded ||
+                      stripAttachments.length > 0 ||
+                      compactControl !== null
+                        ? 0
+                        : INLINE_EDITOR_MIN_WIDTH,
+                  },
                   compactEditor.containerStyle,
                   compactEditor.isExpanded ? { flex: 0, width: 0 } : undefined,
                 ]}
@@ -1186,14 +1173,31 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                 }
               >
                 <Animated.View
+                  key={android ? undefined : compactEditor.isExpanded ? "expanded" : "compact"}
                   className="min-w-0 shrink flex-row items-center"
                   entering={compactEditor.toolbarControlsEntering}
                 >
                   {compactControl}
                   {modelControl}
-                  {runtimeControl}
-                  {/* bottega: Context and usage at a glance, beside the model and permissions. */}
-                  {usageRing}
+                  {/* bottega: Android exposes permissions and usage on the toolbar. */}
+                  {android && (
+                    <AndroidThreadComposerControls
+                      thread={props.selectedThread}
+                      serverConfig={props.serverConfig}
+                      environmentId={props.environmentId}
+                      environmentLabel={props.environmentLabel}
+                      usage={
+                        props.isDraft || props.queuedEdit ? null : (props.contextUsage ?? null)
+                      }
+                      settingsKey={props.isDraft ? composerDraftKey : composerOwnerKey}
+                      modelOption={currentModelOption}
+                      provider={selectedProviderStatus}
+                      expanded={isExpanded}
+                      size={usesLargeControls ? "large" : "regular"}
+                      disabled={isSubmissionLocked || !props.canOperateThread}
+                      offersUsageLimits={usageLimitsOffered}
+                    />
+                  )}
                 </Animated.View>
                 {!compactPickerTriggers ? (
                   <ComposerDictationStartAction
@@ -1307,7 +1311,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
               </ComposerToolbarRow>
             </ComposerDictationToolbar>
           </Animated.View>
-        </ComposerSurface>
+        </ThreadComposerSurface>
 
         {props.connectionState === "connected" && operateDenied ? (
           <Text className="pt-2 text-xs text-foreground-muted">
@@ -1319,6 +1323,6 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
       <VideoPreviewModal source={previewVideo} onRequestClose={closePreview} />
       <FilePreviewModal source={previewFile} onRequestClose={closePreview} />
       {sketch.sheet}
-    </Animated.View>
+    </>
   );
-};
+}

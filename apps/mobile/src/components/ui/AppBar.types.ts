@@ -5,8 +5,9 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import type { ColorValue } from "react-native";
+import type { SearchBarCommands } from "react-native-screens";
 import type { AppSymbolName } from "./AppSymbol";
 
 export interface AppBarAction {
@@ -65,6 +66,8 @@ export interface AppBarConfirm {
 }
 
 export interface AppBarSearch {
+  // bottega: A tabbed sheet can dismiss an active UIKit search before changing its toolbar.
+  readonly nativeRef?: RefObject<SearchBarCommands | null>;
   readonly value: string;
   readonly onChangeText: (value: string) => void;
   readonly placeholder: string;
@@ -93,7 +96,8 @@ export interface AppBarProps {
    */
   readonly refresh?: Pick<AppBarAction, "accessibilityLabel" | "disabled" | "onPress">;
   readonly menus?: ReadonlyArray<AppBarMenu>;
-  readonly search?: AppBarSearch;
+  // bottega: A tab can explicitly clear the preceding tab's native search toolbar.
+  readonly search?: AppBarSearch | null;
   readonly onBack?: () => void;
   /** Back runs `onBack` and swipe-back is off, so a `usePreventRemove` guard sees it first. */
   readonly guardBack?: boolean;

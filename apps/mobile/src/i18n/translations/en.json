@@ -359,8 +359,10 @@
   "08a29ac62ed7b44d": "Unpin",
   "08a665e9d68c0120": "Could not connect to live transcription.",
   "08ace06c89b1257e": "Finish sign-in",
+  "08b8901d288e71c7": "System tools (deferred)",
   "08c7ad8e62cb1049": [["names"], " reacted with thumbs down emoji"],
   "08cbda46f4044edb": "Not bound",
+  "08d58d2e42859f79": "No usage data yet",
   "08dda9f2f412fd4b": ["Resets ", ["date"], "."],
   "08e6731c7e71f01a": "You can't edit this issue.",
   "08f39c0fb3e4e22b": "Context nearly full",
@@ -951,6 +953,7 @@
   "15fbf832826c8bb5": ["Switch to ", ["mode"]],
   "1606ea78606fccb5": "Never",
   "16145d56041713d5": "Eraser",
+  "1649f055993d6ad9": "Autocompact buffer",
   "1650099f658e2d29": "Respond on a pull request",
   "1650e6f8bef29cb7": ["Copy ", ["count"], " Image URLs"],
   "165a1c9ccc2ccb64": "failed",
@@ -1069,6 +1072,7 @@
       }
     ]
   ],
+  "18b6681ab0ef2528": "Choose a model or view usage",
   "19074843c7d134dc": "No transcript yet.",
   "190cadff227856cd": "Address or pairing link",
   "191fbce0f977ee6b": "App",
@@ -1502,6 +1506,7 @@
     ]
   ],
   "1fb72ef67210fc7b": "Enter a name for this account.",
+  "1fb972d0cb05caab": [["used"], " / ", ["max"], " tokens"],
   "1fbb9b3b758e0d32": "Guide",
   "1fc10612259e5bb7": [
     [
@@ -1754,6 +1759,7 @@
     },
     ", so requests here use your own GitHub login and its lower rate limit."
   ],
+  "2482e5cf1d3e2443": "MCP server instructions",
   "24894c6827082fb9": "Delete branch",
   "24acaf6376f08666": [["theme"], " theme"],
   "24ad1bebc3d6d26c": [
@@ -2493,6 +2499,7 @@
   "33acdacef7e0371e": "Pulling latest changes",
   "33b3a991b631fde5": ["Open side chat ", ["title"]],
   "33bc2aeaf6694cf8": "Stack",
+  "33ca2955ef490a23": "Free space",
   "33ceaf55cd028504": "A new version has been downloaded and installs automatically the next time you leave the app. Install it now instead?",
   "33d20d9ca15c2e17": ["No files match “", ["query"], "”"],
   "33daf35a0a576a16": "Attachment limit reached",
@@ -2847,6 +2854,7 @@
   "3a406f232980d076": ["Goes in ", ["path"], " on ", ["environment"]],
   "3a572375d74f0cb9": "automatically pull",
   "3a5a0fec59ad0d3d": "referenced this",
+  "3a6cc2ccead5e6d8": "All models",
   "3a6f11d4be6c0bfe": [
     "Link it again in ",
     ["via"],
@@ -2917,6 +2925,7 @@
   "3b547051bce84063": "No repositories",
   "3b5b5a99c61ce092": "Woke",
   "3b5b767e7f5cb670": "Duration",
+  "3b66bac8a672db9d": "No context data yet",
   "3b6b67cac10b6869": [
     [
       "count",
@@ -3014,6 +3023,7 @@
   "3d04fa76db44a4c8": ["This connection requires ", ["scope"], "."],
   "3d0a4088eec48975": "Stop watching a pull request",
   "3d12acadefe6229e": "Make a spreadsheet",
+  "3d2a1aac654b24e8": "No breakdown available",
   "3d487b1b50bfa8ae": "Opens the thread. Swipe left to un-settle.",
   "3d4be11b053efa4a": ["Route ", ["position"], " of ", ["count"]],
   "3d544795d27b02ee": "Try copying again.",
@@ -3297,6 +3307,7 @@
   "42fe44dc8844d5bd": "Update saved view",
   "43041d19ddc9da7c": ["Clone ", ["provider"], " ", ["hint"]],
   "431afaa7ca10fdc8": "Could not reach that environment through Bottega Connect with this account.",
+  "43203dffad763065": "Last input",
   "4324218013bcca9f": [
     [
       "status",
@@ -3707,6 +3718,7 @@
   "4bc673fc6e560b1e": "Device Notifications",
   "4bd35765a78a3771": ["Manage ", ["environment"]],
   "4bd5e84ea39b7c8b": "None assigned",
+  "4be158f9c86c2b99": "No matching mentions.",
   "4beca993956cc147": "Updated",
   "4bfa5e884d46125d": "eyes",
   "4c021f76b1e2d51b": [
@@ -3869,6 +3881,7 @@
   "4f6f8b15315d1da7": "An error occurred.",
   "4f73aac278a4d819": "Write a document",
   "4f7ce0311aa2eebb": "Expected",
+  "4f8fb2b6c9670148": "MCP tools (deferred)",
   "4f9ba0db5b2c8772": ["Row ", ["n"], ": ", ["content"]],
   "4f9fe492d32c6974": "cache",
   "4fa5f8de74277060": "thread behavior",
@@ -4090,6 +4103,7 @@
   "53f8c86c48b6c357": "Assistant quote",
   "53fefcb6e5f1ac2f": "It has not answered Stop. Force stop ends the turn and kills the agent's processes, unless other working threads share them.",
   "5409427d66947407": "Edit description",
+  "541e1f1b4a82f55b": "Model settings",
   "542dfedb71a8bb8d": "The workspace is empty.",
   "542f563738933b63": "Agents send no feedback to the Bottega team.",
   "5431f3353811fbc6": [
@@ -4411,6 +4425,7 @@
     ],
     " actions"
   ],
+  "5cdb6073cacc0c32": "Context breakdown",
   "5cdc1ca17324be8e": [["mark"], "  ", ["hop"], " · Failed"],
   "5ce0a9e744bc0d05": "Shapes",
   "5cf1711f75abaf49": "Watch live",
@@ -4924,6 +4939,7 @@
   "68cefbce5ffdea09": ["Open ", ["host"]],
   "68e178d0ad5e4929": "Arrow",
   "68fe54fc4a6d82fb": "Hourly processed tokens",
+  "69026729d113c6c1": "Choose how your sidebar organizes work",
   "6903fa29c0537efd": "Turn diffs and worktree changes",
   "691c08f08800a319": "Provider not allowed",
   "691d159de2a9d31e": "The provider could not complete this action.",
@@ -5627,6 +5643,7 @@
   "754ba940c1d26125": "Thread no longer available",
   "755c6b1e21a98f04": "Requested a table refresh",
   "756cd5b9680a8ab3": "Goal hit a usage limit",
+  "756d835d9b447145": "Custom agents",
   "7575ab5ac39016f6": "auth",
   "758efd84eae21704": [
     [
@@ -6034,6 +6051,7 @@
   ],
   "7aed2deab99c1f43": "Steer",
   "7b073faf6d51f8a6": "In messages",
+  "7b1be7423c10f2eb": "Memory files",
   "7b24d6356be51736": "Start dictation",
   "7b40332712128cb9": "worktree",
   "7b43c9e41d7bb5eb": "New branch name",
@@ -6420,6 +6438,7 @@
   "840a2c62208b6191": "Include the conversation",
   "840e673a677949cd": "All states",
   "840f960ceb691cbb": "Close transcription models",
+  "84173d68900b5a55": "Messages",
   "84207cfdd492fd97": "Context, no code",
   "842ced6f4ffb6e4f": [
     [
@@ -7240,6 +7259,7 @@
   "90e1ef609e516583": "linked environments",
   "90ecdfedb06bde94": "Check the environment connection and your settings permissions.",
   "90f531e74be9f1ea": ["What should we build in ", ["project"], "?"],
+  "9102cb0042528fe0": "Runtime",
   "911cf331aff7a987": "Edit labels",
   "911df238f32f635f": "Open legal documents in external browser",
   "912e399e7987bff4": "You've reached the profile limit. Delete a profile or import into an existing one.",
@@ -7284,6 +7304,7 @@
   "91f07fad3442d6d2": ["Usage · ", ["plan"]],
   "91f39260b17d267c": "License notice",
   "91fd96002f12aebc": "Plan updated",
+  "9202658afc17a39b": "No skills found.",
   "9206d477561d1383": "Pairing code is invalid or has expired. Create a new pairing link on your computer.",
   "92163b55f329fb76": "checkouts",
   "921d084f1108785b": "Machine",
@@ -7329,6 +7350,7 @@
   ],
   "9291d0f6e8eeb956": "Photo Library",
   "92b38d7625968c1e": "Incorrect password. Try again.",
+  "92bd394f12ce9d85": "Since last update",
   "92be104537cb5f65": "Starting the thread…",
   "92c2bd8b839ab9ac": "Decline",
   "92d06a062c5b5236": "Add Environment",
@@ -8618,6 +8640,7 @@
   "a98430e73239726f": "Add project",
   "a98dd2820514f1f8": "Update queued",
   "a9a7f56f27a80bf6": "Rotate device",
+  "a9b692cdf5e1d5a1": "Account usage",
   "a9c009ddc444e832": "Dismiss",
   "a9c9b92f663fa340": "Importing from this browser isn't possible on this platform.",
   "a9da278d73fa80ae": "Return to chat",
@@ -8736,6 +8759,7 @@
   ],
   "acd1a8e32393a144": "Tried to start writing review guides",
   "acd51e3666266cfb": "Choose model",
+  "acd9d456848ed87b": "This build is not connected to Bottega accounts.",
   "acf690d1d293305c": [
     ["device"],
     " connected through ",
@@ -8865,6 +8889,7 @@
   "aef62d5995a9efb9": "Could not link relay environment.",
   "af202eef507795c9": "Failed",
   "af303641e397a79c": "Disable notifications",
+  "af8cf253663d2106": "System prompt",
   "af8f2a96e9672196": [["error"], " Save the ZIP to open it in another app."],
   "afb937fdab286709": [["label"], " in ", ["elapsed"]],
   "afbd60f79b703561": ["Asks: ", ["question"]],
@@ -8979,6 +9004,7 @@
   "b18de8ccd6aeb49f": ["reviewing ", ["sha"]],
   "b194c0c461e28712": ["Feedback sent to OpenAI.\n\nThread ID: `", ["feedbackId"], "`"],
   "b1aa1415f4b1aef4": "Read pending questions",
+  "b1ae8148afe613c6": ["Settled ", ["time"], " ago"],
   "b1b8ae88be7ecccd": [
     "Merge #",
     ["number"],
@@ -10142,6 +10168,7 @@
   "ca125bcb6f054c11": "Connect an environment to create a scheduled task.",
   "ca1fe70966326619": "Could not generate the DPoP key pair.",
   "ca2186d929e928bc": ["Remove ", ["name"]],
+  "ca32de27642c674e": "Last output",
   "ca4576ffc99ac11c": "Usage is running low",
   "ca4a81232e0343af": "Could not send the side chat message.",
   "ca4c9a2f87404e30": "Machines",
@@ -10237,6 +10264,7 @@
     ]
   ],
   "cc563f6e2a0129a4": "This ZIP directory is damaged.",
+  "cc61c0e08d01bcfe": "All",
   "cc68f10e6c5a1150": "Agents keep waiting while the system frees up memory, so they may stop responding. Stopping the largest agent helps the rest.",
   "cc6b97daa44e416c": "The server shut down before the turn finished.",
   "cc6d02876c26af67": "Cancel commit",
@@ -10663,6 +10691,7 @@
     ]
   ],
   "d3a4862f72c90c1e": "This app cannot be shown.",
+  "d3beb906c1a1f798": "Inbox first",
   "d3d4ee48c1a1c271": "Could not cancel the download",
   "d3e9f11d91301868": [["mark"], "  ", ["hop"], " · Not checked"],
   "d3ea21118ce2b4eb": "Changing labels needs triage access on this repository.",
@@ -10711,6 +10740,7 @@
   "d4b2f7ee5a355f8b": "Workspace",
   "d4c2ae84e841347e": ["This removes ", ["count"], " grouped project entries."],
   "d4c37d2d4ca7393d": "Unavailable",
+  "d4d1dccfcf1729bb": "System tools",
   "d4d523fadb7d9297": "Operate tasks",
   "d4dbd9a00b4fdd05": "More info",
   "d4e09351930b6f94": ["'", ["name"], "' is empty or could not be read."],
@@ -11893,6 +11923,7 @@
   "e99e4f88c2647948": "Send or dismiss pending guest messages in the thread before creating a new link.",
   "e9a32d3bc6c4b17d": "Under pace",
   "e9ad5923798dfaa4": "Hide file navigator",
+  "e9b2315015789459": "Compaction buffer",
   "e9b63d6b3c0d76d8": [
     [
       "status",
@@ -12175,6 +12206,7 @@
   "efc1c9bd6297535c": "Reset tabs",
   "efdbea5c2d108c35": "Live Activities enabled",
   "efe494823426a7f9": "Sign in again",
+  "efe68a5abe55a3c9": "MCP tools",
   "efecdbff3e0124d7": "Compacts first",
   "effd38f94f9c4f95": "Rectangle",
   "f000b56920d8deae": "Starting",
@@ -12476,6 +12508,7 @@
     " left where Bottega keeps its data and worktrees. Agents fail once it is full. Remove worktrees you no longer need."
   ],
   "f7068768fdf3e96b": "Linked threads",
+  "f70dcd91536eb023": "Context window",
   "f70dd18f2a580564": [
     [
       "count",
@@ -12555,6 +12588,7 @@
   "f7b7925a1f069786": "Try again before leaving this screen.",
   "f7f2709e6c390635": "Could not switch machine",
   "f7fe8b092bcd2ed7": "Transcript",
+  "f809f708e9efd0d7": "Project folders",
   "f821e2d5a7b9f13b": "The voice connection closed. Please record again.",
   "f82afa7fcd46d6f0": "Could not pin thread",
   "f83c068684fc0a79": "Usage almost exhausted",
@@ -12747,6 +12781,7 @@
   "fbc4eeaff3065c7c": "Danger",
   "fbd8f6c6e68baa18": "The environment was removed.",
   "fbe5b2ed4be9d1cc": "Hide device controls",
+  "fc03ea4f0b8998b7": "Same as /side",
   "fc064ca26ee7531b": "Add an optional comment…",
   "fc080539514cc277": "Search commands, projects, and threads",
   "fc230b458d2e6847": ["No ", ["channel"], " release was found."],

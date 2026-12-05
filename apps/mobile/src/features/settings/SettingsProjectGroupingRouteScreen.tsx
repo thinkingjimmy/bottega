@@ -75,7 +75,11 @@ export function SettingsProjectGroupingRouteScreen() {
             />
           ))}
         </SettingsSection>
-        <WorkingSectionSettings />
+        {/* bottega: Only the inbox has a separate Working section. */}
+        {AsyncResult.isSuccess(preferencesResult) &&
+        !preferencesResult.value.boringSidebarEnabled ? (
+          <WorkingSectionSettings />
+        ) : null}
         <NewThreadSettingsSection />
       </ScrollView>
     </SettingsScreen>

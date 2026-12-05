@@ -221,21 +221,15 @@ describe("mobile themes", () => {
     }
   });
 
-  it("migrates one theme choice to both appearances and preserves independent choices", () => {
-    expect(resolveMobileThemeIds({ themeId: "material-you" })).toEqual({
-      light: "material-you",
-      dark: "material-you",
-    });
-    expect(
-      resolveMobileThemeIds({
-        themeId: "material-you",
-        lightThemeId: BOTTEGA_THEME_ID,
-        darkThemeId: "material-you",
-      }),
-    ).toEqual({ light: BOTTEGA_THEME_ID, dark: "material-you" });
-    expect(resolveMobileThemeIds({ themeId: "material-you", lightThemeId: "missing" })).toEqual({
+  // bottega: The hidden gallery cannot reset Material You selections from earlier versions.
+  it.each([
+    { themeId: "material-you" },
+    { lightThemeId: "material-you", darkThemeId: BOTTEGA_THEME_ID },
+    { lightThemeId: BOTTEGA_THEME_ID, darkThemeId: "material-you" },
+  ])("uses Bottega for a saved Material You selection %j", (preferences) => {
+    expect(resolveMobileThemeIds(preferences)).toEqual({
       light: BOTTEGA_THEME_ID,
-      dark: "material-you",
+      dark: BOTTEGA_THEME_ID,
     });
   });
 

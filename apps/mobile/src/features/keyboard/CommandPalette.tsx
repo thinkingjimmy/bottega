@@ -340,7 +340,16 @@ export function CommandPalette(props: {
         key: "appearance",
         kind: "action",
         title: gt`Appearance`,
-        searchTerms: ["theme", "colors", "dark", "light"],
+        // bottega: The two sidebar layouts live in Appearance.
+        searchTerms: [
+          "theme",
+          "colors",
+          "dark",
+          "light",
+          gt`Choose how your sidebar organizes work`,
+          gt`Inbox first`,
+          gt`Project folders`,
+        ],
         run: () => openSettings(navigation, "SettingsAppearance"),
       },
       {

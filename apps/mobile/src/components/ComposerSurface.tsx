@@ -34,6 +34,8 @@ import { useUniwindTheme } from "../lib/useUniwindTheme";
 import { GlassSurface } from "./ui/GlassSurface";
 
 const COLLAPSED_EDITOR_DEFAULT_INSET = 6;
+// bottega: The thread surface and its editor use the same control row.
+export const COMPOSER_CONTROL_ROW_HEIGHT = 44;
 // iOS puts line-height slack above glyphs. DM Sans's lowercase midline is
 // descender (0.31em) + half x-height (0.504em) above the line bottom.
 const LOWERCASE_MIDLINE_EM = 0.562;
@@ -84,7 +86,7 @@ export function useCompactComposerEditor(
           (compactWidth > 0 && contentSize.width > compactWidth))));
   const compactHeight = layout ? singleLineHeight : minimum;
   const editorHeight = layout?.expanded === false ? compactHeight : height;
-  const compactRowHeight = Math.max(44, compactHeight);
+  const compactRowHeight = Math.max(COMPOSER_CONTROL_ROW_HEIGHT, compactHeight);
   const compactBottom = (compactRowHeight - compactHeight) / 2;
   const isRTL = I18nManager.isRTL;
   const expandedRowHeight = height + EXPANDED_EDITOR_BOTTOM;
@@ -194,13 +196,14 @@ export function ComposerSurface(props: {
   readonly children: ReactNode;
   readonly style: ViewStyle;
   readonly animateLayout?: boolean;
-  readonly solid?: boolean;
+  // bottega: Thread controls sit on a solid card on Android.
+  readonly solidOnAndroid?: boolean;
   readonly tone?: "warning";
 }) {
   const colors = useUniwindTheme();
   const targetBorderRadius =
     typeof props.style.borderRadius === "number" ? props.style.borderRadius : 0;
-  const shouldAnimate = !props.solid && props.animateLayout !== false && Platform.OS !== "android";
+  const shouldAnimate = props.animateLayout !== false && Platform.OS !== "android";
   const animatedBorderRadius = useDerivedValue(() =>
     shouldAnimate
       ? withTiming(targetBorderRadius, {
@@ -216,12 +219,15 @@ export function ComposerSurface(props: {
   }));
   const layoutTransition = shouldAnimate ? COMPOSER_LAYOUT_TRANSITION : undefined;
 
-  // bottega: Threads use the same solid card over the chat canvas on both platforms.
-  if (props.solid) {
+  // bottega: Keep the Android thread card opaque over scrolling messages.
+  if (props.solidOnAndroid && Platform.OS === "android") {
     return (
       <View
         className="border border-composer-border"
-        style={[props.style, { backgroundColor: colors["--color-composer-surface"] }]}
+        style={[
+          props.style,
+          { borderRadius: 18, backgroundColor: colors["--color-composer-surface"] },
+        ]}
       >
         {props.children}
       </View>

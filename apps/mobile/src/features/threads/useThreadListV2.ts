@@ -7,6 +7,8 @@ import { useMemo, useSyncExternalStore } from "react";
 import { scopedProjectKey } from "../../lib/scopedEntities";
 import { useOlderSettledShelf, useOlderSettledShelfGrowth } from "../../state/olderSettledShelf";
 import type { PendingNewTask } from "../../state/use-pending-new-tasks";
+import { buildProjectFolderRows } from "../apps/workspace/projectFolderRows";
+import type { HomeProjectScope } from "../home/homeThreadList";
 import {
   buildThreadListV2Items,
   buildThreadListV2ListItems,
@@ -69,6 +71,10 @@ export function useThreadListV2(input: {
   readonly pendingTasks: ReadonlyArray<PendingNewTask>;
   readonly environmentId: EnvironmentId | null;
   readonly projectRefs: LayoutInput["projectRefs"];
+  // bottega: Folder scopes are supplied only when the user chooses Project folders.
+  readonly folderScopes?: readonly HomeProjectScope[] | null;
+  readonly collapsedProjectGroups?: readonly string[] | undefined;
+  readonly selectedPendingKey?: string | null | undefined;
   readonly searchQuery: string;
   /** Threads that match the search by content, keyed like `threadSearchMatchKey`. */
   readonly searchMatches: ReadonlyMap<string, unknown>;
@@ -89,7 +95,11 @@ export function useThreadListV2(input: {
 }) {
   // Rows hold resolved text, so two builds of an unchanged row compare equal; a language switch rebuilds them.
   const messages = useMessages();
-  const { threads, workingShelfEnabled } = input;
+  const { threads, folderScopes } = input;
+  // bottega: Working conversations stay in their project, ordered by last send.
+  const folderMode = folderScopes != null;
+  const workingShelfEnabled = !folderMode && input.workingShelfEnabled;
+  const activeReorderEnabled = !folderMode && !workingShelfEnabled;
   const layoutTime = useMemo(
     () => threadListV2LayoutTime({ threads, now: input.now, searchQuery: input.searchQuery }),
     [threads, input.now, input.searchQuery],
@@ -124,7 +134,7 @@ export function useThreadListV2(input: {
       });
     return new Map([
       ...sectionAvailability("pinned"),
-      ...(workingShelfEnabled ? [] : sectionAvailability("active")),
+      ...(activeReorderEnabled ? sectionAvailability("active") : []),
     ]);
   }, [
     threads,
@@ -135,7 +145,7 @@ export function useThreadListV2(input: {
     input.settlementEnvironmentIds,
     input.snoozeEnvironmentIds,
     input.queuedThreadKeys,
-    workingShelfEnabled,
+    activeReorderEnabled,
   ]);
   // Older settled threads load in pages; the shelf lists them only as far as they are loaded.
   const scopes = useMemo(
@@ -168,6 +178,7 @@ export function useThreadListV2(input: {
         queuedThreadKeys: input.queuedThreadKeys,
         settledLimit: input.settledLimit,
         now: layoutTime,
+        sortActiveBySend: folderMode,
         workingShelfEnabled,
         workingShelfExpanded: input.workingShelfExpanded,
         inboxReturnAt: inbox.returnedAt,
@@ -200,6 +211,7 @@ export function useThreadListV2(input: {
       input.queuedThreadKeys,
       input.settledLimit,
       layoutTime,
+      folderMode,
       workingShelfEnabled,
       input.workingShelfExpanded,
       inbox.returnedAt,
@@ -267,7 +279,35 @@ export function useThreadListV2(input: {
       messages,
     ],
   );
-  return { layout, items, contentOnlyThreadKeys, olderSettledShelf };
+  // bottega: A search remains ranked across folders, even when a folder is collapsed.
+  const showFolders = folderScopes != null && input.searchQuery.trim() === "";
+  const visibleItems = useMemo(
+    () =>
+      showFolders
+        ? buildProjectFolderRows({
+            items,
+            scopes: folderScopes,
+            collapsedProjectGroups: input.collapsedProjectGroups,
+            selectedThreadKey: input.selectedThreadKey,
+            selectedPendingKey: input.selectedPendingKey,
+          })
+        : items,
+    [
+      items,
+      showFolders,
+      folderScopes,
+      input.collapsedProjectGroups,
+      input.selectedThreadKey,
+      input.selectedPendingKey,
+    ],
+  );
+  return {
+    layout,
+    items: visibleItems,
+    activeReorderEnabled,
+    contentOnlyThreadKeys,
+    olderSettledShelf,
+  };
 }
 
 /** The list's scope per environment: its projects there, or every project. */
