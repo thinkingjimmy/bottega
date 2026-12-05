@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Workspace visibility flag, thread undo store, delayed workspace connection status, and host pressure.
- * [OUTPUT]: Single-slot Option D top push notification overlay enforcing P0 undo > P1 connection > P2 host pressure.
+ * [OUTPUT]: Top push notification overlay coordinated through the shared window-wide slot arbiter.
  * [POS]: Replaces the bottom thread-undo and host-pressure toast stack on Home and the navigation sidebar.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -18,7 +18,8 @@ import {
 } from "../../home/thread-undo-notice";
 import { useWorkspaceConnectionStatus } from "../../home/WorkspaceConnectionTitle";
 import { openSettings } from "../../settings/settings-navigation";
-import { deriveWorkspaceConnectionBanner, selectTopNoticeSlot } from "./topBanner.logic";
+import { deriveWorkspaceConnectionBanner } from "./topBanner.logic";
+import { useTopNoticeSlot } from "./topNoticeSlot";
 import { TopPushBanner, TopPushOverlayHost } from "./TopPushBanner";
 
 export function WorkspaceTopNoticeOverlay(props: {
@@ -56,13 +57,13 @@ export function WorkspaceTopNoticeOverlay(props: {
     setUndoInstance({ notice, key: undoInstance.key + 1 });
   }
 
-  if (!props.visible) return null;
+  const showUndo = useTopNoticeSlot("undo", props.visible && notice !== null);
+  const showConnection = useTopNoticeSlot(
+    "connection",
+    props.visible && activeConnectionBanner !== null,
+  );
 
-  const activeHigherSlot = selectTopNoticeSlot({
-    hasUndo: notice !== null,
-    hasConnection: activeConnectionBanner !== null,
-    hasHostPressure: false,
-  });
+  if (!props.visible) return null;
 
   const undoTitle =
     notice === null
@@ -82,7 +83,7 @@ export function WorkspaceTopNoticeOverlay(props: {
 
   return (
     <>
-      {activeHigherSlot === "undo" && notice !== null ? (
+      {showUndo && notice !== null ? (
         <TopPushOverlayHost>
           <TopPushBanner
             key={`undo-${undoInstance.key}`}
@@ -102,7 +103,7 @@ export function WorkspaceTopNoticeOverlay(props: {
             }}
           />
         </TopPushOverlayHost>
-      ) : activeHigherSlot === "connection" && activeConnectionBanner !== null ? (
+      ) : showConnection && activeConnectionBanner !== null ? (
         <TopPushOverlayHost>
           <TopPushBanner
             key={connectionKey ?? "connection"}
@@ -133,7 +134,7 @@ export function WorkspaceTopNoticeOverlay(props: {
         </TopPushOverlayHost>
       ) : null}
 
-      <HostPressurePill suppressed={activeHigherSlot !== null} onOpenThread={props.onOpenThread} />
+      <HostPressurePill onOpenThread={props.onOpenThread} />
     </>
   );
 }

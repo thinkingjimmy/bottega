@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Workspace connection state, environment summaries, and the message resolver.
- * [OUTPUT]: Pure connection banner derivation and single-slot top notification priority arbitration.
+ * [INPUT]: Workspace connection state, environment summaries, active top notice registrations, and the message resolver.
+ * [OUTPUT]: Pure connection banner derivation and single-slot window-wide top notification priority arbitration.
  * [POS]: Decides what appears in the mobile top push notification slot without coupling to React views.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -23,7 +23,21 @@ export type WorkspaceConnectionBanner =
       readonly description: string;
     };
 
-export type TopNoticeKind = "undo" | "connection" | "hostPressure";
+export type TopNoticeKind = "undo" | "copy" | "git" | "connection" | "hostPressure";
+
+export interface ActiveTopNotice {
+  readonly id: string;
+  readonly kind: TopNoticeKind;
+  readonly seq: number;
+}
+
+const TOP_NOTICE_PRIORITY: Record<TopNoticeKind, number> = {
+  undo: 0,
+  copy: 1,
+  git: 2,
+  connection: 3,
+  hostPressure: 4,
+};
 
 /**
  * Reconnecting and background thread syncing stay off the top bar because affected thread rows
@@ -77,14 +91,22 @@ export function deriveWorkspaceConnectionBanner(
   return null;
 }
 
-/** Single-slot arbiter: P0 transient undo > P1 fatal connection/offline > P2 host pressure. */
-export function selectTopNoticeSlot(candidates: {
-  readonly hasUndo: boolean;
-  readonly hasConnection: boolean;
-  readonly hasHostPressure: boolean;
-}): TopNoticeKind | null {
-  if (candidates.hasUndo) return "undo";
-  if (candidates.hasConnection) return "connection";
-  if (candidates.hasHostPressure) return "hostPressure";
-  return null;
+/**
+ * Single-slot arbiter across all mounted surfaces (compact and split workspaces):
+ * P0 undo > copy > git > P1 offline/connection error > P2 host pressure.
+ * Within the same kind, the most recently registered notice wins.
+ */
+export function selectWinningTopNoticeId(entries: ReadonlyArray<ActiveTopNotice>): string | null {
+  let winner: ActiveTopNotice | null = null;
+  for (const entry of entries) {
+    if (
+      winner === null ||
+      TOP_NOTICE_PRIORITY[entry.kind] < TOP_NOTICE_PRIORITY[winner.kind] ||
+      (TOP_NOTICE_PRIORITY[entry.kind] === TOP_NOTICE_PRIORITY[winner.kind] &&
+        entry.seq > winner.seq)
+    ) {
+      winner = entry;
+    }
+  }
+  return winner?.id ?? null;
 }

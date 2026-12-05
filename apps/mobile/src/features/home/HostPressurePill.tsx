@@ -26,11 +26,7 @@ export type OpenThread = (target: {
  * One notice however many machines are strained; tapping it opens a native sheet with details
  * and hide options, and swiping it away hides it until the problem clears.
  */
-export function HostPressurePill(props: {
-  readonly onOpenThread: OpenThread;
-  // bottega: Higher-priority P0/P1 top banners suppress the P2 host pressure banner while active.
-  readonly suppressed?: boolean;
-}) {
+export function HostPressurePill(props: { readonly onOpenThread: OpenThread }) {
   const configs = useServerConfigs();
   const presentations = useAtomValue(environmentPresentations.presentationsAtom);
   const preferences = useAtomValue(mobilePreferencesAtom);
@@ -79,7 +75,6 @@ export function HostPressurePill(props: {
     <HostPressureTopNotice
       strained={strained}
       canHideUntilClear={canHideUntilClear}
-      suppressed={props.suppressed}
       onHide={hide}
       onOpenThread={props.onOpenThread}
     />

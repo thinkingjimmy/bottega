@@ -1,14 +1,14 @@
 /**
- * [INPUT]: Workspace connection state fixtures and top-slot priority candidate combinations.
- * [OUTPUT]: Unit test coverage for connection banner gating and P0/P1/P2 top slot arbitration.
- * [POS]: Verifies reconnecting stays silent while offline, fatal errors, and undo obey priority rules.
+ * [INPUT]: Workspace connection state fixtures and active top-slot notice registrations.
+ * [OUTPUT]: Unit test coverage for connection banner gating and window-wide top-slot arbitration.
+ * [POS]: Verifies reconnecting stays silent while undo, copy, Git, connection, and host pressure share one slot.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { describe, expect, it } from "vite-plus/test";
 
 import type { WorkspaceEnvironment, WorkspaceState } from "../../../state/workspaceModel";
-import { deriveWorkspaceConnectionBanner, selectTopNoticeSlot } from "./topBanner.logic";
+import { deriveWorkspaceConnectionBanner, selectWinningTopNoticeId } from "./topBanner.logic";
 
 function workspaceState(overrides: Partial<WorkspaceState> = {}): WorkspaceState {
   return {
@@ -131,19 +131,53 @@ describe("deriveWorkspaceConnectionBanner", () => {
   });
 });
 
-describe("selectTopNoticeSlot", () => {
-  it("enforces P0 undo > P1 connection > P2 host pressure", () => {
-    expect(selectTopNoticeSlot({ hasUndo: true, hasConnection: true, hasHostPressure: true })).toBe(
-      "undo",
-    );
+describe("selectWinningTopNoticeId", () => {
+  it("enforces undo > copy > git > connection > hostPressure across split surfaces", () => {
     expect(
-      selectTopNoticeSlot({ hasUndo: false, hasConnection: true, hasHostPressure: true }),
+      selectWinningTopNoticeId([
+        { id: "pressure", kind: "hostPressure", seq: 1 },
+        { id: "connection", kind: "connection", seq: 2 },
+        { id: "git", kind: "git", seq: 3 },
+        { id: "copy", kind: "copy", seq: 4 },
+        { id: "undo", kind: "undo", seq: 5 },
+      ]),
+    ).toBe("undo");
+
+    expect(
+      selectWinningTopNoticeId([
+        { id: "pressure", kind: "hostPressure", seq: 1 },
+        { id: "git", kind: "git", seq: 2 },
+        { id: "copy", kind: "copy", seq: 3 },
+      ]),
+    ).toBe("copy");
+
+    expect(
+      selectWinningTopNoticeId([
+        { id: "pressure", kind: "hostPressure", seq: 10 },
+        { id: "connection", kind: "connection", seq: 11 },
+        { id: "git", kind: "git", seq: 2 },
+      ]),
+    ).toBe("git");
+
+    expect(
+      selectWinningTopNoticeId([
+        { id: "pressure", kind: "hostPressure", seq: 10 },
+        { id: "connection", kind: "connection", seq: 3 },
+      ]),
     ).toBe("connection");
+
+    expect(selectWinningTopNoticeId([{ id: "pressure", kind: "hostPressure", seq: 1 }])).toBe(
+      "pressure",
+    );
+    expect(selectWinningTopNoticeId([])).toBeNull();
+  });
+
+  it("prefers the most recently registered notice within the same kind", () => {
     expect(
-      selectTopNoticeSlot({ hasUndo: false, hasConnection: false, hasHostPressure: true }),
-    ).toBe("hostPressure");
-    expect(
-      selectTopNoticeSlot({ hasUndo: false, hasConnection: false, hasHostPressure: false }),
-    ).toBeNull();
+      selectWinningTopNoticeId([
+        { id: "git-1", kind: "git", seq: 2 },
+        { id: "git-2", kind: "git", seq: 5 },
+      ]),
+    ).toBe("git-2");
   });
 });

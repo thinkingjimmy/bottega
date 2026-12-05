@@ -39,6 +39,7 @@ import {
   hostPressureStartsTitleGroup,
   type StrainedHost,
 } from "./hostPressure.logic";
+import { useTopNoticeSlot } from "./topNoticeSlot";
 import { TopPushBanner, TopPushOverlayHost } from "./TopPushBanner";
 
 export type OpenHostPressureThread = (target: {
@@ -49,7 +50,6 @@ export type OpenHostPressureThread = (target: {
 export function HostPressureTopNotice(props: {
   readonly strained: ReadonlyArray<StrainedHost>;
   readonly canHideUntilClear: boolean;
-  readonly suppressed?: boolean;
   readonly onHide: (choice: HostPressureHide) => void;
   readonly onOpenThread: OpenHostPressureThread;
 }) {
@@ -58,6 +58,7 @@ export function HostPressureTopNotice(props: {
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const summary = hostPressureBannerSummary(props.strained, resolve);
+  const ownsTopSlot = useTopNoticeSlot("hostPressure", summary !== null && !sheetOpen);
   if (summary === null) return null;
 
   const hideAndClose = (choice: HostPressureHide) => {
@@ -76,7 +77,7 @@ export function HostPressureTopNotice(props: {
 
   return (
     <>
-      {!sheetOpen && props.suppressed !== true ? (
+      {ownsTopSlot ? (
         <TopPushOverlayHost>
           <TopPushBanner
             key={bannerKey}

@@ -122,7 +122,7 @@ export function TopPushOverlayHost(props: { readonly children: ReactNode }) {
 
   if (Platform.OS === "ios") {
     return (
-      <FullWindowOverlay>
+      <FullWindowOverlay unstable_accessibilityContainerViewIsModal={false}>
         <GestureHandlerRootView
           collapsable={false}
           pointerEvents="box-none"

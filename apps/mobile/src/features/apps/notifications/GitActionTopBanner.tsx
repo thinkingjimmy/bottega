@@ -1,7 +1,7 @@
 /**
  * [INPUT]: GitActionProgress state, dismissal callback, optional PR opener, and compact pill flag.
  * [OUTPUT]: Top push notification overlay for Git actions and keyboard-shortcut copy confirmations.
- * [POS]: Unifies thread Git progress and keyboard copy feedback under the Option D top push system.
+ * [POS]: Arbitrates Git and keyboard copy feedback through the shared window-wide top push slot.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -9,6 +9,7 @@ import { useGT } from "gt-react-native";
 
 import { tryOpenExternalUrl } from "../../../lib/openExternalUrl";
 import type { GitActionProgress } from "../../../state/use-vcs-action-state";
+import { useTopNoticeSlot } from "./topNoticeSlot";
 import { TopPushBanner, TopPushOverlayHost } from "./TopPushBanner";
 
 export function GitActionTopBanner(props: {
@@ -19,8 +20,11 @@ export function GitActionTopBanner(props: {
 }) {
   const gt = useGT();
   const { progress, onDismiss, onOpenPullRequest } = props;
+  const active = progress.phase !== "idle";
+  const slotKind = props.compactSuccess === true ? "copy" : "git";
+  const ownsTopSlot = useTopNoticeSlot(slotKind, active);
 
-  if (progress.phase === "idle") return null;
+  if (!active || !ownsTopSlot) return null;
 
   const title = progress.label ?? gt`Source control`;
   const isCompactCopy = props.compactSuccess === true && progress.phase === "success";
