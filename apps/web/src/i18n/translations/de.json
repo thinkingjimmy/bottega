@@ -1840,7 +1840,6 @@
   "158a785cabe10dda": "Arbeitsbereichspanel",
   "1591611d81463719": "Diese Verbindung kann keine Geräte-Hosts testen.",
   "159a22a3fe191ef2": "Version konnte nicht kopiert werden",
-  "159ddd0d146a0f22": "Beobachtet: Der Agent wird geweckt, wenn Checks fertig sind, jemand kommentiert oder der Branch Konflikte hat. Klicke zum Beenden.",
   "15a10219aff982fb": "Bestanden",
   "15a560968264b0ed": "Öffnen",
   "15acc9e2fc4d0919": ["Gruppierungsregel für ", ["path"], " auf ", ["environment"]],
@@ -6507,16 +6506,6 @@
   "46b0d70b1b7b9425": [["names"], " verwendet"],
   "46bd7ce240cbac30": [["platform"], "-Unterstützung wurde nicht erkannt."],
   "46c3d2feea6cc44c": "Deine Agenten laufen auf deinem Computer. Starte dort zuerst Bottega.",
-  "46c60b6d49263467": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " wartet auf Aktion"],
-        "other": [["count"], " warten auf Aktion"]
-      }
-    ]
-  ],
   "46c9b68e8ae24217": "Projekt",
   "46cf264e1b6161da": "Die Prüfung dauert länger als üblich.",
   "46cff07dcff340b3": "Dieses Archiv hat keine lesbaren Einträge.",
@@ -8907,6 +8896,13 @@
   ],
   "61918b75e76d6335": "Ausgewogen",
   "619892264737e0aa": "Verknüpfte Rechner werden gefragt…",
+  "61a0a7a471298bcc": [
+    [
+      "count",
+      "plural",
+      { "one": [["count"], " Check läuft"], "other": [["count"], " Checks laufen"] }
+    ]
+  ],
   "61a3d1ef248832b0": [["name"], " herunterladen"],
   "61b6cb85c6bb0640": "Der Host hat das Abbrechen des Auto-Merge abgelehnt. Aktualisiere und versuche es erneut.",
   "61baf378ec5ec79b": "Projekt loslösen",
@@ -11339,6 +11335,7 @@
   "799ec087e40f686e": "Datei",
   "79a016978deafdfc": "Es passen mehr Personen, als der Host zurückgegeben hat. Tippe weiter, um einzugrenzen.",
   "79a3055f03746fc2": "ChatGPT-Nutzungslimit erreicht",
+  "79b066b30260e963": "Der Agent beobachtet diesen Request. Klicke, um die Beobachtung zu beenden.",
   "79b4b9784e2e167c": "Der Link konnte nicht in die Zwischenablage kopiert werden.",
   "79be67c8885af022": "Neu verbinden",
   "79c05050047edc88": "Verbinde diesen Computer, damit deine anderen Geräte darauf zugreifen können.",
@@ -18102,6 +18099,16 @@
       {
         "one": ["Verknüpfte Issues ", ["count"], "-mal geprüft"],
         "other": ["Verknüpfte Issues ", ["count"], "-mal geprüft"]
+      }
+    ]
+  ],
+  "c5ed4ba1a8bc3db2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Check fehlgeschlagen"],
+        "other": [["count"], " Checks fehlgeschlagen"]
       }
     ]
   ],

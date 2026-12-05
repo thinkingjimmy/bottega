@@ -1838,7 +1838,6 @@
   "158a785cabe10dda": "Painel do workspace",
   "1591611d81463719": "Esta conexão não pode testar hosts de dispositivos.",
   "159a22a3fe191ef2": "Não foi possível copiar a versão",
-  "159ddd0d146a0f22": "Acompanhando: o agente é ativado quando as verificações terminam, alguém comenta ou o branch entra em conflito. Clique para parar.",
   "15a10219aff982fb": "Passou",
   "15a560968264b0ed": "Abrir",
   "15acc9e2fc4d0919": ["Regra de agrupamento de ", ["path"], " em ", ["environment"]],
@@ -6480,16 +6479,6 @@
   "46b0d70b1b7b9425": ["Usou ", ["names"]],
   "46bd7ce240cbac30": ["O suporte a ", ["platform"], " não foi detectado."],
   "46c3d2feea6cc44c": "Seus agentes rodam no seu computador. Inicie o Bottega nele primeiro.",
-  "46c60b6d49263467": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " aguardando ação"],
-        "other": [["count"], " aguardando ação"]
-      }
-    ]
-  ],
   "46c9b68e8ae24217": "Projeto",
   "46cf264e1b6161da": "A verificação está demorando mais que o normal.",
   "46cff07dcff340b3": "Este arquivo compactado não tem entradas legíveis.",
@@ -8891,6 +8880,16 @@
   ],
   "61918b75e76d6335": "Equilibrado",
   "619892264737e0aa": "Consultando as máquinas vinculadas…",
+  "61a0a7a471298bcc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " verificação em andamento"],
+        "other": [["count"], " verificações em andamento"]
+      }
+    ]
+  ],
   "61a3d1ef248832b0": ["Baixar ", ["name"]],
   "61b6cb85c6bb0640": "O host recusou o cancelamento do merge automático. Atualize e tente novamente.",
   "61baf378ec5ec79b": "Desafixar projeto",
@@ -11320,6 +11319,7 @@
   "799ec087e40f686e": "Arquivo",
   "79a016978deafdfc": "Há mais pessoas correspondentes do que o host retornou. Continue digitando para filtrar.",
   "79a3055f03746fc2": "Limite de uso do ChatGPT atingido",
+  "79b066b30260e963": "O agente está acompanhando esta solicitação. Clique para parar de acompanhar.",
   "79b4b9784e2e167c": "Falha ao copiar o link para a área de transferência.",
   "79be67c8885af022": "Reconectar",
   "79c05050047edc88": "Conecte este computador para que seus outros dispositivos possam acessá-lo.",
@@ -18090,6 +18090,13 @@
         "one": ["Verificou as issues vinculadas ", ["count"], " vez"],
         "other": ["Verificou as issues vinculadas ", ["count"], " vezes"]
       }
+    ]
+  ],
+  "c5ed4ba1a8bc3db2": [
+    [
+      "count",
+      "plural",
+      { "one": [["count"], " verificação falhou"], "other": [["count"], " verificações falharam"] }
     ]
   ],
   "c5eeb70175e6c20a": "Redefinir para automático",

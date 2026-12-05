@@ -1830,7 +1830,6 @@
   "158a785cabe10dda": "Arbetsytepanel",
   "1591611d81463719": "Den här anslutningen kan inte testa enhetsvärdar.",
   "159a22a3fe191ef2": "Kunde inte kopiera versionen",
-  "159ddd0d146a0f22": "Bevakar: agenten vaknar när kontrollerna är klara, någon kommenterar eller grenen får konflikter. Klicka för att sluta.",
   "15a10219aff982fb": "Godkänd",
   "15a560968264b0ed": "Öppna",
   "15acc9e2fc4d0919": ["Grupperingsregel för ", ["path"], " på ", ["environment"]],
@@ -6450,16 +6449,6 @@
   "46b0d70b1b7b9425": ["Använde ", ["names"]],
   "46bd7ce240cbac30": ["Stöd för ", ["platform"], " upptäcktes inte."],
   "46c3d2feea6cc44c": "Dina agenter körs på din dator. Starta Bottega där först.",
-  "46c60b6d49263467": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " väntar på åtgärd"],
-        "other": [["count"], " väntar på åtgärd"]
-      }
-    ]
-  ],
   "46c9b68e8ae24217": "Projekt",
   "46cf264e1b6161da": "Kontrollen tar längre tid än vanligt.",
   "46cff07dcff340b3": "Det här arkivet har inga läsbara poster.",
@@ -8840,6 +8829,13 @@
   ],
   "61918b75e76d6335": "Balanserad",
   "619892264737e0aa": "Frågar länkade datorer…",
+  "61a0a7a471298bcc": [
+    [
+      "count",
+      "plural",
+      { "one": [["count"], " kontroll pågår"], "other": [["count"], " kontroller pågår"] }
+    ]
+  ],
   "61a3d1ef248832b0": ["Ladda ned ", ["name"]],
   "61b6cb85c6bb0640": "Värden vägrade avbryta den automatiska mergen. Uppdatera och försök igen.",
   "61baf378ec5ec79b": "Lossa projekt",
@@ -11248,6 +11244,7 @@
   "799ec087e40f686e": "Fil",
   "79a016978deafdfc": "Fler personer matchar än vad värden returnerade. Fortsätt skriva för att begränsa.",
   "79a3055f03746fc2": "Användningsgränsen för ChatGPT har nåtts",
+  "79b066b30260e963": "Agenten bevakar förfrågan. Klicka för att sluta bevaka.",
   "79b4b9784e2e167c": "Kunde inte kopiera länken till urklipp.",
   "79be67c8885af022": "Återanslut",
   "79c05050047edc88": "Anslut den här datorn så att dina andra enheter kan nå den.",
@@ -17946,6 +17943,16 @@
       {
         "one": ["Kontrollerade länkade ärenden ", ["count"], " gång"],
         "other": ["Kontrollerade länkade ärenden ", ["count"], " gånger"]
+      }
+    ]
+  ],
+  "c5ed4ba1a8bc3db2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " kontroll misslyckades"],
+        "other": [["count"], " kontroller misslyckades"]
       }
     ]
   ],

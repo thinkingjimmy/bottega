@@ -16,17 +16,26 @@ import {
 } from "./threadDetailsPanelStyles";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 
+const titleRow = cn(
+  THREAD_DETAILS_PANEL_ROW_CLASS,
+  "h-auto min-h-8 items-start pt-1.5 pb-0 disabled:opacity-100 sm:h-auto [&>svg]:mt-px",
+);
+
 const parts = {
   row: THREAD_DETAILS_PANEL_ROW_CLASS,
-  title: cn(
-    THREAD_DETAILS_PANEL_ROW_CLASS,
-    "h-auto min-h-8 items-start pt-1.5 pb-0 disabled:opacity-100 sm:h-auto [&>svg]:mt-px",
+  title: titleRow,
+  // bottega: The icon and its margin share a grid track so the title aligns with the PR number.
+  summaryTitle: cn(
+    titleRow,
+    "col-span-full grid min-h-6 grid-cols-subgrid gap-0 pt-1 pb-0.5 [&>svg]:me-2 [&>svg]:size-[15px]",
   ),
   select: THREAD_DETAILS_PANEL_SELECT_ROW_CLASS,
   primary: THREAD_DETAILS_PANEL_SPLIT_PRIMARY_CLASS,
   secondary: THREAD_DETAILS_PANEL_SPLIT_SECONDARY_CLASS,
   icon: THREAD_DETAILS_PANEL_ICON_ACTION_CLASS,
   meta: THREAD_DETAILS_PANEL_META_ACTION_CLASS,
+  // bottega: Check counts are secondary text and can shrink beside other metadata actions.
+  status: cn(THREAD_DETAILS_PANEL_META_ACTION_CLASS, "min-w-0 shrink gap-1.5 px-1 font-normal"),
 };
 
 export function ThreadDetailsControl({

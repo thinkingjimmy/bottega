@@ -1933,7 +1933,6 @@
   "158a785cabe10dda": "Panel obszaru roboczego",
   "1591611d81463719": "To połączenie nie może testować hostów urządzeń.",
   "159a22a3fe191ef2": "Nie udało się skopiować wersji",
-  "159ddd0d146a0f22": "Obserwacja: agent budzi się, gdy zakończą się sprawdzenia, ktoś doda komentarz lub gałęzie wejdą w konflikt. Kliknij, aby zatrzymać.",
   "15a10219aff982fb": "Zakończone powodzeniem",
   "15a560968264b0ed": "Otwarte",
   "15acc9e2fc4d0919": ["Reguła grupowania dla ", ["path"], " na ", ["environment"]],
@@ -6853,16 +6852,6 @@
   "46b0d70b1b7b9425": ["Użyto ", ["names"]],
   "46bd7ce240cbac30": ["Nie wykryto obsługi ", ["platform"], "."],
   "46c3d2feea6cc44c": "Twoi agenci działają na Twoim komputerze. Najpierw uruchom Bottega tam.",
-  "46c60b6d49263467": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " oczekuje na działanie"],
-        "other": [["count"], " oczekuje na działanie"]
-      }
-    ]
-  ],
   "46c9b68e8ae24217": "Projekt",
   "46cf264e1b6161da": "Checking is taking longer than usual.",
   "46cff07dcff340b3": "To archiwum nie ma czytelnych wpisów.",
@@ -9402,6 +9391,18 @@
   ],
   "61918b75e76d6335": "Zrównoważony",
   "619892264737e0aa": "Odpytywanie powiązanych komputerów…",
+  "61a0a7a471298bcc": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " sprawdzenia w toku"],
+        "many": [["count"], " sprawdzeń w toku"],
+        "one": [["count"], " sprawdzenie w toku"],
+        "other": [["count"], " sprawdzenia w toku"]
+      }
+    ]
+  ],
   "61a3d1ef248832b0": ["Download ", ["name"]],
   "61b6cb85c6bb0640": "Host odmówił anulowania automatycznego scalania. Odśwież i spróbuj ponownie.",
   "61baf378ec5ec79b": "Odepnij projekt",
@@ -12012,6 +12013,7 @@
   "799ec087e40f686e": "Plik",
   "79a016978deafdfc": "Dopasowań jest więcej, niż zwrócił host. Pisz dalej, aby zawęzić.",
   "79a3055f03746fc2": "Osiągnięto limit użycia ChatGPT",
+  "79b066b30260e963": "Agent obserwuje ten wniosek. Kliknij, aby zakończyć obserwację.",
   "79b4b9784e2e167c": "Nie udało się skopiować linku do schowka.",
   "79be67c8885af022": "Połącz ponownie",
   "79c05050047edc88": "Połącz ten komputer, aby Twoje inne urządzenia mogły się z nim łączyć.",
@@ -19299,6 +19301,18 @@
         "many": ["Sprawdzono powiązane zgłoszenia ", ["count"], " razy"],
         "one": ["Sprawdzono powiązane zgłoszenia ", ["count"], " raz"],
         "other": ["Sprawdzono powiązane zgłoszenia ", ["count"], " razy"]
+      }
+    ]
+  ],
+  "c5ed4ba1a8bc3db2": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " nieudane sprawdzenia"],
+        "many": [["count"], " nieudanych sprawdzeń"],
+        "one": [["count"], " nieudane sprawdzenie"],
+        "other": [["count"], " nieudanego sprawdzenia"]
       }
     ]
   ],

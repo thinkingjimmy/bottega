@@ -607,6 +607,7 @@ export function PullRequestMetaLine({
   );
 }
 
+// bottega: Name the checks so a count makes sense beside the PR number.
 /** The short label beside the checks icon; null when every check passed. */
 export function pullRequestChecksCountLabel(
   checks: ReadonlyArray<PullRequestCheck>,
@@ -620,8 +621,8 @@ export function pullRequestChecksCountLabel(
       msg`${plural(
         { count: failed },
         {
-          one: part`${{ count: failed }} failed`,
-          other: part`${{ count: failed }} failed`,
+          one: part`${{ count: failed }} check failed`,
+          other: part`${{ count: failed }} checks failed`,
         },
       )}`,
     );
@@ -632,8 +633,8 @@ export function pullRequestChecksCountLabel(
       msg`${plural(
         { count: awaitingAction },
         {
-          one: part`${{ count: awaitingAction }} awaiting action`,
-          other: part`${{ count: awaitingAction }} awaiting action`,
+          one: part`${{ count: awaitingAction }} check awaiting action`,
+          other: part`${{ count: awaitingAction }} checks awaiting action`,
         },
       )}`,
     );
@@ -644,8 +645,8 @@ export function pullRequestChecksCountLabel(
       msg`${plural(
         { count: running },
         {
-          one: part`${{ count: running }} running`,
-          other: part`${{ count: running }} running`,
+          one: part`${{ count: running }} check in progress`,
+          other: part`${{ count: running }} checks in progress`,
         },
       )}`,
     );
