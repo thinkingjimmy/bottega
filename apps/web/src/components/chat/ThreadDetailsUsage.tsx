@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Provider usage windows and the Usage settings destination.
+ * [INPUT]: Provider usage windows, independent quota sources, and the Usage settings destination.
  * [OUTPUT]: ThreadDetailsUsage, the usage section of thread details.
  * [POS]: Connects a thread's usage details to the full Usage report.
  * [PROTOCOL]: Update this header when making changes.
@@ -79,11 +79,14 @@ export function ThreadDetailsUsage({
     >
       {limits.kind === "access" && provider ? (
         <>
+          {/* bottega: Bound HTTP sources can report quotas before this provider has usage access. */}
           <UsageAccessSection
             className={DETAILS_FRAME}
             environmentId={environmentId}
             onAsk={() => setAskingAccess(true)}
-          />
+          >
+            {quotaRows.length > 0 ? quotaRows : null}
+          </UsageAccessSection>
           {askingAccess ? (
             <UsageAccessDialog
               prompts={[

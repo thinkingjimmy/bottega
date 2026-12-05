@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Usage summaries, subscription limits, and the Settings layout.
- * [OUTPUT]: Settings → Usage with report filters, model details, and inline model prices.
+ * [OUTPUT]: Settings → Usage with report filters, usage access, model details, and inline model prices.
  * [POS]: Usage page for the shared web and desktop renderer.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -256,9 +256,15 @@ export function UsagePage() {
     })),
   );
 
-  // bottega: One card asks until an agent is allowed; after that, new agents are asked for in the summary.
-  const accessAsk = showingLimits ? null : usageAccessAsk(selectedEnvironments);
-  const awaitingFirstAccess = accessAsk === "first-run";
+  // bottega: Limits can show independent quotas while the selected providers await consent.
+  const accessAsk = usageAccessAsk(selectedEnvironments);
+  const awaitingFirstAccess = !showingLimits && accessAsk === "first-run";
+  const pendingAgents = accessAsk ? (
+    <UsagePendingAgents
+      prompts={accessPrompts}
+      refreshing={isRefreshing || selectedEnvironments.some((environment) => environment.isPending)}
+    />
+  ) : null;
 
   const canReadDiagnostics = selectedEnvironments.some(
     (environment) => environment.canReadDiagnostics,
@@ -550,11 +556,15 @@ export function UsagePage() {
                 : gt`Select an environment to see usage.`}
           </p>
         ) : showingLimits ? (
-          <UsageLimitsSection
-            selectedEnvironmentIds={selectedEnvironmentIds}
-            hiddenProviders={hiddenProviders}
-            now={limitsNow}
-          />
+          // bottega: Keep consent and available limits together in the selected view.
+          <>
+            {pendingAgents}
+            <UsageLimitsSection
+              selectedEnvironmentIds={selectedEnvironmentIds}
+              hiddenProviders={hiddenProviders}
+              now={limitsNow}
+            />
+          </>
         ) : shown === null ? (
           <UsageSkeleton metric={metric === "tokens" ? "tokens" : "cost"} hourly={isPast24Hours} />
         ) : !canReadDiagnostics ? (
@@ -583,17 +593,7 @@ export function UsagePage() {
             showChatGptSharing={showChatGptSharing}
             onSelectModel={selectUsageModel}
             // bottega: Agents added after access was first allowed are asked for under the counted ones.
-            pendingAgents={
-              accessAsk === "new-agents" ? (
-                <UsagePendingAgents
-                  prompts={accessPrompts}
-                  refreshing={
-                    refreshingUsage ||
-                    selectedEnvironments.some((environment) => environment.isPending)
-                  }
-                />
-              ) : null
-            }
+            pendingAgents={pendingAgents}
           />
         )}
         <UsagePriceOverrides ref={priceEditor} usage={environments} />

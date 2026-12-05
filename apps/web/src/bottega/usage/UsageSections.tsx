@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Context metrics, compaction, normalized usage limits, and the usage access request.
+ * [INPUT]: Context metrics, compaction, normalized usage limits, independent quota rows, and the usage access request.
  * [OUTPUT]: ContextSection, UsageLimitsSection, UsageAccessSection, InstanceWindowItem, MeterRow and ThreadContextWindow.
  * [POS]: The context and usage sections shared by the composer ring popover and thread details.
  * [PROTOCOL]: Update this header when making changes.
@@ -380,8 +380,10 @@ export function UsageAccessSection({
   environmentId,
   onAsk,
   className = POPOVER_FRAME,
+  children,
 }: {
   readonly className?: string;
+  readonly children?: ReactNode;
   readonly environmentId: EnvironmentId;
   readonly onAsk: () => void;
 }) {
@@ -410,22 +412,26 @@ export function UsageAccessSection({
           <span className="inline-flex items-center gap-1.5 text-info-foreground">{status}</span>
         )}
       </div>
-      <div aria-hidden className="flex flex-col gap-2.5 pb-1">
-        {[62, 38].map((width) => (
-          <div key={width} className="flex flex-col gap-1.5">
-            <div className="flex justify-between">
-              <span className="h-2 w-20 rounded-sm bg-muted-foreground/15" />
-              <span className="h-2 w-16 rounded-sm bg-muted-foreground/15" />
+      {children ? (
+        <div className="flex flex-col gap-3">{children}</div>
+      ) : (
+        <div aria-hidden className="flex flex-col gap-2.5 pb-1">
+          {[62, 38].map((width) => (
+            <div key={width} className="flex flex-col gap-1.5">
+              <div className="flex justify-between">
+                <span className="h-2 w-20 rounded-sm bg-muted-foreground/15" />
+                <span className="h-2 w-16 rounded-sm bg-muted-foreground/15" />
+              </div>
+              <span className="relative h-[3px] rounded-full bg-muted-foreground/15">
+                <span
+                  className="absolute inset-y-0 left-0 rounded-full bg-muted-foreground/20"
+                  style={{ width: `${width}%` }}
+                />
+              </span>
             </div>
-            <span className="relative h-[3px] rounded-full bg-muted-foreground/15">
-              <span
-                className="absolute inset-y-0 left-0 rounded-full bg-muted-foreground/20"
-                style={{ width: `${width}%` }}
-              />
-            </span>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

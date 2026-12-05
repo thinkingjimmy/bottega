@@ -1,5 +1,11 @@
 import { RegistryContext } from "@effect/atom-react";
-import { EnvironmentId, ProviderInstanceId, type ServerProvider } from "@t3tools/contracts";
+import {
+  EnvironmentId,
+  ProviderInstanceId,
+  type ServerProvider,
+  UsageLimitSourceId,
+  type UsageLimitSourceSnapshots,
+} from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
@@ -23,14 +29,14 @@ const codex = (usageLimits: unknown) =>
     usageLimits,
   }) as unknown as ServerProvider;
 
-const details = (provider: ServerProvider) => (
+const details = (provider: ServerProvider, sources: UsageLimitSourceSnapshots = []) => (
   <RegistryContext.Provider value={appAtomRegistry}>
     <ThreadDetailsUsage
       environmentId={EnvironmentId.make("primary")}
       providerInstanceId={instanceId}
       model={null}
       providers={[provider]}
-      sources={[]}
+      sources={sources}
     />
   </RegistryContext.Provider>
 );
@@ -57,10 +63,28 @@ it("reads like the composer popover: the plan in the heading and the room left o
   await expect.element(page.getByRole("link", { name: "Open usage" })).toBeVisible();
 });
 
-it("asks for usage access from its status", async () => {
+it("shows independent quotas while the provider is waiting for usage access", async () => {
+  const checkedAt = "2026-12-01T00:00:00.000Z";
   await using _screen = await render(
-    details(codex({ checkedAt: "2026-12-01T00:00:00.000Z", windows: [], needsUsageAccess: true })),
+    details(codex({ checkedAt, windows: [], needsUsageAccess: true }), [
+      {
+        id: UsageLimitSourceId.make("work"),
+        kind: "http",
+        label: "Team quotas",
+        checkedAt,
+        accounts: [],
+        quotaAccounts: [
+          {
+            id: "team",
+            label: "Team",
+            providerInstanceId: instanceId,
+            windows: [{ id: "monthly", kind: "monthly", label: "Monthly", usedPercent: 35 }],
+          },
+        ],
+      },
+    ]),
   );
+  await expect.element(page.getByText("Team · Monthly · 65% left")).toBeVisible();
   await page.getByRole("button", { name: "Needs permission" }).click();
   await expect.element(page.getByRole("dialog")).toBeVisible();
 });

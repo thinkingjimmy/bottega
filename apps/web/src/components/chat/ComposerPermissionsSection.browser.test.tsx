@@ -11,6 +11,7 @@ import { type ReactNode, useState } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
+// bottega: Control when the permission menu commits the pending selection.
 import { act, fakeTimers, render } from "../../../test/render";
 import { ComposerHandleContext, type ComposerHandleRef } from "../../composerHandleContext";
 import { ComposerContextPermissions } from "../ComposerContextPermissions";
@@ -224,7 +225,7 @@ it("lets a picked stop settle before closing and can be redirected by another cl
   const editStop = page.getByRole("menuitemradio", { name: "Auto-accept edits" });
   const supervisedStop = page.getByRole("menuitemradio", { name: "Supervised" });
 
-  // The second click must reach the menu during the first selection's settling period.
+  // bottega: The second click must reach the menu during the first selection's settling period.
   using _timers = fakeTimers();
   await userEvent.click(editStop);
   expect(editStop.element()).toHaveAttribute("aria-checked", "true");
