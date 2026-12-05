@@ -1352,7 +1352,7 @@ index 0000000000000000000000000000000000000000..370c5bbd6f13d5b5c35a40f8ccc55d65
 +}
 diff --git a/vendor/bottega-personal-shell.mjs b/vendor/bottega-personal-shell.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..c00f1134befc6dcc417b2fb99b5e2cffbe753ed9
+index 0000000000000000000000000000000000000000..acd6fb7a5f99bf37ca885d82914fa33f2815569b
 --- /dev/null
 +++ b/vendor/bottega-personal-shell.mjs
 @@ -0,0 +1,893 @@
@@ -1536,7 +1536,7 @@ index 0000000000000000000000000000000000000000..c00f1134befc6dcc417b2fb99b5e2cff
 +  background: var(--open-artifact-hover);
 +}
 +[data-bottega-current-artifact] { background: var(--open-artifact-surface-2); }
-+[data-bottega-design-toolbar] [data-bottega-artifact-title] {
++:where([data-bottega-design-toolbar]) [data-bottega-artifact-title] {
 +  background: transparent;
 +  border-color: transparent;
 +}
