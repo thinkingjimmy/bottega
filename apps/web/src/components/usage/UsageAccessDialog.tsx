@@ -45,7 +45,11 @@ export interface UsageAccessPrompt {
 const promptKey = (prompt: UsageAccessPrompt) => `${prompt.environmentId}\0${prompt.instanceId}`;
 
 /** Each environment keeps its own answer per agent; one choice here saves to every listed environment. */
-function useUsageAccessChoices(prompts: readonly UsageAccessPrompt[], onAnswered: () => void) {
+// bottega: Shared with the Usage page's first-run card and new-agent rows.
+export function useUsageAccessChoices(
+  prompts: readonly UsageAccessPrompt[],
+  onAnswered: () => void,
+) {
   const gt = useGT();
   const mutateProviderInstance = useAtomCommand(serverEnvironment.mutateProviderInstance, {
     reportFailure: false,
@@ -120,7 +124,8 @@ function useUsageAccessChoices(prompts: readonly UsageAccessPrompt[], onAnswered
 
 type UsageAccessChoices = ReturnType<typeof useUsageAccessChoices>;
 
-function usePromptLabels(prompts: readonly UsageAccessPrompt[]) {
+// bottega: Shared with the Usage page's first-run card and new-agent rows.
+export function usePromptLabels(prompts: readonly UsageAccessPrompt[]) {
   const presentations = useAtomValue(environmentPresentations.presentationsWithProvidersAtom);
   return prompts.map((prompt) => {
     const snapshot = presentations
@@ -137,7 +142,8 @@ function usePromptLabels(prompts: readonly UsageAccessPrompt[]) {
   });
 }
 
-function UsageAccessRows({
+// bottega: Shared with the Usage page's first-run card and new-agent rows.
+export function UsageAccessRows({
   prompts,
   declined,
   disabled,
@@ -192,15 +198,18 @@ function UsageAccessRows({
   );
 }
 
-function UsageAccessTitle() {
+// bottega: Shared with the Usage page's first-run card and new-agent rows.
+export function UsageAccessTitle() {
   return <T>Show agent usage?</T>;
 }
 
-function UsageAccessIntro() {
+// bottega: Shared with the Usage page's first-run card and new-agent rows.
+export function UsageAccessIntro() {
   return <T>Bottega reads these from each agent, system-wide. Pick which agents to allow.</T>;
 }
 
-function UsageAccessActions({ choices }: { readonly choices: UsageAccessChoices }) {
+// bottega: Shared with the Usage page's first-run card and new-agent rows.
+export function UsageAccessActions({ choices }: { readonly choices: UsageAccessChoices }) {
   return (
     <>
       <Button

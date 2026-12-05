@@ -1,0 +1,267 @@
+/**
+ * [INPUT]: Shared website color/typography tokens and OnboardingSky background styles.
+ * [OUTPUT]: Cloud-sky editorial frame, card, and store-button styling for /auth/desktop/.
+ * [POS]: Page stylesheet for the desktop OAuth browser return route (imported in app/globals.css).
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+.auth-return-page {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: var(--ground);
+  color: var(--ink);
+  overflow-x: clip;
+  isolation: isolate;
+}
+
+.auth-return-sky {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+}
+
+.auth-return-sky::after {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--ground) 90%, transparent) 0%,
+    color-mix(in srgb, var(--ground) 52%, transparent) 34%,
+    transparent 64%,
+    color-mix(in srgb, var(--ground) 72%, transparent) 100%
+  );
+}
+
+.auth-return-frame {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  width: min(860px, calc(100% - 32px));
+  margin: 0 auto;
+  border-inline: 1px solid var(--line);
+  background: color-mix(in srgb, var(--ground) 32%, transparent);
+  display: flex;
+  flex-direction: column;
+}
+
+.auth-return-header {
+  height: var(--site-header-height);
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--ground) 72%, transparent);
+  backdrop-filter: blur(14px);
+}
+
+.auth-return-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.auth-return-brand img {
+  border-radius: 6px;
+}
+
+.auth-return-site-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--site-control-radius);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+  transition:
+    background 120ms ease,
+    color 120ms ease;
+}
+
+.auth-return-site-link:hover {
+  background: var(--ground-2);
+  color: var(--ink);
+}
+
+.auth-return-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+}
+
+.auth-return-card {
+  width: 100%;
+  max-width: 444px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 28px 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 14px;
+  box-shadow: var(--shadow);
+}
+
+.auth-return-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.auth-return-status-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--ink);
+}
+
+.auth-return-status-icon--warn {
+  color: var(--amber);
+}
+
+.auth-return-title {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.32;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.auth-return-desc {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.auth-return-actions {
+  padding-top: 2px;
+}
+
+.auth-return-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--site-control-radius);
+  background: var(--app-primary);
+  color: var(--app-primary-fg);
+  font-size: 13px;
+  font-weight: 500;
+  transition:
+    opacity 120ms ease,
+    transform 80ms ease;
+}
+
+.auth-return-primary:hover {
+  opacity: 0.9;
+}
+
+.auth-return-primary:active {
+  transform: scale(0.985);
+}
+
+.auth-return-mobile {
+  width: 100%;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin-top: 4px;
+  display: grid;
+  gap: 10px;
+}
+
+.auth-return-mobile-copy {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+
+.auth-return-stores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.auth-return-store-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--site-control-radius);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.03);
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    transform 80ms ease;
+}
+
+.auth-return-store-btn:hover {
+  background: var(--ground);
+  border-color: var(--line-2);
+}
+
+.auth-return-store-btn:active {
+  transform: scale(0.985);
+}
+
+.auth-return-footer {
+  padding: 14px 24px;
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--ground) 78%, transparent);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.auth-return-privacy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 600px) {
+  .auth-return-frame {
+    width: 100%;
+    border-inline: none;
+  }
+
+  .auth-return-header,
+  .auth-return-footer {
+    padding-inline: 18px;
+  }
+
+  .auth-return-main {
+    padding: 28px 18px;
+  }
+
+  .auth-return-card {
+    padding: 24px 20px;
+  }
+}

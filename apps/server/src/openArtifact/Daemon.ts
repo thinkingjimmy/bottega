@@ -1,5 +1,5 @@
 /**
- * [INPUT]: The patched CLI, shared type catalog, server home, available PDF renderers, and feedback authorizer.
+ * [INPUT]: The patched CLI, shared type catalog and theme, server home, available PDF renderers, and feedback authorizer.
  * [OUTPUT]: The owned daemon's authenticated loopback endpoint and a shutdown handle.
  * [POS]: Starts the daemon in Bottega's personal mode with the supported bundled types.
  * [PROTOCOL]: Update this header when making changes.
@@ -11,6 +11,8 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import * as NodeReadline from "node:readline";
 import { OPEN_ARTIFACT_TYPE_IDS } from "@t3tools/contracts";
+import { BOTTEGA_RADII } from "@t3tools/shared/bottega/theme";
+import { BOTTEGA_THEME_COLORS } from "@t3tools/shared/bottega/themeColors";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Schema from "effect/Schema";
 import { previewBrowserInstallation } from "../preview/PreviewBrowser.ts";
@@ -31,6 +33,10 @@ export interface Daemon {
 
 function alive(child: NodeChildProcess.ChildProcess) {
   return child.pid !== undefined && child.exitCode === null && child.signalCode === null;
+}
+
+function themeColorPair(role: keyof typeof BOTTEGA_THEME_COLORS.light) {
+  return `${BOTTEGA_THEME_COLORS.light[role]},${BOTTEGA_THEME_COLORS.dark[role]}`;
 }
 
 export async function startDaemon(
@@ -107,6 +113,14 @@ export async function startDaemon(
         ...authorizationEnv,
         ELECTRON_RUN_AS_NODE: "1",
         OPEN_ARTIFACT_BOTTEGA_MANAGED: "1",
+        OPEN_ARTIFACT_BOTTEGA_CONTROL_RADIUS: BOTTEGA_RADII["radius-md"],
+        OPEN_ARTIFACT_BOTTEGA_INPUT: themeColorPair("input"),
+        OPEN_ARTIFACT_BOTTEGA_FOCUS: themeColorPair("focus"),
+        OPEN_ARTIFACT_BOTTEGA_PRIMARY: themeColorPair("accent"),
+        OPEN_ARTIFACT_BOTTEGA_PRIMARY_FG: themeColorPair("accentForeground"),
+        OPEN_ARTIFACT_BOTTEGA_TOOLBAR_FG: themeColorPair("toolbarControlForeground"),
+        OPEN_ARTIFACT_BOTTEGA_TOOLBAR_HOVER: themeColorPair("toolbarControlHover"),
+        OPEN_ARTIFACT_BOTTEGA_MUTED_ICON: themeColorPair("iconMuted"),
         OPEN_ARTIFACT_HOME: home,
         OPEN_ARTIFACT_BUILTIN_TYPES: typeRoot,
         OPEN_ARTIFACT_HARNESS_PROFILES: NodePath.join(home, "harnesses"),

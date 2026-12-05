@@ -7,7 +7,6 @@ import {
   useState,
   type CSSProperties,
   type ComponentPropsWithoutRef,
-  type KeyboardEvent,
   type ReactNode,
 } from "react";
 import { type ScopedThreadRef, type ThreadId } from "@t3tools/contracts";
@@ -37,9 +36,9 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "./tooltip";
 import { useThreadRouteTarget } from "~/hooks/useThreadRouteTarget";
 // bottega: Toasts are dark solid cards with an error badge, placed bottom-right on wide windows.
 import {
-  TOAST_BODY_END_PAD_CLASS,
   TOAST_CARD_CLASS,
   TOAST_DISMISS_CLASS,
+  TOAST_DISMISS_PADDING_CLASS,
   TOAST_ERROR_BADGE_CLASS,
   TOAST_ERROR_TEXT_INDENT_CLASS,
   toastTitleClass,
@@ -240,57 +239,37 @@ function ToastDescriptionAndExpandable({
   const expandLabel = labels.expand ?? gt`Show details`;
   const collapseLabel = labels.collapse ?? gt`Hide details`;
 
-  const toggle = () => setOpen((v) => !v);
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      toggle();
-    }
-  };
+  // bottega: The whole row toggles details, with the chevron inline after the last word.
+  const Chevron = open ? ChevronUpIcon : ChevronDownIcon;
 
   return (
     <>
       <Tooltip>
         <TooltipTrigger
-          render={
-            <div
-              aria-label={open ? collapseLabel : expandLabel}
-              aria-expanded={open}
-              className={cn(
-                "group flex min-w-0 w-full cursor-pointer select-none items-start gap-1.5 rounded-sm text-left outline-none ring-offset-background",
-                "transition-colors hover:bg-muted/40",
-                "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
-              )}
-              onClick={toggle}
-              onKeyDown={onKeyDown}
-              role="button"
-              tabIndex={0}
-            />
-          }
-        >
-          <div className="min-w-0 flex-1">
-            <Toast.Description
-              className={cn(
-                "min-w-0 select-none wrap-break-word text-muted-foreground",
-                errorDescriptionClampClass(toastType, toastDescription),
-                "underline-offset-2 decoration-muted-foreground/60 group-hover:underline",
-              )}
-              data-slot="toast-description"
-            />
-          </div>
-          {open ? (
-            <ChevronUpIcon
-              aria-hidden
-              className="size-3.5 h-lh shrink-0 text-muted-foreground opacity-80"
-              strokeWidth={2.25}
-            />
-          ) : (
-            <ChevronDownIcon
-              aria-hidden
-              className="size-3.5 h-lh shrink-0 text-muted-foreground opacity-80"
-              strokeWidth={2.25}
-            />
+          aria-label={open ? collapseLabel : expandLabel}
+          aria-expanded={open}
+          className={cn(
+            "group min-w-0 w-full cursor-pointer select-none rounded-sm text-left outline-none ring-offset-background",
+            "transition-colors hover:bg-muted/40",
+            "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
           )}
+          onClick={() => setOpen((prev) => !prev)}
+          type="button"
+        >
+          <Toast.Description
+            className={cn(
+              "wrap-break-word text-muted-foreground",
+              errorDescriptionClampClass(toastType, toastDescription),
+              "underline-offset-2 decoration-muted-foreground/60 group-hover:underline",
+            )}
+            data-slot="toast-description"
+            render={<span />}
+          />
+          <Chevron
+            aria-hidden
+            className="ms-0.5 inline size-3.5 align-[-0.125em] text-muted-foreground opacity-80"
+            strokeWidth={2.25}
+          />
         </TooltipTrigger>
         <TooltipPopup side="top">{open ? collapseLabel : expandLabel}</TooltipPopup>
       </Tooltip>
@@ -376,15 +355,11 @@ function ToastBodyContent({
 
   return (
     <>
-      {/* bottega: The body keeps clear of the dismiss button in the card's corner. */}
       <div
-        className={cn(
-          "flex min-h-0 min-w-0 flex-col gap-0.5",
-          TOAST_BODY_END_PAD_CLASS,
-          !stackedActionLayout && "flex-1",
-        )}
+        className={cn("flex min-h-0 min-w-0 flex-col gap-0.5", !stackedActionLayout && "flex-1")}
       >
-        <div className="flex min-w-0 gap-2">
+        {/* bottega: Reserve the dismiss button's space on the title row. */}
+        <div className={cn("peer flex min-w-0 gap-2", TOAST_DISMISS_PADDING_CLASS)}>
           {leadingIcon ? (
             <div
               className="flex h-lh w-4 shrink-0 items-center justify-center"
@@ -412,6 +387,10 @@ function ToastBodyContent({
         <div
           className={cn(
             "flex min-w-0 flex-col gap-0.5 empty:hidden",
+            // bottega: Expandable details use the card's full inner width below the title.
+            toastData?.expandableDescriptionTrigger
+              ? "mt-1.5 peer-empty:pr-7"
+              : TOAST_DISMISS_PADDING_CLASS,
             errorBadge && TOAST_ERROR_TEXT_INDENT_CLASS,
           )}
         >
@@ -616,9 +595,11 @@ function Toasts({ position }: { position: ToastPosition }) {
       <Toast.Viewport
         aria-label={gt({ context: "screen reader name of the toast area" })`Notifications`}
         className={cn(
-          "fixed z-100 mx-auto flex w-[calc(100%-var(--toast-inset)*2)] max-w-95 [--toast-header-offset:var(--workspace-topbar-height)] [--toast-inset:--spacing(4)] sm:[--toast-inset:--spacing(6)]",
-          // bottega: Match the workspace card's desktop margin.
-          "md:data-[position=bottom-right]:[--toast-inset:--spacing(1)]",
+          "fixed z-100 mx-auto flex w-[calc(100%-var(--toast-inset)*2)] max-w-95 [--toast-header-offset:var(--workspace-topbar-height)]",
+          // bottega: Give bottom-right notifications more room from both window edges.
+          position === "bottom-right"
+            ? "[--toast-inset:--spacing(8)] sm:[--toast-inset:--spacing(12)] md:[--toast-inset:--spacing(2)]"
+            : "[--toast-inset:--spacing(4)] sm:[--toast-inset:--spacing(6)]",
           "data-[position*=top]:top-[calc(var(--toast-inset)+var(--toast-header-offset))]",
           "data-[position*=bottom]:bottom-(--toast-inset)",
           "data-[position*=left]:left-(--toast-inset)",

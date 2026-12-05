@@ -782,6 +782,11 @@ interface ProviderInstanceCardProps {
   readonly headerAction?: ReactNode | undefined;
   readonly setup?: ReactNode;
   readonly runtime?: ReactNode;
+  // bottega: A signed-in account row leads the settings, and Setup then follows Models.
+  readonly account?: ReactNode;
+  // bottega: The setup section is the sign-in itself, so it takes the account's place.
+  readonly setupIsAccount?: boolean;
+  readonly setupAfterModels?: boolean;
   readonly hiddenModels: ReadonlyArray<string>;
   readonly favoriteModels: ReadonlyArray<string>;
   readonly modelOrder: ReadonlyArray<string>;
@@ -856,6 +861,9 @@ export function ProviderInstanceCard({
   headerAction,
   setup,
   runtime,
+  account: accountProp,
+  setupIsAccount = false,
+  setupAfterModels = false,
   hiddenModels,
   favoriteModels,
   modelOrder,
@@ -1127,8 +1135,10 @@ export function ProviderInstanceCard({
       ) : null}
     </span>
   ) : null;
+  const account = setupIsAccount ? setup : accountProp;
   const editorStatusNode =
-    isAuthenticated && authEmail ? (
+    // bottega: With an account row above, the status does not repeat the email.
+    isAuthenticated && authEmail && !account ? (
       <>
         {needsAttention ? statusDotNode : null}
         <span className="min-w-0 max-w-full">
@@ -1301,11 +1311,7 @@ export function ProviderInstanceCard({
           <span className="min-w-0 flex-1">
             <span className="flex min-w-0 items-center gap-2">
               <span className="truncate text-sm font-medium text-foreground">{displayName}</span>
-              {versionLabel ? (
-                <code className="max-w-24 shrink-0 truncate text-xs text-muted-foreground">
-                  {versionLabel}
-                </code>
-              ) : null}
+              {/* bottega: The version sits in the detail header so the name is not cut short. */}
               {versionAdvisoryNode}
             </span>
             {/* bottega: The list switch conveys disabled state. */}
@@ -1486,11 +1492,50 @@ export function ProviderInstanceCard({
     />
   );
 
+  const setupBody = setupIsAccount ? null : setup;
+  const setupSection =
+    setupBody || environmentFields.length > 0 ? (
+      <SettingsSection title={gt`Setup`}>
+        {setupBody}
+        {environmentFields.length > 0 ? (
+          <div
+            inert={readOnly}
+            aria-disabled={readOnly || undefined}
+            // bottega: Separate stacked environment fields inside the bordered Setup card.
+            className={cn("divide-y divide-border/50", readOnly && "opacity-50 select-none")}
+          >
+            {environmentFields.map((field) => (
+              <ProviderEnvironmentFieldRow
+                key={field.name}
+                field={field}
+                variable={readProviderEnvironmentVariable(instance.environment, field.name)}
+                idPrefix={`provider-instance-${instanceId}`}
+                onCommit={updateEnvironmentField}
+                onSecretChange={updateEnvironmentFieldSecret}
+                onRemove={removeEnvironmentField}
+                managedReason={
+                  instanceLocks?.wholeEnvironment || instanceLocks?.environmentNames.has(field.name)
+                    ? instanceLocks.reason
+                    : undefined
+                }
+                secretSources={secretSources}
+                environmentId={environmentId}
+              />
+            ))}
+          </div>
+        ) : null}
+      </SettingsSection>
+    ) : null;
+
   return (
     <>
       <SettingsSection title={displayName} icon={titleIconNode} headerAction={editorHeaderAction}>
         {/* bottega: Keep Status, Display name, and Usage access in a horizontal two-column layout inside the split detail pane. */}
-        <SettingsRow compact title={gt`Status`} status={statusContent} control={statusControl} />
+        {/* bottega: The account row says the status when nothing else needs attention. */}
+        {account && !statusControl && !restartNotice && !needsAttention ? null : (
+          <SettingsRow compact title={gt`Status`} status={statusContent} control={statusControl} />
+        )}
+        {account}
         <SettingsRow
           compact
           title={gt`Display name`}
@@ -1538,39 +1583,7 @@ export function ProviderInstanceCard({
         ) : null}
       </SettingsSection>
 
-      {setup || environmentFields.length > 0 ? (
-        <SettingsSection title={gt`Setup`}>
-          {setup}
-          {environmentFields.length > 0 ? (
-            <div
-              inert={readOnly}
-              aria-disabled={readOnly || undefined}
-              // bottega: Separate stacked environment fields inside the bordered Setup card.
-              className={cn("divide-y divide-border/50", readOnly && "opacity-50 select-none")}
-            >
-              {environmentFields.map((field) => (
-                <ProviderEnvironmentFieldRow
-                  key={field.name}
-                  field={field}
-                  variable={readProviderEnvironmentVariable(instance.environment, field.name)}
-                  idPrefix={`provider-instance-${instanceId}`}
-                  onCommit={updateEnvironmentField}
-                  onSecretChange={updateEnvironmentFieldSecret}
-                  onRemove={removeEnvironmentField}
-                  managedReason={
-                    instanceLocks?.wholeEnvironment ||
-                    instanceLocks?.environmentNames.has(field.name)
-                      ? instanceLocks.reason
-                      : undefined
-                  }
-                  secretSources={secretSources}
-                  environmentId={environmentId}
-                />
-              ))}
-            </div>
-          ) : null}
-        </SettingsSection>
-      ) : null}
+      {setupAfterModels ? null : setupSection}
 
       {environmentId !== undefined && liveProvider?.driver === "acpRegistry" ? (
         <AcpSessionManagementSection
@@ -1610,6 +1623,8 @@ export function ProviderInstanceCard({
           </div>
         </SettingsSection>
       ) : null}
+
+      {setupAfterModels ? setupSection : null}
 
       {/* bottega: Keep runtime and environment controls together below Models. */}
       <AdvancedSettings targetIds={[runtimeId]} variant="heading" keepMounted>

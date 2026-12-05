@@ -1851,9 +1851,13 @@ describe("CodexAdapterV2 post-settle continuation", () => {
         withConfigReads(transcript),
         beforeEmitInbound === undefined ? {} : { beforeEmitInbound },
       );
+      // bottega: Capture the environment a real Codex process would inherit.
+      const processEnvironment = yield* Deferred.make<NodeJS.ProcessEnv>();
       const clientFactory: CodexAdapterV2.CodexAppServerClientFactoryShape = {
         open: (openInput) =>
           Layer.build(CodexReplay.layerReplayWithDriver(driver)).pipe(
+            // bottega: Observe the adapter's effective proxy routing at spawn.
+            Effect.tap(Deferred.succeed(processEnvironment, openInput.environment)),
             Effect.mapError(
               (cause) =>
                 new ProviderAdapter.ProviderAdapterOpenSessionError({
@@ -1971,6 +1975,8 @@ describe("CodexAdapterV2 post-settle continuation", () => {
         providerThread,
         threadId,
         serverConfig,
+        // bottega: Expose the spawn environment to the MCP registration test.
+        processEnvironment: Deferred.await(processEnvironment),
         events,
         continuationRequests,
         commandStopWatchers,
@@ -3299,7 +3305,8 @@ describe("CodexAdapterV2 post-settle continuation", () => {
         nativeTurnId: "unused",
         prompt: "unused",
       });
-      yield* makeCodexReplayHarness(
+      // bottega: Check how the native process reaches its two registered MCP servers.
+      const harness = yield* makeCodexReplayHarness(
         makeCodexReplayTranscript({
           scenario,
           entries: [
@@ -3335,6 +3342,8 @@ describe("CodexAdapterV2 post-settle continuation", () => {
             if (method === "thread/start") requests.push(params);
           }),
       );
+      // bottega: The local MCP listener must be reachable with a system proxy enabled.
+      assert.equal((yield* harness.processEnvironment).NO_PROXY, "127.0.0.1");
       assert.deepEqual(requests, [
         {
           cwd: "/workspace",

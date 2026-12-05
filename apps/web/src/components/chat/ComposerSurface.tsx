@@ -28,8 +28,8 @@ function Shell({
       data-context-row={contextRow || undefined}
       className={cn(
         "@container/composer-surface group/composer-surface relative isolate mx-auto w-full max-w-(--chat-content-max-width)",
-        // bottega: The desktop composer matches user bubbles across its glass, outline, and inner surfaces.
-        "[--chat-composer-radius:var(--radius-2xl)] sm:[--chat-composer-radius:var(--radius-lg)]",
+        // bottega: Match the checkout bar across the composer's glass, outline, and inner surfaces.
+        "[--chat-composer-radius:var(--radius-xl)]",
         COMPOSER_SURFACE_COLORS_CLASS_NAME,
         "dark:[--chat-composer-highlight:rgb(255_255_255/3%)] dark:[html[data-theme-id]:not([data-theme-id=t3-chat])_&]:[--chat-composer-highlight:color-mix(in_srgb,var(--app-theme-input)_12%,transparent)] dark:[html[data-theme-id=t3-chat]_&]:[--chat-composer-highlight:color-mix(in_srgb,#432d48_12%,transparent)]",
         "before:pointer-events-none before:absolute before:inset-0 before:z-0 before:rounded-(--chat-composer-radius) before:bg-(--chat-composer-glass-surface)/(--glass-opacity) before:backdrop-blur-(--glass-blur) before:backdrop-saturate-(--glass-saturation)",

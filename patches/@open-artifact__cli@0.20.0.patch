@@ -1352,10 +1352,10 @@ index 0000000000000000000000000000000000000000..370c5bbd6f13d5b5c35a40f8ccc55d65
 +}
 diff --git a/vendor/bottega-personal-shell.mjs b/vendor/bottega-personal-shell.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..45eb5d0f48deaf8ae65ad50e57059af880e8d25a
+index 0000000000000000000000000000000000000000..c00f1134befc6dcc417b2fb99b5e2cffbe753ed9
 --- /dev/null
 +++ b/vendor/bottega-personal-shell.mjs
-@@ -0,0 +1,778 @@
+@@ -0,0 +1,893 @@
 +/**
 + * [INPUT]: Open Artifact 0.20.0 Shell, Home, and editor documents and their pinned entry assets.
 + * [OUTPUT]: Personal mode, artifact refresh, feedback, managed Design controls, and held-back feature guards.
@@ -1412,7 +1412,8 @@ index 0000000000000000000000000000000000000000..45eb5d0f48deaf8ae65ad50e57059af8
 +  position: absolute;
 +  inset: 12px 12px 12px auto;
 +  z-index: 10;
-+  width: min(360px, calc(100% - 24px));
++  width: 360px;
++  max-width: calc(100% - 24px);
 +  overflow: hidden;
 +  border-radius: 14px;
 +}
@@ -1432,6 +1433,50 @@ index 0000000000000000000000000000000000000000..45eb5d0f48deaf8ae65ad50e57059af8
 +  @keyframes bottega-artifact-card-in {
 +    from { transform: translateX(calc(100% + 12px)); }
 +  }
++}`;
++// The Shell and editor each have their own document. Both use the host's button radius.
++const controlRadius = process.env.OPEN_ARTIFACT_BOTTEGA_CONTROL_RADIUS?.match(/^\d*\.?\d+(?:rem|px)$/)?.[0] ?? "var(--radius-lg)";
++function themeColor(name, fallback) {
++  const pair = process.env[`OPEN_ARTIFACT_BOTTEGA_${name}`];
++  return /^#[\da-f]{6},#[\da-f]{6}$/i.test(pair ?? "") ? `light-dark(${pair})` : `var(--open-artifact-${fallback})`;
++}
++const designSurfaceStyles = `
++:root { --radius-control: ${controlRadius}; }
++.shadow-chrome, .shadow-chrome-popup, .bg-surface.shadow-popup {
++  border-radius: var(--radius-control);
++}
++[data-focus-region="tools"], [data-bottega-ask] {
++  --bottega-focus: ${themeColor("FOCUS", "fg")};
++  --color-accent: ${themeColor("PRIMARY", "fg")};
++  --color-accent-fg: ${themeColor("PRIMARY_FG", "surface")};
++}
++[data-focus-region="tools"] {
++  --color-chrome-fg: ${themeColor("TOOLBAR_FG", "fg")};
++  --color-chrome-muted: ${themeColor("MUTED_ICON", "fg-muted")};
++  --color-chrome-hover: ${themeColor("TOOLBAR_HOVER", "hover")};
++  --color-chrome-focus: var(--bottega-focus);
++}
++[data-focus-region="tools"] button { background-color: transparent; }
++[data-focus-region="tools"] button:enabled:hover { background-color: var(--color-chrome-hover); }
++[data-focus-region="tools"] button:is([aria-pressed="true"], :enabled:active) {
++  background-color: var(--color-accent);
++  color: var(--color-accent-fg);
++  --color-chrome-focus: var(--color-accent-fg);
++}
++[data-bottega-ask] { --ask-input: ${themeColor("INPUT", "line-strong")}; }
++[data-bottega-ask] :is(button, textarea, select) { border-radius: var(--radius-control); }
++[data-bottega-ask] button { border: 1px solid transparent; }
++[data-bottega-ask] button:enabled { cursor: pointer; }
++[data-bottega-ask] button:disabled { opacity: 0.64; }
++[data-bottega-ask] button.bg-accent { border-color: var(--color-accent); }
++[data-bottega-ask] :is(textarea, select, button.border-line) { border-color: var(--ask-input); }
++[data-bottega-ask] :is(textarea, select):focus-visible {
++  border-color: var(--bottega-focus);
++  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--bottega-focus) 24%, transparent);
++}
++[data-bottega-ask] button:focus-visible {
++  outline: 2px solid var(--bottega-focus);
++  outline-offset: 1px;
 +}`;
 +const designPreviewToolbarStyles = `
 +[data-bottega-preview-toolbar] {
@@ -1471,7 +1516,7 @@ index 0000000000000000000000000000000000000000..45eb5d0f48deaf8ae65ad50e57059af8
 +  return html.replace("</head>", () => `${homeMarkup}</head>`);
 +}
 +
-+const shellMarkup = `<style data-bottega-personal>
++const shellMarkup = (type) => `<style data-bottega-personal>
 +button:has(> .lucide-share-2)[aria-label="Share"],
 +button:has(> .lucide-share-2)[aria-label="分享"] {
 +  visibility: hidden;
@@ -1491,16 +1536,24 @@ index 0000000000000000000000000000000000000000..45eb5d0f48deaf8ae65ad50e57059af8
 +  background: var(--open-artifact-hover);
 +}
 +[data-bottega-current-artifact] { background: var(--open-artifact-surface-2); }
++[data-bottega-design-toolbar] [data-bottega-artifact-title] {
++  background: transparent;
++  border-color: transparent;
++}
++[data-bottega-design-toolbar] button:enabled { cursor: pointer; }
++/* Keep the hidden export popover anchor out of the Design button row. */
++[data-bottega-design-toolbar] button:has(> .lucide-share-2) { position: absolute; }
 +${artifactCardStyles}
++${type === "design" ? designSurfaceStyles : ""}
 +</style>`;
 +
-+export function personalShell(html, dir, log) {
++export function personalShell(html, type, dir, log) {
 +  if (!bottegaManaged()) return html;
 +  const script = `<script>(${hideShellSharing.toString()})(
 +    '[role="menuitem"],[role="tab"],[role="dialog"] button,[role="dialog"] h3',
 +    ${JSON.stringify(shareLabels)}, ${JSON.stringify(titleLabels)}
 +  )</script>`;
-+  const styled = html.replace("</head>", () => `${shellMarkup}</head>`).replace("</body>", () => `${script}</body>`);
++  const styled = html.replace("</head>", () => `${shellMarkup(type)}</head>`).replace("</body>", () => `${script}</body>`);
 +  return replaceEntry(styled, shellEntryPattern, dir, shellBundle, log);
 +}
 +
@@ -1510,11 +1563,20 @@ index 0000000000000000000000000000000000000000..45eb5d0f48deaf8ae65ad50e57059af8
 +  kind: "shell",
 +  filename: "index-Czdbo5B2.js",
 +  digest: "0652c48651911da38875784c57ccb2c2e039792d73baf40c815cd6b76b0c13c1",
-+  change: "refresh artifacts, adapt the title menu and floating Ask card, and keep model/connector controls off",
++  change: "refresh artifacts, adapt the Design toolbar, title menu and floating Ask card, and keep model/connector controls off",
 +  replacements: [
 +    [
++      'p=Fk(),m=bf();return u.jsxs("header",{"aria-label":S("artifactOptions")',
++      'p=Fk(),m=bf(),bottegaDesign=$(state=>state.boot?.type==="design");return u.jsxs("header",{"data-bottega-design-toolbar":bottegaDesign?"":void 0,"aria-label":S("artifactOptions")',
++    ],
++    ['u.jsx(UB,{}),!a&&u.jsx(xT,{})', '!bottegaDesign&&u.jsx(UB,{}),!a&&u.jsx(xT,{})'],
++    [
++      'u.jsx(y8,{comments:e,command:Cn,disabled:!n,readOnly:!LC(d)}),p?u.jsx(k8,{}):null,m?u.jsx(PB,{cloud:m}):null,c||s?null:',
++      'u.jsx(bottegaDesign?BottegaDesignComments:y8,{comments:e,command:Cn,disabled:!n,readOnly:!LC(d)}),!bottegaDesign&&p?u.jsx(k8,{}):null,!bottegaDesign&&m?u.jsx(PB,{cloud:m}):null,!bottegaDesign&&(c||s)?null:',
++    ],
++    [
 +      'className:"flex w-[360px] max-w-full shrink-0 flex-col border-l border-line bg-surface max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-10 max-md:shadow-popup"',
-+      '"data-bottega-artifact-card":d.type,"data-bottega-toolbar-bottom":bottegaToolbarTop===false?"":void 0,hidden:bottegaHistoryOpen,className:"flex flex-col bg-surface shadow-popup"',
++      '"data-bottega-ask":"","data-bottega-artifact-card":d.type,"data-bottega-toolbar-bottom":bottegaToolbarTop===false?"":void 0,hidden:bottegaHistoryOpen,className:"flex flex-col bg-surface shadow-popup"',
 +    ],
 +    [
 +      'function L6(){const e=ba()',
@@ -1585,7 +1647,26 @@ index 0000000000000000000000000000000000000000..45eb5d0f48deaf8ae65ad50e57059af8
 +      'function yf(){return!1}function vH(){return!1}',
 +    ],
 +  ],
-+  extension: `function bottegaDrawsActions(allowed) {
++  extension: `function BottegaDesignComments({ comments, command, disabled }) {
++  if (!BC({ comments })) return null;
++  const open = !!comments.open;
++  return u.jsx(Rs, {
++    label: S(open ? "hideComments" : "showAllComments"),
++    size: "lg",
++    active: open,
++    disabled,
++    "aria-description": comments.unread ? S("hasUnreadComments") : void 0,
++    onClick: () => command({ cmd: "comments_list", open: !open }),
++    icon: u.jsxs("span", { className: "relative inline-flex", children: [
++      u.jsx(oy, { className: "size-4" }),
++      comments.unread || (!open && comments.count > 0) ? u.jsx("span", {
++        "aria-hidden": true, "data-comments-dot": "", "data-comments-unread": comments.unread ? "" : void 0,
++        className: "absolute -right-0.5 -top-px size-1.5 rounded-full bg-accent ring-[1.5px] ring-surface",
++      }) : null,
++    ] }),
++  });
++}
++function bottegaDrawsActions(allowed) {
 +  if (!allowed) return false;
 +  const { boot, barHidden } = $.getState();
 +  if (boot?.type !== "design") return true;
@@ -1679,6 +1760,32 @@ index 0000000000000000000000000000000000000000..45eb5d0f48deaf8ae65ad50e57059af8
 +  digest: "19531d8ad7b99cc2dc223056fecf61bc76d9d97d7d545d0582c4b51bd93de64f",
 +  change: "adapt Design panels and toolbars, float playback controls, restart previews, and hold back people mentions",
 +  replacements: [
++    // Comment cards and their menus live in a shadow root with its own stylesheet.
++    ['--cds-radius-card:calc(.75rem * var(--cds-rem-scale,1))', '--cds-radius-card:var(--radius-control)'],
++    ['rounded-[calc(var(--cds-radius)+var(--cds-menu-gutter,calc(0.25rem*var(--cds-rem-scale,1))))]', 'rounded-card'],
++    [
++      'className:"pointer-events-auto w-[min(560px,calc(100vw-32px))] rounded-xl bg-surface p-2 shadow-popup"',
++      '"data-bottega-ask":"",className:"pointer-events-auto w-[min(560px,calc(100vw-32px))] rounded-xl bg-surface p-2 shadow-popup"',
++    ],
++    [
++      '"data-properties-panel":!0,className:"relative flex h-full shrink-0 flex-col border-l border-chrome-sep bg-chrome text-chrome-fg"',
++      '"data-properties-panel":!0,"data-bottega-artifact-card":"design",className:"flex flex-col bg-surface text-chrome-fg shadow-popup"',
++    ],
++    ['vu=()=>Math.min(560,window.innerWidth-120)', 'vu=()=>Math.min(560,window.innerWidth-24)'],
++    ['Vk=336,Nu=285', 'Vk=360,Nu=285'],
++    ['inset-y-0 -left-1 z-20 w-2 cursor-col-resize', 'inset-y-0 left-0 z-20 w-2 cursor-col-resize'],
++    [
++      's.setListOpen(r),r&&t.store.getState().open',
++      'if(r)bottegaClosePropertiesPanel();s.setListOpen(r),r&&t.store.getState().open',
++    ],
++    [
++      't.toggle(s),s&&e.store.getState().setListOpen(!1)',
++      'if(s)bottegaClosePropertiesPanel();t.toggle(s),s&&e.store.getState().setListOpen(!1)',
++    ],
++    [
++      'setPanel(A,n=!0){e({panel:A,panelOpen:n})},togglePanel(){e({panelOpen:!t().panelOpen})}',
++      'setPanel:bottegaSetPropertiesPanel,togglePanel(){const view=t();view.setPanel(view.panel,!view.panelOpen)}',
++    ],
 +    [
 +      'className:"flex w-80 shrink-0 flex-col border-l border-line bg-surface","aria-label":"Version history"',
 +      '"data-bottega-artifact-card":"design",className:"flex flex-col bg-surface shadow-popup","aria-label":"Version history"',
@@ -1783,6 +1890,14 @@ index 0000000000000000000000000000000000000000..45eb5d0f48deaf8ae65ad50e57059af8
 +  extension: `${bottegaDesignSelection.toString()}
 +${bottegaDesignFilesChanged.toString()}
 +${bottegaFocusPreview.toString()}
++function bottegaSetPropertiesPanel(panel, open = true) {
++  if (open && rs.store.getState().open) RI.toggleHistoryPanel(false);
++  if (open && bn.store.getState().listOpen) RI.toggleCommentList(false);
++  W.setState({ panel, panelOpen: open });
++}
++function bottegaClosePropertiesPanel() {
++  if (W.getState().panelOpen) W.setState({ panelOpen: false });
++}
 +const bottegaPreviewLabels = /^zh\\b/i.test(navigator.language)
 +  ? { back: "返回画布", restart: "重新开始预览", controls: "播放控件" }
 +  : { back: "Back to canvas", restart: "Restart preview", controls: "Playback controls" };
@@ -2120,7 +2235,7 @@ index 0000000000000000000000000000000000000000..45eb5d0f48deaf8ae65ad50e57059af8
 +  if (!bottegaManaged()) return html;
 +  const rules = style[type];
 +  if (rules?.length) {
-+    const editorStyles = type === "design" ? artifactCardStyles + designPreviewToolbarStyles : "";
++    const editorStyles = type === "design" ? artifactCardStyles + designSurfaceStyles + designPreviewToolbarStyles : "";
 +    html = html.replace("</head>", () => `<style data-bottega-personal>${rules.join(",\n")} { display: none !important }${editorStyles}</style></head>`);
 +  }
 +  const bundle = editorBundles.get(type);
@@ -2135,7 +2250,7 @@ index 0000000000000000000000000000000000000000..45eb5d0f48deaf8ae65ad50e57059af8
 +  return asset?.name === name ? asset.body : null;
 +}
 diff --git a/vendor/open-artifact.mjs b/vendor/open-artifact.mjs
-index bca4ab91be94de106f632289f54b5ced15b73b19..bf06a90a69eccf7d61440349912088ce463e60eb 100755
+index bca4ab91be94de106f632289f54b5ced15b73b19..07ddaf607cf57e70defacb1da920f4e511fd782f 100755
 --- a/vendor/open-artifact.mjs
 +++ b/vendor/open-artifact.mjs
 @@ -1,4 +1,10 @@
@@ -3349,7 +3464,7 @@ index bca4ab91be94de106f632289f54b5ced15b73b19..bf06a90a69eccf7d61440349912088ce
          }
          const policy = restrictedStatic(this.typeOf(record)) ? `frame-src http://*.frame.localhost:${this.port}` : null;
 -        sendHtml(res, (template ?? FALLBACK_SHELL).replace(BOOT_PLACEHOLDER, () => scriptJson(boot)), policy);
-+        sendHtml(res, personalShell((template ?? FALLBACK_SHELL).replace(BOOT_PLACEHOLDER, () => scriptJson(boot)), this.shellDir, (line) => this.log(line)), policy);
++        sendHtml(res, personalShell((template ?? FALLBACK_SHELL).replace(BOOT_PLACEHOLDER, () => scriptJson(boot)), boot.type, this.shellDir, (line) => this.log(line)), policy);
        }
        // ---- library helpers ---------------------------------------------------------------------------------------------
        /** Opened in the Shell or from a list: when (the record's `updatedAt` stays). */
@@ -3509,7 +3624,7 @@ index bca4ab91be94de106f632289f54b5ced15b73b19..bf06a90a69eccf7d61440349912088ce
          ...port !== void 0 ? { port: Number(port) } : {},
          ...process.env.OPEN_ARTIFACT_WORKSPACE_FOLDERS_ONLY === "1" ? { workspaceFoldersOnly: true } : {}
 diff --git a/vendor/type-server/cli.mjs b/vendor/type-server/cli.mjs
-index 55ae81b24ceb404995905a374258e7585601a36e..dd0dd03bfd77b8953d4afbba70464cb4fe9852ca 100755
+index 55ae81b24ceb404995905a374258e7585601a36e..a7775e8fdd40e21f2c7695347ccbbd08b124bd41 100755
 --- a/vendor/type-server/cli.mjs
 +++ b/vendor/type-server/cli.mjs
 @@ -1,4 +1,10 @@
@@ -3914,7 +4029,7 @@ index 55ae81b24ceb404995905a374258e7585601a36e..dd0dd03bfd77b8953d4afbba70464cb4
          ...who2.role === "owner" && !hosting && { computer: shellComputer(process.platform, process.env) }
        };
 -      const html = template.replace("/*__OPEN_ARTIFACT_BOOT__*/null", () => JSON.stringify(boot).replace(/</g, "\\u003c"));
-+      const html = personalShell(template.replace("/*__OPEN_ARTIFACT_BOOT__*/null", () => JSON.stringify(boot).replace(/</g, "\\u003c")), resolve9(options.assetsDir, "shell"), log);
++      const html = personalShell(template.replace("/*__OPEN_ARTIFACT_BOOT__*/null", () => JSON.stringify(boot).replace(/</g, "\\u003c")), boot.type, resolve9(options.assetsDir, "shell"), log);
        return send(res, 200, who2.role === "owner" ? html : withShim(html), mimeOf("index.html"), {
          "cache-control": "private, no-store",
          vary: "Cookie",

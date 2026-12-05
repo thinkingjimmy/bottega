@@ -17,7 +17,7 @@ import {
 } from "@t3tools/client-runtime/state/thread-execution";
 import { childThreadInputsTitle } from "@t3tools/client-runtime/state/threads";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
-import { msg, T, Var } from "gt-react";
+import { msg, T } from "gt-react";
 import {
   CircleStopIcon,
   GitBranchIcon,
@@ -27,13 +27,14 @@ import {
   TriangleAlertIcon,
 } from "lucide-react";
 import { Fragment } from "react";
+import { BranchMismatchActions } from "~/bottega/composer/BranchMismatchActions";
+import { MiddleTruncate } from "~/components/ui/middle-truncate";
 import { m, type MessageResolver } from "~/i18n/messages";
 import { tickTextContent } from "~/lib/tickTextContent";
-import { Button, InlineButton } from "../ui/button";
+import { InlineButton } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import type { ComposerBannerStackItem } from "./ComposerBannerStack";
 import type { ThreadNowItem } from "./ThreadNow";
-import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 export function extensionStatusBannerItem(
   statuses: NonNullable<OrchestrationV2ProviderSession["extensionStatuses"]>,
@@ -194,53 +195,42 @@ export function runStopNowItem(input: {
 }
 
 /** The local checkout moved off the branch this thread last ran on. */
-export function branchMismatchBannerItem(
-  input: {
-    readonly mismatchKey: string;
-    readonly mismatch: { readonly threadBranch: string; readonly currentBranch: string };
-    readonly restoreDisabled: boolean;
-    readonly restoring: boolean;
-    readonly onRestore: () => void;
-    readonly onDismiss: () => void;
-  },
-  resolve: MessageResolver = m,
-): ComposerBannerStackItem {
+export function branchMismatchBannerItem(input: {
+  readonly mismatchKey: string;
+  readonly mismatch: { readonly threadBranch: string; readonly currentBranch: string };
+  readonly restoreDisabled: boolean;
+  readonly restoring: boolean;
+  readonly onRestore: () => void;
+  readonly onStay: () => void;
+}): ComposerBannerStackItem {
   const { mismatch } = input;
-  const branchTooltip = (
-    <SharedTooltipTrigger
-      render={
-        <code className="min-w-0 truncate font-medium text-foreground">
-          {mismatch.threadBranch}
-        </code>
-      }
-      label={
-        <>
-          <T>
-            This thread last ran on <Var>{mismatch.threadBranch}</Var>. Sending will continue on{" "}
-            <Var>{mismatch.currentBranch}</Var>.
-          </T>
-        </>
-      }
-    />
-  );
   return {
     id: `branch-mismatch:${input.mismatchKey}`,
     variant: "info",
-    icon: <GitBranchIcon />,
+    textOverflow: "ellipsis",
+    icon: null,
     title: (
-      <span className="flex min-w-0 items-baseline gap-1.5">
-        <T>
-          <span className="shrink-0 font-normal text-muted-foreground">Branch changed from</span>
-          <Var>{branchTooltip}</Var>
-        </T>
+      <span className="flex min-w-0 items-center gap-1.5">
+        <GitBranchIcon
+          aria-hidden
+          className="size-3.5 shrink-0 text-muted-foreground @max-[450px]:hidden"
+        />
+        <span className="max-w-1/2 shrink-0 truncate font-normal text-muted-foreground">
+          <T>Current branch</T>
+        </span>
+        <code dir="auto" className="inline-flex min-w-0 font-semibold text-foreground">
+          <MiddleTruncate value={mismatch.currentBranch} tail={6} />
+        </code>
       </span>
     ),
     actions: (
-      <Button size="xs" variant="ghost" disabled={input.restoreDisabled} onClick={input.onRestore}>
-        {input.restoring ? <T>Restoring...</T> : <T>Restore branch</T>}
-      </Button>
+      <BranchMismatchActions
+        previousBranch={mismatch.threadBranch}
+        restoreDisabled={input.restoreDisabled}
+        restoring={input.restoring}
+        onRestore={input.onRestore}
+        onStay={input.onStay}
+      />
     ),
-    dismissLabel: resolve(msg("Dismiss branch change notice")),
-    onDismiss: input.onDismiss,
   };
 }

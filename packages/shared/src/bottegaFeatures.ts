@@ -1,6 +1,6 @@
 /**
- * [INPUT]: The product scope: upstream features that Bottega does not offer.
- * [OUTPUT]: Client feature visibility and the composer creation entry policy.
+ * [INPUT]: Bottega's product scope, composer skills, and conversation items.
+ * [OUTPUT]: Client feature visibility for settings, the composer, and chat.
  * [POS]: Shared feature visibility for web, desktop, and mobile.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -9,6 +9,7 @@ import {
   openArtifactCreationKey,
   openArtifactTypeForComposerSkill,
   type BottegaComposerSkillId,
+  type OrchestrationV2TurnItem,
 } from "@t3tools/contracts";
 
 // Developer features (worktrees, diff, pull requests, issues, terminal, scheduled tasks, history
@@ -36,6 +37,8 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   "connect-sidebar-account",
   // The chat column keeps the Comfortable width; the width mechanism stays, the setting does not.
   "chat-width-setting",
+  "thread-details-reordering",
+  "same-model-context-recovery",
   // Inline HTML previews follow the chat column width.
   "html-preview-width-setting",
   // Sidebar thread row customization lives inside SidebarAppearanceSection instead of a separate Interface dialog row.
@@ -53,6 +56,21 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
 
 export function isHidden(feature: string): boolean {
   return BOTTEGA_HIDDEN_FEATURES.has(feature);
+}
+
+export function isHiddenContextRecovery(item: OrchestrationV2TurnItem): boolean {
+  if (item.type !== "handoff" || item.status !== "completed") return false;
+  const sources = item.fromModelSelections;
+  // Recovery reuses the provider thread. A fork can use the same model in a different thread.
+  return (
+    item.strategy === "full_thread_summary" &&
+    item.fromProviderThreadIds.length === 1 &&
+    item.fromProviderThreadIds[0] === item.toProviderThreadId &&
+    sources?.length === 1 &&
+    sources[0]!.instanceId === item.toProviderInstanceId &&
+    sources[0]!.model === item.toModel &&
+    isHidden("same-model-context-recovery")
+  );
 }
 
 export function isComposerSkillVisible(skillId: BottegaComposerSkillId): boolean {

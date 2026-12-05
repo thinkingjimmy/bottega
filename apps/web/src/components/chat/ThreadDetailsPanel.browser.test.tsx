@@ -382,7 +382,13 @@ it("shows a linked pull request in a folder that is not a git repository", async
   await using _screen = await render(<Panel fixture={fixture} />);
   await expect.element(page.getByRole("region", { name: "Workspace" })).toBeVisible();
   await expect.element(page.getByText("#27513")).toBeVisible();
-  await expect.element(page.getByRole("button", { name: "Initialize Git" })).toBeVisible();
+  const gitAction = page.getByRole("button", { name: "Initialize Git" });
+  await expect.element(gitAction).toBeVisible();
+  // bottega: Hovering an action must not expose a focusable reorder grip.
+  await gitAction.hover();
+  await expect
+    .element(page.getByRole("button", { name: "Move Git actions" }))
+    .not.toBeInTheDocument();
 });
 
 it("offers no Initialize Git before the server config says where No project lives", async () => {

@@ -12,12 +12,16 @@ import { restrictToFirstScrollableAncestor, restrictToVerticalAxis } from "@dnd-
 import { SortableContext, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
 import { useGT, useMessages } from "gt-react";
 import { GripVerticalIcon } from "lucide-react";
-import { memo, useRef, useState, type ReactNode } from "react";
+import { memo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { updateClientSettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
-import { ThreadDetailsSection } from "./ThreadDetailsSection";
+// bottega: Share the section layout with the fixed card.
+import {
+  ThreadDetailsBlockList,
+  type ThreadDetailsBlockListProps,
+} from "~/bottega/composer/ThreadDetailsBlockList";
 import { THREAD_DETAILS_PANEL_LOCKED_ROW_CLASS } from "./threadDetailsPanelStyles";
 import {
   moveThreadDetailsBlock,
@@ -40,11 +44,7 @@ function sameIdsAsBefore(ids: string[]) {
 }
 
 /** Renders the card's blocks in the saved order; each one drags by the grip in its left gutter. */
-export function ThreadDetailsBlocks(props: {
-  readonly order: ReadonlyArray<ThreadDetailsBlockId>;
-  readonly blocks: Readonly<Record<ThreadDetailsBlockId, ReactNode>>;
-  readonly density: "full" | "compact" | "essential";
-}) {
+export function ThreadDetailsBlocks(props: ThreadDetailsBlockListProps) {
   const gt = useGT();
   const m = useMessages();
   const sensors = useSensors(
@@ -54,16 +54,6 @@ export function ThreadDetailsBlocks(props: {
   const listRef = useRef<HTMLDivElement>(null);
   const [hiddenWhileDragging, setHiddenWhileDragging] = useState<ReadonlySet<string>>(new Set());
   const [dragged, setDragged] = useState<Block | null>(null);
-  const shown = props.order
-    .filter((id) => props.blocks[id] !== null)
-    .map((id) => THREAD_DETAILS_BLOCKS.find((block) => block.id === id)!);
-  // Neighbors of one group share a section, as the card laid them out before blocks could move.
-  const runs: Block[][] = [];
-  for (const block of shown) {
-    const last = runs.at(-1);
-    if (last && block.group !== null && last[0]!.group === block.group) last.push(block);
-    else runs.push([block]);
-  }
   // A block that renders nothing is hidden by CSS. Left in the list, its zero-size box throws
   // its neighbors' drag offsets off the card, so a drag skips it. Content can come and go mid-drag.
   const syncHiddenBlocks = () => {
@@ -89,9 +79,8 @@ export function ThreadDetailsBlocks(props: {
       ),
     });
   };
-  const groupTitles = { workspace: gt`Workspace`, versionControl: gt`Version Control` };
   const sortableIds = sameIdsAsBefore(
-    shown.map((block) => block.id).filter((id) => !hiddenWhileDragging.has(id)),
+    props.order.filter((id) => props.blocks[id] !== null && !hiddenWhileDragging.has(id)),
   );
   const blockName = (id: string | number) => {
     const block = THREAD_DETAILS_BLOCKS.find((candidate) => candidate.id === id);
@@ -141,57 +130,18 @@ export function ThreadDetailsBlocks(props: {
         // shifting blocks across sections cannot show. A line marks where the block lands.
         strategy={() => null}
       >
-        <div ref={listRef} className="contents">
-          {runs.map((run, index) => {
-            const group = run[0]!.group;
-            const rows = run.map((block) => (
-              // Plain DOM around the block: a wrapper component would re-render with every card render,
-              // since the block's content is a new element each time. Only the grip uses the drag state.
-              <div
-                key={block.id}
-                data-thread-details-block-id={block.id}
-                className="group/block relative has-[>div:last-child:empty]:hidden has-[>button[data-dragging]]:opacity-40"
-              >
-                <BlockGrip
-                  block={block}
-                  inset={group === null ? "section" : "row"}
-                  disabled={hiddenWhileDragging.has(block.id)}
-                />
-                <div data-thread-details-block>{props.blocks[block.id]}</div>
-              </div>
-            ));
-            return (
-              <div
-                // Stable while blocks move within a run, so the section keeps its children's state.
-                key={
-                  group === null
-                    ? run[0]!.id
-                    : `${group}-${runs.slice(0, index).filter((other) => other[0]!.group === group).length}`
-                }
-                data-thread-details-unit
-                // A unit hides when its blocks render nothing; a divider follows only a unit that shows.
-                className={cn(
-                  "not-has-[[data-thread-details-block]:not(:empty)]:hidden",
-                  (group !== "versionControl" || props.density === "full") &&
-                    "border-border/65 [[data-thread-details-unit]:has([data-thread-details-block]:not(:empty))~&]:border-t",
-                )}
-              >
-                {group === null ? (
-                  rows
-                ) : (
-                  <ThreadDetailsSection
-                    headingId={`thread-details-${run[0]!.id}-group-heading`}
-                    title={groupTitles[group]}
-                    showHeading={false}
-                    separated={false}
-                  >
-                    <div className="flex flex-col">{rows}</div>
-                  </ThreadDetailsSection>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        {/* bottega: Only this version supplies drag handles to the shared layout. */}
+        <ThreadDetailsBlockList
+          {...props}
+          listRef={listRef}
+          renderGrip={(block) => (
+            <BlockGrip
+              block={block}
+              inset={block.group === null ? "section" : "row"}
+              disabled={hiddenWhileDragging.has(block.id)}
+            />
+          )}
+        />
       </SortableContext>
       {/* The popover positions with a transform, which would offset a fixed overlay inside it. */}
       {createPortal(

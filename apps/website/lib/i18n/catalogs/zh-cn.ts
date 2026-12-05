@@ -302,7 +302,7 @@ export const zhCN = {
     title: "你的工作属于你自己。",
     introduction:
       "Bottega 不收集你的使用数据。发送这类数据的代码不在产品里，所以没有需要关闭的开关。",
-    updated: "最后更新：2026-11-26",
+    updated: "最后更新：2026-12-04",
     sections: [
       {
         title: "我们不收集什么",
@@ -337,7 +337,7 @@ export const zhCN = {
       {
         title: "Bottega Connect",
         paragraphs: [
-          "Bottega Connect 是可选功能，让手机可以连接你的电脑。登录后，登录服务和 Bottega 中继会保存你的账号、电脑和设备的名称，以及通知用的令牌。",
+          "Bottega Connect 是可选功能，让手机可以连接你的电脑。登录后，登录服务和 Bottega 中继会保存你的账号、电脑和设备的名称，以及通知用的令牌。在桌面端登录时，应用还会确认静态回跳页 www.getbottega.app/auth/desktop/ 可访问（不发送任何账号信息），让浏览器停在登录确认页并在本地把登录结果交回桌面端。",
           "手机和电脑之间的流量通过隧道直达你的电脑，中继程序不在这条通路上。中继只记录服务是否健康，例如错误率和耗时，不记录是谁在使用。",
         ],
         items: [

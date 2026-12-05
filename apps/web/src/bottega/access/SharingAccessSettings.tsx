@@ -15,7 +15,14 @@ import { useSettingsBackAction } from "~/bottega/sidebar/SettingsBackAction";
 import { connectDeviceName } from "~/components/settings/ConnectionsSettings.logic";
 import { SettingsPageContainer } from "~/components/settings/settingsLayout";
 import { toastManager } from "~/components/ui/toast";
-import { useEnvironment, useEnvironments, usePrimaryEnvironmentId } from "~/state/environments";
+import {
+  useEnvironment,
+  useEnvironments,
+  usePrimaryEnvironmentId,
+  useRetainedRelayEnvironments,
+} from "~/state/environments";
+import { relayEnvironmentDiscovery } from "~/state/relay";
+import { useAtomCommand } from "~/state/use-atom-command";
 import { SharingAccountProvider, useSharingAccount } from "./AccessAccount";
 import { AccessManagement, AccountSection } from "./AccessManagement";
 import { AccessOnboarding } from "./AccessOnboarding";
@@ -27,7 +34,12 @@ import {
   resolveGuideSelection,
   saveGuideDraft,
 } from "./accessState";
-import { controlledComputers, findNewIncomingDevice } from "./SharingAccessSettings.logic";
+import {
+  availableAccountComputers,
+  controlledComputers,
+  findNewIncomingDevice,
+  hasSharingSetup,
+} from "./SharingAccessSettings.logic";
 import { useSharingAccess } from "./useSharingAccess";
 
 export function SharingAccessSettings() {
@@ -142,7 +154,18 @@ function SharingAccessPage({
   const local = useEnvironment(localId);
   const account = useSharingAccount();
   const { environments, isReady } = useEnvironments();
+  const relayEnvironments = useRetainedRelayEnvironments();
+  const refreshRelayEnvironments = useAtomCommand(relayEnvironmentDiscovery.refresh);
   const outbound = controlledComputers(environments, account.signedIn);
+  const accountComputers =
+    !remote && account.signedIn
+      ? availableAccountComputers([...relayEnvironments.values()], localId, outbound)
+      : [];
+  const refreshAccountComputers = useEffectEvent(refreshRelayEnvironments);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Populate other computers on the signed-in account when Sharing & access opens.
+  useEffect(() => {
+    if (!remote && account.signedIn) void refreshAccountComputers();
+  }, [remote, account.signedIn]);
   const [draft, setDraft] = useState(
     () =>
       (hasPendingSharingAuth(environmentId) ? readGuideDraft(environmentId) : null) ?? {
@@ -157,8 +180,14 @@ function SharingAccessPage({
   }, [environmentId]);
   const { adding, goal, route } = draft;
   const beforeDevices = useRef<Set<string> | null>(null);
-  const hasConnections = host.devices.length > 0 || (!remote && outbound.length > 0);
-  const showGuide = adding || (!remote && !hasConnections);
+  const hasSetup = hasSharingSetup({
+    incomingCount: host.devices.length,
+    outboundCount: outbound.length,
+    remote,
+    hostAccountJoined: host.account.id !== null,
+    accountComputerCount: accountComputers.length,
+  });
+  const showGuide = adding || (!remote && !hasSetup);
   const hosted = host.environmentId === null;
 
   function updateDraft(next: {
@@ -167,7 +196,7 @@ function SharingAccessPage({
     readonly route: AccessMethod;
   }) {
     setDraft(next);
-    saveGuideDraft(environmentId, next.adding || !hasConnections ? next : null);
+    saveGuideDraft(environmentId, next.adding || !hasSetup ? next : null);
   }
 
   function finish(name: string) {
@@ -189,7 +218,7 @@ function SharingAccessPage({
       route: host.account.active || account.signedIn || !host.wifiEnabled ? "connect" : "wifi",
     });
   }
-  const canCloseAdding = adding && (remote || hasConnections);
+  const canCloseAdding = adding && (remote || hasSetup);
   useSettingsBackAction(canCloseAdding ? closeAdding : null);
 
   const { activeGoal, activeMethod } = resolveGuideSelection({
@@ -299,7 +328,7 @@ function SharingAccessPage({
             remote={remote}
             goal={goal}
             route={route}
-            showSignOut={!remote && !hasConnections && !host.account.id}
+            showSignOut={!remote && !hasSetup && !host.account.id}
             onGoal={(nextGoal) => updateDraft({ ...draft, goal: nextGoal })}
             onRoute={(nextRoute) => updateDraft({ ...draft, route: nextRoute })}
             onConnecting={() => {
@@ -312,6 +341,7 @@ function SharingAccessPage({
         <AccessManagement
           host={host}
           outbound={outbound}
+          accountComputers={accountComputers}
           remote={remote}
           onAdd={startAdding}
           onManage={openSharing}

@@ -450,7 +450,8 @@ export function resolveTimelineMinimapHasPersistentGutter(sideGutter: number): b
   return sideGutter >= TIMELINE_MINIMAP_PERSISTENT_GUTTER;
 }
 
-const TIMELINE_MINIMAP_HIT_STRIP_LEFT = 32;
+// bottega: Position the message markers and their click targets 16 px from the chat edge.
+const TIMELINE_MINIMAP_HIT_STRIP_LEFT = 16;
 const TIMELINE_MINIMAP_HIT_STRIP_MAX_WIDTH = 40;
 const TIMELINE_MINIMAP_NAVIGATION_REACH = 14;
 

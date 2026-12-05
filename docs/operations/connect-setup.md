@@ -78,6 +78,7 @@ Enable Clerk's Native API and add the desktop redirects to its SSO redirect allo
 ```text
 bottega-dev://app/
 bottega://app/
+https://www.getbottega.app/auth/desktop/
 ```
 
 Add the corresponding origin to the Clerk instance's Backend API `allowed_origins` array.

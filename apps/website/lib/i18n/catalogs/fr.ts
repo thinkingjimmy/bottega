@@ -309,7 +309,7 @@ export const fr = {
     title: "Votre travail reste le vôtre.",
     introduction:
       "Bottega ne collecte aucune donnée sur votre utilisation. Le code qui enverrait ces données n’existe pas dans le produit : il n’y a donc rien à désactiver.",
-    updated: "Dernière mise à jour : 2026-11-26",
+    updated: "Dernière mise à jour : 2026-12-04",
     sections: [
       {
         title: "Ce que nous ne collectons pas",
@@ -350,7 +350,7 @@ export const fr = {
       {
         title: "Bottega Connect",
         paragraphs: [
-          "Bottega Connect est facultatif. Il permet à votre téléphone d’atteindre votre ordinateur. Quand vous vous connectez, le service de connexion et le relais Bottega conservent votre compte, les noms de vos ordinateurs et appareils, et les jetons de notification.",
+          "Bottega Connect est facultatif. Il permet à votre téléphone d’atteindre votre ordinateur. Quand vous vous connectez, le service de connexion et le relais Bottega conservent votre compte, les noms de vos ordinateurs et appareils, et les jetons de notification. Sur ordinateur, l’application vérifie aussi que la page de retour statique www.getbottega.app/auth/desktop/ est joignable (sans envoyer de données de compte) afin que votre navigateur affiche une page de confirmation et renvoie la connexion localement.",
           "Le trafic entre votre téléphone et votre ordinateur passe par un tunnel jusqu’à votre ordinateur. Le programme du relais n’est pas sur ce chemin. Le relais enregistre l’état du service, comme les taux d’erreur et les durées. Il n’enregistre pas qui l’utilise.",
         ],
         items: [

@@ -6179,7 +6179,6 @@
   "7f312331e19e4fea": "Live transcription stopped responding.",
   "7f4410b72f4ab572": ["Beta: ", ["feature"]],
   "7f4aa5f6eee7e85e": "Save and enable",
-  "7f55084639ff370e": ["Allow Bottega to read ", ["agent"], "'s limits on this device."],
   "7f6dda27bd0ba283": [["message"], " Choose another model."],
   "7f700cec3baf64a3": [["via"], " may need an update before it can read linked threads."],
   "7f749da297b2a09d": "Fork this thread",
@@ -7282,6 +7281,7 @@
     ", so activity updates won't appear yet. They'll start once registration succeeds."
   ],
   "91f00ce131649230": "Skip requests older than (minutes)",
+  "91f07fad3442d6d2": ["Usage · ", ["plan"]],
   "91f39260b17d267c": "License notice",
   "91fd96002f12aebc": "Plan updated",
   "9206d477561d1383": "Pairing code is invalid or has expired. Create a new pairing link on your computer.",
@@ -8968,6 +8968,7 @@
     ["verificationCode"],
     "."
   ],
+  "b160873f7d86e789": [["label"], " · ", ["left"], "% left"],
   "b1757125d041023c": [
     "After you stop, ",
     ["environment"],
@@ -9367,6 +9368,7 @@
   "b96257e741d2d341": "Thread title cannot be empty.",
   "b9657c6a1e89dd46": ["Update Bottega on ", ["host"], " manually; it cannot update itself."],
   "b96cead693434224": "This provider does not support merging here.",
+  "b971c34c2a6001c1": "Speed",
   "b9743b02c1cb496d": "The image could not be rendered.",
   "b97458947ebf9019": "clone into host folders",
   "b985e97baaf49843": "Sign in with the same Bottega account as your computer, or scan a Wi-Fi QR code.",
@@ -10454,7 +10456,6 @@
   "cfe3ec51e6372cf5": "Thread titles",
   "cfe4a7be59986805": ["Stop ", ["position"], ": ", ["title"]],
   "d0014927278c92ef": "Source",
-  "d003467135c33dde": "Allow…",
   "d01cbbcbbb3545c6": "Move up",
   "d01f134c637412ad": "Projects appear here when a computer is connected.",
   "d0318fa3dbd215cf": [
@@ -11727,6 +11728,7 @@
   "e5d6452f7cc33d19": "Save image",
   "e5d7d7bfda837f88": "Reconnect environment",
   "e5dd1bc7e06d05c5": "Could not send microphone audio.",
+  "e5e8ba5c8b18773d": ["Resets in ", ["duration"]],
   "e5ed88ce92d09cc2": [
     ["organization"],
     " manages Bottega updates. Only stable releases can be installed."

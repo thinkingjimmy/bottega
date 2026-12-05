@@ -1,5 +1,5 @@
 /**
- * [INPUT]: The styled composer picker, supported modes, and browser keyboard and pointer input.
+ * [INPUT]: The styled composer picker, supported modes, browser input, and a controlled dismissal timer.
  * [OUTPUT]: Browser checks for permission selection, managed limits, shortcuts, and focus return.
  * [POS]: Interaction coverage for the composer permission picker.
  * [PROTOCOL]: Update this header when making changes.
@@ -11,7 +11,8 @@ import { type ReactNode, useState } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
-import { render } from "../../../test/render";
+// bottega: Control when the permission menu commits the pending selection.
+import { act, fakeTimers, render } from "../../../test/render";
 import { ComposerHandleContext, type ComposerHandleRef } from "../../composerHandleContext";
 import { ComposerContextPermissions } from "../ComposerContextPermissions";
 import { CompactComposerControlsMenu } from "./CompactComposerControlsMenu";
@@ -189,4 +190,49 @@ it("opens permissions directly from the context strip and applies a supported mo
     .toHaveAttribute("aria-checked", "true");
   await userEvent.keyboard("{Escape}");
   await expect.element(trigger).toHaveFocus();
+});
+
+it("keeps hover preview stable when radio-item blur fires inside the track and omits the Permissions eyebrow", async () => {
+  await using screen = await render(<OverflowMenu initialMode="auto" />, { router: false }); // no routes involved
+  await userEvent.click(screen.getByRole("button", { name: "More composer controls" }));
+  const details = page.getByRole("group", { name: "Permissions" });
+  await expect.element(details).toBeVisible();
+  expect(
+    document.querySelector("[data-composer-permissions]")?.textContent?.includes("Permissions"),
+  ).toBe(false);
+
+  const editStop = page.getByRole("menuitemradio", { name: "Auto-accept edits" });
+  await userEvent.hover(editStop);
+  await vi.waitFor(() =>
+    expect(document.querySelector('[data-slot="permission-details"]')?.textContent).toContain(
+      "Auto-accept edits",
+    ),
+  );
+
+  // Simulates Base UI blurring the 32px radio item while the pointer stays inside the track.
+  const editEl = editStop.element() as HTMLElement;
+  editEl.focus();
+  editEl.blur();
+  expect(document.querySelector('[data-slot="permission-details"]')?.textContent).toContain(
+    "Auto-accept edits",
+  );
+});
+
+it("lets a picked stop settle before closing and can be redirected by another click", async () => {
+  await using screen = await render(<OverflowMenu initialMode="auto" />, { router: false }); // no routes involved
+  const trigger = screen.getByRole("button", { name: "More composer controls" });
+  await userEvent.click(trigger);
+  const editStop = page.getByRole("menuitemradio", { name: "Auto-accept edits" });
+  const supervisedStop = page.getByRole("menuitemradio", { name: "Supervised" });
+
+  // bottega: The second click must reach the menu during the first selection's settling period.
+  using _timers = fakeTimers();
+  await userEvent.click(editStop);
+  expect(editStop.element()).toHaveAttribute("aria-checked", "true");
+  expect(trigger.element()).toHaveAttribute("aria-expanded", "true");
+
+  await userEvent.click(supervisedStop);
+  await act(() => vi.runOnlyPendingTimers());
+  expect(screen.getByRole("status").element()).toHaveTextContent("approval-required");
+  expect(trigger.element()).toHaveAttribute("aria-expanded", "false");
 });

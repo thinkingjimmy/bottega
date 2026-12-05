@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Usage summaries, subscription limits, and the Settings layout.
- * [OUTPUT]: Settings → Usage with report filters, model details, and inline model prices.
+ * [OUTPUT]: Settings → Usage with report filters, usage access, model details, and inline model prices.
  * [POS]: Usage page for the shared web and desktop renderer.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -17,7 +17,14 @@ import {
 } from "@t3tools/contracts";
 import { CircleAlertIcon, ChevronDownIcon, InfoIcon } from "lucide-react";
 import { T, useGT, useLocale, useMessages, Var, plural, part } from "gt-react";
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Cause from "effect/Cause";
@@ -64,11 +71,21 @@ import { Button, InlineButton } from "../ui/button";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { Menu, MenuCheckboxItem, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
-import { Skeleton } from "../ui/skeleton";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { SettingsPageContainer, SettingsSearchTarget } from "../settings/settingsLayout";
-import { UsageAccessQuestion, type UsageAccessPrompt } from "./UsageAccessDialog";
+import type { UsageAccessPrompt } from "./UsageAccessDialog";
+// bottega: Bottega's skeleton, first-run access card and new-agent rows.
+import { UsageAccessFirstRun } from "~/bottega/usage/UsageAccessFirstRun";
+import { usageAccessAsk } from "~/bottega/usage/usageAccessState";
+import {
+  USAGE_CHART_LAYOUT,
+  USAGE_OVERVIEW_LAYOUT,
+  USAGE_SUMMARY_LAYOUT,
+  USAGE_TOTALS_LAYOUT,
+} from "~/bottega/usage/usageLayout";
+import { UsagePendingAgents } from "~/bottega/usage/UsagePendingAgents";
+import { UsageSkeleton } from "~/bottega/usage/UsageSkeleton";
 import { UsageLimitsSection } from "./UsageLimits";
 import { UsagePriceOverrides, type UsagePriceEditor } from "./UsagePriceOverrides";
 import { UsageProviderChart } from "./UsageProviderChart";
@@ -109,15 +126,6 @@ function isUsageWindowDays(value: number): value is UsagePagePreferences["window
 }
 
 const providerLabel = (provider: UsageProviderKind) => PROVIDER_PRESENTATION[provider].label;
-
-// bottega: Let long totals widen the summary while reserving room for the chart.
-const USAGE_OVERVIEW_LAYOUT =
-  "grid min-w-0 gap-6 rounded-xl border border-border/60 bg-card/40 p-4 @2xl/usage:grid-cols-[fit-content(45%)_minmax(0,1fr)]";
-const USAGE_SUMMARY_LAYOUT = "flex min-w-0 flex-col gap-5 @2xl/usage:min-w-56";
-// bottega: Align the chart with the bottom of a taller provider summary in the two-column layout.
-const USAGE_CHART_LAYOUT = "flex min-w-0 flex-col gap-3 @2xl/usage:self-end";
-const USAGE_TOTALS_LAYOUT =
-  "grid grid-cols-2 overflow-hidden rounded-xl border border-border/60 bg-card/40 @3xl/usage:grid-cols-5 @3xl/usage:[&>*+*]:border-s @3xl/usage:[&>*+*]:border-border/60";
 
 function usageLoading(
   showingKept: boolean,
@@ -248,6 +256,16 @@ export function UsagePage() {
     })),
   );
 
+  // bottega: Limits can show independent quotas while the selected providers await consent.
+  const accessAsk = usageAccessAsk(selectedEnvironments);
+  const awaitingFirstAccess = !showingLimits && accessAsk === "first-run";
+  const pendingAgents = accessAsk ? (
+    <UsagePendingAgents
+      prompts={accessPrompts}
+      refreshing={isRefreshing || selectedEnvironments.some((environment) => environment.isPending)}
+    />
+  ) : null;
+
   const canReadDiagnostics = selectedEnvironments.some(
     (environment) => environment.canReadDiagnostics,
   );
@@ -306,7 +324,8 @@ export function UsagePage() {
     event.preventDefault();
     event.stopPropagation();
     if (metricOption) selectMetric(metricOption.value);
-    if (periodOption && !showingLimits) selectWindow(periodOption.days);
+    // bottega: The period waits for the first access answer, like its toggle.
+    if (periodOption && !showingLimits && !awaitingFirstAccess) selectWindow(periodOption.days);
   });
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window capture keydown listener for usage metric and period shortcuts
@@ -411,6 +430,8 @@ export function UsagePage() {
             <ToggleGroup
               aria-label={gt`Usage period`}
               variant="segmented"
+              // bottega: Nothing to scope until an agent is allowed.
+              disabled={awaitingFirstAccess}
               value={[String(windowDays)]}
               onValueChange={(next) => {
                 const value = next[0];
@@ -444,6 +465,8 @@ export function UsagePage() {
           {showingLimits ? null : (
             <Select
               value={String(windowDays)}
+              // bottega: Nothing to scope until an agent is allowed.
+              disabled={awaitingFirstAccess}
               onValueChange={(value) => selectWindow(Number(value))}
             >
               <SelectTrigger
@@ -494,7 +517,10 @@ export function UsagePage() {
           onClick={refreshWindow}
           aria-label={showingLimits ? gt`Refresh limits` : gt`Refresh usage`}
           aria-busy={isRefreshing}
-          disabled={isRefreshing || (!showingLimits && !canReadDiagnostics)}
+          // bottega: Nothing to refresh until an agent is allowed.
+          disabled={
+            isRefreshing || (!showingLimits && (!canReadDiagnostics || awaitingFirstAccess))
+          }
           size="icon-sm"
           variant="ghost"
         >
@@ -508,11 +534,18 @@ export function UsagePage() {
     <SettingsPageContainer width="expanded" className="gap-6">
       {/* bottega: The report shares the same content edge as the page heading. */}
       <div className="@container/usage flex min-w-0 flex-col gap-6">
-        {/* bottega: While agents wait for usage access, the filters sit inside the question card. */}
-        {accessPrompts.length > 0 ? null : toolbar}
-        {accessPrompts.length > 0 ? (
-          <UsageAccessQuestion prompts={accessPrompts} toolbar={toolbar} />
-        ) : selectedEnvironments.length === 0 ? (
+        {/* bottega: Before any agent is allowed, the toolbar and the question share one card. */}
+        {awaitingFirstAccess ? (
+          <UsageAccessFirstRun
+            toolbar={toolbar}
+            prompts={accessPrompts}
+            metric={metric === "tokens" ? "tokens" : "cost"}
+            hourly={isPast24Hours}
+          />
+        ) : (
+          toolbar
+        )}
+        {awaitingFirstAccess ? null : selectedEnvironments.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             {environments.length === 0
               ? showingLimits
@@ -523,13 +556,17 @@ export function UsagePage() {
                 : gt`Select an environment to see usage.`}
           </p>
         ) : showingLimits ? (
-          <UsageLimitsSection
-            selectedEnvironmentIds={selectedEnvironmentIds}
-            hiddenProviders={hiddenProviders}
-            now={limitsNow}
-          />
+          // bottega: Keep consent and available limits together in the selected view.
+          <>
+            {pendingAgents}
+            <UsageLimitsSection
+              selectedEnvironmentIds={selectedEnvironmentIds}
+              hiddenProviders={hiddenProviders}
+              now={limitsNow}
+            />
+          </>
         ) : shown === null ? (
-          <UsageSkeleton />
+          <UsageSkeleton metric={metric === "tokens" ? "tokens" : "cost"} hourly={isPast24Hours} />
         ) : !canReadDiagnostics ? (
           <div className="space-y-2 py-12 text-center text-sm text-muted-foreground">
             {selectedEnvironments.map((environment) => (
@@ -555,6 +592,8 @@ export function UsagePage() {
             refreshingUsage={refreshingUsage}
             showChatGptSharing={showChatGptSharing}
             onSelectModel={selectUsageModel}
+            // bottega: Agents added after access was first allowed are asked for under the counted ones.
+            pendingAgents={pendingAgents}
           />
         )}
         <UsagePriceOverrides ref={priceEditor} usage={environments} />
@@ -593,6 +632,7 @@ function UsageOverview({
   refreshingUsage,
   showChatGptSharing,
   onSelectModel,
+  pendingAgents,
 }: {
   readonly merged: MergedUsage;
   readonly shownWindow: UsageSummaryInput;
@@ -607,6 +647,8 @@ function UsageOverview({
   readonly refreshingUsage: boolean;
   readonly showChatGptSharing: boolean;
   readonly onSelectModel: (key: string) => void;
+  // bottega: Rows for agents not counted yet, after the counted providers.
+  readonly pendingAgents: ReactNode;
 }) {
   const gt = useGT();
   const locale = useLocale();
@@ -749,6 +791,7 @@ function UsageOverview({
               </div>
             );
           })}
+          {pendingAgents}
         </div>
 
         <div className={USAGE_CHART_LAYOUT}>
@@ -1317,87 +1360,5 @@ function UsageProviderFilter({
         ))}
       </MenuPopup>
     </Menu>
-  );
-}
-
-function UsageSkeleton() {
-  const gt = useGT();
-  return (
-    <>
-      <section className={USAGE_OVERVIEW_LAYOUT}>
-        <div className={USAGE_SUMMARY_LAYOUT}>
-          <div className="flex flex-col gap-1">
-            <Skeleton className="h-10 w-36" />
-            <Skeleton className="h-4 w-32" />
-          </div>
-          {PROVIDER_ORDER.map((provider) => (
-            <div key={provider} className="flex flex-col gap-1">
-              <div className="flex min-h-5 items-center justify-between gap-4">
-                <span className="flex items-center gap-2">
-                  <Skeleton shape="pill" className="size-4 shrink-0" />
-                  <Skeleton className="h-3.5 w-20" />
-                </span>
-                <Skeleton className="h-3.5 w-14" />
-              </div>
-              <Skeleton className="h-4 w-36" />
-            </div>
-          ))}
-        </div>
-
-        <div className={USAGE_CHART_LAYOUT}>
-          <Skeleton className="h-5 w-24" />
-          <div className="flex flex-col gap-1">
-            <Skeleton className="ml-16 h-56" />
-            <Skeleton className="ml-16 h-4" />
-          </div>
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-2">
-        <h2 className="text-sm font-medium text-foreground">
-          <T>Totals</T>
-        </h2>
-        <MetricSkeletons
-          labels={[
-            gt`Processed tokens`,
-            gt`Cached input`,
-            gt`Uncached input`,
-            gt({ context: "output tokens" })`Output`,
-            gt`Cache savings`,
-          ]}
-        />
-      </section>
-
-      <section className="grid gap-x-12 gap-y-8 lg:grid-cols-2">
-        <div className="flex flex-col gap-2.5">
-          <Skeleton className="h-5 w-28" />
-          <Skeleton className="h-2" />
-          <Skeleton className="h-4 w-72" />
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-medium text-foreground">
-            <T>Breakdown</T>
-          </h2>
-          <Skeleton shape="card" className="h-7 w-28" />
-        </div>
-        <Skeleton className="h-44" />
-      </section>
-    </>
-  );
-}
-
-function MetricSkeletons({ labels }: { readonly labels: readonly string[] }) {
-  return (
-    <div className="grid grid-cols-2 gap-x-6 gap-y-4 py-1 md:grid-cols-5">
-      {labels.map((label) => (
-        <div key={label} className="flex flex-col gap-0.5">
-          <span className="text-xs text-muted-foreground">{label}</span>
-          <Skeleton className="h-6 w-16" />
-        </div>
-      ))}
-    </div>
   );
 }

@@ -124,8 +124,8 @@ export function ThreadDetailsCard({
   const card = (
     <div
       className={cn(
-        // bottega: Match the desktop user bubble in both inline and popover layouts.
-        "dropdown-glass isolate contain-paint grid max-h-full grid-rows-[minmax(0,1fr)] overflow-hidden rounded-2xl sm:rounded-lg",
+        // bottega: Match the checkout bar in both inline and popover layouts.
+        "dropdown-glass isolate contain-paint grid max-h-full grid-rows-[minmax(0,1fr)] overflow-hidden rounded-xl",
         mode === "popover" &&
           "max-h-[min(calc(100dvh-6.5rem),calc(var(--available-height,100dvh)-1rem))]",
       )}

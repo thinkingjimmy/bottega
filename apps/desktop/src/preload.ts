@@ -8,7 +8,8 @@ import type {
   DesktopPreviewTabState,
   DesktopSnapShotEvent,
 } from "@t3tools/contracts";
-import { exposeClerkBridge } from "@clerk/electron/preload";
+// bottega: Route desktop OAuth callbacks through the branded return page.
+import { exposeBottegaClerkBridge } from "./bottega/clerkPreloadBridge.ts";
 import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
 
 import * as IpcChannels from "./ipc/channels.ts";
@@ -31,7 +32,8 @@ function isSnapShotEvent(value: unknown): value is DesktopSnapShotEvent {
   );
 }
 
-exposeClerkBridge({ passkeys: true });
+// bottega: Route desktop OAuth callbacks through the branded return page.
+exposeBottegaClerkBridge({ passkeys: true });
 
 // bottega: Workspace-only IPC stays in the main window.
 const standaloneApp = window.location.pathname.startsWith("/app-window/");

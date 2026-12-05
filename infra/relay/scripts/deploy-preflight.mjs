@@ -48,7 +48,7 @@ const zoneUrl = new URL("https://api.cloudflare.com/client/v4/zones");
 zoneUrl.search = new URLSearchParams({ "account.id": accountId, name: domain }).toString();
 const clerk = (path, method, body) =>
   request(`Clerk ${path}`, `https://api.clerk.com/v1${path}`, `Bearer ${secretKey}`, method, body);
-const [zones, branch, instance, domains, templates] = await Promise.all([
+const [zones, branch, instance, domains, templates, redirectUrls] = await Promise.all([
   request("Cloudflare zone lookup", zoneUrl, `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`),
   request(
     "PlanetScale branch lookup",
@@ -58,6 +58,7 @@ const [zones, branch, instance, domains, templates] = await Promise.all([
   clerk("/instance"),
   clerk("/domains"),
   clerk("/jwt_templates"),
+  clerk("/redirect_urls"),
 ]);
 
 if (
@@ -98,8 +99,17 @@ if (template && !hasRelayAudience(template)) {
 }
 
 const requiredOrigins = ["bottega://app", "bottega-dev://app"];
+const requiredRedirectUrls = [
+  "bottega://app/",
+  "bottega-dev://app/",
+  "https://www.getbottega.app/auth/desktop/",
+];
 const currentOrigins = instance.allowed_origins ?? [];
 const origins = [...new Set([...currentOrigins, ...requiredOrigins])];
+const currentRedirectUrls = new Set(
+  (Array.isArray(redirectUrls) ? redirectUrls : []).map((entry) => entry?.url).filter(Boolean),
+);
+const missingRedirectUrls = requiredRedirectUrls.filter((url) => !currentRedirectUrls.has(url));
 if (process.argv.includes("--apply-clerk")) {
   if (requiredOrigins.some((origin) => !currentOrigins.includes(origin))) {
     await clerk("/instance", "PATCH", { allowed_origins: origins });
@@ -107,6 +117,9 @@ if (process.argv.includes("--apply-clerk")) {
     if (!requiredOrigins.every((origin) => updated.allowed_origins?.includes(origin))) {
       throw new Error("Clerk did not retain the desktop origins.");
     }
+  }
+  for (const url of missingRedirectUrls) {
+    await clerk("/redirect_urls", "POST", { url });
   }
   if (!template) {
     await clerk("/jwt_templates", "POST", {
@@ -116,10 +129,13 @@ if (process.argv.includes("--apply-clerk")) {
     if (!hasRelayAudience(relayTemplate(await clerk("/jwt_templates"))))
       throw new Error("Clerk did not retain the relay audience.");
   }
-  console.log("Clerk desktop origins and relay audience are ready.");
+  console.log("Clerk desktop origins, redirect URLs, and relay audience are ready.");
 } else {
   console.log(
     `Clerk desktop origins: ${requiredOrigins.every((origin) => currentOrigins.includes(origin)) ? "ready" : "pending"}.`,
+  );
+  console.log(
+    `Clerk desktop redirect URLs: ${missingRedirectUrls.length === 0 ? "ready" : "pending"}.`,
   );
   console.log(`Clerk relay JWT template: ${template ? "ready" : "pending"}.`);
 }

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Context window, usage limits report, compact action, and the agent's environment.
- * [OUTPUT]: ComposerUsageRing: the composer ring and its context, usage and access panel.
+ * [OUTPUT]: ComposerUsageRing: the composer ring and its context, usage and access sections.
  * [POS]: Mobile counterpart of the web ring; a sheet on phones, anchored in split view.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -14,21 +14,21 @@ import type {
   UsageLimitsReport,
 } from "@t3tools/contracts";
 import { formatTokens } from "@t3tools/shared/usageFormat";
-import { useGT } from "gt-react-native";
-import { useRef, useState } from "react";
+import { paceOf, remainingPercent, resetCountdown } from "@t3tools/shared/usageLimits";
+import { formatDuration } from "@t3tools/shared/usageLimitsCopy";
+import { msg, useGT, useMessages } from "gt-react-native";
+import { type ReactNode, useRef, useState } from "react";
 import { Pressable, ScrollView, View, type ViewInstance } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { useResolveClassNames } from "uniwind";
 
-import { ProviderIcon } from "../../../components/ProviderIcon";
 import { ComposerInlineControl } from "../../../components/ComposerToolbar";
 import { AppActivityIndicator } from "../../../components/ui/AppActivityIndicator";
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
-import { Button } from "../../../components/ui/Button";
 import { cn } from "../../../lib/cn";
-import { UsageAccessCard } from "../../usage/UsageAccessCard";
-import { AccountLimits } from "../../usage/UsageLimitsSection";
+import { UsageAccessCard, type UsageAccessPrompt } from "../../usage/UsageAccessCard";
+import { useAdaptiveWorkspaceLayout } from "../../layout/adaptive-workspace-context";
 import { type AndroidPickerAnchor, measurePickerAnchor } from "./AndroidPickerOverlay";
 import { ComposerPanel } from "./ComposerPanel";
 import { deriveMobileUsageRing, type MobileUsageRingState } from "./composerUsageRing.logic";
@@ -36,6 +36,7 @@ import { deriveMobileUsageRing, type MobileUsageRingState } from "./composerUsag
 const RING_RADIUS = 5.5;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 const PANEL_HEIGHT = 460;
+const ACCESS_DIALOG_HEIGHT = 520;
 
 export interface ComposerUsageAgent {
   readonly instanceId: ProviderInstanceId;
@@ -56,7 +57,11 @@ export function ComposerUsageRing(props: {
 }) {
   const gt = useGT();
   const trigger = useRef<ViewInstance>(null);
-  const [panel, setPanel] = useState<{ readonly anchor?: AndroidPickerAnchor } | null>(null);
+  const [panel, setPanel] = useState<{
+    readonly anchor?: AndroidPickerAnchor;
+    readonly access?: boolean;
+  } | null>(null);
+  const { layout } = useAdaptiveWorkspaceLayout();
   const state = deriveMobileUsageRing({ contextWindow: props.contextWindow, report: props.report });
   if (state === null) return null;
 
@@ -78,17 +83,69 @@ export function ComposerUsageRing(props: {
           }
         />
       </View>
+      {/* One Modal for both, so asking for access swaps its content instead of presenting another. */}
       {panel ? (
         <ComposerPanel
-          anchor={panel.anchor}
-          height={PANEL_HEIGHT}
-          width={360}
+          anchor={panel.access ? undefined : panel.anchor}
+          dialog={panel.access === true}
+          height={panel.access ? ACCESS_DIALOG_HEIGHT : PANEL_HEIGHT}
+          width={panel.access ? 400 : 360}
           onClose={() => setPanel(null)}
         >
-          <UsagePanel {...props} state={state} onClose={() => setPanel(null)} />
+          {panel.access && props.agent ? (
+            <UsageAccessDialog
+              prompt={{
+                environmentId: props.environmentId,
+                environmentLabel: props.environmentLabel,
+                instanceId: props.agent.instanceId,
+                driver: props.agent.driver,
+              }}
+              onClose={() => setPanel(null)}
+            />
+          ) : (
+            <UsagePanel
+              {...props}
+              state={state}
+              sheet={!(layout.usesSplitView && panel.anchor)}
+              onAskAccess={() => setPanel({ access: true })}
+              onClose={() => setPanel(null)}
+            />
+          )}
         </ComposerPanel>
       ) : null}
     </>
+  );
+}
+
+function UsageAccessDialog(props: {
+  readonly prompt: UsageAccessPrompt;
+  readonly onClose: () => void;
+}) {
+  const gt = useGT();
+  return (
+    <View>
+      <ScrollView
+        testID="composer-usage-access-dialog"
+        style={{ maxHeight: ACCESS_DIALOG_HEIGHT }}
+        contentContainerClassName="px-5 pb-5 pt-3"
+      >
+        <UsageAccessCard prompts={[props.prompt]} onAnswered={props.onClose} />
+      </ScrollView>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={gt`Close`}
+        hitSlop={8}
+        className="absolute right-3 top-3 size-8 items-center justify-center rounded-full bg-subtle active:opacity-70"
+        onPress={props.onClose}
+      >
+        <SymbolView
+          name="xmark"
+          size={12}
+          tintColorClassName="accent-icon-muted"
+          type="monochrome"
+        />
+      </Pressable>
+    </View>
   );
 }
 
@@ -142,120 +199,221 @@ function RingSvg(props: {
   );
 }
 
+const PACE_LABEL = {
+  ahead: msg("Ahead of pace"),
+  on: msg("On pace"),
+  under: msg("Under pace"),
+} as const;
+
+/** A section under a hairline, titled on the left with its action on the right. */
+function Section(props: {
+  readonly title: string;
+  readonly trailing?: ReactNode;
+  readonly children: ReactNode;
+}) {
+  return (
+    <View className="border-t border-border-subtle px-[18px] py-3.5">
+      <View className="min-h-[22px] flex-row items-center justify-between gap-2 pb-2">
+        <Text
+          className="min-w-0 shrink text-[13px] font-t3-medium text-foreground-muted"
+          numberOfLines={1}
+        >
+          {props.title}
+        </Text>
+        {props.trailing}
+      </View>
+      {props.children}
+    </View>
+  );
+}
+
+function Track(props: { readonly percent: number; readonly className: string }) {
+  return (
+    <View className="h-1 overflow-hidden rounded-full bg-subtle-strong">
+      <View
+        className={cn("h-full rounded-full", props.className)}
+        style={{ width: `${Math.max(0, Math.min(100, props.percent))}%` }}
+      />
+    </View>
+  );
+}
+
 function UsagePanel(
   props: Parameters<typeof ComposerUsageRing>[0] & {
     readonly state: MobileUsageRingState;
+    readonly sheet: boolean;
+    readonly onAskAccess: () => void;
     readonly onClose: () => void;
   },
 ) {
   const gt = useGT();
+  const m = useMessages();
   const navigation = useNavigation();
-  const [asking, setAsking] = useState(false);
   const { state } = props;
-  const askingAccess = asking && state.needsUsageAccess && props.agent !== null;
   const verdict = useVerdict(state, props.contextWindow);
   const now = props.report ? Date.parse(props.report.createdAt) : 0;
+  const plans = [...new Set(state.accounts.flatMap((account) => account.plan ?? []))];
+  const title = gt`Context and usage`;
 
-  if (askingAccess && props.agent) {
-    return (
-      <ScrollView contentContainerClassName="px-4 pb-6 pt-5">
-        <UsageAccessCard
-          prompts={[
-            {
-              environmentId: props.environmentId,
-              environmentLabel: props.environmentLabel,
-              instanceId: props.agent.instanceId,
-              driver: props.agent.driver,
-            },
-          ]}
-          onAnswered={() => setAsking(false)}
+  const header = props.sheet ? (
+    <View className="h-12 flex-row items-center px-3 pt-1.5">
+      <View className="size-8" />
+      <Text className="flex-1 text-center text-[17px] font-t3-semibold text-foreground">
+        {title}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={gt`Close`}
+        hitSlop={8}
+        className="size-8 items-center justify-center rounded-full bg-subtle active:opacity-70"
+        onPress={props.onClose}
+      >
+        <SymbolView
+          name="xmark"
+          size={12}
+          tintColorClassName="accent-icon-muted"
+          type="monochrome"
         />
-      </ScrollView>
-    );
-  }
+      </Pressable>
+    </View>
+  ) : null;
+
+  const openUsage = (
+    <Pressable
+      accessibilityRole="link"
+      hitSlop={10}
+      className="flex-row items-center gap-1 active:opacity-60"
+      onPress={() => {
+        props.onClose();
+        navigation.navigate("SettingsUsage");
+      }}
+    >
+      <Text className="text-[13px] font-t3-medium text-foreground-muted">{gt`Open usage`}</Text>
+      <SymbolView
+        name="arrow.up.right"
+        size={12}
+        tintColorClassName="accent-icon-muted"
+        type="monochrome"
+      />
+    </Pressable>
+  );
 
   return (
-    <ScrollView testID="composer-usage-panel" contentContainerClassName="gap-4 pb-6 pt-5">
-      <View className="flex-row items-start gap-2.5 px-5">
-        <View className={cn("mt-1.5 size-2 rounded-full", verdict.dot)} />
-        <View className="min-w-0 flex-1 gap-0.5">
-          <Text className="text-base font-t3-semibold text-foreground">{verdict.title}</Text>
-          <Text className="text-sm text-foreground-muted">{verdict.subtitle}</Text>
-        </View>
-      </View>
-
-      {props.contextWindow ? (
-        <ContextSection
-          contextWindow={props.contextWindow}
-          percent={state.contextPercent}
-          onCompact={props.onCompact}
-          isCompacting={props.isCompacting}
-        />
-      ) : null}
-
-      {state.needsUsageAccess && props.agent ? (
-        <View className="gap-1.5">
-          <View className="flex-row items-baseline justify-between px-5">
-            <Text className="text-sm font-t3-medium text-foreground-muted">{gt`Usage`}</Text>
-            <Text className="text-xs font-t3-medium text-blue-600">{gt`Needs permission`}</Text>
+    <>
+      {header}
+      <ScrollView testID="composer-usage-panel" contentContainerClassName="pb-8">
+        <View className="gap-1 px-[18px] pb-3.5 pt-4">
+          <View className="flex-row items-center gap-2">
+            <View className={cn("size-2 rounded-full", verdict.dot)} />
+            <Text className="text-base font-t3-semibold text-foreground">{verdict.title}</Text>
           </View>
-          <View className="mx-4 gap-3 rounded-2xl bg-subtle p-4">
-            <View className="flex-row items-center gap-2">
-              <ProviderIcon provider={props.agent.driver} size={16} />
-              <View className="h-2.5 w-24 rounded bg-subtle-strong" />
+          <Text className="text-[13px] leading-[19px] text-foreground-muted">
+            {verdict.subtitle}
+          </Text>
+        </View>
+
+        {props.contextWindow ? (
+          <ContextSection
+            contextWindow={props.contextWindow}
+            percent={state.contextPercent}
+            onCompact={props.onCompact}
+            isCompacting={props.isCompacting}
+          />
+        ) : null}
+
+        {state.needsUsageAccess && props.agent ? (
+          <Section
+            title={gt`Usage`}
+            trailing={
+              <Pressable
+                testID="composer-usage-ask-access"
+                accessibilityRole="button"
+                hitSlop={10}
+                className="flex-row items-center gap-1.5 active:opacity-60"
+                onPress={props.onAskAccess}
+              >
+                <View className="size-1.5 rounded-full bg-blue-500" />
+                <Text className="text-[13px] font-t3-medium text-blue-600">
+                  {gt`Needs permission`}
+                </Text>
+                <SymbolView
+                  name="arrow.up.right"
+                  size={11}
+                  tintColorClassName="accent-blue-600"
+                  type="monochrome"
+                />
+              </Pressable>
+            }
+          >
+            <View className="gap-[13px]" aria-hidden>
+              {[62, 38].map((width) => (
+                <View key={width} className="gap-[7px]">
+                  <View className="flex-row items-center justify-between">
+                    <View className="h-2.5 w-28 rounded bg-subtle-strong" />
+                    <View className="h-2.5 w-20 rounded bg-subtle-strong" />
+                  </View>
+                  <View className="h-1 overflow-hidden rounded-full bg-subtle-strong">
+                    <View
+                      className="h-full rounded-full bg-subtle"
+                      style={{ width: `${width}%` }}
+                    />
+                  </View>
+                </View>
+              ))}
             </View>
-            <View className="h-1 rounded-full bg-subtle-strong" />
-            <Text className="text-sm text-foreground-muted">
-              {gt`Allow Bottega to read ${{ agent: props.agent.label }}'s limits on this device.`}
-            </Text>
-            <Button
-              label={gt({ context: "open the usage access request" })`Allow…`}
-              tone="primary"
-              size="compact"
-              onPress={() => setAsking(true)}
-            />
-          </View>
-        </View>
-      ) : null}
+          </Section>
+        ) : null}
 
-      {state.accounts.length > 0 ? (
-        <View className="gap-1.5">
-          <Text className="px-5 text-sm font-t3-medium text-foreground-muted">{gt`Usage`}</Text>
-          <View className="mx-4 overflow-hidden rounded-2xl bg-subtle">
-            {state.accounts.map((account, index) => (
-              <AccountLimits
-                key={account.id}
-                dense
-                first={index === 0}
-                driver={account.driver}
-                accentColor={account.accentColor}
-                label={account.label}
-                instanceLabel={account.displayName?.trim() || account.label}
-                detail={account.plan}
-                limits={account.limits}
-                now={now}
-              />
-            ))}
-            <Pressable
-              accessibilityRole="link"
-              className="min-h-[48px] flex-row items-center justify-between border-t border-border-subtle px-4 active:opacity-60"
-              onPress={() => {
-                props.onClose();
-                navigation.navigate("SettingsUsage");
-              }}
-            >
-              <Text className="text-base text-foreground">{gt`Open usage`}</Text>
-              <SymbolView
-                name="arrow.up.right"
-                size={14}
-                tintColorClassName="accent-icon-muted"
-                type="monochrome"
-              />
-            </Pressable>
-          </View>
-        </View>
-      ) : null}
-    </ScrollView>
+        {state.accounts.length > 0 ? (
+          <Section
+            title={plans.length === 1 ? gt`Usage · ${{ plan: plans[0] }}` : gt`Usage`}
+            trailing={openUsage}
+          >
+            <View className="gap-[13px]">
+              {state.accounts.flatMap((account) =>
+                account.limits.windows.map((window) => {
+                  const left = remainingPercent(window);
+                  const countdown = resetCountdown(window, now);
+                  const pace = paceOf(window, now);
+                  const label =
+                    state.accounts.length > 1 ? `${account.label} ${window.label}` : window.label;
+                  return (
+                    <View key={`${account.id}:${window.id}`} className="gap-[7px]">
+                      <View className="flex-row items-baseline justify-between gap-2">
+                        <Text
+                          className="min-w-0 shrink text-[15px] font-t3-medium tabular-nums text-foreground"
+                          numberOfLines={1}
+                        >
+                          {gt`${{ label }} · ${{ left }}% left`}
+                        </Text>
+                        {countdown?.kind === "in" ? (
+                          <Text className="shrink-0 text-[13px] text-foreground-muted">
+                            {gt`Resets in ${{ duration: formatDuration(countdown.ms, m) }}`}
+                          </Text>
+                        ) : null}
+                      </View>
+                      <Track
+                        percent={left}
+                        className={
+                          left <= 10
+                            ? "bg-danger-foreground"
+                            : left <= 20
+                              ? "bg-warning-foreground"
+                              : "bg-foreground/80"
+                        }
+                      />
+                      {pace ? (
+                        <Text className="text-xs text-foreground-muted">{m(PACE_LABEL[pace])}</Text>
+                      ) : null}
+                    </View>
+                  );
+                }),
+              )}
+            </View>
+          </Section>
+        ) : null}
+      </ScrollView>
+    </>
   );
 }
 
@@ -279,47 +437,48 @@ function ContextSection(props: {
   const percent = props.percent === null ? null : Math.round(props.percent);
   const compact = props.onCompact;
   return (
-    <View className="gap-1.5">
-      <View className="flex-row items-baseline justify-between px-5">
-        <Text className="text-sm font-t3-medium text-foreground-muted">{gt`Context`}</Text>
-        <Text className="text-xs tabular-nums text-foreground-muted">
+    <Section
+      title={gt`Context`}
+      trailing={
+        <Text className="text-[13px] tabular-nums text-foreground-muted">
           {max != null ? `${formatTokens(used)} / ${formatTokens(max)}` : formatTokens(used)}
         </Text>
-      </View>
-      <View className="mx-4 gap-2 rounded-2xl bg-subtle p-4">
+      }
+    >
+      <View className="gap-[7px]">
         <View className="flex-row flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-          <Text className="text-base font-t3-medium text-foreground">
+          <Text className="text-[15px] font-t3-medium tabular-nums text-foreground">
             {percent !== null
               ? gt`${{ percent }}% used`
               : gt`${{ tokens: formatTokens(used) }} used`}
           </Text>
           <View className="flex-row items-center gap-1.5">
             {untilCompact !== null ? (
-              <Text className="text-sm text-foreground-muted">
+              <Text className="text-[13px] text-foreground-muted">
                 {gt`${{ tokens: formatTokens(untilCompact) }} until auto-compact`}
               </Text>
             ) : null}
             {props.isCompacting ? (
               <View className="flex-row items-center gap-1">
                 <AppActivityIndicator size="small" />
-                <Text className="text-sm text-foreground-muted">{gt`Compacting…`}</Text>
+                <Text className="text-[13px] text-foreground-muted">{gt`Compacting…`}</Text>
               </View>
             ) : compact ? (
               <>
                 {untilCompact !== null ? (
-                  <Text className="text-sm text-foreground-muted">·</Text>
+                  <Text className="text-[13px] text-foreground-subtle">·</Text>
                 ) : null}
                 <Pressable
                   testID="composer-usage-compact"
                   accessibilityRole="button"
-                  hitSlop={8}
+                  hitSlop={12}
                   className="active:opacity-60"
                   onPress={() => {
                     setUsedBefore(used);
                     compact();
                   }}
                 >
-                  <Text className="text-sm font-t3-medium text-foreground underline">
+                  <Text className="text-[13px] font-t3-medium text-foreground">
                     {gt`Compact now`}
                   </Text>
                 </Pressable>
@@ -327,12 +486,7 @@ function ContextSection(props: {
             ) : null}
           </View>
         </View>
-        <View className="h-1 overflow-hidden rounded-full bg-subtle-strong">
-          <View
-            className="h-full rounded-full bg-foreground/60"
-            style={{ width: `${percent ?? 0}%` }}
-          />
-        </View>
+        <Track percent={percent ?? 0} className="bg-foreground/50" />
         {props.isCompacting ? (
           <Text className="text-xs text-foreground-muted">
             {gt`Summarizing earlier messages to free up space…`}
@@ -343,7 +497,7 @@ function ContextSection(props: {
           </Text>
         ) : null}
       </View>
-    </View>
+    </Section>
   );
 }
 

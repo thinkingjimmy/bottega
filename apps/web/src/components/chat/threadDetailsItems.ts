@@ -1,4 +1,6 @@
 import type { ClientSettings } from "@t3tools/contracts";
+// bottega: Use the same effective order in the card and Appearance settings.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { arrayMove } from "@dnd-kit/sortable";
 import { msg } from "gt-react";
 
@@ -107,8 +109,13 @@ export type ThreadDetailsBlockId = (typeof THREAD_DETAILS_BLOCKS)[number]["id"];
 
 const DEFAULT_BLOCK_ORDER = THREAD_DETAILS_BLOCKS.map((block) => block.id);
 
+// bottega: An older saved order does not rearrange a fixed card.
+export const resolveThreadDetailsOrder = isHidden("thread-details-reordering")
+  ? () => DEFAULT_BLOCK_ORDER
+  : resolveSavedThreadDetailsOrder;
+
 /** Saved order first; a block it never mentions, such as one added later, keeps its default neighbor. */
-export function resolveThreadDetailsOrder(
+export function resolveSavedThreadDetailsOrder(
   settings: Pick<ClientSettings, "threadDetailsOrder">,
 ): ReadonlyArray<ThreadDetailsBlockId> {
   const order = [

@@ -19,9 +19,11 @@ The host stores the full agent prompt as message text. Owner requests supply `us
 
 The managed title bar refreshes the current artifact. Design reads the current file list and merges changed artboards into the mounted editor so its camera, selection, and feedback draft survive. During playback, refresh then restarts from the artboard that opened the preview. The Restart icon in the fullscreen floating controls or on the active canvas artboard recreates the preview without fetching files. The fullscreen controls float over the stage. Fill and Fit share the playback toolbar and use the theme's foreground and surface colors to mark the selected mode. Other types use the Shell's editor reload.
 
-The managed Shell opens Ask Agent as a card over the editor. Design also places Version history in a card below the canvas controls and reports when it opens, so the Shell can hide Ask Agent without losing its draft. Both cards slide in when the device allows motion.
+The managed Shell opens Ask Agent as a card over the editor. The Design title bar offers Version history, all comments, and refresh. Its history and resizable properties panels use the same floating card as Ask Agent, below the canvas controls. Opening properties, history, or the comment list closes the other two. Design reports when history opens so the Shell can hide an open Ask Agent card without losing its draft. The cards slide in when the device allows motion.
 
-Design defaults to the bottom toolbar and keeps a saved position using upstream's toolbar-position control. Design hides the duplicate zoom-menu control when the Shell title menu already presents it.
+Design's toolbars, menus, and floating panels use the host's standard button radius across the Shell, editor, and comment overlay. Design defaults to the bottom toolbar and keeps a saved position using upstream's toolbar-position control. Design hides the duplicate zoom-menu control when the Shell title menu already presents it.
+
+The canvas toolbar uses Bottega's hover color and highlights the selected tool with the primary action colors. Its tool options, Comment, and Ask Agent follow the same states. The canvas and Shell Ask Agent forms share Bottega's field borders and focus colors in light and dark appearances.
 
 The title menu marks the current artifact in the switch submenu. The count stays with the All artifacts action.
 

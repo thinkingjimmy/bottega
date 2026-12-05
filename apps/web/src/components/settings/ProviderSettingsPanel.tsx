@@ -113,6 +113,9 @@ import { useSecretSources } from "./SecretSourceInput";
 import { TextGeneratorsSettings } from "./TextGeneratorsSettings";
 import { UsageProviderSettings } from "./UsageProviderSettings";
 import { ProviderSetupSection, readAntigravityAuthMethod } from "./ProviderSetupSection";
+// bottega: A provider shows one setup step at a time until it can run, then its account first.
+import { ProviderAccountRow } from "../../bottega/settings/ProviderAccountRow";
+import { ProviderSetupGate } from "../../bottega/settings/ProviderSetupGate";
 import { ProviderAuthenticationSection } from "./ProviderAuthenticationSection";
 import { CodexSetupSection, CodexManagedRuntimeFields } from "./CodexSetupSection";
 import { readCodexSetupMode } from "./CodexSetupSection.logic";
@@ -1447,8 +1450,34 @@ function ProviderInstanceRow({
     Boolean(liveProvider.compatibilityAdvisory?.message) &&
     Boolean(recommendedVersion) &&
     liveProvider.versionAdvisory?.canInstallVersion === true;
+  // bottega: Switches this Codex to Bottega's built-in runtime; the ChatGPT sign-in then starts.
+  const switchToBuiltInCodex = () => {
+    setStartChatGptSignIn(true);
+    actions.enableInstance(instanceId, {
+      ...instance,
+      enabled: true,
+      config: {
+        ...(instance.config !== null && typeof instance.config === "object" ? instance.config : {}),
+        enabled: true,
+        setupMode: "managed",
+      },
+    });
+  };
+  // bottega: A signed-in provider shows its account first, beside its name and usage access.
+  const accountFirst =
+    mode === "editor" && !readOnly && liveProvider?.auth.status === "authenticated";
+  // bottega: Where the setup section below is the sign-in itself, it is the account and moves up.
+  const setupIsAccount =
+    accountFirst &&
+    driver !== "antigravity" &&
+    (codexSetupMode === "managed" ||
+      (!isBrokenCli(liveProvider) &&
+        Boolean(
+          liveProvider.setup?.canAuthenticate ||
+          (liveProvider.driver === "acpRegistry" && liveProvider.installed),
+        )));
 
-  return (
+  const card = (
     <ProviderInstanceCard
       environmentId={environmentId}
       secretSources={secretSources}
@@ -1487,6 +1516,8 @@ function ProviderInstanceRow({
             enabled={resolveProviderInstanceEnabled(instance)}
             readOnly={readOnly}
             onEnable={() => actions.enableInstance(instanceId, { ...instance, enabled: true })}
+            // bottega: The account row moves to the top once signed in.
+            hideAccount={accountFirst}
           />
         ) : mode === "editor" && codexSetupMode === "managed" ? (
           <CodexSetupSection
@@ -1521,20 +1552,7 @@ function ProviderInstanceRow({
             readOnly={readOnly}
             {...(driver === "codex"
               ? {
-                  onUseBuiltIn: () => {
-                    setStartChatGptSignIn(true);
-                    actions.enableInstance(instanceId, {
-                      ...instance,
-                      enabled: true,
-                      config: {
-                        ...(instance.config !== null && typeof instance.config === "object"
-                          ? instance.config
-                          : {}),
-                        enabled: true,
-                        setupMode: "managed",
-                      },
-                    });
-                  },
+                  onUseBuiltIn: switchToBuiltInCodex,
                 }
               : {})}
           />
@@ -1620,6 +1638,53 @@ function ProviderInstanceRow({
           : undefined
       }
       isUpdating={isInstanceUpdateRunning}
+      account={
+        accountFirst && !setupIsAccount ? (
+          driver === "antigravity" ? (
+            <ProviderAuthenticationSection
+              environmentId={environmentId}
+              environmentLabel={environmentLabel}
+              instanceId={instanceId}
+              provider={liveProvider}
+              readOnly={readOnly}
+            />
+          ) : (
+            <ProviderAccountRow provider={liveProvider} />
+          )
+        ) : undefined
+      }
+      setupIsAccount={setupIsAccount}
+      setupAfterModels={accountFirst}
     />
+  );
+  if (mode !== "editor") return card;
+  // bottega: Until a provider can run, the pane shows only its next setup step.
+  const displayName = instance.displayName?.trim() || driverOption?.label || String(driver);
+  return (
+    <ProviderSetupGate
+      environmentId={environmentId}
+      environmentLabel={environmentLabel}
+      instanceId={instanceId}
+      provider={liveProvider}
+      displayName={displayName}
+      icon={
+        <ProviderInstanceIcon
+          driverKind={driver}
+          displayName={displayName}
+          accentColor={instance.accentColor}
+          className="size-5"
+          iconClassName="size-4 text-foreground/80"
+        />
+      }
+      binaryPath={configuredBinaryPath(instance.config)}
+      antigravityAuthMethod={readAntigravityAuthMethod(instance.config)}
+      managedCodex={codexSetupMode === "managed"}
+      enabled={resolveProviderInstanceEnabled(instance)}
+      readOnly={readOnly}
+      onUseBuiltInCodex={codexSetupMode === "existing" ? switchToBuiltInCodex : undefined}
+      onStartManagedSignIn={() => setStartChatGptSignIn(true)}
+    >
+      {card}
+    </ProviderSetupGate>
   );
 }

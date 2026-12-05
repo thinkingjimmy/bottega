@@ -1,6 +1,6 @@
 /**
  * [INPUT]: useMediaQuery from ~/hooks/useMediaQuery, cn from ~/lib/utils, and the toast-solid utility in index.css.
- * [OUTPUT]: Provides the solid toast card, inner dismiss button, error icon badge, and title class names, plus useToastPlacement.
+ * [OUTPUT]: Provides the toast card, dismiss button and its clearance, error badge, title styles, and useToastPlacement.
  * [POS]: apps/web/src/bottega/toast's look and placement; components/ui/toast.tsx renders global and anchored toasts with them.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -18,8 +18,8 @@ export const TOAST_DISMISS_CLASS = cn(
 export const TOAST_ERROR_BADGE_CLASS =
   "-my-1 flex size-7 shrink-0 items-center justify-center rounded-lg bg-(--error-surface) text-destructive [&>svg]:size-4 [&_svg]:pointer-events-none";
 
-/** Room on the body's right for the dismiss button. */
-export const TOAST_BODY_END_PAD_CLASS = "pr-7";
+/** End padding for content beside the dismiss button. */
+export const TOAST_DISMISS_PADDING_CLASS = "pr-7";
 
 /** Lines the description up with the title, past the 28px badge and its 8px gap. */
 export const TOAST_ERROR_TEXT_INDENT_CLASS = "pl-9";

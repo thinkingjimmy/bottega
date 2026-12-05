@@ -1,10 +1,11 @@
 /**
- * [INPUT]: The selected host's access snapshot, the Bottega account, and the computers this one controls.
- * [OUTPUT]: The account card, pending approvals, the connected device lists, and the Advanced fold.
- * [POS]: The management view of Sharing & access once anything is connected.
+ * [INPUT]: The selected host's access snapshot, the Bottega account, controlled computers, and other account computers.
+ * [OUTPUT]: The account card, pending approvals, the connected device and account-computer lists, and the Advanced fold.
+ * [POS]: The management view of Sharing & access once this computer has joined or connected.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { Discovery } from "@t3tools/client-runtime/relay";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
 import { PlusIcon } from "lucide-react";
@@ -17,6 +18,7 @@ import { useSharingAccount } from "./AccessAccount";
 import { AdvancedAccess } from "./parts/AdvancedAccess";
 import {
   AccessConfirmation,
+  AccountComputerRow,
   ApprovalBlock,
   ComputerRow,
   type Confirmation,
@@ -78,7 +80,6 @@ export function AccountSection({ host }: { readonly host: SharingHost }) {
   const hostLinked = linked.id !== null;
   const viewerAccount = !hostLinked || linked.viewerMatches;
   const label = linked.label ?? account.email ?? account.name;
-  const { used, limit } = account.usage;
   if (!hostLinked && account.signInStatus === "unavailable") return null;
 
   let body: ReactNode;
@@ -110,9 +111,7 @@ export function AccountSection({ host }: { readonly host: SharingHost }) {
     const detail = hosted
       ? gt`Used to connect the computers on your account`
       : hostLinked
-        ? viewerAccount && used !== null && limit !== null
-          ? gt`This computer has joined · ${{ used }} of ${{ limit }} computers used`
-          : gt`This computer has joined`
+        ? gt`This computer has joined`
         : account.outOfComputers
           ? gt`Your account has no free computer slot, so this computer hasn’t joined`
           : (account.hostDenial ??
@@ -188,12 +187,14 @@ export function AccountSection({ host }: { readonly host: SharingHost }) {
 export function AccessManagement({
   host,
   outbound,
+  accountComputers,
   remote,
   onAdd,
   onManage,
 }: {
   readonly host: SharingHost;
   readonly outbound: ReadonlyArray<EnvironmentPresentation>;
+  readonly accountComputers: ReadonlyArray<Discovery.RelayDiscoveredEnvironment>;
   readonly remote: boolean;
   readonly onAdd: () => void;
   readonly onManage: (environmentId: EnvironmentId) => void;
@@ -277,6 +278,18 @@ export function AccessManagement({
                   signedIn={account.signedIn}
                   onManage={onManage}
                 />
+              ))}
+            </ul>
+          </>
+        ) : null}
+        {!remote && account.signedIn && accountComputers.length ? (
+          <>
+            <GroupLabel>
+              <T>Other computers on your account</T>
+            </GroupLabel>
+            <ul aria-label={gt`Other computers on your account`} className={LIST_CLASS}>
+              {accountComputers.map((entry) => (
+                <AccountComputerRow key={entry.environment.environmentId} entry={entry} />
               ))}
             </ul>
           </>

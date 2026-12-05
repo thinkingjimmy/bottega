@@ -119,11 +119,13 @@ function NoticeRow({ item }: { readonly item: ComposerBannerStackItem }) {
       )}
     >
       <ComposerBanner.Row layout={ellipsisOnly ? "inline" : "wrap-actions"}>
-        <ComposerBanner.Icon
-          className={cn("h-(--composer-banner-icon-column) self-start", ICON_TONE[item.variant])}
-        >
-          {item.icon}
-        </ComposerBanner.Icon>
+        {item.icon != null && (
+          <ComposerBanner.Icon
+            className={cn("h-(--composer-banner-icon-column) self-start", ICON_TONE[item.variant])}
+          >
+            {item.icon}
+          </ComposerBanner.Icon>
+        )}
         <ComposerBanner.Content className="items-baseline whitespace-nowrap">
           <NoticeText
             detailsLabel={

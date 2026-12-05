@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Base UI tooltip primitives and the native title bar height.
- * [OUTPUT]: Tooltip, TooltipProvider, TooltipTrigger, TooltipPopup, TooltipScrollDismissArea, and useTooltipScrollTracker.
+ * [OUTPUT]: Tooltip primitives, a trigger handle, and scroll dismissal.
  * [POS]: Shared tooltip placement, appearance transitions, and dismissal for web and desktop.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -23,6 +23,7 @@ import { useNativeTitlebarHeight } from "~/lib/windowControlsOverlay";
 const COLLISION_PADDING = 5;
 
 const TooltipProvider = TooltipPrimitive.Provider;
+const TooltipCreateHandle = TooltipPrimitive.createHandle;
 
 type TooltipActionsRef = RefObject<TooltipPrimitive.Root.Actions | null>;
 
@@ -216,6 +217,7 @@ const useTooltipHoldPositionOnExit = () => use(TooltipScrollContext)?.holdPositi
 export {
   TooltipProvider,
   Tooltip,
+  TooltipCreateHandle,
   TooltipTrigger,
   TooltipPopup,
   TooltipScrollDismissArea,
