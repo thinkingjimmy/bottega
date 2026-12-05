@@ -124,6 +124,8 @@ final class T3SidebarTabBarView: ExpoView, UITabBarDelegate {
       item.accessibilityLabel = label
       item.accessibilityIdentifier = "workspace-tab-\(tab)"
       if tab == "threads" { item.selectedImage = tabIcon(UIImage(systemName: "text.bubble.fill")) }
+      // bottega: The selected gear must stay distinct in the monochrome home bar.
+      if tab == "settings" { item.selectedImage = tabIcon(UIImage(systemName: "gearshape.fill")) }
       itemsByTab[tab] = item
     }
   }

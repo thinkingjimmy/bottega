@@ -39,7 +39,6 @@ import { ThreadWorkspaceBrand } from "../../apps/workspace/ThreadHomeChrome";
 import { HomeRouteScreen } from "../../home/HomeRouteScreen";
 import { WorkspaceConnectionTitle } from "../../home/WorkspaceConnectionTitle";
 import { useAdaptiveWorkspaceLayout } from "../AdaptiveWorkspaceLayout";
-import { withNativeGlassHeaderItem } from "../native-glass-header-items";
 import { PullRequestsScreen } from "../../pull-requests/PullRequestsScreen";
 import { IssuesScreen } from "../../issues/IssuesScreen";
 import {
@@ -61,7 +60,6 @@ import {
   useSystemWorkspaceTabBar,
 } from "./useSystemWorkspaceTabBar";
 import { openSettings } from "../../settings/settings-navigation";
-import { useSelectWorkspaceTab } from "./useSelectWorkspaceTab";
 
 const TAB_TITLES = WORKSPACE_TAB_LABELS;
 
@@ -126,7 +124,6 @@ function WorkspaceRootContent() {
   const deviceType = useDeviceType();
   const systemTabBar = useSystemWorkspaceTabBar();
   const compactTabs = useCompactWorkspaceTabs();
-  const selectTab = useSelectWorkspaceTab();
   const enabled = useEnabledNavigationTabs();
   const sidebarTabs = useSidebarWorkspaceTabs();
   const sidebarPicker = sidebarTabs === "picker" || (deviceType === "pad" && layout.usesSplitView);
@@ -205,19 +202,7 @@ function WorkspaceRootContent() {
             ...(enabled.length === 0
               ? { headerSearchBarOptions: undefined, unstable_headerRightItems: () => [] }
               : {}),
-            // bottega: Back returns to the section that opened Settings.
-            unstable_headerLeftItems: () =>
-              settingsOpen
-                ? [
-                    withNativeGlassHeaderItem({
-                      type: "button",
-                      identifier: "workspace-settings-back",
-                      label: gt`Back`,
-                      icon: { type: "sfSymbol", name: "chevron.left" },
-                      onPress: () => selectTab(state.selectedTab),
-                    }),
-                  ]
-                : [],
+            unstable_headerLeftItems: () => [],
             // bottega: Settings uses its native title in both compact and split layouts.
             headerTitle:
               !settingsOpen && (sidebarNavigation || workspaceUsesColumns(state.selectedTab))
