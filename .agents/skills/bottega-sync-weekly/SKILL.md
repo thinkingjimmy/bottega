@@ -18,7 +18,7 @@ The client-only commits of the class `hand`, the comparison, the review page, an
 3. `triage`. The scope is the `hand` class. Read the `settled` rows again (sync skill section 2b step 4).
 4. Close the set and group the commits by file family (section 2b step 2). Pick in upstream order, in segments that each pass the gate. A segment that fails is reverted, so that a whole prefix is delivered.
 5. Sort each visible change by "Visible changes" of `UPSTREAM.md`. A small change comes in, drawn in Bottega's design, and goes on the list for the report with its capture and the commit to revert. A change that waits is held, gets its row in `UPSTREAM.md`, and goes on the review page (section 2c).
-6. Make the comparison of section 2a. Put captures, the review page and the report in the directory that `node scripts/bottega-work.ts artifacts <name>` prints.
+6. Make the comparison of section 2a. Put captures, the review page and the report in the directory that `node scripts/bottega-work.ts artifacts <name>` prints. A small visible change of the week that has no capture yet gets one now, also one that an engine batch or a daily lane brought in.
 7. One pull request. Merge it yourself, with a merge commit, only when every landing condition holds. When one does not hold, leave it open and report which condition failed and why.
 8. Update `UPSTREAM.md`: each commit left out gets a row with its reason, and the sync history gets its row.
 9. Write the weekly report. Save it in the artifacts directory and give it as your final message.

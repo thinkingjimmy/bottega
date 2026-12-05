@@ -57,16 +57,18 @@ The agent that runs a sync lands it when all of these hold. When one does not ho
 
 - The closing checks of the `bottega-upstream-sync` skill pass.
 - Every job of the `CI` workflow passes on the commit that lands; a test job that the workflow skips through its `changes` rules counts as passed. A push to a branch runs only the fast checks: for a pull request read the jobs of its head, for a fast-forward start the workflow on the branch first (`gh workflow run CI --ref <branch>`).
-- No `// bottega:` line and no `isHidden(` call is lost.
-- The comparison shows no visible change other than the small changes of the next section.
+- No `// bottega:` line and no `isHidden(` call is lost, in the engine batches and in the lane. A line in a file that upstream deleted does not count; the report names it.
+- A lane of client-only commits lands with its comparison (section 2a of the skill): the pairs are uploaded to its pull request, and they show no visible change other than the small changes of the next section. A run that cannot make the comparison leaves the pull request open.
 - No release freeze is on.
 
 Engine commits land as a fast-forward of `main`. Client-only commits land through a pull request with a merge commit, never squashed: the tools count the cherry-pick lines.
 
 ### Visible changes
 
+These rules hold for each upstream commit, also for an engine commit that changes a client.
+
 - **Small, comes in.** An upstream `fix` that adds, changes or moves a control or a text on a screen that exists. It is drawn with the components of the Bottega code around it. The weekly report shows it with a capture and names the commit to revert.
-- **Waits for the owner.** An upstream `feat`. A new screen or a new flow. Any change, whatever upstream labels it, to onboarding, to sign-in and accounts, to permissions and consent, or to what leaves the machine. It gets a row under [Features that wait for a product decision](#features-that-wait-for-a-product-decision) and a place on the review page.
+- **Waits for the owner.** An upstream `feat`. A new screen or a new flow. Any change, whatever upstream labels it, to onboarding, to sign-in and accounts, to permissions and consent, or to what leaves the machine. It gets a row under [Features that wait for a product decision](#features-that-wait-for-a-product-decision) and a place on the review page. An engine commit of this kind is picked with its entry point hidden (one id in `BOTTEGA_HIDDEN_FEATURES` and an `isHidden` guard at each entry point), so that the later fixes that build on it still apply; its row names the id. If a guard at the entry point cannot hide it, it is not picked, and its row names the later commits that wait for it.
 - **Stays out.** A change that only restyles a surface of Bottega's design, and each [refused feature](#features-that-are-refused).
 
 ### Release freeze
@@ -104,7 +106,7 @@ pnpm run check:changed <rev>
 
 `<rev>` is the commit before the sync started. `pick` prints it with the next steps.
 
-1. `list` shows each upstream commit after "Engine synced to" that is not in Bottega. The class tells what `pick` does with it. `pick` takes the class `pick`, and the class `feat` only with `--feats`. A feature is followed by default, so read the `feat` commits first: pick them with `--feats`, or record each one that needs UI or a product decision in [Not picked](#not-picked). `pick` does not take the classes `not-followed`, `client`, and `other`.
+1. `list` shows each upstream commit after "Engine synced to" that is not in Bottega. The class tells what `pick` does with it. `pick` takes the class `pick`, and the class `feat` only with `--feats`. A feature is followed by default, so read the `feat` commits first: pick them with `--feats`. A feature that changes what a user sees comes in hidden or waits, as [Visible changes](#visible-changes) says; record each one that waits in [Not picked](#not-picked). `pick` does not take the classes `not-followed`, `client`, and `other`.
 2. In a sync of several batches, pass `--from <the last upstream commit of the batch before>` to `list` and `pick`. Then `pick` does not try the recorded skips again. `pick` runs `git cherry-pick -x` for each commit. `-x` records the upstream commit in the message. A commit that adds an upstream migration waits as `held-migration` until each lower number is in Bottega (see [Upstream migrations go in number order](#upstream-migrations-go-in-number-order)).
 3. When a pick stops with a conflict, `pick` runs `resolve`. `resolve` settles the conflicts that come from the fork itself: a file that Bottega deleted stays deleted, a file that differs only by the Bottega names is merged again, and a file that a tool writes keeps the fork's copy. It leaves a real conflict open. `pick` then stops that pick, and records the commit as `open` with its files.
 4. `pick` writes the outcome of each commit to a log in `.bottega/sync/`, and prints the open commits at the end. Pick each open commit again by hand, in upstream order. Run `resolve`, settle the real conflict by hand, and keep each `// bottega:` change. End a hand-settled pick with `git -c core.editor=true cherry-pick --continue`, never with `git commit` and your own message: the tool reads only the full 40-character id of the `-x` line, and the pick keeps upstream's author. When a batch adds migrations, run `pick --to <the commit of each migration>` one segment at a time and settle the open commits of a segment before the next, so no migration is held.
