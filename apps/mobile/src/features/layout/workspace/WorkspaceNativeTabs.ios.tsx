@@ -37,6 +37,8 @@ import type { NativeLayoutMetrics } from "../../../lib/reserved-regions";
 import { useCompactWorkspaceTabs, useSystemWorkspaceTabBar } from "./useSystemWorkspaceTabBar";
 import { useDeviceType } from "../../../native/native-layout-metrics";
 import { WorkspaceTabDock } from "./WorkspaceTabDock";
+// bottega: Keep the phone's dock mounted so a completed return can reveal both controls together.
+import { IosHomeDock } from "../../apps/workspace/IosHomeDock";
 import { useAdaptiveWorkspaceLayout, useWorkspacePaneState } from "../AdaptiveWorkspaceLayout";
 import { useSelectWorkspaceTab } from "./useSelectWorkspaceTab";
 // bottega: The home tab bar omits developer sections even when they are enabled.
@@ -299,13 +301,14 @@ export function WorkspaceNativeTabs(props: {
           })}
         </Tabs.Host>
       </WorkspaceColumnMetricsContext>
-      {(deviceType === "pad" ||
-        compactTabs ||
-        (layout.variant === "medium" &&
-          !workspaceUsesColumns(selectedTab, workspace.settingsOpen))) &&
-      !props.hidden &&
-      !props.tabsInSidebarColumn &&
-      !hiddenWithSidebar ? (
+      {compactTabs ? (
+        <IosHomeDock visible={!props.hidden} />
+      ) : (deviceType === "pad" ||
+          (layout.variant === "medium" &&
+            !workspaceUsesColumns(selectedTab, workspace.settingsOpen))) &&
+        !props.hidden &&
+        !props.tabsInSidebarColumn &&
+        !hiddenWithSidebar ? (
         <WorkspaceTabDock placement="window" />
       ) : null}
     </View>

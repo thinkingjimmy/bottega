@@ -17,6 +17,9 @@ import { useAdaptiveWorkspaceLayout } from "../adaptive-workspace-context";
 
 type TabRowLayout = { height: number; bottom: number };
 
+// bottega: The animated container only needs the native dock's footprint.
+export const IOS_WORKSPACE_DOCK_HEIGHT = 128;
+
 const NativeSidebarTabBar = requireNativeView<
   ViewProps & {
     tabs: readonly string[];
@@ -61,7 +64,7 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
         position: "absolute",
         start: 0,
         bottom: 0,
-        height: 128,
+        height: IOS_WORKSPACE_DOCK_HEIGHT,
         ...(width === undefined ? { end: 0 } : { width }),
         ...(compact && {
           flexDirection: "row",
@@ -87,10 +90,15 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
         }}
         style={
           compact
-            ? { width: compactTabWidth, height: 128, marginStart: 8, flexShrink: 1 }
+            ? {
+                width: compactTabWidth,
+                height: IOS_WORKSPACE_DOCK_HEIGHT,
+                marginStart: 8,
+                flexShrink: 1,
+              }
             : {
                 width: "100%",
-                height: 128,
+                height: IOS_WORKSPACE_DOCK_HEIGHT,
                 maxWidth: layout.variant === "medium" ? 280 : undefined,
               }
         }

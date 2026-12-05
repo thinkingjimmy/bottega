@@ -34,6 +34,8 @@ vi.mock("./NativeScrollViewMarker", () => ({
 
 import { V5CardStackView, type V5StackViewProps } from "./createV5StackNavigator.ios";
 import { NativeWorkspaceTabActivityContext } from "./v5-workspace-context";
+// bottega: Exercise the dock with the same card events and route changes it receives on iPhone.
+import { useIosWorkspaceDockVisibility } from "../features/apps/workspace/useIosWorkspaceDockVisibility";
 
 const home = { key: "home", name: "Home" };
 const thread = { key: "thread", name: "Thread" };
@@ -50,7 +52,7 @@ function fire(
 function renderThreadStack(tabActive?: boolean) {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   screens.clear();
-  const state: StackNavigationState<ParamListBase> = {
+  let state: StackNavigationState<ParamListBase> = {
     key: "stack",
     type: "stack",
     stale: false,
@@ -68,33 +70,48 @@ function renderThreadStack(tabActive?: boolean) {
   });
   const onRootVisibilityChange = vi.fn();
   const onNativePopChange = vi.fn();
-  const stack = (
-    <V5CardStackView
-      {...({
-        state,
-        navigation,
-        descriptors: { home: descriptor(home), thread: descriptor(thread) },
-        describe: () => descriptor(home),
-      } as unknown as V5StackViewProps)}
-      onRootVisibilityChange={onRootVisibilityChange}
-      onNativePopChange={onNativePopChange}
-    />
-  );
-  const root = createRoot(document.createElement("div"));
-  act(() =>
-    root.render(
-      tabActive === undefined ? (
-        stack
-      ) : (
-        <NativeWorkspaceTabActivityContext value={{ active: tabActive, isActive: () => tabActive }}>
-          {stack}
-        </NativeWorkspaceTabActivityContext>
+  function Workspace() {
+    const dock = useIosWorkspaceDockVisibility(state.routes[1]?.key, true);
+    return (
+      <>
+        {dock.hidden ? null : <nav />}
+        <V5CardStackView
+          {...({
+            state,
+            navigation,
+            descriptors: { home: descriptor(home), thread: descriptor(thread) },
+            describe: () => descriptor(home),
+          } as unknown as V5StackViewProps)}
+          onRootVisibilityChange={(visible, phase) => {
+            onRootVisibilityChange(visible);
+            dock.onRootVisibilityChange(visible, phase);
+          }}
+          onNativePopChange={onNativePopChange}
+        />
+      </>
+    );
+  }
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const activity =
+    tabActive === undefined ? null : { active: tabActive, isActive: () => tabActive };
+  const render = () =>
+    act(() =>
+      root.render(
+        <NativeWorkspaceTabActivityContext value={activity}>
+          <Workspace />
+        </NativeWorkspaceTabActivityContext>,
       ),
-    ),
-  );
+    );
+  render();
   return {
     onRootVisibilityChange,
     onNativePopChange,
+    dockVisible: () => host.querySelector("nav") !== null,
+    setThreadOpen: (open: boolean) => {
+      state = { ...state, routes: open ? [home, thread] : [home], index: open ? 1 : 0 };
+      render();
+    },
     [Symbol.dispose]() {
       act(() => root.unmount());
       vi.unstubAllGlobals();
@@ -117,23 +134,52 @@ it("forgets native Back when a full-screen presentation covers the top card", ()
   expect(stack.onNativePopChange).toHaveBeenLastCalledWith("thread");
 });
 
-it("hides the root when a detail card appears, including after a cancelled back swipe", () => {
+it("keeps the home dock hidden through a cancelled swipe and reveals it on a completed return", () => {
   using stack = renderThreadStack(true);
 
-  // Cold-start deep link: Home's initial willAppear arrives before the thread's.
+  // A deep link can put Home through appearance before the thread arrives.
   fire("home", "onWillAppear");
+  expect(stack.dockVisible()).toBe(false);
+  fire("home", "onDidAppear");
   fire("thread", "onWillAppear");
-  expect(stack.onRootVisibilityChange).toHaveBeenLastCalledWith(false);
-
-  fire("home", "onWillAppear");
   fire("thread", "onDidAppear");
-  expect(stack.onRootVisibilityChange).toHaveBeenLastCalledWith(false);
+
+  fire("thread", "onWillDisappear");
+  fire("home", "onWillAppear");
+  expect(stack.dockVisible()).toBe(false);
+  fire("home", "onWillDisappear");
+  fire("thread", "onDidAppear");
+  expect(stack.dockVisible()).toBe(false);
+
+  fire("thread", "onWillDisappear");
+  fire("home", "onWillAppear");
+  fire("home", "onDidAppear");
+  stack.setThreadOpen(false);
+  expect(stack.dockVisible()).toBe(true);
+});
+
+it("waits for Home to finish appearing when the router pops the thread first", () => {
+  using stack = renderThreadStack(true);
+  fire("thread", "onDidAppear");
+  stack.setThreadOpen(false);
+  expect(stack.dockVisible()).toBe(false);
+  fire("home", "onWillAppear");
+  expect(stack.dockVisible()).toBe(false);
+  fire("home", "onDidAppear");
+  expect(stack.dockVisible()).toBe(true);
+
+  // Switching root tabs should keep the dock available. A new detail hides it immediately.
+  fire("home", "onWillDisappear");
+  expect(stack.dockVisible()).toBe(true);
+  stack.setThreadOpen(true);
+  expect(stack.dockVisible()).toBe(false);
 });
 
 it("ignores card events from an inactive workspace tab", () => {
   using stack = renderThreadStack(false);
 
   fire("home", "onWillAppear");
+  fire("home", "onDidAppear");
   fire("thread", "onWillDisappear");
   expect(stack.onRootVisibilityChange).not.toHaveBeenCalled();
   expect(stack.onNativePopChange).not.toHaveBeenCalled();
