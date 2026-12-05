@@ -19,10 +19,10 @@ import {
   resolveThreadProviderStack,
 } from "@t3tools/client-runtime/state/models";
 import {
+  filterSearchableThreads,
   threadSearchMatchKey,
-  threadSearchSubject,
 } from "@t3tools/client-runtime/state/thread-search";
-import { foldSearchQuery, rankSearchItems, scoreThreadSearch } from "@t3tools/shared/paletteSearch";
+import { foldSearchQuery } from "@t3tools/shared/paletteSearch";
 import {
   createInboxReturnTracker,
   isThreadWorking,
@@ -32,6 +32,7 @@ import {
 import {
   createMemoizedSettledThreadSorter,
   resolveThreadListSection,
+  searchThreadList,
 } from "@t3tools/client-runtime/state/thread-list";
 import {
   sortActiveThreadsByOrderKey,
@@ -774,6 +775,8 @@ export function buildThreadListV2Items(input: {
   }> | null;
   readonly searchQuery: string;
   readonly matchedThreadKeys?: ReadonlySet<string>;
+  readonly projectTitleByKey?: ReadonlyMap<string, string>;
+  readonly environmentLabelById?: ReadonlyMap<EnvironmentId, string>;
   readonly settlementEnvironmentIds?: ReadonlySet<EnvironmentId>;
   readonly snoozeEnvironmentIds?: ReadonlySet<EnvironmentId>;
   readonly settledLimit?: number;
@@ -827,28 +830,45 @@ export function buildThreadListV2Items(input: {
       (projectKeys === null || projectKeys.has(`${thread.environmentId}:${thread.projectId}`)),
   );
   // The same matches as the command palette, typo fallback included. Only
-  // listed threads are ranked: a hidden exact match must not turn typos off.
-  const rankedMatches =
+  // searchable threads are ranked: a hidden exact match must not turn typos off.
+  const searchResult =
     query.length > 0
-      ? rankSearchItems(listedThreads, (thread, options) =>
-          scoreThreadSearch(query, threadSearchSubject(thread, null), nowMs, {
-            ...options,
-            picks: false,
-          }),
-        ).map(({ item }) => item)
+      ? searchThreadList(
+          filterSearchableThreads(listedThreads),
+          input.searchQuery,
+          input.matchedThreadKeys,
+          nowMs,
+          {
+            ...(input.projectTitleByKey === undefined
+              ? {}
+              : {
+                  projectTitleOf: (thread) =>
+                    input.projectTitleByKey?.get(`${thread.environmentId}:${thread.projectId}`) ??
+                    null,
+                }),
+            ...(input.environmentLabelById === undefined
+              ? {}
+              : {
+                  environmentLabelOf: (thread) =>
+                    input.environmentLabelById?.get(thread.environmentId) ?? null,
+                }),
+          },
+        )
       : null;
-  const matchingThreads = rankedMatches === null ? null : new Set(rankedMatches);
+  const searchResultThreads =
+    searchResult === null
+      ? null
+      : new Set([...searchResult.titleMatches, ...searchResult.contentMatches]);
   // Threads listed only because their messages match; only their rows show
   // the message and open at it.
-  const contentOnlyThreadKeys = new Set<string>();
+  const contentOnlyThreadKeys = new Set(
+    (searchResult?.contentMatches ?? []).map((thread) =>
+      threadSearchMatchKey({ environmentId: thread.environmentId, threadId: thread.id }),
+    ),
+  );
   for (const thread of listedThreads) {
-    if (matchingThreads !== null && !matchingThreads.has(thread)) {
-      const key = threadSearchMatchKey({
-        environmentId: thread.environmentId,
-        threadId: thread.id,
-      });
-      if (input.matchedThreadKeys?.has(key) !== true) continue;
-      contentOnlyThreadKeys.add(key);
+    if (searchResultThreads !== null && !searchResultThreads.has(thread)) {
+      continue;
     }
     const supportsSettlement = input.settlementEnvironmentIds?.has(thread.environmentId) ?? true;
     const supportsSnooze = input.snoozeEnvironmentIds?.has(thread.environmentId) ?? true;
@@ -876,24 +896,14 @@ export function buildThreadListV2Items(input: {
     }
   }
 
-  if (rankedMatches !== null) {
+  if (searchResult !== null) {
     // Searching lists every match by rank across shelves, as the palette and
     // the web sidebar do, then threads listed for their messages in the
     // server's order. Each row keeps its shelf's look.
     const slim = new Set([...snoozed, ...settled]);
     const snoozedThreads = new Set(snoozed);
     const pinnedThreads = new Set(pinned);
-    const threadByKey = new Map(
-      listedThreads.map((thread) => [
-        threadSearchMatchKey({ environmentId: thread.environmentId, threadId: thread.id }),
-        thread,
-      ]),
-    );
-    const contentOnly = [...(input.matchedThreadKeys ?? [])].flatMap((key) => {
-      const thread = contentOnlyThreadKeys.has(key) ? threadByKey.get(key) : undefined;
-      return thread ? [thread] : [];
-    });
-    const results = [...rankedMatches, ...contentOnly];
+    const results = [...searchResult.titleMatches, ...searchResult.contentMatches];
     return {
       items: results.map((thread, index) => ({
         thread,
