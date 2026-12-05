@@ -45,7 +45,7 @@ export function hostPressureMachinesTitle(
   if (groups.size > 1) return resolve(msg`${{ count }} machines need attention`);
   switch ([...groups][0]!) {
     case "memory":
-      return resolve(msg`Memory is slowing agents on ${{ count }} machines`);
+      return resolve(msg`${{ count }} machines are low on memory`);
     case "disk":
       return resolve(msg`${{ count }} machines are almost out of disk space`);
     default:
@@ -61,8 +61,8 @@ export function hostPressureKindTitle(
   switch (kind) {
     case "memory":
       return name === null
-        ? resolve(msg("Memory is slowing agents down"))
-        : resolve(msg`Memory is slowing agents on ${{ name }}`);
+        ? resolve(msg("Low on memory"))
+        : resolve(msg`${{ name }} is low on memory`);
     case "disk":
       return name === null
         ? resolve(msg("Almost out of disk space"))
