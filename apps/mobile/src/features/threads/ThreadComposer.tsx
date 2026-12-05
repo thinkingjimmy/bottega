@@ -953,7 +953,9 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
         ) : null}
 
         <ComposerSurface
-          solid
+          animateLayout={false}
+          // bottega: Only Android threads use the solid card.
+          solidOnAndroid
           style={{
             borderRadius: 18,
             borderCurve: "circular",

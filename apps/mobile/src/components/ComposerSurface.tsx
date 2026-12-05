@@ -194,13 +194,14 @@ export function ComposerSurface(props: {
   readonly children: ReactNode;
   readonly style: ViewStyle;
   readonly animateLayout?: boolean;
-  readonly solid?: boolean;
+  // bottega: Thread controls sit on a solid card on Android.
+  readonly solidOnAndroid?: boolean;
   readonly tone?: "warning";
 }) {
   const colors = useUniwindTheme();
   const targetBorderRadius =
     typeof props.style.borderRadius === "number" ? props.style.borderRadius : 0;
-  const shouldAnimate = !props.solid && props.animateLayout !== false && Platform.OS !== "android";
+  const shouldAnimate = props.animateLayout !== false && Platform.OS !== "android";
   const animatedBorderRadius = useDerivedValue(() =>
     shouldAnimate
       ? withTiming(targetBorderRadius, {
@@ -216,8 +217,8 @@ export function ComposerSurface(props: {
   }));
   const layoutTransition = shouldAnimate ? COMPOSER_LAYOUT_TRANSITION : undefined;
 
-  // bottega: Threads use the same solid card over the chat canvas on both platforms.
-  if (props.solid) {
+  // bottega: Keep the Android thread card opaque over scrolling messages.
+  if (props.solidOnAndroid && Platform.OS === "android") {
     return (
       <View
         className="border border-composer-border"
