@@ -58,14 +58,17 @@ saved by an agent like any other key:
 }
 ```
 
-Only Claude and Codex use `oauth`; other agents connect to the server without it.
+With **Settings → Labs → MCP gateway** on, Bottega signs in to such servers itself, and every agent
+that gets your servers reaches them through Bottega, which keeps the sign-in out of the agent's
+config. With it off, only Claude and Codex use `oauth`; other agents connect without it.
 
 Set `"enabled": false` on a server to switch it off without removing it. The names `t3-code` and
 `t3-code-direct` are taken by Bottega's own servers.
 
 These servers come on top of the ones each agent loads from its own config, which Bottega never
 edits. Claude, Codex, Grok Build, OpenCode and the ACP agents (such as Kiro and Antigravity) get
-them; an ACP agent that doesn't support URL servers gets only the command ones. OpenCode 1.x gets
+them. An ACP agent that doesn't support URL servers gets only the command ones, plus the servers
+Bottega signed in to through the MCP gateway. OpenCode 1.x gets
 them only when Bottega starts the OpenCode server, not on one set by URL. Muse Code and Pi aren't
 supported yet.
 
