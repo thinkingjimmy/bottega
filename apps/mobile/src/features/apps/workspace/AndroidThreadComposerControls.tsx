@@ -5,16 +5,17 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
-import type { ServerProvider } from "@t3tools/contracts";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import type { EnvironmentId, ServerConfig, ServerProvider } from "@t3tools/contracts";
 import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
 import { collectProviderUsageLimits } from "@t3tools/shared/usageLimits";
 import { useMessages } from "gt-react-native";
+import type { ComponentProps } from "react";
 import { View } from "react-native";
 
 import { useNowMinuteMs } from "../../../lib/clock";
 import type { ModelOption } from "../../../lib/modelOptions";
 import { updateComposerDraftSettings } from "../../../state/use-composer-drafts";
-import type { ThreadComposerProps } from "../../threads/ThreadComposer";
 import {
   compatibleRuntimeModeForChoices,
   runtimeModeChoicesForSupportedModes,
@@ -24,7 +25,14 @@ import { ComposerRuntimeControl } from "./AndroidComposerChoices";
 import { ComposerUsageRing } from "./ComposerUsageRing";
 
 export function AndroidThreadComposerControls(props: {
-  readonly composer: ThreadComposerProps;
+  readonly thread: Pick<EnvironmentThreadShell, "modelSelection" | "runtimeMode">;
+  readonly serverConfig: ServerConfig | null;
+  readonly environmentId: EnvironmentId;
+  readonly environmentLabel: string | null;
+  readonly usage: Pick<
+    ComponentProps<typeof ComposerUsageRing>,
+    "contextWindow" | "isCompacting" | "onCompact"
+  > | null;
   readonly settingsKey: string;
   readonly modelOption: ModelOption | null;
   readonly provider: ServerProvider | null;
@@ -34,10 +42,8 @@ export function AndroidThreadComposerControls(props: {
   readonly offersUsageLimits: boolean;
 }) {
   const messages = useMessages();
-  const { composer, provider } = props;
-  const { serverConfig, selectedThread } = composer;
-  const selection = selectedThread.modelSelection;
-  const usage = composer.isDraft || composer.queuedEdit ? null : composer.contextUsage;
+  const { provider, serverConfig, thread, usage } = props;
+  const selection = thread.modelSelection;
   const now = useNowMinuteMs(!!usage && props.offersUsageLimits);
   const choices = withManagedRuntimeModeLimits(
     runtimeModeChoicesForSupportedModes(props.modelOption?.supportedRuntimeModes),
@@ -48,7 +54,7 @@ export function AndroidThreadComposerControls(props: {
     <>
       <View className={props.expanded ? "min-w-[44px] shrink" : "shrink-0"}>
         <ComposerRuntimeControl
-          mode={compatibleRuntimeModeForChoices(selectedThread.runtimeMode, choices)}
+          mode={compatibleRuntimeModeForChoices(thread.runtimeMode, choices)}
           choices={choices}
           disabled={props.disabled}
           iconOnly={!props.expanded}
@@ -82,8 +88,8 @@ export function AndroidThreadComposerControls(props: {
                 }
               : null
           }
-          environmentId={composer.environmentId}
-          environmentLabel={composer.environmentLabel ?? BOTTEGA_NAME}
+          environmentId={props.environmentId}
+          environmentLabel={props.environmentLabel ?? BOTTEGA_NAME}
           isCompacting={usage.isCompacting}
           onCompact={
             provider?.slashCommands.some((command) => command.name === "compact")

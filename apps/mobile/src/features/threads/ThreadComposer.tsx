@@ -1158,7 +1158,13 @@ function EditableThreadComposer(props: ThreadComposerProps) {
                   {/* bottega: Android exposes permissions and usage on the toolbar. */}
                   {android && (
                     <AndroidThreadComposerControls
-                      composer={props}
+                      thread={props.selectedThread}
+                      serverConfig={props.serverConfig}
+                      environmentId={props.environmentId}
+                      environmentLabel={props.environmentLabel}
+                      usage={
+                        props.isDraft || props.queuedEdit ? null : (props.contextUsage ?? null)
+                      }
                       settingsKey={props.isDraft ? composerDraftKey : composerOwnerKey}
                       modelOption={currentModelOption}
                       provider={selectedProviderStatus}

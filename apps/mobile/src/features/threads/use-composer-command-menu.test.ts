@@ -21,9 +21,8 @@ vi.mock("../../state/server", () => ({
 }));
 
 import type { ModelOption } from "../../lib/modelOptions";
+import { buildComposerModelItems, buildComposerSlashCommandItems } from "../apps/composerMenuItems";
 import {
-  buildComposerModelItems,
-  buildComposerSlashCommandItems,
   detectComposerMenuTrigger,
   resolveComposerCommandSelection,
   resolveComposerMenuSelection,
