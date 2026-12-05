@@ -553,7 +553,7 @@ function SidebarRestoreHandle({ options }: { options: SidebarResolvedResizableOp
       width: 0,
       edge: "right",
       bounds: { min: 0, max: options.maxWidth },
-      cancelOnInterrupt: true,
+      cancelOnInterrupt: () => true,
       resize(nextWidth) {
         const shouldRestore = nextWidth >= 48;
         if (shouldRestore !== restorePending) {
@@ -669,6 +669,7 @@ function SidebarRail({
     const collapseBelow = options.gesture
       ? options.minWidth
       : options.minWidth * (1 - SIDEBAR_COLLAPSE_DRAG_RATIO);
+    const willCollapse = (rawWidth: number) => canCollapse && rawWidth < collapseBelow;
     const gesture = options.gesture
       ? startSidebarDragGesture(
           { rail, container: sidebarContainer, widthTargets },
@@ -695,9 +696,10 @@ function SidebarRail({
       width,
       edge: side === "left" ? "right" : "left",
       bounds: { min: options.minWidth, max: options.maxWidth },
-      cancelOnInterrupt: canCollapse,
+      // bottega: Losing capture keeps an open width. Hiding waits for a pointer release.
+      cancelOnInterrupt: willCollapse,
       resize(clampedWidth, rawWidth) {
-        const shouldCollapse = canCollapse && rawWidth < collapseBelow;
+        const shouldCollapse = willCollapse(rawWidth);
         if (shouldCollapse !== collapsePending) {
           collapsePending = shouldCollapse;
           wrapper.dataset.sidebarDragState = collapsePending ? "collapsed" : "expanded";
