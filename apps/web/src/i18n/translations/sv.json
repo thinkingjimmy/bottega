@@ -551,6 +551,14 @@
   "068936885f990c0e": "Granskningen avfärdades",
   "0694e0e11af3b700": "Spara kortkommando",
   "06982c843603cbbf": "Visa elementramar ovanpå",
+  "06a8cac168bb5f7d": [
+    "Inga aktiva trådar på ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Trådar i andra miljöer kan inte länkas här."
+  ],
   "06aefab4ead61303": "Kunde inte godkänna arbetsflöden",
   "06b27eebdd3f33be": "Kunde inte öppna mappväljaren",
   "06b52c7c27f85367": "Slack-mall",
@@ -3106,6 +3114,14 @@
   "24f2dbfdf9fed41a": "Kloning är inte tillgänglig",
   "2509339fe338e38f": "tummen ner",
   "250a9fc4b7e8bbda": "beta arbetsflöde workflow beständiga körningar automatisering steg schema webhook mapp",
+  "250b26e22ab65d29": [
+    "Inga matchande aktiva trådar på ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Trådar i andra miljöer kan inte länkas här."
+  ],
   "2511766c65226760": "Förbereder",
   "251dfec07b7c3612": "Den här drivrutinen har ingen obligatorisk konfiguration. Du kan lägga till instansen nu.",
   "2525b77b189c24a5": [
@@ -3741,6 +3757,7 @@
   "2c2a108aee32383b": ["Laddar ned ", ["name"]],
   "2c2b437431e4cd1d": "Inga leverantörer tillgängliga",
   "2c451ef753d87b29": "Kontrollera åtkomst innan du sparar",
+  "2c50aed59a4f08c7": [["value"], " min"],
   "2c55e87df6e25a97": ["Kapitel ", ["page"], " av ", ["count"]],
   "2c5ad3233c3687d6": "Inloggad",
   "2c5c798252f91fdc": "Lägg till",
@@ -5050,6 +5067,20 @@
   "3a046338454e5d36": "Filer",
   "3a062e698b951ddc": "Projektet är inte tillgängligt",
   "3a0c16593c1a52e9": "Uppdaterar…",
+  "3a11ba8042e776cd": [
+    ["results"],
+    " resultat i ",
+    ["files"],
+    " ",
+    [
+      "fileCount",
+      "plural",
+      {
+        "one": "fil",
+        "other": "filer"
+      }
+    ]
+  ],
   "3a1561ff3a5676df": [
     [
       "count",
@@ -5767,7 +5798,6 @@
   "40d1fbb1d4441fae": "adressfält duckduckgo google bing brave kagi ecosia anpassad url sökmotor",
   "40dd065b753f5977": "Kör en övervakare",
   "40e1974e273b1144": ["Färdighet ", ["label"]],
-  "40ef11933aa35e8e": "⌘/Ctrl Enter för att skicka",
   "40f2237f3d34185f": "Inloggning nekad",
   "40fb3e84f3a54aca": [
     "Rad ",
@@ -11779,6 +11809,7 @@
   "7fd226b539c077b0": "Tillgänglighetsdata",
   "7fd44b542a653a6b": "Mörkt",
   "7fd508716da071e1": "Komprimera inaktiva trådar",
+  "7fd6e543b3d475d1": [["value"], " tim"],
   "7fd704ecd22e0262": "Det gick inte att rensa målet.",
   "7fe127faedc0decb": "Används av alla som dikterar i den här miljön.",
   "7fe7519ff2e6ca4a": "Uppladdningen fick timeout",
@@ -14650,7 +14681,6 @@
   ],
   "a29ce759c3db9fc9": "Skärmbilden sparades",
   "a2a0374a53c10794": "Avsluta",
-  "a2a27acd6d1908e1": [["results"], "+ resultat i ", ["files"], " filer"],
   "a2a2f8a1295648e2": "Okänd",
   "a2a54b44fa627376": "Ditt nyare utkast är oförändrat. Återställ den misslyckade prompten när inmatningsfältet är tomt.",
   "a2aa9ead8070e476": "Det gick inte att ta bort mappen",
@@ -14883,6 +14913,7 @@
   "a4f43ec3d6dbdef6": "Auto",
   "a4f50c37343a8f52": "Transkriberar fortfarande",
   "a4f79a86f16abbaf": "Rösttranskribering är inte förberedd.",
+  "a50be788ea7f39dd": "Det här bladet har värden utanför kolumnerna i förhandsvisningen.",
   "a50d607b7b8b5313": "tal röst transkription rensning leverantör modell efterbearbetning",
   "a50ebf873ed7e8af": [
     [
@@ -16154,6 +16185,20 @@
   "b20f155f055c7bce": "Staplad",
   "b2174f1ce1985736": "Orsak",
   "b21c1d0c74f1cffd": "Anslut till ett nätverk som den finns på, till exempel dess Tailscale-nätverk, och försök igen. Du kan fortsätta läsa här.",
+  "b22081731a91c44d": [
+    ["results"],
+    "+ resultat i ",
+    ["files"],
+    " ",
+    [
+      "fileCount",
+      "plural",
+      {
+        "one": "fil",
+        "other": "filer"
+      }
+    ]
+  ],
   "b220feac2662ad6e": "visade",
   "b22224bfce87b5d0": "Bilagan laddas fortfarande upp",
   "b2278352631abb42": "Ändringar begärda",
@@ -17219,6 +17264,7 @@
   "be6f0736b9bed582": "Starta utan att importera",
   "be70f543a8ce23d6": "Stjärna",
   "be77eeb30301c795": "Kopiera kod",
+  "be7ff035ead03fdb": [["shortcut"], " för att skicka"],
   "be81ceabbb653b72": ["Redigerar ", ["label"]],
   "be82bbfef472ab44": "Inga inställningar hittades",
   "be82c3e203203181": "Vem som helst",
@@ -17318,7 +17364,6 @@
   "bf63e0d9bf073911": ["Temat ”", ["label"], "” är inte installerat."],
   "bf6cf9f06276433c": "Ett ögonblick medan den här miljön verifierar agentens begäran.",
   "bf753d700be48474": "Koden har gått ut.",
-  "bf85cd584645f3df": [["results"], " resultat i ", ["files"], " filer"],
   "bf893040e7e8c981": "Använd avancerade temafärger",
   "bf8dc75bfb03ff52": "Kunde inte uppdatera leverantörsinstansen",
   "bf90eca789f2918e": "Det gick inte att uppdatera den utbrutna förhandsvisningen",

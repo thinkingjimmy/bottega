@@ -157,6 +157,7 @@ import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings"
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 const OFF = "off";
+const UNSET = "unset";
 const DEVICE = "device";
 function CloudSpeechLogo({ provider }: { provider: CloudSpeechProvider }) {
   if (provider === "openai")
@@ -869,12 +870,12 @@ function SpeechModelBrowser(props: {
   const defaultLanguage = preferred.find((code) => supportedLanguages.includes(code));
   const selectedLanguages = selection ?? (defaultLanguage ? [defaultLanguage] : []);
   const languages = orderSpeechLanguages(supportedLanguages, preferred, locale);
-  const needle = languageSearch.trim().toLocaleLowerCase();
+  const needle = languageSearch.trim().normalize("NFC").toLocaleLowerCase();
   const visibleLanguages = languages.filter(
     (code) =>
       !needle ||
       code.includes(needle) ||
-      languageLabel(code, locale).toLocaleLowerCase().includes(needle),
+      languageLabel(code, locale).normalize("NFC").toLocaleLowerCase().includes(needle),
   );
   const accuracyLanguage = selectedLanguages[0] ?? "en";
   const sortLabels: Record<SpeechModelSort, string> = {
@@ -1347,7 +1348,9 @@ export function VoiceSettingsPanel() {
       ? JSON.stringify(["cloud", destination.environmentId, destination.cloudProvider])
       : destination.environmentId
         ? JSON.stringify(["environment", destination.environmentId])
-        : OFF;
+        : destination.offerFirstRunSetup
+          ? UNSET
+          : OFF;
   const cloudEnvironment = environments.find(
     (env) => env.environmentId === pendingCloud?.environmentId,
   );
@@ -1499,7 +1502,9 @@ export function VoiceSettingsPanel() {
                             ? CLOUD_SPEECH_LABELS[destination.cloudProvider]
                             : destination.environmentId
                               ? (chosenEnvironment?.label ?? gt`Chosen environment (unavailable)`)
-                              : gt`Off`}
+                              : destination.offerFirstRunSetup
+                                ? gt`Not set`
+                                : gt`Off`}
                         {destination.cloudProvider && (
                           <span className="text-muted-foreground">
                             {" via "}

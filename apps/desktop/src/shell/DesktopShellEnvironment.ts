@@ -287,7 +287,7 @@ const runCommandOutput = Effect.fn("desktop.shellEnvironment.runCommandOutput")(
   readonly shell?: boolean;
 }): Effect.fn.Return<
   string,
-  DesktopShellEnvironmentCommandTimeoutError,
+  DesktopShellEnvironmentCommandError | DesktopShellEnvironmentCommandTimeoutError,
   ChildProcessSpawner.ChildProcessSpawner
 > {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -319,6 +319,11 @@ const runCommandOutput = Effect.fn("desktop.shellEnvironment.runCommandOutput")(
           cause,
         }),
     ),
+    // A shell that cannot start yields nothing; one that ran and failed is reported to the caller.
+    Effect.catchTags({
+      DesktopShellEnvironmentCommandError: (error) =>
+        logShellEnvironmentCommandError(error).pipe(Effect.as(["", 0] as const)),
+    }),
     Effect.filterOrFail(
       ([, exitCode]) => exitCode === 0,
       ([, exitCode]) =>
@@ -330,10 +335,6 @@ const runCommandOutput = Effect.fn("desktop.shellEnvironment.runCommandOutput")(
         }),
     ),
     Effect.map(([stdout]) => stdout),
-    Effect.catchTags({
-      DesktopShellEnvironmentCommandError: (error) =>
-        logShellEnvironmentCommandError(error).pipe(Effect.as("")),
-    }),
     Effect.forkDetach,
   );
   const output = yield* Fiber.join(fiber).pipe(
@@ -353,11 +354,17 @@ const runCommandOutput = Effect.fn("desktop.shellEnvironment.runCommandOutput")(
   });
 });
 
-const orEmptyOnTimeout = <R>(
-  effect: Effect.Effect<string, DesktopShellEnvironmentCommandTimeoutError, R>,
+const orEmptyOnFailure = <R>(
+  effect: Effect.Effect<
+    string,
+    DesktopShellEnvironmentCommandError | DesktopShellEnvironmentCommandTimeoutError,
+    R
+  >,
 ): Effect.Effect<string, never, R> =>
   effect.pipe(
     Effect.catchTags({
+      DesktopShellEnvironmentCommandError: (error) =>
+        logShellEnvironmentCommandError(error).pipe(Effect.as("")),
       DesktopShellEnvironmentCommandTimeoutError: (error) =>
         logShellEnvironmentCommandError(error).pipe(Effect.as("")),
     }),
@@ -383,7 +390,13 @@ const readLoginShellEnvironment = (
         env,
         timeout,
         terminateGrace,
-      }).pipe(Effect.map((output) => extractEnvironment(output, names)));
+      }).pipe(
+        Effect.catchTags({
+          DesktopShellEnvironmentCommandError: (error) =>
+            logShellEnvironmentCommandError(error).pipe(Effect.as("")),
+        }),
+        Effect.map((output) => extractEnvironment(output, names)),
+      );
 
 const readLaunchctlPath = (env: NodeJS.ProcessEnv) =>
   runCommandOutput({
@@ -392,7 +405,7 @@ const readLaunchctlPath = (env: NodeJS.ProcessEnv) =>
     command: "/bin/launchctl",
     args: ["getenv", "PATH"],
     timeout: LAUNCHCTL_TIMEOUT,
-  }).pipe(orEmptyOnTimeout, Effect.map(trimNonEmpty));
+  }).pipe(orEmptyOnFailure, Effect.map(trimNonEmpty));
 
 const readWindowsEnvironment = Effect.fn("desktop.shellEnvironment.readWindowsEnvironment")(
   function* (
@@ -400,8 +413,12 @@ const readWindowsEnvironment = Effect.fn("desktop.shellEnvironment.readWindowsEn
     options: WindowsProbeOptions,
     env: NodeJS.ProcessEnv,
     budget: ProbeBudget,
-  ): Effect.fn.Return<EnvironmentPatch, never, ChildProcessSpawner.ChildProcessSpawner> {
-    if (names.length === 0) return {};
+  ): Effect.fn.Return<
+    { readonly environment: EnvironmentPatch; readonly fromFallback: boolean },
+    never,
+    ChildProcessSpawner.ChildProcessSpawner
+  > {
+    if (names.length === 0) return { environment: {}, fromFallback: false };
 
     const args = [
       "-NoLogo",
@@ -411,30 +428,56 @@ const readWindowsEnvironment = Effect.fn("desktop.shellEnvironment.readWindowsEn
       captureWindowsEnvironmentCommand(names),
     ];
 
+    // A missing pwsh fails fast. One that timed out or failed is installed, so a later shell's
+    // answer is only a fallback until pwsh itself answers.
+    let fromFallback = false;
+    let waitedForSlowShell = false;
     for (const command of WINDOWS_SHELL_CANDIDATES) {
-      const output = yield* runCommandOutput({
-        probe: options.loadProfile ? "powershell-profile" : "powershell-no-profile",
-        command,
-        args,
-        env,
-        timeout: budget.timeout,
-        terminateGrace: budget.terminateGrace,
-      }).pipe(orEmptyOnTimeout);
+      const read = (timeout: Duration.Duration) =>
+        runCommandOutput({
+          probe: options.loadProfile ? "powershell-profile" : "powershell-no-profile",
+          command,
+          args,
+          env,
+          timeout,
+          terminateGrace: budget.terminateGrace,
+        });
+      const output = yield* read(budget.timeout).pipe(
+        Effect.catchTags({
+          DesktopShellEnvironmentCommandTimeoutError: (error) => {
+            const slowTimeout = waitedForSlowShell ? undefined : budget.slowTimeout;
+            waitedForSlowShell = true;
+            return slowTimeout
+              ? logShellEnvironmentCommandError(error).pipe(Effect.andThen(read(slowTimeout)))
+              : Effect.fail(error);
+          },
+        }),
+        Effect.catchTags({
+          DesktopShellEnvironmentCommandError: (error) => {
+            fromFallback = true;
+            return logShellEnvironmentCommandError(error).pipe(Effect.as(""));
+          },
+          DesktopShellEnvironmentCommandTimeoutError: (error) => {
+            fromFallback = true;
+            return logShellEnvironmentCommandError(error).pipe(Effect.as(""));
+          },
+        }),
+      );
       const environment = extractEnvironment(output, names);
       if (Object.keys(environment).length > 0) {
-        return environment;
+        return { environment, fromFallback };
       }
     }
 
-    return {};
+    return { environment: {}, fromFallback };
   },
 );
 
 const installWindowsEnvironment = Effect.fn("desktop.shellEnvironment.installWindowsEnvironment")(
   function* (
     config: ShellEnvironmentConfig,
-  ): Effect.fn.Return<boolean, never, ChildProcessSpawner.ChildProcessSpawner> {
-    const [noProfile, profile] = yield* Effect.all(
+  ): Effect.fn.Return<ShellDiscovery, never, ChildProcessSpawner.ChildProcessSpawner> {
+    const [{ environment: noProfile }, { environment: profile, fromFallback }] = yield* Effect.all(
       [
         readWindowsEnvironment(["PATH"], { loadProfile: false }, config.env, config.budget),
         readWindowsEnvironment(
@@ -467,7 +510,8 @@ const installWindowsEnvironment = Effect.fn("desktop.shellEnvironment.installWin
         config.env[name] = profile[name];
       }
     }
-    return Boolean(noProfile.PATH && profile.PATH);
+    const prepared = Boolean(noProfile.PATH && profile.PATH);
+    return { prepared, fromUserShell: prepared && !fromFallback };
   },
 );
 
@@ -651,9 +695,7 @@ const installShellEnvironment = (
   ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem
 > => {
   if (config.platform === "win32") {
-    return installWindowsEnvironment(config).pipe(
-      Effect.map((prepared) => ({ prepared, fromUserShell: prepared })),
-    );
+    return installWindowsEnvironment(config);
   }
   if (config.platform === "darwin" || config.platform === "linux") {
     return installPosixEnvironment(config);
@@ -772,7 +814,7 @@ export const make = Effect.gen(function* () {
     Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
   );
   // A fallback shell's PATH can miss folders the user's own shell adds, so keep asking that shell.
-  const awaitsUserShell = listUserShells(inherited).length > 0;
+  const awaitsUserShell = environment.platform === "win32" || listUserShells(inherited).length > 0;
   const settled = ({ prepared, fromUserShell }: ShellDiscovery) =>
     fromUserShell || (prepared && !awaitsUserShell);
   const refresh = probe(STARTUP_PROBE).pipe(

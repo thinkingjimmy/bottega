@@ -554,6 +554,14 @@
   "068936885f990c0e": "Revisão dispensada",
   "0694e0e11af3b700": "Salvar atalho",
   "06982c843603cbbf": "Sobrepor os quadros dos elementos",
+  "06a8cac168bb5f7d": [
+    "Nenhuma thread ativa em ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Threads de outros ambientes não podem ser vinculadas aqui."
+  ],
   "06aefab4ead61303": "Não foi possível aprovar os workflows",
   "06b27eebdd3f33be": "Não foi possível abrir o seletor de pastas",
   "06b52c7c27f85367": "Modelo do Slack",
@@ -3133,6 +3141,14 @@
   "24f2dbfdf9fed41a": "Clone indisponível",
   "2509339fe338e38f": "polegar para baixo",
   "250a9fc4b7e8bbda": "beta workflow execuções duráveis automação etapas agendamento webhook pasta",
+  "250b26e22ab65d29": [
+    "Nenhuma thread ativa corresponde à busca em ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Threads de outros ambientes não podem ser vinculadas aqui."
+  ],
   "2511766c65226760": "Preparando",
   "251dfec07b7c3612": "Este driver não exige configuração. Você pode adicionar a instância agora.",
   "2525b77b189c24a5": [
@@ -3763,6 +3779,7 @@
   "2c2a108aee32383b": ["Baixando ", ["name"]],
   "2c2b437431e4cd1d": "Nenhum provedor disponível",
   "2c451ef753d87b29": "Verificar acesso antes de salvar",
+  "2c50aed59a4f08c7": [["value"], " min"],
   "2c55e87df6e25a97": ["Capítulo ", ["page"], " de ", ["count"]],
   "2c5ad3233c3687d6": "Conectado",
   "2c5c798252f91fdc": "Adicionar",
@@ -5072,6 +5089,29 @@
   "3a046338454e5d36": "Arquivos",
   "3a062e698b951ddc": "Projeto indisponível",
   "3a0c16593c1a52e9": "Atualizando…",
+  "3a11ba8042e776cd": [
+    ["results"],
+    " ",
+    [
+      "resultCount",
+      "plural",
+      {
+        "one": "resultado",
+        "other": "resultados"
+      }
+    ],
+    " em ",
+    ["files"],
+    " ",
+    [
+      "fileCount",
+      "plural",
+      {
+        "one": "arquivo",
+        "other": "arquivos"
+      }
+    ]
+  ],
   "3a1561ff3a5676df": [
     [
       "count",
@@ -5793,7 +5833,6 @@
   "40d1fbb1d4441fae": "barra de endereços duckduckgo google bing brave kagi ecosia url personalizada",
   "40dd065b753f5977": "Executando um monitor",
   "40e1974e273b1144": ["Skill ", ["label"]],
-  "40ef11933aa35e8e": "⌘/Ctrl Enter para enviar",
   "40f2237f3d34185f": "Login recusado",
   "40fb3e84f3a54aca": [
     "Linha ",
@@ -11852,6 +11891,7 @@
   "7fd226b539c077b0": "Dados de acessibilidade",
   "7fd44b542a653a6b": "Escuro",
   "7fd508716da071e1": "Compactar threads ociosas",
+  "7fd6e543b3d475d1": [["value"], " h"],
   "7fd704ecd22e0262": "Falha ao limpar o objetivo.",
   "7fe127faedc0decb": "Usado por todos que ditam neste ambiente.",
   "7fe7519ff2e6ca4a": "O upload atingiu o tempo limite",
@@ -14756,7 +14796,6 @@
   ],
   "a29ce759c3db9fc9": "Captura de tela salva",
   "a2a0374a53c10794": "Encerrar",
-  "a2a27acd6d1908e1": ["Mais de ", ["results"], " resultados em ", ["files"], " arquivos"],
   "a2a2f8a1295648e2": "Desconhecida",
   "a2a54b44fa627376": "Seu rascunho mais recente não mudou. Restaure o prompt que falhou quando este editor de mensagens estiver vazio.",
   "a2aa9ead8070e476": "Falha ao remover a pasta",
@@ -14991,6 +15030,7 @@
   "a4f43ec3d6dbdef6": "Automático",
   "a4f50c37343a8f52": "Ainda transcrevendo",
   "a4f79a86f16abbaf": "A transcrição de voz não está preparada.",
+  "a50be788ea7f39dd": "Esta planilha tem valores além das colunas mostradas na visualização.",
   "a50d607b7b8b5313": "fala voz transcrição limpeza provedor modelo pós-processamento",
   "a50ebf873ed7e8af": [
     [
@@ -16281,6 +16321,22 @@
   "b20f155f055c7bce": "Empilhado",
   "b2174f1ce1985736": "Causa",
   "b21c1d0c74f1cffd": "Entre em uma rede em que ele esteja, como a rede Tailscale dele, e tente novamente. Você pode continuar lendo aqui.",
+  "b22081731a91c44d": [
+    "Mais de ",
+    ["results"],
+    " resultados",
+    " em ",
+    ["files"],
+    " ",
+    [
+      "fileCount",
+      "plural",
+      {
+        "one": "arquivo",
+        "other": "arquivos"
+      }
+    ]
+  ],
   "b220feac2662ad6e": "vistos",
   "b22224bfce87b5d0": "O anexo ainda está sendo enviado",
   "b2278352631abb42": "Alterações solicitadas",
@@ -17346,6 +17402,7 @@
   "be6f0736b9bed582": "Começar sem importar",
   "be70f543a8ce23d6": "Estrela",
   "be77eeb30301c795": "Copiar código",
+  "be7ff035ead03fdb": [["shortcut"], " para enviar"],
   "be81ceabbb653b72": ["Editando ", ["label"]],
   "be82bbfef472ab44": "Nenhuma configuração encontrada",
   "be82c3e203203181": "Qualquer pessoa",
@@ -17445,7 +17502,6 @@
   "bf63e0d9bf073911": ["O tema \"", ["label"], "\" não está instalado."],
   "bf6cf9f06276433c": "Um momento enquanto este ambiente verifica a solicitação do agente.",
   "bf753d700be48474": "O código expirou.",
-  "bf85cd584645f3df": [["results"], " resultados em ", ["files"], " arquivos"],
   "bf893040e7e8c981": "Usar cores avançadas do tema",
   "bf8dc75bfb03ff52": "Não foi possível atualizar a instância do provedor",
   "bf90eca789f2918e": "Não foi possível atualizar a pré-visualização destacada",
