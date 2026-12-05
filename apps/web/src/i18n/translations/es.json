@@ -361,7 +361,6 @@
   "041b79d69a47936f": "Redirigir con un mensaje en cola",
   "041ee8b4635da2e2": ["Todas las máquinas conectadas ya están en ", ["label"], "."],
   "04206aff9fdbec11": "Por ejemplo, abre localhost:3000 desde el teléfono. Si lo desactivas, esas páginas se mostrarán como una transmisión de pantalla.",
-  "0424f7ef1bbd30f8": "Límites",
   "042a5d9dbed3bfac": [
     [
       "count",
@@ -7027,7 +7026,6 @@
   "4db91e06263028d3": "Editar la cláusula when del nuevo atajo de teclado",
   "4dc86e84bb5ece63": "No se pudieron leer las personas",
   "4dd1e2dd1d52ded5": "Actualizar las preferencias del entorno",
-  "4dd4656ecbf1e048": "Configurar",
   "4dd9a18f256a6b51": "Nueva palabra o frase",
   "4ddec58c4737e111": "Los metadatos del archivo comprimido son demasiado grandes.",
   "4de003568e8815a2": "Comprobando los recursos de las máquinas",
@@ -13791,7 +13789,6 @@
     " entornos"
   ],
   "97da9f198299a802": "equilibrado rendimiento ahorro de batería avanzado git fetch proveedor estado actualizar host energía monitor inactivo política",
-  "97e259062514b692": [["left"], " % restante"],
   "97e259b60e2c8d00": "Vista previa limitada: este documento de Word tiene una relación de documento no compatible.",
   "97ecf466ac79272d": "Las herramientas requeridas se instalan automáticamente cuando hacen falta. Comprobar las versiones no instala ni inicia nada.",
   "97f7b4eb0cb13847": [["source"], " y ", ["target"], " vinculados en ambos sentidos"],
@@ -16244,7 +16241,6 @@
   "b254d5efffcdb073": "Toca para empezar, toca para parar",
   "b25636e34aa41729": "Aplicar",
   "b25c21c3fcdcb862": "Reconectando con este equipo…",
-  "b2623d5adf5b4887": [["label"], ": ", ["left"], " % restante"],
   "b262e505f1757e67": ["Instalar ", ["name"]],
   "b2675ee5ea01ae82": "Error de lectura desconocido de IndexedDB",
   "b288326dbc315f0e": ["En ", ["labels"]],
@@ -17157,7 +17153,6 @@
   "bc98e8d56c68de29": "¿Hacer commit y push a la rama predeterminada?",
   "bc9e4fcf7d11860e": "Acceso en la misma red Wi-Fi",
   "bca5cb7c2e10335d": "Esperando inicio de sesión en el navegador…",
-  "bcb66ad9e277f5d3": "Compactar sesión",
   "bcc11c0a63bb6a3c": "No se pudo copiar la URL al portapapeles.",
   "bcc224427dcbd12b": ["Autenticado · ", ["method"]],
   "bcc6fe6a75afe4c6": "Dispositivos de tu red privada",
@@ -17223,7 +17218,6 @@
   "bdcdd717b7d6bdb4": "Comando de eliminación",
   "bdce0ad68690fdc1": "Lee su historial de sesiones y su inicio de sesión para asociar los límites a tu cuenta y consultar a Anthropic tus créditos de reinicio.",
   "bdceb3697e644c61": "Elige un micrófono y empieza a hablar.",
-  "bdcef6cf8a531442": [["label"], ": queda un ", ["left"], " % entre ", ["accounts"], " cuentas"],
   "bdcf2d9ad92a7764": "Las líneas sin cambios no están disponibles en un archivo con líneas cortadas.",
   "bdd13272e8285146": "Definir precio",
   "bdd4f321d5e8a584": "Falló la actualización de los ajustes.",
@@ -20623,7 +20617,6 @@
   "e274c08be3f8a92b": "No se puede cargar el audio.",
   "e27927a14d0cbb8a": "Añade un título, un prompt, un proyecto y un modelo.",
   "e27df9c00407462d": "Abre los ajustes de incidencias para configurar este proveedor.",
-  "e284d76bb8a2f715": [["used"], " de ", ["max"], " tokens"],
   "e28620d739dabd57": "Pendiente",
   "e28909c9679de967": [
     [
@@ -22396,7 +22389,6 @@
   "f65d50129cd76fd7": "Limita lo que puede hacer el cliente emparejado.",
   "f66c9318201502e0": "Abrir a pantalla completa",
   "f66e29b8b0fff02b": "Hacer commit y push, gestionar ramas y repositorios y modificar pull requests.",
-  "f6729ad1815600e9": ["+", ["percent"], " % en ", ["duration"], " · ", ["time"]],
   "f673f3346658d88e": "Violeta",
   "f679a90b37c71003": "Creación",
   "f6847180c0cc3391": ["Quitar el checkout ", ["path"]],
@@ -22722,7 +22714,6 @@
   "fad27a16da82f2b0": "Usa tu suscripción de ChatGPT.",
   "faddd2cd3785f761": "Nada espera tu respuesta.",
   "faeae1a4eb3f9ca2": "Formato de diff no compatible. Se muestra el parche sin procesar.",
-  "faee49a94a7f52f7": ["Se restablece en ", ["duration"], " · ", ["time"]],
   "faf080a8519b6232": "No se pudieron cargar los cambios",
   "faf75f6f50358378": "Comprobando el acceso a los archivos...",
   "faf9a54c3da0cfa0": "Device hub",

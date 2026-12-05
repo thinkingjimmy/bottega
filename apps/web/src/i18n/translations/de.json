@@ -362,7 +362,6 @@
   "041b79d69a47936f": "Mit einer eingereihten Nachricht umlenken",
   "041ee8b4635da2e2": ["Jeder verbundene Rechner ist bereits auf ", ["label"], "."],
   "04206aff9fdbec11": "Öffne zum Beispiel localhost:3000 auf deinem Telefon. Wenn diese Option aus ist, werden die Seiten als Bildschirmstream angezeigt.",
-  "0424f7ef1bbd30f8": "Limits",
   "042a5d9dbed3bfac": [
     [
       "count",
@@ -7044,7 +7043,6 @@
   "4db91e06263028d3": "When-Bedingung für neue Tastenzuweisung bearbeiten",
   "4dc86e84bb5ece63": "Die Personen konnten nicht gelesen werden",
   "4dd1e2dd1d52ded5": "Umgebungseinstellungen aktualisieren",
-  "4dd4656ecbf1e048": "Einrichten",
   "4dd9a18f256a6b51": "Neuer Eintrag",
   "4ddec58c4737e111": "Die Archiv-Metadaten sind zu groß.",
   "4de003568e8815a2": "Rechnerressourcen werden geprüft",
@@ -13802,7 +13800,6 @@
     " Umgebungen"
   ],
   "97da9f198299a802": "ausgewogen leistung akku sparen erweitert git fetch anbieter zustand aktualisieren host energie überwachen inaktiv richtlinie",
-  "97e259062514b692": [["left"], " % übrig"],
   "97e259b60e2c8d00": "Vorschau eingeschränkt: Dieses Word-Dokument hat eine nicht unterstützte Dokumentbeziehung.",
   "97ecf466ac79272d": "Erforderliche Tools werden bei Bedarf automatisch installiert. Das Prüfen der Versionen installiert oder startet nichts.",
   "97f7b4eb0cb13847": [["source"], " und ", ["target"], " in beide Richtungen verknüpft"],
@@ -16263,7 +16260,6 @@
   "b254d5efffcdb073": "Tippen zum Starten, tippen zum Stoppen",
   "b25636e34aa41729": "Festlegen",
   "b25c21c3fcdcb862": "Verbindung zu diesem Computer wird wiederhergestellt …",
-  "b2623d5adf5b4887": [["label"], ": ", ["left"], " % übrig"],
   "b262e505f1757e67": [["name"], " installieren"],
   "b2675ee5ea01ae82": "Unbekannter IndexedDB-Lesefehler",
   "b288326dbc315f0e": ["Auf ", ["labels"]],
@@ -17178,7 +17174,6 @@
   "bc98e8d56c68de29": "In den Standard-Branch committen & pushen?",
   "bc9e4fcf7d11860e": "Zugriff im gleichen WLAN",
   "bca5cb7c2e10335d": "Warten auf Browser-Anmeldung…",
-  "bcb66ad9e277f5d3": "Sitzung komprimieren",
   "bcc11c0a63bb6a3c": "Die URL konnte nicht in die Zwischenablage kopiert werden.",
   "bcc224427dcbd12b": ["Authentifiziert · ", ["method"]],
   "bcc6fe6a75afe4c6": "Geräte in deinem privaten Netzwerk",
@@ -17244,7 +17239,6 @@
   "bdcdd717b7d6bdb4": "Befehl zum Entfernen",
   "bdce0ad68690fdc1": "Liest den Sitzungsverlauf und die Anmeldung, um Limits deinem Konto zuzuordnen und bei Anthropic deine Reset-Guthaben abzufragen.",
   "bdceb3697e644c61": "Wähle ein Mikrofon und fang an zu sprechen.",
-  "bdcef6cf8a531442": [["label"], ": ", ["left"], " % übrig über ", ["accounts"], " Konten"],
   "bdcf2d9ad92a7764": "Unveränderte Zeilen sind in einer Datei mit gekürzten Zeilen nicht verfügbar.",
   "bdd13272e8285146": "Preis festlegen",
   "bdd4f321d5e8a584": "Die Aktualisierung der Einstellungen ist fehlgeschlagen.",
@@ -20696,7 +20690,6 @@
   "e274c08be3f8a92b": "Audio kann nicht geladen werden.",
   "e27927a14d0cbb8a": "Füge einen Titel, einen Prompt, ein Projekt und ein Modell hinzu.",
   "e27df9c00407462d": "Öffne die Issue-Einstellungen, um diesen Anbieter zu konfigurieren.",
-  "e284d76bb8a2f715": [["used"], " von ", ["max"], " Tokens"],
   "e28620d739dabd57": "Offen",
   "e28909c9679de967": [
     [
@@ -22445,7 +22438,6 @@
   "f65d50129cd76fd7": "Einschränken, was der gekoppelte Client tun darf.",
   "f66c9318201502e0": "Vollbild öffnen",
   "f66e29b8b0fff02b": "Committen, pushen, Branches und Repositorys verwalten und Pull Requests ändern.",
-  "f6729ad1815600e9": ["+", ["percent"], " % in ", ["duration"], " · ", ["time"]],
   "f673f3346658d88e": "Violett",
   "f679a90b37c71003": "Erstellung",
   "f6847180c0cc3391": ["Checkout ", ["path"], " entfernen"],
@@ -22776,7 +22768,6 @@
   "fad27a16da82f2b0": "Verwende dein ChatGPT-Abo.",
   "faddd2cd3785f761": "Nichts wartet auf dich.",
   "faeae1a4eb3f9ca2": "Nicht unterstütztes Diff-Format. Roher Patch wird angezeigt.",
-  "faee49a94a7f52f7": ["Wird in ", ["duration"], " zurückgesetzt · ", ["time"]],
   "faf080a8519b6232": "Die Änderungen konnten nicht geladen werden",
   "faf75f6f50358378": "Dateizugriff wird geprüft...",
   "faf9a54c3da0cfa0": "Geräte-Hub",

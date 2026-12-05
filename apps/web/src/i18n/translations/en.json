@@ -366,7 +366,6 @@
   "041b79d69a47936f": "Steer with a queued message",
   "041ee8b4635da2e2": ["Every connected machine is already on ", ["label"], "."],
   "04206aff9fdbec11": "For example, open localhost:3000 from your phone. When off, those pages are streamed as images.",
-  "0424f7ef1bbd30f8": "Limits",
   "042a5d9dbed3bfac": [
     [
       "count",
@@ -6963,7 +6962,6 @@
   "4db91e06263028d3": "Edit when clause for new keybinding",
   "4dc86e84bb5ece63": "The people could not be read",
   "4dd1e2dd1d52ded5": "Update environment preferences",
-  "4dd4656ecbf1e048": "Set up",
   "4dd9a18f256a6b51": "New word or phrase",
   "4ddec58c4737e111": "Archive metadata is too large.",
   "4de003568e8815a2": "Checking machine resources",
@@ -13616,7 +13614,6 @@
     " environments"
   ],
   "97da9f198299a802": "balanced performance battery saver advanced git fetch provider health refresh host power monitor idle policy",
-  "97e259062514b692": [["left"], "% left"],
   "97e259b60e2c8d00": "Preview limited: this Word document has an unsupported document relationship.",
   "97ecf466ac79272d": "Required tools are installed automatically when needed. Checking versions does not install or start anything.",
   "97f7b4eb0cb13847": ["Linked ", ["source"], " and ", ["target"], " both ways"],
@@ -16027,7 +16024,6 @@
   "b254d5efffcdb073": "Tap to start, tap to stop",
   "b25636e34aa41729": "Set",
   "b25c21c3fcdcb862": "Reconnecting to this computer…",
-  "b2623d5adf5b4887": [["label"], ": ", ["left"], "% left"],
   "b262e505f1757e67": ["Install ", ["name"]],
   "b2675ee5ea01ae82": "Unknown IndexedDB read error",
   "b288326dbc315f0e": ["On ", ["labels"]],
@@ -16925,7 +16921,6 @@
   "bc98e8d56c68de29": "Commit & push to default branch?",
   "bc9e4fcf7d11860e": "Same Wi-Fi access",
   "bca5cb7c2e10335d": "Waiting for browser sign-in…",
-  "bcb66ad9e277f5d3": "Compact session",
   "bcc11c0a63bb6a3c": "Failed to copy URL to the clipboard.",
   "bcc224427dcbd12b": ["Authenticated · ", ["method"]],
   "bcc6fe6a75afe4c6": "Devices on your private network",
@@ -16991,7 +16986,6 @@
   "bdcdd717b7d6bdb4": "Remove command",
   "bdce0ad68690fdc1": "Reads its session history, and its sign-in to match limits to your account and ask Anthropic for your reset credits.",
   "bdceb3697e644c61": "Pick a microphone, then start talking.",
-  "bdcef6cf8a531442": [["label"], ": ", ["left"], "% left across ", ["accounts"], " accounts"],
   "bdcf2d9ad92a7764": "Unchanged lines are unavailable in a file with cut lines.",
   "bdd13272e8285146": "Set price",
   "bdd4f321d5e8a584": "The settings update failed.",
@@ -20352,7 +20346,6 @@
   "e274c08be3f8a92b": "Unable to load audio.",
   "e27927a14d0cbb8a": "Add a title, prompt, project, and model.",
   "e27df9c00407462d": "Open Issue settings to configure this provider.",
-  "e284d76bb8a2f715": [["used"], " of ", ["max"], " tokens"],
   "e28620d739dabd57": "To do",
   "e28909c9679de967": [
     [
@@ -22098,7 +22091,6 @@
   "f65d50129cd76fd7": "Limit what the paired client can do.",
   "f66c9318201502e0": "Open full screen",
   "f66e29b8b0fff02b": "Commit, push, manage branches and repositories, and change pull requests.",
-  "f6729ad1815600e9": ["+", ["percent"], "% in ", ["duration"], " · ", ["time"]],
   "f673f3346658d88e": "Violet",
   "f679a90b37c71003": "Creation",
   "f6847180c0cc3391": ["Remove checkout ", ["path"]],
@@ -22418,7 +22410,6 @@
   "fad27a16da82f2b0": "Use your ChatGPT subscription.",
   "faddd2cd3785f761": "Nothing waits on you.",
   "faeae1a4eb3f9ca2": "Unsupported diff format. Showing raw patch.",
-  "faee49a94a7f52f7": ["Resets in ", ["duration"], " · ", ["time"]],
   "faf080a8519b6232": "Couldn't load the changes",
   "faf75f6f50358378": "Checking file access...",
   "faf9a54c3da0cfa0": "Device hub",

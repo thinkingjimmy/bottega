@@ -1,17 +1,12 @@
 /**
  * [INPUT]: Thread context usage, a live provider's category counts, and the composer's compact action.
- * [OUTPUT]: ThreadContextWindow plus reusable context meter and bar, breakdown list, auto-compact note, and compact button.
- * [POS]: Shared context window renderer for the thread details card and the composer usage popover.
+ * [OUTPUT]: useThreadContextMetrics, the context bar and the breakdown list.
+ * [POS]: Context window pieces shared by the composer usage popover and thread details.
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
 import type { EnvironmentId, ProviderThreadId, ThreadId } from "@t3tools/contracts";
 import { useGT, useLocale, useMessages } from "gt-react";
-import { useId } from "react";
-import { ThreadDetailsSection } from "~/components/chat/ThreadDetailsSection";
-import { formatContextWindowCompactionMessage } from "~/components/chat/compaction.logic";
-import { Button } from "~/components/ui/button";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { formatContextWindowTokens as tokens } from "~/lib/contextWindow";
 import { cn } from "~/lib/utils";
 import { orchestrationEnvironment } from "~/state/orchestration";
@@ -67,39 +62,6 @@ export function useThreadContextMetrics({
     ? breakdown.autoCompactThreshold
     : (usage?.autoCompactThreshold ?? null);
   return { breakdown, used, max, fill, threshold };
-}
-
-function ContextWindowMeter({
-  used,
-  max,
-  fill,
-  breakdown,
-  className,
-}: {
-  readonly used: number;
-  readonly max: number | null;
-  readonly fill: number | null;
-  readonly breakdown: ResolvedContextBreakdown | null;
-  readonly className?: string;
-}) {
-  const gt = useGT();
-  const label =
-    fill !== null
-      ? gt`${{ used: Math.round(fill) }}% used`
-      : gt`${{ usedTokens: tokens(used) }} tokens used`;
-  return (
-    <span className={cn("flex flex-col gap-1.5 px-2.5 py-1.5", className)}>
-      <span className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
-        <span className="font-medium text-foreground">{label}</span>
-        {max != null && max > 0 ? (
-          <span className="text-muted-foreground">
-            {tokens(used)} / {tokens(max)}
-          </span>
-        ) : null}
-      </span>
-      <ContextWindowBar used={used} fill={fill} breakdown={breakdown} label={label} />
-    </span>
-  );
 }
 
 /** The fill bar alone, colored by category when the provider reports them. */
@@ -212,131 +174,5 @@ export function ContextBreakdownList({
         </dl>
       )}
     </>
-  );
-}
-
-function ContextAutoCompactNote({
-  threshold,
-  used,
-  className,
-}: {
-  readonly threshold: number;
-  readonly used: number;
-  readonly className?: string;
-}) {
-  const gt = useGT();
-  return (
-    <span className={cn("text-2xs text-muted-foreground tabular-nums", className)}>
-      {gt`${{ tokens: tokens(Math.max(0, threshold - used)) }} until auto-compact`}
-    </span>
-  );
-}
-
-function CompactSessionButton({
-  details,
-  onAfterCompact,
-}: {
-  readonly details: ThreadContextDetails;
-  readonly onAfterCompact?: () => void;
-}) {
-  const gt = useGT();
-  return (
-    <Button
-      size="xs"
-      variant="secondary"
-      disabled={!details.onCompact}
-      onClick={() => {
-        if (!details.onCompact) return;
-        details.onCompact();
-        onAfterCompact?.();
-      }}
-    >
-      {details.isCompacting ? gt`Compacting…` : gt`Compact session`}
-    </Button>
-  );
-}
-
-export function ThreadContextWindow({
-  usage,
-  details,
-  expanded,
-  onToggle,
-  environmentId,
-  threadId,
-}: {
-  readonly usage: ContextWindowSnapshot;
-  readonly details: ThreadContextDetails | null;
-  readonly expanded: boolean;
-  readonly onToggle: () => void;
-  readonly environmentId: EnvironmentId;
-  readonly threadId: ThreadId;
-}) {
-  const gt = useGT();
-  const m = useMessages();
-  const locale = useLocale();
-  const detailsId = useId();
-  const { breakdown, used, max, fill, threshold } = useThreadContextMetrics({
-    usage,
-    details,
-    environmentId,
-    threadId,
-  });
-  const label =
-    fill !== null
-      ? gt`${{ used: Math.round(fill) }}% used`
-      : gt`${{ usedTokens: tokens(used) }} tokens used`;
-  const title = gt`Context window`;
-  const exact =
-    max && max > 0
-      ? gt`${{ used: used.toLocaleString(locale) }} of ${{ max: max.toLocaleString(locale) }} tokens`
-      : label;
-  const summary = <ContextWindowMeter used={used} max={max} fill={fill} breakdown={breakdown} />;
-  return (
-    <ThreadDetailsSection headingId={`${detailsId}-heading`} title={title} showHeading={false}>
-      <div className="text-xs">
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              breakdown ? (
-                <button
-                  type="button"
-                  aria-expanded={expanded}
-                  aria-controls={expanded ? detailsId : undefined}
-                  aria-label={gt`${{ label: title }}: ${{ value: label }}`}
-                  className="w-full cursor-pointer rounded-lg text-start outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                  onClick={onToggle}
-                />
-              ) : (
-                <div />
-              )
-            }
-          >
-            {summary}
-          </TooltipTrigger>
-          <TooltipPopup side="left" sideOffset={16}>
-            <div className="flex flex-col gap-0.5">
-              <span>{title}</span>
-              <span>{exact}</span>
-              {threshold ? <span>{formatContextWindowCompactionMessage(threshold, m)}</span> : null}
-            </div>
-          </TooltipPopup>
-        </Tooltip>
-        {expanded && breakdown && details && (
-          <div id={detailsId} data-thread-context-breakdown className="px-2.5 pt-2">
-            <ContextBreakdownList breakdown={breakdown} />
-            <div className="mt-2.5 flex items-center justify-end gap-2 border-t border-border/60 pt-2">
-              {threshold ? (
-                <ContextAutoCompactNote
-                  threshold={threshold}
-                  used={used}
-                  className="min-w-0 flex-1 truncate"
-                />
-              ) : null}
-              <CompactSessionButton details={details} />
-            </div>
-          </div>
-        )}
-      </div>
-    </ThreadDetailsSection>
   );
 }

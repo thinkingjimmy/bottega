@@ -35,7 +35,7 @@ import { ThreadRepositorySections } from "./ThreadRepositorySections";
 import { ThreadServersPanel } from "./ThreadServersPanel";
 import { ThreadDetailsUsage, type ThreadDetailsUsageInput } from "./ThreadDetailsUsage";
 // bottega: Context categories belong to the current provider conversation.
-import { ThreadContextWindow } from "~/bottega/usage/ThreadContextWindow";
+import { ThreadContextWindow } from "~/bottega/usage/UsageSections";
 import { ThreadDetailsTasks } from "./ThreadDetailsTasks";
 import type { TaskListPlan } from "../../session-logic";
 import { ThreadDetailsItemsMenuItems } from "./ThreadDetailsItemsMenu";
@@ -336,6 +336,8 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                 threadId={props.threadId}
                 usage={props.usage.contextWindow}
                 details={props.usage.contextDetails}
+                // bottega: Compaction reaches every agent that supports /compact.
+                compaction={props.usage.compact ?? null}
                 expanded={expandedContext === contextKey}
                 onToggle={() =>
                   setExpandedContext(expandedContext === contextKey ? null : contextKey)

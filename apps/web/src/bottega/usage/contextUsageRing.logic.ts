@@ -85,7 +85,7 @@ function clampPercent(value: number): number {
   return Math.max(0, Math.min(100, value));
 }
 
-function normalizeUsageDisplay(resolved: ThreadDetailsLimits | null): {
+export function normalizeUsageDisplay(resolved: ThreadDetailsLimits | null): {
   readonly display: ComposerUsageLimitsDisplay | null;
   readonly minRemainingPercent: number | null;
 } {
