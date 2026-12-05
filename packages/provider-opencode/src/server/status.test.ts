@@ -765,7 +765,7 @@ it.layer(layerTest)("checkOpenCodeProviderStatus", (it) => {
   );
 
   it.effect.each(["1.x", "2.x"] as const)(
-    "keeps a Default reasoning choice for a %s model whose default T3 can infer",
+    "keeps a Default reasoning choice for a %s model whose default Bottega can infer",
     (generation) =>
       Effect.gen(function* () {
         const variants = ["low", "high", "max"];
@@ -1030,7 +1030,7 @@ it.layer(layerTest)("checkOpenCodeProviderStatus", (it) => {
           ? goVariant.options.find((option) => option.isDefault)?.id
           : undefined,
         "high",
-        "an OpenCode Go model badges the default reasoning variant T3 infers",
+        "an OpenCode Go model badges the default reasoning variant Bottega infers",
       );
       NodeAssert.equal(runtimeMock.state.sdkClientInputs.length, 0);
     }),
