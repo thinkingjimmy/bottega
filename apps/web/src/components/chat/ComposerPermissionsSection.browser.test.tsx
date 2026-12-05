@@ -1,5 +1,5 @@
 /**
- * [INPUT]: The styled composer picker, supported modes, and browser keyboard and pointer input.
+ * [INPUT]: The styled composer picker, supported modes, browser input, and a controlled dismissal timer.
  * [OUTPUT]: Browser checks for permission selection, managed limits, shortcuts, and focus return.
  * [POS]: Interaction coverage for the composer permission picker.
  * [PROTOCOL]: Update this header when making changes.
@@ -11,7 +11,7 @@ import { type ReactNode, useState } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
-import { render } from "../../../test/render";
+import { act, fakeTimers, render } from "../../../test/render";
 import { ComposerHandleContext, type ComposerHandleRef } from "../../composerHandleContext";
 import { ComposerContextPermissions } from "../ComposerContextPermissions";
 import { CompactComposerControlsMenu } from "./CompactComposerControlsMenu";
@@ -219,15 +219,19 @@ it("keeps hover preview stable when radio-item blur fires inside the track and o
 
 it("lets a picked stop settle before closing and can be redirected by another click", async () => {
   await using screen = await render(<OverflowMenu initialMode="auto" />, { router: false }); // no routes involved
-  await userEvent.click(screen.getByRole("button", { name: "More composer controls" }));
+  const trigger = screen.getByRole("button", { name: "More composer controls" });
+  await userEvent.click(trigger);
   const editStop = page.getByRole("menuitemradio", { name: "Auto-accept edits" });
   const supervisedStop = page.getByRole("menuitemradio", { name: "Supervised" });
 
+  // The second click must reach the menu during the first selection's settling period.
+  using _timers = fakeTimers();
   await userEvent.click(editStop);
-  // Popup stays mounted briefly while the thumb glides so the user can see it land or redirect.
-  expect(document.querySelector('[role="menuitemradio"]')).not.toBeNull();
+  expect(editStop.element()).toHaveAttribute("aria-checked", "true");
+  expect(trigger.element()).toHaveAttribute("aria-expanded", "true");
 
   await userEvent.click(supervisedStop);
-  await expect.element(screen.getByRole("status")).toHaveTextContent("approval-required");
-  await expect.element(supervisedStop).not.toBeInTheDocument();
+  await act(() => vi.runOnlyPendingTimers());
+  expect(screen.getByRole("status").element()).toHaveTextContent("approval-required");
+  expect(trigger.element()).toHaveAttribute("aria-expanded", "false");
 });
