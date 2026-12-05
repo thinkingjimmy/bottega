@@ -71,6 +71,7 @@ import {
 import { isBrowserPreviewFile, openFileInPreview } from "~/browser/openFileInPreview";
 import { useAssetUrlRefresh, useAssetUrlState } from "~/assets/assetUrls";
 import { INSET_RIGHT_PANEL_FRAME_CLASS } from "~/bottega/panel/insetPanelFrame";
+import { clientHostEnvironmentAtom } from "~/state/clientHostEnvironment";
 import { OpenInPicker } from "~/components/chat/OpenInPicker";
 import { fileManagerActionForPath } from "~/components/chat/OpenInPicker.logic";
 import { MediaVideoPlayer } from "~/components/media/MediaVideoPlayer";
@@ -206,6 +207,7 @@ function WorkspaceImagePreview(props: {
   readonly alt: string;
   readonly workspaceMutationId: string | null;
 }) {
+  const isLocalFile = useAtomValue(clientHostEnvironmentAtom(props.environmentId));
   const resource = workspaceAssetResource({
     kind:
       mediaFileReference(props.absolutePath, props.workspaceRoot).relativePath !== undefined
@@ -245,7 +247,7 @@ function WorkspaceImagePreview(props: {
   return assetUrl._tag === "Success" && imageUrl !== null ? (
     <MediaActions source={actionsSource} showTooltip={false}>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <PreviewImage key={imageUrl} src={imageUrl} name={props.alt} />
+        <PreviewImage key={imageUrl} src={imageUrl} name={props.alt} isLocalFile={isLocalFile} />
       </div>
     </MediaActions>
   ) : (
@@ -302,6 +304,8 @@ export function WorkspaceBrowserPreview(props: {
   readonly workspaceMutationId: string | null;
   readonly refreshRevision?: number;
 }) {
+  const messages = useMessages();
+  const isLocalFile = useAtomValue(clientHostEnvironmentAtom(props.environmentId));
   const pdf = isPdfPreviewFile(props.absolutePath);
   const resource = workspaceAssetResource({
     kind: pdf ? "media-file" : "workspace-file",
@@ -356,9 +360,10 @@ export function WorkspaceBrowserPreview(props: {
 
   if (assetUrl._tag === "Failure") {
     return (
-      <div className="flex min-h-0 flex-1 items-center justify-center px-6 text-center text-xs leading-relaxed text-destructive">
-        <T>Unable to load file preview.</T>
-      </div>
+      <FileSurfaceFailure
+        message={messages(msg("This file is unavailable."))}
+        onRetry={() => void refreshAssetUrl().catch(() => undefined)}
+      />
     );
   }
   if (
@@ -379,6 +384,7 @@ export function WorkspaceBrowserPreview(props: {
       documentId={documentId}
       title={props.title}
       pdf={pdf}
+      isLocalFile={isLocalFile}
       threadRef={props.threadRef}
       pdfActions={
         <WorkspacePdfSaveAction
@@ -2200,6 +2206,7 @@ export function WorkspaceLargeTextPreview(props: {
   revealRequestId: number;
   wordWrap: boolean;
 }) {
+  const isLocalFile = useAtomValue(clientHostEnvironmentAtom(props.environmentId));
   const resource = largeFileResource(props.threadRef, props.absolutePath, props.draftCwd);
   const gt = useGT();
   const [revision, setRevision] = useState(0);
@@ -2252,6 +2259,7 @@ export function WorkspaceLargeTextPreview(props: {
       delimiter={props.delimiter}
       markdownCwd={props.markdownCwd}
       threadRef={props.threadRef}
+      isLocalFile={isLocalFile}
       workspaceMutationId={assetRevision}
       copyContents={props.copyContents}
       onRetry={retry}
