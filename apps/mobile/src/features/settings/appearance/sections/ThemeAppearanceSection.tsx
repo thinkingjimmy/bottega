@@ -4,6 +4,7 @@ import { Pressable, View } from "react-native";
 import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
 import { ScopedTheme, ScopedVariables } from "uniwind";
 
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { mixThemePreviewBase, THEME_PREVIEW_RENDER_SPECS } from "@t3tools/shared/themePreview";
 
 import { SymbolView } from "../../../../components/ui/AppSymbol";
@@ -343,25 +344,28 @@ export function ThemeAppearanceSection() {
         </View>
       </View>
 
-      <View className="gap-3">
-        <SectionLabel>{gt`Themes`}</SectionLabel>
-        <View className="flex-row flex-wrap gap-3">
-          {MOBILE_THEME_OPTIONS.filter(
-            (theme) => theme.id !== "material-you" || systemColorsAvailable,
-          ).map((theme) => (
-            <ThemeCard
-              disabled={!isReady}
-              key={theme.id}
-              label={themeName(theme, m)}
-              darkSelected={theme.id === themeIds.dark}
-              lightSelected={theme.id === themeIds.light}
-              onSelect={(appearance) => setThemeIdForAppearance(appearance, theme.id)}
-              onSelectBoth={() => setThemeIdForBothAppearances(theme.id)}
-              themeId={theme.id}
-            />
-          ))}
+      {/* bottega: Keep the color scheme available when the theme gallery is hidden. */}
+      {isHidden("custom-themes") ? null : (
+        <View className="gap-3">
+          <SectionLabel>{gt`Themes`}</SectionLabel>
+          <View className="flex-row flex-wrap gap-3">
+            {MOBILE_THEME_OPTIONS.filter(
+              (theme) => theme.id !== "material-you" || systemColorsAvailable,
+            ).map((theme) => (
+              <ThemeCard
+                disabled={!isReady}
+                key={theme.id}
+                label={themeName(theme, m)}
+                darkSelected={theme.id === themeIds.dark}
+                lightSelected={theme.id === themeIds.light}
+                onSelect={(appearance) => setThemeIdForAppearance(appearance, theme.id)}
+                onSelectBoth={() => setThemeIdForBothAppearances(theme.id)}
+                themeId={theme.id}
+              />
+            ))}
+          </View>
         </View>
-      </View>
+      )}
     </View>
   );
 }

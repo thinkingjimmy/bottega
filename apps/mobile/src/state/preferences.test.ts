@@ -4,6 +4,7 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import { vi } from "vite-plus/test";
 import { ProviderInstanceId } from "@t3tools/contracts";
@@ -31,6 +32,8 @@ vi.mock("../lib/runtime", async () => {
 import { createMobilePreferencesState } from "./preferences";
 import { useAtomCommand } from "./use-atom-command";
 import * as MobilePreferences from "../persistence/mobile-preferences";
+import { MobileDatabase, type StoredPreferencesJson } from "../persistence/mobile-database";
+import { MobileSecureStorage } from "../persistence/mobile-secure-storage";
 
 function deferred<A>() {
   let resolve!: (value: A) => void;
@@ -64,6 +67,32 @@ function makePreferencesState(
 }
 
 describe("mobile preferences state", () => {
+  // bottega: A layout switch must survive the storage decoder and retain folder disclosures.
+  it.effect("restores the sidebar layout and collapsed projects after a reload", () => {
+    let stored: StoredPreferencesJson | null = null;
+    const storage = Layer.merge(
+      Layer.mock(MobileDatabase)({
+        loadPreferencesJson: Effect.sync(() => Option.fromNullishOr(stored)),
+        savePreferencesJson: (payload, updatedAt) =>
+          Effect.sync(() => {
+            stored = { payload, updatedAt };
+          }),
+      }),
+      Layer.mock(MobileSecureStorage)({
+        getItem: () => Effect.succeed(null),
+        removeItem: () => Effect.void,
+      }),
+    );
+    return Effect.gen(function* () {
+      const store = yield* MobilePreferences.MobilePreferencesStore;
+      const folders = { boringSidebarEnabled: true, collapsedProjectGroups: ["project:orchard"] };
+      yield* store.savePatch(folders);
+      expect(yield* store.load).toEqual(folders);
+      yield* store.savePatch({ boringSidebarEnabled: false });
+      expect(yield* store.load).toEqual({ ...folders, boringSidebarEnabled: false });
+    }).pipe(Effect.provide(MobilePreferences.layer.pipe(Layer.provide(storage))));
+  });
+
   it.effect("preserves an optimistic patch when the initial load finishes later", () =>
     Effect.gen(function* () {
       const pendingLoad = deferred<MobilePreferences.Preferences>();

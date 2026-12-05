@@ -4,6 +4,7 @@ import { AndroidNavigationAppearanceSection } from "./appearance/sections/Androi
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { SidebarOrganizationSection } from "../apps/workspace/SidebarOrganizationSection";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { CodeAppearanceSection } from "./appearance/sections/CodeAppearanceSection";
 import { TerminalAppearanceSection } from "./appearance/sections/TerminalAppearanceSection";
@@ -27,6 +28,8 @@ export function SettingsAppearanceRouteScreen() {
         }}
       >
         <ThemeAppearanceSection />
+        {/* bottega: Both thread lists use this device's sidebar choice. */}
+        <SidebarOrganizationSection />
         {Platform.OS === "android" ? <AndroidNavigationAppearanceSection /> : null}
         <TextAppearanceSection />
         <TerminalAppearanceSection />

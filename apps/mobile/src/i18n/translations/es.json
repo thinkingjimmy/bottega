@@ -4978,6 +4978,7 @@
   "68cefbce5ffdea09": ["Abrir ", ["host"]],
   "68e178d0ad5e4929": "Flecha",
   "68fe54fc4a6d82fb": "Tokens procesados por hora",
+  "69026729d113c6c1": "Elige cómo organiza el trabajo tu barra lateral",
   "6903fa29c0537efd": "Diffs de turnos y cambios del worktree",
   "691c08f08800a319": "Proveedor no permitido",
   "691d159de2a9d31e": "El proveedor no pudo completar esta acción.",
@@ -10819,6 +10820,7 @@
     ]
   ],
   "d3a4862f72c90c1e": "No se puede mostrar esta app.",
+  "d3beb906c1a1f798": "Bandeja primero",
   "d3d4ee48c1a1c271": "No se pudo cancelar la descarga",
   "d3e9f11d91301868": [["mark"], "  ", ["hop"], " · Sin comprobar"],
   "d3ea21118ce2b4eb": "Para cambiar etiquetas se necesita acceso de triaje en este repositorio.",
@@ -12763,6 +12765,7 @@
   "f7b7925a1f069786": "Vuelve a intentarlo antes de salir de esta pantalla.",
   "f7f2709e6c390635": "No se pudo cambiar de máquina",
   "f7fe8b092bcd2ed7": "Transcripción",
+  "f809f708e9efd0d7": "Carpetas de proyecto",
   "f821e2d5a7b9f13b": "La conexión de voz se cerró. Vuelve a grabar.",
   "f82afa7fcd46d6f0": "No se pudo fijar el hilo",
   "f83c068684fc0a79": "Uso casi agotado",
