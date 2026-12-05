@@ -27,12 +27,13 @@ export const MOBILE_THEME_OPTIONS: ReadonlyArray<{
   readonly label: string;
 }> = [
   { id: BOTTEGA_THEME_ID, label: BOTTEGA_NAME },
-  { id: "material-you", label: "Material You" },
-  // bottega: Bottega ships one theme, so the built-in palettes stay hidden as on web.
-  ...(isHidden("custom-themes") ? [] : BUILT_IN_THEMES).map((theme) => ({
-    id: theme.id as MobileThemeId,
-    label: theme.label,
-  })),
+  // bottega: Saved selections can only activate a palette offered by the gallery.
+  ...(isHidden("custom-themes")
+    ? []
+    : [
+        { id: "material-you" as const, label: "Material You" },
+        ...BUILT_IN_THEMES.map(({ id, label }) => ({ id: id as MobileThemeId, label })),
+      ]),
 ];
 
 export type MobileThemeVariable = keyof ReturnType<typeof createMobileThemeVariables>;
