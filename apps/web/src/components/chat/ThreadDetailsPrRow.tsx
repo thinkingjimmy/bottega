@@ -1,8 +1,9 @@
 import { resolvePullRequestDetailChecks } from "@t3tools/client-runtime/pull-request-checks";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { changeRequestTermKind } from "../pullRequest/changeRequestTerm";
-import { T, useGT, useMessages, Var, select, plural, part as gtPart } from "gt-react";
-import { PullRequestChangeBreakdownRows } from "../pullRequest/PullRequestChangeBreakdownStat";
+import { T, useGT, useMessages, Var, select } from "gt-react";
+// bottega: Share numeric columns across the file total and its breakdown.
+import { ThreadPullRequestChanges } from "~/bottega/sourceControl/ThreadPullRequestChanges";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import { selectEnvironmentQueryData } from "@t3tools/client-runtime/state/runtime";
@@ -12,7 +13,6 @@ import {
   ArrowUpRightIcon,
   EyeIcon,
   EyeOffIcon,
-  FileDiffIcon,
   GitBranchIcon,
   TriangleAlertIcon,
 } from "lucide-react";
@@ -46,7 +46,6 @@ import { PullRequestChecksPopover } from "../pullRequest/PullRequestChecksPopove
 import {
   pullRequestChecksState,
   PullRequestCheckStatusIcon,
-  PullRequestDiffStat,
   resolvePullRequestState,
 } from "../pullRequest/pullRequestPresentation";
 import {
@@ -390,29 +389,12 @@ export function ThreadDetailsPrRow({
                     </div>
                   </div>
                 ) : null}
-                <div className="flex min-w-0 items-center gap-2">
-                  <FileDiffIcon className="size-3 shrink-0 stroke-muted-foreground" />
-                  <div className="min-w-0 flex items-baseline gap-1 truncate text-foreground/75">
-                    {gt`${plural(
-                      { count: detail.changedFiles },
-                      {
-                        one: gtPart`${{ formatted: detail.changedFiles.toLocaleString() }} file`,
-                        other: gtPart`${{ formatted: detail.changedFiles.toLocaleString() }} files`,
-                      },
-                    )}`}
-                    <PullRequestDiffStat
-                      additions={detail.additions}
-                      deletions={detail.deletions}
-                    />
-                  </div>
-                </div>
-                {reference !== null && (detail.additions > 0 || detail.deletions > 0) ? (
-                  <PullRequestChangeBreakdownRows
-                    environmentId={environmentId}
-                    reference={reference}
-                    className="pl-5 text-foreground/75"
-                  />
-                ) : null}
+                {/* bottega: Keep each change count under the matching total. */}
+                <ThreadPullRequestChanges
+                  environmentId={environmentId}
+                  reference={reference}
+                  detail={detail}
+                />
               </div>
             </div>
           ),

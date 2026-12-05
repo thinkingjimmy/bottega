@@ -80,9 +80,6 @@ export function PullRequestChangeBreakdownRows({
     pullRequestEnvironment.changeBreakdown({ environmentId, input: reference }),
   );
   if (!query.data) return null;
-  return (
-    <div className={className}>
-      <ChangeBreakdownGrid breakdown={query.data} />
-    </div>
-  );
+  // bottega: Apply the layout to the grid itself so its rows can share the summary's columns.
+  return <ChangeBreakdownGrid breakdown={query.data} className={className} />;
 }
