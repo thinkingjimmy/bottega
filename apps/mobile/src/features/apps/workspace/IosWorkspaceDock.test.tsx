@@ -21,14 +21,12 @@ const enabled: readonly NavigationTab[] = ["issues", "threads", "pullRequests"];
 interface NativeBarProps {
   tabs: readonly string[];
   selectedTab: string;
-  showsCompose: boolean;
-  onCompose: () => void;
   onSelectionChange: (event: { nativeEvent: { tab: string } }) => void;
 }
 
 function NativeBar(props: NativeBarProps) {
   return (
-    <>
+    <div role="tablist">
       {props.tabs.map((tab) => (
         <button
           key={tab}
@@ -39,8 +37,7 @@ function NativeBar(props: NativeBarProps) {
           {tab}
         </button>
       ))}
-      {props.showsCompose && <button onClick={props.onCompose}>New chat</button>}
-    </>
+    </div>
   );
 }
 
@@ -48,7 +45,14 @@ vi.mock("expo", () => ({ requireNativeView: () => NativeBar }));
 vi.mock("react-native", () => ({
   PlatformColor: (name: string) => ({ semantic: [name] }),
   View: ({ children }: { children: ReactNode }) => children,
-  useWindowDimensions: () => ({ width: 390 }),
+}));
+vi.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 0, left: 0, right: 0, bottom: 34 }),
+}));
+vi.mock("./IosWorkspaceComposeButton", () => ({
+  IosWorkspaceComposeButton: ({ onPress }: { onPress: () => void }) => (
+    <button onClick={onPress}>New chat</button>
+  ),
 }));
 vi.mock("../../../components/ui/useControlTheme", () => ({
   useControlTheme: () => ({ colors: {}, colorScheme: "light" }),
@@ -101,6 +105,7 @@ it.each([false, true])(
     expect(state.selectTab).toHaveBeenCalledWith(target);
     const compose = host.querySelector<HTMLButtonElement>("button:not([role])");
     expect(compose).not.toBeNull();
+    expect(host.querySelector('[role="tablist"]')?.contains(compose)).toBe(false);
     await act(async () => compose?.click());
     expect(state.startNewTask).toHaveBeenCalledOnce();
   },

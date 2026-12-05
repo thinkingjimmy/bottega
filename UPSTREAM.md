@@ -30,7 +30,7 @@ A client-only upstream commit whose product files are all in the workflows UI (`
 
 The iOS chat composer follows upstream for its layout, controls, and interactions in both new and existing conversations. Android uses Bottega’s composer.
 
-The iOS Home bar groups the native Chats and Settings tabs at the leading edge. New chat stays at the trailing edge of the compact dock on both tabs. The selected tab uses system blue. Pull requests and issues open from the workspace menu when enabled. Usage opens in Settings.
+The iOS Home bar groups the native Chats and Settings tabs at the leading edge. New chat stays at the trailing edge of the compact dock on both tabs. Selected symbols use a solid black fill with cutout details in light appearance and reverse in dark appearance. Pull requests and issues open from the workspace menu when enabled. Usage opens in Settings.
 
 When a pick conflicts next to code of a commit that is not picked, keep the change of the pick and leave that neighbouring code out. Record the part that was left out in [Parts left out](#parts-left-out).
 

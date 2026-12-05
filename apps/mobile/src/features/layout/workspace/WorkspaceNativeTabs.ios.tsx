@@ -40,7 +40,10 @@ import { WorkspaceTabDock } from "./WorkspaceTabDock";
 import { useAdaptiveWorkspaceLayout, useWorkspacePaneState } from "../AdaptiveWorkspaceLayout";
 import { useSelectWorkspaceTab } from "./useSelectWorkspaceTab";
 // bottega: The home tab bar omits developer sections even when they are enabled.
-import { useIosWorkspaceTabBar } from "../../apps/workspace/useIosWorkspaceTabBar";
+import {
+  IOS_HOME_SELECTED_SYMBOLS,
+  useIosWorkspaceTabBar,
+} from "../../apps/workspace/useIosWorkspaceTabBar";
 
 const PULL_REQUEST_ICON = require("../../../../assets/icons/pull-request.png");
 const ISSUE_ICON = require("../../../../assets/icons/issue.png");
@@ -274,9 +277,9 @@ export function WorkspaceNativeTabs(props: {
                         : { type: "sfSymbol", name: NAVIGATION_TAB_ICONS[tab] },
                   // bottega: Match the selected glyphs in the floating home bar.
                   selectedIcon: settings
-                    ? { type: "sfSymbol", name: "gearshape.fill" }
+                    ? { type: "sfSymbol", name: IOS_HOME_SELECTED_SYMBOLS.settings }
                     : tab === "threads"
-                      ? { type: "sfSymbol", name: "text.bubble.fill" }
+                      ? { type: "sfSymbol", name: IOS_HOME_SELECTED_SYMBOLS.threads }
                       : undefined,
                   overrideScrollViewContentInsetAdjustmentBehavior: false,
                 }}

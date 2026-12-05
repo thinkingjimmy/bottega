@@ -1,13 +1,13 @@
 // bottega: The dock shows Chats and Settings; the brand menu opens developer sections.
-import { useIosWorkspaceTabBar } from "../../apps/workspace/useIosWorkspaceTabBar";
-import { requireNativeView } from "expo";
+import { IosWorkspaceComposeButton } from "../../apps/workspace/IosWorkspaceComposeButton";
 import {
-  View,
-  useWindowDimensions,
-  type ColorValue,
-  type NativeSyntheticEvent,
-  type ViewProps,
-} from "react-native";
+  IOS_HOME_SELECTED_SYMBOLS,
+  useIosWorkspaceTabBar,
+} from "../../apps/workspace/useIosWorkspaceTabBar";
+import { requireNativeView } from "expo";
+import { useState } from "react";
+import { View, type ColorValue, type NativeSyntheticEvent, type ViewProps } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { nativeSidebarColumnWidth } from "../../../lib/layout";
 import { useSelectWorkspaceTab } from "./useSelectWorkspaceTab";
@@ -15,16 +15,17 @@ import { useCompactWorkspaceDock } from "./useSystemWorkspaceTabBar";
 import { useWorkspaceCompose } from "./useWorkspaceCompose";
 import { useAdaptiveWorkspaceLayout } from "../adaptive-workspace-context";
 
+type TabRowLayout = { height: number; bottom: number };
+
 const NativeSidebarTabBar = requireNativeView<
   ViewProps & {
     tabs: readonly string[];
     selectedTab: string;
     selectedColor: ColorValue;
+    selectedSymbols: typeof IOS_HOME_SELECTED_SYMBOLS;
     appearance: string;
-    showsCompose: boolean;
-    compact?: boolean;
     onSelectionChange: (event: NativeSyntheticEvent<{ tab: string }>) => void;
-    onCompose: () => void;
+    onTabRowLayout: (event: NativeSyntheticEvent<TabRowLayout>) => void;
   }
 >("T3NativeControls", "SidebarTabBar");
 
@@ -35,20 +36,20 @@ const NativeSidebarTabBar = requireNativeView<
 export function WorkspaceTabDock(props: { readonly placement: "column" | "window" }) {
   const { primary, selected, selectedColor } = useIosWorkspaceTabBar();
   const { layout } = useAdaptiveWorkspaceLayout();
-  const { width: windowWidth } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const [row, setRow] = useState<TabRowLayout>();
   const tabs = [...primary, "settings" as const];
   const selectTab = useSelectWorkspaceTab();
   const { colorScheme } = useControlTheme();
   const compose = useWorkspaceCompose();
-  // bottega: The compact dock spans its pane so New chat can sit at the opposite edge.
   const compact = useCompactWorkspaceDock();
-  const onCompose = compact ? compose : null;
+  // bottega: Only a floating sidebar needs an explicit width. Phones use the full pane.
   const width =
-    props.placement === "column"
-      ? undefined
-      : layout.usesSplitView
-        ? nativeSidebarColumnWidth(layout)
-        : windowWidth;
+    props.placement === "window" && layout.usesSplitView
+      ? nativeSidebarColumnWidth(layout)
+      : undefined;
+  // Match the glass row's baseline while keeping the action large enough to tap in landscape.
+  const composeSize = Math.max(44, (row?.height ?? 52) + 8);
   // UIKit loses accessible names when updating nil-titled items in place.
   const tabBarKey = tabs.join(":");
   return (
@@ -56,10 +57,17 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
       pointerEvents="box-none"
       style={{
         position: "absolute",
-        left: 0,
+        start: 0,
         bottom: 0,
         height: 128,
-        ...(width === undefined ? { right: 0 } : { width }),
+        ...(width === undefined ? { end: 0 } : { width }),
+        ...(compact && {
+          flexDirection: "row",
+          alignItems: "flex-end",
+          justifyContent: "space-between",
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        }),
       }}
     >
       <NativeSidebarTabBar
@@ -67,24 +75,32 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
         tabs={tabs}
         selectedTab={selected}
         selectedColor={selectedColor}
+        selectedSymbols={IOS_HOME_SELECTED_SYMBOLS}
         appearance={colorScheme}
-        showsCompose={onCompose !== null}
-        compact={compact}
-        onCompose={() => onCompose?.()}
+        onTabRowLayout={({ nativeEvent: { height, bottom } }) => setRow({ height, bottom })}
         onSelectionChange={({ nativeEvent }) => {
           const tab = tabs.find((candidate) => candidate === nativeEvent.tab);
           if (tab) selectTab(tab);
         }}
-        // Keep the host stable while UIKit updates the bars' intrinsic size and safe area together.
-        style={{
-          position: "absolute",
-          bottom: 0,
-          start: compact ? 8 : 0,
-          maxWidth: !compact && layout.variant === "medium" ? 280 : undefined,
-          end: compact ? 12 : 0,
-          height: 128,
-        }}
+        style={
+          compact
+            ? { width: 16 + 64 * tabs.length, height: 128, marginStart: 8, flexShrink: 1 }
+            : {
+                width: "100%",
+                height: 128,
+                maxWidth: layout.variant === "medium" ? 280 : undefined,
+              }
+        }
       />
+      {compact && compose ? (
+        <IosWorkspaceComposeButton
+          size={composeSize}
+          bottom={
+            row ? row.bottom + (row.height - composeSize) / 2 : Math.max(8, insets.bottom - 12)
+          }
+          onPress={compose}
+        />
+      ) : null}
     </View>
   );
 }

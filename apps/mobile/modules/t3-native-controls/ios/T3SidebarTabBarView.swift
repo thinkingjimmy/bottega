@@ -10,8 +10,7 @@ private final class WorkspaceTabBar: UITabBar {
     let identified = tabButtons(in: self) { $0.accessibilityIdentifier?.hasPrefix("workspace-tab-") == true }
     let candidates = identified.isEmpty ? tabButtons(in: self) { _ in true } : identified
     // Pressing a tab adds a magnified copy of the row for the glass lens, without identifiers.
-    // Sizing compose from it leaves compose enlarged until the bar lays out again.
-    // The copy is many points larger; the tolerance only absorbs conversion rounding.
+    // bottega: Measure the actual glass row, ignoring the magnified copy.
     let buttons = candidates.filter {
       let size = convert($0.bounds, from: $0).size
       return abs(size.width - $0.bounds.width) < 1 && abs(size.height - $0.bounds.height) < 1
@@ -35,35 +34,22 @@ private final class WorkspaceTabBar: UITabBar {
 
 final class T3SidebarTabBarView: ExpoView, UITabBarDelegate {
   let onSelectionChange = EventDispatcher()
-  let onCompose = EventDispatcher()
+  // bottega: The separate compose button follows the tab row's height and baseline.
+  let onTabRowLayout = EventDispatcher()
   private let tabBar = WorkspaceTabBar()
-  private let composeButton = UIButton(type: .system)
-  // bottega: Keep the tab group at the leading edge and the compose button at the trailing edge.
-  private lazy var tabBarTrailing = tabBar.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor)
-  private lazy var compactTabWidth = tabBar.widthAnchor.constraint(lessThanOrEqualToConstant: 0)
-  private lazy var composeWidth = composeButton.widthAnchor.constraint(equalToConstant: 48)
-  private lazy var composeCenterY = composeButton.centerYAnchor.constraint(equalTo: tabBar.topAnchor, constant: 24)
+  private var lastTabRow: (height: CGFloat, bottom: CGFloat)?
   private var itemsByTab: [String: UITabBarItem] = [:]
   var tabs = ["threads", "pullRequests", "issues", "usage", "settings"] {
     didSet { if tabs != oldValue { updateItems() } }
   }
   var selectedTab = "threads" { didSet { updateSelection() } }
-  var selectedColor: UIColor = .systemBlue { didSet { tabBar.tintColor = selectedColor } }
-  var compact = false {
+  // bottega: All workspace bars use the same cutout symbols and adaptive monochrome tint.
+  var selectedColor: UIColor = .label { didSet { tabBar.tintColor = selectedColor } }
+  var selectedSymbols: [String: String] = [:] {
     didSet {
-      // bottega: A wider window adds space between the controls instead of stretching the tabs.
-      compactTabWidth.isActive = compact
-      tabBarTrailing.constant = showsCompose ? (compact ? -64 : -76) : 0
-      tabBar.setNeedsLayout()
-    }
-  }
-  var showsCompose = false {
-    didSet {
-      composeButton.isHidden = !showsCompose
-      tabBarTrailing.constant = showsCompose ? (compact ? -64 : -76) : 0
-      setNeedsLayout()
-      // The tab group can keep its width when compose appears. Measure its row again.
-      tabBar.setNeedsLayout()
+      for (tab, item) in itemsByTab where selectedSymbols[tab] != oldValue[tab] {
+        item.selectedImage = tabIcon(selectedSymbols[tab].flatMap { UIImage(systemName: $0) })
+      }
     }
   }
   var appearance = "light" {
@@ -79,46 +65,18 @@ final class T3SidebarTabBarView: ExpoView, UITabBarDelegate {
       tabBar.traitOverrides.horizontalSizeClass = .compact
     }
     tabBar.delegate = self
+    tabBar.tintColor = selectedColor
     tabBar.translatesAutoresizingMaskIntoConstraints = false
     addSubview(tabBar)
-    // bottega: Fill narrow columns and let the compact width limit take priority on wide ones.
-    tabBarTrailing.priority = .defaultHigh
+    // bottega: The workspace gives the tab group its own frame at the leading edge.
     NSLayoutConstraint.activate([
       tabBar.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor),
-      tabBarTrailing,
+      tabBar.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor),
       tabBar.bottomAnchor.constraint(equalTo: bottomAnchor),
     ])
-    // UIKit's floating row changes with window geometry. Follow its laid-out items
-    // instead of estimating their position from a second set of safe-area updates.
-    tabBar.onContentLayout = { [weak self] frame in self?.layoutCompose(alongside: frame) }
-    composeButton.accessibilityLabel = "New chat"
-    composeButton.addAction(UIAction { [weak self] _ in self?.onCompose() }, for: .touchUpInside)
-    composeButton.isHidden = true
-    addSubview(composeButton)
-    // bottega: Keep compose on the safe trailing edge as the available width changes.
-    composeButton.translatesAutoresizingMaskIntoConstraints = false
-    NSLayoutConstraint.activate([
-      composeButton.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor),
-      composeWidth,
-      composeButton.heightAnchor.constraint(equalTo: composeButton.widthAnchor),
-      composeCenterY,
-    ])
-    configureCompose()
+    tabBar.onContentLayout = { [weak self] frame in self?.publishTabRow(frame) }
     prepareItems()
     updateItems()
-  }
-
-  private func configureCompose() {
-    var configuration: UIButton.Configuration
-    if #available(iOS 26.0, *) {
-      configuration = .glass()
-    } else {
-      configuration = .gray()
-    }
-    configuration.cornerStyle = .capsule
-    configuration.baseForegroundColor = .label
-    configuration.image = tabIcon(UIImage(systemName: "square.and.pencil"))
-    composeButton.configuration = configuration
   }
 
   private func prepareItems() {
@@ -138,16 +96,11 @@ final class T3SidebarTabBarView: ExpoView, UITabBarDelegate {
       let item = UITabBarItem(title: nil, image: tabIcon(icon), tag: 0)
       item.accessibilityLabel = label
       item.accessibilityIdentifier = "workspace-tab-\(tab)"
-      if tab == "threads" { item.selectedImage = tabIcon(UIImage(systemName: "text.bubble.fill")) }
-      // bottega: Keep the selected gear distinguishable by shape as well as color.
-      if tab == "settings" { item.selectedImage = tabIcon(UIImage(systemName: "gearshape.fill")) }
       itemsByTab[tab] = item
     }
   }
 
   private func updateItems() {
-    // bottega: Allow 64 points per tab and room for the native pill's end insets.
-    compactTabWidth.constant = CGFloat(tabs.count) * 64 + 16
     tabBar.items = tabs.enumerated().compactMap { index, tab in
       guard let item = itemsByTab[tab] else { return nil }
       item.tag = index
@@ -156,18 +109,16 @@ final class T3SidebarTabBarView: ExpoView, UITabBarDelegate {
     updateSelection()
   }
 
-  private func layoutCompose(alongside frame: CGRect) {
-    guard showsCompose, frame.height > 0 else { return }
-    // bottega: Match the tab row's size and baseline independently of its horizontal position.
-    let size = frame.height + 8
-    if composeWidth.constant != size { composeWidth.constant = size }
-    if composeCenterY.constant != frame.midY { composeCenterY.constant = frame.midY }
+  // bottega: Report vertical metrics only. The workspace positions the two controls independently.
+  private func publishTabRow(_ frame: CGRect) {
+    guard frame.height > 0, bounds.height > 0 else { return }
+    let bottom = bounds.maxY - convert(frame, from: tabBar).maxY
+    if let lastTabRow, lastTabRow == (frame.height, bottom) { return }
+    lastTabRow = (frame.height, bottom)
+    onTabRowLayout(["height": frame.height, "bottom": bottom])
   }
 
   override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-    if showsCompose, let target = composeButton.hitTest(convert(point, to: composeButton), with: event) {
-      return target
-    }
     return tabBar.hitTest(convert(point, to: tabBar), with: event)
   }
 

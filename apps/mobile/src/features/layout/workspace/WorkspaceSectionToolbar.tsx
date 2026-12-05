@@ -1,6 +1,9 @@
 import { useGT, useMessages } from "gt-react-native";
 // bottega: Use the same tabs in the sidebar toolbar and the floating dock.
-import { useIosWorkspaceTabBar } from "../../apps/workspace/useIosWorkspaceTabBar";
+import {
+  IOS_HOME_SELECTED_SYMBOLS,
+  useIosWorkspaceTabBar,
+} from "../../apps/workspace/useIosWorkspaceTabBar";
 import { Toolbar } from "../../../components/ui/Toolbar";
 import { useDeviceType } from "../../../native/native-layout-metrics";
 import { NAVIGATION_TAB_ICONS, WORKSPACE_TAB_LABELS } from "./navigation-tabs";
@@ -19,7 +22,8 @@ export function WorkspaceTabToolbarButtons() {
           key={tab}
           identifier={`workspace-tab-${tab}`}
           accessibilityLabel={m(WORKSPACE_TAB_LABELS[tab])}
-          icon={NAVIGATION_TAB_ICONS[tab]}
+          // bottega: Use the same reversed chat symbol in all native home bars.
+          icon={selected === tab ? IOS_HOME_SELECTED_SYMBOLS[tab] : NAVIGATION_TAB_ICONS[tab]}
           tintColor={selected === tab ? selectedColor : undefined}
           onPress={() => selectTab(tab)}
         />
@@ -28,7 +32,7 @@ export function WorkspaceTabToolbarButtons() {
         identifier="workspace-tab-settings"
         accessibilityLabel={gt`Settings`}
         // bottega: The toolbar uses the same selected gear as the tab bar.
-        icon={selected === "settings" ? "gearshape.fill" : "gearshape"}
+        icon={selected === "settings" ? IOS_HOME_SELECTED_SYMBOLS.settings : "gearshape"}
         tintColor={selected === "settings" ? selectedColor : undefined}
         onPress={() => selectTab("settings")}
       />
