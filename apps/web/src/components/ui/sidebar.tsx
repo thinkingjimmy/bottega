@@ -46,7 +46,6 @@ const SIDEBAR_WIDTH_MOBILE = "calc(100vw - var(--spacing) * 3)";
 const SIDEBAR_WIDTH_ICON = "3rem";
 const SIDEBAR_RESIZE_DEFAULT_MIN_WIDTH = 16 * 16;
 const SIDEBAR_COLLAPSE_DRAG_RATIO = 0.75;
-const SIDEBAR_TITLEBAR_CONTROL_SIZE = "max-sm:[--workspace-titlebar-control-size:--spacing(8)]";
 // bottega: A wrapper with data-sidebar-motion slides the sidebar even when panel animations are
 // off. --sidebar-motion-duration equals the panel duration when that is on, so the rules agree.
 const SIDEBAR_MOTION_CLASS =
@@ -287,7 +286,6 @@ function SidebarProvider({
             "group/sidebar-wrapper flex min-h-svh w-full",
             // bottega: In the card frame the window shows the sidebar color around the page.
             "md:data-[workspace-frame=card]:bg-sidebar",
-            SIDEBAR_TITLEBAR_CONTROL_SIZE,
             className,
           )}
           data-sidebar-state={state}
@@ -417,7 +415,6 @@ function Sidebar({
             <div
               className={cn(
                 "flex h-full w-full flex-col pb-safe pt-safe",
-                SIDEBAR_TITLEBAR_CONTROL_SIZE,
                 side === "left" ? "pl-safe" : "pr-safe",
               )}
               {...props}
