@@ -125,6 +125,7 @@ describe("buildTopTabBarModel", () => {
     });
 
     expect(model.orderedActiveKeys).toEqual(["pin-1", "act-1", "work-1"]);
+    expect(model.orderedNavigationKeys).toEqual(["pin-1", "act-1", "work-1", "set-1"]);
     expect(model.transientRouteThread).toEqual({
       thread: { key: "set-1" },
       section: "settled",
@@ -168,6 +169,7 @@ describe("buildTopTabBarModel", () => {
     expect(model.projectGroups[1]?.visibleThreads).toEqual([]);
     expect(model.projectGroups[1]?.hasActiveThread).toBe(true);
     expect(model.projectGroups[1]?.groupSummary.kind).toBe("working");
+    expect(model.orderedNavigationKeys).toEqual(["pin-1", "a1", "a2", "a3"]);
     expect(model.transientRouteThread).toBeNull();
   });
 });

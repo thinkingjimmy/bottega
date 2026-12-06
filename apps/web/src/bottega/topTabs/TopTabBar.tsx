@@ -51,13 +51,13 @@ import {
   type MouseEvent as ReactMouseEvent,
   type WheelEvent as ReactWheelEvent,
 } from "react";
-import { useShallow } from "zustand/react/shallow";
 
-import { openCommandPalette } from "~/commandPaletteBus";
+import { isCommandPaletteOpen, openCommandPalette } from "~/commandPaletteBus";
 import {
   filterSidebarV2VisibleThreads,
   firstValidTimestampMs,
   groupSidebarThreadsByProject,
+  resolveAdjacentThreadId,
   resolveScopedNewThreadProjectRef,
   resolveSidebarThreadSection,
   shouldCreateNewThreadInCurrentProject,
@@ -67,6 +67,7 @@ import {
   sortPinnedThreadsForSidebar,
   sortThreadsForSidebar,
   sortWorkingThreadsBySend,
+  threadShortcutContext,
   useSnoozeWakeClock,
 } from "~/components/Sidebar.logic";
 import { useCloseAppModal } from "~/components/sidebar/mainAppLocation";
@@ -94,12 +95,19 @@ import { useSidebarProjectGroups } from "~/hooks/useSidebarProjectGroups";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { useThreadActions } from "~/hooks/useThreadActions";
 import { m } from "~/i18n/messages";
-import { shortcutLabelForCommand } from "~/keybindings";
+import {
+  resolveShortcutCommand,
+  shortcutLabelForCommand,
+  threadJumpIndexFromCommand,
+  threadTraversalDirectionFromCommand,
+} from "~/keybindings";
 import { resolveThreadActionProjectRef, startNewThreadFromContext } from "~/lib/chatThreadActions";
 import { terminalContextDisplayLabels } from "~/lib/terminalContext";
 import { cn } from "~/lib/utils";
 import { readLocalApi } from "~/localApi";
+import { isModelPickerOpen } from "~/modelPickerVisibility";
 import { registerSettleAndAdvance } from "~/settleAndAdvance";
+import { blockConfirmationShortcut, isInsideKeybindingCapture } from "~/shortcuts/dispatcher";
 import {
   buildSidebarProjectPickerEntries,
   getSidebarProjectSettingsKey,
@@ -182,49 +190,46 @@ function TopTabDraftChips({
 }) {
   const gt = useGT();
   const messages = useMessages();
-  const entries = useComposerDraftStore(
-    useShallow((store) => {
-      const list: Array<{ draftId: DraftId; label: string; session: DraftSessionState }> = [];
-      for (const [draftKey, session] of Object.entries(store.draftThreadsByThreadKey)) {
-        if (session.promotedTo != null) continue;
-        const composer = store.draftsByThreadKey[draftKey];
-        if (!composer || !composerDraftHasUserContent(composer)) continue;
-        if (
-          scopedProjectKeys !== null &&
-          !scopedProjectKeys.has(`${session.environmentId}:${session.projectId}`)
-        ) {
-          continue;
-        }
-        const terminalLabels = terminalContextDisplayLabels(composer.terminalContexts, messages);
-        const promptPreview =
-          assistantCitationsToPlainText(
-            composerFileLinksToPlainText(
-              replaceComposerContextReferences(
-                composer.prompt,
-                (occurrence) =>
-                  (occurrence.kind === "terminal"
-                    ? terminalLabels.get(occurrence.contextId)
-                    : undefined) ?? occurrence.label,
-              ),
-            ),
-          )
-            .trim()
-            .split("\n", 1)[0] ?? "";
-        const attachmentCount =
-          Math.max(composer.images.length, composer.persistedAttachments.length) +
-          composer.files.length +
-          composer.terminalContexts.length +
-          composer.previewAnnotations.length +
-          composer.reviewComments.length;
-        const label =
-          promptPreview.length > 0
-            ? promptPreview
-            : gt`${plural({ count: attachmentCount }, { one: part`${{ count: attachmentCount }} attachment`, other: part`${{ count: attachmentCount }} attachments` })}`;
-        list.push({ draftId: DraftId.make(draftKey), label, session });
-      }
-      return list;
-    }),
-  );
+  const draftThreadsByThreadKey = useComposerDraftStore((store) => store.draftThreadsByThreadKey);
+  const draftsByThreadKey = useComposerDraftStore((store) => store.draftsByThreadKey);
+  const entries: Array<{ draftId: DraftId; label: string; session: DraftSessionState }> = [];
+  for (const [draftKey, session] of Object.entries(draftThreadsByThreadKey)) {
+    if (session.promotedTo != null) continue;
+    const composer = draftsByThreadKey[draftKey];
+    if (!composer || !composerDraftHasUserContent(composer)) continue;
+    if (
+      scopedProjectKeys !== null &&
+      !scopedProjectKeys.has(`${session.environmentId}:${session.projectId}`)
+    ) {
+      continue;
+    }
+    const terminalLabels = terminalContextDisplayLabels(composer.terminalContexts, messages);
+    const promptPreview =
+      assistantCitationsToPlainText(
+        composerFileLinksToPlainText(
+          replaceComposerContextReferences(
+            composer.prompt,
+            (occurrence) =>
+              (occurrence.kind === "terminal"
+                ? terminalLabels.get(occurrence.contextId)
+                : undefined) ?? occurrence.label,
+          ),
+        ),
+      )
+        .trim()
+        .split("\n", 1)[0] ?? "";
+    const attachmentCount =
+      Math.max(composer.images.length, composer.persistedAttachments.length) +
+      composer.files.length +
+      composer.terminalContexts.length +
+      composer.previewAnnotations.length +
+      composer.reviewComments.length;
+    const label =
+      promptPreview.length > 0
+        ? promptPreview
+        : gt`${plural({ count: attachmentCount }, { one: part`${{ count: attachmentCount }} attachment`, other: part`${{ count: attachmentCount }} attachments` })}`;
+    entries.push({ draftId: DraftId.make(draftKey), label, session });
+  }
 
   if (entries.length === 0) return null;
 
@@ -636,6 +641,61 @@ export function TopTabBar() {
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers top tab bar's settle handler when the vertical sidebar is unmounted
   useEffect(() => registerSettleAndAdvance((ref) => attemptSettle(ref)), [attemptSettle]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to window keydown for thread navigation shortcuts while the vertical sidebar is unmounted
+  useEffect(() => {
+    const onWindowKeyDown = (event: KeyboardEvent, capture: boolean) => {
+      if (event.defaultPrevented || event.repeat || isCommandPaletteOpen() || isModelPickerOpen()) {
+        return;
+      }
+      if (isInsideKeybindingCapture(event.target)) return;
+      const command = resolveShortcutCommand(event, keybindings, {
+        platform: navigator.platform,
+        context: threadShortcutContext(routeThreadRef),
+      });
+      const navigateToThreadKey = (targetThreadKey: string | null) => {
+        if (!targetThreadKey) return false;
+        const targetThread = threadByKey.get(targetThreadKey);
+        if (!targetThread) return false;
+        event.preventDefault();
+        event.stopPropagation();
+        navigateToThread(scopeThreadRef(targetThread.environmentId, targetThread.id));
+        return true;
+      };
+      // Traversal runs before a focused editor can consume the key; numbered jumps wait for bubble.
+      const traversalDirection = capture ? threadTraversalDirectionFromCommand(command) : null;
+      const jumpIndex = capture ? null : threadJumpIndexFromCommand(command ?? "");
+      if (traversalDirection === null && jumpIndex === null) return;
+      if (blockConfirmationShortcut(event)) return;
+      if (traversalDirection !== null) {
+        navigateToThreadKey(
+          resolveAdjacentThreadId({
+            threadIds: model.orderedNavigationKeys,
+            currentThreadId: routeRowThreadKey,
+            direction: traversalDirection,
+          }),
+        );
+        return;
+      }
+      if (jumpIndex === null) return;
+      navigateToThreadKey(model.orderedNavigationKeys[jumpIndex] ?? null);
+    };
+    const onCaptureKeyDown = (event: KeyboardEvent) => onWindowKeyDown(event, true);
+    const onBubbleKeyDown = (event: KeyboardEvent) => onWindowKeyDown(event, false);
+    window.addEventListener("keydown", onCaptureKeyDown, true);
+    window.addEventListener("keydown", onBubbleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onCaptureKeyDown, true);
+      window.removeEventListener("keydown", onBubbleKeyDown);
+    };
+  }, [
+    keybindings,
+    model.orderedNavigationKeys,
+    navigateToThread,
+    routeRowThreadKey,
+    routeThreadRef,
+    threadByKey,
+  ]);
 
   const handleUnsettle = useStableCallback((threadRef: ScopedThreadRef) => {
     void unsettleThread(threadRef).then((result) => {

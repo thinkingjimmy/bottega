@@ -239,6 +239,28 @@ export function buildTopTabBarModel<TGroup, TThread>(input: {
     keyOf,
   });
 
+  const navigationSeen = new Set<string>();
+  const orderedNavigationKeys: string[] = [];
+  const pushNavigationKey = (thread: TThread) => {
+    const key = keyOf(thread);
+    if (!navigationSeen.has(key)) {
+      navigationSeen.add(key);
+      orderedNavigationKeys.push(key);
+    }
+  };
+  for (const thread of pinnedThreads) pushNavigationKey(thread);
+  if (mode === "projects") {
+    for (const group of resolvedGroups) {
+      for (const thread of group.visibleThreads) pushNavigationKey(thread);
+    }
+  } else {
+    for (const thread of activeThreads) pushNavigationKey(thread);
+    for (const thread of workingThreads) pushNavigationKey(thread);
+  }
+  if (transientRouteThread !== null) {
+    pushNavigationKey(transientRouteThread.thread);
+  }
+
   return {
     mode,
     pinnedThreads,
@@ -247,6 +269,7 @@ export function buildTopTabBarModel<TGroup, TThread>(input: {
     projectGroups: resolvedGroups,
     transientRouteThread,
     orderedActiveKeys,
+    orderedNavigationKeys,
   };
 }
 

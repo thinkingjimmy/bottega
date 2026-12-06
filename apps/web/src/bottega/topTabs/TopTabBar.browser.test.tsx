@@ -7,6 +7,7 @@
 
 import "~/index.css";
 
+import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import type {
@@ -20,6 +21,7 @@ import { render } from "../../../test/render";
 import { WorkspaceTitlebarControls } from "../../components/chat/PanelLayoutControls";
 import { SidebarInset } from "../../components/ui/sidebar";
 import { WorkspacePageHeader } from "../../components/WorkspacePageHeader";
+import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import {
   __resetClientSettingsPersistenceForTests,
   __setClientSettingsForTests,
@@ -116,6 +118,9 @@ vi.mock(import("../../state/server"), async (original) => {
   const { compileResolvedKeybindingsConfig } = await import("@t3tools/shared/keybindings");
   const keybindings = compileResolvedKeybindingsConfig([
     { key: "mod+b", command: "sidebar.toggle", when: "!terminalFocus" },
+    { key: "alt+arrowup", command: "thread.previous" },
+    { key: "alt+arrowdown", command: "thread.next" },
+    { key: "alt+2", command: "thread.jump.2" },
   ]);
   return { ...actual, primaryServerKeybindingsAtom: Atom.make(keybindings) };
 });
@@ -243,6 +248,11 @@ function setupFixture(options: { topTabBarEnabled: boolean; boringSidebarEnabled
       [`${envId}:${projA}`]: true,
       [`${envId}:${projB}`]: true,
     },
+  });
+  useComposerDraftStore.setState({
+    draftsByThreadKey: {},
+    draftThreadsByThreadKey: {},
+    logicalProjectDraftThreadKeyByLogicalProjectKey: {},
   });
 }
 
@@ -372,5 +382,77 @@ describe("TopTabBar", () => {
 
     expect(screen.container.querySelector('[data-slot="top-tab-bar"]')).toBeNull();
     expect(screen.container.querySelector("[data-sidebar-control] button")).not.toBeNull();
+  });
+
+  it("renders unpromoted drafts with user content stably without re-render loops", async () => {
+    setupFixture({ topTabBarEnabled: true, boringSidebarEnabled: false });
+    const draftId = DraftId.make("draft-top-tab-1");
+    useComposerDraftStore
+      .getState()
+      .setProjectDraftThreadId(scopeProjectRef(envId, projA), draftId);
+    useComposerDraftStore.getState().setPrompt(draftId, "Refine artifact canvas toolbar");
+
+    await page.viewport(1280, 800);
+    await using screen = await render(
+      <AppSidebarLayout>
+        <SidebarInset />
+      </AppSidebarLayout>,
+    );
+
+    const draftBtn = screen.container.querySelector(`[data-top-tab-draft="${draftId}"]`);
+    expect(draftBtn).not.toBeNull();
+    expect(draftBtn?.textContent).toContain("Refine artifact canvas toolbar");
+  });
+
+  it("navigates across top tabs via thread.next, thread.previous, and thread.jump shortcuts", async () => {
+    setupFixture({ topTabBarEnabled: true, boringSidebarEnabled: false });
+    await page.viewport(1280, 800);
+    await using screen = await render(
+      <AppSidebarLayout>
+        <SidebarInset />
+      </AppSidebarLayout>,
+    );
+
+    const navigateSpy = vi.spyOn(screen.router!, "navigate").mockResolvedValue(undefined as never);
+
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "2", altKey: true, bubbles: true, cancelable: true }),
+    );
+    expect(navigateSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        to: "/$environmentId/$threadId",
+        params: { environmentId: envId, threadId: "act-1" },
+      }),
+    );
+
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "ArrowDown",
+        altKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    expect(navigateSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        to: "/$environmentId/$threadId",
+        params: { environmentId: envId, threadId: "pin-1" },
+      }),
+    );
+
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "ArrowUp",
+        altKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    expect(navigateSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        to: "/$environmentId/$threadId",
+        params: { environmentId: envId, threadId: "act-5" },
+      }),
+    );
   });
 });
