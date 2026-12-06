@@ -2,6 +2,16 @@
 
 Este archivo registra hitos del producto, no iteraciones internas de implementación.
 
+## 2026-12-06 — v0.1.4
+
+- En el escritorio, activa «Top tab bar» en Ajustes → Experimentos para mover las conversaciones a la parte superior y dejar más espacio para la vista previa.
+  ![Pestañas de conversaciones sobre el área de trabajo, con «Settings sidebar polish» seleccionada.](/changelog/v0.1.4/top-tab-bar.png)
+- Inicia sesión con la misma cuenta de Bottega en el móvil y el ordenador para que se conecten automáticamente.
+- En el móvil, abre Apariencia para agrupar las conversaciones por proyecto o mostrar primero la bandeja de entrada.
+- En el iPhone, abre el selector de modelos para cambiar a un favorito, buscar en todos los modelos o consultar cuánto contexto ha usado la conversación.
+- Abre los simuladores de iOS y Android uno al lado del otro para comparar tu app en ambas plataformas.
+- Si sales de una pull request y vuelves, el comentario que aún no has enviado sigue ahí.
+
 ## 2026-12-05 — v0.1.3
 
 - En el chat, pasa el puntero por un nivel de permisos para ver qué puede hacer el agente antes de seleccionarlo.

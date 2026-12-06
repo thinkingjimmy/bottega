@@ -4,6 +4,16 @@
 
 This file records product milestones, not internal implementation iterations. Dates describe when each capability reached its first coherent product form.
 
+## 2026-12-06 — v0.1.4
+
+- On desktop, turn on Top tab bar in Settings → Labs to move your conversations above the workspace and give your preview more room.
+  ![Conversation tabs above the workspace, with Settings sidebar polish selected.](/changelog/v0.1.4/top-tab-bar.png)
+- Sign in to the same Bottega account on your phone and computer to connect them automatically.
+- On your phone, open Appearance to group conversations by project or put the inbox first.
+- On iPhone, open the model picker to switch to a favorite, search all models, or check how much context the conversation has used.
+- Open the iOS and Android simulators side by side to compare your app on both platforms.
+- When you leave a pull request and return, your unsent comment is still there.
+
 ## 2026-12-05 — v0.1.3
 
 - In chat, hover over a permission level to see what the agent can do before you select it.
