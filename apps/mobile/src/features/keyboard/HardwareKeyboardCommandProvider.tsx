@@ -205,7 +205,12 @@ export function HardwareKeyboardCommandProvider({
       <T3KeyboardCommands enabledCommands={enabledCommands} onCommand={onCommand}>
         {children}
       </T3KeyboardCommands>
-      <GitActionProgressOverlay progress={copyFeedback} onDismiss={dismissCopyFeedback} />
+      {/* bottega: Render shortcut copy feedback as a compact top pill. */}
+      <GitActionProgressOverlay
+        progress={copyFeedback}
+        onDismiss={dismissCopyFeedback}
+        compactSuccess
+      />
     </CommandPaletteContext>
   );
 }
