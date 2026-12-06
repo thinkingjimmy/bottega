@@ -5790,6 +5790,7 @@
   "756cd5b9680a8ab3": "El objetivo alcanzó un límite de uso",
   "756d835d9b447145": "Agentes personalizados",
   "7575ab5ac39016f6": "autenticación",
+  "758c8f730c4e347f": "Los hilos archivados no pueden recibir mensajes. Desarchiva el hilo para enviar esto.",
   "758efd84eae21704": [
     [
       "kind",

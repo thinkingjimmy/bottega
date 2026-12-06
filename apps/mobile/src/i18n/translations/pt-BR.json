@@ -5790,6 +5790,7 @@
   "756cd5b9680a8ab3": "O objetivo atingiu um limite de uso",
   "756d835d9b447145": "Agentes personalizados",
   "7575ab5ac39016f6": "autenticação",
+  "758c8f730c4e347f": "Threads arquivadas não podem receber mensagens. Desarquive a thread para enviar isto.",
   "758efd84eae21704": [
     [
       "kind",
