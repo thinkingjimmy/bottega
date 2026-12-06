@@ -321,10 +321,7 @@ export function HomeScreen(props: HomeScreenProps) {
 
   // bottega: Reuse the same logical projects as the workspace filter.
   const { projectScopes } = props;
-  const projectIconFallbacksByKey = useMemo(
-    () => homeProjectIconFallbacksByKey(projectScopes),
-    [projectScopes],
-  );
+  const projectIconFallbacksByKey = homeProjectIconFallbacksByKey(projectScopes);
   const hasSearchQuery = props.searchQuery.trim().length > 0;
   const projectByKey = (() => {
     const map = new Map<string, EnvironmentProject>();

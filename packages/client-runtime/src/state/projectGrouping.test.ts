@@ -670,7 +670,7 @@ describe("resolveProjectDisplayTitle", () => {
         repositoryIdentity: { ...repositoryIdentity, rootPath: root },
         ...overrides,
       });
-    const renamed = checkout("renamed", "/work/t3code", { title: "T3", hasCustomTitle: true });
+    const renamed = checkout("renamed", "/work/t3code", { title: "Bottega", hasCustomTitle: true });
     const otherRename = checkout("other-rename", "/work/t3code-other", {
       title: "Other",
       hasCustomTitle: true,
@@ -688,7 +688,7 @@ describe("resolveProjectDisplayTitle", () => {
     });
 
     expect(resolveProjectDisplayTitle(joined, [renamed, joined], settings("repository"))).toBe(
-      "T3",
+      "Bottega",
     );
     expect(
       resolveProjectDisplayTitle(
@@ -733,7 +733,7 @@ describe("resolveProjectDisplayTitle", () => {
         projects: subfolderRenameGroupProjects,
         settings: settings("repository"),
       })[0]?.label,
-    ).toBe("T3 Code");
+    ).toBe("Bottega");
     const staleDuplicate = checkout("stale", "/work/t3code", {
       title: "t3code",
       updatedAt: "2025-12-31T00:00:00.000Z",

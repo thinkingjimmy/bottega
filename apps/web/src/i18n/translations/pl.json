@@ -9172,15 +9172,6 @@
   "5fb57d41f6b19fc6": "Nie udało się usunąć akcji",
   "5fbcb53641bf6fa4": "Zaktualizuj wybrane komputery, aby skonfigurować czyszczenie worktree projektu.",
   "5fc39e81d8249875": "Środowiska",
-  "5fce5b793c892c28": [
-    "Szacunek API wyklucza",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " rekordy bez ceny."
-  ],
   "5fd15fd6466572b7": "Remove from sidebar",
   "5fd9f76e33025ce5": [
     [
@@ -11331,6 +11322,14 @@
     "Ta przeglądarka nie może dekodować strumienia ",
     ["codec"],
     " tego urządzenia."
+  ],
+  "735721dc1728e03f": [
+    "Szacunek API wyklucza ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " rekordy bez ceny."
   ],
   "735861fe5a3126ac": ["Ciąg dalszy na ", ["machine"]],
   "7358fc924eb75c35": "Manage account",
