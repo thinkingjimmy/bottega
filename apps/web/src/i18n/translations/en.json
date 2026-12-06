@@ -8653,15 +8653,6 @@
   "5fb57d41f6b19fc6": "Could not delete action",
   "5fbcb53641bf6fa4": "Update the selected machines to configure project worktree cleanup.",
   "5fc39e81d8249875": "Environments",
-  "5fce5b793c892c28": [
-    "API estimate excludes",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " unpriced records."
-  ],
   "5fd15fd6466572b7": "Remove from sidebar",
   "5fd9f76e33025ce5": [
     [
@@ -10607,6 +10598,14 @@
   "733f2678bd120c7e": "Archived threads will appear here.",
   "734122215c56149a": [["field"], " price for ", ["model"]],
   "734a300760368b8c": ["This browser cannot decode this device's ", ["codec"], " stream."],
+  "735721dc1728e03f": [
+    "API estimate excludes ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " unpriced records."
+  ],
   "735861fe5a3126ac": ["Continues on ", ["machine"]],
   "7358fc924eb75c35": "Manage account",
   "7362e5585220163d": "Device",

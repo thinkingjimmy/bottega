@@ -8772,15 +8772,6 @@
   "5fb57d41f6b19fc6": "Aktion konnte nicht gelöscht werden",
   "5fbcb53641bf6fa4": "Aktualisiere die ausgewählten Rechner, um die Worktree-Bereinigung für Projekte zu konfigurieren.",
   "5fc39e81d8249875": "Umgebungen",
-  "5fce5b793c892c28": [
-    "Die API-Schätzung schließt",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " Einträge ohne Preis aus."
-  ],
   "5fd15fd6466572b7": "Aus der Seitenleiste entfernen",
   "5fd9f76e33025ce5": [
     [
@@ -10763,6 +10754,14 @@
     "Dieser Browser kann den ",
     ["codec"],
     "-Stream dieses Geräts nicht decodieren."
+  ],
+  "735721dc1728e03f": [
+    "Die API-Schätzung schließt ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " Einträge ohne Preis aus."
   ],
   "735861fe5a3126ac": ["Wird auf ", ["machine"], " fortgesetzt"],
   "7358fc924eb75c35": "Konto verwalten",
