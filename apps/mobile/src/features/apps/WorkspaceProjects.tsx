@@ -14,6 +14,7 @@ import {
   type EnvironmentId,
 } from "@t3tools/contracts";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useGT } from "gt-react-native";
 import { createContext, use, useState, type ReactNode } from "react";
 import { Platform, Pressable, View } from "react-native";
@@ -144,7 +145,15 @@ export function WorkspaceProjects({
                 </AppText>
                 <Button
                   label={gt`Connect a computer`}
-                  onPress={() => openSettings(navigation, "SettingsEnvironmentNew")}
+                  // bottega: Route to unified Connect page when non-account pairing is hidden.
+                  onPress={() =>
+                    openSettings(
+                      navigation,
+                      isHidden("non-account-pairing")
+                        ? "SettingsEnvironments"
+                        : "SettingsEnvironmentNew",
+                    )
+                  }
                 />
               </View>
             )}

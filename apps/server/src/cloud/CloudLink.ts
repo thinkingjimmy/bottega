@@ -1646,6 +1646,10 @@ const make = Effect.gen(function* () {
       const settings = yield* serverSettings.getSettings.pipe(
         Effect.catch(internalError("issue-credential")),
       );
+      // bottega: Remembered incoming disconnects stay blocked until the user reconnects them.
+      if (settings.blockedConnectPeers.includes(proof.clientProofKeyThumbprint)) {
+        return yield* new CloudLinkProofRejectedError({ request: "mint" });
+      }
       const issued = yield* environmentAuth.issueConnectCredential({
         proofKeyThumbprint: proof.clientProofKeyThumbprint,
         requireApproval: settings.requireConnectDeviceApproval,

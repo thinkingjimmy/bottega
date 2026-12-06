@@ -32,6 +32,10 @@
       "types": "./src/bottega/desktopAuthReturn.ts",
       "import": "./src/bottega/desktopAuthReturn.ts"
     },
+    "./bottega/connect": {
+      "types": "./src/bottega/connect.ts",
+      "import": "./src/bottega/connect.ts"
+    },
     "./bottega/tokens.css": "./src/bottega/tokens.css",
     "./bottegaFeatures": {
       "types": "./src/bottegaFeatures.ts",

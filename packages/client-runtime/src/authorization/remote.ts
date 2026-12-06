@@ -35,6 +35,10 @@ const clientMetadataTokenExchangeFields = (
     ...(displayOs && displayOs !== "unknown" && displayOs !== "other"
       ? { client_os: displayOs }
       : {}),
+    // bottega: Propagate the connecting computer's environment id for Connect map unification.
+    ...(clientMetadata?.environmentId
+      ? { client_environment_id: clientMetadata.environmentId }
+      : {}),
   };
 };
 

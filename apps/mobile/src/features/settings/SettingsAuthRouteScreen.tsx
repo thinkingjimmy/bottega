@@ -1,4 +1,6 @@
 import { BOTTEGA_CONNECT_NAME } from "@t3tools/shared/bottega/brand";
+// bottega: Hide legacy Registered servers view under unified Connect.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useAuth } from "@clerk/expo";
 import {
   AuthView,
@@ -49,7 +51,8 @@ function ConfiguredSettingsAuthRouteScreen() {
       {isLoaded ? (
         hasBeenSignedIn ? (
           <UserProfileView
-            customPages={USER_PROFILE_CUSTOM_PAGES}
+            // bottega: Computers are managed directly on the Connect screen instead of a separate Registered servers list.
+            customPages={isHidden("non-account-pairing") ? [] : USER_PROFILE_CUSTOM_PAGES}
             isDismissible={false}
             onHostBack={handleHostBack}
           />

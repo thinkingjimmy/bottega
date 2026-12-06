@@ -70,6 +70,11 @@ import { clientPresentationMetadata } from "./clientMetadata";
 import { m } from "../i18n/messages";
 
 let nextObservedRpcRequestId = 0;
+// bottega: Remember this desktop's local host identity so outgoing Connect handshakes carry it.
+let localDesktopHostIdentity: {
+  readonly environmentId: EnvironmentId;
+  readonly label: string;
+} | null = null;
 
 function currentNetworkStatus(): "unknown" | "offline" | "online" {
   if (typeof navigator === "undefined") {
@@ -176,7 +181,7 @@ const layerWakeups = Wakeups.layer({
 });
 
 export function currentClientMetadata() {
-  return clientPresentationMetadata({
+  const base = clientPresentationMetadata({
     appVersion: APP_VERSION,
     hosted: isHostedStaticApp(),
     identity: {
@@ -186,6 +191,15 @@ export function currentClientMetadata() {
     },
     desktopBridge: window.desktopBridge,
   });
+  // bottega: Attach this desktop's local environmentId so peer computers unify both directions.
+  if (localDesktopHostIdentity && window.desktopBridge !== undefined) {
+    return {
+      ...base,
+      environmentId: localDesktopHostIdentity.environmentId,
+      ...(localDesktopHostIdentity.label ? { label: localDesktopHostIdentity.label } : {}),
+    };
+  }
+  return base;
 }
 
 function sshPreparationError(cause: unknown) {
@@ -392,8 +406,11 @@ export const prepareDesktopSshEnvironment = Effect.fn("web.connectionPlatform.ss
 
 const layerCapabilities = Layer.effectContext(
   Effect.sync(() => {
+    // bottega: Read dynamic desktop host identity after the primary environment finishes booting.
     const presentation = ClientCapabilities.ClientPresentation.of({
-      metadata: currentClientMetadata(),
+      get metadata() {
+        return currentClientMetadata();
+      },
     });
     const cloudSession = ClientCapabilities.CloudSession.of({
       identity: Effect.sync(() =>
@@ -506,6 +523,13 @@ const loadPrimaryConnectionRegistration = Effect.fn(
     Effect.provide(PrimaryEnvironmentHttpLayer.layer),
     Effect.mapError(mapRemoteEnvironmentError),
   );
+  // bottega: Capture this desktop's primary environmentId and label for outgoing Connect correlation.
+  if (window.desktopBridge !== undefined) {
+    localDesktopHostIdentity = {
+      environmentId: descriptor.environmentId,
+      label: descriptor.label,
+    };
+  }
   return new PrimaryConnectionRegistration({
     target: new PrimaryConnectionTarget({
       environmentId: descriptor.environmentId,

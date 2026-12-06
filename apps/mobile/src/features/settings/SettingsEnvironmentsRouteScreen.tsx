@@ -1,3 +1,4 @@
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useGT } from "gt-react-native";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { useNavigation } from "@react-navigation/native";
@@ -8,6 +9,7 @@ import { useRef, useState } from "react";
 import { RefreshControl } from "../../components/ui/RefreshControl";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { MobileConnectRouteScreen } from "../connection/MobileConnectRouteScreen";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { CloudEnvironmentRows } from "../connection/CloudEnvironmentRows";
 import { LocalEnvironmentList } from "../connection/LocalEnvironmentList";
@@ -27,6 +29,14 @@ import {
 const SHOWCASE_ENABLED = process.env.EXPO_PUBLIC_SHOWCASE === "1";
 
 export function SettingsEnvironmentsRouteScreen() {
+  // bottega: Delegate to the unified account-based Connect screen.
+  if (isHidden("environments-page")) {
+    return <MobileConnectRouteScreen />;
+  }
+  return <LegacySettingsEnvironmentsRouteScreen />;
+}
+
+function LegacySettingsEnvironmentsRouteScreen() {
   const gt = useGT();
   const {
     connectedEnvironments,

@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult } from "effect/reactivity";
 import { useGT } from "gt-react-native";
@@ -29,15 +30,20 @@ export function FirstEnvironmentFlow() {
   const preferences = useAtomValue(mobilePreferencesAtom);
   const savePreferences = useAtomCommand(saveMobilePreferences, { reportFailure: false });
   const remove = useAtomCommand(environmentCatalog.remove, { reportFailure: false });
+  const cloudConfigured = hasCloudPublicConfig();
+  const accountOnly = cloudConfigured && isHidden("non-account-pairing");
   const [steps, setSteps] = useState<ReadonlyArray<Step>>(() =>
-    environment ? ["welcome", environment.isRelayManaged ? "cloud" : "manual"] : ["welcome"],
+    accountOnly
+      ? ["cloud"]
+      : environment
+        ? ["welcome", environment.isRelayManaged ? "cloud" : "manual"]
+        : ["welcome"],
   );
   const [draft, setDraft] = useState({ address: "", code: "" });
   const [busy, setBusy] = useState(false);
   const [setupError, setSetupError] = useState<string | null>(null);
   const operation = useRef(false);
-  const step = steps.at(-1) ?? "welcome";
-  const cloudConfigured = hasCloudPublicConfig();
+  const step = steps.at(-1) ?? (accountOnly ? "cloud" : "welcome");
   const pending =
     AsyncResult.isSuccess(preferences) && preferences.value.firstEnvironmentPending === true;
 
@@ -96,7 +102,7 @@ export function FirstEnvironmentFlow() {
         environment={environment}
         busy={busy}
         setupError={setupError}
-        onBack={goBack}
+        onBack={accountOnly && steps.length <= 1 ? undefined : goBack}
         onUseWifi={() => open("scan")}
         onCancelConnection={cancelConnection}
         runConnection={runConnection}

@@ -35,10 +35,10 @@ const ITEMS: ReadonlyArray<SettingsSearchItem> = [
     searchTerms: ["long lines in code previews"],
   },
   {
-    id: "network-access",
-    title: "Network access",
+    id: "connections-environment",
+    title: "My devices",
     to: "/settings/access",
-    searchTerms: ["remote pairing backend"],
+    searchTerms: ["connect devices remote phone"],
   },
   {
     id: "providers",
@@ -61,18 +61,22 @@ const ITEMS: ReadonlyArray<SettingsSearchItem> = [
 describe("searchSettings", () => {
   it("matches titles, sections, and remembered setting details", () => {
     expect(searchSettings("word", ITEMS).map((item) => item.id)).toEqual(["word-wrap"]);
-    expect(searchSettings("network", ITEMS).map((item) => item.id)).toEqual(["network-access"]);
-    expect(searchSettings("sharing", ITEMS).map((item) => item.id)).toEqual(["network-access"]);
+    expect(searchSettings("devices", ITEMS).map((item) => item.id)).toEqual([
+      "connections-environment",
+    ]);
+    expect(searchSettings("connect", ITEMS).map((item) => item.id)).toEqual([
+      "connections-environment",
+    ]);
     expect(searchSettings("claude", ITEMS).map((item) => item.id)).toEqual(["providers"]);
     expect(searchSettings("long lines", ITEMS).map((item) => item.id)).toEqual(["word-wrap"]);
     const spanish = (message: string | import("gt-react").Msg) =>
       message === "Word wrap" ? "Ajuste de línea" : mFallback(message);
     expect(searchSettings("ajuste", ITEMS, spanish).map((item) => item.id)).toEqual(["word-wrap"]);
     const accessItems: ReadonlyArray<SettingsSearchItem> = [
-      { id: "network-access", title: "Network access", to: "/settings/access" },
+      { id: "connections-environment", title: "My devices", to: "/settings/access" },
     ];
     for (const [section, nav] of [
-      ["Delning och åtkomst", "Delning"],
+      ["Anslutning och åtkomst", "Anslut"],
       ["Page title", "Navigation: localized suffix"],
     ] as const) {
       const translate = (message: string | import("gt-react").Msg) =>
@@ -85,7 +89,7 @@ describe("searchSettings", () => {
         expect(
           searchSettings(query, accessItems, translate).map((item) => item.id),
           query,
-        ).toEqual(["network-access"]);
+        ).toEqual(["connections-environment"]);
       }
     }
     for (const query of ["fallback", "fallback agent", "fallback model"]) {
@@ -181,14 +185,15 @@ describe("searchSettings", () => {
   });
 
   it("matches query words across fields and ranks the strongest result first", () => {
-    expect(searchSettings("pairing remote", ITEMS).map((item) => item.id)).toEqual([
-      "network-access",
+    expect(searchSettings("remote phone", ITEMS).map((item) => item.id)).toEqual([
+      "connections-environment",
     ]);
-    expect(
-      searchSettings("remote pairing")
-        .slice(0, 2)
-        .map((item) => item.id),
-    ).toEqual(["network-access", "connections-environment"]);
+    // bottega: Non-account pairing and removed Environments entries stay hidden from settings search.
+    expect(searchSettings("same wi-fi").map((item) => item.id)).not.toContain("network-access");
+    expect(searchSettings("linked environments").map((item) => item.id)).not.toContain(
+      "linked-environments",
+    );
+    expect(movedSettingsPath("/settings/connections", "")).toBe("/settings/access");
   });
 
   it("hides desktop-only settings from browser search", () => {
@@ -231,7 +236,7 @@ describe("searchSettings", () => {
     expect(available.map((item) => item.id).filter((id) => gatedIds.has(id))).toEqual([]);
   });
 
-  it("finds linked environments on a remote host without local maintenance access", () => {
+  it("hides linked environments when account-only Connect is active", () => {
     const availability = {
       hasCloudPublicConfig: false,
       hasEnvironment: true,
@@ -247,13 +252,7 @@ describe("searchSettings", () => {
         filterAvailableSettingsSearchItems({ ...availability, hasPeerLinkHost }),
       );
     expect(results(false).map((item) => item.id)).not.toContain("linked-environments");
-    expect(results(true)).toContainEqual(
-      expect.objectContaining({
-        id: "linked-environments",
-        to: "/settings/connections",
-        targetId: "linked-environments",
-      }),
-    );
+    expect(results(true).map((item) => item.id)).not.toContain("linked-environments");
   });
 
   it("finds the Welcome page only where a primary computer can open it", () => {

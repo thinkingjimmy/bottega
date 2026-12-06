@@ -1,4 +1,5 @@
 import type { getClerkInstance } from "@clerk/expo";
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import {
   createCloudAccountService,
   ManagedRelay,
@@ -102,7 +103,9 @@ export const cloudAccountService = createCloudAccountService<ClerkInstance>({
   },
   activate: ({ source, accountId, isAccountTransition }) => {
     activateCloudRelayAccount(accountId, clerkTokenReader(source));
-    // Issued after cleanup so the sheet never lists the previous account's environments.
-    if (isAccountTransition) requestConnectOnboarding(accountId);
+    // bottega: Account-only Connect auto-connects all computers without a separate picker sheet.
+    if (isAccountTransition && !isHidden("environments-page")) {
+      requestConnectOnboarding(accountId);
+    }
   },
 });

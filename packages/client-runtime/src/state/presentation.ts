@@ -1,5 +1,6 @@
 import type { MarkedText } from "../errors/translatable.ts";
 import {
+  resolveEnvironmentDisplayName,
   resolveEnvironmentMachineKind,
   type EnvironmentMachineKind,
   type EnvironmentId,
@@ -225,7 +226,11 @@ export function projectEnvironmentConnectionSummary(
 ): EnvironmentConnectionSummary {
   return {
     environmentId,
-    environmentLabel: environment.entry.target.label,
+    // bottega: Reflect user-renamed computer display names in connection summaries.
+    environmentLabel: resolveEnvironmentDisplayName(
+      environment.serverConfig,
+      environment.entry.target.label,
+    ),
     displayUrl: connectionCatalogDisplayUrl(environment.entry) ?? "",
     isRelayManaged: hasRelayRoute(environment.entry),
     isEnabled: environment.entry.enabled,
@@ -254,10 +259,17 @@ export function createEnvironmentSummaryAtoms(input: {
       : next;
   });
   const identitiesAtom = Atom.make((get) => {
-    const next = [...get(input.catalogValueAtom).entries].map(([environmentId, entry]) => ({
-      environmentId,
-      label: entry.target.label,
-    }));
+    const next = [...get(input.catalogValueAtom).entries].map(([environmentId, entry]) => {
+      // bottega: Surface renamed computer display names in environment pickers and sidebars.
+      const presentation = get(input.presentationAtom(environmentId));
+      return {
+        environmentId,
+        label: resolveEnvironmentDisplayName(
+          presentation?.serverConfig ?? null,
+          entry.target.label,
+        ),
+      };
+    });
     const previous = Option.getOrNull(
       get.self<ReadonlyArray<{ readonly environmentId: EnvironmentId; readonly label: string }>>(),
     );

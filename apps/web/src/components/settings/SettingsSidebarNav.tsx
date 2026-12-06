@@ -10,6 +10,8 @@ import { isVisibleSettingsPath } from "~/bottega/featureVisibility";
 import { developerAppSettingsPaths } from "~/bottega/directory/settings/paths";
 import { USAGE_SETTINGS_PATH } from "~/bottega/usage/settings";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
+// bottega: Top Settings sidebar account card replacing Environments and Sharing & access rows.
+import { SettingsSidebarConnectCard } from "~/bottega/connect/SettingsSidebarConnectCard";
 import {
   lazy,
   Suspense,
@@ -394,10 +396,24 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
               </SidebarMenu>
             ) : (
               <div className="flex flex-col gap-4">
+                {/* bottega: Connect sits at the top of Settings as an account card below Search. */}
+                <SettingsSidebarConnectCard
+                  active={activePath === "/settings/access"}
+                  onPreload={() => preloadSection("/settings/access")}
+                  onSelect={() => handleSectionClick("/settings/access")}
+                />
                 <div onKeyDown={handleSettingsSectionKeyDown} className="flex flex-col gap-4">
                   {/* bottega: Developer destinations use the same group and heading as Connections. */}
                   {navGroups
-                    .filter((group) => group.paths.some(isVisibleSettingsPath))
+                    .map((group) => ({
+                      ...group,
+                      paths: group.paths.filter(
+                        (path) =>
+                          isVisibleSettingsPath(path) &&
+                          !(isHidden("environments-page") && path === "/settings/access"),
+                      ),
+                    }))
+                    .filter((group) => group.paths.length > 0)
                     .map((group, index) => (
                       <div key={group.heading} className="flex flex-col gap-1">
                         <h3
@@ -412,7 +428,7 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                         {/* The heading stays outside the group it names so NVDA does not read the name twice. */}
                         <div role="group" aria-labelledby={`settings-nav-group-${index}`}>
                           <SidebarMenu>
-                            {group.paths.filter(isVisibleSettingsPath).map((to) => {
+                            {group.paths.map((to) => {
                               const Icon = SETTINGS_SECTION_ICONS[to];
                               const isActive = activePath === to || activePath.startsWith(`${to}/`);
                               return (

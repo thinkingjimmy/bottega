@@ -17,6 +17,24 @@ const { childrenOnly, hasCloudPublicConfig, navigate, useAuth, useUser } = vi.ho
   useAuth: vi.fn(),
   useUser: vi.fn(),
 }));
+vi.mock("../connection/MobileSettingsAccountCard", () => ({
+  MobileSettingsAccountCard: () => {
+    const configured = hasCloudPublicConfig();
+    if (configured) {
+      useAuth();
+      useUser();
+    }
+    return (
+      <button
+        data-testid="mobile-account-hero"
+        disabled={!configured}
+        onClick={() => navigate(configured ? "SettingsAuth" : "SettingsEnvironments")}
+      >
+        {configured ? "Sign in to Bottega" : "Account unavailable"}
+      </button>
+    );
+  },
+}));
 vi.mock("../cloud/publicConfig", () => ({ hasCloudPublicConfig }));
 vi.mock("@clerk/expo", () => ({ useAuth, useUser }));
 vi.mock("@react-navigation/native", () => ({
@@ -75,38 +93,35 @@ vi.mock("./settings-navigation", () => ({
     navigation.navigate(page),
 }));
 
-it.each([false, true])("shows connection settings with Connect configured = %s", (configured) => {
-  hasCloudPublicConfig.mockReturnValue(configured);
-  useAuth.mockReset().mockReturnValue({ isLoaded: true, isSignedIn: false });
-  useUser.mockReset().mockReturnValue({ user: null });
-  navigate.mockClear();
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  const host = document.createElement("div");
-  const root = createRoot(host);
-  try {
-    act(() => root.render(<WorkspaceSettingsList />));
-    const section = host.querySelector("section");
-    expect(section?.getAttribute("aria-label")).toBe("Connections");
-    const buttons = Array.from(section!.querySelectorAll("button"));
-    expect(buttons.map((button) => button.textContent)).toEqual([
-      "Bottega Account",
-      "Environments",
-      "Notifications",
-    ]);
-    expect(buttons[0]!.disabled).toBe(!configured);
-    for (const button of buttons) button.click();
-    const destinations = navigate.mock.calls.map(([page]) => page);
-    expect(destinations).toEqual(
-      configured
-        ? ["SettingsAuth", "SettingsEnvironments", "SettingsNotifications"]
-        : ["SettingsEnvironments", "SettingsNotifications"],
-    );
-    if (!configured) {
-      expect(useAuth).not.toHaveBeenCalled();
-      expect(useUser).not.toHaveBeenCalled();
+it.each([false, true])(
+  "shows the top Account Hero Card with Connect configured = %s",
+  (configured) => {
+    hasCloudPublicConfig.mockReturnValue(configured);
+    useAuth.mockReset().mockReturnValue({ isLoaded: true, isSignedIn: false });
+    useUser.mockReset().mockReturnValue({ user: null });
+    navigate.mockClear();
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    try {
+      act(() => root.render(<WorkspaceSettingsList />));
+      const hero = host.querySelector<HTMLButtonElement>('[data-testid="mobile-account-hero"]');
+      expect(hero).not.toBeNull();
+      expect(hero!.disabled).toBe(!configured);
+      const sections = Array.from(host.querySelectorAll("section"));
+      expect(sections.some((section) => section.getAttribute("aria-label") === "Connections")).toBe(
+        false,
+      );
+      if (configured) {
+        hero!.click();
+        expect(navigate).toHaveBeenCalledWith("SettingsAuth");
+      } else {
+        expect(useAuth).not.toHaveBeenCalled();
+        expect(useUser).not.toHaveBeenCalled();
+      }
+    } finally {
+      act(() => root.unmount());
+      vi.unstubAllGlobals();
     }
-  } finally {
-    act(() => root.unmount());
-    vi.unstubAllGlobals();
-  }
-});
+  },
+);

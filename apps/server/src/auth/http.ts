@@ -427,6 +427,10 @@ export const layer = HttpApiBuilder.group(
                     ? { deviceType: args.payload.client_device_type }
                     : {}),
                   ...(args.payload.client_os ? { os: args.payload.client_os } : {}),
+                  // bottega: Propagate connecting computer environmentId into session and device metadata.
+                  ...(args.payload.client_environment_id
+                    ? { environmentId: args.payload.client_environment_id }
+                    : {}),
                 },
               }),
               proof ? { proofKeyThumbprint: proof.thumbprint } : undefined,
