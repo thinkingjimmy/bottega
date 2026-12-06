@@ -51,7 +51,7 @@ function ForkButton({ onFinished }: { onFinished: () => void }) {
     supportsConversationRollback: true,
     activeEnvironmentUnavailable: false,
     activeEnvironmentUnavailableLabel: null,
-    availableRevertTurnCounts: new Set(),
+    availableRevertTurnCounts: new Map(),
     setThreadError: () => {},
   });
   return (

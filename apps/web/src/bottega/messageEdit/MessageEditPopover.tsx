@@ -16,7 +16,7 @@ import {
   PopoverPopup,
   PopoverTitle,
 } from "~/components/ui/popover";
-import { findRevertCheckpoint } from "~/session-logic";
+import { findRevertCheckpoint } from "@t3tools/client-runtime/state/thread-checkpoints";
 import { filesystemEnvironment } from "~/state/filesystem";
 import { useEnvironmentQuery } from "~/state/query";
 import type { MessageEditTarget } from "./useMessageEdit";
