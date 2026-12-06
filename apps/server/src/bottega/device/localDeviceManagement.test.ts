@@ -1,7 +1,7 @@
 /**
  * [INPUT]: withLocalDeviceManagement and helpers, Effect NodeServices FileSystem/Path.
  * [OUTPUT]: Unit tests for local iOS/Android disk-size enrichment and safe single-simulator deletion.
- * [POS]: Unit test suite beside apps/server/src/device/localDeviceManagement.ts.
+ * [POS]: Unit test suite beside apps/server/src/bottega/device/localDeviceManagement.ts.
  * [PROTOCOL]: Update this header when making changes.
  */
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -10,7 +10,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
-import type { DeviceHostReady, DeviceOperations, HostDevice } from "./DeviceHost.ts";
+import type { DeviceHostReady, DeviceOperations, HostDevice } from "../../device/DeviceHost.ts";
 import {
   isSafeAvdName,
   isStrictlyInsideDirectory,

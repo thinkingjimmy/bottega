@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Local DeviceOperations, Effect FileSystem/Path, process runner, and host environment.
  * [OUTPUT]: Local simulator/emulator disk-size enrichment and safe single-simulator deletion.
- * [POS]: Wraps LocalDeviceHost's DeviceHubOperations without modifying remote/cloud hosts.
+ * [POS]: Bottega server device helper wrapping LocalDeviceHost's DeviceHubOperations without modifying remote/cloud hosts.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { DeviceOperationError } from "@t3tools/contracts";
@@ -12,7 +12,7 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 
-import type { DeviceHostReady, DeviceOperations, HostDevice } from "./DeviceHost.ts";
+import type { DeviceHostReady, DeviceOperations, HostDevice } from "../../device/DeviceHost.ts";
 
 const EMULATOR_SERIAL = /^emulator-\d+$/;
 const SIMCTL_LIST_TIMEOUT = Duration.seconds(10);

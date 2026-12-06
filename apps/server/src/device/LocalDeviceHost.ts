@@ -41,7 +41,7 @@ import { releaseAgentDeviceSession } from "./AgentDeviceTarget.ts";
 import * as DeviceHost from "./DeviceHost.ts";
 import { makeDeviceHubOperations } from "./DeviceHubOperations.ts";
 // bottega: Enrich local simulators with disk sizes and single-simulator deletion.
-import { withLocalDeviceManagement } from "./localDeviceManagement.ts";
+import { withLocalDeviceManagement } from "../bottega/device/localDeviceManagement.ts";
 import { deviceHubNodeArgs } from "./deviceHubNodeArgs.ts";
 import {
   agentDeviceStateDir,

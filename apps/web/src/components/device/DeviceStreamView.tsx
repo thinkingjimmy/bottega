@@ -175,7 +175,10 @@ export function DeviceStreamView(props: {
 
   // Fit the frame in both dimensions; pinned CSS height plus a width clamp distorts aspect-ratio.
   const [host, setHost] = useState({ width: 0, height: 0 });
+  // bottega: Keep a direct ref to the focusable host so the flat-frame wrapper does not intercept focus.
+  const hostElementRef = useRef<HTMLDivElement | null>(null);
   const hostRef = (element: HTMLDivElement | null) => {
+    hostElementRef.current = element;
     if (!element) return;
     const update = () => {
       const rect = element.getBoundingClientRect();
@@ -186,7 +189,11 @@ export function DeviceStreamView(props: {
       );
     };
     update();
-    return observeResize(element, update);
+    const stopObserving = observeResize(element, update);
+    return () => {
+      hostElementRef.current = null;
+      stopObserving();
+    };
   };
   const frameInset = showFlatFrame ? 16 : 0;
   const frame = fitDeviceFrame(
@@ -390,7 +397,8 @@ export function DeviceStreamView(props: {
               if (event.button !== 0 || !inputState.connected || activePointer.current !== null)
                 return;
               event.currentTarget.setPointerCapture(event.pointerId);
-              (event.currentTarget.parentElement as HTMLElement | null)?.focus();
+              // bottega: Focus the outer application host directly instead of the flat-frame wrapper.
+              hostElementRef.current?.focus();
               const { x, y } = normalizedPoint(event);
               activePointer.current = { id: event.pointerId, x, y };
               client?.sendTouch("begin", x, y);
