@@ -33,8 +33,8 @@ import {
   useThreadListOnScreen,
 } from "../../state/threads";
 import { useLaunchingThreads, usePendingNewTasks } from "../../state/use-pending-new-tasks";
-import { useWorkspaceState } from "../../state/workspace";
 import { useSavedRemoteConnections } from "../../state/use-remote-environment-registry";
+import { useWorkspaceState } from "../../state/workspace";
 import {
   useAdaptiveWorkspaceLayout,
   useWorkspacePaneState,
@@ -320,7 +320,6 @@ export function HomeRouteScreen(props: {
           pendingTasks={pendingTasks}
           projectScopes={orderedProjectScopes}
           projects={projects}
-          savedConnectionsById={savedConnectionsById}
           searchQuery={searchQuery}
           selectedEnvironmentId={selectedEnvironmentId}
           selectedProjectKey={selectedProjectKey}

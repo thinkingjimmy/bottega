@@ -51,7 +51,7 @@ import {
 } from "../../state/use-pending-new-tasks";
 import { useQueuedThreadKeys } from "../../state/use-thread-outbox";
 import { useWorkspaceState } from "../../state/workspace";
-import { useSavedRemoteConnections } from "../../state/use-remote-environment-registry";
+import { useSavedEnvironmentLabels } from "../../state/use-remote-environment-registry";
 // bottega: Use the same computer subtitle in the sidebar as on Home.
 import { threadRowEnvironmentLabel } from "../apps/workspace/threadRowEnvironmentLabel";
 import { useThreadListV2, useThreadListV2SnoozePresets } from "./useThreadListV2";
@@ -215,7 +215,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   );
   const selectedThreadKey = useSidebarRowThreadKey(props.selectedThreadKey);
   const { environments: workspaceEnvironments, state: catalogState } = useWorkspaceState();
-  const { savedConnectionsById } = useSavedRemoteConnections();
+  const environmentLabelsById = useSavedEnvironmentLabels();
   const openSwipeableRef = useRef<SwipeableMethods | null>(null);
   const sidebarScrollGesture = useNativeGesture();
   const {
@@ -311,7 +311,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   } = useThreadListSearchMatches({
     threads,
     projects,
-    savedConnectionsById,
+    environmentLabelsById,
     environmentIds: searchEnvironmentIds,
     projectRefs: selectedProjectScope?.projectRefs ?? null,
     query: props.searchQuery,
@@ -349,10 +349,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     toggleWorkingShelf,
   } = useThreadListV2ShelfPreferences();
   const now = useThreadListNow(threads);
-  const listEnvironments = useAtomValue(threadListEnvironmentsAtom);
   // bottega: Track connecting/offline environments reactively for sidebar thread rows and filter choices.
   const environmentAvailabilityById = useAtomValue(environmentAvailabilityByIdAtom);
-  const rowPermissionsByEnvironmentId = useAtomValue(threadRowPermissionsAtom);
   const {
     providersByEnvironmentId,
     machineByEnvironmentId,
@@ -364,7 +362,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     pinReorderEnvironmentIds,
     activeReorderEnvironmentIds,
     titleRegenerationEnvironmentIds,
-  } = listEnvironments;
+  } = useAtomValue(threadListEnvironmentsAtom);
+  const rowPermissionsByEnvironmentId = useAtomValue(threadRowPermissionsAtom);
   const { locale: snoozeMenuLocale, presetsByEnvironment: resolvedSnoozePresets } =
     useThreadListV2SnoozePresets(snoozePresetsByEnvironmentId, now);
   const resolveProviderInstance = useThreadRowProviderInstanceResolver(providersByEnvironmentId);
@@ -372,7 +371,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   const {
     layout: threadListV2Layout,
     items: threadListV2Items,
-    activeReorderEnabled,
     contentOnlyThreadKeys,
     olderSettledShelf,
   } = useThreadListV2({
@@ -484,7 +482,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     onScroll: onFabScroll,
     onScrollBeginDrag: handleScrollBeginDrag,
   });
-  // Recycle equality needs project/search data for titles and favicons; keep the minute clock on items to limit updates.
+  // Recycle equality needs project/search data for titles and favicons; keep reorder support and the minute clock on items to limit updates.
   const listExtraData = {
     snoozeMenuLocale,
     activeNewTask,
@@ -494,13 +492,19 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     projectByKey,
     projectIconFallbacksByKey,
     projectTitleByProjectKey,
-    savedConnectionsById,
-    listEnvironments,
+    environmentLabelsById,
+    providersByEnvironmentId,
+    machineByEnvironmentId,
+    settlementEnvironmentIds,
+    snoozeEnvironmentIds,
+    pinningEnvironmentIds,
+    autoSettleOptOutEnvironmentIds,
+    titleRegenerationEnvironmentIds,
+    snoozePresetsByEnvironmentId,
     // bottega: Re-render visible sidebar rows when a computer's connection availability changes.
     environmentAvailabilityById,
     rowPermissionsByEnvironmentId,
     threadSearchMatchByKey,
-    activeReorderEnabled,
   };
   useThreadJumpShortcuts(listItems, handleSelectThread);
   const sidebarItemsAreEqual = (previous: SidebarListItem, item: SidebarListItem): boolean => {
@@ -542,7 +546,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
             projectIconFallbacks={projectIconFallbacksByKey.get(pendingScopeKey)}
             environmentLabel={threadRowEnvironmentLabel(
               Platform.OS,
-              savedConnectionsById,
+              environmentLabelsById,
               item.pendingTask.environmentId,
             )}
             environmentMachine={machineByEnvironmentId.get(item.pendingTask.environmentId)}
@@ -591,7 +595,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
             providers={providersByEnvironmentId.get(thread.environmentId)}
             environmentLabel={threadRowEnvironmentLabel(
               Platform.OS,
-              savedConnectionsById,
+              environmentLabelsById,
               thread.environmentId,
             )}
             environmentMachine={machineByEnvironmentId.get(thread.environmentId)}
@@ -634,11 +638,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
             snoozePresets={snoozePresetsByEnvironmentId.get(thread.environmentId)}
             pinningSupported={pinningEnvironmentIds.has(thread.environmentId)}
             autoSettleOptOutSupported={autoSettleOptOutEnvironmentIds.has(thread.environmentId)}
-            reorderSupported={
-              item.item.pinned
-                ? pinReorderEnvironmentIds.has(thread.environmentId)
-                : activeReorderEnabled && activeReorderEnvironmentIds.has(thread.environmentId)
-            }
+            reorderSupported={item.reorderSupported}
             canMoveUp={item.canMoveUp}
             canMoveDown={item.canMoveDown}
             onSnoozeThread={snoozeThread}

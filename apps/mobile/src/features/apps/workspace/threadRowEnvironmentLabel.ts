@@ -8,11 +8,25 @@ import type { EnvironmentId } from "@t3tools/contracts";
 import type { Platform } from "react-native";
 import type { SavedRemoteConnection } from "../../../lib/connection";
 
+type ConnectionLabels =
+  | ReadonlyMap<EnvironmentId, string>
+  | Readonly<Record<string, Pick<SavedRemoteConnection, "environmentLabel">>>;
+
+function isLabelMap(
+  connections: ConnectionLabels,
+): connections is ReadonlyMap<EnvironmentId, string> {
+  return connections instanceof Map;
+}
+
 export function threadRowEnvironmentLabel(
   platform: typeof Platform.OS,
-  connections: Readonly<Record<string, Pick<SavedRemoteConnection, "environmentLabel">>>,
+  connections: ConnectionLabels,
   environmentId: EnvironmentId,
 ): string | null {
+  if (isLabelMap(connections)) {
+    if (platform !== "ios" && connections.size <= 1) return null;
+    return connections.get(environmentId) ?? null;
+  }
   if (platform !== "ios" && Object.keys(connections).length <= 1) return null;
   return connections[environmentId]?.environmentLabel ?? null;
 }
