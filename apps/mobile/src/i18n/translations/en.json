@@ -245,7 +245,9 @@
   "04999b7c7a17727c": "settle",
   "04a8f57c0ec439e9": "Could not change this browser tab",
   "04c97ae61f290b83": "Side chats start after the first message.",
+  "04cb5318d82c7e0c": "Closing returns to chat without stopping simulators.",
   "04d5b11def8ab0fe": "Rebase and merge",
+  "04f223ebc4ae6502": "Swap second device",
   "050c92d7ab3abe95": ["Starting ", ["provider"]],
   "0510d67033913b3f": "Couldn't browse this ZIP",
   "0511908e0194c518": [
@@ -979,6 +981,7 @@
   "16c02d4e869171fd": "Context compacted",
   "16cb762620e33d30": "The open-source license manifest has an unsupported format.",
   "16d1331d666983ae": "You can change this for each agent in web or desktop Settings → Providers.",
+  "16d24f02b5251d22": ["Stop ", ["device"]],
   "16da8b4d8924a6a2": "Chat",
   "16dce40186d05bc8": [["target"], " cannot link back: Linked environments is off there."],
   "16f6b88e3730bacf": "Light",
@@ -1739,6 +1742,7 @@
     }
   ],
   "240d74d5b3cc8755": "Copy webhook URL",
+  "2418e32afde270c2": "Collapse",
   "24356fad345e8d70": "Counting objects",
   "24481034b2d9cab7": "This app has no AI functions.",
   "2451a27fb2dd15e8": "No threads yet",
@@ -2433,6 +2437,7 @@
   ],
   "324e032b346e5dd0": "DPoP URL is invalid.",
   "325276a3fe4e9d12": "Linked pull requests",
+  "32779be6c152ced0": "Dual screen",
   "32797e6594b78e39": "Voice transcription is still finishing. Try again shortly.",
   "327bba2f0381e93b": "Choose the repositories this thread works on.",
   "327d32e45a014ab0": [
@@ -4676,6 +4681,7 @@
       }
     ]
   ],
+  "6330cbfbd6aade9b": "Switch running device",
   "6371c4980ed6d89a": [["provider"], " token"],
   "63765670d612e2c0": [
     [
@@ -5718,6 +5724,7 @@
   ],
   "76db937530aeb1a3": ["Video decoder: ", ["message"]],
   "76dd7a460d949bda": "The server did not return a PDF. Check the connection and try again.",
+  "76e01f9d1b2f07b4": "Running devices",
   "76e9afff0ee7238b": "Updating usage…",
   "76f19bbff9d34c06": "No matching pull requests",
   "76f2993bccd14fef": "Answer pending questions",
@@ -6782,6 +6789,7 @@
   "8a8ff278f0e01f14": "Refresh cloud environments",
   "8aa55921887920b0": ["Starts on ", ["triggers"]],
   "8ab0b82371b72126": "Choose a page from the sidebar.",
+  "8ab769e8d3e8971a": "Dual",
   "8abbb805af80b2a5": "The pairing details are invalid.",
   "8ad66136ad90dd4a": "N/A",
   "8adb8e8731b1e926": [
@@ -7695,6 +7703,7 @@
   "9842880493c5d4b3": "Waiting",
   "98445e1881643eb7": "Load earlier activity",
   "98523561eba124b7": "Manage queued messages",
+  "985761675966dc91": "Swap",
   "9857884318f5d36c": ["Runs ", ["run"]],
   "985e9f1dac7c604e": "Search projects",
   "9865ef96a2e58157": [
@@ -8136,6 +8145,7 @@
   "9f42e4d4e7c6d292": "Checked linked pull requests",
   "9f57a1daf0a75a15": "Session history and sign-in",
   "9f5803fbf9c4c9f2": "Try loading the diff view again.",
+  "9f5964ca2e717d3e": "Active stream only",
   "9f69134e21a5865e": "Select an environment to see usage.",
   "9f6b439458af058c": "Connecting",
   "9f7fb2408b2b8d4c": "Could not start voice recording.",
@@ -8974,6 +8984,7 @@
   "b0fa7077d63b1b71": "Open terminal",
   "b10990191d5d5b76": "Signature check configured on desktop/web.",
   "b10ae6065e6c2f3f": "Unavailable on this platform",
+  "b11ef08cb4c55edf": "Running devices in this thread",
   "b1215f744749a6a1": [
     [
       "count",
@@ -9118,6 +9129,7 @@
       }
     ]
   ],
+  "b3adf16fb30a171b": ["Viewing · ", ["meta"]],
   "b3b574a4fc90cc14": [["items"], ", and ", ["last"]],
   "b3ba5706e76376b1": "Move draft to this line",
   "b3d57393777c6c6d": [
@@ -9344,6 +9356,18 @@
   "b80b9f86f2172c46": "All projects",
   "b8133cbddabf812f": "Issue and revoke credentials for other clients.",
   "b824dc7196e552ef": ["Archive ", ["title"]],
+  "b8266412f7f1ed31": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " running"],
+        "other": [["count"], " running"]
+      }
+    ],
+    " · ",
+    ["name"]
+  ],
   "b82fac2740308147": [
     [
       "term",
@@ -10153,6 +10177,7 @@
   "c935146ed628e321": "This preview exceeds the size limit. Changes shown are incomplete.",
   "c93f1b3dfbe58a92": "Too large to browse here",
   "c9490daa2b447b64": "Discard draft?",
+  "c95ae835c4cbde9d": "Single screen",
   "c987f4c349c527db": ["Sign in to your Bottega account to set up ", ["product"], "."],
   "c9891dc3d7c338f5": "URL",
   "c9896612f6ad6907": ["Nothing in ", ["category"], "."],
@@ -10655,6 +10680,7 @@
     ["expected"],
     "). Remove this connection and add it again."
   ],
+  "d2f1f49377d898f6": "Viewing",
   "d312196d36b0344c": [
     [
       "day",
@@ -11754,6 +11780,7 @@
     ]
   ],
   "e5a6480346fec1d3": "Choose a base branch before creating a worktree.",
+  "e5bbce46cca064a8": "Single",
   "e5cd49b83744005e": "Specific checkout",
   "e5d6452f7cc33d19": "Save image",
   "e5d7d7bfda837f88": "Reconnect environment",
@@ -11859,6 +11886,7 @@
       }
     ]
   ],
+  "e8b8e11bd5c037c3": "Stop",
   "e8ca66826fa1869f": "Show changed files",
   "e8dda92caec01b81": [
     [
@@ -12096,6 +12124,7 @@
     ]
   ],
   "ecfde332cd778baf": "Remove key",
+  "ed0438eb4399805b": ["1 running · ", ["name"]],
   "ed052a9db03205a9": [["appName"], ", Threads"],
   "ed0cb4855d8883bf": "of records, excluded from cost",
   "ed0e83be5c4c238b": "Show",

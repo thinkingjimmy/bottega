@@ -209,6 +209,7 @@
   "01b498bc46bc79d1": ["Preview ", ["name"]],
   "01c39250fb1cebcd": "Rotate viewport",
   "01c4c228140e4c4d": ["Move ", ["name"]],
+  "01c7b6eec41e7775": "Push notification",
   "01d648b9b0fedad7": "Continued",
   "01e73558dca53712": "Access",
   "01f3e3a0e3c90502": "Fix",
@@ -897,6 +898,14 @@
   ],
   "0a1e46afca4b6be6": "Unresolve",
   "0a2a434b57753764": "Could not turn on auto-merge",
+  "0a38e7ce091a4db4": [
+    "Add device (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
   "0a390286be34ef82": "Saving",
   "0a3b48e9d137869d": "Shortcut saved",
   "0a3bd9db09d2ee46": "Use your shortcut from another app",
@@ -1365,6 +1374,7 @@
   ],
   "0ff7a0eced461faa": "Could not generate DPoP proof key.",
   "1000b45bd0874a08": "Retry to bring in the repository.",
+  "100d7350d6061c1d": "Zero local RAM",
   "100e50358fc96dc1": "Local command",
   "100e99f08fd3ab4b": "Shown in the provider list.",
   "10120b5d944f12a4": ["Could not encode the local connection catalog: ", ["cause"]],
@@ -1950,6 +1960,7 @@
   "16a8f79402aa42c5": "ChatGPT sign-in couldn't finish",
   "16aa88bba52da633": "Preparing...",
   "16b36a681ae79cea": "Open beside chat",
+  "16bb4da15e24b84c": "Host diagnostics",
   "16c02d4e869171fd": "Context compacted",
   "16c4d5f3c37666d0": "Reset new worktrees start from remote to default",
   "16c4ec04bb4ced1f": [
@@ -1963,6 +1974,7 @@
     ]
   ],
   "16cb762620e33d30": "The open-source license manifest has an unsupported format.",
+  "16d24f02b5251d22": ["Stop ", ["device"]],
   "16d94435a8c5fa70": [
     [
       "total",
@@ -2784,10 +2796,12 @@
   "208b09bf47d09af2": "Detached HEAD: checkout a branch before pushing.",
   "2095109f28cf40e5": "Video preview unavailable",
   "209af684ae725118": "Unknown IndexedDB cursor error",
+  "20a353beb7af6197": "App",
   "20b3d2db13590851": "Project folders are set to single-line rows. Turn on two-line rows to preview custom items.",
   "20c4328b8a2ecc7e": "No environment selected",
   "20ca5cb3825b5d89": "3D view",
   "20d38004ec3b981e": "Confirm thread archiving",
+  "20dd2220ad0854c9": "Open running devices instantly, or start stopped simulators alongside this one.",
   "20de429f218cecde": [["name"], " is overloaded"],
   "20df453ecfaeffbd": "Show rendered markdown",
   "20e6f7828b13d2b1": "Sign in to Bottega Connect before enabling this.",
@@ -2848,6 +2862,18 @@
   "21eea487049664c8": "Open in main view",
   "21ef54c9ca91c869": ["Retry ", ["name"]],
   "21f01eabc7b5096e": "Review tour",
+  "21f4dea11469b90a": [
+    "Running simulators consume significant memory. Choose whether to stop ",
+    [
+      "count",
+      "plural",
+      {
+        "one": "this simulator",
+        "other": ["these ", ["count"], " simulators"]
+      }
+    ],
+    " when closing the tab."
+  ],
   "21fbd82ecb2862c7": "Plan",
   "21ff4feb8f6feec3": "Use Bottega desktop for automatic return",
   "2209c5cc5fccb393": ["Video attachment, ", ["label"], ", ", ["size"]],
@@ -3051,6 +3077,7 @@
   "23bbde5000dbfcac": ["Chapter ", ["number"]],
   "23bfb0517f7561f2": "Select an environment to see and change its model prices.",
   "23c1cb8450787fa4": "Preparing changes…",
+  "23c21fc94bcafcba": "Close device tab?",
   "23c96ff466d411db": "Clicking a pull request link opens it in Bottega. Turn off to open pull request links like any other link, on your git host.",
   "23cc5aaa9124554a": "Command",
   "23d9cb78e50a71b5": "Could not disconnect agent session",
@@ -3167,6 +3194,7 @@
       }
     ]
   ],
+  "252736e7eeef9451": "Cross-platform (Android)",
   "2533fb04e87ded96": "Searching...",
   "253b49d79f6c9a18": "Could not cancel stack auto-merge",
   "253f6d9237b130af": "The current URL stops working.",
@@ -3382,6 +3410,7 @@
   "27642c7640321f3b": "Could not open the linked prompt",
   "2769938afa6ea521": "Instance ID must be 64 characters or fewer.",
   "276c164b589875ce": "Environment",
+  "277b295413fd0261": "device close tab stop shutdown simulator memory prompt",
   "277c54422507ab47": "None",
   "27800417c1db21cd": "Update release notes",
   "2786de6f143eba15": [
@@ -4393,6 +4422,7 @@
   "32cfc1bf9dd250a7": "Change project folder",
   "32d4f2bfe10b233d": "Paste the URL, and choose Streamable HTTP and OAuth.",
   "32d97c0c50a5adc2": "The environment it came from is not connected.",
+  "32eb4273c43a5e00": "Choose…",
   "32eb627b10b0c354": "browser preview keyboard shortcuts keystrokes overlay capture",
   "32ebf17297f42bbc": "Any archived threads are deleted from Bottega. Provider sessions are kept.",
   "32f0bf2767460473": "Reload app",
@@ -4471,6 +4501,13 @@
   "33fbdf6330826565": "Peak Mem",
   "34021b408b41eecb": "Reinstall needed",
   "3403172ce10beda5": ["Remove ", ["route"], " route?\n", ["address"]],
+  "340632240d4d56cd": [
+    "Show ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "340cc1b374fc2446": [
     [
       "status",
@@ -4832,6 +4869,7 @@
   "37819cf9b549b56b": "Resolved",
   "3784848cc2c6116c": "Control previews",
   "378f789d43adaa4f": "Create a new worktree",
+  "37921e8aab1c3409": "When closing a device tab",
   "3792d438dd71b999": "pull request merge closed automatically sidebar",
   "379d3b980dbe461c": "Include app text in snapshots",
   "37c2334897cd002b": ["Phase ", ["number"]],
@@ -5138,6 +5176,16 @@
   "3a7cb50c01031bdc": "Defines no workflows",
   "3a81dfd73de98e14": "Cancel voice input",
   "3a851981dc1fdfc4": "Every interval",
+  "3a882e26ada182a3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " simulator running (", ["name"], "). Open device"],
+        "other": [["count"], " simulators running. Open device"]
+      }
+    ]
+  ],
   "3a8efe91af5691da": "Includes ignored files, except node_modules.",
   "3a962d28552f422c": "Browser page",
   "3a97a41c9347fe28": "Create an animation",
@@ -5183,6 +5231,7 @@
   "3ae8121f7b01bef0": "Issue title",
   "3aea27773d2ebc38": "Another address…",
   "3aebd53b885b54da": "The saved bearer credential is unavailable.",
+  "3af2ade82accd529": "Location",
   "3afa63f7ab9be83c": [
     [
       "count",
@@ -6274,6 +6323,7 @@
   "45d45404e4070e59": "Switch off",
   "45d907abe3f0b2b6": "Simlock host not removed everywhere",
   "45fadeb3f2729fc2": "Time",
+  "45fc1dddbd500981": "Choose whether closing a device tab also shuts down its running local simulators to free memory.",
   "45fefda8ed839d5d": "Could not synchronize the thread.",
   "46051788203980de": [
     "You’re signed in as ",
@@ -6938,6 +6988,7 @@
   ],
   "4c3c081c81a78125": "Pair this client again with preview access to control browser previews.",
   "4c40c9be772c27e6": "Add project script",
+  "4c42059c4520f040": "Large screens (Foldable / iPad)",
   "4c46497b3097aed7": [
     [
       "count",
@@ -7169,6 +7220,7 @@
     }
   ],
   "4f35510f82831e79": "File explorer",
+  "4f398ee8df133b95": "Show frame in flat view",
   "4f49577c70e87d24": [
     [
       "count",
@@ -7281,6 +7333,7 @@
   "4feb18d51be76d7b": "List linked environments",
   "4ff099da295322ea": "Worktree is clean. Make changes before committing.",
   "4ffd62e969e2e7f8": "This repository has no labels.",
+  "500714b9d5155e96": "Uses local memory",
   "500858aa642a94f8": "Configure, install, sign in to, and update providers and usage sources.",
   "5012753505e77a68": "Input",
   "5013d99244264f02": [["environment"], " manual only"],
@@ -7823,6 +7876,7 @@
     ]
   ],
   "554b98a7e91a5d4a": ["Run these where ", ["app"], " runs."],
+  "555319803dcce725": "App controls are available for local and SSH devices.",
   "555bc7814e684f24": "Double press",
   "555e4395693d7abe": "Annotate preview",
   "5562b950268e9d66": "The host refused it. Check that you have Actions write access and that these workflow runs are still awaiting approval.",
@@ -8000,6 +8054,7 @@
   ],
   "57d7c4de71458cf4": "This document is nested too deeply to preview.",
   "57d944e8e35278d2": "Host diagnostics",
+  "57dcb2b1dff91eae": "Device tool sections",
   "57e9fd618c72e663": "Sky",
   "57ea90f3b2eb4784": [
     [
@@ -8414,6 +8469,7 @@
   "5d1c75098c21a509": "This pairing link has an invalid backend host.",
   "5d32a2f2dc3fa825": "Use default",
   "5d33c99fd54012f5": "This document contains invalid repeated content.",
+  "5d351e603c5909a4": "Running simulators",
   "5d381e48fec89417": "Could not check this environment's npm registry. Check the connection and registry settings.",
   "5d389cb6fccc8743": "Increase reading size",
   "5d3d77350b09e739": "Terminal font size",
@@ -8506,6 +8562,7 @@
   "5e4f65d543e41b85": "Remove group and its conditions",
   "5e566004b35a229c": ["Reclaiming ", ["amount"], " on ", ["environment"]],
   "5e5f67876cc65fd5": "The environment it came from is not reachable right now.",
+  "5e738b7564902950": "Switch to flat view",
   "5e7879b0689aad4c": ["added the ", ["label"], " label"],
   "5e7d5c2a89f66d14": "Drag to resize sidebar",
   "5e7f506d8ccf54bb": "Restarting",
@@ -8868,6 +8925,7 @@
   "62c207851d05f9f0": [["time"], ", ", ["date"]],
   "62c756d18cdfaa1a": "Pairing failed",
   "62c80476f98a9d00": "Connect this device to the internet. Bottega reconnects on its own.",
+  "62cc3cec105e7639": "Debug",
   "62d0b7045746d0a3": "Time and status",
   "62d0df8d35434fb6": "Days to run",
   "62d108a1c0910cf0": "Apps",
@@ -9524,6 +9582,7 @@
   "69ab232e17f6e4b2": "Deregister",
   "69ac8e85cf38f12f": "Jump to latest",
   "69b0b58c2f98cecc": "voice speech transcription hesitation um uh cleanup",
+  "69b228d0a3187bca": "Ask every time",
   "69b3ec0f3fd7f23b": "Open app",
   "69bc24031619795c": "Devices connected through your account will disconnect, and other computers on the account will no longer appear here. Wi-Fi connections stay available.",
   "69bd8e50578aa669": [["platform"], " list on ", ["host"], " may be incomplete."],
@@ -9891,6 +9950,7 @@
   "6cd8b646b9e46f4f": "Off · ",
   "6ce488aca787e6c3": "Checked linked issues",
   "6ce9e4fc87031b0f": "Failed to copy the rules to the clipboard.",
+  "6cebf8f846c23dad": "More local simulators",
   "6cecf6b05caea42f": "No environments",
   "6cf4ef73b9286a55": [
     [
@@ -10888,6 +10948,7 @@
   "76d8d9d96e5597ac": "Open",
   "76db937530aeb1a3": ["Video decoder: ", ["message"]],
   "76dc133052545af2": "Could not merge the stack",
+  "76e01f9d1b2f07b4": "Running devices",
   "76e2fbdd0af19a6b": [["free"], " free"],
   "76f2993bccd14fef": "Answer pending questions",
   "76f973099c6a6d74": ["Unknown replay scenario \"", ["model"], "\"."],
@@ -12026,6 +12087,7 @@
   "824b47498a6fd7e9": "not a theme file",
   "8253bf01dd74b3f5": "Go to file",
   "8257030da7a4ad4e": "Model",
+  "8263fc5c8d72d769": "Flat view border",
   "826ca2fdfddfd546": ["Running ", ["hook"], "..."],
   "826fef78c75deb51": "at",
   "82731a1fab71995a": [
@@ -12821,6 +12883,13 @@
   "8b9f85308d36e202": "Could not list relay client devices.",
   "8ba0ddb6979fa0a7": "Could not change transcription hardware",
   "8ba17ef39c0af4ea": "Ended early",
+  "8ba8d8d52f0b61df": [
+    "Maximize for ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "8babdbdd84de9c84": "Ready to save.",
   "8bae99285e3f8243": "Default viewport width",
   "8bd361a5eab11ad6": [
@@ -13073,6 +13142,7 @@
   "8f3543ce0f2efc8f": "Notifications need a supported browser over HTTPS, or the desktop app. Sound only is still available.",
   "8f3906e1adcda127": "Latest turn",
   "8f3d078ad0b3d58a": "Contrast",
+  "8f4182aab157ad54": "Foreground",
   "8f4547d7366e4b98": "(detached HEAD)",
   "8f4856b31829e80b": "Theme appearance",
   "8f4c3f16439debac": "Toggle Sidebar",
@@ -13287,6 +13357,7 @@
     "."
   ],
   "915c92ecde05b381": "Pending",
+  "9163201108b7d5e3": "Open",
   "9166fb07e13f1ba7": "When you return",
   "916cac37cfe13e64": "This cannot be undone.",
   "916d94493a523a44": "Cancel editing queued message",
@@ -13702,6 +13773,7 @@
   "965a5499763f144d": "No retained process samples in this window.",
   "965f8441ae89f0ab": [["provider"], " update command copied"],
   "9664d6196205ab00": "expose backend remote pairing local machine interfaces host restart",
+  "966af1f4ee9b67a7": "Running",
   "9672487a555c8e95": "Cleanup",
   "96779bfcd5c272b8": "Opened on GitHub",
   "967be4590b4e8cee": "Branch is behind upstream. Pull/rebase before pushing.",
@@ -13731,6 +13803,7 @@
   "96dbbbeda9fe9308": "Terminal",
   "96e0b0d8c9ffbc58": "Preparing sign-in.",
   "96e261ec462ae465": "Finished",
+  "96ed3e7a747cb36f": "device flat border frame bezel 2d 3d simulator",
   "96f24f0d1c86ae72": "You only need to sign in with ChatGPT. This CLI doesn’t need fixing.",
   "96f46fc6fb6f61f4": ["Edit ", ["label"]],
   "96f626130ea0ccc5": "Capture needs attention. Go back to check access.",
@@ -14178,6 +14251,7 @@
   "9ca4a892c6ac35cb": "They still bring their threads.",
   "9ca614fdc51fd59d": "This connection cannot change source control.",
   "9ca6dc8dd0127c29": "The update track did not change.",
+  "9ca7e8bb27740ac7": "Start",
   "9caa823c97405c69": "Open web app",
   "9caa8b914f2fcd7e": "Test microphone",
   "9cab5bd6475291cf": "Check this address",
@@ -14409,6 +14483,7 @@
   "9f2c6d51d49ab51c": "Could not set the side chat's permission mode.",
   "9f34376031ff77dd": "Rescan server environment",
   "9f35421f6edb658c": "Your default browser",
+  "9f3768c03757283e": "Exit side-by-side & stop added devices",
   "9f3f07294dea7d56": "Enable the extension",
   "9f42e4d4e7c6d292": "Checked linked pull requests",
   "9f481f15058d36fd": ["Diff scope: ", ["scope"]],
@@ -14470,6 +14545,7 @@
   "a00d971844a867cc": "Amber",
   "a00e74aaa421c524": "left",
   "a0115a6c72e4a254": "Sessions bill the project's Expo account. \"From the thread's project\" reads extra.eas.projectId from the project's app config.",
+  "a01ecc122d40324f": "Show a subtle rounded border around the flat simulator screen without 3D tilt.",
   "a03251d945b936ec": "Enable line wrapping",
   "a034c6eed75c3256": "No installed editors found",
   "a03f1edc7c67a30c": "Update confirmation failed.",
@@ -14814,6 +14890,8 @@
   "a3ff891f04a7a07f": "Choices",
   "a401b88ac0ef40f3": "Invalid filter",
   "a40d84c68a83d365": ["Draw on ", ["name"]],
+  "a40d90dd07d8a546": "No other simulators available on connected hosts.",
+  "a41005111643191b": "Cross-platform (iOS)",
   "a413c99814db28ad": "Push hooks approval",
   "a41860df090da07d": "Advanced",
   "a4203e75586b0b84": [
@@ -14833,6 +14911,7 @@
       }
     ]
   ],
+  "a42c3f8ae084f3f5": "Compare",
   "a43197fc01c3931b": "The thread could not be moved.",
   "a431afada3e32d25": "Available after the first message.",
   "a438696633d7b7de": ["No cookies were imported for ", ["environment"], "."],
@@ -15123,6 +15202,7 @@
   "a75d7b59cdac8aa8": "No models reported for this provider yet.",
   "a766c46982759c44": "Change shortcut",
   "a76918a50ac00025": "Missing capability",
+  "a76a8d447e4dcbe0": "Add side-by-side device",
   "a76d41e9cf3b9acb": "Preview limited: this Word document has an aliased document part.",
   "a76e3ae104cb075e": "Go home",
   "a771da0f0109a587": [
@@ -15413,6 +15493,7 @@
     ]
   ],
   "a9daa49a2cea608e": "Back to question",
+  "a9f3614fad01381e": "Close tab only",
   "a9f93d88f46da966": [
     ["share"],
     " of cost · ",
@@ -16343,6 +16424,15 @@
   "b360e6afc4560223": "Allow snapshots",
   "b361a93a225156c2": "Animate snapshots",
   "b37109831b42ad8c": "failed",
+  "b373aa628fc04033": [
+    "Remember my choice. You can change this anytime in",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
   "b378cb91ae2cc187": "Model Picker: Next Provider",
   "b3951900097e0820": [
     "Sign in with",
@@ -16647,6 +16737,7 @@
   "b708198b57dd1531": "Fast",
   "b71c623f6b725126": "Connect to this environment to view this session’s permissions.",
   "b72837cc5bcc62ce": "Could not create relay environment link challenge:",
+  "b735152b96fbed90": [["count"], " devices open (", ["localCount"], " local)"],
   "b7419ed1c775db7e": "Provider process is gone. Interrupt or restart the run to respond.",
   "b744895a9c0266ae": [
     "Reopen",
@@ -18003,6 +18094,7 @@
   ],
   "c732b08a5fa8c3d7": "Base URL",
   "c739cd986a3705a2": ["Show the first ", ["shown"], " machines on the map"],
+  "c741daff83760ced": ["Close and stop ", ["device"]],
   "c74470d26f3f9ce6": "Developer tools",
   "c74960bb53635836": "Reset code font to default",
   "c75066b2c89ad52a": "Collapse these machines",
@@ -18664,6 +18756,7 @@
     " opens the sign-in page, choose what it may do and approve with your Bottega Connect account."
   ],
   "cdba0f49a3696806": "Start a fresh session; earlier messages stay visible",
+  "cdbf6caf24644e2f": "Close & stop",
   "cdc4bd4153a3c440": "New thread mode",
   "cdcb2966c3be8c9f": ["Preparing ", ["name"]],
   "cdcdc54a444a3636": "Scan with your phone camera.",
@@ -19302,6 +19395,7 @@
   "d498e8e9a32fe62b": "Could not reach the server.",
   "d499634575de03f6": "Show diffs stacked or side by side. The toggle in the diff toolbar changes this too.",
   "d4b2f7ee5a355f8b": "Workspace",
+  "d4b8ac8ece50bb06": "Add side-by-side device",
   "d4c276eefad167a3": "Each line from here is a saved route to an environment.",
   "d4c2ae84e841347e": ["This removes ", ["count"], " grouped project entries."],
   "d4ccbc96f4d05950": "Changed",
@@ -19756,6 +19850,7 @@
   "d8c6ecae71665200": "This project sets up worktrees with its own command, which nobody has approved as it is written now. This connection cannot approve it: approve it from a client that can use the terminal.",
   "d8cccf2fed3a4a43": "Runtime limits",
   "d8db23c37e3b4683": "Reset worktree location to default",
+  "d8deff1d467f95c8": "Cloud & remote devices",
   "d8e7674da43f3186": "Inherited from the repository's t3.json",
   "d8f0cf01b570f653": [["label"], " can’t transcribe audio locally. Choose another destination."],
   "d8f1e3a66bc7b3d6": "Open from a computer to edit on this machine",
@@ -20206,6 +20301,7 @@
   "ddb7e6f8ce99e657": "Only someone who can run agents on this machine can send or decline it.",
   "ddbe93a80ad701f2": "Dev",
   "ddc3377ea8cd893d": "Built-in default",
+  "ddc5963a960d9e02": "Settings → Devices",
   "ddca2d2d63ab2f5e": "Updating device hub…",
   "ddd0a76b7e0fd3e7": ["Context ", ["tokens"], " tokens used"],
   "ddd752584125e950": "Update this environment's Bottega server to browse pull requests.",
@@ -20282,6 +20378,7 @@
   "defe064067aaf23a": "Stored secret, enter a new value to replace",
   "df0b1926f0b24578": "Add provider",
   "df1177f86abd8b79": "The configured Antigravity runtime has not been checked.",
+  "df131db9261d633e": "Float device over chat",
   "df16ec348abc57fe": ["Forwarded to :", ["port"]],
   "df1f1c41bacb6f2f": "https://… or myapp://",
   "df23678c28c56593": "Every project is hidden",
@@ -20453,6 +20550,7 @@
     ["origin"],
     " started here and cannot use this machine's links, until you make it a normal thread."
   ],
+  "e133697a6f1e3a78": "Close tab only",
   "e134599f9e75ef5e": "Accent color hue",
   "e1365916a2d0958a": "Add to sidebar",
   "e1406cb6c1428090": "Choose a valid date and time in the future.",
@@ -20665,6 +20763,16 @@
   "e339939e626a458a": "Delete confirmation",
   "e339f34bb2e4ad66": "Any",
   "e33e526a47f7ef55": "Branch",
+  "e33f424ebfb9a06f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " local simulator running"],
+        "other": [["count"], " local simulators running"]
+      }
+    ]
+  ],
   "e3423ee388bf3849": "Reset default model to default",
   "e34a1b9fcc45a47d": "Install it to use it on this computer.",
   "e34b2579eebf8f8f": ["Cell ", ["number"], " output"],
@@ -20719,6 +20827,7 @@
     " to merge its stack"
   ],
   "e3bb0984fbe0d8db": "Enable diff line wrapping",
+  "e3c0e5a75f6d11ba": "Stop simulator automatically",
   "e3c66e03f487e479": "Copy URL",
   "e3c934558953f8ae": "Sharing & access",
   "e3c9ceb7fbf1f7e7": "Metrics endpoint",
@@ -21069,6 +21178,7 @@
   ],
   "e8b3b219dc97d3b3": "Control another computer from here",
   "e8b66ff2206124b3": "Steer",
+  "e8b8e11bd5c037c3": "Stop",
   "e8cf331376ab432d": "Dictation shortcut mode",
   "e8d82adfda357fd2": "Filter by name",
   "e8dc787924305b25": "Write",
@@ -22386,6 +22496,7 @@
   "f76ea65218a25f9f": "SSH verification required",
   "f77ac1fe59643605": "Headers must be valid JSON.",
   "f77d000c0710f066": "Turn on",
+  "f77d30c985bd2f19": "Open",
   "f77fafdba4d1a4d0": [["label"], " refused the read"],
   "f7801b67d901b54d": "Files and folders",
   "f780864e3218484a": "none",
@@ -22393,6 +22504,7 @@
   "f78afb774a96163b": "Resource checks are still running. You can choose a machine in the composer.",
   "f79937298ade6b25": "Audio unavailable. Open the file or retry playback.",
   "f79cb25241bfae0a": "Enjoying Bottega?",
+  "f79cb61a9909447d": "Display",
   "f79fceddc0490be3": "Read threads, status, checkpoints, and configuration.",
   "f7a70ef48552c98f": "Open question",
   "f7aa6eae5fea91c5": "Close",
@@ -22594,6 +22706,7 @@
       }
     ]
   ],
+  "f9e5d40f85fa3c59": "Switch to 3D view",
   "f9e672cf5df2d078": "Not connected, so its links are not shown.",
   "f9e808763f69d497": "Read a project",
   "f9f3f5a213e56730": "Never",
@@ -22814,6 +22927,7 @@
   "fce3c612dd8fcf83": "No links",
   "fcec2af28d2309e2": [["count"], " running"],
   "fcf990eb937638a9": "Init submodules",
+  "fd07520a6b097c5e": "Starting another local simulator noticeably increases memory usage. Cloud or remote devices use zero local RAM.",
   "fd10d26cf062a1f3": "Create link",
   "fd11d7e665ca9690": "Failures",
   "fd144eb429d8dc15": "Could not start Bottega account linking.",

@@ -161,14 +161,13 @@ export function DevicePanel(props: {
     if (failure?._tag === "Failure") setStopError(formatEnvironmentQueryError(failure.cause));
   };
 
-  const floatActive = () => {
-    if (!activeDevice) return;
+  const floatDevice = (device: DeviceSummary) => {
     usePreviewMiniPlayerStore.getState().open(props.threadRef, {
       kind: "device",
-      hostId: activeDevice.hostId,
-      deviceId: activeDevice.id,
-      platform: activeDevice.platform,
-      name: activeDevice.name,
+      hostId: device.hostId,
+      deviceId: device.id,
+      platform: device.platform,
+      name: device.name,
     });
     useRightPanelStore.getState().close(props.threadRef);
   };
@@ -287,9 +286,17 @@ export function DevicePanel(props: {
                 diagnostics.find(({ hostId }) => hostId === activeDevice.hostId)?.detail
               }
               visible={props.visible}
-              onFloat={floatActive}
+              onFloat={() => floatDevice(activeDevice)}
               onClose={() => closeActive(false)}
               onPowerOff={() => closeActive(true)}
+              // bottega: Pass thread/service context so DeviceWorkspace delegates to BottegaDeviceWorkspace.
+              threadRef={props.threadRef}
+              surfaceId={props.surface.id}
+              state={state}
+              diagnosticsByHostId={
+                new Map(diagnostics.map(({ hostId, detail }) => [hostId, detail]))
+              }
+              onFloatDevice={floatDevice}
             />
           ) : loading ? (
             <DeviceLoadingView

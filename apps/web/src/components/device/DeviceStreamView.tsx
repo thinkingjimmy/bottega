@@ -96,6 +96,11 @@ export function DeviceStreamView(props: {
   readonly viewId?: string;
   /** The host serves only serve-sim's stream and input socket (Simlock). */
   readonly serveSimOnly?: boolean;
+  // bottega: Optional lightweight 2D flat frame, focus ring, and custom-dock inset override.
+  readonly flatFrame?: boolean;
+  readonly flatFrameFocused?: boolean;
+  readonly hideControlsInset?: boolean;
+  readonly className?: string;
 }) {
   const model = deviceModel(props.platform, props.deviceName ?? "");
   const isDuo = model?.id === "iphone-duo";
@@ -163,7 +168,10 @@ export function DeviceStreamView(props: {
     !mjpegUrl &&
     !props.axOverlay &&
     (!isDuo || screen?.supportsHingeAngle === true);
-  const controlsInset = props.renderControls && !showPhone ? CONTROLS_RAIL_WIDTH : 0;
+  // bottega: Allow custom bottom docks to opt out of the legacy right-rail inset.
+  const controlsInset =
+    props.renderControls && !showPhone && !props.hideControlsInset ? CONTROLS_RAIL_WIDTH : 0;
+  const showFlatFrame = props.flatFrame === true && !showPhone;
 
   // Fit the frame in both dimensions; pinned CSS height plus a width clamp distorts aspect-ratio.
   const [host, setHost] = useState({ width: 0, height: 0 });
@@ -180,7 +188,13 @@ export function DeviceStreamView(props: {
     update();
     return observeResize(element, update);
   };
-  const frame = fitDeviceFrame(aspect, host.width, host.height, controlsInset);
+  const frameInset = showFlatFrame ? 16 : 0;
+  const frame = fitDeviceFrame(
+    aspect,
+    Math.max(0, host.width - frameInset),
+    Math.max(0, host.height - frameInset),
+    controlsInset,
+  );
 
   const rotation = screenRotation(props.platform, screen);
 
@@ -259,6 +273,7 @@ export function DeviceStreamView(props: {
       className={cn(
         "relative flex size-full min-h-0 min-w-0",
         props.allowPhoneView ? "bg-background" : "bg-black/90",
+        props.className,
       )}
     >
       {props.renderControls ? (
@@ -354,64 +369,80 @@ export function DeviceStreamView(props: {
         }}
       >
         <div
-          className={cn("relative select-none", showPhone && "invisible pointer-events-none")}
-          style={{ width: frame.width, height: frame.height }}
-          onPointerDown={(event) => {
-            if (event.button !== 0 || !inputState.connected || activePointer.current !== null)
-              return;
-            event.currentTarget.setPointerCapture(event.pointerId);
-            (event.currentTarget.parentElement as HTMLElement | null)?.focus();
-            const { x, y } = normalizedPoint(event);
-            activePointer.current = { id: event.pointerId, x, y };
-            client?.sendTouch("begin", x, y);
-          }}
-          onPointerMove={(event) => {
-            if (activePointer.current?.id !== event.pointerId) return;
-            const { x, y } = normalizedPoint(event);
-            activePointer.current = { id: event.pointerId, x, y };
-            client?.sendTouch("move", x, y);
-          }}
-          onPointerUp={endPointer}
-          onPointerCancel={endPointer}
-          onLostPointerCapture={endPointer}
+          data-device-flat-frame={showFlatFrame ? "true" : undefined}
+          className={cn(
+            // bottega: Lightweight 2D rounded frame in flat mode with optional multi-device focus ring.
+            showFlatFrame &&
+              cn(
+                "rounded-4xl bg-card p-1.5 shadow-xl transition-shadow",
+                props.flatFrameFocused ? "ring-2 ring-foreground/85" : "border border-border/90",
+              ),
+          )}
         >
           <div
-            ref={mountCanvas}
-            className={cn("absolute top-0 left-0", mjpegUrl && "hidden")}
-            style={mediaStyle}
-          />
-          {props.visible && access && mjpegUrl ? (
-            <img
-              key={mjpegGeneration}
-              ref={attachMjpegImage}
-              alt=""
-              draggable={false}
-              className="absolute top-0 left-0 object-contain"
+            className={cn(
+              "relative select-none",
+              showFlatFrame && "overflow-hidden rounded-3xl bg-background",
+              showPhone && "invisible pointer-events-none",
+            )}
+            style={{ width: frame.width, height: frame.height }}
+            onPointerDown={(event) => {
+              if (event.button !== 0 || !inputState.connected || activePointer.current !== null)
+                return;
+              event.currentTarget.setPointerCapture(event.pointerId);
+              (event.currentTarget.parentElement as HTMLElement | null)?.focus();
+              const { x, y } = normalizedPoint(event);
+              activePointer.current = { id: event.pointerId, x, y };
+              client?.sendTouch("begin", x, y);
+            }}
+            onPointerMove={(event) => {
+              if (activePointer.current?.id !== event.pointerId) return;
+              const { x, y } = normalizedPoint(event);
+              activePointer.current = { id: event.pointerId, x, y };
+              client?.sendTouch("move", x, y);
+            }}
+            onPointerUp={endPointer}
+            onPointerCancel={endPointer}
+            onLostPointerCapture={endPointer}
+          >
+            <div
+              ref={mountCanvas}
+              className={cn("absolute top-0 left-0", mjpegUrl && "hidden")}
               style={mediaStyle}
             />
-          ) : null}
-          {axElements.length > 0 ? (
-            <div className="pointer-events-none absolute inset-0" aria-hidden>
-              {axElements.map((element) => (
-                <div
-                  key={element.id}
-                  className="absolute border border-info/80 bg-info/10"
-                  style={{
-                    left: `${element.x * 100}%`,
-                    top: `${element.y * 100}%`,
-                    width: `${element.width * 100}%`,
-                    height: `${element.height * 100}%`,
-                  }}
-                >
-                  {element.label ? (
-                    <span className="absolute -top-3.5 left-0 max-w-full truncate rounded-sm bg-info px-1 text-3xs leading-3.5 text-white">
-                      {element.label}
-                    </span>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          ) : null}
+            {props.visible && access && mjpegUrl ? (
+              <img
+                key={mjpegGeneration}
+                ref={attachMjpegImage}
+                alt=""
+                draggable={false}
+                className="absolute top-0 left-0 object-contain"
+                style={mediaStyle}
+              />
+            ) : null}
+            {axElements.length > 0 ? (
+              <div className="pointer-events-none absolute inset-0" aria-hidden>
+                {axElements.map((element) => (
+                  <div
+                    key={element.id}
+                    className="absolute border border-info/80 bg-info/10"
+                    style={{
+                      left: `${element.x * 100}%`,
+                      top: `${element.y * 100}%`,
+                      width: `${element.width * 100}%`,
+                      height: `${element.height * 100}%`,
+                    }}
+                  >
+                    {element.label ? (
+                      <span className="absolute -top-3.5 left-0 max-w-full truncate rounded-sm bg-info px-1 text-3xs leading-3.5 text-white">
+                        {element.label}
+                      </span>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </div>
         </div>
         {session && showPhone && isDuo && model ? (
           <DeviceDuoViewport

@@ -249,7 +249,9 @@
   "04999b7c7a17727c": "erledigen",
   "04a8f57c0ec439e9": "Dieser Browser-Tab konnte nicht geändert werden",
   "04c97ae61f290b83": "Nebenchats sind nach der ersten Nachricht verfügbar.",
+  "04cb5318d82c7e0c": "Closing returns to chat without stopping simulators.",
   "04d5b11def8ab0fe": "Rebase und Merge",
+  "04f223ebc4ae6502": "Swap second device",
   "050c92d7ab3abe95": [["provider"], " wird gestartet"],
   "0510d67033913b3f": "Diese ZIP-Datei konnte nicht durchsucht werden",
   "0511908e0194c518": [
@@ -996,6 +998,7 @@
   "16c02d4e869171fd": "Kontext komprimiert",
   "16cb762620e33d30": "Das Manifest der Open-Source-Lizenzen hat ein nicht unterstütztes Format.",
   "16d1331d666983ae": "Du kannst das für jeden Agenten in den Web- oder Desktop-Einstellungen unter Anbieter ändern.",
+  "16d24f02b5251d22": ["Stop ", ["device"]],
   "16da8b4d8924a6a2": "Chat",
   "16dce40186d05bc8": [
     ["target"],
@@ -1764,6 +1767,7 @@
     " wird geklont"
   ],
   "240d74d5b3cc8755": "Webhook-URL kopieren",
+  "2418e32afde270c2": "Collapse",
   "24356fad345e8d70": "Objekte werden gezählt",
   "24481034b2d9cab7": "Diese App hat keine KI-Funktionen.",
   "2451a27fb2dd15e8": "Noch keine Threads",
@@ -2464,6 +2468,7 @@
   ],
   "324e032b346e5dd0": "Die DPoP-URL ist ungültig.",
   "325276a3fe4e9d12": "Verknüpfte Pull Requests",
+  "32779be6c152ced0": "Dual screen",
   "32797e6594b78e39": "Die Sprachtranskription wird noch abgeschlossen. Versuche es gleich noch einmal.",
   "327bba2f0381e93b": "Wähle die Repositorys, an denen dieser Thread arbeitet.",
   "327d32e45a014ab0": [
@@ -4755,6 +4760,7 @@
       }
     ]
   ],
+  "6330cbfbd6aade9b": "Switch running device",
   "6371c4980ed6d89a": [["provider"], "-Token"],
   "63765670d612e2c0": [
     [
@@ -5814,6 +5820,7 @@
   ],
   "76db937530aeb1a3": ["Videodecoder: ", ["message"]],
   "76dd7a460d949bda": "Der Server hat kein PDF zurückgegeben. Prüfe die Verbindung und versuche es erneut.",
+  "76e01f9d1b2f07b4": "Running devices",
   "76e9afff0ee7238b": "Nutzung wird aktualisiert…",
   "76f19bbff9d34c06": "Keine passenden Pull Requests",
   "76f2993bccd14fef": "Offene Fragen beantworten",
@@ -6889,6 +6896,7 @@
   "8a8ff278f0e01f14": "Cloud-Umgebungen aktualisieren",
   "8aa55921887920b0": ["Startet bei ", ["triggers"]],
   "8ab0b82371b72126": "Wähle eine Seite aus der Seitenleiste.",
+  "8ab769e8d3e8971a": "Dual",
   "8abbb805af80b2a5": "Die Kopplungsdaten sind ungültig.",
   "8ad66136ad90dd4a": "k. A.",
   "8adb8e8731b1e926": [
@@ -7797,6 +7805,7 @@
   "9842880493c5d4b3": "Wartet",
   "98445e1881643eb7": "Frühere Aktivität laden",
   "98523561eba124b7": "Eingereihte Nachrichten verwalten",
+  "985761675966dc91": "Swap",
   "9857884318f5d36c": ["Führt ", ["run"], " aus"],
   "985e9f1dac7c604e": "Projekte durchsuchen",
   "9865ef96a2e58157": [
@@ -8237,6 +8246,7 @@
   "9f42e4d4e7c6d292": "Verknüpfte Pull Requests geprüft",
   "9f57a1daf0a75a15": "Sitzungsverlauf und Anmeldung",
   "9f5803fbf9c4c9f2": "Versuch, die Diff-Ansicht erneut zu laden.",
+  "9f5964ca2e717d3e": "Active stream only",
   "9f69134e21a5865e": "Wähle eine Umgebung, um die Nutzung zu sehen.",
   "9f6b439458af058c": "Wird verbunden",
   "9f7fb2408b2b8d4c": "Die Sprachaufnahme konnte nicht gestartet werden.",
@@ -9113,6 +9123,7 @@
   "b0fa7077d63b1b71": "Terminal öffnen",
   "b10990191d5d5b76": "Signaturprüfung auf Desktop/Web konfiguriert.",
   "b10ae6065e6c2f3f": "Auf dieser Plattform nicht verfügbar",
+  "b11ef08cb4c55edf": "Running devices in this thread",
   "b1215f744749a6a1": [
     [
       "count",
@@ -9254,6 +9265,7 @@
       }
     ]
   ],
+  "b3adf16fb30a171b": ["Viewing · ", ["meta"]],
   "b3b574a4fc90cc14": [["items"], " und ", ["last"]],
   "b3ba5706e76376b1": "Entwurf in diese Zeile verschieben",
   "b3d57393777c6c6d": [
@@ -9485,6 +9497,18 @@
   "b80b9f86f2172c46": "Alle Projekte",
   "b8133cbddabf812f": "Zugangsdaten für andere Clients ausstellen und widerrufen.",
   "b824dc7196e552ef": [["title"], " archivieren"],
+  "b8266412f7f1ed31": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " running"],
+        "other": [["count"], " running"]
+      }
+    ],
+    " · ",
+    ["name"]
+  ],
   "b82fac2740308147": [
     [
       "term",
@@ -10327,6 +10351,7 @@
   "c935146ed628e321": "Diese Vorschau überschreitet das Größenlimit. Die angezeigten Änderungen sind unvollständig.",
   "c93f1b3dfbe58a92": "Zu groß zum Durchsuchen",
   "c9490daa2b447b64": "Entwurf verwerfen?",
+  "c95ae835c4cbde9d": "Single screen",
   "c987f4c349c527db": [
     "Melde dich bei deinem Bottega-Konto an, um ",
     ["product"],
@@ -10835,6 +10860,7 @@
     ["expected"],
     "). Entferne diese Verbindung und füge sie erneut hinzu."
   ],
+  "d2f1f49377d898f6": "Viewing",
   "d312196d36b0344c": [
     [
       "day",
@@ -11968,6 +11994,7 @@
     ]
   ],
   "e5a6480346fec1d3": "Wähle einen Basis-Branch, bevor du einen Worktree erstellst.",
+  "e5bbce46cca064a8": "Single",
   "e5cd49b83744005e": "Bestimmter Checkout",
   "e5d6452f7cc33d19": "Bild speichern",
   "e5d7d7bfda837f88": "Umgebung erneut verbinden",
@@ -12077,6 +12104,7 @@
       }
     ]
   ],
+  "e8b8e11bd5c037c3": "Stop",
   "e8ca66826fa1869f": "Geänderte Dateien anzeigen",
   "e8dda92caec01b81": [
     [
@@ -12319,6 +12347,7 @@
     ]
   ],
   "ecfde332cd778baf": "Schlüssel entfernen",
+  "ed0438eb4399805b": ["1 running · ", ["name"]],
   "ed052a9db03205a9": [["appName"], ", Threads"],
   "ed0cb4855d8883bf": "der Einträge, nicht in den Kosten enthalten",
   "ed0e83be5c4c238b": "Anzeigen",
