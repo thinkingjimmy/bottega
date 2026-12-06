@@ -513,6 +513,8 @@ export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props
   readonly inProjectFolder?: boolean | undefined;
   readonly selected?: boolean;
   readonly project: EnvironmentProject | null;
+  /** Projects whose icons the row tries, in order, when its own checkout has none. */
+  readonly projectIconFallbacks: ReadonlyArray<EnvironmentProject> | undefined;
   readonly environmentLabel: string | null;
   readonly environmentMachine?: EnvironmentMachineKind;
   readonly pane?: "screen" | "sidebar";
@@ -609,6 +611,7 @@ export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props
               size={projectIconSize}
               projectTitle={props.project.title}
               workspaceRoot={props.project.workspaceRoot}
+              fallbackProjects={props.projectIconFallbacks ?? []}
             />
           </View>
         ) : null}
@@ -819,6 +822,8 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
   readonly snoozePresetMinute: string | undefined;
   readonly resolvedSnoozePresets: ReadonlyArray<SnoozePreset> | undefined;
   readonly project: EnvironmentProject | null;
+  /** Projects whose icons the row tries, in order, when its own checkout has none. */
+  readonly projectIconFallbacks: ReadonlyArray<EnvironmentProject> | undefined;
   readonly providers: ReadonlyArray<ThreadListProvider> | undefined;
   readonly providerInstance: ThreadRowProviderInstance | null;
   readonly environmentLabel: string | null;
@@ -1483,6 +1488,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       ? primaryAction.swipeHint
       : primaryAction.swipeSnoozeHint;
 
+  const projectIconFallbacks = props.projectIconFallbacks ?? [];
   // bottega: Android lists the project and status above the thread title and provider.
   // bottega: Both platforms use compact rows beside the detail pane.
   // bottega: A folder supplies the project label for all its children.
@@ -1606,6 +1612,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
         size={sidebarPane ? 16 : projectIconSize}
         projectTitle={props.project.title}
         workspaceRoot={props.project.workspaceRoot}
+        fallbackProjects={projectIconFallbacks}
       />
     </View>
   ) : null;
@@ -1840,6 +1847,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
                 size={projectIconSize}
                 projectTitle={props.project.title}
                 workspaceRoot={props.project.workspaceRoot}
+                fallbackProjects={projectIconFallbacks}
               />
             </View>
           ) : null}

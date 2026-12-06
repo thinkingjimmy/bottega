@@ -8685,15 +8685,6 @@
   "5fb57d41f6b19fc6": "Não foi possível excluir a ação",
   "5fbcb53641bf6fa4": "Atualize as máquinas selecionadas para configurar a limpeza de worktrees do projeto.",
   "5fc39e81d8249875": "Ambientes",
-  "5fce5b793c892c28": [
-    "A estimativa da API exclui",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " registros sem preço."
-  ],
   "5fd15fd6466572b7": "Remover da barra lateral",
   "5fd9f76e33025ce5": [
     [
@@ -10667,6 +10658,14 @@
     "Este navegador não consegue decodificar o stream ",
     ["codec"],
     " deste dispositivo."
+  ],
+  "735721dc1728e03f": [
+    "A estimativa da API exclui ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " registros sem preço."
   ],
   "735861fe5a3126ac": ["Continua em ", ["machine"]],
   "7358fc924eb75c35": "Gerenciar conta",
@@ -18096,7 +18095,10 @@
     [
       "count",
       "plural",
-      { "one": [["count"], " verificação falhou"], "other": [["count"], " verificações falharam"] }
+      {
+        "one": [["count"], " verificação falhou"],
+        "other": [["count"], " verificações falharam"]
+      }
     ]
   ],
   "c5eeb70175e6c20a": "Redefinir para automático",

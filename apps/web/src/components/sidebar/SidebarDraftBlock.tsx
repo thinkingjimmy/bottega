@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Unsent composer drafts, project details, and sidebar status components.
- * [OUTPUT]: New-thread draft rows with their status, branch, and timestamp.
+ * [OUTPUT]: New-thread draft rows sized to their visible lines, with status and optional branch and timestamp.
  * [POS]: Renders standalone drafts in the sidebar before they become threads.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -39,12 +39,14 @@ import {
   SidebarDraftTimestamp,
   SidebarStatusLabel,
 } from "./SidebarThreadRow";
+const EMPTY_PROJECTS: ReadonlyArray<EnvironmentProject> = [];
 
 const SidebarDraftRow = memo(function SidebarDraftRow(props: {
   draftId: DraftId;
   composer: ComposerThreadDraftState;
   session: DraftSessionState;
   project: ProjectFaviconProject | null;
+  projectIconFallbacks: ReadonlyArray<ProjectFaviconProject>;
   projectDisplayName: string | null;
   isActive: boolean;
   onNavigate: (draftId: DraftId) => void;
@@ -57,7 +59,8 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
   const { composer, draftId, onContextMenu, onNavigate } = props;
   const gt = useGT();
   const messages = useMessages();
-  const branch = props.session.branch === "main" ? null : props.session.branch;
+  const trimmedBranch = props.session.branch?.trim() || null;
+  const branch = trimmedBranch === "main" ? null : trimmedBranch;
   const terminalLabels = terminalContextDisplayLabels(composer.terminalContexts, messages);
   const promptPreview =
     assistantCitationsToPlainText(
@@ -118,7 +121,8 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
         aria-current={accessibility.current}
         data-testid="sidebar-draft-row"
         className={cn(
-          "relative w-full cursor-pointer overflow-hidden rounded-md text-left text-sidebar-foreground outline-none select-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+          // bottega: Expose the sidebar-row group so hover/focus reveals the draft timestamp.
+          "group/sidebar-row relative w-full cursor-pointer overflow-hidden rounded-md text-left text-sidebar-foreground outline-none select-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
           props.isActive
             ? "bg-sidebar-row-active light:ring-1 light:ring-inset light:ring-sidebar-border/70"
             : "bg-transparent hover:bg-sidebar-row-hover",
@@ -127,10 +131,15 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
         onContextMenu={handleContextMenu}
         onKeyDown={handleKeyDown}
       >
-        <div className="relative z-10 h-[4.875rem] px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)">
+        {/* bottega: Size draft cards to their visible lines instead of pinning 3-line height. */}
+        <div className="relative z-10 px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)">
           <div className="relative flex h-5 min-w-0 items-center gap-(--sidebar-control-gap)">
             {props.project ? (
-              <ProjectFavicon project={props.project} className="size-4 shrink-0" />
+              <ProjectFavicon
+                project={props.project}
+                fallbackProjects={props.projectIconFallbacks}
+                className="size-4 shrink-0"
+              />
             ) : null}
             <span className="min-w-0 flex-1 truncate text-xs text-secondary-label">
               {props.projectDisplayName}
@@ -168,14 +177,14 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
             </span>
           </div>
           <div className="mt-1 truncate text-sm font-medium text-foreground/90">{preview}</div>
-          <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-secondary-label">
-            {branch ? (
+          {branch ? (
+            <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-secondary-label">
               <span className="flex min-w-0 flex-1">
                 <MiddleTruncate value={branch} showTitle={false} />
               </span>
-            ) : null}
-            <SidebarDraftTimestamp timestamp={props.session.createdAt} />
-          </div>
+              <SidebarDraftTimestamp timestamp={props.session.createdAt} />
+            </div>
+          ) : null}
         </div>
       </div>
     </li>
@@ -190,6 +199,7 @@ interface SidebarDraftRowData {
 
 export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
   projectByKey: ReadonlyMap<string, EnvironmentProject>;
+  projectIconFallbacksByKey?: ReadonlyMap<string, ReadonlyArray<EnvironmentProject>>;
   projectDisplayNameByKey: ReadonlyMap<string, string>;
   scopedProjectKeys: ReadonlySet<string> | null;
   routeDraftId: string | null;
@@ -263,6 +273,7 @@ export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
         composer={composer}
         session={session}
         project={props.projectByKey.get(projectKey) ?? null}
+        projectIconFallbacks={props.projectIconFallbacksByKey?.get(projectKey) ?? EMPTY_PROJECTS}
         projectDisplayName={props.projectDisplayNameByKey.get(projectKey) ?? null}
         isActive={draftId === props.routeDraftId}
         onNavigate={props.onNavigateToDraft}
