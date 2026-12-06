@@ -115,6 +115,7 @@
   "00db4a9a7aee6adb": "Choose a destination path and press Enter to clone.",
   "00e01016036ec853": "Notes on this stop",
   "00ead26b6ddcf38c": "Resolve the conflicts in this thread",
+  "00ef584c9131be60": "Filter devices by platform",
   "00f3d1a9386325ff": "This OpenDocument file has no readable content.",
   "00fa39796ba143d1": "Running",
   "00fd39155f15d018": "This environment's server does not support settling yet. Update the server to use Settle.",
@@ -1229,6 +1230,7 @@
   "0e3886b02fb92ae3": "Agent not responding to Stop",
   "0e3e43dd1a4b9723": "Floating browser preview",
   "0e40afc9b250553b": "Project",
+  "0e41766b68336c71": ["Free ", ["size"]],
   "0e41d5b23fff4d46": "Instructions",
   "0e45d94d1401d20c": ["(", ["selected"], " of ", ["total"], ")"],
   "0e49a875f4e8853c": "Translate",
@@ -1647,6 +1649,11 @@
   ],
   "14172f88d51d8511": "Failed",
   "142615b813f083e3": "HTTP status",
+  "14311a17b2e814d5": [
+    "Bottega failed to delete simulator ",
+    ["name"],
+    ". Help me diagnose and fix the error below:"
+  ],
   "1436d705d1050f37": "changed the state",
   "143cfe80090c5c1f": "Shopping",
   "144142ac0ee6dd52": ["Play ", ["name"]],
@@ -1840,6 +1847,7 @@
   "15c3625e1fb38d6f": "Scroll tabs left",
   "15c3b256f6b4c65f": "Drop Bottega or VS Code .json files",
   "15c880499b66f931": "rocket",
+  "15c8e14b1337829f": "Check again",
   "15cf3d003cde7ed7": [
     {
       "i": 1,
@@ -2434,6 +2442,7 @@
   "1cd07ed99a80c170": "Commit and pull request writing",
   "1cd9f4b9279781b9": "Failed to copy MCP URL to the clipboard.",
   "1cf82eac83527dee": "Battery saver",
+  "1cfa1cc6462234b8": "Cloud",
   "1cfb37b6d2f91c9e": "Unlinking…",
   "1d089571ab447acf": "Token",
   "1d1268c1a332a292": "Unlink from this thread",
@@ -2444,7 +2453,6 @@
   "1d276746d73a51bd": "Using reset credit…",
   "1d299a360bcea728": ["Click to queue, ", ["modifier"], "-click or ", ["shortcut"], " to steer"],
   "1d33877ef8ea3559": "Retry loading API key",
-  "1d372f6d555dde3c": "Stop all devices",
   "1d45e88138b4a837": "Update ready to download",
   "1d487dc5b3bc2704": ["Enable ", ["name"]],
   "1d5611cd739be5bb": "Unable to open the terminal context menu",
@@ -2811,6 +2819,7 @@
   "21038ca17de5679a": ["Sheet ", ["page"], " of ", ["count"]],
   "210dff9981bcb3dc": "Unable to move the browser tab",
   "211599bb644d7351": ["Link from ", ["source"], " to ", ["target"], ": ", ["summary"]],
+  "2126082e0541d3f9": "Stop and delete",
   "21290e935a53f652": ["Dismiss ", ["provider"], " notice"],
   "213b53c88df4d94d": "This workbook exceeds the preview limit: 250,000 rows.",
   "2143520ca11ac13e": ["Create ", ["shortLabel"]],
@@ -4372,7 +4381,6 @@
       }
     ]
   ],
-  "32906eedaf3f26c6": ["Stop ", ["name"]],
   "329513aa4f6f5551": "This disk image uses a compression format that cannot be previewed. Zlib and ADC images are supported.",
   "329feefac2d0f363": "Choose microphone",
   "32a5200d4ae4d47d": "Saturday",
@@ -4380,6 +4388,7 @@
   "32ba54fde0d97929": "Map",
   "32c32aa9d218981f": "Chat width",
   "32ca78593ae33d49": "Adapt iOS swipe-back gesture",
+  "32cf6e7514630864": "Cloud managed",
   "32cf7644d9c2ba41": "Default",
   "32cfc1bf9dd250a7": "Change project folder",
   "32d4f2bfe10b233d": "Paste the URL, and choose Streamable HTTP and OAuth.",
@@ -5250,6 +5259,7 @@
   "3bbae7c96b6cbfc3": "Open app",
   "3bbfb30862ee6508": "Failed",
   "3bc2316a45168232": ["Preview annotation, ", ["label"]],
+  "3bc53d8a3d5faa42": "The running simulator could not be powered off. Check again or ask an agent to help fix it.",
   "3bcac46e6636e88c": [
     [
       "count",
@@ -5803,6 +5813,7 @@
   "40ac2ccd1592697e": ["Avg ", ["average"], "%, peak ", ["peak"], "%"],
   "40ad1b4baf743921": "Check capture access",
   "40aef797726fc7a7": ["Searching every host for “", ["query"], "”"],
+  "40b075c72a465e10": ["· ", ["count"]],
   "40bd3f35b245e2d4": "Unpin confirmation",
   "40c0719e5564bdfa": "Failed to disable Tailscale HTTPS.",
   "40c30cb1f107e528": ["Copy URL and open ", ["app"]],
@@ -6551,6 +6562,11 @@
   "487cb9b9bb0b437d": "Couldn't start local device service",
   "487e4bdd845ad99f": "Issues breadcrumb",
   "48810c8dab78b33a": "Finding devices…",
+  "48821e53956aa250": [
+    "Bottega reported a device discovery warning on ",
+    ["host"],
+    ". Help me diagnose and fix the environment issue below:"
+  ],
   "48a25443db00cfd3": [
     [
       "count",
@@ -6880,6 +6896,7 @@
   "4bd0a9f2670abf4d": "disk storage delete old browser artifacts screenshots captures rotated logs cleanup retention",
   "4bd1a474bd649f6f": "After 15 minutes",
   "4bd49aa9ad3673e4": "Transcribe with",
+  "4bd53ee93a593ea6": ["Couldn't start ", ["name"]],
   "4bd6d5c945dae995": "Test",
   "4bda0b5b37a0c2b6": "Set up active-window snapshots",
   "4bdc66353acfe160": "Project",
@@ -7513,6 +7530,7 @@
   "527d82ce175782b7": "agent opens browser device simulator pop into view hide",
   "52814dd6f7d0a15c": "Add hub",
   "528d326efd26ea0b": "Showing tracked changes. Checking untracked files...",
+  "52915ff3996bdc78": "No Android virtual devices found. Create one in Android Studio's Device Manager, then refresh.",
   "52956114bc9bcded": "repository conventions conventional commits custom instructions commit messages change pr pull request merge request titles descriptions body style prompt write my own",
   "52999f0633d14484": ["Bottega there restarts and is back in about ", ["minutes"], " min."],
   "52a49c91029053f0": "Folder",
@@ -8828,7 +8846,9 @@
   "6268469827bc3657": "Plan Ready",
   "626bb49b99ec3ab9": "Circle",
   "62727d1d4a13781b": "This environment does not support this setting. Update Bottega on it.",
+  "6272c750185df417": "No iOS simulators were found on this environment.",
   "6274c9c302ffafc6": "Sidebar",
+  "627a580dbfb77bc7": "Bottega encountered a device error. Help me diagnose and fix the error below:",
   "628f5a2b4d213790": ["Review (", ["count"], ")"],
   "6299380f954608f7": "Could not reach this environment. Try again.",
   "629d11d746318d75": "Already up to date",
@@ -9060,6 +9080,7 @@
   "653405e4ed498d9f": "Send",
   "6535a3ef7ba9a4f6": ["Click to queue, ", ["modifier"], "-click to steer"],
   "653c3c47bfe9f2a3": "Confirm here",
+  "653d3ea28a5d073d": "Stop simulator",
   "653d4c0672c71cf7": "Cancel run",
   "654059c6cbe0581c": ["Choose ", ["label"], " color"],
   "65532f45ab2a7a6f": [
@@ -10409,6 +10430,7 @@
     ]
   ],
   "71feedd0bc2390b7": "Adjust startup_timeout_sec in Codex’s config.toml.",
+  "720bf41a6729db88": "Delete",
   "720d140facdddcfa": "Decrease duration",
   "720e66619feea1db": ["Repositories in the new worktree: ", ["selection"]],
   "720fdd888b073d3b": "Bottega process",
@@ -11874,7 +11896,6 @@
   "80934a4c6acdae70": "All",
   "8093a166374c3111": "Panel animations",
   "809440738e384f2e": "The browser's cookie database could not be read.",
-  "8099dab8fe6291af": ["Details for ", ["host"]],
   "809a44f7d19a7a67": "Manage usage",
   "809ad4bcb44ffae0": "Rewrite guide",
   "809bdbdafb9b1f38": "Set up simulators",
@@ -12322,6 +12343,7 @@
   "867635f7b1a0258b": "Hour",
   "867cd06c54968cc5": "Available when a project is open.",
   "867dca6444e71536": [["label"], " credentials"],
+  "86824fe020491814": "This simulator is currently running. Confirming will stop and disconnect any active preview session before deleting it.",
   "86878e5891ca4e79": [["progress"], "% downloaded"],
   "868c5460ca1ae356": "Could not copy thread ID",
   "8692642720160391": ["Reset ", ["provider"], " provider settings to default"],
@@ -12989,6 +13011,7 @@
     " from this device?\nThis forgets its pairing, credentials, and cached threads here. Switch it off instead to keep it saved."
   ],
   "8ddf644fa84a0b8f": "Access can’t be changed after connecting. To change it, remove the device and connect again.",
+  "8dede8806826fdd3": ["Local · ", ["size"]],
   "8df2dbefb38f01e9": "Setting not saved",
   "8df5e79b235d946a": ["Regenerating… (", ["count"], ")"],
   "8df605370a81a1fa": "Skip requests older than",
@@ -13280,6 +13303,7 @@
     " still appear outdated. Review provider settings for details."
   ],
   "91c0fe1419e4a850": "in under a minute",
+  "91c1f413ea1a5120": "Delete",
   "91c6c1ad2a9d6a9c": "That Open VSX theme could not be downloaded.",
   "91c91cc1064bd723": ["Forward localhost:", ["port"], " to this machine"],
   "91cc78b8513ee55c": [["domains"], " and ", ["last"]],
@@ -13354,6 +13378,7 @@
   "92f75f99bb176473": "Bottega downloads and manages Codex for you.",
   "92fb7ae87f357ba8": "Manage tunnels",
   "92fc26faa08232a0": "App conversations",
+  "930cb5b31a328a5e": "Delete simulator?",
   "93195db6f63012c0": "Unavailable",
   "931f5dd977eb31b5": [
     {
@@ -13376,7 +13401,6 @@
   "932e463812a5ab62": "Agent identifier from the official ACP Registry, for example 'devin'.",
   "932e49c46f8e0f81": "Separate fonts",
   "93365ba81f028fa8": "Capture shortcut",
-  "933754876d6ccd32": "Stop",
   "933e1fd1e99baa07": "Failed to copy connection diagnostics to the clipboard.",
   "933f40af3b5876b3": "Usage: Limits",
   "934e34d29c3f289b": ["Stop forwarding localhost:", ["port"]],
@@ -13668,7 +13692,6 @@
   "9627c2f743ec7576": "Ask agent to install",
   "962a7e8880b61bed": "Project",
   "962f37a526531b9b": "Could not save the theme.",
-  "963270ea5674af4c": ["Retry device discovery on ", ["host"]],
   "96395d3d2ab935a5": "Local relay helper ready",
   "963b4ce2bc568961": ["Toggle source control account visibility: ", ["account"]],
   "963dd15354d48871": "Bottega Connect access was revoked and a host space is now available.",
@@ -13850,6 +13873,7 @@
   ],
   "988c50e4064bcff2": ["Account ", ["number"]],
   "988da29897defaed": "Try again.",
+  "988e8b7690d1dd9d": "This permanently removes the simulator along with all installed apps and data. This action cannot be undone.",
   "988eb7d202bbf049": [
     "Could not open a revert ",
     [
@@ -14402,6 +14426,7 @@
   "9f8cb9c969a72070": "Copy snapshot",
   "9f90d63bcad3e2a7": "Manage",
   "9f9206f26dace16d": "Still not found on this computer",
+  "9f969722a73f5cc9": "Device operation failed",
   "9fa58f15744d91b3": "The file could not be fetched. Check the connection and try again.",
   "9fab133b45263f32": [
     {
@@ -14778,6 +14803,7 @@
   "a39d28427152ff07": "This Device Hub does not provide fixed Duo display feeds.",
   "a3a63e171927822b": "Open Bottega in the desktop app to use the in-app preview.",
   "a3b693fb7ca3174e": "Additional CLI arguments passed on session start.",
+  "a3b707c624e9216c": "Some local simulators or emulators may not appear. Check again or ask an agent to fix the environment.",
   "a3bbbf319e38df99": "Choose an option above",
   "a3bcedcc70a86ee9": "Usage: Cost",
   "a3bf0c85c10be78d": "Side chats cannot start side chats.",
@@ -15453,6 +15479,7 @@
     ". Bottega runs the coding agents you already use. Set up one to start chatting."
   ],
   "aa7197da5137502b": ["Could not link back: ", ["reason"]],
+  "aa71e0f0b52db0b3": "The simulator could not be started or opened. You can retry or ask an agent to help diagnose it.",
   "aa7388bbde62cd14": "Uploaded attachment could not be verified. Attach the file again.",
   "aa777039f667dfd0": "Plan",
   "aa7a3de97e94ec43": [["organization"], " limits threads to Full access."],
@@ -18949,6 +18976,7 @@
   "d040286bf20644ef": "Could not restart resource monitor",
   "d048d81935bf7670": "Your typed text was set aside",
   "d04a21c084ed59ec": "Latest Failures",
+  "d04a63546665c529": "Bottega failed to stop a running simulator. Help me diagnose and fix the error below:",
   "d04e26fd9c37bad3": "Agent tools are ready.",
   "d05b9862a47ea56a": [["model"], " uses one fixed language."],
   "d0615e8d78797816": ["Could not create the ", ["label"], " repository"],
@@ -19046,6 +19074,7 @@
     " · no projects linked yet. Link one to a Linear team to list its issues."
   ],
   "d1be1ccc03646cd9": "SnapShots",
+  "d1bf670801adcfc2": "Delete a simulator",
   "d1d1a52cef61e4ec": "Standard",
   "d1d5cdab2a13c3de": "Grant",
   "d1def024f139f121": "Ready for review",
@@ -19827,7 +19856,6 @@
     ", turn on Linked environments in its Labs settings."
   ],
   "d9a5354fa8141ace": "Device unavailable",
-  "d9a71f3db685cb0e": "Refresh devices",
   "d9b33fc9ec6e71e5": "Add a theme",
   "d9bb5198dee0cfb9": "Hide whitespace changes",
   "d9bbb9ad8b910a4f": "Your next message restarts the agent. This conversation is kept.",
@@ -19991,6 +20019,7 @@
     "'s Sharing & access to end the session there too."
   ],
   "dbf46b8a81df4b2e": ["Stack ", ["number"], ", layer ", ["position"], " of ", ["size"]],
+  "dbf6f1e77cc2a56c": ["Dismiss host error for ", ["host"]],
   "dbfe853f1c951250": "Add a Guide tab to pull requests. An agent explains the changes and points out decisions that need review.",
   "dc06ede61ff5d1cc": "Restore device defaults",
   "dc07aa37cbf0c321": "Project grouping",
@@ -20548,6 +20577,7 @@
   "e27927a14d0cbb8a": "Add a title, prompt, project, and model.",
   "e27df9c00407462d": "Open Issue settings to configure this provider.",
   "e28620d739dabd57": "To do",
+  "e288d246244981ec": "Couldn't stop simulator",
   "e28909c9679de967": [
     [
       "count",
@@ -20757,6 +20787,7 @@
     ]
   ],
   "e4ca6af30278cfd4": "New projects",
+  "e4dc3fd6b6ce5b09": "Check the host connection and network access, then check again or ask an agent to help fix it.",
   "e4e3a0e32860a38a": "Your session there cannot create pairing codes",
   "e4e5b75bba51396c": "Bearer token (optional)",
   "e4e61dce3e545e64": "Idle · resumable",
@@ -20918,6 +20949,7 @@
   "e730cb207256ee42": "Your DNS or firewall may be blocking Bottega Connect. Try another network, such as a different Wi-Fi or mobile data.",
   "e7369e86292db91c": "Let Claude Desktop, Cursor, and other apps use Bottega on this computer.",
   "e737c118a8c08369": "Receiving objects",
+  "e739fdf4639ac4c3": "The simulator could not be removed. Check again or ask an agent to help fix it.",
   "e73c2279cd8a9777": "After 5 minutes",
   "e74139c17fab1fa1": "Confirm",
   "e742d2efbebae9a4": "Could not display the device stream. Reconnect to try again.",
@@ -21426,6 +21458,7 @@
   ],
   "ec3eb511c34cda27": "Expo project",
   "ec4bf0bce12d6b9c": "Linking...",
+  "ec52df7d53cb74c6": ["Couldn't delete ", ["name"]],
   "ec537f9a128255ed": "Snapshot is no longer available.",
   "ec53e7669c2028c5": ["Downloading ", ["percent"], "%"],
   "ec5403735cffbcd4": "Could not start shortcut recording.",
@@ -21594,6 +21627,11 @@
     ]
   ],
   "eda8db4e1c5c3623": "Could not reach this port on the environment",
+  "edb125519fa31f80": [
+    "Bottega failed to start simulator ",
+    ["name"],
+    ". Help me diagnose and fix the error below:"
+  ],
   "edb38fdc9f7c97fa": "Unsent draft",
   "edb75d060a9d1e01": "This server's host is missing libraries its browser needs. Run this once on the host, then try again:",
   "edbb6302eec8dfd6": ["Map ", ["model"], " to model"],
@@ -22396,6 +22434,7 @@
   "f80f53bfc46db408": "Set up Codex",
   "f8104fd35fd5272a": "value",
   "f8117eec5bb99dd1": "Browser appearance",
+  "f811dfb4c03bb428": "Retry",
   "f812675493d85e09": "Loading people",
   "f81a46ae2bdf1781": "Hide the commands, edits, and searches agents run. Hide successful keeps failures. Zen shows only final answers. Approvals, questions, and errors always show.",
   "f81f2c8c3965f135": "Icon color",
@@ -22709,6 +22748,7 @@
       }
     ]
   ],
+  "fc27e7bc73a82d7e": "All",
   "fc29cdce9f0c7403": "Could not load scheduled tasks",
   "fc37d0dc21caa8aa": [
     "Settled ",

@@ -2592,6 +2592,7 @@ it.effect("lists optional tools to a deferring client only after tool_search loa
       expect(yield* other.listed).toEqual([
         "delegate_task",
         "device_close",
+        "device_delete",
         "device_list",
         "device_open",
         "device_screenshot",
@@ -2694,6 +2695,7 @@ it.effect("lists optional tools to a deferring client only after tool_search loa
       expect(yield* other.listed).toEqual([
         "delegate_task",
         "device_close",
+        "device_delete",
         "device_list",
         "device_open",
         "device_screenshot",

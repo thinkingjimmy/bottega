@@ -115,6 +115,7 @@
   "00db4a9a7aee6adb": "Wähle einen Zielpfad und drücke Enter zum Klonen.",
   "00e01016036ec853": "Notizen zu diesem Halt",
   "00ead26b6ddcf38c": "Die Konflikte in diesem Thread auflösen",
+  "00ef584c9131be60": "Geräte nach Plattform filtern",
   "00f3d1a9386325ff": "Diese OpenDocument-Datei hat keinen lesbaren Inhalt.",
   "00fa39796ba143d1": "Läuft",
   "00fd39155f15d018": "Der Server dieser Umgebung unterstützt das Erledigen noch nicht. Aktualisiere den Server, um „Erledigen“ zu nutzen.",
@@ -1240,6 +1241,7 @@
   "0e3886b02fb92ae3": "Agent reagiert nicht auf Stopp",
   "0e3e43dd1a4b9723": "Schwebende Browservorschau",
   "0e40afc9b250553b": "Projekt",
+  "0e41766b68336c71": [["size"], " freigeben"],
   "0e41d5b23fff4d46": "Anweisungen",
   "0e45d94d1401d20c": ["(", ["selected"], " von ", ["total"], ")"],
   "0e49a875f4e8853c": "Übersetzen",
@@ -1658,6 +1660,11 @@
   ],
   "14172f88d51d8511": "Fehlgeschlagen",
   "142615b813f083e3": "HTTP-Status",
+  "14311a17b2e814d5": [
+    "Bottega konnte den Simulator ",
+    ["name"],
+    " nicht löschen. Hilf mir, den folgenden Fehler zu diagnostizieren und zu beheben:"
+  ],
   "1436d705d1050f37": "hat den Status geändert",
   "143cfe80090c5c1f": "Einkaufen",
   "144142ac0ee6dd52": [["name"], " abspielen"],
@@ -1851,6 +1858,7 @@
   "15c3625e1fb38d6f": "Tabs nach links scrollen",
   "15c3b256f6b4c65f": "Bottega- oder VS-Code-.json-Dateien hier ablegen",
   "15c880499b66f931": "Rakete",
+  "15c8e14b1337829f": "Erneut prüfen",
   "15cf3d003cde7ed7": [
     {
       "i": 1,
@@ -2448,6 +2456,7 @@
   "1cd07ed99a80c170": "Commit- und Pull-Request-Texte",
   "1cd9f4b9279781b9": "Die MCP-URL konnte nicht in die Zwischenablage kopiert werden.",
   "1cf82eac83527dee": "Energiesparen",
+  "1cfa1cc6462234b8": "Cloud",
   "1cfb37b6d2f91c9e": "Verknüpfung wird gelöst…",
   "1d089571ab447acf": "Token",
   "1d1268c1a332a292": "Verknüpfung mit diesem Thread aufheben",
@@ -2464,7 +2473,6 @@
     " zum Umlenken"
   ],
   "1d33877ef8ea3559": "Laden des API-Schlüssels wiederholen",
-  "1d372f6d555dde3c": "Alle Geräte stoppen",
   "1d45e88138b4a837": "Update bereit zum Herunterladen",
   "1d487dc5b3bc2704": [["name"], " aktivieren"],
   "1d5611cd739be5bb": "Kontextmenü des Terminals kann nicht geöffnet werden",
@@ -2827,6 +2835,7 @@
   "21038ca17de5679a": ["Tabellenblatt ", ["page"], " von ", ["count"]],
   "210dff9981bcb3dc": "Browser-Tab kann nicht verschoben werden",
   "211599bb644d7351": ["Verknüpfung von ", ["source"], " zu ", ["target"], ": ", ["summary"]],
+  "2126082e0541d3f9": "Stoppen und löschen",
   "21290e935a53f652": ["Hinweis zu ", ["provider"], " schließen"],
   "213b53c88df4d94d": "Diese Arbeitsmappe überschreitet das Vorschaulimit: 250.000 Zeilen.",
   "2143520ca11ac13e": [["shortLabel"], " erstellen"],
@@ -4408,7 +4417,6 @@
       }
     ]
   ],
-  "32906eedaf3f26c6": [["name"], " stoppen"],
   "329513aa4f6f5551": "Dieses Disk-Image verwendet ein Komprimierungsformat, das nicht in der Vorschau angezeigt werden kann. Unterstützt werden zlib- und ADC-Images.",
   "329feefac2d0f363": "Mikrofon auswählen",
   "32a5200d4ae4d47d": "Samstag",
@@ -4416,6 +4424,7 @@
   "32ba54fde0d97929": "Karte",
   "32c32aa9d218981f": "Chatbreite",
   "32ca78593ae33d49": "iOS-Wischgeste zum Zurückgehen anpassen",
+  "32cf6e7514630864": "In der Cloud verwaltet",
   "32cf7644d9c2ba41": "Standard",
   "32cfc1bf9dd250a7": "Projektordner ändern",
   "32d4f2bfe10b233d": "Füge die URL ein und wähle Streamable HTTP und OAuth.",
@@ -5296,6 +5305,7 @@
   "3bbae7c96b6cbfc3": "App öffnen",
   "3bbfb30862ee6508": "Fehlgeschlagen",
   "3bc2316a45168232": ["Vorschau-Anmerkung, ", ["label"]],
+  "3bc53d8a3d5faa42": "Der laufende Simulator konnte nicht gestoppt werden. Prüfe erneut oder bitte einen Agenten um Hilfe.",
   "3bcac46e6636e88c": [
     [
       "count",
@@ -5884,6 +5894,7 @@
   "40ac2ccd1592697e": ["Ø ", ["average"], " %, Spitze ", ["peak"], " %"],
   "40ad1b4baf743921": "Aufnahmezugriff prüfen",
   "40aef797726fc7a7": ["Alle Hosts werden nach „", ["query"], "“ durchsucht"],
+  "40b075c72a465e10": ["· ", ["count"]],
   "40bd3f35b245e2d4": "Loslösen bestätigen",
   "40c0719e5564bdfa": "Tailscale HTTPS konnte nicht deaktiviert werden.",
   "40c30cb1f107e528": ["URL kopieren und ", ["app"], " öffnen"],
@@ -6637,6 +6648,11 @@
   "487cb9b9bb0b437d": "Lokaler Gerätedienst konnte nicht gestartet werden",
   "487e4bdd845ad99f": "Issue-Pfad",
   "48810c8dab78b33a": "Geräte werden gesucht…",
+  "48821e53956aa250": [
+    "Bottega hat eine Warnung bei der Geräteerkennung auf ",
+    ["host"],
+    " gemeldet. Hilf mir, das folgende Umgebungsproblem zu diagnostizieren und zu beheben:"
+  ],
   "48a25443db00cfd3": [
     [
       "count",
@@ -6968,6 +6984,7 @@
   "4bd0a9f2670abf4d": "festplatte speicher löschen alte browser-artefakte bildschirmfotos aufnahmen rotierte logs bereinigung aufbewahrung",
   "4bd1a474bd649f6f": "Nach 15 Minuten",
   "4bd49aa9ad3673e4": "Transkribieren mit",
+  "4bd53ee93a593ea6": [["name"], " konnte nicht gestartet werden"],
   "4bd6d5c945dae995": "Testen",
   "4bda0b5b37a0c2b6": "Snapshots des aktiven Fensters einrichten",
   "4bdc66353acfe160": "Projekt",
@@ -7603,6 +7620,7 @@
   "527d82ce175782b7": "agent öffnet browser gerät simulator einblenden ausblenden",
   "52814dd6f7d0a15c": "Hub hinzufügen",
   "528d326efd26ea0b": "Verfolgte Änderungen werden angezeigt. Nicht verfolgte Dateien werden geprüft...",
+  "52915ff3996bdc78": "Keine virtuellen Android-Geräte gefunden. Erstelle eines im Device Manager von Android Studio und aktualisiere dann.",
   "52956114bc9bcded": "repository konventionen conventional commits eigene anweisungen commit-nachrichten änderung pr pull request merge request titel beschreibungen text stil prompt selbst schreiben",
   "52999f0633d14484": [
     "Bottega wird dort neu gestartet und ist in etwa ",
@@ -8947,7 +8965,9 @@
   "6268469827bc3657": "Plan bereit",
   "626bb49b99ec3ab9": "Kreis",
   "62727d1d4a13781b": "Diese Umgebung unterstützt diese Einstellung nicht. Aktualisiere Bottega dort.",
+  "6272c750185df417": "In dieser Umgebung wurden keine iOS-Simulatoren gefunden.",
   "6274c9c302ffafc6": "Seitenleiste",
+  "627a580dbfb77bc7": "Bei Bottega ist ein Gerätefehler aufgetreten. Hilf mir, den folgenden Fehler zu diagnostizieren und zu beheben:",
   "628f5a2b4d213790": ["Review (", ["count"], ")"],
   "6299380f954608f7": "Diese Umgebung ist nicht erreichbar. Versuche es erneut.",
   "629d11d746318d75": "Bereits auf dem neuesten Stand",
@@ -9176,6 +9196,7 @@
   "653405e4ed498d9f": "Senden",
   "6535a3ef7ba9a4f6": ["Klicken zum Einreihen, ", ["modifier"], "-Klick zum Umlenken"],
   "653c3c47bfe9f2a3": "Hier bestätigen",
+  "653d3ea28a5d073d": "Simulator stoppen",
   "653d4c0672c71cf7": "Ausführung abbrechen",
   "654059c6cbe0581c": ["Farbe für ", ["label"], " wählen"],
   "65532f45ab2a7a6f": [
@@ -10562,6 +10583,7 @@
     ]
   ],
   "71feedd0bc2390b7": "Passe startup_timeout_sec in der config.toml von Codex an.",
+  "720bf41a6729db88": "Löschen",
   "720d140facdddcfa": "Dauer verringern",
   "720e66619feea1db": ["Repositorys im neuen Worktree: ", ["selection"]],
   "720fdd888b073d3b": "Bottega-Prozess",
@@ -12038,7 +12060,6 @@
   "80934a4c6acdae70": "Alle",
   "8093a166374c3111": "Panel-Animationen",
   "809440738e384f2e": "Die Cookie-Datenbank des Browsers konnte nicht gelesen werden.",
-  "8099dab8fe6291af": ["Details zu ", ["host"]],
   "809a44f7d19a7a67": "Nutzung verwalten",
   "809ad4bcb44ffae0": "Leitfaden neu schreiben",
   "809bdbdafb9b1f38": "Simulatoren einrichten",
@@ -12490,6 +12511,7 @@
   "867635f7b1a0258b": "Stunde",
   "867cd06c54968cc5": "Verfügbar, wenn ein Projekt geöffnet ist.",
   "867dca6444e71536": [["label"], "-Anmeldedaten"],
+  "86824fe020491814": "Dieser Simulator läuft derzeit. Durch Bestätigen wird er gestoppt und jede aktive Vorschausitzung getrennt, bevor er gelöscht wird.",
   "86878e5891ca4e79": [["progress"], " % heruntergeladen"],
   "868c5460ca1ae356": "Thread-ID konnte nicht kopiert werden",
   "8692642720160391": ["Anbietereinstellungen für ", ["provider"], " auf Standard zurücksetzen"],
@@ -13163,6 +13185,7 @@
     " von diesem Gerät entfernen?\nDadurch werden Kopplung, Anmeldedaten und zwischengespeicherte Threads hier vergessen. Schalte es stattdessen aus, um es gespeichert zu lassen."
   ],
   "8ddf644fa84a0b8f": "Der Zugriff lässt sich nach dem Verbinden nicht ändern. Entferne dazu das Gerät und verbinde es neu.",
+  "8dede8806826fdd3": ["Lokal · ", ["size"]],
   "8df2dbefb38f01e9": "Einstellung nicht gespeichert",
   "8df5e79b235d946a": ["Wird neu erzeugt… (", ["count"], ")"],
   "8df605370a81a1fa": "Anfragen überspringen, die älter sind als",
@@ -13464,6 +13487,7 @@
     " scheinen noch veraltet zu sein. Details findest du in den Anbietereinstellungen."
   ],
   "91c0fe1419e4a850": "in weniger als einer Minute",
+  "91c1f413ea1a5120": "Löschen",
   "91c6c1ad2a9d6a9c": "Dieses Open-VSX-Design konnte nicht heruntergeladen werden.",
   "91c91cc1064bd723": ["localhost:", ["port"], " an diesen Rechner weiterleiten"],
   "91cc78b8513ee55c": [["domains"], " und ", ["last"]],
@@ -13542,6 +13566,7 @@
   "92f75f99bb176473": "Bottega lädt Codex für dich herunter und verwaltet es.",
   "92fb7ae87f357ba8": "Tunnel verwalten",
   "92fc26faa08232a0": "App-Unterhaltungen",
+  "930cb5b31a328a5e": "Simulator löschen?",
   "93195db6f63012c0": "Nicht verfügbar",
   "931f5dd977eb31b5": [
     {
@@ -13564,7 +13589,6 @@
   "932e463812a5ab62": "Agent-Kennung aus der offiziellen ACP Registry, zum Beispiel „devin“.",
   "932e49c46f8e0f81": "Separate Schriften",
   "93365ba81f028fa8": "Tastenkürzel für Aufnahme",
-  "933754876d6ccd32": "Stoppen",
   "933e1fd1e99baa07": "Die Verbindungsdiagnose konnte nicht in die Zwischenablage kopiert werden.",
   "933f40af3b5876b3": "Nutzung: Limits",
   "934e34d29c3f289b": ["Weiterleitung von localhost:", ["port"], " beenden"],
@@ -13858,7 +13882,6 @@
   "9627c2f743ec7576": "Agent installieren lassen",
   "962a7e8880b61bed": "Projekt",
   "962f37a526531b9b": "Das Design konnte nicht gespeichert werden.",
-  "963270ea5674af4c": ["Geräteerkennung auf ", ["host"], " wiederholen"],
   "96395d3d2ab935a5": "Lokales Relay-Hilfsprogramm bereit",
   "963b4ce2bc568961": ["Sichtbarkeit des Versionskontrollkontos umschalten: ", ["account"]],
   "963dd15354d48871": "Der Bottega-Connect-Zugriff wurde widerrufen, und ein Host-Platz ist jetzt frei.",
@@ -14040,6 +14063,7 @@
   ],
   "988c50e4064bcff2": ["Konto ", ["number"]],
   "988da29897defaed": "Versuche es erneut.",
+  "988e8b7690d1dd9d": "Dadurch werden der Simulator sowie alle installierten Apps und Daten dauerhaft entfernt. Diese Aktion kann nicht rückgängig gemacht werden.",
   "988eb7d202bbf049": [
     [
       "term",
@@ -14602,6 +14626,7 @@
   "9f8cb9c969a72070": "Snapshot kopieren",
   "9f90d63bcad3e2a7": "Verwalten",
   "9f9206f26dace16d": "Auf diesem Computer noch nicht gefunden",
+  "9f969722a73f5cc9": "Gerätevorgang fehlgeschlagen",
   "9fa58f15744d91b3": "Die Datei konnte nicht abgerufen werden. Prüfe die Verbindung und versuche es erneut.",
   "9fab133b45263f32": [
     {
@@ -14973,6 +14998,7 @@
   "a39d28427152ff07": "Dieser Device Hub stellt keine festen Duo-Display-Feeds bereit.",
   "a3a63e171927822b": "Öffne Bottega in der Desktop-App, um die App-Vorschau zu nutzen.",
   "a3b693fb7ca3174e": "Zusätzliche CLI-Argumente, die beim Sitzungsstart übergeben werden.",
+  "a3b707c624e9216c": "Einige lokale Simulatoren oder Emulatoren werden möglicherweise nicht angezeigt. Prüfe erneut oder bitte einen Agenten, die Umgebung zu reparieren.",
   "a3bbbf319e38df99": "Wähle oben eine Option",
   "a3bcedcc70a86ee9": "Nutzung: Kosten",
   "a3bf0c85c10be78d": "Nebenchats können keine Nebenchats starten.",
@@ -15662,6 +15688,7 @@
     " ein. Bottega führt die Coding-Agents aus, die du schon nutzt. Richte einen ein, um zu chatten."
   ],
   "aa7197da5137502b": ["Zurückverknüpfen fehlgeschlagen: ", ["reason"]],
+  "aa71e0f0b52db0b3": "Der Simulator konnte nicht gestartet oder geöffnet werden. Versuche es erneut oder bitte einen Agenten um Hilfe bei der Diagnose.",
   "aa7388bbde62cd14": "Hochgeladener Anhang konnte nicht überprüft werden. Hänge die Datei erneut an.",
   "aa777039f667dfd0": "Tarif",
   "aa7a3de97e94ec43": [["organization"], " beschränkt Threads auf „Vollzugriff“."],
@@ -19252,6 +19279,7 @@
   "d040286bf20644ef": "Ressourcenmonitor konnte nicht neu gestartet werden",
   "d048d81935bf7670": "Dein eingegebener Text wurde zur Seite gelegt",
   "d04a21c084ed59ec": "Neueste Fehler",
+  "d04a63546665c529": "Bottega konnte einen laufenden Simulator nicht stoppen. Hilf mir, den folgenden Fehler zu diagnostizieren und zu beheben:",
   "d04e26fd9c37bad3": "Die Agenten-Tools sind bereit.",
   "d05b9862a47ea56a": [["model"], " verwendet eine feste Sprache."],
   "d0615e8d78797816": ["Das ", ["label"], "-Repository konnte nicht erstellt werden"],
@@ -19352,6 +19380,7 @@
     " · noch keine Projekte verknüpft. Verknüpfe eines mit einem Linear-Team, um seine Issues aufzulisten."
   ],
   "d1be1ccc03646cd9": "SnapShots",
+  "d1bf670801adcfc2": "Simulator löschen",
   "d1d1a52cef61e4ec": "Standard",
   "d1d5cdab2a13c3de": "Erteilen",
   "d1def024f139f121": "Bereit für Review",
@@ -20153,7 +20182,6 @@
     " aus zu verknüpfen, schalte dort in den Labs-Einstellungen „Verknüpfte Umgebungen“ ein."
   ],
   "d9a5354fa8141ace": "Gerät nicht verfügbar",
-  "d9a71f3db685cb0e": "Geräte aktualisieren",
   "d9b33fc9ec6e71e5": "Design hinzufügen",
   "d9bb5198dee0cfb9": "Leerzeichenänderungen ausblenden",
   "d9bbb9ad8b910a4f": "Deine nächste Nachricht startet den Agenten neu. Diese Unterhaltung bleibt erhalten.",
@@ -20320,6 +20348,7 @@
     ", um die Sitzung auch dort zu beenden."
   ],
   "dbf46b8a81df4b2e": ["Stack ", ["number"], ", Ebene ", ["position"], " von ", ["size"]],
+  "dbf6f1e77cc2a56c": ["Hostfehler für ", ["host"], " schließen"],
   "dbfe853f1c951250": "Pull Requests einen Leitfaden-Tab hinzufügen. Ein Agent erklärt die Änderungen und weist auf Entscheidungen hin, die ein Review brauchen.",
   "dc06ede61ff5d1cc": "Gerätestandards wiederherstellen",
   "dc07aa37cbf0c321": "Projektgruppierung",
@@ -20897,6 +20926,7 @@
   "e27927a14d0cbb8a": "Füge einen Titel, einen Prompt, ein Projekt und ein Modell hinzu.",
   "e27df9c00407462d": "Öffne die Issue-Einstellungen, um diesen Anbieter zu konfigurieren.",
   "e28620d739dabd57": "Offen",
+  "e288d246244981ec": "Simulator konnte nicht gestoppt werden",
   "e28909c9679de967": [
     [
       "count",
@@ -21104,6 +21134,7 @@
     ]
   ],
   "e4ca6af30278cfd4": "Neue Projekte",
+  "e4dc3fd6b6ce5b09": "Überprüfe die Hostverbindung und den Netzwerkzugriff, prüfe dann erneut oder bitte einen Agenten um Hilfe.",
   "e4e3a0e32860a38a": "Deine Sitzung dort kann keine Kopplungscodes erstellen",
   "e4e5b75bba51396c": "Bearer-Token (optional)",
   "e4e61dce3e545e64": "Inaktiv · fortsetzbar",
@@ -21265,6 +21296,7 @@
   "e730cb207256ee42": "Dein DNS oder deine Firewall blockiert möglicherweise Bottega Connect. Versuche ein anderes Netzwerk, etwa ein anderes WLAN oder mobile Daten.",
   "e7369e86292db91c": "Erlaube Claude Desktop, Cursor und anderen Apps, Bottega auf diesem Computer zu nutzen.",
   "e737c118a8c08369": "Objekte werden empfangen",
+  "e739fdf4639ac4c3": "Der Simulator konnte nicht entfernt werden. Prüfe erneut oder bitte einen Agenten um Hilfe.",
   "e73c2279cd8a9777": "Nach 5 Minuten",
   "e74139c17fab1fa1": "Bestätigen",
   "e742d2efbebae9a4": "Der Gerätestream konnte nicht angezeigt werden. Verbinde neu, um es erneut zu versuchen.",
@@ -21774,6 +21806,7 @@
   ],
   "ec3eb511c34cda27": "Expo-Projekt",
   "ec4bf0bce12d6b9c": "Wird verknüpft...",
+  "ec52df7d53cb74c6": [["name"], " konnte nicht gelöscht werden"],
   "ec537f9a128255ed": "Der Snapshot ist nicht mehr verfügbar.",
   "ec53e7669c2028c5": ["Wird heruntergeladen ", ["percent"], " %"],
   "ec5403735cffbcd4": "Aufnahme des Tastenkürzels konnte nicht gestartet werden.",
@@ -21928,6 +21961,11 @@
     ]
   ],
   "eda8db4e1c5c3623": "Dieser Port war in der Umgebung nicht erreichbar",
+  "edb125519fa31f80": [
+    "Bottega konnte den Simulator ",
+    ["name"],
+    " nicht starten. Hilf mir, den folgenden Fehler zu diagnostizieren und zu beheben:"
+  ],
   "edb38fdc9f7c97fa": "Nicht gesendeter Entwurf",
   "edb75d060a9d1e01": "Auf dem Host dieses Servers fehlen Bibliotheken, die sein Browser braucht. Führe dies einmal auf dem Host aus und versuche es dann erneut:",
   "edbb6302eec8dfd6": [["model"], " einem Modell zuordnen"],
@@ -22753,6 +22791,7 @@
   "f80f53bfc46db408": "Codex einrichten",
   "f8104fd35fd5272a": "Wert",
   "f8117eec5bb99dd1": "Browser-Darstellung",
+  "f811dfb4c03bb428": "Erneut versuchen",
   "f812675493d85e09": "Personen werden geladen",
   "f81a46ae2bdf1781": "Die Befehle, Bearbeitungen und Suchen ausblenden, die Agenten ausführen. „Erfolgreiche ausblenden“ behält Fehler. „Zen“ zeigt nur endgültige Antworten. Genehmigungen, Fragen und Fehler werden immer angezeigt.",
   "f81f2c8c3965f135": "Symbolfarbe",
@@ -23073,6 +23112,7 @@
       }
     ]
   ],
+  "fc27e7bc73a82d7e": "Alle",
   "fc29cdce9f0c7403": "Geplante Aufgaben konnten nicht geladen werden",
   "fc37d0dc21caa8aa": [
     [

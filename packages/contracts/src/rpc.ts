@@ -386,6 +386,9 @@ import {
   DeviceActionInput,
   DeviceCloseInput,
   DeviceConfigureInput,
+  // bottega: Single-simulator deletion contract.
+  DeviceDeleteInput,
+  DeviceDeleteResult,
   DeviceDetail,
   DeviceDetailInput,
   DeviceError,
@@ -646,6 +649,8 @@ export const WS_METHODS = {
   deviceOpen: "device.open",
   deviceClose: "device.close",
   deviceShutdown: "device.shutdown",
+  // bottega: Permanently delete a local simulator or emulator.
+  deviceDelete: "device.delete",
   deviceDetail: "device.detail",
   deviceAction: "device.action",
 
@@ -2387,6 +2392,13 @@ const WsDeviceShutdownRpc = Rpc.make(WS_METHODS.deviceShutdown, {
   error: Schema.Union([DeviceError, EnvironmentAuthorizationError]),
 });
 
+// bottega: Permanently delete a local simulator or emulator.
+const WsDeviceDeleteRpc = Rpc.make(WS_METHODS.deviceDelete, {
+  payload: DeviceDeleteInput,
+  success: DeviceDeleteResult,
+  error: Schema.Union([DeviceError, EnvironmentAuthorizationError]),
+});
+
 const WsDeviceDetailRpc = Rpc.make(WS_METHODS.deviceDetail, {
   payload: DeviceDetailInput,
   success: DeviceDetail,
@@ -3052,6 +3064,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsDeviceOpenRpc,
   WsDeviceCloseRpc,
   WsDeviceShutdownRpc,
+  // bottega: Permanently delete a local simulator or emulator.
+  WsDeviceDeleteRpc,
   WsDeviceDetailRpc,
   WsDeviceActionRpc,
   WsSubscribeDeviceStateRpc,

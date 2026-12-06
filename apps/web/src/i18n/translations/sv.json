@@ -115,6 +115,7 @@
   "00db4a9a7aee6adb": "Välj en målsökväg och tryck på Enter för att klona.",
   "00e01016036ec853": "Anteckningar för det här stoppet",
   "00ead26b6ddcf38c": "Lös konflikterna i den här tråden",
+  "00ef584c9131be60": "Filtrera enheter efter plattform",
   "00f3d1a9386325ff": "Den här OpenDocument-filen har inget läsbart innehåll.",
   "00fa39796ba143d1": "Körs",
   "00fd39155f15d018": "Den här miljöns server stöder inte markering som klar än. Uppdatera servern för att använda Markera som klar.",
@@ -1230,6 +1231,7 @@
   "0e3886b02fb92ae3": "Agenten svarar inte på Stoppa",
   "0e3e43dd1a4b9723": "Svävande webbläsarförhandsvisning",
   "0e40afc9b250553b": "Projekt",
+  "0e41766b68336c71": ["Frigör ", ["size"]],
   "0e41d5b23fff4d46": "Instruktioner",
   "0e45d94d1401d20c": ["(", ["selected"], " av ", ["total"], ")"],
   "0e49a875f4e8853c": "Översätt",
@@ -1648,6 +1650,11 @@
   ],
   "14172f88d51d8511": "Misslyckad",
   "142615b813f083e3": "HTTP-status",
+  "14311a17b2e814d5": [
+    "Bottega kunde inte ta bort simulatorn ",
+    ["name"],
+    ". Hjälp mig att felsöka och åtgärda felet nedan:"
+  ],
   "1436d705d1050f37": "ändrade status",
   "143cfe80090c5c1f": "Shopping",
   "144142ac0ee6dd52": ["Spela upp ", ["name"]],
@@ -1841,6 +1848,7 @@
   "15c3625e1fb38d6f": "Rulla flikar åt vänster",
   "15c3b256f6b4c65f": "Släpp .json-filer från Bottega eller VS Code",
   "15c880499b66f931": "raket",
+  "15c8e14b1337829f": "Kontrollera igen",
   "15cf3d003cde7ed7": [
     {
       "i": 1,
@@ -2438,6 +2446,7 @@
   "1cd07ed99a80c170": "Skrivande av commits och pull requests",
   "1cd9f4b9279781b9": "Kunde inte kopiera MCP-URL:en till urklipp.",
   "1cf82eac83527dee": "Batterisparläge",
+  "1cfa1cc6462234b8": "Moln",
   "1cfb37b6d2f91c9e": "Tar bort länk…",
   "1d089571ab447acf": "Token",
   "1d1268c1a332a292": "Ta bort länken från den här tråden",
@@ -2454,7 +2463,6 @@
     " för att styra om"
   ],
   "1d33877ef8ea3559": "Försök läsa in API-nyckeln igen",
-  "1d372f6d555dde3c": "Stoppa alla enheter",
   "1d45e88138b4a837": "Uppdatering redo att laddas ned",
   "1d487dc5b3bc2704": ["Aktivera ", ["name"]],
   "1d5611cd739be5bb": "Det gick inte att öppna terminalens snabbmeny",
@@ -2819,6 +2827,7 @@
   "21038ca17de5679a": ["Blad ", ["page"], " av ", ["count"]],
   "210dff9981bcb3dc": "Det gick inte att flytta webbläsarfliken",
   "211599bb644d7351": ["Länk från ", ["source"], " till ", ["target"], ": ", ["summary"]],
+  "2126082e0541d3f9": "Stoppa och ta bort",
   "21290e935a53f652": ["Stäng meddelandet om ", ["provider"]],
   "213b53c88df4d94d": "Den här arbetsboken överskrider förhandsvisningsgränsen: 250 000 rader.",
   "2143520ca11ac13e": ["Skapa ", ["shortLabel"]],
@@ -4399,7 +4408,6 @@
       }
     ]
   ],
-  "32906eedaf3f26c6": ["Stoppa ", ["name"]],
   "329513aa4f6f5551": "Den här skivavbilden använder ett komprimeringsformat som inte kan förhandsvisas. Zlib- och ADC-avbilder stöds.",
   "329feefac2d0f363": "Välj mikrofon",
   "32a5200d4ae4d47d": "Lördag",
@@ -4407,6 +4415,7 @@
   "32ba54fde0d97929": "Karta",
   "32c32aa9d218981f": "Chattbredd",
   "32ca78593ae33d49": "Anpassa svep-tillbaka-gest på iOS",
+  "32cf6e7514630864": "Molnhanterad",
   "32cf7644d9c2ba41": "Standard",
   "32cfc1bf9dd250a7": "Byt projektmapp",
   "32d4f2bfe10b233d": "Klistra in URL:en och välj Streamable HTTP och OAuth.",
@@ -5271,6 +5280,7 @@
   "3bbae7c96b6cbfc3": "Öppna app",
   "3bbfb30862ee6508": "Misslyckades",
   "3bc2316a45168232": ["Anteckning i förhandsvisning, ", ["label"]],
+  "3bc53d8a3d5faa42": "Den körande simulatorn kunde inte stängas av. Kontrollera igen eller be en agent om hjälp.",
   "3bcac46e6636e88c": [
     [
       "count",
@@ -5830,6 +5840,7 @@
   "40ac2ccd1592697e": ["Snitt ", ["average"], " %, topp ", ["peak"], " %"],
   "40ad1b4baf743921": "Kontrollera åtkomst för skärmfångst",
   "40aef797726fc7a7": ["Söker på alla värdar efter ”", ["query"], "”"],
+  "40b075c72a465e10": ["· ", ["count"]],
   "40bd3f35b245e2d4": "Bekräftelse vid lossning",
   "40c0719e5564bdfa": "Det gick inte att inaktivera Tailscale HTTPS.",
   "40c30cb1f107e528": ["Kopiera URL och öppna ", ["app"]],
@@ -6580,6 +6591,11 @@
   "487cb9b9bb0b437d": "Det gick inte att starta den lokala enhetstjänsten",
   "487e4bdd845ad99f": "Brödsmulor för ärenden",
   "48810c8dab78b33a": "Hittar enheter…",
+  "48821e53956aa250": [
+    "Bottega rapporterade en varning vid enhetsupptäckt på ",
+    ["host"],
+    ". Hjälp mig att felsöka och åtgärda miljöproblemet nedan:"
+  ],
   "48a25443db00cfd3": [
     [
       "count",
@@ -6909,6 +6925,7 @@
   "4bd0a9f2670abf4d": "disk lagring ta bort gamla webbläsarartefakter skärmbilder inspelningar roterade loggar rensning kvarhållning",
   "4bd1a474bd649f6f": "Efter 15 minuter",
   "4bd49aa9ad3673e4": "Transkribera med",
+  "4bd53ee93a593ea6": ["Kunde inte starta ", ["name"]],
   "4bd6d5c945dae995": "Testa",
   "4bda0b5b37a0c2b6": "Konfigurera ögonblicksbilder av aktivt fönster",
   "4bdc66353acfe160": "Projekt",
@@ -7538,6 +7555,7 @@
   "527d82ce175782b7": "agent öppnar webbläsare enhet simulator visas dölj",
   "52814dd6f7d0a15c": "Lägg till hubb",
   "528d326efd26ea0b": "Visar spårade ändringar. Kontrollerar ospårade filer...",
+  "52915ff3996bdc78": "Inga virtuella Android-enheter hittades. Skapa en i Android Studios Device Manager och uppdatera sedan.",
   "52956114bc9bcded": "repo konventioner conventional commits anpassade instruktioner commit-meddelanden ändring pr pull request merge request titlar beskrivningar brödtext stil prompt skriv egen",
   "52999f0633d14484": ["Bottega där startar om och är tillbaka om cirka ", ["minutes"], " min."],
   "52a49c91029053f0": "Mapp",
@@ -8876,7 +8894,9 @@
   "6268469827bc3657": "Planen är klar",
   "626bb49b99ec3ab9": "Cirkel",
   "62727d1d4a13781b": "Miljön stöder inte den här inställningen. Uppdatera Bottega där.",
+  "6272c750185df417": "Inga iOS-simulatorer hittades i den här miljön.",
   "6274c9c302ffafc6": "Sidofält",
+  "627a580dbfb77bc7": "Bottega stötte på ett enhetsfel. Hjälp mig att felsöka och åtgärda felet nedan:",
   "628f5a2b4d213790": ["Granskning (", ["count"], ")"],
   "6299380f954608f7": "Kunde inte nå den här miljön. Försök igen.",
   "629d11d746318d75": "Redan uppdaterad",
@@ -9108,6 +9128,7 @@
   "653405e4ed498d9f": "Skicka",
   "6535a3ef7ba9a4f6": ["Klicka för att köa, ", ["modifier"], "-klicka för att styra om"],
   "653c3c47bfe9f2a3": "Bekräfta här",
+  "653d3ea28a5d073d": "Stoppa simulator",
   "653d4c0672c71cf7": "Avbryt körningen",
   "654059c6cbe0581c": ["Välj färg för ", ["label"]],
   "65532f45ab2a7a6f": [
@@ -10477,6 +10498,7 @@
     ]
   ],
   "71feedd0bc2390b7": "Justera startup_timeout_sec i Codex config.toml.",
+  "720bf41a6729db88": "Ta bort",
   "720d140facdddcfa": "Minska varaktigheten",
   "720e66619feea1db": ["Repon i den nya worktreen: ", ["selection"]],
   "720fdd888b073d3b": "Bottega-process",
@@ -11950,7 +11972,6 @@
   "80934a4c6acdae70": "Alla",
   "8093a166374c3111": "Panelanimeringar",
   "809440738e384f2e": "Webbläsarens cookie-databas kunde inte läsas.",
-  "8099dab8fe6291af": ["Detaljer för ", ["host"]],
   "809a44f7d19a7a67": "Hantera användning",
   "809ad4bcb44ffae0": "Skriv om guide",
   "809bdbdafb9b1f38": "Konfigurera simulatorer",
@@ -12405,6 +12426,7 @@
   "867635f7b1a0258b": "Timme",
   "867cd06c54968cc5": "Tillgängligt när ett projekt är öppet.",
   "867dca6444e71536": ["Autentiseringsuppgifter för ", ["label"]],
+  "86824fe020491814": "Den här simulatorn körs just nu. Om du bekräftar stoppas den och eventuella aktiva förhandsvisningssessioner kopplas från innan den tas bort.",
   "86878e5891ca4e79": [["progress"], " % nedladdat"],
   "868c5460ca1ae356": "Kunde inte kopiera tråd-ID",
   "8692642720160391": ["Återställ leverantörsinställningar för ", ["provider"], " till standard"],
@@ -13072,6 +13094,7 @@
     " från den här enheten?\nDet här glömmer dess parkoppling, autentiseringsuppgifter och cachade trådar här. Stäng av den i stället för att behålla den sparad."
   ],
   "8ddf644fa84a0b8f": "Åtkomsten kan inte ändras efter anslutning. Ta bort enheten och anslut igen för att ändra den.",
+  "8dede8806826fdd3": ["Lokalt · ", ["size"]],
   "8df2dbefb38f01e9": "Inställningen sparades inte",
   "8df5e79b235d946a": ["Genererar om… (", ["count"], ")"],
   "8df605370a81a1fa": "Hoppa över begäranden äldre än",
@@ -13369,6 +13392,7 @@
     " verkar fortfarande vara inaktuella. Se leverantörsinställningarna för mer information."
   ],
   "91c0fe1419e4a850": "om mindre än en minut",
+  "91c1f413ea1a5120": "Ta bort",
   "91c6c1ad2a9d6a9c": "Open VSX-temat kunde inte laddas ned.",
   "91c91cc1064bd723": ["Vidarebefordra localhost:", ["port"], " till den här datorn"],
   "91cc78b8513ee55c": [["domains"], " och ", ["last"]],
@@ -13443,6 +13467,7 @@
   "92f75f99bb176473": "Bottega laddar ned och hanterar Codex åt dig.",
   "92fb7ae87f357ba8": "Hantera tunnlar",
   "92fc26faa08232a0": "Appens konversationer",
+  "930cb5b31a328a5e": "Ta bort simulator?",
   "93195db6f63012c0": "Inte tillgänglig",
   "931f5dd977eb31b5": [
     {
@@ -13465,7 +13490,6 @@
   "932e463812a5ab62": "Agent-ID från det officiella ACP-registret, till exempel 'devin'.",
   "932e49c46f8e0f81": "Separata teckensnitt",
   "93365ba81f028fa8": "Kortkommando för fångst",
-  "933754876d6ccd32": "Stoppa",
   "933e1fd1e99baa07": "Kunde inte kopiera anslutningsdiagnostiken till urklipp.",
   "933f40af3b5876b3": "Användning: gränser",
   "934e34d29c3f289b": ["Sluta vidarebefordra localhost:", ["port"]],
@@ -13757,7 +13781,6 @@
   "9627c2f743ec7576": "Be agenten installera",
   "962a7e8880b61bed": "Projekt",
   "962f37a526531b9b": "Kunde inte spara temat.",
-  "963270ea5674af4c": ["Försök identifiera enheter på ", ["host"], " igen"],
   "96395d3d2ab935a5": "Lokal relähjälpare klar",
   "963b4ce2bc568961": ["Växla synlighet för versionshanteringskonton: ", ["account"]],
   "963dd15354d48871": "Åtkomsten till Bottega Connect återkallades och en värdplats är nu ledig.",
@@ -13932,6 +13955,7 @@
   ],
   "988c50e4064bcff2": ["Konto ", ["number"]],
   "988da29897defaed": "Försök igen.",
+  "988e8b7690d1dd9d": "Detta tar permanent bort simulatorn tillsammans med alla installerade appar och data. Åtgärden kan inte ångras.",
   "988eb7d202bbf049": [
     "Kunde inte öppna en revert-",
     [
@@ -14497,6 +14521,7 @@
   "9f8cb9c969a72070": "Kopiera ögonblicksbild",
   "9f90d63bcad3e2a7": "Hantera",
   "9f9206f26dace16d": "Hittas fortfarande inte på den här datorn",
+  "9f969722a73f5cc9": "Enhetsåtgärden misslyckades",
   "9fa58f15744d91b3": "Filen kunde inte hämtas. Kontrollera anslutningen och försök igen.",
   "9fab133b45263f32": [
     {
@@ -14873,6 +14898,7 @@
   "a39d28427152ff07": "Den här Device Hub tillhandahåller inga fasta skärmflöden för Duo.",
   "a3a63e171927822b": "Öppna Bottega i skrivbordsappen för att använda förhandsvisningen i appen.",
   "a3b693fb7ca3174e": "Extra CLI-argument som skickas när sessionen startar.",
+  "a3b707c624e9216c": "Vissa lokala simulatorer eller emulatorer kanske inte visas. Kontrollera igen eller be en agent åtgärda miljön.",
   "a3bbbf319e38df99": "Välj ett alternativ ovan",
   "a3bcedcc70a86ee9": "Användning: kostnad",
   "a3bf0c85c10be78d": "Sidochattar kan inte starta sidochattar.",
@@ -15536,6 +15562,7 @@
     ". Bottega kör de kodagenter du redan använder. Konfigurera en för att börja chatta."
   ],
   "aa7197da5137502b": ["Kunde inte länka tillbaka: ", ["reason"]],
+  "aa71e0f0b52db0b3": "Simulatorn kunde inte startas eller öppnas. Försök igen eller be en agent hjälpa till att felsöka.",
   "aa7388bbde62cd14": "Den uppladdade bilagan kunde inte verifieras. Bifoga filen igen.",
   "aa777039f667dfd0": "Abonnemang",
   "aa7a3de97e94ec43": [["organization"], " begränsar trådar till Full åtkomst."],
@@ -19071,6 +19098,7 @@
   "d040286bf20644ef": "Kunde inte starta om resursövervakaren",
   "d048d81935bf7670": "Din inskrivna text lades åt sidan",
   "d04a21c084ed59ec": "Senaste felen",
+  "d04a63546665c529": "Bottega kunde inte stoppa en körande simulator. Hjälp mig att felsöka och åtgärda felet nedan:",
   "d04e26fd9c37bad3": "Agentverktygen är redo.",
   "d05b9862a47ea56a": [["model"], " använder ett fast språk."],
   "d0615e8d78797816": ["Kunde inte skapa ", ["label"], "-repot"],
@@ -19172,6 +19200,7 @@
     " · inga projekt länkade än. Länka ett till ett Linear-team för att lista dess ärenden."
   ],
   "d1be1ccc03646cd9": "SnapShots",
+  "d1bf670801adcfc2": "Ta bort en simulator",
   "d1d1a52cef61e4ec": "Standard",
   "d1d5cdab2a13c3de": "Bevilja",
   "d1def024f139f121": "Redo för granskning",
@@ -19969,7 +19998,6 @@
     " för att länka därifrån."
   ],
   "d9a5354fa8141ace": "Enheten är inte tillgänglig",
-  "d9a71f3db685cb0e": "Uppdatera enheter",
   "d9b33fc9ec6e71e5": "Lägg till ett tema",
   "d9bb5198dee0cfb9": "Dölj ändringar av blanksteg",
   "d9bbb9ad8b910a4f": "Ditt nästa meddelande startar om agenten. Den här konversationen behålls.",
@@ -20133,6 +20161,7 @@
     " för att avsluta sessionen där också."
   ],
   "dbf46b8a81df4b2e": ["Stack ", ["number"], ", lager ", ["position"], " av ", ["size"]],
+  "dbf6f1e77cc2a56c": ["Stäng värdfel för ", ["host"]],
   "dbfe853f1c951250": "Lägg till fliken Guide i pull requests. En agent förklarar ändringarna och pekar ut beslut som behöver granskas.",
   "dc06ede61ff5d1cc": "Återställ enhetens standardvärden",
   "dc07aa37cbf0c321": "Projektgruppering",
@@ -20702,6 +20731,7 @@
   "e27927a14d0cbb8a": "Lägg till en titel, prompt, ett projekt och en modell.",
   "e27df9c00407462d": "Öppna ärendeinställningarna för att konfigurera den här leverantören.",
   "e28620d739dabd57": "Att göra",
+  "e288d246244981ec": "Kunde inte stoppa simulator",
   "e28909c9679de967": [
     [
       "count",
@@ -20911,6 +20941,7 @@
     ]
   ],
   "e4ca6af30278cfd4": "Nya projekt",
+  "e4dc3fd6b6ce5b09": "Kontrollera värdanslutningen och nätverksåtkomsten, kontrollera sedan igen eller be en agent om hjälp.",
   "e4e3a0e32860a38a": "Din session där kan inte skapa parkopplingskoder",
   "e4e5b75bba51396c": "Bearer-token (valfritt)",
   "e4e61dce3e545e64": "Inaktiv · kan återupptas",
@@ -21072,6 +21103,7 @@
   "e730cb207256ee42": "Din DNS eller brandvägg kanske blockerar Bottega Connect. Prova ett annat nätverk, till exempel ett annat wifi eller mobildata.",
   "e7369e86292db91c": "Låt Claude Desktop, Cursor och andra appar använda Bottega på den här datorn.",
   "e737c118a8c08369": "Tar emot objekt",
+  "e739fdf4639ac4c3": "Simulatorn kunde inte tas bort. Kontrollera igen eller be en agent om hjälp.",
   "e73c2279cd8a9777": "Efter 5 minuter",
   "e74139c17fab1fa1": "Bekräfta",
   "e742d2efbebae9a4": "Kunde inte visa enhetens ström. Återanslut för att försöka igen.",
@@ -21580,6 +21612,7 @@
   ],
   "ec3eb511c34cda27": "Expo-projekt",
   "ec4bf0bce12d6b9c": "Länkar...",
+  "ec52df7d53cb74c6": ["Kunde inte ta bort ", ["name"]],
   "ec537f9a128255ed": "Ögonblicksbilden är inte längre tillgänglig.",
   "ec53e7669c2028c5": ["Laddar ned ", ["percent"], " %"],
   "ec5403735cffbcd4": "Kunde inte starta inspelning av kortkommando.",
@@ -21742,6 +21775,11 @@
     ]
   ],
   "eda8db4e1c5c3623": "Det gick inte att nå den här porten i miljön",
+  "edb125519fa31f80": [
+    "Bottega kunde inte starta simulatorn ",
+    ["name"],
+    ". Hjälp mig att felsöka och åtgärda felet nedan:"
+  ],
   "edb38fdc9f7c97fa": "Ej skickat utkast",
   "edb75d060a9d1e01": "Värden för den här servern saknar bibliotek som dess webbläsare behöver. Kör det här en gång på värden och försök sedan igen:",
   "edbb6302eec8dfd6": ["Mappa ", ["model"], " till modell"],
@@ -22551,6 +22589,7 @@
   "f80f53bfc46db408": "Konfigurera Codex",
   "f8104fd35fd5272a": "värde",
   "f8117eec5bb99dd1": "Webbläsarens utseende",
+  "f811dfb4c03bb428": "Försök igen",
   "f812675493d85e09": "Läser in personer",
   "f81a46ae2bdf1781": "Dölj kommandon, redigeringar och sökningar som agenter kör. Dölj lyckade behåller misslyckanden. Zen visar bara slutliga svar. Godkännanden, frågor och fel visas alltid.",
   "f81f2c8c3965f135": "Ikonfärg",
@@ -22871,6 +22910,7 @@
       }
     ]
   ],
+  "fc27e7bc73a82d7e": "Alla",
   "fc29cdce9f0c7403": "Kunde inte läsa in schemalagda uppgifter",
   "fc37d0dc21caa8aa": [
     "Markerade ",
