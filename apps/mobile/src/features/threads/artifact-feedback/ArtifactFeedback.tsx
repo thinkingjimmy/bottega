@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Verified feedback, its source artifact card, and the active environment.
- * [OUTPUT]: The native feedback note, context controls, and artifact preview link or access notice.
- * [POS]: Renders context inside user bubbles and reopens original cards from the work log.
+ * [INPUT]: Verified feedback, its source artifact card and type, and the active environment.
+ * [OUTPUT]: Native feedback notes, context controls, inline bubble links, and outlined timeline artifact cards.
+ * [POS]: Renders context inside user bubbles and matches desktop artifact cards in the mobile work log.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -14,11 +14,15 @@ import {
   artifactFeedbackSelectionLabel,
   type ArtifactFeedbackPresentation,
 } from "@t3tools/client-runtime/user-message";
-import { AuthPreviewOperateScope, type EnvironmentId } from "@t3tools/contracts";
+import {
+  AuthPreviewOperateScope,
+  type EnvironmentId,
+  type OpenArtifactTypeId,
+} from "@t3tools/contracts";
 import { useGT, useMessages } from "gt-react-native";
 import { useRef, useState, type ReactNode } from "react";
 import { Keyboard, Pressable, StyleSheet, View, type TextStyle } from "react-native";
-import { SymbolView } from "../../../components/ui/AppSymbol";
+import { SymbolView, type AppSymbolName } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
 import * as Dialog from "../../../components/ui/Dialog";
 import { Menu } from "../../../components/ui/Menu";
@@ -37,10 +41,26 @@ const styles = StyleSheet.create({
   feedbackControl: { minWidth: 44, minHeight: 44 },
 });
 
+const ARTIFACT_TYPE_SYMBOLS = {
+  design: "rectangle.3.group",
+  slides: "display",
+  docs: "doc.text",
+  whiteboard: "paintbrush.pointed",
+  sheets: "tablecells",
+  data: "chart.bar.xaxis",
+  "design-system": "paintpalette",
+  motion: "video",
+} as const satisfies Record<OpenArtifactTypeId, AppSymbolName>;
+
+const CARD_SURFACE_CLASS_NAME =
+  "min-h-9 max-w-full flex-row items-center gap-2 rounded-lg border border-input-border bg-input px-3 py-1.5";
+const CARD_HIT_SLOP = { top: 4, bottom: 4, left: 0, right: 0 } as const;
+
 export function ArtifactPreviewLink(props: {
   readonly environmentId: EnvironmentId;
   readonly source: ArtifactFeedbackPresentation["sourceCard"];
   readonly title: string;
+  readonly artifactType?: OpenArtifactTypeId | undefined;
   readonly inMessage?: boolean;
 }) {
   const gt = useGT();
@@ -55,22 +75,119 @@ export function ArtifactPreviewLink(props: {
     AuthPreviewOperateScope,
   );
   const opening = useRef(false);
+  const icon: AppSymbolName = props.artifactType
+    ? ARTIFACT_TYPE_SYMBOLS[props.artifactType]
+    : props.inMessage
+      ? "rectangle.3.group"
+      : "cube";
+  const label = gt`Open artifact ${{ title: props.title }}`;
+
+  const openSource = async (source: NonNullable<ArtifactFeedbackPresentation["sourceCard"]>) => {
+    if (opening.current) return;
+    opening.current = true;
+    const threadId =
+      (sourceThread?.lineage.sideChat ? sourceThread.lineage.parentThreadId : null) ??
+      source.threadId;
+    const result = await open({
+      environmentId: props.environmentId,
+      input: {
+        threadId,
+        artifactThreadId: source.threadId,
+        artifactItemId: source.itemId,
+        runtime: "server",
+      },
+    });
+    opening.current = false;
+    if (result._tag === "Success") {
+      Keyboard.dismiss();
+      navigation.navigate("ThreadBrowserPreview", {
+        environmentId: props.environmentId,
+        threadId,
+        tabId: result.value.tabId,
+      });
+    } else {
+      Dialog.alert(
+        gt`Could not open the artifact`,
+        gt`The artifact may have been deleted or you may no longer have access.`,
+      );
+    }
+  };
+
+  if (!props.inMessage) {
+    const cardContent = (
+      <>
+        <View className="shrink-0">
+          <SymbolView
+            name={icon}
+            size={15}
+            weight="medium"
+            accessible={false}
+            tintColorClassName="accent-icon-muted"
+            type="monochrome"
+          />
+        </View>
+        <Text
+          numberOfLines={1}
+          ellipsizeMode="tail"
+          className="min-w-0 shrink font-t3-medium text-sm text-foreground"
+        >
+          {props.title}
+        </Text>
+        <View className="shrink-0">
+          <SymbolView
+            name="arrow.up.right"
+            size={14}
+            weight="medium"
+            accessible={false}
+            tintColorClassName="accent-icon-muted"
+            type="monochrome"
+          />
+        </View>
+      </>
+    );
+
+    if (!props.source || !canOpen) {
+      return (
+        <View className="min-w-0 items-start py-1">
+          <View
+            accessible
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            accessibilityState={{ disabled: true }}
+            className={cn(CARD_SURFACE_CLASS_NAME, "opacity-60")}
+          >
+            {cardContent}
+          </View>
+        </View>
+      );
+    }
+
+    const source = props.source;
+    return (
+      <View className="min-w-0 items-start py-1">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          hitSlop={CARD_HIT_SLOP}
+          className={cn(CARD_SURFACE_CLASS_NAME, "active:bg-subtle")}
+          onPress={() => void openSource(source)}
+        >
+          {cardContent}
+        </Pressable>
+      </View>
+    );
+  }
+
   const content = (
     <>
       <SymbolView
-        name={{ ios: "rectangle.split.2x1", android: "desktop_windows" }}
+        name={icon}
         size={14}
         accessible={false}
-        tintColorClassName={
-          props.inMessage ? "accent-user-bubble-foreground-muted" : "accent-foreground-muted"
-        }
+        tintColorClassName="accent-user-bubble-foreground-muted"
+        type="monochrome"
       />
-      <Text
-        className={cn(
-          "min-w-0 shrink font-t3-medium",
-          props.inMessage ? "text-xs text-user-bubble-foreground-muted" : "text-sm text-foreground",
-        )}
-      >
+      <Text className="min-w-0 shrink font-t3-medium text-xs text-user-bubble-foreground-muted">
         {props.title}
       </Text>
     </>
@@ -91,39 +208,10 @@ export function ArtifactPreviewLink(props: {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={gt`Open artifact ${{ title: props.title }}`}
+      accessibilityLabel={label}
       className="max-w-full flex-row items-center gap-1.5 active:opacity-70"
       style={styles.feedbackControl}
-      onPress={async () => {
-        if (opening.current) return;
-        opening.current = true;
-        const threadId =
-          (sourceThread?.lineage.sideChat ? sourceThread.lineage.parentThreadId : null) ??
-          source.threadId;
-        const result = await open({
-          environmentId: props.environmentId,
-          input: {
-            threadId,
-            artifactThreadId: source.threadId,
-            artifactItemId: source.itemId,
-            runtime: "server",
-          },
-        });
-        opening.current = false;
-        if (result._tag === "Success") {
-          Keyboard.dismiss();
-          navigation.navigate("ThreadBrowserPreview", {
-            environmentId: props.environmentId,
-            threadId,
-            tabId: result.value.tabId,
-          });
-        } else {
-          Dialog.alert(
-            gt`Could not open the artifact`,
-            gt`The artifact may have been deleted or you may no longer have access.`,
-          );
-        }
-      }}
+      onPress={() => void openSource(source)}
     >
       {content}
     </Pressable>

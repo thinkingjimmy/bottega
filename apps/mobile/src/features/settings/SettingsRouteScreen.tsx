@@ -227,13 +227,16 @@ function useSettingsIndexSections(connections: readonly SettingsListRow[]): Sett
       .filter((project) =>
         selectedTargets.some((target) => target.environmentId === project.environmentId),
       ) ?? [];
+  // bottega: Keep the collision-disambiguated group label when showing the full project group.
   const projectLabel =
     selectedProject && scopedProjectMembers.length > 0
-      ? deriveProjectGroupLabel({
-          groupKey: selectedProject.key,
-          representative: scopedProjectMembers[0]!,
-          members: scopedProjectMembers,
-        })
+      ? scopedProjectMembers.length === selectedProject.members.length
+        ? selectedProject.label
+        : deriveProjectGroupLabel({
+            groupKey: selectedProject.key,
+            representative: scopedProjectMembers[0]!,
+            members: scopedProjectMembers,
+          })
       : (selectedProject?.label ?? gt`Unavailable project`);
   const page = (
     target: SettingsPageTarget,
