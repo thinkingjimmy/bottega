@@ -13,12 +13,13 @@ import { msg, T, useGT } from "gt-react-native";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import * as Haptics from "expo-haptics";
 import { Accelerometer } from "expo-sensors";
-import { Pressable, View } from "react-native";
+import { Pressable, View, useWindowDimensions } from "react-native";
 import Animated, { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { AppText } from "../../components/ui/AppText";
+import { SymbolView } from "../../components/ui/AppSymbol";
 import { ControlPill } from "../../components/ui/ControlPill";
 import { Menu } from "../../components/ui/Menu";
 import { GlassSurface } from "../../components/ui/GlassSurface";
@@ -46,6 +47,13 @@ import {
   type ThreadDevicePreview,
 } from "./threadDevicePreviews";
 import { createShakeDetector } from "./shakeDetector";
+// bottega: Phone 1-tap quick switcher and adaptive wide-screen dual preview helpers.
+import { BottegaMobileDeviceSwitcher } from "../apps/devices/BottegaMobileDeviceSwitcher";
+import {
+  canShowMobileDualPreview,
+  nextMobileSecondaryPreviewKey,
+  resolveMobileDualPreviews,
+} from "../apps/devices/devicePreviewLayout.logic";
 
 const OVERLAY_ENTERING = FadeIn.duration(160).reduceMotion(ReduceMotion.System);
 const OVERLAY_EXITING = FadeOut.duration(120).reduceMotion(ReduceMotion.System);
@@ -99,7 +107,15 @@ export function DevicePreviewScreen({
   const focused = useIsFocused();
   const foreground = useAppForeground();
   const [selectedKey, setSelectedKey] = useState<string | null>(initialDeviceKey ?? null);
+  // bottega: Quick switcher card, dual-screen toggle for wide screens, and active focus slot.
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [secondaryKey, setSecondaryKey] = useState<string | null>(null);
+  const [dualEnabled, setDualEnabled] = useState(true);
+  const [focusedSlot, setFocusedSlot] = useState<"primary" | "secondary">("primary");
+  const [stoppingKeys, setStoppingKeys] = useState<ReadonlySet<string>>(() => new Set());
+  const { width: windowWidth } = useWindowDimensions();
   const [inputConnected, setInputConnected] = useState(false);
+  const [secondaryInputConnected, setSecondaryInputConnected] = useState(false);
   const gt = useGT();
   const [streamAttempt, setStreamAttempt] = useState(0);
   const [shuttingDown, setShuttingDown] = useState(false);
@@ -107,11 +123,35 @@ export function DevicePreviewScreen({
   const retryHost = useAtomCommand(deviceEnvironment.list);
   const shutdown = useAtomCommand(deviceEnvironment.shutdown, { reportFailure: false });
   const streamRef = useRef<DeviceStreamRef>(null);
+  const secondaryStreamRef = useRef<DeviceStreamRef>(null);
   const state = useEnvironmentQuery(deviceEnvironment.state({ environmentId, input: {} }));
   const previews = threadDevicePreviews(state.data, threadId);
-  const preview = selectedThreadDevicePreview(previews, selectedKey);
+  const canUseDual = canShowMobileDualPreview({
+    embedded,
+    windowWidth,
+    previewCount: previews.length,
+  });
+  const dualActive = canUseDual && dualEnabled;
+  const dualPair = resolveMobileDualPreviews(previews, selectedKey, secondaryKey);
+  const primaryPreview = dualActive
+    ? dualPair.primary
+    : selectedThreadDevicePreview(previews, selectedKey);
+  const secondaryPreview = dualActive ? dualPair.secondary : null;
+  const effectiveFocusedSlot = dualActive && secondaryPreview ? focusedSlot : "primary";
+  const preview =
+    effectiveFocusedSlot === "secondary" && secondaryPreview ? secondaryPreview : primaryPreview;
+  const activeStreamRef =
+    effectiveFocusedSlot === "secondary" && secondaryPreview ? secondaryStreamRef : streamRef;
+  const activeInputConnected =
+    effectiveFocusedSlot === "secondary" && secondaryPreview
+      ? secondaryInputConnected
+      : inputConnected;
   const onInputConnected = async (connected: boolean) => {
     setInputConnected(connected);
+    if (!connected) setControlsVisible(true);
+  };
+  const onSecondaryInputConnected = async (connected: boolean) => {
+    setSecondaryInputConnected(connected);
     if (!connected) setControlsVisible(true);
   };
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- closes the focused route through the navigator once the thread has no device previews
@@ -135,21 +175,30 @@ export function DevicePreviewScreen({
     return true;
   });
 
-  const shutDownDevice = async () => {
-    if (!preview || shuttingDown) return;
+  const shutDownPreview = async (target: ThreadDevicePreview | null) => {
+    if (!target || shuttingDown || stoppingKeys.has(target.key)) return;
     setShuttingDown(true);
+    setStoppingKeys((current) => new Set([...current, target.key]));
     const result = await shutdown({
       environmentId,
       input: {
-        hostId: preview.session.hostId,
-        deviceId: preview.session.deviceId,
-        platform: preview.session.platform,
+        hostId: target.session.hostId,
+        deviceId: target.session.deviceId,
+        platform: target.session.platform,
       },
-    }).finally(() => setShuttingDown(false));
+    }).finally(() => {
+      setShuttingDown(false);
+      setStoppingKeys((current) => {
+        const next = new Set(current);
+        next.delete(target.key);
+        return next;
+      });
+    });
     if (result._tag === "Failure") {
       Dialog.alert(m(msg("Could not shut down device")), String(Cause.squash(result.cause)));
     }
   };
+  const shutDownDevice = () => shutDownPreview(preview);
 
   const controls: AppBarMenuItem[] = [
     ...(state.data?.hosts
@@ -209,6 +258,7 @@ export function DevicePreviewScreen({
       disabled: !preview || shuttingDown,
       onPress: () => {
         setInputConnected(false);
+        setSecondaryInputConnected(false);
         setStreamAttempt((attempt) => attempt + 1);
       },
     },
@@ -218,8 +268,8 @@ export function DevicePreviewScreen({
             id: "back",
             title: gt({ context: "Android back button" })`Back`,
             icon: "arrow.left",
-            disabled: !inputConnected,
-            onPress: () => streamRef.current?.back(),
+            disabled: !activeInputConnected,
+            onPress: () => activeStreamRef.current?.back(),
           },
         ]
       : []),
@@ -227,8 +277,8 @@ export function DevicePreviewScreen({
       id: "app-switcher",
       title: gt`App switcher`,
       icon: "square.on.square",
-      disabled: !inputConnected,
-      onPress: () => streamRef.current?.appSwitcher(),
+      disabled: !activeInputConnected,
+      onPress: () => activeStreamRef.current?.appSwitcher(),
     },
     ...(preview?.session.platform === "ios"
       ? [
@@ -236,8 +286,8 @@ export function DevicePreviewScreen({
             id: "rotate",
             title: gt`Rotate device`,
             icon: "arrow.clockwise" as const,
-            disabled: !inputConnected,
-            onPress: () => streamRef.current?.rotate(),
+            disabled: !activeInputConnected,
+            onPress: () => activeStreamRef.current?.rotate(),
           },
         ]
       : []),
@@ -249,7 +299,13 @@ export function DevicePreviewScreen({
       onPress: () => void shutDownDevice(),
     },
   ];
-  const pressHome = () => streamRef.current?.home();
+  const pressHome = () => activeStreamRef.current?.home();
+  const activePreviewIndex = primaryPreview
+    ? Math.max(
+        0,
+        previews.findIndex((entry) => entry.key === primaryPreview.key),
+      )
+    : 0;
   const menuItems: AppBarMenuItem[] = [
     ...(previews.length > 1
       ? [
@@ -293,14 +349,54 @@ export function DevicePreviewScreen({
           <View style={{ height: barOverlap }} />
         </>
       ) : null}
-      {preview && focused && foreground ? (
-        <OpenDevicePreview
-          key={`${preview.key}:${streamAttempt}`}
-          environmentId={environmentId}
-          preview={preview}
-          streamRef={streamRef}
-          onInputConnected={onInputConnected}
-        />
+      {primaryPreview && focused && foreground ? (
+        dualActive && secondaryPreview ? (
+          /* bottega: Wide iPad/foldable fullscreen dual-device stage with tap-to-focus. */
+          <View className="flex-1 flex-row gap-4 px-4 pb-6 pt-20">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={primaryPreview.name}
+              onPress={() => setFocusedSlot("primary")}
+              className={`min-w-0 flex-1 overflow-hidden rounded-3xl border ${
+                effectiveFocusedSlot === "primary" ? "border-2 border-foreground" : "border-border"
+              }`}
+            >
+              <OpenDevicePreview
+                key={`${primaryPreview.key}:${streamAttempt}`}
+                environmentId={environmentId}
+                preview={primaryPreview}
+                streamRef={streamRef}
+                onInputConnected={onInputConnected}
+              />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={secondaryPreview.name}
+              onPress={() => setFocusedSlot("secondary")}
+              className={`min-w-0 flex-1 overflow-hidden rounded-3xl border ${
+                effectiveFocusedSlot === "secondary"
+                  ? "border-2 border-foreground"
+                  : "border-border"
+              }`}
+            >
+              <OpenDevicePreview
+                key={`${secondaryPreview.key}:${streamAttempt}`}
+                environmentId={environmentId}
+                preview={secondaryPreview}
+                streamRef={secondaryStreamRef}
+                onInputConnected={onSecondaryInputConnected}
+              />
+            </Pressable>
+          </View>
+        ) : (
+          <OpenDevicePreview
+            key={`${primaryPreview.key}:${streamAttempt}`}
+            environmentId={environmentId}
+            preview={primaryPreview}
+            streamRef={streamRef}
+            onInputConnected={onInputConnected}
+          />
+        )
       ) : (
         <View className="flex-1 items-center justify-center gap-4 px-6">
           {state.error ? (
@@ -324,28 +420,118 @@ export function DevicePreviewScreen({
           pointerEvents="box-none"
           className="absolute inset-0"
         >
-          {inputConnected ? (
+          {activeInputConnected ? (
             <Pressable
               accessibilityLabel={gt`Hide device controls`}
               className="absolute inset-0 bg-black/30"
-              onPress={() => setControlsVisible(false)}
+              onPress={() => {
+                setSwitcherOpen(false);
+                setControlsVisible(false);
+              }}
             />
           ) : null}
           <View className="px-3" style={{ paddingTop: Math.max(insets.top, 12) }}>
             <GlassSurface className="flex-row items-center gap-1 p-1">
               <SheetCloseButton accessibilityLabel={gt`Close device preview`} onClose={onClose} />
-              <AppText numberOfLines={1} className="flex-1 text-center font-t3-medium text-base">
-                {preview?.name ?? gt({ context: "screen title" })`Devices`}
-              </AppText>
+              {/* bottega: 1-tap title switcher when multiple devices run on this thread. */}
+              {previews.length > 1 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={gt`Switch running device`}
+                  onPress={() => setSwitcherOpen((open) => !open)}
+                  className="min-w-0 flex-1 flex-row items-center justify-center gap-1.5 rounded-full px-2 py-1 active:bg-subtle"
+                >
+                  <View className="size-2 shrink-0 rounded-full bg-emerald-500" />
+                  <AppText
+                    numberOfLines={1}
+                    className="shrink font-t3-medium text-sm text-foreground"
+                  >
+                    {dualActive && secondaryPreview
+                      ? `${primaryPreview?.name ?? ""} + ${secondaryPreview.name}`
+                      : (preview?.name ?? gt({ context: "screen title" })`Devices`)}
+                  </AppText>
+                  <View className="rounded-full bg-subtle px-1.5 py-0.5">
+                    <AppText className="font-t3-semibold text-2xs text-foreground-muted">
+                      {dualActive
+                        ? `${previews.length}`
+                        : `${activePreviewIndex + 1}/${previews.length}`}
+                    </AppText>
+                  </View>
+                  <SymbolView
+                    name={switcherOpen ? "chevron.up" : "chevron.down"}
+                    size={11}
+                    tintColorClassName="accent-icon-muted"
+                  />
+                </Pressable>
+              ) : (
+                <AppText numberOfLines={1} className="flex-1 text-center font-t3-medium text-base">
+                  {preview?.name ?? gt({ context: "screen title" })`Devices`}
+                </AppText>
+              )}
+              {canUseDual ? (
+                <View className="flex-row items-center gap-1">
+                  {dualActive && previews.length > 2 ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={gt`Swap second device`}
+                      onPress={() => {
+                        const next = nextMobileSecondaryPreviewKey(
+                          previews,
+                          primaryPreview?.key ?? null,
+                          secondaryPreview?.key ?? null,
+                        );
+                        if (next) setSecondaryKey(next);
+                      }}
+                      className="rounded-full bg-subtle px-2.5 py-1.5 active:opacity-80"
+                    >
+                      <AppText className="font-t3-medium text-2xs text-foreground">
+                        <T context="verb, swaps the secondary simulator">Swap</T>
+                      </AppText>
+                    </Pressable>
+                  ) : null}
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={dualActive ? gt`Single screen` : gt`Dual screen`}
+                    onPress={() => setDualEnabled((current) => !current)}
+                    className="rounded-full bg-subtle px-2.5 py-1.5 active:opacity-80"
+                  >
+                    <AppText className="font-t3-semibold text-2xs text-foreground">
+                      {dualActive ? (
+                        <T context="device layout toggle">Single</T>
+                      ) : (
+                        <T context="device layout toggle">Dual</T>
+                      )}
+                    </AppText>
+                  </Pressable>
+                </View>
+              ) : null}
               <ControlPill
                 accessibilityLabel={gt({ context: "device home button" })`Home`}
                 icon="house"
-                disabled={!inputConnected}
+                disabled={!activeInputConnected}
                 onPress={pressHome}
               />
               <DeviceOptionsMenu items={menuItems} />
             </GlassSurface>
           </View>
+          {/* bottega: Floating 1-tap quick-switcher card with inline Stop buttons. */}
+          {switcherOpen && previews.length > 1 ? (
+            <BottegaMobileDeviceSwitcher
+              previews={previews}
+              activeKey={preview?.key ?? null}
+              stoppingKeys={stoppingKeys}
+              onSelect={(key) => {
+                if (dualActive && effectiveFocusedSlot === "secondary") {
+                  if (key !== primaryPreview?.key) setSecondaryKey(key);
+                } else {
+                  setSelectedKey(key);
+                }
+                setSwitcherOpen(false);
+              }}
+              onStop={(target) => void shutDownPreview(target)}
+              onCollapse={() => setSwitcherOpen(false)}
+            />
+          ) : null}
         </Animated.View>
       ) : (
         <View

@@ -257,7 +257,9 @@
   "04999b7c7a17727c": "dokańczanie",
   "04a8f57c0ec439e9": "Nie udało się zmienić tej karty przeglądarki",
   "04c97ae61f290b83": "Czaty boczne rozpoczynają się po pierwszej wiadomości.",
+  "04cb5318d82c7e0c": "Closing returns to chat without stopping simulators.",
   "04d5b11def8ab0fe": "Rebase i scal",
+  "04f223ebc4ae6502": "Swap second device",
   "050c92d7ab3abe95": ["Uruchamianie ", ["provider"]],
   "0510d67033913b3f": "Nie udało się przeglądać tego ZIP-a",
   "0511908e0194c518": [
@@ -1012,6 +1014,7 @@
   "16c02d4e869171fd": "Kontekst skompaktowany",
   "16cb762620e33d30": "Manifest licencji open source ma nieobsługiwany format.",
   "16d1331d666983ae": "Możesz to zmienić dla każdego agenta w wersji webowej lub desktopowej: Ustawienia → Dostawcy.",
+  "16d24f02b5251d22": ["Stop ", ["device"]],
   "16da8b4d8924a6a2": "Czat",
   "16dce40186d05bc8": [
     ["target"],
@@ -1821,6 +1824,7 @@
     }
   ],
   "240d74d5b3cc8755": "Skopiuj adres URL webhooka",
+  "2418e32afde270c2": "Collapse",
   "24356fad345e8d70": "Zliczanie obiektów",
   "24481034b2d9cab7": "This app has no AI functions.",
   "2451a27fb2dd15e8": "Nie ma jeszcze wątków",
@@ -2562,6 +2566,7 @@
   ],
   "324e032b346e5dd0": "URL DPoP jest nieprawidłowy.",
   "325276a3fe4e9d12": "Powiązane pull requesty",
+  "32779be6c152ced0": "Dual screen",
   "32797e6594b78e39": "Transkrypcja głosowa jeszcze się kończy. Spróbuj ponownie za chwilę.",
   "327bba2f0381e93b": "Wybierz repozytoria, na których pracuje ten wątek.",
   "327d32e45a014ab0": [
@@ -4972,6 +4977,7 @@
       }
     ]
   ],
+  "6330cbfbd6aade9b": "Switch running device",
   "6371c4980ed6d89a": ["token ", ["provider"]],
   "63765670d612e2c0": [
     [
@@ -6144,6 +6150,7 @@
   ],
   "76db937530aeb1a3": ["Dekoder wideo: ", ["message"]],
   "76dd7a460d949bda": "Serwer nie zwrócił pliku PDF. Sprawdź połączenie i spróbuj ponownie.",
+  "76e01f9d1b2f07b4": "Running devices",
   "76e9afff0ee7238b": "Aktualizowanie użycia…",
   "76f19bbff9d34c06": "Brak pasujących pull requestów",
   "76f2993bccd14fef": "Odpowiedz na oczekujące pytania",
@@ -7324,6 +7331,7 @@
   "8a8ff278f0e01f14": "Odśwież środowiska chmurowe",
   "8aa55921887920b0": ["Uruchamia się: ", ["triggers"]],
   "8ab0b82371b72126": "Wybierz stronę z paska bocznego.",
+  "8ab769e8d3e8971a": "Dual",
   "8abbb805af80b2a5": "Dane parowania są nieprawidłowe.",
   "8ad66136ad90dd4a": "N/D",
   "8adb8e8731b1e926": [
@@ -8396,6 +8404,7 @@
   "9842880493c5d4b3": "Oczekujące",
   "98445e1881643eb7": "Wczytaj wcześniejszą aktywność",
   "98523561eba124b7": "Zarządzaj wiadomościami w kolejce",
+  "985761675966dc91": "Swap",
   "9857884318f5d36c": ["Uruchamia ", ["run"]],
   "985e9f1dac7c604e": "Wyszukaj projekty",
   "9865ef96a2e58157": [
@@ -8853,6 +8862,7 @@
   "9f42e4d4e7c6d292": "Sprawdzono powiązane pull requesty",
   "9f57a1daf0a75a15": "Historia sesji i dane logowania",
   "9f5803fbf9c4c9f2": "Spróbuj ponownie wczytać widok diffu.",
+  "9f5964ca2e717d3e": "Active stream only",
   "9f69134e21a5865e": "Wybierz środowisko, aby zobaczyć użycie.",
   "9f6b439458af058c": "Łączenie",
   "9f7fb2408b2b8d4c": "Nie udało się rozpocząć nagrywania głosu.",
@@ -9807,6 +9817,7 @@
   "b0fa7077d63b1b71": "Otwórz terminal",
   "b10990191d5d5b76": "Sprawdzanie podpisu skonfigurowane na desktopie/webie.",
   "b10ae6065e6c2f3f": "Niedostępne na tej platformie",
+  "b11ef08cb4c55edf": "Running devices in this thread",
   "b1215f744749a6a1": [
     [
       "count",
@@ -9959,6 +9970,7 @@
       }
     ]
   ],
+  "b3adf16fb30a171b": ["Viewing · ", ["meta"]],
   "b3b574a4fc90cc14": [["items"], " i ", ["last"]],
   "b3ba5706e76376b1": "Przenieś szkic do tego wiersza",
   "b3d57393777c6c6d": [
@@ -10191,6 +10203,18 @@
   "b80b9f86f2172c46": "Wszystkie projekty",
   "b8133cbddabf812f": "Wystawianie i cofanie poświadczeń dla innych klientów.",
   "b824dc7196e552ef": ["Zarchiwizuj ", ["title"]],
+  "b8266412f7f1ed31": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " running"],
+        "other": [["count"], " running"]
+      }
+    ],
+    " · ",
+    ["name"]
+  ],
   "b82fac2740308147": [
     [
       "term",
@@ -11107,6 +11131,7 @@
   "c935146ed628e321": "Ten podgląd przekracza limit rozmiaru. Wyświetlane zmiany są niekompletne.",
   "c93f1b3dfbe58a92": "Za duży, aby przeglądać tutaj",
   "c9490daa2b447b64": "Odrzucić szkic?",
+  "c95ae835c4cbde9d": "Single screen",
   "c987f4c349c527db": ["Sign in to your Bottega account to set up ", ["product"], "."],
   "c9891dc3d7c338f5": "URL",
   "c9896612f6ad6907": ["Brak elementów w ", ["category"], "."],
@@ -11597,6 +11622,7 @@
   ],
   "d1b6ae22b856c2b1": "harmonogram",
   "d1bc613329880d96": ["Gałąź, ", ["summary"]],
+  "d1bf670801adcfc2": "Usuń symulator",
   "d1c32e217a2344a5": "Skanowanie transkrypcji dostawców…",
   "d1d4186f433d5161": "Nie udało się przywrócić uśpienia",
   "d1df54e97a50d299": [["scope"], ": Dozwolone"],
@@ -11663,6 +11689,7 @@
     ["expected"],
     "). Usuń to połączenie i dodaj je ponownie."
   ],
+  "d2f1f49377d898f6": "Viewing",
   "d312196d36b0344c": [
     [
       "day",
@@ -12939,6 +12966,7 @@
     ]
   ],
   "e5a6480346fec1d3": "Wybierz gałąź bazową przed utworzeniem worktree.",
+  "e5bbce46cca064a8": "Single",
   "e5cd49b83744005e": "Konkretny checkout",
   "e5d6452f7cc33d19": "Zapisz obraz",
   "e5d7d7bfda837f88": "Połącz środowisko ponownie",
@@ -13044,6 +13072,7 @@
       }
     ]
   ],
+  "e8b8e11bd5c037c3": "Stop",
   "e8ca66826fa1869f": "Pokaż zmienione pliki",
   "e8dda92caec01b81": [
     [
@@ -13291,6 +13320,7 @@
     ]
   ],
   "ecfde332cd778baf": "Usuń klucz",
+  "ed0438eb4399805b": ["1 running · ", ["name"]],
   "ed052a9db03205a9": [["appName"], ", Wątki"],
   "ed0cb4855d8883bf": "rekordów, wyłączone z kosztu",
   "ed0e83be5c4c238b": "Pokaż",

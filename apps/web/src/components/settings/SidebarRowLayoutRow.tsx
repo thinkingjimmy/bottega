@@ -19,6 +19,7 @@ import {
   PlusIcon,
   ShuffleIcon,
   CpuIcon,
+  SmartphoneIcon,
   SquareDashedIcon,
   TerminalIcon,
   TypeIcon,
@@ -841,6 +842,8 @@ const ITEM_ICONS: Record<Exclude<SidebarRowItemId, "spacer">, typeof TypeIcon> =
   environment: LaptopIcon,
   branch: GitBranchIcon,
   terminals: TerminalIcon,
+  // bottega: Icon for the customizable running-devices sidebar row item.
+  devices: SmartphoneIcon,
   subagents: BotIcon,
   pullRequest: PullRequestGlyph.pullRequest,
   issues: IssueGlyph.issue,

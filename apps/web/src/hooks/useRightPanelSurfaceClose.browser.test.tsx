@@ -14,6 +14,9 @@ const fixture = vi.hoisted(() => ({
   failClose: false,
   previewSessions: {} as Record<string, unknown>,
   shells: new Map<string, unknown>(),
+  deviceState: null as unknown,
+  deviceDecision: "keep" as "keep" | "stop" | "cancel",
+  closedDevices: [] as Array<{ hostId: string; deviceId: string; shutdown: boolean }>,
 }));
 vi.mock("../lib/terminalCloseConfirm", () => ({
   confirmTerminalClose: (labels: readonly string[]) => fixture.confirm(labels),
@@ -55,8 +58,23 @@ vi.mock("../state/use-atom-command", () => ({
     (_command: unknown, label: string) =>
     async (request: {
       environmentId: string;
-      input: { threadId: string; terminalId: string; data?: string };
+      input: {
+        threadId: string;
+        terminalId?: string;
+        data?: string;
+        hostId?: string;
+        deviceId?: string;
+        shutdown?: boolean;
+      };
     }) => {
+      if (label === "device close") {
+        fixture.closedDevices.push({
+          hostId: request.input.hostId ?? "",
+          deviceId: request.input.deviceId ?? "",
+          shutdown: Boolean(request.input.shutdown),
+        });
+        return { _tag: "Success" };
+      }
       const key = `${request.environmentId}/${request.input.threadId}/${request.input.terminalId}`;
       if (label === "terminal close" && fixture.failClose) return { _tag: "Failure" };
       if (label === "terminal close" || label === "terminal write") fixture.sessions.delete(key);
@@ -66,6 +84,11 @@ vi.mock("../state/use-atom-command", () => ({
 // The commands are replaced above; importing their runtime would connect a client.
 vi.mock("../state/terminal", () => ({ terminalEnvironment: { open: {}, close: {}, write: {} } }));
 vi.mock("../state/preview", () => ({ previewEnvironment: { close: {} } }));
+vi.mock("../state/device", () => ({ deviceEnvironment: { close: {} } }));
+vi.mock("../bottega/device/deviceCloseConfirm", () => ({
+  readCachedDeviceState: () => fixture.deviceState,
+  confirmDeviceTabClose: () => Promise.resolve(fixture.deviceDecision),
+}));
 vi.mock("../state/threads", () => ({ threadEnvironment: { delete: {} } }));
 vi.mock("../state/shell", () => ({ environmentShell: { stateValueAtom: () => null } }));
 vi.mock("@t3tools/client-runtime/state/runtime", () => ({
@@ -76,6 +99,9 @@ function setup(mode: "single" | "all") {
   fixture.allowed = new Set(["environment-a", "environment-b"]);
   fixture.sessions = new Map();
   fixture.failClose = false;
+  fixture.deviceState = null;
+  fixture.deviceDecision = "keep";
+  fixture.closedDevices = [];
   useRightPanelStore.setState({ byThreadKey: {} });
   useTerminalUiStateStore.setState({ terminalUiStateByThreadKey: {} });
   const original: ScopedThreadRef = {
@@ -228,3 +254,73 @@ it("reopens the active browser first after closing every browser tab", async () 
       .entries.map((entry) => (entry.kind === "browser" ? entry.snapshot.tabId : null)),
   ).toEqual(["tab-a", "tab-b"]);
 });
+
+it.each([
+  { decision: "cancel", expectSurfaceRemaining: true, expectShutdown: false },
+  { decision: "keep", expectSurfaceRemaining: false, expectShutdown: false },
+  { decision: "stop", expectSurfaceRemaining: false, expectShutdown: true },
+] as const)(
+  "applies device tab close decision=$decision when closing a running simulator tab",
+  async ({ decision, expectSurfaceRemaining, expectShutdown }) => {
+    fixture.allowed = new Set(["environment-a"]);
+    fixture.closedDevices = [];
+    fixture.deviceDecision = decision;
+    const ref: ScopedThreadRef = {
+      environmentId: EnvironmentId.make("environment-a"),
+      threadId: ThreadId.make("thread-device"),
+    };
+    fixture.deviceState = {
+      hosts: [{ id: "local", label: "This machine", kind: "local" }],
+      hostStatus: "ready",
+      hostStatuses: { local: { status: "ready" } },
+      devices: [
+        {
+          hostId: "local",
+          id: "sim-1",
+          name: "iPhone 17 Pro",
+          platform: "ios",
+          version: "iOS 26.5",
+          booted: true,
+          physical: false,
+        },
+      ],
+      sessions: [{ hostId: "local", deviceId: "sim-1", platform: "ios", threadId: ref.threadId }],
+      onboardingCompleted: true,
+      agentAccessEnabled: true,
+      hubBasePath: "/api/device-hub",
+      revision: 1,
+    };
+    useRightPanelStore.setState({ byThreadKey: {} });
+    useRightPanelStore.getState().openDevice(ref, {
+      hostId: "local",
+      deviceId: "sim-1",
+      platform: "ios",
+      name: "iPhone 17 Pro",
+    });
+    const surface = selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, ref)
+      .surfaces[0]!;
+    function Harness() {
+      const { closeSurface } = useRightPanelSurfaceClose({
+        threadRef: ref,
+        terminalLabelsById: new Map(),
+      });
+      return <button onClick={() => closeSurface(surface)}>Close device tab</button>;
+    }
+    try {
+      await using screen = await render(<Harness />);
+      await screen.getByRole("button").click();
+      await vi.waitFor(() => {
+        const remaining = selectThreadRightPanelState(
+          useRightPanelStore.getState().byThreadKey,
+          ref,
+        ).surfaces;
+        expect(remaining.length === 1).toBe(expectSurfaceRemaining);
+      });
+      expect(fixture.closedDevices).toEqual(
+        expectShutdown ? [{ hostId: "local", deviceId: "sim-1", shutdown: true }] : [],
+      );
+    } finally {
+      fixture.deviceState = null;
+    }
+  },
+);

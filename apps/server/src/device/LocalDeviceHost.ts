@@ -40,6 +40,8 @@ import * as ProcessRunner from "../processRunner.ts";
 import { releaseAgentDeviceSession } from "./AgentDeviceTarget.ts";
 import * as DeviceHost from "./DeviceHost.ts";
 import { makeDeviceHubOperations } from "./DeviceHubOperations.ts";
+// bottega: Enrich local simulators with disk sizes and single-simulator deletion.
+import { withLocalDeviceManagement } from "../bottega/device/localDeviceManagement.ts";
 import { deviceHubNodeArgs } from "./deviceHubNodeArgs.ts";
 import {
   agentDeviceStateDir,
@@ -933,16 +935,26 @@ export const make = Effect.fn("LocalDeviceHost.make")(function* () {
       origin: running.hub.origin,
       token: running.hub.token,
     } satisfies DeviceHost.DeviceHubEndpoint,
-    devices: makeDeviceHubOperations({
-      hostId,
-      origin: running.hub.origin,
-      token: running.hub.token,
-      http: httpClient,
-      run,
-      platformAvailable: (platform) =>
-        platformAvailability(platform).pipe(Effect.map((availability) => availability.available)),
-      avdsAvailable: currentSdk.pipe(Effect.map((sdk) => sdk.emulator)),
-    }),
+    // bottega: Enrich local simulators with disk sizes and single-simulator deletion.
+    devices: withLocalDeviceManagement(
+      makeDeviceHubOperations({
+        hostId,
+        origin: running.hub.origin,
+        token: running.hub.token,
+        http: httpClient,
+        run,
+        platformAvailable: (platform) =>
+          platformAvailability(platform).pipe(Effect.map((availability) => availability.available)),
+        avdsAvailable: currentSdk.pipe(Effect.map((sdk) => sdk.emulator)),
+      }),
+      {
+        run,
+        fs,
+        path,
+        getEnvironment: currentHostEnvironment,
+        hostPlatform,
+      },
+    ),
     nodePath: running.hub.nodePath,
     run,
     helpers: running.helpers,

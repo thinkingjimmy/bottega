@@ -133,6 +133,8 @@ export function DeviceSetupDialogHost(props: {
               useRightPanelStore.getState().open(threadRef, "device");
               closeThreadOverlay(deviceSetupDialogAtom);
             }}
+            // bottega: Close the dialog when setup hands off to a new agent draft thread.
+            onDismiss={() => closeThreadOverlay(deviceSetupDialogAtom)}
           />
         ) : null}
       </WizardPopup>

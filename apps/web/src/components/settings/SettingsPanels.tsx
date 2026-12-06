@@ -554,6 +554,13 @@ export function useSettingsRestore(onRestored?: () => void) {
     DEFAULT_UNIFIED_SETTINGS.sidebarSettleConfettiEnabled
       ? [gt`Confetti on settle`]
       : []),
+    // bottega: Include device workspace preferences in changed-settings summary.
+    ...(settings.deviceTabCloseAction !== DEFAULT_UNIFIED_SETTINGS.deviceTabCloseAction
+      ? [gt`When closing a device tab`]
+      : []),
+    ...(settings.deviceFlatFrame !== DEFAULT_UNIFIED_SETTINGS.deviceFlatFrame
+      ? [gt`Show frame in flat view`]
+      : []),
     ...(settings.sidebarAutoSettleAfterDays !== DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleAfterDays
       ? [gt`Auto-settle inactive threads`]
       : []),
@@ -752,6 +759,9 @@ export function useSettingsRestore(onRestored?: () => void) {
       sidebarProjectSortOrder: DEFAULT_UNIFIED_SETTINGS.sidebarProjectSortOrder,
       sidebarWorkingShelfEnabled: DEFAULT_UNIFIED_SETTINGS.sidebarWorkingShelfEnabled,
       sidebarSettleConfettiEnabled: DEFAULT_UNIFIED_SETTINGS.sidebarSettleConfettiEnabled,
+      // bottega: Reset device workspace preferences to their defaults.
+      deviceTabCloseAction: DEFAULT_UNIFIED_SETTINGS.deviceTabCloseAction,
+      deviceFlatFrame: DEFAULT_UNIFIED_SETTINGS.deviceFlatFrame,
       sidebarAutoSettleAfterDays: DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleAfterDays,
       sidebarAutoSettleKeepPullRequests: DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleKeepPullRequests,
       sidebarAutoSettleOnMerge: DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleOnMerge,
