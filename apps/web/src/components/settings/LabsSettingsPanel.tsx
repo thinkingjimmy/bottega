@@ -52,7 +52,8 @@ export function LabsSettingsPanel() {
           </>
         ) : null}
         <PromptSuggestionsRow />
-        <McpGatewayRow />
+        {/* bottega: MCP gateway stays hidden until Bottega decides on the feature. */}
+        {!isHidden("mcp-gateway") ? <McpGatewayRow /> : null}
         <SimlockHostsRow />
         {!isHidden("worktrees") ? <FastWorktreeCheckoutRow /> : null}
         {/* bottega: The mode has no entry until the reports have a Bottega collector. */}

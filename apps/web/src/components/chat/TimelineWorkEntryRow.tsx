@@ -1,3 +1,5 @@
+// bottega: Apply the product feature policy at this entry point.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 /**
  * [INPUT]: Timeline work entries, activity context, notice rows, tool details, and saved resources.
  * [OUTPUT]: Work entry rows, reasoning and question disclosures, linked thread labels, and resource cards.
@@ -418,8 +420,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   };
   const wrapLabel = expanded && labelOnly;
   const notice = workEntry.structuredPayload;
+  // bottega: Keep the MCP sign-in card behind the mcp-gateway feature gate.
   // The sign-in that finishes a server an agent added for the user; other notices stay rows.
   if (
+    !isHidden("mcp-gateway") &&
     notice?.type === "system_notice" &&
     notice.mcpSignIn?.requested === true &&
     notice.providerThreadId !== null

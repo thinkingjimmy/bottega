@@ -1,3 +1,4 @@
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { describe, expect, it, vi } from "vite-plus/test";
 import {
   EnvironmentId,
@@ -162,7 +163,8 @@ describe("searchSettings", () => {
         }),
       ).map((item) => item.to);
       expect(navPaths.includes("/settings/tools")).toBe(enabled);
-      expect(searchPaths.includes("/settings/tools")).toBe(enabled);
+      // bottega: Settings → Tools stays hidden from search while mcp-gateway is hidden.
+      expect(searchPaths.includes("/settings/tools")).toBe(enabled && !isHidden("mcp-gateway"));
     }
   });
 

@@ -13,6 +13,7 @@ const SETTINGS_FEATURES: Readonly<Record<string, string>> = {
   "/settings/diffs": "diff",
   "/settings/worktrees": "worktrees",
   "/settings/scheduled-tasks": "scheduled-tasks",
+  "/settings/tools": "mcp-gateway",
   [developerAppSettingsPaths["pull-requests"]]: "pull-requests",
   [developerAppSettingsPaths.issues]: "issues",
 };
@@ -34,6 +35,8 @@ const SETTINGS_ITEMS: Readonly<Record<string, string>> = {
   "storage-delete-now": "manual-storage-cleanup",
   "workflows-beta": "workflows",
   "workflow-skipped-runs": "workflows",
+  "mcp-gateway-beta": "mcp-gateway",
+  "mcp-servers": "mcp-gateway",
 };
 
 const PANEL_FEATURES: Readonly<Record<string, string>> = {
