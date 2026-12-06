@@ -147,7 +147,7 @@ export function ContextBreakdownList({
               />
               <span className="min-w-0 text-muted-foreground">{contextCategoryLabel(row, m)}</span>
             </span>
-            <span className="text-end text-muted-foreground">{tokens(row.tokens)}</span>
+            <span className="text-end text-muted-foreground">{tokens(row.tokens, locale)}</span>
             <span className="text-end">
               {row.kind === "deferred"
                 ? "–"
