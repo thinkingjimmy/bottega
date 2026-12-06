@@ -2,6 +2,16 @@
 
 Ce fichier consigne les jalons du produit, pas les itérations internes d’implémentation.
 
+## 2026-12-06 — v0.1.4
+
+- Sur ordinateur, activez « Top tab bar » dans Réglages → Labs pour placer les conversations au-dessus de l’espace de travail et donner plus de place à l’aperçu.
+  ![Onglets de conversation au-dessus de l’espace de travail, avec « Settings sidebar polish » sélectionné.](/changelog/v0.1.4/top-tab-bar.png)
+- Connectez-vous au même compte Bottega sur votre téléphone et votre ordinateur pour que les deux appareils se connectent automatiquement.
+- Sur votre téléphone, ouvrez Apparence pour grouper les conversations par projet ou afficher la boîte de réception en premier.
+- Sur iPhone, ouvrez le sélecteur de modèles pour choisir un favori, rechercher un modèle dans le catalogue ou voir quelle part du contexte la conversation a utilisée.
+- Ouvrez les simulateurs iOS et Android côte à côte pour comparer votre application sur les deux plateformes.
+- Si vous quittez une pull request puis y revenez, vous retrouvez votre commentaire en cours de rédaction.
+
 ## 2026-12-05 — v0.1.3
 
 - Dans une conversation, survolez un niveau d’autorisation pour voir ce que l’agent peut faire avant de le sélectionner.
