@@ -473,7 +473,7 @@ export function AppSidebarLayout({
   const topTabBarEnabled = useClientSettings((settings) => settings.topTabBarEnabled);
   const isMobileViewport = useMediaQuery("(max-width: 767px)");
   const topTabsActive = showSidebar && topTabBarEnabled && !isMobileViewport;
-  const settingsOpen = isSettingsPage(pathname);
+  const settingsOpen = isSettingsPage(renderedPathname);
   const sidebarMinimumWidth = resolveThreadSidebarMinimumWidth(brandWidth, interfaceFontSize);
   const sidebarMaximumWidth = resolveThreadSidebarMaximumWidth(viewportWidth, sidebarMinimumWidth);
   const resetSidebarWidth = () => {
