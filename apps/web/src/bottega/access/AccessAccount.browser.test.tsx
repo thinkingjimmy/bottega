@@ -24,7 +24,11 @@ vi.mock("@clerk/react", () => ({
   useUser: () => ({ user: null }),
 }));
 vi.mock("@clerk/react/legacy", () => ({
-  useSignIn: () => ({ signIn: { authenticateWithRedirect: account.redirect } }),
+  useSignIn: () => ({
+    signIn: { authenticateWithRedirect: account.redirect },
+    setActive: vi.fn(),
+  }),
+  useSignUp: () => ({ signUp: {} }),
 }));
 vi.mock("~/env", () => ({ isElectron: true }));
 vi.mock("~/cloud/publicConfig", () => ({ hasCloudPublicConfig: () => true }));

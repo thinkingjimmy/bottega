@@ -20,6 +20,8 @@ import {
   type ThreadPreviewState,
 } from "../../previewStateStore";
 import { useRightPanelStore } from "../../rightPanelStore";
+// bottega: Verify side-by-side companion devices do not spawn duplicate tabs or mini-players.
+import { useDeviceWorkspaceStore } from "../../bottega/device/deviceWorkspaceStore";
 import {
   applyDeviceSnapshot,
   dockFloatingPreviewInPanel,
@@ -130,6 +132,23 @@ describe("applyDeviceSnapshot", () => {
       .byThreadKey[threadKey]?.surfaces.filter((surface) => surface.kind === "device");
     expect(devices).toHaveLength(1);
     expect(miniPlayerSource()).toBeUndefined();
+  });
+
+  it("does not open a duplicate tab or floating mini-player for a side-by-side companion device", () => {
+    setup();
+    useDeviceWorkspaceStore.setState({ companionsBySurfaceKey: {} });
+    useDeviceWorkspaceStore.getState().addCompanion(ref, "device:local:primary", {
+      hostId: session.hostId,
+      deviceId: session.deviceId,
+    });
+    try {
+      applyDeviceSnapshot(ref.environmentId, deviceState({}), floating);
+      applyDeviceSnapshot(ref.environmentId, deviceState({ sessions: [session] }), floating);
+      expect(miniPlayerSource()).toBeUndefined();
+      expect(useRightPanelStore.getState().byThreadKey[threadKey]).toBeUndefined();
+    } finally {
+      useDeviceWorkspaceStore.setState({ companionsBySurfaceKey: {} });
+    }
   });
 
   it("closes a floating device when its session ends, even before a baseline", () => {

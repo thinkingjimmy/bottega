@@ -289,6 +289,8 @@ export function useThreadListActions(): {
   ) =>
     showThreadUndoNotice({
       action,
+      // bottega: Include the thread title for the top push undo banner.
+      threadTitle: thread.title,
       claim,
       undo: async () => {
         try {

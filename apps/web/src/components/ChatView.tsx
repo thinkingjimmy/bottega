@@ -362,6 +362,8 @@ import {
   openBranchRestoreConfirm,
   PullRequestThreadDialogHost,
 } from "./chat/ChatOverlayHosts";
+// bottega: Mount close-tab shutdown confirmation host beside the device setup dialog.
+import { BottegaDeviceCloseDialogHost } from "~/bottega/device/BottegaDeviceCloseDialog";
 import type { AssistantCitationRequest } from "./chat/AssistantCitationSource";
 import { useCitedHistory } from "./chat/citationProcedure";
 import type { MessagesTimelineHistoryControls } from "./chat/MessagesTimeline";
@@ -4033,11 +4035,15 @@ export default function ChatView(props: ChatViewProps) {
       className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background"
     >
       {embedded ? null : (
-        <DeviceSetupDialogHost
-          threadKey={activeThreadKey}
-          threadRef={activeThreadRef}
-          state={deviceState}
-        />
+        <>
+          <DeviceSetupDialogHost
+            threadKey={activeThreadKey}
+            threadRef={activeThreadRef}
+            state={deviceState}
+          />
+          {/* bottega: Confirm stopping running simulators when closing a device tab. */}
+          <BottegaDeviceCloseDialogHost threadKey={activeThreadKey} />
+        </>
       )}
       {rightPanelControlsAtRoot && !embedded && showPanelLayoutControls
         ? panelLayoutControls

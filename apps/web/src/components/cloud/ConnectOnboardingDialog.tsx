@@ -1,3 +1,4 @@
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useAuth, useUser } from "@clerk/react";
 import { useAtomValue } from "@effect/atom-react";
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
@@ -48,7 +49,8 @@ import {
 import type { ConnectSetupStep } from "~/bottega/connect/ConnectSetupDialog.logic";
 
 export function ConnectOnboardingDialog() {
-  if (!hasCloudPublicConfig()) return null;
+  // bottega: Account-only Connect joins and connects automatically without a modal wizard.
+  if (!hasCloudPublicConfig() || isHidden("environments-page")) return null;
 
   return <ConfiguredConnectOnboardingDialog />;
 }

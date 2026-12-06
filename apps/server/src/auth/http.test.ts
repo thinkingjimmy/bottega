@@ -5,6 +5,7 @@ import {
   AuthEnvironmentBootstrapTokenType,
   AuthAccessTokenType,
   EnvironmentHttpApi,
+  EnvironmentId,
 } from "@t3tools/contracts";
 import { expect, it } from "@effect/vitest";
 import * as Context from "effect/Context";
@@ -21,6 +22,7 @@ import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpRouter from "effect/http/HttpRouter";
 
 import * as ServerConfig from "../config.ts";
+import * as ServerSettings from "../serverSettings.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as EnvironmentAuth from "./EnvironmentAuth.ts";
@@ -55,6 +57,7 @@ const layerEnvironmentAuth = EnvironmentAuth.layer.pipe(
 const layerRoutes = HttpApiBuilder.layer(AuthTestApi).pipe(
   Layer.provide(AuthHttp.layer),
   Layer.provide(AuthHttp.layerAuthenticatedAuth),
+  Layer.provide(ServerSettings.ServerSettingsService.layerTest()),
   Layer.provideMerge(layerEnvironmentAuth),
   Layer.provide(layerConfig),
   Layer.provideMerge(
@@ -260,6 +263,163 @@ it.live("checks token-endpoint DPoP proofs without writing replay state", () =>
           expect(badProof.status).toBe(401);
           expect(badProof.headers.get("www-authenticate")).toBe("DPoP");
           expect(written).toEqual([]);
+        }),
+      (environment) => Effect.promise(() => environment.dispose()),
+    );
+  }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+);
+
+// bottega: Remembered disconnects recorded by environmentId before a peer's first inbound connect must block token exchange.
+it.live("rejects Connect token exchange when client_environment_id is in blockedConnectPeers", () =>
+  Effect.gen(function* () {
+    const random = yield* SecureRandom.SecureRandom;
+    const unusedSecretStore = ServerSecretStore.ServerSecretStore.of({
+      get: () => Effect.succeedNone,
+      set: () => Effect.void,
+      create: () => Effect.void,
+      getOrCreateRandom: () => Effect.die("Not used by these routes."),
+      remove: () => Effect.void,
+    });
+    const requestContext = Context.make(SecureRandom.SecureRandom, random).pipe(
+      Context.add(ServerSecretStore.ServerSecretStore, unusedSecretStore),
+    );
+    const blockedEnvId = EnvironmentId.make("env-blocked-peer");
+    const allowedEnvId = EnvironmentId.make("env-allowed-peer");
+    let capturedAuth: EnvironmentAuth.EnvironmentAuth["Service"] | null = null;
+    const blockedSettingsLayer = ServerSettings.ServerSettingsService.layerTest({
+      blockedConnectPeers: [blockedEnvId],
+    });
+    const routesWithBlockedPeer = Layer.mergeAll(
+      Layer.effectDiscard(
+        EnvironmentAuth.EnvironmentAuth.pipe(
+          Effect.tap((auth) =>
+            Effect.sync(() => {
+              capturedAuth = auth;
+            }),
+          ),
+        ),
+      ),
+      HttpApiBuilder.layer(AuthTestApi).pipe(
+        Layer.provide(AuthHttp.layer),
+        Layer.provide(AuthHttp.layerAuthenticatedAuth),
+      ),
+    ).pipe(
+      Layer.provide(blockedSettingsLayer),
+      Layer.provideMerge(layerEnvironmentAuth),
+      Layer.provide(layerConfig),
+      Layer.provideMerge(
+        HttpPlatform.layer.pipe(
+          Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+          Layer.provideMerge(Etag.layerWeak),
+        ),
+      ),
+      Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+    );
+    const url = "http://127.0.0.1/oauth/token";
+    const blockedKey = makeDpopKey();
+    const approvalKey = makeDpopKey();
+    const allowedKey = makeDpopKey();
+    const iat = Math.floor((yield* DateTime.now).epochMilliseconds / 1_000);
+    const postToken = (subjectToken: string, proof: string, clientEnvironmentId: EnvironmentId) =>
+      new Request(url, {
+        method: "POST",
+        headers: { host: "127.0.0.1", dpop: proof },
+        body: new URLSearchParams({
+          grant_type: AuthTokenExchangeGrantType,
+          subject_token: subjectToken,
+          subject_token_type: AuthEnvironmentBootstrapTokenType,
+          requested_token_type: AuthAccessTokenType,
+          client_environment_id: clientEnvironmentId,
+        }),
+      });
+    return yield* Effect.acquireUseRelease(
+      Effect.sync(() => HttpRouter.toWebHandler(routesWithBlockedPeer, { disableLogger: true })),
+      (environment) =>
+        Effect.gen(function* () {
+          // Warm up the web handler runtime so capturedAuth is initialized.
+          yield* Effect.promise(() =>
+            environment.handler(
+              postToken(
+                "warmup-invalid",
+                blockedKey.sign({ method: "POST", url, token: "", iat }),
+                blockedEnvId,
+              ),
+              requestContext,
+            ),
+          );
+          const auth = capturedAuth!;
+          const connectCred = yield* auth.issueConnectCredential({
+            proofKeyThumbprint: blockedKey.thumbprint,
+            requireApproval: false,
+          });
+          const rejected = yield* Effect.promise(() =>
+            environment.handler(
+              postToken(
+                connectCred.credential,
+                blockedKey.sign({ method: "POST", url, token: "", iat }),
+                blockedEnvId,
+              ),
+              requestContext,
+            ),
+          );
+          expect(rejected.status).toBe(401);
+          expect(yield* auth.listConnectDevices()).toEqual([]);
+
+          const pendingCred = yield* auth.issueConnectCredential({
+            proofKeyThumbprint: approvalKey.thumbprint,
+            requireApproval: true,
+          });
+          const rejectedPending = yield* Effect.promise(() =>
+            environment.handler(
+              postToken(
+                pendingCred.credential,
+                approvalKey.sign({ method: "POST", url, token: "", iat }),
+                blockedEnvId,
+              ),
+              requestContext,
+            ),
+          );
+          expect(rejectedPending.status).toBe(401);
+          expect(
+            (yield* auth.listPairingLinks()).some(
+              (link) => link.connectDeviceRequest !== undefined,
+            ),
+          ).toBe(false);
+
+          const allowedCred = yield* auth.issueConnectCredential({
+            proofKeyThumbprint: allowedKey.thumbprint,
+            requireApproval: false,
+          });
+          const accepted = yield* Effect.promise(() =>
+            environment.handler(
+              postToken(
+                allowedCred.credential,
+                allowedKey.sign({ method: "POST", url, token: "", iat }),
+                allowedEnvId,
+              ),
+              requestContext,
+            ),
+          );
+          expect(accepted.status).toBe(200);
+          expect((yield* auth.listConnectDevices()).map((d) => d.proofKeyThumbprint)).toEqual([
+            allowedKey.thumbprint,
+          ]);
+
+          // Manual pairing links are not blocked by Connect peer disconnect entries.
+          const pairingCred = yield* auth.issuePairingCredential({
+            scopes: ["orchestration:read"],
+          });
+          const paired = yield* Effect.promise(() =>
+            environment.handler(
+              postToken(
+                pairingCred.credential,
+                blockedKey.sign({ method: "POST", url, token: "", iat }),
+                blockedEnvId,
+              ),
+              requestContext,
+            ),
+          );
+          expect(paired.status).toBe(200);
         }),
       (environment) => Effect.promise(() => environment.dispose()),
     );

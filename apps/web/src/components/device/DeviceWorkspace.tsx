@@ -1,13 +1,21 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m } from "~/i18n/messages";
 import * as Schema from "effect/Schema";
-import type { DeviceHostSummary, DeviceSummary, EnvironmentId } from "@t3tools/contracts";
+import type {
+  DeviceHostSummary,
+  DeviceServiceState,
+  DeviceSummary,
+  EnvironmentId,
+  ScopedThreadRef,
+} from "@t3tools/contracts";
 import { useGT } from "gt-react";
 import { useRef, useState } from "react";
 import {
   captureDeviceScreenshot,
   DeviceScreenshotError,
 } from "@t3tools/client-runtime/device/screenshot";
+// bottega: Delegate redesigned device workspace to Bottega module.
+import { BottegaDeviceWorkspace } from "~/bottega/device/BottegaDeviceWorkspace";
 import { refreshDeviceHubAccess, useDeviceHubAccess } from "~/state/device";
 import { DeviceControlsRail } from "./DeviceControlsRail";
 import { DeviceStreamView } from "./DeviceStreamView";
@@ -18,7 +26,7 @@ const isDeviceScreenshotError = Schema.is(DeviceScreenshotError);
 
 const DOWNLOAD_URL_LIFETIME_MS = 60_000;
 
-export function DeviceWorkspace(props: {
+interface DeviceWorkspaceProps {
   environmentId: EnvironmentId;
   device: DeviceSummary;
   hostLabel: string;
@@ -28,7 +36,39 @@ export function DeviceWorkspace(props: {
   onFloat: () => void;
   onClose: () => void;
   onPowerOff: () => void;
-}) {
+  // bottega: Optional workspace props enabling Bottega's multi-device and floating-tools UI.
+  threadRef?: ScopedThreadRef;
+  surfaceId?: string;
+  state?: DeviceServiceState;
+  diagnosticsByHostId?: ReadonlyMap<string, string>;
+  onFloatDevice?: (device: DeviceSummary) => void;
+}
+
+export function DeviceWorkspace(props: DeviceWorkspaceProps) {
+  // bottega: Delegate to BottegaDeviceWorkspace when thread/state context is provided.
+  if (props.threadRef && props.surfaceId && props.state) {
+    return (
+      <BottegaDeviceWorkspace
+        threadRef={props.threadRef}
+        surfaceId={props.surfaceId}
+        state={props.state}
+        primaryDevice={props.device}
+        diagnosticsByHostId={
+          props.diagnosticsByHostId ??
+          (props.hostDiagnostics
+            ? new Map([[props.device.hostId, props.hostDiagnostics]])
+            : new Map())
+        }
+        visible={props.visible}
+        onFloatDevice={props.onFloatDevice ?? (() => props.onFloat())}
+        onPowerOffPrimary={props.onPowerOff}
+      />
+    );
+  }
+  return <LegacyDeviceWorkspace {...props} />;
+}
+
+function LegacyDeviceWorkspace(props: DeviceWorkspaceProps) {
   const gt = useGT();
   const [toolsOpen, setToolsOpen] = useState(false);
   const [axOverlay, setAxOverlay] = useState(false);

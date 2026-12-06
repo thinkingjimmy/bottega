@@ -341,6 +341,8 @@ export class ManagedRelayDpopSigner extends Context.Service<
     readonly createProof: (
       input: ManagedRelayDpopProofInput,
     ) => Effect.Effect<string, ManagedRelayDpopProofCreationError>;
+    // bottega: Rotate the DPoP key on account sign-out so a previously revoked device gets a fresh key upon signing in again.
+    readonly resetKey?: Effect.Effect<void>;
   }
 >()("@t3tools/client-runtime/relay/managedRelay/ManagedRelayDpopSigner") {}
 

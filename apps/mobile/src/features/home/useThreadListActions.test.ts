@@ -460,6 +460,7 @@ describe("thread action undo", () => {
       expect(await first).toBe(true);
       expect(state.requests.map(({ action }) => action)).toEqual([action]);
       expect(readThreadUndoNotice()?.action).toBe(notice);
+      expect(readThreadUndoNotice()?.threadTitle).toBe(thread.title);
       await readThreadUndoNotice()!.undo();
       expect(state.requests.map(({ action }) => action)).toEqual([action, inverse]);
     },

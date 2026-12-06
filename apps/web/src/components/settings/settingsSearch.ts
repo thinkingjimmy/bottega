@@ -134,7 +134,8 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/scheduled-tasks": msg("Scheduled tasks"),
   "/settings/worktrees": msg("Worktrees"),
   "/settings/connections": msg("Environments"),
-  "/settings/access": msg("Sharing & access"),
+  // bottega: Single Connect page replaces Sharing & access and Environments.
+  "/settings/access": msg("Connect"),
   "/settings/secrets": msg("Secrets"),
   "/settings/maintenance": msg("Maintenance"),
   "/settings/labs": msg("Labs"),
@@ -148,7 +149,8 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
 /** Sidebar labels; an entry of its own lets a translator shorten one below its page title. */
 export const SETTINGS_NAV_LABELS: Readonly<Record<SettingsPath, string | Msg>> = {
   ...SETTINGS_SECTION_LABELS,
-  "/settings/access": msg({ context: "settings navigation item" })`Sharing & access`,
+  // bottega: Connect replaces Sharing & access in navigation and search labels.
+  "/settings/access": msg({ context: "settings navigation item" })`Connect`,
 };
 
 type SettingsNavGroup = {
@@ -198,15 +200,29 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
   },
 ];
 
-const SETTINGS_NAV_GROUPS_WITHOUT_SECRETS = ALL_SETTINGS_NAV_GROUPS.map((group) => ({
-  ...group,
-  paths: group.paths.filter((path) => path !== "/settings/secrets"),
-}));
+// bottega: When environments-page is unified into the top sidebar Account Card, omit /settings/connections and /settings/access from the lower nav groups (and drop any group left empty).
+function filterNavGroups(groups: ReadonlyArray<SettingsNavGroup>): ReadonlyArray<SettingsNavGroup> {
+  if (!isHidden("environments-page")) return groups;
+  return groups.flatMap((group) => {
+    const paths = group.paths.filter(
+      (path) => path !== "/settings/connections" && path !== "/settings/access",
+    );
+    return paths.length > 0 ? [{ ...group, paths }] : [];
+  });
+}
+
+const VISIBLE_NAV_GROUPS_WITH_SECRETS = filterNavGroups(ALL_SETTINGS_NAV_GROUPS);
+const SETTINGS_NAV_GROUPS_WITHOUT_SECRETS = filterNavGroups(
+  ALL_SETTINGS_NAV_GROUPS.map((group) => ({
+    ...group,
+    paths: group.paths.filter((path) => path !== "/settings/secrets"),
+  })),
+);
 
 /** Sidebar groups; Secrets shows only when some environment's server enables secret providers. */
 export function settingsNavGroups(hasSecretProvidersEnvironment: boolean) {
   return hasSecretProvidersEnvironment
-    ? ALL_SETTINGS_NAV_GROUPS
+    ? VISIBLE_NAV_GROUPS_WITH_SECRETS
     : SETTINGS_NAV_GROUPS_WITHOUT_SECRETS;
 }
 
@@ -1248,6 +1264,21 @@ export const SETTINGS_SEARCH_ITEMS = [
     targetId: "devices",
     searchTerms: [msg("device hub simulator emulator ios android install start version")],
   },
+  // bottega: Search entries for device close shutdown and flat-view frame preferences.
+  {
+    id: "device-tab-close-action",
+    title: msg("When closing a device tab"),
+    to: "/settings/devices",
+    targetId: "devices",
+    searchTerms: [msg("device close tab stop shutdown simulator memory prompt")],
+  },
+  {
+    id: "device-flat-frame",
+    title: msg("Show frame in flat view"),
+    to: "/settings/devices",
+    targetId: "devices",
+    searchTerms: [msg("device flat border frame bezel 2d 3d simulator")],
+  },
   {
     id: "device-platform-support",
     title: msg("Local simulators"),
@@ -1470,9 +1501,10 @@ export const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "local-environment",
-    title: msg("Local environment"),
-    to: "/settings/connections",
-    searchTerms: [msg("turn off on disable enable local server agents remote only restart")],
+    // bottega: Plain-language Connect setting living inside the This computer card.
+    title: msg("Only control other computers"),
+    to: "/settings/access",
+    searchTerms: [msg("turn off on disable enable agents remote only restart")],
     desktopOnly: true,
   },
   {
@@ -1494,14 +1526,10 @@ export const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "wsl-backend",
-    title: msg("WSL backend"),
-    // bottega: WSL is managed alongside the local machine.
-    to: "/settings/connections",
-    searchTerms: [
-      msg(
-        "windows subsystem linux distro second server projects stop windows backend restart wsl only",
-      ),
-    ],
+    // bottega: WSL lives inside the This computer card on Connect.
+    title: msg("Also use Linux (WSL)"),
+    to: "/settings/access",
+    searchTerms: [msg("windows subsystem linux distro second projects stop windows restart wsl")],
     desktopOnly: true,
     windowsOnly: true,
     localBackendManagementOnly: true,
@@ -1509,15 +1537,11 @@ export const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "t3-connect",
-    // bottega: Match the Sharing & access headings.
+    // bottega: Match the Connect account card.
     title: msg("Bottega account"),
     to: "/settings/access",
     targetId: "connect-account",
-    searchTerms: [
-      msg("Account"),
-      msg("Sign in"),
-      msg("managed tunnel cloud other devices remote tunnels limit t3 chat"),
-    ],
+    searchTerms: [msg("Account"), msg("Sign in"), msg("connect devices phone computer sign out")],
     cloudOnly: true,
   },
   {
@@ -1526,66 +1550,63 @@ export const SETTINGS_SEARCH_ITEMS = [
     title: msg("MCP URL"),
     to: "/settings/access",
     targetId: "connections-environment",
-    searchTerms: [msg("outside agents chatgpt claude codex hosted bot oauth server address copy")],
+    searchTerms: [msg("outside agents chatgpt claude codex hosted bot oauth address copy")],
   },
   {
     id: "connect-device-approval",
-    title: msg({ context: "sharing setting" })`Approve new devices`,
+    // bottega: Plain-language Connect setting under More settings.
+    title: msg("Ask me before a new device connects"),
     to: "/settings/access",
-    searchTerms: [
-      msg("bottega connect devices approve deny trust revoke pairing code security account"),
-    ],
+    searchTerms: [msg("devices approve deny trust security account")],
     cloudOnly: true,
   },
   {
     id: "hold-webhooks-while-offline",
     localEnvironmentOnly: true,
-    title: msg({ context: "sharing setting" })`Hold webhooks while offline`,
+    // bottega: Plain-language Connect setting under More settings.
+    title: msg("Hold incoming messages while this computer is off"),
     to: "/settings/access",
-    searchTerms: [msg("webhook automations offline queue mailbox bottega connect")],
+    searchTerms: [msg("automations offline queue mailbox messages")],
     cloudOnly: true,
     managedTunnelOnly: true,
   },
   {
     id: "publish-agent-activity",
     localEnvironmentOnly: true,
-    // bottega: Target the Sharing & access controls under Advanced.
-    title: msg("Send agent activity to your phone"),
+    // bottega: Plain-language Connect setting under More settings.
+    title: msg("Notify my phone when an agent finishes"),
     to: "/settings/access",
-    searchTerms: [msg("mobile push notifications live activities cloud tunnel")],
+    searchTerms: [msg("mobile push notifications live activities phone")],
     cloudOnly: true,
   },
   {
     id: "preview-tunnel",
-    title: msg("Let other devices open local web servers"),
+    // bottega: Plain-language Connect setting under More settings.
+    title: msg("Open web pages from this computer on my phone"),
     to: "/settings/access",
-    searchTerms: [
-      msg("localhost loopback port forwarding open on this device browser tabs stream security"),
-    ],
+    searchTerms: [msg("localhost preview browser tabs phone pages")],
   },
   {
     id: "connections-environment",
-    title: msg("Connected devices"),
+    // bottega: Match the My devices section on Connect.
+    title: msg("My devices"),
     to: "/settings/access",
-    targetId: "access-devices",
-    searchTerms: [
-      msg(
-        "connections server backend local remote access administrative permissions scope pairing links qr code authorized clients sessions revoke endpoint",
-      ),
-    ],
+    targetId: "connect-devices",
+    searchTerms: [msg("devices computers phone map list add device rename disconnect")],
   },
   // bottega: Search the outbound controls and the existing MCP setup from their new rows.
   {
     id: "access-controlled-computers",
     title: msg("Computers this computer controls"),
     to: "/settings/access",
-    searchTerms: [msg("connect another computer disable remove sharing")],
+    searchTerms: [msg("connect another computer disable remove")],
   },
   {
     id: "access-mcp",
-    title: msg("Use in another app (MCP)"),
+    // bottega: Plain-language Connect setting under More settings.
+    title: msg("Let other AI apps use Bottega"),
     to: "/settings/access",
-    searchTerms: [msg("mcp app claude cursor authorized clients")],
+    searchTerms: [msg("mcp app claude cursor chatgpt")],
   },
   {
     id: "linked-environments",
@@ -1603,11 +1624,12 @@ export const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "load-balancing",
-    title: msg("Load balancing"),
-    to: "/settings/connections",
+    // bottega: Plain-language Connect setting under More settings.
+    title: msg("Send tasks to an idle computer automatically"),
+    to: "/settings/access",
     searchTerms: [
       msg(
-        "automatic machine environment resources cpu memory capacity preference weight shared projects",
+        "automatic machine resources cpu memory capacity preference weight shared projects idle computer",
       ),
     ],
   },
@@ -1680,6 +1702,10 @@ const RENAMED_SETTINGS_PATHS: ReadonlyMap<string, SettingsPath> = new Map([
   ["/settings/beta", "/settings/labs"],
   // bottega: Version control now lives in the Issues App.
   ["/settings/source-control", developerAppSettingsPaths.issues],
+  // bottega: Environments merged into the single Connect page.
+  ...(isHidden("environments-page")
+    ? ([["/settings/connections", "/settings/access"]] as const)
+    : []),
 ]);
 const SPLIT_SETTINGS_PATHS: ReadonlySet<string> = new Set([
   "/settings/general",

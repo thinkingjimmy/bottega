@@ -11,6 +11,8 @@ export const SIDEBAR_ROW_ITEMS = [
   { id: "environment", label: msg("Environment") },
   { id: "branch", label: msg("Branch and worktree") },
   { id: "terminals", label: msg("Running terminals") },
+  // bottega: Show running simulators on the thread row's customizable metadata lane.
+  { id: "devices", label: msg("Running devices") },
   { id: "pullRequest", label: msg("Pull request") },
   { id: "issues", label: msg("Linked issues") },
   // Stored as "agents" from before it was named; it is the provider running the thread.
@@ -83,6 +85,7 @@ const DEFAULT_STORED_LAYOUT: DefaultStoredLayout = {
     "environment:wide",
     "spacer",
     "terminals",
+    "devices",
     "subagents",
     "pullRequest",
     "issues",
@@ -108,7 +111,7 @@ export const MOBILE_DEFAULT_STORED_LAYOUT: DefaultStoredLayout = {
   top: ["projectIcon", "title:wrap", "time"],
   middle: [],
   bottom: ["environment:wide", "spacer", "pullRequest", "agents"],
-  hidden: ["projectName", "branch:wide", "terminals", "subagents", "issues"],
+  hidden: ["projectName", "branch:wide", "terminals", "devices", "subagents", "issues"],
   keep: ["middle", "bottom"],
 };
 

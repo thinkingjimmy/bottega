@@ -194,5 +194,7 @@ export function deriveAuthClientMetadata(input: {
     deviceType: input.presented?.deviceType ?? inferDeviceType(userAgent),
     ...(os ? { os } : {}),
     ...(browser ? { browser } : {}),
+    // bottega: Preserve connecting computer environmentId for Connect device unification.
+    ...(input.presented?.environmentId ? { environmentId: input.presented.environmentId } : {}),
   };
 }

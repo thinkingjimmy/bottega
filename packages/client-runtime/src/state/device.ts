@@ -80,6 +80,13 @@ export function createDeviceEnvironmentAtoms<R, E>(
       scheduler,
       concurrency,
     }),
+    // bottega: Permanently delete a local simulator or emulator.
+    delete: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:device:delete",
+      tag: WS_METHODS.deviceDelete,
+      scheduler,
+      concurrency,
+    }),
     detail: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:device:detail",
       tag: WS_METHODS.deviceDetail,

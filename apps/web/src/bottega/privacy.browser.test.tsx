@@ -88,18 +88,19 @@ it("keeps normal Web client traffic on its own host", async () => {
     await expect.element(page.getByRole("dialog", { name: "Command palette" })).toBeVisible();
     await userEvent.keyboard("{Escape}");
 
-    for (const [to, heading] of [
-      ["/settings/general", "Display"],
-      ["/settings/connections", "Environments"],
-      ["/settings/labs", "Beta"],
-      ["/settings/diffs", "Diffs"],
-      ["/settings/worktrees", "Branches"],
-      ["/settings/scheduled-tasks", "Scheduled tasks"],
-      ["/settings/about", "App"],
+    for (const [to, heading, level] of [
+      ["/settings/general", "Display", 2],
+      // bottega: /settings/connections redirects to unified Connect (/settings/access).
+      ["/settings/connections", "Use this computer from anywhere", 1],
+      ["/settings/labs", "Beta", 2],
+      ["/settings/diffs", "Diffs", 2],
+      ["/settings/worktrees", "Branches", 2],
+      ["/settings/scheduled-tasks", "Scheduled tasks", 2],
+      ["/settings/about", "App", 2],
     ] as const) {
       await router.navigate({ to });
       await expect
-        .element(app.getByRole("heading", { name: heading, exact: true, level: 2 }))
+        .element(app.getByRole("heading", { name: heading, exact: true, level }))
         .toBeVisible();
     }
 

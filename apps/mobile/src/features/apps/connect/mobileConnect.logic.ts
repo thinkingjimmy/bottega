@@ -1,0 +1,120 @@
+/**
+ * [INPUT]: Mobile saved connections, relay-discovered account computers, and remembered disconnects.
+ * [OUTPUT]: Deduplicated mobile computer list for the Connect tree, hero card summary, and device role labels.
+ * [POS]: Pure domain model for mobile Connect screens.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import type { Discovery } from "@t3tools/client-runtime/relay";
+import {
+  type EnvironmentId,
+  type EnvironmentMachineKind,
+  resolveEnvironmentDisplayName,
+  resolveEnvironmentMachineKind,
+} from "@t3tools/contracts";
+import * as Option from "effect/Option";
+
+import type { EnvironmentPresentation } from "../../../state/environments";
+
+export type MobileComputerStatus = "online" | "offline" | "disconnected";
+
+export interface MobileConnectComputer {
+  readonly environmentId: EnvironmentId;
+  readonly name: string;
+  readonly icon: EnvironmentMachineKind;
+  readonly os: string | null;
+  readonly version: string | null;
+  readonly status: MobileComputerStatus;
+  readonly online: boolean;
+  readonly enabled: boolean;
+  readonly relayManaged: boolean;
+  readonly environment: EnvironmentPresentation | null;
+  readonly discovered: Discovery.RelayDiscoveredEnvironment | null;
+}
+
+function formatOsLabel(os: string | undefined | null): string | null {
+  if (!os) return null;
+  const lower = os.toLowerCase();
+  if (lower === "darwin" || lower === "macos") return "macOS";
+  if (lower === "win32" || lower === "windows") return "Windows";
+  if (lower === "linux") return "Linux";
+  return os;
+}
+
+/**
+ * Merges saved mobile environments and relay-discovered computers into one deduplicated list
+ * so every computer on the account appears exactly once.
+ */
+export function buildMobileComputerList(input: {
+  readonly environments: ReadonlyArray<EnvironmentPresentation>;
+  readonly discoveredEnvironments: ReadonlyMap<string, Discovery.RelayDiscoveredEnvironment>;
+  readonly disconnectedEnvironmentIds: ReadonlyArray<EnvironmentId>;
+}): ReadonlyArray<MobileConnectComputer> {
+  const disconnectedSet = new Set(input.disconnectedEnvironmentIds);
+  const byId = new Map<
+    EnvironmentId,
+    {
+      environment: EnvironmentPresentation | null;
+      discovered: Discovery.RelayDiscoveredEnvironment | null;
+    }
+  >();
+
+  for (const env of input.environments) {
+    byId.set(env.environmentId, {
+      environment: env,
+      discovered: input.discoveredEnvironments.get(env.environmentId) ?? null,
+    });
+  }
+  for (const [, disc] of input.discoveredEnvironments) {
+    const id = disc.environment.environmentId;
+    const existing = byId.get(id);
+    if (existing) {
+      existing.discovered = disc;
+    } else {
+      byId.set(id, { environment: null, discovered: disc });
+    }
+  }
+
+  const list: MobileConnectComputer[] = [];
+  for (const [environmentId, entry] of byId) {
+    const env = entry.environment;
+    const disc = entry.discovered;
+    const serverConfig = env?.serverConfig ?? null;
+    const discDescriptor = disc ? Option.getOrUndefined(disc.status)?.descriptor : undefined;
+    const descriptor = serverConfig?.environment ?? discDescriptor ?? null;
+
+    const enabled =
+      !disconnectedSet.has(environmentId) && (env !== null ? env.entry.enabled : true);
+    const online = env?.connection.phase === "connected" || disc?.availability === "online";
+    const status: MobileComputerStatus = !enabled ? "disconnected" : online ? "online" : "offline";
+
+    const fallbackName = env?.label ?? disc?.environment.label ?? environmentId;
+    list.push({
+      environmentId,
+      name: resolveEnvironmentDisplayName(serverConfig, fallbackName),
+      icon: resolveEnvironmentMachineKind(
+        serverConfig ?? (descriptor ? { environment: descriptor } : null),
+      ),
+      os: formatOsLabel(descriptor?.platform.os),
+      version: descriptor?.serverVersion ?? null,
+      status,
+      online,
+      enabled,
+      relayManaged: env ? env.relayManaged : disc !== null,
+      environment: env,
+      discovered: disc,
+    });
+  }
+
+  const rank = (item: MobileConnectComputer) =>
+    item.status === "online" ? 0 : item.status === "offline" ? 1 : 2;
+  return list.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+}
+
+export function onlineComputerNames(
+  computers: ReadonlyArray<MobileConnectComputer>,
+): ReadonlyArray<string> {
+  return computers
+    .filter((computer) => computer.status === "online")
+    .map((computer) => computer.name);
+}

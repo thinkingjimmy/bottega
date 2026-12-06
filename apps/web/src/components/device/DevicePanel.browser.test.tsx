@@ -23,6 +23,8 @@ const mocks = vi.hoisted(() => ({
   close: vi.fn<(request: unknown) => Promise<CommandResult>>(),
   list: vi.fn<(request: unknown) => Promise<CommandResult>>(),
   shutdown: vi.fn<(request: unknown) => Promise<CommandResult>>(),
+  // bottega: Mock simulator delete command for redesigned DeviceList.
+  delete: vi.fn<(request: unknown) => Promise<CommandResult>>(),
   openDevice: vi.fn(),
   closeSurface: vi.fn(),
 }));
@@ -69,7 +71,14 @@ vi.mock("~/state/device", async () => {
   const Effect = await import("effect/Effect");
   const { AsyncResult, Atom } = await import("effect/reactivity");
   return {
-    deviceEnvironment: { list: "list", open: "open", close: "close", shutdown: "shutdown" },
+    deviceEnvironment: {
+      list: "list",
+      open: "open",
+      close: "close",
+      shutdown: "shutdown",
+      // bottega: Expose delete command mock alongside device environment commands.
+      delete: "delete",
+    },
     deviceHostProbeAtom: Atom.family((environmentId: string) =>
       Atom.make(() => Effect.promise(() => mocks.list({ environmentId, input: {} }))),
     ),
@@ -87,7 +96,9 @@ vi.mock("~/state/use-atom-command", () => ({
           ? mocks.list
           : command === "shutdown"
             ? mocks.shutdown
-            : () => Promise.resolve({ _tag: "Success", value: {} }),
+            : command === "delete"
+              ? mocks.delete
+              : () => Promise.resolve({ _tag: "Success", value: {} }),
 }));
 vi.mock("~/state/query", () => ({ formatEnvironmentQueryError: () => "Device failed" }));
 vi.mock("~/rightPanelStore", () => ({
@@ -284,6 +295,7 @@ describe("DevicePanel stopping devices", () => {
     },
   ];
 
+  // bottega: Per-row stop moved into the trailing more menu and toolbar Stop all button.
   it("stops one running device, and stop all stops every running simulator", async () => {
     setup();
     const runningPhone = { ...phone, booted: true };
@@ -292,13 +304,14 @@ describe("DevicePanel stopping devices", () => {
     await using screen = await render(devicePanel(threadA), { container });
 
     await expect
-      .element(screen.getByRole("button", { name: "Stop USB Phone" }))
+      .element(screen.getByRole("button", { name: "More actions for USB Phone" }))
       .not.toBeInTheDocument();
-    await screen.getByRole("button", { name: "Stop Tablet" }).click();
+    await screen.getByRole("button", { name: "More actions for Tablet" }).click();
+    await page.getByRole("menuitem", { name: "Stop simulator" }).click();
     await vi.waitFor(() => expect(mocks.shutdown.mock.calls).toEqual([shutdownOf(tablet)]));
 
     mocks.shutdown.mockClear();
-    await screen.getByRole("button", { name: "Stop all devices" }).click();
+    await screen.getByRole("button", { name: "Stop all" }).click();
     await vi.waitFor(() =>
       expect(mocks.shutdown.mock.calls).toEqual([shutdownOf(runningPhone), shutdownOf(tablet)]),
     );
@@ -307,15 +320,18 @@ describe("DevicePanel stopping devices", () => {
   it("hides stop all when nothing is running and reports a failed stop", async () => {
     setup();
     await using screen = await render(devicePanel(threadA), { container });
-    await expect
-      .element(screen.getByRole("button", { name: "Stop all devices" }))
-      .not.toBeInTheDocument();
+    await expect.element(screen.getByRole("button", { name: "Stop all" })).not.toBeInTheDocument();
 
     currentState = { ...deviceState, devices: [tablet] };
     mocks.shutdown.mockResolvedValue(failed);
     await screen.rerender(devicePanel(threadA));
-    await screen.getByRole("button", { name: "Stop Tablet" }).click();
-    await expect.element(screen.getByRole("alert")).toHaveTextContent("Device failed");
-    await expect.element(screen.getByRole("button", { name: "Stop Tablet" })).toBeEnabled();
+    await screen.getByRole("button", { name: "More actions for Tablet" }).click();
+    await page.getByRole("menuitem", { name: "Stop simulator" }).click();
+    await expect.element(screen.getByRole("alert")).toBeVisible();
+    await screen.getByRole("button", { name: "View error details" }).click();
+    await expect.element(screen.getByRole("alert").getByText("Device failed")).toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: "More actions for Tablet" }))
+      .toBeEnabled();
   });
 });

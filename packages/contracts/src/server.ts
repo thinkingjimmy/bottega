@@ -828,6 +828,21 @@ export function resolveEnvironmentMachineKind(
   return config?.settings?.environmentIcon ?? config?.environment.platform.machine ?? "server";
 }
 
+// bottega: Prefer the user-chosen computer display name across map, list, sidebar, and mobile.
+export function resolveEnvironmentDisplayName(
+  config: {
+    readonly environment?: Pick<ExecutionEnvironmentDescriptor, "label">;
+    readonly settings?: Pick<ServerSettings, "environmentDisplayName">;
+  } | null,
+  fallbackLabel: string,
+): string {
+  const custom = config?.settings?.environmentDisplayName?.trim();
+  if (custom) return custom;
+  const fallback = fallbackLabel.trim();
+  if (fallback) return fallback;
+  return config?.environment?.label ?? fallbackLabel;
+}
+
 const ServerUpsertKeybindingReplaceTarget = Schema.Struct({
   key: KeybindingValue,
   command: KeybindingCommand,

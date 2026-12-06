@@ -91,6 +91,7 @@ describe("deriveAuthClientMetadata", () => {
         label: "Bottega Mobile",
         deviceType: "mobile",
         os: "iOS",
+        environmentId: "env-peer-1" as never,
       },
     });
 
@@ -100,6 +101,7 @@ describe("deriveAuthClientMetadata", () => {
       deviceType: "mobile",
       ipAddress: "192.168.213.72",
       os: "iOS",
+      environmentId: "env-peer-1",
     });
     expect(metadata.userAgent).toContain("Electron/36.3.2");
   });

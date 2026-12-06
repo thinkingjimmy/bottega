@@ -1,6 +1,9 @@
 import {
   OrchestratorMcpFailure,
+  // bottega: Single-simulator deletion schemas for MCP.
+  DeviceDeleteResult,
   DeviceToolCloseInput,
+  DeviceToolDeleteInput,
   DeviceToolError,
   DeviceToolListResult,
   DeviceToolOpenInput,
@@ -100,7 +103,29 @@ const DeviceCloseTool = Tool.make("device_close", {
   .annotate(Tool.OpenWorld, true)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
-export const DeviceStandardToolkit = Toolkit.make(DeviceListTool, DeviceOpenTool, DeviceCloseTool);
+// bottega: Permanently delete a local simulator or emulator from MCP.
+const DeviceDeleteTool = Tool.make("device_delete", {
+  description:
+    "Permanently delete a local simulator or emulator and its data. Stops it first if running. Rejects physical and remote devices.",
+  parameters: DeviceToolDeleteInput,
+  success: DeviceDeleteResult,
+  failure: DeviceToolFailure,
+  dependencies,
+})
+  .annotate(Tool.Title, "Delete simulator")
+  .annotate(Tool.Readonly, false)
+  .annotate(Tool.Destructive, true)
+  .annotate(Tool.Idempotent, false)
+  .annotate(Tool.OpenWorld, true)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
+
+export const DeviceStandardToolkit = Toolkit.make(
+  DeviceListTool,
+  DeviceOpenTool,
+  DeviceCloseTool,
+  // bottega: Expose single-simulator deletion alongside standard device tools.
+  DeviceDeleteTool,
+);
 
 export const DeviceScreenshotToolkit = Toolkit.make(DeviceScreenshotTool);
 
@@ -109,4 +134,6 @@ export const DeviceToolkit = Toolkit.make(
   DeviceOpenTool,
   DeviceScreenshotTool,
   DeviceCloseTool,
+  // bottega: Expose single-simulator deletion in the full device toolkit.
+  DeviceDeleteTool,
 );

@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useAuth, useUser } from "@clerk/expo";
 import { useAtomValue } from "@effect/atom-react";
 import { resolveEnvironmentMachineKind } from "@t3tools/contracts";
@@ -12,7 +13,7 @@ import type { RelayClientEnvironmentRecord } from "@t3tools/contracts/relay";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { useGT, useMessages } from "gt-react-native";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { EnvironmentMachineSymbol } from "../../../components/EnvironmentMachineSymbol";
@@ -35,13 +36,14 @@ export function FirstEnvironmentCloud(props: {
   readonly busy: boolean;
   readonly setupError: string | null;
   readonly environment: WorkspaceEnvironment | undefined;
-  readonly onBack: () => void;
+  readonly onBack?: (() => void) | undefined;
   readonly onUseWifi: () => void;
   readonly onCancelConnection: () => void;
   readonly runConnection: (operation: () => Promise<void>) => Promise<void>;
 }) {
   const gt = useGT();
   const messages = useMessages();
+  const accountOnly = isHidden("non-account-pairing");
   const { themeAppearance } = useAppearancePreferences();
   const onlineDotColor = themeAppearance === "dark" ? "#34d399" : "#059669";
   const { isLoaded, isSignedIn, signOut } = useAuth({ treatPendingAsSignedOut: false });
@@ -49,6 +51,16 @@ export function FirstEnvironmentCloud(props: {
   const [error, setError] = useState<string | null>(null);
   const discovery = useAtomValue(relayEnvironmentDiscovery.stateValueAtom);
   const controller = useConnectionController();
+
+  // bottega: Poll account discovery every 2.5s while waiting on 0 computers so phone auto-connects within 3s.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- polls the relay discovery timer while waiting for the first computer to sign in
+  useEffect(() => {
+    if (!accountOnly || !isSignedIn || props.environment) return;
+    const interval = setInterval(() => {
+      void controller.refreshRelayEnvironments();
+    }, 2_500);
+    return () => clearInterval(interval);
+  }, [accountOnly, controller, isSignedIn, props.environment]);
 
   const switchAccount = () => {
     void props.runConnection(async () => {
@@ -168,6 +180,48 @@ export function FirstEnvironmentCloud(props: {
       </Pressable>
     </View>
   );
+
+  // bottega: Account-only Connect auto-connects all computers; while 0 computers are online, show one calm waiting card.
+  if (accountOnly) {
+    return (
+      <FirstEnvironmentScreen
+        onBack={props.onBack}
+        busy={props.busy}
+        title={gt`Next step: sign in on your computer`}
+        detail={
+          accountEmail
+            ? gt`Open Bottega on your computer and sign in with ${{ email: accountEmail }}. This phone will connect automatically.`
+            : gt`Open Bottega on your computer and sign in with the same account. This phone will connect automatically.`
+        }
+        footer={accountFootnote}
+      >
+        <View className="rounded-[24px] bg-grouped p-5 gap-2">
+          <Text className="text-[15px] font-t3-semibold text-foreground">
+            {gt`Open Bottega on your computer`}
+          </Text>
+          <Text className="text-sm leading-5 text-foreground-muted">
+            {accountEmail
+              ? gt`Go to Settings → Connect and sign in with ${{ email: accountEmail }}. Every computer on your account connects here automatically.`
+              : gt`Go to Settings → Connect and sign in with the same Bottega account. Every computer on your account connects here automatically.`}
+          </Text>
+        </View>
+        {hasListingError ? (
+          <SetupNotice
+            kind="error"
+            title={
+              offline
+                ? gt`Your phone appears to be offline.`
+                : gt`Can't reach the account service right now.`
+            }
+            detail={gt`Check your network connection. It will retry automatically.`}
+          />
+        ) : null}
+        {(error ?? props.setupError) ? (
+          <SetupNotice kind="error" title={(error ?? props.setupError)!} />
+        ) : null}
+      </FirstEnvironmentScreen>
+    );
+  }
 
   return (
     <FirstEnvironmentScreen

@@ -9,6 +9,7 @@ import { EasDeviceHostConfigs, SimlockDeviceHostConfigs, SshDeviceHostConfigs } 
 import {
   AuthOrchestrationOperateScope,
   AuthAccessWriteScope,
+  AuthClientMetadataDeviceType,
   AuthSettingsWriteScope,
   AuthProvidersManageScope,
   type AuthEnvironmentScope,
@@ -83,6 +84,12 @@ import {
 export const TimestampFormat = Schema.Literals(["locale", "12-hour", "24-hour"]);
 export type TimestampFormat = typeof TimestampFormat.Type;
 const DEFAULT_TIMESTAMP_FORMAT: TimestampFormat = "locale";
+
+// bottega: User preference for whether closing a device tab also shuts down running simulators.
+export const DeviceTabCloseAction = Schema.Literals(["ask", "stop", "keep"]);
+export type DeviceTabCloseAction = typeof DeviceTabCloseAction.Type;
+const DEFAULT_DEVICE_TAB_CLOSE_ACTION: DeviceTabCloseAction = "ask";
+const DEFAULT_DEVICE_FLAT_FRAME = true;
 
 export const DiffLayout = Schema.Literals(["stacked", "split"]);
 export type DiffLayout = typeof DiffLayout.Type;
@@ -596,6 +603,13 @@ export const ClientSettingsSchema = Schema.Struct({
   sidebarSettleConfettiEnabled: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(true)),
   ),
+  // bottega: Store simulator tab close shutdown behavior and lightweight flat-view border preference.
+  deviceTabCloseAction: DeviceTabCloseAction.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_DEVICE_TAB_CLOSE_ACTION)),
+  ),
+  deviceFlatFrame: Schema.Boolean.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_DEVICE_FLAT_FRAME)),
+  ),
   // bottega: Labs toggle that arranges the desktop sidebar as a horizontal top tab bar.
   topTabBarEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   sidebarProjectGroupingMode: SidebarProjectGroupingMode.pipe(
@@ -652,6 +666,10 @@ export const ClientSettingsSchema = Schema.Struct({
   // Opt-in TeX typesetting in rendered Markdown. Off keeps math parsing and
   // KaTeX out of the render path entirely.
   mathRenderingEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  // bottega: Remember computers disconnected by this client so auto-connect never re-enables them.
+  disconnectedConnectEnvironmentIds: Schema.Array(EnvironmentId).pipe(
+    Schema.withDecodingDefault(Effect.succeed([])),
+  ),
 });
 export type ClientSettings = typeof ClientSettingsSchema.Type;
 
@@ -1388,6 +1406,24 @@ export function databaseReclaimMinutes(status: DatabaseStorageStatus): number {
   return Math.max(1, Math.ceil(liveGiB / 2));
 }
 
+// bottega: Persisted snapshot of an incoming device the user disconnected so it stays visible and re-enableable.
+export const DisconnectedConnectDevice = Schema.Struct({
+  key: TrimmedNonEmptyString,
+  label: TrimmedNonEmptyString,
+  deviceType: AuthClientMetadataDeviceType,
+  os: Schema.optionalKey(TrimmedNonEmptyString),
+  environmentId: Schema.optionalKey(EnvironmentId),
+  disconnectedAt: Schema.optionalKey(Schema.Number),
+});
+export type DisconnectedConnectDevice = typeof DisconnectedConnectDevice.Type;
+
+// bottega: Per-device display name and icon overrides synced via host settings.
+export const ConnectDeviceCustomization = Schema.Struct({
+  label: Schema.optionalKey(TrimmedNonEmptyString),
+  icon: Schema.optionalKey(ForwardCompatibleNullable(EnvironmentMachineKind)),
+});
+export type ConnectDeviceCustomization = typeof ConnectDeviceCustomization.Type;
+
 export const StorageCleanupReportEntry = Schema.Struct({
   kind: Schema.Literals(["worktree", "browser-artifacts", "logs"]),
   outcome: Schema.Literals(["removed", "kept", "failed"]),
@@ -1482,10 +1518,10 @@ export const ServerSettings = Schema.Struct({
   ),
   /** Holds an OS sleep inhibitor while any run is active; closing a laptop lid still sleeps it. */
   keepAwakeWhileAgentsWork: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
-  // bottega: A new device needs approval by default.
+  // bottega: Same-account devices connect directly without approval unless the user turns approval on.
   /** New Bottega Connect device keys wait for approval from an already trusted device. */
   requireConnectDeviceApproval: Schema.Boolean.pipe(
-    Schema.withDecodingDefault(Effect.succeed(true)),
+    Schema.withDecodingDefault(Effect.succeed(false)),
   ),
 
   enableAgentBrowserAccess: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
@@ -1622,6 +1658,22 @@ export const ServerSettings = Schema.Struct({
   ),
   environmentIcon: ForwardCompatibleNullable(EnvironmentMachineKind).pipe(
     Schema.withDecodingDefault(Effect.succeed(null)),
+  ),
+  // bottega: User-edited display name for this computer, synced to every connected device.
+  environmentDisplayName: Schema.NullOr(TrimmedNonEmptyString).pipe(
+    Schema.withDecodingDefault(Effect.succeed(null)),
+  ),
+  // bottega: Incoming device proof-key thumbprints disconnected by the user; blocks auto-remint until cleared.
+  blockedConnectPeers: Schema.Array(TrimmedNonEmptyString).pipe(
+    Schema.withDecodingDefault(Effect.succeed([])),
+  ),
+  // bottega: Remembered disconnected incoming devices kept visible on the Connect map/list.
+  disconnectedConnectDevices: Schema.Array(DisconnectedConnectDevice).pipe(
+    Schema.withDecodingDefault(Effect.succeed([])),
+  ),
+  // bottega: Display name and icon customizations for incoming devices such as phones.
+  connectDeviceCustomizations: Schema.Record(Schema.String, ConnectDeviceCustomization).pipe(
+    Schema.withDecodingDefault(Effect.succeed({})),
   ),
   /** Null inherits t3.json, then local; omit it on the wire for older clients requiring a literal. */
   defaultThreadEnvMode: OmittedWhenNull(ThreadEnvMode),
@@ -2059,6 +2111,13 @@ export const ServerSettingsPatch = Schema.Struct({
   defaultAppearance: Schema.optionalKey(DefaultAppearancePreference),
   defaultAppearanceSetAt: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(64))),
   environmentIcon: Schema.optionalKey(Schema.NullOr(EnvironmentMachineKind)),
+  // bottega: Sync computer rename, remembered incoming disconnects, and incoming device labels.
+  environmentDisplayName: Schema.optionalKey(Schema.NullOr(TrimmedNonEmptyString)),
+  blockedConnectPeers: Schema.optionalKey(Schema.Array(TrimmedNonEmptyString)),
+  disconnectedConnectDevices: Schema.optionalKey(Schema.Array(DisconnectedConnectDevice)),
+  connectDeviceCustomizations: Schema.optionalKey(
+    Schema.Record(Schema.String, Schema.NullOr(ConnectDeviceCustomization)),
+  ),
   defaultThreadEnvMode: Schema.optionalKey(Schema.NullOr(ThreadEnvMode)),
   newWorktreesStartFromOrigin: Schema.optionalKey(Schema.Boolean),
   worktreeSubmodules: Schema.optionalKey(Schema.NullOr(WorktreeSubmodules)),
@@ -2153,7 +2212,13 @@ export function requiredScopesForServerSettingsPatch(
   let changesAccess = false;
   for (const [key, value] of Object.entries(patch)) {
     if (value === undefined) continue;
-    if (key === "requireConnectDeviceApproval" || key === "enablePreviewTunnel") {
+    if (
+      key === "requireConnectDeviceApproval" ||
+      key === "enablePreviewTunnel" ||
+      // bottega: Changing remembered incoming Connect disconnects requires access:write.
+      key === "blockedConnectPeers" ||
+      key === "disconnectedConnectDevices"
+    ) {
       changesAccess = true;
     } else if (
       key === "providers" ||
@@ -2276,6 +2341,9 @@ export const ClientSettingsPatch = Schema.Struct({
   sidebarWorkingShelfEnabled: Schema.optionalKey(Schema.Boolean),
   // bottega: Let clients update the animation without changing other settings.
   sidebarSettleConfettiEnabled: Schema.optionalKey(Schema.Boolean),
+  // bottega: Let clients update device close behavior and flat frame independently.
+  deviceTabCloseAction: Schema.optionalKey(DeviceTabCloseAction),
+  deviceFlatFrame: Schema.optionalKey(Schema.Boolean),
   // bottega: Let clients toggle the top tab bar layout independently.
   topTabBarEnabled: Schema.optionalKey(Schema.Boolean),
   sidebarProjectGroupingMode: Schema.optionalKey(SidebarProjectGroupingMode),
@@ -2306,5 +2374,7 @@ export const ClientSettingsPatch = Schema.Struct({
   snapShotAnimations: Schema.optionalKey(Schema.Boolean),
   wordWrap: Schema.optionalKey(Schema.Boolean),
   mathRenderingEnabled: Schema.optionalKey(Schema.Boolean),
+  // bottega: Update remembered outgoing Connect disconnects.
+  disconnectedConnectEnvironmentIds: Schema.optionalKey(Schema.Array(EnvironmentId)),
 });
 export type ClientSettingsPatch = typeof ClientSettingsPatch.Type;

@@ -23,6 +23,17 @@ import {
 } from "../rightPanelStore";
 import { readThreadShell, waitForThreadShellRemoval } from "../state/entities";
 import { previewEnvironment } from "../state/preview";
+// bottega: Confirm and optionally shut down running simulators when closing device tabs.
+import { deviceEnvironment } from "../state/device";
+import { confirmDeviceTabClose, readCachedDeviceState } from "../bottega/device/deviceCloseConfirm";
+import {
+  resolveClosingDeviceTargets,
+  type ClosingDeviceTarget,
+} from "../bottega/device/deviceCloseConfirm.logic";
+import {
+  deviceWorkspaceSurfaceKey,
+  useDeviceWorkspaceStore,
+} from "../bottega/device/deviceWorkspaceStore";
 import { readEnvironmentScope, useEnvironmentScope } from "../state/session";
 import { threadEnvironment } from "../state/threads";
 import { useAtomCommand } from "../state/use-atom-command";
@@ -39,6 +50,8 @@ export function useRightPanelSurfaceClose(input: {
 }) {
   const { threadRef, terminalLabelsById } = input;
   const closePreview = useAtomCommand(previewEnvironment.close, "preview close");
+  // bottega: Shut down thread device sessions when the user confirms stopping on tab close.
+  const closeDevice = useAtomCommand(deviceEnvironment.close, "device close");
   const deleteThread = useAtomCommand(threadEnvironment.delete, "side chat delete");
   const canOperatePreview = useEnvironmentScope(
     threadRef?.environmentId ?? null,
@@ -117,7 +130,11 @@ export function useRightPanelSurfaceClose(input: {
       () => undefined,
     );
   };
-  const finishClose = (toClose: readonly RightPanelSurface[]) => {
+  const finishClose = (
+    toClose: readonly RightPanelSurface[],
+    // bottega: Stop selected running simulators when closing device tabs with shutdown enabled.
+    devicesToStop: ReadonlyArray<ClosingDeviceTarget> = [],
+  ) => {
     if (!threadRef) return;
     const store = useRightPanelStore.getState();
     const { activeSurfaceId, surfaces } = selectThreadRightPanelState(store.byThreadKey, threadRef);
@@ -135,6 +152,20 @@ export function useRightPanelSurfaceClose(input: {
     );
     for (const surface of releaseOrder) {
       releaseSurfaceResources(threadRef, surface);
+      if (surface.kind === "device") {
+        useDeviceWorkspaceStore.getState().clearSurface(threadRef, surface.id);
+      }
+    }
+    for (const { device } of devicesToStop) {
+      void closeDevice({
+        environmentId: threadRef.environmentId,
+        input: {
+          threadId: threadRef.threadId,
+          hostId: device.hostId,
+          deviceId: device.id,
+          shutdown: true,
+        },
+      });
     }
     const nextActiveSurface = selectActiveRightPanelSurface(
       useRightPanelStore.getState().byThreadKey,
@@ -144,6 +175,29 @@ export function useRightPanelSurfaceClose(input: {
       setActivePreviewTab(threadRef, nextActiveSurface.resourceId);
     }
     focusPanelTerminalAfterClose(threadRef, activeSurfaceId);
+  };
+  // bottega: Prompt or apply user preference before closing tabs with running simulators.
+  const closeWithDeviceConfirmation = (
+    toClose: readonly RightPanelSurface[],
+    proceed: (devicesToStop: ReadonlyArray<ClosingDeviceTarget>) => void,
+  ) => {
+    if (!threadRef) return;
+    const companionsMap = useDeviceWorkspaceStore.getState().companionsBySurfaceKey;
+    const targets = resolveClosingDeviceTargets({
+      surfaces: toClose,
+      deviceState: readCachedDeviceState(threadRef.environmentId),
+      threadId: threadRef.threadId,
+      companionsForSurface: (surfaceId) =>
+        companionsMap[deviceWorkspaceSurfaceKey(threadRef, surfaceId)] ?? [],
+    });
+    if (targets.length === 0) {
+      proceed([]);
+      return;
+    }
+    void confirmDeviceTabClose({ threadRef, targets }).then((decision) => {
+      if (decision === "cancel") return;
+      proceed(decision === "stop" ? targets : []);
+    });
   };
   const labelFor = (terminalId: string) =>
     terminalLabelsById.get(terminalId) ?? getTerminalLabel(terminalId, m);
@@ -157,11 +211,17 @@ export function useRightPanelSurfaceClose(input: {
         : [];
       const [first, ...rest] = labels;
       if (first === undefined) {
-        finishClose(toClose);
+        closeWithDeviceConfirmation(toClose, (devicesToStop) =>
+          finishClose(toClose, devicesToStop),
+        );
         return;
       }
       void confirmTerminalClose([first, ...rest]).then((confirmed) => {
-        if (confirmed) finishClose(toClose);
+        if (confirmed) {
+          closeWithDeviceConfirmation(toClose, (devicesToStop) =>
+            finishClose(toClose, devicesToStop),
+          );
+        }
       });
     });
   };
@@ -170,6 +230,12 @@ export function useRightPanelSurfaceClose(input: {
     if (!threadRef) return;
     if (surface.kind === "preview") {
       closeSurfaces([surface]);
+      return;
+    }
+    if (surface.kind === "device") {
+      closeWithDeviceConfirmation([surface], (devicesToStop) =>
+        finishClose([surface], devicesToStop),
+      );
       return;
     }
     if (

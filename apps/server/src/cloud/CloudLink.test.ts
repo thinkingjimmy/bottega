@@ -57,6 +57,7 @@ const withService = <A, E>(
   body: (input: {
     readonly preferences: { readonly update: CloudLink.CloudLink["Service"]["updatePreferences"] };
     readonly mintCredential: CloudLink.CloudLink["Service"]["mintCredential"];
+    readonly updateSettings: ServerSettings.ServerSettingsService["Service"]["updateSettings"];
     readonly stored: Map<string, Uint8Array>;
     readonly relayCalls: Array<boolean>;
     readonly connectCredentialRequests: Array<
@@ -146,9 +147,11 @@ const withService = <A, E>(
     );
     return yield* Effect.gen(function* () {
       const link = yield* CloudLink.CloudLink;
+      const settingsService = yield* ServerSettings.ServerSettingsService;
       return yield* body({
         preferences: { update: link.updatePreferences },
         mintCredential: link.mintCredential,
+        updateSettings: settingsService.updateSettings,
         stored,
         relayCalls,
         connectCredentialRequests,
@@ -163,7 +166,7 @@ const withService = <A, E>(
               sign: () => Effect.succeed("environment-signed-proof"),
             }),
           ),
-          Layer.provide(layerDependencies),
+          Layer.provideMerge(layerDependencies),
         ),
       ),
       Effect.provideService(FetchHttpClient.Fetch, fetch),
@@ -319,14 +322,42 @@ it.effect("mints a Bottega Connect credential under the host's device approval s
         },
       }).pipe(Effect.provide(NodePlatformCrypto.layerSignature));
       yield* mintCredential({ proof });
-      // bottega: A new device needs approval by default.
+      // bottega: Same-account devices connect directly without approval unless approval is enabled.
       assert.deepEqual(connectCredentialRequests, [
-        { proofKeyThumbprint: "client-jkt", requireApproval: true },
+        { proofKeyThumbprint: "client-jkt", requireApproval: false },
       ]);
       const markers = [...stored.keys()].filter((name) => !before.has(name)).toSorted();
       assert.lengthOf(markers, 2);
       assert.match(markers[0]!, /^cloud-mint-jti-[0-9a-f]{64}$/);
       assert.match(markers[1]!, /^cloud-mint-nonce-[0-9a-f]{64}$/);
+    }),
+  ),
+);
+
+it.effect("refuses credential minting for a peer in blockedConnectPeers", () =>
+  withService({}, ({ mintCredential, updateSettings, connectCredentialRequests }) =>
+    Effect.gen(function* () {
+      yield* updateSettings({ blockedConnectPeers: ["blocked-jkt"] });
+      const proof = yield* signRelayJwt({
+        privateKey: cloudMintKeys.privateKey,
+        typ: RELAY_MINT_REQUEST_TYP,
+        payload: {
+          iss: "https://relay.test",
+          aud: "t3-env:environment-1",
+          sub: "cloud-user-1",
+          jti: "mint-blocked-jti-1",
+          iat: 0,
+          exp: 60,
+          environmentId: "environment-1",
+          clientProofKeyThumbprint: "blocked-jkt",
+          cnf: { jkt: "blocked-jkt" },
+          nonce: "mint-blocked-nonce-1",
+          scope: ["environment:connect"],
+        },
+      }).pipe(Effect.provide(NodePlatformCrypto.layerSignature));
+      const error = yield* mintCredential({ proof }).pipe(Effect.flip);
+      assert.equal(error._tag, "CloudLinkProofRejectedError");
+      assert.deepEqual(connectCredentialRequests, []);
     }),
   ),
 );

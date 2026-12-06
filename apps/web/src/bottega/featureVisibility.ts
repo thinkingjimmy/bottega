@@ -10,6 +10,7 @@ import { redirect } from "@tanstack/react-router";
 import { developerAppSettingsPaths } from "./directory/settings/paths";
 
 const SETTINGS_FEATURES: Readonly<Record<string, string>> = {
+  "/settings/connections": "environments-page",
   "/settings/diffs": "diff",
   "/settings/worktrees": "worktrees",
   "/settings/scheduled-tasks": "scheduled-tasks",
@@ -20,6 +21,11 @@ const SETTINGS_FEATURES: Readonly<Record<string, string>> = {
 const SETTINGS_ITEMS: Readonly<Record<string, string>> = {
   "linked-environments": "linked-environments",
   "linked-environments-beta": "linked-environments",
+  "network-access": "non-account-pairing",
+  "remote-environments": "environments-page",
+  "environment-icon": "environments-page",
+  "mcp-url": "environments-page",
+  "access-controlled-computers": "environments-page",
   "guest-links": "guest-links",
   "guest-sharing": "guest-links",
   "worktree-fast-checkout": "worktrees",
