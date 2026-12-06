@@ -4,7 +4,7 @@
  * [POS]: Routes history repairs to the mounted thread across web and mobile.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -25,6 +25,8 @@ export type ThreadHistoryRangeRequest = {
   readonly detach?: boolean;
   /** Load the newest unloaded rows of the gap before this row. */
   readonly gapSeamItemId?: string;
+  /** With a target: narrow loaded deferred-turn expansion to this run when known. */
+  readonly runId?: RunId | null;
 };
 
 export type ThreadHistoryHandler = {

@@ -4,7 +4,7 @@
  * [POS]: Schedules mutations for each thread and reconciles their local state.
  * [PROTOCOL]: Update this header when making changes.
  */
-import { CommandId, type ModelSelection, type ThreadId } from "@t3tools/contracts";
+import { CommandId, type ModelSelection, type RunId, type ThreadId } from "@t3tools/contracts";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -92,6 +92,7 @@ export type LoadEarlierThreadHistoryInput = {
   readonly workAnchorId?: string;
   readonly detach?: boolean;
   readonly gapSeamItemId?: string;
+  readonly runId?: RunId | null;
 };
 
 function applySettle(
@@ -166,11 +167,12 @@ export function createThreadEnvironmentAtoms<R, E>(
       input.threadId,
       input.throughEntryId,
       input.workAnchorId,
-      input.detach === undefined && input.gapSeamItemId === undefined
+      input.detach === undefined && input.gapSeamItemId === undefined && input.runId === undefined
         ? undefined
         : {
             ...(input.detach === undefined ? {} : { detach: input.detach }),
             ...(input.gapSeamItemId === undefined ? {} : { gapSeamItemId: input.gapSeamItemId }),
+            ...(input.runId === undefined ? {} : { runId: input.runId }),
           },
     );
   });
