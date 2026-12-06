@@ -1,6 +1,6 @@
 /**
  * [INPUT]: scripts/lib/ci-changes.cjs and the live workspace manifest graph.
- * [OUTPUT]: Unit tests for every CI file classification rule (docs-only, full-suite, app-scoped, and fail-open).
+ * [OUTPUT]: Unit tests for every CI file classification rule (docs-only, full-suite, app-scoped, and fail-open), and for the workflow line that prints the changed files.
  * [POS]: Verifies the CI `changes` job gating decisions stay safe and match Bottega's rules.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -275,6 +275,33 @@ describe("ci-changes decideCi", () => {
       expect(result.stdout).toContain("docs_only=true\n");
       expect(result.stdout).toContain("has_workspace_tests=false\n");
       expect(result.stdout).toContain("test_server=false\n");
+    } finally {
+      await NodeFSP.rm(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("prints a long list of changed files in the workflow without failing the step", async () => {
+    const workflow = await NodeFSP.readFile(
+      NodePath.resolve(import.meta.dirname, "../../.github/workflows/ci.yml"),
+      "utf8",
+    );
+    const printLine = workflow
+      .split("\n")
+      .find((line) => line.includes('< "$RUNNER_TEMP/changed-paths" |'));
+    expect(printLine).toBeDefined();
+    const tmpDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "bottega-ci-changes-"));
+    try {
+      // More than a pipe holds, so a command that stops reading early breaks the pipe.
+      const paths = Array.from({ length: 4000 }, (_, i) => `apps/server/src/a/long/path/${i}.ts\0`);
+      await NodeFSP.writeFile(NodePath.join(tmpDir, "changed-paths"), paths.join(""));
+      // GitHub runs a step with `bash -eo pipefail`.
+      const result = NodeChildProcess.spawnSync(
+        "bash",
+        ["--noprofile", "--norc", "-eo", "pipefail", "-c", printLine!],
+        { encoding: "utf8", env: { ...process.env, RUNNER_TEMP: tmpDir } },
+      );
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout.trimEnd().split("\n")).toHaveLength(50);
     } finally {
       await NodeFSP.rm(tmpDir, { recursive: true, force: true });
     }

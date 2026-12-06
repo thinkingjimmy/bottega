@@ -4,12 +4,15 @@ import * as NodePath from "node:path";
 
 import { BaseSequencer, type TestSpecification } from "vite-plus/test/node";
 
+// bottega: Durations from Bottega's CI runners come before upstream's.
+import { withCiShardWeights } from "../bottega/ciShardWeights.ts";
 import shardWeights from "./shardWeights.json" with { type: "json" };
 
 // Use the recorded median for new files.
 const UNRECORDED_FILE_SECONDS = 0.6;
 
-const recordedSeconds: Readonly<Record<string, number>> = shardWeights;
+// bottega: See the import above.
+const recordedSeconds: Readonly<Record<string, number>> = withCiShardWeights(shardWeights);
 
 // Include import time (~1/3 of CI shards) in weights; derive identical splits so each file runs once.
 export class WeightedShardSequencer extends BaseSequencer {

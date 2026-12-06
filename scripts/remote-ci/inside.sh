@@ -27,8 +27,8 @@ if [ "$mode" = full ]; then
   check pnpm --dir apps/mobile run test --maxWorkers=2
   check pnpm --filter '!bottega' --filter '!@t3tools/web' --filter '!@t3tools/desktop' \
     --filter '!@t3tools/mobile' -r --no-bail --workspace-concurrency=2 run test --maxWorkers=2
-  for shard in 1 2 3 4; do
-    check pnpm --dir apps/server run test --shard="$shard/4" --maxWorkers=2
+  for shard in 1 2 3 4 5 6; do
+    check pnpm --dir apps/server run test --shard="$shard/6" --maxWorkers=2
   done
 fi
 
