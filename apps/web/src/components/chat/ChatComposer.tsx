@@ -145,6 +145,7 @@ import {
   reconcileAttachmentContextReferences,
   useRetainedContextPayloads,
 } from "./composerContextUndo";
+import { ReadAloudBar } from "./ReadAloudBar";
 import { composerMainSurfaceClassName } from "./ComposerSurface";
 import { CollapsedComposerPromptPreview } from "./CollapsedComposerPromptPreview";
 import type { ComposerBannerStackItem } from "./ComposerBannerStack";
@@ -4268,6 +4269,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       data-chat-composer-form="true"
       {...threadContextDropTargetProps()}
     >
+      <ReadAloudBar />
       {showComposerAttachAction ? (
         <ComposerAttachInput
           inputRef={attachInputRef}

@@ -41,6 +41,7 @@
       "types": "./src/bottegaFeatures.ts",
       "import": "./src/bottegaFeatures.ts"
     },
+    "./read-aloud": "./src/readAloud.ts",
     "./formatBytes": {
       "types": "./src/formatBytes.ts",
       "import": "./src/formatBytes.ts"
