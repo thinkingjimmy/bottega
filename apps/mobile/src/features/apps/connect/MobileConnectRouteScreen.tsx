@@ -52,7 +52,11 @@ import {
 import { MobileAccountAvatar } from "./MobileAccountAvatar";
 import { MobileConnectComputerSheet } from "./MobileConnectComputerSheet";
 import { MobileConnectMoreSettings } from "./MobileConnectMoreSettings";
-import { buildMobileComputerList, type MobileConnectComputer } from "./mobileConnect.logic";
+import {
+  buildMobileComputerList,
+  resolveMobileDiscoveryNotice,
+  type MobileConnectComputer,
+} from "./mobileConnect.logic";
 
 function currentDevicePillInfo(gt: ReturnType<typeof useGT>): {
   readonly icon: "iphone";
@@ -73,7 +77,7 @@ export function MobileConnectRouteScreen() {
     return (
       <SettingsScreen title={gt`Connect`}>
         <View className="px-5 pt-4">
-          <View className="rounded-[24px] bg-grouped-card p-5">
+          <View className="rounded-[24px] border-continuous bg-grouped-card p-5">
             <Text className="text-[15px] font-t3-medium text-foreground">
               {gt`Account connection is unavailable in this build.`}
             </Text>
@@ -87,6 +91,7 @@ export function MobileConnectRouteScreen() {
 
 function ConfiguredMobileConnectRouteScreen() {
   const gt = useGT();
+  const messages = useMessages();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const { themeAppearance } = useAppearancePreferences();
@@ -137,7 +142,7 @@ function ConfiguredMobileConnectRouteScreen() {
   const onlineCount = computers.filter((item) => item.status === "online").length;
 
   const handleRefresh = async () => {
-    if (!relaySession || refreshPendingRef.current) return;
+    if (refreshPendingRef.current) return;
     refreshPendingRef.current = true;
     setRefreshing(true);
     try {
@@ -238,7 +243,18 @@ function ConfiguredMobileConnectRouteScreen() {
   const displayName = identity.displayName ?? gt`Bottega account`;
   const signInAccount = identity.email ?? displayName;
   const accountSubtitle = identity.name && identity.email ? identity.email : gt`Bottega account`;
-  const discoveryError = discovery.error;
+  const discoveryNotice = resolveMobileDiscoveryNotice({
+    error: discovery.error,
+    offline: discovery.offline,
+    onlineComputerCount: onlineCount,
+    resolveMessage: messages,
+  });
+  const discoveryDetailText = discoveryNotice
+    ? [discoveryNotice.detail, discoveryNotice.traceId ? `ID: ${discoveryNotice.traceId}` : null]
+        .filter(Boolean)
+        .join("\n") || null
+    : null;
+  const retryBusy = refreshing || discovery.refreshing;
 
   return (
     <SettingsScreen
@@ -269,7 +285,7 @@ function ConfiguredMobileConnectRouteScreen() {
         }
       >
         {!isLoaded || !isSignedIn ? (
-          <View className="gap-4 rounded-[24px] bg-grouped-card p-5">
+          <View className="gap-4 rounded-[24px] border-continuous bg-grouped-card p-5">
             <View className="gap-1">
               <Text className="text-[17px] font-t3-semibold text-foreground">
                 {gt`Sign in to connect`}
@@ -290,7 +306,7 @@ function ConfiguredMobileConnectRouteScreen() {
         ) : (
           <>
             {/* Account Card */}
-            <View className="overflow-hidden rounded-[24px] bg-grouped-card">
+            <View className="overflow-hidden rounded-[24px] border-continuous bg-grouped-card">
               <View className="flex-row items-center gap-3 px-4 py-3.5">
                 <MobileAccountAvatar
                   avatarUrl={identity.avatarUrl}
@@ -319,8 +335,8 @@ function ConfiguredMobileConnectRouteScreen() {
               </View>
 
               {/* Calm monochrome offline/error strip inside Account Card */}
-              {discoveryError ? (
-                <View className="border-t border-border/50 px-4 py-3 gap-2">
+              {discoveryNotice ? (
+                <View className="gap-2 border-t border-border-subtle px-4 py-3">
                   <View className="flex-row items-center justify-between gap-2">
                     <View className="min-w-0 flex-1 flex-row items-center gap-2">
                       <View
@@ -336,24 +352,31 @@ function ConfiguredMobileConnectRouteScreen() {
                       </Text>
                     </View>
                     <View className="flex-row items-center gap-3">
+                      {discoveryDetailText ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => setErrorDetailsOpen((open) => !open)}
+                        >
+                          <Text className="text-xs text-foreground-muted">
+                            {errorDetailsOpen ? gt`Hide` : gt`Details`}
+                          </Text>
+                        </Pressable>
+                      ) : null}
                       <Pressable
                         accessibilityRole="button"
-                        onPress={() => setErrorDetailsOpen((open) => !open)}
+                        disabled={retryBusy}
+                        onPress={() => void handleRefresh()}
+                        className={retryBusy ? "opacity-50" : "active:opacity-70"}
                       >
-                        <Text className="text-xs text-foreground-muted">
-                          {errorDetailsOpen ? gt`Hide` : gt`Details`}
-                        </Text>
-                      </Pressable>
-                      <Pressable accessibilityRole="button" onPress={() => void handleRefresh()}>
                         <Text className="text-xs font-t3-semibold text-foreground">
                           {gt`Retry`}
                         </Text>
                       </Pressable>
                     </View>
                   </View>
-                  {errorDetailsOpen ? (
+                  {errorDetailsOpen && discoveryDetailText ? (
                     <Text selectable className="text-[11.5px] leading-[16px] text-foreground-muted">
-                      {discoveryError}
+                      {discoveryDetailText}
                     </Text>
                   ) : null}
                 </View>
@@ -363,10 +386,10 @@ function ConfiguredMobileConnectRouteScreen() {
             {/* Stage 2 (0 computers) vs Stage 3 (Option A Bezier Tree) */}
             {computers.length === 0 ? (
               <View className="gap-2">
-                <Text className="pl-2 text-[12.5px] font-t3-medium text-foreground-muted">
+                <Text textRole="footnote" className="px-2 font-t3-medium text-foreground-muted">
                   {gt`My computers`}
                 </Text>
-                <View className="gap-2 rounded-[24px] bg-grouped-card p-5">
+                <View className="gap-2 rounded-[24px] border-continuous bg-grouped-card p-5">
                   <Text className="text-[15.5px] font-t3-semibold text-foreground">
                     {gt`Next step: sign in on your computer`}
                   </Text>
@@ -440,11 +463,11 @@ function MobileComputerTreeCard({
 
   return (
     <View className="gap-2">
-      <Text className="pl-2 text-[12.5px] font-t3-medium text-foreground-muted">
+      <Text textRole="footnote" className="px-2 font-t3-medium text-foreground-muted">
         {gt`My computers`}
       </Text>
 
-      <View className="relative rounded-[24px] bg-grouped-card p-3.5">
+      <View className="relative rounded-[24px] border-continuous bg-grouped-card p-3.5">
         <View
           className="relative gap-2.5"
           onLayout={(event) => setTreeHeight(event.nativeEvent.layout.height)}

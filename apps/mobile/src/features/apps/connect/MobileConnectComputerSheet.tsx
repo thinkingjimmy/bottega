@@ -8,13 +8,14 @@
 import type { EnvironmentMachineKind } from "@t3tools/contracts";
 import { useGT } from "gt-react-native";
 import { useState } from "react";
-import { Modal, Pressable, Switch, View } from "react-native";
+import { Modal, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { EnvironmentMachineSymbol } from "../../../components/EnvironmentMachineSymbol";
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText as Text, AppTextInput } from "../../../components/ui/AppText";
 import * as Dialog from "../../../components/ui/Dialog";
+import { ThemedSwitch } from "../../../components/ui/ThemedSwitch";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
 import type { MobileConnectComputer } from "./mobileConnect.logic";
 
@@ -164,7 +165,7 @@ export function MobileConnectComputerSheet({
           </View>
 
           {/* Card 1: Unified Native 24px ListSection */}
-          <View className="overflow-hidden rounded-[24px] bg-grouped-card">
+          <View className="overflow-hidden rounded-[24px] border-continuous bg-grouped-card">
             {/* Row 1: Use it from this phone */}
             <View className="min-h-[60px] flex-row items-center gap-3 px-4 py-3">
               <View className="min-w-0 flex-1">
@@ -175,7 +176,7 @@ export function MobileConnectComputerSheet({
                   {gt`Connect directly. Turn off to hide from each other.`}
                 </Text>
               </View>
-              <Switch
+              <ThemedSwitch
                 accessibilityLabel={gt`Use it from this phone`}
                 value={computer.enabled}
                 disabled={busy}
@@ -297,7 +298,7 @@ export function MobileConnectComputerSheet({
             accessibilityRole="button"
             disabled={busy}
             onPress={handleSignOutPress}
-            className="min-h-[52px] items-center justify-center rounded-[24px] bg-grouped-card px-4 py-3 active:opacity-75"
+            className="min-h-[52px] items-center justify-center rounded-[24px] border-continuous bg-grouped-card px-4 py-3 active:opacity-75"
           >
             <Text
               className="text-[15px] font-t3-medium"

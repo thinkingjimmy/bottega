@@ -26,11 +26,13 @@ import { AsyncResult } from "effect/reactivity";
 import * as Notifications from "expo-notifications";
 import { useGT } from "gt-react-native";
 import { useEffect, useState } from "react";
-import { Linking, Pressable, Switch, View } from "react-native";
+import { Linking, Pressable, View } from "react-native";
 
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
 import * as Dialog from "../../../components/ui/Dialog";
+import { ListRowLayout } from "../../../components/ui/ListRowLayout";
+import { RowPressable } from "../../../components/ui/RowPressable";
 import { connectionAtomRuntime } from "../../../connection/runtime";
 import { runtime } from "../../../lib/runtime";
 import { appAtomRegistry } from "../../../state/atom-registry";
@@ -49,6 +51,8 @@ import { setLiveActivityUpdatesEnabled } from "../../agent-awareness/liveActivit
 import { requestAgentNotificationPermission } from "../../agent-awareness/notificationPermissions";
 import { refreshAgentAwarenessRegistration } from "../../agent-awareness/remoteRegistration";
 import { PullRequestRoutingSettings } from "../../connection/PullRequestRoutingSettings";
+import { SettingsSection } from "../../settings/components/SettingsSection";
+import { SettingsSwitchRow } from "../../settings/components/SettingsSwitchRow";
 
 const updateLiveActivityPreference = createEnvironmentCommand(connectionAtomRuntime, {
   label: "mobileConnect:updateLiveActivityPreference",
@@ -224,65 +228,51 @@ export function MobileConnectMoreSettings({
   };
 
   return (
-    <View className="gap-2.5">
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded }}
-        onPress={() => {
-          const next = !expanded;
-          setExpanded(next);
-          if (next) refreshOsNotificationPermission();
-        }}
-        className="flex-row items-center justify-between rounded-[24px] bg-grouped-card px-4 py-4 active:opacity-80"
-      >
-        <Text className="text-[15px] font-t3-medium text-foreground">{gt`More settings`}</Text>
-        <View className="flex-row items-center gap-1.5">
-          <Text className="text-[12.5px] text-foreground-muted">
-            {expanded ? gt`Hide` : gt`Notifications & sharing`}
-          </Text>
-          <SymbolView
-            name={expanded ? "chevron.up" : "chevron.down"}
-            size={13}
-            tintColorClassName="accent-foreground-muted"
-            type="monochrome"
-          />
-        </View>
-      </Pressable>
-
-      {expanded ? (
-        <View className="overflow-hidden rounded-[24px] bg-grouped-card">
-          {/* 1. Notify this phone when an agent finishes */}
-          <View className="gap-2.5 px-4 py-3.5">
-            <View className="flex-row items-start gap-3">
-              <View className="mt-0.5">
-                <SymbolView
-                  name="bell.badge"
-                  size={20}
-                  tintColorClassName="accent-foreground"
-                  type="monochrome"
-                />
-              </View>
-              <View className="min-w-0 flex-1">
-                <Text className="text-[15px] font-t3-medium text-foreground">
-                  {gt`Notify this phone when an agent finishes`}
-                </Text>
-                <Text className="mt-0.5 text-[12.5px] leading-[18px] text-foreground-muted">
-                  {gt`Alert you when a task completes or needs your reply.`}
-                </Text>
-              </View>
-              <Switch
-                accessibilityLabel={gt`Notify this phone when an agent finishes`}
-                value={notificationsOn}
-                disabled={busy}
-                onValueChange={(next) => void handleToggleNotifications(next)}
+    <>
+      <SettingsSection>
+        <RowPressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded }}
+          onPress={() => {
+            const next = !expanded;
+            setExpanded(next);
+            if (next) refreshOsNotificationPermission();
+          }}
+          className="bg-grouped-card"
+        >
+          <ListRowLayout
+            icon="slider.horizontal.3"
+            label={gt`More settings`}
+            detail={expanded ? gt`Hide` : gt`Notifications & sharing`}
+            accessory={
+              <SymbolView
+                name={expanded ? "chevron.up" : "chevron.down"}
+                size={16}
+                tintColorClassName="accent-chevron"
+                type="monochrome"
+                weight="semibold"
               />
-            </View>
+            }
+          />
+        </RowPressable>
+
+        {expanded ? (
+          <View className="border-t border-border-subtle">
+            {/* 1. Notify this phone when an agent finishes */}
+            <SettingsSwitchRow
+              icon="bell.badge"
+              label={gt`Notify this phone when an agent finishes`}
+              subtitle={gt`Alert you when a task completes or needs your reply.`}
+              value={notificationsOn}
+              disabled={busy}
+              onValueChange={(next) => void handleToggleNotifications(next)}
+            />
 
             {osPermStatus === "denied" ? (
               <Pressable
                 accessibilityRole="button"
                 onPress={() => void Linking.openSettings()}
-                className="ml-8 flex-row items-center justify-between gap-2 rounded-xl bg-screen px-3 py-2.5 active:opacity-75"
+                className="mx-4 mb-2 flex-row items-center justify-between gap-2 rounded-xl bg-screen px-3 py-2.5 active:opacity-75"
               >
                 <View className="flex-row items-center gap-2">
                   <View
@@ -293,88 +283,56 @@ export function MobileConnectMoreSettings({
                       backgroundColor: "#f59e0b",
                     }}
                   />
-                  <Text className="text-xs text-foreground-muted">
+                  <Text textRole="footnote" className="text-foreground-muted">
                     {gt`System notifications are off`}
                   </Text>
                 </View>
-                <Text className="text-xs font-t3-semibold text-foreground">
+                <Text textRole="footnote" className="font-t3-semibold text-foreground">
                   {gt`Open Settings ›`}
                 </Text>
               </Pressable>
             ) : null}
-          </View>
 
-          <View className="ml-12 h-px bg-border/60" />
-
-          {/* 2. Show agent progress on the Lock Screen */}
-          <View className="flex-row items-start gap-3 px-4 py-3.5">
-            <View className="mt-0.5">
-              <SymbolView
-                name="iphone"
-                size={20}
-                tintColorClassName="accent-foreground"
-                type="monochrome"
-              />
-            </View>
-            <View className="min-w-0 flex-1">
-              <Text className="text-[15px] font-t3-medium text-foreground">
-                {gt`Show agent progress on the Lock Screen`}
-              </Text>
-              <Text className="mt-0.5 text-[12.5px] leading-[18px] text-foreground-muted">
-                {gt`See live updates without opening the app.`}
-              </Text>
-            </View>
-            <Switch
-              accessibilityLabel={gt`Show agent progress on the Lock Screen`}
+            {/* 2. Show agent progress on the Lock Screen */}
+            <SettingsSwitchRow
+              icon="iphone"
+              label={gt`Show agent progress on the Lock Screen`}
+              subtitle={gt`See live updates without opening the app.`}
               value={liveActivityOn}
               disabled={busy}
               onValueChange={(next) => void handleToggleLiveActivity(next)}
             />
-          </View>
 
-          {/* 3. Share code hosting logins across computers (only when 2+ computers connected) */}
-          {connectedComputerCount >= 2 ? (
-            <>
-              <View className="ml-12 h-px bg-border/60" />
-              <Pressable
+            {/* 3. Share code hosting logins across computers (only when 2+ computers connected) */}
+            {connectedComputerCount >= 2 ? (
+              <RowPressable
                 accessibilityRole="button"
+                accessibilityState={{ expanded: prRoutingExpanded }}
                 onPress={() => setPrRoutingExpanded((open) => !open)}
-                className="flex-row items-start gap-3 px-4 py-3.5 active:opacity-80"
+                className="bg-grouped-card"
               >
-                <View className="mt-0.5">
-                  <SymbolView
-                    name="arrow.triangle.branch"
-                    size={20}
-                    tintColorClassName="accent-foreground"
-                    type="monochrome"
-                  />
-                </View>
-                <View className="min-w-0 flex-1">
-                  <Text className="text-[15px] font-t3-medium text-foreground">
-                    {gt`Share code hosting logins across my computers`}
-                  </Text>
-                  <Text className="mt-0.5 text-[12.5px] leading-[18px] text-foreground-muted">
-                    {gt`If one computer is signed in to GitHub, your other computers can use it too.`}
-                  </Text>
-                </View>
-                <View className="mt-1">
-                  <SymbolView
-                    name={prRoutingExpanded ? "chevron.down" : "chevron.right"}
-                    size={14}
-                    tintColorClassName="accent-foreground-muted"
-                    type="monochrome"
-                  />
-                </View>
-              </Pressable>
-              {prRoutingExpanded ? (
-                <View className="px-3 pb-3">
-                  <PullRequestRoutingSettings />
-                </View>
-              ) : null}
-            </>
-          ) : null}
-        </View>
+                <ListRowLayout
+                  icon="arrow.triangle.branch"
+                  label={gt`Share code hosting logins across my computers`}
+                  description={gt`If one computer is signed in to GitHub, your other computers can use it too.`}
+                  accessory={
+                    <SymbolView
+                      name={prRoutingExpanded ? "chevron.up" : "chevron.down"}
+                      size={16}
+                      tintColorClassName="accent-chevron"
+                      type="monochrome"
+                      weight="semibold"
+                    />
+                  }
+                />
+              </RowPressable>
+            ) : null}
+          </View>
+        ) : null}
+      </SettingsSection>
+      {expanded && connectedComputerCount >= 2 && prRoutingExpanded ? (
+        <PullRequestRoutingSettings />
       ) : null}
-    </View>
+    </>
   );
 }

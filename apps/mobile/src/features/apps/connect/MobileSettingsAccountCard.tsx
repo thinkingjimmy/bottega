@@ -85,7 +85,7 @@ function ConfiguredMobileSettingsAccountCard() {
       accessibilityRole="button"
       accessibilityLabel={gt`Connect, ${{ email: displayName }}`}
       onPress={() => navigation.navigate("SettingsEnvironments")}
-      className="relative overflow-hidden rounded-[24px] bg-grouped-card p-4 active:opacity-80"
+      className="relative overflow-hidden rounded-[24px] border-continuous bg-grouped-card p-4 active:opacity-80"
     >
       <Image
         source={isDark ? SKY_DARK : SKY_LIGHT}
@@ -154,7 +154,7 @@ function SignedOutAccountCard({
       accessibilityRole="button"
       disabled={disabled || !onPress}
       onPress={onPress}
-      className="relative overflow-hidden rounded-[24px] bg-grouped-card p-4 active:opacity-80"
+      className="relative overflow-hidden rounded-[24px] border-continuous bg-grouped-card p-4 active:opacity-80"
     >
       <Image
         source={isDark ? SKY_DARK : SKY_LIGHT}

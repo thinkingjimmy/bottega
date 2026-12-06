@@ -16,7 +16,11 @@ import * as Option from "effect/Option";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { EnvironmentPresentation } from "../../../state/environments";
-import { buildMobileComputerList, onlineComputerNames } from "./mobileConnect.logic";
+import {
+  buildMobileComputerList,
+  onlineComputerNames,
+  resolveMobileDiscoveryNotice,
+} from "./mobileConnect.logic";
 
 function makeEnvironment(input: {
   readonly id: string;
@@ -157,5 +161,56 @@ describe("buildMobileComputerList", () => {
     for (const copy of strings) {
       expect(findForbiddenConnectTerms(copy), copy).toEqual([]);
     }
+  });
+});
+
+describe("resolveMobileDiscoveryNotice", () => {
+  it("hides the reconnect banner when discovery has Option.none() and is online", () => {
+    expect(
+      resolveMobileDiscoveryNotice({
+        error: Option.none(),
+        offline: false,
+        onlineComputerCount: 2,
+      }),
+    ).toBeNull();
+  });
+
+  it("hides the banner when offline is flagged while a computer is still online without error", () => {
+    expect(
+      resolveMobileDiscoveryNotice({
+        error: Option.none(),
+        offline: true,
+        onlineComputerCount: 1,
+      }),
+    ).toBeNull();
+  });
+
+  it("shows the banner without details when offline with no online computers", () => {
+    expect(
+      resolveMobileDiscoveryNotice({
+        error: Option.none(),
+        offline: true,
+        onlineComputerCount: 0,
+      }),
+    ).toEqual({
+      detail: null,
+      traceId: null,
+    });
+  });
+
+  it("surfaces the formatted error message and trace ID when discovery fails", () => {
+    expect(
+      resolveMobileDiscoveryNotice({
+        error: Option.some({
+          message: "Relay returned 503",
+          traceId: "trc_123",
+        } as never),
+        offline: false,
+        onlineComputerCount: 1,
+      }),
+    ).toEqual({
+      detail: "Relay returned 503",
+      traceId: "trc_123",
+    });
   });
 });

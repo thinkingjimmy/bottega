@@ -1,10 +1,12 @@
 /**
- * [INPUT]: Mobile saved connections, relay-discovered account computers, and remembered disconnects.
- * [OUTPUT]: Deduplicated mobile computer list for the Connect tree, hero card summary, and device role labels.
+ * [INPUT]: Mobile saved connections, relay-discovered account computers, discovery error state, and remembered disconnects.
+ * [OUTPUT]: Deduplicated mobile computer list for the Connect tree, hero card summary, and discovery notice resolution.
  * [POS]: Pure domain model for mobile Connect screens.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { ConnectionAttemptError } from "@t3tools/client-runtime/connection";
+import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import type { Discovery } from "@t3tools/client-runtime/relay";
 import {
   type EnvironmentId,
@@ -14,6 +16,7 @@ import {
 } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 
+import type { MessageResolver } from "../../../i18n/messages";
 import type { EnvironmentPresentation } from "../../../state/environments";
 
 export type MobileComputerStatus = "online" | "offline" | "disconnected";
@@ -117,4 +120,30 @@ export function onlineComputerNames(
   return computers
     .filter((computer) => computer.status === "online")
     .map((computer) => computer.name);
+}
+
+export interface MobileDiscoveryNotice {
+  readonly detail: string | null;
+  readonly traceId: string | null;
+}
+
+/**
+ * Unwraps the Effect Option on relay discovery state so the reconnect strip only shows on an
+ * actual discovery failure or when offline with no computers online.
+ */
+export function resolveMobileDiscoveryNotice(input: {
+  readonly error: Option.Option<ConnectionAttemptError>;
+  readonly offline: boolean;
+  readonly onlineComputerCount: number;
+  readonly resolveMessage?: MessageResolver;
+}): MobileDiscoveryNotice | null {
+  const rawError = Option.getOrNull(input.error);
+  if (rawError === null && (!input.offline || input.onlineComputerCount > 0)) {
+    return null;
+  }
+  const detail = rawError ? errorDisplayMessage(rawError, input.resolveMessage) : null;
+  return {
+    detail,
+    traceId: rawError?.traceId ?? null,
+  };
 }
