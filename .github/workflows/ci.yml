@@ -118,7 +118,8 @@ jobs:
           git -c core.quotepath=false diff --name-only -z --no-renames "$base" HEAD > "$RUNNER_TEMP/changed-paths" \
             || fail_open "Could not diff against ${base}."
           echo "Changed files against ${base}:"
-          tr '\0' '\n' < "$RUNNER_TEMP/changed-paths" | head -n 50
+          # bottega: sed reads to the end. `head` closes the pipe early, and a long list then fails the step.
+          tr '\0' '\n' < "$RUNNER_TEMP/changed-paths" | sed -n '1,50p'
           result="$(node scripts/lib/ci-changes.cjs --ci --nul --paths "$RUNNER_TEMP/changed-paths")" \
             || fail_open "Could not classify changed files."
           echo "$result" | tee -a "$GITHUB_OUTPUT"
