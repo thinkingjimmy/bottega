@@ -336,7 +336,8 @@ describe("buildProjectGroups", () => {
       "github.com/julius/t3code-fork",
     ]);
     expect(groups[1]?.members.map((member) => member.project.id)).toEqual(["fork", "fork-2"]);
-    expect(groups[1]?.label).toBe("julius/t3code-fork");
+    // bottega: Non-colliding forks use their short repo name without an owner prefix.
+    expect(groups[1]?.label).toBe("t3code-fork");
   });
 
   // regression: #15049 a rename to the repository name snapped back to the display path
@@ -349,7 +350,8 @@ describe("buildProjectGroups", () => {
 
     const label = (projects: ReadonlyArray<EnvironmentProject>) =>
       buildProjectGroups({ projects, settings: settings("repository") })[0]?.label;
-    expect(label(folderTitles)).toBe("Bottega");
+    // bottega: Non-colliding groups keep their shared short title without an owner prefix.
+    expect(label(folderTitles)).toBe("t3code");
     expect(label(renamed)).toBe("t3code");
   });
 
