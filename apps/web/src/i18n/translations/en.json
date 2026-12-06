@@ -524,6 +524,7 @@
   "05ef30f104d234b1": "Relay offline",
   "05f89c8c6ec39a3f": "Running",
   "05feec65e7f5810d": "Terminal: Previous",
+  "06093982f3e55398": "Setting up…",
   "060d025da8aa6031": "Preparing sign-in…",
   "0611af5c77d01f62": "In this repository",
   "061db4286660c980": "This device is offline",
@@ -808,7 +809,6 @@
     ]
   ],
   "099eef32a2cf82a1": "Image template",
-  "09a9981e86938b4b": "Enable the device hub",
   "09ac9dd6becaf880": [
     "Install on ",
     {
@@ -845,6 +845,7 @@
     ]
   ],
   "09c559484f1464e3": ["Snooze (", ["count"], ")"],
+  "09c57452399c8785": "Let an agent install and set one up for you, or install either tool manually and check again.",
   "09c824c2dfe2fb8c": "Notifications",
   "09cc0b4b5cb9b64b": "Memory",
   "09dcfad3da6317c4": "Checking diagnostics access…",
@@ -970,6 +971,7 @@
   "0b2f3c24621a97aa": "Choose when snoozed threads return to your inbox.",
   "0b433751692060bb": "Connect to an environment before removing this profile.",
   "0b4734029bbd1829": "The script was deleted, but its keyboard shortcut could not be removed because permission changed.",
+  "0b4b1711119aa2cb": "Agent device tools failed to install",
   "0b4bb4e046d6fc32": "Rate limited",
   "0b4cbe90b5ec4cd8": "Thread archived, but navigation failed",
   "0b4cc8a51ae0f25f": "Collapse all folders",
@@ -1123,6 +1125,7 @@
   "0d2abe793e7a4c71": "Review and confirm your commit. Leave the message blank to auto-generate one.",
   "0d38cd39d91bbb34": ["Toggle ", ["tracker"], " details"],
   "0d400baa378cfc9f": "Spans at or above the configured slow-span threshold.",
+  "0d46d6907c5f5355": "Ask agent to fix",
   "0d53796ea75b937d": "One environment",
   "0d56a11efaf66ce6": ["Failed to clone ", ["name"]],
   "0d5b3b39f92c04e4": "Remove provider",
@@ -2851,6 +2854,7 @@
     "to free up the keys."
   ],
   "2221248c726b52db": "Select at least one model.",
+  "222e6e62768e32d9": "Install Xcode, then download an iOS Simulator runtime in Xcode Settings → Components.",
   "222f13f4adfb81ed": ["Continue as ", ["email"], " on OpenAI."],
   "2239185717223c28": "Current CPU",
   "224e9839195b63b2": "Revoke",
@@ -2936,6 +2940,7 @@
   "22bc67cd349cb76e": "Failed to update WSL backend.",
   "22c11a0a71dcce05": "Checked out here",
   "22c2d1815cdc19fc": ["Open in ", ["environment"], "'s browser"],
+  "22c769ad812c1d02": "Still no simulator tools detected. Ask an agent to install them, or check again after installing.",
   "22cdd22bba830acc": "Delete",
   "22deb996cfcd392e": "Bottega Connect settings",
   "22df1a632255e43f": "Sidebar layout",
@@ -3213,6 +3218,7 @@
       }
     ]
   ],
+  "25fc0dcc07dbacdc": "Choose how you want to use simulators. You can change permissions anytime in Settings.",
   "2609a5de095121e5": "Dismiss fallback model notice",
   "260d3f90ee2189e8": "Code",
   "2610f6db57c5e312": [["projectName"], " files"],
@@ -3956,17 +3962,6 @@
     "Couldn’t import from ",
     {
       "i": 1,
-      "v": "v"
-    }
-  ],
-  "2ee1dc9bd13ec6e7": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ": ",
-    {
-      "i": 2,
       "v": "v"
     }
   ],
@@ -5250,11 +5245,11 @@
       }
     ]
   ],
+  "3ba88cf681ebc375": "Your preference is saved. Check again, ask an agent to fix it, or go back to switch to manual preview.",
   "3bb51add3e84fb82": "Enter API key",
   "3bbae7c96b6cbfc3": "Open app",
   "3bbfb30862ee6508": "Failed",
   "3bc2316a45168232": ["Preview annotation, ", ["label"]],
-  "3bc2fb870ee200fe": "Allow agent control",
   "3bcac46e6636e88c": [
     [
       "count",
@@ -5564,7 +5559,6 @@
   "3e45feb875ee8e83": "Pulled",
   "3e46100a6e6ab6cf": "File change",
   "3e471b43f85cfdd0": "Open chatgpt.com/plugins on the web, then + and Add custom MCP server.",
-  "3e49cb6102c735e1": "Allow agents to control devices",
   "3e4b562f883d33b8": "Revoked 1 other client",
   "3e597ec938e7551b": "You:",
   "3e5dfaef8d5cc08a": "Overridden for this project",
@@ -6554,6 +6548,7 @@
   "486d0cee0fb48dda": "The message is still queued.",
   "4875506ed308b0d1": "Connecting your terminal",
   "487cb8e319034ca3": "Snooze",
+  "487cb9b9bb0b437d": "Couldn't start local device service",
   "487e4bdd845ad99f": "Issues breadcrumb",
   "48810c8dab78b33a": "Finding devices…",
   "48a25443db00cfd3": [
@@ -7425,6 +7420,7 @@
   "51b74d20061e5f02": "PAIRCODE",
   "51bac5d7ec223674": "All environments",
   "51bd15d8252ba5c0": "File Picker: Toggle",
+  "51bdadd527cf10fe": "Create a virtual device in Android Studio → Device Manager, or connect a phone with USB debugging on.",
   "51c0d509f6ccc110": "Pause on host low power",
   "51c2aeef95b2f639": "Create Bottega threads",
   "51c6114e19228270": "Unable to capture screenshot",
@@ -9078,6 +9074,7 @@
     ],
     " title"
   ],
+  "655c55e5d14ece55": ["Couldn't connect to ", ["host"]],
   "655e5ff47f47156c": ["Resets ", ["resetsAt"]],
   "6567cec7258fcbc9": "Shared background policy",
   "6568a6668e0f3f9d": "WSL is unavailable, so Windows is running instead. Turn WSL off to clear this preference.",
@@ -9170,7 +9167,6 @@
   "65bd4de1da736b95": "Click “Add environment” to pair another environment.",
   "65be55ab7a5695a0": "Labs",
   "65c0e1f3e7dcdb5e": ["Clone ", ["source"], " ", ["hint"]],
-  "65c8a5ecb362f4c0": "Check simulator support",
   "65cef200492b607e": [
     "No local commits to include in a ",
     [
@@ -9261,7 +9257,6 @@
   "66d57dda38bd60f6": "Not set up on this machine.",
   "66d5f3a51f985a64": "access",
   "66d7c8b47243bc61": ["Go to quoted response: ", ["label"]],
-  "66dffd5ccc368fb8": "Review what runs on this environment before using simulators and emulators.",
   "66e4b3e778f6dc5b": ["Move to ", ["machine"]],
   "66e62841a76eeb10": "Could not load saved model preferences. Try again.",
   "66f919cd9fe92841": "This tracker cannot be read right now.",
@@ -9791,6 +9786,7 @@
     ]
   ],
   "6bf73d8f769e6ec7": "Open with",
+  "6bfed71b1cea7e33": "Enabling device service and agent tools…",
   "6c0182b471cc57c5": ["Start a turn with this message (", ["shortcut"], ")"],
   "6c09c8eca7fa5da8": "Simlock device hosts (alpha)",
   "6c0a71b163b635a6": "Live Activities",
@@ -11358,6 +11354,7 @@
   "7ac14f06dcc632f3": "Pick where to host it, then point us at a repo to push to.",
   "7ac271fd763812bc": "Queued message",
   "7ac4455553fe632a": "Continue",
+  "7ac55dcd2a5dec3b": "Something went wrong while preparing the local component. Your preference is saved. Check again or ask an agent to help fix it.",
   "7ac58cc33924cf00": "Copy rules",
   "7ac83c5d3de4625e": [["names"], " and ", ["count"], " more"],
   "7acdb0a46d9d1b5b": "Could not load the worktree layout commands",
@@ -11365,6 +11362,7 @@
   "7ad24f3e0577a1ce": ["Device discovery on ", ["host"], " reported a warning."],
   "7ad96f31631500a0": "Back",
   "7adad5c4beaec7e8": ["Could not put ", ["names"], " on"],
+  "7adbdfed214695b5": "Choose how to use simulators",
   "7adfab5b775b2fbe": ["Connect ", ["environment"], " to save this setting."],
   "7ae07df831e1bf38": "Host",
   "7ae64169e7158c7c": [
@@ -11879,6 +11877,7 @@
   "8099dab8fe6291af": ["Details for ", ["host"]],
   "809a44f7d19a7a67": "Manage usage",
   "809ad4bcb44ffae0": "Rewrite guide",
+  "809bdbdafb9b1f38": "Set up simulators",
   "809d0e3585ae77f9": "Subagent threads cannot start side chats.",
   "809d74fd98dd8b0f": "Check out feature branch & continue",
   "80a67966e7dfb289": "An error occurred while copying.",
@@ -12052,6 +12051,7 @@
   "82c26c1590469b7f": ["Remove ", ["term"]],
   "82c8341b89d7abbf": "Delete the worktree too?",
   "82c8f88e739a9767": "Capture effects aren't available on Niri.",
+  "82cd17ce3a1dae48": "Hide error details",
   "82d83c6a4bb63a77": ["Snooze option ", ["number"]],
   "82da957e7e4f0b27": "Could not stop workflow",
   "82e06f1c9780e8ed": [["days"], "d"],
@@ -12277,6 +12277,7 @@
   "85aedcd69539b7b2": "This replaces its installed variants, including any local edits. Variants no longer in the extension will be removed.",
   "85b4df059dc1ae93": "This device can't reach Bottega Connect",
   "85bc02790a389d5b": "Tried to check linked issues",
+  "85c72901307b4455": "Bottega failed to install or start the agent device tools. Help me diagnose and fix the error below:",
   "85cf4290037745c7": "My first app",
   "85d4209e8361e9c4": "Thread",
   "85d436536bd80295": ["Cleanup failed on ", ["label"]],
@@ -12721,6 +12722,7 @@
   "8a46b319e4725444": "Image copying is unavailable. Use a secure browser connection or save the image.",
   "8a51da6d48b38844": "Cache write",
   "8a52f98a7c002b34": "Line comments are written from the whole change",
+  "8a629e6cec308b24": "Starting local device service…",
   "8a671ec441369708": "Refresh failed. Retry",
   "8a7223f16f4cb7a3": [
     [
@@ -12738,6 +12740,7 @@
   "8a864eb35972718e": "Add at least one color role to the theme file.",
   "8a87fc86137536a5": "Sheets",
   "8a93e58d6891b837": "Settled",
+  "8a980d18c13137b9": "Preparing your simulator environment.",
   "8aa55921887920b0": ["Starts on ", ["triggers"]],
   "8aaa4a65ac8ecb40": "Copy error",
   "8ab1235557b08956": "Choose what to show",
@@ -12844,7 +12847,6 @@
     " + Enter to do the opposite for one message."
   ],
   "8c12bb4f449dbefc": ["Disable ACP provider \"", ["provider"], "\"?"],
-  "8c17dca2ebf5a65a": "Simulators",
   "8c1c30d4693ca746": "Next stop",
   "8c1d2bab52241228": [
     [
@@ -12945,7 +12947,6 @@
   "8d71d280ab32e12a": "Editor: Open Favorite",
   "8d739f39efade9eb": ["Could not copy. Type ", ["command"], " instead."],
   "8d74df14454ea6d5": "Choose a folder in the environment the repository is cloned into.",
-  "8d799de7b2485481": "Ready",
   "8d7d4c2cb1e435e6": ["Retrying provider (", ["progress"], ")"],
   "8d7e603e04935522": "Shift-click or Shift-drag to select several",
   "8d802467f2a7f93b": "Show agent usage?",
@@ -13158,6 +13159,7 @@
   "903d91cbbe864b52": "No saved remote environments",
   "90487122b9954f87": "Location preset",
   "904ba7dd648e09c0": "All",
+  "904c2e9b00218c81": "Enable with agents",
   "904fe8fd1930af4f": "Open it again",
   "905bbf0eeebb73fd": "Most relevant",
   "9064800223f7e641": "Text generators",
@@ -13294,6 +13296,7 @@
     " account"
   ],
   "91e5a5c66217e7d0": "output token paragraph buffered wait turn legacy",
+  "91f0339fb5a0cf25": "No simulators detected",
   "920a5aff23fb3601": "Could not refresh this issue",
   "9218dce2812c9f0d": "allow disable enable open drive preview tools sessions project override",
   "921adb918d97c345": ["This will reset: ", ["settings"], "."],
@@ -13534,6 +13537,7 @@
   ],
   "952373cdc545df22": "Hide whitespace changes",
   "9526a537c505563d": "Update relay preferences or unlink Bottega Connect.",
+  "952cfb94b6db7c07": "Installing local device service…",
   "952ef13679903db1": "Nothing matches that.",
   "95332e81b0734496": "Check the branch out and resolve the conflicts in a new thread",
   "95379b7aea5e3958": "Manage access",
@@ -13661,6 +13665,7 @@
   "961b28144c57c466": "Never",
   "96233305e384bf91": "Could not open the editable sketch.",
   "962483046611ce1f": [["terminalLabel"], " lines ", ["lineStart"], "-", ["lineEnd"]],
+  "9627c2f743ec7576": "Ask agent to install",
   "962a7e8880b61bed": "Project",
   "962f37a526531b9b": "Could not save the theme.",
   "963270ea5674af4c": ["Retry device discovery on ", ["host"]],
@@ -13879,6 +13884,7 @@
   "98ed8f506364a87f": "Loading transcription models…",
   "98ee8f5ba993e3fd": "Play video",
   "98f22d2462790e6b": "Turn off local environment?",
+  "98f3c8190f86fb85": "Enable manual preview",
   "98f7a2942157b827": "Loading timeline",
   "98fa843b3d894abe": ["Update ", ["items"]],
   "98fbae839ccbf26f": ["Could not save on ", ["label"], ": ", ["error"]],
@@ -14396,7 +14402,6 @@
   "9f8cb9c969a72070": "Copy snapshot",
   "9f90d63bcad3e2a7": "Manage",
   "9f9206f26dace16d": "Still not found on this computer",
-  "9fa4d45e31fe286c": "Allow new agent sessions in this environment to start and control local and remote devices, with required tools set up automatically.",
   "9fa58f15744d91b3": "The file could not be fetched. Check the connection and try again.",
   "9fab133b45263f32": [
     {
@@ -14696,6 +14701,7 @@
       }
     ]
   ],
+  "a2c6f43036fa0e9b": "Manual preview only",
   "a2c84410b9ddb0bf": "Could not confirm signal",
   "a2caf8e617dec086": "No requests yet.",
   "a2d36524ccd2b5fb": ["Lines ", ["lineStart"], "–", ["lineEnd"]],
@@ -14967,6 +14973,7 @@
   "a5f8407d3022c4c2": "Code",
   "a5f87c8cf33a6fcb": "No microphone found.",
   "a5f88f29cfa6eec8": "Choose an environment first.",
+  "a6072bb1dca50fe8": "Android Emulator",
   "a615ef88ebb1a9d0": "Inactivity does not settle threads with a pull request. Merge and close still do.",
   "a6163bffd6001d73": "Add a 1Password provider",
   "a61a3b4dd5176a9b": ["Open or restart Bottega on ", ["host"], "."],
@@ -15306,6 +15313,7 @@
     ]
   ],
   "a935f78878ffe6f5": ["Can't check Bottega Connect on ", ["environment"]],
+  "a93783b27274585c": "iOS Simulator",
   "a939bb5278f574b8": "switch the Mac app on that Mac",
   "a9406cb603a18154": "Attached images",
   "a9432f05227b9193": "Expand diff",
@@ -15411,7 +15419,6 @@
   ],
   "aa043d5d3cbc027c": "Use suggested prompt",
   "aa0675d23935cd93": "Pull requests are not available for this project.",
-  "aa08d60db30c1d73": "Set up devices",
   "aa1023c0da042671": "System Skill",
   "aa136a6a72e0aa8b": ["Provider retry stopped (", ["progress"], ")"],
   "aa18b8da1f090fd6": "Looking good",
@@ -15758,6 +15765,7 @@
   "adf5b34fa8c2558e": "Could not save video",
   "ae019410a77801db": "Agent tasks",
   "ae0a862d2f967394": "Existing profile",
+  "ae124aa65fba2a3e": "Everything runs locally in this environment and usually takes a few seconds.",
   "ae183d0f5f35342f": "Route",
   "ae211d5b43d0bd29": "Hides the project from project pickers. Threads and files are kept.",
   "ae26a6644424c579": "Preparing image download…",
@@ -15840,7 +15848,6 @@
   "aee744145e4ce11b": ["Show details for ", ["name"]],
   "aee9e20e0eff89be": "Where new threads in this project start.",
   "aeeabf2cdf4cabc9": "Start agent",
-  "aef0117743a4cfda": "Enable device hub",
   "aef62d5995a9efb9": "Could not link relay environment.",
   "aef65e1ba59f67a4": ["Picked up ", ["item"], "."],
   "aefb897336d83a00": "Use these rules for this project.",
@@ -16212,6 +16219,11 @@
   "b29e1856c4aab31f": "This machine",
   "b29f24537a1881ef": "Device sources",
   "b2a24e0dad89f60e": "Turn off accessibility frames to use 3D",
+  "b2a3c4e2b36187e4": [
+    "Bottega could not connect to the remote device host ",
+    ["host"],
+    ". Help me diagnose and fix the connection error below:"
+  ],
   "b2ade4e31e35e148": "Couldn't check snapshots. Try again to continue.",
   "b2ae5ae37b088f1b": "No models match.",
   "b2b0196ed100a298": "Unsaved changes",
@@ -16269,6 +16281,7 @@
     },
     " more"
   ],
+  "b3107e1f7de2f144": "Check that the remote host is online and reachable, then check again or ask an agent to help fix it.",
   "b32b65fa2a092bf0": "Red",
   "b32ba29fde7513d2": "This file contains binary data.",
   "b32d509ef232874a": "Checking the stack with the host…",
@@ -16861,6 +16874,7 @@
   ],
   "ba3bf51fa2a6ae22": "Run WSL only",
   "ba40572040ee5f0f": "Finish signing in in your browser.",
+  "ba4df72d840772ed": "Both you and agents can boot, tap, and screenshot apps. Required tools install automatically.",
   "ba513bd51a61d626": "Authenticated",
   "ba527d9800ed5d4d": "Click the shortcut, then press the keys you want.",
   "ba58854bab834273": [
@@ -16992,6 +17006,7 @@
   "bbf692be592c65d3": ["Source control action '", ["action"], "' failed during ", ["phase"], "."],
   "bbf9419b8e6f5802": "Home",
   "bc03e11dd5872fd5": "Unable to load workspace image.",
+  "bc0a73653efcfccd": "With agents",
   "bc0c8d53701032db": "Source",
   "bc16a7ddd4f105fc": [
     [
@@ -17136,6 +17151,7 @@
   "bd96d1be6b0a3e4e": "New threads",
   "bd980445dcea2bc1": "or import a file",
   "bd992b8d589981a8": "Supervised",
+  "bd9d244033e3b190": "Emulator or phone",
   "bda91b2c8428f104": [
     ["via"],
     " links to ",
@@ -18558,6 +18574,7 @@
   "cce1a74db19ce7ce": "Installing device support…",
   "cceac3a5f47e5ff0": "Forked from conversation",
   "ccf87bd521a6262a": "Pull request scope",
+  "ccf9be193ec23e09": "Bottega failed to start the local device service. Help me diagnose and fix the error below:",
   "ccfd51e0b0316a76": "If access doesn't update after you allow it, quit and reopen Bottega, then retry the import.",
   "cd06083d34011f56": "Everything outside code blocks and the terminal.",
   "cd0d6666e9f8a577": "Reset worktree submodules to default",
@@ -19419,6 +19436,7 @@
   "d665f6d597dfa87c": [["source"], ": ", ["platform"], " ", ["status"]],
   "d6680863aecd5aad": "Balanced accuracy and speed for your selected languages on Handy’s reference benchmarks.",
   "d66fb5526257009b": "Scanning…",
+  "d6706c9f4504ecdc": "View error details",
   "d68199399de71451": "List scheduled tasks",
   "d68415f421614d0b": ["Could not link: ", ["failure"]],
   "d68811ce81b1937b": "Pending",
@@ -20719,7 +20737,6 @@
   "e4646a16c0d24ef2": "How to use the map",
   "e466d65f3252de93": ["Could not update ", ["provider"]],
   "e466d85b01957916": "Unable to open in browser",
-  "e478cfb05d78e01f": "Leave this off to keep manual device controls without giving agents access.",
   "e47bff1f4fec4e62": ["Source control operation '", ["operation"], "' is unavailable."],
   "e4881cc289fa945c": "This forgets its pairing, credentials, and cached threads here.",
   "e49538809b0d2537": ["Clone to ", ["machine"]],
@@ -22030,7 +22047,6 @@
     ". The key stays on that server."
   ],
   "f3722f25e8b86480": "Delete comment",
-  "f37363c9cbd5debf": "You can use either platform. Fixing a missing platform does not block the other one.",
   "f375d8211721b817": [
     [
       "count",
@@ -22299,6 +22315,7 @@
       }
     ]
   ],
+  "f6af7d982d468d81": "Check my system environment, install and configure an iOS Simulator or Android Emulator, and verify Bottega can detect it.",
   "f6b12ba9777e6db4": "Eraser diameter",
   "f6bc8f8c0e17ca35": "The microphone disconnected.",
   "f6c27c57a1184b52": "Guest link",
@@ -22716,7 +22733,6 @@
   "fc6c336587b4276a": "Waiting for approval on the host",
   "fc7b51a6f2a86236": "Pick a thread to continue",
   "fc859072a76ba3d6": "Search people",
-  "fc9a8783613f5081": "Enable this environment to open simulators and emulators, whether they run here or on a remote device host.",
   "fc9af00a3347422a": "Detached HEAD: check out a branch before pushing.",
   "fca3d4d32e9d71cf": "Theme files need an appearance of \"light\" or \"dark\".",
   "fcafd534bdeb8f94": [
@@ -22916,6 +22932,7 @@
   "fe999572b8ed6fe7": "This sketch is too large to attach.",
   "feb51d2aa0bc4416": "New project",
   "feb74aaaa671c005": "That snooze time has passed. Choose another time.",
+  "febacb0d3489d060": "Setup ran into an issue. Resolve it below to continue.",
   "febd60fc49e52e52": [["host"], " tunnel"],
   "fec209115d4b4c5c": "Oldest first",
   "fecee82bdd64ccc9": "That extension references too many theme files.",
@@ -23024,5 +23041,6 @@
       }
     ]
   ],
+  "fff6a5ab1409c2eb": "Only you control simulators in the panel. Agents cannot view screens or interact with devices.",
   "fffe0c4762768026": "Reset all"
 }

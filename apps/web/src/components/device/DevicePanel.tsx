@@ -245,7 +245,12 @@ export function DevicePanel(props: {
         }}
       >
         <WizardPopup>
-          <DeviceSetup environmentId={environmentId} state={state} />
+          {/* bottega: Pass onDismiss so agent install/fix handoff closes the setup dialog. */}
+          <DeviceSetup
+            environmentId={environmentId}
+            state={state}
+            onDismiss={props.onDismissSetup}
+          />
         </WizardPopup>
       </Dialog>
     );
