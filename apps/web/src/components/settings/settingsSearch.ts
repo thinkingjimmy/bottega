@@ -703,14 +703,14 @@ export const SETTINGS_SEARCH_ITEMS = [
     id: "guest-links",
     title: msg("Guest links"),
     to: "/settings/labs",
-    scope: "environment",
+    scope: "environment-defaults",
     searchTerms: [msg("beta share guest invite link teammate watch bottega connect tunnel")],
   },
   {
     id: "workflows-beta",
     title: msg("Workflows"),
     to: "/settings/labs",
-    scope: "environment",
+    scope: "environment-defaults",
     searchTerms: [msg("beta workflow durable runs automation steps schedule webhook folder")],
   },
   {
@@ -719,7 +719,7 @@ export const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/labs",
     // Shown only while workflows are on, so search lands on the switch that turns them on.
     targetId: "workflows-beta",
-    scope: "environment",
+    scope: "environment-defaults",
     searchTerms: [msg("workflow history retention delete old skipped runs webhook")],
   },
   {
@@ -735,14 +735,14 @@ export const SETTINGS_SEARCH_ITEMS = [
     id: "mcp-gateway-beta",
     title: msg("MCP gateway"),
     to: "/settings/labs",
-    scope: "environment",
+    scope: "environment-defaults",
     searchTerms: [msg("beta mcp server gateway sign in oauth token claude codex connector proxy")],
   },
   {
     id: "simlock-hosts",
     title: msg("Simlock device hosts (alpha)"),
     to: "/settings/labs",
-    scope: "environment",
+    scope: "environment-defaults",
     searchTerms: [
       msg("beta alpha simlock callstack simulator emulator ios android pool lease gateway"),
     ],
