@@ -10,6 +10,8 @@ import { findForbiddenConnectTerms } from "@t3tools/shared/bottega/connect";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { render } from "../../../test/render";
+import type { SharingHost } from "~/bottega/access/useSharingAccess";
+import { ConnectAccountCard } from "./ConnectAccountCard";
 import { ConnectDeviceDetailPanel } from "./ConnectDeviceDetailPanel";
 import { ConnectDevicesHeader, ConnectDeviceStage } from "./ConnectDeviceMap";
 import { ConnectSignedOutView } from "./ConnectSignedOutView";
@@ -18,11 +20,20 @@ import type { ConnectDeviceItem } from "./connectDevices.logic";
 const accountMock = vi.hoisted(() => ({
   signInStatus: "ready" as "unavailable" | "loading" | "failed" | "ready",
   signedIn: false,
+  userId: null as string | null,
+  name: null as string | null,
+  email: null as string | null,
+  avatar: null as string | null,
+  active: false,
   busy: false,
   error: null as string | null,
+  hostDenial: null as string | null,
+  outOfComputers: false,
   signInWith: vi.fn(async () => {}),
   startEmailSignIn: vi.fn(async () => ({ ok: true as const, flow: "sign-in" as const })),
   verifyEmailSignIn: vi.fn(async () => ({ ok: true as const })),
+  retryLink: vi.fn(async () => {}),
+  signOut: vi.fn(async () => true),
 }));
 
 vi.mock("~/bottega/access/AccessAccount", () => ({
@@ -134,6 +145,10 @@ const iphoneDevice: ConnectDeviceItem = {
 
 describe("ConnectSignedOutView (Option B3)", () => {
   it("renders only sign-in controls and transitions inline email to 6-digit OTP", async () => {
+    accountMock.signedIn = false;
+    accountMock.name = null;
+    accountMock.email = null;
+    accountMock.avatar = null;
     accountMock.startEmailSignIn.mockClear();
     accountMock.verifyEmailSignIn.mockClear();
     await using screen = await render(<ConnectSignedOutView linkHost />);
@@ -279,5 +294,39 @@ describe("ConnectDeviceMap and ConnectDeviceDetailPanel", () => {
     const items = document.querySelectorAll('[role="menuitem"]');
     expect(items).toHaveLength(1);
     expect(items[0]?.textContent).toContain("Sign it out of my account");
+  });
+});
+
+describe("ConnectAccountCard", () => {
+  it("shows the account username ahead of email and renders the user avatar", async () => {
+    const avatarDataUrl =
+      "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34'%3E%3Ccircle cx='17' cy='17' r='17' fill='%23000'/%3E%3C/svg%3E";
+    accountMock.signedIn = true;
+    accountMock.name = "Jimmy Wong";
+    accountMock.email = "hellojimmywong@gmail.com";
+    accountMock.avatar = avatarDataUrl;
+
+    const host = {
+      environmentId: EnvironmentId.make("host"),
+      environment: { connection: { traceId: null } },
+      account: {
+        id: null,
+        label: null,
+        active: true,
+        viewerMatches: true,
+        canSignOut: true,
+        loading: false,
+        busy: false,
+        error: null,
+        signOut: vi.fn(async () => true),
+      },
+    } as unknown as SharingHost;
+
+    await using screen = await render(<ConnectAccountCard host={host} controllerOnly={false} />);
+
+    await expect.element(screen.getByText("Jimmy Wong")).toBeVisible();
+    expect(document.body.textContent).not.toContain("hellojimmywong@gmail.com");
+    const img = document.querySelector<HTMLImageElement>("img");
+    expect(img?.getAttribute("src")).toBe(avatarDataUrl);
   });
 });

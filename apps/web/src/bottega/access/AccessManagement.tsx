@@ -79,7 +79,7 @@ export function AccountSection({ host }: { readonly host: SharingHost }) {
   const searchTarget = useSettingsSearchTarget<HTMLElement>("connect-account");
   const hostLinked = linked.id !== null;
   const viewerAccount = !hostLinked || linked.viewerMatches;
-  const label = linked.label ?? account.email ?? account.name;
+  const label = linked.label ?? account.name ?? account.email;
   if (!hostLinked && account.signInStatus === "unavailable") return null;
 
   let body: ReactNode;

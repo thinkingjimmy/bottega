@@ -32,7 +32,7 @@ export function useLinkedSharingAccount(environmentId: EnvironmentId | null) {
   const state = link.data;
   const id = state?.linked && !state.linkRevoked ? state.cloudUserId : null;
   const viewerMatches = id !== null && viewer.signedIn && viewer.userId === id;
-  const label = viewer.email ?? viewer.name;
+  const label = viewer.name ?? viewer.email;
   const profile = viewer.signedIn && viewer.userId && label ? { id: viewer.userId, label } : null;
   const [saved, save] = useLocalStorage(
     `bottega:linked-account:${environmentId}`,

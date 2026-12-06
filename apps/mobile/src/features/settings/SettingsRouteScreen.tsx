@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// bottega: Apply the shared feature policy to mobile entry points.
+// bottega: Apply the shared feature policy to mobile entry points and share Connect account naming.
+import { resolveConnectAccountIdentity } from "@t3tools/shared/bottega/connect";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import {
   navigationCustomizationAvailable,
@@ -150,7 +151,8 @@ function ConfiguredSettingsRouteScreen() {
     ? gt`Checking`
     : !isSignedIn
       ? gt`Sign in`
-      : (user?.primaryEmailAddress?.emailAddress ?? gt`Signed in`);
+      : // bottega: Prefer profile name or username over raw email for signed-in accounts.
+        (resolveConnectAccountIdentity(user).displayName ?? gt`Signed in`);
 
   return (
     <SettingsList

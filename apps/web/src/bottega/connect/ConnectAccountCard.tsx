@@ -30,10 +30,12 @@ export function ConnectAccountCard({
   const searchTarget = useSettingsSearchTarget<HTMLElement>("connect-account");
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
 
-  const label = linked.label ?? account.email ?? account.name ?? gt`Bottega account`;
-  const initial = label.charAt(0).toUpperCase();
+  const label = linked.label ?? account.name ?? account.email ?? gt`Bottega account`;
+  const initial = ([...label][0] ?? "B").toUpperCase();
   const avatar = !linked.id || linked.viewerMatches ? account.avatar : null;
+  const showAvatar = avatar !== null && failedAvatarUrl !== avatar;
   const errorText = linked.error ?? account.error;
   const traceId = host.environment?.connection.traceId ?? null;
   const offlineOrError =
@@ -73,8 +75,13 @@ export function ConnectAccountCard({
       className="overflow-hidden rounded-xl border border-border bg-card outline-none"
     >
       <div className="flex items-center gap-3 px-3.5 py-3">
-        {avatar ? (
-          <img src={avatar} alt="" className="size-[34px] shrink-0 rounded-full object-cover" />
+        {showAvatar ? (
+          <img
+            src={avatar}
+            alt=""
+            className="size-[34px] shrink-0 rounded-full object-cover"
+            onError={() => setFailedAvatarUrl(avatar)}
+          />
         ) : (
           <span
             aria-hidden="true"

@@ -16,6 +16,7 @@ import {
   isDirectionDisabled,
   removeDisconnectedDevice,
   removeRememberedId,
+  resolveConnectAccountIdentity,
   resolveConnectDirection,
   selectAutoConnectRelayEnvironments,
   shouldDefaultToListView,
@@ -185,5 +186,89 @@ describe("display and view rules", () => {
       "bottega connect",
       "relay",
     ]);
+  });
+
+  it("prefers profile name or username over email and exposes OAuth avatars", () => {
+    expect(
+      resolveConnectAccountIdentity({
+        fullName: "  Jimmy Wong  ",
+        username: "thinkingjimmy",
+        primaryEmailAddress: { emailAddress: "hellojimmywong@gmail.com" },
+        hasImage: true,
+        imageUrl: " https://img.clerk.com/jimmy.png ",
+      }),
+    ).toEqual({
+      name: "Jimmy Wong",
+      email: "hellojimmywong@gmail.com",
+      displayName: "Jimmy Wong",
+      initial: "J",
+      avatarUrl: "https://img.clerk.com/jimmy.png",
+    });
+
+    expect(
+      resolveConnectAccountIdentity({
+        fullName: "   ",
+        firstName: "Jimmy",
+        lastName: "Wong",
+        primaryEmailAddress: { emailAddress: "hellojimmywong@gmail.com" },
+        hasImage: false,
+        imageUrl: "https://img.clerk.com/default.png",
+      }),
+    ).toEqual({
+      name: "Jimmy Wong",
+      email: "hellojimmywong@gmail.com",
+      displayName: "Jimmy Wong",
+      initial: "J",
+      avatarUrl: null,
+    });
+
+    expect(
+      resolveConnectAccountIdentity({
+        username: "thinkingjimmy",
+        primaryEmailAddress: { emailAddress: "hellojimmywong@gmail.com" },
+        hasImage: false,
+        imageUrl: "https://img.clerk.com/default.png",
+      }),
+    ).toEqual({
+      name: "thinkingjimmy",
+      email: "hellojimmywong@gmail.com",
+      displayName: "thinkingjimmy",
+      initial: "T",
+      avatarUrl: null,
+    });
+
+    expect(
+      resolveConnectAccountIdentity({
+        primaryEmailAddress: { emailAddress: "hellojimmywong@gmail.com" },
+        hasImage: false,
+      }),
+    ).toEqual({
+      name: null,
+      email: "hellojimmywong@gmail.com",
+      displayName: "hellojimmywong@gmail.com",
+      initial: "H",
+      avatarUrl: null,
+    });
+
+    expect(
+      resolveConnectAccountIdentity({
+        fullName: "王小明",
+        hasImage: false,
+      }),
+    ).toEqual({
+      name: "王小明",
+      email: null,
+      displayName: "王小明",
+      initial: "王",
+      avatarUrl: null,
+    });
+
+    expect(resolveConnectAccountIdentity(null)).toEqual({
+      name: null,
+      email: null,
+      displayName: null,
+      initial: "B",
+      avatarUrl: null,
+    });
   });
 });

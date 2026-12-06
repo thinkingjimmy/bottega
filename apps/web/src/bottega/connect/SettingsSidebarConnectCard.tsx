@@ -6,8 +6,10 @@
  */
 
 import { useAuth, useUser } from "@clerk/react";
+import { resolveConnectAccountIdentity } from "@t3tools/shared/bottega/connect";
 import { BOTTEGA_MARK_PATH, BOTTEGA_MARK_VIEWBOX } from "@t3tools/shared/bottega/mark";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
+import { useState } from "react";
 import { hasCloudPublicConfig } from "~/cloud/publicConfig";
 import { cn } from "~/lib/utils";
 import {
@@ -31,7 +33,8 @@ export function SettingsSidebarConnectCard(props: SettingsSidebarConnectCardProp
       <SidebarConnectCardShell
         {...props}
         signedIn={false}
-        email={null}
+        displayName={null}
+        initial="B"
         avatar={null}
         onlineCount={0}
       />
@@ -64,12 +67,15 @@ function ConfiguredSidebarConnectCard(props: SettingsSidebarConnectCardProps) {
     }
   }
 
+  const identity = resolveConnectAccountIdentity(user);
+
   return (
     <SidebarConnectCardShell
       {...props}
       signedIn={Boolean(isSignedIn)}
-      email={user?.primaryEmailAddress?.emailAddress ?? user?.fullName ?? null}
-      avatar={user?.hasImage ? user.imageUrl : null}
+      displayName={identity.displayName}
+      initial={identity.initial}
+      avatar={identity.avatarUrl}
       onlineCount={onlineIds.size}
     />
   );
@@ -78,19 +84,22 @@ function ConfiguredSidebarConnectCard(props: SettingsSidebarConnectCardProps) {
 function SidebarConnectCardShell({
   active,
   signedIn,
-  email,
+  displayName,
+  initial,
   avatar,
   onlineCount,
   onSelect,
   onPreload,
 }: SettingsSidebarConnectCardProps & {
   readonly signedIn: boolean;
-  readonly email: string | null;
+  readonly displayName: string | null;
+  readonly initial: string;
   readonly avatar: string | null;
   readonly onlineCount: number;
 }) {
   const gt = useGT();
-  const initial = (email ?? "B").charAt(0).toUpperCase();
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
+  const showAvatar = avatar !== null && failedAvatarUrl !== avatar;
   const subtitle = signedIn
     ? onlineCount > 0
       ? gt`${plural(
@@ -119,8 +128,13 @@ function SidebarConnectCardShell({
       )}
     >
       {signedIn ? (
-        avatar ? (
-          <img src={avatar} alt="" className="size-7 shrink-0 rounded-full object-cover" />
+        showAvatar ? (
+          <img
+            src={avatar}
+            alt=""
+            className="size-7 shrink-0 rounded-full object-cover"
+            onError={() => setFailedAvatarUrl(avatar)}
+          />
         ) : (
           <span
             aria-hidden="true"
@@ -141,7 +155,7 @@ function SidebarConnectCardShell({
       )}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-xs font-semibold text-foreground">
-          {signedIn ? (email ?? gt`Bottega account`) : gt`Sign in to Bottega`}
+          {signedIn ? (displayName ?? gt`Bottega account`) : gt`Sign in to Bottega`}
         </span>
         <span className="block truncate text-2xs text-muted-foreground">{subtitle}</span>
       </span>

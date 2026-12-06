@@ -12,7 +12,7 @@ const selectedColor = PlatformColor("labelColor");
 
 export const IOS_HOME_SELECTED_SYMBOLS = {
   threads: "text.bubble.fill",
-  settings: "gearshape.circle.fill",
+  settings: "gearshape.fill",
 } as const;
 
 export function useIosWorkspaceTabBar() {

@@ -233,7 +233,7 @@ export function MobileConnectMoreSettings({
           setExpanded(next);
           if (next) refreshOsNotificationPermission();
         }}
-        className="flex-row items-center justify-between rounded-[24px] bg-grouped px-4 py-4 active:opacity-80"
+        className="flex-row items-center justify-between rounded-[24px] bg-grouped-card px-4 py-4 active:opacity-80"
       >
         <Text className="text-[15px] font-t3-medium text-foreground">{gt`More settings`}</Text>
         <View className="flex-row items-center gap-1.5">
@@ -250,7 +250,7 @@ export function MobileConnectMoreSettings({
       </Pressable>
 
       {expanded ? (
-        <View className="overflow-hidden rounded-[24px] bg-grouped">
+        <View className="overflow-hidden rounded-[24px] bg-grouped-card">
           {/* 1. Notify this phone when an agent finishes */}
           <View className="gap-2.5 px-4 py-3.5">
             <View className="flex-row items-start gap-3">

@@ -133,7 +133,7 @@ export function MobileConnectComputerSheet({
 
           {/* Spotless Header */}
           <View className="flex-row items-center gap-3 px-1 py-0.5">
-            <View className="size-10 items-center justify-center rounded-xl bg-grouped">
+            <View className="size-10 items-center justify-center rounded-xl bg-grouped-card">
               <EnvironmentMachineSymbol
                 kind={computer.icon}
                 size={20}
@@ -152,7 +152,7 @@ export function MobileConnectComputerSheet({
               accessibilityRole="button"
               accessibilityLabel={gt`Close`}
               onPress={onClose}
-              className="size-[30px] items-center justify-center rounded-full bg-grouped active:opacity-70"
+              className="size-[30px] items-center justify-center rounded-full bg-grouped-card active:opacity-70"
             >
               <SymbolView
                 name="xmark"
@@ -164,7 +164,7 @@ export function MobileConnectComputerSheet({
           </View>
 
           {/* Card 1: Unified Native 24px ListSection */}
-          <View className="overflow-hidden rounded-[24px] bg-grouped">
+          <View className="overflow-hidden rounded-[24px] bg-grouped-card">
             {/* Row 1: Use it from this phone */}
             <View className="min-h-[60px] flex-row items-center gap-3 px-4 py-3">
               <View className="min-w-0 flex-1">
@@ -230,7 +230,7 @@ export function MobileConnectComputerSheet({
                     onPress={() => void handleSaveRename()}
                     className="h-9 items-center justify-center rounded-[9px] bg-foreground px-3.5 active:opacity-80"
                   >
-                    <Text className="text-[13px] font-t3-medium text-background">{gt`Save`}</Text>
+                    <Text className="text-[13px] font-t3-medium text-screen">{gt`Save`}</Text>
                   </Pressable>
                 </View>
                 <View className="flex-row items-center gap-2">
@@ -252,7 +252,7 @@ export function MobileConnectComputerSheet({
                           kind={iconKind}
                           size={16}
                           tintColorClassName={
-                            selected ? "accent-background" : "accent-foreground-muted"
+                            selected ? "accent-screen" : "accent-foreground-muted"
                           }
                         />
                       </Pressable>
@@ -283,7 +283,7 @@ export function MobileConnectComputerSheet({
                     onPress={() => void onRunUpdate(computer)}
                     className="h-8 items-center justify-center rounded-full bg-foreground px-4 active:opacity-80"
                   >
-                    <Text className="text-[13px] font-t3-medium text-background">
+                    <Text className="text-[13px] font-t3-medium text-screen">
                       {updating ? gt`Updating…` : gt`Update`}
                     </Text>
                   </Pressable>
@@ -297,7 +297,7 @@ export function MobileConnectComputerSheet({
             accessibilityRole="button"
             disabled={busy}
             onPress={handleSignOutPress}
-            className="min-h-[52px] items-center justify-center rounded-[24px] bg-grouped px-4 py-3 active:opacity-75"
+            className="min-h-[52px] items-center justify-center rounded-[24px] bg-grouped-card px-4 py-3 active:opacity-75"
           >
             <Text
               className="text-[15px] font-t3-medium"

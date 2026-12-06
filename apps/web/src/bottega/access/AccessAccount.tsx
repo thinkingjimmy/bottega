@@ -10,6 +10,7 @@ import { isClerkAPIResponseError } from "@clerk/react/errors";
 import { useSignIn, useSignUp } from "@clerk/react/legacy";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { type EnvironmentId, AuthRelayWriteScope } from "@t3tools/contracts";
+import { resolveConnectAccountIdentity } from "@t3tools/shared/bottega/connect";
 import { ArrowRightIcon, ExternalLinkIcon } from "lucide-react";
 import { T, useGT } from "gt-react";
 import {
@@ -423,8 +424,9 @@ function ConfiguredSharingAccount({
       })
       .finally(() => setMutating(false));
   };
-  const name = user?.fullName?.trim() || null;
-  const email = user?.primaryEmailAddress?.emailAddress ?? null;
+  const identity = resolveConnectAccountIdentity(user);
+  const name = identity.name;
+  const email = identity.email;
   const openRequestedProfile = useEffectEvent(() => {
     const requested = requestedProfile.current;
     requestedProfile.current = null;
@@ -454,7 +456,7 @@ function ConfiguredSharingAccount({
         active: cloud.managedTunnelActive,
         name,
         email,
-        avatar: user?.hasImage ? user.imageUrl : null,
+        avatar: identity.avatarUrl,
         busy:
           mutating ||
           oauthBusy ||

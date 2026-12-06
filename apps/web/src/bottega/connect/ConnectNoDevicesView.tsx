@@ -22,7 +22,10 @@ export function ConnectNoDevicesView({
 }) {
   const gt = useGT();
   const account = useSharingAccount();
-  const email = host.account.label ?? account.email ?? account.name;
+  const email =
+    !host.account.id || host.account.viewerMatches
+      ? (account.email ?? host.account.label ?? account.name)
+      : (host.account.label ?? account.email ?? account.name);
 
   return (
     <div className="flex max-w-[652px] flex-col gap-4">

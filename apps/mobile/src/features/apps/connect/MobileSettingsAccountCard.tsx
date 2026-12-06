@@ -8,6 +8,7 @@
 import { useAuth, useUser } from "@clerk/expo";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigation } from "@react-navigation/native";
+import { resolveConnectAccountIdentity } from "@t3tools/shared/bottega/connect";
 import { BOTTEGA_MARK_PATH, BOTTEGA_MARK_VIEWBOX } from "@t3tools/shared/bottega/mark";
 import { AsyncResult } from "effect/reactivity";
 import { useGT } from "gt-react-native";
@@ -22,6 +23,7 @@ import { mobilePreferencesAtom } from "../../../state/preferences";
 import { relayEnvironmentDiscovery } from "../../../state/relay";
 import { hasCloudPublicConfig } from "../../cloud/publicConfig";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
+import { MobileAccountAvatar } from "./MobileAccountAvatar";
 import { buildMobileComputerList, onlineComputerNames } from "./mobileConnect.logic";
 
 const SKY_LIGHT = require("../../../../assets/android-launch/sky-light.png");
@@ -68,8 +70,8 @@ function ConfiguredMobileSettingsAccountCard() {
     );
   }
 
-  const email = user?.primaryEmailAddress?.emailAddress ?? user?.fullName ?? gt`Bottega account`;
-  const initial = email.charAt(0).toUpperCase();
+  const identity = resolveConnectAccountIdentity(user);
+  const displayName = identity.displayName ?? gt`Bottega account`;
   const onlineNames = onlineComputerNames(computers);
   const summaryText =
     onlineNames.length > 0
@@ -81,9 +83,9 @@ function ConfiguredMobileSettingsAccountCard() {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={gt`Connect, ${{ email }}`}
+      accessibilityLabel={gt`Connect, ${{ email: displayName }}`}
       onPress={() => navigation.navigate("SettingsEnvironments")}
-      className="relative overflow-hidden rounded-[24px] bg-grouped p-4 active:opacity-80"
+      className="relative overflow-hidden rounded-[24px] bg-grouped-card p-4 active:opacity-80"
     >
       <Image
         source={isDark ? SKY_DARK : SKY_LIGHT}
@@ -99,12 +101,15 @@ function ConfiguredMobileSettingsAccountCard() {
         }}
       />
       <View className="flex-row items-center gap-3">
-        <View className="size-11 items-center justify-center rounded-full bg-foreground">
-          <Text className="text-[17px] font-t3-semibold text-background">{initial}</Text>
-        </View>
+        <MobileAccountAvatar
+          avatarUrl={identity.avatarUrl}
+          initial={identity.initial}
+          size={44}
+          fontSize={17}
+        />
         <View className="min-w-0 flex-1">
           <Text numberOfLines={1} className="text-[15.5px] font-t3-semibold text-foreground">
-            {email}
+            {displayName}
           </Text>
           <View className="mt-0.5 flex-row items-center gap-1.5">
             {onlineNames.length > 0 ? (
@@ -149,7 +154,7 @@ function SignedOutAccountCard({
       accessibilityRole="button"
       disabled={disabled || !onPress}
       onPress={onPress}
-      className="relative overflow-hidden rounded-[24px] bg-grouped p-4 active:opacity-80"
+      className="relative overflow-hidden rounded-[24px] bg-grouped-card p-4 active:opacity-80"
     >
       <Image
         source={isDark ? SKY_DARK : SKY_LIGHT}

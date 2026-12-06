@@ -21,6 +21,7 @@ const enabled: readonly NavigationTab[] = ["issues", "threads", "pullRequests"];
 interface NativeBarProps {
   tabs: readonly string[];
   selectedTab: string;
+  selectedSymbols: Readonly<Record<string, string>>;
   onSelectionChange: (event: { nativeEvent: { tab: string } }) => void;
 }
 
@@ -32,6 +33,7 @@ function NativeBar(props: NativeBarProps) {
           key={tab}
           role="tab"
           aria-selected={props.selectedTab === tab}
+          data-selected-symbol={props.selectedSymbols[tab]}
           onClick={() => props.onSelectionChange({ nativeEvent: { tab } })}
         >
           {tab}
@@ -97,6 +99,10 @@ it.each([false, true])(
 
     const tabs = Array.from(host.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
     expect(tabs.map((tab) => tab.textContent)).toEqual(["threads", "settings"]);
+    expect(tabs.map((tab) => tab.getAttribute("data-selected-symbol"))).toEqual([
+      "text.bubble.fill",
+      "gearshape.fill",
+    ]);
     expect(tabs.find((tab) => tab.getAttribute("aria-selected") === "true")?.textContent).toBe(
       settingsOpen ? "settings" : "threads",
     );

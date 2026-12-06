@@ -511,7 +511,11 @@ export function ConnectSettingsPage() {
             <ConnectDevicesHeader
               viewMode={viewMode}
               onChangeViewMode={setUserViewMode}
-              accountEmail={host.account.label ?? account.email}
+              accountEmail={
+                !host.account.id || host.account.viewerMatches
+                  ? (account.email ?? host.account.label ?? account.name)
+                  : (host.account.label ?? account.email)
+              }
             />
 
             {/* Unified 14px Container: Upper Map/List + Straight 1px Seam + Flush Attached Detail Panel */}

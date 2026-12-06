@@ -16,7 +16,11 @@ import { managedUpdatesDenial } from "@t3tools/client-runtime/contract-labels";
 import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId, EnvironmentMachineKind } from "@t3tools/contracts";
-import { addRememberedId, removeRememberedId } from "@t3tools/shared/bottega/connect";
+import {
+  addRememberedId,
+  removeRememberedId,
+  resolveConnectAccountIdentity,
+} from "@t3tools/shared/bottega/connect";
 import { AsyncResult } from "effect/reactivity";
 import { useGT, useMessages } from "gt-react-native";
 import { useEffect, useRef, useState } from "react";
@@ -45,6 +49,7 @@ import {
   environmentReleaseCheckAtom,
   releaseCheckValue,
 } from "../../settings/environmentUpdateCheck";
+import { MobileAccountAvatar } from "./MobileAccountAvatar";
 import { MobileConnectComputerSheet } from "./MobileConnectComputerSheet";
 import { MobileConnectMoreSettings } from "./MobileConnectMoreSettings";
 import { buildMobileComputerList, type MobileConnectComputer } from "./mobileConnect.logic";
@@ -68,7 +73,7 @@ export function MobileConnectRouteScreen() {
     return (
       <SettingsScreen title={gt`Connect`}>
         <View className="px-5 pt-4">
-          <View className="rounded-[24px] bg-grouped p-5">
+          <View className="rounded-[24px] bg-grouped-card p-5">
             <Text className="text-[15px] font-t3-medium text-foreground">
               {gt`Account connection is unavailable in this build.`}
             </Text>
@@ -229,8 +234,10 @@ function ConfiguredMobileConnectRouteScreen() {
     void refreshRelayAfterMutation();
   };
 
-  const email = user?.primaryEmailAddress?.emailAddress ?? user?.fullName ?? gt`Bottega account`;
-  const initial = email.charAt(0).toUpperCase();
+  const identity = resolveConnectAccountIdentity(user);
+  const displayName = identity.displayName ?? gt`Bottega account`;
+  const signInAccount = identity.email ?? displayName;
+  const accountSubtitle = identity.name && identity.email ? identity.email : gt`Bottega account`;
   const discoveryError = discovery.error;
 
   return (
@@ -262,7 +269,7 @@ function ConfiguredMobileConnectRouteScreen() {
         }
       >
         {!isLoaded || !isSignedIn ? (
-          <View className="gap-4 rounded-[24px] bg-grouped p-5">
+          <View className="gap-4 rounded-[24px] bg-grouped-card p-5">
             <View className="gap-1">
               <Text className="text-[17px] font-t3-semibold text-foreground">
                 {gt`Sign in to connect`}
@@ -277,25 +284,30 @@ function ConfiguredMobileConnectRouteScreen() {
               onPress={() => navigation.navigate("SettingsAuth")}
               className="h-11 items-center justify-center rounded-xl bg-foreground active:opacity-80"
             >
-              <Text className="text-[15px] font-t3-medium text-background">{gt`Sign in`}</Text>
+              <Text className="text-[15px] font-t3-medium text-screen">{gt`Sign in`}</Text>
             </Pressable>
           </View>
         ) : (
           <>
             {/* Account Card */}
-            <View className="overflow-hidden rounded-[24px] bg-grouped">
+            <View className="overflow-hidden rounded-[24px] bg-grouped-card">
               <View className="flex-row items-center gap-3 px-4 py-3.5">
-                <View className="size-[38px] items-center justify-center rounded-full bg-foreground">
-                  <Text className="text-[15px] font-t3-semibold text-background">{initial}</Text>
-                </View>
+                <MobileAccountAvatar
+                  avatarUrl={identity.avatarUrl}
+                  initial={identity.initial}
+                  size={38}
+                  fontSize={15}
+                />
                 <View className="min-w-0 flex-1">
                   <Text
                     numberOfLines={1}
                     className="text-[14.5px] font-t3-semibold text-foreground"
                   >
-                    {email}
+                    {displayName}
                   </Text>
-                  <Text className="text-xs text-foreground-muted">{gt`Bottega account`}</Text>
+                  <Text numberOfLines={1} className="text-xs text-foreground-muted">
+                    {accountSubtitle}
+                  </Text>
                 </View>
                 <Pressable
                   accessibilityRole="button"
@@ -354,12 +366,12 @@ function ConfiguredMobileConnectRouteScreen() {
                 <Text className="pl-2 text-[12.5px] font-t3-medium text-foreground-muted">
                   {gt`My computers`}
                 </Text>
-                <View className="gap-2 rounded-[24px] bg-grouped p-5">
+                <View className="gap-2 rounded-[24px] bg-grouped-card p-5">
                   <Text className="text-[15.5px] font-t3-semibold text-foreground">
                     {gt`Next step: sign in on your computer`}
                   </Text>
                   <Text className="text-[13.5px] leading-[20px] text-foreground-muted">
-                    {gt`Open Bottega on your computer and sign in with ${{ email }}. It will appear here automatically.`}
+                    {gt`Open Bottega on your computer and sign in with ${{ email: signInAccount }}. It will appear here automatically.`}
                   </Text>
                 </View>
               </View>
@@ -432,7 +444,7 @@ function MobileComputerTreeCard({
         {gt`My computers`}
       </Text>
 
-      <View className="relative rounded-[24px] bg-grouped p-3.5">
+      <View className="relative rounded-[24px] bg-grouped-card p-3.5">
         <View
           className="relative gap-2.5"
           onLayout={(event) => setTreeHeight(event.nativeEvent.layout.height)}
@@ -487,10 +499,10 @@ function MobileComputerTreeCard({
             <SymbolView
               name={selfDevice.icon}
               size={13}
-              tintColorClassName="accent-background"
+              tintColorClassName="accent-screen"
               type="monochrome"
             />
-            <Text className="text-[13px] font-t3-semibold text-background">{selfDevice.label}</Text>
+            <Text className="text-[13px] font-t3-semibold text-screen">{selfDevice.label}</Text>
           </View>
 
           {/* Computer tiles */}
