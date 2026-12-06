@@ -6,7 +6,7 @@
  */
 
 export const BOTTEGA_NAME = "Bottega";
-export const BOTTEGA_UPSTREAM_VERSION = "0.1.13";
+export const BOTTEGA_UPSTREAM_VERSION = "0.1.14";
 export const BOTTEGA_CONNECT_NAME = "Bottega Connect";
 export const BOTTEGA_URL_SCHEME = "bottega";
 export const BOTTEGA_MCP_SERVER_NAME = "bottega";

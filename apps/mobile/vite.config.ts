@@ -7,6 +7,7 @@ const reactTests = [
   // bottega: Exercise the Android composer's model tabs with the release React transform.
   "src/features/apps/workspace/AndroidModelDirectory.test.tsx",
   "src/features/browser/LocalPreviewRouteScreen.test.tsx",
+  "src/features/threads/LinkedThreadSheet.test.tsx",
   "src/features/threads/ThreadGuestShareSheet.test.tsx",
   "src/features/threads/useSubmitAfterNativeImages.test.tsx",
   "src/features/threads/git/GitBranchesSheet.test.tsx",
@@ -31,6 +32,7 @@ const reactTests = [
   "src/features/threads/thread-inspector-navigation.test.tsx",
   "src/features/diffs/nativeReviewDiffSurface.test.tsx",
   "src/features/pull-requests/usePullRequestDiff.test.tsx",
+  "src/components/ProjectFavicon.test.tsx",
   "src/components/ui/Dialog.android.test.tsx",
   "src/features/pull-requests/usePullRequestList.test.tsx",
   "src/features/pull-requests/PullRequestInlineCommentScreen.test.tsx",

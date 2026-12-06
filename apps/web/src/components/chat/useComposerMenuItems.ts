@@ -43,10 +43,7 @@ import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
 import type { ComposerTrigger } from "../../composer-logic";
 import type { DraftId } from "../../composerDraftStore";
 import { basenameOfPath } from "../../pierre-icons";
-import {
-  getProviderSkillsForSlashMenu,
-  getProviderSlashCommandsForSlashMenu,
-} from "@t3tools/client-runtime/providerSkills";
+import { getProviderSlashCommandsForSlashMenu } from "@t3tools/client-runtime/providerSkills";
 import { searchProviderSkills } from "../../providerSkillSearch";
 import { useProjects, useVisibleThreadShells } from "~/state/entities";
 import { useEnvironmentIdentities, useEnvironmentMachines } from "~/state/environments";
@@ -93,7 +90,7 @@ export function useComposerMenuItems({
   selectedProvider,
   selectedProviderSkills,
   selectedProviderSlashCommands,
-  showSkillsInSlashMenu,
+  showSkillsInSlashMenu: _showSkillsInSlashMenu,
   workspaceSkillsScanning,
   questionAttachmentTarget,
   slashActions,
@@ -360,10 +357,6 @@ export function useComposerMenuItems({
             ] as const)
           : []),
       ] satisfies ReadonlyArray<Extract<ComposerCommandItem, { type: "slash-command" }>>;
-      const slashMenuSkills = getProviderSkillsForSlashMenu(
-        selectedProviderSkills,
-        showSkillsInSlashMenu,
-      );
       const providerSlashCommandItems = getProviderSlashCommandsForSlashMenu(
         selectedProviderSlashCommands,
         selectedProviderSkills,

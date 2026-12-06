@@ -164,7 +164,7 @@ it("moves Tab through every settings section", async () => {
 it.each([1280, 390])("names each group by a heading outside it at %ipx wide", async (width) => {
   await page.viewport(width, 800);
   await using _screen = await renderNav();
-  for (const name of settingsNavGroups(false).map((group) => group.heading)) {
+  for (const name of settingsNavGroups(false, false).map((group) => group.heading)) {
     const heading = page.getByRole("heading", { name, level: 3 });
     await expect.element(heading).toBeInTheDocument();
     const group = page.getByRole("group", { name }).element();

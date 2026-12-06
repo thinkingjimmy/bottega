@@ -123,6 +123,7 @@
   "01d648b9b0fedad7": "Continuó",
   "01df4954e6f6ed98": "Cada clave de deduplicación debe contener un marcador de solicitud válido. La ventana de agrupación debe ser de segundos enteros entre 10 y 3600, o quedar en blanco.",
   "01e9eeba94f16e47": [["reason"], " Aún puedes usar el navegador transmitido para esta pestaña."],
+  "01f591cca48d38b4": "Actualizar el editor a la nueva API",
   "01fbee32560fd36f": "quitó una etiqueta",
   "020ad88a80ac8aa5": [
     "Conectado como ",
@@ -689,6 +690,7 @@
   "0ff2465b58b32b0c": "No instalado",
   "10120b5d944f12a4": ["No se pudo codificar el catálogo de conexiones local: ", ["cause"]],
   "1019f7f4e0084b01": "¿Descartar los cambios?",
+  "10205cfa484b5416": "Averiguar por qué la barra lateral salta al cambiar el tamaño de la ventana en vista dividida",
   "10521545b6e92148": "El proyecto seleccionado no está disponible. Vuelve a conectarte e inténtalo de nuevo.",
   "106be1e8dc6f2be8": "Redirigir",
   "1072a927e7f1d2be": ["↻ +", ["percent"], " % Se restablece en un momento"],
@@ -1623,6 +1625,7 @@
   "20973d6691a119af": "Reintentando la conexión…",
   "20a26851a7d52523": "Quitar",
   "20b2af0ee024aed5": [["environment"], " · ", ["detail"]],
+  "20bcb51b72f81d18": "Cargar de todos modos",
   "20c5f881388e0d08": "No se pudo terminar de activar las notificaciones",
   "20de429f218cecde": [["name"], " está sobrecargado"],
   "20f346f2c784002c": [
@@ -2274,6 +2277,7 @@
   "2decd7b55c7e3ff2": ["Buscó ", ["query"]],
   "2df76011417604dd": "Este hilo continuará en una carpeta vacía. La conversación se queda aquí.",
   "2e07ac73a545eb58": "Los entornos seleccionados usan valores distintos",
+  "2e109cbe2e177777": "Pregunta rápida sobre la barra lateral",
   "2e185af8a72e4ed3": "Se envía cuando el entorno se vuelve a conectar. Abre la tarea para editarla. Desliza a la izquierda para eliminarla.",
   "2e27dde274c005b2": "No se informó de ninguna comprobación",
   "2e3539a242bc0579": "subagente",
@@ -3999,6 +4003,20 @@
   "516b62bc2668a2d5": "Adjunto",
   "5190febb53736f24": "No se pudo abrir la hoja para compartir. Inténtalo de nuevo.",
   "51922e4821d3a5fd": ["Iniciando servidores MCP de ", ["provider"]],
+  "51963f5d0bd9ccdf": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Listó los servidores MCP",
+        "declined": "Se rechazó listar los servidores MCP",
+        "failed": "No se pudieron listar los servidores MCP",
+        "inProgress": "Listando servidores MCP",
+        "other": "Listando servidores MCP",
+        "stopped": "Se detuvo el listado de servidores MCP"
+      }
+    ]
+  ],
   "51a23cd4d7f5e252": "No se pudo leer el portapapeles",
   "51aa0219340d940c": "Ningún proveedor de los entornos seleccionados informa de límites de suscripción.",
   "51b91978b22fe2c8": "Buscando archivos…",
@@ -4379,6 +4397,7 @@
   "5a260e8fb05a491b": ["No se pudo leer «", ["name"], "»."],
   "5a5b5cef22274c05": "Convertir en borrador",
   "5a61d2e3049f88ed": "Correo electrónico",
+  "5a71c832489d5820": "Acelerar la caché de compilación",
   "5a73088ccb8d2596": ["vs. ", ["ref"]],
   "5a7d7ce57f3fea7a": [
     [
@@ -4387,6 +4406,20 @@
       {
         "one": ["Se recibió ", ["count"], " actualización"],
         "other": ["Se recibieron ", ["count"], " actualizaciones"]
+      }
+    ]
+  ],
+  "5ab61492f25b40ff": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Quitó un servidor MCP",
+        "declined": "Se rechazó quitar un servidor MCP",
+        "failed": "No se pudo quitar un servidor MCP",
+        "inProgress": "Quitando un servidor MCP",
+        "other": "Quitando un servidor MCP",
+        "stopped": "Se detuvo la eliminación de un servidor MCP"
       }
     ]
   ],
@@ -4931,6 +4964,7 @@
       }
     ]
   ],
+  "671bbeb40c37e051": "Añadir flujos de trabajo dinámicos a la app móvil",
   "6736b8861264ef69": "Ningún entorno coincide con los filtros actuales. Cambia los filtros para crear una tarea.",
   "6742616f8bdf1698": ["Bifurcación de ", ["title"]],
   "6744cde782dac8f4": "Añade tu prefijo al nombre de rama generado.",
@@ -6769,6 +6803,16 @@
   "88798c2afff03782": "matemáticas",
   "887ada5ce3e05577": "Quita los adjuntos del cuadro de mensaje antes de editar este mensaje.",
   "88811154ed734369": "Ningún entorno coincide con estos filtros. Cambia el filtro de arriba.",
+  "888e374f90f72c5c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Intentó revisar los servidores MCP ", ["count"], " vez"],
+        "other": ["Intentó revisar los servidores MCP ", ["count"], " veces"]
+      }
+    ]
+  ],
   "8892e553d5365d77": "Temas",
   "8895876176426e1e": "La coordenada de la clave DPoP no tiene 32 bytes canónicos.",
   "88a050751d858e0e": "Comando ejecutado",
@@ -6837,6 +6881,12 @@
   "89a13c7190850571": "Todos los repositorios",
   "89afd6fd3f7e1da0": ["El túnel de ", ["host"], " rechazó la conexión"],
   "89c5ab924f851b78": "Quitar checkout",
+  "89c8d21786e13af4": [
+    ["device"],
+    " se conectó a través de ",
+    ["product"],
+    ". Si no fuiste tú, quítalo en Ajustes → Acceso en Bottega en cada ordenador."
+  ],
   "89dca2d0c13ec76a": [
     [
       "count",
@@ -6967,6 +7017,7 @@
   "8c213eeb0e2cd68e": "Borrar caché",
   "8c3395dd66ff7d44": "Abrir en este dispositivo",
   "8c390d604223f58f": [["via"], " ya no está vinculado a ", ["label"]],
+  "8c543c73a3b7c3f5": "Quitar un servidor MCP",
   "8c56b3d0091c0616": "actual",
   "8c5e9c0debffcc50": "Falló la conexión de la transmisión del dispositivo. Reconectando…",
   "8c601b3e4fbc2b12": "Tomar color del lienzo",
@@ -7731,6 +7782,7 @@
     ". El prompt rellenado es todo lo que ve el agente."
   ],
   "97be0bc26acbaf9b": "No se pudo mover el hilo",
+  "97c5edf5963a188d": "Listar servidores MCP",
   "97dc8d17b7903d75": "Actualizar",
   "97e8846a95676d83": [["percent"], "% descargado · Toca para cancelar"],
   "97ecf466ac79272d": "Las herramientas requeridas se instalan automáticamente cuando hacen falta. Comprobar las versiones no instala ni inicia nada.",
@@ -8718,6 +8770,7 @@
     ]
   ],
   "a8c1a1e41c6653b5": "Base de datos de uso y clave de Go",
+  "a8c4fb20a2f35c12": "Arreglar la comprobación de despliegue inestable",
   "a8d3f1c412a28aa6": "La entrada de voz usa el primer micrófono conectado de esta lista. Un micrófono con cable o Bluetooth se añade por su nombre la primera vez que dictas con él conectado; hasta entonces aparece en Otros. Desliza hacia la izquierda sobre un micrófono con nombre para olvidarlo.",
   "a8d56811af708de0": "Copiar ruta relativa",
   "a8d5b9d8311f2ff6": "El archivo comprimido descomprimido supera el límite de tamaño o de tasa de compresión de la vista previa.",
@@ -9005,6 +9058,16 @@
   ],
   "aee4f63ebd0a7bc5": "No se pudo resolver el hilo.",
   "aeeabf2cdf4cabc9": "Iniciar agente",
+  "aef5df95b3f3c660": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Revisó los servidores MCP ", ["count"], " vez"],
+        "other": ["Revisó los servidores MCP ", ["count"], " veces"]
+      }
+    ]
+  ],
   "aef62d5995a9efb9": "No se pudo vincular el entorno del relay.",
   "af202eef507795c9": "Falló",
   "af303641e397a79c": "Desactivar notificaciones",
@@ -9056,6 +9119,7 @@
     ]
   ],
   "b06180a9433ec7bc": "Notificaciones no disponibles",
+  "b069ded57ef01684": "Revisar los textos de bienvenida",
   "b081c01918943e5b": "No se pudo copiar el enlace de la PR",
   "b0869ddd3f0cf8c2": "Esta conexión no puede leer archivos del host. Vuelve a emparejar con un enlace nuevo para verlo.",
   "b08c65636c1e0169": ["Descargando ", ["model"], " · ", ["percent"], "%"],
@@ -9319,6 +9383,16 @@
       }
     ]
   ],
+  "b4bd920198f2446f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Quitó ", ["count"], " servidor MCP"],
+        "other": ["Quitó ", ["count"], " servidores MCP"]
+      }
+    ]
+  ],
   "b4c1ea2f33787ddd": "Una disyuntiva que valorar",
   "b4c6180d93ec8095": "transcribir en",
   "b4ccae094c938f64": "Hilo resuelto",
@@ -9540,6 +9614,16 @@
   "b99a1372e730f8ce": "Vincular",
   "b99d23b1147d1483": "No hay ningún servicio de autorización del relay disponible para la solicitud al entorno.",
   "b9a1a613925b45ad": "Iniciar una tarea sin proyecto",
+  "b9a1b086b2f18ed6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Intentó quitar ", ["count"], " servidor MCP"],
+        "other": ["Intentó quitar ", ["count"], " servidores MCP"]
+      }
+    ]
+  ],
   "b9ae8ebd3b9b0fa2": "El audio se queda en este dispositivo y se transcribe aquí.",
   "b9cf50b7e7b1bc54": "Copiando contexto…",
   "ba013365eeb16a3c": "Abre una carpeta o clona un repositorio",
@@ -9919,11 +10003,6 @@
         "other": "pull request"
       }
     ]
-  ],
-  "c1d2d725cc63205d": [
-    "Se puede explorar hasta ",
-    ["size"],
-    ". Guarda el ZIP para abrirlo en otra app."
   ],
   "c1d65ff684515b18": "Tareas programadas",
   "c1e039b61ec84041": "La configuración de Claude de tu organización desactiva el modo automático.",
@@ -10307,7 +10386,6 @@
   "c92b6506debbe40f": ["Pospuesto, quedan ", ["time"]],
   "c93152b30d9da0fb": "Archivo no disponible",
   "c935146ed628e321": "Esta vista previa supera el límite de tamaño. Los cambios mostrados están incompletos.",
-  "c93f1b3dfbe58a92": "Demasiado grande para explorarlo aquí",
   "c9490daa2b447b64": "¿Descartar borrador?",
   "c987f4c349c527db": ["Inicia sesión en tu cuenta de Bottega para configurar ", ["product"], "."],
   "c9891dc3d7c338f5": "URL",
@@ -10917,6 +10995,7 @@
   "d539069ef50b4453": "Control de versiones e issues",
   "d541200967925ba0": "Sin iniciar",
   "d54c1e5dcbd19298": "Filtrar archivos del ZIP",
+  "d55514f06c3526dd": "Renombrar las secciones de ajustes",
   "d55b31cfbd775004": "No se pudo iniciar un chat lateral.",
   "d56ee365797fccd0": "Vistas",
   "d5719344a523fceb": "Pizarra",
@@ -11412,6 +11491,19 @@
   "dd12e4956281f080": "Vincular una pull request",
   "dd198a3086d4d527": "Auriculares y micrófonos USB que no aparecen aquí",
   "dd1b83ddc99d5efb": "Corazón",
+  "dd1f125d25717e73": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " dispositivo se conectó"],
+        "other": [["count"], " dispositivos se conectaron"]
+      }
+    ],
+    " a través de ",
+    ["product"],
+    ". Si no fuiste tú, quítalos en Ajustes → Acceso en Bottega en cada ordenador."
+  ],
   "dd2d80a21f7be086": ["¿Usar ", ["provider"], " para el dictado?"],
   "dd38bbcbd86d51eb": "No se pudieron cargar las issues",
   "dd4665158847ac53": "Borrar búsqueda de ramas",
@@ -11964,6 +12056,20 @@
   "e6c2068dcc559b96": "Reabre las capas cerradas antes de fusionar esta pila.",
   "e6c73e602ae27cbf": "Abre el selector de proyectos",
   "e6c774f715d65012": "Fecha de vinculación no disponible",
+  "e6cda34a73899236": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Configuró un servidor MCP",
+        "declined": "Se rechazó configurar un servidor MCP",
+        "failed": "No se pudo configurar un servidor MCP",
+        "inProgress": "Configurando un servidor MCP",
+        "other": "Configurando un servidor MCP",
+        "stopped": "Se detuvo la configuración de un servidor MCP"
+      }
+    ]
+  ],
   "e6f3e7ba99fb4039": [
     "Esta app necesita una versión más reciente de ",
     ["product"],
@@ -12132,6 +12238,16 @@
       }
     ]
   ],
+  "e9b9f9db57cc859f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Configuró ", ["count"], " servidor MCP"],
+        "other": ["Configuró ", ["count"], " servidores MCP"]
+      }
+    ]
+  ],
   "e9c0acfbae2d8a4e": [
     "La app ",
     {
@@ -12199,6 +12315,17 @@
   "eaddaf7b04ab7acf": "Este diff es demasiado grande para mostrarlo completo.",
   "eae93c2aa83c3bd6": "dictado",
   "eaea9892f463184a": "Aprobación",
+  "eafabd7f251f7a5b": [
+    "Nuevo dispositivo conectado a ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " entorno"],
+        "other": [["count"], " entornos"]
+      }
+    ]
+  ],
   "eb063890f20c2cbb": "Catálogo",
   "eb14f029220a1981": "Descartar error",
   "eb1ec0903b8ed338": "Esta máquina no tiene máquinas vinculadas.",
@@ -12226,6 +12353,7 @@
     ]
   ],
   "eb6ece736b73c30b": "No hay ningún firmante DPoP disponible para autorizar la solicitud al entorno.",
+  "eb9a5eca00ab1289": "Configurar un servidor MCP",
   "eb9aaa1c6dc69dd7": [["label"], " (", ["count"], ")"],
   "ebabfd5ade14ab44": "Comentario de revisión",
   "ebb18a7a7d62c401": "Aprobada",
@@ -12796,6 +12924,16 @@
   "f7f2709e6c390635": "No se pudo cambiar de máquina",
   "f7fe8b092bcd2ed7": "Transcripción",
   "f809f708e9efd0d7": "Carpetas de proyecto",
+  "f80b4b6d124f8863": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Intentó configurar ", ["count"], " servidor MCP"],
+        "other": ["Intentó configurar ", ["count"], " servidores MCP"]
+      }
+    ]
+  ],
   "f821e2d5a7b9f13b": "La conexión de voz se cerró. Vuelve a grabar.",
   "f82afa7fcd46d6f0": "No se pudo fijar el hilo",
   "f83c068684fc0a79": "Uso casi agotado",
@@ -13160,6 +13298,7 @@
       }
     ]
   ],
+  "ff043b6f11a3c75e": "Este archivo es demasiado grande para la vista previa.",
   "ff10e831e3611536": "checkout rápido de worktrees",
   "ff14af278ec777a8": ["Descartar el mensaje de ", ["guestName"]],
   "ff2021d221bfa4f0": "Abrir",

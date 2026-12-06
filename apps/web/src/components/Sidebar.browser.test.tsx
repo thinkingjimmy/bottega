@@ -803,6 +803,12 @@ async function usePhoneViewport() {
   return { [Symbol.asyncDispose]: () => page.viewport(viewport.width, viewport.height) };
 }
 
+async function useDesktopViewport() {
+  const viewport = { width: window.innerWidth, height: window.innerHeight };
+  await page.viewport(1280, 800);
+  return { [Symbol.asyncDispose]: () => page.viewport(viewport.width, viewport.height) };
+}
+
 describe("sidebar thread menu on a phone", () => {
   it("closes the sheet when New thread on branch starts the thread", async () => {
     await using _viewport = await usePhoneViewport();
@@ -1194,7 +1200,16 @@ describe("sidebar folder row actions", () => {
     using stack = new DisposableStack();
     const previousSettings = getClientSettings();
     stack.defer(() => __setClientSettingsForTests(previousSettings));
-    __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
+    // bottega: Bottega keeps its fixed row design by default; subagent badges render in customized lane layouts.
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      sidebarRowLayout: {
+        top: ["projectIcon", "projectName", "spacer", "time"],
+        middle: ["title"],
+        bottom: ["subagents", "spacer", "agents"],
+        hidden: [],
+      },
+    });
     const proj = project("t3code");
     const workingWithSubagents = makeThreadFixture({
       environmentId: proj.environmentId,

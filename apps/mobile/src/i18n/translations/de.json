@@ -128,6 +128,7 @@
     ["reason"],
     " Für diesen Tab kannst du weiterhin den gestreamten Browser verwenden."
   ],
+  "01f591cca48d38b4": "Den Editor auf die neue API umstellen",
   "01fbee32560fd36f": "hat ein Label entfernt",
   "020ad88a80ac8aa5": [
     "Verbunden als ",
@@ -699,6 +700,7 @@
   "0ff2465b58b32b0c": "Nicht installiert",
   "10120b5d944f12a4": ["Der lokale Verbindungskatalog konnte nicht codiert werden: ", ["cause"]],
   "1019f7f4e0084b01": "Änderungen verwerfen?",
+  "10205cfa484b5416": "Herausfinden, warum die Seitenleiste springt, wenn das Fenster in der geteilten Ansicht skaliert wird",
   "10521545b6e92148": "Das ausgewählte Projekt ist nicht verfügbar. Verbinde dich erneut und versuch es noch einmal.",
   "106be1e8dc6f2be8": "Umlenken",
   "1072a927e7f1d2be": ["↻ +", ["percent"], " % Wird gleich zurückgesetzt"],
@@ -1633,6 +1635,7 @@
   "20973d6691a119af": "Verbindung wird erneut versucht…",
   "20a26851a7d52523": "Entfernen",
   "20b2af0ee024aed5": [["environment"], " · ", ["detail"]],
+  "20bcb51b72f81d18": "Trotzdem laden",
   "20c5f881388e0d08": "Aktivieren der Benachrichtigungen konnte nicht abgeschlossen werden",
   "20de429f218cecde": [["name"], " ist überlastet"],
   "20f346f2c784002c": [
@@ -2280,6 +2283,7 @@
   "2decd7b55c7e3ff2": [["query"], " gesucht"],
   "2df76011417604dd": "Dieser Thread wird in einem leeren Ordner fortgesetzt. Der Gesprächsverlauf bleibt erhalten.",
   "2e07ac73a545eb58": "Ausgewählte Umgebungen verwenden unterschiedliche Werte",
+  "2e109cbe2e177777": "Kurze Frage zur Seitenleiste",
   "2e185af8a72e4ed3": "Wird gesendet, sobald die Umgebung wieder verbunden ist. Öffnet die Aufgabe zum Bearbeiten. Nach links wischen zum Löschen.",
   "2e27dde274c005b2": "Keine Checks gemeldet",
   "2e3539a242bc0579": "Subagent",
@@ -4029,6 +4033,20 @@
   "516b62bc2668a2d5": "Anhang",
   "5190febb53736f24": "Das Teilen-Menü konnte nicht geöffnet werden. Versuch es erneut.",
   "51922e4821d3a5fd": [["provider"], "-MCP-Server werden gestartet"],
+  "51963f5d0bd9ccdf": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "MCP-Server aufgelistet",
+        "declined": "Auflisten der MCP-Server abgelehnt",
+        "failed": "MCP-Server konnten nicht aufgelistet werden",
+        "inProgress": "MCP-Server werden aufgelistet",
+        "other": "MCP-Server werden aufgelistet",
+        "stopped": "Auflisten der MCP-Server abgebrochen"
+      }
+    ]
+  ],
   "51a23cd4d7f5e252": "Die Zwischenablage konnte nicht gelesen werden",
   "51aa0219340d940c": "Kein Anbieter in den ausgewählten Umgebungen meldet Abo-Limits.",
   "51b91978b22fe2c8": "Dateien werden gesucht…",
@@ -4409,6 +4427,7 @@
   "5a260e8fb05a491b": ["'", ["name"], "' konnte nicht gelesen werden."],
   "5a5b5cef22274c05": "In Entwurf umwandeln",
   "5a61d2e3049f88ed": "E-Mail-Adresse",
+  "5a71c832489d5820": "Den Build-Cache beschleunigen",
   "5a73088ccb8d2596": ["vs. ", ["ref"]],
   "5a7d7ce57f3fea7a": [
     [
@@ -4417,6 +4436,20 @@
       {
         "one": [["count"], " Update erhalten"],
         "other": [["count"], " Updates erhalten"]
+      }
+    ]
+  ],
+  "5ab61492f25b40ff": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "MCP-Server entfernt",
+        "declined": "Entfernen des MCP-Servers abgelehnt",
+        "failed": "MCP-Server konnte nicht entfernt werden",
+        "inProgress": "MCP-Server wird entfernt",
+        "other": "MCP-Server wird entfernt",
+        "stopped": "Entfernen des MCP-Servers abgebrochen"
       }
     ]
   ],
@@ -4958,6 +4991,7 @@
       }
     ]
   ],
+  "671bbeb40c37e051": "Dynamische Workflows zur mobilen App hinzufügen",
   "6736b8861264ef69": "Keine Umgebungen entsprechen den aktuellen Filtern. Ändere die Filter, um eine Aufgabe zu erstellen.",
   "6742616f8bdf1698": ["Fork von ", ["title"]],
   "6744cde782dac8f4": "Dein Präfix zum generierten Branch-Namen hinzufügen.",
@@ -6788,6 +6822,16 @@
   "88798c2afff03782": "mathe",
   "887ada5ce3e05577": "Entferne Anhänge aus dem Eingabefeld, bevor du diese Nachricht bearbeitest.",
   "88811154ed734369": "Keine Umgebungen entsprechen diesen Filtern. Ändere den Filter oben.",
+  "888e374f90f72c5c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, MCP-Server ", ["count"], "-mal zu prüfen"],
+        "other": ["Versucht, MCP-Server ", ["count"], "-mal zu prüfen"]
+      }
+    ]
+  ],
   "8892e553d5365d77": "Designs",
   "8895876176426e1e": "DPoP-Schlüsselkoordinate besteht nicht aus 32 kanonischen Bytes.",
   "88a050751d858e0e": "Befehl ausgeführt",
@@ -6854,6 +6898,12 @@
   "89a13c7190850571": "Alle Repositorys",
   "89afd6fd3f7e1da0": ["Der Tunnel von ", ["host"], " hat die Verbindung abgelehnt"],
   "89c5ab924f851b78": "Checkout entfernen",
+  "89c8d21786e13af4": [
+    ["device"],
+    " hat sich über ",
+    ["product"],
+    " verbunden. Warst du das nicht, entferne es in Bottega auf jedem Computer unter Einstellungen → Zugriff."
+  ],
   "89dca2d0c13ec76a": [
     [
       "count",
@@ -6982,6 +7032,7 @@
   "8c213eeb0e2cd68e": "Cache leeren",
   "8c3395dd66ff7d44": "Auf diesem Gerät öffnen",
   "8c390d604223f58f": [["via"], " ist nicht mehr mit ", ["label"], " verknüpft"],
+  "8c543c73a3b7c3f5": "MCP-Server entfernen",
   "8c56b3d0091c0616": "aktuell",
   "8c5e9c0debffcc50": "Verbindung zum Gerätestream fehlgeschlagen. Verbinde neu…",
   "8c601b3e4fbc2b12": "Farbe von der Zeichenfläche aufnehmen",
@@ -7740,6 +7791,7 @@
     " verwenden. Der ausgefüllte Prompt ist alles, was der Agent sieht."
   ],
   "97be0bc26acbaf9b": "Thread konnte nicht verschoben werden",
+  "97c5edf5963a188d": "MCP-Server auflisten",
   "97dc8d17b7903d75": "Aktualisieren",
   "97e8846a95676d83": [["percent"], " % heruntergeladen · Zum Abbrechen tippen"],
   "97ecf466ac79272d": "Erforderliche Tools werden bei Bedarf automatisch installiert. Das Prüfen der Versionen installiert oder startet nichts.",
@@ -8730,6 +8782,7 @@
     ]
   ],
   "a8c1a1e41c6653b5": "Nutzungsdatenbank und Go-Schlüssel",
+  "a8c4fb20a2f35c12": "Den unzuverlässigen Deploy-Check reparieren",
   "a8d3f1c412a28aa6": "Die Spracheingabe verwendet das erste verbundene Mikrofon in dieser Liste. Ein kabelgebundenes oder Bluetooth-Mikrofon wird beim ersten Diktieren mit ihm namentlich hinzugefügt; bis dahin fällt es unter „Sonstige“. Wische auf einem benannten Mikrofon nach links, um es zu vergessen.",
   "a8d56811af708de0": "Relativen Pfad kopieren",
   "a8d5b9d8311f2ff6": "Das entpackte Archiv überschreitet das Größen- oder Kompressionslimit der Vorschau.",
@@ -9022,6 +9075,16 @@
   ],
   "aee4f63ebd0a7bc5": "Der Thread konnte nicht erledigt werden.",
   "aeeabf2cdf4cabc9": "Agent starten",
+  "aef5df95b3f3c660": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["MCP-Server ", ["count"], "-mal geprüft"],
+        "other": ["MCP-Server ", ["count"], "-mal geprüft"]
+      }
+    ]
+  ],
   "aef62d5995a9efb9": "Die Relay-Umgebung konnte nicht verknüpft werden.",
   "af202eef507795c9": "Fehlgeschlagen",
   "af303641e397a79c": "Benachrichtigungen deaktivieren",
@@ -9076,6 +9139,7 @@
     ]
   ],
   "b06180a9433ec7bc": "Benachrichtigungen nicht verfügbar",
+  "b069ded57ef01684": "Die Onboarding-Texte prüfen",
   "b081c01918943e5b": "PR-Link konnte nicht kopiert werden",
   "b0869ddd3f0cf8c2": "Diese Verbindung kann keine Dateien des Hosts lesen. Kopple erneut mit einem neuen Link, um sie anzuzeigen.",
   "b08c65636c1e0169": [["model"], " wird heruntergeladen · ", ["percent"], " %"],
@@ -9327,6 +9391,16 @@
       }
     ]
   ],
+  "b4bd920198f2446f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["", ["count"], " MCP-Server entfernt"],
+        "other": ["", ["count"], " MCP-Server entfernt"]
+      }
+    ]
+  ],
   "b4c1ea2f33787ddd": "Ein Zielkonflikt zum Abwägen",
   "b4c6180d93ec8095": "transkribieren auf",
   "b4ccae094c938f64": "Erledigter Thread",
@@ -9548,6 +9622,16 @@
   "b99a1372e730f8ce": "Verknüpfen",
   "b99d23b1147d1483": "Kein Relay-Autorisierungsdienst für die Anfrage an die Umgebung verfügbar.",
   "b9a1a613925b45ad": "Aufgabe ohne Projekt starten",
+  "b9a1b086b2f18ed6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, ", ["count"], " MCP-Server zu entfernen"],
+        "other": ["Versucht, ", ["count"], " MCP-Server zu entfernen"]
+      }
+    ]
+  ],
   "b9ae8ebd3b9b0fa2": "Audio bleibt auf diesem Gerät und wird hier transkribiert.",
   "b9cf50b7e7b1bc54": "Kontext wird kopiert…",
   "ba013365eeb16a3c": "Einen Ordner öffnen oder ein Repository klonen",
@@ -9926,11 +10010,6 @@
         "other": "Status des Pull Requests"
       }
     ]
-  ],
-  "c1d2d725cc63205d": [
-    "Durchsuchen funktioniert bis ",
-    ["size"],
-    ". Speichere die ZIP-Datei, um sie in einer anderen App zu öffnen."
   ],
   "c1d65ff684515b18": "Geplante Aufgaben",
   "c1e039b61ec84041": "Die Claude-Einstellungen deiner Organisation schalten den Auto-Modus ab.",
@@ -10325,7 +10404,6 @@
   "c92b6506debbe40f": ["Zurückgestellt, noch ", ["time"]],
   "c93152b30d9da0fb": "Datei nicht verfügbar",
   "c935146ed628e321": "Diese Vorschau überschreitet das Größenlimit. Die angezeigten Änderungen sind unvollständig.",
-  "c93f1b3dfbe58a92": "Zu groß zum Durchsuchen",
   "c9490daa2b447b64": "Entwurf verwerfen?",
   "c987f4c349c527db": [
     "Melde dich bei deinem Bottega-Konto an, um ",
@@ -10940,6 +11018,7 @@
   "d539069ef50b4453": "Versionskontrolle & Issues",
   "d541200967925ba0": "Nicht gestartet",
   "d54c1e5dcbd19298": "Dateien in der ZIP-Datei filtern",
+  "d55514f06c3526dd": "Die Einstellungsbereiche umbenennen",
   "d55b31cfbd775004": "Nebenchat konnte nicht gestartet werden.",
   "d56ee365797fccd0": "Ansichten",
   "d5719344a523fceb": "Whiteboard",
@@ -11441,6 +11520,19 @@
   "dd12e4956281f080": "Pull Request verknüpfen",
   "dd198a3086d4d527": "Headsets und USB-Mikrofone, die hier nicht aufgeführt sind",
   "dd1b83ddc99d5efb": "Herz",
+  "dd1f125d25717e73": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Gerät hat"],
+        "other": [["count"], " Geräte haben"]
+      }
+    ],
+    " sich über ",
+    ["product"],
+    " verbunden. Warst du das nicht, entferne sie in Bottega auf jedem Computer unter Einstellungen → Zugriff."
+  ],
   "dd2d80a21f7be086": [["provider"], " zum Diktieren verwenden?"],
   "dd38bbcbd86d51eb": "Issues konnten nicht geladen werden",
   "dd4665158847ac53": "Branch-Suche leeren",
@@ -11992,6 +12084,20 @@
   "e6c2068dcc559b96": "Öffne die geschlossenen Ebenen wieder, bevor du diesen Stack mergst.",
   "e6c73e602ae27cbf": "Öffnet die Projektauswahl",
   "e6c774f715d65012": "Verknüpfungsdatum nicht verfügbar",
+  "e6cda34a73899236": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "MCP-Server eingerichtet",
+        "declined": "Einrichten des MCP-Servers abgelehnt",
+        "failed": "MCP-Server konnte nicht eingerichtet werden",
+        "inProgress": "MCP-Server wird eingerichtet",
+        "other": "MCP-Server wird eingerichtet",
+        "stopped": "Einrichten des MCP-Servers abgebrochen"
+      }
+    ]
+  ],
   "e6f3e7ba99fb4039": [
     "Diese App benötigt eine neuere Version von ",
     ["product"],
@@ -12160,6 +12266,16 @@
       }
     ]
   ],
+  "e9b9f9db57cc859f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["", ["count"], " MCP-Server eingerichtet"],
+        "other": ["", ["count"], " MCP-Server eingerichtet"]
+      }
+    ]
+  ],
   "e9c0acfbae2d8a4e": [
     "Die App ",
     {
@@ -12227,6 +12343,18 @@
   "eaddaf7b04ab7acf": "Dieser Diff ist zu groß, um ihn vollständig anzuzeigen.",
   "eae93c2aa83c3bd6": "diktieren",
   "eaea9892f463184a": "Genehmigung",
+  "eafabd7f251f7a5b": [
+    "Neues Gerät bei ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Umgebung"],
+        "other": [["count"], " Umgebungen"]
+      }
+    ],
+    " angemeldet"
+  ],
   "eb063890f20c2cbb": "Katalog",
   "eb14f029220a1981": "Fehler schließen",
   "eb1ec0903b8ed338": "Dieser Rechner hat keine verknüpften Rechner.",
@@ -12254,6 +12382,7 @@
     ]
   ],
   "eb6ece736b73c30b": "Kein DPoP-Signierer verfügbar, um die Anfrage an die Umgebung zu autorisieren.",
+  "eb9a5eca00ab1289": "MCP-Server einrichten",
   "eb9aaa1c6dc69dd7": [["label"], " (", ["count"], ")"],
   "ebabfd5ade14ab44": "Review-Kommentar",
   "ebb18a7a7d62c401": "Genehmigt",
@@ -12823,6 +12952,16 @@
   "f7f2709e6c390635": "Rechner konnte nicht gewechselt werden",
   "f7fe8b092bcd2ed7": "Transkript",
   "f809f708e9efd0d7": "Projektordner",
+  "f80b4b6d124f8863": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, ", ["count"], " MCP-Server einzurichten"],
+        "other": ["Versucht, ", ["count"], " MCP-Server einzurichten"]
+      }
+    ]
+  ],
   "f821e2d5a7b9f13b": "Die Sprachverbindung wurde getrennt. Bitte nimm erneut auf.",
   "f82afa7fcd46d6f0": "Thread konnte nicht angeheftet werden",
   "f83c068684fc0a79": "Nutzung fast aufgebraucht",
@@ -13192,6 +13331,7 @@
       }
     ]
   ],
+  "ff043b6f11a3c75e": "Diese Datei ist zu groß für die Vorschau.",
   "ff10e831e3611536": "schneller worktree-checkout",
   "ff14af278ec777a8": ["Nachricht von ", ["guestName"], " verwerfen"],
   "ff2021d221bfa4f0": "Öffnen",

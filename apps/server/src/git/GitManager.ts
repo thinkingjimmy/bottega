@@ -458,7 +458,7 @@ function resolvePullRequestWorktreeLocalBranchName(
   }
 }
 
-function parseRepositoryNameWithOwnerFromRemoteUrl(
+export function parseRepositoryNameWithOwnerFromRemoteUrl(
   url: string | null,
   provider?: Pick<
     SourceControlProvider.SourceControlProvider["Service"],

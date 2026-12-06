@@ -8,8 +8,8 @@ Bottega is a hard fork of [T3 Code](https://github.com/pingdotgg/t3code) (MIT).
 | Git remote name     | `upstream`                                 |
 | Baseline tag        | `v0.1.11`                                  |
 | Baseline commit     | `59651c1761f6c63e9b6056839067066968e6a406` |
-| Engine synced to    | `232530d303f2ffa7c424d9bdcb9ca88354f9833f` |
-| Engine version      | `v0.1.13`                                  |
+| Engine synced to    | `36e0752b1460643086cc3dafd0e9f5564d0c180d` |
+| Engine version      | `v0.1.14`                                  |
 
 "Engine synced to" is the last upstream commit that a sync examined. The next sync starts after it. Commits before it that are not in Bottega are in [Not picked](#not-picked).
 
@@ -207,13 +207,14 @@ A picked commit applies by file path. If an inherited file moves or gets a new n
 - The eighth engine sync, batch 2 (`46a1884766..527abfe31e`, 64 engine fixes/perf commits picked, 0 refused, 0 migrations): no desktop main-process, mobile native, or dependency changes; updates `agentContextBudget.json` (`mcpToolListJsonBytes` 69820 → 69793 from `8b88237213`).
 - The eighth sync's 2026-12-04 client auto lane (`bottega/client-lane-1204`) picked 135 client-only commits (129 clean, 6 catalog/docs auto-settled, 0 reverted), leaving 1 `auto` (`420a68070b`, Chinese catalog updates in `zh.json` left for the weekly pass), 26 `hand`, 0 `review`, and 37 `settled` (plus 2 refused). Small visual fixes included: `9a676f342a` (unselected radio border contrast in dark mode), `23c6d11d9e` (picker icon alignment), `cda0e151ae` (settings reset and stack icon alignment), and `18be745024` (sidebar minimum width at larger interface font sizes). Desktop main-process fixes that reach desktop users with the next desktop build: `57bf03d114`, `6035509917`, `68ae429f22`, `3b747f3260`, `c87ab1dbfb`, `064f6f520f`, `20e1f016ce`, `f8125c712f`, `8380c7121c`, and `84767997f0`. No mobile native code or dependency changes in this lane.
 - The ninth engine sync, batch 1 (`527abfe31e..232530d303`, 48 engine fixes/perf commits picked including migrations 128 `b77fb7ebac` and 129 `2bfbbbca77`; 4 settled by hand, 0 refused, 0 feat): no desktop main-process, mobile native, or dependency changes; updates `agentContextBudget.json` (`claudeSystemAppendBytes` 6397 → 6353, `codexAdditionalContextBytes` 7985 → 7941 from `915054b0a2`) and restores 11 locale catalog entries for `8ce78ccf42`.
+- The ninth engine sync, batch 2 (`232530d303..36e0752b14`, 145 engine commits picked including migrations 130 `7183ecbaaa` and 131 `7133374305`; 28 settled by hand, 1 refused, 2 waiting on product decision, 4 nitro/release commits skipped): brings in the shared `packages/client-runtime` and `packages/shared` extractions from `faa07394bd` while refusing `apps/mobile-nitro/` per owner decision, ACP v1.35.0 bindings (`2ba59aa6b6`), Labs MCP gateway (`8532924644`) and Settings → Tools (`be12c40832`) hidden behind `mcp-gateway`, `@cursor/sdk` 1.5.5 (`e381aa7c07`), `smol-toml`/`jsonc-parser`/`tldts`, security hardening (`786a2df37f`, `78f3c7da6d`, `b2f1868fef`, `9f28d61c0d`, `e651b12522`, `6e29bdfca3`, `2798e4e64f`, `b87b8aa91d`, `51c0a9dd8c`, `96ae1c7447`, `3aaa4098f6`, `89822a0bfb`, `c58ce1b30f`, `8e622fca1a`, `25281fba6b`, `32fd940de5`, `5768558065`), and upstream's test pruning (`c4c0b716c2`) while preserving every Bottega test and guard. Desktop main-process fixes reaching desktop users with the next desktop build: `32fd940de5` (`CdpRelay.ts`, `PickPreload.ts`, `PreviewAssetUrl.ts`) and `d5a1b0c0b1`. No mobile native Swift/Kotlin/C++ code changed; `BOTTEGA_UPSTREAM_VERSION` updated to `0.1.14`.
 - On this macOS machine these tests fail on `main` before the sync too: three bulk-checkpoint cases in `apps/server/src/vcs/GitVcsDriver.test.ts`, one in `GitVcsDriverCore.test.ts`, one in `packages/shared/src/shell.test.ts`. `apps/server/src/watchDirectoryReplacements.test.ts` has a new upstream case with live timing that fails here. Same machine class in the sixth sync, each failing byte-identically in pure upstream at `3d2fde2de1` on this machine: `apps/server/src/process/externalLauncher.test.ts` has three launcher-detection cases that fail because this machine has VS Code and Antigravity installed (`keeps the macOS VS Code Insiders bundle out of stable VS Code`, `opens the Linux and Windows Kiro IDE launchers without ide`, `does not report the agy CLI as the Antigravity IDE on darwin`); `packages/shared/src/Net.test.ts` has two `findAvailablePort` cases on live LAN listeners (wildcard hosts `0.0.0.0` and the empty host). Same machine class in the sixth sync's second batch, each failing identically in pure upstream at `2bc37d9718` on this machine: `apps/server/src/preview/ServerBrowser.test.ts` (10 recording cases requiring `Uint8Array.fromBase64`), `apps/server/src/orchestration-v2/ProjectionStore.test.ts` (1 case) and `apps/server/src/orchestration-v2/Orchestrator.control-reads.test.ts` (2 cases requiring `node:sqlite` `statement.stat()`) because this machine runs Node 24.21.0 while `package.json` requires Node 26.13.1; `apps/server/src/provider/AntigravityInstallation.test.ts` (`explains that the linux-arm64 runtime needs 4 KiB pages when it aborts on a 16 KiB kernel`) fails 4/5 warm runs identically in pure upstream. Same machine class since the fifth sync: `ProjectSetupScriptRunner.test.ts` expects a syntax error's exit code 2, but a zsh login shell exits 1; `environmentTheme.test.ts` has a probe case on live timing; `packages/shared/src/threadLinks.test.ts` hits the stack-depth limit of `unist-util-visit-parents` in its deeply nested quotes case. Linux CI has not run this branch yet. `apps/web/src/components/ChatView.queuedEdit.browser.test.tsx` fails before the chat lane too (at `814252f77d`): the `/usage-limits` slash option never shows.
 
 ## Not picked
 
 Every upstream commit between the baseline and "Engine synced to" that changes `apps/server`, `packages/*`, or `infra/` and is not in Bottega is in this section. A later sync must read it first: a fix that builds on one of these commits does not apply until that commit is picked.
 
-Not listed one by one: 93 commits that change only the clients (27 added after `527abfe31e`, plus the earlier 37 settled, 2 refused, 26 hand, and 1 Chinese catalog pass `420a68070b`), and 93 that change only documents, CI, the marketing site, or development scripts.
+Not listed one by one: 196 commits that change only the clients, and 129 that change only documents, CI, `apps/mobile-nitro/`, the marketing site, or development scripts.
 
 The `status` tool counts a pick by its cherry-pick line. So three picks that were later reverted still count as in Bottega: `ceb3d4584c`, `0276302ba7` and `34d3f155b9`; each has a row under [Parts left out](#parts-left-out). (`7e629f3963` was re-picked after `3571f28cca` landed `observeContent`. `f822f02f66`, `d04a016b11`, `313b7a55f1`, `6993471505`, `9b8873a986` and `acb45eb218` are in again: each had its revert reverted.)
 
@@ -242,12 +243,18 @@ The `status` tool counts a pick by its cherry-pick line. So three picks that wer
 | `f8b3ff0dff` | fix(source-control): TanStack Source issue requests require a numeric issue key (#41980)                     |
 | `2848c40b0b` | fix(tanstack-source): resolve Git remotes without an owner marker (#45718)                                   |
 | `951ac71a85` | fix(source-control): private TanStack Source PR images load (#46476)                                         |
+| `99d4addcab` | fix: TanStack Source private PRs load, link and open on Source (#49105)                                      |
+
+**React Nitro mobile port (`apps/mobile-nitro/`).** Per owner decision (2026-12-06), Bottega stays on `apps/mobile/` (Expo/React Native) and refuses `apps/mobile-nitro/`. From `faa07394bd`, only the shared modules moved into `packages/client-runtime/` and `packages/shared/` (and `apps/mobile/` import updates) were picked; nitro-only commits (`6be1ac51ef`, `3ec71bb90c`, `b02fad286e`) are skipped.
 
 ### Features that wait for a product decision
 
 These upstream features change what the owner designed or add UI he has not approved. Each waits for his decision.
 
-None.
+| Commit       | Subject                                                                  | Note                                                                                                              |
+| ------------ | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `e8112509ad` | feat(clients): hide unused navigation entries (#45136)                   | Mobile part conflicts with Bottega's two-tab iOS home bar (no Usage tab); client commit `70ec4c2d73` waits on it. |
+| `2d5730fe15` | feat(search): remember recent thread searches on web and mobile (#45130) | Bottega's web `SidebarThreadHeader.tsx` has no inline search box.                                                 |
 
 ### Does not apply to Bottega
 
@@ -279,6 +286,10 @@ Upstream release preparation, documents that Bottega replaced, recordings that B
 | `2a8b392b95` | fix(web): use the right case for one minute in Russian and Polish snooze settings (#46833): the Russian `"минуту"` fix is already in `apps/web/src/i18n/translations/ru.json` via `b4b58d231c`, and Polish is hidden (`locale-pl`). |
 | `1194aa4d91` | fix(i18n): Polish web labels use one word for snooze (#46919): Polish is hidden (`locale-pl`) and the pre-commit hook rejects it.                                                                                                   |
 | `52682d10f9` | chore(mobile): bump app version to 2.4.1: Bottega has its own version (0.1.1).                                                                                                                                                      |
+| `6be1ac51ef` | perf(mobile-nitro): reuse native builds by fingerprint, cache tests and typecheck, skip no-op TestFlight uploads (#49328): `apps/mobile-nitro/` is refused.                                                                         |
+| `8e229d05a1` | chore(release): prepare v0.1.14: upstream release commit; `BOTTEGA_UPSTREAM_VERSION` updated to `0.1.14`.                                                                                                                           |
+| `3ec71bb90c` | feat(mobile-nitro): user message links, thread chips and mentions match React Native (#49569): `apps/mobile-nitro/` is refused, and its only non-nitro hunk reverts `cbb3baf38d`.                                                   |
+| `b02fad286e` | feat(mobile-nitro): port four days of React Native app changes (#49508): `apps/mobile-nitro/` and nitro-only `packages/client-runtime/src/state/threadListV2.ts` are refused.                                                       |
 
 ### Parts left out
 
@@ -398,6 +409,17 @@ These commits are in Bottega, but one part of each is not, because that part bel
 | `c5ba8711d7`, `b338d3de25` | `docs/user/voice-input.md` and `docs/user/workflows.md` (kept deleted); carried Bottega's `WORKFLOWS_GUIDE_URL` skill link into `WorkflowInbox.tsx` (upstream's `WorkflowInbox.browser.test.tsx` already handles `useEnvironmentQuery(null)`). | Inherited docs Bottega deleted and Bottega's workflow guide |
 | `456816fea9` | Upstream's mobile row-lane renderer (`ThreadRowMetrics`, `ThreadRowItemContent`, `threadRowItemNode`) in `apps/mobile/src/features/threads/thread-list-v2-items.tsx`; fallback project icons are wired into Bottega's fixed mobile rows and web fixed/lane rows. | `3952ee33ec` (mobile part) |
 | `915054b0a2` | Deleted `evals/mcp-tool-use/cases/pr-tools-vs-cli.ndjson`. | Unpicked evals commit |
+| `bce7294f7b` | Mobile thread list UI rewrite in `apps/mobile/`; shared `packages/client-runtime` (`threadList`, `threadStatus`), web sidebar refactor, and mobile `threadListV2.ts` wiring are in. | Bottega's mobile design |
+| `faa07394bd` | `apps/mobile-nitro/`, nitro patches/CI/workflows, and nitro-only `packages/client-runtime/src/state/threadListV2.ts`; shared extractions into `packages/client-runtime` and `packages/shared` (plus `apps/mobile/` imports) are in. | Refused `apps/mobile-nitro/` |
+| `be12c40832` | Upstream's refused `AnalyticsService` context lines in `apps/server/src/ws.ts`, upstream's `Code` settings nav group, and unpicked `onAttachPreviewFile` prop in `ThreadDetailScreen.tsx`. | Deleted reporting code and Bottega's own design |
+| `f9785f114f` | Upstream's refused `countThreads` telemetry helper in `ProjectionStore.ts` and `AgentAwarenessRelay.test.ts`. | Deleted reporting code |
+| `b87b8aa91d` | Deleted `.cursor/rules/cursor-cloud.mdc` and refused `T3CODE_TELEMETRY_ENABLED` test in `scripts/dev-runner.test.ts`. | Deleted reporting code and repo rules |
+| `c58ce1b30f` | Deleted `docs/user/telemetry.md`. | Inherited docs Bottega deleted |
+| `223dd1694c` | Deleted `docs/internals/09_connection-runtime.md`. | Inherited docs Bottega deleted |
+| `c4c0b716c2` | 9 Bottega-owned/marked deleted test files, Bottega's `.github/workflows/ci.yml` and `knip.jsonc`, and 226 conflicted test files (with their required test-helper exports kept) so zero `// bottega:` or `isHidden(` guards are lost. | Bottega tests and CI |
+| `7c5298b96a` | Deleted `docs/user/{composer,diffs,keybindings}.md`, nitro `ZipArchiveView.tsx`, and unpicked `actionsTarget` prop in `AttachmentFilePreview.tsx`. | Inherited docs Bottega deleted and refused `apps/mobile-nitro/` |
+| `cdfc3a783e` | Mobile row-lane subagent pill in `apps/mobile/src/features/threads/thread-list-v2-items.tsx` (web sidebar row and server shell counting are in; `Sidebar.browser.test.tsx` exercises the customized lane layout because Bottega's fixed row design omits subagent pills by default). | `3952ee33ec` (mobile part) and Bottega's fixed sidebar rows |
+| `2228b5f7e7` | `variant="path"` on `SharedTooltipTrigger` in `FileReadResult.tsx` and its `:scope > span > span` path-segment assertion in `MessagesTimeline.browser.test.tsx`. | `3f1c1722f3` (client-only commit) |
 
 ### Features that Bottega changed
 
@@ -417,10 +439,11 @@ Upstream's later fixes that only change what the analytics event holds (`796103f
 
 These features are in the engine and are off. Their UI is upstream's. Each has a hidden feature id in `packages/shared/src/bottegaFeatures.ts`; remove the id when the feature has Bottega's design.
 
-| Feature                                                                                                                                                                                    | Hidden id   | What is hidden                                                                                                                                                                                                |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Durable workflows (`e414cfd4be`, `69c1d53826`, `5ac27b4007`, `7be3a767cc`, `3b5033a28c`, `462596a0f7`, `8987ba39d4`, `c478fde9fe`, `57d886b41e`, `fb84179e19`, `4d6946278d`, `b338d3de25`) | `workflows` | The Labs setting on web and mobile, the settings search item, the hidden "skipped runs" settings row and its settings-search item, and "Open workflows" in the command palette. The route `/workflows` works. |
-| Polish localization (`1d2248cf01`)                                                                                                                                                         | `locale-pl` | The language pickers on web, mobile and desktop, and automatic language detection; a device or a stored preference of `pl` falls back as before. The catalogs are in.                                         |
+| Feature                                                                                                                                                                                    | Hidden id     | What is hidden                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Durable workflows (`e414cfd4be`, `69c1d53826`, `5ac27b4007`, `7be3a767cc`, `3b5033a28c`, `462596a0f7`, `8987ba39d4`, `c478fde9fe`, `57d886b41e`, `fb84179e19`, `4d6946278d`, `b338d3de25`) | `workflows`   | The Labs setting on web and mobile, the settings search item, the hidden "skipped runs" settings row and its settings-search item, and "Open workflows" in the command palette. The route `/workflows` works. |
+| Polish localization (`1d2248cf01`)                                                                                                                                                         | `locale-pl`   | The language pickers on web, mobile and desktop, and automatic language detection; a device or a stored preference of `pl` falls back as before. The catalogs are in.                                         |
+| Labs MCP gateway and Settings → Tools (`8532924644`, `be12c40832`)                                                                                                                         | `mcp-gateway` | The Labs toggle (`LabsSettingsPanel.tsx`), Settings → Tools nav/route/search (`useHasMcpGatewayEnvironment`, `_chat.settings.tools.tsx`, `featureVisibility.ts`), and the timeline `McpSignInCard`.           |
 
 ### UI that came from upstream as it is
 
@@ -530,6 +553,7 @@ The product owner took these features with upstream's UI, to redesign in one pas
 | 8, batch 1  | 2026-12-04 | `46a1884766`     | 100    | 9               | 34           | 25 of 65                         |
 | 8, batch 2  | 2026-12-04 | `527abfe31e`     | 64     | 1               | 0            | 0 of 0                           |
 | 9, batch 1  | 2026-12-05 | `232530d303`     | 48     | 4               | 444          | 97 of 151                        |
+| 9, batch 2  | 2026-12-06 | `36e0752b14`     | 145    | 28              | 33           | 5 of 7                           |
 
 The batch 5 row is measured with `node scripts/bottega-sync.ts surface` against the commits still unpicked at its closing (the surface the sixth sync meets). The earlier rows were recorded before this measurement rule and are not recomputed. The batch 6 row reads 0 of 0: upstream was not fetched after `63867d1ec8`.
 

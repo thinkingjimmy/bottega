@@ -129,6 +129,7 @@
   "01d648b9b0fedad7": "Kontynuował",
   "01df4954e6f6ed98": "Każdy klucz dedupe musi zawierać prawidłowy placeholder żądania. Okno scalania musi być pełnymi sekundami od 10 do 3600 albo puste.",
   "01e9eeba94f16e47": [["reason"], " Nadal możesz używać przesyłanej przeglądarki dla tej karty."],
+  "01f591cca48d38b4": "Przenieś edytor na nowe API",
   "01fbee32560fd36f": "usunął etykietę",
   "020ad88a80ac8aa5": [
     "Połączono jako ",
@@ -706,6 +707,7 @@
   "0ff2465b58b32b0c": "Niezainstalowane",
   "10120b5d944f12a4": ["Nie udało się zakodować lokalnego katalogu połączeń: ", ["cause"]],
   "1019f7f4e0084b01": "Odrzucić zmiany?",
+  "10205cfa484b5416": "Sprawdź, dlaczego pasek boczny skacze przy zmianie rozmiaru okna w widoku podzielonym",
   "10521545b6e92148": "Wybrany projekt jest niedostępny. Połącz się ponownie i spróbuj ponownie.",
   "106be1e8dc6f2be8": "Steruj",
   "1072a927e7f1d2be": ["↻ +", ["percent"], "% resetuje się za chwilę"],
@@ -1677,6 +1679,7 @@
   "20973d6691a119af": "Ponawianie połączenia…",
   "20a26851a7d52523": "Usuń",
   "20b2af0ee024aed5": [["environment"], " · ", ["detail"]],
+  "20bcb51b72f81d18": "Wczytaj mimo to",
   "20c5f881388e0d08": "Nie udało się dokończyć włączania powiadomień",
   "20de429f218cecde": [["name"], " jest przeciążona"],
   "20f346f2c784002c": [
@@ -2359,6 +2362,7 @@
   "2decd7b55c7e3ff2": ["Przeszukano ", ["query"]],
   "2df76011417604dd": "Ten wątek będzie kontynuowany w pustym folderze. Historia rozmowy zostanie tutaj.",
   "2e07ac73a545eb58": "Wybrane środowiska używają różnych wartości",
+  "2e109cbe2e177777": "Krótkie pytanie o pasek boczny",
   "2e185af8a72e4ed3": "Wyśle po ponownym połączeniu środowiska. Otwiera zadanie do edycji. Przesuń w lewo, aby usunąć.",
   "2e27dde274c005b2": "Brak zgłoszonych kontroli",
   "2e3539a242bc0579": "subagent",
@@ -4198,6 +4202,20 @@
   "516b62bc2668a2d5": "Załącznik",
   "5190febb53736f24": "Nie udało się otworzyć arkusza udostępniania. Spróbuj ponownie.",
   "51922e4821d3a5fd": ["Uruchamianie serwerów MCP ", ["provider"]],
+  "51963f5d0bd9ccdf": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Wyświetlono serwery MCP",
+        "declined": "Odrzucono wyświetlanie serwerów MCP",
+        "failed": "Nie udało się wyświetlić serwerów MCP",
+        "inProgress": "Wyświetlanie serwerów MCP",
+        "other": "Wyświetlanie serwerów MCP",
+        "stopped": "Zatrzymano wyświetlanie serwerów MCP"
+      }
+    ]
+  ],
   "51a23cd4d7f5e252": "Nie udało się odczytać schowka",
   "51aa0219340d940c": "Żaden dostawca w wybranych środowiskach nie zgłasza limitów subskrypcji.",
   "51b91978b22fe2c8": "Przeszukiwanie plików…",
@@ -4596,6 +4614,7 @@
   "5a260e8fb05a491b": ["Nie udało się odczytać '", ["name"], "'."],
   "5a5b5cef22274c05": "Przekształć w szkic",
   "5a61d2e3049f88ed": "Adres e-mail",
+  "5a71c832489d5820": "Przyspiesz pamięć podręczną kompilacji",
   "5a73088ccb8d2596": ["vs ", ["ref"]],
   "5a7d7ce57f3fea7a": [
     [
@@ -4606,6 +4625,20 @@
         "many": ["Otrzymano ", ["count"], " aktualizacji"],
         "one": ["Otrzymano ", ["count"], " aktualizację"],
         "other": ["Otrzymano ", ["count"], " aktualizacji"]
+      }
+    ]
+  ],
+  "5ab61492f25b40ff": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Usunięto serwer MCP",
+        "declined": "Odrzucono usuwanie serwera MCP",
+        "failed": "Nie udało się usunąć serwera MCP",
+        "inProgress": "Usuwanie serwera MCP",
+        "other": "Usuwanie serwera MCP",
+        "stopped": "Zatrzymano usuwanie serwera MCP"
       }
     ]
   ],
@@ -5176,6 +5209,7 @@
       }
     ]
   ],
+  "671bbeb40c37e051": "Dodaj dynamiczne przepływy pracy do aplikacji mobilnej",
   "6736b8861264ef69": "Żadne środowiska nie pasują do bieżących filtrów. Zmień filtry, aby utworzyć zadanie.",
   "6742616f8bdf1698": ["Fork: ", ["title"]],
   "6744cde782dac8f4": "Dodaj swój prefiks do wygenerowanej nazwy gałęzi.",
@@ -7204,6 +7238,18 @@
   "88798c2afff03782": "matematyka",
   "887ada5ce3e05577": "Usuń załączniki z kompozytora przed edytowaniem tej wiadomości.",
   "88811154ed734369": "Żadne środowiska nie pasują do tych filtrów. Zmień filtr powyżej.",
+  "888e374f90f72c5c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Próbowano sprawdzić serwery MCP ", ["count"], " raz"],
+        "few": ["Próbowano sprawdzić serwery MCP ", ["count"], " razy"],
+        "many": ["Próbowano sprawdzić serwery MCP ", ["count"], " razy"],
+        "other": ["Próbowano sprawdzić serwery MCP ", ["count"], " razy"]
+      }
+    ]
+  ],
   "8892e553d5365d77": "Motywy",
   "8895876176426e1e": "Współrzędna klucza DPoP nie składa się z 32 bajtów kanonicznych.",
   "88a050751d858e0e": "Wykonano polecenie",
@@ -7274,6 +7320,12 @@
   "89a13c7190850571": "Wszystkie repozytoria",
   "89afd6fd3f7e1da0": ["Tunel ", ["host"], " odrzucił połączenie"],
   "89c5ab924f851b78": "Usuń checkout",
+  "89c8d21786e13af4": [
+    ["device"],
+    " połączyło się przez ",
+    ["product"],
+    ". Jeśli to nie ty, usuń je w Ustawienia → Dostęp w Bottega na każdym komputerze."
+  ],
   "89dca2d0c13ec76a": [
     [
       "count",
@@ -7421,6 +7473,7 @@
   "8c213eeb0e2cd68e": "Wyczyść pamięć podręczną",
   "8c3395dd66ff7d44": "Otwórz na tym urządzeniu",
   "8c390d604223f58f": [["via"], " nie jest już połączony z ", ["label"]],
+  "8c543c73a3b7c3f5": "Usuń serwer MCP",
   "8c56b3d0091c0616": "bieżąca",
   "8c5e9c0debffcc50": "Połączenie strumienia urządzenia nie powiodło się. Łączenie ponownie…",
   "8c601b3e4fbc2b12": "Pick from canvas",
@@ -8321,6 +8374,7 @@
     ". Wypełniony prompt to wszystko, co widzi agent."
   ],
   "97be0bc26acbaf9b": "Nie udało się przenieść wątku",
+  "97c5edf5963a188d": "Wyświetl serwery MCP",
   "97dc8d17b7903d75": "Aktualizuj",
   "97e8846a95676d83": ["Pobrano ", ["percent"], "% · Dotknij, aby anulować"],
   "97ecf466ac79272d": "Wymagane narzędzia instalują się automatycznie w razie potrzeby. Sprawdzanie wersji niczego nie instaluje ani nie uruchamia.",
@@ -9370,6 +9424,7 @@
     ]
   ],
   "a8c1a1e41c6653b5": "Baza danych użycia i klucz Go",
+  "a8c4fb20a2f35c12": "Napraw niestabilny test wdrożenia",
   "a8d3f1c412a28aa6": "Wprowadzanie głosowe używa pierwszego połączonego mikrofonu z tej listy. Mikrofon przewodowy lub Bluetooth jest dodawany po nazwie przy pierwszym dyktowaniu z nim połączonym; do tego czasu jest w Inne. Przesuń w lewo nazwany mikrofon, aby go zapomnieć.",
   "a8d56811af708de0": "Skopiuj ścieżkę względną",
   "a8d5b9d8311f2ff6": "Rozpakowane archiwum przekracza limit rozmiaru podglądu lub współczynnika kompresji.",
@@ -9696,6 +9751,18 @@
   ],
   "aee4f63ebd0a7bc5": "Nie udało się dokończyć wątku.",
   "aeeabf2cdf4cabc9": "Uruchom agenta",
+  "aef5df95b3f3c660": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Sprawdzono serwery MCP ", ["count"], " raz"],
+        "few": ["Sprawdzono serwery MCP ", ["count"], " razy"],
+        "many": ["Sprawdzono serwery MCP ", ["count"], " razy"],
+        "other": ["Sprawdzono serwery MCP ", ["count"], " razy"]
+      }
+    ]
+  ],
   "aef62d5995a9efb9": "Nie udało się połączyć środowiska relaya.",
   "af202eef507795c9": "Niepowodzenie",
   "af303641e397a79c": "Wyłącz powiadomienia",
@@ -9753,6 +9820,7 @@
     ]
   ],
   "b06180a9433ec7bc": "Powiadomienia niedostępne",
+  "b069ded57ef01684": "Przejrzyj teksty wprowadzenia",
   "b081c01918943e5b": "Nie udało się skopiować linku PR",
   "b0869ddd3f0cf8c2": "To połączenie nie może odczytać plików hosta. Sparuj ponownie z nowym linkiem, aby go wyświetlić.",
   "b08c65636c1e0169": ["Pobieranie ", ["model"], " · ", ["percent"], "%"],
@@ -10023,6 +10091,18 @@
       }
     ]
   ],
+  "b4bd920198f2446f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Usunięto ", ["count"], " serwer MCP"],
+        "few": ["Usunięto ", ["count"], " serwery MCP"],
+        "many": ["Usunięto ", ["count"], " serwerów MCP"],
+        "other": ["Usunięto ", ["count"], " serwera MCP"]
+      }
+    ]
+  ],
   "b4c1ea2f33787ddd": "Kompromis do rozważenia",
   "b4c6180d93ec8095": "transkrybuj na",
   "b4ccae094c938f64": "Wątek dokończony",
@@ -10243,6 +10323,18 @@
   "b99a1372e730f8ce": "Połącz",
   "b99d23b1147d1483": "Brak usługi autoryzacji relaya dla żądania środowiska.",
   "b9a1a613925b45ad": "Rozpocznij zadanie bez projektu",
+  "b9a1b086b2f18ed6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Próbowano usunąć ", ["count"], " serwer MCP"],
+        "few": ["Próbowano usunąć ", ["count"], " serwery MCP"],
+        "many": ["Próbowano usunąć ", ["count"], " serwerów MCP"],
+        "other": ["Próbowano usunąć ", ["count"], " serwera MCP"]
+      }
+    ]
+  ],
   "b9ae8ebd3b9b0fa2": "Audio zostaje na tym urządzeniu i jest tu transkrybowane.",
   "b9cf50b7e7b1bc54": "Kopiowanie kontekstu…",
   "ba013365eeb16a3c": "Otwórz folder albo sklonuj repozytorium",
@@ -10641,11 +10733,6 @@
         "other": "pull requesta"
       }
     ]
-  ],
-  "c1d2d725cc63205d": [
-    "Przeglądanie działa do ",
-    ["size"],
-    ". Zapisz ZIP, aby otworzyć go w innej aplikacji."
   ],
   "c1d65ff684515b18": "Zaplanowane zadania",
   "c1e039b61ec84041": "Ustawienia Claude Twojej organizacji wyłączają tryb automatyczny.",
@@ -11090,7 +11177,6 @@
   "c92b6506debbe40f": ["Uśpione, pozostało ", ["time"]],
   "c93152b30d9da0fb": "Plik niedostępny",
   "c935146ed628e321": "Ten podgląd przekracza limit rozmiaru. Wyświetlane zmiany są niekompletne.",
-  "c93f1b3dfbe58a92": "Za duży, aby przeglądać tutaj",
   "c9490daa2b447b64": "Odrzucić szkic?",
   "c987f4c349c527db": ["Sign in to your Bottega account to set up ", ["product"], "."],
   "c9891dc3d7c338f5": "URL",
@@ -11756,6 +11842,7 @@
   "d539069ef50b4453": "Kontrola wersji i zgłoszenia",
   "d541200967925ba0": "Nie uruchomiono",
   "d54c1e5dcbd19298": "Filtruj pliki w ZIP-ie",
+  "d55514f06c3526dd": "Zmień nazwy sekcji ustawień",
   "d55b31cfbd775004": "Nie udało się rozpocząć czatu bocznego.",
   "d56ee365797fccd0": "Widoki",
   "d5719344a523fceb": "Whiteboard",
@@ -12292,6 +12379,21 @@
   "dd12e4956281f080": "Podłącz pull requesta",
   "dd198a3086d4d527": "Słuchawki z mikrofonem i mikrofony USB nie wymienione tutaj",
   "dd1b83ddc99d5efb": "Heart",
+  "dd1f125d25717e73": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Połączono ", ["count"], " urządzenia"],
+        "many": ["Połączono ", ["count"], " urządzeń"],
+        "one": ["Połączono ", ["count"], " urządzenie"],
+        "other": ["Połączono ", ["count"], " urządzeń"]
+      }
+    ],
+    " przez ",
+    ["product"],
+    ". Jeśli to nie ty, usuń je w Ustawienia → Dostęp w Bottega na każdym komputerze."
+  ],
   "dd2d80a21f7be086": ["Używać ", ["provider"], " do dyktowania?"],
   "dd38bbcbd86d51eb": "Nie udało się wczytać zgłoszeń",
   "dd4665158847ac53": "Wyczyść wyszukiwanie gałęzi",
@@ -12947,6 +13049,20 @@
   "e6c2068dcc559b96": "Otwórz ponownie zamknięte warstwy przed scaleniem tego stosu.",
   "e6c73e602ae27cbf": "Otwiera selektor projektów",
   "e6c774f715d65012": "Data połączenia niedostępna",
+  "e6cda34a73899236": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Skonfigurowano serwer MCP",
+        "declined": "Odrzucono konfigurowanie serwera MCP",
+        "failed": "Nie udało się skonfigurować serwera MCP",
+        "inProgress": "Konfigurowanie serwera MCP",
+        "other": "Konfigurowanie serwera MCP",
+        "stopped": "Zatrzymano konfigurowanie serwera MCP"
+      }
+    ]
+  ],
   "e6f3e7ba99fb4039": ["Ta aplikacja wymaga nowszej wersji ", ["product"], " na tej maszynie."],
   "e6f8df86f9a695b1": "Kompaktowanie kontekstu zatrzymane",
   "e71312b4146fa272": "Pamięć podręczna środowisk",
@@ -13110,6 +13226,18 @@
       }
     ]
   ],
+  "e9b9f9db57cc859f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Skonfigurowano ", ["count"], " serwer MCP"],
+        "few": ["Skonfigurowano ", ["count"], " serwery MCP"],
+        "many": ["Skonfigurowano ", ["count"], " serwerów MCP"],
+        "other": ["Skonfigurowano ", ["count"], " serwera MCP"]
+      }
+    ]
+  ],
   "e9c0acfbae2d8a4e": [
     "Aplikacja ",
     {
@@ -13177,6 +13305,19 @@
   "eaddaf7b04ab7acf": "Ten diff jest za duży, aby pokazać go w całości.",
   "eae93c2aa83c3bd6": "dyktowanie",
   "eaea9892f463184a": "Zatwierdzenie",
+  "eafabd7f251f7a5b": [
+    "Nowe urządzenie zalogowało się do ",
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " środowisk"],
+        "many": [["count"], " środowisk"],
+        "one": [["count"], " środowiska"],
+        "other": [["count"], " środowiska"]
+      }
+    ]
+  ],
   "eb063890f20c2cbb": "Katalog",
   "eb14f029220a1981": "Odrzuć błąd",
   "eb1ec0903b8ed338": "Ten komputer nie ma powiązanych komputerów.",
@@ -13208,6 +13349,7 @@
     ]
   ],
   "eb6ece736b73c30b": "Brak podpisującego DPoP do autoryzacji żądania środowiska.",
+  "eb9a5eca00ab1289": "Skonfiguruj serwer MCP",
   "eb9aaa1c6dc69dd7": [["label"], " (", ["count"], ")"],
   "ebabfd5ade14ab44": "Komentarz przeglądu",
   "ebb18a7a7d62c401": "Zatwierdzone",
@@ -13797,6 +13939,18 @@
   "f7f2709e6c390635": "Nie udało się przełączyć maszyny",
   "f7fe8b092bcd2ed7": "Transkrypcja",
   "f809f708e9efd0d7": "Foldery projektów",
+  "f80b4b6d124f8863": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Próbowano skonfigurować ", ["count"], " serwer MCP"],
+        "few": ["Próbowano skonfigurować ", ["count"], " serwery MCP"],
+        "many": ["Próbowano skonfigurować ", ["count"], " serwerów MCP"],
+        "other": ["Próbowano skonfigurować ", ["count"], " serwera MCP"]
+      }
+    ]
+  ],
   "f821e2d5a7b9f13b": "Połączenie głosowe zostało zamknięte. Nagraj ponownie.",
   "f82afa7fcd46d6f0": "Nie udało się przypiąć wątku",
   "f83c068684fc0a79": "Usage almost exhausted",
@@ -14190,6 +14344,7 @@
       }
     ]
   ],
+  "ff043b6f11a3c75e": "Ten plik jest za duży, aby wyświetlić podgląd.",
   "ff10e831e3611536": "szybki checkout worktree",
   "ff14af278ec777a8": ["Odrzuć wiadomość od ", ["guestName"]],
   "ff2021d221bfa4f0": "Otwórz",

@@ -987,7 +987,7 @@ const createTrace2Monitor = Effect.fnUntraced(function* (
 
 const GIT_CHECKOUT_PROGRESS_LINE = /Updating files:\s+(\d+)%\s+\((\d+)\/(\d+)\)/;
 
-function parseGitCheckoutProgressLine(
+export function parseGitCheckoutProgressLine(
   line: string,
 ): { percent: number; completed: number; total: number } | null {
   const match = GIT_CHECKOUT_PROGRESS_LINE.exec(line);
@@ -1143,7 +1143,7 @@ const collectOutput = Effect.fnUntraced(function* (
 });
 
 /** Windows Git needs core.longpaths beyond MAX_PATH (260); OS LongPathsEnabled alone is insufficient. */
-const windowsLongPathConfigEnv = (
+export const windowsLongPathConfigEnv = (
   platform: NodeJS.Platform,
   env: NodeJS.ProcessEnv,
 ): NodeJS.ProcessEnv =>
@@ -1972,7 +1972,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     }
   });
 
-  // T3's Git never starts auto maintenance (`SERVER_GIT_CONFIG`), so nothing else packs what
+  // Bottega's Git never starts auto maintenance (`SERVER_GIT_CONFIG`), so nothing else packs what
   // background fetches add. A geometric repack merges loose objects and small packs and leaves
   // a large pack alone, unlike that maintenance's full rewrite. It corrupted repositories before
   // Git 2.37 and broke on alternates before 2.41; before 2.53 it fails in a partial clone.

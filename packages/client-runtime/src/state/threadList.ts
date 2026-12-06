@@ -1,10 +1,21 @@
-import { ProjectId, type EnvironmentId, type ThreadId } from "@t3tools/contracts";
+import {
+  isListedThreadLineage,
+  ProjectId,
+  type EnvironmentId,
+  type ThreadId,
+} from "@t3tools/contracts";
+import { mFallback, msg, type M } from "gt-i18n";
 import { foldSearchQuery, rankSearchItems, scoreThreadSearch } from "@t3tools/shared/paletteSearch";
 
 import { scopeThreadRef, scopedThreadKey } from "../environment/scoped.ts";
 import { threadKey as threadEntityKey } from "./entities.ts";
 import type { EnvironmentThreadShell } from "./models.ts";
 import type { OlderSettledScope } from "./olderSettledThreads.ts";
+import {
+  applyPendingThreadOrder,
+  reconcilePendingThreadOrder,
+  type PendingThreadOrder,
+} from "./threadOrder.ts";
 import {
   isThreadWorking,
   sortInboxThreadsByReturn,
@@ -500,4 +511,89 @@ export function resolveOlderSettledScopes(input: {
           })();
     return projectIds.length === 0 ? [] : [{ environmentId, projectIds }];
   });
+}
+
+/** Compact elapsed time for list rows: "<1m", "5m", "3h", "2d". */
+export function relativeTime(
+  input: string,
+  // @effect-diagnostics-next-line globalDate:off -- compact relative time uses wall clock outside Effect
+  nowMs: number = Date.now(),
+  resolve: M = mFallback,
+): string {
+  const underAMinute = () =>
+    resolve(msg({ context: "compact elapsed time, under one minute" })`<1m`);
+  const timestamp = Date.parse(input);
+  if (Number.isNaN(timestamp)) {
+    return underAMinute();
+  }
+
+  const deltaSeconds = Math.max(0, Math.floor((nowMs - timestamp) / 1000));
+  if (deltaSeconds < 60) return underAMinute();
+
+  const deltaMinutes = Math.floor(deltaSeconds / 60);
+  if (deltaMinutes < 60) {
+    return resolve(
+      msg({ context: "compact elapsed minutes" })`${{ count: String(deltaMinutes) }}m`,
+    );
+  }
+
+  const deltaHours = Math.floor(deltaMinutes / 60);
+  if (deltaHours < 24) {
+    return resolve(msg({ context: "compact elapsed hours" })`${{ count: String(deltaHours) }}h`);
+  }
+
+  const deltaDays = Math.floor(deltaHours / 24);
+  return resolve(msg({ context: "compact elapsed days" })`${{ count: String(deltaDays) }}d`);
+}
+
+/** The earliest `snoozedUntil` strictly after `nowMs`, in epoch ms. */
+export function nextSnoozeWakeAfter(
+  threads: ReadonlyArray<{ readonly snoozedUntil?: string | null }>,
+  nowMs: number,
+): number | null {
+  let next: number | null = null;
+  for (const thread of threads) {
+    if (thread.snoozedUntil == null) continue;
+    const wakeAtMs = Date.parse(thread.snoozedUntil);
+    if (wakeAtMs > nowMs && (next === null || wakeAtMs < next)) next = wakeAtMs;
+  }
+  return next;
+}
+
+export function getThreadListV2OrderedSection(input: {
+  readonly threads: readonly EnvironmentThreadShell[];
+  readonly section: "pinned" | "active";
+  readonly pendingOrder?: PendingThreadOrder | null;
+  readonly now: string;
+  readonly settlementEnvironmentIds?: ReadonlySet<EnvironmentId>;
+  readonly snoozeEnvironmentIds?: ReadonlySet<EnvironmentId>;
+  readonly queuedThreadKeys?: ReadonlySet<string>;
+}): EnvironmentThreadShell[] {
+  const queuedThreadKeys = input.queuedThreadKeys?.size ? input.queuedThreadKeys : undefined;
+  const threads = input.threads.filter((thread) => {
+    if (thread.archivedAt !== null || !isListedThreadLineage(thread.lineage)) return false;
+    if (
+      (input.settlementEnvironmentIds?.has(thread.environmentId) ?? true) &&
+      thread.settledOverride === "settled" &&
+      queuedThreadKeys?.has(`${thread.environmentId}:${thread.id}`) !== true
+    ) {
+      return false;
+    }
+    if (
+      (input.snoozeEnvironmentIds?.has(thread.environmentId) ?? true) &&
+      effectiveSnoozed(thread, { now: input.now })
+    ) {
+      return false;
+    }
+    return (thread.pinnedAt != null) === (input.section === "pinned");
+  });
+  const ordered =
+    input.section === "pinned"
+      ? sortPinnedThreadsByOrderKey(threads)
+      : sortActiveThreadsByOrderKey(threads);
+  const pending =
+    input.pendingOrder?.section === input.section
+      ? reconcilePendingThreadOrder(input.pendingOrder, ordered)
+      : null;
+  return applyPendingThreadOrder(ordered, input.section, pending);
 }

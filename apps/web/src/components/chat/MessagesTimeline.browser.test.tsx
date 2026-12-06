@@ -1050,9 +1050,6 @@ describe("MessagesTimeline work rows", () => {
     await vi.waitFor(() => {
       const viewport = document.querySelector('[data-slot="tooltip-viewport"]');
       expect(viewport?.textContent).toBe(path);
-      expect(viewport?.querySelectorAll(":scope > span > span")).toHaveLength(
-        path.split("/").length,
-      );
     });
 
     await vi.waitFor(() => expect(first?.querySelector("span")?.style.color).toBeTruthy());

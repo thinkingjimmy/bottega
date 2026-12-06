@@ -18,7 +18,7 @@ export interface SidebarRouteReveal {
   pendingInPlace?: boolean;
 }
 
-function pendingSidebarRouteReveal(
+export function pendingSidebarRouteReveal(
   reveal: SidebarRouteReveal,
   routeKey: string | null,
   inPlace = false,
@@ -32,7 +32,7 @@ function pendingSidebarRouteReveal(
   return reveal.pendingKey;
 }
 
-function completeSidebarRouteReveal(reveal: SidebarRouteReveal): void {
+export function completeSidebarRouteReveal(reveal: SidebarRouteReveal): void {
   reveal.pendingKey = null;
 }
 

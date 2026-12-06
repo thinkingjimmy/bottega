@@ -100,7 +100,7 @@ const resolveProjectForPullRequestDiscovery = Effect.fn(
   };
 });
 
-function projectWorkspaceMatchesSnapshot(
+export function projectWorkspaceMatchesSnapshot(
   currentProject: Option.Option<Pick<OrchestrationProjectShell, "workspaceRoot">>,
   expectedWorkspaceRoot: string,
 ): boolean {

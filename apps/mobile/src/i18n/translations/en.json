@@ -123,6 +123,7 @@
   "01d648b9b0fedad7": "Continued",
   "01df4954e6f6ed98": "Each dedupe key must contain a valid request placeholder. The coalesce window must be whole seconds from 10 to 3600, or blank.",
   "01e9eeba94f16e47": [["reason"], " You can still use the streamed browser for this tab."],
+  "01f591cca48d38b4": "Upgrade the editor to the new API",
   "01fbee32560fd36f": "removed a label",
   "020ad88a80ac8aa5": [
     "Connected as ",
@@ -681,6 +682,7 @@
   "0ff2465b58b32b0c": "Not installed",
   "10120b5d944f12a4": ["Could not encode the local connection catalog: ", ["cause"]],
   "1019f7f4e0084b01": "Discard changes?",
+  "10205cfa484b5416": "Find out why the sidebar jumps when the window is resized in split view",
   "10521545b6e92148": "The selected project is unavailable. Reconnect and try again.",
   "106be1e8dc6f2be8": "Steer",
   "1072a927e7f1d2be": ["↻ +", ["percent"], "% Resets momentarily"],
@@ -1608,6 +1610,7 @@
   "20973d6691a119af": "Retrying connection…",
   "20a26851a7d52523": "Remove",
   "20b2af0ee024aed5": [["environment"], " · ", ["detail"]],
+  "20bcb51b72f81d18": "Load anyway",
   "20c5f881388e0d08": "Couldn't finish enabling notifications",
   "20de429f218cecde": [["name"], " is overloaded"],
   "20f346f2c784002c": [
@@ -2249,6 +2252,7 @@
   "2decd7b55c7e3ff2": ["Searched ", ["query"]],
   "2df76011417604dd": "This thread will continue in an empty folder. Its conversation stays here.",
   "2e07ac73a545eb58": "Selected environments use different values",
+  "2e109cbe2e177777": "Quick question about the sidebar",
   "2e185af8a72e4ed3": "Sends when the environment reconnects. Opens the task for editing. Swipe left to delete.",
   "2e27dde274c005b2": "No checks reported",
   "2e3539a242bc0579": "subagent",
@@ -3958,6 +3962,20 @@
   "516b62bc2668a2d5": "Attachment",
   "5190febb53736f24": "Could not open the share sheet. Try again.",
   "51922e4821d3a5fd": ["Starting ", ["provider"], " MCP servers"],
+  "51963f5d0bd9ccdf": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Listed MCP servers",
+        "declined": "Declined to list MCP servers",
+        "failed": "Failed to list MCP servers",
+        "inProgress": "Listing MCP servers",
+        "other": "Listing MCP servers",
+        "stopped": "Stopped listing MCP servers"
+      }
+    ]
+  ],
   "51a23cd4d7f5e252": "Could not read the clipboard",
   "51aa0219340d940c": "No provider on the selected environments reports subscription limits.",
   "51b91978b22fe2c8": "Searching files…",
@@ -4333,6 +4351,7 @@
   "5a260e8fb05a491b": ["Failed to read '", ["name"], "'."],
   "5a5b5cef22274c05": "Convert to draft",
   "5a61d2e3049f88ed": "Email address",
+  "5a71c832489d5820": "Speed up the build cache",
   "5a73088ccb8d2596": ["vs ", ["ref"]],
   "5a7d7ce57f3fea7a": [
     [
@@ -4341,6 +4360,20 @@
       {
         "one": ["Received ", ["count"], " update"],
         "other": ["Received ", ["count"], " updates"]
+      }
+    ]
+  ],
+  "5ab61492f25b40ff": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Removed an MCP server",
+        "declined": "Declined to remove an MCP server",
+        "failed": "Failed to remove an MCP server",
+        "inProgress": "Removing an MCP server",
+        "other": "Removing an MCP server",
+        "stopped": "Stopped removing an MCP server"
       }
     ]
   ],
@@ -4881,6 +4914,7 @@
       }
     ]
   ],
+  "671bbeb40c37e051": "Add dynamic workflows to mobile",
   "6736b8861264ef69": "No environments match the current filters. Change the filters to create a task.",
   "6742616f8bdf1698": [["title"], " fork"],
   "6744cde782dac8f4": "Add your prefix to the generated branch name.",
@@ -6679,6 +6713,16 @@
   "88798c2afff03782": "math",
   "887ada5ce3e05577": "Remove attachments from the composer before editing this message.",
   "88811154ed734369": "No environments match these filters. Change the filter above.",
+  "888e374f90f72c5c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to check MCP servers ", ["count"], " time"],
+        "other": ["Tried to check MCP servers ", ["count"], " times"]
+      }
+    ]
+  ],
   "8892e553d5365d77": "Themes",
   "8895876176426e1e": "DPoP key coordinate is not 32 canonical bytes.",
   "88a050751d858e0e": "Ran command",
@@ -6747,6 +6791,12 @@
   "89a13c7190850571": "All repositories",
   "89afd6fd3f7e1da0": [["host"], "'s tunnel refused the connection"],
   "89c5ab924f851b78": "Remove checkout",
+  "89c8d21786e13af4": [
+    ["device"],
+    " connected through ",
+    ["product"],
+    ". If this was not you, remove it in Settings → Access in Bottega on each computer."
+  ],
   "89dca2d0c13ec76a": [
     [
       "count",
@@ -6877,6 +6927,7 @@
   "8c213eeb0e2cd68e": "Clear Cache",
   "8c3395dd66ff7d44": "Open on this device",
   "8c390d604223f58f": [["via"], " is no longer linked to ", ["label"]],
+  "8c543c73a3b7c3f5": "Remove an MCP server",
   "8c56b3d0091c0616": "current",
   "8c5e9c0debffcc50": "Device stream connection failed. Reconnecting…",
   "8c601b3e4fbc2b12": "Pick from canvas",
@@ -7635,6 +7686,7 @@
     ". The filled-in prompt is all the agent sees."
   ],
   "97be0bc26acbaf9b": "Could not move thread",
+  "97c5edf5963a188d": "List MCP servers",
   "97dc8d17b7903d75": "Update",
   "97e8846a95676d83": [["percent"], "% downloaded · Tap to cancel"],
   "97ecf466ac79272d": "Required tools are installed automatically when needed. Checking versions does not install or start anything.",
@@ -8621,6 +8673,7 @@
     ]
   ],
   "a8c1a1e41c6653b5": "Usage database and Go key",
+  "a8c4fb20a2f35c12": "Fix the flaky deploy check",
   "a8d3f1c412a28aa6": "Voice input uses the first connected microphone in this list. A wired or Bluetooth microphone is added by name the first time you dictate with it connected; until then it falls under Other. Swipe left on a named microphone to forget it.",
   "a8d56811af708de0": "Copy relative path",
   "a8d5b9d8311f2ff6": "The expanded archive exceeds the preview size or compression ratio limit.",
@@ -8886,6 +8939,16 @@
   ],
   "aee4f63ebd0a7bc5": "The thread could not be settled.",
   "aeeabf2cdf4cabc9": "Start agent",
+  "aef5df95b3f3c660": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Checked MCP servers ", ["count"], " time"],
+        "other": ["Checked MCP servers ", ["count"], " times"]
+      }
+    ]
+  ],
   "aef62d5995a9efb9": "Could not link relay environment.",
   "af202eef507795c9": "Failed",
   "af303641e397a79c": "Disable notifications",
@@ -8937,6 +9000,7 @@
     ]
   ],
   "b06180a9433ec7bc": "Notifications unavailable",
+  "b069ded57ef01684": "Review the onboarding copy",
   "b081c01918943e5b": "Failed to copy PR link",
   "b0869ddd3f0cf8c2": "This connection cannot read host files. Pair again with a new link to view it.",
   "b08c65636c1e0169": ["Downloading ", ["model"], " · ", ["percent"], "%"],
@@ -9191,6 +9255,16 @@
       }
     ]
   ],
+  "b4bd920198f2446f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Removed ", ["count"], " MCP server"],
+        "other": ["Removed ", ["count"], " MCP servers"]
+      }
+    ]
+  ],
   "b4c1ea2f33787ddd": "A tradeoff to weigh",
   "b4c6180d93ec8095": "transcribe on",
   "b4ccae094c938f64": "Settled thread",
@@ -9403,6 +9477,16 @@
   "b99a1372e730f8ce": "Link",
   "b99d23b1147d1483": "No relay authorization service is available for the environment request.",
   "b9a1a613925b45ad": "Start a task without a project",
+  "b9a1b086b2f18ed6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to remove ", ["count"], " MCP server"],
+        "other": ["Tried to remove ", ["count"], " MCP servers"]
+      }
+    ]
+  ],
   "b9ae8ebd3b9b0fa2": "Audio stays on this device and is transcribed here.",
   "b9cf50b7e7b1bc54": "Copying context…",
   "ba013365eeb16a3c": "Open a folder or clone a repository",
@@ -9764,11 +9848,6 @@
       }
     ],
     " status"
-  ],
-  "c1d2d725cc63205d": [
-    "Browsing works up to ",
-    ["size"],
-    ". Save the ZIP to open it in another app."
   ],
   "c1d65ff684515b18": "Scheduled tasks",
   "c1e039b61ec84041": "Your organization's Claude settings turn auto mode off.",
@@ -10151,7 +10230,6 @@
   "c92b6506debbe40f": ["Snoozed, ", ["time"], " left"],
   "c93152b30d9da0fb": "File unavailable",
   "c935146ed628e321": "This preview exceeds the size limit. Changes shown are incomplete.",
-  "c93f1b3dfbe58a92": "Too large to browse here",
   "c9490daa2b447b64": "Discard draft?",
   "c987f4c349c527db": ["Sign in to your Bottega account to set up ", ["product"], "."],
   "c9891dc3d7c338f5": "URL",
@@ -10761,6 +10839,7 @@
   "d539069ef50b4453": "Source control & issues",
   "d541200967925ba0": "Not started",
   "d54c1e5dcbd19298": "Filter files in ZIP",
+  "d55514f06c3526dd": "Rename the settings sections",
   "d55b31cfbd775004": "Could not start a side chat.",
   "d56ee365797fccd0": "Views",
   "d5719344a523fceb": "Whiteboard",
@@ -11243,6 +11322,19 @@
   "dd12e4956281f080": "Link a pull request",
   "dd198a3086d4d527": "Headsets and USB microphones not listed here",
   "dd1b83ddc99d5efb": "Heart",
+  "dd1f125d25717e73": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " device"],
+        "other": [["count"], " devices"]
+      }
+    ],
+    " connected through ",
+    ["product"],
+    ". If this was not you, remove them in Settings → Access in Bottega on each computer."
+  ],
   "dd2d80a21f7be086": ["Use ", ["provider"], " for dictation?"],
   "dd38bbcbd86d51eb": "Couldn't load issues",
   "dd4665158847ac53": "Clear branch search",
@@ -11778,6 +11870,20 @@
   "e6c2068dcc559b96": "Reopen the closed layers before merging this stack.",
   "e6c73e602ae27cbf": "Opens the project picker",
   "e6c774f715d65012": "Link date unavailable",
+  "e6cda34a73899236": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Set up an MCP server",
+        "declined": "Declined to set up an MCP server",
+        "failed": "Failed to set up an MCP server",
+        "inProgress": "Setting up an MCP server",
+        "other": "Setting up an MCP server",
+        "stopped": "Stopped setting up an MCP server"
+      }
+    ]
+  ],
   "e6f3e7ba99fb4039": ["This app needs a newer version of ", ["product"], " on this machine."],
   "e6f8df86f9a695b1": "Context compaction stopped",
   "e71312b4146fa272": "Environment caches",
@@ -11937,6 +12043,16 @@
       }
     ]
   ],
+  "e9b9f9db57cc859f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Set up ", ["count"], " MCP server"],
+        "other": ["Set up ", ["count"], " MCP servers"]
+      }
+    ]
+  ],
   "e9c0acfbae2d8a4e": [
     "The ",
     {
@@ -12004,6 +12120,17 @@
   "eaddaf7b04ab7acf": "This diff is too large to show in full.",
   "eae93c2aa83c3bd6": "dictation",
   "eaea9892f463184a": "Approval",
+  "eafabd7f251f7a5b": [
+    "New device signed in to ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " environment"],
+        "other": [["count"], " environments"]
+      }
+    ]
+  ],
   "eb063890f20c2cbb": "Catalog",
   "eb14f029220a1981": "Dismiss error",
   "eb1ec0903b8ed338": "This machine has no linked machines.",
@@ -12031,6 +12158,7 @@
     ]
   ],
   "eb6ece736b73c30b": "No DPoP signer is available to authorize the environment request.",
+  "eb9a5eca00ab1289": "Set up an MCP server",
   "eb9aaa1c6dc69dd7": [["label"], " (", ["count"], ")"],
   "ebabfd5ade14ab44": "Review comment",
   "ebb18a7a7d62c401": "Approved",
@@ -12588,6 +12716,16 @@
   "f7f2709e6c390635": "Could not switch machine",
   "f7fe8b092bcd2ed7": "Transcript",
   "f809f708e9efd0d7": "Project folders",
+  "f80b4b6d124f8863": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to set up ", ["count"], " MCP server"],
+        "other": ["Tried to set up ", ["count"], " MCP servers"]
+      }
+    ]
+  ],
   "f821e2d5a7b9f13b": "The voice connection closed. Please record again.",
   "f82afa7fcd46d6f0": "Could not pin thread",
   "f83c068684fc0a79": "Usage almost exhausted",
@@ -12952,6 +13090,7 @@
       }
     ]
   ],
+  "ff043b6f11a3c75e": "This file is too large to preview.",
   "ff10e831e3611536": "fast worktree checkout",
   "ff14af278ec777a8": ["Dismiss message from ", ["guestName"]],
   "ff2021d221bfa4f0": "Open",

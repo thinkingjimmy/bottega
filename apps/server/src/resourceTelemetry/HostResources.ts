@@ -138,7 +138,11 @@ function darwinAvailableMemory(output: string): number | null {
 }
 
 /** A PSI file's `some` or `full` average over 10 or 60 s, in percent. */
-function psiAverage(text: string, kind: "some" | "full", window: "avg10" | "avg60"): number | null {
+export function psiAverage(
+  text: string,
+  kind: "some" | "full",
+  window: "avg10" | "avg60",
+): number | null {
   const value = new RegExp(`^${kind} .*\\b${window}=(\\d+(?:\\.\\d+)?)`, "m").exec(text)?.[1];
   return value === undefined ? null : Number(value);
 }
@@ -284,7 +288,7 @@ const HEAVIEST_AGENT_COUNT = 3;
 const CPU_SAMPLE_MAX_AGE_MS = 30_000;
 
 /** Up to about an eighth coarser, so ordinary growth does not push an update every sample. */
-function roundCoarsely(bytes: number): number {
+export function roundCoarsely(bytes: number): number {
   if (!Number.isFinite(bytes) || bytes <= 0) return 0;
   const step = 2 ** Math.max(20, Math.floor(Math.log2(bytes)) - 3);
   return Math.ceil(bytes / step) * step;
@@ -297,7 +301,7 @@ function roundCores(cores: number): number {
 }
 
 /** Ranked by exact size: rounding first would tie close agents and could drop the largest. */
-function heaviestAgents(
+export function heaviestAgents(
   agents: ReadonlyArray<HostPressureAgent>,
   by: "memory" | "cpu",
 ): ReadonlyArray<HostPressureAgent> {

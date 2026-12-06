@@ -77,11 +77,7 @@ export function FileReadResult({
   return (
     <section className={cn(fileToolResultFrameClassName, fileToolResultTextClassName)}>
       <div className="flex min-w-0 items-baseline justify-between gap-2 border-b border-border/60 px-2.5 py-1.5">
-        <SharedTooltipTrigger
-          render={<span className="min-w-0" />}
-          label={excerpt.path}
-          variant="path"
-        >
+        <SharedTooltipTrigger render={<span className="min-w-0" />} label={excerpt.path}>
           <FileToolResultPath
             path={formatWorkspaceRelativePath(excerpt.path, workspaceRoot)}
             keepFileName

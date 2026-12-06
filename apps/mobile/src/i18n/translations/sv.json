@@ -126,6 +126,7 @@
     ["reason"],
     " Du kan fortfarande använda den strömmade webbläsaren för den här fliken."
   ],
+  "01f591cca48d38b4": "Uppgradera redigeraren till nya API:et",
   "01fbee32560fd36f": "tog bort en etikett",
   "020ad88a80ac8aa5": [
     "Ansluten som ",
@@ -692,6 +693,7 @@
   "0ff2465b58b32b0c": "Inte installerad",
   "10120b5d944f12a4": ["Kunde inte koda den lokala anslutningskatalogen: ", ["cause"]],
   "1019f7f4e0084b01": "Kasta ändringarna?",
+  "10205cfa484b5416": "Ta reda på varför sidofältet hoppar när fönstret ändrar storlek i delad vy",
   "10521545b6e92148": "Det valda projektet är inte tillgängligt. Återanslut och försök igen.",
   "106be1e8dc6f2be8": "Styr om",
   "1072a927e7f1d2be": ["↻ +", ["percent"], " % Återställs strax"],
@@ -1617,6 +1619,7 @@
   "20973d6691a119af": "Försöker ansluta igen…",
   "20a26851a7d52523": "Ta bort",
   "20b2af0ee024aed5": [["environment"], " · ", ["detail"]],
+  "20bcb51b72f81d18": "Läs in ändå",
   "20c5f881388e0d08": "Kunde inte slutföra aktiveringen av aviseringar",
   "20de429f218cecde": [["name"], " är överbelastad"],
   "20f346f2c784002c": [
@@ -2268,6 +2271,7 @@
   "2decd7b55c7e3ff2": ["Sökte efter ", ["query"]],
   "2df76011417604dd": "Tråden fortsätter i en tom mapp. Konversationen finns kvar här.",
   "2e07ac73a545eb58": "Valda miljöer använder olika värden",
+  "2e109cbe2e177777": "Snabb fråga om sidofältet",
   "2e185af8a72e4ed3": "Skickas när miljön återansluter. Öppnar uppgiften för redigering. Svep åt vänster för att ta bort.",
   "2e27dde274c005b2": "Inga kontroller rapporterade",
   "2e3539a242bc0579": "subagent",
@@ -3976,6 +3980,20 @@
   "516b62bc2668a2d5": "Bilaga",
   "5190febb53736f24": "Kunde inte öppna delningsbladet. Försök igen.",
   "51922e4821d3a5fd": ["Startar MCP-servrar för ", ["provider"]],
+  "51963f5d0bd9ccdf": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Listade MCP-servrar",
+        "declined": "Avböjde att lista MCP-servrar",
+        "failed": "Kunde inte lista MCP-servrar",
+        "inProgress": "Listar MCP-servrar",
+        "other": "Listar MCP-servrar",
+        "stopped": "Slutade lista MCP-servrar"
+      }
+    ]
+  ],
   "51a23cd4d7f5e252": "Kunde inte läsa urklipp",
   "51aa0219340d940c": "Ingen leverantör i de valda miljöerna rapporterar abonnemangsgränser.",
   "51b91978b22fe2c8": "Söker filer…",
@@ -4356,6 +4374,7 @@
   "5a260e8fb05a491b": ["Kunde inte läsa '", ["name"], "'."],
   "5a5b5cef22274c05": "Konvertera till utkast",
   "5a61d2e3049f88ed": "E-postadress",
+  "5a71c832489d5820": "Snabba upp byggcachen",
   "5a73088ccb8d2596": ["mot ", ["ref"]],
   "5a7d7ce57f3fea7a": [
     [
@@ -4364,6 +4383,20 @@
       {
         "one": ["Tog emot ", ["count"], " uppdatering"],
         "other": ["Tog emot ", ["count"], " uppdateringar"]
+      }
+    ]
+  ],
+  "5ab61492f25b40ff": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Tog bort en MCP-server",
+        "declined": "Avböjde att ta bort en MCP-server",
+        "failed": "Kunde inte ta bort en MCP-server",
+        "inProgress": "Tar bort en MCP-server",
+        "other": "Tar bort en MCP-server",
+        "stopped": "Slutade ta bort en MCP-server"
       }
     ]
   ],
@@ -4900,6 +4933,7 @@
       }
     ]
   ],
+  "671bbeb40c37e051": "Lägg till dynamiska arbetsflöden i mobilappen",
   "6736b8861264ef69": "Inga miljöer matchar de aktuella filtren. Ändra filtren för att skapa en uppgift.",
   "6742616f8bdf1698": ["Fork av ", ["title"]],
   "6744cde782dac8f4": "Lägg till ditt prefix i det genererade grennamnet.",
@@ -6720,6 +6754,16 @@
   "88798c2afff03782": "matematik",
   "887ada5ce3e05577": "Ta bort bilagor från inmatningsfältet innan du redigerar meddelandet.",
   "88811154ed734369": "Inga miljöer matchar de här filtren. Ändra filtret ovan.",
+  "888e374f90f72c5c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte kontrollera MCP-servrar ", ["count"], " gång"],
+        "other": ["Försökte kontrollera MCP-servrar ", ["count"], " gånger"]
+      }
+    ]
+  ],
   "8892e553d5365d77": "Teman",
   "8895876176426e1e": "DPoP-nyckelns koordinat är inte 32 kanoniska byte.",
   "88a050751d858e0e": "Körde kommando",
@@ -6788,6 +6832,12 @@
   "89a13c7190850571": "Alla repon",
   "89afd6fd3f7e1da0": ["Tunneln för ", ["host"], " nekade anslutningen"],
   "89c5ab924f851b78": "Ta bort utcheckning",
+  "89c8d21786e13af4": [
+    ["device"],
+    " anslöt via ",
+    ["product"],
+    ". Om det inte var du, ta bort den under Inställningar → Åtkomst i Bottega på varje dator."
+  ],
   "89dca2d0c13ec76a": [
     [
       "count",
@@ -6918,6 +6968,7 @@
   "8c213eeb0e2cd68e": "Rensa cache",
   "8c3395dd66ff7d44": "Öppna på den här enheten",
   "8c390d604223f58f": [["via"], " är inte längre länkad till ", ["label"]],
+  "8c543c73a3b7c3f5": "Ta bort en MCP-server",
   "8c56b3d0091c0616": "aktuell",
   "8c5e9c0debffcc50": "Anslutningen för enhetsströmmen misslyckades. Återansluter…",
   "8c601b3e4fbc2b12": "Hämta färg från ritytan",
@@ -7679,6 +7730,7 @@
     ". Den ifyllda prompten är allt agenten ser."
   ],
   "97be0bc26acbaf9b": "Kunde inte flytta tråden",
+  "97c5edf5963a188d": "Lista MCP-servrar",
   "97dc8d17b7903d75": "Uppdatera",
   "97e8846a95676d83": [["percent"], " % nedladdat · Tryck för att avbryta"],
   "97ecf466ac79272d": "Nödvändiga verktyg installeras automatiskt när de behövs. Att kontrollera versioner installerar eller startar ingenting.",
@@ -8663,6 +8715,7 @@
     ]
   ],
   "a8c1a1e41c6653b5": "Användningsdatabas och Go-nyckel",
+  "a8c4fb20a2f35c12": "Fixa den instabila deploy-kontrollen",
   "a8d3f1c412a28aa6": "Röstinmatning använder den första anslutna mikrofonen i listan. En trådbunden mikrofon eller Bluetooth-mikrofon läggs till med namn första gången du dikterar med den ansluten; fram till dess hamnar den under Annan. Svep åt vänster på en namngiven mikrofon för att glömma den.",
   "a8d56811af708de0": "Kopiera relativ sökväg",
   "a8d5b9d8311f2ff6": "Det uppackade arkivet överskrider gränsen för förhandsvisningens storlek eller komprimeringsgrad.",
@@ -8931,6 +8984,16 @@
   ],
   "aee4f63ebd0a7bc5": "Tråden kunde inte markeras som klar.",
   "aeeabf2cdf4cabc9": "Starta agent",
+  "aef5df95b3f3c660": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Kontrollerade MCP-servrar ", ["count"], " gång"],
+        "other": ["Kontrollerade MCP-servrar ", ["count"], " gånger"]
+      }
+    ]
+  ],
   "aef62d5995a9efb9": "Kunde inte länka relämiljön.",
   "af202eef507795c9": "Misslyckad",
   "af303641e397a79c": "Inaktivera aviseringar",
@@ -8982,6 +9045,7 @@
     ]
   ],
   "b06180a9433ec7bc": "Aviseringar är inte tillgängliga",
+  "b069ded57ef01684": "Granska introduktionstexterna",
   "b081c01918943e5b": "Det gick inte att kopiera PR-länken",
   "b0869ddd3f0cf8c2": "Den här anslutningen kan inte läsa värdens filer. Parkoppla igen med en ny länk för att visa den.",
   "b08c65636c1e0169": ["Laddar ned ", ["model"], " · ", ["percent"], " %"],
@@ -9236,6 +9300,16 @@
       }
     ]
   ],
+  "b4bd920198f2446f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tog bort ", ["count"], " MCP-server"],
+        "other": ["Tog bort ", ["count"], " MCP-servrar"]
+      }
+    ]
+  ],
   "b4c1ea2f33787ddd": "En avvägning att väga",
   "b4c6180d93ec8095": "transkribera på",
   "b4ccae094c938f64": "Klar tråd",
@@ -9453,6 +9527,16 @@
   "b99a1372e730f8ce": "Länka",
   "b99d23b1147d1483": "Ingen auktoriseringstjänst för reläet finns för miljöbegäran.",
   "b9a1a613925b45ad": "Starta en uppgift utan projekt",
+  "b9a1b086b2f18ed6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte ta bort ", ["count"], " MCP-server"],
+        "other": ["Försökte ta bort ", ["count"], " MCP-servrar"]
+      }
+    ]
+  ],
   "b9ae8ebd3b9b0fa2": "Ljudet stannar på den här enheten och transkriberas här.",
   "b9cf50b7e7b1bc54": "Kopierar kontext…",
   "ba013365eeb16a3c": "Öppna en mapp eller klona ett repo",
@@ -9824,11 +9908,6 @@
         "other": "pull request"
       }
     ]
-  ],
-  "c1d2d725cc63205d": [
-    "Bläddring fungerar upp till ",
-    ["size"],
-    ". Spara ZIP-filen för att öppna den i en annan app."
   ],
   "c1d65ff684515b18": "Schemalagda uppgifter",
   "c1e039b61ec84041": "Din organisations Claude-inställningar stänger av autoläget.",
@@ -10212,7 +10291,6 @@
   "c92b6506debbe40f": ["Snoozad, ", ["time"], " kvar"],
   "c93152b30d9da0fb": "Filen är inte tillgänglig",
   "c935146ed628e321": "Den här förhandsvisningen överskrider storleksgränsen. Ändringarna som visas är ofullständiga.",
-  "c93f1b3dfbe58a92": "För stor för att bläddra i här",
   "c9490daa2b447b64": "Kasta utkastet?",
   "c987f4c349c527db": ["Logga in på ditt Bottega-konto för att konfigurera ", ["product"], "."],
   "c9891dc3d7c338f5": "URL",
@@ -10810,6 +10888,7 @@
   "d539069ef50b4453": "Versionshantering och ärenden",
   "d541200967925ba0": "Inte startad",
   "d54c1e5dcbd19298": "Filtrera filer i ZIP",
+  "d55514f06c3526dd": "Byt namn på inställningsavsnitten",
   "d55b31cfbd775004": "Kunde inte starta en sidochatt.",
   "d56ee365797fccd0": "Vyer",
   "d5719344a523fceb": "Whiteboard",
@@ -11300,6 +11379,19 @@
   "dd12e4956281f080": "Länka en pull request",
   "dd198a3086d4d527": "Headset och USB-mikrofoner som inte listas här",
   "dd1b83ddc99d5efb": "Hjärta",
+  "dd1f125d25717e73": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " enhet"],
+        "other": [["count"], " enheter"]
+      }
+    ],
+    " anslöt via ",
+    ["product"],
+    ". Om det inte var du, ta bort dem under Inställningar → Åtkomst i Bottega på varje dator."
+  ],
   "dd2d80a21f7be086": ["Använda ", ["provider"], " för diktering?"],
   "dd38bbcbd86d51eb": "Kunde inte läsa in ärenden",
   "dd4665158847ac53": "Rensa grensökningen",
@@ -11843,6 +11935,20 @@
   "e6c2068dcc559b96": "Öppna de stängda lagren igen innan du mergar stacken.",
   "e6c73e602ae27cbf": "Öppnar projektväljaren",
   "e6c774f715d65012": "Länkdatumet är inte tillgängligt",
+  "e6cda34a73899236": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Konfigurerade en MCP-server",
+        "declined": "Avböjde att konfigurera en MCP-server",
+        "failed": "Kunde inte konfigurera en MCP-server",
+        "inProgress": "Konfigurerar en MCP-server",
+        "other": "Konfigurerar en MCP-server",
+        "stopped": "Slutade konfigurera en MCP-server"
+      }
+    ]
+  ],
   "e6f3e7ba99fb4039": ["Appen behöver en nyare version av ", ["product"], " på den här datorn."],
   "e6f8df86f9a695b1": "Kontextkomprimeringen stoppades",
   "e71312b4146fa272": "Miljöcacher",
@@ -12003,6 +12109,16 @@
       }
     ]
   ],
+  "e9b9f9db57cc859f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Konfigurerade ", ["count"], " MCP-server"],
+        "other": ["Konfigurerade ", ["count"], " MCP-servrar"]
+      }
+    ]
+  ],
   "e9c0acfbae2d8a4e": [
     "Appen ",
     {
@@ -12070,6 +12186,17 @@
   "eaddaf7b04ab7acf": "Diffen är för stor för att visas i sin helhet.",
   "eae93c2aa83c3bd6": "diktering",
   "eaea9892f463184a": "Godkännande",
+  "eafabd7f251f7a5b": [
+    "Ny enhet inloggad på ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " miljö"],
+        "other": [["count"], " miljöer"]
+      }
+    ]
+  ],
   "eb063890f20c2cbb": "Katalog",
   "eb14f029220a1981": "Stäng fel",
   "eb1ec0903b8ed338": "Den här maskinen har inga länkade maskiner.",
@@ -12097,6 +12224,7 @@
     ]
   ],
   "eb6ece736b73c30b": "Ingen DPoP-signerare finns för att auktorisera miljöbegäran.",
+  "eb9a5eca00ab1289": "Konfigurera en MCP-server",
   "eb9aaa1c6dc69dd7": [["label"], " (", ["count"], ")"],
   "ebabfd5ade14ab44": "Granskningskommentar",
   "ebb18a7a7d62c401": "Godkänd",
@@ -12651,6 +12779,16 @@
   "f7f2709e6c390635": "Kunde inte byta dator",
   "f7fe8b092bcd2ed7": "Transkript",
   "f809f708e9efd0d7": "Projektmappar",
+  "f80b4b6d124f8863": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte konfigurera ", ["count"], " MCP-server"],
+        "other": ["Försökte konfigurera ", ["count"], " MCP-servrar"]
+      }
+    ]
+  ],
   "f821e2d5a7b9f13b": "Röstanslutningen stängdes. Spela in igen.",
   "f82afa7fcd46d6f0": "Kunde inte fästa tråden",
   "f83c068684fc0a79": "Användningen nästan slut",
@@ -13015,6 +13153,7 @@
       }
     ]
   ],
+  "ff043b6f11a3c75e": "Filen är för stor för att förhandsgranska.",
   "ff10e831e3611536": "snabb utcheckning av worktree",
   "ff14af278ec777a8": ["Avvisa meddelande från ", ["guestName"]],
   "ff2021d221bfa4f0": "Öppna",
