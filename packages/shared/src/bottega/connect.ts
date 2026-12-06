@@ -1,0 +1,206 @@
+/**
+ * [INPUT]: Discovered account computers, device roles, remembered disconnects, and host settings.
+ * [OUTPUT]: Pure rules for Connect auto-connection, pair directions, blocked-peer matching, device labels, view defaults, and copy checks.
+ * [POS]: Shared Connect domain logic used by server, web, desktop, and mobile.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import type { DisconnectedConnectDevice, EnvironmentId } from "@t3tools/contracts";
+
+export type ConnectDeviceRole = "host" | "computer" | "server" | "phone" | "tablet";
+export type ConnectDirection = "both" | "outgoing" | "incoming" | "disconnected";
+export type ConnectDeviceStatus =
+  | "online"
+  | "offline"
+  | "disconnected"
+  | "pending-approval"
+  | "host-controller-only";
+
+export interface AutoConnectCandidate {
+  readonly environmentId: EnvironmentId;
+  readonly label: string;
+  readonly online: boolean;
+  readonly compatible: boolean;
+}
+
+/**
+ * Selects account computers that should auto-connect now.
+ * Follows "connect all by default, disconnect one by one": every online compatible computer
+ * on the account connects automatically unless it is this computer, already registered
+ * (including disabled entries), remembered as disconnected, or already attempted.
+ */
+export function selectAutoConnectRelayEnvironments<T extends AutoConnectCandidate>(input: {
+  readonly discovered: ReadonlyArray<T>;
+  readonly localEnvironmentId: EnvironmentId | null;
+  readonly registeredEnvironmentIds: ReadonlySet<EnvironmentId>;
+  readonly disconnectedEnvironmentIds: ReadonlySet<EnvironmentId>;
+  readonly attemptedEnvironmentIds?: ReadonlySet<EnvironmentId>;
+}): ReadonlyArray<T> {
+  return input.discovered.filter(
+    (entry) =>
+      entry.online &&
+      entry.compatible &&
+      entry.environmentId !== input.localEnvironmentId &&
+      !input.registeredEnvironmentIds.has(entry.environmentId) &&
+      !input.disconnectedEnvironmentIds.has(entry.environmentId) &&
+      !input.attemptedEnvironmentIds?.has(entry.environmentId),
+  );
+}
+
+/** Valid direction choices shown in the detail card for each device role. */
+export function availableDirectionsForRole(
+  role: ConnectDeviceRole,
+): ReadonlyArray<ConnectDirection> {
+  switch (role) {
+    case "computer":
+      return ["both", "outgoing", "incoming", "disconnected"];
+    case "phone":
+    case "tablet":
+      return ["incoming", "disconnected"];
+    case "server":
+      return ["outgoing", "disconnected"];
+    case "host":
+      return [];
+  }
+}
+
+/** When this computer only controls others, any incoming option is disabled. */
+export function isDirectionDisabled(
+  direction: ConnectDirection,
+  hostControllerOnly: boolean,
+): boolean {
+  if (!hostControllerOnly) return false;
+  return direction === "both" || direction === "incoming";
+}
+
+/** Computes the active pair direction from outgoing and incoming states. */
+export function resolveConnectDirection(input: {
+  readonly role: ConnectDeviceRole;
+  readonly outgoingEnabled: boolean;
+  readonly incomingAllowed: boolean;
+  readonly hostControllerOnly: boolean;
+}): ConnectDirection {
+  const effectiveIncoming = input.incomingAllowed && !input.hostControllerOnly;
+  switch (input.role) {
+    case "phone":
+    case "tablet":
+      return effectiveIncoming ? "incoming" : "disconnected";
+    case "server":
+      return input.outgoingEnabled ? "outgoing" : "disconnected";
+    case "computer":
+      if (input.outgoingEnabled && effectiveIncoming) return "both";
+      if (input.outgoingEnabled) return "outgoing";
+      if (effectiveIncoming) return "incoming";
+      return "disconnected";
+    case "host":
+      return "disconnected";
+  }
+}
+
+/** Splits host display name and suffix so long names truncate without hiding the suffix. */
+export function splitHostDisplayName(
+  name: string,
+  suffix: string,
+): { readonly name: string; readonly suffix: string } {
+  const trimmed = name.trim();
+  const normalizedSuffix = suffix.trim();
+  if (normalizedSuffix && trimmed.endsWith(normalizedSuffix)) {
+    return {
+      name: trimmed.slice(0, trimmed.length - normalizedSuffix.length).trimEnd(),
+      suffix: normalizedSuffix,
+    };
+  }
+  return { name: trimmed, suffix: normalizedSuffix };
+}
+
+/** Beyond 6 devices, default to the list view while still allowing a manual switch to the map. */
+const CONNECT_MAP_MAX_DEFAULT_DEVICES = 6;
+
+export function shouldDefaultToListView(totalDeviceCount: number): boolean {
+  return totalDeviceCount > CONNECT_MAP_MAX_DEFAULT_DEVICES;
+}
+
+export function addRememberedId<T extends string>(list: ReadonlyArray<T>, id: T): ReadonlyArray<T> {
+  return list.includes(id) ? list : [...list, id];
+}
+
+export function removeRememberedId<T extends string>(
+  list: ReadonlyArray<T>,
+  id: T,
+): ReadonlyArray<T> {
+  return list.filter((entry) => entry !== id);
+}
+
+export function upsertDisconnectedDevice(
+  list: ReadonlyArray<DisconnectedConnectDevice>,
+  device: DisconnectedConnectDevice,
+): ReadonlyArray<DisconnectedConnectDevice> {
+  const filtered = list.filter(
+    (entry) =>
+      entry.key !== device.key &&
+      (device.environmentId === undefined || entry.environmentId !== device.environmentId),
+  );
+  return [...filtered, device];
+}
+
+export function removeDisconnectedDevice(
+  list: ReadonlyArray<DisconnectedConnectDevice>,
+  match: { readonly key?: string; readonly environmentId?: EnvironmentId },
+): ReadonlyArray<DisconnectedConnectDevice> {
+  return list.filter(
+    (entry) =>
+      (match.key === undefined || entry.key !== match.key) &&
+      (match.environmentId === undefined || entry.environmentId !== match.environmentId),
+  );
+}
+
+/**
+ * Checks whether an incoming Connect peer is blocked by either its DPoP proof-key
+ * thumbprint or its reported computer environment ID.
+ */
+export function isConnectPeerBlocked(
+  blockedConnectPeers: ReadonlyArray<string>,
+  peer: {
+    readonly proofKeyThumbprint?: string | null | undefined;
+    readonly environmentId?: string | null | undefined;
+  },
+): boolean {
+  if (blockedConnectPeers.length === 0) return false;
+  return (
+    (peer.proofKeyThumbprint != null && blockedConnectPeers.includes(peer.proofKeyThumbprint)) ||
+    (peer.environmentId != null && blockedConnectPeers.includes(peer.environmentId))
+  );
+}
+
+/**
+ * Terms that must not appear in user-visible Connect UI copy (PRD §8.6).
+ * Technical terms in explanatory parentheses are stripped before checking.
+ */
+const PRD_FORBIDDEN_CONNECT_TERMS = [
+  "environment",
+  "server",
+  "host",
+  "bottega connect",
+  "relay",
+  "配对",
+  "wi-fi",
+  "wi‑fi",
+  "tunnel",
+  "webhook",
+  "load balancing",
+] as const;
+
+export function findForbiddenConnectTerms(text: string): ReadonlyArray<string> {
+  // PRD §8.6 allows technical terms only inside explanatory parentheses if truly needed.
+  const withoutParens = text.replace(/\([^)]*\)|（[^）]*）/gu, " ").toLowerCase();
+  const hits: string[] = [];
+  for (const term of PRD_FORBIDDEN_CONNECT_TERMS) {
+    const pattern = /^[a-z -]+$/u.test(term)
+      ? new RegExp(`\\b${term.replace(/[-/\\^$*+?.()|[\]{}]/gu, "\\$&")}\\b`, "i")
+      : new RegExp(term.replace(/[-/\\^$*+?.()|[\]{}]/gu, "\\$&"), "i");
+    if (pattern.test(withoutParens)) {
+      hits.push(term);
+    }
+  }
+  return hits;
+}

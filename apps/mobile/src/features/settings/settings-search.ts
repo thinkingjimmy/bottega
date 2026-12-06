@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { foldSearchQuery, rankSearchItems, scoreSearchTerms } from "@t3tools/shared/paletteSearch";
 import { msg, type Msg } from "gt-react-native";
 
@@ -21,14 +22,26 @@ const SETTINGS_SEARCH_TERMS = {
     "clerk",
     msg({ context: "settings search keyword" })`connect`,
   ],
-  SettingsEnvironments: [
-    msg({ context: "settings search keyword" })`servers`,
-    msg({ context: "settings search keyword" })`connections`,
-    msg({ context: "settings search keyword" })`pair`,
-    msg({ context: "settings search keyword" })`add environment`,
-    msg({ context: "settings search keyword" })`remote`,
-    "tailscale",
-  ],
+  SettingsEnvironments: isHidden("environments-page")
+    ? [
+        msg({ context: "settings search keyword" })`connect`,
+        msg({ context: "settings search keyword" })`computers`,
+        msg({ context: "settings search keyword" })`devices`,
+        msg({ context: "settings search keyword" })`account`,
+        msg({ context: "settings search keyword" })`sign in`,
+        msg({ context: "settings search keyword" })`sign out`,
+        msg({ context: "settings search keyword" })`notifications`,
+        msg({ context: "settings search keyword" })`lock screen`,
+        msg({ context: "settings search keyword" })`live activity`,
+      ]
+    : [
+        msg({ context: "settings search keyword" })`servers`,
+        msg({ context: "settings search keyword" })`connections`,
+        msg({ context: "settings search keyword" })`pair`,
+        msg({ context: "settings search keyword" })`add environment`,
+        msg({ context: "settings search keyword" })`remote`,
+        "tailscale",
+      ],
   SettingsNotifications: [
     msg({ context: "settings search keyword" })`push`,
     msg({ context: "settings search keyword" })`alerts`,

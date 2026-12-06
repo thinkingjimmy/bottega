@@ -42,6 +42,8 @@ import {
   type SettingsAccountAction,
   type SettingsListRow,
 } from "../apps/workspace/useConnectionSettingsRows";
+// bottega: Top Account Hero Card replaces the old 3-row Connections section.
+import { MobileSettingsAccountCard } from "../apps/connect/MobileSettingsAccountCard";
 import { SettingsRow } from "./components/SettingsRow";
 import { SettingsSection, SettingsSidebarContext } from "./components/SettingsSection";
 import { SettingsScreen } from "./components/SettingsScreen";
@@ -174,9 +176,11 @@ function SettingsList(props: { readonly account?: SettingsAccountAction }) {
   const workspace = useWorkspaceTabControls();
   const query = useWorkspaceTabsSelector((state) => state.tabs.settings.query) ?? "";
   const overflowRows = useOverflowRows();
-  // bottega: The account action is optional, but the three connection rows are always visible.
+  // bottega: When the unified Connect flow is active, replace the 3-row Connections block with the top Account Hero Card.
+  const unifiedConnect = isHidden("environments-page");
+  const isSearching = query.trim().length > 0;
   const connections = useConnectionSettingsRows(props.account);
-  const indexSections = useSettingsIndexSections(connections);
+  const indexSections = useSettingsIndexSections(connections, unifiedConnect, isSearching);
   const sections = filterSettingsSections([{ rows: overflowRows }, ...indexSections], query, m);
 
   return (
@@ -196,6 +200,7 @@ function SettingsList(props: { readonly account?: SettingsAccountAction }) {
               : Math.max(Math.max(insets.bottom, 18) + 18, workspace?.bottomClearance ?? 0),
         }}
       >
+        {unifiedConnect && !isSearching ? <MobileSettingsAccountCard /> : null}
         {sections.length ? (
           sections.map((section, index) => (
             <SettingsSection key={section.title ?? `untitled-${index}`} title={section.title}>
@@ -216,7 +221,11 @@ function SettingsList(props: { readonly account?: SettingsAccountAction }) {
   );
 }
 
-function useSettingsIndexSections(connections: readonly SettingsListRow[]): SettingsListSection[] {
+function useSettingsIndexSections(
+  connections: readonly SettingsListRow[],
+  unifiedConnect: boolean,
+  isSearching: boolean,
+): SettingsListSection[] {
   const gt = useGT();
   const { selectedTargets, projectGroups, selectedProjectKey } = useSettingsEnvironmentFilter();
   const noServerTargets = selectedTargets.length === 0;
@@ -246,12 +255,22 @@ function useSettingsIndexSections(connections: readonly SettingsListRow[]): Sett
   ): SettingsListRow => ({ id: target, icon, label, target, ...extra });
   const serverPage = (target: SettingsPageTarget, icon: SettingsListRow["icon"], label: string) =>
     page(target, icon, label, { disabled: noServerTargets });
-  // bottega: Keep Connections first on mobile, then follow the desktop group order.
+  // bottega: Keep Connections first on mobile, or surface Connect only during search when the top Account Hero Card is active.
   return [
-    {
-      title: gt`Connections`,
-      rows: connections,
-    },
+    ...(unifiedConnect
+      ? isSearching
+        ? [
+            {
+              rows: [page("SettingsEnvironments", "desktopcomputer", gt`Connect`)],
+            },
+          ]
+        : []
+      : [
+          {
+            title: gt`Connections`,
+            rows: connections,
+          },
+        ]),
     {
       rows: [
         page("SettingsOrganization", "gearshape", gt`General`),

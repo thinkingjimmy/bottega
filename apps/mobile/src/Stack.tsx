@@ -180,7 +180,8 @@ const { title: _compactBrandTitle, ...compactBrandHeaderOptions } = getCompactBr
 // route options stay plain objects because registerPresentedRoutes reads them at load.
 const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   Settings: msg("Settings"),
-  SettingsEnvironments: msg("Environments"),
+  // bottega: Use plain-language Connect title when Environments page is unified.
+  SettingsEnvironments: isHidden("environments-page") ? msg("Connect") : msg("Environments"),
   SettingsEnvironmentDetail: msg("Environment"),
   SettingsEnvironmentNewThreads: msg("Threads"),
   SettingsEnvironmentSourceControl: msg("Source control & issues"),

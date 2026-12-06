@@ -13,6 +13,7 @@ import { act, render } from "../../../test/render";
 import { AppRouteModal } from "../AppRouteModal";
 import { SidebarProvider } from "../ui/sidebar";
 import { SettingsSidebarNav } from "./SettingsSidebarNav";
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { settingsNavGroups } from "./settingsSearch";
 
 vi.mock("./useAvailableSettingsSearchItems", () => ({
@@ -156,7 +157,11 @@ it("moves Tab through every settings section", async () => {
   await page.viewport(1280, 800);
   await using _screen = await renderNav();
 
-  const expected = settingsNavGroups(false).flatMap((group) => group.paths);
+  // bottega: The top sidebar Account Card precedes the lower settings nav groups when unified Connect is active.
+  const expected = [
+    ...(isHidden("environments-page") ? ["/settings/access"] : []),
+    ...settingsNavGroups(false).flatMap((group) => group.paths),
+  ];
   expect(await tabFromSearch(expected.length)).toEqual(expected);
 });
 

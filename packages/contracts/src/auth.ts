@@ -3,6 +3,7 @@ import * as HttpApiSchema from "effect/http-api/HttpApiSchema";
 
 import {
   AuthSessionId,
+  EnvironmentId,
   ForwardCompatibleArray,
   ClientWebDeployment,
   TrimmedNonEmptyString,
@@ -221,6 +222,8 @@ export const AuthClientPresentationMetadata = Schema.Struct({
   webDeployment: Schema.optionalKey(ClientWebDeployment),
   browser: Schema.optionalKey(TrimmedNonEmptyString),
   appVersion: Schema.optionalKey(TrimmedNonEmptyString),
+  // bottega: Propagate the connecting computer's environment id so both sides unify on the Connect map.
+  environmentId: Schema.optionalKey(EnvironmentId),
 });
 export type AuthClientPresentationMetadata = typeof AuthClientPresentationMetadata.Type;
 
@@ -234,6 +237,8 @@ export const AuthTokenExchangeRequest = Schema.Struct({
   client_label: Schema.optionalKey(TrimmedNonEmptyString),
   client_device_type: Schema.optionalKey(AuthClientMetadataDeviceType),
   client_os: Schema.optionalKey(TrimmedNonEmptyString),
+  // bottega: Correlate incoming computer sessions with outgoing account computers.
+  client_environment_id: Schema.optionalKey(EnvironmentId),
 }).pipe(HttpApiSchema.asFormUrlEncoded());
 export type AuthTokenExchangeRequest = typeof AuthTokenExchangeRequest.Type;
 
@@ -352,6 +357,8 @@ export const AuthClientMetadata = Schema.Struct({
   deviceType: AuthClientMetadataDeviceType,
   os: Schema.optionalKey(TrimmedNonEmptyString),
   browser: Schema.optionalKey(TrimmedNonEmptyString),
+  // bottega: Correlate incoming desktop connections with outgoing account computers.
+  environmentId: Schema.optionalKey(EnvironmentId),
 });
 export type AuthClientMetadata = typeof AuthClientMetadata.Type;
 

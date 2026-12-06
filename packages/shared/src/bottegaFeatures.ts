@@ -53,6 +53,11 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   // Polish ships its catalogs but stays out of the pickers and detection until Bottega's own
   // strings are translated; upstream's pl.json covers only upstream's text.
   "locale-pl",
+  // Connect redesign: account-only Connect replaces the separate Environments page,
+  // pairing-code Linked Environments, and non-account pairing/routing/permissions UI.
+  "environments-page",
+  "linked-environments",
+  "non-account-pairing",
 ]);
 
 export function isHidden(feature: string): boolean {

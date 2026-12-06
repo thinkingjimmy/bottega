@@ -11,6 +11,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import { useEffect, type ReactNode } from "react";
 
 import { environmentCatalog } from "../connection/catalog";
@@ -40,8 +41,12 @@ function clerkTokenReader(clerk: ClerkInstance): () => Promise<string | null> {
 }
 
 // A failed route removal fails the switch, so the next account never activates over the old routes.
-async function cleanUpManagedRelayAccount(): Promise<void> {
-  const [removal, tokenReset] = await Promise.all([
+async function cleanUpManagedRelayAccount(input: {
+  readonly accountId: string | null;
+  readonly wasActive: boolean;
+}): Promise<void> {
+  const shouldRotateProofKey = input.wasActive || input.accountId !== null;
+  const [removal, tokenReset, keyReset] = await Promise.all([
     runAtomCommand(appAtomRegistry, environmentCatalog.removeRelayEnvironments, undefined, {
       reportFailure: false,
       reportDefect: false,
@@ -51,15 +56,30 @@ async function cleanUpManagedRelayAccount(): Promise<void> {
         ManagedRelay.ManagedRelayClient.pipe(Effect.flatMap((client) => client.resetTokenCache)),
       ),
     ),
+    // bottega: Rotate the DPoP proof key on sign-out or account switch so a previously revoked client can reconnect once signed in again.
+    ...(shouldRotateProofKey
+      ? [
+          settleAsyncResult(() =>
+            runtime.runPromiseExit(
+              Effect.serviceOption(ManagedRelay.ManagedRelayDpopSigner).pipe(
+                Effect.flatMap((signer) =>
+                  Option.isSome(signer) ? (signer.value.resetKey ?? Effect.void) : Effect.void,
+                ),
+              ),
+            ),
+          ),
+        ]
+      : []),
   ]);
   reportAtomCommandResult(tokenReset, { label: "cloud account cleanup" });
+  if (keyReset) reportAtomCommandResult(keyReset, { label: "cloud account cleanup" });
   if (removal._tag !== "Success") throw squashAtomCommandFailure(removal);
 }
 
 const managedRelayAccountService = createCloudAccountService<ClerkInstance>({
   deactivate: deactivateManagedRelayAuthentication,
   detach: deactivateManagedRelayAuthentication,
-  cleanUp: cleanUpManagedRelayAccount,
+  cleanUp: ({ accountId, wasActive }) => cleanUpManagedRelayAccount({ accountId, wasActive }),
   activate: ({ source, accountId }) =>
     activateManagedRelayAuthentication(accountId, clerkTokenReader(source)),
 });

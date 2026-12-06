@@ -40,11 +40,25 @@ import {
   findNewIncomingDevice,
   hasSharingSetup,
 } from "./SharingAccessSettings.logic";
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
+import { ConnectSettingsPage } from "~/bottega/connect/ConnectSettingsPage";
 import { useSharingAccess } from "./useSharingAccess";
 
 export function SharingAccessSettings() {
-  const { environments } = useEnvironments();
   const localId = usePrimaryEnvironmentId();
+  // bottega: Account-only Connect merges Environments and Sharing & access into one page.
+  if (isHidden("environments-page")) {
+    return (
+      <SharingAccountProvider environmentId={localId}>
+        <ConnectSettingsPage />
+      </SharingAccountProvider>
+    );
+  }
+  return <LegacySharingAccessSettings localId={localId} />;
+}
+
+function LegacySharingAccessSettings({ localId }: { readonly localId: EnvironmentId | null }) {
+  const { environments } = useEnvironments();
   const requested = useSearch({
     strict: false,
     select: (search) =>

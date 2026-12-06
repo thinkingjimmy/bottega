@@ -1411,7 +1411,10 @@ function OpenCommandPaletteDialog(props: {
 
   const openConnectionSettings = () => {
     setOpen(false);
-    void navigate({ to: "/settings/connections" });
+    // bottega: Account-only Connect merges Environments into /settings/access.
+    void navigate({
+      to: isHidden("environments-page") ? "/settings/access" : "/settings/connections",
+    });
   };
   const addProjectEntry = resolveAddProjectEntry(
     addProjectEnvironmentOptions,

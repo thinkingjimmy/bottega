@@ -171,6 +171,7 @@
       }
     ]
   ],
+  "02f0d42fffa63aa9": "account",
   "02f1544098540869": "대기 중",
   "02f2286b13f31d63": "릴레이에 이 환경의 활성 연결이 없습니다. Bottega Connect에서 등록 해제되었다면 해당 머신에서 다시 연결하세요.",
   "02fa63f2f6e7a6ab": [
@@ -215,6 +216,7 @@
   "03860d65c4052ab5": "이미 연결된 머신을 확인하는 중…",
   "0393de22f4c75ab3": "사이드 채팅",
   "03964e427345c66f": "이 미리 보기는 크기 한도를 초과합니다. 표시된 변경 사항은 일부입니다. 개수에는 모든 변경 사항이 포함됩니다.",
+  "03ab48dbe7927155": "System notifications are off",
   "03bc8a7318d5c286": "환경 관리",
   "03ce9bea5f88ddbd": "이 앱은 이 머신이 사용자의 머신인지 확인할 수 없습니다. 붙여 넣은 페어링 코드는 해당 주소로 전송됩니다.",
   "03ec711b0bd99f32": "GitHub에서 열기",
@@ -294,6 +296,7 @@
   "064952735a6b1186": "간격",
   "064af21492c230de": "답변을 보내지 못했습니다. 다시 시도하세요.",
   "064fe3bf831fc9ef": "이 환경에서 프로젝트를 선택하세요.",
+  "0660957f179fffed": "Sign in to your Bottega account on your computers and this phone. They connect automatically.",
   "0670e7f30dbecd48": "기기 승인 대기 중",
   "06714781700eb884": "터미널 출력을 보는 중입니다.",
   "0679c5c182b11ff5": ["베타: 에이전트 피드백 · ", ["label"]],
@@ -463,6 +466,7 @@
   "0ad4b4b2e27c9320": "무시",
   "0ad6e26fba455611": "변경된 파일",
   "0adc7b8dee7ac46e": "계정 이메일을 표시합니다",
+  "0af1cb45893a2395": "Next step: sign in on your computer",
   "0af4a9f87c780f10": "복구됨",
   "0af62021636078d7": "주소를 확인하고 컴퓨터에서 Bottega가 실행 중인지 확인하세요.",
   "0b013f8eee27ce52": "동영상을 사용할 수 없음",
@@ -576,6 +580,7 @@
   ],
   "0cfebee8b40cdf6e": "보관된 스레드",
   "0d005f86cce397b6": "이 제공자는 현재 한도를 보고하지 않습니다.",
+  "0d14af7d9fb42b48": "Rename and icon",
   "0d152217ba893473": "제공자가 중지함",
   "0d15945149507ad6": [
     [
@@ -724,6 +729,7 @@
   "11758500a6495dbb": "두 번 탭하여 프롬프트를 표시합니다.",
   "1181fa7e29e65192": "알 수 없는 검토자",
   "1198db7616284396": "페이지 최대화",
+  "119fe48bea301ca9": "Refresh computers",
   "11bb30071c8d00e4": "링크는 한 번만 사용할 수 있으며 24시간 후 만료됩니다.",
   "11bcecdb3aa5806e": "일치하는 작성자 없음",
   "11c0cd6577972f59": [
@@ -1262,6 +1268,7 @@
       }
     ]
   ],
+  "1c9728051a13dc73": "Online · Ready",
   "1c9e3260a1638d53": ["다음 전송 시 먼저 기록의 토큰 ", ["tokens"], "개를 압축합니다"],
   "1ca703499cf01b7f": ["데스크톱(", ["device"], ")"],
   "1cc0f3ddca490b5f": "파랑",
@@ -1384,9 +1391,11 @@
   "1e7db752035af50b": "이 스레드는 아직 턴을 시작하는 중입니다. 실행되면 다시 시도하세요.",
   "1e849a5eb5bbdb8f": "브랜치 업데이트",
   "1e9683e8ced34c3f": "위로 이동",
+  "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
   "1eaee247ae41504e": [["host"], "의 터널 주소를 확인할 수 없습니다"],
   "1eda8f0046341481": [["path"], " 읽음"],
   "1eeb84dba92f74c0": "슬라이드",
+  "1ef166ebf7929f74": "More settings",
   "1effc18e30eeb787": [
     {
       "i": 1,
@@ -1628,6 +1637,7 @@
   "22476fd61860fc61": "무엇이든 물어보세요…",
   "22476fd7e2407d46": "작성자",
   "22519b96546a6019": "Bottega Connect와 신뢰할 수 있는 페어링 자격 증명 발급자를 설정하거나 교체합니다.",
+  "225944b1950da6d2": "notifications",
   "2269639b96d04225": "작업을 시작할 수 없습니다",
   "227676d545ce20f6": "릴레이 Bottega account 연결 요청 시간이 초과되었습니다.",
   "228a4d50a9bcd113": ["즐겨찾기에서 제거: ", ["provider"], ", ", ["model"]],
@@ -1879,6 +1889,7 @@
   "276c164b589875ce": "환경",
   "27846e85774afe71": "두 번 탭하여 전체 세부 정보를 숨깁니다. 길게 눌러 복사합니다.",
   "279a88b41264b2ee": "이 클라이언트에서는 풀 리퀘스트 라우팅 기본 설정을 사용할 수 없습니다.",
+  "279ecdfeb54591b8": "Connect directly. Turn off to hide from each other.",
   "27a4488b496300ab": [
     [
       "count",
@@ -1979,6 +1990,7 @@
   "29d8b88c443dab1f": "최근 업데이트순",
   "29da24ca262f08fb": "미리 보기",
   "29f0824614831f53": "개요",
+  "2a0402d96782bf07": "Could not sign out computer",
   "2a10055efb49728d": "디자인 시스템",
   "2a1064967909956d": "모델을 선택할 수 없습니다",
   "2a114c4f5385d50d": "출력을 불러오는 중…",
@@ -2279,6 +2291,7 @@
       }
     ]
   ],
+  "30991667cc02a92a": "Open Settings ›",
   "3099420f88f4a7bf": "최신 변경 사항 가져오기",
   "309c0d506880df5e": [
     [
@@ -3153,6 +3166,7 @@
   "40dd065b753f5977": "모니터 실행 중",
   "40f2237f3d34185f": "로그인 거부됨",
   "410d2dafa1c24692": [["hours"], "시간"],
+  "411673bbcb749b26": "Use your computer from your phone",
   "411d9136c9e0dae3": "에이전트 사용량을 표시할까요?",
   "411fb2e2b165a38c": [
     [
@@ -3263,6 +3277,7 @@
   "4430660a0919afca": "스킬",
   "4453bd64f3953ed4": ["구성 폴더, 예: ", ["path"]],
   "4456903b0fe7a3e5": "검사 실패",
+  "4464d8aa01bf1aa3": "Check your network connection. It will retry automatically.",
   "4484635e6409b504": "릴레이 모바일 기기를 등록할 수 없습니다:",
   "4489e5aa60e36321": "에이전트 작업 실패",
   "448bc0ed8f61f0f1": [
@@ -3309,6 +3324,7 @@
   "4566e8a4ab1dd088": "로컬에서 작업",
   "45694dc925ebd69f": "제공자에서 검사 열기",
   "457131b2ba7b6b6e": "폴더 제거",
+  "4576a25765fe4d13": "iPhone (This device)",
   "459a0c31f9863038": [
     [
       "count",
@@ -3384,6 +3400,7 @@
     ]
   ],
   "46c9b68e8ae24217": "프로젝트",
+  "46daf6cc32649428": "Show agent progress on the Lock Screen",
   "46db66aa80b96c4f": [
     [
       "count",
@@ -3484,6 +3501,7 @@
   "49360e90b2c3fd8e": "변경된 파일 불러오는 중",
   "49413c094f376c9d": "이 환경에서 사용량을 보고할 수 없습니다.",
   "4959f93cc44b0b17": "Windows 형식 경로는 Windows 환경에서만 지원됩니다.",
+  "4969a1bfcb993ff3": "Use it from this phone",
   "496bff2884345755": [
     [
       "status",
@@ -3515,6 +3533,7 @@
   "49d64133cd934a93": "일별 비용",
   "49e66eafbd506561": "토큰",
   "49e9fd60a80f16b4": ["이슈 상태, ", ["state"]],
+  "49f113d61f699273": "Android (This device)",
   "4a026afae5f2ff86": "지금은 초기화할 항목이 없습니다.",
   "4a0fe16bbac8d9cf": "반응 추가",
   "4a2528bddfc4b083": "요청에 실패했습니다.",
@@ -3628,6 +3647,7 @@
     ]
   ],
   "4c6b2d924da2c94d": "아직 연결된 환경이 없습니다.",
+  "4c81b8e758c01f57": "Ready to connect",
   "4c90a3a03d1720a2": "이 작업을 사용할 수 없습니다.",
   "4c968027a95196eb": "가이드 옵션",
   "4ca0309557e3e88e": ["한 번, ", ["date"], " ", ["time"]],
@@ -3677,6 +3697,7 @@
     ],
     " 닫을까요?"
   ],
+  "4d6d0579382e33af": "Can't reach the account service right now.",
   "4d740e0fd35a516f": ["다시 시도 중 · ", ["attempt"], "번째 시도"],
   "4d8592f80d61f581": "파일이 없습니다",
   "4d9995da2f4bc2dc": "프로젝트 묶기",
@@ -3822,6 +3843,7 @@
   "515074fe681f38bb": "홈으로 돌아가기",
   "5154426f23880dcf": "복제가 시작되면 프롬프트가 새 작업에서 열립니다.",
   "516b62bc2668a2d5": "첨부 파일",
+  "518061becee8887f": [["names"], " online"],
   "5190febb53736f24": "공유 시트를 열 수 없습니다. 다시 시도하세요.",
   "51922e4821d3a5fd": [["provider"], " MCP 서버 시작 중"],
   "51a23cd4d7f5e252": "클립보드를 읽을 수 없습니다",
@@ -4616,6 +4638,7 @@
   "657347e47cac502f": "비디오 디코더가 뒤처졌습니다. 다시 연결하는 중…",
   "6584426816280685": "환경이 연결되지 않음",
   "65981672e5826f72": "저장된 초안을 불러올 수 없습니다. 다시 시도하세요.",
+  "6599b93251125196": "Notify this phone when an agent finishes",
   "659c3e2a86becef7": "연결된 이슈 확인",
   "65a0c52354e19a48": [
     "이 ",
@@ -4711,6 +4734,7 @@
       }
     ]
   ],
+  "670c6738240e9fa6": "Notifications & sharing",
   "6736b8861264ef69": "현재 필터와 일치하는 환경이 없습니다. 작업을 만들려면 필터를 변경하세요.",
   "6742616f8bdf1698": [["title"], " 포크"],
   "6744cde782dac8f4": "생성된 브랜치 이름에 접두사를 추가합니다.",
@@ -5130,6 +5154,7 @@
   "6e23c5cd99081fc7": "담당자 지정함",
   "6e25510bf3a902c4": [["tab"], " 표시"],
   "6e3f9193be85bbba": "미리 보기를 불러오려면 환경에 다시 연결하세요.",
+  "6e4e11b57aae1847": "devices",
   "6e50bccd02e38b4f": [
     [
       "count",
@@ -5145,6 +5170,7 @@
   "6e83fbbb615c4c51": "길게 눌러 이 기기에서 제거",
   "6e8b9059989646de": "다이어그램을 전체 화면으로 엽니다",
   "6e92f493282cda43": [["labels"], "을(를) 제거할 수 없습니다"],
+  "6e9c741639752270": "No computers online",
   "6eb1047712a33b30": [
     [
       "status",
@@ -5220,6 +5246,7 @@
       }
     ]
   ],
+  "7057dfdf5b53a7fa": "My computers",
   "706a381ab54273c1": "앱 내 로그인을 지원하지 않습니다. 제공자 문서에 따라 설정을 완료하세요.",
   "70989c70aca57392": "보내지 않음",
   "70adb681adb3ebd4": [
@@ -5867,6 +5894,7 @@
   "7bd4bc60d5154717": "변경 사항 불러오는 중",
   "7bfe6d72241ff293": "필터",
   "7c0f0a7a9d297cfa": "저장소 상태 새로 고침",
+  "7c16da895b8f6c2a": "Update",
   "7c1807136c3a6c13": "모든 PR",
   "7c2012f984145017": "연결된 프로젝트 중 하나에서 새 코딩 런타임을 시작하려면 작업을 만드세요.",
   "7c23536b145592bd": ["토큰 ", ["used"], " / ", ["budget"]],
@@ -5978,6 +6006,7 @@
   "7f26d39b2e4645a9": "불러오는 중",
   "7f312331e19e4fea": "실시간 받아쓰기가 응답하지 않습니다.",
   "7f4410b72f4ab572": ["베타: ", ["feature"]],
+  "7f463c58b28ebd44": ["Current version ", ["version"]],
   "7f4aa5f6eee7e85e": "저장하고 사용",
   "7f6dda27bd0ba283": [["message"], " 다른 모델을 선택하세요."],
   "7f700cec3baf64a3": ["연결된 스레드를 읽으려면 ", ["via"], "을(를) 업데이트해야 할 수 있습니다."],
@@ -6114,6 +6143,7 @@
   "81e88eb7eb09297d": [["repository"], " · 오프라인"],
   "820956969bef9b61": "프로젝트",
   "820c3ac983ea2d1f": "API 키 저장됨",
+  "8240094e24059368": "Sign it out",
   "82410ee7e0b0a43f": "다른 머신이 접근할 수 있는 주소가 없습니다",
   "8250168b4848d840": "카메라 액세스 필요",
   "82527dc19c9b951d": "초안을 불러올 수 없어 프롬프트가 추가되지 않았습니다.",
@@ -6170,6 +6200,11 @@
         "other": "풀 리퀘스트 URL을 붙여 넣거나, 이 스레드 저장소의 번호로 123 / #123을 입력하세요."
       }
     ]
+  ],
+  "836ff8e009873126": [
+    "Open Bottega on your computer and sign in with ",
+    ["email"],
+    ". It will appear here automatically."
   ],
   "837993cecee361ca": "대화",
   "8393d630bdc22274": [
@@ -6240,6 +6275,7 @@
     ],
     " 에이전트 작업"
   ],
+  "847035ff01bdd831": "Want to add another computer? Open Bottega on it and sign in to the same account. It appears here automatically.",
   "8470a9e904d9ecd6": [
     ["returnKey"],
     "는 메시지를 보냅니다. ",
@@ -6311,6 +6347,7 @@
   "855412abbed9880e": "받아쓰기 모델 없음",
   "8555dc2bbbcff497": "이 기기에서 받아쓰기를 사용하려면 Android 12 이상과 사용자의 언어를 지원하는 Google 음성 서비스가 필요합니다. 키보드의 음성 입력과는 별개입니다.",
   "855b8ea5de8616f2": "체크아웃 경로",
+  "8560ddee94241d50": ["Sign ", ["computer"], " out of your account?"],
   "8561262e3ecfbe48": "제거",
   "8568ddd1a91a3dc7": [
     ["target"],
@@ -6336,6 +6373,7 @@
   "8606cf0257c46069": ["커밋, 푸시 및 ", ["shortLabel"]],
   "861840a810a02123": "사이드바 숨기기",
   "861dd46ff249853c": "빨리 감기 병합",
+  "8620a48264d582f5": "Use your computers from this phone",
   "8627a289f40dea43": [
     [
       "count",
@@ -6902,6 +6940,7 @@
     ["environment"],
     "에서 이 로그인을 공유하는 실행 중인 스레드가 중지됩니다. 스레드 기록은 유지됩니다."
   ],
+  "8f1fd0f070cdfa15": "See live updates without opening the app.",
   "8f29268b15b0a3c9": "실패",
   "8f4547d7366e4b98": "(분리된 HEAD)",
   "8f4c4946ba647529": ["‘", ["name"], "’ 업로드에 실패했습니다(", ["status"], ")."],
@@ -6991,6 +7030,7 @@
   "918cd5477d0c0e9b": "전체 메시지 표시",
   "91944040850cf263": "환경 레이블은 비워 둘 수 없습니다.",
   "91a3756eb109ae50": "턴 중지됨",
+  "91a3d2a095091f15": "Computer name",
   "91a95f78cd6ddb01": "저장소는 계속 프로젝트에서 추적됩니다",
   "91c217e0593dcac6": [
     [
@@ -7466,6 +7506,7 @@
   "9928b8d47dd6995d": "스테이징된 파일, 스테이징되지 않은 파일, 추적되지 않은 파일",
   "993aae06fd910ae5": "공유한 이미지의 프로젝트를 선택하세요",
   "993cd6be4bbfd191": [["server"], " 앱"],
+  "9946a789f4484f21": "Account connection is unavailable in this build.",
   "99509346327b9ec1": "뒤로",
   "9950fe1527269349": "환경이 추가되지 않음",
   "995c7e349939f9f2": [
@@ -7530,6 +7571,7 @@
     ["size"],
     "를 다운로드해 받아쓰기 모델로 사용합니다."
   ],
+  "9a025cfcfe00ea91": "Open Bottega on your computer",
   "9a0ac34f1d8f0881": "스케치",
   "9a26c77caf8469e4": "활성 에이전트 없음",
   "9a2772060dcbd67b": [
@@ -7623,6 +7665,7 @@
     ]
   ],
   "9b8cb359d2026cd5": [["account"], "을(를) 제거할까요?"],
+  "9ba3cc07e47bbf1f": "Your phone appears to be offline.",
   "9baafd679777cbfd": "호스트가 이 기기의 로그인을 거부했습니다. 경로 추가로 이 주소를 다시 페어링하세요.",
   "9bae66086b8f8021": "혼란",
   "9bbecec926c3b695": "다시 시도",
@@ -7831,6 +7874,7 @@
   "9fbedce24b1cdb36": "더 붙여 넣기 전에 초안에서 일부 컨텍스트 항목을 제거하세요.",
   "9fbfd08266c021d7": "연결 대기 중…",
   "9fc74d4e879282e0": [["machine"], "(으)로 이동 중…"],
+  "9fca105591200fcf": "iPad (This device)",
   "9fcf43f2644e7fe9": "지원되는 제공자는 일상적인 작업을 승인하고, 나머지는 계속 확인합니다.",
   "9fe662d0d3580421": [["provider"], " 규칙 및 스킬 불러오는 중"],
   "9fe86c1eda93d28b": ["이미지를 사용할 수 없습니다. ", ["detail"]],
@@ -8166,6 +8210,7 @@
   "a61a3b4dd5176a9b": [["host"], "에서 Bottega를 열거나 다시 시작하세요."],
   "a6376c1c3cd384eb": "첨부 파일 열기",
   "a63790d180d14271": "제목 다시 생성",
+  "a644d254c2774ed1": "Alert you when a task completes or needs your reply.",
   "a64550cfbf5c5eb2": "둘러보기 완료",
   "a648ff3ea5ccb1f3": "복사할 수 없습니다",
   "a64bf8a49e0b84ca": "작업 중",
@@ -8260,6 +8305,7 @@
     ["product"],
     "을(를) 통해 서버에 접속하려면 서버의 로컬 설정에서 연결하세요."
   ],
+  "a842b7b1da1462f5": "Go to Settings → Connect and sign in with the same Bottega account. Every computer on your account connects here automatically.",
   "a8522353343a1b62": "연결된 환경 삭제",
   "a856c8aadc52ce1a": "이 프로젝트에 작업이 없습니다.",
   "a87c05459518cd4a": "이 기기에 전송 대기 중인 메시지가 있습니다. 먼저 보내거나 삭제하세요.",
@@ -8530,6 +8576,7 @@
   "aee4f63ebd0a7bc5": "스레드를 정리할 수 없습니다.",
   "aeeabf2cdf4cabc9": "에이전트 시작",
   "aef62d5995a9efb9": "릴레이 환경을 연결할 수 없습니다.",
+  "af19bf6c7bffb90a": "Bottega account",
   "af202eef507795c9": "실패",
   "af303641e397a79c": "알림 끄기",
   "af8cf253663d2106": "시스템 프롬프트",
@@ -8663,6 +8710,7 @@
   "b1be806dc7b23b2f": "이 이슈를 불러올 수 없습니다",
   "b1c9b9106ce7b55e": "브랜치 만드는 중",
   "b1d87311205e4008": "이전 형식의 원문 보기",
+  "b2050136c180021a": "Share code hosting logins across my computers",
   "b20b211e83d282ce": "대기열",
   "b20c254fc4f4c948": "서브에이전트 실행 중",
   "b21176a27c782f61": "이 저장소에 액세스할 수 있는 사람과 팀을 검색합니다.",
@@ -8928,6 +8976,8 @@
   "b6ce3d3b43671157": "계정",
   "b6d5f10b268ac6b6": "모든 레이블",
   "b6d8055f0ebe5dbc": "클라이언트 저장소",
+  "b6dfbe433f7827fd": "Open system Settings to turn off notifications for Bottega.",
+  "b700919b0b439148": "Online",
   "b71c623f6b725126": "이 세션의 권한을 보려면 이 환경에 연결하세요.",
   "b72837cc5bcc62ce": "릴레이 환경 연결 챌린지를 만들 수 없습니다:",
   "b745d481a18e6108": "끔",
@@ -9510,6 +9560,7 @@
   "c47a7c5b9dbf582f": "첨부 파일을 업로드할 수 없습니다.",
   "c487d01b5d9e8bf4": [["name"], " 업로드 중, ", ["percent"], "%"],
   "c48d0a86cc82958b": "파일 미리 보기가 크기 한도를 초과합니다. 개수에는 모든 변경 사항이 포함됩니다.",
+  "c4955b010c0c6a0a": "Disconnected",
   "c4b7304c1507325a": [
     [
       "count",
@@ -9656,6 +9707,7 @@
   "c7d81854deaeea8d": "선택 항목 없음",
   "c7e754bdace59255": ["삭제되었거나 ", ["environment"], "에 없을 수 있습니다."],
   "c800cb87b7a3067d": "Android 에뮬레이터 화면",
+  "c80b6b06cf97ecc4": "computers",
   "c8167d85aa7c6334": "프로젝트를 변경할 수 없습니다",
   "c81b5fc1ee2bc0e6": ["현재 ", ["shortLabel"], " 만들기를 사용할 수 없습니다."],
   "c81f48a1488d2e78": "스레드를 삭제할까요?",
@@ -9665,6 +9717,7 @@
     ["version"],
     "을(를) 설치합니다. 데스크톱 앱이 닫혔다가 다시 실행됩니다. 실행 중인 스레드가 중단될 수 있습니다."
   ],
+  "c854db8fc304af0d": "lock screen",
   "c86bded629290a45": [
     [
       "count",
@@ -9815,6 +9868,7 @@
   "cb565eccaa34e3e7": "저장 또는 공유",
   "cb786d50180baabf": "사용량 열기",
   "cb7b45021f0dc0b9": [["category"], "에서 \"", ["query"], "\"과(와) 일치하는 항목이 없습니다."],
+  "cb9baad3d240ce09": "Open Bottega on your computer and sign in with the same account. This phone will connect automatically.",
   "cb9df5ba8a245f8d": [["environment"], "에 연결 중..."],
   "cba52a6b34d8905d": "무기한",
   "cbb0ab0547a749c5": "읽기 전용",
@@ -9890,6 +9944,7 @@
   "cd15620d82aebb2b": "스레드를 보관할 수 없습니다.",
   "cd1b7f7fe4209f60": ["릴레이가 예상치 못한 HTTP ", ["status"], "을(를) 반환했습니다."],
   "cd1f04ec5213bc69": [["reason"], "(으)로 닫음"],
+  "cd218acaf3cc2ff8": "You can sign back in anytime to reconnect your computers.",
   "cd29db2808e23bcb": [["by"], "에서 철회했습니다."],
   "cd31d4062208981f": "모든 제공자",
   "cd33167e7c49cac0": "이 작업에는 저장된 스레드가 필요합니다.",
@@ -9920,6 +9975,7 @@
   "cdc0f1dd80a50702": "해결되지 않음",
   "cddc988a3dec56bf": "기준 브랜치가 추적하는 원격 브랜치의 최신 커밋을 사용하며, 이름이 달라도 마찬가지입니다. 그렇지 않으면 origin의 같은 이름 브랜치를 사용합니다. 해당 원격 브랜치가 없으면 로컬 브랜치를 사용합니다.",
   "cdf115e53b0571cf": "연결 취소",
+  "cdf6b33794300dfa": "Turn off notifications",
   "ce1b5bbd4fb7b003": "검토",
   "ce2136b36f87b655": "설정을 변경하려면 이 환경에 연결하세요.",
   "ce252445ae0cc578": "사용량 최신 상태",
@@ -9948,6 +10004,7 @@
   "ce4c1599719b5fd0": "자동 줄 바꿈",
   "ce56f2b3158d3b23": "중첩된 하위 모듈도 초기화합니다.",
   "ce60d0ef054940d7": "웹후크",
+  "ce6624f003c6070d": "If one computer is signed in to GitHub, your other computers can use it too.",
   "ce7cbc4e256df670": "서버 및 제공자 업데이트",
   "ce89e5688d38d96b": "레이블 검색어 지우기",
   "ceaaa8a697aee9fd": "목표",
@@ -10112,6 +10169,7 @@
   "d0f8d64ce6c3a96d": "업데이트 성공",
   "d0fa717d49d42313": "계정 이메일 숨기기",
   "d10c9348f818220f": "다이어그램 렌더러를 불러오지 못했습니다.",
+  "d10f1b252c9382dd": "Couldn’t reach your devices",
   "d11234c744676a1e": [["label"], " 표시"],
   "d1160e4b31b7acc2": "데이터 보고서",
   "d11f4f2cd0f13fc3": "릴레이 환경 상태를 가져올 수 없습니다.",
@@ -10228,6 +10286,7 @@
   "d35062d3bf8aee3b": "제공자 업데이트",
   "d3525873a1d4f72a": "새 탭",
   "d35e15e79ab8b8eb": "제목 없는 스레드",
+  "d37284be709c98cf": "Could not install update",
   "d373676784a91203": "닫힘",
   "d37430d49c7b81e2": "담당자",
   "d38572763ff761a9": "기기 뷰어가 예기치 않게 중지되었습니다.",
@@ -10451,6 +10510,7 @@
   "d7bbfa130e6339e5": "가져오기 취소",
   "d7bdf02787f3c1b2": ["조직 정책상 ", ["label"], " 제공자를 사용할 수 없습니다."],
   "d7cc941298fa5884": "파일을 사용할 수 없음",
+  "d7d0dd94404b3440": [["computer"], ", ", ["status"]],
   "d7d246c541306dd2": "다른 검색어를 사용해 보세요.",
   "d7d9a6b08c864eaf": "브랜치 선택",
   "d7e20b83b8345d80": "다른 시청자가 제어 중",
@@ -10638,6 +10698,7 @@
   "da538f16f19de0d3": "불러오는 중…",
   "da53e8b2e6b0f117": "이 턴의 서브에이전트를 엽니다",
   "da591440b6b0d949": "이전 활동을 불러올 수 없습니다.",
+  "da5a193839d990a7": "Could not save changes",
   "da5aa1c1c5cb3638": ["연결 프로필 ", ["connectionId"], "은(는) SSH 연결이 아닙니다."],
   "da64789fe051c23a": "파일",
   "da67210520c11ad7": [
@@ -11185,6 +11246,11 @@
       }
     ]
   ],
+  "e45a4a6288e9c46d": [
+    "Go to Settings → Connect and sign in with ",
+    ["email"],
+    ". Every computer on your account connects here automatically."
+  ],
   "e45dcf348dd8213e": "이 연결로는 스레드를 변경할 수 없습니다.",
   "e47267484ec399d1": "여기에 나열되지 않은 AirPods, 헤드셋, 차량",
   "e476c7992bc7bd3e": "데이터베이스 공간 회수",
@@ -11223,6 +11289,7 @@
     ]
   ],
   "e5a6480346fec1d3": "워크트리를 만들기 전에 기준 브랜치를 선택하세요.",
+  "e5b6e3f5d35889ed": ["Connect, ", ["email"]],
   "e5bbce46cca064a8": "Single",
   "e5cd49b83744005e": "특정 체크아웃",
   "e5d6452f7cc33d19": "이미지 저장",
@@ -11314,6 +11381,7 @@
   "e821adbeb7085e2f": "나중에",
   "e8231dda74220ec9": "이 기기에서 아직 Bottega Connect 로그인을 불러오는 중입니다",
   "e83195b8efce45d6": "사이드 채팅을 더 이상 사용할 수 없습니다.",
+  "e83b612a56ad829c": "Sign in to connect",
   "e84f143c5318a37a": ["아트보드 ", ["name"]],
   "e86433b0366d0b28": "세부 정보",
   "e893a8622cbc024f": "개요",
@@ -11478,6 +11546,7 @@
   ],
   "ea920c951eb5d3d8": "충돌 해결",
   "eaa192350a5a77de": "빠른 워크트리 체크아웃",
+  "eab86de23895ef3b": "Could not clear the DPoP proof key.",
   "ead55509946ea5e7": "공유한 항목의 프로젝트를 선택하세요",
   "eaddaf7b04ab7acf": "이 변경 사항은 너무 커서 전체를 표시할 수 없습니다.",
   "eae93c2aa83c3bd6": "받아쓰기",
@@ -11553,6 +11622,7 @@
   "ecda66e1e997fa4d": "영어",
   "ecda9fcf706022e0": "프로젝트를 추가하고 이동",
   "ece098da718ddc46": [["first"], " 및 ", ["last"]],
+  "ece09d7648be1aa1": "Sign out of Bottega?",
   "ece74a6a5db59887": ["\"", ["project"], "\"을(를) 제거하지 못했습니다"],
   "ece7c59acc26a52f": "델타 처리 중",
   "ecf70861f67aaf40": [
@@ -11590,6 +11660,7 @@
   "ed41217140d59b44": "초기화될 때까지 다시 알림",
   "ed540e076c53684e": "테마 읽기",
   "ed59284b7fcf8dbc": "보기 이름 변경…",
+  "ed714d4e7ec5351e": "Sign it out of my account",
   "ed784e2dac02f3b6": "큰 변경 사항",
   "ed7f90b692b42cde": "풀 리퀘스트 연결",
   "ed82c6f8ac388d1a": "아티팩트가 삭제되었거나 더 이상 접근 권한이 없을 수 있습니다.",
@@ -11655,6 +11726,7 @@
   "ef26178bd63b5b75": "작업 중인 스레드를 접습니다.",
   "ef2f7c9e97179446": [["server"], "이(가) ", ["tool"], "을(를) 실행하도록 허용할까요?"],
   "ef321515d35aa916": "알림을 사용하려면 최신 앱 빌드를 설치하세요",
+  "ef377d50bcee71d5": "Sign in with the same Bottega account as your computer to discover and connect your computers automatically.",
   "ef53234e7822c472": "예약된 작업을 보고 만들려면 환경을 연결하세요.",
   "ef5fd3138f95f318": "일부 보관함을 불러올 수 없습니다",
   "ef6f24ec951d5f6b": [
@@ -12181,6 +12253,11 @@
   "faf75f6f50358378": "파일 액세스 확인 중...",
   "faf9a54c3da0cfa0": "기기 허브",
   "fafcf022ae34940d": "다시 검색",
+  "fafe98d0f96686c4": [
+    "Open Bottega on your computer and sign in with ",
+    ["email"],
+    ". This phone will connect automatically."
+  ],
   "fb0dd04bced1d557": "간략히 보기",
   "fb1c3394deeeedd6": "별칭 /btw",
   "fb2c2749f06161e4": "작업 영역에 저장",

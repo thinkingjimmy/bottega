@@ -1,0 +1,313 @@
+/**
+ * [INPUT]: Pure Connect device graph model and layout helpers.
+ * [OUTPUT]: Unit tests for Connect stages, device unification, directions, controller-only mode, and map layout.
+ * [POS]: Regression tests for connectDevices.logic.ts.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import { DEFAULT_SERVER_SETTINGS, EnvironmentId, type ServerConfig } from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
+import * as Option from "effect/Option";
+import { describe, expect, it } from "vite-plus/test";
+
+import type { IncomingDevice } from "~/bottega/access/accessState";
+import {
+  buildConnectDeviceList,
+  computeConnectMapLayout,
+  resolveConnectStage,
+  resolveSignOutHostSettingsPatch,
+} from "./connectDevices.logic";
+
+const envId = (id: string) => EnvironmentId.make(id);
+
+function makeHostConfig(overrides?: Partial<ServerConfig["settings"]>): ServerConfig {
+  return {
+    environment: {
+      environmentId: envId("host"),
+      label: "MacBook Pro",
+      platform: { os: "darwin", arch: "arm64", machine: "laptop" },
+      serverVersion: "0.1.4",
+      orchestrationProtocolVersion: 2,
+      capabilities: { repositoryIdentity: true },
+    },
+    settings: {
+      ...DEFAULT_SERVER_SETTINGS,
+      ...overrides,
+    },
+  } as unknown as ServerConfig;
+}
+
+function makeIncomingDevice(overrides: {
+  key: string;
+  label: string;
+  deviceType: "desktop" | "mobile" | "tablet";
+  os?: string;
+  connected?: boolean;
+  environmentId?: EnvironmentId;
+}): IncomingDevice {
+  return {
+    key: overrides.key,
+    kind: "account",
+    method: "connect",
+    connected: overrides.connected ?? true,
+    current: false,
+    lastActivity: 1000,
+    permission: "standard",
+    metadata: {
+      label: overrides.label,
+      deviceType: overrides.deviceType,
+      ...(overrides.os ? { os: overrides.os } : {}),
+      ...(overrides.environmentId ? { environmentId: overrides.environmentId } : {}),
+    },
+    device: {
+      proofKeyThumbprint: overrides.key,
+      verificationCode: "ABCD-1234",
+      approvedAt: DateTime.makeUnsafe(1000),
+      client: {
+        label: overrides.label,
+        deviceType: overrides.deviceType,
+        ...(overrides.os ? { os: overrides.os } : {}),
+        ...(overrides.environmentId ? { environmentId: overrides.environmentId } : {}),
+      },
+    },
+  };
+}
+
+describe("resolveConnectStage", () => {
+  it("resolves signed-out, no-devices, and connected strictly from live state", () => {
+    expect(resolveConnectStage({ signedIn: false, hostLinked: false, peerCount: 0 })).toBe(
+      "signed-out",
+    );
+    expect(resolveConnectStage({ signedIn: true, hostLinked: true, peerCount: 0 })).toBe(
+      "no-devices",
+    );
+    expect(resolveConnectStage({ signedIn: true, hostLinked: true, peerCount: 1 })).toBe(
+      "connected",
+    );
+  });
+});
+
+describe("buildConnectDeviceList", () => {
+  it("deduplicates a computer present in both outgoing discovery and incoming sessions", () => {
+    const miniId = envId("mini");
+    const result = buildConnectDeviceList({
+      primaryEnvironmentId: envId("host"),
+      hostEnvironment: null,
+      hostConfig: makeHostConfig(),
+      hostControllerOnly: false,
+      hostUpdateVersion: null,
+      environments: [],
+      discoveredEnvironments: new Map([
+        [
+          miniId,
+          {
+            environment: {
+              environmentId: miniId,
+              label: "Mac mini",
+              endpoint: { httpBaseUrl: "https://mini.example", wsBaseUrl: "wss://mini.example" },
+              linkedAt: DateTime.makeUnsafe(1000),
+            },
+            availability: "online",
+            status: Option.some({
+              descriptor: {
+                environmentId: miniId,
+                label: "Mac mini",
+                platform: { os: "darwin", arch: "arm64", machine: "mac-mini" },
+                serverVersion: "0.1.3",
+                orchestrationProtocolVersion: 2,
+                capabilities: { repositoryIdentity: true },
+              },
+            }),
+            error: Option.none(),
+          } as never,
+        ],
+      ]),
+      incomingDevices: [
+        makeIncomingDevice({
+          key: "jkt-mini",
+          label: "Mac mini",
+          deviceType: "desktop",
+          os: "macOS",
+          environmentId: miniId,
+        }),
+        makeIncomingDevice({
+          key: "jkt-iphone",
+          label: "iPhone",
+          deviceType: "mobile",
+          os: "iOS",
+        }),
+      ],
+      pendingRequests: [],
+      disconnectedEnvironmentIds: [],
+      hostFallbackName: "MacBook Pro",
+    });
+
+    expect(result.host?.name).toBe("MacBook Pro");
+    expect(result.peers).toHaveLength(2);
+    const mini = result.peers.find((peer) => peer.id === miniId);
+    const iphone = result.peers.find((peer) => peer.id === "jkt-iphone");
+    expect(mini?.role).toBe("computer");
+    expect(mini?.direction).toBe("both");
+    expect(mini?.proofKeyThumbprint).toBe("jkt-mini");
+    expect(iphone?.role).toBe("phone");
+    expect(iphone?.direction).toBe("incoming");
+  });
+
+  it("keeps remembered disconnected phones visible and respects controller-only mode", () => {
+    const result = buildConnectDeviceList({
+      primaryEnvironmentId: envId("host"),
+      hostEnvironment: null,
+      hostConfig: makeHostConfig({
+        blockedConnectPeers: ["jkt-old-phone"],
+        disconnectedConnectDevices: [
+          {
+            key: "jkt-old-phone",
+            label: "Old iPhone",
+            deviceType: "mobile",
+            os: "iOS",
+          },
+        ],
+      }),
+      hostControllerOnly: true,
+      hostUpdateVersion: null,
+      environments: [],
+      discoveredEnvironments: new Map(),
+      incomingDevices: [
+        makeIncomingDevice({
+          key: "jkt-iphone",
+          label: "iPhone",
+          deviceType: "mobile",
+          os: "iOS",
+        }),
+      ],
+      pendingRequests: [],
+      disconnectedEnvironmentIds: [],
+      hostFallbackName: "MacBook Pro",
+    });
+
+    expect(result.host?.status).toBe("host-controller-only");
+    const activePhone = result.peers.find((peer) => peer.id === "jkt-iphone");
+    const oldPhone = result.peers.find((peer) => peer.id === "jkt-old-phone");
+    expect(activePhone?.status).toBe("host-controller-only");
+    expect(activePhone?.direction).toBe("disconnected");
+    expect(oldPhone?.status).toBe("disconnected");
+    expect(oldPhone?.name).toBe("Old iPhone");
+  });
+});
+
+describe("computeConnectMapLayout", () => {
+  it("places phones/servers on left and peer computers on right", () => {
+    const result = buildConnectDeviceList({
+      primaryEnvironmentId: envId("host"),
+      hostEnvironment: null,
+      hostConfig: makeHostConfig(),
+      hostControllerOnly: false,
+      hostUpdateVersion: null,
+      environments: [],
+      discoveredEnvironments: new Map([
+        [
+          envId("mini"),
+          {
+            environment: {
+              environmentId: envId("mini"),
+              label: "Mac mini",
+              endpoint: { httpBaseUrl: "https://mini.example", wsBaseUrl: "wss://mini.example" },
+              linkedAt: DateTime.makeUnsafe(1000),
+            },
+            availability: "online",
+            status: Option.some({
+              descriptor: {
+                environmentId: envId("mini"),
+                label: "Mac mini",
+                platform: { os: "darwin", arch: "arm64", machine: "mac-mini" },
+                serverVersion: "0.1.4",
+                orchestrationProtocolVersion: 2,
+                capabilities: { repositoryIdentity: true },
+              },
+            }),
+            error: Option.none(),
+          } as never,
+        ],
+      ]),
+      incomingDevices: [
+        makeIncomingDevice({ key: "jkt-iphone", label: "iPhone", deviceType: "mobile" }),
+      ],
+      pendingRequests: [],
+      disconnectedEnvironmentIds: [],
+      hostFallbackName: "MacBook Pro",
+    });
+
+    const layout = computeConnectMapLayout(result.peers);
+    expect(layout.positions.get("jkt-iphone")?.side).toBe("left");
+    expect(layout.positions.get(envId("mini"))?.side).toBe("right");
+  });
+});
+
+describe("resolveSignOutHostSettingsPatch", () => {
+  it("retains the proof-key block for a signed-out phone while removing its disconnected card", () => {
+    const connectedPhonePatch = resolveSignOutHostSettingsPatch(
+      {
+        blockedConnectPeers: ["jkt-other"],
+        disconnectedConnectDevices: [],
+      },
+      {
+        id: "jkt-iphone",
+        environmentId: null,
+        proofKeyThumbprint: "jkt-iphone",
+      },
+    );
+    expect(connectedPhonePatch).toEqual({
+      blockedConnectPeers: ["jkt-other", "jkt-iphone"],
+      disconnectedConnectDevices: [],
+    });
+
+    const disconnectedPhonePatch = resolveSignOutHostSettingsPatch(
+      {
+        blockedConnectPeers: ["jkt-old-phone"],
+        disconnectedConnectDevices: [
+          {
+            key: "jkt-old-phone",
+            label: "Old iPhone",
+            deviceType: "mobile",
+            os: "iOS",
+          },
+        ],
+      },
+      {
+        id: "jkt-old-phone",
+        environmentId: null,
+        proofKeyThumbprint: "jkt-old-phone",
+      },
+    );
+    expect(disconnectedPhonePatch).toEqual({
+      blockedConnectPeers: ["jkt-old-phone"],
+      disconnectedConnectDevices: [],
+    });
+  });
+
+  it("blocks a signed-out computer's old proof key while clearing its environmentId block", () => {
+    const miniId = envId("mini");
+    const patch = resolveSignOutHostSettingsPatch(
+      {
+        blockedConnectPeers: [miniId],
+        disconnectedConnectDevices: [
+          {
+            key: "jkt-mini",
+            label: "Mac mini",
+            deviceType: "desktop",
+            environmentId: miniId,
+          },
+        ],
+      },
+      {
+        id: miniId,
+        environmentId: miniId,
+        proofKeyThumbprint: "jkt-mini",
+      },
+    );
+    expect(patch).toEqual({
+      blockedConnectPeers: ["jkt-mini"],
+      disconnectedConnectDevices: [],
+    });
+  });
+});

@@ -6,7 +6,8 @@
  */
 
 import { useAuth, useClerk, useUser } from "@clerk/react";
-import { useSignIn } from "@clerk/react/legacy";
+import { isClerkAPIResponseError } from "@clerk/react/errors";
+import { useSignIn, useSignUp } from "@clerk/react/legacy";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { type EnvironmentId, AuthRelayWriteScope } from "@t3tools/contracts";
 import { ArrowRightIcon, ExternalLinkIcon } from "lucide-react";
@@ -39,6 +40,24 @@ import { SHARING_OAUTH_CALLBACK, sharingConnectIntentKey } from "./accessState";
 import { SignInActions } from "./parts/SignInActions";
 
 export type SocialProvider = "oauth_google" | "oauth_apple";
+export type EmailSignInFlow = "sign-in" | "sign-up";
+
+function isClerkNotFoundError(error: unknown): boolean {
+  if (!isClerkAPIResponseError(error)) return false;
+  return error.errors.some(
+    (entry) =>
+      entry.code === "form_identifier_not_found" || entry.code === "identifier_already_signed_in",
+  );
+}
+
+function readClerkErrorMessage(error: unknown, fallback: string): string {
+  if (isClerkAPIResponseError(error)) {
+    const first = error.errors[0];
+    const detail = first?.longMessage ?? first?.message;
+    if (detail) return detail;
+  }
+  return fallback;
+}
 
 // A browser sign-in can outlive Settings. Only the latest attempt for a host owns its saved link request.
 const pendingSignIns = new Map<EnvironmentId | null, symbol>();
@@ -63,6 +82,18 @@ interface SharingAccount {
   readonly manage: ((linkedUserId?: string) => void) | null;
   readonly activate: (linkHost: boolean) => void;
   readonly signInWith: (provider: SocialProvider, linkHost: boolean) => Promise<void>;
+  readonly startEmailSignIn: (
+    email: string,
+    linkHost: boolean,
+  ) => Promise<
+    | { readonly ok: true; readonly flow: EmailSignInFlow }
+    | { readonly ok: false; readonly error: string }
+  >;
+  readonly verifyEmailSignIn: (
+    flow: EmailSignInFlow,
+    code: string,
+  ) => Promise<{ readonly ok: true } | { readonly ok: false; readonly error: string }>;
+  readonly retryLink: () => Promise<void>;
   readonly signOut: () => Promise<boolean>;
   readonly updatePreferences: (patch: {
     publish?: boolean;
@@ -89,6 +120,9 @@ const SharingAccountContext = createContext<SharingAccount>({
   manage: null,
   activate: () => {},
   signInWith: async () => {},
+  startEmailSignIn: async () => ({ ok: false, error: "" }),
+  verifyEmailSignIn: async () => ({ ok: false, error: "" }),
+  retryLink: async () => {},
   signOut: async () => false,
   updatePreferences: async () => {},
 });
@@ -122,7 +156,8 @@ function ConfiguredSharingAccount({
 }) {
   const gt = useGT();
   const { isLoaded, isSignedIn } = useAuth();
-  const { signIn } = useSignIn();
+  const { signIn, setActive } = useSignIn();
+  const { signUp } = useSignUp();
   const { user } = useUser();
   const clerk = useClerk();
   const profile = useT3ConnectAccountPage();
@@ -157,7 +192,7 @@ function ConfiguredSharingAccount({
     turnOn.kind === "policy"
       ? turnOn.reason
       : turnOn.kind === "on-host"
-        ? gt`Open Bottega on that computer to enable Bottega Connect.`
+        ? gt`Open Bottega on that computer to allow connecting to it.`
         : null;
 
   function rememberIntent(value: boolean) {
@@ -238,6 +273,102 @@ function ConfiguredSharingAccount({
       setMutationError(gt`Could not sign in. Try again.`);
     }
     setOAuthBusy(false);
+  };
+
+  const startEmailSignIn: SharingAccount["startEmailSignIn"] = async (rawEmail, linkHost) => {
+    const emailAddress = rawEmail.trim();
+    if (!emailAddress || !emailAddress.includes("@")) {
+      return { ok: false, error: gt`Enter a valid email address.` };
+    }
+    if (!isLoaded || !signIn || !signUp) {
+      return { ok: false, error: gt`Account sign-in is still loading. Try again.` };
+    }
+    prepareAccountChange(linkHost);
+    setMutating(true);
+    let outcome: Awaited<ReturnType<SharingAccount["startEmailSignIn"]>>;
+    try {
+      const attempt = await signIn.create({ identifier: emailAddress });
+      const emailFactor = attempt.supportedFirstFactors?.find(
+        (factor) => factor.strategy === "email_code" && "emailAddressId" in factor,
+      );
+      if (emailFactor && "emailAddressId" in emailFactor) {
+        await signIn.prepareFirstFactor({
+          strategy: "email_code",
+          emailAddressId: emailFactor.emailAddressId,
+        });
+        outcome = { ok: true, flow: "sign-in" };
+      } else {
+        rememberIntent(false);
+        outcome = {
+          ok: false,
+          error: gt`This account signs in with Apple or Google. Use one of those buttons above.`,
+        };
+      }
+    } catch (caught) {
+      if (isClerkNotFoundError(caught)) {
+        try {
+          await signUp.create({ emailAddress });
+          await signUp.prepareEmailAddressVerification({ strategy: "email_code" });
+          outcome = { ok: true, flow: "sign-up" };
+        } catch (signUpError) {
+          rememberIntent(false);
+          outcome = {
+            ok: false,
+            error: readClerkErrorMessage(signUpError, gt`Could not send a verification code.`),
+          };
+        }
+      } else {
+        rememberIntent(false);
+        outcome = {
+          ok: false,
+          error: readClerkErrorMessage(caught, gt`Could not send a verification code.`),
+        };
+      }
+    }
+    setMutating(false);
+    return outcome;
+  };
+
+  const verifyEmailSignIn: SharingAccount["verifyEmailSignIn"] = async (flow, rawCode) => {
+    const code = rawCode.replace(/\D/gu, "");
+    if (!isLoaded || !signIn || !signUp || !setActive) {
+      return { ok: false, error: gt`Account sign-in is still loading. Try again.` };
+    }
+    if (code.length < 6) {
+      return { ok: false, error: gt`Enter the 6-digit code from your email.` };
+    }
+    setMutating(true);
+    let outcome: Awaited<ReturnType<SharingAccount["verifyEmailSignIn"]>>;
+    try {
+      const result =
+        flow === "sign-in"
+          ? await signIn.attemptFirstFactor({ strategy: "email_code", code })
+          : await signUp.attemptEmailAddressVerification({ code });
+      if (result.status === "complete" && result.createdSessionId) {
+        await setActive({ session: result.createdSessionId });
+        outcome = { ok: true };
+      } else {
+        outcome = { ok: false, error: gt`Sign-in did not finish. Try again.` };
+      }
+    } catch (caught) {
+      outcome = {
+        ok: false,
+        error: readClerkErrorMessage(caught, gt`That code did not work. Check it and try again.`),
+      };
+    }
+    setMutating(false);
+    return outcome;
+  };
+
+  const retryLink: SharingAccount["retryLink"] = async () => {
+    setMutationError(null);
+    cloud.linkState.refresh();
+    if (isSignedIn && turnOn.kind === "here" && !cloud.managedTunnelActive && !outOfComputers) {
+      setMutating(true);
+      await cloud
+        .reconcileCloudState({ managedTunnel: true, publish: cloud.publishAgentActivity })
+        .finally(() => setMutating(false));
+    }
   };
 
   const completeOAuthReturn = useEffectEvent(async (url: string) => {
@@ -333,7 +464,7 @@ function ConfiguredSharingAccount({
           mutationError ??
           cloud.operationError ??
           cloud.linkState.error ??
-          (outOfComputers ? gt`Your Bottega Connect account is out of tunnels.` : null),
+          (outOfComputers ? gt`Your account has reached its computer limit.` : null),
         hostDenial,
         usage,
         outOfComputers,
@@ -343,12 +474,15 @@ function ConfiguredSharingAccount({
         manage: profile.open || (!isSignedIn && isLoaded) ? manage : null,
         activate,
         signInWith,
+        startEmailSignIn,
+        verifyEmailSignIn,
+        retryLink,
         signOut,
         updatePreferences,
       }}
     >
       {children}
-      {oauthReturn ? <div id="clerk-captcha" /> : null}
+      {!isSignedIn || oauthReturn ? <div id="clerk-captcha" /> : null}
       {profile.portals}
     </SharingAccountContext>
   );

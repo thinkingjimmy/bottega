@@ -5,6 +5,7 @@ import { ExecutionEnvironmentDescriptor } from "./environment.ts";
 import {
   applyServerProviderDeltas,
   OtlpEndpointCheckInput,
+  resolveEnvironmentDisplayName,
   resolveEnvironmentMachineKind,
   ServerConfigProviderStatusDeltasPayload,
   ServerObservability,
@@ -153,6 +154,27 @@ describe("resolveEnvironmentMachineKind", () => {
     expect(
       resolveEnvironmentMachineKind({ environment: parsed, settings: decodeSettings({}) }),
     ).toBe("server");
+  });
+
+  it("prefers the custom display name when set in ServerSettings", () => {
+    expect(
+      resolveEnvironmentDisplayName(
+        {
+          environment: descriptor({ machine: "laptop" }),
+          settings: decodeSettings({ environmentDisplayName: "Studio MacBook" }),
+        },
+        "Fallback",
+      ),
+    ).toBe("Studio MacBook");
+    expect(
+      resolveEnvironmentDisplayName(
+        {
+          environment: descriptor({ machine: "laptop" }),
+          settings: decodeSettings({}),
+        },
+        "Fallback",
+      ),
+    ).toBe("Fallback");
   });
 });
 

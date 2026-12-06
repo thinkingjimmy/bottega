@@ -1,0 +1,640 @@
+/**
+ * [INPUT]: Clerk auth/user state, mobile environments, relay discovery, preferences, and server atoms.
+ * [OUTPUT]: Finalized Mobile Connect screen (Account card, Option A SVG bezier tree, Bottom Sheet, More settings).
+ * [POS]: Replaces legacy SettingsEnvironmentsRouteScreen when BOTTEGA_HIDDEN_FEATURES hides environments-page.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import { useAuth, useUser } from "@clerk/expo";
+import { useAtom, useAtomValue } from "@effect/atom-react";
+import { useNavigation } from "@react-navigation/native";
+import {
+  RelayConnectionRegistration,
+  RelayConnectionTarget,
+} from "@t3tools/client-runtime/connection";
+import { managedUpdatesDenial } from "@t3tools/client-runtime/contract-labels";
+import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
+import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import type { EnvironmentId, EnvironmentMachineKind } from "@t3tools/contracts";
+import { addRememberedId, removeRememberedId } from "@t3tools/shared/bottega/connect";
+import { AsyncResult } from "effect/reactivity";
+import { useGT, useMessages } from "gt-react-native";
+import { useEffect, useRef, useState } from "react";
+import { Platform, Pressable, View, type LayoutChangeEvent } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Path, Polygon } from "react-native-svg";
+
+import { EnvironmentMachineSymbol } from "../../../components/EnvironmentMachineSymbol";
+import { SymbolView } from "../../../components/ui/AppSymbol";
+import { AppText as Text } from "../../../components/ui/AppText";
+import * as Dialog from "../../../components/ui/Dialog";
+import { RefreshControl } from "../../../components/ui/RefreshControl";
+import { ScreenScrollView as ScrollView } from "../../../components/ui/ScreenScrollView";
+import { environmentCatalog } from "../../../connection/catalog";
+import { useEnvironments } from "../../../state/environments";
+import { mobilePreferencesAtom, saveMobilePreferences } from "../../../state/preferences";
+import { relayEnvironmentDiscovery } from "../../../state/relay";
+import { serverEnvironment } from "../../../state/server";
+import { useAtomCommand } from "../../../state/use-atom-command";
+import { deregisterManagedRelayEnvironmentCommand } from "../../cloud/managedRelayState";
+import { hasCloudPublicConfig } from "../../cloud/publicConfig";
+import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
+import { SettingsScreen } from "../../settings/components/SettingsScreen";
+import { supportsEnvironmentUpdate } from "../../settings/environment-maintenance";
+import {
+  environmentReleaseCheckAtom,
+  releaseCheckValue,
+} from "../../settings/environmentUpdateCheck";
+import { MobileConnectComputerSheet } from "./MobileConnectComputerSheet";
+import { MobileConnectMoreSettings } from "./MobileConnectMoreSettings";
+import { buildMobileComputerList, type MobileConnectComputer } from "./mobileConnect.logic";
+
+function currentDevicePillInfo(gt: ReturnType<typeof useGT>): {
+  readonly icon: "iphone";
+  readonly label: string;
+} {
+  if (Platform.OS === "ios" && Platform.isPad) {
+    return { icon: "iphone", label: gt`iPad (This device)` };
+  }
+  if (Platform.OS === "ios") {
+    return { icon: "iphone", label: gt`iPhone (This device)` };
+  }
+  return { icon: "iphone", label: gt`Android (This device)` };
+}
+
+export function MobileConnectRouteScreen() {
+  const gt = useGT();
+  if (!hasCloudPublicConfig()) {
+    return (
+      <SettingsScreen title={gt`Connect`}>
+        <View className="px-5 pt-4">
+          <View className="rounded-[24px] bg-grouped p-5">
+            <Text className="text-[15px] font-t3-medium text-foreground">
+              {gt`Account connection is unavailable in this build.`}
+            </Text>
+          </View>
+        </View>
+      </SettingsScreen>
+    );
+  }
+  return <ConfiguredMobileConnectRouteScreen />;
+}
+
+function ConfiguredMobileConnectRouteScreen() {
+  const gt = useGT();
+  const insets = useSafeAreaInsets();
+  const navigation = useNavigation();
+  const { themeAppearance } = useAppearancePreferences();
+  const isDark = themeAppearance === "dark";
+  const { isLoaded, isSignedIn, signOut } = useAuth({ treatPendingAsSignedOut: false });
+  const { user } = useUser();
+  const { environments } = useEnvironments();
+  const relaySession = useAtomValue(managedRelaySessionAtom);
+  const discovery = useAtomValue(relayEnvironmentDiscovery.stateValueAtom);
+  const preferencesResult = useAtomValue(mobilePreferencesAtom);
+
+  const refreshRelay = useAtomCommand(relayEnvironmentDiscovery.refresh, { reportFailure: false });
+  const refreshRelayAfterMutation = useAtomCommand(relayEnvironmentDiscovery.refreshAfterMutation, {
+    reportFailure: false,
+  });
+  const registerEnvironment = useAtomCommand(environmentCatalog.register, { reportFailure: false });
+  const setEnvironmentEnabled = useAtomCommand(environmentCatalog.setEnabled, {
+    reportFailure: false,
+  });
+  const removeEnvironment = useAtomCommand(environmentCatalog.remove, { reportFailure: false });
+  const updateServerSettings = useAtomCommand(serverEnvironment.updateSettings, {
+    reportFailure: false,
+  });
+  const deregisterRelay = useAtomCommand(deregisterManagedRelayEnvironmentCommand, {
+    reportFailure: false,
+  });
+  const savePreferences = useAtomCommand(saveMobilePreferences, { reportFailure: false });
+
+  const [refreshing, setRefreshing] = useState(false);
+  const refreshPendingRef = useRef(false);
+  const [selectedEnvironmentId, setSelectedEnvironmentId] = useState<EnvironmentId | null>(null);
+  const [errorDetailsOpen, setErrorDetailsOpen] = useState(false);
+
+  const disconnectedIds: ReadonlyArray<EnvironmentId> = AsyncResult.isSuccess(preferencesResult)
+    ? (preferencesResult.value.disconnectedConnectEnvironmentIds ?? [])
+    : [];
+
+  const computers = buildMobileComputerList({
+    environments,
+    discoveredEnvironments: discovery.environments,
+    disconnectedEnvironmentIds: disconnectedIds,
+  });
+
+  const selectedComputer = selectedEnvironmentId
+    ? (computers.find((item) => item.environmentId === selectedEnvironmentId) ?? null)
+    : null;
+
+  const onlineCount = computers.filter((item) => item.status === "online").length;
+
+  const handleRefresh = async () => {
+    if (!relaySession || refreshPendingRef.current) return;
+    refreshPendingRef.current = true;
+    setRefreshing(true);
+    try {
+      await refreshRelay();
+    } catch (error) {
+      refreshPendingRef.current = false;
+      setRefreshing(false);
+      throw error;
+    }
+    refreshPendingRef.current = false;
+    setRefreshing(false);
+  };
+
+  const handleSignOutAccount = () => {
+    Dialog.confirm({
+      title: gt`Sign out of Bottega?`,
+      message: gt`You can sign back in anytime to reconnect your computers.`,
+      confirmText: gt`Sign out`,
+      destructive: true,
+      onConfirm: () => {
+        void signOut();
+      },
+    });
+  };
+
+  const handleToggleUse = async (computer: MobileConnectComputer, nextEnabled: boolean) => {
+    const nextDisconnected = nextEnabled
+      ? removeRememberedId(disconnectedIds, computer.environmentId)
+      : addRememberedId(disconnectedIds, computer.environmentId);
+    await savePreferences({ disconnectedConnectEnvironmentIds: [...nextDisconnected] });
+
+    if (computer.environment) {
+      await setEnvironmentEnabled({
+        environmentId: computer.environmentId,
+        enabled: nextEnabled,
+      });
+    } else if (nextEnabled && computer.discovered) {
+      await registerEnvironment(
+        new RelayConnectionRegistration({
+          target: new RelayConnectionTarget({
+            environmentId: computer.environmentId,
+            label: computer.name,
+          }),
+        }),
+      );
+    }
+  };
+
+  const handleSaveIdentity = async (
+    computer: MobileConnectComputer,
+    patch: { readonly name: string; readonly icon: EnvironmentMachineKind },
+  ) => {
+    const result = await updateServerSettings({
+      environmentId: computer.environmentId,
+      input: {
+        patch: {
+          environmentDisplayName: patch.name,
+          environmentIcon: patch.icon,
+        },
+      },
+    });
+    if (AsyncResult.isFailure(result)) {
+      const cause = squashAtomCommandFailure(result);
+      Dialog.alert(
+        gt`Could not save changes`,
+        cause instanceof Error ? cause.message : gt`Try again in a moment.`,
+      );
+    }
+  };
+
+  const handleSignOutComputer = async (computer: MobileConnectComputer) => {
+    const accountId = relaySession?.accountId ?? null;
+    if (computer.relayManaged && accountId) {
+      const result = await deregisterRelay({
+        accountId,
+        environmentId: computer.environmentId,
+      });
+      if (AsyncResult.isFailure(result)) {
+        const cause = squashAtomCommandFailure(result);
+        Dialog.alert(
+          gt`Could not sign out computer`,
+          cause instanceof Error ? cause.message : gt`Try again in a moment.`,
+        );
+        return;
+      }
+    }
+    if (computer.environment) {
+      await removeEnvironment(computer.environmentId);
+    }
+    if (disconnectedIds.includes(computer.environmentId)) {
+      const nextDisconnected = removeRememberedId(disconnectedIds, computer.environmentId);
+      await savePreferences({ disconnectedConnectEnvironmentIds: [...nextDisconnected] });
+    }
+    void refreshRelayAfterMutation();
+  };
+
+  const email = user?.primaryEmailAddress?.emailAddress ?? user?.fullName ?? gt`Bottega account`;
+  const initial = email.charAt(0).toUpperCase();
+  const discoveryError = discovery.error;
+
+  return (
+    <SettingsScreen
+      title={gt`Connect`}
+      refresh={
+        relaySession
+          ? {
+              accessibilityLabel: gt`Refresh computers`,
+              disabled: refreshing,
+              onPress: () => void handleRefresh(),
+            }
+          : undefined
+      }
+    >
+      <ScrollView
+        alwaysBounceVertical
+        contentInsetAdjustmentBehavior="automatic"
+        showsVerticalScrollIndicator={false}
+        className="flex-1"
+        contentContainerClassName="gap-4 px-5 pt-4"
+        contentContainerStyle={{
+          paddingBottom: Math.max(insets.bottom, 18) + 24,
+        }}
+        refreshControl={
+          relaySession ? (
+            <RefreshControl refreshing={refreshing} onRefresh={() => void handleRefresh()} />
+          ) : undefined
+        }
+      >
+        {!isLoaded || !isSignedIn ? (
+          <View className="gap-4 rounded-[24px] bg-grouped p-5">
+            <View className="gap-1">
+              <Text className="text-[17px] font-t3-semibold text-foreground">
+                {gt`Sign in to connect`}
+              </Text>
+              <Text className="text-[13.5px] leading-[20px] text-foreground-muted">
+                {gt`Sign in to your Bottega account on your computers and this phone. They connect automatically.`}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              disabled={!isLoaded}
+              onPress={() => navigation.navigate("SettingsAuth")}
+              className="h-11 items-center justify-center rounded-xl bg-foreground active:opacity-80"
+            >
+              <Text className="text-[15px] font-t3-medium text-background">{gt`Sign in`}</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <>
+            {/* Account Card */}
+            <View className="overflow-hidden rounded-[24px] bg-grouped">
+              <View className="flex-row items-center gap-3 px-4 py-3.5">
+                <View className="size-[38px] items-center justify-center rounded-full bg-foreground">
+                  <Text className="text-[15px] font-t3-semibold text-background">{initial}</Text>
+                </View>
+                <View className="min-w-0 flex-1">
+                  <Text
+                    numberOfLines={1}
+                    className="text-[14.5px] font-t3-semibold text-foreground"
+                  >
+                    {email}
+                  </Text>
+                  <Text className="text-xs text-foreground-muted">{gt`Bottega account`}</Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={handleSignOutAccount}
+                  className="rounded-lg bg-screen px-3 py-1.5 active:opacity-75"
+                >
+                  <Text className="text-[12.5px] text-foreground-muted">{gt`Sign out`}</Text>
+                </Pressable>
+              </View>
+
+              {/* Calm monochrome offline/error strip inside Account Card */}
+              {discoveryError ? (
+                <View className="border-t border-border/50 px-4 py-3 gap-2">
+                  <View className="flex-row items-center justify-between gap-2">
+                    <View className="min-w-0 flex-1 flex-row items-center gap-2">
+                      <View
+                        style={{
+                          width: 7,
+                          height: 7,
+                          borderRadius: 3.5,
+                          backgroundColor: "#f59e0b",
+                        }}
+                      />
+                      <Text numberOfLines={1} className="text-xs text-foreground-muted">
+                        {gt`Couldn’t reach your devices`}
+                      </Text>
+                    </View>
+                    <View className="flex-row items-center gap-3">
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => setErrorDetailsOpen((open) => !open)}
+                      >
+                        <Text className="text-xs text-foreground-muted">
+                          {errorDetailsOpen ? gt`Hide` : gt`Details`}
+                        </Text>
+                      </Pressable>
+                      <Pressable accessibilityRole="button" onPress={() => void handleRefresh()}>
+                        <Text className="text-xs font-t3-semibold text-foreground">
+                          {gt`Retry`}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                  {errorDetailsOpen ? (
+                    <Text selectable className="text-[11.5px] leading-[16px] text-foreground-muted">
+                      {discoveryError}
+                    </Text>
+                  ) : null}
+                </View>
+              ) : null}
+            </View>
+
+            {/* Stage 2 (0 computers) vs Stage 3 (Option A Bezier Tree) */}
+            {computers.length === 0 ? (
+              <View className="gap-2">
+                <Text className="pl-2 text-[12.5px] font-t3-medium text-foreground-muted">
+                  {gt`My computers`}
+                </Text>
+                <View className="gap-2 rounded-[24px] bg-grouped p-5">
+                  <Text className="text-[15.5px] font-t3-semibold text-foreground">
+                    {gt`Next step: sign in on your computer`}
+                  </Text>
+                  <Text className="text-[13.5px] leading-[20px] text-foreground-muted">
+                    {gt`Open Bottega on your computer and sign in with ${{ email }}. It will appear here automatically.`}
+                  </Text>
+                </View>
+              </View>
+            ) : (
+              <>
+                <MobileComputerTreeCard
+                  computers={computers}
+                  selectedId={selectedEnvironmentId}
+                  isDark={isDark}
+                  onSelect={(computer) => setSelectedEnvironmentId(computer.environmentId)}
+                />
+                <MobileConnectMoreSettings connectedComputerCount={onlineCount} />
+              </>
+            )}
+          </>
+        )}
+      </ScrollView>
+
+      {selectedComputer ? (
+        <SelectedComputerSheetController
+          key={selectedComputer.environmentId}
+          computer={selectedComputer}
+          onClose={() => setSelectedEnvironmentId(null)}
+          onToggleUse={handleToggleUse}
+          onSaveIdentity={handleSaveIdentity}
+          onSignOutComputer={handleSignOutComputer}
+        />
+      ) : null}
+    </SettingsScreen>
+  );
+}
+
+function MobileComputerTreeCard({
+  computers,
+  selectedId,
+  isDark,
+  onSelect,
+}: {
+  readonly computers: ReadonlyArray<MobileConnectComputer>;
+  readonly selectedId: EnvironmentId | null;
+  readonly isDark: boolean;
+  readonly onSelect: (computer: MobileConnectComputer) => void;
+}) {
+  const gt = useGT();
+  const selfDevice = currentDevicePillInfo(gt);
+  const [treeHeight, setTreeHeight] = useState(0);
+  const [pillBottom, setPillBottom] = useState(32);
+  const [rowCenters, setRowCenters] = useState<Readonly<Record<string, number>>>({});
+
+  const emeraldColor = isDark ? "#00d492" : "#009966";
+  const mutedLineColor = isDark ? "rgba(255,255,255,0.22)" : "rgba(0,0,0,0.18)";
+  const mutedDotColor = isDark ? "rgba(255,255,255,0.34)" : "rgba(0,0,0,0.28)";
+
+  const handlePillLayout = (event: LayoutChangeEvent) => {
+    const { y, height } = event.nativeEvent.layout;
+    setPillBottom(y + height);
+  };
+
+  const handleRowLayout = (id: EnvironmentId) => (event: LayoutChangeEvent) => {
+    const { y, height } = event.nativeEvent.layout;
+    const center = y + height / 2;
+    setRowCenters((prev) => (prev[id] === center ? prev : { ...prev, [id]: center }));
+  };
+
+  const svgHeight = Math.max(treeHeight, 120);
+
+  return (
+    <View className="gap-2">
+      <Text className="pl-2 text-[12.5px] font-t3-medium text-foreground-muted">
+        {gt`My computers`}
+      </Text>
+
+      <View className="relative rounded-[24px] bg-grouped p-3.5">
+        <View
+          className="relative gap-2.5"
+          onLayout={(event) => setTreeHeight(event.nativeEvent.layout.height)}
+        >
+          {/* Smooth SVG bezier connectors from self pill to each computer tile */}
+          <View
+            pointerEvents="none"
+            style={{ position: "absolute", left: 0, top: 0, width: 42, height: svgHeight }}
+          >
+            <Svg width={42} height={svgHeight} viewBox={`0 0 42 ${svgHeight}`}>
+              {computers.map((computer, index) => {
+                const cy = rowCenters[computer.environmentId] ?? pillBottom + 36 + index * 64;
+                const prevComputer = index > 0 ? computers[index - 1] : null;
+                const prevY =
+                  prevComputer && rowCenters[prevComputer.environmentId] !== undefined
+                    ? Math.max(pillBottom, rowCenters[prevComputer.environmentId]! - 10)
+                    : pillBottom;
+                const curveStartY = Math.max(prevY, cy - 12);
+                const d = `M 16 ${prevY} L 16 ${curveStartY} C 16 ${cy - 2}, 21 ${cy}, 32 ${cy}`;
+                const active = computer.status === "online";
+
+                return (
+                  <Path
+                    key={`line-${computer.environmentId}`}
+                    d={d}
+                    fill="none"
+                    stroke={active ? emeraldColor : mutedLineColor}
+                    strokeWidth={active ? 1.6 : 1.5}
+                    strokeDasharray={active ? undefined : "3 4"}
+                  />
+                );
+              })}
+              {computers.map((computer, index) => {
+                if (computer.status !== "online") return null;
+                const cy = rowCenters[computer.environmentId] ?? pillBottom + 36 + index * 64;
+                return (
+                  <Polygon
+                    key={`arrow-${computer.environmentId}`}
+                    points={`30,${cy - 3.5} 36,${cy} 30,${cy + 3.5}`}
+                    fill={emeraldColor}
+                  />
+                );
+              })}
+            </Svg>
+          </View>
+
+          {/* Self device solid inverted pill */}
+          <View
+            onLayout={handlePillLayout}
+            className="self-start flex-row items-center gap-1.5 rounded-[10px] bg-foreground px-3 py-1.5"
+          >
+            <SymbolView
+              name={selfDevice.icon}
+              size={13}
+              tintColorClassName="accent-background"
+              type="monochrome"
+            />
+            <Text className="text-[13px] font-t3-semibold text-background">{selfDevice.label}</Text>
+          </View>
+
+          {/* Computer tiles */}
+          {computers.map((computer) => {
+            const isSelected = selectedId === computer.environmentId;
+            const statusText =
+              computer.status === "online"
+                ? gt`Online · Ready`
+                : computer.status === "disconnected"
+                  ? gt`Disconnected`
+                  : gt`Offline`;
+            return (
+              <Pressable
+                key={computer.environmentId}
+                accessibilityRole="button"
+                accessibilityLabel={gt`${{ computer: computer.name }}, ${{ status: statusText }}`}
+                onLayout={handleRowLayout(computer.environmentId)}
+                onPress={() => onSelect(computer)}
+                style={{ opacity: computer.status === "online" ? 1 : 0.65 }}
+                className={
+                  isSelected
+                    ? "ml-[38px] flex-row items-center gap-2.5 rounded-[14px] border border-foreground/40 bg-screen px-3 py-2.5 active:opacity-80"
+                    : "ml-[38px] flex-row items-center gap-2.5 rounded-[14px] bg-screen px-3 py-2.5 active:opacity-80"
+                }
+              >
+                <EnvironmentMachineSymbol
+                  kind={computer.icon}
+                  size={18}
+                  tintColorClassName="accent-foreground"
+                />
+                <View className="min-w-0 flex-1">
+                  <Text numberOfLines={1} className="text-[14px] font-t3-semibold text-foreground">
+                    {computer.name}
+                  </Text>
+                  <View className="mt-0.5 flex-row items-center gap-1.5">
+                    {computer.status !== "offline" ? (
+                      <View
+                        style={{
+                          width: 6,
+                          height: 6,
+                          borderRadius: 3,
+                          backgroundColor:
+                            computer.status === "online" ? emeraldColor : mutedDotColor,
+                        }}
+                      />
+                    ) : null}
+                    <Text numberOfLines={1} className="text-xs text-foreground-muted">
+                      {statusText}
+                    </Text>
+                  </View>
+                </View>
+                <SymbolView
+                  name="chevron.right"
+                  size={13}
+                  tintColorClassName="accent-foreground-muted"
+                  type="monochrome"
+                />
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      <Text className="px-2.5 text-xs leading-[18px] text-foreground-muted">
+        {gt`Want to add another computer? Open Bottega on it and sign in to the same account. It appears here automatically.`}
+      </Text>
+    </View>
+  );
+}
+
+function SelectedComputerSheetController({
+  computer,
+  onClose,
+  onToggleUse,
+  onSaveIdentity,
+  onSignOutComputer,
+}: {
+  readonly computer: MobileConnectComputer;
+  readonly onClose: () => void;
+  readonly onToggleUse: (computer: MobileConnectComputer, nextEnabled: boolean) => Promise<void>;
+  readonly onSaveIdentity: (
+    computer: MobileConnectComputer,
+    patch: { readonly name: string; readonly icon: EnvironmentMachineKind },
+  ) => Promise<void>;
+  readonly onSignOutComputer: (computer: MobileConnectComputer) => Promise<void>;
+}) {
+  const gt = useGT();
+  const messages = useMessages();
+  const config = useAtomValue(serverEnvironment.configValueAtom(computer.environmentId));
+  const updateState = useAtomValue(serverEnvironment.updateStateAtom(computer.environmentId));
+  const updateServer = useAtomCommand(serverEnvironment.updateServer, { reportFailure: false });
+  const [releaseCheck, checkRelease] = useAtom(
+    environmentReleaseCheckAtom(computer.environmentId),
+    { mode: "promiseExit" },
+  );
+  const [updating, setUpdating] = useState(false);
+
+  const serverVersion = config?.environment.serverVersion ?? null;
+  const capabilities = config?.environment.capabilities;
+  const updatesDenied = Boolean(managedUpdatesDenial(config?.managedPolicy, messages));
+  const canUpdate =
+    computer.online &&
+    serverVersion !== null &&
+    capabilities !== undefined &&
+    !updatesDenied &&
+    supportsEnvironmentUpdate(capabilities);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- triggers a one-shot release check for the selected computer when its sheet opens
+  useEffect(() => {
+    if (!canUpdate || !serverVersion) return;
+    void checkRelease(async () => serverVersion);
+  }, [canUpdate, checkRelease, serverVersion]);
+
+  const release = releaseCheckValue(releaseCheck);
+  const updateVersion =
+    canUpdate && release && release.fromVersion === serverVersion ? release.targetVersion : null;
+
+  const handleRunUpdate = async (target: MobileConnectComputer) => {
+    if (!updateVersion || updating) return;
+    setUpdating(true);
+    const result = await updateServer({
+      environmentId: target.environmentId,
+      input: { targetVersion: updateVersion },
+    });
+    setUpdating(false);
+    if (AsyncResult.isFailure(result)) {
+      const cause = squashAtomCommandFailure(result);
+      Dialog.alert(
+        gt`Could not install update`,
+        cause instanceof Error ? cause.message : gt`Try again in a moment.`,
+      );
+    }
+  };
+
+  return (
+    <MobileConnectComputerSheet
+      computer={computer}
+      updateVersion={updateVersion}
+      updating={updating || updateState.status === "running"}
+      onClose={onClose}
+      onToggleUse={onToggleUse}
+      onSaveIdentity={onSaveIdentity}
+      onRunUpdate={handleRunUpdate}
+      onSignOutComputer={onSignOutComputer}
+    />
+  );
+}
