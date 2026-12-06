@@ -72,6 +72,7 @@ import {
   buildConnectDeviceList,
   type ConnectDeviceItem,
   resolveConnectStage,
+  resolveSignOutHostSettingsPatch,
 } from "./connectDevices.logic";
 
 const EMPTY_UPDATE_STATE_ATOM = Atom.make(null);
@@ -396,6 +397,20 @@ export function ConnectSettingsPage() {
     }
 
     if (primaryId !== null && readEnvironmentScope(primaryId, AuthAccessWriteScope)) {
+      const proofKeyThumbprint =
+        device.proofKeyThumbprint ??
+        (device.incoming?.kind === "account" ? device.incoming.device.proofKeyThumbprint : null);
+      // Persist the proof-key block before revoking active sessions so a still-signed-in
+      // phone or client cannot race to mint a fresh Connect credential on disconnect.
+      if (hostConfig) {
+        await updateHostSettings(
+          resolveSignOutHostSettingsPatch(hostConfig.settings, {
+            id: device.id,
+            environmentId: device.environmentId,
+            proofKeyThumbprint,
+          }),
+        );
+      }
       if (device.incoming) {
         if (device.incoming.kind === "account") {
           await revokeConnect({
@@ -408,24 +423,6 @@ export function ConnectSettingsPage() {
             input: { sessionId: device.incoming.session.sessionId },
           });
         }
-      }
-      if (hostConfig) {
-        const peerKey = device.proofKeyThumbprint ?? device.environmentId ?? device.id;
-        let nextBlocked = removeRememberedId(hostConfig.settings.blockedConnectPeers, peerKey);
-        if (device.environmentId) {
-          nextBlocked = removeRememberedId(nextBlocked, device.environmentId);
-        }
-        const nextDisconnected = removeDisconnectedDevice(
-          hostConfig.settings.disconnectedConnectDevices,
-          {
-            key: peerKey,
-            ...(device.environmentId ? { environmentId: device.environmentId } : {}),
-          },
-        );
-        await updateHostSettings({
-          blockedConnectPeers: [...nextBlocked],
-          disconnectedConnectDevices: [...nextDisconnected],
-        });
       }
     }
 

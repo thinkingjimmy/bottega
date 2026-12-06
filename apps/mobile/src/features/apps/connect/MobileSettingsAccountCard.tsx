@@ -15,13 +15,13 @@ import { useMemo } from "react";
 import { Image, Pressable, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
-import { SymbolView } from "../../components/ui/AppSymbol";
-import { AppText as Text } from "../../components/ui/AppText";
-import { useEnvironments } from "../../state/environments";
-import { mobilePreferencesAtom } from "../../state/preferences";
-import { relayEnvironmentDiscovery } from "../../state/relay";
-import { hasCloudPublicConfig } from "../cloud/publicConfig";
-import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
+import { SymbolView } from "../../../components/ui/AppSymbol";
+import { AppText as Text } from "../../../components/ui/AppText";
+import { useEnvironments } from "../../../state/environments";
+import { mobilePreferencesAtom } from "../../../state/preferences";
+import { relayEnvironmentDiscovery } from "../../../state/relay";
+import { hasCloudPublicConfig } from "../../cloud/publicConfig";
+import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
 import { buildMobileComputerList, onlineComputerNames } from "./mobileConnect.logic";
 
 const SKY_LIGHT = require("../../../assets/android-launch/sky-light.png");

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Local host state, outgoing environments, relay-discovered computers, incoming access devices, and remembered disconnects.
- * [OUTPUT]: Unified Connect stage, deduplicated device list, map coordinates, and role/direction helpers.
+ * [OUTPUT]: Unified Connect stage, deduplicated device list, map coordinates, sign-out host settings patch, and role/direction helpers.
  * [POS]: Pure presentation model for the redesigned desktop and web Connect page.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -17,9 +17,12 @@ import {
 } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import {
+  addRememberedId,
   type ConnectDeviceRole,
   type ConnectDeviceStatus,
   type ConnectDirection,
+  removeDisconnectedDevice,
+  removeRememberedId,
   resolveConnectDirection,
 } from "@t3tools/shared/bottega/connect";
 import { type IncomingDevice, sharingClientMetadata } from "~/bottega/access/accessState";
@@ -549,4 +552,38 @@ export function computeConnectMapLayout(peers: ReadonlyArray<ConnectDeviceItem>)
   placeSide(rightPeers, "right");
 
   return { height, centerY, positions };
+}
+
+/**
+ * Computes host settings updates when removing / signing out a device from the account.
+ * Keeps the device's DPoP proof key blocked on this host so a still-signed-in client or
+ * phone cannot immediately mint a fresh Connect session, while clearing computer
+ * environment-ID blocks and removing any lingering disconnected card.
+ */
+export function resolveSignOutHostSettingsPatch(
+  current: {
+    readonly blockedConnectPeers: ReadonlyArray<string>;
+    readonly disconnectedConnectDevices: ReadonlyArray<DisconnectedConnectDevice>;
+  },
+  device: Pick<ConnectDeviceItem, "id" | "environmentId" | "proofKeyThumbprint">,
+): {
+  readonly blockedConnectPeers: Array<string>;
+  readonly disconnectedConnectDevices: Array<DisconnectedConnectDevice>;
+} {
+  let nextBlocked = current.blockedConnectPeers;
+  if (device.environmentId !== null) {
+    nextBlocked = removeRememberedId(nextBlocked, device.environmentId);
+  }
+  if (device.proofKeyThumbprint !== null) {
+    nextBlocked = addRememberedId(nextBlocked, device.proofKeyThumbprint);
+  }
+  const peerKey = device.proofKeyThumbprint ?? device.environmentId ?? device.id;
+  const nextDisconnected = removeDisconnectedDevice(current.disconnectedConnectDevices, {
+    key: peerKey,
+    ...(device.environmentId ? { environmentId: device.environmentId } : {}),
+  });
+  return {
+    blockedConnectPeers: [...nextBlocked],
+    disconnectedConnectDevices: [...nextDisconnected],
+  };
 }

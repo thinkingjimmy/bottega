@@ -12,6 +12,7 @@ import {
   addRememberedId,
   availableDirectionsForRole,
   findForbiddenConnectTerms,
+  isConnectPeerBlocked,
   isDirectionDisabled,
   removeDisconnectedDevice,
   removeRememberedId,
@@ -155,6 +156,21 @@ describe("display and view rules", () => {
     });
     expect(list).toHaveLength(1);
     expect(removeDisconnectedDevice(list, { key: "jkt-1" })).toEqual([]);
+  });
+
+  it("matches blocked incoming Connect peers by either proof key thumbprint or environment ID", () => {
+    expect(isConnectPeerBlocked([], { proofKeyThumbprint: "jkt-1", environmentId: "env-1" })).toBe(
+      false,
+    );
+    expect(
+      isConnectPeerBlocked(["jkt-1"], { proofKeyThumbprint: "jkt-1", environmentId: "env-2" }),
+    ).toBe(true);
+    expect(
+      isConnectPeerBlocked(["env-2"], { proofKeyThumbprint: "jkt-1", environmentId: "env-2" }),
+    ).toBe(true);
+    expect(
+      isConnectPeerBlocked(["env-other"], { proofKeyThumbprint: "jkt-1", environmentId: "env-2" }),
+    ).toBe(false);
   });
 
   it("flags PRD §8.6 forbidden terms outside parentheses", () => {

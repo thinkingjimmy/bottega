@@ -36,6 +36,8 @@ import {
   RELAY_MINT_RESPONSE_TYP,
   verifyRelayJwt,
 } from "@t3tools/shared/relayJwt";
+// bottega: Share blocked peer matching with token exchange.
+import { isConnectPeerBlocked } from "@t3tools/shared/bottega/connect";
 import { isSecureRelayUrl, normalizeSecureRelayUrl } from "@t3tools/shared/relayUrl";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
@@ -1647,7 +1649,11 @@ const make = Effect.gen(function* () {
         Effect.catch(internalError("issue-credential")),
       );
       // bottega: Remembered incoming disconnects stay blocked until the user reconnects them.
-      if (settings.blockedConnectPeers.includes(proof.clientProofKeyThumbprint)) {
+      if (
+        isConnectPeerBlocked(settings.blockedConnectPeers, {
+          proofKeyThumbprint: proof.clientProofKeyThumbprint,
+        })
+      ) {
         return yield* new CloudLinkProofRejectedError({ request: "mint" });
       }
       const issued = yield* environmentAuth.issueConnectCredential({

@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Discovered account computers, device roles, remembered disconnects, and host settings.
- * [OUTPUT]: Pure rules for Connect auto-connection, pair directions, device labels, view defaults, and copy checks.
- * [POS]: Shared Connect domain logic used by web, desktop, and mobile clients.
+ * [OUTPUT]: Pure rules for Connect auto-connection, pair directions, blocked-peer matching, device labels, view defaults, and copy checks.
+ * [POS]: Shared Connect domain logic used by server, web, desktop, and mobile.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -151,6 +151,24 @@ export function removeDisconnectedDevice(
     (entry) =>
       (match.key === undefined || entry.key !== match.key) &&
       (match.environmentId === undefined || entry.environmentId !== match.environmentId),
+  );
+}
+
+/**
+ * Checks whether an incoming Connect peer is blocked by either its DPoP proof-key
+ * thumbprint or its reported computer environment ID.
+ */
+export function isConnectPeerBlocked(
+  blockedConnectPeers: ReadonlyArray<string>,
+  peer: {
+    readonly proofKeyThumbprint?: string | null | undefined;
+    readonly environmentId?: string | null | undefined;
+  },
+): boolean {
+  if (blockedConnectPeers.length === 0) return false;
+  return (
+    (peer.proofKeyThumbprint != null && blockedConnectPeers.includes(peer.proofKeyThumbprint)) ||
+    (peer.environmentId != null && blockedConnectPeers.includes(peer.environmentId))
   );
 }
 

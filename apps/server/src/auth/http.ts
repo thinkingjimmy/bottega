@@ -36,6 +36,8 @@ import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 
 import * as EnvironmentAuth from "./EnvironmentAuth.ts";
 import * as SessionStore from "./SessionStore.ts";
+// bottega: Read blockedConnectPeers on token exchange to enforce environment-ID disconnects.
+import * as ServerSettings from "../serverSettings.ts";
 import { deriveAuthClientMetadata } from "./utils.ts";
 import { checkRequestDpopProof } from "./dpop.ts";
 import { requestUrl } from "../requestUrl.ts";
@@ -282,6 +284,8 @@ export const layer = HttpApiBuilder.group(
   Effect.fnUntraced(function* (handlers) {
     const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
     const sessions = yield* SessionStore.SessionStore;
+    // bottega: Read server settings to enforce blockedConnectPeers on Connect token exchanges.
+    const serverSettings = yield* ServerSettings.ServerSettingsService;
 
     return handlers
       .handle(
@@ -416,6 +420,12 @@ export const layer = HttpApiBuilder.group(
                 proof.consume,
               );
             }
+            // bottega: Pass remembered Connect peer blocks so environment-ID disconnects are enforced at exchange time.
+            const settings = yield* serverSettings.getSettings.pipe(
+              Effect.catch((error) =>
+                failEnvironmentInternal("access_token_issuance_failed", error),
+              ),
+            );
             return yield* serverAuth.exchangeBootstrapCredentialForAccessToken(
               args.payload.subject_token,
               requestedScopes,
@@ -433,7 +443,10 @@ export const layer = HttpApiBuilder.group(
                     : {}),
                 },
               }),
-              proof ? { proofKeyThumbprint: proof.thumbprint } : undefined,
+              {
+                ...(proof ? { proofKeyThumbprint: proof.thumbprint } : {}),
+                blockedConnectPeers: settings.blockedConnectPeers,
+              },
             );
           },
           Effect.catchIf(EnvironmentAuth.isServerAuthCredentialError, (error) =>

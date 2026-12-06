@@ -19,11 +19,11 @@ import * as Option from "effect/Option";
 import { AsyncResult } from "effect/reactivity";
 import { useEffect, useRef } from "react";
 
-import { environmentCatalog } from "../../connection/catalog";
-import { appAtomRegistry } from "../../state/atom-registry";
-import { mobilePreferencesAtom } from "../../state/preferences";
-import { relayEnvironmentDiscovery } from "../../state/relay";
-import { hasCloudPublicConfig } from "../cloud/publicConfig";
+import { environmentCatalog } from "../../../connection/catalog";
+import { appAtomRegistry } from "../../../state/atom-registry";
+import { mobilePreferencesAtom } from "../../../state/preferences";
+import { relayEnvironmentDiscovery } from "../../../state/relay";
+import { hasCloudPublicConfig } from "../../cloud/publicConfig";
 
 export function MobileConnectAutoCoordinator() {
   if (!hasCloudPublicConfig() || !isHidden("environments-page")) return null;

@@ -28,27 +28,27 @@ import { useGT } from "gt-react-native";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, Switch, View } from "react-native";
 
-import { SymbolView } from "../../components/ui/AppSymbol";
-import { AppText as Text } from "../../components/ui/AppText";
-import * as Dialog from "../../components/ui/Dialog";
-import { connectionAtomRuntime } from "../../connection/runtime";
-import { runtime } from "../../lib/runtime";
-import { appAtomRegistry } from "../../state/atom-registry";
-import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
-import { serverEnvironment } from "../../state/server";
-import { readEnvironmentScope } from "../../state/session";
-import { useSavedRemoteConnections } from "../../state/use-remote-environment-registry";
+import { SymbolView } from "../../../components/ui/AppSymbol";
+import { AppText as Text } from "../../../components/ui/AppText";
+import * as Dialog from "../../../components/ui/Dialog";
+import { connectionAtomRuntime } from "../../../connection/runtime";
+import { runtime } from "../../../lib/runtime";
+import { appAtomRegistry } from "../../../state/atom-registry";
+import { mobilePreferencesAtom, saveMobilePreferences } from "../../../state/preferences";
+import { serverEnvironment } from "../../../state/server";
+import { readEnvironmentScope } from "../../../state/session";
+import { useSavedRemoteConnections } from "../../../state/use-remote-environment-registry";
 import {
   CloudEnvironmentLinkError,
   linkEnvironmentToCloudWithPreference,
   updateLinkedEnvironmentLiveActivityPreference,
-} from "../cloud/linkEnvironment";
-import { refreshManagedRelayEnvironments } from "../cloud/managedRelayState";
-import { resolveRelayClerkTokenOptions } from "../cloud/publicConfig";
-import { setLiveActivityUpdatesEnabled } from "../agent-awareness/liveActivityPreferences";
-import { requestAgentNotificationPermission } from "../agent-awareness/notificationPermissions";
-import { refreshAgentAwarenessRegistration } from "../agent-awareness/remoteRegistration";
-import { PullRequestRoutingSettings } from "./PullRequestRoutingSettings";
+} from "../../cloud/linkEnvironment";
+import { refreshManagedRelayEnvironments } from "../../cloud/managedRelayState";
+import { resolveRelayClerkTokenOptions } from "../../cloud/publicConfig";
+import { setLiveActivityUpdatesEnabled } from "../../agent-awareness/liveActivityPreferences";
+import { requestAgentNotificationPermission } from "../../agent-awareness/notificationPermissions";
+import { refreshAgentAwarenessRegistration } from "../../agent-awareness/remoteRegistration";
+import { PullRequestRoutingSettings } from "../../connection/PullRequestRoutingSettings";
 
 const updateLiveActivityPreference = createEnvironmentCommand(connectionAtomRuntime, {
   label: "mobileConnect:updateLiveActivityPreference",

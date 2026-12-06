@@ -17,7 +17,7 @@ const { childrenOnly, hasCloudPublicConfig, navigate, useAuth, useUser } = vi.ho
   useAuth: vi.fn(),
   useUser: vi.fn(),
 }));
-vi.mock("../connection/MobileSettingsAccountCard", () => ({
+vi.mock("../apps/connect/MobileSettingsAccountCard", () => ({
   MobileSettingsAccountCard: () => {
     const configured = hasCloudPublicConfig();
     if (configured) {

@@ -11,11 +11,11 @@ import { useState } from "react";
 import { Modal, Pressable, Switch, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSymbol";
-import { SymbolView } from "../../components/ui/AppSymbol";
-import { AppText as Text, AppTextInput } from "../../components/ui/AppText";
-import * as Dialog from "../../components/ui/Dialog";
-import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
+import { EnvironmentMachineSymbol } from "../../../components/EnvironmentMachineSymbol";
+import { SymbolView } from "../../../components/ui/AppSymbol";
+import { AppText as Text, AppTextInput } from "../../../components/ui/AppText";
+import * as Dialog from "../../../components/ui/Dialog";
+import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
 import type { MobileConnectComputer } from "./mobileConnect.logic";
 
 const PICKABLE_ICONS = [

@@ -15,7 +15,7 @@ import { findForbiddenConnectTerms } from "@t3tools/shared/bottega/connect";
 import * as Option from "effect/Option";
 import { describe, expect, it } from "vite-plus/test";
 
-import type { EnvironmentPresentation } from "../../state/environments";
+import type { EnvironmentPresentation } from "../../../state/environments";
 import { buildMobileComputerList, onlineComputerNames } from "./mobileConnect.logic";
 
 function makeEnvironment(input: {

@@ -9,7 +9,7 @@ import { useRef, useState } from "react";
 import { RefreshControl } from "../../components/ui/RefreshControl";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { MobileConnectRouteScreen } from "../connection/MobileConnectRouteScreen";
+import { MobileConnectRouteScreen } from "../apps/connect/MobileConnectRouteScreen";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { CloudEnvironmentRows } from "../connection/CloudEnvironmentRows";
 import { LocalEnvironmentList } from "../connection/LocalEnvironmentList";

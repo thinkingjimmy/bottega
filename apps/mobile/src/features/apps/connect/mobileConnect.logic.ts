@@ -14,7 +14,7 @@ import {
 } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 
-import type { EnvironmentPresentation } from "../../state/environments";
+import type { EnvironmentPresentation } from "../../../state/environments";
 
 export type MobileComputerStatus = "online" | "offline" | "disconnected";
 

@@ -24,24 +24,27 @@ import { Platform, Pressable, View, type LayoutChangeEvent } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path, Polygon } from "react-native-svg";
 
-import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSymbol";
-import { SymbolView } from "../../components/ui/AppSymbol";
-import { AppText as Text } from "../../components/ui/AppText";
-import * as Dialog from "../../components/ui/Dialog";
-import { RefreshControl } from "../../components/ui/RefreshControl";
-import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
-import { environmentCatalog } from "../../connection/catalog";
-import { useEnvironments } from "../../state/environments";
-import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
-import { relayEnvironmentDiscovery } from "../../state/relay";
-import { serverEnvironment } from "../../state/server";
-import { useAtomCommand } from "../../state/use-atom-command";
-import { deregisterManagedRelayEnvironmentCommand } from "../cloud/managedRelayState";
-import { hasCloudPublicConfig } from "../cloud/publicConfig";
-import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
-import { SettingsScreen } from "../settings/components/SettingsScreen";
-import { supportsEnvironmentUpdate } from "../settings/environment-maintenance";
-import { environmentReleaseCheckAtom, releaseCheckValue } from "../settings/environmentUpdateCheck";
+import { EnvironmentMachineSymbol } from "../../../components/EnvironmentMachineSymbol";
+import { SymbolView } from "../../../components/ui/AppSymbol";
+import { AppText as Text } from "../../../components/ui/AppText";
+import * as Dialog from "../../../components/ui/Dialog";
+import { RefreshControl } from "../../../components/ui/RefreshControl";
+import { ScreenScrollView as ScrollView } from "../../../components/ui/ScreenScrollView";
+import { environmentCatalog } from "../../../connection/catalog";
+import { useEnvironments } from "../../../state/environments";
+import { mobilePreferencesAtom, saveMobilePreferences } from "../../../state/preferences";
+import { relayEnvironmentDiscovery } from "../../../state/relay";
+import { serverEnvironment } from "../../../state/server";
+import { useAtomCommand } from "../../../state/use-atom-command";
+import { deregisterManagedRelayEnvironmentCommand } from "../../cloud/managedRelayState";
+import { hasCloudPublicConfig } from "../../cloud/publicConfig";
+import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
+import { SettingsScreen } from "../../settings/components/SettingsScreen";
+import { supportsEnvironmentUpdate } from "../../settings/environment-maintenance";
+import {
+  environmentReleaseCheckAtom,
+  releaseCheckValue,
+} from "../../settings/environmentUpdateCheck";
 import { MobileConnectComputerSheet } from "./MobileConnectComputerSheet";
 import { MobileConnectMoreSettings } from "./MobileConnectMoreSettings";
 import { buildMobileComputerList, type MobileConnectComputer } from "./mobileConnect.logic";

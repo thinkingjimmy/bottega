@@ -87,7 +87,7 @@ import { installUiRuntimeMemoryWarningGc } from "./lib/useUiRuntimeMemoryWarning
 import { SubscriptionUsageCoordinator } from "./widgets/SubscriptionUsageCoordinator";
 import { ConnectDeviceApprovalCoordinator } from "./features/connection/ConnectDeviceApprovalCoordinator";
 // bottega: Automatically connect all computers linked to the signed-in Bottega account.
-import { MobileConnectAutoCoordinator } from "./features/connection/MobileConnectAutoCoordinator";
+import { MobileConnectAutoCoordinator } from "./features/apps/connect/MobileConnectAutoCoordinator";
 import { installSubscriptionUsageRefresh } from "./widgets/useSubscriptionUsage";
 import { GlobalVoiceInputControl } from "./features/voice-input/GlobalVoiceInputControl";
 // bottega: LaunchSplash owns the system splash and the Android handoff.

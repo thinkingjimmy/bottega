@@ -43,7 +43,7 @@ import {
   type SettingsListRow,
 } from "../apps/workspace/useConnectionSettingsRows";
 // bottega: Top Account Hero Card replaces the old 3-row Connections section.
-import { MobileSettingsAccountCard } from "../connection/MobileSettingsAccountCard";
+import { MobileSettingsAccountCard } from "../apps/connect/MobileSettingsAccountCard";
 import { SettingsRow } from "./components/SettingsRow";
 import { SettingsSection, SettingsSidebarContext } from "./components/SettingsSection";
 import { SettingsScreen } from "./components/SettingsScreen";

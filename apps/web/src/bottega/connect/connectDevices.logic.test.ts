@@ -15,6 +15,7 @@ import {
   buildConnectDeviceList,
   computeConnectMapLayout,
   resolveConnectStage,
+  resolveSignOutHostSettingsPatch,
 } from "./connectDevices.logic";
 
 const envId = (id: string) => EnvironmentId.make(id);
@@ -239,5 +240,74 @@ describe("computeConnectMapLayout", () => {
     const layout = computeConnectMapLayout(result.peers);
     expect(layout.positions.get("jkt-iphone")?.side).toBe("left");
     expect(layout.positions.get(envId("mini"))?.side).toBe("right");
+  });
+});
+
+describe("resolveSignOutHostSettingsPatch", () => {
+  it("retains the proof-key block for a signed-out phone while removing its disconnected card", () => {
+    const connectedPhonePatch = resolveSignOutHostSettingsPatch(
+      {
+        blockedConnectPeers: ["jkt-other"],
+        disconnectedConnectDevices: [],
+      },
+      {
+        id: "jkt-iphone",
+        environmentId: null,
+        proofKeyThumbprint: "jkt-iphone",
+      },
+    );
+    expect(connectedPhonePatch).toEqual({
+      blockedConnectPeers: ["jkt-other", "jkt-iphone"],
+      disconnectedConnectDevices: [],
+    });
+
+    const disconnectedPhonePatch = resolveSignOutHostSettingsPatch(
+      {
+        blockedConnectPeers: ["jkt-old-phone"],
+        disconnectedConnectDevices: [
+          {
+            key: "jkt-old-phone",
+            label: "Old iPhone",
+            deviceType: "mobile",
+            os: "iOS",
+          },
+        ],
+      },
+      {
+        id: "jkt-old-phone",
+        environmentId: null,
+        proofKeyThumbprint: "jkt-old-phone",
+      },
+    );
+    expect(disconnectedPhonePatch).toEqual({
+      blockedConnectPeers: ["jkt-old-phone"],
+      disconnectedConnectDevices: [],
+    });
+  });
+
+  it("blocks a signed-out computer's old proof key while clearing its environmentId block", () => {
+    const miniId = envId("mini");
+    const patch = resolveSignOutHostSettingsPatch(
+      {
+        blockedConnectPeers: [miniId],
+        disconnectedConnectDevices: [
+          {
+            key: "jkt-mini",
+            label: "Mac mini",
+            deviceType: "desktop",
+            environmentId: miniId,
+          },
+        ],
+      },
+      {
+        id: miniId,
+        environmentId: miniId,
+        proofKeyThumbprint: "jkt-mini",
+      },
+    );
+    expect(patch).toEqual({
+      blockedConnectPeers: ["jkt-mini"],
+      disconnectedConnectDevices: [],
+    });
   });
 });

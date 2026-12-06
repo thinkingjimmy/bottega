@@ -67,16 +67,18 @@ export const createProof = Effect.fn("DpopProof.createProof")(function* (input: 
 });
 
 /** A relay DPoP signer that loads its key once and keeps it; a failed load is retried. */
-export const layerSigner = <E, R>(options: {
+export const layerSigner = <E, R, E2 = never, R2 = never>(options: {
   readonly keyStore: ManagedRelayDpopKeyLoadError["keyStore"];
   readonly loadOrCreateKey: Effect.Effect<DpopProofKey, E, R>;
+  // bottega: Optional persisted-key deletion run when rotating the DPoP key on account sign-out.
+  readonly resetKey?: Effect.Effect<void, E2, R2>;
 }) =>
   Layer.effect(
     ManagedRelayDpopSigner,
     Effect.gen(function* () {
       const random = yield* SecureRandom.SecureRandom;
       const digest = yield* Digest.Digest;
-      const context = yield* Effect.context<R>();
+      const context = yield* Effect.context<R | R2>();
       const keyCache = yield* Cache.makeWith(
         () =>
           options.loadOrCreateKey.pipe(
@@ -109,6 +111,13 @@ export const layerSigner = <E, R>(options: {
             Effect.provideService(Digest.Digest, digest),
             Effect.mapError(creationError),
           );
+        }),
+        // bottega: Clear the persisted and cached DPoP key on account sign-out.
+        resetKey: Effect.gen(function* () {
+          if (options.resetKey) {
+            yield* options.resetKey.pipe(Effect.provideContext(context), Effect.ignore);
+          }
+          yield* Cache.invalidate(keyCache, undefined);
         }),
       });
     }),
