@@ -24,8 +24,8 @@ import { hasCloudPublicConfig } from "../../cloud/publicConfig";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
 import { buildMobileComputerList, onlineComputerNames } from "./mobileConnect.logic";
 
-const SKY_LIGHT = require("../../../assets/android-launch/sky-light.png");
-const SKY_DARK = require("../../../assets/android-launch/sky-dark.png");
+const SKY_LIGHT = require("../../../../assets/android-launch/sky-light.png");
+const SKY_DARK = require("../../../../assets/android-launch/sky-dark.png");
 
 export function MobileSettingsAccountCard() {
   if (!hasCloudPublicConfig()) {
