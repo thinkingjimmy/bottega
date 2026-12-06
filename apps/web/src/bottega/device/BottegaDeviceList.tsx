@@ -259,7 +259,13 @@ export function BottegaDeviceList(props: BottegaDeviceListProps) {
             </Button>
           ) : null}
           {props.loaded && !props.hostBusy ? (
-            <Button variant="outline" size="compact" disabled={refreshing} onClick={handleRefresh}>
+            <Button
+              variant="outline"
+              size="compact"
+              aria-label={gt`Refresh devices`}
+              disabled={refreshing}
+              onClick={handleRefresh}
+            >
               <RefreshCwIcon className={cn("size-3", refreshing && "animate-spin")} aria-hidden />
               {gt`Refresh`}
             </Button>

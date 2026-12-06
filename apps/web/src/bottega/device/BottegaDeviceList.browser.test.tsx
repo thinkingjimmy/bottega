@@ -156,6 +156,7 @@ describe("BottegaDeviceList", () => {
   it("switches platform tabs immediately and aligns trailing menu availability by capability", async () => {
     setup();
     const state = makeState();
+    const onRefresh = vi.fn(async () => undefined);
     await using screen = await render(
       <BottegaDeviceList
         environmentId={environmentId}
@@ -171,12 +172,16 @@ describe("BottegaDeviceList", () => {
         stopError={undefined}
         onSelectDevice={vi.fn(async () => undefined)}
         onStopDevices={vi.fn(async () => undefined)}
-        onRefresh={vi.fn(async () => undefined)}
+        onRefresh={onRefresh}
         onRetryHost={vi.fn(async () => undefined)}
         onDismissOperationError={vi.fn()}
         onDismissStopError={vi.fn()}
       />,
     );
+
+    await expect.element(screen.getByRole("button", { name: "Refresh devices" })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Refresh devices" }));
+    expect(onRefresh).toHaveBeenCalledTimes(1);
 
     await expect.element(screen.getByRole("tab", { name: /All\s*3/ })).toBeVisible();
     await expect.element(screen.getByRole("tab", { name: /iOS\s*2/ })).toBeVisible();
