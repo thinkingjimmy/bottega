@@ -361,6 +361,7 @@
   "080216bcb7953282": "Navegador de pré-visualização",
   "0803f6189c7dec81": "Abas",
   "08155183d8929aa3": "Voltar",
+  "08387e59694640ef": "Check your environment connections in Settings.",
   "083d5ea0ddfdc86c": "Não foi possível ler este arquivo.",
   "08423c29da470aa7": "Enviar mensagem",
   "08450a53b35a1bec": ["Atualizando ", ["count"], " ambientes…"],
@@ -700,6 +701,7 @@
   "0fd8b9a4441ca901": "retomada automática",
   "0ff2465b58b32b0c": "Não instalado",
   "10120b5d944f12a4": ["Não foi possível codificar o catálogo de conexões local: ", ["cause"]],
+  "10153adc7d087133": "Disk I/O stalled",
   "1019f7f4e0084b01": "Descartar alterações?",
   "10521545b6e92148": "O projeto selecionado não está disponível. Reconecte e tente novamente.",
   "106be1e8dc6f2be8": "Direcionar",
@@ -1065,6 +1067,7 @@
       }
     ]
   ],
+  "1869034176d31278": "Remove unused worktrees before disk fills up.",
   "186ef432c5937f1f": "Salvar ou compartilhar vídeo",
   "1879b8ed43369156": "Limite de uso atingido.",
   "188778c40233720d": "tema",
@@ -1270,6 +1273,7 @@
   ],
   "1bad334541b79533": ["Remover a solicitação de revisão de ", ["login"]],
   "1baf224aab602ee7": "Fechar imagem",
+  "1bb7a8064185c372": "View",
   "1bc077d73c9484de": "acesso ao navegador",
   "1bc76534865951ed": "Abra-o no visualizador de arquivos, salve-o ou adicione-o ao chat.",
   "1bc98082547bea7b": "Esta thread está trabalhando. Interrompa-a primeiro e tente novamente.",
@@ -1714,6 +1718,7 @@
   ],
   "229961ee1c32a532": "Permissões limitadas",
   "22aa380db6f12f31": "Salvar com segurança",
+  "22d0f792a8674046": "Pause alerts",
   "22e86c320ddd2541": "Todas as verificações",
   "22f467e9b33118ac": "Ler logs de CI",
   "230a7de3117292db": "Ou use o relay gerenciado",
@@ -1760,6 +1765,7 @@
   "23690dc2752c51ab": "Concluído",
   "236a3358c0e50ed0": "Geral",
   "2376abb5040f2fe6": ["Pull mais recente feito em ", ["branch"]],
+  "2396e3cfbbb0a5e3": "Low memory",
   "23dc270deff392c9": "Abrir o painel direito",
   "23f502eecfad76da": "Fechar filtro de autores",
   "24072b0c95f5549b": [
@@ -1839,6 +1845,7 @@
     ]
   ],
   "2533fb04e87ded96": "Pesquisando...",
+  "253f6edecaeb7bb9": ["Could not connect to ", ["environment"]],
   "255cee0e782b345c": "Nova thread em…",
   "256409632e6de6bb": "Nenhum dado em cache",
   "2578105ff78ad9ec": "Os dados em cache continuam disponíveis. A pré-visualização vai carregar quando a conexão voltar.",
@@ -3642,6 +3649,7 @@
       }
     ]
   ],
+  "48aecff8b2f738f2": "Low memory is slowing agents down.",
   "48af782b161a950c": [
     [
       "count",
@@ -3655,7 +3663,6 @@
   "48b6684ebd5e0190": "Disponível quando o worktree da thread estiver configurado.",
   "48e19f09d546191b": ["Não foi possível acessar o ", ["product"]],
   "48f6766374016e4a": [["model"], " · Toque para trocar o modelo ou a chave"],
-  "48fd5559566d388a": "Dispensar aviso",
   "490557ab1227b83b": "Usar um crédito de redefinição?",
   "49220c6d90bbe648": ["Criar repositório privado no ", ["provider"]],
   "4933250bfa58a326": "Atualize a pilha antes de mesclar.",
@@ -4015,7 +4022,6 @@
   "51aa0219340d940c": "Nenhum provedor nos ambientes selecionados informa limites de assinatura.",
   "51b91978b22fe2c8": "Pesquisando arquivos…",
   "51bac5d7ec223674": "Todos os ambientes",
-  "51bc0e376d49308f": "1 hora",
   "51be347f869ce7c8": "Tente outra pesquisa ou outro ambiente.",
   "51c2aeef95b2f639": "Criar threads do Bottega",
   "51dba0dc3fafe4af": "Organizar uma thread",
@@ -4197,6 +4203,7 @@
   "54a91ff60df73f67": "Executa em",
   "54aa046892677e0e": "Tentar novamente",
   "54b1dcb4f1e09e57": "Carregando PDF...",
+  "54b52af1616e9ea8": "Waiting on disk I/O, so agents run slowly.",
   "54c7a415088f5c81": "Título da conversa",
   "54c8274338c255ec": "Alterar o controle de versão",
   "54dc64ded641cab5": "Use versões compatíveis do app e do servidor para conectar.",
@@ -4442,6 +4449,7 @@
     ["error"]
   ],
   "5bf0e73a149fca8c": "Tratar feedback",
+  "5bf286d29ee913a8": "CPU overloaded",
   "5bf4e4a7d3901fc7": ["Atualizando ", ["count"], " provedores…"],
   "5bff70a6466d1937": [
     "Cole uma URL completa; o host deste projeto não tem uma URL de ",
@@ -4538,6 +4546,7 @@
   "5ddfcfbf50681002": "Branch e worktree",
   "5de16c52eebfced6": "push",
   "5de8bd442d1af980": "Trabalho",
+  "5de9f262f4cd3ffc": "Showing cached threads until you reconnect.",
   "5debd2174f396089": "Os checkouts de projeto selecionados usam valores diferentes",
   "5e04eca857412078": "O dispositivo não conseguiu salvar seus filtros. Tente novamente.",
   "5e09174604d3bc96": "O modelo solicitado não está disponível, então o seu padrão é usado.",
@@ -4948,6 +4957,7 @@
   "6744cde782dac8f4": "Adiciona seu prefixo ao nome de branch gerado.",
   "6753deea17e91bf5": "Uso compartilhado do ChatGPT",
   "675a7f43fe2f3eea": "Renomear",
+  "676ccd5d97f3bdfc": "Low disk space",
   "677288365525b27e": "Os agentes daqui poderão iniciar threads, enviar mensagens e aguardá-las lá. Ela aparece em Compartilhamento e acesso → Dispositivos conectados daquela máquina, onde pode ser removida.",
   "67addbaea3b64653": ["Remover o checkout \"", ["label"], "\"?"],
   "67b629d0f2dcabdb": "Quando eu pedir",
@@ -5931,6 +5941,7 @@
   "78debc9b193a2bc2": "Login ou ID do revisor",
   "78f24f0bffc911e5": [["organization"], " limita as threads a Supervisionado."],
   "78f92f77b25e0470": "Não foi possível carregar o PDF",
+  "791f368d647da4a6": [["free"], " left"],
   "792329c0058b4948": "Enviado pelo Bottega",
   "7923ca876208ea61": "Aviso",
   "792ceb7d959184e5": "Renomear",
@@ -8575,6 +8586,7 @@
       }
     ]
   ],
+  "a53b6757382ae29b": [["free"], " left; remove unused worktrees."],
   "a5427907307f04ce": "Conecte-se ao computador do app e tente novamente.",
   "a56ad1edaf7b6799": "Ele não tem arquivos.",
   "a589406d363b1dd7": "Tentar carregar mais pull requests novamente",
@@ -9049,6 +9061,7 @@
     ]
   ],
   "b02b6e9e7a51aa97": "Quarta-feira",
+  "b04636a77e7686a9": "Recommended",
   "b0476c8482e006fa": [
     [
       "count",
@@ -9617,6 +9630,7 @@
     "."
   ],
   "bbf9a49fb1803539": "Execução",
+  "bc060c0e14801e04": "Remind tomorrow",
   "bc17c6e4a11ac701": ["Próxima · ", ["position"], " de ", ["total"]],
   "bc1e9f13486ec3a5": [["host"], " está aguardando alguém aprovar este dispositivo"],
   "bc21d23c12125114": [
@@ -10106,6 +10120,7 @@
       }
     ]
   ],
+  "c4c395252cda0e54": "Device load alert",
   "c4cfc99a4b70fd7b": ["O túnel funciona, mas o Bottega em ", ["host"], " não respondeu"],
   "c4e6610982dd7794": "Ocultar arquivos vistos",
   "c4e936e6f0030294": "A janela mais restrita está quase vazia até ser redefinida.",
@@ -10814,6 +10829,7 @@
   "d289eb0bd431a35a": "Reconecte para carregar os pull requests que não estão salvos neste dispositivo.",
   "d2979ed0d123c217": "Tratar perguntas pendentes",
   "d29aa6295b2ed960": "entrar",
+  "d2a017702a642786": "Remind in 1 hour",
   "d2a1bf41151c3ed6": "Cole o código",
   "d2aba1476290f043": "Código de verificação",
   "d2adc348f98c2ee6": "Definir o tema",
@@ -11160,6 +11176,7 @@
     }
   ],
   "d8d33036a2394ac1": "Os pull requests dos projetos dos ambientes selecionados aparecem aqui.",
+  "d8daf5bb27f5b849": "Waiting on free CPU, so agents run slowly.",
   "d8e3daf46a53bee5": ["Sem conflitos com ", ["branch"]],
   "d90f7321ee3d5756": "Conectar um computador",
   "d9154846aa52a7cf": [
@@ -12423,7 +12440,6 @@
   "f00677a25c67c859": "Cancelada",
   "f014b8c4f111a8d0": "Não foi possível alterar os rótulos",
   "f03e8cc5b9869a42": "Concluir ditado",
-  "f046283284b14165": "Abre as configurações do ambiente",
   "f060dfc4581205ca": "Imagens",
   "f0614adacd73e281": [
     "O tempo limite de ",

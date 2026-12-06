@@ -46,6 +46,7 @@ Two goals decide between options. Easy to use, also for people who do not write 
 
 - A conventional commit title in plain language: `fix(web): new threads no longer spike CPU`. The body gives the problem, then the fix. A title, a body and a commit message name no agent, model, or tool.
 - A UI change needs before/after images, and motion needs a short video. Upload them to GitHub; never commit them. One request is one pull request, and it is not a draft unless asked.
+- Before you open a pull request that changes behavior, or push to one, run the `bottega-pr-review` skill. A change of only documents or translations does not need it.
 - Check a review bot's finding against the source. Fix a real one, and dismiss a false one with a written reason.
 
 ## Documents

@@ -146,11 +146,14 @@ function ProjectOverviewContent(props: {
   const gt = useGT();
   const { isRemoving, setIsRemoving, startRemoval, finishRemoval } = props;
   const representative = props.members[0]!;
-  const displayName = deriveProjectGroupLabel({
-    groupKey: props.group.key,
-    representative,
-    members: props.members,
-  });
+  // bottega: Keep the collision-disambiguated group label when showing the full project group.
+  const displayName = !props.hasOtherMembers
+    ? props.group.label
+    : deriveProjectGroupLabel({
+        groupKey: props.group.key,
+        representative,
+        members: props.members,
+      });
   const [draftName, setDraftName] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const threads = useThreadShells();

@@ -1,12 +1,17 @@
 import { scopedProjectKey, scopeProjectRef } from "../environment/scoped.ts";
 import {
-  repositoryGroupingDisplayNameOf,
   repositoryGroupingKeyOf,
   type EnvironmentId,
   type ScopedProjectRef,
   type SidebarProjectGroupingMode,
 } from "@t3tools/contracts";
 import type { ClientSettings } from "@t3tools/contracts/settings";
+
+// bottega: Prefer short project names and disambiguate with owner/repo only on label collision.
+import {
+  deriveBottegaProjectGroupLabel,
+  disambiguateProjectGroupLabels,
+} from "../bottega/projectGroupLabel.ts";
 
 import type { EnvironmentProject } from "./models.ts";
 import { normalizeProjectPathForComparison, preferredPathSeparator } from "./projects.ts";
@@ -27,20 +32,6 @@ export function selectProjectGroupingSettings(settings: ClientSettings): Project
     sidebarProjectGroupingMode: settings.sidebarProjectGroupingMode,
     sidebarProjectGroupingOverrides: settings.sidebarProjectGroupingOverrides,
   };
-}
-
-function uniqueNonEmptyValues(values: ReadonlyArray<string | null | undefined>): string[] {
-  const seen = new Set<string>();
-  const unique: string[] = [];
-  for (const value of values) {
-    const trimmed = value?.trim();
-    if (!trimmed || seen.has(trimmed)) {
-      continue;
-    }
-    seen.add(trimmed);
-    unique.push(trimmed);
-  }
-  return unique;
 }
 
 function deriveRepositoryRelativeProjectPath(
@@ -279,6 +270,20 @@ function isSubfolderOfRepositoryGroup(
   );
 }
 
+function uniqueNonEmptyValues(values: ReadonlyArray<string | null | undefined>): string[] {
+  const seen = new Set<string>();
+  const unique: string[] = [];
+  for (const value of values) {
+    const trimmed = value?.trim();
+    if (!trimmed || seen.has(trimmed)) {
+      continue;
+    }
+    seen.add(trimmed);
+    unique.push(trimmed);
+  }
+  return unique;
+}
+
 function singleGroupRenameTitle(
   groupKey: string,
   members: ReadonlyArray<
@@ -305,50 +310,8 @@ export function deriveProjectGroupLabel(input: {
     Pick<EnvironmentProject, "title" | "hasCustomTitle" | "repositoryIdentity" | "workspaceRoot">
   >;
 }): string {
-  const renamedTitle = singleGroupRenameTitle(input.groupKey, input.members);
-  if (renamedTitle !== null) {
-    return renamedTitle;
-  }
-  const sharedTitles = uniqueNonEmptyValues(input.members.map((member) => member.title));
-  const sharedDisplayNames = uniqueNonEmptyValues(
-    input.members.map((member) =>
-      member.repositoryIdentity ? repositoryGroupingDisplayNameOf(member.repositoryIdentity) : null,
-    ),
-  );
-  const sharedRepositoryNames = uniqueNonEmptyValues(
-    input.members.map((member) => member.repositoryIdentity?.name),
-  );
-  const sharedTitle = sharedTitles[0];
-  if (
-    sharedTitles.length === 1 &&
-    sharedTitle !== undefined &&
-    (input.members.some((member) => member.hasCustomTitle === true) ||
-      (!sharedDisplayNames.includes(sharedTitle) && !sharedRepositoryNames.includes(sharedTitle)))
-  ) {
-    return sharedTitle;
-  }
-  if (sharedDisplayNames.length === 1) {
-    return sharedDisplayNames[0]!;
-  }
-
-  if (sharedRepositoryNames.length === 1) {
-    return sharedRepositoryNames[0]!;
-  }
-
-  // A whole-repository group is named for the repository, not one member's folder:
-  // clones can disagree on its casing. A subfolder group keeps its own title.
-  const representativeIdentity = input.representative.repositoryIdentity;
-  if (
-    representativeIdentity &&
-    input.groupKey === repositoryGroupingKeyOf(representativeIdentity)
-  ) {
-    return (
-      repositoryGroupingDisplayNameOf(representativeIdentity) ??
-      representativeIdentity.name ??
-      input.representative.title
-    );
-  }
-  return input.representative.title;
+  // bottega: Prefer concise short names by default; buildProjectGroups adds owner/repo only on collision.
+  return deriveBottegaProjectGroupLabel(input);
 }
 
 export interface ProjectGroupMember<TProject extends EnvironmentProject = EnvironmentProject> {
@@ -514,39 +477,42 @@ export function buildProjectGroups<TProject extends EnvironmentProject>(
   }
 
   const preferredEnvironmentId = input.preferredEnvironmentId ?? null;
-  return Array.from(groupedMembers, ([key, entries]) => {
-    const members: ProjectGroupMember<TProject>[] = entries.map(
-      ({ physicalProjectKey, winner }) => ({
-        physicalProjectKey,
-        project: winner,
-      }),
-    );
-    const projects = entries.map((entry) => entry.winner);
-    const representative =
-      (preferredEnvironmentId
-        ? selectGroupDefaultProject(
-            projects.filter((project) => project.environmentId === preferredEnvironmentId),
-          )
-        : undefined) ?? selectGroupDefaultProject(projects)!;
-    return {
-      key,
-      label:
-        input.groupScratchProjects && representative.isScratch
-          ? resolve(msg("No project"))
-          : members.length > 1
-            ? deriveProjectGroupLabel({
-                groupKey: key,
-                representative,
-                members: entries.map(memberWithResolvedIdentity),
-              })
-            : representative.title,
-      representative,
-      members,
-      memberProjectRefs: projectRefsByLogicalKey.get(key) ?? [],
-      pinned: members.some((member) => member.project.pinnedAt != null),
-      archived: !members.some(({ project }) => isPickableProjectMember(project)),
-    };
-  });
+  // bottega: Disambiguate colliding project group labels with owner/repo only when needed.
+  return disambiguateProjectGroupLabels(
+    Array.from(groupedMembers, ([key, entries]) => {
+      const members: ProjectGroupMember<TProject>[] = entries.map(
+        ({ physicalProjectKey, winner }) => ({
+          physicalProjectKey,
+          project: winner,
+        }),
+      );
+      const projects = entries.map((entry) => entry.winner);
+      const representative =
+        (preferredEnvironmentId
+          ? selectGroupDefaultProject(
+              projects.filter((project) => project.environmentId === preferredEnvironmentId),
+            )
+          : undefined) ?? selectGroupDefaultProject(projects)!;
+      return {
+        key,
+        label:
+          input.groupScratchProjects && representative.isScratch
+            ? resolve(msg("No project"))
+            : members.length > 1
+              ? deriveProjectGroupLabel({
+                  groupKey: key,
+                  representative,
+                  members: entries.map(memberWithResolvedIdentity),
+                })
+              : representative.title,
+        representative,
+        members,
+        memberProjectRefs: projectRefsByLogicalKey.get(key) ?? [],
+        pinned: members.some((member) => member.project.pinnedAt != null),
+        archived: !members.some(({ project }) => isPickableProjectMember(project)),
+      };
+    }),
+  );
 }
 
 export function sortProjectsByGroupOrder<

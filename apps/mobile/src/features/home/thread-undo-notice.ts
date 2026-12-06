@@ -3,6 +3,8 @@ import { useSyncExternalStore } from "react";
 
 type UndoNotice = {
   readonly action: "Settled" | "Snoozed" | "Unpinned";
+  // bottega: Carry the thread title so the top push undo banner shows which thread changed.
+  readonly threadTitle?: string;
   readonly claim: ReturnType<typeof ThreadUndo.begin>;
   readonly undo: () => Promise<void>;
 };
