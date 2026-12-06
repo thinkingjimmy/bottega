@@ -1326,6 +1326,13 @@ describe("MessagesTimeline messages", () => {
 
   it("opens a daily list on hover and jumps to the selected historical message", async () => {
     setup();
+    // bottega: The page must hold the 900px timeline. On a narrower page the click scrolls the
+    // page sideways, the day's button leaves the page, and its list hides before the click lands.
+    const pageSize = { width: window.innerWidth, height: window.innerHeight };
+    await using _pageSize = {
+      [Symbol.asyncDispose]: () => page.viewport(pageSize.width, pageSize.height),
+    };
+    await page.viewport(1200, 900);
     vi.setSystemTime(new Date(2026, 10, 25, 12));
     onTestFinished(() => {
       vi.useRealTimers();
