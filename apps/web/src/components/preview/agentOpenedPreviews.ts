@@ -28,6 +28,8 @@ import {
   previewMiniPlayerSourceKey,
   usePreviewMiniPlayerStore,
 } from "../../previewMiniPlayerStore";
+// bottega: Avoid opening duplicate tabs or mini-players for side-by-side companion devices.
+import { isDeviceHostedAsCompanion } from "../../bottega/device/deviceWorkspaceStore";
 import {
   previewNavStatus,
   previewStateAtom,
@@ -246,6 +248,8 @@ export function applyDeviceSnapshot(
       platform: device.platform,
       name: device.name,
     };
+    // bottega: Companion devices already stream inside an existing multi-device workspace tab.
+    if (isDeviceHostedAsCompanion(threadRef, target)) continue;
     if (options.autoShowFloatingPreview) {
       usePreviewMiniPlayerStore.getState().open(threadRef, { kind: "device", ...target });
       continue;

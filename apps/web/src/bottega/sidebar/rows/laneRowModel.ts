@@ -22,6 +22,7 @@ export interface LaneRowItemNodes {
   readonly branchWide: ReactNode;
   readonly branchCompact: ReactNode;
   readonly terminals: ReactNode;
+  readonly devices: ReactNode;
   readonly subagents: ReactNode;
   readonly pullRequest: ReactNode;
   readonly issues: ReactNode;
@@ -44,6 +45,8 @@ export function laneRowItemNode(token: SidebarRowToken, items: LaneRowItemNodes)
       return token.form === "compact" ? items.branchCompact : items.branchWide;
     case "terminals":
       return items.terminals;
+    case "devices":
+      return items.devices;
     case "subagents":
       return items.subagents;
     case "pullRequest":

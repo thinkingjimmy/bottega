@@ -180,6 +180,9 @@ export const DeviceSummary = Schema.Struct({
   version: Schema.String,
   booted: Schema.Boolean,
   physical: Schema.Boolean,
+  // bottega: Disk footprint and single-simulator deletion eligibility for the Device panel.
+  diskBytes: Schema.optional(Schema.Number),
+  deletable: Schema.optional(Schema.Boolean),
 });
 export type DeviceSummary = typeof DeviceSummary.Type;
 
@@ -367,6 +370,21 @@ export const DeviceShutdownInput = Schema.Struct({
   platform: DevicePlatform,
 });
 export type DeviceShutdownInput = typeof DeviceShutdownInput.Type;
+
+// bottega: Single-simulator deletion contract.
+export const DeviceDeleteInput = Schema.Struct({
+  hostId: DeviceHostId,
+  deviceId: DeviceId,
+  platform: DevicePlatform,
+});
+export type DeviceDeleteInput = typeof DeviceDeleteInput.Type;
+
+export const DeviceDeleteResult = Schema.Struct({
+  deleted: Schema.Literal(true),
+  hostId: DeviceHostId,
+  deviceId: DeviceId,
+});
+export type DeviceDeleteResult = typeof DeviceDeleteResult.Type;
 
 export const DeviceAppearance = Schema.Literals(["light", "dark"]);
 export type DeviceAppearance = typeof DeviceAppearance.Type;
@@ -704,6 +722,24 @@ export const DeviceToolCloseInput = Schema.Struct({
   ),
 });
 export type DeviceToolCloseInput = typeof DeviceToolCloseInput.Type;
+
+// bottega: MCP input schema for permanently deleting a local simulator or emulator.
+export const DeviceToolDeleteInput = Schema.Struct({
+  deviceId: DeviceId.annotate({
+    description: "Device id from `device_list`.",
+  }),
+  platform: Schema.optional(
+    DevicePlatform.annotate({
+      description: "Platform (`ios` or `android`).",
+    }),
+  ),
+  hostId: Schema.optional(
+    DeviceHostId.annotate({
+      description: "Host from `device_list`. Default local.",
+    }),
+  ),
+});
+export type DeviceToolDeleteInput = typeof DeviceToolDeleteInput.Type;
 
 export class DeviceToolUnavailableError extends Schema.TaggedError<DeviceToolUnavailableError>()(
   "DeviceToolUnavailableError",

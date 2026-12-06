@@ -7,7 +7,7 @@
 
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { resolveSubagentPillSegment } from "@t3tools/client-runtime/state/thread-subagents";
-import { useGT, useMessages } from "gt-react-native";
+import { useGT, useMessages, plural, part } from "gt-react-native";
 import { use } from "react";
 import { Pressable, View } from "react-native";
 
@@ -52,7 +52,21 @@ function Overview(props: OverviewProps) {
   const devices = useEnvironmentQuery(
     deviceEnvironment.state({ environmentId: props.environmentId, input: {} }),
   );
-  const hasDevices = threadDevicePreviews(devices.data, props.threadId).length > 0;
+  const threadDevices = threadDevicePreviews(devices.data, props.threadId);
+  const hasDevices = threadDevices.length > 0;
+  const firstDevice = threadDevices[0];
+  const deviceStatus =
+    firstDevice === undefined
+      ? undefined
+      : threadDevices.length === 1
+        ? gt`1 running · ${{ name: firstDevice.name }}`
+        : gt`${plural(
+            { count: threadDevices.length },
+            {
+              one: part`${{ count: threadDevices.length }} running`,
+              other: part`${{ count: threadDevices.length }} running`,
+            },
+          )} · ${{ name: firstDevice.name }}`;
   const actions: ReadonlyArray<{
     readonly key: ThreadInspectorSurface;
     readonly label: string;
@@ -84,6 +98,7 @@ function Overview(props: OverviewProps) {
       label: gt({ context: "screen title" })`Devices`,
       icon: "iphone",
       visible: hasDevices,
+      detail: deviceStatus,
     },
   ];
   return (

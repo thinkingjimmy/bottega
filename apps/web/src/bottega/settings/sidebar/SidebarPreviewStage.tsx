@@ -22,6 +22,7 @@ import {
   MessageCircleQuestionMarkIcon,
   PinIcon,
   SearchIcon,
+  SmartphoneIcon,
   SquarePenIcon,
   TerminalIcon,
 } from "lucide-react";
@@ -490,6 +491,12 @@ export function SidebarPreviewStage({
         thread.terminals > 0 ? (
           <span className="inline-flex shrink-0 items-center text-sidebar-muted-foreground">
             <TerminalIcon aria-hidden className="size-3" />
+          </span>
+        ) : null,
+      devices:
+        thread.terminals > 0 ? (
+          <span className="inline-flex shrink-0 items-center gap-0.5 text-success-foreground">
+            <SmartphoneIcon aria-hidden className="size-3" />
           </span>
         ) : null,
       subagents:

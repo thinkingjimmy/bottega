@@ -16,9 +16,11 @@ vi.mock(import("./DevicePhoneViewport"), () => ({
 import { DeviceStreamView } from "./DeviceStreamView";
 
 const access = { httpBase: "http://test", wsBase: "ws://test", query: {}, credentials: true };
-function setup() {
+function setup(props?: { flatFrame?: boolean }) {
   const registry = AtomRegistry.make();
   const touches: unknown[] = [];
+  // bottega: Capture iOS HID keyboard packets to verify flat-view focus restores keyboard delivery.
+  const keys: unknown[] = [];
   const image = vi.spyOn(HTMLImageElement.prototype, "src", "set").mockImplementation(() => {});
   // Select MJPEG without starting a WebCodecs decoder. Input uses the real stream client.
   const decoder = stubGlobal("VideoDecoder", undefined);
@@ -45,6 +47,10 @@ function setup() {
         if (typeof message !== "string" && message[0] === 0x03) {
           touches.push(JSON.parse(new TextDecoder().decode(message.subarray(1))));
         }
+        // bottega: Record iOS keyboard HID frames sent from the application host.
+        if (typeof message !== "string" && message[0] === 0x06) {
+          keys.push(JSON.parse(new TextDecoder().decode(message.subarray(1))));
+        }
       }
       close() {}
     },
@@ -52,7 +58,7 @@ function setup() {
   return {
     view: () => (
       <RegistryContext.Provider value={registry}>
-        <div style={{ width: 400, height: 800 }}>{view()}</div>
+        <div style={{ width: 400, height: 800 }}>{view(props)}</div>
       </RegistryContext.Provider>
     ),
     [Symbol.dispose]() {
@@ -63,6 +69,7 @@ function setup() {
       decoder[Symbol.dispose]();
     },
     touches,
+    keys,
     async configure(inputUnavailable = false) {
       const json = new TextEncoder().encode(
         JSON.stringify({ width: 400, height: 800, orientation: "portrait", inputUnavailable }),
@@ -77,7 +84,7 @@ function setup() {
   };
 }
 
-function view() {
+function view(props?: { flatFrame?: boolean }) {
   return (
     <DeviceStreamView
       hostId="local"
@@ -86,6 +93,7 @@ function view() {
       platform="ios"
       visible
       allowPhoneView={false}
+      {...(props?.flatFrame !== undefined ? { flatFrame: props.flatFrame } : {})}
       renderControls={(controls) => (
         <output>
           {controls.handle?.inputConnected ? "Input connected" : "Input disconnected"}
@@ -206,3 +214,42 @@ it("releases flat pointer ownership when input disconnects", async () => {
     { type: "end", x: 0.75, y: 0.75 },
   ]);
 });
+
+// bottega: Regression test ensuring flat-surface pointerdown focuses the outer application host for keyboard input.
+it.each([false, true])(
+  "focuses the application host and forwards keyboard input after a flat pointerdown (flatFrame=%s)",
+  async (flatFrame) => {
+    using input = setup({ flatFrame });
+    await using screen = await render(
+      <>
+        <button type="button">Outside focus target</button>
+        {input.view()}
+      </>,
+      options,
+    );
+    await act(() => input.configure());
+    await expect.element(screen.getByText("Input connected", { exact: true })).toBeVisible();
+
+    const outsideButton = screen.getByRole("button", { name: "Outside focus target" }).element();
+    (outsideButton as HTMLElement).focus();
+    expect(document.activeElement).toBe(outsideButton);
+
+    const { send } = flatPointer(screen.container);
+    send("pointerdown", 1);
+    send("pointerup", 1);
+
+    const application = screen.getByRole("application").element();
+    expect(document.activeElement).toBe(application);
+
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent("keydown", { bubbles: true, cancelable: true, code: "KeyA", key: "a" }),
+    );
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent("keyup", { bubbles: true, cancelable: true, code: "KeyA", key: "a" }),
+    );
+    expect(input.keys).toEqual([
+      { type: "down", usage: 4 },
+      { type: "up", usage: 4 },
+    ]);
+  },
+);

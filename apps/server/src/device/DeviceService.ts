@@ -2,6 +2,9 @@ import {
   type DeviceActionInput,
   type DeviceCloseInput,
   type DeviceConfigureInput,
+  // bottega: Single-simulator deletion contract.
+  type DeviceDeleteInput,
+  type DeviceDeleteResult,
   type DeviceDetail,
   type DeviceDetailInput,
   type DeviceError,
@@ -230,6 +233,8 @@ export class DeviceService extends Context.Service<
     ) => Effect.Effect<DeviceSession, DeviceError>;
     readonly close: (input: DeviceCloseInput) => Effect.Effect<void, DeviceError>;
     readonly shutdown: (input: DeviceShutdownInput) => Effect.Effect<void, DeviceError>;
+    // bottega: Permanently delete a local non-physical simulator or emulator.
+    readonly delete: (input: DeviceDeleteInput) => Effect.Effect<DeviceDeleteResult, DeviceError>;
     readonly detail: (input: DeviceDetailInput) => Effect.Effect<DeviceDetail, DeviceError>;
     readonly action: (input: DeviceActionInput) => Effect.Effect<DeviceDetail, DeviceError>;
     readonly screenshot: (input: {
@@ -1025,6 +1030,104 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
     },
   );
 
+  // bottega: Permanently delete a local non-physical simulator or emulator after stopping active sessions.
+  const deleteDevice: DeviceService["Service"]["delete"] = Effect.fn("DeviceService.delete")(
+    function* (input) {
+      const host = yield* resolveHost(input.hostId);
+      const ready = yield* readiness(host.id);
+      if (!ready.devices.delete) {
+        return yield* new DeviceOperationError({
+          operation: "delete",
+          reason: "hub_rejected",
+          cause: new Error(`Deleting devices is not supported on host ${host.id}.`),
+        });
+      }
+      const { state } = yield* SynchronizedRef.get(stateRef);
+      const device =
+        findDevice(state, host.id, input.deviceId) ??
+        findDevice(yield* refresh(ready), host.id, input.deviceId);
+      if (!device) {
+        return yield* new DeviceNotFoundError({ hostId: host.id, deviceId: input.deviceId });
+      }
+      if (device.platform !== input.platform) {
+        return yield* new DeviceOperationError({
+          operation: "delete",
+          reason: "invalid_payload",
+          cause: new Error(
+            `Device ${device.id} is on platform ${device.platform}, not ${input.platform}.`,
+          ),
+        });
+      }
+      if (device.physical || !device.deletable) {
+        return yield* new DeviceOperationError({
+          operation: "delete",
+          reason: "hub_rejected",
+          cause: new Error(
+            device.physical
+              ? `Physical device ${device.name} cannot be deleted.`
+              : `Device ${device.name} cannot be deleted.`,
+          ),
+        });
+      }
+      let targetDevice: DeviceHost.HostDevice = device;
+      if (
+        device.platform === "android" &&
+        device.booted &&
+        /^emulator-\d+$/.test(device.id) &&
+        /^emulator-\d+$/.test(device.name)
+      ) {
+        const avdLookup = yield* ready
+          .run("adb", ["-s", device.id, "emu", "avd", "name"], { timeoutMs: 5_000 })
+          .pipe(Effect.orElseSucceed(() => ({ stdout: "", stderr: "", code: 1 })));
+        const resolvedName = avdLookup.stdout
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .find((line) => line.length > 0 && line !== "OK" && !line.startsWith("KO"));
+        if (resolvedName) {
+          targetDevice = { ...device, name: resolvedName };
+        }
+      }
+      const activeSessions = (yield* SynchronizedRef.get(stateRef)).state.sessions.filter(
+        (session) => session.hostId === host.id && session.deviceId === device.id,
+      );
+      if (activeSessions.length > 0) {
+        if (ready.releaseAgentSession) {
+          for (const session of activeSessions) {
+            const name = yield* agentDeviceSession(
+              session.threadId,
+              session.hostId,
+              session.deviceId,
+            ).pipe(Effect.provideService(Digest.Digest, digest));
+            yield* ready.releaseAgentSession(name, session.deviceId).pipe(Effect.ignore);
+          }
+        }
+        yield* releaseLaunchers(activeSessions);
+        yield* publish((current) => ({
+          ...current,
+          sessions: current.sessions.filter(
+            (session) => !(session.hostId === host.id && session.deviceId === device.id),
+          ),
+        }));
+      }
+      if (device.booted) {
+        yield* shutdownDevice(ready, device.id, device.platform);
+      }
+      yield* ready.devices.delete(targetDevice);
+      yield* publish((current) => ({
+        ...current,
+        devices: current.devices.filter(
+          (candidate) => !(candidate.hostId === host.id && candidate.id === device.id),
+        ),
+      }));
+      yield* refreshAfterShutdown(ready);
+      return {
+        deleted: true as const,
+        hostId: host.id,
+        deviceId: device.id,
+      };
+    },
+  );
+
   const screenshot: DeviceService["Service"]["screenshot"] = Effect.fn("DeviceService.screenshot")(
     function* (input) {
       const { ready, device } = yield* resolveDevice(input.hostId, input.deviceId);
@@ -1313,6 +1416,8 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
       open,
       close,
       shutdown,
+      // bottega: Expose single-simulator deletion on DeviceService.
+      delete: deleteDevice,
       detail,
       action,
       screenshot,

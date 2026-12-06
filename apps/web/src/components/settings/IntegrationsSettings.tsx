@@ -8,6 +8,8 @@
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
 import { DeviceHostUpdates } from "../device/DeviceHostUpdates";
 import { DeviceToolVersions } from "../device/DeviceToolVersions";
+// bottega: Render device close-action and flat-frame preference rows inside Settings → Devices.
+import { BottegaDevicePreferenceRows } from "~/bottega/device/BottegaDeviceSettings";
 import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
 import { ScopedSwitch } from "./ScopedSwitch";
 import { DeviceSourcesSettings } from "./DeviceSourcesSettings";
@@ -1056,6 +1058,8 @@ function DeviceIntegrationControls({
           </>
         }
       />
+      {/* bottega: Device tab close shutdown behavior and flat-view frame rows. */}
+      <BottegaDevicePreferenceRows />
       {environmentId ? (
         <DeviceHostUpdates
           state={{ ...state, hosts: state.hosts.filter((host) => host.kind === "local") }}

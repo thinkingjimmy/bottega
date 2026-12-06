@@ -85,6 +85,12 @@ export const TimestampFormat = Schema.Literals(["locale", "12-hour", "24-hour"])
 export type TimestampFormat = typeof TimestampFormat.Type;
 const DEFAULT_TIMESTAMP_FORMAT: TimestampFormat = "locale";
 
+// bottega: User preference for whether closing a device tab also shuts down running simulators.
+export const DeviceTabCloseAction = Schema.Literals(["ask", "stop", "keep"]);
+export type DeviceTabCloseAction = typeof DeviceTabCloseAction.Type;
+const DEFAULT_DEVICE_TAB_CLOSE_ACTION: DeviceTabCloseAction = "ask";
+const DEFAULT_DEVICE_FLAT_FRAME = true;
+
 export const DiffLayout = Schema.Literals(["stacked", "split"]);
 export type DiffLayout = typeof DiffLayout.Type;
 const DEFAULT_DIFF_LAYOUT: DiffLayout = "stacked";
@@ -596,6 +602,13 @@ export const ClientSettingsSchema = Schema.Struct({
   // bottega: Store the sidebar's settle animation as a device preference.
   sidebarSettleConfettiEnabled: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(true)),
+  ),
+  // bottega: Store simulator tab close shutdown behavior and lightweight flat-view border preference.
+  deviceTabCloseAction: DeviceTabCloseAction.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_DEVICE_TAB_CLOSE_ACTION)),
+  ),
+  deviceFlatFrame: Schema.Boolean.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_DEVICE_FLAT_FRAME)),
   ),
   sidebarProjectGroupingMode: SidebarProjectGroupingMode.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_SIDEBAR_PROJECT_GROUPING_MODE)),
@@ -2326,6 +2339,9 @@ export const ClientSettingsPatch = Schema.Struct({
   sidebarWorkingShelfEnabled: Schema.optionalKey(Schema.Boolean),
   // bottega: Let clients update the animation without changing other settings.
   sidebarSettleConfettiEnabled: Schema.optionalKey(Schema.Boolean),
+  // bottega: Let clients update device close behavior and flat frame independently.
+  deviceTabCloseAction: Schema.optionalKey(DeviceTabCloseAction),
+  deviceFlatFrame: Schema.optionalKey(Schema.Boolean),
   sidebarProjectGroupingMode: Schema.optionalKey(SidebarProjectGroupingMode),
   sidebarProjectGroupingOverrides: Schema.optionalKey(
     Schema.Record(TrimmedNonEmptyString, SidebarProjectGroupingMode),
