@@ -610,6 +610,8 @@ export const ClientSettingsSchema = Schema.Struct({
   deviceFlatFrame: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_DEVICE_FLAT_FRAME)),
   ),
+  // bottega: Labs toggle that arranges the desktop sidebar as a horizontal top tab bar.
+  topTabBarEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   sidebarProjectGroupingMode: SidebarProjectGroupingMode.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_SIDEBAR_PROJECT_GROUPING_MODE)),
   ),
@@ -2342,6 +2344,8 @@ export const ClientSettingsPatch = Schema.Struct({
   // bottega: Let clients update device close behavior and flat frame independently.
   deviceTabCloseAction: Schema.optionalKey(DeviceTabCloseAction),
   deviceFlatFrame: Schema.optionalKey(Schema.Boolean),
+  // bottega: Let clients toggle the top tab bar layout independently.
+  topTabBarEnabled: Schema.optionalKey(Schema.Boolean),
   sidebarProjectGroupingMode: Schema.optionalKey(SidebarProjectGroupingMode),
   sidebarProjectGroupingOverrides: Schema.optionalKey(
     Schema.Record(TrimmedNonEmptyString, SidebarProjectGroupingMode),

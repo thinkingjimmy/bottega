@@ -900,6 +900,7 @@
   ],
   "0a1e46afca4b6be6": "Wieder öffnen",
   "0a2a434b57753764": "Auto-Merge konnte nicht aktiviert werden",
+  "0a2bac2bff4b4966": "Workspace tabs",
   "0a38e7ce091a4db4": [
     "Add device (",
     {
@@ -4371,6 +4372,7 @@
       }
     ]
   ],
+  "3164177523f0a317": "Top tab bar",
   "3166aac59e03e6b1": "Änderungen committen",
   "316902c450bb7c62": "Andere Clients konnten nicht widerrufen werden",
   "316ac452c3c225a4": "Hochformat",
@@ -6085,6 +6087,7 @@
   "41fe38af8bdc565f": "Verlinkter Prompt bereit",
   "4200d7a1377a9ab0": ["Mit ", ["target"], " per Kopplungscode verknüpfen"],
   "4206a8260db40259": "Terminal-Hintergrund",
+  "4207d9c37b2db9b1": ["Wake ", ["title"]],
   "420d688aa4b50147": "Teile einen Thread mit einem Gast, der ihn live im Browser verfolgt und Nachrichten sendet, die du genehmigst. Melde dich bei Bottega Connect an, um Gastlinks zu nutzen.",
   "420e82a6bb74e4f0": [
     "Wähle, welche",
@@ -7248,6 +7251,7 @@
   "4dacb32f99ed46c8": "Kontakte",
   "4db44b94b0c2ae1c": "Der Gerätestream hat eine ungültige Antwort zurückgegeben. Neuer Versuch…",
   "4db91e06263028d3": "When-Bedingung für neue Tastenzuweisung bearbeiten",
+  "4dbfd0ee3d87bbcb": "All apps",
   "4dc86e84bb5ece63": "Die Personen konnten nicht gelesen werden",
   "4dd1e2dd1d52ded5": "Umgebungseinstellungen aktualisieren",
   "4dd9a18f256a6b51": "Neuer Eintrag",
@@ -8268,6 +8272,7 @@
   ],
   "589d377cc1945adc": ["Den Anbieter ", ["provider"], " auf die Standardwerte zurücksetzen?"],
   "589fd089a068b764": ["Akzeptiert als ", ["signedInAs"], "."],
+  "58a56cb3f0905132": "Show more",
   "58b486c702e22919": "Fasse dein Review zusammen (optional)",
   "58b82eb1b1c08051": [["fileName"], " heruntergeladen"],
   "58bd53673434bd5b": "Apps",
@@ -8542,6 +8547,7 @@
   "5bbac0e5afeec779": "Aktueller Thread",
   "5bbacca51fb6de81": ["Die SSH-Umgebung konnte nicht vorbereitet werden: ", ["message"]],
   "5bbb6ed279c8181a": "Kontoverbindungen erhalten immer volle Kontrolle. Du kannst das Gerät jederzeit entfernen.",
+  "5bbc5628584caa53": "Projects & add folder",
   "5bbcf39f010d35cd": [["reaction"], ", ", ["count"]],
   "5bcb1854d06fdb27": [["hidden"], " ausgeblendet"],
   "5bcce79726ce6ad8": "Keine benutzerdefinierten Optionen. Das Eingabefeld verwendet die Standardoptionen des Anbieters.",
@@ -9061,6 +9067,7 @@
   "6250776b73dd2d26": "Modell für Review-Leitfäden nicht gespeichert",
   "62510e88066336b3": "Sprache auf Standard zurücksetzen",
   "625344d95c2375c8": "Hinweise zu Drittanbietern",
+  "625f06888e8a8c4b": "Move back to active",
   "625f25278bc683ba": "Gewählte Umgebung (nicht verfügbar)",
   "6268469827bc3657": "Plan bereit",
   "626bb49b99ec3ab9": "Kreis",
@@ -9068,6 +9075,7 @@
   "6272c750185df417": "In dieser Umgebung wurden keine iOS-Simulatoren gefunden.",
   "6274c9c302ffafc6": "Seitenleiste",
   "627a580dbfb77bc7": "Bei Bottega ist ein Gerätefehler aufgetreten. Hilf mir, den folgenden Fehler zu diagnostizieren und zu beheben:",
+  "627f87891e8b72de": "No settled threads",
   "628f5a2b4d213790": ["Review (", ["count"], ")"],
   "6299380f954608f7": "Diese Umgebung ist nicht erreichbar. Versuche es erneut.",
   "629d11d746318d75": "Bereits auf dem neuesten Stand",
@@ -9854,6 +9862,7 @@
   "6a79152ed8331ff2": "Git-Initialisierung fehlgeschlagen",
   "6a7eefcdebd51956": "Die Zugangsdaten der Umgebung sind ungültig.",
   "6a7f69bef2f46ade": ["in ", ["hours"], " Std."],
+  "6a80d673b6819ae7": "Wake",
   "6a89b55580e58502": "Umgebungen durchsuchen",
   "6a8b89b94e69fc3b": "Kopieren",
   "6a8d63ab52d247dd": "Tailscale Serve verwenden, um dieses Backend über eine MagicDNS-HTTPS-URL freizugeben.",
@@ -12232,6 +12241,7 @@
     ]
   ],
   "8145f55f903eb788": "Beispieldaten",
+  "814d81763fb2f8ea": "beta top tab bar horizontal sidebar chrome tabs layout open artifact width",
   "814f90c6276141ed": "Einrichten",
   "814fc53dfb629524": "darstellung hell dunkel system modus",
   "81637e5d81ca080e": "Verbinde",
@@ -12993,6 +13003,7 @@
   "89b07083f1587c13": "Arbeitsordner des Threads aktualisiert",
   "89b08e6096e07603": "Der einzige Kommentar wird vom Filter ausgeblendet.",
   "89b47ad6c14843e3": "Server",
+  "89c7b04f418200ef": "Move the desktop sidebar to a horizontal tab bar along the top of the window to leave more room for the conversation and right panel.",
   "89ce776d4b103869": "Bottega-Connect-Route hinzugefügt",
   "89d1ebd957451ed5": "Vollständige Meldung",
   "89d42b4f72b4fa15": "Diese Verbindung kann dieses Projekt nicht ändern.",
@@ -13341,6 +13352,7 @@
   "8e3f9a9c986df614": "Der Anbieterstatus ist nicht verfügbar. Öffne die Issue-Einstellungen und scanne erneut.",
   "8e4277cf7192b12d": "Etwas ist schiefgelaufen.",
   "8e4409d2062d8f3d": "Dort konnte kein Kopplungscode erstellt werden",
+  "8e4718c779c60cce": "Settled",
   "8e4c1631604e90ae": [["minutes"], " Min. ", ["seconds"], " s"],
   "8e4fd38cc9eb1e95": "Disconnected. Neither computer sees the other until you choose another option.",
   "8e52844c1ee827e5": ["Die Verbindung zu ", ["host"], " ist unerwartet fehlgeschlagen."],
@@ -13794,6 +13806,7 @@
   ],
   "945fc37af717d8d2": "Die Originaldatei ist nicht mehr verfügbar",
   "946012c2d263ccd3": "Denkt nach",
+  "946196e49bad6204": "Settled",
   "94619d8024241268": "Prozessscan",
   "9464a645201018f6": [
     [
@@ -14065,6 +14078,7 @@
   "96dbbbeda9fe9308": "Terminal",
   "96e0b0d8c9ffbc58": "Anmeldung wird vorbereitet.",
   "96e261ec462ae465": "Abgeschlossen",
+  "96e36e0333af5535": "Settled threads",
   "96ed3e7a747cb36f": "device flat border frame bezel 2d 3d simulator",
   "96f24f0d1c86ae72": "Du musst dich nur mit ChatGPT anmelden. Diese CLI muss nicht repariert werden.",
   "96f46fc6fb6f61f4": [["label"], " bearbeiten"],
@@ -15875,6 +15889,7 @@
   "aabd9c9f4b98dfe1": "An Breite anpassen",
   "aabe73827bb155fc": "In der Auswahl angezeigt",
   "aace4e338cf3e610": "Sieh dir die Projekteinträge an und filtere sie nach Feldern.",
+  "aad5a5d9845ece1b": ["Settle ", ["title"]],
   "aad799ddb3be5d22": "URL kopiert",
   "aae1e87a3919b642": "Möglicherweise ist der Speicher knapp. „Stopp erzwingen“ beendet seine Prozesse.",
   "aae4e44328ff5289": "Wechselt den Branch, in dem du arbeitest.",
@@ -16352,6 +16367,7 @@
       }
     ]
   ],
+  "af8099f1a01cf6f0": [["count"], " more in ", ["project"]],
   "af8cf253663d2106": "Systemprompt",
   "af9108e599eef9ba": "Dateibaum ausblenden",
   "af92da74997fa83e": "Bottega Relay-Hilfsprogramm",
@@ -16725,6 +16741,7 @@
   "b330a212b79494e3": "Versuchen wir es noch einmal",
   "b33170f529f000d0": "Dieser Computer",
   "b3335d2eadd5138f": "Details",
+  "b33937654c580dde": ["Move ", ["title"], " back to active"],
   "b342eb56e62beedd": "Einstellungen folgen",
   "b345a9b725d6628f": "Lege erneut ab, sobald der Chip aufgelöst ist.",
   "b3481abb98960bd9": "Summen",
@@ -17039,6 +17056,7 @@
   "b670515a6294dd80": "Zeigt den nächsten Schritt an, wenn die Liste leer ist.",
   "b676c03278242d7b": "Tailscale HTTPS konnte nicht konfiguriert werden.",
   "b67bb846c01caafa": "Vorherigen Arbeitsbereich fokussieren",
+  "b67dfd6af7548dc9": "Pinned",
   "b67fe984ae0fbbf8": "Aufnahmen",
   "b680dc1464dcfe25": "Zugriffstoken festlegen (optional)",
   "b6851236d8df8ed7": [["provider"], " erneut prüfen"],
@@ -18439,6 +18457,7 @@
   "c677c4eeee78cf78": "Dieser Prompt enthielt versteckte Zeichen und ist möglicherweise bösartig",
   "c68470373c7ae380": "Im Terminal ausführen",
   "c68d967545b5d3cd": "Modell",
+  "c68f03e1f43ff81f": ["Show ", ["count"], " more threads in ", ["project"]],
   "c692c133fd042255": "Disconnect",
   "c697fb7652f28276": "Keine passenden Issues oder Änderungsanfragen",
   "c6a62a801b7b9054": "In den Standard-Branch pushen?",
@@ -18543,6 +18562,7 @@
   "c822c8daaac1f955": "In neuem Fenster öffnen",
   "c82a15f54997ea5c": [["machines"], ": PRs lesen"],
   "c82c2e3732669c2f": "Angehängte Dateien dürfen insgesamt bis zu 10 MB pro Nachricht groß sein.",
+  "c83302e59dd9c71f": "Settle",
   "c84b603e23d52495": "Nutzung: Zeitraum: 30 Tage",
   "c84cb9c747bf311d": "Alles auswählen",
   "c85769280573010d": [["name"], " starten"],
@@ -20010,6 +20030,7 @@
   "d6b607cda6d4b09c": "Die Umgebung hat eine ungültige Medien-URL zurückgegeben.",
   "d6b9cc301cbf178b": "Energie-Intervall des aktiven Hosts verringern",
   "d6bc87fc6d14aa0f": "Host & Erfassung",
+  "d6bfde8400d08134": ["Collapse ", ["project"]],
   "d6c43dfe20214413": "Zum Genehmigen anmelden",
   "d6cc08524015978e": "Wartet auf Genehmigung",
   "d6d12787718d7a1f": [
@@ -21156,6 +21177,7 @@
     ]
   ],
   "e2899c8054fbb173": "Der Relay-Zugriff der Umgebung konnte nicht konfiguriert werden.",
+  "e28a7ce4dcbfd8ac": [["project"], " · ", ["count"], " threads"],
   "e294915783acc627": "Tool-Aufruf fehlgeschlagen",
   "e2963dc9e5aa5b5d": [
     "„",
@@ -23444,6 +23466,7 @@
   "fd18f75aef440ee9": "Vorschau auf 2.000 Seiten begrenzt. Speichere dieses PDF, um es vollständig zu lesen.",
   "fd1d2853467e6195": "Version kopieren",
   "fd2df00c9bfff819": "Steuern diesen Computer",
+  "fd3f23d69c14248f": "Snoozed",
   "fd4641ee78daf931": "Einen Rechner auf der Karte finden",
   "fd4eb211c6821a97": "Häufigste Span-Namen",
   "fd52e169100bb009": [
@@ -23559,6 +23582,7 @@
   "fe1fbe68bd6d5208": "Neustart nach den Servern",
   "fe215b38cb1b07f6": "Rot & Grün",
   "fe23c9028563a843": "Der Befehl konnte nicht in die Zwischenablage kopiert werden.",
+  "fe2623269265e3df": ["Expand ", ["project"], " (", ["count"], ")"],
   "fe2704928c9f0189": "Vergessen",
   "fe287dad64a03677": "Der Agent steuert diesen Browser gerade. Das Schließen kann die aktuelle Browseraktion unterbrechen.",
   "fe30b5b63681a5f9": "Deine nicht gespeicherte Änderung wurde im Eingabefeld behalten.",

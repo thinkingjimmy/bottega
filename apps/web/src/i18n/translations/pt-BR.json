@@ -896,6 +896,7 @@
   ],
   "0a1e46afca4b6be6": "Marcar como não resolvida",
   "0a2a434b57753764": "Não foi possível ativar o merge automático",
+  "0a2bac2bff4b4966": "Workspace tabs",
   "0a38e7ce091a4db4": [
     "Add device (",
     {
@@ -4376,6 +4377,7 @@
       }
     ]
   ],
+  "3164177523f0a317": "Top tab bar",
   "3166aac59e03e6b1": "Fazer commit das alterações",
   "316902c450bb7c62": "Não foi possível revogar os outros clientes",
   "316ac452c3c225a4": "Retrato",
@@ -6061,6 +6063,7 @@
   "41fe38af8bdc565f": "Prompt do link pronto",
   "4200d7a1377a9ab0": ["Vincular a ", ["target"], " com um código de pareamento"],
   "4206a8260db40259": "Fundo do terminal",
+  "4207d9c37b2db9b1": ["Wake ", ["title"]],
   "420d688aa4b50147": "Compartilhe uma thread com um convidado que a acompanha ao vivo no navegador e envia mensagens que você aprova. Entre no Bottega Connect para usar links de convidado.",
   "420e82a6bb74e4f0": [
     "Escolha qual login do",
@@ -7222,6 +7225,7 @@
   "4dacb32f99ed46c8": "Contatos",
   "4db44b94b0c2ae1c": "O stream do dispositivo retornou uma resposta inválida. Tentando novamente…",
   "4db91e06263028d3": "Editar a cláusula when do novo atalho de teclado",
+  "4dbfd0ee3d87bbcb": "All apps",
   "4dc86e84bb5ece63": "Não foi possível ler as pessoas",
   "4dd1e2dd1d52ded5": "Atualizar as preferências do ambiente",
   "4dd9a18f256a6b51": "Nova palavra ou expressão",
@@ -8243,6 +8247,7 @@
   ],
   "589d377cc1945adc": ["Redefinir o provedor ", ["provider"], " para os padrões?"],
   "589fd089a068b764": ["Aceito como ", ["signedInAs"], "."],
+  "58a56cb3f0905132": "Show more",
   "58b486c702e22919": "Resuma sua revisão (opcional)",
   "58b82eb1b1c08051": [["fileName"], " baixado"],
   "58bd53673434bd5b": "Aplicativos",
@@ -8516,6 +8521,7 @@
   "5bbac0e5afeec779": "Thread atual",
   "5bbacca51fb6de81": ["Não foi possível preparar o ambiente SSH: ", ["message"]],
   "5bbb6ed279c8181a": "Conexões pela conta sempre recebem controle total. Você pode remover o dispositivo a qualquer momento.",
+  "5bbc5628584caa53": "Projects & add folder",
   "5bbcf39f010d35cd": [["reaction"], ", ", ["count"]],
   "5bcb1854d06fdb27": [["hidden"], " ocultos"],
   "5bcce79726ce6ad8": "Nenhuma opção personalizada. O editor de mensagens usa as opções padrão do provedor.",
@@ -9045,6 +9051,7 @@
   "6250776b73dd2d26": "Modelo do guia de revisão não salvo",
   "62510e88066336b3": "Redefinir o idioma para o padrão",
   "625344d95c2375c8": "Avisos de terceiros",
+  "625f06888e8a8c4b": "Move back to active",
   "625f25278bc683ba": "Ambiente escolhido (indisponível)",
   "6268469827bc3657": "Plano pronto",
   "626bb49b99ec3ab9": "Círculo",
@@ -9052,6 +9059,7 @@
   "6272c750185df417": "Nenhum simulador iOS foi encontrado neste ambiente.",
   "6274c9c302ffafc6": "Barra lateral",
   "627a580dbfb77bc7": "O Bottega encontrou um erro de dispositivo. Ajude-me a diagnosticar e corrigir o erro abaixo:",
+  "627f87891e8b72de": "No settled threads",
   "628f5a2b4d213790": ["Revisão (", ["count"], ")"],
   "6299380f954608f7": "Não foi possível acessar este ambiente. Tente novamente.",
   "629d11d746318d75": "Já está atualizado",
@@ -9847,6 +9855,7 @@
   "6a79152ed8331ff2": "Falha ao inicializar o Git",
   "6a7eefcdebd51956": "A credencial do ambiente é inválida.",
   "6a7f69bef2f46ade": ["em ", ["hours"], " h"],
+  "6a80d673b6819ae7": "Wake",
   "6a89b55580e58502": "Pesquisar ambientes",
   "6a8b89b94e69fc3b": "Copiar",
   "6a8d63ab52d247dd": "Usa o Tailscale Serve para expor este backend por uma URL HTTPS do MagicDNS.",
@@ -12217,6 +12226,7 @@
     ]
   ],
   "8145f55f903eb788": "Dados de exemplo",
+  "814d81763fb2f8ea": "beta top tab bar horizontal sidebar chrome tabs layout open artifact width",
   "814f90c6276141ed": "Configurar",
   "814fc53dfb629524": "aparência clara escura sistema modo",
   "81637e5d81ca080e": "Conectando",
@@ -12996,6 +13006,7 @@
   "89b07083f1587c13": "Espaço de trabalho da conversa atualizado",
   "89b08e6096e07603": "O único comentário está oculto pelo filtro.",
   "89b47ad6c14843e3": "Servidores",
+  "89c7b04f418200ef": "Move the desktop sidebar to a horizontal tab bar along the top of the window to leave more room for the conversation and right panel.",
   "89ce776d4b103869": "Rota do Bottega Connect adicionada",
   "89d1ebd957451ed5": "Mensagem completa",
   "89d42b4f72b4fa15": "Esta conexão não pode alterar este projeto.",
@@ -13341,6 +13352,7 @@
   "8e3f9a9c986df614": "O status do provedor está indisponível. Abra as configurações de issues e verifique novamente.",
   "8e4277cf7192b12d": "Algo deu errado.",
   "8e4409d2062d8f3d": "Não foi possível obter um código de pareamento lá",
+  "8e4718c779c60cce": "Settled",
   "8e4c1631604e90ae": [["minutes"], "min ", ["seconds"], "s"],
   "8e4fd38cc9eb1e95": "Disconnected. Neither computer sees the other until you choose another option.",
   "8e52844c1ee827e5": ["A conexão com ", ["host"], " falhou inesperadamente."],
@@ -13790,6 +13802,7 @@
   ],
   "945fc37af717d8d2": "O arquivo original não está mais disponível",
   "946012c2d263ccd3": "Pensando",
+  "946196e49bad6204": "Settled",
   "94619d8024241268": "Varredura de processos",
   "9464a645201018f6": [
     [
@@ -14059,6 +14072,7 @@
   "96dbbbeda9fe9308": "Terminal",
   "96e0b0d8c9ffbc58": "Preparando o login.",
   "96e261ec462ae465": "Concluída",
+  "96e36e0333af5535": "Settled threads",
   "96ed3e7a747cb36f": "device flat border frame bezel 2d 3d simulator",
   "96f24f0d1c86ae72": "Basta entrar com o ChatGPT. Não é preciso consertar esta CLI.",
   "96f46fc6fb6f61f4": ["Editar ", ["label"]],
@@ -15886,6 +15900,7 @@
   "aabd9c9f4b98dfe1": "Ajustar à largura",
   "aabe73827bb155fc": "Mostrado no seletor",
   "aace4e338cf3e610": "Consulte os registros do projeto e filtre por campo.",
+  "aad5a5d9845ece1b": ["Settle ", ["title"]],
   "aad799ddb3be5d22": "URL copiada",
   "aae1e87a3919b642": "Talvez esteja com pouca memória. Forçar parada encerra os processos dele.",
   "aae4e44328ff5289": "Troca o branch em que você está trabalhando.",
@@ -16336,6 +16351,7 @@
       }
     ]
   ],
+  "af8099f1a01cf6f0": [["count"], " more in ", ["project"]],
   "af8cf253663d2106": "Instruções do sistema",
   "af9108e599eef9ba": "Ocultar árvore de arquivos",
   "af92da74997fa83e": "Assistente de Relay do Bottega",
@@ -16710,6 +16726,7 @@
   "b330a212b79494e3": "Vamos tentar de novo",
   "b33170f529f000d0": "Este computador",
   "b3335d2eadd5138f": "Detalhes",
+  "b33937654c580dde": ["Move ", ["title"], " back to active"],
   "b342eb56e62beedd": "Seguir as configurações",
   "b345a9b725d6628f": "Guarde novamente quando o chip carregar.",
   "b3481abb98960bd9": "Totais",
@@ -17026,6 +17043,7 @@
   "b670515a6294dd80": "Mostre o próximo passo quando a lista estiver vazia.",
   "b676c03278242d7b": "Falha ao configurar o Tailscale HTTPS.",
   "b67bb846c01caafa": "Focar a área anterior do workspace",
+  "b67dfd6af7548dc9": "Pinned",
   "b67fe984ae0fbbf8": "Gravações",
   "b680dc1464dcfe25": "Configurar token de acesso (opcional)",
   "b6851236d8df8ed7": ["Verificar ", ["provider"], " novamente"],
@@ -18426,6 +18444,7 @@
   "c677c4eeee78cf78": "Este prompt tinha caracteres ocultos e pode ser malicioso",
   "c68470373c7ae380": "Executar no terminal",
   "c68d967545b5d3cd": "Modelo",
+  "c68f03e1f43ff81f": ["Show ", ["count"], " more threads in ", ["project"]],
   "c692c133fd042255": "Disconnect",
   "c697fb7652f28276": "Nenhuma issue ou solicitação de alteração correspondente",
   "c6a62a801b7b9054": "Fazer push no branch padrão?",
@@ -18530,6 +18549,7 @@
   "c822c8daaac1f955": "Abrir em nova janela",
   "c82a15f54997ea5c": [["machines"], ": ler PRs"],
   "c82c2e3732669c2f": "Os arquivos anexados podem somar até 10 MB por mensagem.",
+  "c83302e59dd9c71f": "Settle",
   "c84b603e23d52495": "Uso: período: 30 dias",
   "c84cb9c747bf311d": "Selecionar tudo",
   "c85769280573010d": ["Iniciar ", ["name"]],
@@ -19975,6 +19995,7 @@
   "d6b607cda6d4b09c": "O ambiente retornou uma URL de mídia inválida.",
   "d6b9cc301cbf178b": "Diminuir o intervalo de energia do host ativo",
   "d6bc87fc6d14aa0f": "Host e coleta",
+  "d6bfde8400d08134": ["Collapse ", ["project"]],
   "d6c43dfe20214413": "Entre para aprovar",
   "d6cc08524015978e": "Aguardando aprovação",
   "d6d12787718d7a1f": [
@@ -21104,6 +21125,7 @@
     ]
   ],
   "e2899c8054fbb173": "Não foi possível configurar o acesso do ambiente ao relay.",
+  "e28a7ce4dcbfd8ac": [["project"], " · ", ["count"], " threads"],
   "e294915783acc627": "Falha na chamada de ferramenta",
   "e2963dc9e5aa5b5d": [
     "“",
@@ -23417,6 +23439,7 @@
   "fd18f75aef440ee9": "Pré-visualização limitada a 2.000 páginas. Salve este PDF para lê-lo por inteiro.",
   "fd1d2853467e6195": "Copiar versão",
   "fd2df00c9bfff819": "Controlam este computador",
+  "fd3f23d69c14248f": "Snoozed",
   "fd4641ee78daf931": "Encontrar uma máquina no mapa",
   "fd4eb211c6821a97": "Nomes de span mais frequentes",
   "fd52e169100bb009": [
@@ -23530,6 +23553,7 @@
   "fe1fbe68bd6d5208": "reinicia depois dos servidores",
   "fe215b38cb1b07f6": "Vermelho e verde",
   "fe23c9028563a843": "Falha ao copiar o comando para a área de transferência.",
+  "fe2623269265e3df": ["Expand ", ["project"], " (", ["count"], ")"],
   "fe2704928c9f0189": "Esquecer",
   "fe287dad64a03677": "O agente está controlando este navegador. Fechá-lo pode interromper a ação atual no navegador.",
   "fe30b5b63681a5f9": "Sua edição não salva foi mantida no editor de mensagens.",

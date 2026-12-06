@@ -1,6 +1,6 @@
 /**
  * [INPUT]: The current route, the thread and settings sidebars, settings Back actions, and the shortcut dispatcher.
- * [OUTPUT]: Provides SidebarSurfaces (the thread list, or the settings navigation while Settings is open) and isSettingsPage.
+ * [OUTPUT]: Provides SidebarSurfaces, TopTabsSettingsSidebar, and isSettingsPage.
  * [POS]: apps/web/src/bottega/sidebar's sidebar switch; Settings replaces the thread list in place instead of opening a modal.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -31,7 +31,13 @@ export function isSettingsPage(pathname: string) {
 const ESCAPE_OWNERS =
   '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [data-keybinding-capture]';
 
-function SettingsSidebar({ pathname }: { pathname: string }) {
+function SettingsSidebar({
+  pathname,
+  includeChromeHeader = true,
+}: {
+  pathname: string;
+  includeChromeHeader?: boolean;
+}) {
   const closeSettings = useCloseAppModal();
   const actionRef = useContext(SettingsBackActionContext);
   const { isMobile, setOpenMobile } = useSidebar();
@@ -64,7 +70,7 @@ function SettingsSidebar({ pathname }: { pathname: string }) {
 
   return (
     <>
-      <SidebarChromeHeader isElectron={isElectron} />
+      {includeChromeHeader ? <SidebarChromeHeader isElectron={isElectron} /> : null}
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
@@ -91,5 +97,17 @@ export function SidebarSurfaces({ children }: { children: ReactNode }) {
       <div className={settingsOpen ? "hidden" : "contents"}>{children}</div>
       {settingsOpen ? <SettingsSidebar pathname={pathname} /> : null}
     </>
+  );
+}
+
+/** Settings section sidebar shown below TopTabBar while viewing Settings on desktop. */
+export function TopTabsSettingsSidebar({ pathname }: { pathname: string }) {
+  return (
+    <aside
+      data-slot="top-tabs-settings-sidebar"
+      className="hidden h-full w-(--sidebar-width) shrink-0 flex-col bg-muted surface-grain pt-1 dark:bg-sidebar md:flex"
+    >
+      <SettingsSidebar pathname={pathname} includeChromeHeader={false} />
+    </aside>
   );
 }

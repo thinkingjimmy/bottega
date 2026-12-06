@@ -35,7 +35,7 @@ import { AppMenu, SidebarAppRow } from "./appNavigation";
 import { SidebarGridIcon } from "../sidebar/SidebarRowIcons";
 import { appList } from "./appRpc";
 
-const listedApps = environmentAtomList("bottega:sidebar:apps", (environmentId) =>
+export const listedApps = environmentAtomList("bottega:sidebar:apps", (environmentId) =>
   appList({ environmentId, input: {} }),
 );
 
