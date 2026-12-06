@@ -40,6 +40,7 @@ import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../termina
 import { cn, isMacPlatform } from "../lib/utils";
 import { primaryServerKeybindingsAtom } from "../state/server";
 import { useClientSettings, useEnvironmentIdentificationMode } from "../hooks/useSettings";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import {
   PanelAnimationSuppressionProvider,
   usePanelAnimationSettings,
@@ -70,10 +71,15 @@ import {
   useSidebarVisibility,
 } from "./ui/sidebar";
 import { appAtomRegistry } from "../rpc/atomRegistry";
-// bottega: Learned sidebar width and the Settings sidebar.
-import { SidebarSurfaces } from "../bottega/sidebar/SidebarSurfaces";
+// bottega: Learned sidebar width, Settings sidebar, and experimental desktop top tab bar.
+import {
+  isSettingsPage,
+  SidebarSurfaces,
+  TopTabsSettingsSidebar,
+} from "../bottega/sidebar/SidebarSurfaces";
 import { useSidebarWidthPreference } from "../bottega/sidebar/sidebarWidthPreference";
 import { workspaceFrameProps } from "../bottega/sidebar/workspaceFrame";
+import { TopTabBar } from "../bottega/topTabs/TopTabBar";
 import { USAGE_SETTINGS_PATH } from "../bottega/usage/settings";
 import { registerCommands, registerMenuAction } from "../shortcuts/dispatcher";
 import { resolveThreadRouteRef } from "../threadRoutes";
@@ -458,6 +464,11 @@ export function AppSidebarLayout({
   const viewportWidth = useSyncExternalStore(subscribeToViewportWidth, readViewportWidth);
   const [brandWidth, setBrandWidth] = useState(0);
   const interfaceFontSize = useClientSettings((settings) => settings.fontSizeInterface);
+  // bottega: Desktop top tab bar replaces the left sidebar when enabled in Settings -> Labs.
+  const topTabBarEnabled = useClientSettings((settings) => settings.topTabBarEnabled);
+  const isMobileViewport = useMediaQuery("(max-width: 767px)");
+  const topTabsActive = showSidebar && topTabBarEnabled && !isMobileViewport;
+  const settingsOpen = isSettingsPage(pathname);
   const sidebarMinimumWidth = resolveThreadSidebarMinimumWidth(brandWidth, interfaceFontSize);
   const sidebarMaximumWidth = resolveThreadSidebarMaximumWidth(viewportWidth, sidebarMinimumWidth);
   const resetSidebarWidth = () => {
@@ -482,58 +493,78 @@ export function AppSidebarLayout({
     "--panel-animation-duration": `${panelAnimationDurationMs}ms`,
     ...windowControlsInsetStyle,
   } as CSSProperties;
-  // bottega: The sidebar sits on the window, the page is a card beside it, and the sidebar slides.
-  const { style: frameStyle, ...frameAttributes } = workspaceFrameProps({
-    active: panelAnimationsActive,
-    durationMs: panelAnimationDurationMs,
-  });
+  // bottega: The sidebar (or top tab bar) sits on the window, the page is a card beside/below it.
+  const { style: frameStyle, ...frameAttributes } = workspaceFrameProps(
+    {
+      active: panelAnimationsActive,
+      durationMs: panelAnimationDurationMs,
+    },
+    {
+      active: topTabsActive,
+      isElectron,
+      settingsOpen,
+    },
+  );
 
   return (
     <PanelAnimationSuppressionProvider value={panelAnimationsSuppressed}>
       <SidebarProvider
-        className="h-dvh! min-h-0!"
+        className={cn("h-dvh! min-h-0!", topTabsActive && "md:flex-col")}
         data-panel-animations={routePanelAnimationsActive ? "true" : "false"}
         {...(showSidebar ? frameAttributes : {})}
+        {...(topTabsActive ? { "data-sidebar-state": "expanded" } : {})}
         storageKey="chat_thread_sidebar_open"
         style={{ ...sidebarProviderStyle, ...frameStyle }}
       >
-        {showSidebar ? (
+        {topTabsActive ? (
           <>
-            <SidebarBrandWidthProbe isElectron={isElectron} onWidthChange={setBrandWidth} />
-            <Sidebar
-              side="left"
-              collapsible="offcanvas"
-              data-app-sidebar=""
-              {...sidebarArea}
-              role="navigation"
-              aria-label={gt`Threads`}
-              resizable={{
-                collapseOnResize: true,
-                maxWidth: sidebarMaximumWidth,
-                minWidth: sidebarMinimumWidth,
-                shouldAcceptWidth: ({ currentWidth, nextWidth, wrapper }) =>
-                  nextWidth <= currentWidth ||
-                  wrapper.clientWidth - nextWidth >= THREAD_MAIN_CONTENT_MIN_WIDTH,
-                storageKey: THREAD_SIDEBAR_WIDTH_STORAGE_KEY,
-                onResize: setSidebarWidth,
-                gesture: {
-                  snapPoint: sidebarWidthPreference.snapPoint,
-                  onRelease: sidebarWidthPreference.record,
-                },
-              }}
-              style={windowControlsInsetStyle}
-            >
-              {/* bottega: Settings borrows the sidebar instead of opening a modal. */}
-              <SidebarSurfaces>
-                <ThreadSidebar routeReveal={sidebarRouteReveal} />
-              </SidebarSurfaces>
-              <SidebarRail onDoubleClick={resetSidebarWidth} />
-            </Sidebar>
+            <TopTabBar />
+            <div className="relative flex min-h-0 w-full flex-1 bg-muted surface-grain dark:bg-sidebar">
+              {settingsOpen ? <TopTabsSettingsSidebar pathname={pathname} /> : null}
+              {children}
+            </div>
           </>
-        ) : null}
-        {children}
+        ) : (
+          <>
+            {showSidebar ? (
+              <>
+                <SidebarBrandWidthProbe isElectron={isElectron} onWidthChange={setBrandWidth} />
+                <Sidebar
+                  side="left"
+                  collapsible="offcanvas"
+                  data-app-sidebar=""
+                  {...sidebarArea}
+                  role="navigation"
+                  aria-label={gt`Threads`}
+                  resizable={{
+                    collapseOnResize: true,
+                    maxWidth: sidebarMaximumWidth,
+                    minWidth: sidebarMinimumWidth,
+                    shouldAcceptWidth: ({ currentWidth, nextWidth, wrapper }) =>
+                      nextWidth <= currentWidth ||
+                      wrapper.clientWidth - nextWidth >= THREAD_MAIN_CONTENT_MIN_WIDTH,
+                    storageKey: THREAD_SIDEBAR_WIDTH_STORAGE_KEY,
+                    onResize: setSidebarWidth,
+                    gesture: {
+                      snapPoint: sidebarWidthPreference.snapPoint,
+                      onRelease: sidebarWidthPreference.record,
+                    },
+                  }}
+                  style={windowControlsInsetStyle}
+                >
+                  {/* bottega: Settings borrows the sidebar instead of opening a modal. */}
+                  <SidebarSurfaces>
+                    <ThreadSidebar routeReveal={sidebarRouteReveal} />
+                  </SidebarSurfaces>
+                  <SidebarRail onDoubleClick={resetSidebarWidth} />
+                </Sidebar>
+              </>
+            ) : null}
+            {children}
+          </>
+        )}
         <BackgroundThreadAnnouncer />
-        <SidebarControl showSidebar={showSidebar} />
+        <SidebarControl showSidebar={showSidebar && !topTabsActive} />
         {isElectron ? <HistorySwipeNavigation /> : null}
       </SidebarProvider>
     </PanelAnimationSuppressionProvider>

@@ -9,6 +9,7 @@ import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
 
 import * as DpopProof from "./dpopProof.ts";
+import { ManagedRelayDpopSigner } from "./managedRelay.ts";
 
 const decodePublicJwk = Schema.decodeUnknownEffect(DpopPublicJwk);
 
@@ -64,5 +65,41 @@ describe("DpopProof", () => {
         }),
       ).toMatchObject({ ok: true, thumbprint });
     }).pipe(Effect.provide(layer)),
+  );
+  it.effect("rejects an unparseable URL before signing", () =>
+    Effect.gen(function* () {
+      const key = yield* webCryptoProofKey;
+      const error = yield* Effect.flip(
+        DpopProof.createProof({ method: "GET", url: "not a url", key }),
+      );
+      expect(error.message).toBe("DPoP URL is invalid.");
+    }).pipe(Effect.provide(layer)),
+  );
+
+  // bottega: Account sign-out rotates the DPoP key so a previously revoked device can reconnect once signed in again.
+  it.effect("invalidates the cached proof key and runs resetKey on signer reset", () =>
+    Effect.gen(function* () {
+      let cleared = 0;
+      const signerLayer = DpopProof.layerSigner({
+        keyStore: "indexed-db",
+        loadOrCreateKey: webCryptoProofKey,
+        resetKey: Effect.sync(() => {
+          cleared += 1;
+        }),
+      }).pipe(Layer.provide(layer));
+
+      const result = yield* Effect.gen(function* () {
+        const signer = yield* ManagedRelayDpopSigner;
+        const first = yield* signer.thumbprint;
+        const cached = yield* signer.thumbprint;
+        yield* signer.resetKey ?? Effect.void;
+        const rotated = yield* signer.thumbprint;
+        return { first, cached, rotated };
+      }).pipe(Effect.provide(signerLayer));
+
+      expect(result.cached).toBe(result.first);
+      expect(cleared).toBe(1);
+      expect(result.rotated).not.toBe(result.first);
+    }),
   );
 });

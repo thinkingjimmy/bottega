@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// bottega: Align fixed no-drag overlay inside the card header when the top tab bar is active.
+import { TOP_TABS_FIXED_TITLEBAR_CONTROLS_CLASS } from "~/bottega/sidebar/workspaceFrame";
 // bottega: Apply the product feature policy at this entry point.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { isVisiblePanel } from "~/bottega/featureVisibility";
@@ -4081,8 +4083,11 @@ export default function ChatView(props: ChatViewProps) {
             {isElectron && rightPanelControlsAtRoot ? (
               <span
                 aria-hidden
-                // bottega: Keep the fixed no-drag overlay sized to the window topbar height.
-                className="pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] h-[var(--workspace-window-topbar-height)] w-28 [-webkit-app-region:no-drag]"
+                // bottega: Keep the fixed no-drag overlay sized to the window topbar height (or card topbar under TopTabBar).
+                className={cn(
+                  "pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] h-[var(--workspace-window-topbar-height)] w-28 [-webkit-app-region:no-drag]",
+                  TOP_TABS_FIXED_TITLEBAR_CONTROLS_CLASS,
+                )}
               />
             ) : null}
             {!rightPanelControlsAtRoot && !rightPanelControlsInPanel && showPanelLayoutControls

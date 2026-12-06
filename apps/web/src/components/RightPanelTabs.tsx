@@ -25,6 +25,8 @@ import { AppPanelTabProblem } from "~/bottega/apps/AppProblem";
 import { PanelPickerPopup, type PanelPickerItem } from "~/bottega/panel/PanelPicker";
 // bottega: Artifact actions can live in the tab strip above the preview.
 import { PreviewMenuTarget } from "~/bottega/panel/PreviewControlMenu";
+// bottega: Align fixed no-drag overlay inside the card header when the top tab bar is active.
+import { TOP_TABS_FIXED_TITLEBAR_CONTROLS_CLASS } from "~/bottega/sidebar/workspaceFrame";
 import { INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS } from "~/bottega/panel/insetPanelFrame";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { contextMenuSourceOf } from "../contextMenuSource";
@@ -1992,8 +1994,11 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
         {ownsDesktopTitleBar ? (
           <span
             aria-hidden
-            // bottega: Keep the fixed no-drag overlay sized to the window topbar height.
-            className="pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] h-[var(--workspace-window-topbar-height)] w-28 [-webkit-app-region:no-drag]"
+            // bottega: Keep the fixed no-drag overlay sized to the window topbar height (or card topbar under TopTabBar).
+            className={cn(
+              "pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] h-[var(--workspace-window-topbar-height)] w-28 [-webkit-app-region:no-drag]",
+              TOP_TABS_FIXED_TITLEBAR_CONTROLS_CLASS,
+            )}
           />
         ) : null}
       </div>

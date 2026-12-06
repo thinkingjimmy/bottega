@@ -1,5 +1,7 @@
 // bottega: Apply the product feature policy at this entry point.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
+// bottega: Experimental desktop top tab bar toggle in Labs.
+import { TopTabBarLabRow } from "~/bottega/settings/TopTabBarLabRow";
 import { msg } from "gt-react";
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
 import { useAuth } from "@clerk/react";
@@ -40,6 +42,8 @@ export function LabsSettingsPanel() {
     <SettingsPageContainer>
       <SettingsSection id="beta" title={gt`Beta`}>
         {/* bottega: Project folders sidebar layout moved to AppearanceSettingsPanel. */}
+        {/* bottega: Experimental desktop top tab bar layout. */}
+        <TopTabBarLabRow />
         {/* Clerk is only mounted when this build has Bottega Connect. */}
         {!isHidden("guest-links") &&
           (hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : <GuestLinksRow />)}

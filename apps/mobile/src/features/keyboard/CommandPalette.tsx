@@ -357,8 +357,11 @@ export function CommandPalette(props: {
       {
         key: "environments",
         kind: "action",
-        title: gt`Manage environments`,
-        searchTerms: ["connections", "server", "remote"],
+        // bottega: Use plain-language Connect entry when Environments page is unified.
+        title: isHidden("environments-page") ? gt`Connect` : gt`Manage environments`,
+        searchTerms: isHidden("environments-page")
+          ? ["computers", "devices", "account", "sign in"]
+          : ["connections", "server", "remote"],
         run: () => openSettings(navigation, "SettingsEnvironments"),
       },
       {

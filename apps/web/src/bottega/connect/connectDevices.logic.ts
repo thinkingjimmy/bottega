@@ -1,0 +1,589 @@
+/**
+ * [INPUT]: Local host state, outgoing environments, relay-discovered computers, incoming access devices, and remembered disconnects.
+ * [OUTPUT]: Unified Connect stage, deduplicated device list, map coordinates, sign-out host settings patch, and role/direction helpers.
+ * [POS]: Pure presentation model for the redesigned desktop and web Connect page.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
+import type { Discovery } from "@t3tools/client-runtime/relay";
+import {
+  type AuthPairingLink,
+  type DisconnectedConnectDevice,
+  type EnvironmentId,
+  type EnvironmentMachineKind,
+  resolveEnvironmentDisplayName,
+  resolveEnvironmentMachineKind,
+} from "@t3tools/contracts";
+import * as Option from "effect/Option";
+import {
+  addRememberedId,
+  type ConnectDeviceRole,
+  type ConnectDeviceStatus,
+  type ConnectDirection,
+  removeDisconnectedDevice,
+  removeRememberedId,
+  resolveConnectDirection,
+} from "@t3tools/shared/bottega/connect";
+import { type IncomingDevice, sharingClientMetadata } from "~/bottega/access/accessState";
+import { isDesktopLocalConnectionTarget } from "~/connection/desktopLocal";
+import type { EnvironmentPresentation } from "~/state/environments";
+
+export type ConnectStage = "signed-out" | "no-devices" | "connected";
+
+export const CONNECT_PICKABLE_ICONS = [
+  "laptop",
+  "desktop",
+  "server",
+  "cloud",
+] as const satisfies ReadonlyArray<EnvironmentMachineKind>;
+
+export interface ConnectDeviceItem {
+  readonly id: string;
+  readonly role: ConnectDeviceRole;
+  readonly name: string;
+  readonly icon: EnvironmentMachineKind | "phone" | "tablet";
+  readonly os: string | null;
+  readonly version: string | null;
+  readonly updateVersion: string | null;
+  readonly status: ConnectDeviceStatus;
+  readonly direction: ConnectDirection;
+  readonly online: boolean;
+  readonly compatible: boolean;
+  readonly lastSeenAt: number | null;
+  readonly environmentId: EnvironmentId | null;
+  readonly environment: EnvironmentPresentation | null;
+  readonly discovered: Discovery.RelayDiscoveredEnvironment | null;
+  readonly incoming: IncomingDevice | null;
+  readonly pendingRequest: AuthPairingLink | null;
+  readonly proofKeyThumbprint: string | null;
+  readonly relayManaged: boolean;
+  readonly traceId: string | null;
+  readonly controllerOnly: boolean;
+}
+
+export function resolveConnectStage(input: {
+  readonly signedIn: boolean;
+  readonly hostLinked: boolean;
+  readonly peerCount: number;
+}): ConnectStage {
+  if (!input.signedIn && !input.hostLinked) return "signed-out";
+  return input.peerCount === 0 ? "no-devices" : "connected";
+}
+
+function formatPlatformOs(os: string | undefined | null): string | null {
+  if (!os) return null;
+  const lower = os.toLowerCase();
+  if (lower === "darwin" || lower === "macos") return "macOS";
+  if (lower === "win32" || lower === "windows") return "Windows";
+  if (lower === "linux") return "Linux";
+  if (lower === "ios") return "iOS";
+  if (lower === "ipados") return "iPadOS";
+  if (lower === "android") return "Android";
+  return os;
+}
+
+function inferRoleFromIncoming(
+  device: IncomingDevice | DisconnectedConnectDevice | AuthPairingLink,
+): ConnectDeviceRole {
+  const deviceType =
+    "deviceType" in device
+      ? device.deviceType
+      : "scopes" in device
+        ? sharingClientMetadata(device.connectDeviceRequest)?.deviceType
+        : device.metadata?.deviceType;
+  if (deviceType === "mobile") return "phone";
+  if (deviceType === "tablet") return "tablet";
+  return "computer";
+}
+
+function inferRoleFromComputer(
+  machine: EnvironmentMachineKind,
+  hasIncoming: boolean,
+): ConnectDeviceRole {
+  if (!hasIncoming && (machine === "server" || machine === "cloud")) {
+    return "server";
+  }
+  return "computer";
+}
+
+function normalizeMatchKey(
+  label: string | undefined,
+  os: string | undefined | null,
+): string | null {
+  const cleanLabel = label?.trim().toLowerCase();
+  if (!cleanLabel || cleanLabel === "bottega desktop" || cleanLabel === "bottega web") return null;
+  const cleanOs = formatPlatformOs(os)?.toLowerCase() ?? "";
+  return `${cleanLabel}::${cleanOs}`;
+}
+
+export function buildConnectDeviceList(input: {
+  readonly primaryEnvironmentId: EnvironmentId | null;
+  readonly hostEnvironment: EnvironmentPresentation | null;
+  readonly hostConfig: EnvironmentServerConfig | null;
+  readonly hostControllerOnly: boolean;
+  readonly hostUpdateVersion: string | null;
+  readonly environments: ReadonlyArray<EnvironmentPresentation>;
+  readonly discoveredEnvironments: ReadonlyMap<string, Discovery.RelayDiscoveredEnvironment>;
+  readonly incomingDevices: ReadonlyArray<IncomingDevice>;
+  readonly pendingRequests: ReadonlyArray<AuthPairingLink>;
+  readonly disconnectedEnvironmentIds: ReadonlyArray<EnvironmentId>;
+  readonly updateVersionsById?: ReadonlyMap<EnvironmentId, string>;
+  readonly hostFallbackName: string;
+}): {
+  readonly host: ConnectDeviceItem | null;
+  readonly peers: ReadonlyArray<ConnectDeviceItem>;
+  readonly all: ReadonlyArray<ConnectDeviceItem>;
+  readonly onlinePeerCount: number;
+} {
+  const hostSettings = input.hostConfig?.settings;
+  const blockedPeers = new Set(hostSettings?.blockedConnectPeers ?? []);
+  const rememberedDisconnectedIncoming = hostSettings?.disconnectedConnectDevices ?? [];
+  const customizations = hostSettings?.connectDeviceCustomizations ?? {};
+  const disconnectedOutgoing = new Set(input.disconnectedEnvironmentIds);
+
+  // 1. Build host node ("This computer")
+  const host: ConnectDeviceItem | null =
+    input.primaryEnvironmentId !== null || input.hostEnvironment !== null
+      ? {
+          id: input.primaryEnvironmentId ?? "host",
+          role: "host",
+          name: resolveEnvironmentDisplayName(
+            input.hostConfig,
+            input.hostEnvironment?.label ?? input.hostFallbackName,
+          ),
+          icon: resolveEnvironmentMachineKind(input.hostConfig),
+          os: formatPlatformOs(input.hostConfig?.environment.platform.os),
+          version: input.hostConfig?.environment.serverVersion ?? null,
+          updateVersion: input.hostUpdateVersion,
+          status: input.hostControllerOnly ? "host-controller-only" : "online",
+          direction: "disconnected",
+          online: true,
+          compatible: true,
+          lastSeenAt: null,
+          environmentId: input.primaryEnvironmentId,
+          environment: input.hostEnvironment,
+          discovered: null,
+          incoming: null,
+          pendingRequest: null,
+          proofKeyThumbprint: null,
+          relayManaged: true,
+          traceId: input.hostEnvironment?.connection.traceId ?? null,
+          controllerOnly: input.hostControllerOnly,
+        }
+      : null;
+
+  // 2. Gather all remote computers (catalog + discovered, excluding primary & desktop-local)
+  const computerMap = new Map<
+    EnvironmentId,
+    {
+      environment: EnvironmentPresentation | null;
+      discovered: Discovery.RelayDiscoveredEnvironment | null;
+    }
+  >();
+
+  for (const env of input.environments) {
+    if (
+      env.environmentId === input.primaryEnvironmentId ||
+      isDesktopLocalConnectionTarget(env.entry.target)
+    ) {
+      continue;
+    }
+    computerMap.set(env.environmentId, {
+      environment: env,
+      discovered: input.discoveredEnvironments.get(env.environmentId) ?? null,
+    });
+  }
+
+  for (const [, discovered] of input.discoveredEnvironments) {
+    const envId = discovered.environment.environmentId;
+    if (envId === input.primaryEnvironmentId) continue;
+    const existing = computerMap.get(envId);
+    if (existing) {
+      existing.discovered = discovered;
+    } else {
+      computerMap.set(envId, { environment: null, discovered });
+    }
+  }
+
+  // 3. Correlate incoming devices & remembered disconnected devices to computers
+  const matchedIncomingKeys = new Set<string>();
+  const incomingByComputerId = new Map<EnvironmentId, IncomingDevice>();
+  const disconnectedByComputerId = new Map<EnvironmentId, DisconnectedConnectDevice>();
+
+  // Build unique label+os index for fallback matching against older clients
+  const labelCounts = new Map<string, number>();
+  const computerByLabelKey = new Map<string, EnvironmentId>();
+  for (const [envId, entry] of computerMap) {
+    const label = entry.environment?.label ?? entry.discovered?.environment.label;
+    const discDescriptor = entry.discovered
+      ? Option.getOrUndefined(entry.discovered.status)?.descriptor
+      : undefined;
+    const os =
+      entry.environment?.serverConfig?.environment.platform.os ?? discDescriptor?.platform.os;
+    const key = normalizeMatchKey(label, os);
+    if (key) {
+      labelCounts.set(key, (labelCounts.get(key) ?? 0) + 1);
+      computerByLabelKey.set(key, envId);
+    }
+  }
+
+  for (const incoming of input.incomingDevices) {
+    const directEnvId = incoming.metadata?.environmentId;
+    if (directEnvId && computerMap.has(directEnvId)) {
+      incomingByComputerId.set(directEnvId, incoming);
+      matchedIncomingKeys.add(incoming.key);
+      continue;
+    }
+    if (incoming.metadata?.deviceType === "desktop") {
+      const key = normalizeMatchKey(incoming.metadata.label, incoming.metadata.os);
+      if (key && labelCounts.get(key) === 1) {
+        const matchedId = computerByLabelKey.get(key);
+        if (matchedId && !incomingByComputerId.has(matchedId)) {
+          incomingByComputerId.set(matchedId, incoming);
+          matchedIncomingKeys.add(incoming.key);
+        }
+      }
+    }
+  }
+
+  for (const disconnected of rememberedDisconnectedIncoming) {
+    if (disconnected.environmentId && computerMap.has(disconnected.environmentId)) {
+      disconnectedByComputerId.set(disconnected.environmentId, disconnected);
+      matchedIncomingKeys.add(disconnected.key);
+    }
+  }
+
+  const peers: ConnectDeviceItem[] = [];
+
+  // 4. Project computers
+  for (const [envId, entry] of computerMap) {
+    const env = entry.environment;
+    const disc = entry.discovered;
+    const incoming = incomingByComputerId.get(envId) ?? null;
+    const discRecord = disconnectedByComputerId.get(envId) ?? null;
+    const proofKey =
+      (incoming?.kind === "account"
+        ? incoming.device.proofKeyThumbprint
+        : incoming?.kind === "session"
+          ? incoming.session.proofKeyThumbprint
+          : null) ??
+      discRecord?.key ??
+      null;
+    const custom = customizations[envId] ?? (proofKey ? customizations[proofKey] : undefined);
+
+    const serverConfig = env?.serverConfig ?? null;
+    const discDescriptor = disc ? Option.getOrUndefined(disc.status)?.descriptor : undefined;
+    const descriptor = serverConfig?.environment ?? discDescriptor ?? null;
+    const machineKind: EnvironmentMachineKind =
+      custom?.icon ??
+      resolveEnvironmentMachineKind(
+        serverConfig ?? (descriptor ? { environment: descriptor } : null),
+      );
+    const hasIncoming = incoming !== null || discRecord !== null;
+    const role = inferRoleFromComputer(machineKind, hasIncoming);
+
+    const outgoingEnabled =
+      !disconnectedOutgoing.has(envId) &&
+      (env !== null ? env.entry.enabled : disc !== null && disc.availability === "online");
+    const incomingBlocked =
+      (proofKey !== null && blockedPeers.has(proofKey)) ||
+      blockedPeers.has(envId) ||
+      discRecord !== null;
+    const incomingAllowed = role === "computer" && !incomingBlocked;
+
+    const direction = resolveConnectDirection({
+      role,
+      outgoingEnabled,
+      incomingAllowed,
+      hostControllerOnly: input.hostControllerOnly,
+    });
+
+    const outgoingOnline = env?.connection.phase === "connected" || disc?.availability === "online";
+    const incomingOnline = incoming?.connected === true;
+    const online = outgoingOnline || incomingOnline;
+    const compatible =
+      env?.entry.serverUpdateRequired !== true && env?.connection.phase !== "unsupported";
+
+    const status: ConnectDeviceStatus =
+      direction === "disconnected" ? "disconnected" : !online ? "offline" : "online";
+
+    const fallbackName = env?.label ?? disc?.environment.label ?? envId;
+    const name = custom?.label ?? resolveEnvironmentDisplayName(serverConfig, fallbackName);
+
+    peers.push({
+      id: envId,
+      role,
+      name,
+      icon: machineKind,
+      os: formatPlatformOs(descriptor?.platform.os ?? incoming?.metadata?.os),
+      version: descriptor?.serverVersion ?? null,
+      updateVersion: online ? (input.updateVersionsById?.get(envId) ?? null) : null,
+      status,
+      direction,
+      online,
+      compatible,
+      lastSeenAt: incoming?.lastActivity ?? null,
+      environmentId: envId,
+      environment: env,
+      discovered: disc,
+      incoming,
+      pendingRequest: null,
+      proofKeyThumbprint: proofKey,
+      relayManaged: env ? env.relayManaged : disc !== null,
+      traceId: env?.connection.traceId ?? null,
+      controllerOnly: false,
+    });
+  }
+
+  // 5. Project pending approval requests (amber "Waiting for approval" cards)
+  for (const request of input.pendingRequests) {
+    const clientMeta = sharingClientMetadata(request.connectDeviceRequest);
+    const role = inferRoleFromIncoming(request);
+    const fallbackName =
+      clientMeta?.label ??
+      (role === "phone" ? "iPhone" : role === "tablet" ? "iPad" : "New device");
+    peers.push({
+      id: `pending:${request.id}`,
+      role,
+      name: fallbackName,
+      icon: role === "phone" ? "phone" : role === "tablet" ? "tablet" : "laptop",
+      os: formatPlatformOs(clientMeta?.os),
+      version: null,
+      updateVersion: null,
+      status: "pending-approval",
+      direction: "disconnected",
+      online: true,
+      compatible: true,
+      lastSeenAt: request.createdAt.epochMilliseconds,
+      environmentId: null,
+      environment: null,
+      discovered: null,
+      incoming: null,
+      pendingRequest: request,
+      proofKeyThumbprint: null,
+      relayManaged: true,
+      traceId: null,
+      controllerOnly: false,
+    });
+  }
+
+  // 6. Project remaining incoming-only devices (phones, tablets, other desktop clients)
+  for (const incoming of input.incomingDevices) {
+    if (matchedIncomingKeys.has(incoming.key)) continue;
+    // Skip bots/MCP app tokens from the personal device map; they belong in MCP settings.
+    if (incoming.method === "app" || incoming.metadata?.deviceType === "bot") continue;
+    const role = inferRoleFromIncoming(incoming);
+    const proofKey =
+      incoming.kind === "account"
+        ? incoming.device.proofKeyThumbprint
+        : (incoming.session.proofKeyThumbprint ?? null);
+    const custom = customizations[incoming.key];
+    const incomingBlocked =
+      (proofKey !== null && blockedPeers.has(proofKey)) || blockedPeers.has(incoming.key);
+    const direction = resolveConnectDirection({
+      role,
+      outgoingEnabled: false,
+      incomingAllowed: !incomingBlocked,
+      hostControllerOnly: input.hostControllerOnly,
+    });
+    const status: ConnectDeviceStatus =
+      input.hostControllerOnly && (role === "phone" || role === "tablet")
+        ? "host-controller-only"
+        : direction === "disconnected"
+          ? "disconnected"
+          : incoming.connected
+            ? "online"
+            : "offline";
+    const meta =
+      incoming.metadata ??
+      sharingClientMetadata(incoming.kind === "account" ? incoming.device : incoming.session);
+    const fallbackName =
+      meta?.label ?? (role === "phone" ? "iPhone" : role === "tablet" ? "iPad" : "Computer");
+
+    peers.push({
+      id: incoming.key,
+      role,
+      name: custom?.label ?? fallbackName,
+      icon: custom?.icon ?? (role === "phone" ? "phone" : role === "tablet" ? "tablet" : "laptop"),
+      os: formatPlatformOs(meta?.os),
+      version: null,
+      updateVersion: null,
+      status,
+      direction,
+      online: incoming.connected,
+      compatible: true,
+      lastSeenAt: incoming.lastActivity,
+      environmentId: meta?.environmentId ?? null,
+      environment: null,
+      discovered: null,
+      incoming,
+      pendingRequest: null,
+      proofKeyThumbprint: proofKey,
+      relayManaged: incoming.method === "connect",
+      traceId: null,
+      controllerOnly: false,
+    });
+  }
+
+  // 7. Project remembered disconnected incoming devices (e.g. a phone disconnected by the user)
+  for (const disconnected of rememberedDisconnectedIncoming) {
+    if (matchedIncomingKeys.has(disconnected.key)) continue;
+    if (
+      peers.some(
+        (peer) => peer.id === disconnected.key || peer.proofKeyThumbprint === disconnected.key,
+      )
+    ) {
+      continue;
+    }
+    const role = inferRoleFromIncoming(disconnected);
+    const custom = customizations[disconnected.key];
+    peers.push({
+      id: disconnected.key,
+      role,
+      name: custom?.label ?? disconnected.label,
+      icon: custom?.icon ?? (role === "phone" ? "phone" : role === "tablet" ? "tablet" : "laptop"),
+      os: formatPlatformOs(disconnected.os),
+      version: null,
+      updateVersion: null,
+      status: "disconnected",
+      direction: "disconnected",
+      online: false,
+      compatible: true,
+      lastSeenAt: disconnected.disconnectedAt ?? null,
+      environmentId: disconnected.environmentId ?? null,
+      environment: null,
+      discovered: null,
+      incoming: null,
+      pendingRequest: null,
+      proofKeyThumbprint: disconnected.key,
+      relayManaged: true,
+      traceId: null,
+      controllerOnly: false,
+    });
+  }
+
+  // Sort: pending first, then online connected computers, then phones/servers, then offline/disconnected
+  const rank = (item: ConnectDeviceItem): number => {
+    if (item.status === "pending-approval") return 0;
+    if (item.status === "online" && item.role === "computer") return 1;
+    if (item.status === "online") return 2;
+    if (item.status === "host-controller-only") return 3;
+    if (item.status === "disconnected") return 4;
+    return 5;
+  };
+  peers.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+
+  const all = host ? [host, ...peers] : peers;
+  const onlinePeerCount = peers.filter(
+    (peer) => peer.online && peer.status !== "disconnected" && peer.status !== "pending-approval",
+  ).length;
+
+  return { host, peers, all, onlinePeerCount };
+}
+
+export interface MapNodePosition {
+  readonly id: string;
+  readonly side: "left" | "right" | "center";
+  readonly x: number;
+  readonly y: number;
+  readonly edgeStartX: number;
+  readonly edgeStartY: number;
+  readonly edgeEndX: number;
+  readonly edgeEndY: number;
+}
+
+/**
+ * Computes balanced left/right map node coordinates inside a 650px-wide dot-matrix stage.
+ * Phones/tablets/servers prefer the left side; peer computers prefer the right side.
+ */
+export function computeConnectMapLayout(peers: ReadonlyArray<ConnectDeviceItem>): {
+  readonly height: number;
+  readonly centerY: number;
+  readonly positions: ReadonlyMap<string, MapNodePosition>;
+} {
+  const leftPeers: ConnectDeviceItem[] = [];
+  const rightPeers: ConnectDeviceItem[] = [];
+
+  for (const peer of peers) {
+    if (peer.role === "computer") {
+      rightPeers.push(peer);
+    } else {
+      leftPeers.push(peer);
+    }
+  }
+  // Rebalance if one side is empty and the other has 2+ nodes
+  while (leftPeers.length === 0 && rightPeers.length > 1) {
+    leftPeers.push(rightPeers.pop()!);
+  }
+  while (rightPeers.length === 0 && leftPeers.length > 1) {
+    rightPeers.push(leftPeers.pop()!);
+  }
+
+  const maxSide = Math.max(leftPeers.length, rightPeers.length, 1);
+  const rowPitch = 64;
+  const height = Math.max(232, maxSide * rowPitch + 54);
+  const centerY = Math.round((height - 20) / 2);
+
+  const positions = new Map<string, MapNodePosition>();
+  const placeSide = (items: ReadonlyArray<ConnectDeviceItem>, side: "left" | "right") => {
+    const count = items.length;
+    if (count === 0) return;
+    const span = (count - 1) * rowPitch;
+    const topY = centerY - span / 2;
+    items.forEach((item, index) => {
+      const y = Math.round(topY + index * rowPitch);
+      const x = side === "left" ? 94 : 556;
+      const hostOffset = count === 1 ? 0 : Math.round((index / (count - 1) - 0.5) * 28);
+      positions.set(item.id, {
+        id: item.id,
+        side,
+        x,
+        y,
+        edgeStartX: side === "left" ? 214 : 436,
+        edgeStartY: centerY + hostOffset,
+        edgeEndX: side === "left" ? 174 : 476,
+        edgeEndY: y,
+      });
+    });
+  };
+
+  placeSide(leftPeers, "left");
+  placeSide(rightPeers, "right");
+
+  return { height, centerY, positions };
+}
+
+/**
+ * Computes host settings updates when removing / signing out a device from the account.
+ * Keeps the device's DPoP proof key blocked on this host so a still-signed-in client or
+ * phone cannot immediately mint a fresh Connect session, while clearing computer
+ * environment-ID blocks and removing any lingering disconnected card.
+ */
+export function resolveSignOutHostSettingsPatch(
+  current: {
+    readonly blockedConnectPeers: ReadonlyArray<string>;
+    readonly disconnectedConnectDevices: ReadonlyArray<DisconnectedConnectDevice>;
+  },
+  device: Pick<ConnectDeviceItem, "id" | "environmentId" | "proofKeyThumbprint">,
+): {
+  readonly blockedConnectPeers: Array<string>;
+  readonly disconnectedConnectDevices: Array<DisconnectedConnectDevice>;
+} {
+  let nextBlocked = current.blockedConnectPeers;
+  if (device.environmentId !== null) {
+    nextBlocked = removeRememberedId(nextBlocked, device.environmentId);
+  }
+  if (device.proofKeyThumbprint !== null) {
+    nextBlocked = addRememberedId(nextBlocked, device.proofKeyThumbprint);
+  }
+  const peerKey = device.proofKeyThumbprint ?? device.environmentId ?? device.id;
+  const nextDisconnected = removeDisconnectedDevice(current.disconnectedConnectDevices, {
+    key: peerKey,
+    ...(device.environmentId ? { environmentId: device.environmentId } : {}),
+  });
+  return {
+    blockedConnectPeers: [...nextBlocked],
+    disconnectedConnectDevices: [...nextDisconnected],
+  };
+}

@@ -12,6 +12,7 @@ import {
   ClaudeSettings,
   DEFAULT_SERVER_SETTINGS,
   requiredScopesForProjectMutation,
+  requiredScopesForServerSettingsPatch,
   resolveIdleCompaction,
   resolveProjectProviderInstanceEnabled,
   resolveProviderInstanceEnabled,
@@ -231,6 +232,23 @@ describe("ServerSettings.sourceControlWritingStyle", () => {
       expect(encodeServerSettings(settings)).toMatchObject(normalized);
       expect(() => decodeServerSettingsPatch(input)).toThrow();
     }
+  });
+});
+
+describe("ServerSettings environment icon", () => {
+  it("decodes a kind from a newer server as null instead of failing the snapshot", () => {
+    expect(decodeServerSettings({ environmentIcon: "toaster" }).environmentIcon).toBeNull();
+  });
+
+  it("defaults requireConnectDeviceApproval to false and requires access:write for blocked peers", () => {
+    const defaults = decodeServerSettings({});
+    expect(defaults.requireConnectDeviceApproval).toBe(false);
+    expect(defaults.environmentDisplayName).toBeNull();
+    expect(defaults.blockedConnectPeers).toEqual([]);
+    expect(defaults.disconnectedConnectDevices).toEqual([]);
+    expect(requiredScopesForServerSettingsPatch({ blockedConnectPeers: ["jkt-1"] })).toEqual([
+      "access:write",
+    ]);
   });
 });
 

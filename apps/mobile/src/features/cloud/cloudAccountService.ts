@@ -1,4 +1,5 @@
 import type { getClerkInstance } from "@clerk/expo";
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import {
   createCloudAccountService,
   ManagedRelay,
@@ -11,6 +12,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 
 import { runtime } from "../../lib/runtime";
 import { appAtomRegistry } from "../../state/atom-registry";
@@ -66,6 +68,20 @@ const cleanUpCloudAccount = async (
         ManagedRelay.ManagedRelayClient.pipe(Effect.flatMap((client) => client.resetTokenCache)),
       ),
     ),
+    // bottega: Rotate the DPoP proof key on sign-out or account switch so a previously revoked phone can reconnect once signed in again.
+    ...(wasActive || accountId !== null
+      ? [
+          settleAsyncResult(() =>
+            runtime.runPromiseExit(
+              Effect.serviceOption(ManagedRelay.ManagedRelayDpopSigner).pipe(
+                Effect.flatMap((signer) =>
+                  Option.isSome(signer) ? (signer.value.resetKey ?? Effect.void) : Effect.void,
+                ),
+              ),
+            ),
+          ),
+        ]
+      : []),
     ...(wasActive
       ? [
           settleAsyncResult(() =>
@@ -102,7 +118,9 @@ export const cloudAccountService = createCloudAccountService<ClerkInstance>({
   },
   activate: ({ source, accountId, isAccountTransition }) => {
     activateCloudRelayAccount(accountId, clerkTokenReader(source));
-    // Issued after cleanup so the sheet never lists the previous account's environments.
-    if (isAccountTransition) requestConnectOnboarding(accountId);
+    // bottega: Account-only Connect auto-connects all computers without a separate picker sheet.
+    if (isAccountTransition && !isHidden("environments-page")) {
+      requestConnectOnboarding(accountId);
+    }
   },
 });

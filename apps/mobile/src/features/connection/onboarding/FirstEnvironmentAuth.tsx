@@ -135,7 +135,7 @@ async function verifyEmailCodeAttempt(
   }
 }
 
-export function FirstEnvironmentAuth(props: { readonly onBack: () => void }) {
+export function FirstEnvironmentAuth(props: { readonly onBack?: (() => void) | undefined }) {
   const gt = useGT();
   const { startSSOFlow } = useSSO();
   const { isLoaded: signInLoaded, signIn, setActive } = useSignIn();
@@ -162,7 +162,7 @@ export function FirstEnvironmentAuth(props: { readonly onBack: () => void }) {
       setNotice(null);
       return;
     }
-    props.onBack();
+    props.onBack?.();
   };
 
   const handleOAuth = async (strategy: SocialStrategy) => {
@@ -337,10 +337,10 @@ export function FirstEnvironmentAuth(props: { readonly onBack: () => void }) {
 
   return (
     <FirstEnvironmentScreen
-      onBack={handleBack}
+      onBack={props.onBack ? handleBack : undefined}
       busy={busy}
-      title={gt`Sign in to Bottega`}
-      detail={gt`Use the same account as your computer to discover linked devices automatically.`}
+      title={gt`Use your computer from your phone`}
+      detail={gt`Sign in with the same Bottega account as your computer to discover and connect your computers automatically.`}
     >
       <View className="gap-3">
         <View className="gap-2">

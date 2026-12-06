@@ -9,6 +9,8 @@ import { uuidv4 } from "../../lib/uuid";
 import { ThreadUndoNotice } from "./ThreadUndoNotice";
 import { use, type ReactNode } from "react";
 import { NativePrimaryColumnContext } from "../../native/v5-workspace-context";
+// bottega: Route add-connection entry points to unified Connect page when pairing UI is hidden.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useNavigation } from "@react-navigation/native";
 import { useMemo, useState } from "react";
 import { Platform } from "react-native";
@@ -214,7 +216,12 @@ export function HomeRouteScreen(props: {
     return (
       <WorkspaceListEmptyDetail
         hasConnections={catalogState.hasConnections}
-        onAddConnection={() => openSettings(navigation, "SettingsEnvironmentNew")}
+        onAddConnection={() =>
+          openSettings(
+            navigation,
+            isHidden("non-account-pairing") ? "SettingsEnvironments" : "SettingsEnvironmentNew",
+          )
+        }
         onStartNewTask={startNewTask}
       />
     );
@@ -257,7 +264,12 @@ export function HomeRouteScreen(props: {
         <HomeScreen
           catalogState={catalogState}
           environments={environments}
-          onAddConnection={() => openSettings(navigation, "SettingsEnvironmentNew")}
+          onAddConnection={() =>
+            openSettings(
+              navigation,
+              isHidden("non-account-pairing") ? "SettingsEnvironments" : "SettingsEnvironmentNew",
+            )
+          }
           onArchiveThread={archiveThread}
           onDeleteThread={confirmDeleteThread}
           onSettleThread={settleThread}

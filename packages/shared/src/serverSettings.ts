@@ -407,6 +407,10 @@ export function applyServerSettingsPatch(
     // bottega: An App's model selection replaces its previous selection as a unit.
     appAiModelSelection,
     appAiModelOverrides,
+    // bottega: Connect device lists and customizations replace or merge cleanly without keeping deleted entries.
+    blockedConnectPeers,
+    disconnectedConnectDevices,
+    connectDeviceCustomizations,
     secretProviders: secretProvidersPatch,
     sourceControlHosts: sourceControlHostsPatch,
     usagePriceOverrides: usagePriceOverridesPatch,
@@ -635,6 +639,17 @@ export function applyServerSettingsPatch(
           appAiModelOverrides: mergeSettingsEntries(
             current.appAiModelOverrides,
             appAiModelOverrides,
+          ),
+        }
+      : {}),
+    // bottega: Replace Connect blocklists and merge per-device customizations cleanly.
+    ...(blockedConnectPeers !== undefined ? { blockedConnectPeers } : {}),
+    ...(disconnectedConnectDevices !== undefined ? { disconnectedConnectDevices } : {}),
+    ...(connectDeviceCustomizations !== undefined
+      ? {
+          connectDeviceCustomizations: mergeSettingsEntries(
+            current.connectDeviceCustomizations,
+            connectDeviceCustomizations,
           ),
         }
       : {}),

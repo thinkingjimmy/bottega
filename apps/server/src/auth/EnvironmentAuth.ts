@@ -27,6 +27,8 @@ import {
   type DpopFailureReason as DpopFailureReasonType,
   mcpClientScopes,
 } from "@t3tools/contracts";
+// bottega: Share blocked peer matching between Connect mint and token exchange.
+import { isConnectPeerBlocked } from "@t3tools/shared/bottega/connect";
 import { isLocalLoopbackHost } from "@t3tools/shared/hostClassification";
 import { encodeOAuthScope } from "@t3tools/shared/oauthScope";
 import * as Context from "effect/Context";
@@ -528,6 +530,8 @@ export class EnvironmentAuth extends Context.Service<
       requestMetadata: AuthClientMetadata,
       input?: {
         readonly proofKeyThumbprint?: string;
+        // bottega: Enforce remembered Connect peer blocks (proof key or environmentId) during exchange.
+        readonly blockedConnectPeers?: ReadonlyArray<string>;
       },
     ) => Effect.Effect<
       AuthAccessTokenResult,
@@ -1061,6 +1065,8 @@ export const make = Effect.gen(function* () {
       readonly allowedSubject?: string;
       /** Shown to approvers when the credential waits on T3 Connect device approval. */
       readonly requestMetadata?: AuthClientMetadata;
+      // bottega: Enforce remembered Connect peer blocks before recording pending approvals.
+      readonly blockedConnectPeers?: ReadonlyArray<string>;
     },
   ): Effect.Effect<
     ResolvedBootstrapGrant,
@@ -1073,15 +1079,25 @@ export const make = Effect.gen(function* () {
       return bootstrapCredentials.consume(credential, input).pipe(
         Effect.catchTags({
           BootstrapCredentialConnectApprovalPendingError: (pending) =>
-            recordConnectRequest(pending.pairingLinkId, input?.requestMetadata).pipe(
-              Effect.andThen(Effect.fail(new ServerAuthConnectApprovalPendingError({}))),
-            ),
+            // bottega: Refuse blocked Connect peers and drop the pending approval row instead of surfacing a prompt.
+            isConnectPeerBlocked(input?.blockedConnectPeers ?? [], {
+              proofKeyThumbprint: input?.proofKeyThumbprint,
+              environmentId: input?.requestMetadata?.environmentId,
+            })
+              ? bootstrapCredentials.revoke(pending.pairingLinkId).pipe(
+                  Effect.mapError((cause) => new ServerAuthConnectDevicesError({ cause })),
+                  Effect.andThen(Effect.fail(new ServerAuthInvalidCredentialError({}))),
+                )
+              : recordConnectRequest(pending.pairingLinkId, input?.requestMetadata).pipe(
+                  Effect.andThen(Effect.fail(new ServerAuthConnectApprovalPendingError({}))),
+                ),
         }),
         Effect.mapError((cause) =>
           cause._tag === "BootstrapCredentialScopeNotGrantedError"
             ? new ServerAuthScopeNotGrantedError({})
             : cause._tag === "ServerAuthConnectApprovalPendingError" ||
-                cause._tag === "ServerAuthConnectDevicesError"
+                cause._tag === "ServerAuthConnectDevicesError" ||
+                cause._tag === "ServerAuthInvalidCredentialError"
               ? cause
               : toBootstrapExchangeError(cause),
         ),
@@ -1151,6 +1167,16 @@ export const make = Effect.gen(function* () {
           requestMetadata,
           ...(requestedScopes !== undefined ? { requestedScopes } : {}),
         }).pipe(
+          // bottega: Enforce remembered incoming Connect disconnects (proof key or peer environmentId) before trusting or issuing sessions.
+          Effect.filterOrFail(
+            (grant) =>
+              grant.subject !== CLOUD_CONNECT_SUBJECT ||
+              !isConnectPeerBlocked(input?.blockedConnectPeers ?? [], {
+                proofKeyThumbprint: input?.proofKeyThumbprint,
+                environmentId: requestMetadata.environmentId,
+              }),
+            () => new ServerAuthInvalidCredentialError({}),
+          ),
           // Every Bottega Connect key that gets in is remembered, so turning approval on later
           // keeps the devices already in use and lists them for review.
           Effect.tap((grant) =>

@@ -73,6 +73,8 @@ describe("filterSettingsSections", () => {
     { query: "pin", expected: [["Code", ["Projects"]]] },
     { query: "pin project", expected: [["Code", ["Projects"]]] },
     { query: "pinned projects", expected: [["Code", ["Projects"]]] },
+    { query: "computers", expected: [["Connections", ["Environments"]]] },
+    { query: "lock screen", expected: [["Connections", ["Environments"]]] },
     { query: "zzzz", expected: [] },
   ])("$query", ({ query, expected }) => {
     expect(visible(query)).toEqual(expected);

@@ -12,6 +12,7 @@ export const BOTTEGA_URL_SCHEME = "bottega";
 export const BOTTEGA_MCP_SERVER_NAME = "bottega";
 export const BOTTEGA_REPOSITORY = "thinkingjimmy/bottega";
 export const BOTTEGA_REPOSITORY_URL = `https://github.com/${BOTTEGA_REPOSITORY}`;
+export const BOTTEGA_WEBSITE_URL = "https://www.getbottega.app";
 
 export function bottegaDesktopScheme(development: boolean): string {
   return development ? `${BOTTEGA_URL_SCHEME}-dev` : BOTTEGA_URL_SCHEME;
