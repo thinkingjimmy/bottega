@@ -26,7 +26,7 @@ function ChatRouteLayout() {
       <div
         className={
           settingsOpen
-            ? "relative flex h-dvh min-w-0 flex-1 *:data-[slot=sidebar-inset]:invisible"
+            ? "relative flex h-dvh md:[[data-workspace-top-tabs=true]_&]:h-full min-w-0 flex-1 *:data-[slot=sidebar-inset]:invisible"
             : "contents"
         }
       >

@@ -615,6 +615,15 @@ export const SETTINGS_SEARCH_ITEMS = [
       ),
     ],
   },
+  // bottega: Labs entry for the horizontal top tab bar workspace layout.
+  {
+    id: "top-tab-bar-beta",
+    title: msg("Top tab bar"),
+    to: "/settings/labs",
+    searchTerms: [
+      msg("beta top tab bar horizontal sidebar chrome tabs layout open artifact width"),
+    ],
+  },
   {
     id: "guest-links",
     title: msg("Guest links"),

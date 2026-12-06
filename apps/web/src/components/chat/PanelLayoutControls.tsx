@@ -8,6 +8,8 @@ import {
 import { useGT } from "gt-react";
 import { memo, type ReactNode, useLayoutEffect, useRef } from "react";
 
+// bottega: Align fixed panel controls inside the card header when the top tab bar is active.
+import { TOP_TABS_FIXED_TITLEBAR_CONTROLS_CLASS } from "~/bottega/sidebar/workspaceFrame";
 import { cn } from "~/lib/utils";
 import { requestWorkspaceContentFocus } from "~/lib/workspaceFocus";
 
@@ -253,8 +255,9 @@ export function WorkspaceTitlebarControls(props: {
     <div
       ref={controlsRef}
       className={cn(
-        // bottega: Keep fixed window controls aligned to the window topbar center even inside the inset card.
+        // bottega: Keep fixed window controls aligned to the window topbar center (or card topbar under TopTabBar).
         "pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] z-50 mr-px flex h-[var(--workspace-window-topbar-height)] items-center gap-1 [-webkit-app-region:no-drag]",
+        TOP_TABS_FIXED_TITLEBAR_CONTROLS_CLASS,
         mobileSidebarSheetMounted && "hidden",
       )}
       data-workspace-titlebar-controls

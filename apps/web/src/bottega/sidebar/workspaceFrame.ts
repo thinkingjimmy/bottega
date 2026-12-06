@@ -1,7 +1,7 @@
 /**
- * [INPUT]: The panel animation settings that AppSidebarLayout reads.
- * [OUTPUT]: Workspace frame props, the main card class, and the shared divider highlight.
- * [POS]: apps/web/src/bottega/sidebar's window frame: the sidebar sits on the window and the page is a rounded card beside it, and the sidebar slides when it opens or closes.
+ * [INPUT]: The panel animation settings and top-tab-bar state that AppSidebarLayout reads.
+ * [OUTPUT]: Workspace frame props, the main card class, top-tab fixed control offsets, and the shared divider highlight.
+ * [POS]: apps/web/src/bottega/sidebar's window frame: the sidebar or top tab bar sits on the window and the page is a rounded card beside or below it.
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { CSSProperties } from "react";
@@ -12,28 +12,52 @@ const SLIDE_MS = 200;
  * Wrapper attributes. The slide always runs (unless the system asks for reduced motion); when
  * panel animations are on, it uses their duration and easing so both rules agree.
  */
-export function workspaceFrameProps(panelAnimations: {
-  readonly active: boolean;
-  readonly durationMs: number;
-}) {
+export function workspaceFrameProps(
+  panelAnimations: {
+    readonly active: boolean;
+    readonly durationMs: number;
+  },
+  topTabBar?: {
+    readonly active: boolean;
+    readonly isElectron: boolean;
+    readonly settingsOpen: boolean;
+  },
+) {
+  const topTabsActive = topTabBar?.active === true;
   return {
     "data-workspace-frame": "card",
     "data-sidebar-motion": "true",
+    ...(topTabsActive ? { "data-workspace-top-tabs": "true" } : {}),
+    ...(topTabsActive && topTabBar?.settingsOpen ? { "data-top-tabs-settings": "true" } : {}),
     style: {
       "--sidebar-motion-duration": `${panelAnimations.active ? panelAnimations.durationMs : SLIDE_MS}ms`,
       "--sidebar-motion-easing": panelAnimations.active ? "ease-out" : "linear",
+      ...(topTabsActive
+        ? {
+            "--workspace-top-tabs-height": topTabBar.isElectron
+              ? "var(--workspace-window-topbar-height)"
+              : "40px",
+          }
+        : {}),
     } as CSSProperties,
   } as const;
 }
 
 /**
- * The page card beside the sidebar on desktop widths. It touches the sidebar while the sidebar is
- * open, keeps a margin on every side while it is collapsed, and moves with the slide. Its inner
- * topbar height subtracts twice the 4 px margin + 1 px border so headers stay centered on the same
- * horizontal line as the window traffic lights and sidebar toggle.
+ * The page card beside the sidebar (or below the top tab bar) on desktop widths. It touches the
+ * sidebar while the sidebar is open, keeps a margin on every side while it is collapsed, and moves
+ * with the slide. Its inner topbar height subtracts twice the 4 px margin + 1 px border so headers
+ * stay centered on the same horizontal line as the window traffic lights and sidebar toggle.
  */
 export const WORKSPACE_CARD_CLASS =
-  "md:[[data-workspace-frame=card]_&]:m-1 md:[[data-workspace-frame=card]_&]:ms-0 md:[[data-workspace-frame=card][data-sidebar-state=collapsed]:not([data-sidebar-drag-state=expanded])_&]:ms-1 md:[[data-workspace-frame=card][data-sidebar-drag-state=collapsed]_&]:ms-1 md:[[data-workspace-frame=card]_&]:h-[calc(100dvh-0.5rem)]! md:[[data-workspace-frame=card]_&]:min-h-0 md:[[data-workspace-frame=card]_&]:overflow-hidden md:[[data-workspace-frame=card]_&]:rounded-xl md:[[data-workspace-frame=card]_&]:border md:[[data-workspace-frame=card]_&]:border-border/80 md:[[data-workspace-frame=card]_&]:shadow-sm/5 md:[[data-workspace-frame=card]_&]:[--workspace-topbar-height:calc(var(--workspace-window-topbar-height)_-_0.5rem_-_2px)] motion-safe:[[data-sidebar-motion=true]_&]:transition-[margin] [[data-sidebar-motion=true]_&]:duration-(--sidebar-motion-duration) [[data-sidebar-motion=true]_&]:ease-(--sidebar-motion-easing) [[data-sidebar-drag-state]_&]:transition-none!";
+  "md:[[data-workspace-frame=card]_&]:m-1 md:[[data-workspace-frame=card]_&]:ms-0 md:[[data-workspace-frame=card][data-sidebar-state=collapsed]:not([data-sidebar-drag-state=expanded])_&]:ms-1 md:[[data-workspace-frame=card][data-sidebar-drag-state=collapsed]_&]:ms-1 md:[[data-workspace-frame=card]_&]:h-[calc(100dvh-0.5rem)]! md:[[data-workspace-frame=card]_&]:min-h-0 md:[[data-workspace-frame=card]_&]:overflow-hidden md:[[data-workspace-frame=card]_&]:rounded-xl md:[[data-workspace-frame=card]_&]:border md:[[data-workspace-frame=card]_&]:border-border/80 md:[[data-workspace-frame=card]_&]:shadow-sm/5 md:[[data-workspace-frame=card]_&]:[--workspace-topbar-height:calc(var(--workspace-window-topbar-height)_-_0.5rem_-_2px)] md:[[data-workspace-top-tabs=true]_&]:m-1 md:[[data-workspace-top-tabs=true]_&]:mt-0 md:[[data-workspace-top-tabs=true][data-top-tabs-settings=true]_&]:ms-0 md:[[data-workspace-top-tabs=true]_&]:h-[calc(100dvh-var(--workspace-top-tabs-height)-0.25rem)]! motion-safe:[[data-sidebar-motion=true]_&]:transition-[margin] [[data-sidebar-motion=true]_&]:duration-(--sidebar-motion-duration) [[data-sidebar-motion=true]_&]:ease-(--sidebar-motion-easing) [[data-sidebar-drag-state]_&]:transition-none!";
+
+/**
+ * Shifts fixed top-right titlebar controls below the top tab bar so they remain centered on the
+ * rounded workspace card's own header row without covering the top tab bar.
+ */
+export const TOP_TABS_FIXED_TITLEBAR_CONTROLS_CLASS =
+  "md:[[data-workspace-top-tabs=true]_&]:top-[calc(var(--workspace-controls-top)+var(--workspace-top-tabs-height))] md:[[data-workspace-top-tabs=true]_&]:right-[calc(env(safe-area-inset-right)+1rem+1px)] md:[[data-workspace-top-tabs=true]_&]:h-[var(--workspace-topbar-height)]";
 
 export const WORKSPACE_DIVIDER_HIGHLIGHT_CLASS =
   "after:w-[2px] hover:after:bg-sidebar-border [[data-workspace-frame=card]_&]:after:inset-y-[calc(--spacing(1)+var(--radius-xl)*2)] [[data-workspace-frame=card]_&]:after:[mask-image:linear-gradient(to_bottom,transparent,#000_40px,#000_calc(100%-40px),transparent)]";
