@@ -39,12 +39,14 @@ import {
   SidebarDraftTimestamp,
   SidebarStatusLabel,
 } from "./SidebarThreadRow";
+const EMPTY_PROJECTS: ReadonlyArray<EnvironmentProject> = [];
 
 const SidebarDraftRow = memo(function SidebarDraftRow(props: {
   draftId: DraftId;
   composer: ComposerThreadDraftState;
   session: DraftSessionState;
   project: ProjectFaviconProject | null;
+  projectIconFallbacks: ReadonlyArray<ProjectFaviconProject>;
   projectDisplayName: string | null;
   isActive: boolean;
   onNavigate: (draftId: DraftId) => void;
@@ -133,7 +135,11 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
         <div className="relative z-10 px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)">
           <div className="relative flex h-5 min-w-0 items-center gap-(--sidebar-control-gap)">
             {props.project ? (
-              <ProjectFavicon project={props.project} className="size-4 shrink-0" />
+              <ProjectFavicon
+                project={props.project}
+                fallbackProjects={props.projectIconFallbacks}
+                className="size-4 shrink-0"
+              />
             ) : null}
             <span className="min-w-0 flex-1 truncate text-xs text-secondary-label">
               {props.projectDisplayName}
@@ -193,6 +199,7 @@ interface SidebarDraftRowData {
 
 export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
   projectByKey: ReadonlyMap<string, EnvironmentProject>;
+  projectIconFallbacksByKey?: ReadonlyMap<string, ReadonlyArray<EnvironmentProject>>;
   projectDisplayNameByKey: ReadonlyMap<string, string>;
   scopedProjectKeys: ReadonlySet<string> | null;
   routeDraftId: string | null;
@@ -266,6 +273,7 @@ export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
         composer={composer}
         session={session}
         project={props.projectByKey.get(projectKey) ?? null}
+        projectIconFallbacks={props.projectIconFallbacksByKey?.get(projectKey) ?? EMPTY_PROJECTS}
         projectDisplayName={props.projectDisplayNameByKey.get(projectKey) ?? null}
         isActive={draftId === props.routeDraftId}
         onNavigate={props.onNavigateToDraft}

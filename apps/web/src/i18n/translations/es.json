@@ -8685,15 +8685,6 @@
   "5fb57d41f6b19fc6": "No se pudo eliminar la acción",
   "5fbcb53641bf6fa4": "Actualiza las máquinas seleccionadas para configurar la limpieza de worktrees del proyecto.",
   "5fc39e81d8249875": "Entornos",
-  "5fce5b793c892c28": [
-    "La estimación de API excluye",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " registros sin precio."
-  ],
   "5fd15fd6466572b7": "Quitar de la barra lateral",
   "5fd9f76e33025ce5": [
     [
@@ -10669,6 +10660,14 @@
     "Este navegador no puede decodificar la transmisión ",
     ["codec"],
     " de este dispositivo."
+  ],
+  "735721dc1728e03f": [
+    "La estimación de API excluye ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " registros sin precio."
   ],
   "735861fe5a3126ac": ["Continúa en ", ["machine"]],
   "7358fc924eb75c35": "Gestionar cuenta",

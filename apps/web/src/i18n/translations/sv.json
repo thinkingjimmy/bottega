@@ -8634,15 +8634,6 @@
   "5fb57d41f6b19fc6": "Kunde inte ta bort åtgärden",
   "5fbcb53641bf6fa4": "Uppdatera de valda datorerna för att konfigurera rensning av projektets worktrees.",
   "5fc39e81d8249875": "Miljöer",
-  "5fce5b793c892c28": [
-    "API-uppskattningen utesluter",
-    " ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " poster utan pris."
-  ],
   "5fd15fd6466572b7": "Ta bort från sidofältet",
   "5fd9f76e33025ce5": [
     [
@@ -8833,7 +8824,10 @@
     [
       "count",
       "plural",
-      { "one": [["count"], " kontroll pågår"], "other": [["count"], " kontroller pågår"] }
+      {
+        "one": [["count"], " kontroll pågår"],
+        "other": [["count"], " kontroller pågår"]
+      }
     ]
   ],
   "61a3d1ef248832b0": ["Ladda ned ", ["name"]],
@@ -10594,6 +10588,14 @@
   "733f2678bd120c7e": "Arkiverade trådar visas här.",
   "734122215c56149a": ["Pris för ", ["field"], " för ", ["model"]],
   "734a300760368b8c": ["Den här webbläsaren kan inte avkoda enhetens ", ["codec"], "-ström."],
+  "735721dc1728e03f": [
+    "API-uppskattningen utesluter ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " poster utan pris."
+  ],
   "735861fe5a3126ac": ["Fortsätter på ", ["machine"]],
   "7358fc924eb75c35": "Hantera konto",
   "7362e5585220163d": "Enhet",
