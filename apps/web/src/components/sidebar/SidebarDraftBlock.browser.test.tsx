@@ -1,7 +1,10 @@
+import "~/index.css";
+
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { EnvironmentId, MessageId, ProjectId, ThreadId } from "@t3tools/contracts";
 import { Profiler } from "react";
 import { expect, it, vi } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 
 import { act, render } from "../../../test/render";
 import { formatAssistantCitationForComposer } from "../../composer-logic";
@@ -81,4 +84,88 @@ it("keeps draft previews current through edits, promotion and removal", async ()
   await expect.element(row).toHaveAccessibleName("Next draft preview, Unsent draft");
   await act(() => initial.clearDraftThread(nextDraftId));
   await expect.element(row).not.toBeInTheDocument();
+});
+
+it("collapses drafts without a non-main branch to two lines and reveals the timestamp on hover", async () => {
+  const initial = useComposerDraftStore.getState();
+  using _store = {
+    [Symbol.dispose]: () => useComposerDraftStore.setState(initial, true),
+  };
+  useComposerDraftStore.setState({
+    draftsByThreadKey: {},
+    draftThreadsByThreadKey: {},
+    logicalProjectDraftThreadKeyByLogicalProjectKey: {},
+  });
+  const environmentId = EnvironmentId.make("draft-height-environment");
+  const projectId = ProjectId.make("draft-height-project");
+  const projectKey = `${environmentId}:${projectId}`;
+  const projectRef = scopeProjectRef(environmentId, projectId);
+  const noBranchDraftId = DraftId.make("draft-no-branch");
+  const mainBranchDraftId = DraftId.make("draft-main-branch");
+  const featureBranchDraftId = DraftId.make("draft-feature-branch");
+
+  initial.setProjectDraftThreadId(projectRef, noBranchDraftId, {
+    threadId: ThreadId.make("thread-no-branch"),
+    branch: null,
+    createdAt: "2026-01-01T00:02:00.000Z",
+  });
+  initial.setPrompt(noBranchDraftId, "Draft without branch");
+  initial.setProjectDraftThreadId(projectRef, mainBranchDraftId, {
+    threadId: ThreadId.make("thread-main-branch"),
+    branch: "main",
+    createdAt: "2026-01-01T00:01:00.000Z",
+  });
+  initial.setPrompt(mainBranchDraftId, "Draft on main");
+  initial.setProjectDraftThreadId(projectRef, featureBranchDraftId, {
+    threadId: ThreadId.make("thread-feature-branch"),
+    branch: "feat/draft-height",
+    createdAt: "2026-01-01T00:00:00.000Z",
+  });
+  initial.setPrompt(featureBranchDraftId, "Draft on feature branch");
+
+  await using screen = await render(
+    <ul style={{ width: "240px" }}>
+      <SidebarDraftBlock
+        projectByKey={new Map()}
+        projectDisplayNameByKey={new Map([[projectKey, "thinkingjimmy/bottega"]])}
+        scopedProjectKeys={null}
+        routeDraftId={null}
+        onNavigateToDraft={vi.fn()}
+        onDraftContextMenu={vi.fn()}
+      />
+    </ul>,
+  );
+
+  const noBranchRow = screen.container.querySelector<HTMLElement>(
+    `[data-sidebar-row="draft:${noBranchDraftId}"]`,
+  );
+  const mainBranchRow = screen.container.querySelector<HTMLElement>(
+    `[data-sidebar-row="draft:${mainBranchDraftId}"]`,
+  );
+  const featureBranchRow = screen.container.querySelector<HTMLElement>(
+    `[data-sidebar-row="draft:${featureBranchDraftId}"]`,
+  );
+  expect(noBranchRow).not.toBeNull();
+  expect(mainBranchRow).not.toBeNull();
+  expect(featureBranchRow).not.toBeNull();
+
+  // Drafts without a visible branch omit the third line and collapse below the 3-line height.
+  expect(noBranchRow!.firstElementChild?.children.length).toBe(2);
+  expect(mainBranchRow!.firstElementChild?.children.length).toBe(2);
+  expect(featureBranchRow!.firstElementChild?.children.length).toBe(3);
+
+  const noBranchHeight = noBranchRow!.getBoundingClientRect().height;
+  const mainBranchHeight = mainBranchRow!.getBoundingClientRect().height;
+  const featureBranchHeight = featureBranchRow!.getBoundingClientRect().height;
+  expect(mainBranchHeight).toBe(noBranchHeight);
+  expect(noBranchHeight).toBeLessThan(featureBranchHeight);
+
+  // Hovering a 3-line branched draft reveals its timestamp via the row group.
+  const featureTimestamp = featureBranchRow!.firstElementChild!.children[2]!
+    .lastElementChild as HTMLElement;
+  expect(getComputedStyle(featureTimestamp).visibility).toBe("hidden");
+  await userEvent.hover(featureBranchRow!);
+  await vi.waitFor(() => {
+    expect(getComputedStyle(featureTimestamp).visibility).toBe("visible");
+  });
 });

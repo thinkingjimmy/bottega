@@ -28,6 +28,8 @@ import {
   previewMiniPlayerSourceKey,
   usePreviewMiniPlayerStore,
 } from "../../previewMiniPlayerStore";
+// bottega: Avoid opening duplicate tabs or mini-players for side-by-side companion devices.
+import { isDeviceHostedAsCompanion } from "../../bottega/device/deviceWorkspaceStore";
 import {
   previewNavStatus,
   previewStateAtom,
@@ -246,6 +248,8 @@ export function applyDeviceSnapshot(
       platform: device.platform,
       name: device.name,
     };
+    // bottega: Companion devices already stream inside an existing multi-device workspace tab.
+    if (isDeviceHostedAsCompanion(threadRef, target)) continue;
     if (options.autoShowFloatingPreview) {
       usePreviewMiniPlayerStore.getState().open(threadRef, { kind: "device", ...target });
       continue;
@@ -268,7 +272,8 @@ export function applyDeviceSnapshot(
  * ended has nothing to stream, so it only closes the panel. Before the first
  * device snapshot the tab floats, and that snapshot closes it if needed.
  */
-function floatDeviceSurface(
+// bottega: Kept exported for agentOpenedPreviews.test.ts.
+export function floatDeviceSurface(
   threadRef: ScopedThreadRef,
   source: Extract<PreviewMiniPlayerSource, { kind: "device" }>,
   state: DeviceServiceState | null,
@@ -278,7 +283,8 @@ function floatDeviceSurface(
 }
 
 /** Floats a browser panel tab over chat, unless it never navigated. */
-function floatBrowserSurface(
+// bottega: Kept exported for agentOpenedPreviews.test.ts.
+export function floatBrowserSurface(
   threadRef: ScopedThreadRef,
   tabId: string,
   state: ThreadPreviewState,

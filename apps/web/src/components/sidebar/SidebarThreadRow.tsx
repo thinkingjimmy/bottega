@@ -10,6 +10,13 @@ import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import { asLaunchingThread } from "@t3tools/client-runtime/state/thread-inbox";
 import { ThreadHoverCard, ThreadHoverCardPopup } from "../ThreadHoverCard";
 import { ThreadTerminalStatusButton } from "../ThreadStatusIndicators";
+// bottega: Show running simulators on the sidebar row metadata lane and native hover card.
+import {
+  SidebarThreadDeviceStatusButton,
+  SidebarThreadHoverDevicesSection,
+  useThreadRunningDevices,
+  type SidebarRunningDevice,
+} from "~/bottega/device/BottegaSidebarDevices";
 import { formatWorktreePathForDisplay } from "../../worktreeCleanup";
 import { contextMenuPositionOf, contextMenuSourceOf } from "../../contextMenuSource";
 import { requestCustomSnooze } from "../CustomSnoozeDialog";
@@ -310,6 +317,8 @@ function SidebarThreadTooltip({
   branchMismatch,
   terminalStatus,
   terminalProcessCount,
+  // bottega: Running simulators attached to this thread for quick-stop inside the hover card.
+  runningDevices = [],
 }: {
   thread: SidebarThreadSummary;
   project: ProjectFaviconProject | null;
@@ -328,6 +337,7 @@ function SidebarThreadTooltip({
   } | null;
   terminalStatus: TerminalStatusIndicator | null;
   terminalProcessCount: number;
+  runningDevices?: ReadonlyArray<SidebarRunningDevice>;
 }) {
   const driverKind = providerEntry?.driverKind ?? null;
   const worktreePath = thread.worktreePath?.trim();
@@ -338,8 +348,14 @@ function SidebarThreadTooltip({
   const gt = useGT();
   const m = useMessages();
   return (
-    // bottega: Sidebar thread previews use a flat surface.
-    <ThreadHoverCardPopup side="right" align="start" sideOffset={4} variant="glass-flat">
+    // bottega: Sidebar thread previews use a flat surface and accept pointer clicks when simulator stop controls are shown.
+    <ThreadHoverCardPopup
+      side="right"
+      align="start"
+      sideOffset={4}
+      variant="glass-flat"
+      className={runningDevices.length > 0 ? "pointer-events-auto" : undefined}
+    >
       <ThreadHoverCard
         title={thread.title}
         footer={
@@ -439,6 +455,12 @@ function SidebarThreadTooltip({
             </div>
           </div>
         ) : null}
+        {/* bottega: Running simulators quick-stop list inside the native thread hover card. */}
+        <SidebarThreadHoverDevicesSection
+          environmentId={thread.environmentId}
+          threadId={thread.id}
+          devices={runningDevices}
+        />
         {thread.runtime?.lastError ? (
           <div
             className={cn(
@@ -991,6 +1013,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     ? getTriggerDisplayModelName(selectedModel, providerEntry?.driverKind)
     : thread.modelSelection.model;
 
+  // bottega: Read running simulators on this thread for the row badge and hover quick-stop list.
+  const runningDevices = useThreadRunningDevices(thread.environmentId, thread.id);
   const projectIconFallbacks = props.projectIconFallbacks ?? [];
   const detailsTooltip = (
     <SidebarThreadTooltip
@@ -1008,6 +1032,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       branchMismatch={branchMismatch}
       terminalStatus={terminalStatus}
       terminalProcessCount={terminalProcessCount}
+      runningDevices={runningDevices}
     />
   );
 
@@ -1351,6 +1376,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       onThreadActivate={onThreadActivate}
     />
   );
+  // bottega: Compact running-simulator badge beside the terminal status indicator.
+  const deviceStatusIcon = (
+    <SidebarThreadDeviceStatusButton
+      threadRef={threadRef}
+      devices={runningDevices}
+      onThreadActivate={onThreadActivate}
+    />
+  );
   const showPin =
     props.isPinned && (!sortable?.isDragging || (props.dragOverPinned && props.dropVerb === null));
   const hostPressureIcon = (
@@ -1407,7 +1440,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     prBadge === null &&
     issueBadge === null &&
     diff === null &&
-    runningTerminalIds.length === 0;
+    runningTerminalIds.length === 0 &&
+    runningDevices.length === 0;
   const metaLine = metaLineEmpty ? null : (
     <div className="mt-0.5 flex min-w-0 items-center gap-(--sidebar-control-gap) text-secondary-label text-xs">
       {props.environmentLabel !== null ? (
@@ -1423,6 +1457,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         <span className="flex-1" />
       )}
       {terminalStatusIcon}
+      {/* bottega: Show running simulators in the bottom metadata lane beside terminals. */}
+      {deviceStatusIcon}
       {prBadge}
       {issueBadge}
       {diff ? (
@@ -1567,6 +1603,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             </SharedTooltipTrigger>
           ) : null,
           terminals: runningTerminalIds.length > 0 ? terminalStatusIcon : null,
+          // bottega: Customizable running-simulator token on the lane row.
+          devices: runningDevices.length > 0 ? deviceStatusIcon : null,
           subagents:
             runningSubagents > 0 ? (
               <SharedTooltipTrigger
@@ -1719,6 +1757,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               {pinIndicator}
               {hostPressureIcon}
               {multiline || !laneShows("terminals") ? null : terminalStatusIcon}
+              {/* bottega: Running simulator indicator on single-line slim and folder rows. */}
+              {multiline || !laneShows("devices") ? null : deviceStatusIcon}
               {multiline || !laneShows("issues") ? null : issueBadge}
               {isRegeneratingTitle ? (
                 <span role="status" className="sr-only">

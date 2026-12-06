@@ -468,6 +468,41 @@ const handlers = {
       return {};
     }).pipe(Effect.mapError(toolError)),
   ),
+  // bottega: Permanently delete a local simulator or emulator through DeviceService.
+  device_delete: McpToolAccess.actsAsCaller((input) =>
+    Effect.gen(function* () {
+      yield* requireDeviceAccess;
+      const devices = yield* DeviceService.DeviceService;
+      const state = yield* devices.list;
+      if (state.hostStatus === "disabled") {
+        return yield* new DeviceToolUnavailableError({
+          reason:
+            "Device support is off. Ask the user to enable it in the Device panel before installing or starting device tools.",
+        });
+      }
+      const hostId = yield* resolveHostId(state.hosts, input.hostId);
+      const located = yield* devices
+        .locateDevice({ deviceId: input.deviceId, hostId })
+        .pipe(mapLocateErrors);
+      if (Option.isNone(located)) {
+        const targetHost = hostId ?? LOCAL_DEVICE_HOST_ID;
+        return yield* new DeviceToolUnavailableError({
+          reason: `No device ${input.deviceId} on ${hostName(state.hosts.find((host) => host.id === targetHost) ?? { id: targetHost })}. Call device_list for current ids.`,
+        });
+      }
+      const device = located.value;
+      if (input.platform !== undefined && device.platform !== input.platform) {
+        return yield* new DeviceToolUnavailableError({
+          reason: `Device ${device.id} is on platform ${device.platform}, not ${input.platform}.`,
+        });
+      }
+      return yield* devices.delete({
+        hostId: device.hostId,
+        deviceId: device.id,
+        platform: device.platform,
+      });
+    }).pipe(Effect.mapError(toolError)),
+  ),
 } satisfies McpToolAccess.Handlers<typeof DeviceToolkit.tools>;
 
 function pngDimensions(png: Uint8Array): { width: number; height: number } {

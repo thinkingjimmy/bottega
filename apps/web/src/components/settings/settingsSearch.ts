@@ -1284,6 +1284,21 @@ export const SETTINGS_SEARCH_ITEMS = [
     targetId: "devices",
     searchTerms: [msg("device hub simulator emulator ios android install start version")],
   },
+  // bottega: Search entries for device close shutdown and flat-view frame preferences.
+  {
+    id: "device-tab-close-action",
+    title: msg("When closing a device tab"),
+    to: "/settings/devices",
+    targetId: "devices",
+    searchTerms: [msg("device close tab stop shutdown simulator memory prompt")],
+  },
+  {
+    id: "device-flat-frame",
+    title: msg("Show frame in flat view"),
+    to: "/settings/devices",
+    targetId: "devices",
+    searchTerms: [msg("device flat border frame bezel 2d 3d simulator")],
+  },
   {
     id: "device-platform-support",
     title: msg("Local simulators"),

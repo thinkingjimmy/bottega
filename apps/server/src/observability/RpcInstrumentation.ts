@@ -315,6 +315,8 @@ const RPC_AGGREGATES = {
   [WS_METHODS.deviceOpen]: "device",
   [WS_METHODS.deviceClose]: "device",
   [WS_METHODS.deviceShutdown]: "device",
+  // bottega: Instrument simulator deletion alongside other device RPCs.
+  [WS_METHODS.deviceDelete]: "device",
   [WS_METHODS.deviceDetail]: "device",
   [WS_METHODS.deviceAction]: "device",
   [WS_METHODS.subscribeDeviceState]: "device",

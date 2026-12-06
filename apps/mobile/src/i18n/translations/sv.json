@@ -250,7 +250,9 @@
   "04999b7c7a17727c": "klar",
   "04a8f57c0ec439e9": "Kunde inte ändra webbläsarfliken",
   "04c97ae61f290b83": "Sidochattar startar efter det första meddelandet.",
+  "04cb5318d82c7e0c": "Closing returns to chat without stopping simulators.",
   "04d5b11def8ab0fe": "Rebasa och merga",
+  "04f223ebc4ae6502": "Swap second device",
   "050c92d7ab3abe95": ["Startar ", ["provider"]],
   "0510d67033913b3f": "Kunde inte bläddra i ZIP-filen",
   "0511908e0194c518": [
@@ -357,6 +359,7 @@
   "080216bcb7953282": "Förhandsvisningswebbläsare",
   "0803f6189c7dec81": "Flikar",
   "08155183d8929aa3": "Bakåt",
+  "08387e59694640ef": "Check your environment connections in Settings.",
   "083d5ea0ddfdc86c": "Kunde inte läsa den här filen.",
   "08423c29da470aa7": "Skicka meddelande",
   "08450a53b35a1bec": ["Uppdaterar ", ["count"], " miljöer…"],
@@ -692,6 +695,7 @@
   "0fd8b9a4441ca901": "återuppta automatiskt",
   "0ff2465b58b32b0c": "Inte installerad",
   "10120b5d944f12a4": ["Kunde inte koda den lokala anslutningskatalogen: ", ["cause"]],
+  "10153adc7d087133": "Disk I/O stalled",
   "1019f7f4e0084b01": "Kasta ändringarna?",
   "10205cfa484b5416": "Ta reda på varför sidofältet hoppar när fönstret ändrar storlek i delad vy",
   "10521545b6e92148": "Det valda projektet är inte tillgängligt. Återanslut och försök igen.",
@@ -992,6 +996,7 @@
   "16c02d4e869171fd": "Kontexten komprimerades",
   "16cb762620e33d30": "Manifestet för öppen källkodslicenser har ett format som inte stöds.",
   "16d1331d666983ae": "Du kan ändra detta för varje agent under Inställningar → Leverantörer på webben eller i skrivbordsappen.",
+  "16d24f02b5251d22": ["Stop ", ["device"]],
   "16da8b4d8924a6a2": "Chatt",
   "16dce40186d05bc8": [["target"], " kan inte länka tillbaka: Länkade miljöer är avstängt där."],
   "16f6b88e3730bacf": "Ljust",
@@ -1054,6 +1059,7 @@
       }
     ]
   ],
+  "1869034176d31278": "Remove unused worktrees before disk fills up.",
   "186ef432c5937f1f": "Spara eller dela video",
   "1879b8ed43369156": "Användningsgränsen har nåtts.",
   "188778c40233720d": "tema",
@@ -1263,6 +1269,7 @@
   ],
   "1bad334541b79533": ["Ta bort granskningsbegäran från ", ["login"]],
   "1baf224aab602ee7": "Stäng bild",
+  "1bb7a8064185c372": "View",
   "1bc077d73c9484de": "webbläsaråtkomst",
   "1bc76534865951ed": "Öppna den i filvisaren, spara den eller lägg till den i chatten.",
   "1bc98082547bea7b": "Tråden arbetar. Avbryt den först och försök sedan igen.",
@@ -1696,6 +1703,7 @@
   ],
   "229961ee1c32a532": "Begränsade behörigheter",
   "22aa380db6f12f31": "Spara säkert",
+  "22d0f792a8674046": "Pause alerts",
   "22e86c320ddd2541": "Alla kontroller",
   "22f467e9b33118ac": "Läs CI-loggar",
   "230a7de3117292db": "Eller använd det hanterade reläet",
@@ -1742,6 +1750,7 @@
   "23690dc2752c51ab": "Klar",
   "236a3358c0e50ed0": "Allmänt",
   "2376abb5040f2fe6": ["Pullade senaste på ", ["branch"]],
+  "2396e3cfbbb0a5e3": "Low memory",
   "23dc270deff392c9": "Öppna högerpanelen",
   "23f502eecfad76da": "Stäng författarfiltret",
   "24072b0c95f5549b": [
@@ -1752,6 +1761,7 @@
     }
   ],
   "240d74d5b3cc8755": "Kopiera webhook-URL",
+  "2418e32afde270c2": "Collapse",
   "24356fad345e8d70": "Räknar objekt",
   "24481034b2d9cab7": "Den här appen har inga AI-funktioner.",
   "2451a27fb2dd15e8": "Inga trådar än",
@@ -1820,6 +1830,7 @@
     ]
   ],
   "2533fb04e87ded96": "Söker...",
+  "253f6edecaeb7bb9": ["Could not connect to ", ["environment"]],
   "255cee0e782b345c": "Ny tråd i…",
   "256409632e6de6bb": "Inga cachade data",
   "2578105ff78ad9ec": "Cachad data är fortfarande tillgänglig. Förhandsvisningen läses in när anslutningen är tillbaka.",
@@ -2456,6 +2467,7 @@
   ],
   "324e032b346e5dd0": "DPoP-URL:en är ogiltig.",
   "325276a3fe4e9d12": "Länkade pull requests",
+  "32779be6c152ced0": "Dual screen",
   "32797e6594b78e39": "Rösttranskriberingen håller fortfarande på att slutföras. Försök igen snart.",
   "327bba2f0381e93b": "Välj vilka repon den här tråden arbetar i.",
   "327d32e45a014ab0": [
@@ -3611,6 +3623,7 @@
       }
     ]
   ],
+  "48aecff8b2f738f2": "Low memory is slowing agents down.",
   "48af782b161a950c": [
     [
       "count",
@@ -3624,7 +3637,6 @@
   "48b6684ebd5e0190": "Tillgängligt när trådens worktree har konfigurerats.",
   "48e19f09d546191b": ["Kunde inte nå ", ["product"]],
   "48f6766374016e4a": [["model"], " · Tryck för att byta modell eller nyckel"],
-  "48fd5559566d388a": "Avfärda meddelandet",
   "490557ab1227b83b": "Använda en återställningskredit?",
   "49220c6d90bbe648": ["Skapa privat repo på ", ["provider"]],
   "4933250bfa58a326": "Uppdatera stacken innan du mergar.",
@@ -3998,7 +4010,6 @@
   "51aa0219340d940c": "Ingen leverantör i de valda miljöerna rapporterar abonnemangsgränser.",
   "51b91978b22fe2c8": "Söker filer…",
   "51bac5d7ec223674": "Alla miljöer",
-  "51bc0e376d49308f": "1 timme",
   "51be347f869ce7c8": "Prova en annan sökning eller miljö.",
   "51c2aeef95b2f639": "Skapa Bottega-trådar",
   "51dba0dc3fafe4af": "Organisera en tråd",
@@ -4180,6 +4191,7 @@
   "54a91ff60df73f67": "Körs på",
   "54aa046892677e0e": "Försök igen",
   "54b1dcb4f1e09e57": "Läser in PDF...",
+  "54b52af1616e9ea8": "Waiting on disk I/O, so agents run slowly.",
   "54c7a415088f5c81": "Trådtitel",
   "54c8274338c255ec": "Ändra versionshantering",
   "54dc64ded641cab5": "Använd kompatibla versioner av appen och servern för att ansluta.",
@@ -4440,6 +4452,7 @@
     ["error"]
   ],
   "5bf0e73a149fca8c": "Åtgärda feedback",
+  "5bf286d29ee913a8": "CPU overloaded",
   "5bf4e4a7d3901fc7": ["Uppdaterar ", ["count"], " leverantörer…"],
   "5bff70a6466d1937": [
     "Klistra in en fullständig URL; det här projektets värd har ingen känd URL för ",
@@ -4536,6 +4549,7 @@
   "5ddfcfbf50681002": "Gren och arbetsträd",
   "5de16c52eebfced6": "push",
   "5de8bd442d1af980": "Arbete",
+  "5de9f262f4cd3ffc": "Showing cached threads until you reconnect.",
   "5debd2174f396089": "Valda projektutcheckningar använder olika värden",
   "5e04eca857412078": "Enheten kunde inte spara dina filter. Försök igen.",
   "5e09174604d3bc96": "Den begärda modellen är inte tillgänglig, så din standard används.",
@@ -4732,6 +4746,7 @@
       }
     ]
   ],
+  "6330cbfbd6aade9b": "Switch running device",
   "6371c4980ed6d89a": ["Token för ", ["provider"]],
   "63765670d612e2c0": [
     [
@@ -4939,6 +4954,7 @@
   "6744cde782dac8f4": "Lägg till ditt prefix i det genererade grennamnet.",
   "6753deea17e91bf5": "Delad användning i ChatGPT",
   "675a7f43fe2f3eea": "Byt namn",
+  "676ccd5d97f3bdfc": "Low disk space",
   "677288365525b27e": "Agenter här kan sedan starta trådar, skicka meddelanden och vänta på dem där. Den visas under Delning och åtkomst → Anslutna enheter på den datorn, där den kan tas bort.",
   "67addbaea3b64653": ["Ta bort utcheckningen ”", ["label"], "”?"],
   "67b629d0f2dcabdb": "När jag ber om det",
@@ -5781,6 +5797,7 @@
   ],
   "76db937530aeb1a3": ["Videoavkodare: ", ["message"]],
   "76dd7a460d949bda": "Servern returnerade ingen PDF. Kontrollera anslutningen och försök igen.",
+  "76e01f9d1b2f07b4": "Running devices",
   "76e9afff0ee7238b": "Uppdaterar användning…",
   "76f19bbff9d34c06": "Inga matchande pull requests",
   "76f2993bccd14fef": "Besvara väntande frågor",
@@ -5919,6 +5936,7 @@
   "78debc9b193a2bc2": "Granskarens användarnamn eller id",
   "78f24f0bffc911e5": [["organization"], " begränsar trådar till Övervakat."],
   "78f92f77b25e0470": "Kunde inte läsa in PDF-filen",
+  "791f368d647da4a6": [["free"], " left"],
   "792329c0058b4948": "Skickat av Bottega",
   "7923ca876208ea61": "Meddelande",
   "792ceb7d959184e5": "Byt namn",
@@ -6873,6 +6891,7 @@
   "8a8ff278f0e01f14": "Uppdatera molnmiljöer",
   "8aa55921887920b0": ["Startar vid ", ["triggers"]],
   "8ab0b82371b72126": "Välj en sida i sidofältet.",
+  "8ab769e8d3e8971a": "Dual",
   "8abbb805af80b2a5": "Uppgifterna för parkopplingen är ogiltiga.",
   "8ad66136ad90dd4a": "Saknas",
   "8adb8e8731b1e926": [
@@ -7791,6 +7810,7 @@
   "9842880493c5d4b3": "Väntar",
   "98445e1881643eb7": "Läs in tidigare aktivitet",
   "98523561eba124b7": "Hantera köade meddelanden",
+  "985761675966dc91": "Swap",
   "9857884318f5d36c": ["Kör ", ["run"]],
   "985e9f1dac7c604e": "Sök projekt",
   "9865ef96a2e58157": [
@@ -8232,6 +8252,7 @@
   "9f42e4d4e7c6d292": "Kontrollerade länkade pull requests",
   "9f57a1daf0a75a15": "Sessionshistorik och inloggning",
   "9f5803fbf9c4c9f2": "Försök läsa in diff-vyn igen.",
+  "9f5964ca2e717d3e": "Active stream only",
   "9f69134e21a5865e": "Välj en miljö för att se användning.",
   "9f6b439458af058c": "Ansluter",
   "9f7fb2408b2b8d4c": "Kunde inte starta röstinspelningen.",
@@ -8562,6 +8583,7 @@
       }
     ]
   ],
+  "a53b6757382ae29b": [["free"], " left; remove unused worktrees."],
   "a5427907307f04ce": "Anslut till appens dator och försök igen.",
   "a56ad1edaf7b6799": "Den innehåller inga filer.",
   "a589406d363b1dd7": "Försök läsa in fler pull requests igen",
@@ -9034,6 +9056,7 @@
     ]
   ],
   "b02b6e9e7a51aa97": "Onsdag",
+  "b04636a77e7686a9": "Recommended",
   "b0476c8482e006fa": [
     [
       "count",
@@ -9083,6 +9106,7 @@
   "b0fa7077d63b1b71": "Öppna terminal",
   "b10990191d5d5b76": "Signaturkontroll konfigurerad på skrivbordet/webben.",
   "b10ae6065e6c2f3f": "Inte tillgängligt på den här plattformen",
+  "b11ef08cb4c55edf": "Running devices in this thread",
   "b1215f744749a6a1": [
     [
       "count",
@@ -9227,6 +9251,7 @@
       }
     ]
   ],
+  "b3adf16fb30a171b": ["Viewing · ", ["meta"]],
   "b3b574a4fc90cc14": [["items"], " och ", ["last"]],
   "b3ba5706e76376b1": "Flytta utkastet till den här raden",
   "b3d57393777c6c6d": [
@@ -9464,6 +9489,18 @@
   "b80b9f86f2172c46": "Alla projekt",
   "b8133cbddabf812f": "Utfärda och återkalla autentiseringsuppgifter för andra klienter.",
   "b824dc7196e552ef": ["Arkivera ", ["title"]],
+  "b8266412f7f1ed31": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " running"],
+        "other": [["count"], " running"]
+      }
+    ],
+    " · ",
+    ["name"]
+  ],
   "b82fac2740308147": [
     [
       "term",
@@ -9600,6 +9637,7 @@
     "."
   ],
   "bbf9a49fb1803539": "Körning",
+  "bc060c0e14801e04": "Remind tomorrow",
   "bc17c6e4a11ac701": ["Nästa · ", ["position"], " av ", ["total"]],
   "bc1e9f13486ec3a5": [["host"], " väntar på att någon ska godkänna den här enheten"],
   "bc21d23c12125114": [
@@ -10074,6 +10112,7 @@
       }
     ]
   ],
+  "c4c395252cda0e54": "Device load alert",
   "c4cfc99a4b70fd7b": ["Tunneln fungerar, men Bottega på ", ["host"], " svarade inte"],
   "c4e6610982dd7794": "Dölj visade filer",
   "c4e936e6f0030294": "Det mest begränsade fönstret är nästan tomt tills det återställs.",
@@ -10292,6 +10331,7 @@
   "c93152b30d9da0fb": "Filen är inte tillgänglig",
   "c935146ed628e321": "Den här förhandsvisningen överskrider storleksgränsen. Ändringarna som visas är ofullständiga.",
   "c9490daa2b447b64": "Kasta utkastet?",
+  "c95ae835c4cbde9d": "Single screen",
   "c987f4c349c527db": ["Logga in på ditt Bottega-konto för att konfigurera ", ["product"], "."],
   "c9891dc3d7c338f5": "URL",
   "c9896612f6ad6907": ["Inget i ", ["category"], "."],
@@ -10716,6 +10756,7 @@
   ],
   "d1b6ae22b856c2b1": "schema",
   "d1bc613329880d96": ["Gren, ", ["summary"]],
+  "d1bf670801adcfc2": "Ta bort en simulator",
   "d1c32e217a2344a5": "Genomsöker leverantörstranskript…",
   "d1d4186f433d5161": "Kunde inte återställa snoozen",
   "d1df54e97a50d299": [["scope"], ": Tillåtet"],
@@ -10767,6 +10808,7 @@
   "d289eb0bd431a35a": "Återanslut för att läsa in pull requests som inte är sparade på den här enheten.",
   "d2979ed0d123c217": "Hantera väntande frågor",
   "d29aa6295b2ed960": "logga in",
+  "d2a017702a642786": "Remind in 1 hour",
   "d2a1bf41151c3ed6": "Klistra in koden",
   "d2aba1476290f043": "Verifieringskod",
   "d2adc348f98c2ee6": "Välj tema",
@@ -10781,6 +10823,7 @@
     ["expected"],
     "). Ta bort anslutningen och lägg till den igen."
   ],
+  "d2f1f49377d898f6": "Viewing",
   "d312196d36b0344c": [
     [
       "day",
@@ -11110,6 +11153,7 @@
     }
   ],
   "d8d33036a2394ac1": "Pull requests från de valda miljöernas projekt visas här.",
+  "d8daf5bb27f5b849": "Waiting on free CPU, so agents run slowly.",
   "d8e3daf46a53bee5": ["Inga konflikter med ", ["branch"]],
   "d90f7321ee3d5756": "Anslut en dator",
   "d9154846aa52a7cf": [
@@ -11910,6 +11954,7 @@
     ]
   ],
   "e5a6480346fec1d3": "Välj en basgren innan du skapar en worktree.",
+  "e5bbce46cca064a8": "Single",
   "e5cd49b83744005e": "Specifik utcheckning",
   "e5d6452f7cc33d19": "Spara bild",
   "e5d7d7bfda837f88": "Återanslut miljön",
@@ -12025,6 +12070,7 @@
       }
     ]
   ],
+  "e8b8e11bd5c037c3": "Stop",
   "e8ca66826fa1869f": "Visa ändrade filer",
   "e8dda92caec01b81": [
     [
@@ -12289,6 +12335,7 @@
     ]
   ],
   "ecfde332cd778baf": "Ta bort nyckel",
+  "ed0438eb4399805b": ["1 running · ", ["name"]],
   "ed052a9db03205a9": [["appName"], ", trådar"],
   "ed0cb4855d8883bf": "av posterna, inte med i kostnaden",
   "ed0e83be5c4c238b": "Visa",
@@ -12406,7 +12453,6 @@
   "f00677a25c67c859": "Avbruten",
   "f014b8c4f111a8d0": "Kunde inte ändra etiketter",
   "f03e8cc5b9869a42": "Avsluta diktering",
-  "f046283284b14165": "Öppnar miljöinställningar",
   "f060dfc4581205ca": "Bilder",
   "f0614adacd73e281": ["Tidsgränsen för ", ["server"], " nåddes efter ", ["seconds"], " sekunder"],
   "f063a3a6abaf3c2b": "Lista pull requests",

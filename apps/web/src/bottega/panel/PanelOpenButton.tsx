@@ -22,16 +22,17 @@ export function PanelOpenButton({
   onClick: () => void;
 }) {
   return (
-    <div className="grid grid-cols-1 justify-items-start py-1">
+    <div className="grid min-w-0 grid-cols-1 justify-items-start py-1">
       <Button
         type="button"
         variant="outline"
+        className="min-w-0 max-w-full"
         disabled={disabled}
         aria-label={label}
         onClick={onClick}
       >
         <Icon aria-hidden />
-        <span className="truncate">{title}</span>
+        <span className="min-w-0 truncate">{title}</span>
         <ArrowUpRightIcon aria-hidden />
       </Button>
     </div>

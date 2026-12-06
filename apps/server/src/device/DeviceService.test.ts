@@ -2112,3 +2112,200 @@ describe("Android boot and stream readiness", () => {
     }),
   );
 });
+
+describe("DeviceService.delete", () => {
+  it.effect(
+    "stops a booted local simulator, closes its sessions, deletes it, and emits refreshed state",
+    () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const events: Array<string> = [];
+          let currentDevices: Array<Omit<DeviceSummary, "hostId">> = [
+            {
+              id: DeviceId.make("SIM-BOOTED"),
+              name: "iPhone 17 Pro",
+              platform: "ios",
+              version: "iOS 26.5",
+              booted: true,
+              physical: false,
+              deletable: true,
+              diskBytes: 2_300_000_000,
+            },
+            {
+              id: DeviceId.make("USB-PHONE"),
+              name: "USB iPhone",
+              platform: "ios",
+              version: "iOS 26.5",
+              booted: true,
+              physical: true,
+            },
+          ];
+
+          const localHost: DeviceHost.DeviceHost["Service"] = {
+            id: LOCAL_DEVICE_HOST_ID,
+            label: "This machine",
+            summary: Effect.succeed({
+              id: LOCAL_DEVICE_HOST_ID,
+              kind: "local",
+              label: "This machine",
+              platforms: [{ platform: "ios", available: true }],
+              hubInstalled: true,
+              agentDeviceInstalled: true,
+            }),
+            platformAvailability: (platform) =>
+              Effect.succeed({ platform, available: platform === "ios" }),
+            ensureReady: () =>
+              Effect.succeed({
+                nodePath: process.execPath,
+                hub: { origin: "http://local.test" },
+                helpers: { serveSimAxSettings: null, serveSimCli: null },
+                run: () => Effect.succeed({ stdout: "", stderr: "", code: 0 }),
+                devices: {
+                  list: Effect.sync(() => ({ devices: currentDevices, detail: undefined })),
+                  boot: (d) => Effect.succeed(d.id),
+                  attach: () => Effect.void,
+                  shutdown: (d) =>
+                    Effect.sync(() => {
+                      events.push(`shutdown:${d.id}`);
+                      currentDevices = currentDevices.map((item) =>
+                        item.id === d.id ? { ...item, booted: false } : item,
+                      );
+                    }),
+                  delete: (d) =>
+                    Effect.sync(() => {
+                      events.push(`delete:${d.id}`);
+                      currentDevices = currentDevices.filter((item) => item.id !== d.id);
+                    }),
+                  screenshot: () => Effect.die("unused"),
+                },
+              }),
+            ensureAgentReady: () => Effect.die("unused"),
+            current: Effect.succeed(null),
+            stopAgent: Effect.void,
+            stop: Effect.void,
+          };
+
+          const remoteHostId = "expo-cloud";
+          const remoteHost: DeviceHost.DeviceHost["Service"] = {
+            id: remoteHostId,
+            label: "Expo Cloud",
+            summary: Effect.succeed({
+              id: remoteHostId,
+              kind: "eas",
+              label: "Expo Cloud",
+              platforms: [{ platform: "ios", available: true }],
+              hubInstalled: true,
+              agentDeviceInstalled: true,
+            }),
+            platformAvailability: (platform) => Effect.succeed({ platform, available: true }),
+            ensureReady: () =>
+              Effect.succeed({
+                nodePath: process.execPath,
+                hub: { origin: "http://cloud.test" },
+                helpers: { serveSimAxSettings: null, serveSimCli: null },
+                run: () => Effect.succeed({ stdout: "", stderr: "", code: 0 }),
+                devices: {
+                  list: Effect.succeed({
+                    devices: [
+                      {
+                        id: DeviceId.make("CLOUD-SIM"),
+                        name: "Expo Simulator",
+                        platform: "ios",
+                        version: "iOS 26.5",
+                        booted: false,
+                        physical: false,
+                      },
+                    ],
+                    detail: undefined,
+                  }),
+                  boot: (d) => Effect.succeed(d.id),
+                  attach: () => Effect.void,
+                  shutdown: () => Effect.void,
+                  screenshot: () => Effect.die("unused"),
+                },
+              }),
+            ensureAgentReady: () => Effect.die("unused"),
+            current: Effect.succeed(null),
+            stopAgent: Effect.void,
+            stop: Effect.void,
+          };
+
+          const settings = yield* Ref.make<Settings>({
+            ...DEFAULT_SERVER_SETTINGS,
+            enableDeviceSupport: true,
+          });
+          const service = yield* DeviceService.makeWithHosts(
+            new Map([
+              [LOCAL_DEVICE_HOST_ID, localHost],
+              [remoteHostId, remoteHost],
+            ]),
+          ).pipe(
+            Effect.provide(
+              Layer.mergeAll(
+                NodeCrypto.layer,
+                Layer.succeed(ServerSettings.ServerSettingsService, {
+                  getSettings: Ref.get(settings),
+                  updateSettings: (patch: Partial<Settings>) =>
+                    Ref.updateAndGet(settings, (current) => ({ ...current, ...patch })),
+                  subscribeChanges: Effect.succeed(Stream.empty),
+                } as unknown as ServerSettings.ServerSettingsService["Service"]),
+              ),
+            ),
+          );
+
+          yield* service.list;
+          yield* service.open({
+            threadId: ThreadId.make("thread-delete"),
+            hostId: LOCAL_DEVICE_HOST_ID,
+            deviceId: DeviceId.make("SIM-BOOTED"),
+            platform: "ios",
+          });
+          expect((yield* service.state).sessions).toHaveLength(1);
+
+          // Rejects physical device
+          const physicalErr = yield* Effect.flip(
+            service.delete({
+              hostId: LOCAL_DEVICE_HOST_ID,
+              deviceId: DeviceId.make("USB-PHONE"),
+              platform: "ios",
+            }),
+          );
+          expect(physicalErr).toMatchObject({
+            _tag: "DeviceOperationError",
+            operation: "delete",
+            reason: "hub_rejected",
+          });
+
+          // Rejects remote/cloud host without delete support
+          const remoteErr = yield* Effect.flip(
+            service.delete({
+              hostId: remoteHostId,
+              deviceId: DeviceId.make("CLOUD-SIM"),
+              platform: "ios",
+            }),
+          );
+          expect(remoteErr).toMatchObject({
+            _tag: "DeviceOperationError",
+            operation: "delete",
+            reason: "hub_rejected",
+          });
+
+          // Deletes booted local simulator after shutting down and closing sessions
+          const result = yield* service.delete({
+            hostId: LOCAL_DEVICE_HOST_ID,
+            deviceId: DeviceId.make("SIM-BOOTED"),
+            platform: "ios",
+          });
+          expect(result).toEqual({
+            deleted: true,
+            hostId: LOCAL_DEVICE_HOST_ID,
+            deviceId: DeviceId.make("SIM-BOOTED"),
+          });
+          expect(events).toEqual(["shutdown:SIM-BOOTED", "delete:SIM-BOOTED"]);
+          const after = yield* service.state;
+          expect(after.sessions).toEqual([]);
+          expect(after.devices.some((device) => device.id === "SIM-BOOTED")).toBe(false);
+        }),
+      ),
+  );
+});

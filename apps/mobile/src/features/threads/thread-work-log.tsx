@@ -545,6 +545,7 @@ export function ThreadWorkLog(props: ThreadWorkLogProps) {
           environmentId={props.environmentId}
           source={{ threadId: item.threadId, itemId: item.id }}
           title={artifactCardTitle(item, m)}
+          artifactType={item.openArtifactType}
         />
       );
     }

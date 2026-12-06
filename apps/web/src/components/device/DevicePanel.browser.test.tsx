@@ -5,6 +5,7 @@ import {
   type ScopedThreadRef,
 } from "@t3tools/contracts";
 import type { ReactNode } from "react";
+import { page } from "vite-plus/test/browser";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { RightPanelSurface } from "~/rightPanelStore";
@@ -22,6 +23,8 @@ const mocks = vi.hoisted(() => ({
   close: vi.fn<(request: unknown) => Promise<CommandResult>>(),
   list: vi.fn<(request: unknown) => Promise<CommandResult>>(),
   shutdown: vi.fn<(request: unknown) => Promise<CommandResult>>(),
+  // bottega: Mock simulator delete command for redesigned DeviceList.
+  delete: vi.fn<(request: unknown) => Promise<CommandResult>>(),
   openDevice: vi.fn(),
   closeSurface: vi.fn(),
 }));
@@ -68,7 +71,14 @@ vi.mock("~/state/device", async () => {
   const Effect = await import("effect/Effect");
   const { AsyncResult, Atom } = await import("effect/reactivity");
   return {
-    deviceEnvironment: { list: "list", open: "open", close: "close", shutdown: "shutdown" },
+    deviceEnvironment: {
+      list: "list",
+      open: "open",
+      close: "close",
+      shutdown: "shutdown",
+      // bottega: Expose delete command mock alongside device environment commands.
+      delete: "delete",
+    },
     deviceHostProbeAtom: Atom.family((environmentId: string) =>
       Atom.make(() => Effect.promise(() => mocks.list({ environmentId, input: {} }))),
     ),
@@ -86,7 +96,9 @@ vi.mock("~/state/use-atom-command", () => ({
           ? mocks.list
           : command === "shutdown"
             ? mocks.shutdown
-            : () => Promise.resolve({ _tag: "Success", value: {} }),
+            : command === "delete"
+              ? mocks.delete
+              : () => Promise.resolve({ _tag: "Success", value: {} }),
 }));
 vi.mock("~/state/query", () => ({ formatEnvironmentQueryError: () => "Device failed" }));
 vi.mock("~/rightPanelStore", () => ({
@@ -202,6 +214,71 @@ describe("DevicePanel thread switches", () => {
   });
 });
 
+describe("DevicePanel device headings", () => {
+  it.each([
+    { inventory: "without an emulator", withEmulator: false },
+    { inventory: "alongside an emulator", withEmulator: true },
+  ])("shows Android Devices above a phone $inventory", async ({ withEmulator }) => {
+    setup();
+    const emulator = { ...phone, platform: "android", version: "Android 15" } as const;
+    const usbPhone = {
+      ...emulator,
+      id: "usb",
+      name: "USB Phone",
+      booted: true,
+      physical: true,
+    } as const;
+    currentState = { ...deviceState, devices: withEmulator ? [emulator, usbPhone] : [usbPhone] };
+    await using screen = await render(devicePanel(threadA), { container });
+
+    const section = screen.getByText(usbPhone.name, { exact: true }).element().closest("section");
+    expect(section).toBeInstanceOf(HTMLElement);
+    await expect
+      .element(
+        page
+          .elementLocator(section!)
+          .getByRole("heading", { name: "Android Devices", exact: true }),
+      )
+      .toBeVisible();
+  });
+});
+
+describe("DevicePanel host probe", () => {
+  it("probes the hosts once while setup shows inside the panel", async () => {
+    setup();
+    currentState = { ...deviceState, onboardingCompleted: false };
+    // An environment no other test probed, so its probe starts fresh.
+    const threadRef = { ...threadA, environmentId: EnvironmentId.make("environment-setup") };
+    await using _screen = await render(devicePanel(threadRef), { container });
+
+    await vi.waitFor(() => expect(mocks.list).toHaveBeenCalled());
+    expect(mocks.list.mock.calls).toEqual([
+      [{ environmentId: threadRef.environmentId, input: {} }],
+    ]);
+  });
+});
+
+describe("DevicePanel discovery warning", () => {
+  it("a dismissal hides only the cause it was made for", async () => {
+    setup();
+    const withCause = (detail: string): DeviceServiceState => ({
+      ...deviceState,
+      hostStatuses: { local: { status: "ready", detail, incompletePlatforms: ["ios"] } },
+    });
+    const warning = "iOS list on This Mac may be incomplete.";
+    currentState = withCause("first cause");
+    await using screen = await render(devicePanel(threadA), { container });
+
+    await screen.getByRole("button", { name: "Dismiss device warning for This Mac" }).click();
+    await screen.rerender(devicePanel(threadA));
+    await expect.element(screen.getByText(warning)).not.toBeInTheDocument();
+
+    currentState = withCause("second cause");
+    await screen.rerender(devicePanel(threadA));
+    await expect.element(screen.getByText(warning)).toBeVisible();
+  });
+});
+
 describe("DevicePanel stopping devices", () => {
   const tablet = { ...phone, id: "tablet", name: "Tablet", booted: true } as const;
   const usbPhone = {
@@ -218,6 +295,7 @@ describe("DevicePanel stopping devices", () => {
     },
   ];
 
+  // bottega: Per-row stop moved into the trailing more menu and toolbar Stop all button.
   it("stops one running device, and stop all stops every running simulator", async () => {
     setup();
     const runningPhone = { ...phone, booted: true };
@@ -226,15 +304,34 @@ describe("DevicePanel stopping devices", () => {
     await using screen = await render(devicePanel(threadA), { container });
 
     await expect
-      .element(screen.getByRole("button", { name: "Stop USB Phone" }))
+      .element(screen.getByRole("button", { name: "More actions for USB Phone" }))
       .not.toBeInTheDocument();
-    await screen.getByRole("button", { name: "Stop Tablet" }).click();
+    await screen.getByRole("button", { name: "More actions for Tablet" }).click();
+    await page.getByRole("menuitem", { name: "Stop simulator" }).click();
     await vi.waitFor(() => expect(mocks.shutdown.mock.calls).toEqual([shutdownOf(tablet)]));
 
     mocks.shutdown.mockClear();
-    await screen.getByRole("button", { name: "Stop all devices" }).click();
+    await screen.getByRole("button", { name: "Stop all" }).click();
     await vi.waitFor(() =>
       expect(mocks.shutdown.mock.calls).toEqual([shutdownOf(runningPhone), shutdownOf(tablet)]),
     );
+  });
+
+  it("hides stop all when nothing is running and reports a failed stop", async () => {
+    setup();
+    await using screen = await render(devicePanel(threadA), { container });
+    await expect.element(screen.getByRole("button", { name: "Stop all" })).not.toBeInTheDocument();
+
+    currentState = { ...deviceState, devices: [tablet] };
+    mocks.shutdown.mockResolvedValue(failed);
+    await screen.rerender(devicePanel(threadA));
+    await screen.getByRole("button", { name: "More actions for Tablet" }).click();
+    await page.getByRole("menuitem", { name: "Stop simulator" }).click();
+    await expect.element(screen.getByRole("alert")).toBeVisible();
+    await screen.getByRole("button", { name: "View error details" }).click();
+    await expect.element(screen.getByRole("alert").getByText("Device failed")).toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: "More actions for Tablet" }))
+      .toBeEnabled();
   });
 });

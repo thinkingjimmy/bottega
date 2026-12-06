@@ -164,7 +164,13 @@ it.effect("registers the device tools and returns the screenshot as image conten
     Effect.gen(function* () {
       const server = yield* McpServer.McpServer;
       const names = server.tools.map(({ tool }) => tool.name).toSorted();
-      expect(names).toEqual(["device_close", "device_list", "device_open", "device_screenshot"]);
+      expect(names).toEqual([
+        "device_close",
+        "device_delete",
+        "device_list",
+        "device_open",
+        "device_screenshot",
+      ]);
 
       const callWith = (capabilities: ReadonlyArray<McpInvocationContext.McpCapability>) =>
         Effect.provideService(McpInvocationContext.McpInvocationContext, invocation(capabilities));
@@ -388,6 +394,12 @@ describe("device targeting across hosts", () => {
       close: (input) =>
         Effect.sync(() => {
           closed.push({ hostId: input.hostId, deviceId: input.deviceId });
+        }),
+      delete: (input) =>
+        Effect.succeed({
+          deleted: true as const,
+          hostId: input.hostId,
+          deviceId: input.deviceId,
         }),
       agentTarget: () =>
         Effect.succeed({
@@ -630,4 +642,44 @@ describe("device targeting across hosts", () => {
       }),
     ),
   );
+
+  it.effect("deletes a located simulator and rejects platform mismatches or unknown ids", () => {
+    const deleted: Array<{ hostId: string; deviceId: string; platform: string }> = [];
+    return run(
+      [],
+      ({ call }) =>
+        Effect.gen(function* () {
+          const ok = yield* call("device_delete", { deviceId: "UDID-1" });
+          expect(ok.isError).toBe(false);
+          expect(ok.structuredContent).toEqual({
+            deleted: true,
+            hostId: "local",
+            deviceId: "UDID-1",
+          });
+          expect(deleted).toEqual([{ hostId: "local", deviceId: "UDID-1", platform: "ios" }]);
+
+          const mismatch = yield* call("device_delete", {
+            deviceId: "UDID-1",
+            platform: "android",
+          });
+          expect(mismatch.isError).toBe(true);
+          expect(text(mismatch)).toContain("platform ios, not android");
+
+          const missing = yield* call("device_delete", { deviceId: "NO-SUCH-DEVICE" });
+          expect(missing.isError).toBe(true);
+          expect(text(missing)).toContain("No device NO-SUCH-DEVICE");
+        }),
+      {
+        delete: (input) =>
+          Effect.sync(() => {
+            deleted.push({
+              hostId: input.hostId,
+              deviceId: input.deviceId,
+              platform: input.platform,
+            });
+            return { deleted: true as const, hostId: input.hostId, deviceId: input.deviceId };
+          }),
+      },
+    );
+  });
 });

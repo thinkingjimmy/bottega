@@ -1198,7 +1198,7 @@ daemon 在确认发送前保存回执。主待发送目录不可写时，daemon 
 
 | 项目                  | 规则                                                                    |
 | --------------------- | ----------------------------------------------------------------------- |
-| 新增的服务端目录      | `projectDb/`、`apps/`、`openArtifact/`、`skills/`                       |
+| 新增的服务端目录      | `bottega/`、`projectDb/`、`apps/`、`openArtifact/`、`skills/`           |
 | 新增的 contracts 文件 | `bottega.ts`                                                            |
 | 新增的 Web 目录       | `apps/web/src/bottega/`、`apps/web/src/bottega/apps/`                   |
 | 官网                  | `apps/website/`                                                         |
