@@ -484,6 +484,27 @@ function publishConfig() {
   for (const queue of configSubscribers) Queue.offerUnsafe(queue, snapshot);
 }
 
+// bottega: push updated fixtures/projects to a reused shell subscription across tests in one file.
+function shellSnapshot(): OrchestrationV2ShellStreamItem {
+  return {
+    kind: "snapshot",
+    snapshot: {
+      schemaVersion: 1,
+      snapshotSequence: sequence,
+      projects,
+      threads: threads.filter((thread) => !thread.olderSettled).map(shellOf),
+      archivedThreads: [],
+    },
+  };
+}
+
+function publishShell() {
+  if (shellSubscriber === null) return;
+  sequence += 1;
+  Queue.offerUnsafe(shellSubscriber, shellSnapshot());
+  Queue.offerUnsafe(shellSubscriber, { kind: "synchronized" });
+}
+
 const handlers: Record<string, (input: never) => unknown> = {
   // Recorded, and accepted only when the scenario asks, since a pending command holds every
   // later command on its thread. Accepted commands' events never arrive.
@@ -529,19 +550,7 @@ const handlers: Record<string, (input: never) => unknown> = {
     }),
   [ORCHESTRATION_V2_WS_METHODS.subscribeShell]: () =>
     subscribe<OrchestrationV2ShellStreamItem>(
-      [
-        {
-          kind: "snapshot",
-          snapshot: {
-            schemaVersion: 1,
-            snapshotSequence: sequence,
-            projects,
-            threads: threads.filter((thread) => !thread.olderSettled).map(shellOf),
-            archivedThreads: [],
-          },
-        },
-        { kind: "synchronized" },
-      ],
+      [shellSnapshot(), { kind: "synchronized" }],
       (queue) => {
         shellSubscriber = queue;
         return () => {
@@ -687,6 +696,8 @@ export function installFakeEnvironment(
       workspaceRoot: `/workspace/${extra.title}`,
     })),
   ];
+  // bottega: push updated projects/threads to a reused shell subscription across mounts.
+  publishShell();
   holdCommand = options?.holdCommand ?? (() => false);
   globalThis.fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input), window.location.href);
@@ -715,6 +726,7 @@ export function installFakeEnvironment(
       dispatched = [];
       acceptCommands = false;
       projects = [project];
+      publishShell();
       holdCommand = () => false;
       configGate = null;
       pendingDispatches = [];

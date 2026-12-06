@@ -267,6 +267,8 @@ describe("composer menu arrows", () => {
           },
         ],
       },
+      // bottega: Bottega's composerCommandKey gates menu arrow keys on hasComposerMenuEntries().
+      hasComposerMenuEntries: () => true,
       resolveActiveComposerTrigger: () => ({
         trigger: { kind: "slash-command", query: "", rangeStart: 0, rangeEnd: 1 },
       }),
