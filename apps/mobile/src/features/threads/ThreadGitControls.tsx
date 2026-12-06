@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { msg, useGT, useMessages, plural, part, select } from "gt-react-native";
+import { msg, useGT, useMessages, select } from "gt-react-native";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 
 import * as Dialog from "../../components/ui/Dialog";
@@ -39,49 +39,7 @@ import {
   type TerminalMenuSession,
 } from "../terminal/terminalMenu";
 import { projectScriptMenuLabel } from "@t3tools/shared/projectScriptsCopy";
-import { compactMenuBranchLabel } from "./ThreadGitControls.logic";
-
-function compactMenuStatus(gitStatus: VcsStatusResult | null, resolve: MessageResolver): string {
-  if (!gitStatus) {
-    return resolve(msg("Checking status"));
-  }
-  if (!gitStatus.isRepo) {
-    return resolve(msg("Not a repo"));
-  }
-
-  const parts: string[] = [];
-  if (gitStatus.hasWorkingTreeChanges) {
-    parts.push(
-      resolve(
-        msg`${plural({ count: gitStatus.workingTree.files.length }, { one: part`${{ count: gitStatus.workingTree.files.length }} changed`, other: part`${{ count: gitStatus.workingTree.files.length }} changed` })}`,
-      ),
-    );
-  } else if (gitStatus.aheadCount === 0 && gitStatus.behindCount === 0) {
-    parts.push(resolve(msg({ context: "git working tree has no changes" })`Clean`));
-  }
-  if (gitStatus.aheadCount > 0) {
-    parts.push(
-      resolve(
-        msg`${plural({ count: gitStatus.aheadCount }, { one: part`${{ count: gitStatus.aheadCount }} ahead`, other: part`${{ count: gitStatus.aheadCount }} ahead` })}`,
-      ),
-    );
-  }
-  if (gitStatus.behindCount > 0) {
-    parts.push(
-      resolve(
-        msg`${plural({ count: gitStatus.behindCount }, { one: part`${{ count: gitStatus.behindCount }} behind`, other: part`${{ count: gitStatus.behindCount }} behind` })}`,
-      ),
-    );
-  }
-  if (!isHidden("pull-requests") && gitStatus.pr?.state === "open") {
-    const { shortLabel } = sourceControlClients.get(
-      gitStatus.sourceControlProvider?.kind,
-    ).changeRequest;
-    parts.push(`${shortLabel} #${gitStatus.pr.number}`);
-  }
-
-  return parts.join(" · ");
-}
+import { compactMenuBranchLabel, compactMenuStatus } from "./ThreadGitControls.logic";
 
 type QuickActionIcon =
   | "arrow.down.circle"
