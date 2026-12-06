@@ -525,7 +525,7 @@ export function AppSidebarLayout({
           <>
             <TopTabBar />
             <div className="relative flex min-h-0 w-full flex-1 bg-muted surface-grain dark:bg-sidebar">
-              {settingsOpen ? <TopTabsSettingsSidebar pathname={pathname} /> : null}
+              {settingsOpen ? <TopTabsSettingsSidebar pathname={renderedPathname} /> : null}
               {children}
             </div>
           </>

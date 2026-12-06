@@ -301,6 +301,7 @@ export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEn
   const item = props.workEntry.projectedItem?.item;
   // bottega: An artifact card stays visible without expanding tool activity.
   if (item?.type === "system_notice" && item.openArtifactId !== undefined) {
+    const ctx = use(TimelineRowCtx);
     return (
       <ArtifactCard
         threadRef={scopeThreadRef(ctx.activeThreadEnvironmentId, item.threadId)}
@@ -310,6 +311,7 @@ export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEn
   }
   // bottega: A newly created Base table stays visible with the work log collapsed.
   if (item?.type === "system_notice" && item.baseTable !== undefined) {
+    const ctx = use(TimelineRowCtx);
     return ctx.threadRef ? (
       <BaseTableCard table={item.baseTable} threadRef={ctx.threadRef} />
     ) : null;

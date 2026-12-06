@@ -53,9 +53,9 @@ function scoreSlashCommandItem(item: SlashSearchItem, query: string): number | n
   }
 
   const primaryValue =
-    item.type === "slash-command"
-      ? item.command.toLowerCase()
-      : item.command.name.normalize("NFC").toLowerCase();
+    item.type === "provider-slash-command"
+      ? item.command.name.normalize("NFC").toLowerCase()
+      : item.command.normalize("NFC").toLowerCase();
   const commandQuery = query.normalize("NFC");
   // bottega: Typing `/btw` matches `/side` without duplicating a row in the menu.
   if (

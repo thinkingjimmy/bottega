@@ -132,6 +132,7 @@ describe("resolveTimelineMinimapPreview", () => {
     const preview = resolveTimelineMinimapPreview({
       id: "turn-1",
       rowIndex: 0,
+      createdAt: "2026-10-01T00:00:00Z",
       userText:
         "Fix <Button> focus and Promise<string> handling in <t3-thread://v2/env-1/thread-1>",
       assistantText: null,
