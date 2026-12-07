@@ -2,6 +2,16 @@
 
 Este archivo registra hitos del producto, no iteraciones internas de implementación.
 
+## 2026-12-07 — v0.1.5
+
+- Abre una imagen o un archivo en el chat y selecciona «Añadir al chat» para adjuntarlo a tu próximo mensaje.
+  ![Vista previa de un PDF con el botón «Añadir al chat» junto a «Descargar», en la esquina superior derecha.](/changelog/v0.1.5/add-to-chat.png)
+- Si eliges una respuesta sugerida a una pregunta del agente, el texto y las imágenes de tu propia respuesta se guardan en el borrador del chat.
+- Activa «Pasarela MCP» en Ajustes → Experimentos y abre Herramientas para añadir servidores MCP o importar los que ya usan tus agentes.
+- En Android, la barra inferior te permite cambiar entre Chats y Ajustes o iniciar un chat con el botón «+».
+- En el iPhone, toca Guardar en la vista previa de un vídeo generado para guardarlo en Fotos.
+- Durante la configuración, el móvil indica cuándo está buscando tu ordenador y te permite volver a intentarlo si falla la conexión.
+
 ## 2026-12-06 — v0.1.4
 
 - En el escritorio, activa «Top tab bar» en Ajustes → Experimentos para mover las conversaciones a la parte superior y dejar más espacio para la vista previa.

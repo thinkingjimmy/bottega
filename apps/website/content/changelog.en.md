@@ -4,6 +4,16 @@
 
 This file records product milestones, not internal implementation iterations. Dates describe when each capability reached its first coherent product form.
 
+## 2026-12-07 — v0.1.5
+
+- Open an image or file in chat and select Add to chat to attach it to your next message.
+  ![A PDF preview with the Add to chat button beside Download in the upper right.](/changelog/v0.1.5/add-to-chat.png)
+- If you pick a suggested answer to an agent’s question, the text and images from your own answer stay in the chat draft.
+- Turn on MCP gateway in Settings → Labs, then open Tools to add MCP servers or import ones your agents already use.
+- On Android, the bottom bar lets you switch between Chats and Settings or start a new chat with the plus button.
+- On iPhone, tap Save in a generated video’s preview to save it to Photos.
+- During setup, your phone shows when it is looking for your computer and lets you retry if the connection fails.
+
 ## 2026-12-06 — v0.1.4
 
 - On desktop, turn on Top tab bar in Settings → Labs to move your conversations above the workspace and give your preview more room.
