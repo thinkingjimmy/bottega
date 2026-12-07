@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Relay and tunnel hostnames, and read access to the source Cloudflare zone.
  * [OUTPUT]: Wildcard certificate verification and discovery of managed computer records.
- * [POS]: Shared by the full relay deployment and the configuration-only cutover.
+ * [POS]: Shared checks for the full relay deployment preflight.
  * [PROTOCOL]: Update this header when making changes.
  */
 import * as NodeTls from "node:tls";
