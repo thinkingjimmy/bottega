@@ -2,6 +2,8 @@ import { T, useGT, useMessages } from "gt-react-native";
 import { TextInput, View } from "react-native";
 
 import { AppText as Text } from "../../../components/ui/AppText";
+// bottega: Use the shared iOS inset hairline separator above the prompt field.
+import { ListRowSeparator } from "../../apps/settings/ListRowSeparator";
 import type { ComposerEditorSelection } from "../../../components/ComposerEditor";
 import {
   ComposerDictationCancelAction,
@@ -37,63 +39,66 @@ export function ScheduledTaskPromptField(props: {
   } = useDictationAccessibilityFocus();
 
   return (
-    <View className="gap-2 border-t border-border-subtle px-4 py-3">
-      <Text className="text-sm text-foreground-muted">
-        <T>Prompt</T>
-      </Text>
-      <View className="flex-row items-end">
-        <TextInput
-          accessibilityLabel={gt`Prompt`}
-          value={props.value}
-          onChangeText={props.onChange}
-          selection={props.selection}
-          onSelectionChange={({ nativeEvent }) => props.onChangeSelection(nativeEvent.selection)}
-          readOnly={props.disabled || voice.freezesEditor}
-          multiline
-          scrollEnabled
-          textAlignVertical="top"
-          placeholder={gt`What should the agent do each time?`}
-          placeholderTextColorClassName="accent-foreground-muted"
-          className="max-h-40 min-h-24 min-w-0 flex-1 font-sans text-base text-foreground"
-        />
-        {showsIdleTrigger ? (
-          <ComposerDictationStartAction
-            ref={dictationStartRef}
-            state={voice.state}
-            isAvailable={voice.isAvailable}
-            disabled={props.disabled}
-            onStart={voice.start}
-            onCancel={voice.cancel}
+    <View>
+      <ListRowSeparator inset="content" />
+      <View className="gap-2 px-4 py-3">
+        <Text className="text-sm text-foreground-muted">
+          <T>Prompt</T>
+        </Text>
+        <View className="flex-row items-end">
+          <TextInput
+            accessibilityLabel={gt`Prompt`}
+            value={props.value}
+            onChangeText={props.onChange}
+            selection={props.selection}
+            onSelectionChange={({ nativeEvent }) => props.onChangeSelection(nativeEvent.selection)}
+            readOnly={props.disabled || voice.freezesEditor}
+            multiline
+            scrollEnabled
+            textAlignVertical="top"
+            placeholder={gt`What should the agent do each time?`}
+            placeholderTextColorClassName="accent-foreground-muted"
+            className="max-h-40 min-h-24 min-w-0 flex-1 font-sans text-base text-foreground"
           />
-        ) : null}
-      </View>
-      <ComposerDictationError
-        error={voice.state.phase === "error" ? voice.state.error : null}
-        onDismiss={voice.cancel}
-      />
-      {showsDictation ? (
-        <ComposerDictationToolbar showsDictation onShown={focusFinish} onHidden={focusStart}>
-          <View className="h-11 flex-row items-center">
-            <ComposerDictationCancelAction presentation={presentation} onCancel={voice.cancel} />
-            <ComposerDictationStatus
-              audioLevels={voice.audioLevels}
-              elapsedSeconds={voice.elapsedSeconds}
-              phase={voice.state.phase}
-              presentation={presentation}
-            />
-            <ComposerDictationPrimaryAction
-              ref={dictationFinishRef}
+          {showsIdleTrigger ? (
+            <ComposerDictationStartAction
+              ref={dictationStartRef}
               state={voice.state}
-              presentation={presentation}
               isAvailable={voice.isAvailable}
               disabled={props.disabled}
               onStart={voice.start}
-              onConfirm={voice.stop}
               onCancel={voice.cancel}
             />
-          </View>
-        </ComposerDictationToolbar>
-      ) : null}
+          ) : null}
+        </View>
+        <ComposerDictationError
+          error={voice.state.phase === "error" ? voice.state.error : null}
+          onDismiss={voice.cancel}
+        />
+        {showsDictation ? (
+          <ComposerDictationToolbar showsDictation onShown={focusFinish} onHidden={focusStart}>
+            <View className="h-11 flex-row items-center">
+              <ComposerDictationCancelAction presentation={presentation} onCancel={voice.cancel} />
+              <ComposerDictationStatus
+                audioLevels={voice.audioLevels}
+                elapsedSeconds={voice.elapsedSeconds}
+                phase={voice.state.phase}
+                presentation={presentation}
+              />
+              <ComposerDictationPrimaryAction
+                ref={dictationFinishRef}
+                state={voice.state}
+                presentation={presentation}
+                isAvailable={voice.isAvailable}
+                disabled={props.disabled}
+                onStart={voice.start}
+                onConfirm={voice.stop}
+                onCancel={voice.cancel}
+              />
+            </View>
+          </ComposerDictationToolbar>
+        ) : null}
+      </View>
     </View>
   );
 }

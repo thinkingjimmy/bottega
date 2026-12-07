@@ -257,12 +257,13 @@ export function MobileConnectMoreSettings({
         </RowPressable>
 
         {expanded ? (
-          <View className="border-t border-border-subtle">
+          <View>
             {/* 1. Notify this phone when an agent finishes */}
             <SettingsSwitchRow
               icon="bell.badge"
               label={gt`Notify this phone when an agent finishes`}
               subtitle={gt`Alert you when a task completes or needs your reply.`}
+              separated
               value={notificationsOn}
               disabled={busy}
               onValueChange={(next) => void handleToggleNotifications(next)}
@@ -298,6 +299,7 @@ export function MobileConnectMoreSettings({
               icon="iphone"
               label={gt`Show agent progress on the Lock Screen`}
               subtitle={gt`See live updates without opening the app.`}
+              separated
               value={liveActivityOn}
               disabled={busy}
               onValueChange={(next) => void handleToggleLiveActivity(next)}
@@ -315,6 +317,7 @@ export function MobileConnectMoreSettings({
                   icon="arrow.triangle.branch"
                   label={gt`Share code hosting logins across my computers`}
                   description={gt`If one computer is signed in to GitHub, your other computers can use it too.`}
+                  separated
                   accessory={
                     <SymbolView
                       name={prRoutingExpanded ? "chevron.up" : "chevron.down"}

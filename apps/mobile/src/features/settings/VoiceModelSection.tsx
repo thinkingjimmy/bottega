@@ -254,10 +254,12 @@ export function VoiceModelRow(props: {
       : speechModelDownloadPercent(model.downloaded, model.size);
   if (isDownloading(model) || voice.requested === model.id)
     return (
-      <View className={separated ? "border-t border-border-subtle" : ""}>
+      // bottega: Use iOS inset hairlines aligned with the row icon.
+      <View>
         <ListActionRow
           icon="xmark"
           label={model.name}
+          separated={separated}
           description={
             model.state === "verifying"
               ? gt`Verifying download…`
@@ -274,16 +276,15 @@ export function VoiceModelRow(props: {
       </View>
     );
   return (
-    <View className={separated ? "border-t border-border-subtle" : ""}>
-      <ListActionRow
-        icon="tray.and.arrow.down"
-        label={model.name}
-        description={model.description}
-        meta={meta}
-        disabled={!voice.canManage || voice.busy || voice.downloading}
-        onPress={() => voice.download(model)}
-      />
-    </View>
+    <ListActionRow
+      icon="tray.and.arrow.down"
+      label={model.name}
+      description={model.description}
+      meta={meta}
+      separated={separated}
+      disabled={!voice.canManage || voice.busy || voice.downloading}
+      onPress={() => voice.download(model)}
+    />
   );
 }
 

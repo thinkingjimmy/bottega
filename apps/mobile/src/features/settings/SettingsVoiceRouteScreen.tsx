@@ -41,6 +41,8 @@ import { ListActionRow as SettingsActionRow } from "../../components/ui/ListActi
 import { SettingsDragHandle } from "./components/SettingsDragHandle";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { SettingsSection } from "./components/SettingsSection";
+// bottega: Use the shared iOS inset hairline separator between preferred microphone rows.
+import { ListRowSeparator } from "../apps/settings/ListRowSeparator";
 import {
   deviceMicrophoneOrder,
   localVoiceTranscriberAtom,
@@ -471,11 +473,10 @@ function MicrophoneRow(props: {
     <Reanimated.View
       style={style}
       onLayout={(event) => props.onHeight(event.nativeEvent.layout.height)}
-      className={cn(
-        props.position > 1 && !lifted && "border-t border-border-subtle",
-        lifted && "bg-grouped-card shadow-md",
-      )}
+      className={cn(lifted && "bg-grouped-card shadow-md")}
     >
+      {/* bottega: Draw an icon-aligned iOS inset hairline between resting rows. */}
+      {props.position > 1 && !lifted ? <ListRowSeparator inset="icon" /> : null}
       {onForget ? (
         <ThreadSwipeable
           backgroundColor="transparent"

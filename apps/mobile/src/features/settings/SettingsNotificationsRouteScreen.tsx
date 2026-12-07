@@ -578,6 +578,7 @@ function ConfiguredSettingsNotificationsRouteScreen() {
                   : gt`Ongoing Agent Activity`
                 : gt`Live Activity Updates`
             }
+            separated
             subtitle={agentAwarenessSubtitle}
             value={
               agentAwarenessPushAvailable &&
@@ -590,6 +591,7 @@ function ConfiguredSettingsNotificationsRouteScreen() {
             <SettingsRow
               icon="bolt.circle"
               label={gt`Turn off Live Activity preference`}
+              separated
               onPress={() => void handleLiveActivitiesChange(false)}
             />
           ) : null}
@@ -597,6 +599,7 @@ function ConfiguredSettingsNotificationsRouteScreen() {
             <SettingsRow
               icon="bolt.circle"
               label={gt`Live Update Settings`}
+              separated
               onPress={() => {
                 void openAndroidLiveUpdateSettings().catch(() => {
                   Dialog.alert(

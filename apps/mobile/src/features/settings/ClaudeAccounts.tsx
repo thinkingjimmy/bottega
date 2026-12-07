@@ -20,6 +20,8 @@ import { AppText as Text } from "../../components/ui/AppText";
 import { ControlPill } from "../../components/ui/ControlPill";
 import { ListActionRow } from "../../components/ui/ListActionRow";
 import { Menu } from "../../components/ui/Menu";
+// bottega: Use the shared iOS inset hairline separator between Claude account rows.
+import { ListRowSeparator } from "../apps/settings/ListRowSeparator";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import {
@@ -122,7 +124,8 @@ export function ClaudeAccount({
     );
   }
   return (
-    <View className="border-t border-border-subtle">
+    <View>
+      <ListRowSeparator inset="content" />
       <View className="min-h-16 flex-row items-center gap-3 px-4 py-3">
         <View className="min-w-0 shrink grow gap-0.5">
           <Text textRole="body" className="text-foreground" numberOfLines={1}>
@@ -173,18 +176,22 @@ export function AddClaudeAccount({ environment }: { readonly environment: Settin
   const gt = useGT();
   const [adding, setAdding] = useState(false);
   return (
-    <View className="border-t border-border-subtle">
+    <View>
       {adding ? (
-        <ClaudeAccountForm
-          environment={environment}
-          instanceId={null}
-          initial={{ name: "", configDir: "" }}
-          onDone={() => setAdding(false)}
-        />
+        <>
+          <ListRowSeparator inset="content" />
+          <ClaudeAccountForm
+            environment={environment}
+            instanceId={null}
+            initial={{ name: "", configDir: "" }}
+            onDone={() => setAdding(false)}
+          />
+        </>
       ) : (
         <ListActionRow
           icon="plus"
           label={gt`Add ${{ provider: "Claude" }} account`}
+          separated
           description={gt`Use a ${{ provider: "Claude" }} config folder that is already signed in on this server.`}
           onPress={() => setAdding(true)}
         />

@@ -16,7 +16,6 @@ import {
   type ProjectScopedServerSettingKey,
 } from "@t3tools/contracts";
 import { useRef, useState } from "react";
-import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
@@ -531,11 +530,12 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                 ) : null}
                 {!projectSelected ? (
                   <SettingsSection title={gt`Manage environments`}>
-                    {selectedTargets.map((target) => (
+                    {selectedTargets.map((target, index) => (
                       <SettingsRow
                         key={target.environmentId}
                         icon="server.rack"
                         label={target.label}
+                        separated={index > 0}
                         value={gt`Server and provider updates`}
                         onPress={() =>
                           navigation.navigate("SettingsEnvironmentDetail", {
@@ -560,34 +560,33 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                     disabled={disabledFor("enableProviderUpdateChecks")}
                     onValueChange={(value) => write({ enableProviderUpdateChecks: value })}
                   />
-                  <View className="border-t border-border-subtle">
-                    <SettingsSwitchRow
-                      icon="arrow.uturn.forward"
-                      label={gt`Continue after restart`}
-                      subtitle={managedSubtitle(
-                        "continueThreadsAfterServerUpdate",
-                        gt`Resume interrupted threads after an update or restart.`,
-                      )}
-                      value={uniform("continueThreadsAfterServerUpdate")}
-                      disabled={disabledFor("continueThreadsAfterServerUpdate")}
-                      onValueChange={(value) => write({ continueThreadsAfterServerUpdate: value })}
-                    />
-                  </View>
-                  <View className="border-t border-border-subtle">
-                    <SettingsSwitchRow
-                      icon="bolt.circle"
-                      label={gt`Keep awake while agents work`}
-                      subtitle={managedSubtitle(
-                        "keepAwakeWhileAgentsWork",
-                        projectSelected
-                          ? gt`Environment-wide setting. Select All projects to change it.`
-                          : gt`Stop the computer from sleeping while agents work. Closing a laptop lid still sleeps it.`,
-                      )}
-                      value={uniform("keepAwakeWhileAgentsWork")}
-                      disabled={disabledFor("keepAwakeWhileAgentsWork")}
-                      onValueChange={(value) => write({ keepAwakeWhileAgentsWork: value })}
-                    />
-                  </View>
+                  {/* bottega: Use iOS inset hairlines between Updates toggle rows. */}
+                  <SettingsSwitchRow
+                    icon="arrow.uturn.forward"
+                    label={gt`Continue after restart`}
+                    separated
+                    subtitle={managedSubtitle(
+                      "continueThreadsAfterServerUpdate",
+                      gt`Resume interrupted threads after an update or restart.`,
+                    )}
+                    value={uniform("continueThreadsAfterServerUpdate")}
+                    disabled={disabledFor("continueThreadsAfterServerUpdate")}
+                    onValueChange={(value) => write({ continueThreadsAfterServerUpdate: value })}
+                  />
+                  <SettingsSwitchRow
+                    icon="bolt.circle"
+                    label={gt`Keep awake while agents work`}
+                    separated
+                    subtitle={managedSubtitle(
+                      "keepAwakeWhileAgentsWork",
+                      projectSelected
+                        ? gt`Environment-wide setting. Select All projects to change it.`
+                        : gt`Stop the computer from sleeping while agents work. Closing a laptop lid still sleeps it.`,
+                    )}
+                    value={uniform("keepAwakeWhileAgentsWork")}
+                    disabled={disabledFor("keepAwakeWhileAgentsWork")}
+                    onValueChange={(value) => write({ keepAwakeWhileAgentsWork: value })}
+                  />
                 </SettingsSection>
               </>
             ) : null}

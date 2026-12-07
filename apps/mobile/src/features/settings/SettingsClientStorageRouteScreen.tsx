@@ -179,15 +179,15 @@ function CacheEnvironmentRow(props: {
 }) {
   const gt = useGT();
   return (
-    <View className={props.first ? undefined : "border-t border-border"}>
-      <SettingsActionRow
-        icon={ENVIRONMENT_MACHINE_SYMBOLS[props.machine]}
-        label={props.environmentLabel}
-        description={gt`Clear ${{ size: formatBytes(props.environment.payloadBytes) }} of cached data`}
-        tone="danger"
-        disabled={props.disabled}
-        onPress={props.onClear}
-      />
-    </View>
+    // bottega: Use iOS inset hairlines between environment cache rows.
+    <SettingsActionRow
+      icon={ENVIRONMENT_MACHINE_SYMBOLS[props.machine]}
+      label={props.environmentLabel}
+      description={gt`Clear ${{ size: formatBytes(props.environment.payloadBytes) }} of cached data`}
+      separated={!props.first}
+      tone="danger"
+      disabled={props.disabled}
+      onPress={props.onClear}
+    />
   );
 }

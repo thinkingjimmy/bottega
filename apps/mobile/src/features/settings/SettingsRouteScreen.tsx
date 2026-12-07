@@ -206,8 +206,9 @@ function SettingsList(props: { readonly account?: SettingsAccountAction }) {
         {sections.length ? (
           sections.map((section, index) => (
             <SettingsSection key={section.title ?? `untitled-${index}`} title={section.title}>
-              {section.rows.map(({ id, ...row }) => (
-                <SettingsRow key={id} {...row} />
+              {section.rows.map(({ id, ...row }, rowIndex) => (
+                // bottega: Draw iOS-style inset hairlines between rows on Settings home.
+                <SettingsRow key={id} separated={rowIndex > 0} {...row} />
               ))}
             </SettingsSection>
           ))

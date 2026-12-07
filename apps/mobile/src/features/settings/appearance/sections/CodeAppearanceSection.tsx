@@ -6,6 +6,8 @@ import {
 } from "../../../../lib/appearancePreferences";
 import { SettingsSection } from "../../components/SettingsSection";
 import { SettingsSwitchRow } from "../../components/SettingsSwitchRow";
+// bottega: Draw iOS-style inset hairlines between Code & Diffs rows.
+import { ListRowSeparator } from "../../../apps/settings/ListRowSeparator";
 import { useAppearancePreferences } from "../AppearancePreferencesProvider";
 import {
   AppearancePreviewSeparator,
@@ -37,22 +39,26 @@ export function CodeAppearanceSection() {
         value={custom}
       />
       {custom ? (
-        <FontSizeSliderRow
-          disabled={!isReady}
-          icon="textformat.size"
-          label={gt`Font size`}
-          max={MAX_CODE_FONT_SIZE}
-          min={MIN_CODE_FONT_SIZE}
-          onChange={setCodeFontSize}
-          step={CODE_FONT_SIZE_STEP}
-          value={appearance.codeFontSize}
-          valueLabel={gt`${{ size: appearance.codeFontSize }} pt`}
-        />
+        <>
+          <ListRowSeparator inset="icon" />
+          <FontSizeSliderRow
+            disabled={!isReady}
+            icon="textformat.size"
+            label={gt`Font size`}
+            max={MAX_CODE_FONT_SIZE}
+            min={MIN_CODE_FONT_SIZE}
+            onChange={setCodeFontSize}
+            step={CODE_FONT_SIZE_STEP}
+            value={appearance.codeFontSize}
+            valueLabel={gt`${{ size: appearance.codeFontSize }} pt`}
+          />
+        </>
       ) : null}
       <SettingsSwitchRow
         disabled={!isReady}
         icon="text.word.spacing"
         label={gt`Word break`}
+        separated
         onValueChange={setCodeWordBreak}
         value={appearance.codeWordBreak}
       />

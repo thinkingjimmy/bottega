@@ -18,6 +18,7 @@ const { Children, mocks } = vi.hoisted(() => ({
 }));
 
 vi.mock("react-native", () => ({
+  StyleSheet: { hairlineWidth: 0.5 },
   View: Children,
   Alert: { alert: mocks.alert },
   Pressable: ({

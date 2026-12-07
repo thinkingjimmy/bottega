@@ -50,6 +50,7 @@ import {
   releaseCheckValue,
 } from "../../settings/environmentUpdateCheck";
 import { MobileAccountAvatar } from "./MobileAccountAvatar";
+import { ListRowSeparator } from "../settings/ListRowSeparator";
 import { MobileConnectComputerSheet } from "./MobileConnectComputerSheet";
 import { MobileConnectMoreSettings } from "./MobileConnectMoreSettings";
 import {
@@ -336,50 +337,56 @@ function ConfiguredMobileConnectRouteScreen() {
 
               {/* Calm monochrome offline/error strip inside Account Card */}
               {discoveryNotice ? (
-                <View className="gap-2 border-t border-border-subtle px-4 py-3">
-                  <View className="flex-row items-center justify-between gap-2">
-                    <View className="min-w-0 flex-1 flex-row items-center gap-2">
-                      <View
-                        style={{
-                          width: 7,
-                          height: 7,
-                          borderRadius: 3.5,
-                          backgroundColor: "#f59e0b",
-                        }}
-                      />
-                      <Text numberOfLines={1} className="text-xs text-foreground-muted">
-                        {gt`Couldn’t reach your devices`}
-                      </Text>
-                    </View>
-                    <View className="flex-row items-center gap-3">
-                      {discoveryDetailText ? (
+                <>
+                  <ListRowSeparator inset="content" />
+                  <View className="gap-2 px-4 py-3">
+                    <View className="flex-row items-center justify-between gap-2">
+                      <View className="min-w-0 flex-1 flex-row items-center gap-2">
+                        <View
+                          style={{
+                            width: 7,
+                            height: 7,
+                            borderRadius: 3.5,
+                            backgroundColor: "#f59e0b",
+                          }}
+                        />
+                        <Text numberOfLines={1} className="text-xs text-foreground-muted">
+                          {gt`Couldn’t reach your devices`}
+                        </Text>
+                      </View>
+                      <View className="flex-row items-center gap-3">
+                        {discoveryDetailText ? (
+                          <Pressable
+                            accessibilityRole="button"
+                            onPress={() => setErrorDetailsOpen((open) => !open)}
+                          >
+                            <Text className="text-xs text-foreground-muted">
+                              {errorDetailsOpen ? gt`Hide` : gt`Details`}
+                            </Text>
+                          </Pressable>
+                        ) : null}
                         <Pressable
                           accessibilityRole="button"
-                          onPress={() => setErrorDetailsOpen((open) => !open)}
+                          disabled={retryBusy}
+                          onPress={() => void handleRefresh()}
+                          className={retryBusy ? "opacity-50" : "active:opacity-70"}
                         >
-                          <Text className="text-xs text-foreground-muted">
-                            {errorDetailsOpen ? gt`Hide` : gt`Details`}
+                          <Text className="text-xs font-t3-semibold text-foreground">
+                            {gt`Retry`}
                           </Text>
                         </Pressable>
-                      ) : null}
-                      <Pressable
-                        accessibilityRole="button"
-                        disabled={retryBusy}
-                        onPress={() => void handleRefresh()}
-                        className={retryBusy ? "opacity-50" : "active:opacity-70"}
-                      >
-                        <Text className="text-xs font-t3-semibold text-foreground">
-                          {gt`Retry`}
-                        </Text>
-                      </Pressable>
+                      </View>
                     </View>
+                    {errorDetailsOpen && discoveryDetailText ? (
+                      <Text
+                        selectable
+                        className="text-[11.5px] leading-[16px] text-foreground-muted"
+                      >
+                        {discoveryDetailText}
+                      </Text>
+                    ) : null}
                   </View>
-                  {errorDetailsOpen && discoveryDetailText ? (
-                    <Text selectable className="text-[11.5px] leading-[16px] text-foreground-muted">
-                      {discoveryDetailText}
-                    </Text>
-                  ) : null}
-                </View>
+                </>
               ) : null}
             </View>
 

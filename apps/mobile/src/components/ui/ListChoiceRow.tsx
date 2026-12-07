@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { Platform, View } from "react-native";
 import { useResolveClassNames } from "uniwind";
 
-import { cn } from "../../lib/cn";
 import { SymbolView } from "./AppSymbol";
 import { ListRowLayout } from "./ListRowLayout";
 import { RadioIndicator } from "./RadioIndicator";
@@ -30,7 +29,8 @@ export function ListChoiceRow(props: {
       android_ripple={{ color: rippleStyle.backgroundColor }}
       unstable_pressDelay={Platform.OS === "android" ? 50 : undefined}
       // Like UIKit and Material lists, only the checkmark or radio marks the selected row.
-      className={cn("bg-grouped-card", props.separated && "border-t border-border-subtle")}
+      // bottega: Delegate row hairlines to ListRowLayout for consistent iOS inset alignment.
+      className="bg-grouped-card"
     >
       <ListRowLayout
         label={props.label}
@@ -38,6 +38,7 @@ export function ListChoiceRow(props: {
         description={props.description}
         meta={props.meta}
         disabled={props.disabled}
+        separated={props.separated}
         accessory={
           <View
             accessibilityElementsHidden

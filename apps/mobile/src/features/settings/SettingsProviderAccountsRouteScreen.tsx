@@ -35,6 +35,8 @@ import { ListActionRow as SettingsActionRow } from "../../components/ui/ListActi
 import { useSettingsEnvironmentMenu } from "./components/SettingsEnvironmentFilterHeader";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { SettingsSection } from "./components/SettingsSection";
+// bottega: Use the shared iOS inset hairline separator between provider account rows.
+import { ListRowSeparator } from "../apps/settings/ListRowSeparator";
 import { AddClaudeAccount, ClaudeAccount } from "./ClaudeAccounts";
 import { CLAUDE_DRIVER } from "./claude-accounts";
 import { useSettingsEnvironmentFilter, type SettingsTarget } from "./settings-environment-filter";
@@ -419,7 +421,8 @@ function ProviderAccount({
     />
   ) : null;
   return (
-    <View className={divider ? "border-t border-border-subtle" : undefined}>
+    <View>
+      {divider ? <ListRowSeparator inset="content" /> : null}
       <View
         className={
           stacked

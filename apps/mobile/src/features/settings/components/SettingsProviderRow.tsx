@@ -5,7 +5,8 @@ import { Pressable, View } from "react-native";
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
 import { ThemedSwitch } from "../../../components/ui/ThemedSwitch";
-import { cn } from "../../../lib/cn";
+// bottega: Use the shared iOS inset hairline separator between provider rows.
+import { ListRowSeparator } from "../../apps/settings/ListRowSeparator";
 import { ConnectionStatusDot } from "../../connection/ConnectionStatusDot";
 
 /**
@@ -60,49 +61,47 @@ export function SettingsProviderRow(props: {
     </View>
   );
   return (
-    <View
-      className={cn(
-        "flex-row items-center gap-3 bg-grouped-card px-4 py-3.5",
-        props.separated && "border-t border-border-subtle",
-      )}
-    >
-      {props.onPress ? (
-        <Pressable
-          className="min-w-0 flex-1 active:opacity-70"
-          accessibilityRole="button"
-          accessibilityLabel={gt`Manage ${{ provider: props.label }}`}
-          accessibilityHint={props.description}
-          onPress={props.onPress}
-        >
-          {summary}
-        </Pressable>
-      ) : (
-        summary
-      )}
-      {props.toggle ? (
-        <ThemedSwitch
-          accessibilityLabel={props.toggle.accessibilityLabel}
-          style={{ alignSelf: "center" }}
-          disabled={props.toggle.disabled}
-          onValueChange={props.toggle.onValueChange}
-          value={props.toggle.value}
-        />
-      ) : null}
-      {props.onPress ? (
-        <Pressable
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          onPress={props.onPress}
-          style={{ minWidth: 24, minHeight: 44, alignItems: "center", justifyContent: "center" }}
-        >
-          <SymbolView
-            name="chevron.right"
-            size={12}
-            tintColorClassName="accent-icon-subtle"
-            type="monochrome"
+    <View className="bg-grouped-card">
+      {props.separated ? <ListRowSeparator inset="content" /> : null}
+      <View className="flex-row items-center gap-3 px-4 py-3.5">
+        {props.onPress ? (
+          <Pressable
+            className="min-w-0 flex-1 active:opacity-70"
+            accessibilityRole="button"
+            accessibilityLabel={gt`Manage ${{ provider: props.label }}`}
+            accessibilityHint={props.description}
+            onPress={props.onPress}
+          >
+            {summary}
+          </Pressable>
+        ) : (
+          summary
+        )}
+        {props.toggle ? (
+          <ThemedSwitch
+            accessibilityLabel={props.toggle.accessibilityLabel}
+            style={{ alignSelf: "center" }}
+            disabled={props.toggle.disabled}
+            onValueChange={props.toggle.onValueChange}
+            value={props.toggle.value}
           />
-        </Pressable>
-      ) : null}
+        ) : null}
+        {props.onPress ? (
+          <Pressable
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            onPress={props.onPress}
+            style={{ minWidth: 24, minHeight: 44, alignItems: "center", justifyContent: "center" }}
+          >
+            <SymbolView
+              name="chevron.right"
+              size={12}
+              tintColorClassName="accent-icon-subtle"
+              type="monochrome"
+            />
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   );
 }

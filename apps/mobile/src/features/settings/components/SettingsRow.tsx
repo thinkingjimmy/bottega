@@ -26,6 +26,8 @@ export function SettingsRow(props: {
   readonly target?: SettingsPageTarget;
   readonly fullScreenTarget?: SettingsLegalDocumentTarget;
   readonly onPress?: () => void;
+  // bottega: Show an inset hairline above non-first rows in card sections (omitted in sidebar).
+  readonly separated?: boolean;
 }) {
   const navigation = useNavigation();
   const sidebar = use(SettingsSidebarContext);
@@ -68,5 +70,5 @@ export function SettingsRow(props: {
       </RowPressable>
     );
   }
-  return <ListRow {...content} onPress={onPress} />;
+  return <ListRow {...content} separated={props.separated} onPress={onPress} />;
 }

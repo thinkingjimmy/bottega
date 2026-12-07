@@ -17,6 +17,7 @@ import { AppText as Text, AppTextInput } from "../../../components/ui/AppText";
 import * as Dialog from "../../../components/ui/Dialog";
 import { ThemedSwitch } from "../../../components/ui/ThemedSwitch";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
+import { ListRowSeparator } from "../settings/ListRowSeparator";
 import type { MobileConnectComputer } from "./mobileConnect.logic";
 
 const PICKABLE_ICONS = [
@@ -187,7 +188,7 @@ export function MobileConnectComputerSheet({
               />
             </View>
 
-            <View className="ml-4 h-px bg-border/60" />
+            <ListRowSeparator inset="content" />
 
             {/* Row 2: Rename & Icon */}
             <Pressable
@@ -266,7 +267,7 @@ export function MobileConnectComputerSheet({
             {/* Row 3: Update (only when online and update exists) */}
             {computer.online && updateVersion ? (
               <>
-                <View className="ml-4 h-px bg-border/60" />
+                <ListRowSeparator inset="content" />
                 <View className="min-h-[56px] flex-row items-center justify-between gap-3 px-4 py-3">
                   <View className="min-w-0 flex-1">
                     <Text className="text-[15px] text-foreground">
