@@ -16,6 +16,7 @@ import {
 import {
   canCommitPendingModel,
   favoriteCatalogModels,
+  modelMatchesCatalogQuery,
   pendingModelAfterPress,
   visibleCatalogModels,
 } from "./thread-settings-sheet-state";
@@ -77,6 +78,13 @@ afterEach(() => {
 });
 
 describe("thread settings sheet state", () => {
+  it("finds a model whose name and query encode the same accent differently", () => {
+    const model = { ...modelOption("cafe-pro"), label: "Caf\u00e9 Pro" };
+    expect(modelMatchesCatalogQuery({ model, providerLabel: "Pi", query: "Cafe\u0301 Pro" })).toBe(
+      true,
+    );
+  });
+
   it("lists models once and searches favorites across provider instances", () => {
     const personal = modelOption("shared");
     const work = { ...personal, key: "work:shared", providerKey: "work", providerLabel: "Work" };
