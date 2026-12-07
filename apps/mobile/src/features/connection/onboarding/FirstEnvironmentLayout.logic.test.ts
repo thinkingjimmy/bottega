@@ -13,6 +13,7 @@ import {
   deriveOnboardingLayout,
   isLikelyEmailAddress,
   normalizeOtpCode,
+  resolveAccountOnlyCloudPhase,
   resolveFirstEnvironmentGateDecision,
   resolveOAuthProviderOrder,
   resolveOAuthRedirectUri,
@@ -333,5 +334,67 @@ describe("OAuth onboarding helpers", () => {
   it("places Google ahead of Apple on Android and keeps Apple first on iOS", () => {
     expect(resolveOAuthProviderOrder("android")).toEqual(["oauth_google", "oauth_apple"]);
     expect(resolveOAuthProviderOrder("ios")).toEqual(["oauth_apple", "oauth_google"]);
+  });
+});
+
+describe("resolveAccountOnlyCloudPhase", () => {
+  const base = {
+    listed: false,
+    refreshing: false,
+    hasSettledDiscovery: false,
+    hasListingError: false,
+    hasCheckingEnvironment: false,
+    hasAutoConnectableOnlineEnvironment: false,
+  } as const;
+
+  it("stays in discovering right after sign-in until initial relay discovery completes", () => {
+    expect(resolveAccountOnlyCloudPhase(base)).toBe("discovering");
+    expect(resolveAccountOnlyCloudPhase({ ...base, refreshing: true })).toBe("discovering");
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: true,
+        refreshing: true,
+        hasCheckingEnvironment: true,
+      }),
+    ).toBe("discovering");
+  });
+
+  it("switches to connecting whenever an online auto-connectable computer is discovered", () => {
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: true,
+        hasSettledDiscovery: true,
+        hasAutoConnectableOnlineEnvironment: true,
+      }),
+    ).toBe("connecting");
+  });
+
+  it("shows waiting-for-computer after initial discovery settles with no connectable computers and avoids flicker during background polls", () => {
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: true,
+        refreshing: false,
+        hasSettledDiscovery: true,
+      }),
+    ).toBe("waiting-for-computer");
+
+    // Background polling temporarily resets listed=false and refreshing=true.
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: false,
+        refreshing: true,
+        hasSettledDiscovery: true,
+      }),
+    ).toBe("waiting-for-computer");
+  });
+
+  it("shows waiting-for-computer immediately when discovery is offline or errored", () => {
+    expect(resolveAccountOnlyCloudPhase({ ...base, hasListingError: true })).toBe(
+      "waiting-for-computer",
+    );
   });
 });

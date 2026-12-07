@@ -6,14 +6,21 @@
  */
 
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
+import { selectAutoConnectRelayEnvironments } from "@t3tools/shared/bottega/connect";
 import { useAuth, useUser } from "@clerk/expo";
 import { useAtomValue } from "@effect/atom-react";
-import { resolveEnvironmentMachineKind } from "@t3tools/contracts";
+import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
+import {
+  ORCHESTRATION_PROTOCOL_VERSION,
+  resolveEnvironmentMachineKind,
+  type EnvironmentId,
+} from "@t3tools/contracts";
 import type { RelayClientEnvironmentRecord } from "@t3tools/contracts/relay";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { AsyncResult } from "effect/reactivity";
 import { useGT, useMessages } from "gt-react-native";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { EnvironmentMachineSymbol } from "../../../components/EnvironmentMachineSymbol";
@@ -21,13 +28,17 @@ import { AppActivityIndicator } from "../../../components/ui/AppActivityIndicato
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
 import { cn } from "../../../lib/cn";
+import { mobilePreferencesAtom } from "../../../state/preferences";
 import { relayEnvironmentDiscovery } from "../../../state/relay";
 import type { WorkspaceEnvironment } from "../../../state/workspaceModel";
 import { availableCloudEnvironmentPresentation } from "../../cloud/cloudEnvironmentPresentation";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
 import { useConnectionController } from "../useConnectionController";
 import { FirstEnvironmentAuth } from "./FirstEnvironmentAuth";
-import { sortOnboardingCloudEnvironments } from "./FirstEnvironmentLayout.logic";
+import {
+  resolveAccountOnlyCloudPhase,
+  sortOnboardingCloudEnvironments,
+} from "./FirstEnvironmentLayout.logic";
 import { OnboardingButton } from "./FirstEnvironmentPrimitives";
 import { FirstEnvironmentScreen, SetupNotice } from "./FirstEnvironmentScreen";
 import { FirstEnvironmentStatus } from "./FirstEnvironmentStatus";
@@ -46,21 +57,106 @@ export function FirstEnvironmentCloud(props: {
   const accountOnly = isHidden("non-account-pairing");
   const { themeAppearance } = useAppearancePreferences();
   const onlineDotColor = themeAppearance === "dark" ? "#34d399" : "#059669";
-  const { isLoaded, isSignedIn, signOut } = useAuth({ treatPendingAsSignedOut: false });
+  const { isLoaded, isSignedIn, userId, signOut } = useAuth({ treatPendingAsSignedOut: false });
   const { user } = useUser();
   const [error, setError] = useState<string | null>(null);
+  const [settledUserId, setSettledUserId] = useState<string | null>(null);
   const discovery = useAtomValue(relayEnvironmentDiscovery.stateValueAtom);
+  const relaySession = useAtomValue(managedRelaySessionAtom);
+  const preferencesResult = useAtomValue(mobilePreferencesAtom);
   const controller = useConnectionController();
+
+  const available = controller.availableRelayEnvironments;
+  const listingError = controller.relayDiscovery.error;
+  const offline = controller.relayDiscovery.isOffline;
+  const hasListingError = listingError !== null || offline;
+  const disconnectedIds = new Set<EnvironmentId>(
+    AsyncResult.isSuccess(preferencesResult)
+      ? (preferencesResult.value.disconnectedConnectEnvironmentIds ?? [])
+      : [],
+  );
+  const hasCheckingEnvironment = available.some((entry) => entry.availability === "checking");
+  const hasAutoConnectableOnlineEnvironment =
+    selectAutoConnectRelayEnvironments({
+      discovered: available.map((entry) => ({
+        environmentId: entry.environment.environmentId,
+        label: entry.environment.label,
+        online: entry.availability === "online",
+        compatible:
+          entry.status?.descriptor === undefined ||
+          entry.status.descriptor.orchestrationProtocolVersion === ORCHESTRATION_PROTOCOL_VERSION,
+      })),
+      localEnvironmentId: null,
+      registeredEnvironmentIds: new Set<EnvironmentId>(),
+      disconnectedEnvironmentIds: disconnectedIds,
+    }).length > 0;
+
+  const currentUserId = isSignedIn ? (userId ?? null) : null;
+  const discoverySettledNow =
+    accountOnly &&
+    currentUserId !== null &&
+    !props.environment &&
+    (hasListingError || (discovery.listed && !discovery.refreshing && !hasCheckingEnvironment));
+  if (currentUserId === null && settledUserId !== null) {
+    setSettledUserId(null);
+  } else if (discoverySettledNow && settledUserId !== currentUserId) {
+    setSettledUserId(currentUserId);
+  }
+  const hasSettledDiscovery = currentUserId !== null && settledUserId === currentUserId;
+  const accountOnlyPhase = resolveAccountOnlyCloudPhase({
+    listed: discovery.listed,
+    refreshing: discovery.refreshing,
+    hasSettledDiscovery,
+    hasListingError,
+    hasCheckingEnvironment,
+    hasAutoConnectableOnlineEnvironment,
+  });
+
+  const pollDiscovery = useEffectEvent(() => {
+    void controller.refreshRelayEnvironments();
+  });
+
+  // bottega: Trigger initial account discovery immediately if the session is active and no listing has started yet.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- kicks off external relay discovery once the session becomes active
+  useEffect(() => {
+    if (
+      !accountOnly ||
+      !isSignedIn ||
+      props.environment ||
+      relaySession === null ||
+      discovery.listed ||
+      discovery.refreshing ||
+      hasListingError
+    ) {
+      return;
+    }
+    pollDiscovery();
+  }, [
+    accountOnly,
+    discovery.listed,
+    discovery.refreshing,
+    hasListingError,
+    isSignedIn,
+    props.environment,
+    relaySession,
+  ]);
 
   // bottega: Poll account discovery every 2.5s while waiting on 0 computers so phone auto-connects within 3s.
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- polls the relay discovery timer while waiting for the first computer to sign in
   useEffect(() => {
-    if (!accountOnly || !isSignedIn || props.environment) return;
+    if (
+      !accountOnly ||
+      !isSignedIn ||
+      props.environment ||
+      accountOnlyPhase !== "waiting-for-computer"
+    ) {
+      return;
+    }
     const interval = setInterval(() => {
-      void controller.refreshRelayEnvironments();
+      pollDiscovery();
     }, 2_500);
     return () => clearInterval(interval);
-  }, [accountOnly, controller, isSignedIn, props.environment]);
+  }, [accountOnly, accountOnlyPhase, isSignedIn, props.environment]);
 
   const switchAccount = () => {
     void props.runConnection(async () => {
@@ -105,12 +201,8 @@ export function FirstEnvironmentCloud(props: {
     );
   }
 
-  const available = controller.availableRelayEnvironments;
-  const listingError = controller.relayDiscovery.error;
-  const offline = controller.relayDiscovery.isOffline;
   const loading =
     controller.relayDiscovery.isRefreshing || (!discovery.listed && !listingError && !offline);
-  const hasListingError = listingError !== null || offline;
   const showEmptyState = !loading && !hasListingError && available.length === 0;
   const accountEmail = user?.primaryEmailAddress?.emailAddress ?? null;
 
@@ -182,8 +274,36 @@ export function FirstEnvironmentCloud(props: {
     </View>
   );
 
-  // bottega: Account-only Connect auto-connects all computers; while 0 computers are online, show one calm waiting card.
+  // bottega: Account-only Connect discovers and auto-connects computers first; only show the setup prompt once discovery settles with 0 connectable computers.
   if (accountOnly) {
+    if (accountOnlyPhase === "discovering" || accountOnlyPhase === "connecting") {
+      const connectingNow = accountOnlyPhase === "connecting";
+      return (
+        <FirstEnvironmentScreen
+          welcome={!props.onBack}
+          onBack={props.onBack}
+          busy={props.busy}
+          title={connectingNow ? gt`Connecting to computer` : gt`Looking for your computers…`}
+          detail={
+            connectingNow
+              ? gt`Opening a session and syncing projects. Home opens automatically once connected.`
+              : gt`Checking devices linked to your Bottega account.`
+          }
+          footer={accountFootnote}
+        >
+          <View className="flex-row items-center gap-3 rounded-[12px] border border-border bg-card p-4">
+            <AppActivityIndicator size="small" colorClassName="accent-foreground-muted" />
+            <Text className="text-sm font-t3-medium text-foreground">
+              {connectingNow ? gt`Connecting…` : gt`Looking for your computers…`}
+            </Text>
+          </View>
+          {(error ?? props.setupError) ? (
+            <SetupNotice kind="error" title={(error ?? props.setupError)!} />
+          ) : null}
+        </FirstEnvironmentScreen>
+      );
+    }
+
     return (
       <FirstEnvironmentScreen
         onBack={props.onBack}

@@ -202,6 +202,34 @@ export function resolveOAuthProviderOrder(
     : (["oauth_apple", "oauth_google"] as const);
 }
 
+export type AccountOnlyCloudPhase = "discovering" | "connecting" | "waiting-for-computer";
+
+/**
+ * Prevents the account-only post-sign-in screen from flashing "sign in on your computer"
+ * before initial relay discovery completes or while a discovered online computer is auto-connecting.
+ * Once initial discovery settles with no connectable computers, background polling stays on
+ * "waiting-for-computer" without flickering back to a loader.
+ */
+export function resolveAccountOnlyCloudPhase(input: {
+  readonly listed: boolean;
+  readonly refreshing: boolean;
+  readonly hasSettledDiscovery: boolean;
+  readonly hasListingError: boolean;
+  readonly hasCheckingEnvironment: boolean;
+  readonly hasAutoConnectableOnlineEnvironment: boolean;
+}): AccountOnlyCloudPhase {
+  if (input.hasAutoConnectableOnlineEnvironment) {
+    return "connecting";
+  }
+  if (input.hasCheckingEnvironment) {
+    return "discovering";
+  }
+  if (!input.hasSettledDiscovery && !input.hasListingError && (!input.listed || input.refreshing)) {
+    return "discovering";
+  }
+  return "waiting-for-computer";
+}
+
 export function sortOnboardingCloudEnvironments<T extends { readonly available: boolean }>(
   items: ReadonlyArray<T>,
 ): ReadonlyArray<T> {
