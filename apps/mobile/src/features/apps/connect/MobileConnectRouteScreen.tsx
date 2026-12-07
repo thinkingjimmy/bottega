@@ -31,6 +31,7 @@ import Svg, { Path, Polygon } from "react-native-svg";
 import { EnvironmentMachineSymbol } from "../../../components/EnvironmentMachineSymbol";
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
+import { Button } from "../../../components/ui/Button";
 import * as Dialog from "../../../components/ui/Dialog";
 import { RefreshControl } from "../../../components/ui/RefreshControl";
 import { ScreenScrollView as ScrollView } from "../../../components/ui/ScreenScrollView";
@@ -44,6 +45,7 @@ import { deregisterManagedRelayEnvironmentCommand } from "../../cloud/managedRel
 import { hasCloudPublicConfig } from "../../cloud/publicConfig";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
 import { SettingsScreen } from "../../settings/components/SettingsScreen";
+import { SettingsSection } from "../../settings/components/SettingsSection";
 import { supportsEnvironmentUpdate } from "../../settings/environment-maintenance";
 import {
   environmentReleaseCheckAtom,
@@ -77,13 +79,20 @@ export function MobileConnectRouteScreen() {
   if (!hasCloudPublicConfig()) {
     return (
       <SettingsScreen title={gt`Connect`}>
-        <View className="px-5 pt-4">
-          <View className="rounded-[24px] border-continuous bg-grouped-card p-5">
-            <Text className="text-[15px] font-t3-medium text-foreground">
-              {gt`Account connection is unavailable in this build.`}
-            </Text>
-          </View>
-        </View>
+        <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          showsVerticalScrollIndicator={false}
+          className="flex-1"
+          contentContainerClassName="gap-6 px-5 pt-4"
+        >
+          <SettingsSection>
+            <View className="p-4">
+              <Text textRole="body" className="font-t3-medium text-foreground">
+                {gt`Account connection is unavailable in this build.`}
+              </Text>
+            </View>
+          </SettingsSection>
+        </ScrollView>
       </SettingsScreen>
     );
   }
@@ -275,7 +284,7 @@ function ConfiguredMobileConnectRouteScreen() {
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
         className="flex-1"
-        contentContainerClassName="gap-4 px-5 pt-4"
+        contentContainerClassName="gap-6 px-5 pt-4"
         contentContainerStyle={{
           paddingBottom: Math.max(insets.bottom, 18) + 24,
         }}
@@ -286,52 +295,56 @@ function ConfiguredMobileConnectRouteScreen() {
         }
       >
         {!isLoaded || !isSignedIn ? (
-          <View className="gap-4 rounded-[24px] border-continuous bg-grouped-card p-5">
-            <View className="gap-1">
-              <Text className="text-[17px] font-t3-semibold text-foreground">
-                {gt`Sign in to connect`}
-              </Text>
-              <Text className="text-[13.5px] leading-[20px] text-foreground-muted">
-                {gt`Sign in to your Bottega account on your computers and this phone. They connect automatically.`}
-              </Text>
+          <SettingsSection>
+            <View className="gap-4 p-4">
+              <View className="gap-1.5">
+                <Text textRole="headline" className="font-t3-semibold text-foreground">
+                  {gt`Sign in to connect`}
+                </Text>
+                <Text textRole="footnote" className="text-foreground-muted">
+                  {gt`Sign in to your Bottega account on your computers and this phone. They connect automatically.`}
+                </Text>
+              </View>
+              <Button
+                label={gt`Sign in`}
+                tone="contrast"
+                fullWidth
+                disabled={!isLoaded}
+                onPress={() => navigation.navigate("SettingsAuth")}
+              />
             </View>
-            <Pressable
-              accessibilityRole="button"
-              disabled={!isLoaded}
-              onPress={() => navigation.navigate("SettingsAuth")}
-              className="h-11 items-center justify-center rounded-xl bg-foreground active:opacity-80"
-            >
-              <Text className="text-[15px] font-t3-medium text-screen">{gt`Sign in`}</Text>
-            </Pressable>
-          </View>
+          </SettingsSection>
         ) : (
           <>
             {/* Account Card */}
-            <View className="overflow-hidden rounded-[24px] border-continuous bg-grouped-card">
+            <SettingsSection>
               <View className="flex-row items-center gap-3 px-4 py-3.5">
                 <MobileAccountAvatar
                   avatarUrl={identity.avatarUrl}
                   initial={identity.initial}
-                  size={38}
-                  fontSize={15}
+                  size={44}
+                  fontSize={17}
                 />
-                <View className="min-w-0 flex-1">
+                <View className="min-w-0 flex-1 gap-0.5">
                   <Text
+                    textRole="body"
                     numberOfLines={1}
-                    className="text-[14.5px] font-t3-semibold text-foreground"
+                    className="font-t3-semibold text-foreground"
                   >
                     {displayName}
                   </Text>
-                  <Text numberOfLines={1} className="text-xs text-foreground-muted">
+                  <Text textRole="footnote" numberOfLines={1} className="text-foreground-muted">
                     {accountSubtitle}
                   </Text>
                 </View>
                 <Pressable
                   accessibilityRole="button"
                   onPress={handleSignOutAccount}
-                  className="rounded-lg bg-screen px-3 py-1.5 active:opacity-75"
+                  className="rounded-full border border-border-subtle bg-card px-3.5 py-1.5 active:opacity-75"
                 >
-                  <Text className="text-[12.5px] text-foreground-muted">{gt`Sign out`}</Text>
+                  <Text textRole="label" className="font-t3-medium text-foreground-muted">
+                    {gt`Sign out`}
+                  </Text>
                 </Pressable>
               </View>
 
@@ -350,7 +363,11 @@ function ConfiguredMobileConnectRouteScreen() {
                             backgroundColor: "#f59e0b",
                           }}
                         />
-                        <Text numberOfLines={1} className="text-xs text-foreground-muted">
+                        <Text
+                          textRole="footnote"
+                          numberOfLines={1}
+                          className="text-foreground-muted"
+                        >
                           {gt`Couldn’t reach your devices`}
                         </Text>
                       </View>
@@ -358,53 +375,49 @@ function ConfiguredMobileConnectRouteScreen() {
                         {discoveryDetailText ? (
                           <Pressable
                             accessibilityRole="button"
+                            hitSlop={6}
                             onPress={() => setErrorDetailsOpen((open) => !open)}
                           >
-                            <Text className="text-xs text-foreground-muted">
+                            <Text textRole="label" className="text-foreground-muted">
                               {errorDetailsOpen ? gt`Hide` : gt`Details`}
                             </Text>
                           </Pressable>
                         ) : null}
                         <Pressable
                           accessibilityRole="button"
+                          hitSlop={6}
                           disabled={retryBusy}
                           onPress={() => void handleRefresh()}
                           className={retryBusy ? "opacity-50" : "active:opacity-70"}
                         >
-                          <Text className="text-xs font-t3-semibold text-foreground">
+                          <Text textRole="label" className="font-t3-semibold text-foreground">
                             {gt`Retry`}
                           </Text>
                         </Pressable>
                       </View>
                     </View>
                     {errorDetailsOpen && discoveryDetailText ? (
-                      <Text
-                        selectable
-                        className="text-[11.5px] leading-[16px] text-foreground-muted"
-                      >
+                      <Text selectable textRole="caption" className="text-foreground-muted">
                         {discoveryDetailText}
                       </Text>
                     ) : null}
                   </View>
                 </>
               ) : null}
-            </View>
+            </SettingsSection>
 
             {/* Stage 2 (0 computers) vs Stage 3 (Option A Bezier Tree) */}
             {computers.length === 0 ? (
-              <View className="gap-2">
-                <Text textRole="footnote" className="px-2 font-t3-medium text-foreground-muted">
-                  {gt`My computers`}
-                </Text>
-                <View className="gap-2 rounded-[24px] border-continuous bg-grouped-card p-5">
-                  <Text className="text-[15.5px] font-t3-semibold text-foreground">
+              <SettingsSection title={gt`My computers`}>
+                <View className="gap-1.5 p-4">
+                  <Text textRole="body" className="font-t3-semibold text-foreground">
                     {gt`Next step: sign in on your computer`}
                   </Text>
-                  <Text className="text-[13.5px] leading-[20px] text-foreground-muted">
+                  <Text textRole="footnote" className="text-foreground-muted">
                     {gt`Open Bottega on your computer and sign in with ${{ email: signInAccount }}. It will appear here automatically.`}
                   </Text>
                 </View>
-              </View>
+              </SettingsSection>
             ) : (
               <>
                 <MobileComputerTreeCard
@@ -469,32 +482,32 @@ function MobileComputerTreeCard({
   const svgHeight = Math.max(treeHeight, 120);
 
   return (
-    <View className="gap-2">
-      <Text textRole="footnote" className="px-2 font-t3-medium text-foreground-muted">
-        {gt`My computers`}
-      </Text>
-
-      <View className="relative rounded-[24px] border-continuous bg-grouped-card p-3.5">
+    <SettingsSection
+      title={gt`My computers`}
+      footer={gt`Want to add another computer? Open Bottega on it and sign in to the same account. It appears here automatically.`}
+    >
+      <View className="p-4">
         <View
-          className="relative gap-2.5"
+          className="relative gap-3"
           onLayout={(event) => setTreeHeight(event.nativeEvent.layout.height)}
         >
           {/* Smooth SVG bezier connectors from self pill to each computer tile */}
           <View
             pointerEvents="none"
-            style={{ position: "absolute", left: 0, top: 0, width: 42, height: svgHeight }}
+            style={{ position: "absolute", left: 0, top: 0, width: 44, height: svgHeight }}
           >
-            <Svg width={42} height={svgHeight} viewBox={`0 0 42 ${svgHeight}`}>
+            <Svg width={44} height={svgHeight} viewBox={`0 0 44 ${svgHeight}`}>
               {computers.map((computer, index) => {
-                const cy = rowCenters[computer.environmentId] ?? pillBottom + 36 + index * 64;
+                const cy = rowCenters[computer.environmentId] ?? pillBottom + 40 + index * 72;
                 const prevComputer = index > 0 ? computers[index - 1] : null;
                 const prevY =
                   prevComputer && rowCenters[prevComputer.environmentId] !== undefined
                     ? Math.max(pillBottom, rowCenters[prevComputer.environmentId]! - 10)
                     : pillBottom;
                 const curveStartY = Math.max(prevY, cy - 12);
-                const d = `M 16 ${prevY} L 16 ${curveStartY} C 16 ${cy - 2}, 21 ${cy}, 32 ${cy}`;
                 const active = computer.status === "online";
+                const endX = active ? 34 : 37;
+                const d = `M 18 ${prevY} L 18 ${curveStartY} C 18 ${cy - 2}, 23 ${cy}, ${endX} ${cy}`;
 
                 return (
                   <Path
@@ -509,11 +522,11 @@ function MobileComputerTreeCard({
               })}
               {computers.map((computer, index) => {
                 if (computer.status !== "online") return null;
-                const cy = rowCenters[computer.environmentId] ?? pillBottom + 36 + index * 64;
+                const cy = rowCenters[computer.environmentId] ?? pillBottom + 40 + index * 72;
                 return (
                   <Polygon
                     key={`arrow-${computer.environmentId}`}
-                    points={`30,${cy - 3.5} 36,${cy} 30,${cy + 3.5}`}
+                    points={`32,${cy - 3.5} 38,${cy} 32,${cy + 3.5}`}
                     fill={emeraldColor}
                   />
                 );
@@ -524,15 +537,17 @@ function MobileComputerTreeCard({
           {/* Self device solid inverted pill */}
           <View
             onLayout={handlePillLayout}
-            className="self-start flex-row items-center gap-1.5 rounded-[10px] bg-foreground px-3 py-1.5"
+            className="self-start flex-row items-center gap-1.5 rounded-full bg-foreground px-3.5 py-1.5"
           >
             <SymbolView
               name={selfDevice.icon}
-              size={13}
+              size={14}
               tintColorClassName="accent-screen"
               type="monochrome"
             />
-            <Text className="text-[13px] font-t3-semibold text-screen">{selfDevice.label}</Text>
+            <Text textRole="label" className="font-t3-semibold text-screen">
+              {selfDevice.label}
+            </Text>
           </View>
 
           {/* Computer tiles */}
@@ -554,20 +569,26 @@ function MobileComputerTreeCard({
                 style={{ opacity: computer.status === "online" ? 1 : 0.65 }}
                 className={
                   isSelected
-                    ? "ml-[38px] flex-row items-center gap-2.5 rounded-[14px] border border-foreground/40 bg-screen px-3 py-2.5 active:opacity-80"
-                    : "ml-[38px] flex-row items-center gap-2.5 rounded-[14px] bg-screen px-3 py-2.5 active:opacity-80"
+                    ? "ml-[40px] flex-row items-center gap-3 rounded-2xl border border-foreground/35 border-continuous bg-card px-3.5 py-3 active:opacity-75"
+                    : "ml-[40px] flex-row items-center gap-3 rounded-2xl border border-border-subtle border-continuous bg-card px-3.5 py-3 active:opacity-75"
                 }
               >
-                <EnvironmentMachineSymbol
-                  kind={computer.icon}
-                  size={18}
-                  tintColorClassName="accent-foreground"
-                />
-                <View className="min-w-0 flex-1">
-                  <Text numberOfLines={1} className="text-[14px] font-t3-semibold text-foreground">
+                <View className="size-6 items-center justify-center">
+                  <EnvironmentMachineSymbol
+                    kind={computer.icon}
+                    size={22}
+                    tintColorClassName="accent-icon"
+                  />
+                </View>
+                <View className="min-w-0 flex-1 gap-0.5">
+                  <Text
+                    textRole="body"
+                    numberOfLines={1}
+                    className="font-t3-medium text-foreground"
+                  >
                     {computer.name}
                   </Text>
-                  <View className="mt-0.5 flex-row items-center gap-1.5">
+                  <View className="flex-row items-center gap-1.5">
                     {computer.status !== "offline" ? (
                       <View
                         style={{
@@ -579,27 +600,24 @@ function MobileComputerTreeCard({
                         }}
                       />
                     ) : null}
-                    <Text numberOfLines={1} className="text-xs text-foreground-muted">
+                    <Text textRole="footnote" numberOfLines={1} className="text-foreground-muted">
                       {statusText}
                     </Text>
                   </View>
                 </View>
                 <SymbolView
                   name="chevron.right"
-                  size={13}
-                  tintColorClassName="accent-foreground-muted"
+                  size={16}
+                  tintColorClassName="accent-chevron"
                   type="monochrome"
+                  weight="semibold"
                 />
               </Pressable>
             );
           })}
         </View>
       </View>
-
-      <Text className="px-2.5 text-xs leading-[18px] text-foreground-muted">
-        {gt`Want to add another computer? Open Bottega on it and sign in to the same account. It appears here automatically.`}
-      </Text>
-    </View>
+    </SettingsSection>
   );
 }
 
