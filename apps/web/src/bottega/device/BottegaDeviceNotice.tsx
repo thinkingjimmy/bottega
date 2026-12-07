@@ -45,20 +45,20 @@ export function BottegaDeviceNotice(props: BottegaDeviceNoticeProps) {
       {props.onSecondaryAction && props.secondaryActionLabel ? (
         <Button
           variant="outline"
-          size="sm"
+          size="xs"
           disabled={props.secondaryActionDisabled}
           onClick={props.onSecondaryAction}
         >
           <RefreshCwIcon
-            className={cn("size-3", props.secondaryActionSpinning && "animate-spin")}
+            className={cn(props.secondaryActionSpinning && "animate-spin")}
             aria-hidden
           />
           {props.secondaryActionLabel}
         </Button>
       ) : null}
       {props.onAskAgentToFix ? (
-        <Button size="sm" disabled={props.askAgentDisabled} onClick={props.onAskAgentToFix}>
-          <BotIcon className="size-3.5" aria-hidden />
+        <Button size="xs" disabled={props.askAgentDisabled} onClick={props.onAskAgentToFix}>
+          <BotIcon aria-hidden />
           {gt`Ask agent to fix`}
         </Button>
       ) : null}
@@ -100,6 +100,7 @@ export function BottegaDeviceNotice(props: BottegaDeviceNoticeProps) {
           <Button
             variant="ghost-muted"
             size="icon-xs"
+            className="-mt-0.5 -mr-1"
             aria-label={props.dismissLabel ?? gt`Dismiss notice`}
             onClick={props.onDismiss}
           >
@@ -125,7 +126,7 @@ export function BottegaDeviceNotice(props: BottegaDeviceNoticeProps) {
                 <button
                   type="button"
                   onClick={() => copyToClipboard(trimmedDetail)}
-                  className="inline-flex cursor-pointer items-center rounded-md px-1.5 py-0.5 text-2xs font-medium text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                  className="-mr-1.5 inline-flex cursor-pointer items-center rounded-md px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 >
                   {isCopied ? gt`Copied` : gt`Copy`}
                 </button>
