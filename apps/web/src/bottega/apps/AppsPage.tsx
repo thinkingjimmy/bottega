@@ -167,7 +167,9 @@ function SidebarEnvironmentApps({
         return (
           <SidebarMenuItem key={JSON.stringify([app.projectId, table])}>
             <SidebarAppRow
-              actions={<AppMenu app={app} environmentId={environmentId} route={route} />}
+              actions={
+                <AppMenu app={app} environmentId={environmentId} route={route} align="start" />
+              }
               isActive={
                 activePath === `/apps/${encodeURIComponent(app.projectId)}/${app.appId}` &&
                 activeTable === table
@@ -188,7 +190,7 @@ function SidebarEnvironmentApps({
     return (
       <SidebarMenuItem key={key}>
         <SidebarAppRow
-          actions={<AppMenu app={app} environmentId={environmentId} />}
+          actions={<AppMenu app={app} environmentId={environmentId} align="start" />}
           isActive={activePath === `/apps/${encodeURIComponent(app.projectId)}/${app.appId}`}
           onClick={dismiss}
           render={
