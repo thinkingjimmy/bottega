@@ -47,7 +47,7 @@ import {
 import { MobileSettingsAccountCard } from "../apps/connect/MobileSettingsAccountCard";
 // bottega: Align Android compact Settings Home presentation and bottom dock with iOS.
 import { resolveSettingsListPresentation } from "../apps/settings/iosSettingsStyle";
-import { AndroidHomeDock } from "../apps/workspace/AndroidHomeDock";
+import { AndroidHomeDock, AndroidHomeDockHost } from "../apps/workspace/AndroidHomeDock";
 import { ANDROID_HOME_DOCK_CLEARANCE } from "../apps/workspace/androidHomeDock.logic";
 import { SettingsRow } from "./components/SettingsRow";
 import { SettingsSection, SettingsSidebarContext } from "./components/SettingsSection";
@@ -121,7 +121,20 @@ export function SettingsListScreen(props: {
         presentation.useSidebarList ? { selected: props.sidebar ? props.selected : null } : null
       }
     >
-      <View className="flex-1">
+      {/* bottega: Match the iOS home bottom dock with frosted glass on Android Settings Home. */}
+      <AndroidHomeDockHost
+        dock={
+          <AndroidHomeDock
+            selectedTab="settings"
+            bottom={insets.bottom}
+            hidden={!presentation.showHomeDock}
+            onSelectTab={(tab) => {
+              if (tab === "threads") selectTab("threads");
+            }}
+            onNewThread={startNewTask}
+          />
+        }
+      >
         <SettingsScreen
           title={presentation.showTitle ? gt`Settings` : ""}
           workspaceRoot={props.sidebar}
@@ -139,17 +152,7 @@ export function SettingsListScreen(props: {
         >
           <SettingsListContent />
         </SettingsScreen>
-        {/* bottega: Match the iOS home bottom dock on Android Settings Home. */}
-        <AndroidHomeDock
-          selectedTab="settings"
-          bottom={insets.bottom}
-          hidden={!presentation.showHomeDock}
-          onSelectTab={(tab) => {
-            if (tab === "threads") selectTab("threads");
-          }}
-          onNewThread={startNewTask}
-        />
-      </View>
+      </AndroidHomeDockHost>
     </SettingsSidebarContext>
   );
 }

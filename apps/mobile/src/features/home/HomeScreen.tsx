@@ -50,7 +50,6 @@ import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSw
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { cn } from "../../lib/cn";
-import { THREAD_READING_MAX_WIDTH, deriveCenteredContentHorizontalPadding } from "../../lib/layout";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { FloatingActionButton } from "../../components/ui/FloatingActionButton";
 import type { WorkspaceEnvironment, WorkspaceState } from "../../state/workspaceModel";
@@ -115,6 +114,8 @@ import {
 import { deriveHomeEmptyState } from "./home-empty-state";
 // bottega: Identify each conversation's computer even in a single-environment iOS workspace.
 import { threadRowEnvironmentLabel } from "../apps/workspace/threadRowEnvironmentLabel";
+// bottega: Keep split sidebars from inheriting full-window centering padding before column layout settles.
+import { resolveHomeListGutter } from "../apps/workspace/homeListGutter";
 
 interface HomeScreenProps {
   /** Whether this list is the one on screen; see `useHomeRouteVisible`. */
@@ -233,10 +234,12 @@ export function HomeScreen(props: HomeScreenProps) {
     : undefined;
   // Wide lists use the same reading width as the detail pane.
   const { width: windowWidth } = useWindowDimensions();
-  const listGutter = deriveCenteredContentHorizontalPadding({
-    viewportWidth: columnMetrics?.width ?? windowWidth,
-    maxContentWidth: THREAD_READING_MAX_WIDTH,
-    minimumPadding: 0,
+  // bottega: Keep split sidebars free of full-window padding so LegendList tracks divider resizes.
+  const listGutter = resolveHomeListGutter({
+    sidebarSurface,
+    hasNativePrimaryColumn: primaryColumn !== null,
+    columnWidth: columnMetrics?.width,
+    windowWidth,
   });
   const iosBottomClearance = Math.max(
     columnMetrics?.safeArea.bottom ?? insets.bottom,
@@ -522,7 +525,9 @@ export function HomeScreen(props: HomeScreenProps) {
     }
     if (item.type === "v2-working-shelf") {
       return (
+        // bottega: Pass the pane role so sidebar shelf headers align with sidebar rows.
         <ThreadListV2WorkingShelfHeader
+          pane={sidebarSurface ? "sidebar" : "screen"}
           count={item.count}
           disabled={item.disabled}
           expanded={item.expanded}
@@ -532,7 +537,9 @@ export function HomeScreen(props: HomeScreenProps) {
     }
     if (item.type === "v2-snoozed-shelf") {
       return (
+        // bottega: Pass the pane role so sidebar shelf headers align with sidebar rows.
         <ThreadListV2SnoozedShelfHeader
+          pane={sidebarSurface ? "sidebar" : "screen"}
           count={item.count}
           disabled={item.disabled}
           expanded={item.expanded}
@@ -542,7 +549,9 @@ export function HomeScreen(props: HomeScreenProps) {
     }
     if (item.type === "v2-settled-shelf") {
       return (
+        // bottega: Pass the pane role so sidebar shelf headers align with sidebar rows.
         <ThreadListV2SettledShelfHeader
+          pane={sidebarSurface ? "sidebar" : "screen"}
           count={item.count}
           disabled={item.disabled}
           expanded={item.expanded}
@@ -650,6 +659,8 @@ export function HomeScreen(props: HomeScreenProps) {
     savedConnectionsById: props.savedConnectionsById,
     searchQuery: props.searchQuery,
     selectedThreadKey,
+    // bottega: Re-render visible headers and rows when transitioning between compact and sidebar panes.
+    sidebarSurface,
     threadSearchMatchByKey,
     activeReorderEnabled,
   };
@@ -804,6 +815,8 @@ export function HomeScreen(props: HomeScreenProps) {
                 ListFooterComponent={
                   settledShelfExpanded && threadListV2Layout.hiddenSettledCount > 0 ? (
                     <ThreadListV2ShowMoreRow
+                      // bottega: Match sidebar muted styling for the settled footer action.
+                      pane={sidebarSurface ? "sidebar" : "screen"}
                       hiddenCount={threadListV2Layout.hiddenSettledCount}
                       {...(olderSettledShelf.loading
                         ? { state: "loading" as const }

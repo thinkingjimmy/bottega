@@ -16,6 +16,9 @@ const reactTests = [
   "src/features/threads/new-task-flow-provider.test.tsx",
   "src/features/layout/workspace/workspace-tabs-state.test.ts",
   "src/features/apps/workspace/IosWorkspaceDock.test.tsx",
+  // bottega: Exercise the iOS navigator's full-screen modal dock visibility and Android dock springs.
+  "src/features/apps/workspace/IosWorkspaceStackDock.test.tsx",
+  "src/features/apps/workspace/AndroidHomeDock.test.tsx",
   // bottega: Exercise the settled thread action with the same compiler as the iOS client.
   "src/features/apps/workspace/ThreadComposerDock.test.tsx",
   // bottega: Exercise the handoff from native search to the usage tab with a focused input.

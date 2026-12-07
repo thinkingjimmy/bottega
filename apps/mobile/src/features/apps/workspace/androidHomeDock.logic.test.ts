@@ -13,6 +13,7 @@ import {
   ANDROID_HOME_DOCK_HEIGHT,
   ANDROID_HOME_TAB_ICONS,
   resolveAndroidHomeDockState,
+  supportsAndroidHomeDockLiveBlur,
 } from "./androidHomeDock.logic";
 
 describe("resolveAndroidHomeDockState", () => {
@@ -26,7 +27,7 @@ describe("resolveAndroidHomeDockState", () => {
       tabs: ["threads", "settings"],
       selected: "threads",
       showCompose: true,
-      tabPillMaxWidth: 204,
+      tabPillMaxWidth: 192,
     });
   });
 
@@ -40,7 +41,7 @@ describe("resolveAndroidHomeDockState", () => {
       tabs: ["threads", "settings"],
       selected: "settings",
       showCompose: true,
-      tabPillMaxWidth: 204,
+      tabPillMaxWidth: 192,
     });
   });
 
@@ -54,7 +55,7 @@ describe("resolveAndroidHomeDockState", () => {
       tabs: ["settings"],
       selected: "settings",
       showCompose: false,
-      tabPillMaxWidth: 76,
+      tabPillMaxWidth: 68,
     });
   });
 
@@ -66,5 +67,12 @@ describe("resolveAndroidHomeDockState", () => {
     expect(ANDROID_HOME_DOCK_CLEARANCE).toBeGreaterThan(
       ANDROID_HOME_DOCK_HEIGHT + ANDROID_HOME_DOCK_BOTTOM_GAP,
     );
+  });
+
+  it("enables hardware live blur only on Android 12+ (API 31+)", () => {
+    expect(supportsAndroidHomeDockLiveBlur(30)).toBe(false);
+    expect(supportsAndroidHomeDockLiveBlur(31)).toBe(true);
+    expect(supportsAndroidHomeDockLiveBlur(37)).toBe(true);
+    expect(supportsAndroidHomeDockLiveBlur(Number.NaN)).toBe(false);
   });
 });

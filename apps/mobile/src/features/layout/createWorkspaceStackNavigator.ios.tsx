@@ -44,8 +44,13 @@ import { scopedThreadKey } from "../../lib/scopedEntities";
 import { WorkspaceTabsProvider, useWorkspaceTabs } from "./workspace/WorkspaceTabsContext";
 import { WorkspaceNativeTabs } from "./workspace/WorkspaceNativeTabs.ios";
 import { WorkspaceTabDock } from "./workspace/WorkspaceTabDock";
-// bottega: The compact home dock follows the active native card.
-import { useIosWorkspaceDockVisibility } from "../apps/workspace/useIosWorkspaceDockVisibility";
+// bottega: The compact home dock follows the active native card and full-screen modals.
+import {
+  iosWorkspaceDockCoverKey,
+  useIosWorkspaceDockVisibility,
+} from "../apps/workspace/useIosWorkspaceDockVisibility";
+// bottega: Share iOS workspace compose ownership between the dock and native columns.
+import { useIosColumnDetailCompose } from "../apps/workspace/useIosWorkspaceTabBar";
 import { workspaceUsesColumns } from "./workspace/workspace-tabs-state";
 import { useWorkspaceCompose } from "./workspace/useWorkspaceCompose";
 import { useCompactWorkspaceTabs } from "./workspace/useSystemWorkspaceTabBar";
@@ -284,7 +289,8 @@ function WorkspaceColumns(
   const settingsOpen = workspaceTabs?.settingsOpen ?? false;
   const openNewTask = startNewTask;
   const compose = useWorkspaceCompose();
-  const detailCompose = deviceType === "duo-unfolded" ? (compose ?? undefined) : undefined;
+  // bottega: iPad and portrait Duo place New chat in the workspace dock instead of the detail bar.
+  const detailCompose = useIosColumnDetailCompose(compose);
   // Pages a hidden tab opens as it's shown belong to the tab, so they appear in place.
   const headerOnly = use(NativeWorkspaceTabActivityContext)?.headerOnly === true;
   const [shownPages, setShownPages] = useState({ headerOnly, keys: new Set<string>() });
@@ -498,7 +504,11 @@ function WorkspaceStackView(props: ViewProps & { readonly nativeColumns: boolean
   const projection = projectWorkspaceStack(props.state, (route) => {
     return isPresentedRoute(props.descriptors[route.key]?.options);
   });
-  const dock = useIosWorkspaceDockVisibility(projection.detail.at(-1)?.key, compactTabs);
+  // bottega: Hide and unmount the compact dock while a detail page or full-screen modal covers Home.
+  const dock = useIosWorkspaceDockVisibility(
+    iosWorkspaceDockCoverKey(projection.detail, projection.overlays, props.descriptors),
+    compactTabs,
+  );
   // Detail-only histories must stay single-stack: placeholder descriptors cannot own sidebar actions or setOptions.
   const primaryRoute = projection.primary;
   if (!primaryRoute) return <V5StackView {...props} />;

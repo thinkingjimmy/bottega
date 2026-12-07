@@ -38,14 +38,6 @@ export function useCompactWorkspaceTabs() {
   );
 }
 
-// bottega: In a compact workspace the dock owns New chat on both home tabs.
-export function useCompactWorkspaceDock() {
-  const { layout } = useAdaptiveWorkspaceLayout();
-  const deviceType = useDeviceType();
-  const compactTabs = useCompactWorkspaceTabs();
-  return compactTabs || (Platform.OS === "ios" && deviceType === "pad" && !layout.usesSplitView);
-}
-
 export function useSystemWorkspaceTabBar() {
   const deviceType = useDeviceType();
   const { layout } = useAdaptiveWorkspaceLayout();

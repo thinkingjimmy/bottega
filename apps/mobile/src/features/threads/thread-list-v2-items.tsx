@@ -106,8 +106,6 @@ import {
 import { useScaledTextRole } from "../settings/appearance/useScaledTextRole";
 import { PullRequestGlyph } from "../pull-requests/pullRequestGlyphs";
 import { pullRequestStatus } from "../pull-requests/pullRequestStatus";
-// bottega: Align Android settled/snoozed list rows with iOS slim rows.
-import { shouldUseSlimThreadRow } from "../apps/workspace/settledThreadStyle.logic";
 
 interface StatusLabel {
   // Null when the icon and timer carry the status on their own.
@@ -297,7 +295,8 @@ function ThreadListV2Section(props: {
   const className = cn(
     "flex-row items-center",
     hasTrailingCount ? "min-h-11 gap-2 py-1.5" : "mb-1.5 mt-4 gap-2.5",
-    sidebarPane ? "px-3" : "px-5",
+    // bottega: Flush-align sidebar section titles with row start (ps-3) and trailing metadata (pe-5).
+    sidebarPane ? "ps-3 pe-5" : "px-5",
   );
   const content = (
     <>
@@ -1187,6 +1186,16 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       title: m(action.title),
     });
     const direct: MenuAction[] = [
+      // bottega: Keep the direct pull request action reachable from slim row menus without adding a second row line.
+      ...(variant === "slim" && pr && prBadgeLabel
+        ? [
+            {
+              id: "open-pull-requests",
+              title: prBadgeLabel,
+              image: PullRequestGlyph.pullRequest,
+            },
+          ]
+        : []),
       ...(thread.branch
         ? [
             {
@@ -1307,6 +1316,8 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     thread.runtime,
     canUnsettle,
     pinMenuItems,
+    pr,
+    prBadgeLabel,
     props.settlementSupported,
     reorderMenuItems,
     snoozePresetActions,
@@ -1316,9 +1327,12 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     swipeActions.secondary,
     thread.branch,
     titleMenuItems,
+    variant,
   ]);
   const handleMenuAction = useCallback(
     ({ nativeEvent }: { readonly nativeEvent: { readonly event: string } }) => {
+      // bottega: Open the thread's pull request sheet from slim row menus.
+      if (nativeEvent.event === "open-pull-requests") handleOpenPullRequests();
       if (nativeEvent.event === "new-thread-on-branch") onNewThreadOnBranch(thread);
       if (nativeEvent.event === "settle") handleSettle();
       if (nativeEvent.event === "unsettle") handleUnsettle();
@@ -1405,6 +1419,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       handleRename,
       handleMoveDown,
       handleMoveUp,
+      handleOpenPullRequests,
       handlePin,
       handleSettle,
       handleSnooze,
@@ -1774,15 +1789,9 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     cardContent
   );
 
-  const useSlimRow = shouldUseSlimThreadRow({
-    platform: Platform.OS,
-    variant,
-    sidebarPane,
-  });
-
   const rowContent = (close: () => void) =>
-    // bottega: Android settled threads use the same slim row layout as iOS.
-    !useSlimRow ? (
+    // bottega: Settled and snoozed threads use the same slim row layout across phone and sidebar panes.
+    variant !== "slim" ? (
       <RowPressable
         key={`${thread.environmentId}:${thread.id}`}
         interactionClassName={rowAppearance.interactionClassName}
@@ -1833,6 +1842,14 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
         accessibilityLabel={rowAccessibilityLabel}
         accessibilityRole="button"
         accessibilityState={{ selected }}
+        // bottega: Keep pull request and host pressure VoiceOver actions available on slim rows.
+        accessibilityActions={rowAccessibilityActions}
+        onAccessibilityAction={(event) => {
+          if (event.nativeEvent.actionName === "openPullRequests") handleOpenPullRequests();
+          if (event.nativeEvent.actionName === "hostPressure" && hostPressure) {
+            showThreadHostPressureNote(hostPressure);
+          }
+        }}
         className={rowAppearance.className}
         onPress={() => {
           close();
@@ -1842,10 +1859,12 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       >
         <View
           className={cn(
-            THREAD_LIST_V2_ROW_CONTENT_CLASS_NAME,
-            "min-h-[44px] flex-row items-center gap-2 py-2",
-            sidebarPane && "px-3",
+            !sidebarPane && THREAD_LIST_V2_ROW_CONTENT_CLASS_NAME,
+            !sidebarPane && "min-h-[44px] py-2",
+            "flex-row items-center gap-2",
           )}
+          // bottega: Align slim sidebar rows with card rows and shelf headers.
+          style={rowAppearance.slimContentStyle}
         >
           {props.project ? (
             <View className="opacity-40">
@@ -1853,7 +1872,8 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
                 environmentId={thread.environmentId}
                 faviconPath={props.project.faviconPath}
                 projectIcon={props.project.projectIcon}
-                size={projectIconSize}
+                // bottega: Match sidebar card row icon scale in slim sidebar rows.
+                size={sidebarPane ? 16 : projectIconSize}
                 projectTitle={props.project.title}
                 workspaceRoot={props.project.workspaceRoot}
                 fallbackProjects={projectIconFallbacks}
@@ -1863,7 +1883,8 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
           <View className="min-w-0 flex-1">
             <Text
               className={cn(
-                "text-base",
+                // bottega: Match sidebar card row typography scale in slim sidebar rows.
+                sidebarPane ? "text-sm" : "text-base",
                 selected
                   ? selectedThreadRowColors.foregroundClassName
                   : rowAppearance.mutedForegroundClassName,
@@ -1899,7 +1920,8 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
           {props.hasQueuedMessages ? <QueuedMessageIcon selected={selected} /> : null}
           <Text
             className={cn(
-              "font-mono text-sm tabular-nums",
+              // bottega: Match sidebar timestamp scale in slim sidebar rows.
+              sidebarPane ? "font-mono text-xs tabular-nums" : "font-mono text-sm tabular-nums",
               selected
                 ? selectedThreadRowColors.mutedForegroundClassName
                 : snoozedRow

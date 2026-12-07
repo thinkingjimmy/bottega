@@ -104,6 +104,14 @@ export function getThreadListV2RowAppearance(
           paddingStart: THREAD_SIDEBAR_INSET - THREAD_ROW_START_MARGIN,
         }
       : style,
+    // bottega: Align slim sidebar rows with card rows and sidebar shelf headers.
+    slimContentStyle: sidebarPane
+      ? {
+          paddingStart: THREAD_SIDEBAR_INSET - THREAD_ROW_START_MARGIN,
+          paddingEnd: THREAD_LIST_V2_SIDEBAR_ROW_STYLE.paddingHorizontal,
+          paddingVertical: THREAD_LIST_V2_SIDEBAR_ROW_STYLE.paddingVertical,
+        }
+      : undefined,
     swipeContainerStyle,
     swipeBackgroundColor: backgroundColor,
     providerIconSurfaceColor: selected ? selectedBackgroundColor : backgroundColor,
