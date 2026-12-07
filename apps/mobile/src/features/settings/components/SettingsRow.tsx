@@ -33,9 +33,8 @@ export function SettingsRow(props: {
   const sidebar = use(SettingsSidebarContext);
   // The Settings list opens pages in place of the detail column; a page's own rows push below.
   const inList = ["Home", "Settings"].includes(useRoute().name);
-  const valueBelow =
-    props.valuePosition === "below" ||
-    (props.valuePosition === undefined && Platform.OS === "android" && !sidebar);
+  // bottega: Keep row values inline on the trailing side in Android Settings, matching iOS.
+  const valueBelow = props.valuePosition === "below";
   const content = {
     icon: props.icon,
     label: props.label,

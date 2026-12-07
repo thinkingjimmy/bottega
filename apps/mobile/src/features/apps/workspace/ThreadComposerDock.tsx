@@ -117,7 +117,7 @@ function SettledThreadControls(props: {
     ? gt`Settled ${{ time: relativeTime(settled.settledAt, Date.parse(settled.now), messages) }} ago`
     : gt({ context: "thread state" })`Settled`;
   return (
-    <View className="min-h-[44px] flex-row items-center gap-2 ps-4 pe-1.5">
+    <View className="min-h-[44px] flex-row items-center gap-2 ps-4 pe-1.5 android:py-1">
       <View
         accessible
         accessibilityLabel={label}

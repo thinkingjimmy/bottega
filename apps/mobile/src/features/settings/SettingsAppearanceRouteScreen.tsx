@@ -5,6 +5,8 @@ import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScroll
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { SidebarOrganizationSection } from "../apps/workspace/SidebarOrganizationSection";
+// bottega: Project grouping configures sidebar organization alongside Inbox first / Project folders.
+import { ProjectGroupingSection } from "../apps/settings/ProjectGroupingSection";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { CodeAppearanceSection } from "./appearance/sections/CodeAppearanceSection";
 import { TerminalAppearanceSection } from "./appearance/sections/TerminalAppearanceSection";
@@ -30,6 +32,8 @@ export function SettingsAppearanceRouteScreen() {
         <ThemeAppearanceSection />
         {/* bottega: Both thread lists use this device's sidebar choice. */}
         <SidebarOrganizationSection />
+        {/* bottega: Project grouping lives in Appearance beside sidebar organization. */}
+        <ProjectGroupingSection />
         {Platform.OS === "android" ? <AndroidNavigationAppearanceSection /> : null}
         <TextAppearanceSection />
         <TerminalAppearanceSection />

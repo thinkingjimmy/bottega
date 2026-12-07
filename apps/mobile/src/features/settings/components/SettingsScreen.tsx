@@ -11,11 +11,15 @@ import { use, type ReactNode } from "react";
 import { Platform, Pressable, View } from "react-native";
 
 import type { AppBarProps } from "../../../components/ui/AppBar.types";
-import { AppBar } from "../../../components/ui/AppBar";
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText } from "../../../components/ui/AppText";
 import { usePaneRole } from "../../../components/ui/Pane";
-import { useToolbarLayout } from "../../../components/ui/useToolbarLayout";
+// bottega: Use the shared iOS-style Settings layout and Android header inside Settings screens.
+import {
+  IosSettingsStyleContext,
+  resolveSettingsScreenLayout,
+} from "../../apps/settings/iosSettingsStyle";
+import { SettingsAppBar } from "../../apps/settings/SettingsAppBar";
 import { useAdaptiveWorkspaceLayout } from "../../layout/adaptive-workspace-context";
 import { useAndroidWorkspaceRoot } from "../../layout/workspace/AndroidWorkspaceTabsProvider";
 import { ScreenContent as SettingsScreenContent } from "../../../components/ui/ScreenContent";
@@ -53,66 +57,65 @@ export function SettingsScreen(
   const workspaceRoot = props.workspaceRoot || (workspace !== null && route.name === "Settings");
 
   const pane = usePaneRole();
-  const { paddingTop } = useToolbarLayout();
   const { layout } = useAdaptiveWorkspaceLayout();
   const androidSettingsOpen = useAndroidWorkspaceRoot()?.settingsOpen === true;
   const sidebarList = use(SettingsSidebarContext) !== null;
   const splitSettings = layout.usesSplitView && androidSettingsOpen && pane !== null;
-  // bottega: Android's compact Settings list uses the same surface and bar as the split sidebar.
-  const androidPanel =
-    Platform.OS === "android" && (sidebarList || splitSettings)
-      ? sidebarList || pane === "sidebar"
-        ? "sidebar"
-        : "content"
-      : undefined;
-  const compactSidebar = androidPanel === "sidebar" && pane !== "sidebar";
-  const surfaceClassName =
-    androidPanel === "sidebar"
-      ? "bg-drawer"
-      : workspaceRoot || cover || androidPanel
-        ? "bg-screen"
-        : "bg-sheet";
+  // bottega: Android Settings uses a full-bleed iOS surface and centered bar; only the split sidebar stays a drawer.
+  const screenLayout = resolveSettingsScreenLayout({
+    platform: Platform.OS,
+    sidebarList,
+    splitSettings,
+    pane,
+    workspaceRoot,
+    cover,
+    hasReturnToWorkspace: props.onReturnToWorkspace !== undefined,
+  });
+  const backAction =
+    screenLayout.backMode === "return"
+      ? props.onReturnToWorkspace
+      : screenLayout.backMode === "back"
+        ? back
+        : undefined;
 
   return (
-    <View
-      collapsable={false}
-      className={`flex-1 ${surfaceClassName}`}
-      style={compactSidebar ? { paddingTop } : undefined}
-    >
-      <AppBar
-        title={props.title}
-        actions={props.actions}
-        refresh={props.refresh}
-        search={props.search}
-        trailing={props.trailing}
-        menus={props.menus}
-        onBack={workspaceRoot || props.onReturnToWorkspace ? undefined : back}
-        leading={
-          props.onReturnToWorkspace ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={gt`Navigate up`}
-              className="min-h-12 flex-row items-center gap-1.5 rounded-lg px-2"
-              onPress={props.onReturnToWorkspace}
-            >
-              <SymbolView name="arrow.left" size={17} tintColorClassName="accent-icon" />
-              <AppText className="text-sm font-t3-medium text-foreground">{gt`Back`}</AppText>
-            </Pressable>
-          ) : undefined
-        }
-        guardBack={props.guardBack}
-        androidPanel={androidPanel}
-        hideBottomBorder
-      />
-      <ScreenScrollViewBottomInset value={deviceType === "pad" || compactTabs ? 80 : 0}>
-        <ScreenScrollViewSurface value={surfaceClassName}>
-          {androidPanel ? (
-            <View className="flex-1">{props.children}</View>
-          ) : (
-            <SettingsScreenContent>{props.children}</SettingsScreenContent>
-          )}
-        </ScreenScrollViewSurface>
-      </ScreenScrollViewBottomInset>
-    </View>
+    <IosSettingsStyleContext value={true}>
+      <View collapsable={false} className={`flex-1 ${screenLayout.surfaceClassName}`}>
+        <SettingsAppBar
+          title={props.title}
+          actions={props.actions}
+          refresh={props.refresh}
+          search={props.search}
+          trailing={props.trailing}
+          menus={props.menus}
+          onBack={backAction}
+          leading={
+            screenLayout.backMode === "sidebar-return" ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={gt`Navigate up`}
+                className="min-h-12 flex-row items-center gap-1 rounded-full px-2 active:bg-thread-hover"
+                onPress={props.onReturnToWorkspace}
+              >
+                <SymbolView name="chevron.left" size={18} tintColorClassName="accent-icon" />
+                <AppText className="text-sm font-t3-medium text-foreground">{gt`Back`}</AppText>
+              </Pressable>
+            ) : undefined
+          }
+          guardBack={props.guardBack}
+          androidPanel={screenLayout.androidPanel}
+          hideBottomBorder
+        />
+        <ScreenScrollViewBottomInset value={deviceType === "pad" || compactTabs ? 80 : 0}>
+          <ScreenScrollViewSurface value={screenLayout.surfaceClassName}>
+            {screenLayout.wrapWithScreenContent ? (
+              <SettingsScreenContent>{props.children}</SettingsScreenContent>
+            ) : (
+              <View className="flex-1">{props.children}</View>
+            )}
+          </ScreenScrollViewSurface>
+        </ScreenScrollViewBottomInset>
+      </View>
+    </IosSettingsStyleContext>
   );
 }

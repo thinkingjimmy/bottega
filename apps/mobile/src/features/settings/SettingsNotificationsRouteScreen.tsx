@@ -189,25 +189,42 @@ function useNotificationsReady(): boolean {
 
 export function SettingsNotificationsRouteScreen() {
   const gt = useGT();
+  const insets = useSafeAreaInsets();
+  return (
+    <SettingsScreen title={gt`Notifications`}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        showsVerticalScrollIndicator={false}
+        className="flex-1"
+        contentContainerClassName="gap-6 px-5 pt-4"
+        contentContainerStyle={{
+          paddingBottom: Math.max(insets.bottom, 18) + 18,
+        }}
+      >
+        <NotificationsSettingsSection />
+      </ScrollView>
+    </SettingsScreen>
+  );
+}
+
+// bottega: Export the notification controls as a section so General can host them after New threads.
+export function NotificationsSettingsSection(props: { readonly title?: string }) {
+  const gt = useGT();
+  const title = props.title ?? gt`Agent activity`;
   if (!hasCloudPublicConfig()) {
     return (
-      <SettingsScreen title={gt`Notifications`}>
-        <ScrollView
-          contentInsetAdjustmentBehavior="automatic"
-          contentContainerClassName="px-5 pt-4"
-        >
-          <Text className="text-base text-foreground-muted">
-            {gt`Notifications require ${{ product: "Bottega Connect" }} in this app build.`}
-          </Text>
-        </ScrollView>
-      </SettingsScreen>
+      <SettingsSection title={title}>
+        <Text className="p-4 text-base text-foreground-muted">
+          {gt`Notifications require ${{ product: "Bottega Connect" }} in this app build.`}
+        </Text>
+      </SettingsSection>
     );
   }
 
-  return <ConfiguredSettingsNotificationsRouteScreen />;
+  return <ConfiguredNotificationsSettingsSection title={title} />;
 }
 
-function ConfiguredSettingsNotificationsRouteScreen() {
+function ConfiguredNotificationsSettingsSection(props: { readonly title: string }) {
   const gt = useGT();
   const m = useMessages();
   const preferencesResult = useAtomValue(mobilePreferencesAtom);
@@ -217,7 +234,6 @@ function ConfiguredSettingsNotificationsRouteScreen() {
     Platform.OS === "android" && !agentAwarenessPushAvailable
       ? gt`Install a newer app build to enable notifications`
       : agentAwarenessPlatform.subtitle;
-  const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const { getToken, isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
   const { savedConnectionsById } = useSavedRemoteConnections();
@@ -536,82 +552,70 @@ function ConfiguredSettingsNotificationsRouteScreen() {
   };
 
   return (
-    <SettingsScreen title={gt`Notifications`}>
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        showsVerticalScrollIndicator={false}
-        className="flex-1"
-        contentContainerClassName="gap-6 px-5 pt-4"
-        contentContainerStyle={{
-          paddingBottom: Math.max(insets.bottom, 18) + 18,
-        }}
-      >
-        <SettingsSection title={gt`Agent activity`}>
-          <SettingsSwitchRow
-            icon="bell.badge"
-            label={gt`Device Notifications`}
-            disabled={
-              !agentAwarenessPlatform.supported ||
-              !agentAwarenessPushAvailable ||
-              notificationStatus === "checking" ||
-              notificationStatus === "unsupported"
-            }
-            subtitle={agentAwarenessSubtitle}
-            value={
-              agentAwarenessPushAvailable && notificationStatus === "enabled" && notificationsReady
-            }
-            onValueChange={handleDeviceNotificationsChange}
-          />
-          <SettingsSwitchRow
-            disabled={
-              !agentAwarenessPlatform.supported ||
-              !agentAwarenessPushAvailable ||
-              !isLoaded ||
-              liveActivityStatus === "checking" ||
-              liveActivityStatus === "linking"
-            }
-            icon="bolt.circle"
-            label={
-              Platform.OS === "android"
-                ? supportsAndroidLiveUpdateSettings()
-                  ? gt`Agent Live Updates`
-                  : gt`Ongoing Agent Activity`
-                : gt`Live Activity Updates`
-            }
-            separated
-            subtitle={agentAwarenessSubtitle}
-            value={
-              agentAwarenessPushAvailable &&
-              (liveActivityStatus === "enabled" || liveActivityStatus === "linking") &&
-              deviceRegistered
-            }
-            onValueChange={(enabled) => void handleLiveActivitiesChange(enabled)}
-          />
-          {liveActivityStatus === "signed-out" && canClearLiveActivitiesPreference ? (
-            <SettingsRow
-              icon="bolt.circle"
-              label={gt`Turn off Live Activity preference`}
-              separated
-              onPress={() => void handleLiveActivitiesChange(false)}
-            />
-          ) : null}
-          {supportsAndroidLiveUpdateSettings() ? (
-            <SettingsRow
-              icon="bolt.circle"
-              label={gt`Live Update Settings`}
-              separated
-              onPress={() => {
-                void openAndroidLiveUpdateSettings().catch(() => {
-                  Dialog.alert(
-                    gt`Couldn't open Settings`,
-                    gt`Open Android Settings, select ${{ product: "Bottega" }}, then enable Live Updates in Notifications.`,
-                  );
-                });
-              }}
-            />
-          ) : null}
-        </SettingsSection>
-      </ScrollView>
-    </SettingsScreen>
+    <SettingsSection title={props.title}>
+      <SettingsSwitchRow
+        icon="bell.badge"
+        label={gt`Device Notifications`}
+        disabled={
+          !agentAwarenessPlatform.supported ||
+          !agentAwarenessPushAvailable ||
+          notificationStatus === "checking" ||
+          notificationStatus === "unsupported"
+        }
+        subtitle={agentAwarenessSubtitle}
+        value={
+          agentAwarenessPushAvailable && notificationStatus === "enabled" && notificationsReady
+        }
+        onValueChange={handleDeviceNotificationsChange}
+      />
+      <SettingsSwitchRow
+        disabled={
+          !agentAwarenessPlatform.supported ||
+          !agentAwarenessPushAvailable ||
+          !isLoaded ||
+          liveActivityStatus === "checking" ||
+          liveActivityStatus === "linking"
+        }
+        icon="bolt.circle"
+        label={
+          Platform.OS === "android"
+            ? supportsAndroidLiveUpdateSettings()
+              ? gt`Agent Live Updates`
+              : gt`Ongoing Agent Activity`
+            : gt`Live Activity Updates`
+        }
+        separated
+        subtitle={agentAwarenessSubtitle}
+        value={
+          agentAwarenessPushAvailable &&
+          (liveActivityStatus === "enabled" || liveActivityStatus === "linking") &&
+          deviceRegistered
+        }
+        onValueChange={(enabled) => void handleLiveActivitiesChange(enabled)}
+      />
+      {liveActivityStatus === "signed-out" && canClearLiveActivitiesPreference ? (
+        <SettingsRow
+          icon="bolt.circle"
+          label={gt`Turn off Live Activity preference`}
+          separated
+          onPress={() => void handleLiveActivitiesChange(false)}
+        />
+      ) : null}
+      {supportsAndroidLiveUpdateSettings() ? (
+        <SettingsRow
+          icon="bolt.circle"
+          label={gt`Live Update Settings`}
+          separated
+          onPress={() => {
+            void openAndroidLiveUpdateSettings().catch(() => {
+              Dialog.alert(
+                gt`Couldn't open Settings`,
+                gt`Open Android Settings, select ${{ product: "Bottega" }}, then enable Live Updates in Notifications.`,
+              );
+            });
+          }}
+        />
+      ) : null}
+    </SettingsSection>
   );
 }

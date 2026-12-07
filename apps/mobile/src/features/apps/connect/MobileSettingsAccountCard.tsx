@@ -13,12 +13,12 @@ import { BOTTEGA_MARK_PATH, BOTTEGA_MARK_VIEWBOX } from "@t3tools/shared/bottega
 import { AsyncResult } from "effect/reactivity";
 import { useGT } from "gt-react-native";
 import { useMemo } from "react";
-import { Image, Platform, Pressable, View } from "react-native";
+import { Image, Pressable, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
-import { MOBILE_SHAPE } from "../../../lib/designTokens";
+import { IOS_SETTINGS_GROUP_RADIUS } from "../settings/iosSettingsStyle";
 import { useEnvironments } from "../../../state/environments";
 import { mobilePreferencesAtom } from "../../../state/preferences";
 import { relayEnvironmentDiscovery } from "../../../state/relay";
@@ -81,8 +81,7 @@ function ConfiguredMobileSettingsAccountCard() {
         ? gt`No computers online`
         : gt`Ready to connect`;
 
-  const cardRadius =
-    Platform.OS === "android" ? MOBILE_SHAPE.workspacePanel : MOBILE_SHAPE.group.ios;
+  const cardRadius = IOS_SETTINGS_GROUP_RADIUS;
 
   return (
     <Pressable
@@ -155,8 +154,7 @@ function SignedOutAccountCard({
   const { themeAppearance } = useAppearancePreferences();
   const isDark = themeAppearance === "dark";
 
-  const cardRadius =
-    Platform.OS === "android" ? MOBILE_SHAPE.workspacePanel : MOBILE_SHAPE.group.ios;
+  const cardRadius = IOS_SETTINGS_GROUP_RADIUS;
 
   return (
     <Pressable

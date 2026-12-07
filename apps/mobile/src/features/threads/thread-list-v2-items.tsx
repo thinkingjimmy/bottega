@@ -106,6 +106,8 @@ import {
 import { useScaledTextRole } from "../settings/appearance/useScaledTextRole";
 import { PullRequestGlyph } from "../pull-requests/pullRequestGlyphs";
 import { pullRequestStatus } from "../pull-requests/pullRequestStatus";
+// bottega: Align Android settled/snoozed list rows with iOS slim rows.
+import { shouldUseSlimThreadRow } from "../apps/workspace/settledThreadStyle.logic";
 
 interface StatusLabel {
   // Null when the icon and timer carry the status on their own.
@@ -1772,8 +1774,15 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     cardContent
   );
 
+  const useSlimRow = shouldUseSlimThreadRow({
+    platform: Platform.OS,
+    variant,
+    sidebarPane,
+  });
+
   const rowContent = (close: () => void) =>
-    variant === "card" || sidebarPane ? (
+    // bottega: Android settled threads use the same slim row layout as iOS.
+    !useSlimRow ? (
       <RowPressable
         key={`${thread.environmentId}:${thread.id}`}
         interactionClassName={rowAppearance.interactionClassName}

@@ -7,6 +7,11 @@ import {
   ListRowSeparator,
   resolveListRowSeparatorInset,
 } from "../../features/apps/settings/ListRowSeparator";
+// bottega: Match iOS row icon sizing inside Android Settings screens.
+import {
+  IOS_SETTINGS_ROW_ICON_SIZE,
+  useIosSettingsStyle,
+} from "../../features/apps/settings/iosSettingsStyle";
 import { AppText } from "./AppText";
 import { SymbolView, type AppSymbolName } from "./AppSymbol";
 
@@ -38,6 +43,8 @@ export function ListRowLayout({
 }: ListRowContentProps & { readonly accessory?: ReactNode; readonly tone?: "default" | "danger" }) {
   const { fontScale } = useWindowDimensions();
   const stackDetail = fontScale >= 1.5;
+  const iosSettingsStyle = useIosSettingsStyle();
+  const iconSize = Platform.OS === "android" && !iosSettingsStyle ? 24 : IOS_SETTINGS_ROW_ICON_SIZE;
   return (
     <>
       {separated ? (
@@ -54,7 +61,7 @@ export function ListRowLayout({
           <View className="size-6 items-center justify-center">
             <SymbolView
               name={icon}
-              size={Platform.OS === "android" ? 24 : 22}
+              size={iconSize}
               tintColorClassName={tone === "danger" ? "accent-danger-foreground" : "accent-icon"}
               type="monochrome"
               weight="regular"

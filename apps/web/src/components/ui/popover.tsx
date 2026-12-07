@@ -130,7 +130,8 @@ function PopoverPopup({
             shadow &&
               !tooltipStyle &&
               variant !== "panel" &&
-              "shadow-[0_16px_40px_-18px_rgb(0_0_0/55%)] dark:shadow-[0_18px_44px_-18px_rgb(0_0_0/80%)]",
+              // bottega: Share soft height-independent elevation across floating dropdowns.
+              "shadow-dropdown dark:shadow-dropdown-dark",
             width !== "auto" && ["max-w-[calc(100vw-2rem)]", popoverPopupWidthClassName[width]],
             variant === "panel" &&
               "w-full overflow-visible rounded-none border-0 bg-transparent shadow-none before:hidden [backdrop-filter:none] [-webkit-backdrop-filter:none]",

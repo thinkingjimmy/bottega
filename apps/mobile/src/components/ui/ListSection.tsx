@@ -1,4 +1,9 @@
 import { MOBILE_SHAPE } from "../../lib/designTokens";
+// bottega: Apply iOS section header inset and card radius inside Settings on Android.
+import {
+  IOS_SETTINGS_GROUP_RADIUS,
+  useIosSettingsStyle,
+} from "../../features/apps/settings/iosSettingsStyle";
 import type { ReactNode } from "react";
 import { Platform, View } from "react-native";
 
@@ -13,13 +18,15 @@ export function ListSection(props: {
   // bottega: Workspace panels and their settings groups share a corner size.
   readonly radius?: number;
 }) {
+  const iosSettingsStyle = useIosSettingsStyle();
+  const useAndroidMetrics = Platform.OS === "android" && !iosSettingsStyle;
   return (
     <View className="gap-2">
       {props.title ? (
         <View className="flex-row items-center justify-between gap-3">
           <View
             className={
-              Platform.OS === "android"
+              useAndroidMetrics
                 ? "min-w-0 flex-1 flex-row items-center gap-2 px-4"
                 : "min-w-0 flex-1 flex-row items-center gap-2 px-2"
             }
@@ -37,7 +44,7 @@ export function ListSection(props: {
         style={{
           borderRadius:
             props.radius ??
-            (Platform.OS === "android" ? MOBILE_SHAPE.group.android : MOBILE_SHAPE.group.ios),
+            (useAndroidMetrics ? MOBILE_SHAPE.group.android : IOS_SETTINGS_GROUP_RADIUS),
         }}
       >
         {props.children}

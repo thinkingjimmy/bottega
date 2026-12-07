@@ -13,6 +13,7 @@ const SECTIONS = [
   {
     title: "Interface",
     rows: [
+      { id: "SettingsOrganization", label: "General" },
       { id: "SettingsAppearance", label: "Appearance" },
       { id: "SettingsKeyboard", label: "Keyboard" },
       { id: "SettingsVoice", label: "Voice" },
@@ -54,6 +55,15 @@ describe("filterSettingsSections", () => {
     { query: "color scheme", expected: [["Interface", ["Appearance"]]] },
     { query: "inbox first", expected: [["Interface", ["Appearance"]]] },
     { query: "project folders", expected: [["Interface", ["Appearance"]]] },
+    { query: "project grouping", expected: [["Interface", ["Appearance"]]] },
+    { query: "push", expected: [["Interface", ["General"]]] },
+    {
+      query: "notifications",
+      expected: [
+        ["Connections", ["Environments"]],
+        ["Interface", ["General"]],
+      ],
+    },
     { query: "system", expected: [["Interface", ["Appearance"]]] },
     { query: "dark mode", expected: [["Interface", ["Appearance"]]] },
     { query: "microphone", expected: [["Interface", ["Voice"]]] },

@@ -17,7 +17,11 @@ import { m, type MessageResolver } from "../i18n/messages";
 // treat text-2xs or bg-composer-seam-below as colors.
 const twMerge = extendTailwindMerge({
   extend: {
-    theme: { text: ["2xs", "3xs", "4xs", "5xs"] },
+    theme: {
+      text: ["2xs", "3xs", "4xs", "5xs"],
+      // bottega: Keep custom elevation tokens in the shadow group so shadow-none can override them.
+      shadow: ["composer", "composer-dark", "dropdown", "dropdown-dark"],
+    },
     classGroups: { "bg-image": [{ bg: ["composer-seam-below", "composer-seam-above"] }] },
   },
 });
