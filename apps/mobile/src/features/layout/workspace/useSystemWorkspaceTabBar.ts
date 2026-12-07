@@ -38,12 +38,12 @@ export function useCompactWorkspaceTabs() {
   );
 }
 
-// bottega: In a compact workspace the dock owns New chat on both home tabs.
+// bottega: All iOS workspace docks (phone, iPad, and portrait Duo) pair tabs with New chat.
 export function useCompactWorkspaceDock() {
-  const { layout } = useAdaptiveWorkspaceLayout();
   const deviceType = useDeviceType();
   const compactTabs = useCompactWorkspaceTabs();
-  return compactTabs || (Platform.OS === "ios" && deviceType === "pad" && !layout.usesSplitView);
+  const sidebarTabs = useSidebarWorkspaceTabs();
+  return compactTabs || sidebarTabs === "picker" || (Platform.OS === "ios" && deviceType === "pad");
 }
 
 export function useSystemWorkspaceTabBar() {

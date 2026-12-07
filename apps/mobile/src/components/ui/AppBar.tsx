@@ -97,8 +97,10 @@ export function AppBar(props: AppBarProps) {
       : props.guardBack && props.onBack
         ? props.onBack
         : null);
+  // bottega: Native iPad and Duo columns place New chat in the workspace dock or column bar.
   const compose =
-    layout.usesSplitView && !(usesNativeWorkspaceColumns && isDuoDevice(deviceType))
+    layout.usesSplitView &&
+    !(usesNativeWorkspaceColumns && (deviceType === "pad" || isDuoDevice(deviceType)))
       ? props.onCompose
       : undefined;
   const { themeVariables } = useAppearancePreferences();

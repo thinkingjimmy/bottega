@@ -17,6 +17,9 @@ import { useAdaptiveWorkspaceLayout } from "../adaptive-workspace-context";
 
 type TabRowLayout = { height: number; bottom: number };
 
+// bottega: Remember the last native tab row metrics so remounting the dock keeps compose aligned.
+const cachedTabRowLayouts = new Map<string, TabRowLayout>();
+
 // bottega: The animated container only needs the native dock's footprint.
 export const IOS_WORKSPACE_DOCK_HEIGHT = 128;
 
@@ -40,7 +43,10 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
   const { primary, selected, selectedColor } = useIosWorkspaceTabBar();
   const { layout } = useAdaptiveWorkspaceLayout();
   const insets = useSafeAreaInsets();
-  const [row, setRow] = useState<TabRowLayout>();
+  const rowCacheKey = `${props.placement}:${insets.bottom}`;
+  const [row, setRow] = useState<TabRowLayout | undefined>(() =>
+    cachedTabRowLayouts.get(rowCacheKey),
+  );
   const tabs = [...primary, "settings" as const];
   // bottega: Allow both tabs their full native spacing, including UIKit's side insets.
   const compactTabWidth = tabs.length === 1 ? 80 : 232;
@@ -72,7 +78,8 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
           justifyContent: "space-between",
           columnGap: 12,
           paddingLeft: insets.left,
-          paddingRight: insets.right,
+          // bottega: A left sidebar column ends at the split divider, not the window's trailing edge.
+          paddingRight: props.placement === "window" ? insets.right : 0,
         }),
       }}
     >
@@ -83,7 +90,11 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
         selectedColor={selectedColor}
         selectedSymbols={IOS_HOME_SELECTED_SYMBOLS}
         appearance={colorScheme}
-        onTabRowLayout={({ nativeEvent: { height, bottom } }) => setRow({ height, bottom })}
+        onTabRowLayout={({ nativeEvent: { height, bottom } }) => {
+          const next = { height, bottom };
+          cachedTabRowLayouts.set(rowCacheKey, next);
+          setRow(next);
+        }}
         onSelectionChange={({ nativeEvent }) => {
           const tab = tabs.find((candidate) => candidate === nativeEvent.tab);
           if (tab) selectTab(tab);

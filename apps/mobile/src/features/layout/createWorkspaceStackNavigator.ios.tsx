@@ -48,7 +48,10 @@ import { WorkspaceTabDock } from "./workspace/WorkspaceTabDock";
 import { useIosWorkspaceDockVisibility } from "../apps/workspace/useIosWorkspaceDockVisibility";
 import { workspaceUsesColumns } from "./workspace/workspace-tabs-state";
 import { useWorkspaceCompose } from "./workspace/useWorkspaceCompose";
-import { useCompactWorkspaceTabs } from "./workspace/useSystemWorkspaceTabBar";
+import {
+  useCompactWorkspaceTabs,
+  useSidebarWorkspaceTabs,
+} from "./workspace/useSystemWorkspaceTabBar";
 import { NAVIGATION_TAB_ORDER } from "./workspace/navigation-tab-order";
 import { selectedIssueKeyOf } from "../issues/issueParams";
 import { isSettingsRoute, settingsOpenIn } from "../settings/settings-navigation";
@@ -283,8 +286,11 @@ function WorkspaceColumns(
   const selectedTab = workspaceTabs?.state.selectedTab;
   const settingsOpen = workspaceTabs?.settingsOpen ?? false;
   const openNewTask = startNewTask;
+  const sidebarTabs = useSidebarWorkspaceTabs();
   const compose = useWorkspaceCompose();
-  const detailCompose = deviceType === "duo-unfolded" ? (compose ?? undefined) : undefined;
+  // bottega: Portrait Duo places New chat in the sidebar dock beside the tabs.
+  const detailCompose =
+    deviceType === "duo-unfolded" && sidebarTabs !== "picker" ? (compose ?? undefined) : undefined;
   // Pages a hidden tab opens as it's shown belong to the tab, so they appear in place.
   const headerOnly = use(NativeWorkspaceTabActivityContext)?.headerOnly === true;
   const [shownPages, setShownPages] = useState({ headerOnly, keys: new Set<string>() });

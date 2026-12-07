@@ -1,7 +1,7 @@
 /**
- * [INPUT]: The iOS workspace dock with a native tab bar test double.
- * [OUTPUT]: Coverage of the visible tabs, selection, and separate compose action.
- * [POS]: Exercises the workspace actions exposed to UIKit on iPhone.
+ * [INPUT]: The iOS workspace dock and home dock wrapper with a native tab bar test double.
+ * [OUTPUT]: Coverage of phone, iPad, and Duo dock layouts plus unmounting while hidden.
+ * [POS]: Exercises the workspace dock actions exposed to UIKit on iOS.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { act, type ReactNode } from "react";
@@ -10,9 +10,14 @@ import { expect, it, vi } from "vite-plus/test";
 
 import { WorkspaceTabDock } from "../../layout/workspace/WorkspaceTabDock.ios";
 import type { NavigationTab } from "../../layout/workspace/navigation-tab-order";
+import type { DeviceType } from "../../../lib/device-type";
+import { IosHomeDock } from "./IosHomeDock";
 
 const state = vi.hoisted(() => ({
   settingsOpen: false,
+  deviceType: "phone" as DeviceType,
+  usesSplitView: false,
+  verticalBarEdge: "none" as "none" | "left" | "right",
   selectTab: vi.fn(),
   startNewTask: vi.fn(),
 }));
@@ -45,8 +50,21 @@ function NativeBar(props: NativeBarProps) {
 
 vi.mock("expo", () => ({ requireNativeView: () => NativeBar }));
 vi.mock("react-native", () => ({
+  Platform: { OS: "ios" },
   PlatformColor: (name: string) => ({ semantic: [name] }),
   View: ({ children }: { children: ReactNode }) => children,
+}));
+vi.mock("react-native-reanimated", () => ({
+  default: {
+    View: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  },
+  Easing: { out: (fn: unknown) => fn, ease: (value: number) => value },
+  useAnimatedStyle: (fn: () => object) => fn(),
+  useSharedValue: (initial: number) => ({ value: initial, set: () => undefined }),
+  withTiming: (value: number) => value,
+}));
+vi.mock("../../../lib/appState", () => ({
+  useReduceMotionEnabled: () => false,
 }));
 vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, left: 0, right: 0, bottom: 34 }),
@@ -59,10 +77,16 @@ vi.mock("./IosWorkspaceComposeButton", () => ({
 vi.mock("../../../components/ui/useControlTheme", () => ({
   useControlTheme: () => ({ colors: {}, colorScheme: "light" }),
 }));
-vi.mock("../../../native/native-layout-metrics", () => ({ useDeviceType: () => "phone" }));
+vi.mock("../../../native/native-layout-metrics", () => ({
+  useDeviceType: () => state.deviceType,
+  useNativeLayoutMetrics: () => ({ verticalBarEdge: state.verticalBarEdge }),
+}));
 vi.mock("../../layout/adaptive-workspace-context", () => ({
   useAdaptiveWorkspaceLayout: () => ({
-    layout: { variant: "compact" },
+    layout: {
+      variant: state.usesSplitView ? "expanded" : "compact",
+      usesSplitView: state.usesSplitView,
+    },
     startNewTask: state.startNewTask,
   }),
 }));
@@ -80,22 +104,69 @@ vi.mock("../../layout/workspace/WorkspaceTabsContext", () => ({
 vi.mock("../../layout/workspace/useSelectWorkspaceTab", () => ({
   useSelectWorkspaceTab: () => state.selectTab,
 }));
-vi.mock("../../layout/workspace/useSystemWorkspaceTabBar", () => ({
-  useCompactWorkspaceDock: () => true,
-}));
 
-it.each([false, true])(
-  "starts a new chat from either home tab (settings open: %s)",
-  async (settingsOpen) => {
-    state.settingsOpen = settingsOpen;
-    state.selectTab.mockClear();
-    state.startNewTask.mockClear();
+function resetState(
+  overrides: Partial<{
+    settingsOpen: boolean;
+    deviceType: DeviceType;
+    usesSplitView: boolean;
+    verticalBarEdge: "none" | "left" | "right";
+  }> = {},
+) {
+  state.settingsOpen = overrides.settingsOpen ?? false;
+  state.deviceType = overrides.deviceType ?? "phone";
+  state.usesSplitView = overrides.usesSplitView ?? false;
+  state.verticalBarEdge = overrides.verticalBarEdge ?? "none";
+  state.selectTab.mockClear();
+  state.startNewTask.mockClear();
+}
+
+it.each([
+  {
+    label: "phone Chats",
+    deviceType: "phone" as const,
+    usesSplitView: false,
+    settingsOpen: false,
+    placement: "window" as const,
+  },
+  {
+    label: "phone Settings",
+    deviceType: "phone" as const,
+    usesSplitView: false,
+    settingsOpen: true,
+    placement: "window" as const,
+  },
+  {
+    label: "iPad split Chats",
+    deviceType: "pad" as const,
+    usesSplitView: true,
+    settingsOpen: false,
+    placement: "column" as const,
+  },
+  {
+    label: "iPad split Settings",
+    deviceType: "pad" as const,
+    usesSplitView: true,
+    settingsOpen: true,
+    placement: "column" as const,
+  },
+  {
+    label: "portrait Duo split",
+    deviceType: "duo-unfolded" as const,
+    usesSplitView: true,
+    settingsOpen: false,
+    placement: "column" as const,
+  },
+])(
+  "pairs Chats, Settings, and a separate New chat button on $label",
+  async ({ deviceType, usesSplitView, settingsOpen, placement }) => {
+    resetState({ deviceType, usesSplitView, settingsOpen });
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     using _globals = { [Symbol.dispose]: () => vi.unstubAllGlobals() };
     const host = document.createElement("div");
     const root = createRoot(host);
     using _root = { [Symbol.dispose]: () => act(() => root.unmount()) };
-    await act(async () => root.render(<WorkspaceTabDock placement="window" />));
+    await act(async () => root.render(<WorkspaceTabDock placement={placement} />));
 
     const tabs = Array.from(host.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
     expect(tabs.map((tab) => tab.textContent)).toEqual(["threads", "settings"]);
@@ -116,3 +187,21 @@ it.each([false, true])(
     expect(state.startNewTask).toHaveBeenCalledOnce();
   },
 );
+
+it("unmounts the native dock while hidden so UIKit never attaches UITabBar at zero opacity", async () => {
+  resetState();
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  using _globals = { [Symbol.dispose]: () => vi.unstubAllGlobals() };
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  using _root = { [Symbol.dispose]: () => act(() => root.unmount()) };
+
+  await act(async () => root.render(<IosHomeDock visible={false} />));
+  expect(host.querySelector('[role="tablist"]')).toBeNull();
+
+  await act(async () => root.render(<IosHomeDock visible />));
+  expect(host.querySelector('[role="tablist"]')).not.toBeNull();
+
+  await act(async () => root.render(<IosHomeDock visible={false} />));
+  expect(host.querySelector('[role="tablist"]')).toBeNull();
+});
