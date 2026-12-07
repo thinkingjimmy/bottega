@@ -83,7 +83,7 @@ export function ThreadWorkspaceBrand(props: {
   const selectTab = useSelectWorkspaceTab();
   const openCatalog = useWorkspaceProjectCatalog();
   const openProjects = props.onOpenProjects ?? openCatalog;
-  // bottega: The brand menu keeps the other workspace sections reachable from the two-action home.
+  // bottega: Keep extra workspace sections outside the four-tab home dock reachable from the brand menu.
   const workspaceSections = [
     ...(openProjects
       ? [
@@ -96,7 +96,7 @@ export function ThreadWorkspaceBrand(props: {
         ]
       : []),
     ...tabs
-      .filter((tab) => tab !== "threads")
+      .filter((tab) => tab !== "threads" && tab !== "pullRequests" && tab !== "issues")
       .map((tab) => ({
         id: tab,
         title: m(WORKSPACE_TAB_LABELS[tab]),
@@ -222,6 +222,7 @@ export function ThreadHomeActions(props: {
   readonly onSettings: () => void;
   readonly canCompose: boolean;
 }) {
+  const selectTab = useSelectWorkspaceTab();
   return (
     <AndroidHomeDock
       selectedTab="threads"
@@ -229,6 +230,7 @@ export function ThreadHomeActions(props: {
       canCompose={props.canCompose}
       onSelectTab={(tab) => {
         if (tab === "settings") props.onSettings();
+        else selectTab(tab);
       }}
       onNewThread={props.onNewThread}
     />

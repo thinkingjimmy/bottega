@@ -2,6 +2,7 @@ import { useGT, useMessages } from "gt-react-native";
 // bottega: Use the same tabs in the sidebar toolbar and the floating dock.
 import {
   IOS_HOME_SELECTED_SYMBOLS,
+  iosHomeSelectedSymbol,
   useIosWorkspaceTabBar,
 } from "../../apps/workspace/useIosWorkspaceTabBar";
 import { Toolbar } from "../../../components/ui/Toolbar";
@@ -23,7 +24,11 @@ export function WorkspaceTabToolbarButtons() {
           identifier={`workspace-tab-${tab}`}
           accessibilityLabel={m(WORKSPACE_TAB_LABELS[tab])}
           // bottega: Use the same reversed chat symbol in all native home bars.
-          icon={selected === tab ? IOS_HOME_SELECTED_SYMBOLS[tab] : NAVIGATION_TAB_ICONS[tab]}
+          icon={
+            selected === tab
+              ? (iosHomeSelectedSymbol(tab) ?? NAVIGATION_TAB_ICONS[tab])
+              : NAVIGATION_TAB_ICONS[tab]
+          }
           tintColor={selected === tab ? selectedColor : undefined}
           onPress={() => selectTab(tab)}
         />

@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Active home destination, safe area inset, enabled tabs, blur target context, and compose/navigation handlers.
- * [OUTPUT]: Frosted-glass floating bottom dock (Chats/Settings capsule pill with sliding indicator + New chat circle) on Android.
- * [POS]: Unifies Android Chats and Settings home bottom tabs with the iOS Liquid Glass WorkspaceTabDock.
+ * [OUTPUT]: Frosted-glass floating bottom dock (Chats, Pull requests, Issues, Settings capsule pill with sliding indicator + New chat circle) on Android.
+ * [POS]: Unifies Android home bottom tabs across Chats, Pull requests, Issues, and Settings with the iOS Liquid Glass WorkspaceTabDock.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -28,10 +28,12 @@ import { useWorkspaceConnectionState } from "../../../state/workspace";
 import { useSoftKeyboardShowing } from "../../keyboard/useSoftKeyboardShowing";
 import { useAndroidWorkspaceRoot } from "../../layout/workspace/AndroidWorkspaceTabsProvider";
 import { useEnabledNavigationTabs } from "../../layout/workspace/navigation-tabs";
+import { useWorkspaceTabsSelector } from "../../layout/workspace/WorkspaceTabsContext";
 import {
   ANDROID_HOME_DOCK_BOTTOM_GAP,
   ANDROID_HOME_DOCK_HEIGHT,
   ANDROID_HOME_TAB_ICONS,
+  isAndroidHomePrimaryTab,
   resolveAndroidHomeDockState,
   supportsAndroidHomeDockLiveBlur,
   type AndroidHomeDockTab,
@@ -176,6 +178,7 @@ export function AndroidHomeDock(props: AndroidHomeDockProps) {
   const reduceMotion = useReduceMotionEnabled();
   const blurTarget = use(AndroidHomeDockBlurTargetContext);
   const workspaceRoot = useAndroidWorkspaceRoot();
+  const selectedWorkspaceTab = useWorkspaceTabsSelector((state) => state.selectedTab);
 
   const dock = resolveAndroidHomeDockState({
     enabledTabs,
@@ -185,7 +188,9 @@ export function AndroidHomeDock(props: AndroidHomeDockProps) {
   const workspaceSelectedTab: AndroidHomeDockTab = workspaceRoot
     ? workspaceRoot.settingsOpen
       ? "settings"
-      : "threads"
+      : isAndroidHomePrimaryTab(selectedWorkspaceTab)
+        ? selectedWorkspaceTab
+        : "threads"
     : dock.selected;
   const workspaceIndex = dock.tabs.indexOf(workspaceSelectedTab);
   const targetIndex = workspaceIndex >= 0 ? workspaceIndex : activeIndex;
@@ -306,11 +311,23 @@ export function AndroidHomeDock(props: AndroidHomeDockProps) {
             const label =
               tab === "threads"
                 ? gt({ context: "navigation tab, list of chat threads" })`Chats`
-                : gt`Settings`;
+                : tab === "pullRequests"
+                  ? gt`Pull requests`
+                  : tab === "issues"
+                    ? gt({ context: "navigation tab, issues from an issue tracker" })`Issues`
+                    : gt`Settings`;
+            const testID =
+              tab === "threads"
+                ? "android-home-chats"
+                : tab === "pullRequests"
+                  ? "android-home-pull-requests"
+                  : tab === "issues"
+                    ? "android-home-issues"
+                    : "android-home-settings";
             return (
               <Pressable
                 key={tab}
-                testID={tab === "threads" ? "android-home-chats" : "android-home-settings"}
+                testID={testID}
                 accessibilityRole="tab"
                 accessibilityLabel={label}
                 accessibilityState={{ selected }}

@@ -60,6 +60,10 @@ describe("navigation tab order", () => {
     expect(selectedNavigationTab(undefined, "pullRequests", false, absent, 1)).toBe("settings");
   });
 
+  it("enables Chats, Pull requests, and Issues by default", () => {
+    expect(enabledNavigationTabs()).toEqual(NAVIGATION_TAB_ORDER);
+  });
+
   it("removes hidden sections from navigation and restores their saved positions", () => {
     const order = moveNavigationTab(undefined, "issues", 0);
     const hidden = toggleNavigationTabVisibility([], "issues");

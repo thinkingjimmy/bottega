@@ -134,8 +134,8 @@ export function SettingsNavigationRouteScreen() {
           tone="text"
           disabled={!ready}
           onPress={() => {
-            // bottega: Reset to the directory defaults.
-            void save({ navigationTabOrder: [], hiddenNavigationTabs: ["pullRequests", "issues"] });
+            // bottega: Reset to the default four-tab home dock.
+            void save({ navigationTabOrder: [], hiddenNavigationTabs: [] });
           }}
         />
       </ScreenScrollView>
