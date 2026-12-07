@@ -246,9 +246,18 @@ describe("ServerSettings environment icon", () => {
     expect(defaults.environmentDisplayName).toBeNull();
     expect(defaults.blockedConnectPeers).toEqual([]);
     expect(defaults.disconnectedConnectDevices).toEqual([]);
+    expect(defaults.signedOutConnectDevices).toEqual([]);
     expect(requiredScopesForServerSettingsPatch({ blockedConnectPeers: ["jkt-1"] })).toEqual([
       "access:write",
     ]);
+    expect(
+      requiredScopesForServerSettingsPatch({
+        signedOutConnectDevices: [{ key: "jkt-1", signInId: "a" }],
+      }),
+    ).toEqual(["access:write"]);
+    expect(
+      decodeServerSettings({ signedOutConnectDevices: [{ key: "jkt-1" }] }).signedOutConnectDevices,
+    ).toEqual([{ key: "jkt-1" }]);
   });
 });
 

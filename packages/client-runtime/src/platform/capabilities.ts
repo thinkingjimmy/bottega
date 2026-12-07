@@ -32,6 +32,8 @@ export class CloudSession extends Context.Service<
   {
     readonly identity: Effect.Effect<Option.Option<CloudSessionIdentity>>;
     readonly clerkToken: Effect.Effect<string, ConnectionAttemptError>;
+    // bottega: The sign-in id of the live account session, sent only on the Connect exchange.
+    readonly signInId?: Effect.Effect<Option.Option<string>>;
   }
 >()("@t3tools/client-runtime/platform/capabilities/CloudSession") {}
 

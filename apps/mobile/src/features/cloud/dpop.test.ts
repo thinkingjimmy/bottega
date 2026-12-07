@@ -8,7 +8,7 @@ import { DpopProof } from "@t3tools/client-runtime/relay";
 import { verifyDpopProof } from "@t3tools/shared/dpop";
 import * as Effect from "effect/Effect";
 
-import { clearDpopProofKey, loadOrCreateDpopProofKeyPair, loadOrCreateProofKey } from "./dpop";
+import { loadOrCreateDpopProofKeyPair, loadOrCreateProofKey } from "./dpop";
 import * as Dpop from "./dpop";
 
 vi.mock("expo-crypto", () => ({
@@ -38,10 +38,6 @@ vi.mock("expo-secure-store", () => ({
     secureStore.set(key, value);
     return Promise.resolve();
   },
-  deleteItemAsync: (key: string) => {
-    secureStore.delete(key);
-    return Promise.resolve();
-  },
 }));
 
 vi.mock("expo", async () => {
@@ -59,9 +55,7 @@ describe("mobile DPoP", () => {
 
       expect(second.privateJwk).toEqual(first.privateJwk);
 
-      yield* clearDpopProofKey();
-      const rotated = yield* loadOrCreateDpopProofKeyPair();
-      expect(rotated.publicJwk).not.toEqual(first.publicJwk);
+      expect(secureStore.has("t3code.cloud.dpop-proof-key")).toBe(true);
     }).pipe(Effect.provide(Dpop.layer)),
   );
 

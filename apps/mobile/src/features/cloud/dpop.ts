@@ -220,11 +220,3 @@ export const loadOrCreateProofKey = Effect.fn("dpop.loadOrCreateProofKey")(funct
       }),
   } satisfies DpopProof.DpopProofKey;
 });
-
-// bottega: Delete the stored mobile DPoP key on account sign-out so a later sign-in generates a fresh key.
-export const clearDpopProofKey = Effect.fn("dpop.clearDpopProofKey")(function* () {
-  yield* Effect.tryPromise({
-    try: () => SecureStore.deleteItemAsync(DPOP_PROOF_KEY_STORAGE_KEY),
-    catch: cloudDpopError(m(msg("Could not clear the DPoP proof key."))),
-  });
-});

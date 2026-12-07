@@ -224,6 +224,8 @@ export const AuthClientPresentationMetadata = Schema.Struct({
   appVersion: Schema.optionalKey(TrimmedNonEmptyString),
   // bottega: Propagate the connecting computer's environment id so both sides unify on the Connect map.
   environmentId: Schema.optionalKey(EnvironmentId),
+  // bottega: Opaque per-sign-in id; a computer lets a signed-out device back in when it changes.
+  signInId: Schema.optionalKey(TrimmedNonEmptyString),
 });
 export type AuthClientPresentationMetadata = typeof AuthClientPresentationMetadata.Type;
 
@@ -239,6 +241,8 @@ export const AuthTokenExchangeRequest = Schema.Struct({
   client_os: Schema.optionalKey(TrimmedNonEmptyString),
   // bottega: Correlate incoming computer sessions with outgoing account computers.
   client_environment_id: Schema.optionalKey(EnvironmentId),
+  // bottega: Opaque per-sign-in id of the connecting client.
+  client_sign_in_id: Schema.optionalKey(TrimmedNonEmptyString),
 }).pipe(HttpApiSchema.asFormUrlEncoded());
 export type AuthTokenExchangeRequest = typeof AuthTokenExchangeRequest.Type;
 
@@ -359,6 +363,8 @@ export const AuthClientMetadata = Schema.Struct({
   browser: Schema.optionalKey(TrimmedNonEmptyString),
   // bottega: Correlate incoming desktop connections with outgoing account computers.
   environmentId: Schema.optionalKey(EnvironmentId),
+  // bottega: Opaque per-sign-in id the client presented at its token exchange.
+  signInId: Schema.optionalKey(TrimmedNonEmptyString),
 });
 export type AuthClientMetadata = typeof AuthClientMetadata.Type;
 

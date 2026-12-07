@@ -392,3 +392,233 @@ it.live("rejects Connect token exchange when client_environment_id is in blocked
     );
   }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
 );
+
+// bottega: A signed-out device is refused while it presents the remembered sign-in id (or none),
+// and let back in when a fresh sign-in id shows the account signed in on it again.
+it.live("enforces signed-out Connect devices by sign-in id on token exchange", () =>
+  Effect.gen(function* () {
+    const random = yield* SecureRandom.SecureRandom;
+    const unusedSecretStore = ServerSecretStore.ServerSecretStore.of({
+      get: () => Effect.succeedNone,
+      set: () => Effect.void,
+      create: () => Effect.void,
+      getOrCreateRandom: () => Effect.die("Not used by these routes."),
+      remove: () => Effect.void,
+    });
+    const requestContext = Context.make(SecureRandom.SecureRandom, random).pipe(
+      Context.add(ServerSecretStore.ServerSecretStore, unusedSecretStore),
+    );
+    const signedOutKey = makeDpopKey();
+    const idlessKey = makeDpopKey();
+    const legacyKey = makeDpopKey();
+    const disconnectedKey = makeDpopKey();
+    let capturedAuth: EnvironmentAuth.EnvironmentAuth["Service"] | null = null;
+    let capturedSettings: ServerSettings.ServerSettingsService["Service"] | null = null;
+    const settingsLayer = ServerSettings.ServerSettingsService.layerTest({
+      blockedConnectPeers: [disconnectedKey.thumbprint, legacyKey.thumbprint],
+      disconnectedConnectDevices: [
+        { key: disconnectedKey.thumbprint, label: "Phone", deviceType: "mobile" },
+      ],
+      signedOutConnectDevices: [
+        { key: signedOutKey.thumbprint, signInId: "signin-a" },
+        { key: idlessKey.thumbprint },
+      ],
+    });
+    const routes = Layer.mergeAll(
+      Layer.effectDiscard(
+        EnvironmentAuth.EnvironmentAuth.pipe(
+          Effect.tap((auth) =>
+            Effect.sync(() => {
+              capturedAuth = auth;
+            }),
+          ),
+        ),
+      ),
+      Layer.effectDiscard(
+        ServerSettings.ServerSettingsService.pipe(
+          Effect.tap((service) =>
+            Effect.sync(() => {
+              capturedSettings = service;
+            }),
+          ),
+        ),
+      ),
+      HttpApiBuilder.layer(AuthTestApi).pipe(
+        Layer.provide(AuthHttp.layer),
+        Layer.provide(AuthHttp.layerAuthenticatedAuth),
+      ),
+    ).pipe(
+      Layer.provide(settingsLayer),
+      Layer.provideMerge(layerEnvironmentAuth),
+      Layer.provide(layerConfig),
+      Layer.provideMerge(
+        HttpPlatform.layer.pipe(
+          Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+          Layer.provideMerge(Etag.layerWeak),
+        ),
+      ),
+      Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+    );
+    const url = "http://127.0.0.1/oauth/token";
+    const iat = Math.floor((yield* DateTime.now).epochMilliseconds / 1_000);
+    const postToken = (subjectToken: string, proof: string, signInId?: string) =>
+      new Request(url, {
+        method: "POST",
+        headers: { host: "127.0.0.1", dpop: proof },
+        body: new URLSearchParams({
+          grant_type: AuthTokenExchangeGrantType,
+          subject_token: subjectToken,
+          subject_token_type: AuthEnvironmentBootstrapTokenType,
+          requested_token_type: AuthAccessTokenType,
+          client_label: "Bottega Mobile",
+          ...(signInId !== undefined ? { client_sign_in_id: signInId } : {}),
+        }),
+      });
+    return yield* Effect.acquireUseRelease(
+      Effect.sync(() => HttpRouter.toWebHandler(routes, { disableLogger: true })),
+      (environment) =>
+        Effect.gen(function* () {
+          yield* Effect.promise(() =>
+            environment.handler(
+              postToken(
+                "warmup-invalid",
+                signedOutKey.sign({ method: "POST", url, token: "", iat }),
+              ),
+              requestContext,
+            ),
+          );
+          const auth = capturedAuth!;
+
+          const sign = (key: typeof signedOutKey) =>
+            key.sign({ method: "POST", url, token: "", iat });
+          // (1) The remembered sign-in id is refused.
+          const credA = yield* auth.issueConnectCredential({
+            proofKeyThumbprint: signedOutKey.thumbprint,
+            requireApproval: false,
+          });
+          const rejectedSame = yield* Effect.promise(() =>
+            environment.handler(
+              postToken(credA.credential, sign(signedOutKey), "signin-a"),
+              requestContext,
+            ),
+          );
+          expect(rejectedSame.status).toBe(401);
+          expect(yield* auth.listConnectDevices()).toEqual([]);
+
+          // No sign-in id at all is refused too.
+          const credA2 = yield* auth.issueConnectCredential({
+            proofKeyThumbprint: signedOutKey.thumbprint,
+            requireApproval: false,
+          });
+          const rejectedNone = yield* Effect.promise(() =>
+            environment.handler(postToken(credA2.credential, sign(signedOutKey)), requestContext),
+          );
+          expect(rejectedNone.status).toBe(401);
+
+          // (2) A fresh sign-in id is let in and recorded.
+          const credB = yield* auth.issueConnectCredential({
+            proofKeyThumbprint: signedOutKey.thumbprint,
+            requireApproval: false,
+          });
+          const acceptedNew = yield* Effect.promise(() =>
+            environment.handler(
+              postToken(credB.credential, sign(signedOutKey), "signin-b"),
+              requestContext,
+            ),
+          );
+          expect(acceptedNew.status).toBe(200);
+          const devices = yield* auth.listConnectDevices();
+          const record = devices.find((d) => d.proofKeyThumbprint === signedOutKey.thumbprint);
+          expect(record?.client?.signInId).toBe("signin-b");
+
+          // (3) A disconnected device stays refused even with a fresh sign-in id.
+          const credC = yield* auth.issueConnectCredential({
+            proofKeyThumbprint: disconnectedKey.thumbprint,
+            requireApproval: false,
+          });
+          const rejectedDisconnected = yield* Effect.promise(() =>
+            environment.handler(
+              postToken(credC.credential, sign(disconnectedKey), "signin-new"),
+              requestContext,
+            ),
+          );
+          expect(rejectedDisconnected.status).toBe(401);
+
+          // (4) An id-less signed-out entry adopts the first presented id and keeps it refused.
+          const storedEntries = () =>
+            Effect.map(
+              capturedSettings!.getSettings,
+              (settings) => settings.signedOutConnectDevices,
+            );
+          const credD = yield* auth.issueConnectCredential({
+            proofKeyThumbprint: idlessKey.thumbprint,
+            requireApproval: false,
+          });
+          const rejectedAdopt = yield* Effect.promise(() =>
+            environment.handler(
+              postToken(credD.credential, sign(idlessKey), "signin-x"),
+              requestContext,
+            ),
+          );
+          expect(rejectedAdopt.status).toBe(401);
+          expect(yield* storedEntries()).toContainEqual({
+            key: idlessKey.thumbprint,
+            signInId: "signin-x",
+          });
+
+          // The adopted id stays refused; only a different sign-in is let in.
+          const credD2 = yield* auth.issueConnectCredential({
+            proofKeyThumbprint: idlessKey.thumbprint,
+            requireApproval: false,
+          });
+          const rejectedAgain = yield* Effect.promise(() =>
+            environment.handler(
+              postToken(credD2.credential, sign(idlessKey), "signin-x"),
+              requestContext,
+            ),
+          );
+          expect(rejectedAgain.status).toBe(401);
+          const credD3 = yield* auth.issueConnectCredential({
+            proofKeyThumbprint: idlessKey.thumbprint,
+            requireApproval: false,
+          });
+          const acceptedAfterReSignIn = yield* Effect.promise(() =>
+            environment.handler(
+              postToken(credD3.credential, sign(idlessKey), "signin-y"),
+              requestContext,
+            ),
+          );
+          expect(acceptedAfterReSignIn.status).toBe(200);
+
+          // (5) A legacy blocked key without a card adopts the presented id the same way.
+          const credE = yield* auth.issueConnectCredential({
+            proofKeyThumbprint: legacyKey.thumbprint,
+            requireApproval: false,
+          });
+          const rejectedLegacy = yield* Effect.promise(() =>
+            environment.handler(
+              postToken(credE.credential, sign(legacyKey), "signin-l"),
+              requestContext,
+            ),
+          );
+          expect(rejectedLegacy.status).toBe(401);
+          expect(yield* storedEntries()).toContainEqual({
+            key: legacyKey.thumbprint,
+            signInId: "signin-l",
+          });
+          const credE2 = yield* auth.issueConnectCredential({
+            proofKeyThumbprint: legacyKey.thumbprint,
+            requireApproval: false,
+          });
+          const acceptedLegacy = yield* Effect.promise(() =>
+            environment.handler(
+              postToken(credE2.credential, sign(legacyKey), "signin-m"),
+              requestContext,
+            ),
+          );
+          expect(acceptedLegacy.status).toBe(200);
+        }),
+      (environment) => Effect.promise(() => environment.dispose()),
+    );
+  }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+);

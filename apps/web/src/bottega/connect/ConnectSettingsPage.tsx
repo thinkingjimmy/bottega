@@ -70,6 +70,7 @@ import { ConnectDevicesHeader, ConnectDeviceStage, type ConnectViewMode } from "
 import { ConnectMoreSettings } from "./ConnectMoreSettings";
 import { ConnectNoDevicesView } from "./ConnectNoDevicesView";
 import { ConnectSignedOutView } from "./ConnectSignedOutView";
+import { sharingClientMetadata } from "~/bottega/access/accessState";
 import {
   buildConnectDeviceList,
   type ConnectDeviceItem,
@@ -147,6 +148,14 @@ export function ConnectSettingsPage() {
     disconnectedEnvironmentIds: disconnectedEnvIds,
     updateVersionsById,
     hostFallbackName: gt`This computer`,
+    genericDeviceNames: {
+      iphone: "iPhone",
+      ipad: "iPad",
+      "android-phone": gt`Android phone`,
+      "android-tablet": gt`Android tablet`,
+      phone: gt`Phone`,
+      tablet: gt`Tablet`,
+    },
   });
 
   const stage = resolveConnectStage({
@@ -402,14 +411,19 @@ export function ConnectSettingsPage() {
       const proofKeyThumbprint =
         device.proofKeyThumbprint ??
         (device.incoming?.kind === "account" ? device.incoming.device.proofKeyThumbprint : null);
-      // Persist the proof-key block before revoking active sessions so a still-signed-in
-      // phone or client cannot race to mint a fresh Connect credential on disconnect.
+      // bottega: Remember the sign-out by key + sign-in id (not a block) before revoking active
+      // sessions so a still-signed-in phone or client cannot race to mint a fresh credential.
+      const signInId =
+        device.incoming?.kind === "account"
+          ? sharingClientMetadata(device.incoming.device)?.signInId
+          : undefined;
       if (hostConfig) {
         await updateHostSettings(
           resolveSignOutHostSettingsPatch(hostConfig.settings, {
             id: device.id,
             environmentId: device.environmentId,
             proofKeyThumbprint,
+            signInId,
           }),
         );
       }
@@ -521,7 +535,7 @@ export function ConnectSettingsPage() {
             />
 
             {/* Unified 14px Container: Upper Map/List + Straight 1px Seam + Flush Attached Detail Panel */}
-            <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+            <div className="overflow-hidden rounded-xl border border-border bg-card">
               <ConnectDeviceStage
                 viewMode={viewMode}
                 host={hostNode}

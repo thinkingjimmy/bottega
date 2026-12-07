@@ -410,6 +410,7 @@ export function applyServerSettingsPatch(
     // bottega: Connect device lists and customizations replace or merge cleanly without keeping deleted entries.
     blockedConnectPeers,
     disconnectedConnectDevices,
+    signedOutConnectDevices,
     connectDeviceCustomizations,
     secretProviders: secretProvidersPatch,
     sourceControlHosts: sourceControlHostsPatch,
@@ -645,6 +646,7 @@ export function applyServerSettingsPatch(
     // bottega: Replace Connect blocklists and merge per-device customizations cleanly.
     ...(blockedConnectPeers !== undefined ? { blockedConnectPeers } : {}),
     ...(disconnectedConnectDevices !== undefined ? { disconnectedConnectDevices } : {}),
+    ...(signedOutConnectDevices !== undefined ? { signedOutConnectDevices } : {}),
     ...(connectDeviceCustomizations !== undefined
       ? {
           connectDeviceCustomizations: mergeSettingsEntries(

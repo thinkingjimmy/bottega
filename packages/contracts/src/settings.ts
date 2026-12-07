@@ -1417,6 +1417,13 @@ export const DisconnectedConnectDevice = Schema.Struct({
 });
 export type DisconnectedConnectDevice = typeof DisconnectedConnectDevice.Type;
 
+// bottega: A device signed out of the account is remembered by key and sign-in id; a different sign-in id means it signed in again.
+export const SignedOutConnectDevice = Schema.Struct({
+  key: TrimmedNonEmptyString,
+  signInId: Schema.optionalKey(TrimmedNonEmptyString),
+});
+export type SignedOutConnectDevice = typeof SignedOutConnectDevice.Type;
+
 // bottega: Per-device display name and icon overrides synced via host settings.
 export const ConnectDeviceCustomization = Schema.Struct({
   label: Schema.optionalKey(TrimmedNonEmptyString),
@@ -1671,6 +1678,10 @@ export const ServerSettings = Schema.Struct({
   ),
   // bottega: Remembered disconnected incoming devices kept visible on the Connect map/list.
   disconnectedConnectDevices: Schema.Array(DisconnectedConnectDevice).pipe(
+    Schema.withDecodingDefault(Effect.succeed([])),
+  ),
+  // bottega: Devices signed out of the account, refused until they present a new sign-in id.
+  signedOutConnectDevices: Schema.Array(SignedOutConnectDevice).pipe(
     Schema.withDecodingDefault(Effect.succeed([])),
   ),
   // bottega: Display name and icon customizations for incoming devices such as phones.
@@ -2118,6 +2129,7 @@ export const ServerSettingsPatch = Schema.Struct({
   environmentDisplayName: Schema.optionalKey(Schema.NullOr(TrimmedNonEmptyString)),
   blockedConnectPeers: Schema.optionalKey(Schema.Array(TrimmedNonEmptyString)),
   disconnectedConnectDevices: Schema.optionalKey(Schema.Array(DisconnectedConnectDevice)),
+  signedOutConnectDevices: Schema.optionalKey(Schema.Array(SignedOutConnectDevice)),
   connectDeviceCustomizations: Schema.optionalKey(
     Schema.Record(Schema.String, Schema.NullOr(ConnectDeviceCustomization)),
   ),
@@ -2220,7 +2232,8 @@ export function requiredScopesForServerSettingsPatch(
       key === "enablePreviewTunnel" ||
       // bottega: Changing remembered incoming Connect disconnects requires access:write.
       key === "blockedConnectPeers" ||
-      key === "disconnectedConnectDevices"
+      key === "disconnectedConnectDevices" ||
+      key === "signedOutConnectDevices"
     ) {
       changesAccess = true;
     } else if (

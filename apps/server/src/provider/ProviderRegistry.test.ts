@@ -450,6 +450,8 @@ function makeMutableServerSettingsService(
           return next;
         }),
       updateProjectMcpServer: () => Effect.die("Unexpected MCP server update"),
+      // bottega: Adoption never happens on this fixture's mutationless settings.
+      adoptSignedOutConnectSignIn: () => Effect.die("Unexpected sign-in id adoption"),
       withSettingsSnapshot: (use) => Ref.get(settingsRef).pipe(Effect.flatMap(use)),
       get streamChanges() {
         return Stream.fromPubSub(changes);

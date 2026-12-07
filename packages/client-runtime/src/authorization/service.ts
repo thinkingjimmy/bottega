@@ -423,11 +423,15 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
           ),
         );
       yield* assertSession(identity);
+      // bottega: The sign-in id goes only on this Connect exchange, never to paired servers.
+      const signInId = cloudSession.signInId ? yield* cloudSession.signInId : Option.none();
       const access = yield* exchangeRemoteDpopAccessToken({
         httpBaseUrl: bootstrap.endpoint.httpBaseUrl,
         credential: bootstrap.credential,
         dpopProof: bootstrapProof,
-        clientMetadata: presentation.metadata,
+        clientMetadata: Option.isSome(signInId)
+          ? { ...presentation.metadata, signInId: signInId.value }
+          : presentation.metadata,
       }).pipe(
         Effect.mapError((error) =>
           error._tag === "EnvironmentConnectApprovalPendingError"

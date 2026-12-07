@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Discovered account computers, device roles, remembered disconnects, account profiles, and host settings.
- * [OUTPUT]: Pure rules for Connect auto-connection, pair directions, blocked-peer matching, account identity, device labels, view defaults, and copy checks.
+ * [OUTPUT]: Pure rules for Connect auto-connection, pair directions, blocked-peer matching, account identity, device labels, generic device name rules, signed-out/disconnected peer access, view defaults, and copy checks.
  * [POS]: Shared Connect domain logic used by server, web, desktop, and mobile.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -221,6 +221,121 @@ export function isConnectPeerBlocked(
     (peer.proofKeyThumbprint != null && blockedConnectPeers.includes(peer.proofKeyThumbprint)) ||
     (peer.environmentId != null && blockedConnectPeers.includes(peer.environmentId))
   );
+}
+
+export type GenericConnectDeviceName =
+  | "iphone"
+  | "ipad"
+  | "android-phone"
+  | "android-tablet"
+  | "phone"
+  | "tablet";
+
+/** A label that names the app, not the device. Older mobile builds send these. */
+export function isGenericClientLabel(label: string | null | undefined): boolean {
+  const trimmed = label?.trim().toLowerCase();
+  if (!trimmed) return true;
+  return trimmed === "bottega mobile" || trimmed === "t3 code mobile";
+}
+
+/** Names a phone or tablet whose client reported no real device name. */
+export function genericConnectDeviceName(
+  role: "phone" | "tablet",
+  os: string | null | undefined,
+): GenericConnectDeviceName {
+  const normalized = os?.trim().toLowerCase();
+  if (normalized === "ios" || normalized === "ipados") {
+    return role === "phone" ? "iphone" : "ipad";
+  }
+  if (normalized === "android") {
+    return role === "phone" ? "android-phone" : "android-tablet";
+  }
+  return role;
+}
+
+export interface ConnectPeerRules {
+  readonly blockedConnectPeers: ReadonlyArray<string>;
+  readonly disconnectedConnectDevices: ReadonlyArray<{ readonly key: string }>;
+  readonly signedOutConnectDevices: ReadonlyArray<{
+    readonly key: string;
+    readonly signInId?: string | undefined;
+  }>;
+}
+
+export interface ConnectPeer {
+  readonly proofKeyThumbprint?: string | null | undefined;
+  readonly environmentId?: string | null | undefined;
+  readonly signInId?: string | null | undefined;
+}
+
+/** A remembered "Disconnect": stays refused until the user reconnects it on this computer. */
+export function isConnectPeerDisconnected(
+  rules: Pick<ConnectPeerRules, "blockedConnectPeers" | "disconnectedConnectDevices">,
+  peer: ConnectPeer,
+): boolean {
+  if (peer.environmentId != null && rules.blockedConnectPeers.includes(peer.environmentId)) {
+    return true;
+  }
+  return (
+    peer.proofKeyThumbprint != null &&
+    rules.blockedConnectPeers.includes(peer.proofKeyThumbprint) &&
+    rules.disconnectedConnectDevices.some((entry) => entry.key === peer.proofKeyThumbprint)
+  );
+}
+
+/**
+ * Access decision for an incoming Connect peer. A signed-out device is refused while it
+ * presents the sign-in id it was remembered with (or none) and let back in when its
+ * sign-in id changed, which means the account signed in on it again. A remembered
+ * disconnect is refused regardless of the sign-in id.
+ */
+export function resolveConnectPeerAccess(
+  rules: ConnectPeerRules,
+  peer: ConnectPeer,
+): "allowed" | "disconnected" | "signed-out" {
+  if (isConnectPeerDisconnected(rules, peer)) return "disconnected";
+  const key = peer.proofKeyThumbprint;
+  if (key == null) return "allowed";
+  const recorded = rules.signedOutConnectDevices.find((entry) => entry.key === key);
+  // A disconnected key never reaches this: the guard above already returned.
+  const legacy = recorded === undefined && rules.blockedConnectPeers.includes(key);
+  if (recorded === undefined && !legacy) return "allowed";
+  const rememberedSignInId = recorded?.signInId;
+  const presented = peer.signInId?.trim();
+  // An id-less entry still has to learn which sign-in it signed out: it adopts the
+  // first id the device presents (see adoptSignedOutSignInId) and refuses until then.
+  if (rememberedSignInId === undefined) return "signed-out";
+  if (presented && presented !== rememberedSignInId) return "allowed";
+  return "signed-out";
+}
+
+/**
+ * The signed-out list after an id-less entry adopts the sign-in id the device just
+ * presented; null when nothing changes. The computer writes the result back so the
+ * sign-in the user signed out stays refused, and only a later, different id is let in.
+ */
+export function adoptSignedOutSignInId(
+  rules: ConnectPeerRules,
+  peer: ConnectPeer,
+): ReadonlyArray<{ readonly key: string; readonly signInId?: string }> | null {
+  if (isConnectPeerDisconnected(rules, peer)) return null;
+  const key = peer.proofKeyThumbprint;
+  const presented = peer.signInId?.trim();
+  if (key == null || !presented) return null;
+  const recorded = rules.signedOutConnectDevices.find((entry) => entry.key === key);
+  const legacy = recorded === undefined && rules.blockedConnectPeers.includes(key);
+  if (recorded === undefined && !legacy) return null;
+  if (recorded?.signInId !== undefined) return null;
+  return [
+    ...rules.signedOutConnectDevices
+      .filter((entry) => entry.key !== key)
+      .map((entry) =>
+        entry.signInId === undefined
+          ? { key: entry.key }
+          : { key: entry.key, signInId: entry.signInId },
+      ),
+    { key, signInId: presented },
+  ];
 }
 
 /**

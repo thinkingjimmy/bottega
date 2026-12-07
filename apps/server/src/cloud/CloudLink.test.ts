@@ -238,7 +238,12 @@ it.effect("mints a Bottega Connect credential under the host's device approval s
 it.effect("refuses credential minting for a peer in blockedConnectPeers", () =>
   withService({}, ({ mintCredential, updateSettings, connectCredentialRequests }) =>
     Effect.gen(function* () {
-      yield* updateSettings({ blockedConnectPeers: ["blocked-jkt"] });
+      yield* updateSettings({
+        blockedConnectPeers: ["blocked-jkt"],
+        disconnectedConnectDevices: [
+          { key: "blocked-jkt", label: "Phone", deviceType: "mobile", os: "Android" },
+        ],
+      });
       const proof = yield* signRelayJwt({
         privateKey: cloudMintKeys.privateKey,
         typ: RELAY_MINT_REQUEST_TYP,
@@ -259,6 +264,39 @@ it.effect("refuses credential minting for a peer in blockedConnectPeers", () =>
       const error = yield* mintCredential({ proof }).pipe(Effect.flip);
       assert.equal(error._tag, "CloudLinkProofRejectedError");
       assert.deepEqual(connectCredentialRequests, []);
+    }),
+  ),
+);
+
+it.effect("mints for a signed-out key and for a legacy blocked key without a card", () =>
+  withService({}, ({ mintCredential, updateSettings, connectCredentialRequests }) =>
+    Effect.gen(function* () {
+      yield* updateSettings({
+        blockedConnectPeers: ["legacy-jkt"],
+        signedOutConnectDevices: [{ key: "signed-out-jkt", signInId: "signin-a" }],
+      });
+      for (const [index, thumbprint] of ["signed-out-jkt", "legacy-jkt"].entries()) {
+        const proof = yield* signRelayJwt({
+          privateKey: cloudMintKeys.privateKey,
+          typ: RELAY_MINT_REQUEST_TYP,
+          payload: {
+            iss: "https://relay.test",
+            aud: "t3-env:environment-1",
+            sub: "cloud-user-1",
+            jti: `mint-signed-out-jti-${index}`,
+            iat: 0,
+            exp: 60,
+            environmentId: "environment-1",
+            clientProofKeyThumbprint: thumbprint,
+            cnf: { jkt: thumbprint },
+            nonce: `mint-signed-out-nonce-${index}`,
+            scope: ["environment:connect"],
+          },
+        }).pipe(Effect.provide(NodePlatformCrypto.layerSignature));
+        yield* mintCredential({ proof });
+      }
+      // bottega: Only the token exchange sees the sign-in id, so minting must not refuse these keys.
+      assert.lengthOf(connectCredentialRequests, 2);
     }),
   ),
 );
