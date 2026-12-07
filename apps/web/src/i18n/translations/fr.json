@@ -3921,7 +3921,7 @@
     ["provider"],
     " n’est pas disponible dans ce fil. Démarrez un nouveau fil pour changer de fournisseur."
   ],
-  "2ca42c7e841bae55": "Send tasks to an idle computer automatically",
+  "2ca42c7e841bae55": "Envoyer automatiquement les tâches à un ordinateur libre",
   "2ca43531afe77cb7": [
     "« ",
     ["label"],
@@ -20229,7 +20229,6 @@
   "d62145682f19ece0": "Ouvrir la conversation source",
   "d625821545e3ae43": "Sessions natives",
   "d62626684b0158f0": "Associée dans les deux sens",
-  "d62d1f1ee553da41": "More settings",
   "d62deebbf56a21aa": "Dernières 24 h",
   "d630952bc31a3244": [
     "Cet agent veut utiliser les fils de tous les projets sur",

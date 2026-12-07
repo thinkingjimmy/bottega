@@ -1,20 +1,30 @@
 /**
- * [INPUT]: Finalized desktop Connect UI components (Signed-Out B3, Unified Map/List, Detail Panel, More Settings).
- * [OUTPUT]: Browser tests covering all 3 stages, inline email OTP, direction switching, popover, rename, and PRD §8.6 copy rules.
+ * [INPUT]: Finalized desktop Connect UI components (Signed-Out B3, Unified Map/List, Detail Panel, Advanced).
+ * [OUTPUT]: Browser tests covering all 3 stages, inline email OTP, direction switching, popover, rename, Advanced load balancing disclosure, and PRD §8.6 copy rules.
  * [POS]: Component-level browser regression suite for the redesigned Connect experience.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { DEFAULT_SERVER_SETTINGS, EnvironmentId } from "@t3tools/contracts";
+import {
+  DEFAULT_CLIENT_SETTINGS,
+  DEFAULT_SERVER_SETTINGS,
+  EnvironmentId,
+} from "@t3tools/contracts";
 import { findForbiddenConnectTerms } from "@t3tools/shared/bottega/connect";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { render } from "../../../test/render";
 import type { SharingHost } from "~/bottega/access/useSharingAccess";
+import {
+  __resetClientSettingsPersistenceForTests,
+  __setClientSettingsForTests,
+} from "~/hooks/useSettings";
 import "~/index.css";
+import type { EnvironmentPresentation } from "~/state/environments";
 import { ConnectAccountCard } from "./ConnectAccountCard";
 import { ConnectDeviceDetailPanel } from "./ConnectDeviceDetailPanel";
 import { ConnectDevicesHeader, ConnectDeviceStage } from "./ConnectDeviceMap";
+import { ConnectMoreSettings } from "./ConnectMoreSettings";
 import { ConnectSignedOutView } from "./ConnectSignedOutView";
 import type { ConnectDeviceItem } from "./connectDevices.logic";
 
@@ -329,5 +339,113 @@ describe("ConnectAccountCard", () => {
     expect(document.body.textContent).not.toContain("alex@example.com");
     const img = document.querySelector<HTMLImageElement>("img");
     expect(img?.getAttribute("src")).toBe(avatarDataUrl);
+  });
+});
+
+function makeLoadBalancingEnvironment(input: {
+  readonly id: string;
+  readonly label: string;
+  readonly primary?: boolean;
+}): EnvironmentPresentation {
+  const environmentId = EnvironmentId.make(input.id);
+  return {
+    environmentId,
+    label: input.label,
+    relayManaged: !input.primary,
+    displayUrl: null,
+    entry: {
+      environmentId,
+      enabled: true,
+      target: input.primary
+        ? { _tag: "PrimaryConnectionTarget" }
+        : { _tag: "RelayConnectionTarget", environmentId, label: input.label },
+    },
+    connection: {
+      phase: "connected",
+    },
+    serverConfig: {
+      environment: {
+        environmentId,
+        label: input.label,
+        platform: { os: "darwin", arch: "arm64", machine: input.primary ? "laptop" : "mac-mini" },
+        serverVersion: "0.1.5",
+        orchestrationProtocolVersion: 2,
+        capabilities: { repositoryIdentity: true, serverSelfUpdate: "desktop-managed" },
+      },
+      settings: DEFAULT_SERVER_SETTINGS,
+    },
+  } as unknown as EnvironmentPresentation;
+}
+
+describe("ConnectMoreSettings", () => {
+  it("opens Advanced and only expands load-balancing options while its switch is on", async () => {
+    using cleanup = new DisposableStack();
+    cleanup.defer(() => __resetClientSettingsPersistenceForTests());
+    __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
+
+    const host = {
+      environmentId: EnvironmentId.make("host"),
+      canWriteSettings: true,
+      configuration: {
+        environment: {
+          capabilities: { previewTunnelSetting: true },
+        },
+        settings: DEFAULT_SERVER_SETTINGS,
+      },
+      account: {
+        id: "acct_1",
+        label: "alex@example.com",
+        active: true,
+        viewerMatches: true,
+        canSignOut: true,
+        loading: false,
+        busy: false,
+        error: null,
+        signOut: vi.fn(async () => true),
+      },
+    } as unknown as SharingHost;
+
+    const environments = [
+      makeLoadBalancingEnvironment({ id: "host", label: "Jimmy's MacBook Pro", primary: true }),
+      makeLoadBalancingEnvironment({ id: "mini", label: "Mac mini" }),
+    ];
+
+    await using screen = await render(
+      <ConnectMoreSettings host={host} loadBalancingEnvironments={environments} />,
+    );
+
+    const advancedTrigger = screen.getByRole("button", { name: "Advanced" });
+    await expect.element(advancedTrigger).toBeVisible();
+    await advancedTrigger.click();
+
+    const loadBalancingSwitch = screen.getByRole("switch", {
+      name: "Send tasks to an idle computer automatically",
+    });
+    await expect.element(loadBalancingSwitch).toBeVisible();
+    await expect.element(loadBalancingSwitch).toHaveAttribute("aria-checked", "false");
+
+    // When off, there is no manual disclosure trigger and clicking the row does not expand it.
+    expect(
+      screen.getByRole("button", { name: /Send tasks to an idle computer automatically/i }).query(),
+    ).toBeNull();
+    await screen.getByText("Send tasks to an idle computer automatically").click();
+    expect(screen.getByLabelText("Jimmy's MacBook Pro load preference").query()).toBeNull();
+    expect(screen.getByLabelText("Mac mini load preference").query()).toBeNull();
+
+    // Turning the switch on automatically reveals per-machine weight controls.
+    await loadBalancingSwitch.click();
+    await expect.element(loadBalancingSwitch).toHaveAttribute("aria-checked", "true");
+    await expect
+      .element(screen.getByLabelText("Jimmy's MacBook Pro load preference"))
+      .toBeVisible();
+    await expect.element(screen.getByLabelText("Mac mini load preference")).toBeVisible();
+
+    // Turning the switch off collapses the per-machine weight controls again.
+    await loadBalancingSwitch.click();
+    await expect.element(loadBalancingSwitch).toHaveAttribute("aria-checked", "false");
+    await vi.waitFor(() => {
+      expect(screen.getByLabelText("Jimmy's MacBook Pro load preference").query()).toBeNull();
+      expect(screen.getByLabelText("Mac mini load preference").query()).toBeNull();
+    });
   });
 });

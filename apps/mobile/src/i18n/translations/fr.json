@@ -1477,7 +1477,6 @@
   "1eaee247ae41504e": ["L’adresse du tunnel de ", ["host"], " n’a pas pu être résolue"],
   "1eda8f0046341481": ["Lecture de ", ["path"]],
   "1eeb84dba92f74c0": "Diapositives",
-  "1ef166ebf7929f74": "More settings",
   "1effc18e30eeb787": [
     {
       "i": 1,
@@ -10554,6 +10553,7 @@
   "ca91bde751481f6e": "Route introuvable",
   "caa740edef55246a": "La recherche de mises à jour a expiré. Réessayez.",
   "caa7d94f4b91f896": "Impossible de mettre à jour la connexion au fournisseur.",
+  "caba0d2991f8a230": "Avancé",
   "cac83b7a85f67297": "Impossible de lancer l’association à Bottega account :",
   "caca33642c7a381d": "ordre des onglets",
   "cacc8dd12438a3e0": "Utiliser les transferts de fil",

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Host settings, account preferences, connected computers, and search target expansion state.
- * [OUTPUT]: Collapsed "More settings" heading disclosure at the bottom of Stage 3 using the shared Settings layout primitives.
+ * [OUTPUT]: Collapsed "Advanced" heading disclosure at the bottom of Stage 3 using the shared Settings layout primitives.
  * [POS]: Bottom of the desktop and web Connect page; opens automatically when reached from Settings Search.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -13,13 +13,13 @@ import { useSharingAccount } from "~/bottega/access/AccessAccount";
 import type { SharingHost } from "~/bottega/access/useSharingAccess";
 import { openUseInAnotherApp } from "~/components/mcp/UseInAnotherAppDialog";
 import { AdvancedSettings } from "~/components/settings/AdvancedSettings";
-import { LoadBalancingSettings } from "~/components/settings/LoadBalancingSettings";
 import { SettingsGroup } from "~/components/settings/SettingsGroup";
 import { SettingsRow } from "~/components/settings/settingsLayout";
 import { Button } from "~/components/ui/button";
 import { Switch } from "~/components/ui/switch";
 import { useUpdateEnvironmentSettings } from "~/hooks/useSettings";
 import type { EnvironmentPresentation } from "~/state/environments";
+import { ConnectLoadBalancingSettings } from "./ConnectLoadBalancingSettings";
 
 const MORE_SETTINGS_TARGET_IDS = [
   "publish-agent-activity",
@@ -56,11 +56,7 @@ export function ConnectMoreSettings({
   const showLoadBalancing = loadBalancingEnvironments.length >= 2;
 
   return (
-    <AdvancedSettings
-      variant="heading"
-      title={<T>More settings</T>}
-      targetIds={MORE_SETTINGS_TARGET_IDS}
-    >
+    <AdvancedSettings variant="heading" targetIds={MORE_SETTINGS_TARGET_IDS}>
       <SettingsGroup>
         <SettingsRow
           id="publish-agent-activity"
@@ -141,11 +137,11 @@ export function ConnectMoreSettings({
             </Button>
           }
         />
-      </SettingsGroup>
 
-      {showLoadBalancing ? (
-        <LoadBalancingSettings environments={loadBalancingEnvironments} />
-      ) : null}
+        {showLoadBalancing ? (
+          <ConnectLoadBalancingSettings environments={loadBalancingEnvironments} />
+        ) : null}
+      </SettingsGroup>
     </AdvancedSettings>
   );
 }

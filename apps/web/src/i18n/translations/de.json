@@ -3895,7 +3895,7 @@
     ["provider"],
     " ist in diesem Thread nicht verfügbar. Starte einen neuen Thread, um den Anbieter zu wechseln."
   ],
-  "2ca42c7e841bae55": "Send tasks to an idle computer automatically",
+  "2ca42c7e841bae55": "Aufgaben automatisch an einen freien Computer senden",
   "2ca43531afe77cb7": [
     "„",
     ["label"],
@@ -20191,7 +20191,6 @@
   "d62145682f19ece0": "Quellunterhaltung öffnen",
   "d625821545e3ae43": "Native Sitzungen",
   "d62626684b0158f0": "In beide Richtungen verknüpft",
-  "d62d1f1ee553da41": "More settings",
   "d62deebbf56a21aa": "Letzte 24 Std.",
   "d630952bc31a3244": [
     "Dieser Agent möchte die Threads in allen Projekten auf",

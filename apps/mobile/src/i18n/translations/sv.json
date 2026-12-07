@@ -1455,7 +1455,6 @@
   "1eaee247ae41504e": ["Tunneladressen för ", ["host"], " kunde inte slås upp"],
   "1eda8f0046341481": ["Läste ", ["path"]],
   "1eeb84dba92f74c0": "Bildspel",
-  "1ef166ebf7929f74": "More settings",
   "1effc18e30eeb787": [
     {
       "i": 1,
@@ -10436,6 +10435,7 @@
   "ca91bde751481f6e": "Sidan hittades inte",
   "caa740edef55246a": "Tidsgränsen överskreds vid sökning efter uppdateringar. Försök igen.",
   "caa7d94f4b91f896": "Kunde inte uppdatera leverantörsinloggningen.",
+  "caba0d2991f8a230": "Avancerat",
   "cac83b7a85f67297": "Kunde inte starta länkning av Bottega account:",
   "caca33642c7a381d": "flikordning",
   "cacc8dd12438a3e0": "Använd trådöverföringar",

@@ -1596,7 +1596,7 @@ export const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "connect-device-approval",
-    // bottega: Plain-language Connect setting under More settings.
+    // bottega: Plain-language Connect setting under Advanced.
     title: msg("Ask me before a new device connects"),
     to: "/settings/access",
     searchTerms: [msg("devices approve deny trust security account")],
@@ -1605,7 +1605,7 @@ export const SETTINGS_SEARCH_ITEMS = [
   {
     id: "hold-webhooks-while-offline",
     localEnvironmentOnly: true,
-    // bottega: Plain-language Connect setting under More settings.
+    // bottega: Plain-language Connect setting under Advanced.
     title: msg("Hold incoming messages while this computer is off"),
     to: "/settings/access",
     searchTerms: [msg("automations offline queue mailbox messages")],
@@ -1615,7 +1615,7 @@ export const SETTINGS_SEARCH_ITEMS = [
   {
     id: "publish-agent-activity",
     localEnvironmentOnly: true,
-    // bottega: Plain-language Connect setting under More settings.
+    // bottega: Plain-language Connect setting under Advanced.
     title: msg("Notify my phone when an agent finishes"),
     to: "/settings/access",
     searchTerms: [msg("mobile push notifications live activities phone")],
@@ -1623,7 +1623,7 @@ export const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "preview-tunnel",
-    // bottega: Plain-language Connect setting under More settings.
+    // bottega: Plain-language Connect setting under Advanced.
     title: msg("Open web pages from this computer on my phone"),
     to: "/settings/access",
     searchTerms: [msg("localhost preview browser tabs phone pages")],
@@ -1645,7 +1645,7 @@ export const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "access-mcp",
-    // bottega: Plain-language Connect setting under More settings.
+    // bottega: Plain-language Connect setting under Advanced.
     title: msg("Let other AI apps use Bottega"),
     to: "/settings/access",
     searchTerms: [msg("mcp app claude cursor chatgpt")],
@@ -1666,7 +1666,7 @@ export const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "load-balancing",
-    // bottega: Plain-language Connect setting under More settings.
+    // bottega: Plain-language Connect setting under Advanced.
     title: msg("Send tasks to an idle computer automatically"),
     to: "/settings/access",
     searchTerms: [

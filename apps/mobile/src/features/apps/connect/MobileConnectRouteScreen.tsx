@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Clerk auth/user state, mobile environments, relay discovery, preferences, and server atoms.
- * [OUTPUT]: Finalized Mobile Connect screen (Account card, Option A SVG bezier tree, Bottom Sheet, More settings).
+ * [OUTPUT]: Finalized Mobile Connect screen (Account card, Option A SVG bezier tree, Bottom Sheet, Advanced).
  * [POS]: Replaces legacy SettingsEnvironmentsRouteScreen when BOTTEGA_HIDDEN_FEATURES hides environments-page.
  * [PROTOCOL]: Update this header when making changes.
  */

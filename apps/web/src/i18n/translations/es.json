@@ -3898,7 +3898,7 @@
     ["provider"],
     " no está disponible en este hilo. Inicia un hilo nuevo para cambiar de proveedor."
   ],
-  "2ca42c7e841bae55": "Send tasks to an idle computer automatically",
+  "2ca42c7e841bae55": "Enviar tareas automáticamente a un ordenador libre",
   "2ca43531afe77cb7": ["«", ["label"], "» ya tiene paletas clara y oscura. Elige otro nombre."],
   "2ca6c534a17a3735": "No se pudo guardar el diccionario. Inténtalo de nuevo.",
   "2cab47bc07d1607d": "Los webhooks ya no se retienen",
@@ -20141,7 +20141,6 @@
   "d62145682f19ece0": "Abrir la conversación original",
   "d625821545e3ae43": "Sesiones nativas",
   "d62626684b0158f0": "Vinculada en ambos sentidos",
-  "d62d1f1ee553da41": "More settings",
   "d62deebbf56a21aa": "Últimas 24 h",
   "d630952bc31a3244": [
     "Este agente quiere usar los hilos de todos los proyectos de",

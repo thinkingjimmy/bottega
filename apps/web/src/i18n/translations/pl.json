@@ -4089,7 +4089,7 @@
     ["provider"],
     " jest niedostępne w tym wątku. Aby zmienić dostawcę, rozpocznij nowy wątek."
   ],
-  "2ca42c7e841bae55": "Send tasks to an idle computer automatically",
+  "2ca42c7e841bae55": "Automatycznie wysyłaj zadania na wolny komputer",
   "2ca43531afe77cb7": ["„", ["label"], "” ma już jasną i ciemną paletę. Wybierz inną nazwę."],
   "2ca6c534a17a3735": "Could not save the dictionary. Try again.",
   "2cab47bc07d1607d": "Webhooki już niewstrzymywane",
@@ -21500,7 +21500,6 @@
   "d62145682f19ece0": "Otwórz rozmowę źródłową",
   "d625821545e3ae43": "Sesje natywne",
   "d62626684b0158f0": "Powiązane w obie strony",
-  "d62d1f1ee553da41": "More settings",
   "d62deebbf56a21aa": "Ostatnie 24 godziny",
   "d630952bc31a3244": [
     "Ten agent chce używać wątków w każdym projekcie na",

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: SharingHost, SharingAccount, EnvironmentCatalog, relay discovery, update checks, and client settings.
- * [OUTPUT]: Finalized 3-stage desktop & web Connect page (Signed-Out B3, Stage 2 QR Guidance, Stage 3 Unified Map/List + Detail + More Settings).
+ * [OUTPUT]: Finalized 3-stage desktop & web Connect page (Signed-Out B3, Stage 2 QR Guidance, Stage 3 Unified Map/List + Detail + Advanced).
  * [POS]: Single unified Connect settings screen replacing both Environments and Sharing & access.
  * [PROTOCOL]: Update this header when making changes.
  */
