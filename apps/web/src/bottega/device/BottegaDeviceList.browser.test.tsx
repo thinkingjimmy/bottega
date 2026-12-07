@@ -191,6 +191,13 @@ describe("BottegaDeviceList", () => {
     await expect.element(screen.getByText("Local · 2.3 GB")).toBeVisible();
     await expect.element(screen.getByText("Local · 6.4 GB")).toBeVisible();
 
+    // Stopped device Start action uses the borderless ghost treatment.
+    const startAndroidButton = screen.getByRole("button", {
+      name: "Start Medium_Phone_API_37.0",
+    });
+    await expect.element(startAndroidButton).toBeVisible();
+    expect(getComputedStyle(startAndroidButton.element()).borderTopColor).toBe("rgba(0, 0, 0, 0)");
+
     // Cloud simulator has no trailing menu button; local simulators do.
     await expect
       .element(screen.getByRole("button", { name: "More actions for iPhone 17 Pro" }))

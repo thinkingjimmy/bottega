@@ -228,7 +228,7 @@ export function BottegaDeviceAddPopover(props: {
                       <Button
                         type="button"
                         size="micro"
-                        variant={item.action === "open" ? "default" : "outline"}
+                        variant={item.action === "open" ? "default" : "ghost"}
                         disabled={props.pendingDeviceKey !== null}
                         onClick={() => props.onAddDevice(item.device)}
                         className="min-w-12 shrink-0"

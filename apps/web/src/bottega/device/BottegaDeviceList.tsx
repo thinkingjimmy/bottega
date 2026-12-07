@@ -597,7 +597,7 @@ export function BottegaDeviceList(props: BottegaDeviceListProps) {
                           {/* Laser-aligned action column: fixed-width primary CTA + 28px trailing slot */}
                           <div className="flex shrink-0 items-center gap-1.5">
                             <Button
-                              variant={device.booted ? "default" : "outline"}
+                              variant={device.booted ? "default" : "ghost"}
                               size="compact"
                               className="min-w-18 justify-center"
                               disabled={
