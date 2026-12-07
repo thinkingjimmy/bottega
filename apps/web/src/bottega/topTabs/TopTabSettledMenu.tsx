@@ -79,7 +79,6 @@ function TopTabSettledRow({
       >
         {project ? (
           <span
-            data-top-tab-settled-icon=""
             className={cn(
               "flex shrink-0 items-center transition-opacity",
               isActive ? "opacity-100" : "opacity-75 group-hover/parked:opacity-100",

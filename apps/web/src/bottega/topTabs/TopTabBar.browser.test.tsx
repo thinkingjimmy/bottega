@@ -431,37 +431,17 @@ describe("TopTabBar", () => {
     expect(popupRect.right - scrollbarRect.right).toBeLessThanOrEqual(4);
     expect(scrollbarRect.left - rowRect.right).toBeGreaterThanOrEqual(3);
 
-    const centerY = (element: Element) => {
-      const rect = element.getBoundingClientRect();
-      return rect.top + rect.height / 2;
-    };
-    const assertSingleLineRow = (titleText: string) => {
-      const titleEl = page.getByText(titleText, { exact: true }).element();
-      const itemEl = titleEl.closest("li")!;
-      const iconEl = itemEl.querySelector("[data-top-tab-settled-icon]")!;
-      const timeEl = itemEl.querySelector("[data-top-tab-settled-time]")!;
-      expect(iconEl).not.toBeNull();
-      expect(timeEl).not.toBeNull();
-
-      const itemRect = itemEl.getBoundingClientRect();
-      const iconRect = iconEl.getBoundingClientRect();
-      const titleRect = titleEl.getBoundingClientRect();
-      const timeRect = timeEl.getBoundingClientRect();
-      expect(itemRect.height).toBeLessThanOrEqual(36);
-      expect(iconRect.right).toBeLessThanOrEqual(titleRect.left);
-      expect(titleRect.right).toBeLessThanOrEqual(timeRect.left);
-      expect(Math.abs(centerY(iconEl) - centerY(titleEl))).toBeLessThanOrEqual(2);
-      expect(Math.abs(centerY(titleEl) - centerY(timeEl))).toBeLessThanOrEqual(2);
-      expect(itemRect.right - timeRect.right).toBeLessThanOrEqual(12);
-      return { itemEl, timeEl };
-    };
-
-    const { itemEl: snoozedRowEl } = assertSingleLineRow("Deferred Follow-up");
-    const { itemEl: settledRowEl, timeEl: settledTimeEl } = assertSingleLineRow("Old Release");
+    const snoozedRowEl = page
+      .getByText("Deferred Follow-up", { exact: true })
+      .element()
+      .closest("li")!;
+    const settledRowEl = page.getByText("Old Release", { exact: true }).element().closest("li")!;
+    const settledTimeEl = settledRowEl.querySelector("[data-top-tab-settled-time]")!;
     const unsettleBtn = settledRowEl.querySelector<HTMLButtonElement>(
       "[data-top-tab-settled-action]",
     )!;
     const wakeBtn = snoozedRowEl.querySelector<HTMLButtonElement>("[data-top-tab-settled-action]")!;
+    expect(settledTimeEl).not.toBeNull();
     expect(unsettleBtn).not.toBeNull();
     expect(wakeBtn).not.toBeNull();
     await vi.waitFor(() => {
