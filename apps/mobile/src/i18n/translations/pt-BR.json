@@ -4373,6 +4373,7 @@
   "56bee13ecd65205d": "Armazenado com segurança, nunca mostrado ao agente",
   "56dd442cf27bf0b9": "arquivar",
   "56ecc44609d48e5f": "Reconecte e verifique a lista de threads antes de tentar novamente.",
+  "56ef974c72b05473": "Tirar foto",
   "57068f635a61dfa4": [
     [
       "count",
@@ -9519,6 +9520,7 @@
       }
     ]
   ],
+  "b3e9819921187846": "Não foi possível abrir a câmera.",
   "b3fa1369256921f6": "Terminal indisponível",
   "b401dc3c2f7e61bb": "Não foi possível baixar este ZIP",
   "b41988d3bac56d0c": "Nenhuma fala detectada.",

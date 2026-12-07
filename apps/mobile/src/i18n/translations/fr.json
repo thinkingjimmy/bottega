@@ -4393,6 +4393,7 @@
   "56bee13ecd65205d": "Stocké de façon sécurisée, jamais montré à l’agent",
   "56dd442cf27bf0b9": "archiver",
   "56ecc44609d48e5f": "Reconnectez-vous et vérifiez la liste des fils avant de réessayer.",
+  "56ef974c72b05473": "Prendre une photo",
   "57068f635a61dfa4": [
     [
       "count",
@@ -9551,6 +9552,7 @@
       }
     ]
   ],
+  "b3e9819921187846": "Impossible d’ouvrir l’appareil photo.",
   "b3fa1369256921f6": "Terminal indisponible",
   "b401dc3c2f7e61bb": "Impossible de télécharger ce ZIP",
   "b41988d3bac56d0c": "Aucune parole détectée.",

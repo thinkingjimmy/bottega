@@ -4325,6 +4325,7 @@
   "56bee13ecd65205d": "Stored securely, never shown to the agent",
   "56dd442cf27bf0b9": "archive",
   "56ecc44609d48e5f": "Reconnect and check the thread list before trying again.",
+  "56ef974c72b05473": "Take Photo",
   "57068f635a61dfa4": [
     [
       "count",
@@ -9405,6 +9406,7 @@
       }
     ]
   ],
+  "b3e9819921187846": "Could not open the camera.",
   "b3fa1369256921f6": "Terminal unavailable",
   "b401dc3c2f7e61bb": "Couldn't download this ZIP",
   "b41988d3bac56d0c": "No speech was detected.",

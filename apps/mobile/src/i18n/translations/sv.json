@@ -4343,6 +4343,7 @@
   "56bee13ecd65205d": "Lagras säkert, visas aldrig för agenten",
   "56dd442cf27bf0b9": "arkivera",
   "56ecc44609d48e5f": "Återanslut och kontrollera trådlistan innan du försöker igen.",
+  "56ef974c72b05473": "Ta foto",
   "57068f635a61dfa4": [
     [
       "count",
@@ -9446,6 +9447,7 @@
       }
     ]
   ],
+  "b3e9819921187846": "Det gick inte att öppna kameran.",
   "b3fa1369256921f6": "Terminalen är inte tillgänglig",
   "b401dc3c2f7e61bb": "Kunde inte ladda ned ZIP-filen",
   "b41988d3bac56d0c": "Inget tal upptäcktes.",

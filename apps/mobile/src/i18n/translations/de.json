@@ -4396,6 +4396,7 @@
   "56bee13ecd65205d": "Sicher gespeichert, dem Agenten nie angezeigt",
   "56dd442cf27bf0b9": "archivieren",
   "56ecc44609d48e5f": "Verbinde dich erneut und prüfe die Thread-Liste, bevor du es noch einmal versuchst.",
+  "56ef974c72b05473": "Foto aufnehmen",
   "57068f635a61dfa4": [
     [
       "count",
@@ -9537,6 +9538,7 @@
       }
     ]
   ],
+  "b3e9819921187846": "Die Kamera konnte nicht geöffnet werden.",
   "b3fa1369256921f6": "Terminal nicht verfügbar",
   "b401dc3c2f7e61bb": "Diese ZIP-Datei konnte nicht heruntergeladen werden",
   "b41988d3bac56d0c": "Es wurde keine Sprache erkannt.",

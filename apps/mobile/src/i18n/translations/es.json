@@ -4366,6 +4366,7 @@
   "56bee13ecd65205d": "Guardado de forma segura, nunca se muestra al agente",
   "56dd442cf27bf0b9": "archivar",
   "56ecc44609d48e5f": "Vuelve a conectarte y revisa la lista de hilos antes de intentarlo de nuevo.",
+  "56ef974c72b05473": "Hacer foto",
   "57068f635a61dfa4": [
     [
       "count",
@@ -9529,6 +9530,7 @@
       }
     ]
   ],
+  "b3e9819921187846": "No se pudo abrir la cámara.",
   "b3fa1369256921f6": "Terminal no disponible",
   "b401dc3c2f7e61bb": "No se pudo descargar este ZIP",
   "b41988d3bac56d0c": "No se detectó voz.",
