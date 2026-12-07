@@ -355,6 +355,12 @@ describe("TopTabBar", () => {
         runtime: { status: "running" } as EnvironmentThreadShell["runtime"],
         updatedAt: "2026-12-05T11:00:00.000Z",
       }),
+      ...Array.from({ length: 14 }, (_, index) =>
+        makeThread(`set-extra-${index + 2}`, projA, `Archived Thread ${index + 2}`, {
+          settledOverride: "settled",
+          updatedAt: `2026-12-03T${String(index).padStart(2, "0")}:00:00.000Z`,
+        }),
+      ),
     );
     await page.viewport(1280, 800);
     await using screen = await render(
@@ -397,6 +403,18 @@ describe("TopTabBar", () => {
 
     await userEvent.click(page.elementLocator(settledBtn));
     await expect.element(page.getByText("Old Release")).toBeVisible();
+
+    const popup = document.querySelector('[data-slot="popover-popup"]')!;
+    const scrollbar = popup.querySelector(
+      '[data-slot="scroll-area-scrollbar"][data-orientation="vertical"]',
+    );
+    expect(scrollbar).not.toBeNull();
+    const row = popup.querySelector("[data-top-tab-settled-list] li")!;
+    const popupRect = popup.getBoundingClientRect();
+    const scrollbarRect = scrollbar!.getBoundingClientRect();
+    const rowRect = row.getBoundingClientRect();
+    expect(popupRect.right - scrollbarRect.right).toBeLessThanOrEqual(4);
+    expect(scrollbarRect.left - rowRect.right).toBeGreaterThanOrEqual(3);
   });
 
   it("groups threads into collapsible project capsules with +k overflow in project folders mode", async () => {
