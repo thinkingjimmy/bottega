@@ -22,7 +22,7 @@ Two goals decide between options. Easy to use, also for people who do not write 
 - An inherited file keeps its path and name. Keep each change to it small: the logic goes in a new file and the inherited file gets one call. Put `// bottega: <reason>` above each change.
 - A name that only code reads keeps upstream's form (`@t3tools/*`, `T3CODE_*`, `t3.json`, the `t3code/*` lint rules). A name that a user sees says Bottega.
 - To hide an upstream feature, use `BOTTEGA_HIDDEN_FEATURES` at the entry point. Do not delete the implementation.
-- New code goes in Bottega's directories: `apps/server/src/{bottega,projectDb,apps,openArtifact}`, `apps/server/src/persistence/bottega` (own migration numbers; never a file in upstream's `Migrations/`), `apps/web/src/bottega`, `apps/mobile/src/features/apps`, `packages/contracts/src/bottega.ts`, `packages/app-sdk`, `apps/base`, `apps/website`, `docs/bottega`. [interfaces.md](docs/bottega/interfaces.md) is the contract for a new module.
+- New code goes in Bottega's directories: `apps/server/src/{bottega,projectDb,apps,openArtifact}`, `apps/server/src/persistence/bottega` (own migration numbers; never a file in upstream's `Migrations/`), `apps/web/src/bottega`, `apps/mobile/src/features/apps`, `packages/contracts/src/bottega.ts`, `packages/app-sdk`, `apps/base`, `apps/website`, `docs/bottega`. The relay's deployment and operations scripts go in `infra/relay/scripts`, beside the inherited ones. [interfaces.md](docs/bottega/interfaces.md) is the contract for a new module.
 - A new file starts with the `[INPUT]/[OUTPUT]/[POS]/[PROTOCOL]` header; its last line is `[PROTOCOL]: Update this header when making changes.` Inherited files do not get one. Do not add a `README.md` that lists the members of a directory.
 - A user-facing change is done when you have walked its surfaces: each entry point (chat, settings, command palette, keybindings), each client (web, desktop, mobile), each provider, the way back out of each state, the connection modes (local, relay, tunnel), and the translations (`vp run i18n:generate`, `vp run i18n:check`). Give it one pass in a real client with the `test-t3-app` or `test-t3-mobile` skill.
 - A capability that a user triggers is a service method that MCP tools and scheduled tasks can reach. Wire changes go in `packages/contracts`.
@@ -46,7 +46,7 @@ Two goals decide between options. Easy to use, also for people who do not write 
 
 - A conventional commit title in plain language: `fix(web): new threads no longer spike CPU`. The body gives the problem, then the fix. A title, a body and a commit message name no agent, model, or tool.
 - A UI change needs before/after images, and motion needs a short video. Upload them to GitHub; never commit them. One request is one pull request, and it is not a draft unless asked.
-- Before you open a pull request that changes behavior, or push to one, run the `bottega-pr-review` skill. A change of only documents or translations does not need it.
+- Before you open a pull request that changes behavior, run the `bottega-pr-review` skill. On an open pull request, run it again only before a push that adds new work, not before one that answers a review or repairs a check. A change of only documents or translations does not need it.
 - Check a review bot's finding against the source. Fix a real one, and dismiss a false one with a written reason.
 
 ## Documents

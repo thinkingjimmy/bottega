@@ -1,24 +1,25 @@
 ---
 name: bottega-pr-review
-description: Have a second model review a Bottega change before it becomes a pull request, in a short loop of review, answer and review again. Use before you open a pull request, or push to an open one, when the change alters behavior. Use also when asked to review a branch before a pull request, to run a review loop or a sol loop, or 提 PR 前审查.
+description: Have a second model review a Bottega change before it becomes a pull request, in a short loop of review, answer and review again. Use before you open a pull request when the change alters behavior, and before you push new work to an open one. Use also when asked to review a branch before a pull request, to run a review loop or a sol loop, or 提 PR 前审查.
 ---
 
 # Review before a pull request
 
-A second model reads the change before the pull request exists. It finds what the model that wrote the change does not see: bugs, callers that break, and breaks of Bottega's rules. The review bot on GitHub still reads the pull request; this step finds the same problems before the push.
+A second model reads the change before the pull request exists. It finds what the model that wrote the change does not see: bugs, callers that break, and breaks of Bottega's rules. The review bot on GitHub reads the pull request when it opens, and does not read a later push; this step finds the same problems before the push.
 
 Make the smallest change that answers a real finding. Push back on a wrong one, with evidence. Do not let the review make the change larger.
 
 ## When to run
 
 - Run it when the change alters behavior: code, a migration, a script, a workflow.
+- Run it one time for a pull request, before the pull request opens. On an open pull request, run it again only before a push that adds new work. A push that only answers a review finding, repairs a failed check or merges `main` does not need it.
 - Skip it when the change is only documents, translations, images or a version number. Skip it for the pull request of an upstream sync; the sync skills have their own closing checks.
 - Run it after `vp run check:changed` passes and before the push. Do not push while the loop runs.
 
 ## Limits
 
-- 3 rounds at most. Round 1 reads the whole change. A later round reads only the code that changed since the round before and the findings that stay open.
-- 5 rounds only while a finding about authentication, permissions, privacy, data loss or concurrency stays open with evidence, or when the developer asks.
+- 2 rounds at most. Round 1 reads the whole change. A later round reads only the code that changed since the round before and the findings that stay open.
+- A third round only while a finding about authentication, permissions, privacy, data loss or concurrency stays open with evidence, or when the developer asks.
 - Stop when a round has only `nit` findings. A nit that you decline, and a fix to a comment, a document or formatting, need no new round.
 - One reviewer. The reviewer starts no agents.
 - A timeout, an error or no reply is not an approval. The last round is not an approval.
@@ -88,7 +89,8 @@ Start one only when a round remains and one of these is true: a `blocker` or `sh
 ## 5. Finish
 
 - **Agreed:** the verdict on the present diff is APPROVE, no `blocker` or `should` is open, and you have no concern of your own.
-- **Not agreed:** a finding stays disputed after two replies, or the rounds end. Give both sides in two or three lines each. The developer decides.
+- **Fixed after the last round:** the rounds ended, you agree with each finding that was open, and you fixed it. No reviewer read these fixes; name them in the report.
+- **Not agreed:** the rounds ended and a finding stays disputed. Give both sides in two or three lines each. The developer decides.
 
 Push only if the developer asked for the push or the pull request. The title, the body and the commits of the pull request do not name this review, the reviewer, or its model.
 
