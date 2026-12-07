@@ -302,7 +302,8 @@ function SidebarProviderStack(props: {
   );
 }
 
-function SidebarThreadTooltip({
+// bottega: Export the sidebar hover card with configurable placement so TopTabBar shares the exact same preview.
+export function SidebarThreadTooltip({
   thread,
   project,
   projectIconFallbacks,
@@ -319,6 +320,8 @@ function SidebarThreadTooltip({
   terminalProcessCount,
   // bottega: Running simulators attached to this thread for quick-stop inside the hover card.
   runningDevices = [],
+  side = "right",
+  sideOffset = 4,
 }: {
   thread: SidebarThreadSummary;
   project: ProjectFaviconProject | null;
@@ -338,6 +341,8 @@ function SidebarThreadTooltip({
   terminalStatus: TerminalStatusIndicator | null;
   terminalProcessCount: number;
   runningDevices?: ReadonlyArray<SidebarRunningDevice>;
+  side?: "right" | "bottom";
+  sideOffset?: number;
 }) {
   const driverKind = providerEntry?.driverKind ?? null;
   const worktreePath = thread.worktreePath?.trim();
@@ -350,9 +355,9 @@ function SidebarThreadTooltip({
   return (
     // bottega: Sidebar thread previews use a flat surface and accept pointer clicks when simulator stop controls are shown.
     <ThreadHoverCardPopup
-      side="right"
+      side={side}
       align="start"
-      sideOffset={4}
+      sideOffset={sideOffset}
       variant="glass-flat"
       className={runningDevices.length > 0 ? "pointer-events-auto" : undefined}
     >

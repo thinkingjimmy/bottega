@@ -11,12 +11,18 @@ import type {
   EnvironmentProject,
   EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
-import type { ContextMenuSource, ScopedThreadRef } from "@t3tools/contracts";
+import type {
+  ContextMenuSource,
+  EnvironmentId,
+  EnvironmentMachineKind,
+  ScopedThreadRef,
+} from "@t3tools/contracts";
 import { T, useGT, Var } from "gt-react";
 import { CheckIcon, PlusIcon } from "lucide-react";
 import { memo, type MouseEvent as ReactMouseEvent } from "react";
 
 import { ProjectFavicon } from "~/components/ProjectFavicon";
+import type { SidebarProviderEntry } from "~/components/sidebar/SidebarThreadRow";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "~/components/ui/menu";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { contextMenuPositionOf, contextMenuSourceOf } from "~/contextMenuSource";
@@ -30,7 +36,14 @@ export interface TopTabProjectGroupProps {
   readonly entry: TopTabProjectGroupView<SidebarProjectSnapshot, EnvironmentThreadShell>;
   readonly routeRowThreadKey: string | null;
   readonly projectByKey: ReadonlyMap<string, EnvironmentProject>;
+  readonly projectIconFallbacksByKey: ReadonlyMap<string, ReadonlyArray<EnvironmentProject>>;
   readonly projectDisplayNameByKey: ReadonlyMap<string, string>;
+  readonly environmentLabelById: ReadonlyMap<EnvironmentId, string>;
+  readonly environmentMachineById: ReadonlyMap<EnvironmentId, EnvironmentMachineKind>;
+  readonly providerEntriesByEnvironment: ReadonlyMap<
+    string,
+    ReadonlyMap<string, SidebarProviderEntry>
+  >;
   readonly serverConfigEnvironments: ReadonlySet<string>;
   readonly onToggleCollapse: (group: SidebarProjectSnapshot) => void;
   readonly onNewThreadInProject: (group: SidebarProjectSnapshot) => void;
@@ -49,7 +62,11 @@ export const TopTabProjectGroup = memo(function TopTabProjectGroup({
   entry,
   routeRowThreadKey,
   projectByKey,
+  projectIconFallbacksByKey,
   projectDisplayNameByKey,
+  environmentLabelById,
+  environmentMachineById,
+  providerEntriesByEnvironment,
   serverConfigEnvironments,
   onToggleCollapse,
   onNewThreadInProject,
@@ -136,14 +153,19 @@ export const TopTabProjectGroup = memo(function TopTabProjectGroup({
       {visibleThreads.map((thread) => {
         const ref = scopeThreadRef(thread.environmentId, thread.id);
         const key = scopedThreadKey(ref);
+        const projectKey = `${thread.environmentId}:${thread.projectId}`;
+        const projectIconFallbacks = projectIconFallbacksByKey.get(projectKey);
+        const providerEntries = providerEntriesByEnvironment.get(thread.environmentId);
         return (
           <TopTabThreadItem
             key={key}
             thread={thread}
-            project={projectByKey.get(`${thread.environmentId}:${thread.projectId}`) ?? null}
-            projectDisplayName={
-              projectDisplayNameByKey.get(`${thread.environmentId}:${thread.projectId}`) ?? null
-            }
+            project={projectByKey.get(projectKey) ?? null}
+            {...(projectIconFallbacks ? { projectIconFallbacks } : {})}
+            projectDisplayName={projectDisplayNameByKey.get(projectKey) ?? null}
+            environmentLabel={environmentLabelById.get(thread.environmentId) ?? null}
+            environmentMachine={environmentMachineById.get(thread.environmentId) ?? "server"}
+            {...(providerEntries ? { providerEntryByInstanceId: providerEntries } : {})}
             variant="grouped"
             isActive={routeRowThreadKey === key}
             settlementSupported={serverConfigEnvironments.has(thread.environmentId)}

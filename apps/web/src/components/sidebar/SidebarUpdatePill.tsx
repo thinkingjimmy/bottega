@@ -216,11 +216,19 @@ async function restartLocalUpdate(version: string): Promise<boolean> {
   return false;
 }
 
-export function SidebarUpdatePill() {
-  return <SidebarUpdateControl />;
+// bottega: Allow TopTabBar to place the update button at the far right with top-bar sizing and downward popups.
+export function SidebarUpdatePill({
+  placement = "sidebar",
+}: {
+  readonly placement?: "sidebar" | "top-bar";
+} = {}) {
+  return <SidebarUpdateControl placement={placement} />;
 }
 
-function SidebarUpdateControl() {
+function SidebarUpdateControl({ placement }: { readonly placement: "sidebar" | "top-bar" }) {
+  const isTopBar = placement === "top-bar";
+  const popupSide = isTopBar ? "bottom" : "top";
+  const popupAlign = isTopBar ? "end" : "center";
   const updateState = useDesktopUpdateState();
   const gt = useGT();
   const messages = useMessages();
@@ -401,12 +409,16 @@ function SidebarUpdateControl() {
           ? { status: "downloading", percent: state.downloadPercent }
           : { status: "waiting" };
     return (
-      <SidebarMenuItem className="@container/sidebar-update ml-auto flex min-w-8 flex-1">
+      <SidebarMenuItem
+        className={isTopBar ? "shrink-0" : "@container/sidebar-update ml-auto flex min-w-8 flex-1"}
+      >
         <SidebarUpdateCapsule
           run={run}
           current={everything.machines}
           local={local}
           icon={statusIcon}
+          compact={isTopBar}
+          popupSide={popupSide}
           {...(run.localVersion === null && action === "install" && localUpdateVersion !== null
             ? {
                 onRestart: async () => {
@@ -426,18 +438,25 @@ function SidebarUpdateControl() {
       aria-label={tooltip}
       aria-disabled={isInteractionDisabled || undefined}
       className={cn(
-        // bottega: Match sibling sidebar footer icon buttons with --control-radius.
-        "inline-flex size-8 items-center justify-center rounded-(--control-radius) outline-hidden ring-ring transition-colors focus-visible:ring-2 focus-visible:ring-inset",
+        // bottega: Match sibling sidebar footer icon buttons with --control-radius (or compact size-7 in TopTabBar).
+        "inline-flex items-center justify-center outline-hidden ring-ring transition-colors focus-visible:ring-2 focus-visible:ring-inset",
+        isTopBar ? "size-7 rounded-md" : "size-8 rounded-(--control-radius)",
         isInteractionDisabled ? "cursor-not-allowed" : "cursor-pointer",
         showUpdateIconState
           ? cn(
               "bg-sidebar-control-surface text-sidebar-foreground",
               !isInteractionDisabled && "hover:bg-sidebar-row-hover",
             )
-          : cn(
-              "text-(--sidebar-icon-color)",
-              !isInteractionDisabled && "hover:bg-sidebar-row-hover hover:text-sidebar-foreground",
-            ),
+          : isTopBar
+            ? cn(
+                "text-muted-foreground",
+                !isInteractionDisabled && "hover:bg-foreground/[0.06] hover:text-foreground",
+              )
+            : cn(
+                "text-(--sidebar-icon-color)",
+                !isInteractionDisabled &&
+                  "hover:bg-sidebar-row-hover hover:text-sidebar-foreground",
+              ),
         isInteractionDisabled && !showUpdateIconState && "opacity-60",
       )}
       onClick={handleAction}
@@ -469,7 +488,7 @@ function SidebarUpdateControl() {
   );
 
   return (
-    <SidebarMenuItem className="ml-auto shrink-0">
+    <SidebarMenuItem className={isTopBar ? "shrink-0" : "ml-auto shrink-0"}>
       <Popover
         handle={releaseNotesPopoverHandle}
         open={releaseNotesOpen && showReleaseNotesPopover}
@@ -505,8 +524,8 @@ function SidebarUpdateControl() {
           />
           {!showReleaseNotesPopover ? (
             <TooltipPopup
-              align="center"
-              side="top"
+              align={popupAlign}
+              side={popupSide}
               variant={showUpdateDetails ? "glass" : "default"}
             >
               <span className="whitespace-pre-line">{tooltip}</span>
@@ -515,7 +534,7 @@ function SidebarUpdateControl() {
         </Tooltip>
         {showReleaseNotesPopover && state ? (
           <PopoverPopup
-            align="center"
+            align={popupAlign}
             aria-label={gt`Update release notes`}
             initialFocus={false}
             onKeyDownCapture={(event) => {
@@ -527,7 +546,7 @@ function SidebarUpdateControl() {
               }
             }}
             ref={releaseNotesPopupRef}
-            side="top"
+            side={popupSide}
             tooltipStyle
           >
             <SidebarUpdateReleaseNotes shell={window.desktopBridge} state={state} />

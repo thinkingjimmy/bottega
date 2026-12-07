@@ -81,6 +81,13 @@ function makeThread(
     id: ThreadId.make(id),
     projectId,
     title,
+    branch: null,
+    worktreePath: null,
+    modelSelection: {
+      provider: "codex",
+      instanceId: "codex",
+      model: "gpt-5.4",
+    },
     createdAt: "2026-12-01T00:00:00.000Z",
     updatedAt: "2026-12-01T00:00:00.000Z",
     latestTurnCompletedAt: null,
@@ -217,7 +224,13 @@ vi.mock(import("./TopTabAppsMenu"), () => ({
 }));
 
 vi.mock(import("../../components/sidebar/SidebarUpdatePill"), () => ({
-  SidebarUpdatePill: (() => null) as never,
+  SidebarUpdatePill: (() => (
+    <li className="shrink-0">
+      <button type="button" data-top-tab-update-btn="" className="size-7">
+        Update
+      </button>
+    </li>
+  )) as never,
 }));
 
 import { AppSidebarLayout } from "../../components/AppSidebarLayout";
@@ -238,7 +251,10 @@ function setupFixture(options: { topTabBarEnabled: boolean; boringSidebarEnabled
       pinnedAt: "2026-12-01T00:00:00.000Z",
       pinOrderKey: "a",
     }),
-    makeThread("act-1", projA, "Landing Hero", { updatedAt: "2026-12-05T10:00:00.000Z" }),
+    makeThread("act-1", projA, "Landing Hero", {
+      branch: "feat/top-tabs",
+      updatedAt: "2026-12-05T10:00:00.000Z",
+    }),
     makeThread("act-2", projA, "Sidebar Polish", { updatedAt: "2026-12-05T09:00:00.000Z" }),
     makeThread("act-3", projA, "Artifact Preview", { updatedAt: "2026-12-05T08:00:00.000Z" }),
     makeThread("act-4", projA, "Settings Audit", { updatedAt: "2026-12-05T07:00:00.000Z" }),
@@ -353,6 +369,8 @@ describe("TopTabBar", () => {
     const pinnedGroup = screen.container.querySelector("[data-top-tab-pinned]")!;
     const newThreadBtn = screen.container.querySelector("[data-top-tab-new-thread]")!;
     const settledBtn = screen.container.querySelector("[data-top-tab-settled-trigger]")!;
+    const settingsBtn = screen.container.querySelector("[data-top-tab-settings]")!;
+    const updateBtn = screen.container.querySelector("[data-top-tab-update-btn]")!;
 
     expect(projectsBtn.getBoundingClientRect().left).toBeLessThan(
       searchBtn.getBoundingClientRect().left,
@@ -368,6 +386,12 @@ describe("TopTabBar", () => {
     );
     expect(newThreadBtn.getBoundingClientRect().right).toBeLessThan(
       settledBtn.getBoundingClientRect().left,
+    );
+    expect(settledBtn.getBoundingClientRect().right).toBeLessThan(
+      settingsBtn.getBoundingClientRect().left,
+    );
+    expect(settingsBtn.getBoundingClientRect().right).toBeLessThan(
+      updateBtn.getBoundingClientRect().left,
     );
     expect(screen.container.querySelectorAll("[data-top-tab-strip] .w-px")).toHaveLength(0);
 
@@ -543,12 +567,20 @@ describe("TopTabBar", () => {
       expect(tabs[0]?.getAttribute("data-top-tab-active")).toBe("true");
     });
 
+    const initialTabs = screen.container.querySelectorAll('[data-top-tab-item="tab"]');
+    expect(initialTabs[0]?.querySelector('[data-top-tab-action="settle"]')).not.toBeNull();
+    expect(initialTabs[1]?.querySelector('[data-top-tab-action="settle"]')).toBeNull();
+
     const before = measure();
     await userEvent.click(screen.getByText("Sidebar Polish"));
     await vi.waitFor(() => {
       const tabs = screen.container.querySelectorAll('[data-top-tab-item="tab"]');
       expect(tabs[1]?.getAttribute("data-top-tab-active")).toBe("true");
     });
+
+    const switchedTabs = screen.container.querySelectorAll('[data-top-tab-item="tab"]');
+    expect(switchedTabs[0]?.querySelector('[data-top-tab-action="settle"]')).toBeNull();
+    expect(switchedTabs[1]?.querySelector('[data-top-tab-action="settle"]')).not.toBeNull();
 
     const after = measure();
     expect(Math.abs(after.tab1.left - before.tab1.left)).toBeLessThanOrEqual(0.5);
@@ -559,5 +591,9 @@ describe("TopTabBar", () => {
     expect(Math.abs(after.tab2Label.centerY - before.tab2Label.centerY)).toBeLessThanOrEqual(0.5);
     expect(Math.abs(after.tab3.left - before.tab3.left)).toBeLessThanOrEqual(0.5);
     expect(Math.abs(after.plus.left - before.plus.left)).toBeLessThanOrEqual(0.5);
+
+    // Hovering a top tab opens the same rich glass ThreadHoverCard used in the sidebar (showing branch & project rows).
+    await userEvent.hover(screen.getByText("Landing Hero"));
+    await expect.element(page.getByText("feat/top-tabs")).toBeVisible();
   });
 });
