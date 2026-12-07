@@ -1,21 +1,18 @@
 /**
  * [INPUT]: Saved connection and preference state, Clerk auth state, root navigation, and the first setup flow.
  * [OUTPUT]: FirstEnvironmentGate, which switches between setup/sign-in and the product.
- * [POS]: Root layout boundary. In account-only mode, blocks unauthenticated access and purges leftover direct connections.
+ * [POS]: Root layout boundary. In account-only mode, blocks unauthenticated access and excludes direct connections from setup.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { useAuth } from "@clerk/expo";
 import { useAtomValue } from "@effect/atom-react";
-import { hasRelayRoute } from "@t3tools/client-runtime/connection";
-import type { EnvironmentId } from "@t3tools/contracts";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { AsyncResult } from "effect/reactivity";
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffectEvent, useLayoutEffect, type ReactNode } from "react";
 import { View } from "react-native";
 
 import { AppActivityIndicator } from "../../../components/ui/AppActivityIndicator";
-import { environmentCatalog } from "../../../connection/catalog";
 import { rootNavigationRef, whenRootNavigationReady } from "../../../lib/rootNavigation";
 import { resetRootStack } from "../../../lib/root-stack-reset";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../../state/preferences";
@@ -51,31 +48,6 @@ export function FirstEnvironmentGate(props: {
 
 function AccountFirstEnvironmentGate(props: { readonly children: ReactNode }) {
   const { isLoaded: authLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
-  const catalog = useAtomValue(environmentCatalog.catalogValueAtom);
-  const removeEnvironment = useAtomCommand(environmentCatalog.remove, { reportFailure: false });
-  const removingRef = useRef<Set<EnvironmentId>>(new Set());
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- purges legacy non-account (Wi-Fi/direct) connections from the external registry in account-only mode
-  useEffect(() => {
-    if (!catalog.isReady) return;
-    const directIds: EnvironmentId[] = [];
-    for (const entry of catalog.entries.values()) {
-      if (!hasRelayRoute(entry)) {
-        directIds.push(entry.target.environmentId);
-      }
-    }
-    const directIdSet = new Set(directIds);
-    for (const id of removingRef.current) {
-      if (!directIdSet.has(id)) removingRef.current.delete(id);
-    }
-    for (const id of directIds) {
-      if (removingRef.current.has(id)) continue;
-      removingRef.current.add(id);
-      void removeEnvironment(id).finally(() => {
-        removingRef.current.delete(id);
-      });
-    }
-  }, [catalog.entries, catalog.isReady, removeEnvironment]);
 
   return (
     <FirstEnvironmentGateBody accountOnly authLoaded={authLoaded} isSignedIn={isSignedIn === true}>
@@ -95,8 +67,9 @@ function FirstEnvironmentGateBody(props: {
   const preferences = useAtomValue(mobilePreferencesAtom);
   const { isReady: appearanceReady } = useAppearancePreferences();
   const savePreferences = useAtomCommand(saveMobilePreferences);
-  const pending =
-    AsyncResult.isSuccess(preferences) && preferences.value.firstEnvironmentPending === true;
+  const firstEnvironmentPending = AsyncResult.isSuccess(preferences)
+    ? preferences.value.firstEnvironmentPending
+    : undefined;
   const hasRelayConnections = environments.some((environment) => environment.isRelayManaged);
   const hasReadyRelayEnvironment =
     connection.networkStatus !== "offline" &&
@@ -118,7 +91,7 @@ function FirstEnvironmentGateBody(props: {
     hasRelayConnections,
     hasReadyEnvironment: connection.hasReadyEnvironment,
     hasReadyRelayEnvironment,
-    pending,
+    firstEnvironmentPending,
   });
 
   const finishSetup = useEffectEvent(() => {

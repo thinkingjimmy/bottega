@@ -141,7 +141,13 @@ vi.mock(import("../../state/server"), async (original) => {
   return { ...actual, primaryServerKeybindingsAtom: Atom.make(keybindings) };
 });
 
-vi.mock(import("../../components/Sidebar"), () => ({ default: (() => null) as never }));
+vi.mock(import("../../components/Sidebar"), async () => {
+  const { Atom } = await import("effect/reactivity");
+  return {
+    default: (() => null) as never,
+    sidebarProviderEntriesAtom: Atom.make(new Map()) as never,
+  };
+});
 
 vi.mock(import("../../state/entities"), async (original) => {
   const actual = await original();

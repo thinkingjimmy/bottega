@@ -6,8 +6,6 @@
  */
 
 import { useAtomValue } from "@effect/atom-react";
-import { Atom } from "effect/reactivity";
-import * as Option from "effect/Option";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import {
   scopeProjectRef,
@@ -56,6 +54,7 @@ import {
 } from "react";
 
 import { isCommandPaletteOpen, openCommandPalette } from "~/commandPaletteBus";
+import { sidebarProviderEntriesAtom } from "~/components/Sidebar";
 import {
   groupSidebarThreadsByProject,
   resolveAdjacentThreadId,
@@ -68,7 +67,6 @@ import {
 } from "~/components/Sidebar.logic";
 import { useCloseAppModal } from "~/components/sidebar/mainAppLocation";
 import { SidebarThreadUndoNotice } from "~/components/sidebar/SidebarThreadUndoNotice";
-import type { SidebarProviderEntry } from "~/components/sidebar/SidebarThreadRow";
 import { SidebarUpdatePill } from "~/components/sidebar/SidebarUpdatePill";
 import { Kbd } from "~/components/ui/kbd";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
@@ -104,7 +102,6 @@ import { terminalContextDisplayLabels } from "~/lib/terminalContext";
 import { cn } from "~/lib/utils";
 import { readLocalApi } from "~/localApi";
 import { isModelPickerOpen } from "~/modelPickerVisibility";
-import { deriveProviderEntriesByEnvironment } from "~/providerInstances";
 import { registerSettleAndAdvance } from "~/settleAndAdvance";
 import { blockConfirmationShortcut, isInsideKeybindingCapture } from "~/shortcuts/dispatcher";
 import {
@@ -127,7 +124,6 @@ import {
   usePrimaryEnvironmentId,
 } from "~/state/environments";
 import { useOlderSettledShelf, useOlderSettledShelfGrowth } from "~/state/olderSettledShelf";
-import { environmentPresentations } from "~/state/presentation";
 import { environmentProjects } from "~/state/projects";
 import { primaryServerKeybindingsAtom } from "~/state/server";
 import {
@@ -152,54 +148,6 @@ import { TopTabThreadItem, classifyThreadAttention } from "./TopTabThreadItem";
 const SETTLED_INITIAL_COUNT = 25;
 const SETTLED_PAGE_COUNT = 25;
 const topBarInboxReturns = createInboxReturnTracker();
-
-function sameTopTabProviderEntries(
-  left: ReadonlyMap<string, SidebarProviderEntry>,
-  right: ReadonlyMap<string, SidebarProviderEntry>,
-): boolean {
-  if (left.size !== right.size) return false;
-  for (const [instanceId, entry] of right) {
-    const other = left.get(instanceId);
-    if (
-      other === undefined ||
-      other.driverKind !== entry.driverKind ||
-      other.enabled !== entry.enabled ||
-      other.displayName !== entry.displayName ||
-      other.accentColor !== entry.accentColor ||
-      other.acpRegistryAgentId !== entry.acpRegistryAgentId ||
-      other.acpRegistryIconUrl !== entry.acpRegistryIconUrl ||
-      other.models !== entry.models
-    ) {
-      return false;
-    }
-  }
-  return true;
-}
-
-const topTabProviderEntriesAtom = Atom.make((get) => {
-  const providersByEnvironment = get(environmentPresentations.providersByEnvironmentAtom);
-  const derived = deriveProviderEntriesByEnvironment(
-    [...get(environmentPresentations.serverConfigsAtom)].map(
-      ([environmentId, config]) =>
-        [environmentId, providersByEnvironment.get(environmentId) ?? [], config.settings] as const,
-    ),
-  );
-  const previous = Option.getOrNull(
-    get.self<ReadonlyMap<string, ReadonlyMap<string, SidebarProviderEntry>>>(),
-  );
-  const next = new Map<string, ReadonlyMap<string, SidebarProviderEntry>>();
-  let changed = previous === null || previous.size !== derived.size;
-  for (const [environmentId, entries] of derived) {
-    const prior = previous?.get(environmentId);
-    if (prior !== undefined && sameTopTabProviderEntries(prior, entries)) {
-      next.set(environmentId, prior);
-    } else {
-      next.set(environmentId, entries);
-      changed = true;
-    }
-  }
-  return !changed && previous !== null ? previous : next;
-}).pipe(Atom.withLabel("top-tab-provider-entries"));
 
 function threadShellKey(thread: { readonly environmentId: EnvironmentId; readonly id: string }) {
   return scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id as never));
@@ -329,7 +277,7 @@ export function TopTabBar() {
   const projects = useProjects();
   const environments = useEnvironmentIdentities();
   const serverConfigs = useServerConfigs();
-  const providerEntriesByEnvironment = useAtomValue(topTabProviderEntriesAtom);
+  const providerEntriesByEnvironment = useAtomValue(sidebarProviderEntriesAtom);
   const projectGroups = useSidebarProjectGroups();
   const delegatedUnderParent = useDelegatedUnderParent();
   const primaryEnvironmentId = usePrimaryEnvironmentId();

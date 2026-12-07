@@ -5,9 +5,13 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { connectDeviceVerificationCode } from "@t3tools/contracts";
+import { EnvironmentId, connectDeviceVerificationCode } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
+import {
+  EMPTY_MOBILE_CONNECT_AUTO_STATE,
+  resolveAccountOnlyAutoConnectStatus,
+} from "../../apps/connect/mobileConnectAutoState";
 import {
   CENTERED_SUBPAGE_MAX_WIDTH,
   deriveOnboardingLayout,
@@ -138,7 +142,7 @@ describe("onboarding helpers", () => {
   });
 
   it("validates basic email addresses", () => {
-    expect(isLikelyEmailAddress("jimmy@bottega.dev")).toBe(true);
+    expect(isLikelyEmailAddress("alex@example.com")).toBe(true);
     expect(isLikelyEmailAddress("  user+1@sub.example.com  ")).toBe(true);
     expect(isLikelyEmailAddress("missing-at.com")).toBe(false);
     expect(isLikelyEmailAddress("user@nodot")).toBe(false);
@@ -216,7 +220,7 @@ describe("resolveFirstEnvironmentGateDecision", () => {
     hasRelayConnections: false,
     hasReadyEnvironment: false,
     hasReadyRelayEnvironment: false,
-    pending: false,
+    firstEnvironmentPending: undefined as boolean | undefined,
   } as const;
 
   it("holds on loading until auth, connections, preferences, and appearance are ready in account-only mode", () => {
@@ -244,7 +248,7 @@ describe("resolveFirstEnvironmentGateDecision", () => {
     });
   });
 
-  it("requires a relay-managed connection when signed in under account-only mode", () => {
+  it("holds fresh account-only setup until the first relay connection succeeds, while keeping offline Home for completed setup", () => {
     expect(
       resolveFirstEnvironmentGateDecision({
         ...base,
@@ -259,6 +263,7 @@ describe("resolveFirstEnvironmentGateDecision", () => {
       shouldFinishSetup: false,
     });
 
+    // Fresh setup where the computer was just registered but has not connected or been approved yet.
     expect(
       resolveFirstEnvironmentGateDecision({
         ...base,
@@ -266,7 +271,37 @@ describe("resolveFirstEnvironmentGateDecision", () => {
         hasConnections: true,
         hasRelayConnections: true,
         hasReadyRelayEnvironment: false,
-        pending: false,
+        firstEnvironmentPending: undefined,
+      }),
+    ).toEqual({
+      screen: "setup",
+      shouldFinishSetup: false,
+    });
+
+    // Once the first relay connection succeeds, finish setup and enter Home.
+    expect(
+      resolveFirstEnvironmentGateDecision({
+        ...base,
+        isSignedIn: true,
+        hasConnections: true,
+        hasRelayConnections: true,
+        hasReadyRelayEnvironment: true,
+        firstEnvironmentPending: undefined,
+      }),
+    ).toEqual({
+      screen: "product",
+      shouldFinishSetup: true,
+    });
+
+    // Users who already completed setup can enter Home offline while computers are disconnected.
+    expect(
+      resolveFirstEnvironmentGateDecision({
+        ...base,
+        isSignedIn: true,
+        hasConnections: true,
+        hasRelayConnections: true,
+        hasReadyRelayEnvironment: false,
+        firstEnvironmentPending: false,
       }),
     ).toEqual({
       screen: "product",
@@ -283,7 +318,7 @@ describe("resolveFirstEnvironmentGateDecision", () => {
         hasRelayConnections: true,
         hasReadyEnvironment: true,
         hasReadyRelayEnvironment: false,
-        pending: true,
+        firstEnvironmentPending: true,
       }),
     ).toEqual({
       screen: "setup",
@@ -298,7 +333,7 @@ describe("resolveFirstEnvironmentGateDecision", () => {
         hasRelayConnections: true,
         hasReadyEnvironment: true,
         hasReadyRelayEnvironment: true,
-        pending: true,
+        firstEnvironmentPending: true,
       }),
     ).toEqual({
       screen: "product",
@@ -344,7 +379,8 @@ describe("resolveAccountOnlyCloudPhase", () => {
     hasSettledDiscovery: false,
     hasListingError: false,
     hasCheckingEnvironment: false,
-    hasAutoConnectableOnlineEnvironment: false,
+    isAutoConnecting: false,
+    hasRetriableOnlineEnvironment: false,
   } as const;
 
   it("stays in discovering right after sign-in until initial relay discovery completes", () => {
@@ -360,13 +396,90 @@ describe("resolveAccountOnlyCloudPhase", () => {
     ).toBe("discovering");
   });
 
-  it("switches to connecting whenever an online auto-connectable computer is discovered", () => {
+  it("switches to connecting only while auto-connect is actively attempting an online computer", () => {
     expect(
       resolveAccountOnlyCloudPhase({
         ...base,
         listed: true,
         hasSettledDiscovery: true,
-        hasAutoConnectableOnlineEnvironment: true,
+        isAutoConnecting: true,
+      }),
+    ).toBe("connecting");
+  });
+
+  it("offers retry instead of spinning forever when registration failed or setup was cancelled while the computer stays online", () => {
+    const computerId = EnvironmentId.make("env-1");
+    const failedStatus = resolveAccountOnlyAutoConnectStatus({
+      userId: "user-1",
+      candidateIds: [computerId],
+      autoState: {
+        ...EMPTY_MOBILE_CONNECT_AUTO_STATE,
+        userId: "user-1",
+        attemptedIds: new Set([computerId]),
+        failedIds: new Set([computerId]),
+        lastError: "Relay registration failed",
+      },
+    });
+    expect(failedStatus).toEqual({
+      isConnecting: false,
+      hasRetriable: true,
+      hasFailure: true,
+      lastError: "Relay registration failed",
+    });
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: true,
+        hasSettledDiscovery: true,
+        isAutoConnecting: failedStatus.isConnecting,
+        hasRetriableOnlineEnvironment: failedStatus.hasRetriable,
+      }),
+    ).toBe("retry");
+
+    // Cancelled setup leaves the computer attempted (not connecting, not failed) while discovery still reports it online.
+    const cancelledStatus = resolveAccountOnlyAutoConnectStatus({
+      userId: "user-1",
+      candidateIds: [computerId],
+      autoState: {
+        ...EMPTY_MOBILE_CONNECT_AUTO_STATE,
+        userId: "user-1",
+        attemptedIds: new Set([computerId]),
+      },
+    });
+    expect(cancelledStatus).toEqual({
+      isConnecting: false,
+      hasRetriable: true,
+      hasFailure: false,
+      lastError: null,
+    });
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: true,
+        hasSettledDiscovery: true,
+        isAutoConnecting: cancelledStatus.isConnecting,
+        hasRetriableOnlineEnvironment: cancelledStatus.hasRetriable,
+      }),
+    ).toBe("retry");
+
+    // After resetting attempts on Try again, the phase returns to connecting.
+    const retryingStatus = resolveAccountOnlyAutoConnectStatus({
+      userId: "user-1",
+      candidateIds: [computerId],
+      autoState: {
+        ...EMPTY_MOBILE_CONNECT_AUTO_STATE,
+        userId: "user-1",
+        retryNonce: 1,
+      },
+    });
+    expect(retryingStatus.isConnecting).toBe(true);
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: true,
+        hasSettledDiscovery: true,
+        isAutoConnecting: retryingStatus.isConnecting,
+        hasRetriableOnlineEnvironment: retryingStatus.hasRetriable,
       }),
     ).toBe("connecting");
   });

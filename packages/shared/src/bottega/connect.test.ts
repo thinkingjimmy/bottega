@@ -191,62 +191,62 @@ describe("display and view rules", () => {
   it("prefers profile name or username over email and exposes OAuth avatars", () => {
     expect(
       resolveConnectAccountIdentity({
-        fullName: "  Jimmy Wong  ",
-        username: "thinkingjimmy",
-        primaryEmailAddress: { emailAddress: "hellojimmywong@gmail.com" },
+        fullName: "  Alex Rivera  ",
+        username: "alexrivera",
+        primaryEmailAddress: { emailAddress: "alex@example.com" },
         hasImage: true,
-        imageUrl: " https://img.clerk.com/jimmy.png ",
+        imageUrl: " https://img.clerk.com/alex.png ",
       }),
     ).toEqual({
-      name: "Jimmy Wong",
-      email: "hellojimmywong@gmail.com",
-      displayName: "Jimmy Wong",
-      initial: "J",
-      avatarUrl: "https://img.clerk.com/jimmy.png",
+      name: "Alex Rivera",
+      email: "alex@example.com",
+      displayName: "Alex Rivera",
+      initial: "A",
+      avatarUrl: "https://img.clerk.com/alex.png",
     });
 
     expect(
       resolveConnectAccountIdentity({
         fullName: "   ",
-        firstName: "Jimmy",
-        lastName: "Wong",
-        primaryEmailAddress: { emailAddress: "hellojimmywong@gmail.com" },
+        firstName: "Alex",
+        lastName: "Rivera",
+        primaryEmailAddress: { emailAddress: "alex@example.com" },
         hasImage: false,
         imageUrl: "https://img.clerk.com/default.png",
       }),
     ).toEqual({
-      name: "Jimmy Wong",
-      email: "hellojimmywong@gmail.com",
-      displayName: "Jimmy Wong",
-      initial: "J",
+      name: "Alex Rivera",
+      email: "alex@example.com",
+      displayName: "Alex Rivera",
+      initial: "A",
       avatarUrl: null,
     });
 
     expect(
       resolveConnectAccountIdentity({
-        username: "thinkingjimmy",
-        primaryEmailAddress: { emailAddress: "hellojimmywong@gmail.com" },
+        username: "alexrivera",
+        primaryEmailAddress: { emailAddress: "alex@example.com" },
         hasImage: false,
         imageUrl: "https://img.clerk.com/default.png",
       }),
     ).toEqual({
-      name: "thinkingjimmy",
-      email: "hellojimmywong@gmail.com",
-      displayName: "thinkingjimmy",
-      initial: "T",
+      name: "alexrivera",
+      email: "alex@example.com",
+      displayName: "alexrivera",
+      initial: "A",
       avatarUrl: null,
     });
 
     expect(
       resolveConnectAccountIdentity({
-        primaryEmailAddress: { emailAddress: "hellojimmywong@gmail.com" },
+        primaryEmailAddress: { emailAddress: "alex@example.com" },
         hasImage: false,
       }),
     ).toEqual({
       name: null,
-      email: "hellojimmywong@gmail.com",
-      displayName: "hellojimmywong@gmail.com",
-      initial: "H",
+      email: "alex@example.com",
+      displayName: "alex@example.com",
+      initial: "A",
       avatarUrl: null,
     });
 

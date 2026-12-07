@@ -33,6 +33,11 @@ import { relayEnvironmentDiscovery } from "../../../state/relay";
 import type { WorkspaceEnvironment } from "../../../state/workspaceModel";
 import { availableCloudEnvironmentPresentation } from "../../cloud/cloudEnvironmentPresentation";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
+import {
+  mobileConnectAutoStateAtom,
+  resetMobileConnectAutoAttempts,
+  resolveAccountOnlyAutoConnectStatus,
+} from "../../apps/connect/mobileConnectAutoState";
 import { useConnectionController } from "../useConnectionController";
 import { FirstEnvironmentAuth } from "./FirstEnvironmentAuth";
 import {
@@ -64,6 +69,7 @@ export function FirstEnvironmentCloud(props: {
   const discovery = useAtomValue(relayEnvironmentDiscovery.stateValueAtom);
   const relaySession = useAtomValue(managedRelaySessionAtom);
   const preferencesResult = useAtomValue(mobilePreferencesAtom);
+  const autoConnectState = useAtomValue(mobileConnectAutoStateAtom);
   const controller = useConnectionController();
 
   const available = controller.availableRelayEnvironments;
@@ -75,23 +81,27 @@ export function FirstEnvironmentCloud(props: {
       ? (preferencesResult.value.disconnectedConnectEnvironmentIds ?? [])
       : [],
   );
-  const hasCheckingEnvironment = available.some((entry) => entry.availability === "checking");
-  const hasAutoConnectableOnlineEnvironment =
-    selectAutoConnectRelayEnvironments({
-      discovered: available.map((entry) => ({
-        environmentId: entry.environment.environmentId,
-        label: entry.environment.label,
-        online: entry.availability === "online",
-        compatible:
-          entry.status?.descriptor === undefined ||
-          entry.status.descriptor.orchestrationProtocolVersion === ORCHESTRATION_PROTOCOL_VERSION,
-      })),
-      localEnvironmentId: null,
-      registeredEnvironmentIds: new Set<EnvironmentId>(),
-      disconnectedEnvironmentIds: disconnectedIds,
-    }).length > 0;
-
   const currentUserId = isSignedIn ? (userId ?? null) : null;
+  const hasCheckingEnvironment = available.some((entry) => entry.availability === "checking");
+  const autoConnectCandidates = selectAutoConnectRelayEnvironments({
+    discovered: available.map((entry) => ({
+      environmentId: entry.environment.environmentId,
+      label: entry.environment.label,
+      online: entry.availability === "online",
+      compatible:
+        entry.status?.descriptor === undefined ||
+        entry.status.descriptor.orchestrationProtocolVersion === ORCHESTRATION_PROTOCOL_VERSION,
+    })),
+    localEnvironmentId: null,
+    registeredEnvironmentIds: new Set<EnvironmentId>(),
+    disconnectedEnvironmentIds: disconnectedIds,
+  });
+  const autoConnectStatus = resolveAccountOnlyAutoConnectStatus({
+    userId: currentUserId,
+    candidateIds: autoConnectCandidates.map((entry) => entry.environmentId),
+    autoState: autoConnectState,
+  });
+
   const discoverySettledNow =
     accountOnly &&
     currentUserId !== null &&
@@ -109,7 +119,8 @@ export function FirstEnvironmentCloud(props: {
     hasSettledDiscovery,
     hasListingError,
     hasCheckingEnvironment,
-    hasAutoConnectableOnlineEnvironment,
+    isAutoConnecting: autoConnectStatus.isConnecting,
+    hasRetriableOnlineEnvironment: autoConnectStatus.hasRetriable,
   });
 
   const pollDiscovery = useEffectEvent(() => {
@@ -274,7 +285,7 @@ export function FirstEnvironmentCloud(props: {
     </View>
   );
 
-  // bottega: Account-only Connect discovers and auto-connects computers first; only show the setup prompt once discovery settles with 0 connectable computers.
+  // bottega: Account-only Connect discovers and auto-connects computers first; offer retry after failure/cancellation instead of spinning forever.
   if (accountOnly) {
     if (accountOnlyPhase === "discovering" || accountOnlyPhase === "connecting") {
       const connectingNow = accountOnlyPhase === "connecting";
@@ -300,6 +311,47 @@ export function FirstEnvironmentCloud(props: {
           {(error ?? props.setupError) ? (
             <SetupNotice kind="error" title={(error ?? props.setupError)!} />
           ) : null}
+        </FirstEnvironmentScreen>
+      );
+    }
+
+    if (accountOnlyPhase === "retry") {
+      const retryError =
+        error ??
+        props.setupError ??
+        autoConnectStatus.lastError ??
+        (autoConnectStatus.hasFailure ? gt`Could not connect` : null);
+      const retryAutoConnect = () => {
+        setError(null);
+        resetMobileConnectAutoAttempts(currentUserId);
+        void controller.refreshRelayEnvironments();
+      };
+      return (
+        <FirstEnvironmentScreen
+          welcome={!props.onBack}
+          onBack={props.onBack}
+          busy={props.busy}
+          title={autoConnectStatus.hasFailure ? gt`Could not connect` : gt`Connecting to computer`}
+          detail={
+            autoConnectStatus.hasFailure
+              ? gt`Your computer may be asleep or Bottega isn’t running there right now.`
+              : gt`Opening a session and syncing projects. Home opens automatically once connected.`
+          }
+          footer={
+            <>
+              <OnboardingButton
+                fullWidth
+                tone="primary"
+                icon="arrow.clockwise"
+                label={gt`Try again`}
+                disabled={props.busy}
+                onPress={retryAutoConnect}
+              />
+              {accountFootnote}
+            </>
+          }
+        >
+          {retryError ? <SetupNotice kind="error" title={retryError} /> : null}
         </FirstEnvironmentScreen>
       );
     }

@@ -151,7 +151,7 @@ export function resolveFirstEnvironmentGateDecision(input: {
   readonly hasRelayConnections: boolean;
   readonly hasReadyEnvironment: boolean;
   readonly hasReadyRelayEnvironment: boolean;
-  readonly pending: boolean;
+  readonly firstEnvironmentPending: boolean | undefined;
 }): FirstEnvironmentGateDecision {
   if (
     input.isLoadingConnections ||
@@ -166,16 +166,18 @@ export function resolveFirstEnvironmentGateDecision(input: {
     if (!input.isSignedIn) {
       return { screen: "setup", shouldFinishSetup: false };
     }
-    const justConnected = input.pending && input.hasReadyRelayEnvironment;
-    const needsSetup = !input.hasRelayConnections || input.pending;
+    const setupCompleted = input.firstEnvironmentPending === false;
+    const justConnected = !setupCompleted && input.hasReadyRelayEnvironment;
+    const needsSetup = !input.hasRelayConnections || !setupCompleted;
     if (needsSetup && !justConnected) {
       return { screen: "setup", shouldFinishSetup: false };
     }
     return { screen: "product", shouldFinishSetup: justConnected };
   }
 
-  const justConnected = input.pending && input.hasReadyEnvironment;
-  const needsSetup = !input.hasConnections || input.pending;
+  const pending = input.firstEnvironmentPending === true;
+  const justConnected = pending && input.hasReadyEnvironment;
+  const needsSetup = !input.hasConnections || pending;
   if (needsSetup && !justConnected) {
     return { screen: "setup", shouldFinishSetup: false };
   }
@@ -202,13 +204,13 @@ export function resolveOAuthProviderOrder(
     : (["oauth_apple", "oauth_google"] as const);
 }
 
-export type AccountOnlyCloudPhase = "discovering" | "connecting" | "waiting-for-computer";
+export type AccountOnlyCloudPhase = "discovering" | "connecting" | "retry" | "waiting-for-computer";
 
 /**
  * Prevents the account-only post-sign-in screen from flashing "sign in on your computer"
- * before initial relay discovery completes or while a discovered online computer is auto-connecting.
- * Once initial discovery settles with no connectable computers, background polling stays on
- * "waiting-for-computer" without flickering back to a loader.
+ * before initial relay discovery completes or while a discovered online computer is actively
+ * auto-connecting. When an online computer was already attempted and failed or was cancelled,
+ * returns "retry" instead of spinning indefinitely.
  */
 export function resolveAccountOnlyCloudPhase(input: {
   readonly listed: boolean;
@@ -216,10 +218,14 @@ export function resolveAccountOnlyCloudPhase(input: {
   readonly hasSettledDiscovery: boolean;
   readonly hasListingError: boolean;
   readonly hasCheckingEnvironment: boolean;
-  readonly hasAutoConnectableOnlineEnvironment: boolean;
+  readonly isAutoConnecting: boolean;
+  readonly hasRetriableOnlineEnvironment: boolean;
 }): AccountOnlyCloudPhase {
-  if (input.hasAutoConnectableOnlineEnvironment) {
+  if (input.isAutoConnecting) {
     return "connecting";
+  }
+  if (input.hasRetriableOnlineEnvironment) {
+    return "retry";
   }
   if (input.hasCheckingEnvironment) {
     return "discovering";
