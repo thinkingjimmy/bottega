@@ -43,12 +43,14 @@ import {
 import { toastManager } from "~/components/ui/toast";
 import { environmentCatalog } from "~/connection/catalog";
 import { isDesktopLocalConnectionTarget } from "~/connection/desktopLocal";
+import { isElectron } from "~/env";
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import {
   updateClientSettings,
   useClientSettings,
   useUpdateEnvironmentSettings,
 } from "~/hooks/useSettings";
+import { cn } from "~/lib/utils";
 import { isLocalEnvironmentDisabled } from "~/localEnvironment";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { authEnvironment } from "~/state/auth";
@@ -79,7 +81,7 @@ const EMPTY_UPDATE_STATE_ATOM = Atom.make(null);
 
 function ConnectLoadingSkeleton() {
   return (
-    <div className="flex max-w-[652px] flex-col gap-4" aria-hidden="true">
+    <div className="flex flex-col gap-4" aria-hidden="true">
       <div className="h-[60px] animate-pulse rounded-xl bg-muted/60" />
       <div className="h-[320px] animate-pulse rounded-xl bg-muted/60" />
     </div>
@@ -444,11 +446,11 @@ export function ConnectSettingsPage() {
     !isReady || account.signInStatus === "loading" || (host.account.loading && !account.signedIn);
 
   const pageHeader = (
-    <div>
-      <h1 className="text-xl font-semibold tracking-tight text-foreground">
+    <div className={cn(isElectron && "drag-region")}>
+      <h1 className="text-2xl font-semibold tracking-tight text-foreground">
         <T>Connect</T>
       </h1>
-      <p className="mt-0.5 text-sm text-muted-foreground">
+      <p className="mt-1 text-sm text-muted-foreground">
         <T>Use this computer from any device.</T>
       </p>
     </div>
@@ -457,7 +459,7 @@ export function ConnectSettingsPage() {
   if (connectPolicyDenial) {
     return (
       <SettingsPageContainer header={pageHeader}>
-        <div className="flex max-w-[652px] items-start gap-3 rounded-xl border border-border bg-muted/40 p-4">
+        <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/40 p-4">
           <span
             aria-hidden="true"
             className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"
@@ -499,7 +501,7 @@ export function ConnectSettingsPage() {
       ) : stage === "no-devices" ? (
         <ConnectNoDevicesView host={host} controllerOnly={controllerOnly} />
       ) : (
-        <div className="flex max-w-[652px] flex-col gap-4">
+        <div className="flex flex-col gap-4">
           <ConnectAccountCard host={host} controllerOnly={controllerOnly} />
 
           <section

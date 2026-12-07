@@ -121,7 +121,7 @@ export function ConnectAccountCard({
                 run: linked.signOut,
               })
             }
-            className="h-7 shrink-0 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+            className="h-7 shrink-0 cursor-pointer rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
           >
             <T>Sign out</T>
           </button>
@@ -140,7 +140,7 @@ export function ConnectAccountCard({
                 <button
                   type="button"
                   onClick={() => setDetailsOpen((open) => !open)}
-                  className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-xs font-medium text-foreground/80 hover:bg-muted hover:text-foreground"
+                  className="inline-flex cursor-pointer items-center gap-0.5 rounded px-1.5 py-0.5 text-xs font-medium text-foreground/80 hover:bg-muted hover:text-foreground"
                 >
                   <span>{detailsOpen ? gt`Hide details` : gt`Details`}</span>
                   {detailsOpen ? (
@@ -155,7 +155,7 @@ export function ConnectAccountCard({
               type="button"
               disabled={account.busy}
               onClick={() => void account.retryLink()}
-              className="h-7 shrink-0 rounded-md border border-border bg-card px-3 text-xs font-medium text-foreground shadow-2xs transition-colors hover:bg-muted disabled:opacity-50"
+              className="h-7 shrink-0 cursor-pointer rounded-md border border-border bg-card px-3 text-xs font-medium text-foreground shadow-2xs transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
             >
               <T>Retry</T>
             </button>
@@ -167,7 +167,7 @@ export function ConnectAccountCard({
               <button
                 type="button"
                 onClick={() => copyToClipboard(diagnosticSummary)}
-                className="shrink-0 font-sans text-2xs font-medium text-foreground hover:underline"
+                className="shrink-0 cursor-pointer font-sans text-2xs font-medium text-foreground hover:underline"
               >
                 <T>Copy</T>
               </button>

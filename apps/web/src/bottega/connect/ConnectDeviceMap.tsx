@@ -121,7 +121,7 @@ export function ConnectDevicesHeader({
           aria-selected={viewMode === "map"}
           onClick={() => onChangeViewMode("map")}
           className={cn(
-            "rounded-md px-2.5 py-0.75 text-xs transition-colors",
+            "cursor-pointer rounded-md px-2.5 py-0.75 text-xs transition-colors",
             viewMode === "map"
               ? "bg-card font-semibold text-foreground shadow-2xs"
               : "text-muted-foreground hover:text-foreground",
@@ -135,7 +135,7 @@ export function ConnectDevicesHeader({
           aria-selected={viewMode === "list"}
           onClick={() => onChangeViewMode("list")}
           className={cn(
-            "rounded-md px-2.5 py-0.75 text-xs transition-colors",
+            "cursor-pointer rounded-md px-2.5 py-0.75 text-xs transition-colors",
             viewMode === "list"
               ? "bg-card font-semibold text-foreground shadow-2xs"
               : "text-muted-foreground hover:text-foreground",
@@ -151,7 +151,7 @@ export function ConnectDevicesHeader({
         aria-expanded={popoverOpen}
         onClick={() => setPopoverOpen((open) => !open)}
         className={cn(
-          "ml-auto rounded-md px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted",
+          "ml-auto cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted",
           popoverOpen && "bg-muted",
         )}
       >
@@ -253,7 +253,7 @@ export function ConnectDeviceStage({
               aria-selected={isSelected}
               onClick={() => onSelect(device.id)}
               className={cn(
-                "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                "flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                 isSelected ? "bg-muted" : "hover:bg-muted/55",
                 dimmed && "opacity-65",
               )}
@@ -319,188 +319,190 @@ export function ConnectDeviceStage({
     );
   }
 
-  // Dot-matrix Map view (650px coordinate space scaled cleanly with horizontal scroll fallback on narrow widths)
+  // Dot-matrix Map view (650px coordinate space centered on wider screens with horizontal scroll fallback on narrow widths)
   const layout = computeConnectMapLayout(peers);
+  const canvasHeight = layout.height - 20;
   const hostNameParts = host ? splitHostDisplayName(host.name, hostSuffix) : null;
 
   return (
     <div
-      onKeyDown={handleListKeyDown}
-      className="overflow-x-auto bg-muted/35"
+      className="relative bg-muted/35"
       style={{
         backgroundImage:
           "radial-gradient(color-mix(in oklab, var(--foreground) 12%, transparent) 1px, transparent 1px)",
         backgroundSize: "14px 14px",
       }}
     >
-      <div className="relative mx-auto w-[650px]" style={{ height: `${layout.height}px` }}>
-        <svg
-          width={650}
-          height={layout.height}
-          viewBox={`0 0 650 ${layout.height}`}
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-        >
-          <defs>
-            <marker
-              id={`arr-${markerId}`}
-              viewBox="0 0 10 10"
-              refX="8.5"
-              refY="5"
-              markerWidth="7"
-              markerHeight="7"
-              orient="auto-start-reverse"
+      <div onKeyDown={handleListKeyDown} className="overflow-x-auto">
+        <div className="relative mx-auto w-[650px]" style={{ height: `${canvasHeight}px` }}>
+          <svg
+            width={650}
+            height={canvasHeight}
+            viewBox={`0 0 650 ${canvasHeight}`}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+          >
+            <defs>
+              <marker
+                id={`arr-${markerId}`}
+                viewBox="0 0 10 10"
+                refX="8.5"
+                refY="5"
+                markerWidth="7"
+                markerHeight="7"
+                orient="auto-start-reverse"
+              >
+                <path d="M0 0.8 9.5 5 0 9.2z" className="fill-success-foreground" />
+              </marker>
+            </defs>
+
+            {peers.map((peer) => {
+              const pos = layout.positions.get(peer.id);
+              if (!pos) return null;
+              const isActiveLine = peer.status === "online" && peer.direction !== "disconnected";
+              const isPending = peer.status === "pending-approval";
+              const isSelected = selectedId === peer.id;
+              const hasStartArrow =
+                isActiveLine && (peer.direction === "both" || peer.direction === "incoming");
+              const hasEndArrow =
+                isActiveLine && (peer.direction === "both" || peer.direction === "outgoing");
+
+              return (
+                <line
+                  key={peer.id}
+                  x1={pos.edgeStartX}
+                  y1={pos.edgeStartY}
+                  x2={pos.edgeEndX}
+                  y2={pos.edgeEndY}
+                  strokeWidth={isSelected && isActiveLine ? 2.1 : 1.5}
+                  strokeOpacity={selectedId && !isSelected && selectedId !== host?.id ? 0.35 : 1}
+                  strokeDasharray={isPending ? "3 4" : !isActiveLine ? "4 5" : undefined}
+                  markerStart={hasStartArrow ? `url(#arr-${markerId})` : undefined}
+                  markerEnd={hasEndArrow ? `url(#arr-${markerId})` : undefined}
+                  className={cn(
+                    isActiveLine
+                      ? "stroke-success-foreground"
+                      : isPending
+                        ? "stroke-warning"
+                        : "stroke-muted-foreground/45",
+                  )}
+                />
+              );
+            })}
+          </svg>
+
+          {host && hostNameParts ? (
+            <button
+              type="button"
+              onClick={() => onSelect(host.id)}
+              style={{ left: "325px", top: `${layout.centerY}px` }}
+              className={cn(
+                "absolute flex w-[218px] -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center gap-2 rounded-xl py-2 pr-2.5 pl-2 text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                host.controllerOnly
+                  ? "border border-dashed border-foreground/60 bg-card text-foreground"
+                  : "border border-foreground bg-foreground text-background",
+                selectedId === host.id &&
+                  "ring-2 ring-foreground/30 ring-offset-2 ring-offset-background",
+              )}
             >
-              <path d="M0 0.8 9.5 5 0 9.2z" className="fill-success-foreground" />
-            </marker>
-          </defs>
+              <span
+                className={cn(
+                  "flex size-[30px] shrink-0 items-center justify-center rounded-lg",
+                  host.controllerOnly
+                    ? "bg-muted text-foreground"
+                    : "bg-background/15 text-background",
+                )}
+              >
+                <ConnectDeviceGlyph kind={host.icon} className="size-[15px]" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center text-xs font-semibold">
+                  <span className="max-w-[100px] truncate">{hostNameParts.name}</span>
+                  <span className="shrink-0">{hostNameParts.suffix}</span>
+                </span>
+                <span
+                  className={cn(
+                    "mt-0.5 flex items-center gap-1.5 text-2xs",
+                    host.controllerOnly ? "text-muted-foreground" : "text-background/75",
+                  )}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "size-1.5 shrink-0 rounded-full",
+                      host.controllerOnly ? "bg-muted-foreground/50" : "bg-success",
+                    )}
+                  />
+                  <span className="truncate">{deviceStatusSubtitle(host, gt)}</span>
+                </span>
+              </span>
+            </button>
+          ) : null}
 
           {peers.map((peer) => {
             const pos = layout.positions.get(peer.id);
             if (!pos) return null;
-            const isActiveLine = peer.status === "online" && peer.direction !== "disconnected";
-            const isPending = peer.status === "pending-approval";
             const isSelected = selectedId === peer.id;
-            const hasStartArrow =
-              isActiveLine && (peer.direction === "both" || peer.direction === "incoming");
-            const hasEndArrow =
-              isActiveLine && (peer.direction === "both" || peer.direction === "outgoing");
+            const dot = statusDotClass(peer);
+            const dimmed =
+              peer.status === "disconnected" ||
+              peer.status === "offline" ||
+              peer.status === "host-controller-only";
 
             return (
-              <line
+              <button
                 key={peer.id}
-                x1={pos.edgeStartX}
-                y1={pos.edgeStartY}
-                x2={pos.edgeEndX}
-                y2={pos.edgeEndY}
-                strokeWidth={isSelected && isActiveLine ? 2.1 : 1.5}
-                strokeOpacity={selectedId && !isSelected && selectedId !== host?.id ? 0.35 : 1}
-                strokeDasharray={isPending ? "3 4" : !isActiveLine ? "4 5" : undefined}
-                markerStart={hasStartArrow ? `url(#arr-${markerId})` : undefined}
-                markerEnd={hasEndArrow ? `url(#arr-${markerId})` : undefined}
+                type="button"
+                onClick={() => onSelect(peer.id)}
+                style={{ left: `${pos.x}px`, top: `${pos.y}px` }}
                 className={cn(
-                  isActiveLine
-                    ? "stroke-success-foreground"
-                    : isPending
-                      ? "stroke-warning"
-                      : "stroke-muted-foreground/45",
-                )}
-              />
-            );
-          })}
-        </svg>
-
-        {host && hostNameParts ? (
-          <button
-            type="button"
-            onClick={() => onSelect(host.id)}
-            style={{ left: "325px", top: `${layout.centerY}px` }}
-            className={cn(
-              "absolute flex w-[218px] -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-xl py-2 pr-2.5 pl-2 text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-              host.controllerOnly
-                ? "border border-dashed border-foreground/60 bg-card text-foreground"
-                : "border border-foreground bg-foreground text-background",
-              selectedId === host.id &&
-                "ring-2 ring-foreground/30 ring-offset-2 ring-offset-background",
-            )}
-          >
-            <span
-              className={cn(
-                "flex size-[30px] shrink-0 items-center justify-center rounded-lg",
-                host.controllerOnly
-                  ? "bg-muted text-foreground"
-                  : "bg-background/15 text-background",
-              )}
-            >
-              <ConnectDeviceGlyph kind={host.icon} className="size-[15px]" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="flex items-center text-xs font-semibold">
-                <span className="max-w-[100px] truncate">{hostNameParts.name}</span>
-                <span className="shrink-0">{hostNameParts.suffix}</span>
-              </span>
-              <span
-                className={cn(
-                  "mt-0.5 flex items-center gap-1.5 text-2xs",
-                  host.controllerOnly ? "text-muted-foreground" : "text-background/75",
+                  "absolute flex w-[156px] -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center gap-2 rounded-xl border bg-card py-1.5 pr-2.5 pl-2 text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                  isSelected
+                    ? "border-foreground shadow-sm ring-1 ring-inset ring-foreground/20"
+                    : peer.status === "pending-approval"
+                      ? "border-warning/60"
+                      : "border-border hover:border-foreground/40",
+                  dimmed && !isSelected && "opacity-65",
                 )}
               >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "size-1.5 shrink-0 rounded-full",
-                    host.controllerOnly ? "bg-muted-foreground/50" : "bg-success",
-                  )}
-                />
-                <span className="truncate">{deviceStatusSubtitle(host, gt)}</span>
-              </span>
-            </span>
-          </button>
-        ) : null}
-
-        {peers.map((peer) => {
-          const pos = layout.positions.get(peer.id);
-          if (!pos) return null;
-          const isSelected = selectedId === peer.id;
-          const dot = statusDotClass(peer);
-          const dimmed =
-            peer.status === "disconnected" ||
-            peer.status === "offline" ||
-            peer.status === "host-controller-only";
-
-          return (
-            <button
-              key={peer.id}
-              type="button"
-              onClick={() => onSelect(peer.id)}
-              style={{ left: `${pos.x}px`, top: `${pos.y}px` }}
-              className={cn(
-                "absolute flex w-[156px] -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-xl border bg-card py-1.5 pr-2.5 pl-2 text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                isSelected
-                  ? "border-foreground shadow-sm ring-1 ring-inset ring-foreground/20"
-                  : peer.status === "pending-approval"
-                    ? "border-warning/60"
-                    : "border-border hover:border-foreground/40",
-                dimmed && !isSelected && "opacity-65",
-              )}
-            >
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                <ConnectDeviceGlyph kind={peer.icon} className="size-3.5" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs font-semibold text-foreground">
-                  {peer.name}
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                  <ConnectDeviceGlyph kind={peer.icon} className="size-3.5" />
                 </span>
-                <span className="mt-0.5 flex items-center gap-1.5 text-2xs text-muted-foreground">
-                  {dot ? (
-                    <span
-                      aria-hidden="true"
-                      className={cn("size-1.5 shrink-0 rounded-full", dot)}
-                    />
-                  ) : null}
-                  <span className="truncate">{deviceStatusSubtitle(peer, gt)}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xs font-semibold text-foreground">
+                    {peer.name}
+                  </span>
+                  <span className="mt-0.5 flex items-center gap-1.5 text-2xs text-muted-foreground">
+                    {dot ? (
+                      <span
+                        aria-hidden="true"
+                        className={cn("size-1.5 shrink-0 rounded-full", dot)}
+                      />
+                    ) : null}
+                    <span className="truncate">{deviceStatusSubtitle(peer, gt)}</span>
+                  </span>
                 </span>
-              </span>
-            </button>
-          );
-        })}
-
-        <div className="pointer-events-none absolute bottom-2.5 left-3.5 flex flex-wrap items-center gap-3 text-2xs text-muted-foreground">
-          <span>
-            <strong className="font-semibold text-success-foreground">→</strong>{" "}
-            <T>Points to the device being used</T>
-          </span>
-          <span>
-            <strong className="font-semibold text-success-foreground">⇄</strong> <T>Both ways</T>
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span
-              aria-hidden="true"
-              className="inline-block w-3 border-t border-dashed border-muted-foreground/60"
-            />
-            <T>Offline or disconnected</T>
-          </span>
+              </button>
+            );
+          })}
         </div>
+      </div>
+
+      <div className="pointer-events-none flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-2.5 text-2xs text-muted-foreground">
+        <span>
+          <strong className="font-semibold text-success-foreground">→</strong>{" "}
+          <T>Points to the device being used</T>
+        </span>
+        <span>
+          <strong className="font-semibold text-success-foreground">⇄</strong> <T>Both ways</T>
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <span
+            aria-hidden="true"
+            className="inline-block w-3 border-t border-dashed border-muted-foreground/60"
+          />
+          <T>Offline or disconnected</T>
+        </span>
       </div>
     </div>
   );

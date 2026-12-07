@@ -121,7 +121,7 @@ function SidebarConnectCardShell({
       onFocus={onPreload}
       onClick={onSelect}
       className={cn(
-        "my-0.5 flex w-full items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+        "my-0.5 flex w-full cursor-pointer items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
         active
           ? "border-border bg-accent/80 shadow-xs dark:border-foreground/20 dark:bg-card"
           : "border-border/60 bg-background/70 hover:border-border hover:bg-accent/50 dark:bg-card/50 dark:hover:bg-card",

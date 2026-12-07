@@ -114,12 +114,12 @@ export function ConnectMoreSettings({
   const showLoadBalancing = loadBalancingEnvironments.length >= 2;
 
   return (
-    <section className="flex max-w-[652px] flex-col gap-2.5 border-t border-border/70 pt-3.5">
+    <section className="flex flex-col gap-2.5 border-t border-border/70 pt-3.5">
       <button
         type="button"
         aria-expanded={expanded}
         onClick={() => setUserExpanded((open) => !open)}
-        className="flex w-full items-center justify-between rounded-md text-left text-sm font-medium text-foreground outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        className="flex w-full cursor-pointer items-center justify-between rounded-md text-left text-sm font-medium text-foreground outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
         <span>
           <T>More settings</T>
