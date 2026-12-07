@@ -4036,7 +4036,6 @@
   "4ca6604763ab9ec4": "Przydzielony",
   "4caaafb5bd6e5556": "Informacje prawne",
   "4cbc877d12a5a1c1": "Nie udało się przywrócić niewysłanej wiadomości.",
-  "4cbf0d650debbae6": "Połączono z lokalnym hostem",
   "4cc505ac3795d0e4": "Nieosiągalny",
   "4cdb2df34a972b7a": "Przenieś najnowszą wymianę tego wątku do jej źródła",
   "4cea84cc88f5c326": [
@@ -5724,7 +5723,6 @@
     ]
   ],
   "6d63f6013a39f986": "Bieżąca aktywność agenta",
-  "6d64d3c98cd2240c": "Uzgodnienie połączenia i sprawdzanie zatwierdzenia hosta…",
   "6d67f965a43149e6": "Wybierz komputer",
   "6da54246fead0e8f": [
     [
@@ -7479,7 +7477,6 @@
       "v": "v"
     }
   ],
-  "8b6a0b094e820bb1": ["Połączono z przekaźnikiem ", ["product"]],
   "8b6b79702f5776bd": "Zmień nazwę wątku",
   "8b792eeab644546b": "Odpowiedź okna dialogowego",
   "8b89c0dbe806dc05": ["Nie udało się przenieść na ", ["machine"]],
@@ -10900,7 +10897,6 @@
   "c34c669aeba05764": "The App could not reach the host.",
   "c35491a5a08e8fa5": "Dane stron",
   "c357fbf49a743a2a": ["Wczytywanie hooków ", ["provider"]],
-  "c35d7e87de83c2f3": "Otwieranie sesji i synchronizacja projektów…",
   "c35ed4421a3079f4": [
     "Utwórz kod parowania na ",
     ["environment"],

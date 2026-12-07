@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Clerk auth/user state, relay discovery, custom auth screen, and connection commands.
- * [OUTPUT]: Bottega Connect custom sign-in, single-card computer picker, and first connection status.
+ * [OUTPUT]: Bottega Connect custom sign-in, shared connection loader, single-card computer picker, and first connection status.
  * [POS]: The managed relay branch of first-environment setup.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -42,7 +42,11 @@ import {
   sortOnboardingCloudEnvironments,
 } from "./FirstEnvironmentLayout.logic";
 import { OnboardingButton } from "./FirstEnvironmentPrimitives";
-import { FirstEnvironmentScreen, SetupNotice } from "./FirstEnvironmentScreen";
+import {
+  FirstEnvironmentLoading,
+  FirstEnvironmentScreen,
+  SetupNotice,
+} from "./FirstEnvironmentScreen";
 import { FirstEnvironmentStatus } from "./FirstEnvironmentStatus";
 
 export function FirstEnvironmentCloud(props: {
@@ -282,33 +286,7 @@ export function FirstEnvironmentCloud(props: {
 
   // bottega: Account-only Connect discovers and auto-connects computers first; offer retry after failure/cancellation instead of spinning forever.
   if (accountOnly) {
-    if (accountOnlyPhase === "discovering" || accountOnlyPhase === "connecting") {
-      const connectingNow = accountOnlyPhase === "connecting";
-      return (
-        <FirstEnvironmentScreen
-          welcome={!props.onBack}
-          onBack={props.onBack}
-          busy={props.busy}
-          title={connectingNow ? gt`Connecting to computer` : gt`Looking for your computers…`}
-          detail={
-            connectingNow
-              ? gt`Opening a session and syncing projects. Home opens automatically once connected.`
-              : gt`Checking devices linked to your Bottega account.`
-          }
-          footer={accountFootnote}
-        >
-          <View className="flex-row items-center gap-3 rounded-[12px] border border-border bg-card p-4">
-            <AppActivityIndicator size="small" colorClassName="accent-foreground-muted" />
-            <Text className="text-sm font-t3-medium text-foreground">
-              {connectingNow ? gt`Connecting…` : gt`Looking for your computers…`}
-            </Text>
-          </View>
-          {(error ?? props.setupError) ? (
-            <SetupNotice kind="error" title={(error ?? props.setupError)!} />
-          ) : null}
-        </FirstEnvironmentScreen>
-      );
-    }
+    if (accountOnlyPhase === "loading") return <FirstEnvironmentLoading />;
 
     if (accountOnlyPhase === "retry") {
       const retryError =
@@ -323,7 +301,6 @@ export function FirstEnvironmentCloud(props: {
       };
       return (
         <FirstEnvironmentScreen
-          welcome={!props.onBack}
           onBack={props.onBack}
           busy={props.busy}
           title={autoConnectStatus.hasFailure ? gt`Could not connect` : gt`Connecting to computer`}

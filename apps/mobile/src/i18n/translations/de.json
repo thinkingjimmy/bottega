@@ -3884,7 +3884,6 @@
   "4ca6604763ab9ec4": "Zugewiesene Person",
   "4caaafb5bd6e5556": "Rechtliches",
   "4cbc877d12a5a1c1": "Die nicht gesendete Nachricht konnte nicht wiederhergestellt werden.",
-  "4cbf0d650debbae6": "Lokaler Host erreicht",
   "4cc505ac3795d0e4": "Nicht erreichbar",
   "4cdb2df34a972b7a": "Die neueste Runde dieses Threads in seine Quelle übernehmen",
   "4cea84cc88f5c326": [
@@ -5455,7 +5454,6 @@
     ]
   ],
   "6d63f6013a39f986": "Laufende Agentenaktivität",
-  "6d64d3c98cd2240c": "Handshake und Host-Freigabe werden geprüft…",
   "6d67f965a43149e6": "Computer auswählen",
   "6da54246fead0e8f": [
     [
@@ -7056,7 +7054,6 @@
       "v": "v"
     }
   ],
-  "8b6a0b094e820bb1": ["Verbunden mit ", ["product"], "-Relay"],
   "8b6b79702f5776bd": "Thread umbenennen",
   "8b792eeab644546b": "Antwort auf Dialog",
   "8b89c0dbe806dc05": ["Verschieben nach ", ["machine"], " fehlgeschlagen"],
@@ -10182,7 +10179,6 @@
   "c34c669aeba05764": "Die App konnte den Host nicht erreichen.",
   "c35491a5a08e8fa5": "Websitedaten",
   "c357fbf49a743a2a": [["provider"], "-Hooks werden geladen"],
-  "c35d7e87de83c2f3": "Sitzung wird geöffnet und Projekte werden synchronisiert…",
   "c35ed4421a3079f4": [
     "Erstelle auf ",
     ["environment"],

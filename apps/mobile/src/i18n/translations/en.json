@@ -3809,7 +3809,6 @@
   "4ca6604763ab9ec4": "Assignee",
   "4caaafb5bd6e5556": "Legal",
   "4cbc877d12a5a1c1": "The unsent message could not be restored.",
-  "4cbf0d650debbae6": "Reached local host",
   "4cc505ac3795d0e4": "Unreachable",
   "4cdb2df34a972b7a": "Bring this thread's latest turn into its source",
   "4cea84cc88f5c326": [
@@ -5363,7 +5362,6 @@
     ]
   ],
   "6d63f6013a39f986": "Ongoing Agent Activity",
-  "6d64d3c98cd2240c": "Handshaking and checking host approval…",
   "6d67f965a43149e6": "Choose a computer",
   "6da54246fead0e8f": [
     [
@@ -6951,7 +6949,6 @@
       "v": "v"
     }
   ],
-  "8b6a0b094e820bb1": ["Connected to ", ["product"], " relay"],
   "8b6b79702f5776bd": "Rename thread",
   "8b792eeab644546b": "Dialog response",
   "8b89c0dbe806dc05": ["Could not move to ", ["machine"]],
@@ -10020,7 +10017,6 @@
   "c34c669aeba05764": "The App could not reach the host.",
   "c35491a5a08e8fa5": "Site data",
   "c357fbf49a743a2a": ["Loading ", ["provider"], " hooks"],
-  "c35d7e87de83c2f3": "Opening session and syncing projects…",
   "c35ed4421a3079f4": [
     "Create a pairing code on ",
     ["environment"],

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Saved connection and preference state, Clerk auth state, root navigation, and the first setup flow.
- * [OUTPUT]: FirstEnvironmentGate, which switches between setup/sign-in and the product.
+ * [OUTPUT]: FirstEnvironmentGate, which switches between the shared loader, setup/sign-in, and the product.
  * [POS]: Root layout boundary. In account-only mode, blocks unauthenticated access and excludes direct connections from setup.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -10,17 +10,16 @@ import { useAtomValue } from "@effect/atom-react";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { AsyncResult } from "effect/reactivity";
 import { useEffectEvent, useLayoutEffect, type ReactNode } from "react";
-import { View } from "react-native";
 
-import { AppActivityIndicator } from "../../../components/ui/AppActivityIndicator";
 import { rootNavigationRef, whenRootNavigationReady } from "../../../lib/rootNavigation";
 import { resetRootStack } from "../../../lib/root-stack-reset";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../../state/preferences";
 import { useAtomCommand } from "../../../state/use-atom-command";
-import { useWorkspaceConnectionState, useWorkspaceEnvironments } from "../../../state/workspace";
+import { useWorkspaceState } from "../../../state/workspace";
 import { hasCloudPublicConfig } from "../../cloud/publicConfig";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
 import { FirstEnvironmentFlow } from "./FirstEnvironmentFlow";
+import { FirstEnvironmentLoading } from "./FirstEnvironmentScreen";
 import { resolveFirstEnvironmentGateDecision } from "./FirstEnvironmentLayout.logic";
 
 export function FirstEnvironmentGate(props: {
@@ -62,8 +61,7 @@ function FirstEnvironmentGateBody(props: {
   readonly isSignedIn: boolean;
   readonly children: ReactNode;
 }) {
-  const connection = useWorkspaceConnectionState();
-  const environments = useWorkspaceEnvironments();
+  const { environments, state: connection } = useWorkspaceState();
   const preferences = useAtomValue(mobilePreferencesAtom);
   const { isReady: appearanceReady } = useAppearancePreferences();
   const savePreferences = useAtomCommand(saveMobilePreferences);
@@ -92,6 +90,7 @@ function FirstEnvironmentGateBody(props: {
     hasReadyEnvironment: connection.hasReadyEnvironment,
     hasReadyRelayEnvironment,
     firstEnvironmentPending,
+    hasSyncingConnectedEnvironment: connection.hasSyncingConnectedEnvironment,
   });
 
   const finishSetup = useEffectEvent(() => {
@@ -111,11 +110,7 @@ function FirstEnvironmentGateBody(props: {
   }, [decision.shouldFinishSetup]);
 
   if (decision.screen === "loading") {
-    return (
-      <View className="flex-1 items-center justify-center bg-screen">
-        <AppActivityIndicator colorClassName="accent-foreground-muted" />
-      </View>
-    );
+    return <FirstEnvironmentLoading />;
   }
   return decision.screen === "setup" ? <FirstEnvironmentFlow /> : props.children;
 }

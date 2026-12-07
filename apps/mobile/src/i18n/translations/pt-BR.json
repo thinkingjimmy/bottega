@@ -3857,7 +3857,6 @@
   "4ca6604763ab9ec4": "Responsável",
   "4caaafb5bd6e5556": "Jurídico",
   "4cbc877d12a5a1c1": "Não foi possível restaurar a mensagem não enviada.",
-  "4cbf0d650debbae6": "Host local alcançado",
   "4cc505ac3795d0e4": "Inacessível",
   "4cdb2df34a972b7a": "Leva o turno mais recente desta thread para a origem dela",
   "4cea84cc88f5c326": [
@@ -5427,7 +5426,6 @@
     ]
   ],
   "6d63f6013a39f986": "Atividade dos agentes em andamento",
-  "6d64d3c98cd2240c": "Estabelecendo conexão e verificando aprovação do host…",
   "6d67f965a43149e6": "Escolha um computador",
   "6da54246fead0e8f": [
     [
@@ -7035,7 +7033,6 @@
       "v": "v"
     }
   ],
-  "8b6a0b094e820bb1": ["Conectado ao relay do ", ["product"]],
   "8b6b79702f5776bd": "Renomear thread",
   "8b792eeab644546b": "Resposta da caixa de diálogo",
   "8b89c0dbe806dc05": ["Não foi possível mover para ", ["machine"]],
@@ -10161,7 +10158,6 @@
   "c34c669aeba05764": "O aplicativo não conseguiu se conectar ao host.",
   "c35491a5a08e8fa5": "Dados do site",
   "c357fbf49a743a2a": ["Carregando hooks do ", ["provider"]],
-  "c35d7e87de83c2f3": "Abrindo sessão e sincronizando projetos…",
   "c35ed4421a3079f4": [
     "Crie um código de pareamento em ",
     ["environment"],

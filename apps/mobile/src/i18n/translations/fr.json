@@ -3877,7 +3877,6 @@
   "4ca6604763ab9ec4": "Assigné",
   "4caaafb5bd6e5556": "Mentions légales",
   "4cbc877d12a5a1c1": "Le message non envoyé n’a pas pu être restauré.",
-  "4cbf0d650debbae6": "Hôte local joint",
   "4cc505ac3795d0e4": "Injoignable",
   "4cdb2df34a972b7a": "Ramener le dernier tour de ce fil dans sa source",
   "4cea84cc88f5c326": [
@@ -5457,7 +5456,6 @@
     ]
   ],
   "6d63f6013a39f986": "Activité en cours des agents",
-  "6d64d3c98cd2240c": "Établissement de la liaison et vérification de l’approbation…",
   "6d67f965a43149e6": "Choisir un ordinateur",
   "6da54246fead0e8f": [
     [
@@ -7072,7 +7070,6 @@
       "v": "v"
     }
   ],
-  "8b6a0b094e820bb1": ["Connecté au relais ", ["product"]],
   "8b6b79702f5776bd": "Renommer le fil",
   "8b792eeab644546b": "Réponse à la boîte de dialogue",
   "8b89c0dbe806dc05": ["Impossible de déplacer vers ", ["machine"]],
@@ -10191,7 +10188,6 @@
   "c34c669aeba05764": "L’application n’a pas pu joindre l’hôte.",
   "c35491a5a08e8fa5": "Données du site",
   "c357fbf49a743a2a": ["Chargement des hooks de ", ["provider"]],
-  "c35d7e87de83c2f3": "Ouverture de session et synchronisation des projets…",
   "c35ed4421a3079f4": [
     "Créez un code d’appairage sur ",
     ["environment"],

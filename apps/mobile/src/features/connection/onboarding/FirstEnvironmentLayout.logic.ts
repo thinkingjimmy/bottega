@@ -138,7 +138,8 @@ export type FirstEnvironmentGateDecision =
 /**
  * Decides whether the root gate holds on a splash loader, shows onboarding/sign-in, or enters the product.
  * When accountOnly is enabled, unauthenticated users never enter the product and non-account connections
- * do not satisfy setup.
+ * do not satisfy setup. Setup holds until a connected environment finishes its first shell sync,
+ * so Home opens with its rows instead of a loading placeholder.
  */
 export function resolveFirstEnvironmentGateDecision(input: {
   readonly accountOnly: boolean;
@@ -152,6 +153,7 @@ export function resolveFirstEnvironmentGateDecision(input: {
   readonly hasReadyEnvironment: boolean;
   readonly hasReadyRelayEnvironment: boolean;
   readonly firstEnvironmentPending: boolean | undefined;
+  readonly hasSyncingConnectedEnvironment: boolean;
 }): FirstEnvironmentGateDecision {
   if (
     input.isLoadingConnections ||
@@ -167,7 +169,8 @@ export function resolveFirstEnvironmentGateDecision(input: {
       return { screen: "setup", shouldFinishSetup: false };
     }
     const setupCompleted = input.firstEnvironmentPending === false;
-    const justConnected = !setupCompleted && input.hasReadyRelayEnvironment;
+    const justConnected =
+      !setupCompleted && input.hasReadyRelayEnvironment && !input.hasSyncingConnectedEnvironment;
     const needsSetup = !input.hasRelayConnections || !setupCompleted;
     if (needsSetup && !justConnected) {
       return { screen: "setup", shouldFinishSetup: false };
@@ -176,7 +179,8 @@ export function resolveFirstEnvironmentGateDecision(input: {
   }
 
   const pending = input.firstEnvironmentPending === true;
-  const justConnected = pending && input.hasReadyEnvironment;
+  const justConnected =
+    pending && input.hasReadyEnvironment && !input.hasSyncingConnectedEnvironment;
   const needsSetup = !input.hasConnections || pending;
   if (needsSetup && !justConnected) {
     return { screen: "setup", shouldFinishSetup: false };
@@ -204,13 +208,12 @@ export function resolveOAuthProviderOrder(
     : (["oauth_apple", "oauth_google"] as const);
 }
 
-export type AccountOnlyCloudPhase = "discovering" | "connecting" | "retry" | "waiting-for-computer";
+export type AccountOnlyCloudPhase = "loading" | "retry" | "waiting-for-computer";
 
 /**
- * Prevents the account-only post-sign-in screen from flashing "sign in on your computer"
- * before initial relay discovery completes or while a discovered online computer is actively
- * auto-connecting. When an online computer was already attempted and failed or was cancelled,
- * returns "retry" instead of spinning indefinitely.
+ * Discovery and auto-connect share one loading phase so sign-in leads to Home without status pages.
+ * When an online computer was already attempted and failed or was cancelled, returns "retry"
+ * instead of spinning indefinitely.
  */
 export function resolveAccountOnlyCloudPhase(input: {
   readonly listed: boolean;
@@ -222,16 +225,16 @@ export function resolveAccountOnlyCloudPhase(input: {
   readonly hasRetriableOnlineEnvironment: boolean;
 }): AccountOnlyCloudPhase {
   if (input.isAutoConnecting) {
-    return "connecting";
+    return "loading";
   }
   if (input.hasRetriableOnlineEnvironment) {
     return "retry";
   }
   if (input.hasCheckingEnvironment) {
-    return "discovering";
+    return "loading";
   }
   if (!input.hasSettledDiscovery && !input.hasListingError && (!input.listed || input.refreshing)) {
-    return "discovering";
+    return "loading";
   }
   return "waiting-for-computer";
 }

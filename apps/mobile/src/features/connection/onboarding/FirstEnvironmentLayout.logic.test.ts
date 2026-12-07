@@ -230,6 +230,7 @@ describe("resolveFirstEnvironmentGateDecision", () => {
     hasReadyEnvironment: false,
     hasReadyRelayEnvironment: false,
     firstEnvironmentPending: undefined as boolean | undefined,
+    hasSyncingConnectedEnvironment: false,
   } as const;
 
   it("holds on loading until auth, connections, preferences, and appearance are ready in account-only mode", () => {
@@ -257,7 +258,7 @@ describe("resolveFirstEnvironmentGateDecision", () => {
     });
   });
 
-  it("holds fresh account-only setup until the first relay connection succeeds, while keeping offline Home for completed setup", () => {
+  it("holds fresh account-only setup until the first relay connection succeeds and finishes its first snapshot, while keeping offline Home for completed setup", () => {
     expect(
       resolveFirstEnvironmentGateDecision({
         ...base,
@@ -281,6 +282,21 @@ describe("resolveFirstEnvironmentGateDecision", () => {
         hasRelayConnections: true,
         hasReadyRelayEnvironment: false,
         firstEnvironmentPending: undefined,
+      }),
+    ).toEqual({
+      screen: "setup",
+      shouldFinishSetup: false,
+    });
+
+    expect(
+      resolveFirstEnvironmentGateDecision({
+        ...base,
+        isSignedIn: true,
+        hasConnections: true,
+        hasRelayConnections: true,
+        hasReadyRelayEnvironment: true,
+        firstEnvironmentPending: undefined,
+        hasSyncingConnectedEnvironment: true,
       }),
     ).toEqual({
       screen: "setup",
@@ -364,6 +380,34 @@ describe("resolveFirstEnvironmentGateDecision", () => {
       screen: "product",
       shouldFinishSetup: false,
     });
+
+    expect(
+      resolveFirstEnvironmentGateDecision({
+        ...base,
+        accountOnly: false,
+        hasConnections: true,
+        hasReadyEnvironment: true,
+        firstEnvironmentPending: true,
+        hasSyncingConnectedEnvironment: true,
+      }),
+    ).toEqual({
+      screen: "setup",
+      shouldFinishSetup: false,
+    });
+
+    expect(
+      resolveFirstEnvironmentGateDecision({
+        ...base,
+        accountOnly: false,
+        hasConnections: true,
+        hasReadyEnvironment: true,
+        firstEnvironmentPending: true,
+        hasSyncingConnectedEnvironment: false,
+      }),
+    ).toEqual({
+      screen: "product",
+      shouldFinishSetup: true,
+    });
   });
 });
 
@@ -392,9 +436,9 @@ describe("resolveAccountOnlyCloudPhase", () => {
     hasRetriableOnlineEnvironment: false,
   } as const;
 
-  it("stays in discovering right after sign-in until initial relay discovery completes", () => {
-    expect(resolveAccountOnlyCloudPhase(base)).toBe("discovering");
-    expect(resolveAccountOnlyCloudPhase({ ...base, refreshing: true })).toBe("discovering");
+  it("stays in loading right after sign-in until initial relay discovery completes", () => {
+    expect(resolveAccountOnlyCloudPhase(base)).toBe("loading");
+    expect(resolveAccountOnlyCloudPhase({ ...base, refreshing: true })).toBe("loading");
     expect(
       resolveAccountOnlyCloudPhase({
         ...base,
@@ -402,10 +446,10 @@ describe("resolveAccountOnlyCloudPhase", () => {
         refreshing: true,
         hasCheckingEnvironment: true,
       }),
-    ).toBe("discovering");
+    ).toBe("loading");
   });
 
-  it("switches to connecting only while auto-connect is actively attempting an online computer", () => {
+  it("stays in loading while auto-connect is attempting an online computer", () => {
     expect(
       resolveAccountOnlyCloudPhase({
         ...base,
@@ -413,7 +457,7 @@ describe("resolveAccountOnlyCloudPhase", () => {
         hasSettledDiscovery: true,
         isAutoConnecting: true,
       }),
-    ).toBe("connecting");
+    ).toBe("loading");
   });
 
   it("offers retry instead of spinning forever when registration failed or setup was cancelled while the computer stays online", () => {
@@ -471,7 +515,7 @@ describe("resolveAccountOnlyCloudPhase", () => {
       }),
     ).toBe("retry");
 
-    // After resetting attempts on Try again, the phase returns to connecting.
+    // After resetting attempts on Try again, the phase returns to loading.
     const retryingStatus = resolveAccountOnlyAutoConnectStatus({
       userId: "user-1",
       candidateIds: [computerId],
@@ -490,7 +534,7 @@ describe("resolveAccountOnlyCloudPhase", () => {
         isAutoConnecting: retryingStatus.isConnecting,
         hasRetriableOnlineEnvironment: retryingStatus.hasRetriable,
       }),
-    ).toBe("connecting");
+    ).toBe("loading");
   });
 
   it("shows waiting-for-computer after initial discovery settles with no connectable computers and avoids flicker during background polls", () => {

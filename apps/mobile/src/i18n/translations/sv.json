@@ -3827,7 +3827,6 @@
   "4ca6604763ab9ec4": "Tilldelad",
   "4caaafb5bd6e5556": "Juridiskt",
   "4cbc877d12a5a1c1": "Det ej skickade meddelandet kunde inte återställas.",
-  "4cbf0d650debbae6": "Lokal värd nådd",
   "4cc505ac3795d0e4": "Inte nåbar",
   "4cdb2df34a972b7a": "För in trådens senaste omgång i dess källa",
   "4cea84cc88f5c326": [
@@ -5392,7 +5391,6 @@
     ]
   ],
   "6d63f6013a39f986": "Pågående agentaktivitet",
-  "6d64d3c98cd2240c": "Handskakning och kontroll av värdgodkännande…",
   "6d67f965a43149e6": "Välj en dator",
   "6da54246fead0e8f": [
     [
@@ -6992,7 +6990,6 @@
       "v": "v"
     }
   ],
-  "8b6a0b094e820bb1": ["Ansluten till ", ["product"], "-relä"],
   "8b6b79702f5776bd": "Byt namn på tråd",
   "8b792eeab644546b": "Dialogsvar",
   "8b89c0dbe806dc05": ["Det gick inte att flytta till ", ["machine"]],
@@ -10080,7 +10077,6 @@
   "c34c669aeba05764": "Appen kunde inte nå värden.",
   "c35491a5a08e8fa5": "Webbplatsdata",
   "c357fbf49a743a2a": ["Läser in hooks för ", ["provider"]],
-  "c35d7e87de83c2f3": "Öppnar session och synkroniserar projekt…",
   "c35ed4421a3079f4": [
     "Skapa en parkopplingskod på ",
     ["environment"],

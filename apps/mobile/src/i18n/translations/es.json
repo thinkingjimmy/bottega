@@ -3850,7 +3850,6 @@
   "4ca6604763ab9ec4": "Asignado",
   "4caaafb5bd6e5556": "Legal",
   "4cbc877d12a5a1c1": "No se pudo restaurar el mensaje sin enviar.",
-  "4cbf0d650debbae6": "Host local alcanzado",
   "4cc505ac3795d0e4": "Inaccesible",
   "4cdb2df34a972b7a": "Lleva el último turno de este hilo a su origen",
   "4cea84cc88f5c326": [
@@ -5425,7 +5424,6 @@
     ]
   ],
   "6d63f6013a39f986": "Actividad de agentes en curso",
-  "6d64d3c98cd2240c": "Negociando conexión y comprobando aprobación del host…",
   "6d67f965a43149e6": "Elige un ordenador",
   "6da54246fead0e8f": [
     [
@@ -7041,7 +7039,6 @@
       "v": "v"
     }
   ],
-  "8b6a0b094e820bb1": ["Conectado al relé de ", ["product"]],
   "8b6b79702f5776bd": "Cambiar nombre del hilo",
   "8b792eeab644546b": "Respuesta al cuadro de diálogo",
   "8b89c0dbe806dc05": ["No se pudo mover a ", ["machine"]],
@@ -10175,7 +10172,6 @@
   "c34c669aeba05764": "La aplicación no pudo conectarse al equipo anfitrión.",
   "c35491a5a08e8fa5": "Datos del sitio",
   "c357fbf49a743a2a": ["Cargando hooks de ", ["provider"]],
-  "c35d7e87de83c2f3": "Abriendo sesión y sincronizando proyectos…",
   "c35ed4421a3079f4": [
     "Crea un código de emparejamiento en ",
     ["environment"],

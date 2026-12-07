@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Mobile theme, launch sky textures, hinge/layout metrics, and setup page content.
- * [OUTPUT]: Scheme B first-connection layout shell, pure welcome screen, and inline notice.
+ * [OUTPUT]: Scheme B first-connection layout shell, shared loading view, pure welcome screen, and inline notice.
  * [POS]: Shared shell for onboarding pages with Foldable/iPad adaptation and Android Back handling.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -22,6 +22,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { useResolveClassNames } from "uniwind";
 
+import { AppActivityIndicator } from "../../../components/ui/AppActivityIndicator";
 import { SymbolView, type AppSymbolName } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
 import { cn } from "../../../lib/cn";
@@ -170,6 +171,18 @@ function HeadingBlock(props: { readonly title?: string; readonly detail?: string
       {props.detail ? (
         <Text className="text-[14.5px] leading-[21px] text-foreground-muted">{props.detail}</Text>
       ) : null}
+    </View>
+  );
+}
+
+/** The only in-progress state of first setup: the launch spinner, so sign-in leads to Home without status pages. */
+export function FirstEnvironmentLoading() {
+  return (
+    <View
+      className="flex-1 items-center justify-center bg-screen"
+      testID="first-environment-loading"
+    >
+      <AppActivityIndicator colorClassName="accent-foreground-muted" />
     </View>
   );
 }

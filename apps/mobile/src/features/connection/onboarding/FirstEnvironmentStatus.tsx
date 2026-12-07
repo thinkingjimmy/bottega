@@ -1,7 +1,7 @@
 /**
  * [INPUT]: The saved environment, its connection diagnosis, and recovery actions.
- * [OUTPUT]: Unified connection/approval/diagnostic card inside first setup.
- * [POS]: Shared by direct and Bottega Connect attempts after registration; enters Home automatically on ready.
+ * [OUTPUT]: Approval and diagnostics card inside first setup.
+ * [POS]: Shared by direct and Bottega Connect attempts after registration; a connection in progress shows the shared loader.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -18,7 +18,6 @@ import { Fragment } from "react";
 import { Pressable, View } from "react-native";
 
 import { EnvironmentMachineSymbol } from "../../../components/EnvironmentMachineSymbol";
-import { AppActivityIndicator } from "../../../components/ui/AppActivityIndicator";
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
 import { cn } from "../../../lib/cn";
@@ -26,12 +25,15 @@ import { copyTextWithHaptic } from "../../../lib/copyTextWithHaptic";
 import { tryOpenExternalUrl } from "../../../lib/openExternalUrl";
 import { useEnvironmentPresentation } from "../../../state/presentation";
 import type { WorkspaceEnvironment } from "../../../state/workspaceModel";
-import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
 import { useConnectionDiagnosis } from "../ConnectionDiagnosisDetails";
 import { useRetryEnvironment } from "../useRetryEnvironment";
 import { splitVerificationCodeGroups } from "./FirstEnvironmentLayout.logic";
 import { OnboardingButton } from "./FirstEnvironmentPrimitives";
-import { FirstEnvironmentScreen, SetupNotice } from "./FirstEnvironmentScreen";
+import {
+  FirstEnvironmentLoading,
+  FirstEnvironmentScreen,
+  SetupNotice,
+} from "./FirstEnvironmentScreen";
 
 const isConnectionTransient = Schema.is(ConnectionTransientError);
 const HOP_MARK = { ok: "✓", failed: "✕", unchecked: "–" } as const;
@@ -45,10 +47,6 @@ export function FirstEnvironmentStatus(props: {
 }) {
   const gt = useGT();
   const messages = useMessages();
-  const { themeAppearance } = useAppearancePreferences();
-  const successColor = themeAppearance === "dark" ? "#34d399" : "#059669";
-  const successBg =
-    themeAppearance === "dark" ? "rgba(52, 211, 153, 0.14)" : "rgba(5, 150, 105, 0.1)";
   const { environmentId, environmentLabel, isRelayManaged } = props.environment;
   const { presentation } = useEnvironmentPresentation(environmentId);
   const { diagnosis, state } = useConnectionDiagnosis(environmentId, presentation);
@@ -65,20 +63,18 @@ export function FirstEnvironmentStatus(props: {
   const connecting = !awaitingApproval && !hasFailure;
   const machineKind = resolveEnvironmentMachineKind(presentation?.serverConfig ?? null);
   const moreInfoUrl = diagnosis?.moreInfoUrl;
+  const connected = presentation?.connection.phase === "connected";
+  if (connected || connecting) return <FirstEnvironmentLoading />;
 
   const title = awaitingApproval
     ? gt`Waiting for approval`
-    : connecting
-      ? gt`Connecting to computer`
-      : (diagnosis?.headline ?? gt`Could not reach your computer`);
+    : (diagnosis?.headline ?? gt`Could not reach your computer`);
 
   const detail = awaitingApproval
     ? gt`Approve this device in Sharing & access on your computer. It will connect automatically.`
-    : connecting
-      ? gt`Opening a session and syncing projects. Home opens automatically once connected.`
-      : (diagnosis?.steps[0] ??
-        error ??
-        gt`Your computer may be asleep or Bottega isn’t running there right now.`);
+    : (diagnosis?.steps[0] ??
+      error ??
+      gt`Your computer may be asleep or Bottega isn’t running there right now.`);
 
   return (
     <FirstEnvironmentScreen
@@ -108,7 +104,7 @@ export function FirstEnvironmentStatus(props: {
           ) : null}
           <OnboardingButton
             fullWidth
-            tone={connecting ? "outline" : "ghost"}
+            tone="ghost"
             disabled={props.busy}
             label={gt`Cancel connection`}
             onPress={props.onCancel}
@@ -139,14 +135,12 @@ export function FirstEnvironmentStatus(props: {
                 {environmentLabel}
               </Text>
               <View className="flex-row items-center gap-1.5">
-                {!connecting ? (
-                  <View
-                    className={cn(
-                      "size-[6.5px] rounded-full",
-                      hasFailure ? "bg-danger-foreground" : "bg-warning-foreground",
-                    )}
-                  />
-                ) : null}
+                <View
+                  className={cn(
+                    "size-[6.5px] rounded-full",
+                    hasFailure ? "bg-danger-foreground" : "bg-warning-foreground",
+                  )}
+                />
                 <Text className="text-xs text-foreground-muted" numberOfLines={1}>
                   {isRelayManaged ? BOTTEGA_CONNECT_NAME : gt`Direct connection`}
                 </Text>
@@ -175,7 +169,7 @@ export function FirstEnvironmentStatus(props: {
 
           <View className="h-px bg-border-subtle" />
 
-          {/* Unified status body: approval code, single-spinner progress, or expanded diagnostics */}
+          {/* Unified status body: approval code or expanded diagnostics */}
           {awaitingApproval ? (
             <View className="gap-3 bg-drawer px-3.5 py-3.5">
               {verificationCode && verificationGroups.length > 0 ? (
@@ -244,37 +238,6 @@ export function FirstEnvironmentStatus(props: {
                   {gt`Waiting for approval on your computer. Once approved, this device opens Home automatically.`}
                 </Text>
               )}
-            </View>
-          ) : connecting ? (
-            <View className="gap-2.5 bg-drawer px-3.5 py-3.5">
-              <View className="flex-row items-center gap-2.5">
-                <View
-                  className="size-[18px] items-center justify-center rounded-md"
-                  style={{ backgroundColor: successBg }}
-                >
-                  <SymbolView
-                    name="checkmark"
-                    size={11}
-                    tintColor={successColor}
-                    type="monochrome"
-                  />
-                </View>
-                <Text className="min-w-0 flex-1 text-xs text-foreground-muted">
-                  {isRelayManaged
-                    ? gt`Connected to ${{ product: BOTTEGA_CONNECT_NAME }} relay`
-                    : gt`Reached local host`}
-                </Text>
-              </View>
-              <View className="flex-row items-center gap-2.5">
-                <View className="size-[18px] items-center justify-center">
-                  <AppActivityIndicator size="small" colorClassName="accent-foreground" />
-                </View>
-                <Text className="min-w-0 flex-1 text-xs font-t3-medium text-foreground">
-                  {isRelayManaged
-                    ? gt`Handshaking and checking host approval…`
-                    : gt`Opening session and syncing projects…`}
-                </Text>
-              </View>
             </View>
           ) : (
             <View className="gap-3 bg-drawer px-3.5 py-3.5">
