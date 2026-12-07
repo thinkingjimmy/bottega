@@ -339,7 +339,6 @@ export function threadTerminalActions(
           },
         ];
   return [
-    ...scripts,
     ...props.terminalSessions.map<ThreadMenuAction>((session) => ({
       id: `terminal-${session.terminalId}`,
       title: session.displayLabel,
@@ -366,6 +365,7 @@ export function threadTerminalActions(
       disabled: !props.canOperateTerminal,
       onPress: props.onOpenNewTerminal,
     },
+    ...scripts,
   ];
 }
 
