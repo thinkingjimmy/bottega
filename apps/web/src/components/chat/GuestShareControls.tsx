@@ -311,7 +311,8 @@ export function GuestPendingMessages({
             <GuestMessageName name={guestName} />
             <div
               className={cn(
-                "flex min-w-0 max-w-[80%] flex-col gap-2 rounded-2xl p-3 text-foreground",
+                // bottega: Match the user message bubble and composer radius.
+                "flex min-w-0 max-w-[80%] flex-col gap-2 rounded-xl p-3 text-foreground",
                 guestBubbleClassName(true),
               )}
             >
