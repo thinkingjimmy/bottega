@@ -4,12 +4,13 @@
  * [POS]: Logic layer beneath apps/web/src/bottega/device/BottegaDeviceList.tsx.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type {
-  DeviceHostId,
-  DeviceHostSummary,
-  DevicePlatform,
-  DeviceServiceState,
-  DeviceSummary,
+import {
+  LOCAL_DEVICE_HOST_LABEL,
+  type DeviceHostId,
+  type DeviceHostSummary,
+  type DevicePlatform,
+  type DeviceServiceState,
+  type DeviceSummary,
 } from "@t3tools/contracts";
 
 import { incompleteListings } from "~/components/device/DeviceSetup";
@@ -59,6 +60,24 @@ const BYTES_PER_GB = 1_024 * 1_024 * 1_024;
 
 export function deviceSummaryKey(device: Pick<DeviceSummary, "hostId" | "id">): string {
   return `${device.hostId}\u0000${device.id}`;
+}
+
+export function formatDeviceHostLabel(
+  hostLabel: string | undefined,
+  localLabel: string,
+  fallbackLabel: string,
+): string {
+  if (!hostLabel) return fallbackLabel;
+  return hostLabel === LOCAL_DEVICE_HOST_LABEL ? localLabel : hostLabel;
+}
+
+export function filterBannerBootingDevices<T extends Pick<DeviceSummary, "hostId" | "id">>(
+  bootingDevices: ReadonlyArray<T>,
+  focusedDevice: Pick<DeviceSummary, "hostId" | "id"> | null | undefined,
+): ReadonlyArray<T> {
+  if (!focusedDevice) return bootingDevices;
+  const focusedKey = deviceSummaryKey(focusedDevice);
+  return bootingDevices.filter((device) => deviceSummaryKey(device) !== focusedKey);
 }
 
 export function formatDeviceDiskSize(bytes: number | undefined): string | null {

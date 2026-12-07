@@ -212,6 +212,39 @@ describe("DevicePanel thread switches", () => {
       [threadA, phoneTarget],
     ]);
   });
+
+  // bottega: Keep a single booting status indicator when DeviceLoadingView already shows the pending device.
+  it("omits the pending device from the top booting strip while keeping other booting devices visible", async () => {
+    setup();
+    const pendingOpen = deferred();
+    mocks.open.mockReturnValueOnce(pendingOpen.promise);
+    const otherPhone = { ...phone, id: "pixel", name: "Pixel 9", platform: "android" } as const;
+    currentState = {
+      ...deviceState,
+      devices: [phone, otherPhone],
+      bootingDevices: [{ ...phone, threadId: threadA.threadId }],
+    };
+
+    await using screen = await render(devicePanel(threadA), { container });
+    await click(startButton());
+
+    await expect.element(screen.getByText("Starting device…")).toBeVisible();
+    await expect.element(screen.getByText(/Starting Phone/)).not.toBeInTheDocument();
+
+    currentState = {
+      ...currentState,
+      bootingDevices: [
+        { ...phone, threadId: threadA.threadId },
+        { ...otherPhone, threadId: threadA.threadId },
+      ],
+    };
+    await screen.rerender(devicePanel(threadA));
+
+    await expect.element(screen.getByText(/Starting Pixel 9/)).toBeVisible();
+    await expect.element(screen.getByText(/Starting Phone/)).not.toBeInTheDocument();
+
+    await act(async () => pendingOpen.settle(opened));
+  });
 });
 
 describe("DevicePanel device headings", () => {

@@ -33,6 +33,7 @@ import { useAtomCommand } from "~/state/use-atom-command";
 import { BottegaDeviceAddPopover } from "./BottegaDeviceAddPopover";
 import { BottegaDeviceDock } from "./BottegaDeviceDock";
 import { BottegaDeviceToolsPopover } from "./BottegaDeviceToolsPopover";
+import { formatDeviceHostLabel } from "./deviceList.logic";
 import { countRunningLocalSimulators, resolveWorkspaceStageLayout } from "./deviceWorkspace.logic";
 import {
   deviceWorkspaceSurfaceKey,
@@ -119,7 +120,11 @@ export function BottegaDeviceWorkspace(props: {
     {
       key: primaryKey,
       device: props.primaryDevice,
-      hostLabel: hostsById.get(props.primaryDevice.hostId)?.label ?? gt`Device host`,
+      hostLabel: formatDeviceHostLabel(
+        hostsById.get(props.primaryDevice.hostId)?.label,
+        gt`This machine`,
+        gt`Device host`,
+      ),
       hostKind: hostsById.get(props.primaryDevice.hostId)?.kind,
       isPrimary: true,
     },
@@ -136,7 +141,7 @@ export function BottegaDeviceWorkspace(props: {
     stageDevices.push({
       key,
       device,
-      hostLabel: host?.label ?? gt`Device host`,
+      hostLabel: formatDeviceHostLabel(host?.label, gt`This machine`, gt`Device host`),
       hostKind: host?.kind,
       isPrimary: false,
     });

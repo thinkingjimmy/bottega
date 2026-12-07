@@ -5,8 +5,12 @@ import { useAtomMount } from "@effect/atom-react";
 import { T, useGT, Var } from "gt-react";
 import { type ReactNode, useState } from "react";
 
-// bottega: Delegate device list rendering and inset frame styling to Bottega modules.
+// bottega: Delegate device list rendering, booting banner dedupe, host label formatting, and inset frame styling to Bottega modules.
 import { BottegaDeviceList } from "~/bottega/device/BottegaDeviceList";
+import {
+  filterBannerBootingDevices,
+  formatDeviceHostLabel,
+} from "~/bottega/device/deviceList.logic";
 import { INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS } from "~/bottega/panel/insetPanelFrame";
 import { usePreviewMiniPlayerStore } from "~/previewMiniPlayerStore";
 import {
@@ -202,6 +206,11 @@ export function DevicePanel(props: {
 
   const bootingDevices =
     state.bootingDevices?.filter((device) => device.threadId === threadId) ?? [];
+  // bottega: Omit the device already shown in DeviceLoadingView or DeviceWorkspace from the top booting strip.
+  const bannerBootingDevices = filterBannerBootingDevices(
+    bootingDevices,
+    activeDevice ?? pendingDevice,
+  );
   const { ready: hostReady, busy: hostBusy } = deviceHubReadiness(state);
   const loading = !activeDevice && (pendingDevice !== null || hostBusy || !loaded);
   // Without a first snapshot a failed subscription never settles on its own.
@@ -258,11 +267,11 @@ export function DevicePanel(props: {
             )}
           >
             <DeviceHostUpdates state={state} environmentId={environmentId} />
-            {bootingDevices.length > 0 ? (
+            {bannerBootingDevices.length > 0 ? (
               <div role="status" className="border-b px-3 py-2 text-xs text-muted-foreground">
                 <T>
-                  Starting <Var>{bootingDevices.map((device) => device.name).join(", ")}</Var>… This
-                  can take a minute.
+                  Starting <Var>{bannerBootingDevices.map((device) => device.name).join(", ")}</Var>
+                  … This can take a minute.
                 </T>
               </div>
             ) : null}
@@ -280,7 +289,12 @@ export function DevicePanel(props: {
               key={`${environmentId}\u0000${deviceKey(activeDevice)}`}
               environmentId={environmentId}
               device={activeDevice}
-              hostLabel={activeHost?.label ?? gt`Device host`}
+              // bottega: Localize the default local host label across loading and workspace headers.
+              hostLabel={formatDeviceHostLabel(
+                activeHost?.label,
+                gt`This machine`,
+                gt`Device host`,
+              )}
               hostKind={activeHost?.kind}
               hostDiagnostics={
                 diagnostics.find(({ hostId }) => hostId === activeDevice.hostId)?.detail
@@ -303,7 +317,11 @@ export function DevicePanel(props: {
               name={pendingDevice?.name ?? gt`Devices`}
               description={
                 pendingDevice
-                  ? `${state.hosts.find((host) => host.id === pendingDevice.hostId)?.label ?? gt`Device host`} · ${pendingDevice.version}`
+                  ? `${formatDeviceHostLabel(
+                      state.hosts.find((host) => host.id === pendingDevice.hostId)?.label,
+                      gt`This machine`,
+                      gt`Device host`,
+                    )} · ${pendingDevice.version}`
                   : ""
               }
               stage="opening"

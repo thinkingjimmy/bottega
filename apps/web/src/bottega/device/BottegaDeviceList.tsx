@@ -4,13 +4,12 @@
  * [POS]: Main device picker surface rendered inside apps/web/src/components/device/DevicePanel.tsx.
  * [PROTOCOL]: Update this header when making changes.
  */
-import {
-  LOCAL_DEVICE_HOST_LABEL,
-  type DeviceHostId,
-  type DeviceServiceState,
-  type DeviceSummary,
-  type EnvironmentId,
-  type ScopedProjectRef,
+import type {
+  DeviceHostId,
+  DeviceServiceState,
+  DeviceSummary,
+  EnvironmentId,
+  ScopedProjectRef,
 } from "@t3tools/contracts";
 import { T, useGT, Var } from "gt-react";
 import {
@@ -49,6 +48,7 @@ import {
   extractDiscoveryDiagnostics,
   extractHostStatusNotices,
   formatDeviceDiskSize,
+  formatDeviceHostLabel,
   getDeviceRowCapabilities,
   groupAndFilterDevices,
   type DevicePlatformFilter,
@@ -112,8 +112,7 @@ export function BottegaDeviceList(props: BottegaDeviceListProps) {
 
   const resolveHostLabel = (hostId: DeviceHostId): string => {
     const host = props.state.hosts.find((candidate) => candidate.id === hostId);
-    if (!host) return gt`Device host`;
-    return host.label === LOCAL_DEVICE_HOST_LABEL ? gt`This machine` : host.label;
+    return formatDeviceHostLabel(host?.label, gt`This machine`, gt`Device host`);
   };
 
   const resolveTargetProject = (): ScopedProjectRef | null =>
