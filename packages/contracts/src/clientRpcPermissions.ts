@@ -25,6 +25,10 @@ import { WS_METHODS } from "./rpc.ts";
 
 /** Incremental client enforcement; the server still authorizes every request. */
 export const CLIENT_GUARDED_RPC_SCOPES = {
+  // bottega: Unsent prompts are visible only to sessions allowed to send them.
+  [WS_METHODS.promptStashSubscribe]: AuthOrchestrationOperateScope,
+  [WS_METHODS.promptStashSave]: AuthOrchestrationOperateScope,
+  [WS_METHODS.promptStashTake]: AuthOrchestrationOperateScope,
   [WS_METHODS.providerAuthRemoveMethod]: AuthProvidersManageScope,
   // An MCP sign-in stores a credential for the agent, as an account sign-in does.
   [WS_METHODS.providerMcpSignInStart]: AuthProvidersManageScope,

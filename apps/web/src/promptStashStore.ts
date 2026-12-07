@@ -1,11 +1,9 @@
-import { ComposerContextRecord, ForwardCompatibleArray } from "@t3tools/contracts";
+// bottega: Local staging and the host use the same finished prompt format.
+import { EnvironmentId, MAX_STASH_ENTRIES, StashedPrompt } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { create } from "zustand";
 
-import {
-  PersistedComposerFileAttachment,
-  PersistedComposerImageAttachment,
-} from "./composerDraftStore";
+import type { PersistedComposerImageAttachment } from "@t3tools/contracts";
 import { createMemoryStorage, type StateStorage } from "./lib/storage";
 
 export const PROMPT_STASH_STORAGE_KEY = "t3code:prompt-stash:v2";
@@ -13,20 +11,19 @@ const LEGACY_PROMPT_STASH_STORAGE_KEY = "t3code:prompt-stash:v1";
 const PROMPT_STASH_STORAGE_VERSION = 2;
 
 // A sanity bound; storage quota is the real limit and reports its own failure.
-export const MAX_STASH_ENTRIES = 100;
+// bottega: Both storage layers enforce the same entry limit.
+export { MAX_STASH_ENTRIES };
 // Share localStorage's ~5MB quota with drafts; record oversized attachments in droppedImageNames.
 export const MAX_STASH_ENTRY_ATTACHMENT_CHARS = 2_700_000;
 
 const StashEntrySchema = Schema.Struct({
-  id: Schema.String,
-  createdAt: Schema.String,
-  prompt: Schema.String,
-  attachments: Schema.Array(PersistedComposerImageAttachment),
-  files: Schema.optionalKey(Schema.Array(PersistedComposerFileAttachment)),
-  droppedImageNames: Schema.Array(Schema.String),
-  unreadableImageNames: Schema.optionalKey(Schema.Array(Schema.String)),
+  // bottega: Device-only fields keep an unfinished or offline prompt safe until its host accepts it.
+  ...StashedPrompt.fields,
+  environmentId: Schema.optionalKey(EnvironmentId),
+  sharingWith: Schema.optionalKey(EnvironmentId),
+  restoreRequestId: Schema.optionalKey(Schema.String),
+  preparing: Schema.optionalKey(Schema.Boolean),
   pendingImageCount: Schema.optionalKey(Schema.Number),
-  records: Schema.optionalKey(ForwardCompatibleArray(ComposerContextRecord)),
 });
 export type PromptStashEntry = typeof StashEntrySchema.Type;
 
@@ -213,6 +210,8 @@ export const usePromptStashStore = create<PromptStashStoreState>()((set, get) =>
       droppedImageNames: images.droppedImageNames,
       unreadableImageNames: images.unreadableImageNames,
       pendingImageCount: 0,
+      // bottega: A queued edit and all its images must finish before other devices can take it.
+      preparing: false,
     };
     const { written, durable } = persistEntries(nextEntries);
     if (!written) unpersistedFinalizedEntryIds.add(entryId);
@@ -241,4 +240,38 @@ export const usePromptStashStore = create<PromptStashStoreState>()((set, get) =>
 export function writePromptStashStorageForTest(raw: string): void {
   baseStashStorage.setItem(PROMPT_STASH_STORAGE_KEY, raw);
   usePromptStashStore.setState({ entries: readPersistedEntries() ?? [] });
+}
+
+// bottega: Record the destination before sending so a retry or a take always reaches the same host.
+export function claimLocalStashForHost(id: string, environmentId: EnvironmentId) {
+  const entries = latestEntries(usePromptStashStore.getState().entries);
+  const entry = entries.find((item) => item.id === id);
+  if (!entry || entry.preparing || entry.pendingImageCount || entry.restoreRequestId) return null;
+  if (entry.sharingWith) return entry.sharingWith === environmentId ? entry : null;
+  const claimed = { ...entry, sharingWith: environmentId };
+  const next = entries.map((item) => (item.id === id ? claimed : item));
+  if (!persistEntries(next).written) return null;
+  usePromptStashStore.setState({ entries: next });
+  return claimed;
+}
+
+// bottega: A second tab may already have handed this entry to the host.
+export function readLocalStashEntry(id: string) {
+  return latestEntries(usePromptStashStore.getState().entries).find((entry) => entry.id === id);
+}
+
+// bottega: Keep a restorable copy until the host confirms the take and the draft can accept it.
+export function holdStashForRestore(
+  entry: PromptStashEntry,
+  owner: EnvironmentId,
+  requestId: string,
+) {
+  const entries = latestEntries(usePromptStashStore.getState().entries);
+  const existing = entries.find((item) => item.id === entry.id);
+  if (existing?.restoreRequestId) return existing;
+  const held = { ...entry, sharingWith: owner, restoreRequestId: requestId };
+  const next = [held, ...entries.filter((item) => item.id !== entry.id)];
+  if (!persistEntries(next).written) return null;
+  usePromptStashStore.setState({ entries: next });
+  return held;
 }

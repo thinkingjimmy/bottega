@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { EnvironmentId } from "@t3tools/contracts";
 
 import { removeLocalStorageItem } from "./hooks/useLocalStorage";
 import { createMemoryStorage } from "./lib/storage";
@@ -6,6 +7,8 @@ import { createMemoryStorage } from "./lib/storage";
 import {
   PROMPT_STASH_STORAGE_KEY,
   MAX_STASH_ENTRY_ATTACHMENT_CHARS,
+  claimLocalStashForHost,
+  holdStashForRestore,
   partitionStashAttachments,
   usePromptStashStore,
   writePromptStashStorageForTest,
@@ -130,6 +133,17 @@ describe("promptStashStore", () => {
       unreadableImageNames: ["unreadable.png"],
       pendingImageCount: 0,
     });
+  });
+
+  // bottega: A lost take reply must remain recoverable without publishing the prompt again.
+  it("keeps the same restore request until the draft can accept it", () => {
+    const owner = EnvironmentId.make("source");
+    const entry = makeEntry({ id: "restore-after-reconnect" });
+    holdStashForRestore(entry, owner, "first-request");
+    const retried = holdStashForRestore(entry, owner, "second-request");
+    expect(retried?.restoreRequestId).toBe("first-request");
+    expect(claimLocalStashForHost(entry.id, owner)).toBeNull();
+    expect(usePromptStashStore.getState().takeEntry(entry.id).entry?.prompt).toBe(entry.prompt);
   });
 
   // regression: #35010 stashing in one tab erased what another tab stashed after it loaded

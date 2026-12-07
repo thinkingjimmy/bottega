@@ -1,13 +1,8 @@
 import { msg } from "gt-react";
 import { m } from "~/i18n/messages";
-import {
-  ConnectionBlockedError,
-  ConnectionTransientError,
-} from "@t3tools/client-runtime/connection";
-import { EnvironmentRpcUnavailableError } from "@t3tools/client-runtime/rpc";
+// bottega: Clipboard and stash restores use the same source attachment download.
+import { useDownloadComposerAttachment } from "~/bottega/composer/downloadComposerAttachment";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import * as Cause from "effect/Cause";
-import * as Schema from "effect/Schema";
 import type { RefObject } from "react";
 import type { ChatComposerProps } from "./ChatComposer";
 import {
@@ -41,7 +36,6 @@ import {
   terminalContextRecord,
   terminalContextReference,
 } from "~/lib/composerContextRecords";
-import { assetEnvironment } from "~/state/assets";
 import { copiedComposerAttachmentFile } from "~/lib/copiedComposerAttachments";
 import {
   countQuestionAttachments,
@@ -55,8 +49,6 @@ import { pendingDraftWork } from "./pendingDraftWork";
 import { readComposerImageBytes } from "./composerAttachmentFiles";
 import { serializeComposerImages } from "./composerImagePersistence";
 import { randomUUID } from "~/lib/utils";
-import { readPreparedConnection } from "~/state/session";
-import { resolveAssetUrl } from "~/assets/assetUrls";
 import { toKindScopedComposerContextId } from "@t3tools/shared/composerContextReferences";
 import { toastManager } from "../ui/toast";
 import {
@@ -64,26 +56,12 @@ import {
   uploadedContextRecordFromDraft,
 } from "../composerContextPresentation";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { useAtomQueryRunner } from "~/state/use-atom-query-runner";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { countPreparingComposerImages } from "./preparingComposerImages";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { environmentThreadDetails } from "~/state/threads";
 import type { QueuedAttachmentContextBinding } from "./composerContextUndo";
 import { matchRestorableQueuedAttachment } from "./queuedMessageEdit";
-
-const isUnreachable = Schema.is(
-  Schema.Union([ConnectionTransientError, ConnectionBlockedError, EnvironmentRpcUnavailableError]),
-);
-
-async function downloadAttachmentBlob(url: string): Promise<Blob | null> {
-  try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(60_000) });
-    return response.ok ? await response.blob() : null;
-  } catch {
-    return null;
-  }
-}
 
 /**
  * Imports copied composer context (terminal output, review comments, annotations, threads,
@@ -138,7 +116,6 @@ export function useComposerContextImport(input: {
   const addComposerDraftEnvironmentContexts = useComposerDraftStore(
     (store) => store.addEnvironmentContexts,
   );
-  const createAssetUrl = useAtomQueryRunner(assetEnvironment.createUrl, { reportFailure: false });
   const loadThreadTranscript = useAtomCommand(orchestrationEnvironment.threadTranscript, {
     reportFailure: false,
   });
@@ -167,6 +144,8 @@ export function useComposerContextImport(input: {
     );
   };
   const countReservedAttachmentsStable = useStableCallback(countReservedAttachments);
+  // bottega: Resolve clipboard assets with the same connection as the stash.
+  const downloadComposerAttachment = useDownloadComposerAttachment();
   const questionThread =
     questionAttachmentTarget && activeThreadId
       ? scopeThreadRef(environmentId, activeThreadId)
@@ -190,34 +169,13 @@ export function useComposerContextImport(input: {
     const copiedFile = copiedComposerAttachmentFile(sourceEnvironmentId, record.attachmentId);
     let file = copiedFile;
     if (!file) {
-      const sourceConnection = readPreparedConnection(sourceEnvironmentId);
-      if (!sourceConnection) {
-        fail(m(msg("The environment it came from is not connected.")));
+      // bottega: A copied attachment and a shared stash point to the same kind of host asset.
+      const result = await downloadComposerAttachment(sourceEnvironmentId, record);
+      if (result.status !== "verified") {
+        fail(result.reason);
         return;
       }
-      const result = await createAssetUrl({
-        environmentId: sourceEnvironmentId,
-        input: { resource: { _tag: "attachment", attachmentId: record.attachmentId } },
-      });
-      const url =
-        result._tag === "Success"
-          ? resolveAssetUrl(sourceConnection.httpBaseUrl, result.value.relativeUrl)
-          : null;
-      if (!url) {
-        const cause = result._tag === "Failure" ? Cause.squash(result.cause) : null;
-        fail(
-          isUnreachable(cause)
-            ? m(msg("The environment it came from is not reachable right now."))
-            : m(msg("The original attachment is no longer available.")),
-        );
-        return;
-      }
-      const blob = await downloadAttachmentBlob(url);
-      if (!blob) {
-        fail(m(msg("Downloading it from the source failed.")));
-        return;
-      }
-      file = new File([blob], record.name, { type: record.mimeType || blob.type });
+      file = result.file;
       if (record.kind === "image") await readComposerImageBytes(file);
     }
     const stagedImage: ComposerImageAttachment | null =

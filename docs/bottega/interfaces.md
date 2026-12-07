@@ -725,6 +725,12 @@ type AppDetail = AppSummary & {
 
 客户端在浮卡打开时发出请求。主机只读取公开的 HTTP(S) 地址，对每次跳转和封面请求执行相同的地址检查。请求不携带会话凭证。工作区图片沿用 `assets.createUrl` 和文件读取权限。
 
+### 8.2 输入框暂存
+
+用户点击「暂存」时，当前对话所在的主机保存这条内容。每台已连接的电脑通过 `promptStash.subscribe` 接收各主机的暂存，在输入框显示同一份内容。保存、订阅、取回都要求 `orchestration:operate` 权限。普通输入框草稿留在本机。
+
+`promptStash.save` 按条目 ID 去重。`promptStash.take` 按请求 ID 确认取回或删除。多台电脑同时取回时，只有第一台成功，同一请求断线后可以重试。取回到另一台主机的对话时，客户端先从原主机读取附件，再交给目标对话上传。
+
 ## 9. MCP 工具
 
 工具集放在 `<repo>/apps/server/src/mcp/toolkits/` 下。每个工具集两个文件：`tools.ts`（定义）和 `handlers.ts`（实现）。在 `<repo>/apps/server/src/mcp/McpHttpServer.ts` 里注册。参照 `toolkits/theme/`。
