@@ -5,12 +5,13 @@ import { useAtomMount } from "@effect/atom-react";
 import { T, useGT, Var } from "gt-react";
 import { type ReactNode, useState } from "react";
 
-// bottega: Delegate device list rendering, booting banner dedupe, host label formatting, and inset frame styling to Bottega modules.
+// bottega: Delegate device list rendering, booting banner dedupe, host label formatting, workspace companion cleanup, and inset frame styling to Bottega modules.
 import { BottegaDeviceList } from "~/bottega/device/BottegaDeviceList";
 import {
   filterBannerBootingDevices,
   formatDeviceHostLabel,
 } from "~/bottega/device/deviceList.logic";
+import { useDeviceWorkspaceStore } from "~/bottega/device/deviceWorkspaceStore";
 import { INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS } from "~/bottega/panel/insetPanelFrame";
 import { usePreviewMiniPlayerStore } from "~/previewMiniPlayerStore";
 import {
@@ -183,6 +184,12 @@ export function DevicePanel(props: {
     focusPanelTerminalAfterClose(props.threadRef, activeSurfaceId);
   };
 
+  // bottega: Powering off a device returns the tab to the Device List instead of closing the right panel.
+  const returnToDeviceList = () => {
+    useDeviceWorkspaceStore.getState().clearSurface(props.threadRef, props.surface.id);
+    useRightPanelStore.getState().returnDeviceToPicker(props.threadRef, props.surface.id);
+  };
+
   const closeActive = (powerOff: boolean) => {
     if (!powerOff) {
       closeSurface();
@@ -200,7 +207,7 @@ export function DevicePanel(props: {
       },
     }).then((result) => {
       if (result._tag === "Failure") settleOperation(formatEnvironmentQueryError(result.cause));
-      else closeSurface();
+      else returnToDeviceList();
     });
   };
 

@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { useAtomValue } from "@effect/atom-react";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
 import { T, useGT, plural, part } from "gt-react";
 import { PowerIcon, SmartphoneIcon } from "lucide-react";
@@ -19,6 +20,8 @@ import { deviceEnvironment } from "~/state/device";
 import { environmentPresentations } from "~/state/presentation";
 import { useEnvironmentQuery } from "~/state/query";
 import { useAtomCommand } from "~/state/use-atom-command";
+import { deviceSurfaceId } from "./devicePanelSurface";
+import { useDeviceWorkspaceStore } from "./deviceWorkspaceStore";
 import { selectThreadRunningDevices, type SidebarRunningDevice } from "./sidebarDevices.logic";
 export type { SidebarRunningDevice };
 
@@ -123,13 +126,21 @@ export function SidebarThreadHoverDevicesSection(props: {
         deviceId: device.deviceId,
         shutdown: true,
       },
-    }).finally(() => {
-      setStoppingKeys((current) => {
-        const next = new Set(current);
-        next.delete(device.key);
-        return next;
+    })
+      .then((result) => {
+        if (result._tag !== "Success") return;
+        const threadRef = scopeThreadRef(props.environmentId, props.threadId);
+        const surfaceId = deviceSurfaceId(device.hostId, device.deviceId);
+        useDeviceWorkspaceStore.getState().clearSurface(threadRef, surfaceId);
+        useRightPanelStore.getState().returnDeviceToPicker(threadRef, surfaceId);
+      })
+      .finally(() => {
+        setStoppingKeys((current) => {
+          const next = new Set(current);
+          next.delete(device.key);
+          return next;
+        });
       });
-    });
   };
 
   return (

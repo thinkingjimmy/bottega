@@ -33,6 +33,8 @@ import {
   type LinkedThreadSurface,
 } from "./linkedThreadSurface";
 import type { ThreadPanelPresentation } from "./rightPanelLayout";
+// bottega: Keep device picker return logic in a Bottega helper.
+import { replaceDeviceSurfaceWithPicker } from "./bottega/device/devicePanelSurface";
 import type { ChatFileAttachment } from "./types";
 
 const RIGHT_PANEL_KINDS = [
@@ -248,6 +250,8 @@ interface RightPanelStoreState {
   /** Records the title the linked environment gave, so the tab and a reopened one show it. */
   setLinkedThreadTitle: (ref: ScopedThreadRef, surfaceId: string, title: string) => void;
   openDevice: (ref: ScopedThreadRef, target: DeviceTabTarget, automatic?: boolean) => void;
+  // bottega: Return a powered-off device tab to the Device List without closing the right panel.
+  returnDeviceToPicker: (ref: ScopedThreadRef, surfaceId: string) => void;
   renameDevice: (ref: ScopedThreadRef, surfaceId: string, title: string) => void;
   openBrowser: (ref: ScopedThreadRef, tabId: string | null) => void;
   openFile: (ref: ScopedThreadRef, relativePath: string, line?: number) => void;
@@ -1004,6 +1008,13 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
               existing ?? surface,
             );
           }),
+        ),
+      // bottega: Return a powered-off device tab to the Device List without closing the right panel.
+      returnDeviceToPicker: (ref, surfaceId) =>
+        set((state) =>
+          userAction(state, scopedThreadKey(ref), (current) =>
+            replaceDeviceSurfaceWithPicker(current, surfaceId),
+          ),
         ),
       // bottega: Apps use the existing panel open and tab selection behavior.
       openApp: (ref, { projectId, appId, name, route }) =>
