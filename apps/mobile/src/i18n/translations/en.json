@@ -1,6 +1,7 @@
 {
   "000365af57580164": "Confusing",
   "0005f84fbe9fb06b": "Check this device’s internet connection and try again.",
+  "0010bd4bf34e2db8": "Prioritize threads that need attention or are active.",
   "0014ce0aaf1bd68a": "Read-only",
   "0014fd338f658c7e": "Quit the browser first so its cookie database can be read.",
   "002002033d8524aa": ["“", ["title"], "” will be removed."],
@@ -257,6 +258,7 @@
   "04cb5318d82c7e0c": "Closing returns to chat without stopping simulators.",
   "04d5b11def8ab0fe": "Rebase and merge",
   "04f223ebc4ae6502": "Swap second device",
+  "0500510ef920a780": "Adjust font sizes independently for Code & Diffs and the terminal.",
   "050c92d7ab3abe95": ["Starting ", ["provider"]],
   "0510d67033913b3f": "Couldn't browse this ZIP",
   "0511908e0194c518": [
@@ -372,6 +374,7 @@
   "08a29ac62ed7b44d": "Unpin",
   "08a665e9d68c0120": "Could not connect to live transcription.",
   "08ace06c89b1257e": "Finish sign-in",
+  "08b028810a47dcf4": "Typography",
   "08b8901d288e71c7": "System tools (deferred)",
   "08c7ad8e62cb1049": [["names"], " reacted with thumbs down emoji"],
   "08cbda46f4044edb": "Not bound",
@@ -1441,6 +1444,7 @@
     ]
   ],
   "1e7db752035af50b": "This thread is still starting a turn. Try again once it's running.",
+  "1e7fb12988ab82be": "typography",
   "1e849a5eb5bbdb8f": "Update branch",
   "1e9683e8ced34c3f": "Navigate up",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
@@ -1637,6 +1641,7 @@
   "20bcb51b72f81d18": "Load anyway",
   "20c5f881388e0d08": "Couldn't finish enabling notifications",
   "20de429f218cecde": [["name"], " is overloaded"],
+  "20ea7b633c5e4ed0": "Group threads under collapsible repository folders.",
   "20f346f2c784002c": [
     [
       "count",
@@ -2143,6 +2148,7 @@
   "2b2b26d531b9208f": [["count"], " in parallel"],
   "2b329deca4887b44": "No terminal output",
   "2b4bba10fa47d233": "Path",
+  "2b55205123eb019e": "Advanced typography & rendering",
   "2b5c4e27ca21aaec": [
     [
       "status",
@@ -2500,6 +2506,7 @@
   "32b9a8aee18479fd": "Posting…",
   "32dfb3ede9a2a65f": "Edit navigation tabs",
   "32ebf17297f42bbc": "Any archived threads are deleted from Bottega. Provider sessions are kept.",
+  "32f29e79d11ce385": "Select a project to manage its name, pin, checkouts, and repositories.",
   "32f47785ff4bbcbc": "Next Saturday",
   "32f47ed89434ad8f": "Design",
   "32fc3d65c651252d": "Confirm action",
@@ -3706,6 +3713,7 @@
   "4a5656545d7afcc7": "All kinds",
   "4a5edce8eacf5f5a": "Remove incomplete connection",
   "4a60f0faf05b4ef1": "Machine",
+  "4a642c71e736f9cd": "Interface font applies to messages and menus; monospace font is shared across code blocks, diffs, file previews, and the terminal.",
   "4a6cef2560bb9a7d": [["first"], ", ", ["rest"]],
   "4a7775ae5fe46d1b": [["feature"], " environments are only available in the desktop app."],
   "4a80e125de9c47ab": "Clear package search",
@@ -4387,6 +4395,7 @@
     "."
   ],
   "59f956b4745a8a17": "Expands the working threads.",
+  "59fc7da969abeb76": "Wrap long lines in code blocks, diffs, and file previews by default.",
   "5a0125dd9241cdec": "Loading…",
   "5a1271fb492ed596": "Commented",
   "5a190a1ff9c1bfeb": "Headings",
@@ -5644,6 +5653,7 @@
   "732a89aba392f0e2": "Relay granted unexpected DPoP access token scopes.",
   "732ee0e54c1a3a7a": "default permissions",
   "7331944dae58b32c": "hide tool calls",
+  "7347b2bc3f312599": "Word break in code & diffs",
   "7348d094f5e809cd": ["Open a link from ", ["server"], "?"],
   "734a300760368b8c": ["This browser cannot decode this device's ", ["codec"], " stream."],
   "73672a131f583005": "legal",
@@ -6223,6 +6233,7 @@
   ],
   "7d916906b652735a": "Request copied. Send it to your workspace admin.",
   "7d9704d50fa99df2": "Input",
+  "7d9a000125d26271": "Separate code & terminal sizes",
   "7dce70852af638f8": "Unavailable model",
   "7dd58ad67a6de5ba": "none",
   "7de1163e87f29054": "Relay timed out while contacting the environment endpoint.",
@@ -6458,7 +6469,6 @@
   "82bae19370780d87": "Check again",
   "82bcca755b3375da": "The preview tunnel is off there, so its local servers only open in the streamed browser.",
   "82be4cf064746ea6": "Worktree setup failed",
-  "82c158f932fbb0db": "Choose a project with the filter above to manage its name, checkouts and removal.",
   "82c17aed007413e9": [["organization"], " limits threads to Auto."],
   "82d19e72f239570e": "No matching threads",
   "82d9625338708d43": "Open Settings",
@@ -7776,6 +7786,7 @@
       }
     ]
   ],
+  "9810cfab8b224daa": "No projects found in the selected connected environments.",
   "9813ea2974604fdf": [
     [
       "count",
@@ -8180,6 +8191,7 @@
   "9de4e24c9273b496": "This connection can read runs but not answer them.",
   "9de99270831274a7": "Cursor Models",
   "9df6e76c54408bf3": "Resume queue",
+  "9dfb6337fb570499": "Interface size",
   "9e04b82c3fc2dbe5": [
     [
       "count",
@@ -9199,6 +9211,7 @@
   "b29f21f87ffc7fd2": "The shared content reservation changed before it could be released.",
   "b2ba395d5f642f3f": "Review required",
   "b2be01ab9cd39f49": "worktree",
+  "b2c4e502c3dee960": "monospace",
   "b2d4ffc7fcb9625e": "Element",
   "b2e735d5d514823d": [
     "Create revert ",
@@ -9728,6 +9741,7 @@
       }
     ]
   ],
+  "be28117a8a56a863": "Interface font",
   "be312db081b4428f": [
     [
       "count",
@@ -10549,6 +10563,7 @@
       }
     ]
   ],
+  "ce34207cd6d6f692": "Format LaTeX math expressions in messages and Markdown.",
   "ce3cd163937e0408": [["organization"], "'s policy does not allow webhook tasks."],
   "ce40c21be0818962": "Copies the trace ID",
   "ce4909f67777a0e7": ["Ask an administrator to add an ", ["provider"], " key"],

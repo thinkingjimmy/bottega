@@ -9,6 +9,8 @@ import { mixThemePreviewBase, THEME_PREVIEW_RENDER_SPECS } from "@t3tools/shared
 
 import { SymbolView } from "../../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../../components/ui/AppText";
+// bottega: Replace bulky phone-preview Color scheme cards with Option C's segmented capsule.
+import { ColorSchemeSegmentedControl } from "../../../apps/settings/ColorSchemeSegmentedControl";
 import {
   getMobileThemePreviewColors,
   MOBILE_THEME_OPTIONS,
@@ -327,22 +329,31 @@ export function ThemeAppearanceSection() {
 
   return (
     <View className="gap-6">
-      <View className="gap-2">
-        <SectionLabel>{gt`Color scheme`}</SectionLabel>
-        <View accessibilityRole="radiogroup" className="flex-row gap-2">
-          {APPEARANCE_MODES.map((mode) => (
-            <ModeCard
-              disabled={!isReady}
-              key={mode.id}
-              label={m(mode.label)}
-              mode={mode.id}
-              onPress={() => setThemeMode(mode.id)}
-              selected={mode.id === themeMode}
-              themeIds={themeIds}
-            />
-          ))}
+      {/* bottega: Use Option C's compact segmented Color scheme capsule when mobile previews are hidden. */}
+      {isHidden("mobile-appearance-previews") ? (
+        <ColorSchemeSegmentedControl
+          disabled={!isReady}
+          selected={themeMode}
+          onSelect={setThemeMode}
+        />
+      ) : (
+        <View className="gap-2">
+          <SectionLabel>{gt`Color scheme`}</SectionLabel>
+          <View accessibilityRole="radiogroup" className="flex-row gap-2">
+            {APPEARANCE_MODES.map((mode) => (
+              <ModeCard
+                disabled={!isReady}
+                key={mode.id}
+                label={m(mode.label)}
+                mode={mode.id}
+                onPress={() => setThemeMode(mode.id)}
+                selected={mode.id === themeMode}
+                themeIds={themeIds}
+              />
+            ))}
+          </View>
         </View>
-      </View>
+      )}
 
       {/* bottega: Keep the color scheme available when the theme gallery is hidden. */}
       {isHidden("custom-themes") ? null : (

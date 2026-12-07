@@ -40,8 +40,12 @@ import { SettingsScreen } from "./components/SettingsScreen";
 import { SettingsSection } from "./components/SettingsSection";
 import { ListActionRow as SettingsActionRow } from "../../components/ui/ListActionRow";
 import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
-// bottega: Use the shared iOS inset hairline separator between project rows.
+// bottega: Use shared Option C tokens, hairline separator, bar overlap inset, and loaded project list for Projects Settings.
+import { useBarOverlap } from "../../components/ui/useBarInset";
+import { SETTINGS_NESTED_RADIUS } from "../apps/settings/iosSettingsStyle";
 import { ListRowSeparator } from "../apps/settings/ListRowSeparator";
+import { SettingsProjectListSection } from "../apps/settings/SettingsProjectListSection";
+import { useSettingsProjectBrowsing } from "../apps/settings/useSettingsProjectBrowsing";
 import { ProjectRepositoriesSection } from "./ProjectRepositoriesSection";
 import { useSettingsEnvironmentMenu } from "./components/SettingsEnvironmentFilterHeader";
 import { useSettingsEnvironmentFilter, type SettingsTarget } from "./settings-environment-filter";
@@ -55,6 +59,8 @@ export function SettingsProjectOverviewRouteScreen() {
   const gt = useGT();
   const environmentMenu = useSettingsEnvironmentMenu();
   const insets = useSafeAreaInsets();
+  // bottega: Use explicit iOS top inset so ScrollView.scrollTo restores partial negative offsets without clamping to 0.
+  const topInset = useBarOverlap();
   const [isRemoving, setIsRemoving] = useState(false);
   const removalPending = useRef(false);
   const startRemoval = () => {
@@ -71,38 +77,75 @@ export function SettingsProjectOverviewRouteScreen() {
     availableTargets,
     selectedTargets,
     projectGroups,
+    selectableProjectGroups,
     selectedProjectKey,
     selectProject,
     getSelectedProjectKey,
   } = useSettingsEnvironmentFilter();
   // The filter can move to another project while a removal is still running.
-  const finishProjectRemoval = (projectKey: string | null) => {
+  const finishGlobalProjectRemoval = (projectKey: string | null) => {
     if (getSelectedProjectKey() !== projectKey) return;
     if (navigation.isFocused())
       leaveSettingsPage(navigation, workspaceHasColumns(), DEFAULT_SETTINGS_PAGE);
     // Otherwise the filter keeps pointing at the removed project as an unavailable one.
     selectProject(null);
   };
-  const group = projectGroups.find((entry) => entry.key === selectedProjectKey);
+  // bottega: Allow browsing all loaded projects and drilling into a project with isolated scroll state.
+  const {
+    effectiveProjectKey,
+    browsingProjectDetail,
+    scrollKey,
+    setScrollView,
+    openProject,
+    exitProjectDetail,
+    handleScroll,
+    handleContentSizeChange,
+    handleProjectRemoved,
+  } = useSettingsProjectBrowsing({
+    selectedProjectKey,
+    selectableProjectGroups,
+    topInset,
+    onGlobalProjectRemoved: finishGlobalProjectRemoval,
+  });
+  const group = projectGroups.find((entry) => entry.key === effectiveProjectKey);
   const selectedEnvironmentIds = new Set(selectedTargets.map((entry) => entry.environmentId));
   const members =
     group?.members
       .map((entry) => entry.project)
       .filter((project) => selectedEnvironmentIds.has(project.environmentId)) ?? [];
+  const screenTitle = browsingProjectDetail && group ? group.label : gt`Projects`;
 
   return (
-    <SettingsScreen title={gt`Projects`} menus={[environmentMenu]}>
+    <SettingsScreen
+      title={screenTitle}
+      menus={[environmentMenu]}
+      onBack={browsingProjectDetail ? exitProjectDetail : undefined}
+      guardBack={browsingProjectDetail}
+    >
       <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
+        key={scrollKey}
+        ref={setScrollView}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
+        onContentSizeChange={handleContentSizeChange}
+        contentInsetAdjustmentBehavior={Platform.OS === "ios" ? "never" : "automatic"}
+        contentInset={Platform.OS === "ios" ? { top: topInset } : undefined}
+        contentOffset={Platform.OS === "ios" ? { x: 0, y: -topInset } : undefined}
+        automaticallyAdjustsScrollIndicatorInsets={false}
+        scrollIndicatorInsets={
+          Platform.OS === "ios" ? { top: topInset, bottom: insets.bottom } : undefined
+        }
         showsVerticalScrollIndicator={false}
         className="flex-1"
         contentContainerClassName="gap-6 px-5 pt-4"
         contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 18) + 18 }}
       >
-        {selectedProjectKey === null ? (
-          <Text className="px-2 text-base text-foreground-muted">
-            <T>Choose a project with the filter above to manage its name, checkouts and removal.</T>
-          </Text>
+        {effectiveProjectKey === null ? (
+          <SettingsProjectListSection
+            groups={selectableProjectGroups}
+            targets={selectedTargets}
+            onSelect={openProject}
+          />
         ) : !group || members.length === 0 ? (
           <Text className="px-2 text-base text-foreground-muted">
             <T>
@@ -112,7 +155,7 @@ export function SettingsProjectOverviewRouteScreen() {
           </Text>
         ) : (
           <ProjectOverviewContent
-            key={`${selectedProjectKey}:${members.map((member) => member.id).join(",")}`}
+            key={`${effectiveProjectKey}:${members.map((member) => member.id).join(",")}`}
             members={members}
             group={group}
             connectedTargets={availableTargets}
@@ -122,8 +165,8 @@ export function SettingsProjectOverviewRouteScreen() {
             setIsRemoving={setIsRemoving}
             startRemoval={startRemoval}
             finishRemoval={finishRemoval}
-            projectKey={selectedProjectKey}
-            onProjectRemoved={finishProjectRemoval}
+            projectKey={effectiveProjectKey}
+            onProjectRemoved={handleProjectRemoved}
           />
         )}
       </ScrollView>
@@ -359,7 +402,9 @@ function ProjectOverviewContent(props: {
           <View className="flex-row items-center gap-3">
             <AppTextInput
               accessibilityLabel={gt`Project name`}
-              className="min-h-11 min-w-0 flex-1 rounded-xl border-continuous bg-card px-3 text-base text-foreground"
+              // bottega: Keep inner input corners concentric with 20px Settings cards.
+              style={{ borderRadius: SETTINGS_NESTED_RADIUS }}
+              className="min-h-11 min-w-0 flex-1 border border-border-subtle border-continuous bg-card px-3 text-base text-foreground"
               value={draftName ?? displayName}
               onChangeText={setDraftName}
               onSubmitEditing={saveName}
@@ -392,8 +437,8 @@ function ProjectOverviewContent(props: {
             disabled={isOrganizing || offline}
             onValueChange={(pinned) => void organize({ pinned })}
           />
+          {/* bottega: Omit leading icons on multi-line action rows to match Option C's flush-left config rows. */}
           <SettingsActionRow
-            icon="archivebox"
             label={props.group.archived ? gt`Unarchive project` : gt`Archive project`}
             separated
             description={
@@ -462,8 +507,8 @@ function ProjectOverviewContent(props: {
         );
       })}
       <SettingsSection title={gt({ context: "section heading for destructive actions" })`Danger`}>
+        {/* bottega: Omit leading icons on multi-line danger action rows to match Option C's flush-left layout. */}
         <SettingsActionRow
-          icon="trash"
           label={
             props.hasOtherMembers
               ? gt`Remove checkout`

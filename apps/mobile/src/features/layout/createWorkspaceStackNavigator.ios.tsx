@@ -52,6 +52,8 @@ import { useCompactWorkspaceTabs } from "./workspace/useSystemWorkspaceTabBar";
 import { NAVIGATION_TAB_ORDER } from "./workspace/navigation-tab-order";
 import { selectedIssueKeyOf } from "../issues/issueParams";
 import { isSettingsRoute, settingsOpenIn } from "../settings/settings-navigation";
+// bottega: Keep iOS split Settings detail panel corners concentric with 20px Settings cards.
+import { SETTINGS_DETAIL_PANEL_RADIUS } from "../apps/settings/iosSettingsStyle";
 import { workspaceRoutesOf } from "./workspace-overlay-routes";
 import { setNativelyPoppingWorkspaceRoute } from "./workspace/workspace-detail-selection";
 import { useCollapsedSplitColumn } from "./useCollapsedSplitColumn";
@@ -133,13 +135,12 @@ function ColumnScreen(props: {
   const { layout } = useAdaptiveWorkspaceLayout();
   // A collapsed split shows the primary column as the page itself, not as a sidebar.
   const sidebar = props.primary === true && layout.usesSplitView;
+  const isSettings = isSettingsRoute(descriptor.route.name);
   // bottega: Start the same detail surface at the edge of the iOS column.
   const workspacePanel =
     !props.primary &&
     layout.usesSplitView &&
-    (descriptor.route.name.startsWith("Thread") ||
-      isNewTaskRoute(descriptor.route) ||
-      isSettingsRoute(descriptor.route.name));
+    (descriptor.route.name.startsWith("Thread") || isNewTaskRoute(descriptor.route) || isSettings);
   // Options a screen set inside this workspace tab slot, over its route's.
   const options = slotScreenOptions(
     use(WorkspaceSlotOptionsContext),
@@ -194,6 +195,10 @@ function ColumnScreen(props: {
             <ColumnContent
               primary={sidebar}
               workspacePanel={workspacePanel}
+              // bottega: Settings detail panels use a 24px frame concentric with 20px cards.
+              workspacePanelRadius={
+                workspacePanel && isSettings ? SETTINGS_DETAIL_PANEL_RADIUS : undefined
+              }
               column={props.primary ? "primary" : undefined}
               insetHorizontally={
                 (options as AppNativeStackNavigationOptions).nativeContentInsetHorizontally
@@ -423,6 +428,8 @@ function WorkspaceColumns(
             <ColumnContent
               column="empty-detail"
               workspacePanel={settingsOpen || selectedTab === "threads"}
+              // bottega: Keep the empty Settings detail frame concentric with 20px Settings cards.
+              workspacePanelRadius={settingsOpen ? SETTINGS_DETAIL_PANEL_RADIUS : undefined}
             >
               <WorkspaceEmptyDetail
                 tab={settingsOpen ? "settings" : selectedTab}

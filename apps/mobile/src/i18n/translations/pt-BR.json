@@ -1,6 +1,7 @@
 {
   "000365af57580164": "Confuso",
   "0005f84fbe9fb06b": "Verifique a conexão com a internet neste dispositivo e tente novamente.",
+  "0010bd4bf34e2db8": "Prioriza threads que precisam de atenção ou estão ativas.",
   "0014ce0aaf1bd68a": "Somente leitura",
   "0014fd338f658c7e": "Feche o navegador primeiro para que o banco de dados de cookies possa ser lido.",
   "002002033d8524aa": ["“", ["title"], "” será removido."],
@@ -264,6 +265,7 @@
   "04cb5318d82c7e0c": "Closing returns to chat without stopping simulators.",
   "04d5b11def8ab0fe": "Rebase e merge",
   "04f223ebc4ae6502": "Swap second device",
+  "0500510ef920a780": "Ajuste os tamanhos de fonte de forma independente para Código e diffs e o terminal.",
   "050c92d7ab3abe95": ["Iniciando ", ["provider"]],
   "0510d67033913b3f": "Não foi possível navegar por este ZIP",
   "0511908e0194c518": [
@@ -379,6 +381,7 @@
   "08a29ac62ed7b44d": "Desafixar",
   "08a665e9d68c0120": "Não foi possível conectar à transcrição ao vivo.",
   "08ace06c89b1257e": "Concluir login",
+  "08b028810a47dcf4": "Tipografia",
   "08b8901d288e71c7": "Ferramentas do sistema (adiadas)",
   "08c7ad8e62cb1049": [["names"], " reagiu com o emoji de polegar para baixo"],
   "08cbda46f4044edb": "Não vinculado",
@@ -1465,6 +1468,7 @@
     ]
   ],
   "1e7db752035af50b": "Esta thread ainda está iniciando um turno. Tente novamente quando ela estiver em execução.",
+  "1e7fb12988ab82be": "tipografia",
   "1e849a5eb5bbdb8f": "Atualizar branch",
   "1e9683e8ced34c3f": "Navegar para cima",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
@@ -1664,6 +1668,7 @@
   "20bcb51b72f81d18": "Carregar mesmo assim",
   "20c5f881388e0d08": "Não foi possível concluir a ativação das notificações",
   "20de429f218cecde": [["name"], " está sobrecarregado"],
+  "20ea7b633c5e4ed0": "Agrupa threads em pastas de repositório recolhíveis.",
   "20f346f2c784002c": [
     [
       "count",
@@ -2179,6 +2184,7 @@
   "2b2b26d531b9208f": [["count"], " em paralelo"],
   "2b329deca4887b44": "Nenhuma saída do terminal",
   "2b4bba10fa47d233": "Caminho",
+  "2b55205123eb019e": "Tipografia e renderização avançadas",
   "2b5c4e27ca21aaec": [
     [
       "status",
@@ -2537,6 +2543,7 @@
   "32b9a8aee18479fd": "Publicando…",
   "32dfb3ede9a2a65f": "Editar abas de navegação",
   "32ebf17297f42bbc": "As threads arquivadas são excluídas do Bottega. As sessões do provedor são mantidas.",
+  "32f29e79d11ce385": "Selecione um projeto para gerenciar nome, fixação, checkouts e repositórios.",
   "32f47785ff4bbcbc": "No próximo sábado",
   "32f47ed89434ad8f": "Design",
   "32fc3d65c651252d": "Confirmar ação",
@@ -3754,6 +3761,7 @@
   "4a5656545d7afcc7": "Todos os tipos",
   "4a5edce8eacf5f5a": "Remover conexão incompleta",
   "4a60f0faf05b4ef1": "Máquina",
+  "4a642c71e736f9cd": "A fonte da interface se aplica a mensagens e menus; a fonte monoespaçada é compartilhada entre blocos de código, diffs, prévias de arquivo e o terminal.",
   "4a6cef2560bb9a7d": [["first"], ", ", ["rest"]],
   "4a7775ae5fe46d1b": ["Ambientes ", ["feature"], " só estão disponíveis no app desktop."],
   "4a80e125de9c47ab": "Limpar pesquisa de pacotes",
@@ -4440,6 +4448,7 @@
     "."
   ],
   "59f956b4745a8a17": "Expande as threads em andamento.",
+  "59fc7da969abeb76": "Quebrar linhas longas em blocos de código, diffs e prévias de arquivo por padrão.",
   "5a0125dd9241cdec": "Carregando…",
   "5a1271fb492ed596": "Comentou",
   "5a190a1ff9c1bfeb": "Títulos",
@@ -5708,6 +5717,7 @@
   "732a89aba392f0e2": "O relay concedeu escopos inesperados ao token de acesso DPoP.",
   "732ee0e54c1a3a7a": "permissões padrão",
   "7331944dae58b32c": "ocultar chamadas de ferramentas",
+  "7347b2bc3f312599": "Quebra de palavras em código e diffs",
   "7348d094f5e809cd": ["Abrir um link de ", ["server"], "?"],
   "734a300760368b8c": [
     "Este navegador não consegue decodificar o stream ",
@@ -6299,6 +6309,7 @@
   ],
   "7d916906b652735a": "Solicitação copiada. Envie-a ao administrador do seu workspace.",
   "7d9704d50fa99df2": "Resposta",
+  "7d9a000125d26271": "Tamanhos separados para código e terminal",
   "7dce70852af638f8": "Modelo indisponível",
   "7dd58ad67a6de5ba": "ninguém",
   "7de1163e87f29054": "O relay atingiu o tempo limite ao contatar o endpoint do ambiente.",
@@ -6538,7 +6549,6 @@
   "82bae19370780d87": "Verificar novamente",
   "82bcca755b3375da": "O túnel de pré-visualização está desativado lá, então seus servidores locais só abrem no navegador transmitido.",
   "82be4cf064746ea6": "Falha ao configurar o worktree",
-  "82c158f932fbb0db": "Escolha um projeto com o filtro acima para gerenciar o nome, os checkouts e a remoção dele.",
   "82c17aed007413e9": [["organization"], " limita as threads a Auto."],
   "82d19e72f239570e": "Nenhuma thread correspondente",
   "82d9625338708d43": "Abrir Ajustes",
@@ -7871,6 +7881,7 @@
       }
     ]
   ],
+  "9810cfab8b224daa": "Nenhum projeto encontrado nos ambientes conectados selecionados.",
   "9813ea2974604fdf": [
     [
       "count",
@@ -8275,6 +8286,7 @@
   "9de4e24c9273b496": "Esta conexão pode ler execuções, mas não respondê-las.",
   "9de99270831274a7": "Modelos do Cursor",
   "9df6e76c54408bf3": "Retomar fila",
+  "9dfb6337fb570499": "Tamanho da interface",
   "9e04b82c3fc2dbe5": [
     [
       "count",
@@ -9316,6 +9328,7 @@
   "b29f21f87ffc7fd2": "A reserva do conteúdo compartilhado mudou antes de poder ser liberada.",
   "b2ba395d5f642f3f": "Revisão necessária",
   "b2be01ab9cd39f49": "worktree",
+  "b2c4e502c3dee960": "monoespaçada",
   "b2d4ffc7fcb9625e": "Elemento",
   "b2e735d5d514823d": [
     "Criar ",
@@ -9861,6 +9874,7 @@
       }
     ]
   ],
+  "be28117a8a56a863": "Fonte da interface",
   "be312db081b4428f": [
     [
       "count",
@@ -10697,6 +10711,7 @@
       }
     ]
   ],
+  "ce34207cd6d6f692": "Formata expressões matemáticas LaTeX em mensagens e Markdown.",
   "ce3cd163937e0408": ["A política de ", ["organization"], " não permite tarefas de webhook."],
   "ce40c21be0818962": "Copia o ID do trace",
   "ce4909f67777a0e7": ["Peça a um administrador para adicionar uma chave do ", ["provider"]],

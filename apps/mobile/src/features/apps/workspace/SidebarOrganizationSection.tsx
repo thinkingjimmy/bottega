@@ -21,18 +21,20 @@ export function SidebarOrganizationSection() {
   const save = useAtomCommand(saveMobilePreferences);
   const ready = AsyncResult.isSuccess(preferences);
   const folders = ready && preferences.value.boringSidebarEnabled === true;
-  const title = gt`Choose how your sidebar organizes work`;
+  const title = gt`Sidebar`;
   return (
     <SettingsSection title={title}>
       <View accessibilityRole="radiogroup" accessibilityLabel={title}>
         <ListChoiceRow
           label={gt`Inbox first`}
+          description={gt`Prioritize threads that need attention or are active.`}
           selected={ready && !folders}
           disabled={!ready}
           onPress={() => void save({ boringSidebarEnabled: false })}
         />
         <ListChoiceRow
           label={gt`Project folders`}
+          description={gt`Group threads under collapsible repository folders.`}
           selected={folders}
           disabled={!ready}
           onPress={() => void save({ boringSidebarEnabled: true })}

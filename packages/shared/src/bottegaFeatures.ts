@@ -58,6 +58,9 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   "environments-page",
   "linked-environments",
   "non-account-pairing",
+  // Mobile Settings Option C replaces bulky phone/code/terminal preview cards with compact
+  // segmented color scheme and unified mobile-native typography controls.
+  "mobile-appearance-previews",
 ]);
 
 export function isHidden(feature: string): boolean {

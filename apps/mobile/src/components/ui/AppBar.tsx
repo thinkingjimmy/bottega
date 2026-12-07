@@ -181,7 +181,8 @@ export function AppBar(props: AppBarProps) {
             openInspectorOverview === null &&
             !listBeside &&
             !(props.guardBack && props.onBack),
-          ...(props.guardBack ? { gestureEnabled: false } : undefined),
+          // bottega: Restore swipe-back when guardBack returns to false on the same route.
+          ...(props.guardBack !== undefined ? { gestureEnabled: !props.guardBack } : undefined),
           // bottega: UIKit lays out the title and subtitle together on iOS.
           title: props.title,
           unstable_headerSubtitle: props.subtitle || undefined,

@@ -12,18 +12,21 @@ import { resolveConnectAccountIdentity } from "@t3tools/shared/bottega/connect";
 import { BOTTEGA_MARK_PATH, BOTTEGA_MARK_VIEWBOX } from "@t3tools/shared/bottega/mark";
 import { AsyncResult } from "effect/reactivity";
 import { useGT } from "gt-react-native";
-import { useMemo } from "react";
+import { use, useMemo } from "react";
 import { Image, Pressable, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
+import { cn } from "../../../lib/cn";
 import { IOS_SETTINGS_GROUP_RADIUS } from "../settings/iosSettingsStyle";
 import { useEnvironments } from "../../../state/environments";
 import { mobilePreferencesAtom } from "../../../state/preferences";
 import { relayEnvironmentDiscovery } from "../../../state/relay";
 import { hasCloudPublicConfig } from "../../cloud/publicConfig";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
+import { SettingsSidebarContext } from "../../settings/components/SettingsSection";
+import { openSettings } from "../../settings/settings-navigation";
 import { MobileAccountAvatar } from "./MobileAccountAvatar";
 import { buildMobileComputerList, onlineComputerNames } from "./mobileConnect.logic";
 
@@ -40,6 +43,7 @@ export function MobileSettingsAccountCard() {
 function ConfiguredMobileSettingsAccountCard() {
   const gt = useGT();
   const navigation = useNavigation();
+  const sidebar = use(SettingsSidebarContext);
   const { themeAppearance } = useAppearancePreferences();
   const isDark = themeAppearance === "dark";
   const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
@@ -82,14 +86,24 @@ function ConfiguredMobileSettingsAccountCard() {
         : gt`Ready to connect`;
 
   const cardRadius = IOS_SETTINGS_GROUP_RADIUS;
+  const inSidebar = sidebar !== null;
+  const selectedInSidebar = sidebar?.selected === "SettingsEnvironments";
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={gt`Connect, ${{ email: displayName }}`}
-      onPress={() => navigation.navigate("SettingsEnvironments")}
+      accessibilityState={inSidebar ? { selected: selectedInSidebar } : undefined}
+      onPress={() => openSettings(navigation, "SettingsEnvironments")}
       style={{ borderRadius: cardRadius }}
-      className="relative overflow-hidden border-continuous bg-grouped-card p-4 active:opacity-80"
+      className={cn(
+        "relative overflow-hidden border-continuous p-4 active:opacity-80",
+        inSidebar
+          ? selectedInSidebar
+            ? "border-[1.5px] border-foreground bg-thread-selected"
+            : "border border-border-subtle bg-grouped-card"
+          : "bg-grouped-card",
+      )}
     >
       <Image
         source={isDark ? SKY_DARK : SKY_LIGHT}
@@ -131,13 +145,15 @@ function ConfiguredMobileSettingsAccountCard() {
             </Text>
           </View>
         </View>
-        <SymbolView
-          name="chevron.right"
-          size={16}
-          tintColorClassName="accent-chevron"
-          type="monochrome"
-          weight="semibold"
-        />
+        {inSidebar ? null : (
+          <SymbolView
+            name="chevron.right"
+            size={16}
+            tintColorClassName="accent-chevron"
+            type="monochrome"
+            weight="semibold"
+          />
+        )}
       </View>
     </Pressable>
   );
@@ -151,10 +167,13 @@ function SignedOutAccountCard({
   readonly onPress?: () => void;
 }) {
   const gt = useGT();
+  const sidebar = use(SettingsSidebarContext);
   const { themeAppearance } = useAppearancePreferences();
   const isDark = themeAppearance === "dark";
 
   const cardRadius = IOS_SETTINGS_GROUP_RADIUS;
+  const inSidebar = sidebar !== null;
+  const selectedInSidebar = sidebar?.selected === "SettingsAuth";
 
   return (
     <Pressable
@@ -162,7 +181,14 @@ function SignedOutAccountCard({
       disabled={disabled || !onPress}
       onPress={onPress}
       style={{ borderRadius: cardRadius }}
-      className="relative overflow-hidden border-continuous bg-grouped-card p-4 active:opacity-80"
+      className={cn(
+        "relative overflow-hidden border-continuous p-4 active:opacity-80",
+        inSidebar
+          ? selectedInSidebar
+            ? "border-[1.5px] border-foreground bg-thread-selected"
+            : "border border-border-subtle bg-grouped-card"
+          : "bg-grouped-card",
+      )}
     >
       <Image
         source={isDark ? SKY_DARK : SKY_LIGHT}
@@ -191,7 +217,7 @@ function SignedOutAccountCard({
             {gt`Use your computers from this phone`}
           </Text>
         </View>
-        {onPress ? (
+        {onPress && !inSidebar ? (
           <SymbolView
             name="chevron.right"
             size={16}

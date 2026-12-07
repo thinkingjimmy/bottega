@@ -13,6 +13,8 @@ import { ListRow } from "../../../components/ui/ListRow";
 import { ListRowLayout } from "../../../components/ui/ListRowLayout";
 import { RowPressable } from "../../../components/ui/RowPressable";
 import { cn } from "../../../lib/cn";
+// bottega: Align flat split sidebar pill radius with Option C's concentric 14px nested radius.
+import { SETTINGS_NESTED_RADIUS } from "../../apps/settings/iosSettingsStyle";
 import type { SettingsLegalDocumentTarget, SettingsPageTarget } from "./settings-page-targets";
 import { SettingsSidebarContext } from "./SettingsSection";
 import { openSettings } from "../settings-navigation";
@@ -61,9 +63,10 @@ export function SettingsRow(props: {
         accessibilityState={{ disabled: Boolean(props.disabled), selected }}
         disabled={props.disabled}
         onPress={onPress}
-        // bottega: The sidebar uses its own hover color over the drawer.
+        // bottega: The sidebar uses its own hover color over the drawer and 14px active pill radius.
         interactionClassName={Platform.OS === "android" ? "bg-thread-hover" : undefined}
-        className={cn("rounded-2xl", selected && "bg-thread-selected")}
+        style={{ borderRadius: SETTINGS_NESTED_RADIUS }}
+        className={cn("border-continuous", selected && "bg-thread-selected")}
       >
         <ListRowLayout {...content} />
       </RowPressable>

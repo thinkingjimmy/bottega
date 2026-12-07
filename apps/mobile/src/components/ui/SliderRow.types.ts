@@ -5,7 +5,8 @@ type SymbolName = ComponentProps<typeof SymbolView>["name"];
 
 export interface SliderRowProps {
   readonly disabled?: boolean;
-  readonly icon: SymbolName;
+  // bottega: Allow icon-less Settings slider rows that align flush-left with content hairlines.
+  readonly icon?: SymbolName;
   readonly minimumIcon?: SymbolName;
   readonly maximumIcon?: SymbolName;
   readonly label: string;
