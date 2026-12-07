@@ -8,14 +8,12 @@
 import { useAuth } from "@clerk/expo";
 import { useAtomValue } from "@effect/atom-react";
 import {
-  hasRelayRoute,
   RelayConnectionRegistration,
   RelayConnectionTarget,
 } from "@t3tools/client-runtime/connection";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { runAtomCommand, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { ORCHESTRATION_PROTOCOL_VERSION, type EnvironmentId } from "@t3tools/contracts";
-import { selectAutoConnectRelayEnvironments } from "@t3tools/shared/bottega/connect";
+import type { EnvironmentId } from "@t3tools/contracts";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Option from "effect/Option";
 import { AsyncResult } from "effect/reactivity";
@@ -29,7 +27,10 @@ import { relayEnvironmentDiscovery } from "../../../state/relay";
 import { hasCloudPublicConfig } from "../../cloud/publicConfig";
 import {
   EMPTY_MOBILE_CONNECT_AUTO_STATE,
+  isAutoConnectBatchActive,
   mobileConnectAutoStateAtom,
+  registeredRelayEnvironmentIds,
+  selectMobileAutoConnectCandidates,
 } from "./mobileConnectAutoState";
 
 export function MobileConnectAutoCoordinator() {
@@ -52,7 +53,11 @@ function ConfiguredMobileConnectAutoCoordinator() {
     const current = appAtomRegistry.get(mobileConnectAutoStateAtom);
     const activeState =
       current.userId !== nextUser
-        ? { ...EMPTY_MOBILE_CONNECT_AUTO_STATE, userId: nextUser, retryNonce }
+        ? {
+            ...EMPTY_MOBILE_CONNECT_AUTO_STATE,
+            userId: nextUser,
+            retryNonce: Math.max(current.retryNonce, retryNonce) + 1,
+          }
         : current;
     if (activeState !== current) {
       appAtomRegistry.set(mobileConnectAutoStateAtom, activeState);
@@ -61,31 +66,23 @@ function ConfiguredMobileConnectAutoCoordinator() {
     const disconnectedIds = AsyncResult.isSuccess(preferencesResult)
       ? (preferencesResult.value.disconnectedConnectEnvironmentIds ?? [])
       : [];
-    const registeredIds = new Set<EnvironmentId>(catalog.entries.keys());
     const rememberedDisconnected = new Set<EnvironmentId>(disconnectedIds);
 
-    const discovered = [...discovery.environments.values()].map((entry) => {
-      const descriptor = Option.getOrUndefined(entry.status)?.descriptor;
-      return {
+    const toConnect = selectMobileAutoConnectCandidates({
+      discovered: [...discovery.environments.values()].map((entry) => ({
         environmentId: entry.environment.environmentId,
         label: entry.environment.label,
-        online: entry.availability === "online",
-        compatible:
-          descriptor === undefined ||
-          descriptor.orchestrationProtocolVersion === ORCHESTRATION_PROTOCOL_VERSION,
-      };
-    });
-
-    const toConnect = selectAutoConnectRelayEnvironments({
-      discovered,
-      localEnvironmentId: null,
-      registeredEnvironmentIds: registeredIds,
+        availability: entry.availability,
+        protocolVersion: Option.getOrUndefined(entry.status)?.descriptor
+          ?.orchestrationProtocolVersion,
+      })),
+      catalogEntries: catalog.entries,
       disconnectedEnvironmentIds: rememberedDisconnected,
       attemptedEnvironmentIds: activeState.attemptedIds,
     });
     if (toConnect.length === 0) return;
 
-    const attemptNonce = retryNonce;
+    const attemptNonce = activeState.retryNonce;
     const nextAttempted = new Set(activeState.attemptedIds);
     const nextConnecting = new Set(activeState.connectingIds);
     const nextFailed = new Set(activeState.failedIds);
@@ -102,7 +99,7 @@ function ConfiguredMobileConnectAutoCoordinator() {
       lastError: null,
     });
 
-    const hasExistingRelay = [...catalog.entries.values()].some((entry) => hasRelayRoute(entry));
+    const hasExistingRelay = registeredRelayEnvironmentIds(catalog.entries).size > 0;
     const prepareFirstSetup = !hasExistingRelay
       ? runAtomCommand(appAtomRegistry, saveMobilePreferences, {
           firstEnvironmentPending: true,
@@ -110,6 +107,15 @@ function ConfiguredMobileConnectAutoCoordinator() {
       : Promise.resolve();
 
     void prepareFirstSetup.then(() => {
+      if (
+        !isAutoConnectBatchActive(
+          appAtomRegistry.get(mobileConnectAutoStateAtom),
+          nextUser,
+          attemptNonce,
+        )
+      ) {
+        return;
+      }
       for (const candidate of toConnect) {
         void runAtomCommand(
           appAtomRegistry,
@@ -123,7 +129,7 @@ function ConfiguredMobileConnectAutoCoordinator() {
         )
           .then((result) => {
             const latest = appAtomRegistry.get(mobileConnectAutoStateAtom);
-            if (latest.userId !== nextUser || latest.retryNonce !== attemptNonce) return;
+            if (!isAutoConnectBatchActive(latest, nextUser, attemptNonce)) return;
             const remaining = new Set(latest.connectingIds);
             remaining.delete(candidate.environmentId);
             const failed = new Set(latest.failedIds);
@@ -143,7 +149,7 @@ function ConfiguredMobileConnectAutoCoordinator() {
           })
           .catch((cause) => {
             const latest = appAtomRegistry.get(mobileConnectAutoStateAtom);
-            if (latest.userId !== nextUser || latest.retryNonce !== attemptNonce) return;
+            if (!isAutoConnectBatchActive(latest, nextUser, attemptNonce)) return;
             const remaining = new Set(latest.connectingIds);
             remaining.delete(candidate.environmentId);
             const failed = new Set(latest.failedIds);

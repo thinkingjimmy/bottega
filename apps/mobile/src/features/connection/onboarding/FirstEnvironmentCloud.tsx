@@ -6,15 +6,10 @@
  */
 
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
-import { selectAutoConnectRelayEnvironments } from "@t3tools/shared/bottega/connect";
 import { useAuth, useUser } from "@clerk/expo";
 import { useAtomValue } from "@effect/atom-react";
 import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
-import {
-  ORCHESTRATION_PROTOCOL_VERSION,
-  resolveEnvironmentMachineKind,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+import { resolveEnvironmentMachineKind, type EnvironmentId } from "@t3tools/contracts";
 import type { RelayClientEnvironmentRecord } from "@t3tools/contracts/relay";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
@@ -27,6 +22,7 @@ import { EnvironmentMachineSymbol } from "../../../components/EnvironmentMachine
 import { AppActivityIndicator } from "../../../components/ui/AppActivityIndicator";
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
+import { environmentCatalog } from "../../../connection/catalog";
 import { cn } from "../../../lib/cn";
 import { mobilePreferencesAtom } from "../../../state/preferences";
 import { relayEnvironmentDiscovery } from "../../../state/relay";
@@ -37,6 +33,7 @@ import {
   mobileConnectAutoStateAtom,
   resetMobileConnectAutoAttempts,
   resolveAccountOnlyAutoConnectStatus,
+  selectMobileAutoConnectCandidates,
 } from "../../apps/connect/mobileConnectAutoState";
 import { useConnectionController } from "../useConnectionController";
 import { FirstEnvironmentAuth } from "./FirstEnvironmentAuth";
@@ -67,6 +64,7 @@ export function FirstEnvironmentCloud(props: {
   const [error, setError] = useState<string | null>(null);
   const [settledUserId, setSettledUserId] = useState<string | null>(null);
   const discovery = useAtomValue(relayEnvironmentDiscovery.stateValueAtom);
+  const catalog = useAtomValue(environmentCatalog.catalogValueAtom);
   const relaySession = useAtomValue(managedRelaySessionAtom);
   const preferencesResult = useAtomValue(mobilePreferencesAtom);
   const autoConnectState = useAtomValue(mobileConnectAutoStateAtom);
@@ -83,17 +81,14 @@ export function FirstEnvironmentCloud(props: {
   );
   const currentUserId = isSignedIn ? (userId ?? null) : null;
   const hasCheckingEnvironment = available.some((entry) => entry.availability === "checking");
-  const autoConnectCandidates = selectAutoConnectRelayEnvironments({
+  const autoConnectCandidates = selectMobileAutoConnectCandidates({
     discovered: available.map((entry) => ({
       environmentId: entry.environment.environmentId,
       label: entry.environment.label,
-      online: entry.availability === "online",
-      compatible:
-        entry.status?.descriptor === undefined ||
-        entry.status.descriptor.orchestrationProtocolVersion === ORCHESTRATION_PROTOCOL_VERSION,
+      availability: entry.availability,
+      protocolVersion: entry.status?.descriptor?.orchestrationProtocolVersion,
     })),
-    localEnvironmentId: null,
-    registeredEnvironmentIds: new Set<EnvironmentId>(),
+    catalogEntries: catalog.entries,
     disconnectedEnvironmentIds: disconnectedIds,
   });
   const autoConnectStatus = resolveAccountOnlyAutoConnectStatus({

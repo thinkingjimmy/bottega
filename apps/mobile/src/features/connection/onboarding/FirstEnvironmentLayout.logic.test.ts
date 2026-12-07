@@ -5,12 +5,21 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import {
+  BearerConnectionProfile,
+  BearerConnectionTarget,
+  RelayConnectionTarget,
+  type ConnectionCatalogEntry,
+} from "@t3tools/client-runtime/connection";
 import { EnvironmentId, connectDeviceVerificationCode } from "@t3tools/contracts";
+import * as Option from "effect/Option";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
   EMPTY_MOBILE_CONNECT_AUTO_STATE,
+  isAutoConnectBatchActive,
   resolveAccountOnlyAutoConnectStatus,
+  selectMobileAutoConnectCandidates,
 } from "../../apps/connect/mobileConnectAutoState";
 import {
   CENTERED_SUBPAGE_MAX_WIDTH,
@@ -509,5 +518,75 @@ describe("resolveAccountOnlyCloudPhase", () => {
     expect(resolveAccountOnlyCloudPhase({ ...base, hasListingError: true })).toBe(
       "waiting-for-computer",
     );
+  });
+
+  it("keeps computers with only a saved direct route eligible for relay auto-connect while skipping already relay-registered entries", () => {
+    const directOnlyId = EnvironmentId.make("env-direct");
+    const relayRegisteredId = EnvironmentId.make("env-relay");
+    const catalogEntries = new Map<EnvironmentId, ConnectionCatalogEntry>([
+      [
+        directOnlyId,
+        {
+          target: new BearerConnectionTarget({
+            connectionId: "bearer:env-direct",
+            environmentId: directOnlyId,
+            label: "MacBook",
+          }),
+          profile: Option.some(
+            new BearerConnectionProfile({
+              connectionId: "bearer:env-direct",
+              environmentId: directOnlyId,
+              label: "MacBook",
+              httpBaseUrl: "http://192.0.2.10:3773",
+              wsBaseUrl: "ws://192.0.2.10:3773",
+            }),
+          ),
+          enabled: true,
+        },
+      ],
+      [
+        relayRegisteredId,
+        {
+          target: new RelayConnectionTarget({
+            environmentId: relayRegisteredId,
+            label: "Studio",
+          }),
+          profile: Option.none(),
+          enabled: true,
+        },
+      ],
+    ]);
+
+    const candidates = selectMobileAutoConnectCandidates({
+      discovered: [
+        {
+          environmentId: directOnlyId,
+          label: "MacBook",
+          availability: "online",
+          protocolVersion: undefined,
+        },
+        {
+          environmentId: relayRegisteredId,
+          label: "Studio",
+          availability: "online",
+          protocolVersion: undefined,
+        },
+      ],
+      catalogEntries,
+      disconnectedEnvironmentIds: new Set(),
+    });
+    expect(candidates.map((candidate) => candidate.environmentId)).toEqual([directOnlyId]);
+  });
+
+  it("invalidates pending auto-connect batches across sign-out, account switch, or retry nonce updates", () => {
+    const active = { ...EMPTY_MOBILE_CONNECT_AUTO_STATE, userId: "user-1", retryNonce: 2 };
+    expect(isAutoConnectBatchActive(active, "user-1", 2)).toBe(true);
+    expect(isAutoConnectBatchActive({ ...active, userId: null, retryNonce: 3 }, "user-1", 2)).toBe(
+      false,
+    );
+    expect(
+      isAutoConnectBatchActive({ ...active, userId: "user-2", retryNonce: 3 }, "user-1", 2),
+    ).toBe(false);
+    expect(isAutoConnectBatchActive({ ...active, retryNonce: 4 }, "user-1", 2)).toBe(false);
   });
 });

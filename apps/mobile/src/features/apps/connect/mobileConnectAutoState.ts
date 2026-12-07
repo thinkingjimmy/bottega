@@ -5,7 +5,9 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentId } from "@t3tools/contracts";
+import { hasRelayRoute, type ConnectionCatalogEntry } from "@t3tools/client-runtime/connection";
+import { ORCHESTRATION_PROTOCOL_VERSION, type EnvironmentId } from "@t3tools/contracts";
+import { selectAutoConnectRelayEnvironments } from "@t3tools/shared/bottega/connect";
 import { Atom } from "effect/reactivity";
 
 import { appAtomRegistry } from "../../../state/atom-registry";
@@ -38,6 +40,60 @@ export function resetMobileConnectAutoAttempts(userId: string | null): void {
     ...EMPTY_MOBILE_CONNECT_AUTO_STATE,
     userId,
     retryNonce: current.retryNonce + 1,
+  });
+}
+
+export function isAutoConnectBatchActive(
+  state: MobileConnectAutoState,
+  userId: string | null,
+  attemptNonce: number,
+): boolean {
+  return state.userId === userId && state.retryNonce === attemptNonce;
+}
+
+/**
+ * Only entries that already have a relay route count as relay-registered. Saved direct/Wi-Fi
+ * connections under the same environmentId stay eligible so Connect can attach a relay route
+ * without discarding the direct route.
+ */
+export function registeredRelayEnvironmentIds(
+  entries: ReadonlyMap<EnvironmentId, ConnectionCatalogEntry>,
+): ReadonlySet<EnvironmentId> {
+  const relayIds = new Set<EnvironmentId>();
+  for (const [environmentId, entry] of entries) {
+    if (hasRelayRoute(entry)) {
+      relayIds.add(environmentId);
+    }
+  }
+  return relayIds;
+}
+
+export function selectMobileAutoConnectCandidates(input: {
+  readonly discovered: ReadonlyArray<{
+    readonly environmentId: EnvironmentId;
+    readonly label: string;
+    readonly availability: string;
+    readonly protocolVersion: number | undefined;
+  }>;
+  readonly catalogEntries: ReadonlyMap<EnvironmentId, ConnectionCatalogEntry>;
+  readonly disconnectedEnvironmentIds: ReadonlySet<EnvironmentId>;
+  readonly attemptedEnvironmentIds?: ReadonlySet<EnvironmentId>;
+}) {
+  return selectAutoConnectRelayEnvironments({
+    discovered: input.discovered.map((entry) => ({
+      environmentId: entry.environmentId,
+      label: entry.label,
+      online: entry.availability === "online",
+      compatible:
+        entry.protocolVersion === undefined ||
+        entry.protocolVersion === ORCHESTRATION_PROTOCOL_VERSION,
+    })),
+    localEnvironmentId: null,
+    registeredEnvironmentIds: registeredRelayEnvironmentIds(input.catalogEntries),
+    disconnectedEnvironmentIds: input.disconnectedEnvironmentIds,
+    ...(input.attemptedEnvironmentIds === undefined
+      ? {}
+      : { attemptedEnvironmentIds: input.attemptedEnvironmentIds }),
   });
 }
 
