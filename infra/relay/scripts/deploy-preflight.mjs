@@ -5,8 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import * as NodeTls from "node:tls";
-import { activeZoneId, cloudflarePages, cloudflareReader } from "./cloudflare-read.ts";
+import { activeZoneId, cloudflareReader } from "./cloudflare-read.ts";
+import { hasComputerDns, verifyTunnelCertificate } from "./tunnel-cutover.ts";
 
 const required = [
   "CLERK_PUBLISHABLE_KEY",
@@ -52,49 +52,15 @@ const readCloudflare = cloudflareReader(process.env.CLOUDFLARE_API_TOKEN);
 const tunnelZone = process.env.RELAY_TUNNEL_ZONE_NAME;
 const applying = process.argv.includes("--apply-clerk");
 
-// The existing relay resolves to Cloudflare's edge before any new device has a DNS record.
-function checkTunnelCertificate() {
-  return new Promise((resolve, reject) => {
-    const socket = NodeTls.connect(
-      {
-        host: `relay.${domain}`,
-        port: 443,
-        servername: `prod-probe.${tunnelZone}`,
-        timeout: 12_000,
-      },
-      () => {
-        socket.end();
-        resolve();
-      },
-    );
-    socket.once("error", reject);
-    socket.once("timeout", () => socket.destroy(new Error("Tunnel zone TLS check timed out.")));
-  });
-}
-
 async function checkZones() {
   for (const name of new Set([domain, tunnelZone])) {
     const id = await activeZoneId(readCloudflare, accountId, name);
     const records = `/zones/${id}/dns_records`;
     if (name === tunnelZone) await readCloudflare(records, { per_page: "1" });
-    else if (applying) {
-      for await (const page of cloudflarePages(readCloudflare, records, {
-        type: "CNAME",
-        "name.startswith": "prod-",
-        "content.endswith": ".cfargotunnel.com",
-      })) {
-        if (
-          page.some(
-            ({ name: hostname }) =>
-              hostname.endsWith(`.${name}`) &&
-              /^prod-[0-9a-f]{16}$/.test(hostname.slice(0, -name.length - 1)),
-          )
-        )
-          throw new Error("Unlink computers using the old tunnel zone before applying.");
-      }
-    }
+    else if (applying && (await hasComputerDns(readCloudflare, id, name)))
+      throw new Error("Unlink computers using the old tunnel zone before applying.");
   }
-  if (tunnelZone !== domain) await checkTunnelCertificate();
+  if (tunnelZone !== domain) await verifyTunnelCertificate(`relay.${domain}`, tunnelZone);
 }
 const clerk = (path, method, body) =>
   request(`Clerk ${path}`, `https://api.clerk.com/v1${path}`, `Bearer ${secretKey}`, method, body);
