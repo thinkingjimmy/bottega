@@ -12,11 +12,14 @@ import { WorkspaceTabDock } from "../../layout/workspace/WorkspaceTabDock.ios";
 import type { NavigationTab } from "../../layout/workspace/navigation-tab-order";
 import type { DeviceType } from "../../../lib/device-type";
 import { IosHomeDock } from "./IosHomeDock";
+import { useIosAppBarCompose, useIosColumnDetailCompose } from "./useIosWorkspaceTabBar";
 
 const state = vi.hoisted(() => ({
   settingsOpen: false,
   deviceType: "phone" as DeviceType,
   usesSplitView: false,
+  nativeColumns: true,
+  primarySidebarVisible: true,
   verticalBarEdge: "none" as "none" | "left" | "right",
   selectTab: vi.fn(),
   startNewTask: vi.fn(),
@@ -28,11 +31,17 @@ interface NativeBarProps {
   selectedTab: string;
   selectedSymbols: Readonly<Record<string, string>>;
   onSelectionChange: (event: { nativeEvent: { tab: string } }) => void;
+  onTabRowLayout: (event: { nativeEvent: { height: number; bottom: number } }) => void;
 }
 
 function NativeBar(props: NativeBarProps) {
   return (
     <div role="tablist">
+      <button
+        type="button"
+        data-testid="measure-tab-row"
+        onClick={() => props.onTabRowLayout({ nativeEvent: { height: 60, bottom: 26 } })}
+      />
       {props.tabs.map((tab) => (
         <button
           key={tab}
@@ -70,9 +79,22 @@ vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, left: 0, right: 0, bottom: 34 }),
 }));
 vi.mock("./IosWorkspaceComposeButton", () => ({
-  IosWorkspaceComposeButton: ({ onPress }: { onPress: () => void }) => (
-    <button onClick={onPress}>New chat</button>
+  IosWorkspaceComposeButton: ({
+    onPress,
+    bottom,
+    size,
+  }: {
+    onPress: () => void;
+    bottom: number;
+    size: number;
+  }) => (
+    <button data-bottom={String(bottom)} data-size={String(size)} onClick={onPress}>
+      New chat
+    </button>
   ),
+}));
+vi.mock("../../../native/NativeWorkspaceColumns", () => ({
+  useNativeWorkspaceColumnsSupported: () => state.nativeColumns,
 }));
 vi.mock("../../../components/ui/useControlTheme", () => ({
   useControlTheme: () => ({ colors: {}, colorScheme: "light" }),
@@ -88,6 +110,11 @@ vi.mock("../../layout/adaptive-workspace-context", () => ({
       usesSplitView: state.usesSplitView,
     },
     startNewTask: state.startNewTask,
+  }),
+  useWorkspacePaneState: () => ({
+    panes: {
+      primarySidebarVisible: state.primarySidebarVisible,
+    },
   }),
 }));
 vi.mock("../../layout/workspace/navigation-tabs", () => ({
@@ -110,12 +137,16 @@ function resetState(
     settingsOpen: boolean;
     deviceType: DeviceType;
     usesSplitView: boolean;
+    nativeColumns: boolean;
+    primarySidebarVisible: boolean;
     verticalBarEdge: "none" | "left" | "right";
   }> = {},
 ) {
   state.settingsOpen = overrides.settingsOpen ?? false;
   state.deviceType = overrides.deviceType ?? "phone";
   state.usesSplitView = overrides.usesSplitView ?? false;
+  state.nativeColumns = overrides.nativeColumns ?? true;
+  state.primarySidebarVisible = overrides.primarySidebarVisible ?? true;
   state.verticalBarEdge = overrides.verticalBarEdge ?? "none";
   state.selectTab.mockClear();
   state.startNewTask.mockClear();
@@ -180,7 +211,7 @@ it.each([
     const target = settingsOpen ? "threads" : "settings";
     await act(async () => tabs.find((tab) => tab.textContent === target)?.click());
     expect(state.selectTab).toHaveBeenCalledWith(target);
-    const compose = host.querySelector<HTMLButtonElement>("button:not([role])");
+    const compose = host.querySelector<HTMLButtonElement>("button[data-bottom]");
     expect(compose).not.toBeNull();
     expect(host.querySelector('[role="tablist"]')?.contains(compose)).toBe(false);
     await act(async () => compose?.click());
@@ -205,3 +236,131 @@ it("unmounts the native dock while hidden so UIKit never attaches UITabBar at ze
   await act(async () => root.render(<IosHomeDock visible={false} />));
   expect(host.querySelector('[role="tablist"]')).toBeNull();
 });
+
+it("keeps cached native tab row metrics when the dock remounts", async () => {
+  resetState();
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  using _globals = { [Symbol.dispose]: () => vi.unstubAllGlobals() };
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  using _root = { [Symbol.dispose]: () => act(() => root.unmount()) };
+
+  await act(async () => root.render(<IosHomeDock visible />));
+  await act(async () =>
+    host.querySelector<HTMLButtonElement>('[data-testid="measure-tab-row"]')?.click(),
+  );
+  const measuredCompose = host.querySelector<HTMLButtonElement>("button[data-bottom]");
+  expect(measuredCompose?.getAttribute("data-size")).toBe("68");
+  expect(measuredCompose?.getAttribute("data-bottom")).toBe("22");
+
+  await act(async () => root.render(<IosHomeDock visible={false} />));
+  await act(async () => root.render(<IosHomeDock visible />));
+  const remountedCompose = host.querySelector<HTMLButtonElement>("button[data-bottom]");
+  expect(remountedCompose?.getAttribute("data-size")).toBe("68");
+  expect(remountedCompose?.getAttribute("data-bottom")).toBe("22");
+});
+
+it.each([
+  {
+    label: "iPadOS 18-25 JS split with sidebar visible",
+    deviceType: "pad" as const,
+    usesSplitView: true,
+    nativeColumns: false,
+    primarySidebarVisible: true,
+    verticalBarEdge: "none" as const,
+    expectedAppBarCompose: false,
+    expectedColumnCompose: false,
+  },
+  {
+    label: "iPadOS 18-25 JS split with sidebar hidden",
+    deviceType: "pad" as const,
+    usesSplitView: true,
+    nativeColumns: false,
+    primarySidebarVisible: false,
+    verticalBarEdge: "none" as const,
+    expectedAppBarCompose: true,
+    expectedColumnCompose: false,
+  },
+  {
+    label: "iPadOS 26+ native split",
+    deviceType: "pad" as const,
+    usesSplitView: true,
+    nativeColumns: true,
+    primarySidebarVisible: true,
+    verticalBarEdge: "none" as const,
+    expectedAppBarCompose: false,
+    expectedColumnCompose: false,
+  },
+  {
+    label: "portrait Duo split",
+    deviceType: "duo-unfolded" as const,
+    usesSplitView: true,
+    nativeColumns: true,
+    primarySidebarVisible: true,
+    verticalBarEdge: "none" as const,
+    expectedAppBarCompose: false,
+    expectedColumnCompose: false,
+  },
+  {
+    label: "landscape Duo split",
+    deviceType: "duo-unfolded" as const,
+    usesSplitView: true,
+    nativeColumns: true,
+    primarySidebarVisible: true,
+    verticalBarEdge: "left" as const,
+    expectedAppBarCompose: false,
+    expectedColumnCompose: true,
+  },
+  {
+    label: "generic split without workspace dock",
+    deviceType: "phone" as const,
+    usesSplitView: true,
+    nativeColumns: false,
+    primarySidebarVisible: true,
+    verticalBarEdge: "none" as const,
+    expectedAppBarCompose: true,
+    expectedColumnCompose: false,
+  },
+])(
+  "shares compose ownership between dock and detail bars on $label",
+  async ({
+    deviceType,
+    usesSplitView,
+    nativeColumns,
+    primarySidebarVisible,
+    verticalBarEdge,
+    expectedAppBarCompose,
+    expectedColumnCompose,
+  }) => {
+    resetState({
+      deviceType,
+      usesSplitView,
+      nativeColumns,
+      primarySidebarVisible,
+      verticalBarEdge,
+    });
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    using _globals = { [Symbol.dispose]: () => vi.unstubAllGlobals() };
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    using _root = { [Symbol.dispose]: () => act(() => root.unmount()) };
+    const onCompose = vi.fn();
+
+    function Probe() {
+      const appBarCompose = useIosAppBarCompose(onCompose);
+      const columnCompose = useIosColumnDetailCompose(onCompose);
+      return (
+        <div
+          data-testid="compose-probe"
+          data-appbar={String(Boolean(appBarCompose))}
+          data-column={String(Boolean(columnCompose))}
+        />
+      );
+    }
+
+    await act(async () => root.render(<Probe />));
+    const probe = host.querySelector('[data-testid="compose-probe"]');
+    expect(probe?.getAttribute("data-appbar")).toBe(String(expectedAppBarCompose));
+    expect(probe?.getAttribute("data-column")).toBe(String(expectedColumnCompose));
+  },
+);

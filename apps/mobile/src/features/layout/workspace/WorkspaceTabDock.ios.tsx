@@ -2,23 +2,19 @@
 import { IosWorkspaceComposeButton } from "../../apps/workspace/IosWorkspaceComposeButton";
 import {
   IOS_HOME_SELECTED_SYMBOLS,
+  useCachedIosTabRowLayout,
+  useIosDockOwnsCompose,
   useIosWorkspaceTabBar,
+  type IosTabRowLayout,
 } from "../../apps/workspace/useIosWorkspaceTabBar";
 import { requireNativeView } from "expo";
-import { useState } from "react";
 import { View, type ColorValue, type NativeSyntheticEvent, type ViewProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { nativeSidebarColumnWidth } from "../../../lib/layout";
 import { useSelectWorkspaceTab } from "./useSelectWorkspaceTab";
-import { useCompactWorkspaceDock } from "./useSystemWorkspaceTabBar";
 import { useWorkspaceCompose } from "./useWorkspaceCompose";
 import { useAdaptiveWorkspaceLayout } from "../adaptive-workspace-context";
-
-type TabRowLayout = { height: number; bottom: number };
-
-// bottega: Remember the last native tab row metrics so remounting the dock keeps compose aligned.
-const cachedTabRowLayouts = new Map<string, TabRowLayout>();
 
 // bottega: The animated container only needs the native dock's footprint.
 export const IOS_WORKSPACE_DOCK_HEIGHT = 128;
@@ -31,7 +27,7 @@ const NativeSidebarTabBar = requireNativeView<
     selectedSymbols: typeof IOS_HOME_SELECTED_SYMBOLS;
     appearance: string;
     onSelectionChange: (event: NativeSyntheticEvent<{ tab: string }>) => void;
-    onTabRowLayout: (event: NativeSyntheticEvent<TabRowLayout>) => void;
+    onTabRowLayout: (event: NativeSyntheticEvent<IosTabRowLayout>) => void;
   }
 >("T3NativeControls", "SidebarTabBar");
 
@@ -43,17 +39,16 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
   const { primary, selected, selectedColor } = useIosWorkspaceTabBar();
   const { layout } = useAdaptiveWorkspaceLayout();
   const insets = useSafeAreaInsets();
-  const rowCacheKey = `${props.placement}:${insets.bottom}`;
-  const [row, setRow] = useState<TabRowLayout | undefined>(() =>
-    cachedTabRowLayouts.get(rowCacheKey),
-  );
+  // bottega: Remember native tab row metrics across dock remounts so compose stays aligned.
+  const { row, onTabRowLayout } = useCachedIosTabRowLayout(props.placement, insets.bottom);
   const tabs = [...primary, "settings" as const];
   // bottega: Allow both tabs their full native spacing, including UIKit's side insets.
   const compactTabWidth = tabs.length === 1 ? 80 : 232;
   const selectTab = useSelectWorkspaceTab();
   const { colorScheme } = useControlTheme();
   const compose = useWorkspaceCompose();
-  const compact = useCompactWorkspaceDock();
+  // bottega: Phone, iPad, and portrait Duo docks pair tabs with New chat.
+  const compact = useIosDockOwnsCompose();
   // bottega: Only a floating sidebar needs an explicit width. Phones use the full pane.
   const width =
     props.placement === "window" && layout.usesSplitView
@@ -78,8 +73,8 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
           justifyContent: "space-between",
           columnGap: 12,
           paddingLeft: insets.left,
-          // bottega: A left sidebar column ends at the split divider, not the window's trailing edge.
-          paddingRight: props.placement === "window" ? insets.right : 0,
+          // bottega: A left sidebar dock ends at the split divider, not the window's trailing edge.
+          paddingRight: width === undefined && props.placement === "window" ? insets.right : 0,
         }),
       }}
     >
@@ -90,11 +85,7 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
         selectedColor={selectedColor}
         selectedSymbols={IOS_HOME_SELECTED_SYMBOLS}
         appearance={colorScheme}
-        onTabRowLayout={({ nativeEvent: { height, bottom } }) => {
-          const next = { height, bottom };
-          cachedTabRowLayouts.set(rowCacheKey, next);
-          setRow(next);
-        }}
+        onTabRowLayout={onTabRowLayout}
         onSelectionChange={({ nativeEvent }) => {
           const tab = tabs.find((candidate) => candidate === nativeEvent.tab);
           if (tab) selectTab(tab);

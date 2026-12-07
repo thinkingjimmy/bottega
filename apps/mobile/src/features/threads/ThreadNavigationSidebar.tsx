@@ -104,6 +104,8 @@ import {
   ThreadHomeActions,
   AndroidThreadHomeHeader,
 } from "../apps/workspace/ThreadHomeChrome";
+// bottega: Wrap the Android thread list in BlurTargetView so the floating dock renders live frosted glass.
+import { AndroidHomeDockHost } from "../apps/workspace/AndroidHomeDock";
 import { AndroidThreadSearch } from "../apps/workspace/AndroidThreadSearch";
 import { ProjectFolderRow } from "../apps/workspace/ProjectFolderRow";
 import { isSelectedPendingTask } from "../apps/workspace/projectFolderRows";
@@ -778,94 +780,106 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   const activeEnvironmentLabel = environments.find(
     ({ environmentId }) => environmentId === options.selectedEnvironmentId,
   )?.label;
+  // bottega: Host the Android thread list inside BlurTargetView for the frosted-glass bottom dock.
   return (
-    <View testID="thread-navigation-sidebar" className="flex-1 bg-drawer">
-      <AndroidThreadHomeHeader
-        filter={threadFilter}
-        onSearch={openAndroidSearch}
-        onOpenEnvironments={props.onOpenEnvironmentSettings}
-      />
-      <View className="flex-1">
-        {listItems.length === 0 ? (
-          <View className="flex-1 items-center justify-center">{listEmpty}</View>
-        ) : (
-          <SwipeableScrollGateProvider enabled={swipeEnabled}>
-            <GestureDetector gesture={sidebarScrollGesture}>
-              {/* oxlint-disable-next-line t3code/require-registered-list-scroll -- The Android sidebar has no native header to register with. */}
-              <AnimatedLegendList
-                itemLayoutAnimation={THREAD_LIST_ROW_LAYOUT}
-                data={listItems}
-                drawDistance={500}
-                estimatedItemSize={54}
-                extraData={listExtraData}
-                getItemType={(item) => item.type}
-                itemsAreEqual={sidebarItemsAreEqual}
-                keyExtractor={(item) => item.key}
-                renderItem={renderListItem}
-                contentContainerStyle={{
-                  paddingBottom: insets.bottom + THREAD_HOME_ACTIONS_HEIGHT,
-                  paddingTop: 4,
-                }}
-                keyboardDismissMode="on-drag"
-                keyboardShouldPersistTaps="handled"
-                {...scrollGateHandlers}
-                recycleItems
-                scrollEventThrottle={16}
-                showsVerticalScrollIndicator={false}
-                style={styles.threadList}
-                ListEmptyComponent={listEmpty}
-              />
-            </GestureDetector>
-          </SwipeableScrollGateProvider>
-        )}
-      </View>
-      <ThreadHomeActions
-        bottom={insets.bottom}
-        canCompose={catalogState.hasReadyEnvironment}
-        onNewThread={props.onStartNewTask}
-        onSettings={props.onOpenSettings}
-      />
-      {androidSearchOpen ? (
-        <AndroidThreadSearch
-          query={props.searchQuery}
-          matchedQuery={threadSearch.query}
-          scope={`${activeEnvironmentLabel ?? gt`All environments`} · ${selectedProjectScope?.title ?? gt`All projects`}`}
-          pending={threadSearch.isPending}
-          failed={threadSearch.failed}
-          results={listItems.flatMap((item) => {
-            if (item.type !== "v2-thread") return [];
-            const { thread } = item.item;
-            const key = scopedThreadKey(thread.environmentId, thread.id);
-            return [
-              {
-                key,
-                thread,
-                project:
-                  projectByKey.get(scopedProjectKey(thread.environmentId, thread.projectId)) ??
-                  null,
-                timeLabel: item.timeLabel,
-                message: threadSearchMatchByKey.get(key),
-                messageOnly: contentOnlyThreadKeys.has(key),
-              },
-            ];
-          })}
-          onQuery={props.onSearchQueryChange}
-          onClose={closeAndroidSearch}
-          onOpen={(result, atMessage) => {
-            closeAndroidSearch();
-            const messageId = atMessage ? result.message?.messageId : undefined;
-            if (messageId) {
-              requestThreadMessageJump(
-                scopedThreadKey(result.thread.environmentId, result.thread.id),
-                messageId,
-              );
-            }
-            onSelectThread(result.thread);
-          }}
+    <AndroidHomeDockHost
+      testID="thread-navigation-sidebar"
+      className="bg-drawer"
+      dock={
+        <ThreadHomeActions
+          bottom={insets.bottom}
+          canCompose={catalogState.hasReadyEnvironment}
+          onNewThread={props.onStartNewTask}
+          onSettings={props.onOpenSettings}
         />
-      ) : null}
-      <ThreadUndoNotice visible={props.visible} onOpenThread={props.onOpenThread} />
-    </View>
+      }
+      overlay={
+        <>
+          {androidSearchOpen ? (
+            <AndroidThreadSearch
+              query={props.searchQuery}
+              matchedQuery={threadSearch.query}
+              scope={`${activeEnvironmentLabel ?? gt`All environments`} · ${selectedProjectScope?.title ?? gt`All projects`}`}
+              pending={threadSearch.isPending}
+              failed={threadSearch.failed}
+              results={listItems.flatMap((item) => {
+                if (item.type !== "v2-thread") return [];
+                const { thread } = item.item;
+                const key = scopedThreadKey(thread.environmentId, thread.id);
+                return [
+                  {
+                    key,
+                    thread,
+                    project:
+                      projectByKey.get(scopedProjectKey(thread.environmentId, thread.projectId)) ??
+                      null,
+                    timeLabel: item.timeLabel,
+                    message: threadSearchMatchByKey.get(key),
+                    messageOnly: contentOnlyThreadKeys.has(key),
+                  },
+                ];
+              })}
+              onQuery={props.onSearchQueryChange}
+              onClose={closeAndroidSearch}
+              onOpen={(result, atMessage) => {
+                closeAndroidSearch();
+                const messageId = atMessage ? result.message?.messageId : undefined;
+                if (messageId) {
+                  requestThreadMessageJump(
+                    scopedThreadKey(result.thread.environmentId, result.thread.id),
+                    messageId,
+                  );
+                }
+                onSelectThread(result.thread);
+              }}
+            />
+          ) : null}
+          <ThreadUndoNotice visible={props.visible} onOpenThread={props.onOpenThread} />
+        </>
+      }
+    >
+      <View className="flex-1 bg-drawer">
+        <AndroidThreadHomeHeader
+          filter={threadFilter}
+          onSearch={openAndroidSearch}
+          onOpenEnvironments={props.onOpenEnvironmentSettings}
+        />
+        <View className="flex-1">
+          {listItems.length === 0 ? (
+            <View className="flex-1 items-center justify-center">{listEmpty}</View>
+          ) : (
+            <SwipeableScrollGateProvider enabled={swipeEnabled}>
+              <GestureDetector gesture={sidebarScrollGesture}>
+                {/* oxlint-disable-next-line t3code/require-registered-list-scroll -- The Android sidebar has no native header to register with. */}
+                <AnimatedLegendList
+                  itemLayoutAnimation={THREAD_LIST_ROW_LAYOUT}
+                  data={listItems}
+                  drawDistance={500}
+                  estimatedItemSize={54}
+                  extraData={listExtraData}
+                  getItemType={(item) => item.type}
+                  itemsAreEqual={sidebarItemsAreEqual}
+                  keyExtractor={(item) => item.key}
+                  renderItem={renderListItem}
+                  contentContainerStyle={{
+                    paddingBottom: insets.bottom + THREAD_HOME_ACTIONS_HEIGHT,
+                    paddingTop: 4,
+                  }}
+                  keyboardDismissMode="on-drag"
+                  keyboardShouldPersistTaps="handled"
+                  {...scrollGateHandlers}
+                  recycleItems
+                  scrollEventThrottle={16}
+                  showsVerticalScrollIndicator={false}
+                  style={styles.threadList}
+                  ListEmptyComponent={listEmpty}
+                />
+              </GestureDetector>
+            </SwipeableScrollGateProvider>
+          )}
+        </View>
+      </View>
+    </AndroidHomeDockHost>
   );
 }
 

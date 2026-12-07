@@ -38,14 +38,6 @@ export function useCompactWorkspaceTabs() {
   );
 }
 
-// bottega: All iOS workspace docks (phone, iPad, and portrait Duo) pair tabs with New chat.
-export function useCompactWorkspaceDock() {
-  const deviceType = useDeviceType();
-  const compactTabs = useCompactWorkspaceTabs();
-  const sidebarTabs = useSidebarWorkspaceTabs();
-  return compactTabs || sidebarTabs === "picker" || (Platform.OS === "ios" && deviceType === "pad");
-}
-
 export function useSystemWorkspaceTabBar() {
   const deviceType = useDeviceType();
   const { layout } = useAdaptiveWorkspaceLayout();

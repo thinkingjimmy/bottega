@@ -9,10 +9,16 @@ import type { NavigationTab } from "../../layout/workspace/navigation-tab-order"
 
 export type AndroidHomeDockTab = "threads" | "settings";
 
-export const ANDROID_HOME_DOCK_HEIGHT = 58;
-export const ANDROID_HOME_DOCK_BOTTOM_GAP = 12;
+export const ANDROID_HOME_DOCK_HEIGHT = 56;
+export const ANDROID_HOME_DOCK_BOTTOM_GAP = 10;
 export const ANDROID_HOME_DOCK_CLEARANCE =
   ANDROID_HOME_DOCK_HEIGHT + ANDROID_HOME_DOCK_BOTTOM_GAP + 16;
+
+export const ANDROID_HOME_DOCK_BLUR_MIN_API = 31;
+
+export function supportsAndroidHomeDockLiveBlur(apiLevel: number): boolean {
+  return Number.isFinite(apiLevel) && apiLevel >= ANDROID_HOME_DOCK_BLUR_MIN_API;
+}
 
 export const ANDROID_HOME_TAB_ICONS = {
   threads: {
@@ -40,18 +46,21 @@ export interface AndroidHomeDockState {
   readonly tabPillMaxWidth: number;
 }
 
+const TWO_TABS: readonly AndroidHomeDockTab[] = ["threads", "settings"];
+const SETTINGS_ONLY_TABS: readonly AndroidHomeDockTab[] = ["settings"];
+
 export function resolveAndroidHomeDockState(options: {
   readonly enabledTabs: readonly NavigationTab[];
   readonly selectedTab: AndroidHomeDockTab;
 }): AndroidHomeDockState {
   const hasThreads = options.enabledTabs.includes("threads");
-  const tabs: readonly AndroidHomeDockTab[] = hasThreads ? ["threads", "settings"] : ["settings"];
+  const tabs = hasThreads ? TWO_TABS : SETTINGS_ONLY_TABS;
   const selected: AndroidHomeDockTab =
     options.selectedTab === "threads" && hasThreads ? "threads" : "settings";
   return {
     tabs,
     selected,
     showCompose: hasThreads,
-    tabPillMaxWidth: tabs.length === 1 ? 76 : 204,
+    tabPillMaxWidth: tabs.length === 1 ? 68 : 192,
   };
 }

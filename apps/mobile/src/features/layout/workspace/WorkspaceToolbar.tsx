@@ -17,6 +17,8 @@ import { createNativeHeaderMenu } from "../../../components/ui/nativeHeaderMenu.
 // bottega: Open the unified environment and project filter sheet from the header button.
 import { ThreadFilterSheet } from "../../apps/workspace/ThreadFilterSheet";
 import { threadFilterBadgeValue } from "../../apps/workspace/threadFilterSheet.logic";
+// bottega: Share iOS dock compose ownership with the workspace dock and AppBar.
+import { useIosDockOwnsCompose } from "../../apps/workspace/useIosWorkspaceTabBar";
 import type { ThreadProjectFilter } from "../../home/HomeRouteScreen";
 import { useSettingsEnvironmentMenu } from "../../settings/components/SettingsEnvironmentFilterHeader";
 import type { SearchBarCommands } from "react-native-screens";
@@ -31,7 +33,7 @@ import { useHardwareKeyboardCommand } from "../../keyboard/hardwareKeyboardComma
 import { useAdaptiveWorkspaceLayout, useWorkspacePaneState } from "../AdaptiveWorkspaceLayout";
 import { useWorkspaceTabs } from "./WorkspaceTabsContext";
 import { shouldRestoreNativeSearch } from "./workspace-tabs-state";
-import { useCompactWorkspaceDock, useSidebarWorkspaceTabs } from "./useSystemWorkspaceTabBar";
+import { useSidebarWorkspaceTabs } from "./useSystemWorkspaceTabBar";
 import { WorkspaceTabToolbarButtons } from "./WorkspaceSectionToolbar";
 import { useWorkspaceCompose } from "./useWorkspaceCompose";
 import { workspaceListFilterIcon } from "./WorkspaceListHeader.types";
@@ -56,7 +58,8 @@ export function WorkspaceToolbar(props: {
   const duoSearch = NATIVE_LIQUID_GLASS_SUPPORTED && isDuoDevice(deviceType);
   const bottomSearch = duoSearch && sidebarTabs !== "picker";
   const foldedSearch = deviceType === "duo-folded";
-  const compactDock = useCompactWorkspaceDock();
+  // bottega: Omit toolbar compose whenever the workspace dock owns New chat.
+  const compactDock = useIosDockOwnsCompose();
   const compose = useWorkspaceCompose();
   const activeNewTask = useActiveNewTask();
   const nativeToolbarCompose = foldedSearch && compose !== null && activeNewTask === null;
