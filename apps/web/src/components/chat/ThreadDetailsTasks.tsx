@@ -41,6 +41,34 @@ export function ThreadDetailsTasks({
     </span>
   );
 
+  const collapsedAllDone = !expanded && !current;
+  const toggleButton = (
+    <Button
+      variant="ghost-muted"
+      size="micro"
+      className="group/tasks-toggle"
+      aria-expanded={expanded}
+      aria-label={
+        expanded
+          ? gt`Collapse tasks, ${{ done }} of ${{ total: plan.steps.length }} completed`
+          : gt`Expand tasks, ${{ done }} of ${{ total: plan.steps.length }} completed`
+      }
+      onClick={() => setExpanded((value) => !value)}
+    >
+      {/* bottega: Keep the collapsed all-done summary inline on one row. */}
+      {collapsedAllDone ? (
+        <span className="me-0.5 font-normal text-muted-foreground/60 transition-colors group-hover/tasks-toggle:text-muted-foreground">
+          {gt`All done`}
+        </span>
+      ) : null}
+      {count}
+      <ChevronDownIcon
+        aria-hidden
+        className={cn("size-3 shrink-0 transition-transform", !expanded && "-rotate-90")}
+      />
+    </Button>
+  );
+
   if (compact) {
     return (
       <ThreadDetailsSection
@@ -59,76 +87,72 @@ export function ThreadDetailsTasks({
     );
   }
 
+  // bottega: Keep the header mounted across states and collapse the all-done state into one row.
   return (
     <ThreadDetailsSection
       headingId="thread-details-tasks-heading"
       title={gt`Tasks`}
-      actions={
-        <Button
-          variant="ghost-muted"
-          size="micro"
-          aria-expanded={expanded}
-          aria-label={
-            expanded
-              ? gt`Collapse tasks, ${{ done }} of ${{ total: plan.steps.length }} completed`
-              : gt`Expand tasks, ${{ done }} of ${{ total: plan.steps.length }} completed`
-          }
-          onClick={() => setExpanded((value) => !value)}
-        >
-          {count}
-          <ChevronDownIcon
-            aria-hidden
-            className={cn("size-3 shrink-0 transition-transform", !expanded && "-rotate-90")}
-          />
-        </Button>
-      }
+      showHeading={false}
     >
-      <ul data-thread-details-task-list className="flex max-h-48 flex-col overflow-y-auto text-xs">
-        {!expanded && !current ? (
-          <li className="px-2.5 py-1 text-muted-foreground/60">{gt`All done`}</li>
-        ) : null}
-        {(expanded ? plan.steps : current ? [current] : []).map((step) => (
-          <li key={step.id} className="flex min-w-0 items-start gap-2 px-2.5 py-1">
-            <span
-              aria-hidden
-              className={cn(
-                "flex h-4 shrink-0 items-center [&>svg]:size-3.5",
-                step.status === "completed"
-                  ? "text-success"
-                  : step.status === "running"
-                    ? "text-primary"
-                    : "text-muted-foreground/40",
-              )}
-            >
-              {step.status === "completed" ? (
-                <CheckIcon />
-              ) : step.status === "running" ? (
-                <CircleDotIcon />
-              ) : (
-                <CircleIcon />
-              )}
-            </span>
-            <span
-              className={cn(
-                "min-w-0 flex-1 wrap-anywhere",
-                step.status === "completed"
-                  ? "text-muted-foreground/60"
-                  : step.status === "running"
-                    ? "text-foreground/90"
-                    : "text-muted-foreground",
-              )}
-            >
-              <span className="sr-only">{m(STATUS_LABEL[step.status])}: </span>
-              {step.text}
-            </span>
-            {step.durationMs !== undefined ? (
-              <span className="shrink-0 text-3xs/4 text-muted-foreground/50 tabular-nums">
-                {formatDuration(step.durationMs, m)}
+      <div
+        className={cn(
+          "flex min-w-0 items-center justify-between gap-2 px-2.5",
+          collapsedAllDone ? "h-6" : "mb-1 min-h-8",
+        )}
+      >
+        <h3 className="min-w-0 truncate text-2xs font-medium text-muted-foreground select-none">
+          {gt`Tasks`}
+        </h3>
+        <div className="flex shrink-0 items-center gap-1">{toggleButton}</div>
+      </div>
+      {collapsedAllDone ? null : (
+        <ul
+          data-thread-details-task-list
+          className="flex max-h-48 flex-col overflow-y-auto text-xs"
+        >
+          {(expanded ? plan.steps : current ? [current] : []).map((step) => (
+            <li key={step.id} className="flex min-w-0 items-start gap-2 px-2.5 py-1">
+              <span
+                aria-hidden
+                className={cn(
+                  "flex h-4 shrink-0 items-center [&>svg]:size-3.5",
+                  step.status === "completed"
+                    ? "text-success"
+                    : step.status === "running"
+                      ? "text-primary"
+                      : "text-muted-foreground/40",
+                )}
+              >
+                {step.status === "completed" ? (
+                  <CheckIcon />
+                ) : step.status === "running" ? (
+                  <CircleDotIcon />
+                ) : (
+                  <CircleIcon />
+                )}
               </span>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+              <span
+                className={cn(
+                  "min-w-0 flex-1 wrap-anywhere",
+                  step.status === "completed"
+                    ? "text-muted-foreground/60"
+                    : step.status === "running"
+                      ? "text-foreground/90"
+                      : "text-muted-foreground",
+                )}
+              >
+                <span className="sr-only">{m(STATUS_LABEL[step.status])}: </span>
+                {step.text}
+              </span>
+              {step.durationMs !== undefined ? (
+                <span className="shrink-0 text-3xs/4 text-muted-foreground/50 tabular-nums">
+                  {formatDuration(step.durationMs, m)}
+                </span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
     </ThreadDetailsSection>
   );
 }
