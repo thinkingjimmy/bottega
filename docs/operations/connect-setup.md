@@ -87,17 +87,17 @@ Development uses `bottega-dev://app`; production uses `bottega://app`. Update th
 The Clerk Electron integration handles token
 persistence and system-browser callback delivery.
 
-## Android native sign-in redirects
+## Mobile OAuth and native sign-in redirects
 
-Clerk's native Android SDK uses `clerk://<applicationId>.callback`. In the Clerk instance selected by the app's publishable key, add each supported package to **Native applications > Allowlist for mobile SSO redirect**:
+In the Clerk instance selected by the app's publishable key, add the supported callbacks for each variant to **Native applications > Allowlist for mobile SSO redirect**:
 
-| Variant     | Callback                                         |
-| ----------- | ------------------------------------------------ |
-| Development | `clerk://app.getbottega.mobile.dev.callback`     |
-| Preview     | `clerk://app.getbottega.mobile.preview.callback` |
-| Production  | `clerk://app.getbottega.mobile.callback`         |
+| Variant     | Onboarding `useSSO` callback     | Native Android SDK callback                      |
+| ----------- | -------------------------------- | ------------------------------------------------ |
+| Development | `bottega-dev://sso-callback`     | `clerk://app.getbottega.mobile.dev.callback`     |
+| Preview     | `bottega-preview://sso-callback` | `clerk://app.getbottega.mobile.preview.callback` |
+| Production  | `bottega://sso-callback`         | `clerk://app.getbottega.mobile.callback`         |
 
-Preserve existing entries. These callbacks are separate from the `bottega-dev` / `bottega-preview` / `bottega` navigation schemes. A private development build using the production Clerk key still needs its development callback allowed by that instance's administrator; rebuilding the same package does not change the allowlist.
+Preserve existing entries. The `sso-callback` entries serve the custom onboarding Google and Apple sign-in flows on both iOS and Android, while the `clerk://` entries serve Clerk's native Android SDK. A private development build using the production Clerk key still needs its development callbacks allowed by that instance's administrator; rebuilding the same package does not change the allowlist.
 
 ## Desktop passkeys
 

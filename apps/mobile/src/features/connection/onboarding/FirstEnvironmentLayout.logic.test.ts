@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Pure layout, device sorting, and input helpers from FirstEnvironmentLayout.logic.ts.
- * [OUTPUT]: Unit tests covering Portrait, Foldable (hinge), iPad Scheme B geometry and auth/code helpers.
+ * [INPUT]: Pure layout, gate decision, OAuth, device sorting, and input helpers from FirstEnvironmentLayout.logic.ts.
+ * [OUTPUT]: Unit tests covering Portrait, Foldable (hinge), iPad Scheme B geometry, account-only gate, and OAuth/code helpers.
  * [POS]: Unit test suite for mobile onboarding logic.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -13,6 +13,9 @@ import {
   deriveOnboardingLayout,
   isLikelyEmailAddress,
   normalizeOtpCode,
+  resolveFirstEnvironmentGateDecision,
+  resolveOAuthProviderOrder,
+  resolveOAuthRedirectUri,
   sortOnboardingCloudEnvironments,
   splitVerificationCodeGroups,
 } from "./FirstEnvironmentLayout.logic";
@@ -197,5 +200,138 @@ describe("onboarding helpers", () => {
     ]);
     expect(splitVerificationCodeGroups("   ")).toEqual([]);
     expect(splitVerificationCodeGroups(" - - ")).toEqual([]);
+  });
+});
+
+describe("resolveFirstEnvironmentGateDecision", () => {
+  const base = {
+    accountOnly: true,
+    authLoaded: true,
+    isSignedIn: false,
+    isLoadingConnections: false,
+    isLoadingPreferences: false,
+    appearanceReady: true,
+    hasConnections: false,
+    hasRelayConnections: false,
+    hasReadyEnvironment: false,
+    hasReadyRelayEnvironment: false,
+    pending: false,
+  } as const;
+
+  it("holds on loading until auth, connections, preferences, and appearance are ready in account-only mode", () => {
+    expect(resolveFirstEnvironmentGateDecision({ ...base, authLoaded: false })).toEqual({
+      screen: "loading",
+      shouldFinishSetup: false,
+    });
+    expect(resolveFirstEnvironmentGateDecision({ ...base, isLoadingConnections: true })).toEqual({
+      screen: "loading",
+      shouldFinishSetup: false,
+    });
+  });
+
+  it("blocks unauthenticated users in account-only mode even when legacy Wi-Fi connections exist", () => {
+    expect(
+      resolveFirstEnvironmentGateDecision({
+        ...base,
+        isSignedIn: false,
+        hasConnections: true,
+        hasReadyEnvironment: true,
+      }),
+    ).toEqual({
+      screen: "setup",
+      shouldFinishSetup: false,
+    });
+  });
+
+  it("requires a relay-managed connection when signed in under account-only mode", () => {
+    expect(
+      resolveFirstEnvironmentGateDecision({
+        ...base,
+        isSignedIn: true,
+        hasConnections: true,
+        hasReadyEnvironment: true,
+        hasRelayConnections: false,
+        hasReadyRelayEnvironment: false,
+      }),
+    ).toEqual({
+      screen: "setup",
+      shouldFinishSetup: false,
+    });
+
+    expect(
+      resolveFirstEnvironmentGateDecision({
+        ...base,
+        isSignedIn: true,
+        hasConnections: true,
+        hasRelayConnections: true,
+        hasReadyRelayEnvironment: false,
+        pending: false,
+      }),
+    ).toEqual({
+      screen: "product",
+      shouldFinishSetup: false,
+    });
+  });
+
+  it("completes pending onboarding only when a relay environment becomes ready in account-only mode", () => {
+    expect(
+      resolveFirstEnvironmentGateDecision({
+        ...base,
+        isSignedIn: true,
+        hasConnections: true,
+        hasRelayConnections: true,
+        hasReadyEnvironment: true,
+        hasReadyRelayEnvironment: false,
+        pending: true,
+      }),
+    ).toEqual({
+      screen: "setup",
+      shouldFinishSetup: false,
+    });
+
+    expect(
+      resolveFirstEnvironmentGateDecision({
+        ...base,
+        isSignedIn: true,
+        hasConnections: true,
+        hasRelayConnections: true,
+        hasReadyEnvironment: true,
+        hasReadyRelayEnvironment: true,
+        pending: true,
+      }),
+    ).toEqual({
+      screen: "product",
+      shouldFinishSetup: true,
+    });
+  });
+
+  it("preserves direct-connection entry when account-only mode is disabled", () => {
+    expect(
+      resolveFirstEnvironmentGateDecision({
+        ...base,
+        accountOnly: false,
+        authLoaded: false,
+        isSignedIn: false,
+        hasConnections: true,
+        hasReadyEnvironment: true,
+      }),
+    ).toEqual({
+      screen: "product",
+      shouldFinishSetup: false,
+    });
+  });
+});
+
+describe("OAuth onboarding helpers", () => {
+  it("builds a clean native sso-callback redirect URI from the configured app scheme", () => {
+    expect(resolveOAuthRedirectUri("bottega-dev")).toBe("bottega-dev://sso-callback");
+    expect(resolveOAuthRedirectUri(["bottega", "bottega-alt"])).toBe("bottega://sso-callback");
+    expect(resolveOAuthRedirectUri("  ")).toBeUndefined();
+    expect(resolveOAuthRedirectUri(undefined)).toBeUndefined();
+  });
+
+  it("places Google ahead of Apple on Android and keeps Apple first on iOS", () => {
+    expect(resolveOAuthProviderOrder("android")).toEqual(["oauth_google", "oauth_apple"]);
+    expect(resolveOAuthProviderOrder("ios")).toEqual(["oauth_apple", "oauth_google"]);
   });
 });

@@ -8,10 +8,11 @@
 import { isClerkAPIResponseError, useSSO } from "@clerk/expo";
 import { useSignIn, useSignUp } from "@clerk/expo/legacy";
 import * as AuthSession from "expo-auth-session";
+import Constants from "expo-constants";
 import * as WebBrowser from "expo-web-browser";
 import { useGT } from "gt-react-native";
 import { useRef, useState } from "react";
-import { Pressable, StyleSheet, type TextInputInstance, View } from "react-native";
+import { Platform, Pressable, StyleSheet, type TextInputInstance, View } from "react-native";
 
 import { AppText as Text, AppTextInput } from "../../../components/ui/AppText";
 import { cn } from "../../../lib/cn";
@@ -19,6 +20,8 @@ import {
   isLikelyEmailAddress,
   normalizeOtpCode,
   OTP_CODE_LENGTH,
+  resolveOAuthProviderOrder,
+  resolveOAuthRedirectUri,
 } from "./FirstEnvironmentLayout.logic";
 import {
   AppleProviderMark,
@@ -62,7 +65,11 @@ async function runOAuthAttempt(
   messages: { readonly incomplete: string; readonly failed: string },
 ): Promise<string | null> {
   try {
-    const redirectUrl = AuthSession.makeRedirectUri({ path: "sso-callback" });
+    const nativeRedirect = resolveOAuthRedirectUri(Constants.expoConfig?.scheme);
+    const redirectUrl = AuthSession.makeRedirectUri({
+      path: "sso-callback",
+      ...(nativeRedirect ? { native: nativeRedirect } : {}),
+    });
     const result = await startSSOFlow({ strategy, redirectUrl });
     if (result.createdSessionId && result.setActive) {
       await result.setActive({ session: result.createdSessionId });
@@ -144,10 +151,12 @@ export function FirstEnvironmentAuth(props: { readonly onBack?: (() => void) | u
   const [stage, setStage] = useState<AuthStage>("providers");
   const [flowKind, setFlowKind] = useState<EmailFlowKind>("sign-in");
   const [email, setEmail] = useState("");
+  const [emailFocused, setEmailFocused] = useState(false);
   const [code, setCode] = useState("");
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const emailInputRef = useRef<TextInputInstance>(null);
   const otpInputRef = useRef<TextInputInstance>(null);
 
   const ready = signInLoaded && signUpLoaded;
@@ -271,7 +280,7 @@ export function FirstEnvironmentAuth(props: { readonly onBack?: (() => void) | u
                   <View
                     key={slot}
                     className={cn(
-                      "h-12 flex-1 items-center justify-center rounded-lg border bg-card",
+                      "h-12 flex-1 items-center justify-center rounded-[12px] border bg-card",
                       focused ? "border-foreground" : "border-input-border",
                     )}
                   >
@@ -337,44 +346,60 @@ export function FirstEnvironmentAuth(props: { readonly onBack?: (() => void) | u
 
   return (
     <FirstEnvironmentScreen
+      welcome={!props.onBack}
       onBack={props.onBack ? handleBack : undefined}
       busy={busy}
       title={gt`Use your computer from your phone`}
       detail={gt`Sign in with the same Bottega account as your computer to discover and connect your computers automatically.`}
     >
-      <View className="gap-3">
-        <View className="gap-2">
-          <OnboardingButton
-            fullWidth
-            tone="outline"
-            leading={<AppleProviderMark />}
-            label={gt`Continue with Apple`}
-            loading={busyAction === "oauth_apple"}
-            disabled={!ready || busy}
-            onPress={() => void handleOAuth("oauth_apple")}
-          />
-          <OnboardingButton
-            fullWidth
-            tone="outline"
-            leading={<GoogleProviderMark />}
-            label={gt`Continue with Google`}
-            loading={busyAction === "oauth_google"}
-            disabled={!ready || busy}
-            onPress={() => void handleOAuth("oauth_google")}
-          />
+      <View className="gap-3.5">
+        <View className="gap-2.5">
+          {resolveOAuthProviderOrder(Platform.OS).map((strategy) =>
+            strategy === "oauth_apple" ? (
+              <OnboardingButton
+                key={strategy}
+                fullWidth
+                tone="outline"
+                leading={<AppleProviderMark />}
+                label={gt`Continue with Apple`}
+                loading={busyAction === "oauth_apple"}
+                disabled={!ready || busy}
+                onPress={() => void handleOAuth("oauth_apple")}
+              />
+            ) : (
+              <OnboardingButton
+                key={strategy}
+                fullWidth
+                tone="outline"
+                leading={<GoogleProviderMark />}
+                label={gt`Continue with Google`}
+                loading={busyAction === "oauth_google"}
+                disabled={!ready || busy}
+                onPress={() => void handleOAuth("oauth_google")}
+              />
+            ),
+          )}
         </View>
 
-        <View className="flex-row items-center gap-2.5 py-0.5">
+        <View className="flex-row items-center gap-3 py-0.5">
           <View className="h-px flex-1 bg-border" />
-          <Text className="text-2xs text-foreground-muted">{gt`or email`}</Text>
+          <Text className="text-xs text-foreground-muted">{gt`or email`}</Text>
           <View className="h-px flex-1 bg-border" />
         </View>
 
-        <View className="overflow-hidden rounded-[10px] border border-border bg-card px-3 py-2">
+        <Pressable
+          accessible={false}
+          onPress={() => emailInputRef.current?.focus()}
+          className={cn(
+            "overflow-hidden rounded-[12px] border bg-card px-3.5 py-2.5",
+            emailFocused ? "border-foreground" : "border-border",
+          )}
+        >
           <Text className="text-3xs font-t3-semibold text-foreground-muted">
             {gt`Email address`}
           </Text>
           <AppTextInput
+            ref={emailInputRef}
             accessibilityLabel={gt`Email address`}
             autoCapitalize="none"
             autoCorrect={false}
@@ -385,14 +410,16 @@ export function FirstEnvironmentAuth(props: { readonly onBack?: (() => void) | u
             editable={ready && !busy}
             placeholder={gt`you@example.com`}
             value={email}
+            onFocus={() => setEmailFocused(true)}
+            onBlur={() => setEmailFocused(false)}
             onSubmitEditing={handleSendCode}
             onChangeText={(value) => {
               setEmail(value);
               setError(null);
             }}
-            className="min-h-8 rounded-none border-0 bg-transparent px-0 py-1 text-[15px]"
+            className="min-h-[28px] rounded-none border-0 bg-transparent px-0 py-0.5 text-[15px]"
           />
-        </View>
+        </Pressable>
 
         <OnboardingButton
           fullWidth
@@ -404,7 +431,7 @@ export function FirstEnvironmentAuth(props: { readonly onBack?: (() => void) | u
           onPress={handleSendCode}
         />
 
-        <Text className="text-xs leading-relaxed text-foreground-muted">
+        <Text className="px-2 pt-0.5 text-center text-xs leading-relaxed text-foreground-muted">
           {gt`An account is created automatically on first sign-in.`}
         </Text>
 

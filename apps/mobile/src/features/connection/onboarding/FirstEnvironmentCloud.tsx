@@ -76,6 +76,7 @@ export function FirstEnvironmentCloud(props: {
   if (!isLoaded) {
     return (
       <FirstEnvironmentScreen
+        welcome={!props.onBack}
         onBack={props.onBack}
         title={gt`Sign in to Bottega`}
         detail={gt`Use the same account as your computer to discover linked devices automatically.`}
@@ -195,7 +196,7 @@ export function FirstEnvironmentCloud(props: {
         }
         footer={accountFootnote}
       >
-        <View className="rounded-[24px] bg-grouped p-5 gap-2">
+        <View className="gap-1.5 rounded-[12px] border border-border bg-card p-4">
           <Text className="text-[15px] font-t3-semibold text-foreground">
             {gt`Open Bottega on your computer`}
           </Text>

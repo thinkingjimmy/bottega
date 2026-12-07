@@ -26,12 +26,15 @@ type Step = "welcome" | "scan" | "manual" | "cloud";
 
 export function FirstEnvironmentFlow() {
   const gt = useGT();
-  const environment = useWorkspaceEnvironments()[0];
+  const allEnvironments = useWorkspaceEnvironments();
   const preferences = useAtomValue(mobilePreferencesAtom);
   const savePreferences = useAtomCommand(saveMobilePreferences, { reportFailure: false });
   const remove = useAtomCommand(environmentCatalog.remove, { reportFailure: false });
   const cloudConfigured = hasCloudPublicConfig();
   const accountOnly = cloudConfigured && isHidden("non-account-pairing");
+  const environment = accountOnly
+    ? allEnvironments.find((entry) => entry.isRelayManaged)
+    : allEnvironments[0];
   const [steps, setSteps] = useState<ReadonlyArray<Step>>(() =>
     accountOnly
       ? ["cloud"]
