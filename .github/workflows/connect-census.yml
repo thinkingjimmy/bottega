@@ -7,7 +7,10 @@ name: Bottega Connect census
 
 on:
   schedule:
-    - cron: "7,22,37,52 * * * *"
+    - cron: "11 * * * *"
+    - cron: "26 * * * *"
+    - cron: "41 * * * *"
+    - cron: "56 * * * *"
   workflow_dispatch:
 
 permissions:
