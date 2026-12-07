@@ -1048,6 +1048,7 @@ export function TopTabBar() {
           nowIso={preciseNow}
           routeRowThreadKey={activeTabThreadKey}
           projectByKey={projectByKey}
+          projectIconFallbacksByKey={projectIconFallbacksByKey}
           projectDisplayNameByKey={projectDisplayNameByKey}
           onSelectThread={navigateToThread}
           onUnsettleThread={handleUnsettle}

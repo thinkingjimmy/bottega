@@ -98,6 +98,7 @@ function makeThread(
     pinOrderKey: null,
     activeOrderKey: null,
     settledOverride: null,
+    settledAt: null,
     snoozedAt: null,
     snoozedUntil: null,
     runtime: null,
@@ -267,6 +268,7 @@ function setupFixture(options: { topTabBarEnabled: boolean; boringSidebarEnabled
     makeThread("act-5", projB, "Docs Refresh", { updatedAt: "2026-12-05T06:00:00.000Z" }),
     makeThread("set-1", projA, "Old Release", {
       settledOverride: "settled",
+      settledAt: "2026-12-04T06:00:00.000Z",
       updatedAt: "2026-12-04T06:00:00.000Z",
     }),
   ];
@@ -361,9 +363,15 @@ describe("TopTabBar", () => {
         runtime: { status: "running" } as EnvironmentThreadShell["runtime"],
         updatedAt: "2026-12-05T11:00:00.000Z",
       }),
+      makeThread("snz-1", projB, "Deferred Follow-up", {
+        snoozedAt: "2026-12-04T06:00:00.000Z",
+        snoozedUntil: "2099-01-01T00:00:00.000Z",
+        updatedAt: "2026-12-04T06:00:00.000Z",
+      }),
       ...Array.from({ length: 14 }, (_, index) =>
         makeThread(`set-extra-${index + 2}`, projA, `Archived Thread ${index + 2}`, {
           settledOverride: "settled",
+          settledAt: `2026-12-03T${String(index).padStart(2, "0")}:00:00.000Z`,
           updatedAt: `2026-12-03T${String(index).padStart(2, "0")}:00:00.000Z`,
         }),
       ),
@@ -408,6 +416,7 @@ describe("TopTabBar", () => {
     expect(screen.container.querySelectorAll("[data-top-tab-strip] .w-px")).toHaveLength(0);
 
     await userEvent.click(page.elementLocator(settledBtn));
+    await expect.element(page.getByText("Deferred Follow-up")).toBeVisible();
     await expect.element(page.getByText("Old Release")).toBeVisible();
 
     const popup = document.querySelector('[data-slot="popover-popup"]')!;
@@ -421,6 +430,43 @@ describe("TopTabBar", () => {
     const rowRect = row.getBoundingClientRect();
     expect(popupRect.right - scrollbarRect.right).toBeLessThanOrEqual(4);
     expect(scrollbarRect.left - rowRect.right).toBeGreaterThanOrEqual(3);
+
+    const snoozedRowEl = page
+      .getByText("Deferred Follow-up", { exact: true })
+      .element()
+      .closest("li")!;
+    const settledRowEl = page.getByText("Old Release", { exact: true }).element().closest("li")!;
+    const settledTimeEl = settledRowEl.querySelector("[data-top-tab-settled-time]")!;
+    const unsettleBtn = settledRowEl.querySelector<HTMLButtonElement>(
+      "[data-top-tab-settled-action]",
+    )!;
+    const wakeBtn = snoozedRowEl.querySelector<HTMLButtonElement>("[data-top-tab-settled-action]")!;
+    expect(settledTimeEl).not.toBeNull();
+    expect(unsettleBtn).not.toBeNull();
+    expect(wakeBtn).not.toBeNull();
+    await vi.waitFor(() => {
+      expect(settledTimeEl.checkVisibility({ opacityProperty: true })).toBe(true);
+      expect(unsettleBtn.checkVisibility({ opacityProperty: true })).toBe(false);
+    });
+    await userEvent.hover(page.elementLocator(settledRowEl));
+    await vi.waitFor(() => {
+      expect(unsettleBtn.checkVisibility({ opacityProperty: true })).toBe(true);
+      expect(settledTimeEl.checkVisibility({ opacityProperty: true })).toBe(false);
+    });
+    await userEvent.click(page.elementLocator(unsettleBtn));
+    expect(mockState.unsettleThread).toHaveBeenCalledWith({
+      environmentId: envId,
+      threadId: ThreadId.make("set-1"),
+    });
+    await userEvent.hover(page.elementLocator(snoozedRowEl));
+    await vi.waitFor(() => {
+      expect(wakeBtn.checkVisibility({ opacityProperty: true })).toBe(true);
+    });
+    await userEvent.click(page.elementLocator(wakeBtn));
+    expect(mockState.unsnoozeThread).toHaveBeenCalledWith({
+      environmentId: envId,
+      threadId: ThreadId.make("snz-1"),
+    });
   });
 
   it("groups threads into collapsible project capsules with +k overflow in project folders mode", async () => {
