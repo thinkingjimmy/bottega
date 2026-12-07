@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Settled and snoozed thread lists, project lookup maps, pagination controls, and thread actions.
- * [OUTPUT]: TopTabSettledMenu fixed right-hand drawer button and popover list.
+ * [OUTPUT]: TopTabSettledMenu fixed right-hand drawer button and single-line popover list.
  * [POS]: Houses settled (and snoozed) threads at the far right end of TopTabBar.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -10,9 +10,11 @@ import type {
   EnvironmentProject,
   EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
+import { resolveSettledThreadTimestamp } from "@t3tools/client-runtime/state/thread-sort";
 import type { ScopedThreadRef } from "@t3tools/contracts";
-import { T, useGT, useMessages } from "gt-react";
+import { msg, T, useGT, useMessages } from "gt-react";
 import { AlarmClockOffIcon, CircleCheckIcon, ClockIcon, Undo2Icon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { ProjectFavicon } from "~/components/ProjectFavicon";
 import { snoozeWakeLabel } from "~/components/Sidebar.snooze";
@@ -20,8 +22,112 @@ import { Button } from "~/components/ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
 import { ScrollArea } from "~/components/ui/scroll-area";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
+import type { MessageResolver } from "~/i18n/messages";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
+import { formatRelativeTime } from "~/timestampFormat";
+
+function compactSettledTimeLabel(
+  timestamp: string | null,
+  nowMs: number,
+  resolve: MessageResolver,
+): string | null {
+  if (timestamp === null || !Number.isFinite(nowMs)) return null;
+  const parts = formatRelativeTime(timestamp, nowMs, resolve);
+  if (parts === null) return null;
+  return parts.suffix === null ? resolve(msg({ context: "relative time" })`now`) : parts.value;
+}
+
+function TopTabSettledRow({
+  thread,
+  project,
+  projectIconFallbacks,
+  projectName,
+  timeLabel,
+  isActive,
+  actionLabel,
+  actionAriaLabel,
+  actionIcon,
+  onSelect,
+  onAction,
+}: {
+  readonly thread: EnvironmentThreadShell;
+  readonly project: EnvironmentProject | null;
+  readonly projectIconFallbacks?: ReadonlyArray<EnvironmentProject> | undefined;
+  readonly projectName: string | null;
+  readonly timeLabel: string | null;
+  readonly isActive: boolean;
+  readonly actionLabel: string;
+  readonly actionAriaLabel: string;
+  readonly actionIcon: ReactNode;
+  readonly onSelect: () => void;
+  readonly onAction: () => void;
+}) {
+  const rowAriaLabel = [thread.title, projectName, timeLabel].filter(Boolean).join(", ");
+  return (
+    <li
+      className={cn(
+        "group/parked relative flex items-center rounded-md text-xs transition-colors hover:bg-accent/70",
+        isActive && "bg-accent text-accent-foreground",
+      )}
+    >
+      <button
+        type="button"
+        aria-label={rowAriaLabel}
+        onClick={onSelect}
+        className="flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 text-start focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      >
+        {project ? (
+          <span
+            data-top-tab-settled-icon=""
+            className={cn(
+              "flex shrink-0 items-center transition-opacity",
+              isActive ? "opacity-100" : "opacity-75 group-hover/parked:opacity-100",
+            )}
+          >
+            <ProjectFavicon
+              project={project}
+              {...(projectIconFallbacks ? { fallbackProjects: projectIconFallbacks } : {})}
+              className="size-3.5 shrink-0"
+            />
+          </span>
+        ) : null}
+        <span
+          className="min-w-0 flex-1 truncate font-medium text-foreground"
+          dir={textDirection(thread.title)}
+        >
+          {thread.title}
+        </span>
+        {timeLabel ? (
+          <span
+            data-top-tab-settled-time=""
+            className="min-w-5 shrink-0 whitespace-nowrap text-end text-2xs tabular-nums text-muted-foreground transition-opacity [@media(hover:hover)_and_(pointer:fine)]:group-hover/parked:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-has-[[data-top-tab-settled-action]:focus-visible]/parked:opacity-0"
+          >
+            {timeLabel}
+          </span>
+        ) : null}
+      </button>
+      <span className="pointer-events-none absolute inset-y-0 end-1 flex items-center opacity-0 transition-opacity has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100 group-hover/parked:pointer-events-auto group-hover/parked:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:static pointer-coarse:me-1 pointer-coarse:shrink-0 pointer-coarse:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:static [@media(hover:none)]:me-1 [@media(hover:none)]:shrink-0 [@media(hover:none)]:opacity-100">
+        <SharedTooltipTrigger
+          render={
+            <Button
+              type="button"
+              variant="ghost-muted"
+              size="icon-xs"
+              data-top-tab-settled-action=""
+              aria-label={actionAriaLabel}
+              onClick={onAction}
+            />
+          }
+          label={actionLabel}
+          side="left"
+        >
+          {actionIcon}
+        </SharedTooltipTrigger>
+      </span>
+    </li>
+  );
+}
 
 export function TopTabSettledMenu({
   open,
@@ -34,6 +140,7 @@ export function TopTabSettledMenu({
   nowIso,
   routeRowThreadKey,
   projectByKey,
+  projectIconFallbacksByKey,
   projectDisplayNameByKey,
   onSelectThread,
   onUnsettleThread,
@@ -50,6 +157,7 @@ export function TopTabSettledMenu({
   readonly nowIso: string;
   readonly routeRowThreadKey: string | null;
   readonly projectByKey: ReadonlyMap<string, EnvironmentProject>;
+  readonly projectIconFallbacksByKey: ReadonlyMap<string, ReadonlyArray<EnvironmentProject>>;
   readonly projectDisplayNameByKey: ReadonlyMap<string, string>;
   readonly onSelectThread: (threadRef: ScopedThreadRef) => void;
   readonly onUnsettleThread: (threadRef: ScopedThreadRef) => void;
@@ -58,6 +166,7 @@ export function TopTabSettledMenu({
 }) {
   const gt = useGT();
   const messages = useMessages();
+  const nowMs = Date.parse(nowIso);
   const totalCount = settledCount + snoozedThreads.length;
   const routeIsParked =
     routeRowThreadKey !== null &&
@@ -130,69 +239,32 @@ export function TopTabSettledMenu({
                   {snoozedThreads.map((thread) => {
                     const ref = scopeThreadRef(thread.environmentId, thread.id);
                     const key = scopedThreadKey(ref);
-                    const project =
-                      projectByKey.get(`${thread.environmentId}:${thread.projectId}`) ?? null;
-                    const projectName =
-                      projectDisplayNameByKey.get(`${thread.environmentId}:${thread.projectId}`) ??
-                      null;
+                    const projectKey = `${thread.environmentId}:${thread.projectId}`;
+                    const project = projectByKey.get(projectKey) ?? null;
+                    const projectIconFallbacks = projectIconFallbacksByKey.get(projectKey);
+                    const projectName = projectDisplayNameByKey.get(projectKey) ?? null;
                     const wakeLabel =
                       thread.snoozedUntil != null
                         ? snoozeWakeLabel(thread.snoozedUntil, { now: nowIso }, messages)
                         : null;
                     return (
-                      <li
+                      <TopTabSettledRow
                         key={key}
-                        className={cn(
-                          "group/parked flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors hover:bg-accent/70",
-                          routeRowThreadKey === key && "bg-accent text-accent-foreground",
-                        )}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onSelectThread(ref);
-                            onOpenChange(false);
-                          }}
-                          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
-                        >
-                          {project ? (
-                            <ProjectFavicon
-                              project={project}
-                              className="size-3.5 shrink-0 opacity-75"
-                            />
-                          ) : null}
-                          <span className="min-w-0 flex-1">
-                            <span
-                              className="block truncate font-medium text-foreground"
-                              dir={textDirection(thread.title)}
-                            >
-                              {thread.title}
-                            </span>
-                            {projectName || wakeLabel ? (
-                              <span className="block truncate text-2xs text-muted-foreground">
-                                {[projectName, wakeLabel].filter(Boolean).join(" · ")}
-                              </span>
-                            ) : null}
-                          </span>
-                        </button>
-                        <span className="shrink-0 opacity-0 transition-opacity focus-within:opacity-100 group-hover/parked:opacity-100">
-                          <SharedTooltipTrigger
-                            render={
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-xs"
-                                aria-label={gt`Wake ${{ title: thread.title }}`}
-                                onClick={() => onUnsnoozeThread(ref)}
-                              />
-                            }
-                            label={gt`Wake`}
-                            side="left"
-                          >
-                            <AlarmClockOffIcon className="size-3.5" />
-                          </SharedTooltipTrigger>
-                        </span>
-                      </li>
+                        thread={thread}
+                        project={project}
+                        projectIconFallbacks={projectIconFallbacks}
+                        projectName={projectName}
+                        timeLabel={wakeLabel}
+                        isActive={routeRowThreadKey === key}
+                        actionLabel={gt`Wake`}
+                        actionAriaLabel={gt`Wake ${{ title: thread.title }}`}
+                        actionIcon={<AlarmClockOffIcon className="size-3.5" />}
+                        onSelect={() => {
+                          onSelectThread(ref);
+                          onOpenChange(false);
+                        }}
+                        onAction={() => onUnsnoozeThread(ref)}
+                      />
                     );
                   })}
                 </ul>
@@ -218,65 +290,33 @@ export function TopTabSettledMenu({
                   {settledThreads.map((thread) => {
                     const ref = scopeThreadRef(thread.environmentId, thread.id);
                     const key = scopedThreadKey(ref);
-                    const project =
-                      projectByKey.get(`${thread.environmentId}:${thread.projectId}`) ?? null;
-                    const projectName =
-                      projectDisplayNameByKey.get(`${thread.environmentId}:${thread.projectId}`) ??
-                      null;
+                    const projectKey = `${thread.environmentId}:${thread.projectId}`;
+                    const project = projectByKey.get(projectKey) ?? null;
+                    const projectIconFallbacks = projectIconFallbacksByKey.get(projectKey);
+                    const projectName = projectDisplayNameByKey.get(projectKey) ?? null;
+                    const timeLabel = compactSettledTimeLabel(
+                      resolveSettledThreadTimestamp(thread),
+                      nowMs,
+                      messages,
+                    );
                     return (
-                      <li
+                      <TopTabSettledRow
                         key={key}
-                        className={cn(
-                          "group/parked flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors hover:bg-accent/70",
-                          routeRowThreadKey === key && "bg-accent text-accent-foreground",
-                        )}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onSelectThread(ref);
-                            onOpenChange(false);
-                          }}
-                          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
-                        >
-                          {project ? (
-                            <ProjectFavicon
-                              project={project}
-                              className="size-3.5 shrink-0 opacity-75"
-                            />
-                          ) : null}
-                          <span className="min-w-0 flex-1">
-                            <span
-                              className="block truncate font-medium text-foreground"
-                              dir={textDirection(thread.title)}
-                            >
-                              {thread.title}
-                            </span>
-                            {projectName ? (
-                              <span className="block truncate text-2xs text-muted-foreground">
-                                {projectName}
-                              </span>
-                            ) : null}
-                          </span>
-                        </button>
-                        <span className="shrink-0 opacity-0 transition-opacity focus-within:opacity-100 group-hover/parked:opacity-100">
-                          <SharedTooltipTrigger
-                            render={
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-xs"
-                                aria-label={gt`Move ${{ title: thread.title }} back to active`}
-                                onClick={() => onUnsettleThread(ref)}
-                              />
-                            }
-                            label={gt`Move back to active`}
-                            side="left"
-                          >
-                            <Undo2Icon className="size-3.5" />
-                          </SharedTooltipTrigger>
-                        </span>
-                      </li>
+                        thread={thread}
+                        project={project}
+                        projectIconFallbacks={projectIconFallbacks}
+                        projectName={projectName}
+                        timeLabel={timeLabel}
+                        isActive={routeRowThreadKey === key}
+                        actionLabel={gt`Move back to active`}
+                        actionAriaLabel={gt`Move ${{ title: thread.title }} back to active`}
+                        actionIcon={<Undo2Icon className="size-3.5" />}
+                        onSelect={() => {
+                          onSelectThread(ref);
+                          onOpenChange(false);
+                        }}
+                        onAction={() => onUnsettleThread(ref)}
+                      />
                     );
                   })}
                 </ul>
