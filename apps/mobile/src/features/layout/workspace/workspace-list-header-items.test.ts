@@ -1,3 +1,10 @@
+/**
+ * [INPUT]: Workspace list filter header item configurations and mock press callbacks.
+ * [OUTPUT]: Unit test coverage for the fallback iOS sidebar filter button and active-filter icon contract.
+ * [POS]: Verifies createWorkspaceListHeaderItems button, active indicator, and empty omission behavior.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { workspaceListFilterIcon } from "./WorkspaceListHeader.types";
