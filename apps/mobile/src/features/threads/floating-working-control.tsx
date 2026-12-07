@@ -57,8 +57,9 @@ const CONTROL_TIMING = {
   easing: Easing.out(Easing.cubic),
   reduceMotion: ReduceMotion.System,
 } as const;
-const CONTROL_ROW_GAP = 14;
-const CONTROL_SEPARATION = (CONTROL_ROW_GAP + CONTROL_HEIGHT) / 2;
+const SCROLL_BUTTON_WIDTH = 44;
+const CONTROL_ROW_GAP = 16;
+const CONTROL_SEPARATION = (CONTROL_ROW_GAP + SCROLL_BUTTON_WIDTH) / 2;
 const LABEL_ENTERING = FadeIn.duration(160).delay(80).reduceMotion(ReduceMotion.System);
 const LABEL_EXITING = FadeOut.duration(100).reduceMotion(ReduceMotion.System);
 
@@ -198,7 +199,8 @@ export function FloatingWorkingControl(props: {
   const statusInteractive =
     props.status?.kind === "connection" ||
     props.status?.kind === "extension" ||
-    props.status?.kind === "child-input";
+    props.status?.kind === "child-input" ||
+    props.status?.kind === "goal";
   const capsuleInteractive =
     statusInteractive ||
     extensionStatus !== null ||
@@ -353,12 +355,13 @@ export function FloatingWorkingControl(props: {
           pointerEvents="box-none"
           className="flex-row items-center gap-4"
         >
+          {/* No overflow-hidden on interactive GlassView: clipsToBounds clips UIKit's interactive glass highlight inside the expanding rim. */}
           <AnimatedGlassView
             colorScheme={props.colorScheme}
             glassEffectStyle="regular"
             isInteractive={capsuleInteractive}
             pointerEvents={capsuleInteractive ? "box-none" : "none"}
-            className="h-11 items-center justify-center overflow-hidden rounded-full"
+            className="h-11 items-center justify-center rounded-full"
             style={capsuleStyle}
           >
             {capsuleContent}
@@ -371,7 +374,7 @@ export function FloatingWorkingControl(props: {
             pointerEvents={props.showScrollToEnd ? "auto" : "none"}
             accessibilityElementsHidden={!props.showScrollToEnd}
             importantForAccessibility={props.showScrollToEnd ? "auto" : "no-hide-descendants"}
-            className="h-11 w-11 items-center justify-center overflow-hidden rounded-full"
+            className="h-11 w-11 items-center justify-center rounded-full"
             style={arrowTransformStyle}
           >
             <Animated.View style={arrowContentStyle}>
@@ -408,7 +411,7 @@ export function FloatingWorkingControl(props: {
           colorScheme={props.colorScheme}
           glassEffectStyle="regular"
           isInteractive
-          className="h-11 w-11 items-center justify-center overflow-hidden rounded-full"
+          className="h-11 w-11 items-center justify-center rounded-full"
         >
           <ScrollToEndButton onPress={props.onScrollToEnd} />
         </UniwindGlassView>
@@ -423,6 +426,7 @@ function FloatingStatusLabel(props: {
   readonly status: FloatingWorkingStatus;
   readonly onLayout: (event: LayoutChangeEvent) => void;
 }) {
+  const gt = useGT();
   if (props.status.kind === "extension") {
     return (
       <StatusLabelRow
@@ -502,12 +506,16 @@ function FloatingStatusLabel(props: {
     );
   }
   if (props.status.kind === "goal") {
+    const inlineObjective = props.status.objective.replace(/\s+/gu, " ").trim();
     return (
       <StatusLabelRow
         key="goal"
         accessibilityLabel={props.status.accessibilityLabel}
+        accessibilityHint={gt`Shows the goal objective and usage`}
+        accessibilityRole="button"
         className="gap-2"
         onLayout={props.onLayout}
+        onPress={props.status.onPress}
       >
         <SymbolView
           name="target"
@@ -515,8 +523,21 @@ function FloatingStatusLabel(props: {
           tintColorClassName="accent-foreground"
           type="monochrome"
         />
-        <Text className="shrink font-t3-medium text-xs text-foreground" numberOfLines={1}>
+        <Text
+          className="shrink font-t3-medium text-xs text-foreground tabular-nums"
+          numberOfLines={1}
+        >
           {props.status.label}
+          {props.status.usage !== null ? (
+            <Text className="font-t3-medium text-xs text-foreground-muted">
+              {` · ${props.status.usage}`}
+            </Text>
+          ) : null}
+          {inlineObjective.length > 0 ? (
+            <Text className="font-t3-regular text-xs text-foreground-muted">
+              {` · ${inlineObjective}`}
+            </Text>
+          ) : null}
         </Text>
       </StatusLabelRow>
     );
@@ -550,6 +571,7 @@ function FloatingStatusLabel(props: {
 function StatusLabelRow(props: {
   readonly animated?: boolean;
   readonly accessibilityLabel?: string;
+  readonly accessibilityHint?: string;
   readonly accessibilityRole?: "button";
   readonly className?: string;
   readonly children: ReactNode;
@@ -568,6 +590,7 @@ function StatusLabelRow(props: {
       {props.onPress ? (
         <Pressable
           accessibilityLabel={props.accessibilityLabel}
+          accessibilityHint={props.accessibilityHint}
           accessibilityRole={props.accessibilityRole}
           className={`${rowClassName} active:opacity-70`}
           onPress={props.onPress}
