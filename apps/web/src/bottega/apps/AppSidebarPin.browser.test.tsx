@@ -75,6 +75,12 @@ it("adds an unpinned App to the sidebar and removes a pinned one", async () => {
 });
 
 it("opens the sidebar app actions menu toward the right when start-aligned", async () => {
+  const viewport = { width: window.innerWidth, height: window.innerHeight };
+  await page.viewport(1280, 800);
+  await using _viewport = {
+    [Symbol.asyncDispose]: () => page.viewport(viewport.width, viewport.height),
+  };
+
   await using screen = await render(
     <div style={{ paddingLeft: 200 }}>
       <AppActionsMenu name="Ledger" align="start">
@@ -89,8 +95,10 @@ it("opens the sidebar app actions menu toward the right when start-aligned", asy
   const popup = page.getByRole("menu").element();
   await expect.element(page.getByRole("menuitem", { name: "Remove from sidebar" })).toBeVisible();
 
-  const triggerRect = trigger.getBoundingClientRect();
-  const popupRect = popup.getBoundingClientRect();
-  expect(Math.abs(popupRect.left - triggerRect.left)).toBeLessThan(2);
-  expect(popupRect.right).toBeGreaterThan(triggerRect.right);
+  await vi.waitFor(() => {
+    const triggerRect = trigger.getBoundingClientRect();
+    const popupRect = popup.getBoundingClientRect();
+    expect(Math.abs(popupRect.left - triggerRect.left)).toBeLessThan(2);
+    expect(popupRect.right).toBeGreaterThan(triggerRect.right);
+  });
 });

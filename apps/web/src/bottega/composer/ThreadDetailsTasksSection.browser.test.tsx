@@ -1,7 +1,7 @@
 /**
  * [INPUT]: ThreadDetailsTasks, task list fixtures, and the browser render helper.
  * [OUTPUT]: Browser tests verifying the single-row all-done layout and expand/collapse behavior.
- * [POS]: Browser verification suite for ThreadDetailsTasks in the thread details panel.
+ * [POS]: Browser verification suite for Bottega's ThreadDetailsTasksSection via ThreadDetailsTasks.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -11,9 +11,9 @@ import { NodeId, PlanId, RunId, ThreadId } from "@t3tools/contracts";
 import { expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
+import { ThreadDetailsTasks } from "~/components/chat/ThreadDetailsTasks";
+import type { TaskListPlan } from "~/session-logic";
 import { render } from "../../../test/render";
-import type { TaskListPlan } from "../../session-logic";
-import { ThreadDetailsTasks } from "./ThreadDetailsTasks";
 
 function createTaskList(steps: TaskListPlan["steps"]): TaskListPlan {
   return {
@@ -70,6 +70,24 @@ it("renders the collapsed all-done state on a single row and expands without los
   await expect.element(screen.getByText("All done")).not.toBeInTheDocument();
   expect(document.activeElement).toBe(toggle);
   expect(toggle.getAttribute("aria-expanded")).toBe("true");
+
+  // Shrinking to compact density and returning to full preserves the expanded task list.
+  await screen.rerender(
+    <div style={{ width: 280 }}>
+      <ThreadDetailsTasks plan={completedPlan} compact={true} />
+    </div>,
+  );
+  await expect.element(screen.getByText("All done")).toBeVisible();
+
+  await screen.rerender(
+    <div style={{ width: 280 }}>
+      <ThreadDetailsTasks plan={completedPlan} compact={false} />
+    </div>,
+  );
+  await expect.element(screen.getByText(/Inspect current thread details layout/)).toBeVisible();
+  await expect
+    .element(screen.getByRole("button", { name: "Collapse tasks, 3 of 3 completed" }))
+    .toHaveAttribute("aria-expanded", "true");
 });
 
 it("keeps showing the current step below the heading while tasks are still running", async () => {
