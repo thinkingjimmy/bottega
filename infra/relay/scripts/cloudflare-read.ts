@@ -33,8 +33,8 @@ export async function* cloudflarePages<T>(
   read: ReturnType<typeof cloudflareReader>,
   path: string,
   query: Record<string, string>,
+  perPage = 100,
 ) {
-  const perPage = 100;
   for (let page = 1; ; page++) {
     const { result, result_info: info } = await read<T[]>(path, {
       ...query,
