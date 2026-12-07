@@ -442,6 +442,7 @@
   "09df30a74c408235": "Omitir",
   "09f80834666668e9": "Buscar actualizaciones de proveedores",
   "0a024541e6199e37": ["No se pudo actualizar \"", ["project"], "\""],
+  "0a118e17be80ac33": "vibrar",
   "0a1ce7036b8ea149": [
     [
       "status",
@@ -4466,6 +4467,7 @@
       }
     ]
   ],
+  "5963543c7c6a2c47": "Respuesta háptica",
   "59663bc2895bd020": "Hilo no encontrado",
   "5971649eec406dd6": "Avanzar 15 segundos",
   "5973a880c584a8a1": "Crear diapositivas",
@@ -6682,6 +6684,7 @@
       }
     ]
   ],
+  "83b0225b2d79b155": "Vibrar mientras llegan las respuestas.",
   "83c448ff4958b14c": "App",
   "83d282f3430621a8": "Copiar URL de la imagen",
   "83d4b58f3b272668": "Las grabaciones de voz están limitadas a cinco minutos.",
@@ -8576,6 +8579,7 @@
       }
     ]
   ],
+  "a1c25237e923958d": "vibración",
   "a1cf50ddc345b7f3": "Buscar hilos archivados",
   "a1dbcb6bfbe48af8": ["No se pudieron enviar los comentarios a OpenAI.\n\n", ["errorMessage"]],
   "a1e2aa31871695e4": "Cancelar reanudación automática",
@@ -9670,6 +9674,7 @@
   "b5c3f1ccd2e94ddb": "Tú:",
   "b5d62a74089a2228": "Revisiones",
   "b5d9ada59fb5a6a6": "24 h",
+  "b5db608b982cf547": "Háptica al transmitir",
   "b5e9dcc6e500bf20": ["Enviar ahora, mensaje en cola ", ["number"]],
   "b5efabf5bfae6161": "Esperando a que cargue el inicio de sesión de Bottega Connect.",
   "b5f2037327e4dd8b": "Tu revisión",
@@ -9755,6 +9760,7 @@
   "b8006d44bea13e81": "Hay más resultados de búsqueda. Afina la búsqueda para verlos.",
   "b80b9f86f2172c46": "Todos los proyectos",
   "b8133cbddabf812f": "Emitir y revocar credenciales para otros clientes.",
+  "b81bb062c27f461b": "háptica al transmitir",
   "b824dc7196e552ef": ["Archivar ", ["title"]],
   "b8266412f7f1ed31": [
     [
@@ -11032,6 +11038,7 @@
   "d0fa717d49d42313": "Ocultar el correo de la cuenta",
   "d10c9348f818220f": "No se pudo cargar el renderizador de diagramas.",
   "d10f1b252c9382dd": "Couldn’t reach your devices",
+  "d10ff70f121a7296": "háptica",
   "d11234c744676a1e": ["Mostrar ", ["label"]],
   "d1160e4b31b7acc2": "Informe de datos",
   "d11f4f2cd0f13fc3": "No se pudo obtener el estado del entorno del relay.",

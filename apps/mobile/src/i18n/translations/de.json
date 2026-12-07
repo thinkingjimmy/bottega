@@ -445,6 +445,7 @@
   "09df30a74c408235": "Überspringen",
   "09f80834666668e9": "Anbieter-Updates prüfen",
   "0a024541e6199e37": ["„", ["project"], "“ konnte nicht aktualisiert werden"],
+  "0a118e17be80ac33": "vibrieren",
   "0a1ce7036b8ea149": [
     [
       "status",
@@ -4496,6 +4497,7 @@
       }
     ]
   ],
+  "5963543c7c6a2c47": "Haptik",
   "59663bc2895bd020": "Thread nicht gefunden",
   "5971649eec406dd6": "15 Sekunden vor",
   "5973a880c584a8a1": "Folien erstellen",
@@ -6707,6 +6709,7 @@
       }
     ]
   ],
+  "83b0225b2d79b155": "Vibrieren, während Antworten gestreamt werden.",
   "83c448ff4958b14c": "App",
   "83d282f3430621a8": "Bild-URL kopieren",
   "83d4b58f3b272668": "Sprachaufnahmen sind auf fünf Minuten begrenzt.",
@@ -8581,6 +8584,7 @@
       }
     ]
   ],
+  "a1c25237e923958d": "Vibration",
   "a1cf50ddc345b7f3": "Archivierte Threads durchsuchen",
   "a1dbcb6bfbe48af8": ["Feedback konnte nicht an OpenAI gesendet werden.\n\n", ["errorMessage"]],
   "a1e2aa31871695e4": "Automatisches Fortsetzen abbrechen",
@@ -9678,6 +9682,7 @@
   "b5c3f1ccd2e94ddb": "Du:",
   "b5d62a74089a2228": "Reviews",
   "b5d9ada59fb5a6a6": "24 Std.",
+  "b5db608b982cf547": "Haptik beim Streaming",
   "b5e9dcc6e500bf20": ["Jetzt senden, eingereihte Nachricht ", ["number"]],
   "b5efabf5bfae6161": "Warte, bis die Anmeldung bei Bottega Connect geladen ist.",
   "b5f2037327e4dd8b": "Dein Review",
@@ -9763,6 +9768,7 @@
   "b8006d44bea13e81": "Weitere Suchergebnisse verfügbar. Verfeinere deine Suche, um sie zu sehen.",
   "b80b9f86f2172c46": "Alle Projekte",
   "b8133cbddabf812f": "Zugangsdaten für andere Clients ausstellen und widerrufen.",
+  "b81bb062c27f461b": "Haptik beim Streaming",
   "b824dc7196e552ef": [["title"], " archivieren"],
   "b8266412f7f1ed31": [
     [
@@ -11057,6 +11063,7 @@
   "d0fa717d49d42313": "Konto-E-Mail ausblenden",
   "d10c9348f818220f": "Der Diagramm-Renderer konnte nicht geladen werden.",
   "d10f1b252c9382dd": "Couldn’t reach your devices",
+  "d10ff70f121a7296": "Haptik",
   "d11234c744676a1e": [["label"], " anzeigen"],
   "d1160e4b31b7acc2": "Datenbericht",
   "d11f4f2cd0f13fc3": "Der Status der Relay-Umgebung konnte nicht abgerufen werden.",
