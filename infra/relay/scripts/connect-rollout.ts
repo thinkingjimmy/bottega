@@ -8,7 +8,12 @@
 import * as NodeCrypto from "node:crypto";
 import * as NodeTimersPromises from "node:timers/promises";
 import * as NodeUtil from "node:util";
-import { activeZoneId, cloudflarePages, cloudflareReader } from "./cloudflare-read.ts";
+import {
+  activeZoneId,
+  cloudflarePages,
+  cloudflareReader,
+  productionManagedTunnelName,
+} from "./cloudflare-read.ts";
 import { hasComputerDns, verifyTunnelCertificate } from "./tunnel-cutover.ts";
 
 interface Zone {
@@ -44,6 +49,19 @@ type Read = ReturnType<typeof cloudflareReader>;
 
 function requireThat(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
+}
+
+export async function cloudflareResult<T>(method: string, res: Response): Promise<T> {
+  const body = (await res.json().catch(() => null)) as {
+    success: boolean;
+    result: T;
+    errors?: { code: number }[];
+  } | null;
+  requireThat(
+    res.ok && body?.success,
+    `Cloudflare ${method} failed (HTTP ${res.status}, code ${body?.errors?.[0]?.code ?? "unknown"}).`,
+  );
+  return body!.result;
 }
 
 function only<T>(values: T[], subject: string): T {
@@ -216,8 +234,7 @@ async function hasProductionTunnel(read: Read, root: string) {
   for await (const page of cloudflarePages<{ name: string }>(read, root + "/cfd_tunnel", {
     is_deleted: "false",
   })) {
-    if (page.some((t) => /^t3coderelay-managedendpoint-prod-[0-9a-f]{16}$/.test(t.name)))
-      return true;
+    if (page.some((t) => productionManagedTunnelName.test(t.name))) return true;
   }
   return false;
 }
@@ -256,12 +273,7 @@ async function main() {
       body: JSON.stringify(data),
       signal: AbortSignal.timeout(25_000),
     });
-    const body = (await res.json()) as { success: boolean; result: T; errors?: { code: number }[] };
-    requireThat(
-      res.ok && body.success,
-      `Cloudflare ${method} failed (HTTP ${res.status}, code ${body.errors?.[0]?.code ?? "unknown"}).`,
-    );
-    return body.result;
+    return cloudflareResult<T>(method, res);
   }
   const [oldId, newId, domains, designated, groups] = await Promise.all([
     activeZoneId(read, account, source),

@@ -165,7 +165,13 @@
     },
     "infra/relay": {
       // Alchemy loads src/worker.ts as the Worker entry and reads its default export.
-      "entry": ["alchemy.run.ts!", "src/persistence/schema.ts!", "src/worker.ts!"],
+      "entry": [
+        "alchemy.run.ts!",
+        "src/persistence/schema.ts!",
+        "src/worker.ts!",
+        // bottega: Wrangler loads the census Worker through connect-census.wrangler.jsonc.
+        "scripts/connect-census-worker.ts!",
+      ],
     },
     "packages/*": {
       // These workspace packages are private to this monorepo.

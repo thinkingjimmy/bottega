@@ -27,6 +27,8 @@ function fixture(
     foreignZone?: boolean;
     missingDownTimes?: boolean;
     missingTunnelFields?: boolean;
+    nonProductionDown?: boolean;
+    productionDown?: boolean;
   } = {},
 ) {
   const events: unknown[] = [];
@@ -73,7 +75,10 @@ function fixture(
         url.searchParams.get("is_deleted") === "false"
       ) {
         const page = Number(url.searchParams.get("page"));
-        const prod = { name: `relay-prod-${privateText}`, id: privateText };
+        const prod = {
+          name: "t3coderelay-managedendpoint-prod-0123456789abcdef",
+          id: privateText,
+        };
         if (page === 1) {
           return Response.json({
             success: true,
@@ -81,7 +86,7 @@ function fixture(
               { ...prod, status: "healthy" },
               {
                 ...prod,
-                status: "down",
+                status: options.productionDown === false ? "healthy" : "down",
                 conns_inactive_at: options.missingDownTimes ? null : minutesAgo(15),
                 created_at: minutesAgo(300),
               },
@@ -98,11 +103,35 @@ function fixture(
             result: [
               {
                 ...prod,
-                status: "down",
+                status: options.productionDown === false ? "healthy" : "down",
                 conns_inactive_at: options.missingDownTimes ? null : minutesAgo(31),
               },
               { ...prod, status: "inactive", created_at: minutesAgo(61) },
               { name: "relay-dev-private", status: "degraded" },
+              ...(options.nonProductionDown
+                ? [
+                    {
+                      name: "t3coderelay-managedendpoint-dev-0123456789abcdef",
+                      status: "down" as const,
+                      conns_inactive_at: minutesAgo(600),
+                    },
+                    {
+                      name: "unrelated-machine",
+                      status: "down" as const,
+                      conns_inactive_at: minutesAgo(600),
+                    },
+                    {
+                      name: "unrelated-prod-machine",
+                      status: "inactive" as const,
+                      created_at: minutesAgo(600),
+                    },
+                    {
+                      name: "stage-down-machine",
+                      status: "down" as const,
+                      conns_inactive_at: null,
+                    },
+                  ]
+                : []),
               ...(options.missingTunnelFields ? [{}] : []),
             ],
             result_info: { page, total_pages: 2 },
@@ -179,6 +208,33 @@ it("preserves capacity and health when Cloudflare has no disconnection timestamp
     oldest_down_minutes: null,
     idle_age_unknown: 2,
     health_ok: true,
+  });
+});
+
+it("measures late cleanup only from production tunnels", async () => {
+  using _clock = vi.spyOn(Date, "now").mockReturnValue(sampledAt);
+  const { events, http } = fixture({ nonProductionDown: true });
+  expect(await runCensus(env, http)).toBe(true);
+  expect(events[0]).toMatchObject({
+    tunnels_total: 10,
+    tunnels_down: 5,
+    oldest_down_minutes: 31,
+    down_over_15m: 1,
+    inactive_over_1h: 1,
+    idle_age_unknown: 0,
+    non_prod_tunnels: 5,
+  });
+
+  const unrelatedOnly = fixture({ nonProductionDown: true, productionDown: false });
+  expect(await runCensus(env, unrelatedOnly.http)).toBe(true);
+  expect(unrelatedOnly.events[0]).toMatchObject({
+    tunnels_total: 10,
+    tunnels_down: 3,
+    oldest_down_minutes: 0,
+    down_over_15m: 0,
+    inactive_over_1h: 1,
+    idle_age_unknown: 0,
+    non_prod_tunnels: 5,
   });
 });
 
