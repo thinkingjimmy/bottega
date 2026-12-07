@@ -2,6 +2,16 @@
 
 Ce fichier consigne les jalons du produit, pas les itérations internes d’implémentation.
 
+## 2026-12-07 — v0.1.5
+
+- Dans une discussion, ouvrez une image ou un fichier et choisissez « Ajouter à la discussion » pour le joindre à votre prochain message.
+  ![Aperçu d’un PDF avec le bouton « Ajouter à la discussion » à côté de « Télécharger », en haut à droite.](/changelog/v0.1.5/add-to-chat.png)
+- Si vous choisissez une réponse suggérée à une question de l’agent, le texte et les images de votre propre réponse restent dans le brouillon de la discussion.
+- Activez « Passerelle MCP » dans Réglages → Labs, puis ouvrez Outils pour ajouter des serveurs MCP ou importer ceux que vos agents utilisent déjà.
+- Sur Android, la barre du bas permet de passer des discussions aux paramètres et d’ouvrir une nouvelle discussion avec le bouton « + ».
+- Sur iPhone, touchez Enregistrer dans l’aperçu d’une vidéo générée pour l’enregistrer dans Photos.
+- Pendant la configuration, votre téléphone indique quand il cherche votre ordinateur et vous permet de réessayer si la connexion échoue.
+
 ## 2026-12-06 — v0.1.4
 
 - Sur ordinateur, activez « Top tab bar » dans Réglages → Labs pour placer les conversations au-dessus de l’espace de travail et donner plus de place à l’aperçu.
