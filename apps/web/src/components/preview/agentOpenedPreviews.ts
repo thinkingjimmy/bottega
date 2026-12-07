@@ -141,10 +141,11 @@ export function followPreviewSessions(
         // bottega: Design tabs enter the panel on the transport chosen by this client.
         .filter(
           (session) =>
-            !readOnly &&
-            ((session.runtime === "server" && session.reveal === false) ||
-              (session.artifactItemId !== undefined &&
-                (session.runtime === "desktop" || nativeDesign))),
+            state.closingTabIds.has(session.tabId) ||
+            (!readOnly &&
+              ((session.runtime === "server" && session.reveal === false) ||
+                (session.artifactItemId !== undefined &&
+                  (session.runtime === "desktop" || nativeDesign)))),
         )
         .map((session) => session.tabId),
     ),
@@ -201,7 +202,11 @@ function followThread(threadKey: string, threadRef: ScopedThreadRef): () => void
         autoShowFloatingPreview: getClientSettings().browserAutoShowFloatingPreview,
       });
     }
-    if (before.sessions !== next.sessions || before.listLoaded !== next.listLoaded) {
+    if (
+      before.sessions !== next.sessions ||
+      before.listLoaded !== next.listLoaded ||
+      before.closingTabIds !== next.closingTabIds
+    ) {
       followPreviewSessions(threadRef, next, before);
     }
   });
