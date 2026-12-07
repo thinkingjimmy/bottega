@@ -19,6 +19,7 @@ import * as Schema from "effect/Schema";
 import { T, useGT, Var } from "gt-react";
 import { Columns2Icon, Maximize2Icon, PlusIcon, SlidersHorizontalIcon, XIcon } from "lucide-react";
 import { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { DeviceStreamView } from "~/components/device/DeviceStreamView";
 import { useDeviceControls } from "~/components/device/useDeviceControls";
@@ -89,6 +90,7 @@ export function BottegaDeviceWorkspace(props: {
   const [screenshotPending, setScreenshotPending] = useState(false);
   const [screenshotError, setScreenshotError] = useState<string | null>(null);
   const [stageWidth, setStageWidth] = useState(0);
+  const [dockHost, setDockHost] = useState<HTMLDivElement | null>(null);
 
   const capturing = useRef(false);
   const toolsTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -318,7 +320,7 @@ export function BottegaDeviceWorkspace(props: {
                   setPreferredSecondaryKey(hidden.key);
                   setFocusedKey(hidden.key);
                 }}
-                className="inline-flex h-6 items-center gap-1.5 rounded-full bg-muted px-2.5 text-2xs font-medium text-foreground transition-colors hover:bg-muted/80"
+                className="inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-full bg-muted px-2.5 text-2xs font-medium text-foreground transition-colors hover:bg-muted/80"
               >
                 <span aria-hidden className="size-1.5 rounded-full bg-success" />
                 <span className="max-w-32 truncate">
@@ -331,7 +333,7 @@ export function BottegaDeviceWorkspace(props: {
             <button
               type="button"
               onClick={() => useRightPanelStore.getState().setMaximized(props.threadRef, true)}
-              className="inline-flex h-6 items-center gap-1 rounded-full bg-foreground px-2.5 text-2xs font-medium text-background transition-opacity hover:opacity-90"
+              className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-full bg-foreground px-2.5 text-2xs font-medium text-background transition-opacity hover:opacity-90"
             >
               <Maximize2Icon aria-hidden className="size-3" />
               <T>
@@ -351,7 +353,7 @@ export function BottegaDeviceWorkspace(props: {
           data-testid="device-compare-trigger"
           onClick={() => setActivePopover((current) => (current === "add" ? null : "add"))}
           className={cn(
-            "inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium shadow-xs transition-colors",
+            "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium shadow-xs transition-colors",
             activePopover === "add" || multiDevice
               ? "border-foreground bg-foreground text-background"
               : "border-border/80 bg-background/95 text-muted-foreground hover:bg-background hover:text-foreground",
@@ -380,7 +382,7 @@ export function BottegaDeviceWorkspace(props: {
           data-testid="device-tools-trigger"
           onClick={() => setActivePopover((current) => (current === "tools" ? null : "tools"))}
           className={cn(
-            "inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium shadow-xs transition-colors",
+            "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium shadow-xs transition-colors",
             activePopover === "tools"
               ? "border-foreground bg-foreground text-background"
               : "border-border/80 bg-background/95 text-foreground hover:bg-background",
@@ -434,7 +436,7 @@ export function BottegaDeviceWorkspace(props: {
       {/* Stationary Multi-Device Stage */}
       <div
         className={cn(
-          "flex min-h-0 flex-1 items-stretch justify-center px-4 pt-12 pb-18",
+          "flex min-h-0 flex-1 items-stretch justify-center px-4 pt-12 pb-3",
           layout.visibleDevices.length > 1 ? "gap-5" : "gap-0",
         )}
       >
@@ -477,7 +479,7 @@ export function BottegaDeviceWorkspace(props: {
                         handleRemoveCompanion(entry);
                       }}
                       className={cn(
-                        "ml-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full transition-colors",
+                        "ml-0.5 inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors",
                         isFocused
                           ? "text-background/80 hover:bg-background/20 hover:text-background"
                           : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -507,24 +509,28 @@ export function BottegaDeviceWorkspace(props: {
                   className="bg-transparent"
                   {...(isFocused
                     ? {
-                        renderControls: (view) => (
-                          <BottegaDeviceDock
-                            platform={entry.device.platform}
-                            hostKind={entry.hostKind}
-                            focusedDeviceName={entry.device.name}
-                            showFocusBadge={layout.visibleDevices.length > 1}
-                            handle={view.handle}
-                            view={view}
-                            controls={focusedControls}
-                            screenshotPending={screenshotPending}
-                            onScreenshot={() => void saveScreenshot()}
-                            onFloat={() => props.onFloatDevice(entry.device)}
-                            onPowerOff={() => {
-                              if (entry.isPrimary) props.onPowerOffPrimary();
-                              else handleRemoveCompanion(entry);
-                            }}
-                          />
-                        ),
+                        renderControls: (view) =>
+                          dockHost
+                            ? createPortal(
+                                <BottegaDeviceDock
+                                  platform={entry.device.platform}
+                                  hostKind={entry.hostKind}
+                                  focusedDeviceName={entry.device.name}
+                                  showFocusBadge={layout.visibleDevices.length > 1}
+                                  handle={view.handle}
+                                  view={view}
+                                  controls={focusedControls}
+                                  screenshotPending={screenshotPending}
+                                  onScreenshot={() => void saveScreenshot()}
+                                  onFloat={() => props.onFloatDevice(entry.device)}
+                                  onPowerOff={() => {
+                                    if (entry.isPrimary) props.onPowerOffPrimary();
+                                    else handleRemoveCompanion(entry);
+                                  }}
+                                />,
+                                dockHost,
+                              )
+                            : null,
                       }
                     : {})}
                 />
@@ -533,6 +539,12 @@ export function BottegaDeviceWorkspace(props: {
           );
         })}
       </div>
+
+      {/* Bottom hardware dock anchored to the workspace bottom edge */}
+      <div
+        ref={setDockHost}
+        className="relative z-20 flex shrink-0 flex-col items-center px-3 pt-1 pb-3.5"
+      />
     </div>
   );
 }

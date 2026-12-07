@@ -54,6 +54,7 @@ vi.mock("~/components/device/DeviceStreamView", () => ({
       <div
         data-testid={`mock-stream-${props.deviceId}`}
         data-flat-frame={props.flatFrame ? "on" : "off"}
+        className="relative size-full"
       >
         <span>{props.deviceName}</span>
         {props.renderControls?.({
@@ -309,4 +310,39 @@ it("shows the neutral local memory guardrail and adds a cross-platform Android d
 
   await expect.element(screen.getByTestId("device-stage-pane-iphone-17")).toBeVisible();
   await expect.element(screen.getByTestId("device-stage-pane-android-phone")).toBeVisible();
+});
+
+it("anchors the bottom device dock to the workspace bottom without overlapping the device stage", async () => {
+  setup();
+  await using screen = await render(
+    <div style={{ width: 900, height: 760, display: "flex" }}>
+      <BottegaDeviceWorkspace
+        threadRef={threadRef}
+        surfaceId="device:local:iphone-17"
+        state={makeState(false)}
+        primaryDevice={iphone}
+        diagnosticsByHostId={new Map()}
+        visible
+        onFloatDevice={() => {}}
+        onPowerOffPrimary={() => {}}
+      />
+    </div>,
+    renderOptions,
+  );
+
+  const dock = screen.getByRole("complementary", { name: "Device controls" });
+  await expect.element(dock).toBeVisible();
+  const workspaceRect = screen
+    .getByTestId("bottega-device-workspace")
+    .element()
+    .getBoundingClientRect();
+  const stagePaneRect = screen
+    .getByTestId("device-stage-pane-iphone-17")
+    .element()
+    .getBoundingClientRect();
+  const dockRect = dock.element().getBoundingClientRect();
+
+  // Dock must sit cleanly below the device stage (never overlapping the phone) and near the workspace bottom.
+  expect(dockRect.top).toBeGreaterThanOrEqual(stagePaneRect.bottom - 1);
+  expect(workspaceRect.bottom - dockRect.bottom).toBeLessThanOrEqual(20);
 });

@@ -53,13 +53,11 @@ export function BottegaDeviceDock(props: {
     <aside
       aria-label={gt`Device controls`}
       data-layout="bottega-dock"
-      className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex flex-col items-center gap-2 px-3"
+      className="flex max-w-full flex-col items-center gap-2"
     >
-      {view.foldingControls ? (
-        <div className="pointer-events-auto">{view.foldingControls}</div>
-      ) : null}
+      {view.foldingControls ? <div>{view.foldingControls}</div> : null}
 
-      <div className="pointer-events-auto inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-border/80 bg-background/95 p-1.5 shadow-md backdrop-blur-sm [scrollbar-width:none]">
+      <div className="inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-border/80 bg-background/95 p-1.5 shadow-md backdrop-blur-sm [scrollbar-width:none]">
         {props.showFocusBadge && props.focusedDeviceName ? (
           <span className="max-w-36 truncate border-r border-border/70 pr-2.5 pl-2 text-2xs font-medium text-muted-foreground">
             {props.focusedDeviceName}
