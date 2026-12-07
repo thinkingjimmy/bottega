@@ -1,14 +1,15 @@
 /**
  * [INPUT]: Read-only Cloudflare inventory, the public relay health check, and a scoped Axiom ingest token.
  * [OUTPUT]: One aggregate sample in the Connect census dataset.
- * [POS]: Runs in GitHub Actions independently of the relay Worker.
+ * [POS]: Runs inside the scheduled Connect census Worker.
  * [PROTOCOL]: Update this header when making changes.
  */
-// @effect-diagnostics globalConsole:off globalDate:off - The scheduled script runs with Node alone.
+// @effect-diagnostics globalConsole:off globalDate:off - The census runs in the scheduled Worker and in tests without an Effect runtime.
 import {
   activeZoneId,
   cloudflarePages,
   cloudflareReader,
+  productionManagedTunnelName,
   type FetchUrl,
 } from "./cloudflare-read.ts";
 
@@ -35,6 +36,7 @@ async function tunnelCounts(
   let total = 0;
   let unnamed = 0;
   let nonProd = 0;
+  let productionDown = 0;
   let oldestDown: number | null = null;
   let unknownAge = 0;
   let lateDown = 0;
@@ -45,9 +47,11 @@ async function tunnelCounts(
     for (const tunnel of result) {
       const status = tunnel.status;
       counts[status && Object.hasOwn(counts, status) ? status : "unknown"]++;
+      const production = tunnel.name !== undefined && productionManagedTunnelName.test(tunnel.name);
       if (!tunnel.name) unnamed++;
-      else if (!tunnel.name.includes("-prod-")) nonProd++;
-      if (tunnel.status !== "down" && tunnel.status !== "inactive") continue;
+      else if (!production) nonProd++;
+      if (!production || (tunnel.status !== "down" && tunnel.status !== "inactive")) continue;
+      if (tunnel.status === "down") productionDown++;
       const since = tunnel.status === "down" ? tunnel.conns_inactive_at : tunnel.created_at;
       const age = (now - Date.parse(since ?? "")) / 60_000;
       if (!Number.isFinite(age)) {
@@ -70,7 +74,7 @@ async function tunnelCounts(
     tunnels_inactive: counts.inactive,
     tunnels_unknown: counts.unknown,
     unnamed_tunnels: unnamed,
-    oldest_down_minutes: counts.down === 0 ? 0 : oldestDown,
+    oldest_down_minutes: productionDown === 0 ? 0 : oldestDown,
     down_over_15m: lateDown,
     inactive_over_1h: lateInactive,
     idle_age_unknown: unknownAge,
@@ -99,7 +103,7 @@ async function relayHealth(http: FetchUrl) {
   let ok = false;
   try {
     const response = await http(new URL("https://relay.getbottega.app/health"), {
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(12_000),
     });
     ok = response.status === 200 && ((await response.json()) as { ok?: boolean }).ok === true;
@@ -109,7 +113,7 @@ async function relayHealth(http: FetchUrl) {
   return { health_ok: ok, health_ms: Math.round(performance.now() - started) };
 }
 
-export async function runCensus(env: NodeJS.ProcessEnv, http: FetchUrl = fetch) {
+export async function runCensus(env: Record<string, string | undefined>, http: FetchUrl = fetch) {
   let step = "configuration";
   try {
     const account = env.CLOUDFLARE_ACCOUNT_ID;
@@ -141,7 +145,7 @@ export async function runCensus(env: NodeJS.ProcessEnv, http: FetchUrl = fetch) 
       method: "POST",
       headers: { authorization: `Bearer ${ingestToken}`, "content-type": "application/json" },
       body: JSON.stringify([{ _time: new Date(now).toISOString(), ...inventory, ...health }]),
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(15_000),
     });
     if (!response.ok) throw new Error("Axiom ingest failed.");
@@ -158,5 +162,3 @@ export async function runCensus(env: NodeJS.ProcessEnv, http: FetchUrl = fetch) 
     return false;
   }
 }
-
-if (import.meta.main) process.exitCode = (await runCensus(process.env)) ? 0 : 1;

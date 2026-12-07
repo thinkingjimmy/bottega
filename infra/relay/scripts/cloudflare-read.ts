@@ -6,6 +6,8 @@
  */
 export type FetchUrl = (url: URL, init: RequestInit) => Promise<Response>;
 
+export const productionManagedTunnelName = /^t3coderelay-managedendpoint-prod-[0-9a-f]{16}$/;
+
 interface Page<T> {
   success: boolean;
   result: T;
@@ -18,7 +20,7 @@ export function cloudflareReader(token: string, http: FetchUrl = fetch) {
     url.search = new URLSearchParams(query).toString();
     const response = await http(url, {
       headers: { authorization: `Bearer ${token}` },
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(15_000),
     });
     if (!response.ok) throw new Error("Cloudflare read failed.");

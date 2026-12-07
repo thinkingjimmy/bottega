@@ -7,6 +7,7 @@
 import { expect, it } from "vite-plus/test";
 import {
   checkApproval,
+  cloudflareResult,
   moveDnsScope,
   publishConnect,
   verifyRollbackMarker,
@@ -25,6 +26,12 @@ const policies = [
     resources: { [zone(from.id)]: "*" },
   },
 ];
+
+it("keeps a non-JSON Cloudflare response body out of the error", async () => {
+  const response = () => new Response("<html>private-marker</html>", { status: 502 });
+  await expect(cloudflareResult("PUT", response())).rejects.toThrow("HTTP 502");
+  await expect(cloudflareResult("PUT", response())).rejects.not.toThrow("private-marker");
+});
 
 it("moves only the DNS policy and refuses a broader grant", () => {
   const moved = moveDnsScope(policies, from.id, to.id, dns);

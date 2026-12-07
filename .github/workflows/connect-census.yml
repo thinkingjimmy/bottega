@@ -1,16 +1,19 @@
-# [INPUT]: Read-only Cloudflare credentials, the deployed tunnel zone, and an Axiom ingest token.
-# [OUTPUT]: A private aggregate sample every fifteen minutes.
-# [POS]: Measures Connect capacity independently of the production relay deployment.
+# [INPUT]: The Connect census scripts on main, the Cloudflare deployment credential, and the census secrets.
+# [OUTPUT]: The bottega-connect-census Worker deployed with its fifteen-minute schedule and current secrets.
+# [POS]: Deploys Connect capacity measurement independently of the production relay deployment.
 # [PROTOCOL]: Update this header when making changes.
 
 name: Bottega Connect census
 
 on:
-  schedule:
-    - cron: "11 * * * *"
-    - cron: "26 * * * *"
-    - cron: "41 * * * *"
-    - cron: "56 * * * *"
+  push:
+    branches: [main]
+    paths:
+      - infra/relay/scripts/connect-census.ts
+      - infra/relay/scripts/connect-census-worker.ts
+      - infra/relay/scripts/cloudflare-read.ts
+      - infra/relay/connect-census.wrangler.jsonc
+      - .github/workflows/connect-census.yml
   workflow_dispatch:
 
 permissions:
@@ -21,7 +24,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  census:
+  deploy:
     if: github.repository == 'thinkingjimmy/bottega' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -31,18 +34,44 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            /infra/relay/package.json
+            /package.json
+            /infra/relay/connect-census.wrangler.jsonc
             /infra/relay/scripts/connect-census.ts
+            /infra/relay/scripts/connect-census-worker.ts
             /infra/relay/scripts/cloudflare-read.ts
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
-          node-version: "24"
+          node-version-file: package.json
           package-manager-cache: false
-      - name: Collect Connect census
+      - name: Deploy Connect census Worker
+        working-directory: infra/relay
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CENSUS_CLOUDFLARE_API_TOKEN: ${{ secrets.CENSUS_CLOUDFLARE_API_TOKEN }}
-          CENSUS_AXIOM_INGEST_TOKEN: ${{ secrets.CENSUS_AXIOM_INGEST_TOKEN }}
-          CENSUS_AXIOM_EDGE: ${{ vars.CENSUS_AXIOM_EDGE }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           RELAY_TUNNEL_ZONE_NAME: ${{ vars.CONNECT_CENSUS_ZONE || 'bottegarelay.com' }}
-        run: node infra/relay/scripts/connect-census.ts
+          CENSUS_AXIOM_EDGE: ${{ vars.CENSUS_AXIOM_EDGE || 'us-east-1' }}
+        run: |
+          npx --yes wrangler@4.45.0 deploy -c connect-census.wrangler.jsonc \
+            --var "RELAY_TUNNEL_ZONE_NAME:${RELAY_TUNNEL_ZONE_NAME}" \
+            --var "CENSUS_AXIOM_EDGE:${CENSUS_AXIOM_EDGE}"
+      - name: Upload census secrets
+        working-directory: infra/relay
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WORKER_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WORKER_CENSUS_CLOUDFLARE_API_TOKEN: ${{ secrets.CENSUS_CLOUDFLARE_API_TOKEN }}
+          WORKER_CENSUS_AXIOM_INGEST_TOKEN: ${{ secrets.CENSUS_AXIOM_INGEST_TOKEN }}
+        run: |
+          set -euo pipefail
+          node -e '
+            const secrets = {
+              CLOUDFLARE_ACCOUNT_ID: process.env.WORKER_CLOUDFLARE_ACCOUNT_ID,
+              CENSUS_CLOUDFLARE_API_TOKEN: process.env.WORKER_CENSUS_CLOUDFLARE_API_TOKEN,
+              CENSUS_AXIOM_INGEST_TOKEN: process.env.WORKER_CENSUS_AXIOM_INGEST_TOKEN,
+            };
+            if (Object.values(secrets).some((value) => !value)) {
+              throw new Error("Missing census secret.");
+            }
+            process.stdout.write(JSON.stringify(secrets));
+          ' | npx --yes wrangler@4.45.0 secret bulk -c connect-census.wrangler.jsonc

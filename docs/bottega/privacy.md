@@ -57,7 +57,7 @@ The switch is in Settings → About and is on by default: on means only that an 
 
 The relay is the hosted service behind Bottega Connect. The maker watches its health and does not record who uses it. A span can carry only the attributes that `infra/relay/src/privacy/spanPrivacy.ts` lists: route templates, status codes, durations, counts, error type names, and the continent. It drops user ids, environment ids, device ids, paths, host names of tunnels, tokens, and error messages. The platform's request logs are off. See [the relay privacy note](../../infra/relay/src/privacy/README.md).
 
-A separate capacity check reads the maker's Cloudflare account and the relay health endpoint. Its Axiom event contains a sample time, tunnel and DNS counts, a DNS quota, downtime in minutes, and the health check result and duration. The check runs on GitHub Actions. See [Connect capacity census](../operations/relay-observability.md#connect-capacity-census).
+A separate capacity check reads the maker's Cloudflare account and the relay health endpoint. Its Axiom event contains a sample time, tunnel and DNS counts, a DNS quota, downtime in minutes, and the health check result and duration. The check runs as a scheduled Cloudflare Worker in the maker's account. See [Connect capacity census](../operations/relay-observability.md#connect-capacity-census).
 
 ## The public statement
 
