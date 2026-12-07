@@ -537,6 +537,7 @@
   "0c2ec130fcde3ee4": [["host"], " sent an incompatible server configuration."],
   "0c581a229e4b9f18": "Daily processed tokens",
   "0c5899baa4bdea45": "Get delegated task status",
+  "0c58dec05c96e4ce": "Mode",
   "0c642bfe7530bfda": "When you ask, you see a short report and send it if you approve.",
   "0c6a492b49c4667c": ["Manage ", ["provider"]],
   "0c6e1cc420310b66": [
@@ -804,6 +805,7 @@
     " and its on-device speech services, then retry dictation."
   ],
   "131302c65dab486f": "Configure relay (admin)",
+  "1320172e4fca1d88": "None",
   "132cfb95901ed257": "Could not transcribe this recording.",
   "133051b985374ef8": ["A- ", ["size"], " pt"],
   "133d7c7d7e275e56": "Edit title",
@@ -1680,6 +1682,7 @@
   ],
   "21a97e9614826b88": "Sign out of Bottega Connect and sign in again.",
   "21bb835e9417726d": "Add your feedback and check your permissions before submitting.",
+  "21c4783f565470ea": "Fast Mode",
   "21e816caa15266ba": "Snoozed",
   "21edb7ff285440e2": "Every minute",
   "21f72fce9572fbf5": "Rewriting…",
@@ -2947,6 +2950,7 @@
   "3b19d691f2c79ea8": [["names"], " reacted with rocket emoji"],
   "3b21b80d19724f33": "Edit sketch",
   "3b22f02b2bbd49c2": "Run after the current turn",
+  "3b240ec4e6df5717": "Off",
   "3b27f87b265de32a": "Discard a pending attachment",
   "3b3b00b87a721ef5": "Notifications disabled",
   "3b3e92c2b7d50036": "Use template",
@@ -4323,6 +4327,7 @@
   "58b82eb1b1c08051": ["Downloaded ", ["fileName"]],
   "58bba35acd5e6ed1": ["Unsupported image type for '", ["name"], "'."],
   "58ca2fa0558f5710": "Done",
+  "58d130323d1dea57": "Reasoning",
   "58d242340f308726": "Browse host files, search workspaces, and inspect local changes.",
   "58e23a6b8c7566f8": "Filter review files",
   "58e26374ba52ebca": [["provider"], " config folder"],
@@ -4398,6 +4403,7 @@
       }
     ]
   ],
+  "5a9a7bc4580cd672": "Ultra",
   "5ab61492f25b40ff": [
     [
       "status",
@@ -6424,6 +6430,7 @@
   "81e88eb7eb09297d": [["repository"], " · Offline"],
   "820956969bef9b61": "project",
   "820c3ac983ea2d1f": "API key saved",
+  "822b2e379e3b5146": "High",
   "8240094e24059368": "Sign it out",
   "82410ee7e0b0a43f": "No address another machine can reach",
   "8250168b4848d840": "Camera access needed",
@@ -8368,6 +8375,7 @@
   "a1cf50ddc345b7f3": "Search archived threads",
   "a1dbcb6bfbe48af8": ["Could not send feedback to OpenAI.\n\n", ["errorMessage"]],
   "a1e2aa31871695e4": "Cancel auto-resume",
+  "a2095e1dd5ceb0a2": "Max",
   "a20baba0c6f9c47f": "Connect an environment",
   "a2195e7a986c1341": "Pending",
   "a21dc78925a16ea3": "The desktop app resumed without installing the prepared update.",
@@ -8578,6 +8586,7 @@
     ["provider"],
     " config folder this account is signed in with."
   ],
+  "a520461deea14bce": "Minimal",
   "a531a056f7856d0d": [
     [
       "count",
@@ -8858,6 +8867,7 @@
   "abd95723403df0ca": ["New thread in ", ["project"]],
   "abe99a26b344810d": "Approve workflows",
   "abea4309fea8f0d0": "Navigation",
+  "abf30d2b57772b3b": "Low",
   "abfad84904d3a267": "Usage limits are in a healthy range.",
   "abfc2d0b78393de8": "Couldn't search the host",
   "ac097d282bf06fab": "Opening share sheet...",
@@ -9288,6 +9298,7 @@
     " config folder that is already signed in on this server."
   ],
   "b44af9ec1c794684": "Could not read limits.",
+  "b451c62a2d45932a": "Ultrafast",
   "b457763e63509c34": ["Choose when to snooze ", ["title"]],
   "b45e82f739d3d83f": "Worktree setup",
   "b45e9badadee2740": [
@@ -9577,6 +9588,7 @@
     ]
   ],
   "b9ae8ebd3b9b0fa2": "Audio stays on this device and is transcribed here.",
+  "b9c75a1af7e185ed": "Extra",
   "b9cf50b7e7b1bc54": "Copying context…",
   "ba013365eeb16a3c": "Open a folder or clone a repository",
   "ba2b444c4aebc6ec": "This connection cannot update the thread's branch.",
@@ -9625,6 +9637,7 @@
   "bb8698c0e44c263e": "Start a Bottega thread",
   "bb92b468263bf828": "Could not load the environment authorization key.",
   "bba28cfada090552": "A step failed.",
+  "bba997742bff6876": "Medium",
   "bbb06b41a032f146": "Running subagents",
   "bbb46141e6b2842e": "ID or link",
   "bbb646ab4aec078f": "Select text",
@@ -9835,6 +9848,7 @@
   "bfb70041503745f6": ["Filter ", ["number"], " needs a path under body, headers or query."],
   "bfb9a8421ee70d25": ["Choose environment, ", ["label"], ", Connected"],
   "bfe15d7f26aa7012": "List workspace branches",
+  "bfe26ebd9eb97d4f": "Default",
   "bfea440b9c1f4c9d": "Save changes",
   "bfea4e1c08096661": "Saving video…",
   "bff148052d4f9ff3": ["On ", ["label"], " via ", ["via"]],
@@ -11847,6 +11861,7 @@
   "e2b627ac127b8f23": ["The server returned status ", ["status"], "."],
   "e2c145d54ad3df58": "Remove agent credits when merging",
   "e2dd1df33d37f171": "ChatGPT usage limit reached",
+  "e2e8d16bb34d30c9": "Extra High",
   "e2fb20ffcf133b45": "Changed files",
   "e302d19ce54a659b": "Open a device in the Device panel",
   "e30ed48a0b98a0ca": ["Retrying in ", ["delay"], "ms."],

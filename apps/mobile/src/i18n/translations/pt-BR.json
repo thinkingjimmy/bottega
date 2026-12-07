@@ -545,6 +545,7 @@
   "0c2ec130fcde3ee4": [["host"], " enviou uma configuração de servidor incompatível."],
   "0c581a229e4b9f18": "Tokens processados por dia",
   "0c5899baa4bdea45": "Obter o status da tarefa delegada",
+  "0c58dec05c96e4ce": "Modo",
   "0c642bfe7530bfda": "Quando você pede, vê um breve relatório e o envia se aprovar.",
   "0c6a492b49c4667c": ["Gerenciar ", ["provider"]],
   "0c6e1cc420310b66": [
@@ -822,6 +823,7 @@
     " e os serviços de fala no dispositivo e tente o ditado novamente."
   ],
   "131302c65dab486f": "Configurar relay (admin)",
+  "1320172e4fca1d88": "Nenhum",
   "132cfb95901ed257": "Não foi possível transcrever esta gravação.",
   "133051b985374ef8": ["A- ", ["size"], " pt"],
   "133d7c7d7e275e56": "Editar título",
@@ -1708,6 +1710,7 @@
   ],
   "21a97e9614826b88": "Saia do Bottega Connect e entre novamente.",
   "21bb835e9417726d": "Adicione seu feedback e verifique suas permissões antes de enviar.",
+  "21c4783f565470ea": "Modo rápido",
   "21e816caa15266ba": "Adiada",
   "21edb7ff285440e2": "Todo minuto",
   "21f72fce9572fbf5": "Reescrevendo…",
@@ -2987,6 +2990,7 @@
   "3b19d691f2c79ea8": [["names"], " reagiu com o emoji de foguete"],
   "3b21b80d19724f33": "Editar esboço",
   "3b22f02b2bbd49c2": "Executar após o turno atual",
+  "3b240ec4e6df5717": "Desativado",
   "3b27f87b265de32a": "Descartar um anexo pendente",
   "3b3b00b87a721ef5": "Notificações desativadas",
   "3b3e92c2b7d50036": "Usar modelo",
@@ -4376,6 +4380,7 @@
   "58b82eb1b1c08051": [["fileName"], " baixado"],
   "58bba35acd5e6ed1": ["Tipo de imagem não suportado para '", ["name"], "'."],
   "58ca2fa0558f5710": "Concluído",
+  "58d130323d1dea57": "Raciocínio",
   "58d242340f308726": "Navegar pelos arquivos do host, pesquisar workspaces e inspecionar alterações locais.",
   "58e23a6b8c7566f8": "Filtrar arquivos da revisão",
   "58e26374ba52ebca": ["Pasta de configuração do ", ["provider"]],
@@ -4451,6 +4456,7 @@
       }
     ]
   ],
+  "5a9a7bc4580cd672": "Ultra",
   "5ab61492f25b40ff": [
     [
       "status",
@@ -6504,6 +6510,7 @@
   "81e88eb7eb09297d": [["repository"], " · Offline"],
   "820956969bef9b61": "projeto",
   "820c3ac983ea2d1f": "Chave de API salva",
+  "822b2e379e3b5146": "Alto",
   "8240094e24059368": "Sign it out",
   "82410ee7e0b0a43f": "Nenhum endereço que outra máquina consiga acessar",
   "8250168b4848d840": "É necessário acesso à câmera",
@@ -8464,6 +8471,7 @@
   "a1cf50ddc345b7f3": "Pesquisar threads arquivadas",
   "a1dbcb6bfbe48af8": ["Não foi possível enviar o feedback para a OpenAI.\n\n", ["errorMessage"]],
   "a1e2aa31871695e4": "Cancelar a retomada automática",
+  "a2095e1dd5ceb0a2": "Máximo",
   "a20baba0c6f9c47f": "Conectar um ambiente",
   "a2195e7a986c1341": "Pendente",
   "a21dc78925a16ea3": "O app para desktop voltou sem instalar a atualização preparada.",
@@ -8674,6 +8682,7 @@
     ["provider"],
     " com a qual esta conta está conectada."
   ],
+  "a520461deea14bce": "Mínimo",
   "a531a056f7856d0d": [
     [
       "count",
@@ -8967,6 +8976,7 @@
   "abd95723403df0ca": ["Nova thread em ", ["project"]],
   "abe99a26b344810d": "Aprovar workflows",
   "abea4309fea8f0d0": "Navegação",
+  "abf30d2b57772b3b": "Baixo",
   "abfad84904d3a267": "Os limites de uso estão em um nível saudável.",
   "abfc2d0b78393de8": "Não foi possível pesquisar no host",
   "ac097d282bf06fab": "Abrindo menu de compartilhamento...",
@@ -9406,6 +9416,7 @@
     " que já esteja conectada neste servidor."
   ],
   "b44af9ec1c794684": "Não foi possível ler os limites.",
+  "b451c62a2d45932a": "Ultrarrápido",
   "b457763e63509c34": ["Escolha até quando adiar ", ["title"]],
   "b45e82f739d3d83f": "Configuração do worktree",
   "b45e9badadee2740": [
@@ -9704,6 +9715,7 @@
     ]
   ],
   "b9ae8ebd3b9b0fa2": "O áudio fica neste dispositivo e é transcrito aqui.",
+  "b9c75a1af7e185ed": "Extra",
   "b9cf50b7e7b1bc54": "Copiando contexto…",
   "ba013365eeb16a3c": "Abra uma pasta ou clone um repositório",
   "ba2b444c4aebc6ec": "Esta conexão não pode atualizar o branch da thread.",
@@ -9752,6 +9764,7 @@
   "bb8698c0e44c263e": "Iniciar uma thread do Bottega",
   "bb92b468263bf828": "Não foi possível carregar a chave de autorização do ambiente.",
   "bba28cfada090552": "Uma etapa falhou.",
+  "bba997742bff6876": "Médio",
   "bbb06b41a032f146": "Subagentes em execução",
   "bbb46141e6b2842e": "ID ou link",
   "bbb646ab4aec078f": "Selecionar texto",
@@ -9972,6 +9985,7 @@
   ],
   "bfb9a8421ee70d25": ["Escolher ambiente, ", ["label"], ", conectado"],
   "bfe15d7f26aa7012": "Listar os branches do workspace",
+  "bfe26ebd9eb97d4f": "Padrão",
   "bfea440b9c1f4c9d": "Salvar alterações",
   "bfea4e1c08096661": "Salvando vídeo…",
   "bff148052d4f9ff3": ["Em ", ["label"], " via ", ["via"]],
@@ -12009,6 +12023,7 @@
   "e2b627ac127b8f23": ["O servidor retornou o status ", ["status"], "."],
   "e2c145d54ad3df58": "Remover créditos de agentes ao mesclar",
   "e2dd1df33d37f171": "Limite de uso do ChatGPT atingido",
+  "e2e8d16bb34d30c9": "Muito alto",
   "e2fb20ffcf133b45": "Arquivos alterados",
   "e302d19ce54a659b": "Abrir um dispositivo no painel Dispositivo",
   "e30ed48a0b98a0ca": ["Tentando novamente em ", ["delay"], "ms."],

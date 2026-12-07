@@ -542,6 +542,7 @@
   "0c2ec130fcde3ee4": [["host"], " skickade en inkompatibel serverkonfiguration."],
   "0c581a229e4b9f18": "Bearbetade token per dag",
   "0c5899baa4bdea45": "Hämta status för delegerad uppgift",
+  "0c58dec05c96e4ce": "Läge",
   "0c642bfe7530bfda": "När du ber om det visas en kort rapport som du kan godkänna och skicka.",
   "0c6a492b49c4667c": ["Hantera ", ["provider"]],
   "0c6e1cc420310b66": [
@@ -815,6 +816,7 @@
     " och dess taltjänster på enheten och försök sedan diktera igen."
   ],
   "131302c65dab486f": "Konfigurera relä (admin)",
+  "1320172e4fca1d88": "Ingen",
   "132cfb95901ed257": "Kunde inte transkribera den här inspelningen.",
   "133051b985374ef8": ["A- ", ["size"], " pt"],
   "133d7c7d7e275e56": "Redigera titel",
@@ -1690,6 +1692,7 @@
   ],
   "21a97e9614826b88": "Logga ut från Bottega Connect och logga in igen.",
   "21bb835e9417726d": "Lägg till din feedback och kontrollera dina behörigheter innan du skickar.",
+  "21c4783f565470ea": "Snabbläge",
   "21e816caa15266ba": "Snoozad",
   "21edb7ff285440e2": "Varje minut",
   "21f72fce9572fbf5": "Skriver om…",
@@ -2965,6 +2968,7 @@
   "3b19d691f2c79ea8": [["names"], " reagerade med raket-emoji"],
   "3b21b80d19724f33": "Redigera skiss",
   "3b22f02b2bbd49c2": "Kör efter den aktuella omgången",
+  "3b240ec4e6df5717": "Av",
   "3b27f87b265de32a": "Kasta en väntande bilaga",
   "3b3b00b87a721ef5": "Aviseringar inaktiverade",
   "3b3e92c2b7d50036": "Använd mall",
@@ -4346,6 +4350,7 @@
   "58b82eb1b1c08051": ["Laddade ned ", ["fileName"]],
   "58bba35acd5e6ed1": ["Bildtypen för ”", ["name"], "” stöds inte."],
   "58ca2fa0558f5710": "Klar",
+  "58d130323d1dea57": "Resonemang",
   "58d242340f308726": "Bläddra bland värdens filer, söka i arbetsytor och granska lokala ändringar.",
   "58e23a6b8c7566f8": "Filtrera granskningsfiler",
   "58e26374ba52ebca": [["provider"], "-konfigurationsmapp"],
@@ -4421,6 +4426,7 @@
       }
     ]
   ],
+  "5a9a7bc4580cd672": "Ultra",
   "5ab61492f25b40ff": [
     [
       "status",
@@ -6461,6 +6467,7 @@
   "81e88eb7eb09297d": [["repository"], " · Offline"],
   "820956969bef9b61": "projekt",
   "820c3ac983ea2d1f": "API-nyckeln sparades",
+  "822b2e379e3b5146": "Hög",
   "8240094e24059368": "Sign it out",
   "82410ee7e0b0a43f": "Ingen adress som en annan dator kan nå",
   "8250168b4848d840": "Kameraåtkomst krävs",
@@ -8412,6 +8419,7 @@
   "a1cf50ddc345b7f3": "Sök arkiverade trådar",
   "a1dbcb6bfbe48af8": ["Kunde inte skicka feedback till OpenAI.\n\n", ["errorMessage"]],
   "a1e2aa31871695e4": "Avbryt automatisk återupptagning",
+  "a2095e1dd5ceb0a2": "Max",
   "a20baba0c6f9c47f": "Anslut en miljö",
   "a2195e7a986c1341": "Väntar",
   "a21dc78925a16ea3": "Skrivbordsappen startade igen utan att installera den förberedda uppdateringen.",
@@ -8619,6 +8627,7 @@
   "a5060e6a344b5097": "Leverantörsprocessen för den här begäran är inte längre tillgänglig. Avbryt eller starta om körningen för att fortsätta.",
   "a507de843c7088a9": "överhoppad",
   "a51bc05af73b61af": ["Ange ", ["provider"], "-konfigurationsmappen som kontot är inloggat med."],
+  "a520461deea14bce": "Minimal",
   "a531a056f7856d0d": [
     [
       "count",
@@ -8891,6 +8900,7 @@
   "abd95723403df0ca": ["Ny tråd i ", ["project"]],
   "abe99a26b344810d": "Godkänn arbetsflöden",
   "abea4309fea8f0d0": "Navigering",
+  "abf30d2b57772b3b": "Låg",
   "abfad84904d3a267": "Användningsgränserna ligger inom en bra nivå.",
   "abfc2d0b78393de8": "Kunde inte söka på värden",
   "ac097d282bf06fab": "Öppnar delningsbladet...",
@@ -9333,6 +9343,7 @@
     "-konfigurationsmapp som redan är inloggad på den här servern."
   ],
   "b44af9ec1c794684": "Kunde inte läsa gränser.",
+  "b451c62a2d45932a": "Ultrasnabb",
   "b457763e63509c34": ["Välj när ", ["title"], " ska snoozas"],
   "b45e82f739d3d83f": "Konfiguration av worktree",
   "b45e9badadee2740": [
@@ -9627,6 +9638,7 @@
     ]
   ],
   "b9ae8ebd3b9b0fa2": "Ljudet stannar på den här enheten och transkriberas här.",
+  "b9c75a1af7e185ed": "Extra",
   "b9cf50b7e7b1bc54": "Kopierar kontext…",
   "ba013365eeb16a3c": "Öppna en mapp eller klona ett repo",
   "ba2b444c4aebc6ec": "Den här anslutningen kan inte uppdatera trådens gren.",
@@ -9675,6 +9687,7 @@
   "bb8698c0e44c263e": "Starta en Bottega-tråd",
   "bb92b468263bf828": "Kunde inte läsa in miljöns auktoriseringsnyckel.",
   "bba28cfada090552": "Ett steg misslyckades.",
+  "bba997742bff6876": "Medel",
   "bbb06b41a032f146": "Körande subagenter",
   "bbb46141e6b2842e": "ID eller länk",
   "bbb646ab4aec078f": "Markera text",
@@ -9895,6 +9908,7 @@
   ],
   "bfb9a8421ee70d25": ["Välj miljö, ", ["label"], ", ansluten"],
   "bfe15d7f26aa7012": "Lista arbetsytans grenar",
+  "bfe26ebd9eb97d4f": "Standard",
   "bfea440b9c1f4c9d": "Spara ändringar",
   "bfea4e1c08096661": "Sparar videon…",
   "bff148052d4f9ff3": ["På ", ["label"], " via ", ["via"]],
@@ -11901,6 +11915,7 @@
   "e2b627ac127b8f23": ["Servern returnerade status ", ["status"], "."],
   "e2c145d54ad3df58": "Ta bort agentmedförfattare vid merge",
   "e2dd1df33d37f171": "Användningsgränsen för ChatGPT har nåtts",
+  "e2e8d16bb34d30c9": "Extra hög",
   "e2fb20ffcf133b45": "Ändrade filer",
   "e302d19ce54a659b": "Öppna en enhet i enhetspanelen",
   "e30ed48a0b98a0ca": ["Försöker igen om ", ["delay"], " ms."],

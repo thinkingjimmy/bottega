@@ -1,15 +1,17 @@
 /**
- * [INPUT]: Synthetic provider groups, favorites, active model state, and option choice lists.
- * [OUTPUT]: Unit tests for the iOS Agent sheet root quick-model selection and inline-segment rules.
- * [POS]: Verifies fallback, round-robin diversity, and truncation guards without rendering UI.
+ * [INPUT]: Synthetic provider groups, favorites, active model state, and option descriptors.
+ * [OUTPUT]: Unit tests for the iOS Agent sheet root quick-model selection, option localization, and header sizing.
+ * [POS]: Verifies fallback, round-robin diversity, option label unification, and tab sizing without rendering UI.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { describe, expect, it } from "@effect/vitest";
-import { ProviderInstanceId } from "@t3tools/contracts";
+import { ProviderInstanceId, type ProviderOptionDescriptor } from "@t3tools/contracts";
+import { mFallback, type M } from "gt-react-native";
 
 import type { ModelOption, ProviderGroup } from "../../../lib/modelOptions";
 import {
-  canUseInlineSegmentedOption,
+  localizeIosAgentOptionChoiceLabel,
+  localizeIosAgentOptionLabel,
   resolveIosAgentHeaderTabsWidth,
   selectIosAgentQuickModels,
 } from "./iosAgentQuickModels.logic";
@@ -160,39 +162,149 @@ describe("selectIosAgentQuickModels", () => {
   });
 });
 
-describe("canUseInlineSegmentedOption", () => {
-  it("allows up to 4 concise choices and falls back to menu for long or prompt-controlled options", () => {
+describe("localizeIosAgentOptionLabel", () => {
+  const taggedResolve = ((message, values) => `[i18n:${mFallback(message, values)}]`) as M;
+
+  it("unifies reasoning titles across Codex, Claude, and ACP thought-level descriptors", () => {
+    const codexReasoning: ProviderOptionDescriptor = {
+      id: "reasoningEffort",
+      label: "Reasoning",
+      type: "select",
+      options: [{ id: "high", label: "High" }],
+    };
+    const geminiThinking: ProviderOptionDescriptor = {
+      id: "thinking_level",
+      label: "Thinking Level",
+      type: "select",
+      role: "reasoning",
+      options: [{ id: "extra", label: "Extra" }],
+    };
+    const thinkingToggle: ProviderOptionDescriptor = {
+      id: "thinking",
+      label: "Thinking",
+      type: "boolean",
+      currentValue: true,
+    };
+
+    expect(localizeIosAgentOptionLabel(codexReasoning, taggedResolve)).toBe(
+      "[i18n:Reasoning strength]",
+    );
+    expect(localizeIosAgentOptionLabel(geminiThinking, taggedResolve)).toBe(
+      "[i18n:Reasoning strength]",
+    );
+    expect(localizeIosAgentOptionLabel(thinkingToggle, taggedResolve)).toBe("[i18n:Reasoning]");
+  });
+
+  it("localizes built-in option names and preserves custom provider option labels", () => {
+    const speed: ProviderOptionDescriptor = {
+      id: "serviceTier",
+      label: "Service Tier",
+      type: "select",
+      options: [{ id: "default", label: "Standard" }],
+    };
+    const fastMode: ProviderOptionDescriptor = {
+      id: "fastMode",
+      label: "Fast Mode",
+      type: "boolean",
+    };
+    const contextWindow: ProviderOptionDescriptor = {
+      id: "contextWindow",
+      label: "Context Window",
+      type: "select",
+      options: [{ id: "1m", label: "1M" }],
+    };
+    const sessionMode: ProviderOptionDescriptor = {
+      id: "_t3/session-mode",
+      label: "Mode",
+      type: "select",
+      role: "mode",
+      options: [{ id: "code", label: "Code" }],
+    };
+    const customOption: ProviderOptionDescriptor = {
+      id: "cyberAccessProgram",
+      label: "Cyber Access",
+      type: "select",
+      options: [{ id: "standard", label: "Standard" }],
+    };
+
+    expect(localizeIosAgentOptionLabel(speed, taggedResolve)).toBe("[i18n:Speed]");
+    expect(localizeIosAgentOptionLabel(fastMode, taggedResolve)).toBe("[i18n:Fast Mode]");
+    expect(localizeIosAgentOptionLabel(contextWindow, taggedResolve)).toBe("[i18n:Context window]");
+    expect(localizeIosAgentOptionLabel(sessionMode, taggedResolve)).toBe("[i18n:Mode]");
+    expect(localizeIosAgentOptionLabel(customOption, taggedResolve)).toBe("Cyber Access");
+  });
+});
+
+describe("localizeIosAgentOptionChoiceLabel", () => {
+  const taggedResolve = ((message, values) => `[i18n:${mFallback(message, values)}]`) as M;
+
+  it("localizes standard reasoning and speed choice tokens while preserving custom labels", () => {
+    const reasoning: ProviderOptionDescriptor = {
+      id: "thinking_level",
+      label: "Thinking Level",
+      type: "select",
+      role: "reasoning",
+      options: [],
+    };
+    const speed: ProviderOptionDescriptor = {
+      id: "serviceTier",
+      label: "Service Tier",
+      type: "select",
+      options: [],
+    };
+    const custom: ProviderOptionDescriptor = {
+      id: "cyberAccessProgram",
+      label: "Cyber Access",
+      type: "select",
+      options: [],
+    };
+
     expect(
-      canUseInlineSegmentedOption(
-        [{ label: "Low" }, { label: "Medium" }, { label: "High" }, { label: "Max" }],
-        false,
-      ),
-    ).toBe(true);
+      localizeIosAgentOptionChoiceLabel(reasoning, { id: "low", label: "Low" }, taggedResolve),
+    ).toBe("[i18n:Low]");
     expect(
-      canUseInlineSegmentedOption(
-        [{ label: "低" }, { label: "中" }, { label: "高" }, { label: "最高" }],
-        false,
-      ),
-    ).toBe(true);
-    expect(canUseInlineSegmentedOption([{ label: "Low" }, { label: "High" }], true)).toBe(false);
+      localizeIosAgentOptionChoiceLabel(reasoning, { id: "extra", label: "Extra" }, taggedResolve),
+    ).toBe("[i18n:Extra]");
     expect(
-      canUseInlineSegmentedOption(
-        [
-          { label: "Low" },
-          { label: "Medium" },
-          { label: "High" },
-          { label: "XHigh" },
-          { label: "Max" },
-        ],
-        false,
+      localizeIosAgentOptionChoiceLabel(
+        reasoning,
+        { id: "xhigh", label: "Extra High" },
+        taggedResolve,
       ),
-    ).toBe(false);
+    ).toBe("[i18n:Extra High]");
     expect(
-      canUseInlineSegmentedOption(
-        [{ label: "Very conservative" }, { label: "Maximum reasoning" }],
-        false,
+      localizeIosAgentOptionChoiceLabel(reasoning, { id: "xhigh", label: "xhigh" }, taggedResolve),
+    ).toBe("[i18n:Extra High]");
+    expect(
+      localizeIosAgentOptionChoiceLabel(
+        reasoning,
+        { id: "ultracode", label: "Ultracode" },
+        taggedResolve,
       ),
-    ).toBe(false);
+    ).toBe("Ultracode");
+    expect(
+      localizeIosAgentOptionChoiceLabel(
+        reasoning,
+        { id: "high", label: "High (2x cost)" },
+        taggedResolve,
+      ),
+    ).toBe("High (2x cost)");
+    expect(
+      localizeIosAgentOptionChoiceLabel(speed, { id: "default", label: "Standard" }, taggedResolve),
+    ).toBe("[i18n:Standard]");
+    expect(
+      localizeIosAgentOptionChoiceLabel(speed, { id: "fast", label: "Fast" }, taggedResolve),
+    ).toBe("[i18n:Fast]");
+    expect(
+      localizeIosAgentOptionChoiceLabel(
+        speed,
+        { id: "ultrafast", label: "Ultrafast" },
+        taggedResolve,
+      ),
+    ).toBe("[i18n:Ultrafast]");
+    expect(
+      localizeIosAgentOptionChoiceLabel(custom, { id: "high", label: "High" }, taggedResolve),
+    ).toBe("High");
   });
 });
 

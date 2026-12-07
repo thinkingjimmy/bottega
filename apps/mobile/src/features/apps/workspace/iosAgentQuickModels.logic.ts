@@ -1,9 +1,14 @@
 /**
- * [INPUT]: Provider groups, favorite keys, the active model predicate, option choices, and header tab labels.
- * [OUTPUT]: Up to six quick-switch models, inline-segment eligibility, and compact header tab width for the iOS Agent sheet.
+ * [INPUT]: Provider groups, favorite keys, active model predicate, option descriptors, and header tab labels.
+ * [OUTPUT]: Quick-switch models, localized model-option labels, and compact header tab width for the iOS Agent sheet.
  * [POS]: Pure presentation logic for the iOS composer model sheet root screen.
  * [PROTOCOL]: Update this header when making changes.
  */
+import { isReasoningControl, isReasoningSelect } from "@t3tools/client-runtime/model-traits";
+import type { ProviderOptionDescriptor } from "@t3tools/contracts";
+import { msg } from "gt-react-native";
+
+import { m, type MessageResolver } from "../../../i18n/messages";
 import type { ModelOption, ProviderGroup } from "../../../lib/modelOptions";
 
 export const IOS_AGENT_QUICK_MODEL_LIMIT = 6;
@@ -108,22 +113,85 @@ export function selectIosAgentQuickModels(input: {
   };
 }
 
+const REASONING_LEVEL_LABELS = {
+  default: msg`Default`,
+  none: msg({ context: "reasoning level" })`None`,
+  off: msg({ context: "reasoning level" })`Off`,
+  minimal: msg({ context: "reasoning level" })`Minimal`,
+  low: msg({ context: "reasoning level" })`Low`,
+  medium: msg({ context: "reasoning level" })`Medium`,
+  high: msg({ context: "reasoning level" })`High`,
+  extra: msg({ context: "reasoning level" })`Extra`,
+  xhigh: msg({ context: "reasoning level" })`Extra High`,
+  extrahigh: msg({ context: "reasoning level" })`Extra High`,
+  max: msg({ context: "reasoning level" })`Max`,
+  ultra: msg({ context: "reasoning level" })`Ultra`,
+} as const;
+
+const SPEED_TIER_LABELS = {
+  default: msg({ context: "response speed" })`Standard`,
+  standard: msg({ context: "response speed" })`Standard`,
+  fast: msg({ context: "response speed" })`Fast`,
+  ultrafast: msg`Ultrafast`,
+} as const;
+
+function normalizeOptionToken(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]+/g, "");
+}
+
 /**
- * Only render a select option as an inline segmented control beside its label when
- * the choice labels are few and short enough to stay legible without truncation.
+ * Unifies reasoning/thinking titles across providers and localizes built-in option names
+ * while leaving custom or unknown provider options intact.
  */
-export function canUseInlineSegmentedOption(
-  choices: ReadonlyArray<{ readonly label: string }>,
-  promptControlled: boolean,
-): boolean {
-  if (promptControlled || choices.length < 2 || choices.length > 4) return false;
-  let totalChars = 0;
-  for (const choice of choices) {
-    const length = choice.label.trim().length;
-    if (length === 0 || length > 9) return false;
-    totalChars += length;
+export function localizeIosAgentOptionLabel(
+  descriptor: ProviderOptionDescriptor,
+  resolve: MessageResolver = m,
+): string {
+  if (isReasoningSelect(descriptor)) {
+    return resolve(msg`Reasoning strength`);
   }
-  return totalChars <= 24;
+  if (descriptor.type === "boolean" && isReasoningControl(descriptor)) {
+    return resolve(msg({ context: "model option name" })`Reasoning`);
+  }
+  if (descriptor.id === "serviceTier") {
+    return resolve(msg`Speed`);
+  }
+  if (descriptor.id === "fastMode") {
+    return resolve(msg({ context: "model option name" })`Fast Mode`);
+  }
+  if (descriptor.id === "contextWindow") {
+    return resolve(msg`Context window`);
+  }
+  if (descriptor.role === "mode" && normalizeOptionToken(descriptor.label) === "mode") {
+    return resolve(msg({ context: "agent session mode setting" })`Mode`);
+  }
+  return descriptor.label;
+}
+
+/**
+ * Localizes standard reasoning and speed choice labels when the provider reports a known
+ * English token, preserving custom or descriptive labels as reported.
+ */
+export function localizeIosAgentOptionChoiceLabel(
+  descriptor: ProviderOptionDescriptor,
+  choice: { readonly id: string; readonly label: string },
+  resolve: MessageResolver = m,
+): string {
+  const token = normalizeOptionToken(choice.label);
+  if (isReasoningSelect(descriptor)) {
+    const message = REASONING_LEVEL_LABELS[token as keyof typeof REASONING_LEVEL_LABELS];
+    if (message !== undefined) return resolve(message);
+    return choice.label;
+  }
+  if (descriptor.id === "serviceTier") {
+    const message = SPEED_TIER_LABELS[token as keyof typeof SPEED_TIER_LABELS];
+    if (message !== undefined) return resolve(message);
+    return choice.label;
+  }
+  return choice.label;
 }
 
 const IOS_AGENT_HEADER_TABS_MIN_WIDTH = 156;
