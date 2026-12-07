@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Provider groups, favorite keys, the active model predicate, and option choices.
- * [OUTPUT]: Up to six quick-switch models for the iOS Agent sheet root and inline-segment eligibility.
+ * [INPUT]: Provider groups, favorite keys, the active model predicate, option choices, and header tab labels.
+ * [OUTPUT]: Up to six quick-switch models, inline-segment eligibility, and compact header tab width for the iOS Agent sheet.
  * [POS]: Pure presentation logic for the iOS composer model sheet root screen.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -115,4 +115,31 @@ export function canUseInlineSegmentedOption(
     totalChars += length;
   }
   return totalChars <= 24;
+}
+
+const IOS_AGENT_HEADER_TABS_MIN_WIDTH = 156;
+const IOS_AGENT_HEADER_TABS_MAX_WIDTH = 224;
+
+function visualTextUnits(label: string): number {
+  let units = 0;
+  for (const char of label.trim()) {
+    const code = char.codePointAt(0) ?? 0;
+    if (char === " ") units += 0.5;
+    else if (code >= 0x2e80) units += 2;
+    else units += 1;
+  }
+  return units;
+}
+
+/**
+ * Sizes the two-segment navigation-bar control from its widest label so short titles
+ * stay compact while labels with a usage percentage still avoid truncation.
+ */
+export function resolveIosAgentHeaderTabsWidth(modelsLabel: string, usageLabel: string): number {
+  const maxUnits = Math.max(visualTextUnits(modelsLabel), visualTextUnits(usageLabel));
+  const totalWidth = Math.ceil(maxUnits * 7.5 + 36) * 2;
+  return Math.max(
+    IOS_AGENT_HEADER_TABS_MIN_WIDTH,
+    Math.min(IOS_AGENT_HEADER_TABS_MAX_WIDTH, totalWidth),
+  );
 }

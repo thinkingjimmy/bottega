@@ -12,6 +12,7 @@ import { AppBar } from "../../../components/ui/AppBar";
 import { SegmentedControl } from "../../../components/ui/SegmentedControl";
 import { NativeStackScreenOptions } from "../../../native/StackHeader";
 import type { AgentSheetPresentation } from "./agentSheetSession";
+import { resolveIosAgentHeaderTabsWidth } from "./iosAgentQuickModels.logic";
 import { useIosAgentSheetSurface } from "./iosAgentSheetTheme";
 import { IosAgentUsage } from "./IosAgentUsage";
 
@@ -23,11 +24,12 @@ function IosAgentHeaderTabs(props: {
   readonly usageLabel: string;
   readonly onSelect: (tab: AgentSheetTab) => void;
 }) {
+  const width = resolveIosAgentHeaderTabsWidth(props.modelsLabel, props.usageLabel);
   return (
-    <View style={{ width: 212, height: 36, justifyContent: "center" }}>
+    <View style={{ width, height: 44, justifyContent: "center" }}>
       <SegmentedControl<AgentSheetTab>
         variant="system"
-        size="default"
+        size="large"
         role="tab"
         selected={props.tab}
         onSelect={props.onSelect}

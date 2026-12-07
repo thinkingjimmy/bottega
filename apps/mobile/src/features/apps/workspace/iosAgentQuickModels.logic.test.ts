@@ -10,6 +10,7 @@ import { ProviderInstanceId } from "@t3tools/contracts";
 import type { ModelOption, ProviderGroup } from "../../../lib/modelOptions";
 import {
   canUseInlineSegmentedOption,
+  resolveIosAgentHeaderTabsWidth,
   selectIosAgentQuickModels,
 } from "./iosAgentQuickModels.logic";
 
@@ -162,5 +163,14 @@ describe("canUseInlineSegmentedOption", () => {
         false,
       ),
     ).toBe(false);
+  });
+});
+
+describe("resolveIosAgentHeaderTabsWidth", () => {
+  it("keeps short two-tab labels compact and expands smoothly when usage shows a percentage", () => {
+    expect(resolveIosAgentHeaderTabsWidth("模型", "用量")).toBe(156);
+    expect(resolveIosAgentHeaderTabsWidth("Models", "Usage")).toBe(162);
+    expect(resolveIosAgentHeaderTabsWidth("模型", "用量 42%")).toBeGreaterThan(156);
+    expect(resolveIosAgentHeaderTabsWidth("Models", "Usage 100%")).toBeLessThanOrEqual(224);
   });
 });

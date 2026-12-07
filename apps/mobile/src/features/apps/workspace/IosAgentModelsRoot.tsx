@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Provider groups, favorite keys, active model options, runtime choices, and refresh handlers.
+ * [INPUT]: Provider groups, favorite keys, active model options, and runtime choices.
  * [OUTPUT]: The iOS Agent sheet Models tab with quick-switch favorites/defaults and inline model settings.
  * [POS]: Root Models body rendered inside IosAgentSheet before pushing All models.
  * [PROTOCOL]: Update this header when making changes.
@@ -25,7 +25,6 @@ import { AppText as Text } from "../../../components/ui/AppText";
 import * as Dialog from "../../../components/ui/Dialog";
 import { READABLE_WIDTH_STYLE } from "../../../components/ui/listMetrics";
 import { Menu } from "../../../components/ui/Menu";
-import { RefreshControl } from "../../../components/ui/RefreshControl";
 import { SegmentedControl } from "../../../components/ui/SegmentedControl";
 import type { ModelOption, ProviderGroup } from "../../../lib/modelOptions";
 import { ChatGptSharingStatus } from "../../threads/ChatGptSharingStatus";
@@ -53,9 +52,6 @@ export interface IosAgentModelsRootProps {
   readonly runtimeModeChoices: ReadonlyArray<RuntimeModeChoice>;
   readonly onUpdateRuntimeMode: (mode: RuntimeMode) => void;
   readonly selectedProvider: ServerProvider | null;
-  readonly canRefresh: boolean;
-  readonly isRefreshing: boolean;
-  readonly onRefresh: () => void;
 }
 
 function QuickModelRow(props: {
@@ -309,11 +305,6 @@ export function IosAgentModelsRoot(props: IosAgentModelsRootProps) {
         paddingBottom: insets.bottom + 24,
         gap: 20,
       }}
-      refreshControl={
-        props.canRefresh ? (
-          <RefreshControl refreshing={props.isRefreshing} onRefresh={props.onRefresh} />
-        ) : undefined
-      }
     >
       <View className="gap-2">
         <Text
