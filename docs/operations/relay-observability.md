@@ -4,6 +4,32 @@ With `RELAY_OBSERVABILITY_ENABLED=false`, use the relay health endpoint and Clou
 
 > For Bottega maintainers. See [Bottega Connect setup](./connect-setup.md).
 
+## Connect capacity census
+
+The **Bottega Connect census** workflow reads Cloudflare every 15 minutes and probes
+the public relay health endpoint. It writes one event to `bottega-connect-census`
+with tunnel counts and downtime, DNS usage and quota, and the health result and
+duration. The public job log contains only a failure stage when a run fails.
+Age fields use the available Cloudflare timestamps. `idle_age_unknown` counts
+idle tunnels with missing timestamps. If every Down tunnel lacks a timestamp,
+`oldest_down_minutes` is null.
+
+If Cloudflare cannot supply a complete inventory, the job writes only the time,
+health result, duration, and `inventory_ok: false`, then fails. The availability
+monitor can still count failed health probes and detect an hour without a complete inventory.
+
+Use the existing `CLOUDFLARE_ACCOUNT_ID` secret, a dedicated
+`CENSUS_CLOUDFLARE_API_TOKEN` with account-level **Cloudflare One Connector: cloudflared Read**
+and **Zone Read** and **DNS Read** on the tunnel zone. Give `CENSUS_AXIOM_INGEST_TOKEN`
+ingest permission on the census dataset.
+The Axiom edge defaults to `us-east-1`; set the repository variable `CENSUS_AXIOM_EDGE`
+to `eu-central-1` for an EU dataset. During a domain migration, set
+`CONNECT_CENSUS_ZONE` to the deployed tunnel zone until cutover. The workflow default
+is `bottegarelay.com`. A successful manual run must produce an event in Axiom before
+enabling the email monitors.
+
+## Worker traces
+
 The relay Alchemy stack owns a shared Axiom trace setup:
 
 - `bottega-relay-traces-prod`, the OpenTelemetry trace dataset of the Worker
