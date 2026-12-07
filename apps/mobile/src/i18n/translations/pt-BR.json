@@ -1471,7 +1471,6 @@
   "1eaee247ae41504e": ["O endereço do túnel de ", ["host"], " não foi resolvido"],
   "1eda8f0046341481": ["Leu ", ["path"]],
   "1eeb84dba92f74c0": "Apresentação",
-  "1ef166ebf7929f74": "More settings",
   "1effc18e30eeb787": [
     {
       "i": 1,
@@ -10523,6 +10522,7 @@
   "ca91bde751481f6e": "Rota não encontrada",
   "caa740edef55246a": "A verificação de atualizações demorou demais. Tente novamente.",
   "caa7d94f4b91f896": "Não foi possível atualizar o login do provedor.",
+  "caba0d2991f8a230": "Avançado",
   "cac83b7a85f67297": "Não foi possível iniciar a vinculação com o Bottega account:",
   "caca33642c7a381d": "ordem das abas",
   "cacc8dd12438a3e0": "Usar transferências de threads",

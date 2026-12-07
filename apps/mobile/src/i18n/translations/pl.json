@@ -1503,7 +1503,6 @@
   "1eaee247ae41504e": ["Adres tunelu ", ["host"], " nie został rozstrzygnięty"],
   "1eda8f0046341481": ["Przeczytano ", ["path"]],
   "1eeb84dba92f74c0": "Slides",
-  "1ef166ebf7929f74": "More settings",
   "1effc18e30eeb787": [
     {
       "i": 1,
@@ -11313,6 +11312,7 @@
   "ca91bde751481f6e": "Nie znaleziono trasy",
   "caa740edef55246a": "Sprawdzanie aktualizacji przekroczyło czas. Spróbuj ponownie.",
   "caa7d94f4b91f896": "Nie udało się zaktualizować logowania dostawcy.",
+  "caba0d2991f8a230": "Zaawansowane",
   "cac83b7a85f67297": "Could not start Bottega account linking:",
   "caca33642c7a381d": "kolejność kart",
   "cacc8dd12438a3e0": "Użyj transferów wątku",

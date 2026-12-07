@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Notification permissions, Live Activity preference, and connected computer count.
- * [OUTPUT]: Collapsed "More settings" disclosure card with all 3 mobile Connect controls (PRD §6.6).
+ * [OUTPUT]: Collapsed "Advanced" disclosure card with all 3 mobile Connect controls (PRD §6.6).
  * [POS]: Bottom of MobileConnectRouteScreen.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -242,7 +242,7 @@ export function MobileConnectMoreSettings({
         >
           <ListRowLayout
             icon="slider.horizontal.3"
-            label={gt`More settings`}
+            label={gt`Advanced`}
             detail={expanded ? gt`Hide` : gt`Notifications & sharing`}
             accessory={
               <SymbolView

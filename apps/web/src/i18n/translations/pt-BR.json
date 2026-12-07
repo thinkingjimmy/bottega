@@ -3905,7 +3905,7 @@
     ["provider"],
     " não está disponível nesta thread. Inicie uma nova thread para trocar de provedor."
   ],
-  "2ca42c7e841bae55": "Send tasks to an idle computer automatically",
+  "2ca42c7e841bae55": "Enviar tarefas automaticamente para um computador livre",
   "2ca43531afe77cb7": ["“", ["label"], "” já tem paletas clara e escura. Escolha outro nome."],
   "2ca6c534a17a3735": "Não foi possível salvar o dicionário. Tente novamente.",
   "2cab47bc07d1607d": "Webhooks não são mais retidos",
@@ -20156,7 +20156,6 @@
   "d62145682f19ece0": "Abrir a conversa de origem",
   "d625821545e3ae43": "Sessões nativas",
   "d62626684b0158f0": "Vinculada nos dois sentidos",
-  "d62d1f1ee553da41": "More settings",
   "d62deebbf56a21aa": "Últimas 24 h",
   "d630952bc31a3244": [
     "Este agente quer usar as threads de todos os projetos em",

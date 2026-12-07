@@ -3887,7 +3887,7 @@
     ["provider"],
     " är inte tillgänglig i den här tråden. Starta en ny tråd för att byta leverantör."
   ],
-  "2ca42c7e841bae55": "Send tasks to an idle computer automatically",
+  "2ca42c7e841bae55": "Skicka uppgifter automatiskt till en ledig dator",
   "2ca43531afe77cb7": [
     "”",
     ["label"],
@@ -20009,7 +20009,6 @@
   "d62145682f19ece0": "Öppna källkonversation",
   "d625821545e3ae43": "Inbyggda sessioner",
   "d62626684b0158f0": "Länkad åt båda håll",
-  "d62d1f1ee553da41": "More settings",
   "d62deebbf56a21aa": "Senaste 24 h",
   "d630952bc31a3244": [
     "Den här agenten vill använda trådarna i alla projekt på",

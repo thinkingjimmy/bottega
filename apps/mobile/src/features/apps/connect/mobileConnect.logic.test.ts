@@ -151,7 +151,7 @@ describe("buildMobileComputerList", () => {
       "Connect directly. Turn off to hide from each other.",
       "Rename and icon",
       "Sign it out of my account",
-      "More settings",
+      "Advanced",
       "Notify this phone when an agent finishes",
       "Show agent progress on the Lock Screen",
       "Share code hosting logins across my computers",
