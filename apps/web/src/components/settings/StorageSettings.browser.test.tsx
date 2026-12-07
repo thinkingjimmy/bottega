@@ -17,7 +17,11 @@ vi.mock(import("@t3tools/shared/bottegaFeatures"), async (original) => {
 
 const state = vi.hoisted(() => ({
   settings: {} as typeof DEFAULT_SERVER_SETTINGS,
-  targets: [] as Array<{ environmentId: string; settings: typeof DEFAULT_SERVER_SETTINGS }>,
+  targets: [] as Array<{
+    environmentId: string;
+    settings: typeof DEFAULT_SERVER_SETTINGS;
+    sources: Record<string, string>;
+  }>,
   run: vi.fn(),
   update: vi.fn(),
   report: null as StorageCleanupReport | null,
@@ -109,6 +113,7 @@ vi.mock("../chat/GlobalVoiceInputIndicator", () => ({ GlobalVoiceInputIndicator:
 import { AppRouteModal } from "../AppRouteModal";
 import { BackgroundActivitySettingsRow } from "./BackgroundActivitySettings";
 import { StorageCleanupSections } from "./StorageSettings";
+import { WorktreesSettingsPanel } from "./WorktreesSettings";
 
 function setup() {
   state.settings = {
@@ -128,6 +133,7 @@ function setup() {
   state.targets = ["env-a", "env-b"].map((environmentId) => ({
     environmentId,
     settings: state.settings,
+    sources: {},
   }));
   state.report = null;
   state.run.mockReset();
@@ -149,6 +155,7 @@ function setRetentionValues(
         logsAfterDays: logDays[index]!,
       },
     },
+    sources: {},
   }));
   state.settings = state.targets[0]?.settings ?? state.settings;
 }
@@ -503,4 +510,39 @@ it("returns focus to the background activity profile select when the advanced di
   await userEvent.keyboard("{Escape}");
   await expect.element(dialog).not.toBeInTheDocument();
   await expect.element(trigger).toHaveFocus();
+});
+
+it("groups all worktree cleanup controls in a single Cleanup section inside Advanced", async () => {
+  setup();
+  await using screen = await render(
+    <RegistryProvider>
+      <WorktreesSettingsPanel />
+    </RegistryProvider>,
+  );
+
+  // Cleanup controls stay folded inside Advanced by default.
+  expect(screen.container.querySelector("#storage-worktrees")).toBeNull();
+  await expect
+    .element(screen.getByRole("heading", { name: "Delete worktrees with deleted threads" }))
+    .not.toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole("button", { name: "Advanced" }));
+
+  const cleanupHeadings = Array.from(screen.container.querySelectorAll("h2, h3")).filter(
+    (heading) => heading.textContent?.trim() === "Cleanup",
+  );
+  expect(cleanupHeadings).toHaveLength(1);
+
+  const cleanupSection = screen.container.querySelector("#storage-worktrees")!;
+  expect(cleanupSection).not.toBeNull();
+  for (const title of [
+    "Delete worktrees with deleted threads",
+    "Delete merged worktrees",
+    "Delete inactive worktrees",
+    "Delete settled worktrees",
+    "Delete unchanged worktrees",
+    "Keep worktrees with local changes",
+  ]) {
+    expect(cleanupSection.textContent).toContain(title);
+  }
 });

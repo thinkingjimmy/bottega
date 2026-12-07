@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Scoped worktree settings, branch naming, and the shared Advanced disclosure.
- * [OUTPUT]: WorktreesSettingsPanel with creation, branch, cleanup, and advanced controls.
+ * [OUTPUT]: WorktreesSettingsPanel with creation, branch, and advanced submodules/cleanup controls.
  * [POS]: Settings page for worktrees in the web and desktop clients.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -65,7 +65,7 @@ export function WorktreesSettingsPanel() {
   const gt = useGT();
   const { scope } = useSettingsScope();
   const isProjectScope = scope.kind === "project" || scope.kind === "checkout";
-  const { cleanup, advancedCleanup, searchTargetFallbacks } = useWorktreeCleanupSections();
+  const { cleanup, searchTargetFallbacks } = useWorktreeCleanupSections();
   const creationTitle = gt({ context: "settings section about creating worktrees" })`Creation`;
 
   return (
@@ -77,20 +77,16 @@ export function WorktreesSettingsPanel() {
       <SettingsSection id="worktree-branches" title={gt`Branches`}>
         <BranchNamingSettings />
       </SettingsSection>
-      {cleanup}
 
-      {/* bottega: Keep both groups of advanced worktree controls in one disclosure. */}
+      {/* bottega: Keep submodules and all worktree cleanup controls grouped inside Advanced. */}
       <AdvancedSettings
         variant="heading"
-        targetIds={[
-          "worktree-submodules",
-          ...(advancedCleanup ? ["storage-worktrees", "storage-worktree-keep-when"] : []),
-        ]}
+        targetIds={["worktree-submodules", "storage-worktrees", "storage-worktree-keep-when"]}
       >
         <SettingsSection title={creationTitle}>
           <WorktreeSubmodulesRow />
         </SettingsSection>
-        {advancedCleanup}
+        {cleanup}
       </AdvancedSettings>
     </SettingsPageContainer>
   );
