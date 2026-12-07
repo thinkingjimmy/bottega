@@ -80,6 +80,8 @@ export function SidebarUpdateCapsule({
   current,
   local,
   icon,
+  compact = false,
+  popupSide = "top",
   onRestart,
 }: {
   readonly run: UpdateEverythingRun;
@@ -87,6 +89,9 @@ export function SidebarUpdateCapsule({
   readonly current: ReadonlyArray<UpdateEverythingMachine>;
   readonly local: UpdateRunLocalState;
   readonly icon: ReactNode;
+  // bottega: TopTabBar renders the update capsule at h-7 with a downward popover.
+  readonly compact?: boolean;
+  readonly popupSide?: "top" | "bottom";
   readonly onRestart?: () => Promise<void>;
 }) {
   const machines = useUpdateRunMachineViews(run, current);
@@ -126,11 +131,13 @@ export function SidebarUpdateCapsule({
     <Popover>
       <div
         className={cn(
-          // bottega: Match sidebar footer control geometry via --control-radius.
-          "relative ml-auto flex h-8 w-8 shrink-0 items-center justify-end rounded-(--control-radius) bg-sidebar-control-surface text-sidebar-foreground transition-[width] duration-200 ease-out motion-reduce:transition-none",
-          restartSeconds === null
-            ? "@min-[5rem]/sidebar-update:w-full"
-            : "@min-[12rem]/sidebar-update:w-full",
+          // bottega: Match sidebar footer control geometry via --control-radius (or compact size-7 in TopTabBar).
+          "relative ml-auto flex shrink-0 items-center justify-end bg-sidebar-control-surface text-sidebar-foreground transition-[width] duration-200 ease-out motion-reduce:transition-none",
+          compact ? "h-7 w-7 rounded-md" : "h-8 w-8 rounded-(--control-radius)",
+          !compact &&
+            (restartSeconds === null
+              ? "@min-[5rem]/sidebar-update:w-full"
+              : "@min-[12rem]/sidebar-update:w-full"),
           view.tone === "slow" && "ring-1 ring-warning/40 ring-inset",
           view.tone === "failed" && "ring-1 ring-destructive/40 ring-inset",
         )}
@@ -142,7 +149,10 @@ export function SidebarUpdateCapsule({
               aria-label={
                 view.slow ? `${view.label} ${view.slow.status} ${view.slow.elapsed}` : view.label
               }
-              className="absolute inset-0 cursor-pointer rounded-(--control-radius) outline-hidden ring-ring hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset"
+              className={cn(
+                "absolute inset-0 cursor-pointer outline-hidden ring-ring hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset",
+                compact ? "rounded-md" : "rounded-(--control-radius)",
+              )}
             />
           }
         />
@@ -171,19 +181,24 @@ export function SidebarUpdateCapsule({
         ) : null}
         <span
           className={cn(
-            "pointer-events-none relative grid size-8 shrink-0 place-items-center",
-            view.action !== null &&
+            "pointer-events-none relative grid shrink-0 place-items-center",
+            compact ? "size-7" : "size-8",
+            !compact &&
+              view.action !== null &&
               (restartSeconds === null
                 ? "@min-[5rem]/sidebar-update:hidden"
                 : "@min-[12rem]/sidebar-update:hidden"),
             restartSeconds !== null &&
-              "rounded-(--control-radius) text-xs font-medium tabular-nums ring-1 ring-current/22 ring-inset",
+              cn(
+                "text-xs font-medium tabular-nums ring-1 ring-current/22 ring-inset",
+                compact ? "rounded-md" : "rounded-(--control-radius)",
+              ),
           )}
         >
           {restartSeconds !== null ? m(msg`${{ seconds: restartSeconds }}s`) : icon}
         </span>
       </div>
-      <PopoverPopup side="top" align="end" padding="compact" width="sm">
+      <PopoverPopup side={popupSide} align="end" padding="compact" width="sm">
         <div className="flex flex-col gap-1 text-xs">
           {run.localVersion !== null ? (
             <div className="flex items-center justify-between gap-3">

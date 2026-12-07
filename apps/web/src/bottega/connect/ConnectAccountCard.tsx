@@ -13,6 +13,7 @@ import { useSharingAccount } from "~/bottega/access/AccessAccount";
 import { AccessConfirmation, type Confirmation } from "~/bottega/access/parts/ConnectionRows";
 import type { SharingHost } from "~/bottega/access/useSharingAccess";
 import { useSettingsSearchTarget } from "~/components/settings/settingsLayout";
+import { Button } from "~/components/ui/button";
 import { toastManager } from "~/components/ui/toast";
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 
@@ -30,10 +31,12 @@ export function ConnectAccountCard({
   const searchTarget = useSettingsSearchTarget<HTMLElement>("connect-account");
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
 
-  const label = linked.label ?? account.email ?? account.name ?? gt`Bottega account`;
-  const initial = label.charAt(0).toUpperCase();
+  const label = linked.label ?? account.name ?? account.email ?? gt`Bottega account`;
+  const initial = ([...label][0] ?? "B").toUpperCase();
   const avatar = !linked.id || linked.viewerMatches ? account.avatar : null;
+  const showAvatar = avatar !== null && failedAvatarUrl !== avatar;
   const errorText = linked.error ?? account.error;
   const traceId = host.environment?.connection.traceId ?? null;
   const offlineOrError =
@@ -73,8 +76,13 @@ export function ConnectAccountCard({
       className="overflow-hidden rounded-xl border border-border bg-card outline-none"
     >
       <div className="flex items-center gap-3 px-3.5 py-3">
-        {avatar ? (
-          <img src={avatar} alt="" className="size-[34px] shrink-0 rounded-full object-cover" />
+        {showAvatar ? (
+          <img
+            src={avatar}
+            alt=""
+            className="size-[34px] shrink-0 rounded-full object-cover"
+            onError={() => setFailedAvatarUrl(avatar)}
+          />
         ) : (
           <span
             aria-hidden="true"
@@ -103,8 +111,9 @@ export function ConnectAccountCard({
         </div>
 
         {linked.canSignOut ? (
-          <button
-            type="button"
+          <Button
+            size="sm"
+            variant="outline"
             disabled={linked.busy}
             onClick={() =>
               setConfirmation({
@@ -114,10 +123,9 @@ export function ConnectAccountCard({
                 run: linked.signOut,
               })
             }
-            className="h-7 shrink-0 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
           >
             <T>Sign out</T>
-          </button>
+          </Button>
         ) : null}
       </div>
 
@@ -133,7 +141,7 @@ export function ConnectAccountCard({
                 <button
                   type="button"
                   onClick={() => setDetailsOpen((open) => !open)}
-                  className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-xs font-medium text-foreground/80 hover:bg-muted hover:text-foreground"
+                  className="inline-flex cursor-pointer items-center gap-0.5 rounded px-1.5 py-0.5 text-xs font-medium text-foreground/80 hover:bg-muted hover:text-foreground"
                 >
                   <span>{detailsOpen ? gt`Hide details` : gt`Details`}</span>
                   {detailsOpen ? (
@@ -144,14 +152,14 @@ export function ConnectAccountCard({
                 </button>
               ) : null}
             </div>
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant="outline"
               disabled={account.busy}
               onClick={() => void account.retryLink()}
-              className="h-7 shrink-0 rounded-md border border-border bg-card px-3 text-xs font-medium text-foreground shadow-2xs transition-colors hover:bg-muted disabled:opacity-50"
             >
               <T>Retry</T>
-            </button>
+            </Button>
           </div>
 
           {detailsOpen && diagnosticSummary ? (
@@ -160,7 +168,7 @@ export function ConnectAccountCard({
               <button
                 type="button"
                 onClick={() => copyToClipboard(diagnosticSummary)}
-                className="shrink-0 font-sans text-2xs font-medium text-foreground hover:underline"
+                className="shrink-0 cursor-pointer font-sans text-2xs font-medium text-foreground hover:underline"
               >
                 <T>Copy</T>
               </button>

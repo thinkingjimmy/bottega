@@ -2,8 +2,9 @@ import type { ReactNode } from "react";
 import { Platform, View } from "react-native";
 import { useResolveClassNames } from "uniwind";
 
-import { cn } from "../../lib/cn";
 import { SymbolView } from "./AppSymbol";
+// bottega: Show iOS checkmarks instead of Material radios inside Settings on Android.
+import { useIosSettingsStyle } from "../../features/apps/settings/iosSettingsStyle";
 import { ListRowLayout } from "./ListRowLayout";
 import { RadioIndicator } from "./RadioIndicator";
 import { RowPressable } from "./RowPressable";
@@ -19,6 +20,8 @@ export function ListChoiceRow(props: {
   readonly onPress: () => void;
 }) {
   const rippleStyle = useResolveClassNames("bg-subtle-strong");
+  const iosSettingsStyle = useIosSettingsStyle();
+  const useMaterialRadio = Platform.OS === "android" && !iosSettingsStyle;
   return (
     <RowPressable
       accessibilityRole="radio"
@@ -30,7 +33,8 @@ export function ListChoiceRow(props: {
       android_ripple={{ color: rippleStyle.backgroundColor }}
       unstable_pressDelay={Platform.OS === "android" ? 50 : undefined}
       // Like UIKit and Material lists, only the checkmark or radio marks the selected row.
-      className={cn("bg-grouped-card", props.separated && "border-t border-border-subtle")}
+      // bottega: Delegate row hairlines to ListRowLayout for consistent iOS inset alignment.
+      className="bg-grouped-card"
     >
       <ListRowLayout
         label={props.label}
@@ -38,13 +42,14 @@ export function ListChoiceRow(props: {
         description={props.description}
         meta={props.meta}
         disabled={props.disabled}
+        separated={props.separated}
         accessory={
           <View
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
             className="size-6 items-center justify-center"
           >
-            {Platform.OS === "android" ? (
+            {useMaterialRadio ? (
               <RadioIndicator selected={props.selected} />
             ) : props.selected ? (
               <SymbolView

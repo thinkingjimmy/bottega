@@ -83,7 +83,7 @@ function DirectionOptionTile({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "flex flex-col items-start gap-2 rounded-lg border px-2.75 py-2.5 text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-45",
+        "flex cursor-pointer flex-col items-start gap-2 rounded-lg border px-2.75 py-2.5 text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-45",
         active
           ? "border-foreground bg-muted/45 text-foreground ring-1 ring-inset ring-foreground"
           : "border-border bg-card text-foreground/85 hover:border-foreground/35 hover:bg-muted/35",
@@ -318,7 +318,7 @@ export function ConnectDeviceDetailPanel({
                 aria-label={gt`Rename device`}
                 onClick={openRenameEditor}
                 className={cn(
-                  "inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+                  "inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
                   renameOpen && "bg-muted text-foreground",
                 )}
               >
@@ -353,7 +353,7 @@ export function ConnectDeviceDetailPanel({
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((open) => !open)}
             className={cn(
-              "inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+              "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
               menuOpen && "bg-muted text-foreground",
             )}
           >
@@ -389,7 +389,7 @@ export function ConnectDeviceDetailPanel({
                   aria-checked={draftIcon === iconKind}
                   onClick={() => setDraftIcon(iconKind)}
                   className={cn(
-                    "flex size-[30px] items-center justify-center rounded-md border transition-colors",
+                    "flex size-[30px] cursor-pointer items-center justify-center rounded-md border transition-colors",
                     draftIcon === iconKind
                       ? "border-foreground bg-foreground text-background"
                       : "border-border bg-background text-muted-foreground hover:text-foreground",
@@ -403,7 +403,7 @@ export function ConnectDeviceDetailPanel({
           <button
             type="submit"
             disabled={savingIdentity || draftName.trim().length === 0}
-            className="h-[30px] shrink-0 rounded-md bg-foreground px-2.5 text-xs font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="h-[30px] shrink-0 cursor-pointer rounded-md bg-foreground px-2.5 text-xs font-medium text-background transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <T>Save</T>
           </button>
@@ -427,7 +427,7 @@ export function ConnectDeviceDetailPanel({
                   setMenuOpen(false);
                   if (mcpUrl) onCopyMcpUrl(mcpUrl);
                 }}
-                className="rounded-md px-2.5 py-1.5 text-left text-xs text-popover-foreground transition-colors hover:bg-muted disabled:opacity-45"
+                className="cursor-pointer rounded-md px-2.5 py-1.5 text-left text-xs text-popover-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <T>Copy address for other AI apps</T>
               </button>
@@ -439,7 +439,7 @@ export function ConnectDeviceDetailPanel({
                   setMenuOpen(false);
                   if (diagnosticId) onCopyDiagnosticId(diagnosticId);
                 }}
-                className="rounded-md px-2.5 py-1.5 text-left text-xs text-popover-foreground transition-colors hover:bg-muted disabled:opacity-45"
+                className="cursor-pointer rounded-md px-2.5 py-1.5 text-left text-xs text-popover-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <T>Copy diagnostic ID</T>
               </button>
@@ -458,7 +458,7 @@ export function ConnectDeviceDetailPanel({
                 run: () => onSignOutDevice(device),
               });
             }}
-            className="rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-destructive transition-colors hover:bg-destructive/10"
+            className="cursor-pointer rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-destructive transition-colors hover:bg-destructive/10"
           >
             <T>Sign it out of my account</T>
           </button>

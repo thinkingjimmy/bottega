@@ -73,7 +73,7 @@ export function IosAgentModelsRoute(props: {
         .get(session.environmentId)
         ?.providers.find((provider) => provider.instanceId === activeInstanceId) ?? null)
     : null;
-  const refresh = useAgentCatalogRefresh({
+  useAgentCatalogRefresh({
     environmentId: session.environmentId,
     workspaceScan: session.workspaceScan,
     refreshOnMount: true,
@@ -102,9 +102,6 @@ export function IosAgentModelsRoute(props: {
         runtimeModeChoices={session.runtimeModeChoices}
         onUpdateRuntimeMode={session.onUpdateRuntimeMode}
         selectedProvider={selectedProvider}
-        canRefresh={refresh.canRefresh}
-        isRefreshing={refresh.isRefreshing}
-        onRefresh={refresh.onRefresh}
       />
     </IosAgentSheet>
   );

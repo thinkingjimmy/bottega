@@ -25,6 +25,7 @@ const { Children, mocks } = vi.hoisted(() => ({
 }));
 vi.mock("react-native", () => ({
   Platform: { OS: "ios" },
+  StyleSheet: { hairlineWidth: 0.5 },
   View: Children,
   TextInput: () => null,
   Pressable: ({ children, onPress }: { children?: ReactNode; onPress: () => void }) => (

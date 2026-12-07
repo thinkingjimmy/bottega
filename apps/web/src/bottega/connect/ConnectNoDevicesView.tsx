@@ -22,10 +22,13 @@ export function ConnectNoDevicesView({
 }) {
   const gt = useGT();
   const account = useSharingAccount();
-  const email = host.account.label ?? account.email ?? account.name;
+  const email =
+    !host.account.id || host.account.viewerMatches
+      ? (account.email ?? host.account.label ?? account.name)
+      : (host.account.label ?? account.email ?? account.name);
 
   return (
-    <div className="flex max-w-[652px] flex-col gap-4">
+    <>
       <ConnectAccountCard host={host} controllerOnly={controllerOnly} />
 
       <div className="flex flex-col gap-5 rounded-xl border border-border bg-card p-5 sm:flex-row sm:items-center">
@@ -48,6 +51,6 @@ export function ConnectNoDevicesView({
           </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }

@@ -33,6 +33,8 @@ import { ListActionRow } from "../../components/ui/ListActionRow";
 import { ListChoiceRow } from "../../components/ui/ListChoiceRow";
 import { Chip } from "../../components/ui/Chip";
 import { ListSection } from "../../components/ui/ListSection";
+// bottega: Use the shared iOS inset hairline separator inside cloud voice lists.
+import { ListRowSeparator } from "../apps/settings/ListRowSeparator";
 import type { EnvironmentPresentation } from "../../state/environments";
 import { useEnvironmentScope } from "../../state/session";
 import {
@@ -178,7 +180,12 @@ function ModelPicker({
 
 /** A hairline above a row that has no `separated` prop of its own. */
 function Separated({ children }: { children: ReactNode }) {
-  return <View className="border-t border-border-subtle">{children}</View>;
+  return (
+    <View>
+      <ListRowSeparator inset="content" />
+      {children}
+    </View>
+  );
 }
 
 function CloudChoices({ environment, active, onClose }: Props & { onClose: () => void }) {

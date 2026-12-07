@@ -9,6 +9,20 @@ import type { CSSProperties } from "react";
 const SLIDE_MS = 200;
 
 /**
+ * Centers the bottom-aligned `h-7 mb-1` tab row (center = height - 1.125rem) on macOS's
+ * traffic-light centerline (`--workspace-window-topbar-height / 2`) across font sizes and zoom.
+ */
+function resolveTopTabBarHeight(topTabBar: {
+  readonly isElectron: boolean;
+  readonly isMacosDesktop?: boolean;
+}): string {
+  if (topTabBar.isMacosDesktop) {
+    return "calc(var(--workspace-window-topbar-height) / 2 + 1.125rem)";
+  }
+  return topTabBar.isElectron ? "var(--workspace-window-topbar-height)" : "max(40px, 2.5rem)";
+}
+
+/**
  * Wrapper attributes. The slide always runs (unless the system asks for reduced motion); when
  * panel animations are on, it uses their duration and easing so both rules agree.
  */
@@ -20,6 +34,7 @@ export function workspaceFrameProps(
   topTabBar?: {
     readonly active: boolean;
     readonly isElectron: boolean;
+    readonly isMacosDesktop?: boolean;
     readonly settingsOpen: boolean;
   },
 ) {
@@ -32,11 +47,9 @@ export function workspaceFrameProps(
     style: {
       "--sidebar-motion-duration": `${panelAnimations.active ? panelAnimations.durationMs : SLIDE_MS}ms`,
       "--sidebar-motion-easing": panelAnimations.active ? "ease-out" : "linear",
-      ...(topTabsActive
+      ...(topTabsActive && topTabBar
         ? {
-            "--workspace-top-tabs-height": topTabBar.isElectron
-              ? "var(--workspace-window-topbar-height)"
-              : "40px",
+            "--workspace-top-tabs-height": resolveTopTabBarHeight(topTabBar),
           }
         : {}),
     } as CSSProperties,

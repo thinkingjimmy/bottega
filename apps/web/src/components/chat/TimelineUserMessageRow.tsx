@@ -118,8 +118,8 @@ const MEDIA_EDGE_CLASS_NAME =
 const BUBBLE_CHIP_CLASS_NAME =
   "[&_[data-slot=context-chip]]:[--context-chip-message-ink:var(--context-chip-message)]";
 
-// bottega: Bubbles, their media, and file cards share the sidebar row radius (rounded-lg).
-const BUBBLE_RADIUS_CLASS_NAME = "rounded-lg";
+// bottega: Bubbles, their media, and file cards share the composer radius (rounded-xl).
+const BUBBLE_RADIUS_CLASS_NAME = "rounded-xl";
 
 function UserFileCard({
   file,

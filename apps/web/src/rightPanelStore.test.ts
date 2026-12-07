@@ -142,6 +142,70 @@ describe("rightPanelStore", () => {
     ).toBe(true);
   });
 
+  // bottega: Powering off a device tab returns it to the Device List without closing the right panel.
+  it("returns a powered-off device tab to the device picker while keeping the panel open", () => {
+    const store = useRightPanelStore.getState();
+    const target = {
+      hostId: "nucbox",
+      deviceId: "emulator-5580",
+      name: "Pixel",
+      platform: "android",
+    } as const;
+    const surfaceId = "device:nucbox:emulator-5580";
+
+    store.openDevice(refA, target);
+    store.returnDeviceToPicker(refA, surfaceId);
+    let state = selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA);
+    expect(state.isOpen).toBe(true);
+    expect(state.activeSurfaceId).toBe("device");
+    expect(state.surfaces).toEqual([{ id: "device", kind: "device" }]);
+
+    // Automatic updates do not immediately reopen the dismissed device.
+    store.openDevice(refA, target, true);
+    state = selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA);
+    expect(state.surfaces).toEqual([{ id: "device", kind: "device" }]);
+
+    // Reopening manually works, and deduplicates if a device picker tab is already open.
+    store.openDevice(refA, target);
+    store.open(refA, "device");
+    store.activateSurface(refA, surfaceId);
+    store.returnDeviceToPicker(refA, surfaceId);
+    state = selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA);
+    expect(state.isOpen).toBe(true);
+    expect(state.activeSurfaceId).toBe("device");
+    expect(state.surfaces).toEqual([{ id: "device", kind: "device" }]);
+
+    // Preserves focus on another active tab and never reopens a closed panel.
+    store.openDevice(refA, target);
+    store.open(refA, "files");
+    store.returnDeviceToPicker(refA, surfaceId);
+    state = selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA);
+    expect(state.isOpen).toBe(true);
+    expect(state.activeSurfaceId).toBe("files");
+    expect(state.surfaces).toEqual([
+      { id: "device", kind: "device" },
+      { id: "files", kind: "files" },
+    ]);
+
+    store.openDevice(refA, target);
+    store.close(refA);
+    store.returnDeviceToPicker(refA, surfaceId);
+    state = selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA);
+    expect(state.isOpen).toBe(false);
+    expect(state.activeSurfaceId).toBe("device");
+    expect(state.surfaces).toEqual([
+      { id: "device", kind: "device" },
+      { id: "files", kind: "files" },
+    ]);
+
+    // Unknown surface IDs leave state untouched.
+    const before = selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA);
+    store.returnDeviceToPicker(refA, "device:missing:phone");
+    expect(selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA)).toBe(
+      before,
+    );
+  });
+
   const completedDiff = { kind: "diff", turnId: RunId.make("turn-1") } as const;
   const linkedPullRequest = pullRequestSurface({
     projectId: "project-a",

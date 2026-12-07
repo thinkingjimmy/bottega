@@ -8,9 +8,11 @@ import {
 } from "../../../../lib/appearancePreferences";
 import { getMobileTerminalTheme } from "../../../terminal/terminalTheme";
 import { useAppearancePreferences } from "../AppearancePreferencesProvider";
+// bottega: Share the hairline weight and adaptive foreground tint under appearance previews.
+import { ListRowSeparator } from "../../../apps/settings/ListRowSeparator";
 
 export function AppearancePreviewSeparator() {
-  return <View className="h-px bg-separator" />;
+  return <ListRowSeparator inset="full" />;
 }
 
 export function TextAppearancePreview(props: { readonly fontSize: number }) {

@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Discovered account computers, device roles, remembered disconnects, and host settings.
- * [OUTPUT]: Pure rules for Connect auto-connection, pair directions, blocked-peer matching, device labels, view defaults, and copy checks.
+ * [INPUT]: Discovered account computers, device roles, remembered disconnects, account profiles, and host settings.
+ * [OUTPUT]: Pure rules for Connect auto-connection, pair directions, blocked-peer matching, account identity, device labels, view defaults, and copy checks.
  * [POS]: Shared Connect domain logic used by server, web, desktop, and mobile.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -95,6 +95,57 @@ export function resolveConnectDirection(input: {
     case "host":
       return "disconnected";
   }
+}
+
+export interface ConnectAccountUserLike {
+  readonly fullName?: string | null | undefined;
+  readonly firstName?: string | null | undefined;
+  readonly lastName?: string | null | undefined;
+  readonly username?: string | null | undefined;
+  readonly primaryEmailAddress?:
+    | { readonly emailAddress?: string | null | undefined }
+    | null
+    | undefined;
+  readonly hasImage?: boolean | null | undefined;
+  readonly imageUrl?: string | null | undefined;
+}
+
+export interface ConnectAccountIdentity {
+  readonly name: string | null;
+  readonly email: string | null;
+  readonly displayName: string | null;
+  readonly initial: string;
+  readonly avatarUrl: string | null;
+}
+
+function trimmedOrNull(value: string | null | undefined): string | null {
+  const trimmed = value?.trim();
+  return trimmed && trimmed.length > 0 ? trimmed : null;
+}
+
+/**
+ * Resolves user-facing account identity across web, desktop, and mobile:
+ * prefers profile name or username over raw email and exposes real OAuth/uploaded avatars.
+ */
+export function resolveConnectAccountIdentity(
+  user: ConnectAccountUserLike | null | undefined,
+  fallbackInitial = "B",
+): ConnectAccountIdentity {
+  const joinedName = trimmedOrNull(
+    [trimmedOrNull(user?.firstName), trimmedOrNull(user?.lastName)].filter(Boolean).join(" "),
+  );
+  const name = trimmedOrNull(user?.fullName) ?? joinedName ?? trimmedOrNull(user?.username);
+  const email = trimmedOrNull(user?.primaryEmailAddress?.emailAddress);
+  const displayName = name ?? email;
+  const firstChar = [...(displayName ?? fallbackInitial)][0] ?? fallbackInitial;
+  const avatarUrl = user?.hasImage ? trimmedOrNull(user.imageUrl) : null;
+  return {
+    name,
+    email,
+    displayName,
+    initial: firstChar.toUpperCase(),
+    avatarUrl,
+  };
 }
 
 /** Splits host display name and suffix so long names truncate without hiding the suffix. */

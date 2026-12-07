@@ -2,6 +2,16 @@ import type { ReactNode } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
 
 import { cn } from "../../lib/cn";
+// bottega: Draw iOS-style inset hairlines aligned with each row's text start.
+import {
+  ListRowSeparator,
+  resolveListRowSeparatorInset,
+} from "../../features/apps/settings/ListRowSeparator";
+// bottega: Match iOS row icon sizing inside Android Settings screens.
+import {
+  IOS_SETTINGS_ROW_ICON_SIZE,
+  useIosSettingsStyle,
+} from "../../features/apps/settings/iosSettingsStyle";
 import { AppText } from "./AppText";
 import { SymbolView, type AppSymbolName } from "./AppSymbol";
 
@@ -15,6 +25,8 @@ export interface ListRowContentProps {
   /** Rich secondary content under the description, such as scores with emphasized values. */
   readonly meta?: ReactNode;
   readonly disabled?: boolean;
+  // bottega: Optional iOS inset hairline rendered above non-first rows in grouped cards.
+  readonly separated?: boolean;
 }
 
 export function ListRowLayout({
@@ -25,62 +37,70 @@ export function ListRowLayout({
   detail,
   meta,
   disabled,
+  separated,
   accessory,
   tone = "default",
 }: ListRowContentProps & { readonly accessory?: ReactNode; readonly tone?: "default" | "danger" }) {
   const { fontScale } = useWindowDimensions();
   const stackDetail = fontScale >= 1.5;
+  const iosSettingsStyle = useIosSettingsStyle();
+  const iconSize = Platform.OS === "android" && !iosSettingsStyle ? 24 : IOS_SETTINGS_ROW_ICON_SIZE;
   return (
-    <View
-      className={cn(
-        "min-h-14 flex-row items-center gap-3 px-4 py-3",
-        description && "min-h-18",
-        disabled && "opacity-45",
-      )}
-    >
-      {icon ? (
-        <View className="size-6 items-center justify-center">
-          <SymbolView
-            name={icon}
-            size={Platform.OS === "android" ? 24 : 22}
-            tintColorClassName={tone === "danger" ? "accent-danger-foreground" : "accent-icon"}
-            type="monochrome"
-            weight="regular"
-          />
-        </View>
-      ) : leading ? (
-        <View className="size-6 items-center justify-center">{leading}</View>
+    <>
+      {separated ? (
+        <ListRowSeparator inset={resolveListRowSeparatorInset(Boolean(icon || leading))} />
       ) : null}
-      <View className="min-w-0 flex-1 gap-1">
-        <AppText
-          textRole="body"
-          className={tone === "danger" ? "text-danger-foreground" : "text-foreground"}
-        >
-          {label}
-        </AppText>
-        {description ? (
-          <AppText textRole="footnote" className="text-foreground-muted">
-            {description}
-          </AppText>
+      <View
+        className={cn(
+          "min-h-14 flex-row items-center gap-3 px-4 py-3",
+          description && "min-h-18",
+          disabled && "opacity-45",
+        )}
+      >
+        {icon ? (
+          <View className="size-6 items-center justify-center">
+            <SymbolView
+              name={icon}
+              size={iconSize}
+              tintColorClassName={tone === "danger" ? "accent-danger-foreground" : "accent-icon"}
+              type="monochrome"
+              weight="regular"
+            />
+          </View>
+        ) : leading ? (
+          <View className="size-6 items-center justify-center">{leading}</View>
         ) : null}
-        {meta}
-        {detail && stackDetail ? (
-          <AppText textRole="footnote" className="text-foreground-muted">
+        <View className="min-w-0 flex-1 gap-1">
+          <AppText
+            textRole="body"
+            className={tone === "danger" ? "text-danger-foreground" : "text-foreground"}
+          >
+            {label}
+          </AppText>
+          {description ? (
+            <AppText textRole="footnote" className="text-foreground-muted">
+              {description}
+            </AppText>
+          ) : null}
+          {meta}
+          {detail && stackDetail ? (
+            <AppText textRole="footnote" className="text-foreground-muted">
+              {detail}
+            </AppText>
+          ) : null}
+        </View>
+        {detail && !stackDetail ? (
+          <AppText
+            textRole="footnote"
+            className="max-w-[40%] shrink text-right text-foreground-muted"
+            numberOfLines={1}
+            ellipsizeMode="middle"
+          >
             {detail}
           </AppText>
         ) : null}
+        {accessory}
       </View>
-      {detail && !stackDetail ? (
-        <AppText
-          textRole="footnote"
-          className="max-w-[40%] shrink text-right text-foreground-muted"
-          numberOfLines={1}
-          ellipsizeMode="middle"
-        >
-          {detail}
-        </AppText>
-      ) : null}
-      {accessory}
-    </View>
+    </>
   );
 }

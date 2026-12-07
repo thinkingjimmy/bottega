@@ -25,6 +25,8 @@ import {
 } from "../layout/workspace/navigation-tabs";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { SettingsSection } from "./components/SettingsSection";
+// bottega: Draw iOS-style inset hairlines between navigation tab rows.
+import { ListRowSeparator } from "../apps/settings/ListRowSeparator";
 import { resolveWorkspaceTabOrder } from "../layout/workspace/workspace-tabs-state";
 
 export function SettingsNavigationRouteScreen() {
@@ -54,73 +56,76 @@ export function SettingsNavigationRouteScreen() {
         </Text>
         <SettingsSection title={gt`Tab order`}>
           {order.map((tab, index) => (
-            <View key={tab} className="flex-row items-center gap-3 px-4 py-3">
-              <SymbolView
-                name={NAVIGATION_TAB_ICONS[tab]}
-                size={22}
-                tintColorClassName="accent-icon"
-              />
-              <View className="flex-1">
-                <Text>{m(WORKSPACE_TAB_LABELS[tab])}</Text>
-                <Text className="text-xs text-foreground-muted">
-                  {hidden.includes(tab)
-                    ? gt({ context: "navigation tab visibility status" })`Hidden`
-                    : enabled.indexOf(tab) < capacity
-                      ? gt`Tab ${{ position: enabled.indexOf(tab) + 1 }}`
-                      : gt`In Settings`}
-                </Text>
+            <View key={tab}>
+              {index > 0 ? <ListRowSeparator inset="icon" /> : null}
+              <View className="flex-row items-center gap-3 px-4 py-3">
+                <SymbolView
+                  name={NAVIGATION_TAB_ICONS[tab]}
+                  size={22}
+                  tintColorClassName="accent-icon"
+                />
+                <View className="flex-1">
+                  <Text>{m(WORKSPACE_TAB_LABELS[tab])}</Text>
+                  <Text className="text-xs text-foreground-muted">
+                    {hidden.includes(tab)
+                      ? gt({ context: "navigation tab visibility status" })`Hidden`
+                      : enabled.indexOf(tab) < capacity
+                        ? gt`Tab ${{ position: enabled.indexOf(tab) + 1 }}`
+                        : gt`In Settings`}
+                  </Text>
+                </View>
+                <IconButton
+                  icon={hidden.includes(tab) ? "eye.slash" : "eye"}
+                  accessibilityLabel={
+                    hidden.includes(tab)
+                      ? gt`Show ${{ tab: m(WORKSPACE_TAB_LABELS[tab]) }}`
+                      : gt`Hide ${{ tab: m(WORKSPACE_TAB_LABELS[tab]) }}`
+                  }
+                  disabled={!ready}
+                  onPress={() => {
+                    void save({
+                      transform: (current) => ({
+                        hiddenNavigationTabs: toggleNavigationTabVisibility(
+                          current.hiddenNavigationTabs,
+                          tab,
+                        ),
+                      }),
+                    });
+                  }}
+                />
+                <IconButton
+                  icon="arrow.up"
+                  accessibilityLabel={gt`Move ${{ tab: m(WORKSPACE_TAB_LABELS[tab]) }} up`}
+                  disabled={!ready || index === 0}
+                  onPress={() => {
+                    void save({
+                      transform: (current) => ({
+                        navigationTabOrder: moveNavigationTab(
+                          resolveWorkspaceTabOrder(current.navigationTabOrder),
+                          tab,
+                          index - 1,
+                        ),
+                      }),
+                    });
+                  }}
+                />
+                <IconButton
+                  icon="arrow.down"
+                  accessibilityLabel={gt`Move ${{ tab: m(WORKSPACE_TAB_LABELS[tab]) }} down`}
+                  disabled={!ready || index === order.length - 1}
+                  onPress={() => {
+                    void save({
+                      transform: (current) => ({
+                        navigationTabOrder: moveNavigationTab(
+                          resolveWorkspaceTabOrder(current.navigationTabOrder),
+                          tab,
+                          index + 1,
+                        ),
+                      }),
+                    });
+                  }}
+                />
               </View>
-              <IconButton
-                icon={hidden.includes(tab) ? "eye.slash" : "eye"}
-                accessibilityLabel={
-                  hidden.includes(tab)
-                    ? gt`Show ${{ tab: m(WORKSPACE_TAB_LABELS[tab]) }}`
-                    : gt`Hide ${{ tab: m(WORKSPACE_TAB_LABELS[tab]) }}`
-                }
-                disabled={!ready}
-                onPress={() => {
-                  void save({
-                    transform: (current) => ({
-                      hiddenNavigationTabs: toggleNavigationTabVisibility(
-                        current.hiddenNavigationTabs,
-                        tab,
-                      ),
-                    }),
-                  });
-                }}
-              />
-              <IconButton
-                icon="arrow.up"
-                accessibilityLabel={gt`Move ${{ tab: m(WORKSPACE_TAB_LABELS[tab]) }} up`}
-                disabled={!ready || index === 0}
-                onPress={() => {
-                  void save({
-                    transform: (current) => ({
-                      navigationTabOrder: moveNavigationTab(
-                        resolveWorkspaceTabOrder(current.navigationTabOrder),
-                        tab,
-                        index - 1,
-                      ),
-                    }),
-                  });
-                }}
-              />
-              <IconButton
-                icon="arrow.down"
-                accessibilityLabel={gt`Move ${{ tab: m(WORKSPACE_TAB_LABELS[tab]) }} down`}
-                disabled={!ready || index === order.length - 1}
-                onPress={() => {
-                  void save({
-                    transform: (current) => ({
-                      navigationTabOrder: moveNavigationTab(
-                        resolveWorkspaceTabOrder(current.navigationTabOrder),
-                        tab,
-                        index + 1,
-                      ),
-                    }),
-                  });
-                }}
-              />
             </View>
           ))}
         </SettingsSection>

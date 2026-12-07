@@ -233,7 +233,7 @@ function GoalCard({
       disabled={disabled}
       onClick={onSelect}
       className={cn(
-        "flex min-w-0 items-center gap-2.5 rounded-lg border border-border bg-card px-3 py-2.5 text-start outline-none hover:border-input focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-50",
+        "flex min-w-0 cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-card px-3 py-2.5 text-start outline-none hover:border-input focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-50",
         selected && "border-foreground ring-1 ring-foreground",
       )}
     >
@@ -301,7 +301,7 @@ export function AccessOnboarding({
   const computerName = host.environment?.label ?? gt`this computer`;
   const desktopHere = Boolean(window.desktopBridge) && !remote;
   const target = desktopHere ? gt`this computer` : computerName;
-  const incomingAccount = host.account.label ?? account.email ?? account.name ?? "Bottega";
+  const incomingAccount = host.account.label ?? account.name ?? account.email ?? "Bottega";
   const incomingBlocked = Boolean(host.pairingDenial);
   const {
     activeGoal,
@@ -456,7 +456,7 @@ export function AccessOnboarding({
       ) : (
         <>
           <p className="text-muted-foreground">
-            {gt`You’re signed in as ${{ account: account.email ?? account.name ?? "Bottega" }}. One more step: let ${{ computer: target }} join the account so your other devices can find it.`}
+            {gt`You’re signed in as ${{ account: account.name ?? account.email ?? "Bottega" }}. One more step: let ${{ computer: target }} join the account so your other devices can find it.`}
           </p>
           <div>
             <Button size="lg" disabled={account.busy} onClick={() => account.activate(true)}>
@@ -492,7 +492,7 @@ export function AccessOnboarding({
         id: "sign-in",
         title: account.signedIn ? gt`Bottega account` : gt`Sign in or sign up for Bottega`,
         state: account.signedIn ? "done" : "current",
-        summary: account.email ?? account.name ?? undefined,
+        summary: account.name ?? account.email ?? undefined,
         aside: accountStepAside,
         content: signInContent(true),
       });

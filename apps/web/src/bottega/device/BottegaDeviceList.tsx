@@ -4,13 +4,12 @@
  * [POS]: Main device picker surface rendered inside apps/web/src/components/device/DevicePanel.tsx.
  * [PROTOCOL]: Update this header when making changes.
  */
-import {
-  LOCAL_DEVICE_HOST_LABEL,
-  type DeviceHostId,
-  type DeviceServiceState,
-  type DeviceSummary,
-  type EnvironmentId,
-  type ScopedProjectRef,
+import type {
+  DeviceHostId,
+  DeviceServiceState,
+  DeviceSummary,
+  EnvironmentId,
+  ScopedProjectRef,
 } from "@t3tools/contracts";
 import { T, useGT, Var } from "gt-react";
 import {
@@ -49,6 +48,7 @@ import {
   extractDiscoveryDiagnostics,
   extractHostStatusNotices,
   formatDeviceDiskSize,
+  formatDeviceHostLabel,
   getDeviceRowCapabilities,
   groupAndFilterDevices,
   type DevicePlatformFilter,
@@ -112,8 +112,7 @@ export function BottegaDeviceList(props: BottegaDeviceListProps) {
 
   const resolveHostLabel = (hostId: DeviceHostId): string => {
     const host = props.state.hosts.find((candidate) => candidate.id === hostId);
-    if (!host) return gt`Device host`;
-    return host.label === LOCAL_DEVICE_HOST_LABEL ? gt`This machine` : host.label;
+    return formatDeviceHostLabel(host?.label, gt`This machine`, gt`Device host`);
   };
 
   const resolveTargetProject = (): ScopedProjectRef | null =>
@@ -246,7 +245,7 @@ export function BottegaDeviceList(props: BottegaDeviceListProps) {
           {props.stoppable.length > 0 ? (
             <Button
               variant="outline"
-              size="compact"
+              size="xs"
               disabled={props.stoppable.every(props.isStopping)}
               onClick={() =>
                 void props.onStopDevices(
@@ -260,13 +259,13 @@ export function BottegaDeviceList(props: BottegaDeviceListProps) {
           ) : null}
           {props.loaded && !props.hostBusy ? (
             <Button
-              variant="outline"
-              size="compact"
+              variant="ghost-muted"
+              size="xs"
               aria-label={gt`Refresh devices`}
               disabled={refreshing}
               onClick={handleRefresh}
             >
-              <RefreshCwIcon className={cn("size-3", refreshing && "animate-spin")} aria-hidden />
+              <RefreshCwIcon className={cn(refreshing && "animate-spin")} aria-hidden />
               {gt`Refresh`}
             </Button>
           ) : null}
@@ -279,15 +278,16 @@ export function BottegaDeviceList(props: BottegaDeviceListProps) {
         {diagnostics.map((diagnostic) => {
           const warningKey = `${props.environmentId}\u0000${diagnostic.hostId}`;
           if (dismissedWarnings[warningKey] === diagnostic.cause) return null;
+          const hostLabel = resolveHostLabel(diagnostic.hostId);
           const platforms = diagnostic.incompletePlatforms.map((platform) =>
             platform === "ios" ? "iOS" : "Android",
           );
           const title =
             platforms.length > 1
-              ? gt`${{ first: platforms[0] }} and ${{ second: platforms[1] }} lists on ${{ host: diagnostic.label }} may be incomplete.`
+              ? gt`${{ first: platforms[0] }} and ${{ second: platforms[1] }} lists on ${{ host: hostLabel }} may be incomplete.`
               : platforms.length === 1
-                ? gt`${{ platform: platforms[0] }} list on ${{ host: diagnostic.label }} may be incomplete.`
-                : gt`Device discovery on ${{ host: diagnostic.label }} reported a warning.`;
+                ? gt`${{ platform: platforms[0] }} list on ${{ host: hostLabel }} may be incomplete.`
+                : gt`Device discovery on ${{ host: hostLabel }} reported a warning.`;
           return (
             <BottegaDeviceNotice
               key={warningKey}
@@ -295,7 +295,7 @@ export function BottegaDeviceList(props: BottegaDeviceListProps) {
               title={title}
               description={gt`Some local simulators or emulators may not appear. Check again or ask an agent to fix the environment.`}
               detail={diagnostic.detail}
-              dismissLabel={gt`Dismiss device warning for ${{ host: diagnostic.label }}`}
+              dismissLabel={gt`Dismiss device warning for ${{ host: hostLabel }}`}
               onDismiss={() =>
                 setDismissedWarnings((current) => ({
                   ...current,
@@ -313,7 +313,7 @@ export function BottegaDeviceList(props: BottegaDeviceListProps) {
               askAgentDisabled={!canOpenAgentDraft}
               onAskAgentToFix={() =>
                 openAgentFixDraft(
-                  gt`Bottega reported a device discovery warning on ${{ host: diagnostic.label }}. Help me diagnose and fix the environment issue below:`,
+                  gt`Bottega reported a device discovery warning on ${{ host: hostLabel }}. Help me diagnose and fix the environment issue below:`,
                   diagnostic.detail,
                 )
               }
@@ -324,12 +324,13 @@ export function BottegaDeviceList(props: BottegaDeviceListProps) {
         {/* Host status updates and failures */}
         {hostNotices.map((notice) => {
           const hostKey = `${props.environmentId}\u0000${notice.hostId}`;
+          const hostLabel = resolveHostLabel(notice.hostId);
           if (notice.status !== "failed") {
             return (
               <BottegaDeviceNotice
                 key={hostKey}
                 severity="progress"
-                title={notice.label}
+                title={hostLabel}
                 description={
                   notice.detail ??
                   (notice.status === "installing"
@@ -349,11 +350,11 @@ export function BottegaDeviceList(props: BottegaDeviceListProps) {
               title={
                 notice.kind === "local"
                   ? gt`Couldn't start local device service`
-                  : gt`Couldn't connect to ${{ host: notice.label }}`
+                  : gt`Couldn't connect to ${{ host: hostLabel }}`
               }
               description={gt`Check the host connection and network access, then check again or ask an agent to help fix it.`}
               detail={notice.detail ?? gt`Device support could not start.`}
-              dismissLabel={gt`Dismiss host error for ${{ host: notice.label }}`}
+              dismissLabel={gt`Dismiss host error for ${{ host: hostLabel }}`}
               onDismiss={() =>
                 setDismissedHostFailures((current) => ({
                   ...current,
@@ -377,7 +378,7 @@ export function BottegaDeviceList(props: BottegaDeviceListProps) {
                 openAgentFixDraft(
                   notice.kind === "local"
                     ? gt`Bottega failed to start the local device service. Help me diagnose and fix the error below:`
-                    : gt`Bottega could not connect to the remote device host ${{ host: notice.label }}. Help me diagnose and fix the connection error below:`,
+                    : gt`Bottega could not connect to the remote device host ${{ host: hostLabel }}. Help me diagnose and fix the connection error below:`,
                   notice.detail ?? null,
                 )
               }
@@ -595,7 +596,7 @@ export function BottegaDeviceList(props: BottegaDeviceListProps) {
                           {/* Laser-aligned action column: fixed-width primary CTA + 28px trailing slot */}
                           <div className="flex shrink-0 items-center gap-1.5">
                             <Button
-                              variant={device.booted ? "default" : "outline"}
+                              variant={device.booted ? "default" : "ghost"}
                               size="compact"
                               className="min-w-18 justify-center"
                               disabled={

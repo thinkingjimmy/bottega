@@ -511,8 +511,9 @@ function ExpiryLabel({ expiresAt }: { readonly expiresAt: string }) {
   );
 }
 
+// bottega: Match the user message bubble and composer radius.
 const BUBBLE =
-  "flex min-w-0 max-w-[80%] flex-col gap-2 rounded-2xl p-3 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]";
+  "flex min-w-0 max-w-[80%] flex-col gap-2 rounded-xl p-3 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]";
 
 const openInNewTab = (url: string) => window.open(url, "_blank", "noopener,noreferrer");
 /** Guests have no image viewer; the browser shows the picture in its own tab. */

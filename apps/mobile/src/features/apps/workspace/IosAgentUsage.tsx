@@ -50,6 +50,7 @@ function useUsageReport(config: ServerConfig | null, selection: ModelSelection |
 }
 
 export function IosAgentButton(props: {
+  readonly size?: "regular" | "large";
   readonly selection: ModelSelection;
   readonly option: ModelOption | null;
   readonly provider: ServerProvider | null;
@@ -58,6 +59,12 @@ export function IosAgentButton(props: {
   readonly onPress: () => void;
 }) {
   const gt = useGT();
+  const large = props.size === "large";
+  const ringSize = large ? 28 : 24;
+  const ringCenter = ringSize / 2;
+  const ringStroke = large ? 2 : 1.75;
+  const ringRadius = ringCenter - ringStroke;
+  const iconSize = large ? 15 : 13;
   const report = useUsageReport(props.config, props.selection);
   const state = deriveMobileUsageRing({ contextWindow: props.contextWindow, report });
   const { color: stroke } = useResolveClassNames(
@@ -71,7 +78,7 @@ export function IosAgentButton(props: {
   const label = props.provider
     ? resolveProviderInstanceDisplayName(props.provider)
     : props.selection.instanceId;
-  const ringLength = 2 * Math.PI * 15;
+  const ringLength = 2 * Math.PI * ringRadius;
   return (
     <Pressable
       testID="composer-agent-button"
@@ -94,20 +101,27 @@ export function IosAgentButton(props: {
       onPress={props.onPress}
     >
       <View pointerEvents="none" className="absolute">
-        <Svg width={34} height={34} viewBox="0 0 36 36">
-          <Circle cx={18} cy={18} r={15} fill="none" stroke={track} strokeWidth={2.5} />
+        <Svg width={ringSize} height={ringSize} viewBox={`0 0 ${ringSize} ${ringSize}`}>
+          <Circle
+            cx={ringCenter}
+            cy={ringCenter}
+            r={ringRadius}
+            fill="none"
+            stroke={track}
+            strokeWidth={ringStroke}
+          />
           {state && state.fillPercent > 0 ? (
             <Circle
-              cx={18}
-              cy={18}
-              r={15}
+              cx={ringCenter}
+              cy={ringCenter}
+              r={ringRadius}
               fill="none"
               stroke={stroke}
-              strokeWidth={2.5}
+              strokeWidth={ringStroke}
               strokeLinecap="round"
               strokeDasharray={ringLength}
               strokeDashoffset={ringLength * (1 - state.fillPercent / 100)}
-              transform="rotate(-90 18 18)"
+              transform={`rotate(-90 ${ringCenter} ${ringCenter})`}
             />
           ) : null}
         </Svg>
@@ -117,7 +131,7 @@ export function IosAgentButton(props: {
         displayName={label}
         {...props.option?.providerBadge}
         {...(props.option?.providerIconUrl ? { iconUrl: props.option.providerIconUrl } : {})}
-        size={18}
+        size={iconSize}
       />
     </Pressable>
   );

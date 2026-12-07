@@ -1,11 +1,11 @@
 /**
- * [INPUT]: Live thread shell, project icon metadata, active state, variant, and settle/unsettle callbacks.
+ * [INPUT]: Live thread shell, project/environment/provider metadata, active state, variant, and settle/unsettle callbacks.
  * [OUTPUT]: TopTabThreadItem and classifyThreadAttention helper for horizontal browser-style thread tabs.
- * [POS]: Renders connected Chrome-style active tabs, hairline-separated inactive tabs, compact pinned tabs, and transient tabs.
+ * [POS]: Renders connected Chrome-style active tabs, clean borderless inactive tabs, compact pinned tabs, and sidebar-identical hover cards.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { useAtomValue } from "@effect/atom-react";
+import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type {
   EnvironmentProject,
@@ -14,21 +14,42 @@ import type {
 import { asLaunchingThread } from "@t3tools/client-runtime/state/thread-inbox";
 import { hasUnseenRunFailure } from "@t3tools/client-runtime/state/thread-settled";
 import { hasUnseenCompletion } from "@t3tools/client-runtime/state/thread-status";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { EnvironmentMachineKind, ScopedThreadRef } from "@t3tools/contracts";
 import { useGT, useMessages } from "gt-react";
 import { AlarmClockOffIcon, CheckIcon, PinIcon, Undo2Icon } from "lucide-react";
 import { memo, useEffect, useRef, type MouseEvent as ReactMouseEvent } from "react";
 
+import { useThreadRunningDevices } from "~/bottega/device/BottegaSidebarDevices";
+import { resolveLocalCheckoutBranchMismatch } from "~/components/BranchToolbar.logic";
 import { canShareWithGuestAtom } from "~/components/chat/guestShareAvailability";
+import { getTriggerDisplayModelName } from "~/components/chat/providerIconUtils";
 import { ProjectFavicon } from "~/components/ProjectFavicon";
-import { resolveThreadStatusPill } from "~/components/Sidebar.logic";
+import {
+  resolveThreadStatusPill,
+  useRetainedValue,
+  useSidebarRowSubscriptionLease,
+  withoutRemovedCheckout,
+} from "~/components/Sidebar.logic";
+import {
+  SidebarThreadTooltip,
+  type SidebarProviderEntry,
+} from "~/components/sidebar/SidebarThreadRow";
+import { terminalStatusFromRunningIds } from "~/components/ThreadStatusIndicators";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
+import { Tooltip, TooltipTrigger } from "~/components/ui/tooltip";
 import { contextMenuPositionOf, contextMenuSourceOf } from "~/contextMenuSource";
 import { useThreadActionMenu } from "~/hooks/useThreadActionMenu";
 import { cn } from "~/lib/utils";
+import { shouldShowInstanceBadge } from "~/providerInstances";
 import { useThreadShell } from "~/state/entities";
+import { useEnvironmentQuery } from "~/state/query";
+import { useThreadRunningTerminalIds } from "~/state/terminalSessions";
+import { vcsBranchRevalidation, vcsEnvironment } from "~/state/vcs";
 import { textDirection } from "~/textDirection";
 import type { TopTabAttentionKind } from "./topTabBar.logic";
+
+const EMPTY_PROJECT_ICON_FALLBACKS: ReadonlyArray<EnvironmentProject> = [];
+const EMPTY_PROVIDER_ENTRIES: ReadonlyMap<string, SidebarProviderEntry> = new Map();
 
 export function classifyThreadAttention(thread: EnvironmentThreadShell): TopTabAttentionKind {
   if (
@@ -89,7 +110,7 @@ function ActiveTabFillet({ side }: { readonly side: "left" | "right" }) {
       aria-hidden
       viewBox="0 0 8 8"
       className={cn(
-        "pointer-events-none absolute bottom-0 size-2 shrink-0 overflow-visible",
+        "pointer-events-none absolute -bottom-px size-2 shrink-0 overflow-visible",
         side === "left" ? "-left-2" : "-right-2 -scale-x-100",
       )}
     >
@@ -114,10 +135,13 @@ export type TopTabVariant =
 export interface TopTabThreadItemProps {
   readonly thread: EnvironmentThreadShell;
   readonly project: EnvironmentProject | null;
+  readonly projectIconFallbacks?: ReadonlyArray<EnvironmentProject>;
   readonly projectDisplayName: string | null;
+  readonly environmentLabel?: string | null;
+  readonly environmentMachine?: EnvironmentMachineKind;
+  readonly providerEntryByInstanceId?: ReadonlyMap<string, SidebarProviderEntry>;
   readonly variant: TopTabVariant;
   readonly isActive: boolean;
-  readonly showLeadingDivider?: boolean;
   readonly settlementSupported: boolean;
   readonly onSelect: (threadRef: ScopedThreadRef) => void;
   readonly onSettle: (threadRef: ScopedThreadRef) => void;
@@ -128,10 +152,13 @@ export interface TopTabThreadItemProps {
 export const TopTabThreadItem = memo(function TopTabThreadItem({
   thread: quietThread,
   project,
+  projectIconFallbacks = EMPTY_PROJECT_ICON_FALLBACKS,
   projectDisplayName,
+  environmentLabel = null,
+  environmentMachine = "server",
+  providerEntryByInstanceId = EMPTY_PROVIDER_ENTRIES,
   variant,
   isActive,
-  showLeadingDivider = false,
   settlementSupported,
   onSelect,
   onSettle,
@@ -157,11 +184,62 @@ export const TopTabThreadItem = memo(function TopTabThreadItem({
   });
 
   const itemRef = useRef<HTMLDivElement | null>(null);
+  const { leaseLiveStatus, rowRef: leaseRowRef } = useSidebarRowSubscriptionLease(isActive);
+  const setItemRef = (node: HTMLDivElement | null) => {
+    itemRef.current = node;
+    return leaseRowRef(node);
+  };
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps the active tab visible inside the horizontal scroll strip on route changes
   useEffect(() => {
     if (!isActive) return;
     itemRef.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, [isActive]);
+
+  const gitCwd = thread.worktreePath ?? project?.workspaceRoot ?? null;
+  const branchTarget =
+    leaseLiveStatus && (thread.branch != null || thread.worktreePath !== null) && gitCwd !== null
+      ? { environmentId: thread.environmentId, cwd: gitCwd }
+      : null;
+  const gitStatus = useEnvironmentQuery(
+    branchTarget === null
+      ? null
+      : vcsEnvironment.branch({
+          environmentId: branchTarget.environmentId,
+          input: { cwd: branchTarget.cwd },
+        }),
+  );
+  useAtomMount(vcsBranchRevalidation(branchTarget));
+  const visibleGitStatus = useRetainedValue(
+    JSON.stringify([thread.environmentId, gitCwd]),
+    gitStatus.data,
+  );
+  const checkoutThread = withoutRemovedCheckout(thread, visibleGitStatus, project);
+  const branchMismatch = resolveLocalCheckoutBranchMismatch({
+    effectiveEnvMode: thread.worktreePath === null ? "local" : "worktree",
+    activeWorktreePath: thread.worktreePath,
+    activeThreadBranch: thread.branch,
+    currentGitBranch: visibleGitStatus?.refName ?? null,
+  });
+
+  const modelInstanceId =
+    thread.runtime?.providerInstanceId ?? thread.modelSelection?.instanceId ?? "";
+  const providerEntry = providerEntryByInstanceId.get(modelInstanceId) ?? null;
+  const showInstanceBadge =
+    providerEntry !== null &&
+    shouldShowInstanceBadge(providerEntry, providerEntryByInstanceId.values());
+  const selectedModel = providerEntry?.models.find(
+    (model) => model.slug === thread.modelSelection?.model,
+  );
+  const modelLabel = selectedModel
+    ? getTriggerDisplayModelName(selectedModel, providerEntry?.driverKind)
+    : (thread.modelSelection?.model ?? "");
+  const runningTerminalIds = useThreadRunningTerminalIds({
+    environmentId: thread.environmentId,
+    threadId: thread.id,
+  });
+  const terminalStatus = terminalStatusFromRunningIds(runningTerminalIds, messages);
+  const terminalProcessCount = runningTerminalIds.length;
+  const runningDevices = useThreadRunningDevices(thread.environmentId, thread.id);
 
   const statusPill = resolveThreadStatusPill({ thread });
   const attentionKind = classifyThreadAttention(thread);
@@ -170,7 +248,9 @@ export const TopTabThreadItem = memo(function TopTabThreadItem({
   const isTransient = variant === "transient-settled" || variant === "transient-snoozed";
   const showProjectIcon = variant === "tab" || variant === "pinned" || isTransient;
 
-  const tooltipLines = [thread.title, projectDisplayName, statusLabel].filter(Boolean);
+  const accessibleLabel = [thread.title, projectDisplayName, statusLabel]
+    .filter(Boolean)
+    .join(", ");
 
   const handleContextMenu = (event: ReactMouseEvent) => {
     event.preventDefault();
@@ -179,94 +259,97 @@ export const TopTabThreadItem = memo(function TopTabThreadItem({
 
   return (
     <div
-      ref={itemRef}
+      ref={setItemRef}
       data-top-tab-item={variant}
       data-top-tab-active={isActive ? "true" : "false"}
       className={cn(
-        "group/top-tab relative flex shrink-0 items-center transition-colors [-webkit-app-region:no-drag]",
+        "group/top-tab relative flex shrink-0 items-center border transition-colors [-webkit-app-region:no-drag]",
         isPinned && "min-w-8 max-w-28",
         (variant === "tab" || variant === "grouped") && "min-w-32 max-w-52",
         isTransient && "min-w-28 max-w-48",
         isActive
-          ? "z-10 mx-1 h-8.5 self-end rounded-t-lg border border-b-0 border-border/80 bg-background text-foreground"
+          ? "z-10 h-8.5 self-end rounded-t-lg border-border/80 border-b-background bg-background text-foreground"
           : cn(
               "mb-1 h-7 rounded-md",
               isTransient
-                ? "border border-dashed border-border/80 bg-background/55 text-muted-foreground hover:bg-background/80 hover:text-foreground"
-                : "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground",
+                ? "border-dashed border-border/80 bg-background/55 text-muted-foreground hover:bg-background/80 hover:text-foreground"
+                : "border-transparent text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground",
             ),
       )}
       onContextMenu={handleContextMenu}
     >
-      {!isActive && showLeadingDivider ? (
-        <span
-          aria-hidden
-          className="pointer-events-none absolute -left-1 top-1/2 h-3.5 w-px -translate-y-1/2 bg-foreground/[0.12] transition-opacity group-hover/top-tab:opacity-0"
-        />
-      ) : null}
-
       {isActive ? (
         <>
           <ActiveTabFillet side="left" />
           <ActiveTabFillet side="right" />
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-background"
-          />
         </>
       ) : null}
 
-      <SharedTooltipTrigger
-        render={
-          <button
-            type="button"
-            aria-current={isActive ? "page" : undefined}
-            aria-label={tooltipLines.join(", ")}
-            onClick={() => onSelect(threadRef)}
-            className={cn(
-              "flex h-full min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left text-xs focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-              isActive ? "rounded-t-lg px-3 pb-0.5 font-medium" : "rounded-md px-2.5 font-normal",
-              isPinned && "px-2",
-            )}
-          />
-        }
-        label={tooltipLines.join(" · ")}
-        side="bottom"
-      >
-        {showProjectIcon && project ? (
-          <span className="relative flex shrink-0 items-center justify-center">
-            <ProjectFavicon
-              project={project}
-              className={cn("size-3.5 shrink-0", !isActive && "opacity-80")}
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <button
+              type="button"
+              aria-current={isActive ? "page" : undefined}
+              aria-label={accessibleLabel}
+              onClick={() => onSelect(threadRef)}
+              className={cn(
+                "flex h-full min-w-0 flex-1 cursor-pointer items-center gap-1.5 px-2.5 text-left text-xs font-medium focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                isActive ? "rounded-t-lg pb-0.5" : "rounded-md",
+                isPinned && "px-2",
+              )}
             />
-            {attentionKind !== "idle" ? (
-              <TopTabAttentionDot
-                kind={attentionKind}
-                className={cn(
-                  "absolute -top-0.5 -right-0.5 ring-2",
-                  isActive ? "ring-background" : "ring-muted dark:ring-sidebar",
-                )}
-              />
-            ) : null}
-          </span>
-        ) : attentionKind !== "idle" ? (
-          <TopTabAttentionDot kind={attentionKind} />
-        ) : isPinned ? (
-          <PinIcon aria-hidden className="size-3 shrink-0 text-muted-foreground" />
-        ) : null}
-        <span className="min-w-0 flex-1 truncate" dir={textDirection(thread.title)}>
-          {thread.title}
-        </span>
-      </SharedTooltipTrigger>
-
-      {!isPinned && settlementSupported ? (
-        <span
-          className={cn(
-            "pointer-events-none absolute inset-y-0 right-1.5 flex items-center opacity-0 transition-opacity group-focus-within/top-tab:pointer-events-auto group-focus-within/top-tab:opacity-100 group-hover/top-tab:pointer-events-auto group-hover/top-tab:opacity-100",
-            isActive &&
-              "bg-gradient-to-l from-background via-background/95 to-transparent pb-0.5 pl-4",
-          )}
+          }
         >
+          {showProjectIcon && project ? (
+            <span className="relative flex shrink-0 items-center justify-center">
+              <ProjectFavicon
+                project={project}
+                fallbackProjects={projectIconFallbacks}
+                className={cn("size-3.5 shrink-0", !isActive && "opacity-80")}
+              />
+              {attentionKind !== "idle" ? (
+                <TopTabAttentionDot
+                  kind={attentionKind}
+                  className={cn(
+                    "absolute -top-0.5 -right-0.5 ring-2",
+                    isActive ? "ring-background" : "ring-muted dark:ring-sidebar",
+                  )}
+                />
+              ) : null}
+            </span>
+          ) : attentionKind !== "idle" ? (
+            <TopTabAttentionDot kind={attentionKind} />
+          ) : isPinned ? (
+            <PinIcon aria-hidden className="size-3 shrink-0 text-muted-foreground" />
+          ) : null}
+          <span className="min-w-0 flex-1 truncate" dir={textDirection(thread.title)}>
+            {thread.title}
+          </span>
+        </TooltipTrigger>
+        <SidebarThreadTooltip
+          side="bottom"
+          sideOffset={6}
+          thread={checkoutThread}
+          project={project}
+          projectIconFallbacks={projectIconFallbacks}
+          projectDisplayName={projectDisplayName}
+          environmentLabel={environmentLabel}
+          environmentMachine={environmentMachine}
+          providerEntry={providerEntry}
+          providerEntryByInstanceId={providerEntryByInstanceId}
+          showInstanceBadge={showInstanceBadge}
+          modelInstanceId={modelInstanceId}
+          modelLabel={modelLabel}
+          branchMismatch={branchMismatch}
+          terminalStatus={terminalStatus}
+          terminalProcessCount={terminalProcessCount}
+          runningDevices={runningDevices}
+        />
+      </Tooltip>
+
+      {isActive && !isPinned && settlementSupported ? (
+        <span className="pointer-events-none absolute inset-y-0 right-1.5 flex items-center bg-gradient-to-l from-background via-background/95 to-transparent pb-0.5 pl-4 opacity-0 transition-opacity group-focus-within/top-tab:pointer-events-auto group-focus-within/top-tab:opacity-100 group-hover/top-tab:pointer-events-auto group-hover/top-tab:opacity-100">
           {variant === "transient-settled" ? (
             <SharedTooltipTrigger
               render={
@@ -278,12 +361,7 @@ export const TopTabThreadItem = memo(function TopTabThreadItem({
                     event.stopPropagation();
                     onUnsettle(threadRef);
                   }}
-                  className={cn(
-                    "flex size-5 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground",
-                    isActive
-                      ? "hover:bg-foreground/[0.08]"
-                      : "bg-background/90 shadow-2xs ring-1 ring-border/70 hover:bg-background",
-                  )}
+                  className="flex size-5 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/[0.08] hover:text-foreground"
                 />
               }
               label={gt`Move back to active`}
@@ -302,12 +380,7 @@ export const TopTabThreadItem = memo(function TopTabThreadItem({
                     event.stopPropagation();
                     onUnsnooze(threadRef);
                   }}
-                  className={cn(
-                    "flex size-5 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground",
-                    isActive
-                      ? "hover:bg-foreground/[0.08]"
-                      : "bg-background/90 shadow-2xs ring-1 ring-border/70 hover:bg-background",
-                  )}
+                  className="flex size-5 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/[0.08] hover:text-foreground"
                 />
               }
               label={gt`Wake`}
@@ -326,12 +399,7 @@ export const TopTabThreadItem = memo(function TopTabThreadItem({
                     event.stopPropagation();
                     onSettle(threadRef);
                   }}
-                  className={cn(
-                    "flex size-5 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground",
-                    isActive
-                      ? "hover:bg-foreground/[0.08]"
-                      : "bg-background/90 shadow-2xs ring-1 ring-border/70 hover:bg-background",
-                  )}
+                  className="flex size-5 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/[0.08] hover:text-foreground"
                 />
               }
               label={gt`Settle`}

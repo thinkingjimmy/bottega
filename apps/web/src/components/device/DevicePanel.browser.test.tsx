@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => ({
   // bottega: Mock simulator delete command for redesigned DeviceList.
   delete: vi.fn<(request: unknown) => Promise<CommandResult>>(),
   openDevice: vi.fn(),
+  returnDeviceToPicker: vi.fn(),
   closeSurface: vi.fn(),
 }));
 const phone = {
@@ -106,6 +107,7 @@ vi.mock("~/rightPanelStore", () => ({
     getState: () => ({
       byThreadKey: {},
       openDevice: mocks.openDevice,
+      returnDeviceToPicker: mocks.returnDeviceToPicker,
       closeSurface: mocks.closeSurface,
     }),
   },
@@ -211,6 +213,39 @@ describe("DevicePanel thread switches", () => {
       [threadB, phoneTarget],
       [threadA, phoneTarget],
     ]);
+  });
+
+  // bottega: Keep a single booting status indicator when DeviceLoadingView already shows the pending device.
+  it("omits the pending device from the top booting strip while keeping other booting devices visible", async () => {
+    setup();
+    const pendingOpen = deferred();
+    mocks.open.mockReturnValueOnce(pendingOpen.promise);
+    const otherPhone = { ...phone, id: "pixel", name: "Pixel 9", platform: "android" } as const;
+    currentState = {
+      ...deviceState,
+      devices: [phone, otherPhone],
+      bootingDevices: [{ ...phone, threadId: threadA.threadId }],
+    };
+
+    await using screen = await render(devicePanel(threadA), { container });
+    await click(startButton());
+
+    await expect.element(screen.getByText("Starting device…")).toBeVisible();
+    await expect.element(screen.getByText(/Starting Phone/)).not.toBeInTheDocument();
+
+    currentState = {
+      ...currentState,
+      bootingDevices: [
+        { ...phone, threadId: threadA.threadId },
+        { ...otherPhone, threadId: threadA.threadId },
+      ],
+    };
+    await screen.rerender(devicePanel(threadA));
+
+    await expect.element(screen.getByText(/Starting Pixel 9/)).toBeVisible();
+    await expect.element(screen.getByText(/Starting Phone/)).not.toBeInTheDocument();
+
+    await act(async () => pendingOpen.settle(opened));
   });
 });
 
@@ -333,5 +368,33 @@ describe("DevicePanel stopping devices", () => {
     await expect
       .element(screen.getByRole("button", { name: "More actions for Tablet" }))
       .toBeEnabled();
+  });
+
+  // bottega: Powering off an active device returns the tab to the Device List instead of closing the right panel.
+  it("returns to the device list instead of closing the right panel when powering off", async () => {
+    setup();
+    mocks.close.mockResolvedValue(opened);
+    const activeSurface: Extract<RightPanelSurface, { kind: "device" }> = {
+      id: "device:local:phone",
+      kind: "device",
+      target: { ...phoneTarget, platform: "ios" },
+    };
+    await using screen = await render(devicePanel(threadA, activeSurface), { container });
+
+    await screen.getByRole("button", { name: "Power off" }).click();
+
+    await vi.waitFor(() =>
+      expect(mocks.close).toHaveBeenCalledWith({
+        environmentId: threadA.environmentId,
+        input: {
+          threadId: threadA.threadId,
+          hostId: "local",
+          deviceId: "phone",
+          shutdown: true,
+        },
+      }),
+    );
+    expect(mocks.returnDeviceToPicker).toHaveBeenCalledWith(threadA, "device:local:phone");
+    expect(mocks.closeSurface).not.toHaveBeenCalled();
   });
 });

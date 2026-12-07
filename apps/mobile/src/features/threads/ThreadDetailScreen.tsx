@@ -166,6 +166,8 @@ import {
 import { editPendingThreadMessage } from "../../state/edit-pending-thread-message";
 import { environmentCatalog } from "../../connection/catalog";
 import { useThreadDevicePreviewCount } from "../../state/device";
+// bottega: Align settled thread dock visibility on Android with iOS.
+import { shouldShowSettledComposerDock } from "../apps/workspace/settledThreadStyle.logic";
 import { ThreadBrowserFloat } from "../browser/ThreadBrowserFloat";
 import { previewEnvironment, useThreadServerBrowserTabCount } from "../../state/preview";
 import { useHtmlRenderTheme } from "./HtmlRenderWebView";
@@ -559,11 +561,11 @@ function ThreadDetailBody(
   const defaultComposerEditorRef = useRef<ComposerEditorHandle>(null);
   const composerEditorRef = props.draftMode?.editorRef ?? defaultComposerEditorRef;
   const isProviderSubagent = isProviderNativeSubagentThread(props.selectedThread.source);
-  // bottega: A cached settled thread opens directly into its iOS status dock.
-  const showSettledComposer =
-    Platform.OS === "ios" &&
-    !isProviderSubagent &&
-    props.selectedThread.settledOverride === "settled";
+  // bottega: A cached settled thread opens directly into its status dock on both iOS and Android.
+  const showSettledComposer = shouldShowSettledComposerDock({
+    isProviderSubagent,
+    settledOverride: props.selectedThread.settledOverride,
+  });
   const activeUserInputRequestId = props.activePendingUserInput?.requestId ?? null;
   const composerSlotHidden =
     activeUserInputRequestId !== null ||

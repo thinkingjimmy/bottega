@@ -57,7 +57,8 @@ function DesktopUpdateDownloadingIcon({ percent }: { readonly percent: number | 
   const progressOffset = DOWNLOAD_PROGRESS_CIRCUMFERENCE * (1 - normalizedPercent / 100);
 
   return (
-    <span className="relative grid size-8 place-items-center">
+    // bottega: Fit the progress ring inside both size-8 sidebar and size-7 top-bar update buttons.
+    <span className="relative grid size-full place-items-center">
       <svg
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 size-full -rotate-90"

@@ -138,10 +138,12 @@ export function SidebarAppRow({
 export function AppActionsMenu({
   name,
   compact = false,
+  align = "end",
   children,
 }: {
   name: string;
   compact?: boolean;
+  align?: ComponentProps<typeof MenuPopup>["align"];
   children: ReactNode;
 }) {
   const gt = useGT();
@@ -158,7 +160,7 @@ export function AppActionsMenu({
       >
         <Ellipsis />
       </MenuTrigger>
-      <MenuPopup align="end">{children}</MenuPopup>
+      <MenuPopup align={align}>{children}</MenuPopup>
     </Menu>
   );
 }
@@ -187,6 +189,7 @@ export function AppMenu({
   beside = true,
   windowed = false,
   compact = false,
+  align = "end",
 }: {
   app: AppSummary;
   environmentId: EnvironmentId;
@@ -194,6 +197,7 @@ export function AppMenu({
   beside?: boolean;
   windowed?: boolean;
   compact?: boolean;
+  align?: ComponentProps<typeof MenuPopup>["align"];
 }) {
   const gt = useGT();
   const router = useRouter();
@@ -233,7 +237,7 @@ export function AppMenu({
 
   return (
     <>
-      <AppActionsMenu name={app.name} compact={compact}>
+      <AppActionsMenu name={app.name} compact={compact} align={align}>
         {!app.builtIn ? (
           <>
             <MenuItem disabled={!edit.available} onClick={edit.edit}>

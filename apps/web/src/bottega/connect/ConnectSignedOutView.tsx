@@ -197,7 +197,7 @@ export function ConnectSignedOutView({ linkHost }: { readonly linkHost: boolean 
                   setInlineError(null);
                   void account.signInWith("oauth_apple", linkHost);
                 }}
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-foreground text-sm font-medium text-background transition-opacity hover:opacity-90 active:scale-[0.985] disabled:opacity-50"
+                className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-foreground text-sm font-medium text-background transition-opacity hover:opacity-90 active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <AppleIcon />
                 <span>{gt`Continue with Apple`}</span>
@@ -210,7 +210,7 @@ export function ConnectSignedOutView({ linkHost }: { readonly linkHost: boolean 
                   setInlineError(null);
                   void account.signInWith("oauth_google", linkHost);
                 }}
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-card text-sm font-medium text-foreground transition-colors hover:bg-muted/60 active:scale-[0.985] disabled:opacity-50"
+                className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-border bg-card text-sm font-medium text-foreground transition-colors hover:bg-muted/60 active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <GoogleIcon />
                 <span>{gt`Continue with Google`}</span>
@@ -244,7 +244,7 @@ export function ConnectSignedOutView({ linkHost }: { readonly linkHost: boolean 
                   <button
                     type="submit"
                     disabled={account.busy || email.trim().length === 0}
-                    className="h-[34px] shrink-0 rounded-md bg-muted px-3.5 text-xs font-medium text-foreground transition-colors hover:bg-muted/80 disabled:opacity-50"
+                    className="h-[34px] shrink-0 cursor-pointer rounded-md bg-muted px-3.5 text-xs font-medium text-foreground transition-colors hover:bg-muted/80 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {gt`Continue`}
                   </button>
@@ -266,7 +266,7 @@ export function ConnectSignedOutView({ linkHost }: { readonly linkHost: boolean 
                         setCode("");
                         setInlineError(null);
                       }}
-                      className="shrink-0 text-2xs text-muted-foreground underline hover:text-foreground"
+                      className="shrink-0 cursor-pointer text-2xs text-muted-foreground underline hover:text-foreground disabled:cursor-not-allowed"
                     >
                       {gt`Change`}
                     </button>
@@ -288,7 +288,7 @@ export function ConnectSignedOutView({ linkHost }: { readonly linkHost: boolean 
                     <button
                       type="submit"
                       disabled={account.busy || code.replace(/\D/gu, "").length < 6}
-                      className="h-9 shrink-0 rounded-md bg-foreground px-3.5 text-xs font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+                      className="h-9 shrink-0 cursor-pointer rounded-md bg-foreground px-3.5 text-xs font-medium text-background transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {gt`Sign in`}
                     </button>

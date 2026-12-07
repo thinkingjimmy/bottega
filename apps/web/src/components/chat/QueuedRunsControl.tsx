@@ -572,7 +572,7 @@ function QueuedMessage(props: {
       <div
         className={cn(
           // bottega: Use the same corner radius as the sent user message bubble.
-          "flex min-w-0 max-w-[80%] flex-col rounded-lg border border-dashed text-sm",
+          "flex min-w-0 max-w-[80%] flex-col rounded-xl border border-dashed text-sm",
           props.isEditing
             ? "border-primary/60 text-foreground"
             : attribution === "guest"

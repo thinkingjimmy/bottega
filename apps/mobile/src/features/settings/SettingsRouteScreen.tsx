@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// bottega: Apply the shared feature policy to mobile entry points.
+// bottega: Apply the shared feature policy to mobile entry points and share Connect account naming.
+import { resolveConnectAccountIdentity } from "@t3tools/shared/bottega/connect";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import {
   navigationCustomizationAvailable,
@@ -44,6 +45,10 @@ import {
 } from "../apps/workspace/useConnectionSettingsRows";
 // bottega: Top Account Hero Card replaces the old 3-row Connections section.
 import { MobileSettingsAccountCard } from "../apps/connect/MobileSettingsAccountCard";
+// bottega: Align Android compact Settings Home presentation and bottom dock with iOS.
+import { resolveSettingsListPresentation } from "../apps/settings/iosSettingsStyle";
+import { AndroidHomeDock } from "../apps/workspace/AndroidHomeDock";
+import { ANDROID_HOME_DOCK_CLEARANCE } from "../apps/workspace/androidHomeDock.logic";
 import { SettingsRow } from "./components/SettingsRow";
 import { SettingsSection, SettingsSidebarContext } from "./components/SettingsSection";
 import { SettingsScreen } from "./components/SettingsScreen";
@@ -53,7 +58,6 @@ import { useSettingsEnvironmentFilter } from "./settings-environment-filter";
 import { filterSettingsSections } from "./settings-search";
 import { usePaneRole } from "../../components/ui/Pane";
 import { useGT, useMessages } from "gt-react-native";
-import { resetAndroidWorkspace } from "../../lib/android-workspace-navigation";
 
 export function SettingsRouteScreen() {
   const list = useSettingsListPlacement();
@@ -102,24 +106,28 @@ export function SettingsListScreen(props: {
   const workspace = useWorkspaceTabControls();
   const settingsQuery = useWorkspaceTabsSelector((state) => state.tabs.settings.query);
   const environmentMenu = useSettingsEnvironmentMenu();
-  const navigation = useNavigation();
-  const { layout } = useAdaptiveWorkspaceLayout();
-  const android = Platform.OS === "android";
-  // bottega: Avoid focusing a search field in the retained sidebar while the device is folded.
-  const hiddenSidebar = android && props.sidebar && !layout.usesSplitView;
-  const sidebarList = android || props.sidebar;
+  const { layout, startNewTask } = useAdaptiveWorkspaceLayout();
+  const selectTab = useSelectWorkspaceTab();
+  const insets = useSafeAreaInsets();
+  // bottega: Only use the flat sidebar list in split view; compact Android Settings matches iOS cards.
+  const presentation = resolveSettingsListPresentation({
+    platform: Platform.OS,
+    sidebar: props.sidebar,
+    usesSplitView: layout.usesSplitView,
+  });
   return (
     <SettingsSidebarContext
-      value={sidebarList ? { selected: props.sidebar ? props.selected : null } : null}
+      value={
+        presentation.useSidebarList ? { selected: props.sidebar ? props.selected : null } : null
+      }
     >
       <View className="flex-1">
         <SettingsScreen
-          title={android ? "" : gt`Settings`}
+          title={presentation.showTitle ? gt`Settings` : ""}
           workspaceRoot={props.sidebar}
-          onReturnToWorkspace={android ? () => resetAndroidWorkspace(navigation) : undefined}
           menus={[environmentMenu]}
           search={
-            workspace && !hiddenSidebar
+            workspace && !presentation.hideSearch
               ? {
                   value: settingsQuery ?? "",
                   onChangeText: (query) =>
@@ -131,6 +139,16 @@ export function SettingsListScreen(props: {
         >
           <SettingsListContent />
         </SettingsScreen>
+        {/* bottega: Match the iOS home bottom dock on Android Settings Home. */}
+        <AndroidHomeDock
+          selectedTab="settings"
+          bottom={insets.bottom}
+          hidden={!presentation.showHomeDock}
+          onSelectTab={(tab) => {
+            if (tab === "threads") selectTab("threads");
+          }}
+          onNewThread={startNewTask}
+        />
       </View>
     </SettingsSidebarContext>
   );
@@ -150,7 +168,8 @@ function ConfiguredSettingsRouteScreen() {
     ? gt`Checking`
     : !isSignedIn
       ? gt`Sign in`
-      : (user?.primaryEmailAddress?.emailAddress ?? gt`Signed in`);
+      : // bottega: Prefer profile name or username over raw email for signed-in accounts.
+        (resolveConnectAccountIdentity(user).displayName ?? gt`Signed in`);
 
   return (
     <SettingsList
@@ -192,20 +211,25 @@ function SettingsList(props: { readonly account?: SettingsAccountAction }) {
         className={`flex-1 ${listSurface}`}
         contentContainerClassName="gap-4 px-5 pt-4"
         contentContainerStyle={{
-          // The workspace's clearance keeps the last row above its search field and keyboard.
+          // bottega: Keep Android Settings Home content clear of the floating home dock.
           paddingBottom:
             Platform.OS === "ios"
               ? Math.max(Math.max(bottomSafeArea, 18) + 18, workspace?.bottomClearance ?? 0) -
                 bottomSafeArea
-              : Math.max(Math.max(insets.bottom, 18) + 18, workspace?.bottomClearance ?? 0),
+              : Math.max(
+                  Math.max(insets.bottom, 18) + 18,
+                  workspace?.bottomClearance ?? 0,
+                  insets.bottom + ANDROID_HOME_DOCK_CLEARANCE,
+                ),
         }}
       >
         {unifiedConnect && !isSearching ? <MobileSettingsAccountCard /> : null}
         {sections.length ? (
           sections.map((section, index) => (
             <SettingsSection key={section.title ?? `untitled-${index}`} title={section.title}>
-              {section.rows.map(({ id, ...row }) => (
-                <SettingsRow key={id} {...row} />
+              {section.rows.map(({ id, ...row }, rowIndex) => (
+                // bottega: Draw iOS-style inset hairlines between rows on Settings home.
+                <SettingsRow key={id} separated={rowIndex > 0} {...row} />
               ))}
             </SettingsSection>
           ))

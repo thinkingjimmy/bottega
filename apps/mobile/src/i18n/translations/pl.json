@@ -552,6 +552,7 @@
   "0c2ec130fcde3ee4": [["host"], " wysłał niezgodną konfigurację serwera."],
   "0c581a229e4b9f18": "Przetworzone tokeny dzienne",
   "0c5899baa4bdea45": "Pobierz status delegowanego zadania",
+  "0c58dec05c96e4ce": "Tryb",
   "0c642bfe7530bfda": "Gdy zapytasz, widzisz krótki raport i wysyłasz go po zatwierdzeniu.",
   "0c6a492b49c4667c": ["Zarządzaj ", ["provider"]],
   "0c6e1cc420310b66": [
@@ -837,6 +838,7 @@
     " i jego usługi mowy na urządzeniu, a następnie ponów dyktowanie."
   ],
   "131302c65dab486f": "Konfigurowanie relay (admin)",
+  "1320172e4fca1d88": "Brak",
   "132cfb95901ed257": "Nie udało się przetworzyć tego nagrania na tekst.",
   "133051b985374ef8": ["A- ", ["size"], " pt"],
   "133d7c7d7e275e56": "Edytuj tytuł",
@@ -1359,7 +1361,6 @@
   "1cccc8d7714fb9e6": "diagnostyka",
   "1ccdf4fc5e883bf8": "kontrole oczekują",
   "1cddd78588e82fc5": "Czaty",
-  "1cdde5b4c81d4040": "Zachowuj osobno",
   "1ce4bd0145cb2a26": "Otwórz kontekst",
   "1d14864a4e15c953": "Nie udało się zakończyć nagrywania głosu.",
   "1d1e6fb25d47cdb5": "Ładowanie statusu gałęzi…",
@@ -1760,6 +1761,7 @@
   ],
   "21a97e9614826b88": "Wyloguj się z Bottega Connect i zaloguj ponownie.",
   "21bb835e9417726d": "Dodaj swoją opinię i sprawdź swoje uprawnienia przed wysłaniem.",
+  "21c4783f565470ea": "Tryb szybki",
   "21e816caa15266ba": "Uśpione",
   "21edb7ff285440e2": "Co minutę",
   "21f72fce9572fbf5": "Przepisywanie…",
@@ -3112,6 +3114,7 @@
   "3b19d691f2c79ea8": [["names"], " zareagował emoji rakiety"],
   "3b21b80d19724f33": "Edit sketch",
   "3b22f02b2bbd49c2": "Uruchom po bieżącej wymianie",
+  "3b240ec4e6df5717": "Wył.",
   "3b27f87b265de32a": "Odrzuć oczekujący załącznik",
   "3b3b00b87a721ef5": "Powiadomienia wyłączone",
   "3b3e92c2b7d50036": "Użyj szablonu",
@@ -3695,7 +3698,6 @@
   "464403aea87c6189": "Dziennik awarii niedostępny",
   "464f5bbba5191b93": "Niektórych wiadomości w kolejce nie udało się wczytać",
   "46537f0d9f731ba8": "Nie udało się otworzyć strony logowania.",
-  "465e9e6cae78694f": "Zachowuj ścieżki monorepo osobno.",
   "465f0a0a3fb6f95c": "Wyślij załączniki",
   "46662d828180d1bc": "Oznacz jako gotowy do przeglądu",
   "4669773d3fc591ca": "Zbadaj zmiany, niezacommitowane edycje i diffy wymian",
@@ -4400,6 +4402,7 @@
   "53fefcb6e5f1ac2f": "Nie odpowiedział na Zatrzymaj. Wymuszone zatrzymanie kończy wymianę i ubija procesy agenta, chyba że współdzielą je inne działające wątki.",
   "5409427d66947407": "Edytuj opis",
   "541e1f1b4a82f55b": "Ustawienia modelu",
+  "54262a1d36d53599": "Bieżący model",
   "542dfedb71a8bb8d": "Obszar roboczy jest pusty.",
   "542f563738933b63": "Agents send no feedback to the Bottega team.",
   "5431f3353811fbc6": [
@@ -4578,6 +4581,7 @@
   "58b82eb1b1c08051": ["Pobrano ", ["fileName"]],
   "58bba35acd5e6ed1": ["Nieobsługiwany typ obrazu dla '", ["name"], "'."],
   "58ca2fa0558f5710": "Gotowe",
+  "58d130323d1dea57": "Rozumowanie",
   "58d242340f308726": "Przeglądanie plików hosta, przeszukiwanie obszarów roboczych i sprawdzanie lokalnych zmian.",
   "58e23a6b8c7566f8": "Filtruj przeglądane pliki",
   "58e26374ba52ebca": ["Folder konfiguracji ", ["provider"]],
@@ -4659,6 +4663,7 @@
       }
     ]
   ],
+  "5a9a7bc4580cd672": "Ultra",
   "5ab61492f25b40ff": [
     [
       "status",
@@ -6717,6 +6722,7 @@
   "7ea577074766295f": "Otwórz w przeglądarce",
   "7eaa841d81fefcf1": "Zatrzymaj nagrywanie przeglądarki podglądu",
   "7eb1224f0e21c438": "Logowanie nie zostało ukończone",
+  "7eb6a626ea62a744": "Łącz pasujące repozytoria między środowiskami.",
   "7ecbb6ac7c1ff728": "Przeczytaj zgłoszenie",
   "7ecf17b186073619": "Przejmij sterowanie, aby odpowiedzieć.",
   "7ecfc36e54bf413d": "Ta wiadomość już się zaczęła. Twoja edycja wróciła do kompozytora.",
@@ -6923,6 +6929,7 @@
   "81e88eb7eb09297d": [["repository"], " · Offline"],
   "820956969bef9b61": "projekt",
   "820c3ac983ea2d1f": "Klucz API zapisany",
+  "822b2e379e3b5146": "Wysoki",
   "8240094e24059368": "Sign it out",
   "82410ee7e0b0a43f": "Brak adresu, który inna maszyna może osiągnąć",
   "8250168b4848d840": "Wymagany dostęp do aparatu",
@@ -9077,6 +9084,7 @@
   "a1cf50ddc345b7f3": "Przeszukaj zarchiwizowane wątki",
   "a1dbcb6bfbe48af8": ["Nie udało się wysłać informacji zwrotnej do OpenAI.\n\n", ["errorMessage"]],
   "a1e2aa31871695e4": "Anuluj automatyczne wznawianie",
+  "a2095e1dd5ceb0a2": "Maks",
   "a20baba0c6f9c47f": "Połącz środowisko",
   "a2195e7a986c1341": "Oczekujące",
   "a21dc78925a16ea3": "Aplikacja desktopowa wznowiła działanie bez zainstalowania przygotowanej aktualizacji.",
@@ -9295,6 +9303,7 @@
     ["provider"],
     ", z którym to konto jest zalogowane."
   ],
+  "a520461deea14bce": "Minimalny",
   "a531a056f7856d0d": [
     [
       "count",
@@ -9621,6 +9630,7 @@
   "abd95723403df0ca": ["Nowy wątek w ", ["project"]],
   "abe99a26b344810d": "Zatwierdź workflowy",
   "abea4309fea8f0d0": "Nawigacja",
+  "abf30d2b57772b3b": "Niski",
   "abfad84904d3a267": "Usage limits are in a healthy range.",
   "abfc2d0b78393de8": "Nie udało się przeszukać hosta",
   "ac097d282bf06fab": "Otwieranie arkusza udostępniania...",
@@ -10116,6 +10126,7 @@
     ", który jest już zalogowany na tym serwerze."
   ],
   "b44af9ec1c794684": "Nie udało się odczytać limitów.",
+  "b451c62a2d45932a": "Ultra szybki",
   "b457763e63509c34": ["Wybierz, kiedy uśpić ", ["title"]],
   "b45e82f739d3d83f": "Konfiguracja worktree",
   "b45e9badadee2740": [
@@ -10421,6 +10432,7 @@
     ]
   ],
   "b9ae8ebd3b9b0fa2": "Audio zostaje na tym urządzeniu i jest tu transkrybowane.",
+  "b9c75a1af7e185ed": "Bardzo wysoki",
   "b9cf50b7e7b1bc54": "Kopiowanie kontekstu…",
   "ba013365eeb16a3c": "Otwórz folder albo sklonuj repozytorium",
   "ba2b444c4aebc6ec": "To połączenie nie może zaktualizować gałęzi wątku.",
@@ -10471,6 +10483,7 @@
   "bb8698c0e44c263e": "Uruchom wątek T3",
   "bb92b468263bf828": "Nie udało się wczytać klucza autoryzacji środowiska.",
   "bba28cfada090552": "Krok nie powiódł się.",
+  "bba997742bff6876": "Średni",
   "bbb06b41a032f146": "Działające podagenty",
   "bbb46141e6b2842e": "ID lub link",
   "bbb646ab4aec078f": "Zaznacz tekst",
@@ -10699,6 +10712,7 @@
   "bfb70041503745f6": ["Filtr ", ["number"], " wymaga ścieżki pod body, headers lub query."],
   "bfb9a8421ee70d25": ["Wybierz środowisko, ", ["label"], ", Połączono"],
   "bfe15d7f26aa7012": "Wyświetl listę gałęzi obszaru roboczego",
+  "bfe26ebd9eb97d4f": "Domyślny",
   "bfea440b9c1f4c9d": "Zapisz zmiany",
   "bfea4e1c08096661": "Zapisywanie filmu…",
   "bff148052d4f9ff3": ["Na ", ["label"], " przez ", ["via"]],
@@ -11485,7 +11499,6 @@
   ],
   "ce3cd163937e0408": ["Polityka ", ["organization"], " nie zezwala na zadania webhooków."],
   "ce40c21be0818962": "Kopiuje identyfikator trace'a",
-  "ce4805a94237702f": "Pasujące repozytoria pojawiają się jako jeden projekt.",
   "ce4909f67777a0e7": ["Poproś administratora o dodanie klucza ", ["provider"]],
   "ce4c1599719b5fd0": "Zawijanie wierszy",
   "ce56f2b3158d3b23": "Zainicjuj też zagnieżdżone podmoduły.",
@@ -11807,7 +11820,6 @@
       "v": "v"
     }
   ],
-  "d27dc4544061a91e": "Pokazuj każdy obszar roboczy jako osobny projekt.",
   "d27ed5407327d529": "Pobierz status worktree wątku",
   "d289eb0bd431a35a": "Połącz ponownie, aby wczytać pull requesty, które nie są zapisane na tym urządzeniu.",
   "d2979ed0d123c217": "Obsłuż oczekujące pytania",
@@ -13015,6 +13027,7 @@
   "e2b627ac127b8f23": ["Serwer zwrócił status ", ["status"], "."],
   "e2c145d54ad3df58": "Usuwaj informacje o autorstwie agentów przy scalaniu",
   "e2dd1df33d37f171": "Osiągnięto limit użycia ChatGPT",
+  "e2e8d16bb34d30c9": "Bardzo wysoki",
   "e2fb20ffcf133b45": "Zmienione pliki",
   "e302d19ce54a659b": "Otwórz urządzenie w panelu Device",
   "e30ed48a0b98a0ca": ["Retrying in ", ["delay"], "ms."],
@@ -13328,7 +13341,6 @@
   "e9542bcda54e11dd": "Uruchom kolejną powłokę w tym obszarze roboczym",
   "e97081b544864b59": "Commit",
   "e97a2d246812a23c": "Obraz niedostępny",
-  "e98b74aba820f414": "Grupuj według repozytorium",
   "e99e4f88c2647948": "Wyślij lub odrzuć oczekujące wiadomości gości w wątku przed utworzeniem nowego linku.",
   "e9a32d3bc6c4b17d": "Poniżej tempa",
   "e9ad5923798dfaa4": "Ukryj nawigator plików",
@@ -14264,7 +14276,6 @@
   "fb66d39aaa1fec32": ["Otwórz czat boczny ", ["title"], ", wymaga zatwierdzenia"],
   "fb761922741fe1c4": "Przekroczono limit czasu wyrejestrowania urządzenia mobilnego z relaya.",
   "fb7f161a96a63695": "Wczytywanie diffu…",
-  "fb8cee9666e6d0f8": "Grupuj według ścieżki repozytorium",
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
   "fb9c21fffbf9a7a4": ["Otwórz agentów, ", ["agents"]],
   "fb9cfa823dc71795": "Wątek",

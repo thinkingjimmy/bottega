@@ -12,7 +12,7 @@ import { useGT } from "gt-react-native";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { useResolveClassNames, withUniwind } from "uniwind";
+import { useResolveClassNames } from "uniwind";
 
 import { AppActivityIndicator } from "../../../components/ui/AppActivityIndicator";
 import { SymbolView, type AppSymbolName } from "../../../components/ui/AppSymbol";
@@ -21,7 +21,6 @@ import { cn } from "../../../lib/cn";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
 
 const wordmark = require("../../../../assets/bottega-wordmark.png");
-const ThemedImage = withUniwind(Image);
 
 export type OnboardingButtonTone = "primary" | "outline" | "ghost";
 
@@ -82,7 +81,7 @@ export function OnboardingButton(props: {
       onPress={props.onPress}
       className={cn(
         "flex-row items-center justify-center gap-2 active:opacity-80",
-        compact ? "min-h-9 rounded-md px-3" : "min-h-[44px] rounded-lg px-4 android:min-h-[48px]",
+        compact ? "min-h-9 rounded-lg px-3" : "min-h-[48px] rounded-[12px] px-4",
         props.fullWidth ? "w-full" : "self-start",
         tone.container,
         disabled && "opacity-55",
@@ -154,7 +153,9 @@ export function OnboardingBackButton(props: {
 
 export function OnboardingBrandLockup() {
   const primaryFg = StyleSheet.flatten(useResolveClassNames("text-primary-foreground"))?.color;
+  const fg = StyleSheet.flatten(useResolveClassNames("text-foreground"))?.color;
   const markColor = typeof primaryFg === "string" ? primaryFg : "#fafafa";
+  const wordmarkTint = typeof fg === "string" ? fg : "#171717";
 
   return (
     <View className="flex-row items-center gap-3">
@@ -166,12 +167,12 @@ export function OnboardingBrandLockup() {
           <Path d={BOTTEGA_MARK_PATH} fill={markColor} fillRule="evenodd" />
         </Svg>
       </View>
-      <ThemedImage
+      <Image
         accessibilityLabel={BOTTEGA_NAME}
         accessible
         source={wordmark}
         contentFit="contain"
-        tintColorClassName="accent-foreground"
+        tintColor={wordmarkTint}
         style={styles.wordmark}
       />
     </View>
@@ -217,6 +218,8 @@ const PREVIEW_PROJECTS = [
 export function OnboardingWorkspacePreview() {
   const gt = useGT();
   const { themeAppearance } = useAppearancePreferences();
+  const fg = StyleSheet.flatten(useResolveClassNames("text-foreground"))?.color;
+  const wordmarkTint = typeof fg === "string" ? fg : "#171717";
   const onlineColor = themeAppearance === "dark" ? "#34d399" : "#059669";
   return (
     <View
@@ -238,11 +241,11 @@ export function OnboardingWorkspacePreview() {
               <View className="size-2 rounded-full bg-border" />
             </View>
             <View className="flex-row items-center justify-between px-1 py-1">
-              <ThemedImage
+              <Image
                 accessible={false}
                 source={wordmark}
                 contentFit="contain"
-                tintColorClassName="accent-foreground"
+                tintColor={wordmarkTint}
                 style={styles.previewWordmark}
               />
               <View className="rounded-md bg-subtle px-2 py-0.5">

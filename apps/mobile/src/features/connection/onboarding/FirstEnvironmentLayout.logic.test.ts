@@ -1,18 +1,35 @@
 /**
- * [INPUT]: Pure layout, device sorting, and input helpers from FirstEnvironmentLayout.logic.ts.
- * [OUTPUT]: Unit tests covering Portrait, Foldable (hinge), iPad Scheme B geometry and auth/code helpers.
+ * [INPUT]: Pure layout, gate decision, OAuth, device sorting, and input helpers from FirstEnvironmentLayout.logic.ts.
+ * [OUTPUT]: Unit tests covering Portrait, Foldable (hinge), iPad Scheme B geometry, account-only gate, and OAuth/code helpers.
  * [POS]: Unit test suite for mobile onboarding logic.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { connectDeviceVerificationCode } from "@t3tools/contracts";
+import {
+  BearerConnectionProfile,
+  BearerConnectionTarget,
+  RelayConnectionTarget,
+  type ConnectionCatalogEntry,
+} from "@t3tools/client-runtime/connection";
+import { EnvironmentId, connectDeviceVerificationCode } from "@t3tools/contracts";
+import * as Option from "effect/Option";
 import { describe, expect, it } from "vite-plus/test";
 
+import {
+  EMPTY_MOBILE_CONNECT_AUTO_STATE,
+  isAutoConnectBatchActive,
+  resolveAccountOnlyAutoConnectStatus,
+  selectMobileAutoConnectCandidates,
+} from "../../apps/connect/mobileConnectAutoState";
 import {
   CENTERED_SUBPAGE_MAX_WIDTH,
   deriveOnboardingLayout,
   isLikelyEmailAddress,
   normalizeOtpCode,
+  resolveAccountOnlyCloudPhase,
+  resolveFirstEnvironmentGateDecision,
+  resolveOAuthProviderOrder,
+  resolveOAuthRedirectUri,
   sortOnboardingCloudEnvironments,
   splitVerificationCodeGroups,
 } from "./FirstEnvironmentLayout.logic";
@@ -134,7 +151,7 @@ describe("onboarding helpers", () => {
   });
 
   it("validates basic email addresses", () => {
-    expect(isLikelyEmailAddress("jimmy@bottega.dev")).toBe(true);
+    expect(isLikelyEmailAddress("alex@example.com")).toBe(true);
     expect(isLikelyEmailAddress("  user+1@sub.example.com  ")).toBe(true);
     expect(isLikelyEmailAddress("missing-at.com")).toBe(false);
     expect(isLikelyEmailAddress("user@nodot")).toBe(false);
@@ -197,5 +214,379 @@ describe("onboarding helpers", () => {
     ]);
     expect(splitVerificationCodeGroups("   ")).toEqual([]);
     expect(splitVerificationCodeGroups(" - - ")).toEqual([]);
+  });
+});
+
+describe("resolveFirstEnvironmentGateDecision", () => {
+  const base = {
+    accountOnly: true,
+    authLoaded: true,
+    isSignedIn: false,
+    isLoadingConnections: false,
+    isLoadingPreferences: false,
+    appearanceReady: true,
+    hasConnections: false,
+    hasRelayConnections: false,
+    hasReadyEnvironment: false,
+    hasReadyRelayEnvironment: false,
+    firstEnvironmentPending: undefined as boolean | undefined,
+  } as const;
+
+  it("holds on loading until auth, connections, preferences, and appearance are ready in account-only mode", () => {
+    expect(resolveFirstEnvironmentGateDecision({ ...base, authLoaded: false })).toEqual({
+      screen: "loading",
+      shouldFinishSetup: false,
+    });
+    expect(resolveFirstEnvironmentGateDecision({ ...base, isLoadingConnections: true })).toEqual({
+      screen: "loading",
+      shouldFinishSetup: false,
+    });
+  });
+
+  it("blocks unauthenticated users in account-only mode even when legacy Wi-Fi connections exist", () => {
+    expect(
+      resolveFirstEnvironmentGateDecision({
+        ...base,
+        isSignedIn: false,
+        hasConnections: true,
+        hasReadyEnvironment: true,
+      }),
+    ).toEqual({
+      screen: "setup",
+      shouldFinishSetup: false,
+    });
+  });
+
+  it("holds fresh account-only setup until the first relay connection succeeds, while keeping offline Home for completed setup", () => {
+    expect(
+      resolveFirstEnvironmentGateDecision({
+        ...base,
+        isSignedIn: true,
+        hasConnections: true,
+        hasReadyEnvironment: true,
+        hasRelayConnections: false,
+        hasReadyRelayEnvironment: false,
+      }),
+    ).toEqual({
+      screen: "setup",
+      shouldFinishSetup: false,
+    });
+
+    // Fresh setup where the computer was just registered but has not connected or been approved yet.
+    expect(
+      resolveFirstEnvironmentGateDecision({
+        ...base,
+        isSignedIn: true,
+        hasConnections: true,
+        hasRelayConnections: true,
+        hasReadyRelayEnvironment: false,
+        firstEnvironmentPending: undefined,
+      }),
+    ).toEqual({
+      screen: "setup",
+      shouldFinishSetup: false,
+    });
+
+    // Once the first relay connection succeeds, finish setup and enter Home.
+    expect(
+      resolveFirstEnvironmentGateDecision({
+        ...base,
+        isSignedIn: true,
+        hasConnections: true,
+        hasRelayConnections: true,
+        hasReadyRelayEnvironment: true,
+        firstEnvironmentPending: undefined,
+      }),
+    ).toEqual({
+      screen: "product",
+      shouldFinishSetup: true,
+    });
+
+    // Users who already completed setup can enter Home offline while computers are disconnected.
+    expect(
+      resolveFirstEnvironmentGateDecision({
+        ...base,
+        isSignedIn: true,
+        hasConnections: true,
+        hasRelayConnections: true,
+        hasReadyRelayEnvironment: false,
+        firstEnvironmentPending: false,
+      }),
+    ).toEqual({
+      screen: "product",
+      shouldFinishSetup: false,
+    });
+  });
+
+  it("completes pending onboarding only when a relay environment becomes ready in account-only mode", () => {
+    expect(
+      resolveFirstEnvironmentGateDecision({
+        ...base,
+        isSignedIn: true,
+        hasConnections: true,
+        hasRelayConnections: true,
+        hasReadyEnvironment: true,
+        hasReadyRelayEnvironment: false,
+        firstEnvironmentPending: true,
+      }),
+    ).toEqual({
+      screen: "setup",
+      shouldFinishSetup: false,
+    });
+
+    expect(
+      resolveFirstEnvironmentGateDecision({
+        ...base,
+        isSignedIn: true,
+        hasConnections: true,
+        hasRelayConnections: true,
+        hasReadyEnvironment: true,
+        hasReadyRelayEnvironment: true,
+        firstEnvironmentPending: true,
+      }),
+    ).toEqual({
+      screen: "product",
+      shouldFinishSetup: true,
+    });
+  });
+
+  it("preserves direct-connection entry when account-only mode is disabled", () => {
+    expect(
+      resolveFirstEnvironmentGateDecision({
+        ...base,
+        accountOnly: false,
+        authLoaded: false,
+        isSignedIn: false,
+        hasConnections: true,
+        hasReadyEnvironment: true,
+      }),
+    ).toEqual({
+      screen: "product",
+      shouldFinishSetup: false,
+    });
+  });
+});
+
+describe("OAuth onboarding helpers", () => {
+  it("builds a clean native sso-callback redirect URI from the configured app scheme", () => {
+    expect(resolveOAuthRedirectUri("bottega-dev")).toBe("bottega-dev://sso-callback");
+    expect(resolveOAuthRedirectUri(["bottega", "bottega-alt"])).toBe("bottega://sso-callback");
+    expect(resolveOAuthRedirectUri("  ")).toBeUndefined();
+    expect(resolveOAuthRedirectUri(undefined)).toBeUndefined();
+  });
+
+  it("places Google ahead of Apple on Android and keeps Apple first on iOS", () => {
+    expect(resolveOAuthProviderOrder("android")).toEqual(["oauth_google", "oauth_apple"]);
+    expect(resolveOAuthProviderOrder("ios")).toEqual(["oauth_apple", "oauth_google"]);
+  });
+});
+
+describe("resolveAccountOnlyCloudPhase", () => {
+  const base = {
+    listed: false,
+    refreshing: false,
+    hasSettledDiscovery: false,
+    hasListingError: false,
+    hasCheckingEnvironment: false,
+    isAutoConnecting: false,
+    hasRetriableOnlineEnvironment: false,
+  } as const;
+
+  it("stays in discovering right after sign-in until initial relay discovery completes", () => {
+    expect(resolveAccountOnlyCloudPhase(base)).toBe("discovering");
+    expect(resolveAccountOnlyCloudPhase({ ...base, refreshing: true })).toBe("discovering");
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: true,
+        refreshing: true,
+        hasCheckingEnvironment: true,
+      }),
+    ).toBe("discovering");
+  });
+
+  it("switches to connecting only while auto-connect is actively attempting an online computer", () => {
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: true,
+        hasSettledDiscovery: true,
+        isAutoConnecting: true,
+      }),
+    ).toBe("connecting");
+  });
+
+  it("offers retry instead of spinning forever when registration failed or setup was cancelled while the computer stays online", () => {
+    const computerId = EnvironmentId.make("env-1");
+    const failedStatus = resolveAccountOnlyAutoConnectStatus({
+      userId: "user-1",
+      candidateIds: [computerId],
+      autoState: {
+        ...EMPTY_MOBILE_CONNECT_AUTO_STATE,
+        userId: "user-1",
+        attemptedIds: new Set([computerId]),
+        failedIds: new Set([computerId]),
+        lastError: "Relay registration failed",
+      },
+    });
+    expect(failedStatus).toEqual({
+      isConnecting: false,
+      hasRetriable: true,
+      hasFailure: true,
+      lastError: "Relay registration failed",
+    });
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: true,
+        hasSettledDiscovery: true,
+        isAutoConnecting: failedStatus.isConnecting,
+        hasRetriableOnlineEnvironment: failedStatus.hasRetriable,
+      }),
+    ).toBe("retry");
+
+    // Cancelled setup leaves the computer attempted (not connecting, not failed) while discovery still reports it online.
+    const cancelledStatus = resolveAccountOnlyAutoConnectStatus({
+      userId: "user-1",
+      candidateIds: [computerId],
+      autoState: {
+        ...EMPTY_MOBILE_CONNECT_AUTO_STATE,
+        userId: "user-1",
+        attemptedIds: new Set([computerId]),
+      },
+    });
+    expect(cancelledStatus).toEqual({
+      isConnecting: false,
+      hasRetriable: true,
+      hasFailure: false,
+      lastError: null,
+    });
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: true,
+        hasSettledDiscovery: true,
+        isAutoConnecting: cancelledStatus.isConnecting,
+        hasRetriableOnlineEnvironment: cancelledStatus.hasRetriable,
+      }),
+    ).toBe("retry");
+
+    // After resetting attempts on Try again, the phase returns to connecting.
+    const retryingStatus = resolveAccountOnlyAutoConnectStatus({
+      userId: "user-1",
+      candidateIds: [computerId],
+      autoState: {
+        ...EMPTY_MOBILE_CONNECT_AUTO_STATE,
+        userId: "user-1",
+        retryNonce: 1,
+      },
+    });
+    expect(retryingStatus.isConnecting).toBe(true);
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: true,
+        hasSettledDiscovery: true,
+        isAutoConnecting: retryingStatus.isConnecting,
+        hasRetriableOnlineEnvironment: retryingStatus.hasRetriable,
+      }),
+    ).toBe("connecting");
+  });
+
+  it("shows waiting-for-computer after initial discovery settles with no connectable computers and avoids flicker during background polls", () => {
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: true,
+        refreshing: false,
+        hasSettledDiscovery: true,
+      }),
+    ).toBe("waiting-for-computer");
+
+    // Background polling temporarily resets listed=false and refreshing=true.
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: false,
+        refreshing: true,
+        hasSettledDiscovery: true,
+      }),
+    ).toBe("waiting-for-computer");
+  });
+
+  it("shows waiting-for-computer immediately when discovery is offline or errored", () => {
+    expect(resolveAccountOnlyCloudPhase({ ...base, hasListingError: true })).toBe(
+      "waiting-for-computer",
+    );
+  });
+
+  it("keeps computers with only a saved direct route eligible for relay auto-connect while skipping already relay-registered entries", () => {
+    const directOnlyId = EnvironmentId.make("env-direct");
+    const relayRegisteredId = EnvironmentId.make("env-relay");
+    const catalogEntries = new Map<EnvironmentId, ConnectionCatalogEntry>([
+      [
+        directOnlyId,
+        {
+          target: new BearerConnectionTarget({
+            connectionId: "bearer:env-direct",
+            environmentId: directOnlyId,
+            label: "MacBook",
+          }),
+          profile: Option.some(
+            new BearerConnectionProfile({
+              connectionId: "bearer:env-direct",
+              environmentId: directOnlyId,
+              label: "MacBook",
+              httpBaseUrl: "http://192.0.2.10:3773",
+              wsBaseUrl: "ws://192.0.2.10:3773",
+            }),
+          ),
+          enabled: true,
+        },
+      ],
+      [
+        relayRegisteredId,
+        {
+          target: new RelayConnectionTarget({
+            environmentId: relayRegisteredId,
+            label: "Studio",
+          }),
+          profile: Option.none(),
+          enabled: true,
+        },
+      ],
+    ]);
+
+    const candidates = selectMobileAutoConnectCandidates({
+      discovered: [
+        {
+          environmentId: directOnlyId,
+          label: "MacBook",
+          availability: "online",
+          protocolVersion: undefined,
+        },
+        {
+          environmentId: relayRegisteredId,
+          label: "Studio",
+          availability: "online",
+          protocolVersion: undefined,
+        },
+      ],
+      catalogEntries,
+      disconnectedEnvironmentIds: new Set(),
+    });
+    expect(candidates.map((candidate) => candidate.environmentId)).toEqual([directOnlyId]);
+  });
+
+  it("invalidates pending auto-connect batches across sign-out, account switch, or retry nonce updates", () => {
+    const active = { ...EMPTY_MOBILE_CONNECT_AUTO_STATE, userId: "user-1", retryNonce: 2 };
+    expect(isAutoConnectBatchActive(active, "user-1", 2)).toBe(true);
+    expect(isAutoConnectBatchActive({ ...active, userId: null, retryNonce: 3 }, "user-1", 2)).toBe(
+      false,
+    );
+    expect(
+      isAutoConnectBatchActive({ ...active, userId: "user-2", retryNonce: 3 }, "user-1", 2),
+    ).toBe(false);
+    expect(isAutoConnectBatchActive({ ...active, retryNonce: 4 }, "user-1", 2)).toBe(false);
   });
 });

@@ -40,6 +40,8 @@ import { SettingsScreen } from "./components/SettingsScreen";
 import { SettingsSection } from "./components/SettingsSection";
 import { ListActionRow as SettingsActionRow } from "../../components/ui/ListActionRow";
 import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
+// bottega: Use the shared iOS inset hairline separator between project rows.
+import { ListRowSeparator } from "../apps/settings/ListRowSeparator";
 import { ProjectRepositoriesSection } from "./ProjectRepositoriesSection";
 import { useSettingsEnvironmentMenu } from "./components/SettingsEnvironmentFilterHeader";
 import { useSettingsEnvironmentFilter, type SettingsTarget } from "./settings-environment-filter";
@@ -393,6 +395,7 @@ function ProjectOverviewContent(props: {
           <SettingsActionRow
             icon="archivebox"
             label={props.group.archived ? gt`Unarchive project` : gt`Archive project`}
+            separated
             description={
               props.group.archived
                 ? gt`Hidden from project pickers. Threads and files are kept.`
@@ -410,34 +413,34 @@ function ProjectOverviewContent(props: {
             (entry) => entry.environmentId === member.environmentId,
           );
           return (
-            <View
-              key={`${member.environmentId}:${member.id}`}
-              className={index === 0 ? "gap-1 p-4" : "gap-1 border-t border-border-subtle p-4"}
-            >
-              <Text
-                className={
-                  Platform.OS === "android"
-                    ? "text-base text-foreground"
-                    : "text-lg text-foreground"
-                }
-              >
-                {environment?.label ?? gt`Environment`}
-              </Text>
-              {environment?.displayUrl ? (
-                <Text className="text-sm leading-normal text-foreground-muted">
-                  {environment.displayUrl}
+            <View key={`${member.environmentId}:${member.id}`}>
+              {index > 0 ? <ListRowSeparator inset="content" /> : null}
+              <View className="gap-1 p-4">
+                <Text
+                  className={
+                    Platform.OS === "android"
+                      ? "text-base text-foreground"
+                      : "text-lg text-foreground"
+                  }
+                >
+                  {environment?.label ?? gt`Environment`}
                 </Text>
-              ) : null}
-              <Text className="text-sm leading-normal text-foreground-muted" selectable>
-                {member.workspaceRoot}
-              </Text>
-              {props.members.length > 1 || props.hasOtherMembers ? (
-                <RemoveCheckoutAction
-                  member={member}
-                  disabled={isRemoving}
-                  onPress={() => removeMembers([member])}
-                />
-              ) : null}
+                {environment?.displayUrl ? (
+                  <Text className="text-sm leading-normal text-foreground-muted">
+                    {environment.displayUrl}
+                  </Text>
+                ) : null}
+                <Text className="text-sm leading-normal text-foreground-muted" selectable>
+                  {member.workspaceRoot}
+                </Text>
+                {props.members.length > 1 || props.hasOtherMembers ? (
+                  <RemoveCheckoutAction
+                    member={member}
+                    disabled={isRemoving}
+                    onPress={() => removeMembers([member])}
+                  />
+                ) : null}
+              </View>
             </View>
           );
         })}

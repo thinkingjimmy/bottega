@@ -26,6 +26,8 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { ListChoiceRow as SettingsChoiceRow } from "../../components/ui/ListChoiceRow";
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
+// bottega: Draw iOS-style inset hairlines between Chat/Thread settings rows.
+import { ListRowSeparator } from "../apps/settings/ListRowSeparator";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { planAutoSettleSettingsSync, type AutoSettleSettings } from "./autoSettleSettingsSync";
 import { useSettingsEnvironmentFilter } from "./settings-environment-filter";
@@ -149,6 +151,7 @@ export function AutoSettleSettingsRows(props: {
           <SettingsSwitchRow
             icon="clock"
             label={gt`Snooze until limits reset`}
+            separated
             subtitle={gt`Snooze threads until their usage limits reset. Enable auto-resume to continue the agent after the reset.`}
             value={uniformMobileSetting(displayTargets, "snoozeLimitedThreads")}
             disabled={disabledFor("snoozeLimitedThreads")}
@@ -167,6 +170,7 @@ export function AutoSettleSettingsRows(props: {
         <SettingsSwitchRow
           icon="clock"
           label={gt`Auto-settle inactive threads`}
+          separated
           value={afterDays !== null}
           disabled={disabledFor("sidebarAutoSettleAfterDays")}
           onValueChange={(value) =>
@@ -174,17 +178,20 @@ export function AutoSettleSettingsRows(props: {
           }
         />
         {afterDays !== null ? (
-          <View className="flex-row items-center gap-4 px-4 py-4 android:min-h-14 android:py-3">
-            <View className="w-[22px] android:w-6" />
-            <Text className="flex-1 text-foreground text-lg android:text-base">
-              <T>Inactive days</T>
-            </Text>
-            <AutoSettleDaysField
-              value={afterDays}
-              disabled={disabledFor("sidebarAutoSettleAfterDays")}
-              onValueChange={(value) => writeToAll({ sidebarAutoSettleAfterDays: value })}
-            />
-          </View>
+          <>
+            <ListRowSeparator inset="icon" />
+            <View className="flex-row items-center gap-4 px-4 py-4 android:min-h-14 android:py-3">
+              <View className="w-[22px] android:w-6" />
+              <Text className="flex-1 text-foreground text-lg android:text-base">
+                <T>Inactive days</T>
+              </Text>
+              <AutoSettleDaysField
+                value={afterDays}
+                disabled={disabledFor("sidebarAutoSettleAfterDays")}
+                onValueChange={(value) => writeToAll({ sidebarAutoSettleAfterDays: value })}
+              />
+            </View>
+          </>
         ) : null}
       </SettingsSection>
       {!props.pending && mismatches.length > 0 ? (

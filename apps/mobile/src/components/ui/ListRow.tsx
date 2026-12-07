@@ -2,6 +2,8 @@ import { Platform, View } from "react-native";
 
 import { useResolveClassNames } from "uniwind";
 import { SymbolView } from "./AppSymbol";
+// bottega: Show iOS checkmarks instead of Material radios inside Settings on Android.
+import { useIosSettingsStyle } from "../../features/apps/settings/iosSettingsStyle";
 import { ListRowLayout, type ListRowContentProps } from "./ListRowLayout";
 import { RadioIndicator } from "./RadioIndicator";
 import { RowPressable } from "./RowPressable";
@@ -14,6 +16,8 @@ export function ListRow(
   },
 ) {
   const rippleStyle = useResolveClassNames("bg-subtle-strong");
+  const iosSettingsStyle = useIosSettingsStyle();
+  const useMaterialRadio = Platform.OS === "android" && !iosSettingsStyle;
   return (
     <RowPressable
       accessibilityRole="button"
@@ -38,7 +42,7 @@ export function ListRow(
                 importantForAccessibility="no-hide-descendants"
                 className="size-6 items-center justify-center"
               >
-                {Platform.OS === "android" ? (
+                {useMaterialRadio ? (
                   <RadioIndicator selected={props.selected} />
                 ) : props.selected ? (
                   <SymbolView

@@ -20,7 +20,7 @@ const USER_MESSAGE_WIDTH_PERCENT = 80;
 
 // bottega: Match the desktop timeline's bubble radius, padding, and width cap.
 export const USER_MESSAGE_BUBBLE = {
-  radius: 8,
+  radius: 14,
   padding: 12,
   maxWidth: `${USER_MESSAGE_WIDTH_PERCENT}%`,
   widthRatio: USER_MESSAGE_WIDTH_PERCENT / 100,

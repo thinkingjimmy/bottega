@@ -1,3 +1,5 @@
+// bottega: Share Connect account display naming with web and mobile.
+import { resolveConnectAccountIdentity } from "@t3tools/shared/bottega/connect";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useAuth, useUser } from "@clerk/react";
 import { useAtomValue } from "@effect/atom-react";
@@ -238,7 +240,8 @@ function ConfiguredConnectOnboardingDialog() {
       }
     : null;
 
-  const accountLabel = user?.primaryEmailAddress?.emailAddress ?? user?.fullName?.trim() ?? null;
+  // bottega: Prefer profile name or username over raw email.
+  const accountLabel = resolveConnectAccountIdentity(user).displayName;
 
   // bottega: Delegate presentation to Bottega's compact checklist setup dialog.
   return (

@@ -11,7 +11,9 @@ import {
   countDevicesByPlatform,
   extractDiscoveryDiagnostics,
   extractHostStatusNotices,
+  filterBannerBootingDevices,
   formatDeviceDiskSize,
+  formatDeviceHostLabel,
   getDeviceRowCapabilities,
   groupAndFilterDevices,
 } from "./deviceList.logic";
@@ -223,5 +225,25 @@ describe("extractDiscoveryDiagnostics and extractHostStatusNotices", () => {
         detail: "Expo token expired",
       },
     ]);
+  });
+});
+
+describe("filterBannerBootingDevices and formatDeviceHostLabel", () => {
+  it("omits only the focused booting device from the top strip", () => {
+    const ios = makeDevice({ id: DeviceId.make("ios-1"), name: "iPhone 18 Pro" });
+    const android = makeDevice({
+      id: DeviceId.make("and-1"),
+      platform: "android",
+      name: "Pixel 9",
+    });
+    expect(filterBannerBootingDevices([ios, android], null)).toEqual([ios, android]);
+    expect(filterBannerBootingDevices([ios, android], ios)).toEqual([android]);
+    expect(filterBannerBootingDevices([ios], ios)).toEqual([]);
+  });
+
+  it("localizes the default local host label and preserves custom remote labels", () => {
+    expect(formatDeviceHostLabel("This machine", "本机", "Device host")).toBe("本机");
+    expect(formatDeviceHostLabel("Expo Cloud", "本机", "Device host")).toBe("Expo Cloud");
+    expect(formatDeviceHostLabel(undefined, "本机", "Device host")).toBe("Device host");
   });
 });

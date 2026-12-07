@@ -555,6 +555,7 @@
   "0c2ec130fcde3ee4": [["host"], " a envoyé une configuration de serveur incompatible."],
   "0c581a229e4b9f18": "Tokens traités par jour",
   "0c5899baa4bdea45": "Récupérer le statut d’une tâche déléguée",
+  "0c58dec05c96e4ce": "Mode",
   "0c642bfe7530bfda": "À votre demande, un court rapport vous est présenté et vous l'envoyez si vous l'approuvez.",
   "0c6a492b49c4667c": ["Gérer ", ["provider"]],
   "0c6e1cc420310b66": [
@@ -832,6 +833,7 @@
     " et ses services de reconnaissance vocale sur l’appareil, puis relancez la dictée."
   ],
   "131302c65dab486f": "Configurer le relais (admin)",
+  "1320172e4fca1d88": "Aucun",
   "132cfb95901ed257": "Impossible de transcrire cet enregistrement.",
   "133051b985374ef8": ["A- ", ["size"], " pt"],
   "133d7c7d7e275e56": "Modifier le titre",
@@ -1341,7 +1343,6 @@
   "1cccc8d7714fb9e6": "diagnostics",
   "1ccdf4fc5e883bf8": "vérifications en attente",
   "1cddd78588e82fc5": "Discussions",
-  "1cdde5b4c81d4040": "Garder séparés",
   "1ce4bd0145cb2a26": "Ouvrir le contexte",
   "1d14864a4e15c953": "Impossible de terminer l’enregistrement vocal.",
   "1d1e6fb25d47cdb5": "Chargement du statut de la branche…",
@@ -1720,6 +1721,7 @@
   ],
   "21a97e9614826b88": "Déconnectez-vous de Bottega Connect, puis reconnectez-vous.",
   "21bb835e9417726d": "Ajoutez votre retour et vérifiez vos autorisations avant d’envoyer.",
+  "21c4783f565470ea": "Mode rapide",
   "21e816caa15266ba": "Reporté",
   "21edb7ff285440e2": "Toutes les minutes",
   "21f72fce9572fbf5": "Réécriture…",
@@ -3003,6 +3005,7 @@
   "3b19d691f2c79ea8": [["names"], " a réagi avec l’emoji fusée"],
   "3b21b80d19724f33": "Modifier le croquis",
   "3b22f02b2bbd49c2": "Exécuter après le tour actuel",
+  "3b240ec4e6df5717": "Désactivé",
   "3b27f87b265de32a": "Abandonner une pièce jointe en attente",
   "3b3b00b87a721ef5": "Notifications désactivées",
   "3b3e92c2b7d50036": "Utiliser le modèle",
@@ -3548,7 +3551,6 @@
   "464403aea87c6189": "Journal des plantages indisponible",
   "464f5bbba5191b93": "Certains messages en file d’attente n’ont pas pu être chargés",
   "46537f0d9f731ba8": "Impossible d’ouvrir la page de connexion.",
-  "465e9e6cae78694f": "Garder les chemins de monorepo séparés.",
   "465f0a0a3fb6f95c": "Envoyer des pièces jointes",
   "46662d828180d1bc": "Marquer comme prête pour la revue",
   "4669773d3fc591ca": "Inspecter les modifications, les changements non commités et les diffs des tours",
@@ -4229,6 +4231,7 @@
   "53fefcb6e5f1ac2f": "Il n’a pas répondu à Arrêter. Forcer l’arrêt termine le tour et tue les processus de l’agent, sauf si d’autres fils en cours les partagent.",
   "5409427d66947407": "Modifier la description",
   "541e1f1b4a82f55b": "Réglages du modèle",
+  "54262a1d36d53599": "Modèle actuel",
   "542dfedb71a8bb8d": "L’espace de travail est vide.",
   "542f563738933b63": "Les agents n'envoient aucun retour à l'équipe Bottega.",
   "5431f3353811fbc6": [
@@ -4401,6 +4404,7 @@
   "58b82eb1b1c08051": [["fileName"], " téléchargé"],
   "58bba35acd5e6ed1": ["Type d’image non pris en charge pour « ", ["name"], " »."],
   "58ca2fa0558f5710": "Terminé",
+  "58d130323d1dea57": "Raisonnement",
   "58d242340f308726": "Parcourir les fichiers de l’hôte, rechercher dans les espaces de travail et inspecter les modifications locales.",
   "58e23a6b8c7566f8": "Filtrer les fichiers de la revue",
   "58e26374ba52ebca": ["Dossier de configuration ", ["provider"]],
@@ -4476,6 +4480,7 @@
       }
     ]
   ],
+  "5a9a7bc4580cd672": "Ultra",
   "5ab61492f25b40ff": [
     [
       "status",
@@ -6368,6 +6373,7 @@
   "7ea577074766295f": "Ouvrir dans le navigateur",
   "7eaa841d81fefcf1": "Arrêter l’enregistrement du navigateur d’aperçu",
   "7eb1224f0e21c438": "La connexion n’a pas abouti",
+  "7eb6a626ea62a744": "Regroupe les dépôts identiques de tous les environnements.",
   "7ecbb6ac7c1ff728": "Lire un ticket",
   "7ecf17b186073619": "Prenez le contrôle pour répondre.",
   "7ecfc36e54bf413d": "Ce message a déjà démarré. Votre modification est de retour dans la zone de saisie.",
@@ -6546,6 +6552,7 @@
   "81e88eb7eb09297d": [["repository"], " · Hors ligne"],
   "820956969bef9b61": "projet",
   "820c3ac983ea2d1f": "Clé d’API enregistrée",
+  "822b2e379e3b5146": "Élevé",
   "8240094e24059368": "Sign it out",
   "82410ee7e0b0a43f": "Aucune adresse joignable par une autre machine",
   "8250168b4848d840": "Accès à l’appareil photo requis",
@@ -8499,6 +8506,7 @@
   "a1cf50ddc345b7f3": "Rechercher dans les fils archivés",
   "a1dbcb6bfbe48af8": ["Impossible d’envoyer les commentaires à OpenAI.\n\n", ["errorMessage"]],
   "a1e2aa31871695e4": "Annuler la reprise automatique",
+  "a2095e1dd5ceb0a2": "Max",
   "a20baba0c6f9c47f": "Connecter un environnement",
   "a2195e7a986c1341": "En attente",
   "a21dc78925a16ea3": "L’app de bureau a repris sans installer la mise à jour préparée.",
@@ -8708,6 +8716,7 @@
     ["provider"],
     " avec lequel ce compte est connecté."
   ],
+  "a520461deea14bce": "Minimal",
   "a531a056f7856d0d": [
     [
       "count",
@@ -8998,6 +9007,7 @@
   "abd95723403df0ca": ["Nouveau fil dans ", ["project"]],
   "abe99a26b344810d": "Approuver les workflows",
   "abea4309fea8f0d0": "Navigation",
+  "abf30d2b57772b3b": "Faible",
   "abfad84904d3a267": "Les limites d'utilisation sont dans une plage saine.",
   "abfc2d0b78393de8": "Impossible de rechercher sur l’hôte",
   "ac097d282bf06fab": "Ouverture de la feuille de partage...",
@@ -9443,6 +9453,7 @@
     " déjà connecté sur ce serveur."
   ],
   "b44af9ec1c794684": "Impossible de lire les limites.",
+  "b451c62a2d45932a": "Ultrarapide",
   "b457763e63509c34": ["Choisir quand reporter ", ["title"]],
   "b45e82f739d3d83f": "Configuration du worktree",
   "b45e9badadee2740": [
@@ -9741,6 +9752,7 @@
     ]
   ],
   "b9ae8ebd3b9b0fa2": "L’audio reste sur cet appareil et y est transcrit.",
+  "b9c75a1af7e185ed": "Extra",
   "b9cf50b7e7b1bc54": "Copie du contexte…",
   "ba013365eeb16a3c": "Ouvrir un dossier ou cloner un dépôt",
   "ba2b444c4aebc6ec": "Cette connexion ne peut pas mettre à jour la branche du fil.",
@@ -9789,6 +9801,7 @@
   "bb8698c0e44c263e": "Démarrer un fil Bottega",
   "bb92b468263bf828": "Impossible de charger la clé d’autorisation de l’environnement.",
   "bba28cfada090552": "Une étape a échoué.",
+  "bba997742bff6876": "Moyen",
   "bbb06b41a032f146": "Sous-agents en cours",
   "bbb46141e6b2842e": "ID ou lien",
   "bbb646ab4aec078f": "Sélectionner du texte",
@@ -10007,6 +10020,7 @@
   ],
   "bfb9a8421ee70d25": ["Choisir l’environnement, ", ["label"], ", connecté"],
   "bfe15d7f26aa7012": "Lister les branches de l’espace de travail",
+  "bfe26ebd9eb97d4f": "Par défaut",
   "bfea440b9c1f4c9d": "Enregistrer les modifications",
   "bfea4e1c08096661": "Enregistrement de la vidéo…",
   "bff148052d4f9ff3": ["Sur ", ["label"], " via ", ["via"]],
@@ -10716,7 +10730,6 @@
   ],
   "ce3cd163937e0408": ["La politique de ", ["organization"], " n’autorise pas les tâches webhook."],
   "ce40c21be0818962": "Copie l’ID de trace",
-  "ce4805a94237702f": "Les dépôts identiques apparaissent comme un seul projet.",
   "ce4909f67777a0e7": ["Demandez à un administrateur d’ajouter une clé ", ["provider"]],
   "ce4c1599719b5fd0": "Retour à la ligne",
   "ce56f2b3158d3b23": "Initialise aussi les sous-modules imbriqués.",
@@ -10992,7 +11005,6 @@
       "v": "v"
     }
   ],
-  "d27dc4544061a91e": "Afficher chaque espace de travail comme un projet distinct.",
   "d27ed5407327d529": "Récupérer le statut du worktree du fil",
   "d289eb0bd431a35a": "Reconnectez-vous pour charger les pull requests qui ne sont pas enregistrées sur cet appareil.",
   "d2979ed0d123c217": "Traiter les questions en attente",
@@ -12049,6 +12061,7 @@
   "e2b627ac127b8f23": ["Le serveur a renvoyé le statut ", ["status"], "."],
   "e2c145d54ad3df58": "Retirer les crédits d’agent lors de la fusion",
   "e2dd1df33d37f171": "Limite d’utilisation ChatGPT atteinte",
+  "e2e8d16bb34d30c9": "Très élevé",
   "e2fb20ffcf133b45": "Fichiers modifiés",
   "e302d19ce54a659b": "Ouvrir un appareil dans le panneau Appareil",
   "e30ed48a0b98a0ca": ["Nouvelle tentative dans ", ["delay"], " ms."],
@@ -12366,7 +12379,6 @@
   "e9542bcda54e11dd": "Démarrer un autre shell dans cet espace de travail",
   "e97081b544864b59": "Commiter",
   "e97a2d246812a23c": "Image indisponible",
-  "e98b74aba820f414": "Regrouper par dépôt",
   "e99e4f88c2647948": "Envoyez ou ignorez les messages de l'invité en attente dans le fil avant de créer un nouveau lien.",
   "e9a32d3bc6c4b17d": "En dessous du rythme",
   "e9ad5923798dfaa4": "Masquer le navigateur de fichiers",
@@ -13269,7 +13281,6 @@
   "fb66d39aaa1fec32": ["Ouvrir la discussion annexe ", ["title"], ", approbation requise"],
   "fb761922741fe1c4": "Délai dépassé pour la désinscription de l’appareil mobile du relais.",
   "fb7f161a96a63695": "Chargement du diff…",
-  "fb8cee9666e6d0f8": "Regrouper par chemin de dépôt",
   "fb9a968239b0bfc2": [["label"], " : ", ["value"]],
   "fb9c21fffbf9a7a4": ["Ouvrir les agents, ", ["agents"]],
   "fb9cfa823dc71795": "Fil",

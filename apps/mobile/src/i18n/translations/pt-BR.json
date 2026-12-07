@@ -551,6 +551,7 @@
   "0c2ec130fcde3ee4": [["host"], " enviou uma configuração de servidor incompatível."],
   "0c581a229e4b9f18": "Tokens processados por dia",
   "0c5899baa4bdea45": "Obter o status da tarefa delegada",
+  "0c58dec05c96e4ce": "Modo",
   "0c642bfe7530bfda": "Quando você pede, vê um breve relatório e o envia se aprovar.",
   "0c6a492b49c4667c": ["Gerenciar ", ["provider"]],
   "0c6e1cc420310b66": [
@@ -828,6 +829,7 @@
     " e os serviços de fala no dispositivo e tente o ditado novamente."
   ],
   "131302c65dab486f": "Configurar relay (admin)",
+  "1320172e4fca1d88": "Nenhum",
   "132cfb95901ed257": "Não foi possível transcrever esta gravação.",
   "133051b985374ef8": ["A- ", ["size"], " pt"],
   "133d7c7d7e275e56": "Editar título",
@@ -1332,7 +1334,6 @@
   "1cccc8d7714fb9e6": "diagnóstico",
   "1ccdf4fc5e883bf8": "verificações pendentes",
   "1cddd78588e82fc5": "Chats",
-  "1cdde5b4c81d4040": "Manter separados",
   "1ce4bd0145cb2a26": "Abrir contexto",
   "1d14864a4e15c953": "Não foi possível concluir a gravação de voz.",
   "1d1e6fb25d47cdb5": "Carregando status do branch…",
@@ -1716,6 +1717,7 @@
   ],
   "21a97e9614826b88": "Saia do Bottega Connect e entre novamente.",
   "21bb835e9417726d": "Adicione seu feedback e verifique suas permissões antes de enviar.",
+  "21c4783f565470ea": "Modo rápido",
   "21e816caa15266ba": "Adiada",
   "21edb7ff285440e2": "Todo minuto",
   "21f72fce9572fbf5": "Reescrevendo…",
@@ -2994,6 +2996,7 @@
   "3b19d691f2c79ea8": [["names"], " reagiu com o emoji de foguete"],
   "3b21b80d19724f33": "Editar esboço",
   "3b22f02b2bbd49c2": "Executar após o turno atual",
+  "3b240ec4e6df5717": "Desativado",
   "3b27f87b265de32a": "Descartar um anexo pendente",
   "3b3b00b87a721ef5": "Notificações desativadas",
   "3b3e92c2b7d50036": "Usar modelo",
@@ -3540,7 +3543,6 @@
   "464403aea87c6189": "Log de falhas indisponível",
   "464f5bbba5191b93": "Algumas mensagens da fila não puderam ser carregadas",
   "46537f0d9f731ba8": "Não foi possível abrir a página de login.",
-  "465e9e6cae78694f": "Mantém os caminhos de monorepo separados.",
   "465f0a0a3fb6f95c": "Enviar anexos",
   "46662d828180d1bc": "Marcar como pronto para revisão",
   "4669773d3fc591ca": "Inspecione alterações, edições sem commit e diffs dos turnos",
@@ -4209,6 +4211,7 @@
   "53fefcb6e5f1ac2f": "Ele não respondeu a Parar. Forçar parada encerra o turno e mata os processos do agente, a menos que outras threads em andamento os compartilhem.",
   "5409427d66947407": "Editar descrição",
   "541e1f1b4a82f55b": "Configurações do modelo",
+  "54262a1d36d53599": "Modelo atual",
   "542dfedb71a8bb8d": "O workspace está vazio.",
   "542f563738933b63": "Os agentes não enviam feedback para a equipe do Bottega.",
   "5431f3353811fbc6": [
@@ -4381,6 +4384,7 @@
   "58b82eb1b1c08051": [["fileName"], " baixado"],
   "58bba35acd5e6ed1": ["Tipo de imagem não suportado para '", ["name"], "'."],
   "58ca2fa0558f5710": "Concluído",
+  "58d130323d1dea57": "Raciocínio",
   "58d242340f308726": "Navegar pelos arquivos do host, pesquisar workspaces e inspecionar alterações locais.",
   "58e23a6b8c7566f8": "Filtrar arquivos da revisão",
   "58e26374ba52ebca": ["Pasta de configuração do ", ["provider"]],
@@ -4456,6 +4460,7 @@
       }
     ]
   ],
+  "5a9a7bc4580cd672": "Ultra",
   "5ab61492f25b40ff": [
     [
       "status",
@@ -6330,6 +6335,7 @@
   "7ea577074766295f": "Abrir no navegador",
   "7eaa841d81fefcf1": "Parar a gravação do navegador de pré-visualização",
   "7eb1224f0e21c438": "O login não foi concluído",
+  "7eb6a626ea62a744": "Combina repositórios correspondentes entre ambientes.",
   "7ecbb6ac7c1ff728": "Ler uma issue",
   "7ecf17b186073619": "Assuma o controle para responder.",
   "7ecfc36e54bf413d": "Essa mensagem já começou. Sua edição voltou para o editor de mensagens.",
@@ -6509,6 +6515,7 @@
   "81e88eb7eb09297d": [["repository"], " · Offline"],
   "820956969bef9b61": "projeto",
   "820c3ac983ea2d1f": "Chave de API salva",
+  "822b2e379e3b5146": "Alto",
   "8240094e24059368": "Sign it out",
   "82410ee7e0b0a43f": "Nenhum endereço que outra máquina consiga acessar",
   "8250168b4848d840": "É necessário acesso à câmera",
@@ -8468,6 +8475,7 @@
   "a1cf50ddc345b7f3": "Pesquisar threads arquivadas",
   "a1dbcb6bfbe48af8": ["Não foi possível enviar o feedback para a OpenAI.\n\n", ["errorMessage"]],
   "a1e2aa31871695e4": "Cancelar a retomada automática",
+  "a2095e1dd5ceb0a2": "Máximo",
   "a20baba0c6f9c47f": "Conectar um ambiente",
   "a2195e7a986c1341": "Pendente",
   "a21dc78925a16ea3": "O app para desktop voltou sem instalar a atualização preparada.",
@@ -8678,6 +8686,7 @@
     ["provider"],
     " com a qual esta conta está conectada."
   ],
+  "a520461deea14bce": "Mínimo",
   "a531a056f7856d0d": [
     [
       "count",
@@ -8972,6 +8981,7 @@
   "abd95723403df0ca": ["Nova thread em ", ["project"]],
   "abe99a26b344810d": "Aprovar workflows",
   "abea4309fea8f0d0": "Navegação",
+  "abf30d2b57772b3b": "Baixo",
   "abfad84904d3a267": "Os limites de uso estão em um nível saudável.",
   "abfc2d0b78393de8": "Não foi possível pesquisar no host",
   "ac097d282bf06fab": "Abrindo menu de compartilhamento...",
@@ -9411,6 +9421,7 @@
     " que já esteja conectada neste servidor."
   ],
   "b44af9ec1c794684": "Não foi possível ler os limites.",
+  "b451c62a2d45932a": "Ultrarrápido",
   "b457763e63509c34": ["Escolha até quando adiar ", ["title"]],
   "b45e82f739d3d83f": "Configuração do worktree",
   "b45e9badadee2740": [
@@ -9709,6 +9720,7 @@
     ]
   ],
   "b9ae8ebd3b9b0fa2": "O áudio fica neste dispositivo e é transcrito aqui.",
+  "b9c75a1af7e185ed": "Extra",
   "b9cf50b7e7b1bc54": "Copiando contexto…",
   "ba013365eeb16a3c": "Abra uma pasta ou clone um repositório",
   "ba2b444c4aebc6ec": "Esta conexão não pode atualizar o branch da thread.",
@@ -9757,6 +9769,7 @@
   "bb8698c0e44c263e": "Iniciar uma thread do Bottega",
   "bb92b468263bf828": "Não foi possível carregar a chave de autorização do ambiente.",
   "bba28cfada090552": "Uma etapa falhou.",
+  "bba997742bff6876": "Médio",
   "bbb06b41a032f146": "Subagentes em execução",
   "bbb46141e6b2842e": "ID ou link",
   "bbb646ab4aec078f": "Selecionar texto",
@@ -9977,6 +9990,7 @@
   ],
   "bfb9a8421ee70d25": ["Escolher ambiente, ", ["label"], ", conectado"],
   "bfe15d7f26aa7012": "Listar os branches do workspace",
+  "bfe26ebd9eb97d4f": "Padrão",
   "bfea440b9c1f4c9d": "Salvar alterações",
   "bfea4e1c08096661": "Salvando vídeo…",
   "bff148052d4f9ff3": ["Em ", ["label"], " via ", ["via"]],
@@ -10685,7 +10699,6 @@
   ],
   "ce3cd163937e0408": ["A política de ", ["organization"], " não permite tarefas de webhook."],
   "ce40c21be0818962": "Copia o ID do trace",
-  "ce4805a94237702f": "Repositórios correspondentes aparecem como um único projeto.",
   "ce4909f67777a0e7": ["Peça a um administrador para adicionar uma chave do ", ["provider"]],
   "ce4c1599719b5fd0": "Quebra de linha",
   "ce56f2b3158d3b23": "Inicializa também os submódulos aninhados.",
@@ -10963,7 +10976,6 @@
       "v": "v"
     }
   ],
-  "d27dc4544061a91e": "Mostra cada workspace como um projeto próprio.",
   "d27ed5407327d529": "Obter o status do worktree da thread",
   "d289eb0bd431a35a": "Reconecte para carregar os pull requests que não estão salvos neste dispositivo.",
   "d2979ed0d123c217": "Tratar perguntas pendentes",
@@ -12012,6 +12024,7 @@
   "e2b627ac127b8f23": ["O servidor retornou o status ", ["status"], "."],
   "e2c145d54ad3df58": "Remover créditos de agentes ao mesclar",
   "e2dd1df33d37f171": "Limite de uso do ChatGPT atingido",
+  "e2e8d16bb34d30c9": "Muito alto",
   "e2fb20ffcf133b45": "Arquivos alterados",
   "e302d19ce54a659b": "Abrir um dispositivo no painel Dispositivo",
   "e30ed48a0b98a0ca": ["Tentando novamente em ", ["delay"], "ms."],
@@ -12326,7 +12339,6 @@
   "e9542bcda54e11dd": "Iniciar outro shell neste workspace",
   "e97081b544864b59": "Fazer commit",
   "e97a2d246812a23c": "Imagem indisponível",
-  "e98b74aba820f414": "Agrupar por repositório",
   "e99e4f88c2647948": "Envie ou dispense as mensagens pendentes do convidado na thread antes de criar um novo link.",
   "e9a32d3bc6c4b17d": "Abaixo do ritmo",
   "e9ad5923798dfaa4": "Ocultar navegador de arquivos",
@@ -13225,7 +13237,6 @@
   "fb66d39aaa1fec32": ["Abrir chat paralelo ", ["title"], ", precisa de aprovação"],
   "fb761922741fe1c4": "O cancelamento do registro de dispositivo móvel no relay atingiu o tempo limite.",
   "fb7f161a96a63695": "Carregando o diff…",
-  "fb8cee9666e6d0f8": "Agrupar por caminho do repositório",
   "fb9a968239b0bfc2": [["label"], ": ", ["value"]],
   "fb9c21fffbf9a7a4": ["Abrir agentes, ", ["agents"]],
   "fb9cfa823dc71795": "Thread",

@@ -446,10 +446,9 @@ export function showContextMenuFallback<T extends string>(
         "position:fixed;z-index:10000;min-width:8rem;max-width:24rem;overflow:hidden;border-radius:var(--radius-lg);background-clip:padding-box;color:var(--contrast-popover-foreground);outline:none;pointer-events:auto;";
       // bottega: Keep in-app menus clickable over desktop window drag regions.
       menu.style.cssText += "-webkit-app-region:no-drag;";
-      // bottega: Apply the same appearance to the main menu and its submenus.
+      // bottega: Apply the same soft elevation to the main menu and its submenus.
       if (options?.shadow !== false) {
-        menu.className +=
-          " shadow-[0_16px_40px_-18px_rgb(0_0_0/55%)] dark:shadow-[0_18px_44px_-18px_rgb(0_0_0/80%)]";
+        menu.className += " shadow-dropdown dark:shadow-dropdown-dark";
       }
       menu.style.left = `${preferredLeft}px`;
       menu.style.top = `${preferredTop}px`;

@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Viewport size, safe area, foldable hinge geometry, and onboarding input values.
- * [OUTPUT]: Pure Scheme B layout resolver, device sorter, and auth/verification helpers.
+ * [INPUT]: Viewport size, safe area, foldable hinge geometry, onboarding auth/gate state, and input values.
+ * [OUTPUT]: Pure Scheme B layout resolver, account-only gate decision, OAuth redirect URI, device sorter, and verification helpers.
  * [POS]: Logic module backing the redesigned mobile onboarding screens and their unit tests.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -128,6 +128,112 @@ export function deriveOnboardingLayout(input: {
     hingeGap: 0,
     contentMaxWidth: CENTERED_SUBPAGE_MAX_WIDTH,
   };
+}
+
+export type FirstEnvironmentGateDecision =
+  | { readonly screen: "loading"; readonly shouldFinishSetup: false }
+  | { readonly screen: "setup"; readonly shouldFinishSetup: false }
+  | { readonly screen: "product"; readonly shouldFinishSetup: boolean };
+
+/**
+ * Decides whether the root gate holds on a splash loader, shows onboarding/sign-in, or enters the product.
+ * When accountOnly is enabled, unauthenticated users never enter the product and non-account connections
+ * do not satisfy setup.
+ */
+export function resolveFirstEnvironmentGateDecision(input: {
+  readonly accountOnly: boolean;
+  readonly authLoaded: boolean;
+  readonly isSignedIn: boolean;
+  readonly isLoadingConnections: boolean;
+  readonly isLoadingPreferences: boolean;
+  readonly appearanceReady: boolean;
+  readonly hasConnections: boolean;
+  readonly hasRelayConnections: boolean;
+  readonly hasReadyEnvironment: boolean;
+  readonly hasReadyRelayEnvironment: boolean;
+  readonly firstEnvironmentPending: boolean | undefined;
+}): FirstEnvironmentGateDecision {
+  if (
+    input.isLoadingConnections ||
+    input.isLoadingPreferences ||
+    !input.appearanceReady ||
+    (input.accountOnly && !input.authLoaded)
+  ) {
+    return { screen: "loading", shouldFinishSetup: false };
+  }
+
+  if (input.accountOnly) {
+    if (!input.isSignedIn) {
+      return { screen: "setup", shouldFinishSetup: false };
+    }
+    const setupCompleted = input.firstEnvironmentPending === false;
+    const justConnected = !setupCompleted && input.hasReadyRelayEnvironment;
+    const needsSetup = !input.hasRelayConnections || !setupCompleted;
+    if (needsSetup && !justConnected) {
+      return { screen: "setup", shouldFinishSetup: false };
+    }
+    return { screen: "product", shouldFinishSetup: justConnected };
+  }
+
+  const pending = input.firstEnvironmentPending === true;
+  const justConnected = pending && input.hasReadyEnvironment;
+  const needsSetup = !input.hasConnections || pending;
+  if (needsSetup && !justConnected) {
+    return { screen: "setup", shouldFinishSetup: false };
+  }
+  return { screen: "product", shouldFinishSetup: justConnected };
+}
+
+/**
+ * Builds the native `<scheme>://sso-callback` redirect URI so Expo Dev Client builds do not embed
+ * Metro's LAN hostUri (e.g. `bottega-dev://192.168.x.x:8081sso-callback`) into Clerk OAuth redirects.
+ */
+export function resolveOAuthRedirectUri(
+  scheme: string | ReadonlyArray<string> | undefined,
+): string | undefined {
+  const candidate = Array.isArray(scheme) ? scheme[0] : scheme;
+  const trimmed = typeof candidate === "string" ? candidate.trim() : "";
+  return trimmed.length > 0 ? `${trimmed}://sso-callback` : undefined;
+}
+
+export function resolveOAuthProviderOrder(
+  platform: string,
+): readonly ["oauth_google", "oauth_apple"] | readonly ["oauth_apple", "oauth_google"] {
+  return platform === "android"
+    ? (["oauth_google", "oauth_apple"] as const)
+    : (["oauth_apple", "oauth_google"] as const);
+}
+
+export type AccountOnlyCloudPhase = "discovering" | "connecting" | "retry" | "waiting-for-computer";
+
+/**
+ * Prevents the account-only post-sign-in screen from flashing "sign in on your computer"
+ * before initial relay discovery completes or while a discovered online computer is actively
+ * auto-connecting. When an online computer was already attempted and failed or was cancelled,
+ * returns "retry" instead of spinning indefinitely.
+ */
+export function resolveAccountOnlyCloudPhase(input: {
+  readonly listed: boolean;
+  readonly refreshing: boolean;
+  readonly hasSettledDiscovery: boolean;
+  readonly hasListingError: boolean;
+  readonly hasCheckingEnvironment: boolean;
+  readonly isAutoConnecting: boolean;
+  readonly hasRetriableOnlineEnvironment: boolean;
+}): AccountOnlyCloudPhase {
+  if (input.isAutoConnecting) {
+    return "connecting";
+  }
+  if (input.hasRetriableOnlineEnvironment) {
+    return "retry";
+  }
+  if (input.hasCheckingEnvironment) {
+    return "discovering";
+  }
+  if (!input.hasSettledDiscovery && !input.hasListingError && (!input.listed || input.refreshing)) {
+    return "discovering";
+  }
+  return "waiting-for-computer";
 }
 
 export function sortOnboardingCloudEnvironments<T extends { readonly available: boolean }>(

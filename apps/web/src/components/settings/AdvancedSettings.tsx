@@ -20,11 +20,14 @@ import { useSettingsSearchTargetId } from "./settingsLayout";
 export function AdvancedSettings({
   targetIds,
   variant = "rows",
+  title,
   keepMounted = false,
   children,
 }: {
   readonly targetIds: ReadonlyArray<string>;
   readonly variant?: "rows" | "heading";
+  // bottega: Allow settings pages such as Connect to reuse the heading disclosure with a custom label.
+  readonly title?: ReactNode;
   // bottega: Provider environment fields can contain unsaved drafts.
   readonly keepMounted?: boolean;
   readonly children: ReactNode;
@@ -56,7 +59,7 @@ export function AdvancedSettings({
           isHeading && "order-last text-muted-foreground",
         )}
       />
-      <T>Advanced</T>
+      {title ?? <T>Advanced</T>}
     </CollapsibleTrigger>
   );
 

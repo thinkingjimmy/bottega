@@ -61,6 +61,8 @@ import type { ComposerEditorSelection } from "../../components/ComposerEditor";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { ThemedSwitch } from "../../components/ui/ThemedSwitch";
+// bottega: Use the shared iOS inset hairline separator inside scheduled task sections.
+import { ListRowSeparator } from "../apps/settings/ListRowSeparator";
 import { webhookAddress } from "@t3tools/client-runtime/webhook-address";
 import { tryCopyTextWithHaptic } from "../../lib/copyTextWithHaptic";
 import { usePreparedConnection } from "../../state/session";
@@ -212,23 +214,22 @@ function FormField(props: {
   readonly borderTop?: boolean;
 }) {
   return (
-    <View
-      className={
-        props.borderTop ? "gap-2 border-t border-border-subtle px-4 py-3" : "gap-2 px-4 py-3"
-      }
-    >
-      <Text className="text-sm text-foreground-muted">{props.label}</Text>
-      <RNTextInput
-        accessibilityLabel={props.label}
-        value={props.value}
-        readOnly={props.disabled}
-        onChangeText={props.onChange}
-        textAlignVertical="center"
-        keyboardType={props.keyboardType}
-        placeholder={props.placeholder}
-        placeholderTextColorClassName="accent-foreground-muted"
-        className="min-h-8 font-sans text-base text-foreground"
-      />
+    <View>
+      {props.borderTop ? <ListRowSeparator inset="content" /> : null}
+      <View className="gap-2 px-4 py-3">
+        <Text className="text-sm text-foreground-muted">{props.label}</Text>
+        <RNTextInput
+          accessibilityLabel={props.label}
+          value={props.value}
+          readOnly={props.disabled}
+          onChangeText={props.onChange}
+          textAlignVertical="center"
+          keyboardType={props.keyboardType}
+          placeholder={props.placeholder}
+          placeholderTextColorClassName="accent-foreground-muted"
+          className="min-h-8 font-sans text-base text-foreground"
+        />
+      </View>
     </View>
   );
 }
@@ -256,46 +257,42 @@ function SelectRow(props: {
   );
   if (props.actions.length === 0) {
     return (
-      <View
-        className={
-          props.borderTop
-            ? "min-h-14 flex-row items-center gap-3 border-t border-border-subtle px-4 py-3"
-            : "min-h-14 flex-row items-center gap-3 px-4 py-3"
-        }
-      >
-        <Text textRole="body" className="text-foreground">
-          {props.label}
-        </Text>
-        {value}
+      <View>
+        {props.borderTop ? <ListRowSeparator inset="content" /> : null}
+        <View className="min-h-14 flex-row items-center gap-3 px-4 py-3">
+          <Text textRole="body" className="text-foreground">
+            {props.label}
+          </Text>
+          {value}
+        </View>
       </View>
     );
   }
   return (
-    <Menu
-      actions={props.actions}
-      onPressAction={({ nativeEvent }) => props.onSelect(nativeEvent.event)}
-    >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={gt`${{ label: props.label }}, ${{ value: props.value }}`}
-        className={
-          props.borderTop
-            ? "min-h-14 flex-row items-center gap-3 border-t border-border-subtle px-4 py-3 active:opacity-70"
-            : "min-h-14 flex-row items-center gap-3 px-4 py-3 active:opacity-70"
-        }
+    <View>
+      {props.borderTop ? <ListRowSeparator inset="content" /> : null}
+      <Menu
+        actions={props.actions}
+        onPressAction={({ nativeEvent }) => props.onSelect(nativeEvent.event)}
       >
-        <Text textRole="body" className="text-foreground">
-          {props.label}
-        </Text>
-        {value}
-        <SymbolView
-          name="chevron.down"
-          size={14}
-          tintColorClassName="accent-chevron"
-          type="monochrome"
-        />
-      </Pressable>
-    </Menu>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={gt`${{ label: props.label }}, ${{ value: props.value }}`}
+          className="min-h-14 flex-row items-center gap-3 px-4 py-3 active:opacity-70"
+        >
+          <Text textRole="body" className="text-foreground">
+            {props.label}
+          </Text>
+          {value}
+          <SymbolView
+            name="chevron.down"
+            size={14}
+            tintColorClassName="accent-chevron"
+            type="monochrome"
+          />
+        </Pressable>
+      </Menu>
+    </View>
   );
 }
 
@@ -316,7 +313,8 @@ function WebhookFilterRows(props: {
     <>
       {props.filters.map((filter, index) => (
         <View key={filter.id}>
-          <View className="flex-row items-center gap-3 border-t border-border-subtle px-4 pt-3">
+          <ListRowSeparator inset="content" />
+          <View className="flex-row items-center gap-3 px-4 pt-3">
             <Text className="min-w-0 flex-1 text-sm text-foreground-muted">
               <T>
                 Filter <Var>{index + 1}</Var>
@@ -368,23 +366,26 @@ function WebhookFilterRows(props: {
         </View>
       ))}
       {props.filters.length < MAX_WEBHOOK_FILTERS ? (
-        <Pressable
-          accessibilityRole="button"
-          disabled={props.disabled}
-          onPress={() =>
-            props.onChange((filters) =>
-              filters.length < MAX_WEBHOOK_FILTERS
-                ? [...filters, emptyWebhookFilterDraft()]
-                : filters,
-            )
-          }
-          className="min-h-14 flex-row items-center gap-3 border-t border-border-subtle px-4 py-3 active:opacity-70"
-        >
-          <Text textRole="body" className="min-w-0 flex-1 text-foreground">
-            <T>Add filter</T>
-          </Text>
-          <SymbolView name="plus" size={16} tintColorClassName="accent-icon" />
-        </Pressable>
+        <>
+          <ListRowSeparator inset="content" />
+          <Pressable
+            accessibilityRole="button"
+            disabled={props.disabled}
+            onPress={() =>
+              props.onChange((filters) =>
+                filters.length < MAX_WEBHOOK_FILTERS
+                  ? [...filters, emptyWebhookFilterDraft()]
+                  : filters,
+              )
+            }
+            className="min-h-14 flex-row items-center gap-3 px-4 py-3 active:opacity-70"
+          >
+            <Text textRole="body" className="min-w-0 flex-1 text-foreground">
+              <T>Add filter</T>
+            </Text>
+            <SymbolView name="plus" size={16} tintColorClassName="accent-icon" />
+          </Pressable>
+        </>
       ) : null}
       {props.filters.length > 0 ? (
         <Text className="px-4 pb-3 text-sm text-foreground-muted">
@@ -407,35 +408,34 @@ function PickerRow(props: {
 }) {
   const gt = useGT();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={gt`${{ label: props.label }}, ${{ value: props.value }}`}
-      accessibilityState={{ disabled: props.disabled }}
-      disabled={props.disabled}
-      onPress={props.onPress}
-      className={
-        props.borderTop
-          ? "min-h-14 flex-row items-center gap-3 border-t border-border-subtle px-4 py-3 active:opacity-70 disabled:opacity-50"
-          : "min-h-14 flex-row items-center gap-3 px-4 py-3 active:opacity-70 disabled:opacity-50"
-      }
-    >
-      <Text textRole="body" className="text-foreground">
-        {props.label}
-      </Text>
-      <Text
-        textRole="footnote"
-        className="min-w-0 flex-1 text-right text-foreground-muted"
-        numberOfLines={1}
+    <View>
+      {props.borderTop ? <ListRowSeparator inset="content" /> : null}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={gt`${{ label: props.label }}, ${{ value: props.value }}`}
+        accessibilityState={{ disabled: props.disabled }}
+        disabled={props.disabled}
+        onPress={props.onPress}
+        className="min-h-14 flex-row items-center gap-3 px-4 py-3 active:opacity-70 disabled:opacity-50"
       >
-        {props.value}
-      </Text>
-      <SymbolView
-        name="chevron.right"
-        size={14}
-        tintColorClassName="accent-chevron"
-        type="monochrome"
-      />
-    </Pressable>
+        <Text textRole="body" className="text-foreground">
+          {props.label}
+        </Text>
+        <Text
+          textRole="footnote"
+          className="min-w-0 flex-1 text-right text-foreground-muted"
+          numberOfLines={1}
+        >
+          {props.value}
+        </Text>
+        <SymbolView
+          name="chevron.right"
+          size={14}
+          tintColorClassName="accent-chevron"
+          type="monochrome"
+        />
+      </Pressable>
+    </View>
   );
 }
 
@@ -1181,6 +1181,7 @@ function TaskForm({
           </View>
           {draft.schedule.mode === "fixed_time" ? (
             <>
+              <ListRowSeparator inset="content" />
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={
@@ -1189,7 +1190,7 @@ function TaskForm({
                     : gt`Time, ${{ time: formatTime(draft.schedule.timeOfDay) }}`
                 }
                 onPress={() => setTimePickerOpen((open) => !open)}
-                className="min-h-14 flex-row items-center gap-3 border-t border-border-subtle px-4 py-3 active:opacity-70"
+                className="min-h-14 flex-row items-center gap-3 px-4 py-3 active:opacity-70"
               >
                 <Text textRole="body" className="text-foreground">
                   {gt({ context: "time of day" })`Time`}
@@ -1268,22 +1269,26 @@ function TaskForm({
               />
             </>
           ) : draft.schedule.mode === "webhook" && webhookDenial !== undefined && draft.enabled ? (
-            <Text className="border-t border-border-subtle px-4 py-3 text-sm text-foreground-muted">
-              {gt`${{ reason: webhookDenial }} Switch the task to a timer, or turn it off, to save it.`}
-            </Text>
+            <>
+              <ListRowSeparator inset="content" />
+              <Text className="px-4 py-3 text-sm text-foreground-muted">
+                {gt`${{ reason: webhookDenial }} Switch the task to a timer, or turn it off, to save it.`}
+              </Text>
+            </>
           ) : draft.schedule.mode === "once" ? (
             (["date", "time"] as const).map((field) => {
               const runAt = new Date(draft.schedule.runAt);
               const label = field === "date" ? formatRunAtDate(runAt) : formatRunAtTime(runAt);
               return (
                 <View key={field}>
+                  <ListRowSeparator inset="content" />
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={
                       field === "date" ? gt`Date, ${{ date: label }}` : gt`Time, ${{ time: label }}`
                     }
                     onPress={() => setRunAtPicker((open) => (open === field ? null : field))}
-                    className="min-h-14 flex-row items-center gap-3 border-t border-border-subtle px-4 py-3 active:opacity-70"
+                    className="min-h-14 flex-row items-center gap-3 px-4 py-3 active:opacity-70"
                   >
                     <Text textRole="body" className="text-foreground">
                       {field === "date" ? gt`Date` : gt({ context: "time of day" })`Time`}
@@ -1437,7 +1442,8 @@ function TaskForm({
               ) : null}
             </>
           )}
-          <View className="min-h-14 flex-row items-center gap-3 border-t border-border-subtle px-4 py-3">
+          <ListRowSeparator inset="content" />
+          <View className="min-h-14 flex-row items-center gap-3 px-4 py-3">
             <Text textRole="body" className="min-w-0 flex-1 text-foreground">
               {gt({ context: "switch label, whether the task runs" })`Enabled`}
             </Text>
@@ -1498,68 +1504,71 @@ function WebhookScheduleDetails({
   const webhook = task?.schedule.type === "webhook" ? task.webhook : undefined;
   const resolved = webhook ? webhookAddress(webhook, httpBaseUrl, m) : null;
   return (
-    <View className="gap-2 border-t border-border-subtle px-4 py-3">
-      <Text className="text-sm text-foreground-muted">
-        {gt`The prompt can use ${{ body: "{{body.a.b}}" }}, ${{ headers: "{{headers.name}}" }}, ${{ query: "{{query.name}}" }}, ${{ wholeBody: "{{body}}" }} and ${{ request: "{{request}}" }}. The filled-in prompt is all the agent sees.`}
-      </Text>
-      {task === null || resolved === null ? (
+    <View>
+      <ListRowSeparator inset="content" />
+      <View className="gap-2 px-4 py-3">
         <Text className="text-sm text-foreground-muted">
-          <T>Save the task to get its webhook URL.</T>
+          {gt`The prompt can use ${{ body: "{{body.a.b}}" }}, ${{ headers: "{{headers.name}}" }}, ${{ query: "{{query.name}}" }}, ${{ wholeBody: "{{body}}" }} and ${{ request: "{{request}}" }}. The filled-in prompt is all the agent sees.`}
         </Text>
-      ) : (
-        <>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={gt`Copy webhook URL`}
-            accessibilityHint={gt`Copies the URL to the clipboard`}
-            disabled={!resolved.copyable}
-            onPress={() => void tryCopyTextWithHaptic(resolved.address)}
-            className="gap-1 active:opacity-70"
-          >
-            <Text textRole="body" className="text-foreground">
-              {resolved.copyable ? gt`Webhook URL` : gt`Webhook path`}
-            </Text>
-            <Text className="text-sm text-foreground-muted" numberOfLines={2} selectable>
-              {resolved.address}
-            </Text>
-          </Pressable>
-          {resolved.note !== null ? (
-            <Text className="text-sm text-foreground-muted">{resolved.note}</Text>
-          ) : null}
-          <Button
-            label={rotating ? gt`Rotating…` : gt`Rotate URL`}
-            tone="danger"
-            disabled={disabled || rotating}
-            onPress={() =>
-              Dialog.alert(gt`Rotate URL?`, gt`The current URL stops working immediately.`, [
-                { text: gt`Cancel`, style: "cancel" },
-                {
-                  text: gt({ context: "verb, replace the webhook URL" })`Rotate`,
-                  style: "destructive",
-                  onPress: () => {
-                    setRotating(true);
-                    void rotate({ environmentId, input: { id: task.id } }).then((result) => {
-                      setRotating(false);
-                      if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
-                        Dialog.alert(
-                          gt`Could not rotate URL`,
-                          String(squashAtomCommandFailure(result)),
-                        );
-                      }
-                    });
+        {task === null || resolved === null ? (
+          <Text className="text-sm text-foreground-muted">
+            <T>Save the task to get its webhook URL.</T>
+          </Text>
+        ) : (
+          <>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={gt`Copy webhook URL`}
+              accessibilityHint={gt`Copies the URL to the clipboard`}
+              disabled={!resolved.copyable}
+              onPress={() => void tryCopyTextWithHaptic(resolved.address)}
+              className="gap-1 active:opacity-70"
+            >
+              <Text textRole="body" className="text-foreground">
+                {resolved.copyable ? gt`Webhook URL` : gt`Webhook path`}
+              </Text>
+              <Text className="text-sm text-foreground-muted" numberOfLines={2} selectable>
+                {resolved.address}
+              </Text>
+            </Pressable>
+            {resolved.note !== null ? (
+              <Text className="text-sm text-foreground-muted">{resolved.note}</Text>
+            ) : null}
+            <Button
+              label={rotating ? gt`Rotating…` : gt`Rotate URL`}
+              tone="danger"
+              disabled={disabled || rotating}
+              onPress={() =>
+                Dialog.alert(gt`Rotate URL?`, gt`The current URL stops working immediately.`, [
+                  { text: gt`Cancel`, style: "cancel" },
+                  {
+                    text: gt({ context: "verb, replace the webhook URL" })`Rotate`,
+                    style: "destructive",
+                    onPress: () => {
+                      setRotating(true);
+                      void rotate({ environmentId, input: { id: task.id } }).then((result) => {
+                        setRotating(false);
+                        if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+                          Dialog.alert(
+                            gt`Could not rotate URL`,
+                            String(squashAtomCommandFailure(result)),
+                          );
+                        }
+                      });
+                    },
                   },
-                },
-              ])
-            }
-            loading={rotating}
-          />
-        </>
-      )}
-      {signatureConfigured ? (
-        <Text className="text-sm text-foreground-muted">
-          <T>Signature check configured on desktop/web.</T>
-        </Text>
-      ) : null}
+                ])
+              }
+              loading={rotating}
+            />
+          </>
+        )}
+        {signatureConfigured ? (
+          <Text className="text-sm text-foreground-muted">
+            <T>Signature check configured on desktop/web.</T>
+          </Text>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -1650,104 +1659,100 @@ function EnvironmentTasks({
         </Text>
       ) : (
         visibleTasks?.map((task, index) => (
-          <View
-            key={task.id}
-            className={
-              index === 0
-                ? "flex-row items-start gap-1 px-4 py-3"
-                : "flex-row items-start gap-1 border-t border-border-subtle px-4 py-3"
-            }
-          >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={gt`Edit ${{ title: task.title }}`}
-              onPress={() => {
-                onEdit(task);
-              }}
-              className="min-w-0 flex-1 gap-1 active:opacity-70"
-            >
-              <Text textRole="body" className="text-foreground" numberOfLines={1}>
-                {task.title}
-              </Text>
-              <Text className="text-sm text-foreground-muted" numberOfLines={2}>
-                {!task.enabled
-                  ? gt`${{ schedule: describeSchedule(task, tasks.data?.timeZone, m, locale) }} · Paused`
-                  : task.nextRunAt
-                    ? gt`${{ schedule: describeSchedule(task, tasks.data?.timeZone, m, locale) }} · ${{ nextRun: formatNextScheduledTaskRun(task.nextRunAt, now, m) }}`
-                    : describeSchedule(task, tasks.data?.timeZone, m, locale)}
-              </Text>
-              {task.blockedByPolicy ? (
-                <Text className="text-sm text-foreground-muted" numberOfLines={2}>
-                  {task.blockedByPolicy}
-                </Text>
-              ) : null}
-              {task.lastRunError ? (
-                <Text className="text-sm text-danger-foreground" numberOfLines={2}>
-                  <T>
-                    Last run failed: <Var>{task.lastRunError}</Var>
-                  </T>
-                </Text>
-              ) : null}
-            </Pressable>
-            <Menu
-              actions={[
-                { id: "edit", title: gt`Edit` },
-                ...(task.threadId !== null && scheduledTaskThreadMode(task) !== "new_thread"
-                  ? [{ id: "thread", title: gt`Open thread` }]
-                  : []),
-                {
-                  id: "toggle",
-                  title: task.enabled ? gt`Pause` : gt`Resume`,
-                  attributes: { disabled: !canOperate },
-                },
-                ...(task.schedule.type === "webhook"
-                  ? []
-                  : [{ id: "run", title: gt`Run now`, attributes: { disabled: !canOperate } }]),
-                {
-                  id: "delete",
-                  title: gt`Delete`,
-                  attributes: { destructive: true, disabled: !canOperate },
-                },
-              ]}
-              onPressAction={({ nativeEvent }) => {
-                const action = nativeEvent.event;
-                if (action === "edit") {
-                  onEdit(task);
-                } else if (action === "thread" && task.threadId !== null) {
-                  selectDetail({
-                    name: "Thread",
-                    params: {
-                      environmentId: String(environmentId),
-                      threadId: String(task.threadId),
-                    },
-                  });
-                } else if (action === "delete") {
-                  Dialog.alert(gt`Delete task?`, task.title, [
-                    { text: gt`Cancel`, style: "cancel" },
-                    {
-                      text: gt`Delete`,
-                      style: "destructive",
-                      onPress: () => void act(task, "delete"),
-                    },
-                  ]);
-                } else if (action === "toggle" || action === "run") {
-                  void act(task, action);
-                }
-              }}
-            >
+          <View key={task.id}>
+            {index > 0 ? <ListRowSeparator inset="content" /> : null}
+            <View className="flex-row items-start gap-1 px-4 py-3">
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={gt`Actions for ${{ title: task.title }}`}
-                className="h-11 w-11 items-center justify-center"
+                accessibilityLabel={gt`Edit ${{ title: task.title }}`}
+                onPress={() => {
+                  onEdit(task);
+                }}
+                className="min-w-0 flex-1 gap-1 active:opacity-70"
               >
-                <SymbolView
-                  name="ellipsis"
-                  size={18}
-                  tintColorClassName="accent-icon"
-                  type="monochrome"
-                />
+                <Text textRole="body" className="text-foreground" numberOfLines={1}>
+                  {task.title}
+                </Text>
+                <Text className="text-sm text-foreground-muted" numberOfLines={2}>
+                  {!task.enabled
+                    ? gt`${{ schedule: describeSchedule(task, tasks.data?.timeZone, m, locale) }} · Paused`
+                    : task.nextRunAt
+                      ? gt`${{ schedule: describeSchedule(task, tasks.data?.timeZone, m, locale) }} · ${{ nextRun: formatNextScheduledTaskRun(task.nextRunAt, now, m) }}`
+                      : describeSchedule(task, tasks.data?.timeZone, m, locale)}
+                </Text>
+                {task.blockedByPolicy ? (
+                  <Text className="text-sm text-foreground-muted" numberOfLines={2}>
+                    {task.blockedByPolicy}
+                  </Text>
+                ) : null}
+                {task.lastRunError ? (
+                  <Text className="text-sm text-danger-foreground" numberOfLines={2}>
+                    <T>
+                      Last run failed: <Var>{task.lastRunError}</Var>
+                    </T>
+                  </Text>
+                ) : null}
               </Pressable>
-            </Menu>
+              <Menu
+                actions={[
+                  { id: "edit", title: gt`Edit` },
+                  ...(task.threadId !== null && scheduledTaskThreadMode(task) !== "new_thread"
+                    ? [{ id: "thread", title: gt`Open thread` }]
+                    : []),
+                  {
+                    id: "toggle",
+                    title: task.enabled ? gt`Pause` : gt`Resume`,
+                    attributes: { disabled: !canOperate },
+                  },
+                  ...(task.schedule.type === "webhook"
+                    ? []
+                    : [{ id: "run", title: gt`Run now`, attributes: { disabled: !canOperate } }]),
+                  {
+                    id: "delete",
+                    title: gt`Delete`,
+                    attributes: { destructive: true, disabled: !canOperate },
+                  },
+                ]}
+                onPressAction={({ nativeEvent }) => {
+                  const action = nativeEvent.event;
+                  if (action === "edit") {
+                    onEdit(task);
+                  } else if (action === "thread" && task.threadId !== null) {
+                    selectDetail({
+                      name: "Thread",
+                      params: {
+                        environmentId: String(environmentId),
+                        threadId: String(task.threadId),
+                      },
+                    });
+                  } else if (action === "delete") {
+                    Dialog.alert(gt`Delete task?`, task.title, [
+                      { text: gt`Cancel`, style: "cancel" },
+                      {
+                        text: gt`Delete`,
+                        style: "destructive",
+                        onPress: () => void act(task, "delete"),
+                      },
+                    ]);
+                  } else if (action === "toggle" || action === "run") {
+                    void act(task, action);
+                  }
+                }}
+              >
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={gt`Actions for ${{ title: task.title }}`}
+                  className="h-11 w-11 items-center justify-center"
+                >
+                  <SymbolView
+                    name="ellipsis"
+                    size={18}
+                    tintColorClassName="accent-icon"
+                    type="monochrome"
+                  />
+                </Pressable>
+              </Menu>
+            </View>
           </View>
         ))
       )}

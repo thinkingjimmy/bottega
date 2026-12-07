@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Provider groups, favorite keys, active model options, runtime choices, and refresh handlers.
- * [OUTPUT]: The iOS Agent sheet Models tab with quick-switch favorites/defaults and inline model settings.
+ * [INPUT]: Provider groups, favorite keys, active model options, and runtime choices.
+ * [OUTPUT]: The iOS Agent sheet Models tab with quick-switch favorites/defaults and unified pull-down/switch model settings.
  * [POS]: Root Models body rendered inside IosAgentSheet before pushing All models.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -25,13 +25,12 @@ import { AppText as Text } from "../../../components/ui/AppText";
 import * as Dialog from "../../../components/ui/Dialog";
 import { READABLE_WIDTH_STYLE } from "../../../components/ui/listMetrics";
 import { Menu } from "../../../components/ui/Menu";
-import { RefreshControl } from "../../../components/ui/RefreshControl";
-import { SegmentedControl } from "../../../components/ui/SegmentedControl";
 import type { ModelOption, ProviderGroup } from "../../../lib/modelOptions";
 import { ChatGptSharingStatus } from "../../threads/ChatGptSharingStatus";
 import { selectableChoices, type RuntimeModeChoice } from "../../threads/thread-settings-options";
 import {
-  canUseInlineSegmentedOption,
+  localizeIosAgentOptionChoiceLabel,
+  localizeIosAgentOptionLabel,
   selectIosAgentQuickModels,
 } from "./iosAgentQuickModels.logic";
 import { IosAgentSettingRow } from "./IosAgentSettingRow";
@@ -53,15 +52,13 @@ export interface IosAgentModelsRootProps {
   readonly runtimeModeChoices: ReadonlyArray<RuntimeModeChoice>;
   readonly onUpdateRuntimeMode: (mode: RuntimeMode) => void;
   readonly selectedProvider: ServerProvider | null;
-  readonly canRefresh: boolean;
-  readonly isRefreshing: boolean;
-  readonly onRefresh: () => void;
 }
 
 function QuickModelRow(props: {
   readonly option: ModelOption;
   readonly selected: boolean;
   readonly surface: IosAgentSheetSurface;
+  readonly isLast?: boolean;
   readonly onPress: () => void;
 }) {
   const gt = useGT();
@@ -145,13 +142,15 @@ function QuickModelRow(props: {
           ) : null}
         </View>
       </Pressable>
-      <View
-        style={{
-          marginLeft: 58,
-          height: StyleSheet.hairlineWidth,
-          backgroundColor: props.surface.separatorColor,
-        }}
-      />
+      {props.isLast ? null : (
+        <View
+          style={{
+            marginLeft: 58,
+            height: StyleSheet.hairlineWidth,
+            backgroundColor: props.surface.separatorColor,
+          }}
+        />
+      )}
     </View>
   );
 }
@@ -221,61 +220,6 @@ function PullDownSettingRow(props: {
   );
 }
 
-function InlineSegmentedSettingRow(props: {
-  readonly label: string;
-  readonly options: ReadonlyArray<{ readonly value: string; readonly label: string }>;
-  readonly selected: string;
-  readonly onSelect: (value: string) => void;
-  readonly surface: IosAgentSheetSurface;
-  readonly isLast?: boolean;
-}) {
-  const totalChars = props.options.reduce((sum, item) => sum + item.label.trim().length, 0);
-  const inlineBeside = props.label.trim().length <= 8 && totalChars <= 10;
-
-  return (
-    <View style={{ backgroundColor: props.surface.cardBg }}>
-      {inlineBeside ? (
-        <View className="min-h-[52px] flex-row items-center justify-between gap-3 px-4 py-2">
-          <Text textRole="body" className="shrink-0 text-foreground">
-            {props.label}
-          </Text>
-          <View className="min-w-[172px] max-w-[232px] flex-1">
-            <SegmentedControl<string>
-              variant="card"
-              size="compact"
-              selected={props.selected}
-              onSelect={props.onSelect}
-              options={props.options}
-            />
-          </View>
-        </View>
-      ) : (
-        <View className="gap-2 px-4 py-3">
-          <Text textRole="body" className="text-foreground">
-            {props.label}
-          </Text>
-          <SegmentedControl<string>
-            variant="card"
-            size="compact"
-            selected={props.selected}
-            onSelect={props.onSelect}
-            options={props.options}
-          />
-        </View>
-      )}
-      {props.isLast ? null : (
-        <View
-          className="ml-4"
-          style={{
-            height: StyleSheet.hairlineWidth,
-            backgroundColor: props.surface.separatorColor,
-          }}
-        />
-      )}
-    </View>
-  );
-}
-
 export function IosAgentModelsRoot(props: IosAgentModelsRootProps) {
   const gt = useGT();
   const m = useMessages();
@@ -309,12 +253,36 @@ export function IosAgentModelsRoot(props: IosAgentModelsRootProps) {
         paddingBottom: insets.bottom + 24,
         gap: 20,
       }}
-      refreshControl={
-        props.canRefresh ? (
-          <RefreshControl refreshing={props.isRefreshing} onRefresh={props.onRefresh} />
-        ) : undefined
-      }
     >
+      {quick.currentUnfavorited ? (
+        <View className="gap-2">
+          <Text
+            accessibilityRole="header"
+            className="px-3 text-xs font-t3-semibold text-foreground-muted"
+          >
+            {gt({
+              context: "section heading for the active model when it is not favorited",
+            })`Current model`}
+          </Text>
+          <View
+            className="overflow-hidden rounded-[22px]"
+            style={{
+              backgroundColor: surface.cardBg,
+              borderWidth: StyleSheet.hairlineWidth,
+              borderColor: surface.borderColor,
+            }}
+          >
+            <QuickModelRow
+              option={quick.currentUnfavorited}
+              selected
+              surface={surface}
+              isLast
+              onPress={() => props.onSelectModel(quick.currentUnfavorited!)}
+            />
+          </View>
+        </View>
+      ) : null}
+
       <View className="gap-2">
         <Text
           accessibilityRole="header"
@@ -396,6 +364,7 @@ export function IosAgentModelsRoot(props: IosAgentModelsRootProps) {
           }}
         >
           {props.displayedDescriptors.map((descriptor) => {
+            const label = localizeIosAgentOptionLabel(descriptor, m);
             if (descriptor.type === "select") {
               const choices = selectableChoices(descriptor);
               const isPrimarySelect =
@@ -410,13 +379,25 @@ export function IosAgentModelsRoot(props: IosAgentModelsRootProps) {
                     props.displayedModelSelection,
                     props.reportedModelSelection,
                   );
-              const currentLabel = ultrathinkControlled
+              const currentChoice = choices.find((choice) => choice.id === currentValue);
+              const rawCurrentLabel = ultrathinkControlled
                 ? "Ultrathink"
                 : getProviderOptionCurrentLabel(
                     descriptor,
                     props.displayedModelSelection,
                     props.reportedModelSelection,
                   );
+              const currentLabel = ultrathinkControlled
+                ? "Ultrathink"
+                : currentChoice
+                  ? localizeIosAgentOptionChoiceLabel(descriptor, currentChoice, m)
+                  : rawCurrentLabel && typeof currentValue === "string"
+                    ? localizeIosAgentOptionChoiceLabel(
+                        descriptor,
+                        { id: currentValue, label: rawCurrentLabel },
+                        m,
+                      )
+                    : rawCurrentLabel;
               const selectChoice = (choiceId: string) => {
                 void Haptics.selectionAsync();
                 if (ultrathinkLocked) {
@@ -429,31 +410,14 @@ export function IosAgentModelsRoot(props: IosAgentModelsRootProps) {
                 props.onApplyOptionChange(descriptor.id, choiceId);
               };
 
-              if (
-                typeof currentValue === "string" &&
-                canUseInlineSegmentedOption(choices, ultrathinkControlled) &&
-                choices.some((choice) => choice.id === currentValue)
-              ) {
-                return (
-                  <InlineSegmentedSettingRow
-                    key={descriptor.id}
-                    label={descriptor.label}
-                    options={choices.map((choice) => ({ value: choice.id, label: choice.label }))}
-                    selected={currentValue}
-                    onSelect={selectChoice}
-                    surface={surface}
-                  />
-                );
-              }
-
               return (
                 <PullDownSettingRow
                   key={descriptor.id}
-                  label={descriptor.label}
+                  label={label}
                   value={currentLabel}
                   actions={choices.map((choice) => ({
                     id: choice.id,
-                    title: choice.label,
+                    title: localizeIosAgentOptionChoiceLabel(descriptor, choice, m),
                     subtitle: choice.description,
                     selected: choice.id === currentValue,
                   }))}
@@ -466,7 +430,7 @@ export function IosAgentModelsRoot(props: IosAgentModelsRootProps) {
             return (
               <IosAgentSettingRow
                 key={descriptor.id}
-                label={descriptor.label}
+                label={label}
                 value={descriptor.currentValue ?? false}
                 onValueChange={(value) => {
                   void Haptics.selectionAsync();

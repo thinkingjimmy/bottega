@@ -56,6 +56,7 @@ function FontMenuRow<Id extends string>(props: {
   readonly label: string;
   readonly choices: ReadonlyArray<FontChoice<Id>>;
   readonly selected: Id;
+  readonly separated?: boolean;
   readonly onSelect: (id: Id) => void;
 }) {
   const m = useMessages();
@@ -78,6 +79,7 @@ function FontMenuRow<Id extends string>(props: {
         disabled={props.disabled}
         icon={props.icon}
         label={props.label}
+        separated={props.separated}
         valuePosition="trailing"
         value={selected === undefined ? undefined : m(selected.label)}
       />
@@ -120,6 +122,7 @@ export function TextAppearanceSection() {
         label={gt({ context: "settings row for the app typeface" })`Font`}
         choices={FONT_CHOICES}
         selected={fontId}
+        separated
         onSelect={setFontId}
       />
       <FontMenuRow
@@ -130,12 +133,14 @@ export function TextAppearanceSection() {
         })`Monospace font`}
         choices={MONO_FONT_CHOICES}
         selected={monoFontId}
+        separated
         onSelect={setMonoFontId}
       />
       <SettingsSwitchRow
         disabled={!isReady}
         icon="plusminus"
         label={gt`Render math`}
+        separated
         value={mathRenderingEnabled}
         onValueChange={setMathRenderingEnabled}
       />

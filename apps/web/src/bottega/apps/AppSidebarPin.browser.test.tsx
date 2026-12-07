@@ -1,13 +1,15 @@
 /**
  * [INPUT]: A sidebar App row with its actions menu, pinned and unpinned.
- * [OUTPUT]: Checks that the pin control sends the pin command with the inverted state, either way.
- * [POS]: Browser coverage for the sidebar pin wiring of useAppSidebarToggle.
+ * [OUTPUT]: Checks that the pin control sends the pin command with the inverted state and opens rightward when start-aligned.
+ * [POS]: Browser coverage for the sidebar pin wiring and menu alignment of appNavigation.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import "~/index.css";
+
 import { EnvironmentId, ProjectId, type AppSummary } from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 import { render } from "../../../test/render";
 import { AppActionsMenu, AppSidebarMenuItem, useAppSidebarToggle } from "./appNavigation";
 
@@ -70,4 +72,33 @@ it("adds an unpinned App to the sidebar and removes a pinned one", async () => {
 
   expect(runAppCommand).toHaveBeenCalledTimes(1);
   expect(runAppCommand.mock.calls[0]![2].input).toMatchObject({ pinned: false });
+});
+
+it("opens the sidebar app actions menu toward the right when start-aligned", async () => {
+  const viewport = { width: window.innerWidth, height: window.innerHeight };
+  await page.viewport(1280, 800);
+  await using _viewport = {
+    [Symbol.asyncDispose]: () => page.viewport(viewport.width, viewport.height),
+  };
+
+  await using screen = await render(
+    <div style={{ paddingLeft: 200 }}>
+      <AppActionsMenu name="Ledger" align="start">
+        <AppSidebarMenuItem added toggle={() => {}} />
+      </AppActionsMenu>
+    </div>,
+  );
+
+  const trigger = screen.getByRole("button", { name: "App options for Ledger" }).element();
+  await userEvent.click(trigger);
+
+  const popup = page.getByRole("menu").element();
+  await expect.element(page.getByRole("menuitem", { name: "Remove from sidebar" })).toBeVisible();
+
+  await vi.waitFor(() => {
+    const triggerRect = trigger.getBoundingClientRect();
+    const popupRect = popup.getBoundingClientRect();
+    expect(Math.abs(popupRect.left - triggerRect.left)).toBeLessThan(2);
+    expect(popupRect.right).toBeGreaterThan(triggerRect.right);
+  });
 });

@@ -468,7 +468,7 @@ function StorageCleanupScopeNotice() {
   );
 }
 
-// bottega: Share scope and capability checks across the main and advanced cleanup sections.
+// bottega: Combine all worktree cleanup controls into one section for the Advanced disclosure.
 export function useWorktreeCleanupSections() {
   const messages = useMessages();
   const setting = useSearchableSetting();
@@ -636,107 +636,104 @@ export function useWorktreeCleanupSections() {
                     />
                   }
                 />
+                {connectedEnvironments.length > 0 &&
+                  connectedEnvironments.every(
+                    (environment) =>
+                      environment.serverConfig?.environment.capabilities.settledWorktreeCleanup ===
+                      true,
+                  ) && (
+                    <SettingsRow
+                      title={gt`Delete settled worktrees`}
+                      managedPaths={lockablePath("worktreeSettledAfterDays")}
+                      status={[
+                        ruleStatus("worktreeSettledAfterDays"),
+                        environments.length > connectedEnvironments.length
+                          ? gt`Offline machines will not get this setting`
+                          : undefined,
+                      ]
+                        .filter(Boolean)
+                        .join(". ")}
+                      description={gt`Remove worktrees this many days after their thread settles. Set 0 days to remove them at the next cleanup. Branches and thread history are kept.`}
+                      serverScoped={!isProjectScope}
+                      control={
+                        <RetentionControl
+                          label={gt`Delete settled worktrees`}
+                          value={settings.worktreeSettledAfterDays}
+                          minimum={0}
+                          onChange={(worktreeSettledAfterDays, onFailed) =>
+                            updateWorktree({ worktreeSettledAfterDays }, { onFailed })
+                          }
+                        />
+                      }
+                    />
+                  )}
+                <SettingsRow
+                  title={gt`Delete unchanged worktrees`}
+                  status={ruleStatus("worktreeUnchanged")}
+                  managedPaths={lockablePath("worktreeUnchanged")}
+                  description={gt`Remove worktrees with no commits beyond the default branch.`}
+                  serverScoped={!isProjectScope}
+                  control={
+                    <Switch
+                      aria-label={gt`Delete unchanged worktrees`}
+                      checked={settings.worktreeUnchanged}
+                      onCheckedChange={(worktreeUnchanged) => updateWorktree({ worktreeUnchanged })}
+                    />
+                  }
+                />
+                {showKeepWhen && (
+                  <SettingsRow
+                    {...setting("storage-worktree-keep-when")}
+                    status={ruleStatus("worktreeKeepWhen")}
+                    managedPaths={lockablePath("worktreeKeepWhen")}
+                    description={
+                      settings.worktreeKeepWhen === "any-local-files"
+                        ? gt`Includes ignored files, except node_modules.`
+                        : settings.worktreeKeepWhen === "tracked-changes"
+                          ? gt`Deletes untracked and ignored files, including .env.`
+                          : gt`Keeps edits and untracked files. Deletes ignored files, including .env.`
+                    }
+                    serverScoped={!isProjectScope}
+                    control={
+                      <Select
+                        value={ruleStatus("worktreeKeepWhen") ? null : settings.worktreeKeepWhen}
+                        onValueChange={(next) => {
+                          if (
+                            next === "any-local-files" ||
+                            next === "uncommitted-changes" ||
+                            next === "tracked-changes"
+                          )
+                            updateWorktree({ worktreeKeepWhen: next });
+                        }}
+                      >
+                        <SelectTrigger size="sm" aria-label={gt`Keep worktrees with local changes`}>
+                          <SelectValue>
+                            {ruleStatus("worktreeKeepWhen")
+                              ? gt`Mixed`
+                              : messages(KEEP_WHEN_LABELS[settings.worktreeKeepWhen])}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectPopup align="end" alignItemWithTrigger={false}>
+                          <SelectItem value="any-local-files">
+                            <T>Any local files</T>
+                          </SelectItem>
+                          <SelectItem value="uncommitted-changes">
+                            <T>Uncommitted changes</T>
+                          </SelectItem>
+                          <SelectItem value="tracked-changes">
+                            <T>Edited tracked files</T>
+                          </SelectItem>
+                        </SelectPopup>
+                      </Select>
+                    }
+                  />
+                )}
               </>
             )}
           </>
         )}
       </SettingsSection>
     ),
-    advancedCleanup: showRules ? (
-      <SettingsSection title={cleanupTitle}>
-        {connectedEnvironments.length > 0 &&
-          connectedEnvironments.every(
-            (environment) =>
-              environment.serverConfig?.environment.capabilities.settledWorktreeCleanup === true,
-          ) && (
-            <SettingsRow
-              title={gt`Delete settled worktrees`}
-              managedPaths={lockablePath("worktreeSettledAfterDays")}
-              status={[
-                ruleStatus("worktreeSettledAfterDays"),
-                environments.length > connectedEnvironments.length
-                  ? gt`Offline machines will not get this setting`
-                  : undefined,
-              ]
-                .filter(Boolean)
-                .join(". ")}
-              description={gt`Remove worktrees this many days after their thread settles. Set 0 days to remove them at the next cleanup. Branches and thread history are kept.`}
-              serverScoped={!isProjectScope}
-              control={
-                <RetentionControl
-                  label={gt`Delete settled worktrees`}
-                  value={settings.worktreeSettledAfterDays}
-                  minimum={0}
-                  onChange={(worktreeSettledAfterDays, onFailed) =>
-                    updateWorktree({ worktreeSettledAfterDays }, { onFailed })
-                  }
-                />
-              }
-            />
-          )}
-        <SettingsRow
-          title={gt`Delete unchanged worktrees`}
-          status={ruleStatus("worktreeUnchanged")}
-          managedPaths={lockablePath("worktreeUnchanged")}
-          description={gt`Remove worktrees with no commits beyond the default branch.`}
-          serverScoped={!isProjectScope}
-          control={
-            <Switch
-              aria-label={gt`Delete unchanged worktrees`}
-              checked={settings.worktreeUnchanged}
-              onCheckedChange={(worktreeUnchanged) => updateWorktree({ worktreeUnchanged })}
-            />
-          }
-        />
-        {showKeepWhen && (
-          <SettingsRow
-            {...setting("storage-worktree-keep-when")}
-            status={ruleStatus("worktreeKeepWhen")}
-            managedPaths={lockablePath("worktreeKeepWhen")}
-            description={
-              settings.worktreeKeepWhen === "any-local-files"
-                ? gt`Includes ignored files, except node_modules.`
-                : settings.worktreeKeepWhen === "tracked-changes"
-                  ? gt`Deletes untracked and ignored files, including .env.`
-                  : gt`Keeps edits and untracked files. Deletes ignored files, including .env.`
-            }
-            serverScoped={!isProjectScope}
-            control={
-              <Select
-                value={ruleStatus("worktreeKeepWhen") ? null : settings.worktreeKeepWhen}
-                onValueChange={(next) => {
-                  if (
-                    next === "any-local-files" ||
-                    next === "uncommitted-changes" ||
-                    next === "tracked-changes"
-                  )
-                    updateWorktree({ worktreeKeepWhen: next });
-                }}
-              >
-                <SelectTrigger size="sm" aria-label={gt`Keep worktrees with local changes`}>
-                  <SelectValue>
-                    {ruleStatus("worktreeKeepWhen")
-                      ? gt`Mixed`
-                      : messages(KEEP_WHEN_LABELS[settings.worktreeKeepWhen])}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectPopup align="end" alignItemWithTrigger={false}>
-                  <SelectItem value="any-local-files">
-                    <T>Any local files</T>
-                  </SelectItem>
-                  <SelectItem value="uncommitted-changes">
-                    <T>Uncommitted changes</T>
-                  </SelectItem>
-                  <SelectItem value="tracked-changes">
-                    <T>Edited tracked files</T>
-                  </SelectItem>
-                </SelectPopup>
-              </Select>
-            }
-          />
-        )}
-      </SettingsSection>
-    ) : null,
     searchTargetFallbacks: {
       "storage-worktree-keep-when": showKeepWhen ? undefined : "storage-worktrees",
     },

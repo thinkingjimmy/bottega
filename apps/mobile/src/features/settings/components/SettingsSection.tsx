@@ -6,29 +6,25 @@
  */
 
 import { createContext, use, type ComponentProps } from "react";
-import { Platform, View } from "react-native";
+import { View } from "react-native";
 
 import { AppText as Text } from "../../../components/ui/AppText";
 import { ListSection } from "../../../components/ui/ListSection";
-import { MOBILE_SHAPE } from "../../../lib/designTokens";
+// bottega: Share iOS grouped card corner radius across both mobile Settings platforms.
+import { IOS_SETTINGS_GROUP_RADIUS } from "../../apps/settings/iosSettingsStyle";
 
 /**
- * Selects plain rows for the sidebar and the Android portrait list. The selected row marks the
- * page open beside the list in split view.
+ * Selects plain rows for the split-view sidebar. The selected row marks the page open beside the
+ * list in split view.
  */
 export const SettingsSidebarContext = createContext<{ readonly selected: string | null } | null>(
   null,
 );
 
 export function SettingsSection(props: ComponentProps<typeof ListSection>) {
-  // bottega: Use the Android workspace panel radius throughout Settings.
+  // bottega: Use the iOS grouped card radius across Settings on both platforms.
   if (!use(SettingsSidebarContext)) {
-    return (
-      <ListSection
-        {...props}
-        radius={Platform.OS === "android" ? MOBILE_SHAPE.workspacePanel : props.radius}
-      />
-    );
+    return <ListSection {...props} radius={props.radius ?? IOS_SETTINGS_GROUP_RADIUS} />;
   }
   return (
     <View className="gap-1">

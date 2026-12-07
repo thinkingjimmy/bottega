@@ -702,7 +702,11 @@ const RootStackConfig = createWorkspaceStackNavigator({
     Thread: createNativeStackScreen({
       screen: ThreadRouteScreen,
       linking: { path: "threads/:environmentId?/:threadId?", alias: ["new/draft"] },
-      options: pageRoute({ duoMinimize: "onScrollUp" }),
+      // bottega: Keep UIKit's native navigation title weight on thread screens instead of heavy 800.
+      options: {
+        ...pageRoute({ duoMinimize: "onScrollUp" }),
+        headerTitleStyle: undefined,
+      },
     }),
     NewTaskProject: createNativeStackScreen({
       screen: NewTaskRouteScreen,
@@ -860,12 +864,20 @@ const RootStackConfig = createWorkspaceStackNavigator({
     }),
     LinkedThread: createNativeStackScreen({
       screen: LinkedThreadSheet,
-      options: sheetRoute({ detent: 0.9, android: "fullScreen" }),
+      // bottega: Keep UIKit's native navigation title weight on thread screens instead of heavy 800.
+      options: {
+        ...sheetRoute({ detent: 0.9, android: "fullScreen" }),
+        headerTitleStyle: undefined,
+      },
     }),
     // Maximized from the inspector, like ThreadInspectorFullscreen.
     LinkedThreadFullscreen: createNativeStackScreen({
       screen: LinkedThreadSheet,
-      options: modalRoute({ header: "glass", itemStyle: "editor", duoMinimize: "onScrollUp" }),
+      // bottega: Keep UIKit's native navigation title weight on thread screens instead of heavy 800.
+      options: {
+        ...modalRoute({ header: "glass", itemStyle: "editor", duoMinimize: "onScrollUp" }),
+        headerTitleStyle: undefined,
+      },
     }),
     ThreadGuestShare: createNativeStackScreen({
       if: () => !isHidden("guest-links"),

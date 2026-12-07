@@ -38,6 +38,8 @@ import { OutdatedServerUpdateSection } from "./OutdatedServerUpdateSection";
 import { ListActionRow as SettingsActionRow } from "../../components/ui/ListActionRow";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { SettingsSection } from "./components/SettingsSection";
+// bottega: Use the shared iOS inset hairline separator between environment detail rows.
+import { ListRowSeparator } from "../apps/settings/ListRowSeparator";
 import {
   canMaintainEnvironment,
   canUpdateEnvironmentProvider,
@@ -320,6 +322,7 @@ function EnvironmentDetail({ environmentId }: { readonly environmentId: Environm
                     <SettingsActionRow
                       icon="questionmark.bubble"
                       label={gt`Get help from ${{ organization: managedPolicy.organization }}`}
+                      separated
                       onPress={() => void tryOpenExternalUrl(supportUrl)}
                     />
                   ) : null}
@@ -327,6 +330,7 @@ function EnvironmentDetail({ environmentId }: { readonly environmentId: Environm
                     <SettingsActionRow
                       icon="arrow.clockwise"
                       label={gt`Check for updates`}
+                      separated
                       disabled={disabled}
                       loading={pending === "check"}
                       onPress={() => {
@@ -346,6 +350,7 @@ function EnvironmentDetail({ environmentId }: { readonly environmentId: Environm
                     <SettingsActionRow
                       icon="arrow.up.circle"
                       label={gt`Update to ${{ version: checkedRelease.targetVersion }}`}
+                      separated
                       disabled={disabled}
                       loading={pending === "server" || running}
                       onPress={requestServerUpdate}
@@ -376,6 +381,7 @@ function EnvironmentDetail({ environmentId }: { readonly environmentId: Environm
                     .filter((provider) => provider.enabled)
                     .map((provider) => (
                       <View key={provider.instanceId}>
+                        <ListRowSeparator inset="content" />
                         <View className="gap-1 p-4">
                           <View className="flex-row items-center gap-2">
                             <ProviderIcon

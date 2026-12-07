@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { useAuth, useClerk, useUser } from "@clerk/react";
+import { resolveConnectAccountIdentity } from "@t3tools/shared/bottega/connect";
 import { useGT } from "gt-react";
 
 import { hasCloudPublicConfig } from "../../cloud/publicConfig";
@@ -97,15 +98,16 @@ function ConfiguredConnectAccountSection() {
   const { open, portals } = useT3ConnectAccountPage();
   const { openAuthPrompt } = useT3ConnectAuthPrompt();
   if (!isLoaded) return null;
+  const identity = user ? resolveConnectAccountIdentity(user) : null;
   return (
     <>
       <ConnectAccountRow
         account={
-          isSignedIn && user
+          isSignedIn && identity
             ? {
-                name: user.fullName?.trim() || null,
-                email: user.primaryEmailAddress?.emailAddress ?? null,
-                imageUrl: user.hasImage ? user.imageUrl : null,
+                name: identity.name,
+                email: identity.email,
+                imageUrl: identity.avatarUrl,
               }
             : null
         }

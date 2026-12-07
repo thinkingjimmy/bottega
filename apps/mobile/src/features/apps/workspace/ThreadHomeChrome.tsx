@@ -29,6 +29,8 @@ import { useSelectWorkspaceTab } from "../../layout/workspace/useSelectWorkspace
 import { useWorkspaceProjectCatalog } from "../WorkspaceProjects";
 import { ThreadFilterSheet } from "./ThreadFilterSheet";
 import { threadFilterBadgeValue, type ThreadFilterState } from "./threadFilterSheet.logic";
+import { ANDROID_HOME_DOCK_CLEARANCE } from "./androidHomeDock.logic";
+import { AndroidHomeDock } from "./AndroidHomeDock";
 
 const wordmark = require("../../../../../web/src/bottega/sidebar/wordmark.png");
 
@@ -201,7 +203,7 @@ const FLOATING_CONTROL_SHADOW = {
 } satisfies ViewStyle;
 
 export const THREAD_FLOATING_CONTROLS_INSET = 12;
-export const THREAD_HOME_ACTIONS_HEIGHT = 48 + THREAD_FLOATING_CONTROLS_INSET + 8;
+export const THREAD_HOME_ACTIONS_HEIGHT = ANDROID_HOME_DOCK_CLEARANCE;
 
 export function useThreadFloatingControls() {
   const { colorScheme } = useControlTheme();
@@ -220,47 +222,15 @@ export function ThreadHomeActions(props: {
   readonly onSettings: () => void;
   readonly canCompose: boolean;
 }) {
-  const gt = useGT();
-  const { controlSurface, controlShadow } = useThreadFloatingControls();
-  const newThreadLabel = gt`New thread`;
   return (
-    <View
-      pointerEvents="box-none"
-      className="absolute inset-x-0 z-10 flex-row items-center justify-between gap-2 px-3"
-      style={{ bottom: props.bottom + THREAD_FLOATING_CONTROLS_INSET }}
-    >
-      <Pressable
-        testID="thread-home-new-thread"
-        accessibilityRole="button"
-        accessibilityLabel={newThreadLabel}
-        accessibilityState={{ disabled: !props.canCompose }}
-        disabled={!props.canCompose}
-        className={cn(
-          "min-h-[48px] shrink flex-row items-center gap-2 rounded-full bg-primary px-4 active:opacity-75",
-          !props.canCompose && "opacity-45",
-        )}
-        style={controlShadow}
-        onPress={props.onNewThread}
-      >
-        <SymbolView
-          name="square.and.pencil"
-          size={17}
-          tintColorClassName="accent-primary-foreground"
-        />
-        <AppText className="shrink font-t3-semibold text-primary-foreground" numberOfLines={1}>
-          {newThreadLabel}
-        </AppText>
-      </Pressable>
-      <Pressable
-        testID="android-home-settings"
-        accessibilityRole="button"
-        accessibilityLabel={gt`Settings`}
-        className={cn("size-[48px] items-center justify-center active:bg-subtle", controlSurface)}
-        style={controlShadow}
-        onPress={props.onSettings}
-      >
-        <SymbolView name="gearshape" size={18} tintColorClassName="accent-icon" />
-      </Pressable>
-    </View>
+    <AndroidHomeDock
+      selectedTab="threads"
+      bottom={props.bottom}
+      canCompose={props.canCompose}
+      onSelectTab={(tab) => {
+        if (tab === "settings") props.onSettings();
+      }}
+      onNewThread={props.onNewThread}
+    />
   );
 }

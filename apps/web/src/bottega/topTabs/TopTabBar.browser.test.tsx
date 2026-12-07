@@ -14,10 +14,19 @@ import type {
   EnvironmentProject,
   EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from "@tanstack/react-router";
 import { page, userEvent } from "vite-plus/test/browser";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { render } from "../../../test/render";
+import { workspaceFrameProps } from "../sidebar/workspaceFrame";
 import { WorkspaceTitlebarControls } from "../../components/chat/PanelLayoutControls";
 import { SidebarInset } from "../../components/ui/sidebar";
 import { WorkspacePageHeader } from "../../components/WorkspacePageHeader";
@@ -72,6 +81,13 @@ function makeThread(
     id: ThreadId.make(id),
     projectId,
     title,
+    branch: null,
+    worktreePath: null,
+    modelSelection: {
+      provider: "codex",
+      instanceId: "codex",
+      model: "gpt-5.4",
+    },
     createdAt: "2026-12-01T00:00:00.000Z",
     updatedAt: "2026-12-01T00:00:00.000Z",
     latestTurnCompletedAt: null,
@@ -125,7 +141,13 @@ vi.mock(import("../../state/server"), async (original) => {
   return { ...actual, primaryServerKeybindingsAtom: Atom.make(keybindings) };
 });
 
-vi.mock(import("../../components/Sidebar"), () => ({ default: (() => null) as never }));
+vi.mock(import("../../components/Sidebar"), async () => {
+  const { Atom } = await import("effect/reactivity");
+  return {
+    default: (() => null) as never,
+    sidebarProviderEntriesAtom: Atom.make(new Map()) as never,
+  };
+});
 
 vi.mock(import("../../state/entities"), async (original) => {
   const actual = await original();
@@ -208,7 +230,13 @@ vi.mock(import("./TopTabAppsMenu"), () => ({
 }));
 
 vi.mock(import("../../components/sidebar/SidebarUpdatePill"), () => ({
-  SidebarUpdatePill: (() => null) as never,
+  SidebarUpdatePill: (() => (
+    <li className="shrink-0">
+      <button type="button" data-top-tab-update-btn="" className="size-7">
+        Update
+      </button>
+    </li>
+  )) as never,
 }));
 
 import { AppSidebarLayout } from "../../components/AppSidebarLayout";
@@ -229,7 +257,10 @@ function setupFixture(options: { topTabBarEnabled: boolean; boringSidebarEnabled
       pinnedAt: "2026-12-01T00:00:00.000Z",
       pinOrderKey: "a",
     }),
-    makeThread("act-1", projA, "Landing Hero", { updatedAt: "2026-12-05T10:00:00.000Z" }),
+    makeThread("act-1", projA, "Landing Hero", {
+      branch: "feat/top-tabs",
+      updatedAt: "2026-12-05T10:00:00.000Z",
+    }),
     makeThread("act-2", projA, "Sidebar Polish", { updatedAt: "2026-12-05T09:00:00.000Z" }),
     makeThread("act-3", projA, "Artifact Preview", { updatedAt: "2026-12-05T08:00:00.000Z" }),
     makeThread("act-4", projA, "Settings Audit", { updatedAt: "2026-12-05T07:00:00.000Z" }),
@@ -301,10 +332,42 @@ describe("TopTabBar", () => {
     const rightControl = screen.getByRole("button", { name: "Panel" }).element();
     expect(Math.abs(centerY(headerTitle) - centerY(rightControl))).toBeLessThanOrEqual(2);
     expect(rightControl.getBoundingClientRect().top).toBeGreaterThanOrEqual(barRect.bottom);
+
+    // macOS desktop traffic lights sit centered on --workspace-window-topbar-height / 2 (26px).
+    const frame = screen.container.querySelector<HTMLElement>('[data-workspace-top-tabs="true"]')!;
+    const macFrame = workspaceFrameProps(
+      { active: false, durationMs: 0 },
+      { active: true, isElectron: true, isMacosDesktop: true, settingsOpen: false },
+    );
+    const macTopTabsHeight = (macFrame.style as Record<string, string>)[
+      "--workspace-top-tabs-height"
+    ]!;
+    frame.style.setProperty("--workspace-top-tabs-height", macTopTabsHeight);
+
+    const projectsBtn = screen.container.querySelector("[data-top-tab-projects]")!;
+    const firstTab = screen.container.querySelector('[data-top-tab-item="tab"]')!;
+    expect(Math.abs(centerY(projectsBtn) - 26)).toBeLessThanOrEqual(1);
+    expect(Math.abs(centerY(firstTab) - 26)).toBeLessThanOrEqual(1);
+    expect(Math.abs(centerY(headerTitle) - centerY(rightControl))).toBeLessThanOrEqual(2);
+    expect(rightControl.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      bar.getBoundingClientRect().bottom,
+    );
   });
 
   it("renders controls in the horizontal sidebar order and lists settled threads in the right popover", async () => {
     setupFixture({ topTabBarEnabled: true, boringSidebarEnabled: false });
+    mockState.threads.push(
+      makeThread("work-1", projA, "Background Build", {
+        runtime: { status: "running" } as EnvironmentThreadShell["runtime"],
+        updatedAt: "2026-12-05T11:00:00.000Z",
+      }),
+      ...Array.from({ length: 14 }, (_, index) =>
+        makeThread(`set-extra-${index + 2}`, projA, `Archived Thread ${index + 2}`, {
+          settledOverride: "settled",
+          updatedAt: `2026-12-03T${String(index).padStart(2, "0")}:00:00.000Z`,
+        }),
+      ),
+    );
     await page.viewport(1280, 800);
     await using screen = await render(
       <AppSidebarLayout>
@@ -318,6 +381,8 @@ describe("TopTabBar", () => {
     const pinnedGroup = screen.container.querySelector("[data-top-tab-pinned]")!;
     const newThreadBtn = screen.container.querySelector("[data-top-tab-new-thread]")!;
     const settledBtn = screen.container.querySelector("[data-top-tab-settled-trigger]")!;
+    const settingsBtn = screen.container.querySelector("[data-top-tab-settings]")!;
+    const updateBtn = screen.container.querySelector("[data-top-tab-update-btn]")!;
 
     expect(projectsBtn.getBoundingClientRect().left).toBeLessThan(
       searchBtn.getBoundingClientRect().left,
@@ -334,9 +399,28 @@ describe("TopTabBar", () => {
     expect(newThreadBtn.getBoundingClientRect().right).toBeLessThan(
       settledBtn.getBoundingClientRect().left,
     );
+    expect(settledBtn.getBoundingClientRect().right).toBeLessThan(
+      settingsBtn.getBoundingClientRect().left,
+    );
+    expect(settingsBtn.getBoundingClientRect().right).toBeLessThan(
+      updateBtn.getBoundingClientRect().left,
+    );
+    expect(screen.container.querySelectorAll("[data-top-tab-strip] .w-px")).toHaveLength(0);
 
     await userEvent.click(page.elementLocator(settledBtn));
     await expect.element(page.getByText("Old Release")).toBeVisible();
+
+    const popup = document.querySelector('[data-slot="popover-popup"]')!;
+    const scrollbar = popup.querySelector(
+      '[data-slot="scroll-area-scrollbar"][data-orientation="vertical"]',
+    );
+    expect(scrollbar).not.toBeNull();
+    const row = popup.querySelector("[data-top-tab-settled-list] li")!;
+    const popupRect = popup.getBoundingClientRect();
+    const scrollbarRect = scrollbar!.getBoundingClientRect();
+    const rowRect = row.getBoundingClientRect();
+    expect(popupRect.right - scrollbarRect.right).toBeLessThanOrEqual(4);
+    expect(scrollbarRect.left - rowRect.right).toBeGreaterThanOrEqual(3);
   });
 
   it("groups threads into collapsible project capsules with +k overflow in project folders mode", async () => {
@@ -352,6 +436,7 @@ describe("TopTabBar", () => {
       `[data-top-tab-project-group="${envId}:${projA}"]`,
     )!;
     expect(groupA.querySelectorAll('[data-top-tab-item="grouped"]')).toHaveLength(3);
+    expect(screen.container.querySelectorAll("[data-top-tab-strip] .w-px")).toHaveLength(0);
 
     const overflowBtn = screen.container.querySelector(
       `[data-top-tab-project-overflow="${envId}:${projA}"]`,
@@ -454,5 +539,85 @@ describe("TopTabBar", () => {
         params: { environmentId: envId, threadId: "act-5" },
       }),
     );
+  });
+
+  it("keeps tab positions, widths, and labels stationary when switching active tabs", async () => {
+    setupFixture({ topTabBarEnabled: true, boringSidebarEnabled: false });
+    await page.viewport(1280, 800);
+
+    const rootRoute = createRootRoute({
+      component: () => (
+        <AppSidebarLayout>
+          <SidebarInset>
+            <Outlet />
+          </SidebarInset>
+        </AppSidebarLayout>
+      ),
+    });
+    const threadRoute = createRoute({
+      getParentRoute: () => rootRoute,
+      path: "/$environmentId/$threadId",
+      component: () => null,
+    });
+    const router = createRouter({
+      routeTree: rootRoute.addChildren([threadRoute]),
+      history: createMemoryHistory({ initialEntries: [`/${envId}/act-1`] }),
+      disableGlobalCatchBoundary: true,
+    });
+
+    // Uses a custom route tree with /$environmentId/$threadId so clicking tabs switches active route params.
+    await using screen = await render(<RouterProvider router={router} />, { router: false });
+
+    const measure = () => {
+      const tabs = [...screen.container.querySelectorAll('[data-top-tab-item="tab"]')];
+      const [tab1, tab2, tab3] = tabs;
+      const tab2Label = screen.getByText("Sidebar Polish").element();
+      const plusBtn = screen.container.querySelector("[data-top-tab-new-thread]")!;
+      const rect = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, width: r.width, centerY: r.top + r.height / 2 };
+      };
+      return {
+        tab1: rect(tab1!),
+        tab2: rect(tab2!),
+        tab2Label: rect(tab2Label),
+        tab3: rect(tab3!),
+        plus: rect(plusBtn),
+      };
+    };
+
+    await vi.waitFor(() => {
+      const tabs = screen.container.querySelectorAll('[data-top-tab-item="tab"]');
+      expect(tabs[0]?.getAttribute("data-top-tab-active")).toBe("true");
+    });
+
+    const initialTabs = screen.container.querySelectorAll('[data-top-tab-item="tab"]');
+    expect(initialTabs[0]?.querySelector('[data-top-tab-action="settle"]')).not.toBeNull();
+    expect(initialTabs[1]?.querySelector('[data-top-tab-action="settle"]')).toBeNull();
+
+    const before = measure();
+    await userEvent.click(screen.getByText("Sidebar Polish"));
+    await vi.waitFor(() => {
+      const tabs = screen.container.querySelectorAll('[data-top-tab-item="tab"]');
+      expect(tabs[1]?.getAttribute("data-top-tab-active")).toBe("true");
+    });
+
+    const switchedTabs = screen.container.querySelectorAll('[data-top-tab-item="tab"]');
+    expect(switchedTabs[0]?.querySelector('[data-top-tab-action="settle"]')).toBeNull();
+    expect(switchedTabs[1]?.querySelector('[data-top-tab-action="settle"]')).not.toBeNull();
+
+    const after = measure();
+    expect(Math.abs(after.tab1.left - before.tab1.left)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(after.tab1.width - before.tab1.width)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(after.tab2.left - before.tab2.left)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(after.tab2.width - before.tab2.width)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(after.tab2Label.left - before.tab2Label.left)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(after.tab2Label.centerY - before.tab2Label.centerY)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(after.tab3.left - before.tab3.left)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(after.plus.left - before.plus.left)).toBeLessThanOrEqual(0.5);
+
+    // Hovering a top tab opens the same rich glass ThreadHoverCard used in the sidebar (showing branch & project rows).
+    await userEvent.hover(screen.getByText("Landing Hero"));
+    await expect.element(page.getByText("feat/top-tabs")).toBeVisible();
   });
 });

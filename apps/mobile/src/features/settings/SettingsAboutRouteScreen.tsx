@@ -20,6 +20,8 @@ import {
 import { SettingsRow } from "./components/SettingsRow";
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsScreen } from "./components/SettingsScreen";
+// bottega: Draw iOS-style inset hairlines between About rows.
+import { ListRowSeparator } from "../apps/settings/ListRowSeparator";
 
 export function SettingsAboutRouteScreen() {
   const gt = useGT();
@@ -130,13 +132,21 @@ function AppSettingsSection() {
   return (
     <SettingsSection title={gt({ context: "settings section about this mobile app" })`App`}>
       <SettingsRow icon="internaldrive" label={gt`Client Storage`} target="SettingsClientStorage" />
-      <SettingsRow icon="stethoscope" label={gt`Diagnostics`} target="SettingsDiagnostics" />
+      <SettingsRow
+        icon="stethoscope"
+        label={gt`Diagnostics`}
+        separated
+        target="SettingsDiagnostics"
+      />
       <SettingsRow
         icon="doc.on.doc"
         label={gt`Open source licenses`}
+        separated
         target="SettingsOpenSourceLicenses"
       />
-      <SettingsRow icon="doc.text" label={gt`Legal`} fullScreenTarget="SettingsLegal" />
+      <SettingsRow icon="doc.text" label={gt`Legal`} separated fullScreenTarget="SettingsLegal" />
+      {/* bottega: Keep the version row separated with the same icon-aligned hairline. */}
+      <ListRowSeparator inset="icon" />
       {updateCheckAvailable ? (
         <Pressable
           accessibilityLabel={gt`Version ${{ version: versionLabel }}`}

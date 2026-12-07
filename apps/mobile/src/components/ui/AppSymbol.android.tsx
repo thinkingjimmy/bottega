@@ -110,6 +110,8 @@ import IconListNumbers from "@tabler/icons-react-native/IconListNumbers";
 import IconMenu2 from "@tabler/icons-react-native/IconMenu2";
 import IconMessageCircleQuestion from "@tabler/icons-react-native/IconMessageCircleQuestion";
 import IconMessage from "@tabler/icons-react-native/IconMessage";
+// bottega: Provide filled tab icons matching iOS home dock selected symbols.
+import IconMessageFilled from "@tabler/icons-react-native/IconMessageFilled";
 import IconMail from "@tabler/icons-react-native/IconMail";
 import IconMessageDots from "@tabler/icons-react-native/IconMessageDots";
 import IconMessagePlus from "@tabler/icons-react-native/IconMessagePlus";
@@ -133,6 +135,8 @@ import IconSearch from "@tabler/icons-react-native/IconSearch";
 import IconShare from "@tabler/icons-react-native/IconShare";
 import IconServer from "@tabler/icons-react-native/IconServer";
 import IconSettings from "@tabler/icons-react-native/IconSettings";
+// bottega: Provide filled tab icons matching iOS home dock selected symbols.
+import IconSettingsFilled from "@tabler/icons-react-native/IconSettingsFilled";
 import IconStack2 from "@tabler/icons-react-native/IconStack2";
 import IconStar from "@tabler/icons-react-native/IconStar";
 import IconStarFilled from "@tabler/icons-react-native/IconStarFilled";
@@ -256,6 +260,8 @@ const ANDROID_ICON_BY_SF_SYMBOL = {
   "folder.badge.plus": IconFolderPlus,
   "folder.fill": IconFolder,
   gearshape: IconSettings,
+  // bottega: Match iOS home dock selected gear symbol.
+  "gearshape.fill": IconSettingsFilled,
   globe: IconWorld,
   hammer: IconHammer,
   headphones: IconHeadphones,
@@ -316,6 +322,8 @@ const ANDROID_ICON_BY_SF_SYMBOL = {
   terminal: IconTerminal2,
   "text.alignleft": IconAlignLeft,
   "text.bubble": IconMessage,
+  // bottega: Match iOS home dock selected chats symbol.
+  "text.bubble.fill": IconMessageFilled,
   "questionmark.bubble": IconMessageCircleQuestion,
   // bottega: Match the permission mode symbols used on desktop.
   lock: IconLock,

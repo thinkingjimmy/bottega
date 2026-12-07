@@ -62,15 +62,15 @@ function SetupBackground(props: {
           accessible={false}
           source={source}
           contentFit="cover"
-          style={[styles.portraitWelcomeSky, { opacity: dark ? 0.56 : 0.72 }]}
+          style={[styles.portraitWelcomeSky, { opacity: dark ? 0.36 : 0.44 }]}
         />
         <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
           <Defs>
             <LinearGradient id="onboarding-portrait-welcome" x1="0%" y1="0%" x2="0%" y2="100%">
-              <Stop offset="0%" stopColor={screenColor} stopOpacity={0.08} />
-              <Stop offset="34%" stopColor={screenColor} stopOpacity={0.32} />
-              <Stop offset="54%" stopColor={screenColor} stopOpacity={0.9} />
-              <Stop offset="66%" stopColor={screenColor} stopOpacity={1} />
+              <Stop offset="0%" stopColor={screenColor} stopOpacity={0.22} />
+              <Stop offset="24%" stopColor={screenColor} stopOpacity={0.48} />
+              <Stop offset="38%" stopColor={screenColor} stopOpacity={0.94} />
+              <Stop offset="48%" stopColor={screenColor} stopOpacity={1} />
             </LinearGradient>
           </Defs>
           <Rect width="100%" height="100%" fill="url(#onboarding-portrait-welcome)" />
@@ -86,14 +86,14 @@ function SetupBackground(props: {
           accessible={false}
           source={source}
           contentFit="cover"
-          style={[styles.portraitSubpageSky, { opacity: dark ? 0.36 : 0.48 }]}
+          style={[styles.portraitSubpageSky, { opacity: dark ? 0.2 : 0.24 }]}
         />
         <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
           <Defs>
             <LinearGradient id="onboarding-portrait-sub" x1="0%" y1="0%" x2="0%" y2="100%">
-              <Stop offset="0%" stopColor={screenColor} stopOpacity={0.14} />
-              <Stop offset="16%" stopColor={screenColor} stopOpacity={0.72} />
-              <Stop offset="28%" stopColor={screenColor} stopOpacity={1} />
+              <Stop offset="0%" stopColor={screenColor} stopOpacity={0.36} />
+              <Stop offset="15%" stopColor={screenColor} stopOpacity={0.78} />
+              <Stop offset="26%" stopColor={screenColor} stopOpacity={1} />
             </LinearGradient>
           </Defs>
           <Rect width="100%" height="100%" fill="url(#onboarding-portrait-sub)" />
@@ -160,15 +160,15 @@ function SetupBackground(props: {
 function HeadingBlock(props: { readonly title?: string; readonly detail?: string }) {
   if (!props.title) return null;
   return (
-    <View className="gap-1.5">
+    <View className="gap-2">
       <Text
         accessibilityRole="header"
-        className="text-[27px] leading-[33px] font-t3-bold tracking-tight"
+        className="text-[26px] leading-[32px] font-t3-bold tracking-tight text-foreground"
       >
         {props.title}
       </Text>
       {props.detail ? (
-        <Text className="text-sm leading-relaxed text-foreground-muted">{props.detail}</Text>
+        <Text className="text-[14.5px] leading-[21px] text-foreground-muted">{props.detail}</Text>
       ) : null}
     </View>
   );
@@ -258,6 +258,7 @@ export function FirstEnvironmentScreen(props: {
                     layout.contentMaxWidth ? { maxWidth: layout.contentMaxWidth } : undefined,
                   ]}
                 >
+                  {!hasBack ? <OnboardingBrandLockup /> : null}
                   <HeadingBlock title={props.title} detail={props.detail} />
                   {props.children}
                   {props.footer ? <View className="gap-2 pt-1">{props.footer}</View> : null}
@@ -289,8 +290,12 @@ export function FirstEnvironmentScreen(props: {
                 style={styles.fill}
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
-                contentContainerStyle={styles.portraitSubpageScroll}
+                contentContainerStyle={[
+                  styles.portraitSubpageScroll,
+                  !hasBack && styles.portraitRootSubpageScroll,
+                ]}
               >
+                {!hasBack ? <OnboardingBrandLockup /> : null}
                 <HeadingBlock title={props.title} detail={props.detail} />
                 {props.children}
                 {props.footer ? <View style={styles.portraitFooter}>{props.footer}</View> : null}
@@ -423,7 +428,7 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    height: 200,
+    height: 220,
   },
   welcomeLeftColumn: {
     flexGrow: 0,
@@ -462,8 +467,8 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: "flex-end",
     paddingHorizontal: 24,
-    paddingTop: 64,
-    paddingBottom: 26,
+    paddingTop: 40,
+    paddingBottom: 24,
   },
   portraitTopBar: {
     minHeight: 44,
@@ -477,6 +482,10 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 26,
     gap: 18,
+  },
+  portraitRootSubpageScroll: {
+    paddingTop: 32,
+    gap: 20,
   },
   portraitFooter: {
     marginTop: "auto",

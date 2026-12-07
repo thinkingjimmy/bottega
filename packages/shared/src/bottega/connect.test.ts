@@ -16,6 +16,7 @@ import {
   isDirectionDisabled,
   removeDisconnectedDevice,
   removeRememberedId,
+  resolveConnectAccountIdentity,
   resolveConnectDirection,
   selectAutoConnectRelayEnvironments,
   shouldDefaultToListView,
@@ -185,5 +186,89 @@ describe("display and view rules", () => {
       "bottega connect",
       "relay",
     ]);
+  });
+
+  it("prefers profile name or username over email and exposes OAuth avatars", () => {
+    expect(
+      resolveConnectAccountIdentity({
+        fullName: "  Alex Rivera  ",
+        username: "alexrivera",
+        primaryEmailAddress: { emailAddress: "alex@example.com" },
+        hasImage: true,
+        imageUrl: " https://img.clerk.com/alex.png ",
+      }),
+    ).toEqual({
+      name: "Alex Rivera",
+      email: "alex@example.com",
+      displayName: "Alex Rivera",
+      initial: "A",
+      avatarUrl: "https://img.clerk.com/alex.png",
+    });
+
+    expect(
+      resolveConnectAccountIdentity({
+        fullName: "   ",
+        firstName: "Alex",
+        lastName: "Rivera",
+        primaryEmailAddress: { emailAddress: "alex@example.com" },
+        hasImage: false,
+        imageUrl: "https://img.clerk.com/default.png",
+      }),
+    ).toEqual({
+      name: "Alex Rivera",
+      email: "alex@example.com",
+      displayName: "Alex Rivera",
+      initial: "A",
+      avatarUrl: null,
+    });
+
+    expect(
+      resolveConnectAccountIdentity({
+        username: "alexrivera",
+        primaryEmailAddress: { emailAddress: "alex@example.com" },
+        hasImage: false,
+        imageUrl: "https://img.clerk.com/default.png",
+      }),
+    ).toEqual({
+      name: "alexrivera",
+      email: "alex@example.com",
+      displayName: "alexrivera",
+      initial: "A",
+      avatarUrl: null,
+    });
+
+    expect(
+      resolveConnectAccountIdentity({
+        primaryEmailAddress: { emailAddress: "alex@example.com" },
+        hasImage: false,
+      }),
+    ).toEqual({
+      name: null,
+      email: "alex@example.com",
+      displayName: "alex@example.com",
+      initial: "A",
+      avatarUrl: null,
+    });
+
+    expect(
+      resolveConnectAccountIdentity({
+        fullName: "王小明",
+        hasImage: false,
+      }),
+    ).toEqual({
+      name: "王小明",
+      email: null,
+      displayName: "王小明",
+      initial: "王",
+      avatarUrl: null,
+    });
+
+    expect(resolveConnectAccountIdentity(null)).toEqual({
+      name: null,
+      email: null,
+      displayName: null,
+      initial: "B",
+      avatarUrl: null,
+    });
   });
 });

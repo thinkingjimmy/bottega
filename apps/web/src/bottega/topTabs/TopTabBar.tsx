@@ -13,6 +13,8 @@ import {
   scopedThreadKey,
 } from "@t3tools/client-runtime/environment";
 import {
+  buildProjectGroups,
+  memberIconFallbacks,
   pickableProjectGroups,
   selectProjectGroupingSettings,
 } from "@t3tools/client-runtime/state/project-grouping";
@@ -52,6 +54,7 @@ import {
 } from "react";
 
 import { isCommandPaletteOpen, openCommandPalette } from "~/commandPaletteBus";
+import { sidebarProviderEntriesAtom } from "~/components/Sidebar";
 import {
   groupSidebarThreadsByProject,
   resolveAdjacentThreadId,
@@ -68,6 +71,7 @@ import { SidebarUpdatePill } from "~/components/sidebar/SidebarUpdatePill";
 import { Kbd } from "~/components/ui/kbd";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { SidebarMenu } from "~/components/ui/sidebar";
+import { TooltipProvider } from "~/components/ui/tooltip";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import {
   composerDraftHasUserContent,
@@ -114,7 +118,11 @@ import {
   useQuietThreadShells,
   useServerConfigs,
 } from "~/state/entities";
-import { useEnvironmentMachines, usePrimaryEnvironmentId } from "~/state/environments";
+import {
+  useEnvironmentIdentities,
+  useEnvironmentMachines,
+  usePrimaryEnvironmentId,
+} from "~/state/environments";
 import { useOlderSettledShelf, useOlderSettledShelfGrowth } from "~/state/olderSettledShelf";
 import { environmentProjects } from "~/state/projects";
 import { primaryServerKeybindingsAtom } from "~/state/server";
@@ -237,10 +245,10 @@ function TopTabDraftChips({
             data-top-tab-draft={draftId}
             onClick={() => onNavigateToDraft(draftId)}
             className={cn(
-              "inline-flex min-w-28 max-w-44 shrink-0 cursor-pointer items-center gap-1.5 text-left text-xs transition-colors [-webkit-app-region:no-drag] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              "inline-flex min-w-28 max-w-44 shrink-0 cursor-pointer items-center gap-1.5 border px-2.5 text-left text-xs font-medium transition-colors [-webkit-app-region:no-drag] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
               isActive
-                ? "z-10 mx-1 h-8.5 self-end rounded-t-lg border border-b-0 border-border/80 bg-background px-3 pb-0.5 font-medium text-foreground"
-                : "mb-1 h-7 rounded-md px-2.5 text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground",
+                ? "z-10 h-8.5 self-end rounded-t-lg border-border/80 border-b-background bg-background pb-0.5 text-foreground"
+                : "mb-1 h-7 rounded-md border-transparent text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground",
             )}
           />
         }
@@ -267,7 +275,9 @@ export function TopTabBar() {
     pathname.startsWith("/projects/");
 
   const projects = useProjects();
+  const environments = useEnvironmentIdentities();
   const serverConfigs = useServerConfigs();
+  const providerEntriesByEnvironment = useAtomValue(sidebarProviderEntriesAtom);
   const projectGroups = useSidebarProjectGroups();
   const delegatedUnderParent = useDelegatedUnderParent();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
@@ -332,10 +342,29 @@ export function TopTabBar() {
   const activeTabThreadKey = onUtilityRoute ? null : routeRowThreadKey;
   const activeTabDraftId = onUtilityRoute ? null : routeDraftId;
 
-  const projectByKey = new Map(
+  const environmentLabelById = new Map(
+    environments.map((environment) => [environment.environmentId, environment.label] as const),
+  );
+  const projectByKey = new Map<string, (typeof projects)[number]>(
     projects.map((project) => [`${project.environmentId}:${project.id}`, project] as const),
   );
-  const projectDisplayNameByKey = new Map(
+  const projectIconFallbacksByKey = new Map<string, ReadonlyArray<(typeof projects)[number]>>(
+    buildProjectGroups({
+      projects,
+      settings: projectGroupingSettings,
+      preferredEnvironmentId: primaryEnvironmentId,
+      groupScratchProjects: true,
+    }).flatMap((group) => {
+      const members = group.members.map((member) => member.project);
+      return members.flatMap((member) => {
+        const fallbacks = memberIconFallbacks(members, group.representative, member);
+        return fallbacks.length > 0
+          ? [[`${member.environmentId}:${member.id}`, fallbacks] as const]
+          : [];
+      });
+    }),
+  );
+  const projectDisplayNameByKey = new Map<string, string>(
     projectGroups.flatMap((group) =>
       group.memberProjectRefs.map(
         (project) => [`${project.environmentId}:${project.projectId}`, group.displayName] as const,
@@ -754,11 +783,6 @@ export function TopTabBar() {
         : [...projectScopeKeys, key],
     );
 
-  const hasDynamicAfterPinned =
-    model.mode === "projects"
-      ? model.projectGroups.length > 0
-      : model.inboxActiveThreads.length > 0 || model.inboxWorkingThreads.length > 0;
-
   return (
     <nav
       aria-label={gt`Workspace tabs`}
@@ -813,162 +837,171 @@ export function TopTabBar() {
         ref={scrollStripRef}
         onWheel={handleStripWheel}
         data-top-tab-strip=""
-        className="flex h-full min-w-0 flex-1 items-end gap-1.5 overflow-x-auto px-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex h-full min-w-0 flex-1 items-end gap-1.5 overflow-x-auto px-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        <TopTabDraftChips
-          scopedProjectKeys={scopedProjectKeys}
-          routeDraftId={activeTabDraftId}
-          onNavigateToDraft={navigateToDraft}
-        />
-
-        {model.pinnedThreads.length > 0 ? (
-          <div className="flex h-full shrink-0 items-end gap-1.5" data-top-tab-pinned="">
-            {model.pinnedThreads.map((thread, index) => {
-              const ref = scopeThreadRef(thread.environmentId, thread.id);
-              const key = scopedThreadKey(ref);
-              const prev = index > 0 ? (model.pinnedThreads[index - 1] ?? null) : null;
-              const prevActive =
-                prev !== null &&
-                scopedThreadKey(scopeThreadRef(prev.environmentId, prev.id)) === activeTabThreadKey;
-              return (
-                <TopTabThreadItem
-                  key={key}
-                  thread={thread}
-                  project={projectByKey.get(`${thread.environmentId}:${thread.projectId}`) ?? null}
-                  projectDisplayName={
-                    projectDisplayNameByKey.get(`${thread.environmentId}:${thread.projectId}`) ??
-                    null
-                  }
-                  variant="pinned"
-                  isActive={activeTabThreadKey === key}
-                  showLeadingDivider={index > 0 && !prevActive}
-                  settlementSupported={serverConfigEnvironments.has(thread.environmentId)}
-                  onSelect={navigateToThread}
-                  onSettle={handleSettleButton}
-                  onUnsettle={handleUnsettle}
-                  onUnsnooze={handleUnsnooze}
-                />
-              );
-            })}
-            {hasDynamicAfterPinned ? (
-              <span aria-hidden className="mx-0.5 mb-1 flex h-7 shrink-0 items-center">
-                <span className="h-3.5 w-px bg-foreground/[0.12]" />
-              </span>
-            ) : null}
-          </div>
-        ) : null}
-
-        {model.mode === "inbox" ? (
-          <>
-            {model.inboxActiveThreads.map((thread, index) => {
-              const ref = scopeThreadRef(thread.environmentId, thread.id);
-              const key = scopedThreadKey(ref);
-              const prev = index > 0 ? (model.inboxActiveThreads[index - 1] ?? null) : null;
-              const prevActive =
-                prev !== null &&
-                scopedThreadKey(scopeThreadRef(prev.environmentId, prev.id)) === activeTabThreadKey;
-              return (
-                <TopTabThreadItem
-                  key={key}
-                  thread={thread}
-                  project={projectByKey.get(`${thread.environmentId}:${thread.projectId}`) ?? null}
-                  projectDisplayName={
-                    projectDisplayNameByKey.get(`${thread.environmentId}:${thread.projectId}`) ??
-                    null
-                  }
-                  variant="tab"
-                  isActive={activeTabThreadKey === key}
-                  showLeadingDivider={index > 0 && !prevActive}
-                  settlementSupported={serverConfigEnvironments.has(thread.environmentId)}
-                  onSelect={navigateToThread}
-                  onSettle={handleSettleButton}
-                  onUnsettle={handleUnsettle}
-                  onUnsnooze={handleUnsnooze}
-                />
-              );
-            })}
-            {model.inboxActiveThreads.length > 0 && model.inboxWorkingThreads.length > 0 ? (
-              <span aria-hidden className="mx-0.5 mb-1 flex h-7 shrink-0 items-center">
-                <span className="h-3.5 w-px bg-foreground/[0.12]" />
-              </span>
-            ) : null}
-            {model.inboxWorkingThreads.map((thread, index) => {
-              const ref = scopeThreadRef(thread.environmentId, thread.id);
-              const key = scopedThreadKey(ref);
-              const prev = index > 0 ? (model.inboxWorkingThreads[index - 1] ?? null) : null;
-              const prevActive =
-                prev !== null &&
-                scopedThreadKey(scopeThreadRef(prev.environmentId, prev.id)) === activeTabThreadKey;
-              return (
-                <TopTabThreadItem
-                  key={key}
-                  thread={thread}
-                  project={projectByKey.get(`${thread.environmentId}:${thread.projectId}`) ?? null}
-                  projectDisplayName={
-                    projectDisplayNameByKey.get(`${thread.environmentId}:${thread.projectId}`) ??
-                    null
-                  }
-                  variant="tab"
-                  isActive={activeTabThreadKey === key}
-                  showLeadingDivider={index > 0 && !prevActive}
-                  settlementSupported={serverConfigEnvironments.has(thread.environmentId)}
-                  onSelect={navigateToThread}
-                  onSettle={handleSettleButton}
-                  onUnsettle={handleUnsettle}
-                  onUnsnooze={handleUnsnooze}
-                />
-              );
-            })}
-          </>
-        ) : (
-          model.projectGroups.map((entry) => (
-            <TopTabProjectGroup
-              key={entry.group.projectKey}
-              entry={entry}
-              routeRowThreadKey={activeTabThreadKey}
-              projectByKey={projectByKey}
-              projectDisplayNameByKey={projectDisplayNameByKey}
-              serverConfigEnvironments={serverConfigEnvironments}
-              onToggleCollapse={toggleProjectFolder}
-              onNewThreadInProject={startThreadInProjectFolder}
-              onGroupContextMenu={handleProjectGroupContextMenu}
-              onSelectThread={navigateToThread}
-              onSettleThread={handleSettleButton}
-              onUnsettleThread={handleUnsettle}
-              onUnsnoozeThread={handleUnsnooze}
-            />
-          ))
-        )}
-
-        {model.transientRouteThread ? (
-          <TopTabThreadItem
-            key={threadShellKey(model.transientRouteThread.thread)}
-            thread={model.transientRouteThread.thread}
-            project={
-              projectByKey.get(
-                `${model.transientRouteThread.thread.environmentId}:${model.transientRouteThread.thread.projectId}`,
-              ) ?? null
-            }
-            projectDisplayName={
-              projectDisplayNameByKey.get(
-                `${model.transientRouteThread.thread.environmentId}:${model.transientRouteThread.thread.projectId}`,
-              ) ?? null
-            }
-            variant={
-              model.transientRouteThread.section === "snoozed"
-                ? "transient-snoozed"
-                : "transient-settled"
-            }
-            isActive
-            settlementSupported={serverConfigEnvironments.has(
-              model.transientRouteThread.thread.environmentId,
-            )}
-            onSelect={navigateToThread}
-            onSettle={handleSettleButton}
-            onUnsettle={handleUnsettle}
-            onUnsnooze={handleUnsnooze}
+        <TooltipProvider delay={150} closeDelay={0} timeout={400}>
+          <TopTabDraftChips
+            scopedProjectKeys={scopedProjectKeys}
+            routeDraftId={activeTabDraftId}
+            onNavigateToDraft={navigateToDraft}
           />
-        ) : null}
+
+          {model.pinnedThreads.length > 0 ? (
+            <div className="flex h-full shrink-0 items-end gap-1.5" data-top-tab-pinned="">
+              {model.pinnedThreads.map((thread) => {
+                const ref = scopeThreadRef(thread.environmentId, thread.id);
+                const key = scopedThreadKey(ref);
+                const projectKey = `${thread.environmentId}:${thread.projectId}`;
+                const projectIconFallbacks = projectIconFallbacksByKey.get(projectKey);
+                const providerEntries = providerEntriesByEnvironment.get(thread.environmentId);
+                return (
+                  <TopTabThreadItem
+                    key={key}
+                    thread={thread}
+                    project={projectByKey.get(projectKey) ?? null}
+                    {...(projectIconFallbacks ? { projectIconFallbacks } : {})}
+                    projectDisplayName={projectDisplayNameByKey.get(projectKey) ?? null}
+                    environmentLabel={environmentLabelById.get(thread.environmentId) ?? null}
+                    environmentMachine={
+                      environmentMachineById.get(thread.environmentId) ?? "server"
+                    }
+                    {...(providerEntries ? { providerEntryByInstanceId: providerEntries } : {})}
+                    variant="pinned"
+                    isActive={activeTabThreadKey === key}
+                    settlementSupported={serverConfigEnvironments.has(thread.environmentId)}
+                    onSelect={navigateToThread}
+                    onSettle={handleSettleButton}
+                    onUnsettle={handleUnsettle}
+                    onUnsnooze={handleUnsnooze}
+                  />
+                );
+              })}
+            </div>
+          ) : null}
+
+          {model.mode === "inbox" ? (
+            <>
+              {model.inboxActiveThreads.map((thread) => {
+                const ref = scopeThreadRef(thread.environmentId, thread.id);
+                const key = scopedThreadKey(ref);
+                const projectKey = `${thread.environmentId}:${thread.projectId}`;
+                const projectIconFallbacks = projectIconFallbacksByKey.get(projectKey);
+                const providerEntries = providerEntriesByEnvironment.get(thread.environmentId);
+                return (
+                  <TopTabThreadItem
+                    key={key}
+                    thread={thread}
+                    project={projectByKey.get(projectKey) ?? null}
+                    {...(projectIconFallbacks ? { projectIconFallbacks } : {})}
+                    projectDisplayName={projectDisplayNameByKey.get(projectKey) ?? null}
+                    environmentLabel={environmentLabelById.get(thread.environmentId) ?? null}
+                    environmentMachine={
+                      environmentMachineById.get(thread.environmentId) ?? "server"
+                    }
+                    {...(providerEntries ? { providerEntryByInstanceId: providerEntries } : {})}
+                    variant="tab"
+                    isActive={activeTabThreadKey === key}
+                    settlementSupported={serverConfigEnvironments.has(thread.environmentId)}
+                    onSelect={navigateToThread}
+                    onSettle={handleSettleButton}
+                    onUnsettle={handleUnsettle}
+                    onUnsnooze={handleUnsnooze}
+                  />
+                );
+              })}
+              {model.inboxWorkingThreads.map((thread) => {
+                const ref = scopeThreadRef(thread.environmentId, thread.id);
+                const key = scopedThreadKey(ref);
+                const projectKey = `${thread.environmentId}:${thread.projectId}`;
+                const projectIconFallbacks = projectIconFallbacksByKey.get(projectKey);
+                const providerEntries = providerEntriesByEnvironment.get(thread.environmentId);
+                return (
+                  <TopTabThreadItem
+                    key={key}
+                    thread={thread}
+                    project={projectByKey.get(projectKey) ?? null}
+                    {...(projectIconFallbacks ? { projectIconFallbacks } : {})}
+                    projectDisplayName={projectDisplayNameByKey.get(projectKey) ?? null}
+                    environmentLabel={environmentLabelById.get(thread.environmentId) ?? null}
+                    environmentMachine={
+                      environmentMachineById.get(thread.environmentId) ?? "server"
+                    }
+                    {...(providerEntries ? { providerEntryByInstanceId: providerEntries } : {})}
+                    variant="tab"
+                    isActive={activeTabThreadKey === key}
+                    settlementSupported={serverConfigEnvironments.has(thread.environmentId)}
+                    onSelect={navigateToThread}
+                    onSettle={handleSettleButton}
+                    onUnsettle={handleUnsettle}
+                    onUnsnooze={handleUnsnooze}
+                  />
+                );
+              })}
+            </>
+          ) : (
+            model.projectGroups.map((entry) => (
+              <TopTabProjectGroup
+                key={entry.group.projectKey}
+                entry={entry}
+                routeRowThreadKey={activeTabThreadKey}
+                projectByKey={projectByKey}
+                projectIconFallbacksByKey={projectIconFallbacksByKey}
+                projectDisplayNameByKey={projectDisplayNameByKey}
+                environmentLabelById={environmentLabelById}
+                environmentMachineById={environmentMachineById}
+                providerEntriesByEnvironment={providerEntriesByEnvironment}
+                serverConfigEnvironments={serverConfigEnvironments}
+                onToggleCollapse={toggleProjectFolder}
+                onNewThreadInProject={startThreadInProjectFolder}
+                onGroupContextMenu={handleProjectGroupContextMenu}
+                onSelectThread={navigateToThread}
+                onSettleThread={handleSettleButton}
+                onUnsettleThread={handleUnsettle}
+                onUnsnoozeThread={handleUnsnooze}
+              />
+            ))
+          )}
+
+          {model.transientRouteThread
+            ? (() => {
+                const transientThread = model.transientRouteThread.thread;
+                const projectKey = `${transientThread.environmentId}:${transientThread.projectId}`;
+                const projectIconFallbacks = projectIconFallbacksByKey.get(projectKey);
+                const providerEntries = providerEntriesByEnvironment.get(
+                  transientThread.environmentId,
+                );
+                return (
+                  <TopTabThreadItem
+                    key={threadShellKey(transientThread)}
+                    thread={transientThread}
+                    project={projectByKey.get(projectKey) ?? null}
+                    {...(projectIconFallbacks ? { projectIconFallbacks } : {})}
+                    projectDisplayName={projectDisplayNameByKey.get(projectKey) ?? null}
+                    environmentLabel={
+                      environmentLabelById.get(transientThread.environmentId) ?? null
+                    }
+                    environmentMachine={
+                      environmentMachineById.get(transientThread.environmentId) ?? "server"
+                    }
+                    {...(providerEntries ? { providerEntryByInstanceId: providerEntries } : {})}
+                    variant={
+                      model.transientRouteThread.section === "snoozed"
+                        ? "transient-snoozed"
+                        : "transient-settled"
+                    }
+                    isActive
+                    settlementSupported={serverConfigEnvironments.has(
+                      transientThread.environmentId,
+                    )}
+                    onSelect={navigateToThread}
+                    onSettle={handleSettleButton}
+                    onUnsettle={handleUnsettle}
+                    onUnsnooze={handleUnsnooze}
+                  />
+                );
+              })()
+            : null}
+        </TooltipProvider>
 
         {/* Sticky + button right after the last thread */}
         <div className="sticky right-0 mb-1 flex h-7 shrink-0 items-center bg-gradient-to-r from-transparent via-muted/90 to-muted pl-1.5 dark:via-sidebar/90 dark:to-sidebar [-webkit-app-region:no-drag]">
@@ -999,11 +1032,10 @@ export function TopTabBar() {
         <span className="h-3.5 w-px bg-foreground/[0.12]" />
       </span>
 
-      {/* Right fixed cluster: Undo / Update, Settled, Settings */}
+      {/* Right fixed cluster: Undo, Settled, Settings, Update */}
       <div className="mb-1 flex h-7 shrink-0 items-center gap-0.5 [-webkit-app-region:no-drag]">
-        <SidebarMenu className="w-auto flex-row items-center">
+        <SidebarMenu className="w-auto flex-row items-center empty:hidden">
           <SidebarThreadUndoNotice />
-          <SidebarUpdatePill />
         </SidebarMenu>
         <TopTabSettledMenu
           open={settledMenuOpen}
@@ -1053,6 +1085,9 @@ export function TopTabBar() {
         >
           <SettingsIcon className="size-3.5" />
         </SharedTooltipTrigger>
+        <SidebarMenu className="w-auto flex-row items-center empty:hidden" data-top-tab-update="">
+          <SidebarUpdatePill placement="top-bar" />
+        </SidebarMenu>
       </div>
     </nav>
   );

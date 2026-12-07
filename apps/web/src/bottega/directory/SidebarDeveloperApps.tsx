@@ -43,7 +43,7 @@ function SidebarDeveloperApp({
     <SidebarMenuItem>
       <SidebarAppRow
         actions={
-          <AppActionsMenu name={label}>
+          <AppActionsMenu name={label} align="start">
             <AppSidebarMenuItem added={added} toggle={() => setAdded(false)} />
           </AppActionsMenu>
         }

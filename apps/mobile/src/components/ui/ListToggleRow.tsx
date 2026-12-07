@@ -28,6 +28,8 @@ export function ListToggleRow(
       label={props.label}
       description={props.description}
       disabled={props.disabled}
+      // bottega: Forward iOS inset hairline separation to the row layout.
+      separated={props.separated}
       accessory={
         props.value === null ? (
           <Pressable

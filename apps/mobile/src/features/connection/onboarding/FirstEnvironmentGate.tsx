@@ -1,11 +1,13 @@
 /**
- * [INPUT]: Saved connection and preference state, root navigation, and the first setup flow.
- * [OUTPUT]: FirstEnvironmentGate, which switches between setup and the product.
- * [POS]: Root layout boundary. Setup covers the window before the workspace panes mount.
+ * [INPUT]: Saved connection and preference state, Clerk auth state, root navigation, and the first setup flow.
+ * [OUTPUT]: FirstEnvironmentGate, which switches between setup/sign-in and the product.
+ * [POS]: Root layout boundary. In account-only mode, blocks unauthenticated access and excludes direct connections from setup.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { useAuth } from "@clerk/expo";
 import { useAtomValue } from "@effect/atom-react";
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { AsyncResult } from "effect/reactivity";
 import { useEffectEvent, useLayoutEffect, type ReactNode } from "react";
 import { View } from "react-native";
@@ -15,24 +17,82 @@ import { rootNavigationRef, whenRootNavigationReady } from "../../../lib/rootNav
 import { resetRootStack } from "../../../lib/root-stack-reset";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../../state/preferences";
 import { useAtomCommand } from "../../../state/use-atom-command";
-import { useWorkspaceConnectionState } from "../../../state/workspace";
+import { useWorkspaceConnectionState, useWorkspaceEnvironments } from "../../../state/workspace";
+import { hasCloudPublicConfig } from "../../cloud/publicConfig";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
 import { FirstEnvironmentFlow } from "./FirstEnvironmentFlow";
+import { resolveFirstEnvironmentGateDecision } from "./FirstEnvironmentLayout.logic";
 
 export function FirstEnvironmentGate(props: {
   readonly routeName: string | undefined;
   readonly children: ReactNode;
 }) {
+  const accountOnly = hasCloudPublicConfig() && isHidden("non-account-pairing");
+  // Development pairing links still prefill the existing automation entry point when non-account pairing is active.
+  if (
+    process.env.EXPO_PUBLIC_SHOWCASE === "1" ||
+    (!accountOnly &&
+      __DEV__ &&
+      (props.routeName === "ConnectionsNew" || props.routeName === "SettingsEnvironmentNew"))
+  ) {
+    return props.children;
+  }
+  return accountOnly ? (
+    <AccountFirstEnvironmentGate>{props.children}</AccountFirstEnvironmentGate>
+  ) : (
+    <FirstEnvironmentGateBody accountOnly={false} authLoaded isSignedIn={false}>
+      {props.children}
+    </FirstEnvironmentGateBody>
+  );
+}
+
+function AccountFirstEnvironmentGate(props: { readonly children: ReactNode }) {
+  const { isLoaded: authLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
+
+  return (
+    <FirstEnvironmentGateBody accountOnly authLoaded={authLoaded} isSignedIn={isSignedIn === true}>
+      {props.children}
+    </FirstEnvironmentGateBody>
+  );
+}
+
+function FirstEnvironmentGateBody(props: {
+  readonly accountOnly: boolean;
+  readonly authLoaded: boolean;
+  readonly isSignedIn: boolean;
+  readonly children: ReactNode;
+}) {
   const connection = useWorkspaceConnectionState();
+  const environments = useWorkspaceEnvironments();
   const preferences = useAtomValue(mobilePreferencesAtom);
   const { isReady: appearanceReady } = useAppearancePreferences();
   const savePreferences = useAtomCommand(saveMobilePreferences);
-  const pending =
-    AsyncResult.isSuccess(preferences) && preferences.value.firstEnvironmentPending === true;
-  const justConnected = pending && connection.hasReadyEnvironment;
-  const loading =
-    connection.isLoadingConnections || AsyncResult.isInitial(preferences) || !appearanceReady;
-  const needsSetup = !connection.hasConnections || pending;
+  const firstEnvironmentPending = AsyncResult.isSuccess(preferences)
+    ? preferences.value.firstEnvironmentPending
+    : undefined;
+  const hasRelayConnections = environments.some((environment) => environment.isRelayManaged);
+  const hasReadyRelayEnvironment =
+    connection.networkStatus !== "offline" &&
+    environments.some(
+      (environment) =>
+        environment.isRelayManaged &&
+        environment.isEnabled &&
+        environment.connectionState === "connected",
+    );
+
+  const decision = resolveFirstEnvironmentGateDecision({
+    accountOnly: props.accountOnly,
+    authLoaded: props.authLoaded,
+    isSignedIn: props.isSignedIn,
+    isLoadingConnections: connection.isLoadingConnections,
+    isLoadingPreferences: AsyncResult.isInitial(preferences),
+    appearanceReady,
+    hasConnections: connection.hasConnections,
+    hasRelayConnections,
+    hasReadyEnvironment: connection.hasReadyEnvironment,
+    hasReadyRelayEnvironment,
+    firstEnvironmentPending,
+  });
 
   const finishSetup = useEffectEvent(() => {
     void savePreferences({ firstEnvironmentPending: false });
@@ -47,23 +107,15 @@ export function FirstEnvironmentGate(props: {
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- resets the native navigation stack when the first environment becomes ready
   useLayoutEffect(() => {
-    if (justConnected) finishSetup();
-  }, [justConnected]);
+    if (decision.shouldFinishSetup) finishSetup();
+  }, [decision.shouldFinishSetup]);
 
-  // Development pairing links still prefill the existing automation entry point.
-  if (
-    process.env.EXPO_PUBLIC_SHOWCASE === "1" ||
-    (__DEV__ &&
-      (props.routeName === "ConnectionsNew" || props.routeName === "SettingsEnvironmentNew"))
-  ) {
-    return props.children;
-  }
-  if (loading) {
+  if (decision.screen === "loading") {
     return (
       <View className="flex-1 items-center justify-center bg-screen">
         <AppActivityIndicator colorClassName="accent-foreground-muted" />
       </View>
     );
   }
-  return needsSetup && !justConnected ? <FirstEnvironmentFlow /> : props.children;
+  return decision.screen === "setup" ? <FirstEnvironmentFlow /> : props.children;
 }

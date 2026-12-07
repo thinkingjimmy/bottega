@@ -179,8 +179,10 @@ describe("BottegaDeviceList", () => {
       />,
     );
 
-    await expect.element(screen.getByRole("button", { name: "Refresh devices" })).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Refresh devices" }));
+    const refreshButton = screen.getByRole("button", { name: "Refresh devices" });
+    await expect.element(refreshButton).toBeVisible();
+    expect(getComputedStyle(refreshButton.element()).borderTopColor).toBe("rgba(0, 0, 0, 0)");
+    await userEvent.click(refreshButton);
     expect(onRefresh).toHaveBeenCalledTimes(1);
 
     await expect.element(screen.getByRole("tab", { name: /All\s*3/ })).toBeVisible();
@@ -188,6 +190,13 @@ describe("BottegaDeviceList", () => {
     await expect.element(screen.getByRole("tab", { name: /Android\s*1/ })).toBeVisible();
     await expect.element(screen.getByText("Local · 2.3 GB")).toBeVisible();
     await expect.element(screen.getByText("Local · 6.4 GB")).toBeVisible();
+
+    // Stopped device Start action uses the borderless ghost treatment.
+    const startAndroidButton = screen.getByRole("button", {
+      name: "Start Medium_Phone_API_37.0",
+    });
+    await expect.element(startAndroidButton).toBeVisible();
+    expect(getComputedStyle(startAndroidButton.element()).borderTopColor).toBe("rgba(0, 0, 0, 0)");
 
     // Cloud simulator has no trailing menu button; local simulators do.
     await expect
@@ -249,11 +258,22 @@ describe("BottegaDeviceList", () => {
     await expect.element(screen.getByRole("button", { name: "Hide error details" })).toBeVisible();
     await expect.element(screen.getByRole("button", { name: "Copy" })).toBeVisible();
 
-    // Verify the action row sits below the expanded <pre> block in DOM/visual order.
+    // Verify the action row sits below the expanded <pre> block and both action buttons share matching size.
     const preRect = screen.getByText(diagnosticDetail).element().getBoundingClientRect();
+    const recheckButton = screen.getByRole("button", { name: "Check again" });
     const fixButton = screen.getByRole("button", { name: "Ask agent to fix" });
+    const recheckRect = recheckButton.element().getBoundingClientRect();
     const fixRect = fixButton.element().getBoundingClientRect();
     expect(fixRect.top).toBeGreaterThanOrEqual(preRect.bottom - 1);
+    expect(Math.abs(recheckRect.height - fixRect.height)).toBeLessThanOrEqual(0.5);
+    const recheckStyle = getComputedStyle(recheckButton.element());
+    const fixStyle = getComputedStyle(fixButton.element());
+    expect(recheckStyle.fontSize).toBe(fixStyle.fontSize);
+    expect(recheckStyle.borderRadius).toBe(fixStyle.borderRadius);
+    const recheckIconRect = recheckButton.element().querySelector("svg")!.getBoundingClientRect();
+    const fixIconRect = fixButton.element().querySelector("svg")!.getBoundingClientRect();
+    expect(Math.abs(recheckIconRect.width - fixIconRect.width)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(recheckIconRect.height - fixIconRect.height)).toBeLessThanOrEqual(0.5);
 
     await userEvent.click(fixButton);
     expect(mocks.handleNewThread).toHaveBeenCalledTimes(1);
@@ -264,7 +284,7 @@ describe("BottegaDeviceList", () => {
       }),
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "Check again" }));
+    await userEvent.click(recheckButton);
     expect(onRefresh).toHaveBeenCalledTimes(1);
   });
 

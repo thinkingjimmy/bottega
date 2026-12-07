@@ -26,14 +26,15 @@ export function SettingsRow(props: {
   readonly target?: SettingsPageTarget;
   readonly fullScreenTarget?: SettingsLegalDocumentTarget;
   readonly onPress?: () => void;
+  // bottega: Show an inset hairline above non-first rows in card sections (omitted in sidebar).
+  readonly separated?: boolean;
 }) {
   const navigation = useNavigation();
   const sidebar = use(SettingsSidebarContext);
   // The Settings list opens pages in place of the detail column; a page's own rows push below.
   const inList = ["Home", "Settings"].includes(useRoute().name);
-  const valueBelow =
-    props.valuePosition === "below" ||
-    (props.valuePosition === undefined && Platform.OS === "android" && !sidebar);
+  // bottega: Keep row values inline on the trailing side in Android Settings, matching iOS.
+  const valueBelow = props.valuePosition === "below";
   const content = {
     icon: props.icon,
     label: props.label,
@@ -68,5 +69,5 @@ export function SettingsRow(props: {
       </RowPressable>
     );
   }
-  return <ListRow {...content} onPress={onPress} />;
+  return <ListRow {...content} separated={props.separated} onPress={onPress} />;
 }
