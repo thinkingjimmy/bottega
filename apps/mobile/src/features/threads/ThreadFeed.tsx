@@ -236,6 +236,12 @@ import {
   type MediaVideoPreviewSource,
 } from "../../lib/videoPreviewSource";
 import { CopyTextButton } from "./CopyTextButton";
+// bottega: Enlarge iOS message footer actions and align edge glyphs flush with messages.
+import {
+  IOS_MESSAGE_ACTION_METRICS,
+  resolveMessageActionMetrics,
+  type MessageActionMetrics,
+} from "../apps/workspace/iosMessageActions.logic";
 import { Menu } from "../../components/ui/Menu";
 import { useAndroidControlSizing } from "../../components/ui/useAndroidControlSizing";
 import { useBarInset, useContentTopInset } from "../../components/ui/useBarInset";
@@ -477,29 +483,38 @@ function UserMessageCopyButton(props: {
   readonly onCopy: (() => Promise<void>) | undefined;
   readonly tintColor: ColorValue;
   readonly plain?: boolean;
+  readonly size?: MessageActionMetrics;
 }) {
   const gt = useGT();
   const m = useMessages();
+  // bottega: Size iOS user copy actions to match assistant actions and align flush right.
+  const metrics =
+    props.size ??
+    (Platform.OS === "android"
+      ? { button: 28, icon: 13, edgeInset: 0 }
+      : IOS_MESSAGE_ACTION_METRICS);
   const button = (
     <CopyTextButton
       accessibilityLabel={gt`Copy message`}
       text={props.text}
       onCopy={props.onCopy}
       tintColor={props.tintColor}
-      buttonSize={28}
-      iconSize={13}
+      buttonSize={metrics.button}
+      iconSize={metrics.icon}
     />
   );
+  const wrapFlush = (node: ReactNode) =>
+    metrics.edgeInset > 0 ? <View style={{ marginEnd: -metrics.edgeInset }}>{node}</View> : node;
   // bottega: Copy feedback verbatim with no composer context or hosted prompt link.
-  if (props.plain) return button;
+  if (props.plain) return wrapFlush(button);
   const linkText = replaceComposerContextReferences(props.text, (reference) => reference.label);
   if (
     linkText.length > PROMPT_LINK_MAX_PROMPT_LENGTH ||
     sanitizeLinkedPrompt(linkText).text.length === 0
   ) {
-    return button;
+    return wrapFlush(button);
   }
-  return (
+  return wrapFlush(
     <Menu
       actions={USER_MESSAGE_COPY_MENU_ACTIONS.map((action) => ({
         ...action,
@@ -511,7 +526,7 @@ function UserMessageCopyButton(props: {
       shouldOpenOnLongPress
     >
       {button}
-    </Menu>
+    </Menu>,
   );
 }
 
@@ -587,12 +602,14 @@ function AssistantForkButton(props: {
           })
           .finally(() => setBusy(false));
       }}
-      className="h-7 w-7 items-center justify-center disabled:opacity-40"
+      className="items-center justify-center disabled:opacity-40"
+      hitSlop={{ top: 8, bottom: 8 }}
       style={
         Platform.OS === "android"
           ? // bottega: Keep separate tap targets while bringing the reply glyphs together.
             { width: props.buttonSize, height: props.buttonSize, paddingEnd: 16 }
-          : undefined
+          : // bottega: Honor the enlarged iOS message action button size.
+            { width: props.buttonSize, height: props.buttonSize }
       }
     >
       {busy ? (
@@ -628,11 +645,11 @@ function AssistantShareButton(props: {
           console.error("Failed to share response.", cause),
         );
       }}
-      className="h-7 w-7 items-center justify-center"
+      className="items-center justify-center"
+      hitSlop={{ top: 8, bottom: 8 }}
       style={
-        Platform.OS === "android"
-          ? { width: props.buttonSize, height: props.buttonSize }
-          : undefined
+        // bottega: Honor the enlarged iOS message action button size.
+        { width: props.buttonSize, height: props.buttonSize }
       }
     >
       <SymbolView
@@ -1909,7 +1926,13 @@ function ThreadAutomationMessageRow(props: {
         ) : null}
       </View>
       {props.expanded ? (
-        <View className="mt-1 flex-row items-center justify-end gap-2 pr-0.5">
+        <View
+          className={cn(
+            "mt-1 flex-row items-center justify-end",
+            // bottega: Keep the trailing iOS copy icon flush with the prompt bubble's right edge.
+            Platform.OS === "android" ? "gap-2 pr-0.5" : "gap-1",
+          )}
+        >
           {props.scheduledTaskId ? (
             <Pressable
               accessibilityRole="link"
@@ -2115,7 +2138,7 @@ function renderFeedEntry(
     readonly renderViewedImage: MarkdownImageRenderer;
     readonly renderWorkMarkdown: WorkLogMarkdownRenderer;
     readonly iconSubtleColor: string | import("react-native").ColorValue;
-    readonly replyActionSize: { readonly button: number; readonly icon: number };
+    readonly replyActionSize: MessageActionMetrics;
     readonly screenColor: string;
     readonly userBubbleColor: string | import("react-native").ColorValue;
     readonly markdownStyles: MarkdownStyleSets;
@@ -2751,7 +2774,15 @@ function renderFeedEntry(
             </View>
           ) : null}
           {bubbleBodyVisible ? (
-            <View className="mt-1 flex-row items-center justify-end gap-1 pr-0.5">
+            <View
+              className={cn(
+                "mt-1 flex-row items-center justify-end",
+                // bottega: Keep the trailing iOS copy icon flush with the user bubble's right edge.
+                copyText.trim().length > 0 && Platform.OS !== "android"
+                  ? "gap-0.5"
+                  : "gap-1 pr-0.5",
+              )}
+            >
               {foldRowId !== null && senderRef ? (
                 <OpenSenderThreadButton
                   environmentId={senderRef.environmentId}
@@ -2775,20 +2806,33 @@ function renderFeedEntry(
                   accessibilityRole="button"
                   accessibilityLabel={m(msg("Edit pending message"))}
                   hitSlop={8}
-                  className="size-7 items-center justify-center"
+                  className="items-center justify-center"
+                  style={
+                    Platform.OS === "android"
+                      ? { width: 28, height: 28 }
+                      : {
+                          width: props.replyActionSize.button,
+                          height: props.replyActionSize.button,
+                        }
+                  }
                   onPress={() => {
                     if (entry.pendingMessage && props.onEditPendingMessage) {
                       props.onEditPendingMessage(entry.pendingMessage);
                     }
                   }}
                 >
-                  <SymbolView name="pencil" size={14} tintColor={iconSubtleColor} />
+                  <SymbolView
+                    name="pencil"
+                    size={Platform.OS === "android" ? 14 : props.replyActionSize.icon}
+                    tintColor={iconSubtleColor}
+                  />
                 </Pressable>
               ) : null}
               {copyText.trim().length > 0 ? (
                 <UserMessageCopyButton
                   text={copyText}
                   plain={artifactFeedback !== undefined}
+                  size={Platform.OS === "android" ? undefined : props.replyActionSize}
                   onCopy={
                     !artifactFeedback && message.context && presentation.attribution !== "guest"
                       ? () =>
@@ -2847,7 +2891,15 @@ function renderFeedEntry(
         />
         {showAssistantMeta ? (
           <View className="mt-1 flex-row items-center gap-1">
-            <View className={cn("flex-row items-center", Platform.OS !== "android" && "gap-1")}>
+            <View
+              className="flex-row items-center"
+              style={
+                // bottega: Align the leading iOS copy glyph flush with assistant reply text.
+                props.replyActionSize.edgeInset > 0
+                  ? { marginStart: -props.replyActionSize.edgeInset }
+                  : undefined
+              }
+            >
               <CopyTextButton
                 accessibilityLabel={m(msg("Copy message"))}
                 text={renderedText}
@@ -3400,11 +3452,13 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   const iconSubtleColor = theme["--color-icon-subtle"];
   const { buttonSize: androidButtonSize, smallIconSize: androidIconSize } =
     useAndroidControlSizing();
+  // bottega: Enlarge iOS message footer actions and expose the edge inset for flush alignment.
   const replyActionSize = useMemo(
     () =>
-      Platform.OS === "android"
-        ? { button: androidButtonSize, icon: androidIconSize }
-        : { button: 28, icon: 13 },
+      resolveMessageActionMetrics(Platform.OS, {
+        button: androidButtonSize,
+        icon: androidIconSize,
+      }),
     [androidButtonSize, androidIconSize],
   );
   const screenColor = theme["--color-screen"];

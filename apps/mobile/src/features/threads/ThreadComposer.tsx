@@ -818,6 +818,7 @@ function EditableThreadComposer(props: ThreadComposerProps) {
   // bottega: A single 44-point target surrounds the iOS Agent icon with the usage ring.
   const modelControl = !android ? (
     <IosAgentButton
+      size={usesLargeControls ? "large" : "regular"}
       selection={currentModelSelection}
       option={currentModelOption}
       provider={selectedProviderStatus}
