@@ -14,7 +14,6 @@ import { useState } from "react";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { Button } from "~/components/ui/button";
 import { Spinner } from "~/components/ui/spinner";
-import { cn } from "~/lib/utils";
 import { useRightPanelStore } from "~/rightPanelStore";
 import { deviceEnvironment } from "~/state/device";
 import { environmentPresentations } from "~/state/presentation";
@@ -71,9 +70,7 @@ export function SidebarThreadDeviceStatusButton(props: {
           type="button"
           aria-label={label}
           data-testid={`sidebar-device-status-${props.threadRef.threadId}`}
-          className={cn(
-            "inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-sm text-secondary-label outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-          )}
+          className="inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-sm text-success-foreground outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           onPointerDown={(event) => event.stopPropagation()}
           onKeyDown={(event) => event.stopPropagation()}
           onClick={(event) => {
@@ -91,15 +88,9 @@ export function SidebarThreadDeviceStatusButton(props: {
       }
       label={label}
     >
-      <span className="relative inline-flex items-center justify-center">
-        <SmartphoneIcon aria-hidden className="size-3.5 text-foreground/80" />
-        <span
-          aria-hidden
-          className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-success ring-1 ring-sidebar"
-        />
-      </span>
+      <SmartphoneIcon aria-hidden className="size-3.5" />
       {count > 1 ? (
-        <span className="text-2xs font-medium tabular-nums text-foreground/80">{count}</span>
+        <span className="text-2xs font-medium leading-none tabular-nums">{count}</span>
       ) : null}
     </SharedTooltipTrigger>
   );
