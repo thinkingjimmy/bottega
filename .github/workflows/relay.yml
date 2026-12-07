@@ -45,10 +45,10 @@ jobs:
           ALCHEMY_HOME: ${{ runner.temp }}/alchemy
           T3CODE_RELAY_CLIENT_CONFIG_ENV: ${{ runner.temp }}/relay-client.env
           RELAY_API_ZONE_NAME: getbottega.app
-          RELAY_TUNNEL_ZONE_NAME: getbottega.app
+          RELAY_TUNNEL_ZONE_NAME: bottegarelay.com
           RELAY_DOMAIN: relay.getbottega.app
           RELAY_TUNNEL_CLEANUP_MODE: enabled
-          RELAY_LEGACY_TUNNEL_CLEANUP_MODE: off
+          RELAY_LEGACY_TUNNEL_CLEANUP_MODE: enabled
           RELAY_POSTGRES_CLUSTER_SIZE: PS_5
           RELAY_POSTGRES_REPLICAS: "0"
           # bottega: The privacy-filtered Axiom spans power the relay health dashboard.
@@ -88,6 +88,9 @@ jobs:
           if [[ "$RELAY_APPLY" == true ]]; then
             node scripts/deploy-preflight.mjs --apply-clerk
             pnpm exec alchemy deploy --stage prod --env-file /dev/null --yes
-            curl --fail --silent --show-error --retry 8 --retry-all-errors --max-time 12 "https://$RELAY_DOMAIN/health" |
-              node --input-type=module -e 'import { readFileSync } from "node:fs"; if (JSON.parse(readFileSync(0,"utf8")).ok !== true) process.exit(1); console.log("Relay health check passed.");'
+            health_body="$RUNNER_TEMP/relay-health.json"
+            status=$(curl --fail --silent --show-error --retry 8 --retry-all-errors --max-time 12 \
+              --output "$health_body" --write-out '%{http_code}' "https://$RELAY_DOMAIN/health")
+            test "$status" = 200
+            node --input-type=module -e 'import { readFileSync } from "node:fs"; if (JSON.parse(readFileSync(0,"utf8")).ok !== true) process.exit(1); console.log("Relay health check passed.");' < "$health_body"
           fi

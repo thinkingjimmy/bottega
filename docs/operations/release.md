@@ -64,6 +64,23 @@ Packaged CLI install (macOS archive or npm tarball):
 
 - Install Bottega from the release archive into a home that already has a same-version T3 installation and launch agent: the install lands in the default Bottega home alongside T3, `service status` reports Bottega not installed with only the T3 service present, the T3 launch agent stays intact, and the CLI refuses an update without a configured release source. With the npm tarball: the generated `bottega` command installs and runs offline.
 
+## Managed tunnel cleanup rollout
+
+Before each release, check the Cloudflare tunnel inventory. For a production tunnel
+named `t3coderelay-managedendpoint-prod-<16 lowercase hex digits>` that has been Down for more than eight days,
+confirm that the relay has no allocation for it and recheck its status before deleting
+it. Check tunnels outside production against their owning stages. Keep
+`RELAY_TUNNEL_CLEANUP_MODE=enabled` in personal stage environments and destroy the
+stage when testing ends. Compare the tunnel zone's `prod-` DNS record count with
+the number of linked computers, including offline computers.
+
+The five-minute sweep releases registered tunnels after five minutes Down or one
+hour Inactive. Production gives hosts that never registered recovery seven days.
+To pause either policy, set its workflow value to `"off"`
+(`RELAY_TUNNEL_CLEANUP_MODE` or `RELAY_LEGACY_TUNNEL_CLEANUP_MODE`). Run **Bottega
+Relay** on `main`, review the plan, then run it with **apply**. The workflow checks
+that the deployed `/health` returns HTTP 200 and reports `ok: true`.
+
 ## Steps
 
 A candidate builds once and is published as it is; nothing is built twice.
