@@ -37,6 +37,7 @@ export class PreviewManager extends Context.Service<
         readonly automationOwner?: string;
         // bottega: The Artifact adapter can reveal a new tab in the chat panel.
         readonly revealInPanel?: true;
+        readonly openerTabId?: string;
         /** Runs before the `opened` event publishes, so subscribers find state keyed by the tab. */
         readonly beforePublish?: (snapshot: PreviewSessionSnapshot) => void;
       },
@@ -219,6 +220,7 @@ export const make = Effect.gen(function* PreviewManagerMake() {
         ...(input.artifactThreadId === undefined
           ? {}
           : { artifactThreadId: input.artifactThreadId }),
+        ...(input.openerTabId === undefined ? {} : { openerTabId: input.openerTabId }),
         updatedAt,
       };
       yield* SynchronizedRef.modifyEffect(stateRef, (state) =>

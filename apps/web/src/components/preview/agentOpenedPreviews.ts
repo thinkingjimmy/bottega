@@ -35,6 +35,7 @@ import {
   previewNavStatus,
   previewStateAtom,
   previewThreadRefsAtom,
+  setActivePreviewTab,
   type ThreadPreviewState,
 } from "../../previewStateStore";
 import {
@@ -105,7 +106,11 @@ export function revealServerTabs(
  * preview sessions. Server-hosted sessions are only complete once the first
  * list has loaded; before that, a missing session is not a closed one.
  */
-export function followPreviewSessions(threadRef: ScopedThreadRef, state: ThreadPreviewState): void {
+export function followPreviewSessions(
+  threadRef: ScopedThreadRef,
+  state: ThreadPreviewState,
+  previous?: ThreadPreviewState,
+): void {
   if (readEnvironmentSupportsServerBrowser(threadRef.environmentId) && !state.listLoaded) return;
   const readOnly = readsPreviewsWithoutControl(threadRef.environmentId);
   const sessions = Object.values(state.sessions).filter(
@@ -117,6 +122,17 @@ export function followPreviewSessions(threadRef: ScopedThreadRef, state: ThreadP
     !readOnly &&
     sessions.some((session) => session.artifactItemId !== undefined) &&
     artifactPreviewRuntime(threadRef.environmentId) === "desktop";
+  // A closed popup returns to the tab that opened it, while that tab is still open.
+  const openerTabIds = new Map<string, string>();
+  for (const closed of Object.values(previous?.sessions ?? {})) {
+    if (closed.openerTabId && !state.sessions[closed.tabId] && state.sessions[closed.openerTabId])
+      openerTabIds.set(closed.tabId, closed.openerTabId);
+  }
+  const panelSurface = selectActiveRightPanelSurface(
+    useRightPanelStore.getState().byThreadKey,
+    threadRef,
+  );
+  const panelTabId = panelSurface?.kind === "preview" ? panelSurface.resourceId : null;
   useRightPanelStore.getState().reconcileBrowserSurfaces(
     threadRef,
     sessions.map((session) => session.tabId),
@@ -132,10 +148,16 @@ export function followPreviewSessions(threadRef: ScopedThreadRef, state: ThreadP
         )
         .map((session) => session.tabId),
     ),
+    openerTabIds,
   );
+  const panelOpenerTabId = panelTabId ? openerTabIds.get(panelTabId) : undefined;
+  if (panelOpenerTabId) setActivePreviewTab(threadRef, panelOpenerTabId);
   const miniPlayer = usePreviewMiniPlayerStore.getState();
   const source = miniPlayer.byThreadKey[scopedThreadKey(threadRef)]?.source;
-  if (source?.kind === "browser" && !state.sessions[source.tabId]) miniPlayer.close(threadRef);
+  if (source?.kind !== "browser" || state.sessions[source.tabId]) return;
+  const openerTabId = openerTabIds.get(source.tabId);
+  if (openerTabId) miniPlayer.open(threadRef, browserMiniPlayerSource(openerTabId));
+  else miniPlayer.close(threadRef);
 }
 
 function readsPreviewsWithoutControl(environmentId: EnvironmentId) {
@@ -180,7 +202,7 @@ function followThread(threadKey: string, threadRef: ScopedThreadRef): () => void
       });
     }
     if (before.sessions !== next.sessions || before.listLoaded !== next.listLoaded) {
-      followPreviewSessions(threadRef, next);
+      followPreviewSessions(threadRef, next, before);
     }
   });
 }
