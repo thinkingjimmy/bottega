@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Available filter choices and optional Settings navigation.
+ * [INPUT]: Available filter choices or sheet trigger, and optional Settings navigation.
  * [OUTPUT]: Native header buttons for the workspace thread list.
- * [POS]: Supplies the iOS fallback sidebar with its filter menu.
+ * [POS]: Supplies the iOS fallback sidebar with its filter trigger or menu.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -47,27 +47,39 @@ export function createWorkspaceListHeaderItems(input: {
     readonly icon: string;
     readonly title: string;
     readonly items: ReadonlyArray<AppBarMenuItem>;
+    readonly onPress?: (() => void) | undefined;
   };
   readonly onOpenSettings?: () => void;
   readonly resolve?: MessageResolver;
 }): NativeStackHeaderItem[] {
   const resolve = input.resolve ?? m;
   return [
-    ...(input.filter.items.length > 0
+    ...(input.filter.onPress
       ? [
           withNativeGlassHeaderItem({
-            type: "menu",
+            type: "button",
             axisBehavior: "horizontalOnly",
             label: "",
             accessibilityLabel: input.filter.accessibilityLabel,
             icon: sfSymbolIcon(input.filter.icon),
-            menu: {
-              title: input.filter.title,
-              items: toNativeHeaderMenuItems(input.filter.items),
-            },
+            onPress: input.filter.onPress,
           }),
         ]
-      : []),
+      : input.filter.items.length > 0
+        ? [
+            withNativeGlassHeaderItem({
+              type: "menu",
+              axisBehavior: "horizontalOnly",
+              label: "",
+              accessibilityLabel: input.filter.accessibilityLabel,
+              icon: sfSymbolIcon(input.filter.icon),
+              menu: {
+                title: input.filter.title,
+                items: toNativeHeaderMenuItems(input.filter.items),
+              },
+            }),
+          ]
+        : []),
     ...(input.onOpenSettings
       ? [
           withNativeGlassHeaderItem({

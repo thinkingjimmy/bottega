@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Workspace environments, sorted project scopes, thread shells, pending tasks, and active filter selections.
- * [OUTPUT]: Scoped thread counts, active filter count, badge value, and environment-change project reconciliation.
- * [POS]: Pure projection behind the mobile ThreadFilterSheet and its header filter button.
+ * [OUTPUT]: Environment rows, scoped project rows with thread counts, badge value, and reconciliation helpers.
+ * [POS]: Pure projection behind the mobile ThreadFilterSheet dual grouped sections and header filter button.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -34,6 +34,11 @@ export interface ThreadFilterEnvironment {
   readonly kind?: EnvironmentMachineKind | undefined;
 }
 
+export interface ThreadFilterEnvironmentRow extends ThreadFilterEnvironment {
+  readonly online: boolean;
+  readonly selected: boolean;
+}
+
 export interface ThreadFilterProjectRow {
   readonly key: string;
   readonly title: string;
@@ -43,7 +48,7 @@ export interface ThreadFilterProjectRow {
 }
 
 export interface ThreadFilterState {
-  readonly environments: ReadonlyArray<ThreadFilterEnvironment>;
+  readonly environments: ReadonlyArray<ThreadFilterEnvironmentRow>;
   readonly selectedEnvironmentId: EnvironmentId | null;
   readonly onEnvironmentChange: (environmentId: EnvironmentId | null) => void;
   readonly projects: ReadonlyArray<ThreadFilterProjectRow>;
@@ -149,6 +154,12 @@ export function buildThreadFilterState(input: {
     }
   }
 
+  const environments: ThreadFilterEnvironmentRow[] = input.environments.map((environment) => ({
+    ...environment,
+    online: isEnvironmentOnline(environment.connectionState),
+    selected: input.selectedEnvironmentId === environment.environmentId,
+  }));
+
   const projects: ThreadFilterProjectRow[] = pickableScopes.map((scope) => ({
     key: scope.key,
     title: scope.title,
@@ -161,7 +172,7 @@ export function buildThreadFilterState(input: {
     (input.selectedEnvironmentId !== null ? 1 : 0) + (input.selectedProjectKey !== null ? 1 : 0);
 
   return {
-    environments: input.environments,
+    environments,
     selectedEnvironmentId: input.selectedEnvironmentId,
     onEnvironmentChange: input.onEnvironmentChange,
     projects,
@@ -169,6 +180,6 @@ export function buildThreadFilterState(input: {
     selectedProjectKey: input.selectedProjectKey,
     onProjectChange: input.onProjectChange,
     activeCount,
-    hasChoices: input.environments.length > 1 || projects.length > 0 || activeCount > 0,
+    hasChoices: environments.length > 1 || projects.length > 0 || activeCount > 0,
   };
 }

@@ -80,11 +80,21 @@ describe("buildThreadFilterState", () => {
     }),
   ];
   const environments = [
-    { environmentId: mbp, label: "MacBook Pro", connectionState: "connected" as const },
-    { environmentId: studio, label: "Mac Studio", connectionState: "offline" as const },
+    {
+      environmentId: mbp,
+      label: "MacBook Pro",
+      connectionState: "connected" as const,
+      kind: "laptop" as const,
+    },
+    {
+      environmentId: studio,
+      label: "Mac Studio",
+      connectionState: "offline" as const,
+      kind: "mac-studio" as const,
+    },
   ];
 
-  it("counts listed non-archived threads and deduplicated pending tasks inside the selected environment", () => {
+  it("counts listed non-archived threads and deduplicated pending tasks across environments and inside the selected environment", () => {
     const threads = [
       makeThread({
         environmentId: mbp,
@@ -160,6 +170,17 @@ describe("buildThreadFilterState", () => {
       pendingTasks,
     });
 
+    expect(
+      state.environments.map((environment) => [
+        environment.label,
+        environment.connectionState,
+        environment.online,
+        environment.selected,
+      ]),
+    ).toEqual([
+      ["MacBook Pro", "connected", true, true],
+      ["Mac Studio", "offline", false, false],
+    ]);
     expect(state.allProjectsCount).toBe(3);
     expect(
       state.projects.map((project) => [project.title, project.count, project.selected]),

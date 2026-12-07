@@ -22,6 +22,7 @@ export interface WorkspaceListHeaderProps {
   readonly filter: {
     readonly customized: boolean;
     readonly items: ReadonlyArray<AppBarMenuItem>;
+    readonly onPress?: (() => void) | undefined;
   };
   /** iOS: a settings button. Android reaches Settings from the workspace navigation. */
   readonly onOpenSettings?: () => void;

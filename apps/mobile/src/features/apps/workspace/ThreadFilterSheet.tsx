@@ -1,7 +1,7 @@
 /**
  * [INPUT]: The unified thread filter state (environments, scoped projects with thread counts, and callbacks).
- * [OUTPUT]: A native bottom sheet pairing full-bleed Liquid Glass environment pills with a grouped project list.
- * [POS]: Replaces the inline environment strip and project-only sheet from the top-right home filter button.
+ * [OUTPUT]: A cross-platform native bottom sheet with matching grouped Environment and Project sections.
+ * [POS]: Renders the home thread filter sheet opened from the header filter button across iOS and Android layouts.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -14,34 +14,12 @@ import { ProjectFavicon } from "../../../components/ProjectFavicon";
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText } from "../../../components/ui/AppText";
 import { ListSection } from "../../../components/ui/ListSection";
-import { RadioIndicator } from "../../../components/ui/RadioIndicator";
 import { RowPressable } from "../../../components/ui/RowPressable";
 import { Sheet } from "../../../components/ui/Sheet";
-import { cn } from "../../../lib/cn";
 import { ThreadEnvironmentFilters } from "../../home/ThreadListFilters";
+import { IOS_SETTINGS_GROUP_RADIUS, IosSettingsStyleContext } from "../settings/iosSettingsStyle";
+import { ThreadFilterCheckmark } from "./ThreadFilterEnvironmentSection";
 import type { ThreadFilterState } from "./threadFilterSheet.logic";
-
-function ProjectSelectionAccessory(props: { readonly selected: boolean }) {
-  return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      className="size-6 shrink-0 items-center justify-center"
-    >
-      {Platform.OS === "android" ? (
-        <RadioIndicator selected={props.selected} />
-      ) : props.selected ? (
-        <SymbolView
-          name="checkmark"
-          size={18}
-          tintColorClassName="accent-primary-text"
-          type="monochrome"
-          weight="semibold"
-        />
-      ) : null}
-    </View>
-  );
-}
 
 export function ThreadFilterSheet(props: {
   readonly filter: ThreadFilterState;
@@ -57,25 +35,26 @@ export function ThreadFilterSheet(props: {
   };
 
   return (
-    <Sheet title={gt`Filter threads`} onClose={props.onClose}>
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        contentContainerClassName="pb-6"
-      >
-        {hasMultipleEnvironments ? (
-          <View className="pt-0.5 pb-2.5">
-            <ThreadEnvironmentFilters
-              environments={filter.environments}
-              selectedEnvironmentId={filter.selectedEnvironmentId}
-              onEnvironmentChange={filter.onEnvironmentChange}
-            />
-          </View>
-        ) : null}
+    <Sheet title={gt`Filter threads`} headerStyle="centered-close" onClose={props.onClose}>
+      <IosSettingsStyleContext value>
+        <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          contentContainerClassName="gap-4 px-4 pt-1 pb-6"
+        >
+          <ThreadEnvironmentFilters
+            environments={filter.environments}
+            selectedEnvironmentId={filter.selectedEnvironmentId}
+            onEnvironmentChange={filter.onEnvironmentChange}
+          />
 
-        <View className={cn("px-4", !hasMultipleEnvironments && "pt-1")}>
-          <ListSection>
+          <ListSection
+            title={
+              hasMultipleEnvironments ? gt({ context: "filter menu heading" })`Project` : undefined
+            }
+            radius={IOS_SETTINGS_GROUP_RADIUS}
+          >
             <RowPressable
               testID="thread-filter-project-all"
               accessibilityRole="radio"
@@ -87,7 +66,7 @@ export function ThreadFilterSheet(props: {
               className="bg-grouped-card"
               onPress={() => selectProject(null)}
             >
-              <View className="min-h-[52px] flex-row items-center gap-3 px-4 py-2.5">
+              <View className="min-h-[50px] flex-row items-center gap-3 px-4 py-2.5">
                 <View className="size-6 shrink-0 items-center justify-center rounded-[6px] bg-foreground/[0.08]">
                   <SymbolView
                     name="square.grid.2x2"
@@ -108,7 +87,7 @@ export function ThreadFilterSheet(props: {
                     {filter.allProjectsCount}
                   </AppText>
                 </View>
-                <ProjectSelectionAccessory selected={filter.selectedProjectKey === null} />
+                <ThreadFilterCheckmark selected={filter.selectedProjectKey === null} />
               </View>
             </RowPressable>
 
@@ -127,7 +106,7 @@ export function ThreadFilterSheet(props: {
                   className="border-t border-border-subtle bg-grouped-card"
                   onPress={() => selectProject(row.key)}
                 >
-                  <View className="min-h-[52px] flex-row items-center gap-3 px-4 py-2.5">
+                  <View className="min-h-[50px] flex-row items-center gap-3 px-4 py-2.5">
                     <View className="size-6 shrink-0 items-center justify-center">
                       <ProjectFavicon
                         environmentId={project.environmentId}
@@ -150,14 +129,14 @@ export function ThreadFilterSheet(props: {
                         {row.count}
                       </AppText>
                     </View>
-                    <ProjectSelectionAccessory selected={row.selected} />
+                    <ThreadFilterCheckmark selected={row.selected} />
                   </View>
                 </RowPressable>
               );
             })}
           </ListSection>
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </IosSettingsStyleContext>
     </Sheet>
   );
 }

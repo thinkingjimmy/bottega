@@ -8,4 +8,6 @@ export interface SheetProps {
   readonly androidOpen?: boolean;
   /** Blocks the close button and the swipe, such as while a submit is in flight. */
   readonly dismissDisabled?: boolean;
+  // bottega: Opt-in header chrome for Android sheets that mirror iOS centered-title + trailing-close sheets.
+  readonly headerStyle?: "default" | "centered-close";
 }
