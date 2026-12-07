@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { RELAY_ROUTE_ID } from "@t3tools/client-runtime/connection";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult } from "effect/reactivity";
@@ -30,6 +31,7 @@ export function FirstEnvironmentFlow() {
   const preferences = useAtomValue(mobilePreferencesAtom);
   const savePreferences = useAtomCommand(saveMobilePreferences, { reportFailure: false });
   const remove = useAtomCommand(environmentCatalog.remove, { reportFailure: false });
+  const removeRoute = useAtomCommand(environmentCatalog.removeRoute, { reportFailure: false });
   const cloudConfigured = hasCloudPublicConfig();
   const accountOnly = cloudConfigured && isHidden("non-account-pairing");
   const environment = accountOnly
@@ -82,7 +84,14 @@ export function FirstEnvironmentFlow() {
   const cancelConnection = () => {
     if (!environment) return;
     void runConnection(async () => {
-      const result = await remove(environment.environmentId);
+      // Remove only the relay route so cancelling Connect setup preserves any saved direct/Wi-Fi
+      // route on the same environment (when relay is the last route, removeRoute deletes the entry).
+      const result = environment.isRelayManaged
+        ? await removeRoute({
+            environmentId: environment.environmentId,
+            routeId: RELAY_ROUTE_ID,
+          })
+        : await remove(environment.environmentId);
       if (result._tag !== "Success") {
         setSetupError(gt`Could not cancel the connection. Try again.`);
       }
