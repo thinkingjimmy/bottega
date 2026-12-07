@@ -109,7 +109,7 @@ interface PublishActions {
   route(id: string): Promise<void>;
   confirmed(id: string): Promise<boolean>;
   markRollback(): Promise<void>;
-  move(): Promise<void>;
+  move(mayWrite: boolean): Promise<void>;
   restore(): Promise<void>;
   health(): Promise<void>;
 }
@@ -140,7 +140,7 @@ export async function publishConnect(
   base: string,
   candidate: string,
   a: PublishActions,
-  previous: "none" | "forward" | "rollback" = "none",
+  previous: { latestVersion: string; rollback?: boolean } = { latestVersion: base },
 ) {
   const unconfirmed = new Error(
     "The traffic switch is unconfirmed. Check the live deployment before retrying the same preview.",
@@ -155,18 +155,20 @@ export async function publishConnect(
     await observe(id);
   }
   // Persisted intent means a previous POST can still arrive. Observe its outcome without posting again.
-  if (previous === "rollback") {
+  if (previous.rollback) {
     await observe(base);
     await a.restore();
     throw new Error(
       "The previous Connect deployment rolled back. Its original DNS scope is restored.",
     );
   }
-  if (previous === "forward") await observe(candidate);
+  const fresh = previous.latestVersion === base;
+  if (!fresh) await observe(candidate);
+  const active = await a.serving();
+  requireThat(active === base || active === candidate, "Production changed after the preview.");
+  // A DNS PUT can still arrive after its response was lost. Only a confirmed move can be undone.
+  await a.move(fresh);
   try {
-    const active = await a.serving();
-    requireThat(active === base || active === candidate, "Production changed after the preview.");
-    await a.move();
     requireThat((await a.serving()) === active, "Production changed before traffic could move.");
     if (active === base) await route(candidate);
     await a.health();
@@ -438,17 +440,25 @@ async function main() {
     !(await attachments()).some(Boolean),
     "A computer linked during staging. Unlink it before applying.",
   );
-  async function ensureScope(expected: typeof before, wanted: typeof before) {
+  async function ensureScope(expected: typeof before, wanted: typeof before, mayWrite: boolean) {
     const current = tokenBody((await read<Token>(tokenPath)).result);
     if (NodeUtil.isDeepStrictEqual(current, wanted)) return;
     requireThat(
       NodeUtil.isDeepStrictEqual(current, expected),
       "The runtime token changed outside this cutover.",
     );
-    await write("PUT", tokenPath, wanted);
     requireThat(
-      NodeUtil.isDeepStrictEqual(tokenBody((await read<Token>(tokenPath)).result), wanted),
-      "Could not confirm the runtime DNS scope.",
+      mayWrite,
+      "A prior DNS transfer is unconfirmed. Check the runtime token and traffic before retrying.",
+    );
+    await write("PUT", tokenPath, wanted).catch(() => undefined);
+    for (let i = 0; i < 5; i++) {
+      if (i) await NodeTimersPromises.setTimeout(1500);
+      const observed = await read<Token>(tokenPath).catch(() => undefined);
+      if (observed && NodeUtil.isDeepStrictEqual(tokenBody(observed.result), wanted)) return;
+    }
+    throw new Error(
+      "The runtime DNS transfer is unconfirmed. Keep computers signed out and check the token and live deployment.",
     );
   }
   await publishConnect(
@@ -456,8 +466,8 @@ async function main() {
     candidate.id,
     {
       serving,
-      move: () => ensureScope(before, after),
-      restore: () => ensureScope(after, before),
+      move: (mayWrite) => ensureScope(before, after, mayWrite),
+      restore: () => ensureScope(after, before, true),
       health,
       markRollback: async () => {
         // An inactive annotation-only version records rollback intent before changing traffic.
@@ -484,7 +494,7 @@ async function main() {
         return false;
       },
     },
-    rollback ? "rollback" : staged.id !== baseId && scopeIsNew ? "forward" : "none",
+    { latestVersion: latest.id, rollback: Boolean(rollback) },
   );
   console.log(
     "Connect settings are deployed. The runtime DNS scope and relay health are verified.",

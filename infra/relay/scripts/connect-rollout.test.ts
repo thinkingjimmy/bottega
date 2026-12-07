@@ -94,6 +94,49 @@ it("requires human sign-out confirmation even when inventory is empty", () => {
   expect(() => checkApproval(true, "reviewed", "reviewed", true)).toThrow();
 });
 
+it("does not restore or resend an unconfirmed DNS transfer", async () => {
+  let serving = "original";
+  let scope = "original";
+  let pending = "";
+  let moves = 0;
+  let restores = 0;
+  let routes = 0;
+  const actions = {
+    serving: async () => serving,
+    confirmed: async (id: string) => id === serving,
+    move: async (mayWrite: boolean) => {
+      if (!mayWrite) {
+        expect(scope).toBe("new");
+        return;
+      }
+      moves++;
+      pending = "new";
+      throw new Error("DNS transfer unconfirmed");
+    },
+    restore: async () => {
+      restores++;
+      scope = "original";
+    },
+    route: async () => {
+      routes++;
+    },
+    markRollback: async () => {},
+    health: async () => {},
+  };
+  await expect(publishConnect("original", "candidate", actions)).rejects.toThrow(/DNS transfer/);
+  expect([moves, restores, routes]).toEqual([1, 0, 0]);
+  // The caller may see the original grant on a retry before the first PUT takes effect.
+  const staged = { latestVersion: "candidate" };
+  await expect(publishConnect("original", "candidate", actions, staged)).rejects.toThrow(
+    /unconfirmed/i,
+  );
+  scope = pending;
+  // After the operator verifies the DNS change and activates the staged version, retry only verifies.
+  serving = "candidate";
+  await publishConnect("original", "candidate", actions, staged);
+  expect([scope, moves, restores, routes]).toEqual(["new", 1, 0, 0]);
+});
+
 it("keeps the destination DNS grant when a traffic switch may still arrive", async () => {
   let serving = "original";
   let scope = "original";
@@ -117,13 +160,14 @@ it("keeps the destination DNS grant when a traffic switch may still arrive", asy
     health: async () => {},
   };
   await expect(publishConnect("original", "candidate", actions)).rejects.toThrow(/unconfirmed/i);
-  await expect(publishConnect("original", "candidate", actions, "forward")).rejects.toThrow(
-    /unconfirmed/i,
-  );
+  await expect(
+    publishConnect("original", "candidate", actions, { latestVersion: "candidate" }),
+  ).rejects.toThrow(/unconfirmed/i);
   expect(writes).toBe(1);
   serving = late;
   expect([serving, scope]).toEqual(["candidate", "new"]);
-  await expect(publishConnect("original", "candidate", actions, "rollback")).rejects.toThrow(
+  const rollback = { latestVersion: "rollback-marker", rollback: true };
+  await expect(publishConnect("original", "candidate", actions, rollback)).rejects.toThrow(
     /unconfirmed/i,
   );
   expect(writes).toBe(1);
@@ -144,7 +188,7 @@ it("keeps the destination DNS grant when a traffic switch may still arrive", asy
       "original",
       "candidate",
       { ...actions, confirmed: async (id) => id === serving },
-      "rollback",
+      rollback,
     ),
   ).rejects.toThrow(/rolled back/i);
   expect(scope).toBe("original");
