@@ -10,7 +10,7 @@ import { allowsPreviewTunnel, isManagedSettingPath } from "@t3tools/contracts";
 import { T, useGT, useMessages, plural, part } from "gt-react";
 import { useState } from "react";
 
-import { openUseInAnotherApp } from "~/components/mcp/UseInAnotherAppDialog";
+import { openUseInAnotherApp } from "~/components/mcp/useInAnotherAppDialogStore";
 import { AdvancedSettings } from "~/components/settings/AdvancedSettings";
 import { SettingsRow, SettingsSection } from "~/components/settings/settingsLayout";
 import { Button } from "~/components/ui/button";

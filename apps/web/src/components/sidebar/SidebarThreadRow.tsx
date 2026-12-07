@@ -22,7 +22,7 @@ import {
 } from "~/bottega/device/BottegaSidebarDevices";
 import { formatWorktreePathForDisplay } from "../../worktreeCleanup";
 import { contextMenuPositionOf, contextMenuSourceOf } from "../../contextMenuSource";
-import { requestCustomSnooze } from "../CustomSnoozeDialog";
+import { requestCustomSnooze } from "../customSnoozeDialogStore";
 import { useSupportsMultiplePullRequests } from "~/hooks/useSupportsMultiplePullRequests";
 import { useDeadlinePassed } from "~/hooks/useDeadline";
 import { useClientSettings } from "../../hooks/useSettings";
