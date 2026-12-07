@@ -109,7 +109,7 @@ export function BottegaDeviceAddPopover(props: {
       role="dialog"
       aria-label={gt`Add side-by-side device`}
       data-testid="device-add-popover"
-      className="absolute top-12 right-4 z-30 flex max-h-[min(34rem,calc(100%-5rem))] w-[min(21.5rem,calc(100%-2rem))] flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl"
+      className="absolute top-14 right-4 z-30 flex max-h-[min(34rem,calc(100%-5.5rem))] w-[min(21.5rem,calc(100%-2rem))] flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl"
     >
       <div className="flex items-start justify-between gap-2 px-3.5 pt-3 pb-2">
         <div className="min-w-0">

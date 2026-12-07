@@ -15,7 +15,7 @@ import {
 } from "@t3tools/contracts";
 import type { ReactNode } from "react";
 import { expect, it, vi } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 
 import {
   __resetClientSettingsPersistenceForTests,
@@ -345,4 +345,17 @@ it("anchors the bottom device dock to the workspace bottom without overlapping t
   // Dock must sit cleanly below the device stage (never overlapping the phone) and near the workspace bottom.
   expect(dockRect.top).toBeGreaterThanOrEqual(stagePaneRect.bottom - 1);
   expect(workspaceRect.bottom - dockRect.bottom).toBeLessThanOrEqual(20);
+
+  // Top-right Compare and Tools triggers share cursor-pointer and pill styling with the bottom dock.
+  const compareButton = screen.getByTestId("device-compare-trigger").element();
+  const toolsButton = screen.getByTestId("device-tools-trigger").element();
+  expect(getComputedStyle(compareButton).cursor).toBe("pointer");
+  expect(getComputedStyle(toolsButton).cursor).toBe("pointer");
+
+  // Hovering dock icons shows tooltips briskly and hands off to adjacent buttons.
+  await userEvent.hover(screen.getByRole("button", { name: "Power off device" }));
+  await expect.element(page.getByText("Power off device")).toBeVisible();
+
+  await userEvent.hover(screen.getByRole("button", { name: "Float device over chat" }));
+  await expect.element(page.getByText("Float device over chat")).toBeVisible();
 });

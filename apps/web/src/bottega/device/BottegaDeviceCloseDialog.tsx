@@ -111,7 +111,7 @@ function BottegaDeviceCloseDialogInner(props: {
                 <Var>
                   <button
                     type="button"
-                    className="font-medium text-foreground underline underline-offset-2 hover:opacity-80"
+                    className="cursor-pointer font-medium text-foreground underline underline-offset-2 hover:opacity-80"
                     onClick={(event) => {
                       event.preventDefault();
                       event.stopPropagation();

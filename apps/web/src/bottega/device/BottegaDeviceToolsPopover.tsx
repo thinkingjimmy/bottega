@@ -141,7 +141,7 @@ export function BottegaDeviceToolsPopover(props: {
       role="dialog"
       aria-label={gt`Device tools`}
       data-testid="device-tools-popover"
-      className="absolute top-12 right-4 z-30 flex max-h-[min(36rem,calc(100%-5rem))] w-[min(19.5rem,calc(100%-2rem))] flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl"
+      className="absolute top-14 right-4 z-30 flex max-h-[min(36rem,calc(100%-5.5rem))] w-[min(19.5rem,calc(100%-2rem))] flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl"
     >
       <div className="flex flex-col gap-2 px-3 pt-2.5 pb-2">
         {props.showDeviceHeader || pending ? (
@@ -170,7 +170,7 @@ export function BottegaDeviceToolsPopover(props: {
               aria-selected={tab === id}
               onClick={() => setTab(id)}
               className={cn(
-                "h-7 rounded-md text-xs font-medium transition-colors",
+                "h-7 cursor-pointer rounded-md text-xs font-medium transition-colors",
                 tab === id
                   ? "bg-background text-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground",
@@ -628,7 +628,7 @@ function LocationCard(props: {
               setLongitude(String(preset.longitude));
               void props.onSet(preset.latitude, preset.longitude);
             }}
-            className="rounded-md border border-border bg-background px-2 py-0.5 text-2xs text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+            className="cursor-pointer rounded-md border border-border bg-background px-2 py-0.5 text-2xs text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
           >
             {m(preset.label)}
           </button>
