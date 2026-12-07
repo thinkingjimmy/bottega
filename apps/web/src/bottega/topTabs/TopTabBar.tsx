@@ -237,10 +237,10 @@ function TopTabDraftChips({
             data-top-tab-draft={draftId}
             onClick={() => onNavigateToDraft(draftId)}
             className={cn(
-              "inline-flex min-w-28 max-w-44 shrink-0 cursor-pointer items-center gap-1.5 text-left text-xs transition-colors [-webkit-app-region:no-drag] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              "inline-flex min-w-28 max-w-44 shrink-0 cursor-pointer items-center gap-1.5 border px-2.5 text-left text-xs font-medium transition-colors [-webkit-app-region:no-drag] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
               isActive
-                ? "z-10 mx-1 h-8.5 self-end rounded-t-lg border border-b-0 border-border/80 bg-background px-3 pb-0.5 font-medium text-foreground"
-                : "mb-1 h-7 rounded-md px-2.5 text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground",
+                ? "z-10 h-8.5 self-end rounded-t-lg border-border/80 border-b-background bg-background pb-0.5 text-foreground"
+                : "mb-1 h-7 rounded-md border-transparent text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground",
             )}
           />
         }
@@ -754,11 +754,6 @@ export function TopTabBar() {
         : [...projectScopeKeys, key],
     );
 
-  const hasDynamicAfterPinned =
-    model.mode === "projects"
-      ? model.projectGroups.length > 0
-      : model.inboxActiveThreads.length > 0 || model.inboxWorkingThreads.length > 0;
-
   return (
     <nav
       aria-label={gt`Workspace tabs`}
@@ -813,7 +808,7 @@ export function TopTabBar() {
         ref={scrollStripRef}
         onWheel={handleStripWheel}
         data-top-tab-strip=""
-        className="flex h-full min-w-0 flex-1 items-end gap-1.5 overflow-x-auto px-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex h-full min-w-0 flex-1 items-end gap-1.5 overflow-x-auto px-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <TopTabDraftChips
           scopedProjectKeys={scopedProjectKeys}
@@ -823,13 +818,9 @@ export function TopTabBar() {
 
         {model.pinnedThreads.length > 0 ? (
           <div className="flex h-full shrink-0 items-end gap-1.5" data-top-tab-pinned="">
-            {model.pinnedThreads.map((thread, index) => {
+            {model.pinnedThreads.map((thread) => {
               const ref = scopeThreadRef(thread.environmentId, thread.id);
               const key = scopedThreadKey(ref);
-              const prev = index > 0 ? (model.pinnedThreads[index - 1] ?? null) : null;
-              const prevActive =
-                prev !== null &&
-                scopedThreadKey(scopeThreadRef(prev.environmentId, prev.id)) === activeTabThreadKey;
               return (
                 <TopTabThreadItem
                   key={key}
@@ -841,7 +832,6 @@ export function TopTabBar() {
                   }
                   variant="pinned"
                   isActive={activeTabThreadKey === key}
-                  showLeadingDivider={index > 0 && !prevActive}
                   settlementSupported={serverConfigEnvironments.has(thread.environmentId)}
                   onSelect={navigateToThread}
                   onSettle={handleSettleButton}
@@ -850,23 +840,14 @@ export function TopTabBar() {
                 />
               );
             })}
-            {hasDynamicAfterPinned ? (
-              <span aria-hidden className="mx-0.5 mb-1 flex h-7 shrink-0 items-center">
-                <span className="h-3.5 w-px bg-foreground/[0.12]" />
-              </span>
-            ) : null}
           </div>
         ) : null}
 
         {model.mode === "inbox" ? (
           <>
-            {model.inboxActiveThreads.map((thread, index) => {
+            {model.inboxActiveThreads.map((thread) => {
               const ref = scopeThreadRef(thread.environmentId, thread.id);
               const key = scopedThreadKey(ref);
-              const prev = index > 0 ? (model.inboxActiveThreads[index - 1] ?? null) : null;
-              const prevActive =
-                prev !== null &&
-                scopedThreadKey(scopeThreadRef(prev.environmentId, prev.id)) === activeTabThreadKey;
               return (
                 <TopTabThreadItem
                   key={key}
@@ -878,7 +859,6 @@ export function TopTabBar() {
                   }
                   variant="tab"
                   isActive={activeTabThreadKey === key}
-                  showLeadingDivider={index > 0 && !prevActive}
                   settlementSupported={serverConfigEnvironments.has(thread.environmentId)}
                   onSelect={navigateToThread}
                   onSettle={handleSettleButton}
@@ -887,18 +867,9 @@ export function TopTabBar() {
                 />
               );
             })}
-            {model.inboxActiveThreads.length > 0 && model.inboxWorkingThreads.length > 0 ? (
-              <span aria-hidden className="mx-0.5 mb-1 flex h-7 shrink-0 items-center">
-                <span className="h-3.5 w-px bg-foreground/[0.12]" />
-              </span>
-            ) : null}
-            {model.inboxWorkingThreads.map((thread, index) => {
+            {model.inboxWorkingThreads.map((thread) => {
               const ref = scopeThreadRef(thread.environmentId, thread.id);
               const key = scopedThreadKey(ref);
-              const prev = index > 0 ? (model.inboxWorkingThreads[index - 1] ?? null) : null;
-              const prevActive =
-                prev !== null &&
-                scopedThreadKey(scopeThreadRef(prev.environmentId, prev.id)) === activeTabThreadKey;
               return (
                 <TopTabThreadItem
                   key={key}
@@ -910,7 +881,6 @@ export function TopTabBar() {
                   }
                   variant="tab"
                   isActive={activeTabThreadKey === key}
-                  showLeadingDivider={index > 0 && !prevActive}
                   settlementSupported={serverConfigEnvironments.has(thread.environmentId)}
                   onSelect={navigateToThread}
                   onSettle={handleSettleButton}

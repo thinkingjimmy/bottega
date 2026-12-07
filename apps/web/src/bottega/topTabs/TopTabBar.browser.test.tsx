@@ -14,10 +14,19 @@ import type {
   EnvironmentProject,
   EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from "@tanstack/react-router";
 import { page, userEvent } from "vite-plus/test/browser";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { render } from "../../../test/render";
+import { workspaceFrameProps } from "../sidebar/workspaceFrame";
 import { WorkspaceTitlebarControls } from "../../components/chat/PanelLayoutControls";
 import { SidebarInset } from "../../components/ui/sidebar";
 import { WorkspacePageHeader } from "../../components/WorkspacePageHeader";
@@ -301,10 +310,36 @@ describe("TopTabBar", () => {
     const rightControl = screen.getByRole("button", { name: "Panel" }).element();
     expect(Math.abs(centerY(headerTitle) - centerY(rightControl))).toBeLessThanOrEqual(2);
     expect(rightControl.getBoundingClientRect().top).toBeGreaterThanOrEqual(barRect.bottom);
+
+    // macOS desktop traffic lights sit centered on --workspace-window-topbar-height / 2 (26px).
+    const frame = screen.container.querySelector<HTMLElement>('[data-workspace-top-tabs="true"]')!;
+    const macFrame = workspaceFrameProps(
+      { active: false, durationMs: 0 },
+      { active: true, isElectron: true, isMacosDesktop: true, settingsOpen: false },
+    );
+    const macTopTabsHeight = (macFrame.style as Record<string, string>)[
+      "--workspace-top-tabs-height"
+    ]!;
+    frame.style.setProperty("--workspace-top-tabs-height", macTopTabsHeight);
+
+    const projectsBtn = screen.container.querySelector("[data-top-tab-projects]")!;
+    const firstTab = screen.container.querySelector('[data-top-tab-item="tab"]')!;
+    expect(Math.abs(centerY(projectsBtn) - 26)).toBeLessThanOrEqual(1);
+    expect(Math.abs(centerY(firstTab) - 26)).toBeLessThanOrEqual(1);
+    expect(Math.abs(centerY(headerTitle) - centerY(rightControl))).toBeLessThanOrEqual(2);
+    expect(rightControl.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      bar.getBoundingClientRect().bottom,
+    );
   });
 
   it("renders controls in the horizontal sidebar order and lists settled threads in the right popover", async () => {
     setupFixture({ topTabBarEnabled: true, boringSidebarEnabled: false });
+    mockState.threads.push(
+      makeThread("work-1", projA, "Background Build", {
+        runtime: { status: "running" } as EnvironmentThreadShell["runtime"],
+        updatedAt: "2026-12-05T11:00:00.000Z",
+      }),
+    );
     await page.viewport(1280, 800);
     await using screen = await render(
       <AppSidebarLayout>
@@ -334,6 +369,7 @@ describe("TopTabBar", () => {
     expect(newThreadBtn.getBoundingClientRect().right).toBeLessThan(
       settledBtn.getBoundingClientRect().left,
     );
+    expect(screen.container.querySelectorAll("[data-top-tab-strip] .w-px")).toHaveLength(0);
 
     await userEvent.click(page.elementLocator(settledBtn));
     await expect.element(page.getByText("Old Release")).toBeVisible();
@@ -352,6 +388,7 @@ describe("TopTabBar", () => {
       `[data-top-tab-project-group="${envId}:${projA}"]`,
     )!;
     expect(groupA.querySelectorAll('[data-top-tab-item="grouped"]')).toHaveLength(3);
+    expect(screen.container.querySelectorAll("[data-top-tab-strip] .w-px")).toHaveLength(0);
 
     const overflowBtn = screen.container.querySelector(
       `[data-top-tab-project-overflow="${envId}:${projA}"]`,
@@ -454,5 +491,73 @@ describe("TopTabBar", () => {
         params: { environmentId: envId, threadId: "act-5" },
       }),
     );
+  });
+
+  it("keeps tab positions, widths, and labels stationary when switching active tabs", async () => {
+    setupFixture({ topTabBarEnabled: true, boringSidebarEnabled: false });
+    await page.viewport(1280, 800);
+
+    const rootRoute = createRootRoute({
+      component: () => (
+        <AppSidebarLayout>
+          <SidebarInset>
+            <Outlet />
+          </SidebarInset>
+        </AppSidebarLayout>
+      ),
+    });
+    const threadRoute = createRoute({
+      getParentRoute: () => rootRoute,
+      path: "/$environmentId/$threadId",
+      component: () => null,
+    });
+    const router = createRouter({
+      routeTree: rootRoute.addChildren([threadRoute]),
+      history: createMemoryHistory({ initialEntries: [`/${envId}/act-1`] }),
+      disableGlobalCatchBoundary: true,
+    });
+
+    // Uses a custom route tree with /$environmentId/$threadId so clicking tabs switches active route params.
+    await using screen = await render(<RouterProvider router={router} />, { router: false });
+
+    const measure = () => {
+      const tabs = [...screen.container.querySelectorAll('[data-top-tab-item="tab"]')];
+      const [tab1, tab2, tab3] = tabs;
+      const tab2Label = screen.getByText("Sidebar Polish").element();
+      const plusBtn = screen.container.querySelector("[data-top-tab-new-thread]")!;
+      const rect = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, width: r.width, centerY: r.top + r.height / 2 };
+      };
+      return {
+        tab1: rect(tab1!),
+        tab2: rect(tab2!),
+        tab2Label: rect(tab2Label),
+        tab3: rect(tab3!),
+        plus: rect(plusBtn),
+      };
+    };
+
+    await vi.waitFor(() => {
+      const tabs = screen.container.querySelectorAll('[data-top-tab-item="tab"]');
+      expect(tabs[0]?.getAttribute("data-top-tab-active")).toBe("true");
+    });
+
+    const before = measure();
+    await userEvent.click(screen.getByText("Sidebar Polish"));
+    await vi.waitFor(() => {
+      const tabs = screen.container.querySelectorAll('[data-top-tab-item="tab"]');
+      expect(tabs[1]?.getAttribute("data-top-tab-active")).toBe("true");
+    });
+
+    const after = measure();
+    expect(Math.abs(after.tab1.left - before.tab1.left)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(after.tab1.width - before.tab1.width)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(after.tab2.left - before.tab2.left)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(after.tab2.width - before.tab2.width)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(after.tab2Label.left - before.tab2Label.left)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(after.tab2Label.centerY - before.tab2Label.centerY)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(after.tab3.left - before.tab3.left)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(after.plus.left - before.plus.left)).toBeLessThanOrEqual(0.5);
   });
 });

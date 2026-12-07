@@ -83,7 +83,7 @@ export const TopTabProjectGroup = memo(function TopTabProjectGroup({
       className={cn(
         "relative flex shrink-0 items-end gap-1.5",
         showExpandedTray
-          ? "h-8.5 self-end rounded-t-lg bg-foreground/[0.04] px-1.5 dark:bg-foreground/[0.045]"
+          ? "h-8.5 self-end rounded-t-lg bg-foreground/[0.04] px-2 dark:bg-foreground/[0.045]"
           : "h-full",
       )}
     >
@@ -133,14 +133,9 @@ export const TopTabProjectGroup = memo(function TopTabProjectGroup({
         ) : null}
       </SharedTooltipTrigger>
 
-      {visibleThreads.map((thread, index) => {
+      {visibleThreads.map((thread) => {
         const ref = scopeThreadRef(thread.environmentId, thread.id);
         const key = scopedThreadKey(ref);
-        const previous = index > 0 ? (visibleThreads[index - 1] ?? null) : null;
-        const previousIsActive =
-          previous !== null &&
-          scopedThreadKey(scopeThreadRef(previous.environmentId, previous.id)) ===
-            routeRowThreadKey;
         return (
           <TopTabThreadItem
             key={key}
@@ -151,7 +146,6 @@ export const TopTabProjectGroup = memo(function TopTabProjectGroup({
             }
             variant="grouped"
             isActive={routeRowThreadKey === key}
-            showLeadingDivider={index > 0 && !previousIsActive}
             settlementSupported={serverConfigEnvironments.has(thread.environmentId)}
             onSelect={onSelectThread}
             onSettle={onSettleThread}

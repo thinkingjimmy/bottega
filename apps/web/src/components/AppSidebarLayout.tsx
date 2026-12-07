@@ -502,6 +502,7 @@ export function AppSidebarLayout({
     {
       active: topTabsActive,
       isElectron,
+      isMacosDesktop,
       settingsOpen,
     },
   );

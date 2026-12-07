@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Live thread shell, project icon metadata, active state, variant, and settle/unsettle callbacks.
  * [OUTPUT]: TopTabThreadItem and classifyThreadAttention helper for horizontal browser-style thread tabs.
- * [POS]: Renders connected Chrome-style active tabs, hairline-separated inactive tabs, compact pinned tabs, and transient tabs.
+ * [POS]: Renders connected Chrome-style active tabs, clean borderless inactive tabs, compact pinned tabs, and transient tabs.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -89,7 +89,7 @@ function ActiveTabFillet({ side }: { readonly side: "left" | "right" }) {
       aria-hidden
       viewBox="0 0 8 8"
       className={cn(
-        "pointer-events-none absolute bottom-0 size-2 shrink-0 overflow-visible",
+        "pointer-events-none absolute -bottom-px size-2 shrink-0 overflow-visible",
         side === "left" ? "-left-2" : "-right-2 -scale-x-100",
       )}
     >
@@ -117,7 +117,6 @@ export interface TopTabThreadItemProps {
   readonly projectDisplayName: string | null;
   readonly variant: TopTabVariant;
   readonly isActive: boolean;
-  readonly showLeadingDivider?: boolean;
   readonly settlementSupported: boolean;
   readonly onSelect: (threadRef: ScopedThreadRef) => void;
   readonly onSettle: (threadRef: ScopedThreadRef) => void;
@@ -131,7 +130,6 @@ export const TopTabThreadItem = memo(function TopTabThreadItem({
   projectDisplayName,
   variant,
   isActive,
-  showLeadingDivider = false,
   settlementSupported,
   onSelect,
   onSettle,
@@ -183,36 +181,25 @@ export const TopTabThreadItem = memo(function TopTabThreadItem({
       data-top-tab-item={variant}
       data-top-tab-active={isActive ? "true" : "false"}
       className={cn(
-        "group/top-tab relative flex shrink-0 items-center transition-colors [-webkit-app-region:no-drag]",
+        "group/top-tab relative flex shrink-0 items-center border transition-colors [-webkit-app-region:no-drag]",
         isPinned && "min-w-8 max-w-28",
         (variant === "tab" || variant === "grouped") && "min-w-32 max-w-52",
         isTransient && "min-w-28 max-w-48",
         isActive
-          ? "z-10 mx-1 h-8.5 self-end rounded-t-lg border border-b-0 border-border/80 bg-background text-foreground"
+          ? "z-10 h-8.5 self-end rounded-t-lg border-border/80 border-b-background bg-background text-foreground"
           : cn(
               "mb-1 h-7 rounded-md",
               isTransient
-                ? "border border-dashed border-border/80 bg-background/55 text-muted-foreground hover:bg-background/80 hover:text-foreground"
-                : "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground",
+                ? "border-dashed border-border/80 bg-background/55 text-muted-foreground hover:bg-background/80 hover:text-foreground"
+                : "border-transparent text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground",
             ),
       )}
       onContextMenu={handleContextMenu}
     >
-      {!isActive && showLeadingDivider ? (
-        <span
-          aria-hidden
-          className="pointer-events-none absolute -left-1 top-1/2 h-3.5 w-px -translate-y-1/2 bg-foreground/[0.12] transition-opacity group-hover/top-tab:opacity-0"
-        />
-      ) : null}
-
       {isActive ? (
         <>
           <ActiveTabFillet side="left" />
           <ActiveTabFillet side="right" />
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-background"
-          />
         </>
       ) : null}
 
@@ -224,8 +211,8 @@ export const TopTabThreadItem = memo(function TopTabThreadItem({
             aria-label={tooltipLines.join(", ")}
             onClick={() => onSelect(threadRef)}
             className={cn(
-              "flex h-full min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left text-xs focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-              isActive ? "rounded-t-lg px-3 pb-0.5 font-medium" : "rounded-md px-2.5 font-normal",
+              "flex h-full min-w-0 flex-1 cursor-pointer items-center gap-1.5 px-2.5 text-left text-xs font-medium focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              isActive ? "rounded-t-lg pb-0.5" : "rounded-md",
               isPinned && "px-2",
             )}
           />
