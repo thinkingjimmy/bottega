@@ -243,6 +243,11 @@
   "042daad18931b56a": "Lista väntande frågor",
   "042e6c3043feea7e": "Kunde inte avarkivera tråden",
   "0449dbaf4b856fcd": "Starta inspelning av förhandsvisningswebbläsaren",
+  "0470729a34dd357e": [
+    "Använder ",
+    ["usage"],
+    " medan den här datorn har ont om minne. Att stoppa agenten hjälper resten."
+  ],
   "0487e070e5500e83": "Äldre",
   "048b8a737af895ac": "Inget i den här tråden ännu.",
   "048e5d07e2ae001e": "Ditt transkriberingsval har ändrats.",
@@ -1027,6 +1032,7 @@
   "17b859921fce5ab1": "Senast skapade",
   "17b875b68b15c9d7": "Rulla till slutet",
   "17ba2250d62892e7": "Committa på en ny gren",
+  "17cd422cc04c96ad": [["name"], " har ont om minne"],
   "17d92bc7d0d96b75": "Byt konto",
   "17e45d6cdbbb63c0": [
     "Använd ",
@@ -1614,6 +1620,7 @@
   ],
   "205d0815dc742152": "Din granskning begärd",
   "206ac26ff928a595": "Använd Wi-Fi-QR-kod istället",
+  "206e7ded56e57bd0": "Sparat i Bilder",
   "207ff2f309b19aa8": "Visa filens diff",
   "208b09bf47d09af2": "Frånkopplat HEAD: checka ut en gren innan du pushar.",
   "208c7decf40ae86b": [
@@ -2616,7 +2623,6 @@
       }
     ]
   ],
-  "3525064e6cf55976": ["Minnet gör agenterna långsamma på ", ["count"], " datorer"],
   "352b007b8041ec80": "Etiketter…",
   "352bf8468abfcf21": ["Starta ett till skal i ", ["folder"]],
   "35325225704f953e": "Försök igen eller ta bort den misslyckade bilagan",
@@ -3880,7 +3886,6 @@
     ],
     "?"
   ],
-  "4da3405f90f44f9a": ["Minnet gör agenterna långsamma på ", ["name"]],
   "4db44b94b0c2ae1c": "Enhetsströmmen returnerade ett ogiltigt svar. Försöker igen…",
   "4dc2eff55b627972": [
     "Segment ",
@@ -6602,7 +6607,6 @@
     ["shiftReturn"],
     " infogar en ny rad."
   ],
-  "847ec2ad5b53f900": "Minnet gör agenterna långsamma",
   "8483b7ab8af1d10a": "Alternativ för arkiverade trådar",
   "8487387b78449803": ["Bottega Connect är inte aktiverat för ", ["host"]],
   "848872c6a6fcce86": ["Användningsgränsen har nåtts. Återställdes ", ["date"], "."],
@@ -8652,6 +8656,7 @@
   "a5c7dbc7c3a4452d": "Den försöker igen själv, eller återuppta den nu.",
   "a5d0450a81e31cfa": "Klistra in hemligheten",
   "a5e29a3587e3625c": [["project"], " · Arkiverat"],
+  "a5f1381358ff85c4": "Ont om minne",
   "a5f8407d3022c4c2": "Kod",
   "a603eec21fd47433": "Anpassa till skärmen",
   "a61622d82b10ffb3": "fjärr",
@@ -10377,6 +10382,7 @@
   ],
   "c8d546b7a4352f76": "Committa och pusha",
   "c8d9ad531533cb32": [["status"], " pull request ", ["number"], ", ", ["title"]],
+  "c8e72948aaef7156": "Sparad",
   "c8f628c10dd40f1c": "Spela",
   "c90db88f9421b5ae": ["Öppna ", ["account"]],
   "c91c01fe3601b4bb": "Skriv guide",
@@ -10826,11 +10832,6 @@
   ],
   "d1ea933de69c01dd": "Uppdatera miljön?",
   "d203713c8ff65b1e": "PR",
-  "d2332b6459392f0d": [
-    "Använder ",
-    ["usage"],
-    " medan minnet gör agenterna långsamma. Att stoppa den hjälper resten."
-  ],
   "d233ff3336e524e0": [["days"], " kl. ", ["time"]],
   "d24097eb8bc4fdcd": [
     "Merga ",
@@ -11113,6 +11114,7 @@
   ],
   "d74be79bf76cf53f": "Kunde inte lista reläets klientenheter:",
   "d758f1dee7bbea5f": "Ändra storlek",
+  "d7607321ec3bd1a8": "Spara",
   "d76439d85a38e5fe": "Arbetar mot målet",
   "d771ac9f7be68c82": "AI-hjälpare",
   "d775066d1e25943a": "Kunde inte återställa utkastet",
@@ -11443,6 +11445,7 @@
   "dbdf2bf688ab29ef": "Stoppa",
   "dbe4d4294fc7cffa": "avarkivera",
   "dbf071be1239cfb6": "Ogiltig eller utgången kod. Försök igen.",
+  "dbf65348c52b51c2": [["count"], " datorer har ont om minne"],
   "dbfac68a98ec122a": ["Öppna fråga från ", ["title"]],
   "dc00611d101531f3": "Flytta upp och Flytta ned ändrar ordning inom avsnittet. Andra åtgärder flyttar mellan avsnitt.",
   "dc07aa37cbf0c321": "Projektgruppering",

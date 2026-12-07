@@ -400,6 +400,11 @@
   "0458289e876625d8": ["Visa commit ", ["sha"]],
   "045ede436cff0fe1": ["Maximera panelen (", ["shortcut"], ")"],
   "0462710704f77d56": "System",
+  "0470729a34dd357e": [
+    "Använder ",
+    ["usage"],
+    " medan den här datorn har ont om minne. Att stoppa agenten hjälper resten."
+  ],
   "047c980f665d118c": [
     "Premier · upp till ",
     {
@@ -989,7 +994,6 @@
   "0b4bb4e046d6fc32": "Hastighetsbegränsad",
   "0b4cbe90b5ec4cd8": "Tråden arkiverades, men navigeringen misslyckades",
   "0b4cc8a51ae0f25f": "Fäll ihop alla mappar",
-  "0b52e7b44f85c726": "Den mikrofonen är urkopplad. Välj en annan.",
   "0b55e124bf2b5da8": ["Test för filter ", ["number"]],
   "0b5843cf39b250c2": "Kunde inte kontrollera dina MCP-servrar",
   "0b5ab0399461fdbd": "Använd befintlig",
@@ -2068,6 +2072,7 @@
   "17c5901350cb0438": "Du har nått arbetsytans gräns för att använda ditt ChatGPT-abonnemang i andra appar.",
   "17c9ab9aeaeaba26": ["Ta bort ", ["label"]],
   "17cac761b50ad02a": "Felstavning",
+  "17cd422cc04c96ad": [["name"], " har ont om minne"],
   "17d270a5dfc197a6": "Tabellvy",
   "17d60a07476eb42f": "Granskare",
   "1802ae99e5708939": ["Använda ", ["name"], " för diktering?"],
@@ -4767,7 +4772,6 @@
       ]
     }
   ],
-  "3525064e6cf55976": ["Minnet gör agenterna långsamma på ", ["count"], " datorer"],
   "35305496295eb206": "worktree",
   "35348754fe18ee78": ["Kunde inte hämta fjärrmiljöns slutpunkt ", ["url"], " (", ["cause"], ")."],
   "3536e53c8aeccfaa": "Återställa standardinställningarna?",
@@ -7224,7 +7228,6 @@
     ],
     "?"
   ],
-  "4da3405f90f44f9a": ["Minnet gör agenterna långsamma på ", ["name"]],
   "4da923a8a4e1a3ee": "Merga nu",
   "4da9ab93c5161448": "Pausa inspelningen",
   "4dab407e4b5bb516": "Välj en mapp på den andra datorn.",
@@ -12511,7 +12514,6 @@
   "847d9f569fae7112": "Kopiera begäran till administratören",
   "847dfcd39ed0f9a5": "Anslut en miljö för att granska dess versionshanteringsverktyg och värdintegrationer.",
   "847e680908469878": "Inga commits på den här grenen.",
-  "847ec2ad5b53f900": "Minnet gör agenterna långsamma",
   "8487387b78449803": ["Bottega Connect är inte aktiverat för ", ["host"]],
   "848822d3afa775b2": "Minska textstorleken för läsning",
   "848ac6f8fd47636e": ["Se till att ", ["host"], " är vaken och att Bottega körs på den."],
@@ -15401,6 +15403,7 @@
   "a5e57fdfde50aade": "Lägg till i chatten",
   "a5e8accd9ab1ecdd": "Kunde inte merga tillbaka",
   "a5e91ec358b5d782": "Hantera datorer på ditt konto",
+  "a5f1381358ff85c4": "Ont om minne",
   "a5f4d16e788288fe": "Kunde inte installera reläklienten.",
   "a5f71ece2dcb7510": "Ett fel uppstod när den skulle sparas.",
   "a5f8407d3022c4c2": "Kod",
@@ -19650,11 +19653,6 @@
   "d2093947a3362732": ["Alternativ ", ["position"], " behöver minst ett val."],
   "d20f79d41609a48e": "Kodblock i chatten",
   "d2163c2201ff8bd5": "Batteri",
-  "d2332b6459392f0d": [
-    "Använder ",
-    ["usage"],
-    " medan minnet gör agenterna långsamma. Att stoppa den hjälper resten."
-  ],
   "d233ff3336e524e0": [["days"], " kl. ", ["time"]],
   "d239ed7c6e542da6": "Endast WSL",
   "d24bd290598ff8dc": "Den här anslutningen kan inte ändra projektåtgärder.",
@@ -20615,6 +20613,7 @@
     " för att avsluta sessionen där också."
   ],
   "dbf46b8a81df4b2e": ["Stack ", ["number"], ", lager ", ["position"], " av ", ["size"]],
+  "dbf65348c52b51c2": [["count"], " datorer har ont om minne"],
   "dbf6f1e77cc2a56c": ["Stäng värdfel för ", ["host"]],
   "dbfe853f1c951250": "Lägg till fliken Guide i pull requests. En agent förklarar ändringarna och pekar ut beslut som behöver granskas.",
   "dc06ede61ff5d1cc": "Återställ enhetens standardvärden",
@@ -23338,6 +23337,7 @@
   "fa2df246a03a7c18": "Kör ett kommando",
   "fa32ec58bd3d6125": "Alla servrar",
   "fa35ac4156efbc68": [["computer"], " är online och nåbar"],
+  "fa38abe377bfcea4": "Sparad mikrofon",
   "fa3ff3772d3cb1ba": "Tråd på en annan dator",
   "fa44b4c161a9e427": ["Tanke (×", ["count"], ")"],
   "fa4dbbe16a2692d1": "Förbered en uppladdning av bilaga",

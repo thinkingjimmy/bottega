@@ -404,6 +404,11 @@
   "0458289e876625d8": ["Ver el commit ", ["sha"]],
   "045ede436cff0fe1": ["Maximizar el panel (", ["shortcut"], ")"],
   "0462710704f77d56": "Sistema",
+  "0470729a34dd357e": [
+    "Usa ",
+    ["usage"],
+    " mientras esta máquina tiene poca memoria. Detenerlo ayuda al resto."
+  ],
   "047c980f665d118c": [
     "Premier · hasta ",
     {
@@ -1002,7 +1007,6 @@
   "0b4bb4e046d6fc32": "Límite de frecuencia",
   "0b4cbe90b5ec4cd8": "Hilo archivado, pero falló la navegación",
   "0b4cc8a51ae0f25f": "Contraer todas las carpetas",
-  "0b52e7b44f85c726": "Ese micrófono está desconectado. Elige otro.",
   "0b55e124bf2b5da8": ["Prueba del filtro ", ["number"]],
   "0b5843cf39b250c2": "No se pudieron comprobar tus servidores MCP",
   "0b5ab0399461fdbd": "Usar existente",
@@ -2085,6 +2089,7 @@
   "17c5901350cb0438": "Has alcanzado el límite de tu espacio de trabajo para usar tu plan de ChatGPT en otras apps.",
   "17c9ab9aeaeaba26": ["Quitar ", ["label"]],
   "17cac761b50ad02a": "Error ortográfico",
+  "17cd422cc04c96ad": [["name"], " tiene poca memoria"],
   "17d270a5dfc197a6": "Vista de tabla",
   "17d60a07476eb42f": "Revisores",
   "1802ae99e5708939": ["¿Usar ", ["name"], " para el dictado?"],
@@ -4781,7 +4786,6 @@
       ]
     }
   ],
-  "3525064e6cf55976": ["La memoria está ralentizando los agentes en ", ["count"], " máquinas"],
   "35305496295eb206": "worktree",
   "35348754fe18ee78": [
     "No se pudo obtener el endpoint del entorno remoto ",
@@ -7263,7 +7267,6 @@
     ],
     "?"
   ],
-  "4da3405f90f44f9a": ["La memoria está ralentizando los agentes en ", ["name"]],
   "4da923a8a4e1a3ee": "Fusionar ahora",
   "4da9ab93c5161448": "Pausar grabación",
   "4dab407e4b5bb516": "Elige una carpeta en la otra máquina.",
@@ -12591,7 +12594,6 @@
   "847d9f569fae7112": "Copiar solicitud para el administrador",
   "847dfcd39ed0f9a5": "Conecta un entorno para inspeccionar sus herramientas de control de versiones e integraciones de hosting.",
   "847e680908469878": "No hay commits en esta rama.",
-  "847ec2ad5b53f900": "La memoria está ralentizando los agentes",
   "8487387b78449803": ["Bottega Connect no está activado en ", ["host"]],
   "848822d3afa775b2": "Reducir el tamaño de lectura",
   "848ac6f8fd47636e": [
@@ -15497,6 +15499,7 @@
   "a5e57fdfde50aade": "Añadir al chat",
   "a5e8accd9ab1ecdd": "No se pudo fusionar de vuelta",
   "a5e91ec358b5d782": "Gestionar los ordenadores de tu cuenta",
+  "a5f1381358ff85c4": "Poca memoria",
   "a5f4d16e788288fe": "No se pudo instalar el cliente del relay.",
   "a5f71ece2dcb7510": "Se produjo un error al guardar.",
   "a5f8407d3022c4c2": "Código",
@@ -19787,11 +19790,6 @@
   "d2093947a3362732": ["La opción ", ["position"], " necesita al menos un valor."],
   "d20f79d41609a48e": "Bloque de código del chat",
   "d2163c2201ff8bd5": "Batería",
-  "d2332b6459392f0d": [
-    "Usa ",
-    ["usage"],
-    " mientras la memoria ralentiza los agentes. Detenerlo ayuda al resto."
-  ],
   "d233ff3336e524e0": [["days"], " a las ", ["time"]],
   "d239ed7c6e542da6": "Solo WSL",
   "d24bd290598ff8dc": "Esta conexión no puede cambiar las acciones del proyecto.",
@@ -20742,6 +20740,7 @@
     " para cerrar también la sesión allí."
   ],
   "dbf46b8a81df4b2e": ["Pila ", ["number"], ", capa ", ["position"], " de ", ["size"]],
+  "dbf65348c52b51c2": [["count"], " máquinas tienen poca memoria"],
   "dbf6f1e77cc2a56c": ["Descartar error de host para ", ["host"]],
   "dbfe853f1c951250": "Añade una pestaña Guía a las pull requests. Un agente explica los cambios y señala las decisiones que requieren revisión.",
   "dc06ede61ff5d1cc": "Restaurar los valores predeterminados del dispositivo",
@@ -23487,6 +23486,7 @@
   "fa2df246a03a7c18": "Ejecutando un comando",
   "fa32ec58bd3d6125": "Todos los servidores",
   "fa35ac4156efbc68": [["computer"], " está en línea y accesible"],
+  "fa38abe377bfcea4": "Micrófono guardado",
   "fa3ff3772d3cb1ba": "Hilo en otra máquina",
   "fa44b4c161a9e427": ["Razonamiento (×", ["count"], ")"],
   "fa4dbbe16a2692d1": "Preparar la subida de un adjunto",
