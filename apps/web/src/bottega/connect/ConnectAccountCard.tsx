@@ -13,6 +13,7 @@ import { useSharingAccount } from "~/bottega/access/AccessAccount";
 import { AccessConfirmation, type Confirmation } from "~/bottega/access/parts/ConnectionRows";
 import type { SharingHost } from "~/bottega/access/useSharingAccess";
 import { useSettingsSearchTarget } from "~/components/settings/settingsLayout";
+import { Button } from "~/components/ui/button";
 import { toastManager } from "~/components/ui/toast";
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 
@@ -110,8 +111,9 @@ export function ConnectAccountCard({
         </div>
 
         {linked.canSignOut ? (
-          <button
-            type="button"
+          <Button
+            size="sm"
+            variant="outline"
             disabled={linked.busy}
             onClick={() =>
               setConfirmation({
@@ -121,10 +123,9 @@ export function ConnectAccountCard({
                 run: linked.signOut,
               })
             }
-            className="h-7 shrink-0 cursor-pointer rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
           >
             <T>Sign out</T>
-          </button>
+          </Button>
         ) : null}
       </div>
 
@@ -151,14 +152,14 @@ export function ConnectAccountCard({
                 </button>
               ) : null}
             </div>
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant="outline"
               disabled={account.busy}
               onClick={() => void account.retryLink()}
-              className="h-7 shrink-0 cursor-pointer rounded-md border border-border bg-card px-3 text-xs font-medium text-foreground shadow-2xs transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
             >
               <T>Retry</T>
-            </button>
+            </Button>
           </div>
 
           {detailsOpen && diagnosticSummary ? (

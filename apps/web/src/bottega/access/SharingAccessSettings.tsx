@@ -100,7 +100,7 @@ function Breadcrumb({
       <button
         type="button"
         onClick={onBack}
-        className="-ms-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        className="-ms-1.5 inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       >
         <ChevronLeftIcon aria-hidden className="size-3.5" />
         {back}

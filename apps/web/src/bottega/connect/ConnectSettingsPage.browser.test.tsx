@@ -11,9 +11,11 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { render } from "../../../test/render";
 import type { SharingHost } from "~/bottega/access/useSharingAccess";
+import "~/index.css";
 import { ConnectAccountCard } from "./ConnectAccountCard";
 import { ConnectDeviceDetailPanel } from "./ConnectDeviceDetailPanel";
 import { ConnectDevicesHeader, ConnectDeviceStage } from "./ConnectDeviceMap";
+import { ConnectMoreSettings } from "./ConnectMoreSettings";
 import { ConnectSignedOutView } from "./ConnectSignedOutView";
 import type { ConnectDeviceItem } from "./connectDevices.logic";
 
@@ -29,6 +31,10 @@ const accountMock = vi.hoisted(() => ({
   error: null as string | null,
   hostDenial: null as string | null,
   outOfComputers: false,
+  publish: false,
+  holdWebhooks: false,
+  canChangePreferences: true,
+  updatePreferences: vi.fn(async () => {}),
   signInWith: vi.fn(async () => {}),
   startEmailSignIn: vi.fn(async () => ({ ok: true as const, flow: "sign-in" as const })),
   verifyEmailSignIn: vi.fn(async () => ({ ok: true as const })),
@@ -328,5 +334,108 @@ describe("ConnectAccountCard", () => {
     expect(document.body.textContent).not.toContain("hellojimmywong@gmail.com");
     const img = document.querySelector<HTMLImageElement>("img");
     expect(img?.getAttribute("src")).toBe(avatarDataUrl);
+  });
+
+  it("applies pointer cursors to all Connect buttons and matches Settings heading and More settings styles", async () => {
+    accountMock.signedIn = true;
+    accountMock.name = "Jimmy Wong";
+    accountMock.email = "hellojimmywong@gmail.com";
+    accountMock.avatar = null;
+    accountMock.active = true;
+
+    const host = {
+      environmentId: EnvironmentId.make("host"),
+      environment: { connection: { traceId: null } },
+      configuration: {
+        environment: {
+          capabilities: { previewTunnelSetting: true },
+        },
+        settings: DEFAULT_SERVER_SETTINGS,
+        managedPolicy: undefined,
+      },
+      canWriteSettings: true,
+      account: {
+        id: "acct-1",
+        label: "Jimmy Wong",
+        active: true,
+        viewerMatches: true,
+        canSignOut: true,
+        loading: false,
+        busy: false,
+        error: null,
+        signOut: vi.fn(async () => true),
+      },
+    } as unknown as SharingHost;
+
+    await using screen = await render(
+      <div>
+        <ConnectAccountCard host={host} controllerOnly={false} />
+        <ConnectDevicesHeader
+          viewMode="map"
+          onChangeViewMode={vi.fn()}
+          accountEmail="jimmy@example.com"
+        />
+        <ConnectDeviceStage
+          viewMode="map"
+          host={hostDevice}
+          peers={[macMiniDevice, iphoneDevice]}
+          all={[hostDevice, macMiniDevice, iphoneDevice]}
+          selectedId="mini"
+          onSelect={vi.fn()}
+        />
+        <ConnectDeviceDetailPanel
+          device={macMiniDevice}
+          host={hostDevice}
+          hostConfig={null}
+          hostControllerOnly={false}
+          mcpUrl="https://mini.example/mcp"
+          updatingState={null}
+          onSetDirection={vi.fn(async () => {})}
+          onSaveIdentity={vi.fn(async () => {})}
+          onApprovePending={vi.fn(async () => {})}
+          onDenyPending={vi.fn(async () => {})}
+          onCopyMcpUrl={vi.fn()}
+          onCopyDiagnosticId={vi.fn()}
+          onSignOutDevice={vi.fn(async () => true)}
+          onToggleControllerOnly={vi.fn(async () => true)}
+        />
+        <ConnectMoreSettings host={host} loadBalancingEnvironments={[]} />
+      </div>,
+    );
+
+    const devicesHeading = screen.getByRole("heading", { name: "My devices" }).element();
+    expect(devicesHeading.className).toContain("text-base");
+    expect(devicesHeading.className).toContain("font-semibold");
+
+    const moreTrigger = screen.getByRole("button", { name: "More settings" }).element();
+    expect(moreTrigger.getAttribute("data-slot")).toBe("collapsible-trigger");
+    expect(moreTrigger.closest("h2")).not.toBeNull();
+    expect(moreTrigger.textContent).not.toContain("Show");
+    expect(moreTrigger.className).toContain("text-base");
+
+    const buttons = [...document.querySelectorAll<HTMLButtonElement>("button")].filter(
+      (button) => !button.disabled && button.textContent !== "Update to 0.1.4",
+    );
+    expect(buttons.length).toBeGreaterThan(8);
+    for (const button of buttons) {
+      expect(getComputedStyle(button).cursor).toBe("pointer");
+    }
+
+    await screen.getByRole("button", { name: "More settings" }).click();
+    expect(document.querySelector('[data-slot="settings-group"]')).not.toBeNull();
+    expect(document.querySelectorAll('[data-slot="settings-row"]').length).toBe(5);
+
+    const expandedControls = [
+      ...document.querySelectorAll<HTMLElement>("button, [role='switch']"),
+    ].filter(
+      (element) =>
+        !(element as HTMLButtonElement).disabled &&
+        !element.hasAttribute("data-disabled") &&
+        element.textContent !== "Update to 0.1.4",
+    );
+    expect(expandedControls.length).toBeGreaterThan(12);
+    for (const control of expandedControls) {
+      expect(getComputedStyle(control).cursor).toBe("pointer");
+    }
   });
 });

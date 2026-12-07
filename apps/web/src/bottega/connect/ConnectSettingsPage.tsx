@@ -501,14 +501,14 @@ export function ConnectSettingsPage() {
       ) : stage === "no-devices" ? (
         <ConnectNoDevicesView host={host} controllerOnly={controllerOnly} />
       ) : (
-        <div className="flex flex-col gap-4">
+        <>
           <ConnectAccountCard host={host} controllerOnly={controllerOnly} />
 
           <section
             id="connect-devices"
             ref={devicesTarget}
             tabIndex={-1}
-            className="flex flex-col gap-2.5 outline-none"
+            className="space-y-2.5 outline-none"
           >
             <ConnectDevicesHeader
               viewMode={viewMode}
@@ -557,7 +557,7 @@ export function ConnectSettingsPage() {
               loadBalancingEnvironments={loadBalancingEnvironments}
             />
           ) : null}
-        </div>
+        </>
       )}
     </SettingsPageContainer>
   );

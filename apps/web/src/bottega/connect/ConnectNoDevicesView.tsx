@@ -28,7 +28,7 @@ export function ConnectNoDevicesView({
       : (host.account.label ?? account.email ?? account.name);
 
   return (
-    <div className="flex flex-col gap-4">
+    <>
       <ConnectAccountCard host={host} controllerOnly={controllerOnly} />
 
       <div className="flex flex-col gap-5 rounded-xl border border-border bg-card p-5 sm:flex-row sm:items-center">
@@ -51,6 +51,6 @@ export function ConnectNoDevicesView({
           </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }

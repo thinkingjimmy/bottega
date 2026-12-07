@@ -233,7 +233,7 @@ function GoalCard({
       disabled={disabled}
       onClick={onSelect}
       className={cn(
-        "flex min-w-0 items-center gap-2.5 rounded-lg border border-border bg-card px-3 py-2.5 text-start outline-none hover:border-input focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-50",
+        "flex min-w-0 cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-card px-3 py-2.5 text-start outline-none hover:border-input focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-50",
         selected && "border-foreground ring-1 ring-foreground",
       )}
     >

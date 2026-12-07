@@ -10,6 +10,7 @@ import { splitHostDisplayName } from "@t3tools/shared/bottega/connect";
 import { T, useGT } from "gt-react";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 
+import { Button } from "~/components/ui/button";
 import { QRCodeSvg } from "~/components/ui/qr-code";
 import { cn } from "~/lib/utils";
 import { ConnectDeviceGlyph } from "./ConnectDeviceIcons";
@@ -105,58 +106,63 @@ export function ConnectDevicesHeader({
   }, [popoverOpen]);
 
   return (
-    <div className="relative flex items-center gap-2.5">
-      <h2 className="text-sm font-semibold text-foreground">
-        <T>My devices</T>
-      </h2>
+    <div
+      data-settings-scroll-target
+      className="relative flex min-h-7 flex-wrap items-center justify-between gap-x-4 gap-y-2"
+    >
+      <div className="flex min-w-0 items-center gap-2.5">
+        <h2 className="flex min-h-7 items-center gap-2 text-base font-semibold text-foreground">
+          <T>My devices</T>
+        </h2>
 
-      <div
-        role="tablist"
-        aria-label={gt`Device view`}
-        className="inline-flex rounded-lg bg-muted p-0.5"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={viewMode === "map"}
-          onClick={() => onChangeViewMode("map")}
-          className={cn(
-            "cursor-pointer rounded-md px-2.5 py-0.75 text-xs transition-colors",
-            viewMode === "map"
-              ? "bg-card font-semibold text-foreground shadow-2xs"
-              : "text-muted-foreground hover:text-foreground",
-          )}
+        <div
+          role="tablist"
+          aria-label={gt`Device view`}
+          className="inline-flex rounded-lg bg-muted p-0.5"
         >
-          <T>Map</T>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={viewMode === "list"}
-          onClick={() => onChangeViewMode("list")}
-          className={cn(
-            "cursor-pointer rounded-md px-2.5 py-0.75 text-xs transition-colors",
-            viewMode === "list"
-              ? "bg-card font-semibold text-foreground shadow-2xs"
-              : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          <T>List</T>
-        </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === "map"}
+            onClick={() => onChangeViewMode("map")}
+            className={cn(
+              "cursor-pointer rounded-md px-2.5 py-0.75 text-xs transition-colors",
+              viewMode === "map"
+                ? "bg-card font-semibold text-foreground shadow-2xs"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <T>Map</T>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === "list"}
+            onClick={() => onChangeViewMode("list")}
+            className={cn(
+              "cursor-pointer rounded-md px-2.5 py-0.75 text-xs transition-colors",
+              viewMode === "list"
+                ? "bg-card font-semibold text-foreground shadow-2xs"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <T>List</T>
+          </button>
+        </div>
       </div>
 
-      <button
-        ref={buttonRef}
-        type="button"
-        aria-expanded={popoverOpen}
-        onClick={() => setPopoverOpen((open) => !open)}
-        className={cn(
-          "ml-auto cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted",
-          popoverOpen && "bg-muted",
-        )}
-      >
-        {gt`+ Add device`}
-      </button>
+      <div className="ms-auto flex min-h-7 items-center justify-end">
+        <Button
+          ref={buttonRef}
+          size="compact"
+          variant="ghost"
+          aria-expanded={popoverOpen}
+          data-pressed={popoverOpen ? "" : undefined}
+          onClick={() => setPopoverOpen((open) => !open)}
+        >
+          {gt`+ Add device`}
+        </Button>
+      </div>
 
       {popoverOpen ? (
         <div
