@@ -63,10 +63,21 @@ log file it prints (`T3_NATIVE_CLIENT_VERBOSE=1` streams it instead). Bottega co
 cache (the repository has no `.task-cache.json`), so the helper uses the local artifacts or builds
 on this machine. Physical iPhones still use `vp run ios:dev`.
 
+A machine that must never build native clients (one short on memory, or shared with other work)
+can make this helper remote-only: create an empty `~/.config/t3-task-cache/remote-only` file, or set
+`T3_NATIVE_CLIENT_BUILD=remote`. The file wins over `T3_NATIVE_CLIENT_BUILD=local`, and a file the
+helper cannot check counts as present. It still uses installed clients, local and shared cache hits,
+and Blacksmith builds (which need the task-cache login and a `gh` that may dispatch the workflow).
+When those miss, it fails with the next steps instead of building here or on EAS. Running
+`vp run android:dev`, `expo run`, or `./gradlew` directly is not affected.
+
 `--session <name>` installs into an agent-device session opened elsewhere, such as a device pool
 or a cloud simulator, instead of a local device: `vp run mobile:install android --session pool-1
---metro http://<this-machine>:8081`. It uses only the cached build (x86_64 by default; `--abi`
-for ARM) and fails with the next step when no machine has built this fingerprint yet.
+--metro http://<this-machine>:8081`. Android defaults to x86_64. Use `--abi arm64-v8a` for ARM.
+With a `ci-reader` login, the session host can download the client directly from the shared cache.
+If that login is missing or the download fails, the helper resolves the client as for a local
+install and sends it to the device. The writer token stays on the caller's machine.
+Use `--prepare` to resolve the client before starting a device lease.
 
 For a read-only decision, run `node ../../scripts/mobile-native-client.ts check <ios|android>
 [device]`: exit 0 means compatible, 2 means an install is needed, and 1 means an operational error.

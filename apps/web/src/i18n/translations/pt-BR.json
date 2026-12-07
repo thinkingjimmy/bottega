@@ -403,6 +403,11 @@
   "0458289e876625d8": ["Ver commit ", ["sha"]],
   "045ede436cff0fe1": ["Maximizar painel (", ["shortcut"], ")"],
   "0462710704f77d56": "Sistema",
+  "0470729a34dd357e": [
+    "Usando ",
+    ["usage"],
+    " enquanto esta máquina está com pouca memória. Pará-lo ajuda os demais."
+  ],
   "047c980f665d118c": [
     "Premier · até ",
     {
@@ -994,7 +999,6 @@
   "0b4bb4e046d6fc32": "Limite de requisições",
   "0b4cbe90b5ec4cd8": "Thread arquivada, mas a navegação falhou",
   "0b4cc8a51ae0f25f": "Recolher todas as pastas",
-  "0b52e7b44f85c726": "Esse microfone está desconectado. Escolha outro.",
   "0b55e124bf2b5da8": ["Teste do filtro ", ["number"]],
   "0b5843cf39b250c2": "Não foi possível verificar seus servidores MCP",
   "0b5ab0399461fdbd": "Usar existente",
@@ -2079,6 +2083,7 @@
   "17c5901350cb0438": "Você atingiu o limite do seu workspace para usar o plano do ChatGPT em outros apps.",
   "17c9ab9aeaeaba26": ["Remover ", ["label"]],
   "17cac761b50ad02a": "Erro de grafia",
+  "17cd422cc04c96ad": [["name"], " está com pouca memória"],
   "17d270a5dfc197a6": "Visão de tabela",
   "17d60a07476eb42f": "Revisores",
   "1802ae99e5708939": ["Usar ", ["name"], " para ditado?"],
@@ -4780,7 +4785,6 @@
       ]
     }
   ],
-  "3525064e6cf55976": ["A memória está deixando os agentes lentos em ", ["count"], " máquinas"],
   "35305496295eb206": "worktree",
   "35348754fe18ee78": [
     "Falha ao buscar o endpoint do ambiente remoto ",
@@ -7254,7 +7258,6 @@
     ],
     "?"
   ],
-  "4da3405f90f44f9a": ["A memória está deixando os agentes lentos em ", ["name"]],
   "4da923a8a4e1a3ee": "Mesclar agora",
   "4da9ab93c5161448": "Pausar gravação",
   "4dab407e4b5bb516": "Escolha uma pasta na outra máquina.",
@@ -12590,7 +12593,6 @@
   "847d9f569fae7112": "Copiar pedido para o administrador",
   "847dfcd39ed0f9a5": "Conecte um ambiente para inspecionar as ferramentas de controle de versão e as integrações de hospedagem dele.",
   "847e680908469878": "Nenhum commit neste branch.",
-  "847ec2ad5b53f900": "A memória está deixando os agentes lentos",
   "8487387b78449803": ["O Bottega Connect não está ativado em ", ["host"]],
   "848822d3afa775b2": "Diminuir tamanho de leitura",
   "848ac6f8fd47636e": ["Verifique se ", ["host"], " está ativo e com o Bottega em execução."],
@@ -15514,6 +15516,7 @@
   "a5e57fdfde50aade": "Adicionar ao chat",
   "a5e8accd9ab1ecdd": "Não foi possível mesclar de volta",
   "a5e91ec358b5d782": "Gerenciar computadores da sua conta",
+  "a5f1381358ff85c4": "Pouca memória",
   "a5f4d16e788288fe": "Não foi possível instalar o cliente do relay.",
   "a5f71ece2dcb7510": "Ocorreu um erro ao salvar.",
   "a5f8407d3022c4c2": "Código",
@@ -19793,11 +19796,6 @@
   "d2093947a3362732": ["A opção ", ["position"], " precisa de pelo menos uma escolha."],
   "d20f79d41609a48e": "Bloco de código do chat",
   "d2163c2201ff8bd5": "Bateria",
-  "d2332b6459392f0d": [
-    "Usando ",
-    ["usage"],
-    " enquanto a memória deixa os agentes lentos. Pará-lo ajuda os demais."
-  ],
   "d233ff3336e524e0": [["days"], " às ", ["time"]],
   "d239ed7c6e542da6": "Só WSL",
   "d24bd290598ff8dc": "Esta conexão não pode alterar as ações do projeto.",
@@ -20761,6 +20759,7 @@
     " para encerrar a sessão lá também."
   ],
   "dbf46b8a81df4b2e": ["Pilha ", ["number"], ", camada ", ["position"], " de ", ["size"]],
+  "dbf65348c52b51c2": [["count"], " máquinas estão com pouca memória"],
   "dbf6f1e77cc2a56c": ["Dispensar erro de host para ", ["host"]],
   "dbfe853f1c951250": "Adiciona uma aba Guia aos pull requests. Um agente explica as alterações e aponta as decisões que precisam de revisão.",
   "dc06ede61ff5d1cc": "Restaurar padrões do dispositivo",
@@ -23511,6 +23510,7 @@
   "fa2df246a03a7c18": "Executando um comando",
   "fa32ec58bd3d6125": "Todos os servidores",
   "fa35ac4156efbc68": [["computer"], " está online e acessível"],
+  "fa38abe377bfcea4": "Microfone salvo",
   "fa3ff3772d3cb1ba": "Thread em outra máquina",
   "fa44b4c161a9e427": ["Raciocínio (×", ["count"], ")"],
   "fa4dbbe16a2692d1": "Preparar o envio de um anexo",

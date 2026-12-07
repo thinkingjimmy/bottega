@@ -9,7 +9,6 @@ import {
   useState,
   type FocusEvent,
   type PointerEvent,
-  type ComponentProps,
   type ReactElement,
   type ReactNode,
 } from "react";
@@ -26,6 +25,7 @@ import {
   Tooltip,
   TooltipPopup,
   TooltipTrigger,
+  type TooltipVariant,
   useTooltipHoldPositionOnExit,
   useTooltipScrollTracker,
 } from "./tooltip";
@@ -45,7 +45,7 @@ interface SharedTooltipContent {
   readonly sideOffset?: number;
   readonly holdPositionOnExit?: boolean;
   // bottega: Shared triggers can use the same preview variant as standalone tooltips.
-  readonly variant?: ComponentProps<typeof TooltipPopup>["variant"];
+  readonly variant?: TooltipVariant;
   readonly className?: string;
 }
 

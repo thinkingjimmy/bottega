@@ -21,6 +21,7 @@ const SYSTEM_DEFAULT = "default";
 export function MicrophonePicker({
   devices,
   value,
+  savedLabel,
   onChange,
   label,
   id,
@@ -29,6 +30,7 @@ export function MicrophonePicker({
 }: {
   devices: readonly BrowserMicrophone[];
   value: string | null;
+  savedLabel?: string | undefined;
   onChange: (deviceId: string) => void;
   label: string;
   id?: string;
@@ -39,7 +41,10 @@ export function MicrophonePicker({
   const selected = devices.find(({ deviceId }) => deviceId === value);
   const selection = value === "" ? SYSTEM_DEFAULT : value;
   const systemDefault = gt`System default`;
-  const unavailable = gt`Selected microphone (Unavailable)`;
+  const unavailable =
+    savedLabel !== undefined
+      ? savedLabel || gt`Saved microphone`
+      : gt`Selected microphone (Unavailable)`;
   const displayName =
     value === null ? label : value ? (selected?.label ?? unavailable) : systemDefault;
 
@@ -71,7 +76,7 @@ export function MicrophonePicker({
           </span>
         </SelectItem>
         {value && !selected ? (
-          <SelectItem value={value} disabled>
+          <SelectItem value={value} disabled={savedLabel === undefined}>
             {unavailable}
           </SelectItem>
         ) : null}

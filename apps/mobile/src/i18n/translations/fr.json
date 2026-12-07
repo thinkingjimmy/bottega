@@ -247,6 +247,11 @@
   "042daad18931b56a": "Lister les questions en attente",
   "042e6c3043feea7e": "Impossible de désarchiver le fil",
   "0449dbaf4b856fcd": "Démarrer l’enregistrement du navigateur d’aperçu",
+  "0470729a34dd357e": [
+    "Utilise ",
+    ["usage"],
+    " alors que cette machine manque de mémoire. Arrêter cet agent aide les autres."
+  ],
   "0487e070e5500e83": "Ancien",
   "048b8a737af895ac": "Rien dans ce fil pour l’instant.",
   "048e5d07e2ae001e": "Votre choix de transcription a changé.",
@@ -1041,6 +1046,7 @@
   "17b859921fce5ab1": "Créées le plus récemment",
   "17b875b68b15c9d7": "Faire défiler jusqu’à la fin",
   "17ba2250d62892e7": "Commiter sur une nouvelle branche",
+  "17cd422cc04c96ad": [["name"], " manque de mémoire"],
   "17d92bc7d0d96b75": "Changer de compte",
   "17e45d6cdbbb63c0": [
     "Utilisez ",
@@ -1636,6 +1642,7 @@
   ],
   "205d0815dc742152": "Votre revue est demandée",
   "206ac26ff928a595": "Utiliser plutôt un QR code Wi-Fi",
+  "206e7ded56e57bd0": "Enregistré dans Photos",
   "207ff2f309b19aa8": "Voir le diff du fichier",
   "208b09bf47d09af2": "HEAD détachée : basculez sur une branche avant de pousser.",
   "208c7decf40ae86b": [
@@ -2638,7 +2645,6 @@
       }
     ]
   ],
-  "3525064e6cf55976": ["La mémoire ralentit les agents sur ", ["count"], " machines"],
   "352b007b8041ec80": "Libellés…",
   "352bf8468abfcf21": ["Démarrer un autre shell dans ", ["folder"]],
   "35325225704f953e": "Réessayez ou supprimez la pièce jointe en échec",
@@ -3930,7 +3936,6 @@
     ],
     " ?"
   ],
-  "4da3405f90f44f9a": ["La mémoire ralentit les agents sur ", ["name"]],
   "4db44b94b0c2ae1c": "Le flux de l’appareil a renvoyé une réponse non valide. Nouvelle tentative…",
   "4dc2eff55b627972": [
     "Segment ",
@@ -6682,7 +6687,6 @@
     ["shiftReturn"],
     " insère une nouvelle ligne."
   ],
-  "847ec2ad5b53f900": "La mémoire ralentit les agents",
   "8483b7ab8af1d10a": "Options des fils archivés",
   "8487387b78449803": ["Bottega Connect n’est pas activé sur ", ["host"]],
   "848872c6a6fcce86": ["Limite d’utilisation atteinte. Réinitialisé le ", ["date"], "."],
@@ -8737,6 +8741,7 @@
   "a5c7dbc7c3a4452d": "Elle réessaie d’elle-même, ou reprenez-la maintenant.",
   "a5d0450a81e31cfa": "Collez le secret",
   "a5e29a3587e3625c": [["project"], " · Archivé"],
+  "a5f1381358ff85c4": "Mémoire insuffisante",
   "a5f8407d3022c4c2": "Code",
   "a603eec21fd47433": "Ajuster à l’écran",
   "a61622d82b10ffb3": "distante",
@@ -10495,6 +10500,7 @@
   ],
   "c8d546b7a4352f76": "Commiter et pousser",
   "c8d9ad531533cb32": ["Pull request ", ["number"], " ", ["status"], ", ", ["title"]],
+  "c8e72948aaef7156": "Enregistré",
   "c8f628c10dd40f1c": "Lire",
   "c90db88f9421b5ae": ["Ouvrir ", ["account"]],
   "c91c01fe3601b4bb": "Rédiger le guide",
@@ -10954,11 +10960,6 @@
   ],
   "d1ea933de69c01dd": "Mettre à jour l’environnement ?",
   "d203713c8ff65b1e": "PR",
-  "d2332b6459392f0d": [
-    "Utilise ",
-    ["usage"],
-    " alors que la mémoire ralentit les agents. L’arrêter aide les autres."
-  ],
   "d233ff3336e524e0": [["days"], " à ", ["time"]],
   "d24097eb8bc4fdcd": [
     "Fusionner ",
@@ -11241,6 +11242,7 @@
   ],
   "d74be79bf76cf53f": "Impossible de lister les appareils clients du relais :",
   "d758f1dee7bbea5f": "Redimensionner",
+  "d7607321ec3bd1a8": "Enregistrer",
   "d76439d85a38e5fe": "Objectif en cours",
   "d771ac9f7be68c82": "Assistants IA",
   "d775066d1e25943a": "Impossible de restaurer le brouillon",
@@ -11578,6 +11580,7 @@
   "dbdf2bf688ab29ef": "Arrêter",
   "dbe4d4294fc7cffa": "désarchiver",
   "dbf071be1239cfb6": "Code invalide ou expiré. Réessayez.",
+  "dbf65348c52b51c2": [["count"], " machines manquent de mémoire"],
   "dbfac68a98ec122a": ["Ouvrir la question de ", ["title"]],
   "dc00611d101531f3": "Monter et Descendre réordonnent dans cette section. Les autres actions déplacent entre les sections.",
   "dc07aa37cbf0c321": "Regroupement des projets",

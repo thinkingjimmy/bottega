@@ -25,6 +25,9 @@ const COLLISION_PADDING = 5;
 const TooltipProvider = TooltipPrimitive.Provider;
 const TooltipCreateHandle = TooltipPrimitive.createHandle;
 
+// bottega: Sidebar previews use a glass surface without elevation, and media links use preview.
+export type TooltipVariant = "default" | "glass" | "glass-flat" | "code" | "path" | "preview";
+
 type TooltipActionsRef = RefObject<TooltipPrimitive.Root.Actions | null>;
 
 // The compiler freezes context values; update hovered tooltips through calls instead of shared ref writes.
@@ -144,6 +147,18 @@ function TooltipPositioner({
   );
 }
 
+function TooltipPath({ children }: { children: string }) {
+  return (
+    <span dir="ltr" className="whitespace-pre-wrap">
+      {Array.from(children.matchAll(/[^\\/]*[\\/]+|[^\\/]+/gu), (segment) => (
+        <span key={segment.index} className="inline-block max-w-full align-top">
+          {segment[0]}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 function TooltipPopup({
   className,
   // bottega: Preview cards align to the start of their link with room below the card.
@@ -159,8 +174,7 @@ function TooltipPopup({
   align?: TooltipPrimitive.Positioner.Props["align"];
   side?: TooltipPrimitive.Positioner.Props["side"];
   sideOffset?: TooltipPrimitive.Positioner.Props["sideOffset"];
-  // bottega: Sidebar previews use a glass surface without elevation.
-  variant?: "default" | "glass" | "glass-flat" | "code" | "preview";
+  variant?: TooltipVariant;
   anchor?: TooltipPrimitive.Positioner.Props["anchor"];
   /** Move to a new anchor at once rather than sliding from the previous one. */
   instantPosition?: boolean;
@@ -184,13 +198,16 @@ function TooltipPopup({
               ? "dropdown-glass before:hidden"
               : "border bg-popover not-dark:bg-clip-padding shadow-md/5",
             variant === "glass" && "shadow-xl shadow-black/25",
-            variant === "code"
-              ? "max-w-120 wrap-anywhere text-left font-mono text-[11px] leading-relaxed"
+            variant === "code" || variant === "path"
+              ? "wrap-anywhere text-left font-mono text-[11px] leading-relaxed"
               : "wrap-anywhere whitespace-normal leading-snug",
+            variant === "code" && "max-w-120",
+            variant === "path" &&
+              "max-w-[min(30rem,var(--available-width))] data-open:pointer-events-auto",
             // bottega: Match the user message bubble's radius.
             isPreview
               ? "max-w-(--available-width) rounded-lg before:rounded-[calc(var(--radius-lg)-1px)] motion-reduce:transition-none"
-              : variant !== "code" && "max-w-80",
+              : variant !== "code" && variant !== "path" && "max-w-80",
             className,
           )}
           role={isPreview ? "tooltip" : undefined}
@@ -201,7 +218,11 @@ function TooltipPopup({
             className={cn("min-w-0", isPreview ? "p-1.5" : "px-2 py-1")}
             data-slot="tooltip-viewport"
           >
-            {children}
+            {variant === "path" && typeof children === "string" ? (
+              <TooltipPath>{children}</TooltipPath>
+            ) : (
+              children
+            )}
           </div>
         </TooltipPrimitive.Popup>
       </TooltipPositioner>
@@ -220,6 +241,7 @@ export {
   TooltipCreateHandle,
   TooltipTrigger,
   TooltipPopup,
+  TooltipPath,
   TooltipScrollDismissArea,
   useTooltipHoldPositionOnExit,
   useTooltipScrollTracker,

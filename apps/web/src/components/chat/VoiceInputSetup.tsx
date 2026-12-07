@@ -23,7 +23,7 @@ import { CircleAlertIcon, MicIcon, RefreshCwIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { useClientSettings } from "../../hooks/useSettings";
-import { preferredMicrophoneId } from "../../speech/microphoneOrder";
+import { preferredMicrophone } from "../../speech/microphoneOrder";
 import { useEnvironment } from "../../state/environments";
 import { AuthSettingsWriteScope } from "@t3tools/contracts";
 import { speechModelDownloadPercent } from "@t3tools/shared/speech";
@@ -57,9 +57,8 @@ export function VoiceInputSetup(props: {
   const canManage = useEnvironmentScope(props.environmentId, AuthSettingsWriteScope);
   const [microphones, setMicrophones] = useState<BrowserMicrophone[]>([]);
   // bottega: Setup saves the same device choice used by Settings and dictation.
-  const selectedMicrophone = useClientSettings((settings) =>
-    preferredMicrophoneId(settings, microphones),
-  );
+  const selectedEntry = useClientSettings((settings) => preferredMicrophone(settings, microphones));
+  const selectedMicrophone = selectedEntry.kind === "device" ? selectedEntry.deviceId : "";
   const [loadingMicrophones, setLoadingMicrophones] = useState(false);
   const [microphoneError, setMicrophoneError] = useState<string | null>(null);
   const microphoneRefreshId = useRef(0);
@@ -86,9 +85,7 @@ export function VoiceInputSetup(props: {
     mediaDevices?.addEventListener?.("devicechange", refreshMicrophones);
     return () => mediaDevices?.removeEventListener?.("devicechange", refreshMicrophones);
   }, [props.open, props.step, refreshMicrophones]);
-  const selectedIsUnavailable = Boolean(
-    selectedMicrophone && !microphones.some((device) => device.deviceId === selectedMicrophone),
-  );
+  const savedMicrophoneLabel = selectedEntry.kind === "device" ? selectedEntry.label : undefined;
   const status = props.status?.supported ? props.status : null;
   const model = props.model;
   const progress =
@@ -183,8 +180,11 @@ export function VoiceInputSetup(props: {
                   devices={microphones}
                   className="min-w-0 flex-1"
                   value={selectedMicrophone}
+                  savedLabel={savedMicrophoneLabel}
                   disabled={loadingMicrophones}
-                  onChange={(deviceId) => void selectBrowserMicrophone(deviceId)}
+                  onChange={(deviceId) => {
+                    if (deviceId !== selectedMicrophone) void selectBrowserMicrophone(deviceId);
+                  }}
                 />
                 <Button
                   type="button"
@@ -197,11 +197,6 @@ export function VoiceInputSetup(props: {
                   <RefreshCwIcon className="size-3.5" />
                 </Button>
               </div>
-              {selectedIsUnavailable ? (
-                <p className="text-xs text-destructive">
-                  <T>That microphone is unplugged. Pick another one.</T>
-                </p>
-              ) : null}
               {microphoneError ? (
                 <p role="alert" className="text-xs text-muted-foreground">
                   {microphoneError}

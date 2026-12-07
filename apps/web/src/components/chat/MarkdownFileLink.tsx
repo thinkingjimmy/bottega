@@ -362,7 +362,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
 
   // bottega: Keep the image path out of the preview and leave it available in the file menu.
   const imagePreview = fileImageHoverSource(iconPath, threadRef, cwd);
-  const tooltipVariant = imagePreview ? "preview" : "code";
+  const tooltipVariant = imagePreview ? "preview" : "path";
   const tooltipContent = imagePreview ? (
     <FileImageHoverPreview environmentId={environmentId} name={label} {...imagePreview} />
   ) : (

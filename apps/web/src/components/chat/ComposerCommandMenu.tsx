@@ -148,14 +148,24 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
   const gt = useGT();
   const m = useMessages();
   const listRef = useRef<HTMLDivElement>(null);
+  const pointerHighlightedItemIdRef = useRef<string | null>(null);
+
+  const onPointerHighlight = (itemId: string | null) => {
+    pointerHighlightedItemIdRef.current = itemId;
+    props.onHighlightedItemChange(itemId);
+  };
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls the highlighted menu item's DOM node into view
   useLayoutEffect(() => {
+    const pointerHighlightedItemId = pointerHighlightedItemIdRef.current;
+    pointerHighlightedItemIdRef.current = null;
     if (!props.activeItemId || !listRef.current) return;
     const el = listRef.current.querySelector<HTMLElement>(
       `[data-composer-item-id="${CSS.escape(props.activeItemId)}"]`,
     );
-    el?.scrollIntoView({ block: "nearest" });
+    if (pointerHighlightedItemId !== props.activeItemId) {
+      el?.scrollIntoView({ block: "nearest" });
+    }
   }, [props.activeItemId]);
 
   const slashMenu = props.triggerKind === "slash-command";
@@ -170,7 +180,7 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
       trailingMeta={options?.trailingMeta}
       resolvedTheme={props.resolvedTheme}
       isActive={props.activeItemId === item.id}
-      onHighlight={props.onHighlightedItemChange}
+      onPointerHighlight={onPointerHighlight}
       onSelect={props.onSelect}
     />
   );
@@ -179,10 +189,14 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
     <Command
       autoHighlight={false}
       mode="none"
-      onItemHighlighted={(highlightedValue) => {
-        props.onHighlightedItemChange(
-          typeof highlightedValue === "string" ? highlightedValue : null,
-        );
+      onItemHighlighted={(highlightedValue, { reason }) => {
+        const itemId = typeof highlightedValue === "string" ? highlightedValue : null;
+        if (reason === "pointer" && itemId !== null && itemId !== props.activeItemId) {
+          onPointerHighlight(itemId);
+          return;
+        }
+        pointerHighlightedItemIdRef.current = null;
+        props.onHighlightedItemChange(itemId);
       }}
     >
       {/* bottega: A portrait phone browses a bare @ or / trigger in a bottom sheet. */}
@@ -218,7 +232,7 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
                 providerName={props.providerName}
                 presentation="sheet"
                 activeEntryId={props.activeItemId}
-                onHighlight={props.onHighlightedItemChange}
+                onHighlight={onPointerHighlight}
                 onDrillCategory={props.onDrillCategory}
                 onStepBack={props.onStepBackCategory}
                 renderItem={renderItem}
@@ -246,7 +260,7 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
               providerName={props.providerName}
               presentation="popover"
               activeEntryId={props.activeItemId}
-              onHighlight={props.onHighlightedItemChange}
+              onHighlight={onPointerHighlight}
               onDrillCategory={props.onDrillCategory}
               onStepBack={props.onStepBackCategory}
               renderItem={renderItem}
@@ -292,7 +306,7 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
   trailingMeta?: string | undefined;
   resolvedTheme: "light" | "dark";
   isActive: boolean;
-  onHighlight: (itemId: string | null) => void;
+  onPointerHighlight: (itemId: string | null) => void;
   onSelect: (item: ComposerCommandItem) => void;
 }) {
   const gt = useGT();
@@ -319,7 +333,7 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
       data-composer-item-id={props.item.id}
       active={props.isActive}
       onMouseMove={() => {
-        if (!props.isActive) props.onHighlight(props.item.id);
+        if (!props.isActive) props.onPointerHighlight(props.item.id);
       }}
       onMouseDown={(event) => {
         event.preventDefault();
