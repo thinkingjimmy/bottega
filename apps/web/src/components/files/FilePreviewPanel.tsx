@@ -105,6 +105,7 @@ import { useEnvironmentScope } from "~/state/session";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { useAtomQueryRunner } from "~/state/use-atom-query-runner";
 
+import type { AttachPreviewFile } from "../media/mediaContent";
 import { AttachmentFilePreview } from "./AttachmentFilePreview";
 import { AudioPreview, browserCanPlayAudio } from "./AudioPreview";
 import { BrowserDocumentFrame, isPdfPreviewFile } from "./BrowserDocumentFrame";
@@ -169,6 +170,7 @@ interface FilePreviewPanelProps {
   projectId?: ProjectId | undefined;
   relativePath: string | null;
   attachment?: ChatFileAttachment;
+  onAttachFile?: AttachPreviewFile | undefined;
   threadRef: ScopedThreadRef;
   composerDraftTarget: ScopedThreadRef | DraftId;
   keybindings: ResolvedKeybindingsConfig;
@@ -555,11 +557,13 @@ function WorkspaceDocumentPreview(props: {
   readonly threadRef: ScopedThreadRef;
   readonly draft: boolean;
   readonly document: boolean;
+  readonly sourceOnly: boolean;
   readonly absolutePath: string;
   readonly workspaceRoot: string;
   readonly name: string;
   readonly workspaceMutationId: string | null;
   readonly refreshRevision: number;
+  readonly actionsTarget: HTMLElement | null | undefined;
 }) {
   const resource =
     props.draft && props.document
@@ -605,6 +609,8 @@ function WorkspaceDocumentPreview(props: {
       sizeBytes={0}
       asset={{ environmentId: props.environmentId, resource }}
       origin={gt({ context: "label for a file opened from the workspace" })`File`}
+      sourceOnly={props.sourceOnly}
+      actionsTarget={props.actionsTarget}
     />
   );
 }
@@ -1327,6 +1333,7 @@ function FilePreviewPanelContent({
   projectId,
   relativePath: requestedPath,
   attachment,
+  onAttachFile,
   threadRef,
   composerDraftTarget,
   keybindings,
@@ -1426,6 +1433,7 @@ function FilePreviewPanelContent({
   });
   const narrowImage = isWorkspaceImage && !hasRoomForSplit;
   const fileExplorerOpen = narrowImage ? narrowExplorerPath === previewPath : explorerOpen;
+  const [documentActionsSlot, setDocumentActionsSlot] = useState<HTMLElement | null>(null);
   const showExplorer = shouldShowFileExplorer({
     relativePath: previewPath,
     explorerOpen: fileExplorerOpen,
@@ -1724,6 +1732,7 @@ function FilePreviewPanelContent({
     );
   }
 
+  const showsHeader = breadcrumbPath !== null && breadcrumbTrail !== null;
   return (
     <div
       ref={isWorkspaceImage ? measureImagePanel : undefined}
@@ -1733,7 +1742,7 @@ function FilePreviewPanelContent({
         previewPath !== null && INSET_RIGHT_PANEL_FRAME_CLASS,
       )}
     >
-      {breadcrumbPath !== null && breadcrumbTrail !== null ? (
+      {showsHeader ? (
         <div className={FILE_SURFACE_SUBHEADER_CLASS} data-surface-subheader>
           <ScrollArea
             radius="none"
@@ -1771,6 +1780,15 @@ function FilePreviewPanelContent({
               fileManagerAction={fileManagerAction}
             />
           ) : null}
+          {showsRawText ? (
+            <FileSurfaceAction
+              label={wordWrap ? gt`Disable word wrap` : gt`Enable word wrap`}
+              pressed={wordWrap}
+              onPress={() => setWordWrapOverride(!wordWrap)}
+            >
+              <WrapTextIcon className="size-3.5" />
+            </FileSurfaceAction>
+          ) : null}
           {canToggleRendered && renderedMode ? (
             <FileSurfaceAction
               label={renderedToggleLabel(renderedMode, rendered, m)}
@@ -1792,15 +1810,6 @@ function FilePreviewPanelContent({
               ) : (
                 <EyeIcon className="size-3.5" />
               )}
-            </FileSurfaceAction>
-          ) : null}
-          {showsRawText ? (
-            <FileSurfaceAction
-              label={wordWrap ? gt`Disable word wrap` : gt`Enable word wrap`}
-              pressed={wordWrap}
-              onPress={() => setWordWrapOverride(!wordWrap)}
-            >
-              <WrapTextIcon className="size-3.5" />
             </FileSurfaceAction>
           ) : null}
           {copyableContents !== null && previewPath !== null ? (
@@ -1834,6 +1843,8 @@ function FilePreviewPanelContent({
               <DownloadIcon className="size-3.5" />
             </FileSurfaceAction>
           ) : null}
+          {/* Document previews render their actions here instead of a second header row. */}
+          <div ref={setDocumentActionsSlot} className="contents" />
           {!isHostFile && previewPath !== null ? (
             <FileSurfaceAction
               label={fileExplorerOpen ? gt`Hide file explorer` : gt`Show file explorer`}
@@ -1886,6 +1897,7 @@ function FilePreviewPanelContent({
               sizeBytes={attachment.sizeBytes}
               asset={{ environmentId, attachmentId: attachment.id }}
               htmlRender={attachment.htmlRender === true}
+              onAttachFile={onAttachFile}
               threadRef={threadRef}
             />
           ) : relativePath && isVideo && absolutePath ? (
@@ -1962,11 +1974,14 @@ function FilePreviewPanelContent({
               threadRef={threadRef}
               draft={draft}
               document={isDocument}
+              // The panel's toggle already chose source over its own browser preview.
+              sourceOnly={isHtml}
               absolutePath={absolutePath}
               workspaceRoot={cwd}
               name={relativePath.split(/[\\/]/).at(-1) || relativePath}
               workspaceMutationId={workspaceMutationId}
               refreshRevision={fileRefreshRevision}
+              actionsTarget={showsHeader ? documentActionsSlot : undefined}
             />
           ) : relativePath && file.error && file.data === null ? (
             <div

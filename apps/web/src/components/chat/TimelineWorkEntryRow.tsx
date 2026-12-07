@@ -294,14 +294,14 @@ type WorkEntryRowProps = {
   workEntry: TimelineWorkEntry;
   workspaceRoot: string | undefined;
   displayLabel?: string | undefined;
-  onToggleEntry?: (() => void) | undefined;
+  groupAnchorKey?: string;
 };
 
 export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEntryRowProps) {
-  const ctx = use(TimelineRowCtx);
   const item = props.workEntry.projectedItem?.item;
   // bottega: An artifact card stays visible without expanding tool activity.
   if (item?.type === "system_notice" && item.openArtifactId !== undefined) {
+    const ctx = use(TimelineRowCtx);
     return (
       <ArtifactCard
         threadRef={scopeThreadRef(ctx.activeThreadEnvironmentId, item.threadId)}
@@ -311,6 +311,7 @@ export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEn
   }
   // bottega: A newly created Base table stays visible with the work log collapsed.
   if (item?.type === "system_notice" && item.baseTable !== undefined) {
+    const ctx = use(TimelineRowCtx);
     return ctx.threadRef ? (
       <BaseTableCard table={item.baseTable} threadRef={ctx.threadRef} />
     ) : null;
@@ -320,6 +321,7 @@ export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEn
   if (item?.type !== "notification" || childThreadId === undefined) {
     return <WorkEntryLogRow {...props} />;
   }
+  const ctx = use(TimelineRowCtx);
   return (
     <SubagentNotificationLink
       parentRef={scopeThreadRef(ctx.activeThreadEnvironmentId, item.threadId)}
@@ -367,7 +369,7 @@ export function ViewedImagesTimelineRow({
 }
 
 function WorkEntryLogRow(props: WorkEntryRowProps) {
-  const { workEntry, workspaceRoot, displayLabel } = props;
+  const { workEntry, workspaceRoot, displayLabel, groupAnchorKey } = props;
   const ctx = use(TimelineRowCtx);
   const serverIcon = useMcpServerIcon(workEntry.toolSource?.key);
   const gt = useGT();
@@ -390,7 +392,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   const toggleExpanded = () => {
     const next = !expanded;
     if (groupView) groupView.onToggleEntry();
-    else props.onToggleEntry?.();
+    else if (groupAnchorKey !== undefined) ctx.onToggleWorkEntry(groupAnchorKey);
     if (next) expandedEntries.add(workEntry.id);
     else expandedEntries.delete(workEntry.id);
     setExpanded(next);

@@ -8,6 +8,7 @@ import { useGT, plural, part } from "gt-react";
 import { FileIcon, Trash2Icon } from "lucide-react";
 
 import type { PromptStashEntry } from "~/promptStashStore";
+import { markdownProseDirection } from "~/textDirection";
 
 export function ComposerStashRow({
   entry,
@@ -58,7 +59,7 @@ export function ComposerStashRow({
         onClick={onRestore}
       >
         <span
-          dir="auto"
+          dir={markdownProseDirection(snippet)}
           className="w-full truncate @max-[420px]/stash:line-clamp-2 @max-[420px]/stash:wrap-anywhere @max-[420px]/stash:whitespace-normal"
         >
           {snippet}

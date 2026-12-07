@@ -214,6 +214,7 @@ import { useUniwindTheme } from "../../lib/useUniwindTheme";
 import { scopedThreadKey } from "../../lib/scopedEntities";
 import { copyTextWithHaptic } from "../../lib/copyTextWithHaptic";
 import { downloadAndShareAttachment } from "../../lib/attachmentDownload";
+import type { AttachPreviewFile } from "../../lib/mediaActionsSource";
 import { splitMarkdownDetails } from "../../lib/markdownDetails";
 import { markdownReferenceDefinitions, withReferenceDefinitions } from "../../lib/markdownDocument";
 import { hasWideMarkdownBlock } from "../../lib/wideMarkdownBlocks";
@@ -228,6 +229,7 @@ import {
 } from "../../native/SelectableMarkdownText";
 
 import { AppText as Text } from "../../components/ui/AppText";
+import { Toast } from "../../components/ui/Toast";
 import { VideoPreviewModal, type VideoPreviewSource } from "../../components/ui/VideoPreviewModal";
 import { markdownFileEmbedLabel, resolveMarkdownMediaPreview } from "../../lib/markdownMedia";
 import {
@@ -377,6 +379,7 @@ import {
 import { UserMessageIntentMarker } from "./notices/UserMessageIntentMarker";
 import { USER_MESSAGE_BUBBLE } from "../../lib/designTokens";
 import { fileChipClipboardPath, fileChipMenu, resolveFileChipTarget } from "./fileChipMenu";
+import { mediaLibraryKind } from "../../lib/saveToMediaLibrary";
 import { useFileChipShare } from "./useFileChipShare";
 import { useOpenLinkedThread } from "./useOpenLinkedThread";
 import { useOpenThreadLink } from "./useOpenThreadLink";
@@ -476,6 +479,7 @@ export interface ThreadFeedProps {
   readonly skills?: ReadonlyArray<SelectableMarkdownSkill>;
   readonly onUseArtifactTemplate?: (template: CodexArtifactTemplate) => void;
   readonly onCiteAssistantText?: (citation: AssistantCitation) => void;
+  readonly onAttachPreviewFile?: AttachPreviewFile | undefined;
 }
 
 const USER_MESSAGE_COPY_MENU_ACTIONS = [
@@ -1235,13 +1239,20 @@ function UserMessageVideo(props: {
 }) {
   const sourceIdentifier = useId();
   const preview = useLocalAttachmentPreview(props.local);
+  const localMimeType =
+    props.local !== null ? (videoMimeType(props.local) ?? props.local.mimeType) : null;
   const current: MediaVideoPreviewSource | null =
-    props.local !== null && preview.uri !== null
+    props.local !== null && localMimeType !== null && preview.uri !== null
       ? {
           type: "media",
           name: props.local.name,
-          mimeType: props.local.mimeType,
+          mimeType: localMimeType,
           uri: preview.uri,
+          actionsSource: {
+            name: props.local.name,
+            mimeType: localMimeType,
+            attachment: props.local,
+          },
         }
       : props.uploaded !== null
         ? attachmentVideoPreviewSource(props.environmentId, props.uploaded, sourceIdentifier)
@@ -3406,11 +3417,29 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     setPreview((current) => (current === null ? null : { ...current, file: null }));
   const closeVideoPreview = () =>
     setPreview((current) => (current === null ? null : { ...current, video: null }));
+  const [savedToPhotos, setSavedToPhotos] = useState(false);
+  const savedToPhotosTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- clears the temporary save toast timer on unmount
+  useEffect(
+    () => () => {
+      if (savedToPhotosTimerRef.current !== null) clearTimeout(savedToPhotosTimerRef.current);
+    },
+    [],
+  );
+  const showSavedToPhotos = () => {
+    if (savedToPhotosTimerRef.current !== null) clearTimeout(savedToPhotosTimerRef.current);
+    setSavedToPhotos(true);
+    savedToPhotosTimerRef.current = setTimeout(() => {
+      savedToPhotosTimerRef.current = null;
+      setSavedToPhotos(false);
+    }, 2_000);
+  };
   const fileShareSourceIdentifier = useId();
   const shareFileChip = useFileChipShare(
     props.environmentId,
     props.threadId,
     fileShareSourceIdentifier,
+    showSavedToPhotos,
   );
   const horizontalPadding = splitLayout ? 20 : 16;
   const contentLeftInset = props.contentSideInsets?.left ?? 0;
@@ -3738,7 +3767,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
         };
       }
       const target = resolveFileChipTarget(href, props.workspaceRoot);
-      return target ? fileChipMenu(target) : undefined;
+      return target ? fileChipMenu(target, m, mediaLibraryKind) : undefined;
     },
     onFileContextMenuAction: (href, actionId, reply) => {
       const skill = enrichedSkillReference(href, props.skills);
@@ -3805,6 +3834,9 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
         }
         case "open-file":
           onMarkdownLinkPress(href, false, reply);
+          return;
+        case "save-to-library":
+          shareFileChip(target, "save-to-library");
           return;
         case "save":
           shareFileChip(target);
@@ -4785,14 +4817,35 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
             />
           </View>
         ) : null}
-        <VideoPreviewModal source={expandedVideo} onRequestClose={closeVideoPreview} />
+        <VideoPreviewModal
+          source={expandedVideo}
+          onRequestClose={closeVideoPreview}
+          onAttachFile={props.onAttachPreviewFile}
+        />
         {setupDetailsOpen && props.worktreeSetup ? (
           <WorktreeSetupDetails
             {...props.worktreeSetup}
             onClose={() => setSetupDetailsThreadId(null)}
           />
         ) : null}
-        <FilePreviewModal source={expandedFile} onRequestClose={closeFilePreview} />
+        <FilePreviewModal
+          source={expandedFile}
+          onRequestClose={closeFilePreview}
+          onAttachFile={props.onAttachPreviewFile}
+        />
+        {Platform.OS === "ios" && savedToPhotos ? (
+          <View
+            pointerEvents="none"
+            className="absolute z-[100]"
+            style={{
+              top: barInset + 8,
+              left: contentLeftInset + 12,
+              right: contentRightInset + 12,
+            }}
+          >
+            <Toast message={gt`Saved to Photos`} singleLine />
+          </View>
+        ) : null}
       </View>
     </PresentationSource>
   );

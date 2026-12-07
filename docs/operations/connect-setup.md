@@ -36,8 +36,10 @@ Bundled servers also accept runtime overrides for operator-managed deployments.
 
 The private planning repository holds the M6 deployment values under `deploy/relay/`. Use
 `infra/relay/.env.example` as the reference for environment variables. Store Cloudflare, Clerk,
-and PlanetScale secrets in CI. Use the same active Cloudflare DNS zone for the relay hostname and
-for the host tunnel subdomains when its certificate covers only one subdomain level.
+and PlanetScale secrets in CI. The production API uses `relay.getbottega.app`. Host
+tunnels use first-level names in the separate `bottegarelay.com` zone. Both zones
+must be active in the deployment account. The tunnel zone needs a wildcard edge
+certificate and the deployment token needs permission to edit its DNS records.
 
 Bottega Connect shows hosts signed in to the same Bottega account. Keep a trusted device available to
 approve new devices. For computers on the same network, enable Network access in Connections and send

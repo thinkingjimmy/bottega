@@ -148,6 +148,7 @@
       }
     ]
   ],
+  "023ea5007bca3f66": "Warte, bis die Änderungen am Entwurf abgeschlossen sind, bevor du speicherst.",
   "0252b24c45880c93": "Die Live-Aktivität konnte nicht beim Relay registriert werden.",
   "026237597d7cf82d": "Wartet auf einen Monitor",
   "02696cd6db3aca1f": "Alle verbundenen Umgebungen",
@@ -243,6 +244,11 @@
   "042daad18931b56a": "Offene Fragen auflisten",
   "042e6c3043feea7e": "Thread konnte nicht wiederhergestellt werden",
   "0449dbaf4b856fcd": "Aufnahme des Vorschaubrowsers starten",
+  "0470729a34dd357e": [
+    "Belegt ",
+    ["usage"],
+    ", während dieser Rechner wenig Arbeitsspeicher hat. Diesen Agenten zu stoppen hilft den übrigen."
+  ],
   "0487e070e5500e83": "Veraltet",
   "048b8a737af895ac": "Noch nichts in diesem Thread.",
   "048e5d07e2ae001e": "Deine Transkriptionswahl hat sich geändert.",
@@ -1041,6 +1047,7 @@
   "17b859921fce5ab1": "Zuletzt erstellt",
   "17b875b68b15c9d7": "Zum Ende scrollen",
   "17ba2250d62892e7": "Auf einem neuen Branch committen",
+  "17cd422cc04c96ad": [["name"], " hat wenig Arbeitsspeicher"],
   "17d92bc7d0d96b75": "Konto wechseln",
   "17e45d6cdbbb63c0": [
     "Verwende ",
@@ -1631,6 +1638,7 @@
   ],
   "205d0815dc742152": "Dein Review angefordert",
   "206ac26ff928a595": "Stattdessen WLAN-QR-Code verwenden",
+  "206e7ded56e57bd0": "In Fotos gesichert",
   "207ff2f309b19aa8": "Datei-Diff anzeigen",
   "208b09bf47d09af2": "Detached HEAD: Checke vor dem Pushen einen Branch aus.",
   "208c7decf40ae86b": [
@@ -2630,7 +2638,6 @@
       }
     ]
   ],
-  "3525064e6cf55976": ["Arbeitsspeicher bremst Agents auf ", ["count"], " Rechnern aus"],
   "352b007b8041ec80": "Labels…",
   "352bf8468abfcf21": ["Weitere Shell in ", ["folder"], " starten"],
   "35325225704f953e": "Fehlgeschlagenen Anhang erneut versuchen oder entfernen",
@@ -3935,7 +3942,6 @@
       }
     ]
   ],
-  "4da3405f90f44f9a": ["Arbeitsspeicher bremst Agents auf ", ["name"], " aus"],
   "4db44b94b0c2ae1c": "Der Gerätestream hat eine ungültige Antwort zurückgegeben. Neuer Versuch…",
   "4dc2eff55b627972": [
     "Segment ",
@@ -6678,7 +6684,6 @@
     ["shiftReturn"],
     " fügt eine neue Zeile ein."
   ],
-  "847ec2ad5b53f900": "Arbeitsspeicher bremst Agents aus",
   "8483b7ab8af1d10a": "Optionen für archivierte Threads",
   "8487387b78449803": ["Bottega Connect ist für ", ["host"], " nicht aktiviert"],
   "848872c6a6fcce86": ["Nutzungslimit erreicht. Wurde am ", ["date"], " zurückgesetzt."],
@@ -8724,6 +8729,7 @@
   "a5c7dbc7c3a4452d": "Sie versucht es von selbst erneut, oder setze sie jetzt fort.",
   "a5d0450a81e31cfa": "Geheimnis einfügen",
   "a5e29a3587e3625c": [["project"], " · Archiviert"],
+  "a5f1381358ff85c4": "Wenig Arbeitsspeicher",
   "a5f8407d3022c4c2": "Code",
   "a603eec21fd47433": "An Bildschirm anpassen",
   "a61622d82b10ffb3": "Remote",
@@ -10504,6 +10510,7 @@
   ],
   "c8d546b7a4352f76": "Committen & pushen",
   "c8d9ad531533cb32": [["status"], " Pull Request ", ["number"], ", ", ["title"]],
+  "c8e72948aaef7156": "Gesichert",
   "c8f628c10dd40f1c": "Abspielen",
   "c90db88f9421b5ae": [["account"], " öffnen"],
   "c91c01fe3601b4bb": "Leitfaden schreiben",
@@ -10971,11 +10978,6 @@
   ],
   "d1ea933de69c01dd": "Umgebung aktualisieren?",
   "d203713c8ff65b1e": "PRs",
-  "d2332b6459392f0d": [
-    "Belegt ",
-    ["usage"],
-    ", während Arbeitsspeicher Agents ausbremst. Ihn zu stoppen hilft den übrigen."
-  ],
   "d233ff3336e524e0": [["days"], " um ", ["time"]],
   "d24097eb8bc4fdcd": [
     ["layers"],
@@ -11255,6 +11257,7 @@
   ],
   "d74be79bf76cf53f": "Relay-Client-Geräte konnten nicht aufgelistet werden:",
   "d758f1dee7bbea5f": "Größe ändern",
+  "d7607321ec3bd1a8": "Sichern",
   "d76439d85a38e5fe": "Verfolgt das Ziel",
   "d771ac9f7be68c82": "KI-Helfer",
   "d775066d1e25943a": "Entwurf konnte nicht wiederhergestellt werden",
@@ -11592,6 +11595,7 @@
   "dbdf2bf688ab29ef": "Stoppen",
   "dbe4d4294fc7cffa": "aus archiv holen",
   "dbf071be1239cfb6": "Ungültiger oder abgelaufener Code. Versuche es erneut.",
+  "dbf65348c52b51c2": [["count"], " Rechner haben wenig Arbeitsspeicher"],
   "dbfac68a98ec122a": ["Frage von ", ["title"], " öffnen"],
   "dc00611d101531f3": "„Nach oben“ und „Nach unten“ ordnen innerhalb dieses Bereichs neu. Andere Aktionen verschieben zwischen Bereichen.",
   "dc07aa37cbf0c321": "Projektgruppierung",

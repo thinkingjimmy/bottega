@@ -60,6 +60,8 @@ export const PROJECT_ID = ProjectId.make("project-render");
 const CODEX = ProviderInstanceId.make("codex");
 const MODEL = { instanceId: CODEX, model: "gpt-5.4" };
 const AT = DateTime.makeUnsafe("2026-03-17T19:12:28.000Z");
+// After the last visit, so the wake is unseen.
+const WOKE_AT = DateTime.makeUnsafe("2026-03-17T20:12:28.000Z");
 
 const descriptor = {
   environmentId: ENVIRONMENT_ID,
@@ -113,6 +115,7 @@ const makeServerConfig = (
   providers: ReadonlyArray<unknown>,
   supportsIssues = false,
   settings: Record<string, unknown> = {},
+  scratchWorkspaceRoot?: string,
 ): ServerConfig => ({
   ...decodeServerConfig({
     environment: {
@@ -121,6 +124,7 @@ const makeServerConfig = (
     },
     auth,
     cwd: "/workspace/render",
+    ...(scratchWorkspaceRoot !== undefined ? { scratchWorkspaceRoot } : {}),
     keybindingsConfigPath: "/workspace/.t3/keybindings.json",
     keybindings: [],
     issues: [],
@@ -238,6 +242,8 @@ export interface FakeThread {
   readonly providerSubagentOf?: ThreadId;
   /** Makes this an older settled thread the shell leaves out; only its family read returns it. */
   readonly olderSettled?: true;
+  /** Makes this a thread whose snooze has ended, which the sidebar marks Woke until it is visited. */
+  readonly woke?: true;
   readonly id: ThreadId;
   readonly title: string;
   /** Defaults to GPT-5.4 on Codex. */
@@ -363,6 +369,7 @@ function shellOf(thread: FakeThread): OrchestrationV2ThreadShell {
     settledAt: thread.olderSettled ? AT : null,
     lastVisitedAt: AT,
     deletedAt: null,
+    ...(thread.woke ? { snoozedAt: AT, snoozedUntil: WOKE_AT } : {}),
   };
 }
 
@@ -477,6 +484,27 @@ function publishConfig() {
   for (const queue of configSubscribers) Queue.offerUnsafe(queue, snapshot);
 }
 
+// bottega: push updated fixtures/projects to a reused shell subscription across tests in one file.
+function shellSnapshot(): OrchestrationV2ShellStreamItem {
+  return {
+    kind: "snapshot",
+    snapshot: {
+      schemaVersion: 1,
+      snapshotSequence: sequence,
+      projects,
+      threads: threads.filter((thread) => !thread.olderSettled).map(shellOf),
+      archivedThreads: [],
+    },
+  };
+}
+
+function publishShell() {
+  if (shellSubscriber === null) return;
+  sequence += 1;
+  Queue.offerUnsafe(shellSubscriber, shellSnapshot());
+  Queue.offerUnsafe(shellSubscriber, { kind: "synchronized" });
+}
+
 const handlers: Record<string, (input: never) => unknown> = {
   // Recorded, and accepted only when the scenario asks, since a pending command holds every
   // later command on its thread. Accepted commands' events never arrive.
@@ -522,19 +550,7 @@ const handlers: Record<string, (input: never) => unknown> = {
     }),
   [ORCHESTRATION_V2_WS_METHODS.subscribeShell]: () =>
     subscribe<OrchestrationV2ShellStreamItem>(
-      [
-        {
-          kind: "snapshot",
-          snapshot: {
-            schemaVersion: 1,
-            snapshotSequence: sequence,
-            projects,
-            threads: threads.filter((thread) => !thread.olderSettled).map(shellOf),
-            archivedThreads: [],
-          },
-        },
-        { kind: "synchronized" },
-      ],
+      [shellSnapshot(), { kind: "synchronized" }],
       (queue) => {
         shellSubscriber = queue;
         return () => {
@@ -652,6 +668,7 @@ export function installFakeEnvironment(
     readonly holdCommand?: (command: OrchestrationV2Command) => boolean;
     readonly providers?: ReadonlyArray<unknown>;
     readonly settings?: Record<string, unknown>;
+    readonly scratchWorkspaceRoot?: string;
     readonly holdConfig?: boolean;
   },
 ): Disposable {
@@ -662,6 +679,7 @@ export function installFakeEnvironment(
       options?.providers ?? [CODEX_PROVIDER],
       fixtures.some((thread) => (thread.issues?.length ?? 0) > 0),
       options?.settings,
+      options?.scratchWorkspaceRoot,
     ),
     keybindings: options?.keybindings ?? DEFAULT_RESOLVED_KEYBINDINGS,
     shellThreadFamilies: options?.shellThreadFamilies === true,
@@ -678,6 +696,8 @@ export function installFakeEnvironment(
       workspaceRoot: `/workspace/${extra.title}`,
     })),
   ];
+  // bottega: push updated projects/threads to a reused shell subscription across mounts.
+  publishShell();
   holdCommand = options?.holdCommand ?? (() => false);
   globalThis.fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input), window.location.href);
@@ -706,6 +726,7 @@ export function installFakeEnvironment(
       dispatched = [];
       acceptCommands = false;
       projects = [project];
+      publishShell();
       holdCommand = () => false;
       configGate = null;
       pendingDispatches = [];

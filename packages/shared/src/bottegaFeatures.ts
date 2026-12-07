@@ -50,8 +50,6 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   // Durable workflows are in the engine and stay Off. The Labs setting and the command palette
   // entry appear when the Workflows page has Bottega's design; the page's route stays reachable.
   "workflows",
-  // MCP gateway and Settings → Tools are in the engine and stay Off until Bottega decides on the design.
-  "mcp-gateway",
   // Polish ships its catalogs but stays out of the pickers and detection until Bottega's own
   // strings are translated; upstream's pl.json covers only upstream's text.
   "locale-pl",

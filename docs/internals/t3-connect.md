@@ -134,9 +134,12 @@ A candidate is a same-stage tunnel that Cloudflare reports down for at least
 five minutes, or one that never connected and is at least an hour old. The
 longer grace for never-connected tunnels covers a pairing still in progress.
 
-Cleanup deletes only tunnels whose host has registered recovery. Allocations
-without recovery registration belong to hosts that cannot replace a deleted
-tunnel and are left alone. Allocations with no recorded tunnel ID, or a
+<!-- bottega: Production also reclaims allocations without a recovery registration after seven days. -->
+
+The normal cleanup requires a recovery registration. Production also enables
+`RELAY_LEGACY_TUNNEL_CLEANUP_MODE` for allocations without one. Their tunnels
+must be Down for seven days, or seven days old if they never connected.
+Allocations with no recorded tunnel ID, or a
 different tunnel ID, are skipped because a provision may own them. A tunnel with
 no allocation row at all is counted as `skippedOrphan` and never deleted: there
 is no row to lock, so a relink that adopts it by name could race the delete.

@@ -405,6 +405,11 @@
   "0458289e876625d8": ["Commit ", ["sha"], " anzeigen"],
   "045ede436cff0fe1": ["Panel maximieren (", ["shortcut"], ")"],
   "0462710704f77d56": "System",
+  "0470729a34dd357e": [
+    "Belegt ",
+    ["usage"],
+    ", während dieser Rechner wenig Arbeitsspeicher hat. Diesen Agenten zu stoppen hilft den übrigen."
+  ],
   "047c980f665d118c": [
     "Premier · bis zu ",
     {
@@ -998,7 +1003,6 @@
   "0b4bb4e046d6fc32": "Ratenlimit erreicht",
   "0b4cbe90b5ec4cd8": "Thread archiviert, aber die Navigation ist fehlgeschlagen",
   "0b4cc8a51ae0f25f": "Alle Ordner einklappen",
-  "0b52e7b44f85c726": "Dieses Mikrofon ist nicht angeschlossen. Wähle ein anderes.",
   "0b55e124bf2b5da8": ["Test von Filter ", ["number"]],
   "0b5843cf39b250c2": "MCP-Server konnten nicht geprüft werden",
   "0b5ab0399461fdbd": "Vorhandenes verwenden",
@@ -2082,6 +2086,7 @@
   "17c5901350cb0438": "Du hast das Limit deines Workspaces für die Nutzung deines ChatGPT-Abos in anderen Apps erreicht.",
   "17c9ab9aeaeaba26": [["label"], " entfernen"],
   "17cac761b50ad02a": "Falschschreibung",
+  "17cd422cc04c96ad": [["name"], " hat wenig Arbeitsspeicher"],
   "17d270a5dfc197a6": "Tabellenansicht",
   "17d60a07476eb42f": "Reviewer",
   "1802ae99e5708939": [["name"], " für Diktat verwenden?"],
@@ -4780,7 +4785,6 @@
       ]
     }
   ],
-  "3525064e6cf55976": ["Arbeitsspeicher bremst Agents auf ", ["count"], " Rechnern aus"],
   "35305496295eb206": "Worktree",
   "35348754fe18ee78": [
     "Der Endpunkt der Remote-Umgebung ",
@@ -7279,7 +7283,6 @@
       }
     ]
   ],
-  "4da3405f90f44f9a": ["Arbeitsspeicher bremst Agents auf ", ["name"], " aus"],
   "4da923a8a4e1a3ee": "Jetzt mergen",
   "4da9ab93c5161448": "Aufnahme pausieren",
   "4dab407e4b5bb516": "Wähle einen Ordner auf dem anderen Rechner.",
@@ -12595,7 +12598,6 @@
   "847d9f569fae7112": "Anfrage für Admin kopieren",
   "847dfcd39ed0f9a5": "Verbinde eine Umgebung, um ihre Versionskontroll-Tools und Hosting-Integrationen zu untersuchen.",
   "847e680908469878": "Keine Commits auf diesem Branch.",
-  "847ec2ad5b53f900": "Arbeitsspeicher bremst Agents aus",
   "8487387b78449803": ["Bottega Connect ist für ", ["host"], " nicht aktiviert"],
   "848822d3afa775b2": "Lesegröße verringern",
   "848ac6f8fd47636e": ["Stelle sicher, dass ", ["host"], " wach ist und Bottega darauf läuft."],
@@ -15507,6 +15509,7 @@
   "a5e57fdfde50aade": "Zum Chat hinzufügen",
   "a5e8accd9ab1ecdd": "Zurückführen fehlgeschlagen",
   "a5e91ec358b5d782": "Computer deines Kontos verwalten",
+  "a5f1381358ff85c4": "Wenig Arbeitsspeicher",
   "a5f4d16e788288fe": "Der Relay-Client konnte nicht installiert werden.",
   "a5f71ece2dcb7510": "Beim Speichern ist ein Fehler aufgetreten.",
   "a5f8407d3022c4c2": "Code",
@@ -19829,11 +19832,6 @@
   "d2093947a3362732": ["Option ", ["position"], " braucht mindestens eine Auswahl."],
   "d20f79d41609a48e": "Codeblock im Chat",
   "d2163c2201ff8bd5": "Akku",
-  "d2332b6459392f0d": [
-    "Belegt ",
-    ["usage"],
-    ", während Arbeitsspeicher Agents ausbremst. Ihn zu stoppen hilft den übrigen."
-  ],
   "d233ff3336e524e0": [["days"], " um ", ["time"]],
   "d239ed7c6e542da6": "Nur WSL",
   "d24bd290598ff8dc": "Diese Verbindung kann keine Projektaktionen ändern.",
@@ -20801,6 +20799,7 @@
     ", um die Sitzung auch dort zu beenden."
   ],
   "dbf46b8a81df4b2e": ["Stack ", ["number"], ", Ebene ", ["position"], " von ", ["size"]],
+  "dbf65348c52b51c2": [["count"], " Rechner haben wenig Arbeitsspeicher"],
   "dbf6f1e77cc2a56c": ["Hostfehler für ", ["host"], " schließen"],
   "dbfe853f1c951250": "Pull Requests einen Leitfaden-Tab hinzufügen. Ein Agent erklärt die Änderungen und weist auf Entscheidungen hin, die ein Review brauchen.",
   "dc06ede61ff5d1cc": "Gerätestandards wiederherstellen",
@@ -23539,6 +23538,7 @@
   "fa2df246a03a7c18": "Führt einen Befehl aus",
   "fa32ec58bd3d6125": "Alle Server",
   "fa35ac4156efbc68": [["computer"], " ist online und erreichbar"],
+  "fa38abe377bfcea4": "Gespeichertes Mikrofon",
   "fa3ff3772d3cb1ba": "Thread auf einem anderen Rechner",
   "fa44b4c161a9e427": ["Gedanke (×", ["count"], ")"],
   "fa4dbbe16a2692d1": "Anhang-Upload vorbereiten",

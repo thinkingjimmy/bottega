@@ -409,6 +409,11 @@
   "0458289e876625d8": ["View commit ", ["sha"]],
   "045ede436cff0fe1": ["Maximize panel (", ["shortcut"], ")"],
   "0462710704f77d56": "System",
+  "0470729a34dd357e": [
+    "Using ",
+    ["usage"],
+    " while this machine is low on memory. Stopping it helps the rest."
+  ],
   "047c980f665d118c": [
     "Premier · up to ",
     {
@@ -993,7 +998,6 @@
   "0b4bb4e046d6fc32": "Rate limited",
   "0b4cbe90b5ec4cd8": "Thread archived, but navigation failed",
   "0b4cc8a51ae0f25f": "Collapse all folders",
-  "0b52e7b44f85c726": "That microphone is unplugged. Pick another one.",
   "0b55e124bf2b5da8": ["Filter ", ["number"], " test"],
   "0b5843cf39b250c2": "Couldn't check your MCP servers",
   "0b5ab0399461fdbd": "Use existing",
@@ -2067,6 +2071,7 @@
   "17c5901350cb0438": "You've reached your workspace's limit for using your ChatGPT plan in other apps.",
   "17c9ab9aeaeaba26": ["Remove ", ["label"]],
   "17cac761b50ad02a": "Misspelling",
+  "17cd422cc04c96ad": [["name"], " is low on memory"],
   "17d270a5dfc197a6": "Table view",
   "17d60a07476eb42f": "Reviewers",
   "1802ae99e5708939": ["Use ", ["name"], " for dictation?"],
@@ -4739,7 +4744,6 @@
       ]
     }
   ],
-  "3525064e6cf55976": ["Memory is slowing agents on ", ["count"], " machines"],
   "35305496295eb206": "worktree",
   "35348754fe18ee78": [
     "Failed to fetch remote environment endpoint ",
@@ -7194,7 +7198,6 @@
     ],
     "?"
   ],
-  "4da3405f90f44f9a": ["Memory is slowing agents on ", ["name"]],
   "4da923a8a4e1a3ee": "Merge now",
   "4da9ab93c5161448": "Pause recording",
   "4dab407e4b5bb516": "Choose a folder on the other machine.",
@@ -12430,7 +12433,6 @@
   "847d9f569fae7112": "Copy request for admin",
   "847dfcd39ed0f9a5": "Connect an environment to inspect its version control tools and hosting integrations.",
   "847e680908469878": "No commits on this branch.",
-  "847ec2ad5b53f900": "Memory is slowing agents down",
   "8487387b78449803": ["Bottega Connect is not turned on for ", ["host"]],
   "848822d3afa775b2": "Decrease reading size",
   "848ac6f8fd47636e": ["Make sure ", ["host"], " is awake and Bottega is running on it."],
@@ -15310,6 +15312,7 @@
   "a5e57fdfde50aade": "Add to chat",
   "a5e8accd9ab1ecdd": "Could not merge back",
   "a5e91ec358b5d782": "Manage computers on your account",
+  "a5f1381358ff85c4": "Low on memory",
   "a5f4d16e788288fe": "Could not install the relay client.",
   "a5f71ece2dcb7510": "An error occurred while saving.",
   "a5f8407d3022c4c2": "Code",
@@ -19523,11 +19526,6 @@
   "d2093947a3362732": ["Option ", ["position"], " needs at least one choice."],
   "d20f79d41609a48e": "Chat code block",
   "d2163c2201ff8bd5": "Battery",
-  "d2332b6459392f0d": [
-    "Using ",
-    ["usage"],
-    " while memory is slowing agents down. Stopping it helps the rest."
-  ],
   "d233ff3336e524e0": [["days"], " at ", ["time"]],
   "d239ed7c6e542da6": "WSL only",
   "d24bd290598ff8dc": "This connection cannot change project actions.",
@@ -20472,6 +20470,7 @@
     "'s Sharing & access to end the session there too."
   ],
   "dbf46b8a81df4b2e": ["Stack ", ["number"], ", layer ", ["position"], " of ", ["size"]],
+  "dbf65348c52b51c2": [["count"], " machines are low on memory"],
   "dbf6f1e77cc2a56c": ["Dismiss host error for ", ["host"]],
   "dbfe853f1c951250": "Add a Guide tab to pull requests. An agent explains the changes and points out decisions that need review.",
   "dc06ede61ff5d1cc": "Restore device defaults",
@@ -23175,6 +23174,7 @@
   "fa2df246a03a7c18": "Running a command",
   "fa32ec58bd3d6125": "All servers",
   "fa35ac4156efbc68": [["computer"], " is online and reachable"],
+  "fa38abe377bfcea4": "Saved microphone",
   "fa3ff3772d3cb1ba": "Thread on another machine",
   "fa44b4c161a9e427": ["Thought (×", ["count"], ")"],
   "fa4dbbe16a2692d1": "Prepare an attachment upload",

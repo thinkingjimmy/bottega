@@ -440,6 +440,11 @@
   "0458289e876625d8": ["Pokaż commit ", ["sha"]],
   "045ede436cff0fe1": ["Maksymalizuj panel (", ["shortcut"], ")"],
   "0462710704f77d56": "Systemowy",
+  "0470729a34dd357e": [
+    "Zajmuje ",
+    ["usage"],
+    ", gdy tej maszynie brakuje pamięci. Zatrzymanie go pomoże pozostałym."
+  ],
   "047c980f665d118c": [
     "Premier · do ",
     {
@@ -1050,7 +1055,6 @@
   "0b4bb4e046d6fc32": "Limit zapytań",
   "0b4cbe90b5ec4cd8": "Wątek zarchiwizowany, ale nawigacja nie powiodła się",
   "0b4cc8a51ae0f25f": "Zwiń wszystkie foldery",
-  "0b52e7b44f85c726": "Ten mikrofon jest odłączony. Wybierz inny.",
   "0b55e124bf2b5da8": ["Test filtra ", ["number"]],
   "0b5843cf39b250c2": "Nie udało się sprawdzić serwerów MCP",
   "0b5ab0399461fdbd": "Użyj istniejącego",
@@ -2183,6 +2187,7 @@
   "17c5901350cb0438": "Osiągnąłeś limit obszaru roboczego na używanie planu ChatGPT w innych aplikacjach.",
   "17c9ab9aeaeaba26": ["Usuń ", ["label"]],
   "17cac761b50ad02a": "Literówka",
+  "17cd422cc04c96ad": [["name"], " ma mało pamięci"],
   "17d270a5dfc197a6": "Table view",
   "17d60a07476eb42f": "Recenzenci",
   "1802ae99e5708939": ["Użyć ", ["name"], " do dyktowania?"],
@@ -5001,16 +5006,6 @@
       ]
     }
   ],
-  "3525064e6cf55976": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Pamięć spowalnia agentów na ", ["count"], " maszynie"],
-        "other": ["Pamięć spowalnia agentów na ", ["count"], " maszynach"]
-      }
-    ]
-  ],
   "35305496295eb206": "worktree",
   "35348754fe18ee78": [
     "Nie udało się pobrać zdalnego punktu końcowego środowiska ",
@@ -7664,7 +7659,6 @@
     ],
     "?"
   ],
-  "4da3405f90f44f9a": ["Pamięć spowalnia agentów na ", ["name"]],
   "4da923a8a4e1a3ee": "Scal teraz",
   "4da9ab93c5161448": "Wstrzymaj nagrywanie",
   "4dab407e4b5bb516": "Wybierz folder na drugim komputerze.",
@@ -13352,7 +13346,6 @@
   "847d9f569fae7112": "Skopiuj żądanie dla administratora",
   "847dfcd39ed0f9a5": "Połącz środowisko, aby przejrzeć jego narzędzia kontroli wersji i integracje hostingowe.",
   "847e680908469878": "Brak commitów na tej gałęzi.",
-  "847ec2ad5b53f900": "Pamięć spowalnia agentów",
   "8487387b78449803": ["Bottega Connect nie jest włączone na ", ["host"]],
   "848822d3afa775b2": "Zmniejsz rozmiar czytania",
   "848ac6f8fd47636e": ["Upewnij się, że ", ["host"], " nie śpi i że działa na nim Bottega."],
@@ -16421,6 +16414,7 @@
   "a5e57fdfde50aade": "Dodaj do czatu",
   "a5e8accd9ab1ecdd": "Nie udało się scalić z powrotem",
   "a5e91ec358b5d782": "Zarządzaj komputerami na koncie",
+  "a5f1381358ff85c4": "Mało pamięci",
   "a5f4d16e788288fe": "Nie udało się zainstalować klienta relay.",
   "a5f71ece2dcb7510": "Wystąpił błąd podczas zapisywania.",
   "a5f8407d3022c4c2": "Kod",
@@ -21139,11 +21133,6 @@
   "d2093947a3362732": ["Opcja ", ["position"], " wymaga co najmniej jednego wyboru."],
   "d20f79d41609a48e": "Blok kodu w czacie",
   "d2163c2201ff8bd5": "Bateria",
-  "d2332b6459392f0d": [
-    "Zajmuje ",
-    ["usage"],
-    ", gdy pamięć spowalnia agentów. Zatrzymanie go pomoże pozostałym."
-  ],
   "d233ff3336e524e0": [["days"], " o ", ["time"]],
   "d239ed7c6e542da6": "Tylko WSL",
   "d24bd290598ff8dc": "To połączenie nie może zmieniać działań projektu.",
@@ -22128,6 +22117,18 @@
     "'s, aby tam też zakończyć sesję."
   ],
   "dbf46b8a81df4b2e": ["Stack ", ["number"], ", warstwa ", ["position"], " z ", ["size"]],
+  "dbf65348c52b51c2": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " maszyny mają mało pamięci"],
+        "many": [["count"], " maszyn ma mało pamięci"],
+        "one": [["count"], " maszyna ma mało pamięci"],
+        "other": [["count"], " maszyny mają mało pamięci"]
+      }
+    ]
+  ],
   "dbf6f1e77cc2a56c": ["Zamknij błąd hosta ", ["host"]],
   "dbfe853f1c951250": "Dodaje zakładkę Przewodnik do pull requestów. Agent wyjaśnia zmiany i wskazuje decyzje wymagające przeglądu.",
   "dc06ede61ff5d1cc": "Przywróć ustawienia domyślne urządzenia",
@@ -25000,6 +25001,7 @@
   "fa2df246a03a7c18": "Wykonywanie polecenia",
   "fa32ec58bd3d6125": "Wszystkie serwery",
   "fa35ac4156efbc68": [["computer"], " jest online i dostępny"],
+  "fa38abe377bfcea4": "Saved microphone",
   "fa3ff3772d3cb1ba": "Wątek na innym komputerze",
   "fa44b4c161a9e427": ["Myśl (×", ["count"], ")"],
   "fa4dbbe16a2692d1": "Przygotuj przesyłanie załącznika",

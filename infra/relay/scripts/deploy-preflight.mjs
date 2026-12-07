@@ -1,9 +1,12 @@
 /**
- * [INPUT]: The relay deployment profile and the seven repository secrets.
- * [OUTPUT]: Validated production targets and, on apply, additive Clerk Connect settings.
+ * [INPUT]: Both relay zone names, the deployment profile, and its repository secrets.
+ * [OUTPUT]: Verified active zones and production targets, plus additive Clerk settings on apply.
  * [POS]: Used by the relay workflow before Alchemy provisions resources.
  * [PROTOCOL]: Update this header when making changes.
  */
+
+import { activeZoneId, cloudflareReader } from "./cloudflare-read.ts";
+import { hasComputerDns, verifyTunnelCertificate } from "./tunnel-cutover.ts";
 
 const required = [
   "CLERK_PUBLISHABLE_KEY",
@@ -13,6 +16,7 @@ const required = [
   "PLANETSCALE_ORGANIZATION",
   "PLANETSCALE_API_TOKEN_ID",
   "PLANETSCALE_API_TOKEN",
+  "RELAY_TUNNEL_ZONE_NAME",
 ];
 const missing = required.filter((name) => !process.env[name]?.trim());
 if (missing.length) throw new Error(`Missing deployment secrets: ${missing.join(", ")}`);
@@ -44,12 +48,24 @@ async function request(name, url, authorization, method = "GET", body) {
 
 const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
 const organization = encodeURIComponent(process.env.PLANETSCALE_ORGANIZATION);
-const zoneUrl = new URL("https://api.cloudflare.com/client/v4/zones");
-zoneUrl.search = new URLSearchParams({ "account.id": accountId, name: domain }).toString();
+const readCloudflare = cloudflareReader(process.env.CLOUDFLARE_API_TOKEN);
+const tunnelZone = process.env.RELAY_TUNNEL_ZONE_NAME;
+const applying = process.argv.includes("--apply-clerk");
+
+async function checkZones() {
+  for (const name of new Set([domain, tunnelZone])) {
+    const id = await activeZoneId(readCloudflare, accountId, name);
+    const records = `/zones/${id}/dns_records`;
+    if (name === tunnelZone) await readCloudflare(records, { per_page: "1" });
+    else if (applying && (await hasComputerDns(readCloudflare, id, name)))
+      throw new Error("Unlink computers using the old tunnel zone before applying.");
+  }
+  if (tunnelZone !== domain) await verifyTunnelCertificate(`relay.${domain}`, tunnelZone);
+}
 const clerk = (path, method, body) =>
   request(`Clerk ${path}`, `https://api.clerk.com/v1${path}`, `Bearer ${secretKey}`, method, body);
-const [zones, branch, instance, domains, templates, redirectUrls] = await Promise.all([
-  request("Cloudflare zone lookup", zoneUrl, `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`),
+const [, branch, instance, domains, templates, redirectUrls] = await Promise.all([
+  checkZones(),
   request(
     "PlanetScale branch lookup",
     `https://api.planetscale.com/v1/organizations/${organization}/databases/bottega-relay/branches/main`,
@@ -61,13 +77,6 @@ const [zones, branch, instance, domains, templates, redirectUrls] = await Promis
   clerk("/redirect_urls"),
 ]);
 
-if (
-  !zones.result?.some(
-    (zone) => zone.name === domain && zone.status === "active" && zone.account?.id === accountId,
-  )
-) {
-  throw new Error("The deployment token must have access to the active getbottega.app zone.");
-}
 if (
   !branch.ready ||
   branch.cluster_name !== "PS_5_AWS_ARM" ||
@@ -110,7 +119,7 @@ const currentRedirectUrls = new Set(
   (Array.isArray(redirectUrls) ? redirectUrls : []).map((entry) => entry?.url).filter(Boolean),
 );
 const missingRedirectUrls = requiredRedirectUrls.filter((url) => !currentRedirectUrls.has(url));
-if (process.argv.includes("--apply-clerk")) {
+if (applying) {
   if (requiredOrigins.some((origin) => !currentOrigins.includes(origin))) {
     await clerk("/instance", "PATCH", { allowed_origins: origins });
     const updated = await clerk("/instance");

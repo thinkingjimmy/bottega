@@ -495,7 +495,12 @@ export function ThreadContextWindow({
   const headingId = useId();
   const metrics = useThreadContextMetrics({ usage, details, environmentId, threadId });
   return (
-    <ThreadDetailsSection headingId={headingId} title={gt`Context window`} showHeading={false}>
+    <ThreadDetailsSection
+      headingId={headingId}
+      title={gt`Context window`}
+      showHeading={false}
+      data-thread-details-compact-rows
+    >
       <ContextSection
         className={DETAILS_FRAME}
         metrics={metrics}

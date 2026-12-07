@@ -151,6 +151,7 @@
       }
     ]
   ],
+  "023ea5007bca3f66": "Przed zapisaniem poczekaj na zakończenie zmian w wersji roboczej.",
   "0252b24c45880c93": "Nie udało się zarejestrować Live Activity w relayu.",
   "026237597d7cf82d": "Oczekiwanie na monitor",
   "02696cd6db3aca1f": "Wszystkie połączone środowiska",
@@ -251,6 +252,11 @@
   "042daad18931b56a": "Wyświetl listę oczekujących pytań",
   "042e6c3043feea7e": "Nie udało się odarchiwizować wątku",
   "0449dbaf4b856fcd": "Rozpocznij nagrywanie przeglądarki podglądu",
+  "0470729a34dd357e": [
+    "Zajmuje ",
+    ["usage"],
+    ", gdy tej maszynie brakuje pamięci. Zatrzymanie go pomoże pozostałym."
+  ],
   "0487e070e5500e83": "Starsza",
   "048b8a737af895ac": "W tym wątku nie ma jeszcze niczego.",
   "048e5d07e2ae001e": "Twój wybór transkrypcji się zmienił.",
@@ -1052,6 +1058,7 @@
   "17b859921fce5ab1": "Najnowsze",
   "17b875b68b15c9d7": "Przewiń na koniec",
   "17ba2250d62892e7": "Commit na nowej gałęzi",
+  "17cd422cc04c96ad": [["name"], " ma mało pamięci"],
   "17d92bc7d0d96b75": "Przełącz konto",
   "17e45d6cdbbb63c0": [
     "Użyj ",
@@ -1673,6 +1680,7 @@
   ],
   "205d0815dc742152": "Twój przegląd zażądany",
   "206ac26ff928a595": "Użyj kodu QR Wi-Fi",
+  "206e7ded56e57bd0": "Zapisano w Zdjęciach",
   "207ff2f309b19aa8": "Zobacz diff pliku",
   "208b09bf47d09af2": "Odłączony HEAD: przełącz się na gałąź przed pushem.",
   "208c7decf40ae86b": [
@@ -2724,16 +2732,6 @@
         "inProgress": "Czytanie wiadomości w kolejce",
         "other": "Czytanie wiadomości w kolejce",
         "stopped": "Zatrzymano czytanie wiadomości w kolejce"
-      }
-    ]
-  ],
-  "3525064e6cf55976": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Pamięć spowalnia agentów na ", ["count"], " maszynie"],
-        "other": ["Pamięć spowalnia agentów na ", ["count"], " maszynach"]
       }
     ]
   ],
@@ -4102,7 +4100,6 @@
     ],
     "?"
   ],
-  "4da3405f90f44f9a": ["Pamięć spowalnia agentów na ", ["name"]],
   "4db44b94b0c2ae1c": "Strumień urządzenia zwrócił nieprawidłową odpowiedź. Ponawianie…",
   "4dc2eff55b627972": [
     "Segment ",
@@ -7081,7 +7078,6 @@
     ["shiftReturn"],
     " wstawia nową linię."
   ],
-  "847ec2ad5b53f900": "Pamięć spowalnia agentów",
   "8483b7ab8af1d10a": "Opcje zarchiwizowanego wątku",
   "8487387b78449803": ["Bottega Connect nie jest włączony dla ", ["host"]],
   "848872c6a6fcce86": ["Osiągnięto limit użycia. Resetuj ", ["date"], "."],
@@ -9344,6 +9340,7 @@
   "a5c7dbc7c3a4452d": "Próbuje ponownie samodzielnie, albo wznowić je teraz.",
   "a5d0450a81e31cfa": "Wklej sekret",
   "a5e29a3587e3625c": [["project"], " · Zarchiwizowane"],
+  "a5f1381358ff85c4": "Mało pamięci",
   "a5f8407d3022c4c2": "Kod",
   "a603eec21fd47433": "Dopasuj do ekranu",
   "a61622d82b10ffb3": "zdalna",
@@ -11277,6 +11274,7 @@
   ],
   "c8d546b7a4352f76": "Commit i push",
   "c8d9ad531533cb32": [["status"], " pull request ", ["number"], ", ", ["title"]],
+  "c8e72948aaef7156": "Zapisano",
   "c8f628c10dd40f1c": "Odtwarzaj",
   "c90db88f9421b5ae": ["Otwórz ", ["account"]],
   "c91c01fe3601b4bb": "Napisz przewodnik",
@@ -11791,11 +11789,6 @@
   ],
   "d1ea933de69c01dd": "Zaktualizować środowisko?",
   "d203713c8ff65b1e": "PR-y",
-  "d2332b6459392f0d": [
-    "Zajmuje ",
-    ["usage"],
-    ", gdy pamięć spowalnia agentów. Zatrzymanie go pomoże pozostałym."
-  ],
   "d233ff3336e524e0": [["days"], " o ", ["time"]],
   "d24097eb8bc4fdcd": [
     "Scal ",
@@ -12087,6 +12080,7 @@
   ],
   "d74be79bf76cf53f": "Nie udało się wypisać urządzeń klienckich relaya:",
   "d758f1dee7bbea5f": "Resize",
+  "d7607321ec3bd1a8": "Zapisz",
   "d76439d85a38e5fe": "Realizowanie celu",
   "d771ac9f7be68c82": "Pomocnicy AI",
   "d775066d1e25943a": "Nie udało się przywrócić szkicu",
@@ -12449,6 +12443,18 @@
   "dbdf2bf688ab29ef": "Zatrzymaj",
   "dbe4d4294fc7cffa": "odarchiwizuj",
   "dbf071be1239cfb6": "Kod jest nieprawidłowy lub wygasł. Spróbuj ponownie.",
+  "dbf65348c52b51c2": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " maszyny mają mało pamięci"],
+        "many": [["count"], " maszyn ma mało pamięci"],
+        "one": [["count"], " maszyna ma mało pamięci"],
+        "other": [["count"], " maszyny mają mało pamięci"]
+      }
+    ]
+  ],
   "dbfac68a98ec122a": ["Otwórz pytanie od ", ["title"]],
   "dc00611d101531f3": "Przenieś w górę i Przenieś w dół zmieniają kolejność w tej sekcji. Pozostałe działania przenoszą między sekcjami.",
   "dc07aa37cbf0c321": "Grupowanie projektów",

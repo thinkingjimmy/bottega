@@ -38,6 +38,8 @@ const buttonVariants = cva(
           "size-11 sm:size-10 [&_svg:not([class*='size-'])]:size-5 sm:[&_svg:not([class*='size-'])]:size-4.5",
         "icon-xs":
           "size-7 sm:size-6 not-in-data-[slot=input-group]:[&_svg:not([class*='size-'])]:size-4 sm:not-in-data-[slot=input-group]:[&_svg:not([class*='size-'])]:size-3.5",
+        "icon-xs-pill":
+          "size-6 rounded-full before:rounded-full sm:size-5 [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-3.5",
         lg: "h-10 px-[calc(--spacing(3.5)-1px)] sm:h-9",
         // bottega: Keep confirmation buttons at 32px while preserving the coarse pointer target.
         md: "h-8 px-[calc(--spacing(3)-1px)] text-sm",
@@ -54,6 +56,8 @@ const buttonVariants = cva(
         // bottega: A 24px button keeps the 32px button's corner-to-height ratio (6px vs 8px), so
         // small and default buttons side by side look equally rounded.
         xs: "h-7 gap-1.5 px-[calc(--spacing(2)-1px)] text-sm [--control-radius:var(--bottega-radius-sm)] sm:h-6 sm:text-xs [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-3.5",
+        "xs-pill":
+          "h-6 gap-1 rounded-full px-[calc(--spacing(2)-1px)] text-sm before:rounded-full sm:h-5 sm:text-xs [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-3.5",
       },
       variant: {
         default:

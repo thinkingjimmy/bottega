@@ -149,6 +149,7 @@
       }
     ]
   ],
+  "023ea5007bca3f66": "Aguarde a conclusão das alterações no rascunho antes de salvar.",
   "0252b24c45880c93": "Não foi possível registrar a Live Activity no relay.",
   "026237597d7cf82d": "Aguardando um monitor",
   "02696cd6db3aca1f": "Todos os ambientes conectados",
@@ -246,6 +247,11 @@
   "042daad18931b56a": "Listar perguntas pendentes",
   "042e6c3043feea7e": "Não foi possível desarquivar a thread",
   "0449dbaf4b856fcd": "Iniciar a gravação do navegador de pré-visualização",
+  "0470729a34dd357e": [
+    "Usando ",
+    ["usage"],
+    " enquanto esta máquina está com pouca memória. Pará-lo ajuda os demais."
+  ],
   "0487e070e5500e83": "Legado",
   "048b8a737af895ac": "Ainda não há nada nesta thread.",
   "048e5d07e2ae001e": "Sua escolha de transcrição mudou.",
@@ -1039,6 +1045,7 @@
   "17b859921fce5ab1": "Criados mais recentemente",
   "17b875b68b15c9d7": "Rolar até o fim",
   "17ba2250d62892e7": "Fazer commit em um novo branch",
+  "17cd422cc04c96ad": [["name"], " está com pouca memória"],
   "17d92bc7d0d96b75": "Trocar conta",
   "17e45d6cdbbb63c0": [
     "Use ",
@@ -1633,6 +1640,7 @@
   ],
   "205d0815dc742152": "Sua revisão foi solicitada",
   "206ac26ff928a595": "Usar QR Code Wi-Fi em vez disso",
+  "206e7ded56e57bd0": "Salvo em Fotos",
   "207ff2f309b19aa8": "Ver diff do arquivo",
   "208b09bf47d09af2": "HEAD desanexado: faça checkout de um branch antes de fazer push.",
   "208c7decf40ae86b": [
@@ -2636,7 +2644,6 @@
       }
     ]
   ],
-  "3525064e6cf55976": ["A memória está deixando os agentes lentos em ", ["count"], " máquinas"],
   "352b007b8041ec80": "Rótulos…",
   "352bf8468abfcf21": ["Iniciar outro shell em ", ["folder"]],
   "35325225704f953e": "Tente novamente ou remova o anexo com falha",
@@ -3912,7 +3919,6 @@
     ],
     "?"
   ],
-  "4da3405f90f44f9a": ["A memória está deixando os agentes lentos em ", ["name"]],
   "4db44b94b0c2ae1c": "O stream do dispositivo retornou uma resposta inválida. Tentando novamente…",
   "4dc2eff55b627972": [
     "Segmento ",
@@ -6652,7 +6658,6 @@
     ["shiftReturn"],
     " insere uma nova linha."
   ],
-  "847ec2ad5b53f900": "A memória está deixando os agentes lentos",
   "8483b7ab8af1d10a": "Opções de threads arquivadas",
   "8487387b78449803": ["O Bottega Connect não está ativado em ", ["host"]],
   "848872c6a6fcce86": ["Limite de uso atingido. Redefinido em ", ["date"], "."],
@@ -8716,6 +8721,7 @@
   "a5c7dbc7c3a4452d": "Ela tenta de novo sozinha, ou retome agora.",
   "a5d0450a81e31cfa": "Cole o segredo",
   "a5e29a3587e3625c": [["project"], " · Arquivado"],
+  "a5f1381358ff85c4": "Pouca memória",
   "a5f8407d3022c4c2": "Código",
   "a603eec21fd47433": "Ajustar à tela",
   "a61622d82b10ffb3": "remoto",
@@ -10478,6 +10484,7 @@
   ],
   "c8d546b7a4352f76": "Commit e push",
   "c8d9ad531533cb32": ["Pull request ", ["number"], " ", ["status"], ", ", ["title"]],
+  "c8e72948aaef7156": "Salvo",
   "c8f628c10dd40f1c": "Reproduzir",
   "c90db88f9421b5ae": ["Abrir ", ["account"]],
   "c91c01fe3601b4bb": "Escrever guia",
@@ -10938,11 +10945,6 @@
   ],
   "d1ea933de69c01dd": "Atualizar ambiente?",
   "d203713c8ff65b1e": "PRs",
-  "d2332b6459392f0d": [
-    "Usando ",
-    ["usage"],
-    " enquanto a memória deixa os agentes lentos. Pará-lo ajuda os demais."
-  ],
   "d233ff3336e524e0": [["days"], " às ", ["time"]],
   "d24097eb8bc4fdcd": [
     "Mesclar ",
@@ -11224,6 +11226,7 @@
   ],
   "d74be79bf76cf53f": "Não foi possível listar os dispositivos clientes do relay:",
   "d758f1dee7bbea5f": "Redimensionar",
+  "d7607321ec3bd1a8": "Salvar",
   "d76439d85a38e5fe": "Buscando o objetivo",
   "d771ac9f7be68c82": "Assistentes de IA",
   "d775066d1e25943a": "Não foi possível restaurar o rascunho",
@@ -11553,6 +11556,7 @@
   "dbdf2bf688ab29ef": "Parar",
   "dbe4d4294fc7cffa": "desarquivar",
   "dbf071be1239cfb6": "Código inválido ou expirado. Tente novamente.",
+  "dbf65348c52b51c2": [["count"], " máquinas estão com pouca memória"],
   "dbfac68a98ec122a": ["Abrir pergunta de ", ["title"]],
   "dc00611d101531f3": "Mover para cima e Mover para baixo reordenam dentro desta seção. As outras ações movem entre seções.",
   "dc07aa37cbf0c321": "Agrupamento de projetos",

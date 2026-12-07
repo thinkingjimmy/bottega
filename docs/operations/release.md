@@ -64,6 +64,48 @@ Packaged CLI install (macOS archive or npm tarball):
 
 - Install Bottega from the release archive into a home that already has a same-version T3 installation and launch agent: the install lands in the default Bottega home alongside T3, `service status` reports Bottega not installed with only the T3 service present, the T3 launch agent stays intact, and the CLI refuses an update without a configured release source. With the npm tarball: the generated `bottega` command installs and runs offline.
 
+## Managed tunnel cleanup rollout
+
+Before each release, check the Cloudflare tunnel inventory. For a production tunnel
+named `t3coderelay-managedendpoint-prod-<16 lowercase hex digits>` that has been Down for more than eight days,
+confirm that the relay has no allocation for it and recheck its status before deleting
+it. Check tunnels outside production against their owning stages. Keep
+`RELAY_TUNNEL_CLEANUP_MODE=enabled` in personal stage environments and destroy the
+stage when testing ends. Compare the tunnel zone's `prod-` DNS record count with
+the number of linked computers, including offline computers.
+
+The five-minute sweep releases registered tunnels after five minutes Down or one
+hour Inactive. Production gives hosts that never registered recovery seven days.
+To pause either policy, set its workflow value to `"off"`
+(`RELAY_TUNNEL_CLEANUP_MODE` or `RELAY_LEGACY_TUNNEL_CLEANUP_MODE`). Run **Bottega
+Relay** on `main`, review the plan, then run it with **apply**. The workflow checks
+that the deployed `/health` returns HTTP 200 and reports `ok: true`.
+
+For a tunnel zone move with unrelated changes in the full stack plan, choose
+**connect-settings**. Set the repository variable `CONNECT_RUNTIME_TOKEN_NAME`
+to the exact account-owned token used by the production relay. Run the preview
+while computers are connected. After reviewing it, sign out on the computers
+and confirm their sign-out when applying the same commit with the preview fingerprint. The workflow stages
+the existing Worker code with the new Connect settings, moves the runtime DNS
+grant to the new zone, and verifies traffic and health. A failed health check
+restores the previous version and DNS grant. Keep the computers signed out if a write is unconfirmed.
+A retry can verify a serving candidate with the target grant, or finish a marked rollback once
+the original version is serving. When a retry cannot advance, check the deployment log, Cloudflare
+audit log, active version and token scope. Wait for outstanding requests to settle.
+
+- With an inactive candidate and the original still serving, finish the switch by moving the
+  designated grant to the target if needed and routing 100% to the reviewed candidate. Its
+  annotation carries the preview fingerprint. Retry the same preview to verify health.
+- With a rollback marker and the candidate still serving, route 100% to the original version
+  named in the marker, then retry the same preview to restore the original DNS grant.
+- To abort while the original already serves, restore its DNS grant if it points to the target.
+
+Before reconnecting the computers, verify the selected version serves all traffic, the designated
+grant matches its tunnel zone, and `/health` returns HTTP 200 with `ok: true`.
+The next full stack preview will
+still show the retained zone adoption because this operation updates Cloudflare
+directly. Verify both device records and a client connection after sign-in.
+
 ## Steps
 
 A candidate builds once and is published as it is; nothing is built twice.

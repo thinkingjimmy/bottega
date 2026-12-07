@@ -22,6 +22,7 @@ import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { useShallow } from "zustand/react/shallow";
 import { terminalContextDisplayLabels } from "~/lib/terminalContext";
 import { cn } from "~/lib/utils";
+import { markdownProseDirection } from "~/textDirection";
 import { resolveSidebarRowAccessibility } from "../Sidebar.logic";
 import { ProjectFavicon, type ProjectFaviconProject } from "../ProjectFavicon";
 import { Button } from "../ui/button";
@@ -176,7 +177,12 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
               </Tooltip>
             </span>
           </div>
-          <div className="mt-1 truncate text-sm font-medium text-foreground/90">{preview}</div>
+          <div
+            className="mt-1 truncate text-start text-sm font-medium text-foreground/90"
+            dir={markdownProseDirection(preview)}
+          >
+            {preview}
+          </div>
           {branch ? (
             <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-secondary-label">
               <span className="flex min-w-0 flex-1">

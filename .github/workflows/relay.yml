@@ -1,5 +1,5 @@
-# [INPUT]: The committed relay stack on main, repository secrets, the apply input, and the optional RELAY_RUNS_ON repository variable.
-# [OUTPUT]: A deployment plan or a verified Bottega Relay deployment.
+# [INPUT]: The relay configuration on main, repository credentials, deployment scope, and apply inputs.
+# [OUTPUT]: A preview or verified deployment of the full stack or the serving Worker's Connect settings.
 # [POS]: Runs the production relay stack by hand, outside the application test workflow.
 # [PROTOCOL]: Update this header when making changes.
 
@@ -8,8 +8,21 @@ name: Bottega Relay
 on:
   workflow_dispatch:
     inputs:
+      scope:
+        description: Deployment scope
+        type: choice
+        options: [stack, connect-settings]
+        default: stack
       apply:
         description: Apply the production deployment
+        type: boolean
+        default: false
+      preview:
+        description: Fingerprint from the Connect settings preview (required for Connect apply)
+        type: string
+        required: false
+      computers_signed_out:
+        description: Both computers have signed out of Bottega (Connect settings apply)
         type: boolean
         default: false
 
@@ -25,6 +38,11 @@ jobs:
     if: github.repository == 'thinkingjimmy/bottega' && github.ref == 'refs/heads/main'
     runs-on: ${{ fromJSON((github.event.repository.private && vars.RELAY_RUNS_ON) || '"ubuntu-latest"') }}
     timeout-minutes: 35
+    env:
+      RELAY_API_ZONE_NAME: getbottega.app
+      RELAY_TUNNEL_ZONE_NAME: bottegarelay.com
+      RELAY_DOMAIN: relay.getbottega.app
+      RELAY_LEGACY_TUNNEL_CLEANUP_MODE: enabled
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -38,17 +56,26 @@ jobs:
           node-version-file: package.json
           cache: false
           run-install: false
-      - run: vp install --frozen-lockfile
+      - name: Preview or apply Connect settings on the serving Worker
+        if: inputs.scope == 'connect-settings'
+        working-directory: infra/relay
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CONNECT_RUNTIME_TOKEN_NAME: ${{ vars.CONNECT_RUNTIME_TOKEN_NAME }}
+          CONNECT_PREVIEW: ${{ inputs.preview }}
+          CONNECT_SIGNED_OUT: ${{ inputs.computers_signed_out }}
+          RELAY_APPLY: ${{ inputs.apply }}
+        run: node scripts/connect-rollout.ts
+      - if: inputs.scope != 'connect-settings'
+        run: vp install --frozen-lockfile
       - name: Check credentials and plan relay
+        if: inputs.scope != 'connect-settings'
         working-directory: infra/relay
         env:
           ALCHEMY_HOME: ${{ runner.temp }}/alchemy
           T3CODE_RELAY_CLIENT_CONFIG_ENV: ${{ runner.temp }}/relay-client.env
-          RELAY_API_ZONE_NAME: getbottega.app
-          RELAY_TUNNEL_ZONE_NAME: getbottega.app
-          RELAY_DOMAIN: relay.getbottega.app
           RELAY_TUNNEL_CLEANUP_MODE: enabled
-          RELAY_LEGACY_TUNNEL_CLEANUP_MODE: off
           RELAY_POSTGRES_CLUSTER_SIZE: PS_5
           RELAY_POSTGRES_REPLICAS: "0"
           # bottega: The privacy-filtered Axiom spans power the relay health dashboard.
@@ -88,6 +115,9 @@ jobs:
           if [[ "$RELAY_APPLY" == true ]]; then
             node scripts/deploy-preflight.mjs --apply-clerk
             pnpm exec alchemy deploy --stage prod --env-file /dev/null --yes
-            curl --fail --silent --show-error --retry 8 --retry-all-errors --max-time 12 "https://$RELAY_DOMAIN/health" |
-              node --input-type=module -e 'import { readFileSync } from "node:fs"; if (JSON.parse(readFileSync(0,"utf8")).ok !== true) process.exit(1); console.log("Relay health check passed.");'
+            health_body="$RUNNER_TEMP/relay-health.json"
+            status=$(curl --fail --silent --show-error --retry 8 --retry-all-errors --max-time 12 \
+              --output "$health_body" --write-out '%{http_code}' "https://$RELAY_DOMAIN/health")
+            test "$status" = 200
+            node --input-type=module -e 'import { readFileSync } from "node:fs"; if (JSON.parse(readFileSync(0,"utf8")).ok !== true) process.exit(1); console.log("Relay health check passed.");' < "$health_body"
           fi

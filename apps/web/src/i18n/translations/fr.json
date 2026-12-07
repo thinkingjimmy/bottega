@@ -409,6 +409,11 @@
   "0458289e876625d8": ["Voir le commit ", ["sha"]],
   "045ede436cff0fe1": ["Agrandir le panneau (", ["shortcut"], ")"],
   "0462710704f77d56": "Système",
+  "0470729a34dd357e": [
+    "Utilise ",
+    ["usage"],
+    " alors que cette machine manque de mémoire. Arrêter cet agent aide les autres."
+  ],
   "047c980f665d118c": [
     "Premier · jusqu’à ",
     {
@@ -1009,7 +1014,6 @@
   "0b4bb4e046d6fc32": "Débit limité",
   "0b4cbe90b5ec4cd8": "Fil archivé, mais la navigation a échoué",
   "0b4cc8a51ae0f25f": "Réduire tous les dossiers",
-  "0b52e7b44f85c726": "Ce micro est débranché. Choisissez-en un autre.",
   "0b55e124bf2b5da8": ["Test du filtre ", ["number"]],
   "0b5843cf39b250c2": "Impossible de vérifier vos serveurs MCP",
   "0b5ab0399461fdbd": "Utiliser l’existant",
@@ -2098,6 +2102,7 @@
   "17c5901350cb0438": "Vous avez atteint la limite de votre espace de travail pour l’utilisation de votre forfait ChatGPT dans d’autres apps.",
   "17c9ab9aeaeaba26": ["Supprimer ", ["label"]],
   "17cac761b50ad02a": "Faute d’orthographe",
+  "17cd422cc04c96ad": [["name"], " manque de mémoire"],
   "17d270a5dfc197a6": "Vue tableau",
   "17d60a07476eb42f": "Relecteurs",
   "1802ae99e5708939": ["Utiliser ", ["name"], " pour la dictée ?"],
@@ -4801,7 +4806,6 @@
       ]
     }
   ],
-  "3525064e6cf55976": ["La mémoire ralentit les agents sur ", ["count"], " machines"],
   "35305496295eb206": "worktree",
   "35348754fe18ee78": [
     "Impossible de joindre le point de terminaison distant de l’environnement ",
@@ -7305,7 +7309,6 @@
     ],
     " ?"
   ],
-  "4da3405f90f44f9a": ["La mémoire ralentit les agents sur ", ["name"]],
   "4da923a8a4e1a3ee": "Fusionner maintenant",
   "4da9ab93c5161448": "Mettre l’enregistrement en pause",
   "4dab407e4b5bb516": "Choisissez un dossier sur l’autre machine.",
@@ -12642,7 +12645,6 @@
   "847d9f569fae7112": "Copier la demande pour l’administrateur",
   "847dfcd39ed0f9a5": "Connectez un environnement pour inspecter ses outils de gestion de versions et ses intégrations d’hébergement.",
   "847e680908469878": "Aucun commit sur cette branche.",
-  "847ec2ad5b53f900": "La mémoire ralentit les agents",
   "8487387b78449803": ["Bottega Connect n’est pas activé sur ", ["host"]],
   "848822d3afa775b2": "Réduire la taille de lecture",
   "848ac6f8fd47636e": ["Vérifiez que ", ["host"], " est allumé et que Bottega y est lancé."],
@@ -15562,6 +15564,7 @@
   "a5e57fdfde50aade": "Ajouter à la discussion",
   "a5e8accd9ab1ecdd": "Impossible de fusionner en retour",
   "a5e91ec358b5d782": "Gérer les ordinateurs de votre compte",
+  "a5f1381358ff85c4": "Mémoire insuffisante",
   "a5f4d16e788288fe": "Impossible d’installer le client relais.",
   "a5f71ece2dcb7510": "Une erreur s’est produite lors de l’enregistrement.",
   "a5f8407d3022c4c2": "Code",
@@ -19865,11 +19868,6 @@
   "d2093947a3362732": ["L’option ", ["position"], " nécessite au moins un choix."],
   "d20f79d41609a48e": "Bloc de code de la discussion",
   "d2163c2201ff8bd5": "Batterie",
-  "d2332b6459392f0d": [
-    "Utilise ",
-    ["usage"],
-    " alors que la mémoire ralentit les agents. L’arrêter aide les autres."
-  ],
   "d233ff3336e524e0": [["days"], " à ", ["time"]],
   "d239ed7c6e542da6": "WSL uniquement",
   "d24bd290598ff8dc": "Cette connexion ne peut pas modifier les actions du projet.",
@@ -20837,6 +20835,7 @@
     " pour y fermer aussi la session."
   ],
   "dbf46b8a81df4b2e": ["Pile ", ["number"], ", couche ", ["position"], " sur ", ["size"]],
+  "dbf65348c52b51c2": [["count"], " machines manquent de mémoire"],
   "dbf6f1e77cc2a56c": ["Ignorer l'erreur d'hôte pour ", ["host"]],
   "dbfe853f1c951250": "Ajoute un onglet Guide aux pull requests. Un agent explique les modifications et signale les décisions à relire.",
   "dc06ede61ff5d1cc": "Rétablir les valeurs par défaut de l’appareil",
@@ -23598,6 +23597,7 @@
   "fa2df246a03a7c18": "Exécution d’une commande",
   "fa32ec58bd3d6125": "Tous les serveurs",
   "fa35ac4156efbc68": [["computer"], " est en ligne et accessible"],
+  "fa38abe377bfcea4": "Microphone enregistré",
   "fa3ff3772d3cb1ba": "Fil sur une autre machine",
   "fa44b4c161a9e427": ["Réflexion (×", ["count"], ")"],
   "fa4dbbe16a2692d1": "Préparer l’envoi d’une pièce jointe",
