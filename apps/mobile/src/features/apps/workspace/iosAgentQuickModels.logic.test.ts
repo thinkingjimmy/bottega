@@ -73,6 +73,7 @@ describe("selectIosAgentQuickModels", () => {
     });
 
     expect(result.hasFavorites).toBe(false);
+    expect(result.currentUnfavorited).toBeNull();
     expect(result.totalCount).toBe(7);
     expect(result.models.map((m) => m.key)).toEqual([
       claudeOpus.key,
@@ -84,25 +85,54 @@ describe("selectIosAgentQuickModels", () => {
     ]);
   });
 
-  it("prioritizes favorites and still guarantees the currently active model is visible when favorites fill the cap", () => {
-    const favs = Array.from({ length: 6 }, (_, i) => makeModel("claude", `fav-${i}`));
-    const active = makeModel("codex", "active-model");
+  it("shows only favorited models without padding defaults, and surfaces an unfavorited active model separately", () => {
+    const fav1 = makeModel("claude", "fav-1", { isDefault: true });
+    const fav2 = makeModel("codex", "fav-2");
+    const nonFav1 = makeModel("codex", "other-1", { isDefault: true });
+    const activeNonFav = makeModel("antigravity", "active-model", { isDefault: true });
+    const groups: ProviderGroup[] = [
+      { providerKey: "claude", providerLabel: "Claude", models: [fav1] },
+      { providerKey: "codex", providerLabel: "Codex", models: [fav2, nonFav1] },
+      { providerKey: "antigravity", providerLabel: "Antigravity", models: [activeNonFav] },
+    ];
+
+    const withActiveFav = selectIosAgentQuickModels({
+      providerGroups: groups,
+      favoriteKeys: new Set([fav1.key, fav2.key]),
+      isDisplayed: (m) => m.key === fav1.key,
+    });
+    expect(withActiveFav.hasFavorites).toBe(true);
+    expect(withActiveFav.currentUnfavorited).toBeNull();
+    expect(withActiveFav.models.map((m) => m.key)).toEqual([fav1.key, fav2.key]);
+
+    const withUnfavoritedActive = selectIosAgentQuickModels({
+      providerGroups: groups,
+      favoriteKeys: new Set([fav1.key, fav2.key]),
+      isDisplayed: (m) => m.key === activeNonFav.key,
+    });
+    expect(withUnfavoritedActive.hasFavorites).toBe(true);
+    expect(withUnfavoritedActive.currentUnfavorited?.key).toBe(activeNonFav.key);
+    expect(withUnfavoritedActive.models.map((m) => m.key)).toEqual([fav1.key, fav2.key]);
+  });
+
+  it("keeps the active favorited model visible when favorites exceed the cap", () => {
+    const favs = Array.from({ length: 8 }, (_, i) => makeModel("claude", `fav-${i}`));
     const groups: ProviderGroup[] = [
       { providerKey: "claude", providerLabel: "Claude", models: favs },
-      { providerKey: "codex", providerLabel: "Codex", models: [active] },
     ];
 
     const result = selectIosAgentQuickModels({
       providerGroups: groups,
       favoriteKeys: new Set(favs.map((m) => m.key)),
-      isDisplayed: (m) => m.key === active.key,
+      isDisplayed: (m) => m.key === favs[7]!.key,
       limit: 6,
     });
 
     expect(result.hasFavorites).toBe(true);
+    expect(result.currentUnfavorited).toBeNull();
     expect(result.models).toHaveLength(6);
-    expect(result.models.some((m) => m.key === active.key)).toBe(true);
     expect(result.models[0]?.key).toBe(favs[0]?.key);
+    expect(result.models[5]?.key).toBe(favs[7]?.key);
   });
 
   it("excludes hidden, unavailable, and unavailable-subprovider models", () => {

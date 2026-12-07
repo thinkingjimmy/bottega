@@ -58,6 +58,7 @@ function QuickModelRow(props: {
   readonly option: ModelOption;
   readonly selected: boolean;
   readonly surface: IosAgentSheetSurface;
+  readonly isLast?: boolean;
   readonly onPress: () => void;
 }) {
   const gt = useGT();
@@ -141,13 +142,15 @@ function QuickModelRow(props: {
           ) : null}
         </View>
       </Pressable>
-      <View
-        style={{
-          marginLeft: 58,
-          height: StyleSheet.hairlineWidth,
-          backgroundColor: props.surface.separatorColor,
-        }}
-      />
+      {props.isLast ? null : (
+        <View
+          style={{
+            marginLeft: 58,
+            height: StyleSheet.hairlineWidth,
+            backgroundColor: props.surface.separatorColor,
+          }}
+        />
+      )}
     </View>
   );
 }
@@ -306,6 +309,35 @@ export function IosAgentModelsRoot(props: IosAgentModelsRootProps) {
         gap: 20,
       }}
     >
+      {quick.currentUnfavorited ? (
+        <View className="gap-2">
+          <Text
+            accessibilityRole="header"
+            className="px-3 text-xs font-t3-semibold text-foreground-muted"
+          >
+            {gt({
+              context: "section heading for the active model when it is not favorited",
+            })`Current model`}
+          </Text>
+          <View
+            className="overflow-hidden rounded-[22px]"
+            style={{
+              backgroundColor: surface.cardBg,
+              borderWidth: StyleSheet.hairlineWidth,
+              borderColor: surface.borderColor,
+            }}
+          >
+            <QuickModelRow
+              option={quick.currentUnfavorited}
+              selected
+              surface={surface}
+              isLast
+              onPress={() => props.onSelectModel(quick.currentUnfavorited!)}
+            />
+          </View>
+        </View>
+      ) : null}
+
       <View className="gap-2">
         <Text
           accessibilityRole="header"

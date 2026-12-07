@@ -10,6 +10,7 @@ export const IOS_AGENT_QUICK_MODEL_LIMIT = 6;
 
 export interface IosAgentQuickModelsResult {
   readonly models: ReadonlyArray<ModelOption>;
+  readonly currentUnfavorited: ModelOption | null;
   readonly hasFavorites: boolean;
   readonly totalCount: number;
 }
@@ -54,19 +55,26 @@ export function selectIosAgentQuickModels(input: {
 
   if (hasFavorites) {
     for (const model of favorites) add(model);
-    if (displayed && !seen.has(displayed.key)) {
-      if (picked.length < limit) {
-        add(displayed);
-      } else if (limit > 0) {
-        const replaced = picked[limit - 1];
-        if (replaced) seen.delete(replaced.key);
-        picked[limit - 1] = displayed;
-        seen.add(displayed.key);
-      }
+    if (
+      displayed &&
+      input.favoriteKeys.has(displayed.key) &&
+      !seen.has(displayed.key) &&
+      limit > 0
+    ) {
+      const replaced = picked[limit - 1];
+      if (replaced) seen.delete(replaced.key);
+      picked[limit - 1] = displayed;
+      seen.add(displayed.key);
     }
-  } else {
-    add(displayed);
+    return {
+      models: picked,
+      currentUnfavorited: displayed && !input.favoriteKeys.has(displayed.key) ? displayed : null,
+      hasFavorites: true,
+      totalCount,
+    };
   }
+
+  add(displayed);
 
   for (const model of allSelectable) {
     if (model.isDefault && !model.isLegacy) add(model);
@@ -94,7 +102,8 @@ export function selectIosAgentQuickModels(input: {
 
   return {
     models: picked,
-    hasFavorites,
+    currentUnfavorited: null,
+    hasFavorites: false,
     totalCount,
   };
 }
