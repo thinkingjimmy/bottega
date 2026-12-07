@@ -9,7 +9,6 @@ import { useGT, useMessages } from "gt-react-native";
 import { useActiveNewTask } from "../../state/active-new-task";
 import { ThreadUndoNotice } from "../home/ThreadUndoNotice";
 import type { EnvironmentId } from "@t3tools/contracts";
-import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
@@ -56,11 +55,9 @@ import { requestThreadMessageJump } from "./threadMessageJump";
 import { useThreadListSearchMatches } from "./useThreadListSearchMatches";
 import { useHomeListOptions } from "../home/home-list-options";
 import { useAtomValueWhileVisible } from "../home/home-route-visibility";
-import {
-  buildHomeListFilterMenuItems,
-  homeListFilterEnvironments,
-} from "../home/home-list-filter-menu";
-// bottega: Share the unified environment and project filter state with Android and fallback sidebars.
+import { homeListFilterEnvironments } from "../home/home-list-filter-menu";
+// bottega: Share the unified environment and project filter sheet across Android and fallback iOS sidebars.
+import { ThreadFilterSheet } from "../apps/workspace/ThreadFilterSheet";
 import {
   buildThreadFilterState,
   nextProjectKeyForEnvironmentChange,
@@ -158,6 +155,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   const messages = useMessages();
   const insets = useSafeAreaInsets();
   const [androidSearchOpen, setAndroidSearchOpen] = useState(false);
+  // bottega: Open the unified filter sheet from the fallback iOS split-view sidebar header.
+  const [iosFilterOpen, setIosFilterOpen] = useState(false);
   const androidSettingsOpen = useAndroidWorkspaceRoot()?.settingsOpen === true;
   const workspace = useWorkspaceTabs();
   const openAndroidSearch = () => {
@@ -252,10 +251,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
       }),
     [projectScopes, threads, pendingTasks, options.projectSortOrder],
   );
-  const projectFilterOptions = pickableProjectGroups(orderedProjectScopes).map((scope) => ({
-    key: scope.key,
-    label: scope.title,
-  }));
   const projectIconFallbacksByKey = useMemo(
     () => homeProjectIconFallbacksByKey(projectScopes),
     [projectScopes],
@@ -668,19 +663,11 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
         placeholder: gt({ context: "search field placeholder" })`Search`,
         accessibilityLabel: gt`Search threads`,
       }}
+      // bottega: Open ThreadFilterSheet from the fallback iOS split-view sidebar while keeping its active-filter icon.
       filter={{
         customized: threadFilter.activeCount > 0,
-        items: buildHomeListFilterMenuItems(
-          {
-            environments,
-            projects: projectFilterOptions,
-            selectedEnvironmentId: options.selectedEnvironmentId,
-            selectedProjectKey,
-            onEnvironmentChange: handleEnvironmentChange,
-            onProjectChange: setSelectedProjectKey,
-          },
-          messages,
-        ),
+        items: [],
+        onPress: threadFilter.hasChoices ? () => setIosFilterOpen(true) : undefined,
       }}
       sidebar={{
         width: props.width,
@@ -771,6 +758,9 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
           </SwipeableScrollGateProvider>
           <ThreadUndoNotice visible={props.visible} onOpenThread={props.onOpenThread} />
         </View>
+        {iosFilterOpen ? (
+          <ThreadFilterSheet filter={threadFilter} onClose={() => setIosFilterOpen(false)} />
+        ) : null}
       </>
     );
   }

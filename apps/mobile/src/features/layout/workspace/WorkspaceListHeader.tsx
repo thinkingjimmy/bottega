@@ -41,6 +41,8 @@ function SidebarColumnHeader(
       icon: workspaceListFilterIcon(props.filter.customized),
       title: gt`Thread list options`,
       items: props.filter.items,
+      // bottega: Allow the fallback iOS sidebar to open the unified ThreadFilterSheet.
+      onPress: props.filter.onPress,
     },
     onOpenSettings: props.onOpenSettings,
     resolve: m,
