@@ -104,6 +104,7 @@ export const es = {
   findTable: "Buscar una tabla…",
   newTable: "Nueva tabla",
   tableName: "Nombre de la tabla",
+  tableDescription: "Descripción de la tabla",
   tablePurpose: "¿Qué registra esta tabla?",
   emptyTableChoices: "Crea una tabla o pide a tu agente que registre datos aquí.",
   renameTable: "Cambiar nombre de la tabla",

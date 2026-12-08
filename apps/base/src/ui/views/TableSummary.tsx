@@ -183,85 +183,120 @@ export function TableSummary({
   columns,
   colgroup,
   rowActions,
+  freezeFirst = false,
   saving,
   onChange,
+  footerRowCount,
   ...data
 }: ViewData & {
   columns: BaseColumn[];
   colgroup: ReactNode;
   rowActions: boolean;
+  freezeFirst?: boolean;
   saving: boolean;
   onChange: (column: string, value: TableCalculation | null) => void;
+  footerRowCount?: { value: number; label: string } | undefined;
 }) {
   const t = useBaseText();
   const [open, setOpen] = useState<string>();
   const format = useFormatSummary();
   const { results, error } = useSummary(data, columns);
+  const mergeLeading = Boolean(footerRowCount && freezeFirst);
   return (
-    <table className="data-table table-summary" aria-label={t("columnTotals")}>
+    <table
+      className="data-table table-summary"
+      data-merged-footer={footerRowCount ? "" : undefined}
+      aria-label={t("columnTotals")}
+    >
       {colgroup}
       <tbody>
         {error ? (
           <tr>
-            <td colSpan={Math.max(1, columns.length + (rowActions ? 2 : 0))}>
+            <td
+              colSpan={Math.max(
+                1,
+                columns.length + (rowActions ? 2 : 0) + (footerRowCount ? 1 : 0),
+              )}
+            >
               <ReadError error={error} />
             </td>
           </tr>
         ) : null}
         <tr>
-          {rowActions ? <td aria-hidden data-pin="selection" /> : null}
+          {rowActions && !mergeLeading ? <td aria-hidden data-pin="selection" /> : null}
           {columns.map((column, index) => {
             const result = results.get(column.id);
             const label = result ? t(labels[result.aggregate]) : t("calculate");
+            const picker = (
+              <Popover
+                open={open === column.id}
+                onOpenChange={(shown) => {
+                  if (!shown || !saving) setOpen(shown ? column.id : undefined);
+                }}
+              >
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    className="summary-trigger"
+                    data-has-value={result ? "" : undefined}
+                    aria-disabled={saving || undefined}
+                    aria-label={[column.name, label, result && format(result.value)]
+                      .filter(Boolean)
+                      .join(", ")}
+                  >
+                    <span className={result ? "summary-label" : "summary-prompt"}>{label}</span>
+                    {result ? <span className="summary-value">{format(result.value)}</span> : null}
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent
+                  side="top"
+                  align="start"
+                  sideOffset={4}
+                  className="w-60 p-0"
+                  aria-label={column.name}
+                >
+                  <CalculationPicker
+                    {...data}
+                    column={column}
+                    selected={result?.aggregate ?? null}
+                    choose={(value) => {
+                      setOpen(undefined);
+                      if (value !== (result?.aggregate ?? null)) onChange(column.id, value);
+                    }}
+                  />
+                </PopoverContent>
+              </Popover>
+            );
+            if (index === 0 && footerRowCount && freezeFirst) {
+              return (
+                <td
+                  key={column.id}
+                  colSpan={rowActions ? 2 : 1}
+                  data-summary-column={column.id}
+                  data-pin="selection"
+                  className="summary-leading-cell"
+                >
+                  <div className="summary-leading">
+                    <span className="row-count" data-row-count={footerRowCount.value}>
+                      {footerRowCount.label}
+                    </span>
+                    {picker}
+                  </div>
+                </td>
+              );
+            }
             return (
               <td
                 key={column.id}
                 data-summary-column={column.id}
                 data-pin={index === 0 ? "first" : undefined}
               >
-                <Popover
-                  open={open === column.id}
-                  onOpenChange={(shown) => {
-                    if (!shown || !saving) setOpen(shown ? column.id : undefined);
-                  }}
-                >
-                  <PopoverTrigger asChild>
-                    <button
-                      type="button"
-                      className="summary-trigger"
-                      aria-disabled={saving || undefined}
-                      aria-label={[column.name, label, result && format(result.value)]
-                        .filter(Boolean)
-                        .join(", ")}
-                    >
-                      <span className={result ? "summary-label" : "summary-prompt"}>{label}</span>
-                      {result ? (
-                        <span className="summary-value">{format(result.value)}</span>
-                      ) : null}
-                    </button>
-                  </PopoverTrigger>
-                  <PopoverContent
-                    side="top"
-                    align="start"
-                    sideOffset={4}
-                    className="w-60 p-0"
-                    aria-label={column.name}
-                  >
-                    <CalculationPicker
-                      {...data}
-                      column={column}
-                      selected={result?.aggregate ?? null}
-                      choose={(value) => {
-                        setOpen(undefined);
-                        if (value !== (result?.aggregate ?? null)) onChange(column.id, value);
-                      }}
-                    />
-                  </PopoverContent>
-                </Popover>
+                {picker}
               </td>
             );
           })}
           {rowActions ? <td aria-hidden /> : null}
+          {footerRowCount ? <td aria-hidden className="table-gutter" /> : null}
         </tr>
       </tbody>
     </table>

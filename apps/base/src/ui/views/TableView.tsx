@@ -5,7 +5,16 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { Fragment, useCallback, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import { defaultRangeExtractor, useVirtualizer, type Range } from "@tanstack/react-virtual";
 import { ArrowDown, ArrowUp, Ellipsis, Pencil, Plus, Trash2 } from "lucide-react";
@@ -44,12 +53,14 @@ export function TableView(
     columnActions: ColumnActions;
     changeWidth: (column: string, width: number) => void;
     changeCalculation: (column: string, value: TableCalculation | null) => void;
+    footerRowCount?: { value: number; label: string } | undefined;
   },
 ) {
   const t = useBaseText();
   const caption = useId();
   const errorId = useId();
   const scroll = useRef<HTMLDivElement>(null);
+  const summaryScroll = useRef<HTMLDivElement>(null);
   const coarse = useCoarsePointer();
   const [preview, setPreview] = useState<{ column: string; width: number } | null>(null);
   const { table, view, writable, edit, remove, changeSort, savingView, columnActions } = props;
@@ -132,7 +143,8 @@ export function TableView(
   });
   const items = virtual.getVirtualItems();
   const padEnd = Math.max(0, virtual.getTotalSize() - (items.at(-1)?.end ?? 0));
-  const colspan = Math.max(1, visible.length + (writable ? 2 : 0));
+  const separateSummaryBar = Boolean(props.footerRowCount);
+  const colspan = Math.max(1, visible.length + (writable ? 2 : 0) + (separateSummaryBar ? 1 : 0));
   const widths = view.config.columnWidths;
   const widthFor = (column: BaseColumn) => {
     if (preview?.column === column.id) return preview.width;
@@ -159,6 +171,27 @@ export function TableView(
       <col />
     </colgroup>
   );
+
+  const showSeparateSummary = separateSummaryBar && visible.length > 0;
+
+  // Keep the pinned summary footer aligned with the table viewport's horizontal scroll and vertical scrollbar gutter.
+  useEffect(() => {
+    if (!showSeparateSummary) return;
+    const viewport = scroll.current;
+    const summary = summaryScroll.current;
+    if (!viewport || !summary) return;
+    const sync = () => {
+      const gutter = Math.max(0, viewport.offsetWidth - viewport.clientWidth);
+      summary.style.setProperty("--summary-scrollbar-end", `${gutter}px`);
+      if (summary.scrollLeft !== viewport.scrollLeft) {
+        summary.scrollLeft = viewport.scrollLeft;
+      }
+    };
+    sync();
+    const observer = new ResizeObserver(sync);
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [showSeparateSummary, tableWidth, rows.length]);
 
   return (
     <>
@@ -190,7 +223,15 @@ export function TableView(
         aria-labelledby={caption}
         tabIndex={0}
         onScroll={(event) => {
-          const index = Math.floor(event.currentTarget.scrollTop / rowHeight);
+          const viewport = event.currentTarget;
+          if (summaryScroll.current) {
+            const gutter = Math.max(0, viewport.offsetWidth - viewport.clientWidth);
+            summaryScroll.current.style.setProperty("--summary-scrollbar-end", `${gutter}px`);
+            if (summaryScroll.current.scrollLeft !== viewport.scrollLeft) {
+              summaryScroll.current.scrollLeft = viewport.scrollLeft;
+            }
+          }
+          const index = Math.floor(viewport.scrollTop / rowHeight);
           const item = layout?.[index];
           if (!layout || item?.kind === "row")
             setVisiblePage(Math.floor((item?.kind === "row" ? item.index : index) / rowsPerPage));
@@ -288,6 +329,7 @@ export function TableView(
                     </Button>
                   </th>
                 ) : null}
+                {separateSummaryBar ? <th aria-hidden className="table-gutter" /> : null}
               </tr>
             </thead>
             <tbody>
@@ -390,7 +432,7 @@ export function TableView(
                         </td>
                       ))}
                       {writable ? (
-                        <td>
+                        <td className="row-actions-cell">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button
@@ -431,8 +473,7 @@ export function TableView(
             <p className="empty">{t("noRows")}</p>
           ) : null}
           {data.more ? <MoreRows loading={data.busy} onMore={data.loadMore} /> : null}
-          {/* Read the first page before sending a full-table calculation to the same SQLite worker. */}
-          {visible.length > 0 && data.revision >= 0 ? (
+          {!separateSummaryBar && visible.length > 0 && data.revision >= 0 ? (
             <TableSummary
               table={table}
               view={view}
@@ -440,12 +481,69 @@ export function TableView(
               columns={visible}
               colgroup={colgroup}
               rowActions={writable}
+              freezeFirst={freezeFirst}
               saving={savingView}
               onChange={props.changeCalculation}
             />
           ) : null}
         </div>
       </SlimScroller>
+      {/* On desktop, keep column totals flush with the bottom edge so horizontal scrollbars sit above the footer instead of leaving a gap below it. */}
+      {showSeparateSummary ? (
+        <div
+          ref={summaryScroll}
+          className="table-summary-bar"
+          data-merged-footer=""
+          onScroll={(event) => {
+            if (scroll.current && scroll.current.scrollLeft !== event.currentTarget.scrollLeft) {
+              scroll.current.scrollLeft = event.currentTarget.scrollLeft;
+            }
+          }}
+        >
+          <div
+            className="table-summary-content"
+            data-freeze-first={freezeFirst || undefined}
+            style={
+              {
+                inlineSize: tableWidth,
+                "--base-leading-width": `${leadingWidth}px`,
+              } as CSSProperties
+            }
+          >
+            {/* Read the first page before sending a full-table calculation to the same SQLite worker. */}
+            {data.revision >= 0 ? (
+              <>
+                <TableSummary
+                  table={table}
+                  view={view}
+                  revision={data.revision}
+                  columns={visible}
+                  colgroup={colgroup}
+                  rowActions={writable}
+                  freezeFirst={freezeFirst}
+                  saving={savingView}
+                  onChange={props.changeCalculation}
+                  footerRowCount={props.footerRowCount}
+                />
+                {props.footerRowCount && !freezeFirst ? (
+                  <span
+                    className="row-count summary-row-count-pin"
+                    data-row-count={props.footerRowCount.value}
+                  >
+                    {props.footerRowCount.label}
+                  </span>
+                ) : null}
+              </>
+            ) : props.footerRowCount ? (
+              <div className="table-summary table-summary-placeholder" data-merged-footer="">
+                <span className="row-count" data-row-count={props.footerRowCount.value}>
+                  {props.footerRowCount.label}
+                </span>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
       {writable && confirmDelete ? (
         <FormDialog
           title={t("deleteSelected", { count: selectedRows.length })}

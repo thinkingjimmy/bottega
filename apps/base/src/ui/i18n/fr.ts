@@ -103,6 +103,7 @@ export const fr = {
   findTable: "Rechercher une table…",
   newTable: "Nouvelle table",
   tableName: "Nom de la table",
+  tableDescription: "Description de la table",
   tablePurpose: "Que contient cette table ?",
   emptyTableChoices: "Créez une table ou demandez à votre agent d’enregistrer des données ici.",
   renameTable: "Renommer la table",

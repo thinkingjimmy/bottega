@@ -1,12 +1,12 @@
 /**
  * [INPUT]: The active table, the table switcher, write permissions, and the table-level actions.
- * [OUTPUT]: TableHeader: the switcher, the table actions menu, and the purpose line that expands on click.
- * [POS]: The top of every Base view. Table actions live here; view actions live in ViewToolbar and column actions in ColumnMenu.
+ * [OUTPUT]: TableHeader for narrow touch Base, plus TableActionsMenu and TableDescriptionInfo shared with the single-row desktop toolbar.
+ * [POS]: Table-level chrome shared across touch and desktop Base layouts.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { useState, type ReactNode } from "react";
-import { Download, Ellipsis, Pencil, Sigma, Trash2, Upload } from "lucide-react";
+import { Download, Ellipsis, Info, Pencil, Sigma, Trash2, Upload } from "lucide-react";
 import { Button } from "../../components/controls/button";
 import {
   DropdownMenu,
@@ -15,23 +15,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../../components/overlays/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "../../components/overlays/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/overlays/tooltip";
 import type { BaseTable } from "../../data/catalog";
 import type { StructureAction } from "../../data/schema/structure";
 import { useBaseText } from "../i18n/translate";
 
-export function TableHeader({
-  switcher,
-  table,
-  canWrite,
-  writable,
-  exporting,
-  exportCsv,
-  importCsv,
-  showStats,
-  changeStructure,
-}: {
-  switcher: ReactNode;
-  table: BaseTable;
+export type TableActionMenuProps = {
   canWrite: boolean;
   writable: boolean;
   exporting: boolean;
@@ -39,60 +29,115 @@ export function TableHeader({
   importCsv: () => void;
   showStats: () => void;
   changeStructure: (action: StructureAction) => void;
-}) {
+  compact?: boolean | undefined;
+};
+
+export function TableActionsMenu({
+  canWrite,
+  writable,
+  exporting,
+  exportCsv,
+  importCsv,
+  showStats,
+  changeStructure,
+  compact = false,
+}: TableActionMenuProps) {
   const t = useBaseText();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size={compact ? "icon-sm" : "icon"}
+          aria-label={t("tableActions")}
+        >
+          <Ellipsis size={compact ? 14 : 16} />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-auto min-w-48">
+        {canWrite ? (
+          <DropdownMenuItem disabled={!writable} onSelect={() => changeStructure("renameTable")}>
+            <Pencil size={14} />
+            {t("renameTable")}
+          </DropdownMenuItem>
+        ) : null}
+        <DropdownMenuItem onSelect={showStats}>
+          <Sigma size={14} />
+          {t("columnStats")}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        {canWrite ? (
+          <DropdownMenuItem onSelect={importCsv}>
+            <Upload size={14} />
+            {t("importCsv")}
+          </DropdownMenuItem>
+        ) : null}
+        <DropdownMenuItem disabled={exporting} onSelect={exportCsv}>
+          <Download size={14} />
+          {t("exportCsv")}
+        </DropdownMenuItem>
+        {canWrite ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              disabled={!writable}
+              onSelect={() => changeStructure("deleteTable")}
+            >
+              <Trash2 size={14} />
+              {t("deleteTable")}
+            </DropdownMenuItem>
+          </>
+        ) : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+export function TableDescriptionInfo({ description }: { description: string }) {
+  const t = useBaseText();
+  return (
+    <Popover>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="table-info-trigger"
+              aria-label={t("tableDescription")}
+            >
+              <Info size={14} aria-hidden />
+            </Button>
+          </PopoverTrigger>
+        </TooltipTrigger>
+        <TooltipContent>{t("tableDescription")}</TooltipContent>
+      </Tooltip>
+      <PopoverContent align="start" className="table-description-popover">
+        <p className="table-description-popover-title">{t("tableDescription")}</p>
+        <p className="table-description-popover-body">{description}</p>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+export function TableHeader({
+  switcher,
+  table,
+  ...actions
+}: TableActionMenuProps & {
+  switcher: ReactNode;
+  table: BaseTable;
+}) {
   const [expanded, setExpanded] = useState(false);
   return (
     <header className="table-header">
       <h1 className="sr-only">{table.name}</h1>
       <div className="table-header-row">
         {switcher}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button type="button" variant="ghost" size="icon" aria-label={t("tableActions")}>
-              <Ellipsis size={16} />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-auto min-w-48">
-            {canWrite ? (
-              <DropdownMenuItem
-                disabled={!writable}
-                onSelect={() => changeStructure("renameTable")}
-              >
-                <Pencil size={14} />
-                {t("renameTable")}
-              </DropdownMenuItem>
-            ) : null}
-            <DropdownMenuItem onSelect={showStats}>
-              <Sigma size={14} />
-              {t("columnStats")}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            {canWrite ? (
-              <DropdownMenuItem onSelect={importCsv}>
-                <Upload size={14} />
-                {t("importCsv")}
-              </DropdownMenuItem>
-            ) : null}
-            <DropdownMenuItem disabled={exporting} onSelect={exportCsv}>
-              <Download size={14} />
-              {t("exportCsv")}
-            </DropdownMenuItem>
-            {canWrite ? (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  variant="destructive"
-                  disabled={!writable}
-                  onSelect={() => changeStructure("deleteTable")}
-                >
-                  <Trash2 size={14} />
-                  {t("deleteTable")}
-                </DropdownMenuItem>
-              </>
-            ) : null}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <TableActionsMenu {...actions} />
       </div>
       {table.description ? (
         <button

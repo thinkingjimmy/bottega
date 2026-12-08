@@ -28,6 +28,8 @@ const grantRefreshInterval = APP_ASSET_GRANT_TTL_MS - grantRefreshLeadTime;
 const grantRetryInterval = 30_000;
 const readyTimeout = 12_000;
 
+export type AppFrameStatus = "loading" | "ready" | "failed" | "navigated";
+
 type FrameProps = {
   app: AppDetail;
   environmentId: EnvironmentId;
@@ -35,6 +37,7 @@ type FrameProps = {
   route?: string | undefined;
   routeRevision?: number | undefined;
   reportRoute?: ((route: string) => void) | undefined;
+  onStatusChange?: ((status: AppFrameStatus) => void) | undefined;
   renewAccess: (assetMount?: string) => Promise<AppDetail | undefined>;
   reloadKey: string;
 };
@@ -87,6 +90,7 @@ function AppDocument({
   route = "",
   routeRevision = 0,
   reportRoute,
+  onStatusChange,
   renewAccess,
   reloadKey,
 }: FrameProps & { httpBaseUrl: string }) {
@@ -107,9 +111,14 @@ function AppDocument({
   const [initialAccess] = useState(() => accessUrls(app, httpBaseUrl, session));
   const [document, setDocument] = useState({ src: initialAccess?.entryUrl, revision: 0 });
   const { src, revision } = document;
-  const [status, setStatus] = useState<"loading" | "ready" | "failed" | "navigated">(
-    src ? "loading" : "failed",
-  );
+  const [status, setStatus] = useState<AppFrameStatus>(src ? "loading" : "failed");
+  const notifyStatus = useEffectEvent((next: AppFrameStatus) => {
+    onStatusChange?.(next);
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Report iframe load/bridge failure state to host chrome.
+  useEffect(() => {
+    notifyStatus(status);
+  }, [status]);
   const [task, setTask] = useState<import("@t3tools/contracts").ThreadId>();
   const access = useRef(initialAccess);
   const refreshAt = useRef(app.accessExpiresAt - grantRefreshLeadTime);

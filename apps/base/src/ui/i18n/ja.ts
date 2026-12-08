@@ -101,6 +101,7 @@ export const ja = {
   findTable: "テーブルを検索…",
   newTable: "新しいテーブル",
   tableName: "テーブル名",
+  tableDescription: "テーブルの説明",
   tablePurpose: "このテーブルには何を記録しますか？",
   emptyTableChoices: "テーブルを作成するか、エージェントにデータの記録を依頼してください。",
   renameTable: "テーブル名を変更",
