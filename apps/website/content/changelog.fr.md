@@ -2,6 +2,18 @@
 
 Ce fichier consigne les jalons du produit, pas les itérations internes d’implémentation.
 
+## 2026-12-09 — v0.1.6
+
+- Depuis une discussion sur ordinateur, installez Claude Code, Codex ou Antigravity et connectez-vous sans perdre votre brouillon.
+- Sur votre téléphone, tapez `@` pour chercher un fichier ou `/` pour parcourir les commandes, puis touchez les flèches du menu pour afficher la liste complète.
+  ![Le menu des commandes sur mobile affiche les commandes récentes, les catégories et un bouton pour agrandir la liste en haut à droite.](/changelog/v0.1.6/mobile-commands.png)
+- Mettez une consigne de côté sur un ordinateur et retrouvez-la avec ses pièces jointes sur un autre ordinateur connecté.
+- Quand un agent enregistre des données dans Base, ouvrez la table ou sa vue enregistrée directement depuis sa réponse.
+- En bas de la barre latérale sur ordinateur, sélectionnez l’anneau d’un agent pour voir le quota restant et quand il se renouvelle.
+- Configurez la lecture à voix haute dans les réglages de voix, puis sélectionnez le haut-parleur sous une réponse pour l’écouter.
+- Sur iPhone et Android, choisissez « Ouvrir sur cet appareil » dans le menu d’un onglet Open Artifact pour ouvrir son éditeur sur votre téléphone.
+- Sur un téléphone pliable, affichez une page web à côté de la discussion et gardez-la ouverte lorsque vous repliez l’écran.
+
 ## 2026-12-07 — v0.1.5
 
 - Dans une discussion, ouvrez une image ou un fichier et choisissez « Ajouter à la discussion » pour le joindre à votre prochain message.

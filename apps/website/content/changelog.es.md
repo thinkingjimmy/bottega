@@ -2,6 +2,18 @@
 
 Este archivo registra hitos del producto, no iteraciones internas de implementación.
 
+## 2026-12-09 — v0.1.6
+
+- Instala Claude Code, Codex o Antigravity e inicia sesión desde un chat de escritorio sin perder el borrador.
+- En el móvil, escribe `@` para buscar un archivo o `/` para ver los comandos y toca las flechas del menú para abrir la lista completa.
+  ![El menú de comandos del móvil muestra los comandos recientes, las categorías y un botón para ampliar la lista en la esquina superior derecha.](/changelog/v0.1.6/mobile-commands.png)
+- Guarda una instrucción para más tarde en un ordenador y recupérala con sus archivos adjuntos en otro ordenador conectado.
+- Cuando un agente registra datos en Base, puedes abrir la tabla o su vista guardada directamente desde la respuesta.
+- En la parte inferior de la barra lateral de escritorio, selecciona el anillo de uso de un agente para ver cuánta cuota le queda y cuándo se renueva.
+- Configura la lectura en voz alta en los ajustes de voz y pulsa el altavoz que aparece debajo de una respuesta para escucharla.
+- En el iPhone y en Android, selecciona «Abrir en este dispositivo» en el menú de una pestaña de Open Artifact para abrir su editor en el móvil.
+- En un móvil plegable, puedes ver una página web junto al chat y mantenerla abierta al plegar la pantalla.
+
 ## 2026-12-07 — v0.1.5
 
 - Abre una imagen o un archivo en el chat y selecciona «Añadir al chat» para adjuntarlo a tu próximo mensaje.

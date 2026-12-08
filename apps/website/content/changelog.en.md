@@ -4,6 +4,18 @@
 
 This file records product milestones, not internal implementation iterations. Dates describe when each capability reached its first coherent product form.
 
+## 2026-12-09 — v0.1.6
+
+- Install and sign in to Claude Code, Codex, or Antigravity from a desktop chat while your draft stays in place.
+- On your phone, type `@` to find a file or `/` to browse commands, then tap the arrows in the menu to see the full list.
+  ![The mobile commands menu shows recent commands, categories, and an expand button in the upper right.](/changelog/v0.1.6/mobile-commands.png)
+- Stash a prompt on one computer and restore it with its attachments on another connected computer.
+- After an agent records something in Base, open the table or its saved view directly from the reply.
+- At the bottom of the desktop sidebar, select an agent’s usage ring to see its remaining quota and when it resets.
+- Set up Read aloud in the voice settings, then select the speaker below a reply to listen to it.
+- On iPhone and Android, choose Open on this device from the menu of an Open Artifact tab to open its editor on your phone.
+- On a foldable phone, preview a webpage alongside your chat and keep the same page open when you fold the screen.
+
 ## 2026-12-07 — v0.1.5
 
 - Open an image or file in chat and select Add to chat to attach it to your next message.
