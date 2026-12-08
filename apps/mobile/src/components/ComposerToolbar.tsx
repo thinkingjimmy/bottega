@@ -305,15 +305,20 @@ export function ComposerActionButton(props: {
   readonly onTouchStart?: PressableProps["onTouchStart"];
 }) {
   const { scale, smallIconSize } = useAndroidControlSizing();
-  const circleSize = Math.round((props.size === "large" ? 44 : 30) * scale);
+  const large = props.size === "large";
+  // bottega: Scale the iOS send circle and its glyph together inside the toolbar slot.
+  const sendScale = Platform.OS === "ios" && props.variant === "primary" ? 1.1 : 1;
+  const circleSize = Math.round((large ? 44 : 30) * scale * sendScale);
+  const iconSize = Math.round((large ? 20 * scale : smallIconSize) * sendScale);
   const fadeIcon = props.disabled === true && props.variant !== "danger";
   return (
     <Pressable
       accessibilityLabel={props.accessibilityLabel}
       accessibilityRole="button"
       accessibilityState={{ disabled: props.disabled }}
-      className="size-[44px] shrink-0 items-center justify-center active:opacity-70"
-      style={props.size === "large" ? { width: 62 } : undefined}
+      // bottega: Center the 48pt iOS touch target on the existing 44pt toolbar row.
+      className="size-[44px] shrink-0 items-center justify-center active:opacity-70 ios:-my-[2px] ios:size-[48px]"
+      style={large ? { width: 62 } : undefined}
       disabled={props.disabled}
       onPress={props.onPress}
       onLongPress={props.onLongPress}
@@ -338,7 +343,7 @@ export function ComposerActionButton(props: {
         >
           <SymbolView
             name={props.icon}
-            size={props.size === "large" ? Math.round(20 * scale) : smallIconSize}
+            size={iconSize}
             weight="semibold"
             tintColorClassName={
               props.variant === "danger"
