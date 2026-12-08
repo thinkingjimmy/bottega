@@ -48,6 +48,8 @@ import {
 } from "./methods/updates.ts";
 import {
   getAppBranding,
+  isCustomFrontend,
+  restoreBundledFrontend,
   getDatabaseMigrationProgress,
   getLocalEnvironmentBootstraps,
   getLocalEnvironmentBearerToken,
@@ -115,6 +117,8 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handleSync(takeLegacyLocalStorage);
   yield* ipc.handle(completeLegacyLocalStorage);
   yield* ipc.handleSync(getAppBranding);
+  yield* ipc.handleSync(isCustomFrontend);
+  yield* ipc.handle(restoreBundledFrontend);
   yield* ipc.handle(getDatabaseMigrationProgress);
   yield* ipc.handleSync(getSystemLocale);
   yield* ipc.handleSync(getPreferredSystemLanguages);

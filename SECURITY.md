@@ -93,6 +93,10 @@ once it has one.
   the stated trust assumption; device approval is the mitigation.
 - `BOTTEGA_DEV_AUTH_TOKEN` and dev startup URLs are administrative by design and
   ignored outside development servers.
+- A custom frontend explicitly selected in the native desktop menu is trusted
+  app code, including future edits, until the user clears or replaces it.
+  Loading a frontend without that choice, or accepting a different server
+  identity at a saved address without approval, crosses that boundary.
 - An attacker already running code as the same OS user.
 
 ## Where enforcement lives
