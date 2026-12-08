@@ -13,7 +13,7 @@ import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
 import { use, useCallback, useRef, useState, type ReactNode, type Ref } from "react";
-import { Keyboard, Platform, useWindowDimensions, View, type ViewInstance } from "react-native";
+import { Keyboard, Platform, View, type ViewInstance } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import * as Dialog from "../../components/ui/Dialog";
@@ -33,7 +33,8 @@ import {
   useAdaptiveWorkspaceLayout,
   useWorkspacePaneState,
 } from "../layout/AdaptiveWorkspaceLayout";
-import { ThreadDetailsPopover } from "../apps/workspace/thread-details/ThreadDetailsPopover";
+// bottega: Present thread details in a native cross-platform sheet.
+import { ThreadDetailsSheet } from "../apps/workspace/thread-details/ThreadDetailsSheet";
 import type { ThreadInspectorMode } from "./thread-inspector-navigation";
 import { useWorkspaceBackNavigation } from "../layout/workspace/useAndroidWorkspaceNavigation";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
@@ -100,7 +101,6 @@ export function ThreadHeader(props: ThreadHeaderProps) {
   const gt = useGT();
   const { themeVariables } = useAppearancePreferences();
   const android = Platform.OS === "android";
-  const { width } = useWindowDimensions();
   const inDetailPanel = use(AndroidWorkspaceDetailPanelContext);
   const iconSize = inDetailPanel ? ANDROID_WORKSPACE_HEADER_ICON_SIZE : undefined;
   const goBack = useWorkspaceBackNavigation();
@@ -114,12 +114,8 @@ export function ThreadHeader(props: ThreadHeaderProps) {
   // bottega: Keep floating header content anchored when UIKit draws the toolbar.
   const headerRef = useRef<ViewInstance>(null);
   const titleRef = useRef<ViewInstance>(null);
-  const detailsKey = JSON.stringify([
-    props.gitControls.environmentId,
-    props.gitControls.threadId,
-    width,
-    panes.contentPaneWidth,
-  ]);
+  // bottega: Keep the native thread details sheet open across viewport resizes.
+  const detailsKey = JSON.stringify([props.gitControls.environmentId, props.gitControls.threadId]);
   const [openDetailsKey, setOpenDetailsKey] = useState<string | null>(null);
   const detailsOpen = openDetailsKey === detailsKey;
   const closeDetails = useCallback(() => setOpenDetailsKey(null), []);
@@ -282,10 +278,10 @@ export function ThreadHeader(props: ThreadHeaderProps) {
         ) : null}
       </View>
       {detailsAction && detailsOpen ? (
-        <ThreadDetailsPopover
-          headerRef={headerRef}
+        <ThreadDetailsSheet
           environmentLabel={props.environmentLabel}
           projectLabel={props.projectLabel}
+          cwd={props.cwd}
           gitControls={props.gitControls}
           hasThreadCwd={props.hasThreadCwd}
           onOpenFiles={

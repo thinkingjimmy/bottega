@@ -268,12 +268,12 @@
     "Code to approve",
     " ",
     {
-      "t": "span",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "span"
     }
   ],
   "029dbda77aea8039": "Publish result unavailable.",
@@ -411,6 +411,7 @@
   "0458289e876625d8": ["View commit ", ["sha"]],
   "045ede436cff0fe1": ["Maximize panel (", ["shortcut"], ")"],
   "0462710704f77d56": "System",
+  "0462bb0803bc46c8": "Local",
   "0470729a34dd357e": [
     "Using ",
     ["usage"],
@@ -612,18 +613,18 @@
   "071df873d735b899": "Agent",
   "07270db046c8f717": [
     {
-      "t": "span",
+      "c": "Declined to read thread “",
       "i": 1,
-      "c": "Declined to read thread “"
+      "t": "span"
     },
     {
       "i": 2,
       "v": "v"
     },
     {
-      "t": "span",
+      "c": "”",
       "i": 3,
-      "c": "”"
+      "t": "span"
     }
   ],
   "072c44b1534e2f1d": "Most downloaded",
@@ -784,11 +785,12 @@
   "09592a930d28bb13": "Servers",
   "095a31bac63ac346": "Unable to update the thread pull request",
   "095abb3f0fdaa0a3": "Choose the sound played when capture starts.",
+  "09699211838572a5": "Needs sign-in",
   "0969a0e94e3a10f3": [
     {
-      "t": "a",
+      "c": "Upgrade on Bottega account",
       "i": 1,
-      "c": "Upgrade on Bottega account"
+      "t": "a"
     },
     " ",
     "for more tunnels"
@@ -967,6 +969,7 @@
     "s for each project. Their issues list beside the repository's own, and agents file new issues in the first one unless asked for another."
   ],
   "0ab0a23e9ef2d537": "Failed command",
+  "0ac46648469c172c": [["used"], " / ", ["total"], " used (", ["percent"], "%)"],
   "0acdabe0cc54abe7": "Follow system",
   "0ad343123a7c449b": "Clipboard API is unavailable while copying Provider sign-in link.",
   "0aec0587f838a979": ["Could not set connection enabled: ", ["cause"]],
@@ -1160,12 +1163,12 @@
     "Premium",
     " ",
     {
-      "t": "span",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "span"
     }
   ],
   "0d638292306b307d": "Installed.",
@@ -1545,9 +1548,9 @@
     },
     " ",
     {
-      "t": "span",
+      "c": "· name set by the app",
       "i": 2,
-      "c": "· name set by the app"
+      "t": "span"
     }
   ],
   "1225c4b6cfbd1c9c": "Loading last run…",
@@ -1697,9 +1700,9 @@
     "This environment has no run with that link.",
     " ",
     {
-      "t": "button",
+      "c": "Back to the runs",
       "i": 1,
-      "c": "Back to the runs"
+      "t": "button"
     }
   ],
   "145ee126152c5479": "Move this command to the front of the queue",
@@ -1803,6 +1806,7 @@
   "14f96c8b70800339": "Couldn't read your agents' configs",
   "15054a99a0bf2e22": "The saved credential was rejected.",
   "150fd524f5957957": "Devices on the same network can then connect with a pairing code, no account needed. Bottega restarts once when you turn it on, and running tasks stop.",
+  "1513719fec2eab1c": "Signed in",
   "1513a15edb785f58": "Back to run",
   "15166c1be00d83be": "Unavailable",
   "1517e82329a0bdd1": ["Delete branch ", ["branch"], "?"],
@@ -1813,8 +1817,8 @@
     "New agent sessions can open and drive these devices. agent-device:",
     " ",
     {
-      "t": "DeviceToolVersions",
-      "i": 1
+      "i": 1,
+      "t": "DeviceToolVersions"
     }
   ],
   "1526b2291263031f": "Unable to open link.",
@@ -1917,12 +1921,12 @@
     "Switch to",
     " ",
     {
-      "t": "code",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "code"
     },
     "?"
   ],
@@ -2043,7 +2047,6 @@
   "1729510a38d64340": "Live transcription",
   "172bd168010e1783": "No speech model matches.",
   "172d26ad9ab3c6e3": ["Could not remove ", ["path"], ". ", ["message"]],
-  "17362e8085667426": "Runs on this machine; agents start it themselves.",
   "173661b658bcef5b": ["Sign in to ", ["agent"]],
   "173850a5699262fc": "Preview: Reset Zoom",
   "1739c231b22644c5": "This file is not UTF-8 text. Open it in another app to view its contents.",
@@ -2235,6 +2238,7 @@
   "19df05d390e2c3ae": "Show all projects",
   "19e2a9ff13a49122": "Voice",
   "19eaab0f8c742cb5": "The cited response is unavailable",
+  "19eb5d33bba23381": "The MCP gateway is off, so agents don't use these sign-ins.",
   "19f2cd6eba241fe0": "Branch updated with the base branch",
   "19f516bedbfd712b": ["Could not read this thread through ", ["via"]],
   "19fd1473d84aba97": "Choose project icon",
@@ -2374,12 +2378,12 @@
     "Updated",
     " ",
     {
-      "t": "span",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "span"
     }
   ],
   "1bced8645b636cf9": [
@@ -2453,6 +2457,7 @@
   "1c5879d287821457": "Set as default",
   "1c5bbc27975de5fd": [["count"], "d"],
   "1c5bd1c48e01c189": "Environment identification",
+  "1c5d25b5c3efcf91": "SSE transport",
   "1c62465168172651": "Sync branch",
   "1c6364f171ad0ff0": "Adds this side chat to the main thread's next message.",
   "1c63acc81dd47294": "That Open VSX extension manifest is too large.",
@@ -2684,8 +2689,8 @@
       "v": "v"
     },
     {
-      "t": "ArrowRightIcon",
-      "i": 2
+      "i": 2,
+      "t": "ArrowRightIcon"
     },
     {
       "i": 3,
@@ -2857,9 +2862,9 @@
     "Turn them on for this server in",
     " ",
     {
-      "t": "Link",
+      "c": "Settings → Labs",
       "i": 1,
-      "c": "Settings → Labs"
+      "t": "Link"
     },
     "."
   ],
@@ -3099,6 +3104,7 @@
   ],
   "236f83dec2ef4eba": "Letters",
   "237630eaacd486b8": "Continue without an agent",
+  "23777dcecbbf8789": "Add",
   "23858658171de9af": [
     [
       "term",
@@ -3159,16 +3165,16 @@
     "Check out this",
     " ",
     {
-      "t": "Select",
-      "i": 1,
       "d": {
         "b": {
-          "mr": "merge request",
           "cr": "change request",
+          "mr": "merge request",
           "other": "pull request"
         },
         "t": "s"
-      }
+      },
+      "i": 1,
+      "t": "Select"
     }
   ],
   "24ad1bebc3d6d26c": [
@@ -3371,9 +3377,9 @@
   "2659e6e14f1a8211": [
     "Use ",
     {
-      "t": "code",
+      "c": "bottega",
       "i": 1,
-      "c": "bottega"
+      "t": "code"
     },
     " from any terminal. Adds one line to",
     " ",
@@ -3512,6 +3518,7 @@
   "27c5ae7ed9835197": "Immediately",
   "27c857ea3a48247a": ["Source control action '", ["action"], "' ended without a terminal result."],
   "27e2c59b9e59f246": "This connection cannot import projects or thread history.",
+  "27e7ad8e58037a82": "The MCP gateway is off, so you can't sign in here.",
   "27eaed50af3b806b": "This connection cannot change environment settings.",
   "27ed0fe1082a5cd1": [
     [
@@ -3865,8 +3872,8 @@
     "Signed in as",
     " ",
     {
-      "t": "RedactedSensitiveText",
-      "i": 1
+      "i": 1,
+      "t": "RedactedSensitiveText"
     },
     "."
   ],
@@ -3935,16 +3942,16 @@
     "Copy",
     " ",
     {
-      "t": "Select",
-      "i": 1,
       "d": {
         "b": {
-          "mr": "MR",
           "cr": "change request",
+          "mr": "MR",
           "other": "PR"
         },
         "t": "s"
-      }
+      },
+      "i": 1,
+      "t": "Select"
     },
     " ",
     "number"
@@ -4103,13 +4110,11 @@
   ],
   "2eebd695249c75c9": [
     {
-      "t": "RedactedLogin",
-      "i": 1
+      "i": 1,
+      "t": "RedactedLogin"
     },
     " ",
     {
-      "t": "span",
-      "i": 2,
       "c": [
         "can't be used: ",
         {
@@ -4117,7 +4122,9 @@
           "v": "v"
         },
         " reports this login as invalid."
-      ]
+      ],
+      "i": 2,
+      "t": "span"
     }
   ],
   "2eeff7454753db0f": "Sent artifact feedback",
@@ -4432,7 +4439,6 @@
   "31e1de387cb2bfdf": "Could not run automation",
   "31e5f73dbc12baa1": "This document has too much content to preview.",
   "31effb8eda96d61c": "Management key",
-  "31f02bbc34a27c65": "Servers your agents load from their own configs. Add one to Bottega and every agent gets it, with one sign-in kept by Bottega. The agent's own config stays as it is.",
   "31f9b9adac633168": "No reset credit left.",
   "320889a026aa8c2a": ["Adding a worktree of ", ["name"], "..."],
   "320abbac2c297ca3": "Enable network access?",
@@ -4469,12 +4475,12 @@
     " from",
     " ",
     {
-      "t": "code",
-      "i": 2,
       "c": {
         "i": 3,
         "v": "v"
-      }
+      },
+      "i": 2,
+      "t": "code"
     }
   ],
   "327315889483ee44": "Play a short sample using the selected speech provider.",
@@ -4758,34 +4764,34 @@
   "351b04db6c0f7bf3": "Pull",
   "351f6930c132a3fc": [
     {
-      "t": "span",
-      "i": 1,
       "c": [
         {
-          "t": "span",
+          "c": "Applying settings for",
           "i": 2,
-          "c": "Applying settings for"
+          "t": "span"
         },
         {
           "i": 3,
           "v": "v"
         }
-      ]
+      ],
+      "i": 1,
+      "t": "span"
     },
     {
-      "t": "span",
-      "i": 4,
       "c": [
         {
-          "t": "span",
+          "c": "on",
           "i": 5,
-          "c": "on"
+          "t": "span"
         },
         {
           "i": 6,
           "v": "v"
         }
-      ]
+      ],
+      "i": 4,
+      "t": "span"
     }
   ],
   "35305496295eb206": "worktree",
@@ -4974,6 +4980,18 @@
   "377ef3b5497ac848": "No internet connection",
   "37819cf9b549b56b": "Resolved",
   "3784848cc2c6116c": "Control previews",
+  "378baf0052fef265": [
+    ["free"],
+    " free across ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " disk"],
+        "other": [["count"], " disks"]
+      }
+    ]
+  ],
   "378f789d43adaa4f": "Create a new worktree",
   "37921e8aab1c3409": "When closing a device tab",
   "3792d438dd71b999": "pull request merge closed automatically sidebar",
@@ -5053,9 +5071,9 @@
     },
     " ",
     {
-      "t": "span",
+      "c": "reviewed",
       "i": 2,
-      "c": "reviewed"
+      "t": "span"
     }
   ],
   "388f38e8ab00ab3f": "Keep threads with a PR",
@@ -5111,18 +5129,18 @@
   "3910d7460bbb090c": "Checking your Codex CLI...",
   "39195783757e5b70": [
     {
-      "t": "span",
+      "c": "Failed to read thread “",
       "i": 1,
-      "c": "Failed to read thread “"
+      "t": "span"
     },
     {
       "i": 2,
       "v": "v"
     },
     {
-      "t": "span",
+      "c": "”",
       "i": 3,
-      "c": "”"
+      "t": "span"
     }
   ],
   "391fcf82f628f2a0": ["Worktree: ", ["path"]],
@@ -5402,8 +5420,6 @@
     },
     " ",
     {
-      "t": "span",
-      "i": 2,
       "c": [
         "via",
         " ",
@@ -5411,9 +5427,12 @@
           "i": 3,
           "v": "v"
         }
-      ]
+      ],
+      "i": 2,
+      "t": "span"
     }
   ],
+  "3b7f35692d960ae2": "Unsupported",
   "3b86a20ad2f01d95": "Found in the stack",
   "3b890173a6021412": "Update this environment's server to reorder active threads.",
   "3b893da0373ab50e": "Add action",
@@ -5539,7 +5558,6 @@
       }
     ]
   ],
-  "3c68f10b11e4853c": "Turned off in settings.",
   "3c6d1caef66f3135": "Remote",
   "3c7763243445b28d": "Stop server",
   "3c78f8841b6516ba": [
@@ -5655,8 +5673,8 @@
     "Signed in as",
     " ",
     {
-      "t": "RedactedSensitiveText",
-      "i": 1
+      "i": 1,
+      "t": "RedactedSensitiveText"
     }
   ],
   "3dc555b1b7265a6b": "Could not link relay environment:",
@@ -5752,6 +5770,7 @@
   "3e40d8b828e2990d": ["Make sure Bottega is running on ", ["host"], "."],
   "3e42814d5a07cf27": "Link",
   "3e43ba38dc317506": ["Merge this conversation back into ", ["parentTitle"]],
+  "3e443412be3f1b9c": "Turned off in settings. Bottega still holds its sign-in.",
   "3e45feb875ee8e83": "Pulled",
   "3e46100a6e6ab6cf": "File change",
   "3e471b43f85cfdd0": "Open chatgpt.com/plugins on the web, then + and Add custom MCP server.",
@@ -6035,11 +6054,13 @@
   ],
   "410d2dafa1c24692": [["hours"], "h"],
   "41210f99adeeba78": "Require a second click on the inline archive action before a thread is archived.",
+  "412211be51fc42c1": "The MCP gateway is off. Turn it on in Labs to use sign-ins here.",
   "4124c529476df32b": [["label"], " ", ["elapsed"]],
   "4125238369262ae7": "Model for commit messages, pull request text, and branch or bookmark names. When disabled, use the text generation model configured for this environment.",
   "4126e9ffcc03ecca": "Approve workflows to run",
   "412acd7029956ab1": "Change an issue's state",
   "412ef0a0a8c7d228": "Turn on a cleanup rule to use this.",
+  "41301931ddd142c7": [["used"], " of ", ["total"], " used, ", ["free"], " free"],
   "4133604b272aa20f": "Conversations not on the diff loaded so far",
   "4133fd562fbb0859": [["label"], ": Unavailable. ", ["message"]],
   "4134bcaa776d7444": "Account sign-in did not load. Check your network and try again.",
@@ -6078,12 +6099,12 @@
     "Enter the password or verification code required by",
     " ",
     {
-      "t": "code",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "code"
     },
     ". Bottega passes your response to the local SSH process and keeps it in memory to reuse for this host. Bottega does not write it to disk."
   ],
@@ -6105,12 +6126,12 @@
     "Choose which",
     " ",
     {
-      "t": "code",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "code"
     },
     " ",
     "login each ",
@@ -6124,23 +6145,23 @@
     "Leases, drives, and streams devices. Create one per environment with",
     " ",
     {
-      "t": "code",
+      "c": "simlock --gateway token create --role agent",
       "i": 1,
-      "c": "simlock --gateway token create --role agent"
+      "t": "code"
     },
     ", or leave it blank to add it later. A blank token uses the machine's",
     " ",
     {
-      "t": "code",
+      "c": "AGENT_DEVICE_DAEMON_AUTH_TOKEN",
       "i": 2,
-      "c": "AGENT_DEVICE_DAEMON_AUTH_TOKEN"
+      "t": "code"
     },
     " when its",
     " ",
     {
-      "t": "code",
+      "c": "AGENT_DEVICE_DAEMON_BASE_URL",
       "i": 3,
-      "c": "AGENT_DEVICE_DAEMON_BASE_URL"
+      "t": "code"
     },
     " is this gateway."
   ],
@@ -6175,12 +6196,12 @@
     "Updated",
     " ",
     {
-      "t": "span",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "span"
     },
     " ",
     "ago"
@@ -6192,7 +6213,6 @@
   "42b5d2e261922d73": "Superseded attempt",
   "42c2b330d1501e1d": "The attachment is unavailable.",
   "42c550438a206e01": "Color",
-  "42c76af5160f47ba": "Couldn't reach it to check for a sign-in.",
   "42ca532c7d78db39": "Unable to resize browser viewport",
   "42d4320e289ee692": [
     "Install update ",
@@ -6458,12 +6478,12 @@
     "Checked",
     " ",
     {
-      "t": "span",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "span"
     },
     " ",
     "ago"
@@ -6493,49 +6513,49 @@
   "46215f972e430c49": "Guest",
   "4621c679ba854397": [
     {
-      "t": "span",
-      "i": 1,
       "c": [
         {
-          "t": "span",
+          "c": "Applying settings for",
           "i": 2,
-          "c": "Applying settings for"
+          "t": "span"
         },
         {
           "i": 3,
           "v": "v"
         }
-      ]
+      ],
+      "i": 1,
+      "t": "span"
     },
     {
-      "t": "span",
-      "i": 4,
       "c": [
         {
-          "t": "span",
+          "c": "on",
           "i": 5,
-          "c": "on"
+          "t": "span"
         },
         {
           "i": 6,
           "v": "v"
         }
-      ]
+      ],
+      "i": 4,
+      "t": "span"
     },
     {
-      "t": "span",
-      "i": 7,
       "c": [
         {
-          "t": "span",
+          "c": "in",
           "i": 8,
-          "c": "in"
+          "t": "span"
         },
         {
           "i": 9,
           "v": "v"
         }
-      ]
+      ],
+      "i": 7,
+      "t": "span"
     }
   ],
   "462923364881e9ec": "Open pull requests and changes panels proactively",
@@ -6681,7 +6701,6 @@
       }
     ]
   ],
-  "473f599abfbde3ca": "Signed in. Turn on Labs → MCP gateway for agents to use it.",
   "4740c38b2edd194d": "Read only. These subagents cannot take messages.",
   "474774458cbb272c": "Address",
   "474db3fce8eb73f9": "Updates",
@@ -6753,12 +6772,12 @@
     "Waiting for approval ·",
     " ",
     {
-      "t": "span",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "span"
     }
   ],
   "486501baacfef344": "Send this message to Muse.",
@@ -6987,8 +7006,8 @@
   "4a98174d589dc462": [
     "next ",
     {
-      "t": "ScheduledRelativeLabel",
-      "i": 1
+      "i": 1,
+      "t": "ScheduledRelativeLabel"
     }
   ],
   "4a9a62174b3b0632": ["Revoke approval of the ", ["kind"], " command"],
@@ -7234,6 +7253,7 @@
   "4cedf35251137750": "Terminal: Toggle",
   "4cf9f622f256004d": "Workspace folder missing",
   "4cfac1a091aae90a": "All done",
+  "4cfc9c05b5b568d7": "Other servers",
   "4d039d9988e03605": [
     [
       "count",
@@ -7324,12 +7344,12 @@
   "4e6e18388a5ac6da": [
     "Attempted path",
     {
-      "t": "code",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "code"
     }
   ],
   "4e71de1c5ccd032a": "Use global setting",
@@ -7383,12 +7403,12 @@
     "Space recovered",
     " ",
     {
-      "t": "strong",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "strong"
     }
   ],
   "4f35510f82831e79": "File explorer",
@@ -7443,12 +7463,12 @@
     "Host:",
     " ",
     {
-      "t": "span",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "span"
     }
   ],
   "4f7ce0311aa2eebb": "Expected",
@@ -7460,6 +7480,7 @@
   "4f9d7ec0c5b02f83": "This model uses one fixed language.",
   "4fa0e35cea153c02": "Project source",
   "4fa923fdbe2e528a": "Check account",
+  "4fb23f60717d69d3": "Plain HTTP",
   "4fb6d432e2ccd043": "Close device toolbar",
   "4fb8f22ba6bb3b31": "Search failed",
   "4fc09b0b8e318d50": ["Conflicts with ", ["baseBranch"]],
@@ -7571,16 +7592,16 @@
     "Link",
     " ",
     {
-      "t": "Select",
-      "i": 1,
       "d": {
         "b": {
-          "mr": "merge request",
           "cr": "change request",
+          "mr": "merge request",
           "other": "pull request"
         },
         "t": "s"
-      }
+      },
+      "i": 1,
+      "t": "Select"
     },
     " ",
     "to a thread"
@@ -7615,9 +7636,9 @@
   "51084dc8b78ed141": [
     "Write ",
     {
-      "t": "code",
+      "c": "${NAME}",
       "i": 1,
-      "c": "${NAME}"
+      "t": "code"
     },
     " to read a value from the environment's variables instead of saving it here."
   ],
@@ -7951,7 +7972,6 @@
   "540fd44cfe628730": "Failed to load WSL state.",
   "54139af0114a2729": "Red & green (default)",
   "5416332145a621cd": "Opening device…",
-  "541922f7002fad01": "Turn on Labs → MCP gateway to sign in here.",
   "541e21fa1e96b792": "Scheduled task is incomplete",
   "542b6cc324265cb6": "Via",
   "542ef10ed251b050": "Fold command timed out.",
@@ -8158,20 +8178,20 @@
   "569646fa8c570d95": "stacked split side by side unified inline view",
   "5698a24295f0b108": [
     {
-      "t": "RedactedLogin",
-      "i": 1
+      "i": 1,
+      "t": "RedactedLogin"
     },
     " ",
     {
-      "t": "span",
-      "i": 2,
       "c": [
         "can't be used: ",
         {
           "i": 3,
           "v": "v"
         }
-      ]
+      ],
+      "i": 2,
+      "t": "span"
     }
   ],
   "56aab9a5adf8bd92": "Could not load machine requests:",
@@ -8190,6 +8210,7 @@
     "\""
   ],
   "56e440e355fc998b": "Stack merge request completed",
+  "56f2dbd498ad43c7": "Couldn't reach it to check for a sign-in.",
   "56f37ff8ca568059": "stack",
   "56f4a07d3a111330": "Retry",
   "56f4cf580fe3fccc": "Higher accuracy with a longer reference processing budget for your selected languages.",
@@ -8319,6 +8340,7 @@
   "589d377cc1945adc": ["Reset the ", ["provider"], " provider to its defaults?"],
   "589fd089a068b764": ["Accepted as ", ["signedInAs"], "."],
   "58a56cb3f0905132": "Show more",
+  "58a95270c996a4c9": ["Running low on disk space · ", ["free"], " free"],
   "58b486c702e22919": "Summarize your review (optional)",
   "58b82eb1b1c08051": ["Downloaded ", ["fileName"]],
   "58bd53673434bd5b": "Apps",
@@ -8372,12 +8394,12 @@
     " said",
     " ",
     {
-      "t": "span",
-      "i": 2,
       "c": {
         "i": 3,
         "v": "v"
-      }
+      },
+      "i": 2,
+      "t": "span"
     },
     ": ",
     {
@@ -8408,6 +8430,7 @@
   "599230b637e5b1a8": "Waiting for the server before file attachments can send",
   "5993714e544d48c6": "No machine by that name",
   "599453e38fabc528": "Preparing local...",
+  "599789f783e8fee1": "No sign-in",
   "5997d8db800cf069": "Enter the server's URL.",
   "599ad83173ef7607": "Move",
   "599f8a0035749616": "Could not verify your permissions. Retrying automatically.",
@@ -8460,12 +8483,12 @@
     " isn't installed on",
     " ",
     {
-      "t": "span",
-      "i": 2,
       "c": {
         "i": 3,
         "v": "v"
-      }
+      },
+      "i": 2,
+      "t": "span"
     },
     ", so requests here use your own GitHub login and its lower rate limit."
   ],
@@ -8786,6 +8809,7 @@
   "5e304d3afa0b58f1": "Cut off by a steer",
   "5e351fc3c9f2c301": "Toggle theme editor",
   "5e38f7b8074332c7": ["Remove option ", ["number"]],
+  "5e392fe6184a9cfd": [["percent"], "% used"],
   "5e3be85aabbe71d4": "Theme Editor: Toggle",
   "5e3c7c602e902d63": "Read a queued message",
   "5e4f65d543e41b85": "Remove group and its conditions",
@@ -9177,6 +9201,7 @@
   "62f00defec23cc38": "Continue in background",
   "62f028f671eb6131": "Choose icon",
   "62f63229f663a83d": "Change labels",
+  "62f675cebd956a18": "Turned off",
   "62f78eb2a68beddf": "Close side chat",
   "62f8a7774dc1ffb7": "Queue",
   "62f9b4da00c123a0": [["label"], " picker RGB value"],
@@ -9622,9 +9647,9 @@
     },
     " ",
     {
-      "t": "span",
+      "c": "commented",
       "i": 2,
-      "c": "commented"
+      "t": "span"
     }
   ],
   "67a503b54c93e830": "Messages loading",
@@ -9927,12 +9952,12 @@
     " through",
     " ",
     {
-      "t": "strong",
-      "i": 2,
       "c": {
         "i": 3,
         "v": "v"
-      }
+      },
+      "i": 2,
+      "t": "strong"
     },
     ", which bills its API key. The key is shared with dictation."
   ],
@@ -10300,16 +10325,16 @@
     "Could not load",
     " ",
     {
-      "t": "Select",
-      "i": 1,
       "d": {
         "b": {
-          "mr": "merge request",
           "cr": "change request",
+          "mr": "merge request",
           "other": "pull request"
         },
         "t": "s"
-      }
+      },
+      "i": 1,
+      "t": "Select"
     },
     " ",
     "activity"
@@ -10386,11 +10411,13 @@
   "6e213186f9f6f071": "Open parent",
   "6e22cbe17bed242f": "Tent stand",
   "6e23c5cd99081fc7": "assigned someone",
+  "6e26e63dc5feafca": "Uses headers",
   "6e273cbecdaed47a": [["count"], " waiting on you"],
   "6e30afb274560bad": [["action"], " (", ["shortcut"], ")"],
   "6e31427d97fded16": "Show requests",
   "6e384a750c45e36f": ["Create private repository on ", ["host"]],
   "6e389393e0a32fda": "Your next message starts a fresh session",
+  "6e3c8364346c2462": ["Almost out of disk space · ", ["free"], " free"],
   "6e3ed65e6d847101": "No available machine, or another action change is saving.",
   "6e47058eabb1f3f2": ["File attachment, ", ["name"], ", ", ["size"]],
   "6e494a3d9c29d14a": "Smallest shown",
@@ -10896,6 +10923,7 @@
   ],
   "735861fe5a3126ac": ["Continues on ", ["machine"]],
   "7358fc924eb75c35": "Manage account",
+  "7362b65ea9bc3c7a": "Servers from your agents' own configs. Adding one copies it to Bottega without changing their files.",
   "7362e5585220163d": "Device",
   "736406a96ddadcd8": "Downloaded only",
   "73697a9ce78c8797": "The source environment is not connected.",
@@ -11032,12 +11060,12 @@
     "You said",
     " ",
     {
-      "t": "span",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "span"
     },
     ": ",
     {
@@ -11075,23 +11103,23 @@
     "Leases, drives, and streams devices. Create one with",
     " ",
     {
-      "t": "code",
+      "c": "simlock --gateway token create --role agent",
       "i": 1,
-      "c": "simlock --gateway token create --role agent"
+      "t": "code"
     },
     ", or leave it blank to add it later. A blank token uses the machine's",
     " ",
     {
-      "t": "code",
+      "c": "AGENT_DEVICE_DAEMON_AUTH_TOKEN",
       "i": 2,
-      "c": "AGENT_DEVICE_DAEMON_AUTH_TOKEN"
+      "t": "code"
     },
     " when its",
     " ",
     {
-      "t": "code",
+      "c": "AGENT_DEVICE_DAEMON_BASE_URL",
       "i": 3,
-      "c": "AGENT_DEVICE_DAEMON_BASE_URL"
+      "t": "code"
     },
     " is this gateway."
   ],
@@ -11240,7 +11268,6 @@
   "76db937530aeb1a3": ["Video decoder: ", ["message"]],
   "76dc133052545af2": "Could not merge the stack",
   "76e01f9d1b2f07b4": "Running devices",
-  "76e2fbdd0af19a6b": [["free"], " free"],
   "76f2993bccd14fef": "Answer pending questions",
   "76f973099c6a6d74": ["Unknown replay scenario \"", ["model"], "\"."],
   "76fe26bbd888a7eb": [["modifierLabel"], " + Enter for multiline prompts"],
@@ -11380,6 +11407,7 @@
   ],
   "77fdf9a4e5c0285d": "Refresh remote branch status in the background.",
   "7802c1a28d81ded4": "This provider is not available on this environment.",
+  "78039948bbe03b83": "Already in Bottega.",
   "78057aac0dcf0b9d": [
     ["agent"],
     " ",
@@ -11410,16 +11438,16 @@
     "A workflow ties agents, code, schedules and questions to you into one run that survives restarts. Write one under",
     " ",
     {
-      "t": "button",
+      "c": "Definitions",
       "i": 1,
-      "c": "Definitions"
+      "t": "button"
     },
     ", or ask an agent to.",
     " ",
     {
-      "t": "a",
+      "c": "Read the guide",
       "i": 2,
-      "c": "Read the guide"
+      "t": "a"
     }
   ],
   "783fe8721ae775b4": ["Connection failed. Reason: ", ["error"]],
@@ -11580,8 +11608,6 @@
   ],
   "79dc57b3b1a40f91": [
     {
-      "t": "span",
-      "i": 1,
       "c": [
         "↻ +",
         {
@@ -11589,7 +11615,9 @@
           "v": "v"
         },
         "%"
-      ]
+      ],
+      "i": 1,
+      "t": "span"
     },
     " ",
     "in ",
@@ -11599,24 +11627,23 @@
     }
   ],
   "79ebd059191bd73e": "Composer: Mode",
-  "79f1be4f3baf28e9": ["From ", ["agents"], "."],
   "79f4de2e5f7f5a95": "How new worktrees in this project populate git submodules.",
   "79f4f5308329d5ec": "The previous request may have started. Open its thread to check before sending again.",
   "79f568585b54bc50": "Context and usage are both in a healthy range.",
   "79ff2f619fc1b4c2": [
     {
-      "t": "span",
+      "c": "Stopped reading thread “",
       "i": 1,
-      "c": "Stopped reading thread “"
+      "t": "span"
     },
     {
       "i": 2,
       "v": "v"
     },
     {
-      "t": "span",
+      "c": "”",
       "i": 3,
-      "c": "”"
+      "t": "span"
     }
   ],
   "79ffc779b271fe0b": [
@@ -11857,9 +11884,9 @@
     ". Open a new terminal to use",
     " ",
     {
-      "t": "code",
+      "c": "bottega",
       "i": 2,
-      "c": "bottega"
+      "t": "code"
     },
     "."
   ],
@@ -12187,7 +12214,6 @@
   "7f9082282b6178fe": "Warning",
   "7f9ba1635ae9dda1": "Workflow runs",
   "7fa5da79a0066d30": "2 machines",
-  "7fa97c36cf85d105": "Signed in. Every agent reaches it through Bottega.",
   "7fa9827113b721e0": "Update the extension",
   "7faa182e9651f8ac": [
     [
@@ -12425,8 +12451,8 @@
   "8273d53bd6a6f665": [
     "Next run ",
     {
-      "t": "ScheduledRelativeLabel",
-      "i": 1
+      "i": 1,
+      "t": "ScheduledRelativeLabel"
     }
   ],
   "827c3a05ef76739a": "Issues from your projects appear here.",
@@ -12728,8 +12754,8 @@
     "Open simulators and emulators in the Device panel. Hub:",
     " ",
     {
-      "t": "DeviceToolVersions",
-      "i": 1
+      "i": 1,
+      "t": "DeviceToolVersions"
     }
   ],
   "863056f6e3edfd60": "Nobody matches that.",
@@ -12769,9 +12795,9 @@
   "86f71ac04d41f95e": [
     "Press a shortcut. Use ",
     {
-      "t": "code",
+      "c": "Backspace",
       "i": 1,
-      "c": "Backspace"
+      "t": "code"
     },
     " to clear. Shortcuts are environment-wide. Projects using the same action share its shortcut."
   ],
@@ -12881,6 +12907,7 @@
   "87db335d17f1a59a": "Discovering sign-in methods…",
   "87e220f3f4ac1c6a": "Unknown IndexedDB error",
   "87e975b43ae0f3b2": ["Cell ", ["number"]],
+  "87f474254f5564fe": "Turned off in settings.",
   "87f5a4a50c13781c": "Test transcript",
   "87f5d0c61b335f38": "View usage in ChatGPT with your connected account.",
   "87fb0a5eaba4f3c3": ["Running: ", ["url"]],
@@ -12907,7 +12934,6 @@
       }
     ]
   ],
-  "881e38e7ede78c94": "Needs no sign-in. Every agent gets it.",
   "882a7614e3caa566": "Link to this thread",
   "882fd25f90c63141": [
     [
@@ -12942,17 +12968,17 @@
     "Let the Device panel lease simulators and emulators from your own",
     " ",
     {
-      "t": "a",
+      "c": "Simlock",
       "i": 1,
-      "c": "Simlock"
+      "t": "a"
     },
     " ",
     "pool, added in",
     " ",
     {
-      "t": "Link",
+      "c": "Devices",
       "i": 2,
-      "c": "Devices"
+      "t": "Link"
     },
     ". An alpha that may change or break. Bottega never installs Simlock."
   ],
@@ -13092,18 +13118,18 @@
   "89925bf629ed0b61": ["moved this to ", ["state"]],
   "89934e70e0b21355": [
     {
-      "t": "span",
+      "c": "Reading thread “",
       "i": 1,
-      "c": "Reading thread “"
+      "t": "span"
     },
     {
       "i": 2,
       "v": "v"
     },
     {
-      "t": "span",
+      "c": "”",
       "i": 3,
-      "c": "”"
+      "t": "span"
     }
   ],
   "8997cba2abc2b94f": "Only apps you approve can use it. You can turn it off in Settings.",
@@ -13331,8 +13357,8 @@
       "v": "v"
     },
     {
-      "t": "ArrowRightIcon",
-      "i": 3
+      "i": 3,
+      "t": "ArrowRightIcon"
     },
     {
       "i": 4,
@@ -13343,6 +13369,7 @@
   "8c390d604223f58f": [["via"], " is no longer linked to ", ["label"]],
   "8c3cd5db1f9c4a7f": "Open again",
   "8c4411e98c9b2ba2": ["Paused at ", ["step"]],
+  "8c4d63afc3ec27fc": "Running low on disk space",
   "8c50f508a32ef536": "Path to the Muse Code binary on this environment. Sign in with muse login on that host.",
   "8c543c73a3b7c3f5": "Remove an MCP server",
   "8c5e9c0debffcc50": "Device stream connection failed. Reconnecting…",
@@ -13561,12 +13588,12 @@
     "Running: Disabled from",
     " ",
     {
-      "t": "code",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "code"
     }
   ],
   "8fb4451717425201": "Video preview",
@@ -13698,23 +13725,23 @@
     "A token saved here is used before",
     " ",
     {
-      "t": "code",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "code"
     },
     " ",
     "and the",
     " ",
     {
-      "t": "code",
-      "i": 3,
       "c": {
         "i": 4,
         "v": "v"
-      }
+      },
+      "i": 3,
+      "t": "code"
     },
     " ",
     "login, so ",
@@ -13834,12 +13861,12 @@
   "93195db6f63012c0": "Unavailable",
   "931f5dd977eb31b5": [
     {
-      "t": "span",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "span"
     },
     ": ",
     {
@@ -13940,6 +13967,7 @@
   "946c169c79ce1137": "Verifying installation…",
   "94722bcbd8fb621e": "Enable a provider in Settings to send a message",
   "94745d08c731bde8": "The font took too long to load.",
+  "9479ceecc8aea646": "Plain HTTP to another machine; Bottega won't send it a sign-in. Bottega still holds its sign-in.",
   "94906bc2c1703d86": "Codex setup failed. Try again.",
   "949398bd7daa657e": "Resizing preview...",
   "94a0ee4100b8c7f5": ["Reinstall ", ["name"]],
@@ -14032,12 +14060,12 @@
     "Enter a path relative to",
     " ",
     {
-      "t": "code",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "code"
     },
     "."
   ],
@@ -14055,9 +14083,9 @@
     " tunnels.",
     " ",
     {
-      "t": "a",
+      "c": "Upgrade on Bottega account",
       "i": 2,
-      "c": "Upgrade on Bottega account"
+      "t": "a"
     },
     " ",
     "to Premier for ",
@@ -14189,6 +14217,7 @@
   "969bb2ebedd0a18d": "Worktree ready",
   "969c6dfdfacd5f51": "Needs attention",
   "96a9111bc3fa6cef": "London",
+  "96a93da2b0cbb58c": "Open Labs",
   "96a9ccd6e9470b62": "Thermal",
   "96abb2b9f5588524": "Write files",
   "96c3e86b433a1516": "Draw",
@@ -14197,7 +14226,6 @@
   "96e261ec462ae465": "Finished",
   "96e36e0333af5535": "Settled threads",
   "96ed3e7a747cb36f": "device flat border frame bezel 2d 3d simulator",
-  "96f09d3e90a7ed67": ["Already in Bottega. From ", ["agents"], "."],
   "96f24f0d1c86ae72": "You only need to sign in with ChatGPT. This CLI doesn’t need fixing.",
   "96f46fc6fb6f61f4": ["Edit ", ["label"]],
   "96f626130ea0ccc5": "Capture needs attention. Go back to check access.",
@@ -14824,6 +14852,7 @@
   "9e9790c111ff47b6": "This disk image uses APFS, which cannot be previewed yet.",
   "9e9ada12d7c7276a": "Voice input is not available",
   "9eaae4f44b451990": "Samples",
+  "9eac33b5dfe37339": "Needs no sign-in. Every agent gets it.",
   "9eae463720500113": "Stored on the server.",
   "9eb22a422b56c8e6": [
     [
@@ -14971,6 +15000,7 @@
   "a033a865a7861bfe": ["Authenticated as ", ["account"], " · ", ["detail"]],
   "a034c6eed75c3256": "No installed editors found",
   "a03f1edc7c67a30c": "Update confirmation failed.",
+  "a05212269019c5d8": "Runs on this machine. Bottega still holds its sign-in.",
   "a05911fc822484b4": "Sign in to Bottega Connect before linking Bottega account.",
   "a060187e70ab99ff": "New model",
   "a0617ef433010e57": "PR",
@@ -15587,12 +15617,12 @@
     "This instance uses",
     " ",
     {
-      "t": "code",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "code"
     },
     ", which is not available in this build. Its configuration is preserved."
   ],
@@ -15608,6 +15638,7 @@
   "a7074e485249126d": "Not granted",
   "a70a730797ff0829": "That Open VSX extension has no readable manifest.",
   "a7108441ddd489bd": "This workbook contains inconsistent cell rows.",
+  "a71c45ce1d413375": "Uses SSE, which Bottega doesn't support.",
   "a71dbfe78544267d": ["Delete ", ["title"]],
   "a723a1d6aaf921e4": "Cleanup model not saved",
   "a724658f06afa115": "Invalid HEIF dimensions.",
@@ -15686,7 +15717,6 @@
   "a7df6acbe89a99a9": "Original error",
   "a7e2554c47b04d38": "Delete view",
   "a7e28cc09bb85621": "Remove checkout",
-  "a7e3a7efe1ae484a": "Plain HTTP to another machine; Bottega won't send it a sign-in.",
   "a7e53d815b06c809": [
     [
       "status",
@@ -15704,7 +15734,6 @@
   "a7e74fc6f2e96237": "Shows words in your draft as you speak, before the recording finishes.",
   "a7e9f255bcf28417": "Schedule type",
   "a7ed9f047a895afc": "Skip code blocks when reading",
-  "a7f039728815defa": "Turned off in settings. Bottega still holds its sign-in.",
   "a7f525695195f5b3": "Rename…",
   "a7f7db481296601d": "Installed",
   "a7fa3bb3284419c4": "Unassigned",
@@ -15990,12 +16019,12 @@
     "Setting up",
     " ",
     {
-      "t": "span",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "span"
     },
     ". Bottega runs the coding agents you already use. Set up one to start chatting."
   ],
@@ -16121,9 +16150,9 @@
     "Confirm on",
     " ",
     {
-      "t": "a",
+      "c": "t3.chat",
       "i": 1,
-      "c": "t3.chat"
+      "t": "a"
     },
     ", then select Refresh."
   ],
@@ -16647,20 +16676,21 @@
     "Speed:",
     " ",
     {
-      "t": "strong",
-      "i": 1,
       "c": [
         {
           "i": 2,
           "v": "v"
         },
         " s"
-      ]
+      ],
+      "i": 1,
+      "t": "strong"
     },
     " ",
     "/ 30 s"
   ],
   "b160873f7d86e789": [["label"], " · ", ["left"], "% left"],
+  "b16e9ed16b50cd1b": "Plain HTTP to another machine; Bottega won't send it a sign-in.",
   "b1757125d041023c": [
     "After you stop, ",
     ["environment"],
@@ -16867,12 +16897,12 @@
   "b35256ca61016104": "Add source",
   "b354ab9a5479dd58": [
     {
-      "t": "span",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "span"
     },
     " ",
     "from ",
@@ -16901,12 +16931,12 @@
     "Sign in with",
     " ",
     {
-      "t": "code",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "code"
     },
     " ",
     "on the server host, then rescan to choose accounts here."
@@ -17073,9 +17103,9 @@
     "Share a thread with a guest who watches live and sends messages you approve. Sign in and link this machine in",
     " ",
     {
-      "t": "Link",
+      "c": "Sharing & access",
       "i": 1,
-      "c": "Sharing & access"
+      "t": "Link"
     },
     ". Turning it off stops every guest link."
   ],
@@ -17140,12 +17170,12 @@
   "b5d49146d29126c6": [
     "or run",
     {
-      "t": "code",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "code"
     }
   ],
   "b5efabf5bfae6161": "Waiting for the Bottega Connect sign-in to load.",
@@ -17197,7 +17227,6 @@
   "b6851236d8df8ed7": ["Check ", ["provider"], " again"],
   "b689fecbf96f33a1": "Find on page isn't available for this page",
   "b68af0dcf56ec1c2": [["count"], " failed"],
-  "b693502ec1a40dde": "Signs in with OAuth. Sign in once and every agent can use it.",
   "b69b7d542a6b90d3": "Retry loading diff",
   "b6a1413775d8b651": "Its CLI can’t start. A file it needs is missing.",
   "b6a29fff7c7c0808": "None",
@@ -17226,16 +17255,16 @@
     "Reopen",
     " ",
     {
-      "t": "Select",
-      "i": 1,
       "d": {
         "b": {
-          "mr": "merge request",
           "cr": "change request",
+          "mr": "merge request",
           "other": "pull request"
         },
         "t": "s"
-      }
+      },
+      "i": 1,
+      "t": "Select"
     }
   ],
   "b745d481a18e6108": "Off",
@@ -17313,9 +17342,9 @@
   "b8366d1d16d38d54": [
     "Whoosh ",
     {
-      "t": "span",
+      "c": "(Default)",
       "i": 1,
-      "c": "(Default)"
+      "t": "span"
     }
   ],
   "b83bfe958ab48e0f": "Bottega Connect tunnel disabled",
@@ -17750,7 +17779,6 @@
   "bce781677dec6069": "Failed to archive thread",
   "bceed73aed25e9b6": "Side by side",
   "bcf43ae7b6c16ae5": "Cleaning up…",
-  "bd01e4bbefa57a9d": "Add to Bottega",
   "bd07ccc79ad985fc": "Limited support",
   "bd0b46a167b224af": [["device"], " was signed out of your account"],
   "bd129acbdbfac7e9": "Coalesce key",
@@ -18016,9 +18044,9 @@
     "Let agents here work on your other machines, and theirs here. Turn it on for each machine, then link them in",
     " ",
     {
-      "t": "Link",
+      "c": "Connections",
       "i": 1,
-      "c": "Connections"
+      "t": "Link"
     },
     ". While off, nothing new starts over a link; running tasks finish."
   ],
@@ -18516,6 +18544,7 @@
     ]
   ],
   "c5eeb70175e6c20a": "Reset to automatic",
+  "c5f83d20a9dc96d6": "MCP servers apply to the whole environment. Select All projects to change them.",
   "c5fc2d75a8e09dbd": "Path",
   "c5fe746ec731243f": "accessibility a11y screen reader nvda jaws voiceover orca narrator speech announce read aloud messages activity steps",
   "c604e6989b8bf55c": ["Also link each machine back to ", ["source"]],
@@ -18549,49 +18578,49 @@
   "c66e5eea0122b9c7": "Could not open the artifact",
   "c67257a88f8de917": [
     {
-      "t": "span",
-      "i": 1,
       "c": [
         {
-          "t": "span",
+          "c": "Applying settings for",
           "i": 2,
-          "c": "Applying settings for"
+          "t": "span"
         },
         {
           "i": 3,
           "v": "v"
         }
-      ]
+      ],
+      "i": 1,
+      "t": "span"
     },
     {
-      "t": "span",
-      "i": 4,
       "c": [
         {
-          "t": "span",
+          "c": "across",
           "i": 5,
-          "c": "across"
+          "t": "span"
         },
         {
           "i": 6,
           "v": "v"
         }
-      ]
+      ],
+      "i": 4,
+      "t": "span"
     },
     {
-      "t": "span",
-      "i": 7,
       "c": [
         {
-          "t": "span",
+          "c": "in",
           "i": 8,
-          "c": "in"
+          "t": "span"
         },
         {
           "i": 9,
           "v": "v"
         }
-      ]
+      ],
+      "i": 7,
+      "t": "span"
     }
   ],
   "c676da8becd21c5a": "One moment while your account loads.",
@@ -18684,12 +18713,12 @@
     "Every file in",
     " ",
     {
-      "t": "code",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "code"
     },
     " ",
     "defines workflows. A change to one is picked up without a restart."
@@ -18772,12 +18801,12 @@
     "Servers to",
     " ",
     {
-      "t": "span",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "span"
     }
   ],
   "c8bd209b000fc81d": [
@@ -18882,12 +18911,12 @@
   "c95c7a4b64686703": ["Could not unlink the environment from cloud: ", ["detail"]],
   "c975133c24d68bb3": [
     {
-      "t": "span",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "span"
     },
     " ",
     "lines ",
@@ -18905,8 +18934,8 @@
   "c97e21dd6897fa79": [
     "Signed in as",
     {
-      "t": "RedactedSensitiveText",
-      "i": 1
+      "i": 1,
+      "t": "RedactedSensitiveText"
     }
   ],
   "c98009be9a273b31": "Open run",
@@ -19049,9 +19078,9 @@
   "cae547f9f04e2b93": "Theme variants may only be named \"light\" or \"dark\".",
   "cae5c3205c01d062": [
     {
-      "t": "span",
+      "c": "A workflow file has a problem.",
       "i": 1,
-      "c": "A workflow file has a problem."
+      "t": "span"
     },
     " ",
     "The last version that did keeps running."
@@ -19169,12 +19198,12 @@
     "Enter code",
     " ",
     {
-      "t": "code",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "code"
     },
     " ",
     "in your browser."
@@ -19387,6 +19416,7 @@
   "ce4c1599719b5fd0": "Word wrap",
   "ce52da61e7bb0e7f": "Update extension",
   "ce53e96e7b145637": "Your own instructions for cleanup.",
+  "ce555c88d3c5346b": "Added",
   "ce581268956c79c1": "Reset composer context to default",
   "ce5c81a41b72193a": "New task",
   "ce6972cd8f367f64": ["Could not send ", ["signal"]],
@@ -19749,6 +19779,7 @@
   "d2093947a3362732": ["Option ", ["position"], " needs at least one choice."],
   "d20f79d41609a48e": "Chat code block",
   "d2163c2201ff8bd5": "Battery",
+  "d2186474e9a34805": "Server",
   "d233ff3336e524e0": [["days"], " at ", ["time"]],
   "d239ed7c6e542da6": "WSL only",
   "d24bd290598ff8dc": "This connection cannot change project actions.",
@@ -19936,9 +19967,9 @@
       "v": "v"
     },
     {
-      "t": "span",
+      "c": [" ", "· whoever runs it gets this access"],
       "i": 2,
-      "c": [" ", "· whoever runs it gets this access"]
+      "t": "span"
     }
   ],
   "d46fa2743ebbb495": [["providers"], " update in progress."],
@@ -20109,12 +20140,12 @@
     "This agent wants to use the threads in every project on",
     " ",
     {
-      "t": "span",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "span"
     },
     "."
   ],
@@ -20164,16 +20195,16 @@
   "d6d12787718d7a1f": [
     "Skip the install if you already have ",
     {
-      "t": "code",
+      "c": "bottega",
       "i": 1,
-      "c": "bottega"
+      "t": "code"
     },
     ". If",
     " ",
     {
-      "t": "code",
+      "c": "bottega",
       "i": 2,
-      "c": "bottega"
+      "t": "code"
     },
     " is not found after installing, add the folder the installer names to your PATH."
   ],
@@ -20233,12 +20264,12 @@
     " for dictation or read aloud on",
     " ",
     {
-      "t": "strong",
-      "i": 2,
       "c": {
         "i": 3,
         "v": "v"
-      }
+      },
+      "i": 2,
+      "t": "strong"
     },
     " ",
     "will lose access."
@@ -20282,18 +20313,18 @@
   "d758f1dee7bbea5f": "Resize",
   "d75cf9ecf4f0be12": [
     {
-      "t": "span",
+      "c": "Read thread “",
       "i": 1,
-      "c": "Read thread “"
+      "t": "span"
     },
     {
       "i": 2,
       "v": "v"
     },
     {
-      "t": "span",
+      "c": "”",
       "i": 3,
-      "c": "”"
+      "t": "span"
     }
   ],
   "d76439d85a38e5fe": "Pursuing goal",
@@ -20314,12 +20345,12 @@
     "Workspace folder:",
     " ",
     {
-      "t": "code",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "code"
     },
     ". Check the link's path or locate the file in Files."
   ],
@@ -20403,9 +20434,9 @@
     "Get one from Use Bottega in another app (MCP), Settings → Sharing & access, or",
     " ",
     {
-      "t": "code",
+      "c": "bottega auth pairing create",
       "i": 1,
-      "c": "bottega auth pairing create"
+      "t": "code"
     },
     " on this machine."
   ],
@@ -20647,6 +20678,7 @@
   "dac0c1e1a54f2b30": "Green",
   "dac46f3c9d007f8b": "Once",
   "dacf5e91681c0bf1": "Back",
+  "dad537d19fd2b20d": [["free"], " free of ", ["total"]],
   "dadfee4c88b7dab0": "No issue trackers are available on this environment.",
   "dae732e30148d98c": "Off",
   "daf626d7e9b8f321": "Tab size for you and agents. Fill fits the panel; other sizes show the device toolbar.",
@@ -20655,6 +20687,7 @@
   "dafe71617c4db2a2": "Foreground",
   "db00caecfd4723b5": "Turn off Linux (WSL)?",
   "db0b9779935f092f": "Show folder threads on two lines: the title, then your customized row items.",
+  "db135655b9ec1f23": [["percent"], "% used · 1 disk · ", ["name"]],
   "db156f54150910d9": [
     [
       "count",
@@ -20807,6 +20840,7 @@
     ]
   ],
   "dc7b9a7105f8a050": "No reviews",
+  "dc7dde9e5aa8c55e": "Agents fail once the disk is full. Free space or remove unused worktrees.",
   "dc828161fb5bae3d": "No activity yet.",
   "dc82afec0b71a847": [
     "Reconnect ",
@@ -20830,9 +20864,9 @@
   "dcd203d82cc65b22": [
     "Enter a path relative to ",
     {
-      "t": "code",
+      "c": "the workspace",
       "i": 1,
-      "c": "the workspace"
+      "t": "code"
     },
     "."
   ],
@@ -20854,6 +20888,7 @@
   "dd2ac2de2ccbf08b": "Start without a project",
   "dd2bf8db8f44ab76": "Uncommitted",
   "dd2d9da97c1faf1f": "Recording time",
+  "dd2e77252c30ab9d": "No MCP servers configured on this environment.",
   "dd2ebe5b11195240": "Network exposure changes restart the backend and must be controlled where the server process is launched.",
   "dd326fb70069c274": "No items were kept.",
   "dd3b83e636657ab8": ["Update ", ["name"]],
@@ -21000,6 +21035,7 @@
   "df3222fe79bb95d2": "Default viewport height",
   "df39fd80b3b9e7e7": "Settings search results",
   "df3ecd16393d3436": ["Bottega on ", ["host"], " did not answer"],
+  "df44fd2648fe2216": "Runs on this machine; agents start it themselves.",
   "df473787d3255703": "Release the model’s memory on the environment after it sits idle.",
   "df4cf566c6d08a4b": "Import scripts",
   "df4fdf30955a7955": "Compacting before the cache expires…",
@@ -21049,12 +21085,12 @@
     "This agent wants to use the threads in every project on",
     " ",
     {
-      "t": "span",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "span"
     },
     " ",
     "(",
@@ -21154,6 +21190,7 @@
   "e0d3d1518b158237": "Pull Request: Copy Link or Thread",
   "e0dba26c06830eb7": "Choose files",
   "e0e454ea066773e1": "An unexpected error occurred.",
+  "e0f1789c4964d62c": "Address or command",
   "e0f68c2e11d6a0a1": "Restarting…",
   "e0fed7acaa0b6589": "Merge",
   "e105b889a58b66db": "Start the window title with the thread's status, like Needs approval, and its name, so screen readers read them first when you switch apps. Taskbars, shared screens, and time trackers see it too.",
@@ -21223,12 +21260,12 @@
     " is not authenticated on this server. Sign in or configure credentials using the",
     " ",
     {
-      "t": "code",
-      "i": 2,
       "c": {
         "i": 3,
         "v": "v"
-      }
+      },
+      "i": 2,
+      "t": "code"
     },
     " ",
     "tool on the server host to enable change request features."
@@ -21426,12 +21463,12 @@
     " said",
     " ",
     {
-      "t": "span",
-      "i": 2,
       "c": {
         "i": 3,
         "v": "v"
-      }
+      },
+      "i": 2,
+      "t": "span"
     },
     "."
   ],
@@ -21778,8 +21815,8 @@
   "e81927b01b8b505c": [
     "Compacting for ",
     {
-      "t": "WorkingTimer",
-      "i": 1
+      "i": 1,
+      "t": "WorkingTimer"
     }
   ],
   "e8205a3b0f0edb04": "Environments registered to your account. Connections on this device are managed in Settings.",
@@ -22017,6 +22054,7 @@
   "e9eacd84866775f5": "Search licenses",
   "e9f0097131f9f67a": "Setting up...",
   "e9f4b93c4ec30453": "Sign-in code",
+  "e9f4c03a60bb16e0": "From",
   "e9f7bbee69f6ff6b": [["items"], " and ", ["last"]],
   "e9fa2a9e07bc739a": "Open on its own page",
   "ea0324bb5ddefc34": "Chat: New Local",
@@ -22144,13 +22182,14 @@
   "eb06160a98c4dd18": [
     "Working for ",
     {
-      "t": "WorkingTimer",
-      "i": 1
+      "i": 1,
+      "t": "WorkingTimer"
     }
   ],
   "eb080430ec6f90b7": "Provider updated",
   "eb146ff3df3d7caf": "Duration",
   "eb14f029220a1981": "Dismiss error",
+  "eb18941d08cbd941": "Unreachable",
   "eb1ec0903b8ed338": "This machine has no linked machines.",
   "eb2279b8e7b7659f": "Scroll panel tabs",
   "eb26df2cde78651e": ["running for ", ["duration"]],
@@ -22167,9 +22206,9 @@
     },
     " sets up worktree threads with its own commands from ",
     {
-      "t": "code",
+      "c": "t3.json",
       "i": 2,
-      "c": "t3.json"
+      "t": "code"
     },
     ". They run on this environment's machine with your permissions, outside any agent sandbox. You are asked again whenever their text changes."
   ],
@@ -22216,9 +22255,9 @@
   "ebd63e7a302c5790": [
     "Identity: ",
     {
-      "t": "span",
+      "c": "PID + start time",
       "i": 1,
-      "c": "PID + start time"
+      "t": "span"
     }
   ],
   "ebd68575d384a0ee": [
@@ -22243,9 +22282,9 @@
       "v": "v"
     },
     {
-      "t": "span",
+      "c": [" ", "on the computer that opened this page"],
       "i": 2,
-      "c": [" ", "on the computer that opened this page"]
+      "t": "span"
     }
   ],
   "ec3eb511c34cda27": "Expo project",
@@ -22281,8 +22320,8 @@
     },
     " account (",
     {
-      "t": "RedactedLogin",
-      "i": 2
+      "i": 2,
+      "t": "RedactedLogin"
     },
     ")"
   ],
@@ -22422,7 +22461,6 @@
       }
     ]
   ],
-  "eda816c2b93ad4bc": "Uses the headers set here. Every agent gets it.",
   "eda8db4e1c5c3623": "Could not reach this port on the environment",
   "edb125519fa31f80": [
     "Bottega failed to start simulator ",
@@ -22532,12 +22570,12 @@
     "You said",
     " ",
     {
-      "t": "span",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "span"
     },
     "."
   ],
@@ -22783,9 +22821,9 @@
   "f206891e124c77b0": [
     "This project's ",
     {
-      "t": "code",
+      "c": "t3.json",
       "i": 1,
-      "c": "t3.json"
+      "t": "code"
     },
     " sets up worktree threads with its own commands. They run on this environment's machine with your permissions, and only as approved here: a command whose text changes needs approval again."
   ],
@@ -22872,6 +22910,7 @@
   "f3198ade4e95d5ae": "This interval is configured here, then the shared Background activity policy decides whether provider probes may run when the timer fires. Custom intervals appear as Advanced in Maintenance settings.",
   "f3208165e06efd92": "Move down",
   "f3232d0fa98c4014": "Close this page and start the sign-in again from your agent.",
+  "f32721eb9465ffc3": "Uses the headers set here. Every agent gets it.",
   "f329cd90021e9f9d": "Read a pull request",
   "f333bc44746a3a7f": [
     [
@@ -23123,34 +23162,34 @@
   ],
   "f657b90c8abb7649": [
     {
-      "t": "span",
-      "i": 1,
       "c": [
         {
-          "t": "span",
+          "c": "Applying settings for",
           "i": 2,
-          "c": "Applying settings for"
+          "t": "span"
         },
         {
           "i": 3,
           "v": "v"
         }
-      ]
+      ],
+      "i": 1,
+      "t": "span"
     },
     {
-      "t": "span",
-      "i": 4,
       "c": [
         {
-          "t": "span",
+          "c": "across",
           "i": 5,
-          "c": "across"
+          "t": "span"
         },
         {
           "i": 6,
           "v": "v"
         }
-      ]
+      ],
+      "i": 4,
+      "t": "span"
     }
   ],
   "f65d50129cd76fd7": "Limit what the paired client can do.",
@@ -23392,12 +23431,12 @@
     "New thread in",
     " ",
     {
-      "t": "span",
-      "i": 1,
       "c": {
         "i": 2,
         "v": "v"
-      }
+      },
+      "i": 1,
+      "t": "span"
     }
   ],
   "f95cf2430f34f2e8": "No device has connected through Bottega Connect yet.",
@@ -23424,7 +23463,6 @@
   "f9a96943b2430d2b": "Search themes...",
   "f9aca37d9d1c0ab4": "Voice input has no draft to record into.",
   "f9acaf4dcbd2ad74": "Remove condition",
-  "f9bbf416fa424ef7": ["Uses SSE, which Bottega doesn't support. From ", ["agents"], "."],
   "f9bc0acb1ca61d7a": "Hide requests",
   "f9c66e42006b8ced": "speech transcription polish clean provider prompt post-processing",
   "f9c7065f2fcf5c40": "Enable network access",
@@ -23664,12 +23702,12 @@
     ":",
     " ",
     {
-      "t": "strong",
-      "i": 2,
       "c": {
         "i": 3,
         "v": "v"
-      }
+      },
+      "i": 2,
+      "t": "strong"
     },
     " ",
     "(",

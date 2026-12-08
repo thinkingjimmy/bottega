@@ -1,9 +1,11 @@
 /**
  * [INPUT]: Viewport size, safe area, foldable hinge geometry, onboarding auth/gate state, and input values.
- * [OUTPUT]: Pure Scheme B layout resolver, account-only gate decision, OAuth redirect URI, device sorter, and verification helpers.
+ * [OUTPUT]: Pure Scheme B layout resolver, per-environment shell-sync readiness, held discovery listing, account-only gate decision, OAuth redirect URI, device sorter, and verification helpers.
  * [POS]: Logic module backing the redesigned mobile onboarding screens and their unit tests.
  * [PROTOCOL]: Update this header when making changes.
  */
+
+import type { EnvironmentId } from "@t3tools/contracts";
 
 import type { VerticalHinge } from "../../../lib/layout";
 import type { NativeLayoutMetrics } from "../../../lib/reserved-regions";
@@ -138,7 +140,8 @@ export type FirstEnvironmentGateDecision =
 /**
  * Decides whether the root gate holds on a splash loader, shows onboarding/sign-in, or enters the product.
  * When accountOnly is enabled, unauthenticated users never enter the product and non-account connections
- * do not satisfy setup.
+ * do not satisfy setup. A ready environment is connected and has finished its first shell sync,
+ * so Home opens with its rows instead of a loading placeholder.
  */
 export function resolveFirstEnvironmentGateDecision(input: {
   readonly accountOnly: boolean;
@@ -185,6 +188,29 @@ export function resolveFirstEnvironmentGateDecision(input: {
 }
 
 /**
+ * Whether one enabled computer is connected and has finished its first shell sync.
+ * A slower computer beside it does not hold Home back.
+ */
+export function hasSyncedEnvironment(
+  environments: ReadonlyArray<{
+    readonly environmentId: EnvironmentId;
+    readonly isEnabled: boolean;
+    readonly isRelayManaged: boolean;
+    readonly connectionState: string;
+  }>,
+  isShellPending: (environmentId: EnvironmentId) => boolean,
+  relayOnly: boolean,
+): boolean {
+  return environments.some(
+    (environment) =>
+      environment.isEnabled &&
+      (!relayOnly || environment.isRelayManaged) &&
+      environment.connectionState === "connected" &&
+      !isShellPending(environment.environmentId),
+  );
+}
+
+/**
  * Builds the native `<scheme>://sso-callback` redirect URI so Expo Dev Client builds do not embed
  * Metro's LAN hostUri (e.g. `bottega-dev://192.168.x.x:8081sso-callback`) into Clerk OAuth redirects.
  */
@@ -204,13 +230,33 @@ export function resolveOAuthProviderOrder(
     : (["oauth_apple", "oauth_google"] as const);
 }
 
-export type AccountOnlyCloudPhase = "discovering" | "connecting" | "retry" | "waiting-for-computer";
+/**
+ * The computers the account-only pages read. Discovery empties its list when a listing starts,
+ * so the pages keep the last settled listing until the new one returns. A failed listing and
+ * the first listing show what discovery holds.
+ */
+export function heldDiscoveredComputers<T>(input: {
+  readonly current: ReadonlyArray<T>;
+  readonly settled: ReadonlyArray<T> | null;
+  readonly listingInFlight: boolean;
+  readonly hasListingError: boolean;
+}): ReadonlyArray<T> {
+  return input.settled !== null && input.listingInFlight && !input.hasListingError
+    ? input.settled
+    : input.current;
+}
+
+export type AccountOnlyCloudPhase =
+  | "loading"
+  | "retry"
+  | "computer-unreachable"
+  | "waiting-for-computer";
 
 /**
- * Prevents the account-only post-sign-in screen from flashing "sign in on your computer"
- * before initial relay discovery completes or while a discovered online computer is actively
- * auto-connecting. When an online computer was already attempted and failed or was cancelled,
- * returns "retry" instead of spinning indefinitely.
+ * Discovery and auto-connect share one loading phase so sign-in leads to Home without status pages.
+ * When an online computer was already attempted and failed or was cancelled, returns "retry"
+ * instead of spinning indefinitely. After the first settled listing, background polls keep the page
+ * they started on; a computer that the account lists but that cannot be reached gets its own page.
  */
 export function resolveAccountOnlyCloudPhase(input: {
   readonly listed: boolean;
@@ -220,20 +266,18 @@ export function resolveAccountOnlyCloudPhase(input: {
   readonly hasCheckingEnvironment: boolean;
   readonly isAutoConnecting: boolean;
   readonly hasRetriableOnlineEnvironment: boolean;
+  readonly hasUnreachableComputer: boolean;
 }): AccountOnlyCloudPhase {
-  if (input.isAutoConnecting) {
-    return "connecting";
+  if (input.isAutoConnecting) return "loading";
+  if (input.hasRetriableOnlineEnvironment) return "retry";
+  if (
+    !input.hasSettledDiscovery &&
+    !input.hasListingError &&
+    (input.hasCheckingEnvironment || !input.listed || input.refreshing)
+  ) {
+    return "loading";
   }
-  if (input.hasRetriableOnlineEnvironment) {
-    return "retry";
-  }
-  if (input.hasCheckingEnvironment) {
-    return "discovering";
-  }
-  if (!input.hasSettledDiscovery && !input.hasListingError && (!input.listed || input.refreshing)) {
-    return "discovering";
-  }
-  return "waiting-for-computer";
+  return input.hasUnreachableComputer ? "computer-unreachable" : "waiting-for-computer";
 }
 
 export function sortOnboardingCloudEnvironments<T extends { readonly available: boolean }>(

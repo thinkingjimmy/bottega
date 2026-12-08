@@ -455,6 +455,7 @@
   "09df30a74c408235": "Pomiń",
   "09f80834666668e9": "Sprawdzaj aktualizacje dostawców",
   "0a024541e6199e37": ["Nie udało się zaktualizować „", ["project"], "”"],
+  "0a118e17be80ac33": "wibrować",
   "0a1ce7036b8ea149": [
     [
       "status",
@@ -504,6 +505,7 @@
   "0b013f8eee27ce52": "Wideo niedostępne",
   "0b069aa27d11360d": "Spróbuj ponownie",
   "0b1a5063ffd91314": "Wartości, oddzielone przecinkami",
+  "0b27c2ea7684e0ce": [["project"], ", niepowodzenie"],
   "0b2a63f4f56a2294": "Status gita jest niedostępny.",
   "0b303b3ba7026e1f": "Pliki",
   "0b5b97642bd14ccb": [
@@ -782,6 +784,7 @@
   ],
   "112aa42155af0019": "Pytaj przed poleceniami i zmianami plików.",
   "113b1ebbf6d4e2c6": "Dni przed automatycznym dokańczaniem",
+  "113e7aaf824a0dc4": "Przesuń w górę lub stuknij, aby wybrać",
   "115808deb6cce3ae": "Beta: Feedback agentów",
   "115e0df4e8da2704": "Przydzieleni",
   "11635de46626cc0f": "Odrzuć",
@@ -956,6 +959,7 @@
   "14e81fc5c0d311d9": "Zwiń dane użytkownika",
   "14ee7ef93475b6cf": [["label"], " · pozostało ", ["count"]],
   "14ef7f4326f2df8f": "Ponów wczytywanie pozostałych plików",
+  "14f5d6a341385b4b": [["project"], ", gotowe"],
   "15054a99a0bf2e22": "Zapisane poświadczenie zostało odrzucone.",
   "150c59747cd2f473": "Nie udało się załączyć pliku",
   "150f968e128f81fd": "Dodaj commity bez commita scalenia.",
@@ -2418,6 +2422,7 @@
   "2dbf1c7e4745f022": "połączenia",
   "2dc9aa6d357cd5bd": "Usuń wiadomość z kolejki",
   "2dd1b3ac133792fd": ["Uwierzytelniono · ", ["detail"]],
+  "2de7ec5f7ff5e235": "Wybudź go i otwórz na nim aplikację Bottega. Ten telefon połączy się automatycznie.",
   "2decd7b55c7e3ff2": ["Przeszukano ", ["query"]],
   "2df76011417604dd": "Ten wątek będzie kontynuowany w pustym folderze. Historia rozmowy zostanie tutaj.",
   "2e07ac73a545eb58": "Wybrane środowiska używają różnych wartości",
@@ -2532,7 +2537,6 @@
     ]
   ],
   "30acc752519ca54c": "Wyślij teraz",
-  "30ae9869ecbea57b": "Otwieranie sesji i synchronizacja projektów. Po połączeniu ekran główny otworzy się automatycznie.",
   "30b0370337d33f46": [
     [
       "status",
@@ -2676,6 +2680,7 @@
       }
     ]
   ],
+  "330909a8f9f827e3": [["project"], ", pracuje"],
   "331454758e2521c6": "Dodaj nowy projekt",
   "331f996f662b518c": "Oczekuje na przegląd",
   "3326a14ee3ac5341": "Dodaj do czatu",
@@ -2998,6 +3003,7 @@
   "38fde2d59c82c5f1": "Scal pull requesta",
   "390ef0d79b238cff": "Sprawdź podłączone pull requesty",
   "391039d1a7a1a337": "Decyzja dotycząca dostępności",
+  "3918c2ea59e63802": ["Nie można połączyć się z ", ["computer"]],
   "391e76391af3a049": "Dodaj śledzone repozytorium do tego wątku",
   "3920d50c4926bb7f": "Próbowano odpiąć pull requesty",
   "392ddd7038b5cc2b": "Przygotowywanie",
@@ -3667,6 +3673,7 @@
   "4430660a0919afca": "Umiejętność",
   "4453bd64f3953ed4": ["Folder konfiguracji, np. ", ["path"]],
   "4456903b0fe7a3e5": "kontrole nie przechodzą",
+  "44589ceaa2c0d8f1": "Tryb wysyłania",
   "4464d8aa01bf1aa3": "Check your network connection. It will retry automatically.",
   "4484635e6409b504": "Nie udało się zarejestrować urządzenia mobilnego w relayu:",
   "4489e5aa60e36321": "Praca agenta nie powiodła się",
@@ -3954,7 +3961,6 @@
   "4a026afae5f2ff86": "Nie ma teraz czego resetować.",
   "4a0fe16bbac8d9cf": "Dodaj reakcję",
   "4a2528bddfc4b083": "Żądanie nie powiodło się.",
-  "4a42e07ee5da48fc": "Łączenie z komputerem",
   "4a498d0b15b91d52": "Wymagane dane od użytkownika",
   "4a5012f148aa9326": [
     [
@@ -4091,7 +4097,6 @@
   "4ca6604763ab9ec4": "Przydzielony",
   "4caaafb5bd6e5556": "Informacje prawne",
   "4cbc877d12a5a1c1": "Nie udało się przywrócić niewysłanej wiadomości.",
-  "4cbf0d650debbae6": "Połączono z lokalnym hostem",
   "4cc505ac3795d0e4": "Nieosiągalny",
   "4cdb2df34a972b7a": "Przenieś najnowszą wymianę tego wątku do jej źródła",
   "4cea84cc88f5c326": [
@@ -4560,6 +4565,7 @@
   "56388d93abb92245": "Ten wątek nie ma jeszcze głównego katalogu obszaru roboczego, więc nie ma gdzie otworzyć powłoki.",
   "565e362437d7ca22": "Podłącz zgłoszenie",
   "5661986afecc9e5e": "Sterowanie · czeka na odczytanie",
+  "568020eaad8533c7": "Puść, aby anulować",
   "568d74daad15fc42": "Odpowiedź w dyskusji",
   "568fddcf0fabb55d": [
     "Włącz je w Ustawienia → Laboratorium na ",
@@ -4574,6 +4580,7 @@
   "56bee13ecd65205d": "Przechowywane bezpiecznie, nigdy niewidoczne dla agenta",
   "56dd442cf27bf0b9": "archiwum",
   "56ecc44609d48e5f": "Połącz się ponownie i sprawdź listę wątków przed kolejną próbą.",
+  "56ef974c72b05473": "Zrób zdjęcie",
   "57068f635a61dfa4": [
     [
       "count",
@@ -4679,6 +4686,7 @@
       }
     ]
   ],
+  "5963543c7c6a2c47": "Haptyka",
   "59663bc2895bd020": "Nie znaleziono wątku",
   "5971649eec406dd6": "Do przodu o 15 sekund",
   "5973a880c584a8a1": "Make slides",
@@ -5794,7 +5802,6 @@
     ]
   ],
   "6d63f6013a39f986": "Bieżąca aktywność agenta",
-  "6d64d3c98cd2240c": "Uzgodnienie połączenia i sprawdzanie zatwierdzenia hosta…",
   "6d67f965a43149e6": "Wybierz komputer",
   "6da54246fead0e8f": [
     [
@@ -7105,6 +7112,7 @@
       }
     ]
   ],
+  "83b0225b2d79b155": "Wibruj podczas strumieniowania odpowiedzi.",
   "83c448ff4958b14c": "Aplikacja",
   "83d282f3430621a8": "Skopiuj adres URL obrazu",
   "83d4b58f3b272668": "Nagrania głosowe są ograniczone do pięciu minut.",
@@ -7185,6 +7193,7 @@
   "84de1557648737a5": "Powiąż",
   "84e3d9146dd3e79f": "To połączenie nadal używa starych uprawnień, więc niektóre akcje mogą już być niedostępne. Sparuj ponownie nowym łączem z potrzebnymi Ci uprawnieniami.",
   "84ec642b2291157b": "Zaktualizuj projekt",
+  "84efc629c189806a": [["project"], ", potrzebuje Ciebie"],
   "84f4cf2931251360": "Wyślij feedback, aby odrzucić to żądanie",
   "84f52e0e6608a31c": ["Następne wysłanie zachowuje wszystkie ", ["tokens"], " tokenów historii"],
   "850ba6fd38377f70": "Nie udało się przestać udostępniać",
@@ -7365,6 +7374,7 @@
     ]
   ],
   "8826d571202a4a94": "Preferowana kolejność",
+  "8828b937fb5116b1": "Połączenie anulowane",
   "88371b74f569f3ce": ["Czas, ", ["time"], " ", ["zone"]],
   "883cb1fd1467ce6f": "Użycie",
   "883d489d2c10e9c0": ["Zaakceptowano dla ", ["machine"]],
@@ -7559,7 +7569,6 @@
       "v": "v"
     }
   ],
-  "8b6a0b094e820bb1": ["Połączono z przekaźnikiem ", ["product"]],
   "8b6b79702f5776bd": "Zmień nazwę wątku",
   "8b792eeab644546b": "Odpowiedź okna dialogowego",
   "8b883c038d6b98a6": "Nie udało się odrzucić komputera",
@@ -8512,6 +8521,7 @@
   "9730c3539cdb49ab": "Ten tracker nie ma etykiet",
   "9734646e5b74dc5a": "Kod parowania odrzucony",
   "9740d4ee4eb5763d": "Anulowano",
+  "9747eeb9a83d3292": "Po połączeniu ekran główny otworzy się automatycznie.",
   "9767cd85f2cdc1fd": "Nie udało się przygotować załącznika do udostępnienia.",
   "977539bdf20f82a3": "Sprawdź wersje narzędzi urządzenia",
   "9779e0598b05a0ea": ["Usunąć projekt „", ["label"], "”?"],
@@ -9192,6 +9202,7 @@
       }
     ]
   ],
+  "a1c25237e923958d": "wibracje",
   "a1cf50ddc345b7f3": "Przeszukaj zarchiwizowane wątki",
   "a1dbcb6bfbe48af8": ["Nie udało się wysłać informacji zwrotnej do OpenAI.\n\n", ["errorMessage"]],
   "a1e2aa31871695e4": "Anuluj automatyczne wznawianie",
@@ -9957,6 +9968,7 @@
   "af19bf6c7bffb90a": "Bottega account",
   "af202eef507795c9": "Niepowodzenie",
   "af303641e397a79c": "Wyłącz powiadomienia",
+  "af66f8779ab54d0d": "Łączenie z Twoim komputerem…",
   "af8cf253663d2106": "System prompt",
   "af8f2a96e9672196": [["error"], " Zapisz ZIP, aby otworzyć go w innej aplikacji."],
   "afb937fdab286709": [["label"], " w ", ["elapsed"]],
@@ -10227,6 +10239,7 @@
       }
     ]
   ],
+  "b3e9819921187846": "Nie udało się otworzyć aparatu.",
   "b3fa1369256921f6": "Terminal niedostępny",
   "b401dc3c2f7e61bb": "Nie udało się pobrać tego ZIP-a",
   "b41988d3bac56d0c": "Nie wykryto mowy.",
@@ -10373,6 +10386,7 @@
   "b5c3f1ccd2e94ddb": "Ty:",
   "b5d62a74089a2228": "Przeglądy",
   "b5d9ada59fb5a6a6": "24h",
+  "b5db608b982cf547": "Haptyka podczas strumieniowania",
   "b5e9dcc6e500bf20": ["Wyślij teraz, wiadomość w kolejce ", ["number"]],
   "b5efabf5bfae6161": "Oczekiwanie na wczytanie logowania Bottega Connect.",
   "b5f2037327e4dd8b": "Twój przegląd",
@@ -10460,6 +10474,7 @@
   "b8006d44bea13e81": "Więcej wyników wyszukiwania jest dostępnych. Doprecyzuj wyszukiwanie, aby je zobaczyć.",
   "b80b9f86f2172c46": "Wszystkie projekty",
   "b8133cbddabf812f": "Wystawianie i cofanie poświadczeń dla innych klientów.",
+  "b81bb062c27f461b": "haptyka podczas strumieniowania",
   "b824dc7196e552ef": ["Zarchiwizuj ", ["title"]],
   "b8266412f7f1ed31": [
     [
@@ -10816,6 +10831,7 @@
     ]
   ],
   "bf3283f05a785a2d": "Folder",
+  "bf603eb2ae1016ca": "Wybudź jeden z nich i otwórz na nim aplikację Bottega. Ten telefon połączy się automatycznie.",
   "bf66f2a6e7907771": "Załączniki",
   "bf783191a452b78a": "Nieaktualne",
   "bf8f51da569244c6": "Zaloguj się",
@@ -11023,7 +11039,6 @@
   "c35491a5a08e8fa5": "Dane stron",
   "c35628263e6e2ba7": "Klucz API mowy",
   "c357fbf49a743a2a": ["Wczytywanie hooków ", ["provider"]],
-  "c35d7e87de83c2f3": "Otwieranie sesji i synchronizacja projektów…",
   "c35ed4421a3079f4": [
     "Utwórz kod parowania na ",
     ["environment"],
@@ -11873,6 +11888,7 @@
   "d0fa717d49d42313": "Ukryj adres e-mail konta",
   "d10c9348f818220f": "Nie udało się wczytać renderera diagramów.",
   "d10f1b252c9382dd": "Couldn’t reach your devices",
+  "d10ff70f121a7296": "haptyka",
   "d11234c744676a1e": ["Pokaż ", ["label"]],
   "d1160e4b31b7acc2": "Data report",
   "d11f4f2cd0f13fc3": "Nie udało się uzyskać statusu środowiska relaya.",
@@ -13667,6 +13683,7 @@
   ],
   "ec88a8212d95fe67": "Nie pokazuj tego ponownie",
   "ec8d146a2c411dc1": ["Pokaż model: ", ["provider"], ", ", ["model"]],
+  "ec97670132864248": "Nie można połączyć się z Twoimi komputerami",
   "ec9cf2df4d5f01da": "Kontekst niedostępny. Odwołanie zostało skopiowane bez swojego ładunku. Skopiuj je ponownie z oryginalnej wiadomości albo usuń.",
   "eca8f0f5e82dca02": "Diagnostyka",
   "ecba5df38e97ffdd": "Projekty",
@@ -14515,6 +14532,7 @@
   "fd7eb789f771b34b": ["Telefon (", ["device"], ")"],
   "fd84b9005becf313": "Ten katalog ZIP64 jest za duży lub uszkodzony.",
   "fd895c390f33d87d": "Przenieś ten wątek",
+  "fd8f4bca8c8d846f": "Twój komputer jest online. Możesz połączyć się ponownie w dowolnej chwili.",
   "fd9d2ae3840573a0": "Zapisywanie i udostępnianie plików jest niedostępne na tym urządzeniu.",
   "fda9516fa4e612a9": "Utwórz worktree",
   "fdc9ee42e9488353": [

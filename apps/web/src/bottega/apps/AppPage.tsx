@@ -8,6 +8,7 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import {
   BOTTEGA_BASE_APP_ID,
+  type AppDetail,
   type AppRef,
   type EnvironmentId,
   type ScopedThreadRef,
@@ -20,14 +21,83 @@ import { useContext, useState } from "react";
 import { SidebarInset } from "../../components/ui/sidebar";
 import { WorkspacePageHeader } from "../../components/WorkspacePageHeader";
 import { isElectron } from "../../env";
+import { cn } from "../../lib/utils";
 import type { RightPanelSurface } from "../../rightPanelStore";
 import { primaryEnvironmentIdAtom } from "../../state/primaryEnvironment";
+import { useEnvironmentQuery } from "../../state/query";
+import { INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS } from "../panel/insetPanelFrame";
 import { AppFrame } from "./AppFrame";
 import { AppProblemIndicator, appReloadKey } from "./AppProblem";
 import type { AppSurface } from "./appBridge";
-import { AppMenu, useAppDetail } from "./appNavigation";
+import { AppMenu, useAppDetail, useAppSidebarToggle } from "./appNavigation";
 import { appPanelRouteKey, useAppPanelRoutes } from "./routes/appPanelRoutes";
-import { getAppAccess, runAppCommand } from "./appRpc";
+import { appErrors, getAppAccess, runAppCommand } from "./appRpc";
+
+// Keep the page header hidden for pinned Base tables while the desktop sidebar is visible
+// (where the sidebar row already provides the App menu), but show it when the sidebar is
+// collapsed, on mobile, in top-tab mode, or under Windows/Linux window-controls overlay so
+// floating window/sidebar controls never overlap Base's toolbar.
+const PINNED_BASE_PAGE_HEADER_CLASS =
+  "md:[[data-workspace-frame=card]:not([data-workspace-top-tabs=true])[data-sidebar-state=expanded]:not([data-sidebar-drag-state=collapsed])_&]:hidden md:[[data-workspace-frame=card]:not([data-workspace-top-tabs=true])[data-sidebar-drag-state=expanded]_&]:hidden wco:flex!";
+
+function AppPageHeader({
+  app,
+  environmentId,
+  route,
+  reloadKey,
+  forceShow = false,
+}: {
+  app: AppDetail;
+  environmentId: EnvironmentId;
+  route: string | undefined;
+  reloadKey: string;
+  forceShow?: boolean;
+}) {
+  const isBase = app.appId === BOTTEGA_BASE_APP_ID;
+  const sidebar = useAppSidebarToggle(app, environmentId, isBase ? route : undefined);
+  const errorHistory = useEnvironmentQuery(
+    isBase && sidebar.added
+      ? appErrors({ environmentId, input: { projectId: app.projectId, appId: app.appId } })
+      : null,
+  );
+  const hideForPinnedBase =
+    isBase && sidebar.added && !forceShow && (errorHistory.data?.errors.length ?? 0) === 0;
+  const backLink = isBase
+    ? ({ to: "/apps/base", search: {} } as const)
+    : ({
+        to: "/apps/catalog/$entry",
+        params: { entry: app.appId },
+        search: { projectId: app.projectId, environmentId },
+      } as const);
+  return (
+    <WorkspacePageHeader
+      electron={isElectron}
+      data-pinned-base-header={hideForPinnedBase ? "hidden" : undefined}
+      className={cn(
+        isBase && "border-b border-border/60",
+        hideForPinnedBase && PINNED_BASE_PAGE_HEADER_CLASS,
+      )}
+    >
+      <Link
+        {...backLink}
+        className="[-webkit-app-region:no-drag] flex shrink-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <ChevronLeft className="size-4" />
+        {isBase ? <T>All Base</T> : <T>App details</T>}
+      </Link>
+      <h1 className="min-w-0 flex-1 truncate text-sm font-medium">{app.name}</h1>
+      <AppProblemIndicator
+        app={app}
+        environmentId={environmentId}
+        reloadKey={reloadKey}
+        placement="header"
+      />
+      <div className="[-webkit-app-region:no-drag]">
+        <AppMenu app={app} environmentId={environmentId} route={route} />
+      </div>
+    </WorkspacePageHeader>
+  );
+}
 
 function AppView({
   app,
@@ -48,6 +118,7 @@ function AppView({
 }) {
   const registry = useContext(RegistryContext);
   const [activeRoute, setActiveRoute] = useState<string>();
+  const [frameFailed, setFrameFailed] = useState(false);
   const { target, detail } = useAppDetail(app, environmentId);
   if (detail.error || !detail.data || !environmentId) {
     return (
@@ -65,51 +136,34 @@ function AppView({
     );
   }
   const current = detail.data;
-  const isBase = current.appId === BOTTEGA_BASE_APP_ID;
-  const backLink = isBase
-    ? ({ to: "/apps/base", search: {} } as const)
-    : ({
-        to: "/apps/catalog/$entry",
-        params: { entry: current.appId },
-        search: { projectId: current.projectId, environmentId },
-      } as const);
+  const currentRoute = onRoute ? (route ?? activeRoute) : (activeRoute ?? route);
   const reloadKey = routeKey ?? appReloadKey(surface, environmentId, app);
-  const problem = (
-    <AppProblemIndicator
-      app={current}
-      environmentId={environmentId}
-      reloadKey={reloadKey}
-      placement="header"
-    />
-  );
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col" data-app-view={surface}>
       {surface === "window" ? <title>{current.name}</title> : null}
       {surface === "page" ? (
-        <WorkspacePageHeader electron={isElectron}>
-          <Link
-            {...backLink}
-            className="[-webkit-app-region:no-drag] flex shrink-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-          >
-            <ChevronLeft className="size-4" />
-            {isBase ? <T>All Base</T> : <T>App details</T>}
-          </Link>
-          <h1 className="min-w-0 flex-1 truncate text-sm font-medium">{current.name}</h1>
-          {problem}
-          <div className="[-webkit-app-region:no-drag]">
-            <AppMenu app={current} environmentId={environmentId} route={activeRoute ?? route} />
-          </div>
-        </WorkspacePageHeader>
+        <AppPageHeader
+          app={current}
+          environmentId={environmentId}
+          route={currentRoute}
+          reloadKey={reloadKey}
+          forceShow={frameFailed}
+        />
       ) : null}
       {surface === "window" ? (
         <div className="flex min-w-0 items-center gap-2 border-b border-border px-3 py-1.5">
           <AppWindow className="size-4 shrink-0 text-muted-foreground" />
           <h2 className="min-w-0 flex-1 truncate text-sm font-medium">{current.name}</h2>
-          {problem}
+          <AppProblemIndicator
+            app={current}
+            environmentId={environmentId}
+            reloadKey={reloadKey}
+            placement="header"
+          />
           <AppMenu
             app={current}
             environmentId={environmentId}
-            route={activeRoute ?? route}
+            route={currentRoute}
             beside={false}
             windowed
           />
@@ -122,6 +176,13 @@ function AppView({
         reloadKey={reloadKey}
         route={route}
         routeRevision={routeRevision}
+        onStatusChange={(status) => {
+          if (status === "ready") {
+            setFrameFailed(false);
+          } else if (status === "failed" || status === "navigated") {
+            setFrameFailed(true);
+          }
+        }}
         reportRoute={(next) => {
           if (routeKey) {
             useAppPanelRoutes.getState().report(routeKey, next);
@@ -163,7 +224,14 @@ export function AppPanelSurfaces({
       <div
         key={`${scopedThreadKey(threadRef)}:${surface.id}`}
         hidden={!selected}
-        className={selected ? "flex min-h-0 min-w-0 flex-1 flex-col" : undefined}
+        className={
+          selected
+            ? cn(
+                "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background",
+                INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS,
+              )
+            : undefined
+        }
       >
         <AppView
           app={surface}

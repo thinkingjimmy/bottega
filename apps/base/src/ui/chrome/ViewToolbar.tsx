@@ -1,10 +1,11 @@
 /**
- * [INPUT]: The table's views, the active view and its save state, write permissions, and the column actions.
- * [OUTPUT]: View tabs, view actions, list sorting, Kanban grouping, filters, fields, and row creation.
- * [POS]: The single row between TableHeader and each Base view. Only view-level actions live here.
+ * [INPUT]: The table's views, the active view and its save state, write permissions, column actions, and optional compact table controls.
+ * [OUTPUT]: View tabs, view actions, list sorting, Kanban grouping, filters, fields, row creation, and the merged single-row desktop toolbar.
+ * [POS]: The toolbar above each Base view; on desktop surfaces it merges table switching and view controls into one row.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { ReactNode } from "react";
 import {
   ChartPie,
   Ellipsis,
@@ -65,6 +66,9 @@ export function ViewToolbar({
   findRecords,
   changeSort,
   changeGroup,
+  compact = false,
+  leading,
+  heading,
 }: {
   table: BaseTable;
   views: View[];
@@ -82,94 +86,111 @@ export function ViewToolbar({
   findRecords: () => void;
   changeSort: (column: string) => void;
   changeGroup: (column: string) => void;
+  compact?: boolean | undefined;
+  leading?: ReactNode | undefined;
+  heading?: string | undefined;
 }) {
   const t = useBaseText();
   const list = view.kind === "list" ? view.config : undefined;
   const reason = !canWrite ? t("readOnly") : !writable ? t("noPrimaryKey") : undefined;
+  const Container = leading ? "header" : "div";
+  const tabs = (
+    <nav className="view-tabs" aria-label={t("views")}>
+      {views.map((entry) => {
+        const Icon = viewIcons[entry.kind];
+        const active = view.id === entry.id;
+        const showIcon = !compact || entry.kind !== "table";
+        return (
+          <div key={entry.id} className="view-tab" data-active={active || undefined}>
+            <button
+              type="button"
+              aria-current={active ? "page" : undefined}
+              disabled={savingView}
+              onClick={() => selectView(entry.id)}
+            >
+              {showIcon ? <Icon size={compact ? 12 : 13} aria-hidden /> : null}
+              <span>{entry.name || t(entry.kind)}</span>
+            </button>
+            {active && canWrite ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={t("viewActions")}
+                    disabled={savingView}
+                  >
+                    <Ellipsis size={13} />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-auto min-w-40">
+                  <DropdownMenuItem onSelect={editView}>
+                    <Pencil size={14} />
+                    {t("editView")}
+                  </DropdownMenuItem>
+                  {view.id ? (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem variant="destructive" onSelect={deleteView}>
+                        <Trash2 size={14} />
+                        {t("deleteView")}
+                      </DropdownMenuItem>
+                    </>
+                  ) : null}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
+          </div>
+        );
+      })}
+      {canWrite ? (
+        <DropdownMenu>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label={t("newView")}
+                  disabled={savingView}
+                >
+                  <Plus size={compact ? 14 : 15} aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+            </TooltipTrigger>
+            <TooltipContent>{t("newView")}</TooltipContent>
+          </Tooltip>
+          <DropdownMenuContent align="start" className="w-auto min-w-40">
+            <DropdownMenuLabel>{t("newView")}</DropdownMenuLabel>
+            {viewKinds.map((kind) => {
+              const Icon = viewIcons[kind];
+              return (
+                <DropdownMenuItem key={kind} onSelect={() => createView(kind)}>
+                  <Icon size={14} />
+                  {t(kind)}
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
+    </nav>
+  );
   return (
     <>
-      <div className="view-toolbar">
-        <nav className="view-tabs" aria-label={t("views")}>
-          {views.map((entry) => {
-            const Icon = viewIcons[entry.kind];
-            const active = view.id === entry.id;
-            return (
-              <div key={entry.id} className="view-tab" data-active={active || undefined}>
-                <button
-                  type="button"
-                  aria-current={active ? "page" : undefined}
-                  disabled={savingView}
-                  onClick={() => selectView(entry.id)}
-                >
-                  <Icon size={13} aria-hidden />
-                  <span>{entry.name || t(entry.kind)}</span>
-                </button>
-                {active && canWrite ? (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-xs"
-                        aria-label={t("viewActions")}
-                        disabled={savingView}
-                      >
-                        <Ellipsis size={13} />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start" className="w-auto min-w-40">
-                      <DropdownMenuItem onSelect={editView}>
-                        <Pencil size={14} />
-                        {t("editView")}
-                      </DropdownMenuItem>
-                      {view.id ? (
-                        <>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem variant="destructive" onSelect={deleteView}>
-                            <Trash2 size={14} />
-                            {t("deleteView")}
-                          </DropdownMenuItem>
-                        </>
-                      ) : null}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                ) : null}
-              </div>
-            );
-          })}
-          {canWrite ? (
-            <DropdownMenu>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      type="button"
-                      size="icon-sm"
-                      variant="ghost"
-                      aria-label={t("newView")}
-                      disabled={savingView}
-                    >
-                      <Plus size={15} aria-hidden />
-                    </Button>
-                  </DropdownMenuTrigger>
-                </TooltipTrigger>
-                <TooltipContent>{t("newView")}</TooltipContent>
-              </Tooltip>
-              <DropdownMenuContent align="start" className="w-auto min-w-40">
-                <DropdownMenuLabel>{t("newView")}</DropdownMenuLabel>
-                {viewKinds.map((kind) => {
-                  const Icon = viewIcons[kind];
-                  return (
-                    <DropdownMenuItem key={kind} onSelect={() => createView(kind)}>
-                      <Icon size={14} />
-                      {t(kind)}
-                    </DropdownMenuItem>
-                  );
-                })}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : null}
-        </nav>
+      <Container className={leading ? "view-toolbar panel-toolbar" : "view-toolbar"}>
+        {heading ? <h1 className="sr-only">{heading}</h1> : null}
+        {leading ? (
+          <div className="panel-toolbar-main">
+            {leading}
+            <span className="panel-toolbar-sep" aria-hidden />
+            {tabs}
+          </div>
+        ) : (
+          tabs
+        )}
         <div className="view-actions">
           {list ? (
             <DropdownMenu>
@@ -256,12 +277,17 @@ export function ViewToolbar({
           ) : (
             <FieldsMenu columns={table.columns} actions={columnActions} />
           )}
-          <Button type="button" disabled={!writable} onClick={addRow}>
-            <Plus size={14} />
+          <Button
+            type="button"
+            size={compact ? "sm" : "default"}
+            disabled={!writable}
+            onClick={addRow}
+          >
+            <Plus size={compact ? 12 : 14} />
             <span className="add-row-label">{t("addRow")}</span>
           </Button>
         </div>
-      </div>
+      </Container>
       {reason ? (
         <p role="status" className="read-only">
           {reason}

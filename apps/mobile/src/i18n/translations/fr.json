@@ -449,6 +449,7 @@
   "09df30a74c408235": "Ignorer",
   "09f80834666668e9": "Vérifier les mises à jour des fournisseurs",
   "0a024541e6199e37": ["Échec de la mise à jour de « ", ["project"], " »"],
+  "0a118e17be80ac33": "vibrer",
   "0a1ce7036b8ea149": [
     [
       "status",
@@ -498,6 +499,7 @@
   "0b013f8eee27ce52": "Vidéo indisponible",
   "0b069aa27d11360d": "Réessayer",
   "0b1a5063ffd91314": "Valeurs, séparées par des virgules",
+  "0b27c2ea7684e0ce": [["project"], ", en échec"],
   "0b2a63f4f56a2294": "Le statut Git est indisponible.",
   "0b303b3ba7026e1f": "Fichiers",
   "0b5b97642bd14ccb": [
@@ -777,6 +779,7 @@
   ],
   "112aa42155af0019": "Demander avant les commandes et les modifications de fichiers.",
   "113b1ebbf6d4e2c6": "Jours avant la clôture automatique",
+  "113e7aaf824a0dc4": "Glisser vers le haut ou toucher",
   "115808deb6cce3ae": "Bêta : Retours des agents",
   "115e0df4e8da2704": "Assignés",
   "11635de46626cc0f": "Refuser",
@@ -951,6 +954,7 @@
   "14e81fc5c0d311d9": "Réduire la saisie demandée",
   "14ee7ef93475b6cf": [["label"], " · ", ["count"], " restants"],
   "14ef7f4326f2df8f": "Recharger les fichiers restants",
+  "14f5d6a341385b4b": [["project"], ", terminé"],
   "15054a99a0bf2e22": "L’identifiant enregistré a été refusé.",
   "150c59747cd2f473": "Impossible de joindre le fichier",
   "150f968e128f81fd": "Ajoute les commits sans commit de fusion.",
@@ -2349,6 +2353,7 @@
   "2dbf1c7e4745f022": "connexions",
   "2dc9aa6d357cd5bd": "Retirer le message de la file d’attente",
   "2dd1b3ac133792fd": ["Authentifié · ", ["detail"]],
+  "2de7ec5f7ff5e235": "Sortez-le de veille et ouvrez-y Bottega. Ce téléphone se connectera automatiquement.",
   "2decd7b55c7e3ff2": ["Recherche de ", ["query"]],
   "2df76011417604dd": "Cette conversation continuera dans un dossier vide. Son historique reste ici.",
   "2e07ac73a545eb58": "Les environnements sélectionnés utilisent des valeurs différentes",
@@ -2457,7 +2462,6 @@
     ]
   ],
   "30acc752519ca54c": "Envoyer maintenant",
-  "30ae9869ecbea57b": "Ouverture de session et synchronisation des projets. L’accueil s’ouvrira automatiquement une fois connecté.",
   "30b0370337d33f46": [
     [
       "status",
@@ -2589,6 +2593,7 @@
       }
     ]
   ],
+  "330909a8f9f827e3": [["project"], ", en cours"],
   "331454758e2521c6": "Ajouter un nouveau projet",
   "331f996f662b518c": "En attente de revue",
   "3326a14ee3ac5341": "Ajouter à la discussion",
@@ -2897,6 +2902,7 @@
   "38fde2d59c82c5f1": "Fusionner une pull request",
   "390ef0d79b238cff": "Vérifier les pull requests associées",
   "391039d1a7a1a337": "Une décision d’accessibilité",
+  "3918c2ea59e63802": ["Impossible de joindre ", ["computer"]],
   "391e76391af3a049": "Ajouter un dépôt suivi à ce fil",
   "3920d50c4926bb7f": "Tentative de dissociation de pull requests",
   "392ddd7038b5cc2b": "Préparation",
@@ -3521,6 +3527,7 @@
   "4430660a0919afca": "Skill",
   "4453bd64f3953ed4": ["Dossier de configuration, ex. ", ["path"]],
   "4456903b0fe7a3e5": "vérifications en échec",
+  "44589ceaa2c0d8f1": "Mode d’envoi",
   "4464d8aa01bf1aa3": "Check your network connection. It will retry automatically.",
   "4484635e6409b504": "Impossible d’inscrire l’appareil mobile auprès du relais :",
   "4489e5aa60e36321": "Échec du travail de l’agent",
@@ -3793,7 +3800,6 @@
   "4a026afae5f2ff86": "Rien à réinitialiser pour le moment.",
   "4a0fe16bbac8d9cf": "Ajouter une réaction",
   "4a2528bddfc4b083": "La requête a échoué.",
-  "4a42e07ee5da48fc": "Connexion à l’ordinateur",
   "4a498d0b15b91d52": "Réponse requise",
   "4a5012f148aa9326": [
     [
@@ -3930,7 +3936,6 @@
   "4ca6604763ab9ec4": "Assigné",
   "4caaafb5bd6e5556": "Mentions légales",
   "4cbc877d12a5a1c1": "Le message non envoyé n’a pas pu être restauré.",
-  "4cbf0d650debbae6": "Hôte local joint",
   "4cc505ac3795d0e4": "Injoignable",
   "4cdb2df34a972b7a": "Ramener le dernier tour de ce fil dans sa source",
   "4cea84cc88f5c326": [
@@ -4381,6 +4386,7 @@
   "56388d93abb92245": "Ce fil n’a pas encore de racine d’espace de travail, il n’y a donc nulle part où ouvrir un shell.",
   "565e362437d7ca22": "Associer un ticket",
   "5661986afecc9e5e": "Réorientation · en attente de lecture",
+  "568020eaad8533c7": "Relâcher pour annuler",
   "568d74daad15fc42": "Réponse à la discussion",
   "568fddcf0fabb55d": [
     "Activez-les dans Paramètres → Labs de ",
@@ -4395,6 +4401,7 @@
   "56bee13ecd65205d": "Stocké de façon sécurisée, jamais montré à l’agent",
   "56dd442cf27bf0b9": "archiver",
   "56ecc44609d48e5f": "Reconnectez-vous et vérifiez la liste des fils avant de réessayer.",
+  "56ef974c72b05473": "Prendre une photo",
   "57068f635a61dfa4": [
     [
       "count",
@@ -4496,6 +4503,7 @@
       }
     ]
   ],
+  "5963543c7c6a2c47": "Retour haptique",
   "59663bc2895bd020": "Fil introuvable",
   "5971649eec406dd6": "Avancer de 15 secondes",
   "5973a880c584a8a1": "Créer des diapositives",
@@ -5525,7 +5533,6 @@
     ]
   ],
   "6d63f6013a39f986": "Activité en cours des agents",
-  "6d64d3c98cd2240c": "Établissement de la liaison et vérification de l’approbation…",
   "6d67f965a43149e6": "Choisir un ordinateur",
   "6da54246fead0e8f": [
     [
@@ -6722,6 +6729,7 @@
       }
     ]
   ],
+  "83b0225b2d79b155": "Vibrer pendant la réception des réponses.",
   "83c448ff4958b14c": "App",
   "83d282f3430621a8": "Copier l’URL de l’image",
   "83d4b58f3b272668": "Les enregistrements vocaux sont limités à cinq minutes.",
@@ -6798,6 +6806,7 @@
   "84de1557648737a5": "Associer",
   "84e3d9146dd3e79f": "Cette connexion utilise encore les anciennes autorisations ; certaines actions peuvent donc ne plus être disponibles. Appairez-la à nouveau avec un nouveau lien qui a les autorisations nécessaires.",
   "84ec642b2291157b": "Mettre à jour un projet",
+  "84efc629c189806a": [["project"], ", a besoin de vous"],
   "84f4cf2931251360": "Envoyez un commentaire pour refuser cette demande",
   "84f52e0e6608a31c": ["Le prochain envoi conserve les ", ["tokens"], " tokens d’historique"],
   "850ba6fd38377f70": "Impossible d’arrêter le partage",
@@ -6968,6 +6977,7 @@
     ]
   ],
   "8826d571202a4a94": "Ordre de préférence",
+  "8828b937fb5116b1": "Connexion annulée",
   "88371b74f569f3ce": ["Heure, ", ["time"], " ", ["zone"]],
   "883cb1fd1467ce6f": "Utilisation",
   "883d489d2c10e9c0": ["Accepté pour ", ["machine"]],
@@ -7150,7 +7160,6 @@
       "v": "v"
     }
   ],
-  "8b6a0b094e820bb1": ["Connecté au relais ", ["product"]],
   "8b6b79702f5776bd": "Renommer le fil",
   "8b792eeab644546b": "Réponse à la boîte de dialogue",
   "8b883c038d6b98a6": "Impossible de refuser la machine",
@@ -7958,6 +7967,7 @@
   "9730c3539cdb49ab": "Ce gestionnaire de tickets n’a aucun libellé",
   "9734646e5b74dc5a": "Code d’appairage refusé",
   "9740d4ee4eb5763d": "Annulé",
+  "9747eeb9a83d3292": "L’accueil s’ouvrira automatiquement une fois connecté.",
   "9767cd85f2cdc1fd": "Impossible de préparer la pièce jointe pour le partage.",
   "977539bdf20f82a3": "Vérifier les versions des outils d’appareil",
   "9779e0598b05a0ea": ["Retirer le projet « ", ["label"], " » ?"],
@@ -8612,6 +8622,7 @@
       }
     ]
   ],
+  "a1c25237e923958d": "vibration",
   "a1cf50ddc345b7f3": "Rechercher dans les fils archivés",
   "a1dbcb6bfbe48af8": ["Impossible d’envoyer les commentaires à OpenAI.\n\n", ["errorMessage"]],
   "a1e2aa31871695e4": "Annuler la reprise automatique",
@@ -9291,6 +9302,7 @@
   "af19bf6c7bffb90a": "Bottega account",
   "af202eef507795c9": "Échec",
   "af303641e397a79c": "Désactiver les notifications",
+  "af66f8779ab54d0d": "Connexion à votre ordinateur…",
   "af8cf253663d2106": "Instructions système",
   "af8f2a96e9672196": [["error"], " Enregistrez le ZIP pour l’ouvrir dans une autre app."],
   "afb937fdab286709": [["label"], " en ", ["elapsed"]],
@@ -9552,6 +9564,7 @@
       }
     ]
   ],
+  "b3e9819921187846": "Impossible d’ouvrir l’appareil photo.",
   "b3fa1369256921f6": "Terminal indisponible",
   "b401dc3c2f7e61bb": "Impossible de télécharger ce ZIP",
   "b41988d3bac56d0c": "Aucune parole détectée.",
@@ -9697,6 +9710,7 @@
   "b5c3f1ccd2e94ddb": "Vous :",
   "b5d62a74089a2228": "Revues",
   "b5d9ada59fb5a6a6": "24 h",
+  "b5db608b982cf547": "Haptique pendant la diffusion",
   "b5e9dcc6e500bf20": ["Envoyer maintenant le message en file d’attente ", ["number"]],
   "b5efabf5bfae6161": "En attente du chargement de la connexion Bottega Connect.",
   "b5f2037327e4dd8b": "Votre revue",
@@ -9782,6 +9796,7 @@
   "b8006d44bea13e81": "D’autres résultats sont disponibles. Affinez votre recherche pour les voir.",
   "b80b9f86f2172c46": "Tous les projets",
   "b8133cbddabf812f": "Émettre et révoquer des identifiants pour d’autres clients.",
+  "b81bb062c27f461b": "haptique pendant la diffusion",
   "b824dc7196e552ef": ["Archiver ", ["title"]],
   "b8266412f7f1ed31": [
     [
@@ -10118,6 +10133,7 @@
     ]
   ],
   "bf3283f05a785a2d": "Dossier",
+  "bf603eb2ae1016ca": "Sortez l’un d’eux de veille et ouvrez-y Bottega. Ce téléphone se connectera automatiquement.",
   "bf66f2a6e7907771": "Pièces jointes",
   "bf783191a452b78a": "Obsolète",
   "bf8f51da569244c6": "Connexion",
@@ -10312,7 +10328,6 @@
   "c35491a5a08e8fa5": "Données du site",
   "c35628263e6e2ba7": "Clé d’API vocale",
   "c357fbf49a743a2a": ["Chargement des hooks de ", ["provider"]],
-  "c35d7e87de83c2f3": "Ouverture de session et synchronisation des projets…",
   "c35ed4421a3079f4": [
     "Créez un code d’appairage sur ",
     ["environment"],
@@ -11058,6 +11073,7 @@
   "d0fa717d49d42313": "Masquer l’e-mail du compte",
   "d10c9348f818220f": "Le moteur de rendu des diagrammes n’a pas pu se charger.",
   "d10f1b252c9382dd": "Couldn’t reach your devices",
+  "d10ff70f121a7296": "haptique",
   "d11234c744676a1e": ["Afficher ", ["label"]],
   "d1160e4b31b7acc2": "Rapport de données",
   "d11f4f2cd0f13fc3": "Impossible d’obtenir le statut de l’environnement du relais.",
@@ -12693,6 +12709,7 @@
   ],
   "ec88a8212d95fe67": "Ne plus afficher",
   "ec8d146a2c411dc1": ["Afficher le modèle : ", ["provider"], ", ", ["model"]],
+  "ec97670132864248": "Impossible de joindre vos ordinateurs",
   "ec9cf2df4d5f01da": "Contexte indisponible. La référence a été copiée sans son contenu. Copiez-la à nouveau depuis le message d’origine ou supprimez-la.",
   "eca8f0f5e82dca02": "Diagnostics",
   "ecba5df38e97ffdd": "Projets",
@@ -13514,6 +13531,7 @@
   "fd7eb789f771b34b": ["Téléphone (", ["device"], ")"],
   "fd84b9005becf313": "Ce répertoire ZIP64 est trop volumineux ou endommagé.",
   "fd895c390f33d87d": "Déplacer ce fil",
+  "fd8f4bca8c8d846f": "Votre ordinateur est en ligne. Vous pouvez vous reconnecter à tout moment.",
   "fd9d2ae3840573a0": "L’enregistrement et le partage de fichiers ne sont pas disponibles sur cet appareil.",
   "fda9516fa4e612a9": "Créer le worktree",
   "fdc9ee42e9488353": [

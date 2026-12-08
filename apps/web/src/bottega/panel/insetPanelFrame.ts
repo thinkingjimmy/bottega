@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Theme border tokens, tab bar spacing, and surface subheader markers.
- * [OUTPUT]: File, Diff, browser, artifact, issue, side-chat, and terminal frames and the hosted page's inner radius.
+ * [OUTPUT]: File, Diff, browser, artifact, app, issue, side-chat, and terminal frames and the hosted page's inner radius.
  * [POS]: Shared frame and toolbar geometry for right-panel tabs.
  * [PROTOCOL]: Update this header when making changes.
  */

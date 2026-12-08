@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Bottega's product scope, composer skills, and conversation items.
- * [OUTPUT]: Client feature visibility for settings, the composer, and chat.
- * [POS]: Shared feature visibility for web, desktop, and mobile.
+ * [OUTPUT]: Feature visibility for settings, the composer, chat, and relay capabilities.
+ * [POS]: Shared feature visibility for web, desktop, mobile, and the relay.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -62,11 +62,10 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   // segmented color scheme and unified mobile-native typography controls.
   "mobile-appearance-previews",
   // Upstream Sync 10 features waiting for a product decision before exposing entry points.
-  "send-and-next-thread",
-  "send-now-shortcut-keycaps",
   "connect-host-requests",
   "connect-auto-add-account-hosts",
-  "read-aloud",
+  // The relay's deletion notice still carries upstream's reply address and links; it stays hidden until Bottega has its own.
+  "account-deletion-email",
 ]);
 
 export function isHidden(feature: string): boolean {

@@ -332,8 +332,17 @@ const make = Effect.gen(function* () {
     const prefix = encodeURIComponent(input.projectId);
     const mount = `~${payload}.${signature}`;
     const entry = app.manifest.entry.split("/").map(encodeURIComponent).join("/");
+    const baseTablePins =
+      app.manifest.id === BOTTEGA_BASE_APP_ID
+        ? ((yield* io(() => readBaseIndex(project.workspaceRoot)).pipe(
+            Effect.orElseSucceed(() => undefined),
+          ))
+            ?.filter((table) => table.pinned)
+            .map((table) => table.name) ?? [])
+        : undefined;
     return {
       ...toSummary(project, app),
+      ...(baseTablePins !== undefined ? { baseTablePins } : {}),
       manifest: app.manifest,
       version: app.version,
       snapshotId: app.snapshotId,

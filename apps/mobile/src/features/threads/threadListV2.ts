@@ -483,11 +483,14 @@ export interface ThreadListV2Layout {
 }
 
 // bottega: Keep project headers with the other row types shared by Home and the sidebar.
+export type ProjectFolderDot = "attention" | "failed" | "unread" | "working";
+
 export interface ProjectFolderListItem {
   readonly type: "project-folder";
   readonly key: string;
   readonly scope: HomeProjectScope;
-  readonly count: number;
+  readonly hiddenCount: number;
+  readonly dot: ProjectFolderDot | null;
   readonly expanded: boolean;
 }
 
@@ -569,13 +572,14 @@ export function threadListV2ListItemsAreEqual(
   item: ThreadListV2ListItem,
 ): boolean {
   switch (item.type) {
-    // bottega: Refresh a recycled header when its project or a fallback icon source changes.
+    // bottega: Refresh a recycled header when its project, fallback icon source, status dot, or hidden count changes.
     case "project-folder":
       return (
         previous.type === "project-folder" &&
         previous.key === item.key &&
         previous.scope === item.scope &&
-        previous.count === item.count &&
+        previous.hiddenCount === item.hiddenCount &&
+        previous.dot === item.dot &&
         previous.expanded === item.expanded
       );
     case "v2-thread":
