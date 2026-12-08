@@ -10,7 +10,6 @@ import { m } from "~/i18n/messages";
 import { FILL_PREVIEW_VIEWPORT, type ScopedThreadRef } from "@t3tools/contracts";
 import { previewPdfAssetUrl } from "@t3tools/shared/preview";
 import { useEnvironmentHttpBaseUrl } from "~/state/environments";
-import { Hand, PictureInPicture2 } from "lucide-react";
 import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
@@ -41,13 +40,12 @@ import {
   closeServerPictureInPicture,
   openServerPictureInPicture,
   serverPictureInPictureKey,
-  supportsServerPictureInPicture,
   useServerPictureInPictureKey,
 } from "~/browser/serverPictureInPicture";
 import { useBrowserLayoutZoomFactor } from "~/browser/useBrowserLayoutZoomFactor";
 // bottega: Unified single-row floating preview action bar for browser and device mini players.
 import {
-  FloatingPreviewActionButton,
+  FloatingBrowserPreviewActions,
   FloatingPreviewActions,
 } from "~/bottega/panel/FloatingPreviewActions";
 import { toastManager } from "~/components/ui/toast";
@@ -287,11 +285,6 @@ function BrowserMiniPlayer({ threadRef, tabId, miniPlayer }: Props & { readonly 
       : null;
   const loadFailed = snapshot.navStatus._tag === "LoadFailed" ? snapshot.navStatus : null;
   const poppedOut = serverTab ? serverPictureInPicture : Boolean(desktopOverlay?.pictureInPicture);
-  // bottega: Artifacts render interactive canvases that cannot be used in a read-only popped-out stream.
-  const canPopOut =
-    poppedOut ||
-    (snapshot.artifactItemId === undefined &&
-      (serverTab ? pdfUrl === null && supportsServerPictureInPicture() : true));
 
   return (
     <MiniPlayerShell
@@ -301,31 +294,18 @@ function BrowserMiniPlayer({ threadRef, tabId, miniPlayer }: Props & { readonly 
       label={gt`Floating browser preview`}
       recording={recording}
       onOpenInPanel={openInPanel}
+      // bottega: Delegate browser-specific floating preview actions and pop-out policy to the Bottega panel module.
       pillActions={
-        <>
-          {hasControl ? (
-            <FloatingPreviewActionButton
-              label={gt`Release control`}
-              tooltip={<T>Release control</T>}
-              onClick={() => serverSurfaceRef.current?.releaseControl()}
-            >
-              <Hand aria-hidden />
-            </FloatingPreviewActionButton>
-          ) : null}
-          {canPopOut ? (
-            <FloatingPreviewActionButton
-              variant={poppedOut ? "secondary" : "ghost"}
-              label={
-                poppedOut ? gt`Close popped-out preview` : gt`Pop preview into separate window`
-              }
-              tooltip={poppedOut ? gt`Close separate window` : gt`Pop into separate window`}
-              disabled={!serverTab && !desktopOverlay?.hasWebContents}
-              onClick={toggleNativePictureInPicture}
-            >
-              <PictureInPicture2 aria-hidden />
-            </FloatingPreviewActionButton>
-          ) : null}
-        </>
+        <FloatingBrowserPreviewActions
+          hasControl={hasControl}
+          onReleaseControl={() => serverSurfaceRef.current?.releaseControl()}
+          isArtifact={snapshot.artifactItemId !== undefined}
+          serverTab={serverTab}
+          hasPdf={pdfUrl !== null}
+          poppedOut={poppedOut}
+          popOutDisabled={!serverTab && !desktopOverlay?.hasWebContents}
+          onTogglePopOut={toggleNativePictureInPicture}
+        />
       }
     >
       {(frame) =>
@@ -634,9 +614,12 @@ function MiniPlayerShell({
               onLostPointerCapture={handleLostCapture}
             />
           ))}
-          {/* bottega: Render a unified single-row action pill above the native browser's agent overlay. */}
+          {/* bottega: Render a unified single-row action pill clamped to the canvas and clear of chat. */}
           <FloatingPreviewActions
             inset={pillInset}
+            frame={frame}
+            container={container}
+            layout={canvas?.layout ?? null}
             recording={recording}
             actions={pillActions}
             onOpenInPanel={onOpenInPanel}

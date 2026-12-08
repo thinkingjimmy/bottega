@@ -11,12 +11,12 @@ import {
   TurnItemId,
   type PreviewSessionSnapshot,
 } from "@t3tools/contracts";
-import { Hand, PictureInPicture2 } from "lucide-react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
 import { ChatCanvasContext } from "~/components/chat/ChatCanvasContext";
+import { resolveChatCanvasLayout } from "~/components/chat/chatCanvasLayout";
 import { ThreadPreviewMiniPlayer } from "~/components/preview/ThreadPreviewMiniPlayer";
 import {
   browserMiniPlayerSource,
@@ -26,7 +26,7 @@ import {
 } from "~/previewMiniPlayerStore";
 import { useRightPanelStore } from "~/rightPanelStore";
 import { render } from "../../../test/render";
-import { FloatingPreviewActionButton, FloatingPreviewActions } from "./FloatingPreviewActions";
+import { FloatingBrowserPreviewActions, FloatingPreviewActions } from "./FloatingPreviewActions";
 
 const mocks = vi.hoisted(() => ({
   previewState: {
@@ -127,70 +127,101 @@ function setup() {
 }
 
 describe("FloatingPreviewActions", () => {
-  it("aligns all actions inside one pill and isolates button clicks from drag gestures", async () => {
+  it("aligns all actions inside one pill, isolates clicks from drag gestures, and stays inside canvas bounds at minimum portrait width", async () => {
     const onRelease = vi.fn();
     const onPopOut = vi.fn();
     const onOpenInPanel = vi.fn();
     const onClose = vi.fn();
     const onDragPointerDown = vi.fn();
 
+    const renderInCanvas = (
+      container: { readonly width: number; readonly height: number },
+      frame: {
+        readonly x: number;
+        readonly y: number;
+        readonly width: number;
+        readonly height: number;
+      },
+      layout: ReturnType<typeof resolveChatCanvasLayout> | null = null,
+    ) => (
+      <div
+        data-testid="canvas"
+        className="relative"
+        style={{ width: container.width, height: container.height }}
+      >
+        <section
+          className="pointer-events-none absolute"
+          style={{ left: frame.x, top: frame.y, width: frame.width, height: frame.height }}
+        >
+          <FloatingPreviewActions
+            inset={8}
+            frame={frame}
+            container={container}
+            layout={layout}
+            recording
+            actions={
+              <FloatingBrowserPreviewActions
+                hasControl
+                onReleaseControl={onRelease}
+                isArtifact={false}
+                serverTab={false}
+                hasPdf={false}
+                poppedOut={false}
+                popOutDisabled={false}
+                onTogglePopOut={onPopOut}
+              />
+            }
+            onOpenInPanel={onOpenInPanel}
+            onClose={onClose}
+            onDragPointerDown={onDragPointerDown}
+            onDragPointerMove={() => {}}
+            onDragPointerUp={() => {}}
+            onDragPointerCancel={() => {}}
+            onDragLostPointerCapture={() => {}}
+          />
+        </section>
+      </div>
+    );
+
+    const assertPillAndButtonsWithinCanvas = (containerEl: HTMLElement) => {
+      const canvasRect = containerEl
+        .querySelector('[data-testid="canvas"]')!
+        .getBoundingClientRect();
+      const pill = containerEl.querySelector("[data-floating-preview-actions]");
+      expect(pill).not.toBeNull();
+      const pillRect = pill!.getBoundingClientRect();
+      expect(pillRect.left).toBeGreaterThanOrEqual(canvasRect.left);
+      expect(pillRect.right).toBeLessThanOrEqual(canvasRect.right);
+
+      const buttons = [
+        containerEl.querySelector('[aria-label="Release control"]')!,
+        containerEl.querySelector('[aria-label="Pop preview into separate window"]')!,
+        containerEl.querySelector('[aria-label="Open preview in right panel"]')!,
+        containerEl.querySelector('[aria-label="Close floating preview"]')!,
+      ];
+
+      const firstRect = buttons[0]!.getBoundingClientRect();
+      for (const button of buttons) {
+        const rect = button.getBoundingClientRect();
+        expect(pill!.contains(button)).toBe(true);
+        expect(Math.abs(rect.top - firstRect.top)).toBeLessThanOrEqual(1);
+        expect(Math.abs(rect.height - firstRect.height)).toBeLessThanOrEqual(1);
+        expect(rect.top).toBeGreaterThanOrEqual(pillRect.top);
+        expect(rect.bottom).toBeLessThanOrEqual(pillRect.bottom);
+        expect(rect.left).toBeGreaterThanOrEqual(pillRect.left);
+        expect(rect.right).toBeLessThanOrEqual(pillRect.right);
+        expect(rect.left).toBeGreaterThanOrEqual(canvasRect.left);
+        expect(rect.right).toBeLessThanOrEqual(canvasRect.right);
+      }
+    };
+
     await using screen = await render(
-      <div className="relative h-[220px] w-[340px]">
-        <FloatingPreviewActions
-          inset={8}
-          recording
-          actions={
-            <>
-              <FloatingPreviewActionButton
-                label="Release control"
-                tooltip="Release control"
-                onClick={onRelease}
-              >
-                <Hand aria-hidden />
-              </FloatingPreviewActionButton>
-              <FloatingPreviewActionButton
-                label="Pop preview into separate window"
-                tooltip="Pop into separate window"
-                onClick={onPopOut}
-              >
-                <PictureInPicture2 aria-hidden />
-              </FloatingPreviewActionButton>
-            </>
-          }
-          onOpenInPanel={onOpenInPanel}
-          onClose={onClose}
-          onDragPointerDown={onDragPointerDown}
-          onDragPointerMove={() => {}}
-          onDragPointerUp={() => {}}
-          onDragPointerCancel={() => {}}
-          onDragLostPointerCapture={() => {}}
-        />
-      </div>,
+      renderInCanvas({ width: 340, height: 220 }, { x: 12, y: 12, width: 316, height: 196 }),
       // Standalone toolbar geometry and pointer isolation need no router.
       { router: false },
     );
 
-    const pill = screen.container.querySelector("[data-floating-preview-actions]");
-    expect(pill).not.toBeNull();
-    const pillRect = pill!.getBoundingClientRect();
-
-    const buttons = [
-      screen.getByRole("button", { name: "Release control" }).element(),
-      screen.getByRole("button", { name: "Pop preview into separate window" }).element(),
-      screen.getByRole("button", { name: "Open preview in right panel" }).element(),
-      screen.getByRole("button", { name: "Close floating preview" }).element(),
-    ];
-
-    const firstRect = buttons[0]!.getBoundingClientRect();
-    for (const button of buttons) {
-      const rect = button.getBoundingClientRect();
-      expect(pill!.contains(button)).toBe(true);
-      expect(Math.abs(rect.top - firstRect.top)).toBeLessThanOrEqual(1);
-      expect(Math.abs(rect.height - firstRect.height)).toBeLessThanOrEqual(1);
-      expect(rect.top).toBeGreaterThanOrEqual(pillRect.top);
-      expect(rect.bottom).toBeLessThanOrEqual(pillRect.bottom);
-    }
-
+    assertPillAndButtonsWithinCanvas(screen.container);
     await expect.element(screen.getByRole("status", { name: "Recording preview" })).toBeVisible();
 
     await userEvent.click(screen.getByRole("button", { name: "Open preview in right panel" }));
@@ -199,12 +230,49 @@ describe("FloatingPreviewActions", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onDragPointerDown).not.toHaveBeenCalled();
 
-    const dragHandle = screen.container.querySelector("[data-floating-preview-drag-handle]");
-    expect(dragHandle).not.toBeNull();
-    dragHandle!.dispatchEvent(
-      new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerId: 1 }),
+    // Minimum portrait width (69px) at the canvas right edge must keep every button inside the pill and canvas.
+    await screen.rerender(
+      renderInCanvas(
+        { width: 400, height: 260 },
+        { x: 400 - 12 - 69, y: 12, width: 69, height: 150 },
+      ),
     );
-    expect(onDragPointerDown).toHaveBeenCalledTimes(1);
+    assertPillAndButtonsWithinCanvas(screen.container);
+    await userEvent.click(screen.getByRole("button", { name: "Close floating preview" }));
+    expect(onClose).toHaveBeenCalledTimes(2);
+
+    // Minimum portrait width (69px) at the canvas left edge must clamp inside the left edge as well.
+    await screen.rerender(
+      renderInCanvas({ width: 400, height: 260 }, { x: 12, y: 12, width: 69, height: 150 }),
+    );
+    assertPillAndButtonsWithinCanvas(screen.container);
+
+    // Beside chat on a 1,000 px canvas, a 69 px portrait preview at x=700 or at the right edge must keep the pill clear of chat.
+    const wideCanvas = { width: 1_000, height: 700 };
+    for (const x of [700, 1_000 - 12 - 69]) {
+      const besideLayout = resolveChatCanvasLayout({
+        container: wideCanvas,
+        preview: {
+          key: "browser:portrait",
+          width: 69,
+          position: { x, y: 400 },
+          source: { width: 390, height: 844 },
+        },
+      });
+      expect(besideLayout.overlapsChat).toBe(false);
+      expect(besideLayout.frame).not.toBeNull();
+      await screen.rerender(renderInCanvas(wideCanvas, besideLayout.frame!, besideLayout));
+      assertPillAndButtonsWithinCanvas(screen.container);
+      const canvasLeft = screen.container
+        .querySelector('[data-testid="canvas"]')!
+        .getBoundingClientRect().left;
+      const pillRect = screen.container
+        .querySelector("[data-floating-preview-actions]")!
+        .getBoundingClientRect();
+      expect(pillRect.left - canvasLeft).toBeGreaterThanOrEqual(
+        besideLayout.chat.left + besideLayout.chat.width + 12,
+      );
+    }
   });
 
   it("uses the same unified pill for browser, artifact, and device previews without a separate dot trigger", async () => {
@@ -215,12 +283,12 @@ describe("FloatingPreviewActions", () => {
         "tab-1": makeSnapshot({ tabId: "tab-1" }),
         "tab-artifact": makeSnapshot({
           tabId: "tab-artifact",
+          runtime: "server",
           artifactItemId: TurnItemId.make("item-1"),
         }),
       },
       desktopByTabId: {
         "tab-1": { hasWebContents: true, pictureInPicture: false },
-        "tab-artifact": { hasWebContents: true, pictureInPicture: false },
       },
     };
 

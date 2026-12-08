@@ -1,3 +1,5 @@
+// bottega: Keep the floating preview action pill clear of the chat lane for narrow portrait previews.
+import { resolveFloatingPreviewLeftEdge } from "~/bottega/panel/FloatingPreviewActions";
 import {
   clampPreviewMiniPlayerPosition,
   PREVIEW_MINI_PLAYER_MIN_SIZE,
@@ -110,13 +112,17 @@ export function resolveChatCanvasLayout({
         minimumPreviewX,
       ),
     };
+    // bottega: Reserve room for the floating preview action pill when a narrow portrait preview sits beside chat.
+    const previewLeft = (player: PreviewMiniPlayerFrame) =>
+      resolveFloatingPreviewLeftEdge(player, container.width, GAP);
     const chatBeside = (player: PreviewMiniPlayerFrame) => {
+      const leftEdge = previewLeft(player);
       const normalRight = normalLeft + normalWidth;
-      if (player.x >= normalRight + GAP) return chat;
+      if (leftEdge >= normalRight + GAP) return chat;
       if (!canReflowChat) return null;
-      const width = Math.min(maxChatWidth, player.x - GAP - padding);
+      const width = Math.min(maxChatWidth, leftEdge - GAP - padding);
       if (width < minChatWidth) return null;
-      const left = Math.min(normalLeft, player.x - GAP - width);
+      const left = Math.min(normalLeft, leftEdge - GAP - width);
       return {
         left,
         width,
@@ -182,7 +188,10 @@ export function resolveChatCanvasLayout({
   );
   // A wider HTML preview stays centered on the chat column while that fits, and
   // clear of the details card and a mini player the chat column sits beside.
-  const laneEnd = frame ? Math.min(laneRight, frame.x - GAP) : laneRight;
+  // bottega: Match the action pill clearance used by chatBeside for narrow portrait previews.
+  const laneEnd = frame
+    ? Math.min(laneRight, resolveFloatingPreviewLeftEdge(frame, container.width, GAP) - GAP)
+    : laneRight;
   const htmlPreviewWidth = overlapsChat ? 0 : Math.min(maxHtmlPreviewWidth, laneEnd - padding);
   const htmlPreview =
     htmlPreviewWidth > chat.width
