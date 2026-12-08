@@ -12,9 +12,14 @@ import { WorkspaceTabDock } from "../../layout/workspace/WorkspaceTabDock.ios";
 import type { NavigationTab } from "../../layout/workspace/navigation-tab-order";
 import type { DeviceType } from "../../../lib/device-type";
 import { IosHomeDock } from "./IosHomeDock";
-import { useIosAppBarCompose, useIosColumnDetailCompose } from "./useIosWorkspaceTabBar";
+import {
+  resolveIosWorkspaceTabBar,
+  useIosAppBarCompose,
+  useIosColumnDetailCompose,
+} from "./useIosWorkspaceTabBar";
 
 const state = vi.hoisted(() => ({
+  selectedTab: "threads" as NavigationTab,
   settingsOpen: false,
   deviceType: "phone" as DeviceType,
   usesSplitView: false,
@@ -24,7 +29,7 @@ const state = vi.hoisted(() => ({
   selectTab: vi.fn(),
   startNewTask: vi.fn(),
 }));
-const enabled: readonly NavigationTab[] = ["issues", "threads", "pullRequests"];
+const enabled: readonly NavigationTab[] = ["threads", "pullRequests", "issues"];
 
 interface NativeBarProps {
   tabs: readonly string[];
@@ -123,10 +128,13 @@ vi.mock("../../layout/workspace/navigation-tabs", () => ({
   useHiddenNavigationTabs: () => [],
 }));
 vi.mock("../../layout/workspace/WorkspaceTabsContext", () => ({
-  useWorkspaceTabs: () => ({ state: { selectedTab: "threads" }, settingsOpen: state.settingsOpen }),
+  useWorkspaceTabs: () => ({
+    state: { selectedTab: state.selectedTab },
+    settingsOpen: state.settingsOpen,
+  }),
   useWorkspaceTabControls: () => ({ settingsOpen: state.settingsOpen }),
-  useWorkspaceTabsSelector: (select: (current: { selectedTab: string }) => unknown) =>
-    select({ selectedTab: "threads" }),
+  useWorkspaceTabsSelector: (select: (current: { selectedTab: NavigationTab }) => unknown) =>
+    select({ selectedTab: state.selectedTab }),
 }));
 vi.mock("../../layout/workspace/useSelectWorkspaceTab", () => ({
   useSelectWorkspaceTab: () => state.selectTab,
@@ -134,6 +142,7 @@ vi.mock("../../layout/workspace/useSelectWorkspaceTab", () => ({
 
 function resetState(
   overrides: Partial<{
+    selectedTab: NavigationTab;
     settingsOpen: boolean;
     deviceType: DeviceType;
     usesSplitView: boolean;
@@ -142,6 +151,7 @@ function resetState(
     verticalBarEdge: "none" | "left" | "right";
   }> = {},
 ) {
+  state.selectedTab = overrides.selectedTab ?? "threads";
   state.settingsOpen = overrides.settingsOpen ?? false;
   state.deviceType = overrides.deviceType ?? "phone";
   state.usesSplitView = overrides.usesSplitView ?? false;
@@ -157,41 +167,60 @@ it.each([
     label: "phone Chats",
     deviceType: "phone" as const,
     usesSplitView: false,
+    selectedTab: "threads" as const,
     settingsOpen: false,
     placement: "window" as const,
+    target: "pullRequests" as const,
+  },
+  {
+    label: "phone Pull requests",
+    deviceType: "phone" as const,
+    usesSplitView: false,
+    selectedTab: "pullRequests" as const,
+    settingsOpen: false,
+    placement: "window" as const,
+    target: "issues" as const,
   },
   {
     label: "phone Settings",
     deviceType: "phone" as const,
     usesSplitView: false,
+    selectedTab: "threads" as const,
     settingsOpen: true,
     placement: "window" as const,
+    target: "threads" as const,
   },
   {
     label: "iPad split Chats",
     deviceType: "pad" as const,
     usesSplitView: true,
+    selectedTab: "threads" as const,
     settingsOpen: false,
     placement: "column" as const,
+    target: "pullRequests" as const,
   },
   {
     label: "iPad split Settings",
     deviceType: "pad" as const,
     usesSplitView: true,
+    selectedTab: "threads" as const,
     settingsOpen: true,
     placement: "column" as const,
+    target: "threads" as const,
   },
   {
     label: "portrait Duo split",
     deviceType: "duo-unfolded" as const,
     usesSplitView: true,
+    selectedTab: "threads" as const,
     settingsOpen: false,
     placement: "column" as const,
+    target: "settings" as const,
   },
 ])(
-  "pairs Chats, Settings, and a separate New chat button on $label",
-  async ({ deviceType, usesSplitView, settingsOpen, placement }) => {
-    resetState({ deviceType, usesSplitView, settingsOpen });
+  "pairs Chats, Pull requests, Issues, Settings, and a separate New chat button on $label",
+  async ({ deviceType, usesSplitView, selectedTab, settingsOpen, placement, target }) => {
+    resetState({ deviceType, usesSplitView, selectedTab, settingsOpen });
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     using _globals = { [Symbol.dispose]: () => vi.unstubAllGlobals() };
     const host = document.createElement("div");
@@ -200,15 +229,15 @@ it.each([
     await act(async () => root.render(<WorkspaceTabDock placement={placement} />));
 
     const tabs = Array.from(host.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["threads", "settings"]);
-    expect(tabs.map((tab) => tab.getAttribute("data-selected-symbol"))).toEqual([
-      "text.bubble.fill",
-      "gearshape.fill",
+    expect(tabs.map((tab) => tab.textContent)).toEqual([
+      "threads",
+      "pullRequests",
+      "issues",
+      "settings",
     ]);
     expect(tabs.find((tab) => tab.getAttribute("aria-selected") === "true")?.textContent).toBe(
-      settingsOpen ? "settings" : "threads",
+      settingsOpen ? "settings" : selectedTab,
     );
-    const target = settingsOpen ? "threads" : "settings";
     await act(async () => tabs.find((tab) => tab.textContent === target)?.click());
     expect(state.selectTab).toHaveBeenCalledWith(target);
     const compose = host.querySelector<HTMLButtonElement>("button[data-bottom]");
@@ -218,6 +247,29 @@ it.each([
     expect(state.startNewTask).toHaveBeenCalledOnce();
   },
 );
+
+it("resolves primary iOS home tabs and falls back to Settings when the active tab is hidden", () => {
+  expect(
+    resolveIosWorkspaceTabBar({
+      enabled: ["threads", "pullRequests", "issues", "workflows"],
+      selectedTab: "issues",
+      settingsOpen: false,
+    }),
+  ).toEqual({
+    primary: ["threads", "pullRequests", "issues"],
+    selected: "issues",
+  });
+  expect(
+    resolveIosWorkspaceTabBar({
+      enabled: ["threads"],
+      selectedTab: "pullRequests",
+      settingsOpen: false,
+    }),
+  ).toEqual({
+    primary: ["threads"],
+    selected: "settings",
+  });
+});
 
 it("unmounts the native dock while hidden so UIKit never attaches UITabBar at zero opacity", async () => {
   resetState();

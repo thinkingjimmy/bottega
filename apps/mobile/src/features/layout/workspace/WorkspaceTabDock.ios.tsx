@@ -1,7 +1,8 @@
-// bottega: The dock shows Chats and Settings; the brand menu opens developer sections.
+// bottega: The dock groups Chats, Pull requests, Issues, and Settings on the left beside New chat.
 import { IosWorkspaceComposeButton } from "../../apps/workspace/IosWorkspaceComposeButton";
 import {
   IOS_HOME_SELECTED_SYMBOLS,
+  iosCompactTabBarStyle,
   useCachedIosTabRowLayout,
   useIosDockOwnsCompose,
   useIosWorkspaceTabBar,
@@ -42,8 +43,8 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
   // bottega: Remember native tab row metrics across dock remounts so compose stays aligned.
   const { row, onTabRowLayout } = useCachedIosTabRowLayout(props.placement, insets.bottom);
   const tabs = [...primary, "settings" as const];
-  // bottega: Allow both tabs their full native spacing, including UIKit's side insets.
-  const compactTabWidth = tabs.length === 1 ? 80 : 232;
+  // bottega: Fit 1–4 grouped native tabs cleanly beside New chat without crowding UIKit's glass side insets.
+  const compactTabStyle = iosCompactTabBarStyle(tabs.length);
   const selectTab = useSelectWorkspaceTab();
   const { colorScheme } = useControlTheme();
   const compose = useWorkspaceCompose();
@@ -71,7 +72,7 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
           flexDirection: "row",
           alignItems: "flex-end",
           justifyContent: "space-between",
-          columnGap: 12,
+          columnGap: tabs.length >= 3 ? 0 : 12,
           paddingLeft: insets.left,
           // bottega: A left sidebar dock ends at the split divider, not the window's trailing edge.
           paddingRight: width === undefined && props.placement === "window" ? insets.right : 0,
@@ -93,7 +94,7 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
         style={
           compact
             ? {
-                width: compactTabWidth,
+                ...compactTabStyle,
                 height: IOS_WORKSPACE_DOCK_HEIGHT,
                 marginStart: 8,
                 flexShrink: 1,
@@ -101,7 +102,7 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
             : {
                 width: "100%",
                 height: IOS_WORKSPACE_DOCK_HEIGHT,
-                maxWidth: layout.variant === "medium" ? 280 : undefined,
+                maxWidth: layout.variant === "medium" ? (tabs.length >= 4 ? 320 : 280) : undefined,
               }
         }
       />

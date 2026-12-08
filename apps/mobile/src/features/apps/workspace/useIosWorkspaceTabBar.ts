@@ -1,11 +1,11 @@
 /**
  * [INPUT]: Enabled workspace sections, active destination, device/column layout, and native tab row layout events.
- * [OUTPUT]: iOS workspace tab bar selection, cached tab row layout, and shared dock/header compose ownership hooks.
- * [POS]: Keeps Chats, Settings, and New chat placement consistent across iPhone, iPad (18+), and Duo layouts.
+ * [OUTPUT]: iOS workspace tab bar selection, compact width styles, cached tab row layout, and shared dock/header compose ownership hooks.
+ * [POS]: Keeps Chats, Pull requests, Issues, Settings, and New chat placement consistent across iPhone, iPad (18+), and Duo layouts.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { useState } from "react";
-import { Platform, PlatformColor } from "react-native";
+import { Platform, PlatformColor, type ViewStyle } from "react-native";
 import { isDuoDevice } from "../../../lib/device-type";
 import { useDeviceType } from "../../../native/native-layout-metrics";
 import { useNativeWorkspaceColumnsSupported } from "../../../native/NativeWorkspaceColumns";
@@ -18,6 +18,7 @@ import {
   useWorkspaceTabs,
   useWorkspaceTabsSelector,
 } from "../../layout/workspace/WorkspaceTabsContext";
+import type { NavigationTab } from "../../layout/workspace/navigation-tab-order";
 import { useEnabledNavigationTabs } from "../../layout/workspace/navigation-tabs";
 import {
   useCompactWorkspaceTabs,
@@ -27,10 +28,44 @@ import { workspaceUsesColumns } from "../../layout/workspace/workspace-tabs-stat
 
 const selectedColor = PlatformColor("labelColor");
 
+const IOS_HOME_PRIMARY_TABS = ["threads", "pullRequests", "issues"] as const;
+export type IosHomePrimaryTab = (typeof IOS_HOME_PRIMARY_TABS)[number];
+export type IosHomeDockTab = IosHomePrimaryTab | "settings";
+
+function isIosHomePrimaryTab(tab: NavigationTab): tab is IosHomePrimaryTab {
+  return IOS_HOME_PRIMARY_TABS.some((candidate) => candidate === tab);
+}
+
 export const IOS_HOME_SELECTED_SYMBOLS = {
   threads: "text.bubble.fill",
   settings: "gearshape.fill",
 } as const;
+
+export function iosHomeSelectedSymbol(tab: IosHomePrimaryTab) {
+  return tab === "threads" ? IOS_HOME_SELECTED_SYMBOLS.threads : undefined;
+}
+
+export function iosCompactTabBarStyle(tabCount: number): ViewStyle {
+  if (tabCount <= 1) return { width: 80 };
+  if (tabCount === 2) return { width: 232 };
+  if (tabCount === 3) return { flex: 1, minWidth: 0, maxWidth: 288 };
+  return { flex: 1, minWidth: 0, maxWidth: 340 };
+}
+
+export function resolveIosWorkspaceTabBar(options: {
+  readonly enabled: readonly NavigationTab[];
+  readonly selectedTab: NavigationTab;
+  readonly settingsOpen: boolean;
+}) {
+  const primary = options.enabled.filter(isIosHomePrimaryTab).slice(0, 3);
+  const selected: IosHomeDockTab =
+    !options.settingsOpen &&
+    isIosHomePrimaryTab(options.selectedTab) &&
+    primary.includes(options.selectedTab)
+      ? options.selectedTab
+      : "settings";
+  return { primary, selected } as const;
+}
 
 export interface IosTabRowLayout {
   readonly height: number;
@@ -101,8 +136,10 @@ export function useIosAppBarCompose(onCompose: (() => void) | undefined): (() =>
 export function useIosWorkspaceTabBar() {
   const { state, settingsOpen } = useWorkspaceTabs()!;
   const enabled = useEnabledNavigationTabs();
-  const primary = enabled.filter((tab) => tab === "threads");
-  const selected =
-    !settingsOpen && state.selectedTab === "threads" && primary.length > 0 ? "threads" : "settings";
+  const { primary, selected } = resolveIosWorkspaceTabBar({
+    enabled,
+    selectedTab: state.selectedTab,
+    settingsOpen,
+  });
   return { enabled, primary, selected, selectedColor } as const;
 }

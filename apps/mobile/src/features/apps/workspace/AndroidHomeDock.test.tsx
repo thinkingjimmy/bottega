@@ -8,8 +8,12 @@ import { act, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vite-plus/test";
 
+import type { NavigationTab } from "../../layout/workspace/navigation-tab-order";
+
 const state = vi.hoisted(() => ({
   isRTL: false,
+  selectedTab: "threads" as NavigationTab,
+  enabledTabs: ["threads", "pullRequests", "issues"] as readonly NavigationTab[],
   settingsOpen: false,
   reduceMotion: false,
   springTargets: [] as number[],
@@ -105,7 +109,12 @@ vi.mock("../../keyboard/useSoftKeyboardShowing", () => ({
   useSoftKeyboardShowing: () => false,
 }));
 vi.mock("../../layout/workspace/navigation-tabs", () => ({
-  useEnabledNavigationTabs: () => ["threads"],
+  useEnabledNavigationTabs: () => state.enabledTabs,
+}));
+vi.mock("../../layout/workspace/WorkspaceTabsContext", () => ({
+  useWorkspaceTabsSelector: (
+    select: (current: { readonly selectedTab: NavigationTab }) => unknown,
+  ) => select({ selectedTab: state.selectedTab }),
 }));
 vi.mock("../../layout/workspace/AndroidWorkspaceTabsProvider", () => ({
   useAndroidWorkspaceRoot: () => ({
@@ -118,8 +127,17 @@ vi.mock("../../layout/workspace/AndroidWorkspaceTabsProvider", () => ({
 
 import { AndroidHomeDock } from "./AndroidHomeDock.android";
 
-function resetState(overrides: Partial<{ isRTL: boolean; settingsOpen: boolean }> = {}) {
+function resetState(
+  overrides: Partial<{
+    isRTL: boolean;
+    selectedTab: NavigationTab;
+    enabledTabs: readonly NavigationTab[];
+    settingsOpen: boolean;
+  }> = {},
+) {
   state.isRTL = overrides.isRTL ?? false;
+  state.selectedTab = overrides.selectedTab ?? "threads";
+  state.enabledTabs = overrides.enabledTabs ?? ["threads", "pullRequests", "issues"];
   state.settingsOpen = overrides.settingsOpen ?? false;
   state.reduceMotion = false;
   state.springTargets = [];
@@ -128,20 +146,32 @@ function resetState(overrides: Partial<{ isRTL: boolean; settingsOpen: boolean }
   state.lastIndicatorStyle = null;
 }
 
-it("springs the retained Chats dock back from Settings when returning to Chats", async () => {
-  resetState({ settingsOpen: false });
+it("springs retained docks across Chats, Pull requests, Issues, and Settings switches", async () => {
+  resetState({ selectedTab: "threads", settingsOpen: false });
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   using _globals = { [Symbol.dispose]: () => vi.unstubAllGlobals() };
   const host = document.createElement("div");
   const root = createRoot(host);
   using _root = { [Symbol.dispose]: () => act(() => root.unmount()) };
 
-  const renderBoth = (settingsVisible: boolean) =>
+  const renderAll = (settingsVisible: boolean) =>
     act(async () =>
       root.render(
         <>
           <AndroidHomeDock
             selectedTab="threads"
+            bottom={0}
+            onSelectTab={vi.fn()}
+            onNewThread={vi.fn()}
+          />
+          <AndroidHomeDock
+            selectedTab="pullRequests"
+            bottom={0}
+            onSelectTab={vi.fn()}
+            onNewThread={vi.fn()}
+          />
+          <AndroidHomeDock
+            selectedTab="issues"
             bottom={0}
             onSelectTab={vi.fn()}
             onNewThread={vi.fn()}
@@ -157,31 +187,41 @@ it("springs the retained Chats dock back from Settings when returning to Chats",
       ),
     );
 
-  // Start on Chats.
-  await renderBoth(false);
+  // Start on Chats (index 0).
+  await renderAll(false);
   state.springTargets = [];
   state.setCalls = [];
 
-  // Switch to Settings (Chats dock remains mounted underneath).
-  state.settingsOpen = true;
-  await renderBoth(true);
+  // Switch to Pull requests (index 1).
+  state.selectedTab = "pullRequests";
+  await renderAll(false);
+  expect(state.setCalls).toContain(0);
   expect(state.springTargets).toEqual([1]);
 
-  // Return to Chats: retained Chats dock must snap to Settings (1) and spring back to Chats (0).
+  // Switch to Issues (index 2).
+  state.springTargets = [];
+  state.setCalls = [];
+  state.selectedTab = "issues";
+  await renderAll(false);
+  expect(state.setCalls).toContain(1);
+  expect(state.springTargets).toEqual([2]);
+
+  // Switch to Settings (index 3; Home docks remain mounted underneath).
+  state.springTargets = [];
+  state.setCalls = [];
+  state.settingsOpen = true;
+  await renderAll(true);
+  expect(state.setCalls).toContain(2);
+  expect(state.springTargets).toEqual([3]);
+
+  // Return directly to Chats (index 0): retained Chats dock snaps to Settings (3) and springs to 0.
   state.springTargets = [];
   state.setCalls = [];
   state.settingsOpen = false;
-  await renderBoth(false);
-  expect(state.setCalls).toContain(1);
+  state.selectedTab = "threads";
+  await renderAll(false);
+  expect(state.setCalls).toContain(3);
   expect(state.springTargets).toEqual([0]);
-
-  // Switch back to Settings again: retained Settings dock springs from Chats (0) to Settings (1).
-  state.springTargets = [];
-  state.setCalls = [];
-  state.settingsOpen = true;
-  await renderBoth(true);
-  expect(state.setCalls).toContain(0);
-  expect(state.springTargets).toEqual([1]);
 });
 
 it("uses logical start and negative translateX for the sliding indicator in RTL", async () => {
@@ -202,10 +242,10 @@ it("uses logical start and negative translateX for the sliding indicator in RTL"
       />,
     ),
   );
-  await act(async () => state.lastTrackLayout?.({ nativeEvent: { layout: { width: 192 } } }));
+  await act(async () => state.lastTrackLayout?.({ nativeEvent: { layout: { width: 304 } } }));
 
   expect(state.lastIndicatorStyle).not.toBeNull();
   expect(state.lastIndicatorStyle?.start).toBe(4);
   expect(state.lastIndicatorStyle?.left).toBeUndefined();
-  expect(state.lastIndicatorStyle?.transform).toEqual([{ translateX: -92 }]);
+  expect(state.lastIndicatorStyle?.transform).toEqual([{ translateX: -222 }]);
 });

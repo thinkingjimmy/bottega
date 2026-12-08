@@ -40,6 +40,12 @@ import { WorkspaceThreadSidebar } from "./WorkspaceThreadSidebar";
 import { workspaceUsesColumns, type WorkspaceTab } from "./workspace-tabs-state";
 import { useSelectWorkspaceTab } from "./useSelectWorkspaceTab";
 import { useHardwareBack } from "../../../lib/backHandler";
+// bottega: Share the frosted AndroidHomeDock across compact Chats, Pull requests, and Issues panes.
+import { AndroidHomeDockPane } from "../../apps/workspace/AndroidHomeDockPane";
+import {
+  ANDROID_HOME_DOCK_CLEARANCE,
+  isAndroidHomePrimaryTab,
+} from "../../apps/workspace/androidHomeDock.logic";
 
 const TABS: readonly WorkspaceTab[] = NAVIGATION_TAB_ORDER;
 
@@ -63,19 +69,21 @@ function WorkspaceRoot() {
   // and hidden panes do not re-render.
   const panes = useMemo(() => {
     const paneFor = (paneTab: WorkspaceTab) => {
-      // bottega: The thread list owns its two floating actions at either width.
+      // bottega: Compact Chats, Pull requests, and Issues share the frosted AndroidHomeDock.
       const bottomClearance =
         paneTab === "threads"
           ? 0
           : layout.usesSplitView
             ? controls.bottomClearance
-            : floatingTabsEnabled
-              ? insets.bottom + FLOATING_TABS.bottom + FLOATING_TABS.edge + fabSize
-              : 16;
+            : isAndroidHomePrimaryTab(paneTab)
+              ? insets.bottom + ANDROID_HOME_DOCK_CLEARANCE
+              : floatingTabsEnabled
+                ? insets.bottom + FLOATING_TABS.bottom + FLOATING_TABS.edge + fabSize
+                : 16;
       return {
         context: { ...controls, bottomClearance },
         insets:
-          layout.usesSplitView || paneTab === "threads"
+          layout.usesSplitView || isAndroidHomePrimaryTab(paneTab)
             ? insets
             : floatingTabsEnabled
               ? !workspaceUsesColumns(paneTab)
@@ -124,24 +132,29 @@ function WorkspaceRoot() {
         />
         <WorkspaceEmptyDetail tab={tab} />
       </>
-    ) : tab === "issues" ? (
-      <IssuesScreen
-        renderFrame={(filters, list) => (
-          <>
-            <ListSearchToolbar tab="issues" filters={filters} />
-            <ScreenContent>{list}</ScreenContent>
-          </>
-        )}
-      />
     ) : (
-      <PullRequestsScreen
-        renderFrame={(filters, list) => (
-          <>
-            <ListSearchToolbar tab="pullRequests" filters={filters} />
-            <ScreenContent>{list}</ScreenContent>
-          </>
+      // bottega: Wrap compact Pull requests and Issues in the shared four-tab frosted dock pane.
+      <AndroidHomeDockPane selectedTab={tab}>
+        {tab === "issues" ? (
+          <IssuesScreen
+            renderFrame={(filters, list) => (
+              <>
+                <ListSearchToolbar tab="issues" filters={filters} />
+                <ScreenContent>{list}</ScreenContent>
+              </>
+            )}
+          />
+        ) : (
+          <PullRequestsScreen
+            renderFrame={(filters, list) => (
+              <>
+                <ListSearchToolbar tab="pullRequests" filters={filters} />
+                <ScreenContent>{list}</ScreenContent>
+              </>
+            )}
+          />
         )}
-      />
+      </AndroidHomeDockPane>
     );
 
   return (
@@ -170,7 +183,7 @@ function WorkspaceRoot() {
             />
           </WorkspaceAppBarScope>
         )}
-        {layout.usesSplitView || tab === "threads" ? null : floatingTabsEnabled ? (
+        {layout.usesSplitView || isAndroidHomePrimaryTab(tab) ? null : floatingTabsEnabled ? (
           <FloatingWorkspaceTabs fillWidth onNewThread={startNewTask} />
         ) : (
           <AndroidWorkspaceNavigation onNewThread={startNewTask} />

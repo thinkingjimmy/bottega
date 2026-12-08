@@ -68,8 +68,8 @@ export function moveNavigationTab(
 }
 
 export function resolveHiddenNavigationTabs(saved?: readonly unknown[]): readonly NavigationTab[] {
-  // bottega: Pull requests and Issues are opt-in developer entries.
-  return [...new Set((saved ?? SHARED_SLOT_TABS).filter(isNavigationTab))];
+  // bottega: Show Pull requests and Issues in the mobile home dock by default.
+  return [...new Set((saved ?? []).filter(isNavigationTab))];
 }
 
 export function toggleNavigationTabVisibility(
