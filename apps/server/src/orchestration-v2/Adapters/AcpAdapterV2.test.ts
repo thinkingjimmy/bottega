@@ -804,6 +804,7 @@ const makeInstructionCompactionHarness = Effect.fnUntraced(function* (
     endpoint: "http://127.0.0.1:43123/mcp",
     authorizationHeader: "Bearer instruction-compaction-token",
     browserToolsAvailable: true,
+    capabilities: new Set(["preview"]),
   });
   type Runtime = AcpSessionRuntime.AcpSessionRuntime["Service"];
   let sessionUpdate: Parameters<Runtime["handleSessionUpdate"]>[0] | undefined;
@@ -2949,7 +2950,7 @@ describe("AcpAdapterV2", () => {
         const firstDefault = yield* runTurn(2, defaultPolicy, "First default request.");
         assert.equal(firstDefault.textBlockCount, 2);
         assert.include(firstDefault.prompt, "Bottega interaction mode: Default");
-        assert.include(firstDefault.prompt, "## Bottega browser");
+        assert.notInclude(firstDefault.prompt, "## Bottega browser");
         assert.include(firstDefault.prompt, "Bottega orchestration");
         assert.include(firstDefault.prompt, "<runtime_info>");
         assert.notInclude(
