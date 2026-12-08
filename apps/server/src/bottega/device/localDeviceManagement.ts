@@ -13,6 +13,7 @@ import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 
 import type { DeviceHostReady, DeviceOperations, HostDevice } from "../../device/DeviceHost.ts";
+import { resolveInheritedAndroidAvdDirectory } from "./androidAvdDirectory.ts";
 
 const EMULATOR_SERIAL = /^emulator-\d+$/;
 const SIMCTL_LIST_TIMEOUT = Duration.seconds(10);
@@ -42,11 +43,8 @@ export function isSafeAvdName(name: string): boolean {
 }
 
 function resolveAndroidAvdRoot(environment: NodeJS.ProcessEnv, path: Path.Path): string | null {
-  const explicit = environment.ANDROID_AVD_HOME?.trim();
-  if (explicit) return explicit;
   const home = (environment.HOME ?? environment.USERPROFILE ?? "").trim();
-  if (!home) return null;
-  return path.join(home, ".android", "avd");
+  return resolveInheritedAndroidAvdDirectory(environment, path, home).path;
 }
 
 export function parseAvdIniPath(iniContent: string): string | null {
@@ -305,9 +303,12 @@ export function withLocalDeviceManagement(
     readonly path: Path.Path;
     readonly getEnvironment: Effect.Effect<NodeJS.ProcessEnv>;
     readonly hostPlatform: NodeJS.Platform;
+    readonly assertCurrent?: (
+      operation: "list" | "delete",
+    ) => Effect.Effect<void, DeviceOperationError>;
   },
 ): DeviceOperations {
-  const { run, fs, path, getEnvironment, hostPlatform } = options;
+  const { run, fs, path, getEnvironment, hostPlatform, assertCurrent } = options;
 
   const lookupIosDiskBytes = (devices: ReadonlyArray<HostDevice>) => {
     if (
@@ -352,7 +353,9 @@ export function withLocalDeviceManagement(
   };
 
   const list: DeviceOperations["list"] = Effect.gen(function* () {
+    if (assertCurrent) yield* assertCurrent("list");
     const listed = yield* operations.list;
+    if (assertCurrent) yield* assertCurrent("list");
     if (listed.devices.length === 0) return listed;
 
     const environment = yield* getEnvironment.pipe(Effect.orElseSucceed(() => ({})));
@@ -444,12 +447,14 @@ export function withLocalDeviceManagement(
 
     const environment = yield* getEnvironment.pipe(Effect.orElseSucceed(() => ({})));
     const avdmanager = yield* resolveAvdManagerCommand(fs, path, environment, hostPlatform);
+    if (assertCurrent) yield* assertCurrent("delete");
     const result = yield* run(avdmanager, ["delete", "avd", "-n", avdName], {
       timeoutMs: AVD_DELETE_TIMEOUT_MS,
     });
     if (result.code === 0) return;
 
     if (isCommandMissingResult(result)) {
+      if (assertCurrent) yield* assertCurrent("delete");
       yield* deleteAndroidAvdFilesFallback({ fs, path, environment, avdName });
       return;
     }

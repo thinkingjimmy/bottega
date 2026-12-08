@@ -284,6 +284,8 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.deviceShutdown]: AuthOrchestrationOperateScope,
   // bottega: Deleting a simulator requires operate permission on the environment.
   [WS_METHODS.deviceDelete]: AuthOrchestrationOperateScope,
+  // bottega: Inspecting host Android AVD directories is part of Settings → Devices configuration.
+  [WS_METHODS.deviceInspectAndroidAvdDirectory]: AuthSettingsWriteScope,
   [WS_METHODS.deviceDetail]: AuthOrchestrationReadScope,
   [WS_METHODS.deviceAction]: AuthOrchestrationOperateScope,
   [WS_METHODS.subscribeDeviceState]: AuthOrchestrationReadScope,
@@ -374,6 +376,10 @@ const requiredScopesForRpcCall = (
     ];
   }
   if (method === WS_METHODS.serverUpdateSettings) return requiredScopesForSettingsUpdate(payload);
+  // bottega: Inspecting host AVD directories reads arbitrary host paths during settings configuration.
+  if (method === WS_METHODS.deviceInspectAndroidAvdDirectory) {
+    return [AuthSettingsWriteScope, AuthFilesystemReadScope];
+  }
   // These send the credential they are given to a URL the caller names, as a saved setting would.
   if (
     (method === WS_METHODS.deviceSimlockIdentity ||

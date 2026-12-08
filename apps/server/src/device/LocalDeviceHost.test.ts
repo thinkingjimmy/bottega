@@ -19,6 +19,8 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 import * as NetService from "@t3tools/shared/Net";
 import * as ServerConfig from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
+// bottega: Test localAndroidAvdDirectory propagation into LocalDeviceHost.
+import * as ServerSettings from "../serverSettings.ts";
 import {
   AGENT_DEVICE_VERSION,
   DEVICE_HUB_VERSION,
@@ -477,4 +479,381 @@ it.effect(
       yield* host.stop;
       expect(yield* fs.exists(`${baseDir}/tools`)).toBe(false);
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);
+
+// bottega: Test localAndroidAvdDirectory propagation, daemon retirement, and in-flight delete safety.
+const makeLocalAvdHostFixture = Effect.fn("makeLocalAvdHostFixture")(function* (options?: {
+  readonly stopFails?: () => boolean;
+  readonly stopLeavesAlive?: () => boolean;
+  readonly healthAvailable?: () => boolean;
+  readonly daemonPid?: number;
+  readonly onRun?: (
+    input: ProcessRunner.ProcessRunInput,
+  ) => Effect.Effect<ProcessRunner.ProcessRunOutput, ProcessRunner.ProcessRunError> | null;
+}) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "bottega-local-avd-dir-" });
+  const firstDir = path.join(baseDir, "avds-a");
+  const secondDir = path.join(baseDir, "avds-b");
+  yield* fs.makeDirectory(firstDir, { recursive: true });
+  yield* fs.makeDirectory(secondDir, { recursive: true });
+  const stateDir = agentDeviceStateDir(path, path.join(baseDir, "userdata"));
+
+  for (const [name, version, entry] of [
+    ["expo-device-hub", DEVICE_HUB_VERSION, "dist/server/cli.mjs"],
+    ["agent-device", AGENT_DEVICE_VERSION, "bin/agent-device.mjs"],
+  ]) {
+    const installDir = path.join(baseDir, "tools", name!, version!);
+    const entryPath = path.join(installDir, "node_modules", name!, entry!);
+    yield* fs.makeDirectory(path.dirname(entryPath), { recursive: true });
+    yield* fs.writeFileString(entryPath, "");
+    yield* fs.writeFileString(path.join(installDir, ".install-complete"), version!);
+  }
+
+  const spawnedEnvs: Array<NodeJS.ProcessEnv | undefined> = [];
+  const runs: Array<ProcessRunner.ProcessRunInput> = [];
+  let daemonStarts = 0;
+  let liveDaemon: { readonly httpPort: number; readonly token: string } | null = null;
+
+  const host = yield* LocalDeviceHost.make().pipe(
+    Effect.provide(Layer.mergeAll(ServerConfig.layerTest(baseDir, baseDir), NetService.layer)),
+    Effect.provideService(HostProcess.Environment, { HOME: baseDir, PATH: "" }),
+    Effect.provideService(HostProcess.IsExecutable, false),
+    Effect.provideService(HostProcess.Platform, "darwin"),
+    Effect.provideService(
+      ChildProcessSpawner.ChildProcessSpawner,
+      ChildProcessSpawner.make((command) =>
+        Effect.sync(() => {
+          spawnedEnvs.push(
+            (command as unknown as { readonly options: { readonly env?: NodeJS.ProcessEnv } })
+              .options.env,
+          );
+        }).pipe(
+          Effect.as(
+            ChildProcessSpawner.makeHandle({
+              pid: ChildProcessSpawner.ProcessId(400 + spawnedEnvs.length),
+              stdout: Stream.empty,
+              stderr: Stream.empty,
+              all: Stream.encodeText(
+                Stream.make("  Local:   http://localhost:1/?token=hub-token\n"),
+              ),
+              exitCode: Effect.never,
+              exitStatus: Effect.never,
+              isRunning: Effect.succeed(true),
+              kill: () => Effect.void,
+              stdin: Sink.drain,
+              getInputFd: () => Sink.drain,
+              getOutputFd: () => Stream.empty,
+              unref: Effect.succeed(Effect.void),
+            }),
+          ),
+        ),
+      ),
+    ),
+    Effect.provideService(ProcessRunner.ProcessRunner, {
+      run: (input) => {
+        runs.push(input);
+        const custom = options?.onRun?.(input);
+        if (custom) return custom;
+        if (input.args.includes("daemon") && input.args.includes("stop")) {
+          if (options?.stopFails?.()) {
+            return Effect.succeed(processOutput(1, "", "failed to stop daemon"));
+          }
+          if (options?.stopLeavesAlive?.()) {
+            return Effect.succeed(processOutput(0));
+          }
+          liveDaemon = null;
+          return fs
+            .remove(path.join(stateDir, "daemon.json"), { force: true })
+            .pipe(Effect.ignore, Effect.as(processOutput(0)));
+        }
+        if (input.args.includes("devices")) {
+          if (liveDaemon !== null) {
+            return Effect.succeed(processOutput(0));
+          }
+          daemonStarts += 1;
+          liveDaemon = { httpPort: 14000 + daemonStarts, token: `token-${daemonStarts}` };
+          return fs
+            .writeFileString(
+              path.join(stateDir, "daemon.json"),
+              JSON.stringify({
+                httpPort: liveDaemon.httpPort,
+                token: liveDaemon.token,
+                version: AGENT_DEVICE_VERSION,
+                ...(options?.daemonPid === undefined ? {} : { pid: options.daemonPid }),
+              }),
+            )
+            .pipe(Effect.orDie, Effect.as(processOutput(0)));
+        }
+        return Effect.succeed(processOutput(0));
+      },
+    }),
+    Effect.provideService(
+      HttpClient.HttpClient,
+      HttpClient.make((request) => {
+        const url = new URL(request.url);
+        if (url.pathname === "/health") {
+          const alive =
+            (options?.healthAvailable?.() ?? true) &&
+            liveDaemon !== null &&
+            Number(url.port) === liveDaemon.httpPort;
+          return Effect.succeed(
+            HttpClientResponse.fromWeb(
+              request,
+              new Response(alive ? "ok" : "down", { status: alive ? 200 : 503 }),
+            ),
+          );
+        }
+        if (url.pathname === "/api/devices") {
+          return Effect.succeed(
+            HttpClientResponse.fromWeb(
+              request,
+              new Response(JSON.stringify({ devices: [] }), {
+                status: 200,
+                headers: { "content-type": "application/json" },
+              }),
+            ),
+          );
+        }
+        return Effect.succeed(
+          HttpClientResponse.fromWeb(request, new Response("ok", { status: 200 })),
+        );
+      }),
+    ),
+  );
+
+  return { fs, path, baseDir, firstDir, secondDir, stateDir, host, spawnedEnvs, runs };
+});
+
+it.effect(
+  "propagates localAndroidAvdDirectory to the hub, agent-device daemon, and commands, and restarts them on change",
+  () =>
+    Effect.gen(function* () {
+      const settings = yield* ServerSettings.ServerSettingsService;
+      const { fs, path, firstDir, secondDir, stateDir, host, spawnedEnvs, runs } =
+        yield* makeLocalAvdHostFixture();
+      yield* settings.updateSettings({ localAndroidAvdDirectory: firstDir });
+
+      const firstReady = yield* host.ensureAgentReady(() => Effect.void);
+      expect(spawnedEnvs).toHaveLength(1);
+      expect(spawnedEnvs[0]?.ANDROID_AVD_HOME).toBe(firstDir);
+      const firstDaemonRun = runs.find((run) => run.args.includes("devices"));
+      expect(firstDaemonRun?.env?.ANDROID_AVD_HOME).toBe(firstDir);
+      expect(
+        JSON.parse(yield* fs.readFileString(path.join(stateDir, "daemon-avd-dir.json"))),
+      ).toEqual({ androidAvdDirectory: firstDir });
+
+      yield* firstReady.run("emulator", ["-list-avds"]);
+      const firstEmulatorRun = runs.find((run) => run.args.includes("-list-avds"));
+      expect(firstEmulatorRun?.env?.ANDROID_AVD_HOME).toBe(firstDir);
+
+      // Updating the configured directory stops the old daemon and restarts both hub and daemon.
+      yield* settings.updateSettings({ localAndroidAvdDirectory: secondDir });
+      const secondReady = yield* host.ensureAgentReady(() => Effect.void);
+      expect(spawnedEnvs).toHaveLength(2);
+      expect(spawnedEnvs[1]?.ANDROID_AVD_HOME).toBe(secondDir);
+      expect(runs.some((run) => run.args.includes("daemon") && run.args.includes("stop"))).toBe(
+        true,
+      );
+      const daemonRuns = runs.filter((run) => run.args.includes("devices"));
+      expect(daemonRuns).toHaveLength(2);
+      expect(daemonRuns[1]?.env?.ANDROID_AVD_HOME).toBe(secondDir);
+      expect(
+        JSON.parse(yield* fs.readFileString(path.join(stateDir, "daemon-avd-dir.json"))),
+      ).toEqual({ androidAvdDirectory: secondDir });
+
+      yield* secondReady.run("emulator", ["-list-avds"]);
+      const emulatorRuns = runs.filter((run) => run.args.includes("-list-avds"));
+      expect(emulatorRuns.at(-1)?.env?.ANDROID_AVD_HOME).toBe(secondDir);
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(Layer.mergeAll(ServerSettings.layerTest(), NodeServices.layer)),
+    ),
+);
+
+it.effect(
+  "refuses to record a new Android AVD directory when the running agent-device daemon fails to stop",
+  () =>
+    Effect.gen(function* () {
+      const settings = yield* ServerSettings.ServerSettingsService;
+      const { fs, path, firstDir, secondDir, stateDir, host, runs } =
+        yield* makeLocalAvdHostFixture({ stopFails: () => true });
+      yield* settings.updateSettings({ localAndroidAvdDirectory: firstDir });
+
+      yield* host.ensureAgentReady(() => Effect.void);
+      expect(
+        JSON.parse(yield* fs.readFileString(path.join(stateDir, "daemon-avd-dir.json"))),
+      ).toEqual({ androidAvdDirectory: firstDir });
+
+      yield* settings.updateSettings({ localAndroidAvdDirectory: secondDir });
+      const error = yield* host.ensureAgentReady(() => Effect.void).pipe(Effect.flip);
+      expect(error).toMatchObject({
+        _tag: "AgentDeviceStartError",
+        reason: "daemon_retirement_unconfirmed",
+      });
+      // Old daemon was not replaced and its recorded AVD directory stays intact.
+      expect(runs.filter((run) => run.args.includes("devices"))).toHaveLength(1);
+      expect(
+        JSON.parse(yield* fs.readFileString(path.join(stateDir, "daemon-avd-dir.json"))),
+      ).toEqual({ androidAvdDirectory: firstDir });
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(Layer.mergeAll(ServerSettings.layerTest(), NodeServices.layer)),
+    ),
+);
+
+it.effect(
+  "preserves daemon registration and AVD marker when daemon stop exits 0 without retiring or /health fails with a live PID",
+  () =>
+    Effect.gen(function* () {
+      const settings = yield* ServerSettings.ServerSettingsService;
+
+      // Case 1: daemon stop returns 0 yet daemon still answers /health.
+      const exitZeroAlive = yield* makeLocalAvdHostFixture({ stopLeavesAlive: () => true });
+      yield* settings.updateSettings({ localAndroidAvdDirectory: exitZeroAlive.firstDir });
+      yield* exitZeroAlive.host.ensureAgentReady(() => Effect.void);
+      yield* settings.updateSettings({ localAndroidAvdDirectory: exitZeroAlive.secondDir });
+      expect(
+        yield* exitZeroAlive.host.ensureAgentReady(() => Effect.void).pipe(Effect.flip),
+      ).toMatchObject({
+        _tag: "AgentDeviceStartError",
+        reason: "daemon_retirement_unconfirmed",
+      });
+      expect(
+        yield* exitZeroAlive.fs.exists(
+          exitZeroAlive.path.join(exitZeroAlive.stateDir, "daemon.json"),
+        ),
+      ).toBe(true);
+      expect(
+        JSON.parse(
+          yield* exitZeroAlive.fs.readFileString(
+            exitZeroAlive.path.join(exitZeroAlive.stateDir, "daemon-avd-dir.json"),
+          ),
+        ),
+      ).toEqual({ androidAvdDirectory: exitZeroAlive.firstDir });
+
+      // Case 2: /health fails (503) yet recorded PID is still alive and stop fails.
+      let healthUp = true;
+      const pidStillAlive = yield* makeLocalAvdHostFixture({
+        daemonPid: process.pid,
+        healthAvailable: () => healthUp,
+        stopFails: () => true,
+      });
+      yield* settings.updateSettings({ localAndroidAvdDirectory: pidStillAlive.firstDir });
+      yield* pidStillAlive.host.ensureAgentReady(() => Effect.void);
+      healthUp = false;
+      yield* settings.updateSettings({ localAndroidAvdDirectory: pidStillAlive.secondDir });
+      expect(
+        yield* pidStillAlive.host.ensureAgentReady(() => Effect.void).pipe(Effect.flip),
+      ).toMatchObject({
+        _tag: "AgentDeviceStartError",
+        reason: "daemon_retirement_unconfirmed",
+      });
+      expect(
+        yield* pidStillAlive.fs.exists(
+          pidStillAlive.path.join(pidStillAlive.stateDir, "daemon.json"),
+        ),
+      ).toBe(true);
+      expect(
+        JSON.parse(
+          yield* pidStillAlive.fs.readFileString(
+            pidStillAlive.path.join(pidStillAlive.stateDir, "daemon-avd-dir.json"),
+          ),
+        ),
+      ).toEqual({ androidAvdDirectory: pidStillAlive.firstDir });
+
+      // Case 3: recorded PID is dead yet /health still answers 200; stop must not remove files prematurely.
+      const deadPidHealthyEndpoint = yield* makeLocalAvdHostFixture({
+        daemonPid: 999_999_999,
+        stopFails: () => true,
+      });
+      yield* settings.updateSettings({ localAndroidAvdDirectory: deadPidHealthyEndpoint.firstDir });
+      yield* deadPidHealthyEndpoint.host.ensureAgentReady(() => Effect.void);
+      yield* deadPidHealthyEndpoint.host.stop;
+      expect(
+        yield* deadPidHealthyEndpoint.fs.exists(
+          deadPidHealthyEndpoint.path.join(deadPidHealthyEndpoint.stateDir, "daemon.json"),
+        ),
+      ).toBe(true);
+      expect(
+        JSON.parse(
+          yield* deadPidHealthyEndpoint.fs.readFileString(
+            deadPidHealthyEndpoint.path.join(
+              deadPidHealthyEndpoint.stateDir,
+              "daemon-avd-dir.json",
+            ),
+          ),
+        ),
+      ).toEqual({ androidAvdDirectory: deadPidHealthyEndpoint.firstDir });
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(Layer.mergeAll(ServerSettings.layerTest(), NodeServices.layer)),
+    ),
+);
+
+it.effect(
+  "aborts an in-flight Android AVD delete and stale listing if localAndroidAvdDirectory changes mid-operation",
+  () =>
+    Effect.gen(function* () {
+      const settings = yield* ServerSettings.ServerSettingsService;
+      const adbStarted = yield* Deferred.make<void>();
+      const releaseAdb = yield* Deferred.make<void>();
+      const { fs, path, firstDir, secondDir, host, runs } = yield* makeLocalAvdHostFixture({
+        onRun: (input) => {
+          if (input.command === "adb" && input.args.includes("emu")) {
+            return Deferred.succeed(adbStarted, undefined).pipe(
+              Effect.andThen(Deferred.await(releaseAdb)),
+              Effect.as(processOutput(0, "Pixel_Same\nOK\n")),
+            );
+          }
+          return null;
+        },
+      });
+      for (const dir of [firstDir, secondDir]) {
+        yield* fs.makeDirectory(path.join(dir, "Pixel_Same.avd"), { recursive: true });
+        yield* fs.writeFileString(
+          path.join(dir, "Pixel_Same.ini"),
+          `path=${path.join(dir, "Pixel_Same.avd")}\n`,
+        );
+        yield* fs.writeFileString(path.join(dir, "Pixel_Same.avd", "userdata.img"), "data");
+      }
+      yield* settings.updateSettings({ localAndroidAvdDirectory: firstDir });
+
+      const firstReady = yield* host.ensureReady(() => Effect.void);
+      const deleting = yield* firstReady.devices.delete!({
+        id: "emulator-5554",
+        name: "emulator-5554",
+        platform: "android",
+        version: "15",
+        booted: true,
+        physical: false,
+      }).pipe(Effect.flip, Effect.forkChild);
+
+      yield* Deferred.await(adbStarted);
+      // Switch the configured AVD directory while delete is parked before avdmanager runs.
+      yield* settings.updateSettings({ localAndroidAvdDirectory: secondDir });
+      yield* Deferred.succeed(releaseAdb, undefined);
+
+      const deleteError = yield* Fiber.join(deleting);
+      expect(deleteError).toMatchObject({
+        _tag: "DeviceOperationError",
+        operation: "delete",
+      });
+      // avdmanager must never run after the switch, and neither AVD directory is modified.
+      expect(runs.some((run) => run.command.includes("avdmanager"))).toBe(false);
+      expect(yield* fs.exists(path.join(firstDir, "Pixel_Same.ini"))).toBe(true);
+      expect(yield* fs.exists(path.join(secondDir, "Pixel_Same.ini"))).toBe(true);
+      expect(yield* fs.exists(path.join(secondDir, "Pixel_Same.avd", "userdata.img"))).toBe(true);
+
+      // Listing through the stale handle is also rejected once the directory changes.
+      const listError = yield* firstReady.devices.list.pipe(Effect.flip);
+      expect(listError).toMatchObject({
+        _tag: "DeviceOperationError",
+        operation: "list",
+      });
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(Layer.mergeAll(ServerSettings.layerTest(), NodeServices.layer)),
+    ),
 );

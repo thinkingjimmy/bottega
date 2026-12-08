@@ -1336,6 +1336,14 @@ export const SETTINGS_SEARCH_ITEMS = [
     targetId: "device-sources",
     searchTerms: [msg("simulator support xcode android studio sdk avd runtime")],
   },
+  // bottega: Search entry for configuring the local Android AVD directory.
+  {
+    id: "device-android-avd-directory",
+    title: msg("Android emulator directory"),
+    to: "/settings/devices",
+    targetId: "device-sources",
+    searchTerms: [msg("android avd emulator simulator directory folder path ANDROID_AVD_HOME")],
+  },
   {
     id: "browser-profiles",
     title: msg("Browser profiles"),

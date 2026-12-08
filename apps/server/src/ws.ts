@@ -4299,6 +4299,9 @@ export const layerWsRpc = (
         [WS_METHODS.deviceShutdown]: (input) => deviceService.shutdown(input),
         // bottega: Permanently delete a local simulator or emulator.
         [WS_METHODS.deviceDelete]: (input) => deviceService.delete(input),
+        // bottega: Inspect local Android AVD directory presets and custom paths.
+        [WS_METHODS.deviceInspectAndroidAvdDirectory]: (input) =>
+          deviceService.inspectAndroidAvdDirectory(input),
         [WS_METHODS.deviceDetail]: (input) => deviceService.detail(input),
         [WS_METHODS.deviceAction]: (input) => deviceService.action(input),
         [WS_METHODS.subscribeDeviceState]: (_input) => DeviceService.stateStream(deviceService),

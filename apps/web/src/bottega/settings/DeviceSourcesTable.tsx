@@ -1,13 +1,13 @@
 /**
- * [INPUT]: Device source summaries, platform reports, and row actions.
- * [OUTPUT]: A table of device sources and the platform status details for each source.
+ * [INPUT]: Device source summaries, platform reports, optional platform-column actions, and row actions.
+ * [OUTPUT]: A table of device sources with platform status details, per-platform configuration triggers, and row actions.
  * [POS]: Renders the Devices settings section for DeviceSourcesSettings.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { DevicePlatformAvailability, EnvironmentId } from "@t3tools/contracts";
+import type { DevicePlatform, DevicePlatformAvailability, EnvironmentId } from "@t3tools/contracts";
 import { Fragment, useId, type ReactNode } from "react";
 import { T, useGT } from "gt-react";
-import { CheckIcon, MoreVertical, PencilIcon } from "lucide-react";
+import { CheckIcon, MoreVertical, PencilIcon, SettingsIcon } from "lucide-react";
 
 import { AndroidIcon, AppleIcon } from "../../components/Icons";
 import { Button, InlineButton } from "../../components/ui/button";
@@ -38,15 +38,24 @@ interface SourceActions {
   readonly extra?: ReactNode;
 }
 
+export interface SourcePlatformAction {
+  readonly label: string;
+  readonly customized?: boolean;
+  readonly disabled: boolean;
+  readonly onClick: () => void;
+}
+
 export interface SourceRow {
   readonly key: string;
   readonly title: string;
   readonly kind?: string;
   readonly description: ReactNode;
+  readonly detail?: ReactNode;
   readonly environments: ReadonlyArray<SourceEnvironment>;
   /** Shared accounts and hosts can report the same reason to every environment. */
   readonly shared: boolean;
   readonly actions?: SourceActions;
+  readonly platformActions?: Readonly<Partial<Record<DevicePlatform, SourcePlatformAction>>>;
 }
 
 const PLATFORMS = [
@@ -63,7 +72,7 @@ export function DeviceSourcesTable({ rows }: { rows: ReadonlyArray<SourceRow> })
         <colgroup>
           <col />
           <col className="w-1/5 @min-[32rem]:w-20 @max-[22rem]:w-12" />
-          <col className="w-1/4 @min-[32rem]:w-25 @max-[22rem]:w-16" />
+          <col className="w-1/4 @min-[32rem]:w-28 @max-[22rem]:w-18" />
           <col className="w-18 @min-[32rem]:w-22 pointer-coarse:w-22" />
         </colgroup>
         <thead className="text-muted-foreground [&_th]:border-b [&_th]:border-border/60 [&_th]:bg-muted/50 [&_th]:py-2 [&_th]:font-medium">
@@ -124,6 +133,11 @@ function DeviceSourceTableRow({ row }: { row: SourceRow }) {
           ) : null}
         </div>
         <p className="text-muted-foreground">{row.description}</p>
+        {row.detail ? (
+          <p className="mt-1 font-mono text-2xs text-muted-foreground wrap-anywhere">
+            {row.detail}
+          </p>
+        ) : null}
         {problems.map((environment) => (
           <p
             key={environment.environmentId}
@@ -225,10 +239,31 @@ function PlatformStatus({
   known: ReadonlyArray<SourceEnvironment>;
 }) {
   const gt = useGT();
+  const platformAction = row.platformActions?.[entry.platform];
   const availability = (environment: SourceEnvironment) =>
     environment.platforms?.find((candidate) => candidate.platform === entry.platform);
   const firstReport = known.map(availability).find((report) => report !== undefined);
-  if (!firstReport) return null;
+  if (!firstReport) {
+    if (!platformAction) return null;
+    return (
+      <Button
+        size={platformAction.customized ? "xs" : "icon-sm"}
+        variant={platformAction.customized ? "ghost" : "ghost-muted"}
+        disabled={platformAction.disabled}
+        aria-label={platformAction.label}
+        aria-haspopup="dialog"
+        className="max-w-full"
+        onClick={platformAction.onClick}
+      >
+        {platformAction.customized ? (
+          <span className="min-w-0 truncate text-xs">
+            {gt({ context: "device platform directory customized" })`Custom`}
+          </span>
+        ) : null}
+        <SettingsIcon aria-hidden className="size-3.5 shrink-0" />
+      </Button>
+    );
+  }
 
   const availableOn = known.filter((environment) => availability(environment)?.available);
   const unavailableOn = known.filter((environment) => !availability(environment)?.available);
@@ -237,6 +272,29 @@ function PlatformStatus({
   const partial = available && (unavailableOn.length > 0 || notAdded.length > 0);
   const availableLabel = gt({ context: "device platform status" })`Available`;
   if (available && !partial) {
+    if (platformAction) {
+      return (
+        <Button
+          size="xs"
+          variant={platformAction.customized ? "ghost" : "ghost-muted"}
+          disabled={platformAction.disabled}
+          aria-label={platformAction.label}
+          aria-haspopup="dialog"
+          className="max-w-full"
+          onClick={platformAction.onClick}
+        >
+          <CheckIcon aria-hidden className="size-3.5 shrink-0 text-success-foreground" />
+          <span
+            className={cn("min-w-0 truncate text-xs", !platformAction.customized && "font-normal")}
+          >
+            {platformAction.customized
+              ? gt({ context: "device platform directory customized" })`Custom`
+              : availableLabel}
+          </span>
+          <SettingsIcon aria-hidden className="size-3 shrink-0 opacity-70" />
+        </Button>
+      );
+    }
     return (
       <span className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-1 align-middle text-muted-foreground">
         <CheckIcon aria-hidden className="size-3.5 shrink-0 text-success-foreground" />
@@ -269,7 +327,7 @@ function PlatformStatus({
         ]),
     ["not-added", gt`Not added`, notAdded] as const,
   ].filter(([, , environments]) => environments.length > 0);
-  return (
+  const statusPopover = (
     <Popover>
       <PopoverTrigger
         openOnHover
@@ -342,5 +400,21 @@ function PlatformStatus({
         )}
       </PopoverPopup>
     </Popover>
+  );
+  if (!platformAction) return statusPopover;
+  return (
+    <div className="inline-flex max-w-full items-center justify-center gap-0.5 align-middle">
+      {statusPopover}
+      <Button
+        size="icon-sm"
+        variant="ghost-muted"
+        disabled={platformAction.disabled}
+        aria-label={platformAction.label}
+        aria-haspopup="dialog"
+        onClick={platformAction.onClick}
+      >
+        <SettingsIcon aria-hidden className="size-3.5" />
+      </Button>
+    </div>
   );
 }

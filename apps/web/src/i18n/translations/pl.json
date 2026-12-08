@@ -1273,6 +1273,7 @@
   ],
   "0dbb6316a2cd3f42": "Aktualizowanie pull requestów",
   "0dbc4480080a386e": "Otwórz w aplikacji",
+  "0dc14cfeaf331590": "Wybierz folder, w którym przechowywane są lokalne urządzenia wirtualne Androida (AVD). Używany do wykrywania, transmisji na żywo i agent-device.",
   "0dc3b4628cc4ee7e": "Przeszukiwanie rejestru...",
   "0dc44541671c825b": ["Referencja klucza API ", ["company"]],
   "0dc5834118cf4447": "Skonfiguruj wprowadzanie głosowe",
@@ -1803,6 +1804,7 @@
   "145ee126152c5479": "Przenieś to polecenie na początek kolejki",
   "146f0153eea600a0": "Nazwa projektu",
   "1471c1a627424816": "Przekroczono limit czasu",
+  "147a0479fc259192": "/path/to/avds lub ~/android-avds",
   "1482213d4e81a5b6": ["Aktualizacja ", ["provider"], " nie powiodła się"],
   "1486685f8451aff4": "Stan hosta",
   "14971f92754134f4": "Wyłącz zawijanie wierszy",
@@ -1929,6 +1931,18 @@
   "152ac21fae301582": "importuj mcp serwery claude codex grok cursor kiro antigravity konfiguracja",
   "152b32038c047f5d": "Usuwaj worktree z usuniętymi wątkami",
   "1530004d22f67c92": "Dodaj dostawcę sekretów",
+  "15358b01ffb7ad61": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Znaleziono ", ["count"], " urządzenia wirtualne"],
+        "many": ["Znaleziono ", ["count"], " urządzeń wirtualnych"],
+        "one": ["Znaleziono ", ["count"], " urządzenie wirtualne"],
+        "other": ["Znaleziono ", ["count"], " urządzenia wirtualnego"]
+      }
+    ]
+  ],
   "1549a5d96bbb3b25": "Zatwierdź",
   "15520eac1aad5774": [["organization"], " zarządza aktualizacjami Bottega."],
   "1559aff73eae2b24": "Nie udało się wczytać zapisanych ustawień przeglądarki.",
@@ -2003,6 +2017,7 @@
     },
     " wymaga podania powodu."
   ],
+  "15cfbf5e28fc9e03": "Ta ścieżka wskazuje na plik, a nie katalog.",
   "15d0b952ce2b6cf7": "Zarządzaj tunelami",
   "15d6b137becbec62": "Niedostępne",
   "15dd6ee655517763": "Nie udało się wznowić mowy.",
@@ -2064,6 +2079,7 @@
     ["version"],
     ". Reconnect to check the update outcome."
   ],
+  "1689c08649ed7ccc": "Własny katalog Android AVD",
   "1692f005d2a22fd0": [
     [
       "term",
@@ -2165,6 +2181,7 @@
   "1729510a38d64340": "Transkrypcja na żywo",
   "172bd168010e1783": "Żaden model mowy nie pasuje.",
   "172d26ad9ab3c6e3": ["Nie udało się usunąć ", ["path"], ". ", ["message"]],
+  "1731ac538131a5ed": "Własny katalog",
   "173661b658bcef5b": ["Sign in to ", ["agent"]],
   "173850a5699262fc": "Podgląd: Resetuj powiększenie",
   "1739c231b22644c5": "Ten plik nie jest tekstem UTF-8. Otwórz go w innej aplikacji, aby zobaczyć jego zawartość.",
@@ -2485,6 +2502,7 @@
   "1b701d046029f013": "Nie można otworzyć pliku w przeglądarce",
   "1b71a62f4551088c": ["Poświadczenie połączenia ", ["connectionId"], " jest niedostępne."],
   "1b724aa461039271": "Odrzuć",
+  "1b7872cc1019cfc3": "Katalog emulatora Androida",
   "1b7b3d3740629936": "Untitled document",
   "1b8673101ad26dfd": "Nie udało się wczytać przeglądarki tekstu. Zamknij plik i spróbuj ponownie.",
   "1b8bff3c6b607a41": [["completed"], "/", ["total"], " ukończonych"],
@@ -2934,6 +2952,18 @@
   "200ff55eaf23c2f1": [["provider"], " jest niedostępny."],
   "2011a2b6ad6ad620": [["label"], ". Pokaż szczegóły"],
   "2015dc02d7941a79": "Zrzut ekranu niedostępny",
+  "201e1a3f59bca9b0": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " urządzenia wirtualne"],
+        "many": [["count"], " urządzeń wirtualnych"],
+        "one": [["count"], " urządzenie wirtualne"],
+        "other": [["count"], " urządzenia wirtualnego"]
+      }
+    ]
+  ],
   "20206ef46d673040": [
     [
       "count",
@@ -3370,6 +3400,7 @@
       "t": "Select"
     }
   ],
+  "249e287b568a022d": "Wpisz lub wybierz bezwzględną ścieżkę folderu.",
   "24ad1bebc3d6d26c": [
     [
       "count",
@@ -5504,6 +5535,7 @@
       }
     ]
   ],
+  "39840ea873e76873": "Brak uprawnień",
   "3988622e7c9694b3": "Importuj",
   "39960648c227d717": "brak plików cookie",
   "39aaa5d9fd739713": "Gumka",
@@ -6927,6 +6959,7 @@
     ["computer"],
     " do konta, aby Twoje inne urządzenia mogły go znaleźć."
   ],
+  "460d93e9de86d29f": "Bottega nie ma uprawnień dostępu do tego katalogu.",
   "46119b67f9a0235a": ["Wznawia się ", ["time"]],
   "4614a422f1430cd7": "Nazwa",
   "4616108b82f69568": "Czerwony / zielony (protanopia)",
@@ -7735,6 +7768,7 @@
     ]
   ],
   "4d05417a58dd4fc2": "Nie zarejestrowano jeszcze żadnego instrumentowanego we/wy aplikacji.",
+  "4d0a3632a76960d0": "Wpisz bezwzględną ścieżkę folderu na tej maszynie.",
   "4d102d9038bd645c": "Szablon arkusza",
   "4d1054ac404cc03d": "Linux/WSL",
   "4d1ce2c25d0cde77": "Prefiks",
@@ -9253,6 +9287,7 @@
     ]
   ],
   "5c22704c8f35eb62": "Kontynuuj na innym komputerze",
+  "5c23d2d657239075": "Nie można użyć katalogu głównego systemu plików jako katalogu AVD.",
   "5c23fb5b38762b09": "Projekt GCP",
   "5c2603b05a2d3421": ["Pobierz ", ["label"]],
   "5c2718d4f7ef8bb4": "Uwierzytelnianie nie powiodło się.",
@@ -11365,6 +11400,7 @@
   "6f943acc4c3b13f1": "Zresetuj kolory diffów do domyślnych",
   "6f9afd26b0a99540": "Wybierz komputer…",
   "6f9e14ca64b9f3d3": "Bottega system footprint",
+  "6facfe6d0f4479b8": "Foldery na tej maszynie",
   "6fc1033f8bf7f4ed": "Interwał",
   "6fc38d4f0413a5d5": "Na ten adres czeka zbyt wiele komputerów.",
   "6fc4482855a523db": "Nie udało się skopiować zaznaczenia z terminala do schowka.",
@@ -11374,6 +11410,7 @@
   "6fe6f36c8f891637": "Dni bezczynności przed automatycznym dokończeniem",
   "6fec51ceec4ac4c9": "Wyszukiwanie motywów...",
   "6fecb28c9edcca49": ["Żądanie manifestu licencji nie powiodło się ze statusem ", ["status"], "."],
+  "6ff1e39ec406a779": "Sprawdzanie katalogu…",
   "70072b424c800470": ["Zatrzymaj subagenta ", ["threadTitle"]],
   "70088606cb5fb2ec": "Odblokowany",
   "701de6101d333379": ["odwołał się do tego z ", ["source"]],
@@ -11799,6 +11836,7 @@
       }
     ]
   ],
+  "74188f093679e9aa": "Przeglądaj",
   "741d4bddef45ab29": "Host go odrzucił. Rebase zatrzymuje się na pierwszym commicie, który nie nakłada się czysto; aktualizacja commitem scalającym może nadal zadziałać.",
   "741da9176f6828c5": "Dodaj jasną paletę",
   "741ff4e0a092e805": "remote",
@@ -13135,6 +13173,7 @@
     ]
   ],
   "7faaa0f1c83fec5b": "zapasowy agent dostawca wyczerpany limit użycia nowe wątki",
+  "7fb5e6b3663d28de": "Skonfiguruj lokalny katalog emulatora Androida",
   "7fb7c49543b38696": "np. Sprawdź zgłoszenia Sentry",
   "7fcec61f66761fb4": "Telefon z Androidem",
   "7fd226b539c077b0": "Dane dostępności",
@@ -13316,6 +13355,7 @@
       }
     ]
   ],
+  "81c5624fe6591187": "Domyślny systemowy",
   "81c78109f4ae0e38": "Przełącz na Windows",
   "81ccdc101f05cf17": [
     [
@@ -14189,6 +14229,7 @@
   "8a87fc86137536a5": "Arkusze",
   "8a93e58d6891b837": "Dokończone",
   "8a980d18c13137b9": "Przygotowywanie środowiska symulatorów.",
+  "8a984961e4979996": "Katalog jeszcze nie istnieje (0 urządzeń wirtualnych).",
   "8aa55921887920b0": ["Uruchamia się przy: ", ["triggers"]],
   "8aa9ad39cfb09049": "Relay ogranicza aktualizacje aktywności agenta z tego środowiska.",
   "8aaa4a65ac8ecb40": "Kopiuj błąd",
@@ -14445,6 +14486,7 @@
   "8dabcdb67e306bd5": "Nikogo nie można tutaj przypisać.",
   "8daf99417e8bf8ee": "Wrażliwe wartości są przechowywane osobno i nigdy nie są zwracane do aplikacji.",
   "8db02b98d4297404": ["Działania wątku dla ", ["title"]],
+  "8db692db25eed387": "Zapisanie uruchomi ponownie lokalny hub urządzeń i agent-device, a następnie przeskanuje wybrany katalog.",
   "8dbf2dcb39fe9180": ["Duplikuj ", ["label"]],
   "8dcc303435fdb484": [
     [
@@ -14921,6 +14963,7 @@
   "9415847bb6dca558": [["error"], " Projekt znajduje się w ", ["path"], "."],
   "941ad84dad9b9fb0": [["device"], " zalogowano"],
   "941b1f45b9de79b4": "Przegląd",
+  "941de5f67d448f17": "Brak pasujących podfolderów.",
   "942288093ef3e3ec": "Pływający podgląd",
   "942cf8575f9f220f": "Pominięte",
   "942e2a0941c2d777": "spało",
@@ -15180,6 +15223,7 @@
   "95cd621651262be3": "Utrzymuj limity w podanych zakresach.",
   "95dc8e41958f66ae": [["tool"], ": nieznana wersja. Pokaż szczegóły"],
   "95e2dbc011342486": ["Zmniejsz ", ["label"]],
+  "95e39980462465a6": "android avd emulator symulator katalog folder ścieżka ANDROID_AVD_HOME simulator directory path",
   "95e434270986b514": "Wczytywanie wcześniejszych tur…",
   "95e792b0c8b0121a": "Utwórz nowy link do udostępnienia z tego klienta.",
   "95e8a42009e3e264": "Ta aplikacja nie może przełączyć: jej serwer nie jest połączony, więc nie można sprawdzić jej bazy danych.",
@@ -16125,6 +16169,7 @@
     ],
     " chodzi."
   ],
+  "a0822601a5eec296": "Sprawdzanie katalogów Android AVD…",
   "a0853e7a9b995cd3": "Wróć do decyzji",
   "a086e2c3cf2cb8b4": "Zachowuj worktree tego projektu, dopóki nie usuniesz ich ręcznie.",
   "a0a687c70df01066": "Znajdź na stronie",
@@ -16144,6 +16189,7 @@
   "a0b4a113fd4995d4": "Przekierowane",
   "a0badd802045c16c": "Indeksowanie plików obszaru roboczego…",
   "a0d101eb315155fe": "Wskazówka: spróbuj ponownie. Jeśli nadal się nie udaje, przyczyną może być rozjazd zegara; sprawdź, czy automatyczna data i godzina są włączone na obu urządzeniach.",
+  "a0d114f22fb60d48": "Nie zapisano katalogu emulatora Androida",
   "a0d235e2e38f9a13": "Ręcznie",
   "a0da7e68aa8cfc79": [
     [
@@ -17800,6 +17846,7 @@
   ],
   "afc6809ede6abcbb": "Host go odrzucił. Sprawdź, czy masz dostęp do triage w tym repozytorium.",
   "afcc7d5b90debb54": "Usuwa rozpoznane linie wkładu agenta z wiadomości merge i squash na hostach, które to obsługują, zachowując ludzkich współautorów. Obejmuje auto-merge. Nie obejmuje kolejek merge, stack merge ani istniejących commitów.",
+  "afce5f02dcd06821": "Własny",
   "afd98167a24ea5e5": "Zatwierdzaj nowe urządzenia",
   "afdaed9cb0f89a4b": "Zresetuj opcje uśpienia do domyślnych",
   "afdcf9a76edcdcff": [["additions"], " dodanych, ", ["deletions"], " usuniętych"],
@@ -17971,6 +18018,7 @@
   "b18726cbb7afcaaa": "Sposoby połączenia",
   "b194c0c461e28712": ["Opinia wysłana do OpenAI.\n\nIdentyfikator wątku: `", ["feedbackId"], "`"],
   "b19ac44963e16b20": "Pozwól innemu komputerowi sterować",
+  "b19f9af942f3faa2": "Wpisz lub wybierz inny lokalny folder dla Android AVD.",
   "b1aa1415f4b1aef4": "Przeczytaj oczekujące pytania",
   "b1aab7dd48680521": ["Scal z „", ["label"], "”"],
   "b1af34ecfb358375": [["description"], " nie jest prawidłowym formatem JSON."],
@@ -20575,6 +20623,7 @@
   "ca5af6d5ab288c3f": "Sign in to Bottega",
   "ca61934875e62c42": "Uruchamianie",
   "ca6259371a291e3d": "Tylko przechwytywanie ręczne. Za każdym razem wybierasz okno",
+  "ca62bca74b917378": "Nie utworzono",
   "ca631f58b4dc43da": "Brak aktywnych wątków w tych projektach",
   "ca67d4891e3a5259": "Nie udało się odczytać Twoich znaczników",
   "ca6a5b920baac82c": "Nie udało się skopiować żądania",
@@ -21202,6 +21251,7 @@
   "cfa7556099f8be8f": "Composer: Workspace",
   "cfa883244b228f98": "Ikona projektu",
   "cfabc77556534791": "Nie wykryto mowy",
+  "cfb0026fa87af065": "Pusty katalog (0 urządzeń wirtualnych).",
   "cfb1a85746fe42a4": "Dodawanie gwiazdki…",
   "cfb5a6c51e948b3f": "Ten link nie wskazuje, z którego uruchomienia to pochodzi.",
   "cfbbe439fd61d6dd": "Konto ChatGPT do połączenia",
@@ -22106,6 +22156,7 @@
   "d8429a8868b599d8": "Nie udało się uzyskać dostępu do systemowego pęku kluczy. Upewnij się, że pęk kluczy pulpitu działa i jest odblokowany, a następnie spróbuj ponownie.",
   "d842d00ea0b81447": "Gałąź",
   "d842db45f35ec58e": "Resetuje się",
+  "d84dd1ff2840aa9b": "Zapisz",
   "d8506254b2ca66a2": "Sekret",
   "d850daf1b6b2ef12": "Załączone pliki",
   "d86f95727fc9beaf": ["Bottega na ", ["host"]],
@@ -24401,6 +24452,18 @@
   ],
   "eecfcadd76f5b188": "Strzałki przenoszą między komputerami. Enter otwiera szczegóły komputera wraz z jego trasami i powiązaniami. Spacja zaznacza komputer, aby powiązać kilka naraz. Tab z poziomu środowiska prowadzi do jego przycisku powiązania. Plus i minus zmieniają powiększenie, zero dopasowuje mapę.",
   "eed34bc76fe74838": "Wpisz URL http:// lub https://.",
+  "eed7a2a35280ef0f": [
+    "Środowisko (",
+    {
+      "t": "code",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    ")"
+  ],
   "eedb7bc9a1420a6e": "Podniesiona powierzchnia",
   "eee9cceb562f819c": "Nie udało się zmienić tego ustawienia.",
   "eeefe1e9227bbfae": "To połączenie wymaga uprawnienia do zapisu kontroli wersji i dodawania projektów.",
@@ -25107,6 +25170,7 @@
   "f77d30c985bd2f19": "Open",
   "f77fafdba4d1a4d0": [["label"], " odmówił odczytu"],
   "f7801b67d901b54d": "Pliki i foldery",
+  "f78028bff0b52f59": ["Android AVD: ", ["path"]],
   "f780864e3218484a": "brak",
   "f7824e97228dad3e": "Resetuje się za chwilę",
   "f78afb774a96163b": "Sprawdzanie zasobów nadal trwa. Możesz wybrać komputer w kompozytorze.",
@@ -25806,6 +25870,7 @@
   "feb74aaaa671c005": "Ten czas uśpienia już minął. Wybierz inny czas.",
   "febacb0d3489d060": "Podczas konfiguracji wystąpił problem. Rozwiąż go poniżej, aby kontynuować.",
   "febd60fc49e52e52": ["Tunel ", ["host"]],
+  "fec10a12847801d3": "To połączenie wymaga uprawnień odczytu systemu plików, aby wybrać niestandardowy katalog emulatora Androida.",
   "fec209115d4b4c5c": "Od najstarszych",
   "fecee82bdd64ccc9": "To rozszerzenie odwołuje się do zbyt wielu plików motywów.",
   "fedb5397301d3392": "Wypełnij panel",

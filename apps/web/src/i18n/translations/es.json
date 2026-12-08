@@ -1216,6 +1216,7 @@
   ],
   "0dbb6316a2cd3f42": "Actualizando pull requests",
   "0dbc4480080a386e": "Abrir en la app",
+  "0dc14cfeaf331590": "Elige la carpeta donde se guardan los dispositivos virtuales de Android (AVD) locales. Se usa para detección, transmisión en vivo y agent-device.",
   "0dc3b4628cc4ee7e": "Buscando en el registro...",
   "0dc44541671c825b": ["Referencia de la clave de API de ", ["company"]],
   "0dc5834118cf4447": "Configurar la entrada de voz",
@@ -1724,6 +1725,7 @@
   "145ee126152c5479": "Mover este comando al principio de la cola",
   "146f0153eea600a0": "Nombre del proyecto",
   "1471c1a627424816": "Tiempo de espera agotado",
+  "147a0479fc259192": "/path/to/avds o ~/android-avds",
   "1482213d4e81a5b6": ["Falló la actualización de ", ["provider"]],
   "1486685f8451aff4": "Estado del host",
   "14971f92754134f4": "Desactivar el ajuste de línea",
@@ -1846,6 +1848,16 @@
   "152ac21fae301582": "importar mcp servidores claude codex grok cursor kiro antigravity configuración",
   "152b32038c047f5d": "Eliminar los worktrees de hilos eliminados",
   "1530004d22f67c92": "Añadir proveedor de secretos",
+  "15358b01ffb7ad61": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Se encontró ", ["count"], " dispositivo virtual"],
+        "other": ["Se encontraron ", ["count"], " dispositivos virtuales"]
+      }
+    ]
+  ],
   "1549a5d96bbb3b25": "Aprobar",
   "15520eac1aad5774": [["organization"], " gestiona las actualizaciones de Bottega."],
   "1559aff73eae2b24": "No se pudieron cargar los ajustes guardados del navegador.",
@@ -1913,6 +1925,7 @@
     },
     " necesita un motivo."
   ],
+  "15cfbf5e28fc9e03": "Esta ruta apunta a un archivo, no a un directorio.",
   "15d0b952ce2b6cf7": "Gestionar túneles",
   "15d6b137becbec62": "No disponible",
   "15dd6ee655517763": "No se pudo reanudar la lectura.",
@@ -1972,6 +1985,7 @@
     ["version"],
     ". Vuelve a conectar para comprobar el resultado de la actualización."
   ],
+  "1689c08649ed7ccc": "Directorio personalizado de AVD de Android",
   "1692f005d2a22fd0": [
     "La ",
     [
@@ -2066,6 +2080,7 @@
   "1729510a38d64340": "Transcripción en directo",
   "172bd168010e1783": "Ningún modelo de voz coincide.",
   "172d26ad9ab3c6e3": ["No se pudo quitar ", ["path"], ". ", ["message"]],
+  "1731ac538131a5ed": "Directorio personalizado",
   "173661b658bcef5b": ["Iniciar sesión en ", ["agent"]],
   "173850a5699262fc": "Vista previa: restablecer zoom",
   "1739c231b22644c5": "Este archivo no es texto UTF-8. Ábrelo en otra aplicación para ver su contenido.",
@@ -2380,6 +2395,7 @@
   "1b701d046029f013": "No se puede abrir el archivo en el navegador",
   "1b71a62f4551088c": ["La credencial de conexión ", ["connectionId"], " no está disponible."],
   "1b724aa461039271": "Denegar",
+  "1b7872cc1019cfc3": "Directorio del emulador de Android",
   "1b7b3d3740629936": "Documento sin título",
   "1b8673101ad26dfd": "No se pudo cargar el visor de texto. Cierra el archivo y vuelve a intentarlo.",
   "1b8bff3c6b607a41": [["completed"], "/", ["total"], " completados"],
@@ -2813,6 +2829,16 @@
   "200ff55eaf23c2f1": [["provider"], " no está disponible."],
   "2011a2b6ad6ad620": [["label"], ". Mostrar detalles"],
   "2015dc02d7941a79": "Captura de pantalla no disponible",
+  "201e1a3f59bca9b0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " dispositivo virtual"],
+        "other": [["count"], " dispositivos virtuales"]
+      }
+    ]
+  ],
   "20206ef46d673040": [
     [
       "count",
@@ -3207,6 +3233,7 @@
       "t": "Select"
     }
   ],
+  "249e287b568a022d": "Introduce o elige una ruta de carpeta absoluta.",
   "24ad1bebc3d6d26c": [
     [
       "count",
@@ -5256,6 +5283,7 @@
       }
     ]
   ],
+  "39840ea873e76873": "Permiso denegado",
   "3988622e7c9694b3": "Importar",
   "39960648c227d717": "sin cookies",
   "39aaa5d9fd739713": "Borrar",
@@ -6574,6 +6602,7 @@
     ["computer"],
     " a la cuenta para que tus otros dispositivos lo encuentren."
   ],
+  "460d93e9de86d29f": "Bottega no tiene permiso para acceder a este directorio.",
   "46119b67f9a0235a": ["Se reanuda ", ["time"]],
   "4614a422f1430cd7": "Nombre",
   "4616108b82f69568": "Rojo / verde (protanopía)",
@@ -7340,6 +7369,7 @@
     ]
   ],
   "4d05417a58dd4fc2": "Aún no se ha registrado E/S instrumentada de la aplicación.",
+  "4d0a3632a76960d0": "Introduce una ruta de carpeta absoluta en esta máquina.",
   "4d102d9038bd645c": "Plantilla de hoja de cálculo",
   "4d1054ac404cc03d": "Linux/WSL",
   "4d1ce2c25d0cde77": "Prefijo",
@@ -8777,6 +8807,7 @@
     ]
   ],
   "5c22704c8f35eb62": "Continuar en otra máquina",
+  "5c23d2d657239075": "No se puede usar la raíz del sistema de archivos como directorio de AVD.",
   "5c23fb5b38762b09": "Proyecto de GCP",
   "5c2603b05a2d3421": ["Descargar ", ["label"]],
   "5c2718d4f7ef8bb4": "Falló la autenticación.",
@@ -10736,6 +10767,7 @@
   "6f943acc4c3b13f1": "Restablecer los colores del diff al valor predeterminado",
   "6f9afd26b0a99540": "Elegir máquina…",
   "6f9e14ca64b9f3d3": "Huella del sistema de Bottega",
+  "6facfe6d0f4479b8": "Carpetas en esta máquina",
   "6fc1033f8bf7f4ed": "Intervalo",
   "6fc38d4f0413a5d5": "Hay demasiados equipos esperando para esta dirección.",
   "6fc4482855a523db": "No se pudo copiar la selección de la terminal al portapapeles.",
@@ -10749,6 +10781,7 @@
     ["status"],
     "."
   ],
+  "6ff1e39ec406a779": "Comprobando directorio…",
   "70072b424c800470": ["Detener el subagente ", ["threadTitle"]],
   "70088606cb5fb2ec": "Desbloqueada",
   "701de6101d333379": ["hizo referencia a esta issue desde ", ["source"]],
@@ -11142,6 +11175,7 @@
       }
     ]
   ],
+  "74188f093679e9aa": "Examinar",
   "741d4bddef45ab29": "El host lo rechazó. Un rebase se detiene en el primer commit que no se aplica limpiamente; actualizar con un commit de fusión puede funcionar.",
   "741da9176f6828c5": "Añadir paleta clara",
   "741ff4e0a092e805": "remota",
@@ -12402,6 +12436,7 @@
     ]
   ],
   "7faaa0f1c83fec5b": "alternativo agente proveedor sin uso hilos nuevos",
+  "7fb5e6b3663d28de": "Configurar directorio local del emulador de Android",
   "7fb7c49543b38696": "p. ej., Revisar incidencias de Sentry",
   "7fcec61f66761fb4": "Teléfono Android",
   "7fd226b539c077b0": "Datos de accesibilidad",
@@ -12573,6 +12608,7 @@
       }
     ]
   ],
+  "81c5624fe6591187": "Predeterminado del sistema",
   "81c78109f4ae0e38": "Cambiar a Windows",
   "81ccdc101f05cf17": [
     [
@@ -13409,6 +13445,7 @@
   "8a87fc86137536a5": "Hojas",
   "8a93e58d6891b837": "Resuelto",
   "8a980d18c13137b9": "Preparando tu entorno de simuladores.",
+  "8a984961e4979996": "El directorio aún no existe (0 dispositivos virtuales).",
   "8aa55921887920b0": ["Se inicia con ", ["triggers"]],
   "8aa9ad39cfb09049": "El relay está limitando las actualizaciones de actividad del agente de este entorno.",
   "8aaa4a65ac8ecb40": "Copiar error",
@@ -13652,6 +13689,7 @@
   "8dabcdb67e306bd5": "Aquí no se puede asignar a nadie.",
   "8daf99417e8bf8ee": "Los valores confidenciales se guardan aparte y nunca se devuelven a la app.",
   "8db02b98d4297404": ["Acciones del hilo ", ["title"]],
+  "8db692db25eed387": "Guardar reinicia el centro de dispositivos local y agent-device, y vuelve a buscar dispositivos en el directorio seleccionado.",
   "8dbf2dcb39fe9180": ["Duplicar ", ["label"]],
   "8dcc303435fdb484": [
     [
@@ -14117,6 +14155,7 @@
   "9415847bb6dca558": [["error"], " El proyecto está en ", ["path"], "."],
   "941ad84dad9b9fb0": [["device"], " ha iniciado sesión"],
   "941b1f45b9de79b4": "Revisar",
+  "941de5f67d448f17": "No hay subcarpetas coincidentes.",
   "942288093ef3e3ec": "Vista previa flotante",
   "942cf8575f9f220f": "Omitida",
   "942e2a0941c2d777": "en espera",
@@ -14338,6 +14377,7 @@
   "95cd621651262be3": "Mantén los límites dentro de los rangos indicados.",
   "95dc8e41958f66ae": [["tool"], ": versión desconocida. Mostrar detalles"],
   "95e2dbc011342486": ["Reducir ", ["label"]],
+  "95e39980462465a6": "android avd emulador simulador directorio carpeta ruta ANDROID_AVD_HOME emulator simulator directory folder path",
   "95e434270986b514": "Cargando turnos anteriores…",
   "95e792b0c8b0121a": "Crea un enlace nuevo para compartir desde este cliente.",
   "95e8a42009e3e264": "Esta app no puede cambiar: su servidor no está conectado, así que no se puede comprobar su base de datos.",
@@ -15245,6 +15285,7 @@
     ],
     " te refieres."
   ],
+  "a0822601a5eec296": "Comprobando directorios de Android AVD…",
   "a0853e7a9b995cd3": "Volver a la decisión",
   "a086e2c3cf2cb8b4": "Conserva los worktrees de este proyecto hasta que los elimines manualmente.",
   "a0a687c70df01066": "Buscar en la página",
@@ -15262,6 +15303,7 @@
   "a0b4a113fd4995d4": "Reenviados",
   "a0badd802045c16c": "Indexando archivos del espacio de trabajo…",
   "a0d101eb315155fe": "Sugerencia: vuelve a intentarlo. Si sigue fallando, la causa puede ser un desfase de reloj; comprueba que la fecha y hora automáticas están activadas en ambos dispositivos.",
+  "a0d114f22fb60d48": "No se guardó el directorio del emulador de Android",
   "a0d235e2e38f9a13": "Manual",
   "a0da7e68aa8cfc79": [
     [
@@ -16781,6 +16823,7 @@
   ],
   "afc6809ede6abcbb": "El host lo rechazó. Comprueba que tienes acceso de triaje en este repositorio.",
   "afcc7d5b90debb54": "Quita las líneas de crédito de agentes reconocidas de los mensajes de fusión y squash en los hosts compatibles, manteniendo a los coautores humanos. Incluye la fusión automática. Excluye las colas de fusión, las fusiones de pilas y los commits existentes.",
+  "afce5f02dcd06821": "Personalizado",
   "afd98167a24ea5e5": "Aprobar nuevos dispositivos",
   "afdaed9cb0f89a4b": "Restablecer las opciones de posponer al valor predeterminado",
   "afdcf9a76edcdcff": [["additions"], " adiciones, ", ["deletions"], " eliminaciones"],
@@ -16954,6 +16997,7 @@
   "b18726cbb7afcaaa": "Métodos de conexión",
   "b194c0c461e28712": ["Comentarios enviados a OpenAI.\n\nID del hilo: `", ["feedbackId"], "`"],
   "b19ac44963e16b20": "Que otro ordenador controle",
+  "b19f9af942f3faa2": "Introduce o elige otra carpeta local para los AVD de Android.",
   "b1aa1415f4b1aef4": "Leer preguntas pendientes",
   "b1aab7dd48680521": ["Combinar con «", ["label"], "»"],
   "b1af34ecfb358375": [["description"], " no es un JSON válido."],
@@ -19309,6 +19353,7 @@
   "ca5af6d5ab288c3f": "Sign in to Bottega",
   "ca61934875e62c42": "Iniciando",
   "ca6259371a291e3d": "Solo captura manual. Elegirás una ventana cada vez",
+  "ca62bca74b917378": "Sin crear",
   "ca631f58b4dc43da": "No hay hilos activos en estos proyectos",
   "ca67d4891e3a5259": "No se pudieron leer tus marcas",
   "ca6a5b920baac82c": "No se pudo copiar la solicitud",
@@ -19890,6 +19935,7 @@
   "cfa7556099f8be8f": "Cuadro de mensaje: espacio de trabajo",
   "cfa883244b228f98": "Icono del proyecto",
   "cfabc77556534791": "No se oyó voz",
+  "cfb0026fa87af065": "Directorio vacío (0 dispositivos virtuales).",
   "cfb1a85746fe42a4": "Dando estrella…",
   "cfb5a6c51e948b3f": "Este enlace no indica de qué ejecución proviene.",
   "cfbbe439fd61d6dd": "Cuenta de ChatGPT que conectar",
@@ -20736,6 +20782,7 @@
   "d8429a8868b599d8": "No se pudo acceder al llavero del sistema. Asegúrate de que el llavero de tu escritorio está en ejecución y desbloqueado y vuelve a intentarlo.",
   "d842d00ea0b81447": "Rama",
   "d842db45f35ec58e": "Se restablece",
+  "d84dd1ff2840aa9b": "Guardar",
   "d8506254b2ca66a2": "Secreto",
   "d850daf1b6b2ef12": "Archivos adjuntos",
   "d86f95727fc9beaf": ["Bottega en ", ["host"]],
@@ -22908,6 +22955,18 @@
   ],
   "eecfcadd76f5b188": "Las flechas mueven entre máquinas. Intro abre los detalles de una máquina, con sus rutas y vínculos. Espacio selecciona una máquina para vincular varias a la vez. Tab desde un entorno llega a su botón de vincular. Más y menos hacen zoom, cero ajusta el mapa.",
   "eed34bc76fe74838": "Escribe una URL http:// o https://.",
+  "eed7a2a35280ef0f": [
+    "Entorno (",
+    {
+      "t": "code",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    ")"
+  ],
   "eedb7bc9a1420a6e": "Superficie elevada",
   "eee9cceb562f819c": "No se pudo cambiar este ajuste.",
   "eeefe1e9227bbfae": "Esta conexión necesita permiso para escribir en el control de versiones y añadir proyectos.",
@@ -23595,6 +23654,7 @@
   "f77d30c985bd2f19": "Open",
   "f77fafdba4d1a4d0": [["label"], " rechazó la lectura"],
   "f7801b67d901b54d": "Archivos y carpetas",
+  "f78028bff0b52f59": ["Android AVD: ", ["path"]],
   "f780864e3218484a": "ninguno",
   "f7824e97228dad3e": "Se restablece en un momento",
   "f78afb774a96163b": "Las comprobaciones de recursos siguen en curso. Puedes elegir una máquina en el cuadro de mensaje.",
@@ -24235,6 +24295,7 @@
   "feb74aaaa671c005": "Esa hora para posponer ya pasó. Elige otra.",
   "febacb0d3489d060": "La configuración encontró un problema. Resuélvelo abajo para continuar.",
   "febd60fc49e52e52": ["Túnel de ", ["host"]],
+  "fec10a12847801d3": "Esta conexión necesita acceso de lectura al sistema de archivos para elegir un directorio personalizado del emulador de Android.",
   "fec209115d4b4c5c": "Más antiguas primero",
   "fecee82bdd64ccc9": "Esa extensión hace referencia a demasiados archivos de tema.",
   "fedb5397301d3392": "Llenar panel",
