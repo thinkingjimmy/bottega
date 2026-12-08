@@ -369,9 +369,6 @@ const SETTLED_SHELF_EXPANDED_KEY = "t3code:sidebar:settled-expanded";
 const SNOOZED_SHELF_EXPANDED_KEY = "t3code:sidebar:snoozed-expanded";
 const WORKING_SHELF_EXPANDED_KEY = "t3code:sidebar:working-expanded";
 
-// bottega: The sidebar uses a flat surface for its context menus.
-const SIDEBAR_CONTEXT_MENU_OPTIONS = { shadow: false } as const;
-
 const inboxReturns = createInboxReturnTracker();
 
 type SidebarOptimisticDrop = {
@@ -1322,7 +1319,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             ],
             position,
             source,
-            SIDEBAR_CONTEXT_MENU_OPTIONS,
           ),
         );
         if (clicked._tag === "Failure") return;
@@ -2594,7 +2590,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           ],
           position,
           source,
-          SIDEBAR_CONTEXT_MENU_OPTIONS,
         ),
       );
       if (clicked._tag === "Failure" || clicked.value === null) return;
@@ -2773,7 +2768,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             }),
             position,
             source,
-            SIDEBAR_CONTEXT_MENU_OPTIONS,
           ),
         );
         if (clicked._tag === "Failure") return;
@@ -2905,7 +2899,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             }),
             position,
             source,
-            SIDEBAR_CONTEXT_MENU_OPTIONS,
           ),
         );
         if (clicked._tag === "Failure" || clicked.value === null) return;

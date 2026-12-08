@@ -526,7 +526,7 @@ function SnoozeMenuButton(props: {
         </TooltipPopup>
       </Tooltip>
       {/* bottega: Align the picker below the button's start edge. */}
-      <MenuPopup side="bottom" align="start" shadow={false}>
+      <MenuPopup side="bottom" align="start">
         {presets.map((preset) => (
           <MenuItem
             key={preset.id}
