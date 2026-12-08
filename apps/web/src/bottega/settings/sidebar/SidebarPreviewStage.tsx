@@ -1,15 +1,20 @@
 /**
- * [INPUT]: createOnboardingSky, renderLaneRowLines, SidebarStatusText, ProviderInstanceIcon, PullRequest/Issue glyphs, sidebarPreviewCamera, and live sidebar settings.
- * [OUTPUT]: SidebarPreviewStage — lane-faithful Bottega sidebar preview with FLIP reorganization and Z1 whole-sidebar smooth camera zoom in Level 2.
+ * [INPUT]: createOnboardingSky, renderLaneRowLines, SidebarStatusText, ProviderInstanceIcon, SidebarAgentRingGlyph, PullRequest/Issue glyphs, sidebarPreviewCamera, and live sidebar settings.
+ * [OUTPUT]: SidebarPreviewStage — lane-faithful Bottega sidebar preview with live footer usage display, FLIP reorganization, and Z1 whole-sidebar smooth camera zoom in Level 2.
  * [POS]: Right-hand live preview pane inside apps/web/src/bottega/settings/sidebar/SidebarAppearanceSection.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { SidebarProjectSortOrder } from "@t3tools/contracts";
+import {
+  ProviderDriverKind,
+  type SidebarProjectSortOrder,
+  type SidebarUsageStyle,
+} from "@t3tools/contracts";
 import { createOnboardingSky, type OnboardingSky } from "@t3tools/shared/bottega/onboardingSky";
 import { useGT, useMessages } from "gt-react";
 import {
   BotIcon,
+  ChartNoAxesColumnIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -22,6 +27,7 @@ import {
   MessageCircleQuestionMarkIcon,
   PinIcon,
   SearchIcon,
+  SettingsIcon,
   SmartphoneIcon,
   SquarePenIcon,
   TerminalIcon,
@@ -33,6 +39,7 @@ import { SidebarStatusText } from "~/bottega/sidebar/rows/SidebarStatusText";
 import { SidebarGridIcon } from "~/bottega/sidebar/SidebarRowIcons";
 import type { LaneRowItemNodes } from "~/bottega/sidebar/rows/laneRowModel";
 import wordmarkUrl from "~/bottega/sidebar/wordmark.png";
+import { SidebarAgentRingGlyph } from "~/bottega/usage/SidebarUsageEntry";
 import { ProviderInstanceIcon } from "~/components/chat/ProviderInstanceIcon";
 import { IssueGlyph } from "~/components/issue/issuePresentation";
 import { PULL_REQUEST_STATE_PRESENTATION } from "~/components/pullRequest/pullRequestIcons";
@@ -56,6 +63,27 @@ import {
 } from "./sidebarPreviewData";
 
 const TRAFFIC_LIGHTS = ["#ff5f57", "#febc2e", "#28c840"] as const;
+
+const PREVIEW_FOOTER_RINGS = [
+  {
+    driver: ProviderDriverKind.make("claudeAgent"),
+    displayName: "Claude",
+    remainingPercent: 66,
+    tone: null,
+  },
+  {
+    driver: ProviderDriverKind.make("antigravity"),
+    displayName: "Antigravity",
+    remainingPercent: 23,
+    tone: null,
+  },
+  {
+    driver: ProviderDriverKind.make("codex"),
+    displayName: "Codex",
+    remainingPercent: 13,
+    tone: "warning" as const,
+  },
+] as const;
 
 const PROJECT_BADGE_CLASS: Record<PreviewProjectColor, string> = {
   green: "bg-success/14 text-success",
@@ -104,6 +132,7 @@ export interface SidebarPreviewStageProps {
   readonly workingShelfEnabled: boolean;
   readonly projectGroupingEnabled: boolean;
   readonly projectSortOrder: SidebarProjectSortOrder;
+  readonly sidebarUsageStyle: SidebarUsageStyle;
   readonly rowLayout: SidebarRowLayout;
   readonly zoomed: boolean;
 }
@@ -114,6 +143,7 @@ export function SidebarPreviewStage({
   workingShelfEnabled,
   projectGroupingEnabled,
   projectSortOrder,
+  sidebarUsageStyle,
   rowLayout,
   zoomed,
 }: SidebarPreviewStageProps) {
@@ -890,6 +920,42 @@ export function SidebarPreviewStage({
                 </div>
               )}
             </div>
+          </div>
+
+          {/* Authentic live sidebar footer switching between icon button and agent logo rings */}
+          <div
+            aria-hidden
+            data-testid="sidebar-preview-footer"
+            className="flex h-9 shrink-0 items-center gap-1 border-t border-border/50 bg-sidebar px-2.5 text-sidebar-muted-foreground"
+          >
+            <span className="flex size-6.5 shrink-0 items-center justify-center rounded-md">
+              <SettingsIcon className="size-3.5" />
+            </span>
+            {sidebarUsageStyle === "rings" ? (
+              <span className="flex items-center gap-1">
+                {PREVIEW_FOOTER_RINGS.map((ring) => (
+                  <span
+                    key={ring.driver}
+                    className="flex size-6 items-center justify-center rounded-full"
+                  >
+                    <SidebarAgentRingGlyph
+                      driver={ring.driver}
+                      displayName={ring.displayName}
+                      remainingPercent={ring.remainingPercent}
+                      tone={ring.tone}
+                      size="preview"
+                    />
+                  </span>
+                ))}
+              </span>
+            ) : (
+              <span
+                data-preview-usage-button="true"
+                className="flex size-6.5 shrink-0 items-center justify-center rounded-md"
+              >
+                <ChartNoAxesColumnIcon className="size-3.5" />
+              </span>
+            )}
           </div>
         </div>
       </div>

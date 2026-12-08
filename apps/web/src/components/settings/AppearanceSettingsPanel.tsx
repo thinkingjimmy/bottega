@@ -49,6 +49,8 @@ import { ThreadDetailsItemsRow } from "./ThreadDetailsItemsRow";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 // bottega: Sidebar layout and sidebar settings lead the Appearance page.
 import { SidebarAppearanceSection } from "~/bottega/settings/sidebar/SidebarAppearanceSection";
+// bottega: Keep settle confetti in Interface settings alongside general UI preferences.
+import { SettleConfettiSettingRow } from "~/bottega/settings/SettleConfettiSettingRow";
 import { APPEARANCE_OPTIONS, notifyThemeSaveFailure } from "../CommandPaletteThemeItems";
 import { SidebarRowLayoutRow } from "./SidebarRowLayoutRow";
 
@@ -391,6 +393,8 @@ export function AppearanceSettingsPanel() {
             />
           }
         />
+        {/* bottega: Keep settle confetti in Interface settings alongside general UI preferences. */}
+        <SettleConfettiSettingRow />
       </SettingsSection>
 
       <TypographySection />

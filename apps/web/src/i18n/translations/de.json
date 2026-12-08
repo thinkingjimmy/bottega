@@ -251,6 +251,7 @@
   "027e2932ddfe5c89": "Prompt wiederherstellen",
   "027f403ccd41459f": "Die Open-VSX-Suche ist gerade nicht verfügbar.",
   "02851d34961b46f1": "Browser geben keine Ordnerpfade weiter. Verwende „Projekt hinzufügen“, um einen Ordner zu wählen.",
+  "02885289aba67b14": "Customize sidebar",
   "0288c52240119494": [
     [
       "count",
@@ -375,6 +376,7 @@
   "03ce9bea5f88ddbd": "Diese App kann nicht bestätigen, dass es einer deiner Rechner ist. Der eingefügte Kopplungscode wird dorthin gesendet.",
   "03d3f7ee253e43a3": [["issue"], " auf ", ["provider"], " öffnen"],
   "03db396549005c5a": "Kamera",
+  "03ddd8ea18309981": "Inbox",
   "03de6915d6392cf4": "Scannen",
   "03f150efa96ec728": "Zu Windows wechseln",
   "03f60bfa49fac05f": [["environment"], " ist offline"],
@@ -1356,6 +1358,7 @@
   "0f4950bf5da43e32": ["Installiert unter ", ["path"], ", das noch nicht in deinem PATH ist."],
   "0f5ad7a7eada5770": ["Abmeldung von ", ["environment"], " bestätigen"],
   "0f5b427987aa98b9": "Entwurf",
+  "0f5b8675c16693b3": "Agent usage",
   "0f617530b2649b5d": "Installation wird abgebrochen",
   "0f653542ff9c0cae": [["action"], " für ", ["serverLabel"]],
   "0f6921106b4dd164": "Installation konnte nicht abgebrochen werden.",
@@ -1374,6 +1377,7 @@
   "0f9ee33c83dbc5da": "Jetzt lenken",
   "0fa351ca6075b871": ["Nutzung von ", ["agent"], " zählen"],
   "0faf99576edf98ea": "Textgenerator hinzufügen",
+  "0fc98cce5f790cc2": "Updated just now",
   "0fcc836b691057f8": [
     [
       "status",
@@ -2107,6 +2111,7 @@
   "179def460ff9e78e": "Aufnahmeeffekte sind auf diesem Desktop nicht verfügbar.",
   "179f379d4573d10f": "z. B. dsh",
   "17a0b5c6314db438": "Transparenz reduzieren",
+  "17aebb32a3a6e8a3": "Rings",
   "17b6d4a362afabc4": "Dateien aktualisieren",
   "17b9971826e92fef": "Angemeldet, aber nicht zu Bottega zurückgekehrt",
   "17c269657b2c23a1": "Tastenkürzel",
@@ -3088,7 +3093,6 @@
   "22c769ad812c1d02": "Weiterhin keine Simulator-Tools erkannt. Lass sie von einem Agenten installieren oder prüfe nach der Installation erneut.",
   "22cdd22bba830acc": "Löschen",
   "22deb996cfcd392e": "Bottega-Connect-Einstellungen",
-  "22df1a632255e43f": "Seitenleisten-Layout",
   "22ebda96e6e5d30b": "Update-Kanal",
   "22f3f0ef718a0baf": "Für einen anderen Computer nicht verfügbar",
   "22f467e9b33118ac": "CI-Logs lesen",
@@ -3670,6 +3674,7 @@
   "28b88ea0d7fa181a": "Probleme bei der Anmeldung?",
   "28b9ab2fb372233a": ["Zurückgestellt, noch ", ["remaining"]],
   "28bd74dbcf420b82": "festplatte speicher automatisch löschen gelöscht archivierte threads alt inaktiv gemergt erledigt unverändert worktrees aufbewahrung tage projekt erben aus benutzerdefiniert",
+  "28c9236751e4e88b": "Footer usage display",
   "28cb9f31f17a303f": "Diese geplante Aufgabe existiert nicht mehr.",
   "28d123ab4d64cf98": [
     {
@@ -4897,6 +4902,7 @@
   "355a2fee28a2a337": "Balken",
   "355f11d151598dc4": "Orchestrierungsfunktionen abrufen",
   "3562e2e640104030": "Die Threads dieses Projekts konnten nicht importiert werden.",
+  "356751015f18b8fb": [["agent"], " · ", ["left"], "% left"],
   "356ea4cc1804d63c": "Vorschau & Diff",
   "356ec2ce33231586": "Der Gast sieht den Thread wie du, einschließlich Befehlsausgabe und Überlegungen des Agenten. Jede Nachricht, die er sendet, wartet auf dich.",
   "3576642664a6a337": "Aktualisiere die GNOME-Erweiterung und melde dich dann ab und wieder an, um Effekte zu aktivieren.",
@@ -7808,6 +7814,7 @@
   "512373bedfc9726f": "Konto wird hinzugefügt…",
   "512f8a349811f09b": "Design hinzufügen",
   "51324bcc72e741d1": "Softwareupdates",
+  "5139a494dbf40d27": ["Updated ", ["duration"], " ago"],
   "513b28420718a6d7": "Wähle einen Basis-Branch, bevor du im Modus „Neuer Worktree“ sendest.",
   "514428a5026a2e75": "Bitte den Besitzer um einen neuen Link. Jeder Link funktioniert in einem Browser.",
   "5145e5f0cbd6a98b": "Dieser Checkout ist im ausgewählten Projekt und in der ausgewählten Umgebung nicht mehr verfügbar.",
@@ -7822,6 +7829,7 @@
   "516b62bc2668a2d5": "Anhang",
   "516ba3b741c07f77": "Ungültige Eingabe zum Starten des Terminals",
   "516def6f5a881e00": "Schließt dieses Issue",
+  "516eb60eb4ddb825": "Button",
   "5170ee5a3814cc69": "Ordner…",
   "51739a26cade1165": "Pull Request kann nicht verknüpft werden",
   "517b443f80c8d58e": "z. B. 300000",
@@ -8257,6 +8265,7 @@
   "555e4395693d7abe": "Vorschau kommentieren",
   "5562b950268e9d66": "Der Host hat es abgelehnt. Prüfe, ob du Schreibzugriff für Actions hast und diese Workflow-Läufe noch auf Genehmigung warten.",
   "55632635233da81b": "Frühere Nachrichten werden zusammengefasst, um Platz zu schaffen…",
+  "556465013cd962e6": [["agent"], " usage: ", ["left"], "% left"],
   "5567f39cde88160b": "Dieses Open-VSX-Design hat die Integritätsprüfung nicht bestanden.",
   "55691ca2a2110600": "Thread-Titel und andere generierte Texte",
   "556a695b117565ac": "Hub-URL",
@@ -9956,7 +9965,6 @@
   "68ef4fc97532f710": "Zugriffstoken",
   "68f5659ea150ca22": "Farbe entfernen",
   "68fe54fc4a6d82fb": "Verarbeitete Tokens pro Stunde",
-  "69026729d113c6c1": "Wähle, wie die Seitenleiste deine Arbeit ordnet",
   "690ededdfdb226e2": "Sortieren",
   "6914a3bab90407f8": "Wort-Timing-Modell löschen",
   "69154433587763c0": "Keine passenden Aktionen.",
@@ -10914,6 +10922,7 @@
   ],
   "70e16db07d20f003": ["Kollidiert mit ", ["command"], "."],
   "70e182db5b885c48": "Wartet auf einen Befehl",
+  "70e6d0a2faf51145": ["Show ", ["count"], " more agents' usage"],
   "70ede01e8b33908a": "Füge die URL ein. Wähle OAuth.",
   "70f1b7c0b66eb79a": "Langsame Spans",
   "70f2226cebb3a0b0": "Anweisungen zur Branch-Benennung auf Standard zurücksetzen",
@@ -11230,6 +11239,7 @@
   "742ce4cd7cd769fd": "Einige Anhänge wurden nicht wiederhergestellt",
   "742e09370bcf1022": "Formeln darstellen",
   "7435b85fbb6eabfe": ["Update ", ["version"], " wird heruntergeladen"],
+  "743a6e50781a1e36": "Reset footer usage display to default",
   "744327da29fbdb44": [
     [
       "term",
@@ -11712,6 +11722,7 @@
   "78b74c9039fcde9a": "Nur gespeicherte Bearer-Umgebungen können bearbeitet werden.",
   "78b926809086135f": "Wird gelöscht…",
   "78c2fb198de6b9b1": "Navigation",
+  "78c6bb19f173296b": "More agents' usage",
   "78c7ab410041fdc3": "Du hast diese Antwort gestoppt",
   "78d84dfb70888176": "Die Anfrage an die Umgebung ist fehlgeschlagen.",
   "78dd698804a59bd5": "Profil und Daten entfernen",
@@ -12484,6 +12495,7 @@
     ]
   ],
   "7fed42bf1b2dc8d9": "Projektdateien werden indiziert…",
+  "7ff6387be9bf04cc": "Projects",
   "7ffdc90d566b326e": "Deine Nachricht hat sich geändert und wurde daher nicht gesendet.",
   "8000324897b0612e": "Archivierter Thread",
   "80015361e96c9fa9": "System",
@@ -15068,6 +15080,7 @@
   "9e0bfb0117e752dd": "Die URL der Umgebung ist ungültig.",
   "9e0cde6ba449c59f": "Bereit",
   "9e144716c09c86f4": "Browser schließen, während der Agent ihn verwendet?",
+  "9e1510fcbfdbfdc9": "View all",
   "9e1ce5b0b20181ef": "ausgeschaltet",
   "9e1e1979787e6e67": "Webhooks werden offline zurückgehalten",
   "9e1e62e0dcb6c4a6": "Auswahl im Eingabefeld zitieren",
@@ -17778,6 +17791,7 @@
   "b9142ec18aebf60f": [["label"], " fehlgeschlagen: ", ["detail"]],
   "b9180a40ba90af63": "Die Cookies wurden importiert, aber das neue Profil konnte nicht gespeichert werden. Versuche es erneut.",
   "b91973365a9c9ca2": "Tools schließen",
+  "b92483c972bd3333": "Lead with attention in Inbox, or group threads by project folder.",
   "b9257da65ef7153a": [["count"], " weitere: ", ["names"]],
   "b92ed6e2a1ff7185": "Worktree",
   "b92f8d767141ea49": "Auto-Merge deaktiviert",
@@ -19136,6 +19150,7 @@
   "c883c4e2a030429c": "Die ausgewählten Rechner verwenden unterschiedliche Modi für Agenten-Feedback.",
   "c885f772d2518a98": "Verknüpfe einen anderen Rechner mit Bottega, etwa einen VPS, damit Agenten hier dort Threads starten und steuern können.",
   "c88afa0588d3f7a7": "Entwurf öffnen",
+  "c88b508009b12299": "Choose how your sidebar organizes threads, customize thread rows, and pick how usage appears at the bottom.",
   "c88c197f21703ff3": "Websuche",
   "c8931991393ed6ef": ["Rechtes Panel umschalten (", ["shortcut"], ")"],
   "c893707203cb6aee": "Verbinde zuerst eine Umgebung.",
@@ -19791,7 +19806,6 @@
       }
     ]
   ],
-  "ce39c1ecb39bcfe7": "Entscheide, ob Aufmerksamkeit oder Projektgrenzen führen, und passe an, was jede Thread-Zeile zeigt.",
   "ce3cd163937e0408": ["Die Richtlinie von ", ["organization"], " erlaubt keine Webhook-Aufgaben."],
   "ce3e67b64d87bb9c": "Wird abgemeldet …",
   "ce4436e92abbcc3a": "Helle und dunkle Designvarianten",
@@ -20317,7 +20331,6 @@
   "d3b3628503739a81": "Benachrichtigungseinstellungen werden gespeichert…",
   "d3b8e536205dde84": "Modell für die Bereinigung von Transkripten, etwa ein günstigeres oder schnelleres. Wenn deaktiviert, wird das für diese Umgebung konfigurierte Modell für Textgenerierung verwendet.",
   "d3be0244005cb3ff": "Führt Befehle aus und bearbeitet Dateien, ohne zu fragen",
-  "d3beb906c1a1f798": "Posteingang zuerst",
   "d3ce1a00115898a6": "Alle aktualisieren",
   "d3d17822e1244e3f": "Dieses Backend hinzufügen?",
   "d3d4906c67de01ee": "Explorer",
@@ -20525,6 +20538,7 @@
     " % des Zeitfensters übrig"
   ],
   "d5fd2016193915a0": [["label"], " (lokal)"],
+  "d6018ca70eb31354": "Thread organization",
   "d614e1263207ab30": [
     [
       "count",
@@ -22170,6 +22184,7 @@
   ],
   "e6df81b10404ce9e": "Senden ist gerade nicht möglich. Schließe die aktuelle Aktion ab und sende dann.",
   "e6ea2138525b8595": "Das Problem konnte nicht ausgeblendet werden.",
+  "e6ef32871db0b20b": "Reset thread organization to default",
   "e6f1128f8a926ccc": "Füge einen Remote-MCP-Server mit OAuth hinzu.",
   "e6f7196dda2c574c": "Mit dem Zugriffstoken angemeldet",
   "e6f8df86f9a695b1": "Komprimieren des Kontexts gestoppt",
@@ -22292,6 +22307,7 @@
   "e892aae5c8e4bd94": "Neue Geräte warten vor dem Verbinden hier auf deine Bestätigung.",
   "e89641b1ab544173": "Dieses Tabellenblatt konnte nicht geöffnet werden.",
   "e89974d6fdbe5552": "Aus diesem Thread entfernen",
+  "e89b52f0627b5e64": "Show a single usage button or circular quota rings for each connected agent.",
   "e89f7d6b263386e0": "Was sollen wir bauen?",
   "e89f972c182757ce": [
     ["computer"],
@@ -23664,6 +23680,7 @@
   "f68f7a564d9184bc": "Noch keine Base-Tabellen.",
   "f6958f38dc87c712": "Ab dieser Antwort forken",
   "f6984f01415c7949": "Open VSX hat unlesbare Design-Details zurückgegeben.",
+  "f69da999816aa603": "sidebar usage rings button footer quota limits icon",
   "f6a09d428343a9b9": [["shortLabel"], " anzeigen"],
   "f6a585a2fe150b40": "Mausklicks und gedrückt gehaltene Tasten in neuen Aufnahmen hervorheben.",
   "f6a91589456cca50": "Genehmigt",

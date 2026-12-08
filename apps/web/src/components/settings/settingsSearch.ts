@@ -623,6 +623,13 @@ export const SETTINGS_SEARCH_ITEMS = [
     targetId: "boring-sidebar",
     searchTerms: [msg("boring sidebar folder rows multiline branch pull request details")],
   },
+  // bottega: Link the sidebar footer usage display setting (button vs rings) from Settings search.
+  {
+    id: "sidebar-usage-style",
+    title: msg("Footer usage display"),
+    to: "/settings/appearance",
+    searchTerms: [msg("sidebar usage rings button footer quota limits icon")],
+  },
 
   {
     id: "tool-call-visibility",

@@ -109,6 +109,11 @@ export const SidebarProjectSortOrder = Schema.Literals(["updated_at", "created_a
 export type SidebarProjectSortOrder = typeof SidebarProjectSortOrder.Type;
 export const DEFAULT_SIDEBAR_PROJECT_SORT_ORDER: SidebarProjectSortOrder = "updated_at";
 
+// bottega: Choose how the sidebar footer shows usage: classic icon button or per-agent rings.
+export const SidebarUsageStyle = Schema.Literals(["button", "rings"]);
+export type SidebarUsageStyle = typeof SidebarUsageStyle.Type;
+const DEFAULT_SIDEBAR_USAGE_STYLE: SidebarUsageStyle = "rings";
+
 export const SidebarThreadSortOrder = Schema.Literals(["updated_at", "created_at"]);
 export type SidebarThreadSortOrder = typeof SidebarThreadSortOrder.Type;
 const DEFAULT_SIDEBAR_THREAD_SORT_ORDER: SidebarThreadSortOrder = "updated_at";
@@ -612,6 +617,10 @@ export const ClientSettingsSchema = Schema.Struct({
   // bottega: Store the sidebar's settle animation as a device preference.
   sidebarSettleConfettiEnabled: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(true)),
+  ),
+  // bottega: Choose between the classic Usage icon button and per-agent rings in the sidebar footer.
+  sidebarUsageStyle: SidebarUsageStyle.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_SIDEBAR_USAGE_STYLE)),
   ),
   // bottega: Store simulator tab close shutdown behavior and lightweight flat-view border preference.
   deviceTabCloseAction: DeviceTabCloseAction.pipe(
@@ -2618,6 +2627,8 @@ export const ClientSettingsPatch = Schema.Struct({
   sidebarWorkingShelfEnabled: Schema.optionalKey(Schema.Boolean),
   // bottega: Let clients update the animation without changing other settings.
   sidebarSettleConfettiEnabled: Schema.optionalKey(Schema.Boolean),
+  // bottega: Let clients switch sidebar footer usage display between button and rings.
+  sidebarUsageStyle: Schema.optionalKey(SidebarUsageStyle),
   // bottega: Let clients update device close behavior and flat frame independently.
   deviceTabCloseAction: Schema.optionalKey(DeviceTabCloseAction),
   deviceFlatFrame: Schema.optionalKey(Schema.Boolean),

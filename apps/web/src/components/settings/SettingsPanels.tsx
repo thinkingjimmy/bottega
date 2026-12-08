@@ -554,6 +554,10 @@ export function useSettingsRestore(onRestored?: () => void) {
     DEFAULT_UNIFIED_SETTINGS.sidebarSettleConfettiEnabled
       ? [gt`Confetti on settle`]
       : []),
+    // bottega: Include sidebar footer usage display style in changed-settings summary.
+    ...(settings.sidebarUsageStyle !== DEFAULT_UNIFIED_SETTINGS.sidebarUsageStyle
+      ? [gt`Footer usage display`]
+      : []),
     // bottega: Include device workspace preferences in changed-settings summary.
     ...(settings.deviceTabCloseAction !== DEFAULT_UNIFIED_SETTINGS.deviceTabCloseAction
       ? [gt`When closing a device tab`]
@@ -759,6 +763,8 @@ export function useSettingsRestore(onRestored?: () => void) {
       sidebarProjectSortOrder: DEFAULT_UNIFIED_SETTINGS.sidebarProjectSortOrder,
       sidebarWorkingShelfEnabled: DEFAULT_UNIFIED_SETTINGS.sidebarWorkingShelfEnabled,
       sidebarSettleConfettiEnabled: DEFAULT_UNIFIED_SETTINGS.sidebarSettleConfettiEnabled,
+      // bottega: Reset sidebar footer usage display style to its default.
+      sidebarUsageStyle: DEFAULT_UNIFIED_SETTINGS.sidebarUsageStyle,
       // bottega: Reset device workspace preferences to their defaults.
       deviceTabCloseAction: DEFAULT_UNIFIED_SETTINGS.deviceTabCloseAction,
       deviceFlatFrame: DEFAULT_UNIFIED_SETTINGS.deviceFlatFrame,
