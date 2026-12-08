@@ -292,7 +292,9 @@ export function MeterRow({
     <div className="flex flex-col gap-1.5" {...props}>
       <div className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
         <span className={cn("min-w-0 truncate font-medium", titleClassName)}>{title}</span>
-        {aside ? <span className="shrink-0 text-muted-foreground">{aside}</span> : null}
+        {aside ? (
+          <span className="shrink-0 whitespace-nowrap text-muted-foreground">{aside}</span>
+        ) : null}
       </div>
       <span className="relative h-1 w-full rounded-full bg-muted-foreground/15">
         {fill > 0 ? (
