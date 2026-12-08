@@ -1,6 +1,7 @@
 export * from "./baseSchemas.ts";
 // bottega: Share the project database contract with clients and agent tools.
 export * from "./bottega.ts";
+export * from "./canonicalDigest.ts";
 export * from "./assistantCitations.ts";
 export * from "./composerContext.ts";
 export * from "./composerContextClipboard.ts";
@@ -81,3 +82,5 @@ export * from "./agentFeedback.ts";
 export * from "./secretReference.ts";
 export * from "./settingsSecretValue.ts";
 export * from "./clientRpcPermissions.ts";
+
+export * from "./readAloud.ts";

@@ -7,10 +7,13 @@ import { BottomSheetContext } from "./BottomSheetContext";
 import { RoutedFormSheetContext } from "./RoutedFormSheetContext";
 import { ScreenContent } from "./ScreenContent";
 import type { SheetProps } from "./Sheet.types";
+// bottega: Support opt-in centered-title + trailing-close header chrome for iOS-aligned Android sheets.
+import { AndroidCenteredSheetHeader } from "../../features/apps/workspace/AndroidCenteredSheetHeader";
 export type { SheetProps } from "./Sheet.types";
 
 export function Sheet(props: SheetProps) {
-  const containerStyle = useResolveClassNames("bg-header");
+  const centeredClose = props.headerStyle === "centered-close";
+  const containerStyle = useResolveClassNames(centeredClose ? "bg-sheet-solid" : "bg-header");
   const [isOpen, setIsOpen] = useState(true);
   return (
     <FormSheet
@@ -25,19 +28,30 @@ export function Sheet(props: SheetProps) {
       <BottomSheetContext value>
         <RoutedFormSheetContext value={false}>
           {/* Android FormSheet does not bound flex children. */}
-          <View collapsable={false} className="absolute inset-0 bg-header">
-            <AppBar
-              sheet
-              title={props.title}
-              onBack={props.dismissDisabled ? undefined : () => setIsOpen(false)}
-              hideBottomBorder
-            />
-            <ScreenContent>{props.children}</ScreenContent>
-            <View
-              pointerEvents="none"
-              className="absolute top-1 h-1 w-8 self-center rounded-full bg-header-foreground/40"
-            />
-          </View>
+          {centeredClose ? (
+            <View collapsable={false} className="absolute inset-0 bg-sheet-solid">
+              <AndroidCenteredSheetHeader
+                title={props.title}
+                dismissDisabled={props.dismissDisabled}
+                onClose={() => setIsOpen(false)}
+              />
+              <View className="flex-1">{props.children}</View>
+            </View>
+          ) : (
+            <View collapsable={false} className="absolute inset-0 bg-header">
+              <AppBar
+                sheet
+                title={props.title}
+                onBack={props.dismissDisabled ? undefined : () => setIsOpen(false)}
+                hideBottomBorder
+              />
+              <ScreenContent>{props.children}</ScreenContent>
+              <View
+                pointerEvents="none"
+                className="absolute top-1 h-1 w-8 self-center rounded-full bg-header-foreground/40"
+              />
+            </View>
+          )}
         </RoutedFormSheetContext>
       </BottomSheetContext>
     </FormSheet>

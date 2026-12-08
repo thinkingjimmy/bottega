@@ -94,6 +94,7 @@ import {
   THREAD_LIST_V2_SETTLED_PAGE_COUNT,
   type ThreadListV2ListItem,
 } from "../threads/threadListV2";
+import { useThreadListScrollAnchor } from "../threads/thread-list-scroll-anchor";
 import { useThreadListV2ShelfPreferences } from "../threads/use-thread-list-v2-shelf-preferences";
 import { ProjectFolderRow } from "../apps/workspace/ProjectFolderRow";
 import { isSelectedPendingTask } from "../apps/workspace/projectFolderRows";
@@ -479,6 +480,18 @@ export function HomeScreen(props: HomeScreenProps) {
     }
     onSelectThread(thread);
   };
+  const { bindContainer, maintainVisibleContentPosition } = useThreadListScrollAnchor(
+    threadListV2Items,
+    props.visible &&
+      !hasSearchQuery &&
+      (searchMode === undefined || searchMode === "resting") &&
+      pendingOrder === null &&
+      activeNewTask === null &&
+      shelfPreferencesLoaded,
+    props.selectedEnvironmentId,
+    v2ScopedProjectGroup?.key ?? null,
+    () => listRef.current?.getState(),
+  );
   useThreadJumpShortcuts(threadListV2Items, selectThread);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads the list's visible range after commit to enable swipe gestures on those rows
   useEffect(() => {
@@ -788,7 +801,10 @@ export function HomeScreen(props: HomeScreenProps) {
   return (
     <View className={containerClassName}>
       <ScreenContent surface="screen">
-        <View className={cn("flex-1", Platform.OS !== "android" && contentBackground)}>
+        <View
+          ref={bindContainer}
+          className={cn("flex-1", Platform.OS !== "android" && contentBackground)}
+        >
           <SwipeableScrollGateProvider enabled={swipeEnabled} activation={swipeRowActivation}>
             <GestureDetector gesture={homeScrollGesture}>
               <AnimatedLegendList
@@ -809,6 +825,7 @@ export function HomeScreen(props: HomeScreenProps) {
                 itemsAreEqual={threadListV2ListItemsAreEqual}
                 estimatedItemSize={ESTIMATED_THREAD_LIST_V2_ROW_HEIGHT}
                 drawDistance={THREAD_LIST_V2_DRAW_DISTANCE}
+                maintainVisibleContentPosition={maintainVisibleContentPosition}
                 recycleItems
                 extraData={v2ExtraData}
                 ListHeaderComponent={listHeader}

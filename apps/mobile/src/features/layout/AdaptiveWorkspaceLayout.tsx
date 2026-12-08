@@ -90,6 +90,8 @@ import {
   FloatingWorkspaceTabs,
   ANDROID_WORKSPACE_RAIL_WIDTH,
 } from "./workspace/AndroidWorkspaceNavigation";
+// bottega: Share the frosted sidebar dock across split Android Chats, Pull requests, and Issues.
+import { isAndroidHomePrimaryTab } from "../apps/workspace/androidHomeDock.logic";
 import {
   selectWorkspaceDetail,
   type WorkspaceDetail,
@@ -300,11 +302,14 @@ function AdaptiveWorkspaceLayoutContent(
   const selectedTabUsesColumns = useWorkspaceTabsSelector((state) =>
     workspaceUsesColumns(state.selectedTab),
   );
-  const threadsTabSelected = useWorkspaceTabsSelector((state) => state.selectedTab === "threads");
+  // bottega: Chats, Pull requests, and Issues share the frosted sidebar dock on split Android.
+  const homeDockTabSelected = useWorkspaceTabsSelector((state) =>
+    isAndroidHomePrimaryTab(state.selectedTab),
+  );
   // bottega: Android Settings lays out its own columns inside the workspace.
   const androidSettingsOpen = useAndroidWorkspaceRoot()?.settingsOpen ?? false;
-  // bottega: Conversations keep their sidebar beside the detail on the opened Android display.
-  const androidThreadWorkspace = Platform.OS === "android" && threadsTabSelected;
+  // bottega: Keep the sidebar beside the detail on the opened Android display across home dock tabs.
+  const androidThreadWorkspace = Platform.OS === "android" && homeDockTabSelected;
   const safeAreaInsets = useSafeAreaInsets();
   const workspacePage =
     Platform.OS === "android" && (androidSettingsOpen || selectedTabUsesColumns === false);

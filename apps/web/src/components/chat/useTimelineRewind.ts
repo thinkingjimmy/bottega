@@ -33,7 +33,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { readLocalApi } from "../../localApi";
-import { findRevertCheckpoint } from "../../session-logic";
+import { findRevertCheckpoint } from "@t3tools/client-runtime/state/thread-checkpoints";
 import { type ChatMessage } from "../../types";
 import { newThreadId } from "~/lib/utils";
 import { buildThreadRouteParams } from "../../threadRoutes";
@@ -61,7 +61,7 @@ interface TimelineRewindInput {
   readonly supportsConversationRollback: boolean;
   readonly activeEnvironmentUnavailable: boolean;
   readonly activeEnvironmentUnavailableLabel: string | null;
-  readonly availableRevertTurnCounts: ReadonlySet<number>;
+  readonly availableRevertTurnCounts: ReadonlyMap<RunId | null, number>;
   readonly setThreadError: ReturnType<typeof makeThreadErrorSetter>;
 }
 
@@ -129,7 +129,7 @@ export function useTimelineRewind(input: TimelineRewindInput) {
     return true;
   });
   const readEditableMessage = useStableCallback(({ messageId, turnCount }: MessageEditTarget) =>
-    availableRevertTurnCounts.has(turnCount)
+    Array.from(availableRevertTurnCounts.values()).includes(turnCount)
       ? // bottega: Editing feedback in chat would detach it from the canvas selection.
         timelineMessages.find(
           (message) =>

@@ -405,7 +405,7 @@ const config: ExpoConfig = {
       {
         microphonePermission: "Allow Bottega to use your microphone for voice input.",
         recordAudioAndroid: true,
-        enableBackgroundPlayback: false,
+        enableBackgroundPlayback: true,
         enableBackgroundRecording: false,
       },
     ],

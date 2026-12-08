@@ -26,10 +26,21 @@ export function SliderRow(props: SliderRowProps) {
   };
   return (
     <View className={props.disabled ? "gap-2 p-4 opacity-45" : "gap-2 p-4"}>
-      <View className="flex-row items-center gap-4">
-        <SymbolView name={props.icon} size={24} tintColorClassName="accent-icon" />
-        <Text className="min-w-0 flex-1 text-base">{props.label}</Text>
-        <Text className="text-sm text-foreground-muted">{props.valueLabel}</Text>
+      <View className="flex-row items-center gap-3">
+        {/* bottega: Render the leading symbol only when provided so Settings slider rows align flush-left. */}
+        {props.icon ? (
+          <SymbolView name={props.icon} size={20} tintColorClassName="accent-icon" />
+        ) : null}
+        <Text textRole="body" className="min-w-0 flex-1 text-foreground">
+          {props.label}
+        </Text>
+        <Text
+          textRole="footnote"
+          className="font-t3-medium text-foreground-muted"
+          style={{ fontVariant: ["tabular-nums"] }}
+        >
+          {props.valueLabel}
+        </Text>
       </View>
       <View
         accessible
@@ -48,8 +59,15 @@ export function SliderRow(props: SliderRowProps) {
           else if (nativeEvent.actionName === "decrement") commit(props.value - props.step);
         }}
       >
-        <View importantForAccessibility="no-hide-descendants">
-          <NativeThemeHost style={{ height: 48, width: "100%" }}>
+        {/* bottega: Match iOS by showing optional min/max scale icons beside the Android slider. */}
+        <View
+          className="flex-row items-center gap-3"
+          importantForAccessibility="no-hide-descendants"
+        >
+          {props.minimumIcon ? (
+            <SymbolView name={props.minimumIcon} size={15} tintColorClassName="accent-icon-muted" />
+          ) : null}
+          <NativeThemeHost style={{ flex: 1, height: 44 }}>
             <Slider
               min={props.min}
               max={props.max}
@@ -72,6 +90,9 @@ export function SliderRow(props: SliderRowProps) {
               }}
             />
           </NativeThemeHost>
+          {props.maximumIcon ? (
+            <SymbolView name={props.maximumIcon} size={22} tintColorClassName="accent-icon-muted" />
+          ) : null}
         </View>
       </View>
     </View>

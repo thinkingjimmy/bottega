@@ -179,10 +179,10 @@ export function AutoSettleSettingsRows(props: {
         />
         {afterDays !== null ? (
           <>
-            <ListRowSeparator inset="icon" />
-            <View className="flex-row items-center gap-4 px-4 py-4 android:min-h-14 android:py-3">
-              <View className="w-[22px] android:w-6" />
-              <Text className="flex-1 text-foreground text-lg android:text-base">
+            {/* bottega: Switch rows omit leading icons, so Inactive days aligns flush-left with content hairlines. */}
+            <ListRowSeparator inset="content" />
+            <View className="flex-row items-center gap-3 px-4 py-3.5 android:min-h-14 android:py-3">
+              <Text textRole="body" className="flex-1 text-foreground">
                 <T>Inactive days</T>
               </Text>
               <AutoSettleDaysField

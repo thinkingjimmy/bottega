@@ -23,6 +23,7 @@ const workspaceFiles = [
   "apps/mobile/modules/t3-terminal/package.json",
   "infra/relay/package.json",
   "packages/lint-rules/package.json",
+  "packages/audio-cpp/package.json",
   "packages/client-runtime/package.json",
   "packages/contracts/package.json",
   "packages/shared/package.json",

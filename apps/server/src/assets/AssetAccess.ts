@@ -69,6 +69,7 @@ import { isWithinRoot } from "../workspace/KnownWorkspaces.ts";
 import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
 import { toHostDrivePath } from "../workspace/hostDrivePath.ts";
 import * as NativeAppIconResolver from "./NativeAppIconResolver.ts";
+import * as BuiltInDrivers from "../sourceControl/builtInDrivers.ts";
 import { sourceControlDefinitions } from "../sourceControl/sourceControlDefinitions.ts";
 import { extractIcnsPng } from "./icns.ts";
 import {
@@ -995,7 +996,10 @@ export const issueAssetUrl = Effect.fn("AssetAccess.issueAssetUrl")(function* (i
     }
     case SOURCE_CONTROL_MEDIA_ASSET: {
       const media = sourceControlDefinitions.mediaUrl(input.resource.url);
-      if (media === null) {
+      const drivers = yield* BuiltInDrivers.SourceControlDrivers;
+      // A host whose driver is off cannot serve the signed URL; failing here lets clients load
+      // the original URL directly.
+      if (media === null || (yield* drivers.get(media.definition.kind))?.fetchMedia === undefined) {
         return yield* new AssetSourceControlMediaUrlValidationError({});
       }
       const { _tag, ...resource } = input.resource;

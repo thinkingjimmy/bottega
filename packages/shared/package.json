@@ -41,6 +41,7 @@
       "types": "./src/bottegaFeatures.ts",
       "import": "./src/bottegaFeatures.ts"
     },
+    "./read-aloud": "./src/readAloud.ts",
     "./formatBytes": {
       "types": "./src/formatBytes.ts",
       "import": "./src/formatBytes.ts"
@@ -144,6 +145,10 @@
     "./releaseResource": {
       "types": "./src/releaseResource.ts",
       "import": "./src/releaseResource.ts"
+    },
+    "./routineSpan": {
+      "types": "./src/routineSpan.ts",
+      "import": "./src/routineSpan.ts"
     },
     "./observability": {
       "types": "./src/observability.ts",
@@ -760,6 +765,14 @@
     "./assistantInsights": {
       "types": "./src/assistantInsights.ts",
       "import": "./src/assistantInsights.ts"
+    },
+    "./hostRequest": {
+      "types": "./src/hostRequest.ts",
+      "import": "./src/hostRequest.ts"
+    },
+    "./turnFoldReplies": {
+      "types": "./src/turnFoldReplies.ts",
+      "import": "./src/turnFoldReplies.ts"
     }
   },
   "scripts": {

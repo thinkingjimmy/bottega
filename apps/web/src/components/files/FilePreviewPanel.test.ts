@@ -1795,6 +1795,7 @@ Third}`;
   });
 
   it("reads EPUB chapters in spine order and removes active and remote content", async () => {
+    const reversedList = '<ol reversed="reversed"><li>First</li><li>Second</li><li>Third</li></ol>';
     const metadata = Buffer.alloc(65_537);
     metadata.set([0xff, 0xe2, 0xff, 0xff]);
     const jpeg = Buffer.concat([
@@ -1814,7 +1815,7 @@ Third}`;
       )
       .file(
         "Book/one.xhtml",
-        `<html><head><title>${"a".repeat(119)}🚀</title></head><body><h1>First chapter</h1><img src="cover.png" alt="Cover"/><img src="logo.jpg" alt="Logo"/><img src="https://example.com/tracker.png"/><script>alert(1)</script><style>@import "https://example.com/style.css";</style></body></html>`,
+        `<html><head><title>${"a".repeat(119)}🚀</title></head><body><h1>First chapter</h1>${reversedList}<img src="cover.png" alt="Cover"/><img src="logo.jpg" alt="Logo"/><img src="https://example.com/tracker.png"/><script>alert(1)</script><style>@import "https://example.com/style.css";</style></body></html>`,
       )
       .file(
         "Book/two&&&.xhtml",
@@ -1841,6 +1842,7 @@ Third}`;
       "<pre>&lt;!DOCTYPE html&gt;&lt;!ENTITY author &quot;Ada&quot;&gt;</pre>",
     );
     expect(first.html).toContain('alt="&lt; © ≂̸"');
+    expect(second.html).toContain(reversedList);
     expect(second.html).toContain(`src="${second.assets[0]}"`);
     expect(second.html).toContain(`alt="Logo" src="${second.assets[1]}"`);
     const image = await fetch(second.assets[0]!);

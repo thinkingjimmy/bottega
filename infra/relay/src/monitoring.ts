@@ -22,6 +22,10 @@ const SWEEP = `name == "relay.managed_endpoint_reaper.sweep"`;
 const sweepCounter = (field: string) =>
   `toint(['attributes.custom']['relay.managed_endpoint_reaper.${field}'])`;
 
+// A connect cut off by the relay deadline is interrupted, not errored, so only
+// an uninterrupted span without an error counts as connected.
+const CONNECTED = `error != true and tostring(['attributes.custom']['effect.fiber.interrupted']) != "true"`;
+
 // Status codes, not span errors: a request cut off by the relay deadline ends
 // as an interrupted span with no error flag, but still answers 504.
 // Below `minimum` requests the rate reads 0, so a quiet window cannot page.
@@ -77,6 +81,25 @@ const relayMonitors: ReadonlyArray<RelayMonitor> = [
     operator: "Above",
     threshold: 60,
     rangeMinutes: 15,
+    triggerFromNRuns: 2,
+  },
+  {
+    id: "RelayConnectReachabilityMonitor",
+    severity: "page",
+    name: "Bottega Connect relay: environments unreachable",
+    description:
+      "Share of environments clients tried to reach that connected at least once in 30 min. Offline hosts keep this below 100%, and retry storms against them do not move it. Healthy: 65-72%.",
+    query: (dataset) =>
+      [
+        `['${dataset}']`,
+        `| where name == "relay.environment_connector.connect"`,
+        `| extend environment = tostring(['attributes.custom']['relay.environment_id'])`,
+        `| summarize environments = dcount(environment), connected = dcountif(environment, ${CONNECTED})`,
+        `| project reachable_pct = iff(environments >= 1000, 100.0 * connected / environments, 100.0)`,
+      ].join("\n"),
+    operator: "Below",
+    threshold: 55,
+    rangeMinutes: 30,
     triggerFromNRuns: 2,
   },
   {
@@ -240,6 +263,11 @@ const relayDashboardCharts = (dataset: string): ReadonlyArray<QueryChart> => {
       "link-latency",
       "Link latency (9 s deadline)",
       `${linkRequests}\n| summarize p50 = percentile(duration, 50), p90 = percentile(duration, 90) by bin_auto(_time)`,
+    ),
+    timeSeries(
+      "reachability",
+      "Environments reachable per 30 min (%)",
+      `${source}\n| where name == "relay.environment_connector.connect"\n| extend environment = tostring(['attributes.custom']['relay.environment_id'])\n| summarize environments = dcount(environment), connected = dcountif(environment, ${CONNECTED}) by bin(_time, 30m)\n| project _time, reachable_pct = 100.0 * connected / environments`,
     ),
     timeSeries(
       "tunnel",

@@ -11,7 +11,7 @@ import { errorDisplayMessage, thrownErrorMessage } from "@t3tools/client-runtime
 import { m as resolveMessage } from "~/i18n/messages";
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
 import { SessionPermissions } from "./SessionPermissions";
-import { ChevronRightIcon, EllipsisIcon } from "lucide-react";
+import { ChevronRightIcon, EllipsisIcon, PencilIcon } from "lucide-react";
 import { useAtom, useAtomValue } from "@effect/atom-react";
 import { useState } from "react";
 import { T, useGT, useMessages, Var, plural, part } from "gt-react";
@@ -54,6 +54,7 @@ import { LocalEnvironmentSetting } from "./LocalEnvironmentSetting";
 import { useSearchableSetting } from "./settingsSearch";
 import { ConnectDeviceApprovalSettings } from "./ConnectDeviceApprovalSettings";
 import { EnvironmentIconMenu } from "./EnvironmentIconPicker";
+import { RenameEnvironmentDialog } from "./RenameEnvironmentDialog";
 import { FoldedSettingsSection } from "./FoldedSettingsSection";
 // bottega: The Bottega Connect account sits at the top of Sharing & access.
 import { ConnectAccountSection } from "../../bottega/account/ConnectAccountSection";
@@ -89,7 +90,7 @@ import {
 } from "../ui/alert-dialog";
 import { Spinner } from "../ui/spinner";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
-import { Menu, MenuPopup, MenuTrigger } from "../ui/menu";
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { Switch } from "../ui/switch";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
@@ -218,6 +219,9 @@ function ConnectionsSettingsContent({
   });
   const primaryEnvironmentId = primaryEnvironment?.environmentId ?? null;
   const accessEnvironment = useEnvironment(accessEnvironmentId);
+  // Pinned when the dialog opens, so a change of selection never renames another server.
+  const [renameEnvironmentId, setRenameEnvironmentId] = useState<EnvironmentId | null>(null);
+  const renameEnvironment = useEnvironment(renameEnvironmentId);
   // Desktop network, Tailscale, and WSL controls change the backend this app spawned.
   const isPrimaryAccess =
     accessEnvironmentId !== null && accessEnvironmentId === primaryEnvironmentId;
@@ -1208,6 +1212,22 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
   );
 
   const accessServerConfig = accessEnvironment?.serverConfig ?? null;
+  const renameDialog = renameEnvironment ? (
+    <RenameEnvironmentDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) setRenameEnvironmentId(null);
+      }}
+      target={{
+        environmentId: renameEnvironment.environmentId,
+        label: renameEnvironment.label,
+        serverConfig:
+          renameEnvironment.connection.phase === "connected"
+            ? renameEnvironment.serverConfig
+            : null,
+      }}
+    />
+  ) : null;
   const accessPolicy = accessServerConfig?.managedPolicy;
   const previewTunnelDenial =
     managedCapabilityDenial(accessPolicy, "previewTunnel", m) ??
@@ -1216,6 +1236,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
       : undefined);
   const primarySettings = (
     <>
+      {renameDialog}
       {accessEnvironmentId !== null ? (
         <>
           <SettingsSection
@@ -1253,6 +1274,10 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                       environmentId={accessEnvironmentId}
                       serverConfig={accessServerConfig}
                     />
+                    <MenuItem onClick={() => setRenameEnvironmentId(accessEnvironmentId)}>
+                      <PencilIcon />
+                      <T>Rename…</T>
+                    </MenuItem>
                   </MenuPopup>
                 </Menu>
               ) : null

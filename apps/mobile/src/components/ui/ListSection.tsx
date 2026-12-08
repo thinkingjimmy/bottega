@@ -42,9 +42,14 @@ export function ListSection(props: {
       <View
         className="overflow-hidden border-continuous bg-grouped-card"
         style={{
+          // bottega: Keep the 20px Settings card radius scoped to Settings; other sheets keep platform defaults.
           borderRadius:
             props.radius ??
-            (useAndroidMetrics ? MOBILE_SHAPE.group.android : IOS_SETTINGS_GROUP_RADIUS),
+            (iosSettingsStyle
+              ? IOS_SETTINGS_GROUP_RADIUS
+              : Platform.OS === "android"
+                ? MOBILE_SHAPE.group.android
+                : MOBILE_SHAPE.group.ios),
         }}
       >
         {props.children}

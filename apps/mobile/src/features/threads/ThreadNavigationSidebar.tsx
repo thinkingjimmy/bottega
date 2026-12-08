@@ -9,13 +9,13 @@ import { useGT, useMessages } from "gt-react-native";
 import { useActiveNewTask } from "../../state/active-new-task";
 import { ThreadUndoNotice } from "../home/ThreadUndoNotice";
 import type { EnvironmentId } from "@t3tools/contracts";
-import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
 import { threadSearchMatchKey } from "@t3tools/client-runtime/state/thread-search";
 import type { OpenThread } from "../home/HostPressurePill";
+import type { LegendListRef } from "@legendapp/list/react-native";
 import { AnimatedLegendList } from "@legendapp/list/reanimated";
 import { THREAD_LIST_ROW_LAYOUT } from "./threadListAnimations";
 import { useAtomValue } from "@effect/atom-react";
@@ -30,8 +30,9 @@ import { Button } from "../../components/ui/Button";
 import { scopedProjectKey, scopedThreadKey } from "../../lib/scopedEntities";
 import { useProjects } from "../../state/entities";
 import {
-  steadyLiveNavigationThreadShellsAtom,
+  searchThreadShellsAtom,
   steadyNavigationThreadShellsAtom,
+  useThreadListOnScreen,
 } from "../../state/threads";
 import { useThreadListV2ShelfPreferences } from "./use-thread-list-v2-shelf-preferences";
 import { useThreadListNow } from "./use-thread-list-now";
@@ -56,11 +57,9 @@ import { requestThreadMessageJump } from "./threadMessageJump";
 import { useThreadListSearchMatches } from "./useThreadListSearchMatches";
 import { useHomeListOptions } from "../home/home-list-options";
 import { useAtomValueWhileVisible } from "../home/home-route-visibility";
-import {
-  buildHomeListFilterMenuItems,
-  homeListFilterEnvironments,
-} from "../home/home-list-filter-menu";
-// bottega: Share the unified environment and project filter state with Android and fallback sidebars.
+import { homeListFilterEnvironments } from "../home/home-list-filter-menu";
+// bottega: Share the unified environment and project filter sheet across Android and fallback iOS sidebars.
+import { ThreadFilterSheet } from "../apps/workspace/ThreadFilterSheet";
 import {
   buildThreadFilterState,
   nextProjectKeyForEnvironmentChange,
@@ -96,6 +95,7 @@ import {
   THREAD_LIST_V2_SETTLED_PAGE_COUNT,
   type ThreadListV2ListItem,
 } from "./threadListV2";
+import { useThreadListScrollAnchor } from "./thread-list-scroll-anchor";
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
 import { NativeScrollView } from "../../native/NativeScrollViewMarker";
 // bottega: The Android home and expanded sidebar share the conversation workspace.
@@ -160,6 +160,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   const messages = useMessages();
   const insets = useSafeAreaInsets();
   const [androidSearchOpen, setAndroidSearchOpen] = useState(false);
+  // bottega: Open the unified filter sheet from the fallback iOS split-view sidebar header.
+  const [iosFilterOpen, setIosFilterOpen] = useState(false);
   const androidSettingsOpen = useAndroidWorkspaceRoot()?.settingsOpen === true;
   const workspace = useWorkspaceTabs();
   const openAndroidSearch = () => {
@@ -179,12 +181,16 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     setAndroidSearchOpen(false);
   };
   useHardwareKeyboardCommand("focusSearch", openAndroidSearch);
+  const listRef = useRef<LegendListRef>(null);
   const projects = useProjects();
+  const tabActive = use(NativeWorkspaceTabActivityContext)?.active ?? true;
+  const searching = props.searchQuery.trim().length > 0;
+  // The workspace keeps a hidden sidebar mounted. Search results read live rows, so the held
+  // list is off screen and catches up meanwhile.
+  useThreadListOnScreen(tabActive && props.visible && !searching);
   const threads = useAtomValueWhileVisible(
-    props.searchQuery.trim().length > 0
-      ? steadyLiveNavigationThreadShellsAtom
-      : steadyNavigationThreadShellsAtom,
-    use(NativeWorkspaceTabActivityContext)?.active ?? true,
+    searching ? searchThreadShellsAtom : steadyNavigationThreadShellsAtom,
+    tabActive,
   );
   const selectedThreadKey = useSidebarRowThreadKey(props.selectedThreadKey);
   const { environments: workspaceEnvironments, state: catalogState } = useWorkspaceState();
@@ -254,10 +260,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
       }),
     [projectScopes, threads, pendingTasks, options.projectSortOrder],
   );
-  const projectFilterOptions = pickableProjectGroups(orderedProjectScopes).map((scope) => ({
-    key: scope.key,
-    label: scope.title,
-  }));
   const projectIconFallbacksByKey = useMemo(
     () => homeProjectIconFallbacksByKey(projectScopes),
     [projectScopes],
@@ -395,6 +397,18 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
           },
         ]
       : threadListV2Items;
+  const { bindContainer, maintainVisibleContentPosition } = useThreadListScrollAnchor(
+    listItems,
+    tabActive &&
+      props.visible &&
+      !searching &&
+      pendingOrder === null &&
+      activeNewTask === null &&
+      shelfPreferencesLoaded,
+    options.selectedEnvironmentId,
+    selectedProjectKey,
+    () => listRef.current?.getState(),
+  );
 
   const handleSwipeableWillOpen = (methods: SwipeableMethods) => {
     if (openSwipeableRef.current !== methods) {
@@ -670,19 +684,11 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
         placeholder: gt({ context: "search field placeholder" })`Search`,
         accessibilityLabel: gt`Search threads`,
       }}
+      // bottega: Open ThreadFilterSheet from the fallback iOS split-view sidebar while keeping its active-filter icon.
       filter={{
         customized: threadFilter.activeCount > 0,
-        items: buildHomeListFilterMenuItems(
-          {
-            environments,
-            projects: projectFilterOptions,
-            selectedEnvironmentId: options.selectedEnvironmentId,
-            selectedProjectKey,
-            onEnvironmentChange: handleEnvironmentChange,
-            onProjectChange: setSelectedProjectKey,
-          },
-          messages,
-        ),
+        items: [],
+        onPress: threadFilter.hasChoices ? () => setIosFilterOpen(true) : undefined,
       }}
       sidebar={{
         width: props.width,
@@ -736,15 +742,17 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     return (
       <>
         {header}
-        <View className="flex-1">
+        <View ref={bindContainer} className="flex-1">
           <SwipeableScrollGateProvider enabled={swipeEnabled}>
             <GestureDetector gesture={sidebarScrollGesture}>
               <AnimatedLegendList
+                ref={listRef}
                 renderScrollComponent={NativeScrollView}
                 itemLayoutAnimation={THREAD_LIST_ROW_LAYOUT}
                 data={listItems}
                 drawDistance={500}
                 estimatedItemSize={64}
+                maintainVisibleContentPosition={maintainVisibleContentPosition}
                 extraData={listExtraData}
                 getItemType={(item) => item.type}
                 itemsAreEqual={sidebarItemsAreEqual}
@@ -773,6 +781,9 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
           </SwipeableScrollGateProvider>
           <ThreadUndoNotice visible={props.visible} onOpenThread={props.onOpenThread} />
         </View>
+        {iosFilterOpen ? (
+          <ThreadFilterSheet filter={threadFilter} onClose={() => setIosFilterOpen(false)} />
+        ) : null}
       </>
     );
   }
@@ -844,7 +855,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
           onSearch={openAndroidSearch}
           onOpenEnvironments={props.onOpenEnvironmentSettings}
         />
-        <View className="flex-1">
+        <View ref={bindContainer} className="flex-1">
           {listItems.length === 0 ? (
             <View className="flex-1 items-center justify-center">{listEmpty}</View>
           ) : (
@@ -852,10 +863,12 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
               <GestureDetector gesture={sidebarScrollGesture}>
                 {/* oxlint-disable-next-line t3code/require-registered-list-scroll -- The Android sidebar has no native header to register with. */}
                 <AnimatedLegendList
+                  ref={listRef}
                   itemLayoutAnimation={THREAD_LIST_ROW_LAYOUT}
                   data={listItems}
                   drawDistance={500}
                   estimatedItemSize={54}
+                  maintainVisibleContentPosition={maintainVisibleContentPosition}
                   extraData={listExtraData}
                   getItemType={(item) => item.type}
                   itemsAreEqual={sidebarItemsAreEqual}

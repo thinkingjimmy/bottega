@@ -50,6 +50,7 @@ vi.mock("./AndroidReasoningSlider", () => ({ AndroidReasoningSlider: () => null 
 function model(provider: string, name: string): ModelOption {
   return {
     key: provider + ":" + name,
+    slug: name,
     label: name,
     subtitle: "",
     providerKey: provider,

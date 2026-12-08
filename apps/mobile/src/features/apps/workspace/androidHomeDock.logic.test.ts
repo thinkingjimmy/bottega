@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from "vite-plus/test";
 
+import { PullRequestGlyph } from "../../pull-requests/pullRequestGlyphs";
 import {
   ANDROID_HOME_DOCK_BOTTOM_GAP,
   ANDROID_HOME_DOCK_CLEARANCE,
@@ -17,10 +18,50 @@ import {
 } from "./androidHomeDock.logic";
 
 describe("resolveAndroidHomeDockState", () => {
-  it("keeps Chats and Settings tabs plus compose on Chats Home even when developer tabs are enabled", () => {
+  it("groups Chats, Pull requests, Issues, and Settings plus compose on Home", () => {
     expect(
       resolveAndroidHomeDockState({
         enabledTabs: ["threads", "pullRequests", "issues", "workflows"],
+        selectedTab: "threads",
+      }),
+    ).toEqual({
+      tabs: ["threads", "pullRequests", "issues", "settings"],
+      selected: "threads",
+      showCompose: true,
+      tabPillMaxWidth: 304,
+    });
+  });
+
+  it("selects Pull requests or Issues while keeping the compose button visible", () => {
+    expect(
+      resolveAndroidHomeDockState({
+        enabledTabs: ["threads", "pullRequests", "issues"],
+        selectedTab: "pullRequests",
+      }),
+    ).toEqual({
+      tabs: ["threads", "pullRequests", "issues", "settings"],
+      selected: "pullRequests",
+      showCompose: true,
+      tabPillMaxWidth: 304,
+    });
+
+    expect(
+      resolveAndroidHomeDockState({
+        enabledTabs: ["threads", "pullRequests"],
+        selectedTab: "settings",
+      }),
+    ).toEqual({
+      tabs: ["threads", "pullRequests", "settings"],
+      selected: "settings",
+      showCompose: true,
+      tabPillMaxWidth: 248,
+    });
+  });
+
+  it("sizes two-tab and Settings-only pills compactly and hides compose when Chats is hidden", () => {
+    expect(
+      resolveAndroidHomeDockState({
+        enabledTabs: ["threads"],
         selectedTab: "threads",
       }),
     ).toEqual({
@@ -29,26 +70,22 @@ describe("resolveAndroidHomeDockState", () => {
       showCompose: true,
       tabPillMaxWidth: 192,
     });
-  });
 
-  it("selects Settings while keeping the compose button visible on Settings Home", () => {
-    expect(
-      resolveAndroidHomeDockState({
-        enabledTabs: ["threads", "pullRequests"],
-        selectedTab: "settings",
-      }),
-    ).toEqual({
-      tabs: ["threads", "settings"],
-      selected: "settings",
-      showCompose: true,
-      tabPillMaxWidth: 192,
-    });
-  });
-
-  it("falls back to a compact Settings-only pill without compose when Chats is hidden", () => {
     expect(
       resolveAndroidHomeDockState({
         enabledTabs: ["pullRequests", "issues"],
+        selectedTab: "threads",
+      }),
+    ).toEqual({
+      tabs: ["pullRequests", "issues", "settings"],
+      selected: "settings",
+      showCompose: false,
+      tabPillMaxWidth: 248,
+    });
+
+    expect(
+      resolveAndroidHomeDockState({
+        enabledTabs: [],
         selectedTab: "threads",
       }),
     ).toEqual({
@@ -62,6 +99,11 @@ describe("resolveAndroidHomeDockState", () => {
   it("matches iOS outline/filled symbol pairs and reserves clearance above the dock", () => {
     expect(ANDROID_HOME_TAB_ICONS).toEqual({
       threads: { default: "text.bubble", selected: "text.bubble.fill" },
+      pullRequests: {
+        default: PullRequestGlyph.pullRequest,
+        selected: PullRequestGlyph.pullRequest,
+      },
+      issues: { default: "git.issue", selected: "git.issue" },
       settings: { default: "gearshape", selected: "gearshape.fill" },
     });
     expect(ANDROID_HOME_DOCK_CLEARANCE).toBeGreaterThan(

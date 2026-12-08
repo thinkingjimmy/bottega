@@ -129,7 +129,7 @@ export function SettingsListScreen(props: {
             bottom={insets.bottom}
             hidden={!presentation.showHomeDock}
             onSelectTab={(tab) => {
-              if (tab === "threads") selectTab("threads");
+              if (tab !== "settings") selectTab(tab);
             }}
             onNewThread={startNewTask}
           />

@@ -43,6 +43,7 @@ const SETTINGS_ITEMS: Readonly<Record<string, string>> = {
   "workflow-skipped-runs": "workflows",
   "mcp-gateway-beta": "mcp-gateway",
   "mcp-servers": "mcp-gateway",
+  "read-aloud": "read-aloud",
 };
 
 const PANEL_FEATURES: Readonly<Record<string, string>> = {
@@ -84,8 +85,39 @@ export function isVisibleShortcut(command: string): boolean {
       (command === "composer.workspace" || command === "composer.previousWorktree")
     ) &&
     !(isHidden("terminal") && command.startsWith("projectScript.")) &&
-    !(isHidden("custom-themes") && (command === "theme.select" || command === "themeEditor.toggle"))
+    !(
+      isHidden("custom-themes") &&
+      (command === "theme.select" || command === "themeEditor.toggle")
+    ) &&
+    !(isHidden("send-and-next-thread") && command === "composer.sendAndNextThread")
   );
+}
+
+export function isVisibleBinding(binding: {
+  readonly command: string;
+  readonly shortcut: {
+    readonly key: string;
+    readonly ctrlKey: boolean;
+    readonly metaKey: boolean;
+    readonly shiftKey: boolean;
+    readonly altKey: boolean;
+    readonly modKey: boolean;
+  };
+}): boolean {
+  if (!isVisibleShortcut(binding.command)) return false;
+  if (
+    isHidden("send-now-shortcut-keycaps") &&
+    binding.command === "thread.steerQueuedMessage" &&
+    binding.shortcut.key === "enter" &&
+    binding.shortcut.ctrlKey &&
+    !binding.shortcut.modKey &&
+    !binding.shortcut.metaKey &&
+    !binding.shortcut.shiftKey &&
+    !binding.shortcut.altKey
+  ) {
+    return false;
+  }
+  return true;
 }
 
 /** With one theme, only the appearance modes remain as theme preferences. */
