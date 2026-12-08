@@ -1352,7 +1352,7 @@ index 0000000000000000000000000000000000000000..370c5bbd6f13d5b5c35a40f8ccc55d65
 +}
 diff --git a/vendor/bottega-personal-shell.mjs b/vendor/bottega-personal-shell.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..469e28cc39d00434a24bd28f8ab994fdf9257502
+index 0000000000000000000000000000000000000000..c952665d2c4b84e44498537791f5868c88562ab3
 --- /dev/null
 +++ b/vendor/bottega-personal-shell.mjs
 @@ -0,0 +1,905 @@
@@ -1372,9 +1372,9 @@ index 0000000000000000000000000000000000000000..469e28cc39d00434a24bd28f8ab994fd
 + * so the Shell gets its editor under the name it was reached by.
 + */
 +export function shellEditorAddress(request, address) {
-+  if (typeof address !== "string" || !/^localhost(:\d+)?$/i.test(request?.headers.host ?? "")) return address;
++  if (!bottegaManaged() || typeof address !== "string" || !/^localhost(:\d+)?$/i.test(request?.headers.host ?? "")) return address;
 +  const url = URL.parse(address);
-+  if (url?.hostname !== "127.0.0.1") return address;
++  if (url?.protocol !== "http:" || url.hostname !== "127.0.0.1") return address;
 +  url.hostname = "localhost";
 +  return url.href;
 +}
