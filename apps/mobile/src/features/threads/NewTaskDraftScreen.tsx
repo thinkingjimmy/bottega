@@ -308,7 +308,6 @@ export function NewTaskDraftScreen(props: {
     });
   const queuesInsteadOfStarting = !environmentConnected || attachmentsUploading;
   const promptInputRef = useRef<ComposerEditorHandle>(null);
-  const projectPickerTrigger = useRef<ViewInstance>(null);
   const environmentPickerTrigger = useRef<ViewInstance>(null);
   const [workspacePickerOpen, setWorkspacePickerOpen] = useState(false);
   const loadedBranchesProjectKeyRef = useRef<string | null>(null);
@@ -784,20 +783,9 @@ export function NewTaskDraftScreen(props: {
     if (isComposerInteractionLocked) {
       return;
     }
-    if (Platform.OS === "android") {
-      measurePickerAnchor(projectPickerTrigger.current, (anchor) => {
-        promptInputRef.current?.blur();
-        void KeyboardController.dismiss({ animated: true });
-        navigation.navigate("NewTaskProject", {
-          incomingShareId: props.incomingShareId,
-          androidPicker: { anchor },
-        });
-      });
-    } else {
-      promptInputRef.current?.blur();
-      void KeyboardController.dismiss({ animated: true });
-      navigation.navigate("NewTaskProject", { incomingShareId: props.incomingShareId });
-    }
+    promptInputRef.current?.blur();
+    void KeyboardController.dismiss({ animated: true });
+    navigation.navigate("NewTaskProject", { incomingShareId: props.incomingShareId });
   };
   const openContextPicker = (
     routeName: "NewTaskBranch" | "NewTaskEnvironment" | "NewTaskRepositories",
@@ -848,17 +836,15 @@ export function NewTaskDraftScreen(props: {
         <T>What should we work on?</T>
       </Text>
       <View className="flex-row flex-wrap items-center justify-center gap-x-1">
-        <View ref={projectPickerTrigger} collapsable={false}>
-          <ComposerInlineControl
-            accessibilityHint={gt`Opens the project picker`}
-            accessibilityLabel={gt`No project`}
-            chevronDirection="right"
-            disabled={isComposerInteractionLocked}
-            icon="folder"
-            label={gt`No project`}
-            onPress={chooseProject}
-          />
-        </View>
+        <ComposerInlineControl
+          accessibilityHint={gt`Opens the project picker`}
+          accessibilityLabel={gt`No project`}
+          chevronDirection="right"
+          disabled={isComposerInteractionLocked}
+          icon="folder"
+          label={gt`No project`}
+          onPress={chooseProject}
+        />
         {environmentControl}
       </View>
       {shareUnavailableNotice}
@@ -873,23 +859,21 @@ export function NewTaskDraftScreen(props: {
           <Text className="text-2xl font-t3-medium tracking-tight text-foreground">
             {headingLead}
           </Text>
-          <View ref={projectPickerTrigger} collapsable={false} className="min-w-0 shrink">
-            <Pressable
-              accessibilityHint={gt`Opens the project picker`}
-              accessibilityLabel={selectedProjectLabel ?? selectedProject.title}
-              accessibilityRole="button"
-              disabled={isComposerInteractionLocked}
-              onPress={chooseProject}
-              className="min-w-0 max-w-[250px] border-b border-foreground-muted active:opacity-65"
+          <Pressable
+            accessibilityHint={gt`Opens the project picker`}
+            accessibilityLabel={selectedProjectLabel ?? selectedProject.title}
+            accessibilityRole="button"
+            disabled={isComposerInteractionLocked}
+            onPress={chooseProject}
+            className="min-w-0 max-w-[250px] shrink border-b border-foreground-muted active:opacity-65"
+          >
+            <Text
+              className="text-2xl font-t3-medium tracking-tight text-foreground"
+              numberOfLines={1}
             >
-              <Text
-                className="text-2xl font-t3-medium tracking-tight text-foreground"
-                numberOfLines={1}
-              >
-                {selectedProjectLabel ?? selectedProject.title}
-              </Text>
-            </Pressable>
-          </View>
+              {selectedProjectLabel ?? selectedProject.title}
+            </Text>
+          </Pressable>
           <Text className="text-2xl font-t3-medium tracking-tight text-foreground">
             {headingAfter}
           </Text>
@@ -942,7 +926,7 @@ export function NewTaskDraftScreen(props: {
     : (selectedProjectLabel ?? selectedProject.title);
   const contextControls = (
     <View className="flex-row items-center gap-1 px-2">
-      <View ref={projectPickerTrigger} collapsable={false} className="min-w-0 shrink">
+      <View className="min-w-0 shrink">
         <ComposerInlineControl
           accessibilityHint={gt`Opens the project picker`}
           accessibilityLabel={gt`Project: ${{ project: contextProjectLabel }}`}

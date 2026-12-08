@@ -1335,7 +1335,6 @@
   "1bd9dfcadea4c554": ["Führt ", ["groups"], " aus"],
   "1beaf4a85c14844b": "Kopplungscode",
   "1c044052eb832c83": ["Melde dich bei ", ["product"], " an, um diese Umgebung zu verbinden."],
-  "1c0ea80db888744e": "Keine Modelle gefunden",
   "1c1929d5704758d3": "Verknüpfte Umgebungen",
   "1c536540feb64924": "Nachricht in der Warteschlange aktualisieren",
   "1c58480c6ab4f8f5": [
@@ -3143,7 +3142,6 @@
   "3ca50086601d8df1": "Pfad kopieren",
   "3cb585534932b731": "Dieser Lizenzhinweis ist nicht verfügbar.",
   "3cbd419a20b64b9d": "Kontext und Nutzung",
-  "3cd02de4e4cc8443": "Zu Favoriten hinzufügen",
   "3cdc82d6554f7846": "Weiter",
   "3ce1cc488235b668": [
     [
@@ -5422,7 +5420,6 @@
   ],
   "6b9d2b7e175ebfa0": "Zugehörigkeit zum Stack wird geprüft…",
   "6bbcee8617171c8e": [["label"], ". Einrichtungsdetails anzeigen."],
-  "6be60e9733a1cef6": "Aus Favoriten entfernen",
   "6be8c19493f7e7de": [["scope"], " · Offline"],
   "6bf12b3580787d49": "Die Zwischenablage ist leer.",
   "6bf6b4a1004d24fa": [
@@ -9597,7 +9594,6 @@
   "b41df0905d0e909e": "Kein Sitzungslimit gemeldet",
   "b41f90384de12038": ["Cloud über ", ["environment"]],
   "b42f1e77c4462130": "Alle, die ihn zum Diktieren verwenden, verlieren den Zugriff.",
-  "b447d6cc43e835b5": "Ein",
   "b44898ac71701021": "Arbeitet",
   "b44a17a397f721fb": "Pfad",
   "b44ae3182f1aa316": [
@@ -9873,7 +9869,6 @@
   "b9048fe222bb7936": "Info",
   "b90994319a7ac242": "Keine App auf diesem Gerät kann dieses Format anzeigen. Speichere oder teile es, um es anderswo zu öffnen.",
   "b90e87f4b7125237": "Details",
-  "b911f82d9f651b6d": "Modelle suchen…",
   "b9180a40ba90af63": "Die Cookies wurden importiert, aber das neue Profil konnte nicht gespeichert werden. Versuche es erneut.",
   "b92ed6e2a1ff7185": "Worktree",
   "b93991e0f6be998a": ["Die App versucht es automatisch weiter. ", ["error"]],
@@ -9897,7 +9892,7 @@
   "b99559550c8df6e7": [["path"], " wird geladen…"],
   "b99a1372e730f8ce": "Verknüpfen",
   "b99d23b1147d1483": "Kein Relay-Autorisierungsdienst für die Anfrage an die Umgebung verfügbar.",
-  "b9a1a613925b45ad": "Aufgabe ohne Projekt starten",
+  "b9a1a613925b45ad": "Start a task without a project",
   "b9a1b086b2f18ed6": [
     [
       "count",
@@ -11267,7 +11262,6 @@
       }
     ]
   ],
-  "d410bd202b803e05": "Favoriten",
   "d4111b58decfa721": "Zeitpunkt der Zurücksetzung nicht verfügbar",
   "d42409c87096a45e": [["provider"], ". ", ["detail"], "."],
   "d42a2b9261acefcf": "Anweisungen anzeigen",
@@ -11705,7 +11699,6 @@
     ]
   ],
   "da7dbb06eb0521bc": "Auf dem neuesten Stand",
-  "da9747a9cd9411a0": "Weitere Modelloptionen",
   "daa3a3fe99993cdb": "Schalte es im Web oder auf dem Desktop wieder ein oder wähle ein anderes Modell.",
   "daa8d4e15cd5e730": "Worktree-Einrichtung abbrechen",
   "daaf231245542f3e": "Seite im Vorschaubrowser öffnen",

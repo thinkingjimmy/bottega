@@ -241,9 +241,14 @@ const THREAD_SETTINGS_ROUTE = sheetRoute({
   android: "card",
   spansRail: true,
 });
-// bottega: Android anchors its model directory to the composer in split view.
-const COMPOSER_MODEL_PICKER_ROUTE =
-  Platform.OS === "android" ? androidPickerRoute : THREAD_SETTINGS_ROUTE;
+
+// bottega: Present the composer Agent sheet as a native Android formSheet too so both platforms share the rounded modal sheet experience.
+const COMPOSER_AGENT_SHEET_ROUTE = sheetRoute({
+  detent: Platform.OS === "android" ? 0.78 : "full",
+  ...(Platform.OS === "android" ? { androidMaxDetent: 0.94 } : undefined),
+  header: "none",
+  spansRail: true,
+});
 
 // Search sheets push on Android like the branch picker; a formSheet there leaves the list's
 // header peeking above it once the keyboard opens.
@@ -711,8 +716,7 @@ const RootStackConfig = createWorkspaceStackNavigator({
     NewTaskProject: createNativeStackScreen({
       screen: NewTaskRouteScreen,
       linking: { path: "new", alias: ["new/project"] },
-      options: ({ route }) =>
-        Platform.OS === "android" && route.params?.androidPicker ? androidPickerRoute : pageRoute(),
+      options: pageRoute(),
     }),
     NewTaskEnvironment: createNativeStackScreen({
       linking: "new/draft/environment",
@@ -773,7 +777,7 @@ const RootStackConfig = createWorkspaceStackNavigator({
     NewTaskThreadSettings: createNativeStackScreen({
       screen: NewTaskThreadSettingsRouteScreen,
       linking: "new/draft/settings",
-      options: COMPOSER_MODEL_PICKER_ROUTE,
+      options: COMPOSER_AGENT_SHEET_ROUTE,
     }),
     ThreadTerminal: createNativeStackScreen({
       if: () => !isHidden("terminal"),
@@ -839,7 +843,7 @@ const RootStackConfig = createWorkspaceStackNavigator({
     }),
     ThreadSettingsSheet: createNativeStackScreen({
       screen: ExistingThreadSettingsRouteScreen,
-      options: COMPOSER_MODEL_PICKER_ROUTE,
+      options: COMPOSER_AGENT_SHEET_ROUTE,
     }),
     ThreadQueue: createNativeStackScreen({
       screen: ThreadQueueSheet,

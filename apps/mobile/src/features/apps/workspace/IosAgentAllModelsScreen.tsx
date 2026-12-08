@@ -7,8 +7,8 @@
 import type { LegendListRenderItemProps } from "@legendapp/list/react-native";
 import { AnimatedLegendList } from "@legendapp/list/reanimated";
 import { part, plural, useGT } from "gt-react-native";
-import { useEffect, useEffectEvent, type ReactNode } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { use, useEffect, useEffectEvent, type ReactNode } from "react";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { LinearTransition } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ProviderIcon, ProviderInstanceIcon } from "../../../components/ProviderIcon";
@@ -17,6 +17,7 @@ import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
 import { READABLE_WIDTH_STYLE, ROW_MIN_HEIGHT } from "../../../components/ui/listMetrics";
 import { RefreshControl } from "../../../components/ui/RefreshControl";
+import { RoutedFormSheetContext } from "../../../components/ui/RoutedFormSheetContext";
 import { useSearchToolbarInset } from "../../../components/ui/useBarInset";
 import { cn } from "../../../lib/cn";
 import type { ModelOption, ProviderGroup } from "../../../lib/modelOptions";
@@ -370,6 +371,7 @@ function DirectoryModelRow(props: {
 export function IosAgentAllModelsScreen(props: IosAgentAllModelsScreenProps) {
   const gt = useGT();
   const insets = useSafeAreaInsets();
+  const inFormSheet = use(RoutedFormSheetContext);
   const surface = useIosAgentSheetSurface();
   const clearSearch = useEffectEvent(() => props.onSetSearchQuery(""));
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- clears transient directory search when navigating back to the root screen
@@ -489,6 +491,15 @@ export function IosAgentAllModelsScreen(props: IosAgentAllModelsScreenProps) {
 
   return (
     <>
+      {Platform.OS === "android" && inFormSheet ? (
+        <View
+          pointerEvents="none"
+          className="items-center pt-2"
+          style={{ backgroundColor: surface.sheetBg }}
+        >
+          <View className="h-1 w-9 rounded-full bg-foreground/20" />
+        </View>
+      ) : null}
       <AppBar
         title={gt`All models`}
         onBack={props.onBack}
