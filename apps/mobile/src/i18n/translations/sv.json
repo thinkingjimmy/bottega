@@ -494,6 +494,7 @@
   "0b013f8eee27ce52": "Videon är inte tillgänglig",
   "0b069aa27d11360d": "Försök igen",
   "0b1a5063ffd91314": "Värden, kommaseparerade",
+  "0b27c2ea7684e0ce": [["project"], ", misslyckades"],
   "0b2a63f4f56a2294": "Git-status är inte tillgänglig.",
   "0b303b3ba7026e1f": "Filer",
   "0b5b97642bd14ccb": [
@@ -940,6 +941,7 @@
   "14e81fc5c0d311d9": "Fäll ihop användarindata",
   "14ee7ef93475b6cf": [["label"], " · ", ["count"], " kvar"],
   "14ef7f4326f2df8f": "Försök läsa in återstående filer igen",
+  "14f5d6a341385b4b": [["project"], ", klar"],
   "15054a99a0bf2e22": "Den sparade autentiseringsuppgiften avvisades.",
   "150c59747cd2f473": "Kunde inte bifoga filen",
   "150f968e128f81fd": "Lägg till commits utan en merge-commit.",
@@ -2567,6 +2569,7 @@
       }
     ]
   ],
+  "330909a8f9f827e3": [["project"], ", arbetar"],
   "331454758e2521c6": "Lägg till nytt projekt",
   "331f996f662b518c": "Väntar på granskning",
   "3326a14ee3ac5341": "Lägg till i chatten",
@@ -6715,6 +6718,7 @@
   "84de1557648737a5": "Länka",
   "84e3d9146dd3e79f": "Den här anslutningen använder fortfarande de gamla behörigheterna, så vissa åtgärder kanske inte längre är tillgängliga. Parkoppla igen med en ny länk med de behörigheter du behöver.",
   "84ec642b2291157b": "Uppdatera ett projekt",
+  "84efc629c189806a": [["project"], ", behöver dig"],
   "84f4cf2931251360": "Skicka feedback för att avböja den här begäran",
   "84f52e0e6608a31c": ["Nästa sändning behåller alla ", ["tokens"], " token historik"],
   "850ba6fd38377f70": "Kunde inte sluta dela",

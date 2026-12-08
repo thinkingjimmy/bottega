@@ -24,6 +24,8 @@ const reactTests = [
   "src/features/apps/workspace/ThreadComposerDock.test.tsx",
   // bottega: Exercise the handoff from native search to the usage tab with a focused input.
   "src/features/apps/workspace/IosAgentSheet.test.tsx",
+  // bottega: Exercise project folder header disclosure, new-thread action isolation, and collapsed status hints.
+  "src/features/apps/workspace/ProjectFolderRow.test.tsx",
   "src/state/use-thread-pr.demand.test.tsx",
   "src/features/threads/git/GitBranchesSheet.occupancy.test.tsx",
   "src/features/threads/git/GitBranchesSheet.pagination.test.tsx",
