@@ -1,5 +1,5 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { assert, describe, expect, it } from "@effect/vitest";
+import { afterEach, assert, describe, expect, it } from "@effect/vitest";
 import type * as NodeOS from "node:os";
 import * as AgentScope from "@t3tools/shared/AgentScope";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -101,6 +101,11 @@ const setup = (busy = 0) => {
   host.hangStatfs = false;
   host.statfsCalls = 0;
 };
+
+// bottega: Keep host mocks clean between tests so hung statfs/realpath never leaks into the next layer build.
+afterEach(() => {
+  setup();
+});
 
 const layerConfig = Config.layerTest(process.cwd(), { prefix: "host-resources-" }).pipe(
   Layer.provide(NodeServices.layer),
