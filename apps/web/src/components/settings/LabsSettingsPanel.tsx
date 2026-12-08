@@ -44,6 +44,8 @@ export function LabsSettingsPanel() {
         {/* bottega: Project folders sidebar layout moved to AppearanceSettingsPanel. */}
         {/* bottega: Experimental desktop top tab bar layout. */}
         <TopTabBarLabRow />
+        {/* bottega: Thread groups stays hidden until Bottega decides on the feature. */}
+        {!isHidden("thread-groups") ? <ThreadGroupsRow /> : null}
         {/* Clerk is only mounted when this build has Bottega Connect. */}
         {!isHidden("guest-links") &&
           (hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : <GuestLinksRow />)}
@@ -64,6 +66,29 @@ export function LabsSettingsPanel() {
         {!isHidden("agent-feedback-labs") ? <AgentFeedbackRow /> : null}
       </SettingsSection>
     </SettingsPageContainer>
+  );
+}
+
+function ThreadGroupsRow() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const gt = useGT();
+  return (
+    <SettingsRow
+      serverScoped
+      {...searchableSetting("thread-groups")}
+      settingKeys={["threadGroupsEnabled"]}
+      description={gt`Keep this machine's related threads together in the sidebar, with threads from other projects and machines. Its agents can read and change groups. Turn it on for each machine. While off, its threads keep their groups but nothing shows them.`}
+      control={
+        <ScopedSwitch
+          settingKeys={["threadGroupsEnabled"]}
+          checked={settings.threadGroupsEnabled}
+          onCheckedChange={(checked) => updateSettings({ threadGroupsEnabled: Boolean(checked) })}
+          aria-label={gt`Thread groups`}
+        />
+      }
+    />
   );
 }
 

@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { ThreadGroupRow } from "@t3tools/client-runtime/state/thread-groups";
 import * as Dialog from "../../components/ui/Dialog";
 import type { ThreadRowProviderInstance } from "./thread-provider-instance";
 import {
@@ -801,6 +802,7 @@ export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props
 });
 
 export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
+  readonly outline?: ThreadGroupRow | undefined;
   readonly thread: EnvironmentThreadShell;
   readonly variant: "card" | "slim";
   // bottega: Use the folder as the project label for its compact children.
@@ -982,13 +984,17 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     },
     m,
   );
-  const rowAccessibilityLabel = [
+  const threadAccessibilityLabel = [
     baseAccessibilityLabel,
     environmentIndicator ? threadRowConnectionLabel(environmentIndicator, gt) : null,
     hostPressure === null ? null : hostPressure.title,
   ]
     .filter((part): part is string => part !== null)
     .join(", ");
+  // The group heading is drawn inside its first row, so that row announces it.
+  const rowAccessibilityLabel = props.outline?.heading
+    ? `${props.outline.heading}, ${threadAccessibilityLabel}`
+    : threadAccessibilityLabel;
 
   const markThreadUnread = useAtomCommand(threadEnvironment.markUnread, { reportFailure: false });
   // VoiceOver cannot focus buttons inside the accessible row.
@@ -1777,7 +1783,44 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     </>
   );
 
-  const fadedCardContent = recede ? (
+  const fadedCardContent = props.outline ? (
+    <View>
+      {props.outline.heading ? (
+        <Text
+          className={cn(
+            "mb-2 font-t3-medium text-sm",
+            selected
+              ? selectedThreadRowColors.foregroundClassName
+              : rowAppearance.foregroundClassName,
+          )}
+          numberOfLines={1}
+        >
+          {props.outline.heading}
+        </Text>
+      ) : null}
+      <View className="ml-1 border-l border-border-subtle pl-3">
+        {recede ? (
+          <View style={{ opacity: 0.55 }}>{cardContent}</View>
+        ) : syncDimmed ? (
+          <View style={SYNC_DIMMED_STYLE}>{cardContent}</View>
+        ) : (
+          cardContent
+        )}
+        {snoozedRow && snoozeWakeLabelText ? (
+          <Text
+            className={cn(
+              "text-xs",
+              selected
+                ? selectedThreadRowColors.mutedForegroundClassName
+                : rowAppearance.tertiaryForegroundClassName,
+            )}
+          >
+            {snoozeWakeLabelText}
+          </Text>
+        ) : null}
+      </View>
+    </View>
+  ) : recede ? (
     <View style={{ opacity: 0.55 }}>{cardContent}</View>
   ) : syncDimmed ? (
     <View style={SYNC_DIMMED_STYLE}>{cardContent}</View>
@@ -1787,7 +1830,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
 
   const rowContent = (close: () => void) =>
     // bottega: Settled and snoozed threads use the same slim row layout across phone and sidebar panes.
-    variant !== "slim" ? (
+    variant !== "slim" || Boolean(props.outline) ? (
       <RowPressable
         key={`${thread.environmentId}:${thread.id}`}
         interactionClassName={rowAppearance.interactionClassName}

@@ -1,3 +1,9 @@
+import {
+  adjacentGroupMembers,
+  threadGroupRows,
+  groupRowsEqual,
+  type ThreadGroupRow,
+} from "@t3tools/client-runtime/state/thread-groups";
 import { msg, plural, part as gtPart } from "gt-react-native";
 import {
   canSnooze,
@@ -458,6 +464,7 @@ export function getThreadListV2OrderedSection(input: {
 }
 
 export interface ThreadListV2Item {
+  readonly outline?: ThreadGroupRow | undefined;
   readonly thread: EnvironmentThreadShell;
   readonly variant: "card" | "slim";
   readonly snoozed: boolean;
@@ -589,6 +596,7 @@ export function threadListV2ListItemsAreEqual(
         previous.inProjectFolder === item.inProjectFolder &&
         previous.key === item.key &&
         previous.item.thread === item.item.thread &&
+        groupRowsEqual(previous.item.outline, item.item.outline) &&
         previous.item.variant === item.item.variant &&
         previous.item.snoozed === item.item.snoozed &&
         previous.item.pinned === item.item.pinned &&
@@ -931,11 +939,17 @@ export function buildThreadListV2Items(input: {
     };
   }
 
+  // A pending reorder can split a group, so its members are put back together.
+  const orderedPinned = adjacentGroupMembers(
+    applyPendingThreadOrder(sortPinnedThreadsByOrderKey(pinned), "pinned", pending),
+  );
   const orderedActive = input.sortActiveBySend
     ? sortWorkingThreadsBySend(active)
     : workingShelfEnabled
       ? sortInboxThreadsByReturn(active, input.inboxReturnAt)
-      : applyPendingThreadOrder(sortThreadsForListV2(active), "active", pending);
+      : adjacentGroupMembers(
+          applyPendingThreadOrder(sortThreadsForListV2(active), "active", pending),
+        );
   const orderedWorking = sortWorkingThreadsBySend(working);
   const orderedSnoozed = [...snoozed].sort(
     (left, right) =>
@@ -980,34 +994,36 @@ export function buildThreadListV2Items(input: {
         );
 
   const items: ThreadListV2Item[] = [];
-  for (const thread of applyPendingThreadOrder(
-    sortPinnedThreadsByOrderKey(pinned),
-    "pinned",
-    pending,
-  )) {
+  const orderedPinnedGroups = threadGroupRows(orderedPinned);
+  for (const thread of orderedPinned) {
     items.push({
       thread,
+      outline: orderedPinnedGroups.get(thread),
       variant: "card",
       snoozed: false,
-      pinned: true,
+      pinned: thread.pinnedAt != null,
       wokeAt: resolveThreadListV2WokeAt(thread, { now }),
       isLast: false,
     });
   }
+  const orderedActiveGroups = threadGroupRows(orderedActive);
   for (const thread of orderedActive) {
     items.push({
       thread,
+      outline: orderedActiveGroups.get(thread),
       variant: "card",
       snoozed: false,
-      pinned: false,
+      pinned: thread.pinnedAt != null,
       wokeAt: resolveThreadListV2WokeAt(thread, { now }),
       isLast: false,
     });
   }
   const workingShelfHeaderIndex = orderedWorking.length > 0 ? items.length : null;
+  const visibleWorkingThreadsGroups = threadGroupRows(visibleWorking);
   for (const thread of visibleWorking) {
     items.push({
       thread,
+      outline: visibleWorkingThreadsGroups.get(thread),
       variant: "card",
       snoozed: false,
       pinned: false,
@@ -1016,9 +1032,11 @@ export function buildThreadListV2Items(input: {
     });
   }
   const snoozedShelfHeaderIndex = orderedSnoozed.length > 0 ? items.length : null;
+  const visibleSnoozedThreadsGroups = threadGroupRows(visibleSnoozed);
   for (const thread of visibleSnoozed) {
     items.push({
       thread,
+      outline: visibleSnoozedThreadsGroups.get(thread),
       variant: "slim",
       snoozed: true,
       pinned: false,
@@ -1027,9 +1045,11 @@ export function buildThreadListV2Items(input: {
     });
   }
   const settledShelfHeaderIndex = settledTotal > 0 ? items.length : null;
+  const renderedSettledThreadsGroups = threadGroupRows(visibleSettled, orderedSettled);
   for (const thread of visibleSettled) {
     items.push({
       thread,
+      outline: renderedSettledThreadsGroups.get(thread),
       variant: "slim",
       snoozed: false,
       pinned: false,
