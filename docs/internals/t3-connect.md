@@ -98,6 +98,10 @@ the device was offline or ran an older build — the first id the device
 presents is recorded as the signed-out one, and only a later, different id is
 let in. A remembered "Disconnect", by contrast, is refused no matter what
 sign-in id is presented, until the user reconnects the device on that computer.
+A computer on a build from before this rule blocks a signed-out key outright
+and never reads the sign-in id, so a device that no longer rotates its key
+stays out of that computer until the computer updates. The updated computer
+then treats the old block as a sign-out with no known sign-in id.
 Like the key itself, the sign-in id is asserted by the client, so device
 approval remains the control against a modified client.
 
