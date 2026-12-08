@@ -127,7 +127,6 @@ import {
   threadSyncStatusLabel,
 } from "./threadContentPresentation";
 import {
-  Inspector,
   useAdaptiveWorkspaceLayout,
   useWorkspacePaneState,
 } from "../layout/AdaptiveWorkspaceLayout";
@@ -143,11 +142,12 @@ import {
   type ThreadUnavailableReason,
 } from "./thread-route-hydration";
 import { ThreadHeader } from "./ThreadHeader";
-// bottega: The Android panel starts at a launcher and shares the sidebar's project icon.
+// bottega: Delegate the wide launcher, surface dispatch, and column-collapse handoff to Bottega's workspace module.
+import { ThreadInspectorOverview } from "../apps/workspace/inspector/ThreadInspectorOverview";
 import {
-  ThreadInspectorOverview,
-  type ThreadInspectorSurface,
-} from "../apps/workspace/inspector/ThreadInspectorOverview";
+  ThreadWorkspaceInspector,
+  useThreadInspectorDispatch,
+} from "../apps/workspace/inspector/threadInspectorIntegration";
 import { ProjectFavicon } from "../../components/ProjectFavicon";
 import { resumeThread } from "@t3tools/client-runtime/state/resume-thread";
 import {
@@ -860,6 +860,8 @@ function ThreadRouteContent(
       : { environmentId: selectedThread.environmentId, threadId: selectedThread.id };
   const gitActionProgress = useGitActionProgress(gitActionProgressTarget, gitActionThreadRef);
 
+  const serverBrowserEnabled =
+    routeEnvironmentRuntime?.serverConfig?.environment.capabilities.serverBrowser === true;
   const openInspectorMode = (mode: ThreadInspectorMode) => {
     navigation.setParams({ inspector: undefined });
     setChosenInspectorMode(mode);
@@ -873,19 +875,13 @@ function ThreadRouteContent(
     }
     openInspectorMode(props.renderInspector === undefined ? "files" : "route");
   };
-  const openInspectorSurface = (surface: ThreadInspectorSurface) => {
-    if (surface === "files") handleOpenFilesInspector();
-    else if (surface === "git") handleOpenGitInspector();
-    else if (selectedThread) {
-      navigation.setParams({
-        inspector: {
-          type: surface,
-          environmentId: selectedThread.environmentId,
-          threadId: selectedThread.id,
-        },
-      });
-    }
-  };
+  // bottega: Route third-column surfaces via Bottega's wide-vs-compact dispatcher.
+  const openInspectorSurface = useThreadInspectorDispatch({
+    thread: selectedThread,
+    hasWorkspace: selectedThreadCwd !== null,
+    hasRouteInspector: props.renderInspector !== undefined,
+    openInspectorMode,
+  });
   const handleSelectInspectorFile = (path: string) => {
     if (selectedThread === null) {
       return;
@@ -949,10 +945,9 @@ function ThreadRouteContent(
         environmentId={selectedThread.environmentId}
         threadId={selectedThread.id}
         hasWorkspace={selectedThreadCwd !== null}
-        browserEnabled={
-          routeEnvironmentRuntime?.serverConfig?.environment.capabilities.serverBrowser === true
-        }
-        onOpen={openInspectorSurface}
+        projectName={selectedThreadProject?.title ?? null}
+        browserEnabled={serverBrowserEnabled}
+        onOpen={(surface) => openInspectorSurface(surface, true)}
       />
     ) : null;
   const inspectorContent: InspectorContent | null =
@@ -1382,7 +1377,7 @@ function ThreadRouteContent(
     <>
       {inspectorHeader}
       {!props.inspectorPresentation && inspectorContent ? (
-        <Inspector
+        <ThreadWorkspaceInspector
           // A route's own inspector (files) opens once per thread; going back keeps the user's choice.
           revealKey={
             props.renderInspector !== undefined && selectedThreadCwd !== null
@@ -1390,6 +1385,11 @@ function ThreadRouteContent(
               : undefined
           }
           content={inspectorContent}
+          environmentId={selectedThread.environmentId}
+          threadId={selectedThread.id}
+          hasWorkspace={selectedThreadCwd !== null}
+          mode={inspectorMode}
+          previewTarget={previewTarget}
         />
       ) : null}
       <GitActionProgressOverlay
@@ -1422,6 +1422,14 @@ function ThreadRouteContent(
               hasThreadCwd={selectedThreadCwd !== null}
               cwd={requiresWorktreePath ? selectedThreadWorktreePath : selectedThreadCwd}
               inspectorMode={inspectorMode}
+              inspectorLauncher={{
+                environmentId: selectedThread.environmentId,
+                threadId: selectedThread.id,
+                hasWorkspace: selectedThreadCwd !== null,
+                projectName: selectedThreadProject?.title ?? null,
+                browserEnabled: serverBrowserEnabled,
+                onOpenSurface: openInspectorSurface,
+              }}
               onOpenFilesInspector={handleOpenFilesInspector}
               onReturnToThread={props.onReturnToThread}
             />

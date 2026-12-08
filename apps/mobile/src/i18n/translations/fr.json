@@ -5931,6 +5931,16 @@
   "74f2a3cac928b01b": "Tout afficher",
   "750644884d474a34": "Utilise le t3.json du dépôt, ou le checkout actuel.",
   "751a7c7e9d81ed38": "Ouvrir un ticket",
+  "751e90c6939d8dee": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " onglet"],
+        "other": [["count"], " onglets"]
+      }
+    ]
+  ],
   "75468727bc97f171": ["Non connecté à ", ["environment"]],
   "754ba940c1d26125": "Fil plus disponible",
   "755c6b1e21a98f04": "Actualisation du tableau demandée",

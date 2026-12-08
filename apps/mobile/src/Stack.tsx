@@ -226,6 +226,8 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   NewTaskRepositories: msg("Repositories"),
   AddProject: msg("Add project"),
   ThreadFiles: msg("Files"),
+  // bottega: Give the full-page Agents route an upfront native title.
+  ThreadAgents: msg("Agents"),
   WorkflowRun: msg({ context: "noun, page title for one workflow run" })`Run`,
   SettingsLegal: msg("Legal"),
   ConnectOnboarding: msg`Set up ${{ product: "Bottega Connect" }}`,
@@ -864,7 +866,8 @@ const RootStackConfig = createWorkspaceStackNavigator({
     }),
     ThreadAgents: createNativeStackScreen({
       screen: ThreadAgentsSheet,
-      options: sheetRoute({ detent: 0.5, androidMaxDetent: 0.9 }),
+      // bottega: Present Agents as a pushed full-screen page on phones.
+      options: pageRoute(),
     }),
     LinkedThread: createNativeStackScreen({
       screen: LinkedThreadSheet,

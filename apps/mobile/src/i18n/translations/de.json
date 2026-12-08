@@ -5930,6 +5930,16 @@
   "74f2a3cac928b01b": "Alle anzeigen",
   "750644884d474a34": "Die t3.json des Repositorys oder den aktuellen Checkout verwenden.",
   "751a7c7e9d81ed38": "Ein Issue erstellen",
+  "751e90c6939d8dee": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Tab"],
+        "other": [["count"], " Tabs"]
+      }
+    ]
+  ],
   "75468727bc97f171": ["Keine Verbindung zu ", ["environment"]],
   "754ba940c1d26125": "Thread nicht mehr verfügbar",
   "755c6b1e21a98f04": "Tabellenaktualisierung angefragt",

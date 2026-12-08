@@ -11,6 +11,7 @@ import {
   projectedSubagentsToRuntime,
 } from "@t3tools/client-runtime/state/subagentRuntime";
 import {
+  resolveSubagentPillSegment,
   subagentThreadTarget,
   type SubagentThreadTarget,
   type ThreadTurnSubagents,
@@ -32,7 +33,7 @@ import { useMemo } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { SheetHeader } from "../../components/ui/SheetHeader";
+import { AppBar } from "../../components/ui/AppBar";
 import { AppText as Text } from "../../components/ui/AppText";
 import { environmentThreadDetails } from "../../state/threads";
 import { SubagentRow } from "./SubagentRow";
@@ -66,10 +67,14 @@ export function ThreadAgentsSheet({ route }: StaticScreenProps<AgentsTarget>) {
   const openInspector = useOpenThreadInspector();
   const openLinkedRead = useOpenLinkedThreadRead();
   const gt = useGT();
+  const messages = useMessages();
+  const turn = useThreadTurnSubagents(target);
+  const agentStatus = resolveSubagentPillSegment(turn, messages)?.label;
 
   const openChildThread = (child: SubagentThreadTarget, title: string | null = null) => {
     if (child.linked !== undefined) {
-      openLinkedRead(child, child.linked, title, { source: target, replace: true });
+      // bottega: Keep the full-page Agents route below read-only linked thread sheets.
+      openLinkedRead(child, child.linked, title, { source: target });
       return;
     }
     if (
@@ -80,9 +85,9 @@ export function ThreadAgentsSheet({ route }: StaticScreenProps<AgentsTarget>) {
       })
     )
       return;
-    // Replace this leaf sheet so the child enters the workspace stack expected by Home's Back button.
+    // bottega: ThreadAgents is a pushed page, so push the child thread above it so Back returns here.
     navigation.dispatch(
-      StackActions.replace("Thread", {
+      StackActions.push("Thread", {
         environmentId: child.environmentId,
         threadId: child.threadId,
       }),
@@ -90,8 +95,14 @@ export function ThreadAgentsSheet({ route }: StaticScreenProps<AgentsTarget>) {
   };
 
   return (
-    <View collapsable={false} className="flex-1 bg-sheet">
-      <SheetHeader title={gt`Agents`} onClose={() => navigation.goBack()} />
+    <View collapsable={false} className="flex-1 bg-screen">
+      {/* bottega: Present Agents as a native full-page route on phones instead of a half sheet. */}
+      <AppBar
+        title={gt`Agents`}
+        subtitle={agentStatus}
+        onBack={() => navigation.goBack()}
+        hideBottomBorder
+      />
       <ScreenContent>
         <ThreadAgentsList target={target} onOpen={openChildThread} />
       </ScreenContent>

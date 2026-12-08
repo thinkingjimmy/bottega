@@ -54,6 +54,7 @@ import {
   nextMobileSecondaryPreviewKey,
   resolveMobileDualPreviews,
 } from "../apps/devices/devicePreviewLayout.logic";
+import { useReportInspectorSelection } from "../apps/workspace/inspector/inspectorLiveSelection";
 
 const OVERLAY_ENTERING = FadeIn.duration(160).reduceMotion(ReduceMotion.System);
 const OVERLAY_EXITING = FadeOut.duration(120).reduceMotion(ReduceMotion.System);
@@ -140,6 +141,10 @@ export function DevicePreviewScreen({
   const effectiveFocusedSlot = dualActive && secondaryPreview ? focusedSlot : "primary";
   const preview =
     effectiveFocusedSlot === "secondary" && secondaryPreview ? secondaryPreview : primaryPreview;
+  // bottega: Keep the active device key in sync for third-column collapse handoff.
+  useReportInspectorSelection(
+    embedded ? { kind: "device", environmentId, threadId, value: preview?.key ?? null } : null,
+  );
   const activeStreamRef =
     effectiveFocusedSlot === "secondary" && secondaryPreview ? secondaryStreamRef : streamRef;
   const activeInputConnected =

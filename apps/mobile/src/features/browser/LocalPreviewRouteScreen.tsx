@@ -13,6 +13,8 @@ import { m } from "../../i18n/messages";
 import { useEnvironmentPreviewTunnelOff } from "../../state/entities";
 import { useEnvironments } from "../../state/environments";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
+// bottega: Keep the active local URL in sync for third-column collapse handoff.
+import { useReportInspectorSelection } from "../apps/workspace/inspector/inspectorLiveSelection";
 import { BrowserChrome } from "./BrowserBar";
 import { localPreviewUrlForDevice } from "./browserTabs";
 import { TunnelWebView, type TunnelNavigation, type TunnelWebViewRef } from "./TunnelWebView";
@@ -61,6 +63,12 @@ export function LocalPreviewScreen(props: {
   const [unsupported, setUnsupported] = useState<string | null>(null);
   // After a failed load the webview reports no URL, so the address stays on the one asked for.
   const current = (!failed && page?.url) || requested;
+  // bottega: Report the current local URL so collapsing the third column hands off the active page.
+  useReportInspectorSelection(
+    onMaximize
+      ? { kind: "localPreview", environmentId, initialUrl: props.url, value: current || null }
+      : null,
+  );
 
   const open = (value: string) => {
     const normalized = normalizedOrNull(value);

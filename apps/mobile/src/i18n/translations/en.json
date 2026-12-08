@@ -5837,6 +5837,16 @@
   "74f2a3cac928b01b": "Show all",
   "750644884d474a34": "Use the repository's t3.json, or the current checkout.",
   "751a7c7e9d81ed38": "File an issue",
+  "751e90c6939d8dee": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " tab"],
+        "other": [["count"], " tabs"]
+      }
+    ]
+  ],
   "75468727bc97f171": ["Not connected to ", ["environment"]],
   "754ba940c1d26125": "Thread no longer available",
   "755c6b1e21a98f04": "Requested a table refresh",

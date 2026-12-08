@@ -159,7 +159,7 @@ it.each([true, false])(
   (inspectorSupported) => {
     using screen = setup(false, false, inspectorSupported);
     screen.openLinked("child");
-    if (!harness.android && !inspectorSupported) {
+    if (!inspectorSupported) {
       expect(screen.state.routes.map((route) => route.name)).toEqual(["Home", "Thread", "Thread"]);
       expect(screen.state.routes.at(-1)?.params).toEqual({
         ...screen.source,
@@ -198,10 +198,9 @@ it.each([
     const linked = { viaEnvironmentId: EnvironmentId.make("remote-environment"), label: "fs-17" };
     screen.openLinkedRead(thread, linked, "Fix the build", {
       source: screen.source,
-      replace: fromAgents,
     });
-    if (inspectorSupported || harness.android) {
-      // Beside the parent, like a subagent or a side chat; the Agents sheet gives way.
+    if (inspectorSupported) {
+      // Beside the parent, like a subagent or a side chat; the Agents route gives way.
       expect(screen.state.routes.map((route) => route.name)).toEqual(["Home", "Thread"]);
       expect(screen.state.routes.at(-1)).toMatchObject({
         key: screen.parentKey,
@@ -215,17 +214,19 @@ it.each([
       });
       return;
     }
-    // A phone has no inspector: the read-only thread takes the screen, replacing the sheet.
-    expect(screen.state.routes.map((route) => route.name)).toEqual([
-      "Home",
-      "Thread",
-      "LinkedThread",
-    ]);
+    // A phone has no third column: the read-only thread pushes above the current route so Back returns to Agents.
+    expect(screen.state.routes.map((route) => route.name)).toEqual(
+      fromAgents
+        ? ["Home", "Thread", "ThreadAgents", "LinkedThread"]
+        : ["Home", "Thread", "LinkedThread"],
+    );
     expect(screen.state.routes.at(-1)?.params).toEqual({
       ...thread,
       ...linked,
       title: "Fix the build",
     });
+    screen.dispatch(StackActions.pop());
+    expect(screen.state.routes.at(-1)?.name).toBe(fromAgents ? "ThreadAgents" : "Thread");
   },
 );
 

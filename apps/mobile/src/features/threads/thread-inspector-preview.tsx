@@ -81,6 +81,17 @@ export function ThreadInspectorPreview(props: {
             threadId={ThreadId.make(target.threadId)}
             initialTabId={target.tabId ?? null}
             onClose={props.onClose}
+            // bottega: Offer fullscreen escape from the third-column browser preview.
+            onMaximize={(tabId) => {
+              props.onOpen({ ...target, tabId: tabId ?? undefined });
+              present(() =>
+                navigation.navigate("ThreadBrowserPreview", {
+                  environmentId: target.environmentId,
+                  threadId: target.threadId,
+                  ...(tabId === null ? {} : { tabId }),
+                }),
+              );
+            }}
           />
         ) : target.type === "localPreview" && target.url ? (
           <LocalPreviewScreen

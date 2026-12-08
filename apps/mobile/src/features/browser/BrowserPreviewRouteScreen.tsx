@@ -26,6 +26,8 @@ import { useAppForeground } from "../../lib/appState";
 import { useThreadServerBrowserTabs } from "../../state/preview";
 import { usePreparedConnection } from "../../state/session";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
+// bottega: Delegate narrow-pane browser layout, menu folding, and live tab tracking to Bottega's module.
+import { useBrowserPaneMenu } from "../apps/workspace/inspector/browserPaneMenu";
 import { BrowserChrome } from "./BrowserBar";
 import { BrowserTabMenu } from "./BrowserTabMenu";
 import { browserTabTitle, browserTabUrl, latestBrowserTab } from "./browserTabs";
@@ -83,11 +85,14 @@ export function BrowserPreviewScreen({
   threadId,
   initialTabId,
   onClose,
+  onMaximize,
 }: {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
   readonly initialTabId: string | null;
   readonly onClose: () => void;
+  // bottega: Align pane chrome and offer fullscreen maximize when hosted in the wide third column.
+  readonly onMaximize?: (tabId: string | null) => void;
 }) {
   const gt = useGT();
   const resolveMessage = useMessages();
@@ -100,6 +105,7 @@ export function BrowserPreviewScreen({
   const [pictureInPicture, setPictureInPicture] = useState(NO_PICTURE_IN_PICTURE);
   const [streaming, setStreaming] = useState(false);
   const [canControl, setCanControl] = useState(false);
+  const inPane = onMaximize !== undefined;
   const streamRef = useRef<PreviewStreamRef>(null);
   const { tabs, loaded } = useThreadServerBrowserTabs({ environmentId, threadId, enabled: true });
   const tab = tabs.find((entry) => entry.tabId === selectedTabId) ?? latestBrowserTab(tabs);
@@ -126,27 +132,52 @@ export function BrowserPreviewScreen({
 
   const ready = streaming && canControl;
   const command: PreviewStreamRef["command"] = (input) => streamRef.current?.command(input);
+  const canGoBack = ready && (tab?.canGoBack ?? false);
+  const goBackHistory = () => command({ type: "history", delta: -1 });
   const showPictureInPicture =
     // Android WebView cannot play video in picture in picture.
     Platform.OS === "ios" &&
     pictureInPicture.supported &&
     (pictureInPicture.active || pdfUri === null);
+  const paneMenu = useBrowserPaneMenu({
+    enabled: inPane,
+    environmentId,
+    threadId,
+    activeTabId: tabId,
+    canGoBack,
+    onBack: goBackHistory,
+    tabs: tabs.map((entry) => ({
+      id: entry.tabId,
+      title: browserTabTitle(entry, resolveMessage),
+      subtitle: browserTabUrl(entry),
+      selected: entry.tabId === tabId,
+    })),
+    onSelectTab: selectTab,
+    pictureInPicture: showPictureInPicture
+      ? {
+          active: pictureInPicture.active,
+          onToggle: () => streamRef.current?.togglePictureInPicture(),
+        }
+      : undefined,
+  });
 
   return (
     // The route spans the Duo's rail, so the screen insets its own sides.
     <SafeAreaView
-      edges={["left", "right"]}
+      edges={inPane ? [] : ["left", "right"]}
+      onLayout={paneMenu.onLayout}
       style={{ flex: 1, backgroundColor: themeVariables["--color-sheet-solid"] }}
     >
       <BrowserChrome
         key={tab ? `address:${tab.tabId}` : "address"}
         scrollsUnderBar={false}
+        inPane={inPane}
         bar={{
           url: tab ? browserTabUrl(tab) : "",
           editable: ready,
-          canGoBack: ready && (tab?.canGoBack ?? false),
+          canGoBack: paneMenu.showInlineBack,
           onClose,
-          onBack: () => command({ type: "history", delta: -1 }),
+          onBack: goBackHistory,
           onReload: () => command({ type: "reload" }),
           onSubmit: (value) => {
             const url = normalizedOrNull(value);
@@ -157,9 +188,10 @@ export function BrowserPreviewScreen({
               );
             else command({ type: "navigate", url });
           },
+          onMaximize: onMaximize ? () => onMaximize(tabId) : undefined,
           trailing: (
             <>
-              {showPictureInPicture ? (
+              {!inPane && showPictureInPicture ? (
                 <ControlPill
                   icon={{
                     ios: pictureInPicture.active ? "pip.exit" : "pip.enter",
@@ -171,7 +203,7 @@ export function BrowserPreviewScreen({
                   onPress={() => streamRef.current?.togglePictureInPicture()}
                 />
               ) : null}
-              {tabs.length > 1 ? (
+              {!inPane && tabs.length > 1 ? (
                 <Menu
                   accessible
                   accessibilityLabel={gt({ context: "browser tabs menu" })`Tabs`}
@@ -197,6 +229,8 @@ export function BrowserPreviewScreen({
                   streaming={streaming}
                   onPaste={ready ? () => streamRef.current?.paste() : undefined}
                   onReleaseControl={ready ? () => command({ type: "releaseControl" }) : undefined}
+                  extraActions={paneMenu.extraActions}
+                  onExtraAction={paneMenu.onExtraAction}
                 />
               ) : null}
             </>

@@ -5901,6 +5901,16 @@
   "74f2a3cac928b01b": "Mostrar tudo",
   "750644884d474a34": "Usa o t3.json do repositório ou o checkout atual.",
   "751a7c7e9d81ed38": "Abrir uma issue",
+  "751e90c6939d8dee": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " aba"],
+        "other": [["count"], " abas"]
+      }
+    ]
+  ],
   "75468727bc97f171": ["Sem conexão com ", ["environment"]],
   "754ba940c1d26125": "Thread não está mais disponível",
   "755c6b1e21a98f04": "Atualização da tabela solicitada",
