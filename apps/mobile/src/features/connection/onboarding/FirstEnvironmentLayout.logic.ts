@@ -246,17 +246,61 @@ export function heldDiscoveredComputers<T>(input: {
     : input.current;
 }
 
+/**
+ * Picks the best environment to show in first-run onboarding when multiple account computers
+ * are registered: prefers a connected or actively connecting computer over an offline one.
+ */
+export function selectPrimaryOnboardingEnvironment<
+  T extends {
+    readonly isEnabled: boolean;
+    readonly isRelayManaged: boolean;
+    readonly connectionState: string;
+    readonly connectionError: string | null;
+  },
+>(environments: ReadonlyArray<T>, accountOnly: boolean): T | undefined {
+  const candidates = accountOnly
+    ? environments.filter((entry) => entry.isRelayManaged)
+    : environments;
+  if (candidates.length === 0) return undefined;
+  const rank = (entry: T): number => {
+    if (entry.isEnabled && entry.connectionState === "connected") return 0;
+    if (entry.isEnabled && entry.connectionState === "connecting") return 1;
+    if (
+      entry.isEnabled &&
+      entry.connectionState === "reconnecting" &&
+      entry.connectionError === null
+    ) {
+      return 2;
+    }
+    if (entry.isEnabled && entry.connectionState === "reconnecting") return 3;
+    if (entry.isEnabled) return 4;
+    return 5;
+  };
+  let best = candidates[0]!;
+  let bestRank = rank(best);
+  for (let index = 1; index < candidates.length; index += 1) {
+    const candidate = candidates[index]!;
+    const candidateRank = rank(candidate);
+    if (candidateRank < bestRank) {
+      best = candidate;
+      bestRank = candidateRank;
+    }
+  }
+  return best;
+}
+
 export type AccountOnlyCloudPhase =
   | "loading"
   | "retry"
+  | "add-account-route"
+  | "app-update-required"
+  | "computer-update-required"
   | "computer-unreachable"
   | "waiting-for-computer";
 
 /**
- * Discovery and auto-connect share one loading phase so sign-in leads to Home without status pages.
- * When an online computer was already attempted and failed or was cancelled, returns "retry"
- * instead of spinning indefinitely. After the first settled listing, background polls keep the page
- * they started on; a computer that the account lists but that cannot be reached gets its own page.
+ * Keeps sign-in in loading during initial discovery and bounded account-host adoption, offers
+ * recovery when adoption fails or hosts are direct-only/removed/outdated, and preserves settled pages.
  */
 export function resolveAccountOnlyCloudPhase(input: {
   readonly listed: boolean;
@@ -264,12 +308,19 @@ export function resolveAccountOnlyCloudPhase(input: {
   readonly hasSettledDiscovery: boolean;
   readonly hasListingError: boolean;
   readonly hasCheckingEnvironment: boolean;
-  readonly isAutoConnecting: boolean;
-  readonly hasRetriableOnlineEnvironment: boolean;
+  readonly hasPendingAdoption: boolean;
+  readonly adoptionTimedOut: boolean;
+  readonly hasDirectOnlyAccountComputers: boolean;
+  readonly hasRemovedComputersOnly: boolean;
+  readonly hasClientOutdatedComputersOnly: boolean;
+  readonly hasHostOutdatedComputersOnly: boolean;
   readonly hasUnreachableComputer: boolean;
 }): AccountOnlyCloudPhase {
-  if (input.isAutoConnecting) return "loading";
-  if (input.hasRetriableOnlineEnvironment) return "retry";
+  if (input.hasPendingAdoption) {
+    return input.adoptionTimedOut ? "retry" : "loading";
+  }
+  if (input.hasDirectOnlyAccountComputers) return "add-account-route";
+  if (input.hasRemovedComputersOnly) return "retry";
   if (
     !input.hasSettledDiscovery &&
     !input.hasListingError &&
@@ -277,6 +328,8 @@ export function resolveAccountOnlyCloudPhase(input: {
   ) {
     return "loading";
   }
+  if (input.hasClientOutdatedComputersOnly) return "app-update-required";
+  if (input.hasHostOutdatedComputersOnly) return "computer-update-required";
   return input.hasUnreachableComputer ? "computer-unreachable" : "waiting-for-computer";
 }
 

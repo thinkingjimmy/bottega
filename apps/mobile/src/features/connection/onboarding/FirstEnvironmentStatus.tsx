@@ -1,10 +1,11 @@
 /**
- * [INPUT]: The saved environment, its connection diagnosis, and recovery actions.
- * [OUTPUT]: Approval and diagnostics card inside first setup.
+ * [INPUT]: The saved environment, its connection diagnosis, account footnote, and recovery actions.
+ * [OUTPUT]: Approval, Settings-unified offline waiting card, and diagnostics card inside first setup.
  * [POS]: Shared by direct and Bottega Connect attempts after registration; a connection in progress shows the shared loader.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { useAtomValue } from "@effect/atom-react";
 import {
   ConnectionTransientError,
   connectionDiagnosisText,
@@ -12,20 +13,27 @@ import {
 } from "@t3tools/client-runtime/connection";
 import { resolveEnvironmentMachineKind } from "@t3tools/contracts";
 import { BOTTEGA_CONNECT_NAME } from "@t3tools/shared/bottega/brand";
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { T, useGT, useMessages } from "gt-react-native";
-import { Fragment } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { EnvironmentMachineSymbol } from "../../../components/EnvironmentMachineSymbol";
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
+import { Button } from "../../../components/ui/Button";
+import { ListRowLayout } from "../../../components/ui/ListRowLayout";
+import { RowPressable } from "../../../components/ui/RowPressable";
 import { cn } from "../../../lib/cn";
 import { copyTextWithHaptic } from "../../../lib/copyTextWithHaptic";
 import { tryOpenExternalUrl } from "../../../lib/openExternalUrl";
 import { useEnvironmentPresentation } from "../../../state/presentation";
+import { relayEnvironmentDiscovery } from "../../../state/relay";
 import type { WorkspaceEnvironment } from "../../../state/workspaceModel";
-import { useConnectionDiagnosis } from "../ConnectionDiagnosisDetails";
+import { SettingsSection } from "../../settings/components/SettingsSection";
+import { ConnectionDiagnosisDetails, useConnectionDiagnosis } from "../ConnectionDiagnosisDetails";
 import { useRetryEnvironment } from "../useRetryEnvironment";
 import { splitVerificationCodeGroups } from "./FirstEnvironmentLayout.logic";
 import { OnboardingButton } from "./FirstEnvironmentPrimitives";
@@ -38,19 +46,34 @@ import {
 const isConnectionTransient = Schema.is(ConnectionTransientError);
 const HOP_MARK = { ok: "✓", failed: "✕", unchecked: "–" } as const;
 
+function formatOsLabel(os: string | undefined | null): string | null {
+  if (!os) return null;
+  const lower = os.toLowerCase();
+  if (lower === "darwin" || lower === "macos") return "macOS";
+  if (lower === "win32" || lower === "windows") return "Windows";
+  if (lower === "linux") return "Linux";
+  return os;
+}
+
 export function FirstEnvironmentStatus(props: {
   readonly environment: WorkspaceEnvironment;
   readonly busy: boolean;
   readonly setupError: string | null;
   readonly onCancel: () => void;
   readonly onSignInAgain?: () => void;
+  readonly accountFootnote?: ReactNode | undefined;
 }) {
   const gt = useGT();
   const messages = useMessages();
+  const accountOnly = isHidden("non-account-pairing");
   const { environmentId, environmentLabel, isRelayManaged } = props.environment;
   const { presentation } = useEnvironmentPresentation(environmentId);
+  const discovery = useAtomValue(relayEnvironmentDiscovery.stateValueAtom);
   const { diagnosis, state } = useConnectionDiagnosis(environmentId, presentation);
   const retry = useRetryEnvironment();
+  const [diagOpen, setDiagOpen] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+
   const failure = state.lastFailure;
   const awaitingApproval =
     presentation?.connection.awaitingApproval === true || failure?.reason === "approval-pending";
@@ -61,10 +84,126 @@ export function FirstEnvironmentStatus(props: {
   const error = presentation ? connectionErrorText(presentation.connection, messages) : null;
   const hasFailure = !awaitingApproval && (diagnosis !== null || error !== null);
   const connecting = !awaitingApproval && !hasFailure;
-  const machineKind = resolveEnvironmentMachineKind(presentation?.serverConfig ?? null);
+  const discoveredDescriptor = Option.getOrUndefined(
+    discovery.environments.get(environmentId)?.status ?? Option.none(),
+  )?.descriptor;
+  const machineKind = resolveEnvironmentMachineKind(
+    presentation?.serverConfig ??
+      (discoveredDescriptor ? { environment: discoveredDescriptor } : null),
+  );
+  const osLabel = formatOsLabel(
+    presentation?.serverConfig?.environment.platform.os ?? discoveredDescriptor?.platform.os,
+  );
   const moreInfoUrl = diagnosis?.moreInfoUrl;
   const connected = presentation?.connection.phase === "connected";
   if (connected || connecting) return <FirstConnectionLoading />;
+
+  const handleRetry = () => {
+    if (props.busy || retrying) return;
+    setRetrying(true);
+    void retry(environmentId).finally(() => setRetrying(false));
+  };
+
+  // bottega: Match Settings' 20px borderless grouped card only for host-offline/unreachable waits, keeping exact diagnosis screens for phone-offline, outdated-host, and relay/clock errors.
+  const phoneOffline = state.network === "offline" || state.phase === "offline";
+  const hostOutdated =
+    presentation?.connection.phase === "unsupported" ||
+    (failure?._tag === "ConnectionBlockedError" && failure.serverUpdateRequired === true);
+  const nonHostCause =
+    failure?.failureCause === "clock_skew" ||
+    failure?.failureCause === "not_linked" ||
+    failure?.failureCause === "relay_error";
+  const isCalmOffline =
+    accountOnly &&
+    isRelayManaged &&
+    !awaitingApproval &&
+    !authFailed &&
+    !phoneOffline &&
+    !hostOutdated &&
+    !nonHostCause;
+  if (isCalmOffline) {
+    const offlineMeta = [osLabel, gt`Offline`].filter(Boolean).join(" · ");
+    return (
+      <FirstEnvironmentScreen
+        title={gt`Can’t reach ${{ computer: environmentLabel }}`}
+        detail={gt`Wake it and open Bottega there. This phone will connect and open Home automatically.`}
+        busy={props.busy}
+        footer={
+          <>
+            <Button
+              fullWidth
+              tone="primary"
+              icon="arrow.clockwise"
+              disabled={props.busy || retrying}
+              loading={retrying}
+              label={retrying ? gt`Retrying…` : gt`Try again`}
+              onPress={handleRetry}
+            />
+            {props.accountFootnote}
+          </>
+        }
+      >
+        <View className="gap-3">
+          {props.setupError ? <SetupNotice kind="error" title={props.setupError} /> : null}
+
+          <SettingsSection>
+            <ListRowLayout
+              leading={
+                <EnvironmentMachineSymbol
+                  kind={machineKind}
+                  size={22}
+                  tintColorClassName="accent-icon"
+                />
+              }
+              label={environmentLabel}
+              description={offlineMeta}
+            />
+
+            <View className="px-4 pb-3.5">
+              <Text textRole="footnote" className="leading-5 text-foreground-muted">
+                {gt`Once your computer is awake with Bottega open, it will connect on its own. No need to retry here.`}
+              </Text>
+            </View>
+
+            {diagnosis ? (
+              <>
+                <RowPressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: diagOpen }}
+                  onPress={() => setDiagOpen((open) => !open)}
+                  className="bg-grouped-card"
+                >
+                  <ListRowLayout
+                    label={gt`Connection details`}
+                    separated
+                    accessory={
+                      <SymbolView
+                        name={diagOpen ? "chevron.up" : "chevron.down"}
+                        size={16}
+                        tintColorClassName="accent-chevron"
+                        type="monochrome"
+                        weight="semibold"
+                      />
+                    }
+                  />
+                </RowPressable>
+                {diagOpen ? (
+                  <View className="px-4 pb-3.5">
+                    <View className="rounded-[13px] bg-card p-3.5">
+                      <ConnectionDiagnosisDetails
+                        hostLabel={environmentLabel}
+                        diagnosis={diagnosis}
+                      />
+                    </View>
+                  </View>
+                ) : null}
+              </>
+            ) : null}
+          </SettingsSection>
+        </View>
+      </FirstEnvironmentScreen>
+    );
+  }
 
   const title = awaitingApproval
     ? gt`Waiting for approval`

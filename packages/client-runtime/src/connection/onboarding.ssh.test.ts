@@ -51,6 +51,8 @@ describe("SSH route onboarding", () => {
         Layer.mock(Persistence.ConnectionTargetStore)({
           list: Effect.succeed([saved]),
           listDisabled: Effect.succeed([]),
+          // bottega: EnvironmentRegistry.make hydrates removedIds from listRemoved.
+          listRemoved: Effect.succeed([]),
         }),
         Layer.mock(Persistence.ConnectionRegistrationStore)({
           register: () =>

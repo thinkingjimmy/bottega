@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Clerk auth/user state, mobile environments, relay discovery, preferences, and server atoms.
+ * [INPUT]: Clerk auth/user state, mobile environments, relay discovery, removed environment IDs, and server atoms.
  * [OUTPUT]: Finalized Mobile Connect screen (Account card, Option A SVG bezier tree, Bottom Sheet, Advanced).
  * [POS]: Replaces legacy SettingsEnvironmentsRouteScreen when BOTTEGA_HIDDEN_FEATURES hides environments-page.
  * [PROTOCOL]: Update this header when making changes.
@@ -16,11 +16,7 @@ import { managedUpdatesDenial } from "@t3tools/client-runtime/contract-labels";
 import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId, EnvironmentMachineKind } from "@t3tools/contracts";
-import {
-  addRememberedId,
-  removeRememberedId,
-  resolveConnectAccountIdentity,
-} from "@t3tools/shared/bottega/connect";
+import { resolveConnectAccountIdentity } from "@t3tools/shared/bottega/connect";
 import { AsyncResult } from "effect/reactivity";
 import { useGT, useMessages } from "gt-react-native";
 import { useEffect, useRef, useState } from "react";
@@ -37,7 +33,6 @@ import { RefreshControl } from "../../../components/ui/RefreshControl";
 import { ScreenScrollView as ScrollView } from "../../../components/ui/ScreenScrollView";
 import { environmentCatalog } from "../../../connection/catalog";
 import { useEnvironments } from "../../../state/environments";
-import { mobilePreferencesAtom, saveMobilePreferences } from "../../../state/preferences";
 import { relayEnvironmentDiscovery } from "../../../state/relay";
 import { serverEnvironment } from "../../../state/server";
 import { useAtomCommand } from "../../../state/use-atom-command";
@@ -112,7 +107,7 @@ function ConfiguredMobileConnectRouteScreen() {
   const { environments } = useEnvironments();
   const relaySession = useAtomValue(managedRelaySessionAtom);
   const discovery = useAtomValue(relayEnvironmentDiscovery.stateValueAtom);
-  const preferencesResult = useAtomValue(mobilePreferencesAtom);
+  const removedIds = useAtomValue(environmentCatalog.removedIdsValueAtom);
 
   const refreshRelay = useAtomCommand(relayEnvironmentDiscovery.refresh, { reportFailure: false });
   const refreshRelayAfterMutation = useAtomCommand(relayEnvironmentDiscovery.refreshAfterMutation, {
@@ -123,27 +118,23 @@ function ConfiguredMobileConnectRouteScreen() {
     reportFailure: false,
   });
   const removeEnvironment = useAtomCommand(environmentCatalog.remove, { reportFailure: false });
+  const retryEnvironment = useAtomCommand(environmentCatalog.retryNow, { reportFailure: false });
   const updateServerSettings = useAtomCommand(serverEnvironment.updateSettings, {
     reportFailure: false,
   });
   const deregisterRelay = useAtomCommand(deregisterManagedRelayEnvironmentCommand, {
     reportFailure: false,
   });
-  const savePreferences = useAtomCommand(saveMobilePreferences, { reportFailure: false });
 
   const [refreshing, setRefreshing] = useState(false);
   const refreshPendingRef = useRef(false);
   const [selectedEnvironmentId, setSelectedEnvironmentId] = useState<EnvironmentId | null>(null);
   const [errorDetailsOpen, setErrorDetailsOpen] = useState(false);
 
-  const disconnectedIds: ReadonlyArray<EnvironmentId> = AsyncResult.isSuccess(preferencesResult)
-    ? (preferencesResult.value.disconnectedConnectEnvironmentIds ?? [])
-    : [];
-
   const computers = buildMobileComputerList({
     environments,
     discoveredEnvironments: discovery.environments,
-    disconnectedEnvironmentIds: disconnectedIds,
+    removedEnvironmentIds: removedIds,
   });
 
   const selectedComputer = selectedEnvironmentId
@@ -180,25 +171,43 @@ function ConfiguredMobileConnectRouteScreen() {
   };
 
   const handleToggleUse = async (computer: MobileConnectComputer, nextEnabled: boolean) => {
-    const nextDisconnected = nextEnabled
-      ? removeRememberedId(disconnectedIds, computer.environmentId)
-      : addRememberedId(disconnectedIds, computer.environmentId);
-    await savePreferences({ disconnectedConnectEnvironmentIds: [...nextDisconnected] });
-
-    if (computer.environment) {
+    if (nextEnabled) {
+      if (computer.environment) {
+        await setEnvironmentEnabled({
+          environmentId: computer.environmentId,
+          enabled: true,
+        });
+      } else if (computer.discovered) {
+        await registerEnvironment(
+          new RelayConnectionRegistration({
+            target: new RelayConnectionTarget({
+              environmentId: computer.environmentId,
+              label: computer.name,
+            }),
+          }),
+        );
+      }
+    } else if (computer.environment) {
+      // Keep reversible disconnects non-destructive so direct/SSH routes, credentials, caches, and workspace stay intact.
       await setEnvironmentEnabled({
         environmentId: computer.environmentId,
-        enabled: nextEnabled,
+        enabled: false,
       });
-    } else if (nextEnabled && computer.discovered) {
-      await registerEnvironment(
-        new RelayConnectionRegistration({
-          target: new RelayConnectionTarget({
-            environmentId: computer.environmentId,
-            label: computer.name,
-          }),
-        }),
-      );
+    }
+  };
+
+  const handleRetryComputer = async (computer: MobileConnectComputer) => {
+    if (computer.environment) {
+      if (!computer.environment.entry.enabled) {
+        await setEnvironmentEnabled({
+          environmentId: computer.environmentId,
+          enabled: true,
+        });
+      } else {
+        await retryEnvironment(computer.environmentId);
+      }
+    } else {
+      await refreshRelay();
     }
   };
 
@@ -242,10 +251,6 @@ function ConfiguredMobileConnectRouteScreen() {
     }
     if (computer.environment) {
       await removeEnvironment(computer.environmentId);
-    }
-    if (disconnectedIds.includes(computer.environmentId)) {
-      const nextDisconnected = removeRememberedId(disconnectedIds, computer.environmentId);
-      await savePreferences({ disconnectedConnectEnvironmentIds: [...nextDisconnected] });
     }
     void refreshRelayAfterMutation();
   };
@@ -440,6 +445,7 @@ function ConfiguredMobileConnectRouteScreen() {
           computer={selectedComputer}
           onClose={() => setSelectedEnvironmentId(null)}
           onToggleUse={handleToggleUse}
+          onRetryComputer={handleRetryComputer}
           onSaveIdentity={handleSaveIdentity}
           onSignOutComputer={handleSignOutComputer}
         />
@@ -466,6 +472,8 @@ function MobileComputerTreeCard({
   const [rowCenters, setRowCenters] = useState<Readonly<Record<string, number>>>({});
 
   const emeraldColor = isDark ? "#00d492" : "#009966";
+  const warningColor = isDark ? "#ffb900" : "#bb4d00";
+  const hollowDotColor = isDark ? "#a1a1a1" : "#6b6b6b";
   const mutedLineColor = isDark ? "rgba(255,255,255,0.22)" : "rgba(0,0,0,0.18)";
   const mutedDotColor = isDark ? "rgba(255,255,255,0.34)" : "rgba(0,0,0,0.28)";
 
@@ -557,9 +565,11 @@ function MobileComputerTreeCard({
             const statusText =
               computer.status === "online"
                 ? gt`Online · Ready`
-                : computer.status === "disconnected"
-                  ? gt`Disconnected`
-                  : gt`Offline`;
+                : computer.status === "incompatible"
+                  ? gt`Update required`
+                  : computer.status === "disconnected"
+                    ? gt`Disconnected`
+                    : gt`Offline`;
             return (
               <Pressable
                 key={computer.environmentId}
@@ -593,17 +603,31 @@ function MobileComputerTreeCard({
                     {computer.name}
                   </Text>
                   <View className="flex-row items-center gap-1.5">
-                    {computer.status !== "offline" ? (
+                    {computer.status === "offline" ? (
+                      <View
+                        style={{
+                          width: 7,
+                          height: 7,
+                          borderRadius: 3.5,
+                          borderWidth: 1.5,
+                          borderColor: hollowDotColor,
+                        }}
+                      />
+                    ) : (
                       <View
                         style={{
                           width: 6,
                           height: 6,
                           borderRadius: 3,
                           backgroundColor:
-                            computer.status === "online" ? emeraldColor : mutedDotColor,
+                            computer.status === "online"
+                              ? emeraldColor
+                              : computer.status === "incompatible"
+                                ? warningColor
+                                : mutedDotColor,
                         }}
                       />
-                    ) : null}
+                    )}
                     <Text textRole="footnote" numberOfLines={1} className="text-foreground-muted">
                       {statusText}
                     </Text>
@@ -629,12 +653,14 @@ function SelectedComputerSheetController({
   computer,
   onClose,
   onToggleUse,
+  onRetryComputer,
   onSaveIdentity,
   onSignOutComputer,
 }: {
   readonly computer: MobileConnectComputer;
   readonly onClose: () => void;
   readonly onToggleUse: (computer: MobileConnectComputer, nextEnabled: boolean) => Promise<void>;
+  readonly onRetryComputer: (computer: MobileConnectComputer) => Promise<void>;
   readonly onSaveIdentity: (
     computer: MobileConnectComputer,
     patch: { readonly name: string; readonly icon: EnvironmentMachineKind },
@@ -696,6 +722,7 @@ function SelectedComputerSheetController({
       updating={updating || updateState.status === "running"}
       onClose={onClose}
       onToggleUse={onToggleUse}
+      onRetryComputer={onRetryComputer}
       onSaveIdentity={onSaveIdentity}
       onRunUpdate={handleRunUpdate}
       onSignOutComputer={onSignOutComputer}

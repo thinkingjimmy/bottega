@@ -23,7 +23,6 @@ const FEATURES_THE_FORK_HIDES = [
   "workflows",
   "locale-pl",
   "connect-host-requests",
-  "connect-auto-add-account-hosts",
 ];
 
 it("reports every feature the fork hides as hidden", () => {
@@ -42,6 +41,7 @@ it("keeps a feature outside the hidden list visible", () => {
     "send-and-next-thread",
     "send-now-shortcut-keycaps",
     "read-aloud",
+    "connect-auto-add-account-hosts",
   ]) {
     expect(isHidden(feature), feature).toBe(false);
   }

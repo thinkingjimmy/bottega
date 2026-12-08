@@ -1,29 +1,40 @@
 /**
- * [INPUT]: Selected ConnectDeviceItem, host capabilities, WSL state, and direction/rename/update/kick callbacks.
- * [OUTPUT]: Flush attached Detail Panel below the unified Connect device map/list.
+ * [INPUT]: Selected ConnectDeviceItem, host capabilities, WSL state, and direction/retry/rename/update/kick callbacks.
+ * [OUTPUT]: Flush attached Detail Panel below the unified Connect device map/list (Option D direction cards, calm offline/connecting recovery strip, and incompatible notice).
  * [POS]: Lower half of the finalized 14px Connect container (straight 1px seam, no inner divider, no close button, borderless ghost "...").
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { Radio as RadioPrimitive } from "@base-ui/react/radio";
 import {
   availableDirectionsForRole,
   type ConnectDirection,
   isDirectionDisabled,
   splitHostDisplayName,
 } from "@t3tools/shared/bottega/connect";
-import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
+import {
+  connectionErrorText,
+  type EnvironmentServerConfig,
+} from "@t3tools/client-runtime/connection";
 import type { ServerUpdateState } from "@t3tools/client-runtime/state/server";
-import { type EnvironmentMachineKind } from "@t3tools/contracts";
-import { T, useGT } from "gt-react";
-import { EllipsisIcon, PencilIcon } from "lucide-react";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type EnvironmentId, type EnvironmentMachineKind } from "@t3tools/contracts";
+import { T, useGT, useMessages } from "gt-react";
+import { ChevronDownIcon, EllipsisIcon, PencilIcon } from "lucide-react";
+import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 
 import { AccessConfirmation, type Confirmation } from "~/bottega/access/parts/ConnectionRows";
+import { RetryConnectionButton } from "~/bottega/composer/RetryConnectionButton";
+import {
+  ConnectionDiagnosisPanel,
+  useConnectionDiagnosis,
+} from "~/components/settings/ConnectionDiagnosisDetails";
 import { ServerUpdateAction, ServerUpdateProgress } from "~/components/ServerUpdateAction";
 import { Button } from "~/components/ui/button";
+import { RadioGroup } from "~/components/ui/radio-group";
 import { Switch } from "~/components/ui/switch";
 import { isLocalEnvironmentDisabled } from "~/localEnvironment";
 import { cn } from "~/lib/utils";
+import type { EnvironmentPresentation } from "~/state/environments";
 import { resolveServerSelfUpdateCapability, supportsDesktopAppUpdate } from "~/versionSkew";
 import { ConnectDeviceGlyph, type ConnectGlyphKind } from "./ConnectDeviceIcons";
 import { CONNECT_PICKABLE_ICONS, type ConnectDeviceItem } from "./connectDevices.logic";
@@ -37,7 +48,7 @@ function DirectionOptionTile({
   peerIcon,
   peerFirst,
   label,
-  onClick,
+  description,
 }: {
   readonly direction: ConnectDirection;
   readonly active: boolean;
@@ -46,8 +57,10 @@ function DirectionOptionTile({
   readonly peerIcon: ConnectGlyphKind;
   readonly peerFirst: boolean;
   readonly label: string;
-  readonly onClick: () => void;
+  readonly description: string;
 }) {
+  const titleId = useId();
+  const descId = useId();
   const arrow =
     direction === "both"
       ? "⇄"
@@ -60,49 +73,216 @@ function DirectionOptionTile({
           : "×";
   const isOff = direction === "disconnected";
 
-  const hostBadge = (
-    <span className="flex size-[22px] items-center justify-center rounded-md bg-foreground text-background">
-      <ConnectDeviceGlyph kind={hostIcon} className="size-3" strokeWidth={2} />
-    </span>
+  const hostGlyph = (
+    <ConnectDeviceGlyph kind={hostIcon} className="size-4 shrink-0" strokeWidth={1.9} />
   );
-  const peerBadge = (
-    <span
-      className={cn(
-        "flex size-[22px] items-center justify-center rounded-md border border-border bg-muted/70",
-        isOff ? "text-muted-foreground/60" : "text-muted-foreground",
-      )}
-    >
-      <ConnectDeviceGlyph kind={peerIcon} className="size-3" strokeWidth={1.8} />
-    </span>
+  const peerGlyph = (
+    <ConnectDeviceGlyph kind={peerIcon} className="size-3.75 shrink-0" strokeWidth={1.9} />
   );
 
   return (
-    <button
-      type="button"
+    <RadioPrimitive.Root
+      value={direction}
       disabled={disabled}
-      aria-pressed={active}
-      onClick={onClick}
+      nativeButton
+      render={<button type="button" />}
+      aria-labelledby={titleId}
+      aria-describedby={descId}
       className={cn(
-        "flex cursor-pointer flex-col items-start gap-2 rounded-lg border px-2.75 py-2.5 text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-45",
+        "flex cursor-pointer flex-col items-start gap-1.5 rounded-lg border px-3.5 py-3 text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-45",
         active
-          ? "border-foreground bg-muted/45 text-foreground ring-1 ring-inset ring-foreground"
-          : "border-border bg-card text-foreground/85 hover:border-foreground/35 hover:bg-muted/35",
+          ? "border-foreground bg-card text-foreground ring-1 ring-inset ring-foreground"
+          : "border-border bg-muted/30 text-foreground hover:border-foreground/35 hover:bg-muted/50",
       )}
     >
-      <span aria-hidden="true" className="inline-flex items-center gap-1">
-        {peerFirst ? peerBadge : hostBadge}
+      <div className="flex w-full items-center gap-2">
         <span
+          aria-hidden="true"
           className={cn(
-            "text-2xs font-bold",
-            isOff ? "font-normal text-muted-foreground" : "text-success-foreground",
+            "inline-flex shrink-0 items-center gap-1.25",
+            active ? "text-foreground" : "text-muted-foreground",
           )}
         >
-          {arrow}
+          {peerFirst ? peerGlyph : hostGlyph}
+          <span
+            className={cn(
+              "text-xs leading-none font-bold",
+              isOff ? "font-normal text-muted-foreground" : "text-success-foreground",
+            )}
+          >
+            {arrow}
+          </span>
+          {peerFirst ? hostGlyph : peerGlyph}
         </span>
-        {peerFirst ? hostBadge : peerBadge}
+        <span
+          id={titleId}
+          className={cn(
+            "text-xs",
+            active
+              ? "font-semibold text-foreground"
+              : isOff
+                ? "font-medium text-muted-foreground"
+                : "font-medium text-foreground",
+          )}
+        >
+          {label}
+        </span>
+      </div>
+      <span id={descId} className="text-xs leading-relaxed text-muted-foreground">
+        {description}
       </span>
-      <span className={cn("text-xs", active ? "font-semibold" : "font-normal")}>{label}</span>
-    </button>
+    </RadioPrimitive.Root>
+  );
+}
+
+function OfflineRecoveryStripShell({
+  device,
+  busyDisconnect,
+  canDisconnect,
+  hasDiagnosis,
+  detailsOpen,
+  onToggleDetails,
+  onDisconnect,
+  retryControl,
+  diagnosisPanel,
+}: {
+  readonly device: ConnectDeviceItem;
+  readonly busyDisconnect: boolean;
+  readonly canDisconnect: boolean;
+  readonly hasDiagnosis: boolean;
+  readonly detailsOpen: boolean;
+  readonly onToggleDetails: () => void;
+  readonly onDisconnect: () => void;
+  readonly retryControl: ReactNode;
+  readonly diagnosisPanel: ReactNode;
+}) {
+  const gt = useGT();
+  const isConnecting = device.status === "connecting";
+
+  return (
+    <div className="mx-4 mb-4 overflow-hidden rounded-lg border border-border bg-muted/35">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-3">
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-2 text-xs font-semibold text-foreground">
+            {isConnecting ? (
+              <span aria-hidden="true" className="size-1.75 shrink-0 rounded-full bg-warning" />
+            ) : (
+              <span
+                aria-hidden="true"
+                className="size-2 shrink-0 rounded-full border-2 border-muted-foreground"
+              />
+            )}
+            <span>
+              {isConnecting
+                ? gt`Connecting to ${{ device: device.name }}…`
+                : gt`${{ device: device.name }} is offline`}
+            </span>
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            <span>
+              {isConnecting
+                ? gt`Trying to reconnect. You can browse cached chats while it connects, or retry now.`
+                : gt`Make sure ${{ device: device.name }} is awake with Bottega open. It will reconnect automatically, and cached chats stay available.`}
+            </span>
+            {hasDiagnosis ? (
+              <>
+                {" "}
+                <button
+                  type="button"
+                  aria-expanded={detailsOpen}
+                  onClick={onToggleDetails}
+                  className="inline-flex cursor-pointer items-center gap-0.5 rounded-sm align-baseline font-medium text-foreground/80 transition-colors outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
+                >
+                  <span>
+                    <T>Connection details</T>
+                  </span>
+                  <ChevronDownIcon
+                    aria-hidden="true"
+                    className={cn(
+                      "size-3 shrink-0 transition-transform duration-150 motion-reduce:transition-none",
+                      detailsOpen && "rotate-180",
+                    )}
+                  />
+                </button>
+              </>
+            ) : null}
+          </p>
+        </div>
+
+        {canDisconnect || retryControl ? (
+          <div className="flex shrink-0 items-center gap-1.5">
+            {canDisconnect ? (
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost-muted"
+                disabled={busyDisconnect}
+                onClick={onDisconnect}
+              >
+                <T>Disconnect</T>
+              </Button>
+            ) : null}
+            {retryControl}
+          </div>
+        ) : null}
+      </div>
+
+      {detailsOpen && diagnosisPanel ? (
+        <div className="border-t border-border bg-card px-3.5 py-3 [&>div]:mt-0 [&>div]:border-t-0 [&>div]:pt-0">
+          {diagnosisPanel}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function DiagnosedOfflineRecoveryStrip({
+  device,
+  environment,
+  busyDisconnect,
+  onDisconnect,
+  onRetryDevice,
+}: {
+  readonly device: ConnectDeviceItem;
+  readonly environment: EnvironmentPresentation;
+  readonly busyDisconnect: boolean;
+  readonly onDisconnect: () => void;
+  readonly onRetryDevice: (environmentId: EnvironmentId) => Promise<void>;
+}) {
+  const gt = useGT();
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const { diagnosis } = useConnectionDiagnosis(environment);
+
+  return (
+    <OfflineRecoveryStripShell
+      device={device}
+      busyDisconnect={busyDisconnect}
+      canDisconnect
+      hasDiagnosis={diagnosis !== null}
+      detailsOpen={detailsOpen}
+      onToggleDetails={() => setDetailsOpen((open) => !open)}
+      onDisconnect={onDisconnect}
+      retryControl={
+        <RetryConnectionButton
+          environmentId={environment.environmentId}
+          label={gt`Retry now`}
+          size="xs"
+          variant="outline"
+          onRetry={() => onRetryDevice(environment.environmentId)}
+        />
+      }
+      diagnosisPanel={
+        diagnosis ? (
+          <ConnectionDiagnosisPanel
+            environmentId={environment.environmentId}
+            hostLabel={device.name}
+            diagnosis={diagnosis}
+            onRetry={null}
+            onAddRoute={null}
+          />
+        ) : null
+      }
+    />
   );
 }
 
@@ -113,7 +293,9 @@ export function ConnectDeviceDetailPanel({
   hostControllerOnly,
   mcpUrl,
   updatingState,
+  layout = "stacked",
   onSetDirection,
+  onRetryDevice,
   onSaveIdentity,
   onApprovePending,
   onDenyPending,
@@ -128,10 +310,12 @@ export function ConnectDeviceDetailPanel({
   readonly hostControllerOnly: boolean;
   readonly mcpUrl: string | null;
   readonly updatingState: ServerUpdateState | null;
+  readonly layout?: "stacked" | "split";
   readonly onSetDirection: (
     device: ConnectDeviceItem,
     direction: ConnectDirection,
   ) => Promise<void>;
+  readonly onRetryDevice: (environmentId: EnvironmentId) => Promise<void>;
   readonly onSaveIdentity: (
     device: ConnectDeviceItem,
     patch: { readonly name: string; readonly icon?: EnvironmentMachineKind },
@@ -144,6 +328,7 @@ export function ConnectDeviceDetailPanel({
   readonly onToggleControllerOnly: (nextControllerOnly: boolean) => Promise<boolean>;
 }) {
   const gt = useGT();
+  const messages = useMessages();
   const [renameOpen, setRenameOpen] = useState(false);
   const [draftName, setDraftName] = useState("");
   const [draftIcon, setDraftIcon] = useState<EnvironmentMachineKind>("laptop");
@@ -176,7 +361,14 @@ export function ConnectDeviceDetailPanel({
 
   if (!device) {
     return (
-      <div className="border-t border-border/80 bg-card px-4 py-3 text-xs text-muted-foreground">
+      <div
+        className={cn(
+          "bg-card px-4 py-3 text-xs text-muted-foreground",
+          layout === "split"
+            ? "border-t border-border/80 md:border-t-0"
+            : "border-t border-border/80",
+        )}
+      >
         <T>Select any device above to see its details, rename it, or adjust its connection.</T>
       </div>
     );
@@ -231,15 +423,19 @@ export function ConnectDeviceDetailPanel({
 
   const subtitleParts = [
     device.os,
-    device.status === "online"
-      ? gt`Online`
-      : device.status === "host-controller-only"
-        ? gt`Controller only`
-        : device.status === "disconnected"
-          ? gt`Disconnected`
-          : device.status === "pending-approval"
-            ? gt`Waiting for approval`
-            : gt`Offline`,
+    device.role !== "host" && !device.compatible
+      ? gt`Update required`
+      : device.status === "online"
+        ? gt`Online`
+        : device.status === "connecting"
+          ? gt`Connecting…`
+          : device.status === "host-controller-only"
+            ? gt`Controller only`
+            : device.status === "disconnected"
+              ? gt`Disconnected`
+              : device.status === "pending-approval"
+                ? gt`Waiting for approval`
+                : gt`Offline`,
     device.version ? gt`Bottega ${{ version: device.version }}` : null,
   ].filter(Boolean);
 
@@ -263,21 +459,21 @@ export function ConnectDeviceDetailPanel({
     }
   };
 
-  const directionSummary = (): string => {
+  const directionDescription = (dir: ConnectDirection): string => {
     if (device.role === "phone" || device.role === "tablet") {
-      if (hostControllerOnly) {
-        return gt`This computer is set to only control other computers, so this device can't reach it.`;
+      if (dir === "incoming") {
+        return hostControllerOnly
+          ? gt`This computer is set to only control other computers, so this device can't reach it.`
+          : gt`This device can view projects and send tasks to this computer.`;
       }
-      return device.direction === "incoming"
-        ? gt`This device can view projects and send tasks to this computer.`
-        : gt`Disconnected. Neither side sees the other until you turn it back on.`;
+      return gt`Pause access from this device. You can turn it back on anytime.`;
     }
     if (device.role === "server") {
-      return device.direction === "outgoing"
+      return dir === "outgoing"
         ? gt`This computer can run projects and terminals on it.`
-        : gt`Disconnected. Choose the option above to connect again.`;
+        : gt`Disconnect it on this computer. You can turn it back on anytime.`;
     }
-    switch (device.direction) {
+    switch (dir) {
       case "both":
         return gt`Both computers can see and work on each other's projects directly.`;
       case "outgoing":
@@ -285,8 +481,27 @@ export function ConnectDeviceDetailPanel({
       case "incoming":
         return gt`It can use this computer, while it stays hidden from this computer's sidebar.`;
       case "disconnected":
-        return gt`Disconnected. Neither computer sees the other until you choose another option.`;
+        return gt`Neither computer sees the other until you turn it back on here.`;
     }
+  };
+
+  const isComputerOrServer = device.role === "computer" || device.role === "server";
+  const outgoingActive = device.direction === "both" || device.direction === "outgoing";
+  const showOfflineRecoveryStrip =
+    isComputerOrServer &&
+    device.compatible &&
+    outgoingActive &&
+    (device.status === "offline" || device.status === "connecting");
+  const showDirectionGrid =
+    directions.length > 0 &&
+    device.compatible &&
+    device.status !== "pending-approval" &&
+    !showOfflineRecoveryStrip;
+
+  const triggerDirectionChange = (dir: ConnectDirection) => {
+    if (busyDirection || device.direction === dir) return;
+    setBusyDirection(true);
+    void onSetDirection(device, dir).finally(() => setBusyDirection(false));
   };
 
   const hasDesktopLocalToggle =
@@ -295,7 +510,12 @@ export function ConnectDeviceDetailPanel({
   const localDisabled = isLocalEnvironmentDisabled();
 
   return (
-    <div className="relative border-t border-border bg-card">
+    <div
+      className={cn(
+        "relative bg-card",
+        layout === "split" ? "border-t border-border md:border-t-0" : "border-t border-border",
+      )}
+    >
       {/* Header Row — NO inner horizontal divider below it and NO close X button */}
       <div className="flex items-center gap-2.5 px-4 py-3.5">
         <span className="flex size-[34px] shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
@@ -471,13 +691,60 @@ export function ConnectDeviceDetailPanel({
         </div>
       ) : null}
 
-      {/* Outdated Incompatible Version Calm Notice */}
+      {/* Calm Offline / Connecting Recovery Strip (Direction Selector Hidden) */}
+      {showOfflineRecoveryStrip ? (
+        device.environment ? (
+          <DiagnosedOfflineRecoveryStrip
+            device={device}
+            environment={device.environment}
+            busyDisconnect={busyDirection}
+            onDisconnect={() => triggerDirectionChange("disconnected")}
+            onRetryDevice={onRetryDevice}
+          />
+        ) : (
+          <OfflineRecoveryStripShell
+            device={device}
+            busyDisconnect={busyDirection}
+            canDisconnect={false}
+            hasDiagnosis={false}
+            detailsOpen={false}
+            onToggleDetails={() => {}}
+            onDisconnect={() => {}}
+            retryControl={null}
+            diagnosisPanel={null}
+          />
+        )
+      ) : null}
+
+      {/* Incompatible Version Calm Notice (Direction Selector Hidden) */}
       {!device.compatible && device.role !== "host" ? (
-        <div className="border-t border-border/70 bg-muted/35 px-4 py-2.5 text-xs text-muted-foreground">
-          <T>
-            This computer is running an older version of Bottega and can't connect right now. Update
-            it above, or open Bottega on that computer to update.
-          </T>
+        <div className="mx-4 mb-4 flex items-start gap-2.5 rounded-lg border border-border bg-muted/35 px-3.5 py-3">
+          <span aria-hidden="true" className="mt-1.25 size-2 shrink-0 rounded-full bg-warning" />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold text-foreground">
+              {device.incompatibility === "client-outdated" ? (
+                <T>Update Bottega on this computer</T>
+              ) : device.incompatibility === "incompatible" ? (
+                <T>Incompatible version of Bottega</T>
+              ) : (
+                <T>This computer is running an older version of Bottega</T>
+              )}
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              {device.incompatibility === "client-outdated"
+                ? device.version
+                  ? gt`${{ device: device.name }} is running a newer version of Bottega (${{ version: device.version }}). Update Bottega on this computer to connect.`
+                  : gt`${{ device: device.name }} is running a newer version of Bottega. Update Bottega on this computer to connect.`
+                : device.incompatibility === "incompatible"
+                  ? ((device.environment
+                      ? connectionErrorText(device.environment.connection, messages)
+                      : null) ??
+                    gt`This computer and ${{ device: device.name }} are running incompatible versions of Bottega. Update Bottega to connect.`)
+                  : device.version
+                    ? gt`Version ${{ version: device.version }} can't connect right now. Open Bottega on ${{ device: device.name }} to update, and it will connect automatically.`
+                    : gt`Open Bottega on ${{ device: device.name }} to update, and it will connect automatically.`}
+            </p>
+          </div>
         </div>
       ) : null}
 
@@ -503,14 +770,24 @@ export function ConnectDeviceDetailPanel({
         </div>
       ) : null}
 
-      {/* Direction Selector Body (Computers = 4 choices, Phones/Servers = 2 choices) */}
-      {directions.length > 0 && device.status !== "pending-approval" ? (
-        <div className="flex flex-col gap-2.5 px-4 pt-0.5 pb-4">
-          <div
-            className={cn(
-              "grid gap-2",
-              directions.length === 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2",
-            )}
+      {/* Option D Direction Selector Body (Unified 2-column RadioGroup with full keyboard navigation) */}
+      {showDirectionGrid ? (
+        <div className="px-4 pt-0.5 pb-4">
+          <RadioGroup
+            aria-label={gt`Connection direction`}
+            value={device.direction}
+            disabled={busyDirection}
+            onValueChange={(next) => {
+              if (
+                next === "both" ||
+                next === "outgoing" ||
+                next === "incoming" ||
+                next === "disconnected"
+              ) {
+                triggerDirectionChange(next);
+              }
+            }}
+            className="grid grid-cols-1 sm:grid-cols-2"
           >
             {directions.map((dir) => (
               <DirectionOptionTile
@@ -522,15 +799,10 @@ export function ConnectDeviceDetailPanel({
                 peerIcon={device.icon}
                 peerFirst={device.role === "phone" || device.role === "tablet"}
                 label={directionLabel(dir)}
-                onClick={() => {
-                  if (busyDirection || device.direction === dir) return;
-                  setBusyDirection(true);
-                  void onSetDirection(device, dir).finally(() => setBusyDirection(false));
-                }}
+                description={directionDescription(dir)}
               />
             ))}
-          </div>
-          <p className="text-xs text-muted-foreground">{directionSummary()}</p>
+          </RadioGroup>
         </div>
       ) : null}
 

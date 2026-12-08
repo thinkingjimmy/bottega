@@ -18,6 +18,32 @@ import { type ConnectDeviceItem, computeConnectMapLayout } from "./connectDevice
 
 export type ConnectViewMode = "map" | "list";
 
+function buildRoundedStepPath(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  elbowX: number,
+  maxRadius = 6,
+): string {
+  const dy = y2 - y1;
+  if (Math.abs(dy) < 1) {
+    return `M ${x1} ${y1} L ${x2} ${y2}`;
+  }
+  const dirX1 = elbowX >= x1 ? 1 : -1;
+  const dirX2 = x2 >= elbowX ? 1 : -1;
+  const dirY = dy >= 0 ? 1 : -1;
+  const r = Math.min(maxRadius, Math.abs(dy) / 2, Math.abs(elbowX - x1), Math.abs(x2 - elbowX));
+  return [
+    `M ${x1} ${y1}`,
+    `L ${elbowX - dirX1 * r} ${y1}`,
+    `Q ${elbowX} ${y1} ${elbowX} ${y1 + dirY * r}`,
+    `L ${elbowX} ${y2 - dirY * r}`,
+    `Q ${elbowX} ${y2} ${elbowX + dirX2 * r} ${y2}`,
+    `L ${x2} ${y2}`,
+  ].join(" ");
+}
+
 function directionPillMeta(
   device: ConnectDeviceItem,
   gt: ReturnType<typeof useGT>,
@@ -25,11 +51,17 @@ function directionPillMeta(
   if (device.status === "pending-approval") {
     return { label: gt`Waiting for approval`, tone: "amber" };
   }
+  if (!device.compatible && device.role !== "host") {
+    return { label: gt`Update required`, tone: "amber" };
+  }
   if (device.status === "host-controller-only") {
     return { label: gt`Can't reach this computer`, tone: "muted" };
   }
   if (device.status === "disconnected") {
     return { label: gt`Disconnected`, tone: "muted" };
+  }
+  if (device.status === "connecting") {
+    return { label: gt`Connecting…`, tone: "amber" };
   }
   if (!device.online) {
     return { label: gt`Offline`, tone: "muted" };
@@ -51,24 +83,67 @@ function deviceStatusSubtitle(device: ConnectDeviceItem, gt: ReturnType<typeof u
     return device.controllerOnly ? gt`Controller only` : gt`Online`;
   }
   if (device.status === "pending-approval") return gt`Waiting for approval`;
+  if (!device.compatible) return gt`Update required`;
   if (device.status === "host-controller-only") return gt`Can't reach this computer`;
   if (device.status === "disconnected") return gt`Disconnected`;
+  if (device.status === "connecting") return gt`Connecting…`;
   if (!device.online) return gt`Offline`;
-  if (!device.compatible) return gt`Update required`;
   return gt`Online`;
 }
 
-function statusDotClass(device: ConnectDeviceItem): string | null {
-  if (device.status === "pending-approval" || (!device.compatible && device.online)) {
-    return "bg-warning";
-  }
+type StatusDotVariant = "online" | "connecting" | "offline" | "warning" | "muted" | null;
+
+function resolveStatusDotVariant(device: ConnectDeviceItem): StatusDotVariant {
   if (device.role === "host") {
-    return device.controllerOnly ? "bg-muted-foreground/50" : "bg-success";
+    return device.controllerOnly ? "muted" : "online";
+  }
+  if (device.status === "pending-approval" || !device.compatible) {
+    return "warning";
+  }
+  if (device.status === "connecting") {
+    return "connecting";
+  }
+  if (device.status === "offline") {
+    return "offline";
   }
   if (device.status === "online") {
-    return "bg-success";
+    return "online";
   }
   return null;
+}
+
+function DeviceStatusDot({ variant }: { readonly variant: StatusDotVariant }) {
+  if (!variant) return null;
+  if (variant === "connecting") {
+    return (
+      <span
+        aria-hidden="true"
+        className="relative inline-flex size-1.75 shrink-0 items-center justify-center"
+      >
+        <span className="absolute -inset-0.5 animate-ping rounded-full bg-warning/75 motion-reduce:animate-none motion-reduce:opacity-35" />
+        <span className="size-1.5 rounded-full bg-warning" />
+      </span>
+    );
+  }
+  if (variant === "offline") {
+    return (
+      <span
+        aria-hidden="true"
+        className="size-2 shrink-0 rounded-full border-2 border-muted-foreground"
+      />
+    );
+  }
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "size-1.5 shrink-0 rounded-full",
+        variant === "online" && "bg-success",
+        variant === "warning" && "bg-warning",
+        variant === "muted" && "bg-muted-foreground/50",
+      )}
+    />
+  );
 }
 
 export function ConnectDevicesHeader({
@@ -233,20 +308,27 @@ export function ConnectDeviceStage({
         role="listbox"
         aria-label={gt`My devices`}
         onKeyDown={handleListKeyDown}
-        className="flex flex-col gap-0.5 bg-card p-1.5"
+        className="flex flex-col gap-1 bg-muted/25 p-2 md:border-r md:border-border"
       >
         {all.map((device) => {
           const isSelected = device.id === selectedId;
-          const dot = statusDotClass(device);
-          const status = deviceStatusSubtitle(device, gt);
-          const metaParts = [
-            status,
-            device.os,
-            device.role === "host" && device.version ? device.version : null,
-          ].filter(Boolean);
+          const dotVariant = resolveStatusDotVariant(device);
           const pill = device.role === "host" ? null : directionPillMeta(device, gt);
+          const secondaryLabel =
+            device.role === "host"
+              ? deviceStatusSubtitle(device, gt)
+              : (pill?.label ?? deviceStatusSubtitle(device, gt));
+          const secondaryTone =
+            device.role === "host"
+              ? "muted"
+              : pill?.tone === "amber"
+                ? "amber"
+                : pill?.tone === "emerald"
+                  ? "emerald"
+                  : "muted";
           const dimmed =
             device.role !== "host" &&
+            device.compatible &&
             (device.status === "disconnected" ||
               device.status === "offline" ||
               device.status === "host-controller-only");
@@ -260,13 +342,15 @@ export function ConnectDeviceStage({
               onClick={() => onSelect(device.id)}
               className={cn(
                 "flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                isSelected ? "bg-muted" : "hover:bg-muted/55",
-                dimmed && "opacity-65",
+                isSelected
+                  ? "bg-card shadow-2xs ring-1 ring-inset ring-border"
+                  : "hover:bg-card/60",
+                dimmed && !isSelected && "opacity-65",
               )}
             >
               <span
                 className={cn(
-                  "flex size-[30px] shrink-0 items-center justify-center rounded-lg",
+                  "flex size-7 shrink-0 items-center justify-center rounded-lg",
                   device.role === "host"
                     ? device.controllerOnly
                       ? "border border-dashed border-foreground/50 bg-transparent text-foreground"
@@ -278,10 +362,10 @@ export function ConnectDeviceStage({
               </span>
 
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                   <span className="truncate">{device.name}</span>
                   {device.role === "host" ? (
-                    <span className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 text-2xs font-medium text-muted-foreground">
+                    <span className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 text-3xs font-medium text-muted-foreground">
                       <T>This computer</T>
                     </span>
                   ) : null}
@@ -291,33 +375,20 @@ export function ConnectDeviceStage({
                     </span>
                   ) : null}
                 </span>
-                <span className="mt-0.5 flex items-center gap-1.5 text-2xs text-muted-foreground">
-                  {dot ? (
-                    <span
-                      aria-hidden="true"
-                      className={cn("size-1.5 shrink-0 rounded-full", dot)}
-                    />
-                  ) : null}
-                  <span className="truncate">{metaParts.join(" · ")}</span>
-                </span>
-              </span>
-
-              {device.role === "host" ? (
-                <span className="shrink-0 text-2xs text-muted-foreground">
-                  <T>Current device</T>
-                </span>
-              ) : pill ? (
                 <span
                   className={cn(
-                    "shrink-0 rounded-md px-2 py-0.5 text-xs font-medium",
-                    pill.tone === "emerald" && "bg-success/10 text-success-foreground",
-                    pill.tone === "amber" && "bg-warning/15 text-warning-foreground",
-                    pill.tone === "muted" && "text-muted-foreground",
+                    "mt-0.5 flex items-center gap-1.5 text-2xs",
+                    secondaryTone === "amber"
+                      ? "text-warning-foreground"
+                      : secondaryTone === "emerald"
+                        ? "text-success-foreground"
+                        : "text-muted-foreground",
                   )}
                 >
-                  {pill.label}
+                  <DeviceStatusDot variant={dotVariant} />
+                  <span className="truncate">{secondaryLabel}</span>
                 </span>
-              ) : null}
+              </span>
             </button>
           );
         })}
@@ -365,32 +436,61 @@ export function ConnectDeviceStage({
             {peers.map((peer) => {
               const pos = layout.positions.get(peer.id);
               if (!pos) return null;
-              const isActiveLine = peer.status === "online" && peer.direction !== "disconnected";
-              const isPending = peer.status === "pending-approval";
+              const isActiveLine =
+                peer.compatible && peer.status === "online" && peer.direction !== "disconnected";
+              const isWarningLine =
+                peer.status === "pending-approval" ||
+                peer.status === "connecting" ||
+                !peer.compatible;
+              const isDisconnectedLine =
+                peer.compatible &&
+                (peer.status === "disconnected" || peer.status === "host-controller-only");
               const isSelected = selectedId === peer.id;
               const hasStartArrow =
                 isActiveLine && (peer.direction === "both" || peer.direction === "incoming");
               const hasEndArrow =
                 isActiveLine && (peer.direction === "both" || peer.direction === "outgoing");
 
+              const pathD = buildRoundedStepPath(
+                pos.edgeStartX,
+                pos.edgeStartY,
+                pos.edgeEndX,
+                pos.edgeEndY,
+                pos.elbowX,
+              );
+
               return (
-                <line
+                <path
                   key={peer.id}
-                  x1={pos.edgeStartX}
-                  y1={pos.edgeStartY}
-                  x2={pos.edgeEndX}
-                  y2={pos.edgeEndY}
+                  d={pathD}
+                  fill="none"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                   strokeWidth={isSelected && isActiveLine ? 2.1 : 1.5}
-                  strokeOpacity={selectedId && !isSelected && selectedId !== host?.id ? 0.35 : 1}
-                  strokeDasharray={isPending ? "3 4" : !isActiveLine ? "4 5" : undefined}
+                  opacity={
+                    selectedId && !isSelected && selectedId !== host?.id
+                      ? 0.35
+                      : isDisconnectedLine
+                        ? 0.45
+                        : 1
+                  }
+                  strokeDasharray={
+                    isActiveLine
+                      ? undefined
+                      : isWarningLine
+                        ? "3 4"
+                        : isDisconnectedLine
+                          ? "2 5"
+                          : "4 5"
+                  }
                   markerStart={hasStartArrow ? `url(#arr-${markerId})` : undefined}
                   markerEnd={hasEndArrow ? `url(#arr-${markerId})` : undefined}
                   className={cn(
                     isActiveLine
                       ? "stroke-success-foreground"
-                      : isPending
+                      : isWarningLine
                         ? "stroke-warning"
-                        : "stroke-muted-foreground/45",
+                        : "stroke-muted-foreground/50",
                   )}
                 />
               );
@@ -449,11 +549,13 @@ export function ConnectDeviceStage({
             const pos = layout.positions.get(peer.id);
             if (!pos) return null;
             const isSelected = selectedId === peer.id;
-            const dot = statusDotClass(peer);
+            const dotVariant = resolveStatusDotVariant(peer);
             const dimmed =
-              peer.status === "disconnected" ||
-              peer.status === "offline" ||
-              peer.status === "host-controller-only";
+              peer.compatible &&
+              (peer.status === "disconnected" ||
+                peer.status === "offline" ||
+                peer.status === "host-controller-only");
+            const isWarningBorder = peer.status === "pending-approval" || !peer.compatible;
 
             return (
               <button
@@ -465,7 +567,7 @@ export function ConnectDeviceStage({
                   "absolute flex w-[156px] -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center gap-2 rounded-xl border bg-card py-1.5 pr-2.5 pl-2 text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                   isSelected
                     ? "border-foreground shadow-sm ring-1 ring-inset ring-foreground/20"
-                    : peer.status === "pending-approval"
+                    : isWarningBorder
                       ? "border-warning/60"
                       : "border-border hover:border-foreground/40",
                   dimmed && !isSelected && "opacity-65",
@@ -478,13 +580,15 @@ export function ConnectDeviceStage({
                   <span className="block truncate text-xs font-semibold text-foreground">
                     {peer.name}
                   </span>
-                  <span className="mt-0.5 flex items-center gap-1.5 text-2xs text-muted-foreground">
-                    {dot ? (
-                      <span
-                        aria-hidden="true"
-                        className={cn("size-1.5 shrink-0 rounded-full", dot)}
-                      />
-                    ) : null}
+                  <span
+                    className={cn(
+                      "mt-0.5 flex items-center gap-1.5 text-2xs",
+                      peer.status === "connecting" || !peer.compatible
+                        ? "text-warning-foreground"
+                        : "text-muted-foreground",
+                    )}
+                  >
+                    <DeviceStatusDot variant={dotVariant} />
                     <span className="truncate">{deviceStatusSubtitle(peer, gt)}</span>
                   </span>
                 </span>
@@ -494,7 +598,7 @@ export function ConnectDeviceStage({
         </div>
       </div>
 
-      <div className="pointer-events-none flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-2.5 text-2xs text-muted-foreground">
+      <div className="pointer-events-none flex flex-wrap items-center gap-x-3.5 gap-y-1 px-4 pb-2.5 text-2xs text-muted-foreground">
         <span>
           <strong className="font-semibold text-success-foreground">→</strong>{" "}
           <T>Points to the device being used</T>
@@ -502,12 +606,23 @@ export function ConnectDeviceStage({
         <span>
           <strong className="font-semibold text-success-foreground">⇄</strong> <T>Both ways</T>
         </span>
+        <span className="inline-flex items-center gap-1.25">
+          <span
+            aria-hidden="true"
+            className="size-2 rounded-full border-2 border-muted-foreground"
+          />
+          <T>Offline</T>
+        </span>
+        <span className="inline-flex items-center gap-1.25">
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-warning" />
+          <T>Connecting / Update required</T>
+        </span>
         <span className="inline-flex items-center gap-1">
           <span
             aria-hidden="true"
-            className="inline-block w-3 border-t border-dashed border-muted-foreground/60"
+            className="inline-block w-3 border-t border-dotted border-muted-foreground/60"
           />
-          <T>Offline or disconnected</T>
+          <T>Disconnected</T>
         </span>
       </div>
     </div>
