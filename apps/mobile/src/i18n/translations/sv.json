@@ -2300,6 +2300,7 @@
   "2dbf1c7e4745f022": "anslutningar",
   "2dc9aa6d357cd5bd": "Ta bort köat meddelande",
   "2dd1b3ac133792fd": ["Autentiserad · ", ["detail"]],
+  "2de7ec5f7ff5e235": "Väck den och öppna Bottega där. Den här telefonen ansluter automatiskt.",
   "2decd7b55c7e3ff2": ["Sökte efter ", ["query"]],
   "2df76011417604dd": "Tråden fortsätter i en tom mapp. Konversationen finns kvar här.",
   "2e07ac73a545eb58": "Valda miljöer använder olika värden",
@@ -2402,7 +2403,6 @@
     ]
   ],
   "30acc752519ca54c": "Skicka nu",
-  "30ae9869ecbea57b": "Öppnar session och synkroniserar projekt. Startsidan öppnas automatiskt när anslutningen är klar.",
   "30b0370337d33f46": [
     [
       "status",
@@ -2830,6 +2830,7 @@
   "38fde2d59c82c5f1": "Merga en pull request",
   "390ef0d79b238cff": "Kontrollera länkade pull requests",
   "391039d1a7a1a337": "Ett tillgänglighetsbeslut",
+  "3918c2ea59e63802": ["Det gick inte att nå ", ["computer"]],
   "391e76391af3a049": "Lägg till ett spårat repo i den här tråden",
   "3920d50c4926bb7f": "Försökte ta bort länkar till pull requests",
   "392ddd7038b5cc2b": "Förbereder",
@@ -3704,7 +3705,6 @@
   "4a026afae5f2ff86": "Inget att återställa just nu.",
   "4a0fe16bbac8d9cf": "Lägg till en reaktion",
   "4a2528bddfc4b083": "Begäran misslyckades.",
-  "4a42e07ee5da48fc": "Ansluter till dator",
   "4a498d0b15b91d52": "Användarindata krävs",
   "4a5012f148aa9326": [
     [
@@ -6810,6 +6810,7 @@
     ]
   ],
   "8826d571202a4a94": "Föredragen ordning",
+  "8828b937fb5116b1": "Anslutningen avbröts",
   "88371b74f569f3ce": ["Tid, ", ["time"], " ", ["zone"]],
   "883cb1fd1467ce6f": "Användning",
   "883d489d2c10e9c0": ["Godkänd för ", ["machine"]],
@@ -9890,6 +9891,7 @@
     ]
   ],
   "bf3283f05a785a2d": "Mapp",
+  "bf603eb2ae1016ca": "Väck en av dem och öppna Bottega där. Den här telefonen ansluter automatiskt.",
   "bf66f2a6e7907771": "Bilagor",
   "bf783191a452b78a": "Inaktuell",
   "bf8f51da569244c6": "Inloggning",
@@ -12394,6 +12396,7 @@
   ],
   "ec88a8212d95fe67": "Visa inte det här igen",
   "ec8d146a2c411dc1": ["Visa modell: ", ["provider"], ", ", ["model"]],
+  "ec97670132864248": "Det gick inte att nå dina datorer",
   "ec9cf2df4d5f01da": "Kontexten är inte tillgänglig. Referensen kopierades utan sitt innehåll. Kopiera den igen från det ursprungliga meddelandet eller ta bort den.",
   "eca8f0f5e82dca02": "Diagnostik",
   "ecba5df38e97ffdd": "Projekt",
@@ -13180,6 +13183,7 @@
   "fd7eb789f771b34b": ["Telefon (", ["device"], ")"],
   "fd84b9005becf313": "Den här ZIP64-katalogen är för stor eller skadad.",
   "fd895c390f33d87d": "Flytta den här tråden",
+  "fd8f4bca8c8d846f": "Din dator är online. Du kan ansluta igen när som helst.",
   "fd9d2ae3840573a0": "Att spara och dela filer är inte tillgängligt på den här enheten.",
   "fda9516fa4e612a9": "Skapa worktree",
   "fdc9ee42e9488353": [

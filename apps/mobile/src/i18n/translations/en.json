@@ -2281,6 +2281,7 @@
   "2dbf1c7e4745f022": "connections",
   "2dc9aa6d357cd5bd": "Remove queued message",
   "2dd1b3ac133792fd": ["Authenticated · ", ["detail"]],
+  "2de7ec5f7ff5e235": "Wake it and open Bottega there. This phone will connect automatically.",
   "2decd7b55c7e3ff2": ["Searched ", ["query"]],
   "2df76011417604dd": "This thread will continue in an empty folder. Its conversation stays here.",
   "2e07ac73a545eb58": "Selected environments use different values",
@@ -2383,7 +2384,6 @@
     ]
   ],
   "30acc752519ca54c": "Send now",
-  "30ae9869ecbea57b": "Opening a session and syncing projects. Home opens automatically once connected.",
   "30b0370337d33f46": [
     [
       "status",
@@ -2812,6 +2812,7 @@
   "38fde2d59c82c5f1": "Merge a pull request",
   "390ef0d79b238cff": "Check linked pull requests",
   "391039d1a7a1a337": "An accessibility call",
+  "3918c2ea59e63802": ["Can’t reach ", ["computer"]],
   "391e76391af3a049": "Add a tracked repository to this thread",
   "3920d50c4926bb7f": "Tried to unlink pull requests",
   "392ddd7038b5cc2b": "Preparing",
@@ -3686,7 +3687,6 @@
   "4a026afae5f2ff86": "Nothing to reset right now.",
   "4a0fe16bbac8d9cf": "Add a reaction",
   "4a2528bddfc4b083": "The request failed.",
-  "4a42e07ee5da48fc": "Connecting to computer",
   "4a498d0b15b91d52": "User input needed",
   "4a5012f148aa9326": [
     [
@@ -6769,6 +6769,7 @@
     ]
   ],
   "8826d571202a4a94": "Preferred order",
+  "8828b937fb5116b1": "Connection cancelled",
   "88371b74f569f3ce": ["Time, ", ["time"], " ", ["zone"]],
   "883cb1fd1467ce6f": "Usage",
   "883d489d2c10e9c0": ["Accepted for ", ["machine"]],
@@ -9834,6 +9835,7 @@
     ]
   ],
   "bf3283f05a785a2d": "Folder",
+  "bf603eb2ae1016ca": "Wake one of them and open Bottega there. This phone will connect automatically.",
   "bf66f2a6e7907771": "Attachments",
   "bf783191a452b78a": "Outdated",
   "bf8f51da569244c6": "Sign in",
@@ -12328,6 +12330,7 @@
   ],
   "ec88a8212d95fe67": "Don't show this again",
   "ec8d146a2c411dc1": ["Show model: ", ["provider"], ", ", ["model"]],
+  "ec97670132864248": "Can’t reach your computers",
   "ec9cf2df4d5f01da": "Context unavailable. The reference was copied without its payload. Copy it again from the original message or remove it.",
   "eca8f0f5e82dca02": "Diagnostics",
   "ecba5df38e97ffdd": "Projects",
@@ -13117,6 +13120,7 @@
   "fd7eb789f771b34b": ["Phone (", ["device"], ")"],
   "fd84b9005becf313": "This ZIP64 directory is too large or damaged.",
   "fd895c390f33d87d": "Move this thread",
+  "fd8f4bca8c8d846f": "Your computer is online. You can connect again at any time.",
   "fd9d2ae3840573a0": "Saving and sharing files is unavailable on this device.",
   "fda9516fa4e612a9": "Create worktree",
   "fdc9ee42e9488353": [

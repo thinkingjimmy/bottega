@@ -2318,6 +2318,7 @@
   "2dbf1c7e4745f022": "conexões",
   "2dc9aa6d357cd5bd": "Remover mensagem da fila",
   "2dd1b3ac133792fd": ["Autenticado · ", ["detail"]],
+  "2de7ec5f7ff5e235": "Reative-o e abra o Bottega nele. Este telefone se conectará automaticamente.",
   "2decd7b55c7e3ff2": ["Pesquisou ", ["query"]],
   "2df76011417604dd": "Esta conversa continuará em uma pasta vazia. O histórico permanece aqui.",
   "2e07ac73a545eb58": "Os ambientes selecionados usam valores diferentes",
@@ -2420,7 +2421,6 @@
     ]
   ],
   "30acc752519ca54c": "Enviar agora",
-  "30ae9869ecbea57b": "Abrindo sessão e sincronizando projetos. A tela inicial abrirá automaticamente após conectar.",
   "30b0370337d33f46": [
     [
       "status",
@@ -2852,6 +2852,7 @@
   "38fde2d59c82c5f1": "Mesclar um pull request",
   "390ef0d79b238cff": "Verificar os pull requests vinculados",
   "391039d1a7a1a337": "Uma decisão de acessibilidade",
+  "3918c2ea59e63802": ["Não foi possível acessar ", ["computer"]],
   "391e76391af3a049": "Adicionar um repositório rastreado a esta thread",
   "3920d50c4926bb7f": "Tentou desvincular pull requests",
   "392ddd7038b5cc2b": "Preparando",
@@ -3734,7 +3735,6 @@
   "4a026afae5f2ff86": "Nada para redefinir no momento.",
   "4a0fe16bbac8d9cf": "Adicionar uma reação",
   "4a2528bddfc4b083": "A solicitação falhou.",
-  "4a42e07ee5da48fc": "Conectando ao computador",
   "4a498d0b15b91d52": "Resposta do usuário necessária",
   "4a5012f148aa9326": [
     [
@@ -6853,6 +6853,7 @@
     ]
   ],
   "8826d571202a4a94": "Ordem de preferência",
+  "8828b937fb5116b1": "Conexão cancelada",
   "88371b74f569f3ce": ["Horário, ", ["time"], " ", ["zone"]],
   "883cb1fd1467ce6f": "Uso",
   "883d489d2c10e9c0": ["Aceito para ", ["machine"]],
@@ -9967,6 +9968,7 @@
     ]
   ],
   "bf3283f05a785a2d": "Pasta",
+  "bf603eb2ae1016ca": "Reative um deles e abra o Bottega nele. Este telefone se conectará automaticamente.",
   "bf66f2a6e7907771": "Anexos",
   "bf783191a452b78a": "Desatualizada",
   "bf8f51da569244c6": "Entrar",
@@ -12511,6 +12513,7 @@
   ],
   "ec88a8212d95fe67": "Não mostrar novamente",
   "ec8d146a2c411dc1": ["Mostrar modelo: ", ["provider"], ", ", ["model"]],
+  "ec97670132864248": "Não foi possível acessar seus computadores",
   "ec9cf2df4d5f01da": "Contexto indisponível. A referência foi copiada sem o conteúdo. Copie-a novamente da mensagem original ou remova-a.",
   "eca8f0f5e82dca02": "Diagnóstico",
   "ecba5df38e97ffdd": "Projetos",
@@ -13313,6 +13316,7 @@
   "fd7eb789f771b34b": ["Celular (", ["device"], ")"],
   "fd84b9005becf313": "Este diretório ZIP64 é grande demais ou está danificado.",
   "fd895c390f33d87d": "Mover esta conversa",
+  "fd8f4bca8c8d846f": "Seu computador está online. Você pode se conectar novamente a qualquer momento.",
   "fd9d2ae3840573a0": "Salvar e compartilhar arquivos não está disponível neste dispositivo.",
   "fda9516fa4e612a9": "Criar worktree",
   "fdc9ee42e9488353": [

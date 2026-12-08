@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Clerk auth/user state, relay discovery, custom auth screen, and connection commands.
- * [OUTPUT]: Bottega Connect custom sign-in, shared connection loader, single-card computer picker, and first connection status.
+ * [OUTPUT]: Bottega Connect custom sign-in, shared connection loader, single-card computer picker, unreachable-computer guidance, and first connection status.
  * [POS]: The managed relay branch of first-environment setup.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -66,7 +66,10 @@ export function FirstEnvironmentCloud(props: {
   const { isLoaded, isSignedIn, userId, signOut } = useAuth({ treatPendingAsSignedOut: false });
   const { user } = useUser();
   const [error, setError] = useState<string | null>(null);
-  const [settledUserId, setSettledUserId] = useState<string | null>(null);
+  const [settled, setSettled] = useState<{
+    readonly userId: string;
+    readonly unreachable: ReadonlyArray<string>;
+  } | null>(null);
   const discovery = useAtomValue(relayEnvironmentDiscovery.stateValueAtom);
   const catalog = useAtomValue(environmentCatalog.catalogValueAtom);
   const relaySession = useAtomValue(managedRelaySessionAtom);
@@ -101,17 +104,31 @@ export function FirstEnvironmentCloud(props: {
     autoState: autoConnectState,
   });
 
-  const discoverySettledNow =
-    accountOnly &&
-    currentUserId !== null &&
-    !props.environment &&
-    (hasListingError || (discovery.listed && !discovery.refreshing && !hasCheckingEnvironment));
-  if (currentUserId === null && settledUserId !== null) {
-    setSettledUserId(null);
-  } else if (discoverySettledNow && settledUserId !== currentUserId) {
-    setSettledUserId(currentUserId);
+  const canSettle = accountOnly && currentUserId !== null && !props.environment;
+  const listSettledNow =
+    canSettle && discovery.listed && !discovery.refreshing && !hasCheckingEnvironment;
+  const unreachableNow = available
+    .filter(
+      (entry) =>
+        (entry.availability === "offline" || entry.availability === "error") &&
+        !disconnectedIds.has(entry.environment.environmentId),
+    )
+    .map((entry) => entry.environment.label);
+  if (currentUserId === null) {
+    if (settled !== null) setSettled(null);
+  } else if (listSettledNow) {
+    if (
+      settled?.userId !== currentUserId ||
+      settled.unreachable.length !== unreachableNow.length ||
+      settled.unreachable.some((label, index) => label !== unreachableNow[index])
+    ) {
+      setSettled({ userId: currentUserId, unreachable: unreachableNow });
+    }
+  } else if (canSettle && hasListingError && settled?.userId !== currentUserId) {
+    setSettled({ userId: currentUserId, unreachable: [] });
   }
-  const hasSettledDiscovery = currentUserId !== null && settledUserId === currentUserId;
+  const hasSettledDiscovery = currentUserId !== null && settled?.userId === currentUserId;
+  const unreachable = hasSettledDiscovery ? settled.unreachable : [];
   const accountOnlyPhase = resolveAccountOnlyCloudPhase({
     listed: discovery.listed,
     refreshing: discovery.refreshing,
@@ -120,10 +137,15 @@ export function FirstEnvironmentCloud(props: {
     hasCheckingEnvironment,
     isAutoConnecting: autoConnectStatus.isConnecting,
     hasRetriableOnlineEnvironment: autoConnectStatus.hasRetriable,
+    hasUnreachableComputer: unreachable.length > 0,
   });
 
   const pollDiscovery = useEffectEvent(() => {
     void controller.refreshRelayEnvironments();
+  });
+
+  const pollWhileWaiting = useEffectEvent(() => {
+    if (!discovery.refreshing) void controller.refreshRelayEnvironments();
   });
 
   // bottega: Trigger initial account discovery immediately if the session is active and no listing has started yet.
@@ -151,19 +173,19 @@ export function FirstEnvironmentCloud(props: {
     relaySession,
   ]);
 
-  // bottega: Poll account discovery every 2.5s while waiting on 0 computers so phone auto-connects within 3s.
+  // bottega: Poll account discovery every 2.5s while no computer can connect, so the phone connects within 3s of one signing in or waking. A tick is skipped while a listing is in flight.
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- polls the relay discovery timer while waiting for the first computer to sign in
   useEffect(() => {
     if (
       !accountOnly ||
       !isSignedIn ||
       props.environment ||
-      accountOnlyPhase !== "waiting-for-computer"
+      (accountOnlyPhase !== "waiting-for-computer" && accountOnlyPhase !== "computer-unreachable")
     ) {
       return;
     }
     const interval = setInterval(() => {
-      pollDiscovery();
+      pollWhileWaiting();
     }, 2_500);
     return () => clearInterval(interval);
   }, [accountOnly, accountOnlyPhase, isSignedIn, props.environment]);
@@ -303,11 +325,11 @@ export function FirstEnvironmentCloud(props: {
         <FirstEnvironmentScreen
           onBack={props.onBack}
           busy={props.busy}
-          title={autoConnectStatus.hasFailure ? gt`Could not connect` : gt`Connecting to computer`}
+          title={autoConnectStatus.hasFailure ? gt`Could not connect` : gt`Connection cancelled`}
           detail={
             autoConnectStatus.hasFailure
               ? gt`Your computer may be asleep or Bottega isn’t running there right now.`
-              : gt`Opening a session and syncing projects. Home opens automatically once connected.`
+              : gt`Your computer is online. You can connect again at any time.`
           }
           footer={
             <>
@@ -328,28 +350,43 @@ export function FirstEnvironmentCloud(props: {
       );
     }
 
+    const computerUnreachable =
+      accountOnlyPhase === "computer-unreachable" && unreachable.length > 0;
+    const unreachableComputer =
+      computerUnreachable && unreachable.length === 1 ? unreachable[0] : undefined;
+    const pageTitle = computerUnreachable
+      ? unreachableComputer === undefined
+        ? gt`Can’t reach your computers`
+        : gt`Can’t reach ${{ computer: unreachableComputer }}`
+      : gt`Next step: sign in on your computer`;
+    const pageDetail = computerUnreachable
+      ? unreachableComputer === undefined
+        ? gt`Wake one of them and open Bottega there. This phone will connect automatically.`
+        : gt`Wake it and open Bottega there. This phone will connect automatically.`
+      : accountEmail
+        ? gt`Open Bottega on your computer and sign in with ${{ email: accountEmail }}. This phone will connect automatically.`
+        : gt`Open Bottega on your computer and sign in with the same account. This phone will connect automatically.`;
+
     return (
       <FirstEnvironmentScreen
         onBack={props.onBack}
         busy={props.busy}
-        title={gt`Next step: sign in on your computer`}
-        detail={
-          accountEmail
-            ? gt`Open Bottega on your computer and sign in with ${{ email: accountEmail }}. This phone will connect automatically.`
-            : gt`Open Bottega on your computer and sign in with the same account. This phone will connect automatically.`
-        }
+        title={pageTitle}
+        detail={pageDetail}
         footer={accountFootnote}
       >
-        <View className="gap-1.5 rounded-[12px] border border-border bg-card p-4">
-          <Text className="text-[15px] font-t3-semibold text-foreground">
-            {gt`Open Bottega on your computer`}
-          </Text>
-          <Text className="text-sm leading-5 text-foreground-muted">
-            {accountEmail
-              ? gt`Go to Settings → Connect and sign in with ${{ email: accountEmail }}. Every computer on your account connects here automatically.`
-              : gt`Go to Settings → Connect and sign in with the same Bottega account. Every computer on your account connects here automatically.`}
-          </Text>
-        </View>
+        {computerUnreachable ? null : (
+          <View className="gap-1.5 rounded-[12px] border border-border bg-card p-4">
+            <Text className="text-[15px] font-t3-semibold text-foreground">
+              {gt`Open Bottega on your computer`}
+            </Text>
+            <Text className="text-sm leading-5 text-foreground-muted">
+              {accountEmail
+                ? gt`Go to Settings → Connect and sign in with ${{ email: accountEmail }}. Every computer on your account connects here automatically.`
+                : gt`Go to Settings → Connect and sign in with the same Bottega account. Every computer on your account connects here automatically.`}
+            </Text>
+          </View>
+        )}
         {hasListingError ? (
           <SetupNotice
             kind="error"

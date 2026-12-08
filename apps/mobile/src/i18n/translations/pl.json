@@ -2391,6 +2391,7 @@
   "2dbf1c7e4745f022": "połączenia",
   "2dc9aa6d357cd5bd": "Usuń wiadomość z kolejki",
   "2dd1b3ac133792fd": ["Uwierzytelniono · ", ["detail"]],
+  "2de7ec5f7ff5e235": "Wybudź go i otwórz na nim aplikację Bottega. Ten telefon połączy się automatycznie.",
   "2decd7b55c7e3ff2": ["Przeszukano ", ["query"]],
   "2df76011417604dd": "Ten wątek będzie kontynuowany w pustym folderze. Historia rozmowy zostanie tutaj.",
   "2e07ac73a545eb58": "Wybrane środowiska używają różnych wartości",
@@ -2499,7 +2500,6 @@
     ]
   ],
   "30acc752519ca54c": "Wyślij teraz",
-  "30ae9869ecbea57b": "Otwieranie sesji i synchronizacja projektów. Po połączeniu ekran główny otworzy się automatycznie.",
   "30b0370337d33f46": [
     [
       "status",
@@ -2962,6 +2962,7 @@
   "38fde2d59c82c5f1": "Scal pull requesta",
   "390ef0d79b238cff": "Sprawdź podłączone pull requesty",
   "391039d1a7a1a337": "Decyzja dotycząca dostępności",
+  "3918c2ea59e63802": ["Nie można połączyć się z ", ["computer"]],
   "391e76391af3a049": "Dodaj śledzone repozytorium do tego wątku",
   "3920d50c4926bb7f": "Próbowano odpiąć pull requesty",
   "392ddd7038b5cc2b": "Przygotowywanie",
@@ -3901,7 +3902,6 @@
   "4a026afae5f2ff86": "Nie ma teraz czego resetować.",
   "4a0fe16bbac8d9cf": "Dodaj reakcję",
   "4a2528bddfc4b083": "Żądanie nie powiodło się.",
-  "4a42e07ee5da48fc": "Łączenie z komputerem",
   "4a498d0b15b91d52": "Wymagane dane od użytkownika",
   "4a5012f148aa9326": [
     [
@@ -7285,6 +7285,7 @@
     ]
   ],
   "8826d571202a4a94": "Preferowana kolejność",
+  "8828b937fb5116b1": "Połączenie anulowane",
   "88371b74f569f3ce": ["Czas, ", ["time"], " ", ["zone"]],
   "883cb1fd1467ce6f": "Użycie",
   "883d489d2c10e9c0": ["Zaakceptowano dla ", ["machine"]],
@@ -10693,6 +10694,7 @@
     ]
   ],
   "bf3283f05a785a2d": "Folder",
+  "bf603eb2ae1016ca": "Wybudź jeden z nich i otwórz na nim aplikację Bottega. Ten telefon połączy się automatycznie.",
   "bf66f2a6e7907771": "Załączniki",
   "bf783191a452b78a": "Nieaktualne",
   "bf8f51da569244c6": "Zaloguj się",
@@ -13523,6 +13525,7 @@
   ],
   "ec88a8212d95fe67": "Nie pokazuj tego ponownie",
   "ec8d146a2c411dc1": ["Pokaż model: ", ["provider"], ", ", ["model"]],
+  "ec97670132864248": "Nie można połączyć się z Twoimi komputerami",
   "ec9cf2df4d5f01da": "Kontekst niedostępny. Odwołanie zostało skopiowane bez swojego ładunku. Skopiuj je ponownie z oryginalnej wiadomości albo usuń.",
   "eca8f0f5e82dca02": "Diagnostyka",
   "ecba5df38e97ffdd": "Projekty",
@@ -14361,6 +14364,7 @@
   "fd7eb789f771b34b": ["Telefon (", ["device"], ")"],
   "fd84b9005becf313": "Ten katalog ZIP64 jest za duży lub uszkodzony.",
   "fd895c390f33d87d": "Przenieś ten wątek",
+  "fd8f4bca8c8d846f": "Twój komputer jest online. Możesz połączyć się ponownie w dowolnej chwili.",
   "fd9d2ae3840573a0": "Zapisywanie i udostępnianie plików jest niedostępne na tym urządzeniu.",
   "fda9516fa4e612a9": "Utwórz worktree",
   "fdc9ee42e9488353": [

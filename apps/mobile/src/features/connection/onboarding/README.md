@@ -12,6 +12,6 @@
 - `FirstEnvironmentCloud.tsx` discovers the signed-in account's computers into a single unified list card with a borderless account footnote.
 - `FirstEnvironmentStatus.tsx` renders a unified device identity + approval code / expanded diagnostics card.
 
-The setup gate waits for the saved catalog to load. A first connection pending approval stays in setup after a restart. An existing saved environment can open Home while offline. A first connection in progress shows only the loader; pages appear when the user must act (no computer, failure, approval).
+The setup gate waits for the saved catalog to load. A first connection pending approval stays in setup after a restart. An existing saved environment can open Home while offline. A first connection in progress shows only the loader; pages appear when the user must act (no computer, an unreachable computer, failure, approval).
 
 [PROTOCOL]: Update this header when making changes.

@@ -434,6 +434,7 @@ describe("resolveAccountOnlyCloudPhase", () => {
     hasCheckingEnvironment: false,
     isAutoConnecting: false,
     hasRetriableOnlineEnvironment: false,
+    hasUnreachableComputer: false,
   } as const;
 
   it("stays in loading right after sign-in until initial relay discovery completes", () => {
@@ -458,6 +459,25 @@ describe("resolveAccountOnlyCloudPhase", () => {
         isAutoConnecting: true,
       }),
     ).toBe("loading");
+
+    const computerId = EnvironmentId.make("env-1");
+    expect(
+      resolveAccountOnlyAutoConnectStatus({
+        userId: "user-1",
+        candidateIds: [],
+        autoState: {
+          ...EMPTY_MOBILE_CONNECT_AUTO_STATE,
+          userId: "user-1",
+          attemptedIds: new Set([computerId]),
+          connectingIds: new Set([computerId]),
+        },
+      }),
+    ).toEqual({
+      isConnecting: true,
+      hasRetriable: false,
+      hasFailure: false,
+      lastError: null,
+    });
   });
 
   it("offers retry instead of spinning forever when registration failed or setup was cancelled while the computer stays online", () => {
@@ -556,6 +576,57 @@ describe("resolveAccountOnlyCloudPhase", () => {
         hasSettledDiscovery: true,
       }),
     ).toBe("waiting-for-computer");
+
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: true,
+        refreshing: true,
+        hasSettledDiscovery: true,
+        hasCheckingEnvironment: true,
+      }),
+    ).toBe("waiting-for-computer");
+  });
+
+  it("names an unreachable computer instead of asking to sign in, and holds that page during background polls", () => {
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: true,
+        hasSettledDiscovery: true,
+        hasUnreachableComputer: true,
+      }),
+    ).toBe("computer-unreachable");
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: false,
+        refreshing: true,
+        hasSettledDiscovery: true,
+        hasUnreachableComputer: true,
+      }),
+    ).toBe("computer-unreachable");
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: true,
+        refreshing: true,
+        hasSettledDiscovery: true,
+        hasCheckingEnvironment: true,
+        hasUnreachableComputer: true,
+      }),
+    ).toBe("computer-unreachable");
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: true,
+        refreshing: true,
+        hasSettledDiscovery: true,
+        hasCheckingEnvironment: true,
+        hasUnreachableComputer: true,
+        isAutoConnecting: true,
+      }),
+    ).toBe("loading");
   });
 
   it("shows waiting-for-computer immediately when discovery is offline or errored", () => {

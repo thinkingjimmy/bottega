@@ -208,12 +208,17 @@ export function resolveOAuthProviderOrder(
     : (["oauth_apple", "oauth_google"] as const);
 }
 
-export type AccountOnlyCloudPhase = "loading" | "retry" | "waiting-for-computer";
+export type AccountOnlyCloudPhase =
+  | "loading"
+  | "retry"
+  | "computer-unreachable"
+  | "waiting-for-computer";
 
 /**
  * Discovery and auto-connect share one loading phase so sign-in leads to Home without status pages.
  * When an online computer was already attempted and failed or was cancelled, returns "retry"
- * instead of spinning indefinitely.
+ * instead of spinning indefinitely. After the first settled listing, background polls keep the page
+ * they started on; a computer that the account lists but that cannot be reached gets its own page.
  */
 export function resolveAccountOnlyCloudPhase(input: {
   readonly listed: boolean;
@@ -223,20 +228,18 @@ export function resolveAccountOnlyCloudPhase(input: {
   readonly hasCheckingEnvironment: boolean;
   readonly isAutoConnecting: boolean;
   readonly hasRetriableOnlineEnvironment: boolean;
+  readonly hasUnreachableComputer: boolean;
 }): AccountOnlyCloudPhase {
-  if (input.isAutoConnecting) {
+  if (input.isAutoConnecting) return "loading";
+  if (input.hasRetriableOnlineEnvironment) return "retry";
+  if (
+    !input.hasSettledDiscovery &&
+    !input.hasListingError &&
+    (input.hasCheckingEnvironment || !input.listed || input.refreshing)
+  ) {
     return "loading";
   }
-  if (input.hasRetriableOnlineEnvironment) {
-    return "retry";
-  }
-  if (input.hasCheckingEnvironment) {
-    return "loading";
-  }
-  if (!input.hasSettledDiscovery && !input.hasListingError && (!input.listed || input.refreshing)) {
-    return "loading";
-  }
-  return "waiting-for-computer";
+  return input.hasUnreachableComputer ? "computer-unreachable" : "waiting-for-computer";
 }
 
 export function sortOnboardingCloudEnvironments<T extends { readonly available: boolean }>(

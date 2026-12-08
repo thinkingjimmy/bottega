@@ -2306,6 +2306,7 @@
   "2dbf1c7e4745f022": "conexiones",
   "2dc9aa6d357cd5bd": "Quitar mensaje en cola",
   "2dd1b3ac133792fd": ["Autenticado · ", ["detail"]],
+  "2de7ec5f7ff5e235": "Actívalo y abre Bottega en él. Este teléfono se conectará automáticamente.",
   "2decd7b55c7e3ff2": ["Buscó ", ["query"]],
   "2df76011417604dd": "Este hilo continuará en una carpeta vacía. La conversación se queda aquí.",
   "2e07ac73a545eb58": "Los entornos seleccionados usan valores distintos",
@@ -2412,7 +2413,6 @@
     ]
   ],
   "30acc752519ca54c": "Enviar ahora",
-  "30ae9869ecbea57b": "Abriendo sesión y sincronizando proyectos. La pantalla de inicio se abrirá automáticamente al conectar.",
   "30b0370337d33f46": [
     [
       "status",
@@ -2844,6 +2844,7 @@
   "38fde2d59c82c5f1": "Fusionar una pull request",
   "390ef0d79b238cff": "Consultar las pull requests vinculadas",
   "391039d1a7a1a337": "Una decisión de accesibilidad",
+  "3918c2ea59e63802": ["No se puede acceder a ", ["computer"]],
   "391e76391af3a049": "Añadir a este hilo un repositorio seguido",
   "3920d50c4926bb7f": "Intentó desvincular pull requests",
   "392ddd7038b5cc2b": "Preparando",
@@ -3723,7 +3724,6 @@
   "4a026afae5f2ff86": "Ahora mismo no hay nada que restablecer.",
   "4a0fe16bbac8d9cf": "Añadir una reacción",
   "4a2528bddfc4b083": "La solicitud falló.",
-  "4a42e07ee5da48fc": "Conectando con el ordenador",
   "4a498d0b15b91d52": "Se necesita una respuesta del usuario",
   "4a5012f148aa9326": [
     [
@@ -6859,6 +6859,7 @@
     ]
   ],
   "8826d571202a4a94": "Orden preferido",
+  "8828b937fb5116b1": "Conexión cancelada",
   "88371b74f569f3ce": ["Hora, ", ["time"], " ", ["zone"]],
   "883cb1fd1467ce6f": "Uso",
   "883d489d2c10e9c0": ["Aceptado para ", ["machine"]],
@@ -9981,6 +9982,7 @@
     ]
   ],
   "bf3283f05a785a2d": "Carpeta",
+  "bf603eb2ae1016ca": "Activa uno de ellos y abre Bottega en él. Este teléfono se conectará automáticamente.",
   "bf66f2a6e7907771": "Adjuntos",
   "bf783191a452b78a": "Desactualizada",
   "bf8f51da569244c6": "Iniciar sesión",
@@ -12523,6 +12525,7 @@
   ],
   "ec88a8212d95fe67": "No volver a mostrar",
   "ec8d146a2c411dc1": ["Mostrar modelo: ", ["provider"], ", ", ["model"]],
+  "ec97670132864248": "No se puede acceder a tus ordenadores",
   "ec9cf2df4d5f01da": "Contexto no disponible. La referencia se copió sin su contenido. Vuelve a copiarla desde el mensaje original o quítala.",
   "eca8f0f5e82dca02": "Diagnóstico",
   "ecba5df38e97ffdd": "Proyectos",
@@ -13325,6 +13328,7 @@
   "fd7eb789f771b34b": ["Teléfono (", ["device"], ")"],
   "fd84b9005becf313": "Este directorio ZIP64 es demasiado grande o está dañado.",
   "fd895c390f33d87d": "Mover este hilo",
+  "fd8f4bca8c8d846f": "Tu ordenador está en línea. Puedes volver a conectarte en cualquier momento.",
   "fd9d2ae3840573a0": "Guardar y compartir archivos no está disponible en este dispositivo.",
   "fda9516fa4e612a9": "Crear worktree",
   "fdc9ee42e9488353": [
