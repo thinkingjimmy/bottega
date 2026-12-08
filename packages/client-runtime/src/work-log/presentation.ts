@@ -1079,7 +1079,7 @@ export function liveThoughtLine(markdown: string): string {
   const heading = THOUGHT_HEADING.exec(markdown)?.[1];
   const text = stripBoldMarkers(
     (heading ?? markdown)
-      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/!?\[([^\]]*)\]\((?:\\.|[^\\()]|\((?:\\.|[^\\()])*\))*\)/g, "$1")
       .replace(/^[ \t]*(?:#{1,6}|[-*+]|\d+\.)[ \t]+/gm, ""),
   )
     .replace(/`+|~~/g, "")
