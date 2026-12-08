@@ -10,7 +10,6 @@ import { m } from "~/i18n/messages";
 import { FILL_PREVIEW_VIEWPORT, type ScopedThreadRef } from "@t3tools/contracts";
 import { previewPdfAssetUrl } from "@t3tools/shared/preview";
 import { useEnvironmentHttpBaseUrl } from "~/state/environments";
-import { Hand, PanelRightIcon, PictureInPicture2, XIcon } from "lucide-react";
 import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
@@ -41,13 +40,15 @@ import {
   closeServerPictureInPicture,
   openServerPictureInPicture,
   serverPictureInPictureKey,
-  supportsServerPictureInPicture,
   useServerPictureInPictureKey,
 } from "~/browser/serverPictureInPicture";
 import { useBrowserLayoutZoomFactor } from "~/browser/useBrowserLayoutZoomFactor";
-import { Button } from "~/components/ui/button";
+// bottega: Unified single-row floating preview action bar for browser and device mini players.
+import {
+  FloatingBrowserPreviewActions,
+  FloatingPreviewActions,
+} from "~/bottega/panel/FloatingPreviewActions";
 import { toastManager } from "~/components/ui/toast";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { cn } from "~/lib/utils";
 import { useThreadPreviewState } from "~/previewStateStore";
 import {
@@ -284,9 +285,6 @@ function BrowserMiniPlayer({ threadRef, tabId, miniPlayer }: Props & { readonly 
       : null;
   const loadFailed = snapshot.navStatus._tag === "LoadFailed" ? snapshot.navStatus : null;
   const poppedOut = serverTab ? serverPictureInPicture : Boolean(desktopOverlay?.pictureInPicture);
-  const canPopOut = serverTab
-    ? poppedOut || (pdfUrl === null && supportsServerPictureInPicture())
-    : true;
 
   return (
     <MiniPlayerShell
@@ -296,54 +294,18 @@ function BrowserMiniPlayer({ threadRef, tabId, miniPlayer }: Props & { readonly 
       label={gt`Floating browser preview`}
       recording={recording}
       onOpenInPanel={openInPanel}
+      // bottega: Delegate browser-specific floating preview actions and pop-out policy to the Bottega panel module.
       pillActions={
-        <>
-          {hasControl ? (
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    aria-label={gt`Release control`}
-                    onPointerDown={(event) => event.stopPropagation()}
-                    onClick={() => serverSurfaceRef.current?.releaseControl()}
-                  />
-                }
-              >
-                <Hand />
-              </TooltipTrigger>
-              <TooltipPopup side="top">
-                <T>Release control</T>
-              </TooltipPopup>
-            </Tooltip>
-          ) : null}
-          {canPopOut ? (
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant={poppedOut ? "secondary" : "ghost"}
-                    size="icon-xs"
-                    aria-label={
-                      poppedOut
-                        ? gt`Close popped-out preview`
-                        : gt`Pop preview into separate window`
-                    }
-                    disabled={!serverTab && !desktopOverlay?.hasWebContents}
-                    onPointerDown={(event) => event.stopPropagation()}
-                    onClick={toggleNativePictureInPicture}
-                  />
-                }
-              >
-                <PictureInPicture2 />
-              </TooltipTrigger>
-              <TooltipPopup side="top">
-                {poppedOut ? gt`Close separate window` : gt`Pop into separate window`}
-              </TooltipPopup>
-            </Tooltip>
-          ) : null}
-        </>
+        <FloatingBrowserPreviewActions
+          hasControl={hasControl}
+          onReleaseControl={() => serverSurfaceRef.current?.releaseControl()}
+          isArtifact={snapshot.artifactItemId !== undefined}
+          serverTab={serverTab}
+          hasPdf={pdfUrl !== null}
+          poppedOut={poppedOut}
+          popOutDisabled={!serverTab && !desktopOverlay?.hasWebContents}
+          onTogglePopOut={toggleNativePictureInPicture}
+        />
       }
     >
       {(frame) =>
@@ -507,24 +469,9 @@ function MiniPlayerShell({
   readonly cornerRadius?: (frame: PreviewMiniPlayerSize) => number;
   readonly children: (frame: PreviewMiniPlayerFrame) => ReactNode;
 }) {
-  const gt = useGT();
   const canvas = useChatCanvas();
   const gestureRef = useRef<PreviewMiniPlayerGesture | null>(null);
   const captureRef = useRef<HTMLElement | null>(null);
-  // Touch toggles the pill after the tap's click so that click cannot land on the newly opened pill.
-  const [pillOpen, setPillOpen] = useState(false);
-  const handleTappedRef = useRef(false);
-  const handleRef = useRef<HTMLDivElement | null>(null);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- document pointerdown listener closes the open pill on an outside press
-  useEffect(() => {
-    if (!pillOpen) return;
-    const dismiss = (event: PointerEvent) => {
-      if (event.target instanceof Node && handleRef.current?.contains(event.target)) return;
-      setPillOpen(false);
-    };
-    document.addEventListener("pointerdown", dismiss, true);
-    return () => document.removeEventListener("pointerdown", dismiss, true);
-  }, [pillOpen]);
   const container = canvas?.container ?? null;
   const sourceKey = previewMiniPlayerSourceKey(miniPlayer.source);
   const heldSourceKey = streamedSourceKey(threadRef, sourceKey);
@@ -532,7 +479,6 @@ function MiniPlayerShell({
 
   const radius = frame ? cornerRadius(frame) : PREVIEW_MINI_PLAYER_CORNER_RADIUS;
   const pillInset = Math.max(8, Math.round(radius * 0.55));
-  const pinOpenInPanel = miniPlayer.source.kind === "browser";
 
   const close = () => {
     usePreviewMiniPlayerStore.getState().close(threadRef);
@@ -543,7 +489,6 @@ function MiniPlayerShell({
     const gesture = gestureRef.current;
     if (!gesture) return null;
     gestureRef.current = null;
-    handleTappedRef.current = false;
     const handle = captureRef.current;
     captureRef.current = null;
     if (handle?.hasPointerCapture(gesture.pointerId)) {
@@ -625,12 +570,7 @@ function MiniPlayerShell({
 
   const endGesture = (event: ReactPointerEvent<HTMLElement>) => {
     if (gestureRef.current?.pointerId !== event.pointerId) return;
-    const gesture = finishGesture();
-    handleTappedRef.current =
-      event.type === "pointerup" &&
-      gesture?.direction === null &&
-      gesture.pointerType === "touch" &&
-      !gesture.moved;
+    finishGesture();
   };
 
   // Capture can go without a release or cancel: the handle is replaced, or the platform takes it.
@@ -642,27 +582,6 @@ function MiniPlayerShell({
       finishGesture();
     }
   };
-
-  const openInPanelButton = (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            variant={pinOpenInPanel ? "secondary" : "ghost"}
-            size="icon-xs"
-            aria-label={gt`Open preview in right panel`}
-            onPointerDown={(event) => event.stopPropagation()}
-            onClick={onOpenInPanel}
-          />
-        }
-      >
-        <PanelRightIcon aria-hidden />
-      </TooltipTrigger>
-      <TooltipPopup side="top">
-        <T>Open in right panel</T>
-      </TooltipPopup>
-    </Tooltip>
-  );
 
   return (
     <div className="pointer-events-none absolute inset-0">
@@ -695,73 +614,22 @@ function MiniPlayerShell({
               onLostPointerCapture={handleLostCapture}
             />
           ))}
-          {/* bottega: The corner actions sit above the native browser's agent overlay. */}
-          <div
-            className="pointer-events-none absolute z-[49] flex items-center gap-2 pointer-coarse:gap-5"
-            style={{ right: pillInset, top: pillInset }}
-          >
-            <div
-              ref={handleRef}
-              data-pill-open={pillOpen ? "" : undefined}
-              className="group pointer-events-auto relative size-3 touch-none cursor-grab active:cursor-grabbing pointer-coarse:-m-2.5 pointer-coarse:size-8"
-              onPointerDown={(event) => beginGesture(event, null)}
-              onPointerMove={handlePointerMove}
-              onPointerUp={endGesture}
-              onPointerCancel={endGesture}
-              onLostPointerCapture={handleLostCapture}
-              onClick={() => {
-                if (!handleTappedRef.current) return;
-                handleTappedRef.current = false;
-                setPillOpen((open) => !open);
-              }}
-            >
-              <div
-                role={recording ? "status" : undefined}
-                aria-label={recording ? gt`Recording preview` : undefined}
-                aria-hidden={!recording}
-                className="absolute right-0 top-0 size-2 transition-opacity group-hover:opacity-0 group-focus-within:opacity-0 group-data-pill-open:opacity-0 pointer-coarse:right-2.5 pointer-coarse:top-2.5"
-              >
-                <span
-                  className={cn(
-                    "block size-2 rounded-full shadow-sm ring-1 ring-background/70",
-                    recording
-                      ? "bg-destructive motion-safe:animate-status-pulse"
-                      : "bg-foreground/25",
-                  )}
-                />
-              </div>
-              <div className="pointer-events-none absolute right-0 top-0 flex h-8 cursor-grab items-center gap-0.5 rounded-lg border border-border/80 bg-popover/92 p-0.5 opacity-0 shadow-lg/20 backdrop-blur-xl transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-data-pill-open:pointer-events-auto group-data-pill-open:opacity-100 active:cursor-grabbing pointer-coarse:right-2.5 pointer-coarse:top-2.5">
-                {recording ? (
-                  <span aria-hidden className="flex size-6 shrink-0 items-center justify-center">
-                    <span className="size-2 rounded-full bg-destructive motion-safe:animate-status-pulse" />
-                  </span>
-                ) : null}
-                {pinOpenInPanel ? null : openInPanelButton}
-                {pillActions}
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        aria-label={gt`Close floating preview`}
-                        onPointerDown={(event) => event.stopPropagation()}
-                        onClick={close}
-                      />
-                    }
-                  >
-                    <XIcon />
-                  </TooltipTrigger>
-                  <TooltipPopup side="top">
-                    <T>Close floating preview</T>
-                  </TooltipPopup>
-                </Tooltip>
-              </div>
-            </div>
-            {pinOpenInPanel ? (
-              <div className="pointer-events-auto flex">{openInPanelButton}</div>
-            ) : null}
-          </div>
+          {/* bottega: Render a unified single-row action pill clamped to the canvas and clear of chat. */}
+          <FloatingPreviewActions
+            inset={pillInset}
+            frame={frame}
+            container={container}
+            layout={canvas?.layout ?? null}
+            recording={recording}
+            actions={pillActions}
+            onOpenInPanel={onOpenInPanel}
+            onClose={close}
+            onDragPointerDown={(event) => beginGesture(event, null)}
+            onDragPointerMove={handlePointerMove}
+            onDragPointerUp={endGesture}
+            onDragPointerCancel={endGesture}
+            onDragLostPointerCapture={handleLostCapture}
+          />
         </section>
       ) : null}
     </div>
