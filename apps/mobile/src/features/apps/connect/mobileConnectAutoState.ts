@@ -107,18 +107,23 @@ export function resolveAccountOnlyAutoConnectStatus(input: {
   readonly hasFailure: boolean;
   readonly lastError: string | null;
 } {
-  if (input.userId === null || input.candidateIds.length === 0) {
+  if (input.userId === null) {
+    return { isConnecting: false, hasRetriable: false, hasFailure: false, lastError: null };
+  }
+  // A background poll empties the discovered list while a registration is still in flight.
+  if (input.autoState.userId === input.userId && input.autoState.connectingIds.size > 0) {
+    return { isConnecting: true, hasRetriable: false, hasFailure: false, lastError: null };
+  }
+  if (input.candidateIds.length === 0) {
     return { isConnecting: false, hasRetriable: false, hasFailure: false, lastError: null };
   }
   if (input.autoState.userId !== input.userId) {
     // The coordinator has not run for this signed-in user yet, so auto-connect is about to start.
     return { isConnecting: true, hasRetriable: false, hasFailure: false, lastError: null };
   }
-  const isConnecting = input.candidateIds.some(
-    (id) => input.autoState.connectingIds.has(id) || !input.autoState.attemptedIds.has(id),
-  );
+  const isConnecting = input.candidateIds.some((id) => !input.autoState.attemptedIds.has(id));
   const hasFailure = input.candidateIds.some((id) => input.autoState.failedIds.has(id));
-  const hasRetriable = !isConnecting && input.candidateIds.length > 0;
+  const hasRetriable = !isConnecting;
   return {
     isConnecting,
     hasRetriable,

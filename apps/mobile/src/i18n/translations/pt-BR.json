@@ -2345,6 +2345,7 @@
   "2dbf1c7e4745f022": "conexões",
   "2dc9aa6d357cd5bd": "Remover mensagem da fila",
   "2dd1b3ac133792fd": ["Autenticado · ", ["detail"]],
+  "2de7ec5f7ff5e235": "Reative-o e abra o Bottega nele. Este telefone se conectará automaticamente.",
   "2decd7b55c7e3ff2": ["Pesquisou ", ["query"]],
   "2df76011417604dd": "Esta conversa continuará em uma pasta vazia. O histórico permanece aqui.",
   "2e07ac73a545eb58": "Os ambientes selecionados usam valores diferentes",
@@ -2453,7 +2454,6 @@
     ]
   ],
   "30acc752519ca54c": "Enviar agora",
-  "30ae9869ecbea57b": "Abrindo sessão e sincronizando projetos. A tela inicial abrirá automaticamente após conectar.",
   "30b0370337d33f46": [
     [
       "status",
@@ -2888,6 +2888,7 @@
   "38fde2d59c82c5f1": "Mesclar um pull request",
   "390ef0d79b238cff": "Verificar os pull requests vinculados",
   "391039d1a7a1a337": "Uma decisão de acessibilidade",
+  "3918c2ea59e63802": ["Não foi possível acessar ", ["computer"]],
   "391e76391af3a049": "Adicionar um repositório rastreado a esta thread",
   "3920d50c4926bb7f": "Tentou desvincular pull requests",
   "392ddd7038b5cc2b": "Preparando",
@@ -3784,7 +3785,6 @@
   "4a026afae5f2ff86": "Nada para redefinir no momento.",
   "4a0fe16bbac8d9cf": "Adicionar uma reação",
   "4a2528bddfc4b083": "A solicitação falhou.",
-  "4a42e07ee5da48fc": "Conectando ao computador",
   "4a498d0b15b91d52": "Resposta do usuário necessária",
   "4a5012f148aa9326": [
     [
@@ -3908,7 +3908,6 @@
   "4ca6604763ab9ec4": "Responsável",
   "4caaafb5bd6e5556": "Jurídico",
   "4cbc877d12a5a1c1": "Não foi possível restaurar a mensagem não enviada.",
-  "4cbf0d650debbae6": "Host local alcançado",
   "4cc505ac3795d0e4": "Inacessível",
   "4cdb2df34a972b7a": "Leva o turno mais recente desta thread para a origem dela",
   "4cea84cc88f5c326": [
@@ -5493,7 +5492,6 @@
     ]
   ],
   "6d63f6013a39f986": "Atividade dos agentes em andamento",
-  "6d64d3c98cd2240c": "Estabelecendo conexão e verificando aprovação do host…",
   "6d67f965a43149e6": "Escolha um computador",
   "6da54246fead0e8f": [
     [
@@ -6928,6 +6926,7 @@
     ]
   ],
   "8826d571202a4a94": "Ordem de preferência",
+  "8828b937fb5116b1": "Conexão cancelada",
   "88371b74f569f3ce": ["Horário, ", ["time"], " ", ["zone"]],
   "883cb1fd1467ce6f": "Uso",
   "883d489d2c10e9c0": ["Aceito para ", ["machine"]],
@@ -7110,7 +7109,6 @@
       "v": "v"
     }
   ],
-  "8b6a0b094e820bb1": ["Conectado ao relay do ", ["product"]],
   "8b6b79702f5776bd": "Renomear thread",
   "8b792eeab644546b": "Resposta da caixa de diálogo",
   "8b883c038d6b98a6": "Não foi possível rejeitar a máquina",
@@ -7923,6 +7921,7 @@
   "9730c3539cdb49ab": "Este rastreador não tem rótulos",
   "9734646e5b74dc5a": "Código de pareamento recusado",
   "9740d4ee4eb5763d": "Cancelado",
+  "9747eeb9a83d3292": "A tela inicial abrirá automaticamente após conectar.",
   "9767cd85f2cdc1fd": "Não foi possível preparar o anexo para compartilhamento.",
   "977539bdf20f82a3": "Verificar versões das ferramentas de dispositivo",
   "9779e0598b05a0ea": ["Remover o projeto \"", ["label"], "\"?"],
@@ -9258,6 +9257,7 @@
   "af19bf6c7bffb90a": "Bottega account",
   "af202eef507795c9": "Com falha",
   "af303641e397a79c": "Desativar notificações",
+  "af66f8779ab54d0d": "Conectando ao seu computador…",
   "af8cf253663d2106": "Instruções do sistema",
   "af8f2a96e9672196": [["error"], " Salve o ZIP para abri-lo em outro app."],
   "afb937fdab286709": [["label"], " em ", ["elapsed"]],
@@ -10083,6 +10083,7 @@
     ]
   ],
   "bf3283f05a785a2d": "Pasta",
+  "bf603eb2ae1016ca": "Reative um deles e abra o Bottega nele. Este telefone se conectará automaticamente.",
   "bf66f2a6e7907771": "Anexos",
   "bf783191a452b78a": "Desatualizada",
   "bf8f51da569244c6": "Entrar",
@@ -10277,7 +10278,6 @@
   "c35491a5a08e8fa5": "Dados do site",
   "c35628263e6e2ba7": "Chave de API de voz",
   "c357fbf49a743a2a": ["Carregando hooks do ", ["provider"]],
-  "c35d7e87de83c2f3": "Abrindo sessão e sincronizando projetos…",
   "c35ed4421a3079f4": [
     "Crie um código de pareamento em ",
     ["environment"],
@@ -12648,6 +12648,7 @@
   ],
   "ec88a8212d95fe67": "Não mostrar novamente",
   "ec8d146a2c411dc1": ["Mostrar modelo: ", ["provider"], ", ", ["model"]],
+  "ec97670132864248": "Não foi possível acessar seus computadores",
   "ec9cf2df4d5f01da": "Contexto indisponível. A referência foi copiada sem o conteúdo. Copie-a novamente da mensagem original ou remova-a.",
   "eca8f0f5e82dca02": "Diagnóstico",
   "ecba5df38e97ffdd": "Projetos",
@@ -13460,6 +13461,7 @@
   "fd7eb789f771b34b": ["Celular (", ["device"], ")"],
   "fd84b9005becf313": "Este diretório ZIP64 é grande demais ou está danificado.",
   "fd895c390f33d87d": "Mover esta conversa",
+  "fd8f4bca8c8d846f": "Seu computador está online. Você pode se conectar novamente a qualquer momento.",
   "fd9d2ae3840573a0": "Salvar e compartilhar arquivos não está disponível neste dispositivo.",
   "fda9516fa4e612a9": "Criar worktree",
   "fdc9ee42e9488353": [

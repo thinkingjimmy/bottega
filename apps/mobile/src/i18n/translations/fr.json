@@ -2349,6 +2349,7 @@
   "2dbf1c7e4745f022": "connexions",
   "2dc9aa6d357cd5bd": "Retirer le message de la file d’attente",
   "2dd1b3ac133792fd": ["Authentifié · ", ["detail"]],
+  "2de7ec5f7ff5e235": "Sortez-le de veille et ouvrez-y Bottega. Ce téléphone se connectera automatiquement.",
   "2decd7b55c7e3ff2": ["Recherche de ", ["query"]],
   "2df76011417604dd": "Cette conversation continuera dans un dossier vide. Son historique reste ici.",
   "2e07ac73a545eb58": "Les environnements sélectionnés utilisent des valeurs différentes",
@@ -2457,7 +2458,6 @@
     ]
   ],
   "30acc752519ca54c": "Envoyer maintenant",
-  "30ae9869ecbea57b": "Ouverture de session et synchronisation des projets. L’accueil s’ouvrira automatiquement une fois connecté.",
   "30b0370337d33f46": [
     [
       "status",
@@ -2897,6 +2897,7 @@
   "38fde2d59c82c5f1": "Fusionner une pull request",
   "390ef0d79b238cff": "Vérifier les pull requests associées",
   "391039d1a7a1a337": "Une décision d’accessibilité",
+  "3918c2ea59e63802": ["Impossible de joindre ", ["computer"]],
   "391e76391af3a049": "Ajouter un dépôt suivi à ce fil",
   "3920d50c4926bb7f": "Tentative de dissociation de pull requests",
   "392ddd7038b5cc2b": "Préparation",
@@ -3792,7 +3793,6 @@
   "4a026afae5f2ff86": "Rien à réinitialiser pour le moment.",
   "4a0fe16bbac8d9cf": "Ajouter une réaction",
   "4a2528bddfc4b083": "La requête a échoué.",
-  "4a42e07ee5da48fc": "Connexion à l’ordinateur",
   "4a498d0b15b91d52": "Réponse requise",
   "4a5012f148aa9326": [
     [
@@ -3928,7 +3928,6 @@
   "4ca6604763ab9ec4": "Assigné",
   "4caaafb5bd6e5556": "Mentions légales",
   "4cbc877d12a5a1c1": "Le message non envoyé n’a pas pu être restauré.",
-  "4cbf0d650debbae6": "Hôte local joint",
   "4cc505ac3795d0e4": "Injoignable",
   "4cdb2df34a972b7a": "Ramener le dernier tour de ce fil dans sa source",
   "4cea84cc88f5c326": [
@@ -5523,7 +5522,6 @@
     ]
   ],
   "6d63f6013a39f986": "Activité en cours des agents",
-  "6d64d3c98cd2240c": "Établissement de la liaison et vérification de l’approbation…",
   "6d67f965a43149e6": "Choisir un ordinateur",
   "6da54246fead0e8f": [
     [
@@ -6965,6 +6963,7 @@
     ]
   ],
   "8826d571202a4a94": "Ordre de préférence",
+  "8828b937fb5116b1": "Connexion annulée",
   "88371b74f569f3ce": ["Heure, ", ["time"], " ", ["zone"]],
   "883cb1fd1467ce6f": "Utilisation",
   "883d489d2c10e9c0": ["Accepté pour ", ["machine"]],
@@ -7147,7 +7146,6 @@
       "v": "v"
     }
   ],
-  "8b6a0b094e820bb1": ["Connecté au relais ", ["product"]],
   "8b6b79702f5776bd": "Renommer le fil",
   "8b792eeab644546b": "Réponse à la boîte de dialogue",
   "8b883c038d6b98a6": "Impossible de refuser la machine",
@@ -7955,6 +7953,7 @@
   "9730c3539cdb49ab": "Ce gestionnaire de tickets n’a aucun libellé",
   "9734646e5b74dc5a": "Code d’appairage refusé",
   "9740d4ee4eb5763d": "Annulé",
+  "9747eeb9a83d3292": "L’accueil s’ouvrira automatiquement une fois connecté.",
   "9767cd85f2cdc1fd": "Impossible de préparer la pièce jointe pour le partage.",
   "977539bdf20f82a3": "Vérifier les versions des outils d’appareil",
   "9779e0598b05a0ea": ["Retirer le projet « ", ["label"], " » ?"],
@@ -9286,6 +9285,7 @@
   "af19bf6c7bffb90a": "Bottega account",
   "af202eef507795c9": "Échec",
   "af303641e397a79c": "Désactiver les notifications",
+  "af66f8779ab54d0d": "Connexion à votre ordinateur…",
   "af8cf253663d2106": "Instructions système",
   "af8f2a96e9672196": [["error"], " Enregistrez le ZIP pour l’ouvrir dans une autre app."],
   "afb937fdab286709": [["label"], " en ", ["elapsed"]],
@@ -10113,6 +10113,7 @@
     ]
   ],
   "bf3283f05a785a2d": "Dossier",
+  "bf603eb2ae1016ca": "Sortez l’un d’eux de veille et ouvrez-y Bottega. Ce téléphone se connectera automatiquement.",
   "bf66f2a6e7907771": "Pièces jointes",
   "bf783191a452b78a": "Obsolète",
   "bf8f51da569244c6": "Connexion",
@@ -10307,7 +10308,6 @@
   "c35491a5a08e8fa5": "Données du site",
   "c35628263e6e2ba7": "Clé d’API vocale",
   "c357fbf49a743a2a": ["Chargement des hooks de ", ["provider"]],
-  "c35d7e87de83c2f3": "Ouverture de session et synchronisation des projets…",
   "c35ed4421a3079f4": [
     "Créez un code d’appairage sur ",
     ["environment"],
@@ -12688,6 +12688,7 @@
   ],
   "ec88a8212d95fe67": "Ne plus afficher",
   "ec8d146a2c411dc1": ["Afficher le modèle : ", ["provider"], ", ", ["model"]],
+  "ec97670132864248": "Impossible de joindre vos ordinateurs",
   "ec9cf2df4d5f01da": "Contexte indisponible. La référence a été copiée sans son contenu. Copiez-la à nouveau depuis le message d’origine ou supprimez-la.",
   "eca8f0f5e82dca02": "Diagnostics",
   "ecba5df38e97ffdd": "Projets",
@@ -13509,6 +13510,7 @@
   "fd7eb789f771b34b": ["Téléphone (", ["device"], ")"],
   "fd84b9005becf313": "Ce répertoire ZIP64 est trop volumineux ou endommagé.",
   "fd895c390f33d87d": "Déplacer ce fil",
+  "fd8f4bca8c8d846f": "Votre ordinateur est en ligne. Vous pouvez vous reconnecter à tout moment.",
   "fd9d2ae3840573a0": "L’enregistrement et le partage de fichiers ne sont pas disponibles sur cet appareil.",
   "fda9516fa4e612a9": "Créer le worktree",
   "fdc9ee42e9488353": [

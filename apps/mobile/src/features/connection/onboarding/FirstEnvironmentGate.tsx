@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Saved connection and preference state, Clerk auth state, root navigation, and the first setup flow.
- * [OUTPUT]: FirstEnvironmentGate, which switches between setup/sign-in and the product.
+ * [INPUT]: Saved connection, preference, and shell sync state, Clerk auth state, root navigation, and the first setup flow.
+ * [OUTPUT]: FirstEnvironmentGate, which switches between the shared loader, setup/sign-in, and the product.
  * [POS]: Root layout boundary. In account-only mode, blocks unauthenticated access and excludes direct connections from setup.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -8,20 +8,39 @@
 import { useAuth } from "@clerk/expo";
 import { useAtomValue } from "@effect/atom-react";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
-import { AsyncResult } from "effect/reactivity";
+import { AsyncResult, Atom } from "effect/reactivity";
 import { useEffectEvent, useLayoutEffect, type ReactNode } from "react";
-import { View } from "react-native";
 
-import { AppActivityIndicator } from "../../../components/ui/AppActivityIndicator";
 import { rootNavigationRef, whenRootNavigationReady } from "../../../lib/rootNavigation";
 import { resetRootStack } from "../../../lib/root-stack-reset";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../../state/preferences";
 import { useAtomCommand } from "../../../state/use-atom-command";
-import { useWorkspaceConnectionState, useWorkspaceEnvironments } from "../../../state/workspace";
+import { environmentShell } from "../../../state/shell";
+import {
+  useWorkspaceConnectionState,
+  useWorkspaceEnvironments,
+  workspaceConnections,
+} from "../../../state/workspace";
+import { isEnvironmentShellPending } from "../../../state/workspaceModel";
 import { hasCloudPublicConfig } from "../../cloud/publicConfig";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
 import { FirstEnvironmentFlow } from "./FirstEnvironmentFlow";
-import { resolveFirstEnvironmentGateDecision } from "./FirstEnvironmentLayout.logic";
+import { FirstEnvironmentLoading } from "./FirstEnvironmentScreen";
+import {
+  hasSyncedEnvironment,
+  resolveFirstEnvironmentGateDecision,
+} from "./FirstEnvironmentLayout.logic";
+
+const hasSyncedEnvironmentAtom = Atom.family((relayOnly: boolean) =>
+  Atom.make((get) =>
+    hasSyncedEnvironment(
+      get(workspaceConnections.environmentsAtom),
+      (environmentId) =>
+        isEnvironmentShellPending(get(environmentShell.stateValueAtom(environmentId))),
+      relayOnly,
+    ),
+  ),
+);
 
 export function FirstEnvironmentGate(props: {
   readonly routeName: string | undefined;
@@ -71,14 +90,9 @@ function FirstEnvironmentGateBody(props: {
     ? preferences.value.firstEnvironmentPending
     : undefined;
   const hasRelayConnections = environments.some((environment) => environment.isRelayManaged);
-  const hasReadyRelayEnvironment =
-    connection.networkStatus !== "offline" &&
-    environments.some(
-      (environment) =>
-        environment.isRelayManaged &&
-        environment.isEnabled &&
-        environment.connectionState === "connected",
-    );
+  const online = connection.networkStatus !== "offline";
+  const syncedEnvironment = useAtomValue(hasSyncedEnvironmentAtom(false));
+  const syncedRelayEnvironment = useAtomValue(hasSyncedEnvironmentAtom(true));
 
   const decision = resolveFirstEnvironmentGateDecision({
     accountOnly: props.accountOnly,
@@ -89,8 +103,8 @@ function FirstEnvironmentGateBody(props: {
     appearanceReady,
     hasConnections: connection.hasConnections,
     hasRelayConnections,
-    hasReadyEnvironment: connection.hasReadyEnvironment,
-    hasReadyRelayEnvironment,
+    hasReadyEnvironment: online && syncedEnvironment,
+    hasReadyRelayEnvironment: online && syncedRelayEnvironment,
     firstEnvironmentPending,
   });
 
@@ -111,11 +125,7 @@ function FirstEnvironmentGateBody(props: {
   }, [decision.shouldFinishSetup]);
 
   if (decision.screen === "loading") {
-    return (
-      <View className="flex-1 items-center justify-center bg-screen">
-        <AppActivityIndicator colorClassName="accent-foreground-muted" />
-      </View>
-    );
+    return <FirstEnvironmentLoading />;
   }
   return decision.screen === "setup" ? <FirstEnvironmentFlow /> : props.children;
 }

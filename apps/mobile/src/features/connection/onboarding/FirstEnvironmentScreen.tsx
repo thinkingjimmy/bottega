@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Mobile theme, launch sky textures, hinge/layout metrics, and setup page content.
- * [OUTPUT]: Scheme B first-connection layout shell, pure welcome screen, and inline notice.
+ * [OUTPUT]: Scheme B first-connection layout shell, shared loading view, pure welcome screen, and inline notice.
  * [POS]: Shared shell for onboarding pages with Foldable/iPad adaptation and Android Back handling.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -22,6 +22,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { useResolveClassNames } from "uniwind";
 
+import { AppActivityIndicator } from "../../../components/ui/AppActivityIndicator";
 import { SymbolView, type AppSymbolName } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
 import { cn } from "../../../lib/cn";
@@ -171,6 +172,44 @@ function HeadingBlock(props: { readonly title?: string; readonly detail?: string
         <Text className="text-[14.5px] leading-[21px] text-foreground-muted">{props.detail}</Text>
       ) : null}
     </View>
+  );
+}
+
+/** The only in-progress state of first setup: the launch spinner, so sign-in leads to Home without status pages. */
+export function FirstEnvironmentLoading(props: {
+  readonly title?: string;
+  readonly detail?: string;
+}) {
+  return (
+    <View
+      className="flex-1 items-center justify-center gap-4 bg-screen px-8"
+      testID="first-environment-loading"
+    >
+      <AppActivityIndicator colorClassName="accent-foreground-muted" />
+      {props.title ? (
+        <View accessibilityLiveRegion="polite" className="items-center gap-1">
+          <Text className="text-center text-[15px] font-t3-semibold text-foreground">
+            {props.title}
+          </Text>
+          {props.detail ? (
+            <Text className="text-center text-sm leading-5 text-foreground-muted">
+              {props.detail}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** The loader from sign-in until Home opens; one fixed message, so the wait never changes pages. */
+export function FirstConnectionLoading() {
+  const gt = useGT();
+  return (
+    <FirstEnvironmentLoading
+      title={gt`Connecting to your computer…`}
+      detail={gt`Home opens automatically once connected.`}
+    />
   );
 }
 

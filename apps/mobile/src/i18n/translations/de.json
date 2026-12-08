@@ -2339,6 +2339,7 @@
   "2dbf1c7e4745f022": "verbindungen",
   "2dc9aa6d357cd5bd": "Eingereihte Nachricht entfernen",
   "2dd1b3ac133792fd": ["Authentifiziert · ", ["detail"]],
+  "2de7ec5f7ff5e235": "Wecke ihn auf und öffne dort Bottega. Dieses Telefon verbindet sich automatisch.",
   "2decd7b55c7e3ff2": [["query"], " gesucht"],
   "2df76011417604dd": "Dieser Thread wird in einem leeren Ordner fortgesetzt. Der Gesprächsverlauf bleibt erhalten.",
   "2e07ac73a545eb58": "Ausgewählte Umgebungen verwenden unterschiedliche Werte",
@@ -2447,7 +2448,6 @@
     ]
   ],
   "30acc752519ca54c": "Jetzt senden",
-  "30ae9869ecbea57b": "Sitzung wird geöffnet und Projekte werden synchronisiert. Nach der Verbindung öffnet sich der Startbereich automatisch.",
   "30b0370337d33f46": [
     [
       "status",
@@ -2886,6 +2886,7 @@
   "38fde2d59c82c5f1": "Pull Request mergen",
   "390ef0d79b238cff": "Verknüpfte Pull Requests prüfen",
   "391039d1a7a1a337": "Eine Barrierefreiheitsentscheidung",
+  "3918c2ea59e63802": [["computer"], " ist nicht erreichbar"],
   "391e76391af3a049": "Ein verfolgtes Repository zu diesem Thread hinzufügen",
   "3920d50c4926bb7f": "Versucht, Pull Requests zu trennen",
   "392ddd7038b5cc2b": "Wird vorbereitet",
@@ -3811,7 +3812,6 @@
   "4a026afae5f2ff86": "Gerade gibt es nichts zurückzusetzen.",
   "4a0fe16bbac8d9cf": "Reaktion hinzufügen",
   "4a2528bddfc4b083": "Die Anfrage ist fehlgeschlagen.",
-  "4a42e07ee5da48fc": "Verbindung zum Computer wird hergestellt",
   "4a498d0b15b91d52": "Benutzereingabe erforderlich",
   "4a5012f148aa9326": [
     [
@@ -3935,7 +3935,6 @@
   "4ca6604763ab9ec4": "Zugewiesene Person",
   "4caaafb5bd6e5556": "Rechtliches",
   "4cbc877d12a5a1c1": "Die nicht gesendete Nachricht konnte nicht wiederhergestellt werden.",
-  "4cbf0d650debbae6": "Lokaler Host erreicht",
   "4cc505ac3795d0e4": "Nicht erreichbar",
   "4cdb2df34a972b7a": "Die neueste Runde dieses Threads in seine Quelle übernehmen",
   "4cea84cc88f5c326": [
@@ -5521,7 +5520,6 @@
     ]
   ],
   "6d63f6013a39f986": "Laufende Agentenaktivität",
-  "6d64d3c98cd2240c": "Handshake und Host-Freigabe werden geprüft…",
   "6d67f965a43149e6": "Computer auswählen",
   "6da54246fead0e8f": [
     [
@@ -6953,6 +6951,7 @@
     ]
   ],
   "8826d571202a4a94": "Bevorzugte Reihenfolge",
+  "8828b937fb5116b1": "Verbindung abgebrochen",
   "88371b74f569f3ce": ["Uhrzeit, ", ["time"], " ", ["zone"]],
   "883cb1fd1467ce6f": "Nutzung",
   "883d489d2c10e9c0": ["Für ", ["machine"], " angenommen"],
@@ -7131,7 +7130,6 @@
       "v": "v"
     }
   ],
-  "8b6a0b094e820bb1": ["Verbunden mit ", ["product"], "-Relay"],
   "8b6b79702f5776bd": "Thread umbenennen",
   "8b792eeab644546b": "Antwort auf Dialog",
   "8b883c038d6b98a6": "Rechner konnte nicht abgelehnt werden",
@@ -7933,6 +7931,7 @@
   "9730c3539cdb49ab": "Dieser Tracker hat keine Labels",
   "9734646e5b74dc5a": "Kopplungscode abgelehnt",
   "9740d4ee4eb5763d": "Abgebrochen",
+  "9747eeb9a83d3292": "Nach der Verbindung öffnet sich der Startbereich automatisch.",
   "9767cd85f2cdc1fd": "Der Anhang konnte nicht zum Teilen vorbereitet werden.",
   "977539bdf20f82a3": "Versionen der Geräte-Tools prüfen",
   "9779e0598b05a0ea": ["Projekt „", ["label"], "“ entfernen?"],
@@ -9281,6 +9280,7 @@
   "af19bf6c7bffb90a": "Bottega account",
   "af202eef507795c9": "Fehlgeschlagen",
   "af303641e397a79c": "Benachrichtigungen deaktivieren",
+  "af66f8779ab54d0d": "Verbindung zum Computer wird hergestellt…",
   "af8cf253663d2106": "Systemprompt",
   "af8f2a96e9672196": [
     ["error"],
@@ -10105,6 +10105,7 @@
     ]
   ],
   "bf3283f05a785a2d": "Ordner",
+  "bf603eb2ae1016ca": "Wecke einen davon auf und öffne dort Bottega. Dieses Telefon verbindet sich automatisch.",
   "bf66f2a6e7907771": "Anhänge",
   "bf783191a452b78a": "Veraltet",
   "bf8f51da569244c6": "Anmelden",
@@ -10298,7 +10299,6 @@
   "c35491a5a08e8fa5": "Websitedaten",
   "c35628263e6e2ba7": "Sprach-API-Schlüssel",
   "c357fbf49a743a2a": [["provider"], "-Hooks werden geladen"],
-  "c35d7e87de83c2f3": "Sitzung wird geöffnet und Projekte werden synchronisiert…",
   "c35ed4421a3079f4": [
     "Erstelle auf ",
     ["environment"],
@@ -12689,6 +12689,7 @@
   ],
   "ec88a8212d95fe67": "Nicht mehr anzeigen",
   "ec8d146a2c411dc1": ["Modell anzeigen: ", ["provider"], ", ", ["model"]],
+  "ec97670132864248": "Deine Computer sind nicht erreichbar",
   "ec9cf2df4d5f01da": "Kontext nicht verfügbar. Die Referenz wurde ohne Inhalt kopiert. Kopiere sie erneut aus der ursprünglichen Nachricht oder entferne sie.",
   "eca8f0f5e82dca02": "Diagnose",
   "ecba5df38e97ffdd": "Projekte",
@@ -13505,6 +13506,7 @@
   "fd7eb789f771b34b": ["Smartphone (", ["device"], ")"],
   "fd84b9005becf313": "Dieses ZIP64-Verzeichnis ist zu groß oder beschädigt.",
   "fd895c390f33d87d": "Diesen Thread verschieben",
+  "fd8f4bca8c8d846f": "Dein Computer ist online. Du kannst dich jederzeit wieder verbinden.",
   "fd9d2ae3840573a0": "Speichern und Teilen von Dateien ist auf diesem Gerät nicht verfügbar.",
   "fda9516fa4e612a9": "Worktree erstellen",
   "fdc9ee42e9488353": [

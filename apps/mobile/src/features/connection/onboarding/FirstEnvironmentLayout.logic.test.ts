@@ -24,6 +24,8 @@ import {
 import {
   CENTERED_SUBPAGE_MAX_WIDTH,
   deriveOnboardingLayout,
+  hasSyncedEnvironment,
+  heldDiscoveredComputers,
   isLikelyEmailAddress,
   normalizeOtpCode,
   resolveAccountOnlyCloudPhase,
@@ -367,6 +369,40 @@ describe("resolveFirstEnvironmentGateDecision", () => {
   });
 });
 
+describe("hasSyncedEnvironment", () => {
+  it("opens Home for one connected and synced computer and does not wait for a slower one", () => {
+    const live = {
+      environmentId: EnvironmentId.make("env-live"),
+      isEnabled: true,
+      isRelayManaged: true,
+      connectionState: "connected",
+    };
+    const syncing = {
+      environmentId: EnvironmentId.make("env-syncing"),
+      isEnabled: true,
+      isRelayManaged: true,
+      connectionState: "connected",
+    };
+    const direct = {
+      environmentId: EnvironmentId.make("env-direct"),
+      isEnabled: true,
+      isRelayManaged: false,
+      connectionState: "connected",
+    };
+    const pending = new Set([syncing.environmentId]);
+    const isShellPending = (environmentId: EnvironmentId) => pending.has(environmentId);
+
+    expect(hasSyncedEnvironment([live, syncing], isShellPending, true)).toBe(true);
+    expect(hasSyncedEnvironment([syncing], isShellPending, true)).toBe(false);
+    expect(hasSyncedEnvironment([direct], isShellPending, true)).toBe(false);
+    expect(hasSyncedEnvironment([direct], isShellPending, false)).toBe(true);
+    expect(
+      hasSyncedEnvironment([{ ...live, connectionState: "connecting" }], isShellPending, true),
+    ).toBe(false);
+    expect(hasSyncedEnvironment([{ ...live, isEnabled: false }], isShellPending, true)).toBe(false);
+  });
+});
+
 describe("OAuth onboarding helpers", () => {
   it("builds a clean native sso-callback redirect URI from the configured app scheme", () => {
     expect(resolveOAuthRedirectUri("bottega-dev")).toBe("bottega-dev://sso-callback");
@@ -390,11 +426,12 @@ describe("resolveAccountOnlyCloudPhase", () => {
     hasCheckingEnvironment: false,
     isAutoConnecting: false,
     hasRetriableOnlineEnvironment: false,
+    hasUnreachableComputer: false,
   } as const;
 
-  it("stays in discovering right after sign-in until initial relay discovery completes", () => {
-    expect(resolveAccountOnlyCloudPhase(base)).toBe("discovering");
-    expect(resolveAccountOnlyCloudPhase({ ...base, refreshing: true })).toBe("discovering");
+  it("stays in loading right after sign-in until initial relay discovery completes", () => {
+    expect(resolveAccountOnlyCloudPhase(base)).toBe("loading");
+    expect(resolveAccountOnlyCloudPhase({ ...base, refreshing: true })).toBe("loading");
     expect(
       resolveAccountOnlyCloudPhase({
         ...base,
@@ -402,10 +439,10 @@ describe("resolveAccountOnlyCloudPhase", () => {
         refreshing: true,
         hasCheckingEnvironment: true,
       }),
-    ).toBe("discovering");
+    ).toBe("loading");
   });
 
-  it("switches to connecting only while auto-connect is actively attempting an online computer", () => {
+  it("stays in loading while auto-connect is attempting an online computer", () => {
     expect(
       resolveAccountOnlyCloudPhase({
         ...base,
@@ -413,7 +450,26 @@ describe("resolveAccountOnlyCloudPhase", () => {
         hasSettledDiscovery: true,
         isAutoConnecting: true,
       }),
-    ).toBe("connecting");
+    ).toBe("loading");
+
+    const computerId = EnvironmentId.make("env-1");
+    expect(
+      resolveAccountOnlyAutoConnectStatus({
+        userId: "user-1",
+        candidateIds: [],
+        autoState: {
+          ...EMPTY_MOBILE_CONNECT_AUTO_STATE,
+          userId: "user-1",
+          attemptedIds: new Set([computerId]),
+          connectingIds: new Set([computerId]),
+        },
+      }),
+    ).toEqual({
+      isConnecting: true,
+      hasRetriable: false,
+      hasFailure: false,
+      lastError: null,
+    });
   });
 
   it("offers retry instead of spinning forever when registration failed or setup was cancelled while the computer stays online", () => {
@@ -471,7 +527,7 @@ describe("resolveAccountOnlyCloudPhase", () => {
       }),
     ).toBe("retry");
 
-    // After resetting attempts on Try again, the phase returns to connecting.
+    // After resetting attempts on Try again, the phase returns to loading.
     const retryingStatus = resolveAccountOnlyAutoConnectStatus({
       userId: "user-1",
       candidateIds: [computerId],
@@ -490,7 +546,7 @@ describe("resolveAccountOnlyCloudPhase", () => {
         isAutoConnecting: retryingStatus.isConnecting,
         hasRetriableOnlineEnvironment: retryingStatus.hasRetriable,
       }),
-    ).toBe("connecting");
+    ).toBe("loading");
   });
 
   it("shows waiting-for-computer after initial discovery settles with no connectable computers and avoids flicker during background polls", () => {
@@ -512,6 +568,115 @@ describe("resolveAccountOnlyCloudPhase", () => {
         hasSettledDiscovery: true,
       }),
     ).toBe("waiting-for-computer");
+
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: true,
+        refreshing: true,
+        hasSettledDiscovery: true,
+        hasCheckingEnvironment: true,
+      }),
+    ).toBe("waiting-for-computer");
+  });
+
+  it("names an unreachable computer instead of asking to sign in, and holds that page during background polls", () => {
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: true,
+        hasSettledDiscovery: true,
+        hasUnreachableComputer: true,
+      }),
+    ).toBe("computer-unreachable");
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: false,
+        refreshing: true,
+        hasSettledDiscovery: true,
+        hasUnreachableComputer: true,
+      }),
+    ).toBe("computer-unreachable");
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: true,
+        refreshing: true,
+        hasSettledDiscovery: true,
+        hasCheckingEnvironment: true,
+        hasUnreachableComputer: true,
+      }),
+    ).toBe("computer-unreachable");
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: true,
+        refreshing: true,
+        hasSettledDiscovery: true,
+        hasCheckingEnvironment: true,
+        hasUnreachableComputer: true,
+        isAutoConnecting: true,
+      }),
+    ).toBe("loading");
+  });
+
+  it("keeps the retry page while a background listing empties the discovered list", () => {
+    const computerId = EnvironmentId.make("env-1");
+    const computer = { environmentId: computerId, label: "MacBook", availability: "online" };
+    const held = heldDiscoveredComputers({
+      current: [],
+      settled: [computer],
+      listingInFlight: true,
+      hasListingError: false,
+    });
+    expect(held).toEqual([computer]);
+    const status = resolveAccountOnlyAutoConnectStatus({
+      userId: "user-1",
+      candidateIds: held.map((entry) => entry.environmentId),
+      autoState: {
+        ...EMPTY_MOBILE_CONNECT_AUTO_STATE,
+        userId: "user-1",
+        attemptedIds: new Set([computerId]),
+        failedIds: new Set([computerId]),
+        lastError: "Relay registration failed",
+      },
+    });
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: false,
+        refreshing: true,
+        hasSettledDiscovery: true,
+        isAutoConnecting: status.isConnecting,
+        hasRetriableOnlineEnvironment: status.hasRetriable,
+      }),
+    ).toBe("retry");
+    // A settled listing, a failed listing, and the first listing show what discovery holds.
+    expect(
+      heldDiscoveredComputers({
+        current: [],
+        settled: [computer],
+        listingInFlight: false,
+        hasListingError: false,
+      }),
+    ).toEqual([]);
+    expect(
+      heldDiscoveredComputers({
+        current: [],
+        settled: [computer],
+        listingInFlight: true,
+        hasListingError: true,
+      }),
+    ).toEqual([]);
+    expect(
+      heldDiscoveredComputers({
+        current: [computer],
+        settled: null,
+        listingInFlight: true,
+        hasListingError: false,
+      }),
+    ).toEqual([computer]);
   });
 
   it("shows waiting-for-computer immediately when discovery is offline or errored", () => {
