@@ -495,9 +495,8 @@ function ThreadDetailBody(
       environmentId: props.environmentId,
       threadId: props.selectedThread.id,
     };
-    // bottega: Open Android previews alongside the parent conversation.
+    // bottega: Open browser previews in the third column on wide screens and full-screen on phones.
     if (
-      Platform.OS === "android" &&
       openInspector(source, {
         type: "browser",
         ...source,
@@ -1810,11 +1809,8 @@ function ThreadDetailBody(
                         environmentId: props.environmentId,
                         threadId: props.selectedThread.id,
                       };
-                      // bottega: The active count opens the same panel as the launcher.
-                      if (
-                        Platform.OS === "android" &&
-                        openInspector(source, { type: "agents", ...source })
-                      ) {
+                      // bottega: Open Agents in the third column on wide screens and full-page on phones.
+                      if (openInspector(source, { type: "agents", ...source })) {
                         return;
                       }
                       navigation.navigate("ThreadAgents", source);

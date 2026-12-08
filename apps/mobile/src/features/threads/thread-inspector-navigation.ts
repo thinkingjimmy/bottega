@@ -7,7 +7,6 @@
 
 import { StackActions, useNavigation } from "@react-navigation/native";
 import { createContext, use } from "react";
-import { Platform } from "react-native";
 
 import { resolveMobileSideThreadPresentation } from "@t3tools/client-runtime/side-thread";
 
@@ -44,9 +43,8 @@ export function useOpenThreadInspector() {
     target: ThreadInspectorTarget,
   ) => {
     const presentation = resolveMobileSideThreadPresentation({
-      // bottega: Android's inspector has a sheet when the third column does not fit.
-      inspectorAvailable:
-        Platform.OS === "android" || (Platform.OS === "ios" && fileInspector.supported),
+      // bottega: Only wide windows with a third column host inspector previews; phones open dedicated full-screen routes.
+      inspectorAvailable: fileInspector.supported,
     });
     if (presentation === "full-screen") return false;
     if (openInInspector) openInInspector(target);

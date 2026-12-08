@@ -308,7 +308,8 @@ function useBrowserBarLayout(inPane: boolean) {
       rowHeight: NAVIGATION_BAR_CONTROLS_HEIGHT,
       left: 0,
       right: 0,
-      narrow: false,
+      // bottega: Keep compact spacing in inspector columns so the address field fits at 260pt width.
+      narrow: true,
       statusTop: 0,
       height: paneHeight,
     };

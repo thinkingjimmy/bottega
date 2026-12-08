@@ -5865,6 +5865,16 @@
   "74f2a3cac928b01b": "Visa alla",
   "750644884d474a34": "Använd repots t3.json, eller den aktuella utcheckningen.",
   "751a7c7e9d81ed38": "Skapa ett ärende",
+  "751e90c6939d8dee": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " flik"],
+        "other": [["count"], " flikar"]
+      }
+    ]
+  ],
   "75468727bc97f171": ["Inte ansluten till ", ["environment"]],
   "754ba940c1d26125": "Tråden är inte längre tillgänglig",
   "755c6b1e21a98f04": "Begärde en tabelluppdatering",

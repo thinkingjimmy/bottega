@@ -5904,6 +5904,16 @@
   "74f2a3cac928b01b": "Mostrar todo",
   "750644884d474a34": "Usa el t3.json del repositorio o el checkout actual.",
   "751a7c7e9d81ed38": "Abrir una issue",
+  "751e90c6939d8dee": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " pestaña"],
+        "other": [["count"], " pestañas"]
+      }
+    ]
+  ],
   "75468727bc97f171": ["Sin conexión con ", ["environment"]],
   "754ba940c1d26125": "El hilo ya no está disponible",
   "755c6b1e21a98f04": "Se solicitó actualizar la tabla",

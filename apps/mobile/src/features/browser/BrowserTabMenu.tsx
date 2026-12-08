@@ -58,12 +58,17 @@ export function BrowserTabMenu({
   streaming,
   onPaste,
   onReleaseControl,
+  extraActions,
+  onExtraAction,
 }: {
   readonly environmentId: EnvironmentId;
   readonly tab: PreviewSessionSnapshot;
   readonly streaming: boolean;
   readonly onPaste?: () => void;
   readonly onReleaseControl?: () => void;
+  // bottega: Fold narrow inspector pane controls into the existing tab options menu.
+  readonly extraActions?: ReadonlyArray<MenuAction>;
+  readonly onExtraAction?: (id: string) => boolean;
 }) {
   const openLocalPreview = useOpenLocalPreview();
   const tunnelOff = useEnvironmentPreviewTunnelOff(environmentId);
@@ -99,7 +104,9 @@ export function BrowserTabMenu({
   const openOnDevice: MenuAction[] = deviceUrl
     ? [{ id: "open-on-device", title: gt`Open on this device`, image: "iphone" }]
     : [];
+  const leadingActions = extraActions ?? [];
   const actions: MenuAction[] = [
+    ...leadingActions,
     ...openOnDevice,
     ...(onPaste
       ? [{ id: "paste", title: gt({ context: "verb" })`Paste`, image: "doc.on.clipboard" }]
@@ -156,6 +163,7 @@ export function BrowserTabMenu({
   };
 
   const onAction = (id: string) => {
+    if (onExtraAction?.(id)) return;
     if (id === "close") {
       void close({ environmentId, input: target }).then((result) => {
         if (result._tag === "Failure") Dialog.alert(m(msg("Could not close this browser tab")));
@@ -197,7 +205,7 @@ export function BrowserTabMenu({
       accessible
       accessibilityLabel={gt`Browser tab options`}
       accessibilityRole="button"
-      actions={streaming ? actions : [...openOnDevice, closeAction]}
+      actions={streaming ? actions : [...leadingActions, ...openOnDevice, closeAction]}
       onPressAction={({ nativeEvent }) => onAction(nativeEvent.event)}
     >
       <ControlPill icon="ellipsis" accessibilityLabel={gt`Browser tab options`} />

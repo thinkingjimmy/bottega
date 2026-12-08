@@ -28,7 +28,7 @@ const LISTED_OVERLAY_ROUTES: ReadonlySet<string> = new Set([
   "SettingsLegal",
   "SettingsAuth",
   "SettingsWaitlist",
-  "ThreadAgents",
+  // bottega: ThreadAgents is a pushed workspace page like ThreadFiles, not an overlay sheet.
   "ThreadBackgroundWork",
   "ThreadGuestShare",
   "ThreadHandoff",

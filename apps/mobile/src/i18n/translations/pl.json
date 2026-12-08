@@ -6241,6 +6241,18 @@
   "74f2a3cac928b01b": "Pokaż wszystko",
   "750644884d474a34": "Użyj t3.json repozytorium albo bieżącego checkoutu.",
   "751a7c7e9d81ed38": "Utwórz zgłoszenie",
+  "751e90c6939d8dee": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " karty"],
+        "many": [["count"], " kart"],
+        "one": [["count"], " karta"],
+        "other": [["count"], " kart"]
+      }
+    ]
+  ],
   "75468727bc97f171": ["Brak połączenia z ", ["environment"]],
   "754ba940c1d26125": "Wątek już niedostępny",
   "755c6b1e21a98f04": "Poproszono o odświeżenie tabeli",

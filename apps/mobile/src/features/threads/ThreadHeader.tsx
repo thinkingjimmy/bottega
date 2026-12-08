@@ -33,8 +33,12 @@ import {
   useAdaptiveWorkspaceLayout,
   useWorkspacePaneState,
 } from "../layout/AdaptiveWorkspaceLayout";
-// bottega: Present thread details in a native cross-platform sheet.
+// bottega: Present thread details and coordinate the compact surface launcher from Bottega's workspace module.
 import { ThreadDetailsSheet } from "../apps/workspace/thread-details/ThreadDetailsSheet";
+import {
+  useThreadHeaderInspectorControl,
+  type ThreadHeaderInspectorLauncher,
+} from "../apps/workspace/inspector/threadInspectorIntegration";
 import type { ThreadInspectorMode } from "./thread-inspector-navigation";
 import { useWorkspaceBackNavigation } from "../layout/workspace/useAndroidWorkspaceNavigation";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
@@ -55,6 +59,7 @@ interface ThreadHeaderProps {
   readonly hasThreadCwd: boolean;
   readonly cwd: string | null;
   readonly inspectorMode: ThreadInspectorMode | null;
+  readonly inspectorLauncher?: ThreadHeaderInspectorLauncher | undefined;
   readonly onOpenFilesInspector: () => void;
 }
 
@@ -106,7 +111,7 @@ export function ThreadHeader(props: ThreadHeaderProps) {
   const goBack = useWorkspaceBackNavigation();
   const { layout, toggleAuxiliaryPane, togglePrimarySidebar, startNewTask } =
     useAdaptiveWorkspaceLayout();
-  const { panes, inspectorVisible, sidebarToggleable } = useWorkspacePaneState();
+  const { panes, sidebarToggleable } = useWorkspacePaneState();
   const environmentId = EnvironmentId.make(String(props.gitControls.environmentId));
   const serverConfig = useAtomValue(serverEnvironment.configValueAtom(environmentId));
   const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
@@ -119,6 +124,17 @@ export function ThreadHeader(props: ThreadHeaderProps) {
   const [openDetailsKey, setOpenDetailsKey] = useState<string | null>(null);
   const detailsOpen = openDetailsKey === detailsKey;
   const closeDetails = useCallback(() => setOpenDetailsKey(null), []);
+  // bottega: Delegate compact launcher sheet state and compact/wide details routing to Bottega's module.
+  const inspectorControl = useThreadHeaderInspectorControl({
+    detailsKey,
+    draft: props.draft,
+    hasThreadCwd: props.hasThreadCwd,
+    gitControls: props.gitControls,
+    onOpenFilesInspector: props.onOpenFilesInspector,
+    inspectorLauncher: props.inspectorLauncher,
+    closeDetails,
+    toggleAuxiliaryPane,
+  });
   const detailsAction: AppBarAction | undefined =
     props.environmentLabel || props.projectLabel || props.hasThreadCwd
       ? {
@@ -126,7 +142,10 @@ export function ThreadHeader(props: ThreadHeaderProps) {
           icon: "doc.text",
           selected: detailsOpen,
           onPress: () => {
-            if (!detailsOpen) Keyboard.dismiss();
+            if (!detailsOpen) {
+              Keyboard.dismiss();
+              inspectorControl.closeLauncher();
+            }
             setOpenDetailsKey(detailsOpen ? null : detailsKey);
           },
         }
@@ -147,17 +166,16 @@ export function ThreadHeader(props: ThreadHeaderProps) {
         },
       ]
     : [];
-  // bottega: The toolbar toggles the whole thread inspector.
+  // bottega: The toolbar toggles the third column on wide screens or the compact launcher on phones.
   const rightAction: AppBarAction | undefined =
     !props.draft && props.inspectorMode !== null
       ? {
-          accessibilityLabel: inspectorVisible ? gt`Close right panel` : gt`Open right panel`,
+          accessibilityLabel: inspectorControl.rightActionSelected
+            ? gt`Close right panel`
+            : gt`Open right panel`,
           icon: "sidebar.right",
-          selected: inspectorVisible,
-          onPress: () => {
-            if (!inspectorVisible) Keyboard.dismiss();
-            toggleAuxiliaryPane();
-          },
+          selected: inspectorControl.rightActionSelected,
+          onPress: inspectorControl.onPressRightAction,
         }
       : actions[0];
   const openInDevinAction: AppBarAction | undefined =
@@ -282,17 +300,14 @@ export function ThreadHeader(props: ThreadHeaderProps) {
           environmentLabel={props.environmentLabel}
           projectLabel={props.projectLabel}
           cwd={props.cwd}
-          gitControls={props.gitControls}
+          gitControls={inspectorControl.detailsGitControls}
           hasThreadCwd={props.hasThreadCwd}
-          onOpenFiles={
-            props.hasThreadCwd && props.gitControls.canOpenFiles
-              ? props.onOpenFilesInspector
-              : undefined
-          }
+          onOpenFiles={inspectorControl.detailsOnOpenFiles}
           onOpenDraftBranches={props.onOpenDraftBranches}
           onClose={closeDetails}
         />
       ) : null}
+      {inspectorControl.launcherSheet}
     </>
   );
 }
