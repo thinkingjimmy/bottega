@@ -1,3 +1,5 @@
+// bottega: Hide OpenRouter OAuth sign-in while read-aloud is hidden.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import { cloudSpeechDisclosure } from "@t3tools/shared/speechCopy";
 import type { PreparedConnection } from "@t3tools/client-runtime/connection";
@@ -266,7 +268,8 @@ export function CloudVoiceConfiguration({
 
   const keyField = (
     <>
-      {routed && connected && (
+      {/* bottega: Hide OpenRouter OAuth sign-in while read-aloud waits for product approval. */}
+      {routed && connected && !isHidden("read-aloud") && (
         <OpenRouterSignIn
           prepared={prepared}
           disabled={busy}
@@ -278,7 +281,9 @@ export function CloudVoiceConfiguration({
         />
       )}
       {/* OpenRouter's sign-in divider names the key field instead. */}
-      {!routed && <Label htmlFor="voice-cloud-key">{gt`API key`}</Label>}
+      {(!routed || isHidden("read-aloud")) && (
+        <Label htmlFor="voice-cloud-key">{gt`API key`}</Label>
+      )}
       <div className="flex min-w-0 items-start gap-2">
         {sources.length > 0 && (
           <SecretSourceSelect

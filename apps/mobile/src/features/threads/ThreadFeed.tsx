@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// bottega: Read aloud waits for product approval.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { CollapsibleUserMessageBody } from "./CollapsibleUserMessageBody";
 import {
   ArtifactFeedbackDetails,
@@ -1683,7 +1685,8 @@ function AssistantMarkdownBlocks(props: {
         ...props.linkHandlers,
         renderImage: props.renderImage,
       };
-      return props.readAloud ? (
+      // bottega: Read aloud waits for product approval.
+      return props.readAloud && !isHidden("read-aloud") ? (
         <ReadAloudMarkdownText
           key={`markdown:${offset}`}
           {...markdownProps}
@@ -2982,12 +2985,15 @@ function renderFeedEntry(
                   sourceTitle={props.threadTitle}
                 />
               ) : null}
-              <ReadAloudButton
-                id={readAloudId}
-                text={renderedText}
-                buttonSize={props.replyActionSize.button}
-                iconSize={props.replyActionSize.icon}
-              />
+              {/* bottega: Read aloud waits for product approval. */}
+              {!isHidden("read-aloud") ? (
+                <ReadAloudButton
+                  id={readAloudId}
+                  text={renderedText}
+                  buttonSize={props.replyActionSize.button}
+                  iconSize={props.replyActionSize.icon}
+                />
+              ) : null}
             </MessageActionFlushWrap>
             <Text className="font-t3-medium text-xs tabular-nums text-foreground-secondary">
               {props.formatMessageTime(message.updatedAt)}
@@ -4325,25 +4331,25 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
 
   const viewportRef = useRef<ViewInstance>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this feed so read aloud can scroll the word it reads into view
-  useEffect(
-    () =>
-      registerReadAloudFeed({
-        measure: (callback) =>
-          viewportRef.current?.measureInWindow((_x, top, _width, height) =>
-            callback({ top, height }),
-          ),
-        offset: () => listRef.current?.getState().scroll ?? 0,
-        scrollBy: (delta) => {
-          const list = listRef.current;
-          if (list)
-            void list.scrollToOffset({
-              offset: Math.max(0, list.getState().scroll + delta),
-              animated: true,
-            });
-        },
-      }),
-    [listRef],
-  );
+  useEffect(() => {
+    // bottega: Read aloud waits for product approval.
+    if (isHidden("read-aloud")) return;
+    return registerReadAloudFeed({
+      measure: (callback) =>
+        viewportRef.current?.measureInWindow((_x, top, _width, height) =>
+          callback({ top, height }),
+        ),
+      offset: () => listRef.current?.getState().scroll ?? 0,
+      scrollBy: (delta) => {
+        const list = listRef.current;
+        if (list)
+          void list.scrollToOffset({
+            offset: Math.max(0, list.getState().scroll + delta),
+            animated: true,
+          });
+      },
+    });
+  }, [listRef]);
 
   const handleViewportLayout = (event: LayoutChangeEvent) => {
     const nextWidth = Math.round(event.nativeEvent.layout.width);

@@ -61,6 +61,12 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   // Mobile Settings Option C replaces bulky phone/code/terminal preview cards with compact
   // segmented color scheme and unified mobile-native typography controls.
   "mobile-appearance-previews",
+  // Upstream Sync 10 features waiting for a product decision before exposing entry points.
+  "send-and-next-thread",
+  "send-now-shortcut-keycaps",
+  "connect-host-requests",
+  "connect-auto-add-account-hosts",
+  "read-aloud",
 ]);
 
 export function isHidden(feature: string): boolean {

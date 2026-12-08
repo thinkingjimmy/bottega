@@ -4,6 +4,8 @@
  * [POS]: Renders the web and desktop voice Settings route.
  * [PROTOCOL]: Update this header when making changes.
  */
+// bottega: Read aloud waits for product approval.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { ReadAloudSettingsSection } from "./ReadAloudSettingsSection";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m } from "~/i18n/messages";
@@ -1714,7 +1716,8 @@ export function VoiceSettingsPanel() {
           />
         ) : null}
       </SettingsSection>
-      <ReadAloudSettingsSection />
+      {/* bottega: Read aloud waits for product approval. */}
+      {!isHidden("read-aloud") ? <ReadAloudSettingsSection /> : null}
     </SettingsPageContainer>
   );
 }

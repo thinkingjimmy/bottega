@@ -4,6 +4,8 @@
  * [POS]: The chat input, inline edit header, attachments, and slash actions.
  * [PROTOCOL]: Update this header when making changes.
  */
+// bottega: Read aloud waits for product approval.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useComposerSketch } from "~/bottega/sketch/host/useComposerSketch";
 // bottega: Slash actions reuse the attachment and creation controls.
 import { composerSlashProviderName } from "@t3tools/client-runtime/bottega/composer-slash-menu";
@@ -4269,7 +4271,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       data-chat-composer-form="true"
       {...threadContextDropTargetProps()}
     >
-      <ReadAloudBar />
+      {/* bottega: Read aloud waits for product approval. */}
+      {!isHidden("read-aloud") ? <ReadAloudBar /> : null}
       {showComposerAttachAction ? (
         <ComposerAttachInput
           inputRef={attachInputRef}

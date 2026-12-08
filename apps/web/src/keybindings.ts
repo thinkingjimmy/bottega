@@ -1,5 +1,5 @@
 // bottega: Apply the product feature policy at this entry point.
-import { isVisibleShortcut } from "~/bottega/featureVisibility";
+import { isVisibleBinding, isVisibleShortcut } from "~/bottega/featureVisibility";
 import {
   type KeybindingCommand,
   type KeybindingShortcut,
@@ -173,7 +173,7 @@ export function effectiveShortcutsForCommand(
 
   for (let index = keybindings.length - 1; index >= firstCommandIndex; index -= 1) {
     const binding = keybindings[index];
-    if (!binding || !isVisibleShortcut(binding.command)) continue;
+    if (!binding || !isVisibleBinding(binding)) continue;
     const key = binding.shortcut.key;
     if (boundKeys === null ? key !== singleKey : !boundKeys.has(key)) continue;
     if (!matchesWhenClause(binding.whenAst, context)) continue;
@@ -281,7 +281,7 @@ function matchShortcutCommand(
 
   for (const index of candidates) {
     const binding = keybindings[index];
-    if (!binding || !isVisibleShortcut(binding.command)) continue;
+    if (!binding || !isVisibleBinding(binding)) continue;
     const { shortcut } = binding;
     const modifierShortcut = resolveShortcutForComposerModifier(binding, true);
     const contextDependent = modifierShortcut !== shortcut;

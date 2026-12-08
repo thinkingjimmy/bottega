@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// bottega: Read aloud waits for product approval.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { ChildThreadApprovals } from "./ChildThreadApprovals";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { useOpenThreadInspector } from "./thread-inspector-navigation";
@@ -1935,10 +1937,13 @@ function ThreadDetailBody(
                         />
                       </Animated.View>
                     ) : null}
-                    <ReadAloudBar
-                      environmentId={props.environmentId}
-                      threadId={props.selectedThread.id}
-                    />
+                    {/* bottega: Read aloud waits for product approval. */}
+                    {!isHidden("read-aloud") ? (
+                      <ReadAloudBar
+                        environmentId={props.environmentId}
+                        threadId={props.selectedThread.id}
+                      />
+                    ) : null}
                     {props.activePendingApproval || props.activePendingUserInput ? (
                       <Animated.View
                         className="shrink-0 gap-3 px-4 pb-3"

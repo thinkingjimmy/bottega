@@ -16,6 +16,14 @@ import { VoiceSettingsPanel } from "./VoiceSettingsPanel";
 import { SettingsScopeProvider } from "./SettingsScopeContext";
 
 vi.mock(import("../../state/session"), { spy: true });
+// bottega: Exercise read-aloud voice configuration even while the entry point is hidden.
+vi.mock(import("@t3tools/shared/bottegaFeatures"), async (original) => {
+  const actual = await original();
+  return {
+    ...actual,
+    isHidden: (feature: string) => feature !== "read-aloud" && actual.isHidden(feature),
+  };
+});
 vi.mock("../../state/environments", async (importOriginal) => {
   const presentationById = new Map();
   return {

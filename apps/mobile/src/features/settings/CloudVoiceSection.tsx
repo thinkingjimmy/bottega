@@ -1,3 +1,5 @@
+// bottega: Hide OpenRouter OAuth sign-in while read-aloud is hidden.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { T, useGT, useMessages, plural, part } from "gt-react-native";
 import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import { cloudSpeechDisclosure } from "@t3tools/shared/speechCopy";
@@ -366,7 +368,8 @@ function CloudChoices({ environment, active, onClose }: Props & { onClose: () =>
         {canManage ? (
           <ListSection title={gt`API key`} footer={keyFooter}>
             <View className="gap-3 px-4 py-3">
-              {routed && connection && (
+              {/* bottega: Hide OpenRouter OAuth sign-in while read-aloud waits for product approval. */}
+              {routed && connection && !isHidden("read-aloud") && (
                 <OpenRouterSignIn
                   prepared={connection}
                   onSignedIn={() => {

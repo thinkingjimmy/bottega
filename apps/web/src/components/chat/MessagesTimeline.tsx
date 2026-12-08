@@ -4,6 +4,8 @@
  * [POS]: Renders the conversation inside ChatView.
  * [PROTOCOL]: Update this header when making changes.
  */
+// bottega: Read aloud waits for product approval.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { readAloudController } from "../../speech/readAloud";
 import { readAloudSourceAt, setReadAloudRevealer } from "../../speech/readAloudHighlight";
 import { toastReadAloudError } from "./ReadAloudButton";
@@ -760,22 +762,22 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const rows = useStableRows(rawRows, listIdentityKey);
   const readAloudSettings = useClientSettings((settings) => settings.readAloud);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Lends the read-aloud player a way back to a reply that virtualization unmounted.
-  useEffect(
-    () =>
-      setReadAloudRevealer((id) => {
-        const index = rows.findIndex(
-          (row) => row.kind === "message" && `${routeThreadKey}:${row.message.id}` === id,
-        );
-        if (index === -1) return false;
-        void listRef.current?.scrollToIndex({
-          index,
-          animated: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-          viewOffset: TIMELINE_MINIMAP_TARGET_OFFSET,
-        });
-        return true;
-      }),
-    [rows, routeThreadKey, listRef],
-  );
+  useEffect(() => {
+    // bottega: Read aloud waits for product approval.
+    if (isHidden("read-aloud")) return;
+    return setReadAloudRevealer((id) => {
+      const index = rows.findIndex(
+        (row) => row.kind === "message" && `${routeThreadKey}:${row.message.id}` === id,
+      );
+      if (index === -1) return false;
+      void listRef.current?.scrollToIndex({
+        index,
+        animated: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+        viewOffset: TIMELINE_MINIMAP_TARGET_OFFSET,
+      });
+      return true;
+    });
+  }, [rows, routeThreadKey, listRef]);
   // Read aloud reads only finished replies, as the reply's own button does.
   const readableText = (messageId: string) => {
     const row = rows.find(
@@ -788,8 +790,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
       ? row.message.text
       : null;
   };
+  // bottega: Read aloud waits for product approval.
   const readFromHere =
-    readAloudSettings.provider === "off"
+    isHidden("read-aloud") || readAloudSettings.provider === "off"
       ? undefined
       : {
           canRead: (messageId: string) => readableText(messageId) !== null,

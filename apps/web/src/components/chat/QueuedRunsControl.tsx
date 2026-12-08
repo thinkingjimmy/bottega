@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// bottega: Hide unapproved inline Send now keycaps behind the feature policy.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   isAtomCommandInterrupted,
@@ -355,7 +357,10 @@ export function QueuedRunsControl({
                         >
                           <ArrowUpIcon />
                           <T>Send now</T>
-                          {item.serverIndex === 0 && steerShortcutKeyParts ? (
+                          {/* bottega: Keep Send now button free of inline keycaps until approved. */}
+                          {!isHidden("send-now-shortcut-keycaps") &&
+                          item.serverIndex === 0 &&
+                          steerShortcutKeyParts ? (
                             <span aria-hidden className="inline-flex pointer-coarse:hidden">
                               <KbdGroup>
                                 {steerShortcutKeyParts.map((part, index) => (

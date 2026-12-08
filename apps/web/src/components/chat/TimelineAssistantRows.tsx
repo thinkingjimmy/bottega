@@ -1,4 +1,6 @@
 import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
+// bottega: Read aloud waits for product approval.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { ReadAloudButton, toastReadAloudError } from "./ReadAloudButton";
 import {
   clearReadAloudHover,
@@ -54,14 +56,20 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
         <MessageAuthorHeading>{BOTTEGA_NAME}</MessageAuthorHeading>
         <div
           data-thread-find-text="true"
-          ref={readAloudHighlightRoot(readAloudId)}
-          onMouseMove={(event) => hoverReadAloudWord(readAloudId, event.nativeEvent)}
-          onMouseLeave={() => clearReadAloudHover(readAloudId)}
-          onClick={(event) => {
-            const reading = jumpReadAloudOnClick(readAloudId, text, event.nativeEvent);
-            if (reading)
-              void reading.then(() => toastReadAloudError(readAloudId, gt`Could not read aloud`));
-          }}
+          {...(!isHidden("read-aloud")
+            ? {
+                ref: readAloudHighlightRoot(readAloudId),
+                onMouseMove: (event) => hoverReadAloudWord(readAloudId, event.nativeEvent),
+                onMouseLeave: () => clearReadAloudHover(readAloudId),
+                onClick: (event) => {
+                  const reading = jumpReadAloudOnClick(readAloudId, text, event.nativeEvent);
+                  if (reading)
+                    void reading.then(() =>
+                      toastReadAloudError(readAloudId, gt`Could not read aloud`),
+                    );
+                },
+              }
+            : {})}
         >
           <AssistantCitationSource
             messageId={row.message.id}
@@ -258,7 +266,8 @@ function AssistantMessageMeta({
       {!message.streaming && projectedItem ? (
         <AssistantReplyButton message={message} itemId={projectedItem.sourceItemId} />
       ) : null}
-      {!copyStreaming && message.text?.trim() && (
+      {/* bottega: Read aloud waits for product approval. */}
+      {!isHidden("read-aloud") && !copyStreaming && message.text?.trim() && (
         <ReadAloudButton id={`${ctx.routeThreadKey}:${message.id}`} text={message.text} />
       )}
       {!message.streaming && (

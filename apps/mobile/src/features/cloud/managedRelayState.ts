@@ -1,3 +1,5 @@
+// bottega: Skip host-request polling while headless host approval is hidden.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useAtomValue } from "@effect/atom-react";
 import {
   createManagedRelayQueryManager,
@@ -88,12 +90,16 @@ const EMPTY_HOST_REQUESTS_ATOM = Atom.make(
 /** Pending and approved machine requests. Polls while a component reads it. */
 export function useManagedRelayHostRequests() {
   const accountId = useAtomValue(managedRelaySessionAtom)?.accountId ?? null;
-  const atom = accountId
-    ? managedRelayQueryManager.hostRequestsAtom(accountId)
-    : EMPTY_HOST_REQUESTS_ATOM;
+  // bottega: Skip host-request polling while headless host approval is hidden.
+  const enabled = !isHidden("connect-host-requests");
+  const atom =
+    enabled && accountId
+      ? managedRelayQueryManager.hostRequestsAtom(accountId)
+      : EMPTY_HOST_REQUESTS_ATOM;
   const snapshot = readManagedRelaySnapshotState(useAtomValue(atom));
   const refresh = () => {
-    if (accountId) managedRelayQueryManager.refreshHostRequests(appAtomRegistry, accountId);
+    if (enabled && accountId)
+      managedRelayQueryManager.refreshHostRequests(appAtomRegistry, accountId);
   };
   return { ...snapshot, accountId, refresh };
 }

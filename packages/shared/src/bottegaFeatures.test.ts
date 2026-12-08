@@ -22,6 +22,11 @@ const FEATURES_THE_FORK_HIDES = [
   "agent-feedback-labs",
   "workflows",
   "locale-pl",
+  "send-and-next-thread",
+  "send-now-shortcut-keycaps",
+  "connect-host-requests",
+  "connect-auto-add-account-hosts",
+  "read-aloud",
 ];
 
 it("reports every feature the fork hides as hidden", () => {

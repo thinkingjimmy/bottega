@@ -1,3 +1,5 @@
+// bottega: Headless host approval waits for product approval.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages } from "gt-react-native";
 import { findErrorTraceId } from "@t3tools/client-runtime/errors";
@@ -172,7 +174,8 @@ Trace ID: ${{ traceId }}`
         />
       }
     >
-      <HostRequestsSection />
+      {/* bottega: Headless host approval waits for product approval. */}
+      {!isHidden("connect-host-requests") ? <HostRequestsSection /> : null}
       <ClerkSectionHeader>{gt`Registered servers`}</ClerkSectionHeader>
 
       {environmentsState.error ? (

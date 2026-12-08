@@ -1,3 +1,5 @@
+// bottega: Gate auto-adopting account machines behind the feature policy.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import type { RelayEnvironmentStatusResponse } from "@t3tools/contracts/relay";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -185,11 +187,14 @@ export function layerWithOptions(options: ConnectionLayerOptions) {
         Effect.ensuring(markPlatformApplied),
         Effect.forkScoped,
       );
-      yield* Deferred.await(platformApplied).pipe(
-        Effect.timeoutOption("10 seconds"),
-        Effect.andThen(adoptDiscoveredEnvironments()),
-        Effect.forkScoped,
-      );
+      // bottega: Keep account machines opt-in until auto-connecting every machine is approved.
+      if (!isHidden("connect-auto-add-account-hosts")) {
+        yield* Deferred.await(platformApplied).pipe(
+          Effect.timeoutOption("10 seconds"),
+          Effect.andThen(adoptDiscoveredEnvironments()),
+          Effect.forkScoped,
+        );
+      }
     }).pipe(Effect.withSpan("clientRuntime.connection.application.start")),
   );
   return layerConnectionStartup.pipe(

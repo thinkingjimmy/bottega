@@ -298,7 +298,8 @@ export function T3ConnectUserProfilePage() {
       }
     >
       <div>
-        <T3ConnectHostRequests />
+        {/* bottega: Headless host approval waits for product approval. */}
+        {!isHidden("connect-host-requests") ? <T3ConnectHostRequests /> : null}
         <T3ConnectTunnelUsage />
         {environmentsState.error ? (
           <div className="mb-4 border-t border-destructive/35 py-3 text-xs" role="alert">

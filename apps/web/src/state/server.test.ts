@@ -13,6 +13,17 @@ import {
 } from "@t3tools/shared/keybindings";
 import { Atom, AtomRegistry } from "effect/reactivity";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+// bottega: Exercise hidden Send-and-next and Ctrl+Enter shortcuts while their entry points wait for approval.
+vi.mock(import("@t3tools/shared/bottegaFeatures"), async (original) => {
+  const actual = await original();
+  return {
+    ...actual,
+    isHidden: (feature: string) =>
+      feature !== "send-and-next-thread" &&
+      feature !== "send-now-shortcut-keycaps" &&
+      actual.isHidden(feature),
+  };
+});
 
 import {
   shouldSubscribeEnvironmentThemes,
