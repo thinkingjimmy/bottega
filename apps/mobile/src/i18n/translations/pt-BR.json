@@ -448,6 +448,7 @@
   "09df30a74c408235": "Ignorar",
   "09f80834666668e9": "Verificar atualizações dos provedores",
   "0a024541e6199e37": ["Falha ao atualizar \"", ["project"], "\""],
+  "0a118e17be80ac33": "vibrar",
   "0a1ce7036b8ea149": [
     [
       "status",
@@ -774,6 +775,7 @@
   ],
   "112aa42155af0019": "Pergunta antes de comandos e alterações de arquivos.",
   "113b1ebbf6d4e2c6": "Dias antes de concluir automaticamente",
+  "113e7aaf824a0dc4": "Deslize para cima ou toque para escolher",
   "115808deb6cce3ae": "Beta: Feedback dos agentes",
   "115e0df4e8da2704": "Responsáveis",
   "11635de46626cc0f": "Recusar",
@@ -3520,6 +3522,7 @@
   "4430660a0919afca": "Skill",
   "4453bd64f3953ed4": ["Pasta de configuração, ex.: ", ["path"]],
   "4456903b0fe7a3e5": "verificações falhando",
+  "44589ceaa2c0d8f1": "Modo de envio",
   "4464d8aa01bf1aa3": "Check your network connection. It will retry automatically.",
   "4484635e6409b504": "Não foi possível registrar o dispositivo móvel no relay:",
   "4489e5aa60e36321": "O trabalho do agente falhou",
@@ -4361,6 +4364,7 @@
   "56388d93abb92245": "Esta thread ainda não tem uma raiz de workspace, então não há onde abrir um shell.",
   "565e362437d7ca22": "Vincular uma issue",
   "5661986afecc9e5e": "Direcionamento · aguardando leitura",
+  "568020eaad8533c7": "Solte para cancelar",
   "568d74daad15fc42": "Resposta da discussão",
   "568fddcf0fabb55d": [
     "Ative em Configurações → Labs de ",
@@ -4375,6 +4379,7 @@
   "56bee13ecd65205d": "Armazenado com segurança, nunca mostrado ao agente",
   "56dd442cf27bf0b9": "arquivar",
   "56ecc44609d48e5f": "Reconecte e verifique a lista de threads antes de tentar novamente.",
+  "56ef974c72b05473": "Tirar foto",
   "57068f635a61dfa4": [
     [
       "count",
@@ -4476,6 +4481,7 @@
       }
     ]
   ],
+  "5963543c7c6a2c47": "Resposta tátil",
   "59663bc2895bd020": "Thread não encontrada",
   "5971649eec406dd6": "Avançar 15 segundos",
   "5973a880c584a8a1": "Criar slides",
@@ -6683,6 +6689,7 @@
       }
     ]
   ],
+  "83b0225b2d79b155": "Vibrar enquanto as respostas chegam.",
   "83c448ff4958b14c": "App",
   "83d282f3430621a8": "Copiar URL da imagem",
   "83d4b58f3b272668": "As gravações de voz são limitadas a cinco minutos.",
@@ -8580,6 +8587,7 @@
       }
     ]
   ],
+  "a1c25237e923958d": "vibração",
   "a1cf50ddc345b7f3": "Pesquisar threads arquivadas",
   "a1dbcb6bfbe48af8": ["Não foi possível enviar o feedback para a OpenAI.\n\n", ["errorMessage"]],
   "a1e2aa31871695e4": "Cancelar a retomada automática",
@@ -9519,6 +9527,7 @@
       }
     ]
   ],
+  "b3e9819921187846": "Não foi possível abrir a câmera.",
   "b3fa1369256921f6": "Terminal indisponível",
   "b401dc3c2f7e61bb": "Não foi possível baixar este ZIP",
   "b41988d3bac56d0c": "Nenhuma fala detectada.",
@@ -9664,6 +9673,7 @@
   "b5c3f1ccd2e94ddb": "Você:",
   "b5d62a74089a2228": "Revisões",
   "b5d9ada59fb5a6a6": "24 h",
+  "b5db608b982cf547": "Resposta tátil ao transmitir",
   "b5e9dcc6e500bf20": ["Enviar agora, mensagem da fila ", ["number"]],
   "b5efabf5bfae6161": "Aguardando o login do Bottega Connect carregar.",
   "b5f2037327e4dd8b": "Sua revisão",
@@ -9749,6 +9759,7 @@
   "b8006d44bea13e81": "Há mais resultados de pesquisa. Refine sua pesquisa para vê-los.",
   "b80b9f86f2172c46": "Todos os projetos",
   "b8133cbddabf812f": "Emitir e revogar credenciais para outros clientes.",
+  "b81bb062c27f461b": "resposta tátil ao transmitir",
   "b824dc7196e552ef": ["Arquivar ", ["title"]],
   "b8266412f7f1ed31": [
     [
@@ -11028,6 +11039,7 @@
   "d0fa717d49d42313": "Ocultar e-mail da conta",
   "d10c9348f818220f": "Falha ao carregar o renderizador de diagramas.",
   "d10f1b252c9382dd": "Couldn’t reach your devices",
+  "d10ff70f121a7296": "resposta tátil",
   "d11234c744676a1e": ["Mostrar ", ["label"]],
   "d1160e4b31b7acc2": "Relatório de dados",
   "d11f4f2cd0f13fc3": "Não foi possível obter o status do ambiente do relay.",

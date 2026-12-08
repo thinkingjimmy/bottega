@@ -442,6 +442,7 @@
   "09df30a74c408235": "Omitir",
   "09f80834666668e9": "Buscar actualizaciones de proveedores",
   "0a024541e6199e37": ["No se pudo actualizar \"", ["project"], "\""],
+  "0a118e17be80ac33": "vibrar",
   "0a1ce7036b8ea149": [
     [
       "status",
@@ -764,6 +765,7 @@
   ],
   "112aa42155af0019": "Pregunta antes de comandos y cambios en archivos.",
   "113b1ebbf6d4e2c6": "Días antes de resolver automáticamente",
+  "113e7aaf824a0dc4": "Desliza hacia arriba o toca para elegir",
   "115808deb6cce3ae": "Beta: Comentarios de agentes",
   "115e0df4e8da2704": "Asignados",
   "11635de46626cc0f": "Rechazar",
@@ -3505,6 +3507,7 @@
   "4430660a0919afca": "Skill",
   "4453bd64f3953ed4": ["Carpeta de configuración, p. ej., ", ["path"]],
   "4456903b0fe7a3e5": "comprobaciones con fallos",
+  "44589ceaa2c0d8f1": "Modo de envío",
   "4464d8aa01bf1aa3": "Check your network connection. It will retry automatically.",
   "4484635e6409b504": "No se pudo registrar el dispositivo móvil en el relay:",
   "4489e5aa60e36321": "El trabajo del agente falló",
@@ -4354,6 +4357,7 @@
   "56388d93abb92245": "Este hilo aún no tiene raíz de espacio de trabajo, así que no hay dónde abrir un shell.",
   "565e362437d7ca22": "Vincular una issue",
   "5661986afecc9e5e": "Redirección · esperando a que se lea",
+  "568020eaad8533c7": "Suelta para cancelar",
   "568d74daad15fc42": "Respuesta en la conversación",
   "568fddcf0fabb55d": [
     "Actívalo en Ajustes → Labs de ",
@@ -4368,6 +4372,7 @@
   "56bee13ecd65205d": "Guardado de forma segura, nunca se muestra al agente",
   "56dd442cf27bf0b9": "archivar",
   "56ecc44609d48e5f": "Vuelve a conectarte y revisa la lista de hilos antes de intentarlo de nuevo.",
+  "56ef974c72b05473": "Hacer foto",
   "57068f635a61dfa4": [
     [
       "count",
@@ -4469,6 +4474,7 @@
       }
     ]
   ],
+  "5963543c7c6a2c47": "Respuesta háptica",
   "59663bc2895bd020": "Hilo no encontrado",
   "5971649eec406dd6": "Avanzar 15 segundos",
   "5973a880c584a8a1": "Crear diapositivas",
@@ -6685,6 +6691,7 @@
       }
     ]
   ],
+  "83b0225b2d79b155": "Vibrar mientras llegan las respuestas.",
   "83c448ff4958b14c": "App",
   "83d282f3430621a8": "Copiar URL de la imagen",
   "83d4b58f3b272668": "Las grabaciones de voz están limitadas a cinco minutos.",
@@ -8580,6 +8587,7 @@
       }
     ]
   ],
+  "a1c25237e923958d": "vibración",
   "a1cf50ddc345b7f3": "Buscar hilos archivados",
   "a1dbcb6bfbe48af8": ["No se pudieron enviar los comentarios a OpenAI.\n\n", ["errorMessage"]],
   "a1e2aa31871695e4": "Cancelar reanudación automática",
@@ -9529,6 +9537,7 @@
       }
     ]
   ],
+  "b3e9819921187846": "No se pudo abrir la cámara.",
   "b3fa1369256921f6": "Terminal no disponible",
   "b401dc3c2f7e61bb": "No se pudo descargar este ZIP",
   "b41988d3bac56d0c": "No se detectó voz.",
@@ -9674,6 +9683,7 @@
   "b5c3f1ccd2e94ddb": "Tú:",
   "b5d62a74089a2228": "Revisiones",
   "b5d9ada59fb5a6a6": "24 h",
+  "b5db608b982cf547": "Háptica al transmitir",
   "b5e9dcc6e500bf20": ["Enviar ahora, mensaje en cola ", ["number"]],
   "b5efabf5bfae6161": "Esperando a que cargue el inicio de sesión de Bottega Connect.",
   "b5f2037327e4dd8b": "Tu revisión",
@@ -9759,6 +9769,7 @@
   "b8006d44bea13e81": "Hay más resultados de búsqueda. Afina la búsqueda para verlos.",
   "b80b9f86f2172c46": "Todos los proyectos",
   "b8133cbddabf812f": "Emitir y revocar credenciales para otros clientes.",
+  "b81bb062c27f461b": "háptica al transmitir",
   "b824dc7196e552ef": ["Archivar ", ["title"]],
   "b8266412f7f1ed31": [
     [
@@ -11036,6 +11047,7 @@
   "d0fa717d49d42313": "Ocultar el correo de la cuenta",
   "d10c9348f818220f": "No se pudo cargar el renderizador de diagramas.",
   "d10f1b252c9382dd": "Couldn’t reach your devices",
+  "d10ff70f121a7296": "háptica",
   "d11234c744676a1e": ["Mostrar ", ["label"]],
   "d1160e4b31b7acc2": "Informe de datos",
   "d11f4f2cd0f13fc3": "No se pudo obtener el estado del entorno del relay.",

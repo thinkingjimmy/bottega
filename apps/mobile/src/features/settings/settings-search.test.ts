@@ -15,6 +15,7 @@ const SECTIONS = [
     rows: [
       { id: "SettingsOrganization", label: "General" },
       { id: "SettingsAppearance", label: "Appearance" },
+      { id: "SettingsFollowUp", label: "Chat" },
       { id: "SettingsKeyboard", label: "Keyboard" },
       { id: "SettingsVoice", label: "Voice" },
     ],
@@ -57,6 +58,8 @@ describe("filterSettingsSections", () => {
     { query: "project folders", expected: [["Interface", ["Appearance"]]] },
     { query: "project grouping", expected: [["Interface", ["Appearance"]]] },
     { query: "push", expected: [["Interface", ["General"]]] },
+    { query: "vibration", expected: [["Interface", ["Chat"]]] },
+    { query: "haptics", expected: [["Interface", ["Chat"]]] },
     {
       query: "notifications",
       expected: [
