@@ -1,0 +1,107 @@
+/**
+ * [INPUT]: Base command chips, completed database calls, and saved table notices from a chat.
+ * [OUTPUT]: Regression coverage for selecting the Base link for a reply.
+ * [POS]: Tests the navigation shared by desktop and native chat.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+import {
+  BOTTEGA_BASE_TOOLS,
+  MessageId,
+  ProjectId,
+  RunId,
+  TurnItemId,
+  type OrchestrationV2TurnItem,
+} from "@t3tools/contracts";
+import { toKindScopedComposerContextId } from "@t3tools/shared/composerContextReferences";
+import { expect, it } from "vite-plus/test";
+import { v2Now, v2ThreadId } from "../state/orchestrationV2TestFixtures.ts";
+import { deriveBaseReplies } from "./baseReply.ts";
+
+const runId = RunId.make("ledger");
+const item = {
+  id: TurnItemId.make("item"),
+  threadId: v2ThreadId,
+  runId,
+  nodeId: null,
+  providerThreadId: null,
+  providerTurnId: null,
+  nativeItemRef: null,
+  parentItemId: null,
+  ordinal: 0,
+  status: "completed",
+  title: null,
+  startedAt: v2Now,
+  completedAt: v2Now,
+  updatedAt: v2Now,
+} as const;
+
+const user = {
+  ...item,
+  type: "user_message",
+  messageId: MessageId.make("prompt"),
+  createdBy: "user",
+  creationSource: "web",
+  inputIntent: "turn_start",
+  text: "Set up my ledger",
+  attachments: [],
+  context: {
+    version: 1,
+    records: [
+      {
+        version: 1,
+        kind: "bottega-skill",
+        skillId: "use-base",
+        contextId: toKindScopedComposerContextId("bottega-skill", "use-base"),
+        label: "用 Base 记录",
+      },
+    ],
+  },
+} as const satisfies OrchestrationV2TurnItem;
+
+const write = {
+  ...item,
+  type: "dynamic_tool",
+  toolName: `mcp__bottega_direct__${BOTTEGA_BASE_TOOLS.exec}`,
+  input: {},
+} as const;
+
+const replies = (...items: OrchestrationV2TurnItem[]) =>
+  deriveBaseReplies(items.map((item) => ({ item })));
+
+it("links a reused table even when the only write adds a view", () => {
+  const record = {
+    table: "_base_views",
+    key: [{ column: "id", storage: "text", value: "流水/all" }],
+  };
+  expect(replies(user, { ...write, output: { record } }).get(runId)?.route).toBe(
+    "view/%E6%B5%81%E6%B0%B4%2Fall",
+  );
+});
+
+it("uses the confirmed table and ignores later failed writes and other turns", () => {
+  const record = { table: "记账", key: [{ column: "id", storage: "integer", value: 1 }] };
+  const other = RunId.make("other");
+  const links = replies(
+    user,
+    { ...write, output: { record } },
+    { ...write, toolName: BOTTEGA_BASE_TOOLS.query, input: { sql: "SELECT * FROM unrelated" } },
+    { ...write, input: { sql: "UPDATE wrong SET value = 0" }, output: { isError: true } },
+    { ...write, runId: other, input: { sql: "UPDATE other SET value = 1" } },
+  );
+  expect(links.get(runId)?.route).toBe("table/%E8%AE%B0%E8%B4%A6");
+  expect(links.has(other)).toBe(false);
+});
+
+it("keeps one project entry for a Base chip without visible tools and skips ordinary text", () => {
+  const { context: _context, ...prompt } = user;
+  const reference = "[用 Base 记录](t3-context://v1/bottega-skill/bottega-skill_use-base)";
+  expect(replies({ ...prompt, text: reference }).get(runId)?.route).toBe("");
+  expect(replies({ ...prompt, text: "Explain /base" }).size).toBe(0);
+  expect(replies({ ...prompt, text: "`" + reference + "`" }).size).toBe(0);
+});
+
+it("identifies the existing card when an agent creates a table", () => {
+  const table = { projectId: ProjectId.make("project"), name: "ledger" };
+  const notice = { ...item, type: "system_notice", baseTable: table, message: "ledger" } as const;
+  expect(replies(user, notice).get(runId)?.createdTable).toEqual(table);
+});

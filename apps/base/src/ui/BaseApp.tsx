@@ -47,14 +47,20 @@ export function BaseApp() {
     subscribeToNarrowTouch,
     () => window.matchMedia(narrowTouch).matches,
   );
-  const showsTableList = usesTablePages && target.table === undefined;
+  // A saved view has a project-wide ID even when the chat did not receive its table name.
+  const targetTable =
+    target.table ??
+    (target.view
+      ? catalog.tables?.find((table) => table.views.some((view) => view.id === target.view))?.name
+      : undefined);
+  const showsTableList = usesTablePages && targetTable === undefined;
   const active =
-    catalog.tables?.find(({ name }) => name === target.table) ??
-    catalog.tables?.find(({ name }) => name.toLowerCase() === target.table?.toLowerCase()) ??
+    catalog.tables?.find(({ name }) => name === targetTable) ??
+    catalog.tables?.find(({ name }) => name.toLowerCase() === targetTable?.toLowerCase()) ??
     (showsTableList || target.record ? undefined : catalog.tables?.[0]);
 
   const activeName = active?.name;
-  const view = activeName?.toLowerCase() === target.table?.toLowerCase() ? target.view : undefined;
+  const view = activeName?.toLowerCase() === targetTable?.toLowerCase() ? target.view : undefined;
   const route = activeName
     ? baseTargetRoute({
         table: activeName,
@@ -177,7 +183,7 @@ export function BaseApp() {
             refresh={catalog.refresh}
             theme={theme}
             canWrite={canWrite}
-            targetView={target.view}
+            targetView={view}
             targetRecord={target.record}
             selectRecord={(record) => {
               const next = {

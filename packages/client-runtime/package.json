@@ -13,6 +13,10 @@
       "types": "./src/bottega/appRpc.ts",
       "default": "./src/bottega/appRpc.ts"
     },
+    "./bottega/base-reply": {
+      "types": "./src/bottega/baseReply.ts",
+      "default": "./src/bottega/baseReply.ts"
+    },
     "./bottega/composer-slash-menu": {
       "types": "./src/bottega/composerSlashMenu.ts",
       "default": "./src/bottega/composerSlashMenu.ts"

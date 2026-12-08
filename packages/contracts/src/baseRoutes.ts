@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Base table names, view IDs, and lossless SQLite primary-key fields.
- * [OUTPUT]: Portable table and record routes, target parsing, and validated record identities.
+ * [OUTPUT]: Portable table, view, and record routes, target parsing, and validated record identities.
  * [POS]: The dependency-free route format shared by the Base document and its hosts.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -18,7 +18,7 @@ export const baseRecordToken = (key: readonly Cell[]) =>
   JSON.stringify(key.map(({ column, storage, value }) => [column, storage, value]));
 
 export function baseTargetRoute({ table, view, record }: BaseTarget) {
-  if (!table) return "";
+  if (!table) return view ? "view/" + encodeURIComponent(view) : "";
   return (
     baseTableRoute(table) +
     (view ? "/view/" + encodeURIComponent(view) : "") +
@@ -28,8 +28,11 @@ export function baseTargetRoute({ table, view, record }: BaseTarget) {
 
 export function baseTargetFromRoute(route: string): BaseTarget {
   const match = /^table\/([^/]+)(?:\/view\/([^/]+))?(?:\/record\/([^/]+))?$/.exec(route);
-  if (!match?.[1]) return {};
   try {
+    if (!match?.[1]) {
+      const view = /^view\/([^/]+)$/.exec(route)?.[1];
+      return view ? { view: decodeURIComponent(view) } : {};
+    }
     return {
       table: decodeURIComponent(match[1]),
       ...(match[2] ? { view: decodeURIComponent(match[2]) } : {}),

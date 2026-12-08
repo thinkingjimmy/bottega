@@ -1,7 +1,5 @@
 // @effect-diagnostics globalFetch:off -- Project discovery reads the server's own snapshot route.
-// An agent creates a Base table and writes a row through the project database RPCs, and the user
-// opens Base beside the chat: the table view shows the row, another view shows the same row, and
-// a full reload still shows the table.
+// A reply to a Base command opens an existing ledger beside the chat, including after a reload.
 import { ProjectId, WS_METHODS } from "@t3tools/contracts";
 import { expect } from "e2e";
 import * as Effect from "effect/Effect";
@@ -36,8 +34,6 @@ test(
   WEB,
   async ({ t3, app, browser, screen }) => {
     const workspace = await t3.project("demo");
-    const thread = await t3.thread({ project: workspace, title: "Ledger chat", messages: ["hi"] });
-
     const origin = app.baseUrl ?? "";
     const { cli } = makeState(T3_HOME);
     const token = (
@@ -50,10 +46,19 @@ test(
     if (!project) throw new Error("The seeded project is missing from the snapshot.");
     await seed(origin, project.id);
 
+    const thread = await t3.thread({
+      project: workspace,
+      title: "Ledger chat",
+      messages: [
+        "[Use Base to record](t3-context://v1/bottega-skill/bottega-skill_use-base) Show my ledger",
+      ],
+    });
+
     await t3.open(thread);
-    await screen.getByRole("button", "Toggle right panel").tap();
-    await screen.getByLabel("Open a surface").getByRole("button", "App").tap();
-    await screen.getByRole("menuitem", "Base").tap();
+    const openBase = screen.getByRole("button", "Open Base", { exact: true });
+    await expect(openBase).toBeVisible();
+    await app.screenshot("base-reply");
+    await openBase.tap();
 
     const frame = browser.frameLocator('[data-app-surface="panel"] iframe');
     await expect(frame.getByRole("table", "entries")).toBeVisible();

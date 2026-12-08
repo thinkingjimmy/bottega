@@ -123,6 +123,8 @@ const T3_MCP_SERVER_ALIASES = new Set([
   "t3-code-direct",
   "bottega",
   "bottega-direct",
+  // bottega: Codex also exposes the direct MCP server with an underscore.
+  "bottega_direct",
   "t3_code_direct",
 ]);
 

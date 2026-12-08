@@ -1,3 +1,5 @@
+// bottega: Attach the Base destination to the terminal reply.
+import { BaseReplyCard } from "../../bottega/base/BaseToolAction";
 import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
 // bottega: Read aloud waits for product approval.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
@@ -242,7 +244,7 @@ function AssistantMessageMeta({
   const ctx = use(TimelineRowCtx);
   const m = useMessages();
 
-  return (
+  const actions = (
     <div
       className={cn(
         "flex items-center gap-2 text-xs tabular-nums transition-opacity duration-200",
@@ -279,6 +281,20 @@ function AssistantMessageMeta({
         </SharedTooltipTrigger>
       )}
     </div>
+  );
+  // bottega: Keep the Base result visible above the hover-only message actions.
+  if (
+    !ctx.threadRef ||
+    !message.runId ||
+    message.streaming ||
+    projectedItem?.item.status !== "completed"
+  )
+    return actions;
+  return (
+    <>
+      <BaseReplyCard threadRef={ctx.threadRef} runId={message.runId} />
+      {actions}
+    </>
   );
 }
 
