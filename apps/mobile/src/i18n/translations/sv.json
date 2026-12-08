@@ -445,6 +445,7 @@
   "09df30a74c408235": "Hoppa över",
   "09f80834666668e9": "Sök efter leverantörsuppdateringar",
   "0a024541e6199e37": ["Kunde inte uppdatera ”", ["project"], "”"],
+  "0a118e17be80ac33": "vibrera",
   "0a1ce7036b8ea149": [
     [
       "status",
@@ -4345,6 +4346,7 @@
   "56bee13ecd65205d": "Lagras säkert, visas aldrig för agenten",
   "56dd442cf27bf0b9": "arkivera",
   "56ecc44609d48e5f": "Återanslut och kontrollera trådlistan innan du försöker igen.",
+  "56ef974c72b05473": "Ta foto",
   "57068f635a61dfa4": [
     [
       "count",
@@ -4446,6 +4448,7 @@
       }
     ]
   ],
+  "5963543c7c6a2c47": "Haptik",
   "59663bc2895bd020": "Tråden hittades inte",
   "5971649eec406dd6": "Framåt 15 sekunder",
   "5973a880c584a8a1": "Skapa presentationsbilder",
@@ -6640,6 +6643,7 @@
       }
     ]
   ],
+  "83b0225b2d79b155": "Vibrera medan svar strömmas in.",
   "83c448ff4958b14c": "App",
   "83d282f3430621a8": "Kopiera bild-URL",
   "83d4b58f3b272668": "Röstinspelningar är begränsade till fem minuter.",
@@ -8528,6 +8532,7 @@
       }
     ]
   ],
+  "a1c25237e923958d": "vibration",
   "a1cf50ddc345b7f3": "Sök arkiverade trådar",
   "a1dbcb6bfbe48af8": ["Kunde inte skicka feedback till OpenAI.\n\n", ["errorMessage"]],
   "a1e2aa31871695e4": "Avbryt automatisk återupptagning",
@@ -9446,6 +9451,7 @@
       }
     ]
   ],
+  "b3e9819921187846": "Det gick inte att öppna kameran.",
   "b3fa1369256921f6": "Terminalen är inte tillgänglig",
   "b401dc3c2f7e61bb": "Kunde inte ladda ned ZIP-filen",
   "b41988d3bac56d0c": "Inget tal upptäcktes.",
@@ -9587,6 +9593,7 @@
   "b5c3f1ccd2e94ddb": "Du:",
   "b5d62a74089a2228": "Granskningar",
   "b5d9ada59fb5a6a6": "24 h",
+  "b5db608b982cf547": "Haptik vid strömning",
   "b5e9dcc6e500bf20": ["Skicka nu, köat meddelande ", ["number"]],
   "b5efabf5bfae6161": "Väntar på att inloggningen till Bottega Connect ska laddas.",
   "b5f2037327e4dd8b": "Din granskning",
@@ -9672,6 +9679,7 @@
   "b8006d44bea13e81": "Fler sökresultat finns. Förfina sökningen för att se dem.",
   "b80b9f86f2172c46": "Alla projekt",
   "b8133cbddabf812f": "Utfärda och återkalla autentiseringsuppgifter för andra klienter.",
+  "b81bb062c27f461b": "haptik vid strömning",
   "b824dc7196e552ef": ["Arkivera ", ["title"]],
   "b8266412f7f1ed31": [
     [
@@ -10929,6 +10937,7 @@
   "d0fa717d49d42313": "Dölj kontots e-postadress",
   "d10c9348f818220f": "Diagramrenderaren kunde inte läsas in.",
   "d10f1b252c9382dd": "Couldn’t reach your devices",
+  "d10ff70f121a7296": "haptik",
   "d11234c744676a1e": ["Visa ", ["label"]],
   "d1160e4b31b7acc2": "Datarapport",
   "d11f4f2cd0f13fc3": "Kunde inte hämta relämiljöns status.",

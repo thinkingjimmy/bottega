@@ -449,6 +449,7 @@
   "09df30a74c408235": "Ignorer",
   "09f80834666668e9": "Vérifier les mises à jour des fournisseurs",
   "0a024541e6199e37": ["Échec de la mise à jour de « ", ["project"], " »"],
+  "0a118e17be80ac33": "vibrer",
   "0a1ce7036b8ea149": [
     [
       "status",
@@ -4395,6 +4396,7 @@
   "56bee13ecd65205d": "Stocké de façon sécurisée, jamais montré à l’agent",
   "56dd442cf27bf0b9": "archiver",
   "56ecc44609d48e5f": "Reconnectez-vous et vérifiez la liste des fils avant de réessayer.",
+  "56ef974c72b05473": "Prendre une photo",
   "57068f635a61dfa4": [
     [
       "count",
@@ -4496,6 +4498,7 @@
       }
     ]
   ],
+  "5963543c7c6a2c47": "Retour haptique",
   "59663bc2895bd020": "Fil introuvable",
   "5971649eec406dd6": "Avancer de 15 secondes",
   "5973a880c584a8a1": "Créer des diapositives",
@@ -6720,6 +6723,7 @@
       }
     ]
   ],
+  "83b0225b2d79b155": "Vibrer pendant la réception des réponses.",
   "83c448ff4958b14c": "App",
   "83d282f3430621a8": "Copier l’URL de l’image",
   "83d4b58f3b272668": "Les enregistrements vocaux sont limités à cinq minutes.",
@@ -8611,6 +8615,7 @@
       }
     ]
   ],
+  "a1c25237e923958d": "vibration",
   "a1cf50ddc345b7f3": "Rechercher dans les fils archivés",
   "a1dbcb6bfbe48af8": ["Impossible d’envoyer les commentaires à OpenAI.\n\n", ["errorMessage"]],
   "a1e2aa31871695e4": "Annuler la reprise automatique",
@@ -9551,6 +9556,7 @@
       }
     ]
   ],
+  "b3e9819921187846": "Impossible d’ouvrir l’appareil photo.",
   "b3fa1369256921f6": "Terminal indisponible",
   "b401dc3c2f7e61bb": "Impossible de télécharger ce ZIP",
   "b41988d3bac56d0c": "Aucune parole détectée.",
@@ -9696,6 +9702,7 @@
   "b5c3f1ccd2e94ddb": "Vous :",
   "b5d62a74089a2228": "Revues",
   "b5d9ada59fb5a6a6": "24 h",
+  "b5db608b982cf547": "Haptique pendant la diffusion",
   "b5e9dcc6e500bf20": ["Envoyer maintenant le message en file d’attente ", ["number"]],
   "b5efabf5bfae6161": "En attente du chargement de la connexion Bottega Connect.",
   "b5f2037327e4dd8b": "Votre revue",
@@ -9781,6 +9788,7 @@
   "b8006d44bea13e81": "D’autres résultats sont disponibles. Affinez votre recherche pour les voir.",
   "b80b9f86f2172c46": "Tous les projets",
   "b8133cbddabf812f": "Émettre et révoquer des identifiants pour d’autres clients.",
+  "b81bb062c27f461b": "haptique pendant la diffusion",
   "b824dc7196e552ef": ["Archiver ", ["title"]],
   "b8266412f7f1ed31": [
     [
@@ -11057,6 +11065,7 @@
   "d0fa717d49d42313": "Masquer l’e-mail du compte",
   "d10c9348f818220f": "Le moteur de rendu des diagrammes n’a pas pu se charger.",
   "d10f1b252c9382dd": "Couldn’t reach your devices",
+  "d10ff70f121a7296": "haptique",
   "d11234c744676a1e": ["Afficher ", ["label"]],
   "d1160e4b31b7acc2": "Rapport de données",
   "d11f4f2cd0f13fc3": "Impossible d’obtenir le statut de l’environnement du relais.",

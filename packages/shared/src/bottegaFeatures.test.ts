@@ -22,11 +22,8 @@ const FEATURES_THE_FORK_HIDES = [
   "agent-feedback-labs",
   "workflows",
   "locale-pl",
-  "send-and-next-thread",
-  "send-now-shortcut-keycaps",
   "connect-host-requests",
   "connect-auto-add-account-hosts",
-  "read-aloud",
 ];
 
 it("reports every feature the fork hides as hidden", () => {
@@ -36,7 +33,16 @@ it("reports every feature the fork hides as hidden", () => {
 });
 
 it("keeps a feature outside the hidden list visible", () => {
-  for (const feature of ["diff", "terminal", "worktrees", "pull-requests", "issues"]) {
+  for (const feature of [
+    "diff",
+    "terminal",
+    "worktrees",
+    "pull-requests",
+    "issues",
+    "send-and-next-thread",
+    "send-now-shortcut-keycaps",
+    "read-aloud",
+  ]) {
     expect(isHidden(feature), feature).toBe(false);
   }
 });

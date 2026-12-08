@@ -969,6 +969,7 @@
     ". Ihre Issues erscheinen neben denen des Repositorys, und Agenten legen neue Issues im ersten an, sofern kein anderes verlangt wird."
   ],
   "0ab0a23e9ef2d537": "Befehl fehlgeschlagen",
+  "0ac46648469c172c": [["used"], " / ", ["total"], " belegt (", ["percent"], "%)"],
   "0acdabe0cc54abe7": "System folgen",
   "0ad343123a7c449b": "Die Zwischenablage-API ist beim Kopieren des Anmeldelinks des Anbieters nicht verfügbar.",
   "0aec0587f838a979": ["Verbindung konnte nicht aktiviert werden: ", ["cause"]],
@@ -5002,6 +5003,18 @@
   "377ef3b5497ac848": "Keine Internetverbindung",
   "37819cf9b549b56b": "Aufgelöst",
   "3784848cc2c6116c": "Vorschauen steuern",
+  "378baf0052fef265": [
+    ["free"],
+    " frei auf ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Festplatte"],
+        "other": [["count"], " Festplatten"]
+      }
+    ]
+  ],
   "378f789d43adaa4f": "Neuen Worktree erstellen",
   "37921e8aab1c3409": "When closing a device tab",
   "3792d438dd71b999": "pull request merge geschlossen automatisch seitenleiste",
@@ -6113,6 +6126,7 @@
   "4126e9ffcc03ecca": "Ausführung der Workflows genehmigen",
   "412acd7029956ab1": "Status eines Issues ändern",
   "412ef0a0a8c7d228": "Schalte eine Bereinigungsregel ein, um das zu nutzen.",
+  "41301931ddd142c7": [["used"], " von ", ["total"], " belegt, ", ["free"], " frei"],
   "4133604b272aa20f": "Unterhaltungen, die nicht im bisher geladenen Diff liegen",
   "4133fd562fbb0859": [["label"], ": Nicht verfügbar. ", ["message"]],
   "4134bcaa776d7444": "Account sign-in did not load. Check your network and try again.",
@@ -8403,6 +8417,7 @@
   "589d377cc1945adc": ["Den Anbieter ", ["provider"], " auf die Standardwerte zurücksetzen?"],
   "589fd089a068b764": ["Akzeptiert als ", ["signedInAs"], "."],
   "58a56cb3f0905132": "Show more",
+  "58a95270c996a4c9": ["Wenig Speicherplatz · ", ["free"], " frei"],
   "58b486c702e22919": "Fasse dein Review zusammen (optional)",
   "58b82eb1b1c08051": [["fileName"], " heruntergeladen"],
   "58bd53673434bd5b": "Apps",
@@ -8875,6 +8890,7 @@
   "5e304d3afa0b58f1": "Durch Umlenken abgebrochen",
   "5e351fc3c9f2c301": "Design-Editor umschalten",
   "5e38f7b8074332c7": ["Option ", ["number"], " entfernen"],
+  "5e392fe6184a9cfd": [["percent"], "% belegt"],
   "5e3be85aabbe71d4": "Design-Editor: Umschalten",
   "5e3c7c602e902d63": "Eingereihte Nachricht lesen",
   "5e4f65d543e41b85": "Gruppe und ihre Bedingungen entfernen",
@@ -10496,6 +10512,7 @@
   "6e31427d97fded16": "Anfragen anzeigen",
   "6e384a750c45e36f": ["Privates Repository auf ", ["host"], " erstellen"],
   "6e389393e0a32fda": "Deine nächste Nachricht startet eine neue Sitzung",
+  "6e3c8364346c2462": ["Speicherplatz fast voll · ", ["free"], " frei"],
   "6e3ed65e6d847101": "Kein Rechner verfügbar, oder eine andere Aktionsänderung wird gerade gespeichert.",
   "6e47058eabb1f3f2": ["Dateianhang, ", ["name"], ", ", ["size"]],
   "6e494a3d9c29d14a": "Kleinste angezeigt",
@@ -11357,7 +11374,6 @@
   "76db937530aeb1a3": ["Videodecoder: ", ["message"]],
   "76dc133052545af2": "Der Stack konnte nicht gemergt werden",
   "76e01f9d1b2f07b4": "Running devices",
-  "76e2fbdd0af19a6b": [["free"], " frei"],
   "76f2993bccd14fef": "Offene Fragen beantworten",
   "76f973099c6a6d74": ["Unbekanntes Replay-Szenario „", ["model"], "“."],
   "76fe26bbd888a7eb": [["modifierLabel"], " + Enter für mehrzeilige Prompts"],
@@ -13448,6 +13464,7 @@
   ],
   "8c390d604223f58f": [["via"], " ist nicht mehr mit ", ["label"], " verknüpft"],
   "8c4411e98c9b2ba2": ["Pausiert bei ", ["step"]],
+  "8c4d63afc3ec27fc": "Wenig Speicherplatz",
   "8c50f508a32ef536": "Pfad zur Muse-Code-Binärdatei in dieser Umgebung. Melde dich auf diesem Host mit muse login an.",
   "8c543c73a3b7c3f5": "MCP-Server entfernen",
   "8c5e9c0debffcc50": "Verbindung zum Gerätestream fehlgeschlagen. Verbinde neu…",
@@ -20880,6 +20897,7 @@
   "dac0c1e1a54f2b30": "Grün",
   "dac46f3c9d007f8b": "Einmal",
   "dacf5e91681c0bf1": "Zurück",
+  "dad537d19fd2b20d": [["free"], " frei von ", ["total"]],
   "dadfee4c88b7dab0": "In dieser Umgebung sind keine Issue-Tracker verfügbar.",
   "dae732e30148d98c": "Aus",
   "daf626d7e9b8f321": "Tab-Größe für dich und Agenten. „Füllen“ passt sich dem Bereich an; andere Größen zeigen die Geräteleiste.",
@@ -20888,6 +20906,7 @@
   "dafe71617c4db2a2": "Vordergrund",
   "db00caecfd4723b5": "Turn off Linux (WSL)?",
   "db0b9779935f092f": "Ordner-Threads zweizeilig anzeigen: Titel oben, darunter deine angepassten Zeilenelemente.",
+  "db135655b9ec1f23": [["percent"], "% belegt · 1 Festplatte · ", ["name"]],
   "db156f54150910d9": [
     [
       "count",
@@ -21043,6 +21062,7 @@
     ]
   ],
   "dc7b9a7105f8a050": "Keine Reviews",
+  "dc7dde9e5aa8c55e": "Agents schlagen fehl, sobald die Festplatte voll ist. Schaffe freien Speicherplatz oder entferne ungenutzte Worktrees.",
   "dc828161fb5bae3d": "Noch keine Aktivität.",
   "dc82afec0b71a847": [
     "Verbinde ",

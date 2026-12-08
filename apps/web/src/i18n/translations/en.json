@@ -970,6 +970,7 @@
     "s for each project. Their issues list beside the repository's own, and agents file new issues in the first one unless asked for another."
   ],
   "0ab0a23e9ef2d537": "Failed command",
+  "0ac46648469c172c": [["used"], " / ", ["total"], " used (", ["percent"], "%)"],
   "0acdabe0cc54abe7": "Follow system",
   "0ad343123a7c449b": "Clipboard API is unavailable while copying Provider sign-in link.",
   "0aec0587f838a979": ["Could not set connection enabled: ", ["cause"]],
@@ -4964,6 +4965,18 @@
   "377ef3b5497ac848": "No internet connection",
   "37819cf9b549b56b": "Resolved",
   "3784848cc2c6116c": "Control previews",
+  "378baf0052fef265": [
+    ["free"],
+    " free across ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " disk"],
+        "other": [["count"], " disks"]
+      }
+    ]
+  ],
   "378f789d43adaa4f": "Create a new worktree",
   "37921e8aab1c3409": "When closing a device tab",
   "3792d438dd71b999": "pull request merge closed automatically sidebar",
@@ -6033,6 +6046,7 @@
   "4126e9ffcc03ecca": "Approve workflows to run",
   "412acd7029956ab1": "Change an issue's state",
   "412ef0a0a8c7d228": "Turn on a cleanup rule to use this.",
+  "41301931ddd142c7": [["used"], " of ", ["total"], " used, ", ["free"], " free"],
   "4133604b272aa20f": "Conversations not on the diff loaded so far",
   "4133fd562fbb0859": [["label"], ": Unavailable. ", ["message"]],
   "4134bcaa776d7444": "Account sign-in did not load. Check your network and try again.",
@@ -8292,6 +8306,7 @@
   "589d377cc1945adc": ["Reset the ", ["provider"], " provider to its defaults?"],
   "589fd089a068b764": ["Accepted as ", ["signedInAs"], "."],
   "58a56cb3f0905132": "Show more",
+  "58a95270c996a4c9": ["Running low on disk space · ", ["free"], " free"],
   "58b486c702e22919": "Summarize your review (optional)",
   "58b82eb1b1c08051": ["Downloaded ", ["fileName"]],
   "58bd53673434bd5b": "Apps",
@@ -8759,6 +8774,7 @@
   "5e304d3afa0b58f1": "Cut off by a steer",
   "5e351fc3c9f2c301": "Toggle theme editor",
   "5e38f7b8074332c7": ["Remove option ", ["number"]],
+  "5e392fe6184a9cfd": [["percent"], "% used"],
   "5e3be85aabbe71d4": "Theme Editor: Toggle",
   "5e3c7c602e902d63": "Read a queued message",
   "5e4f65d543e41b85": "Remove group and its conditions",
@@ -10357,6 +10373,7 @@
   "6e31427d97fded16": "Show requests",
   "6e384a750c45e36f": ["Create private repository on ", ["host"]],
   "6e389393e0a32fda": "Your next message starts a fresh session",
+  "6e3c8364346c2462": ["Almost out of disk space · ", ["free"], " free"],
   "6e3ed65e6d847101": "No available machine, or another action change is saving.",
   "6e47058eabb1f3f2": ["File attachment, ", ["name"], ", ", ["size"]],
   "6e494a3d9c29d14a": "Smallest shown",
@@ -11206,7 +11223,6 @@
   "76db937530aeb1a3": ["Video decoder: ", ["message"]],
   "76dc133052545af2": "Could not merge the stack",
   "76e01f9d1b2f07b4": "Running devices",
-  "76e2fbdd0af19a6b": [["free"], " free"],
   "76f2993bccd14fef": "Answer pending questions",
   "76f973099c6a6d74": ["Unknown replay scenario \"", ["model"], "\"."],
   "76fe26bbd888a7eb": [["modifierLabel"], " + Enter for multiline prompts"],
@@ -13279,6 +13295,7 @@
   ],
   "8c390d604223f58f": [["via"], " is no longer linked to ", ["label"]],
   "8c4411e98c9b2ba2": ["Paused at ", ["step"]],
+  "8c4d63afc3ec27fc": "Running low on disk space",
   "8c50f508a32ef536": "Path to the Muse Code binary on this environment. Sign in with muse login on that host.",
   "8c543c73a3b7c3f5": "Remove an MCP server",
   "8c5e9c0debffcc50": "Device stream connection failed. Reconnecting…",
@@ -20563,6 +20580,7 @@
   "dac0c1e1a54f2b30": "Green",
   "dac46f3c9d007f8b": "Once",
   "dacf5e91681c0bf1": "Back",
+  "dad537d19fd2b20d": [["free"], " free of ", ["total"]],
   "dadfee4c88b7dab0": "No issue trackers are available on this environment.",
   "dae732e30148d98c": "Off",
   "daf626d7e9b8f321": "Tab size for you and agents. Fill fits the panel; other sizes show the device toolbar.",
@@ -20571,6 +20589,7 @@
   "dafe71617c4db2a2": "Foreground",
   "db00caecfd4723b5": "Turn off Linux (WSL)?",
   "db0b9779935f092f": "Show folder threads on two lines: the title, then your customized row items.",
+  "db135655b9ec1f23": [["percent"], "% used · 1 disk · ", ["name"]],
   "db156f54150910d9": [
     [
       "count",
@@ -20722,6 +20741,7 @@
     ]
   ],
   "dc7b9a7105f8a050": "No reviews",
+  "dc7dde9e5aa8c55e": "Agents fail once the disk is full. Free space or remove unused worktrees.",
   "dc828161fb5bae3d": "No activity yet.",
   "dc82afec0b71a847": [
     "Reconnect ",
