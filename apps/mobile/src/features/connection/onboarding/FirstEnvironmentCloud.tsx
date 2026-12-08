@@ -35,9 +35,10 @@ import {
   resolveAccountOnlyAutoConnectStatus,
   selectMobileAutoConnectCandidates,
 } from "../../apps/connect/mobileConnectAutoState";
-import { useConnectionController } from "../useConnectionController";
+import { useConnectionController, type RelayEnvironmentView } from "../useConnectionController";
 import { FirstEnvironmentAuth } from "./FirstEnvironmentAuth";
 import {
+  heldDiscoveredComputers,
   resolveAccountOnlyCloudPhase,
   sortOnboardingCloudEnvironments,
 } from "./FirstEnvironmentLayout.logic";
@@ -48,6 +49,13 @@ import {
   SetupNotice,
 } from "./FirstEnvironmentScreen";
 import { FirstEnvironmentStatus } from "./FirstEnvironmentStatus";
+
+interface DiscoveredComputer {
+  readonly environmentId: EnvironmentId;
+  readonly label: string;
+  readonly availability: RelayEnvironmentView["availability"];
+  readonly protocolVersion: number | undefined;
+}
 
 export function FirstEnvironmentCloud(props: {
   readonly busy: boolean;
@@ -68,7 +76,8 @@ export function FirstEnvironmentCloud(props: {
   const [error, setError] = useState<string | null>(null);
   const [settled, setSettled] = useState<{
     readonly userId: string;
-    readonly unreachable: ReadonlyArray<string>;
+    readonly key: string;
+    readonly computers: ReadonlyArray<DiscoveredComputer>;
   } | null>(null);
   const discovery = useAtomValue(relayEnvironmentDiscovery.stateValueAtom);
   const catalog = useAtomValue(environmentCatalog.catalogValueAtom);
@@ -87,14 +96,35 @@ export function FirstEnvironmentCloud(props: {
       : [],
   );
   const currentUserId = isSignedIn ? (userId ?? null) : null;
-  const hasCheckingEnvironment = available.some((entry) => entry.availability === "checking");
+  const discoveredNow: ReadonlyArray<DiscoveredComputer> = available.map((entry) => ({
+    environmentId: entry.environment.environmentId,
+    label: entry.environment.label,
+    availability: entry.availability,
+    protocolVersion: entry.status?.descriptor?.orchestrationProtocolVersion,
+  }));
+  const checkingNow = discoveredNow.some((entry) => entry.availability === "checking");
+  const canSettle = accountOnly && currentUserId !== null && !props.environment;
+  const listSettledNow = canSettle && discovery.listed && !discovery.refreshing && !checkingNow;
+  const discoveredKey = JSON.stringify(discoveredNow);
+  if (currentUserId === null) {
+    if (settled !== null) setSettled(null);
+  } else if (listSettledNow) {
+    if (settled?.userId !== currentUserId || settled.key !== discoveredKey) {
+      setSettled({ userId: currentUserId, key: discoveredKey, computers: discoveredNow });
+    }
+  } else if (canSettle && hasListingError && settled?.userId !== currentUserId) {
+    setSettled({ userId: currentUserId, key: "[]", computers: [] });
+  }
+  const hasSettledDiscovery = currentUserId !== null && settled?.userId === currentUserId;
+  const computers = heldDiscoveredComputers({
+    current: discoveredNow,
+    settled: hasSettledDiscovery ? settled.computers : null,
+    listingInFlight: discovery.refreshing || checkingNow,
+    hasListingError,
+  });
+  const hasCheckingEnvironment = computers.some((entry) => entry.availability === "checking");
   const autoConnectCandidates = selectMobileAutoConnectCandidates({
-    discovered: available.map((entry) => ({
-      environmentId: entry.environment.environmentId,
-      label: entry.environment.label,
-      availability: entry.availability,
-      protocolVersion: entry.status?.descriptor?.orchestrationProtocolVersion,
-    })),
+    discovered: computers,
     catalogEntries: catalog.entries,
     disconnectedEnvironmentIds: disconnectedIds,
   });
@@ -103,32 +133,13 @@ export function FirstEnvironmentCloud(props: {
     candidateIds: autoConnectCandidates.map((entry) => entry.environmentId),
     autoState: autoConnectState,
   });
-
-  const canSettle = accountOnly && currentUserId !== null && !props.environment;
-  const listSettledNow =
-    canSettle && discovery.listed && !discovery.refreshing && !hasCheckingEnvironment;
-  const unreachableNow = available
+  const unreachable = computers
     .filter(
       (entry) =>
         (entry.availability === "offline" || entry.availability === "error") &&
-        !disconnectedIds.has(entry.environment.environmentId),
+        !disconnectedIds.has(entry.environmentId),
     )
-    .map((entry) => entry.environment.label);
-  if (currentUserId === null) {
-    if (settled !== null) setSettled(null);
-  } else if (listSettledNow) {
-    if (
-      settled?.userId !== currentUserId ||
-      settled.unreachable.length !== unreachableNow.length ||
-      settled.unreachable.some((label, index) => label !== unreachableNow[index])
-    ) {
-      setSettled({ userId: currentUserId, unreachable: unreachableNow });
-    }
-  } else if (canSettle && hasListingError && settled?.userId !== currentUserId) {
-    setSettled({ userId: currentUserId, unreachable: [] });
-  }
-  const hasSettledDiscovery = currentUserId !== null && settled?.userId === currentUserId;
-  const unreachable = hasSettledDiscovery ? settled.unreachable : [];
+    .map((entry) => entry.label);
   const accountOnlyPhase = resolveAccountOnlyCloudPhase({
     listed: discovery.listed,
     refreshing: discovery.refreshing,
@@ -319,6 +330,7 @@ export function FirstEnvironmentCloud(props: {
       const retryAutoConnect = () => {
         setError(null);
         resetMobileConnectAutoAttempts(currentUserId);
+        void controller.refreshRelayEnvironments();
       };
       return (
         <FirstEnvironmentScreen

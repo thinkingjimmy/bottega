@@ -2,7 +2,7 @@
 
 > L2 | Parent [Bottega Mobile](../../../../README.md)
 
-- `FirstEnvironmentGate.tsx` shows setup until the first saved environment connects and finishes its first sync, then opens Home.
+- `FirstEnvironmentGate.tsx` shows setup until one saved environment connects and its first sync finishes or fails, then opens Home.
 - `FirstEnvironmentFlow.tsx` keeps the setup pages, in-progress connection, and back behavior together.
 - `FirstEnvironmentLayout.logic.ts` resolves Portrait vs Foldable/iPad welcome-split and centered-sky geometry, plus device sorting and verification helpers.
 - `FirstEnvironmentPrimitives.tsx` provides Bottega's 6/8/10/14px onboarding buttons, back button, brand lockup, provider marks, and the wide welcome workspace preview.

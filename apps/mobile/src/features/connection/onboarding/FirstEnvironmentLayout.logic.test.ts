@@ -25,6 +25,7 @@ import {
   CENTERED_SUBPAGE_MAX_WIDTH,
   deriveOnboardingLayout,
   hasSyncedEnvironment,
+  heldDiscoveredComputers,
   isLikelyEmailAddress,
   normalizeOtpCode,
   resolveAccountOnlyCloudPhase,
@@ -618,6 +619,64 @@ describe("resolveAccountOnlyCloudPhase", () => {
         isAutoConnecting: true,
       }),
     ).toBe("loading");
+  });
+
+  it("keeps the retry page while a background listing empties the discovered list", () => {
+    const computerId = EnvironmentId.make("env-1");
+    const computer = { environmentId: computerId, label: "MacBook", availability: "online" };
+    const held = heldDiscoveredComputers({
+      current: [],
+      settled: [computer],
+      listingInFlight: true,
+      hasListingError: false,
+    });
+    expect(held).toEqual([computer]);
+    const status = resolveAccountOnlyAutoConnectStatus({
+      userId: "user-1",
+      candidateIds: held.map((entry) => entry.environmentId),
+      autoState: {
+        ...EMPTY_MOBILE_CONNECT_AUTO_STATE,
+        userId: "user-1",
+        attemptedIds: new Set([computerId]),
+        failedIds: new Set([computerId]),
+        lastError: "Relay registration failed",
+      },
+    });
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: false,
+        refreshing: true,
+        hasSettledDiscovery: true,
+        isAutoConnecting: status.isConnecting,
+        hasRetriableOnlineEnvironment: status.hasRetriable,
+      }),
+    ).toBe("retry");
+    // A settled listing, a failed listing, and the first listing show what discovery holds.
+    expect(
+      heldDiscoveredComputers({
+        current: [],
+        settled: [computer],
+        listingInFlight: false,
+        hasListingError: false,
+      }),
+    ).toEqual([]);
+    expect(
+      heldDiscoveredComputers({
+        current: [],
+        settled: [computer],
+        listingInFlight: true,
+        hasListingError: true,
+      }),
+    ).toEqual([]);
+    expect(
+      heldDiscoveredComputers({
+        current: [computer],
+        settled: null,
+        listingInFlight: true,
+        hasListingError: false,
+      }),
+    ).toEqual([computer]);
   });
 
   it("shows waiting-for-computer immediately when discovery is offline or errored", () => {

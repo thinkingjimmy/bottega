@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Viewport size, safe area, foldable hinge geometry, onboarding auth/gate state, and input values.
- * [OUTPUT]: Pure Scheme B layout resolver, per-environment shell-sync readiness, account-only gate decision, OAuth redirect URI, device sorter, and verification helpers.
+ * [OUTPUT]: Pure Scheme B layout resolver, per-environment shell-sync readiness, held discovery listing, account-only gate decision, OAuth redirect URI, device sorter, and verification helpers.
  * [POS]: Logic module backing the redesigned mobile onboarding screens and their unit tests.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -228,6 +228,22 @@ export function resolveOAuthProviderOrder(
   return platform === "android"
     ? (["oauth_google", "oauth_apple"] as const)
     : (["oauth_apple", "oauth_google"] as const);
+}
+
+/**
+ * The computers the account-only pages read. Discovery empties its list when a listing starts,
+ * so the pages keep the last settled listing until the new one returns. A failed listing and
+ * the first listing show what discovery holds.
+ */
+export function heldDiscoveredComputers<T>(input: {
+  readonly current: ReadonlyArray<T>;
+  readonly settled: ReadonlyArray<T> | null;
+  readonly listingInFlight: boolean;
+  readonly hasListingError: boolean;
+}): ReadonlyArray<T> {
+  return input.settled !== null && input.listingInFlight && !input.hasListingError
+    ? input.settled
+    : input.current;
 }
 
 export type AccountOnlyCloudPhase =
