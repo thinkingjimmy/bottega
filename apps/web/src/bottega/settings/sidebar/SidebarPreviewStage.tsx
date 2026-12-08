@@ -1,5 +1,5 @@
 /**
- * [INPUT]: createOnboardingSky, renderLaneRowLines, ProviderInstanceIcon, PullRequest/Issue glyphs, sidebarPreviewCamera, and live sidebar settings.
+ * [INPUT]: createOnboardingSky, renderLaneRowLines, SidebarStatusText, ProviderInstanceIcon, PullRequest/Issue glyphs, sidebarPreviewCamera, and live sidebar settings.
  * [OUTPUT]: SidebarPreviewStage — lane-faithful Bottega sidebar preview with FLIP reorganization and Z1 whole-sidebar smooth camera zoom in Level 2.
  * [POS]: Right-hand live preview pane inside apps/web/src/bottega/settings/sidebar/SidebarAppearanceSection.
  * [PROTOCOL]: Update this header when making changes.
@@ -29,6 +29,7 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { renderLaneRowLines } from "~/bottega/sidebar/rows/LaneRowContent";
+import { SidebarStatusText } from "~/bottega/sidebar/rows/SidebarStatusText";
 import { SidebarGridIcon } from "~/bottega/sidebar/SidebarRowIcons";
 import type { LaneRowItemNodes } from "~/bottega/sidebar/rows/laneRowModel";
 import wordmarkUrl from "~/bottega/sidebar/wordmark.png";
@@ -388,7 +389,7 @@ export function SidebarPreviewStage({
           )}
         >
           <MessageCircleQuestionMarkIcon aria-hidden className="size-3" />
-          <span>{gt`Needs you`}</span>
+          <SidebarStatusText>{gt`Needs you`}</SidebarStatusText>
         </span>
       );
     }
@@ -401,7 +402,7 @@ export function SidebarPreviewStage({
           )}
         >
           <CircleDashedIcon aria-hidden className="size-3" />
-          <span>{gt`Working`}</span>
+          <SidebarStatusText>{gt`Working`}</SidebarStatusText>
         </span>
       );
     }
@@ -414,7 +415,7 @@ export function SidebarPreviewStage({
           )}
         >
           <CircleCheckIcon aria-hidden className="size-3" />
-          <span>{gt`Done`}</span>
+          <SidebarStatusText>{gt`Done`}</SidebarStatusText>
         </span>
       );
     }
