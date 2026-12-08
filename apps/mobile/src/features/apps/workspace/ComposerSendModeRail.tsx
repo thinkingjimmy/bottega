@@ -21,6 +21,7 @@ import {
   type AccessibilityActionInfo,
   type PressableProps,
   type ViewInstance,
+  type ViewStyle,
 } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { useKeyboardState } from "react-native-keyboard-controller";
@@ -43,7 +44,12 @@ import { GlassSurface } from "../../../components/ui/GlassSurface";
 import { OverlayPortal } from "../../../components/ui/OverlayPortal";
 import { useAndroidControlSizing } from "../../../components/ui/useAndroidControlSizing";
 import { useHardwareBack } from "../../../lib/backHandler";
+import { cn } from "../../../lib/cn";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
+import {
+  AndroidFrostedGlassCapsule,
+  type AndroidBlurTargetRef,
+} from "./AndroidFrostedGlassCapsule";
 import { supportsAndroidHomeDockLiveBlur } from "./androidHomeDock.logic";
 import { useAndroidOverlayBlurTarget } from "./AndroidOverlayBlurHost";
 import {
@@ -63,6 +69,8 @@ const LONG_PRESS_ACTIVATION_MS = 260;
 const RAIL_TRANSITION_MS = 160;
 const PUCK_ANIMATION_MS = 140;
 const OPEN_RAIL_ACTION = "bottega.openSendModeRail";
+const VEIL_ENTERING = FadeIn.duration(RAIL_TRANSITION_MS).reduceMotion(ReduceMotion.System);
+const VEIL_EXITING = FadeOut.duration(120).reduceMotion(ReduceMotion.System);
 
 interface AnchorSnapshot extends SendRailRect {
   readonly keyboardWasVisible: boolean;
@@ -475,27 +483,27 @@ export function ComposerSendModeRail(props: ComposerSendModeRailProps) {
           overlay ?? windowDimensions,
         );
 
-  const veilTint =
-    isAndroid && !androidLiveBlur
+  const veilTint = isAndroid
+    ? androidLiveBlur
       ? isDark
-        ? "rgba(10, 10, 10, 0.92)"
-        : "rgba(255, 255, 255, 0.92)"
+        ? "rgba(10, 10, 10, 0.68)"
+        : "rgba(255, 255, 255, 0.74)"
       : isDark
-        ? "rgba(10, 10, 10, 0.80)"
-        : "rgba(255, 255, 255, 0.82)";
+        ? "rgba(10, 10, 10, 0.90)"
+        : "rgba(255, 255, 255, 0.90)"
+    : isDark
+      ? "rgba(10, 10, 10, 0.80)"
+      : "rgba(255, 255, 255, 0.82)";
   const railFallbackColor = isDark ? "rgba(62, 62, 68, 0.9)" : "rgba(214, 214, 220, 0.88)";
   const railGlassTint = isDark ? "rgba(66, 66, 72, 0.48)" : "rgba(214, 214, 220, 0.52)";
   const railBorderColor = isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(10, 10, 10, 0.06)";
   const closeBg = isDark ? "#2c2c2e" : "#efefef";
-  const puckIdleBg = isDark ? "rgba(255, 255, 255, 0.15)" : "rgba(255, 255, 255, 0.92)";
-  const puckIdleIcon = isDark ? "#f0f0f0" : "#404040";
+  const iosPuckIdleBg = isDark ? "rgba(255, 255, 255, 0.15)" : "rgba(255, 255, 255, 0.92)";
+  const iosPuckIdleIcon = isDark ? "#f0f0f0" : "#404040";
 
-  const enteringVeil = reducedMotion
-    ? undefined
-    : FadeIn.duration(RAIL_TRANSITION_MS).reduceMotion(ReduceMotion.System);
-  const exitingVeil = reducedMotion
-    ? undefined
-    : FadeOut.duration(120).reduceMotion(ReduceMotion.System);
+  // Android Fabric layout-entering animations inside OverlayPortal can stall BlurView frames.
+  const enteringVeil = reducedMotion || isAndroid ? undefined : VEIL_ENTERING;
+  const exitingVeil = reducedMotion || isAndroid ? undefined : VEIL_EXITING;
 
   return (
     <>
@@ -573,59 +581,51 @@ export function ComposerSendModeRail(props: ComposerSendModeRailProps) {
             ) : null}
 
             {/* Continuous translucent vertical capsule rail */}
-            <View
-              pointerEvents="none"
-              style={{
-                position: "absolute",
-                left: activeLayout.railLeft,
-                top: activeLayout.railTop,
-                width: activeLayout.railWidth,
-                height: activeLayout.railHeight,
-                borderRadius: activeLayout.railWidth / 2,
-                shadowColor: "#000000",
-                shadowOpacity: isDark ? 0.42 : 0.08,
-                shadowRadius: 24,
-                shadowOffset: { width: 0, height: 10 },
-                elevation: isAndroid ? 6 : 0,
-              }}
-            >
+            {isAndroid ? (
               <View
-                style={[
-                  StyleSheet.absoluteFill,
-                  {
-                    borderRadius: activeLayout.railWidth / 2,
-                    overflow: "hidden",
-                    borderWidth: StyleSheet.hairlineWidth,
-                    borderColor: railBorderColor,
-                  },
-                ]}
+                pointerEvents="none"
+                style={{
+                  position: "absolute",
+                  left: activeLayout.railLeft,
+                  top: activeLayout.railTop,
+                  width: activeLayout.railWidth,
+                  height: activeLayout.railHeight,
+                }}
               >
-                {isAndroid ? (
-                  androidLiveBlur ? (
-                    <>
-                      <BlurView
-                        pointerEvents="none"
-                        blurTarget={androidBlurTarget}
-                        blurMethod="dimezisBlurViewSdk31Plus"
-                        intensity={isDark ? 62 : 56}
-                        blurReductionFactor={3}
-                        tint={isDark ? "systemUltraThinMaterialDark" : "default"}
-                        style={[
-                          StyleSheet.absoluteFill,
-                          { borderRadius: activeLayout.railWidth / 2 },
-                        ]}
-                      />
-                      <View
-                        pointerEvents="none"
-                        style={[StyleSheet.absoluteFill, { backgroundColor: railGlassTint }]}
-                      />
-                    </>
-                  ) : (
-                    <View
-                      style={[StyleSheet.absoluteFill, { backgroundColor: railFallbackColor }]}
-                    />
-                  )
-                ) : (
+                <AndroidFrostedGlassCapsule
+                  isDark={isDark}
+                  blurTarget={androidBlurTarget}
+                  radius={activeLayout.railWidth / 2}
+                  style={StyleSheet.absoluteFill}
+                />
+              </View>
+            ) : (
+              <View
+                pointerEvents="none"
+                style={{
+                  position: "absolute",
+                  left: activeLayout.railLeft,
+                  top: activeLayout.railTop,
+                  width: activeLayout.railWidth,
+                  height: activeLayout.railHeight,
+                  borderRadius: activeLayout.railWidth / 2,
+                  shadowColor: "#000000",
+                  shadowOpacity: isDark ? 0.42 : 0.08,
+                  shadowRadius: 24,
+                  shadowOffset: { width: 0, height: 10 },
+                }}
+              >
+                <View
+                  style={[
+                    StyleSheet.absoluteFill,
+                    {
+                      borderRadius: activeLayout.railWidth / 2,
+                      overflow: "hidden",
+                      borderWidth: StyleSheet.hairlineWidth,
+                      borderColor: railBorderColor,
+                    },
+                  ]}
+                >
                   <GlassSurface
                     chrome="none"
                     glassEffectStyle="regular"
@@ -635,9 +635,9 @@ export function ComposerSendModeRail(props: ComposerSendModeRailProps) {
                   >
                     {null}
                   </GlassSurface>
-                )}
+                </View>
               </View>
-            </View>
+            )}
 
             {/* Full-row interactive option stops */}
             {orderedOptions.map((option, index) => {
@@ -653,8 +653,8 @@ export function ComposerSendModeRail(props: ComposerSendModeRailProps) {
                   layout={activeLayout}
                   isFocused={isFocused}
                   defaultBadgeLabel={gt`Default`}
-                  puckIdleBg={puckIdleBg}
-                  puckIdleIcon={puckIdleIcon}
+                  iosPuckIdleBg={iosPuckIdleBg}
+                  iosPuckIdleIcon={iosPuckIdleIcon}
                   isDark={isDark}
                   isRTL={isRTL}
                   onPressIn={() => {
@@ -670,10 +670,13 @@ export function ComposerSendModeRail(props: ComposerSendModeRailProps) {
               );
             })}
 
-            {/* Bottom cancel anchor sitting directly on the Send button */}
+            {/* Bottom cancel anchor aligned on the rail's vertical centerline */}
             <SendRailCancelAnchor
               layout={activeLayout}
               cancelHovered={cancelHovered}
+              isAndroid={isAndroid}
+              isDark={isDark}
+              androidBlurTarget={androidBlurTarget}
               closeBg={closeBg}
               cancelLabel={gt`Cancel`}
               hintText={cancelHovered ? gt`Release to cancel` : gt`Slide up or tap to choose`}
@@ -694,8 +697,8 @@ function SendRailOptionRow(props: {
   readonly layout: SendRailLayout;
   readonly isFocused: boolean;
   readonly defaultBadgeLabel: string;
-  readonly puckIdleBg: string;
-  readonly puckIdleIcon: string;
+  readonly iosPuckIdleBg: string;
+  readonly iosPuckIdleIcon: string;
   readonly isDark: boolean;
   readonly isRTL: boolean;
   readonly onPressIn: () => void;
@@ -715,10 +718,11 @@ function SendRailOptionRow(props: {
         });
   });
   const puckAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: 1 + focusProgress.value * 0.15 }],
+    transform: [{ scale: 1 + focusProgress.value * 0.12 }],
   }));
 
-  const basePuckSize = Math.round((layout.railWidth * 2) / 3);
+  const isAndroid = Platform.OS === "android";
+  const basePuckSize = Math.round(layout.railWidth * 0.72);
   const iconSize = Math.round(basePuckSize * 0.45);
   const labelsOnLeft = layout.labelsOnLeft;
   const rowDirection = labelsOnLeft !== props.isRTL ? "row" : "row-reverse";
@@ -728,6 +732,21 @@ function SendRailOptionRow(props: {
   const rowWidth = labelsOnLeft
     ? layout.railLeft + layout.railWidth - layout.horizontalMargin
     : undefined;
+  const androidTextTrim = isAndroid ? ({ includeFontPadding: false } as const) : undefined;
+  const idlePuckStyle: ViewStyle = isAndroid
+    ? props.isDark
+      ? {
+          backgroundColor: "rgba(255, 255, 255, 0.15)",
+          borderWidth: StyleSheet.hairlineWidth,
+          borderColor: "rgba(255, 255, 255, 0.14)",
+          borderTopColor: "rgba(255, 255, 255, 0.24)",
+        }
+      : {
+          backgroundColor: "rgba(15, 23, 42, 0.075)",
+          borderWidth: StyleSheet.hairlineWidth,
+          borderColor: "rgba(255, 255, 255, 0.58)",
+        }
+    : { backgroundColor: props.iosPuckIdleBg };
 
   return (
     <Pressable
@@ -758,33 +777,38 @@ function SendRailOptionRow(props: {
         style={{
           flex: 1,
           alignItems: labelAlign,
-          gap: 3,
+          gap: 2,
         }}
       >
         <View
           style={{
             flexDirection: rowDirection,
-            alignItems: "baseline",
-            gap: 8,
+            alignItems: "center",
+            gap: 6,
           }}
         >
           {option.isDefault ? (
-            <Text className="text-xs font-t3-medium text-foreground-muted">
-              {props.defaultBadgeLabel}
-            </Text>
+            <View
+              className={cn(
+                "rounded-full px-2 py-0.5",
+                props.isDark ? "bg-white/[0.12]" : "bg-foreground/[0.07]",
+              )}
+            >
+              <Text
+                className="text-3xs font-t3-medium text-foreground-muted"
+                style={androidTextTrim}
+              >
+                {props.defaultBadgeLabel}
+              </Text>
+            </View>
           ) : null}
           <Text
             numberOfLines={1}
-            className={
-              isFocused
-                ? "font-t3-semibold text-foreground"
-                : "font-t3-medium text-foreground-secondary"
-            }
-            style={{
-              fontSize: isFocused ? 21 : 19,
-              lineHeight: 26,
-              letterSpacing: -0.3,
-            }}
+            className={cn(
+              "text-base text-foreground",
+              isFocused ? "font-t3-bold" : "font-t3-semibold",
+            )}
+            style={androidTextTrim}
           >
             {option.title}
           </Text>
@@ -792,7 +816,7 @@ function SendRailOptionRow(props: {
         <Text
           numberOfLines={2}
           className="text-xs text-foreground-muted"
-          style={{ textAlign: labelsOnLeft ? "right" : "left" }}
+          style={[androidTextTrim, { textAlign: labelsOnLeft ? "right" : "left" }]}
         >
           {option.subtitle}
         </Text>
@@ -816,21 +840,23 @@ function SendRailOptionRow(props: {
               borderRadius: basePuckSize / 2,
               alignItems: "center",
               justifyContent: "center",
-              ...(isFocused ? {} : { backgroundColor: props.puckIdleBg }),
               shadowColor: "#000000",
               shadowOpacity: isFocused ? (props.isDark ? 0.36 : 0.2) : 0,
               shadowRadius: isFocused ? 12 : 0,
               shadowOffset: { width: 0, height: isFocused ? 4 : 0 },
               elevation: isFocused ? 4 : 0,
             },
+            isFocused ? undefined : idlePuckStyle,
           ]}
         >
           <SymbolView
             name={sendRailActionIcon(option.id)}
             size={iconSize}
             weight="semibold"
-            tintColorClassName={isFocused ? "accent-primary-foreground" : undefined}
-            tintColor={isFocused ? undefined : props.puckIdleIcon}
+            tintColorClassName={
+              isFocused ? "accent-primary-foreground" : isAndroid ? "accent-foreground" : undefined
+            }
+            tintColor={isFocused || isAndroid ? undefined : props.iosPuckIdleIcon}
             type="monochrome"
           />
         </Animated.View>
@@ -842,6 +868,9 @@ function SendRailOptionRow(props: {
 function SendRailCancelAnchor(props: {
   readonly layout: SendRailLayout;
   readonly cancelHovered: boolean;
+  readonly isAndroid: boolean;
+  readonly isDark: boolean;
+  readonly androidBlurTarget: AndroidBlurTargetRef | null;
   readonly closeBg: string;
   readonly cancelLabel: string;
   readonly hintText: string;
@@ -868,7 +897,13 @@ function SendRailCancelAnchor(props: {
   const hintAlign = labelsOnLeft !== props.isRTL ? "flex-end" : "flex-start";
   const anchorLeft = layout.anchorCenterX - layout.anchorHitSize / 2;
   const anchorTop = layout.anchorCenterY - layout.anchorHitSize / 2;
-  const hintGap = 14;
+  const radius = layout.anchorVisualSize / 2;
+  const androidTextTrim = props.isAndroid ? ({ includeFontPadding: false } as const) : undefined;
+  const cancelHoverTint = cancelHovered
+    ? props.isDark
+      ? "rgba(255, 255, 255, 0.12)"
+      : "rgba(15, 23, 42, 0.07)"
+    : "transparent";
 
   return (
     <>
@@ -880,10 +915,10 @@ function SendRailCancelAnchor(props: {
           height: layout.anchorHitSize,
           left: labelsOnLeft
             ? layout.horizontalMargin
-            : anchorLeft + layout.anchorHitSize + hintGap,
+            : layout.railLeft + layout.railWidth + layout.labelRailGap,
           right: labelsOnLeft ? undefined : layout.horizontalMargin,
           width: labelsOnLeft
-            ? Math.max(0, anchorLeft - hintGap - layout.horizontalMargin)
+            ? Math.max(0, layout.railLeft - layout.labelRailGap - layout.horizontalMargin)
             : undefined,
           justifyContent: "center",
           alignItems: hintAlign,
@@ -896,6 +931,7 @@ function SendRailCancelAnchor(props: {
               ? "text-xs font-t3-medium text-foreground"
               : "text-xs text-foreground-muted"
           }
+          style={[androidTextTrim, { textAlign: labelsOnLeft ? "right" : "left" }]}
         >
           {props.hintText}
         </Text>
@@ -915,32 +951,62 @@ function SendRailCancelAnchor(props: {
           justifyContent: "center",
         }}
       >
-        <Animated.View
-          style={[
-            circleStyle,
-            {
-              width: layout.anchorVisualSize,
-              height: layout.anchorVisualSize,
-              borderRadius: layout.anchorVisualSize / 2,
-              backgroundColor: props.closeBg,
-              alignItems: "center",
-              justifyContent: "center",
-              shadowColor: "#000000",
-              shadowOpacity: 0.1,
-              shadowRadius: 8,
-              shadowOffset: { width: 0, height: 2 },
-              elevation: Platform.OS === "android" ? 3 : 0,
-            },
-          ]}
-        >
-          <SymbolView
-            name="xmark"
-            size={16}
-            weight="semibold"
-            tintColorClassName="accent-foreground"
-            type="monochrome"
-          />
-        </Animated.View>
+        {props.isAndroid ? (
+          <Animated.View style={circleStyle}>
+            <AndroidFrostedGlassCapsule
+              isDark={props.isDark}
+              blurTarget={props.androidBlurTarget}
+              radius={radius}
+              style={{
+                width: layout.anchorVisualSize,
+                height: layout.anchorVisualSize,
+              }}
+            >
+              <View
+                style={{
+                  flex: 1,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: cancelHoverTint,
+                }}
+              >
+                <SymbolView
+                  name="xmark"
+                  size={16}
+                  weight="semibold"
+                  tintColorClassName="accent-foreground"
+                  type="monochrome"
+                />
+              </View>
+            </AndroidFrostedGlassCapsule>
+          </Animated.View>
+        ) : (
+          <Animated.View
+            style={[
+              circleStyle,
+              {
+                width: layout.anchorVisualSize,
+                height: layout.anchorVisualSize,
+                borderRadius: radius,
+                backgroundColor: props.closeBg,
+                alignItems: "center",
+                justifyContent: "center",
+                shadowColor: "#000000",
+                shadowOpacity: 0.1,
+                shadowRadius: 8,
+                shadowOffset: { width: 0, height: 2 },
+              },
+            ]}
+          >
+            <SymbolView
+              name="xmark"
+              size={16}
+              weight="semibold"
+              tintColorClassName="accent-foreground"
+              type="monochrome"
+            />
+          </Animated.View>
+        )}
       </Pressable>
     </>
   );
