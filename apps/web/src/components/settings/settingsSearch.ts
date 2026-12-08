@@ -1486,7 +1486,6 @@ export const SETTINGS_SEARCH_ITEMS = [
     id: "follow-change-request-templates",
     title: msg("Follow pull request templates"),
     to: developerAppSettingsPaths["pull-requests"],
-    scope: "environment-defaults",
     searchTerms: [
       msg("repository pr pull request merge request change request description structure"),
     ],
