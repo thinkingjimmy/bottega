@@ -784,6 +784,7 @@
   ],
   "112aa42155af0019": "Pytaj przed poleceniami i zmianami plików.",
   "113b1ebbf6d4e2c6": "Dni przed automatycznym dokańczaniem",
+  "113e7aaf824a0dc4": "Przesuń w górę lub stuknij, aby wybrać",
   "115808deb6cce3ae": "Beta: Feedback agentów",
   "115e0df4e8da2704": "Przydzieleni",
   "11635de46626cc0f": "Odrzuć",
@@ -3671,6 +3672,7 @@
   "4430660a0919afca": "Umiejętność",
   "4453bd64f3953ed4": ["Folder konfiguracji, np. ", ["path"]],
   "4456903b0fe7a3e5": "kontrole nie przechodzą",
+  "44589ceaa2c0d8f1": "Tryb wysyłania",
   "4464d8aa01bf1aa3": "Check your network connection. It will retry automatically.",
   "4484635e6409b504": "Nie udało się zarejestrować urządzenia mobilnego w relayu:",
   "4489e5aa60e36321": "Praca agenta nie powiodła się",
@@ -4561,6 +4563,7 @@
   "56388d93abb92245": "Ten wątek nie ma jeszcze głównego katalogu obszaru roboczego, więc nie ma gdzie otworzyć powłoki.",
   "565e362437d7ca22": "Podłącz zgłoszenie",
   "5661986afecc9e5e": "Sterowanie · czeka na odczytanie",
+  "568020eaad8533c7": "Puść, aby anulować",
   "568d74daad15fc42": "Odpowiedź w dyskusji",
   "568fddcf0fabb55d": [
     "Włącz je w Ustawienia → Laboratorium na ",

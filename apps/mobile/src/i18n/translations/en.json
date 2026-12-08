@@ -757,6 +757,7 @@
   ],
   "112aa42155af0019": "Ask before commands and file changes.",
   "113b1ebbf6d4e2c6": "Days before auto-settle",
+  "113e7aaf824a0dc4": "Slide up or tap to choose",
   "115808deb6cce3ae": "Beta: Agent feedback",
   "115e0df4e8da2704": "Assignees",
   "11635de46626cc0f": "Decline",
@@ -3472,6 +3473,7 @@
   "4430660a0919afca": "Skill",
   "4453bd64f3953ed4": ["Config folder, e.g. ", ["path"]],
   "4456903b0fe7a3e5": "checks failing",
+  "44589ceaa2c0d8f1": "Send mode",
   "4464d8aa01bf1aa3": "Check your network connection. It will retry automatically.",
   "4484635e6409b504": "Could not register relay mobile device:",
   "4489e5aa60e36321": "Agent work failed",
@@ -4314,6 +4316,7 @@
   "56388d93abb92245": "This thread does not have a workspace root yet, so there is nowhere to open a shell.",
   "565e362437d7ca22": "Link an issue",
   "5661986afecc9e5e": "Steer · waiting to be read",
+  "568020eaad8533c7": "Release to cancel",
   "568d74daad15fc42": "Discussion reply",
   "568fddcf0fabb55d": [
     "Turn it on in ",

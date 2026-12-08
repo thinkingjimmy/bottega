@@ -779,6 +779,7 @@
   ],
   "112aa42155af0019": "Demander avant les commandes et les modifications de fichiers.",
   "113b1ebbf6d4e2c6": "Jours avant la clôture automatique",
+  "113e7aaf824a0dc4": "Glisser vers le haut ou toucher",
   "115808deb6cce3ae": "Bêta : Retours des agents",
   "115e0df4e8da2704": "Assignés",
   "11635de46626cc0f": "Refuser",
@@ -3525,6 +3526,7 @@
   "4430660a0919afca": "Skill",
   "4453bd64f3953ed4": ["Dossier de configuration, ex. ", ["path"]],
   "4456903b0fe7a3e5": "vérifications en échec",
+  "44589ceaa2c0d8f1": "Mode d’envoi",
   "4464d8aa01bf1aa3": "Check your network connection. It will retry automatically.",
   "4484635e6409b504": "Impossible d’inscrire l’appareil mobile auprès du relais :",
   "4489e5aa60e36321": "Échec du travail de l’agent",
@@ -4382,6 +4384,7 @@
   "56388d93abb92245": "Ce fil n’a pas encore de racine d’espace de travail, il n’y a donc nulle part où ouvrir un shell.",
   "565e362437d7ca22": "Associer un ticket",
   "5661986afecc9e5e": "Réorientation · en attente de lecture",
+  "568020eaad8533c7": "Relâcher pour annuler",
   "568d74daad15fc42": "Réponse à la discussion",
   "568fddcf0fabb55d": [
     "Activez-les dans Paramètres → Labs de ",
