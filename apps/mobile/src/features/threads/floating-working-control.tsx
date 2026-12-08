@@ -34,6 +34,12 @@ import { AppText as Text } from "../../components/ui/AppText";
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { ControlPill } from "../../components/ui/ControlPill";
 import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../../native/native-glass";
+// bottega: Android renders matching 44dp frosted-glass capsules with an icon-only scroll button.
+import {
+  ANDROID_FLOATING_CONTROL_HEIGHT,
+  AndroidFloatingWorkingRow,
+} from "../apps/workspace/AndroidFloatingWorkingControl";
+import type { AndroidBlurTargetRef } from "../apps/workspace/AndroidFrostedGlassCapsule";
 import { BrowserPreviewButton } from "../browser/browser-preview-button";
 import { DevicePreviewButton } from "../devices/device-preview-button";
 import type { FloatingStatusAction, FloatingWorkingStatus } from "./floating-working-status";
@@ -85,6 +91,8 @@ export function FloatingWorkingControl(props: {
   readonly queuedCount: number;
   readonly onOpenQueue: () => void;
   readonly lift?: SharedValue<number>;
+  // bottega: Sibling Android BlurTargetView ref so floating controls blur live feed content on API 31+.
+  readonly androidBlurTarget?: AndroidBlurTargetRef | null;
 }) {
   const gt = useGT();
   const android = Platform.OS === "android";
@@ -115,12 +123,8 @@ export function FloatingWorkingControl(props: {
     (hasQueue ? queueWidth : 0) +
     (hasAgents ? agentsWidth : 0) +
     (hasPreview ? previewWidth : 0);
-  const [scrollPillWidth, setScrollPillWidth] = useState(0);
-  // bottega: Keep the translated label from pushing the adjacent actions out of the row.
-  const scrollPillMaxWidth = Math.max(44, Math.min(rowWidth / 2, rowWidth - accessoryWidth - 32));
-  const scrollControlWidth = android
-    ? Math.min(Math.max(44, scrollPillWidth), scrollPillMaxWidth)
-    : CONTROL_HEIGHT;
+  // bottega: Android uses a 44dp circular icon-only scroll button matching the capsule height.
+  const scrollControlWidth = android ? ANDROID_FLOATING_CONTROL_HEIGHT : CONTROL_HEIGHT;
   const reservedWidth = props.showScrollToEnd ? scrollControlWidth + 32 : 16;
   const availableLabelWidth = Math.max(0, rowWidth - reservedWidth - accessoryWidth);
   const labelWidth = Math.max(
@@ -324,7 +328,19 @@ export function FloatingWorkingControl(props: {
       entering={useGlass || extensionOnly || reducedMotion ? undefined : CONTROL_ENTERING}
       exiting={useGlass || extensionOnly || reducedMotion ? undefined : CONTROL_EXITING}
     >
-      {hasCapsule && useGlass ? (
+      {/* bottega: Render Android floating controls as matching 44dp frosted-glass capsules with an icon-only scroll button. */}
+      {android ? (
+        <AndroidFloatingWorkingRow
+          colorScheme={props.colorScheme}
+          blurTarget={props.androidBlurTarget ?? null}
+          hasCapsule={hasCapsule}
+          capsuleInteractive={capsuleInteractive}
+          capsuleContent={capsuleContent}
+          showScrollToEnd={props.showScrollToEnd}
+          scrollLabel={gt`Scroll to end`}
+          onScrollToEnd={props.onScrollToEnd}
+        />
+      ) : hasCapsule && useGlass ? (
         <UniwindGlassContainer
           spacing={GLASS_MERGE_SPACING}
           pointerEvents="box-none"
@@ -357,38 +373,28 @@ export function FloatingWorkingControl(props: {
           </AnimatedGlassView>
         </UniwindGlassContainer>
       ) : hasCapsule ? (
+        // bottega: Android rendering moved to AndroidFloatingWorkingRow above, so this fallback stays non-Android only.
         <View pointerEvents="box-none" className="flex-row items-center gap-4">
           <Animated.View
             pointerEvents={capsuleInteractive ? "box-none" : "none"}
             className="h-11 items-center justify-center overflow-hidden rounded-full border border-border bg-glass-fallback shadow-md shadow-black/10"
-            style={android ? undefined : capsuleStyle}
+            style={capsuleStyle}
           >
             {capsuleContent}
           </Animated.View>
 
-          {!android || props.showScrollToEnd ? (
-            <Animated.View
-              pointerEvents={props.showScrollToEnd ? "auto" : "none"}
-              accessibilityElementsHidden={!props.showScrollToEnd}
-              importantForAccessibility={props.showScrollToEnd ? "auto" : "no-hide-descendants"}
-              style={
-                android
-                  ? { maxWidth: scrollPillMaxWidth }
-                  : [arrowTransformStyle, arrowContentStyle]
-              }
-              onLayout={
-                android
-                  ? (event) => setScrollPillWidth(settleWidth(event.nativeEvent.layout.width))
-                  : undefined
-              }
-            >
-              <ScrollToEndButton
-                raised
-                disabled={!props.showScrollToEnd}
-                onPress={props.onScrollToEnd}
-              />
-            </Animated.View>
-          ) : null}
+          <Animated.View
+            pointerEvents={props.showScrollToEnd ? "auto" : "none"}
+            accessibilityElementsHidden={!props.showScrollToEnd}
+            importantForAccessibility={props.showScrollToEnd ? "auto" : "no-hide-descendants"}
+            style={[arrowTransformStyle, arrowContentStyle]}
+          >
+            <ScrollToEndButton
+              raised
+              disabled={!props.showScrollToEnd}
+              onPress={props.onScrollToEnd}
+            />
+          </Animated.View>
         </View>
       ) : NATIVE_LIQUID_GLASS_SUPPORTED ? (
         <UniwindGlassView
@@ -570,6 +576,7 @@ function StatusLabelRow(props: {
   );
 }
 
+// bottega: Android uses AndroidFloatingWorkingRow's circular frosted-glass button, leaving this helper for iOS.
 function ScrollToEndButton(props: {
   readonly disabled?: boolean;
   readonly raised?: boolean;
@@ -577,24 +584,6 @@ function ScrollToEndButton(props: {
 }) {
   const gt = useGT();
   const label = gt`Scroll to end`;
-  if (Platform.OS === "android") {
-    return (
-      <View className="h-11 max-w-full justify-center">
-        <ControlPill
-          accessibilityLabel={label}
-          label={label}
-          variant="pill"
-          compact
-          className="border border-border/60 bg-card shadow-sm shadow-black/10"
-          disabled={props.disabled}
-          iconNode={
-            <SymbolView name="chevron.down" size={14} tintColorClassName="accent-icon-muted" />
-          }
-          onPress={props.onPress}
-        />
-      </View>
-    );
-  }
   return (
     <ControlPill
       accessibilityLabel={label}

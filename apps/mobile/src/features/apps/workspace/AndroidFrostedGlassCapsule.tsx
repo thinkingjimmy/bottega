@@ -1,13 +1,20 @@
 /**
- * [INPUT]: Theme scheme, Android live-blur target ref, corner radius, container style, and children.
+ * [INPUT]: Theme scheme, Android live-blur target ref, corner radius, container/content styles, pointerEvents, and children.
  * [OUTPUT]: Shared frosted-glass capsule surface (live BlurView + light glaze + specular rim + layered boxShadow) for Android.
- * [POS]: Keeps AndroidHomeDock and overlay glass chrome such as ComposerSendModeRail visually identical.
+ * [POS]: Keeps AndroidHomeDock, ComposerSendModeRail, and floating thread controls visually identical.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { BlurView } from "expo-blur";
 import type { ComponentRef, ReactNode, RefObject } from "react";
-import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import {
+  Platform,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewProps,
+  type ViewStyle,
+} from "react-native";
 
 import { supportsAndroidHomeDockLiveBlur } from "./androidHomeDock.logic";
 
@@ -32,6 +39,8 @@ export function AndroidFrostedGlassCapsule(props: {
   readonly blurTarget: AndroidBlurTargetRef | null;
   readonly radius: number;
   readonly style?: StyleProp<ViewStyle>;
+  readonly contentStyle?: StyleProp<ViewStyle>;
+  readonly pointerEvents?: ViewProps["pointerEvents"];
   readonly children?: ReactNode;
 }) {
   const apiLevel = Number(Platform.Version);
@@ -61,6 +70,7 @@ export function AndroidFrostedGlassCapsule(props: {
 
   return (
     <View
+      pointerEvents={props.pointerEvents}
       style={[
         {
           borderRadius: props.radius,
@@ -72,12 +82,16 @@ export function AndroidFrostedGlassCapsule(props: {
       ]}
     >
       <View
-        style={{
-          flex: 1,
-          borderRadius: props.radius,
-          overflow: "hidden",
-          backgroundColor: liveBlur ? "transparent" : fallbackFill,
-        }}
+        pointerEvents={props.pointerEvents}
+        style={[
+          {
+            flex: 1,
+            borderRadius: props.radius,
+            overflow: "hidden",
+            backgroundColor: liveBlur ? "transparent" : fallbackFill,
+          },
+          props.contentStyle,
+        ]}
       >
         {liveBlur ? (
           <BlurView
