@@ -4896,12 +4896,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       yield* harness.offerAndWait(status("00000000-0000-4000-8000-000000000903"));
       yield* harness.offerAndWait(turnOneResult);
       yield* Queue.take(harness.terminalReceipts);
-      const turnOne = [
-        "session:launch",
-        "session:connecting",
-        "session:null",
-        "terminal:completed",
-      ];
+      const turnOne = ["session:launch", "session:null", "terminal:completed"];
       assert.deepEqual(trace(), turnOne);
       // The next turn reuses the running process, so neither its start nor its request is startup.
       assert.isUndefined(harness.runtime.providerSession.startupPhase);
@@ -4914,7 +4909,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         providerTurnId: lastProviderTurn(harness.events).id,
       });
       yield* Queue.take(harness.terminalReceipts);
-      yield* harness.until(() => trace().length >= 6);
+      yield* harness.until(() => trace().length >= 5);
       assert.deepEqual(trace(), [...turnOne, "terminal:interrupted", "session:launch"]);
       yield* harness.runtime.startTurn(turn(3));
       assert.equal(harness.processQueues.length, 2);
@@ -4936,7 +4931,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         ...turnOne,
         "terminal:interrupted",
         "session:launch",
-        "session:connecting",
+        "session:resume",
         "session:null",
         "terminal:completed",
       ]);

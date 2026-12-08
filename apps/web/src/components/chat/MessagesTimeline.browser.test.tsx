@@ -4621,6 +4621,8 @@ it("renders lone in-progress tools on settled failed turns in WorkGroupSection",
       isWorking={false}
     />,
   );
+  // bottega: Failed-turn notices render collapsed behind their disclosure button.
+  await click(screen.button(/Turn failed/));
   await expect.element(screen.getByText("The provider stopped this turn.")).toBeVisible();
   expect(screen.container.querySelector('[data-work-entry-id="cmd-before-error"]')).toBeNull();
 

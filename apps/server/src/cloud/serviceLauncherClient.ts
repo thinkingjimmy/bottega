@@ -255,7 +255,8 @@ export const repointLaunchers = Effect.fn("cloud.service_launcher_client.repoint
       .readFileString(path.join(path.dirname(versionsDir), "launchers"))
       .pipe(Effect.orElseSucceed(() => ""));
     for (const launcher of recorded.split(/\r?\n/)) {
-      if (path.isAbsolute(launcher) && path.basename(launcher) === "t3") {
+      // bottega: Launcher binary is named bottega.
+      if (path.isAbsolute(launcher) && path.basename(launcher) === "bottega") {
         candidates.add(path.resolve(launcher));
       }
     }
