@@ -1,6 +1,6 @@
 /**
  * [INPUT]: SidebarAppearanceSection, client settings test setter, and vitest browser userEvent.
- * [OUTPUT]: Browser tests verifying Level 1 presets + uniform height, Level 2 B1 drill-in + drag/keyboard editing, and Z1 preview zoom controls.
+ * [OUTPUT]: Browser tests verifying tab-free Customize sidebar controls (thread organization, footer usage display, presets, uniform height), Level 2 custom lanes drill-in, and live preview updates.
  * [POS]: Browser coverage for apps/web/src/bottega/settings/sidebar/SidebarAppearanceSection.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -117,5 +117,49 @@ describe("SidebarAppearanceSection", () => {
     await userEvent.click(enableBtn);
     await expect.element(enableBtn).not.toBeInTheDocument();
     expect(getClientSettings().boringSidebarMultilineRows).toBe(true);
+  });
+
+  it("switches thread organization and footer usage display via keyboard radio groups and updates the live preview footer", async () => {
+    setup();
+    await page.viewport(1280, 900);
+    await using screen = await renderSection();
+
+    // Confetti on settle lives in Interface settings, not inside Customize sidebar.
+    await expect
+      .element(screen.getByRole("switch", { name: "Confetti on settle" }))
+      .not.toBeInTheDocument();
+
+    // Thread organization uses roving radio-group keyboard navigation and swaps the contextual row.
+    const inboxRadio = screen.getByRole("radio", { name: "Inbox", exact: true });
+    const projectsRadio = screen.getByRole("radio", { name: "Projects", exact: true });
+    await expect.element(inboxRadio).toHaveAttribute("aria-checked", "true");
+    await expect.element(inboxRadio).toHaveAttribute("tabindex", "0");
+    await expect.element(projectsRadio).toHaveAttribute("tabindex", "-1");
+    await expect.element(screen.getByRole("switch", { name: "Working section" })).toBeVisible();
+
+    inboxRadio.element().focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await expect.element(projectsRadio).toHaveAttribute("aria-checked", "true");
+    expect(getClientSettings().boringSidebarEnabled).toBe(true);
+    await expect
+      .element(screen.getByRole("switch", { name: "Two-line folder rows" }))
+      .toBeVisible();
+
+    // Footer usage display switches the actual preview footer from agent rings to the Usage icon button via arrow key.
+    const previewFooter = screen.getByTestId("sidebar-preview-footer");
+    const buttonRadio = screen.getByRole("radio", { name: "Button", exact: true });
+    const ringsRadio = screen.getByRole("radio", { name: "Rings", exact: true });
+    await expect.element(ringsRadio).toHaveAttribute("aria-checked", "true");
+    await expect.element(ringsRadio).toHaveAttribute("tabindex", "0");
+    await expect.element(buttonRadio).toHaveAttribute("tabindex", "-1");
+    expect(previewFooter.element().querySelectorAll("[data-sidebar-agent-ring]").length).toBe(3);
+    expect(previewFooter.element().querySelector("[data-preview-usage-button]")).toBeNull();
+
+    ringsRadio.element().focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    await expect.element(buttonRadio).toHaveAttribute("aria-checked", "true");
+    expect(getClientSettings().sidebarUsageStyle).toBe("button");
+    expect(previewFooter.element().querySelectorAll("[data-sidebar-agent-ring]").length).toBe(0);
+    expect(previewFooter.element().querySelector("[data-preview-usage-button]")).not.toBeNull();
   });
 });

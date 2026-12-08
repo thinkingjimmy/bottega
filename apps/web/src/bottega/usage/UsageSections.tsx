@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Context metrics, compaction, normalized usage limits, independent quota rows, and the usage access request.
- * [OUTPUT]: ContextSection, UsageLimitsSection, UsageAccessSection, InstanceWindowItem, MeterRow and ThreadContextWindow.
- * [POS]: The context and usage sections shared by the composer ring popover and thread details.
+ * [OUTPUT]: ContextSection, UsageLimitsSection, UsageAccessSection, InstanceWindowItem, PoolWindowItem, MeterRow, usage tone helpers, and ThreadContextWindow.
+ * [POS]: The context and usage sections shared by the composer ring popover, sidebar usage popover, and thread details.
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
@@ -50,13 +50,13 @@ const PACE_LABEL: Record<LimitPace, string> = {
   under: msg("Under pace"),
 };
 
-function usageBarToneClass(tone: UsageRingTone): string {
+export function usageBarToneClass(tone: UsageRingTone): string {
   if (tone === "error") return "bg-error";
   if (tone === "warning") return "bg-warning";
   return "bg-foreground/80";
 }
 
-function usageValueToneClass(tone: UsageRingTone): string {
+export function usageValueToneClass(tone: UsageRingTone): string {
   if (tone === "error") return "text-error-foreground";
   if (tone === "warning") return "text-warning-foreground";
   return "text-foreground";
@@ -329,12 +329,14 @@ export function InstanceWindowItem({
   );
 }
 
-function PoolWindowItem({
+export function PoolWindowItem({
   window,
   now,
+  label,
 }: {
   readonly window: LimitPoolWindow;
   readonly now: number;
+  readonly label?: string | undefined;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -350,8 +352,9 @@ function PoolWindowItem({
   ];
   return (
     <UsageWindowRow
-      label={window.label}
+      label={label ?? window.label}
       left={left}
+      tick={window.paceRemainingPercent}
       reset={
         next && duration
           ? accounts > 1

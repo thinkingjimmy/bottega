@@ -5,14 +5,15 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, SettingsIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon, SettingsIcon } from "lucide-react";
 // bottega: Labeled Back actions share their optical alignment with Settings.
 import { SidebarBackIcon } from "~/bottega/sidebar/SidebarRowIcons";
+// bottega: Footer usage entry switches between the icon shortcut and per-agent usage rings.
+import { SidebarUsageEntry } from "~/bottega/usage/SidebarUsageEntry";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { USAGE_SETTINGS_PATH } from "~/bottega/usage/settings";
 
 import { useAtomValue } from "@effect/atom-react";
 import { useEnvironmentIdentificationMode } from "../../hooks/useSettings";
@@ -216,12 +217,6 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     void navigate({ to: "/settings" });
   };
 
-  // bottega: Keep the footer shortcut pointed at the Usage settings page.
-  const handleUsageClick = () => {
-    closeMobileSidebar();
-    void navigate({ to: USAGE_SETTINGS_PATH });
-  };
-
   const handleBackClick = () => {
     closeMobileSidebar();
     void navigateToMainApp();
@@ -245,11 +240,8 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             label={gt`Settings`}
             onClick={handleSettingsClick}
           />
-          <SidebarUtilityItem
-            icon={<ChartNoAxesColumnIcon />}
-            label={gt`Usage`}
-            onClick={handleUsageClick}
-          />
+          {/* bottega: Show per-agent usage rings or the classic Usage shortcut per Appearance setting. */}
+          <SidebarUsageEntry onNavigate={closeMobileSidebar} />
         </>
       )}
       <SidebarThreadUndoNotice />
