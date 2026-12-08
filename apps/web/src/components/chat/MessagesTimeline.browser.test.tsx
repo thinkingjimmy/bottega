@@ -45,7 +45,9 @@ import { environmentProjects } from "../../state/projects";
 import { serverEnvironment } from "../../state/server";
 import { environmentThreadDetails, environmentThreadShells } from "../../state/threads";
 import { act, fakeTimers, render, stubGlobal } from "../../../test/render";
-import { RevertConfirmHost, openRevertConfirm } from "./ChatOverlayHosts";
+// bottega: Exercise Bottega's MessageEditPopover instead of upstream's RevertConfirmHost.
+import { MessageEditPopover } from "~/bottega/messageEdit/MessageEditPopover";
+import type { MessageEditTarget } from "~/bottega/messageEdit/useMessageEdit";
 import { MessagesTimeline } from "./MessagesTimeline";
 import { ScrollToEndButton } from "./TimelineOverlays";
 import { useTimelineFollow } from "./useTimelineFollow";
@@ -332,6 +334,7 @@ it("opens Edit on the first destination prompt and only offers a conversation re
       },
     ],
   };
+  const handle = PopoverCreateHandle<MessageEditTarget>();
   await using screen = await renderElement(
     <RegistryContext value={appAtomRegistry}>
       <MessagesTimeline
@@ -339,17 +342,17 @@ it("opens Edit on the first destination prompt and only offers a conversation re
         timelineEntries={entries}
         supportsConversationRollback
         availableRevertTurnCounts={new Map(runs.map((id, index) => [id, index + 1]))}
-        onRevertToTurnCount={(turnCount, messageId) =>
-          openRevertConfirm(props.routeThreadKey, { turnCount, messageId })
-        }
+        messageEdit={{ handle, disabled: false, messageId: null, attach: () => {} }}
       />
-      <RevertConfirmHost
-        threadKey={props.routeThreadKey}
+      <MessageEditPopover
+        handle={handle}
         environmentId={ENVIRONMENT_ID}
         projection={projection}
         worktreePath="/worktree"
         taskFolderPath={null}
-        onConfirm={onConfirm}
+        onEdit={(target, restoreFiles) =>
+          onConfirm(target.turnCount, target.messageId, restoreFiles)
+        }
       />
     </RegistryContext>,
   );

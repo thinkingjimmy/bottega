@@ -23,6 +23,7 @@ function makeModel(
 ): ModelOption {
   return {
     key: `${provider}:${slug}`,
+    slug,
     label: slug,
     subtitle: "",
     providerKey: provider,

@@ -195,7 +195,11 @@ import * as SourceControlDiscovery from "../src/sourceControl/SourceControlDisco
 import * as SourceControlRepositoryService from "../src/sourceControl/SourceControlRepositoryService.ts";
 import * as SourceControlSignIn from "../src/sourceControl/SourceControlSignIn.ts";
 import * as StorageCleanup from "../src/storageCleanup.ts";
-import * as AnalyticsService from "../src/telemetry/AnalyticsService.ts";
+// bottega: Provide Bottega's app and Base services for ws.ts handler construction.
+import { ProjectDb } from "../src/projectDb/ProjectDb.ts";
+import { AppRegistry } from "../src/apps/AppRegistry.ts";
+import { AppAi } from "../src/apps/ai/AppAi.ts";
+import { AppAgent } from "../src/apps/ai/AppAgent.ts";
 import * as TerminalManager from "../src/terminal/Manager.ts";
 import * as TextGenerators from "../src/textGeneration/TextGenerators.ts";
 import * as TriageService from "../src/triage/TriageService.ts";
@@ -1321,10 +1325,11 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
         Layer.mock(AcpRegistrySessions.AcpRegistrySessions)({}),
         Layer.mock(AgentSessionImporter.AgentSessionImporter)({}),
         Layer.mock(AgentSessionScanner.AgentSessionScanner)({}),
-        Layer.mock(AnalyticsService.AnalyticsService)({
-          record: () => Effect.succeed(false),
-          recordOwners: () => Effect.void,
-        }),
+        // bottega: Provide Bottega's app and Base services for ws.ts handler construction.
+        Layer.mock(ProjectDb)({}),
+        Layer.mock(AppRegistry)({}),
+        Layer.mock(AppAi)({}),
+        Layer.mock(AppAgent)({}),
         Layer.mock(AntigravityInstallation.AntigravityInstallation)({
           managedDirectory: "/unused",
           supported: true,

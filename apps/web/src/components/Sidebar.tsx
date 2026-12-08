@@ -1252,7 +1252,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       : { environmentLabels: searchEnvironmentLabels }),
   });
   const routeDraftIdForRows = routeTarget?.kind === "draft" ? routeTarget.draftId : null;
-  const draftTerminalLabels = useDraftTerminalLabels();
 
   const openProjectSettings = useStableCallback(
     (projectGroup: SidebarProjectSnapshot, projectRef?: ScopedProjectRef) => {
@@ -2088,8 +2087,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           session.promotedTo == null &&
           (scopedProjectKeys === null ||
             scopedProjectKeys.has(`${session.environmentId}:${session.projectId}`)) &&
-          (draftTerminalLabel(session, draftTerminalLabels) !== null ||
-            composerDraftHasUserContent(store.draftsByThreadKey[draftKey])),
+          composerDraftHasUserContent(store.draftsByThreadKey[draftKey]),
       ),
   );
   const sidebarListItemsFresh = ((): readonly SidebarListItem[] => {
@@ -2165,9 +2163,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           `${folder.group.projectKey}:${folder.canShowLess}:${folder.threads.map(threadShellKey).join(",")}`,
       )
       .join("\n") ?? "",
-    draftIds.join("\n"),
+    routeDraftIdForRows ?? "",
   ].join("\0");
-  const listMotionAnimate = dragState === null && sidebarListItems.length + draftIds.length > 0;
+  const listMotionAnimate = dragState === null && (sidebarListItems.length > 0 || !showEmptyState);
   // Cache on both fields so layout-key changes trigger the effect even when animate is unchanged.
   const listMotionPass = { layoutKey: listMotionLayoutKey, animate: listMotionAnimate };
   const shelfLayoutKey = [

@@ -42,7 +42,6 @@ import { symlinksSupported } from "@t3tools/shared/testing/symlinks";
 import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
 import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
 import * as GitHubDriver from "@t3tools/source-control-github/server/driver";
-import * as TanStackSourceDriver from "@t3tools/source-control-tanstack-source/server/driver";
 import { fakeSourceControlDriverInstance } from "@t3tools/source-control-testing/fakeSourceControlDriver";
 import * as TestSourceControlHost from "@t3tools/source-control-testing/TestSourceControlHost";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
@@ -134,6 +133,7 @@ const layerTest = Layer.mergeAll(
     Layer.provideMerge(ServerSecretStore.layer.pipe(Layer.provide(layerConfig))),
   ),
   WorkspacePreviewRevisions.layer,
+  Layer.succeed(BuiltInDrivers.SourceControlDrivers, []),
 ).pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)));
 
 describe("AssetAccess", () => {
@@ -1577,16 +1577,11 @@ describe("AssetAccess", () => {
       // Location previously caused real drivers to return null -> 502.
       const attachmentUrl =
         "https://github.com/user-attachments/assets/1a1842fb-6383-492f-873c-57aa0033fa6c";
-      const tanStackAssetUrl = "https://source.tanstack.com/acme/app.private/assets/shots/home.png";
-      const tanStackStorageUrl = "https://storage.example.test/object?sig=1";
 
       const layerRealDrivers = Layer.effect(
         BuiltInDrivers.SourceControlDrivers,
-        Effect.all([GitHubDriver.driver.make, TanStackSourceDriver.driver.make]).pipe(
-          Effect.map(([github, tanstack]) => [
-            { driver: GitHubDriver.driver, instance: github },
-            { driver: TanStackSourceDriver.driver, instance: tanstack },
-          ]),
+        GitHubDriver.driver.make.pipe(
+          Effect.map((github) => [{ driver: GitHubDriver.driver, instance: github }]),
         ),
       ).pipe(
         Layer.provide(
@@ -1678,28 +1673,6 @@ describe("AssetAccess", () => {
                       }),
                     );
                   }
-                  if (request.url === tanStackAssetUrl) {
-                    return HttpClientResponse.fromWeb(
-                      request,
-                      new Response(null, {
-                        status: 302,
-                        headers: { location: tanStackStorageUrl },
-                      }),
-                    );
-                  }
-                  if (request.url === tanStackStorageUrl) {
-                    return HttpClientResponse.fromWeb(
-                      request,
-                      new Response(null, {
-                        status: 304,
-                        headers: {
-                          etag: '"ts-v1"',
-                          "last-modified": "Tue, 02 Jan 2026 00:00:00 GMT",
-                          "cache-control": "private, max-age=120",
-                        },
-                      }),
-                    );
-                  }
                   return HttpClientResponse.fromWeb(request, new Response(null, { status: 404 }));
                 }),
               ),
@@ -1769,36 +1742,6 @@ describe("AssetAccess", () => {
         );
         expect(noStore.status).toBe(304);
         expect(noStore.headers["cache-control"]).toBe("private, no-store");
-
-        const tanStackRevalidated = yield* sourceControlMediaResponse(
-          {
-            url: tanStackAssetUrl,
-            cwd: "/repo",
-            repository: "acme/app.private",
-            expiresAt: 3_600_000,
-          },
-          {
-            "if-none-match": '"ts-v1"',
-            "if-modified-since": "Tue, 02 Jan 2026 00:00:00 GMT",
-            cookie: "secret-cookie",
-          },
-        );
-        expect(seenRequests.slice(-2)).toEqual([
-          {
-            url: tanStackAssetUrl,
-            ifNoneMatch: '"ts-v1"',
-            ifModifiedSince: "Tue, 02 Jan 2026 00:00:00 GMT",
-          },
-          {
-            url: tanStackStorageUrl,
-            ifNoneMatch: '"ts-v1"',
-            ifModifiedSince: "Tue, 02 Jan 2026 00:00:00 GMT",
-          },
-        ]);
-        expect(tanStackRevalidated.status).toBe(304);
-        expect(tanStackRevalidated.headers["etag"]).toBe('"ts-v1"');
-        expect(tanStackRevalidated.headers["last-modified"]).toBe("Tue, 02 Jan 2026 00:00:00 GMT");
-        expect(tanStackRevalidated.headers["cache-control"]).toBe("private, max-age=120");
       }).pipe(
         Effect.provide(
           Layer.mergeAll(

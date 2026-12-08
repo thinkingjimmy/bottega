@@ -72,6 +72,8 @@ export const THREAD_SHELL_WIRE_POLICY = {
   activeProviderThreadId: "null",
   historyOrigin: "keep",
   linkOrigin: "keep",
+  // bottega: Preserve the App origin field across shell wire compaction.
+  origin: "keep",
   delegatedFrom: "keep",
   workflowRun: "keep",
   handoff: "keep",

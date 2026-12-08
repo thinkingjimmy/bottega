@@ -2706,6 +2706,8 @@ export const OrchestrationV2ThreadShellPatch = Schema.Struct({
   ),
   historyOrigin: OrchestrationV2ThreadShell.fields.historyOrigin,
   linkOrigin: OrchestrationV2ThreadShell.fields.linkOrigin,
+  // bottega: Keep the App origin field on shell patches.
+  origin: OrchestrationV2ThreadShell.fields.origin,
   delegatedFrom: OrchestrationV2ThreadShell.fields.delegatedFrom,
   workflowRun: OrchestrationV2ThreadShell.fields.workflowRun,
   handoff: OrchestrationV2ThreadShell.fields.handoff,

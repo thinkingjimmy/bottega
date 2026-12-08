@@ -1,10 +1,9 @@
 import { useRef } from "react";
 import type { ThreadListV2ListItem } from "./threadListV2";
-import type { ThreadListV2ShelfSpacerItem } from "./thread-list-shelf-anchor";
 
 type ScrollAnchorItem =
   | ThreadListV2ListItem
-  | ThreadListV2ShelfSpacerItem
+  | { readonly type: "v2-shelf-spacer"; readonly key: string }
   | { readonly type: "v2-show-more"; readonly key: string };
 
 interface AnchorSnapshot<ItemT extends ScrollAnchorItem> {
@@ -24,7 +23,7 @@ export function isSimpleActiveInsertion<ItemT extends ScrollAnchorItem>(
   let seenShelf = false;
   for (const item of next) {
     const old = prev[i];
-    if (old?.key === item.key) {
+    if (old && old.key === item.key) {
       if (old.type !== item.type) return false;
       if (
         old.type === "v2-thread" &&
