@@ -282,6 +282,8 @@ import * as ProjectEnrichmentService from "./project/ProjectEnrichmentService.ts
 import * as ProjectService from "./project/ProjectService.ts";
 // bottega: Keep database I/O in the domain service.
 import { ProjectDb } from "./projectDb/ProjectDb.ts";
+// bottega: One host stash serves all connected computers.
+import * as PromptStash from "./bottega/PromptStash.ts";
 // bottega: App RPC handlers share one host registry.
 import { AppRegistry } from "./apps/AppRegistry.ts";
 import { AppAi } from "./apps/ai/AppAi.ts";
@@ -1947,6 +1949,8 @@ export const layerWsRpc = (
       const projectService = yield* ProjectService.ProjectService;
       // bottega: Share project connections with the Base toolkit.
       const projectDb = yield* ProjectDb;
+      // bottega: Save and take from the shared host stash.
+      const promptStash = yield* PromptStash.PromptStash;
       const apps = yield* AppRegistry;
       const appAi = yield* AppAi;
       const appAgent = yield* AppAgent;
@@ -2438,6 +2442,8 @@ export const layerWsRpc = (
             : { managedPolicy: serverSettings.managedPolicy }),
           shellResumeCompletionMarker: true,
           shellThreadFamilies: true,
+          // bottega: Clients can promote their device-local stash to this host.
+          promptStash: true,
           threadLinkMetadata: true,
           shellOlderSettled: true,
           threadResumeCompletionMarker: true,
@@ -3798,6 +3804,10 @@ export const layerWsRpc = (
               (cause) => new OrchestrationDispatchCommandError({ message: cause.message, cause }),
             ),
           ),
+        // bottega: Publish the same durable stash to each authorized session.
+        [WS_METHODS.promptStashSave]: promptStash.save,
+        [WS_METHODS.promptStashTake]: promptStash.take,
+        [WS_METHODS.promptStashSubscribe]: promptStash.subscribe,
         // bottega: Dispatch project database requests without coupling them to a client.
         [WS_METHODS.projectDbQuery]: projectDb.query,
         [WS_METHODS.projectDbExec]: projectDb.exec,
@@ -4299,6 +4309,9 @@ export const layerWsRpc = (
         [WS_METHODS.deviceShutdown]: (input) => deviceService.shutdown(input),
         // bottega: Permanently delete a local simulator or emulator.
         [WS_METHODS.deviceDelete]: (input) => deviceService.delete(input),
+        // bottega: Inspect local Android AVD directory presets and custom paths.
+        [WS_METHODS.deviceInspectAndroidAvdDirectory]: (input) =>
+          deviceService.inspectAndroidAvdDirectory(input),
         [WS_METHODS.deviceDetail]: (input) => deviceService.detail(input),
         [WS_METHODS.deviceAction]: (input) => deviceService.action(input),
         [WS_METHODS.subscribeDeviceState]: (_input) => DeviceService.stateStream(deviceService),
@@ -4649,6 +4662,8 @@ export const layer = Layer.unwrap(
     const reviewGuides = yield* PullRequestReviewGuideService.PullRequestReviewGuideService;
     // bottega: The socket captures the server's project database service for its RPC handler layer.
     const projectDb = yield* ProjectDb;
+    // bottega: All sockets must observe changes from the same stash.
+    const promptStash = yield* PromptStash.make;
     const apps = yield* AppRegistry;
     const appAi = yield* AppAi;
     const appAgent = yield* AppAgent;
@@ -4729,6 +4744,8 @@ export const layer = Layer.unwrap(
               Layer.provide(
                 Layer.mergeAll(
                   Layer.succeed(ProjectDb, projectDb),
+                  // bottega: The stash feed outlives each socket.
+                  Layer.succeed(PromptStash.PromptStash, promptStash),
                   Layer.succeed(AppRegistry, apps),
                   Layer.succeed(AppAi, appAi),
                   Layer.succeed(AppAgent, appAgent),

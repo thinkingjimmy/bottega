@@ -20,9 +20,11 @@ import { type QueuedMessageStashMove, useComposerStash } from "./useComposerStas
 vi.mock(import("../../lib/attachmentUploadQueue"), async (importOriginal) => ({
   ...(await importOriginal()),
   verifyStashedAttachmentUpload: async ({ attachmentId }: { attachmentId: string }) =>
-    attachmentId.startsWith("expired-")
-      ? { status: "missing" as const }
-      : { status: "verified" as const },
+    attachmentId === "temporarily-offline"
+      ? { status: "failed" as const, error: new Error("Offline") }
+      : attachmentId.startsWith("expired-")
+        ? { status: "missing" as const }
+        : { status: "verified" as const },
 }));
 
 type StashInput = Parameters<typeof useComposerStash>[0];
@@ -144,7 +146,55 @@ function RestoreHarness({ input }: { input: StashInput }) {
   );
 }
 
-it("keeps a stashed prompt in the stash until its images finish saving", async () => {
+// bottega: A temporary verification failure must leave the prompt restorable on either computer.
+it("keeps the stash when its attachment cannot be verified", async () => {
+  const target = DraftId.make("verification-failed");
+  const promptRef = { current: "" };
+  const input = queuedEditInput(target, promptRef);
+  const entry = {
+    id: "retry",
+    createdAt: "2026-07-24T12:00:00.000Z",
+    prompt: "Review this file",
+    attachments: [],
+    droppedImageNames: [],
+    files: [
+      {
+        id: "notes",
+        name: "notes.txt",
+        mimeType: "text/plain",
+        sizeBytes: 5,
+        environmentId: input.environmentId,
+        attachmentId: "temporarily-offline",
+      },
+    ],
+  };
+  using _clean = {
+    [Symbol.dispose]: () => {
+      writePromptStashStorageForTest("");
+      useComposerDraftStore.getState().clearComposerContent(target);
+    },
+  };
+  usePromptStashStore.getState().stashEntry(entry);
+  await using screen = await render(
+    <ToastProvider timeout={0}>
+      <RestoreHarness input={input} />
+    </ToastProvider>,
+  );
+  await act(() => screen.container.querySelector("button")!.click());
+  await vi.waitFor(() => expect(document.body.textContent).toContain("Couldn't bring notes.txt"));
+  expect(usePromptStashStore.getState().entries.map((item) => item.id)).toEqual(["retry"]);
+  expect(promptRef.current).toBe("");
+});
+
+it.each(["HTTPS", "local HTTP"])("waits for the image encoder on %s", async (connection) => {
+  if (connection === "local HTTP")
+    Object.defineProperty(navigator, "locks", { configurable: true, value: undefined });
+  using _locks = {
+    [Symbol.dispose]: () => {
+      if (connection === "local HTTP") Reflect.deleteProperty(navigator, "locks");
+    },
+  };
+
   const target = DraftId.make("stash-restore-while-saving");
   using _draft = {
     [Symbol.dispose]: () => useComposerDraftStore.getState().clearComposerContent(target),
@@ -191,6 +241,11 @@ it("keeps a stashed prompt in the stash until its images finish saving", async (
   await act(pressStashShortcut);
   const finishReading = await held.promise;
   expect(promptRef.current).toBe("");
+
+  // bottega: A second tab can load the stash while the original tab still owns the encoder.
+  const snapshot = localStorage.getItem(PROMPT_STASH_STORAGE_KEY)!;
+  await act(() => writePromptStashStorageForTest(snapshot));
+  expect(usePromptStashStore.getState().entries[0]?.pendingImageCount).toBe(1);
 
   await act(() => {
     screen.container.querySelector("button")!.click();

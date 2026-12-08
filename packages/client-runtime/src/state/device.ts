@@ -88,6 +88,11 @@ export function createDeviceEnvironmentAtoms<R, E>(
       scheduler,
       concurrency,
     }),
+    // bottega: Inspect local Android AVD directory presets and custom paths.
+    inspectAndroidAvdDirectory: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:device:inspect-android-avd-directory",
+      tag: WS_METHODS.deviceInspectAndroidAvdDirectory,
+    }),
     detail: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:device:detail",
       tag: WS_METHODS.deviceDetail,

@@ -37,7 +37,8 @@ function AppSymbolView(props: AppSymbolViewProps) {
         accessibilityLabel={props.accessibilityLabel}
         color={props.tintColor}
         size={props.size}
-        strokeWidth={2}
+        // bottega: Tabler outlines use a 24-unit grid and need an explicit light weight.
+        strokeWidth={props.weight === "light" ? 1.6 : 2}
         style={props.style}
         testID={props.testID}
       />

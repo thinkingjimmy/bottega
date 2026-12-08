@@ -12,6 +12,7 @@ import type {
 } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import { AsyncResult, Atom } from "effect/reactivity";
+import { deriveBaseReplies } from "../bottega/baseReply.ts";
 import { sameData } from "./sameData.ts";
 
 import {
@@ -416,6 +417,12 @@ export function createEnvironmentThreadDetailAtoms<E>(
     );
   });
 
+  const baseRepliesAtomFamily = Atom.family((key: string) =>
+    Atom.make((get) => deriveBaseReplies(get(timelineVisibleTurnItemsAtomFamily(key)))).pipe(
+      Atom.setIdleTTL(0),
+    ),
+  );
+
   const assistantMessageTextAtomFamily = Atom.family((key: string) => {
     const separator = key.lastIndexOf("\u0000");
     const thread = key.slice(0, separator);
@@ -683,6 +690,7 @@ export function createEnvironmentThreadDetailAtoms<E>(
     visibleTurnItemsAtom: (ref: ScopedThreadRef) => visibleTurnItemsAtomFamily(threadKey(ref)),
     quietVisibleTurnItemsAtom: (ref: ScopedThreadRef) =>
       quietVisibleTurnItemsAtomFamily(threadKey(ref)),
+    baseRepliesAtom: (ref: ScopedThreadRef) => baseRepliesAtomFamily(threadKey(ref)),
     timelineVisibleTurnItemsAtom: (ref: ScopedThreadRef) =>
       timelineVisibleTurnItemsAtomFamily(threadKey(ref)),
     assistantMessageTextAtom: (ref: ScopedThreadRef, itemId: string) =>

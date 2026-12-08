@@ -27,6 +27,9 @@ import {
   ProviderOptionSelections,
   PreviewAnnotationPayloadSchema,
   PastedTextAttachmentSource,
+  // bottega: The composer and the host stash persist the same attachment format.
+  PersistedComposerFileAttachment,
+  PersistedComposerImageAttachment,
   type PreviewAnnotationPayload,
   RuntimeMode,
   ThreadContextRecord,
@@ -258,16 +261,8 @@ if (typeof window !== "undefined" && typeof window.addEventListener === "functio
   });
 }
 
-export const PersistedComposerImageAttachment = Schema.Struct({
-  editableSketch: Schema.optionalKey(Schema.Literal(true)),
-  id: Schema.String,
-  name: Schema.String,
-  mimeType: Schema.String,
-  sizeBytes: Schema.Number,
-  source: Schema.optional(SnapShotSource),
-  dataUrl: Schema.String,
-});
-export type PersistedComposerImageAttachment = typeof PersistedComposerImageAttachment.Type;
+// bottega: Keep the shared attachment contracts available to composer callers.
+export { PersistedComposerFileAttachment, PersistedComposerImageAttachment };
 
 export interface ComposerImageAttachment extends Omit<ChatImageAttachment, "previewUrl"> {
   previewUrl: string;
@@ -307,17 +302,6 @@ function clearStaleFileUploadMetadata(
 
   return changed ? { ...draft, files } : draft;
 }
-
-export const PersistedComposerFileAttachment = Schema.Struct({
-  id: Schema.String,
-  name: Schema.String,
-  mimeType: Schema.String,
-  sizeBytes: Schema.Number,
-  attachmentId: Schema.String,
-  environmentId: EnvironmentId,
-  source: Schema.optional(PastedTextAttachmentSource),
-});
-export type PersistedComposerFileAttachment = typeof PersistedComposerFileAttachment.Type;
 
 /** File handles cannot serialize; metadata-only markers hydrate as needs-reattach rows. */
 export const PersistedComposerDraftFileAttachment = Schema.Struct({

@@ -5,6 +5,9 @@ import {
   // bottega: Single-simulator deletion contract.
   type DeviceDeleteInput,
   type DeviceDeleteResult,
+  // bottega: Local Android AVD directory inspection contract.
+  type DeviceInspectAndroidAvdDirectoryInput,
+  type DeviceInspectAndroidAvdDirectoryResult,
   type DeviceDetail,
   type DeviceDetailInput,
   type DeviceError,
@@ -87,6 +90,13 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import { makeExpoApi } from "./ExpoApi.ts";
 import * as Exit from "effect/Exit";
 import * as LocalDeviceHost from "./LocalDeviceHost.ts";
+// bottega: Inspect local Android AVD directories and guard local runtime generation transitions.
+import {
+  createHostRuntimeGenerationTracker,
+  hubBindingKey,
+  inspectHostAndroidAvdDirectory,
+  resetLocalHostRuntime,
+} from "../bottega/device/androidAvdDirectory.ts";
 
 export const DEVICE_HUB_ROUTE_PREFIX = "/api/device-hub";
 
@@ -249,6 +259,10 @@ export class DeviceService extends Context.Service<
     readonly shutdown: (input: DeviceShutdownInput) => Effect.Effect<void, DeviceError>;
     // bottega: Permanently delete a local non-physical simulator or emulator.
     readonly delete: (input: DeviceDeleteInput) => Effect.Effect<DeviceDeleteResult, DeviceError>;
+    // bottega: Inspect local Android AVD directory presets and custom paths.
+    readonly inspectAndroidAvdDirectory: (
+      input: DeviceInspectAndroidAvdDirectoryInput,
+    ) => Effect.Effect<DeviceInspectAndroidAvdDirectoryResult, DeviceError>;
     readonly detail: (input: DeviceDetailInput) => Effect.Effect<DeviceDetail, DeviceError>;
     readonly action: (input: DeviceActionInput) => Effect.Effect<DeviceDetail, DeviceError>;
     readonly screenshot: (input: {
@@ -352,6 +366,8 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
       enabled: value.enableDeviceSupport,
       agentAccessEnabled: value.enableAgentDeviceAccess,
       onboardingCompleted: value.deviceOnboardingCompleted,
+      // bottega: Bind local device cache and delete checks to the active Android AVD directory.
+      localAndroidAvdDirectory: value.localAndroidAvdDirectory.trim(),
     })),
     Effect.mapError(
       (cause) =>
@@ -468,6 +484,8 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
   // later readiness check or agent-config error cannot mask a stale device list.
   const failedListings = new Map<DeviceHostId, ListingFailure>();
   const listingRevisions = new Map<DeviceHostId, number>();
+  // bottega: Bind cached listings, delete targets, and status updates to the host's runtime generation.
+  const hostRuntime = createHostRuntimeGenerationTracker();
 
   const recordListingFailure = (
     host: DeviceHost.DeviceHost["Service"],
@@ -657,6 +675,9 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
       `${session.hostId}\u0000${session.deviceId}\u0000${session.threadId}\u0000${session.openedAt}`;
     const before = new Set((yield* SynchronizedRef.get(stateRef)).state.sessions.map(sessionKey));
     const startedAt = listingRevisions.get(ready.hostId) ?? 0;
+    // bottega: Reject stale listings started before resetHostRuntime or a local AVD directory switch.
+    const startedGeneration = hostRuntime.generation(ready.hostId);
+    const startedAvdDir = (yield* readDeviceSettings).localAndroidAvdDirectory;
     const { devices, detail, androidDiscoveryIncomplete, incompletePlatforms } =
       yield* fetchDevices(ready).pipe(
         Effect.tapError((error) =>
@@ -666,9 +687,30 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
     const hostSummaries = yield* Effect.forEach(hosts.values(), (host) => host.summary);
     return yield* lifecycleLock.withPermit(
       Effect.gen(function* () {
-        if (!(yield* readDeviceSettings).enabled || !host || hosts.get(ready.hostId) !== host)
+        const currentSettings = yield* readDeviceSettings;
+        if (
+          !currentSettings.enabled ||
+          !host ||
+          hosts.get(ready.hostId) !== host ||
+          !hostRuntime.isCurrent(ready.hostId, startedGeneration) ||
+          (ready.hostId === LOCAL_DEVICE_HOST_ID &&
+            currentSettings.localAndroidAvdDirectory !== startedAvdDir)
+        )
           return (yield* SynchronizedRef.get(stateRef)).state;
         listingRevisions.set(ready.hostId, (listingRevisions.get(ready.hostId) ?? 0) + 1);
+        const readyHubKey = hubBindingKey(ready.hub);
+        // bottega: Drop old cached rows when local AVD binding changed, even if the new scan is incomplete.
+        const retainIncomplete = hostRuntime.canRetainIncompleteDevices(
+          ready.hostId,
+          startedAvdDir,
+          readyHubKey,
+        );
+        hostRuntime.recordPublishedListing(
+          ready.hostId,
+          startedGeneration,
+          startedAvdDir,
+          readyHubKey,
+        );
         if (incompletePlatforms.length > 0 || androidDiscoveryIncomplete) {
           failedListings.set(ready.hostId, {
             detail: detail ?? "Device listing was incomplete.",
@@ -688,7 +730,8 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
           devices: [
             ...state.devices.filter(
               (device) =>
-                device.hostId !== ready.hostId || incompletePlatforms.includes(device.platform),
+                device.hostId !== ready.hostId ||
+                (retainIncomplete && incompletePlatforms.includes(device.platform)),
             ),
             ...devices.filter((device) => !incompletePlatforms.includes(device.platform)),
           ],
@@ -723,18 +766,27 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
       hosts.values(),
       (host) => {
         const startedAt = listingRevisions.get(host.id) ?? 0;
+        // bottega: Ignore stale listing failures after a host runtime reset so new status is preserved.
+        const startedGeneration = hostRuntime.generation(host.id);
         return Effect.gen(function* () {
           const ready = yield* readinessIfSupported(host.id);
           if (ready) yield* refresh(ready);
         }).pipe(
           Effect.catch((error) =>
             Effect.gen(function* () {
+              if (!hostRuntime.isCurrent(host.id, startedGeneration)) return;
               const detail =
                 error._tag === "DeviceHostUnavailableError" ? error.reason : error.message;
               if (error._tag === "DeviceHostUnavailableError") {
                 yield* recordListingFailure(host, detail, startedAt);
               }
-              return yield* setHostStatus(host.id, { status: "failed", detail });
+              return yield* lifecycleLock.withPermit(
+                Effect.suspend(() =>
+                  hostRuntime.isCurrent(host.id, startedGeneration)
+                    ? setHostStatus(host.id, { status: "failed", detail })
+                    : Effect.void,
+                ),
+              );
             }),
           ),
         );
@@ -782,6 +834,8 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
       if (!(yield* readDeviceSettings).enabled) return (yield* SynchronizedRef.get(stateRef)).state;
       let agentFailed = false;
       const startedAt = listingRevisions.get(hostId) ?? 0;
+      // bottega: Ignore stale retry failures after a host runtime reset so new status is preserved.
+      const startedGeneration = hostRuntime.generation(hostId);
       yield* Effect.gen(function* () {
         const ready =
           (yield* agentReadinessIfSupported(hostId).pipe(
@@ -795,12 +849,19 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
       }).pipe(
         Effect.catch((error) =>
           Effect.gen(function* () {
+            if (!hostRuntime.isCurrent(hostId, startedGeneration)) return;
             const detail =
               error._tag === "DeviceHostUnavailableError" ? error.reason : error.message;
             if (!agentFailed && error._tag === "DeviceHostUnavailableError") {
               yield* recordListingFailure(host, detail, startedAt);
             }
-            return yield* setHostStatus(hostId, { status: "failed", detail });
+            return yield* lifecycleLock.withPermit(
+              Effect.suspend(() =>
+                hostRuntime.isCurrent(hostId, startedGeneration)
+                  ? setHostStatus(hostId, { status: "failed", detail })
+                  : Effect.void,
+              ),
+            );
           }),
         ),
       );
@@ -1176,6 +1237,9 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
   const deleteDevice: DeviceService["Service"]["delete"] = Effect.fn("DeviceService.delete")(
     function* (input) {
       const host = yield* resolveHost(input.hostId);
+      // bottega: Bind delete requests to the host's runtime generation and active local AVD directory.
+      const startedGeneration = hostRuntime.generation(host.id);
+      const startedAvdDir = (yield* readDeviceSettings).localAndroidAvdDirectory;
       const ready = yield* readiness(host.id);
       if (!ready.devices.delete) {
         return yield* new DeviceOperationError({
@@ -1184,10 +1248,18 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
           cause: new Error(`Deleting devices is not supported on host ${host.id}.`),
         });
       }
+      const readyHubKey = hubBindingKey(ready.hub);
       const { state } = yield* SynchronizedRef.get(stateRef);
-      const device =
-        findDevice(state, host.id, input.deviceId) ??
-        findDevice(yield* refresh(ready), host.id, input.deviceId);
+      const cachedDevice = findDevice(state, host.id, input.deviceId);
+      yield* hostRuntime.assertDeleteTargetCurrent({
+        hostId: host.id,
+        startedGeneration,
+        startedAvdDir,
+        currentAvdDir: (yield* readDeviceSettings).localAndroidAvdDirectory,
+        readyHubKey,
+        hasCachedDevice: cachedDevice !== undefined,
+      });
+      const device = cachedDevice ?? findDevice(yield* refresh(ready), host.id, input.deviceId);
       if (!device) {
         return yield* new DeviceNotFoundError({ hostId: host.id, deviceId: input.deviceId });
       }
@@ -1254,6 +1326,15 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
       if (device.booted) {
         yield* shutdownDevice(ready, device.id, device.platform);
       }
+      // bottega: Re-check runtime generation and local AVD directory right before deletion.
+      yield* hostRuntime.assertDeleteTargetCurrent({
+        hostId: host.id,
+        startedGeneration,
+        startedAvdDir,
+        currentAvdDir: (yield* readDeviceSettings).localAndroidAvdDirectory,
+        readyHubKey,
+        hasCachedDevice: cachedDevice !== undefined,
+      });
       yield* ready.devices.delete(targetDevice);
       yield* publish((current) => ({
         ...current,
@@ -1591,6 +1672,12 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
       shutdown,
       // bottega: Expose single-simulator deletion on DeviceService.
       delete: deleteDevice,
+      // bottega: Stubbed in isolated host tests; wired in DeviceService.make.
+      inspectAndroidAvdDirectory: Effect.fn("DeviceService.inspectAndroidAvdDirectory")(
+        function () {
+          return Effect.succeed({ choices: [], emptyInheritsEnv: false });
+        },
+      ),
       detail,
       action,
       screenshot,
@@ -1606,6 +1693,31 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
     }),
     setHostStatus,
     withLifecycleLock: lifecycleLock.withPermit,
+    // bottega: Delegate single-host runtime reset and generation invalidation to Bottega's AVD module.
+    resetHostRuntime: (hostId: DeviceHostId) =>
+      lifecycleLock.withPermit(
+        resetLocalHostRuntime({
+          hostId,
+          tracker: hostRuntime,
+          bumpListingRevision: () => {
+            listingRevisions.set(hostId, (listingRevisions.get(hostId) ?? 0) + 1);
+          },
+          stopHost: hosts.get(hostId)?.stop ?? Effect.void,
+          clearHostCaches: () => {
+            failedListings.delete(hostId);
+            discoveryDetails.delete(hostId);
+          },
+          publishWithoutHost: publish((state) => {
+            const { [hostId]: _removedStatus, ...restStatuses } = state.hostStatuses;
+            return {
+              ...state,
+              hostStatuses: restStatuses,
+              devices: state.devices.filter((device) => device.hostId !== hostId),
+              sessions: state.sessions.filter((session) => session.hostId !== hostId),
+            };
+          }),
+        }),
+      ),
     refreshHosts: Effect.gen(function* () {
       const summaries = yield* Effect.forEach(hosts.values(), (host) => host.summary);
       const unchanged = (id: DeviceHostId) =>
@@ -1957,9 +2069,28 @@ export const make = Effect.gen(function* () {
     }
     return hosts;
   };
-  yield* reconcile(configuredHosts(yield* settings.getSettings));
+  const initialSettings = yield* settings.getSettings;
+  // bottega: Restart local host when localAndroidAvdDirectory changes so Hub and agent-device pick it up.
+  let previousLocalAndroidAvdDirectory = initialSettings.localAndroidAvdDirectory;
+  const reloadLocalAndroidAvdDirectory = Effect.fn("DeviceService.reloadLocalAndroidAvdDirectory")(
+    function* (enabled: boolean) {
+      yield* service.resetHostRuntime(localHost.id);
+      if (enabled) {
+        yield* service.retryHost(localHost.id).pipe(Effect.ignore);
+      }
+    },
+  );
+  yield* reconcile(configuredHosts(initialSettings));
   yield* changes.pipe(
-    Stream.runForEach((value) => reconcile(configuredHosts(value))),
+    Stream.runForEach((value) =>
+      Effect.gen(function* () {
+        yield* reconcile(configuredHosts(value));
+        if (value.localAndroidAvdDirectory !== previousLocalAndroidAvdDirectory) {
+          previousLocalAndroidAvdDirectory = value.localAndroidAvdDirectory;
+          yield* reloadLocalAndroidAvdDirectory(value.enableDeviceSupport);
+        }
+      }),
+    ),
     Effect.forkIn(scope),
   );
   yield* Effect.addFinalizer(() =>
@@ -2057,10 +2188,21 @@ export const make = Effect.gen(function* () {
     Effect.provide(simlockContext),
   );
 
+  // bottega: Inspect local Android AVD directory presets and optional custom path.
+  const hostEnvironment = yield* HostProcess.Environment;
+  const inspectAndroidAvdDir: DeviceService["Service"]["inspectAndroidAvdDirectory"] = (input) =>
+    inspectHostAndroidAvdDirectory({
+      fs,
+      path,
+      environment: hostEnvironment,
+      requestedPath: input.path,
+    });
+
   return {
     ...service,
     easAccount,
     simlockIdentity,
+    inspectAndroidAvdDirectory: inspectAndroidAvdDir,
   };
 });
 

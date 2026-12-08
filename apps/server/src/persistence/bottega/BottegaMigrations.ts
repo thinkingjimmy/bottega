@@ -10,6 +10,7 @@ import * as Migrator from "effect/sql/Migrator";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import Migration0001 from "./001_AppAiCalls.ts";
+import Migration0002 from "./002_PromptStash.ts";
 import { hasLateUpstreamMigrations, runLateUpstreamMigrations } from "./lateUpstreamMigrations.ts";
 
 // Upstream numbers its migrations in `effect_sql_migrations`, and its migrator runs only the ids
@@ -17,7 +18,10 @@ import { hasLateUpstreamMigrations, runLateUpstreamMigrations } from "./lateUpst
 // uses later, and that upstream migration then never runs. Bottega counts from 1 in this ledger.
 export const BOTTEGA_LEDGER = "bottega_host_migrations";
 
-const entries = [[1, "AppAiCalls", Migration0001]] as const;
+const entries = [
+  [1, "AppAiCalls", Migration0001],
+  [2, "PromptStash", Migration0002],
+] as const;
 
 export const bottegaMigrationManifest = entries.map(([id, name]) => [id, name] as const);
 const latestId = Math.max(...entries.map(([id]) => id));

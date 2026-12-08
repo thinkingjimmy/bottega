@@ -37,6 +37,19 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 import * as ServerConfig from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
+// bottega: Read optional server settings and apply custom local Android AVD directory runtime helpers.
+import * as ServerSettings from "../serverSettings.ts";
+import {
+  type AgentDeviceDaemonIdentity,
+  applyAndroidAvdDirectory,
+  bindLocalAvdDirectoryRuntime,
+  clearDaemonAvdDirIfRetired,
+  confirmAgentDeviceDaemonAvdStart,
+  readConfiguredLocalAndroidAvdDirectory,
+  readDaemonAvdDir,
+  removeDaemonAvdDir,
+  resolveExistingAgentDeviceDaemonForAvd,
+} from "../bottega/device/androidAvdDirectory.ts";
 import { releaseAgentDeviceSession } from "./AgentDeviceTarget.ts";
 import * as DeviceHost from "./DeviceHost.ts";
 import { makeDeviceHubOperations } from "./DeviceHubOperations.ts";
@@ -102,6 +115,8 @@ interface HubProcess {
   readonly startedAtMillis: number;
   readonly emulatorExtraArgs: string | undefined;
   readonly emulatorStamp: string | undefined;
+  // bottega: Track active local ANDROID_AVD_HOME override so changes restart the hub.
+  readonly androidAvdDirectory: string | null;
 }
 
 interface RunningHost {
@@ -262,6 +277,13 @@ export const make = Effect.fn("LocalDeviceHost.make")(function* () {
   const environment = yield* HostProcess.Environment;
   const workingDirectory = yield* HostProcess.WorkingDirectory;
   const hostPlatform = yield* HostProcess.Platform;
+  // bottega: Read optional server settings for custom local Android AVD directory.
+  const serverSettings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
+  const currentAndroidAvdDirectory = readConfiguredLocalAndroidAvdDirectory({
+    getSettings: Option.map(serverSettings, (service) => service.getSettings),
+    path,
+    environment,
+  });
   // Resolved per use: the desktop shell snapshot can select another SDK after the host exists.
   const currentSdk = androidSdk.pipe(
     Effect.provideService(FileSystem.FileSystem, fs),
@@ -269,8 +291,18 @@ export const make = Effect.fn("LocalDeviceHost.make")(function* () {
     Effect.provideService(HostProcess.Environment, environment),
     Effect.provideService(HostProcess.Platform, hostPlatform),
   );
-  const currentHostEnvironment = currentSdk.pipe(
-    Effect.map((sdk) => deviceHostEnvironment(environment, sdk.root, hostPlatform, path)),
+  // bottega: Build host process environment for a specific snapshotted Android AVD directory.
+  const hostEnvironmentFor = (avdDirectory: string | null) =>
+    currentSdk.pipe(
+      Effect.map((sdk) =>
+        applyAndroidAvdDirectory(
+          deviceHostEnvironment(environment, sdk.root, hostPlatform, path),
+          avdDirectory,
+        ),
+      ),
+    );
+  const currentHostEnvironment = currentAndroidAvdDirectory.pipe(
+    Effect.flatMap(hostEnvironmentFor),
   );
   const startLock = yield* Semaphore.make(1);
   const runningRef = yield* Ref.make<RunningHost | null>(null);
@@ -391,8 +423,11 @@ export const make = Effect.fn("LocalDeviceHost.make")(function* () {
       Effect.ignore,
     );
 
-  const currentHubEnvironment = Effect.gen(function* () {
-    return yield* hubEnvironment(yield* currentHostEnvironment).pipe(
+  // bottega: Build hub environment using the snapshotted Android AVD directory.
+  const hubEnvironmentFor = Effect.fn("LocalDeviceHost.hubEnvironmentFor")(function* (
+    avdDirectory: string | null,
+  ) {
+    return yield* hubEnvironment(yield* hostEnvironmentFor(avdDirectory)).pipe(
       Effect.provideService(FileSystem.FileSystem, fs),
       Effect.provideService(Path.Path, path),
       Effect.provideService(ProcessRunner.ProcessRunner, runner),
@@ -418,6 +453,8 @@ export const make = Effect.fn("LocalDeviceHost.make")(function* () {
     hubTool: DeviceToolPaths,
     nodePath: string,
     env: NodeJS.ProcessEnv,
+    // bottega: Carry the active Android AVD directory override on the spawned hub handle.
+    androidAvdDirectory: string | null,
   ): Effect.fn.Return<HubProcess, DeviceHost.DeviceHostError> {
     yield* reapStaleHub;
     const stamp = yield* emulatorStamp;
@@ -514,6 +551,8 @@ export const make = Effect.fn("LocalDeviceHost.make")(function* () {
         nodePath,
         emulatorExtraArgs: env.EXPO_DEVICE_HUB_EMULATOR_EXTRA_ARGS,
         emulatorStamp: stamp,
+        // bottega: Record the Android AVD directory used to start this hub.
+        androidAvdDirectory,
       };
       yield* recordHub(hub, hubTool);
       yield* Effect.logInfo("Device hub started", { pid: Number(child.pid), port });
@@ -567,10 +606,13 @@ export const make = Effect.fn("LocalDeviceHost.make")(function* () {
           Effect.gen(function* () {
             const current = yield* Ref.get(runningRef);
             if (current?.hub.child.pid !== hub.child.pid) return;
+            // bottega: Propagate the current Android AVD directory override when respawning the hub.
+            const avdDirectory = yield* currentAndroidAvdDirectory;
             const replacement = yield* spawnHub(
               hubTool,
               hub.nodePath,
-              yield* currentHubEnvironment,
+              yield* hubEnvironmentFor(avdDirectory),
+              avdDirectory,
             );
             yield* Ref.set(runningRef, { ...current, hub: replacement });
             yield* Effect.forkDetach(superviseHub(replacement, hubTool));
@@ -587,6 +629,17 @@ export const make = Effect.fn("LocalDeviceHost.make")(function* () {
     return yield* decodeDaemonFile(raw);
   });
 
+  // bottega: Shared health check used for daemon reuse and retirement verification across AVD switches.
+  const daemonAnswersHealth = (httpPort: number) =>
+    HttpClient.withScope(httpClient)
+      .get(`http://127.0.0.1:${httpPort}/health`)
+      .pipe(
+        Effect.flatMap((response) => response.arrayBuffer.pipe(Effect.as(response.status === 200))),
+        Effect.timeout(Duration.seconds(2)),
+        Effect.scoped,
+        Effect.orElseSucceed(() => false),
+      );
+
   const startAgentDeviceDaemon = Effect.fn("LocalDeviceHost.startAgentDeviceDaemon")(function* (
     agentTool: Pick<DeviceToolPaths, "entryPath">,
     nodePath: string,
@@ -599,8 +652,12 @@ export const make = Effect.fn("LocalDeviceHost.make")(function* () {
     const stateDir = agentDeviceStateDir(path, config.stateDir);
     yield* fs.makeDirectory(stateDir, { recursive: true }).pipe(Effect.ignore);
     const existing = yield* readDaemonFile().pipe(Effect.option);
+    // bottega: Resolve desired local Android AVD directory for the agent-device daemon.
+    const desiredAvdDir = yield* currentAndroidAvdDirectory;
+    const recordedAvdDir = yield* readDaemonAvdDir(fs, path, stateDir);
+    let replacedDaemon: AgentDeviceDaemonIdentity | null = null;
     const daemonEnvironment: NodeJS.ProcessEnv = {
-      ...(yield* currentHostEnvironment),
+      ...(yield* hostEnvironmentFor(desiredAvdDir)),
       AGENT_DEVICE_STATE_DIR: stateDir,
       AGENT_DEVICE_DAEMON_SERVER_MODE: "http",
       // Disable the five-minute idle timeout; the server owns shutdown.
@@ -616,25 +673,25 @@ export const make = Effect.fn("LocalDeviceHost.make")(function* () {
       token: file.token,
       entryPath: agentTool.entryPath,
     });
-    const daemonAnswersHealth = (httpPort: number) =>
-      HttpClient.withScope(httpClient)
-        .get(`http://127.0.0.1:${httpPort}/health`)
-        .pipe(
-          Effect.flatMap((response) =>
-            response.arrayBuffer.pipe(Effect.as(response.status === 200)),
-          ),
-          Effect.timeout(Duration.seconds(2)),
-          Effect.scoped,
-          Effect.orElseSucceed(() => false),
-        );
     if (existing._tag === "Some") {
-      const alive = yield* daemonAnswersHealth(existing.value.httpPort);
       const samePin =
         existing.value.version === undefined || existing.value.version === AGENT_DEVICE_VERSION;
-      if (alive && samePin) return toEndpoint(existing.value);
-      // A live daemon from another pin may speak another RPC protocol. Keep its registration so
-      // the pinned CLI retires it, which that CLI does only while the daemon holds no work.
-      if (!alive) yield* fs.remove(daemonFilePath(), { force: true }).pipe(Effect.ignore);
+      // bottega: Reuse, retire, or clean up an existing daemon using both health and PID checks.
+      const decision = yield* resolveExistingAgentDeviceDaemonForAvd({
+        fs,
+        path,
+        stateDir,
+        hostId,
+        existing: existing.value,
+        samePin,
+        recordedAvdDir,
+        desiredAvdDir,
+        stopDaemon: stopAgentDeviceDaemon,
+        answersHealth: daemonAnswersHealth,
+        isProcessAlive,
+      });
+      if (decision.action === "reuse") return toEndpoint(existing.value);
+      replacedDaemon = decision.replacedDaemon;
     }
     // No `daemon start` exists; `devices` is the cheapest command that starts and awaits it.
     const runResult = yield* runner
@@ -653,6 +710,17 @@ export const make = Effect.fn("LocalDeviceHost.make")(function* () {
       const runSucceeded =
         runResult._tag === "Success" && !runResult.success.timedOut && runResult.success.code === 0;
       if (runSucceeded || (yield* daemonAnswersHealth(started.value.httpPort))) {
+        // bottega: Confirm a new daemon registered after an AVD switch before recording its directory.
+        yield* confirmAgentDeviceDaemonAvdStart({
+          fs,
+          path,
+          stateDir,
+          hostId,
+          replacedDaemon,
+          started: started.value,
+          desiredAvdDir,
+          recordDirectory: runSucceeded,
+        });
         return toEndpoint(started.value);
       }
     }
@@ -692,7 +760,20 @@ export const make = Effect.fn("LocalDeviceHost.make")(function* () {
     const deadline = (yield* Clock.currentTimeMillis) + DAEMON_READY_TIMEOUT_MS;
     while (true) {
       const file = yield* readDaemonFile().pipe(Effect.option);
-      if (file._tag === "Some") return toEndpoint(file.value);
+      if (file._tag === "Some") {
+        // bottega: Confirm a new daemon registered after an AVD switch before recording its directory.
+        yield* confirmAgentDeviceDaemonAvdStart({
+          fs,
+          path,
+          stateDir,
+          hostId,
+          replacedDaemon,
+          started: file.value,
+          desiredAvdDir,
+          recordDirectory: true,
+        });
+        return toEndpoint(file.value);
+      }
       if ((yield* Clock.currentTimeMillis) > deadline) {
         return yield* new DeviceHost.DeviceHostTimeoutError({
           hostId,
@@ -711,8 +792,11 @@ export const make = Effect.fn("LocalDeviceHost.make")(function* () {
     if (
       Option.isSome(recorded) &&
       recorded.value.pid &&
-      !(yield* isProcessAlive(recorded.value.pid))
+      !(yield* isProcessAlive(recorded.value.pid)) &&
+      // bottega: Confirm the endpoint no longer answers /health before removing daemon metadata.
+      !(yield* daemonAnswersHealth(recorded.value.httpPort))
     ) {
+      yield* removeDaemonAvdDir(fs, path, agentDeviceStateDir(path, config.stateDir));
       return yield* fs.remove(daemonFilePath(), { force: true });
     }
     const entryPath = yield* installedAgentDeviceEntry(config.baseDir, [
@@ -724,7 +808,7 @@ export const make = Effect.fn("LocalDeviceHost.make")(function* () {
     const nodePath = yield* resolveNodeExecutable("Local device support", hostEnvironment).pipe(
       Effect.provideService(HostProcess.Platform, hostPlatform),
     );
-    yield* runner.run({
+    const stopResult = yield* runner.run({
       command: nodePath,
       args: [
         entryPath,
@@ -737,6 +821,17 @@ export const make = Effect.fn("LocalDeviceHost.make")(function* () {
       timeout: Duration.seconds(10),
       timeoutBehavior: "timedOutResult",
     });
+    // bottega: Clear recorded AVD directory only after daemon retirement is confirmed.
+    if (!stopResult.timedOut && stopResult.code === 0) {
+      yield* clearDaemonAvdDirIfRetired({
+        fs,
+        path,
+        stateDir: agentDeviceStateDir(path, config.stateDir),
+        recorded,
+        answersHealth: daemonAnswersHealth,
+        isProcessAlive,
+      });
+    }
   }).pipe(
     Effect.provideService(FileSystem.FileSystem, fs),
     Effect.provideService(Path.Path, path),
@@ -747,6 +842,8 @@ export const make = Effect.fn("LocalDeviceHost.make")(function* () {
     onPhase: (phase: "installing" | "starting", detail?: string) => Effect.Effect<void>,
   ): Effect.fn.Return<RunningHost, DeviceHost.DeviceHostError | NodeRuntimeUnavailableError> {
     const running = yield* Ref.get(runningRef);
+    // bottega: Snapshot the desired Android AVD directory once for this hub readiness check.
+    const avdDirectory = yield* currentAndroidAvdDirectory;
     let env: NodeJS.ProcessEnv | undefined;
     // A dead hub's record stays until a replacement is published: the agent
     // daemon outlives the hub, and close needs its endpoint if the restart fails.
@@ -754,10 +851,19 @@ export const make = Effect.fn("LocalDeviceHost.make")(function* () {
       const alive = yield* running.hub.child.isRunning.pipe(Effect.orElseSucceed(() => false));
       if (alive) {
         const stamp = yield* emulatorStamp;
-        if (stamp === running.hub.emulatorStamp) return running;
+        // bottega: Restart the local hub when the configured Android AVD directory changes.
+        if (
+          stamp === running.hub.emulatorStamp &&
+          running.hub.androidAvdDirectory === avdDirectory
+        ) {
+          return running;
+        }
         // An updated emulator can change the camera overrides; replace the hub only if they did.
-        env = yield* currentHubEnvironment;
-        if (env.EXPO_DEVICE_HUB_EMULATOR_EXTRA_ARGS === running.hub.emulatorExtraArgs) {
+        env = yield* hubEnvironmentFor(avdDirectory);
+        if (
+          running.hub.androidAvdDirectory === avdDirectory &&
+          env.EXPO_DEVICE_HUB_EMULATOR_EXTRA_ARGS === running.hub.emulatorExtraArgs
+        ) {
           const next = { ...running, hub: { ...running.hub, emulatorStamp: stamp } };
           yield* Ref.set(runningRef, next);
           return next;
@@ -795,7 +901,13 @@ export const make = Effect.fn("LocalDeviceHost.make")(function* () {
       ),
     );
     yield* onPhase("starting");
-    const hub = yield* spawnHub(hubTool, nodePath, env ?? (yield* currentHubEnvironment));
+    // bottega: Bind the spawned hub handle to its Android AVD directory override.
+    const hub = yield* spawnHub(
+      hubTool,
+      nodePath,
+      env ?? (yield* hubEnvironmentFor(avdDirectory)),
+      avdDirectory,
+    );
     const next = yield* Effect.gen(function* () {
       yield* pruneLocalDeviceTools(config.baseDir, nodePath, "hub").pipe(
         Effect.provideService(Path.Path, path),
@@ -844,8 +956,10 @@ export const make = Effect.fn("LocalDeviceHost.make")(function* () {
             running.agentDevice,
             running.hub.nodePath,
           );
-          yield* Ref.set(runningRef, { ...running, agentDevice });
-          return { ...toReady(running), agentDevice };
+          // bottega: Keep the ready handle bound to the updated RunningHost reference.
+          const next = { ...running, agentDevice };
+          yield* Ref.set(runningRef, next);
+          return { ...toReady(next), agentDevice };
         }
         const installed = yield* isAgentDeviceInstalled(config.baseDir).pipe(
           Effect.provideService(FileSystem.FileSystem, fs),
@@ -899,69 +1013,92 @@ export const make = Effect.fn("LocalDeviceHost.make")(function* () {
     };
   };
 
-  const run: DeviceHost.DeviceHostReady["run"] = (command, args, options) =>
-    currentSdk.pipe(
-      Effect.flatMap((sdk) =>
-        runner.run({
-          command:
-            command === "emulator" && sdk.root
-              ? path.join(
-                  sdk.root,
-                  "emulator",
-                  hostPlatform === "win32" ? "emulator.exe" : "emulator",
-                )
-              : command,
-          args,
-          cwd: workingDirectory,
-          env: deviceHostEnvironment(environment, sdk.root, hostPlatform, path),
-          timeout: Duration.millis(options?.timeoutMs ?? 20_000),
-          timeoutBehavior: "timedOutResult",
-          ...(options?.stdin === undefined ? {} : { stdin: options.stdin }),
-          ...(options?.maxOutputBytes === undefined
-            ? {}
-            : { maxOutputBytes: options.maxOutputBytes }),
-        }),
-      ),
-      Effect.map((result) => ({
-        stdout: result.stdout,
-        stderr: result.stderr,
-        code: result.timedOut ? 124 : Number(result.code ?? 127),
-      })),
-      Effect.catch((cause) => Effect.succeed({ stdout: "", stderr: String(cause), code: 127 })),
-    );
+  const runWithAvdDirectory =
+    (avdDirectory: string | null): DeviceHost.DeviceHostReady["run"] =>
+    (command, args, options) =>
+      currentSdk.pipe(
+        Effect.flatMap((sdk) =>
+          runner.run({
+            command:
+              command === "emulator" && sdk.root
+                ? path.join(
+                    sdk.root,
+                    "emulator",
+                    hostPlatform === "win32" ? "emulator.exe" : "emulator",
+                  )
+                : command,
+            args,
+            cwd: workingDirectory,
+            // bottega: Inject the bound hub's Android AVD directory into local commands.
+            env: applyAndroidAvdDirectory(
+              deviceHostEnvironment(environment, sdk.root, hostPlatform, path),
+              avdDirectory,
+            ),
+            timeout: Duration.millis(options?.timeoutMs ?? 20_000),
+            timeoutBehavior: "timedOutResult",
+            ...(options?.stdin === undefined ? {} : { stdin: options.stdin }),
+            ...(options?.maxOutputBytes === undefined
+              ? {}
+              : { maxOutputBytes: options.maxOutputBytes }),
+          }),
+        ),
+        Effect.map((result) => ({
+          stdout: result.stdout,
+          stderr: result.stderr,
+          code: result.timedOut ? 124 : Number(result.code ?? 127),
+        })),
+        Effect.catch((cause) => Effect.succeed({ stdout: "", stderr: String(cause), code: 127 })),
+      );
 
-  const toReady = (running: RunningHost): DeviceHost.DeviceHostReady => ({
-    hub: {
-      origin: running.hub.origin,
-      token: running.hub.token,
-    } satisfies DeviceHost.DeviceHubEndpoint,
-    // bottega: Enrich local simulators with disk sizes and single-simulator deletion.
-    devices: withLocalDeviceManagement(
-      makeDeviceHubOperations({
-        hostId,
+  const toReady = (running: RunningHost): DeviceHost.DeviceHostReady => {
+    // bottega: Delegate hub-generation command/environment binding to Bottega's AVD module.
+    const { boundRun, boundEnvironment, assertCurrent } = bindLocalAvdDirectoryRuntime({
+      isCurrent: Effect.all([Ref.get(runningRef), currentAndroidAvdDirectory]).pipe(
+        Effect.map(
+          ([active, avdDirectory]) =>
+            active?.hub.scope === running.hub.scope &&
+            avdDirectory === running.hub.androidAvdDirectory,
+        ),
+      ),
+      runWithAvdDirectory: runWithAvdDirectory(running.hub.androidAvdDirectory),
+      boundEnvironment: hostEnvironmentFor(running.hub.androidAvdDirectory),
+    });
+    return {
+      hub: {
         origin: running.hub.origin,
         token: running.hub.token,
-        http: httpClient,
-        run,
-        platformAvailable: (platform) =>
-          platformAvailability(platform).pipe(Effect.map((availability) => availability.available)),
-        avdsAvailable: currentSdk.pipe(Effect.map((sdk) => sdk.emulator)),
-      }),
-      {
-        run,
-        fs,
-        path,
-        getEnvironment: currentHostEnvironment,
-        hostPlatform,
-      },
-    ),
-    nodePath: running.hub.nodePath,
-    run,
-    helpers: running.helpers,
-    ...(running.agentDevice
-      ? { releaseAgentSession: releaseAgentDeviceSession(httpClient, running.agentDevice) }
-      : {}),
-  });
+      } satisfies DeviceHost.DeviceHubEndpoint,
+      // bottega: Enrich local simulators with disk sizes and single-simulator deletion bound to this hub generation.
+      devices: withLocalDeviceManagement(
+        makeDeviceHubOperations({
+          hostId,
+          origin: running.hub.origin,
+          token: running.hub.token,
+          http: httpClient,
+          run: boundRun,
+          platformAvailable: (platform) =>
+            platformAvailability(platform).pipe(
+              Effect.map((availability) => availability.available),
+            ),
+          avdsAvailable: currentSdk.pipe(Effect.map((sdk) => sdk.emulator)),
+        }),
+        {
+          run: boundRun,
+          fs,
+          path,
+          getEnvironment: boundEnvironment,
+          hostPlatform,
+          assertCurrent,
+        },
+      ),
+      nodePath: running.hub.nodePath,
+      run: boundRun,
+      helpers: running.helpers,
+      ...(running.agentDevice
+        ? { releaseAgentSession: releaseAgentDeviceSession(httpClient, running.agentDevice) }
+        : {}),
+    };
+  };
 
   const current: DeviceHost.DeviceHost["Service"]["current"] = Ref.get(runningRef).pipe(
     Effect.map((running) => (running ? toReady(running) : null)),

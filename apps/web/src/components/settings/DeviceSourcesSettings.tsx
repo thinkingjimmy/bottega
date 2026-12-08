@@ -29,6 +29,11 @@ import {
   type SourceRow,
   type SourceStatus,
 } from "../../bottega/settings/DeviceSourcesTable";
+// bottega: Configure custom local Android AVD directory from the Local simulators Android column.
+import {
+  BottegaAndroidAvdDirectoryDialog,
+  useLocalAndroidAvdDirectorySetting,
+} from "../../bottega/device/BottegaAndroidAvdDirectoryDialog";
 import { randomUUID } from "../../lib/utils";
 import { deviceEnvironment } from "../../state/device";
 import { environmentAtomList, environmentIdsKey } from "../../state/environmentAtomList";
@@ -331,6 +336,14 @@ export function DeviceSourcesSettings(props: {
   const retry = (environmentId: EnvironmentId, hostId: string) =>
     void list({ environmentId, input: { retryHostId: hostId } });
 
+  // bottega: Wire single-machine local Android AVD directory row action and dialog state.
+  const localAndroidAvd = useLocalAndroidAvdDirectorySetting({
+    environments,
+    connectedEnvironments,
+    disabled,
+    write,
+  });
+
   // bottega: Pass the actions to the table so it owns their layout and labels.
   const rowActions = (onEdit: () => void, onRemove: () => void, extra?: ReactNode) => ({
     disabled,
@@ -349,6 +362,8 @@ export function DeviceSourcesSettings(props: {
       members.length > 1
         ? gt`Simulators and emulators installed on each environment's own machine.`
         : gt`Simulators and emulators installed on this environment's machine.`,
+    // bottega: Surface active custom Android AVD directory and Android column settings button.
+    ...localAndroidAvd.rowProps,
     environments: active.map((member) => {
       const local = member.state?.hosts.find((host) => host.kind === "local");
       const status = local
@@ -564,6 +579,8 @@ export function DeviceSourcesSettings(props: {
   return (
     <SettingsSection id="device-sources" title={gt`Device sources`} headerAction={addMenu}>
       <DeviceSourcesTable rows={rows} />
+      {/* bottega: Local Android AVD directory picker dialog opened from the Android column. */}
+      <BottegaAndroidAvdDirectoryDialog {...localAndroidAvd.dialogProps} busy={busy} />
       {editing?.kind === "ssh" ? (
         <DeviceHostEditor
           key={editing.host.id}

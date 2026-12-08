@@ -1168,13 +1168,13 @@ function accountProbeStatus(
     // bottega: Point manual sign-in at the executable that reported the account status.
     const login =
       binaryPath === "codex"
-        ? "Run `codex login`"
-        : `Run the \`login\` subcommand using ${quotePath(binaryPath)}`;
+        ? "run `codex login`"
+        : `run the \`login\` subcommand using ${quotePath(binaryPath)}`;
     const home = codexHome ? ` with CODEX_HOME set to ${quotePath(codexHome)}` : "";
     return {
       status: "error",
       auth: { status: "unauthenticated" },
-      message: `Codex CLI is not authenticated. ${login}${home} and try again.`,
+      message: `Codex CLI is not signed in. Sign in from Codex's provider settings, or ${login}${home}.`,
     };
   }
 

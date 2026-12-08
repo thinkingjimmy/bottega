@@ -4,7 +4,7 @@ import {
   type ManagedPolicySummary,
   type ProviderInstanceConfig,
   ProviderDriverKind,
-  type ProviderInstanceId,
+  ProviderInstanceId,
   resolveProjectProviderInstanceEnabled,
   type ServerProvider,
   type ServerSettings,
@@ -12,6 +12,7 @@ import {
 // bottega: The setup page clarifies the default Antigravity name.
 import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
 
+import { readCodexSetupMode } from "../components/settings/CodexSetupSection.logic";
 import { getOnboardingProviderState } from "./providerReadiness.logic";
 
 type ComputerSettings = Pick<ServerSettings, "providerInstances" | "projectSettingsOverrides">;
@@ -23,6 +24,9 @@ type FoundState = keyof typeof FOUND_ORDER;
 const isFoundState = (state: string): state is FoundState => state in FOUND_ORDER;
 
 const ACP_REGISTRY_DRIVER = ProviderDriverKind.make("acpRegistry");
+// Dev servers register this free agent (see ProviderInstanceRegistryHydration.ts). It is always
+// ready, so it would tell a new machine it is set up; it waits under available agents instead.
+const DEV_REPLAY_INSTANCE_ID = ProviderInstanceId.make("devReplay");
 
 // bottega: Google distributes the Antigravity desktop app and CLI separately.
 export function welcomeAgentName(provider: ServerProvider): string {
@@ -68,9 +72,10 @@ export function groupWelcomeAgents(
   for (const provider of providers ?? []) {
     if (!isAllowed(provider)) continue;
     const state = welcomeAgentState(provider, settings);
-    if (state === "ready") readyCount += 1;
+    const devReplay = provider.instanceId === DEV_REPLAY_INSTANCE_ID;
+    if (state === "ready" && !devReplay) readyCount += 1;
     if (state === "checking") checking = true;
-    if (isFoundState(state)) found.push({ provider, state });
+    if (isFoundState(state) && !devReplay) found.push({ provider, state });
     else available.push(provider);
   }
   const byName = (a: ServerProvider, b: ServerProvider) => nameOf(a).localeCompare(nameOf(b));
@@ -109,20 +114,22 @@ export function isBrokenCli(provider: ServerProvider) {
 }
 
 /**
- * What "Use existing CLI" does next for Codex: wait for the CLI's own check, open its terminal,
- * or stop. Only the ChatGPT sign-in runtime reports `setup.canAuthenticate`.
+ * What "Use existing CLI" does next for Codex: wait for the CLI's own check, open its setup/terminal,
+ * or stop. Only managed setup mode stays in "wait" until the switch to existing mode lands.
  */
 export function cliTerminalStep(
   provider: ServerProvider,
   settings: ComputerSettings | null | undefined,
 ) {
-  if (provider.setup?.canAuthenticate === true) return "wait";
+  if (readCodexSetupMode(settings?.providerInstances[provider.instanceId]?.config) === "managed") {
+    return "wait";
+  }
   const state = welcomeAgentState(provider, settings);
   if (state === "checking") return "wait";
   // A broken version is updated from its row, and an installed, signed-in CLI needs no terminal.
   if (isBrokenVersion(provider)) return "done";
   if (provider.installed && provider.auth.status === "authenticated") return "done";
-  // The terminal shows the command first, so it also helps a CLI whose check failed.
+  // The setup/terminal handles install, sign-in, or a CLI whose check failed.
   const fixable =
     state === "install" ||
     state === "signIn" ||
@@ -131,8 +138,8 @@ export function cliTerminalStep(
 }
 
 /**
- * Whether Codex's row opens its setup card, which offers ChatGPT sign-in or the CLI. A signed-in
- * or broken Codex gets its plain row action instead, since the card has nothing left for it.
+ * Whether a managed Codex row opens its dedicated ChatGPT setup dialog. Existing Codex uses the
+ * unified guided setup dialog when the server advertises `setup` capabilities.
  */
 export function codexNeedsSetup(
   provider: ServerProvider,
@@ -140,6 +147,7 @@ export function codexNeedsSetup(
 ) {
   if (
     provider.driver !== "codex" ||
+    readCodexSetupMode(settings?.providerInstances[provider.instanceId]?.config) !== "managed" ||
     provider.auth.status === "authenticated" ||
     isBrokenVersion(provider)
   ) {
@@ -153,23 +161,26 @@ export function codexNeedsSetup(
   );
 }
 
-// bottega: Antigravity installs and signs in through the provider setup controls.
+// bottega: Managed Codex and any agent with server-advertised setup capabilities need provider management.
 export function welcomeAgentNeedsSetup(
   provider: ServerProvider,
   settings: ComputerSettings | null | undefined,
 ) {
-  if (provider.driver === "codex") return codexNeedsSetup(provider, settings);
-  if (
-    provider.driver !== "antigravity" ||
-    provider.setup === undefined ||
-    provider.auth.status === "authenticated" ||
-    !isProviderAvailable(provider) ||
-    isBrokenVersion(provider)
-  ) {
+  if (codexNeedsSetup(provider, settings)) return true;
+  if (provider.setup === undefined || !isProviderAvailable(provider) || isBrokenVersion(provider)) {
     return false;
   }
   const state = welcomeAgentState(provider, settings);
-  return state === "install" || state === "signIn" || state === "attention";
+  if (state === "install") return provider.setup.canInstall;
+  if (state === "signIn") return provider.setup.canAuthenticate;
+  if (
+    state === "attention" &&
+    provider.driver === "antigravity" &&
+    provider.auth.status !== "authenticated"
+  ) {
+    return provider.setup.canAuthenticate;
+  }
+  return false;
 }
 
 /**

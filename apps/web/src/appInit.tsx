@@ -63,6 +63,8 @@ import {
 } from "./hooks/useSettings";
 import { syncBrowserChromeTheme } from "./hooks/useTheme";
 import { startThreadVisitedMigration } from "./hooks/useThreadVisitedMigration";
+// bottega: Share completed stashes even when their original composer is closed.
+import { startPromptStashSync } from "./bottega/composer/connectedPromptStash";
 import { installDesktopPasteAsText } from "./lib/desktopPasteAsText";
 import {
   syncDocumentElectronPlatformClasses,
@@ -345,6 +347,8 @@ export function startAppServices(): AppRouter {
   startWorkspaceFocus(router);
   startBackgroundThreadAnnouncements(appAtomRegistry, router);
   startThreadVisitedMigration(appAtomRegistry);
+  // bottega: Bind local stash transfers to the main workspace lifetime.
+  startPromptStashSync();
   startSshPasswordPromptQueue();
 
   startKeybindingsUpdateToasts();

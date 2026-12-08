@@ -11,6 +11,8 @@ import {
   AuthOrchestrationOperateScope,
   AuthAccessWriteScope,
   AuthClientMetadataDeviceType,
+  // bottega: Non-empty local Android AVD directory writes probe host paths, requiring filesystem read access.
+  AuthFilesystemReadScope,
   AuthSettingsWriteScope,
   AuthProvidersManageScope,
   type AuthEnvironmentScope,
@@ -1604,6 +1606,8 @@ export const ServerSettings = Schema.Struct({
   enableAgentDeviceAccess: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   /** Enabling the Device panel must not grant providers device control. */
   enableDeviceSupport: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  // bottega: Custom local Android AVD directory (ANDROID_AVD_HOME override); empty uses the host default.
+  localAndroidAvdDirectory: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
   deviceOnboardingCompleted: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   githubStarPromptDismissed: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   deviceHosts: SshDeviceHostConfigs.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
@@ -2345,6 +2349,8 @@ export const ServerSettingsPatch = Schema.Struct({
   ),
   enableAgentDeviceAccess: Schema.optionalKey(Schema.Boolean),
   enableDeviceSupport: Schema.optionalKey(Schema.Boolean),
+  // bottega: Custom local Android AVD directory (ANDROID_AVD_HOME override); empty uses the host default.
+  localAndroidAvdDirectory: Schema.optionalKey(TrimmedString),
   deviceOnboardingCompleted: Schema.optionalKey(Schema.Boolean),
   githubStarPromptDismissed: Schema.optionalKey(Schema.Boolean),
   deviceHosts: Schema.optionalKey(SshDeviceHostConfigs),
@@ -2529,6 +2535,11 @@ export function requiredScopesForServerSettingsPatch(
     ...(changesAccess ? [AuthAccessWriteScope] : []),
     // Saving a script is choosing a command for the host to run, wherever the patch carries it.
     ...(carriesProjectScripts(patch) ? [AuthOrchestrationOperateScope] : []),
+    // bottega: Non-empty local Android AVD directory writes validate host paths, requiring filesystem read access.
+    ...(patch.localAndroidAvdDirectory !== undefined &&
+    patch.localAndroidAvdDirectory.trim().length > 0
+      ? [AuthFilesystemReadScope]
+      : []),
   ];
 }
 

@@ -11,11 +11,12 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   cliTerminalStep,
-  // bottega: Codex and Antigravity share the inline setup panel.
+  // bottega: Codex and guided agents share the onboarding setup logic.
   setupCardProvider,
   codexNeedsSetup,
   groupWelcomeAgents,
   turnedOnInstance,
+  welcomeAgentNeedsSetup,
   welcomeOffersPhone,
 } from "./welcomePage.logic";
 
@@ -51,6 +52,8 @@ describe("groupWelcomeAgents", () => {
         provider("Grok", { installed: false, status: "error", auth: { status: "unknown" } }),
         provider("Claude"),
         provider("Cursor", { installed: false, status: "warning", auth: { status: "unknown" } }),
+        // Dev servers always have this one ready; it must not count as a set-up agent.
+        { ...provider("Replay"), instanceId: ProviderInstanceId.make("devReplay") },
       ],
       undefined,
       nameOf,
@@ -59,7 +62,7 @@ describe("groupWelcomeAgents", () => {
 
     expect(names(groups.found)).toEqual(["Claude", "Codex", "Zeta"]);
     // Cursor is still being checked; it stays listed instead of disappearing.
-    expect(names(groups.available)).toEqual(["Cursor", "Grok", "Pi"]);
+    expect(names(groups.available)).toEqual(["Cursor", "Grok", "Pi", "Replay"]);
     expect(groups.checking).toBe(true);
     expect(groups.readyCount).toBe(2);
   });
@@ -138,22 +141,37 @@ describe("groupWelcomeAgents", () => {
   });
 });
 
-describe("cliTerminalStep", () => {
-  it("waits for the CLI's own check, then opens its terminal unless Codex is ready", () => {
-    const codex = (overrides: Partial<ServerProvider> = {}) => provider("Codex", overrides);
-    const step = (overrides?: Partial<ServerProvider>) =>
-      cliTerminalStep(codex(overrides), undefined);
+const managedCodexSettings: Pick<ServerSettings, "providerInstances" | "projectSettingsOverrides"> =
+  {
+    providerInstances: {
+      [ProviderInstanceId.make("codex")]: {
+        driver: ProviderDriverKind.make("codex"),
+        config: { setupMode: "managed" },
+      },
+    },
+    projectSettingsOverrides: {},
+  };
 
-    // Still the ChatGPT sign-in runtime, before the switch to the CLI lands.
+describe("cliTerminalStep", () => {
+  it("waits while Codex is still in managed mode or checking, then opens once in existing mode", () => {
+    const codex = (overrides: Partial<ServerProvider> = {}) => provider("Codex", overrides);
+    const step = (
+      overrides?: Partial<ServerProvider>,
+      settings:
+        | Pick<ServerSettings, "providerInstances" | "projectSettingsOverrides">
+        | undefined = undefined,
+    ) => cliTerminalStep(codex(overrides), settings);
+
+    // Still in managed mode before the switch to existing lands.
+    expect(step({ auth: { status: "unauthenticated" } }, managedCodexSettings)).toBe("wait");
+    expect(step({ installed: false, status: "warning", auth: { status: "unknown" } })).toBe("wait");
+    expect(step({ installed: false, status: "error", auth: { status: "unknown" } })).toBe("open");
     expect(
       step({
         setup: { canAuthenticate: true, canInstall: true },
         auth: { status: "unauthenticated" },
       }),
-    ).toBe("wait");
-    expect(step({ installed: false, status: "warning", auth: { status: "unknown" } })).toBe("wait");
-    expect(step({ installed: false, status: "error", auth: { status: "unknown" } })).toBe("open");
-    expect(step({ auth: { status: "unauthenticated" } })).toBe("open");
+    ).toBe("open");
     // A check that timed out still gets the sign-in command.
     expect(step({ status: "error", auth: { status: "unknown" } })).toBe("open");
     // A broken version is updated from its row in Settings, signed in, signed out, or unchecked.
@@ -189,9 +207,9 @@ describe("turnedOnInstance", () => {
 });
 
 describe("codexNeedsSetup", () => {
-  it("opens the setup card only while Codex is not signed in", () => {
+  it("opens the managed Codex setup card only for managed mode while not signed in", () => {
     const setup = (overrides: Partial<ServerProvider>) =>
-      codexNeedsSetup(provider("Codex", overrides), undefined);
+      codexNeedsSetup(provider("Codex", overrides), managedCodexSettings);
 
     expect(setup({ installed: false, status: "error", auth: { status: "unknown" } })).toBe(true);
     expect(setup({ auth: { status: "unauthenticated" } })).toBe(true);
@@ -212,8 +230,46 @@ describe("codexNeedsSetup", () => {
       }),
     ).toBe(false);
     expect(setup({})).toBe(false);
+    // Existing Codex uses guided/terminal setup instead of the managed ChatGPT card.
+    expect(
+      codexNeedsSetup(provider("Codex", { auth: { status: "unauthenticated" } }), undefined),
+    ).toBe(false);
     const claude = provider("Claude", { auth: { status: "unauthenticated" } });
-    expect(codexNeedsSetup(claude, undefined)).toBe(false);
+    expect(codexNeedsSetup(claude, managedCodexSettings)).toBe(false);
+  });
+});
+
+describe("welcomeAgentNeedsSetup", () => {
+  it("matches managed Codex and any provider advertising guided install or auth", () => {
+    expect(
+      welcomeAgentNeedsSetup(
+        provider("Claude", {
+          driver: ProviderDriverKind.make("claudeAgent"),
+          installed: false,
+          status: "error",
+          auth: { status: "unknown" },
+          setup: { canInstall: true, canAuthenticate: true },
+        }),
+        undefined,
+      ),
+    ).toBe(true);
+    expect(
+      welcomeAgentNeedsSetup(
+        provider("Claude", {
+          driver: ProviderDriverKind.make("claudeAgent"),
+          installed: false,
+          status: "error",
+          auth: { status: "unknown" },
+        }),
+        undefined,
+      ),
+    ).toBe(false);
+    expect(
+      welcomeAgentNeedsSetup(
+        provider("Codex", { auth: { status: "unauthenticated" } }),
+        managedCodexSettings,
+      ),
+    ).toBe(true);
   });
 });
 
@@ -222,7 +278,12 @@ describe("setupCardProvider", () => {
   it("keeps the card on Codex's last status while a rebuild drops it, and closes once signed in", () => {
     const signedOut = provider("Codex", { auth: { status: "unauthenticated" } });
     const card = (providers: ReadonlyArray<ServerProvider>, last: ServerProvider | null = null) =>
-      setupCardProvider({ providers, instanceId: signedOut.instanceId, last, settings: undefined });
+      setupCardProvider({
+        providers,
+        instanceId: signedOut.instanceId,
+        last,
+        settings: managedCodexSettings,
+      });
 
     expect(card([signedOut])).toBe(signedOut);
     // The instance is missing for one update while it is rebuilt.

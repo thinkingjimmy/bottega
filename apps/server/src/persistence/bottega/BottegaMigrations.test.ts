@@ -100,7 +100,7 @@ describe("Bottega migrations", () => {
       assert.deepStrictEqual(yield* runMigrations(), upstreamSinceTheSplit);
       assert.deepStrictEqual(yield* ledger("effect_sql_migrations"), migrationManifest);
       assert.deepStrictEqual(
-        yield* sql`SELECT migration_id, created_at, name FROM ${sql(BOTTEGA_LEDGER)}`,
+        yield* sql`SELECT migration_id, created_at, name FROM ${sql(BOTTEGA_LEDGER)} WHERE migration_id = 1`,
         [{ migration_id: 1, created_at: "2026-11-21 08:00:00", name: "AppAiCalls" }],
       );
       assert.deepStrictEqual(yield* sql`SELECT name FROM bottega_app_ai_calls`, [
