@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Clerk auth state, online device counts, and active Settings route.
- * [OUTPUT]: Top Settings sidebar Connect/Account entry card below Search.
+ * [INPUT]: Clerk auth state, online device counts, active Settings route, and themed mobile sky artwork.
+ * [OUTPUT]: Settings sidebar account card with the same sky background as mobile.
  * [POS]: Mounted in SettingsSidebarNav.tsx above all settings groups.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -10,7 +10,10 @@ import { resolveConnectAccountIdentity } from "@t3tools/shared/bottega/connect";
 import { BOTTEGA_MARK_PATH, BOTTEGA_MARK_VIEWBOX } from "@t3tools/shared/bottega/mark";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useState } from "react";
+import skyDark from "../../../../mobile/assets/android-launch/sky-dark.png";
+import skyLight from "../../../../mobile/assets/android-launch/sky-light.png";
 import { hasCloudPublicConfig } from "~/cloud/publicConfig";
+import { useTheme } from "~/hooks/useTheme";
 import { cn } from "~/lib/utils";
 import {
   useEnvironments,
@@ -98,6 +101,7 @@ function SidebarConnectCardShell({
   readonly onlineCount: number;
 }) {
   const gt = useGT();
+  const { resolvedTheme } = useTheme();
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const showAvatar = avatar !== null && failedAvatarUrl !== avatar;
   const subtitle = signedIn
@@ -121,12 +125,17 @@ function SidebarConnectCardShell({
       onFocus={onPreload}
       onClick={onSelect}
       className={cn(
-        "my-0.5 flex w-full cursor-pointer items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+        "relative isolate my-0.5 flex w-full cursor-pointer items-center gap-2.5 overflow-hidden rounded-lg border px-2.5 py-2 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
         active
           ? "border-border bg-accent/80 shadow-xs dark:border-foreground/20 dark:bg-card"
           : "border-border/60 bg-background/70 hover:border-border hover:bg-accent/50 dark:bg-card/50 dark:hover:bg-card",
       )}
     >
+      <img
+        alt=""
+        src={resolvedTheme === "dark" ? skyDark : skyLight}
+        className="pointer-events-none absolute -top-3 -right-4 -z-10 h-[140px] w-[210px] max-w-none object-cover opacity-36 dark:opacity-34"
+      />
       {signedIn ? (
         showAvatar ? (
           <img
