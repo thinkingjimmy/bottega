@@ -24,12 +24,11 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Platform, Pressable, View, type TextInputInstance } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { cn } from "../../lib/cn";
 import { runtimeConnectionErrorText } from "../connection/environmentStatusText";
 import { ScreenContent } from "../../components/ui/ScreenContent";
-import { SearchField } from "../../components/ui/SearchField";
 import { Button } from "../../components/ui/Button";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { AppText as Text } from "../../components/ui/AppText";
@@ -51,10 +50,11 @@ import {
   resolveNewTaskScratchOption,
 } from "./new-task-project-selection";
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
+// bottega: Align the Android Choose project screen with Bottega's full-bleed iOS grouped style.
 import {
-  AndroidPickerOverlay,
-  type AndroidPickerAnchor,
-} from "../apps/workspace/AndroidPickerOverlay";
+  AndroidProjectPicker,
+  isAndroidProjectPickerEnabled,
+} from "../apps/workspace/AndroidProjectPicker";
 
 type NewTaskRouteParams = {
   readonly incomingShareId?: string | string[];
@@ -65,7 +65,6 @@ type NewTaskRouteParams = {
   readonly pr?: string | string[];
   readonly provider?: string | string[];
   readonly model?: string | string[];
-  readonly androidPicker?: { readonly anchor?: AndroidPickerAnchor | undefined };
 };
 
 function deriveProjectEmptyState(
@@ -140,11 +139,9 @@ function NewTaskHeader(props: {
   readonly canAddProject: boolean;
   readonly searchText: string;
   readonly onSearchTextChange: (text: string) => void;
-  readonly androidOverlay: boolean;
 }) {
   const gt = useGT();
   const navigation = useNavigation();
-  const searchInput = useRef<TextInputInstance>(null);
   const goBack = () => {
     if (navigation.canGoBack()) navigation.goBack();
     else navigation.getParent()?.goBack();
@@ -154,7 +151,6 @@ function NewTaskHeader(props: {
       <AppBar
         title={props.title}
         subtitle={props.subtitle ?? undefined}
-        sheet={props.androidOverlay}
         hideBottomBorder
         onBack={goBack}
         actions={
@@ -168,29 +164,12 @@ function NewTaskHeader(props: {
               ]
             : []
         }
-        search={
-          props.androidOverlay
-            ? undefined
-            : {
-                value: props.searchText,
-                onChangeText: props.onSearchTextChange,
-                placeholder: gt`Search projects`,
-              }
-        }
+        search={{
+          value: props.searchText,
+          onChangeText: props.onSearchTextChange,
+          placeholder: gt`Search projects`,
+        }}
       />
-      {props.androidOverlay ? (
-        <View className="flex-row px-3 pb-1 pt-2">
-          <SearchField
-            autoFocus={false}
-            inputRef={searchInput}
-            accessibilityLabel={gt`Search projects`}
-            clearAccessibilityLabel={gt`Clear search`}
-            placeholder={gt`Search projects`}
-            value={props.searchText}
-            onChangeText={props.onSearchTextChange}
-          />
-        </View>
-      ) : null}
     </>
   );
 }
@@ -222,8 +201,18 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
           ? gt`Choose a project for the image you shared`
           : gt`Choose a project for the file you shared`
         : incomingShare.attachments.every((attachment) => attachment.type === "image")
-          ? gt`${plural({ count: incomingShare.attachments.length }, { other: part`Choose a project for the ${{ count: incomingShare.attachments.length }} images you shared` })}`
-          : gt`${plural({ count: incomingShare.attachments.length }, { other: part`Choose a project for the ${{ count: incomingShare.attachments.length }} files you shared` })}`
+          ? gt`${plural(
+              { count: incomingShare.attachments.length },
+              {
+                other: part`Choose a project for the ${{ count: incomingShare.attachments.length }} images you shared`,
+              },
+            )}`
+          : gt`${plural(
+              { count: incomingShare.attachments.length },
+              {
+                other: part`Choose a project for the ${{ count: incomingShare.attachments.length }} files you shared`,
+              },
+            )}`
     : null;
   const screenTitle = incomingShare ? gt`Start a task` : gt`Choose project`;
   const projectEmptyState = deriveProjectEmptyState(catalogState, m);
@@ -384,7 +373,30 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
     });
   }, [incomingShare, isFocused, reservedDestinationProject, selectDetail]);
 
-  const projectPicker = (
+  // bottega: Align the Android Choose project screen with Bottega's full-bleed iOS grouped style.
+  if (isAndroidProjectPickerEnabled()) {
+    return (
+      <AndroidProjectPicker
+        title={screenTitle}
+        subtitle={incomingShareSubtitle}
+        canAddProject={catalogState.hasReadyEnvironment}
+        searchText={searchText}
+        onSearchTextChange={setSearchText}
+        showScratchRow={scratchOption !== null && listScopes.length > 0}
+        canStartScratch={canStartScratch}
+        onStartScratch={() => void startScratch()}
+        listScopes={listScopes}
+        visibleScopes={visibleScopes}
+        selectedEnvironmentId={selectedEnvironmentId}
+        connectedEnvironmentIds={connectedEnvironmentIds}
+        selectionDisabled={reservedDestinationProject !== null}
+        emptyState={projectEmptyState}
+        onChooseProject={chooseProject}
+      />
+    );
+  }
+
+  return (
     <View collapsable={false} className="flex-1 bg-sheet">
       <NewTaskHeader
         title={screenTitle}
@@ -392,13 +404,9 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
         canAddProject={catalogState.hasReadyEnvironment}
         searchText={searchText}
         onSearchTextChange={setSearchText}
-        androidOverlay={Platform.OS === "android" && route.params?.androidPicker !== undefined}
       />
 
-      <ScreenContent
-        insetHorizontal={route.params?.androidPicker ? false : undefined}
-        cornerRadius={route.params?.androidPicker ? 0 : undefined}
-      >
+      <ScreenContent>
         <ScrollView
           contentInsetAdjustmentBehavior="automatic"
           showsVerticalScrollIndicator={false}
@@ -576,7 +584,12 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
                       title={scope.title}
                       subtitle={
                         hasMultipleProjects
-                          ? gt`${plural({ count: scope.projects.length }, { other: part`${{ count: scope.projects.length }} workspaces` })}`
+                          ? gt`${plural(
+                              { count: scope.projects.length },
+                              {
+                                other: part`${{ count: scope.projects.length }} workspaces`,
+                              },
+                            )}`
                           : selectionTarget.workspaceRoot
                       }
                       subtitleNumberOfLines={1}
@@ -636,7 +649,12 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
                           numberOfLines={1}
                         >
                           {hasMultipleProjects
-                            ? gt`${plural({ count: scope.projects.length }, { other: part`${{ count: scope.projects.length }} workspaces` })}`
+                            ? gt`${plural(
+                                { count: scope.projects.length },
+                                {
+                                  other: part`${{ count: scope.projects.length }} workspaces`,
+                                },
+                              )}`
                             : selectionTarget.workspaceRoot}
                         </Text>
                       </View>
@@ -655,17 +673,5 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
         </ScrollView>
       </ScreenContent>
     </View>
-  );
-  return Platform.OS === "android" && route.params?.androidPicker ? (
-    <AndroidPickerOverlay
-      anchor={route.params.androidPicker.anchor}
-      width={290}
-      height={440}
-      onClose={() => navigation.goBack()}
-    >
-      {projectPicker}
-    </AndroidPickerOverlay>
-  ) : (
-    projectPicker
   );
 }

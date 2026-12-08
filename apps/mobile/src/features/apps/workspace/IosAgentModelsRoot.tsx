@@ -427,11 +427,16 @@ export function IosAgentModelsRoot(props: IosAgentModelsRootProps) {
               );
             }
 
+            const currentValue = getProviderOptionCurrentValue(
+              descriptor,
+              props.displayedModelSelection,
+              props.reportedModelSelection,
+            );
             return (
               <IosAgentSettingRow
                 key={descriptor.id}
                 label={label}
-                value={descriptor.currentValue ?? false}
+                value={currentValue === true}
                 onValueChange={(value) => {
                   void Haptics.selectionAsync();
                   props.onApplyOptionChange(descriptor.id, value);

@@ -1328,7 +1328,6 @@
   "1bd9dfcadea4c554": ["Ejecutando ", ["groups"]],
   "1beaf4a85c14844b": "Código de emparejamiento",
   "1c044052eb832c83": ["Inicia sesión en ", ["product"], " para conectar este entorno."],
-  "1c0ea80db888744e": "No se encontraron modelos",
   "1c1929d5704758d3": "Entornos vinculados",
   "1c536540feb64924": "Actualizar mensaje en cola",
   "1c58480c6ab4f8f5": [
@@ -3137,7 +3136,6 @@
   "3ca50086601d8df1": "Copiar ruta",
   "3cb585534932b731": "Este aviso de licencia no está disponible.",
   "3cbd419a20b64b9d": "Contexto y uso",
-  "3cd02de4e4cc8443": "Añadir a favoritos",
   "3cdc82d6554f7846": "Continuar",
   "3ce1cc488235b668": [
     [
@@ -5386,7 +5384,6 @@
   ],
   "6b9d2b7e175ebfa0": "Comprobando la pertenencia a la pila…",
   "6bbcee8617171c8e": [["label"], ". Mostrar detalles de la configuración."],
-  "6be60e9733a1cef6": "Quitar de favoritos",
   "6be8c19493f7e7de": [["scope"], " · Sin conexión"],
   "6bf12b3580787d49": "El portapapeles está vacío.",
   "6bf6b4a1004d24fa": [
@@ -9588,7 +9585,6 @@
   "b41df0905d0e909e": "No se informó límite de sesión",
   "b41f90384de12038": ["Nube a través de ", ["environment"]],
   "b42f1e77c4462130": "Todos los que la usen para el dictado perderán el acceso.",
-  "b447d6cc43e835b5": "Activado",
   "b44898ac71701021": "Trabajando",
   "b44a17a397f721fb": "Ruta",
   "b44ae3182f1aa316": [
@@ -9864,7 +9860,6 @@
   "b9048fe222bb7936": "Acerca de",
   "b90994319a7ac242": "Ninguna app de este dispositivo puede mostrar este formato. Guárdalo o compártelo para abrirlo en otro sitio.",
   "b90e87f4b7125237": "Detalles",
-  "b911f82d9f651b6d": "Buscar modelos…",
   "b9180a40ba90af63": "Las cookies se importaron, pero no se pudo guardar el nuevo perfil. Inténtalo de nuevo.",
   "b92ed6e2a1ff7185": "Worktree",
   "b93991e0f6be998a": ["La app seguirá reintentándolo automáticamente. ", ["error"]],
@@ -11242,7 +11237,6 @@
       }
     ]
   ],
-  "d410bd202b803e05": "Favoritos",
   "d4111b58decfa721": "Hora de restablecimiento no disponible",
   "d42409c87096a45e": [["provider"], ". ", ["detail"], "."],
   "d42a2b9261acefcf": "Ver instrucciones",
@@ -11674,7 +11668,6 @@
     ]
   ],
   "da7dbb06eb0521bc": "Actualizado",
-  "da9747a9cd9411a0": "Más opciones del modelo",
   "daa3a3fe99993cdb": "Vuelve a activarlo desde la web o el escritorio, o elige otro modelo.",
   "daa8d4e15cd5e730": "Cancelar la configuración del worktree",
   "daaf231245542f3e": "Abrir una página en el navegador de vista previa",

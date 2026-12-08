@@ -1,7 +1,7 @@
 /**
  * [INPUT]: The selected model, its provider's account windows and the active conversation.
- * [OUTPUT]: The composer Agent button and the context and usage tab of its iOS sheet.
- * [POS]: Uses the same limits, context report and compact action as the thread.
+ * [OUTPUT]: The composer Agent button and the context and usage tab of its sheet.
+ * [POS]: Uses the same limits, context report and compact action as the thread on iOS and Android.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { useAtomValue } from "@effect/atom-react";
@@ -26,6 +26,7 @@ import { ProviderInstanceIcon } from "../../../components/ProviderIcon";
 import { AppActivityIndicator } from "../../../components/ui/AppActivityIndicator";
 import { AppText as Text } from "../../../components/ui/AppText";
 import { SymbolView } from "../../../components/ui/AppSymbol";
+import { useAndroidControlSizing } from "../../../components/ui/useAndroidControlSizing";
 import { useNowMinuteMs } from "../../../lib/clock";
 import type { ModelOption } from "../../../lib/modelOptions";
 import { orchestrationEnvironment } from "../../../state/orchestration";
@@ -59,12 +60,13 @@ export function IosAgentButton(props: {
   readonly onPress: () => void;
 }) {
   const gt = useGT();
+  const { scale } = useAndroidControlSizing();
   const large = props.size === "large";
-  const ringSize = large ? 28 : 24;
+  const ringSize = Math.round((large ? 28 : 24) * scale);
   const ringCenter = ringSize / 2;
-  const ringStroke = large ? 2 : 1.75;
+  const ringStroke = (large ? 2 : 1.75) * scale;
   const ringRadius = ringCenter - ringStroke;
-  const iconSize = large ? 15 : 13;
+  const iconSize = Math.round((large ? 15 : 13) * scale);
   const report = useUsageReport(props.config, props.selection);
   const state = deriveMobileUsageRing({ contextWindow: props.contextWindow, report });
   const { color: stroke } = useResolveClassNames(

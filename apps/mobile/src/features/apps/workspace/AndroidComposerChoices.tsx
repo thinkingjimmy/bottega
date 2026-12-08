@@ -1,30 +1,21 @@
 /**
- * [INPUT]: Composer actions, permissions, workspace layout, and sheet selection lifecycle.
- * [OUTPUT]: Android attachment and creation sheets, and the shared mobile permission control.
- * [POS]: Connects draft and existing-thread composers to their platform's pickers.
+ * [INPUT]: Composer attachment/creation actions and sheet selection lifecycle.
+ * [OUTPUT]: Android attachment, sketch, and creation sheets for the composer plus button.
+ * [POS]: Connects the Android composer plus button to its grouped bottom sheet.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { RuntimeMode } from "@t3tools/contracts";
-import { useGT, useMessages } from "gt-react-native";
-import { useRef, useState } from "react";
-import { Pressable, ScrollView, View, useWindowDimensions, type ViewInstance } from "react-native";
+import { useGT } from "gt-react-native";
+import { useState } from "react";
+import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { FormSheet } from "react-native-screens";
 import { useResolveClassNames } from "uniwind";
-import { ComposerInlineControl } from "../../../components/ComposerToolbar";
 import { AppText } from "../../../components/ui/AppText";
 import { BottomSheetContext } from "../../../components/ui/BottomSheetContext";
 import { SymbolView, type AppSymbolName } from "../../../components/ui/AppSymbol";
 import { Sheet } from "../../../components/ui/Sheet";
 import { cn } from "../../../lib/cn";
-import type { RuntimeModeChoice } from "../../threads/thread-settings-options";
-import {
-  type AndroidPickerAnchor,
-  measurePickerAnchor,
-  useAndroidSheetSelection,
-} from "./AndroidPickerOverlay";
-import { AndroidReasoningSlider } from "./AndroidReasoningSlider";
-import { ComposerPanel } from "./ComposerPanel";
+import { useAndroidSheetSelection } from "./AndroidPickerOverlay";
 
 export function AndroidComposerChoiceSheet(props: {
   readonly title: string;
@@ -201,88 +192,3 @@ export function AndroidComposerAddSheet(props: {
     </FormSheet>
   );
 }
-
-const RUNTIME_ICONS = {
-  "approval-required": "lock",
-  "auto-accept-edits": "pencil",
-  auto: "checkmark.shield",
-  "full-access": "shield.slash",
-} satisfies Record<RuntimeMode, AppSymbolName>;
-
-/**
- * The permission control: a stepped slider with the chosen mode's description above it, in the
- * same panel on iOS and Android, as a sheet on phones and anchored to the trigger in split view.
- */
-export function ComposerRuntimeControl(props: {
-  readonly mode: RuntimeMode;
-  readonly choices: ReadonlyArray<RuntimeModeChoice>;
-  readonly disabled: boolean;
-  readonly iconOnly: boolean;
-  readonly showChevron?: boolean;
-  readonly onSelect: (mode: RuntimeMode) => void;
-}) {
-  const gt = useGT();
-  const m = useMessages();
-  const trigger = useRef<ViewInstance>(null);
-  const [panel, setPanel] = useState<{ readonly anchor?: AndroidPickerAnchor } | null>(null);
-  if (panel && props.disabled) {
-    setPanel(null);
-  }
-
-  const title = gt({ context: "agent permission mode setting" })`Permissions`;
-  const choices = props.choices.map((choice) => ({
-    value: choice.mode,
-    label: m(choice.label),
-    detail: choice.disabledReason ?? m(choice.description),
-    disabled: choice.disabledReason !== undefined,
-  }));
-  const selectedIndex = choices.findIndex((choice) => choice.value === props.mode);
-  const selectedLabel = choices[selectedIndex]?.label ?? title;
-
-  return (
-    <>
-      <View ref={trigger} collapsable={false}>
-        <ComposerInlineControl
-          accessibilityLabel={`${title}, ${selectedLabel}`}
-          icon={RUNTIME_ICONS[props.mode]}
-          label={selectedLabel}
-          iconOnly={props.iconOnly}
-          showChevron={props.showChevron}
-          disabled={props.disabled}
-          {...(props.disabled
-            ? {}
-            : {
-                onPress: () =>
-                  measurePickerAnchor(trigger.current, (anchor) =>
-                    setPanel(anchor ? { anchor } : {}),
-                  ),
-              })}
-        />
-      </View>
-      {panel ? (
-        <ComposerPanel
-          anchor={panel.anchor}
-          height={PERMISSION_PANEL_HEIGHT}
-          width={320}
-          onClose={() => setPanel(null)}
-        >
-          <View testID="composer-permission-panel" className="pb-2">
-            <AndroidReasoningSlider
-              label={title}
-              options={choices}
-              selectedIndex={selectedIndex}
-              lockedLabel={undefined}
-              highlightTop={false}
-              onChange={(index) => {
-                const choice = choices[index];
-                if (choice && !choice.disabled) props.onSelect(choice.value);
-              }}
-            />
-          </View>
-        </ComposerPanel>
-      ) : null}
-    </>
-  );
-}
-
-const PERMISSION_PANEL_HEIGHT = 168;

@@ -1331,7 +1331,6 @@
   "1bd9dfcadea4c554": ["Kör ", ["groups"]],
   "1beaf4a85c14844b": "Parkopplingskod",
   "1c044052eb832c83": ["Logga in på ", ["product"], " för att ansluta den här miljön."],
-  "1c0ea80db888744e": "Inga modeller hittades",
   "1c1929d5704758d3": "Länkade miljöer",
   "1c536540feb64924": "Uppdatera köat meddelande",
   "1c58480c6ab4f8f5": [
@@ -3123,7 +3122,6 @@
   "3ca50086601d8df1": "Kopiera sökväg",
   "3cb585534932b731": "Licensmeddelandet är inte tillgängligt.",
   "3cbd419a20b64b9d": "Kontext och användning",
-  "3cd02de4e4cc8443": "Lägg till i favoriter",
   "3cdc82d6554f7846": "Fortsätt",
   "3ce1cc488235b668": [
     [
@@ -5357,7 +5355,6 @@
   ],
   "6b9d2b7e175ebfa0": "Kontrollerar medlemskap i stacken…",
   "6bbcee8617171c8e": [["label"], ". Visa konfigurationsdetaljer."],
-  "6be60e9733a1cef6": "Ta bort från favoriter",
   "6be8c19493f7e7de": [["scope"], " · Offline"],
   "6bf12b3580787d49": "Urklipp är tomt.",
   "6bf6b4a1004d24fa": [
@@ -9505,7 +9502,6 @@
   "b41df0905d0e909e": "Ingen sessionsgräns rapporterades",
   "b41f90384de12038": ["Moln via ", ["environment"]],
   "b42f1e77c4462130": "Alla som använder den för diktering förlorar åtkomsten.",
-  "b447d6cc43e835b5": "På",
   "b44898ac71701021": "Arbetar",
   "b44a17a397f721fb": "Sökväg",
   "b44ae3182f1aa316": [
@@ -9777,7 +9773,6 @@
   "b9048fe222bb7936": "Om",
   "b90994319a7ac242": "Ingen app på den här enheten kan visa formatet. Spara eller dela det för att öppna det någon annanstans.",
   "b90e87f4b7125237": "Detaljer",
-  "b911f82d9f651b6d": "Sök modeller…",
   "b9180a40ba90af63": "Cookies importerades, men den nya profilen kunde inte sparas. Försök igen.",
   "b92ed6e2a1ff7185": "Worktree",
   "b93991e0f6be998a": ["Appen fortsätter att försöka automatiskt. ", ["error"]],
@@ -11135,7 +11130,6 @@
       }
     ]
   ],
-  "d410bd202b803e05": "Favoriter",
   "d4111b58decfa721": "Återställningstiden är inte tillgänglig",
   "d42409c87096a45e": [["provider"], ". ", ["detail"], "."],
   "d42a2b9261acefcf": "Visa instruktioner",
@@ -11566,7 +11560,6 @@
     ]
   ],
   "da7dbb06eb0521bc": "Uppdaterad",
-  "da9747a9cd9411a0": "Fler modellalternativ",
   "daa3a3fe99993cdb": "Slå på den igen från webben eller skrivbordet, eller välj en annan modell.",
   "daa8d4e15cd5e730": "Avbryt konfigurationen av worktree",
   "daaf231245542f3e": "Öppna en sida i förhandsvisningswebbläsaren",

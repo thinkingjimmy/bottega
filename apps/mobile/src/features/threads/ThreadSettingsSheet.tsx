@@ -48,7 +48,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Platform, Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { READABLE_WIDTH_STYLE, ROW_MIN_HEIGHT } from "../../components/ui/listMetrics";
 import { RefreshControl } from "../../components/ui/RefreshControl";
 import Animated, {
@@ -129,12 +129,9 @@ import {
 } from "./thread-settings-sheet-state";
 import { formatProviderUpdateRequiredNotice } from "@t3tools/client-runtime/providerUpdateRequiredModels";
 import type { MessageResolver } from "../../i18n/messages";
-// bottega: Reuse the model session in the Android composer's docked directory.
-import { AndroidModelDirectory } from "../apps/workspace/AndroidModelDirectory";
-import type { AndroidPickerAnchor } from "../apps/workspace/AndroidPickerOverlay";
-// bottega: The iOS composer Agent sheet has its own root and All models screens.
+// bottega: The mobile composer Agent sheet has its own root and All models screens on iOS and Android.
 import { IosAgentAllModelsRoute, IosAgentModelsRoute } from "../apps/workspace/IosAgentSheetRoutes";
-// bottega: The Agent sheet uses iOS setting rows with the existing picker actions.
+// bottega: The Agent sheet uses shared setting rows with the existing picker actions.
 import { IosAgentSettingRow } from "../apps/workspace/IosAgentSettingRow";
 import { composerContextWindow } from "../apps/workspace/composerUsageRing.logic";
 import type { AgentSheetPresentation, AgentSheetRoute } from "../apps/workspace/agentSheetSession";
@@ -329,7 +326,6 @@ export type ExistingThreadSettingsRouteParams = {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
   readonly draftKey: string;
-  readonly anchor?: AndroidPickerAnchor | undefined;
   // bottega: Native routes carry only the origin and its presentation ID.
   readonly agent?: AgentSheetRoute;
 };
@@ -1649,65 +1645,23 @@ export function ThreadSettingsPickerScreen(
   props: ThreadSettingsSessionProps & {
     readonly onClose: () => void;
     readonly composer?: {
-      readonly anchor?: AndroidPickerAnchor | undefined;
       readonly agent?: AgentSheetPresentation;
     };
   },
 ) {
-  // bottega: Android applies selections from its model directory immediately.
-  const directory = Platform.OS === "android" ? props.composer : undefined;
   const gt = useGT();
-  const runtimeLabel =
-    Platform.OS === "ios" && props.composer
-      ? gt({ context: "agent permission mode setting" })`Runtime`
-      : gt({ context: "agent permission mode setting" })`Permissions`;
+  // bottega: Composer Agent sheets use the short Runtime label on both iOS and Android.
+  const runtimeLabel = props.composer
+    ? gt({ context: "agent permission mode setting" })`Runtime`
+    : gt({ context: "agent permission mode setting" })`Permissions`;
   return (
     <ThreadSettingsSessionProvider {...props} applyImmediately={props.composer !== undefined}>
-      {directory ? (
-        <AndroidComposerDirectory anchor={directory.anchor} onClose={props.onClose} />
-      ) : (
-        <ThreadSettingsPickerNavigator
-          onClose={props.onClose}
-          runtimeLabel={runtimeLabel}
-          agent={props.composer?.agent}
-        />
-      )}
+      <ThreadSettingsPickerNavigator
+        onClose={props.onClose}
+        runtimeLabel={runtimeLabel}
+        agent={props.composer?.agent}
+      />
     </ThreadSettingsSessionProvider>
-  );
-}
-
-// bottega: The Favorites tab spans providers and has no provider ID for a workspace scan.
-function AndroidComposerDirectory(props: {
-  readonly anchor?: AndroidPickerAnchor | undefined;
-  readonly onClose: () => void;
-}) {
-  const session = useThreadSettingsSession();
-  return (
-    <AndroidModelDirectory
-      anchor={props.anchor}
-      groups={session.providerGroups}
-      selected={session.displayedModelSelection}
-      reportedSelection={session.reportedModelSelection}
-      descriptors={session.displayedDescriptors}
-      reasoningLocked={session.promptTraits.ultrathinkInBodyText}
-      favoriteKeys={session.favoriteKeys}
-      favoritesLoaded={session.favoritesLoaded}
-      favoritesOnly={session.favoritesOnly}
-      providerFilter={session.providerFilter}
-      query={session.searchQuery}
-      showLegacy={session.showLegacy}
-      hasLegacy={session.hasLegacyModels}
-      onSelectTab={(provider) => {
-        session.setProviderFilter(provider);
-        session.setFavoritesOnly(provider === null);
-      }}
-      onQuery={session.setSearchQuery}
-      onShowLegacy={session.setShowLegacy}
-      onSelect={session.pressModel}
-      onFavorite={session.toggleFavorite}
-      onOption={session.applyOptionChange}
-      onClose={props.onClose}
-    />
   );
 }
 
@@ -1766,12 +1720,12 @@ export function ExistingThreadSettingsRouteScreen({
 
   return (
     <ThreadSettingsPickerScreen
+      // bottega: Share the composer Agent sheet context window and active conversation on iOS and Android.
       composer={{
-        anchor: route.params.anchor,
         agent: {
           route: route.params.agent,
           contextWindow:
-            Platform.OS === "ios" && draftKey === threadKey
+            draftKey === threadKey
               ? composerContextWindow(structure?.projection, modelSelection)
               : null,
           conversation: conversation
@@ -1822,10 +1776,7 @@ export function ExistingThreadSettingsRouteScreen({
 /** RNS owns nested sheet dismissal; Reasoning and Runtime remain ordinary pushes. */
 export function NewTaskThreadSettingsRouteScreen({
   route,
-}: StaticScreenProps<
-  | { readonly anchor?: AndroidPickerAnchor | undefined; readonly agent?: AgentSheetRoute }
-  | undefined
->) {
+}: StaticScreenProps<{ readonly agent?: AgentSheetRoute } | undefined>) {
   const flow = useNewTaskFlow();
   const navigation = useNavigation<NativeStackNavigationProp<Record<string, object | undefined>>>();
   const optionDescriptors = resolveProviderOptionDescriptors({
@@ -1835,7 +1786,7 @@ export function NewTaskThreadSettingsRouteScreen({
 
   return (
     <ThreadSettingsPickerScreen
-      composer={{ anchor: route.params?.anchor, agent: { route: route.params?.agent } }}
+      composer={{ agent: { route: route.params?.agent } }}
       environmentId={flow.selectedEnvironmentId}
       projectId={flow.selectedProject?.id ?? null}
       cwd={flow.workspaceCwd}

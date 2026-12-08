@@ -1,12 +1,12 @@
 /**
- * [INPUT]: Editor content and text metrics, platform chrome, and optional controlled expansion.
+ * [INPUT]: Editor content, text metrics, and platform chrome.
  * [OUTPUT]: Shared composer surface, insets, and compact editor layout.
  * [POS]: Keeps the thread and issue editors aligned with their toolbars.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { useState, type ReactNode } from "react";
-import { I18nManager, Platform, View, type ViewStyle } from "react-native";
+import { I18nManager, Platform, type ViewStyle } from "react-native";
 import Animated, {
   FadeIn,
   type LayoutAnimationFunction,
@@ -53,12 +53,7 @@ const EXPANDED_EDITOR_INSET = 14;
 // Room under the expanded editor for the toolbar row.
 const EXPANDED_EDITOR_BOTTOM = 52;
 
-export function useCompactComposerEditor(
-  text: ScaledTextRole,
-  value: string,
-  animate: boolean,
-  layout?: { readonly expanded: boolean },
-) {
+export function useCompactComposerEditor(text: ScaledTextRole, value: string, animate: boolean) {
   const [contentSize, setContentSize] = useState({ width: 0, height: 0 });
   const [compactWidth, setCompactWidth] = useState(0);
   const contentHeight = contentSize.height;
@@ -67,27 +62,19 @@ export function useCompactComposerEditor(
   const editorWidth = useSharedValue(0);
   const inset =
     Platform.OS === "android" ? COLLAPSED_EDITOR_DEFAULT_INSET : collapsedEditorInset(text);
-  const android = Platform.OS === "android";
-  const maximumLines = android || layout ? 8 : 4;
-  const singleLineHeight = Math.ceil(text.lineHeight) + 2 * inset;
-  const minimum = Math.max(android || layout ? 48 : INLINE_EDITOR_HEIGHT, singleLineHeight);
+  const minimum = Math.max(INLINE_EDITOR_HEIGHT, Math.ceil(text.lineHeight) + 2 * inset);
   const height = Math.max(
     minimum,
-    Math.min(text.lineHeight * maximumLines + 2 * inset, contentHeight + 2 * inset),
+    Math.min(text.lineHeight * 4 + 2 * inset, contentHeight + 2 * inset),
   );
   // A line that fits the expanded editor may still overflow its compact slot.
   // Compare its measured width too so widening cannot trigger a collapse loop.
-  // bottega: A focus-controlled editor fits one line even when the draft wraps.
   const isExpanded =
-    layout?.expanded ??
-    (android ||
-      (value.length > 0 &&
-        (contentHeight > text.lineHeight * 1.5 ||
-          (compactWidth > 0 && contentSize.width > compactWidth))));
-  const compactHeight = layout ? singleLineHeight : minimum;
-  const editorHeight = layout?.expanded === false ? compactHeight : height;
-  const compactRowHeight = Math.max(COMPOSER_CONTROL_ROW_HEIGHT, compactHeight);
-  const compactBottom = (compactRowHeight - compactHeight) / 2;
+    value.length > 0 &&
+    (contentHeight > text.lineHeight * 1.5 ||
+      (compactWidth > 0 && contentSize.width > compactWidth));
+  const compactRowHeight = Math.max(COMPOSER_CONTROL_ROW_HEIGHT, minimum);
+  const compactBottom = (compactRowHeight - minimum) / 2;
   const isRTL = I18nManager.isRTL;
   const expandedRowHeight = height + EXPANDED_EDITOR_BOTTOM;
   const expansion = useDerivedValue(() => {
@@ -115,7 +102,7 @@ export function useCompactComposerEditor(
       overflow: "hidden",
       // The compact slot is unknown until its first layout, so the editor would draw over the + button.
       opacity: isExpanded || editorWidth.value > 0 ? 1 : 0,
-      height: editorHeight,
+      height,
       top: compactBottom * (1 - progress),
       left: compactInsets.left + (EXPANDED_EDITOR_INSET - compactInsets.left) * progress,
       // Snapping the far edge keeps the line from rewrapping while the near edge moves.
@@ -151,8 +138,7 @@ export function useCompactComposerEditor(
     },
     editorProps: {
       singleLineCentered: !isExpanded,
-      scrollEnabled:
-        layout?.expanded !== false && (android || contentHeight >= text.lineHeight * maximumLines),
+      scrollEnabled: Platform.OS === "android" || contentHeight >= text.lineHeight * 4,
       contentInsetVertical: inset,
       onContentSizeChange: (size: { width: number; height: number }) => {
         setContentSize(size);
@@ -196,8 +182,6 @@ export function ComposerSurface(props: {
   readonly children: ReactNode;
   readonly style: ViewStyle;
   readonly animateLayout?: boolean;
-  // bottega: Thread controls sit on a solid card on Android.
-  readonly solidOnAndroid?: boolean;
   readonly tone?: "warning";
 }) {
   const colors = useUniwindTheme();
@@ -218,21 +202,6 @@ export function ComposerSurface(props: {
     ...(borderCurve ? { borderCurve } : {}),
   }));
   const layoutTransition = shouldAnimate ? COMPOSER_LAYOUT_TRANSITION : undefined;
-
-  // bottega: Keep the Android thread card opaque over scrolling messages.
-  if (props.solidOnAndroid && Platform.OS === "android") {
-    return (
-      <View
-        className="border border-composer-border"
-        style={[
-          props.style,
-          { borderRadius: 18, backgroundColor: colors["--color-composer-surface"] },
-        ]}
-      >
-        {props.children}
-      </View>
-    );
-  }
 
   // Animate every native frame or glass and content jump to final height inside the clip.
   return (

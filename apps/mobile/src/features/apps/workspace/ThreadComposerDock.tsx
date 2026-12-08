@@ -34,7 +34,6 @@ export function ThreadComposerSurface(props: {
   return (
     <ComposerSurface
       animateLayout={false}
-      solidOnAndroid
       style={{
         borderRadius: props.chrome.borderRadius,
         borderCurve: "circular",
@@ -71,7 +70,7 @@ export function ThreadComposerDock(props: {
   return (
     <Animated.View
       onLayout={(event) => props.onHeightChange?.(event.nativeEvent.layout.height)}
-      className="px-[12px]"
+      className="px-[12px] android:bg-thread-canvas"
       style={{
         paddingTop: COMPOSER_BOTTOM_GUTTER,
         paddingBottom: (props.bottomInset ?? 0) + COMPOSER_BOTTOM_GUTTER,
