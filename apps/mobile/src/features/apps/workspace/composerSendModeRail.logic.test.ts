@@ -79,6 +79,7 @@ describe("computeSendRailLayout", () => {
     expect(layout.showHeader).toBe(false);
     expect(layout.anchorHitSize).toBeGreaterThanOrEqual(48);
     expect(layout.labelsOnLeft).toBe(false);
+    expect(layout.anchorCenterX).toBe(layout.railLeft + layout.railWidth / 2);
     expect(
       hitTestSendRailDrag({ pointerY: layout.stops[0]!.centerY, layout, options: ordered }),
     ).toBe("steer");

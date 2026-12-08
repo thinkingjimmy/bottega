@@ -65,7 +65,7 @@ const ACTION_RAIL_PRIORITY: Record<ActiveTurnComposerAction, number> = {
   queue: 2,
 };
 
-const HORIZONTAL_MARGIN = 10;
+const HORIZONTAL_MARGIN = 12;
 const TOP_HEADER_CLEARANCE = 72;
 const MIN_TOP_MARGIN = 8;
 const MIN_RAIL_ANCHOR_GAP = 6;
@@ -112,15 +112,15 @@ export function computeSendRailLayout(input: {
   readonly scale: number;
 }): SendRailLayout {
   const scale = Math.max(0.85, input.scale);
-  const preferredRailWidth = Math.round(60 * scale);
-  const preferredStopGap = Math.round(16 * scale);
-  const railAnchorGap = Math.round(18 * scale);
+  const preferredRailWidth = Math.round(56 * scale);
+  const preferredStopGap = Math.round(10 * scale);
+  const railAnchorGap = Math.round(16 * scale);
   const anchorHitSize = Math.max(44, Math.round((input.isAndroid ? 48 : 44) * scale));
-  const anchorVisualSize = Math.round(40 * scale);
-  const labelRailGap = Math.round(20 * scale);
+  const anchorVisualSize = Math.round(44 * scale);
+  const labelRailGap = Math.round(16 * scale);
 
   const count = Math.max(1, input.optionCount);
-  const anchorCenterX = input.anchor.x + input.anchor.width / 2;
+  const rawAnchorCenterX = input.anchor.x + input.anchor.width / 2;
   const anchorCenterY = input.anchor.y + input.anchor.height / 2;
   const cancelVisualTop = anchorCenterY - anchorVisualSize / 2;
   const cancelVisualBottom = anchorCenterY + anchorVisualSize / 2;
@@ -213,7 +213,7 @@ export function computeSendRailLayout(input: {
 
   const minRailLeft = HORIZONTAL_MARGIN;
   const maxRailLeft = Math.max(minRailLeft, input.overlay.width - HORIZONTAL_MARGIN - railWidth);
-  const railLeft = Math.min(maxRailLeft, Math.max(minRailLeft, anchorCenterX - railWidth / 2));
+  const railLeft = Math.min(maxRailLeft, Math.max(minRailLeft, rawAnchorCenterX - railWidth / 2));
 
   const stops: SendRailStopLayout[] = [];
   for (let index = 0; index < count; index += 1) {
@@ -226,8 +226,9 @@ export function computeSendRailLayout(input: {
     });
   }
 
-  // Float labels toward the open side of the screen (left of the rail in LTR, mirrored in RTL or left panes).
+  // Keep the cancel anchor centered on the rail axis even when a near-edge trigger clamps the rail inward.
   const railCenterX = railLeft + railWidth / 2;
+  // Float labels toward the open side of the screen (left of the rail in LTR, mirrored in RTL or left panes).
   const labelsOnLeft =
     Math.abs(railCenterX - input.overlay.width / 2) < 1
       ? !input.isRTL
@@ -251,7 +252,7 @@ export function computeSendRailLayout(input: {
   return {
     placement,
     anchorTop: input.anchor.y,
-    anchorCenterX,
+    anchorCenterX: railCenterX,
     anchorCenterY,
     anchorHitSize,
     anchorVisualSize,
