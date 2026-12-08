@@ -806,3 +806,22 @@ it("keeps linked Issues visible when Code and pull requests is hidden", async ()
     .not.toBeInTheDocument();
   await expect.element(page.getByRole("button", { name: /^Issues/ })).toBeVisible();
 });
+
+it("names the Changes row's line counts in words for screen readers", async () => {
+  using fixture = setup({
+    workspaceRoot: "/work/repo",
+    folder: "/work/repo",
+    repo: {
+      currentBranch: "feature",
+      refs: [{ name: "feature", current: true, isDefault: false, worktreePath: "/work/repo" }],
+      hasWorkingTreeChanges: true,
+      insertions: 84,
+      deletions: 2,
+    },
+  });
+
+  await using _screen = await render(<Panel fixture={fixture} isGitRepo />);
+
+  const changes = page.getByRole("button", { name: /^Changes/ });
+  await expect.element(changes).toHaveAccessibleName(/84 additions, 2 deletions/);
+});

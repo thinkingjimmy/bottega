@@ -6,7 +6,7 @@
  */
 import { formatDiffCount } from "@t3tools/client-runtime/diff-count";
 import type { PullRequestChangeBreakdown } from "@t3tools/contracts";
-import { T } from "gt-react";
+import { T, useGT } from "gt-react";
 import { ChevronRightIcon, FileDiffIcon } from "lucide-react";
 import { useId } from "react";
 
@@ -30,6 +30,7 @@ export function ThreadDetailsChangesRow({
   readonly changesBreakdown: PullRequestChangeBreakdown | null;
   readonly onOpenChanges?: (() => void) | undefined;
 }) {
+  const gt = useGT();
   const labelId = useId();
   const baseId = useId();
   const countsId = useId();
@@ -70,9 +71,12 @@ export function ThreadDetailsChangesRow({
         ) : null}
         <span
           id={countsId}
+          role="group"
+          aria-label={gt`${{ additions: changesTotals.insertions }} additions, ${{ deletions: changesTotals.deletions }} deletions`}
           className="ms-auto flex shrink-0 items-baseline gap-2 ps-2 font-mono text-xs tabular-nums"
         >
           <span
+            aria-hidden="true"
             className={
               changesTotals.insertions ? "text-diff-addition-foreground" : "text-muted-foreground"
             }
@@ -80,6 +84,7 @@ export function ThreadDetailsChangesRow({
             +{formatDiffCount(changesTotals.insertions)}
           </span>
           <span
+            aria-hidden="true"
             className={
               changesTotals.deletions ? "text-diff-deletion-foreground" : "text-muted-foreground"
             }
