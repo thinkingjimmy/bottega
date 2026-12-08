@@ -64,6 +64,8 @@ import { subscribeComposerDraftModelReconciliation } from "./state/use-composer-
 import { environmentThreadShells, foregroundReturnsAtom, threadEnvironment } from "./state/threads";
 import { environmentShell } from "./state/shell";
 import { OverlayPortalHost } from "./components/ui/OverlayPortal";
+// bottega: Provide an Android 12+ blur target behind OverlayPortal overlays.
+import { AndroidOverlayBlurHost } from "./features/apps/workspace/AndroidOverlayBlurHost";
 import { shouldHandleAppLink, restoreDraftLinkState } from "./lib/appLinking";
 import { hasCloudPublicConfig } from "./features/cloud/publicConfig";
 import { takeScheduledTaskNewLink } from "./features/settings/scheduled-task-editor-state";
@@ -296,21 +298,23 @@ function AppContent() {
           <SafeAreaProvider>
             <StatusBar barStyle={themeAppearance === "dark" ? "light-content" : "dark-content"} />
             {/* native-stack needs the theme's dark flag to select dark native headers. */}
-            <GlobalVoiceInputControl>
-              <NativeLayoutMetricsProvider>
-                <Navigation
-                  ref={attachRootNavigation}
-                  linking={appLinking}
-                  onReady={handleNavigationReady}
-                  theme={navigationTheme}
-                  onStateChange={handleNavigationStateChange}
-                />
-                <Dialog.Host />
-                <ThreadArrangementHost />
-                <ProjectChipIconRasterizer />
-              </NativeLayoutMetricsProvider>
-            </GlobalVoiceInputControl>
-            <OverlayPortalHost />
+            {/* bottega: Wrap app content in BlurTargetView on Android 12+ so OverlayPortal glass renders live blur. */}
+            <AndroidOverlayBlurHost overlay={<OverlayPortalHost />}>
+              <GlobalVoiceInputControl>
+                <NativeLayoutMetricsProvider>
+                  <Navigation
+                    ref={attachRootNavigation}
+                    linking={appLinking}
+                    onReady={handleNavigationReady}
+                    theme={navigationTheme}
+                    onStateChange={handleNavigationStateChange}
+                  />
+                  <Dialog.Host />
+                  <ThreadArrangementHost />
+                  <ProjectChipIconRasterizer />
+                </NativeLayoutMetricsProvider>
+              </GlobalVoiceInputControl>
+            </AndroidOverlayBlurHost>
           </SafeAreaProvider>
         </KeyboardProvider>
         {/* bottega: The Android launch screen covers the first navigation layout. */}

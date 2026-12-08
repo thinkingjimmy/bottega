@@ -774,6 +774,7 @@
   ],
   "112aa42155af0019": "Pergunta antes de comandos e alterações de arquivos.",
   "113b1ebbf6d4e2c6": "Dias antes de concluir automaticamente",
+  "113e7aaf824a0dc4": "Deslize para cima ou toque para escolher",
   "115808deb6cce3ae": "Beta: Feedback dos agentes",
   "115e0df4e8da2704": "Responsáveis",
   "11635de46626cc0f": "Recusar",
@@ -3520,6 +3521,7 @@
   "4430660a0919afca": "Skill",
   "4453bd64f3953ed4": ["Pasta de configuração, ex.: ", ["path"]],
   "4456903b0fe7a3e5": "verificações falhando",
+  "44589ceaa2c0d8f1": "Modo de envio",
   "4464d8aa01bf1aa3": "Check your network connection. It will retry automatically.",
   "4484635e6409b504": "Não foi possível registrar o dispositivo móvel no relay:",
   "4489e5aa60e36321": "O trabalho do agente falhou",
@@ -4361,6 +4363,7 @@
   "56388d93abb92245": "Esta thread ainda não tem uma raiz de workspace, então não há onde abrir um shell.",
   "565e362437d7ca22": "Vincular uma issue",
   "5661986afecc9e5e": "Direcionamento · aguardando leitura",
+  "568020eaad8533c7": "Solte para cancelar",
   "568d74daad15fc42": "Resposta da discussão",
   "568fddcf0fabb55d": [
     "Ative em Configurações → Labs de ",

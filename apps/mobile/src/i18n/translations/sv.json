@@ -767,6 +767,7 @@
   ],
   "112aa42155af0019": "Fråga före kommandon och filändringar.",
   "113b1ebbf6d4e2c6": "Dagar innan automatisk markering som klar",
+  "113e7aaf824a0dc4": "Svep upp eller tryck för att välja",
   "115808deb6cce3ae": "Beta: återkoppling från agenter",
   "115e0df4e8da2704": "Tilldelade",
   "11635de46626cc0f": "Avböj",
@@ -3490,6 +3491,7 @@
   "4430660a0919afca": "Färdighet",
   "4453bd64f3953ed4": ["Konfigurationsmapp, t.ex. ", ["path"]],
   "4456903b0fe7a3e5": "kontroller misslyckas",
+  "44589ceaa2c0d8f1": "Sändningsläge",
   "4464d8aa01bf1aa3": "Check your network connection. It will retry automatically.",
   "4484635e6409b504": "Kunde inte registrera mobil enhet hos reläet:",
   "4489e5aa60e36321": "Agentens arbete misslyckades",
@@ -4331,6 +4333,7 @@
   "56388d93abb92245": "Tråden har ingen arbetsyterot än, så det finns ingenstans att öppna ett skal.",
   "565e362437d7ca22": "Länka ett ärende",
   "5661986afecc9e5e": "Omstyrning · väntar på att läsas",
+  "568020eaad8533c7": "Släpp för att avbryta",
   "568d74daad15fc42": "Svar i diskussionen",
   "568fddcf0fabb55d": [
     "Slå på det i Inställningar → Labs på ",

@@ -774,6 +774,7 @@
   ],
   "112aa42155af0019": "Vor Befehlen und Dateiänderungen nachfragen.",
   "113b1ebbf6d4e2c6": "Tage bis zum automatischen Erledigen",
+  "113e7aaf824a0dc4": "Nach oben wischen oder tippen",
   "115808deb6cce3ae": "Beta: Agenten-Feedback",
   "115e0df4e8da2704": "Zugewiesene Personen",
   "11635de46626cc0f": "Ablehnen",
@@ -3542,6 +3543,7 @@
   "4430660a0919afca": "Skill",
   "4453bd64f3953ed4": ["Konfigurationsordner, z. B. ", ["path"]],
   "4456903b0fe7a3e5": "Checks fehlgeschlagen",
+  "44589ceaa2c0d8f1": "Sendemodus",
   "4464d8aa01bf1aa3": "Check your network connection. It will retry automatically.",
   "4484635e6409b504": "Das Mobilgerät konnte nicht beim Relay registriert werden:",
   "4489e5aa60e36321": "Agentenarbeit fehlgeschlagen",
@@ -4384,6 +4386,7 @@
   "56388d93abb92245": "Dieser Thread hat noch kein Arbeitsbereich-Stammverzeichnis, daher gibt es keinen Ort, um eine Shell zu öffnen.",
   "565e362437d7ca22": "Ein Issue verknüpfen",
   "5661986afecc9e5e": "Umlenkung · wartet darauf, gelesen zu werden",
+  "568020eaad8533c7": "Zum Abbrechen loslassen",
   "568d74daad15fc42": "Antwort in der Diskussion",
   "568fddcf0fabb55d": [
     "Aktiviere es in den Einstellungen → Labs von ",

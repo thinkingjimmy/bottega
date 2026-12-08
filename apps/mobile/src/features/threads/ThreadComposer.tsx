@@ -107,7 +107,8 @@ import {
 } from "../../lib/modelOptions";
 import { useComposerTextRole } from "../settings/appearance/useScaledTextRole";
 import type { RemoteClientConnectionState } from "../../lib/connection";
-import { Menu } from "../../components/ui/Menu";
+// bottega: Use the vertical frosted-glass send rail on long press for both iOS and Android.
+import { ComposerSendModeRail } from "../apps/workspace/ComposerSendModeRail";
 import {
   composerRunsDraftLocally,
   type ActiveTurnComposerAction,
@@ -276,22 +277,22 @@ function SendActionButton(props: {
   const actions = [presentation.action, presentation.alternate].filter(
     (action): action is ActiveTurnComposerAction => action !== null,
   );
+  // bottega: Present the vertical icon-puck send rail on long press instead of the native context menu.
   return (
-    <Menu
-      accessibilityLabel={gt`Choose how to send this message`}
-      shouldOpenOnLongPress
-      actions={actions.map((action) => ({
+    <ComposerSendModeRail
+      size={props.size}
+      icon={presentation.icon}
+      accessibilityLabel={props.accessibilityLabel}
+      menuAccessibilityLabel={gt`Choose how to send this message`}
+      options={actions.map((action) => ({
         id: action,
         title: m(FOLLOW_UP_ACTION_LABEL[action]),
         subtitle: m(FOLLOW_UP_ACTION_SUBTITLE[action]),
-        state: action === presentation.action ? ("on" as const) : ("off" as const),
+        isDefault: action === presentation.action,
       }))}
-      onPressAction={({ nativeEvent }) =>
-        props.onSend(nativeEvent.event as ActiveTurnComposerAction)
-      }
-    >
-      {button}
-    </Menu>
+      onPressPrimary={() => props.onSend()}
+      onSelect={props.onSend}
+    />
   );
 }
 

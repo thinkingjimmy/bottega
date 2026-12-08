@@ -298,11 +298,15 @@ export function ComposerActionButton(props: {
   readonly accessibilityLabel: string;
   readonly disabled?: boolean;
   readonly icon: ComponentProps<typeof SymbolView>["name"];
-  readonly onPress: () => void;
+  // bottega: Forward the Pressable event so ComposerSendModeRail can tell touch from accessibility presses.
+  readonly onPress: NonNullable<PressableProps["onPress"]>;
   readonly variant?: "primary" | "danger";
   // Menu injects onLongPress on Android and onTouchStart/onPress on iOS.
   readonly onLongPress?: PressableProps["onLongPress"];
   readonly onTouchStart?: PressableProps["onTouchStart"];
+  // bottega: Expose custom send-mode actions to VoiceOver and TalkBack.
+  readonly accessibilityActions?: PressableProps["accessibilityActions"];
+  readonly onAccessibilityAction?: PressableProps["onAccessibilityAction"];
 }) {
   const { scale, smallIconSize } = useAndroidControlSizing();
   const circleSize = Math.round((props.size === "large" ? 44 : 30) * scale);
@@ -318,6 +322,9 @@ export function ComposerActionButton(props: {
       onPress={props.onPress}
       onLongPress={props.onLongPress}
       onTouchStart={props.onTouchStart}
+      // bottega: Forward custom send-mode accessibility actions to Pressable.
+      accessibilityActions={props.accessibilityActions}
+      onAccessibilityAction={props.onAccessibilityAction}
     >
       <View
         style={{ width: circleSize, height: circleSize }}
