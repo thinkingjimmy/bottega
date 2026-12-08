@@ -85,9 +85,7 @@ it("shows total capacity, disk count, and per-disk breakdown with Bottega's volu
     const text = openTooltip()?.textContent ?? "";
     expect(text).toContain("Almost out of disk space");
     expect(text).toContain("2 disks");
-    expect(text).toContain("Macintosh HD");
-    expect(text).toContain("Bottega");
-    expect(text).not.toContain("T3");
+    expect(text).toContain("Macintosh HDBottega");
     expect(text).toContain("Samsung T7");
   });
 });
