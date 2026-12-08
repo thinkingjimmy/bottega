@@ -45,6 +45,7 @@ const reactTests = [
   "src/components/ui/AppBar.android.test.tsx",
   "src/components/ui/SearchField.test.tsx",
   "src/features/files/ZipArchiveView.test.tsx",
+  "src/features/files/WorkspaceFileWebPreview.test.tsx",
   "src/features/pull-requests/guide/useReviewGuide.test.tsx",
   "src/features/settings/SettingsServerControlsRouteScreen.test.tsx",
   // bottega: Exercise the Settings index both with and without an account provider.
