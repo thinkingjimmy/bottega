@@ -1021,6 +1021,7 @@
     " dla każdego projektu. Ich zgłoszenia wyświetlają się obok zgłoszeń samego repozytorium, a agenci zakładają nowe zgłoszenia w pierwszym z nich, chyba że zostaną poproszeni o inny."
   ],
   "0ab0a23e9ef2d537": "Nieudane polecenie",
+  "0ac46648469c172c": ["Zajęto ", ["used"], " / ", ["total"], " (", ["percent"], "%)"],
   "0acdabe0cc54abe7": "Zgodnie z systemem",
   "0ad343123a7c449b": "Schowek jest niedostępny podczas kopiowania linku logowania dostawcy.",
   "0aec0587f838a979": ["Nie udało się zmienić stanu włączenia połączenia: ", ["cause"]],
@@ -5251,6 +5252,20 @@
   "377ef3b5497ac848": "Brak połączenia z internetem",
   "37819cf9b549b56b": "Rozwiązano",
   "3784848cc2c6116c": "Sterowanie podglądami",
+  "378baf0052fef265": [
+    ["free"],
+    " wolne na ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " dysku"],
+        "few": [["count"], " dyskach"],
+        "many": [["count"], " dyskach"],
+        "other": [["count"], " dysku"]
+      }
+    ]
+  ],
   "378f789d43adaa4f": "Utwórz nowy worktree",
   "37921e8aab1c3409": "When closing a device tab",
   "3792d438dd71b999": "pull request scalenie zamknięty automatycznie panel boczny",
@@ -6410,6 +6425,7 @@
   "4126e9ffcc03ecca": "Zatwierdź uruchomienie przepływów pracy",
   "412acd7029956ab1": "Zmień stan zgłoszenia",
   "412ef0a0a8c7d228": "Włącz regułę czyszczenia, aby tego użyć.",
+  "41301931ddd142c7": ["Zajęto ", ["used"], " z ", ["total"], ", ", ["free"], " wolne"],
   "4133604b272aa20f": "Rozmowy spoza dotychczas wczytanych różnic",
   "4133fd562fbb0859": [["label"], ": Niedostępne. ", ["message"]],
   "4134bcaa776d7444": "Account sign-in did not load. Check your network and try again.",
@@ -8857,6 +8873,7 @@
   "589d377cc1945adc": ["Przywrócić dostawcę ", ["provider"], " do ustawień domyślnych?"],
   "589fd089a068b764": ["Zaakceptowano jako ", ["signedInAs"], "."],
   "58a56cb3f0905132": "Show more",
+  "58a95270c996a4c9": ["Mało miejsca na dysku · ", ["free"], " wolne"],
   "58b486c702e22919": "Podsumuj swój przegląd (opcjonalne)",
   "58b82eb1b1c08051": ["Pobrano ", ["fileName"]],
   "58bd53673434bd5b": "Apps",
@@ -9338,6 +9355,7 @@
   "5e304d3afa0b58f1": "Ucięte przez sterowanie",
   "5e351fc3c9f2c301": "Przełącz edytor motywów",
   "5e38f7b8074332c7": ["Usuń opcję ", ["number"]],
+  "5e392fe6184a9cfd": ["Zajęto ", ["percent"], "%"],
   "5e3be85aabbe71d4": "Edytor motywów: Przełącz",
   "5e3c7c602e902d63": "Przeczytaj wiadomość w kolejce",
   "5e4f65d543e41b85": "Usuń grupę i jej warunki",
@@ -11110,6 +11128,7 @@
   "6e31427d97fded16": "Pokaż żądania",
   "6e384a750c45e36f": ["Utwórz prywatne repozytorium na ", ["host"]],
   "6e389393e0a32fda": "Twoja następna wiadomość rozpocznie nową sesję",
+  "6e3c8364346c2462": ["Prawie brak miejsca na dysku · ", ["free"], " wolne"],
   "6e3ed65e6d847101": "Brak dostępnej maszyny albo zapisywana jest inna zmiana akcji.",
   "6e47058eabb1f3f2": ["Załącznik pliku, ", ["name"], ", ", ["size"]],
   "6e494a3d9c29d14a": "Najmniejsze",
@@ -12021,7 +12040,6 @@
   "76db937530aeb1a3": ["Dekoder wideo: ", ["message"]],
   "76dc133052545af2": "Nie udało się scalić stacku",
   "76e01f9d1b2f07b4": "Running devices",
-  "76e2fbdd0af19a6b": ["Wolne: ", ["free"]],
   "76f2993bccd14fef": "Odpowiedz na oczekujące pytania",
   "76f973099c6a6d74": ["Nieznany scenariusz replay \"", ["model"], "\"."],
   "76fe26bbd888a7eb": [["modifierLabel"], " + Enter dla promptów wielowierszowych"],
@@ -14242,6 +14260,7 @@
   ],
   "8c390d604223f58f": [["via"], " nie jest już powiązane z ", ["label"]],
   "8c4411e98c9b2ba2": ["Wstrzymano na ", ["step"]],
+  "8c4d63afc3ec27fc": "Mało miejsca na dysku",
   "8c50f508a32ef536": "Ścieżka do pliku binarnego Muse Code na tym środowisku. Zaloguj się przez muse login na tym hoście.",
   "8c543c73a3b7c3f5": "Usuń serwer MCP",
   "8c5e9c0debffcc50": "Połączenie strumienia urządzenia nie powiodło się. Ponowne łączenie…",
@@ -22211,6 +22230,7 @@
   "dac0c1e1a54f2b30": "Zielony",
   "dac46f3c9d007f8b": "Jednorazowo",
   "dacf5e91681c0bf1": "Wstecz",
+  "dad537d19fd2b20d": [["free"], " wolne z ", ["total"]],
   "dadfee4c88b7dab0": "No issue trackers are available on this environment.",
   "dae732e30148d98c": "Wył.",
   "daf626d7e9b8f321": "Rozmiar karty dla Ciebie i agentów. Wypełnij dopasowuje rozmiar do panelu; inne rozmiary pokazują pasek narzędzi urządzenia.",
@@ -22219,6 +22239,7 @@
   "dafe71617c4db2a2": "Na pierwszym planie",
   "db00caecfd4723b5": "Turn off Linux (WSL)?",
   "db0b9779935f092f": "Wyświetlaj wątki w folderach w dwóch wierszach: tytuł, a pod nim wybrane elementy.",
+  "db135655b9ec1f23": ["Zajęto ", ["percent"], "% · 1 dysk · ", ["name"]],
   "db156f54150910d9": [
     [
       "count",
@@ -22417,6 +22438,7 @@
     ]
   ],
   "dc7b9a7105f8a050": "Brak przeglądów",
+  "dc7dde9e5aa8c55e": "Gdy dysk się zapełni, agenci przestaną działać. Zwolnij miejsce lub usuń nieużywane worktree.",
   "dc828161fb5bae3d": "Brak aktywności.",
   "dc82afec0b71a847": [
     "Połącz ponownie ",

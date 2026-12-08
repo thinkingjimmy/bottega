@@ -967,6 +967,7 @@
     " för varje projekt. Deras ärenden listas bredvid repots egna, och agenter skapar nya ärenden i det första om de inte ombeds välja ett annat."
   ],
   "0ab0a23e9ef2d537": "Misslyckat kommando",
+  "0ac46648469c172c": [["used"], " / ", ["total"], " använt (", ["percent"], "%)"],
   "0acdabe0cc54abe7": "Följ systemet",
   "0ad343123a7c449b": "Urklipps-API:t är inte tillgängligt vid kopiering av inloggningslänken för leverantören.",
   "0aec0587f838a979": ["Kunde inte aktivera eller inaktivera anslutningen: ", ["cause"]],
@@ -4990,6 +4991,18 @@
   "377ef3b5497ac848": "Ingen internetanslutning",
   "37819cf9b549b56b": "Löst",
   "3784848cc2c6116c": "Styra förhandsvisningar",
+  "378baf0052fef265": [
+    ["free"],
+    " ledigt på ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " disk"],
+        "other": [["count"], " diskar"]
+      }
+    ]
+  ],
   "378f789d43adaa4f": "Skapa en ny worktree",
   "37921e8aab1c3409": "When closing a device tab",
   "3792d438dd71b999": "pull request merge stängd automatiskt sidofält",
@@ -6065,6 +6078,7 @@
   "4126e9ffcc03ecca": "Godkänn att arbetsflöden körs",
   "412acd7029956ab1": "Ändra status för ett ärende",
   "412ef0a0a8c7d228": "Slå på en rensningsregel för att använda detta.",
+  "41301931ddd142c7": [["used"], " av ", ["total"], " använt, ", ["free"], " ledigt"],
   "4133604b272aa20f": "Konversationer som inte finns i den diff som lästs in hittills",
   "4133fd562fbb0859": [["label"], ": Inte tillgänglig. ", ["message"]],
   "4134bcaa776d7444": "Account sign-in did not load. Check your network and try again.",
@@ -8344,6 +8358,7 @@
   "589d377cc1945adc": ["Återställa leverantören ", ["provider"], " till standardvärdena?"],
   "589fd089a068b764": ["Godkänd som ", ["signedInAs"], "."],
   "58a56cb3f0905132": "Show more",
+  "58a95270c996a4c9": ["Ont om diskutrymme · ", ["free"], " ledigt"],
   "58b486c702e22919": "Sammanfatta din granskning (valfritt)",
   "58b82eb1b1c08051": ["Laddade ned ", ["fileName"]],
   "58bd53673434bd5b": "Appar",
@@ -8813,6 +8828,7 @@
   "5e304d3afa0b58f1": "Avbröts av en omstyrning",
   "5e351fc3c9f2c301": "Växla temaredigerare",
   "5e38f7b8074332c7": ["Ta bort alternativ ", ["number"]],
+  "5e392fe6184a9cfd": [["percent"], "% använt"],
   "5e3be85aabbe71d4": "Temaredigerare: växla",
   "5e3c7c602e902d63": "Läs ett köat meddelande",
   "5e4f65d543e41b85": "Ta bort gruppen och dess villkor",
@@ -10423,6 +10439,7 @@
   "6e31427d97fded16": "Visa begäranden",
   "6e384a750c45e36f": ["Skapa privat repo på ", ["host"]],
   "6e389393e0a32fda": "Ditt nästa meddelande startar en ny session",
+  "6e3c8364346c2462": ["Nästan slut på diskutrymme · ", ["free"], " ledigt"],
   "6e3ed65e6d847101": "Ingen tillgänglig dator, eller en annan åtgärdsändring håller på att sparas.",
   "6e47058eabb1f3f2": ["Filbilaga, ", ["name"], ", ", ["size"]],
   "6e494a3d9c29d14a": "Minsta visas",
@@ -11278,7 +11295,6 @@
   "76db937530aeb1a3": ["Videoavkodare: ", ["message"]],
   "76dc133052545af2": "Kunde inte merga stacken",
   "76e01f9d1b2f07b4": "Running devices",
-  "76e2fbdd0af19a6b": [["free"], " ledigt"],
   "76f2993bccd14fef": "Besvara väntande frågor",
   "76f973099c6a6d74": ["Okänt replay-scenario ”", ["model"], "”."],
   "76fe26bbd888a7eb": [["modifierLabel"], " + Enter för promptar på flera rader"],
@@ -13365,6 +13381,7 @@
   ],
   "8c390d604223f58f": [["via"], " är inte längre länkad till ", ["label"]],
   "8c4411e98c9b2ba2": ["Pausad vid ", ["step"]],
+  "8c4d63afc3ec27fc": "Ont om diskutrymme",
   "8c50f508a32ef536": "Sökväg till Muse Code-binären i den här miljön. Logga in med muse login på den värden.",
   "8c543c73a3b7c3f5": "Ta bort en MCP-server",
   "8c5e9c0debffcc50": "Anslutningen för enhetsströmmen misslyckades. Återansluter…",
@@ -20710,6 +20727,7 @@
   "dac0c1e1a54f2b30": "Grön",
   "dac46f3c9d007f8b": "En gång",
   "dacf5e91681c0bf1": "Tillbaka",
+  "dad537d19fd2b20d": [["free"], " ledigt av ", ["total"]],
   "dadfee4c88b7dab0": "Det finns inga tillgängliga ärendehanterare i den här miljön.",
   "dae732e30148d98c": "Av",
   "daf626d7e9b8f321": "Flikstorlek för dig och agenter. Fyll anpassas till panelen; andra storlekar visar enhetsverktygsfältet.",
@@ -20718,6 +20736,7 @@
   "dafe71617c4db2a2": "Förgrund",
   "db00caecfd4723b5": "Turn off Linux (WSL)?",
   "db0b9779935f092f": "Visa mapptrådar på två rader: titeln och sedan dina anpassade radobjekt.",
+  "db135655b9ec1f23": [["percent"], "% använt · 1 disk · ", ["name"]],
   "db156f54150910d9": [
     [
       "count",
@@ -20869,6 +20888,7 @@
     ]
   ],
   "dc7b9a7105f8a050": "Inga granskningar",
+  "dc7dde9e5aa8c55e": "Agenterna misslyckas när disken är full. Frigör utrymme eller ta bort oanvända worktrees.",
   "dc828161fb5bae3d": "Ingen aktivitet än.",
   "dc82afec0b71a847": [
     "Återanslut ",

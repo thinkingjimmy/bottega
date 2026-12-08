@@ -982,6 +982,7 @@
     " pour chaque projet. Leurs tickets s'affichent à côté de ceux du dépôt, et les agents créent les nouveaux tickets dans le premier, sauf si vous leur indiquez une autre destination."
   ],
   "0ab0a23e9ef2d537": "Commande en échec",
+  "0ac46648469c172c": [["used"], " / ", ["total"], " utilisés (", ["percent"], "%)"],
   "0acdabe0cc54abe7": "Suivre le système",
   "0ad343123a7c449b": "L’API Presse-papiers n’est pas disponible pour copier le lien de connexion du fournisseur.",
   "0aec0587f838a979": ["Impossible d’activer ou de désactiver la connexion : ", ["cause"]],
@@ -5040,6 +5041,18 @@
   "377ef3b5497ac848": "Aucune connexion Internet",
   "37819cf9b549b56b": "Résolue",
   "3784848cc2c6116c": "Contrôler les aperçus",
+  "378baf0052fef265": [
+    ["free"],
+    " libres sur ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " disque"],
+        "other": [["count"], " disques"]
+      }
+    ]
+  ],
   "378f789d43adaa4f": "Créer un nouveau worktree",
   "37921e8aab1c3409": "When closing a device tab",
   "3792d438dd71b999": "pull request fusion fermée automatiquement barre latérale",
@@ -6135,6 +6148,7 @@
   "4126e9ffcc03ecca": "Autoriser l’exécution des workflows",
   "412acd7029956ab1": "Modifier l’état d’un ticket",
   "412ef0a0a8c7d228": "Activez une règle de nettoyage pour utiliser cette option.",
+  "41301931ddd142c7": [["used"], " sur ", ["total"], " utilisés, ", ["free"], " libres"],
   "4133604b272aa20f": "Conversations absentes du diff chargé jusqu’ici",
   "4133fd562fbb0859": [["label"], " : indisponible. ", ["message"]],
   "4134bcaa776d7444": "Account sign-in did not load. Check your network and try again.",
@@ -8440,6 +8454,7 @@
   ],
   "589fd089a068b764": ["Accepté en tant que ", ["signedInAs"], "."],
   "58a56cb3f0905132": "Show more",
+  "58a95270c996a4c9": ["Espace disque faible · ", ["free"], " libres"],
   "58b486c702e22919": "Résumez votre revue (facultatif)",
   "58b82eb1b1c08051": [["fileName"], " téléchargé"],
   "58bd53673434bd5b": "Applications",
@@ -8912,6 +8927,7 @@
   "5e304d3afa0b58f1": "Interrompu par une réorientation",
   "5e351fc3c9f2c301": "Afficher/masquer l’éditeur de thème",
   "5e38f7b8074332c7": ["Supprimer l’option ", ["number"]],
+  "5e392fe6184a9cfd": [["percent"], " % utilisé"],
   "5e3be85aabbe71d4": "Éditeur de thème : afficher/masquer",
   "5e3c7c602e902d63": "Lire un message en file d’attente",
   "5e4f65d543e41b85": "Supprimer le groupe et ses conditions",
@@ -10534,6 +10550,7 @@
   "6e31427d97fded16": "Afficher les requêtes",
   "6e384a750c45e36f": ["Créer un dépôt privé sur ", ["host"]],
   "6e389393e0a32fda": "Votre prochain message démarre une nouvelle session",
+  "6e3c8364346c2462": ["Espace disque presque plein · ", ["free"], " libres"],
   "6e3ed65e6d847101": "Aucune machine disponible, ou une autre modification d’action est en cours d’enregistrement.",
   "6e47058eabb1f3f2": ["Fichier joint, ", ["name"], ", ", ["size"]],
   "6e494a3d9c29d14a": "Plus petites affichées",
@@ -11402,7 +11419,6 @@
   "76db937530aeb1a3": ["Décodeur vidéo : ", ["message"]],
   "76dc133052545af2": "Impossible de fusionner la pile",
   "76e01f9d1b2f07b4": "Running devices",
-  "76e2fbdd0af19a6b": [["free"], " libres"],
   "76f2993bccd14fef": "Répondre aux questions en attente",
   "76f973099c6a6d74": ["Scénario de replay inconnu « ", ["model"], " »."],
   "76fe26bbd888a7eb": [["modifierLabel"], " + Enter pour les prompts multilignes"],
@@ -13504,6 +13520,7 @@
   ],
   "8c390d604223f58f": [["via"], " n’est plus associé à ", ["label"]],
   "8c4411e98c9b2ba2": ["En pause à ", ["step"]],
+  "8c4d63afc3ec27fc": "Espace disque faible",
   "8c50f508a32ef536": "Chemin du binaire Muse Code sur cet environnement. Connectez-vous avec muse login sur cet hôte.",
   "8c543c73a3b7c3f5": "Retirer un serveur MCP",
   "8c5e9c0debffcc50": "Échec de la connexion du flux de l’appareil. Reconnexion…",
@@ -20933,6 +20950,7 @@
   "dac0c1e1a54f2b30": "Vert",
   "dac46f3c9d007f8b": "Une fois",
   "dacf5e91681c0bf1": "Retour",
+  "dad537d19fd2b20d": [["free"], " libres sur ", ["total"]],
   "dadfee4c88b7dab0": "Aucun gestionnaire de tickets n’est disponible dans cet environnement.",
   "dae732e30148d98c": "Désactivé",
   "daf626d7e9b8f321": "Taille d’onglet pour vous et les agents. Remplir s’adapte au panneau ; les autres tailles affichent la barre d’outils de l’appareil.",
@@ -20941,6 +20959,7 @@
   "dafe71617c4db2a2": "Premier plan",
   "db00caecfd4723b5": "Turn off Linux (WSL)?",
   "db0b9779935f092f": "Affiche les fils des dossiers sur deux lignes : le titre, puis vos éléments personnalisés.",
+  "db135655b9ec1f23": [["percent"], " % utilisé · 1 disque · ", ["name"]],
   "db156f54150910d9": [
     [
       "count",
@@ -21092,6 +21111,7 @@
     ]
   ],
   "dc7b9a7105f8a050": "Aucune revue",
+  "dc7dde9e5aa8c55e": "Les agents échouent une fois le disque plein. Libérez de l’espace ou supprimez les worktrees inutilisés.",
   "dc828161fb5bae3d": "Pas encore d’activité.",
   "dc82afec0b71a847": [
     "Reconnectez ",

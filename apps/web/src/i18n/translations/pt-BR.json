@@ -966,6 +966,7 @@
     " para cada projeto. As issues deles aparecem ao lado das do repositório, e os agentes criam novas issues no primeiro, a menos que outro seja pedido."
   ],
   "0ab0a23e9ef2d537": "Comando com falha",
+  "0ac46648469c172c": [["used"], " / ", ["total"], " usados (", ["percent"], "%)"],
   "0acdabe0cc54abe7": "Seguir o sistema",
   "0ad343123a7c449b": "A API da área de transferência não está disponível ao copiar o link de login do provedor.",
   "0aec0587f838a979": ["Não foi possível ativar a conexão: ", ["cause"]],
@@ -5008,6 +5009,18 @@
   "377ef3b5497ac848": "Sem conexão com a internet",
   "37819cf9b549b56b": "Resolvida",
   "3784848cc2c6116c": "Controlar pré-visualizações",
+  "378baf0052fef265": [
+    ["free"],
+    " livres em ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " disco"],
+        "other": [["count"], " discos"]
+      }
+    ]
+  ],
   "378f789d43adaa4f": "Criar um novo worktree",
   "37921e8aab1c3409": "When closing a device tab",
   "3792d438dd71b999": "pull request merge mesclado fechado automaticamente barra lateral",
@@ -6096,6 +6109,7 @@
   "4126e9ffcc03ecca": "Aprovar a execução dos workflows",
   "412acd7029956ab1": "Alterar o estado de uma issue",
   "412ef0a0a8c7d228": "Ative uma regra de limpeza para usar isto.",
+  "41301931ddd142c7": [["used"], " de ", ["total"], " usados, ", ["free"], " livres"],
   "4133604b272aa20f": "Discussões fora do diff carregado até agora",
   "4133fd562fbb0859": [["label"], ": indisponível. ", ["message"]],
   "4134bcaa776d7444": "Account sign-in did not load. Check your network and try again.",
@@ -8384,6 +8398,7 @@
   "589d377cc1945adc": ["Redefinir o provedor ", ["provider"], " para os padrões?"],
   "589fd089a068b764": ["Aceito como ", ["signedInAs"], "."],
   "58a56cb3f0905132": "Show more",
+  "58a95270c996a4c9": ["Pouco espaço em disco · ", ["free"], " livres"],
   "58b486c702e22919": "Resuma sua revisão (opcional)",
   "58b82eb1b1c08051": [["fileName"], " baixado"],
   "58bd53673434bd5b": "Aplicativos",
@@ -8864,6 +8879,7 @@
   "5e304d3afa0b58f1": "Interrompido por um redirecionamento",
   "5e351fc3c9f2c301": "Alternar editor de temas",
   "5e38f7b8074332c7": ["Remover opção ", ["number"]],
+  "5e392fe6184a9cfd": [["percent"], "% usado"],
   "5e3be85aabbe71d4": "Editor de temas: alternar",
   "5e3c7c602e902d63": "Ler uma mensagem na fila",
   "5e4f65d543e41b85": "Remover grupo e as condições dele",
@@ -10486,6 +10502,7 @@
   "6e31427d97fded16": "Mostrar solicitações",
   "6e384a750c45e36f": ["Criar repositório privado no ", ["host"]],
   "6e389393e0a32fda": "Sua próxima mensagem inicia uma nova sessão",
+  "6e3c8364346c2462": ["Quase sem espaço em disco · ", ["free"], " livres"],
   "6e3ed65e6d847101": "Nenhuma máquina disponível, ou outra alteração de ações está sendo salva.",
   "6e47058eabb1f3f2": ["Arquivo anexado, ", ["name"], ", ", ["size"]],
   "6e494a3d9c29d14a": "Menores",
@@ -11351,7 +11368,6 @@
   "76db937530aeb1a3": ["Decodificador de vídeo: ", ["message"]],
   "76dc133052545af2": "Não foi possível mesclar a pilha",
   "76e01f9d1b2f07b4": "Running devices",
-  "76e2fbdd0af19a6b": [["free"], " livres"],
   "76f2993bccd14fef": "Responder perguntas pendentes",
   "76f973099c6a6d74": ["Cenário de replay desconhecido \"", ["model"], "\"."],
   "76fe26bbd888a7eb": [["modifierLabel"], " + Enter para prompts de várias linhas"],
@@ -13456,6 +13472,7 @@
   ],
   "8c390d604223f58f": [["via"], " não está mais vinculado a ", ["label"]],
   "8c4411e98c9b2ba2": ["Pausada em ", ["step"]],
+  "8c4d63afc3ec27fc": "Pouco espaço em disco",
   "8c50f508a32ef536": "Caminho do binário do Muse Code neste ambiente. Entre com muse login nesse host.",
   "8c543c73a3b7c3f5": "Remover um servidor MCP",
   "8c5e9c0debffcc50": "Falha na conexão do stream do dispositivo. Reconectando…",
@@ -20856,6 +20873,7 @@
   "dac0c1e1a54f2b30": "Verde",
   "dac46f3c9d007f8b": "Uma vez",
   "dacf5e91681c0bf1": "Voltar",
+  "dad537d19fd2b20d": [["free"], " livres de ", ["total"]],
   "dadfee4c88b7dab0": "Este ambiente não tem rastreadores de issues disponíveis.",
   "dae732e30148d98c": "Desativado",
   "daf626d7e9b8f321": "Tamanho da aba para você e para os agentes. Preencher ocupa o painel; os outros tamanhos mostram a barra de dispositivo.",
@@ -20864,6 +20882,7 @@
   "dafe71617c4db2a2": "Em primeiro plano",
   "db00caecfd4723b5": "Turn off Linux (WSL)?",
   "db0b9779935f092f": "Mostra threads de pasta em duas linhas: o título e depois seus itens personalizados.",
+  "db135655b9ec1f23": [["percent"], "% usado · 1 disco · ", ["name"]],
   "db156f54150910d9": [
     [
       "count",
@@ -21015,6 +21034,7 @@
     ]
   ],
   "dc7b9a7105f8a050": "Sem revisões",
+  "dc7dde9e5aa8c55e": "Os agentes falham quando o disco enche. Libere espaço ou remova worktrees sem uso.",
   "dc828161fb5bae3d": "Nenhuma atividade ainda.",
   "dc82afec0b71a847": [
     "Reconecte ",

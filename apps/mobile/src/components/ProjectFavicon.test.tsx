@@ -98,7 +98,8 @@ it("shows a member's favicon in a collapsed project header and refreshes it when
     type: "project-folder" as const,
     key: "project-folder:repo",
     scope,
-    count: 1,
+    hiddenCount: 1,
+    dot: null,
     expanded: false,
   };
   // bottega: Both mobile lists use this comparison to recycle their folder headers.
