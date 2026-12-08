@@ -121,11 +121,9 @@ export function resolveAccountOnlyAutoConnectStatus(input: {
     // The coordinator has not run for this signed-in user yet, so auto-connect is about to start.
     return { isConnecting: true, hasRetriable: false, hasFailure: false, lastError: null };
   }
-  const isConnecting = input.candidateIds.some(
-    (id) => input.autoState.connectingIds.has(id) || !input.autoState.attemptedIds.has(id),
-  );
+  const isConnecting = input.candidateIds.some((id) => !input.autoState.attemptedIds.has(id));
   const hasFailure = input.candidateIds.some((id) => input.autoState.failedIds.has(id));
-  const hasRetriable = !isConnecting && input.candidateIds.length > 0;
+  const hasRetriable = !isConnecting;
   return {
     isConnecting,
     hasRetriable,

@@ -319,7 +319,6 @@ export function FirstEnvironmentCloud(props: {
       const retryAutoConnect = () => {
         setError(null);
         resetMobileConnectAutoAttempts(currentUserId);
-        void controller.refreshRelayEnvironments();
       };
       return (
         <FirstEnvironmentScreen
@@ -350,8 +349,7 @@ export function FirstEnvironmentCloud(props: {
       );
     }
 
-    const computerUnreachable =
-      accountOnlyPhase === "computer-unreachable" && unreachable.length > 0;
+    const computerUnreachable = accountOnlyPhase === "computer-unreachable";
     const unreachableComputer =
       computerUnreachable && unreachable.length === 1 ? unreachable[0] : undefined;
     const pageTitle = computerUnreachable

@@ -24,6 +24,7 @@ import {
 import {
   CENTERED_SUBPAGE_MAX_WIDTH,
   deriveOnboardingLayout,
+  hasSyncedEnvironment,
   isLikelyEmailAddress,
   normalizeOtpCode,
   resolveAccountOnlyCloudPhase,
@@ -230,7 +231,6 @@ describe("resolveFirstEnvironmentGateDecision", () => {
     hasReadyEnvironment: false,
     hasReadyRelayEnvironment: false,
     firstEnvironmentPending: undefined as boolean | undefined,
-    hasSyncingConnectedEnvironment: false,
   } as const;
 
   it("holds on loading until auth, connections, preferences, and appearance are ready in account-only mode", () => {
@@ -258,7 +258,7 @@ describe("resolveFirstEnvironmentGateDecision", () => {
     });
   });
 
-  it("holds fresh account-only setup until the first relay connection succeeds and finishes its first snapshot, while keeping offline Home for completed setup", () => {
+  it("holds fresh account-only setup until the first relay connection succeeds, while keeping offline Home for completed setup", () => {
     expect(
       resolveFirstEnvironmentGateDecision({
         ...base,
@@ -282,21 +282,6 @@ describe("resolveFirstEnvironmentGateDecision", () => {
         hasRelayConnections: true,
         hasReadyRelayEnvironment: false,
         firstEnvironmentPending: undefined,
-      }),
-    ).toEqual({
-      screen: "setup",
-      shouldFinishSetup: false,
-    });
-
-    expect(
-      resolveFirstEnvironmentGateDecision({
-        ...base,
-        isSignedIn: true,
-        hasConnections: true,
-        hasRelayConnections: true,
-        hasReadyRelayEnvironment: true,
-        firstEnvironmentPending: undefined,
-        hasSyncingConnectedEnvironment: true,
       }),
     ).toEqual({
       screen: "setup",
@@ -380,34 +365,40 @@ describe("resolveFirstEnvironmentGateDecision", () => {
       screen: "product",
       shouldFinishSetup: false,
     });
+  });
+});
 
-    expect(
-      resolveFirstEnvironmentGateDecision({
-        ...base,
-        accountOnly: false,
-        hasConnections: true,
-        hasReadyEnvironment: true,
-        firstEnvironmentPending: true,
-        hasSyncingConnectedEnvironment: true,
-      }),
-    ).toEqual({
-      screen: "setup",
-      shouldFinishSetup: false,
-    });
+describe("hasSyncedEnvironment", () => {
+  it("opens Home for one connected and synced computer and does not wait for a slower one", () => {
+    const live = {
+      environmentId: EnvironmentId.make("env-live"),
+      isEnabled: true,
+      isRelayManaged: true,
+      connectionState: "connected",
+    };
+    const syncing = {
+      environmentId: EnvironmentId.make("env-syncing"),
+      isEnabled: true,
+      isRelayManaged: true,
+      connectionState: "connected",
+    };
+    const direct = {
+      environmentId: EnvironmentId.make("env-direct"),
+      isEnabled: true,
+      isRelayManaged: false,
+      connectionState: "connected",
+    };
+    const pending = new Set([syncing.environmentId]);
+    const isShellPending = (environmentId: EnvironmentId) => pending.has(environmentId);
 
+    expect(hasSyncedEnvironment([live, syncing], isShellPending, true)).toBe(true);
+    expect(hasSyncedEnvironment([syncing], isShellPending, true)).toBe(false);
+    expect(hasSyncedEnvironment([direct], isShellPending, true)).toBe(false);
+    expect(hasSyncedEnvironment([direct], isShellPending, false)).toBe(true);
     expect(
-      resolveFirstEnvironmentGateDecision({
-        ...base,
-        accountOnly: false,
-        hasConnections: true,
-        hasReadyEnvironment: true,
-        firstEnvironmentPending: true,
-        hasSyncingConnectedEnvironment: false,
-      }),
-    ).toEqual({
-      screen: "product",
-      shouldFinishSetup: true,
-    });
+      hasSyncedEnvironment([{ ...live, connectionState: "connecting" }], isShellPending, true),
+    ).toBe(false);
+    expect(hasSyncedEnvironment([{ ...live, isEnabled: false }], isShellPending, true)).toBe(false);
   });
 });
 

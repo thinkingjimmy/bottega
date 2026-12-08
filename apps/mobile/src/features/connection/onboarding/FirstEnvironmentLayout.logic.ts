@@ -1,9 +1,11 @@
 /**
  * [INPUT]: Viewport size, safe area, foldable hinge geometry, onboarding auth/gate state, and input values.
- * [OUTPUT]: Pure Scheme B layout resolver, account-only gate decision, OAuth redirect URI, device sorter, and verification helpers.
+ * [OUTPUT]: Pure Scheme B layout resolver, per-environment shell-sync readiness, account-only gate decision, OAuth redirect URI, device sorter, and verification helpers.
  * [POS]: Logic module backing the redesigned mobile onboarding screens and their unit tests.
  * [PROTOCOL]: Update this header when making changes.
  */
+
+import type { EnvironmentId } from "@t3tools/contracts";
 
 import type { VerticalHinge } from "../../../lib/layout";
 import type { NativeLayoutMetrics } from "../../../lib/reserved-regions";
@@ -138,7 +140,7 @@ export type FirstEnvironmentGateDecision =
 /**
  * Decides whether the root gate holds on a splash loader, shows onboarding/sign-in, or enters the product.
  * When accountOnly is enabled, unauthenticated users never enter the product and non-account connections
- * do not satisfy setup. Setup holds until a connected environment finishes its first shell sync,
+ * do not satisfy setup. A ready environment is connected and has finished its first shell sync,
  * so Home opens with its rows instead of a loading placeholder.
  */
 export function resolveFirstEnvironmentGateDecision(input: {
@@ -153,7 +155,6 @@ export function resolveFirstEnvironmentGateDecision(input: {
   readonly hasReadyEnvironment: boolean;
   readonly hasReadyRelayEnvironment: boolean;
   readonly firstEnvironmentPending: boolean | undefined;
-  readonly hasSyncingConnectedEnvironment: boolean;
 }): FirstEnvironmentGateDecision {
   if (
     input.isLoadingConnections ||
@@ -169,8 +170,7 @@ export function resolveFirstEnvironmentGateDecision(input: {
       return { screen: "setup", shouldFinishSetup: false };
     }
     const setupCompleted = input.firstEnvironmentPending === false;
-    const justConnected =
-      !setupCompleted && input.hasReadyRelayEnvironment && !input.hasSyncingConnectedEnvironment;
+    const justConnected = !setupCompleted && input.hasReadyRelayEnvironment;
     const needsSetup = !input.hasRelayConnections || !setupCompleted;
     if (needsSetup && !justConnected) {
       return { screen: "setup", shouldFinishSetup: false };
@@ -179,13 +179,35 @@ export function resolveFirstEnvironmentGateDecision(input: {
   }
 
   const pending = input.firstEnvironmentPending === true;
-  const justConnected =
-    pending && input.hasReadyEnvironment && !input.hasSyncingConnectedEnvironment;
+  const justConnected = pending && input.hasReadyEnvironment;
   const needsSetup = !input.hasConnections || pending;
   if (needsSetup && !justConnected) {
     return { screen: "setup", shouldFinishSetup: false };
   }
   return { screen: "product", shouldFinishSetup: justConnected };
+}
+
+/**
+ * Whether one enabled computer is connected and has finished its first shell sync.
+ * A slower computer beside it does not hold Home back.
+ */
+export function hasSyncedEnvironment(
+  environments: ReadonlyArray<{
+    readonly environmentId: EnvironmentId;
+    readonly isEnabled: boolean;
+    readonly isRelayManaged: boolean;
+    readonly connectionState: string;
+  }>,
+  isShellPending: (environmentId: EnvironmentId) => boolean,
+  relayOnly: boolean,
+): boolean {
+  return environments.some(
+    (environment) =>
+      environment.isEnabled &&
+      (!relayOnly || environment.isRelayManaged) &&
+      environment.connectionState === "connected" &&
+      !isShellPending(environment.environmentId),
+  );
 }
 
 /**
