@@ -232,6 +232,11 @@ import {
   USER_INPUT_TOGGLE_DURATION_MS,
 } from "./pendingUserInputLayout";
 import { useComposerBottomInset } from "../../components/ComposerSurface";
+// bottega: Expose the thread feed as an Android BlurTargetView for frosted-glass floating controls.
+import {
+  AndroidBlurTargetView,
+  useAndroidBlurTargetRef,
+} from "../apps/workspace/AndroidBlurTargetView";
 import { useThreadComposerChrome } from "../apps/workspace/useThreadComposerChrome";
 import { ThreadComposer, type ThreadComposerProps } from "./ThreadComposer";
 import { ComposerPopoverHost } from "./ComposerPopoverHost";
@@ -1080,6 +1085,8 @@ function ThreadDetailBody(
     readonly collapsed: boolean;
   } | null>(null);
   const questionInFlow = Platform.OS === "android" && activeUserInputRequestId !== null;
+  // bottega: Target the thread feed for Android 12+ live frosted glass behind floating controls.
+  const androidFeedBlurTarget = useAndroidBlurTargetRef();
   const pendingMessageEditBlocked =
     // bottega: A queued edit needs an open editor.
     showSettledComposer ||
@@ -1601,7 +1608,9 @@ function ThreadDetailBody(
           draftViewportHeight,
         )
       ) : showContent ? (
-        <View
+        // bottega: Wrap the thread feed in BlurTargetView on Android 12+ so floating controls render live frosted glass.
+        <AndroidBlurTargetView
+          blurTargetRef={androidFeedBlurTarget}
           style={{ flex: 1 }}
           onTouchStart={handleFeedTouchStart}
           onTouchMove={handleFeedTouchMove}
@@ -1705,7 +1714,7 @@ function ThreadDetailBody(
               </ColumnWidth>
             </WorkspaceMutationIdProvider>
           </RenderErrorBoundary>
-        </View>
+        </AndroidBlurTargetView>
       ) : (
         <View className="flex-1" />
       )}
@@ -1783,6 +1792,10 @@ function ThreadDetailBody(
                 <View className="w-full self-center" style={{ maxWidth: contentMaxWidth }}>
                   <FloatingWorkingControl
                     colorScheme={isDarkMode ? "dark" : "light"}
+                    // bottega: Blur the live thread feed unless an in-flow question reserves a status strip below the feed.
+                    androidBlurTarget={
+                      questionInFlow && showFloatingStatus ? null : androidFeedBlurTarget
+                    }
                     status={floatingStatus}
                     extensionStatus={
                       floatingStatus !== null && floatingStatus.kind === "goal"
