@@ -102,6 +102,8 @@ export class EnvironmentRegistry extends Context.Service<
     readonly entries: SubscriptionRef.SubscriptionRef<
       ReadonlyMap<EnvironmentId, ConnectionCatalogEntry>
     >;
+    // bottega: Expose persisted removedEnvironmentIds so Connect UI distinguishes local disconnects from pending auto-adds.
+    readonly removedIds?: SubscriptionRef.SubscriptionRef<ReadonlySet<EnvironmentId>>;
     readonly networkStatus: SubscriptionRef.SubscriptionRef<NetworkStatus>;
     readonly start: Effect.Effect<void>;
     /**
@@ -288,6 +290,10 @@ export const make = Effect.gen(function* () {
   );
   const entries =
     yield* SubscriptionRef.make<ReadonlyMap<EnvironmentId, ConnectionCatalogEntry>>(initialEntries);
+  // bottega: Mirror persisted removedEnvironmentIds so Connect UI updates reactively on disconnect, reconnect, and sign-out.
+  const removedIds = yield* SubscriptionRef.make<ReadonlySet<EnvironmentId>>(
+    new Set(yield* storage.listRemoved),
+  );
   const networkStatus = yield* SubscriptionRef.make(yield* connectivity.status);
   const serviceScopes = yield* SubscriptionRef.make<
     ReadonlyMap<EnvironmentId, EnvironmentServiceScope>
@@ -636,6 +642,13 @@ export const make = Effect.gen(function* () {
         yield* Ref.update(persistedEnvironmentIds, (current) =>
           new Set(current).add(environmentId),
         );
+        // bottega: Re-registering clears the environment from persisted removedEnvironmentIds.
+        yield* SubscriptionRef.updateSome(removedIds, (current) => {
+          if (!current.has(environmentId)) return Option.none();
+          const next = new Set(current);
+          next.delete(environmentId);
+          return Option.some(next);
+        });
         yield* installEntryLocked(entry);
         return true;
       }),
@@ -733,7 +746,16 @@ export const make = Effect.gen(function* () {
                   const next = new Set(current);
                   next.delete(target.environmentId);
                   return next;
-                }),
+                }).pipe(
+                  // bottega: Mirror registrations.remove updating removedEnvironmentIds.
+                  Effect.andThen(
+                    SubscriptionRef.updateSome(removedIds, (current) =>
+                      current.has(target.environmentId)
+                        ? Option.none()
+                        : Option.some(new Set(current).add(target.environmentId)),
+                    ),
+                  ),
+                ),
               ),
               Effect.as(true),
               Effect.catch((error) =>
@@ -921,6 +943,10 @@ export const make = Effect.gen(function* () {
       next.delete(environmentId);
       return next;
     });
+    // bottega: Record the removal in the reactive removedIds set alongside storage.
+    yield* SubscriptionRef.updateSome(removedIds, (current) =>
+      current.has(environmentId) ? Option.none() : Option.some(new Set(current).add(environmentId)),
+    );
     yield* closeServiceScope(environmentId);
     yield* SubscriptionRef.update(entries, (current) => {
       const next = new Map(current);
@@ -1133,6 +1159,10 @@ export const make = Effect.gen(function* () {
       );
       // The next sign-in adds every account environment again, removed ones included.
       if ((yield* storage.listRemoved).length > 0) yield* registrations.forgetRemoved;
+      // bottega: Clear reactive removedIds when sign-out forgets prior removals.
+      yield* SubscriptionRef.updateSome(removedIds, (current) =>
+        current.size === 0 ? Option.none() : Option.some(new Set()),
+      );
     },
     (cleanup) => relayAdoptionLock.withPermits(1)(cleanup),
   );
@@ -1280,6 +1310,8 @@ export const make = Effect.gen(function* () {
 
   return EnvironmentRegistry.of({
     entries,
+    // bottega: Expose reactive removedIds alongside entries.
+    removedIds,
     networkStatus,
     start,
     register,

@@ -21,6 +21,10 @@
       "types": "./src/bottega/composerTriggerMenu.ts",
       "default": "./src/bottega/composerTriggerMenu.ts"
     },
+    "./bottega/connect-compatibility": {
+      "types": "./src/bottega/connectCompatibility.ts",
+      "default": "./src/bottega/connectCompatibility.ts"
+    },
     "./pull-request-diff-fold": {
       "types": "./src/pullRequestDiffFold.ts",
       "default": "./src/pullRequestDiffFold.ts"

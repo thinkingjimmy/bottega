@@ -1,5 +1,7 @@
 import { msg, useGT, useMessages } from "gt-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+// bottega: Point the disconnect tooltip to Connect when Environments is hidden.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { m } from "~/i18n/messages";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { type EnvironmentId } from "@t3tools/contracts";
@@ -177,7 +179,12 @@ export function useSystemComposerBanners(input: SystemComposerBannersInput) {
         <NoticeIconAction
           icon={<CloudOffIcon />}
           label={gt`Disconnect server`}
-          hint={gt`Hide this server's threads. Switch it on again in Environments.`}
+          // bottega: Point to Connect when Environments is hidden.
+          hint={
+            isHidden("environments-page")
+              ? gt`Hide this server's threads. Switch it on again in Connect.`
+              : gt`Hide this server's threads. Switch it on again in Environments.`
+          }
           disabled={disconnectingEnvironment}
           onClick={() =>
             void handleDisconnectActiveEnvironmentStable(

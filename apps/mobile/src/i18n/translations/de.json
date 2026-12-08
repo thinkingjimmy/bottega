@@ -234,6 +234,11 @@
   "0402a1eb52686023": "Durchlauf fehlgeschlagen",
   "0412f6f83f185579": "Klone",
   "041b79d69a47936f": "Mit einer eingereihten Nachricht umlenken",
+  "042489b148677c1d": [
+    "Dieses Telefon und ",
+    ["computer"],
+    " verwenden inkompatible Versionen von Bottega. Aktualisiere Bottega, um eine Verbindung herzustellen."
+  ],
   "042a5d9dbed3bfac": [
     [
       "count",
@@ -318,6 +323,11 @@
   "0660957f179fffed": "Sign in to your Bottega account on your computers and this phone. They connect automatically.",
   "0670e7f30dbecd48": "Warte auf Gerätegenehmigung",
   "06714781700eb884": "Terminal-Ausgabe wird angezeigt.",
+  "0678cdfc2a655f4f": [
+    "Auf ",
+    ["computer"],
+    " läuft eine ältere Version von Bottega. Öffne Bottega dort zum Aktualisieren, dann verbindet sich dieses Telefon automatisch."
+  ],
   "0679c5c182b11ff5": ["Beta: Agenten-Feedback · ", ["label"]],
   "06862a1f626f2db3": "Die Dateien konnten nicht an die Seite gesendet werden",
   "06a6837ef2355d03": "Gespeicherte Umgebungen auf diesem Gerät werden geprüft.",
@@ -639,6 +649,10 @@
   "0d2a58ed73700173": "tool-aufrufe im chat",
   "0d56a11efaf66ce6": [["name"], " konnte nicht geklont werden"],
   "0d58d7191072afa1": "Thread auswählen",
+  "0d5c0f55dd5db4fc": [
+    ["computer"],
+    " ist derzeit nicht erreichbar. Stelle sicher, dass er aktiv und Bottega geöffnet ist. Die Verbindung wird automatisch wiederhergestellt; zwischengespeicherte Chats bleiben verfügbar."
+  ],
   "0d6574bb41b3c877": ["Dieser Thread ist nicht mehr auf ", ["label"]],
   "0d98ad687ea383e8": [
     [
@@ -731,6 +745,7 @@
   "10153adc7d087133": "Disk I/O stalled",
   "1019f7f4e0084b01": "Änderungen verwerfen?",
   "10205cfa484b5416": "Herausfinden, warum die Seitenleiste springt, wenn das Fenster in der geteilten Ansicht skaliert wird",
+  "1028ffc693244c23": "Kontoverbindung hinzufügen",
   "10521545b6e92148": "Das ausgewählte Projekt ist nicht verfügbar. Verbinde dich erneut und versuch es noch einmal.",
   "106be1e8dc6f2be8": "Umlenken",
   "1072a927e7f1d2be": ["↻ +", ["percent"], " % Wird gleich zurückgesetzt"],
@@ -1421,6 +1436,7 @@
   "1d90e83ff6260ec8": "Änderungen automatisch annehmen",
   "1d97fd51ea7cfe62": "Dateien lesen",
   "1d9e702fc079d8e7": [["names"], " hat mit „Verwirrt“ reagiert"],
+  "1da469c629fc3dbf": "Erneut verbinden",
   "1dababaacd5f2de7": "Pull Requests sind für dieses Projekt nicht verfügbar.",
   "1dd41005f49e42f4": "Erneut verbinden zum Mergen",
   "1dd993097b000338": "Diff konnte nicht angezeigt werden",
@@ -2957,6 +2973,7 @@
   "3a006fac1ccf309d": "Caches leeren",
   "3a02a2fef4bc8115": "Aktivität",
   "3a062e698b951ddc": "Projekt nicht verfügbar",
+  "3a092d02a9da73c1": "Von diesem Telefon trennen",
   "3a1561ff3a5676df": [
     [
       "count",
@@ -4162,6 +4179,13 @@
       }
     ]
   ],
+  "51ecffd318969074": [
+    "Auf ",
+    ["computer"],
+    " läuft eine neuere Version von Bottega (",
+    ["version"],
+    "). Aktualisiere Bottega auf diesem Telefon, um eine Verbindung herzustellen."
+  ],
   "5200d1e06ba2b6af": "Kein Verschlüsselungsschlüssel in deinem Schlüsselbund. Melde dich einmal in diesem Browser an und versuche es dann erneut.",
   "52057c74d550af7f": "Open-Source-Lizenzen",
   "5209de45d9f417c8": "Als gelöst markieren",
@@ -4403,6 +4427,7 @@
   "56dd442cf27bf0b9": "archivieren",
   "56ecc44609d48e5f": "Verbinde dich erneut und prüfe die Thread-Liste, bevor du es noch einmal versuchst.",
   "56ef974c72b05473": "Foto aufnehmen",
+  "5704ebaa25b15f55": "Computer konnte nicht gespeichert werden",
   "57068f635a61dfa4": [
     [
       "count",
@@ -4443,6 +4468,7 @@
     ")."
   ],
   "57a3351e8b33d2a4": "Hänge die Datei erneut an und versuch es noch einmal.",
+  "57c3a483ab6a1fa5": ["Bottega auf ", ["computer"], " aktualisieren"],
   "57d8ca854c22553f": ["Labels (", ["count"], ")…"],
   "57e709214d46e57b": "Der Erledigt-Status des Threads konnte nicht aufgehoben werden.",
   "57ef2ee5f9ac77d8": "Ältere Kommentare konnten nicht gelesen werden.",
@@ -4511,6 +4537,7 @@
   "5984e018661f9cab": "Zusammenfassungsfenster (Sekunden, 10–3600)",
   "5986a583df122852": "Zugriff ansehen",
   "5994784ab1680709": "Wird verwendet…",
+  "599cfefcfea0d9e8": "Dieses Telefon konnte deinen Computer nicht automatisch speichern. Versuche es unten erneut.",
   "599f8a0035749616": "Deine Berechtigungen konnten nicht überprüft werden. Wird automatisch erneut versucht.",
   "59a308eb7dd17f55": "Warte auf Bestätigung auf deinem Computer. Nach der Freigabe öffnet sich der Startbereich automatisch.",
   "59c47b8b26ebf553": ["Kontooptionen für ", ["provider"]],
@@ -4705,6 +4732,7 @@
   "5e392fe6184a9cfd": [["percent"], " % belegt"],
   "5e3c7c602e902d63": "Eingereihte Nachricht lesen",
   "5e40373706a2f8cd": "Ausführungen teilen sich einen Thread, jeweils in einer neuen Sitzung ohne den Kontext früherer Ausführungen. Beim Löschen des Threads wird auch diese Aufgabe gelöscht.",
+  "5e6e28538fbd9d9d": "Wecke ihn auf und öffne Bottega dort. Dieses Telefon verbindet sich und öffnet automatisch die Startseite.",
   "5e7879b0689aad4c": ["hat das Label ", ["label"], " hinzugefügt"],
   "5e7ade367149c2f6": "Angeforderte Änderungen",
   "5e8486b4fd70d886": "Organisieren",
@@ -4916,6 +4944,7 @@
       }
     ]
   ],
+  "639e8bec7b1bfbda": "Deine bestehende Direktverbindung bleibt gespeichert. Mit deinem Bottega-Konto verbindet sich dieses Telefon von überall.",
   "639eca5ec1a73f26": "Ein Risiko zum Einschätzen",
   "63a7449d504a9ef5": "Aktion auf dem Standard-Branch ausführen?",
   "63b1d0d5fac389c6": "Live-Aktivitäten nicht verfügbar",
@@ -5709,6 +5738,7 @@
   "70ea96f13745580c": "Kopieren",
   "710b4429b8e77959": "Du bist offline",
   "712008dc3d24f18f": "Dieser Thread hat noch keine Repository-Worktrees.",
+  "71303b86f989bba2": "Auf deinen Computern läuft eine neuere Version von Bottega. Aktualisiere Bottega auf diesem Telefon, um eine Verbindung herzustellen.",
   "714fc58594f960e9": [["seconds"], " s"],
   "715795882962d7ce": "Von dir",
   "715f10c75e69c6df": "Konto",
@@ -6282,6 +6312,7 @@
   ],
   "7ac271fd763812bc": "Eingereihte Nachricht",
   "7ac83c5d3de4625e": [["names"], " und ", ["count"], " weitere"],
+  "7acc2ac75f054354": "Verbindungsdetails",
   "7ad1d2ae5351e708": "Designoptionen",
   "7ad36fe589384935": "Behält den vollständigen Verlauf",
   "7ad97e99a67c320a": "wiederherstellen",
@@ -6962,7 +6993,6 @@
     ]
   ],
   "8826d571202a4a94": "Bevorzugte Reihenfolge",
-  "8828b937fb5116b1": "Verbindung abgebrochen",
   "88371b74f569f3ce": ["Uhrzeit, ", ["time"], " ", ["zone"]],
   "883cb1fd1467ce6f": "Nutzung",
   "883d489d2c10e9c0": ["Für ", ["machine"], " angenommen"],
@@ -7149,6 +7179,7 @@
   "8ba15fd303692673": "Projektnamen speichern",
   "8ba17ef39c0af4ea": "Vorzeitig beendet",
   "8bac05ba4a2e72e0": ["Der lokale Verbindungskatalog konnte nicht migriert werden: ", ["cause"]],
+  "8bade1cf2b6cd983": "Bottega auf diesem Telefon aktualisieren",
   "8bd361a5eab11ad6": [
     [
       "count",
@@ -8040,6 +8071,7 @@
       }
     ]
   ],
+  "9875bcc6cc8ec869": "Gespeicherte Computer mit deinem Konto verbinden",
   "98766e54ad2d4470": "Keine Ausgabe.",
   "987fe73f83ddde4a": [["error"], " Gespeicherte Summen werden angezeigt."],
   "9888330e39630ded": "Dateien werden geöffnet...",
@@ -8222,6 +8254,11 @@
     ["version"]
   ],
   "9a51a5f0242574c1": "Aufwecken",
+  "9a5caf3922e3c49e": [
+    "Auf diesem Computer läuft eine ältere Version von Bottega (",
+    ["version"],
+    "), weshalb derzeit keine Verbindung möglich ist. Öffne Bottega auf diesem Computer, um zu aktualisieren."
+  ],
   "9a6397f82ad26163": ["Gelöste Diskussion in ", ["path"], " öffnen"],
   "9a70900ce98fb00e": [
     [
@@ -8246,6 +8283,7 @@
   "9ae0a8c313fbf0a6": "Kein verfügbarer Anbieter unterstützt KI-Aufrufe aus Apps.",
   "9af34f01e4a7048c": "audioeingang",
   "9af41779502534ed": "Text",
+  "9b02fcfef0eb7df4": "Auf deinen Computern läuft eine ältere Version von Bottega. Öffne Bottega dort zum Aktualisieren, dann verbindet sich dieses Telefon automatisch.",
   "9b0e859a4b5f00b3": [
     ["device"],
     " möchte sich über ",
@@ -8281,6 +8319,7 @@
   "9bae66086b8f8021": "Verwirrt",
   "9bbecec926c3b695": "Wiederholen",
   "9bc76e2b0ed0d8cf": "Website-Vorlage",
+  "9bcd8d13791184f6": "Auf diesem Computer läuft eine ältere Version von Bottega, weshalb derzeit keine Verbindung möglich ist. Öffne Bottega auf diesem Computer, um zu aktualisieren.",
   "9bf7e48e6694d2cf": ["Stelle sicher, dass ", ["host"], " wach und online ist."],
   "9c14882e16c9eef8": "In Markdown schreiben…",
   "9c1ae7fa9c9b2d0d": "Frühere Schritte werden nicht angezeigt.",
@@ -9964,6 +10003,7 @@
   ],
   "bc34dd4771eb7472": "Zugewiesene Personen konnten nicht geändert werden",
   "bc35c6ff2b81f3f4": "Sortierung",
+  "bc44114a4f75e6af": "Computer erneut verbinden",
   "bc4eccf8770f17b8": "Verbinde einen Computer, um seine Projekte zu sehen.",
   "bc5b3e98befaf0e5": ["Umgebung ", ["environmentId"], " ist offline."],
   "bc7359ebbe28ba03": "Der Anbieter hat mehr Reviewer, als er zurückgegeben hat. Weitere Reviewer findest du beim Anbieter.",
@@ -10454,6 +10494,7 @@
   "c5b5baa12282ba8b": "Sie kann erst weitergehen, wenn ihre Workflow-Version wieder registriert ist.",
   "c5cef962664c63f1": "Originalmeldung",
   "c5d0d5f1f2266b17": "Modell suchen",
+  "c5d58c306aab0274": "Wähle einen Computer deines Kontos aus, um ihn wieder mit diesem Telefon zu verbinden.",
   "c5e83111413c49b7": "Minuten zwischen Ausführungen",
   "c5e8abebeb78e918": [
     [
@@ -11441,6 +11482,7 @@
   ],
   "d7f98b25055ea418": "Es läuft nichts.",
   "d80ba0b64baf79e6": "Bereich verschmälern",
+  "d8118cd3c65e108e": [["computer"], " mit deinem Konto verbinden"],
   "d818bb7d6e141dec": "Threads",
   "d8253f319a36de54": "ChatGPT-Token-Freigabe ist aktiv",
   "d82c798dc86b7efd": "Erfolgreich",
@@ -11505,6 +11547,11 @@
   "d8d33036a2394ac1": "Pull Requests aus den Projekten der ausgewählten Umgebungen erscheinen hier.",
   "d8daf5bb27f5b849": "Waiting on free CPU, so agents run slowly.",
   "d8e3daf46a53bee5": ["Keine Konflikte mit ", ["branch"]],
+  "d8ebfff1baabb49f": [
+    "Auf ",
+    ["computer"],
+    " läuft eine neuere Version von Bottega. Aktualisiere Bottega auf diesem Telefon, um eine Verbindung herzustellen."
+  ],
   "d90f7321ee3d5756": "Computer verbinden",
   "d9154846aa52a7cf": [
     [
@@ -11912,6 +11959,10 @@
   ],
   "df2361ee48971150": "Projektquelle",
   "df24e9b98e68ec95": ["Halt ", ["position"], " von ", ["total"]],
+  "df362bfbc39d519f": [
+    ["computer"],
+    " wurde von diesem Telefon getrennt. Verbinde ihn jederzeit erneut."
+  ],
   "df3ecd16393d3436": ["Bottega auf ", ["host"], " hat nicht geantwortet"],
   "df4264a13829e7f0": "Nachrichten werden geladen…",
   "df4fdf30955a7955": "Wird komprimiert, bevor der Cache abläuft…",
@@ -12689,6 +12740,7 @@
   "ec5e89ce54bc1048": "Link erstellen",
   "ec64197f38b8217c": "Fertig",
   "ec7c2ee84df7b03b": "Branch geändert · Tippe, um eine neue Zeile zu wählen",
+  "ec7fefd3c2c8e077": "Bottega auf deinen Computern aktualisieren",
   "ec84381209552a7a": ["Der Tunnel von ", ["host"], " ist offline"],
   "ec874032cb3e8997": [
     "Ein hier gespeichertes Token wird vor ",
@@ -13522,7 +13574,6 @@
   "fd7eb789f771b34b": ["Smartphone (", ["device"], ")"],
   "fd84b9005becf313": "Dieses ZIP64-Verzeichnis ist zu groß oder beschädigt.",
   "fd895c390f33d87d": "Diesen Thread verschieben",
-  "fd8f4bca8c8d846f": "Dein Computer ist online. Du kannst dich jederzeit wieder verbinden.",
   "fd9d2ae3840573a0": "Speichern und Teilen von Dateien ist auf diesem Gerät nicht verfügbar.",
   "fda9516fa4e612a9": "Worktree erstellen",
   "fdc9ee42e9488353": [
@@ -13670,6 +13721,7 @@
   ],
   "ff9b619c19ecf1ff": "Viewport",
   "ffb70d35dc17a8fa": "Repositorys auswählen",
+  "ffb84bda27557906": "Sobald dein Computer aktiv und Bottega geöffnet ist, verbindet er sich von selbst. Du musst es hier nicht erneut versuchen.",
   "ffc50cdf55ade72c": "Pullen",
   "ffc88aef160ace4a": "Branch konnte nicht gewechselt werden",
   "ffd3cdd328e21c9d": "Kopieren",

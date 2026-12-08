@@ -1,11 +1,10 @@
 /**
- * [INPUT]: Shared Connect auto-connection, pair direction, display name, and copy rules.
+ * [INPUT]: Shared Connect pair direction, display name, and copy rules.
  * [OUTPUT]: Unit tests for Connect rules shared across web, desktop, and mobile.
  * [POS]: Regression tests for @t3tools/shared/bottega/connect.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { EnvironmentId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -23,57 +22,10 @@ import {
   resolveConnectAccountIdentity,
   resolveConnectDirection,
   resolveConnectPeerAccess,
-  selectAutoConnectRelayEnvironments,
   shouldDefaultToListView,
   splitHostDisplayName,
   upsertDisconnectedDevice,
 } from "./connect.ts";
-
-const env = (id: string) => EnvironmentId.make(id);
-
-describe("selectAutoConnectRelayEnvironments", () => {
-  const discovered = [
-    { environmentId: env("self"), label: "MacBook Pro", online: true, compatible: true },
-    { environmentId: env("mini"), label: "Mac mini", online: true, compatible: true },
-    { environmentId: env("imac"), label: "Office iMac", online: true, compatible: true },
-    { environmentId: env("offline"), label: "dev-box", online: false, compatible: true },
-    { environmentId: env("old"), label: "Old Box", online: true, compatible: false },
-  ];
-
-  it("auto-connects all online compatible computers except local host", () => {
-    const selected = selectAutoConnectRelayEnvironments({
-      discovered,
-      localEnvironmentId: env("self"),
-      registeredEnvironmentIds: new Set(),
-      disconnectedEnvironmentIds: new Set(),
-    });
-    expect(selected.map((entry) => entry.environmentId)).toEqual([env("mini"), env("imac")]);
-  });
-
-  it("keeps remembered disconnects and already-registered disabled entries disconnected", () => {
-    const selected = selectAutoConnectRelayEnvironments({
-      discovered,
-      localEnvironmentId: env("self"),
-      registeredEnvironmentIds: new Set([env("mini")]),
-      disconnectedEnvironmentIds: new Set([env("imac")]),
-    });
-    expect(selected).toEqual([]);
-  });
-
-  it("connects all compatible online computers on mobile when localEnvironmentId is null", () => {
-    const selected = selectAutoConnectRelayEnvironments({
-      discovered,
-      localEnvironmentId: null,
-      registeredEnvironmentIds: new Set(),
-      disconnectedEnvironmentIds: new Set(),
-    });
-    expect(selected.map((entry) => entry.environmentId)).toEqual([
-      env("self"),
-      env("mini"),
-      env("imac"),
-    ]);
-  });
-});
 
 describe("pair direction rules", () => {
   it("returns 4 options for computers, 2 for phones/tablets, and 2 for headless servers", () => {

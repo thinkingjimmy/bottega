@@ -1,11 +1,16 @@
 /**
- * [INPUT]: Local host state, outgoing environments, relay-discovered computers, incoming access devices, and remembered disconnects.
+ * [INPUT]: Local host state, outgoing environments, relay-discovered computers, incoming access devices, and persisted removed environment IDs.
  * [OUTPUT]: Unified Connect stage, deduplicated device list, map coordinates, sign-out host settings patch, and role/direction helpers.
  * [POS]: Pure presentation model for the redesigned desktop and web Connect page.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
+import {
+  isRelayOnlyConnection,
+  resolveEnvironmentIncompatibility,
+  type ConnectIncompatibility,
+} from "@t3tools/client-runtime/bottega/connect-compatibility";
+import { type EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
 import type { Discovery } from "@t3tools/client-runtime/relay";
 import {
   SignedOutConnectDevice,
@@ -54,6 +59,7 @@ export interface ConnectDeviceItem {
   readonly direction: ConnectDirection;
   readonly online: boolean;
   readonly compatible: boolean;
+  readonly incompatibility: ConnectIncompatibility | null;
   readonly lastSeenAt: number | null;
   readonly environmentId: EnvironmentId | null;
   readonly environment: EnvironmentPresentation | null;
@@ -131,7 +137,7 @@ export function buildConnectDeviceList(input: {
   readonly discoveredEnvironments: ReadonlyMap<string, Discovery.RelayDiscoveredEnvironment>;
   readonly incomingDevices: ReadonlyArray<IncomingDevice>;
   readonly pendingRequests: ReadonlyArray<AuthPairingLink>;
-  readonly disconnectedEnvironmentIds: ReadonlyArray<EnvironmentId>;
+  readonly removedEnvironmentIds: ReadonlySet<EnvironmentId>;
   readonly updateVersionsById?: ReadonlyMap<EnvironmentId, string>;
   readonly hostFallbackName: string;
   readonly genericDeviceNames: Readonly<Record<GenericConnectDeviceName, string>>;
@@ -148,7 +154,6 @@ export function buildConnectDeviceList(input: {
   };
   const rememberedDisconnectedIncoming = hostSettings?.disconnectedConnectDevices ?? [];
   const customizations = hostSettings?.connectDeviceCustomizations ?? {};
-  const disconnectedOutgoing = new Set(input.disconnectedEnvironmentIds);
 
   // Phones and tablets that report only the app name ("Bottega Mobile") get a
   // role- and OS-aware generic name instead; a real device name is kept as-is.
@@ -179,6 +184,7 @@ export function buildConnectDeviceList(input: {
           direction: "disconnected",
           online: true,
           compatible: true,
+          incompatibility: null,
           lastSeenAt: null,
           environmentId: input.primaryEnvironmentId,
           environment: input.hostEnvironment,
@@ -293,7 +299,11 @@ export function buildConnectDeviceList(input: {
 
     const serverConfig = env?.serverConfig ?? null;
     const discDescriptor = disc ? Option.getOrUndefined(disc.status)?.descriptor : undefined;
-    const descriptor = serverConfig?.environment ?? discDescriptor ?? null;
+    const effectiveDiscDescriptor =
+      env === null || isRelayOnlyConnection(env.entry, env.relayManaged)
+        ? discDescriptor
+        : undefined;
+    const descriptor = serverConfig?.environment ?? effectiveDiscDescriptor ?? null;
     const machineKind: EnvironmentMachineKind =
       custom?.icon ??
       resolveEnvironmentMachineKind(
@@ -303,8 +313,7 @@ export function buildConnectDeviceList(input: {
     const role = inferRoleFromComputer(machineKind, hasIncoming);
 
     const outgoingEnabled =
-      !disconnectedOutgoing.has(envId) &&
-      (env !== null ? env.entry.enabled : disc !== null && disc.availability === "online");
+      !input.removedEnvironmentIds.has(envId) && (env !== null ? env.entry.enabled : disc !== null);
     const incomingBlocked =
       isConnectPeerDisconnected(connectPeerRules, {
         proofKeyThumbprint: proofKey,
@@ -319,14 +328,32 @@ export function buildConnectDeviceList(input: {
       hostControllerOnly: input.hostControllerOnly,
     });
 
-    const outgoingOnline = env?.connection.phase === "connected" || disc?.availability === "online";
+    const incompatibility = resolveEnvironmentIncompatibility({
+      environment: env,
+      discoveredDescriptor: discDescriptor,
+    });
+    const compatible = incompatibility === null;
+    const outgoingOnline =
+      env !== null ? env.connection.phase === "connected" : disc?.availability === "online";
+    const outgoingConnecting =
+      outgoingEnabled &&
+      compatible &&
+      !outgoingOnline &&
+      (env !== null
+        ? env.connection.phase === "connecting" ||
+          (env.connection.phase === "reconnecting" && env.connection.error === null)
+        : disc?.availability === "checking");
     const incomingOnline = incoming?.connected === true;
     const online = outgoingOnline || incomingOnline;
-    const compatible =
-      env?.entry.serverUpdateRequired !== true && env?.connection.phase !== "unsupported";
 
     const status: ConnectDeviceStatus =
-      direction === "disconnected" ? "disconnected" : !online ? "offline" : "online";
+      direction === "disconnected"
+        ? "disconnected"
+        : online
+          ? "online"
+          : outgoingConnecting
+            ? "connecting"
+            : "offline";
 
     const fallbackName = env?.label ?? disc?.environment.label ?? envId;
     const name = custom?.label ?? resolveEnvironmentDisplayName(serverConfig, fallbackName);
@@ -343,6 +370,7 @@ export function buildConnectDeviceList(input: {
       direction,
       online,
       compatible,
+      incompatibility,
       lastSeenAt: incoming?.lastActivity ?? null,
       environmentId: envId,
       environment: env,
@@ -376,6 +404,7 @@ export function buildConnectDeviceList(input: {
       direction: "disconnected",
       online: true,
       compatible: true,
+      incompatibility: null,
       lastSeenAt: request.createdAt.epochMilliseconds,
       environmentId: null,
       environment: null,
@@ -439,6 +468,7 @@ export function buildConnectDeviceList(input: {
       direction,
       online: incoming.connected,
       compatible: true,
+      incompatibility: null,
       lastSeenAt: incoming.lastActivity,
       environmentId: meta?.environmentId ?? null,
       environment: null,
@@ -480,6 +510,7 @@ export function buildConnectDeviceList(input: {
       direction: "disconnected",
       online: false,
       compatible: true,
+      incompatibility: null,
       lastSeenAt: disconnected.disconnectedAt ?? null,
       environmentId: disconnected.environmentId ?? null,
       environment: null,
@@ -493,14 +524,17 @@ export function buildConnectDeviceList(input: {
     });
   }
 
-  // Sort: pending first, then online connected computers, then phones/servers, then offline/disconnected
+  // Sort: pending first, then online computers, online phones/servers, connecting, offline, incompatible, controller-only, disconnected
   const rank = (item: ConnectDeviceItem): number => {
     if (item.status === "pending-approval") return 0;
-    if (item.status === "online" && item.role === "computer") return 1;
-    if (item.status === "online") return 2;
-    if (item.status === "host-controller-only") return 3;
-    if (item.status === "disconnected") return 4;
-    return 5;
+    if (item.status === "online" && item.compatible && item.role === "computer") return 1;
+    if (item.status === "online" && item.compatible) return 2;
+    if (item.status === "connecting") return 3;
+    if (item.status === "offline" && item.compatible) return 4;
+    if (!item.compatible) return 5;
+    if (item.status === "host-controller-only") return 6;
+    if (item.status === "disconnected") return 7;
+    return 8;
   };
   peers.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
 
@@ -521,6 +555,7 @@ export interface MapNodePosition {
   readonly edgeStartY: number;
   readonly edgeEndX: number;
   readonly edgeEndY: number;
+  readonly elbowX: number;
 }
 
 /**
@@ -561,19 +596,34 @@ export function computeConnectMapLayout(peers: ReadonlyArray<ConnectDeviceItem>)
     if (count === 0) return;
     const span = (count - 1) * rowPitch;
     const topY = centerY - span / 2;
+    const dir = side === "right" ? 1 : -1;
+    const edgeStartX = side === "left" ? 214 : 436;
+    const edgeEndX = side === "left" ? 164 : 486;
+    const gap = Math.abs(edgeEndX - edgeStartX);
+    const midIndex = (count - 1) / 2;
+    const maxTier = Math.floor(count / 2) - 1;
     items.forEach((item, index) => {
       const y = Math.round(topY + index * rowPitch);
-      const x = side === "left" ? 94 : 556;
+      const x = side === "left" ? 84 : 566;
       const hostOffset = count === 1 ? 0 : Math.round((index / (count - 1) - 0.5) * 28);
+      // Stagger vertical trunks so outer rows bend closer to the host and never cross inner rows.
+      const tier = Math.floor(Math.abs(index - midIndex));
+      const minLead = 18;
+      const maxLead = gap - 18;
+      const lead =
+        maxTier <= 0
+          ? gap / 2
+          : Math.round(maxLead - (tier / maxTier) * Math.max(0, maxLead - minLead));
       positions.set(item.id, {
         id: item.id,
         side,
         x,
         y,
-        edgeStartX: side === "left" ? 214 : 436,
+        edgeStartX,
         edgeStartY: centerY + hostOffset,
-        edgeEndX: side === "left" ? 174 : 476,
+        edgeEndX,
         edgeEndY: y,
+        elbowX: edgeStartX + dir * lead,
       });
     });
   };

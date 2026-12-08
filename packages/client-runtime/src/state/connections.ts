@@ -13,6 +13,7 @@ import {
   type PullRequestRoutingPermission,
   type StoredPullRequestRoutingPermission,
 } from "../connection/pullRequestRoutingPermissions.ts";
+import { createRemovedEnvironmentIdsValueAtom } from "./bottega/removedEnvironmentIds.ts";
 import {
   createAtomCommandScheduler,
   createRuntimeCommand,
@@ -84,6 +85,9 @@ export function createEnvironmentCatalogAtoms<R, E>(
   const catalogValueAtom = Atom.make((get) =>
     AsyncResult.getOrElse(get(catalogAtom), () => EMPTY_ENVIRONMENT_CATALOG_STATE),
   ).pipe(Atom.withLabel("environment-catalog-value"));
+
+  // bottega: Reactive mirror of EnvironmentRegistry.removedIds for Connect disconnect state.
+  const removedIdsValueAtom = createRemovedEnvironmentIdsValueAtom(runtime);
 
   const pullRequestRoutingPermissionsAtom = runtime.atom(
     Stream.unwrap(
@@ -216,6 +220,8 @@ export function createEnvironmentCatalogAtoms<R, E>(
   return {
     catalogAtom,
     catalogValueAtom,
+    // bottega: Expose reactive removed environment IDs for Connect UI.
+    removedIdsValueAtom,
     pullRequestRoutingPermissionsValueAtom,
     setPullRequestRoutingPermission,
     networkStatusAtom,

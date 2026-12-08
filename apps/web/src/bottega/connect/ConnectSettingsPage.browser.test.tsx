@@ -12,6 +12,8 @@ import {
 } from "@t3tools/contracts";
 import { findForbiddenConnectTerms } from "@t3tools/shared/bottega/connect";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
+import { useState } from "react";
 
 import { render } from "../../../test/render";
 import type { SharingHost } from "~/bottega/access/useSharingAccess";
@@ -78,6 +80,7 @@ const hostDevice: ConnectDeviceItem = {
   direction: "disconnected",
   online: true,
   compatible: true,
+  incompatibility: null,
   lastSeenAt: null,
   environmentId: EnvironmentId.make("host"),
   environment: null,
@@ -102,6 +105,7 @@ const macMiniDevice: ConnectDeviceItem = {
   direction: "both",
   online: true,
   compatible: true,
+  incompatibility: null,
   lastSeenAt: 1000,
   environmentId: EnvironmentId.make("mini"),
   environment: {
@@ -142,6 +146,7 @@ const iphoneDevice: ConnectDeviceItem = {
   direction: "incoming",
   online: true,
   compatible: true,
+  incompatibility: null,
   lastSeenAt: 1000,
   environmentId: null,
   environment: null,
@@ -222,6 +227,7 @@ describe("ConnectDeviceMap and ConnectDeviceDetailPanel", () => {
           mcpUrl="https://mini.example/mcp"
           updatingState={null}
           onSetDirection={onSetDirection}
+          onRetryDevice={vi.fn(async () => {})}
           onSaveIdentity={onSaveIdentity}
           onApprovePending={vi.fn(async () => {})}
           onDenyPending={vi.fn(async () => {})}
@@ -237,15 +243,21 @@ describe("ConnectDeviceMap and ConnectDeviceDetailPanel", () => {
     await screen.getByRole("button", { name: "+ Add device" }).click();
     await expect.element(screen.getByRole("dialog", { name: "Add a device" })).toBeVisible();
 
-    // Computer shows all 4 directions and applies immediately without confirmation dialog
-    await expect.element(screen.getByRole("button", { name: "Both ways" })).toBeVisible();
-    await expect
-      .element(screen.getByRole("button", { name: "Only this computer uses it" }))
-      .toBeVisible();
-    await expect
-      .element(screen.getByRole("button", { name: "Only it uses this computer" }))
-      .toBeVisible();
-    await screen.getByRole("button", { name: "Disconnect" }).click();
+    // Computer shows all 4 Option D radios with roving tabindex and Arrow-key navigation
+    const bothWaysRadio = screen.getByRole("radio", { name: "Both ways" });
+    const outgoingRadio = screen.getByRole("radio", { name: "Only this computer uses it" });
+    const incomingRadio = screen.getByRole("radio", { name: "Only it uses this computer" });
+    const disconnectRadio = screen.getByRole("radio", { name: "Disconnect" });
+    await expect.element(bothWaysRadio).toHaveAttribute("aria-checked", "true");
+    await expect.element(bothWaysRadio).toHaveAttribute("tabindex", "0");
+    await expect.element(outgoingRadio).toHaveAttribute("tabindex", "-1");
+    await expect.element(incomingRadio).toBeVisible();
+
+    await bothWaysRadio.element().focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(onSetDirection).toHaveBeenCalledWith(macMiniDevice, "outgoing");
+
+    await disconnectRadio.click();
     expect(onSetDirection).toHaveBeenCalledWith(macMiniDevice, "disconnected");
 
     // Inline pencil rename + 4 icon picker
@@ -287,6 +299,7 @@ describe("ConnectDeviceMap and ConnectDeviceDetailPanel", () => {
         mcpUrl={null}
         updatingState={null}
         onSetDirection={vi.fn(async () => {})}
+        onRetryDevice={vi.fn(async () => {})}
         onSaveIdentity={vi.fn(async () => {})}
         onApprovePending={vi.fn(async () => {})}
         onDenyPending={vi.fn(async () => {})}
@@ -297,14 +310,243 @@ describe("ConnectDeviceMap and ConnectDeviceDetailPanel", () => {
       />,
     );
 
-    const useHostBtn = screen.getByRole("button", { name: "Uses this computer" });
+    const useHostBtn = screen.getByRole("radio", { name: "Uses this computer" });
     await expect.element(useHostBtn).toBeDisabled();
-    await expect.element(screen.getByRole("button", { name: "Disconnect" })).toBeEnabled();
+    await expect.element(screen.getByRole("radio", { name: "Disconnect" })).toBeEnabled();
 
     await screen.getByRole("button", { name: "More actions" }).click();
     const items = document.querySelectorAll('[role="menuitem"]');
     expect(items).toHaveLength(1);
     expect(items[0]?.textContent).toContain("Sign it out of my account");
+  });
+
+  it("hides the direction grid and shows a calm recovery strip for offline, connecting, and incompatible computers", async () => {
+    const onSetDirection = vi.fn(async () => {});
+    const onRetryDevice = vi.fn(async () => {});
+    const studioId = EnvironmentId.make("studio");
+    const offlineStudio: ConnectDeviceItem = {
+      ...macMiniDevice,
+      id: "studio",
+      name: "Studio Mac",
+      status: "offline",
+      online: false,
+      compatible: true,
+      updateVersion: null,
+      environment: {
+        environmentId: studioId,
+        label: "Studio Mac",
+        displayUrl: null,
+        relayManaged: true,
+        entry: {
+          enabled: true,
+          target: { _tag: "RelayConnectionTarget", environmentId: studioId, label: "Studio Mac" },
+        },
+        connection: { phase: "reconnecting", error: "Tunnel is offline", traceId: "trc_studio" },
+        serverConfig: null,
+        refusedRouteIds: [],
+      } as never,
+      environmentId: studioId,
+    };
+
+    {
+      await using screen = await render(
+        <ConnectDeviceDetailPanel
+          device={offlineStudio}
+          host={hostDevice}
+          hostConfig={null}
+          hostControllerOnly={false}
+          mcpUrl={null}
+          updatingState={null}
+          onSetDirection={onSetDirection}
+          onRetryDevice={onRetryDevice}
+          onSaveIdentity={vi.fn(async () => {})}
+          onApprovePending={vi.fn(async () => {})}
+          onDenyPending={vi.fn(async () => {})}
+          onCopyMcpUrl={vi.fn()}
+          onCopyDiagnosticId={vi.fn()}
+          onSignOutDevice={vi.fn(async () => true)}
+          onToggleControllerOnly={vi.fn(async () => true)}
+        />,
+      );
+
+      await expect.element(screen.getByText("Studio Mac is offline")).toBeVisible();
+      expect(screen.getByRole("radiogroup").query()).toBeNull();
+      expect(findForbiddenConnectTerms(document.body.textContent ?? "")).toEqual([]);
+      await expect.element(screen.getByRole("button", { name: "Retry now" })).toBeVisible();
+      await expect.element(screen.getByRole("button", { name: "Disconnect" })).toBeVisible();
+    }
+
+    // F6 regression: a computer whose outgoing connection is switched off while incoming remains
+    // allowed stays in the direction RadioGroup so the user can re-enable outgoing without losing incoming.
+    {
+      function ReconnectableHarness() {
+        const [direction, setDirection] = useState<"incoming" | "both">("incoming");
+        const device: ConnectDeviceItem = {
+          ...offlineStudio,
+          direction,
+          status: direction === "incoming" ? "offline" : "online",
+          online: direction === "both",
+          environment: {
+            ...offlineStudio.environment!,
+            entry: {
+              ...offlineStudio.environment!.entry,
+              enabled: direction === "both",
+            },
+          } as never,
+        };
+        return (
+          <ConnectDeviceDetailPanel
+            device={device}
+            host={hostDevice}
+            hostConfig={null}
+            hostControllerOnly={false}
+            mcpUrl={null}
+            updatingState={null}
+            onSetDirection={async (_dev, next) => {
+              if (next === "both" || next === "incoming") setDirection(next);
+            }}
+            onRetryDevice={vi.fn(async () => {})}
+            onSaveIdentity={vi.fn(async () => {})}
+            onApprovePending={vi.fn(async () => {})}
+            onDenyPending={vi.fn(async () => {})}
+            onCopyMcpUrl={vi.fn()}
+            onCopyDiagnosticId={vi.fn()}
+            onSignOutDevice={vi.fn(async () => true)}
+            onToggleControllerOnly={vi.fn(async () => true)}
+          />
+        );
+      }
+
+      await using screen = await render(<ReconnectableHarness />);
+      await expect
+        .element(screen.getByRole("radio", { name: "Only it uses this computer" }))
+        .toHaveAttribute("aria-checked", "true");
+      expect(screen.getByRole("button", { name: "Retry now" }).query()).toBeNull();
+
+      await screen.getByRole("radio", { name: "Both ways" }).click();
+      await expect
+        .element(screen.getByRole("radio", { name: "Both ways" }))
+        .toHaveAttribute("aria-checked", "true");
+      await expect.element(screen.getByText(/Online/)).toBeVisible();
+    }
+
+    const connectingLinux: ConnectDeviceItem = {
+      ...macMiniDevice,
+      id: "linux",
+      name: "Linux Box",
+      status: "connecting",
+      online: false,
+      compatible: true,
+      updateVersion: null,
+      environment: null,
+      environmentId: EnvironmentId.make("linux"),
+    };
+
+    {
+      await using screen = await render(
+        <ConnectDeviceDetailPanel
+          device={connectingLinux}
+          host={hostDevice}
+          hostConfig={null}
+          hostControllerOnly={false}
+          mcpUrl={null}
+          updatingState={null}
+          onSetDirection={vi.fn(async () => {})}
+          onRetryDevice={vi.fn(async () => {})}
+          onSaveIdentity={vi.fn(async () => {})}
+          onApprovePending={vi.fn(async () => {})}
+          onDenyPending={vi.fn(async () => {})}
+          onCopyMcpUrl={vi.fn()}
+          onCopyDiagnosticId={vi.fn()}
+          onSignOutDevice={vi.fn(async () => true)}
+          onToggleControllerOnly={vi.fn(async () => true)}
+        />,
+      );
+
+      await expect.element(screen.getByText("Connecting to Linux Box…")).toBeVisible();
+      expect(screen.getByRole("radiogroup").query()).toBeNull();
+      expect(findForbiddenConnectTerms(document.body.textContent ?? "")).toEqual([]);
+    }
+
+    const incompatibleImac: ConnectDeviceItem = {
+      ...macMiniDevice,
+      id: "old-imac",
+      name: "Old iMac",
+      version: "0.1.0",
+      status: "offline",
+      online: false,
+      compatible: false,
+      incompatibility: "host-outdated",
+      updateVersion: null,
+      environment: null,
+      environmentId: EnvironmentId.make("old-imac"),
+    };
+
+    {
+      await using screen = await render(
+        <ConnectDeviceDetailPanel
+          device={incompatibleImac}
+          host={hostDevice}
+          hostConfig={null}
+          hostControllerOnly={false}
+          mcpUrl={null}
+          updatingState={null}
+          onSetDirection={vi.fn(async () => {})}
+          onRetryDevice={vi.fn(async () => {})}
+          onSaveIdentity={vi.fn(async () => {})}
+          onApprovePending={vi.fn(async () => {})}
+          onDenyPending={vi.fn(async () => {})}
+          onCopyMcpUrl={vi.fn()}
+          onCopyDiagnosticId={vi.fn()}
+          onSignOutDevice={vi.fn(async () => true)}
+          onToggleControllerOnly={vi.fn(async () => true)}
+        />,
+      );
+
+      await expect
+        .element(screen.getByText("This computer is running an older version of Bottega"))
+        .toBeVisible();
+      expect(screen.getByRole("radiogroup").query()).toBeNull();
+      expect(findForbiddenConnectTerms(document.body.textContent ?? "")).toEqual([]);
+    }
+
+    {
+      await using screen = await render(
+        <ConnectDeviceDetailPanel
+          device={{
+            ...incompatibleImac,
+            name: "New Mac Studio",
+            version: "0.2.0",
+            incompatibility: "client-outdated",
+          }}
+          host={hostDevice}
+          hostConfig={null}
+          hostControllerOnly={false}
+          mcpUrl={null}
+          updatingState={null}
+          onSetDirection={vi.fn(async () => {})}
+          onRetryDevice={vi.fn(async () => {})}
+          onSaveIdentity={vi.fn(async () => {})}
+          onApprovePending={vi.fn(async () => {})}
+          onDenyPending={vi.fn(async () => {})}
+          onCopyMcpUrl={vi.fn()}
+          onCopyDiagnosticId={vi.fn()}
+          onSignOutDevice={vi.fn(async () => true)}
+          onToggleControllerOnly={vi.fn(async () => true)}
+        />,
+      );
+
+      await expect.element(screen.getByText("Update Bottega on this computer")).toBeVisible();
+      await expect
+        .element(
+          screen.getByText(
+            "New Mac Studio is running a newer version of Bottega (0.2.0). Update Bottega on this computer to connect.",
+          ),
+        )
+        .toBeVisible();
+      expect(screen.getByRole("radiogroup").query()).toBeNull();
+      expect(findForbiddenConnectTerms(document.body.textContent ?? "")).toEqual([]);
+    }
   });
 });
 

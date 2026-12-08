@@ -147,6 +147,8 @@ export const adoptDiscoveredEnvironments = Effect.fn("connection.adoptDiscovered
 export type ConnectionLayerOptions = RpcSession.RpcSessionOptions &
   RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorizationOptions & {
     readonly routeOrder?: ConnectionDriver.RouteOrder;
+    // bottega: Allow single-environment windows (such as standalone App popups) to skip account-wide host adoption.
+    readonly adoptAccountHosts?: boolean;
   };
 
 export function layerWithOptions(options: ConnectionLayerOptions) {
@@ -187,8 +189,8 @@ export function layerWithOptions(options: ConnectionLayerOptions) {
         Effect.ensuring(markPlatformApplied),
         Effect.forkScoped,
       );
-      // bottega: Keep account machines opt-in until auto-connecting every machine is approved.
-      if (!isHidden("connect-auto-add-account-hosts")) {
+      // bottega: Keep upstream account-host auto-add toggleable via BOTTEGA_HIDDEN_FEATURES and runtime options.
+      if (options.adoptAccountHosts !== false && !isHidden("connect-auto-add-account-hosts")) {
         yield* Deferred.await(platformApplied).pipe(
           Effect.timeoutOption("10 seconds"),
           Effect.andThen(adoptDiscoveredEnvironments()),

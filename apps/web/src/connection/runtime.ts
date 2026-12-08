@@ -10,6 +10,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { Atom } from "effect/reactivity";
 
+import { isAppWindowPath } from "../bottega/apps/routes/appWindowPath";
 import { isGuestPage } from "../guestPage";
 import { isLocalEnvironmentDisabled } from "../localEnvironment";
 
@@ -52,25 +53,27 @@ type ConnectionLayerSource =
   | typeof BackgroundActivityReporter.layerObserver
   | typeof BackgroundActivityReporter.layer;
 
-const layerProvidedClientConnection = layerSnapshotLoader.pipe(
-  Layer.provideMerge(
-    Connection.layerWithOptions({
-      ...WEB_SERVER_CONFIG_SUBSCRIPTION_OPTIONS,
-      pingInterval: "10 seconds",
-    }),
-  ),
-  Layer.provideMerge(
-    Layer.mergeAll(
-      Runtime.layer,
-      layerProvidedConnectionPlatform,
-      BackgroundActivityReporter.layerObserver,
+function buildLayerConnection(options: { readonly adoptAccountHosts: boolean }) {
+  const layerProvidedClientConnection = layerSnapshotLoader.pipe(
+    Layer.provideMerge(
+      Connection.layerWithOptions({
+        ...WEB_SERVER_CONFIG_SUBSCRIPTION_OPTIONS,
+        pingInterval: "10 seconds",
+        // bottega: Standalone App windows scope their catalog to one environment and must not adopt other account hosts.
+        adoptAccountHosts: options.adoptAccountHosts,
+      }),
     ),
-  ),
-);
+    Layer.provideMerge(
+      Layer.mergeAll(
+        Runtime.layer,
+        layerProvidedConnectionPlatform,
+        BackgroundActivityReporter.layerObserver,
+      ),
+    ),
+  );
 
-const layerConnection = BackgroundActivityReporter.layer.pipe(
-  Layer.provideMerge(layerProvidedClientConnection),
-);
+  return BackgroundActivityReporter.layer.pipe(Layer.provideMerge(layerProvidedClientConnection));
+}
 
 /**
  * A guest has no session here. Building the connection would open the page origin's environment
@@ -78,10 +81,15 @@ const layerConnection = BackgroundActivityReporter.layer.pipe(
  * page the runtime fails to build and every atom on it keeps its empty value.
  */
 const layerForPage = Layer.unwrap(
-  Effect.suspend((): Effect.Effect<typeof layerConnection> =>
+  Effect.suspend((): Effect.Effect<ReturnType<typeof buildLayerConnection>> =>
     isGuestPage()
       ? Effect.die(new Error("The guest page has no environment connection."))
-      : Effect.succeed(layerConnection),
+      : Effect.succeed(
+          buildLayerConnection({
+            adoptAccountHosts:
+              typeof window === "undefined" || !isAppWindowPath(window.location.pathname),
+          }),
+        ),
   ),
 );
 

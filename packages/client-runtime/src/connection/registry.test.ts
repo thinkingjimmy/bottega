@@ -835,7 +835,8 @@ describe("EnvironmentRegistry", () => {
           yield* list(
             discovered(BEARER_TARGET.environmentId),
             discovered(second, "checking"),
-            discovered(first),
+            // bottega: Exercise adopting an offline account host directly, not only online ones.
+            discovered(first, "offline"),
           );
           yield* saved(first);
           expect((yield* entry(first))?.target).toEqual(
@@ -846,16 +847,28 @@ describe("EnvironmentRegistry", () => {
           expect(yield* entry(second)).toBeUndefined();
 
           yield* registry.remove(first);
+          expect(yield* SubscriptionRef.get(registry.removedIds!)).toEqual(new Set([first]));
           yield* list(discovered(first), discovered(second));
           yield* saved(second);
           expect(yield* entry(first)).toBeUndefined();
 
           yield* registry.removeRelayEnvironments();
+          expect(yield* SubscriptionRef.get(registry.removedIds!)).toEqual(new Set());
           // The listing from before the sign-out is still in memory and must not save again.
           yield* SubscriptionRef.update(state, (current) => ({ ...current }));
           yield* list(discovered(first));
           yield* saved(first);
           expect(yield* entry(second)).toBeUndefined();
+
+          // Explicit re-registration clears a locally removed environment id immediately.
+          yield* registry.remove(first);
+          expect(yield* SubscriptionRef.get(registry.removedIds!)).toEqual(new Set([first]));
+          yield* registry.register(
+            new RelayConnectionRegistration({
+              target: new RelayConnectionTarget({ environmentId: first, label: first }),
+            }),
+          );
+          expect(yield* SubscriptionRef.get(registry.removedIds!)).toEqual(new Set());
         }).pipe(Effect.provide(harness.layer), Effect.scoped);
       }),
   );

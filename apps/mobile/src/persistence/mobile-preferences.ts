@@ -151,8 +151,6 @@ export interface Preferences {
   readonly codeWordBreak?: boolean;
   readonly mathRenderingEnabled?: boolean;
   readonly connectOnboardingOptOutAccounts?: ReadonlyArray<string>;
-  // bottega: Remember computers explicitly disconnected on this phone so auto-connect never re-enables them.
-  readonly disconnectedConnectEnvironmentIds?: ReadonlyArray<EnvironmentId>;
   // bottega: Keep setup active if the app exits before its first connection is ready.
   readonly firstEnvironmentPending?: boolean;
   // bottega: Use the same client preference as desktop for project folders.
@@ -260,7 +258,6 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     codeWordBreak?: boolean;
     mathRenderingEnabled?: boolean;
     connectOnboardingOptOutAccounts?: ReadonlyArray<string>;
-    disconnectedConnectEnvironmentIds?: ReadonlyArray<EnvironmentId>;
     // bottega: First-environment setup survives a restart.
     firstEnvironmentPending?: boolean;
     boringSidebarEnabled?: boolean;
@@ -381,12 +378,6 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     preferences.connectOnboardingOptOutAccounts = parsed.connectOnboardingOptOutAccounts.filter(
       (account): account is string => typeof account === "string",
     );
-  }
-  // bottega: Preserve remembered disconnected computer ids across app restarts.
-  if (Array.isArray(parsed.disconnectedConnectEnvironmentIds)) {
-    preferences.disconnectedConnectEnvironmentIds = parsed.disconnectedConnectEnvironmentIds
-      .filter((id): id is string => typeof id === "string" && id.trim().length > 0)
-      .map((id) => EnvironmentId.make(id));
   }
   // bottega: Restore the sidebar layout together with its collapsed folders.
   if (typeof parsed.boringSidebarEnabled === "boolean") {

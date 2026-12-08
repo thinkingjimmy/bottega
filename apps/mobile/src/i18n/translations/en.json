@@ -230,6 +230,11 @@
   "0402a1eb52686023": "Turn failed",
   "0412f6f83f185579": "Clones",
   "041b79d69a47936f": "Steer with a queued message",
+  "042489b148677c1d": [
+    "This phone and ",
+    ["computer"],
+    " are running incompatible versions of Bottega. Update Bottega to connect."
+  ],
   "042a5d9dbed3bfac": [
     [
       "count",
@@ -314,6 +319,10 @@
   "0660957f179fffed": "Sign in to your Bottega account on your computers and this phone. They connect automatically.",
   "0670e7f30dbecd48": "Awaiting device approval",
   "06714781700eb884": "Viewing terminal output.",
+  "0678cdfc2a655f4f": [
+    ["computer"],
+    " is running an older version of Bottega. Open Bottega there to update, and this phone will connect automatically."
+  ],
   "0679c5c182b11ff5": ["Beta: Agent feedback · ", ["label"]],
   "06862a1f626f2db3": "Could not send the files to the page",
   "06a6837ef2355d03": "Checking saved environments on this device.",
@@ -625,6 +634,11 @@
   "0d2a58ed73700173": "tool calls in chat",
   "0d56a11efaf66ce6": ["Failed to clone ", ["name"]],
   "0d58d7191072afa1": "Select a thread",
+  "0d5c0f55dd5db4fc": [
+    "Can’t reach ",
+    ["computer"],
+    " right now. Make sure it’s awake with Bottega open. It will reconnect automatically, and cached chats stay available."
+  ],
   "0d6574bb41b3c877": ["This thread is no longer on ", ["label"]],
   "0d98ad687ea383e8": [
     [
@@ -713,6 +727,7 @@
   "10153adc7d087133": "Disk I/O stalled",
   "1019f7f4e0084b01": "Discard changes?",
   "10205cfa484b5416": "Find out why the sidebar jumps when the window is resized in split view",
+  "1028ffc693244c23": "Add account connection",
   "10521545b6e92148": "The selected project is unavailable. Reconnect and try again.",
   "106be1e8dc6f2be8": "Steer",
   "1072a927e7f1d2be": ["↻ +", ["percent"], "% Resets momentarily"],
@@ -1395,6 +1410,7 @@
   "1d90e83ff6260ec8": "Auto-accept edits",
   "1d97fd51ea7cfe62": "Read files",
   "1d9e702fc079d8e7": [["names"], " reacted with confused emoji"],
+  "1da469c629fc3dbf": "Connect again",
   "1dababaacd5f2de7": "Pull requests are unavailable for this project.",
   "1dd41005f49e42f4": "Reconnect to merge",
   "1dd993097b000338": "Could not display diff",
@@ -2919,6 +2935,7 @@
   "3a006fac1ccf309d": "Clear caches",
   "3a02a2fef4bc8115": "Activity",
   "3a062e698b951ddc": "Unavailable project",
+  "3a092d02a9da73c1": "Disconnect from this phone",
   "3a1561ff3a5676df": [
     [
       "count",
@@ -4091,6 +4108,12 @@
       }
     ]
   ],
+  "51ecffd318969074": [
+    ["computer"],
+    " is running a newer version of Bottega (",
+    ["version"],
+    "). Update Bottega on this phone to connect."
+  ],
   "5200d1e06ba2b6af": "No encryption key in your Keychain. Sign in to that browser once, then retry.",
   "52057c74d550af7f": "Open source licenses",
   "5209de45d9f417c8": "Resolve",
@@ -4332,6 +4355,7 @@
   "56dd442cf27bf0b9": "archive",
   "56ecc44609d48e5f": "Reconnect and check the thread list before trying again.",
   "56ef974c72b05473": "Take Photo",
+  "5704ebaa25b15f55": "Couldn’t save your computer",
   "57068f635a61dfa4": [
     [
       "count",
@@ -4367,6 +4391,7 @@
   ],
   "57a2b2f0a8bbe64e": ["Relay rejected the agent activity publish proof (", ["reason"], ")."],
   "57a3351e8b33d2a4": "Attach the file again and retry.",
+  "57c3a483ab6a1fa5": ["Update Bottega on ", ["computer"]],
   "57d8ca854c22553f": ["Labels (", ["count"], ")…"],
   "57e709214d46e57b": "The thread could not be un-settled.",
   "57ef2ee5f9ac77d8": "Older comments could not be read.",
@@ -4435,6 +4460,7 @@
   "5984e018661f9cab": "Coalesce window (seconds, 10–3600)",
   "5986a583df122852": "View access",
   "5994784ab1680709": "Using…",
+  "599cfefcfea0d9e8": "This phone couldn’t finish saving your computer automatically. Try again below.",
   "599f8a0035749616": "Could not verify your permissions. Retrying automatically.",
   "59a308eb7dd17f55": "Waiting for approval on your computer. Once approved, this device opens Home automatically.",
   "59c47b8b26ebf553": [["provider"], " account options"],
@@ -4630,6 +4656,7 @@
   "5e392fe6184a9cfd": [["percent"], "% used"],
   "5e3c7c602e902d63": "Read a queued message",
   "5e40373706a2f8cd": "Runs share one thread, each in a fresh session without earlier runs' context. Deleting it also deletes this task.",
+  "5e6e28538fbd9d9d": "Wake it and open Bottega there. This phone will connect and open Home automatically.",
   "5e7879b0689aad4c": ["added the ", ["label"], " label"],
   "5e7ade367149c2f6": "Requested changes",
   "5e8486b4fd70d886": "Organize",
@@ -4841,6 +4868,7 @@
       }
     ]
   ],
+  "639e8bec7b1bfbda": "Your existing direct connection stays saved. Adding your Bottega account lets this phone connect from anywhere.",
   "639eca5ec1a73f26": "A risk to judge",
   "63a7449d504a9ef5": "Run action on default branch?",
   "63b1d0d5fac389c6": "Live Activities unavailable",
@@ -5621,6 +5649,7 @@
   "70ea96f13745580c": "Copy",
   "710b4429b8e77959": "You are offline",
   "712008dc3d24f18f": "This thread has no repository worktrees yet.",
+  "71303b86f989bba2": "Your computers are running a newer version of Bottega. Update Bottega on this phone to connect.",
   "714fc58594f960e9": [["seconds"], "s"],
   "715795882962d7ce": "By you",
   "715f10c75e69c6df": "Account",
@@ -6178,6 +6207,7 @@
   ],
   "7ac271fd763812bc": "Queued message",
   "7ac83c5d3de4625e": [["names"], " and ", ["count"], " more"],
+  "7acc2ac75f054354": "Connection details",
   "7ad1d2ae5351e708": "Design options",
   "7ad36fe589384935": "Keeps the full history",
   "7ad97e99a67c320a": "restore",
@@ -6857,7 +6887,6 @@
     ]
   ],
   "8826d571202a4a94": "Preferred order",
-  "8828b937fb5116b1": "Connection cancelled",
   "88371b74f569f3ce": ["Time, ", ["time"], " ", ["zone"]],
   "883cb1fd1467ce6f": "Usage",
   "883d489d2c10e9c0": ["Accepted for ", ["machine"]],
@@ -7048,6 +7077,7 @@
   "8ba15fd303692673": "Save project name",
   "8ba17ef39c0af4ea": "Ended early",
   "8bac05ba4a2e72e0": ["Could not migrate the local connection catalog: ", ["cause"]],
+  "8bade1cf2b6cd983": "Update Bottega on this phone",
   "8bd361a5eab11ad6": [
     [
       "count",
@@ -7942,6 +7972,7 @@
       }
     ]
   ],
+  "9875bcc6cc8ec869": "Connect your saved computers with your account",
   "98766e54ad2d4470": "No output.",
   "987fe73f83ddde4a": [["error"], " Showing saved totals."],
   "9888330e39630ded": "Opening files...",
@@ -8125,6 +8156,11 @@
     ["version"]
   ],
   "9a51a5f0242574c1": "Wake",
+  "9a5caf3922e3c49e": [
+    "This computer is running an older version of Bottega (",
+    ["version"],
+    ") and can’t connect right now. Open Bottega on that computer to update."
+  ],
   "9a6397f82ad26163": ["Open resolved discussion in ", ["path"]],
   "9a70900ce98fb00e": [
     [
@@ -8149,6 +8185,7 @@
   "9ae0a8c313fbf0a6": "No available providers support app AI calls.",
   "9af34f01e4a7048c": "audio input",
   "9af41779502534ed": "Text",
+  "9b02fcfef0eb7df4": "Your computers are running an older version of Bottega. Open Bottega there to update, and this phone will connect automatically.",
   "9b0e859a4b5f00b3": [
     ["device"],
     " wants to connect to ",
@@ -8184,6 +8221,7 @@
   "9bae66086b8f8021": "confused",
   "9bbecec926c3b695": "Retry",
   "9bc76e2b0ed0d8cf": "Site template",
+  "9bcd8d13791184f6": "This computer is running an older version of Bottega and can’t connect right now. Open Bottega on that computer to update.",
   "9bf7e48e6694d2cf": ["Make sure ", ["host"], " is awake and online."],
   "9c14882e16c9eef8": "Write in Markdown…",
   "9c1ae7fa9c9b2d0d": "Earlier steps are not shown.",
@@ -9812,6 +9850,7 @@
   ],
   "bc34dd4771eb7472": "Couldn't change assignees",
   "bc35c6ff2b81f3f4": "Sort",
+  "bc44114a4f75e6af": "Reconnect your computer",
   "bc4eccf8770f17b8": "Connect to a computer to see its projects.",
   "bc5b3e98befaf0e5": ["Environment ", ["environmentId"], " is offline."],
   "bc7359ebbe28ba03": "The provider has more reviewers than it returned. Find additional reviewers on the provider.",
@@ -10293,6 +10332,7 @@
   "c5b5baa12282ba8b": "It cannot go on until its workflow version is registered again.",
   "c5cef962664c63f1": "Original message",
   "c5d0d5f1f2266b17": "Find a model",
+  "c5d58c306aab0274": "Choose a computer on your account to reconnect on this phone.",
   "c5e83111413c49b7": "Minutes between runs",
   "c5e8abebeb78e918": [
     [
@@ -11262,6 +11302,7 @@
   ],
   "d7f98b25055ea418": "Nothing is running.",
   "d80ba0b64baf79e6": "Make pane narrower",
+  "d8118cd3c65e108e": ["Connect ", ["computer"], " with your account"],
   "d818bb7d6e141dec": "Threads",
   "d8253f319a36de54": "ChatGPT token sharing is active",
   "d82c798dc86b7efd": "Passing",
@@ -11326,6 +11367,10 @@
   "d8d33036a2394ac1": "Pull requests from the selected environments' projects appear here.",
   "d8daf5bb27f5b849": "Waiting on free CPU, so agents run slowly.",
   "d8e3daf46a53bee5": ["No conflicts with ", ["branch"]],
+  "d8ebfff1baabb49f": [
+    ["computer"],
+    " is running a newer version of Bottega. Update Bottega on this phone to connect."
+  ],
   "d90f7321ee3d5756": "Connect a computer",
   "d9154846aa52a7cf": [
     [
@@ -11712,6 +11757,10 @@
   ],
   "df2361ee48971150": "Project source",
   "df24e9b98e68ec95": ["Stop ", ["position"], " of ", ["total"]],
+  "df362bfbc39d519f": [
+    ["computer"],
+    " was disconnected from this phone. Connect again whenever you're ready."
+  ],
   "df3ecd16393d3436": ["Bottega on ", ["host"], " did not answer"],
   "df4264a13829e7f0": "Loading messages…",
   "df4fdf30955a7955": "Compacting before the cache expires…",
@@ -12469,6 +12518,7 @@
   "ec5e89ce54bc1048": "Create link",
   "ec64197f38b8217c": "Done",
   "ec7c2ee84df7b03b": "Branch changed · Tap to choose a new line",
+  "ec7fefd3c2c8e077": "Update Bottega on your computers",
   "ec84381209552a7a": [["host"], "'s tunnel is offline"],
   "ec874032cb3e8997": [
     "A token saved here is used before ",
@@ -13285,7 +13335,6 @@
   "fd7eb789f771b34b": ["Phone (", ["device"], ")"],
   "fd84b9005becf313": "This ZIP64 directory is too large or damaged.",
   "fd895c390f33d87d": "Move this thread",
-  "fd8f4bca8c8d846f": "Your computer is online. You can connect again at any time.",
   "fd9d2ae3840573a0": "Saving and sharing files is unavailable on this device.",
   "fda9516fa4e612a9": "Create worktree",
   "fdc9ee42e9488353": [
@@ -13433,6 +13482,7 @@
   ],
   "ff9b619c19ecf1ff": "Viewport",
   "ffb70d35dc17a8fa": "Choose repositories",
+  "ffb84bda27557906": "Once your computer is awake with Bottega open, it will connect on its own. No need to retry here.",
   "ffc50cdf55ade72c": "Pull",
   "ffc88aef160ace4a": "Could not switch branch",
   "ffd3cdd328e21c9d": "Copy",
