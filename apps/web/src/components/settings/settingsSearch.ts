@@ -637,6 +637,13 @@ export const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/appearance",
     searchTerms: [msg("sidebar usage rings button footer quota limits icon")],
   },
+  {
+    id: "thread-popout-windows",
+    title: msg("Thread pop-out windows"),
+    to: "/settings/labs",
+    searchTerms: [msg("beta popout pop out detach floating standalone thread window")],
+    desktopOnly: true,
+  },
 
   {
     id: "tool-call-visibility",

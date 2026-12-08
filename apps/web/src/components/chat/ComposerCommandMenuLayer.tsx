@@ -8,6 +8,7 @@ import { type ReactNode, useDeferredValue, useLayoutEffect, useState } from "rea
 import { createPortal } from "react-dom";
 import { stashPopoverPosition } from "~/bottega/composer/stashPopoverPosition";
 import { observeResize } from "~/lib/observeResize";
+import { usePortalContainer } from "../ui/portal-container";
 
 type ComposerCommandMenuPosition = {
   bottom?: number;
@@ -65,10 +66,13 @@ export function ComposerCommandMenuLayer(props: {
 }) {
   const { anchor, placement } = props;
   const [position, setPosition] = useState<ComposerCommandMenuPosition | null>(null);
+  const portalContainer = usePortalContainer();
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- positions the menu from the composer's DOM rect, tracking window resize, scroll and ancestor resizes
   useLayoutEffect(() => {
     if (!anchor) return;
+    // A thread pop-out shows the composer in another window than the one running this code.
+    const view = anchor.ownerDocument.defaultView ?? window;
 
     // bottega: Use the card for width, and the Stash button for its popover position.
     const composer =
@@ -80,7 +84,7 @@ export function ComposerCommandMenuLayer(props: {
     const stashButton =
       placement === "stash" && anchor instanceof HTMLButtonElement ? anchor : null;
     // bottega: Keep popovers in view when zoom or a soft keyboard changes the visible bounds.
-    const viewport = window.visualViewport;
+    const viewport = view.visualViewport;
     const updatePosition = () => {
       const rect = composer.getBoundingClientRect();
       const next =
@@ -91,11 +95,11 @@ export function ComposerCommandMenuLayer(props: {
               {
                 left: viewport?.offsetLeft ?? 0,
                 top: viewport?.offsetTop ?? 0,
-                width: viewport?.width ?? window.innerWidth,
-                height: viewport?.height ?? window.innerHeight,
+                width: viewport?.width ?? view.innerWidth,
+                height: viewport?.height ?? view.innerHeight,
               },
-              window.innerHeight,
-              window.getComputedStyle(anchor).direction === "rtl",
+              view.innerHeight,
+              view.getComputedStyle(anchor).direction === "rtl",
             )
           : commandMenuPosition(rect, prompt.getBoundingClientRect().top, viewport);
       setPosition((current) =>
@@ -104,8 +108,8 @@ export function ComposerCommandMenuLayer(props: {
     };
 
     updatePosition();
-    window.addEventListener("resize", updatePosition);
-    window.addEventListener("scroll", updatePosition, true);
+    view.addEventListener("resize", updatePosition);
+    view.addEventListener("scroll", updatePosition, true);
     viewport?.addEventListener("resize", updatePosition);
     viewport?.addEventListener("scroll", updatePosition);
 
@@ -117,8 +121,8 @@ export function ComposerCommandMenuLayer(props: {
 
     return () => {
       stopObserving();
-      window.removeEventListener("resize", updatePosition);
-      window.removeEventListener("scroll", updatePosition, true);
+      view.removeEventListener("resize", updatePosition);
+      view.removeEventListener("scroll", updatePosition, true);
       viewport?.removeEventListener("resize", updatePosition);
       viewport?.removeEventListener("scroll", updatePosition);
     };
@@ -140,6 +144,6 @@ export function ComposerCommandMenuLayer(props: {
     >
       {props.children}
     </div>,
-    document.body,
+    portalContainer ?? document.body,
   );
 }
