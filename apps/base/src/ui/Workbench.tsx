@@ -25,7 +25,12 @@ import type { StructureAction } from "../data/schema/structure";
 import { deleteRow, saveView, updateRow, updateSelectOption } from "../data/mutations";
 import { rowCount } from "../data/queries";
 import type { ColumnActions } from "./chrome/ColumnMenu";
-import { TableHeader } from "./chrome/TableHeader";
+import {
+  TableActionsMenu,
+  TableDescriptionInfo,
+  TableHeader,
+  type TableActionMenuProps,
+} from "./chrome/TableHeader";
 import { ViewToolbar } from "./chrome/ViewToolbar";
 import { DeferredView, loadChartView, loadMapView } from "./DeferredView";
 import { WorkspaceDialog, type Editing } from "./editors/WorkspaceDialog";
@@ -61,6 +66,7 @@ const withSort = <T extends Extract<View, { kind: "table" | "list" | "kanban" }>
 
 export function Workbench({
   table,
+  compactLayout = false,
   revision,
   refresh,
   targetView,
@@ -74,6 +80,7 @@ export function Workbench({
   switcher,
 }: {
   table: BaseTable;
+  compactLayout?: boolean;
   switcher: ReactNode;
   changeStructure: (action: StructureAction, column?: string) => void;
   importCsv: () => void;
@@ -282,20 +289,33 @@ export function Workbench({
     view.kind,
     view.kind === "table" && view.config.groupBy,
   ]);
+  const visibleColumnCount =
+    view.kind === "table"
+      ? table.columns.filter(
+          (column) => !column.hidden && !view.config.hiddenColumns?.includes(column.id),
+        ).length
+      : 0;
+  const rowTotal = count?.data ?? table.rowCount;
+  const rowCountLabel = t("rows", { count: rowTotal });
+  const mergedTableFooter = compactLayout && view.kind === "table" && visibleColumnCount > 0;
+  const tableActions: TableActionMenuProps = {
+    canWrite,
+    writable,
+    exporting,
+    exportCsv: () => void downloadCsv(),
+    importCsv,
+    showStats: () => setStats(true),
+    changeStructure,
+  };
 
   return (
-    <section className="workbench" data-table={table.name} data-view={view.kind}>
-      <TableHeader
-        switcher={switcher}
-        table={table}
-        canWrite={canWrite}
-        writable={writable}
-        exporting={exporting}
-        exportCsv={() => void downloadCsv()}
-        importCsv={importCsv}
-        showStats={() => setStats(true)}
-        changeStructure={changeStructure}
-      />
+    <section
+      className="workbench"
+      data-table={table.name}
+      data-view={view.kind}
+      data-compact={compactLayout ? "" : undefined}
+    >
+      {compactLayout ? null : <TableHeader switcher={switcher} table={table} {...tableActions} />}
       <ViewToolbar
         table={table}
         views={views}
@@ -317,6 +337,17 @@ export function Workbench({
             editView({ ...view, config: { ...view.config, groupBy: groupBy || undefined } });
           if (view.kind === "kanban") editView({ ...view, config: { ...view.config, groupBy } });
         }}
+        compact={compactLayout}
+        heading={compactLayout ? table.name : undefined}
+        leading={
+          compactLayout ? (
+            <div className="panel-table-controls">
+              {switcher}
+              {table.description ? <TableDescriptionInfo description={table.description} /> : null}
+              <TableActionsMenu {...tableActions} compact />
+            </div>
+          ) : undefined
+        }
       />
       {writeError || count?.error ? <ReadError error={writeError || count?.error} /> : null}
       {view.config.missingColumns?.length ? (
@@ -345,6 +376,9 @@ export function Workbench({
                 editView({ ...view, config: { ...view.config, columnWidths } }, { column, width });
               }}
               changeCalculation={changeCalculation}
+              footerRowCount={
+                mergedTableFooter ? { value: rowTotal, label: rowCountLabel } : undefined
+              }
               {...shared}
             />
           ) : null}
@@ -379,11 +413,13 @@ export function Workbench({
           ) : null}
         </ViewErrorBoundary>
       </div>
-      <p className="view-footer">
-        <span className="row-count" data-row-count={count?.data ?? table.rowCount}>
-          {t("rows", { count: count?.data ?? table.rowCount })}
-        </span>
-      </p>
+      {mergedTableFooter ? null : (
+        <p className="view-footer">
+          <span className="row-count" data-row-count={rowTotal}>
+            {rowCountLabel}
+          </span>
+        </p>
+      )}
       {stats ? (
         <ColumnStats
           table={table}

@@ -51,16 +51,9 @@ export function TableSwitcher({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button type="button" className="table-switch" aria-label={t("tables")}>
-          {active.groupLabel ? (
-            <>
-              <span className="table-switch-group">{active.groupLabel}</span>
-              <span className="table-switch-sep" aria-hidden>
-                /
-              </span>
-            </>
-          ) : null}
+          <Table2 size={14} className="table-switch-icon" aria-hidden />
           <span className="table-switch-name">{active.name}</span>
-          <ChevronDown size={14} aria-hidden />
+          <ChevronDown size={13} aria-hidden />
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="table-switcher">

@@ -100,6 +100,7 @@ export const en = {
   findTable: "Find a table…",
   newTable: "New table",
   tableName: "Table name",
+  tableDescription: "Table description",
   tablePurpose: "What does this table track?",
   emptyTableChoices: "Create a table or ask your agent to record data here.",
   renameTable: "Rename table",

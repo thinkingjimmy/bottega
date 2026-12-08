@@ -173,6 +173,7 @@ export function BaseApp() {
               )
             }
             table={active}
+            compactLayout={!usesTablePages}
             revision={catalog.revision}
             refresh={catalog.refresh}
             theme={theme}

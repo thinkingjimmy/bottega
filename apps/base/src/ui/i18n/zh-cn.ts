@@ -99,6 +99,7 @@ export const zh_cn = {
   findTable: "搜索数据表…",
   newTable: "新建表",
   tableName: "表名",
+  tableDescription: "表说明",
   tablePurpose: "这张表记录什么？",
   emptyTableChoices: "新建一张表，或让 agent 在这里记录数据。",
   renameTable: "重命名表",

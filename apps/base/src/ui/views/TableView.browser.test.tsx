@@ -6,8 +6,8 @@
  */
 
 import { useRef, useState } from "react";
-import { expect, it } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { expect, it, vi } from "vite-plus/test";
+import { page, userEvent } from "vite-plus/test/browser";
 import { act, render, stubGlobal } from "../../../../web/test/render";
 import type { BaseColumn, SqlRow, SqlValue } from "../../core/model/base-values";
 import { BaseLocaleProvider, initBaseLocale } from "../i18n/translate";
@@ -132,4 +132,286 @@ it("keeps the edited row mounted during a scroll and restores the next cell's fo
   await expect.element(details).toHaveValue("Details 1");
   expect(rows[0]?.name).toBe("First expense");
   expect(rows[101]?.name).toBe("Row 102");
+});
+
+it("keeps the first column calculation clickable when the row count merges into the summary bar", async () => {
+  const rows = [
+    { id: 1, name: "Coffee", amount: 12.9, __base_storage: "itf" },
+    { id: 2, name: "Lunch", amount: 26, __base_storage: "iti" },
+  ];
+  const mockQuery = async <Row extends SqlRow>(sql: string) => {
+    if (sql.includes("matched_count")) {
+      return {
+        rows: [{ matched_count: 2, r0: 12345.67, r1: 2, r2: 0, r3: 2 }] as unknown as Row[],
+        hasMore: false,
+      };
+    }
+    return { rows: rows as unknown as Row[], hasMore: false, tableVersion: "v1" };
+  };
+  using _sdk = stubGlobal("bottega", {
+    db: {
+      query: mockQuery,
+      async exec() {
+        return { changes: 0, lastInsertRowid: 0 };
+      },
+    },
+  });
+  const { TableView } = await import("./TableView");
+  const { sdk } = await import("../../data/sdk");
+  using _querySpy = vi.spyOn(sdk.db, "query").mockImplementation(mockQuery);
+  await initBaseLocale("en");
+  const table = {
+    name: "Ledger",
+    description: "Daily ledger",
+    rowCount: rows.length,
+    columns: [
+      column("name", "Item"),
+      { ...column("amount", "Amount"), type: "number" as const, sqlType: "REAL" },
+    ],
+    views: [],
+  };
+  let chosen: { column: string; value: string | null } | undefined;
+  const noop = () => {};
+  const container = document.createElement("div");
+  Object.assign(container.style, {
+    display: "flex",
+    flexDirection: "column",
+    width: "520px",
+    height: "280px",
+  });
+  await using screen = await render(
+    <BaseLocaleProvider>
+      <TableView
+        table={table}
+        revision={1}
+        view={{ kind: "table", id: "all", name: "All", config: {} }}
+        writable
+        savingView={false}
+        overlay={(items) => items}
+        edit={noop}
+        remove={noop}
+        refresh={async () => 1}
+        changeSort={noop}
+        changeWidth={noop}
+        changeCalculation={(col, value) => {
+          chosen = { column: col, value };
+        }}
+        footerRowCount={{ value: rows.length, label: "2 rows" }}
+        columnActions={{
+          writable: true,
+          canWrite: true,
+          editField: noop,
+          changeStructure: noop,
+          addColumn: noop,
+        }}
+      />
+    </BaseLocaleProvider>,
+    { container },
+  );
+
+  await expect.element(screen.getByText("2 rows")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Item, Calculate", exact: true }));
+  await userEvent.click(screen.getByRole("option", { name: /Filled/ }));
+  expect(chosen).toEqual({ column: "name", value: "filled" });
+
+  // Keep the merged summary footer flush at the bottom of the container even under horizontal overflow,
+  // sync horizontal scrolling from both grid and footer, and avoid bogus scroll under a classic vertical gutter.
+  const narrow = document.createElement("div");
+  Object.assign(narrow.style, {
+    display: "flex",
+    flexDirection: "column",
+    width: "220px",
+    height: "240px",
+  });
+  await using narrowScreen = await render(
+    <BaseLocaleProvider>
+      <TableView
+        table={table}
+        revision={1}
+        view={{ kind: "table", id: "all", name: "All", config: {} }}
+        writable
+        savingView={false}
+        overlay={(items) => items}
+        edit={noop}
+        remove={noop}
+        refresh={async () => 1}
+        changeSort={noop}
+        changeWidth={noop}
+        changeCalculation={noop}
+        footerRowCount={{ value: rows.length, label: "2 rows" }}
+        columnActions={{
+          writable: true,
+          canWrite: true,
+          editField: noop,
+          changeStructure: noop,
+          addColumn: noop,
+        }}
+      />
+    </BaseLocaleProvider>,
+    { container: narrow },
+  );
+  const viewport = narrow.querySelector<HTMLElement>(".table-viewport")!;
+  const summaryBar = narrow.querySelector<HTMLElement>(".table-summary-bar")!;
+  expect(viewport.contains(summaryBar)).toBe(false);
+  expect(
+    Math.abs(summaryBar.getBoundingClientRect().bottom - narrow.getBoundingClientRect().bottom),
+  ).toBeLessThanOrEqual(1);
+  viewport.scrollLeft = 60;
+  viewport.dispatchEvent(new Event("scroll"));
+  expect(summaryBar.scrollLeft).toBe(viewport.scrollLeft);
+  summaryBar.scrollLeft = 24;
+  summaryBar.dispatchEvent(new Event("scroll"));
+  expect(viewport.scrollLeft).toBe(summaryBar.scrollLeft);
+  await expect.element(narrowScreen.getByText("2 rows")).toBeVisible();
+
+  // With a classic vertical scrollbar gutter and a table that fits horizontally, the footer must not scroll past 0.
+  const classicGutter = document.createElement("div");
+  Object.assign(classicGutter.style, {
+    display: "flex",
+    flexDirection: "column",
+    width: "520px",
+    height: "220px",
+  });
+  await using gutterScreen = await render(
+    <BaseLocaleProvider>
+      <TableView
+        table={table}
+        revision={1}
+        view={{ kind: "table", id: "all", name: "All", config: {} }}
+        writable
+        savingView={false}
+        overlay={(items) => items}
+        edit={noop}
+        remove={noop}
+        refresh={async () => 1}
+        changeSort={noop}
+        changeWidth={noop}
+        changeCalculation={noop}
+        footerRowCount={{ value: rows.length, label: "2 rows" }}
+        columnActions={{
+          writable: true,
+          canWrite: true,
+          editField: noop,
+          changeStructure: noop,
+          addColumn: noop,
+        }}
+      />
+    </BaseLocaleProvider>,
+    { container: classicGutter },
+  );
+  const gutterSummaryBar = classicGutter.querySelector<HTMLElement>(".table-summary-bar")!;
+  gutterSummaryBar.style.setProperty("--summary-scrollbar-end", "11px");
+  gutterSummaryBar.scrollLeft = 11;
+  expect(gutterSummaryBar.scrollLeft).toBe(0);
+  await expect.element(gutterScreen.getByText("2 rows")).toBeVisible();
+
+  // When the first column is wider than maxFrozenWidth (400 px > 240 px), the grid lets it scroll;
+  // the merged footer must also let its first calculation scroll so the second calculation stays clickable.
+  let wideChosen: { column: string; value: string | null } | undefined;
+  const wideFirst = document.createElement("div");
+  Object.assign(wideFirst.style, {
+    display: "flex",
+    flexDirection: "column",
+    width: "302px",
+    height: "240px",
+  });
+  await using wideScreen = await render(
+    <BaseLocaleProvider>
+      <TableView
+        table={table}
+        revision={1}
+        view={{
+          kind: "table",
+          id: "all",
+          name: "All",
+          config: { columnWidths: { name: 400, amount: 112 } },
+        }}
+        writable
+        savingView={false}
+        overlay={(items) => items}
+        edit={noop}
+        remove={noop}
+        refresh={async () => 1}
+        changeSort={noop}
+        changeWidth={noop}
+        changeCalculation={(col, value) => {
+          wideChosen = { column: col, value };
+        }}
+        footerRowCount={{ value: rows.length, label: "2 rows" }}
+        columnActions={{
+          writable: true,
+          canWrite: true,
+          editField: noop,
+          changeStructure: noop,
+          addColumn: noop,
+        }}
+      />
+    </BaseLocaleProvider>,
+    { container: wideFirst },
+  );
+  const wideViewport = wideFirst.querySelector<HTMLElement>(".table-viewport")!;
+  wideViewport.scrollLeft = wideViewport.scrollWidth;
+  wideViewport.dispatchEvent(new Event("scroll"));
+  await expect.element(wideScreen.getByText("2 rows")).toBeVisible();
+  await userEvent.click(wideScreen.getByRole("button", { name: /^Amount,/ }));
+  await userEvent.click(page.getByRole("option", { name: /Average/ }));
+  expect(wideChosen).toEqual({ column: "amount", value: "avg" });
+
+  // In a narrow read-only first column, the row count truncates so the calculation value stays unclipped.
+  const narrowReadOnlyTable = {
+    ...table,
+    columns: [table.columns[1]!, table.columns[0]!],
+  };
+  const narrowReadOnly = document.createElement("div");
+  Object.assign(narrowReadOnly.style, {
+    display: "flex",
+    flexDirection: "column",
+    width: "320px",
+    height: "220px",
+  });
+  await using readOnlyScreen = await render(
+    <BaseLocaleProvider>
+      <TableView
+        table={narrowReadOnlyTable}
+        revision={1}
+        view={{
+          kind: "table",
+          id: "all",
+          name: "All",
+          config: { columnWidths: { amount: 112 } },
+        }}
+        writable={false}
+        savingView={false}
+        overlay={(items) => items}
+        edit={noop}
+        remove={noop}
+        refresh={async () => 1}
+        changeSort={noop}
+        changeWidth={noop}
+        changeCalculation={noop}
+        footerRowCount={{ value: 1234, label: "1,234 rows" }}
+        columnActions={{
+          writable: false,
+          canWrite: false,
+          editField: noop,
+          changeStructure: noop,
+          addColumn: noop,
+        }}
+      />
+    </BaseLocaleProvider>,
+    { container: narrowReadOnly },
+  );
+  await expect.element(readOnlyScreen.getByText("1,234 rows")).toBeVisible();
+  await expect.element(readOnlyScreen.getByText("12,345.67")).toBeVisible();
+  const leadingCell = narrowReadOnly.querySelector<HTMLElement>(".summary-leading-cell")!;
+  const summaryValue = leadingCell.querySelector<HTMLElement>(".summary-value")!;
+  const rowCount = leadingCell.querySelector<HTMLElement>(".row-count")!;
+  expect(summaryValue.scrollWidth).toBeLessThanOrEqual(summaryValue.clientWidth + 1);
+  expect(summaryValue.getBoundingClientRect().right).toBeLessThanOrEqual(
+    leadingCell.getBoundingClientRect().right + 1,
+  );
+  expect(rowCount.scrollWidth).toBeGreaterThan(rowCount.clientWidth);
+  expect(rowCount.getBoundingClientRect().right).toBeLessThanOrEqual(
+    summaryValue.getBoundingClientRect().left + 1,
+  );
 });
