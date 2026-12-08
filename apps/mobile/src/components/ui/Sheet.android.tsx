@@ -17,8 +17,9 @@ export function Sheet(props: SheetProps) {
   const [isOpen, setIsOpen] = useState(true);
   return (
     <FormSheet
-      isOpen={isOpen && props.androidOpen !== false}
-      detents={[0.5, 0.9]}
+      // bottega: Support cross-platform controlled dismissal and tuned initial detent height.
+      isOpen={isOpen && props.open !== false && props.androidOpen !== false}
+      detents={[props.initialDetent ?? 0.5, 0.9]}
       prefersGrabberVisible={false}
       preventNativeDismiss={props.dismissDisabled}
       nativeContainerStyle={containerStyle}
