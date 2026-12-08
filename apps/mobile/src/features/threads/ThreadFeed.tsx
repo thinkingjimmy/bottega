@@ -667,6 +667,8 @@ function AssistantForkButton(props: {
       ) : (
         <SymbolView
           name="arrow.triangle.branch"
+          // bottega: Match the stroke of the adjacent iOS copy and share symbols.
+          weight="light"
           size={props.iconSize}
           tintColor={props.iconColor}
           type="monochrome"
