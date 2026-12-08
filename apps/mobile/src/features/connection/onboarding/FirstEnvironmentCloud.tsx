@@ -8,12 +8,15 @@
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useAuth, useUser } from "@clerk/expo";
 import { useAtomValue } from "@effect/atom-react";
+import {
+  hasRelayRoute,
+  orchestrationProtocolCompatibilityError,
+} from "@t3tools/client-runtime/connection";
 import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
 import { resolveEnvironmentMachineKind, type EnvironmentId } from "@t3tools/contracts";
 import type { RelayClientEnvironmentRecord } from "@t3tools/contracts/relay";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { AsyncResult } from "effect/reactivity";
 import { useGT, useMessages } from "gt-react-native";
 import { useEffect, useEffectEvent, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -22,19 +25,13 @@ import { EnvironmentMachineSymbol } from "../../../components/EnvironmentMachine
 import { AppActivityIndicator } from "../../../components/ui/AppActivityIndicator";
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
+import { Button } from "../../../components/ui/Button";
 import { environmentCatalog } from "../../../connection/catalog";
 import { cn } from "../../../lib/cn";
-import { mobilePreferencesAtom } from "../../../state/preferences";
 import { relayEnvironmentDiscovery } from "../../../state/relay";
 import type { WorkspaceEnvironment } from "../../../state/workspaceModel";
 import { availableCloudEnvironmentPresentation } from "../../cloud/cloudEnvironmentPresentation";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
-import {
-  mobileConnectAutoStateAtom,
-  resetMobileConnectAutoAttempts,
-  resolveAccountOnlyAutoConnectStatus,
-  selectMobileAutoConnectCandidates,
-} from "../../apps/connect/mobileConnectAutoState";
 import { useConnectionController, type RelayEnvironmentView } from "../useConnectionController";
 import { FirstEnvironmentAuth } from "./FirstEnvironmentAuth";
 import {
@@ -50,11 +47,13 @@ import {
 } from "./FirstEnvironmentScreen";
 import { FirstEnvironmentStatus } from "./FirstEnvironmentStatus";
 
+const ADOPTION_WAIT_TIMEOUT_MS = 8_000;
+
 interface DiscoveredComputer {
   readonly environmentId: EnvironmentId;
   readonly label: string;
   readonly availability: RelayEnvironmentView["availability"];
-  readonly protocolVersion: number | undefined;
+  readonly compatible: boolean;
 }
 
 export function FirstEnvironmentCloud(props: {
@@ -74,6 +73,7 @@ export function FirstEnvironmentCloud(props: {
   const { isLoaded, isSignedIn, userId, signOut } = useAuth({ treatPendingAsSignedOut: false });
   const { user } = useUser();
   const [error, setError] = useState<string | null>(null);
+  const [timedOutAdoptionKey, setTimedOutAdoptionKey] = useState<string | null>(null);
   const [settled, setSettled] = useState<{
     readonly userId: string;
     readonly key: string;
@@ -81,26 +81,22 @@ export function FirstEnvironmentCloud(props: {
   } | null>(null);
   const discovery = useAtomValue(relayEnvironmentDiscovery.stateValueAtom);
   const catalog = useAtomValue(environmentCatalog.catalogValueAtom);
+  const removedIds = useAtomValue(environmentCatalog.removedIdsValueAtom);
   const relaySession = useAtomValue(managedRelaySessionAtom);
-  const preferencesResult = useAtomValue(mobilePreferencesAtom);
-  const autoConnectState = useAtomValue(mobileConnectAutoStateAtom);
   const controller = useConnectionController();
 
   const available = controller.availableRelayEnvironments;
   const listingError = controller.relayDiscovery.error;
   const offline = controller.relayDiscovery.isOffline;
   const hasListingError = listingError !== null || offline;
-  const disconnectedIds = new Set<EnvironmentId>(
-    AsyncResult.isSuccess(preferencesResult)
-      ? (preferencesResult.value.disconnectedConnectEnvironmentIds ?? [])
-      : [],
-  );
   const currentUserId = isSignedIn ? (userId ?? null) : null;
   const discoveredNow: ReadonlyArray<DiscoveredComputer> = available.map((entry) => ({
     environmentId: entry.environment.environmentId,
     label: entry.environment.label,
     availability: entry.availability,
-    protocolVersion: entry.status?.descriptor?.orchestrationProtocolVersion,
+    compatible:
+      entry.status?.descriptor === undefined ||
+      orchestrationProtocolCompatibilityError(entry.status.descriptor) === null,
   }));
   const checkingNow = discoveredNow.some((entry) => entry.availability === "checking");
   const canSettle = accountOnly && currentUserId !== null && !props.environment;
@@ -123,33 +119,89 @@ export function FirstEnvironmentCloud(props: {
     hasListingError,
   });
   const hasCheckingEnvironment = computers.some((entry) => entry.availability === "checking");
-  const autoConnectCandidates = selectMobileAutoConnectCandidates({
-    discovered: computers,
-    catalogEntries: catalog.entries,
-    disconnectedEnvironmentIds: disconnectedIds,
+  const pendingAdoptionIds = computers
+    .filter(
+      (entry) =>
+        entry.availability !== "checking" &&
+        entry.compatible &&
+        !catalog.entries.has(entry.environmentId) &&
+        !removedIds.has(entry.environmentId),
+    )
+    .map((entry) => entry.environmentId)
+    .sort();
+  const pendingAdoptionKey = pendingAdoptionIds.join(",");
+  const hasPendingAdoption = pendingAdoptionIds.length > 0;
+  const adoptionTimedOut =
+    hasPendingAdoption &&
+    timedOutAdoptionKey !== null &&
+    timedOutAdoptionKey === pendingAdoptionKey;
+  const pendingAdoptionEnvironments = available.filter(
+    (entry) =>
+      entry.availability !== "checking" &&
+      !catalog.entries.has(entry.environment.environmentId) &&
+      !removedIds.has(entry.environment.environmentId) &&
+      (entry.status?.descriptor === undefined ||
+        orchestrationProtocolCompatibilityError(entry.status.descriptor) === null),
+  );
+  const directOnlyAccountEnvironments = available.filter((entry) => {
+    const existing = catalog.entries.get(entry.environment.environmentId);
+    return (
+      existing !== undefined &&
+      !hasRelayRoute(existing) &&
+      (entry.status?.descriptor === undefined ||
+        orchestrationProtocolCompatibilityError(entry.status.descriptor) === null)
+    );
   });
-  const autoConnectStatus = resolveAccountOnlyAutoConnectStatus({
-    userId: currentUserId,
-    candidateIds: autoConnectCandidates.map((entry) => entry.environmentId),
-    autoState: autoConnectState,
-  });
+  const hasDirectOnlyAccountComputers =
+    !hasPendingAdoption && directOnlyAccountEnvironments.length > 0;
+  const removedCompatibleEnvironments = available.filter(
+    (entry) =>
+      removedIds.has(entry.environment.environmentId) &&
+      (entry.status?.descriptor === undefined ||
+        orchestrationProtocolCompatibilityError(entry.status.descriptor) === null),
+  );
+  const hasRemovedComputersOnly =
+    !hasPendingAdoption &&
+    !hasDirectOnlyAccountComputers &&
+    computers.some((entry) => entry.compatible && removedIds.has(entry.environmentId)) &&
+    computers.every((entry) => !entry.compatible || removedIds.has(entry.environmentId));
+  const incompatible = computers
+    .filter((entry) => !entry.compatible && !removedIds.has(entry.environmentId))
+    .map((entry) => entry.label);
   const unreachable = computers
     .filter(
       (entry) =>
+        entry.compatible &&
         (entry.availability === "offline" || entry.availability === "error") &&
-        !disconnectedIds.has(entry.environmentId),
+        !removedIds.has(entry.environmentId),
     )
     .map((entry) => entry.label);
+  const hasIncompatibleComputersOnly = incompatible.length > 0 && unreachable.length === 0;
   const accountOnlyPhase = resolveAccountOnlyCloudPhase({
     listed: discovery.listed,
     refreshing: discovery.refreshing,
     hasSettledDiscovery,
     hasListingError,
     hasCheckingEnvironment,
-    isAutoConnecting: autoConnectStatus.isConnecting,
-    hasRetriableOnlineEnvironment: autoConnectStatus.hasRetriable,
+    hasPendingAdoption,
+    adoptionTimedOut,
+    hasDirectOnlyAccountComputers,
+    hasRemovedComputersOnly,
+    hasIncompatibleComputersOnly,
     hasUnreachableComputer: unreachable.length > 0,
   });
+
+  // bottega: Bound waiting on background adoption so a failed catalog write exits the loader with a retry action.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- bounded timer watches whether background adoption saves pending hosts
+  useEffect(() => {
+    if (!accountOnly || !isSignedIn || props.environment || !pendingAdoptionKey) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      setTimedOutAdoptionKey(pendingAdoptionKey);
+    }, ADOPTION_WAIT_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [accountOnly, isSignedIn, pendingAdoptionKey, props.environment]);
 
   const pollDiscovery = useEffectEvent(() => {
     void controller.refreshRelayEnvironments();
@@ -184,15 +236,16 @@ export function FirstEnvironmentCloud(props: {
     relaySession,
   ]);
 
-  // bottega: Poll account discovery every 2.5s while no computer can connect, so the phone connects within 3s of one signing in or waking. A tick is skipped while a listing is in flight.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- polls the relay discovery timer while waiting for the first computer to sign in
+  // bottega: Keep account discovery active during first-run setup until an account host connects, including while showing an offline or direct-only host so a newly signed-in computer is discovered automatically.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- polls relay discovery while waiting for the first account host to become ready
   useEffect(() => {
-    if (
-      !accountOnly ||
-      !isSignedIn ||
-      props.environment ||
-      (accountOnlyPhase !== "waiting-for-computer" && accountOnlyPhase !== "computer-unreachable")
-    ) {
+    const waitingForReadyHost = props.environment
+      ? props.environment.connectionState !== "connected"
+      : accountOnlyPhase === "waiting-for-computer" ||
+        accountOnlyPhase === "computer-unreachable" ||
+        accountOnlyPhase === "computer-update-required" ||
+        accountOnlyPhase === "add-account-route";
+    if (!accountOnly || !isSignedIn || !waitingForReadyHost) {
       return;
     }
     const interval = setInterval(() => {
@@ -211,6 +264,35 @@ export function FirstEnvironmentCloud(props: {
       }
     });
   };
+
+  const accountEmail = user?.primaryEmailAddress?.emailAddress ?? null;
+
+  const accountFootnote = (
+    <View className="flex-row items-center justify-center gap-1.5 pt-1">
+      {accountEmail ? (
+        <>
+          <Text
+            className="max-w-[210px] text-xs text-foreground-muted"
+            numberOfLines={1}
+            ellipsizeMode="middle"
+          >
+            {accountEmail}
+          </Text>
+          <Text className="text-xs text-foreground-muted/50">·</Text>
+        </>
+      ) : null}
+      <Pressable
+        accessibilityRole="button"
+        disabled={props.busy}
+        onPress={switchAccount}
+        className="min-h-8 justify-center px-0.5 active:opacity-70"
+      >
+        <Text className="text-xs font-t3-medium text-foreground underline">
+          {gt`Switch account`}
+        </Text>
+      </Pressable>
+    </View>
+  );
 
   if (!isLoaded) {
     return (
@@ -240,6 +322,7 @@ export function FirstEnvironmentCloud(props: {
         busy={props.busy}
         onCancel={props.onCancelConnection}
         onSignInAgain={switchAccount}
+        accountFootnote={accountOnly ? accountFootnote : undefined}
       />
     );
   }
@@ -247,7 +330,6 @@ export function FirstEnvironmentCloud(props: {
   const loading =
     controller.relayDiscovery.isRefreshing || (!discovery.listed && !listingError && !offline);
   const showEmptyState = !loading && !hasListingError && available.length === 0;
-  const accountEmail = user?.primaryEmailAddress?.emailAddress ?? null;
 
   const refresh = () => {
     setError(null);
@@ -290,92 +372,225 @@ export function FirstEnvironmentCloud(props: {
     }),
   );
 
-  const accountFootnote = (
-    <View className="flex-row items-center justify-center gap-1.5 pt-1">
-      {accountEmail ? (
-        <>
-          <Text
-            className="max-w-[210px] text-xs text-foreground-muted"
-            numberOfLines={1}
-            ellipsizeMode="middle"
-          >
-            {accountEmail}
-          </Text>
-          <Text className="text-xs text-foreground-muted/50">·</Text>
-        </>
-      ) : null}
-      <Pressable
-        accessibilityRole="button"
-        disabled={props.busy}
-        onPress={switchAccount}
-        className="min-h-8 justify-center px-0.5 active:opacity-70"
-      >
-        <Text className="text-xs font-t3-medium text-foreground underline">
-          {gt`Switch account`}
-        </Text>
-      </Pressable>
-    </View>
-  );
-
-  // bottega: Account-only Connect discovers and auto-connects computers first; offer retry after failure/cancellation instead of spinning forever.
+  // bottega: Account-only Connect discovers and auto-adds computers; offer targeted recovery if adoption fails, only direct-route hosts exist, all hosts were removed, or hosts need an update.
   if (accountOnly) {
     if (accountOnlyPhase === "loading") return <FirstConnectionLoading />;
 
-    if (accountOnlyPhase === "retry") {
-      const retryError =
-        error ??
-        props.setupError ??
-        autoConnectStatus.lastError ??
-        (autoConnectStatus.hasFailure ? gt`Could not connect` : null);
-      const retryAutoConnect = () => {
+    const connectSingleHost = (entry: RelayEnvironmentView) => {
+      void props.runConnection(async () => {
         setError(null);
-        resetMobileConnectAutoAttempts(currentUserId);
-        void controller.refreshRelayEnvironments();
+        const result = await controller.connectRelayEnvironment(entry.environment);
+        if (result._tag === "Failure") {
+          setError(
+            errorDisplayMessage(squashAtomCommandFailure(result), messages) ??
+              gt`Could not connect`,
+          );
+          return;
+        }
+        const existing = catalog.entries.get(entry.environment.environmentId);
+        if (existing && !existing.enabled) {
+          await controller.setEnvironmentEnabled(entry.environment.environmentId, true);
+        }
+      });
+    };
+
+    if (accountOnlyPhase === "add-account-route") {
+      const routeError = error ?? props.setupError;
+      const singleDirect =
+        directOnlyAccountEnvironments.length === 1 ? directOnlyAccountEnvironments[0] : undefined;
+      return (
+        <FirstEnvironmentScreen
+          onBack={props.onBack}
+          busy={props.busy}
+          title={
+            singleDirect
+              ? gt`Connect ${{ computer: singleDirect.environment.label }} with your account`
+              : gt`Connect your saved computers with your account`
+          }
+          detail={gt`Your existing direct connection stays saved. Adding your Bottega account lets this phone connect from anywhere.`}
+          footer={
+            <>
+              {singleDirect ? (
+                <Button
+                  fullWidth
+                  tone="primary"
+                  label={gt`Add account connection`}
+                  disabled={props.busy}
+                  onPress={() => connectSingleHost(singleDirect)}
+                />
+              ) : null}
+              {accountFootnote}
+            </>
+          }
+        >
+          {routeError ? <SetupNotice kind="error" title={routeError} /> : null}
+          {singleDirect ? null : (
+            <View className="overflow-hidden rounded-[20px] bg-grouped-card">
+              {directOnlyAccountEnvironments.map((entry, index) => (
+                <Pressable
+                  key={entry.environment.environmentId}
+                  accessibilityRole="button"
+                  disabled={props.busy}
+                  onPress={() => connectSingleHost(entry)}
+                  className={cn(
+                    "flex-row items-center gap-3 px-4 py-3.5 active:opacity-75",
+                    index > 0 && "border-t border-border-subtle",
+                  )}
+                >
+                  <EnvironmentMachineSymbol
+                    kind={resolveEnvironmentMachineKind(
+                      entry.status?.descriptor === undefined
+                        ? null
+                        : { environment: entry.status.descriptor },
+                    )}
+                    size={22}
+                    tintColorClassName="accent-icon"
+                  />
+                  <Text
+                    className="min-w-0 flex-1 text-[15px] font-t3-medium text-foreground"
+                    numberOfLines={1}
+                  >
+                    {entry.environment.label}
+                  </Text>
+                  <SymbolView
+                    name="chevron.right"
+                    size={16}
+                    tintColorClassName="accent-chevron"
+                    type="monochrome"
+                    weight="semibold"
+                  />
+                </Pressable>
+              ))}
+            </View>
+          )}
+        </FirstEnvironmentScreen>
+      );
+    }
+
+    if (accountOnlyPhase === "retry") {
+      const retryError = error ?? props.setupError;
+      const isAdoptionRetry = adoptionTimedOut && pendingAdoptionEnvironments.length > 0;
+      const targets = isAdoptionRetry ? pendingAdoptionEnvironments : removedCompatibleEnvironments;
+      const singleTarget = targets.length === 1 ? targets[0] : undefined;
+      const retryPendingAdoption = () => {
+        void props.runConnection(async () => {
+          setError(null);
+          if (targets.length === 0) {
+            void controller.refreshRelayEnvironments();
+            return;
+          }
+          for (const entry of targets) {
+            const result = await controller.connectRelayEnvironment(entry.environment);
+            if (result._tag === "Failure") {
+              setError(
+                errorDisplayMessage(squashAtomCommandFailure(result), messages) ??
+                  gt`Could not connect`,
+              );
+              return;
+            }
+          }
+        });
       };
       return (
         <FirstEnvironmentScreen
           onBack={props.onBack}
           busy={props.busy}
-          title={autoConnectStatus.hasFailure ? gt`Could not connect` : gt`Connection cancelled`}
+          title={isAdoptionRetry ? gt`Couldn’t save your computer` : gt`Reconnect your computer`}
           detail={
-            autoConnectStatus.hasFailure
-              ? gt`Your computer may be asleep or Bottega isn’t running there right now.`
-              : gt`Your computer is online. You can connect again at any time.`
+            isAdoptionRetry
+              ? gt`This phone couldn’t finish saving your computer automatically. Try again below.`
+              : singleTarget
+                ? gt`${{ computer: singleTarget.environment.label }} was disconnected from this phone. Connect again whenever you're ready.`
+                : gt`Choose a computer on your account to reconnect on this phone.`
           }
           footer={
             <>
-              <OnboardingButton
-                fullWidth
-                tone="primary"
-                icon="arrow.clockwise"
-                label={gt`Try again`}
-                disabled={props.busy}
-                onPress={retryAutoConnect}
-              />
+              {isAdoptionRetry || singleTarget !== undefined || targets.length === 0 ? (
+                <Button
+                  fullWidth
+                  tone="primary"
+                  icon="arrow.clockwise"
+                  label={isAdoptionRetry ? gt`Try again` : gt`Connect again`}
+                  disabled={props.busy}
+                  onPress={
+                    singleTarget ? () => connectSingleHost(singleTarget) : retryPendingAdoption
+                  }
+                />
+              ) : null}
               {accountFootnote}
             </>
           }
         >
           {retryError ? <SetupNotice kind="error" title={retryError} /> : null}
+          {!isAdoptionRetry && targets.length > 1 ? (
+            <View className="overflow-hidden rounded-[20px] bg-grouped-card">
+              {targets.map((entry, index) => (
+                <Pressable
+                  key={entry.environment.environmentId}
+                  accessibilityRole="button"
+                  disabled={props.busy}
+                  onPress={() => connectSingleHost(entry)}
+                  className={cn(
+                    "flex-row items-center gap-3 px-4 py-3.5 active:opacity-75",
+                    index > 0 && "border-t border-border-subtle",
+                  )}
+                >
+                  <EnvironmentMachineSymbol
+                    kind={resolveEnvironmentMachineKind(
+                      entry.status?.descriptor === undefined
+                        ? null
+                        : { environment: entry.status.descriptor },
+                    )}
+                    size={22}
+                    tintColorClassName="accent-icon"
+                  />
+                  <Text
+                    className="min-w-0 flex-1 text-[15px] font-t3-medium text-foreground"
+                    numberOfLines={1}
+                  >
+                    {entry.environment.label}
+                  </Text>
+                  <SymbolView
+                    name="chevron.right"
+                    size={16}
+                    tintColorClassName="accent-chevron"
+                    type="monochrome"
+                    weight="semibold"
+                  />
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
         </FirstEnvironmentScreen>
       );
     }
 
+    const computerUpdateRequired = accountOnlyPhase === "computer-update-required";
+    const incompatibleComputer =
+      computerUpdateRequired && incompatible.length === 1 ? incompatible[0] : undefined;
     const computerUnreachable = accountOnlyPhase === "computer-unreachable";
     const unreachableComputer =
       computerUnreachable && unreachable.length === 1 ? unreachable[0] : undefined;
-    const pageTitle = computerUnreachable
-      ? unreachableComputer === undefined
-        ? gt`Can’t reach your computers`
-        : gt`Can’t reach ${{ computer: unreachableComputer }}`
-      : gt`Next step: sign in on your computer`;
-    const pageDetail = computerUnreachable
-      ? unreachableComputer === undefined
-        ? gt`Wake one of them and open Bottega there. This phone will connect automatically.`
-        : gt`Wake it and open Bottega there. This phone will connect automatically.`
-      : accountEmail
-        ? gt`Open Bottega on your computer and sign in with ${{ email: accountEmail }}. This phone will connect automatically.`
-        : gt`Open Bottega on your computer and sign in with the same account. This phone will connect automatically.`;
+    const pageTitle = computerUpdateRequired
+      ? incompatibleComputer === undefined
+        ? gt`Update Bottega on your computers`
+        : gt`Update Bottega on ${{ computer: incompatibleComputer }}`
+      : computerUnreachable
+        ? unreachableComputer === undefined
+          ? gt`Can’t reach your computers`
+          : gt`Can’t reach ${{ computer: unreachableComputer }}`
+        : gt`Next step: sign in on your computer`;
+    const pageDetail = computerUpdateRequired
+      ? incompatibleComputer === undefined
+        ? gt`Your computers are running an older version of Bottega. Open Bottega there to update, and this phone will connect automatically.`
+        : gt`${{ computer: incompatibleComputer }} is running an older version of Bottega. Open Bottega there to update, and this phone will connect automatically.`
+      : computerUnreachable
+        ? unreachableComputer === undefined
+          ? gt`Wake one of them and open Bottega there. This phone will connect automatically.`
+          : gt`Wake it and open Bottega there. This phone will connect automatically.`
+        : accountEmail
+          ? gt`Open Bottega on your computer and sign in with ${{ email: accountEmail }}. This phone will connect automatically.`
+          : gt`Open Bottega on your computer and sign in with the same account. This phone will connect automatically.`;
 
     return (
       <FirstEnvironmentScreen
@@ -385,7 +600,7 @@ export function FirstEnvironmentCloud(props: {
         detail={pageDetail}
         footer={accountFootnote}
       >
-        {computerUnreachable ? null : (
+        {computerUnreachable || computerUpdateRequired ? null : (
           <View className="gap-1.5 rounded-[12px] border border-border bg-card p-4">
             <Text className="text-[15px] font-t3-semibold text-foreground">
               {gt`Open Bottega on your computer`}

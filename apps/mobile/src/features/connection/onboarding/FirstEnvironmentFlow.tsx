@@ -19,6 +19,7 @@ import { useWorkspaceEnvironments } from "../../../state/workspace";
 import { suppressConnectOnboarding } from "../../cloud/connectOnboarding";
 import { hasCloudPublicConfig } from "../../cloud/publicConfig";
 import { FirstEnvironmentCloud } from "./FirstEnvironmentCloud";
+import { selectPrimaryOnboardingEnvironment } from "./FirstEnvironmentLayout.logic";
 import { FirstEnvironmentManual, FirstEnvironmentScanner } from "./FirstEnvironmentPairing";
 import { FirstEnvironmentWelcome } from "./FirstEnvironmentScreen";
 import { FirstEnvironmentStatus } from "./FirstEnvironmentStatus";
@@ -34,9 +35,7 @@ export function FirstEnvironmentFlow() {
   const removeRoute = useAtomCommand(environmentCatalog.removeRoute, { reportFailure: false });
   const cloudConfigured = hasCloudPublicConfig();
   const accountOnly = cloudConfigured && isHidden("non-account-pairing");
-  const environment = accountOnly
-    ? allEnvironments.find((entry) => entry.isRelayManaged)
-    : allEnvironments[0];
+  const environment = selectPrimaryOnboardingEnvironment(allEnvironments, accountOnly);
   const [steps, setSteps] = useState<ReadonlyArray<Step>>(() =>
     accountOnly
       ? ["cloud"]

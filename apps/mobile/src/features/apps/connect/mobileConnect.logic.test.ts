@@ -69,6 +69,8 @@ function makeDiscovered(input: {
   readonly label: string;
   readonly online: boolean;
   readonly os?: string;
+  readonly protocolVersion?: number;
+  readonly serverVersion?: string;
 }): Discovery.RelayDiscoveredEnvironment {
   const environmentId = EnvironmentId.make(input.id);
   return {
@@ -82,8 +84,9 @@ function makeDiscovered(input: {
         environmentId,
         label: input.label,
         platform: { os: input.os ?? "linux", arch: "x64" },
-        serverVersion: "0.1.4",
-        orchestrationProtocolVersion: ORCHESTRATION_PROTOCOL_VERSION,
+        serverVersion: input.serverVersion ?? "0.1.4",
+        orchestrationProtocolVersion: input.protocolVersion ?? ORCHESTRATION_PROTOCOL_VERSION,
+        capabilities: { repositoryIdentity: true },
       },
     }),
   } as unknown as Discovery.RelayDiscoveredEnvironment;
@@ -121,7 +124,7 @@ describe("buildMobileComputerList", () => {
         ],
         [devId, makeDiscovered({ id: devId, label: "dev-box", online: false, os: "linux" })],
       ]),
-      disconnectedEnvironmentIds: [miniId],
+      removedEnvironmentIds: new Set([miniId]),
     });
 
     expect(
@@ -137,6 +140,37 @@ describe("buildMobileComputerList", () => {
     expect(onlineComputerNames(list)).toEqual(["Jimmy's MacBook Pro"]);
   });
 
+  it("marks un-adopted outdated discovered computers as incompatible instead of online", () => {
+    const oldId = EnvironmentId.make("env-old");
+    const list = buildMobileComputerList({
+      environments: [],
+      discoveredEnvironments: new Map([
+        [
+          oldId,
+          makeDiscovered({
+            id: oldId,
+            label: "Old iMac",
+            online: true,
+            os: "darwin",
+            protocolVersion: 1,
+            serverVersion: "0.1.0",
+          }),
+        ],
+      ]),
+      removedEnvironmentIds: new Set(),
+    });
+
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({
+      environmentId: oldId,
+      name: "Old iMac",
+      status: "incompatible",
+      online: false,
+      compatible: false,
+    });
+    expect(onlineComputerNames(list)).toEqual([]);
+  });
+
   it("enforces PRD §8.6 copy rules across mobile Connect strings", () => {
     const strings = [
       "Connect",
@@ -145,8 +179,16 @@ describe("buildMobileComputerList", () => {
       "My computers",
       "iPhone (This device)",
       "Online · Ready",
+      "Update required",
       "Disconnected",
       "Offline",
+      "Connection details",
+      "Retry now",
+      "Retrying…",
+      "Disconnect from this phone",
+      "Can’t reach Studio Mac right now. Make sure it’s awake with Bottega open. It will reconnect automatically, and cached chats stay available.",
+      "This computer is running an older version of Bottega (0.1.0) and can’t connect right now. Open Bottega on that computer to update.",
+      "Once your computer is awake with Bottega open, it will connect on its own. No need to retry here.",
       "Use it from this phone",
       "Connect directly. Turn off to hide from each other.",
       "Rename and icon",

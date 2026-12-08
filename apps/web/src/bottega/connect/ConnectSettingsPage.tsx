@@ -45,11 +45,7 @@ import { environmentCatalog } from "~/connection/catalog";
 import { isDesktopLocalConnectionTarget } from "~/connection/desktopLocal";
 import { isElectron } from "~/env";
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
-import {
-  updateClientSettings,
-  useClientSettings,
-  useUpdateEnvironmentSettings,
-} from "~/hooks/useSettings";
+import { useUpdateEnvironmentSettings } from "~/hooks/useSettings";
 import { cn } from "~/lib/utils";
 import { isLocalEnvironmentDisabled } from "~/localEnvironment";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
@@ -98,7 +94,7 @@ export function ConnectSettingsPage() {
   const discoveredEnvironments = useRetainedRelayEnvironments();
   const host = useSharingAccess(primaryId, false);
   const account = useSharingAccount();
-  const disconnectedEnvIds = useClientSettings((s) => s.disconnectedConnectEnvironmentIds);
+  const removedEnvironmentIds = useAtomValue(environmentCatalog.removedIdsValueAtom);
   const updateHostSettings = useUpdateEnvironmentSettings(primaryId);
   const searchTargetId = useSettingsSearchTargetId();
   const devicesTarget = useSettingsSearchTarget<HTMLElement>("connect-devices");
@@ -145,7 +141,7 @@ export function ConnectSettingsPage() {
     discoveredEnvironments,
     incomingDevices: host.devices,
     pendingRequests: host.requests,
-    disconnectedEnvironmentIds: disconnectedEnvIds,
+    removedEnvironmentIds,
     updateVersionsById,
     hostFallbackName: gt`This computer`,
     genericDeviceNames: {
@@ -228,9 +224,6 @@ export function ConnectSettingsPage() {
     if (device.environmentId !== null && (device.role === "computer" || device.role === "server")) {
       const targetEnvId = device.environmentId;
       if (wantOutgoing) {
-        await updateClientSettings({
-          disconnectedConnectEnvironmentIds: removeRememberedId(disconnectedEnvIds, targetEnvId),
-        });
         if (device.environment) {
           await runAtomCommand(appAtomRegistry, environmentCatalog.setEnabled, {
             environmentId: targetEnvId,
@@ -248,16 +241,12 @@ export function ConnectSettingsPage() {
             }),
           );
         }
-      } else {
-        await updateClientSettings({
-          disconnectedConnectEnvironmentIds: addRememberedId(disconnectedEnvIds, targetEnvId),
+      } else if (device.environment) {
+        // Keep reversible local disconnects non-destructive so saved direct/SSH routes, credentials, and caches survive.
+        await runAtomCommand(appAtomRegistry, environmentCatalog.setEnabled, {
+          environmentId: targetEnvId,
+          enabled: false,
         });
-        if (device.environment) {
-          await runAtomCommand(appAtomRegistry, environmentCatalog.setEnabled, {
-            environmentId: targetEnvId,
-            enabled: false,
-          });
-        }
       }
     }
 
@@ -324,6 +313,18 @@ export function ConnectSettingsPage() {
         }
       }
     }
+  };
+
+  const handleRetryDevice = async (environmentId: EnvironmentId): Promise<void> => {
+    const existing = environments.find((env) => env.environmentId === environmentId);
+    if (existing && !existing.entry.enabled) {
+      await runAtomCommand(appAtomRegistry, environmentCatalog.setEnabled, {
+        environmentId,
+        enabled: true,
+      });
+      return;
+    }
+    await runAtomCommand(appAtomRegistry, environmentCatalog.retryNow, environmentId);
   };
 
   const handleSaveIdentity = async (
@@ -396,14 +397,6 @@ export function ConnectSettingsPage() {
       }
       if (device.environment) {
         await runAtomCommand(appAtomRegistry, environmentCatalog.remove, device.environmentId);
-      }
-      if (disconnectedEnvIds.includes(device.environmentId)) {
-        await updateClientSettings({
-          disconnectedConnectEnvironmentIds: removeRememberedId(
-            disconnectedEnvIds,
-            device.environmentId,
-          ),
-        });
       }
     }
 
@@ -534,8 +527,13 @@ export function ConnectSettingsPage() {
               }
             />
 
-            {/* Unified 14px Container: Upper Map/List + Straight 1px Seam + Flush Attached Detail Panel */}
-            <div className="overflow-hidden rounded-xl border border-border bg-card">
+            {/* Unified 14px Container: Upper Map + Flush Detail Panel, or Left/Right Split List + Detail Panel */}
+            <div
+              className={cn(
+                "overflow-hidden rounded-xl border border-border bg-card",
+                viewMode === "list" && "md:grid md:grid-cols-[252px_minmax(0,1fr)]",
+              )}
+            >
               <ConnectDeviceStage
                 viewMode={viewMode}
                 host={hostNode}
@@ -553,7 +551,9 @@ export function ConnectSettingsPage() {
                 hostControllerOnly={controllerOnly}
                 mcpUrl={selectedMcpUrl}
                 updatingState={selectedUpdateState}
+                layout={viewMode === "list" ? "split" : "stacked"}
                 onSetDirection={handleSetDirection}
+                onRetryDevice={handleRetryDevice}
                 onSaveIdentity={handleSaveIdentity}
                 onApprovePending={handleApprovePending}
                 onDenyPending={handleDenyPending}

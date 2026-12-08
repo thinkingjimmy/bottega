@@ -5,22 +5,9 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import {
-  BearerConnectionProfile,
-  BearerConnectionTarget,
-  RelayConnectionTarget,
-  type ConnectionCatalogEntry,
-} from "@t3tools/client-runtime/connection";
 import { EnvironmentId, connectDeviceVerificationCode } from "@t3tools/contracts";
-import * as Option from "effect/Option";
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  EMPTY_MOBILE_CONNECT_AUTO_STATE,
-  isAutoConnectBatchActive,
-  resolveAccountOnlyAutoConnectStatus,
-  selectMobileAutoConnectCandidates,
-} from "../../apps/connect/mobileConnectAutoState";
 import {
   CENTERED_SUBPAGE_MAX_WIDTH,
   deriveOnboardingLayout,
@@ -32,6 +19,7 @@ import {
   resolveFirstEnvironmentGateDecision,
   resolveOAuthProviderOrder,
   resolveOAuthRedirectUri,
+  selectPrimaryOnboardingEnvironment,
   sortOnboardingCloudEnvironments,
   splitVerificationCodeGroups,
 } from "./FirstEnvironmentLayout.logic";
@@ -417,6 +405,52 @@ describe("OAuth onboarding helpers", () => {
   });
 });
 
+describe("selectPrimaryOnboardingEnvironment", () => {
+  it("prefers connected and connecting computers over offline ones during first setup", () => {
+    const offline = {
+      environmentId: EnvironmentId.make("studio"),
+      isEnabled: true,
+      isRelayManaged: true,
+      connectionState: "reconnecting",
+      connectionError: "Tunnel is offline",
+    };
+    const connecting = {
+      environmentId: EnvironmentId.make("linux"),
+      isEnabled: true,
+      isRelayManaged: true,
+      connectionState: "connecting",
+      connectionError: null,
+    };
+    const connected = {
+      environmentId: EnvironmentId.make("mini"),
+      isEnabled: true,
+      isRelayManaged: true,
+      connectionState: "connected",
+      connectionError: null,
+    };
+    const direct = {
+      environmentId: EnvironmentId.make("direct"),
+      isEnabled: true,
+      isRelayManaged: false,
+      connectionState: "connected",
+      connectionError: null,
+    };
+
+    expect(selectPrimaryOnboardingEnvironment([offline, connecting], true)?.environmentId).toBe(
+      connecting.environmentId,
+    );
+    expect(
+      selectPrimaryOnboardingEnvironment([offline, connecting, connected], true)?.environmentId,
+    ).toBe(connected.environmentId);
+    expect(selectPrimaryOnboardingEnvironment([direct, offline], true)?.environmentId).toBe(
+      offline.environmentId,
+    );
+    expect(selectPrimaryOnboardingEnvironment([direct, offline], false)?.environmentId).toBe(
+      direct.environmentId,
+    );
+  });
+});
+
 describe("resolveAccountOnlyCloudPhase", () => {
   const base = {
     listed: false,
@@ -424,8 +458,11 @@ describe("resolveAccountOnlyCloudPhase", () => {
     hasSettledDiscovery: false,
     hasListingError: false,
     hasCheckingEnvironment: false,
-    isAutoConnecting: false,
-    hasRetriableOnlineEnvironment: false,
+    hasPendingAdoption: false,
+    adoptionTimedOut: false,
+    hasDirectOnlyAccountComputers: false,
+    hasRemovedComputersOnly: false,
+    hasIncompatibleComputersOnly: false,
     hasUnreachableComputer: false,
   } as const;
 
@@ -442,111 +479,70 @@ describe("resolveAccountOnlyCloudPhase", () => {
     ).toBe("loading");
   });
 
-  it("stays in loading while auto-connect is attempting an online computer", () => {
+  it("stays in loading while adoption is running, exits to retry on timeout, and clears once saved", () => {
     expect(
       resolveAccountOnlyCloudPhase({
         ...base,
         listed: true,
         hasSettledDiscovery: true,
-        isAutoConnecting: true,
+        hasPendingAdoption: true,
       }),
     ).toBe("loading");
 
-    const computerId = EnvironmentId.make("env-1");
+    // A failed catalog write leaves the host pending until the bounded wait exits to retry.
     expect(
-      resolveAccountOnlyAutoConnectStatus({
-        userId: "user-1",
-        candidateIds: [],
-        autoState: {
-          ...EMPTY_MOBILE_CONNECT_AUTO_STATE,
-          userId: "user-1",
-          attemptedIds: new Set([computerId]),
-          connectingIds: new Set([computerId]),
-        },
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: true,
+        hasSettledDiscovery: true,
+        hasPendingAdoption: true,
+        adoptionTimedOut: true,
       }),
-    ).toEqual({
-      isConnecting: true,
-      hasRetriable: false,
-      hasFailure: false,
-      lastError: null,
-    });
+    ).toBe("retry");
+
+    // Once manual retry succeeds and the entry is saved, pending adoption clears.
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: true,
+        hasSettledDiscovery: true,
+        hasPendingAdoption: false,
+        adoptionTimedOut: false,
+      }),
+    ).toBe("waiting-for-computer");
   });
 
-  it("offers retry instead of spinning forever when registration failed or setup was cancelled while the computer stays online", () => {
-    const computerId = EnvironmentId.make("env-1");
-    const failedStatus = resolveAccountOnlyAutoConnectStatus({
-      userId: "user-1",
-      candidateIds: [computerId],
-      autoState: {
-        ...EMPTY_MOBILE_CONNECT_AUTO_STATE,
-        userId: "user-1",
-        attemptedIds: new Set([computerId]),
-        failedIds: new Set([computerId]),
-        lastError: "Relay registration failed",
-      },
-    });
-    expect(failedStatus).toEqual({
-      isConnecting: false,
-      hasRetriable: true,
-      hasFailure: true,
-      lastError: "Relay registration failed",
-    });
+  it("offers adding the account route when the only discovered host is already saved via direct route", () => {
     expect(
       resolveAccountOnlyCloudPhase({
         ...base,
         listed: true,
         hasSettledDiscovery: true,
-        isAutoConnecting: failedStatus.isConnecting,
-        hasRetriableOnlineEnvironment: failedStatus.hasRetriable,
+        hasDirectOnlyAccountComputers: true,
+      }),
+    ).toBe("add-account-route");
+  });
+
+  it("shows update guidance instead of wake instructions when only incompatible hosts are discovered", () => {
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: true,
+        hasSettledDiscovery: true,
+        hasIncompatibleComputersOnly: true,
+      }),
+    ).toBe("computer-update-required");
+  });
+
+  it("offers reconnect when every compatible computer was previously removed on this phone", () => {
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: true,
+        hasSettledDiscovery: true,
+        hasRemovedComputersOnly: true,
       }),
     ).toBe("retry");
-
-    // Cancelled setup leaves the computer attempted (not connecting, not failed) while discovery still reports it online.
-    const cancelledStatus = resolveAccountOnlyAutoConnectStatus({
-      userId: "user-1",
-      candidateIds: [computerId],
-      autoState: {
-        ...EMPTY_MOBILE_CONNECT_AUTO_STATE,
-        userId: "user-1",
-        attemptedIds: new Set([computerId]),
-      },
-    });
-    expect(cancelledStatus).toEqual({
-      isConnecting: false,
-      hasRetriable: true,
-      hasFailure: false,
-      lastError: null,
-    });
-    expect(
-      resolveAccountOnlyCloudPhase({
-        ...base,
-        listed: true,
-        hasSettledDiscovery: true,
-        isAutoConnecting: cancelledStatus.isConnecting,
-        hasRetriableOnlineEnvironment: cancelledStatus.hasRetriable,
-      }),
-    ).toBe("retry");
-
-    // After resetting attempts on Try again, the phase returns to loading.
-    const retryingStatus = resolveAccountOnlyAutoConnectStatus({
-      userId: "user-1",
-      candidateIds: [computerId],
-      autoState: {
-        ...EMPTY_MOBILE_CONNECT_AUTO_STATE,
-        userId: "user-1",
-        retryNonce: 1,
-      },
-    });
-    expect(retryingStatus.isConnecting).toBe(true);
-    expect(
-      resolveAccountOnlyCloudPhase({
-        ...base,
-        listed: true,
-        hasSettledDiscovery: true,
-        isAutoConnecting: retryingStatus.isConnecting,
-        hasRetriableOnlineEnvironment: retryingStatus.hasRetriable,
-      }),
-    ).toBe("loading");
   });
 
   it("shows waiting-for-computer after initial discovery settles with no connectable computers and avoids flicker during background polls", () => {
@@ -616,12 +612,12 @@ describe("resolveAccountOnlyCloudPhase", () => {
         hasSettledDiscovery: true,
         hasCheckingEnvironment: true,
         hasUnreachableComputer: true,
-        isAutoConnecting: true,
+        hasPendingAdoption: true,
       }),
     ).toBe("loading");
   });
 
-  it("keeps the retry page while a background listing empties the discovered list", () => {
+  it("holds the last settled computer list while a background listing is in flight", () => {
     const computerId = EnvironmentId.make("env-1");
     const computer = { environmentId: computerId, label: "MacBook", availability: "online" };
     const held = heldDiscoveredComputers({
@@ -631,28 +627,6 @@ describe("resolveAccountOnlyCloudPhase", () => {
       hasListingError: false,
     });
     expect(held).toEqual([computer]);
-    const status = resolveAccountOnlyAutoConnectStatus({
-      userId: "user-1",
-      candidateIds: held.map((entry) => entry.environmentId),
-      autoState: {
-        ...EMPTY_MOBILE_CONNECT_AUTO_STATE,
-        userId: "user-1",
-        attemptedIds: new Set([computerId]),
-        failedIds: new Set([computerId]),
-        lastError: "Relay registration failed",
-      },
-    });
-    expect(
-      resolveAccountOnlyCloudPhase({
-        ...base,
-        listed: false,
-        refreshing: true,
-        hasSettledDiscovery: true,
-        isAutoConnecting: status.isConnecting,
-        hasRetriableOnlineEnvironment: status.hasRetriable,
-      }),
-    ).toBe("retry");
-    // A settled listing, a failed listing, and the first listing show what discovery holds.
     expect(
       heldDiscoveredComputers({
         current: [],
@@ -683,75 +657,5 @@ describe("resolveAccountOnlyCloudPhase", () => {
     expect(resolveAccountOnlyCloudPhase({ ...base, hasListingError: true })).toBe(
       "waiting-for-computer",
     );
-  });
-
-  it("keeps computers with only a saved direct route eligible for relay auto-connect while skipping already relay-registered entries", () => {
-    const directOnlyId = EnvironmentId.make("env-direct");
-    const relayRegisteredId = EnvironmentId.make("env-relay");
-    const catalogEntries = new Map<EnvironmentId, ConnectionCatalogEntry>([
-      [
-        directOnlyId,
-        {
-          target: new BearerConnectionTarget({
-            connectionId: "bearer:env-direct",
-            environmentId: directOnlyId,
-            label: "MacBook",
-          }),
-          profile: Option.some(
-            new BearerConnectionProfile({
-              connectionId: "bearer:env-direct",
-              environmentId: directOnlyId,
-              label: "MacBook",
-              httpBaseUrl: "http://192.0.2.10:3773",
-              wsBaseUrl: "ws://192.0.2.10:3773",
-            }),
-          ),
-          enabled: true,
-        },
-      ],
-      [
-        relayRegisteredId,
-        {
-          target: new RelayConnectionTarget({
-            environmentId: relayRegisteredId,
-            label: "Studio",
-          }),
-          profile: Option.none(),
-          enabled: true,
-        },
-      ],
-    ]);
-
-    const candidates = selectMobileAutoConnectCandidates({
-      discovered: [
-        {
-          environmentId: directOnlyId,
-          label: "MacBook",
-          availability: "online",
-          protocolVersion: undefined,
-        },
-        {
-          environmentId: relayRegisteredId,
-          label: "Studio",
-          availability: "online",
-          protocolVersion: undefined,
-        },
-      ],
-      catalogEntries,
-      disconnectedEnvironmentIds: new Set(),
-    });
-    expect(candidates.map((candidate) => candidate.environmentId)).toEqual([directOnlyId]);
-  });
-
-  it("invalidates pending auto-connect batches across sign-out, account switch, or retry nonce updates", () => {
-    const active = { ...EMPTY_MOBILE_CONNECT_AUTO_STATE, userId: "user-1", retryNonce: 2 };
-    expect(isAutoConnectBatchActive(active, "user-1", 2)).toBe(true);
-    expect(isAutoConnectBatchActive({ ...active, userId: null, retryNonce: 3 }, "user-1", 2)).toBe(
-      false,
-    );
-    expect(
-      isAutoConnectBatchActive({ ...active, userId: "user-2", retryNonce: 3 }, "user-1", 2),
-    ).toBe(false);
-    expect(isAutoConnectBatchActive({ ...active, retryNonce: 4 }, "user-1", 2)).toBe(false);
   });
 });

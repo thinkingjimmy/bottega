@@ -10,7 +10,6 @@ import { useAtomValue } from "@effect/atom-react";
 import { useNavigation } from "@react-navigation/native";
 import { resolveConnectAccountIdentity } from "@t3tools/shared/bottega/connect";
 import { BOTTEGA_MARK_PATH, BOTTEGA_MARK_VIEWBOX } from "@t3tools/shared/bottega/mark";
-import { AsyncResult } from "effect/reactivity";
 import { useGT } from "gt-react-native";
 import { use, useMemo } from "react";
 import { Image, Pressable, View } from "react-native";
@@ -19,9 +18,9 @@ import Svg, { Path } from "react-native-svg";
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
 import { cn } from "../../../lib/cn";
+import { environmentCatalog } from "../../../connection/catalog";
 import { IOS_SETTINGS_GROUP_RADIUS } from "../settings/iosSettingsStyle";
 import { useEnvironments } from "../../../state/environments";
-import { mobilePreferencesAtom } from "../../../state/preferences";
 import { relayEnvironmentDiscovery } from "../../../state/relay";
 import { hasCloudPublicConfig } from "../../cloud/publicConfig";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
@@ -50,20 +49,16 @@ function ConfiguredMobileSettingsAccountCard() {
   const { user } = useUser();
   const { environments } = useEnvironments();
   const discovery = useAtomValue(relayEnvironmentDiscovery.stateValueAtom);
-  const preferencesResult = useAtomValue(mobilePreferencesAtom);
-
-  const disconnectedIds = AsyncResult.isSuccess(preferencesResult)
-    ? (preferencesResult.value.disconnectedConnectEnvironmentIds ?? [])
-    : [];
+  const removedIds = useAtomValue(environmentCatalog.removedIdsValueAtom);
 
   const computers = useMemo(
     () =>
       buildMobileComputerList({
         environments,
         discoveredEnvironments: discovery.environments,
-        disconnectedEnvironmentIds: disconnectedIds,
+        removedEnvironmentIds: removedIds,
       }),
-    [disconnectedIds, discovery.environments, environments],
+    [discovery.environments, environments, removedIds],
   );
 
   if (!isLoaded || !isSignedIn) {

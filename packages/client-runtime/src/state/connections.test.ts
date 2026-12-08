@@ -97,4 +97,45 @@ describe("environment catalog atoms", () => {
       ).not.toBe(first);
     }),
   );
+
+  it.effect("exposes reactive removedIds and falls back to an empty set when omitted", () =>
+    Effect.gen(function* () {
+      const removedIds = yield* SubscriptionRef.make<ReadonlySet<EnvironmentId>>(new Set());
+      const registry = EnvironmentRegistry.EnvironmentRegistry.of({
+        removedIds,
+      } as unknown as EnvironmentRegistry.EnvironmentRegistry["Service"]);
+      const catalog = createEnvironmentCatalogAtoms(
+        Atom.runtime(Layer.succeed(EnvironmentRegistry.EnvironmentRegistry, registry)),
+      );
+      const atoms = AtomRegistry.make();
+      const unmount = atoms.mount(catalog.removedIdsValueAtom);
+      yield* Effect.addFinalizer(() =>
+        Effect.sync(() => {
+          unmount();
+          atoms.dispose();
+        }),
+      );
+      yield* Effect.yieldNow;
+      expect(atoms.get(catalog.removedIdsValueAtom)).toEqual(new Set());
+
+      yield* SubscriptionRef.set(removedIds, new Set([ENVIRONMENT_ID]));
+      yield* Effect.yieldNow;
+      expect(atoms.get(catalog.removedIdsValueAtom)).toEqual(new Set([ENVIRONMENT_ID]));
+
+      const legacyCatalog = createEnvironmentCatalogAtoms(
+        Atom.runtime(
+          Layer.succeed(
+            EnvironmentRegistry.EnvironmentRegistry,
+            EnvironmentRegistry.EnvironmentRegistry.of(
+              {} as unknown as EnvironmentRegistry.EnvironmentRegistry["Service"],
+            ),
+          ),
+        ),
+      );
+      const unmountLegacy = atoms.mount(legacyCatalog.removedIdsValueAtom);
+      yield* Effect.addFinalizer(() => Effect.sync(unmountLegacy));
+      yield* Effect.yieldNow;
+      expect(atoms.get(legacyCatalog.removedIdsValueAtom)).toEqual(new Set());
+    }),
+  );
 });

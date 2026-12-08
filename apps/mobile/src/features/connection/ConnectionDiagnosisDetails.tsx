@@ -3,7 +3,6 @@ import { useAtomValue } from "@effect/atom-react";
 import {
   AVAILABLE_CONNECTION_STATE,
   type ConnectionDiagnosis,
-  connectionDiagnosisText,
   connectionRoutes,
   hasRelayRoute,
   presentConnectionDiagnosis,
@@ -11,15 +10,16 @@ import {
 } from "@t3tools/client-runtime/connection";
 import type { EnvironmentId } from "@t3tools/contracts";
 import Constants from "expo-constants";
+import * as Option from "effect/Option";
 import { AsyncResult } from "effect/reactivity";
 import { View } from "react-native";
-import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
 
 import { AppText as Text } from "../../components/ui/AppText";
-import { Button } from "../../components/ui/Button";
 import { environmentCatalog } from "../../connection/catalog";
 import { cn } from "../../lib/cn";
-import { copyTextWithHaptic } from "../../lib/copyTextWithHaptic";
+// bottega: Surface relay offline health status and compact diagnosis actions in Connect.
+import { ConnectionDiagnosisActions } from "../apps/connect/ConnectionDiagnosisActions";
+import { relayEnvironmentDiscovery } from "../../state/relay";
 
 const HOP_MARK = { ok: "✓", failed: "✕", unchecked: "–" } as const;
 
@@ -33,6 +33,10 @@ export function useConnectionDiagnosis(
     useAtomValue(environmentCatalog.stateAtom(environmentId)),
     () => AVAILABLE_CONNECTION_STATE,
   );
+  // bottega: Include relay discovery status so offline auto-added computers diagnose immediately.
+  const relayStatus = useAtomValue(relayEnvironmentDiscovery.stateValueAtom).environments.get(
+    environmentId,
+  )?.status;
   if (presentation === null || !presentation.entry.enabled) return { diagnosis: null, state };
   const phase = presentation.connection.phase;
   if (phase === "connected" || phase === "unsupported") return { diagnosis: null, state };
@@ -43,6 +47,7 @@ export function useConnectionDiagnosis(
       hostLabel: presentation.entry.target.label,
       state,
       via: relayOnly ? "relay" : "direct",
+      relayStatus: relayOnly ? Option.getOrNull(relayStatus ?? Option.none()) : null,
       clientVersion: Constants.expoConfig?.version,
       serverVersion: presentation.serverConfig?.environment.serverVersion,
     },
@@ -57,7 +62,6 @@ export function ConnectionDiagnosisDetails(props: {
 }) {
   const gt = useGT();
   const { diagnosis } = props;
-  const { moreInfoUrl } = diagnosis;
   return (
     <View className="gap-3">
       <View className="gap-0.5">
@@ -90,23 +94,8 @@ export function ConnectionDiagnosisDetails(props: {
       <Text selectable className="font-mono text-xs text-foreground-muted">
         {diagnosis.facts.map(([label, value]) => `${label}: ${value}`).join("\n")}
       </Text>
-      <Button
-        label={gt`Copy diagnostics`}
-        icon="doc.on.doc"
-        onPress={() => {
-          copyTextWithHaptic(connectionDiagnosisText(props.hostLabel, diagnosis), {
-            target: "connection-diagnostics",
-          });
-        }}
-      />
-      {moreInfoUrl ? (
-        <Button
-          label={gt`More info`}
-          icon="safari"
-          tone="secondary"
-          onPress={() => void tryOpenExternalUrl(moreInfoUrl)}
-        />
-      ) : null}
+      {/* bottega: Delegate diagnosis action layout to Bottega's compact horizontal row. */}
+      <ConnectionDiagnosisActions hostLabel={props.hostLabel} diagnosis={diagnosis} />
     </View>
   );
 }

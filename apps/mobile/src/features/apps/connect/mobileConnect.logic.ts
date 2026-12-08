@@ -1,11 +1,14 @@
 /**
- * [INPUT]: Mobile saved connections, relay-discovered account computers, discovery error state, and remembered disconnects.
+ * [INPUT]: Mobile saved connections, relay-discovered account computers, discovery error state, and persisted removed environment IDs.
  * [OUTPUT]: Deduplicated mobile computer list for the Connect tree, hero card summary, and discovery notice resolution.
  * [POS]: Pure domain model for mobile Connect screens.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { ConnectionAttemptError } from "@t3tools/client-runtime/connection";
+import {
+  type ConnectionAttemptError,
+  orchestrationProtocolCompatibilityError,
+} from "@t3tools/client-runtime/connection";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import type { Discovery } from "@t3tools/client-runtime/relay";
 import {
@@ -19,7 +22,7 @@ import * as Option from "effect/Option";
 import type { MessageResolver } from "../../../i18n/messages";
 import type { EnvironmentPresentation } from "../../../state/environments";
 
-export type MobileComputerStatus = "online" | "offline" | "disconnected";
+export type MobileComputerStatus = "online" | "offline" | "incompatible" | "disconnected";
 
 export interface MobileConnectComputer {
   readonly environmentId: EnvironmentId;
@@ -29,6 +32,7 @@ export interface MobileConnectComputer {
   readonly version: string | null;
   readonly status: MobileComputerStatus;
   readonly online: boolean;
+  readonly compatible: boolean;
   readonly enabled: boolean;
   readonly relayManaged: boolean;
   readonly environment: EnvironmentPresentation | null;
@@ -51,9 +55,8 @@ function formatOsLabel(os: string | undefined | null): string | null {
 export function buildMobileComputerList(input: {
   readonly environments: ReadonlyArray<EnvironmentPresentation>;
   readonly discoveredEnvironments: ReadonlyMap<string, Discovery.RelayDiscoveredEnvironment>;
-  readonly disconnectedEnvironmentIds: ReadonlyArray<EnvironmentId>;
+  readonly removedEnvironmentIds: ReadonlySet<EnvironmentId>;
 }): ReadonlyArray<MobileConnectComputer> {
-  const disconnectedSet = new Set(input.disconnectedEnvironmentIds);
   const byId = new Map<
     EnvironmentId,
     {
@@ -86,10 +89,24 @@ export function buildMobileComputerList(input: {
     const discDescriptor = disc ? Option.getOrUndefined(disc.status)?.descriptor : undefined;
     const descriptor = serverConfig?.environment ?? discDescriptor ?? null;
 
+    const compatible =
+      env?.entry.serverUpdateRequired !== true &&
+      env?.connection.phase !== "unsupported" &&
+      (discDescriptor === undefined ||
+        orchestrationProtocolCompatibilityError(discDescriptor) === null);
     const enabled =
-      !disconnectedSet.has(environmentId) && (env !== null ? env.entry.enabled : true);
-    const online = env?.connection.phase === "connected" || disc?.availability === "online";
-    const status: MobileComputerStatus = !enabled ? "disconnected" : online ? "online" : "offline";
+      !input.removedEnvironmentIds.has(environmentId) &&
+      (env !== null ? env.entry.enabled : disc !== null);
+    const online =
+      compatible &&
+      (env !== null ? env.connection.phase === "connected" : disc?.availability === "online");
+    const status: MobileComputerStatus = !compatible
+      ? "incompatible"
+      : !enabled
+        ? "disconnected"
+        : online
+          ? "online"
+          : "offline";
 
     const fallbackName = env?.label ?? disc?.environment.label ?? environmentId;
     list.push({
@@ -102,6 +119,7 @@ export function buildMobileComputerList(input: {
       version: descriptor?.serverVersion ?? null,
       status,
       online,
+      compatible,
       enabled,
       relayManaged: env ? env.relayManaged : disc !== null,
       environment: env,
@@ -110,7 +128,13 @@ export function buildMobileComputerList(input: {
   }
 
   const rank = (item: MobileConnectComputer) =>
-    item.status === "online" ? 0 : item.status === "offline" ? 1 : 2;
+    item.status === "online"
+      ? 0
+      : item.status === "offline"
+        ? 1
+        : item.status === "incompatible"
+          ? 2
+          : 3;
   return list.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
 }
 

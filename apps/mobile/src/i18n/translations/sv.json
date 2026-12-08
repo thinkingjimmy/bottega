@@ -318,6 +318,10 @@
   "0660957f179fffed": "Sign in to your Bottega account on your computers and this phone. They connect automatically.",
   "0670e7f30dbecd48": "Väntar på godkännande av enheten",
   "06714781700eb884": "Visar terminalutdata.",
+  "0678cdfc2a655f4f": [
+    ["computer"],
+    " kör en äldre version av Bottega. Öppna Bottega där för att uppdatera, så ansluter den här telefonen automatiskt."
+  ],
   "0679c5c182b11ff5": ["Beta: återkoppling från agenter · ", ["label"]],
   "06862a1f626f2db3": "Kunde inte skicka filerna till sidan",
   "06a6837ef2355d03": "Kontrollerar sparade miljöer på den här enheten.",
@@ -636,6 +640,11 @@
   "0d2a58ed73700173": "verktygsanrop i chatten",
   "0d56a11efaf66ce6": ["Det gick inte att klona ", ["name"]],
   "0d58d7191072afa1": "Välj en tråd",
+  "0d5c0f55dd5db4fc": [
+    "Kan inte nå ",
+    ["computer"],
+    " just nu. Kontrollera att den är vaken och att Bottega är öppet. Den återansluter automatiskt och cachade chattar finns kvar."
+  ],
   "0d6574bb41b3c877": ["Den här tråden finns inte längre på ", ["label"]],
   "0d98ad687ea383e8": [
     [
@@ -724,6 +733,7 @@
   "10153adc7d087133": "Disk I/O stalled",
   "1019f7f4e0084b01": "Kasta ändringarna?",
   "10205cfa484b5416": "Ta reda på varför sidofältet hoppar när fönstret ändrar storlek i delad vy",
+  "1028ffc693244c23": "Lägg till kontoanslutning",
   "10521545b6e92148": "Det valda projektet är inte tillgängligt. Återanslut och försök igen.",
   "106be1e8dc6f2be8": "Styr om",
   "1072a927e7f1d2be": ["↻ +", ["percent"], " % Återställs strax"],
@@ -1410,6 +1420,7 @@
   "1d90e83ff6260ec8": "Godkänn ändringar automatiskt",
   "1d97fd51ea7cfe62": "Läsa filer",
   "1d9e702fc079d8e7": [["names"], " reagerade med förvirrad-emoji"],
+  "1da469c629fc3dbf": "Anslut igen",
   "1dababaacd5f2de7": "Pull requests är inte tillgängliga för det här projektet.",
   "1dd41005f49e42f4": "Återanslut för att merga",
   "1dd993097b000338": "Kunde inte visa diffen",
@@ -2937,6 +2948,7 @@
   "3a006fac1ccf309d": "Rensa cacher",
   "3a02a2fef4bc8115": "Aktivitet",
   "3a062e698b951ddc": "Projektet är inte tillgängligt",
+  "3a092d02a9da73c1": "Koppla från den här telefonen",
   "3a1561ff3a5676df": [
     [
       "count",
@@ -4350,6 +4362,7 @@
   "56dd442cf27bf0b9": "arkivera",
   "56ecc44609d48e5f": "Återanslut och kontrollera trådlistan innan du försöker igen.",
   "56ef974c72b05473": "Ta foto",
+  "5704ebaa25b15f55": "Kunde inte spara din dator",
   "57068f635a61dfa4": [
     [
       "count",
@@ -4390,6 +4403,7 @@
     ")."
   ],
   "57a3351e8b33d2a4": "Bifoga filen igen och försök på nytt.",
+  "57c3a483ab6a1fa5": ["Uppdatera Bottega på ", ["computer"]],
   "57d8ca854c22553f": ["Etiketter (", ["count"], ")…"],
   "57e709214d46e57b": "Tråden kunde inte markeras som ej klar.",
   "57ef2ee5f9ac77d8": "Äldre kommentarer kunde inte läsas.",
@@ -4458,6 +4472,7 @@
   "5984e018661f9cab": "Sammanslagningsfönster (sekunder, 10–3600)",
   "5986a583df122852": "Visa åtkomst",
   "5994784ab1680709": "Använder…",
+  "599cfefcfea0d9e8": "Den här telefonen kunde inte spara din dator automatiskt. Försök igen nedan.",
   "599f8a0035749616": "Kunde inte verifiera dina behörigheter. Försöker igen automatiskt.",
   "59a308eb7dd17f55": "Väntar på godkännande på datorn. När enheten godkänts öppnas startsidan automatiskt.",
   "59c47b8b26ebf553": ["Kontoalternativ för ", ["provider"]],
@@ -4653,6 +4668,7 @@
   "5e392fe6184a9cfd": [["percent"], " % använt"],
   "5e3c7c602e902d63": "Läs ett köat meddelande",
   "5e40373706a2f8cd": "Körningar delar en tråd, var och en i en ny session utan kontext från tidigare körningar. Om den tas bort tas även den här uppgiften bort.",
+  "5e6e28538fbd9d9d": "Väck den och öppna Bottega där. Den här telefonen ansluter och öppnar Hem automatiskt.",
   "5e7879b0689aad4c": ["lade till etiketten ", ["label"]],
   "5e7ade367149c2f6": "Begärda ändringar",
   "5e8486b4fd70d886": "Organisera",
@@ -4860,6 +4876,7 @@
       }
     ]
   ],
+  "639e8bec7b1bfbda": "Din befintliga direktanslutning finns kvar. Genom att lägga till ditt Bottega-konto kan den här telefonen ansluta var som helst.",
   "639eca5ec1a73f26": "En risk att bedöma",
   "63a7449d504a9ef5": "Köra åtgärden på standardgrenen?",
   "63b1d0d5fac389c6": "Liveaktiviteter är inte tillgängliga",
@@ -6211,6 +6228,7 @@
   ],
   "7ac271fd763812bc": "Köat meddelande",
   "7ac83c5d3de4625e": [["names"], " och ", ["count"], " till"],
+  "7acc2ac75f054354": "Anslutningsdetaljer",
   "7ad1d2ae5351e708": "Designförslag",
   "7ad36fe589384935": "Behåller hela historiken",
   "7ad97e99a67c320a": "återställ",
@@ -6894,7 +6912,6 @@
     ]
   ],
   "8826d571202a4a94": "Föredragen ordning",
-  "8828b937fb5116b1": "Anslutningen avbröts",
   "88371b74f569f3ce": ["Tid, ", ["time"], " ", ["zone"]],
   "883cb1fd1467ce6f": "Användning",
   "883d489d2c10e9c0": ["Godkänd för ", ["machine"]],
@@ -7982,6 +7999,7 @@
       }
     ]
   ],
+  "9875bcc6cc8ec869": "Anslut dina sparade datorer med ditt konto",
   "98766e54ad2d4470": "Inga utdata.",
   "987fe73f83ddde4a": [["error"], " Visar sparade summor."],
   "9888330e39630ded": "Öppnar filer...",
@@ -8165,6 +8183,11 @@
     ["version"]
   ],
   "9a51a5f0242574c1": "Väck",
+  "9a5caf3922e3c49e": [
+    "Den här datorn kör en äldre version av Bottega (",
+    ["version"],
+    ") och kan inte ansluta just nu. Öppna Bottega på den datorn för att uppdatera."
+  ],
   "9a6397f82ad26163": ["Öppna löst diskussion i ", ["path"]],
   "9a70900ce98fb00e": [
     [
@@ -8189,6 +8212,7 @@
   "9ae0a8c313fbf0a6": "Inga tillgängliga leverantörer stöder AI-anrop från appar.",
   "9af34f01e4a7048c": "ljudingång",
   "9af41779502534ed": "Text",
+  "9b02fcfef0eb7df4": "Dina datorer kör en äldre version av Bottega. Öppna Bottega där för att uppdatera, så ansluter den här telefonen automatiskt.",
   "9b0e859a4b5f00b3": [
     ["device"],
     " vill ansluta till ",
@@ -8224,6 +8248,7 @@
   "9bae66086b8f8021": "förvirrad",
   "9bbecec926c3b695": "Försök igen",
   "9bc76e2b0ed0d8cf": "Webbplatsmall",
+  "9bcd8d13791184f6": "Den här datorn kör en äldre version av Bottega och kan inte ansluta just nu. Öppna Bottega på den datorn för att uppdatera.",
   "9bf7e48e6694d2cf": ["Se till att ", ["host"], " är vaken och online."],
   "9c14882e16c9eef8": "Skriv i Markdown…",
   "9c1ae7fa9c9b2d0d": "Tidigare steg visas inte.",
@@ -9864,6 +9889,7 @@
   ],
   "bc34dd4771eb7472": "Kunde inte ändra tilldelade",
   "bc35c6ff2b81f3f4": "Sortering",
+  "bc44114a4f75e6af": "Återanslut din dator",
   "bc4eccf8770f17b8": "Anslut en dator för att se dess projekt.",
   "bc5b3e98befaf0e5": ["Miljön ", ["environmentId"], " är offline."],
   "bc7359ebbe28ba03": "Leverantören har fler granskare än den returnerade. Hitta fler granskare hos leverantören.",
@@ -10349,6 +10375,7 @@
   "c5b5baa12282ba8b": "Den kan inte fortsätta förrän dess arbetsflödesversion registreras igen.",
   "c5cef962664c63f1": "Ursprungligt meddelande",
   "c5d0d5f1f2266b17": "Hitta en modell",
+  "c5d58c306aab0274": "Välj en dator på ditt konto att återansluta på den här telefonen.",
   "c5e83111413c49b7": "Minuter mellan körningar",
   "c5e8abebeb78e918": [
     [
@@ -11307,6 +11334,7 @@
   ],
   "d7f98b25055ea418": "Inget körs.",
   "d80ba0b64baf79e6": "Gör panelen smalare",
+  "d8118cd3c65e108e": ["Anslut ", ["computer"], " med ditt konto"],
   "d818bb7d6e141dec": "Trådar",
   "d8253f319a36de54": "Tokendelning med ChatGPT är aktiv",
   "d82c798dc86b7efd": "Godkända",
@@ -11770,6 +11798,10 @@
   ],
   "df2361ee48971150": "Projektkälla",
   "df24e9b98e68ec95": ["Stopp ", ["position"], " av ", ["total"]],
+  "df362bfbc39d519f": [
+    ["computer"],
+    " kopplades bort från den här telefonen. Anslut igen när du är redo."
+  ],
   "df3ecd16393d3436": ["Bottega på ", ["host"], " svarade inte"],
   "df4264a13829e7f0": "Läser in meddelanden…",
   "df4fdf30955a7955": "Komprimerar innan cachen går ut…",
@@ -12531,6 +12563,7 @@
   "ec5e89ce54bc1048": "Skapa länk",
   "ec64197f38b8217c": "Klar",
   "ec7c2ee84df7b03b": "Grenen har ändrats · Tryck för att välja en ny rad",
+  "ec7fefd3c2c8e077": "Uppdatera Bottega på dina datorer",
   "ec84381209552a7a": ["Tunneln för ", ["host"], " är offline"],
   "ec874032cb3e8997": [
     "En token som sparas här används före ",
@@ -13344,7 +13377,6 @@
   "fd7eb789f771b34b": ["Telefon (", ["device"], ")"],
   "fd84b9005becf313": "Den här ZIP64-katalogen är för stor eller skadad.",
   "fd895c390f33d87d": "Flytta den här tråden",
-  "fd8f4bca8c8d846f": "Din dator är online. Du kan ansluta igen när som helst.",
   "fd9d2ae3840573a0": "Att spara och dela filer är inte tillgängligt på den här enheten.",
   "fda9516fa4e612a9": "Skapa worktree",
   "fdc9ee42e9488353": [
@@ -13492,6 +13524,7 @@
   ],
   "ff9b619c19ecf1ff": "Visningsyta",
   "ffb70d35dc17a8fa": "Välj repon",
+  "ffb84bda27557906": "När datorn är vaken med Bottega öppet ansluter den av sig själv. Du behöver inte försöka igen här.",
   "ffc50cdf55ade72c": "Pulla",
   "ffc88aef160ace4a": "Kunde inte byta gren",
   "ffd3cdd328e21c9d": "Kopiera",

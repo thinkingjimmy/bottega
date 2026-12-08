@@ -1113,6 +1113,7 @@
   "0cc9f1ce3cd262ed": "Fechar um dispositivo",
   "0cd107bb75be1dc8": "Redefinir para a configuração do dispositivo",
   "0cd1d572e8d4d0de": "Argumentos de CLI adicionais passados ao pi --mode rpc no início da sessão.",
+  "0cd49b24616ab735": "Pausa o acesso deste dispositivo. Você pode reativar quando quiser.",
   "0cd7bc65f49511c7": "Plano salvo no workspace",
   "0cded91bcc813e54": "Verificando...",
   "0cea10482d460bc6": "Redefinir pull automático para desativado",
@@ -1784,6 +1785,7 @@
     ]
   ],
   "149b8866966dd180": "Ferramenta de desenho",
+  "14a7a7b855878dc8": "Oculta as conversas deste servidor. Ative novamente em Conectar.",
   "14b0d0551eb4b4dc": "Aguardar o término antes de o agente começar",
   "14bbcad4e392e8f7": ["Cria ", ["path"], " em ", ["environment"]],
   "14c0cbf099871015": "Em",
@@ -4909,7 +4911,6 @@
   ],
   "360702bf29668cf7": "Carregando pastas...",
   "360765e3facc6595": "Parado",
-  "360779bcc3602457": "Current device",
   "360cfedebb30cb61": "Gráfico",
   "3612a1f8dd467248": "A partir deste computador",
   "36169bf1500b6eec": "coração",
@@ -4965,6 +4966,7 @@
   "36e79f10e316305e": "Pré-visualização limitada a 1.000 páginas.",
   "36ece9a6a959f73c": "Não foi possível iniciar o clone.",
   "3701c1824a7a9640": "O stream do dispositivo travou. Reconectando…",
+  "370aaae78d468e6b": "Este computador está executando uma versão antiga do Bottega",
   "370ab0d10ab2b0a8": ["Baixando ", ["downloaded"], " de ", ["total"], " MB."],
   "3711f35d0ee40449": "Ainda trazendo o contexto anexado para esta mensagem.",
   "37217296b2d03faf": "Mover para projeto…",
@@ -5650,6 +5652,7 @@
   "3ce396f51862e31f": "Este provedor está instalado, mas desativado para novas sessões no Bottega.",
   "3cef7762c22f5fb1": "Dispensar até o status do provedor mudar",
   "3cf5edff32d8b019": "Dispensar limites de uso",
+  "3cf7575d1c442aa4": "Conectando / Atualização necessária",
   "3cfa4620b84de811": "Cliente não compatível",
   "3cfff9baf0809826": "Pedido de convidado",
   "3d000b56e95f3150": "Liberar o controle",
@@ -7427,6 +7430,7 @@
   "4ee96a892dc0c0d9": "Abre o app hospedado, sem instalação",
   "4ef02a5c2b548f20": ["Não foi possível remover as refs do VCS: ", ["cause"]],
   "4ef14ea53a1ee0ae": "monitor",
+  "4ef6bf2be9e26ecb": "Desconecta neste computador. Você pode reativar quando quiser.",
   "4f22714726648d59": [
     "Apps como Poke e Claude rodam na nuvem. Eles precisam de um endereço público para acessar ",
     ["environment"],
@@ -8059,6 +8063,7 @@
       }
     ]
   ],
+  "54710037353ded19": ["Conectando a ", ["device"], "…"],
   "54749e4dbf685fcb": "Reconectando…",
   "547d15c444d601ac": "O script foi salvo, mas esta conexão não pode mais alterar atalhos de teclado.",
   "547f96861c267f10": "Leu o arquivo",
@@ -8908,6 +8913,7 @@
   "5ea59c69eab27009": "Tokens processados por hora, por provedor",
   "5ea671b718c8311f": ["Expandir ", ["name"]],
   "5eb790ca0f90e09a": "Permitir o túnel de pré-visualização",
+  "5eb94b732fb11185": "Nenhum dos computadores vê o outro até você reativar aqui.",
   "5ed25b84783d8069": "Estas marcações ficam aqui, não no host",
   "5ed7367e1d3779cb": ["Não conectado: ", ["environments"]],
   "5ed9495418623c58": "Não está em execução",
@@ -9447,6 +9453,11 @@
   "64c08ade8fee2cbe": "Esta tabela não está disponível.",
   "64c54bc5fecc68d1": "Diretório home e de configuração personalizado do Claude. Mantém .claude.json e .claude separados.",
   "64c749c6a3268de6": "O acesso ainda é necessário. Se você acabou de permitir, feche e reabra o Bottega e tente importar novamente.",
+  "64c9e00a4269b10c": [
+    "Abra o Bottega em ",
+    ["device"],
+    " para atualizar e ele se conectará automaticamente."
+  ],
   "64cb46f72002c126": "Com falha",
   "64d07c90396d11ae": "Não foi possível adicionar a máquina.",
   "64d6b4cc5c1ce06f": "Emuladores Android",
@@ -11313,6 +11324,7 @@
   "7635dd64bbbe10ec": "Abrir automação",
   "763ad513af5fa9d2": "Só som",
   "764069b629eec551": "Arquivo de tema",
+  "764106502158fbd4": "Direção da conexão",
   "764176096fdf8d5b": [
     ["environment"],
     " ganha um endereço https público, sem configurar o roteador."
@@ -13604,7 +13616,6 @@
   "8e4409d2062d8f3d": "Não foi possível obter um código de pareamento lá",
   "8e4718c779c60cce": "Settled",
   "8e4c1631604e90ae": [["minutes"], "min ", ["seconds"], "s"],
-  "8e4fd38cc9eb1e95": "Disconnected. Neither computer sees the other until you choose another option.",
   "8e52844c1ee827e5": ["A conexão com ", ["host"], " falhou inesperadamente."],
   "8e581086faee8a75": "Lê o texto e os identificadores em linha sem narrar os blocos de código.",
   "8e68e7854bab1b9f": "Fechar a pré-visualização destacada",
@@ -14887,6 +14898,11 @@
   "9dcb18a39ba4ef62": "Arquivos nesta parada",
   "9dcc6e2b130570c0": "Tipo",
   "9dcd26f7ea2bd417": "Máquinas e projetos",
+  "9dce7518ba5a1429": [
+    "Verifique se ",
+    ["device"],
+    " está ativo e com o Bottega aberto. Ele se reconectará automaticamente, e as conversas em cache continuam disponíveis."
+  ],
   "9dd213c5175c8eca": "Selecionar tudo",
   "9dd3469b2a5a9163": "Notificações com som",
   "9dd53d8800e2c835": "Build Intel no Apple Silicon",
@@ -15307,6 +15323,7 @@
   "a21b972592cbd8b3": "tipografia texto tons de cinza antialiasing macos fino",
   "a21dc78925a16ea3": "O app para desktop voltou sem instalar a atualização preparada.",
   "a2311e0445c5d648": "Adia as threads até os limites de uso delas serem redefinidos. Ative a retomada automática para continuar o agente após a redefinição.",
+  "a231b4d85b19903b": [["device"], " está offline"],
   "a2351214e370965d": "O Bottega será reiniciado e vai reativar o backend do Windows junto com o WSL.",
   "a2351e890e06560d": "O arquivo é binário e não pode ser exibido como texto.",
   "a2387337845d97a8": "Não é possível abrir o editor.",
@@ -15707,7 +15724,6 @@
   "a66251fe1217fca8": "Desativado",
   "a66519f411a1aaa2": ["Não foi possível ler ", ["names"], " quando este prompt foi salvo."],
   "a66cd684f5e50516": "Conecte-se com permissões de gerenciamento de provedores para instalar ou entrar no Antigravity CLI.",
-  "a670a8dd3822f655": "This computer is running an older version of Bottega and can't connect right now. Update it above, or open Bottega on that computer to update.",
   "a6881a37378baf12": [
     "Novos commits foram enviados. Um merge ou uma revisão ainda se aplica a ",
     ["sha"],
@@ -15719,7 +15735,6 @@
   "a69a73702723349c": "Não foi possível cancelar o registro do dispositivo móvel no relay.",
   "a69eb07b7056a217": "Não foi possível concluir",
   "a6a09f42e0a46d4c": "O ambiente retornou um endereço que esta página não vai abrir.",
-  "a6a4681e32fe0590": "Disconnected. Choose the option above to connect again.",
   "a6acbdd310cb0a6e": "Vincular uma máquina a este ambiente",
   "a6d3f13cd3487e36": "Instalando o cliente do relay",
   "a6d75673728ca8b7": [
@@ -16544,6 +16559,13 @@
   "aeb4576691e3b4e5": "Aprovação de permissão do app",
   "aebb33a1da3304a2": "Bottega will restart once. Running agents will stop.",
   "aebc0a9b8fd702fe": ["Conectando a ", ["environment"], " pelo Bottega Connect."],
+  "aec6c3a47fd1dadb": [
+    "A versão ",
+    ["version"],
+    " não pode se conectar agora. Abra o Bottega em ",
+    ["device"],
+    " para atualizar e ele se conectará automaticamente."
+  ],
   "aecd9dc9516169d2": "Seletor de arquivos",
   "aed00530c8bb0c82": ["Adicionar o backend em ", ["origin"], "?"],
   "aed147971ae54e39": "Falha ao copiar",
@@ -18296,6 +18318,7 @@
     ]
   ],
   "c09ae2eda0c0bdb5": "Esta conexão não pode alterar uma ou mais das threads selecionadas.",
+  "c0a07a5632df9ce6": "Desconectado",
   "c0a2d58ea50122a3": "O rastreador recusou.",
   "c0b46f14d6e28750": "Permitir extensões do GNOME",
   "c0b6755ebd063022": "Redefinir a substituição para o padrão",
@@ -20793,6 +20816,7 @@
   "d9bbb9ad8b910a4f": "Sua próxima mensagem reinicia o agente. Esta conversa é mantida.",
   "d9c64da1818935e9": ["O Bottega em ", ["host"], " enviou uma resposta inesperada"],
   "d9ce10afe3ca173a": ["O Bottega Connect de ", ["environment"], " está offline"],
+  "d9d6b8c53b3b324f": "Detalhes da conexão",
   "d9d8a9c7240fe119": ["Alertas ativados para ", ["alerts"], "."],
   "d9d94f6262580527": [["actionRequired"], " de ", ["total"], " aguardando ação"],
   "d9d985895fec59a3": "Suas configurações do Claude desativam o modo automático.",
@@ -21553,7 +21577,6 @@
     ["label"],
     "” não tem paleta escura. Crie um tema com o mesmo nome para adicionar uma."
   ],
-  "e29d62814fdbb3c8": "Disconnected. Neither side sees the other until you turn it back on.",
   "e2a136edc524cf3a": "Manter o ambiente",
   "e2a2d76adfa84f8d": [
     [
@@ -22845,6 +22868,7 @@
   "efb19324bb4104ae": ["Referência de ", ["label"]],
   "efb98697b6de79a5": "Usar o Bottega em outro app (MCP)",
   "efc2eb36edee473b": "Herdar",
+  "efc953843fe6c14c": "Tentando reconectar. Você pode navegar pelas conversas em cache enquanto conecta ou tentar novamente agora.",
   "efcff280a5c896b4": "Limpar todas as condições",
   "efd1be7cc04dd85d": [
     "Recomendado para ",
@@ -24082,7 +24106,6 @@
   "fdf7427f8ae3ab9f": ["Pesquisar em ", ["project"]],
   "fdfb7966ab932a7c": "Resposta necessária",
   "fe07417ad744e88c": "Acesso dos agentes",
-  "fe1637626224ced4": "Offline or disconnected",
   "fe1fbe68bd6d5208": "reinicia depois dos servidores",
   "fe215b38cb1b07f6": "Vermelho e verde",
   "fe23c9028563a843": "Falha ao copiar o comando para a área de transferência.",

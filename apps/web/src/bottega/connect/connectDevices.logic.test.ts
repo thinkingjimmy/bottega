@@ -5,7 +5,12 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { DEFAULT_SERVER_SETTINGS, EnvironmentId, type ServerConfig } from "@t3tools/contracts";
+import {
+  DEFAULT_SERVER_SETTINGS,
+  EnvironmentId,
+  ORCHESTRATION_PROTOCOL_VERSION,
+  type ServerConfig,
+} from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import { describe, expect, it } from "vite-plus/test";
@@ -147,7 +152,7 @@ describe("buildConnectDeviceList", () => {
         }),
       ],
       pendingRequests: [],
-      disconnectedEnvironmentIds: [],
+      removedEnvironmentIds: new Set(),
       hostFallbackName: "MacBook Pro",
       genericDeviceNames: GENERIC_NAMES,
     });
@@ -175,7 +180,7 @@ describe("buildConnectDeviceList", () => {
         discoveredEnvironments: new Map(),
         incomingDevices: devices,
         pendingRequests: [],
-        disconnectedEnvironmentIds: [],
+        removedEnvironmentIds: new Set(),
         hostFallbackName: "MacBook Pro",
         genericDeviceNames: GENERIC_NAMES,
       });
@@ -222,7 +227,7 @@ describe("buildConnectDeviceList", () => {
         }),
       ],
       pendingRequests: [],
-      disconnectedEnvironmentIds: [],
+      removedEnvironmentIds: new Set(),
       hostFallbackName: "MacBook Pro",
       genericDeviceNames: GENERIC_NAMES,
     });
@@ -249,7 +254,7 @@ describe("buildConnectDeviceList", () => {
           },
         } as never,
       ],
-      disconnectedEnvironmentIds: [],
+      removedEnvironmentIds: new Set(),
       hostFallbackName: "MacBook Pro",
       genericDeviceNames: GENERIC_NAMES,
     });
@@ -273,7 +278,7 @@ describe("buildConnectDeviceList", () => {
       discoveredEnvironments: new Map(),
       incomingDevices: [],
       pendingRequests: [],
-      disconnectedEnvironmentIds: [],
+      removedEnvironmentIds: new Set(),
       hostFallbackName: "MacBook Pro",
       genericDeviceNames: GENERIC_NAMES,
     });
@@ -308,7 +313,7 @@ describe("buildConnectDeviceList", () => {
         }),
       ],
       pendingRequests: [],
-      disconnectedEnvironmentIds: [],
+      removedEnvironmentIds: new Set(),
       hostFallbackName: "MacBook Pro",
       genericDeviceNames: GENERIC_NAMES,
     });
@@ -350,7 +355,7 @@ describe("buildConnectDeviceList", () => {
           }),
         ],
         pendingRequests: [],
-        disconnectedEnvironmentIds: [],
+        removedEnvironmentIds: new Set(),
         hostFallbackName: "MacBook Pro",
         genericDeviceNames: GENERIC_NAMES,
       });
@@ -360,6 +365,134 @@ describe("buildConnectDeviceList", () => {
     expect(build(true).peers.find((peer) => peer.id === "jkt-iphone")?.direction).toBe(
       "disconnected",
     );
+  });
+
+  it("distinguishes removed, connecting, offline, and un-adopted incompatible computers", () => {
+    const connectingId = envId("linux");
+    const offlineId = envId("studio");
+    const removedId = envId("work");
+    const incompatibleId = envId("old-imac");
+
+    const makeDiscovered = (input: {
+      readonly id: EnvironmentId;
+      readonly label: string;
+      readonly availability: "online" | "offline" | "checking";
+      readonly protocolVersion: number;
+      readonly serverVersion: string;
+    }) =>
+      ({
+        environment: {
+          environmentId: input.id,
+          label: input.label,
+          endpoint: { httpBaseUrl: "https://peer.example", wsBaseUrl: "wss://peer.example" },
+          linkedAt: DateTime.makeUnsafe(1000),
+        },
+        availability: input.availability,
+        status: Option.some({
+          descriptor: {
+            environmentId: input.id,
+            label: input.label,
+            platform: { os: "darwin", arch: "arm64", machine: "desktop" },
+            serverVersion: input.serverVersion,
+            orchestrationProtocolVersion: input.protocolVersion,
+            capabilities: { repositoryIdentity: true },
+          },
+        }),
+        error: Option.none(),
+      }) as never;
+
+    const result = buildConnectDeviceList({
+      primaryEnvironmentId: envId("host"),
+      hostEnvironment: null,
+      hostConfig: makeHostConfig({
+        blockedConnectPeers: [removedId],
+      }),
+      hostControllerOnly: false,
+      hostUpdateVersion: null,
+      environments: [
+        {
+          environmentId: connectingId,
+          label: "Linux Box",
+          relayManaged: true,
+          entry: {
+            enabled: true,
+            target: {
+              _tag: "RelayConnectionTarget",
+              environmentId: connectingId,
+              label: "Linux Box",
+            },
+          },
+          connection: { phase: "connecting", error: null, traceId: null },
+          serverConfig: null,
+        } as never,
+        {
+          environmentId: offlineId,
+          label: "Studio Mac",
+          relayManaged: true,
+          entry: {
+            enabled: true,
+            target: {
+              _tag: "RelayConnectionTarget",
+              environmentId: offlineId,
+              label: "Studio Mac",
+            },
+          },
+          connection: { phase: "reconnecting", error: "Tunnel is offline", traceId: "trc_1" },
+          serverConfig: null,
+        } as never,
+      ],
+      discoveredEnvironments: new Map([
+        [
+          offlineId,
+          makeDiscovered({
+            id: offlineId,
+            label: "Studio Mac",
+            availability: "offline",
+            protocolVersion: ORCHESTRATION_PROTOCOL_VERSION,
+            serverVersion: "0.1.4",
+          }),
+        ],
+        [
+          removedId,
+          makeDiscovered({
+            id: removedId,
+            label: "Work Desktop",
+            availability: "online",
+            protocolVersion: ORCHESTRATION_PROTOCOL_VERSION,
+            serverVersion: "0.1.4",
+          }),
+        ],
+        [
+          incompatibleId,
+          makeDiscovered({
+            id: incompatibleId,
+            label: "Old iMac",
+            availability: "online",
+            protocolVersion: 1,
+            serverVersion: "0.1.0",
+          }),
+        ],
+      ]),
+      incomingDevices: [],
+      pendingRequests: [],
+      removedEnvironmentIds: new Set([removedId]),
+      hostFallbackName: "MacBook Pro",
+      genericDeviceNames: GENERIC_NAMES,
+    });
+
+    const linux = result.peers.find((peer) => peer.id === connectingId);
+    const studio = result.peers.find((peer) => peer.id === offlineId);
+    const work = result.peers.find((peer) => peer.id === removedId);
+    const oldImac = result.peers.find((peer) => peer.id === incompatibleId);
+
+    expect(linux?.status).toBe("connecting");
+    expect(linux?.compatible).toBe(true);
+    expect(studio?.status).toBe("offline");
+    expect(studio?.compatible).toBe(true);
+    expect(work?.status).toBe("disconnected");
+    expect(work?.direction).toBe("disconnected");
+    expect(oldImac?.compatible).toBe(false);
+    expect(oldImac?.environment).toBeNull();
   });
 });
 
@@ -401,7 +534,7 @@ describe("computeConnectMapLayout", () => {
         makeIncomingDevice({ key: "jkt-iphone", label: "iPhone", deviceType: "mobile" }),
       ],
       pendingRequests: [],
-      disconnectedEnvironmentIds: [],
+      removedEnvironmentIds: new Set(),
       hostFallbackName: "MacBook Pro",
       genericDeviceNames: GENERIC_NAMES,
     });

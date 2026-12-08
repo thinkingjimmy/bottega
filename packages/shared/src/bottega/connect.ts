@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Discovered account computers, device roles, remembered disconnects, account profiles, and host settings.
- * [OUTPUT]: Pure rules for Connect auto-connection, pair directions, blocked-peer matching, account identity, device labels, generic device name rules, signed-out/disconnected peer access, view defaults, and copy checks.
+ * [INPUT]: Device roles, remembered disconnects, account profiles, and host settings.
+ * [OUTPUT]: Pure rules for Connect pair directions, blocked-peer matching, account identity, device labels, generic device name rules, signed-out/disconnected peer access, view defaults, and copy checks.
  * [POS]: Shared Connect domain logic used by server, web, desktop, and mobile.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -11,41 +11,11 @@ export type ConnectDeviceRole = "host" | "computer" | "server" | "phone" | "tabl
 export type ConnectDirection = "both" | "outgoing" | "incoming" | "disconnected";
 export type ConnectDeviceStatus =
   | "online"
+  | "connecting"
   | "offline"
   | "disconnected"
   | "pending-approval"
   | "host-controller-only";
-
-export interface AutoConnectCandidate {
-  readonly environmentId: EnvironmentId;
-  readonly label: string;
-  readonly online: boolean;
-  readonly compatible: boolean;
-}
-
-/**
- * Selects account computers that should auto-connect now.
- * Follows "connect all by default, disconnect one by one": every online compatible computer
- * on the account connects automatically unless it is this computer, already registered
- * (including disabled entries), remembered as disconnected, or already attempted.
- */
-export function selectAutoConnectRelayEnvironments<T extends AutoConnectCandidate>(input: {
-  readonly discovered: ReadonlyArray<T>;
-  readonly localEnvironmentId: EnvironmentId | null;
-  readonly registeredEnvironmentIds: ReadonlySet<EnvironmentId>;
-  readonly disconnectedEnvironmentIds: ReadonlySet<EnvironmentId>;
-  readonly attemptedEnvironmentIds?: ReadonlySet<EnvironmentId>;
-}): ReadonlyArray<T> {
-  return input.discovered.filter(
-    (entry) =>
-      entry.online &&
-      entry.compatible &&
-      entry.environmentId !== input.localEnvironmentId &&
-      !input.registeredEnvironmentIds.has(entry.environmentId) &&
-      !input.disconnectedEnvironmentIds.has(entry.environmentId) &&
-      !input.attemptedEnvironmentIds?.has(entry.environmentId),
-  );
-}
 
 /** Valid direction choices shown in the detail card for each device role. */
 export function availableDirectionsForRole(
