@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { ActiveNewTaskContext } from "../../state/active-new-task";
+// bottega: Share the typed ActiveNewTask shape carrying the active draft's selected project key.
+import { ActiveNewTaskContext, type ActiveNewTask } from "../../state/active-new-task";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { msg, useMessages } from "gt-react-native";
 import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
@@ -153,7 +154,8 @@ export function branchBadgeLabel(
 }
 
 type NewTaskFlowContextValue = {
-  readonly activeNewTask: { readonly pendingKey: string | null } | null;
+  // bottega: Include the selected checkout key on the active draft context.
+  readonly activeNewTask: ActiveNewTask | null;
   readonly projectScopes: ReadonlyArray<HomeProjectScope>;
   readonly selectedEnvironmentId: EnvironmentId | null;
   readonly selectedProjectKey: string | null;
@@ -391,7 +393,17 @@ export function NewTaskFlowProvider(
         : selectedProjectDraftKey
           ? `draft-task:${selectedProjectDraftKey}`
           : null;
-  const activeNewTask = props.active === false ? null : { pendingKey: activePendingKey };
+  // bottega: Expose the draft's selected checkout key so project folders keep a stable `+` target before typing.
+  const activeNewTask: ActiveNewTask | null =
+    props.active === false
+      ? null
+      : {
+          pendingKey: activePendingKey,
+          projectKey:
+            selectedProject === null
+              ? null
+              : scopedProjectKey(selectedProject.environmentId, selectedProject.id),
+        };
   const selectedProjectDraft = useComposerDraft(selectedProjectDraftKey);
   const prompt = selectedProjectDraft.text;
   const attachments = selectedProjectDraft.attachments;

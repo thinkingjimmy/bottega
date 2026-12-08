@@ -108,11 +108,9 @@ import {
 import { AndroidHomeDockHost } from "../apps/workspace/AndroidHomeDock";
 import { AndroidThreadSearch } from "../apps/workspace/AndroidThreadSearch";
 import { ProjectFolderRow } from "../apps/workspace/ProjectFolderRow";
-import {
-  isSelectedPendingTask,
-  resolvePreferredProjectFolderRef,
-  resolveProjectFolderNewThreadProject,
-} from "../apps/workspace/projectFolderRows";
+import { isSelectedPendingTask } from "../apps/workspace/projectFolderRows";
+// bottega: Share project folder '+' target lookup and press handling across mobile lists.
+import { useProjectFolderHeader } from "../apps/workspace/useProjectFolderHeader";
 import { useHardwareKeyboardCommand } from "../keyboard/hardwareKeyboardCommands";
 import { useAndroidWorkspaceRoot } from "../layout/workspace/AndroidWorkspaceTabsProvider";
 import { useWorkspaceTabs } from "../layout/workspace/WorkspaceTabsContext";
@@ -427,22 +425,16 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   };
   // Destructure callback props; capturing all props would invalidate these row-closing handlers on unrelated changes.
   const { onSelectThread, onOpenThreadPullRequests, onNewThreadInProject } = props;
-  // bottega: Prefer the active thread or draft checkout when starting a conversation from a folder header.
-  const preferredFolderProjectRef = projectFoldersEnabled
-    ? resolvePreferredProjectFolderRef({
-        threads: launchingThreads,
-        pendingTasks,
-        selectedThreadKey: activeNewTask ? null : selectedThreadKey,
-        selectedPendingKey: activeNewTask?.pendingKey,
-      })
-    : null;
-  const preferredFolderProjectKey = preferredFolderProjectRef
-    ? scopedProjectKey(preferredFolderProjectRef.environmentId, preferredFolderProjectRef.projectId)
-    : null;
-  const handleNewThreadInProject = (project: EnvironmentProject) => {
-    openSwipeableRef.current?.close();
-    onNewThreadInProject(project);
-  };
+  // bottega: Resolve folder '+' targets from the active draft or open thread's own checkout.
+  const projectFolderHeader = useProjectFolderHeader({
+    enabled: projectFoldersEnabled,
+    openThreadKey: props.selectedThreadKey,
+    activeNewTask,
+    pendingTasks,
+    rowPermissionsByEnvironmentId,
+    onNewThreadInProject,
+    onBeforeNewThread: () => openSwipeableRef.current?.close(),
+  });
   // A row listed for a message match opens the thread at that message, by
   // tap or by shortcut.
   const handleSelectThread = (thread: EnvironmentThreadShell) => {
@@ -476,8 +468,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     snoozeMenuLocale,
     activeNewTask,
     selectedThreadKey: selectedThreadKey ?? "",
-    // bottega: Refresh folder `+` targets when the active thread changes checkout or project.
-    preferredFolderProjectKey,
+    // bottega: Refresh folder `+` targets when the active thread or draft changes checkout.
+    preferredFolderProjectKey: projectFolderHeader.preferredProjectKey,
     projectByKey,
     projectIconFallbacksByKey,
     projectTitleByProjectKey,
@@ -500,22 +492,15 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   const renderListItem = ({ item }: { readonly item: SidebarListItem }) => {
     switch (item.type) {
       // bottega: The sidebar uses the phone's folder disclosures and compact child rows.
-      case "project-folder": {
-        const targetProject = resolveProjectFolderNewThreadProject({
-          scope: item.scope,
-          preferredProjectRef: preferredFolderProjectRef,
-          canOperate: (environmentId) =>
-            rowPermissionsByEnvironmentId.get(environmentId)?.canOperateThread ?? false,
-        });
+      case "project-folder":
         return (
           <ProjectFolderRow
             folder={item}
             pane="sidebar"
-            targetProject={targetProject}
-            onNewThreadInProject={handleNewThreadInProject}
+            targetProject={projectFolderHeader.resolveTargetProject(item.scope)}
+            onNewThreadInProject={projectFolderHeader.onNewThreadInProject}
           />
         );
-      }
       case "v2-pending": {
         const pendingScopeKey = scopedProjectKey(
           item.pendingTask.environmentId,

@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Scoped projects, thread list items, collapsed folders, and the selected thread or draft.
- * [OUTPUT]: Project headers with hidden counts and status dots, new-thread target resolution, visible conversations in sidebar order, and pending-row selection.
+ * [INPUT]: Scoped projects, thread list items, collapsed folders, open thread/draft context, and pending tasks.
+ * [OUTPUT]: Project headers with hidden counts and status dots, preferred checkout and new-thread target resolution, visible conversations in sidebar order, and pending-row selection.
  * [POS]: Shared list projection for the mobile Chats page and sidebar.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -15,9 +15,10 @@ import {
   resolveThreadListRowStatus,
   type ThreadListRowStatusInput,
 } from "@t3tools/client-runtime/state/thread-status";
-import type { EnvironmentId, ScopedProjectRef } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts";
 
 import { scopedProjectKey, scopedThreadKey } from "../../../lib/scopedEntities";
+import type { ActiveNewTask } from "../../../state/active-new-task";
 import type { PendingNewTask } from "../../../state/use-pending-new-tasks";
 import type { HomeProjectScope } from "../../home/homeThreadList";
 import type {
@@ -63,56 +64,52 @@ export function resolveProjectFolderDot(
   return hasFailed ? "failed" : hasUnread ? "unread" : hasWorking ? "working" : null;
 }
 
-/** Preferred checkout for a folder's `+` button: the active draft or thread's checkout. */
-export function resolvePreferredProjectFolderRef(input: {
-  readonly threads: ReadonlyArray<
-    Pick<EnvironmentThreadShell, "environmentId" | "id" | "projectId">
-  >;
+/** Preferred checkout key for a folder's `+` button: the active draft's or open thread's own checkout. */
+export function resolvePreferredProjectFolderKey(input: {
+  readonly activeNewTask: ActiveNewTask | null;
+  readonly openThreadKey: string | null;
+  readonly openThreadProjectKey: string | null;
   readonly pendingTasks?: ReadonlyArray<PendingNewTask>;
-  readonly selectedThreadKey: string | null;
-  readonly selectedPendingKey?: string | null | undefined;
-}): ScopedProjectRef | null {
-  if (input.pendingTasks && (input.selectedPendingKey || input.selectedThreadKey !== null)) {
+}): string | null {
+  if (input.activeNewTask !== null) {
+    if (input.activeNewTask.projectKey) return input.activeNewTask.projectKey;
+    if (input.activeNewTask.pendingKey && input.pendingTasks) {
+      const selectedDraft = input.pendingTasks.find(
+        (task) => task.key === input.activeNewTask!.pendingKey,
+      );
+      if (selectedDraft) {
+        return scopedProjectKey(selectedDraft.environmentId, selectedDraft.projectId);
+      }
+    }
+    return null;
+  }
+  if (input.openThreadProjectKey !== null) return input.openThreadProjectKey;
+  if (input.openThreadKey !== null && input.pendingTasks) {
     const selectedPending = input.pendingTasks.find((task) =>
-      isSelectedPendingTask(task, input.selectedPendingKey, input.selectedThreadKey),
+      isSelectedPendingTask(task, null, input.openThreadKey),
     );
     if (selectedPending) {
-      return {
-        environmentId: selectedPending.environmentId,
-        projectId: selectedPending.projectId,
-      };
-    }
-  }
-  if (input.selectedThreadKey !== null) {
-    const selectedThread = input.threads.find(
-      (thread) => scopedThreadKey(thread.environmentId, thread.id) === input.selectedThreadKey,
-    );
-    if (selectedThread) {
-      return {
-        environmentId: selectedThread.environmentId,
-        projectId: selectedThread.projectId,
-      };
+      return scopedProjectKey(selectedPending.environmentId, selectedPending.projectId);
     }
   }
   return null;
 }
 
-/** Target project for a folder's `+` button, preferring the active thread's checkout when eligible. */
+/** Target project for a folder's `+` button, preferring the active draft or open thread's checkout when eligible. */
 export function resolveProjectFolderNewThreadProject(input: {
   readonly scope: HomeProjectScope;
-  readonly preferredProjectRef?: ScopedProjectRef | null | undefined;
+  readonly preferredProjectKey?: string | null | undefined;
   readonly canOperate: (environmentId: EnvironmentId) => boolean;
 }): EnvironmentProject | undefined {
   if (input.scope.archived) return undefined;
   const eligible = (project: EnvironmentProject) =>
     !project.isScratch && project.archivedAt == null && input.canOperate(project.environmentId);
-  const preferred = input.preferredProjectRef;
+  const preferredKey = input.preferredProjectKey;
   return (
-    (preferred
+    (preferredKey
       ? input.scope.projects.find(
           (project) =>
-            project.environmentId === preferred.environmentId &&
-            project.id === preferred.projectId &&
+            scopedProjectKey(project.environmentId, project.id) === preferredKey &&
             eligible(project),
         )
       : undefined) ?? [input.scope.representative, ...input.scope.projects].find(eligible)
@@ -192,7 +189,6 @@ export function buildProjectFolderRows(input: {
       type: "project-folder",
       key: `project-folder:${scope.key}`,
       scope,
-      count: children.length,
       hiddenCount,
       dot: resolveProjectFolderDot(hiddenThreads),
       expanded,

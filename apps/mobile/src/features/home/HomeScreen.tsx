@@ -97,11 +97,9 @@ import {
 import { useThreadListScrollAnchor } from "../threads/thread-list-scroll-anchor";
 import { useThreadListV2ShelfPreferences } from "../threads/use-thread-list-v2-shelf-preferences";
 import { ProjectFolderRow } from "../apps/workspace/ProjectFolderRow";
-import {
-  isSelectedPendingTask,
-  resolvePreferredProjectFolderRef,
-  resolveProjectFolderNewThreadProject,
-} from "../apps/workspace/projectFolderRows";
+import { isSelectedPendingTask } from "../apps/workspace/projectFolderRows";
+// bottega: Share project folder '+' target lookup and press handling across mobile lists.
+import { useProjectFolderHeader } from "../apps/workspace/useProjectFolderHeader";
 import type { HomeListFilterMenuEnvironment } from "./home-list-filter-menu";
 import {
   findHomeProjectScope,
@@ -472,22 +470,16 @@ export function HomeScreen(props: HomeScreenProps) {
   // Called as `props.onSelectThread(...)`, the compiler would cache this handler on the whole
   // props object, which is new on every render of Home's parent.
   const { onSelectThread, onNewThreadInProject } = props;
-  // bottega: Prefer the active thread or draft checkout when starting a conversation from a folder header.
-  const preferredFolderProjectRef = projectFoldersEnabled
-    ? resolvePreferredProjectFolderRef({
-        threads: props.threads,
-        pendingTasks: props.pendingTasks,
-        selectedThreadKey,
-        selectedPendingKey: activeNewTask?.pendingKey,
-      })
-    : null;
-  const preferredFolderProjectKey = preferredFolderProjectRef
-    ? scopedProjectKey(preferredFolderProjectRef.environmentId, preferredFolderProjectRef.projectId)
-    : null;
-  const handleNewThreadInProject = (project: EnvironmentProject) => {
-    openSwipeableRef.current?.close();
-    onNewThreadInProject(project);
-  };
+  // bottega: Resolve folder '+' targets from the active draft or open thread's own checkout.
+  const projectFolderHeader = useProjectFolderHeader({
+    enabled: projectFoldersEnabled,
+    openThreadKey: primaryColumn?.selectedThreadKey ?? null,
+    activeNewTask,
+    pendingTasks: props.pendingTasks,
+    rowPermissionsByEnvironmentId,
+    onNewThreadInProject,
+    onBeforeNewThread: () => openSwipeableRef.current?.close(),
+  });
   // A row listed for a message match opens the thread at that message, by
   // tap or by shortcut.
   const selectThread = (thread: EnvironmentThreadShell) => {
@@ -521,18 +513,12 @@ export function HomeScreen(props: HomeScreenProps) {
   const renderV2Item = ({ item }: { readonly item: ThreadListV2ListItem }) => {
     // bottega: Folder headers and their children share the virtualized thread list.
     if (item.type === "project-folder") {
-      const targetProject = resolveProjectFolderNewThreadProject({
-        scope: item.scope,
-        preferredProjectRef: preferredFolderProjectRef,
-        canOperate: (environmentId) =>
-          rowPermissionsByEnvironmentId.get(environmentId)?.canOperateThread ?? false,
-      });
       return (
         <ProjectFolderRow
           folder={item}
           pane={sidebarSurface ? "sidebar" : "screen"}
-          targetProject={targetProject}
-          onNewThreadInProject={handleNewThreadInProject}
+          targetProject={projectFolderHeader.resolveTargetProject(item.scope)}
+          onNewThreadInProject={projectFolderHeader.onNewThreadInProject}
         />
       );
     }
@@ -707,8 +693,8 @@ export function HomeScreen(props: HomeScreenProps) {
     savedConnectionsById: props.savedConnectionsById,
     searchQuery: props.searchQuery,
     selectedThreadKey,
-    // bottega: Refresh folder `+` targets when the active thread changes checkout or project.
-    preferredFolderProjectKey,
+    // bottega: Refresh folder `+` targets when the active thread or draft changes checkout.
+    preferredFolderProjectKey: projectFolderHeader.preferredProjectKey,
     // bottega: Re-render visible headers and rows when transitioning between compact and sidebar panes.
     sidebarSurface,
     threadSearchMatchByKey,

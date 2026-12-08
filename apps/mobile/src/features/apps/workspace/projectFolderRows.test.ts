@@ -20,6 +20,7 @@ import {
 } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
+import { scopedProjectKey } from "../../../lib/scopedEntities";
 import type { PendingNewTask } from "../../../state/use-pending-new-tasks";
 import { makeThreadShellFixture } from "../../../test-fixtures";
 import type { HomeProjectScope } from "../../home/homeThreadList";
@@ -30,7 +31,7 @@ import {
 } from "../../threads/threadListV2";
 import {
   buildProjectFolderRows,
-  resolvePreferredProjectFolderRef,
+  resolvePreferredProjectFolderKey,
   resolveProjectFolderDot,
   resolveProjectFolderNewThreadProject,
 } from "./projectFolderRows";
@@ -237,12 +238,13 @@ describe("resolveProjectFolderNewThreadProject", () => {
     title: "App",
   });
   const scope = makeScope("repo:app", [checkoutA, checkoutB]);
+  const checkoutBKey = scopedProjectKey(ENV_B, checkoutB.id);
 
-  it("prefers the active thread's checkout when eligible and falls back otherwise", () => {
+  it("prefers the active draft or open thread checkout when eligible and falls back otherwise", () => {
     expect(
       resolveProjectFolderNewThreadProject({
         scope,
-        preferredProjectRef: { environmentId: ENV_B, projectId: checkoutB.id },
+        preferredProjectKey: checkoutBKey,
         canOperate: () => true,
       }),
     ).toBe(checkoutB);
@@ -251,7 +253,7 @@ describe("resolveProjectFolderNewThreadProject", () => {
     expect(
       resolveProjectFolderNewThreadProject({
         scope,
-        preferredProjectRef: { environmentId: ENV_B, projectId: checkoutB.id },
+        preferredProjectKey: checkoutBKey,
         canOperate: (id) => id === ENV_A,
       }),
     ).toBe(checkoutA);
@@ -260,7 +262,7 @@ describe("resolveProjectFolderNewThreadProject", () => {
     expect(
       resolveProjectFolderNewThreadProject({
         scope,
-        preferredProjectRef: null,
+        preferredProjectKey: null,
         canOperate: (id) => id === ENV_B,
       }),
     ).toBe(checkoutB);
@@ -296,55 +298,91 @@ describe("resolveProjectFolderNewThreadProject", () => {
   });
 });
 
-describe("resolvePreferredProjectFolderRef", () => {
-  const threadA = makeThread({
-    id: ThreadId.make("t-a"),
+describe("resolvePreferredProjectFolderKey", () => {
+  const checkoutA = makeProject({
     environmentId: ENV_A,
-    projectId: ProjectId.make("proj-a"),
+    id: ProjectId.make("proj-a"),
+    title: "App",
   });
+  const checkoutB = makeProject({
+    environmentId: ENV_B,
+    id: ProjectId.make("proj-b"),
+    title: "App",
+  });
+  const scope = makeScope("repo:app", [checkoutA, checkoutB]);
+  const checkoutBKey = scopedProjectKey(ENV_B, checkoutB.id);
   const draftB = makeDraftTask({
     key: "draft-task:b",
     environmentId: ENV_B,
-    projectId: ProjectId.make("proj-b"),
+    projectId: checkoutB.id,
   });
   const queuedB = makeQueuedPendingTask({
     key: "pending-task:b",
     environmentId: ENV_B,
-    projectId: ProjectId.make("proj-b"),
+    projectId: checkoutB.id,
     threadId: ThreadId.make("queued-b"),
   });
 
-  it("resolves the checkout of the selected draft, queued creation, or thread", () => {
+  it("keeps a second checkout selected for an empty draft absent from pendingTasks", () => {
+    const emptyDraftKey = resolvePreferredProjectFolderKey({
+      activeNewTask: { pendingKey: "draft-task:empty", projectKey: checkoutBKey },
+      openThreadKey: `${ENV_A}:parent-thread`,
+      openThreadProjectKey: scopedProjectKey(ENV_A, checkoutA.id),
+      pendingTasks: [],
+    });
+    expect(emptyDraftKey).toBe(checkoutBKey);
     expect(
-      resolvePreferredProjectFolderRef({
-        threads: [threadA],
-        pendingTasks: [draftB, queuedB],
-        selectedThreadKey: `${ENV_A}:${threadA.id}`,
-        selectedPendingKey: draftB.key,
+      resolveProjectFolderNewThreadProject({
+        scope,
+        preferredProjectKey: emptyDraftKey,
+        canOperate: () => true,
       }),
-    ).toEqual({ environmentId: ENV_B, projectId: ProjectId.make("proj-b") });
+    ).toBe(checkoutB);
 
+    // An active draft waiting for a project does not leak a background thread's checkout.
     expect(
-      resolvePreferredProjectFolderRef({
-        threads: [threadA],
-        pendingTasks: [draftB, queuedB],
-        selectedThreadKey: `${ENV_B}:queued-b`,
-      }),
-    ).toEqual({ environmentId: ENV_B, projectId: ProjectId.make("proj-b") });
-
-    expect(
-      resolvePreferredProjectFolderRef({
-        threads: [threadA],
+      resolvePreferredProjectFolderKey({
+        activeNewTask: { pendingKey: null, projectKey: null },
+        openThreadKey: `${ENV_A}:parent-thread`,
+        openThreadProjectKey: scopedProjectKey(ENV_A, checkoutA.id),
         pendingTasks: [draftB],
-        selectedThreadKey: `${ENV_A}:${threadA.id}`,
       }),
-    ).toEqual({ environmentId: ENV_A, projectId: ProjectId.make("proj-a") });
+    ).toBeNull();
+  });
+
+  it("prefers the open thread's own checkout over a parent row and falls back to queued pending creations", () => {
+    // Open delegated thread on ENV_B resolves to checkoutB even when its listed parent is on ENV_A.
+    const delegatedKey = resolvePreferredProjectFolderKey({
+      activeNewTask: null,
+      openThreadKey: `${ENV_B}:delegated-child`,
+      openThreadProjectKey: checkoutBKey,
+      pendingTasks: [],
+    });
+    expect(delegatedKey).toBe(checkoutBKey);
+    expect(
+      resolveProjectFolderNewThreadProject({
+        scope,
+        preferredProjectKey: delegatedKey,
+        canOperate: () => true,
+      }),
+    ).toBe(checkoutB);
+
+    // Queued offline creation with no thread shell yet still resolves from pendingTasks.
+    expect(
+      resolvePreferredProjectFolderKey({
+        activeNewTask: null,
+        openThreadKey: `${ENV_B}:queued-b`,
+        openThreadProjectKey: null,
+        pendingTasks: [queuedB],
+      }),
+    ).toBe(checkoutBKey);
 
     expect(
-      resolvePreferredProjectFolderRef({
-        threads: [threadA],
+      resolvePreferredProjectFolderKey({
+        activeNewTask: null,
+        openThreadKey: null,
+        openThreadProjectKey: null,
         pendingTasks: [draftB],
-        selectedThreadKey: null,
       }),
     ).toBeNull();
   });
@@ -395,7 +433,6 @@ describe("buildProjectFolderRows", () => {
     expect(expandedHeader).toMatchObject({
       type: "project-folder",
       expanded: true,
-      count: 3,
       hiddenCount: 0,
       dot: null,
     });
@@ -411,7 +448,6 @@ describe("buildProjectFolderRows", () => {
     expect(collapsedHeader).toMatchObject({
       type: "project-folder",
       expanded: false,
-      count: 3,
       hiddenCount: 3,
       dot: "unread",
     });
@@ -428,7 +464,6 @@ describe("buildProjectFolderRows", () => {
     expect(selectedHeader).toMatchObject({
       type: "project-folder",
       expanded: false,
-      count: 3,
       hiddenCount: 2,
       dot: "working",
     });

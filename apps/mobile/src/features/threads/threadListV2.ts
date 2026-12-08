@@ -489,7 +489,6 @@ export interface ProjectFolderListItem {
   readonly type: "project-folder";
   readonly key: string;
   readonly scope: HomeProjectScope;
-  readonly count: number;
   readonly hiddenCount: number;
   readonly dot: ProjectFolderDot | null;
   readonly expanded: boolean;
@@ -579,7 +578,6 @@ export function threadListV2ListItemsAreEqual(
         previous.type === "project-folder" &&
         previous.key === item.key &&
         previous.scope === item.scope &&
-        previous.count === item.count &&
         previous.hiddenCount === item.hiddenCount &&
         previous.dot === item.dot &&
         previous.expanded === item.expanded
