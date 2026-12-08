@@ -14,6 +14,7 @@ import {
   ProviderThreadId,
   ThreadId,
   TrimmedNonEmptyString,
+  TrimmedString,
 } from "./baseSchemas.ts";
 import { ModelSelection } from "./modelSelection.ts";
 import { OPEN_ARTIFACT_TYPE_IDS } from "./openArtifactTypes.ts";
@@ -572,3 +573,54 @@ export type AppErrorsResult = typeof AppErrorsResult.Type;
 export function appFileUrl(projectId: ProjectId, id: string): string {
   return `${APP_FILE_ROUTE_PREFIX}/${encodeURIComponent(projectId)}/${id}`;
 }
+
+export const AndroidAvdDirectoryEnvVar = Schema.Literals([
+  "ANDROID_AVD_HOME",
+  "ANDROID_EMULATOR_HOME",
+  "ANDROID_USER_HOME",
+]);
+export type AndroidAvdDirectoryEnvVar = typeof AndroidAvdDirectoryEnvVar.Type;
+
+export const AndroidAvdDirectoryChoice = Schema.Struct({
+  id: Schema.Literals(["default", "env"]),
+  envVar: Schema.optionalKey(AndroidAvdDirectoryEnvVar),
+  path: TrimmedNonEmptyString,
+  exists: Schema.Boolean,
+  avdCount: NonNegativeInt,
+  error: Schema.optionalKey(Schema.Literals(["permission_denied"])),
+});
+export type AndroidAvdDirectoryChoice = typeof AndroidAvdDirectoryChoice.Type;
+
+export const DeviceInspectAndroidAvdDirectoryInput = Schema.Struct({
+  /** Optional custom directory path to resolve, validate, and scan for AVDs. */
+  path: Schema.optional(TrimmedString),
+});
+export type DeviceInspectAndroidAvdDirectoryInput =
+  typeof DeviceInspectAndroidAvdDirectoryInput.Type;
+
+export const DeviceInspectAndroidAvdDirectoryResult = Schema.Struct({
+  /** Available preset choices: the inherited environment AVD directory (when set) and standard ~/.android/avd. */
+  choices: Schema.Array(AndroidAvdDirectoryChoice),
+  /** Whether an empty setting (`""`) inherits an environment variable instead of `~/.android/avd`. */
+  emptyInheritsEnv: Schema.Boolean,
+  /** Validation and AVD count for the requested custom `path`, when provided. */
+  inspected: Schema.optionalKey(
+    Schema.Struct({
+      inputPath: Schema.String,
+      resolvedPath: Schema.NullOr(Schema.String),
+      exists: Schema.Boolean,
+      isDirectory: Schema.Boolean,
+      avdCount: NonNegativeInt,
+      error: Schema.optionalKey(
+        Schema.Literals([
+          "not_absolute",
+          "filesystem_root",
+          "not_a_directory",
+          "permission_denied",
+        ]),
+      ),
+    }),
+  ),
+});
+export type DeviceInspectAndroidAvdDirectoryResult =
+  typeof DeviceInspectAndroidAvdDirectoryResult.Type;

@@ -639,6 +639,99 @@ describe("settings mutation authorization", () => {
       expect(handled).toBe(1);
     }),
   );
+
+  // bottega: Inspecting host Android AVD directories reads host paths so it requires both settings write and filesystem read.
+  it.effect(
+    "requires both settings write and filesystem read to inspect Android AVD directories",
+    () =>
+      Effect.gen(function* () {
+        const inspectGroup = WsRpcGroup.omit(
+          ...[...WsRpcGroup.requests.keys()].filter(
+            (
+              tag,
+            ): tag is Exclude<
+              keyof typeof RPC_REQUIRED_SCOPES,
+              typeof WS_METHODS.deviceInspectAndroidAvdDirectory
+            > => tag !== WS_METHODS.deviceInspectAndroidAvdDirectory,
+          ),
+        );
+        let handled = 0;
+        const handler = inspectGroup.toLayerHandler(
+          WS_METHODS.deviceInspectAndroidAvdDirectory,
+          () =>
+            Effect.sync(() => {
+              handled++;
+              return { choices: [], emptyInheritsEnv: false };
+            }),
+        );
+        const clientWith = (...scopes: Parameters<typeof RpcAuthorization.layer>[0]) =>
+          RpcTest.makeClient(inspectGroup).pipe(
+            Effect.provide(Layer.merge(handler, RpcAuthorization.layer(scopes))),
+          );
+
+        const settingsOnly = yield* clientWith(AuthSettingsWriteScope);
+        expect(
+          yield* settingsOnly[WS_METHODS.deviceInspectAndroidAvdDirectory]({
+            path: "/Volumes/SSD/avd",
+          }).pipe(Effect.flip),
+        ).toMatchObject({ requiredPermission: AuthFilesystemReadScope });
+
+        const filesOnly = yield* clientWith(AuthFilesystemReadScope);
+        expect(
+          yield* filesOnly[WS_METHODS.deviceInspectAndroidAvdDirectory]({
+            path: "/Volumes/SSD/avd",
+          }).pipe(Effect.flip),
+        ).toMatchObject({ requiredPermission: AuthSettingsWriteScope });
+        expect(handled).toBe(0);
+
+        const allowed = yield* clientWith(AuthSettingsWriteScope, AuthFilesystemReadScope);
+        expect(
+          yield* allowed[WS_METHODS.deviceInspectAndroidAvdDirectory]({
+            path: "/Volumes/SSD/avd",
+          }),
+        ).toEqual({ choices: [], emptyInheritsEnv: false });
+        expect(handled).toBe(1);
+      }),
+  );
+
+  // bottega: Writing a non-empty localAndroidAvdDirectory validates host paths, so it requires filesystem read access.
+  it.effect(
+    "requires filesystem read for non-empty localAndroidAvdDirectory writes while allowing empty reset",
+    () =>
+      Effect.gen(function* () {
+        let handled = 0;
+        const handler = group.toLayerHandler(WS_METHODS.serverUpdateSettings, () =>
+          Effect.sync(() => {
+            handled++;
+            return DEFAULT_SERVER_SETTINGS;
+          }),
+        );
+        const clientWith = (...scopes: Parameters<typeof RpcAuthorization.layer>[0]) =>
+          RpcTest.makeClient(group).pipe(
+            Effect.provide(Layer.merge(handler, RpcAuthorization.layer(scopes))),
+          );
+
+        const settingsOnly = yield* clientWith(AuthSettingsWriteScope);
+        expect(
+          yield* settingsOnly[WS_METHODS.serverUpdateSettings]({
+            patch: { localAndroidAvdDirectory: "/Volumes/SSD/avd" },
+          }).pipe(Effect.flip),
+        ).toMatchObject({ requiredPermission: AuthFilesystemReadScope });
+        expect(handled).toBe(0);
+
+        // Resetting back to system default ("") probes no host path and succeeds with settings:write alone.
+        yield* settingsOnly[WS_METHODS.serverUpdateSettings]({
+          patch: { localAndroidAvdDirectory: "" },
+        });
+        expect(handled).toBe(1);
+
+        const withFilesystem = yield* clientWith(AuthSettingsWriteScope, AuthFilesystemReadScope);
+        yield* withFilesystem[WS_METHODS.serverUpdateSettings]({
+          patch: { localAndroidAvdDirectory: "/Volumes/SSD/avd" },
+        });
+        expect(handled).toBe(2);
+      }),
+  );
 });
 
 it.effect("answering a secret request with a reference needs provider management", () =>

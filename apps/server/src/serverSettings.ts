@@ -53,6 +53,8 @@ import { resolveSymlinkTarget } from "@t3tools/shared/symlink";
 import * as ServerConfig from "./config.ts";
 // bottega: The adoption merge is Connect logic living beside the access decision.
 import { withAdoptedConnectSignInId } from "./bottega/connectPeerAccess.ts";
+// bottega: Validate custom local Android AVD directory paths before persisting settings.
+import { validateLocalAndroidAvdDirectoryPatch } from "./bottega/device/androidAvdDirectory.ts";
 import { type DeepPartial, deepMerge } from "@t3tools/shared/Struct";
 import { fromJsonStringPretty, fromLenientJson } from "@t3tools/shared/schemaJson";
 import {
@@ -1516,6 +1518,12 @@ const make = Effect.gen(function* () {
             cause: parseFailure.value,
           });
         }
+        // bottega: Reject invalid or inaccessible local Android AVD directory paths before persisting.
+        yield* validateLocalAndroidAvdDirectoryPatch(patch, {
+          fs,
+          path: pathService,
+          settingsPath,
+        });
         // An older client echoes a reference as the redacted marker; restore it before vetting so
         // a removed provider's reference is cleared below rather than restored by persistence.
         const updated = withoutRedirectedSecrets(

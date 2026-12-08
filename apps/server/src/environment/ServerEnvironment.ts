@@ -259,6 +259,8 @@ export const make = Effect.gen(function* () {
       projectWorktreeCleanup: true,
       settledWorktreeCleanup: true,
       worktreesDirectory: true,
+      // bottega: Honors localAndroidAvdDirectory and serves device.inspectAndroidAvdDirectory.
+      localAndroidAvdDirectory: true,
       ...(hostPlatform === "darwin" ? { fastWorktreeCheckout: true } : {}),
       threadAutoSettlementScope: true,
       threadRestartContinuation: true,

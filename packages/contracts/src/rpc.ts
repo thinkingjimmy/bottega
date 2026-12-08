@@ -123,6 +123,9 @@ import {
   ProjectDbSubscribeInput,
   ProjectDbTablesInput,
   ProjectDbTablesResult,
+  // bottega: Inspect local Android AVD directory presets and custom paths.
+  DeviceInspectAndroidAvdDirectoryInput,
+  DeviceInspectAndroidAvdDirectoryResult,
 } from "./bottega.ts";
 import {
   AuthAccessStreamError,
@@ -669,6 +672,8 @@ export const WS_METHODS = {
   deviceShutdown: "device.shutdown",
   // bottega: Permanently delete a local simulator or emulator.
   deviceDelete: "device.delete",
+  // bottega: Inspect local Android AVD directory presets and custom paths.
+  deviceInspectAndroidAvdDirectory: "device.inspectAndroidAvdDirectory",
   deviceDetail: "device.detail",
   deviceAction: "device.action",
 
@@ -2462,6 +2467,16 @@ const WsDeviceDeleteRpc = Rpc.make(WS_METHODS.deviceDelete, {
   error: Schema.Union([DeviceError, EnvironmentAuthorizationError]),
 });
 
+// bottega: Inspect local Android AVD directory presets and custom paths.
+const WsDeviceInspectAndroidAvdDirectoryRpc = Rpc.make(
+  WS_METHODS.deviceInspectAndroidAvdDirectory,
+  {
+    payload: DeviceInspectAndroidAvdDirectoryInput,
+    success: DeviceInspectAndroidAvdDirectoryResult,
+    error: Schema.Union([DeviceError, EnvironmentAuthorizationError]),
+  },
+);
+
 const WsDeviceDetailRpc = Rpc.make(WS_METHODS.deviceDetail, {
   payload: DeviceDetailInput,
   success: DeviceDetail,
@@ -3155,6 +3170,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsDeviceShutdownRpc,
   // bottega: Permanently delete a local simulator or emulator.
   WsDeviceDeleteRpc,
+  // bottega: Inspect local Android AVD directory presets and custom paths.
+  WsDeviceInspectAndroidAvdDirectoryRpc,
   WsDeviceDetailRpc,
   WsDeviceActionRpc,
   WsSubscribeDeviceStateRpc,

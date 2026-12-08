@@ -4,6 +4,7 @@ import {
   DeviceId,
   DeviceOperationError,
   LOCAL_DEVICE_HOST_ID,
+  LOCAL_DEVICE_HOST_LABEL,
   ThreadId,
   type DeviceSummary,
   type ServerSettings as Settings,
@@ -11,6 +12,7 @@ import {
 } from "@t3tools/contracts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NetService from "@t3tools/shared/Net";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -21,6 +23,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
 import * as PubSub from "effect/PubSub";
 import * as Queue from "effect/Queue";
@@ -2308,6 +2311,345 @@ describe("DeviceService.delete", () => {
           expect(after.sessions).toEqual([]);
           expect(after.devices.some((device) => device.id === "SIM-BOOTED")).toBe(false);
         }),
+      ),
+  );
+});
+
+describe("DeviceService localAndroidAvdDirectory", () => {
+  it.effect(
+    "reloads the local host on localAndroidAvdDirectory changes and discards stale in-flight listings",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "bottega-avd-reload-" });
+        const customDir = path.join(baseDir, "custom-avds");
+        yield* fs.makeDirectory(customDir, { recursive: true });
+
+        const settings = yield* ServerSettings.ServerSettingsService;
+        yield* settings.updateSettings({ enableDeviceSupport: true });
+
+        let stopCount = 0;
+        let listCount = 0;
+        const firstListStarted = yield* Deferred.make<void>();
+        const releaseFirstList = yield* Deferred.make<void>();
+        const changes = yield* Queue.unbounded<{
+          value: typeof DEFAULT_SERVER_SETTINGS;
+          done: Deferred.Deferred<void>;
+        }>();
+        const localHost: DeviceHost.DeviceHost["Service"] = {
+          id: LOCAL_DEVICE_HOST_ID,
+          label: LOCAL_DEVICE_HOST_LABEL,
+          summary: Effect.succeed({
+            id: LOCAL_DEVICE_HOST_ID,
+            kind: "local",
+            label: LOCAL_DEVICE_HOST_LABEL,
+            platforms: [{ platform: "android", available: true }],
+            hubInstalled: true,
+            agentDeviceInstalled: false,
+          }),
+          platformAvailability: (platform) => Effect.succeed({ platform, available: true }),
+          ensureReady: () =>
+            Effect.succeed({
+              hub: { origin: "http://127.0.0.1:4242" },
+              devices: {
+                list: Effect.gen(function* () {
+                  listCount += 1;
+                  const pass = listCount;
+                  if (pass === 1) {
+                    yield* Deferred.succeed(firstListStarted, undefined);
+                    yield* Deferred.await(releaseFirstList);
+                  }
+                  return {
+                    detail: undefined,
+                    devices: [
+                      {
+                        id: pass === 1 ? "avd-from-old-dir" : "avd-from-new-dir",
+                        name: pass === 1 ? "Old Pixel" : "New Pixel",
+                        platform: "android" as const,
+                        version: "Android 15",
+                        booted: false,
+                        physical: false,
+                      },
+                    ],
+                  };
+                }),
+                boot: (device) => Effect.succeed(device.id),
+                attach: () => Effect.void,
+                shutdown: () => Effect.void,
+                screenshot: () => Effect.succeed(new Uint8Array()),
+              },
+              nodePath: process.execPath,
+              run: () => Effect.succeed({ stdout: "", stderr: "", code: 0 }),
+              helpers: { serveSimAxSettings: null, serveSimCli: null },
+            }),
+          ensureAgentReady: () =>
+            Effect.fail(
+              new DeviceHost.DeviceHostError({
+                hostId: LOCAL_DEVICE_HOST_ID,
+                step: "agent",
+                cause: new Error("agent disabled"),
+              }),
+            ),
+          current: Effect.succeed(null),
+          stopAgent: Effect.void,
+          stop: Effect.sync(() => {
+            stopCount += 1;
+          }),
+        };
+
+        const service = yield* DeviceService.make.pipe(
+          Effect.provideService(DeviceHost.DeviceHost, localHost),
+          Effect.provideService(ServerSettings.ServerSettingsService, {
+            ...settings,
+            subscribeChanges: Effect.succeed(
+              Stream.fromQueue(changes).pipe(
+                Stream.tap(({ done }) => Deferred.succeed(done, undefined)),
+                Stream.map(({ value }) => value),
+              ),
+            ),
+          }),
+          Effect.provideService(HostProcess.Environment, { HOME: baseDir, PATH: "" }),
+          Effect.provideService(ProcessRunner.ProcessRunner, {
+            run: () => Effect.die("Unexpected helper launch"),
+          }),
+          Effect.provideService(
+            HttpClient.HttpClient,
+            HttpClient.make(() => Effect.die("Unexpected HTTP request")),
+          ),
+          Effect.provide(
+            Layer.mergeAll(ServerConfig.layerTest(baseDir, baseDir), NetService.layer),
+          ),
+        );
+
+        // Start a listing against the previous AVD directory and pause it mid-flight.
+        const staleListing = yield* service.list.pipe(Effect.forkChild);
+        yield* Deferred.await(firstListStarted);
+
+        const updated = yield* settings.updateSettings({ localAndroidAvdDirectory: customDir });
+        const done = yield* Deferred.make<void>();
+        const subscription = yield* service.subscribe;
+        yield* Queue.offer(changes, { value: updated, done });
+        yield* Deferred.await(done);
+
+        // Wait until the reload publishes the refreshed device list from the new directory.
+        let latest = yield* service.state;
+        while (!latest.devices.some((device) => device.id === "avd-from-new-dir")) {
+          latest = yield* PubSub.take(subscription);
+        }
+        expect(stopCount).toBe(1);
+        expect(latest.devices.map((device) => device.id)).toEqual(["avd-from-new-dir"]);
+
+        // Now complete the stale in-flight listing from before the switch; it must not overwrite state.
+        yield* Deferred.succeed(releaseFirstList, undefined);
+        yield* Fiber.join(staleListing);
+        expect((yield* service.state).devices.map((device) => device.id)).toEqual([
+          "avd-from-new-dir",
+        ]);
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(
+          Layer.mergeAll(
+            ServerSettings.layerTest(),
+            layerSecretResolver,
+            NodeServices.layer,
+            NodeCrypto.layer,
+          ),
+        ),
+      ),
+  );
+
+  it.effect(
+    "blocks deleting a cached AVD from the previous directory against a newly started hub and ignores stale listing failure status",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "bottega-avd-delete-race-" });
+        const firstDir = path.join(baseDir, "avds-a");
+        const secondDir = path.join(baseDir, "avds-b");
+        yield* fs.makeDirectory(firstDir, { recursive: true });
+        yield* fs.makeDirectory(secondDir, { recursive: true });
+
+        const settings = yield* ServerSettings.ServerSettingsService;
+        yield* settings.updateSettings({
+          enableDeviceSupport: true,
+          localAndroidAvdDirectory: firstDir,
+        });
+
+        const deletedOnHubs: Array<string> = [];
+        const staleFailureStarted = yield* Deferred.make<void>();
+        const releaseStaleFailure = yield* Deferred.make<void>();
+        let listCalls = 0;
+        let incompleteHubBScan = false;
+        const changes = yield* Queue.unbounded<{
+          value: typeof DEFAULT_SERVER_SETTINGS;
+          done: Deferred.Deferred<void>;
+        }>();
+
+        const localHost: DeviceHost.DeviceHost["Service"] = {
+          id: LOCAL_DEVICE_HOST_ID,
+          label: LOCAL_DEVICE_HOST_LABEL,
+          summary: Effect.succeed({
+            id: LOCAL_DEVICE_HOST_ID,
+            kind: "local",
+            label: LOCAL_DEVICE_HOST_LABEL,
+            platforms: [{ platform: "android", available: true }],
+            hubInstalled: true,
+            agentDeviceInstalled: false,
+          }),
+          platformAvailability: (platform) => Effect.succeed({ platform, available: true }),
+          ensureReady: () =>
+            settings.getSettings.pipe(
+              Effect.orDie,
+              Effect.map((current) => {
+                const hubId = current.localAndroidAvdDirectory === secondDir ? "hub-b" : "hub-a";
+                return {
+                  hub: { origin: `http://127.0.0.1/${hubId}`, token: hubId },
+                  devices: {
+                    list: Effect.gen(function* () {
+                      listCalls += 1;
+                      if (listCalls === 2) {
+                        yield* Deferred.succeed(staleFailureStarted, undefined);
+                        yield* Deferred.await(releaseStaleFailure);
+                        return yield* new DeviceOperationError({
+                          operation: "list",
+                          reason: "command_failed",
+                          cause: new Error("stale hub exited"),
+                        });
+                      }
+                      if (incompleteHubBScan && hubId === "hub-b") {
+                        return {
+                          detail: "Android discovery incomplete",
+                          androidDiscoveryIncomplete: true,
+                          incompletePlatforms: ["android" as const],
+                          devices: [],
+                        };
+                      }
+                      return {
+                        detail: undefined,
+                        devices: [
+                          {
+                            id: "Pixel_Same",
+                            name: "Pixel_Same",
+                            platform: "android" as const,
+                            version: hubId,
+                            booted: false,
+                            physical: false,
+                            deletable: true,
+                          },
+                        ],
+                      };
+                    }),
+                    boot: (device) => Effect.succeed(device.id),
+                    attach: () => Effect.void,
+                    shutdown: () => Effect.void,
+                    screenshot: () => Effect.succeed(new Uint8Array()),
+                    delete: () =>
+                      Effect.sync(() => {
+                        deletedOnHubs.push(hubId);
+                      }),
+                  },
+                  nodePath: process.execPath,
+                  run: () => Effect.succeed({ stdout: "", stderr: "", code: 0 }),
+                  helpers: { serveSimAxSettings: null, serveSimCli: null },
+                };
+              }),
+            ),
+          ensureAgentReady: () =>
+            Effect.fail(
+              new DeviceHost.DeviceHostError({
+                hostId: LOCAL_DEVICE_HOST_ID,
+                step: "agent",
+                cause: new Error("agent disabled"),
+              }),
+            ),
+          current: Effect.succeed(null),
+          stopAgent: Effect.void,
+          stop: Effect.void,
+        };
+
+        const service = yield* DeviceService.make.pipe(
+          Effect.provideService(DeviceHost.DeviceHost, localHost),
+          Effect.provideService(ServerSettings.ServerSettingsService, {
+            ...settings,
+            subscribeChanges: Effect.succeed(
+              Stream.fromQueue(changes).pipe(
+                Stream.tap(({ done }) => Deferred.succeed(done, undefined)),
+                Stream.map(({ value }) => value),
+              ),
+            ),
+          }),
+          Effect.provideService(HostProcess.Environment, { HOME: baseDir, PATH: "" }),
+          Effect.provideService(ProcessRunner.ProcessRunner, {
+            run: () => Effect.die("Unexpected helper launch"),
+          }),
+          Effect.provideService(
+            HttpClient.HttpClient,
+            HttpClient.make(() => Effect.die("Unexpected HTTP request")),
+          ),
+          Effect.provide(
+            Layer.mergeAll(ServerConfig.layerTest(baseDir, baseDir), NetService.layer),
+          ),
+        );
+
+        // Cache Pixel_Same under firstDir (hub-a).
+        yield* service.list;
+        expect((yield* service.state).devices.map((device) => device.id)).toEqual(["Pixel_Same"]);
+
+        // Start a second listing that will fail later after the directory switches.
+        const failingStaleList = yield* service.list.pipe(Effect.forkChild);
+        yield* Deferred.await(staleFailureStarted);
+
+        // Switch settings to secondDir BEFORE resetHostRuntime runs; deleting cached Pixel_Same must not hit hub-b.
+        const updated = yield* settings.updateSettings({ localAndroidAvdDirectory: secondDir });
+        const deleteError = yield* service
+          .delete({
+            hostId: LOCAL_DEVICE_HOST_ID,
+            deviceId: DeviceId.make("Pixel_Same"),
+            platform: "android",
+          })
+          .pipe(Effect.flip);
+        expect(deleteError).toMatchObject({
+          _tag: "DeviceOperationError",
+          operation: "delete",
+        });
+        expect(deletedOnHubs).toEqual([]);
+
+        // An incomplete Android scan on hub-b before reset must drop hub-a's cached Android rows instead of rebinding them.
+        incompleteHubBScan = true;
+        yield* service.list;
+        expect((yield* service.state).devices).toEqual([]);
+        incompleteHubBScan = false;
+
+        // Deliver the settings change so resetHostRuntime + fresh reload finishes on hub-b.
+        const done = yield* Deferred.make<void>();
+        const subscription = yield* service.subscribe;
+        yield* Queue.offer(changes, { value: updated, done });
+        yield* Deferred.await(done);
+
+        let latest = yield* service.state;
+        while (
+          latest.hostStatuses[LOCAL_DEVICE_HOST_ID]?.status !== "ready" ||
+          !latest.devices.some((device) => device.id === "Pixel_Same" && device.version === "hub-b")
+        ) {
+          latest = yield* PubSub.take(subscription);
+        }
+
+        // Complete the stale failing listing; it must not overwrite the new ready host status.
+        yield* Deferred.succeed(releaseStaleFailure, undefined);
+        yield* Fiber.join(failingStaleList);
+        expect((yield* service.state).hostStatuses[LOCAL_DEVICE_HOST_ID]?.status).toBe("ready");
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(
+          Layer.mergeAll(
+            ServerSettings.layerTest(),
+            layerSecretResolver,
+            NodeServices.layer,
+            NodeCrypto.layer,
+          ),
+        ),
       ),
   );
 });

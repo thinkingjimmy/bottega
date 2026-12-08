@@ -1205,6 +1205,7 @@
   ],
   "0dbb6316a2cd3f42": "Updating pull requests",
   "0dbc4480080a386e": "Open in app",
+  "0dc14cfeaf331590": "Choose the folder where local Android virtual devices (AVDs) are stored. Used for discovery, live streaming, and agent-device.",
   "0dc3b4628cc4ee7e": "Searching the registry...",
   "0dc44541671c825b": [["company"], " API key reference"],
   "0dc5834118cf4447": "Set up voice input",
@@ -1711,6 +1712,7 @@
   "145ee126152c5479": "Move this command to the front of the queue",
   "146f0153eea600a0": "Project name",
   "1471c1a627424816": "Timed out",
+  "147a0479fc259192": "/path/to/avds or ~/android-avds",
   "1482213d4e81a5b6": [["provider"], " update failed"],
   "1486685f8451aff4": "Host state",
   "14971f92754134f4": "Disable line wrapping",
@@ -1832,6 +1834,16 @@
   "152ac21fae301582": "import mcp servers claude codex grok cursor kiro antigravity config",
   "152b32038c047f5d": "Delete worktrees with deleted threads",
   "1530004d22f67c92": "Add secret provider",
+  "15358b01ffb7ad61": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Found ", ["count"], " virtual device"],
+        "other": ["Found ", ["count"], " virtual devices"]
+      }
+    ]
+  ],
   "1549a5d96bbb3b25": "Approve",
   "15520eac1aad5774": [["organization"], " manages Bottega updates."],
   "1559aff73eae2b24": "Saved browser settings could not be loaded.",
@@ -1899,6 +1911,7 @@
     },
     " needs a reason."
   ],
+  "15cfbf5e28fc9e03": "This path points to a file, not a directory.",
   "15d0b952ce2b6cf7": "Manage tunnels",
   "15d6b137becbec62": "Unavailable",
   "15dd6ee655517763": "Could not resume speech.",
@@ -1959,6 +1972,7 @@
     ["version"],
     ". Reconnect to check the update outcome."
   ],
+  "1689c08649ed7ccc": "Custom Android AVD directory",
   "1692f005d2a22fd0": [
     "The ",
     [
@@ -2050,6 +2064,7 @@
   "1729510a38d64340": "Live transcription",
   "172bd168010e1783": "No speech model matches.",
   "172d26ad9ab3c6e3": ["Could not remove ", ["path"], ". ", ["message"]],
+  "1731ac538131a5ed": "Custom directory",
   "173661b658bcef5b": ["Sign in to ", ["agent"]],
   "173850a5699262fc": "Preview: Reset Zoom",
   "1739c231b22644c5": "This file is not UTF-8 text. Open it in another app to view its contents.",
@@ -2358,6 +2373,7 @@
   "1b701d046029f013": "Unable to open file in browser",
   "1b71a62f4551088c": ["Connection credential ", ["connectionId"], " is unavailable."],
   "1b724aa461039271": "Deny",
+  "1b7872cc1019cfc3": "Android emulator directory",
   "1b7b3d3740629936": "Untitled document",
   "1b8673101ad26dfd": "Could not load the text viewer. Close the file and try again.",
   "1b8bff3c6b607a41": [["completed"], "/", ["total"], " completed"],
@@ -2786,6 +2802,16 @@
   "200ff55eaf23c2f1": [["provider"], " is unavailable."],
   "2011a2b6ad6ad620": [["label"], ". Show details"],
   "2015dc02d7941a79": "Screenshot unavailable",
+  "201e1a3f59bca9b0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " virtual device"],
+        "other": [["count"], " virtual devices"]
+      }
+    ]
+  ],
   "20206ef46d673040": [
     [
       "count",
@@ -3179,6 +3205,7 @@
       }
     }
   ],
+  "249e287b568a022d": "Enter or choose an absolute folder path.",
   "24ad1bebc3d6d26c": [
     [
       "count",
@@ -5188,6 +5215,7 @@
       }
     ]
   ],
+  "39840ea873e76873": "Permission denied",
   "3988622e7c9694b3": "Import",
   "39960648c227d717": "no cookies",
   "39aaa5d9fd739713": "Erase",
@@ -6496,6 +6524,7 @@
     ["computer"],
     " join the account so your other devices can find it."
   ],
+  "460d93e9de86d29f": "Bottega does not have permission to access this directory.",
   "46119b67f9a0235a": ["Resumes ", ["time"]],
   "4614a422f1430cd7": "Name",
   "4616108b82f69568": "Red / green (protanopia)",
@@ -7246,6 +7275,7 @@
     ]
   ],
   "4d05417a58dd4fc2": "No instrumented application I/O has been recorded yet.",
+  "4d0a3632a76960d0": "Enter an absolute folder path on this machine.",
   "4d102d9038bd645c": "Spreadsheet template",
   "4d1054ac404cc03d": "Linux/WSL",
   "4d1ce2c25d0cde77": "Prefix",
@@ -8642,6 +8672,7 @@
     ]
   ],
   "5c22704c8f35eb62": "Continue on another machine",
+  "5c23d2d657239075": "Cannot use a filesystem root as the AVD directory.",
   "5c23fb5b38762b09": "GCP project",
   "5c2603b05a2d3421": ["Download ", ["label"]],
   "5c2718d4f7ef8bb4": "Authentication failed.",
@@ -10555,6 +10586,7 @@
   "6f943acc4c3b13f1": "Reset diff colors to default",
   "6f9afd26b0a99540": "Choose machine…",
   "6f9e14ca64b9f3d3": "Bottega system footprint",
+  "6facfe6d0f4479b8": "Folders on this machine",
   "6fc1033f8bf7f4ed": "Interval",
   "6fc38d4f0413a5d5": "Too many machines are waiting for this address.",
   "6fc4482855a523db": "Failed to copy terminal selection to the clipboard.",
@@ -10564,6 +10596,7 @@
   "6fe6f36c8f891637": "Days of inactivity before auto-settle",
   "6fec51ceec4ac4c9": "Searching themes...",
   "6fecb28c9edcca49": ["The license manifest request failed with status ", ["status"], "."],
+  "6ff1e39ec406a779": "Checking directory…",
   "70072b424c800470": ["Stop subagent ", ["threadTitle"]],
   "70088606cb5fb2ec": "Unlocked",
   "701de6101d333379": ["referenced this from ", ["source"]],
@@ -10946,6 +10979,7 @@
       }
     ]
   ],
+  "74188f093679e9aa": "Browse",
   "741d4bddef45ab29": "The host refused it. A rebase stops at the first commit that does not apply cleanly; updating with a merge commit may still work.",
   "741da9176f6828c5": "Add light palette",
   "741ff4e0a092e805": "remote",
@@ -12181,6 +12215,7 @@
     ]
   ],
   "7faaa0f1c83fec5b": "fallback agent provider out of usage new threads",
+  "7fb5e6b3663d28de": "Configure local Android emulator directory",
   "7fb7c49543b38696": "e.g. Check for Sentry issues",
   "7fcec61f66761fb4": "Android phone",
   "7fd226b539c077b0": "Accessibility data",
@@ -12350,6 +12385,7 @@
       }
     ]
   ],
+  "81c5624fe6591187": "System default",
   "81c78109f4ae0e38": "Switch to Windows",
   "81ccdc101f05cf17": [
     [
@@ -13153,6 +13189,7 @@
   "8a87fc86137536a5": "Sheets",
   "8a93e58d6891b837": "Settled",
   "8a980d18c13137b9": "Preparing your simulator environment.",
+  "8a984961e4979996": "Directory does not exist yet (0 virtual devices).",
   "8aa55921887920b0": ["Starts on ", ["triggers"]],
   "8aa9ad39cfb09049": "Relay is limiting agent activity updates from this environment.",
   "8aaa4a65ac8ecb40": "Copy error",
@@ -13396,6 +13433,7 @@
   "8dabcdb67e306bd5": "Nobody can be assigned here.",
   "8daf99417e8bf8ee": "Sensitive values are stored separately and never returned to the app.",
   "8db02b98d4297404": ["Thread actions for ", ["title"]],
+  "8db692db25eed387": "Saving restarts the local device hub and agent-device, then rescans devices in the selected directory.",
   "8dbf2dcb39fe9180": ["Duplicate ", ["label"]],
   "8dcc303435fdb484": [
     [
@@ -13854,6 +13892,7 @@
   "9415847bb6dca558": [["error"], " The project is in ", ["path"], "."],
   "941ad84dad9b9fb0": [["device"], " signed in"],
   "941b1f45b9de79b4": "Review",
+  "941de5f67d448f17": "No matching subfolders.",
   "942288093ef3e3ec": "Floating preview",
   "942cf8575f9f220f": "Skipped",
   "942e2a0941c2d777": "slept",
@@ -14074,6 +14113,7 @@
   "95cd621651262be3": "Keep the limits within the ranges shown.",
   "95dc8e41958f66ae": [["tool"], ": version unknown. Show details"],
   "95e2dbc011342486": ["Decrease ", ["label"]],
+  "95e39980462465a6": "android avd emulator simulator directory folder path ANDROID_AVD_HOME",
   "95e434270986b514": "Loading earlier turns…",
   "95e792b0c8b0121a": "Create a new link to share from this client.",
   "95e8a42009e3e264": "This app cannot switch: its server is not connected, so its database cannot be checked.",
@@ -14962,6 +15002,7 @@
     ],
     " you mean."
   ],
+  "a0822601a5eec296": "Checking Android AVD directories…",
   "a0853e7a9b995cd3": "Back to decision",
   "a086e2c3cf2cb8b4": "Keep this project's worktrees until you delete them manually.",
   "a0a687c70df01066": "Find in page",
@@ -14979,6 +15020,7 @@
   "a0b4a113fd4995d4": "Forwarded",
   "a0badd802045c16c": "Indexing workspace files…",
   "a0d101eb315155fe": "Hint: Try again. If it still fails, clock skew may be the cause; check that automatic date and time is enabled on both devices.",
+  "a0d114f22fb60d48": "Android emulator directory not saved",
   "a0d235e2e38f9a13": "Manual",
   "a0da7e68aa8cfc79": [
     [
@@ -16472,6 +16514,7 @@
   ],
   "afc6809ede6abcbb": "The host refused it. Check that you have triage access on this repository.",
   "afcc7d5b90debb54": "Remove recognized agent credit lines from merge and squash messages on hosts that support it, keeping human co-authors. Includes auto-merge. Excludes merge queues, stack merges, and existing commits.",
+  "afce5f02dcd06821": "Custom",
   "afd98167a24ea5e5": "Approve new devices",
   "afdaed9cb0f89a4b": "Reset snooze options to default",
   "afdcf9a76edcdcff": [["additions"], " additions, ", ["deletions"], " deletions"],
@@ -16636,6 +16679,7 @@
   "b18726cbb7afcaaa": "Connection methods",
   "b194c0c461e28712": ["Feedback sent to OpenAI.\n\nThread ID: `", ["feedbackId"], "`"],
   "b19ac44963e16b20": "Let another computer control",
+  "b19f9af942f3faa2": "Enter or choose another local folder for Android AVDs.",
   "b1aa1415f4b1aef4": "Read pending questions",
   "b1aab7dd48680521": ["Merge into “", ["label"], "”"],
   "b1af34ecfb358375": [["description"], " is not valid JSON."],
@@ -18950,6 +18994,7 @@
   "ca5af6d5ab288c3f": "Sign in to Bottega",
   "ca61934875e62c42": "Starting",
   "ca6259371a291e3d": "Manual capture only. You'll choose a window each time",
+  "ca62bca74b917378": "Not created",
   "ca631f58b4dc43da": "No active threads in these projects",
   "ca67d4891e3a5259": "Your ticks could not be read",
   "ca6a5b920baac82c": "Could not copy the request",
@@ -19526,6 +19571,7 @@
   "cfa7556099f8be8f": "Composer: Workspace",
   "cfa883244b228f98": "Project icon",
   "cfabc77556534791": "No speech heard",
+  "cfb0026fa87af065": "Empty directory (0 virtual devices).",
   "cfb1a85746fe42a4": "Starring…",
   "cfb5a6c51e948b3f": "This link does not say which run this is from.",
   "cfbbe439fd61d6dd": "ChatGPT account to connect",
@@ -20361,6 +20407,7 @@
   "d8429a8868b599d8": "The system keyring could not be accessed. Make sure your desktop keyring is running and unlocked, then retry.",
   "d842d00ea0b81447": "Branch",
   "d842db45f35ec58e": "Resets",
+  "d84dd1ff2840aa9b": "Save",
   "d8506254b2ca66a2": "Secret",
   "d850daf1b6b2ef12": "Attached files",
   "d86f95727fc9beaf": ["Bottega on ", ["host"]],
@@ -22501,6 +22548,18 @@
   ],
   "eecfcadd76f5b188": "Arrow keys move between machines. Enter opens a machine's details, with its routes and links. Space selects a machine for linking several at once. Tab from an environment reaches its link button. Plus and minus zoom, zero fits the map.",
   "eed34bc76fe74838": "Enter an http:// or https:// URL.",
+  "eed7a2a35280ef0f": [
+    "Environment (",
+    {
+      "t": "code",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    ")"
+  ],
   "eedb7bc9a1420a6e": "Raised surface",
   "eee9cceb562f819c": "Couldn't change this setting.",
   "eeefe1e9227bbfae": "This connection needs permission to write source control and add projects.",
@@ -23160,6 +23219,7 @@
   "f77d30c985bd2f19": "Open",
   "f77fafdba4d1a4d0": [["label"], " refused the read"],
   "f7801b67d901b54d": "Files and folders",
+  "f78028bff0b52f59": ["Android AVD: ", ["path"]],
   "f780864e3218484a": "none",
   "f7824e97228dad3e": "Resets momentarily",
   "f78afb774a96163b": "Resource checks are still running. You can choose a machine in the composer.",
@@ -23799,6 +23859,7 @@
   "feb74aaaa671c005": "That snooze time has passed. Choose another time.",
   "febacb0d3489d060": "Setup ran into an issue. Resolve it below to continue.",
   "febd60fc49e52e52": [["host"], " tunnel"],
+  "fec10a12847801d3": "This connection needs filesystem read access to choose a custom Android emulator directory.",
   "fec209115d4b4c5c": "Oldest first",
   "fecee82bdd64ccc9": "That extension references too many theme files.",
   "fedb5397301d3392": "Fill panel",

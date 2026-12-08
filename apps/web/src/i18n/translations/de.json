@@ -1218,6 +1218,7 @@
   ],
   "0dbb6316a2cd3f42": "Pull Requests werden aktualisiert",
   "0dbc4480080a386e": "In der App öffnen",
+  "0dc14cfeaf331590": "Wähle den Ordner, in dem lokale virtuelle Android-Geräte (AVDs) gespeichert sind. Wird für Erkennung, Live-Streaming und agent-device verwendet.",
   "0dc3b4628cc4ee7e": "Die Registry wird durchsucht...",
   "0dc44541671c825b": ["Referenz auf ", ["company"], "-API-Schlüssel"],
   "0dc5834118cf4447": "Spracheingabe einrichten",
@@ -1722,6 +1723,7 @@
   "145ee126152c5479": "Diesen Befehl an den Anfang der Warteschlange verschieben",
   "146f0153eea600a0": "Projektname",
   "1471c1a627424816": "Zeitüberschreitung",
+  "147a0479fc259192": "/path/to/avds oder ~/android-avds",
   "1482213d4e81a5b6": ["Update von ", ["provider"], " fehlgeschlagen"],
   "1486685f8451aff4": "Host-Zustand",
   "14971f92754134f4": "Zeilenumbruch deaktivieren",
@@ -1843,6 +1845,16 @@
   "152ac21fae301582": "importieren übernehmen mcp server claude codex grok cursor kiro antigravity konfiguration",
   "152b32038c047f5d": "Worktrees gelöschter Threads löschen",
   "1530004d22f67c92": "Geheimnisanbieter hinzufügen",
+  "15358b01ffb7ad61": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " virtuelles Gerät gefunden"],
+        "other": [["count"], " virtuelle Geräte gefunden"]
+      }
+    ]
+  ],
   "1549a5d96bbb3b25": "Genehmigen",
   "15520eac1aad5774": [["organization"], " verwaltet die Updates von Bottega."],
   "1559aff73eae2b24": "Gespeicherte Browsereinstellungen konnten nicht geladen werden.",
@@ -1910,6 +1922,7 @@
     },
     " braucht eine Begründung."
   ],
+  "15cfbf5e28fc9e03": "Dieser Pfad verweist auf eine Datei, nicht auf ein Verzeichnis.",
   "15d0b952ce2b6cf7": "Tunnel verwalten",
   "15d6b137becbec62": "Nicht verfügbar",
   "15dd6ee655517763": "Wiedergabe konnte nicht fortgesetzt werden.",
@@ -1970,6 +1983,7 @@
     ["version"],
     " weiterläuft. Verbinde dich erneut, um das Ergebnis des Updates zu prüfen."
   ],
+  "1689c08649ed7ccc": "Benutzerdefiniertes Android-AVD-Verzeichnis",
   "1692f005d2a22fd0": [
     [
       "term",
@@ -2065,6 +2079,7 @@
   "1729510a38d64340": "Live-Transkription",
   "172bd168010e1783": "Kein Sprachmodell passt.",
   "172d26ad9ab3c6e3": [["path"], " konnte nicht entfernt werden. ", ["message"]],
+  "1731ac538131a5ed": "Benutzerdefiniertes Verzeichnis",
   "173661b658bcef5b": ["Bei ", ["agent"], " anmelden"],
   "173850a5699262fc": "Vorschau: Zoom zurücksetzen",
   "1739c231b22644c5": "Diese Datei ist kein UTF-8-Text. Öffne sie in einer anderen App, um ihren Inhalt anzuzeigen.",
@@ -2367,6 +2382,7 @@
   "1b701d046029f013": "Datei kann nicht im Browser geöffnet werden",
   "1b71a62f4551088c": ["Zugangsdaten der Verbindung ", ["connectionId"], " sind nicht verfügbar."],
   "1b724aa461039271": "Ablehnen",
+  "1b7872cc1019cfc3": "Android-Emulator-Verzeichnis",
   "1b7b3d3740629936": "Dokument ohne Titel",
   "1b8673101ad26dfd": "Der Textbetrachter konnte nicht geladen werden. Schließe die Datei und versuche es erneut.",
   "1b8bff3c6b607a41": [["completed"], "/", ["total"], " abgeschlossen"],
@@ -2804,6 +2820,16 @@
   "200ff55eaf23c2f1": [["provider"], " ist nicht verfügbar."],
   "2011a2b6ad6ad620": [["label"], ". Details anzeigen"],
   "2015dc02d7941a79": "Screenshot nicht verfügbar",
+  "201e1a3f59bca9b0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " virtuelles Gerät"],
+        "other": [["count"], " virtuelle Geräte"]
+      }
+    ]
+  ],
   "20206ef46d673040": [
     [
       "count",
@@ -3199,6 +3225,7 @@
     " ",
     "auschecken"
   ],
+  "249e287b568a022d": "Gib einen absoluten Ordnerpfad ein oder wähle ihn aus.",
   "24ad1bebc3d6d26c": [
     [
       "count",
@@ -5237,6 +5264,7 @@
       }
     ]
   ],
+  "39840ea873e76873": "Zugriff verweigert",
   "3988622e7c9694b3": "Importieren",
   "39960648c227d717": "keine Cookies",
   "39aaa5d9fd739713": "Radieren",
@@ -6579,6 +6607,7 @@
     ["computer"],
     " dem Konto beitreten, damit deine anderen Geräte ihn finden."
   ],
+  "460d93e9de86d29f": "Bottega hat keine Berechtigung für den Zugriff auf dieses Verzeichnis.",
   "46119b67f9a0235a": ["Wird ", ["time"], " fortgesetzt"],
   "4614a422f1430cd7": "Name",
   "4616108b82f69568": "Rot / Grün (Protanopie)",
@@ -7332,6 +7361,7 @@
     ]
   ],
   "4d05417a58dd4fc2": "Es wurden noch keine instrumentierten Anwendungs-I/O erfasst.",
+  "4d0a3632a76960d0": "Gib einen absoluten Ordnerpfad auf diesem Rechner ein.",
   "4d102d9038bd645c": "Tabellenvorlage",
   "4d1054ac404cc03d": "Linux/WSL",
   "4d1ce2c25d0cde77": "Präfix",
@@ -8761,6 +8791,7 @@
     ]
   ],
   "5c22704c8f35eb62": "Auf einem anderen Rechner fortsetzen",
+  "5c23d2d657239075": "Ein Dateisystem-Stammverzeichnis kann nicht als AVD-Verzeichnis verwendet werden.",
   "5c23fb5b38762b09": "GCP-Projekt",
   "5c2603b05a2d3421": [["label"], " herunterladen"],
   "5c2718d4f7ef8bb4": "Authentifizierung fehlgeschlagen.",
@@ -10694,6 +10725,7 @@
   "6f943acc4c3b13f1": "Diff-Farben auf Standard zurücksetzen",
   "6f9afd26b0a99540": "Rechner wählen…",
   "6f9e14ca64b9f3d3": "Systembedarf von Bottega",
+  "6facfe6d0f4479b8": "Ordner auf diesem Rechner",
   "6fc1033f8bf7f4ed": "Intervall",
   "6fc38d4f0413a5d5": "Für diese Adresse warten zu viele Rechner.",
   "6fc4482855a523db": "Die Terminalauswahl konnte nicht in die Zwischenablage kopiert werden.",
@@ -10707,6 +10739,7 @@
     ["status"],
     " fehlgeschlagen."
   ],
+  "6ff1e39ec406a779": "Verzeichnis wird geprüft…",
   "70072b424c800470": ["Subagent ", ["threadTitle"], " stoppen"],
   "70088606cb5fb2ec": "Entsperrt",
   "701de6101d333379": ["hat hierauf aus ", ["source"], " verwiesen"],
@@ -11097,6 +11130,7 @@
       }
     ]
   ],
+  "74188f093679e9aa": "Durchsuchen",
   "741d4bddef45ab29": "Der Host hat es abgelehnt. Ein Rebase hält beim ersten Commit an, der sich nicht sauber anwenden lässt; ein Update mit Merge-Commit kann trotzdem funktionieren.",
   "741da9176f6828c5": "Helle Palette hinzufügen",
   "741ff4e0a092e805": "Remote",
@@ -12340,6 +12374,7 @@
     ]
   ],
   "7faaa0f1c83fec5b": "ausweich agent anbieter nutzung aufgebraucht neue threads",
+  "7fb5e6b3663d28de": "Lokales Android-Emulator-Verzeichnis konfigurieren",
   "7fb7c49543b38696": "z. B. Nach Sentry-Issues suchen",
   "7fcec61f66761fb4": "Android-Smartphone",
   "7fd226b539c077b0": "Barrierefreiheitsdaten",
@@ -12508,6 +12543,7 @@
       }
     ]
   ],
+  "81c5624fe6591187": "Systemstandard",
   "81c78109f4ae0e38": "Zu Windows wechseln",
   "81ccdc101f05cf17": [
     [
@@ -13319,6 +13355,7 @@
   "8a87fc86137536a5": "Tabellenblätter",
   "8a93e58d6891b837": "Erledigt",
   "8a980d18c13137b9": "Deine Simulator-Umgebung wird vorbereitet.",
+  "8a984961e4979996": "Verzeichnis existiert noch nicht (0 virtuelle Geräte).",
   "8aa55921887920b0": ["Startet bei ", ["triggers"]],
   "8aa9ad39cfb09049": "Das Relay begrenzt Agentenaktivitäts-Updates von dieser Umgebung.",
   "8aaa4a65ac8ecb40": "Fehler kopieren",
@@ -13565,6 +13602,7 @@
   "8dabcdb67e306bd5": "Hier kann niemand zugewiesen werden.",
   "8daf99417e8bf8ee": "Sensible Werte werden separat gespeichert und nie an die App zurückgegeben.",
   "8db02b98d4297404": ["Thread-Aktionen für ", ["title"]],
+  "8db692db25eed387": "Beim Speichern werden der lokale Geräte-Hub und agent-device neu gestartet und die Geräte im ausgewählten Verzeichnis neu eingelesen.",
   "8dbf2dcb39fe9180": [["label"], " duplizieren"],
   "8dcc303435fdb484": [
     [
@@ -14036,6 +14074,7 @@
   "9415847bb6dca558": [["error"], " Das Projekt liegt in ", ["path"], "."],
   "941ad84dad9b9fb0": [["device"], " hat sich angemeldet"],
   "941b1f45b9de79b4": "Prüfen",
+  "941de5f67d448f17": "Keine passenden Unterordner.",
   "942288093ef3e3ec": "Schwebende Vorschau",
   "942cf8575f9f220f": "Übersprungen",
   "942e2a0941c2d777": "hat geschlafen",
@@ -14258,6 +14297,7 @@
   "95cd621651262be3": "Halte die Limits innerhalb der angezeigten Bereiche.",
   "95dc8e41958f66ae": [["tool"], ": Version unbekannt. Details anzeigen"],
   "95e2dbc011342486": [["label"], " verringern"],
+  "95e39980462465a6": "android avd emulator simulator verzeichnis ordner pfad ANDROID_AVD_HOME directory folder path",
   "95e434270986b514": "Frühere Runden werden geladen…",
   "95e792b0c8b0121a": "Erstelle einen neuen Link, den du von diesem Client aus teilen kannst.",
   "95e8a42009e3e264": "Diese App kann nicht wechseln: ihr Server ist nicht verbunden, daher kann ihre Datenbank nicht geprüft werden.",
@@ -15154,6 +15194,7 @@
       }
     ]
   ],
+  "a0822601a5eec296": "Android-AVD-Verzeichnisse werden geprüft…",
   "a0853e7a9b995cd3": "Zurück zur Entscheidung",
   "a086e2c3cf2cb8b4": "Die Worktrees dieses Projekts behalten, bis du sie manuell löschst.",
   "a0a687c70df01066": "Auf der Seite suchen",
@@ -15171,6 +15212,7 @@
   "a0b4a113fd4995d4": "Weitergeleitet",
   "a0badd802045c16c": "Dateien im Arbeitsbereich werden indiziert…",
   "a0d101eb315155fe": "Tipp: Versuche es erneut. Wenn es weiter fehlschlägt, kann eine abweichende Uhrzeit die Ursache sein. Prüfe, ob auf beiden Geräten automatisches Datum und Uhrzeit aktiviert ist.",
+  "a0d114f22fb60d48": "Android-Emulator-Verzeichnis nicht gespeichert",
   "a0d235e2e38f9a13": "Manuell",
   "a0da7e68aa8cfc79": [
     [
@@ -16706,6 +16748,7 @@
   ],
   "afc6809ede6abcbb": "Der Host hat es abgelehnt. Prüfe, ob du Triage-Zugriff auf dieses Repository hast.",
   "afcc7d5b90debb54": "Erkannte Agenten-Credits aus Merge- und Squash-Nachrichten entfernen, sofern der Host das unterstützt; menschliche Co-Autoren bleiben erhalten. Gilt auch für Auto-Merge. Ausgenommen sind Merge-Queues, Stack-Merges und bestehende Commits.",
+  "afce5f02dcd06821": "Benutzerdefiniert",
   "afd98167a24ea5e5": "Neue Geräte genehmigen",
   "afdaed9cb0f89a4b": "Optionen zum Zurückstellen auf Standard zurücksetzen",
   "afdcf9a76edcdcff": [["additions"], " Hinzufügungen, ", ["deletions"], " Löschungen"],
@@ -16870,6 +16913,7 @@
   "b18726cbb7afcaaa": "Verbindungsarten",
   "b194c0c461e28712": ["Feedback an OpenAI gesendet.\n\nThread-ID: `", ["feedbackId"], "`"],
   "b19ac44963e16b20": "Anderen Computer steuern lassen",
+  "b19f9af942f3faa2": "Gib einen anderen lokalen Ordner für Android-AVDs ein oder wähle ihn aus.",
   "b1aa1415f4b1aef4": "Offene Fragen lesen",
   "b1aab7dd48680521": ["Mit „", ["label"], "“ zusammenführen"],
   "b1af34ecfb358375": [["description"], " ist kein gültiges JSON."],
@@ -19219,6 +19263,7 @@
   "ca5af6d5ab288c3f": "Sign in to Bottega",
   "ca61934875e62c42": "Startet",
   "ca6259371a291e3d": "Nur manuelle Aufnahme. Du wählst jedes Mal ein Fenster",
+  "ca62bca74b917378": "Nicht erstellt",
   "ca631f58b4dc43da": "Keine aktiven Threads in diesen Projekten",
   "ca67d4891e3a5259": "Deine Häkchen konnten nicht gelesen werden",
   "ca6a5b920baac82c": "Die Anfrage konnte nicht kopiert werden",
@@ -19823,6 +19868,7 @@
   "cfa7556099f8be8f": "Eingabefeld: Arbeitsbereich",
   "cfa883244b228f98": "Projektsymbol",
   "cfabc77556534791": "Keine Sprache erkannt",
+  "cfb0026fa87af065": "Leeres Verzeichnis (0 virtuelle Geräte).",
   "cfb1a85746fe42a4": "Stern wird vergeben…",
   "cfb5a6c51e948b3f": "Dieser Link nennt nicht die Ausführung, aus der das stammt.",
   "cfbbe439fd61d6dd": "Zu verbindendes ChatGPT-Konto",
@@ -20667,6 +20713,7 @@
   "d8429a8868b599d8": "Auf den System-Schlüsselbund konnte nicht zugegriffen werden. Stelle sicher, dass der Schlüsselbund deines Desktops läuft und entsperrt ist, und versuche es dann erneut.",
   "d842d00ea0b81447": "Branch",
   "d842db45f35ec58e": "Zurücksetzung",
+  "d84dd1ff2840aa9b": "Speichern",
   "d8506254b2ca66a2": "Geheimnis",
   "d850daf1b6b2ef12": "Angehängte Dateien",
   "d86f95727fc9beaf": ["Bottega auf ", ["host"]],
@@ -22827,6 +22874,18 @@
   ],
   "eecfcadd76f5b188": "Mit den Pfeiltasten wechselst du zwischen Rechnern. Die Eingabetaste öffnet die Details eines Rechners mit seinen Routen und Verknüpfungen. Die Leertaste wählt einen Rechner aus, um mehrere auf einmal zu verknüpfen. Tab führt von einer Umgebung zu ihrer Verknüpfen-Schaltfläche. Plus und Minus zoomen, Null passt die Karte ein.",
   "eed34bc76fe74838": "Gib eine http://- oder https://-URL ein.",
+  "eed7a2a35280ef0f": [
+    "Umgebung (",
+    {
+      "t": "code",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    ")"
+  ],
   "eedb7bc9a1420a6e": "Erhöhte Oberfläche",
   "eee9cceb562f819c": "Diese Einstellung konnte nicht geändert werden.",
   "eeefe1e9227bbfae": "Diese Verbindung braucht die Berechtigung, in die Versionskontrolle zu schreiben und Projekte hinzuzufügen.",
@@ -23510,6 +23569,7 @@
   "f77d30c985bd2f19": "Open",
   "f77fafdba4d1a4d0": [["label"], " hat das Lesen abgelehnt"],
   "f7801b67d901b54d": "Dateien und Ordner",
+  "f78028bff0b52f59": ["Android-AVD: ", ["path"]],
   "f780864e3218484a": "keine",
   "f7824e97228dad3e": "Wird gleich zurückgesetzt",
   "f78afb774a96163b": "Die Ressourcenprüfung läuft noch. Du kannst im Eingabefeld einen Rechner wählen.",
@@ -24158,6 +24218,7 @@
   "feb74aaaa671c005": "Dieser Zeitpunkt ist bereits vorbei. Wähle einen anderen.",
   "febacb0d3489d060": "Bei der Einrichtung ist ein Problem aufgetreten. Behebe es unten, um fortzufahren.",
   "febd60fc49e52e52": ["Tunnel von ", ["host"]],
+  "fec10a12847801d3": "Diese Verbindung benötigt Lesezugriff auf das Dateisystem, um ein benutzerdefiniertes Android-Emulator-Verzeichnis zu wählen.",
   "fec209115d4b4c5c": "Älteste zuerst",
   "fecee82bdd64ccc9": "Diese Erweiterung verweist auf zu viele Design-Dateien.",
   "fedb5397301d3392": "Bereich füllen",

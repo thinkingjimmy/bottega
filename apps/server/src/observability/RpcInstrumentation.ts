@@ -317,6 +317,8 @@ const RPC_AGGREGATES = {
   [WS_METHODS.deviceShutdown]: "device",
   // bottega: Instrument simulator deletion alongside other device RPCs.
   [WS_METHODS.deviceDelete]: "device",
+  // bottega: Instrument local Android AVD directory inspection alongside other device RPCs.
+  [WS_METHODS.deviceInspectAndroidAvdDirectory]: "device",
   [WS_METHODS.deviceDetail]: "device",
   [WS_METHODS.deviceAction]: "device",
   [WS_METHODS.subscribeDeviceState]: "device",

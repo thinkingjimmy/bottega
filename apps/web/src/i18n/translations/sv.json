@@ -1206,6 +1206,7 @@
   ],
   "0dbb6316a2cd3f42": "Uppdaterar pull requests",
   "0dbc4480080a386e": "Öppna i appen",
+  "0dc14cfeaf331590": "Välj mappen där lokala virtuella Android-enheter (AVD:er) lagras. Används för upptäckt, direktströmning och agent-device.",
   "0dc3b4628cc4ee7e": "Söker i registret...",
   "0dc44541671c825b": ["Referens till API-nyckel för ", ["company"]],
   "0dc5834118cf4447": "Konfigurera röstinmatning",
@@ -1712,6 +1713,7 @@
   "145ee126152c5479": "Flytta det här kommandot först i kön",
   "146f0153eea600a0": "Projektnamn",
   "1471c1a627424816": "Tidsgränsen överskreds",
+  "147a0479fc259192": "/path/to/avds eller ~/android-avds",
   "1482213d4e81a5b6": ["Uppdateringen av ", ["provider"], " misslyckades"],
   "1486685f8451aff4": "Värdens tillstånd",
   "14971f92754134f4": "Inaktivera radbrytning",
@@ -1833,6 +1835,16 @@
   "152ac21fae301582": "importera mcp servrar claude codex grok cursor kiro antigravity konfiguration",
   "152b32038c047f5d": "Ta bort worktrees med borttagna trådar",
   "1530004d22f67c92": "Lägg till hemlighetsleverantör",
+  "15358b01ffb7ad61": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Hittade ", ["count"], " virtuell enhet"],
+        "other": ["Hittade ", ["count"], " virtuella enheter"]
+      }
+    ]
+  ],
   "1549a5d96bbb3b25": "Godkänn",
   "15520eac1aad5774": [["organization"], " hanterar uppdateringar av Bottega."],
   "1559aff73eae2b24": "Sparade webbläsarinställningar kunde inte läsas in.",
@@ -1900,6 +1912,7 @@
     },
     " kräver en anledning."
   ],
+  "15cfbf5e28fc9e03": "Den här sökvägen pekar på en fil, inte en katalog.",
   "15d0b952ce2b6cf7": "Hantera tunnlar",
   "15d6b137becbec62": "Inte tillgänglig",
   "15dd6ee655517763": "Det gick inte att återuppta uppläsningen.",
@@ -1960,6 +1973,7 @@
     ["version"],
     ". Anslut igen för att kontrollera resultatet av uppdateringen."
   ],
+  "1689c08649ed7ccc": "Anpassad Android AVD-katalog",
   "1692f005d2a22fd0": [
     [
       "term",
@@ -2050,6 +2064,7 @@
   "1729510a38d64340": "Live-transkribering",
   "172bd168010e1783": "Ingen talmodell matchar.",
   "172d26ad9ab3c6e3": ["Kunde inte ta bort ", ["path"], ". ", ["message"]],
+  "1731ac538131a5ed": "Anpassad katalog",
   "173661b658bcef5b": ["Logga in i ", ["agent"]],
   "173850a5699262fc": "Förhandsvisning: återställ zoom",
   "1739c231b22644c5": "Den här filen är inte UTF-8-text. Öppna den i en annan app för att visa innehållet.",
@@ -2362,6 +2377,7 @@
     " är inte tillgänglig."
   ],
   "1b724aa461039271": "Neka",
+  "1b7872cc1019cfc3": "Katalog för Android-emulator",
   "1b7b3d3740629936": "Dokument utan titel",
   "1b8673101ad26dfd": "Kunde inte läsa in textvisaren. Stäng filen och försök igen.",
   "1b8bff3c6b607a41": [["completed"], "/", ["total"], " slutförda"],
@@ -2796,6 +2812,16 @@
   "200ff55eaf23c2f1": [["provider"], " är inte tillgänglig."],
   "2011a2b6ad6ad620": [["label"], ". Visa detaljer"],
   "2015dc02d7941a79": "Skärmbilden är inte tillgänglig",
+  "201e1a3f59bca9b0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " virtuell enhet"],
+        "other": [["count"], " virtuella enheter"]
+      }
+    ]
+  ],
   "20206ef46d673040": [
     [
       "count",
@@ -3187,6 +3213,7 @@
       }
     }
   ],
+  "249e287b568a022d": "Ange eller välj en absolut mappsökväg.",
   "24ad1bebc3d6d26c": [
     [
       "count",
@@ -5217,6 +5244,7 @@
       }
     ]
   ],
+  "39840ea873e76873": "Åtkomst nekad",
   "3988622e7c9694b3": "Importera",
   "39960648c227d717": "inga cookies",
   "39aaa5d9fd739713": "Sudda",
@@ -6523,6 +6551,7 @@
     ["computer"],
     " ansluta till kontot så att dina andra enheter hittar den."
   ],
+  "460d93e9de86d29f": "Bottega har inte behörighet att komma åt den här katalogen.",
   "46119b67f9a0235a": ["Återupptas ", ["time"]],
   "4614a422f1430cd7": "Namn",
   "4616108b82f69568": "Röd/grön (protanopi)",
@@ -7273,6 +7302,7 @@
     ]
   ],
   "4d05417a58dd4fc2": "Ingen instrumenterad I/O i applikationen har registrerats än.",
+  "4d0a3632a76960d0": "Ange en absolut mappsökväg på den här datorn.",
   "4d102d9038bd645c": "Kalkylbladsmall",
   "4d1054ac404cc03d": "Linux/WSL",
   "4d1ce2c25d0cde77": "Prefix",
@@ -8688,6 +8718,7 @@
     ]
   ],
   "5c22704c8f35eb62": "Fortsätt på en annan dator",
+  "5c23d2d657239075": "Det går inte att använda en filsystemsrot som AVD-katalog.",
   "5c23fb5b38762b09": "GCP-projekt",
   "5c2603b05a2d3421": ["Ladda ned ", ["label"]],
   "5c2718d4f7ef8bb4": "Autentiseringen misslyckades.",
@@ -10612,6 +10643,7 @@
   "6f943acc4c3b13f1": "Återställ diff-färger till standard",
   "6f9afd26b0a99540": "Välj dator…",
   "6f9e14ca64b9f3d3": "Bottega:s systemavtryck",
+  "6facfe6d0f4479b8": "Mappar på den här datorn",
   "6fc1033f8bf7f4ed": "Intervall",
   "6fc38d4f0413a5d5": "För många datorer väntar på den här adressen.",
   "6fc4482855a523db": "Kunde inte kopiera terminalmarkeringen till urklipp.",
@@ -10621,6 +10653,7 @@
   "6fe6f36c8f891637": "Dagar av inaktivitet innan automatisk markering som klar",
   "6fec51ceec4ac4c9": "Söker teman...",
   "6fecb28c9edcca49": ["Begäran om licensmanifestet misslyckades med status ", ["status"], "."],
+  "6ff1e39ec406a779": "Kontrollerar katalog…",
   "70072b424c800470": ["Stoppa subagenten ", ["threadTitle"]],
   "70088606cb5fb2ec": "Upplåst",
   "701de6101d333379": ["refererade till det här från ", ["source"]],
@@ -11007,6 +11040,7 @@
       }
     ]
   ],
+  "74188f093679e9aa": "Bläddra",
   "741d4bddef45ab29": "Värden nekade. En rebase stannar vid den första commit som inte kan tillämpas rent; att uppdatera med en merge-commit kan fortfarande fungera.",
   "741da9176f6828c5": "Lägg till ljus palett",
   "741ff4e0a092e805": "fjärr",
@@ -12249,6 +12283,7 @@
     ]
   ],
   "7faaa0f1c83fec5b": "reserv agent leverantör slut på användning nya trådar fallback",
+  "7fb5e6b3663d28de": "Konfigurera lokal katalog för Android-emulator",
   "7fb7c49543b38696": "t.ex. Leta efter problem i Sentry",
   "7fcec61f66761fb4": "Android-telefon",
   "7fd226b539c077b0": "Tillgänglighetsdata",
@@ -12419,6 +12454,7 @@
       }
     ]
   ],
+  "81c5624fe6591187": "Systemstandard",
   "81c78109f4ae0e38": "Byt till Windows",
   "81ccdc101f05cf17": [
     [
@@ -13229,6 +13265,7 @@
   "8a87fc86137536a5": "Blad",
   "8a93e58d6891b837": "Klar",
   "8a980d18c13137b9": "Förbereder din simulatormiljö.",
+  "8a984961e4979996": "Katalogen finns inte ännu (0 virtuella enheter).",
   "8aa55921887920b0": ["Startar vid ", ["triggers"]],
   "8aa9ad39cfb09049": "Reläet begränsar uppdateringar av agentaktivitet från den här miljön.",
   "8aaa4a65ac8ecb40": "Kopiera fel",
@@ -13472,6 +13509,7 @@
   "8dabcdb67e306bd5": "Ingen kan tilldelas här.",
   "8daf99417e8bf8ee": "Känsliga värden lagras separat och skickas aldrig tillbaka till appen.",
   "8db02b98d4297404": ["Trådåtgärder för ", ["title"]],
+  "8db692db25eed387": "När du sparar startas den lokala enhetshubben och agent-device om och enheter i vald katalog skannas på nytt.",
   "8dbf2dcb39fe9180": ["Duplicera ", ["label"]],
   "8dcc303435fdb484": [
     [
@@ -13936,6 +13974,7 @@
   "9415847bb6dca558": [["error"], " Projektet finns i ", ["path"], "."],
   "941ad84dad9b9fb0": [["device"], " har loggat in"],
   "941b1f45b9de79b4": "Granska",
+  "941de5f67d448f17": "Inga matchande undermappar.",
   "942288093ef3e3ec": "Flytande förhandsvisning",
   "942cf8575f9f220f": "Överhoppad",
   "942e2a0941c2d777": "sov",
@@ -14156,6 +14195,7 @@
   "95cd621651262be3": "Håll gränserna inom de visade intervallen.",
   "95dc8e41958f66ae": [["tool"], ": okänd version. Visa detaljer"],
   "95e2dbc011342486": ["Minska ", ["label"]],
+  "95e39980462465a6": "android avd emulator simulator katalog mapp sökväg ANDROID_AVD_HOME directory folder path",
   "95e434270986b514": "Läser in tidigare omgångar…",
   "95e792b0c8b0121a": "Skapa en ny länk att dela från den här klienten.",
   "95e8a42009e3e264": "Den här appen kan inte byta: dess server är inte ansluten, så dess databas kan inte kontrolleras.",
@@ -15050,6 +15090,7 @@
     ],
     " du menar."
   ],
+  "a0822601a5eec296": "Kontrollerar Android AVD-kataloger…",
   "a0853e7a9b995cd3": "Tillbaka till beslutet",
   "a086e2c3cf2cb8b4": "Behåll projektets worktrees tills du tar bort dem manuellt.",
   "a0a687c70df01066": "Sök på sidan",
@@ -15067,6 +15108,7 @@
   "a0b4a113fd4995d4": "Vidarebefordrade",
   "a0badd802045c16c": "Indexerar filer i arbetsytan…",
   "a0d101eb315155fe": "Tips: Försök igen. Om det fortfarande misslyckas kan klockavvikelse vara orsaken; kontrollera att automatiskt datum och tid är aktiverat på båda enheterna.",
+  "a0d114f22fb60d48": "Katalogen för Android-emulatorn sparades inte",
   "a0d235e2e38f9a13": "Manuell",
   "a0da7e68aa8cfc79": [
     [
@@ -16561,6 +16603,7 @@
   ],
   "afc6809ede6abcbb": "Värden nekade. Kontrollera att du har triage-åtkomst till det här repot.",
   "afcc7d5b90debb54": "Ta bort igenkända agentrader för medförfattare från merge- och squash-meddelanden hos värdar som stöder det, och behåll mänskliga medförfattare. Gäller även automatisk merge. Gäller inte merge-köer, stack-merges och befintliga commits.",
+  "afce5f02dcd06821": "Anpassad",
   "afd98167a24ea5e5": "Godkänn nya enheter",
   "afdaed9cb0f89a4b": "Återställ alternativ för snooze till standard",
   "afdcf9a76edcdcff": [["additions"], " tillägg, ", ["deletions"], " borttagningar"],
@@ -16725,6 +16768,7 @@
   "b18726cbb7afcaaa": "Anslutningssätt",
   "b194c0c461e28712": ["Feedback skickad till OpenAI.\n\nTråd-ID: `", ["feedbackId"], "`"],
   "b19ac44963e16b20": "Låt en annan dator styra",
+  "b19f9af942f3faa2": "Ange eller välj en annan lokal mapp för Android AVD:er.",
   "b1aa1415f4b1aef4": "Läs väntande frågor",
   "b1aab7dd48680521": ["Slå ihop med ”", ["label"], "”"],
   "b1af34ecfb358375": [["description"], " är inte giltig JSON."],
@@ -19065,6 +19109,7 @@
   "ca5af6d5ab288c3f": "Sign in to Bottega",
   "ca61934875e62c42": "Startar",
   "ca6259371a291e3d": "Endast manuell fångst. Du väljer ett fönster varje gång",
+  "ca62bca74b917378": "Inte skapad",
   "ca631f58b4dc43da": "Inga aktiva trådar i de här projekten",
   "ca67d4891e3a5259": "Dina bockar kunde inte läsas",
   "ca6a5b920baac82c": "Kunde inte kopiera begäran",
@@ -19641,6 +19686,7 @@
   "cfa7556099f8be8f": "Inmatningsfält: arbetsyta",
   "cfa883244b228f98": "Projektikon",
   "cfabc77556534791": "Inget tal hördes",
+  "cfb0026fa87af065": "Tom katalog (0 virtuella enheter).",
   "cfb1a85746fe42a4": "Stjärnmärker…",
   "cfb5a6c51e948b3f": "Länken säger inte vilken körning det kommer från.",
   "cfbbe439fd61d6dd": "ChatGPT-konto att ansluta",
@@ -20485,6 +20531,7 @@
   "d8429a8868b599d8": "Systemets nyckelring kunde inte nås. Kontrollera att skrivbordets nyckelring körs och är upplåst och försök sedan igen.",
   "d842d00ea0b81447": "Gren",
   "d842db45f35ec58e": "Återställs",
+  "d84dd1ff2840aa9b": "Spara",
   "d8506254b2ca66a2": "Hemlighet",
   "d850daf1b6b2ef12": "Bifogade filer",
   "d86f95727fc9beaf": ["Bottega på ", ["host"]],
@@ -22640,6 +22687,18 @@
   ],
   "eecfcadd76f5b188": "Piltangenterna flyttar mellan maskiner. Enter öppnar en maskins detaljer med dess rutter och länkar. Blanksteg väljer en maskin för att länka flera på en gång. Tabb från en miljö når dess länkknapp. Plus och minus zoomar, noll anpassar kartan.",
   "eed34bc76fe74838": "Ange en http://- eller https://-URL.",
+  "eed7a2a35280ef0f": [
+    "Miljö (",
+    {
+      "t": "code",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    ")"
+  ],
   "eedb7bc9a1420a6e": "Upphöjd yta",
   "eee9cceb562f819c": "Det gick inte att ändra inställningen.",
   "eeefe1e9227bbfae": "Den här anslutningen behöver behörighet att skriva till versionshantering och lägga till projekt.",
@@ -23310,6 +23369,7 @@
   "f77d30c985bd2f19": "Open",
   "f77fafdba4d1a4d0": [["label"], " nekade läsningen"],
   "f7801b67d901b54d": "Filer och mappar",
+  "f78028bff0b52f59": ["Android AVD: ", ["path"]],
   "f780864e3218484a": "inga",
   "f7824e97228dad3e": "Återställs strax",
   "f78afb774a96163b": "Resurskontrollerna pågår fortfarande. Du kan välja en dator i inmatningsfältet.",
@@ -23952,6 +24012,7 @@
   "feb74aaaa671c005": "Den snooze-tiden har passerat. Välj en annan tid.",
   "febacb0d3489d060": "Konfigurationen stötte på ett problem. Åtgärda det nedan för att fortsätta.",
   "febd60fc49e52e52": ["Tunnel för ", ["host"]],
+  "fec10a12847801d3": "Den här anslutningen behöver läsbehörighet till filsystemet för att välja en anpassad katalog för Android-emulatorn.",
   "fec209115d4b4c5c": "Äldsta först",
   "fecee82bdd64ccc9": "Tillägget refererar till för många temafiler.",
   "fedb5397301d3392": "Fyll panelen",
