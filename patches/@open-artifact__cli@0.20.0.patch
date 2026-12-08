@@ -1352,13 +1352,13 @@ index 0000000000000000000000000000000000000000..370c5bbd6f13d5b5c35a40f8ccc55d65
 +}
 diff --git a/vendor/bottega-personal-shell.mjs b/vendor/bottega-personal-shell.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..acd6fb7a5f99bf37ca885d82914fa33f2815569b
+index 0000000000000000000000000000000000000000..469e28cc39d00434a24bd28f8ab994fdf9257502
 --- /dev/null
 +++ b/vendor/bottega-personal-shell.mjs
-@@ -0,0 +1,893 @@
+@@ -0,0 +1,905 @@
 +/**
 + * [INPUT]: Open Artifact 0.20.0 Shell, Home, and editor documents and their pinned entry assets.
-+ * [OUTPUT]: Personal mode, artifact refresh, feedback, managed Design controls, and held-back feature guards.
++ * [OUTPUT]: Personal mode, artifact refresh, feedback, managed Design controls, held-back feature guards, and the editor address for a Shell reached as localhost.
 + * [POS]: Shared HTML adapter for the daemon and its type servers.
 + * [PROTOCOL]: Update this header when making changes.
 + */
@@ -1366,6 +1366,18 @@ index 0000000000000000000000000000000000000000..acd6fb7a5f99bf37ca885d82914fa33f
 +import { readFileSync } from "node:fs";
 +import { join } from "node:path";
 +import { bottegaManaged, editorFeedbackBodyLimit } from "./bottega-feedback.mjs";
++
++/**
++ * An iPhone's preview tunnel reaches the daemon as `localhost` and cannot carry a `127.0.0.1` address,
++ * so the Shell gets its editor under the name it was reached by.
++ */
++export function shellEditorAddress(request, address) {
++  if (typeof address !== "string" || !/^localhost(:\d+)?$/i.test(request?.headers.host ?? "")) return address;
++  const url = URL.parse(address);
++  if (url?.hostname !== "127.0.0.1") return address;
++  url.hostname = "localhost";
++  return url.href;
++}
 +
 +const style = {
 +  shell: [
@@ -2250,7 +2262,7 @@ index 0000000000000000000000000000000000000000..acd6fb7a5f99bf37ca885d82914fa33f
 +  return asset?.name === name ? asset.body : null;
 +}
 diff --git a/vendor/open-artifact.mjs b/vendor/open-artifact.mjs
-index bca4ab91be94de106f632289f54b5ced15b73b19..07ddaf607cf57e70defacb1da920f4e511fd782f 100755
+index bca4ab91be94de106f632289f54b5ced15b73b19..6bb002b413123645e1c3e9c4f5f6e6e65240581f 100755
 --- a/vendor/open-artifact.mjs
 +++ b/vendor/open-artifact.mjs
 @@ -1,4 +1,10 @@
@@ -2260,7 +2272,7 @@ index bca4ab91be94de106f632289f54b5ced15b73b19..07ddaf607cf57e70defacb1da920f4e5
 +  BottegaFeedbackTooLarge, bottegaManaged, bottegaOwnsInbox, canSendBottegaFeedback, createBottegaOutbox, feedbackUnavailable,
 +  managedRuntime, ownerFeedback, ownerFeedbackText, ownBottegaDaemon, rejectedFeedback, sharingUnavailable
 +} from "./bottega-feedback.mjs";
-+import { personalHome, personalShell, personalShellAsset } from "./bottega-personal-shell.mjs";
++import { personalHome, personalShell, personalShellAsset, shellEditorAddress } from "./bottega-personal-shell.mjs";
  import { createRequire as __openArtifactCreateRequire } from 'node:module'; const require = __openArtifactCreateRequire(import.meta.url);
  var __create = Object.create;
  var __defProp = Object.defineProperty;
@@ -3450,6 +3462,15 @@ index bca4ab91be94de106f632289f54b5ced15b73b19..07ddaf607cf57e70defacb1da920f4e5
            // A browser on another device reaches the daemon as the owner too (a forwarded port, a proxy): the Shell tells
            // from this whether a file saved in this computer's Downloads folder would be out of the person's reach.
            computer: shellComputer(process.platform, process.env)
+@@ -55863,7 +56012,7 @@ ${rows}
+         const boot = this.bootOf(record);
+         if (boot.empty) return boot;
+         const opened = await this.openForShell(record, req, options.reuse ?? false);
+-        return { ...boot, page: opened.page?.page ?? null, pageUrl: opened.page?.page_url ?? null, pageKind: opened.page?.kind ?? null, problem: opened.problem };
++        return { ...boot, page: shellEditorAddress(req, opened.page?.page ?? null), pageUrl: shellEditorAddress(req, opened.page?.page_url ?? null), pageKind: opened.page?.kind ?? null, problem: opened.problem };
+       }
+       /**
+        * `GET /a/<id>`: the Shell's `index.html` with the boot object in place, at once. The page starts opening here
 @@ -55877,7 +56026,7 @@ ${rows}
            res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }).end(`No artifact ${id}.`);
            return;
