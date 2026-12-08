@@ -214,6 +214,20 @@ it.live(
           });
 
         const docs = yield* publishAndBoot("docs", "Managed Doc");
+
+        // An iPhone's preview tunnel reaches the daemon as `localhost` and carries no `127.0.0.1` address.
+        const aliased = yield* httpJson(
+          `http://localhost:${new URL(daemon.origin).port}/api/open-artifact.artifacts.boot?id=${encodeURIComponent(docs.id)}&fresh=1`,
+          { headers: { Authorization: `Bearer ${daemon.token}` } },
+        );
+        expect(aliased.status).toBe(200);
+        const aliasedPage = new URL(String(aliased.body.page));
+        expect(aliasedPage.hostname).toBe("localhost");
+        expect(aliasedPage.port).toBe(docs.page.port);
+        expect(new URL(String(aliased.body.pageUrl)).hostname).toBe("localhost");
+        const aliasedSession = yield* httpJson(new URL("_api/session", aliasedPage));
+        expect(aliasedSession.status).toBe(200);
+        expect(aliasedSession.body.viewer).toMatchObject({ role: "owner" });
         expect(docs.boot.computer).toMatchObject({ downloads: "browser" });
         expect(docs.boot.connectors).toBeUndefined();
 
