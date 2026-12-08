@@ -1,13 +1,13 @@
-import type { HostPressure } from "@t3tools/contracts";
-import { expect, it } from "vite-plus/test";
-import { page } from "vite-plus/test/browser";
+import type { HostPressure, HostResourcesSnapshot } from "@t3tools/contracts";
+import { expect, it, vi } from "vite-plus/test";
+import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
 import { render } from "../../../test/render";
 import { MachineLoadSection } from "./MachineLoadSection";
 
 const GB = 1024 ** 3;
-const snapshot = {
+const snapshot: HostResourcesSnapshot = {
   sampledAt: 0,
   cpuUtilization: 0.18,
   cpuCount: 10,
@@ -17,15 +17,18 @@ const snapshot = {
   diskTotalBytes: 200 * GB,
 };
 
-it("puts each gauge's share in its title, the detail beside it, and the bar under both", async () => {
+const openTooltip = () => document.querySelector('[data-slot="tooltip-popup"][data-open]');
+
+it("puts each gauge's share in its title, used/total capacity beside memory and disk, and the bar under both", async () => {
   await using _screen = await render(
     <MachineLoadSection snapshot={snapshot} pressure={undefined} />,
   );
   await expect.element(page.getByText("CPU · 18%")).toBeVisible();
   await expect.element(page.getByText("10 CPUs")).toBeVisible();
   await expect.element(page.getByText("Memory · 50%")).toBeVisible();
+  await expect.element(page.getByText(/16.*GB \/ 32.*GB/)).toBeVisible();
   await expect.element(page.getByText("Disk · 80%")).toBeVisible();
-  await expect.element(page.getByText(/40.*GB free/)).toBeVisible();
+  await expect.element(page.getByText(/160.*GB \/ 200.*GB/)).toBeVisible();
 });
 
 it("says why a strained machine slows its agents", async () => {
@@ -38,4 +41,80 @@ it("says why a strained machine slows its agents", async () => {
   await expect
     .element(page.getByText("Agents keep waiting while the system frees up memory."))
     .toBeVisible();
+});
+
+it("shows total capacity, disk count, and per-disk breakdown with Bottega's volume on hover", async () => {
+  const multiDiskSnapshot: HostResourcesSnapshot = {
+    ...snapshot,
+    disks: [
+      {
+        mount: "/",
+        label: "Macintosh HD",
+        freeBytes: 40 * GB,
+        totalBytes: 200 * GB,
+        isT3Storage: true,
+      },
+      {
+        mount: "/Volumes/External",
+        label: "Samsung T7",
+        freeBytes: 200 * GB,
+        totalBytes: 500 * GB,
+      },
+    ],
+  };
+  await using screen = await render(
+    <MachineLoadSection
+      snapshot={multiDiskSnapshot}
+      pressure={
+        {
+          cpu: "none",
+          memory: "none",
+          io: "none",
+          disk: "severe",
+          diskFreeBytes: 2 * GB,
+          heaviestAgents: [],
+        } satisfies HostPressure
+      }
+    />,
+  );
+  const diskRow = page.elementLocator(
+    screen.container.querySelector('[data-machine-load-disk="true"]')!,
+  );
+  await userEvent.hover(diskRow);
+  await vi.waitFor(() => {
+    const text = openTooltip()?.textContent ?? "";
+    expect(text).toContain("Almost out of disk space");
+    expect(text).toContain("2 disks");
+    expect(text).toContain("Macintosh HD");
+    expect(text).toContain("Bottega");
+    expect(text).not.toContain("T3");
+    expect(text).toContain("Samsung T7");
+  });
+});
+
+it("shows single-disk summary on hover when one volume matches the gauge", async () => {
+  const singleDiskSnapshot: HostResourcesSnapshot = {
+    ...snapshot,
+    disks: [
+      {
+        mount: "/",
+        label: "Macintosh HD",
+        freeBytes: 40 * GB,
+        totalBytes: 200 * GB,
+        isT3Storage: true,
+      },
+    ],
+  };
+  await using screen = await render(
+    <MachineLoadSection snapshot={singleDiskSnapshot} pressure={undefined} />,
+  );
+  const diskRow = page.elementLocator(
+    screen.container.querySelector('[data-machine-load-disk="true"]')!,
+  );
+  await userEvent.hover(diskRow);
+  await vi.waitFor(() => {
+    const text = openTooltip()?.textContent ?? "";
+    expect(text).toContain("1 disk · Macintosh HD");
+    expect(text).toContain("80% used");
+  });
 });
