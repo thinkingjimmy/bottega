@@ -310,7 +310,7 @@ function antigravityManagedMaintenanceCapabilities(
   };
 }
 
-// Route advisories by whichever runtime T3 resolves: standalone PATH `agy` updates via
+// Route advisories by whichever runtime Bottega resolves: standalone PATH `agy` updates via
 // `agy update`, other PATH installs stay manual-only, and managed installs use the installer.
 function withVersionAdvisory(input: {
   readonly snapshot: ServerProvider;

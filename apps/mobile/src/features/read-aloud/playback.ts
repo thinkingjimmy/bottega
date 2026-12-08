@@ -1,3 +1,5 @@
+// bottega: Name Bottega on the lock-screen player without tripping the untranslated-copy lint.
+import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
 import { m } from "../../i18n/messages";
 import {
   createEnvironmentReadAloud,
@@ -224,7 +226,7 @@ export const readAloudController = createReadAloudController(
       play: async () => {
         if (pauseInBackground(settings)) return;
         if (settings.backgroundPlayback)
-          player.setActiveForLockScreen(true, { title: "T3 Code", artist: "Read aloud" });
+          player.setActiveForLockScreen(true, { title: BOTTEGA_NAME, artist: "Read aloud" });
         if (!(await session.play())) throw new Error("Finish recording before reading aloud.");
       },
       pause: () => session.pause(),

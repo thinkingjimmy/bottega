@@ -685,7 +685,7 @@ const make = Effect.fn("makeHostResources")(function* () {
   });
 
   // libuv cannot cancel started `statfs`/`realpath` calls; keep separate bounded budgets for primary
-  // T3 storage (2) and optional discovery (1) so total probes stay below libuv's 4-worker default.
+  // Bottega storage (2) and optional discovery (1) so total probes stay below libuv's 4-worker default.
   type StatfsResult = {
     readonly blocks: number;
     readonly bsize: number;

@@ -841,7 +841,7 @@ describe("EnvironmentRegistry", () => {
           expect((yield* entry(first))?.target).toEqual(
             new RelayConnectionTarget({ environmentId: first, label: first }),
           );
-          // A machine saved over another route gets no T3 Connect route, and an unchecked one waits.
+          // A machine saved over another route gets no Bottega Connect route, and an unchecked one waits.
           expect(connectionRoutes((yield* entry(BEARER_TARGET.environmentId))!)).toHaveLength(1);
           expect(yield* entry(second)).toBeUndefined();
 

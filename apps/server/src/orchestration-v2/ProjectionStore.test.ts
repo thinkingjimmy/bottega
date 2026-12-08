@@ -16953,7 +16953,7 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
           runAnchor,
           nodeAnchor,
           ord++,
-          "mcp__t3-code__watch_pull_request",
+          "mcp__bottega__watch_pull_request",
         );
         const thinSignoff = yield* addAssistant(
           anchorThread,
@@ -17374,7 +17374,7 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
           ord++,
           `Completed the full review across every contract, store query, and client merge path, verified all wire bounds, and confirmed no duplicate rows remain across pages. ${"Detailed verification notes. ".repeat(15)}`,
         );
-        yield* addWork(indexThread, runSel, nodeSel, ord++, "mcp__t3-code__watch_pull_request");
+        yield* addWork(indexThread, runSel, nodeSel, ord++, "mcp__bottega__watch_pull_request");
         const selSignoff = yield* addAssistant(indexThread, runSel, nodeSel, ord++, "Watching PR.");
 
         // Reply-only run after runSel, plus a latest cursor run.

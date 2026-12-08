@@ -296,43 +296,45 @@ describe("HostResources.layer", () => {
     ),
   );
 
-  it.effect("reports deduplicated local storage disks sorted with symlinked T3 storage first", () =>
-    Effect.gen(function* () {
-      setup();
-      const config = yield* Config.ServerConfig;
-      const workDisk = { bavail: 750 * 1024 * 1024, blocks: 1500 * 1024 * 1024, bsize: 1024 };
-      host.disksByPath = {
-        "/": { bavail: 20 * 1024 * 1024, blocks: 100 * 1024 * 1024, bsize: 1024 },
-        "/work": workDisk,
-        [config.baseDir]: workDisk,
-        "/run/media/theo/Backup": {
-          bavail: 1000 * 1024 * 1024,
-          blocks: 2000 * 1024 * 1024,
-          bsize: 1024,
-        },
-      };
-      host.realPaths = {
-        [config.baseDir]: "/work/.t3",
-        [config.worktreesDir]: "/work/.t3/worktrees",
-      };
-      const mountInfo = [
-        "34 48 0:30 / /run rw,nosuid,nodev - tmpfs tmpfs rw",
-        "48 1 252:0 / / rw,relatime - ext4 /dev/mapper/vg-root rw",
-        "54 48 259:2 / /boot rw,relatime - ext4 /dev/nvme0n1p2 rw",
-        "67 48 252:4 / /work rw,noatime - xfs /dev/mapper/vg-work rw",
-        "410 48 259:3 / /run/media/theo/Backup rw,noatime - exfat /dev/nvme1n1p1 rw",
-      ].join("\n");
+  it.effect(
+    "reports deduplicated local storage disks sorted with symlinked Bottega storage first",
+    () =>
+      Effect.gen(function* () {
+        setup();
+        const config = yield* Config.ServerConfig;
+        const workDisk = { bavail: 750 * 1024 * 1024, blocks: 1500 * 1024 * 1024, bsize: 1024 };
+        host.disksByPath = {
+          "/": { bavail: 20 * 1024 * 1024, blocks: 100 * 1024 * 1024, bsize: 1024 },
+          "/work": workDisk,
+          [config.baseDir]: workDisk,
+          "/run/media/theo/Backup": {
+            bavail: 1000 * 1024 * 1024,
+            blocks: 2000 * 1024 * 1024,
+            bsize: 1024,
+          },
+        };
+        host.realPaths = {
+          [config.baseDir]: "/work/.t3",
+          [config.worktreesDir]: "/work/.t3/worktrees",
+        };
+        const mountInfo = [
+          "34 48 0:30 / /run rw,nosuid,nodev - tmpfs tmpfs rw",
+          "48 1 252:0 / / rw,relatime - ext4 /dev/mapper/vg-root rw",
+          "54 48 259:2 / /boot rw,relatime - ext4 /dev/nvme0n1p2 rw",
+          "67 48 252:4 / /work rw,noatime - xfs /dev/mapper/vg-work rw",
+          "410 48 259:3 / /run/media/theo/Backup rw,noatime - exfat /dev/nvme1n1p1 rw",
+        ].join("\n");
 
-      const snapshot = yield* read.pipe(
-        Effect.provide(linuxHost({ ...unlimitedCgroup, "/proc/self/mountinfo": [mountInfo] })),
-      );
+        const snapshot = yield* read.pipe(
+          Effect.provide(linuxHost({ ...unlimitedCgroup, "/proc/self/mountinfo": [mountInfo] })),
+        );
 
-      expect(snapshot.disks).toEqual([
-        { mount: "/work", freeBytes: 750 * GiB, totalBytes: 1500 * GiB, isT3Storage: true },
-        { mount: "/run/media/theo/Backup", freeBytes: 1000 * GiB, totalBytes: 2000 * GiB },
-        { mount: "/", freeBytes: 20 * GiB, totalBytes: 100 * GiB },
-      ]);
-    }).pipe(Effect.provide(layerConfig)),
+        expect(snapshot.disks).toEqual([
+          { mount: "/work", freeBytes: 750 * GiB, totalBytes: 1500 * GiB, isT3Storage: true },
+          { mount: "/run/media/theo/Backup", freeBytes: 1000 * GiB, totalBytes: 2000 * GiB },
+          { mount: "/", freeBytes: 20 * GiB, totalBytes: 100 * GiB },
+        ]);
+      }).pipe(Effect.provide(layerConfig)),
   );
 
   it.effect("bounds total in-flight native FS probes when realpath and statfs stall", () =>
@@ -346,7 +348,7 @@ describe("HostResources.layer", () => {
       yield* TestClock.adjust("3 seconds");
       const snapshot = yield* Fiber.join(first);
       expect(snapshot.cpuCount).toBe(8);
-      // Primary T3 paths (2) + optional discovery (1) stay strictly below libuv's 4-worker default.
+      // Primary Bottega paths (2) + optional discovery (1) stay strictly below libuv's 4-worker default.
       expect(host.statfsCalls).toBe(3);
       expect(host.realpathCalls + host.statfsCalls).toBeLessThanOrEqual(3);
       yield* TestClock.adjust("6 seconds");
@@ -366,7 +368,7 @@ describe("HostResources.layer", () => {
     ),
   );
 
-  it.effect("keeps T3 pressure readable while discovery mounts are pending or stalled", () =>
+  it.effect("keeps Bottega pressure readable while discovery mounts are pending or stalled", () =>
     Effect.gen(function* () {
       setup();
       host.worktreesDisk = { bavail: 4 * 1024 * 1024, blocks: 2048 * 1024 * 1024, bsize: 512 };
