@@ -250,11 +250,15 @@ export function composerCommandKeyHandler(input: {
       return applyListEdit(event, listOutdentForTab);
     }
     // Only menu-navigation keys need the pre-edit trigger; ordinary typing updates suggestions post-edit.
+    // bottega: ArrowRight, ArrowLeft, and Backspace also navigate drilled composer menu categories.
     const trigger =
       !isLiteralPendingAnswer &&
       (key === "Escape" ||
         key === "ArrowDown" ||
         key === "ArrowUp" ||
+        key === "ArrowRight" ||
+        key === "ArrowLeft" ||
+        key === "Backspace" ||
         key === "Enter" ||
         key === "Tab")
         ? resolveActiveComposerTrigger().trigger

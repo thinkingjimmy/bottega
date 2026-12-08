@@ -254,7 +254,12 @@ import {
 } from "./ws.ts";
 
 const snapshotConfig = (fields: Partial<ServerConfig>) =>
-  ({ availableEditors: [], settings: {}, ...fields }) as unknown as ServerConfig;
+  ({
+    availableEditors: [],
+    environment: { label: "Test" },
+    settings: {},
+    ...fields,
+  }) as unknown as ServerConfig;
 
 const settingsUpdated = (settings: object): ServerConfigStreamEvent => ({
   version: 1,
