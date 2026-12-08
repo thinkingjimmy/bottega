@@ -14,7 +14,10 @@ import {
   type ScopedThreadRef,
 } from "@t3tools/contracts";
 import { baseTableFromRoute } from "@t3tools/contracts/baseRoutes";
-import { baseRouteForTool, baseLinkRoute } from "@t3tools/client-runtime/bottega/base-reply";
+import {
+  baseRouteForTool,
+  baseLinkRoute,
+} from "@t3tools/client-runtime/work-log/tool-presentation";
 import { useAtomValue } from "@effect/atom-react";
 import { environmentThreadDetails } from "../../state/threads";
 import { T, useGT } from "gt-react";

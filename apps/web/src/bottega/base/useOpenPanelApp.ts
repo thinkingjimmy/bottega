@@ -8,7 +8,7 @@
 import { BOTTEGA_BASE_APP_ID, type AppSummary } from "@t3tools/contracts";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { useTimelineVisibleTurnItems } from "../../state/entities";
-import { baseRouteForTool } from "@t3tools/client-runtime/bottega/base-reply";
+import { baseRouteForTool } from "@t3tools/client-runtime/work-log/tool-presentation";
 import { useRightPanelStore } from "../../rightPanelStore";
 import type { AppPanelTarget } from "../apps/appNavigation";
 

@@ -7,6 +7,9 @@ import type {
   ToolActivitySurface,
 } from "@t3tools/contracts";
 
+// bottega: Base tool actions open the table, view, or record that the call used.
+export { baseLinkRoute, baseRouteForTool } from "../bottega/baseToolRoute.ts";
+
 export interface ExtractedToolActivityPresentation {
   readonly viewedImagePath?: string;
   readonly toolSurface?: ToolActivitySurface;

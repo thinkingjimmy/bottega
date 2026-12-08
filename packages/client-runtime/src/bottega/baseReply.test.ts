@@ -12,9 +12,11 @@ import {
   TurnItemId,
   type OrchestrationV2TurnItem,
 } from "@t3tools/contracts";
+import { baseTargetFromRoute } from "@t3tools/contracts/baseRoutes";
 import { toKindScopedComposerContextId } from "@t3tools/shared/composerContextReferences";
 import { expect, it } from "vite-plus/test";
 import { v2Now, v2ThreadId } from "../state/orchestrationV2TestFixtures.ts";
+import { baseRouteForTool } from "./baseToolRoute.ts";
 import { deriveBaseReplies } from "./baseReply.ts";
 
 const runId = RunId.make("ledger");
@@ -80,6 +82,11 @@ it("links a reused table even when the only write adds a view", () => {
 
 it("uses the confirmed table and ignores later failed writes and other turns", () => {
   const record = { table: "记账", key: [{ column: "id", storage: "integer", value: 1 }] };
+  const recordRoute = baseRouteForTool({ ...write, output: { record } });
+  expect(baseTargetFromRoute(recordRoute!)).toEqual({
+    table: "记账",
+    record: '[["id","integer",1]]',
+  });
   const other = RunId.make("other");
   const links = replies(
     user,
