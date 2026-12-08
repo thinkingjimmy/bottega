@@ -28,6 +28,8 @@ import IconArrowUpCircle from "@tabler/icons-react-native/IconArrowUpCircle";
 import IconArrowUpRight from "@tabler/icons-react-native/IconArrowUpRight";
 import IconArrowUpRightCircle from "@tabler/icons-react-native/IconArrowUpRightCircle";
 import IconArrowsLeftRight from "@tabler/icons-react-native/IconArrowsLeftRight";
+// bottega: Bottom-left to top-right expand arrows matching Apple HIG expand controls.
+import IconArrowsDiagonal from "@tabler/icons-react-native/IconArrowsDiagonal";
 import IconArrowsDiagonal2 from "@tabler/icons-react-native/IconArrowsDiagonal2";
 import IconArrowsMinimize from "@tabler/icons-react-native/IconArrowsMinimize";
 import IconBan from "@tabler/icons-react-native/IconBan";
@@ -208,6 +210,8 @@ const ANDROID_ICON_BY_SF_SYMBOL = {
   "arrow.turn.left.up": IconArrowBackUp,
   "arrow.up": IconArrowUp,
   "arrow.up.circle": IconArrowUpCircle,
+  // bottega: Bottom-left to top-right expand arrows matching Apple HIG expand controls.
+  "arrow.down.left.and.arrow.up.right": IconArrowsDiagonal,
   "arrow.up.left.and.arrow.down.right": IconArrowsDiagonal2,
   "arrow.down.right.and.arrow.up.left": IconArrowsMinimize,
   "arrow.up.right": IconArrowUpRight,

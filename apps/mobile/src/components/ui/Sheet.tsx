@@ -7,6 +7,8 @@ import { useResolveClassNames } from "uniwind";
 import { nativeHeaderScrollEdgeEffects } from "../../native/StackHeader";
 import { formSheetDetents } from "../../native/sheet-surface";
 import { NativeHeader, NativeScreen } from "../../native/ThemedScreenStack";
+// bottega: Support opt-in iOS Inset Grouped canvas color matching IosAgentSheet.
+import { useIosAgentSheetSurface } from "../../features/apps/workspace/iosAgentSheetTheme";
 
 const HEADER_SCROLL_EDGE_EFFECTS = nativeHeaderScrollEdgeEffects(Platform.OS, Platform.Version);
 
@@ -16,7 +18,13 @@ import type { SheetProps } from "./Sheet.types";
 /** Native presentation. Scrollable children use automatic insets beneath the iOS header. */
 export function Sheet(props: SheetProps) {
   const gt = useGT();
-  const containerStyle = useResolveClassNames("bg-sheet");
+  const defaultContainerStyle = useResolveClassNames("bg-sheet");
+  // bottega: Use the shared iOS grouped canvas color when surfaceTone="grouped".
+  const groupedSurface = useIosAgentSheetSurface();
+  const grouped = props.surfaceTone === "grouped";
+  const containerStyle = grouped
+    ? { backgroundColor: groupedSurface.sheetBg }
+    : defaultContainerStyle;
   const screenId = useId();
   const [isOpen, setIsOpen] = useState(true);
   const close = () => {
@@ -37,7 +45,12 @@ export function Sheet(props: SheetProps) {
       onNativeDismiss={props.onClose}
     >
       {/* Flex children are not bounded by the FormSheet host, so pin to its edges. */}
-      <View collapsable={false} className="absolute inset-0 bg-sheet">
+      {/* bottega: Apply the shared iOS Inset Grouped canvas tone when surfaceTone="grouped". */}
+      <View
+        collapsable={false}
+        className={grouped ? "absolute inset-0" : "absolute inset-0 bg-sheet"}
+        style={grouped ? { backgroundColor: groupedSurface.sheetBg } : undefined}
+      >
         <ScreenStack style={{ flex: 1 }}>
           <NativeScreen
             activityState={2}
@@ -45,7 +58,8 @@ export function Sheet(props: SheetProps) {
             isNativeStack
             screenId={`app-sheet-${screenId}`}
             scrollEdgeEffects={HEADER_SCROLL_EDGE_EFFECTS}
-            className="flex-1 bg-sheet"
+            className={grouped ? "flex-1" : "flex-1 bg-sheet"}
+            style={grouped ? { backgroundColor: groupedSurface.sheetBg } : undefined}
           >
             {props.children}
             <NativeHeader

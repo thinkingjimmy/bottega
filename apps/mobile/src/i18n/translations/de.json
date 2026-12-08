@@ -3910,7 +3910,6 @@
   "4bc673fc6e560b1e": "Gerätebenachrichtigungen",
   "4bd35765a78a3771": [["environment"], " verwalten"],
   "4bd5e84ea39b7c8b": "Niemand zugewiesen",
-  "4be158f9c86c2b99": "Keine passenden Erwähnungen.",
   "4beca993956cc147": "Aktualisiert",
   "4bfa5e884d46125d": "Augen",
   "4c021f76b1e2d51b": [
@@ -7666,7 +7665,6 @@
   "91f07fad3442d6d2": ["Nutzung · ", ["plan"]],
   "91f39260b17d267c": "Lizenzhinweis",
   "91fd96002f12aebc": "Plan aktualisiert",
-  "9202658afc17a39b": "Keine Skills gefunden.",
   "9206d477561d1383": "Der Kopplungscode ist ungültig oder abgelaufen. Erstelle einen neuen Kopplungslink auf deinem Computer.",
   "92163b55f329fb76": "checkouts",
   "921d084f1108785b": "Rechner",
@@ -13424,6 +13422,7 @@
   "fa14a558fc13996b": "Review-Zusammenfassung",
   "fa18cf9b1e2ddbee": "Der DPoP-Proof-Schlüssel konnte nicht kodiert werden.",
   "fa218ed09d743bea": "Deine Cloud-Anmeldung hat sich geändert. Melde dich erneut an, um die Umgebung zu autorisieren.",
+  "fa2cfbf1447c4d62": "Menü erweitern",
   "fa2df246a03a7c18": "Führt einen Befehl aus",
   "fa38c677c3af4f00": "Dieses Projekt hat keinen Checkout in den ausgewählten verbundenen Umgebungen. Ändere den Filter oben.",
   "fa3ff3772d3cb1ba": "Thread auf einem anderen Rechner",

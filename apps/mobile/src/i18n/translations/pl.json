@@ -4058,7 +4058,6 @@
   "4bc673fc6e560b1e": "Powiadomienia urządzenia",
   "4bd35765a78a3771": ["Zarządzaj ", ["environment"]],
   "4bd5e84ea39b7c8b": "Brak przydzielonych",
-  "4be158f9c86c2b99": "Brak pasujących wzmianek.",
   "4beca993956cc147": "Updated",
   "4bfa5e884d46125d": "oczy",
   "4c021f76b1e2d51b": [
@@ -8199,7 +8198,6 @@
   "91f07fad3442d6d2": ["Użycie · ", ["plan"]],
   "91f39260b17d267c": "Nota licencyjna",
   "91fd96002f12aebc": "Plan zaktualizowany",
-  "9202658afc17a39b": "Nie znaleziono umiejętności.",
   "9206d477561d1383": "Pairing code is invalid or has expired. Create a new pairing link on your computer.",
   "92163b55f329fb76": "checkouty",
   "921d084f1108785b": "Maszyna",
@@ -14424,6 +14422,7 @@
   "fa14a558fc13996b": "Podsumowanie przeglądu",
   "fa18cf9b1e2ddbee": "Nie udało się zakodować klucza dowodowego DPoP.",
   "fa218ed09d743bea": "Twoje logowanie do chmury się zmieniło. Zaloguj się ponownie, aby autoryzować środowisko.",
+  "fa2cfbf1447c4d62": "Rozwiń menu",
   "fa2df246a03a7c18": "Wykonywanie polecenia",
   "fa38c677c3af4f00": "Ten projekt nie ma checkoutu na wybranych połączonych środowiskach. Zmień filtr powyżej.",
   "fa3ff3772d3cb1ba": "Wątek na innej maszynie",

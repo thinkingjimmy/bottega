@@ -7,13 +7,22 @@ import { BottomSheetContext } from "./BottomSheetContext";
 import { RoutedFormSheetContext } from "./RoutedFormSheetContext";
 import { ScreenContent } from "./ScreenContent";
 import type { SheetProps } from "./Sheet.types";
-// bottega: Support opt-in centered-title + trailing-close header chrome for iOS-aligned Android sheets.
+// bottega: Support opt-in centered-title + trailing-close header chrome and iOS Inset Grouped canvas tone on Android sheets.
 import { AndroidCenteredSheetHeader } from "../../features/apps/workspace/AndroidCenteredSheetHeader";
+import { useIosAgentSheetSurface } from "../../features/apps/workspace/iosAgentSheetTheme";
 export type { SheetProps } from "./Sheet.types";
 
 export function Sheet(props: SheetProps) {
   const centeredClose = props.headerStyle === "centered-close";
-  const containerStyle = useResolveClassNames(centeredClose ? "bg-sheet-solid" : "bg-header");
+  // bottega: Use the shared iOS grouped canvas color when surfaceTone="grouped".
+  const grouped = props.surfaceTone === "grouped";
+  const groupedSurface = useIosAgentSheetSurface();
+  const defaultContainerStyle = useResolveClassNames(
+    centeredClose ? "bg-sheet-solid" : "bg-header",
+  );
+  const containerStyle = grouped
+    ? { backgroundColor: groupedSurface.sheetBg }
+    : defaultContainerStyle;
   const [isOpen, setIsOpen] = useState(true);
   return (
     <FormSheet
@@ -30,7 +39,12 @@ export function Sheet(props: SheetProps) {
         <RoutedFormSheetContext value={false}>
           {/* Android FormSheet does not bound flex children. */}
           {centeredClose ? (
-            <View collapsable={false} className="absolute inset-0 bg-sheet-solid">
+            // bottega: Apply the shared iOS Inset Grouped canvas tone when surfaceTone="grouped".
+            <View
+              collapsable={false}
+              className={grouped ? "absolute inset-0" : "absolute inset-0 bg-sheet-solid"}
+              style={grouped ? { backgroundColor: groupedSurface.sheetBg } : undefined}
+            >
               <AndroidCenteredSheetHeader
                 title={props.title}
                 dismissDisabled={props.dismissDisabled}

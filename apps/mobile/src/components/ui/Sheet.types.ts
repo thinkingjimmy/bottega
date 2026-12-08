@@ -14,4 +14,6 @@ export interface SheetProps {
   readonly dismissDisabled?: boolean;
   // bottega: Opt-in header chrome for Android sheets that mirror iOS centered-title + trailing-close sheets.
   readonly headerStyle?: "default" | "centered-close";
+  // bottega: Opt-in iOS Inset Grouped canvas tone so elevated white cards sit on a subtle grouped sheet background across iOS and Android.
+  readonly surfaceTone?: "default" | "grouped";
 }

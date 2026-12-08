@@ -3835,7 +3835,6 @@
   "4bc673fc6e560b1e": "Device Notifications",
   "4bd35765a78a3771": ["Manage ", ["environment"]],
   "4bd5e84ea39b7c8b": "None assigned",
-  "4be158f9c86c2b99": "No matching mentions.",
   "4beca993956cc147": "Updated",
   "4bfa5e884d46125d": "eyes",
   "4c021f76b1e2d51b": [
@@ -7562,7 +7561,6 @@
   "91f07fad3442d6d2": ["Usage · ", ["plan"]],
   "91f39260b17d267c": "License notice",
   "91fd96002f12aebc": "Plan updated",
-  "9202658afc17a39b": "No skills found.",
   "9206d477561d1383": "Pairing code is invalid or has expired. Create a new pairing link on your computer.",
   "92163b55f329fb76": "checkouts",
   "921d084f1108785b": "Machine",
@@ -13190,6 +13188,7 @@
   "fa14a558fc13996b": "Review summary",
   "fa18cf9b1e2ddbee": "Could not encode the DPoP proof key.",
   "fa218ed09d743bea": "Your cloud sign-in changed. Sign in again to authorize the environment.",
+  "fa2cfbf1447c4d62": "Expand menu",
   "fa2df246a03a7c18": "Running a command",
   "fa38c677c3af4f00": "This project has no checkout on the selected connected environments. Change the filter above.",
   "fa3ff3772d3cb1ba": "Thread on another machine",

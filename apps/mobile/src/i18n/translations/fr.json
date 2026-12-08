@@ -3895,7 +3895,6 @@
   "4bc673fc6e560b1e": "Notifications de l’appareil",
   "4bd35765a78a3771": ["Gérer ", ["environment"]],
   "4bd5e84ea39b7c8b": "Aucun assigné",
-  "4be158f9c86c2b99": "Aucune mention correspondante.",
   "4beca993956cc147": "Mise à jour",
   "4bfa5e884d46125d": "yeux",
   "4c021f76b1e2d51b": [
@@ -7685,7 +7684,6 @@
   "91f07fad3442d6d2": ["Utilisation · ", ["plan"]],
   "91f39260b17d267c": "Mention de licence",
   "91fd96002f12aebc": "Plan mis à jour",
-  "9202658afc17a39b": "Aucun skill trouvé.",
   "9206d477561d1383": "Le code d’association est invalide ou a expiré. Créez un nouveau lien d’association sur votre ordinateur.",
   "92163b55f329fb76": "checkouts",
   "921d084f1108785b": "Machine",
@@ -13426,6 +13424,7 @@
   "fa14a558fc13996b": "Résumé de la revue",
   "fa18cf9b1e2ddbee": "Impossible d’encoder la clé de preuve DPoP.",
   "fa218ed09d743bea": "Votre connexion cloud a changé. Reconnectez-vous pour autoriser l’environnement.",
+  "fa2cfbf1447c4d62": "Développer le menu",
   "fa2df246a03a7c18": "Exécution d’une commande",
   "fa38c677c3af4f00": "Ce projet n’a aucun checkout dans les environnements connectés sélectionnés. Modifiez le filtre ci-dessus.",
   "fa3ff3772d3cb1ba": "Fil sur une autre machine",

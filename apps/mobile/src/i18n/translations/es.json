@@ -3876,7 +3876,6 @@
   "4bc673fc6e560b1e": "Notificaciones del dispositivo",
   "4bd35765a78a3771": ["Gestionar ", ["environment"]],
   "4bd5e84ea39b7c8b": "Ninguno asignado",
-  "4be158f9c86c2b99": "No hay menciones coincidentes.",
   "4beca993956cc147": "Actualizado",
   "4bfa5e884d46125d": "ojos",
   "4c021f76b1e2d51b": [
@@ -7654,7 +7653,6 @@
   "91f07fad3442d6d2": ["Uso · ", ["plan"]],
   "91f39260b17d267c": "Aviso de licencia",
   "91fd96002f12aebc": "Plan actualizado",
-  "9202658afc17a39b": "No se encontraron skills.",
   "9206d477561d1383": "El código de vinculación no es válido o ha caducado. Crea un nuevo enlace de vinculación en tu equipo.",
   "92163b55f329fb76": "checkouts",
   "921d084f1108785b": "Máquina",
@@ -13394,6 +13392,7 @@
   "fa14a558fc13996b": "Resumen de la revisión",
   "fa18cf9b1e2ddbee": "No se pudo codificar la clave de prueba DPoP.",
   "fa218ed09d743bea": "Tu inicio de sesión en la nube cambió. Vuelve a iniciar sesión para autorizar el entorno.",
+  "fa2cfbf1447c4d62": "Expandir menú",
   "fa2df246a03a7c18": "Ejecutando un comando",
   "fa38c677c3af4f00": "Este proyecto no tiene checkout en los entornos conectados seleccionados. Cambia el filtro de arriba.",
   "fa3ff3772d3cb1ba": "Hilo en otra máquina",

@@ -322,6 +322,8 @@ function EditableThreadComposer(props: ThreadComposerProps) {
   const fallbackInputRef = useRef<ComposerEditorHandle>(null);
   const inputRef = props.editorRef ?? fallbackInputRef;
   const [isFocused, setIsFocused] = useState(false);
+  // bottega: Measure composer height so the trigger menu fits above the soft keyboard without clipping.
+  const [composerHeight, setComposerHeight] = useState(0);
   const pendingPastedTextAttachmentCountRef = useRef(0);
   const pendingNativeImagePasteCountRef = useRef(0);
   const [pendingNativeImageCount, setPendingNativeImageCount] = useState(0);
@@ -521,7 +523,8 @@ function EditableThreadComposer(props: ThreadComposerProps) {
     modelProviders: props.serverConfig?.providers,
     ...(props.onFreshSession === undefined ? {} : { onFreshSession: props.onFreshSession }),
     offersSideChat: props.offersSideChat === true,
-    ...(android ? { slashActions: { project: composerProject, canSketch: sketchAvailable } } : {}),
+    // bottega: Both iOS and Android use the unified @ and / command directory.
+    slashActions: { project: composerProject, canSketch: sketchAvailable },
   });
   const voiceInput = useVoiceInputController({
     ownerKey: composerDraftKey,
@@ -830,24 +833,28 @@ function EditableThreadComposer(props: ThreadComposerProps) {
       <Animated.View
         className="relative w-full self-center"
         style={{ maxWidth: props.contentMaxWidth }}
+        // bottega: Measure composer height so the trigger menu fits above the soft keyboard without clipping.
+        onLayout={(event) => {
+          const next = Math.round(event.nativeEvent.layout.height);
+          setComposerHeight((current) => (current === next ? current : next));
+        }}
       >
         {props.draftControls}
-        {!isSubmissionLocked &&
-        composerMenu.trigger &&
-        (composerMenu.items.length > 0 || composerMenu.trigger.kind === "pull-request") ? (
+        {/* bottega: Keep the command popover mounted for the active trigger so an open sheet survives transient empty refreshes. */}
+        {!isSubmissionLocked && composerMenu.trigger ? (
           <ComposerPopoverAnchor>
             <ComposerCommandPopover
-              key={
-                android
-                  ? `${composerDraftKey}:${selectedProviderStatus?.instanceId ?? ""}:${composerMenu.trigger.rangeStart}`
-                  : undefined
-              }
+              key={`${composerDraftKey}:${selectedProviderStatus?.instanceId ?? ""}:${composerMenu.trigger.kind}:${composerMenu.trigger.rangeStart}`}
               items={composerMenu.items}
               triggerKind={composerMenu.trigger.kind}
               triggerQuery={composerMenu.trigger.query}
               atMessageStart={composerMenu.trigger.rangeStart === 0}
               scopeKey={composerMenu.scopeKey}
               providerName={composerSlashProviderName(selectedProviderStatus)}
+              // bottega: Pass composer layout, focus, and native editor blur into the adaptive trigger menu.
+              composerHeight={composerHeight}
+              editorFocused={isFocused}
+              onDismissEditor={() => inputRef.current?.blur()}
               isLoading={composerMenu.isLoading}
               error={composerMenu.error}
               onSelect={(item) => composerMenu.onSelect(item, onSlashAttachmentAction)}
