@@ -6480,6 +6480,7 @@
   "455002c606a67b6d": "Välj en aktiv lokal server för att öppna den i den här webbläsarfliken.",
   "455a49ba1fb24aef": "Ny terminal",
   "455cb08bf8dff9c6": "Värde",
+  "455db81d47e486e4": "Uppdatera Bottega på den här datorn",
   "4567f447ab644255": "Värden nekade. Kontrollera att du har skrivåtkomst och att basgrenen inte har divergerat på ett sätt som värden inte kan merga.",
   "4573882893fc6858": "Merga tillbaka till källkonversationen",
   "457e3363ea87cb16": "Den här arbetsboken har ogiltiga eller för många blad.",
@@ -9441,6 +9442,12 @@
   "655e5ff47f47156c": ["Återställs ", ["resetsAt"]],
   "6567cec7258fcbc9": "Delad bakgrundspolicy",
   "6568a6668e0f3f9d": "WSL är inte tillgängligt, så Windows körs i stället. Stäng av WSL för att rensa den här inställningen.",
+  "6569f8c3b4f31b53": [
+    ["device"],
+    " kör en nyare version av Bottega (",
+    ["version"],
+    "). Uppdatera Bottega på den här datorn för att ansluta."
+  ],
   "65714e6054512281": "Skrivning/s",
   "6571b25f5ef76fe3": [
     [
@@ -9542,6 +9549,10 @@
       }
     ],
     "."
+  ],
+  "65d75b632c670516": [
+    ["device"],
+    " kör en nyare version av Bottega. Uppdatera Bottega på den här datorn för att ansluta."
   ],
   "65dacd78e64ee408": "Den här webbläsaren kan inte avkoda enhetens ström (WebCodecs är inte tillgängligt).",
   "65e5249652a40535": "Skärmbild · Shift-klicka för att spela in",
@@ -20686,6 +20697,7 @@
   "d9fb5f81e4193e31": "Inte skickat",
   "da04a8c9957bbcaa": "server",
   "da0bbcbc9e959289": "Den här länken returnerade en webbsida i stället för media. Öppna den ursprungliga URL:en.",
+  "da0d8679de60851a": "Inkompatibel version av Bottega",
   "da15b6249d6f5e8c": ["Avarkivera ", ["title"]],
   "da1b3bc9635dcdc8": "Åtgärder är projektspecifika kommandon som du kan köra från det övre fältet eller med kortkommandon.",
   "da213f610a6cea88": "Skicka",
@@ -20709,6 +20721,11 @@
   "da4bc0f2539f6270": "Sök personer med åtkomst",
   "da531a1ea0b7b967": "På",
   "da538f16f19de0d3": "Läser in…",
+  "da55498bae697978": [
+    "Den här datorn och ",
+    ["device"],
+    " kör inkompatibla versioner av Bottega. Uppdatera Bottega för att ansluta."
+  ],
   "da591440b6b0d949": "Kunde inte läsa in tidigare aktivitet.",
   "da5aa1c1c5cb3638": ["Anslutningsprofilen ", ["connectionId"], " är ingen SSH-anslutning."],
   "da5fce0e699f036b": "Kunde inte skriva en granskningsguide",

@@ -6548,6 +6548,7 @@
   "455002c606a67b6d": "Sélectionnez un serveur local actif pour l’ouvrir dans cet onglet du navigateur.",
   "455a49ba1fb24aef": "Nouveau terminal",
   "455cb08bf8dff9c6": "Valeur",
+  "455db81d47e486e4": "Mettre à jour Bottega sur cet ordinateur",
   "4567f447ab644255": "L’hôte a refusé. Vérifiez que vous avez l’accès en écriture et que la branche de base n’a pas divergé d’une manière que l’hôte ne peut pas fusionner.",
   "4573882893fc6858": "Fusionner dans la conversation source",
   "457e3363ea87cb16": "Ce classeur a des feuilles non valides ou trop nombreuses.",
@@ -9547,6 +9548,12 @@
   "655e5ff47f47156c": ["Réinitialisation ", ["resetsAt"]],
   "6567cec7258fcbc9": "Politique d’arrière-plan partagée",
   "6568a6668e0f3f9d": "WSL n’est pas disponible, c’est donc Windows qui tourne. Désactivez WSL pour effacer cette préférence.",
+  "6569f8c3b4f31b53": [
+    ["device"],
+    " exécute une version plus récente de Bottega (",
+    ["version"],
+    "). Mettez à jour Bottega sur cet ordinateur pour vous connecter."
+  ],
   "65714e6054512281": "Écriture/s",
   "6571b25f5ef76fe3": [
     [
@@ -9648,6 +9655,10 @@
       }
     ],
     "."
+  ],
+  "65d75b632c670516": [
+    ["device"],
+    " exécute une version plus récente de Bottega. Mettez à jour Bottega sur cet ordinateur pour vous connecter."
   ],
   "65dacd78e64ee408": "Ce navigateur ne peut pas décoder le flux de cet appareil (WebCodecs indisponible).",
   "65e5249652a40535": "Capture d’écran · Shift-clic pour enregistrer",
@@ -20905,6 +20916,7 @@
   "d9fb5f81e4193e31": "Non envoyé",
   "da04a8c9957bbcaa": "serveur",
   "da0bbcbc9e959289": "Ce lien a renvoyé une page web au lieu d’un média. Ouvrez l’URL d’origine.",
+  "da0d8679de60851a": "Version incompatible de Bottega",
   "da15b6249d6f5e8c": ["Désarchiver ", ["title"]],
   "da1b3bc9635dcdc8": "Les actions sont des commandes propres au projet que vous pouvez lancer depuis la barre supérieure ou des raccourcis clavier.",
   "da213f610a6cea88": "Envoyer",
@@ -20928,6 +20940,11 @@
   "da4bc0f2539f6270": "Rechercher parmi les personnes ayant accès",
   "da531a1ea0b7b967": "Activé",
   "da538f16f19de0d3": "Chargement…",
+  "da55498bae697978": [
+    "Cet ordinateur et ",
+    ["device"],
+    " exécutent des versions incompatibles de Bottega. Mettez à jour Bottega pour vous connecter."
+  ],
   "da591440b6b0d949": "Impossible de charger l’activité antérieure.",
   "da5aa1c1c5cb3638": [
     "Le profil de connexion ",

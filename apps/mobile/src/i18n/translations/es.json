@@ -231,6 +231,11 @@
   "0402a1eb52686023": "Turno fallido",
   "0412f6f83f185579": "Clones",
   "041b79d69a47936f": "Redirigir con un mensaje en cola",
+  "042489b148677c1d": [
+    "Este teléfono y ",
+    ["computer"],
+    " ejecutan versiones incompatibles de Bottega. Actualiza Bottega para conectar."
+  ],
   "042a5d9dbed3bfac": [
     [
       "count",
@@ -4144,6 +4149,12 @@
       }
     ]
   ],
+  "51ecffd318969074": [
+    ["computer"],
+    " ejecuta una versión más reciente de Bottega (",
+    ["version"],
+    "). Actualiza Bottega en este teléfono para conectar."
+  ],
   "5200d1e06ba2b6af": "No hay clave de cifrado en tu Llavero. Inicia sesión una vez en ese navegador y vuelve a intentarlo.",
   "52057c74d550af7f": "Licencias de código abierto",
   "5209de45d9f417c8": "Resolver",
@@ -5696,6 +5707,7 @@
   "70ea96f13745580c": "Copiar",
   "710b4429b8e77959": "Estás sin conexión",
   "712008dc3d24f18f": "Este hilo aún no tiene worktrees de repositorio.",
+  "71303b86f989bba2": "Tus computadoras ejecutan una versión más reciente de Bottega. Actualiza Bottega en este teléfono para conectar.",
   "714fc58594f960e9": [["seconds"], " s"],
   "715795882962d7ce": "Tuyas",
   "715f10c75e69c6df": "Cuenta",
@@ -7151,6 +7163,7 @@
   "8ba15fd303692673": "Guardar nombre del proyecto",
   "8ba17ef39c0af4ea": "Terminó antes de tiempo",
   "8bac05ba4a2e72e0": ["No se pudo migrar el catálogo de conexiones local: ", ["cause"]],
+  "8bade1cf2b6cd983": "Actualiza Bottega en este teléfono",
   "8bd361a5eab11ad6": [
     [
       "count",
@@ -11508,6 +11521,10 @@
   "d8d33036a2394ac1": "Aquí aparecen las pull requests de los proyectos de los entornos seleccionados.",
   "d8daf5bb27f5b849": "Waiting on free CPU, so agents run slowly.",
   "d8e3daf46a53bee5": ["Sin conflictos con ", ["branch"]],
+  "d8ebfff1baabb49f": [
+    ["computer"],
+    " ejecuta una versión más reciente de Bottega. Actualiza Bottega en este teléfono para conectar."
+  ],
   "d90f7321ee3d5756": "Conectar un equipo",
   "d9154846aa52a7cf": [
     [

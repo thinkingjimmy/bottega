@@ -140,10 +140,31 @@ describe("buildMobileComputerList", () => {
     expect(onlineComputerNames(list)).toEqual(["Jimmy's MacBook Pro"]);
   });
 
-  it("marks un-adopted outdated discovered computers as incompatible instead of online", () => {
+  it("distinguishes outdated hosts, outdated clients, and preserves compatible direct routes sharing an ID", () => {
     const oldId = EnvironmentId.make("env-old");
+    const newerId = EnvironmentId.make("env-newer");
+    const directId = EnvironmentId.make("env-direct");
+    const directEnv = {
+      ...makeEnvironment({
+        id: directId,
+        label: "Direct Dev Server",
+        connected: true,
+        os: "darwin",
+      }),
+      relayManaged: false,
+      entry: {
+        enabled: true,
+        target: {
+          _tag: "BearerConnectionTarget",
+          environmentId: directId,
+          connectionId: "bearer:direct",
+          label: "Direct Dev Server",
+        },
+        profile: Option.none(),
+      },
+    } as unknown as EnvironmentPresentation;
     const list = buildMobileComputerList({
-      environments: [],
+      environments: [directEnv],
       discoveredEnvironments: new Map([
         [
           oldId,
@@ -156,19 +177,60 @@ describe("buildMobileComputerList", () => {
             serverVersion: "0.1.0",
           }),
         ],
+        [
+          newerId,
+          makeDiscovered({
+            id: newerId,
+            label: "New Mac Studio",
+            online: true,
+            os: "darwin",
+            protocolVersion: ORCHESTRATION_PROTOCOL_VERSION + 1,
+            serverVersion: "0.2.0",
+          }),
+        ],
+        [
+          directId,
+          makeDiscovered({
+            id: directId,
+            label: "Older Relay Host",
+            online: true,
+            os: "darwin",
+            protocolVersion: 1,
+            serverVersion: "0.1.0",
+          }),
+        ],
       ]),
       removedEnvironmentIds: new Set(),
     });
 
-    expect(list).toHaveLength(1);
-    expect(list[0]).toMatchObject({
+    const direct = list.find((c) => c.environmentId === directId);
+    const oldImac = list.find((c) => c.environmentId === oldId);
+    const newStudio = list.find((c) => c.environmentId === newerId);
+
+    expect(direct).toMatchObject({
+      environmentId: directId,
+      status: "online",
+      online: true,
+      compatible: true,
+      incompatibility: null,
+    });
+    expect(oldImac).toMatchObject({
       environmentId: oldId,
       name: "Old iMac",
       status: "incompatible",
       online: false,
       compatible: false,
+      incompatibility: "host-outdated",
     });
-    expect(onlineComputerNames(list)).toEqual([]);
+    expect(newStudio).toMatchObject({
+      environmentId: newerId,
+      name: "New Mac Studio",
+      status: "incompatible",
+      online: false,
+      compatible: false,
+      incompatibility: "client-outdated",
+    });
+    expect(onlineComputerNames(list)).toEqual(["Direct Dev Server"]);
   });
 
   it("enforces PRD §8.6 copy rules across mobile Connect strings", () => {
@@ -188,6 +250,10 @@ describe("buildMobileComputerList", () => {
       "Disconnect from this phone",
       "Can’t reach Studio Mac right now. Make sure it’s awake with Bottega open. It will reconnect automatically, and cached chats stay available.",
       "This computer is running an older version of Bottega (0.1.0) and can’t connect right now. Open Bottega on that computer to update.",
+      "Studio Mac is running a newer version of Bottega (0.2.0). Update Bottega on this phone to connect.",
+      "Update Bottega on this phone",
+      "Your computers are running a newer version of Bottega. Update Bottega on this phone to connect.",
+      "This phone and Studio Mac are running incompatible versions of Bottega. Update Bottega to connect.",
       "Once your computer is awake with Bottega open, it will connect on its own. No need to retry here.",
       "Use it from this phone",
       "Connect directly. Turn off to hide from each other.",

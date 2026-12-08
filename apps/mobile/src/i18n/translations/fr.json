@@ -238,6 +238,11 @@
   "0402a1eb52686023": "Échec du tour",
   "0412f6f83f185579": "Clones",
   "041b79d69a47936f": "Réorienter avec un message en file d’attente",
+  "042489b148677c1d": [
+    "Ce téléphone et ",
+    ["computer"],
+    " exécutent des versions incompatibles de Bottega. Mettez à jour Bottega pour vous connecter."
+  ],
   "042a5d9dbed3bfac": [
     [
       "count",
@@ -4171,6 +4176,12 @@
       }
     ]
   ],
+  "51ecffd318969074": [
+    ["computer"],
+    " exécute une version plus récente de Bottega (",
+    ["version"],
+    "). Mettez à jour Bottega sur ce téléphone pour vous connecter."
+  ],
   "5200d1e06ba2b6af": "Aucune clé de chiffrement dans votre Trousseau. Connectez-vous une fois à ce navigateur, puis réessayez.",
   "52057c74d550af7f": "Licences open source",
   "5209de45d9f417c8": "Résoudre",
@@ -5728,6 +5739,7 @@
   "70ea96f13745580c": "Copier",
   "710b4429b8e77959": "Vous êtes hors ligne",
   "712008dc3d24f18f": "Ce fil n’a pas encore de worktrees de dépôt.",
+  "71303b86f989bba2": "Vos ordinateurs exécutent une version plus récente de Bottega. Mettez à jour Bottega sur ce téléphone pour vous connecter.",
   "714fc58594f960e9": [["seconds"], " s"],
   "715795882962d7ce": "Par vous",
   "715f10c75e69c6df": "Compte",
@@ -7182,6 +7194,7 @@
   "8ba15fd303692673": "Enregistrer le nom du projet",
   "8ba17ef39c0af4ea": "Terminée prématurément",
   "8bac05ba4a2e72e0": ["Impossible de migrer le catalogue local des connexions : ", ["cause"]],
+  "8bade1cf2b6cd983": "Mettre à jour Bottega sur ce téléphone",
   "8bd361a5eab11ad6": [
     [
       "count",
@@ -11531,6 +11544,10 @@
   "d8d33036a2394ac1": "Les pull requests des projets des environnements sélectionnés apparaissent ici.",
   "d8daf5bb27f5b849": "Waiting on free CPU, so agents run slowly.",
   "d8e3daf46a53bee5": ["Aucun conflit avec ", ["branch"]],
+  "d8ebfff1baabb49f": [
+    ["computer"],
+    " exécute une version plus récente de Bottega. Mettez à jour Bottega sur ce téléphone pour vous connecter."
+  ],
   "d90f7321ee3d5756": "Connecter un ordinateur",
   "d9154846aa52a7cf": [
     [

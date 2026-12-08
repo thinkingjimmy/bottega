@@ -80,6 +80,7 @@ const hostDevice: ConnectDeviceItem = {
   direction: "disconnected",
   online: true,
   compatible: true,
+  incompatibility: null,
   lastSeenAt: null,
   environmentId: EnvironmentId.make("host"),
   environment: null,
@@ -104,6 +105,7 @@ const macMiniDevice: ConnectDeviceItem = {
   direction: "both",
   online: true,
   compatible: true,
+  incompatibility: null,
   lastSeenAt: 1000,
   environmentId: EnvironmentId.make("mini"),
   environment: {
@@ -144,6 +146,7 @@ const iphoneDevice: ConnectDeviceItem = {
   direction: "incoming",
   online: true,
   compatible: true,
+  incompatibility: null,
   lastSeenAt: 1000,
   environmentId: null,
   environment: null,
@@ -473,6 +476,7 @@ describe("ConnectDeviceMap and ConnectDeviceDetailPanel", () => {
       status: "offline",
       online: false,
       compatible: false,
+      incompatibility: "host-outdated",
       updateVersion: null,
       environment: null,
       environmentId: EnvironmentId.make("old-imac"),
@@ -501,6 +505,44 @@ describe("ConnectDeviceMap and ConnectDeviceDetailPanel", () => {
 
       await expect
         .element(screen.getByText("This computer is running an older version of Bottega"))
+        .toBeVisible();
+      expect(screen.getByRole("radiogroup").query()).toBeNull();
+      expect(findForbiddenConnectTerms(document.body.textContent ?? "")).toEqual([]);
+    }
+
+    {
+      await using screen = await render(
+        <ConnectDeviceDetailPanel
+          device={{
+            ...incompatibleImac,
+            name: "New Mac Studio",
+            version: "0.2.0",
+            incompatibility: "client-outdated",
+          }}
+          host={hostDevice}
+          hostConfig={null}
+          hostControllerOnly={false}
+          mcpUrl={null}
+          updatingState={null}
+          onSetDirection={vi.fn(async () => {})}
+          onRetryDevice={vi.fn(async () => {})}
+          onSaveIdentity={vi.fn(async () => {})}
+          onApprovePending={vi.fn(async () => {})}
+          onDenyPending={vi.fn(async () => {})}
+          onCopyMcpUrl={vi.fn()}
+          onCopyDiagnosticId={vi.fn()}
+          onSignOutDevice={vi.fn(async () => true)}
+          onToggleControllerOnly={vi.fn(async () => true)}
+        />,
+      );
+
+      await expect.element(screen.getByText("Update Bottega on this computer")).toBeVisible();
+      await expect
+        .element(
+          screen.getByText(
+            "New Mac Studio is running a newer version of Bottega (0.2.0). Update Bottega on this computer to connect.",
+          ),
+        )
         .toBeVisible();
       expect(screen.getByRole("radiogroup").query()).toBeNull();
       expect(findForbiddenConnectTerms(document.body.textContent ?? "")).toEqual([]);

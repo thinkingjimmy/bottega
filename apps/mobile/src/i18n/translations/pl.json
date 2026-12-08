@@ -240,6 +240,11 @@
   "0402a1eb52686023": "Turn failed",
   "0412f6f83f185579": "Klony",
   "041b79d69a47936f": "Steruj wiadomością w kolejce",
+  "042489b148677c1d": [
+    "Ten telefon i ",
+    ["computer"],
+    " korzystają z niezgodnych wersji Bottega. Zaktualizuj Bottega, aby się połączyć."
+  ],
   "042a5d9dbed3bfac": [
     [
       "count",
@@ -4336,6 +4341,12 @@
       }
     ]
   ],
+  "51ecffd318969074": [
+    ["computer"],
+    " działa na nowszej wersji Bottega (",
+    ["version"],
+    "). Zaktualizuj Bottega na tym telefonie, aby się połączyć."
+  ],
   "5200d1e06ba2b6af": "Brak klucza szyfrowania w Twoim Keychain. Zaloguj się raz w tej przeglądarce, a potem spróbuj ponownie.",
   "52057c74d550af7f": "Licencje open source",
   "5209de45d9f417c8": "Rozwiąż",
@@ -6013,6 +6024,7 @@
   "70ea96f13745580c": "Skopiuj",
   "710b4429b8e77959": "Jesteś offline",
   "712008dc3d24f18f": "Ten wątek nie ma jeszcze worktree repozytoriów.",
+  "71303b86f989bba2": "Twoje komputery działają na nowszej wersji Bottega. Zaktualizuj Bottega na tym telefonie, aby się połączyć.",
   "714fc58594f960e9": [["seconds"], "s"],
   "715795882962d7ce": "Od Ciebie",
   "715f10c75e69c6df": "Konto",
@@ -7594,6 +7606,7 @@
     "Nie udało się przeprowadzić migracji lokalnego katalogu połączeń: ",
     ["cause"]
   ],
+  "8bade1cf2b6cd983": "Zaktualizuj Bottega na tym telefonie",
   "8bd361a5eab11ad6": [
     [
       "count",
@@ -12366,6 +12379,10 @@
   "d8d33036a2394ac1": "Pull requesty z projektów wybranych środowisk pojawiają się tutaj.",
   "d8daf5bb27f5b849": "Waiting on free CPU, so agents run slowly.",
   "d8e3daf46a53bee5": ["Brak konfliktów z ", ["branch"]],
+  "d8ebfff1baabb49f": [
+    ["computer"],
+    " działa na nowszej wersji Bottega. Zaktualizuj Bottega na tym telefonie, aby się połączyć."
+  ],
   "d90f7321ee3d5756": "Connect a computer",
   "d9154846aa52a7cf": [
     [

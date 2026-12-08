@@ -237,6 +237,11 @@
   "0402a1eb52686023": "Falha no turno",
   "0412f6f83f185579": "Clones",
   "041b79d69a47936f": "Direcionar com uma mensagem na fila",
+  "042489b148677c1d": [
+    "Este telefone e ",
+    ["computer"],
+    " estão executando versões incompatíveis do Bottega. Atualize o Bottega para conectar."
+  ],
   "042a5d9dbed3bfac": [
     [
       "count",
@@ -4151,6 +4156,12 @@
       }
     ]
   ],
+  "51ecffd318969074": [
+    ["computer"],
+    " está executando uma versão mais recente do Bottega (",
+    ["version"],
+    "). Atualize o Bottega neste telefone para conectar."
+  ],
   "5200d1e06ba2b6af": "Não há chave de criptografia no seu Keychain. Entre nesse navegador uma vez e tente novamente.",
   "52057c74d550af7f": "Licenças de código aberto",
   "5209de45d9f417c8": "Resolver",
@@ -5698,6 +5709,7 @@
   "70ea96f13745580c": "Copiar",
   "710b4429b8e77959": "Você está offline",
   "712008dc3d24f18f": "Esta thread ainda não tem worktrees de repositório.",
+  "71303b86f989bba2": "Seus computadores estão executando uma versão mais recente do Bottega. Atualize o Bottega neste telefone para conectar.",
   "714fc58594f960e9": [["seconds"], "s"],
   "715795882962d7ce": "Seus",
   "715f10c75e69c6df": "Conta",
@@ -7145,6 +7157,7 @@
   "8ba15fd303692673": "Salvar nome do projeto",
   "8ba17ef39c0af4ea": "Encerrada antes do fim",
   "8bac05ba4a2e72e0": ["Não foi possível migrar o catálogo local de conexões: ", ["cause"]],
+  "8bade1cf2b6cd983": "Atualize o Bottega neste telefone",
   "8bd361a5eab11ad6": [
     [
       "count",
@@ -11498,6 +11511,10 @@
   "d8d33036a2394ac1": "Os pull requests dos projetos dos ambientes selecionados aparecem aqui.",
   "d8daf5bb27f5b849": "Waiting on free CPU, so agents run slowly.",
   "d8e3daf46a53bee5": ["Sem conflitos com ", ["branch"]],
+  "d8ebfff1baabb49f": [
+    ["computer"],
+    " está executando uma versão mais recente do Bottega. Atualize o Bottega neste telefone para conectar."
+  ],
   "d90f7321ee3d5756": "Conectar um computador",
   "d9154846aa52a7cf": [
     [

@@ -6,9 +6,11 @@
  */
 
 import {
-  type EnvironmentServerConfig,
-  orchestrationProtocolCompatibilityError,
-} from "@t3tools/client-runtime/connection";
+  isRelayOnlyConnection,
+  resolveEnvironmentIncompatibility,
+  type ConnectIncompatibility,
+} from "@t3tools/client-runtime/bottega/connect-compatibility";
+import { type EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
 import type { Discovery } from "@t3tools/client-runtime/relay";
 import {
   SignedOutConnectDevice,
@@ -57,6 +59,7 @@ export interface ConnectDeviceItem {
   readonly direction: ConnectDirection;
   readonly online: boolean;
   readonly compatible: boolean;
+  readonly incompatibility: ConnectIncompatibility | null;
   readonly lastSeenAt: number | null;
   readonly environmentId: EnvironmentId | null;
   readonly environment: EnvironmentPresentation | null;
@@ -181,6 +184,7 @@ export function buildConnectDeviceList(input: {
           direction: "disconnected",
           online: true,
           compatible: true,
+          incompatibility: null,
           lastSeenAt: null,
           environmentId: input.primaryEnvironmentId,
           environment: input.hostEnvironment,
@@ -295,7 +299,11 @@ export function buildConnectDeviceList(input: {
 
     const serverConfig = env?.serverConfig ?? null;
     const discDescriptor = disc ? Option.getOrUndefined(disc.status)?.descriptor : undefined;
-    const descriptor = serverConfig?.environment ?? discDescriptor ?? null;
+    const effectiveDiscDescriptor =
+      env === null || isRelayOnlyConnection(env.entry, env.relayManaged)
+        ? discDescriptor
+        : undefined;
+    const descriptor = serverConfig?.environment ?? effectiveDiscDescriptor ?? null;
     const machineKind: EnvironmentMachineKind =
       custom?.icon ??
       resolveEnvironmentMachineKind(
@@ -320,11 +328,11 @@ export function buildConnectDeviceList(input: {
       hostControllerOnly: input.hostControllerOnly,
     });
 
-    const compatible =
-      env?.entry.serverUpdateRequired !== true &&
-      env?.connection.phase !== "unsupported" &&
-      (discDescriptor === undefined ||
-        orchestrationProtocolCompatibilityError(discDescriptor) === null);
+    const incompatibility = resolveEnvironmentIncompatibility({
+      environment: env,
+      discoveredDescriptor: discDescriptor,
+    });
+    const compatible = incompatibility === null;
     const outgoingOnline =
       env !== null ? env.connection.phase === "connected" : disc?.availability === "online";
     const outgoingConnecting =
@@ -362,6 +370,7 @@ export function buildConnectDeviceList(input: {
       direction,
       online,
       compatible,
+      incompatibility,
       lastSeenAt: incoming?.lastActivity ?? null,
       environmentId: envId,
       environment: env,
@@ -395,6 +404,7 @@ export function buildConnectDeviceList(input: {
       direction: "disconnected",
       online: true,
       compatible: true,
+      incompatibility: null,
       lastSeenAt: request.createdAt.epochMilliseconds,
       environmentId: null,
       environment: null,
@@ -458,6 +468,7 @@ export function buildConnectDeviceList(input: {
       direction,
       online: incoming.connected,
       compatible: true,
+      incompatibility: null,
       lastSeenAt: incoming.lastActivity,
       environmentId: meta?.environmentId ?? null,
       environment: null,
@@ -499,6 +510,7 @@ export function buildConnectDeviceList(input: {
       direction: "disconnected",
       online: false,
       compatible: true,
+      incompatibility: null,
       lastSeenAt: disconnected.disconnectedAt ?? null,
       environmentId: disconnected.environmentId ?? null,
       environment: null,

@@ -5,8 +5,9 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { connectionErrorText } from "@t3tools/client-runtime/connection";
 import type { EnvironmentId, EnvironmentMachineKind } from "@t3tools/contracts";
-import { useGT } from "gt-react-native";
+import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -109,6 +110,7 @@ export function MobileConnectComputerSheet({
   readonly onSignOutComputer: (computer: MobileConnectComputer) => Promise<void>;
 }) {
   const gt = useGT();
+  const messages = useMessages();
   const insets = useSafeAreaInsets();
   const [renameOpen, setRenameOpen] = useState(false);
   const [draftName, setDraftName] = useState(computer?.name ?? "");
@@ -248,9 +250,18 @@ export function MobileConnectComputerSheet({
             {isIncompatible ? (
               <View className="px-4 pb-3.5">
                 <Text textRole="footnote" className="leading-5 text-foreground-muted">
-                  {computer.version
-                    ? gt`This computer is running an older version of Bottega (${{ version: computer.version }}) and can’t connect right now. Open Bottega on that computer to update.`
-                    : gt`This computer is running an older version of Bottega and can’t connect right now. Open Bottega on that computer to update.`}
+                  {computer.incompatibility === "client-outdated"
+                    ? computer.version
+                      ? gt`${{ computer: computer.name }} is running a newer version of Bottega (${{ version: computer.version }}). Update Bottega on this phone to connect.`
+                      : gt`${{ computer: computer.name }} is running a newer version of Bottega. Update Bottega on this phone to connect.`
+                    : computer.incompatibility === "incompatible"
+                      ? ((computer.environment
+                          ? connectionErrorText(computer.environment.connection, messages)
+                          : null) ??
+                        gt`This phone and ${{ computer: computer.name }} are running incompatible versions of Bottega. Update Bottega to connect.`)
+                      : computer.version
+                        ? gt`This computer is running an older version of Bottega (${{ version: computer.version }}) and can’t connect right now. Open Bottega on that computer to update.`
+                        : gt`This computer is running an older version of Bottega and can’t connect right now. Open Bottega on that computer to update.`}
                 </Text>
               </View>
             ) : null}

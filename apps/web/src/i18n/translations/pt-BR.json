@@ -6508,6 +6508,7 @@
   "455002c606a67b6d": "Selecione um servidor local ativo para abri-lo nesta aba do navegador.",
   "455a49ba1fb24aef": "Novo terminal",
   "455cb08bf8dff9c6": "Valor",
+  "455db81d47e486e4": "Atualize o Bottega neste computador",
   "4567f447ab644255": "O host recusou. Verifique se você tem acesso de gravação e se o branch base não divergiu de um jeito que o host não consegue mesclar.",
   "4573882893fc6858": "Mesclar de volta na conversa de origem",
   "457e3363ea87cb16": "Esta pasta de trabalho tem planilhas inválidas ou em excesso.",
@@ -9495,6 +9496,12 @@
   "655e5ff47f47156c": ["Redefine ", ["resetsAt"]],
   "6567cec7258fcbc9": "Política compartilhada de segundo plano",
   "6568a6668e0f3f9d": "O WSL não está disponível, então o Windows está rodando no lugar. Desative o WSL para limpar esta preferência.",
+  "6569f8c3b4f31b53": [
+    ["device"],
+    " está executando uma versão mais recente do Bottega (",
+    ["version"],
+    "). Atualize o Bottega neste computador para conectar."
+  ],
   "65714e6054512281": "Gravação/s",
   "6571b25f5ef76fe3": [
     [
@@ -9595,6 +9602,10 @@
       }
     ],
     "."
+  ],
+  "65d75b632c670516": [
+    ["device"],
+    " está executando uma versão mais recente do Bottega. Atualize o Bottega neste computador para conectar."
   ],
   "65dacd78e64ee408": "Este navegador não consegue decodificar o stream deste dispositivo (WebCodecs indisponível).",
   "65e5249652a40535": "Captura de tela · Shift-clique para gravar",
@@ -20832,6 +20843,7 @@
   "d9fb5f81e4193e31": "Não enviada",
   "da04a8c9957bbcaa": "servidor",
   "da0bbcbc9e959289": "Este link retornou uma página da web em vez de mídia. Abra a URL original.",
+  "da0d8679de60851a": "Versão incompatível do Bottega",
   "da15b6249d6f5e8c": ["Desarquivar ", ["title"]],
   "da1b3bc9635dcdc8": "Ações são comandos do projeto que você pode executar pela barra superior ou por atalhos de teclado.",
   "da213f610a6cea88": "Enviar",
@@ -20855,6 +20867,11 @@
   "da4bc0f2539f6270": "Pesquisar pessoas com acesso",
   "da531a1ea0b7b967": "Ativado",
   "da538f16f19de0d3": "Carregando…",
+  "da55498bae697978": [
+    "Este computador e ",
+    ["device"],
+    " estão executando versões incompatíveis do Bottega. Atualize o Bottega para conectar."
+  ],
   "da591440b6b0d949": "Não foi possível carregar a atividade anterior.",
   "da5aa1c1c5cb3638": ["O perfil de conexão ", ["connectionId"], " não é uma conexão SSH."],
   "da5fce0e699f036b": "Não foi possível escrever um guia de revisão",

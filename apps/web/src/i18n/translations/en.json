@@ -6453,6 +6453,7 @@
   "455002c606a67b6d": "Select a live local server to open it in this browser tab.",
   "455a49ba1fb24aef": "New Terminal",
   "455cb08bf8dff9c6": "Value",
+  "455db81d47e486e4": "Update Bottega on this computer",
   "4567f447ab644255": "The host refused it. Check that you have write access, and that the base branch has not diverged in a way the host cannot merge.",
   "4573882893fc6858": "Merge back to source conversation",
   "457e3363ea87cb16": "This workbook has invalid or too many sheets.",
@@ -9399,6 +9400,12 @@
   "655e5ff47f47156c": ["Resets ", ["resetsAt"]],
   "6567cec7258fcbc9": "Shared background policy",
   "6568a6668e0f3f9d": "WSL is unavailable, so Windows is running instead. Turn WSL off to clear this preference.",
+  "6569f8c3b4f31b53": [
+    ["device"],
+    " is running a newer version of Bottega (",
+    ["version"],
+    "). Update Bottega on this computer to connect."
+  ],
   "65714e6054512281": "Write/s",
   "6571b25f5ef76fe3": [
     [
@@ -9500,6 +9507,10 @@
       }
     ],
     "."
+  ],
+  "65d75b632c670516": [
+    ["device"],
+    " is running a newer version of Bottega. Update Bottega on this computer to connect."
   ],
   "65dacd78e64ee408": "This browser cannot decode this device's stream (WebCodecs unavailable).",
   "65e5249652a40535": "Screenshot · Shift-click to record",
@@ -20553,6 +20564,7 @@
   "d9fb5f81e4193e31": "Not sent",
   "da04a8c9957bbcaa": "server",
   "da0bbcbc9e959289": "This link returned a web page instead of media. Open the original URL.",
+  "da0d8679de60851a": "Incompatible version of Bottega",
   "da15b6249d6f5e8c": ["Unarchive ", ["title"]],
   "da1b3bc9635dcdc8": "Actions are project-scoped commands you can run from the top bar or keybindings.",
   "da213f610a6cea88": "Send",
@@ -20576,6 +20588,11 @@
   "da4bc0f2539f6270": "Search people with access",
   "da531a1ea0b7b967": "On",
   "da538f16f19de0d3": "Loading…",
+  "da55498bae697978": [
+    "This computer and ",
+    ["device"],
+    " are running incompatible versions of Bottega. Update Bottega to connect."
+  ],
   "da591440b6b0d949": "Could not load earlier activity.",
   "da5aa1c1c5cb3638": ["Connection profile ", ["connectionId"], " is not an SSH connection."],
   "da5fce0e699f036b": "Could not write a review guide",

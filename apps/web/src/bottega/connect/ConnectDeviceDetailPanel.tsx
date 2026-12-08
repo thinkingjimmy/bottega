@@ -12,10 +12,13 @@ import {
   isDirectionDisabled,
   splitHostDisplayName,
 } from "@t3tools/shared/bottega/connect";
-import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
+import {
+  connectionErrorText,
+  type EnvironmentServerConfig,
+} from "@t3tools/client-runtime/connection";
 import type { ServerUpdateState } from "@t3tools/client-runtime/state/server";
 import { type EnvironmentId, type EnvironmentMachineKind } from "@t3tools/contracts";
-import { T, useGT } from "gt-react";
+import { T, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, EllipsisIcon, PencilIcon } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 
@@ -325,6 +328,7 @@ export function ConnectDeviceDetailPanel({
   readonly onToggleControllerOnly: (nextControllerOnly: boolean) => Promise<boolean>;
 }) {
   const gt = useGT();
+  const messages = useMessages();
   const [renameOpen, setRenameOpen] = useState(false);
   const [draftName, setDraftName] = useState("");
   const [draftIcon, setDraftIcon] = useState<EnvironmentMachineKind>("laptop");
@@ -712,18 +716,33 @@ export function ConnectDeviceDetailPanel({
         )
       ) : null}
 
-      {/* Outdated Incompatible Version Calm Notice (Direction Selector Hidden) */}
+      {/* Incompatible Version Calm Notice (Direction Selector Hidden) */}
       {!device.compatible && device.role !== "host" ? (
         <div className="mx-4 mb-4 flex items-start gap-2.5 rounded-lg border border-border bg-muted/35 px-3.5 py-3">
           <span aria-hidden="true" className="mt-1.25 size-2 shrink-0 rounded-full bg-warning" />
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold text-foreground">
-              <T>This computer is running an older version of Bottega</T>
+              {device.incompatibility === "client-outdated" ? (
+                <T>Update Bottega on this computer</T>
+              ) : device.incompatibility === "incompatible" ? (
+                <T>Incompatible version of Bottega</T>
+              ) : (
+                <T>This computer is running an older version of Bottega</T>
+              )}
             </p>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              {device.version
-                ? gt`Version ${{ version: device.version }} can't connect right now. Open Bottega on ${{ device: device.name }} to update, and it will connect automatically.`
-                : gt`Open Bottega on ${{ device: device.name }} to update, and it will connect automatically.`}
+              {device.incompatibility === "client-outdated"
+                ? device.version
+                  ? gt`${{ device: device.name }} is running a newer version of Bottega (${{ version: device.version }}). Update Bottega on this computer to connect.`
+                  : gt`${{ device: device.name }} is running a newer version of Bottega. Update Bottega on this computer to connect.`
+                : device.incompatibility === "incompatible"
+                  ? ((device.environment
+                      ? connectionErrorText(device.environment.connection, messages)
+                      : null) ??
+                    gt`This computer and ${{ device: device.name }} are running incompatible versions of Bottega. Update Bottega to connect.`)
+                  : device.version
+                    ? gt`Version ${{ version: device.version }} can't connect right now. Open Bottega on ${{ device: device.name }} to update, and it will connect automatically.`
+                    : gt`Open Bottega on ${{ device: device.name }} to update, and it will connect automatically.`}
             </p>
           </div>
         </div>

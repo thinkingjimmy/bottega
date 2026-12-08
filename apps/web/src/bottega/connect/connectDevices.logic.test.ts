@@ -372,6 +372,8 @@ describe("buildConnectDeviceList", () => {
     const offlineId = envId("studio");
     const removedId = envId("work");
     const incompatibleId = envId("old-imac");
+    const newerId = envId("new-studio");
+    const directPreviewId = envId("preview-direct");
 
     const makeDiscovered = (input: {
       readonly id: EnvironmentId;
@@ -440,6 +442,23 @@ describe("buildConnectDeviceList", () => {
           connection: { phase: "reconnecting", error: "Tunnel is offline", traceId: "trc_1" },
           serverConfig: null,
         } as never,
+        {
+          environmentId: directPreviewId,
+          label: "Preview Server",
+          relayManaged: false,
+          entry: {
+            enabled: true,
+            target: {
+              _tag: "BearerConnectionTarget",
+              environmentId: directPreviewId,
+              connectionId: "bearer:preview",
+              label: "Preview Server",
+            },
+            profile: Option.none(),
+          },
+          connection: { phase: "connected", error: null, traceId: null },
+          serverConfig: null,
+        } as never,
       ],
       discoveredEnvironments: new Map([
         [
@@ -472,6 +491,26 @@ describe("buildConnectDeviceList", () => {
             serverVersion: "0.1.0",
           }),
         ],
+        [
+          newerId,
+          makeDiscovered({
+            id: newerId,
+            label: "New Mac Studio",
+            availability: "online",
+            protocolVersion: ORCHESTRATION_PROTOCOL_VERSION + 1,
+            serverVersion: "0.2.0",
+          }),
+        ],
+        [
+          directPreviewId,
+          makeDiscovered({
+            id: directPreviewId,
+            label: "Older Relay Host",
+            availability: "online",
+            protocolVersion: 1,
+            serverVersion: "0.1.0",
+          }),
+        ],
       ]),
       incomingDevices: [],
       pendingRequests: [],
@@ -484,6 +523,8 @@ describe("buildConnectDeviceList", () => {
     const studio = result.peers.find((peer) => peer.id === offlineId);
     const work = result.peers.find((peer) => peer.id === removedId);
     const oldImac = result.peers.find((peer) => peer.id === incompatibleId);
+    const newStudio = result.peers.find((peer) => peer.id === newerId);
+    const directPreview = result.peers.find((peer) => peer.id === directPreviewId);
 
     expect(linux?.status).toBe("connecting");
     expect(linux?.compatible).toBe(true);
@@ -492,7 +533,13 @@ describe("buildConnectDeviceList", () => {
     expect(work?.status).toBe("disconnected");
     expect(work?.direction).toBe("disconnected");
     expect(oldImac?.compatible).toBe(false);
+    expect(oldImac?.incompatibility).toBe("host-outdated");
     expect(oldImac?.environment).toBeNull();
+    expect(newStudio?.compatible).toBe(false);
+    expect(newStudio?.incompatibility).toBe("client-outdated");
+    expect(directPreview?.compatible).toBe(true);
+    expect(directPreview?.incompatibility).toBeNull();
+    expect(directPreview?.status).toBe("online");
   });
 });
 

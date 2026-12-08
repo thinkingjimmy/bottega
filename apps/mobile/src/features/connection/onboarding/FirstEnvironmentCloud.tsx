@@ -9,9 +9,10 @@ import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useAuth, useUser } from "@clerk/expo";
 import { useAtomValue } from "@effect/atom-react";
 import {
-  hasRelayRoute,
-  orchestrationProtocolCompatibilityError,
-} from "@t3tools/client-runtime/connection";
+  resolveProtocolIncompatibility,
+  type ProtocolIncompatibility,
+} from "@t3tools/client-runtime/bottega/connect-compatibility";
+import { hasRelayRoute } from "@t3tools/client-runtime/connection";
 import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
 import { resolveEnvironmentMachineKind, type EnvironmentId } from "@t3tools/contracts";
 import type { RelayClientEnvironmentRecord } from "@t3tools/contracts/relay";
@@ -53,7 +54,7 @@ interface DiscoveredComputer {
   readonly environmentId: EnvironmentId;
   readonly label: string;
   readonly availability: RelayEnvironmentView["availability"];
-  readonly compatible: boolean;
+  readonly incompatibility: ProtocolIncompatibility | null;
 }
 
 export function FirstEnvironmentCloud(props: {
@@ -94,9 +95,7 @@ export function FirstEnvironmentCloud(props: {
     environmentId: entry.environment.environmentId,
     label: entry.environment.label,
     availability: entry.availability,
-    compatible:
-      entry.status?.descriptor === undefined ||
-      orchestrationProtocolCompatibilityError(entry.status.descriptor) === null,
+    incompatibility: resolveProtocolIncompatibility(entry.status?.descriptor),
   }));
   const checkingNow = discoveredNow.some((entry) => entry.availability === "checking");
   const canSettle = accountOnly && currentUserId !== null && !props.environment;
@@ -123,7 +122,7 @@ export function FirstEnvironmentCloud(props: {
     .filter(
       (entry) =>
         entry.availability !== "checking" &&
-        entry.compatible &&
+        entry.incompatibility === null &&
         !catalog.entries.has(entry.environmentId) &&
         !removedIds.has(entry.environmentId),
     )
@@ -140,16 +139,14 @@ export function FirstEnvironmentCloud(props: {
       entry.availability !== "checking" &&
       !catalog.entries.has(entry.environment.environmentId) &&
       !removedIds.has(entry.environment.environmentId) &&
-      (entry.status?.descriptor === undefined ||
-        orchestrationProtocolCompatibilityError(entry.status.descriptor) === null),
+      resolveProtocolIncompatibility(entry.status?.descriptor) === null,
   );
   const directOnlyAccountEnvironments = available.filter((entry) => {
     const existing = catalog.entries.get(entry.environment.environmentId);
     return (
       existing !== undefined &&
       !hasRelayRoute(existing) &&
-      (entry.status?.descriptor === undefined ||
-        orchestrationProtocolCompatibilityError(entry.status.descriptor) === null)
+      resolveProtocolIncompatibility(entry.status?.descriptor) === null
     );
   });
   const hasDirectOnlyAccountComputers =
@@ -157,26 +154,39 @@ export function FirstEnvironmentCloud(props: {
   const removedCompatibleEnvironments = available.filter(
     (entry) =>
       removedIds.has(entry.environment.environmentId) &&
-      (entry.status?.descriptor === undefined ||
-        orchestrationProtocolCompatibilityError(entry.status.descriptor) === null),
+      resolveProtocolIncompatibility(entry.status?.descriptor) === null,
   );
   const hasRemovedComputersOnly =
     !hasPendingAdoption &&
     !hasDirectOnlyAccountComputers &&
-    computers.some((entry) => entry.compatible && removedIds.has(entry.environmentId)) &&
-    computers.every((entry) => !entry.compatible || removedIds.has(entry.environmentId));
-  const incompatible = computers
-    .filter((entry) => !entry.compatible && !removedIds.has(entry.environmentId))
+    computers.some(
+      (entry) => entry.incompatibility === null && removedIds.has(entry.environmentId),
+    ) &&
+    computers.every(
+      (entry) => entry.incompatibility !== null || removedIds.has(entry.environmentId),
+    );
+  const clientOutdated = computers
+    .filter(
+      (entry) =>
+        entry.incompatibility === "client-outdated" && !removedIds.has(entry.environmentId),
+    )
+    .map((entry) => entry.label);
+  const hostOutdated = computers
+    .filter(
+      (entry) => entry.incompatibility === "host-outdated" && !removedIds.has(entry.environmentId),
+    )
     .map((entry) => entry.label);
   const unreachable = computers
     .filter(
       (entry) =>
-        entry.compatible &&
+        entry.incompatibility === null &&
         (entry.availability === "offline" || entry.availability === "error") &&
         !removedIds.has(entry.environmentId),
     )
     .map((entry) => entry.label);
-  const hasIncompatibleComputersOnly = incompatible.length > 0 && unreachable.length === 0;
+  const hasClientOutdatedComputersOnly = clientOutdated.length > 0 && unreachable.length === 0;
+  const hasHostOutdatedComputersOnly =
+    clientOutdated.length === 0 && hostOutdated.length > 0 && unreachable.length === 0;
   const accountOnlyPhase = resolveAccountOnlyCloudPhase({
     listed: discovery.listed,
     refreshing: discovery.refreshing,
@@ -187,7 +197,8 @@ export function FirstEnvironmentCloud(props: {
     adoptionTimedOut,
     hasDirectOnlyAccountComputers,
     hasRemovedComputersOnly,
-    hasIncompatibleComputersOnly,
+    hasClientOutdatedComputersOnly,
+    hasHostOutdatedComputersOnly,
     hasUnreachableComputer: unreachable.length > 0,
   });
 
@@ -243,6 +254,7 @@ export function FirstEnvironmentCloud(props: {
       ? props.environment.connectionState !== "connected"
       : accountOnlyPhase === "waiting-for-computer" ||
         accountOnlyPhase === "computer-unreachable" ||
+        accountOnlyPhase === "app-update-required" ||
         accountOnlyPhase === "computer-update-required" ||
         accountOnlyPhase === "add-account-route";
     if (!accountOnly || !isSignedIn || !waitingForReadyHost) {
@@ -565,32 +577,41 @@ export function FirstEnvironmentCloud(props: {
       );
     }
 
+    const appUpdateRequired = accountOnlyPhase === "app-update-required";
+    const clientOutdatedComputer =
+      appUpdateRequired && clientOutdated.length === 1 ? clientOutdated[0] : undefined;
     const computerUpdateRequired = accountOnlyPhase === "computer-update-required";
-    const incompatibleComputer =
-      computerUpdateRequired && incompatible.length === 1 ? incompatible[0] : undefined;
+    const hostOutdatedComputer =
+      computerUpdateRequired && hostOutdated.length === 1 ? hostOutdated[0] : undefined;
     const computerUnreachable = accountOnlyPhase === "computer-unreachable";
     const unreachableComputer =
       computerUnreachable && unreachable.length === 1 ? unreachable[0] : undefined;
-    const pageTitle = computerUpdateRequired
-      ? incompatibleComputer === undefined
-        ? gt`Update Bottega on your computers`
-        : gt`Update Bottega on ${{ computer: incompatibleComputer }}`
-      : computerUnreachable
-        ? unreachableComputer === undefined
-          ? gt`Can’t reach your computers`
-          : gt`Can’t reach ${{ computer: unreachableComputer }}`
-        : gt`Next step: sign in on your computer`;
-    const pageDetail = computerUpdateRequired
-      ? incompatibleComputer === undefined
-        ? gt`Your computers are running an older version of Bottega. Open Bottega there to update, and this phone will connect automatically.`
-        : gt`${{ computer: incompatibleComputer }} is running an older version of Bottega. Open Bottega there to update, and this phone will connect automatically.`
-      : computerUnreachable
-        ? unreachableComputer === undefined
-          ? gt`Wake one of them and open Bottega there. This phone will connect automatically.`
-          : gt`Wake it and open Bottega there. This phone will connect automatically.`
-        : accountEmail
-          ? gt`Open Bottega on your computer and sign in with ${{ email: accountEmail }}. This phone will connect automatically.`
-          : gt`Open Bottega on your computer and sign in with the same account. This phone will connect automatically.`;
+    const pageTitle = appUpdateRequired
+      ? gt`Update Bottega on this phone`
+      : computerUpdateRequired
+        ? hostOutdatedComputer === undefined
+          ? gt`Update Bottega on your computers`
+          : gt`Update Bottega on ${{ computer: hostOutdatedComputer }}`
+        : computerUnreachable
+          ? unreachableComputer === undefined
+            ? gt`Can’t reach your computers`
+            : gt`Can’t reach ${{ computer: unreachableComputer }}`
+          : gt`Next step: sign in on your computer`;
+    const pageDetail = appUpdateRequired
+      ? clientOutdatedComputer === undefined
+        ? gt`Your computers are running a newer version of Bottega. Update Bottega on this phone to connect.`
+        : gt`${{ computer: clientOutdatedComputer }} is running a newer version of Bottega. Update Bottega on this phone to connect.`
+      : computerUpdateRequired
+        ? hostOutdatedComputer === undefined
+          ? gt`Your computers are running an older version of Bottega. Open Bottega there to update, and this phone will connect automatically.`
+          : gt`${{ computer: hostOutdatedComputer }} is running an older version of Bottega. Open Bottega there to update, and this phone will connect automatically.`
+        : computerUnreachable
+          ? unreachableComputer === undefined
+            ? gt`Wake one of them and open Bottega there. This phone will connect automatically.`
+            : gt`Wake it and open Bottega there. This phone will connect automatically.`
+          : accountEmail
+            ? gt`Open Bottega on your computer and sign in with ${{ email: accountEmail }}. This phone will connect automatically.`
+            : gt`Open Bottega on your computer and sign in with the same account. This phone will connect automatically.`;
 
     return (
       <FirstEnvironmentScreen
@@ -600,7 +621,7 @@ export function FirstEnvironmentCloud(props: {
         detail={pageDetail}
         footer={accountFootnote}
       >
-        {computerUnreachable || computerUpdateRequired ? null : (
+        {computerUnreachable || computerUpdateRequired || appUpdateRequired ? null : (
           <View className="gap-1.5 rounded-[12px] border border-border bg-card p-4">
             <Text className="text-[15px] font-t3-semibold text-foreground">
               {gt`Open Bottega on your computer`}

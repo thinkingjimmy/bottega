@@ -6866,6 +6866,7 @@
   "455002c606a67b6d": "Wybierz aktywny serwer lokalny, aby otworzyć go w tej karcie przeglądarki.",
   "455a49ba1fb24aef": "Nowy terminal",
   "455cb08bf8dff9c6": "Wartość",
+  "455db81d47e486e4": "Zaktualizuj Bottega na tym komputerze",
   "4567f447ab644255": "Host odmówił. Sprawdź, czy masz dostęp do zapisu i czy gałąź bazowa nie rozeszła się w sposób, którego host nie może scalić.",
   "4573882893fc6858": "Scal z powrotem do rozmowy źródłowej",
   "457e3363ea87cb16": "Ten skoroszyt ma nieprawidłowe arkusze lub zbyt dużo arkuszy.",
@@ -10043,6 +10044,12 @@
   "655e5ff47f47156c": ["Resetuje się ", ["resetsAt"]],
   "6567cec7258fcbc9": "Wspólne zasady działania w tle",
   "6568a6668e0f3f9d": "WSL jest niedostępne, więc działa zamiast tego Windows. Wyłącz WSL, aby usunąć to ustawienie.",
+  "6569f8c3b4f31b53": [
+    ["device"],
+    " działa na nowszej wersji Bottega (",
+    ["version"],
+    "). Zaktualizuj Bottega na tym komputerze, aby się połączyć."
+  ],
   "65714e6054512281": "Zapis/s",
   "6571b25f5ef76fe3": [
     [
@@ -10146,6 +10153,10 @@
       }
     ],
     "."
+  ],
+  "65d75b632c670516": [
+    ["device"],
+    " działa na nowszej wersji Bottega. Zaktualizuj Bottega na tym komputerze, aby się połączyć."
   ],
   "65dacd78e64ee408": "Ta przeglądarka nie może dekodować strumienia tego urządzenia (WebCodecs niedostępne).",
   "65e5249652a40535": "Zrzut ekranu · Shift+kliknij, aby nagrywać",
@@ -22183,6 +22194,7 @@
   "d9fb5f81e4193e31": "Nie wysłano",
   "da04a8c9957bbcaa": "serwer",
   "da0bbcbc9e959289": "Ten link zwrócił stronę internetową zamiast multimediów. Otwórz oryginalny adres URL.",
+  "da0d8679de60851a": "Niezgodna wersja Bottega",
   "da15b6249d6f5e8c": ["Przywróć ", ["title"], " z archiwum"],
   "da1b3bc9635dcdc8": "Działania to polecenia o zasięgu projektu, które możesz uruchamiać z górnego paska lub skrótów klawiszowych.",
   "da213f610a6cea88": "Wyślij",
@@ -22208,6 +22220,11 @@
   "da4bc0f2539f6270": "Szukaj osób z dostępem",
   "da531a1ea0b7b967": "Włączony",
   "da538f16f19de0d3": "Wczytywanie…",
+  "da55498bae697978": [
+    "Ten komputer i ",
+    ["device"],
+    " korzystają z niezgodnych wersji Bottega. Zaktualizuj Bottega, aby się połączyć."
+  ],
   "da591440b6b0d949": "Nie udało się wczytać wcześniejszej aktywności.",
   "da5aa1c1c5cb3638": ["Profil połączenia ", ["connectionId"], " nie jest połączeniem SSH."],
   "da5fce0e699f036b": "Nie udało się napisać przewodnika po przeglądzie",

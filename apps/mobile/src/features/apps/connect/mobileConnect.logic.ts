@@ -6,9 +6,11 @@
  */
 
 import {
-  type ConnectionAttemptError,
-  orchestrationProtocolCompatibilityError,
-} from "@t3tools/client-runtime/connection";
+  isRelayOnlyConnection,
+  resolveEnvironmentIncompatibility,
+  type ConnectIncompatibility,
+} from "@t3tools/client-runtime/bottega/connect-compatibility";
+import { type ConnectionAttemptError } from "@t3tools/client-runtime/connection";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import type { Discovery } from "@t3tools/client-runtime/relay";
 import {
@@ -33,6 +35,7 @@ export interface MobileConnectComputer {
   readonly status: MobileComputerStatus;
   readonly online: boolean;
   readonly compatible: boolean;
+  readonly incompatibility: ConnectIncompatibility | null;
   readonly enabled: boolean;
   readonly relayManaged: boolean;
   readonly environment: EnvironmentPresentation | null;
@@ -87,13 +90,17 @@ export function buildMobileComputerList(input: {
     const disc = entry.discovered;
     const serverConfig = env?.serverConfig ?? null;
     const discDescriptor = disc ? Option.getOrUndefined(disc.status)?.descriptor : undefined;
-    const descriptor = serverConfig?.environment ?? discDescriptor ?? null;
+    const effectiveDiscDescriptor =
+      env === null || isRelayOnlyConnection(env.entry, env.relayManaged)
+        ? discDescriptor
+        : undefined;
+    const descriptor = serverConfig?.environment ?? effectiveDiscDescriptor ?? null;
 
-    const compatible =
-      env?.entry.serverUpdateRequired !== true &&
-      env?.connection.phase !== "unsupported" &&
-      (discDescriptor === undefined ||
-        orchestrationProtocolCompatibilityError(discDescriptor) === null);
+    const incompatibility = resolveEnvironmentIncompatibility({
+      environment: env,
+      discoveredDescriptor: discDescriptor,
+    });
+    const compatible = incompatibility === null;
     const enabled =
       !input.removedEnvironmentIds.has(environmentId) &&
       (env !== null ? env.entry.enabled : disc !== null);
@@ -120,6 +127,7 @@ export function buildMobileComputerList(input: {
       status,
       online,
       compatible,
+      incompatibility,
       enabled,
       relayManaged: env ? env.relayManaged : disc !== null,
       environment: env,

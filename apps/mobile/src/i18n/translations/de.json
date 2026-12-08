@@ -234,6 +234,11 @@
   "0402a1eb52686023": "Durchlauf fehlgeschlagen",
   "0412f6f83f185579": "Klone",
   "041b79d69a47936f": "Mit einer eingereihten Nachricht umlenken",
+  "042489b148677c1d": [
+    "Dieses Telefon und ",
+    ["computer"],
+    " verwenden inkompatible Versionen von Bottega. Aktualisiere Bottega, um eine Verbindung herzustellen."
+  ],
   "042a5d9dbed3bfac": [
     [
       "count",
@@ -4174,6 +4179,13 @@
       }
     ]
   ],
+  "51ecffd318969074": [
+    "Auf ",
+    ["computer"],
+    " läuft eine neuere Version von Bottega (",
+    ["version"],
+    "). Aktualisiere Bottega auf diesem Telefon, um eine Verbindung herzustellen."
+  ],
   "5200d1e06ba2b6af": "Kein Verschlüsselungsschlüssel in deinem Schlüsselbund. Melde dich einmal in diesem Browser an und versuche es dann erneut.",
   "52057c74d550af7f": "Open-Source-Lizenzen",
   "5209de45d9f417c8": "Als gelöst markieren",
@@ -5726,6 +5738,7 @@
   "70ea96f13745580c": "Kopieren",
   "710b4429b8e77959": "Du bist offline",
   "712008dc3d24f18f": "Dieser Thread hat noch keine Repository-Worktrees.",
+  "71303b86f989bba2": "Auf deinen Computern läuft eine neuere Version von Bottega. Aktualisiere Bottega auf diesem Telefon, um eine Verbindung herzustellen.",
   "714fc58594f960e9": [["seconds"], " s"],
   "715795882962d7ce": "Von dir",
   "715f10c75e69c6df": "Konto",
@@ -7166,6 +7179,7 @@
   "8ba15fd303692673": "Projektnamen speichern",
   "8ba17ef39c0af4ea": "Vorzeitig beendet",
   "8bac05ba4a2e72e0": ["Der lokale Verbindungskatalog konnte nicht migriert werden: ", ["cause"]],
+  "8bade1cf2b6cd983": "Bottega auf diesem Telefon aktualisieren",
   "8bd361a5eab11ad6": [
     [
       "count",
@@ -11533,6 +11547,11 @@
   "d8d33036a2394ac1": "Pull Requests aus den Projekten der ausgewählten Umgebungen erscheinen hier.",
   "d8daf5bb27f5b849": "Waiting on free CPU, so agents run slowly.",
   "d8e3daf46a53bee5": ["Keine Konflikte mit ", ["branch"]],
+  "d8ebfff1baabb49f": [
+    "Auf ",
+    ["computer"],
+    " läuft eine neuere Version von Bottega. Aktualisiere Bottega auf diesem Telefon, um eine Verbindung herzustellen."
+  ],
   "d90f7321ee3d5756": "Computer verbinden",
   "d9154846aa52a7cf": [
     [

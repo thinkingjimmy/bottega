@@ -6536,6 +6536,7 @@
   "455002c606a67b6d": "Wähle einen laufenden lokalen Server, um ihn in diesem Browser-Tab zu öffnen.",
   "455a49ba1fb24aef": "Neues Terminal",
   "455cb08bf8dff9c6": "Wert",
+  "455db81d47e486e4": "Bottega auf diesem Computer aktualisieren",
   "4567f447ab644255": "Der Host hat es abgelehnt. Prüfe, ob du Schreibzugriff hast und der Basis-Branch nicht so abgewichen ist, dass der Host nicht mergen kann.",
   "4573882893fc6858": "In die Quellunterhaltung zurückführen",
   "457e3363ea87cb16": "Diese Arbeitsmappe hat ungültige oder zu viele Tabellen.",
@@ -9509,6 +9510,13 @@
   "655e5ff47f47156c": ["Zurückgesetzt ", ["resetsAt"]],
   "6567cec7258fcbc9": "Gemeinsame Hintergrundrichtlinie",
   "6568a6668e0f3f9d": "WSL ist nicht verfügbar, daher läuft stattdessen Windows. Deaktiviere WSL, um diese Einstellung zu löschen.",
+  "6569f8c3b4f31b53": [
+    "Auf ",
+    ["device"],
+    " läuft eine neuere Version von Bottega (",
+    ["version"],
+    "). Aktualisiere Bottega auf diesem Computer, um eine Verbindung herzustellen."
+  ],
   "65714e6054512281": "Schreiben/s",
   "6571b25f5ef76fe3": [
     [
@@ -9605,6 +9613,11 @@
         "other": "Keine lokalen Commits für einen Pull Request."
       }
     ]
+  ],
+  "65d75b632c670516": [
+    "Auf ",
+    ["device"],
+    " läuft eine neuere Version von Bottega. Aktualisiere Bottega auf diesem Computer, um eine Verbindung herzustellen."
   ],
   "65dacd78e64ee408": "Dieser Browser kann den Stream dieses Geräts nicht decodieren (WebCodecs nicht verfügbar).",
   "65e5249652a40535": "Screenshot · Shift-Klick zum Aufnehmen",
@@ -20870,6 +20883,7 @@
   "d9fb5f81e4193e31": "Nicht gesendet",
   "da04a8c9957bbcaa": "Server",
   "da0bbcbc9e959289": "Dieser Link hat eine Webseite statt eines Mediums zurückgegeben. Öffne die ursprüngliche URL.",
+  "da0d8679de60851a": "Inkompatible Bottega-Version",
   "da15b6249d6f5e8c": [["title"], " aus dem Archiv holen"],
   "da1b3bc9635dcdc8": "Aktionen sind projektbezogene Befehle, die du über die obere Leiste oder Tastenkürzel ausführen kannst.",
   "da213f610a6cea88": "Senden",
@@ -20893,6 +20907,11 @@
   "da4bc0f2539f6270": "Personen mit Zugriff durchsuchen",
   "da531a1ea0b7b967": "An",
   "da538f16f19de0d3": "Wird geladen…",
+  "da55498bae697978": [
+    "Dieser Computer und ",
+    ["device"],
+    " verwenden inkompatible Versionen von Bottega. Aktualisiere Bottega, um eine Verbindung herzustellen."
+  ],
   "da591440b6b0d949": "Frühere Aktivitäten konnten nicht geladen werden.",
   "da5aa1c1c5cb3638": ["Verbindungsprofil ", ["connectionId"], " ist keine SSH-Verbindung."],
   "da5fce0e699f036b": "Review-Leitfaden konnte nicht geschrieben werden",

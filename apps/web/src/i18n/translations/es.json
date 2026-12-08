@@ -6517,6 +6517,7 @@
   "455002c606a67b6d": "Selecciona un servidor local activo para abrirlo en esta pestaña del navegador.",
   "455a49ba1fb24aef": "Nueva terminal",
   "455cb08bf8dff9c6": "Valor",
+  "455db81d47e486e4": "Actualiza Bottega en esta computadora",
   "4567f447ab644255": "El host lo rechazó. Comprueba que tienes acceso de escritura y que la rama base no ha divergido de una forma que el host no puede fusionar.",
   "4573882893fc6858": "Fusionar de vuelta en la conversación original",
   "457e3363ea87cb16": "Este libro tiene hojas no válidas o demasiadas hojas.",
@@ -9496,6 +9497,12 @@
   "655e5ff47f47156c": ["Se restablece ", ["resetsAt"]],
   "6567cec7258fcbc9": "Política compartida en segundo plano",
   "6568a6668e0f3f9d": "WSL no está disponible, así que se está ejecutando Windows. Desactiva WSL para borrar esta preferencia.",
+  "6569f8c3b4f31b53": [
+    ["device"],
+    " ejecuta una versión más reciente de Bottega (",
+    ["version"],
+    "). Actualiza Bottega en esta computadora para conectar."
+  ],
   "65714e6054512281": "Escritura/s",
   "6571b25f5ef76fe3": [
     [
@@ -9597,6 +9604,10 @@
       }
     ],
     "."
+  ],
+  "65d75b632c670516": [
+    ["device"],
+    " ejecuta una versión más reciente de Bottega. Actualiza Bottega en esta computadora para conectar."
   ],
   "65dacd78e64ee408": "Este navegador no puede decodificar la transmisión de este dispositivo (WebCodecs no disponible).",
   "65e5249652a40535": "Captura de pantalla · Shift-clic para grabar",
@@ -20813,6 +20824,7 @@
   "d9fb5f81e4193e31": "No enviado",
   "da04a8c9957bbcaa": "servidor",
   "da0bbcbc9e959289": "Este enlace devolvió una página web en lugar de contenido multimedia. Abre la URL original.",
+  "da0d8679de60851a": "Versión incompatible de Bottega",
   "da15b6249d6f5e8c": ["Desarchivar ", ["title"]],
   "da1b3bc9635dcdc8": "Las acciones son comandos del proyecto que puedes ejecutar desde la barra superior o con atajos de teclado.",
   "da213f610a6cea88": "Enviar",
@@ -20836,6 +20848,11 @@
   "da4bc0f2539f6270": "Buscar personas con acceso",
   "da531a1ea0b7b967": "Activado",
   "da538f16f19de0d3": "Cargando…",
+  "da55498bae697978": [
+    "Esta computadora y ",
+    ["device"],
+    " ejecutan versiones incompatibles de Bottega. Actualiza Bottega para conectar."
+  ],
   "da591440b6b0d949": "No se pudo cargar la actividad anterior.",
   "da5aa1c1c5cb3638": ["El perfil de conexión ", ["connectionId"], " no es una conexión SSH."],
   "da5fce0e699f036b": "No se pudo escribir una guía de revisión",

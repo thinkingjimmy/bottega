@@ -234,6 +234,11 @@
   "0402a1eb52686023": "Omgången misslyckades",
   "0412f6f83f185579": "Kloner",
   "041b79d69a47936f": "Styr om med ett köat meddelande",
+  "042489b148677c1d": [
+    "Den här telefonen och ",
+    ["computer"],
+    " kör inkompatibla versioner av Bottega. Uppdatera Bottega för att ansluta."
+  ],
   "042a5d9dbed3bfac": [
     [
       "count",
@@ -4121,6 +4126,12 @@
       }
     ]
   ],
+  "51ecffd318969074": [
+    ["computer"],
+    " kör en nyare version av Bottega (",
+    ["version"],
+    "). Uppdatera Bottega på den här telefonen för att ansluta."
+  ],
   "5200d1e06ba2b6af": "Ingen krypteringsnyckel i nyckelringen. Logga in i webbläsaren en gång och försök sedan igen.",
   "52057c74d550af7f": "Licenser för öppen källkod",
   "5209de45d9f417c8": "Lös",
@@ -5663,6 +5674,7 @@
   "70ea96f13745580c": "Kopiera",
   "710b4429b8e77959": "Du är offline",
   "712008dc3d24f18f": "Den här tråden har inga repo-worktrees än.",
+  "71303b86f989bba2": "Dina datorer kör en nyare version av Bottega. Uppdatera Bottega på den här telefonen för att ansluta.",
   "714fc58594f960e9": [["seconds"], " s"],
   "715795882962d7ce": "Av dig",
   "715f10c75e69c6df": "Konto",
@@ -7102,6 +7114,7 @@
   "8ba15fd303692673": "Spara projektnamn",
   "8ba17ef39c0af4ea": "Avslutad i förtid",
   "8bac05ba4a2e72e0": ["Kunde inte migrera den lokala anslutningskatalogen: ", ["cause"]],
+  "8bade1cf2b6cd983": "Uppdatera Bottega på den här telefonen",
   "8bd361a5eab11ad6": [
     [
       "count",
@@ -11396,6 +11409,10 @@
   "d8d33036a2394ac1": "Pull requests från de valda miljöernas projekt visas här.",
   "d8daf5bb27f5b849": "Waiting on free CPU, so agents run slowly.",
   "d8e3daf46a53bee5": ["Inga konflikter med ", ["branch"]],
+  "d8ebfff1baabb49f": [
+    ["computer"],
+    " kör en nyare version av Bottega. Uppdatera Bottega på den här telefonen för att ansluta."
+  ],
   "d90f7321ee3d5756": "Anslut en dator",
   "d9154846aa52a7cf": [
     [

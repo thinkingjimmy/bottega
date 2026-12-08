@@ -462,7 +462,8 @@ describe("resolveAccountOnlyCloudPhase", () => {
     adoptionTimedOut: false,
     hasDirectOnlyAccountComputers: false,
     hasRemovedComputersOnly: false,
-    hasIncompatibleComputersOnly: false,
+    hasClientOutdatedComputersOnly: false,
+    hasHostOutdatedComputersOnly: false,
     hasUnreachableComputer: false,
   } as const;
 
@@ -523,15 +524,23 @@ describe("resolveAccountOnlyCloudPhase", () => {
     ).toBe("add-account-route");
   });
 
-  it("shows update guidance instead of wake instructions when only incompatible hosts are discovered", () => {
+  it("distinguishes outdated hosts from outdated clients instead of showing wake instructions", () => {
     expect(
       resolveAccountOnlyCloudPhase({
         ...base,
         listed: true,
         hasSettledDiscovery: true,
-        hasIncompatibleComputersOnly: true,
+        hasHostOutdatedComputersOnly: true,
       }),
     ).toBe("computer-update-required");
+    expect(
+      resolveAccountOnlyCloudPhase({
+        ...base,
+        listed: true,
+        hasSettledDiscovery: true,
+        hasClientOutdatedComputersOnly: true,
+      }),
+    ).toBe("app-update-required");
   });
 
   it("offers reconnect when every compatible computer was previously removed on this phone", () => {

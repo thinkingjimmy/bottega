@@ -293,6 +293,7 @@ export type AccountOnlyCloudPhase =
   | "loading"
   | "retry"
   | "add-account-route"
+  | "app-update-required"
   | "computer-update-required"
   | "computer-unreachable"
   | "waiting-for-computer";
@@ -311,7 +312,8 @@ export function resolveAccountOnlyCloudPhase(input: {
   readonly adoptionTimedOut: boolean;
   readonly hasDirectOnlyAccountComputers: boolean;
   readonly hasRemovedComputersOnly: boolean;
-  readonly hasIncompatibleComputersOnly: boolean;
+  readonly hasClientOutdatedComputersOnly: boolean;
+  readonly hasHostOutdatedComputersOnly: boolean;
   readonly hasUnreachableComputer: boolean;
 }): AccountOnlyCloudPhase {
   if (input.hasPendingAdoption) {
@@ -326,7 +328,8 @@ export function resolveAccountOnlyCloudPhase(input: {
   ) {
     return "loading";
   }
-  if (input.hasIncompatibleComputersOnly) return "computer-update-required";
+  if (input.hasClientOutdatedComputersOnly) return "app-update-required";
+  if (input.hasHostOutdatedComputersOnly) return "computer-update-required";
   return input.hasUnreachableComputer ? "computer-unreachable" : "waiting-for-computer";
 }
 

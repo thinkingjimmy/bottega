@@ -230,6 +230,11 @@
   "0402a1eb52686023": "Turn failed",
   "0412f6f83f185579": "Clones",
   "041b79d69a47936f": "Steer with a queued message",
+  "042489b148677c1d": [
+    "This phone and ",
+    ["computer"],
+    " are running incompatible versions of Bottega. Update Bottega to connect."
+  ],
   "042a5d9dbed3bfac": [
     [
       "count",
@@ -4103,6 +4108,12 @@
       }
     ]
   ],
+  "51ecffd318969074": [
+    ["computer"],
+    " is running a newer version of Bottega (",
+    ["version"],
+    "). Update Bottega on this phone to connect."
+  ],
   "5200d1e06ba2b6af": "No encryption key in your Keychain. Sign in to that browser once, then retry.",
   "52057c74d550af7f": "Open source licenses",
   "5209de45d9f417c8": "Resolve",
@@ -5638,6 +5649,7 @@
   "70ea96f13745580c": "Copy",
   "710b4429b8e77959": "You are offline",
   "712008dc3d24f18f": "This thread has no repository worktrees yet.",
+  "71303b86f989bba2": "Your computers are running a newer version of Bottega. Update Bottega on this phone to connect.",
   "714fc58594f960e9": [["seconds"], "s"],
   "715795882962d7ce": "By you",
   "715f10c75e69c6df": "Account",
@@ -7065,6 +7077,7 @@
   "8ba15fd303692673": "Save project name",
   "8ba17ef39c0af4ea": "Ended early",
   "8bac05ba4a2e72e0": ["Could not migrate the local connection catalog: ", ["cause"]],
+  "8bade1cf2b6cd983": "Update Bottega on this phone",
   "8bd361a5eab11ad6": [
     [
       "count",
@@ -11354,6 +11367,10 @@
   "d8d33036a2394ac1": "Pull requests from the selected environments' projects appear here.",
   "d8daf5bb27f5b849": "Waiting on free CPU, so agents run slowly.",
   "d8e3daf46a53bee5": ["No conflicts with ", ["branch"]],
+  "d8ebfff1baabb49f": [
+    ["computer"],
+    " is running a newer version of Bottega. Update Bottega on this phone to connect."
+  ],
   "d90f7321ee3d5756": "Connect a computer",
   "d9154846aa52a7cf": [
     [
