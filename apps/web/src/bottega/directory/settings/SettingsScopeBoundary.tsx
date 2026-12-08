@@ -92,7 +92,12 @@ export function SettingsScopeBoundary({
       </SettingsScopeNotice>
     );
   }
-  if (!usesSharedSettingsScope(pathname) || pathname === "/settings/projects") {
+  // Scheduled tasks shows disconnected machines itself and must keep an open editor's draft.
+  if (
+    !usesSharedSettingsScope(pathname) ||
+    pathname === "/settings/projects" ||
+    pathname === "/settings/scheduled-tasks"
+  ) {
     return children;
   }
   if (scope.kind === "unavailable")
