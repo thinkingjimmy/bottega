@@ -59,7 +59,6 @@ import {
   readAttachmentUpload,
   releaseAttachmentUpload,
   releasePersistedAttachmentUpload,
-  verifyStashedAttachmentUpload,
 } from "../../lib/attachmentUploadQueue";
 import { remainingComposerAttachmentSlots } from "./composerThreadImport";
 import { composerImageDedupKey } from "./composerAttachmentFiles";
@@ -86,6 +85,15 @@ import { isInsideRestingComposerControlScope } from "./composerEventScope";
 import { isEditableFocused } from "../../lib/editableFocus";
 import { isSideChatCommandTarget, isSideChatShortcutTarget } from "./useChatShortcuts";
 import { useStableCallback } from "../../hooks/useStableCallback";
+// bottega: Coordinate cross-tab encoding and destination file preparation for shared stashes.
+import { withStashImageEncoder } from "~/bottega/composer/stashImagePreparation";
+import { useTakeStashedPrompt } from "~/bottega/composer/restoreStashedPrompt";
+// bottega: The menu and shortcut see all stashes available on this computer.
+import {
+  readConnectedStashEntries,
+  takeConnectedStashEntry,
+  useConnectedStashEntries,
+} from "~/bottega/composer/connectedPromptStash";
 
 const OPEN_MODAL_DIALOG_SELECTOR =
   ':is([data-slot="dialog-popup"], [data-slot="alert-dialog-popup"], [data-slot="command-dialog-popup"], [data-slot="sidebar"][data-mobile="true"]):is([data-open],[data-ending-style])';
@@ -206,7 +214,9 @@ export function useComposerStash(input: {
   const [stashPulseKey, setStashPulseKey] = useState(0);
   const stashInFlightRef = useRef<Set<string>>(new Set());
 
-  const stashQueue = usePromptStashStore((state) => state.entries);
+  // bottega: Connected entries drive both the badge count and the restore menu.
+  const stashQueue = useConnectedStashEntries();
+  const takeStashedPrompt = useTakeStashedPrompt(environmentId);
   const stashEntryToQueue = usePromptStashStore((state) => state.stashEntry);
   const takeStashEntry = usePromptStashStore((state) => state.takeEntry);
   const finalizeStashEntryImages = usePromptStashStore((state) => state.finalizeEntryImages);
@@ -237,15 +247,6 @@ export function useComposerStash(input: {
   });
 
   const restoreStashEntry = async (menuEntry: PromptStashEntry) => {
-    const filesToVerify = menuEntry.files ?? [];
-    if (filesToVerify.some((file) => file.environmentId !== environmentId)) {
-      toastManager.add({
-        type: "error",
-        title: m(msg("Stashed files belong to another environment")),
-        description: m(msg("Restore this prompt in the environment that received its files.")),
-      });
-      return;
-    }
     if (refuseRestoreDuringQuestion(menuEntry)) return;
     // Taking the entry now would leave its images nowhere to land once they finish saving.
     const savingImages = usePromptStashStore
@@ -260,34 +261,16 @@ export function useComposerStash(input: {
     }
     closeStashMenu();
 
-    // An expired upload restores as a needs-reattach row instead of a reference
-    // the next send would fail to verify. Verify BEFORE taking: the take
-    // removes the entry from durable storage, and a tab closed during this
-    // await must still find it there after reload.
-    const verifications = await Promise.all(
-      filesToVerify.map((file) =>
-        verifyStashedAttachmentUpload({ environmentId, attachmentId: file.attachmentId }),
-      ),
+    // bottega: Only a still-open draft can accept the entry and its verified destination files.
+    const restored = await takeStashedPrompt(
+      menuEntry,
+      () =>
+        isComposerDraftTargetOpen(composerTargetKey(composerDraftTarget)) &&
+        !isRevertingCheckpoint() &&
+        !refuseRestoreDuringQuestion(menuEntry),
     );
-    const expiredAttachmentIds = new Set(
-      filesToVerify
-        .filter((_, index) => verifications[index]?.status === "missing")
-        .map((file) => file.attachmentId),
-    );
-
-    // A thread switch during the verify await would mix the new thread's
-    // prompt with this invocation's captured target. Nothing was taken yet,
-    // so abort and leave the entry restorable where the user now is.
-    if (
-      isRevertingCheckpoint() ||
-      !isComposerDraftTargetOpen(composerTargetKey(composerDraftTarget)) ||
-      refuseRestoreDuringQuestion(menuEntry)
-    ) {
-      return;
-    }
-
-    const { entry, durable } = takeStashEntry(menuEntry.id);
-    if (!entry) return;
+    if (!restored) return;
+    const { entry, durable, expiredAttachmentIds } = restored;
     if (!durable) {
       toastManager.add({
         type: "warning",
@@ -576,8 +559,10 @@ export function useComposerStash(input: {
   };
   const restoreStashEntryStable = useStableCallback(restoreStashEntry);
 
-  const deleteStashEntry = (entry: PromptStashEntry) => {
-    const { entry: removed, durable } = takeStashEntry(entry.id);
+  // bottega: Delete files only after the owning host has consumed the stash entry.
+  const deleteStashEntry = async (entry: PromptStashEntry) => {
+    const { entry: removed, durable } = await takeConnectedStashEntry(entry);
+    if (!removed) return;
     if (!stashQueue.some((candidate) => candidate.id !== entry.id)) {
       closeStashMenu();
     }
@@ -647,7 +632,8 @@ export function useComposerStash(input: {
       return;
     }
     if (prompt.length === 0 && images.length === 0 && files.length === 0) {
-      const entries = usePromptStashStore.getState().entries;
+      // bottega: The shortcut uses the same live entries as the badge.
+      const entries = readConnectedStashEntries();
       const entry = entries.length === 1 ? entries[0] : undefined;
       if (entry && !entry.pendingImageCount) {
         await restoreStashEntry(entry);
@@ -715,6 +701,9 @@ export function useComposerStash(input: {
       // encoding are not wiped.
       const { full, written, durable } = stashEntryToQueue({
         id: entryId,
+        // bottega: Publish to the originating host after encoding and queued-message moves settle.
+        environmentId,
+        pendingQueueMove: movedQueuedMessage !== null,
         createdAt: new Date().toISOString(),
         prompt,
         attachments: [],
@@ -797,10 +786,14 @@ export function useComposerStash(input: {
           clearComposer,
         });
         if (!moved) return;
+        // bottega: A reload during encoding can share the prompt once the queued send is cancelled.
+        usePromptStashStore.getState().finishQueueMove(entryId);
       } else {
         clearComposer();
       }
       pulseStashBadge();
+      // bottega: Text and ready files can be shared as soon as the local write succeeds.
+      if (images.length === 0) return;
 
       // Images are re-encoded for the stash rather than stored verbatim: the
       // composer allows up to 10MB per image, but localStorage gives the whole
@@ -862,7 +855,11 @@ export function useComposerStash(input: {
         });
       }
     };
-    await stashAndEncode().finally(() => stashInFlightRef.current.delete(snapshotKey));
+    // bottega: Closing this tab releases the encoder so another tab can recover the prompt.
+    const saving = images.length
+      ? withStashImageEncoder(entryId, stashAndEncode)
+      : stashAndEncode();
+    await saving.finally(() => stashInFlightRef.current.delete(snapshotKey));
   };
   const stashCurrentPromptStable = useStableCallback(stashCurrentPrompt);
 

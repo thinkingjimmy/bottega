@@ -110,6 +110,9 @@ import {
   AcpRegistrySetProviderResult,
 } from "./acpRegistry.ts";
 import { ExternalLauncherError, LaunchEditorInput } from "./editor.ts";
+// bottega: Connected composers share completed stash entries through the host.
+import { SharedStashedPrompt } from "./composerContext.ts";
+import { PromptStashError, PromptStashId, PromptStashSaveResult } from "./bottega.ts";
 // bottega: Project database RPCs share their payloads with the Base toolkit.
 import {
   ProjectDbChanged,
@@ -556,6 +559,10 @@ export const WS_METHODS = {
   projectsCreateNew: "projects.createNew",
   projectsCreateFromThread: "projects.createFromThread",
   threadsMoveWorkspace: "threads.moveWorkspace",
+  // bottega: The stash belongs to the host across client sessions.
+  promptStashSave: "promptStash.save",
+  promptStashTake: "promptStash.take",
+  promptStashSubscribe: "promptStash.subscribe",
   // bottega: The project database is available through the same authenticated transport.
   projectDbQuery: "projectDb.query",
   projectDbExec: "projectDb.exec",
@@ -1968,6 +1975,30 @@ const WsFilesPutRpc = Rpc.make(WS_METHODS.filesPut, {
   error: appRpcError,
 });
 
+// bottega: A snapshot names all live entries but carries bytes only for new ones.
+const promptStashRpcError = Schema.Union([PromptStashError, EnvironmentAuthorizationError]);
+const promptStashRpcs = [
+  Rpc.make(WS_METHODS.promptStashSave, {
+    payload: SharedStashedPrompt,
+    success: PromptStashSaveResult,
+    error: promptStashRpcError,
+  }),
+  Rpc.make(WS_METHODS.promptStashTake, {
+    payload: { id: PromptStashId, requestId: PromptStashId },
+    success: Schema.Boolean,
+    error: promptStashRpcError,
+  }),
+  Rpc.make(WS_METHODS.promptStashSubscribe, {
+    payload: {},
+    success: Schema.Struct({
+      ids: Schema.Array(PromptStashId),
+      added: Schema.Array(SharedStashedPrompt),
+    }),
+    stream: true,
+    error: promptStashRpcError,
+  }),
+] as const;
+
 const projectDbRpcError = Schema.Union([ProjectDbError, EnvironmentAuthorizationError]);
 const WsProjectDbQueryRpc = Rpc.make(WS_METHODS.projectDbQuery, {
   payload: ProjectDbQueryInput,
@@ -3068,6 +3099,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsProjectsCreateNewRpc,
   WsProjectsCreateFromThreadRpc,
   WsThreadsMoveWorkspaceRpc,
+  // bottega: Register the host-backed composer stash.
+  ...promptStashRpcs,
   // bottega: Register the project database methods and change stream.
   WsProjectDbQueryRpc,
   WsProjectDbExecRpc,

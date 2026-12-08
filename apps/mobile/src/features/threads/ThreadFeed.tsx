@@ -82,6 +82,8 @@ import * as Haptics from "expo-haptics";
 import { KeyboardAwareLegendList } from "@legendapp/list/keyboard";
 import { KeyboardController } from "react-native-keyboard-controller";
 import { useViewabilityAmount, type LegendListRef } from "@legendapp/list/react-native";
+// bottega: Base replies open the workspace directly from the conversation.
+import { BaseReplyButton } from "../apps/BaseReplyButton";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { HandoffEndpoints } from "@t3tools/client-runtime/handoff";
 import {
@@ -667,6 +669,8 @@ function AssistantForkButton(props: {
       ) : (
         <SymbolView
           name="arrow.triangle.branch"
+          // bottega: Match the stroke of the adjacent iOS copy and share symbols.
+          weight="light"
           size={props.iconSize}
           tintColor={props.iconColor}
           type="monochrome"
@@ -2958,6 +2962,16 @@ function renderFeedEntry(
           onPressPreview={props.onPressPreview}
           onPlaybackStart={props.onPlaybackStart}
         />
+        {/* bottega: Attach one Base link to the settled reply. */}
+        {showAssistantMeta &&
+        message.runId &&
+        !props.failedRunIds.has(message.runId) &&
+        message.projectedItem?.item.status === "completed" ? (
+          <BaseReplyButton
+            threadRef={scopeThreadRef(props.environmentId, props.threadId)}
+            runId={message.runId}
+          />
+        ) : null}
         {showAssistantMeta ? (
           <View className="mt-1 flex-row items-center gap-1">
             {/* bottega: Flush-align leading assistant reply actions via the shared wrapper. */}

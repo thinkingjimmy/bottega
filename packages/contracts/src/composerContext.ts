@@ -24,6 +24,10 @@ import {
 } from "./baseSchemas.ts";
 import {
   AppRef,
+  // bottega: Stashed prompts retain portable attachments and their context records.
+  PersistedComposerFileAttachment,
+  PersistedComposerImageAttachment,
+  PromptStashId,
   isOpenArtifactTypeId,
   OPEN_ARTIFACT_TYPE_IDS,
   OpenArtifactId,
@@ -398,6 +402,24 @@ export const ComposerContextRecord = Schema.Union([
   UnknownContextRecord,
 ]);
 export type ComposerContextRecord = typeof ComposerContextRecord.Type;
+
+// bottega: Only finished entries travel between computers.
+export const StashedPrompt = Schema.Struct({
+  id: PromptStashId,
+  createdAt: Schema.String,
+  prompt: Schema.String,
+  attachments: Schema.Array(PersistedComposerImageAttachment),
+  files: Schema.optionalKey(Schema.Array(PersistedComposerFileAttachment)),
+  droppedImageNames: Schema.Array(Schema.String),
+  unreadableImageNames: Schema.optionalKey(Schema.Array(Schema.String)),
+  records: Schema.optionalKey(ForwardCompatibleArray(ComposerContextRecord)),
+});
+export type StashedPrompt = typeof StashedPrompt.Type;
+export const SharedStashedPrompt = StashedPrompt.check(
+  Schema.makeFilter((entry) =>
+    entry.attachments.every((image) => /^data:image\/[\w.+-]+;base64,/i.test(image.dataUrl)),
+  ),
+);
 
 export const COMPOSER_CONTEXT_MAX_RECORDS = 200;
 const COMPOSER_CONTEXT_MAX_SERIALIZED_CHARS = 16_000_000;

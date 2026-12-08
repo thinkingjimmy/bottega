@@ -26,6 +26,8 @@ import { useClientSettings } from "../../hooks/useSettings";
 import { resolveSidebarRowLayout } from "./sidebarRowLayout";
 import { SnoozeStatusIcon } from "~/bottega/notices/SnoozeStatusIcon";
 import { renderLaneRowLines, LANE_LINE_CLASS_NAME } from "~/bottega/sidebar/rows/LaneRowContent";
+// bottega: Center the status text and elapsed time together beside the icon.
+import { SidebarStatusText } from "~/bottega/sidebar/rows/SidebarStatusText";
 import type { LaneRowItemNodes } from "~/bottega/sidebar/rows/laneRowModel";
 import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thread-pull-requests";
 import { useDraggable } from "@dnd-kit/core";
@@ -683,7 +685,7 @@ export function SidebarStatusLabel(props: {
       )}
     >
       <TopStatusIcon icon={props.icon} className="size-4" />
-      {props.children}
+      <SidebarStatusText>{props.children}</SidebarStatusText>
     </span>
   );
 }
@@ -1234,7 +1236,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         timeline speak status changes instead. */}
       {visibleStatusLabel}
       {status === "waiting" ? (
-        <span aria-hidden>
+        <span aria-hidden className="ms-(--sidebar-control-gap) empty:hidden">
           <ElapsedDuration
             environmentId={thread.environmentId}
             startedAt={thread.latestRun?.completedAt ?? null}
@@ -1819,7 +1821,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         ) : (
                           <>
                             <TopStatusIcon icon={topStatus.icon} className="size-3" />
-                            {visibleStatusLabel}
+                            <SidebarStatusText>{visibleStatusLabel}</SidebarStatusText>
                           </>
                         )}
                       </span>

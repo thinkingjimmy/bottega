@@ -229,6 +229,8 @@ import * as ThreadManagement from "./orchestration-v2/ThreadManagementService.ts
 import * as ProjectStore from "./orchestration-v2/ProjectStore.ts";
 // bottega: Supply the shared database service to transport test handlers.
 import { ProjectDb } from "./projectDb/ProjectDb.ts";
+// bottega: Supply the host-owned prompt stash to the socket fixture.
+import { PromptStash } from "./bottega/PromptStash.ts";
 // bottega: Socket fixtures provide the host App registry.
 import { AppRegistry } from "./apps/AppRegistry.ts";
 import { AppAi } from "./apps/ai/AppAi.ts";
@@ -1839,6 +1841,8 @@ const layerUnusedConfigRpcServices = Layer.mergeAll(
   Layer.mock(ProjectStore.ProjectStoreV2)({}),
   // bottega: These transport cases do not need to open a project database.
   Layer.mock(ProjectDb)({}),
+  // bottega: Socket fixtures can opt into the real stash for integration tests.
+  Layer.mock(PromptStash)({}),
   Layer.mock(AppRegistry)({}),
   Layer.mock(AppAi)({}),
   Layer.mock(AppAgent)({}),

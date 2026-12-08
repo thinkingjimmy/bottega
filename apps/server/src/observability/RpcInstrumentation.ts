@@ -221,6 +221,10 @@ const RPC_AGGREGATES = {
   [WS_METHODS.projectsCreateNew]: "orchestration",
   // bottega: Count database calls without recording their SQL or parameters.
   [WS_METHODS.projectDbQuery]: "projectDb",
+  // bottega: Group composer stash calls without exposing prompt content.
+  [WS_METHODS.promptStashSave]: "promptStash",
+  [WS_METHODS.promptStashTake]: "promptStash",
+  [WS_METHODS.promptStashSubscribe]: "promptStash",
   [WS_METHODS.projectDbExec]: "projectDb",
   [WS_METHODS.projectDbMigrate]: "projectDb",
   [WS_METHODS.projectDbTables]: "projectDb",

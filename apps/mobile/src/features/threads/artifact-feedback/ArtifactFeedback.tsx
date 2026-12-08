@@ -26,7 +26,7 @@ import { SymbolView, type AppSymbolName } from "../../../components/ui/AppSymbol
 import { AppText as Text } from "../../../components/ui/AppText";
 import * as Dialog from "../../../components/ui/Dialog";
 import { Menu } from "../../../components/ui/Menu";
-import { cn } from "../../../lib/cn";
+import { ResourceOpenButton } from "../../apps/ResourceOpenButton";
 import { tryCopyTextWithHaptic } from "../../../lib/copyTextWithHaptic";
 import { useQuietThreadShell } from "../../../state/entities";
 import { previewEnvironment } from "../../../state/preview";
@@ -51,10 +51,6 @@ const ARTIFACT_TYPE_SYMBOLS = {
   "design-system": "paintpalette",
   motion: "video",
 } as const satisfies Record<OpenArtifactTypeId, AppSymbolName>;
-
-const CARD_SURFACE_CLASS_NAME =
-  "min-h-9 max-w-full flex-row items-center gap-2 rounded-lg border border-input-border bg-input px-3 py-1.5";
-const CARD_HIT_SLOP = { top: 4, bottom: 4, left: 0, right: 0 } as const;
 
 export function ArtifactPreviewLink(props: {
   readonly environmentId: EnvironmentId;
@@ -114,67 +110,14 @@ export function ArtifactPreviewLink(props: {
   };
 
   if (!props.inMessage) {
-    const cardContent = (
-      <>
-        <View className="shrink-0">
-          <SymbolView
-            name={icon}
-            size={15}
-            weight="medium"
-            accessible={false}
-            tintColorClassName="accent-icon-muted"
-            type="monochrome"
-          />
-        </View>
-        <Text
-          numberOfLines={1}
-          ellipsizeMode="tail"
-          className="min-w-0 shrink font-t3-medium text-sm text-foreground"
-        >
-          {props.title}
-        </Text>
-        <View className="shrink-0">
-          <SymbolView
-            name="arrow.up.right"
-            size={14}
-            weight="medium"
-            accessible={false}
-            tintColorClassName="accent-icon-muted"
-            type="monochrome"
-          />
-        </View>
-      </>
-    );
-
-    if (!props.source || !canOpen) {
-      return (
-        <View className="min-w-0 items-start py-1">
-          <View
-            accessible
-            accessibilityRole="button"
-            accessibilityLabel={label}
-            accessibilityState={{ disabled: true }}
-            className={cn(CARD_SURFACE_CLASS_NAME, "opacity-60")}
-          >
-            {cardContent}
-          </View>
-        </View>
-      );
-    }
-
     const source = props.source;
     return (
-      <View className="min-w-0 items-start py-1">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={label}
-          hitSlop={CARD_HIT_SLOP}
-          className={cn(CARD_SURFACE_CLASS_NAME, "active:bg-subtle")}
-          onPress={() => void openSource(source)}
-        >
-          {cardContent}
-        </Pressable>
-      </View>
+      <ResourceOpenButton
+        title={props.title}
+        icon={icon}
+        label={label}
+        onPress={source && canOpen ? () => void openSource(source) : undefined}
+      />
     );
   }
 

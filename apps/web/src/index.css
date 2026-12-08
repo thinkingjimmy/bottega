@@ -580,6 +580,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --error-surface: color-mix(in srgb, var(--destructive) 16%, transparent);
   --contrast-foreground: var(--foreground);
   --contrast-popover-foreground: var(--popover-foreground);
+  --contrast-accent: var(--accent);
   --contrast-accent-foreground: var(--accent-foreground);
   --contrast-muted-foreground: var(--muted-foreground);
   --contrast-icon-muted: var(--muted-foreground);
