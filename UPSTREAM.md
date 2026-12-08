@@ -220,7 +220,7 @@ A picked commit applies by file path. If an inherited file moves or gets a new n
 
 Every upstream commit between the baseline and "Engine synced to" that changes `apps/server`, `packages/*`, or `infra/` and is not in Bottega is in this section. A later sync must read it first: a fix that builds on one of these commits does not apply until that commit is picked.
 
-Not listed one by one: 94 commits that change only the clients, and 170 that change only documents, CI, `apps/mobile-nitro/`, the marketing site, or development scripts.
+Not listed one by one: 93 commits that change only the clients, and 170 that change only documents, CI, `apps/mobile-nitro/`, the marketing site, or development scripts.
 
 The `status` tool counts a pick by its cherry-pick line. So three picks that were later reverted still count as in Bottega: `ceb3d4584c`, `0276302ba7` and `34d3f155b9`; each has a row under [Parts left out](#parts-left-out). (`7e629f3963` was re-picked after `3571f28cca` landed `observeContent`. `f822f02f66`, `d04a016b11`, `313b7a55f1`, `6993471505`, `9b8873a986` and `acb45eb218` are in again: each had its revert reverted.)
 
@@ -600,6 +600,7 @@ The product owner took these features with upstream's UI, to redesign in one pas
 | Insert local file path for oversized attachments in full access (`90306f3fa4`, approved 2026-12-08) | Desktop in full access on a local environment: pasting or dropping a local file that exceeds the upload limit inserts its file path chip (converting Windows paths for WSL backends) instead of failing with the size limit error. |
 | Opt-in mobile streaming haptics (`fc35459970`, approved 2026-12-08) | Mobile: turns streaming haptics off by default and adds a "Streaming haptics" toggle under Settings → Chat → Feedback (indexed in settings search). |
 | Take a photo from the mobile attachment menu (`359eededac`, approved 2026-12-08) | Mobile: adds "Take Photo" (`camera`) ahead of "Photo Library" in the composer and question-answer attachment menus (iOS native menu and Bottega's `AndroidComposerAddSheet`) and updates the camera permission description in `app.config.ts` (reaches users with a new store build). |
+| Compact grouped Settings → Tools MCP servers table (`a625014164`, approved 2026-12-08) | Web and desktop (as upstream): groups environment MCP servers in Settings → Tools into compact tables ("Signed in", "Needs sign-in", "Other servers") with compact status badges, a section-level Labs gateway-off banner linking to Settings → Labs, and a compact "Found in your agents" table with "Add" / "Added" / "Unsupported" states, keeping Settings → Tools gated by Settings → Labs → MCP gateway and all `isHidden("mcp-gateway")` guards intact. |
 
 ## Sync history
 

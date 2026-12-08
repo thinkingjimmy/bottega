@@ -411,6 +411,7 @@
   "0458289e876625d8": ["View commit ", ["sha"]],
   "045ede436cff0fe1": ["Maximize panel (", ["shortcut"], ")"],
   "0462710704f77d56": "System",
+  "0462bb0803bc46c8": "Local",
   "0470729a34dd357e": [
     "Using ",
     ["usage"],
@@ -786,6 +787,7 @@
   "09592a930d28bb13": "Servers",
   "095a31bac63ac346": "Unable to update the thread pull request",
   "095abb3f0fdaa0a3": "Choose the sound played when capture starts.",
+  "09699211838572a5": "Needs sign-in",
   "0969a0e94e3a10f3": [
     {
       "t": "a",
@@ -1807,6 +1809,7 @@
   "14f96c8b70800339": "Couldn't read your agents' configs",
   "15054a99a0bf2e22": "The saved credential was rejected.",
   "150fd524f5957957": "Devices on the same network can then connect with a pairing code, no account needed. Bottega restarts once when you turn it on, and running tasks stop.",
+  "1513719fec2eab1c": "Signed in",
   "1513a15edb785f58": "Back to run",
   "15166c1be00d83be": "Unavailable",
   "1517e82329a0bdd1": ["Delete branch ", ["branch"], "?"],
@@ -2047,7 +2050,6 @@
   "1729510a38d64340": "Live transcription",
   "172bd168010e1783": "No speech model matches.",
   "172d26ad9ab3c6e3": ["Could not remove ", ["path"], ". ", ["message"]],
-  "17362e8085667426": "Runs on this machine; agents start it themselves.",
   "173661b658bcef5b": ["Sign in to ", ["agent"]],
   "173850a5699262fc": "Preview: Reset Zoom",
   "1739c231b22644c5": "This file is not UTF-8 text. Open it in another app to view its contents.",
@@ -2238,6 +2240,7 @@
   "19df05d390e2c3ae": "Show all projects",
   "19e2a9ff13a49122": "Voice",
   "19eaab0f8c742cb5": "The cited response is unavailable",
+  "19eb5d33bba23381": "The MCP gateway is off, so agents don't use these sign-ins.",
   "19f2cd6eba241fe0": "Branch updated with the base branch",
   "19f516bedbfd712b": ["Could not read this thread through ", ["via"]],
   "19fd1473d84aba97": "Choose project icon",
@@ -2456,6 +2459,7 @@
   "1c5879d287821457": "Set as default",
   "1c5bbc27975de5fd": [["count"], "d"],
   "1c5bd1c48e01c189": "Environment identification",
+  "1c5d25b5c3efcf91": "SSE transport",
   "1c62465168172651": "Sync branch",
   "1c6364f171ad0ff0": "Adds this side chat to the main thread's next message.",
   "1c63acc81dd47294": "That Open VSX extension manifest is too large.",
@@ -3103,6 +3107,7 @@
   ],
   "236f83dec2ef4eba": "Letters",
   "237630eaacd486b8": "Continue without an agent",
+  "23777dcecbbf8789": "Add",
   "23858658171de9af": [
     [
       "term",
@@ -3514,6 +3519,7 @@
   "27c857ea3a48247a": ["Source control action '", ["action"], "' ended without a terminal result."],
   "27d6b47d06fe4af6": "Update this environment to manage Antigravity.",
   "27e2c59b9e59f246": "This connection cannot import projects or thread history.",
+  "27e7ad8e58037a82": "The MCP gateway is off, so you can't sign in here.",
   "27eaed50af3b806b": "This connection cannot change environment settings.",
   "27ed0fe1082a5cd1": [
     [
@@ -4424,7 +4430,6 @@
   "31e1de387cb2bfdf": "Could not run automation",
   "31e5f73dbc12baa1": "This document has too much content to preview.",
   "31effb8eda96d61c": "Management key",
-  "31f02bbc34a27c65": "Servers your agents load from their own configs. Add one to Bottega and every agent gets it, with one sign-in kept by Bottega. The agent's own config stays as it is.",
   "31f9b9adac633168": "No reset credit left.",
   "320889a026aa8c2a": ["Adding a worktree of ", ["name"], "..."],
   "320abbac2c297ca3": "Enable network access?",
@@ -5418,6 +5423,7 @@
       ]
     }
   ],
+  "3b7f35692d960ae2": "Unsupported",
   "3b86a20ad2f01d95": "Found in the stack",
   "3b890173a6021412": "Update this environment's server to reorder active threads.",
   "3b893da0373ab50e": "Add action",
@@ -5543,7 +5549,6 @@
       }
     ]
   ],
-  "3c68f10b11e4853c": "Turned off in settings.",
   "3c6d1caef66f3135": "Remote",
   "3c7763243445b28d": "Stop server",
   "3c78f8841b6516ba": [
@@ -5756,6 +5761,7 @@
   "3e40d8b828e2990d": ["Make sure Bottega is running on ", ["host"], "."],
   "3e42814d5a07cf27": "Link",
   "3e43ba38dc317506": ["Merge this conversation back into ", ["parentTitle"]],
+  "3e443412be3f1b9c": "Turned off in settings. Bottega still holds its sign-in.",
   "3e45feb875ee8e83": "Pulled",
   "3e46100a6e6ab6cf": "File change",
   "3e471b43f85cfdd0": "Open chatgpt.com/plugins on the web, then + and Add custom MCP server.",
@@ -6041,6 +6047,7 @@
   ],
   "410d2dafa1c24692": [["hours"], "h"],
   "41210f99adeeba78": "Require a second click on the inline archive action before a thread is archived.",
+  "412211be51fc42c1": "The MCP gateway is off. Turn it on in Labs to use sign-ins here.",
   "4124c529476df32b": [["label"], " ", ["elapsed"]],
   "4125238369262ae7": "Model for commit messages, pull request text, and branch or bookmark names. When disabled, use the text generation model configured for this environment.",
   "4126e9ffcc03ecca": "Approve workflows to run",
@@ -6199,7 +6206,6 @@
   "42b5d2e261922d73": "Superseded attempt",
   "42c2b330d1501e1d": "The attachment is unavailable.",
   "42c550438a206e01": "Color",
-  "42c76af5160f47ba": "Couldn't reach it to check for a sign-in.",
   "42ca532c7d78db39": "Unable to resize browser viewport",
   "42d4320e289ee692": [
     "Install update ",
@@ -6687,7 +6693,6 @@
       }
     ]
   ],
-  "473f599abfbde3ca": "Signed in. Turn on Labs → MCP gateway for agents to use it.",
   "4740c38b2edd194d": "Read only. These subagents cannot take messages.",
   "474774458cbb272c": "Address",
   "474db3fce8eb73f9": "Updates",
@@ -7229,6 +7234,7 @@
   "4cf0b3f33d06a841": "Antigravity setup",
   "4cf9f622f256004d": "Workspace folder missing",
   "4cfac1a091aae90a": "All done",
+  "4cfc9c05b5b568d7": "Other servers",
   "4d039d9988e03605": [
     [
       "count",
@@ -7454,6 +7460,7 @@
   "4f9d7ec0c5b02f83": "This model uses one fixed language.",
   "4fa0e35cea153c02": "Project source",
   "4fa923fdbe2e528a": "Check account",
+  "4fb23f60717d69d3": "Plain HTTP",
   "4fb6d432e2ccd043": "Close device toolbar",
   "4fb8f22ba6bb3b31": "Search failed",
   "4fc09b0b8e318d50": ["Conflicts with ", ["baseBranch"]],
@@ -7937,7 +7944,6 @@
   "540fd44cfe628730": "Failed to load WSL state.",
   "54139af0114a2729": "Red & green (default)",
   "5416332145a621cd": "Opening device…",
-  "541922f7002fad01": "Turn on Labs → MCP gateway to sign in here.",
   "541e21fa1e96b792": "Scheduled task is incomplete",
   "542b6cc324265cb6": "Via",
   "542ef10ed251b050": "Fold command timed out.",
@@ -8176,6 +8182,7 @@
     "\""
   ],
   "56e440e355fc998b": "Stack merge request completed",
+  "56f2dbd498ad43c7": "Couldn't reach it to check for a sign-in.",
   "56f37ff8ca568059": "stack",
   "56f4a07d3a111330": "Retry",
   "56f4cf580fe3fccc": "Higher accuracy with a longer reference processing budget for your selected languages.",
@@ -8395,6 +8402,7 @@
   "599230b637e5b1a8": "Waiting for the server before file attachments can send",
   "5993714e544d48c6": "No machine by that name",
   "599453e38fabc528": "Preparing local...",
+  "599789f783e8fee1": "No sign-in",
   "5997d8db800cf069": "Enter the server's URL.",
   "599ad83173ef7607": "Move",
   "599f8a0035749616": "Could not verify your permissions. Retrying automatically.",
@@ -9165,6 +9173,7 @@
   "62f00defec23cc38": "Continue in background",
   "62f028f671eb6131": "Choose icon",
   "62f63229f663a83d": "Change labels",
+  "62f675cebd956a18": "Turned off",
   "62f78eb2a68beddf": "Close side chat",
   "62f8a7774dc1ffb7": "Queue",
   "62f9b4da00c123a0": [["label"], " picker RGB value"],
@@ -10368,6 +10377,7 @@
   "6e213186f9f6f071": "Open parent",
   "6e22cbe17bed242f": "Tent stand",
   "6e23c5cd99081fc7": "assigned someone",
+  "6e26e63dc5feafca": "Uses headers",
   "6e273cbecdaed47a": [["count"], " waiting on you"],
   "6e30afb274560bad": [["action"], " (", ["shortcut"], ")"],
   "6e31427d97fded16": "Show requests",
@@ -10878,6 +10888,7 @@
   ],
   "735861fe5a3126ac": ["Continues on ", ["machine"]],
   "7358fc924eb75c35": "Manage account",
+  "7362b65ea9bc3c7a": "Servers from your agents' own configs. Adding one copies it to Bottega without changing their files.",
   "7362e5585220163d": "Device",
   "736406a96ddadcd8": "Downloaded only",
   "73697a9ce78c8797": "The source environment is not connected.",
@@ -11362,6 +11373,7 @@
   ],
   "77fdf9a4e5c0285d": "Refresh remote branch status in the background.",
   "7802c1a28d81ded4": "This provider is not available on this environment.",
+  "78039948bbe03b83": "Already in Bottega.",
   "780aba71ed14255d": ["Unknown condition: ", ["condition"]],
   "780bf019846f3721": "Clipboard API is unavailable while copying branch name.",
   "7812c7250b6052ed": [["time"], " observed CPU time"],
@@ -11573,7 +11585,6 @@
     }
   ],
   "79ebd059191bd73e": "Composer: Mode",
-  "79f1be4f3baf28e9": ["From ", ["agents"], "."],
   "79f4de2e5f7f5a95": "How new worktrees in this project populate git submodules.",
   "79f4f5308329d5ec": "The previous request may have started. Open its thread to check before sending again.",
   "79f568585b54bc50": "Context and usage are both in a healthy range.",
@@ -12158,7 +12169,6 @@
   "7f9082282b6178fe": "Warning",
   "7f9ba1635ae9dda1": "Workflow runs",
   "7fa5da79a0066d30": "2 machines",
-  "7fa97c36cf85d105": "Signed in. Every agent reaches it through Bottega.",
   "7fa9827113b721e0": "Update the extension",
   "7faa182e9651f8ac": [
     [
@@ -12842,6 +12852,7 @@
   "87db335d17f1a59a": "Discovering sign-in methods…",
   "87e220f3f4ac1c6a": "Unknown IndexedDB error",
   "87e975b43ae0f3b2": ["Cell ", ["number"]],
+  "87f474254f5564fe": "Turned off in settings.",
   "87f5a4a50c13781c": "Test transcript",
   "87f5d0c61b335f38": "View usage in ChatGPT with your connected account.",
   "87fb0a5eaba4f3c3": ["Running: ", ["url"]],
@@ -12868,7 +12879,6 @@
       }
     ]
   ],
-  "881e38e7ede78c94": "Needs no sign-in. Every agent gets it.",
   "882a7614e3caa566": "Link to this thread",
   "882fd25f90c63141": [
     [
@@ -13892,6 +13902,7 @@
   ],
   "94722bcbd8fb621e": "Enable a provider in Settings to send a message",
   "94745d08c731bde8": "The font took too long to load.",
+  "9479ceecc8aea646": "Plain HTTP to another machine; Bottega won't send it a sign-in. Bottega still holds its sign-in.",
   "94906bc2c1703d86": "Codex setup failed. Try again.",
   "949398bd7daa657e": "Resizing preview...",
   "94a54b6af4ff09a7": "Failed to undo settle",
@@ -14141,6 +14152,7 @@
   "969bb2ebedd0a18d": "Worktree ready",
   "969c6dfdfacd5f51": "Needs attention",
   "96a9111bc3fa6cef": "London",
+  "96a93da2b0cbb58c": "Open Labs",
   "96a9ccd6e9470b62": "Thermal",
   "96abb2b9f5588524": "Write files",
   "96c3e86b433a1516": "Draw",
@@ -14149,7 +14161,6 @@
   "96e261ec462ae465": "Finished",
   "96e36e0333af5535": "Settled threads",
   "96ed3e7a747cb36f": "device flat border frame bezel 2d 3d simulator",
-  "96f09d3e90a7ed67": ["Already in Bottega. From ", ["agents"], "."],
   "96f24f0d1c86ae72": "You only need to sign in with ChatGPT. This CLI doesn’t need fixing.",
   "96f46fc6fb6f61f4": ["Edit ", ["label"]],
   "96f626130ea0ccc5": "Capture needs attention. Go back to check access.",
@@ -14774,6 +14785,7 @@
   "9e9790c111ff47b6": "This disk image uses APFS, which cannot be previewed yet.",
   "9e9ada12d7c7276a": "Voice input is not available",
   "9eaae4f44b451990": "Samples",
+  "9eac33b5dfe37339": "Needs no sign-in. Every agent gets it.",
   "9eae463720500113": "Stored on the server.",
   "9eb22a422b56c8e6": [
     [
@@ -14922,6 +14934,7 @@
   "a033a865a7861bfe": ["Authenticated as ", ["account"], " · ", ["detail"]],
   "a034c6eed75c3256": "No installed editors found",
   "a03f1edc7c67a30c": "Update confirmation failed.",
+  "a05212269019c5d8": "Runs on this machine. Bottega still holds its sign-in.",
   "a05911fc822484b4": "Sign in to Bottega Connect before linking Bottega account.",
   "a060187e70ab99ff": "New model",
   "a0617ef433010e57": "PR",
@@ -15559,6 +15572,7 @@
   "a7074e485249126d": "Not granted",
   "a70a730797ff0829": "That Open VSX extension has no readable manifest.",
   "a7108441ddd489bd": "This workbook contains inconsistent cell rows.",
+  "a71c45ce1d413375": "Uses SSE, which Bottega doesn't support.",
   "a71dbfe78544267d": ["Delete ", ["title"]],
   "a723a1d6aaf921e4": "Cleanup model not saved",
   "a724658f06afa115": "Invalid HEIF dimensions.",
@@ -15637,7 +15651,6 @@
   "a7df6acbe89a99a9": "Original error",
   "a7e2554c47b04d38": "Delete view",
   "a7e28cc09bb85621": "Remove checkout",
-  "a7e3a7efe1ae484a": "Plain HTTP to another machine; Bottega won't send it a sign-in.",
   "a7e53d815b06c809": [
     [
       "status",
@@ -15655,7 +15668,6 @@
   "a7e74fc6f2e96237": "Shows words in your draft as you speak, before the recording finishes.",
   "a7e9f255bcf28417": "Schedule type",
   "a7ed9f047a895afc": "Skip code blocks when reading",
-  "a7f039728815defa": "Turned off in settings. Bottega still holds its sign-in.",
   "a7f525695195f5b3": "Rename…",
   "a7f7db481296601d": "Installed",
   "a7fa3bb3284419c4": "Unassigned",
@@ -16612,6 +16624,7 @@
     "/ 30 s"
   ],
   "b160873f7d86e789": [["label"], " · ", ["left"], "% left"],
+  "b16e9ed16b50cd1b": "Plain HTTP to another machine; Bottega won't send it a sign-in.",
   "b1757125d041023c": [
     "After you stop, ",
     ["environment"],
@@ -17147,7 +17160,6 @@
   "b6851236d8df8ed7": ["Check ", ["provider"], " again"],
   "b689fecbf96f33a1": "Find on page isn't available for this page",
   "b68af0dcf56ec1c2": [["count"], " failed"],
-  "b693502ec1a40dde": "Signs in with OAuth. Sign in once and every agent can use it.",
   "b69b7d542a6b90d3": "Retry loading diff",
   "b6a1413775d8b651": "Its CLI can’t start. A file it needs is missing.",
   "b6a29fff7c7c0808": "None",
@@ -17696,7 +17708,6 @@
   "bce781677dec6069": "Failed to archive thread",
   "bceed73aed25e9b6": "Side by side",
   "bcf43ae7b6c16ae5": "Cleaning up…",
-  "bd01e4bbefa57a9d": "Add to Bottega",
   "bd07ccc79ad985fc": "Limited support",
   "bd0b46a167b224af": [["device"], " was signed out of your account"],
   "bd129acbdbfac7e9": "Coalesce key",
@@ -18463,6 +18474,7 @@
     ]
   ],
   "c5eeb70175e6c20a": "Reset to automatic",
+  "c5f83d20a9dc96d6": "MCP servers apply to the whole environment. Select All projects to change them.",
   "c5fc2d75a8e09dbd": "Path",
   "c5fe746ec731243f": "accessibility a11y screen reader nvda jaws voiceover orca narrator speech announce read aloud messages activity steps",
   "c604e6989b8bf55c": ["Also link each machine back to ", ["source"]],
@@ -19329,6 +19341,7 @@
   "ce4c1599719b5fd0": "Word wrap",
   "ce52da61e7bb0e7f": "Update extension",
   "ce53e96e7b145637": "Your own instructions for cleanup.",
+  "ce555c88d3c5346b": "Added",
   "ce581268956c79c1": "Reset composer context to default",
   "ce5c81a41b72193a": "New task",
   "ce6972cd8f367f64": ["Could not send ", ["signal"]],
@@ -19690,6 +19703,7 @@
   "d2093947a3362732": ["Option ", ["position"], " needs at least one choice."],
   "d20f79d41609a48e": "Chat code block",
   "d2163c2201ff8bd5": "Battery",
+  "d2186474e9a34805": "Server",
   "d233ff3336e524e0": [["days"], " at ", ["time"]],
   "d239ed7c6e542da6": "WSL only",
   "d24bd290598ff8dc": "This connection cannot change project actions.",
@@ -20789,6 +20803,7 @@
   "dd2ac2de2ccbf08b": "Start without a project",
   "dd2bf8db8f44ab76": "Uncommitted",
   "dd2d9da97c1faf1f": "Recording time",
+  "dd2e77252c30ab9d": "No MCP servers configured on this environment.",
   "dd2ebe5b11195240": "Network exposure changes restart the backend and must be controlled where the server process is launched.",
   "dd326fb70069c274": "No items were kept.",
   "dd3b83e636657ab8": ["Update ", ["name"]],
@@ -20941,6 +20956,7 @@
   "df3222fe79bb95d2": "Default viewport height",
   "df39fd80b3b9e7e7": "Settings search results",
   "df3ecd16393d3436": ["Bottega on ", ["host"], " did not answer"],
+  "df44fd2648fe2216": "Runs on this machine; agents start it themselves.",
   "df473787d3255703": "Release the model’s memory on the environment after it sits idle.",
   "df4cf566c6d08a4b": "Import scripts",
   "df4fdf30955a7955": "Compacting before the cache expires…",
@@ -21088,6 +21104,7 @@
   "e0d3d1518b158237": "Pull Request: Copy Link or Thread",
   "e0dba26c06830eb7": "Choose files",
   "e0e454ea066773e1": "An unexpected error occurred.",
+  "e0f1789c4964d62c": "Address or command",
   "e0f68c2e11d6a0a1": "Restarting…",
   "e0fed7acaa0b6589": "Merge",
   "e105b889a58b66db": "Start the window title with the thread's status, like Needs approval, and its name, so screen readers read them first when you switch apps. Taskbars, shared screens, and time trackers see it too.",
@@ -21949,6 +21966,7 @@
   "e9eacd84866775f5": "Search licenses",
   "e9f0097131f9f67a": "Setting up...",
   "e9f4b93c4ec30453": "Sign-in code",
+  "e9f4c03a60bb16e0": "From",
   "e9f7bbee69f6ff6b": [["items"], " and ", ["last"]],
   "e9fa2a9e07bc739a": "Open on its own page",
   "ea0324bb5ddefc34": "Chat: New Local",
@@ -22082,6 +22100,7 @@
   "eb080430ec6f90b7": "Provider updated",
   "eb146ff3df3d7caf": "Duration",
   "eb14f029220a1981": "Dismiss error",
+  "eb18941d08cbd941": "Unreachable",
   "eb1ec0903b8ed338": "This machine has no linked machines.",
   "eb2279b8e7b7659f": "Scroll panel tabs",
   "eb26df2cde78651e": ["running for ", ["duration"]],
@@ -22353,7 +22372,6 @@
       }
     ]
   ],
-  "eda816c2b93ad4bc": "Uses the headers set here. Every agent gets it.",
   "eda8db4e1c5c3623": "Could not reach this port on the environment",
   "edb125519fa31f80": [
     "Bottega failed to start simulator ",
@@ -22795,6 +22813,7 @@
   "f3198ade4e95d5ae": "This interval is configured here, then the shared Background activity policy decides whether provider probes may run when the timer fires. Custom intervals appear as Advanced in Maintenance settings.",
   "f3208165e06efd92": "Move down",
   "f3232d0fa98c4014": "Close this page and start the sign-in again from your agent.",
+  "f32721eb9465ffc3": "Uses the headers set here. Every agent gets it.",
   "f329cd90021e9f9d": "Read a pull request",
   "f333bc44746a3a7f": [
     [
@@ -23345,7 +23364,6 @@
   "f9a96943b2430d2b": "Search themes...",
   "f9aca37d9d1c0ab4": "Voice input has no draft to record into.",
   "f9acaf4dcbd2ad74": "Remove condition",
-  "f9bbf416fa424ef7": ["Uses SSE, which Bottega doesn't support. From ", ["agents"], "."],
   "f9bc0acb1ca61d7a": "Hide requests",
   "f9c66e42006b8ced": "speech transcription polish clean provider prompt post-processing",
   "f9c7065f2fcf5c40": "Enable network access",
