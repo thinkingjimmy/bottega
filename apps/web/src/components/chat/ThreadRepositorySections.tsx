@@ -93,6 +93,8 @@ const RepositorySection = memo(function RepositorySection(props: {
     }),
   );
   const summary = repositorySectionSummary(status.data);
+  const expandable = props.showActions || props.removable;
+  const expanded = props.expanded && expandable;
   const bodyId = `thread-repository-${props.sectionKey}`;
   const gt = useGT();
 
@@ -107,9 +109,13 @@ const RepositorySection = memo(function RepositorySection(props: {
         size="sm"
         variant="ghost"
         part="row"
-        aria-expanded={props.expanded}
-        aria-controls={props.expanded ? bodyId : undefined}
-        onClick={() => props.onToggle(props.sectionKey)}
+        {...(expandable
+          ? {
+              "aria-expanded": expanded,
+              "aria-controls": expanded ? bodyId : undefined,
+              onClick: () => props.onToggle(props.sectionKey),
+            }
+          : { render: <div /> })}
       >
         {/* bottega: Keep repository icons on the shared left rail and disclosure chevrons on the right. */}
         <FolderGit2Icon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
@@ -142,17 +148,21 @@ const RepositorySection = memo(function RepositorySection(props: {
             </span>
           ) : null}
         </span>
-        <ThreadDetailsDisclosureChevron expanded={props.expanded} />
+        <ThreadDetailsDisclosureChevron
+          expanded={expanded}
+          className={cn(!expandable && "invisible")}
+        />
       </ThreadDetailsControl>
-      {props.expanded ? (
+      {expanded ? (
         <div id={bodyId} className="flex flex-col ps-4">
-          <GitActionsControl
-            target={{ key: props.sectionKey, cwd: props.cwd, name: props.name }}
-            threadRef={props.threadRef}
-            owner={props.owner}
-            showActions={props.showActions}
-            showChanges={false}
-          />
+          {props.showActions ? (
+            <GitActionsControl
+              target={{ key: props.sectionKey, cwd: props.cwd, name: props.name }}
+              threadRef={props.threadRef}
+              owner={props.owner}
+              showChanges={false}
+            />
+          ) : null}
           {props.removable ? (
             <ThreadDetailsControl
               size="sm"
