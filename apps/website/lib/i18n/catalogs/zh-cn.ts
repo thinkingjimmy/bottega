@@ -302,7 +302,7 @@ export const zhCN = {
     title: "你的工作属于你自己。",
     introduction:
       "Bottega 不收集你的使用数据。发送这类数据的代码不在产品里，所以没有需要关闭的开关。",
-    updated: "最后更新：2026-12-04",
+    updated: "最后更新：2026-12-08",
     sections: [
       {
         title: "我们不收集什么",
@@ -326,6 +326,7 @@ export const zhCN = {
         paragraphs: ["有些功能需要联网。下面的每个请求只用于对应的功能。"],
         items: [
           "你选的 AI：你的消息和代码会发给你安装并选择的 agent 的提供方，适用该提供方自己的条款。",
+          "Agent 安装器与登录：当你点击安装 Claude Code、Codex 或 Antigravity CLI 时，Bottega 会在所选电脑上运行对应厂商的官方安装脚本（claude.ai、chatgpt.com 或 antigravity.google）。你输入的登录码或 API 密钥只会通过当前连接发送给该电脑上的 CLI（使用 Bottega Connect 时会经由 Bottega 中继转发），Bottega 从不存储或记录。",
           "更新：应用向 GitHub 查询最新版本，带上自己的版本号和平台。",
           "模型列表和价格：来自各提供方和 GitHub 的公开文件。",
           "链接图标：对话里出现公开网站的链接时，应用向 Google 的图标服务请求图标，带上该网站的域名。本机和内网地址不会发送。",

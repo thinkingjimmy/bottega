@@ -1,7 +1,7 @@
 /**
  * [INPUT]: ProviderInstanceIcon, shared Dialog/Button/Input/Spinner primitives, Lucide icons, gt-react.
  * [OUTPUT]: Shared Scheme A slots for onboarding setup dialogs: AgentDialogHeader, AgentSetupInfoCard, AgentSetupProgress, and AgentWaitingAuthCard.
- * [POS]: apps/web/src/bottega/onboarding's shared visual primitives used by AgentSetupDialog, OnboardingAntigravitySetup, and Codex onboarding.
+ * [POS]: apps/web/src/bottega/onboarding's shared visual primitives used by AgentSetupDialog, GuidedAgentSetup, and Codex onboarding.
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { ProviderDriverKind } from "@t3tools/contracts";
@@ -21,25 +21,41 @@ export function AgentDialogHeader({
   agent,
   title,
   description,
+  surface = "dialog",
 }: {
   readonly driver: ProviderDriverKind;
   readonly agent: string;
   readonly title: ReactNode;
   readonly description?: ReactNode;
+  readonly surface?: "dialog" | "inline";
 }) {
+  const iconBadge = (
+    <span
+      aria-hidden
+      className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-muted/40"
+    >
+      <ProviderInstanceIcon driverKind={driver} displayName={agent} iconClassName="size-[18px]" />
+    </span>
+  );
+
+  if (surface === "inline") {
+    return (
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-2.5">
+          {iconBadge}
+          <h2 className="wrap-anywhere text-xl font-semibold leading-snug text-foreground">
+            {title}
+          </h2>
+        </div>
+        {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
+      </div>
+    );
+  }
+
   return (
     <DialogHeader>
       <div className="flex items-center gap-2.5 pe-8">
-        <span
-          aria-hidden
-          className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-muted/40"
-        >
-          <ProviderInstanceIcon
-            driverKind={driver}
-            displayName={agent}
-            iconClassName="size-[18px]"
-          />
-        </span>
+        {iconBadge}
         <DialogTitle>{title}</DialogTitle>
       </div>
       {description ? <DialogDescription>{description}</DialogDescription> : null}
@@ -79,27 +95,6 @@ export function AgentSetupInfoCard({
   );
 }
 
-export function AgentSetupStatusBadge({
-  tone = "ready",
-  children,
-}: {
-  readonly tone?: "ready" | "muted";
-  readonly children: ReactNode;
-}) {
-  return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground tabular-nums">
-      <span
-        aria-hidden
-        className={cn(
-          "size-1.5 rounded-full",
-          tone === "ready" ? "bg-success" : "bg-muted-foreground",
-        )}
-      />
-      {children}
-    </span>
-  );
-}
-
 export function AgentSetupProgress({
   label,
   detail,
@@ -135,7 +130,7 @@ export function AgentSetupProgress({
         />
       ) : (
         <div aria-hidden className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-          <div className="h-full w-2/5 animate-pulse rounded-full bg-primary/70" />
+          <div className="h-full w-2/5 animate-bottega-indeterminate rounded-full bg-primary/78 motion-reduce:animate-none" />
         </div>
       )}
       {note ? <p className="text-xs leading-relaxed text-muted-foreground">{note}</p> : null}

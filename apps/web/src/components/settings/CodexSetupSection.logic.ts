@@ -2,6 +2,7 @@ import type {
   ChatGptHandoffState,
   ProviderAuthState,
   ProviderInstallState,
+  ServerProvider,
 } from "@t3tools/contracts";
 
 export function readCodexSetupMode(config: unknown): "managed" | "existing" {
@@ -11,6 +12,15 @@ export function readCodexSetupMode(config: unknown): "managed" | "existing" {
     config.setupMode === "managed"
     ? "managed"
     : "existing";
+}
+
+// bottega: Managed Codex snapshots always report runtimePaths without a CLI binaryPath.
+export function isManagedCodexProvider(provider: ServerProvider | undefined): boolean {
+  return (
+    provider?.driver === "codex" &&
+    provider.runtimePaths !== undefined &&
+    provider.runtimePaths.binaryPath === undefined
+  );
 }
 
 const RUNNING_INSTALL_PHASES = new Set(["downloading", "extracting", "verifying"]);

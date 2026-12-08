@@ -249,6 +249,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --animate-permission-details-in: bottega-permission-details-in 115ms ease-out;
   --animate-step-ping: step-ping 520ms ease-out;
   --animate-check-draw: check-draw 200ms ease-out;
+  /* bottega: Smooth bounded sweep for indeterminate setup progress bars. */
+  --animate-bottega-indeterminate: bottega-indeterminate 1.4s ease-in-out infinite;
   --color-warning-foreground: var(--warning-foreground);
   --color-warning: var(--warning);
   --color-warning-surface: var(--warning-surface);
@@ -371,6 +373,18 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   @keyframes check-draw {
     from {
       stroke-dashoffset: 12;
+    }
+  }
+  /* bottega: Bounded horizontal slide matching the approved setup progress bar. */
+  @keyframes bottega-indeterminate {
+    0% {
+      transform: translateX(0%);
+    }
+    50% {
+      transform: translateX(150%);
+    }
+    100% {
+      transform: translateX(0%);
     }
   }
   @keyframes status-ping {

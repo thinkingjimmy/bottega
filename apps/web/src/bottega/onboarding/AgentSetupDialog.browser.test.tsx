@@ -1,6 +1,6 @@
 /**
- * [INPUT]: AgentSetupDialog, OnboardingAntigravitySetup, OnboardingProjectsAsk, test/render helpers, vitest browser userEvent.
- * [OUTPUT]: Browser tests covering Scheme A onboarding setup dialog states (focus, idle/failed/waiting auth troubleshooting, no redundant cancel) and projects-import switch card.
+ * [INPUT]: AgentSetupDialog, GuidedAgentSetup, OnboardingProjectsAsk, test/render helpers, vitest browser userEvent.
+ * [OUTPUT]: Browser tests covering the unified flat AgentSetupDialog & GuidedAgentSetup (dialog + inline surfaces, install ready/installing/error, local waiting + cohesive Having trouble? disclosure, remote Claude paste-code, remote Codex device-code/403 recovery/API key, Other ways menu, manual fallback) and OnboardingProjectsAsk.
  * [POS]: Browser test suite beside apps/web/src/bottega/onboarding components.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -29,6 +29,8 @@ const setup = vi.hoisted(() => ({
   cancelAuth: vi.fn(),
   startInstall: vi.fn(),
   cancelInstall: vi.fn(),
+  refreshProviders: vi.fn(),
+  openExternal: vi.fn(),
 }));
 
 vi.mock(import("../../state/server"), async (original) => {
@@ -45,6 +47,7 @@ vi.mock(import("../../state/server"), async (original) => {
       cancelProviderAuth: setup.cancelAuth as never,
       startProviderInstall: setup.startInstall as never,
       cancelProviderInstall: setup.cancelInstall as never,
+      refreshProviders: setup.refreshProviders as never,
     },
   };
 });
@@ -53,6 +56,20 @@ vi.mock(import("../../state/use-atom-command"), async (original) => ({
   ...(await original()),
   useAtomCommand: ((command: unknown) => command) as never,
 }));
+
+vi.mock(import("../../localApi"), async (original) => {
+  const actual = await original();
+  return {
+    ...actual,
+    ensureLocalApi: () => ({
+      ...actual.ensureLocalApi(),
+      shell: {
+        ...actual.ensureLocalApi().shell,
+        openExternal: setup.openExternal,
+      },
+    }),
+  };
+});
 
 const queryListeners = vi.hoisted(() => new Set<() => void>());
 vi.mock(import("../../state/query"), async (original) => {
@@ -80,73 +97,170 @@ const publish = () =>
   });
 
 import { AgentSetupDialog } from "./AgentSetupDialog";
-import { OnboardingAntigravitySetup } from "./OnboardingAntigravitySetup";
+import { GuidedAgentSetup, type GuidedAgentSetupProps } from "./GuidedAgentSetup";
 import { OnboardingProjectsAsk } from "./OnboardingProjectsAsk";
 
 const environmentId = EnvironmentId.make("local");
+const claudeDriver = ProviderDriverKind.make("claudeAgent");
+const claudeId = ProviderInstanceId.make("claudeAgent");
+const codexDriver = ProviderDriverKind.make("codex");
+const codexId = ProviderInstanceId.make("codex");
 const antigravityDriver = ProviderDriverKind.make("antigravity");
 const antigravityId = ProviderInstanceId.make("antigravity");
 
-const baseProvider: ServerProvider = {
-  instanceId: antigravityId,
-  driver: antigravityDriver,
-  installed: false,
-  enabled: true,
-  version: null,
-  status: "error",
-  auth: { status: "unknown" },
-  checkedAt: "2026-09-02T00:00:00.000Z",
-  models: [],
-  skills: [],
-  slashCommands: [],
-  setup: { canAuthenticate: true, canInstall: true },
-};
+function makeProvider(overrides: Partial<ServerProvider> = {}): ServerProvider {
+  return {
+    instanceId: claudeId,
+    driver: claudeDriver,
+    installed: false,
+    enabled: true,
+    version: null,
+    status: "error",
+    auth: { status: "unknown" },
+    checkedAt: "2026-09-02T00:00:00.000Z",
+    models: [],
+    skills: [],
+    slashCommands: [],
+    setup: { canAuthenticate: true, canInstall: true },
+    ...overrides,
+  };
+}
 
-function antigravityDialog(provider: ServerProvider = baseProvider) {
+function guidedDialog(
+  provider: ServerProvider,
+  agent: string,
+  extra: Partial<GuidedAgentSetupProps> = {},
+) {
   return (
     <AgentSetupDialog
-      driver={antigravityDriver}
-      agent="Antigravity CLI"
-      action={{ label: "setUp", opens: "setup", tone: "none" }}
+      driver={provider.driver}
+      agent={agent}
+      action={{ label: "setUp", opens: "guided", tone: "none" }}
       reason={null}
       onCheckAgain={vi.fn(async () => undefined)}
       onClose={vi.fn()}
       setupPanel={
-        <OnboardingAntigravitySetup
+        <GuidedAgentSetup
+          surface="dialog"
           environmentId={environmentId}
-          environmentLabel="This computer"
-          agent="Antigravity CLI"
+          environmentLabel="This Mac"
+          agent={agent}
           provider={provider}
-          config={{ enabled: true }}
+          platformOs="darwin"
           readOnly={false}
           onEnable={vi.fn()}
+          {...extra}
         />
       }
     />
   );
 }
 
-describe("AgentSetupDialog & OnboardingAntigravitySetup", () => {
-  it("focuses the dialog container without a redundant Cancel button or step badge when Antigravity is not installed", async () => {
-    setup.auth = null;
-    setup.installation = null;
-    await using _screen = await render(antigravityDialog());
+function resetMocks() {
+  setup.auth = null;
+  setup.installation = null;
+  setup.startAuth.mockReset();
+  setup.completeAuth.mockReset();
+  setup.respondAuth.mockReset();
+  setup.cancelAuth.mockReset();
+  setup.startInstall.mockReset();
+  setup.cancelInstall.mockReset();
+  setup.refreshProviders.mockReset();
+  setup.openExternal.mockReset();
+  setup.openExternal.mockResolvedValue(undefined);
+}
 
-    const dialog = page.getByRole("dialog", { name: "Set up Antigravity CLI" });
+describe("AgentSetupDialog & GuidedAgentSetup", () => {
+  it("shows expanded CommandBlock on CLI install ready without auto-starting, Cancel, or stepper", async () => {
+    resetMocks();
+    await using _screen = await render(guidedDialog(makeProvider(), "Claude Code"));
+
+    const dialog = page.getByRole("dialog", { name: "Install Claude Code" });
     await expect.element(dialog).toBeVisible();
-    await expect.element(page.getByText("Managed Antigravity CLI")).toBeVisible();
     await expect
-      .element(page.getByRole("button", { name: "Install Antigravity", exact: true }))
+      .element(page.getByText(/curl -fsSL https:\/\/claude\.ai\/install\.sh \| bash/))
       .toBeVisible();
+    await expect
+      .element(page.getByRole("button", { name: "Install Claude Code", exact: true }))
+      .toBeVisible();
+    expect(setup.startInstall).not.toHaveBeenCalled();
     expect(page.getByRole("button", { name: "Cancel", exact: true }).query()).toBeNull();
     expect(document.body.textContent).not.toContain("Step 1 of 2");
     expect(document.activeElement?.getAttribute("data-slot")).toBe("dialog-popup");
   });
 
-  it("shows a single error alert with Copy error and Retry installation on install failure without the info card", async () => {
-    setup.auth = null;
+  it("omits CommandBlock on Antigravity install ready and shows Install Antigravity CLI", async () => {
+    resetMocks();
+    await using _screen = await render(
+      guidedDialog(
+        makeProvider({ instanceId: antigravityId, driver: antigravityDriver }),
+        "Antigravity CLI",
+      ),
+    );
+
+    await expect
+      .element(page.getByRole("dialog", { name: "Install Antigravity CLI" }))
+      .toBeVisible();
+    await expect
+      .element(page.getByRole("button", { name: "Install Antigravity CLI", exact: true }))
+      .toBeVisible();
+    expect(page.getByRole("button", { name: "Copy command" }).query()).toBeNull();
+    expect(page.getByRole("button", { name: "Cancel", exact: true }).query()).toBeNull();
+  });
+
+  it("shows only progress with zero command and zero footer while installing in dialog mode, and Cancel installation in inline mode", async () => {
+    resetMocks();
     setup.installation = {
-      driver: antigravityDriver,
+      driver: claudeDriver,
+      operationId: "op-1",
+      phase: "downloading",
+      downloadedBytes: 0,
+      totalBytes: null,
+      version: null,
+      installedVersion: null,
+      canRemove: false,
+      message: null,
+    };
+
+    {
+      await using _screen = await render(guidedDialog(makeProvider(), "Claude Code"));
+      await expect.element(page.getByText("Running the official installer…")).toBeVisible();
+      await expect
+        .element(page.getByText("Keep Bottega open while installing. Sign-in starts right after."))
+        .toBeVisible();
+      expect(
+        page.getByText(/curl -fsSL https:\/\/claude\.ai\/install\.sh \| bash/).query(),
+      ).toBeNull();
+      expect(page.getByRole("button", { name: "Cancel installation" }).query()).toBeNull();
+      expect(page.getByRole("button", { name: "Cancel", exact: true }).query()).toBeNull();
+    }
+
+    setup.cancelInstall.mockResolvedValue({ _tag: "Success", value: { ok: true } });
+    {
+      await using screen = await render(
+        <GuidedAgentSetup
+          surface="inline"
+          environmentId={environmentId}
+          environmentLabel="This Mac"
+          agent="Claude Code"
+          provider={makeProvider()}
+          platformOs="darwin"
+        />,
+      );
+      const cancelBtn = screen.getByRole("button", { name: "Cancel installation" });
+      await expect.element(cancelBtn).toBeVisible();
+      await userEvent.click(cancelBtn);
+      expect(setup.cancelInstall).toHaveBeenCalledWith({
+        environmentId,
+        input: { instanceId: claudeId, operationId: "op-1" },
+      });
+    }
+  });
+
+  it("shows error Alert with Copy error and Retry installation without any install command on install failure", async () => {
+    resetMocks();
+    setup.installation = {
+      driver: claudeDriver,
       operationId: null,
       phase: "failed",
       downloadedBytes: 0,
@@ -154,75 +268,487 @@ describe("AgentSetupDialog & OnboardingAntigravitySetup", () => {
       version: null,
       installedVersion: null,
       canRemove: false,
-      message: "Connection timed out while contacting registry.",
+      message: "Installer exited with code 7.",
     };
-    await using _screen = await render(antigravityDialog());
+    await using _screen = await render(guidedDialog(makeProvider(), "Claude Code"));
 
-    await expect.element(page.getByText("Could not download Antigravity CLI")).toBeVisible();
-    await expect
-      .element(page.getByText("Connection timed out while contacting registry."))
-      .toBeVisible();
+    await expect.element(page.getByText("Could not install Claude Code")).toBeVisible();
+    await expect.element(page.getByText("Installer exited with code 7.")).toBeVisible();
     await expect.element(page.getByRole("button", { name: "Copy error" })).toBeVisible();
     await expect.element(page.getByRole("button", { name: "Retry installation" })).toBeVisible();
-    expect(page.getByText("Managed Antigravity CLI").query()).toBeNull();
+    expect(
+      page.getByText(/curl -fsSL https:\/\/claude\.ai\/install\.sh \| bash/).query(),
+    ).toBeNull();
     expect(page.getByRole("button", { name: "Cancel", exact: true }).query()).toBeNull();
   });
 
-  it("keeps browser sign-in troubleshooting collapsed until Having trouble? is expanded and submits callback URLs", async () => {
-    setup.installation = null;
+  it("shows localhost callback URL form inside cohesive Having trouble? only when acceptsCallback is true", async () => {
+    resetMocks();
     setup.auth = {
       instanceId: antigravityId,
       phase: "waiting",
-      flowId: "flow-1",
+      flowId: "flow-agy",
       authorizationUrl: "https://accounts.google.com/o/oauth2/v2/auth?state=test-only",
+      interaction: {
+        type: "browser",
+        id: "browser-1",
+        url: "https://accounts.google.com/o/oauth2/v2/auth?state=test-only",
+        acceptsCallback: true,
+        requiresConsent: false,
+      },
+      expiresAt: "2026-09-02T00:05:00.000Z",
+      message: null,
+    };
+    setup.completeAuth.mockResolvedValue({ _tag: "Success", value: { ok: true } });
+
+    {
+      await using _screen = await render(
+        guidedDialog(
+          makeProvider({
+            instanceId: antigravityId,
+            driver: antigravityDriver,
+            installed: true,
+            auth: { status: "unauthenticated" },
+          }),
+          "Antigravity CLI",
+        ),
+      );
+
+      await expect.element(page.getByText("Waiting for browser sign-in…")).toBeVisible();
+      await expect.element(page.getByRole("button", { name: "Reopen browser" })).toBeVisible();
+      expect(page.getByRole("button", { name: "Cancel sign-in" }).query()).toBeNull();
+
+      const trigger = page.getByRole("button", { name: "Having trouble?" });
+      await expect.element(trigger).toHaveAttribute("aria-expanded", "false");
+      await userEvent.click(trigger);
+
+      await expect.element(trigger).toHaveAttribute("aria-expanded", "true");
+      await expect.element(page.getByRole("button", { name: "Copy link" })).toBeVisible();
+      const input = page.getByRole("textbox", { name: "Sign-in callback URL" });
+      await expect.element(input).toBeVisible();
+
+      await userEvent.fill(input, "http://localhost:54321/callback?code=ok");
+      await userEvent.click(page.getByRole("button", { name: "Connect", exact: true }));
+
+      expect(setup.completeAuth).toHaveBeenCalledWith({
+        environmentId,
+        input: {
+          instanceId: antigravityId,
+          flowId: "flow-agy",
+          callbackUrl: "http://localhost:54321/callback?code=ok",
+        },
+      });
+    }
+
+    // Local Claude (acceptsCallback: false) must NOT render the localhost callback URL form.
+    setup.auth = {
+      instanceId: claudeId,
+      phase: "waiting",
+      flowId: "flow-claude-local",
+      authorizationUrl: "https://claude.ai/oauth/authorize?state=local",
+      interaction: {
+        type: "browser",
+        id: "browser-2",
+        url: "https://claude.ai/oauth/authorize?state=local",
+        acceptsCallback: false,
+        requiresConsent: false,
+      },
+      expiresAt: "2026-09-02T00:05:00.000Z",
+      message: null,
+    };
+
+    {
+      await using _screen = await render(
+        guidedDialog(
+          makeProvider({ installed: true, auth: { status: "unauthenticated" } }),
+          "Claude Code",
+        ),
+      );
+      await userEvent.click(page.getByRole("button", { name: "Having trouble?" }));
+      await expect.element(page.getByRole("button", { name: "Copy link" })).toBeVisible();
+      expect(page.getByRole("textbox", { name: "Sign-in callback URL" }).query()).toBeNull();
+    }
+
+    setup.auth = null;
+    await publish();
+  });
+
+  it("renders remote Claude 2-step paste-code flow and submits the password code via completeAuth", async () => {
+    resetMocks();
+    setup.auth = {
+      instanceId: claudeId,
+      phase: "waiting",
+      flowId: "flow-claude-remote",
+      authorizationUrl: "https://claude.ai/oauth/authorize?state=remote",
+      interaction: {
+        type: "browser",
+        id: "browser-remote",
+        url: "https://claude.ai/oauth/authorize?state=remote",
+        acceptsCallback: true,
+        requiresConsent: false,
+      },
+      methods: [
+        { id: "claudeai", name: "Claude subscription", description: null, type: "agent" },
+        { id: "console", name: "Anthropic Console", description: null, type: "agent" },
+        { id: "sso", name: "Single sign-on", description: null, type: "agent" },
+      ],
       expiresAt: "2026-09-02T00:05:00.000Z",
       message: null,
     };
     setup.completeAuth.mockResolvedValue({ _tag: "Success", value: { ok: true } });
 
     await using _screen = await render(
-      antigravityDialog({
-        ...baseProvider,
-        installed: true,
-        auth: { status: "unauthenticated" },
-      }),
+      guidedDialog(
+        makeProvider({ installed: true, auth: { status: "unauthenticated" } }),
+        "Claude Code",
+        { environmentLabel: "Work Linux Box" },
+      ),
     );
 
-    await expect.element(page.getByText("Waiting for browser sign-in…")).toBeVisible();
-    await expect.element(page.getByRole("button", { name: "Cancel sign-in" })).toBeVisible();
-    await expect.element(page.getByRole("button", { name: "Reopen browser" })).toBeVisible();
-    expect(page.getByRole("button", { name: "Copy sign-in link" }).query()).toBeNull();
+    await expect.element(page.getByText("Open claude.ai and sign in")).toBeVisible();
+    await userEvent.click(page.getByRole("button", { name: "Open claude.ai" }));
+    expect(setup.openExternal).toHaveBeenCalledWith(
+      "https://claude.ai/oauth/authorize?state=remote",
+    );
+    await expect.element(page.getByText(/Opened in your browser\./)).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "Open again" })).toBeVisible();
 
-    const trigger = page.getByRole("button", { name: "Having trouble?" });
-    await expect.element(trigger).toHaveAttribute("aria-expanded", "false");
-    await userEvent.click(trigger);
-
-    await expect.element(trigger).toHaveAttribute("aria-expanded", "true");
-    await expect.element(page.getByRole("button", { name: "Copy sign-in link" })).toBeVisible();
-    const input = page.getByRole("textbox", { name: "Sign-in callback URL" });
-    await expect.element(input).toBeVisible();
-
-    await userEvent.fill(input, "http://localhost:54321/callback?code=ok");
-    await userEvent.click(page.getByRole("button", { name: "Connect", exact: true }));
+    const codeInput = page.getByLabelText("Paste the code shown on claude.ai");
+    await expect.element(codeInput).toHaveAttribute("type", "password");
+    await userEvent.fill(codeInput, "one-time-claude-code");
+    await userEvent.click(page.getByRole("button", { name: "Finish", exact: true }));
 
     expect(setup.completeAuth).toHaveBeenCalledWith({
       environmentId,
       input: {
-        instanceId: antigravityId,
-        flowId: "flow-1",
-        callbackUrl: "http://localhost:54321/callback?code=ok",
+        instanceId: claudeId,
+        flowId: "flow-claude-remote",
+        callbackUrl: "one-time-claude-code",
+      },
+    });
+  });
+
+  it("renders remote Codex device code, 403 recovery choice rows, API key credentials, and Other ways menu", async () => {
+    resetMocks();
+    const onSwitchToManagedCodex = vi.fn();
+    setup.auth = {
+      instanceId: codexId,
+      phase: "waiting",
+      flowId: "flow-codex-device",
+      authorizationUrl: "https://auth.openai.com/codex/device",
+      interaction: {
+        type: "deviceCode",
+        id: "device-1",
+        url: "https://auth.openai.com/codex/device",
+        userCode: "WDJB-MJHT",
+      },
+      methods: [
+        { id: "chatgpt", name: "ChatGPT account", description: null, type: "agent" },
+        { id: "apiKey", name: "API key", description: null, type: "credentials" },
+      ],
+      expiresAt: "2026-09-02T00:05:00.000Z",
+      message: null,
+    };
+
+    await using _screen = await render(
+      guidedDialog(
+        makeProvider({
+          instanceId: codexId,
+          driver: codexDriver,
+          installed: true,
+          auth: { status: "unauthenticated" },
+        }),
+        "Codex",
+        {
+          environmentLabel: "Work Linux Box",
+          onSwitchToManagedCodex,
+          terminal: {
+            environmentId,
+            providerInstanceId: codexId,
+            cwd: "/workspace",
+            command: "codex login",
+            keybindings: [],
+          },
+        },
+      ),
+    );
+
+    await expect.element(page.getByText("WDJB-MJHT")).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "Open auth.openai.com" })).toBeVisible();
+
+    // Open Other ways native Menu and verify method choices + terminal separator item.
+    await userEvent.click(page.getByRole("button", { name: "Other ways" }));
+    await expect.element(page.getByRole("menuitem", { name: "Use OpenAI API key" })).toBeVisible();
+    await expect
+      .element(page.getByRole("menuitem", { name: "Bottega built-in Codex" }))
+      .toBeVisible();
+    await expect.element(page.getByRole("menuitem", { name: "Sign in in terminal" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+
+    // Transition to 403 device-code disabled recovery.
+    setup.auth = {
+      instanceId: codexId,
+      phase: "failed",
+      flowId: null,
+      authorizationUrl: null,
+      methods: [
+        { id: "chatgpt", name: "ChatGPT account", description: null, type: "agent" },
+        { id: "apiKey", name: "API key", description: null, type: "credentials" },
+      ],
+      expiresAt: null,
+      message:
+        "ChatGPT refused device code sign-in. Turn on device code sign-in for Codex in ChatGPT security settings, or use an API key.",
+    };
+    await publish();
+
+    await expect
+      .element(page.getByText("Device code sign-in is turned off in ChatGPT"))
+      .toBeVisible();
+    await expect.element(page.getByRole("button", { name: /Use OpenAI API key/ })).toBeVisible();
+    await expect
+      .element(page.getByRole("button", { name: /Use Bottega's built-in Codex/ }))
+      .toBeVisible();
+    await expect.element(page.getByRole("button", { name: "Try device code again" })).toBeVisible();
+
+    // Transition to credentials form and submit an API key.
+    setup.respondAuth.mockResolvedValue({ _tag: "Success", value: { ok: true } });
+    setup.auth = {
+      instanceId: codexId,
+      phase: "waiting",
+      flowId: "flow-codex-key",
+      authorizationUrl: null,
+      interaction: {
+        type: "credentials",
+        id: "apiKey",
+        fields: [{ name: "apiKey", label: "OpenAI API key", secret: true }],
+      },
+      expiresAt: "2026-09-02T00:05:00.000Z",
+      message: null,
+    };
+    await publish();
+
+    const keyInput = page.getByLabelText("OpenAI API key");
+    await expect.element(keyInput).toHaveAttribute("type", "password");
+    await userEvent.fill(keyInput, "sk-test-key");
+    await userEvent.click(page.getByRole("button", { name: "Connect", exact: true }));
+
+    expect(setup.respondAuth).toHaveBeenCalledWith({
+      environmentId,
+      input: {
+        instanceId: codexId,
+        flowId: "flow-codex-key",
+        interactionId: "apiKey",
+        response: { type: "credentials", values: { apiKey: "sk-test-key" } },
+      },
+    });
+  });
+
+  it("starts sign-in when the installed snapshot arrives before startInstall resolves", async () => {
+    resetMocks();
+    let resolveStartInstall!: (value: { _tag: "Success"; value: ProviderInstallState }) => void;
+    setup.startInstall.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveStartInstall = resolve;
+        }),
+    );
+    setup.startAuth.mockResolvedValue({
+      _tag: "Success",
+      value: {
+        instanceId: claudeId,
+        phase: "starting",
+        flowId: "flow-after-install",
+        authorizationUrl: null,
+        expiresAt: null,
+        message: null,
       },
     });
 
-    setup.auth = null;
-    await publish();
+    const missingClaude = makeProvider();
+    await using screen = await render(guidedDialog(missingClaude, "Claude Code"));
+
+    await userEvent.click(page.getByRole("button", { name: "Install Claude Code" }));
+    expect(setup.startInstall).toHaveBeenCalledOnce();
+
+    // Deliver the installed snapshot while startInstall is still in flight.
+    await screen.rerender(
+      guidedDialog(
+        makeProvider({ installed: true, status: "warning", auth: { status: "unauthenticated" } }),
+        "Claude Code",
+      ),
+    );
+    expect(setup.startAuth).not.toHaveBeenCalled();
+
+    // Now resolve startInstall; clearing pending must trigger automatic sign-in.
+    await act(async () => {
+      resolveStartInstall({
+        _tag: "Success",
+        value: {
+          driver: claudeDriver,
+          operationId: "op-fast",
+          phase: "succeeded",
+          downloadedBytes: 0,
+          totalBytes: null,
+          version: null,
+          installedVersion: null,
+          canRemove: false,
+          message: null,
+        },
+      });
+    });
+
+    await vi.waitFor(() => {
+      expect(setup.startAuth).toHaveBeenCalledOnce();
+    });
+  });
+
+  it("offers built-in Codex during fresh install and surfaces save failures inline", async () => {
+    resetMocks();
+    const onSwitchToManagedCodex = vi.fn(async () => "Could not save Codex setup. Disk full");
+
+    await using _screen = await render(
+      guidedDialog(
+        makeProvider({
+          instanceId: codexId,
+          driver: codexDriver,
+          installed: false,
+        }),
+        "Codex",
+        { onSwitchToManagedCodex },
+      ),
+    );
+
+    const builtInBtn = page.getByRole("button", { name: "Use built-in Codex" });
+    await expect.element(builtInBtn).toBeVisible();
+    await userEvent.click(builtInBtn);
+
+    expect(onSwitchToManagedCodex).toHaveBeenCalledOnce();
+    await expect
+      .element(page.getByRole("alert"))
+      .toHaveTextContent("Could not save Codex setup. Disk full");
+    await expect.element(page.getByRole("button", { name: "Install Codex" })).toBeVisible();
+  });
+
+  it("cancels only the sign-in flow started by this dialog when closed", async () => {
+    resetMocks();
+    const onClose = vi.fn();
+    setup.cancelAuth.mockResolvedValue({ _tag: "Success", value: { ok: true } });
+    setup.startAuth.mockImplementation(async () => {
+      const waiting: ProviderAuthState = {
+        instanceId: antigravityId,
+        phase: "waiting",
+        flowId: "flow-agy-owned",
+        authorizationUrl: "https://accounts.google.com/o/oauth2/v2/auth?state=close-test",
+        interaction: {
+          type: "browser",
+          id: "browser-close",
+          url: "https://accounts.google.com/o/oauth2/v2/auth?state=close-test",
+          acceptsCallback: true,
+          requiresConsent: false,
+        },
+        expiresAt: "2026-09-02T00:05:00.000Z",
+        message: null,
+      };
+      setup.auth = waiting;
+      await publish();
+      return { _tag: "Success", value: waiting };
+    });
+
+    const installedAntigravity = makeProvider({
+      instanceId: antigravityId,
+      driver: antigravityDriver,
+      installed: true,
+      auth: { status: "unauthenticated" },
+    });
+
+    {
+      await using _screen = await render(
+        <AgentSetupDialog
+          driver={antigravityDriver}
+          agent="Antigravity CLI"
+          action={{ label: "signIn", opens: "guided", tone: "warn" }}
+          reason={null}
+          onCheckAgain={vi.fn(async () => undefined)}
+          onClose={onClose}
+          setupPanel={
+            <GuidedAgentSetup
+              surface="dialog"
+              environmentId={environmentId}
+              environmentLabel="This Mac"
+              agent="Antigravity CLI"
+              provider={installedAntigravity}
+              platformOs="darwin"
+              readOnly={false}
+            />
+          }
+        />,
+      );
+
+      await userEvent.click(page.getByRole("button", { name: "Sign in with Google" }));
+      await expect.element(page.getByText("Waiting for browser sign-in…")).toBeVisible();
+
+      await userEvent.click(page.getByRole("button", { name: "Close" }));
+      expect(setup.cancelAuth).toHaveBeenCalledWith({
+        environmentId,
+        input: { instanceId: antigravityId, flowId: "flow-agy-owned" },
+      });
+      expect(onClose).toHaveBeenCalledOnce();
+    }
+
+    // Closing a dialog that only observed a flow started elsewhere must leave that flow running.
+    resetMocks();
+    const onCloseExternal = vi.fn();
+    setup.auth = {
+      instanceId: antigravityId,
+      phase: "waiting",
+      flowId: "flow-external",
+      authorizationUrl: "https://accounts.google.com/o/oauth2/v2/auth?state=external",
+      interaction: {
+        type: "browser",
+        id: "browser-external",
+        url: "https://accounts.google.com/o/oauth2/v2/auth?state=external",
+        acceptsCallback: true,
+        requiresConsent: false,
+      },
+      expiresAt: "2026-09-02T00:05:00.000Z",
+      message: null,
+    };
+
+    {
+      await using _screen = await render(
+        <AgentSetupDialog
+          driver={antigravityDriver}
+          agent="Antigravity CLI"
+          action={{ label: "signIn", opens: "guided", tone: "warn" }}
+          reason={null}
+          onCheckAgain={vi.fn(async () => undefined)}
+          onClose={onCloseExternal}
+          setupPanel={
+            <GuidedAgentSetup
+              surface="dialog"
+              environmentId={environmentId}
+              environmentLabel="This Mac"
+              agent="Antigravity CLI"
+              provider={installedAntigravity}
+              platformOs="darwin"
+              readOnly={false}
+            />
+          }
+        />,
+      );
+
+      await userEvent.click(page.getByRole("button", { name: "Close" }));
+      expect(setup.cancelAuth).not.toHaveBeenCalled();
+      expect(onCloseExternal).toHaveBeenCalledOnce();
+    }
   });
 
   it("shows no Cancel button on manual setup and surfaces Copy error when recheck still fails", async () => {
+    resetMocks();
     const onCheckAgain = vi.fn(async () => undefined);
     await using _screen = await render(
       <AgentSetupDialog
-        driver={ProviderDriverKind.make("claudeAgent")}
+        driver={claudeDriver}
         agent="Claude"
         action={{ label: "install", opens: "manual", tone: "none" }}
         reason="claude: command not found"

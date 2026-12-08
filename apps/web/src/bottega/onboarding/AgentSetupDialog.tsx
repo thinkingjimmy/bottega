@@ -1,6 +1,6 @@
 /**
  * [INPUT]: agentAction.logic's AgentAction, AgentSetupDialogParts, the product Dialog and Alert, CommandTerminal, useCopyToClipboard.
- * [OUTPUT]: AgentSetupDialog — the unified Scheme A dialog for Install, Sign in, Update, Fix and Set up of an agent during onboarding.
+ * [OUTPUT]: AgentSetupDialog (unified Scheme A dialog for Install, Sign in, Update, Fix and Set up of an agent) and useRegisterDialogCloseHandler (cancels active sign-in when the user closes the dialog).
  * [POS]: apps/web/src/bottega/onboarding's agent dialog; WelcomePage's AgentsSection opens it from a row and closes it once the agent is ready.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -12,7 +12,16 @@ import type {
 } from "@t3tools/contracts";
 import { ChevronRightIcon, CircleAlertIcon, RefreshCwIcon, TriangleAlertIcon } from "lucide-react";
 import { useGT } from "gt-react";
-import { useId, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
@@ -38,6 +47,21 @@ export interface AgentSetupTerminal {
   readonly keybindings: ServerConfig["keybindings"];
 }
 
+const DialogCloseHandlerContext = createContext<RefObject<(() => void) | null> | null>(null);
+
+/** Registers a cleanup callback invoked only when the user closes AgentSetupDialog. */
+export function useRegisterDialogCloseHandler(handler: (() => void) | null): void {
+  const closeHandlerRef = useContext(DialogCloseHandlerContext);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- binds the active setup panel's close cleanup into the enclosing AgentSetupDialog ref
+  useEffect(() => {
+    if (closeHandlerRef === null) return;
+    closeHandlerRef.current = handler;
+    return () => {
+      if (closeHandlerRef.current === handler) closeHandlerRef.current = null;
+    };
+  }, [closeHandlerRef, handler]);
+}
+
 /**
  * × is the only way out. The footer holds at most one helper on the left and one primary on the
  * right; a running command has no footer, since Stop sits in the terminal. Success closes the
@@ -57,7 +81,7 @@ export function AgentSetupDialog({
   readonly agent: string;
   readonly action: AgentAction;
   readonly reason: string | null;
-  // The agent's own full dialog contents (header + panel + footer), for `opens: "setup"`.
+  // The agent's own full dialog contents (header + panel + footer), for `opens: "setup"` and `opens: "guided"`.
   readonly setupPanel?: ReactNode;
   readonly terminal?: AgentSetupTerminal | undefined;
   // Checks the agent again; resolves once the check is back.
@@ -66,6 +90,7 @@ export function AgentSetupDialog({
 }) {
   const gt = useGT();
   const popupRef = useRef<HTMLDivElement>(null);
+  const closeHandlerRef = useRef<(() => void) | null>(null);
   const manualCmdId = useId();
   const { copyToClipboard, isCopied } = useCopyToClipboard();
   // Set once a check after the user's step came back and the agent is still not ready.
@@ -182,68 +207,77 @@ export function AgentSetupDialog({
     ) : null;
 
   return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogPopup
-        ref={popupRef}
-        initialFocus={popupRef}
-        finalFocus={(interaction) => interaction === "keyboard"}
-        className="max-w-120"
-      >
-        {action.opens === "setup" ? (
-          setupPanel
-        ) : (
-          <>
-            <AgentDialogHeader
-              driver={driver}
-              agent={agent}
-              title={title}
-              description={description}
-            />
-            {alert || commandTerminal ? (
-              <DialogPanel>
-                {alert}
-                {commandTerminal ? (
-                  <div
-                    className={cn(
-                      "w-full",
-                      action.opens === "terminal" &&
-                        stillNotReady &&
-                        "flex flex-col items-start gap-2",
-                    )}
-                  >
-                    {action.opens === "terminal" && stillNotReady ? (
-                      <button
-                        type="button"
-                        aria-expanded={manualCmdOpen}
-                        aria-controls={manualCmdId}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-sm py-0.5 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                        onClick={() => setManualCmdOpen((open) => !open)}
-                      >
-                        <span>{gt`Run manually in your own terminal`}</span>
-                        <ChevronRightIcon
-                          aria-hidden
-                          className={cn(
-                            "size-3.5 transition-transform",
-                            manualCmdOpen && "rotate-90",
-                          )}
-                        />
-                      </button>
-                    ) : null}
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (open) return;
+        closeHandlerRef.current?.();
+        onClose();
+      }}
+    >
+      <DialogCloseHandlerContext.Provider value={closeHandlerRef}>
+        <DialogPopup
+          ref={popupRef}
+          initialFocus={popupRef}
+          finalFocus={(interaction) => interaction === "keyboard"}
+          className="max-w-120"
+        >
+          {action.opens === "setup" || action.opens === "guided" ? (
+            setupPanel
+          ) : (
+            <>
+              <AgentDialogHeader
+                driver={driver}
+                agent={agent}
+                title={title}
+                description={description}
+              />
+              {alert || commandTerminal ? (
+                <DialogPanel>
+                  {alert}
+                  {commandTerminal ? (
                     <div
-                      id={manualCmdId}
-                      hidden={action.opens === "terminal" && stillNotReady && !manualCmdOpen}
-                      className="w-full"
+                      className={cn(
+                        "w-full",
+                        action.opens === "terminal" &&
+                          stillNotReady &&
+                          "flex flex-col items-start gap-2",
+                      )}
                     >
-                      {commandTerminal}
+                      {action.opens === "terminal" && stillNotReady ? (
+                        <button
+                          type="button"
+                          aria-expanded={manualCmdOpen}
+                          aria-controls={manualCmdId}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-sm py-0.5 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                          onClick={() => setManualCmdOpen((open) => !open)}
+                        >
+                          <span>{gt`Run manually in your own terminal`}</span>
+                          <ChevronRightIcon
+                            aria-hidden
+                            className={cn(
+                              "size-3.5 transition-transform",
+                              manualCmdOpen && "rotate-90",
+                            )}
+                          />
+                        </button>
+                      ) : null}
+                      <div
+                        id={manualCmdId}
+                        hidden={action.opens === "terminal" && stillNotReady && !manualCmdOpen}
+                        className="w-full"
+                      >
+                        {commandTerminal}
+                      </div>
                     </div>
-                  </div>
-                ) : null}
-              </DialogPanel>
-            ) : null}
-            {footer ? <DialogFooter className="sm:justify-start">{footer}</DialogFooter> : null}
-          </>
-        )}
-      </DialogPopup>
+                  ) : null}
+                </DialogPanel>
+              ) : null}
+              {footer ? <DialogFooter className="sm:justify-start">{footer}</DialogFooter> : null}
+            </>
+          )}
+        </DialogPopup>
+      </DialogCloseHandlerContext.Provider>
     </Dialog>
   );
 }

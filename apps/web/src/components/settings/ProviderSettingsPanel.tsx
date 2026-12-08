@@ -121,7 +121,7 @@ import { ProviderAccountRow } from "../../bottega/settings/ProviderAccountRow";
 import { ProviderSetupGate } from "../../bottega/settings/ProviderSetupGate";
 import { ProviderAuthenticationSection } from "./ProviderAuthenticationSection";
 import { CodexSetupSection, CodexManagedRuntimeFields } from "./CodexSetupSection";
-import { readCodexSetupMode } from "./CodexSetupSection.logic";
+import { isManagedCodexProvider, readCodexSetupMode } from "./CodexSetupSection.logic";
 // bottega: Fixes for an installed CLI that cannot start.
 import { ProviderRepairSection } from "../../bottega/notices/ProviderRepairSection";
 import { isBrokenCli } from "../../onboarding/welcomePage.logic";
@@ -1224,8 +1224,8 @@ export function EnvironmentProviderSettings({
                 chainVerticalScroll
                 className="@max-[48rem]/providers:-mx-2 @max-[48rem]/providers:w-[calc(100%+1rem)] @min-[48rem]/providers:h-full"
               >
-                {/* bottega: Inset the detail column inside the desktop split card while keeping narrow sections aligned with the page edges. */}
-                <div className="space-y-6 @max-[48rem]/providers:px-2 @max-[48rem]/providers:py-0.5 @min-[48rem]/providers:p-5">
+                {/* bottega: Inset the detail column inside the desktop split card while keeping narrow sections aligned with the page edges, and give setup gates full viewport height to center in. */}
+                <div className="flex min-h-full flex-col gap-6 *:min-w-0 @max-[48rem]/providers:px-2 @max-[48rem]/providers:py-0.5 @min-[48rem]/providers:p-5">
                   {renderProviderInstance(selectedRow, "editor")}
                 </div>
               </ScrollArea>
@@ -1469,10 +1469,9 @@ function ProviderInstanceRow({
     Boolean(liveProvider.compatibilityAdvisory?.message) &&
     Boolean(recommendedVersion) &&
     liveProvider.versionAdvisory?.canInstallVersion === true;
-  // bottega: Switches this Codex to Bottega's built-in runtime; the ChatGPT sign-in then starts.
-  const switchToBuiltInCodex = () => {
-    setStartChatGptSignIn(true);
-    actions.enableInstance(instanceId, {
+  // bottega: Switches this Codex to Bottega's built-in runtime after the mode change persists; the ChatGPT sign-in then starts.
+  const switchToBuiltInCodex = async (): Promise<string | null> => {
+    const saved = await actions.enableInstance(instanceId, {
       ...instance,
       enabled: true,
       config: {
@@ -1481,14 +1480,48 @@ function ProviderInstanceRow({
         setupMode: "managed",
       },
     });
+    if (!saved) return gt`Could not save Codex setup.`;
+    setStartChatGptSignIn(true);
+    return null;
+  };
+  // bottega: Respect managed policy locks for Codex setupMode and Antigravity authMethod in the setup gate.
+  const managedPolicy = useManagedPolicy(environmentId);
+  const codexSetupModeLocked =
+    driver === "codex" &&
+    (managedPolicy?.limits?.providers?.lockedInstanceFields?.[driver]?.includes(
+      "config.setupMode",
+    ) ??
+      false);
+  const antigravityAuthMethodLocked =
+    driver === "antigravity" &&
+    (managedPolicy?.limits?.providers?.lockedInstanceFields?.[driver]?.includes(
+      "config.authMethod",
+    ) ??
+      false);
+  const switchAntigravityToGeminiApiKey = () => {
+    void actions.updateInstance(instanceId, instance, {
+      ...instance,
+      config: {
+        ...(instance.config !== null && typeof instance.config === "object" ? instance.config : {}),
+        authMethod: "gemini-api-key",
+      },
+    });
   };
   // bottega: A signed-in provider shows its account first, beside its name and usage access.
   const accountFirst =
     mode === "editor" && !readOnly && liveProvider?.auth.status === "authenticated";
+  const usesSetupSection =
+    mode === "editor" &&
+    (driver === "antigravity" ||
+      (!readOnly &&
+        codexSetupMode !== "managed" &&
+        liveProvider !== undefined &&
+        !isBrokenCli(liveProvider) &&
+        liveProvider.setup?.canInstall === true));
   // bottega: Where the setup section below is the sign-in itself, it is the account and moves up.
   const setupIsAccount =
     accountFirst &&
-    driver !== "antigravity" &&
+    !usesSetupSection &&
     (codexSetupMode === "managed" ||
       (!isBrokenCli(liveProvider) &&
         Boolean(
@@ -1524,17 +1557,23 @@ function ProviderInstanceRow({
       }
       canWriteSettings={canWriteSettings}
       setup={
-        mode === "editor" && driver === "antigravity" ? (
+        usesSetupSection ? (
           <ProviderSetupSection
             environmentId={environmentId}
             environmentLabel={environmentLabel}
             instanceId={instanceId}
             provider={liveProvider}
-            binaryPath={configuredBinaryPath(instance.config)}
-            authMethod={readAntigravityAuthMethod(instance.config)}
+            binaryPath={
+              driver === "antigravity" ? configuredBinaryPath(instance.config) : undefined
+            }
+            authMethod={
+              driver === "antigravity" ? readAntigravityAuthMethod(instance.config) : undefined
+            }
             enabled={resolveProviderInstanceEnabled(instance)}
             readOnly={readOnly}
             onEnable={() => actions.enableInstance(instanceId, { ...instance, enabled: true })}
+            displayName={driverOption?.label ?? liveProvider?.displayName ?? String(driver)}
+            managedRuntime={driver === "antigravity"}
             // bottega: The account row moves to the top once signed in.
             hideAccount={accountFirst}
           />
@@ -1542,7 +1581,10 @@ function ProviderInstanceRow({
           <CodexSetupSection
             environmentId={environmentId}
             instanceId={instanceId}
-            provider={liveProvider}
+            // bottega: Wait for the managed provider snapshot before auto-starting setup after switching from existing CLI.
+            provider={
+              startChatGptSignIn && !isManagedCodexProvider(liveProvider) ? undefined : liveProvider
+            }
             mode={codexSetupMode}
             // bottega: "Continue with ChatGPT" from the repair rows goes straight on to the sign-in.
             autoStart={startChatGptSignIn}
@@ -1569,9 +1611,11 @@ function ProviderInstanceRow({
             environmentId={environmentId}
             provider={liveProvider}
             readOnly={readOnly}
-            {...(driver === "codex"
+            {...(driver === "codex" && !codexSetupModeLocked
               ? {
-                  onUseBuiltIn: switchToBuiltInCodex,
+                  onUseBuiltIn: () => {
+                    void switchToBuiltInCodex();
+                  },
                 }
               : {})}
           />
@@ -1659,7 +1703,7 @@ function ProviderInstanceRow({
       isUpdating={isInstanceUpdateRunning}
       account={
         accountFirst && !setupIsAccount ? (
-          driver === "antigravity" ? (
+          usesSetupSection && liveProvider.setup?.canAuthenticate ? (
             <ProviderAuthenticationSection
               environmentId={environmentId}
               environmentLabel={environmentLabel}
@@ -1700,7 +1744,14 @@ function ProviderInstanceRow({
       managedCodex={codexSetupMode === "managed"}
       enabled={resolveProviderInstanceEnabled(instance)}
       readOnly={readOnly}
-      onUseBuiltInCodex={codexSetupMode === "existing" ? switchToBuiltInCodex : undefined}
+      onUseBuiltInCodex={
+        codexSetupMode === "existing" && !codexSetupModeLocked ? switchToBuiltInCodex : undefined
+      }
+      onUseGeminiApiKey={
+        driver === "antigravity" && !readOnly && !antigravityAuthMethodLocked
+          ? switchAntigravityToGeminiApiKey
+          : undefined
+      }
       onStartManagedSignIn={() => setStartChatGptSignIn(true)}
     >
       {card}

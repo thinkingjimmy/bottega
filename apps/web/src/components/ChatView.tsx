@@ -22,6 +22,8 @@ import {
 } from "~/bottega/composer/composerFrame";
 // bottega: A new thread starts with its details card closed.
 import { useNewThreadDetailsClosed } from "~/bottega/composer/useNewThreadDetailsClosed";
+// bottega: Dock guided missing/signed-out agent setup onto the composer card and open setup in place over Chat.
+import { useChatProviderSetup } from "~/bottega/composer/providerSetupStrip";
 // bottega: Historical edits use the same composer in the selected message row.
 import { MessageEditPopover } from "~/bottega/messageEdit/MessageEditPopover";
 import {
@@ -406,11 +408,6 @@ import {
   shouldShowComposerContextStrip,
   shouldShowEnvironmentIndicator,
 } from "./BranchToolbar.logic";
-import {
-  getProviderStatusDismissalKey,
-  shouldShowProviderStatusBanner,
-  useProviderStatusBannerDismissed,
-} from "./chat/ProviderStatusBanner";
 import {
   getThreadErrorBannerKey,
   isThreadErrorBannerDismissedForSession,
@@ -1653,17 +1650,19 @@ export default function ChatView(props: ChatViewProps) {
     activeProject?.id ?? null,
   );
   const activeThreadModelInstanceId = activeThread?.modelSelection.instanceId;
-  const { selectedProviderEntry, requestedDriverKind } = resolveComposerProviderSelection({
-    entries: providerInstanceEntries,
-    candidateInstanceIds: [
-      selectedProviderByThreadId,
-      activeRuntime?.providerInstanceId,
-      activeThreadModelInstanceId,
-      activeProjectDefaultModelSelection?.instanceId,
-    ],
-    lockedProvider,
-    lockedInstanceId: activeRuntime?.providerInstanceId ?? activeThreadModelInstanceId,
-  });
+  // bottega: Capture unavailableProviderInstanceId so Option A can dock setup notices when the selected/only enabled provider is missing or signed out.
+  const { selectedProviderEntry, requestedDriverKind, unavailableProviderInstanceId } =
+    resolveComposerProviderSelection({
+      entries: providerInstanceEntries,
+      candidateInstanceIds: [
+        selectedProviderByThreadId,
+        activeRuntime?.providerInstanceId,
+        activeThreadModelInstanceId,
+        activeProjectDefaultModelSelection?.instanceId,
+      ],
+      lockedProvider,
+      lockedInstanceId: activeRuntime?.providerInstanceId ?? activeThreadModelInstanceId,
+    });
   const selectedProvider = selectedProviderEntry?.driverKind ?? requestedDriverKind;
   const activeProviderInstanceId = selectedProviderEntry?.instanceId ?? null;
   const activeProviderStatus = selectedProviderEntry?.snapshot ?? null;
@@ -2101,18 +2100,19 @@ export default function ChatView(props: ChatViewProps) {
     null,
     DismissedFallbackWindowSchema,
   );
-  const providerStatusDismissalKey = getProviderStatusDismissalKey(
-    providerEnvironmentId,
+  // bottega: Dock guided missing/signed-out provider setup onto the composer card and open setup in place over Chat.
+  const chatProviderSetup = useChatProviderSetup({
+    environmentId: providerEnvironmentId,
+    environmentLabel:
+      (activeThread ? activeEnvironment : primaryEnvironment)?.label ?? gt`this computer`,
     activeProviderStatus,
-  );
-  const providerStatusDismissed = useProviderStatusBannerDismissed(providerStatusDismissalKey);
-  const visibleProviderStatus = shouldShowProviderStatusBanner(
-    activeProviderStatus,
-    providerStatusDismissed,
-  )
-    ? activeProviderStatus
-    : null;
-  const hasTimelineTopBanner = Boolean(bannerThreadError) || visibleProviderStatus !== null;
+    unavailableProviderInstanceId,
+    lockedProvider,
+    entries: providerInstanceEntries,
+    providerStatuses,
+  });
+  const hasTimelineTopBanner =
+    Boolean(bannerThreadError) || chatProviderSetup.timelineProviderStatus !== null;
   const activeProjectCwd = activeProject?.workspaceRoot ?? null;
   const activeThreadWorktreePath = activeThread?.worktreePath ?? null;
   const activeWorkspaceRoot = activeThreadWorktreePath ?? activeProjectCwd ?? undefined;
@@ -3105,6 +3105,8 @@ export default function ChatView(props: ChatViewProps) {
       : [];
     if (!localCheckoutBranchMismatch || !showBranchMismatchBanner || !activeBranchMismatchKey) {
       return [
+        // bottega: Dock guided missing/signed-out provider setup onto the top edge of the composer card.
+        ...chatProviderSetup.composerBannerItems,
         ...feedbackBannerItems,
         ...fallbackItems,
         ...limitRecoveryItems,
@@ -3118,6 +3120,8 @@ export default function ChatView(props: ChatViewProps) {
       ];
     }
     return [
+      // bottega: Dock guided missing/signed-out provider setup onto the top edge of the composer card.
+      ...chatProviderSetup.composerBannerItems,
       ...feedbackBannerItems,
       ...fallbackItems,
       ...limitRecoveryItems,
@@ -3422,6 +3426,10 @@ export default function ChatView(props: ChatViewProps) {
     setPendingServerThreadEnvModeEntry,
     setPendingServerThreadStartFromOriginByThreadId,
     scheduleComposerFocus: scheduleComposerFocusStable,
+  });
+  // bottega: Open guided agent setup in place over Chat before falling back to Settings.
+  const openProviderSetupInPlace = useStableCallback((instanceId: ProviderInstanceId) => {
+    if (!chatProviderSetup.openInPlace(instanceId)) openProviderSetupStable(instanceId);
   });
   const { onResume, isResuming } = useComposerResume({
     environmentId,
@@ -4125,7 +4133,8 @@ export default function ChatView(props: ChatViewProps) {
           onPreviousActivePendingUserInputQuestion={onPreviousActivePendingUserInputQuestionStable}
           onChangeActivePendingUserInputCustomAnswer={onChangeActivePendingUserInputCustomAnswer}
           onProviderModelSelect={onProviderModelSelectStable}
-          onOpenProviderSetup={openProviderSetupStable}
+          // bottega: Open guided agent setup in place over Chat from the Model Picker.
+          onOpenProviderSetup={openProviderSetupInPlace}
           getModelDisabledReason={getModelDisabledReason}
           handleRuntimeModeChange={handleRuntimeModeChangeStable}
           focusComposer={focusComposerStable}
@@ -4262,9 +4271,10 @@ export default function ChatView(props: ChatViewProps) {
             {isWorkspaceFileDragActive ? <WorkspaceFileDropOverlay /> : null}
             <ChatBannerLane
               environmentId={activeThread.environmentId}
-              providerStatus={visibleProviderStatus}
-              providerStatusDismissalKey={providerStatusDismissalKey}
-              onOpenProviderSetup={openProviderSetupStable}
+              // bottega: Guided provider setup notices dock onto the composer card instead of the top timeline lane.
+              providerStatus={chatProviderSetup.timelineProviderStatus}
+              providerStatusDismissalKey={chatProviderSetup.dismissalKey}
+              onOpenProviderSetup={openProviderSetupInPlace}
               threadId={activeThread.id}
               threadError={
                 workspaceError && threadErrorIsServerRuntimeError ? null : bannerThreadError
@@ -4793,6 +4803,8 @@ export default function ChatView(props: ChatViewProps) {
         />
       ) : null}
       {embedded ? null : <LinkPullRequestDialogHost />}
+      {/* bottega: Keep Chat threads and unsent drafts intact while installing or signing in to an agent. */}
+      {chatProviderSetup.renderDialog(scheduleComposerFocusStable)}
       {embedded || backgroundThread ? null : <ThreadHandoffFollower shell={activeThreadShell} />}
       <ThreadVisitWatermark threadRef={routeThreadRef} />
       <ExpandedImageDialogHost

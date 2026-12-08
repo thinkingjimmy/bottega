@@ -94,7 +94,7 @@ function EnvironmentProviders({
   readonly providers: ReadonlyArray<ServerProvider>;
 }) {
   const accounts = providers.filter(canManageProvider);
-  // Claude has no in-app sign-in; each account is its own instance on a signed-in config folder.
+  // Claude on an older server has no in-app sign-in; each account is its own instance on a signed-in config folder.
   const claudeAccounts = providers.filter(
     (provider) => provider.driver === CLAUDE_DRIVER && !canManageProvider(provider),
   );
@@ -275,10 +275,23 @@ function ProviderAccount({
                 : usesCredentials
                   ? gt`Connect to load models`
                   : gt`Not signed in`;
+  // bottega: Translate known built-in Claude and Codex auth method labels while retaining server names for unknown methods.
+  const methodLabel = (method: { readonly id: string; readonly name: string }) => {
+    if (provider.driver === CLAUDE_DRIVER) {
+      if (method.id === "claudeai") return gt`Claude subscription`;
+      if (method.id === "console") return gt`Anthropic Console`;
+      if (method.id === "sso") return gt`Single sign-on`;
+    }
+    if (provider.driver === "codex") {
+      if (method.id === "chatgpt") return gt`ChatGPT account`;
+      if (method.id === "apiKey") return gt`API key`;
+    }
+    return method.name;
+  };
   // A provider with several sign-in methods picks one from a menu on the same control.
   const methodActions: MenuAction[] = methods.map((method) => ({
     id: `method:${method.id}`,
-    title: method.name,
+    title: methodLabel(method),
   }));
   const removableMethods = methods.filter((method) => method.canRemove);
   const removeActions: MenuAction[] = removableMethods.length
@@ -289,14 +302,24 @@ function ProviderAccount({
           attributes: { disabled: disabled || active || !canRemoveMethod },
           subactions: removableMethods.map((method) => ({
             id: `remove:${method.id}`,
-            title: method.name,
+            title: methodLabel(method),
             attributes: { destructive: true, disabled: disabled || active || !canRemoveMethod },
           })),
         },
       ]
     : [];
   function startSignIn(methodId?: string) {
-    void run(() => start(methodId ? { environmentId, input: { instanceId, methodId } } : target));
+    // bottega: Mobile clients cannot reach the server's localhost callback, so request client callback mode.
+    void run(() =>
+      start({
+        environmentId,
+        input: {
+          instanceId,
+          callbackMode: "client",
+          ...(methodId ? { methodId } : {}),
+        },
+      }),
+    );
   }
   function signOut() {
     Dialog.alert(
@@ -486,7 +509,10 @@ function ProviderAccount({
           ) : null}
           {showCallback ? (
             <>
-              {field("callback", gt`Final localhost URL`, false)}
+              {/* bottega: Claude remote sign-in expects a one-time sign-in code masked as secret. */}
+              {provider.driver === CLAUDE_DRIVER
+                ? field("callback", gt`Sign-in code`, true)
+                : field("callback", gt`Final localhost URL`, false)}
               <SettingsActionRow
                 icon="arrow.right"
                 label={gt`Continue`}

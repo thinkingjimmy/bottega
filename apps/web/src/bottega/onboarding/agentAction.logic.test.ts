@@ -1,6 +1,6 @@
 /**
  * [INPUT]: agentAction.logic's resolveAgentAction.
- * [OUTPUT]: Unit tests for the button each agent row shows and what it opens.
+ * [OUTPUT]: Unit tests for the button each agent row shows and what it opens (guided, setup, terminal, manual, turnOn).
  * [POS]: apps/web/src/bottega/onboarding tests.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -33,6 +33,7 @@ function provider(driver: string, overrides: Partial<ServerProvider> = {}): Serv
 
 const notInstalled = { installed: false, status: "error", auth: { status: "unknown" } } as const;
 const signedOut = { status: "error", auth: { status: "unauthenticated" } } as const;
+const guidedCaps = { setup: { canInstall: true, canAuthenticate: true } } as const;
 const broken = {
   compatibilityAdvisory: {
     status: "broken",
@@ -42,12 +43,61 @@ const broken = {
   },
 } as const satisfies Partial<ServerProvider>;
 
+const managedCodexSettings: Pick<ServerSettings, "providerInstances" | "projectSettingsOverrides"> =
+  {
+    providerInstances: {
+      [ProviderInstanceId.make("codex")]: {
+        driver: ProviderDriverKind.make("codex"),
+        config: { setupMode: "managed" },
+      },
+    },
+    projectSettingsOverrides: {},
+  };
+
 describe("resolveAgentAction", () => {
   it("shows no button for a ready agent", () => {
     expect(resolveAgentAction(provider("claudeAgent"), undefined)).toBeNull();
   });
 
-  it("installs and signs in to Claude Code from a terminal", () => {
+  it("opens guided setup when the server advertises install or sign-in capabilities", () => {
+    expect(
+      resolveAgentAction(provider("claudeAgent", { ...notInstalled, ...guidedCaps }), undefined),
+    ).toEqual({
+      label: "setUp",
+      tone: "none",
+      opens: "guided",
+    });
+    expect(
+      resolveAgentAction(provider("claudeAgent", { ...signedOut, ...guidedCaps }), undefined),
+    ).toEqual({
+      label: "signIn",
+      tone: "warn",
+      opens: "guided",
+    });
+    expect(
+      resolveAgentAction(provider("codex", { ...notInstalled, ...guidedCaps }), undefined),
+    ).toEqual({
+      label: "setUp",
+      tone: "none",
+      opens: "guided",
+    });
+    expect(
+      resolveAgentAction(provider("antigravity", { ...notInstalled, ...guidedCaps }), undefined),
+    ).toEqual({
+      label: "setUp",
+      tone: "none",
+      opens: "guided",
+    });
+    expect(
+      resolveAgentAction(provider("antigravity", { ...signedOut, ...guidedCaps }), undefined),
+    ).toEqual({
+      label: "signIn",
+      tone: "warn",
+      opens: "guided",
+    });
+  });
+
+  it("falls back to terminal for Claude Code and existing Codex on older servers without setup capabilities", () => {
     expect(resolveAgentAction(provider("claudeAgent", notInstalled), undefined)).toEqual({
       label: "install",
       tone: "none",
@@ -60,10 +110,18 @@ describe("resolveAgentAction", () => {
       opens: "terminal",
       command: "login",
     });
+    expect(resolveAgentAction(provider("codex", notInstalled), undefined)).toEqual({
+      label: "install",
+      tone: "none",
+      opens: "terminal",
+      command: "install",
+    });
   });
 
   it("updates a broken version by installing again, instead of signing in", () => {
-    expect(resolveAgentAction(provider("claudeAgent", broken), undefined)).toEqual({
+    expect(
+      resolveAgentAction(provider("claudeAgent", { ...broken, ...guidedCaps }), undefined),
+    ).toEqual({
       label: "update",
       tone: "warn",
       opens: "terminal",
@@ -77,7 +135,9 @@ describe("resolveAgentAction", () => {
 
   it("installs again a Claude Code CLI that cannot start", () => {
     const cantStart = { status: "error", auth: { status: "unknown" } } as const;
-    expect(resolveAgentAction(provider("claudeAgent", cantStart), undefined)).toEqual({
+    expect(
+      resolveAgentAction(provider("claudeAgent", { ...cantStart, ...guidedCaps }), undefined),
+    ).toEqual({
       label: "fix",
       tone: "err",
       opens: "terminal",
@@ -90,8 +150,13 @@ describe("resolveAgentAction", () => {
     });
   });
 
-  it("opens Codex's own setup card, and explains agents Bottega cannot install", () => {
-    expect(resolveAgentAction(provider("codex", notInstalled), undefined)).toMatchObject({
+  it("keeps managed Codex on its dedicated setup card, and explains agents Bottega cannot install", () => {
+    expect(
+      resolveAgentAction(
+        provider("codex", { ...notInstalled, ...guidedCaps }),
+        managedCodexSettings,
+      ),
+    ).toMatchObject({
       label: "setUp",
       opens: "setup",
     });
