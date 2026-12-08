@@ -270,11 +270,12 @@ it("loads at most one earlier history page per ArrowUp", async () => {
 });
 
 describe("composer menu arrows", () => {
-  function setupOpenMenu() {
-    const { input } = setup("/\nSecond paragraph", true);
+  function setupOpenMenu(overrides: Partial<Parameters<typeof composerCommandKeyHandler>[0]> = {}) {
+    const { input, submitComposer } = setup("/\nSecond paragraph", true);
     const nudgeComposerMenuHighlight = vi.fn();
     const onKey = composerCommandKeyHandler({
       ...input,
+      ...overrides,
       composerMenuItemsRef: {
         current: [
           {
@@ -293,7 +294,12 @@ describe("composer menu arrows", () => {
       }),
       nudgeComposerMenuHighlight,
     });
-    return { onKey, nudgeComposerMenuHighlight };
+    return {
+      onKey,
+      nudgeComposerMenuHighlight,
+      onSelectComposerItem: input.onSelectComposerItem,
+      submitComposer,
+    };
   }
 
   it("moves the highlight on a plain arrow", () => {
@@ -310,6 +316,22 @@ describe("composer menu arrows", () => {
         expect(onKey(key, { ...keyEvent(key, false), [modifier]: true })).toBe(false);
       }
       expect(nudgeComposerMenuHighlight).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["ctrlKey", "metaKey"] as const)(
+    "sends on a %s Enter instead of picking the item when sending needs the modifier",
+    (modifier) => {
+      const { onKey, onSelectComposerItem, submitComposer } = setupOpenMenu({
+        sendShortcut: "mod-enter",
+        routeKind: "server",
+      });
+      expect(onKey("Enter", { ...keyEvent("Enter", false), [modifier]: true })).toBe(true);
+      expect(onSelectComposerItem).not.toHaveBeenCalled();
+      expect(submitComposer).toHaveBeenCalledWith(undefined, "auto", "foreground");
+
+      expect(onKey("Enter", keyEvent("Enter", false))).toBe(true);
+      expect(onSelectComposerItem).toHaveBeenCalledTimes(1);
     },
   );
 });
