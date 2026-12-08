@@ -234,6 +234,11 @@ it("keeps a stashed prompt in the stash until its images finish saving", async (
   const finishReading = await held.promise;
   expect(promptRef.current).toBe("");
 
+  // bottega: A second tab can load the stash while the original tab still owns the encoder.
+  const snapshot = localStorage.getItem(PROMPT_STASH_STORAGE_KEY)!;
+  await act(() => writePromptStashStorageForTest(snapshot));
+  expect(usePromptStashStore.getState().entries[0]?.pendingImageCount).toBe(1);
+
   await act(() => {
     screen.container.querySelector("button")!.click();
   });

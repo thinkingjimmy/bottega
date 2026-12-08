@@ -3,6 +3,11 @@ import { EnvironmentId, MAX_STASH_ENTRIES, StashedPrompt } from "@t3tools/contra
 import * as Schema from "effect/Schema";
 import { create } from "zustand";
 
+// bottega: A live encoder in another tab can still finish the stashed images.
+import {
+  readStashImagePreparation,
+  recoverStashImages,
+} from "./bottega/composer/stashImagePreparation";
 import type { PersistedComposerImageAttachment } from "@t3tools/contracts";
 import { createMemoryStorage, type StateStorage } from "./lib/storage";
 
@@ -34,25 +39,6 @@ const PersistedPromptStashState = Schema.Struct({
 type PersistedPromptStashState = typeof PersistedPromptStashState.Type;
 
 const decodePersistedPromptStashState = Schema.decodeUnknownSync(PersistedPromptStashState);
-
-// Encoders cannot survive reload; clear orphaned counts so entries remain restorable.
-function clearOrphanedPendingImages(entry: PromptStashEntry): PromptStashEntry {
-  if (!entry.pendingImageCount) {
-    return entry.preparing ? { ...entry, pendingQueueMove: true, preparing: false } : entry;
-  }
-  return {
-    ...entry,
-    pendingImageCount: 0,
-    preparing: false,
-    unreadableImageNames: [
-      ...(entry.unreadableImageNames ?? []),
-      ...Array.from(
-        { length: entry.pendingImageCount },
-        (_, index) => `image ${index + 1} (not saved before reload)`,
-      ),
-    ],
-  };
-}
 
 export function partitionStashAttachments(
   attachments: ReadonlyArray<PersistedComposerImageAttachment>,
@@ -122,8 +108,16 @@ function readStoredEntries(): ReadonlyArray<PromptStashEntry> | null {
   }
 }
 
+// bottega: Read storage again after acquiring the lock since the other tab may have finished.
+function readStashEntry(entry: PromptStashEntry) {
+  return readStashImagePreparation(entry, (id) => {
+    const stored = readStoredEntries()?.find((item) => item.id === id);
+    if (stored?.pendingImageCount) updatePreparingEntry(id, recoverStashImages(stored));
+  });
+}
+
 function readPersistedEntries(): ReadonlyArray<PromptStashEntry> | null {
-  return readStoredEntries()?.map(clearOrphanedPendingImages) ?? null;
+  return readStoredEntries()?.map(readStashEntry) ?? null;
 }
 
 /**
@@ -140,15 +134,10 @@ function latestEntries(memory: ReadonlyArray<PromptStashEntry>): ReadonlyArray<P
   const memoryById = new Map(memory.map((entry) => [entry.id, entry]));
   return stored.map((entry) => {
     const local = memoryById.get(entry.id);
-    if (
-      local &&
-      (local.pendingImageCount ||
-        entry.pendingImageCount ||
-        unpersistedFinalizedEntryIds.has(entry.id))
-    ) {
+    if (local && (entry.pendingImageCount || unpersistedFinalizedEntryIds.has(entry.id))) {
       return local;
     }
-    return clearOrphanedPendingImages(entry);
+    return readStashEntry(entry);
   });
 }
 

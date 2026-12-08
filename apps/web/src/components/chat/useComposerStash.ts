@@ -85,7 +85,8 @@ import { isInsideRestingComposerControlScope } from "./composerEventScope";
 import { isEditableFocused } from "../../lib/editableFocus";
 import { isSideChatCommandTarget, isSideChatShortcutTarget } from "./useChatShortcuts";
 import { useStableCallback } from "../../hooks/useStableCallback";
-// bottega: Prepare files on the destination before consuming their shared stash entry.
+// bottega: Coordinate cross-tab encoding and destination file preparation for shared stashes.
+import { withStashImageEncoder } from "~/bottega/composer/stashImagePreparation";
 import { useTakeStashedPrompt } from "~/bottega/composer/restoreStashedPrompt";
 // bottega: The menu and shortcut see all stashes available on this computer.
 import {
@@ -854,7 +855,11 @@ export function useComposerStash(input: {
         });
       }
     };
-    await stashAndEncode().finally(() => stashInFlightRef.current.delete(snapshotKey));
+    // bottega: Closing this tab releases the encoder so another tab can recover the prompt.
+    const saving = images.length
+      ? withStashImageEncoder(entryId, stashAndEncode)
+      : stashAndEncode();
+    await saving.finally(() => stashInFlightRef.current.delete(snapshotKey));
   };
   const stashCurrentPromptStable = useStableCallback(stashCurrentPrompt);
 

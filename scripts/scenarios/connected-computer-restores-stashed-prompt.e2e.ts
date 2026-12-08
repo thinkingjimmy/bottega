@@ -79,6 +79,7 @@ test(
           }
           send.call(this, body);
         };
+        return null;
       });
       await restore.tap();
       await browser.locator("html[data-paused-stash-upload]").waitFor({ state: "attached" });
