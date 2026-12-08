@@ -504,6 +504,7 @@
   "0b013f8eee27ce52": "Wideo niedostępne",
   "0b069aa27d11360d": "Spróbuj ponownie",
   "0b1a5063ffd91314": "Wartości, oddzielone przecinkami",
+  "0b27c2ea7684e0ce": [["project"], ", niepowodzenie"],
   "0b2a63f4f56a2294": "Status gita jest niedostępny.",
   "0b303b3ba7026e1f": "Pliki",
   "0b5b97642bd14ccb": [
@@ -956,6 +957,7 @@
   "14e81fc5c0d311d9": "Zwiń dane użytkownika",
   "14ee7ef93475b6cf": [["label"], " · pozostało ", ["count"]],
   "14ef7f4326f2df8f": "Ponów wczytywanie pozostałych plików",
+  "14f5d6a341385b4b": [["project"], ", gotowe"],
   "15054a99a0bf2e22": "Zapisane poświadczenie zostało odrzucone.",
   "150c59747cd2f473": "Nie udało się załączyć pliku",
   "150f968e128f81fd": "Dodaj commity bez commita scalenia.",
@@ -2676,6 +2678,7 @@
       }
     ]
   ],
+  "330909a8f9f827e3": [["project"], ", pracuje"],
   "331454758e2521c6": "Dodaj nowy projekt",
   "331f996f662b518c": "Oczekuje na przegląd",
   "3326a14ee3ac5341": "Dodaj do czatu",
@@ -7180,6 +7183,7 @@
   "84de1557648737a5": "Powiąż",
   "84e3d9146dd3e79f": "To połączenie nadal używa starych uprawnień, więc niektóre akcje mogą już być niedostępne. Sparuj ponownie nowym łączem z potrzebnymi Ci uprawnieniami.",
   "84ec642b2291157b": "Zaktualizuj projekt",
+  "84efc629c189806a": [["project"], ", potrzebuje Ciebie"],
   "84f4cf2931251360": "Wyślij feedback, aby odrzucić to żądanie",
   "84f52e0e6608a31c": ["Następne wysłanie zachowuje wszystkie ", ["tokens"], " tokenów historii"],
   "850ba6fd38377f70": "Nie udało się przestać udostępniać",

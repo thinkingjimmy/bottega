@@ -490,6 +490,7 @@
   "0b013f8eee27ce52": "Video unavailable",
   "0b069aa27d11360d": "Try Again",
   "0b1a5063ffd91314": "Values, comma-separated",
+  "0b27c2ea7684e0ce": [["project"], ", failed"],
   "0b2a63f4f56a2294": "Git status is unavailable.",
   "0b303b3ba7026e1f": "Files",
   "0b5b97642bd14ccb": [
@@ -929,6 +930,7 @@
   "14e81fc5c0d311d9": "Collapse user input",
   "14ee7ef93475b6cf": [["label"], " · ", ["count"], " left"],
   "14ef7f4326f2df8f": "Retry loading remaining files",
+  "14f5d6a341385b4b": [["project"], ", done"],
   "15054a99a0bf2e22": "The saved credential was rejected.",
   "150c59747cd2f473": "Could not attach file",
   "150f968e128f81fd": "Add the commits without a merge commit.",
@@ -2548,6 +2550,7 @@
       }
     ]
   ],
+  "330909a8f9f827e3": [["project"], ", working"],
   "331454758e2521c6": "Add new project",
   "331f996f662b518c": "Awaiting review",
   "3326a14ee3ac5341": "Add to chat",
@@ -6677,6 +6680,7 @@
   "84de1557648737a5": "Link",
   "84e3d9146dd3e79f": "This connection still uses the old permissions, so some actions may no longer be available. Pair again using a new link with the permissions you need.",
   "84ec642b2291157b": "Update a project",
+  "84efc629c189806a": [["project"], ", needs you"],
   "84f4cf2931251360": "Send feedback to decline this request",
   "84f52e0e6608a31c": ["Next send keeps all ", ["tokens"], " tokens of history"],
   "850ba6fd38377f70": "Could not stop sharing",

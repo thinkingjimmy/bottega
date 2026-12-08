@@ -498,6 +498,7 @@
   "0b013f8eee27ce52": "Vidéo indisponible",
   "0b069aa27d11360d": "Réessayer",
   "0b1a5063ffd91314": "Valeurs, séparées par des virgules",
+  "0b27c2ea7684e0ce": [["project"], ", en échec"],
   "0b2a63f4f56a2294": "Le statut Git est indisponible.",
   "0b303b3ba7026e1f": "Fichiers",
   "0b5b97642bd14ccb": [
@@ -951,6 +952,7 @@
   "14e81fc5c0d311d9": "Réduire la saisie demandée",
   "14ee7ef93475b6cf": [["label"], " · ", ["count"], " restants"],
   "14ef7f4326f2df8f": "Recharger les fichiers restants",
+  "14f5d6a341385b4b": [["project"], ", terminé"],
   "15054a99a0bf2e22": "L’identifiant enregistré a été refusé.",
   "150c59747cd2f473": "Impossible de joindre le fichier",
   "150f968e128f81fd": "Ajoute les commits sans commit de fusion.",
@@ -2589,6 +2591,7 @@
       }
     ]
   ],
+  "330909a8f9f827e3": [["project"], ", en cours"],
   "331454758e2521c6": "Ajouter un nouveau projet",
   "331f996f662b518c": "En attente de revue",
   "3326a14ee3ac5341": "Ajouter à la discussion",
@@ -6793,6 +6796,7 @@
   "84de1557648737a5": "Associer",
   "84e3d9146dd3e79f": "Cette connexion utilise encore les anciennes autorisations ; certaines actions peuvent donc ne plus être disponibles. Appairez-la à nouveau avec un nouveau lien qui a les autorisations nécessaires.",
   "84ec642b2291157b": "Mettre à jour un projet",
+  "84efc629c189806a": [["project"], ", a besoin de vous"],
   "84f4cf2931251360": "Envoyez un commentaire pour refuser cette demande",
   "84f52e0e6608a31c": ["Le prochain envoi conserve les ", ["tokens"], " tokens d’historique"],
   "850ba6fd38377f70": "Impossible d’arrêter le partage",

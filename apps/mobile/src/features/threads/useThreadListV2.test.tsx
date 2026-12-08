@@ -131,8 +131,8 @@ it("reuses a large thread list across tab renders and updates when its inputs ch
   await act(async () => root.render(<Probe input={folderInput} tab="chats" />));
   const grouped = seen.at(-1)!.items;
   expect(grouped.filter((row) => row.type === "project-folder")).toMatchObject([
-    { scope: { title: otherEnvironmentId }, expanded: true, count: 75 },
-    { scope: { title: environmentId }, expanded: false, count: 75 },
+    { scope: { title: otherEnvironmentId }, expanded: true, hiddenCount: 0 },
+    { scope: { title: environmentId }, expanded: false, hiddenCount: 75 },
   ]);
   expect(grouped.filter((row) => row.type === "v2-thread" && row.inProjectFolder)).toHaveLength(75);
   expect(grouped.some((row) => row.type === "v2-settled-shelf")).toBe(true);

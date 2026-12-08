@@ -497,6 +497,7 @@
   "0b013f8eee27ce52": "Vídeo indisponível",
   "0b069aa27d11360d": "Tentar novamente",
   "0b1a5063ffd91314": "Valores, separados por vírgula",
+  "0b27c2ea7684e0ce": [["project"], ", falhou"],
   "0b2a63f4f56a2294": "O status do Git não está disponível.",
   "0b303b3ba7026e1f": "Arquivos",
   "0b5b97642bd14ccb": [
@@ -947,6 +948,7 @@
   "14e81fc5c0d311d9": "Recolher entrada do usuário",
   "14ee7ef93475b6cf": [["label"], " · ", ["count"], " restantes"],
   "14ef7f4326f2df8f": "Tentar carregar os arquivos restantes novamente",
+  "14f5d6a341385b4b": [["project"], ", pronto"],
   "15054a99a0bf2e22": "A credencial salva foi recusada.",
   "150c59747cd2f473": "Não foi possível anexar o arquivo",
   "150f968e128f81fd": "Adiciona os commits sem um commit de merge.",
@@ -2585,6 +2587,7 @@
       }
     ]
   ],
+  "330909a8f9f827e3": [["project"], ", trabalhando"],
   "331454758e2521c6": "Adicionar novo projeto",
   "331f996f662b518c": "Aguardando revisão",
   "3326a14ee3ac5341": "Adicionar ao chat",
@@ -6756,6 +6759,7 @@
   "84de1557648737a5": "Vincular",
   "84e3d9146dd3e79f": "Esta conexão ainda usa as permissões antigas, então algumas ações podem não estar mais disponíveis. Pareie novamente usando um novo link com as permissões de que você precisa.",
   "84ec642b2291157b": "Atualizar um projeto",
+  "84efc629c189806a": [["project"], ", precisa de você"],
   "84f4cf2931251360": "Envie um feedback para recusar esta solicitação",
   "84f52e0e6608a31c": ["O próximo envio mantém todos os ", ["tokens"], " tokens do histórico"],
   "850ba6fd38377f70": "Não foi possível parar de compartilhar",

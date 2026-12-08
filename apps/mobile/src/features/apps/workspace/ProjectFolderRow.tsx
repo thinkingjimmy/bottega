@@ -1,77 +1,174 @@
 /**
- * [INPUT]: A project scope with its icon sources, thread count, and saved expansion state.
- * [OUTPUT]: A disclosure row with the project icon and a title aligned with its conversations.
+ * [INPUT]: A project scope with icon sources, hidden count, status dot, expansion state, and optional new-thread target.
+ * [OUTPUT]: A disclosure row with project icon, status dot, hidden thread count, and sibling new-thread action aligned with its conversations.
  * [POS]: Shared project header in mobile thread lists.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
-import { View } from "react-native";
+import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
+import { useGT } from "gt-react-native";
+import { View, type ViewStyle } from "react-native";
 
 import { ProjectFavicon } from "../../../components/ProjectFavicon";
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText } from "../../../components/ui/AppText";
 import { RowPressable } from "../../../components/ui/RowPressable";
+import { cn } from "../../../lib/cn";
 import { saveMobilePreferences } from "../../../state/preferences";
 import { useAtomCommand } from "../../../state/use-atom-command";
 import {
   PROJECT_FOLDER_HEADER_STYLE,
   PROJECT_FOLDER_ICON_SIZE,
 } from "../../threads/thread-list-v2-row-appearance";
-import type { ProjectFolderListItem } from "../../threads/threadListV2";
+import type { ProjectFolderDot, ProjectFolderListItem } from "../../threads/threadListV2";
 
-export function ProjectFolderRow({ folder }: { readonly folder: ProjectFolderListItem }) {
+const FOLDER_DOT_CLASS_NAME: Record<ProjectFolderDot, string> = {
+  attention: "bg-warning-foreground",
+  failed: "bg-danger-foreground",
+  unread: "bg-adaptive-emerald-600-400",
+  working: "bg-adaptive-sky-600-400",
+};
+
+const PROJECT_FOLDER_CONTAINER_STYLE = {
+  marginHorizontal: PROJECT_FOLDER_HEADER_STYLE.marginHorizontal,
+} satisfies ViewStyle;
+
+const PROJECT_FOLDER_DISCLOSURE_STYLE = {
+  paddingStart: PROJECT_FOLDER_HEADER_STYLE.paddingHorizontal,
+  paddingEnd: 6,
+  columnGap: PROJECT_FOLDER_HEADER_STYLE.columnGap,
+} satisfies ViewStyle;
+
+const PRESSED_OPACITY_STYLE = { opacity: 0.6 } satisfies ViewStyle;
+
+export function ProjectFolderRow({
+  folder,
+  pane = "screen",
+  targetProject,
+  onNewThreadInProject,
+}: {
+  readonly folder: ProjectFolderListItem;
+  readonly pane?: "screen" | "sidebar";
+  readonly targetProject?: EnvironmentProject | undefined;
+  readonly onNewThreadInProject?: ((project: EnvironmentProject) => void) | undefined;
+}) {
+  const gt = useGT();
   const save = useAtomCommand(saveMobilePreferences);
   const { scope } = folder;
   const project = scope.representative;
+  const sidebarPane = pane === "sidebar";
+  const foregroundClassName = sidebarPane ? "text-drawer-foreground" : "text-foreground";
+  const mutedTextClassName = sidebarPane ? "text-drawer-foreground-muted" : "text-foreground-muted";
+  const mutedIconTintClassName = sidebarPane
+    ? "accent-drawer-foreground-muted"
+    : "accent-icon-muted";
+  const interactionClassName = sidebarPane ? "bg-thread-hover" : "bg-row-hover";
+  const showHiddenCount = !folder.expanded && folder.hiddenCount > 0;
+  const folderLabel =
+    folder.dot === "attention"
+      ? gt`${{ project: scope.title }}, needs you`
+      : folder.dot === "failed"
+        ? gt`${{ project: scope.title }}, failed`
+        : folder.dot === "unread"
+          ? gt`${{ project: scope.title }}, done`
+          : folder.dot === "working"
+            ? gt`${{ project: scope.title }}, working`
+            : scope.title;
+
+  const handleToggle = () => {
+    void save({
+      transform: (current) => {
+        const collapsed = current.collapsedProjectGroups ?? [];
+        return {
+          collapsedProjectGroups: collapsed.includes(scope.key)
+            ? collapsed.filter((key) => key !== scope.key)
+            : [...collapsed, scope.key],
+        };
+      },
+    });
+  };
+
   return (
-    <RowPressable
-      accessibilityLabel={scope.title}
-      accessibilityRole="button"
-      accessibilityState={{ expanded: folder.expanded }}
-      accessibilityValue={{ text: String(folder.count) }}
-      className="mt-1 min-h-11 flex-row items-center rounded-xl py-2"
-      style={PROJECT_FOLDER_HEADER_STYLE}
-      onPress={() => {
-        void save({
-          transform: (current) => {
-            const collapsed = current.collapsedProjectGroups ?? [];
-            return {
-              collapsedProjectGroups: collapsed.includes(scope.key)
-                ? collapsed.filter((key) => key !== scope.key)
-                : [...collapsed, scope.key],
-            };
-          },
-        });
-      }}
-    >
-      <View className="shrink-0 items-center" style={{ width: PROJECT_FOLDER_ICON_SIZE }}>
-        <ProjectFavicon
-          environmentId={project.environmentId}
-          open={folder.expanded}
-          projectTitle={project.title}
-          workspaceRoot={project.workspaceRoot}
-          faviconPath={project.faviconPath}
-          projectIcon={project.projectIcon}
-          fallbackProjects={groupIconFallbacks(scope.projects, project)}
-          size={PROJECT_FOLDER_ICON_SIZE}
-        />
-      </View>
-      <AppText
-        textRole="footnote"
-        className="min-w-0 flex-1 font-t3-semibold text-foreground"
-        numberOfLines={1}
+    <View className="mt-1 flex-row items-center" style={PROJECT_FOLDER_CONTAINER_STYLE}>
+      <RowPressable
+        accessibilityLabel={folderLabel}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: folder.expanded }}
+        accessibilityValue={showHiddenCount ? { text: String(folder.hiddenCount) } : undefined}
+        className="min-h-11 flex-1 flex-row items-center rounded-xl py-2"
+        interactionClassName={interactionClassName}
+        style={({ pressed }) =>
+          pressed
+            ? [PROJECT_FOLDER_DISCLOSURE_STYLE, PRESSED_OPACITY_STYLE]
+            : PROJECT_FOLDER_DISCLOSURE_STYLE
+        }
+        onPress={handleToggle}
       >
-        {scope.title}
-      </AppText>
-      <AppText textRole="footnote" className="tabular-nums text-foreground-muted">
-        {folder.count}
-      </AppText>
-      <SymbolView
-        name={folder.expanded ? "chevron.down" : "chevron.right"}
-        size={12}
-        tintColorClassName="accent-icon-muted"
-      />
-    </RowPressable>
+        <View className="shrink-0 items-center" style={{ width: PROJECT_FOLDER_ICON_SIZE }}>
+          <ProjectFavicon
+            environmentId={project.environmentId}
+            open={folder.expanded}
+            projectTitle={project.title}
+            workspaceRoot={project.workspaceRoot}
+            faviconPath={project.faviconPath}
+            projectIcon={project.projectIcon}
+            fallbackProjects={groupIconFallbacks(scope.projects, project)}
+            size={PROJECT_FOLDER_ICON_SIZE}
+          />
+        </View>
+        <AppText
+          textRole="footnote"
+          className={cn("min-w-0 flex-1 font-t3-semibold", foregroundClassName)}
+          numberOfLines={1}
+        >
+          {scope.title}
+        </AppText>
+        {folder.dot !== null ? (
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+            className={cn("h-1.5 w-1.5 shrink-0 rounded-full", FOLDER_DOT_CLASS_NAME[folder.dot])}
+          />
+        ) : null}
+        {showHiddenCount ? (
+          <AppText textRole="footnote" className={cn("shrink-0 tabular-nums", mutedTextClassName)}>
+            {folder.hiddenCount}
+          </AppText>
+        ) : null}
+      </RowPressable>
+      {targetProject && onNewThreadInProject ? (
+        <RowPressable
+          accessibilityLabel={gt`New thread in ${{ project: scope.title }}`}
+          accessibilityRole="button"
+          className="h-11 w-9 shrink-0 items-center justify-center rounded-xl"
+          interactionClassName={interactionClassName}
+          onPress={() => onNewThreadInProject(targetProject)}
+          style={({ pressed }) => (pressed ? PRESSED_OPACITY_STYLE : undefined)}
+        >
+          <SymbolView
+            name="plus"
+            size={14}
+            tintColorClassName={mutedIconTintClassName}
+            type="monochrome"
+          />
+        </RowPressable>
+      ) : null}
+      <RowPressable
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+        className="h-11 w-8 shrink-0 items-center justify-center rounded-xl"
+        interactionClassName={interactionClassName}
+        onPress={handleToggle}
+        style={({ pressed }) => (pressed ? PRESSED_OPACITY_STYLE : undefined)}
+      >
+        <SymbolView
+          name={folder.expanded ? "chevron.down" : "chevron.right"}
+          size={12}
+          tintColorClassName={mutedIconTintClassName}
+          type="monochrome"
+        />
+      </RowPressable>
+    </View>
   );
 }

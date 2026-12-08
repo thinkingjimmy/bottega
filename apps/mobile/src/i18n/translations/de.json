@@ -494,6 +494,7 @@
   "0b013f8eee27ce52": "Video nicht verfügbar",
   "0b069aa27d11360d": "Erneut versuchen",
   "0b1a5063ffd91314": "Werte, durch Kommas getrennt",
+  "0b27c2ea7684e0ce": [["project"], ", fehlgeschlagen"],
   "0b2a63f4f56a2294": "Git-Status ist nicht verfügbar.",
   "0b303b3ba7026e1f": "Dateien",
   "0b5b97642bd14ccb": [
@@ -946,6 +947,7 @@
   "14e81fc5c0d311d9": "Benutzereingabe einklappen",
   "14ee7ef93475b6cf": [["label"], " · noch ", ["count"]],
   "14ef7f4326f2df8f": "Laden der übrigen Dateien wiederholen",
+  "14f5d6a341385b4b": [["project"], ", fertig"],
   "15054a99a0bf2e22": "Die gespeicherten Anmeldedaten wurden abgelehnt.",
   "150c59747cd2f473": "Datei konnte nicht angehängt werden",
   "150f968e128f81fd": "Die Commits ohne Merge-Commit hinzufügen.",
@@ -2579,6 +2581,7 @@
       }
     ]
   ],
+  "330909a8f9f827e3": [["project"], ", arbeitet"],
   "331454758e2521c6": "Neues Projekt hinzufügen",
   "331f996f662b518c": "Wartet auf Review",
   "3326a14ee3ac5341": "Zum Chat hinzufügen",
@@ -6782,6 +6785,7 @@
   "84de1557648737a5": "Verknüpfen",
   "84e3d9146dd3e79f": "Diese Verbindung verwendet noch die alten Berechtigungen, daher sind einige Aktionen möglicherweise nicht mehr verfügbar. Kopple erneut über einen neuen Link mit den benötigten Berechtigungen.",
   "84ec642b2291157b": "Projekt aktualisieren",
+  "84efc629c189806a": [["project"], ", braucht dich"],
   "84f4cf2931251360": "Sende Feedback, um diese Anfrage abzulehnen",
   "84f52e0e6608a31c": [
     "Beim nächsten Senden bleiben alle ",
