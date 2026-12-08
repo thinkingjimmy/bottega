@@ -1480,16 +1480,17 @@ export const SETTINGS_SEARCH_ITEMS = [
       ),
     ],
     environmentOnly: true,
+    scope: "project-defaults",
   },
   {
     id: "follow-change-request-templates",
     title: msg("Follow pull request templates"),
     to: developerAppSettingsPaths["pull-requests"],
-    scope: "environment-defaults",
     searchTerms: [
       msg("repository pr pull request merge request change request description structure"),
     ],
     environmentOnly: true,
+    scope: "project-defaults",
   },
   {
     id: "source-control-writer-model",

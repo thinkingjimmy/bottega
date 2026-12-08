@@ -5,6 +5,7 @@ import { T, useGT, useMessages, Var, select } from "gt-react";
 // bottega: Share numeric columns across the file total and its breakdown.
 import { ThreadPullRequestChanges } from "~/bottega/sourceControl/ThreadPullRequestChanges";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
+import { preloadPullRequestDetailPanel } from "./rightPanelSurfacePreload";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import { selectEnvironmentQueryData } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
@@ -528,6 +529,8 @@ export function ThreadDetailsPrRow({
           size="sm"
           part={part}
           aria-label={openAriaLabel}
+          onPointerEnter={preloadPullRequestDetailPanel}
+          onFocus={preloadPullRequestDetailPanel}
           onClick={onOpen}
           onAuxClick={onOpen}
         />

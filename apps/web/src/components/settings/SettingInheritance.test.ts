@@ -149,3 +149,24 @@ describe("settingInheritanceLayers", () => {
     }
   });
 });
+
+describe("settingInheritanceLayers agent feedback", () => {
+  it("labels agent feedback modes as the Labs picker does", () => {
+    // bottega: Bottega defaults agentFeedback.mode to "on-request".
+    const settings = { ...DEFAULT_SERVER_SETTINGS, agentFeedback: { mode: "off" as const } };
+    const layers = settingInheritanceLayers(
+      {
+        environmentId,
+        label: "Laptop",
+        projectId: null,
+        ...resolveProjectSettings(settings, projectId),
+      },
+      settings,
+      "agentFeedback",
+    );
+    expect(layers.map((layer) => [layer.key, layer.value, layer.effective])).toEqual([
+      ["environment", "Off", true],
+      ["built-in", "When I ask", false],
+    ]);
+  });
+});
