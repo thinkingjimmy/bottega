@@ -119,9 +119,9 @@ import { ProviderSetupSection, readAntigravityAuthMethod } from "./ProviderSetup
 // bottega: A provider shows one setup step at a time until it can run, then its account first.
 import { ProviderAccountRow } from "../../bottega/settings/ProviderAccountRow";
 import { ProviderSetupGate } from "../../bottega/settings/ProviderSetupGate";
+import { useProviderSetupOrchestration } from "../../bottega/settings/useProviderSetupOrchestration";
 import { ProviderAuthenticationSection } from "./ProviderAuthenticationSection";
 import { CodexSetupSection, CodexManagedRuntimeFields } from "./CodexSetupSection";
-import { readCodexSetupMode } from "./CodexSetupSection.logic";
 // bottega: Fixes for an installed CLI that cannot start.
 import { ProviderRepairSection } from "../../bottega/notices/ProviderRepairSection";
 import { isBrokenCli } from "../../onboarding/welcomePage.logic";
@@ -1224,8 +1224,8 @@ export function EnvironmentProviderSettings({
                 chainVerticalScroll
                 className="@max-[48rem]/providers:-mx-2 @max-[48rem]/providers:w-[calc(100%+1rem)] @min-[48rem]/providers:h-full"
               >
-                {/* bottega: Inset the detail column inside the desktop split card while keeping narrow sections aligned with the page edges. */}
-                <div className="space-y-6 @max-[48rem]/providers:px-2 @max-[48rem]/providers:py-0.5 @min-[48rem]/providers:p-5">
+                {/* bottega: Inset the detail column inside the desktop split card while keeping narrow sections aligned with the page edges, and give setup gates full viewport height to center in. */}
+                <div className="flex min-h-full flex-col gap-6 *:min-w-0 @max-[48rem]/providers:px-2 @max-[48rem]/providers:py-0.5 @min-[48rem]/providers:p-5">
                   {renderProviderInstance(selectedRow, "editor")}
                 </div>
               </ScrollArea>
@@ -1459,9 +1459,18 @@ function ProviderInstanceRow({
         onReset: () => actions.writeProjectOverride(instanceId, undefined),
       }
     : undefined;
-  const codexSetupMode = driver === "codex" ? readCodexSetupMode(instance.config) : null;
-  // bottega: Set when the repair rows switch Codex to its built-in runtime; the sign-in then starts.
-  const [startChatGptSignIn, setStartChatGptSignIn] = useState(false);
+  // bottega: Encapsulate setup gate switching, policy locks, and account/setup placement in a Bottega hook.
+  const setupOrchestration = useProviderSetupOrchestration({
+    environmentId,
+    instanceId,
+    instance,
+    driver,
+    liveProvider,
+    mode,
+    readOnly,
+    enableInstance: actions.enableInstance,
+    updateInstance: actions.updateInstance,
+  });
   const recommendedVersion = liveProvider?.compatibilityAdvisory?.recommendedVersion;
   const canInstallRecommended =
     !readOnly &&
@@ -1469,32 +1478,6 @@ function ProviderInstanceRow({
     Boolean(liveProvider.compatibilityAdvisory?.message) &&
     Boolean(recommendedVersion) &&
     liveProvider.versionAdvisory?.canInstallVersion === true;
-  // bottega: Switches this Codex to Bottega's built-in runtime; the ChatGPT sign-in then starts.
-  const switchToBuiltInCodex = () => {
-    setStartChatGptSignIn(true);
-    actions.enableInstance(instanceId, {
-      ...instance,
-      enabled: true,
-      config: {
-        ...(instance.config !== null && typeof instance.config === "object" ? instance.config : {}),
-        enabled: true,
-        setupMode: "managed",
-      },
-    });
-  };
-  // bottega: A signed-in provider shows its account first, beside its name and usage access.
-  const accountFirst =
-    mode === "editor" && !readOnly && liveProvider?.auth.status === "authenticated";
-  // bottega: Where the setup section below is the sign-in itself, it is the account and moves up.
-  const setupIsAccount =
-    accountFirst &&
-    driver !== "antigravity" &&
-    (codexSetupMode === "managed" ||
-      (!isBrokenCli(liveProvider) &&
-        Boolean(
-          liveProvider.setup?.canAuthenticate ||
-          (liveProvider.driver === "acpRegistry" && liveProvider.installed),
-        )));
 
   const card = (
     <ProviderInstanceCard
@@ -1514,7 +1497,7 @@ function ProviderInstanceRow({
       onSelect={mode === "list" ? () => actions.selectInstance(instanceId) : undefined}
       readOnly={readOnly}
       runtime={
-        mode === "editor" && codexSetupMode === "managed" ? (
+        mode === "editor" && setupOrchestration.codexSetupMode === "managed" ? (
           <CodexManagedRuntimeFields
             environmentId={environmentId}
             instanceId={instanceId}
@@ -1524,29 +1507,36 @@ function ProviderInstanceRow({
       }
       canWriteSettings={canWriteSettings}
       setup={
-        mode === "editor" && driver === "antigravity" ? (
+        setupOrchestration.usesSetupSection ? (
           <ProviderSetupSection
             environmentId={environmentId}
             environmentLabel={environmentLabel}
             instanceId={instanceId}
             provider={liveProvider}
-            binaryPath={configuredBinaryPath(instance.config)}
-            authMethod={readAntigravityAuthMethod(instance.config)}
+            binaryPath={
+              driver === "antigravity" ? configuredBinaryPath(instance.config) : undefined
+            }
+            authMethod={
+              driver === "antigravity" ? readAntigravityAuthMethod(instance.config) : undefined
+            }
             enabled={resolveProviderInstanceEnabled(instance)}
             readOnly={readOnly}
             onEnable={() => actions.enableInstance(instanceId, { ...instance, enabled: true })}
+            displayName={driverOption?.label ?? liveProvider?.displayName ?? String(driver)}
+            managedRuntime={driver === "antigravity"}
             // bottega: The account row moves to the top once signed in.
-            hideAccount={accountFirst}
+            hideAccount={setupOrchestration.accountFirst}
           />
-        ) : mode === "editor" && codexSetupMode === "managed" ? (
+        ) : mode === "editor" && setupOrchestration.codexSetupMode === "managed" ? (
           <CodexSetupSection
             environmentId={environmentId}
             instanceId={instanceId}
-            provider={liveProvider}
-            mode={codexSetupMode}
+            // bottega: Wait for the managed provider snapshot before auto-starting setup after switching from existing CLI.
+            provider={setupOrchestration.managedCodexProvider}
+            mode={setupOrchestration.codexSetupMode}
             // bottega: "Continue with ChatGPT" from the repair rows goes straight on to the sign-in.
-            autoStart={startChatGptSignIn}
-            onAutoStartConsumed={() => setStartChatGptSignIn(false)}
+            autoStart={setupOrchestration.startChatGptSignIn}
+            onAutoStartConsumed={setupOrchestration.consumeAutoStart}
             enabled={resolveProviderInstanceEnabled(instance)}
             readOnly={readOnly}
             onModeChange={(setupMode) =>
@@ -1569,10 +1559,8 @@ function ProviderInstanceRow({
             environmentId={environmentId}
             provider={liveProvider}
             readOnly={readOnly}
-            {...(driver === "codex"
-              ? {
-                  onUseBuiltIn: switchToBuiltInCodex,
-                }
+            {...(setupOrchestration.onRepairUseBuiltIn
+              ? { onUseBuiltIn: setupOrchestration.onRepairUseBuiltIn }
               : {})}
           />
         ) : mode === "editor" &&
@@ -1658,8 +1646,10 @@ function ProviderInstanceRow({
       }
       isUpdating={isInstanceUpdateRunning}
       account={
-        accountFirst && !setupIsAccount ? (
-          driver === "antigravity" ? (
+        setupOrchestration.accountFirst &&
+        !setupOrchestration.setupIsAccount &&
+        liveProvider !== undefined ? (
+          setupOrchestration.usesSetupSection && liveProvider.setup?.canAuthenticate ? (
             <ProviderAuthenticationSection
               environmentId={environmentId}
               environmentLabel={environmentLabel}
@@ -1672,8 +1662,8 @@ function ProviderInstanceRow({
           )
         ) : undefined
       }
-      setupIsAccount={setupIsAccount}
-      setupAfterModels={accountFirst}
+      setupIsAccount={setupOrchestration.setupIsAccount}
+      setupAfterModels={setupOrchestration.accountFirst}
     />
   );
   if (mode !== "editor") return card;
@@ -1697,11 +1687,12 @@ function ProviderInstanceRow({
       }
       binaryPath={configuredBinaryPath(instance.config)}
       antigravityAuthMethod={readAntigravityAuthMethod(instance.config)}
-      managedCodex={codexSetupMode === "managed"}
+      managedCodex={setupOrchestration.codexSetupMode === "managed"}
       enabled={resolveProviderInstanceEnabled(instance)}
       readOnly={readOnly}
-      onUseBuiltInCodex={codexSetupMode === "existing" ? switchToBuiltInCodex : undefined}
-      onStartManagedSignIn={() => setStartChatGptSignIn(true)}
+      onUseBuiltInCodex={setupOrchestration.onUseBuiltInCodex}
+      onUseGeminiApiKey={setupOrchestration.onUseGeminiApiKey}
+      onStartManagedSignIn={setupOrchestration.startManagedSignIn}
     >
       {card}
     </ProviderSetupGate>

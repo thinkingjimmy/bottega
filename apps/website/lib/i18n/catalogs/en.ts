@@ -313,7 +313,7 @@ export const en = {
     title: "Your work stays yours.",
     introduction:
       "Bottega does not collect data about how you use it. The code that would send such data is not in the product, so there is nothing to turn off.",
-    updated: "Last updated: 2026-12-04",
+    updated: "Last updated: 2026-12-08",
     sections: [
       {
         title: "What we do not collect",
@@ -341,6 +341,7 @@ export const en = {
         ],
         items: [
           "The AI you chose: your messages and code go to the provider of the agent that you installed and selected. That provider's own terms apply.",
+          "Agent installers and sign-in: when you click Install for Claude Code, Codex, or Antigravity CLI, Bottega runs that vendor's official install script (claude.ai, chatgpt.com, or antigravity.google) on the selected computer. Any sign-in code or API key you enter is sent to that computer's CLI over your active connection (through the Bottega relay when connected via Bottega Connect) and is never stored or logged by Bottega.",
           "Updates: the app asks GitHub for the latest version, with its own version and platform.",
           "Model lists and prices: public files from the providers and from GitHub.",
           "Link icons: for a link to a public website, the app asks Google's icon service for the icon, with the name of that website. Local and private addresses are never sent.",

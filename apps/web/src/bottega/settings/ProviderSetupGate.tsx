@@ -1,6 +1,6 @@
 /**
- * [INPUT]: A provider instance, its live snapshot, how it runs (CLI or Bottega's managed Codex), and the full provider settings as children.
- * [OUTPUT]: Until the provider can run, a screen with only its next step: install it, or sign in. The official installer and sign-in command run in Bottega's terminal where Bottega knows them; managed Codex starts its ChatGPT sign-in; Antigravity keeps its own in-app flow.
+ * [INPUT]: A provider instance, its live snapshot, how it runs (CLI, Antigravity, or Bottega's managed Codex), optional mode-switch callbacks, and the full provider settings as children.
+ * [OUTPUT]: Until the provider can run, a focused setup screen reusing GuidedAgentSetup inline (no outer dialog card, duplicate header, status badge, or footer chrome) for guided providers, with legacy terminal and managed Codex fallbacks.
  * [POS]: Bottega's setup gate for every provider in the settings detail pane; the inherited panel wraps the editor with it.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -24,7 +24,7 @@ import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { CommandTerminal } from "../notices/CommandTerminal";
-import { AntigravitySetupGate } from "./AntigravitySetupGate";
+import { GuidedAgentSetup } from "../onboarding/GuidedAgentSetup";
 import {
   isTerminalSetupDriver,
   providerInstallCommand,
@@ -45,44 +45,86 @@ interface ProviderSetupGateProps {
   readonly managedCodex: boolean;
   readonly enabled: boolean;
   readonly readOnly: boolean;
-  // Switches this Codex to Bottega's own copy and starts its ChatGPT sign-in, as onboarding does.
-  readonly onUseBuiltInCodex?: (() => void) | undefined;
+  // Switches this Codex to Bottega's own copy and starts its ChatGPT sign-in, as onboarding does. Return an error string on save failure.
+  readonly onUseBuiltInCodex?: (() => Promise<string | null | void> | void) | undefined;
+  // Switches Antigravity to Gemini API key mode, unblocking the gate so the API key field appears.
+  readonly onUseGeminiApiKey?: (() => void) | undefined;
   // Starts the ChatGPT sign-in of an instance that already uses Bottega's own Codex.
   readonly onStartManagedSignIn: () => void;
   readonly children: ReactNode;
 }
 
+function antigravityUsesGoogleSignIn(authMethod: AntigravityAuthMethod): boolean {
+  return authMethod === "oauth-personal" || authMethod === "oauth-business";
+}
+
+function hasCustomCliBinaryPath(
+  driver: ServerProvider["driver"],
+  binaryPath: string | undefined,
+): boolean {
+  const trimmed = binaryPath?.trim() ?? "";
+  if (!trimmed) return false;
+  if (driver === "claudeAgent") return trimmed !== "claude";
+  if (driver === "codex") return trimmed !== "codex";
+  return false;
+}
+
+function shouldGateAntigravity(props: ProviderSetupGateProps): boolean {
+  const provider = props.provider;
+  if (
+    props.readOnly ||
+    !props.enabled ||
+    provider === undefined ||
+    !provider.enabled ||
+    provider.setup === undefined ||
+    !antigravityUsesGoogleSignIn(props.antigravityAuthMethod) ||
+    provider.auth.status === "authenticated"
+  ) {
+    return false;
+  }
+  const usesCustomBinary = Boolean(props.binaryPath?.trim());
+  if (!provider.installed && (usesCustomBinary || !provider.setup.canInstall)) {
+    return false;
+  }
+  if (provider.installed && !provider.setup.canAuthenticate) {
+    return false;
+  }
+  return true;
+}
+
 /** Settings of a provider that cannot run yet have no effect, so the pane shows only its next step. */
 export function ProviderSetupGate(props: ProviderSetupGateProps) {
   const [showAll, setShowAll] = useState(false);
-  if (props.provider?.driver === "antigravity") {
-    return (
-      <AntigravitySetupGate
-        environmentId={props.environmentId}
-        environmentLabel={props.environmentLabel}
-        instanceId={props.instanceId}
-        provider={props.provider}
-        displayName={props.displayName}
-        icon={props.icon}
-        binaryPath={props.binaryPath}
-        authMethod={props.antigravityAuthMethod}
-        enabled={props.enabled}
-        readOnly={props.readOnly}
-      >
-        {props.children}
-      </AntigravitySetupGate>
-    );
-  }
-  const step = providerSetupStep(props.provider, { managedCodex: props.managedCodex });
-  if (showAll || props.readOnly || !props.enabled || step === null || !props.provider) {
+  if (showAll || props.readOnly || !props.enabled || !props.provider) {
     return props.children;
   }
   const leave = () => setShowAll(true);
-  return props.managedCodex ? (
-    <ManagedCodexStep {...props} provider={props.provider} onShowAll={leave} />
-  ) : (
-    <CliStep {...props} provider={props.provider} step={step} onShowAll={leave} />
-  );
+
+  if (props.provider.driver === "antigravity") {
+    if (!shouldGateAntigravity(props)) return props.children;
+    return <GuidedGateStep {...props} provider={props.provider} onShowAll={leave} />;
+  }
+
+  const step = providerSetupStep(props.provider, { managedCodex: props.managedCodex });
+  if (step === null) return props.children;
+
+  if (props.managedCodex) {
+    return <ManagedCodexStep {...props} provider={props.provider} onShowAll={leave} />;
+  }
+
+  // A missing Claude or Codex configured with a custom executable cannot be repaired by the default installer; show the binary-path editor instead.
+  if (step === "install" && hasCustomCliBinaryPath(props.provider.driver, props.binaryPath)) {
+    return props.children;
+  }
+
+  const canGuideStep =
+    (step === "install" && props.provider.setup?.canInstall === true) ||
+    (step === "signIn" && props.provider.setup?.canAuthenticate === true);
+  if (canGuideStep) {
+    return <GuidedGateStep {...props} provider={props.provider} onShowAll={leave} />;
+  }
+
+  return <CliStep {...props} provider={props.provider} step={step} onShowAll={leave} />;
 }
 
 type StepProps = ProviderSetupGateProps & {
@@ -90,14 +132,68 @@ type StepProps = ProviderSetupGateProps & {
   readonly onShowAll: () => void;
 };
 
-function footerLabel(
-  provider: ServerProvider,
-  environmentLabel: string,
-  gt: ReturnType<typeof useGT>,
-) {
-  return provider.installed && provider.version
-    ? gt`Installed ${{ version: provider.version }} on ${{ environment: environmentLabel }}`
-    : environmentLabel;
+/**
+ * Reuses the exact GuidedAgentSetup inner content centered on the Settings right pane (no outer
+ * dialog card, no duplicate header, no status badge, and no footer chrome).
+ */
+function GuidedGateStep(props: StepProps) {
+  const { environmentId, environmentLabel, provider, displayName } = props;
+  const serverConfig = useAtomValue(serverEnvironment.configValueAtom(environmentId));
+  const refreshProviders = useAtomCommand(serverEnvironment.refreshProviders, {
+    reportFailure: false,
+  });
+  const os = serverConfig?.environment.platform.os;
+  const loginCommand =
+    serverConfig && os && isTerminalSetupDriver(provider.driver)
+      ? resolveOnboardingProviderLoginCommand(provider, serverConfig.settings, os)
+      : null;
+  const terminal =
+    loginCommand && serverConfig
+      ? {
+          environmentId,
+          providerInstanceId: provider.instanceId,
+          cwd: serverConfig.cwd,
+          command: loginCommand,
+          keybindings: serverConfig.keybindings,
+        }
+      : undefined;
+
+  return (
+    <section
+      aria-label={displayName}
+      // Stretches to fill the detail ScrollArea viewport so GuidedAgentSetup sits centered without overflow.
+      className="flex w-full min-w-0 flex-1 items-center justify-center px-1 py-6 @min-[48rem]/providers:px-0 @min-[48rem]/providers:py-4"
+    >
+      <GuidedAgentSetup
+        surface="inline"
+        environmentId={environmentId}
+        environmentLabel={environmentLabel}
+        agent={displayName}
+        provider={provider}
+        platformOs={os}
+        readOnly={props.readOnly}
+        terminal={terminal}
+        onSwitchToManagedCodex={
+          provider.driver === "codex" && props.onUseBuiltInCodex
+            ? async () => {
+                const error = await props.onUseBuiltInCodex?.();
+                if (!error) props.onShowAll();
+                return error;
+              }
+            : undefined
+        }
+        onUseGeminiApiKey={provider.driver === "antigravity" ? props.onUseGeminiApiKey : undefined}
+        onCheckAgain={() =>
+          refreshProviders({ environmentId, input: { instanceId: provider.instanceId } })
+        }
+        onAuthSucceeded={
+          provider.driver === "antigravity" && provider.auth.status === "unknown"
+            ? props.onShowAll
+            : undefined
+        }
+      />
+    </section>
+  );
 }
 
 /** Bottega's own Codex installs itself during the ChatGPT sign-in, whose flow lives in the full settings. */
@@ -137,8 +233,6 @@ function ManagedCodexStep(props: StepProps) {
         />
       }
       error={auth?.phase === "failed" ? auth.message : null}
-      footer={footerLabel(props.provider, props.environmentLabel, gt)}
-      onShowAll={props.onShowAll}
     />
   );
 }
@@ -196,8 +290,9 @@ function CliStep(props: StepProps & { readonly step: ProviderSetupStep }) {
     provider.driver === "codex" && props.onUseBuiltInCodex ? (
       <ChatGptConnectionButton
         onClick={() => {
-          props.onShowAll();
-          props.onUseBuiltInCodex?.();
+          void Promise.resolve(props.onUseBuiltInCodex?.()).then((error) => {
+            if (!error) props.onShowAll();
+          });
         }}
       />
     ) : null;
@@ -248,8 +343,6 @@ function CliStep(props: StepProps & { readonly step: ProviderSetupStep }) {
       actions={actions}
       extra={extra}
       wide={extra !== null}
-      footer={footerLabel(provider, environmentLabel, gt)}
-      onShowAll={props.onShowAll}
     />
   );
 }

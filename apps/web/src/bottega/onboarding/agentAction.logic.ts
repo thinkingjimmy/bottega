@@ -1,15 +1,15 @@
 /**
- * [INPUT]: welcomePage.logic's agent states and ServerProvider fields.
- * [OUTPUT]: resolveAgentAction — the one button an agent row shows, its tone, and what the button opens.
+ * [INPUT]: welcomePage.logic's agent states and ServerProvider fields (including setup capabilities).
+ * [OUTPUT]: resolveAgentAction — the one button an agent row shows, its tone, and what the button opens (turnOn, guided, setup, terminal, or manual).
  * [POS]: apps/web/src/bottega/onboarding's rule for agent rows; WelcomePage's AgentsSection and AgentSetupDialog read it.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ServerProvider, ServerSettings } from "@t3tools/contracts";
+import { isProviderAvailable, type ServerProvider, type ServerSettings } from "@t3tools/contracts";
 
 import {
+  codexNeedsSetup,
   isBrokenCli,
   isBrokenVersion,
-  welcomeAgentNeedsSetup,
   welcomeAgentState,
 } from "../../onboarding/welcomePage.logic";
 
@@ -28,10 +28,11 @@ export type AgentAction = {
   // The button's color and icon: neutral, a step left to take, or something broken.
   readonly tone: "none" | "warn" | "err";
   /**
-   * turnOn: saves at once. setup: the agent's own setup card. terminal: runs `command` in a
-   * terminal. manual: Bottega cannot do it, so the dialog shows the reason and Check again.
+   * turnOn: saves at once. guided: unified in-app install & sign-in dialog. setup: managed Codex's
+   * own ChatGPT setup card. terminal: runs `command` in a terminal. manual: Bottega cannot do it,
+   * so the dialog shows the reason and Check again.
    */
-  readonly opens: "turnOn" | "setup" | "terminal" | "manual";
+  readonly opens: "turnOn" | "guided" | "setup" | "terminal" | "manual";
   // For `terminal`: sign in with the agent's login command, else install (also updates).
   readonly command?: "login" | "install";
 };
@@ -51,7 +52,8 @@ export function resolveAgentAction(
       ? { label: "update", tone: "warn", opens: "terminal", command: "install" }
       : { label: "update", tone: "warn", opens: "manual" };
   }
-  if (welcomeAgentNeedsSetup(provider, settings)) {
+  // Managed Codex keeps its dedicated ChatGPT setup dialog.
+  if (codexNeedsSetup(provider, settings)) {
     return {
       label: "setUp",
       tone: state === "attention" ? "err" : state === "signIn" ? "warn" : "none",
@@ -59,14 +61,29 @@ export function resolveAgentAction(
     };
   }
   if (state === "install") {
+    if (provider.setup?.canInstall) {
+      return { label: "setUp", tone: "none", opens: "guided" };
+    }
     return terminal
       ? { label: "install", tone: "none", opens: "terminal", command: "install" }
       : { label: "install", tone: "none", opens: "manual" };
   }
   if (state === "signIn") {
+    if (provider.setup?.canAuthenticate) {
+      return { label: "signIn", tone: "warn", opens: "guided" };
+    }
     return terminal
       ? { label: "signIn", tone: "warn", opens: "terminal", command: "login" }
       : { label: "signIn", tone: "warn", opens: "manual" };
+  }
+  // An installed Antigravity that isn't authenticated yet can recover through guided sign-in.
+  if (
+    provider.driver === "antigravity" &&
+    provider.setup?.canAuthenticate &&
+    provider.auth.status !== "authenticated" &&
+    isProviderAvailable(provider)
+  ) {
+    return { label: "setUp", tone: "err", opens: "guided" };
   }
   // A CLI that is installed but cannot start is installed again.
   return terminal && isBrokenCli(provider)

@@ -5,6 +5,10 @@ import {
   type ServerProvider,
   type ServerSettings,
 } from "@t3tools/contracts";
+import {
+  type VendorCliInstallDriver,
+  vendorCliInstallCommand,
+} from "@t3tools/shared/vendorCliInstall";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
@@ -44,24 +48,12 @@ export function getOnboardingProviderState(provider: ServerProvider | undefined)
   return "attention";
 }
 
-// These need no Node/npm and install where provider maintenance recognizes native binaries.
-const NATIVE_INSTALL_COMMANDS = {
-  claudeAgent: {
-    windows: "irm https://claude.ai/install.ps1 | iex",
-    posix: "curl -fsSL https://claude.ai/install.sh | bash",
-  },
-  codex: {
-    windows: "irm https://chatgpt.com/codex/install.ps1 | iex",
-    posix: "curl -fsSL https://chatgpt.com/codex/install.sh | sh",
-  },
-} as const;
-
+// bottega: Keep the shared helper name while delegating to the server/client vendor CLI command table.
 export function resolveOnboardingProviderInstallCommand(
-  driver: keyof typeof NATIVE_INSTALL_COMMANDS,
+  driver: VendorCliInstallDriver,
   platform: ExecutionEnvironmentPlatformOs,
 ): string {
-  const commands = NATIVE_INSTALL_COMMANDS[driver];
-  return platform === "windows" ? commands.windows : commands.posix;
+  return vendorCliInstallCommand(driver, platform);
 }
 
 export function resolveOnboardingProviderLoginCommand(

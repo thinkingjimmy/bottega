@@ -40,8 +40,8 @@ import { OnboardingPreview } from "../../bottega/onboarding/OnboardingPreview";
 // bottega: Bring-your-projects ask screen with local privacy in the lead and an optional Switch card.
 import { OnboardingProjectsAsk } from "../../bottega/onboarding/OnboardingProjectsAsk";
 import { OnboardingScene } from "../../bottega/onboarding/OnboardingScene";
-// bottega: Set up Antigravity without leaving onboarding.
-import { OnboardingAntigravitySetup } from "../../bottega/onboarding/OnboardingAntigravitySetup";
+// bottega: Unified flat install and sign-in dialog for CLI and managed agents.
+import { GuidedAgentSetup } from "../../bottega/onboarding/GuidedAgentSetup";
 import {
   type OnboardingStep,
   resolveOnboardingStep,
@@ -105,7 +105,7 @@ import {
 import { waitForProject } from "../../state/entities";
 import { useEnvironment, useEnvironments, usePrimaryEnvironmentId } from "../../state/environments";
 import { useEnvironmentStateHeldFor } from "../../hooks/useEnvironmentDisconnectDelay";
-import { useManagedPolicy } from "../../state/managedPolicy";
+import { managedInstanceLocks, useManagedPolicy } from "../../state/managedPolicy";
 import { useProjectScans } from "../../onboarding/useProjectScans";
 import { serverEnvironment } from "../../state/server";
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
@@ -114,7 +114,7 @@ import { getProviderSummary } from "../settings/providerStatus";
 import { AddProviderInstanceDialog } from "../settings/AddProviderInstanceDialog";
 import { useDesktopCliCommand } from "../settings/CliCommandSettingsRow";
 import { CodexSetupSection } from "../settings/CodexSetupSection";
-import { readCodexSetupMode } from "../settings/CodexSetupSection.logic";
+import { isManagedCodexProvider, readCodexSetupMode } from "../settings/CodexSetupSection.logic";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { ACPRegistryIcon } from "../Icons";
 import { Button } from "../ui/button";
@@ -592,8 +592,15 @@ function AgentsSection({
   const [dialog, setDialog] = useState<{
     readonly provider: ServerProvider;
     readonly action: AgentAction;
+    readonly autoStart?: boolean;
   } | null>(null);
   const [cliTerminalFor, setCliTerminalFor] = useState<ProviderInstanceId | null>(null);
+  const codexLocks = managedInstanceLocks(
+    useManagedPolicy(environmentId),
+    ProviderDriverKind.make("codex"),
+    messages,
+  );
+  const codexSetupModeLocked = Boolean(codexLocks?.configKeys.has("setupMode"));
   // The status line's latest news: an agent the dialog just set up, or a change that failed.
   const [notice, setNotice] = useState<{
     readonly tone: "ok" | "err";
@@ -625,7 +632,7 @@ function AgentsSection({
     setNotice({ tone: "ok", text: gt`${{ agent: agentName(dialogProvider) }} is ready.` });
   }
 
-  // "Use existing CLI" opens the CLI's terminal once Codex has checked the CLI.
+  // "Use existing CLI" opens guided setup (or terminal fallback) once Codex has checked the CLI.
   const cliProvider =
     cliTerminalFor === null
       ? undefined
@@ -634,14 +641,21 @@ function AgentsSection({
     cliProvider === undefined ? "done" : cliTerminalStep(cliProvider, serverConfig?.settings);
   if (cliProvider !== undefined && cliStep !== "wait") {
     setCliTerminalFor(null);
-    if (cliStep === "open" && canOperateTerminal) {
-      setDialog({ provider: cliProvider, action: cliAction(cliProvider) });
+    if (cliStep === "open") {
+      const nextAction =
+        resolveAgentAction(cliProvider, serverConfig?.settings) ?? cliAction(cliProvider);
+      if (
+        (nextAction.opens !== "terminal" || canOperateTerminal) &&
+        (nextAction.opens !== "guided" || canManageProviders)
+      ) {
+        setDialog({ provider: cliProvider, action: nextAction });
+      }
     }
   }
 
-  const turnOn = async (provider: ServerProvider) => {
+  const turnOn = async (provider: ServerProvider, clearNotice = true) => {
     if (serverConfig === null) return;
-    setNotice(null);
+    if (clearNotice) setNotice(null);
     const instance = serverConfig.settings.providerInstances[provider.instanceId] ?? {
       driver: provider.driver,
     };
@@ -663,6 +677,46 @@ function AgentsSection({
     }
     void check(provider.instanceId);
     if (isImportSource(provider.driver)) onImportSourceEnabled();
+  };
+
+  // bottega: Wait for setupMode: "managed" to persist before switching to CodexSetupSection; surface save failures in the current dialog.
+  const switchToManagedCodex = async (provider: ServerProvider): Promise<string | null> => {
+    if (serverConfig === null || !canManageProviders || codexSetupModeLocked) return null;
+    const instance = serverConfig.settings.providerInstances[provider.instanceId] ?? {
+      driver: provider.driver,
+      config: {},
+    };
+    const config =
+      instance.config !== null && typeof instance.config === "object" ? instance.config : {};
+    const result = await persistProviderInstance({
+      operation: "upsert",
+      instanceId: provider.instanceId,
+      instance: {
+        ...instance,
+        enabled: true,
+        config: { ...config, enabled: true, setupMode: "managed" },
+      },
+    });
+    if (result._tag === "Failure") {
+      if (!isAtomCommandInterrupted(result)) {
+        const cause = squashAtomCommandFailure(result);
+        const title = gt`Could not save Codex setup.`;
+        return cause instanceof Error ? `${title} ${cause.message}` : title;
+      }
+      return null;
+    }
+    setDialog((current) =>
+      current !== null &&
+      current.provider.instanceId === provider.instanceId &&
+      current.action.opens === "guided"
+        ? {
+            provider,
+            action: { label: "setUp", tone: "none", opens: "setup" },
+            autoStart: true,
+          }
+        : current,
+    );
+    return null;
   };
 
   // The full reason from the agent's check, for the row's hover card and the dialog.
@@ -708,6 +762,7 @@ function AgentsSection({
           offline ||
           serverConfig === null ||
           (action.opens === "turnOn" && !canManageProviders) ||
+          (action.opens === "guided" && !canManageProviders) ||
           (action.opens === "setup" && provider.driver === "antigravity" && !canManageProviders) ||
           (action.opens === "terminal" && !canOperateTerminal)
         }
@@ -735,7 +790,8 @@ function AgentsSection({
       [...found, ...available].some(
         (provider) =>
           stateOf(provider) === "disabled" ||
-          welcomeAgentNeedsSetup(provider, serverConfig?.settings),
+          welcomeAgentNeedsSetup(provider, serverConfig?.settings) ||
+          resolveAgentAction(provider, serverConfig?.settings)?.opens === "guided",
       ))
       ? gt`This connection cannot manage agents.`
       : null,
@@ -915,20 +971,37 @@ function AgentsSection({
       {isPrimary && !isHidden("onboarding-cli-path") ? <CliPathSetup /> : null}
       {dialog !== null && dialogProvider !== null && dialogAction !== null ? (
         <AgentSetupDialog
-          key={`${dialogProvider.instanceId}:${dialogAction.label}`}
+          key={`${dialogProvider.instanceId}:${dialogAction.opens}`}
           driver={dialogProvider.driver}
           agent={agentName(dialogProvider)}
           action={dialogAction}
           reason={reasonOf(dialogProvider)}
           setupPanel={
-            serverConfig === null ? null : dialogProvider.driver === "antigravity" ? (
-              <OnboardingAntigravitySetup
-                agent={agentName(dialogProvider)}
+            serverConfig === null ? null : dialogAction.opens === "guided" ? (
+              <GuidedAgentSetup
+                surface="dialog"
                 environmentId={environmentId}
                 environmentLabel={label}
+                agent={agentName(dialogProvider)}
                 provider={dialogProvider}
-                config={serverConfig.settings.providerInstances[dialogProvider.instanceId]?.config}
+                platformOs={serverConfig.environment.platform.os}
                 readOnly={!canManageProviders}
+                terminal={
+                  canOperateTerminal && isTerminalDriver(dialogProvider.driver)
+                    ? agentTerminal(
+                        environmentId,
+                        dialogProvider,
+                        { label: "signIn", tone: "warn", opens: "terminal", command: "login" },
+                        serverConfig,
+                      )
+                    : undefined
+                }
+                onSwitchToManagedCodex={
+                  dialogProvider.driver === "codex" && canManageProviders && !codexSetupModeLocked
+                    ? () => switchToManagedCodex(dialogProvider)
+                    : undefined
+                }
+                onCheckAgain={() => check(dialogProvider.instanceId)}
                 onEnable={() => void turnOn(dialogProvider)}
               />
             ) : (
@@ -936,6 +1009,10 @@ function AgentsSection({
                 environmentId={environmentId}
                 provider={dialogProvider}
                 serverConfig={serverConfig}
+                autoStart={dialog.autoStart}
+                onAutoStartConsumed={() =>
+                  setDialog((current) => (current ? { ...current, autoStart: false } : null))
+                }
                 onUseCliChange={(useCli) =>
                   setCliTerminalFor(useCli ? dialogProvider.instanceId : null)
                 }
@@ -1197,12 +1274,16 @@ function OnboardingCodexSetup({
   environmentId,
   provider,
   serverConfig,
+  autoStart,
+  onAutoStartConsumed,
   onUseCliChange,
 }: {
   readonly environmentId: EnvironmentId;
   readonly provider: ServerProvider;
   readonly serverConfig: ServerConfig;
-  // True asks for the CLI's install or sign-in terminal once Codex has checked the CLI.
+  readonly autoStart?: boolean | undefined;
+  readonly onAutoStartConsumed?: (() => void) | undefined;
+  // True asks for guided setup or the CLI's terminal once Codex has checked the CLI.
   readonly onUseCliChange: (useCli: boolean) => void;
 }) {
   const gt = useGT();
@@ -1241,17 +1322,24 @@ function OnboardingCodexSetup({
       }
     });
   };
+  // bottega: Wait until both server settings and the live provider snapshot reflect managed Codex before auto-starting setup.
+  const waitingForManagedProvider =
+    Boolean(autoStart) && (mode !== "managed" || !isManagedCodexProvider(provider));
   return (
     <CodexSetupSection
       presentation="onboarding"
       environmentId={environmentId}
       instanceId={instanceId}
-      provider={provider}
-      mode={mode}
+      provider={waitingForManagedProvider ? undefined : provider}
+      mode={autoStart ? "managed" : mode}
       enabled={provider.enabled}
       readOnly={!canManageProviders}
-      existingCliDisabled={!canOperateTerminal}
+      existingCliDisabled={
+        !canOperateTerminal && !(canManageProviders && provider.setup?.canInstall === true)
+      }
       externalError={saveError}
+      {...(autoStart !== undefined ? { autoStart } : {})}
+      {...(onAutoStartConsumed !== undefined ? { onAutoStartConsumed } : {})}
       onModeChange={changeMode}
     />
   );

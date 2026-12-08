@@ -448,7 +448,9 @@ it("opens Antigravity setup within the welcome page", async () => {
   appAtomRegistry.set(providers, [readyClaude, provider]);
   await using screen = await mountWelcome();
   await screen.getByRole("button", { name: "Set up: Antigravity CLI" }).click();
-  await expect.element(screen.getByRole("button", { name: "Install Antigravity" })).toBeVisible();
+  await expect
+    .element(screen.getByRole("button", { name: "Install Antigravity CLI" }))
+    .toBeVisible();
 
   await act(async () => {
     appAtomRegistry.set(providers, [
@@ -456,11 +458,13 @@ it("opens Antigravity setup within the welcome page", async () => {
       { ...provider, installed: true, auth: { status: "unauthenticated" } },
     ]);
   });
-  await expect.element(screen.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
-  expect(screen.getByRole("button", { name: "Install Antigravity" }).query()).toBeNull();
+  await expect
+    .element(screen.getByRole("button", { name: "Sign in with Google", exact: true }))
+    .toBeVisible();
+  expect(screen.getByRole("button", { name: "Install Antigravity CLI" }).query()).toBeNull();
   // The setup is a dialog over the welcome page, not a trip to Settings.
   await expect
-    .element(screen.getByRole("dialog", { name: "Set up Antigravity CLI" }))
+    .element(screen.getByRole("dialog", { name: "Sign in to Antigravity CLI" }))
     .toBeVisible();
   expect(pageText()).toContain("Welcome to Bottega");
 });
