@@ -6,6 +6,7 @@ import { AppBar } from "./AppBar";
 import { BottomSheetContext } from "./BottomSheetContext";
 import { RoutedFormSheetContext } from "./RoutedFormSheetContext";
 import { ScreenContent } from "./ScreenContent";
+import { SheetOpenContext } from "./SheetOpenContext";
 import type { SheetProps } from "./Sheet.types";
 // bottega: Support opt-in centered-title + trailing-close header chrome and iOS Inset Grouped canvas tone on Android sheets.
 import { AndroidCenteredSheetHeader } from "../../features/apps/workspace/AndroidCenteredSheetHeader";
@@ -50,7 +51,9 @@ export function Sheet(props: SheetProps) {
                 dismissDisabled={props.dismissDisabled}
                 onClose={() => setIsOpen(false)}
               />
-              <View className="flex-1">{props.children}</View>
+              <View className="flex-1">
+                <SheetOpenContext value={isOpen}>{props.children}</SheetOpenContext>
+              </View>
             </View>
           ) : (
             <View collapsable={false} className="absolute inset-0 bg-header">
@@ -60,7 +63,9 @@ export function Sheet(props: SheetProps) {
                 onBack={props.dismissDisabled ? undefined : () => setIsOpen(false)}
                 hideBottomBorder
               />
-              <ScreenContent>{props.children}</ScreenContent>
+              <ScreenContent>
+                <SheetOpenContext value={isOpen}>{props.children}</SheetOpenContext>
+              </ScreenContent>
               <View
                 pointerEvents="none"
                 className="absolute top-1 h-1 w-8 self-center rounded-full bg-header-foreground/40"

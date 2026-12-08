@@ -9,6 +9,7 @@ import { formSheetDetents } from "../../native/sheet-surface";
 import { NativeHeader, NativeScreen } from "../../native/ThemedScreenStack";
 // bottega: Support opt-in iOS Inset Grouped canvas color matching IosAgentSheet.
 import { useIosAgentSheetSurface } from "../../features/apps/workspace/iosAgentSheetTheme";
+import { SheetOpenContext } from "./SheetOpenContext";
 
 const HEADER_SCROLL_EDGE_EFFECTS = nativeHeaderScrollEdgeEffects(Platform.OS, Platform.Version);
 
@@ -61,7 +62,7 @@ export function Sheet(props: SheetProps) {
             className={grouped ? "flex-1" : "flex-1 bg-sheet"}
             style={grouped ? { backgroundColor: groupedSurface.sheetBg } : undefined}
           >
-            {props.children}
+            <SheetOpenContext value={isOpen}>{props.children}</SheetOpenContext>
             <NativeHeader
               backgroundColor="rgba(0,0,0,0)"
               tintColorClassName="accent-foreground"
