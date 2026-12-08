@@ -14,6 +14,7 @@ import { AppText } from "../../components/ui/AppText";
 import { PaneContext } from "../../components/ui/Pane";
 import { useToolbarLayout } from "../../components/ui/useToolbarLayout";
 import { WORKSPACE_PANEL_GUTTER } from "../../lib/designTokens";
+import { SETTINGS_DETAIL_PANEL_RADIUS } from "../apps/settings/iosSettingsStyle";
 import { WorkspaceDetailPanel } from "../apps/workspace/WorkspaceDetailPanel";
 import { useAdaptiveWorkspaceLayout } from "../layout/adaptive-workspace-context";
 import { useAndroidWorkspaceRoot } from "../layout/workspace/AndroidWorkspaceTabsProvider";
@@ -64,7 +65,10 @@ export function SettingsWorkspaceLayout(props: { readonly children: ReactNode })
         </Activity>
       ) : null}
       {/* The layout already insets both columns past the status bar. */}
-      <WorkspaceDetailPanel topInset={split ? 0 : undefined}>
+      <WorkspaceDetailPanel
+        topInset={split ? 0 : undefined}
+        radius={split ? SETTINGS_DETAIL_PANEL_RADIUS : undefined}
+      >
         <View
           className="flex-1"
           pointerEvents={emptyDetail ? "none" : "auto"}

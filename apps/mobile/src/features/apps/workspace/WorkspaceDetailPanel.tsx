@@ -16,14 +16,17 @@ export function WorkspaceDetailPanel(props: {
   readonly children: ReactNode;
   readonly topInset: number | undefined;
   readonly joinedEdge?: "start" | "end" | undefined;
+  /** Override the outer corner radius when a workspace section defines its own concentric frame. */
+  readonly radius?: number;
   /** Remove insets the frame already applied from its children's safe area. */
   readonly consumeSafeArea?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const framed = props.topInset !== undefined;
   const ancestorFramed = use(AndroidWorkspaceDetailPanelContext);
-  const startRadius = props.joinedEdge === "start" ? 0 : MOBILE_SHAPE.workspacePanel;
-  const endRadius = props.joinedEdge === "end" ? 0 : MOBILE_SHAPE.workspacePanel;
+  const cornerRadius = props.radius ?? MOBILE_SHAPE.workspacePanel;
+  const startRadius = props.joinedEdge === "start" ? 0 : cornerRadius;
+  const endRadius = props.joinedEdge === "end" ? 0 : cornerRadius;
   return (
     <View
       className={framed ? "flex-1 overflow-hidden bg-screen" : "flex-1 android:overflow-hidden"}

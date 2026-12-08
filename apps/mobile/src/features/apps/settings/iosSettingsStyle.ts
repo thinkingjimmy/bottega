@@ -8,10 +8,12 @@
 import { createContext, use } from "react";
 
 import type { PaneRole } from "../../../components/ui/Pane";
-import { MOBILE_SHAPE } from "../../../lib/designTokens";
 
-export const IOS_SETTINGS_GROUP_RADIUS = MOBILE_SHAPE.group.ios;
-export const IOS_SETTINGS_ROW_ICON_SIZE = 22;
+export const IOS_SETTINGS_GROUP_RADIUS = 20;
+export const SETTINGS_DETAIL_PANEL_RADIUS = 24;
+export const SETTINGS_NESTED_RADIUS = 14;
+export const SETTINGS_SEGMENT_TRACK_RADIUS = 18;
+export const IOS_SETTINGS_ROW_ICON_SIZE = 20;
 
 /** Enables iOS-style grouped cards, trailing values, checkmarks, and spacing inside Settings. */
 export const IosSettingsStyleContext = createContext(false);

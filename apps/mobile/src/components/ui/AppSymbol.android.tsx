@@ -58,6 +58,8 @@ import IconCircleCheck from "@tabler/icons-react-native/IconCircleCheck";
 import IconCircleDashed from "@tabler/icons-react-native/IconCircleDashed";
 import IconCircleDot from "@tabler/icons-react-native/IconCircleDot";
 import IconCircleXFilled from "@tabler/icons-react-native/IconCircleXFilled";
+// bottega: Match iOS system appearance symbol for the segmented Color scheme control.
+import IconContrast from "@tabler/icons-react-native/IconContrast";
 import IconMoodPlus from "@tabler/icons-react-native/IconMoodPlus";
 import IconTag from "@tabler/icons-react-native/IconTag";
 import IconTicket from "@tabler/icons-react-native/IconTicket";
@@ -228,6 +230,8 @@ const ANDROID_ICON_BY_SF_SYMBOL = {
   "circle.dashed": IconCircleDashed,
   "circle.inset.filled": IconCircleDot,
   "circle.dashed.inset.filled": IconCircleDot,
+  // bottega: Match iOS system appearance symbol for the segmented Color scheme control.
+  "circle.lefthalf.filled": IconContrast,
   "calendar.badge.clock": IconCalendarClock,
   alarm: IconAlarm,
   clock: IconClock,

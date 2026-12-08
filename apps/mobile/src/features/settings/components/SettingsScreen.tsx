@@ -38,7 +38,7 @@ export { SettingsScreenContent };
 export function SettingsScreen(
   props: Pick<
     AppBarProps,
-    "title" | "actions" | "refresh" | "trailing" | "search" | "menus" | "guardBack"
+    "title" | "actions" | "refresh" | "trailing" | "search" | "menus" | "guardBack" | "onBack"
   > & {
     readonly children: ReactNode;
     readonly workspaceRoot?: boolean;
@@ -51,7 +51,8 @@ export function SettingsScreen(
   const workspace = useWorkspaceTabControls();
   const deviceType = useDeviceType();
   const compactTabs = useCompactWorkspaceTabs();
-  const back = useSettingsPageBack();
+  // bottega: Route guarded internal back overrides through the same hardware Back listener.
+  const back = useSettingsPageBack(props.guardBack ? props.onBack : undefined);
   const cover = deviceType === "duo-folded";
   // Opened as a workspace tab, the Settings list has nothing to go back to.
   const workspaceRoot = props.workspaceRoot || (workspace !== null && route.name === "Settings");
@@ -72,11 +73,13 @@ export function SettingsScreen(
     hasReturnToWorkspace: props.onReturnToWorkspace !== undefined,
   });
   const backAction =
-    screenLayout.backMode === "return"
+    // bottega: Allow a Settings screen with internal sub-navigation (e.g. Projects list -> detail) to override Back.
+    props.onBack ??
+    (screenLayout.backMode === "return"
       ? props.onReturnToWorkspace
       : screenLayout.backMode === "back"
         ? back
-        : undefined;
+        : undefined);
 
   return (
     <IosSettingsStyleContext value={true}>

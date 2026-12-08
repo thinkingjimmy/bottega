@@ -24,6 +24,8 @@ export function NativeColumnContent(props: {
   readonly insetHorizontally?: boolean;
   readonly backgroundColor?: ColorValue;
   readonly workspacePanel?: boolean;
+  // bottega: Allow split Settings panels to use a concentric corner radius.
+  readonly workspacePanelRadius?: number;
   /** Shares this column's metrics across workspace tabs; see `WorkspaceColumnMetricsContext`. */
   readonly column?: string;
 }) {
@@ -61,7 +63,11 @@ export function NativeColumnContent(props: {
           style={{ flex: 1 }}
         >
           {/* Measure inside the frame so the native bar's insets follow its content. */}
-          <WorkspaceDetailPanel topInset={props.workspacePanel ? 0 : undefined}>
+          {/* bottega: Forward an optional concentric radius for split Settings detail panels. */}
+          <WorkspaceDetailPanel
+            topInset={props.workspacePanel ? 0 : undefined}
+            radius={props.workspacePanelRadius}
+          >
             {content}
           </WorkspaceDetailPanel>
         </SafeAreaView>

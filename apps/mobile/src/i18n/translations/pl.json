@@ -1,6 +1,7 @@
 {
   "000365af57580164": "Mylące",
   "0005f84fbe9fb06b": "Check this device’s internet connection and try again.",
+  "0010bd4bf34e2db8": "Nadaje priorytet aktywnym wątkom oraz tym wymagającym uwagi.",
   "0014ce0aaf1bd68a": "Tylko do odczytu",
   "0014fd338f658c7e": "Najpierw zamknij przeglądarkę, aby można było odczytać jej bazę plików cookie.",
   "002002033d8524aa": ["“", ["title"], "” zostanie usunięty."],
@@ -269,6 +270,7 @@
   "04cb5318d82c7e0c": "Closing returns to chat without stopping simulators.",
   "04d5b11def8ab0fe": "Rebase i scal",
   "04f223ebc4ae6502": "Swap second device",
+  "0500510ef920a780": "Dostosuj rozmiary czcionki osobno dla sekcji Kod i diffy oraz terminala.",
   "050c92d7ab3abe95": ["Uruchamianie ", ["provider"]],
   "0510d67033913b3f": "Nie udało się przeglądać tego ZIP-a",
   "0511908e0194c518": [
@@ -386,6 +388,7 @@
   "08a29ac62ed7b44d": "Odepnij",
   "08a665e9d68c0120": "Nie udało się połączyć z transkrypcją na żywo.",
   "08ace06c89b1257e": "Dokończ logowanie",
+  "08b028810a47dcf4": "Typografia",
   "08b8901d288e71c7": "System tools (deferred)",
   "08c7ad8e62cb1049": [["names"], " zareagował emoji kciuka w dół"],
   "08cbda46f4044edb": "Niepowiązane",
@@ -1497,6 +1500,7 @@
     ]
   ],
   "1e7db752035af50b": "Ten wątek wciąż rozpoczyna turę. Spróbuj ponownie, gdy będzie działał.",
+  "1e7fb12988ab82be": "typografia",
   "1e849a5eb5bbdb8f": "Zaktualizuj gałąź",
   "1e9683e8ced34c3f": "Przejdź w górę",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
@@ -1706,6 +1710,7 @@
   "20bcb51b72f81d18": "Wczytaj mimo to",
   "20c5f881388e0d08": "Nie udało się dokończyć włączania powiadomień",
   "20de429f218cecde": [["name"], " jest przeciążona"],
+  "20ea7b633c5e4ed0": "Grupuje wątki w zwijanych folderach repozytoriów.",
   "20f346f2c784002c": [
     [
       "count",
@@ -2245,6 +2250,7 @@
   "2b2b26d531b9208f": [["count"], " równolegle"],
   "2b329deca4887b44": "Brak wyjścia terminala",
   "2b4bba10fa47d233": "Ścieżka",
+  "2b55205123eb019e": "Zaawansowana typografia i renderowanie",
   "2b5c4e27ca21aaec": [
     [
       "status",
@@ -2625,6 +2631,7 @@
   "32b9a8aee18479fd": "Wysyłanie…",
   "32dfb3ede9a2a65f": "Edytuj karty nawigacji",
   "32ebf17297f42bbc": "Wszystkie zarchiwizowane wątki zostają usunięte z Bottega. Sesje dostawców są zachowane.",
+  "32f29e79d11ce385": "Wybierz projekt, aby zarządzać jego nazwą, przypięciem, checkoutami i repozytoriami.",
   "32f47785ff4bbcbc": "W przyszłą sobotę",
   "32f47ed89434ad8f": "Design",
   "32fc3d65c651252d": "Potwierdź działanie",
@@ -3920,6 +3927,7 @@
   "4a5656545d7afcc7": "Wszystkie rodzaje",
   "4a5edce8eacf5f5a": "Usuń niekompletne połączenie",
   "4a60f0faf05b4ef1": "Maszyna",
+  "4a642c71e736f9cd": "Czcionka interfejsu dotyczy wiadomości i menu; czcionka o stałej szerokości jest wspólna dla bloków kodu, diffów, podglądów plików i terminala.",
   "4a6cef2560bb9a7d": [["first"], ", ", ["rest"]],
   "4a7775ae5fe46d1b": ["Środowiska ", ["feature"], " są dostępne tylko w aplikacji desktopowej."],
   "4a80e125de9c47ab": "Wyczyść wyszukiwanie pakietów",
@@ -4640,6 +4648,7 @@
     "."
   ],
   "59f956b4745a8a17": "Rozwija działające wątki.",
+  "59fc7da969abeb76": "Domyślnie zawijaj długie wiersze w blokach kodu, diffach i podglądach plików.",
   "5a0125dd9241cdec": "Ładowanie…",
   "5a1271fb492ed596": "Skomentowano",
   "5a190a1ff9c1bfeb": "Nagłówki",
@@ -6038,6 +6047,7 @@
   "732a89aba392f0e2": "Relay nadał nieoczekiwane zakresy tokena dostępu DPoP.",
   "732ee0e54c1a3a7a": "domyślne uprawnienia",
   "7331944dae58b32c": "ukryj wywołania narzędzi",
+  "7347b2bc3f312599": "Łamanie słów w kodzie i diffach",
   "7348d094f5e809cd": ["Otworzyć link z ", ["server"], "?"],
   "734a300760368b8c": [
     "Ta przeglądarka nie potrafi dekodować strumienia ",
@@ -6683,6 +6693,7 @@
   ],
   "7d916906b652735a": "Żądanie skopiowane. Wyślij je do administratora swojego obszaru roboczego.",
   "7d9704d50fa99df2": "Wkład",
+  "7d9a000125d26271": "Osobne rozmiary dla kodu i terminala",
   "7dce70852af638f8": "Unavailable model",
   "7dd58ad67a6de5ba": "brak",
   "7de1163e87f29054": "Relay przekroczył limit czasu przy kontaktowaniu punktu końcowego środowiska.",
@@ -6953,7 +6964,6 @@
   "82bae19370780d87": "Sprawdź ponownie",
   "82bcca755b3375da": "Tunel podglądu jest tam wyłączony, więc jego lokalne serwery otwierają się tylko w przesyłanej przeglądarce.",
   "82be4cf064746ea6": "Konfigurowanie worktree nie powiodło się",
-  "82c158f932fbb0db": "Wybierz projekt filtrem powyżej, aby zarządzać jego nazwą, checkoutami i usuwaniem.",
   "82c17aed007413e9": [["organization"], " ogranicza wątki do trybu Auto."],
   "82d19e72f239570e": "Brak pasujących wątków",
   "82d9625338708d43": "Otwórz Ustawienia",
@@ -8456,6 +8466,7 @@
       }
     ]
   ],
+  "9810cfab8b224daa": "Nie znaleziono projektów w wybranych połączonych środowiskach.",
   "9813ea2974604fdf": [
     [
       "count",
@@ -8872,6 +8883,7 @@
   "9de4e24c9273b496": "To połączenie może odczytywać uruchomienia, ale nie może na nie odpowiadać.",
   "9de99270831274a7": "Modele Cursor",
   "9df6e76c54408bf3": "Wznów kolejkę",
+  "9dfb6337fb570499": "Rozmiar interfejsu",
   "9e04b82c3fc2dbe5": [
     [
       "count",
@@ -10019,6 +10031,7 @@
   "b29f21f87ffc7fd2": "Rezerwacja udostępnionej treści zmieniła się, zanim można ją było zwolnić.",
   "b2ba395d5f642f3f": "Wymagany przegląd",
   "b2be01ab9cd39f49": "worktree",
+  "b2c4e502c3dee960": "stała szerokość",
   "b2d4ffc7fcb9625e": "Element",
   "b2e735d5d514823d": [
     "Utwórz revert ",
@@ -10576,6 +10589,7 @@
       }
     ]
   ],
+  "be28117a8a56a863": "Czcionka interfejsu",
   "be312db081b4428f": [
     [
       "count",
@@ -11496,6 +11510,7 @@
       }
     ]
   ],
+  "ce34207cd6d6f692": "Formatuje wyrażenia matematyczne LaTeX w wiadomościach i Markdownie.",
   "ce3cd163937e0408": ["Polityka ", ["organization"], " nie zezwala na zadania webhooków."],
   "ce40c21be0818962": "Kopiuje identyfikator trace'a",
   "ce4909f67777a0e7": ["Poproś administratora o dodanie klucza ", ["provider"]],

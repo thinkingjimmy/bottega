@@ -1,6 +1,7 @@
 {
   "000365af57580164": "Otydligt",
   "0005f84fbe9fb06b": "Kontrollera enhetens internetanslutning och försök igen.",
+  "0010bd4bf34e2db8": "Prioriterar trådar som kräver uppmärksamhet eller är aktiva.",
   "0014ce0aaf1bd68a": "Skrivskyddad",
   "0014fd338f658c7e": "Avsluta webbläsaren först så att dess cookie-databas kan läsas.",
   "002002033d8524aa": ["”", ["title"], "” tas bort."],
@@ -261,6 +262,7 @@
   "04cb5318d82c7e0c": "Closing returns to chat without stopping simulators.",
   "04d5b11def8ab0fe": "Rebasa och merga",
   "04f223ebc4ae6502": "Swap second device",
+  "0500510ef920a780": "Justera teckenstorlekar separat för Kod och diffar samt terminalen.",
   "050c92d7ab3abe95": ["Startar ", ["provider"]],
   "0510d67033913b3f": "Kunde inte bläddra i ZIP-filen",
   "0511908e0194c518": [
@@ -376,6 +378,7 @@
   "08a29ac62ed7b44d": "Lossa",
   "08a665e9d68c0120": "Kunde inte ansluta till livetranskribering.",
   "08ace06c89b1257e": "Slutför inloggningen",
+  "08b028810a47dcf4": "Typografi",
   "08b8901d288e71c7": "Systemverktyg (uppskjutna)",
   "08c7ad8e62cb1049": [["names"], " reagerade med tummen ner-emoji"],
   "08cbda46f4044edb": "Inte kopplad",
@@ -1449,6 +1452,7 @@
     ]
   ],
   "1e7db752035af50b": "Tråden håller fortfarande på att starta en omgång. Försök igen när den körs.",
+  "1e7fb12988ab82be": "typografi",
   "1e849a5eb5bbdb8f": "Uppdatera gren",
   "1e9683e8ced34c3f": "Navigera uppåt",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
@@ -1646,6 +1650,7 @@
   "20bcb51b72f81d18": "Läs in ändå",
   "20c5f881388e0d08": "Kunde inte slutföra aktiveringen av aviseringar",
   "20de429f218cecde": [["name"], " är överbelastad"],
+  "20ea7b633c5e4ed0": "Grupperar trådar i hopfällbara repomappar.",
   "20f346f2c784002c": [
     [
       "count",
@@ -2161,6 +2166,7 @@
   "2b2b26d531b9208f": [["count"], " parallellt"],
   "2b329deca4887b44": "Ingen terminalutdata",
   "2b4bba10fa47d233": "Sökväg",
+  "2b55205123eb019e": "Avancerad typografi och rendering",
   "2b5c4e27ca21aaec": [
     [
       "status",
@@ -2518,6 +2524,7 @@
   "32b9a8aee18479fd": "Publicerar…",
   "32dfb3ede9a2a65f": "Redigera navigeringsflikar",
   "32ebf17297f42bbc": "Eventuella arkiverade trådar tas bort från Bottega. Leverantörssessioner behålls.",
+  "32f29e79d11ce385": "Välj ett projekt för att hantera dess namn, fästning, utcheckningar och repon.",
   "32f47785ff4bbcbc": "Nästa lördag",
   "32f47ed89434ad8f": "Design",
   "32fc3d65c651252d": "Bekräfta åtgärd",
@@ -3723,6 +3730,7 @@
   "4a5656545d7afcc7": "Alla typer",
   "4a5edce8eacf5f5a": "Ta bort ofullständig anslutning",
   "4a60f0faf05b4ef1": "Dator",
+  "4a642c71e736f9cd": "Gränssnittsteckensnitt gäller för meddelanden och menyer; teckensnitt med fast bredd delas mellan kodblock, diffar, filförhandsvisningar och terminalen.",
   "4a6cef2560bb9a7d": [["first"], ", ", ["rest"]],
   "4a7775ae5fe46d1b": [["feature"], "-miljöer är bara tillgängliga i skrivbordsappen."],
   "4a80e125de9c47ab": "Rensa paketsökningen",
@@ -4409,6 +4417,7 @@
     "."
   ],
   "59f956b4745a8a17": "Fäller ut de arbetande trådarna.",
+  "59fc7da969abeb76": "Radbryt långa rader i kodblock, diffar och filförhandsvisningar som standard.",
   "5a0125dd9241cdec": "Läser in…",
   "5a1271fb492ed596": "Kommenterad",
   "5a190a1ff9c1bfeb": "Rubriker",
@@ -5672,6 +5681,7 @@
   "732a89aba392f0e2": "Reläet beviljade oväntade omfång för DPoP-åtkomsttoken.",
   "732ee0e54c1a3a7a": "standardbehörigheter",
   "7331944dae58b32c": "dölj verktygsanrop",
+  "7347b2bc3f312599": "Radbrytning i kod och diffar",
   "7348d094f5e809cd": ["Öppna en länk från ", ["server"], "?"],
   "734a300760368b8c": ["Den här webbläsaren kan inte avkoda enhetens ", ["codec"], "-ström."],
   "73672a131f583005": "juridiskt",
@@ -6259,6 +6269,7 @@
   ],
   "7d916906b652735a": "Begäran kopierades. Skicka den till din arbetsyteadministratör.",
   "7d9704d50fa99df2": "Indata",
+  "7d9a000125d26271": "Separata storlekar för kod och terminal",
   "7dce70852af638f8": "Modellen är inte tillgänglig",
   "7dd58ad67a6de5ba": "ingen",
   "7de1163e87f29054": "Reläet fick timeout när det kontaktade miljöns slutpunkt.",
@@ -6494,7 +6505,6 @@
   "82bae19370780d87": "Kontrollera igen",
   "82bcca755b3375da": "Förhandsgranskningstunneln är avstängd där, så dess lokala servrar öppnas bara i den strömmade webbläsaren.",
   "82be4cf064746ea6": "Konfigurationen av worktree misslyckades",
-  "82c158f932fbb0db": "Välj ett projekt med filtret ovan för att hantera dess namn, utcheckningar och borttagning.",
   "82c17aed007413e9": [["organization"], " begränsar trådar till Auto."],
   "82d19e72f239570e": "Inga matchande trådar",
   "82d9625338708d43": "Öppna Inställningar",
@@ -7819,6 +7829,7 @@
       }
     ]
   ],
+  "9810cfab8b224daa": "Inga projekt hittades i de valda anslutna miljöerna.",
   "9813ea2974604fdf": [
     [
       "count",
@@ -8223,6 +8234,7 @@
   "9de4e24c9273b496": "Den här anslutningen kan läsa körningar men inte svara på dem.",
   "9de99270831274a7": "Cursor-modeller",
   "9df6e76c54408bf3": "Återuppta kön",
+  "9dfb6337fb570499": "Gränssnittsstorlek",
   "9e04b82c3fc2dbe5": [
     [
       "count",
@@ -9243,6 +9255,7 @@
   "b29f21f87ffc7fd2": "Reservationen av det delade innehållet ändrades innan den kunde släppas.",
   "b2ba395d5f642f3f": "Granskning krävs",
   "b2be01ab9cd39f49": "worktree",
+  "b2c4e502c3dee960": "fast bredd",
   "b2d4ffc7fcb9625e": "Element",
   "b2e735d5d514823d": [
     "Skapa revert-",
@@ -9783,6 +9796,7 @@
       }
     ]
   ],
+  "be28117a8a56a863": "Gränssnittsteckensnitt",
   "be312db081b4428f": [
     [
       "count",
@@ -10609,6 +10623,7 @@
       }
     ]
   ],
+  "ce34207cd6d6f692": "Formaterar matematiska LaTeX-uttryck i meddelanden och Markdown.",
   "ce3cd163937e0408": ["Policyn för ", ["organization"], " tillåter inte webhook-uppgifter."],
   "ce40c21be0818962": "Kopierar spårnings-id:t",
   "ce4909f67777a0e7": ["Be en administratör att lägga till en ", ["provider"], "-nyckel"],

@@ -52,6 +52,7 @@ import {
   releaseCheckValue,
 } from "../../settings/environmentUpdateCheck";
 import { MobileAccountAvatar } from "./MobileAccountAvatar";
+import { SETTINGS_NESTED_RADIUS } from "../settings/iosSettingsStyle";
 import { ListRowSeparator } from "../settings/ListRowSeparator";
 import { MobileConnectComputerSheet } from "./MobileConnectComputerSheet";
 import { MobileConnectMoreSettings } from "./MobileConnectMoreSettings";
@@ -566,11 +567,14 @@ function MobileComputerTreeCard({
                 accessibilityLabel={gt`${{ computer: computer.name }}, ${{ status: statusText }}`}
                 onLayout={handleRowLayout(computer.environmentId)}
                 onPress={() => onSelect(computer)}
-                style={{ opacity: computer.status === "online" ? 1 : 0.65 }}
+                style={{
+                  borderRadius: SETTINGS_NESTED_RADIUS,
+                  opacity: computer.status === "online" ? 1 : 0.65,
+                }}
                 className={
                   isSelected
-                    ? "ml-[40px] flex-row items-center gap-3 rounded-2xl border border-foreground/35 border-continuous bg-card px-3.5 py-3 active:opacity-75"
-                    : "ml-[40px] flex-row items-center gap-3 rounded-2xl border border-border-subtle border-continuous bg-card px-3.5 py-3 active:opacity-75"
+                    ? "ml-[40px] flex-row items-center gap-3 border border-foreground/35 border-continuous bg-card px-3.5 py-3 active:opacity-75"
+                    : "ml-[40px] flex-row items-center gap-3 border border-border-subtle border-continuous bg-card px-3.5 py-3 active:opacity-75"
                 }
               >
                 <View className="size-6 items-center justify-center">

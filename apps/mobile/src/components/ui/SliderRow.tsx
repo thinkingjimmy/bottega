@@ -34,10 +34,19 @@ export function SliderRow(props: SliderRowProps) {
   };
   return (
     <View className={props.disabled ? "gap-1 p-4 opacity-[0.45]" : "gap-1 p-4"}>
-      <View className="flex-row items-center gap-4">
-        <SymbolView name={props.icon} size={22} tintColorClassName="accent-icon" />
-        <AppText className="flex-1 text-lg text-foreground">{props.label}</AppText>
-        <AppText className="text-base font-t3-medium text-foreground-muted">
+      <View className="flex-row items-center gap-3">
+        {/* bottega: Render the leading symbol only when provided so Settings slider rows align flush-left. */}
+        {props.icon ? (
+          <SymbolView name={props.icon} size={20} tintColorClassName="accent-icon" />
+        ) : null}
+        <AppText textRole="body" className="flex-1 text-foreground">
+          {props.label}
+        </AppText>
+        <AppText
+          textRole="footnote"
+          className="font-t3-medium text-foreground-muted"
+          style={{ fontVariant: ["tabular-nums"] }}
+        >
           {props.valueLabel}
         </AppText>
       </View>
