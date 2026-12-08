@@ -92,6 +92,8 @@ test(
       await composer.press("Enter");
       const sent = browser.locator('[data-message-role="user"]').last();
       await expect(sent).toContainText(prompt);
+      // A local echo still says Sending until the destination accepts the message and file.
+      await expect(screen.getByText("second fixture turn complete")).toBeVisible();
       await sourceBadge.waitFor({ state: "hidden" });
       await app.open(targetThreadPath);
       await expect(sent).toContainText(prompt);

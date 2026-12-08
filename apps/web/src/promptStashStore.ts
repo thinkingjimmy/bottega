@@ -135,7 +135,10 @@ function latestEntries(memory: ReadonlyArray<PromptStashEntry>): ReadonlyArray<P
   return stored.map((entry) => {
     const local = memoryById.get(entry.id);
     if (local && (entry.pendingImageCount || unpersistedFinalizedEntryIds.has(entry.id))) {
-      return local;
+      // bottega: Image data can belong to this tab, but a confirmed queue move is final for every tab.
+      return local.pendingQueueMove && entry.pendingQueueMove === false
+        ? { ...local, pendingQueueMove: false }
+        : local;
     }
     return readStashEntry(entry);
   });

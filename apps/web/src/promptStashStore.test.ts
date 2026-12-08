@@ -172,6 +172,25 @@ describe("promptStashStore", () => {
     expect(claimLocalStashForHost("queued", owner)?.files).toEqual([file]);
   });
 
+  // bottega: A tab can still display the queued move that another tab has already confirmed.
+  it("preserves a confirmed queue move across a stale tab write during encoding", () => {
+    const store = usePromptStashStore.getState();
+    const stale = {
+      ...makeEntry({ id: "queued-image" }),
+      pendingQueueMove: true,
+      pendingImageCount: 1,
+    };
+    store.stashEntry(stale);
+    store.finishQueueMove(stale.id);
+    usePromptStashStore.setState({ entries: [stale] });
+    store.stashEntry(makeEntry({ id: "another-prompt" }));
+    const snapshot = usePromptStashStore.getState().entries;
+    writePromptStashStorageForTest(JSON.stringify({ version: 2, state: { entries: snapshot } }));
+    expect(claimLocalStashForHost(stale.id, EnvironmentId.make("source"))?.prompt).toBe(
+      stale.prompt,
+    );
+  });
+
   // bottega: A lost take reply must remain recoverable without publishing the prompt again.
   it("keeps the same restore request until the draft can accept it", () => {
     const owner = EnvironmentId.make("source");

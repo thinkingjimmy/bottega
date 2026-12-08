@@ -186,7 +186,15 @@ it("keeps the stash when its attachment cannot be verified", async () => {
   expect(promptRef.current).toBe("");
 });
 
-it("keeps a stashed prompt in the stash until its images finish saving", async () => {
+it.each(["HTTPS", "local HTTP"])("waits for the image encoder on %s", async (connection) => {
+  if (connection === "local HTTP")
+    Object.defineProperty(navigator, "locks", { configurable: true, value: undefined });
+  using _locks = {
+    [Symbol.dispose]: () => {
+      if (connection === "local HTTP") Reflect.deleteProperty(navigator, "locks");
+    },
+  };
+
   const target = DraftId.make("stash-restore-while-saving");
   using _draft = {
     [Symbol.dispose]: () => useComposerDraftStore.getState().clearComposerContent(target),
