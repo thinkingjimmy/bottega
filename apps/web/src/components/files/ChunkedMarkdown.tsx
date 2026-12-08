@@ -35,8 +35,9 @@ const CHUNK_FOOTNOTES_ONLY: MarkdownExtensions = { footnotes: "only" };
 const NO_EXTENSIONS: MarkdownExtensions = {};
 
 /**
- * The text ChatMarkdown shows for `markdown`, one line per block, as find reads it from the DOM.
- * Chips and labels that components add are missing; a mounted piece's own count corrects that.
+ * The text ChatMarkdown shows for `markdown`, as find reads it from the DOM. Blocks are joined by
+ * "\0", not whitespace, so query spaces never match across blocks. Chips and labels that components
+ * add are missing; a mounted piece's own count corrects that.
  */
 function renderedMarkdownText(markdown: string, math: boolean, extensions = NO_EXTENSIONS): string {
   const blocks: string[] = [];
@@ -63,7 +64,7 @@ function renderedMarkdownText(markdown: string, math: boolean, extensions = NO_E
     false,
   );
   flush();
-  return blocks.join("\n");
+  return blocks.join("\0");
 }
 
 // A piece's shown text for find, parsed once. Splitting a file again makes new chunk and
