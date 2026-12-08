@@ -52,6 +52,7 @@ interface ThreadHeaderProps {
   readonly projectIcon?: ReactNode;
   readonly environmentLabel?: string | null | undefined;
   readonly statusLabel?: string | null | undefined;
+  readonly subtitleAccent?: boolean;
   readonly gitControls: ThreadGitControlsProps;
   readonly onOpenDraftBranches?: (() => void) | undefined;
   readonly onReturnToThread?: () => void;
@@ -207,6 +208,7 @@ export function ThreadHeader(props: ThreadHeaderProps) {
     <AppBar
       title={props.title}
       subtitle={android ? undefined : props.subtitle}
+      subtitleAccent={props.subtitleAccent}
       titleContent={
         android ? (
           <AndroidThreadHeaderTitle
