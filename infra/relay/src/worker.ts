@@ -79,8 +79,8 @@ import * as HookForwarder from "./hooks/HookForwarder.ts";
 import * as ManagedTunnelBinding from "./environments/ManagedTunnelBinding.ts";
 import * as AccountDeletion from "./accounts/AccountDeletion.ts";
 import * as AccountEmails from "./accounts/AccountEmails.ts";
-// bottega: the account email switch keeps the deletion notice off by default.
-import * as AccountEmailSwitch from "./accounts/AccountEmailSwitch.ts";
+// bottega: the account email switch keeps the deletion notice hidden.
+import * as AccountEmailSwitch from "./bottega/accountEmailSwitch.ts";
 import * as HeldHooks from "./hooks/HeldHooks.ts";
 import * as HookInbox from "./hooks/HookInbox.ts";
 import * as HookInboxObject from "./hooks/HookInboxObject.ts";
@@ -251,8 +251,8 @@ export const layer = Api.make(
 
     // Every stage sends from the production subdomain; only production owns it.
     const accountEmailSender = AccountEmails.accountEmailSender(relayApiZoneName);
-    // bottega: the deletion notice still uses upstream contact details, so it stays off until Bottega has its own.
-    const accountEmails = yield* AccountEmailSwitch.whenEnabled(
+    // bottega: the deletion notice still uses upstream contact details, so it stays hidden until Bottega has its own.
+    const accountEmails = yield* AccountEmailSwitch.whenShown(
       Effect.gen(function* () {
         if (stage === MANAGED_ENDPOINT_ZONE_OWNER_STAGE) {
           yield* Cloudflare.Email.SendingSubdomain("AccountEmailDomain", {
