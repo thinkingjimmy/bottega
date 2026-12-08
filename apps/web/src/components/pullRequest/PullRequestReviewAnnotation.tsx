@@ -328,8 +328,12 @@ export function ReviewThreadCard({
           }
         : previous,
     );
-    setReply("");
-    setReplying(false);
+    // bottega: Preserve a newer reply draft if a remounted card edited it while this send was in flight.
+    const currentReply = unsentReplies.get(replyKey)?.text ?? "";
+    if (currentReply === text) {
+      setReply("");
+      setReplying(false);
+    }
   };
   const loadMore = async () => {
     if (nextCommentsCursor === null || loadingMore) return;
