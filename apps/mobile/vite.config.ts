@@ -22,6 +22,8 @@ const reactTests = [
   "src/features/apps/workspace/ThreadComposerDock.test.tsx",
   // bottega: Exercise the cross-platform long-press send mode rail with the release React transform.
   "src/features/apps/workspace/ComposerSendModeRail.test.tsx",
+  // bottega: Exercise adaptive @, /, and $ popover, Quick Strip, and Inset Grouped sheet transitions.
+  "src/features/apps/composer/ComposerTriggerAdaptive.test.tsx",
   // bottega: Exercise the handoff from native search to the usage tab with a focused input.
   "src/features/apps/workspace/IosAgentSheet.test.tsx",
   "src/state/use-thread-pr.demand.test.tsx",

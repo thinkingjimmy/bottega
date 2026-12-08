@@ -55,78 +55,74 @@ it("/model clears only its trigger and opens the model picker", async () => {
   act(() => root.unmount());
 });
 
-it.each(["ios", "android"] as const)(
-  "offers skills under the %s composer's trigger",
-  async (platform) => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-    const skill = (name: string, description: string) => ({
-      name,
-      description,
-      path: `/skills/${name}/SKILL.md`,
-      enabled: true,
+it("offers skills under @ and Bottega actions under / in the unified mobile directory", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const skill = (name: string, description: string) => ({
+    name,
+    description,
+    path: `/skills/${name}/SKILL.md`,
+    enabled: true,
+  });
+  const provider = {
+    instanceId: "codex",
+    driver: "codex",
+    slashCommands: [],
+    skills: [
+      skill("lint", "Run lint before review"),
+      skill("ship", "Open a pull request after review"),
+      skill("review", "Review the current diff"),
+    ],
+  } as unknown as NonNullable<
+    Parameters<typeof useComposerCommandMenu>[0]["selectedProviderStatus"]
+  >;
+  const onChangeDraftMessage = vi.fn();
+  const options = {
+    environmentId: null,
+    projectCwd: null,
+    selectedProviderStatus: provider,
+    slashActions: {
+      project: {
+        environmentId: EnvironmentId.make("local"),
+        projectId: ProjectId.make("project"),
+      },
+      canSketch: false,
+    },
+    hasThread: true,
+    hasCompactableConversation: false,
+    onChangeDraftMessage,
+    onOpenModelPicker: vi.fn(),
+  };
+  let mentionMenu: ReturnType<typeof useComposerCommandMenu> | undefined;
+  let slashMenu: ReturnType<typeof useComposerCommandMenu> | undefined;
+  let bareSlashMenu: ReturnType<typeof useComposerCommandMenu> | undefined;
+  function Probe() {
+    mentionMenu = useComposerCommandMenu({
+      ...options,
+      draftMessage: "@review",
+      ownerKey: "draft",
     });
-    const provider = {
-      instanceId: "codex",
-      driver: "codex",
-      slashCommands: [],
-      skills: [
-        skill("lint", "Run lint before review"),
-        skill("ship", "Open a pull request after review"),
-        skill("review", "Review the current diff"),
-      ],
-    } as unknown as NonNullable<
-      Parameters<typeof useComposerCommandMenu>[0]["selectedProviderStatus"]
-    >;
-    const directory =
-      platform === "android"
-        ? {
-            slashActions: {
-              project: {
-                environmentId: EnvironmentId.make("local"),
-                projectId: ProjectId.make("project"),
-              },
-              canSketch: true,
-            },
-          }
-        : {};
-    const onChangeDraftMessage = vi.fn();
-    const options = {
-      environmentId: null,
-      projectCwd: null,
-      selectedProviderStatus: provider,
-      ...directory,
-      hasThread: true,
-      hasCompactableConversation: false,
-      onChangeDraftMessage,
-      onOpenModelPicker: vi.fn(),
-    };
-    let mentionMenu: ReturnType<typeof useComposerCommandMenu> | undefined;
-    let slashMenu: ReturnType<typeof useComposerCommandMenu> | undefined;
-    function Probe() {
-      mentionMenu = useComposerCommandMenu({
-        ...options,
-        draftMessage: "@review",
-        ownerKey: "draft",
-      });
-      slashMenu = useComposerCommandMenu({
-        ...options,
-        draftMessage: "/review",
-        ownerKey: "draft-slash",
-      });
-      return null;
-    }
+    slashMenu = useComposerCommandMenu({
+      ...options,
+      draftMessage: "/review",
+      ownerKey: "draft-slash",
+    });
+    bareSlashMenu = useComposerCommandMenu({
+      ...options,
+      draftMessage: "/",
+      ownerKey: "draft-bare-slash",
+    });
+    return null;
+  }
 
-    const root = createRoot(document.createElement("div"));
-    await act(async () => root.render(<Probe />));
+  const root = createRoot(document.createElement("div"));
+  await act(async () => root.render(<Probe />));
 
-    const [skillMenu, otherMenu] =
-      platform === "ios" ? [slashMenu, mentionMenu] : [mentionMenu, slashMenu];
-    expect(otherMenu?.items.some((item) => item.type === "skill")).toBe(false);
-    const topSkill = skillMenu?.items.find((item) => item.type === "skill");
-    expect(topSkill?.id).toBe("skill:review");
-    if (!topSkill) throw new Error("Expected the review skill");
-    await act(async () => skillMenu?.onSelect(topSkill));
-    expect(onChangeDraftMessage).toHaveBeenCalledWith("$review ");
-    act(() => root.unmount());
-  },
-);
+  expect(slashMenu?.items.some((item) => item.type === "skill")).toBe(false);
+  expect(bareSlashMenu?.items.some((item) => item.type === "bottega-action")).toBe(true);
+  const topSkill = mentionMenu?.items.find((item) => item.type === "skill");
+  expect(topSkill?.id).toBe("skill:review");
+  if (!topSkill) throw new Error("Expected the review skill");
+  await act(async () => mentionMenu?.onSelect(topSkill));
+  expect(onChangeDraftMessage).toHaveBeenCalledWith("$review ");
+  act(() => root.unmount());
+});

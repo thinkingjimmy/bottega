@@ -1,40 +1,29 @@
 /**
- * [INPUT]: Composer suggestions, active provider, and command selection callback.
- * [OUTPUT]: The native suggestions popover and its option type.
- * [POS]: Renders search results and hosts the slash command tabs, or their sheet on portrait phones.
+ * [INPUT]: Composer suggestions, active provider, composer layout/focus metadata, and command selection callback.
+ * [OUTPUT]: The native suggestions popover and thin delegation to Bottega's adaptive trigger menu.
+ * [POS]: Renders search results and delegates `@`, `/`, and `$` menus across iOS and Android.
  * [PROTOCOL]: Update this header when making changes.
  */
 import {
   isBtwSlashAliasQuery,
   type ComposerTriggerMenuMode,
 } from "@t3tools/client-runtime/bottega/composer-trigger-menu";
-import {
-  resolveProviderSkillSourceKind,
-  type ProviderSkillSourceKind,
-} from "@t3tools/client-runtime/providerSkills";
-import type { BottegaComposerSkillId } from "@t3tools/contracts";
 import type { ComposerTriggerKind } from "@t3tools/shared/composerTrigger";
 import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
 import { msg, useGT, useMessages } from "gt-react-native";
-import { memo, useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, View, type ViewStyle } from "react-native";
+import { memo } from "react";
+import { Pressable, ScrollView, StyleSheet, View, type ViewStyle } from "react-native";
 
-import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
-import { ENVIRONMENT_MACHINE_SYMBOLS } from "../../components/EnvironmentMachineSymbol";
 import { GlassSurface } from "../../components/ui/GlassSurface";
-import { PierreEntryIcon } from "../../components/PierreEntryIcon";
-import { ProviderIcon } from "../../components/ProviderIcon";
+// bottega: Align Android's non-glass fallback with the elevated composer card surface.
+import { useControlTheme } from "../../components/ui/useControlTheme";
 import type { MessageResolver } from "../../i18n/messages";
 import { cn } from "../../lib/cn";
 import type { ComposerCommandItem } from "./composerCommandItem";
-import { pullRequestStatus } from "../pull-requests/pullRequestStatus";
-// bottega: Category browsing reuses the same command rows as search.
-import { ComposerSlashMenu } from "./slashMenu/ComposerSlashMenu";
-import { ComposerSlashSheet, useSlashSheetPresentation } from "./slashMenu/ComposerSlashSheet";
-
-// bottega: Android browses commands and mentions by category.
-const android = Platform.OS === "android";
+// bottega: Adaptive @, /, and $ state and shared item icons live under Bottega's features/apps directory.
+import { AdaptiveComposerTriggerMenu } from "../apps/composer/AdaptiveComposerTriggerMenu";
+import { ComposerTriggerItemIcon } from "../apps/composer/ComposerTriggerItemIcon";
 
 interface ComposerCommandPopoverProps {
   readonly items: ReadonlyArray<ComposerCommandItem>;
@@ -43,12 +32,18 @@ interface ComposerCommandPopoverProps {
   readonly atMessageStart: boolean;
   readonly scopeKey: string;
   readonly providerName: string | undefined;
+  // bottega: Composer height, focus state, and native editor blur callback drive adaptive trigger presentation.
+  readonly composerHeight?: number;
+  readonly editorFocused?: boolean;
+  readonly onDismissEditor?: () => void;
   readonly isLoading: boolean;
   readonly error?: string | null;
   readonly onSelect: (item: ComposerCommandItem) => void;
 }
 
 function PopoverSurface(props: { readonly children: React.ReactNode; readonly style?: ViewStyle }) {
+  // bottega: Match Android's non-glass fallback to the elevated composer card surface so it aligns with iOS Liquid Glass.
+  const { colors } = useControlTheme();
   const baseStyle: ViewStyle = {
     borderRadius: 16,
     overflow: "hidden",
@@ -59,56 +54,13 @@ function PopoverSurface(props: { readonly children: React.ReactNode; readonly st
     <GlassSurface
       glassEffectStyle="clear"
       tintColorClassName="accent-glass-surface"
+      fallbackColor={colors["--color-composer-surface"]}
+      fallbackClassName="border-composer-border"
       style={baseStyle}
     >
       {props.children}
     </GlassSurface>
   );
-}
-
-const SKILL_SOURCE_SYMBOL_BY_KIND: Record<ProviderSkillSourceKind, AppSymbolName> = {
-  app: "square.grid.2x2",
-  repo: "folder",
-  project: "folder",
-  personal: "person.crop.circle",
-  system: "gearshape",
-  other: "cube",
-};
-
-const CREATION_SYMBOL: Record<BottegaComposerSkillId, AppSymbolName> = {
-  "create-app": "macwindow",
-  "design-options": "rectangle.3.group",
-  "open-artifact-create-slides": "display",
-  "open-artifact-create-docs": "doc.text",
-  "open-artifact-create-whiteboard": "paintbrush.pointed",
-  "open-artifact-create-sheets": "tablecells",
-  "open-artifact-create-data": "chart.bar.xaxis",
-  "open-artifact-create-design-system": "paintpalette",
-  "open-artifact-create-motion": "film",
-  "use-base": "internaldrive",
-};
-
-function itemIcon(item: ComposerCommandItem): AppSymbolName | null {
-  switch (item.type) {
-    case "bottega-action":
-      if (item.action.kind === "attach") return "paperclip";
-      if (item.action.kind === "sketch") return "pencil";
-      return CREATION_SYMBOL[item.action.skillId];
-    case "pull-request":
-      return pullRequestStatus(item.pullRequest).icon;
-    case "slash-command":
-    case "provider-slash-command":
-      return "terminal";
-    case "skill":
-      return SKILL_SOURCE_SYMBOL_BY_KIND[resolveProviderSkillSourceKind(item.skill)];
-    case "path":
-    case "model":
-      return null;
-    case "thread":
-      return "text.bubble";
-    case "environment":
-      return ENVIRONMENT_MACHINE_SYMBOLS[item.machine];
-  }
 }
 
 function groupLabel(
@@ -144,13 +96,10 @@ function emptyText(
     case "pull-request":
       return resolve(msg("No matching pull requests."));
     case "path":
-      return android
-        ? resolve(msg("No matching files, threads, or skills."))
-        : resolve(msg("No matching mentions."));
+      // bottega: Unified @ directory spans files, threads, skills, models, and machines on both platforms.
+      return resolve(msg("No matching files, threads, or skills."));
     case "skill":
-      return android
-        ? resolve(msg("No skills found. Try @ to browse skills and references."))
-        : resolve(msg("No skills found."));
+      return resolve(msg("No skills found. Try @ to browse skills and references."));
     case "slash-command":
       return resolve(msg("No matching commands."));
     default:
@@ -163,49 +112,38 @@ const CommandRow = memo(function CommandRow(props: {
   readonly onPress: () => void;
   readonly isLast: boolean;
   readonly slashCommand: boolean;
-  readonly isSlashSkill: boolean;
   readonly showBtwAlias: boolean;
   readonly trailingMeta?: string | undefined;
 }) {
   const gt = useGT();
-  const iconName = itemIcon(props.item);
+  // bottega: Suppress duplicate descriptions when the trailing type label already names the item kind.
+  const redundantDescription =
+    !props.slashCommand &&
+    props.trailingMeta !== undefined &&
+    props.item.description.trim().toLowerCase() === props.trailingMeta.trim().toLowerCase();
+  const visibleDescription =
+    !props.slashCommand && !redundantDescription && props.item.description
+      ? props.item.description
+      : null;
 
   return (
     <Pressable
       accessibilityRole="button"
       onPress={props.onPress}
-      className={cn(
-        "flex-row items-center gap-2.5 border-border px-3.5 active:opacity-60",
-        android ? "min-h-[44px] py-2" : "py-2.5",
-      )}
+      className="min-h-[44px] flex-row items-center gap-2.5 border-border px-3.5 py-2 active:opacity-60"
       style={{ borderBottomWidth: props.isLast ? 0 : StyleSheet.hairlineWidth }}
     >
-      {props.item.type === "path" ? (
-        <PierreEntryIcon path={props.item.path} kind={props.item.kind} size={16} />
-      ) : props.item.type === "model" ? (
-        <ProviderIcon
-          iconUrl={props.item.option.providerIconUrl}
-          provider={props.item.option.providerDriver}
-          size={16}
-        />
-      ) : iconName ? (
-        <SymbolView
-          aria-hidden={props.slashCommand || undefined}
-          name={iconName}
-          size={android ? (props.slashCommand ? 16 : 15) : 14}
-          tintColorClassName={
-            props.item.type === "pull-request"
-              ? pullRequestStatus(props.item.pullRequest).tint
-              : "accent-icon-subtle"
-          }
-          type="monochrome"
-        />
-      ) : null}
+      {/* bottega: Every popover row renders a leading icon across iOS and Android. */}
+      <ComposerTriggerItemIcon
+        item={props.item}
+        size={props.slashCommand ? 16 : 15}
+        ariaHidden={props.slashCommand}
+      />
       {props.slashCommand ? (
         // bottega: Slash rows lead with what the command does; the command name follows.
         <>
           <Text className="min-w-0 flex-1 text-base text-foreground" numberOfLines={1}>
-            {props.item.description}
+            {props.item.description || props.item.label}
           </Text>
           {props.showBtwAlias ? (
             <Text className="shrink-0 text-xs text-foreground-muted" numberOfLines={1}>
@@ -224,25 +162,22 @@ const CommandRow = memo(function CommandRow(props: {
       ) : (
         <Text
           className={cn(
-            "shrink-0 font-t3-medium text-base text-foreground",
-            (props.item.type === "thread" || (android && props.item.type === "skill")) &&
-              "max-w-[45%]",
+            "font-t3-medium text-base text-foreground",
+            visibleDescription
+              ? cn(
+                  "shrink-0",
+                  (props.item.type === "thread" || props.item.type === "skill") && "max-w-[45%]",
+                )
+              : "min-w-0 flex-1",
           )}
           numberOfLines={1}
         >
-          {props.isSlashSkill && props.item.type === "skill" ? (
-            <>
-              <Text className="text-foreground-muted">skill:</Text>
-              {formatProviderSkillDisplayName(props.item.skill)}
-            </>
-          ) : (
-            props.item.label
-          )}
+          {props.item.label}
         </Text>
       )}
-      {!props.slashCommand && props.item.description ? (
+      {visibleDescription ? (
         <Text className="min-w-0 flex-1 text-xs text-foreground-muted" numberOfLines={1}>
-          {props.item.description}
+          {visibleDescription}
         </Text>
       ) : null}
       {!props.slashCommand && props.trailingMeta ? (
@@ -264,11 +199,10 @@ export const ComposerCommandPopover = memo(function ComposerCommandPopover(
   props: ComposerCommandPopoverProps,
 ) {
   const m = useMessages();
-  const slashSheet = useSlashSheetPresentation();
-  const [slashSheetClosed, setSlashSheetClosed] = useState(false);
   const label = groupLabel(props.triggerKind, props.items, m);
-  const mode = android ? triggerMenuMode(props.triggerKind) : null;
-  const lockedFromDollar = props.triggerKind === "skill";
+  // bottega: Both iOS and Android use the unified dual-trigger directory.
+  const mode = triggerMenuMode(props.triggerKind);
+  const emptyMessage = props.error ?? emptyText(props.triggerKind, props.isLoading, m);
   const renderItem = (
     item: ComposerCommandItem,
     isLast: boolean,
@@ -279,8 +213,7 @@ export const ComposerCommandPopover = memo(function ComposerCommandPopover(
       item={item}
       onPress={() => props.onSelect(item)}
       isLast={isLast}
-      slashCommand={android && props.triggerKind === "slash-command"}
-      isSlashSkill={!android && props.triggerKind === "slash-command" && item.type === "skill"}
+      slashCommand={props.triggerKind === "slash-command"}
       showBtwAlias={
         props.triggerKind === "slash-command" &&
         item.type === "slash-command" &&
@@ -291,37 +224,35 @@ export const ComposerCommandPopover = memo(function ComposerCommandPopover(
     />
   );
 
-  // bottega: A portrait phone browses a bare @ or / trigger in a sheet; typing after it filters here.
-  if (mode !== null && props.items.length > 0) {
-    if (!lockedFromDollar && props.triggerQuery === "" && slashSheet) {
-      return slashSheetClosed ? null : (
-        <ComposerSlashSheet
-          items={props.items}
-          mode={mode}
-          query={props.triggerQuery}
-          atMessageStart={props.atMessageStart}
-          scopeKey={props.scopeKey}
-          providerName={props.providerName}
-          renderItem={renderItem}
-          onClose={() => setSlashSheetClosed(true)}
-        />
-      );
-    }
+  // bottega: Delegate @, /, and $ menus to Bottega's adaptive popover / Quick Strip / Inset Grouped sheet controller.
+  if (mode !== null) {
     return (
-      <PopoverSurface style={{ borderRadius: 20 }}>
-        <ComposerSlashMenu
-          items={props.items}
-          mode={mode}
-          query={props.triggerQuery}
-          atMessageStart={props.atMessageStart}
-          lockedFromDollar={lockedFromDollar}
-          scopeKey={props.scopeKey}
-          providerName={props.providerName}
-          presentation="popover"
-          renderItem={renderItem}
-        />
-      </PopoverSurface>
+      <AdaptiveComposerTriggerMenu
+        items={props.items}
+        triggerKind={props.triggerKind}
+        mode={mode}
+        query={props.triggerQuery}
+        atMessageStart={props.atMessageStart}
+        scopeKey={props.scopeKey}
+        providerName={props.providerName}
+        composerHeight={props.composerHeight ?? 0}
+        editorFocused={props.editorFocused === true}
+        emptyMessage={emptyMessage}
+        onDismissEditor={props.onDismissEditor}
+        onSelect={props.onSelect}
+        renderItem={renderItem}
+        renderPopoverSurface={(children) => (
+          <PopoverSurface style={{ borderRadius: 22, borderCurve: "continuous" }}>
+            {children}
+          </PopoverSurface>
+        )}
+      />
     );
+  }
+
+  // bottega: Preserve upstream hiding of non-pull-request triggers when no items match.
+  if (props.items.length === 0 && props.triggerKind !== "pull-request") {
+    return null;
   }
 
   return (
@@ -343,9 +274,7 @@ export const ComposerCommandPopover = memo(function ComposerCommandPopover(
         </ScrollView>
       ) : (
         <View className="px-3.5 py-2.5">
-          <Text className="text-xs text-foreground-tertiary">
-            {props.error ?? emptyText(props.triggerKind, props.isLoading, m)}
-          </Text>
+          <Text className="text-xs text-foreground-tertiary">{emptyMessage}</Text>
         </View>
       )}
     </PopoverSurface>
