@@ -82,6 +82,29 @@ devices working and lists them for review, including any that got in before.
 See `issueConnectCredential` in the
 [environment auth service](../../apps/server/src/auth/EnvironmentAuth.ts).
 
+<!-- bottega: The DPoP key is the device identity and survives account sign-out. -->
+
+A Bottega device's DPoP proof key is its permanent identity: it is never
+rotated, in particular not when the account signs out on the device. When a
+user signs a device out of their account on a computer, the computer remembers
+the device as its key plus the sign-in id the device last presented. The
+sign-in id is an opaque value the client derives from its account session, so
+it changes each time the account signs in on that device, and it is sent only
+on the Connect token exchange, never to paired servers. The device is refused
+while it presents the remembered sign-in id, or none; when it presents a
+different one, the account signed in on it again and the exchange is let
+through. When the computer does not know the sign-in id at sign-out time —
+the device was offline or ran an older build — the first id the device
+presents is recorded as the signed-out one, and only a later, different id is
+let in. A remembered "Disconnect", by contrast, is refused no matter what
+sign-in id is presented, until the user reconnects the device on that computer.
+A computer on a build from before this rule blocks a signed-out key outright
+and never reads the sign-in id, so a device that no longer rotates its key
+stays out of that computer until the computer updates. The updated computer
+then treats the old block as a sign-out with no known sign-in id.
+Like the key itself, the sign-in id is asserted by the client, so device
+approval remains the control against a modified client.
+
 Managed tunnels expose only this server's own loopback HTTP origin. The link
 proof signs that origin from the server's listening address and ignores the
 caller's, so any client holding `relay:configure`, local or remote, can link

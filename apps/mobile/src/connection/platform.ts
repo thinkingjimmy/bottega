@@ -5,6 +5,8 @@ import {
   Wakeups,
 } from "@t3tools/client-runtime/connection";
 import { managedRelayAccountChanges, managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
+// bottega: The sign-in id identifies one account sign-in on this device.
+import { connectSignIn } from "@t3tools/shared/bottega/connectSignIn";
 import * as Clock from "effect/Clock";
 import { msg } from "gt-react-native";
 import { m } from "../i18n/messages";
@@ -18,7 +20,8 @@ import Constants from "expo-constants";
 import * as Network from "expo-network";
 import { AppState } from "react-native";
 
-import { authClientMetadata } from "../lib/authClientMetadata";
+// bottega: Connect metadata carries the real device name.
+import { connectClientMetadata } from "../features/apps/connect/currentDeviceLabel";
 import * as Runtime from "../lib/runtime";
 import * as MobileStorage from "../persistence/mobile-storage";
 import { appAtomRegistry } from "../state/atom-registry";
@@ -77,6 +80,8 @@ const layerCapabilities = Layer.effectContext(
         identity: Effect.sync(() =>
           Option.fromNullishOr(appAtomRegistry.get(managedRelaySessionAtom)),
         ),
+        // bottega: The sign-in id goes only to the Connect exchange, never to paired servers.
+        signInId: Effect.sync(() => Option.fromNullishOr(connectSignIn.current())),
         clerkToken: Effect.gen(function* () {
           const session = appAtomRegistry.get(managedRelaySessionAtom);
           if (session === null) {
@@ -132,7 +137,8 @@ const layerCapabilities = Layer.effectContext(
       Context.add(
         ClientCapabilities.ClientPresentation,
         ClientCapabilities.ClientPresentation.of({
-          metadata: authClientMetadata(Constants.expoConfig?.version),
+          // bottega: Connect shows phones by their real device name; triage keeps the app label.
+          metadata: connectClientMetadata(Constants.expoConfig?.version),
         }),
       ),
       Context.add(

@@ -183,6 +183,35 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
       assert.deepEqual(settings.providerModelPreferences?.[provider]?.modelOrder, ["luna", "sol"]);
     }).pipe(Effect.provide(layerServerSettings())),
   );
+  // bottega: A sign-in id adoption merges into the latest settings under the write lock.
+  it.effect("merges concurrent sign-in id adoptions without losing either write", () =>
+    Effect.gen(function* () {
+      const service = yield* ServerSettingsModule.ServerSettingsService;
+      yield* service.updateSettings({
+        signedOutConnectDevices: [{ key: "jkt-1" }, { key: "jkt-2" }],
+      });
+
+      yield* Effect.all(
+        [
+          service.adoptSignedOutConnectSignIn({
+            proofKeyThumbprint: "jkt-1",
+            signInId: "signin-a",
+          }),
+          service.adoptSignedOutConnectSignIn({
+            proofKeyThumbprint: "jkt-2",
+            signInId: "signin-b",
+          }),
+        ],
+        { concurrency: "unbounded" },
+      );
+      const afterAdoptions = yield* service.getSettings;
+      assert.deepEqual(afterAdoptions.signedOutConnectDevices.toSorted(), [
+        { key: "jkt-1", signInId: "signin-a" },
+        { key: "jkt-2", signInId: "signin-b" },
+      ]);
+    }).pipe(Effect.provide(layerServerSettings())),
+  );
+
   it.effect("persists and broadcasts model preferences to other connected clients", () =>
     Effect.scoped(
       Effect.gen(function* () {

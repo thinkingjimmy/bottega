@@ -70,6 +70,7 @@ describe("deriveAuthClientMetadata", () => {
         deviceType: "mobile",
         os: "iOS",
         environmentId: "env-peer-1" as never,
+        signInId: "signin-1",
       },
     });
 
@@ -80,6 +81,7 @@ describe("deriveAuthClientMetadata", () => {
       ipAddress: "192.168.213.72",
       os: "iOS",
       environmentId: "env-peer-1",
+      signInId: "signin-1",
     });
     expect(metadata.userAgent).toContain("Electron/36.3.2");
   });

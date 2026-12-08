@@ -22,6 +22,8 @@ import {
   mcpClientScopes,
 } from "@t3tools/contracts";
 import type { AuthEnvironmentScope, DpopFailureReason } from "@t3tools/contracts";
+// bottega: The access decision lives in Bottega's own module.
+import { connectPeersToRefuse } from "../bottega/connectPeerAccess.ts";
 import { parseOAuthScope } from "@t3tools/shared/oauthScope";
 import { causeErrorTag } from "@t3tools/shared/observability";
 import * as DateTime from "effect/DateTime";
@@ -36,7 +38,7 @@ import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 
 import * as EnvironmentAuth from "./EnvironmentAuth.ts";
 import * as SessionStore from "./SessionStore.ts";
-// bottega: Read blockedConnectPeers on token exchange to enforce environment-ID disconnects.
+// bottega: Read Connect peer rules on token exchange to enforce disconnects and sign-outs.
 import * as ServerSettings from "../serverSettings.ts";
 import { deriveAuthClientMetadata } from "./utils.ts";
 import { checkRequestDpopProof } from "./dpop.ts";
@@ -420,8 +422,14 @@ export const layer = HttpApiBuilder.group(
                 proof.consume,
               );
             }
-            // bottega: Pass remembered Connect peer blocks so environment-ID disconnects are enforced at exchange time.
-            const settings = yield* serverSettings.getSettings.pipe(
+            // bottega: Bottega's access rule decides disconnects, sign-outs, and returning
+            // sign-ins; refused identifiers go to EnvironmentAuth, which applies them to
+            // cloud-connect grants and pending approvals.
+            const refusedConnectPeers = yield* connectPeersToRefuse(serverSettings, {
+              proofKeyThumbprint: proof?.thumbprint,
+              environmentId: args.payload.client_environment_id,
+              signInId: args.payload.client_sign_in_id,
+            }).pipe(
               Effect.catch((error) =>
                 failEnvironmentInternal("access_token_issuance_failed", error),
               ),
@@ -441,11 +449,15 @@ export const layer = HttpApiBuilder.group(
                   ...(args.payload.client_environment_id
                     ? { environmentId: args.payload.client_environment_id }
                     : {}),
+                  // bottega: Propagate the presented sign-in id for signed-out device recognition.
+                  ...(args.payload.client_sign_in_id
+                    ? { signInId: args.payload.client_sign_in_id }
+                    : {}),
                 },
               }),
               {
                 ...(proof ? { proofKeyThumbprint: proof.thumbprint } : {}),
-                blockedConnectPeers: settings.blockedConnectPeers,
+                blockedConnectPeers: refusedConnectPeers,
               },
             );
           },

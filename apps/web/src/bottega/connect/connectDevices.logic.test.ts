@@ -20,6 +20,15 @@ import {
 
 const envId = (id: string) => EnvironmentId.make(id);
 
+const GENERIC_NAMES = {
+  iphone: "iPhone",
+  ipad: "iPad",
+  "android-phone": "Android phone",
+  "android-tablet": "Android tablet",
+  phone: "Phone",
+  tablet: "Tablet",
+} as const;
+
 function makeHostConfig(overrides?: Partial<ServerConfig["settings"]>): ServerConfig {
   return {
     environment: {
@@ -140,6 +149,7 @@ describe("buildConnectDeviceList", () => {
       pendingRequests: [],
       disconnectedEnvironmentIds: [],
       hostFallbackName: "MacBook Pro",
+      genericDeviceNames: GENERIC_NAMES,
     });
 
     expect(result.host?.name).toBe("MacBook Pro");
@@ -151,6 +161,123 @@ describe("buildConnectDeviceList", () => {
     expect(mini?.proofKeyThumbprint).toBe("jkt-mini");
     expect(iphone?.role).toBe("phone");
     expect(iphone?.direction).toBe("incoming");
+  });
+
+  it("names an incoming phone with a generic label from its OS, desktops unchanged", () => {
+    const build = (devices: ReadonlyArray<IncomingDevice>) =>
+      buildConnectDeviceList({
+        primaryEnvironmentId: envId("host"),
+        hostEnvironment: null,
+        hostConfig: makeHostConfig(),
+        hostControllerOnly: false,
+        hostUpdateVersion: null,
+        environments: [],
+        discoveredEnvironments: new Map(),
+        incomingDevices: devices,
+        pendingRequests: [],
+        disconnectedEnvironmentIds: [],
+        hostFallbackName: "MacBook Pro",
+        genericDeviceNames: GENERIC_NAMES,
+      });
+
+    expect(
+      build([
+        makeIncomingDevice({
+          key: "k2",
+          label: "Bottega Mobile",
+          deviceType: "mobile",
+          os: "Android",
+        }),
+      ]).peers[0]?.name,
+    ).toBe("Android phone");
+    expect(
+      build([
+        makeIncomingDevice({
+          key: "k6",
+          label: "Bottega Desktop",
+          deviceType: "desktop",
+          os: "macOS",
+        }),
+      ]).peers[0]?.name,
+    ).toBe("Bottega Desktop");
+  });
+
+  it("lets a customization label win over the generic device name", () => {
+    const result = buildConnectDeviceList({
+      primaryEnvironmentId: envId("host"),
+      hostEnvironment: null,
+      hostConfig: makeHostConfig({
+        connectDeviceCustomizations: { "jkt-phone": { label: "Work phone" } },
+      }),
+      hostControllerOnly: false,
+      hostUpdateVersion: null,
+      environments: [],
+      discoveredEnvironments: new Map(),
+      incomingDevices: [
+        makeIncomingDevice({
+          key: "jkt-phone",
+          label: "Bottega Mobile",
+          deviceType: "mobile",
+          os: "Android",
+        }),
+      ],
+      pendingRequests: [],
+      disconnectedEnvironmentIds: [],
+      hostFallbackName: "MacBook Pro",
+      genericDeviceNames: GENERIC_NAMES,
+    });
+    expect(result.peers[0]?.name).toBe("Work phone");
+  });
+
+  it("names a pending approval request from a phone with a generic label from its OS", () => {
+    const result = buildConnectDeviceList({
+      primaryEnvironmentId: envId("host"),
+      hostEnvironment: null,
+      hostConfig: makeHostConfig(),
+      hostControllerOnly: false,
+      hostUpdateVersion: null,
+      environments: [],
+      discoveredEnvironments: new Map(),
+      incomingDevices: [],
+      pendingRequests: [
+        {
+          id: "req-1",
+          scopes: [],
+          createdAt: DateTime.makeUnsafe(1000),
+          connectDeviceRequest: {
+            client: { label: "Bottega Mobile", deviceType: "mobile", os: "Android" },
+          },
+        } as never,
+      ],
+      disconnectedEnvironmentIds: [],
+      hostFallbackName: "MacBook Pro",
+      genericDeviceNames: GENERIC_NAMES,
+    });
+    const pending = result.peers.find((peer) => peer.status === "pending-approval");
+    expect(pending?.role).toBe("phone");
+    expect(pending?.name).toBe("Android phone");
+  });
+
+  it("keeps remembered disconnected phones with generic labels named from their OS", () => {
+    const result = buildConnectDeviceList({
+      primaryEnvironmentId: envId("host"),
+      hostEnvironment: null,
+      hostConfig: makeHostConfig({
+        disconnectedConnectDevices: [
+          { key: "jkt-old", label: "Bottega Mobile", deviceType: "mobile", os: "Android" },
+        ],
+      }),
+      hostControllerOnly: false,
+      hostUpdateVersion: null,
+      environments: [],
+      discoveredEnvironments: new Map(),
+      incomingDevices: [],
+      pendingRequests: [],
+      disconnectedEnvironmentIds: [],
+      hostFallbackName: "MacBook Pro",
+      genericDeviceNames: GENERIC_NAMES,
+    });
+    expect(result.peers.find((peer) => peer.id === "jkt-old")?.name).toBe("Android phone");
   });
 
   it("keeps remembered disconnected phones visible and respects controller-only mode", () => {
@@ -183,6 +310,7 @@ describe("buildConnectDeviceList", () => {
       pendingRequests: [],
       disconnectedEnvironmentIds: [],
       hostFallbackName: "MacBook Pro",
+      genericDeviceNames: GENERIC_NAMES,
     });
 
     expect(result.host?.status).toBe("host-controller-only");
@@ -192,6 +320,46 @@ describe("buildConnectDeviceList", () => {
     expect(activePhone?.direction).toBe("disconnected");
     expect(oldPhone?.status).toBe("disconnected");
     expect(oldPhone?.name).toBe("Old iPhone");
+  });
+
+  it("treats a key blocked without a card as a legacy sign-out, not a disconnect", () => {
+    const build = (withCard: boolean) =>
+      buildConnectDeviceList({
+        primaryEnvironmentId: envId("host"),
+        hostEnvironment: null,
+        hostConfig: makeHostConfig({
+          blockedConnectPeers: ["jkt-iphone"],
+          ...(withCard
+            ? {
+                disconnectedConnectDevices: [
+                  { key: "jkt-iphone", label: "iPhone", deviceType: "mobile", os: "iOS" },
+                ],
+              }
+            : {}),
+        }),
+        hostControllerOnly: false,
+        hostUpdateVersion: null,
+        environments: [],
+        discoveredEnvironments: new Map(),
+        incomingDevices: [
+          makeIncomingDevice({
+            key: "jkt-iphone",
+            label: "iPhone",
+            deviceType: "mobile",
+            os: "iOS",
+          }),
+        ],
+        pendingRequests: [],
+        disconnectedEnvironmentIds: [],
+        hostFallbackName: "MacBook Pro",
+        genericDeviceNames: GENERIC_NAMES,
+      });
+
+    // A legacy sign-out must not show as disconnected once the device is connected again.
+    expect(build(false).peers.find((peer) => peer.id === "jkt-iphone")?.direction).toBe("incoming");
+    expect(build(true).peers.find((peer) => peer.id === "jkt-iphone")?.direction).toBe(
+      "disconnected",
+    );
   });
 });
 
@@ -235,6 +403,7 @@ describe("computeConnectMapLayout", () => {
       pendingRequests: [],
       disconnectedEnvironmentIds: [],
       hostFallbackName: "MacBook Pro",
+      genericDeviceNames: GENERIC_NAMES,
     });
 
     const layout = computeConnectMapLayout(result.peers);
@@ -244,21 +413,24 @@ describe("computeConnectMapLayout", () => {
 });
 
 describe("resolveSignOutHostSettingsPatch", () => {
-  it("retains the proof-key block for a signed-out phone while removing its disconnected card", () => {
+  it("remembers a signed-out phone by key and sign-in id without blocking the key", () => {
     const connectedPhonePatch = resolveSignOutHostSettingsPatch(
       {
         blockedConnectPeers: ["jkt-other"],
         disconnectedConnectDevices: [],
+        signedOutConnectDevices: [],
       },
       {
         id: "jkt-iphone",
         environmentId: null,
         proofKeyThumbprint: "jkt-iphone",
+        signInId: "signin-1",
       },
     );
     expect(connectedPhonePatch).toEqual({
-      blockedConnectPeers: ["jkt-other", "jkt-iphone"],
+      blockedConnectPeers: ["jkt-other"],
       disconnectedConnectDevices: [],
+      signedOutConnectDevices: [{ key: "jkt-iphone", signInId: "signin-1" }],
     });
 
     const disconnectedPhonePatch = resolveSignOutHostSettingsPatch(
@@ -272,6 +444,7 @@ describe("resolveSignOutHostSettingsPatch", () => {
             os: "iOS",
           },
         ],
+        signedOutConnectDevices: [],
       },
       {
         id: "jkt-old-phone",
@@ -280,16 +453,17 @@ describe("resolveSignOutHostSettingsPatch", () => {
       },
     );
     expect(disconnectedPhonePatch).toEqual({
-      blockedConnectPeers: ["jkt-old-phone"],
+      blockedConnectPeers: [],
       disconnectedConnectDevices: [],
+      signedOutConnectDevices: [{ key: "jkt-old-phone" }],
     });
   });
 
-  it("blocks a signed-out computer's old proof key while clearing its environmentId block", () => {
+  it("replaces a stale signed-out entry and clears a signed-out computer's stale blocks", () => {
     const miniId = envId("mini");
     const patch = resolveSignOutHostSettingsPatch(
       {
-        blockedConnectPeers: [miniId],
+        blockedConnectPeers: [miniId, "jkt-mini"],
         disconnectedConnectDevices: [
           {
             key: "jkt-mini",
@@ -298,16 +472,19 @@ describe("resolveSignOutHostSettingsPatch", () => {
             environmentId: miniId,
           },
         ],
+        signedOutConnectDevices: [{ key: "jkt-mini", signInId: "signin-old" }],
       },
       {
         id: miniId,
         environmentId: miniId,
         proofKeyThumbprint: "jkt-mini",
+        signInId: "signin-new",
       },
     );
     expect(patch).toEqual({
-      blockedConnectPeers: ["jkt-mini"],
+      blockedConnectPeers: [],
       disconnectedConnectDevices: [],
+      signedOutConnectDevices: [{ key: "jkt-mini", signInId: "signin-new" }],
     });
   });
 });

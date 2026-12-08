@@ -127,6 +127,8 @@ const makeHarness = Effect.fn("TestRemoteAuthorization.makeHarness")(function* (
   readonly beforeBootstrap?: Effect.Effect<void, ManagedRelay.ManagedRelayClientError>;
   readonly beforePut?: Effect.Effect<void>;
   readonly clerkToken?: ClientCapabilities.CloudSession["Service"]["clerkToken"];
+  // bottega: When set, the harness CloudSession carries the optional sign-in id member.
+  readonly signInId?: string;
   readonly credentials?: ReadonlyArray<readonly [string, ConnectionCredential]>;
   readonly directWebSocketHeaders?: boolean;
 }) {
@@ -226,6 +228,8 @@ const makeHarness = Effect.fn("TestRemoteAuthorization.makeHarness")(function* (
         Layer.succeed(ClientCapabilities.CloudSession, {
           identity: Ref.get(session),
           clerkToken: input.clerkToken ?? Effect.succeed("clerk-session"),
+          // bottega: The optional sign-in id member rides the Connect exchange test harness.
+          ...(input.signInId !== undefined ? { signInId: Effect.succeedSome(input.signInId) } : {}),
         }),
         Layer.succeed(ClientCapabilities.RelayDeviceIdentity, {
           deviceId: Effect.succeedSome("device-1"),
@@ -702,6 +706,37 @@ describe("RemoteEnvironmentAuthorization", () => {
         }),
       );
       expect(harness.fetch.calls).toHaveLength(3);
+    }),
+  );
+
+  // bottega: The sign-in id goes only on the Connect exchange, never to paired servers.
+  it.effect.each([
+    { label: "sends client_sign_in_id when the session has one", signInId: "signin-1" },
+    { label: "omits client_sign_in_id when the session has none", signInId: undefined },
+  ])("$label", ({ signInId }) =>
+    Effect.gen(function* () {
+      let presentedSignInId: string | null = null;
+      const exchange = (init: RequestInit) => {
+        const fields = new URLSearchParams(
+          init.body instanceof Uint8Array ? new TextDecoder().decode(init.body) : String(init.body),
+        );
+        presentedSignInId = fields.get("client_sign_in_id");
+        return accessToken("signed-access-token");
+      };
+      const harness = yield* makeHarness({
+        responses: [Response.json(DESCRIPTOR), exchange, websocketTicket("signin-ticket")],
+        ...(signInId !== undefined ? { signInId } : {}),
+      });
+
+      const authorized = yield* Effect.gen(function* () {
+        const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
+        return yield* remote.authorizeDpop({
+          expectedEnvironmentId: ENVIRONMENT_ID,
+        });
+      }).pipe(Effect.provide(harness.layer));
+
+      expect(authorized.socketUrl).toContain("wsTicket=signin-ticket");
+      expect(presentedSignInId).toBe(signInId ?? null);
     }),
   );
 

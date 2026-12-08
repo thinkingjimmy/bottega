@@ -8,22 +8,26 @@
 import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
 import type { Discovery } from "@t3tools/client-runtime/relay";
 import {
+  SignedOutConnectDevice,
+  resolveEnvironmentDisplayName,
+  resolveEnvironmentMachineKind,
   type AuthPairingLink,
   type DisconnectedConnectDevice,
   type EnvironmentId,
   type EnvironmentMachineKind,
-  resolveEnvironmentDisplayName,
-  resolveEnvironmentMachineKind,
 } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import {
-  addRememberedId,
-  type ConnectDeviceRole,
-  type ConnectDeviceStatus,
-  type ConnectDirection,
+  genericConnectDeviceName,
+  isConnectPeerDisconnected,
+  isGenericClientLabel,
   removeDisconnectedDevice,
   removeRememberedId,
   resolveConnectDirection,
+  type ConnectDeviceRole,
+  type ConnectDeviceStatus,
+  type ConnectDirection,
+  type GenericConnectDeviceName,
 } from "@t3tools/shared/bottega/connect";
 import { type IncomingDevice, sharingClientMetadata } from "~/bottega/access/accessState";
 import { isDesktopLocalConnectionTarget } from "~/connection/desktopLocal";
@@ -130,6 +134,7 @@ export function buildConnectDeviceList(input: {
   readonly disconnectedEnvironmentIds: ReadonlyArray<EnvironmentId>;
   readonly updateVersionsById?: ReadonlyMap<EnvironmentId, string>;
   readonly hostFallbackName: string;
+  readonly genericDeviceNames: Readonly<Record<GenericConnectDeviceName, string>>;
 }): {
   readonly host: ConnectDeviceItem | null;
   readonly peers: ReadonlyArray<ConnectDeviceItem>;
@@ -137,10 +142,24 @@ export function buildConnectDeviceList(input: {
   readonly onlinePeerCount: number;
 } {
   const hostSettings = input.hostConfig?.settings;
-  const blockedPeers = new Set(hostSettings?.blockedConnectPeers ?? []);
+  const connectPeerRules = {
+    blockedConnectPeers: hostSettings?.blockedConnectPeers ?? [],
+    disconnectedConnectDevices: hostSettings?.disconnectedConnectDevices ?? [],
+  };
   const rememberedDisconnectedIncoming = hostSettings?.disconnectedConnectDevices ?? [];
   const customizations = hostSettings?.connectDeviceCustomizations ?? {};
   const disconnectedOutgoing = new Set(input.disconnectedEnvironmentIds);
+
+  // Phones and tablets that report only the app name ("Bottega Mobile") get a
+  // role- and OS-aware generic name instead; a real device name is kept as-is.
+  const mobileFallbackName = (
+    role: "phone" | "tablet",
+    label: string | null | undefined,
+    os: string | null | undefined,
+  ): string =>
+    !isGenericClientLabel(label) && label
+      ? label
+      : input.genericDeviceNames[genericConnectDeviceName(role, os)];
 
   // 1. Build host node ("This computer")
   const host: ConnectDeviceItem | null =
@@ -287,9 +306,10 @@ export function buildConnectDeviceList(input: {
       !disconnectedOutgoing.has(envId) &&
       (env !== null ? env.entry.enabled : disc !== null && disc.availability === "online");
     const incomingBlocked =
-      (proofKey !== null && blockedPeers.has(proofKey)) ||
-      blockedPeers.has(envId) ||
-      discRecord !== null;
+      isConnectPeerDisconnected(connectPeerRules, {
+        proofKeyThumbprint: proofKey,
+        environmentId: envId,
+      }) || discRecord !== null;
     const incomingAllowed = role === "computer" && !incomingBlocked;
 
     const direction = resolveConnectDirection({
@@ -341,8 +361,9 @@ export function buildConnectDeviceList(input: {
     const clientMeta = sharingClientMetadata(request.connectDeviceRequest);
     const role = inferRoleFromIncoming(request);
     const fallbackName =
-      clientMeta?.label ??
-      (role === "phone" ? "iPhone" : role === "tablet" ? "iPad" : "New device");
+      role === "phone" || role === "tablet"
+        ? mobileFallbackName(role, clientMeta?.label, clientMeta?.os)
+        : (clientMeta?.label ?? "New device");
     peers.push({
       id: `pending:${request.id}`,
       role,
@@ -379,8 +400,11 @@ export function buildConnectDeviceList(input: {
         ? incoming.device.proofKeyThumbprint
         : (incoming.session.proofKeyThumbprint ?? null);
     const custom = customizations[incoming.key];
+    // incoming.key is key-shaped (the trusted proof key or the session key), never an
+    // environmentId, so it must not match the environmentId disconnect rule.
     const incomingBlocked =
-      (proofKey !== null && blockedPeers.has(proofKey)) || blockedPeers.has(incoming.key);
+      isConnectPeerDisconnected(connectPeerRules, { proofKeyThumbprint: proofKey }) ||
+      isConnectPeerDisconnected(connectPeerRules, { proofKeyThumbprint: incoming.key });
     const direction = resolveConnectDirection({
       role,
       outgoingEnabled: false,
@@ -399,7 +423,9 @@ export function buildConnectDeviceList(input: {
       incoming.metadata ??
       sharingClientMetadata(incoming.kind === "account" ? incoming.device : incoming.session);
     const fallbackName =
-      meta?.label ?? (role === "phone" ? "iPhone" : role === "tablet" ? "iPad" : "Computer");
+      role === "phone" || role === "tablet"
+        ? mobileFallbackName(role, meta?.label, meta?.os)
+        : (meta?.label ?? "Computer");
 
     peers.push({
       id: incoming.key,
@@ -441,7 +467,11 @@ export function buildConnectDeviceList(input: {
     peers.push({
       id: disconnected.key,
       role,
-      name: custom?.label ?? disconnected.label,
+      name:
+        custom?.label ??
+        (role === "phone" || role === "tablet"
+          ? mobileFallbackName(role, disconnected.label, disconnected.os)
+          : disconnected.label),
       icon: custom?.icon ?? (role === "phone" ? "phone" : role === "tablet" ? "tablet" : "laptop"),
       os: formatPlatformOs(disconnected.os),
       version: null,
@@ -564,18 +594,24 @@ export function resolveSignOutHostSettingsPatch(
   current: {
     readonly blockedConnectPeers: ReadonlyArray<string>;
     readonly disconnectedConnectDevices: ReadonlyArray<DisconnectedConnectDevice>;
+    readonly signedOutConnectDevices: ReadonlyArray<SignedOutConnectDevice>;
   },
-  device: Pick<ConnectDeviceItem, "id" | "environmentId" | "proofKeyThumbprint">,
+  device: Pick<ConnectDeviceItem, "id" | "environmentId" | "proofKeyThumbprint"> & {
+    readonly signInId?: string | undefined;
+  },
 ): {
   readonly blockedConnectPeers: Array<string>;
   readonly disconnectedConnectDevices: Array<DisconnectedConnectDevice>;
+  readonly signedOutConnectDevices: Array<SignedOutConnectDevice>;
 } {
+  // The DPoP key is the device's permanent identity: a sign-out is remembered as
+  // { key, signInId }, not as a block. Any earlier block of this device is stale.
   let nextBlocked = current.blockedConnectPeers;
   if (device.environmentId !== null) {
     nextBlocked = removeRememberedId(nextBlocked, device.environmentId);
   }
   if (device.proofKeyThumbprint !== null) {
-    nextBlocked = addRememberedId(nextBlocked, device.proofKeyThumbprint);
+    nextBlocked = removeRememberedId(nextBlocked, device.proofKeyThumbprint);
   }
   const peerKey = device.proofKeyThumbprint ?? device.environmentId ?? device.id;
   const nextDisconnected = removeDisconnectedDevice(current.disconnectedConnectDevices, {
@@ -585,5 +621,16 @@ export function resolveSignOutHostSettingsPatch(
   return {
     blockedConnectPeers: [...nextBlocked],
     disconnectedConnectDevices: [...nextDisconnected],
+    signedOutConnectDevices: [
+      ...current.signedOutConnectDevices.filter((entry) => entry.key !== device.proofKeyThumbprint),
+      ...(device.proofKeyThumbprint !== null
+        ? [
+            {
+              key: device.proofKeyThumbprint,
+              ...(device.signInId ? { signInId: device.signInId } : {}),
+            },
+          ]
+        : []),
+    ],
   };
 }

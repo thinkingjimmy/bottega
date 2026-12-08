@@ -36,6 +36,10 @@
       "types": "./src/bottega/connect.ts",
       "import": "./src/bottega/connect.ts"
     },
+    "./bottega/connectSignIn": {
+      "types": "./src/bottega/connectSignIn.ts",
+      "import": "./src/bottega/connectSignIn.ts"
+    },
     "./bottega/tokens.css": "./src/bottega/tokens.css",
     "./bottegaFeatures": {
       "types": "./src/bottegaFeatures.ts",

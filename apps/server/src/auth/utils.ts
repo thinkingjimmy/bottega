@@ -196,5 +196,7 @@ export function deriveAuthClientMetadata(input: {
     ...(browser ? { browser } : {}),
     // bottega: Preserve connecting computer environmentId for Connect device unification.
     ...(input.presented?.environmentId ? { environmentId: input.presented.environmentId } : {}),
+    // bottega: Preserve the presented sign-in id so a signed-out device can be told apart from a fresh sign-in.
+    ...(input.presented?.signInId ? { signInId: input.presented.signInId } : {}),
   };
 }

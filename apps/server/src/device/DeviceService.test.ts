@@ -387,6 +387,8 @@ const fixture = Effect.fn("fixture")(function* (
       ServerSettings.ServerSettingsService.of({
         updateProviderInstance: () => Effect.die("Unexpected provider mutation"),
         updateProjectMcpServer: () => Effect.die("Unexpected MCP server update"),
+        // bottega: Adoption never happens on this fixture's mutationless settings.
+        adoptSignedOutConnectSignIn: () => Effect.die("Unexpected sign-in id adoption"),
         withSettingsSnapshot: (use) => Effect.flatMap(Ref.get(settings), use),
         start: Effect.void,
         ready: Effect.void,

@@ -78,6 +78,22 @@ describe("fallbackTextGenerationModelSelection", () => {
 });
 
 describe("serverSettings helpers", () => {
+  it("replaces the signed-out Connect device list as a whole array", () => {
+    const current = decodeServerSettings({
+      signedOutConnectDevices: [{ key: "jkt-old", signInId: "a" }, { key: "jkt-other" }],
+    });
+    const patched = applyServerSettingsPatch(
+      current,
+      decodeServerSettingsPatch({ signedOutConnectDevices: [{ key: "jkt-old", signInId: "b" }] }),
+    );
+    expect(patched.signedOutConnectDevices).toEqual([{ key: "jkt-old", signInId: "b" }]);
+    const cleared = applyServerSettingsPatch(
+      current,
+      decodeServerSettingsPatch({ signedOutConnectDevices: [] }),
+    );
+    expect(cleared.signedOutConnectDevices).toEqual([]);
+  });
+
   it("translates a shipped client's idle compaction switch into a mode", () => {
     const off = applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, { idleCompaction: "off" });
     expect([off.idleCompaction, off.compactIdleThreads]).toEqual(["off", false]);

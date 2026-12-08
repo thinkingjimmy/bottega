@@ -39,6 +39,8 @@ const clientMetadataTokenExchangeFields = (
     ...(clientMetadata?.environmentId
       ? { client_environment_id: clientMetadata.environmentId }
       : {}),
+    // bottega: Propagate the sign-in id so a computer can tell a fresh sign-in from a signed-out one.
+    ...(clientMetadata?.signInId ? { client_sign_in_id: clientMetadata.signInId } : {}),
   };
 };
 

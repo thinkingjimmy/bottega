@@ -165,27 +165,3 @@ export const loadOrCreateProofKey = Effect.fn("dpop.loadOrCreateProofKey")(funct
       ),
   } satisfies DpopProof.DpopProofKey;
 });
-
-// bottega: Delete the stored DPoP proof key on account sign-out so a later sign-in generates a fresh key.
-export const clearProofKey = Effect.fn("dpop.clearProofKey")(function* () {
-  if (typeof indexedDB === "undefined") {
-    return;
-  }
-  yield* Effect.acquireUseRelease(
-    openDpopDatabase(),
-    (database) =>
-      Effect.callback<void, BrowserDpopError>((resume) => {
-        const transaction = database.transaction(DPOP_KEY_STORE_NAME, "readwrite");
-        transaction.addEventListener("error", () =>
-          resume(
-            Effect.fail(
-              dpopError(m(msg("Could not clear DPoP key.")), transaction.error ?? undefined),
-            ),
-          ),
-        );
-        transaction.addEventListener("complete", () => resume(Effect.void));
-        transaction.objectStore(DPOP_KEY_STORE_NAME).delete(DPOP_KEY_ID);
-      }),
-    (database) => Effect.sync(() => database.close()),
-  );
-});

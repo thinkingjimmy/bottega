@@ -11,8 +11,9 @@ import {
   settleAsyncResult,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
+// bottega: The sign-in id identifies one account sign-in on this device.
+import { connectSignIn } from "@t3tools/shared/bottega/connectSignIn";
 import * as Effect from "effect/Effect";
-import * as Option from "effect/Option";
 
 import { runtime } from "../../lib/runtime";
 import { appAtomRegistry } from "../../state/atom-registry";
@@ -68,20 +69,6 @@ const cleanUpCloudAccount = async (
         ManagedRelay.ManagedRelayClient.pipe(Effect.flatMap((client) => client.resetTokenCache)),
       ),
     ),
-    // bottega: Rotate the DPoP proof key on sign-out or account switch so a previously revoked phone can reconnect once signed in again.
-    ...(wasActive || accountId !== null
-      ? [
-          settleAsyncResult(() =>
-            runtime.runPromiseExit(
-              Effect.serviceOption(ManagedRelay.ManagedRelayDpopSigner).pipe(
-                Effect.flatMap((signer) =>
-                  Option.isSome(signer) ? (signer.value.resetKey ?? Effect.void) : Effect.void,
-                ),
-              ),
-            ),
-          ),
-        ]
-      : []),
     ...(wasActive
       ? [
           settleAsyncResult(() =>
@@ -98,7 +85,11 @@ const cleanUpCloudAccount = async (
 };
 
 export const cloudAccountService = createCloudAccountService<ClerkInstance>({
-  deactivate: deactivateCloudRelayAccount,
+  deactivate: () => {
+    // bottega: Signing out drops the sign-in id so the next sign-in presents a fresh one.
+    connectSignIn.observe(null);
+    deactivateCloudRelayAccount();
+  },
   // Detaching is not a sign-out: the user is usually still signed in, so keep
   // lock-screen activities and the persisted registration for the next attach.
   detach: () => {
@@ -117,6 +108,8 @@ export const cloudAccountService = createCloudAccountService<ClerkInstance>({
     await restoreCloudComposerDrafts(accountId);
   },
   activate: ({ source, accountId, isAccountTransition }) => {
+    // bottega: The sign-in id follows the live Clerk session, so a renewed session reads as a new sign-in.
+    connectSignIn.observe(() => source.session?.id);
     activateCloudRelayAccount(accountId, clerkTokenReader(source));
     // bottega: Account-only Connect auto-connects all computers without a separate picker sheet.
     if (isAccountTransition && !isHidden("environments-page")) {
