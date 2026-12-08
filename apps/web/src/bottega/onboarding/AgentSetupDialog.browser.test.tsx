@@ -21,6 +21,7 @@ import { act, render } from "../../../test/render";
 const setup = vi.hoisted(() => ({
   auth: null as ProviderAuthState | null,
   installation: null as ProviderInstallState | null,
+  installError: null as string | null,
   authState: vi.fn(() => "auth"),
   installState: vi.fn(() => "installation"),
   startAuth: vi.fn(),
@@ -80,11 +81,11 @@ vi.mock(import("../../state/query"), async (original) => {
   };
   return {
     ...(await original()),
-    useEnvironmentQuery: ((atom: string) => ({
+    useEnvironmentQuery: ((atom: string | null) => ({
       data: useSyncExternalStore(subscribe, () =>
-        atom === "auth" ? setup.auth : setup.installation,
+        atom === null ? null : atom === "auth" ? setup.auth : setup.installation,
       ),
-      error: null,
+      error: atom === "installation" ? setup.installError : null,
       isPending: false,
       refresh: vi.fn(),
     })) as never,
@@ -159,6 +160,9 @@ function guidedDialog(
 function resetMocks() {
   setup.auth = null;
   setup.installation = null;
+  setup.installError = null;
+  setup.authState.mockClear();
+  setup.installState.mockClear();
   setup.startAuth.mockReset();
   setup.completeAuth.mockReset();
   setup.respondAuth.mockReset();
@@ -741,6 +745,111 @@ describe("AgentSetupDialog & GuidedAgentSetup", () => {
       expect(setup.cancelAuth).not.toHaveBeenCalled();
       expect(onCloseExternal).toHaveBeenCalledOnce();
     }
+  });
+
+  it("skips providerInstallState subscription and allows sign-in when a provider has no installation service", async () => {
+    resetMocks();
+    setup.installError = "Installation is not available for this provider instance.";
+    setup.startAuth.mockResolvedValue({
+      _tag: "Success",
+      value: {
+        instanceId: ProviderInstanceId.make("cursor"),
+        phase: "starting",
+        flowId: "flow-cursor",
+        authorizationUrl: null,
+        expiresAt: null,
+        message: null,
+      },
+    });
+    const cursorProvider = makeProvider({
+      instanceId: ProviderInstanceId.make("cursor"),
+      driver: ProviderDriverKind.make("cursor"),
+      installed: true,
+      status: "warning",
+      auth: { status: "unauthenticated" },
+      setup: { canInstall: false, canAuthenticate: true },
+    });
+
+    await using _screen = await render(guidedDialog(cursorProvider, "Cursor"));
+
+    expect(setup.installState).not.toHaveBeenCalled();
+    const signInBtn = page.getByRole("button", { name: "Sign in" });
+    await expect.element(signInBtn).toBeEnabled();
+    await userEvent.click(signInBtn);
+    expect(setup.startAuth).toHaveBeenCalledOnce();
+  });
+
+  it("cancels an owned sign-in when the dialog unmounts mid-flow or while startAuth is pending", async () => {
+    resetMocks();
+    setup.cancelAuth.mockResolvedValue({ _tag: "Success", value: { ok: true } });
+    let resolveStartAuth!: (value: { _tag: "Success"; value: ProviderAuthState }) => void;
+    setup.startAuth.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveStartAuth = resolve;
+        }),
+    );
+
+    const installedClaude = makeProvider({
+      installed: true,
+      status: "warning",
+      auth: { status: "unauthenticated" },
+    });
+
+    const screen = await render(guidedDialog(installedClaude, "Claude Code"));
+    await userEvent.click(page.getByRole("button", { name: "Sign in" }));
+    expect(setup.startAuth).toHaveBeenCalledOnce();
+
+    // Unmount (e.g. Chat navigates to another computer) while startAuth is still pending.
+    await screen.unmount();
+
+    await act(async () => {
+      resolveStartAuth({
+        _tag: "Success",
+        value: {
+          instanceId: claudeId,
+          phase: "waiting",
+          flowId: "flow-pending-nav",
+          authorizationUrl: "https://claude.ai/oauth/authorize?state=nav",
+          expiresAt: "2026-09-02T00:05:00.000Z",
+          message: null,
+        },
+      });
+    });
+
+    await vi.waitFor(() => {
+      expect(setup.cancelAuth).toHaveBeenCalledWith({
+        environmentId,
+        input: { instanceId: claudeId, flowId: "flow-pending-nav" },
+      });
+    });
+
+    // Unmount while an owned waiting sign-in is active must also cancel that flow.
+    resetMocks();
+    setup.cancelAuth.mockResolvedValue({ _tag: "Success", value: { ok: true } });
+    setup.startAuth.mockImplementation(async () => {
+      const waiting: ProviderAuthState = {
+        instanceId: claudeId,
+        phase: "waiting",
+        flowId: "flow-waiting-nav",
+        authorizationUrl: "https://claude.ai/oauth/authorize?state=waiting-nav",
+        expiresAt: "2026-09-02T00:05:00.000Z",
+        message: null,
+      };
+      setup.auth = waiting;
+      await publish();
+      return { _tag: "Success", value: waiting };
+    });
+
+    const waitingScreen = await render(guidedDialog(installedClaude, "Claude Code"));
+    await userEvent.click(page.getByRole("button", { name: "Sign in" }));
+    await expect.element(page.getByText("Waiting for browser sign-in…")).toBeVisible();
+    await waitingScreen.unmount();
+
+    expect(setup.cancelAuth).toHaveBeenCalledWith({
+      environmentId,
+      input: { instanceId: claudeId, flowId: "flow-waiting-nav" },
+    });
   });
 
   it("shows no Cancel button on manual setup and surfaces Copy error when recheck still fails", async () => {

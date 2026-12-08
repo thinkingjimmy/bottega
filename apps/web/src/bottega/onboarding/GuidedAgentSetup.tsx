@@ -287,13 +287,14 @@ function GuidedAgentSetupContent({
   const pasteCodeInputId = useId();
   const credentialsFormId = useId();
 
+  const canInstallProvider = provider.setup?.canInstall === true;
   const authQuery = useEnvironmentQuery(serverEnvironment.providerAuthState(target), messages);
   const installQuery = useEnvironmentQuery(
-    serverEnvironment.providerInstallState(target),
+    canInstallProvider ? serverEnvironment.providerInstallState(target) : null,
     messages,
   );
   const auth = authQuery.data;
-  const rawInstall = installQuery.data;
+  const rawInstall = canInstallProvider ? installQuery.data : null;
 
   const commandOptions = { reportFailure: false, reportDefect: false };
   const startInstall = useAtomCommand(serverEnvironment.startProviderInstall, commandOptions);
@@ -331,7 +332,7 @@ function GuidedAgentSetupContent({
   const localConnection = isLocalConnection(Option.getOrNull(usePreparedConnection(environmentId)));
 
   const install = ownInstallState(startedInstall, rawInstall);
-  const queryError = authQuery.error ?? installQuery.error;
+  const queryError = authQuery.error ?? (canInstallProvider ? installQuery.error : null);
   const actionsDisabled = pendingLabel !== null || queryError !== null;
   const installCommand = cliInstallCommandForDriver(provider.driver, platformOs);
   const installHost = installHostLabel(provider.driver);
@@ -665,16 +666,31 @@ function GuidedAgentSetupContent({
     void handleStartSignIn();
   });
 
-  const handleDialogClose = useStableCallback(() => {
+  const cancelOwnedSignIn = useEffectEvent(() => {
     closedRef.current = true;
     autoSignInAfterInstallRef.current = false;
     const ownedFlowId = ownedAuthFlowIdRef.current;
     ownedAuthFlowIdRef.current = null;
-    if (ownedFlowId !== null && auth?.flowId === ownedFlowId && isAuthRunning(auth)) {
+    const ownedFlowDone =
+      auth?.flowId === ownedFlowId &&
+      (auth.phase === "succeeded" || auth.phase === "failed" || auth.phase === "cancelled");
+    if (ownedFlowId !== null && provider.status !== "ready" && !ownedFlowDone) {
       void cancelAuth({ environmentId, input: { instanceId, flowId: ownedFlowId } });
     }
   });
+
+  const handleDialogClose = useStableCallback(() => {
+    cancelOwnedSignIn();
+  });
   useRegisterDialogCloseHandler(surface === "dialog" ? handleDialogClose : null);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- cancels a dialog-started sign-in if the dialog unmounts (e.g. navigating to another computer) while sign-in is waiting or startAuth is still pending
+  useEffect(() => {
+    closedRef.current = false;
+    return () => {
+      if (surface === "dialog") cancelOwnedSignIn();
+    };
+  }, [surface]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- chains straight into sign-in once a user-initiated install completes and provider.installed flips true
   useEffect(() => {
@@ -999,7 +1015,7 @@ function GuidedAgentSetupContent({
               <PrimaryAction
                 onClick={() => {
                   authQuery.refresh();
-                  installQuery.refresh();
+                  if (canInstallProvider) installQuery.refresh();
                 }}
               >
                 {gt`Retry setup status`}
