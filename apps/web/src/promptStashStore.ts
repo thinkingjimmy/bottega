@@ -22,7 +22,8 @@ const StashEntrySchema = Schema.Struct({
   environmentId: Schema.optionalKey(EnvironmentId),
   sharingWith: Schema.optionalKey(EnvironmentId),
   restoreRequestId: Schema.optionalKey(Schema.String),
-  preparing: Schema.optionalKey(Schema.Boolean),
+  preparing: Schema.optionalKey(Schema.Boolean), // Older entries used one flag for both operations.
+  pendingQueueMove: Schema.optionalKey(Schema.Boolean),
   pendingImageCount: Schema.optionalKey(Schema.Number),
 });
 export type PromptStashEntry = typeof StashEntrySchema.Type;
@@ -36,10 +37,13 @@ const decodePersistedPromptStashState = Schema.decodeUnknownSync(PersistedPrompt
 
 // Encoders cannot survive reload; clear orphaned counts so entries remain restorable.
 function clearOrphanedPendingImages(entry: PromptStashEntry): PromptStashEntry {
-  if (!entry.pendingImageCount) return entry;
+  if (!entry.pendingImageCount) {
+    return entry.preparing ? { ...entry, pendingQueueMove: true, preparing: false } : entry;
+  }
   return {
     ...entry,
     pendingImageCount: 0,
+    preparing: false,
     unreadableImageNames: [
       ...(entry.unreadableImageNames ?? []),
       ...Array.from(
@@ -160,6 +164,7 @@ interface PromptStashStoreState {
   };
   /** durable=false means removal was not persisted and reload would restore the entry. */
   takeEntry: (entryId: string) => { entry: PromptStashEntry | null; durable: boolean };
+  finishQueueMove: (entryId: string) => void;
   /** attached=false means the entry disappeared while encoding, so images could not be saved. */
   finalizeEntryImages: (
     entryId: string,
@@ -198,27 +203,23 @@ export const usePromptStashStore = create<PromptStashStoreState>()((set, get) =>
     set(() => ({ entries: nextEntries }));
     return { entry, durable };
   },
-  finalizeEntryImages: (entryId, images) => {
-    const entries = latestEntries(get().entries);
-    const index = entries.findIndex((candidate) => candidate.id === entryId);
-    const existing = index === -1 ? undefined : entries[index];
-    if (!existing) return { attached: false, durable: true };
-    const nextEntries = [...entries];
-    nextEntries[index] = {
-      ...existing,
-      attachments: images.attachments,
-      droppedImageNames: images.droppedImageNames,
-      unreadableImageNames: images.unreadableImageNames,
-      pendingImageCount: 0,
-      // bottega: A queued edit and all its images must finish before other devices can take it.
-      preparing: false,
-    };
-    const { written, durable } = persistEntries(nextEntries);
-    if (!written) unpersistedFinalizedEntryIds.add(entryId);
-    set(() => ({ entries: nextEntries }));
-    return { attached: true, durable };
-  },
+  // bottega: A confirmed queue cancellation and a completed image encode are independent milestones.
+  finishQueueMove: (entryId) => updatePreparingEntry(entryId, { pendingQueueMove: false }),
+  finalizeEntryImages: (entryId, images) =>
+    updatePreparingEntry(entryId, { ...images, pendingImageCount: 0 }),
 }));
+
+function updatePreparingEntry(entryId: string, update: Partial<PromptStashEntry>) {
+  const entries = latestEntries(usePromptStashStore.getState().entries);
+  const index = entries.findIndex((entry) => entry.id === entryId);
+  if (index === -1) return { attached: false, durable: true };
+  const next = [...entries];
+  next[index] = { ...entries[index]!, ...update };
+  const { written, durable } = persistEntries(next);
+  if (!written) unpersistedFinalizedEntryIds.add(entryId);
+  usePromptStashStore.setState({ entries: next });
+  return { attached: true, durable };
+}
 
 {
   try {
@@ -246,7 +247,8 @@ export function writePromptStashStorageForTest(raw: string): void {
 export function claimLocalStashForHost(id: string, environmentId: EnvironmentId) {
   const entries = latestEntries(usePromptStashStore.getState().entries);
   const entry = entries.find((item) => item.id === id);
-  if (!entry || entry.preparing || entry.pendingImageCount || entry.restoreRequestId) return null;
+  if (!entry || entry.pendingQueueMove || entry.pendingImageCount || entry.restoreRequestId)
+    return null;
   if (entry.sharingWith) return entry.sharingWith === environmentId ? entry : null;
   const claimed = { ...entry, sharingWith: environmentId };
   const next = entries.map((item) => (item.id === id ? claimed : item));

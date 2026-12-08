@@ -39,7 +39,9 @@ test(
       const link = setPairingTokenOnUrl(pairingUrl, token);
       await app.open(link.pathname + link.search + link.hash);
       await screen.getByRole("button", "Add backend").tap();
-      await screen.getByRole("button", "Open app").waitFor();
+      // Pairing can return directly to the workspace once the new host is connected.
+      const targetThread = screen.getByRole("button", /Continue here, .*destination/);
+      await screen.getByRole("button", "Open app").or(targetThread).first().waitFor();
       await app.open(targetThreadPath);
       const composer = screen.getByRole("textbox");
       await composer.waitFor();
@@ -66,7 +68,24 @@ test(
       await app.open(targetThreadPath);
       await badge.tap();
       await app.screenshot("stash-on-second-computer");
-      await screen.getByRole("button", /Restore stashed prompt: Continue the review/).tap();
+      const restore = screen.getByRole("button", /Restore stashed prompt: Continue the review/);
+      // Hold the file in this page's upload queue. Reload discards both its bytes and the override.
+      await browser.evaluate(() => {
+        const send = XMLHttpRequest.prototype.send;
+        XMLHttpRequest.prototype.send = function (body) {
+          if (body instanceof File && body.name === "notes.txt") {
+            document.documentElement.dataset.pausedStashUpload = "true";
+            return;
+          }
+          send.call(this, body);
+        };
+      });
+      await restore.tap();
+      await browser.locator("html[data-paused-stash-upload]").waitFor({ state: "attached" });
+      await app.open(targetThreadPath);
+      await expect(badge).toBeVisible();
+      await badge.tap();
+      await restore.tap();
       await expect(composer).toContainText(prompt);
       await expect(composer).toContainText("notes.txt");
       await composer.press("Enter");

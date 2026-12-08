@@ -80,7 +80,8 @@ function setUploadState(imageId: string, upload: AttachmentUploadState): void {
   }));
 }
 
-function clearUploadState(imageId: string): void {
+// bottega: A transferred file keeps its server upload when the temporary queue entry is released.
+export function clearUploadState(imageId: string): void {
   useAttachmentUploadStore.setState((state) => {
     if (!(imageId in state.uploadsByImageId)) {
       return state;

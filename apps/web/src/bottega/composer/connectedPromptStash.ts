@@ -139,7 +139,13 @@ export function startPromptStashSync() {
       for (const entry of local) {
         const owner = destination(entry, primary);
         const host = owner && hosts.get(owner);
-        if (!owner || !host || entry.preparing || entry.pendingImageCount || entry.restoreRequestId)
+        if (
+          !owner ||
+          !host ||
+          entry.pendingQueueMove ||
+          entry.pendingImageCount ||
+          entry.restoreRequestId
+        )
           continue;
         if (host.has(entry.id)) {
           finishUpload(entry.id, owner);

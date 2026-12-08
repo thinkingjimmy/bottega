@@ -135,6 +135,43 @@ describe("promptStashStore", () => {
     });
   });
 
+  // bottega: A reload drops unfinished images but still shares the saved text and files.
+  it("recovers an interrupted image without publishing an unconfirmed queued move", () => {
+    const owner = EnvironmentId.make("source");
+    const file = {
+      id: "note",
+      name: "note.txt",
+      mimeType: "text/plain",
+      sizeBytes: 5,
+      attachmentId: "ready",
+      environmentId: owner,
+    };
+    const image = {
+      ...makeEntry({ id: "image" }),
+      files: [file],
+      pendingImageCount: 1,
+      preparing: true,
+    };
+    const queued = {
+      ...makeEntry({ id: "queued" }),
+      files: [file],
+      pendingImageCount: 1,
+      pendingQueueMove: true,
+    };
+    writePromptStashStorageForTest(
+      JSON.stringify({ version: 2, state: { entries: [image, queued] } }),
+    );
+    expect(claimLocalStashForHost("image", owner)).toMatchObject({
+      prompt: image.prompt,
+      files: [file],
+      pendingImageCount: 0,
+      unreadableImageNames: [expect.any(String)],
+    });
+    expect(claimLocalStashForHost("queued", owner)).toBeNull();
+    usePromptStashStore.getState().finishQueueMove("queued");
+    expect(claimLocalStashForHost("queued", owner)?.files).toEqual([file]);
+  });
+
   // bottega: A lost take reply must remain recoverable without publishing the prompt again.
   it("keeps the same restore request until the draft can accept it", () => {
     const owner = EnvironmentId.make("source");
