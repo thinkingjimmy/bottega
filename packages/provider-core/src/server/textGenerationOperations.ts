@@ -118,7 +118,7 @@ export function fromRunner(
   name: string,
   runner: Runner,
   options?: { readonly timesResponse?: boolean },
-): ProviderTextGeneration {
+): Required<ProviderTextGeneration> {
   const run: Runner = options?.timesResponse
     ? runner
     : (request) => runner(request).pipe(timeoutResponse(request));
