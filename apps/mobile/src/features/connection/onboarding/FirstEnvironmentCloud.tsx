@@ -43,7 +43,7 @@ import {
 } from "./FirstEnvironmentLayout.logic";
 import { OnboardingButton } from "./FirstEnvironmentPrimitives";
 import {
-  FirstEnvironmentLoading,
+  FirstConnectionLoading,
   FirstEnvironmentScreen,
   SetupNotice,
 } from "./FirstEnvironmentScreen";
@@ -286,7 +286,7 @@ export function FirstEnvironmentCloud(props: {
 
   // bottega: Account-only Connect discovers and auto-connects computers first; offer retry after failure/cancellation instead of spinning forever.
   if (accountOnly) {
-    if (accountOnlyPhase === "loading") return <FirstEnvironmentLoading />;
+    if (accountOnlyPhase === "loading") return <FirstConnectionLoading />;
 
     if (accountOnlyPhase === "retry") {
       const retryError =

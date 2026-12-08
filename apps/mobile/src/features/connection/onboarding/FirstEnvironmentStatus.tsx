@@ -30,7 +30,7 @@ import { useRetryEnvironment } from "../useRetryEnvironment";
 import { splitVerificationCodeGroups } from "./FirstEnvironmentLayout.logic";
 import { OnboardingButton } from "./FirstEnvironmentPrimitives";
 import {
-  FirstEnvironmentLoading,
+  FirstConnectionLoading,
   FirstEnvironmentScreen,
   SetupNotice,
 } from "./FirstEnvironmentScreen";
@@ -64,7 +64,7 @@ export function FirstEnvironmentStatus(props: {
   const machineKind = resolveEnvironmentMachineKind(presentation?.serverConfig ?? null);
   const moreInfoUrl = diagnosis?.moreInfoUrl;
   const connected = presentation?.connection.phase === "connected";
-  if (connected || connecting) return <FirstEnvironmentLoading />;
+  if (connected || connecting) return <FirstConnectionLoading />;
 
   const title = awaitingApproval
     ? gt`Waiting for approval`

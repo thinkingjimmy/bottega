@@ -176,14 +176,40 @@ function HeadingBlock(props: { readonly title?: string; readonly detail?: string
 }
 
 /** The only in-progress state of first setup: the launch spinner, so sign-in leads to Home without status pages. */
-export function FirstEnvironmentLoading() {
+export function FirstEnvironmentLoading(props: {
+  readonly title?: string;
+  readonly detail?: string;
+}) {
   return (
     <View
-      className="flex-1 items-center justify-center bg-screen"
+      className="flex-1 items-center justify-center gap-4 bg-screen px-8"
       testID="first-environment-loading"
     >
       <AppActivityIndicator colorClassName="accent-foreground-muted" />
+      {props.title ? (
+        <View accessibilityLiveRegion="polite" className="items-center gap-1">
+          <Text className="text-center text-[15px] font-t3-semibold text-foreground">
+            {props.title}
+          </Text>
+          {props.detail ? (
+            <Text className="text-center text-sm leading-5 text-foreground-muted">
+              {props.detail}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
     </View>
+  );
+}
+
+/** The loader from sign-in until Home opens; one fixed message, so the wait never changes pages. */
+export function FirstConnectionLoading() {
+  const gt = useGT();
+  return (
+    <FirstEnvironmentLoading
+      title={gt`Connecting to your computer…`}
+      detail={gt`Home opens automatically once connected.`}
+    />
   );
 }
 
