@@ -80,6 +80,28 @@ it("links a reused table even when the only write adds a view", () => {
   );
 });
 
+it("opens the confirmed saved view before or after other table reads and writes", () => {
+  const tableRead = {
+    ...write,
+    toolName: BOTTEGA_BASE_TOOLS.query,
+    input: { sql: "SELECT * FROM ledger" },
+  };
+  const tableWrite = { ...write, input: { sql: "UPDATE ledger SET amount = 12" } };
+  const view = {
+    ...write,
+    toolName: BOTTEGA_BASE_TOOLS.query,
+    output: {
+      record: { table: "_base_views", key: [{ column: "id", storage: "text", value: "income" }] },
+    },
+  };
+  for (const sequence of [
+    [tableRead, view, tableWrite],
+    [view, tableWrite, tableRead],
+  ]) {
+    expect(replies(user, ...sequence).get(runId)?.route).toBe("view/income");
+  }
+});
+
 it("uses the confirmed table and ignores later failed writes and other turns", () => {
   const record = { table: "记账", key: [{ column: "id", storage: "integer", value: 1 }] };
   const recordRoute = baseRouteForTool({ ...write, output: { record } });

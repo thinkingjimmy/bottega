@@ -55,10 +55,19 @@ export function deriveBaseReplies(rows: ReadonlyArray<{ readonly item: Orchestra
       const route = baseLinkRoute({ table: item.baseTable.name });
       if (route) replies.set(item.runId, { route, createdTable: item.baseTable });
     } else if (item.type === "dynamic_tool") {
-      // A verification query can read another table after the agent has finished the user's edit.
-      if (reply.route && resolveT3McpToolId(item.toolName) === BOTTEGA_BASE_TOOLS.query) continue;
       const route = baseRouteForTool(item, false);
-      if (route) replies.set(item.runId, { route });
+      if (!route) continue;
+      const currentIsView = reply.route.startsWith("view/");
+      const nextIsView = route.startsWith("view/");
+      if (currentIsView && !nextIsView) continue;
+      // At equal specificity, a verification read should keep the target of the edit.
+      if (
+        reply.route &&
+        currentIsView === nextIsView &&
+        resolveT3McpToolId(item.toolName) === BOTTEGA_BASE_TOOLS.query
+      )
+        continue;
+      replies.set(item.runId, { route });
     }
   }
   return replies;
