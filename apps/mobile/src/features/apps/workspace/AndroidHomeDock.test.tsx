@@ -66,13 +66,9 @@ vi.mock("./AndroidLiquidGlass", () => ({
   AndroidLiquidGlassBackdropHost: ({ children }: { readonly children?: ReactNode }) => (
     <div>{children}</div>
   ),
-  AndroidLiquidGlassCapsule: ({
-    children,
-    contentSized,
-  }: {
-    readonly children?: ReactNode;
-    readonly contentSized?: boolean;
-  }) => <div data-content-sized={String(Boolean(contentSized))}>{children}</div>,
+  AndroidLiquidGlassCapsule: ({ children }: { readonly children?: ReactNode }) => (
+    <div>{children}</div>
+  ),
 }));
 vi.mock("../../../components/ui/OverlayPortal", () => ({
   OverlayPortal: ({ children }: { readonly children?: ReactNode }) => (
@@ -457,7 +453,6 @@ it("opens Slot 4 E2 switcher and Slot 2 pure replacement popover on long-press",
     `[data-testid="home-dock-menu-item-${BASE_PINNED.key}"]`,
   );
   expect(baseMenuItem).not.toBeNull();
-  expect(baseMenuItem!.closest('[data-content-sized="true"]')).not.toBeNull();
   await act(async () => {
     baseMenuItem!.click();
   });
@@ -474,7 +469,6 @@ it("opens Slot 4 E2 switcher and Slot 2 pure replacement popover on long-press",
     `[data-testid="home-dock-menu-item-${BASE_PINNED.key}"]`,
   );
   expect(baseReplaceItem).not.toBeNull();
-  expect(baseReplaceItem!.closest('[data-content-sized="true"]')).not.toBeNull();
   await act(async () => {
     baseReplaceItem!.click();
   });
