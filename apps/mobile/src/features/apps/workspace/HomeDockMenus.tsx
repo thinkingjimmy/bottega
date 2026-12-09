@@ -64,6 +64,7 @@ function GlassMenuContainer(props: {
         radius={props.radius}
         blurRadius={16}
         refractionStrength={0.22}
+        contentSized
         style={props.style}
       >
         {props.children}
@@ -71,7 +72,10 @@ function GlassMenuContainer(props: {
     );
   }
   return (
-    <GlassSurface glassEffectStyle="regular" style={[{ borderRadius: props.radius }, props.style]}>
+    <GlassSurface
+      glassEffectStyle="regular"
+      style={[{ borderRadius: props.radius, flexShrink: 1 }, props.style]}
+    >
       {props.children}
     </GlassSurface>
   );

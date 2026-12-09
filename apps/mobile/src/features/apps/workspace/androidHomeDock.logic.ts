@@ -40,3 +40,14 @@ export function resolveAndroidGlassTier(
 export function supportsAndroidHomeDockLiveBlur(apiLevel: number): boolean {
   return Number.isFinite(apiLevel) && apiLevel >= ANDROID_HOME_DOCK_BLUR_MIN_API;
 }
+
+/**
+ * Fixed-height capsules (bottom dock pill, compose circle) fill their explicit container via
+ * `flex: 1`. Intrinsic content-sized capsules (long-press menus) must omit `flex: 1` so Yoga
+ * does not collapse them to a zero flex-basis and clip their rows with `overflow: "hidden"`.
+ */
+export function resolveAndroidGlassInnerStyle(
+  contentSized: boolean,
+): { readonly flex: 1 } | { readonly flexShrink: 1 } {
+  return contentSized ? { flexShrink: 1 } : { flex: 1 };
+}

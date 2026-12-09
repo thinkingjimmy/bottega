@@ -16,7 +16,10 @@ import {
   type ViewStyle,
 } from "react-native";
 
-import { supportsAndroidHomeDockLiveBlur } from "./androidHomeDock.logic";
+import {
+  resolveAndroidGlassInnerStyle,
+  supportsAndroidHomeDockLiveBlur,
+} from "./androidHomeDock.logic";
 
 export type AndroidBlurTargetRef = RefObject<ComponentRef<typeof View> | null>;
 
@@ -38,6 +41,7 @@ export function AndroidFrostedGlassCapsule(props: {
   readonly isDark: boolean;
   readonly blurTarget: AndroidBlurTargetRef | null;
   readonly radius: number;
+  readonly contentSized?: boolean;
   readonly style?: StyleProp<ViewStyle>;
   readonly contentStyle?: StyleProp<ViewStyle>;
   readonly pointerEvents?: ViewProps["pointerEvents"];
@@ -84,8 +88,8 @@ export function AndroidFrostedGlassCapsule(props: {
       <View
         pointerEvents={props.pointerEvents}
         style={[
+          resolveAndroidGlassInnerStyle(Boolean(props.contentSized)),
           {
-            flex: 1,
             borderRadius: props.radius,
             overflow: "hidden",
             backgroundColor: liveBlur ? "transparent" : fallbackFill,

@@ -9,6 +9,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   isAndroidHomePrimaryTab,
+  resolveAndroidGlassInnerStyle,
   resolveAndroidGlassTier,
   supportsAndroidHomeDockLiveBlur,
 } from "./androidHomeDock.logic";
@@ -36,5 +37,11 @@ describe("androidHomeDock.logic", () => {
     expect(isAndroidHomePrimaryTab("pullRequests")).toBe(true);
     expect(isAndroidHomePrimaryTab("issues")).toBe(true);
     expect(isAndroidHomePrimaryTab("workflows")).toBe(false);
+  });
+
+  it("omits flex: 1 on content-sized Android glass capsules so menus do not collapse", () => {
+    expect(resolveAndroidGlassInnerStyle(false)).toEqual({ flex: 1 });
+    expect(resolveAndroidGlassInnerStyle(true)).toEqual({ flexShrink: 1 });
+    expect("flex" in resolveAndroidGlassInnerStyle(true)).toBe(false);
   });
 });
