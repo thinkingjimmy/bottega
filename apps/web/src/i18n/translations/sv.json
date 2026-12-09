@@ -8134,6 +8134,7 @@
   "54c8274338c255ec": "Ändra versionshantering",
   "54cb3102eb65bb64": "Kunde inte rotera webhook-URL:en",
   "54cb42617a374258": [["provider"], " är utloggad"],
+  "54d05b6ac795b358": "Användning · Kräver tillstånd",
   "54d2358efdae8e57": "Modell-id",
   "54d4c057eb766ef7": "Anpassad hem- och konfigurationskatalog för Codex.",
   "54d4caf4c95350ce": "Frågan finns i inmatningsfältet. Läs igenom den och skicka sedan.",
@@ -9948,6 +9949,16 @@
   "6977df3fb154ad9c": [["remaining"], " % kvar · ", ["timeLeft"], " % av fönstret kvar"],
   "6984eaf8ef935d1e": "Flytta tråd",
   "698572b38331f588": "Datum och tid",
+  "698c19427edf080b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " till agent kräver tillstånd"],
+        "other": [["count"], " till agenter kräver tillstånd"]
+      }
+    ]
+  ],
   "69977e7278a417ed": [
     "Den här åtgärden pushar lokala commits och skapar en ",
     [
@@ -15556,6 +15567,7 @@
   "a44c52a5872e5f6a": "Kunde inte kopiera uppdateringskommandot till urklipp.",
   "a4524bd7e8edfab4": "Alternativtyp",
   "a452844ccad82afd": "Inte sparad. Inget ändrades på servern.",
+  "a4620bf76d66be52": "Tillåt",
   "a4656c0da1840e7b": [
     ["names"],
     " kräver ",
@@ -17518,6 +17530,16 @@
   "b807a3aa7498cd0a": "Bilder",
   "b807c0ec8ad11835": "Lägg till",
   "b80b9f86f2172c46": "Alla projekt",
+  "b80d6f54d16bcb82": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["agents"], " kräver tillstånd för att visa kvot."],
+        "other": [["agents"], " kräver tillstånd för att visa kvot."]
+      }
+    ]
+  ],
   "b811b5f23bd8c714": ["Behörigheterna har ändrats för ", ["label"]],
   "b8133cbddabf812f": "Utfärda och återkalla autentiseringsuppgifter för andra klienter.",
   "b81daff902d87761": "Föregående fråga",

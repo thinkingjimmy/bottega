@@ -1,6 +1,6 @@
 /**
  * [INPUT]: SidebarUsageEntry, mocked environment presentations, client settings test setter, and vitest browser userEvent.
- * [OUTPUT]: Browser tests covering horizontal agent usage rings, keyboard/mouse cascade interaction, narrow/short viewport bounds, footer width budgeting, untouched full buckets, and quota removal reset.
+ * [OUTPUT]: Browser tests covering S2 horizontal agent usage rings, single-agent flat card, multi-agent cascade interaction, P2 pending usage-access flows (mixed & all-pending), narrow/short viewport bounds, footer width budgeting, untouched full buckets, and quota removal reset.
  * [POS]: Browser coverage for apps/web/src/bottega/usage/SidebarUsageEntry.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -21,9 +21,17 @@ const testState = vi.hoisted(() => {
     EnvironmentId,
     {
       readonly entry: { readonly target: { readonly label: string } };
-      readonly serverConfig: { readonly providers: readonly ServerProvider[] };
+      readonly serverConfig: {
+        readonly providers: readonly ServerProvider[];
+        readonly settings: {
+          readonly providerInstances: Readonly<
+            Record<string, { readonly driver: string; readonly usageAccess?: "allowed" | "denied" }>
+          >;
+        };
+      };
     }
   > = new Map();
+  let manageableEnvironments: ReadonlySet<string> = new Set(["local"]);
   return {
     presentationsAtom: Symbol("presentationsWithProvidersAtom"),
     subscribe(listener: () => void) {
@@ -40,11 +48,30 @@ const testState = vi.hoisted(() => {
         EnvironmentId,
         {
           readonly entry: { readonly target: { readonly label: string } };
-          readonly serverConfig: { readonly providers: readonly ServerProvider[] };
+          readonly serverConfig: {
+            readonly providers: readonly ServerProvider[];
+            readonly settings: {
+              readonly providerInstances: Readonly<
+                Record<
+                  string,
+                  { readonly driver: string; readonly usageAccess?: "allowed" | "denied" }
+                >
+              >;
+            };
+          };
         }
       >,
     ) {
       snapshot = next;
+      for (const listener of listeners) {
+        listener();
+      }
+    },
+    getManageableEnvironments() {
+      return manageableEnvironments as ReadonlySet<EnvironmentId>;
+    },
+    setManageableEnvironments(next: ReadonlySet<EnvironmentId>) {
+      manageableEnvironments = next;
       for (const listener of listeners) {
         listener();
       }
@@ -57,6 +84,15 @@ vi.mock("~/state/presentation", () => ({
     presentationsWithProvidersAtom: testState.presentationsAtom,
   },
 }));
+
+vi.mock("~/state/session", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("~/state/session")>();
+  return {
+    ...actual,
+    useEnvironmentsWithScope: () =>
+      useSyncExternalStore(testState.subscribe, testState.getManageableEnvironments),
+  };
+});
 
 vi.mock("@effect/atom-react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@effect/atom-react")>();
@@ -82,17 +118,31 @@ import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { render } from "../../../test/render";
 import { SidebarUsageEntry } from "./SidebarUsageEntry";
 
-function setProviders(providers: readonly ServerProvider[]) {
+function setProviders(
+  providers: readonly ServerProvider[],
+  providerInstances: Readonly<
+    Record<string, { readonly driver: string; readonly usageAccess?: "allowed" | "denied" }>
+  > = {},
+) {
   testState.setSnapshot(
     new Map([
       [
         EnvironmentId.make("local"),
         {
           entry: { target: { label: "Local" } },
-          serverConfig: { providers },
+          serverConfig: {
+            providers,
+            settings: { providerInstances },
+          },
         },
       ],
     ]),
+  );
+}
+
+function setManageable(canManage: boolean) {
+  testState.setManageableEnvironments(
+    canManage ? new Set([EnvironmentId.make("local")]) : new Set(),
   );
 }
 
@@ -101,6 +151,7 @@ function makeProvider(input: {
   readonly driver: string;
   readonly displayName?: string;
   readonly plan?: string;
+  readonly needsUsageAccess?: boolean;
   readonly windows: ReadonlyArray<{
     readonly id: string;
     readonly kind: "session" | "weekly" | "monthly" | "credits";
@@ -122,6 +173,7 @@ function makeProvider(input: {
     },
     usageLimits: {
       checkedAt: "2026-12-08T09:56:00.000Z",
+      ...(input.needsUsageAccess ? { needsUsageAccess: true } : {}),
       windows: input.windows,
     },
   } as unknown as ServerProvider;
@@ -366,6 +418,158 @@ describe("SidebarUsageEntry", () => {
     await expect
       .element(page.getByRole("listbox", { name: "Agent usage" }))
       .not.toBeInTheDocument();
+  });
+
+  it("opens a direct single flat card without a listbox when only one agent has usage data", async () => {
+    setManageable(true);
+    setProviders([SAMPLE_PROVIDERS[1]!]);
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      language: "en",
+      sidebarUsageStyle: "rings",
+    });
+    await page.viewport(1280, 900);
+    const onNavigate = vi.fn();
+    await using screen = await renderEntry({ onNavigate });
+
+    const codexRing = screen.getByRole("button", { name: "Codex usage: 13% left" });
+    await expect.element(codexRing).toBeVisible();
+
+    // Keyboard open skips any redundant overview list and focuses View all directly.
+    codexRing.element().focus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(page.getByRole("region", { name: "Codex" })).toBeVisible();
+    await expect
+      .element(page.getByRole("listbox", { name: "Agent usage" }))
+      .not.toBeInTheDocument();
+    await expect.element(page.getByText("Weekly · 13% left")).toBeVisible();
+    await expect.element(page.getByRole("link", { name: "View all" })).toHaveFocus();
+
+    // Escape closes the flat card and returns focus to the ring button.
+    await userEvent.keyboard("{Escape}");
+    await expect.element(page.getByRole("region", { name: "Codex" })).not.toBeInTheDocument();
+    await expect.element(codexRing).toHaveFocus();
+
+    // Follow View all to /settings/usage.
+    await userEvent.click(codexRing);
+    await userEvent.click(page.getByRole("link", { name: "View all" }));
+    expect(onNavigate).toHaveBeenCalledOnce();
+    expect(screen.router?.state.location.pathname).toBe("/settings/usage");
+  });
+
+  it("shows a pending-access strip when another agent needs permission, isolates open dialog prompts, and clears cleanly on scope loss", async () => {
+    setManageable(true);
+    const claudePending = makeProvider({
+      id: "claudeAgent",
+      driver: "claudeAgent",
+      displayName: "Claude",
+      needsUsageAccess: true,
+      windows: [],
+    });
+    setProviders([SAMPLE_PROVIDERS[1]!, claudePending]);
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      language: "en",
+      sidebarUsageStyle: "rings",
+    });
+    await page.viewport(1280, 900);
+    await using screen = await renderEntry();
+
+    // Only the authorized agent renders as a ring.
+    const codexRing = screen.getByRole("button", {
+      name: "Codex usage: 13% left · 1 more agent needs permission",
+    });
+    await expect.element(codexRing).toBeVisible();
+    expect(screen.container.querySelectorAll("[data-sidebar-usage-ring]")).toHaveLength(1);
+
+    await userEvent.click(codexRing);
+    await expect.element(page.getByText("1 more agent needs permission")).toBeVisible();
+    const allowBtn = page.getByRole("button", { name: "Allow" });
+    await expect.element(allowBtn).toBeVisible();
+
+    // Clicking Allow closes the popover and opens UsageAccessDialog instead of granting inline.
+    await userEvent.click(allowBtn);
+    await expect.element(page.getByRole("region", { name: "Codex" })).not.toBeInTheDocument();
+    await expect.element(page.getByRole("dialog")).toBeVisible();
+    await expect.element(page.getByText("Show agent usage?")).toBeVisible();
+    await expect.element(page.getByRole("switch", { name: "Claude" })).toBeVisible();
+
+    // Another agent becoming pending while the dialog is open must not sneak into the open confirmation.
+    setProviders([
+      SAMPLE_PROVIDERS[1]!,
+      claudePending,
+      makeProvider({
+        id: "cursor",
+        driver: "cursor",
+        displayName: "Cursor",
+        needsUsageAccess: true,
+        windows: [],
+      }),
+    ]);
+    await expect.element(page.getByRole("switch", { name: "Claude" })).toBeVisible();
+    await expect.element(page.getByRole("switch", { name: "Cursor" })).not.toBeInTheDocument();
+
+    // Revoking manage scope while open closes the dialog; restoring scope must not reopen it.
+    setManageable(false);
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+    setManageable(true);
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+
+    // Read-only sessions keep the pending notice but omit the clickable Allow button.
+    setManageable(false);
+    setProviders([SAMPLE_PROVIDERS[1]!, claudePending]);
+    await userEvent.click(codexRing);
+    await expect.element(page.getByText("1 more agent needs permission")).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "Allow" })).not.toBeInTheDocument();
+  });
+
+  it("shows the Usage button and scrollable pending card when all connected agents need permission", async () => {
+    setManageable(true);
+    setProviders([
+      makeProvider({
+        id: "codex",
+        driver: "codex",
+        displayName: "Codex",
+        needsUsageAccess: true,
+        windows: [],
+      }),
+      makeProvider({
+        id: "claudeAgent",
+        driver: "claudeAgent",
+        displayName: "Claude",
+        needsUsageAccess: true,
+        windows: [],
+      }),
+    ]);
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      language: "en",
+      sidebarUsageStyle: "rings",
+    });
+    await page.viewport(640, 260);
+    await using screen = await renderEntry();
+
+    const trigger = screen.getByRole("button", { name: "Usage · Needs permission" });
+    await expect.element(trigger).toBeVisible();
+
+    await userEvent.click(trigger);
+    await expect.element(page.getByRole("region", { name: "Usage" })).toBeVisible();
+    await expect
+      .element(page.getByText("Codex, Claude need permission to show quota."))
+      .toBeVisible();
+    const viewAll = page.getByRole("link", { name: "View all" });
+    await expect.element(viewAll).toBeVisible();
+    expect(viewAll.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(260);
+
+    const needsPermissionBtn = page.getByRole("button", { name: "Needs permission" });
+    await expect.element(needsPermissionBtn).toBeVisible();
+    await userEvent.click(needsPermissionBtn);
+
+    await expect.element(page.getByRole("region", { name: "Usage" })).not.toBeInTheDocument();
+    await expect.element(page.getByRole("dialog")).toBeVisible();
+    await expect.element(page.getByText("Show agent usage?")).toBeVisible();
+    await expect.element(page.getByRole("switch", { name: "Codex" })).toBeVisible();
+    await expect.element(page.getByRole("switch", { name: "Claude" })).toBeVisible();
   });
 
   it("falls back to the classic Usage icon button when style is button", async () => {

@@ -8183,6 +8183,7 @@
   "54c8274338c255ec": "Cambiar el control de versiones",
   "54cb3102eb65bb64": "No se pudo rotar la URL del webhook",
   "54cb42617a374258": [["provider"], " no tiene la sesión iniciada"],
+  "54d05b6ac795b358": "Uso · Requiere permiso",
   "54d2358efdae8e57": "ID de modelo",
   "54d4c057eb766ef7": "Directorio personalizado de inicio y configuración de Codex.",
   "54d4caf4c95350ce": "La pregunta está en el cuadro de mensaje. Revísala y envíala.",
@@ -10009,6 +10010,16 @@
   ],
   "6984eaf8ef935d1e": "Mover hilo",
   "698572b38331f588": "Fecha y hora",
+  "698c19427edf080b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " agente más requiere permiso"],
+        "other": [["count"], " agentes más requieren permiso"]
+      }
+    ]
+  ],
   "69977e7278a417ed": [
     "Esta acción hará push de los commits locales y creará una ",
     [
@@ -15652,6 +15663,7 @@
   "a44c52a5872e5f6a": "No se pudo copiar el comando de actualización al portapapeles.",
   "a4524bd7e8edfab4": "Tipo de opción",
   "a452844ccad82afd": "No se guardó. No cambió nada en el servidor.",
+  "a4620bf76d66be52": "Permitir",
   "a4656c0da1840e7b": [
     "Usar ",
     ["names"],
@@ -17643,6 +17655,16 @@
   "b807a3aa7498cd0a": "Fotos",
   "b807c0ec8ad11835": "Añadir",
   "b80b9f86f2172c46": "Todos los proyectos",
+  "b80d6f54d16bcb82": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["agents"], " requiere permiso para mostrar la cuota."],
+        "other": [["agents"], " requieren permiso para mostrar la cuota."]
+      }
+    ]
+  ],
   "b811b5f23bd8c714": ["Los permisos de ", ["label"], " han cambiado"],
   "b8133cbddabf812f": "Emitir y revocar credenciales para otros clientes.",
   "b81daff902d87761": "Pregunta anterior",
