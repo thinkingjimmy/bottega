@@ -77,7 +77,7 @@ internal final class T3HomeDockTabBarHelper {
         )
       }
 
-      let renderImage: (UIImage?) -> UIImage? = { image in
+      func renderImage(_ image: UIImage?) -> UIImage? {
         guard let image else { return nil }
         return showChevron ? composeSwitcherIcon(image) : standardIcon(image)
       }
@@ -85,7 +85,7 @@ internal final class T3HomeDockTabBarHelper {
       let item = UITabBarItem(
         title: nil,
         image: renderImage(baseImage),
-        selectedImage: selectedImage.flatMap(renderImage)
+        selectedImage: renderImage(selectedImage)
       )
       item.accessibilityLabel = label
       item.accessibilityIdentifier = "workspace-tab-\(id)"
