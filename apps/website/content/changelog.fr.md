@@ -2,6 +2,18 @@
 
 Ce fichier consigne les jalons du produit, pas les itérations internes d’implémentation.
 
+## 2026-12-09 — v0.1.7
+
+- Dans une table Base sur votre téléphone, utilisez la barre du bas pour ajouter une ligne, filtrer les enregistrements ou choisir les champs à afficher.
+- Touchez une carte Open Artifact dans une réponse pour ouvrir son éditeur sur votre téléphone quand l’aperçu sur l’appareil est disponible.
+- Sur un canevas Design étroit, ouvrez le menu ⋯ de la barre d’outils pour choisir un rectangle, une ellipse ou une flèche.
+  ![Barre d’outils compacte de Design avec le menu ⋯ ouvert sur les outils rectangle, ellipse, flèche et ligne.](/changelog/v0.1.7/design-tools.png)
+- Sur votre téléphone, maintenez le doigt sur l’un des deux onglets du milieu de la barre d’accueil pour le remplacer par une app ou une table Base que vous avez épinglée.
+- Depuis l’accueil ou les paramètres sur votre téléphone, vous pouvez rechercher un réglage, le titre d’une discussion ou du texte dans un message.
+- La liste des discussions sur mobile indique quels ordinateurs sont hors ligne et quand vos discussions sont en cours de synchronisation.
+- Sur ordinateur, le panneau de détails du fil mémorise les sections que vous dépliez ou repliez, comme le code, les tâches et l’utilisation.
+- Dans Réglages → Appareils → Sources d’appareils, vous pouvez choisir un dossier pour les émulateurs Android sur la ligne d’un ordinateur compatible si la connexion permet d’y lire les fichiers.
+
 ## 2026-12-09 — v0.1.6
 
 - Depuis une discussion sur ordinateur, installez Claude Code, Codex ou Antigravity et connectez-vous sans perdre votre brouillon.
