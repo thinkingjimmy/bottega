@@ -2664,6 +2664,7 @@
   "342f4795811eaf33": "Kopiera kontext",
   "3431477a42a1792e": "Diffen är tom.",
   "343254bd9478dcea": "Inga frågor av den här typen väntar på dig.",
+  "343aa0458a2824cf": "Alternativ för artefaktförhandsgranskning",
   "3446540566683f55": "Nämn en användare",
   "344f18b7e0c9de55": "mikrofonordning",
   "346e42415ac6d374": "Tidigare utdata visas inte",
@@ -11375,6 +11376,7 @@
     ]
   ],
   "d640091c26cf252c": "Video",
+  "d64574fcebe834ee": "Öppna i den strömmade webbläsaren",
   "d64bcf904bf52374": [["location"], " finns inte i den inlästa diffen."],
   "d65b72af52d06bad": "Målet blockerat",
   "d65c9ce2327b587d": ["Avbryt inloggning i ", ["provider"]],

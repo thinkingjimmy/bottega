@@ -1,5 +1,5 @@
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId, type ThreadId } from "@t3tools/contracts";
 import { normalizePreviewUrl } from "@t3tools/shared/preview";
 import { msg, useGT } from "gt-react-native";
 import { useRef, useState } from "react";
@@ -15,6 +15,11 @@ import { useEnvironments } from "../../state/environments";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 // bottega: Keep the active local URL in sync for third-column collapse handoff.
 import { useReportInspectorSelection } from "../apps/workspace/inspector/inspectorLiveSelection";
+// bottega: Dismiss the inline third column directly when closing a browser hosted in it.
+import { useInlineInspectorClose } from "../apps/workspace/inspectorChrome";
+// bottega: Offer streamed-browser switch and automatic fallback when LocalPreview opens an Open Artifact card.
+import type { LocalPreviewArtifactRef } from "../apps/artifacts/artifactOpenMode.logic";
+import { useLocalPreviewArtifact } from "../apps/artifacts/useLocalPreviewArtifact";
 import { BrowserChrome } from "./BrowserBar";
 import { localPreviewUrlForDevice } from "./browserTabs";
 import { TunnelWebView, type TunnelNavigation, type TunnelWebViewRef } from "./TunnelWebView";
@@ -22,6 +27,8 @@ import { TunnelWebView, type TunnelNavigation, type TunnelWebViewRef } from "./T
 type LocalPreviewRouteScreenProps = StaticScreenProps<{
   readonly environmentId: string;
   readonly url: string;
+  // bottega: Present when opened from an Open Artifact message button.
+  readonly artifact?: LocalPreviewArtifactRef;
 }>;
 
 export function LocalPreviewRouteScreen({ route }: LocalPreviewRouteScreenProps) {
@@ -30,6 +37,7 @@ export function LocalPreviewRouteScreen({ route }: LocalPreviewRouteScreenProps)
     <LocalPreviewScreen
       environmentId={EnvironmentId.make(route.params.environmentId)}
       url={route.params.url}
+      artifact={route.params.artifact}
       onClose={() => navigation.goBack()}
     />
   );
@@ -44,8 +52,16 @@ export function LocalPreviewScreen(props: {
   readonly url: string;
   readonly onClose: () => void;
   readonly onMaximize?: (url: string) => void;
+  // bottega: Open Artifact card ref and in-pane browser switcher for streamed fallback.
+  readonly artifact?: LocalPreviewArtifactRef;
+  readonly onOpenBrowserTab?: (target: {
+    readonly threadId: ThreadId;
+    readonly tabId: string;
+  }) => void;
 }) {
   const { environmentId, onMaximize } = props;
+  // bottega: Close the inline third column directly while preserving sheet and route close behavior.
+  const handleClose = useInlineInspectorClose(props.onClose);
   const gt = useGT();
   const initialUrl = forDevice(props.url);
   const environmentLabel =
@@ -88,6 +104,16 @@ export function LocalPreviewScreen(props: {
   const back = () => void webView.current?.goBack();
   const canGoBack = page?.canGoBack ?? false;
   const pageColor = failed || tunnelOff || unsupported !== null ? null : page?.pageColor || null;
+  // bottega: Provide streamed-browser switch and fallback when previewing an Open Artifact card.
+  const artifactControls = useLocalPreviewArtifact({
+    environmentId,
+    artifact: props.artifact,
+    tunnelOff,
+    unsupported: unsupported !== null,
+    outdated: failed && outdated,
+    disconnected: failed && disconnected,
+    onOpenBrowserTab: props.onOpenBrowserTab,
+  });
 
   return (
     // Full screen spans the Duo's rail, so it insets its own sides; the pane is inset already.
@@ -98,16 +124,17 @@ export function LocalPreviewScreen(props: {
       <BrowserChrome
         scrollsUnderBar
         inPane={onMaximize !== undefined}
-        holdExpanded={failed}
+        holdExpanded={failed || tunnelOff || unsupported !== null}
         bar={{
           url: current,
           editable: true,
           canGoBack,
-          onClose: props.onClose,
+          onClose: handleClose,
           onBack: back,
           onReload: retry,
           onSubmit: open,
           onMaximize: onMaximize ? () => onMaximize(current) : undefined,
+          trailing: artifactControls.trailing,
           pageColor,
         }}
       >
@@ -147,6 +174,7 @@ export function LocalPreviewScreen(props: {
                     variant="plain"
                     title={gt`${{ environment: environmentLabel }} doesn't share its localhost`}
                     detail={gt`The preview tunnel is off there, so its local servers only open in the streamed browser.`}
+                    {...artifactControls.fallbackAction}
                   />
                 </View>
               </View>
@@ -160,6 +188,7 @@ export function LocalPreviewScreen(props: {
                     variant="plain"
                     title={gt`This device can't open localhost pages`}
                     detail={gt`${{ reason: unsupported }} You can still use the streamed browser for this tab.`}
+                    {...artifactControls.fallbackAction}
                   />
                 </View>
               </View>
@@ -186,8 +215,16 @@ export function LocalPreviewScreen(props: {
                           ? gt`Pages on ${{ environment: environmentLabel }}’s localhost load through its connection. Try again once it reconnects.`
                           : gt`Nothing is listening on port ${{ port: portOf(current) }} on ${{ environment: environmentLabel }}. Start the server there, then try again.`
                     }
-                    actionLabel={gt`Try again`}
-                    onAction={retry}
+                    actionLabel={
+                      outdated && artifactControls.fallbackAction
+                        ? artifactControls.fallbackAction.actionLabel
+                        : gt`Try again`
+                    }
+                    onAction={
+                      outdated && artifactControls.fallbackAction
+                        ? artifactControls.fallbackAction.onAction
+                        : retry
+                    }
                   />
                   {debug ? (
                     <AppText

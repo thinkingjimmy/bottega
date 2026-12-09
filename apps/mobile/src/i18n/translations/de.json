@@ -2676,6 +2676,7 @@
   "342f4795811eaf33": "Kontext kopieren",
   "3431477a42a1792e": "Dieser Diff ist leer.",
   "343254bd9478dcea": "Keine Fragen dieser Art warten auf dich.",
+  "343aa0458a2824cf": "Optionen für Artefaktvorschau",
   "3446540566683f55": "Eine Person erwähnen",
   "344f18b7e0c9de55": "mikrofonreihenfolge",
   "346e42415ac6d374": "Frühere Ausgabe nicht angezeigt",
@@ -11504,6 +11505,7 @@
     ]
   ],
   "d640091c26cf252c": "Video",
+  "d64574fcebe834ee": "Im gestreamten Browser öffnen",
   "d64bcf904bf52374": [["location"], " ist nicht im geladenen Diff."],
   "d65b72af52d06bad": "Ziel blockiert",
   "d65c9ce2327b587d": ["Anmeldung bei ", ["provider"], " abbrechen"],

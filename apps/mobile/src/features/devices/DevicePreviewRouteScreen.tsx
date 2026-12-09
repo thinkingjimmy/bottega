@@ -336,17 +336,18 @@ export function DevicePreviewScreen({
         <>
           <AppBar
             title={preview?.name ?? gt({ context: "screen title" })`Devices`}
+            // bottega: Place inspector maximize in the first left slot opposite the far-right close button.
+            leadingAction={{
+              accessibilityLabel: gt`Maximize device`,
+              icon: "arrow.up.left.and.arrow.down.right",
+              onPress: () => onMaximize(preview?.key ?? null),
+            }}
             actions={[
               {
                 accessibilityLabel: gt({ context: "device home button" })`Home`,
                 icon: "house",
                 disabled: !inputConnected,
                 onPress: pressHome,
-              },
-              {
-                accessibilityLabel: gt`Maximize device`,
-                icon: "arrow.up.left.and.arrow.down.right",
-                onPress: () => onMaximize(preview?.key ?? null),
               },
             ]}
             menus={[{ title: gt`Device options`, icon: "ellipsis", items: menuItems }]}

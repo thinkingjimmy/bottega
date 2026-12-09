@@ -33,13 +33,12 @@ export function ThreadInspectorHeader(
         <AppBar
           title={props.title}
           subtitle={subtitle}
-          actions={[
-            {
-              accessibilityLabel: gt`Maximize thread`,
-              icon: "arrow.up.left.and.arrow.down.right",
-              onPress: props.onMaximize,
-            },
-          ]}
+          // bottega: Place inspector maximize in the first left slot opposite the far-right close button.
+          leadingAction={{
+            accessibilityLabel: gt`Maximize thread`,
+            icon: "arrow.up.left.and.arrow.down.right",
+            onPress: props.onMaximize,
+          }}
         />
       ) : (
         <SheetHeader

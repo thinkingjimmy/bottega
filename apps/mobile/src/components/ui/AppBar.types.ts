@@ -99,6 +99,11 @@ export interface AppBarProps {
   readonly subtitle?: string | null;
   /** Draws the subtitle in the accent color. */
   readonly subtitleAccent?: boolean;
+  // bottega: Allow inspector screens to place a leading action (e.g., maximize) in the first left slot.
+  readonly leadingAction?: Pick<
+    AppBarAction,
+    "accessibilityLabel" | "icon" | "onPress" | "disabled" | "selected"
+  >;
   readonly actions?: ReadonlyArray<AppBarAction>;
   /**
    * Pull-to-refresh is the gesture on both platforms. Android also lists this in the overflow

@@ -2778,6 +2778,7 @@
   "342f4795811eaf33": "Kopiuj kontekst",
   "3431477a42a1792e": "Ten diff jest pusty.",
   "343254bd9478dcea": "Żadne pytania tego rodzaju nie czekają na Ciebie.",
+  "343aa0458a2824cf": "Opcje podglądu artefaktu",
   "3446540566683f55": "Wspomnij użytkownika",
   "344f18b7e0c9de55": "kolejność mikrofonów",
   "346e42415ac6d374": "Wcześniejsze wyjście niewyświetlone",
@@ -12345,6 +12346,7 @@
     ]
   ],
   "d640091c26cf252c": "Wideo",
+  "d64574fcebe834ee": "Otwórz w przesyłanej przeglądarce",
   "d64bcf904bf52374": [["location"], " nie znajduje się we wczytanym diffie."],
   "d65b72af52d06bad": "Cel zablokowany",
   "d65c9ce2327b587d": ["Anuluj logowanie ", ["provider"]],

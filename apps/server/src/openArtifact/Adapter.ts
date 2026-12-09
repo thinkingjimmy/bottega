@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Server configuration, thread state, and the Open Artifact Harness and metadata APIs.
- * [OUTPUT]: The private artifact daemon, authenticated tool calls, and verified card reopening.
+ * [OUTPUT]: The private artifact daemon, authenticated tool calls, and verified card reopening and URL resolution.
  * [POS]: Owns the harness connection across provider and browser sessions.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -15,6 +15,8 @@ import {
   ThreadId,
   type OpenArtifactTypeId,
   type PreviewOpenInput,
+  type PreviewResolveArtifactInput,
+  type PreviewResolveArtifactResult,
   type PreviewSessionSnapshot,
   type TurnItemId,
 } from "@t3tools/contracts";
@@ -75,6 +77,9 @@ export class OpenArtifact extends Context.Service<
     readonly openCard: (
       input: PreviewOpenInput & { readonly artifactItemId: TurnItemId },
     ) => Effect.Effect<PreviewSessionSnapshot, OpenArtifactUnavailableError>;
+    readonly resolveCard: (
+      input: PreviewResolveArtifactInput,
+    ) => Effect.Effect<PreviewResolveArtifactResult, OpenArtifactUnavailableError>;
   }
 >()("bottega/openArtifact/Adapter/OpenArtifact") {}
 
@@ -323,6 +328,19 @@ const make = Effect.gen(function* () {
     Effect.mapError(() => new OpenArtifactUnavailableError()),
   );
 
+  const resolveCard: OpenArtifact["Service"]["resolveCard"] = Effect.fn("OpenArtifact.resolveCard")(
+    function* (input) {
+      const current = yield* getConnection();
+      const origin = current.daemon.origin;
+      const resolved = yield* host.resolveCard(origin, input, (sourceThreadId, artifactId, type) =>
+        verifyCard(origin, sourceThreadId, artifactId, type),
+      );
+      yield* attach(current, input.artifactThreadId ?? input.threadId).pipe(Effect.ignore);
+      return resolved;
+    },
+    Effect.mapError(() => new OpenArtifactUnavailableError()),
+  );
+
   yield* getConnection().pipe(
     Effect.catch(() => Effect.logWarning("Open Artifact could not start")),
   );
@@ -351,7 +369,7 @@ const make = Effect.gen(function* () {
       ),
       Effect.forkScoped,
     );
-  return OpenArtifact.of({ call, openCard });
+  return OpenArtifact.of({ call, openCard, resolveCard });
 });
 
 export const layer = Layer.effect(OpenArtifact, make);

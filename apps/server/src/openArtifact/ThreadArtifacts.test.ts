@@ -212,6 +212,20 @@ it.effect("rechecks a saved type and reopens a card from before type metadata", 
       .pipe(Effect.flip);
     expect(rejected).toBeInstanceOf(OpenArtifactUnavailableError);
     expect(fixture.opened).toHaveLength(0);
+    const rejectedResolve = yield* host
+      .resolveCard(origin, input, (threadId, artifactId, expectedType) => {
+        expect([threadId, artifactId, expectedType]).toEqual([owner, id, "sheets"]);
+        return Effect.fail(new OpenArtifactUnavailableError());
+      })
+      .pipe(Effect.flip);
+    expect(rejectedResolve).toBeInstanceOf(OpenArtifactUnavailableError);
+    expect(
+      yield* host.resolveCard(origin, input, (threadId, artifactId, expectedType) => {
+        expect([threadId, artifactId, expectedType]).toEqual([owner, id, "sheets"]);
+        return Effect.succeed("sheets");
+      }),
+    ).toEqual({ url: `${origin}/a/${id}` });
+    expect(fixture.opened).toHaveLength(0);
     fixture.card(true);
     yield* host.openCard(origin, input, (_threadId, _artifactId, expectedType) => {
       expect(expectedType).toBeUndefined();

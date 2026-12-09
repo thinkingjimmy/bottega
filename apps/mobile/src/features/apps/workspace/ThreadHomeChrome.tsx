@@ -71,6 +71,33 @@ function HeaderButton(props: {
   );
 }
 
+function ThreadWorkspaceWordmark(props: {
+  readonly accessibilityRole: "button" | "header";
+  readonly maxWidth?: number;
+}) {
+  const gt = useGT();
+  const { colors } = useControlTheme();
+
+  return (
+    <View
+      accessible
+      accessibilityRole={props.accessibilityRole}
+      accessibilityLabel={gt`Bottega, Threads`}
+      className="min-h-11 justify-center"
+    >
+      <Image
+        source={wordmark}
+        resizeMode="contain"
+        style={{
+          width: Math.min(83, props.maxWidth ?? 83),
+          height: 31,
+          tintColor: colors["--color-drawer-foreground"],
+        }}
+      />
+    </View>
+  );
+}
+
 export function ThreadWorkspaceBrand(props: {
   readonly onOpenEnvironments: () => void;
   readonly onOpenProjects?: (() => void) | undefined;
@@ -78,12 +105,11 @@ export function ThreadWorkspaceBrand(props: {
 }) {
   const gt = useGT();
   const m = useMessages();
-  const { colors } = useControlTheme();
   const tabs = useEnabledNavigationTabs();
   const selectTab = useSelectWorkspaceTab();
   const openCatalog = useWorkspaceProjectCatalog();
   const openProjects = props.onOpenProjects ?? openCatalog;
-  // bottega: Keep extra workspace sections outside the four-tab home dock reachable from the brand menu.
+  // bottega: Keep extra workspace sections outside the four-tab home dock reachable from the iOS brand menu.
   const workspaceSections = [
     ...(openProjects
       ? [
@@ -119,22 +145,7 @@ export function ThreadWorkspaceBrand(props: {
         workspaceSections.find(({ id }) => id === nativeEvent.event)?.select()
       }
     >
-      <View
-        accessible
-        accessibilityRole="button"
-        accessibilityLabel={gt`Bottega, Threads`}
-        className="min-h-11 justify-center"
-      >
-        <Image
-          source={wordmark}
-          resizeMode="contain"
-          style={{
-            width: Math.min(83, props.maxWidth ?? 83),
-            height: 31,
-            tintColor: colors["--color-drawer-foreground"],
-          }}
-        />
-      </View>
+      <ThreadWorkspaceWordmark accessibilityRole="button" maxWidth={props.maxWidth} />
     </Menu>
   );
 }
@@ -175,7 +186,7 @@ export function AndroidThreadHomeHeader(props: {
         }}
       >
         <View className="min-w-0 flex-1">
-          <ThreadWorkspaceBrand onOpenEnvironments={props.onOpenEnvironments} />
+          <ThreadWorkspaceWordmark accessibilityRole="header" />
         </View>
         {props.filter.hasChoices ? (
           <HeaderButton

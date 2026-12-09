@@ -29,8 +29,6 @@ export const CopyTextButton = memo(function CopyTextButton(props: {
   readonly borderColor?: ColorValue;
   readonly iconSize?: number;
   readonly buttonSize?: number;
-  /** Makes room at the leading edge while keeping this button's target separate. */
-  readonly compact?: boolean;
 }) {
   const gt = useGT();
   const [copiedAtMs, setCopiedAtMs] = useState<number | null>(null);
@@ -44,7 +42,7 @@ export const CopyTextButton = memo(function CopyTextButton(props: {
       accessibilityRole="button"
       accessibilityLabel={copied ? gt`Copied` : props.accessibilityLabel}
       disabled={props.text.length === 0}
-      hitSlop={props.compact ? { top: 8, bottom: 8 } : 8}
+      hitSlop={8}
       onLongPress={props.onLongPress}
       onPress={async () => {
         props.onBeforeCopy?.();
@@ -63,7 +61,6 @@ export const CopyTextButton = memo(function CopyTextButton(props: {
       style={({ pressed }) => ({
         width: props.buttonSize ?? 30,
         height: props.buttonSize ?? 30,
-        paddingStart: props.compact ? 16 : undefined,
         alignItems: "center",
         justifyContent: "center",
         borderRadius: 9,

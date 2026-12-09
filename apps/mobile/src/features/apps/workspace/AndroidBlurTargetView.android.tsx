@@ -1,26 +1,36 @@
 /**
- * [INPUT]: Blur target view props and ref hook on Android.
- * [OUTPUT]: BlurTargetView wrapper on Android 12+ (API 31+) and ref hook for sibling frosted-glass surfaces.
- * [POS]: Exposes scrollable Android content as a live BlurTargetView for AndroidFrostedGlassCapsule overlays.
+ * [INPUT]: Glass backdrop handle and container view props on Android.
+ * [OUTPUT]: AndroidLiquidGlassBackdropHost (AGSL RenderNode on API 33+, BlurTargetView on API 31–32) preserving inner view touch handlers.
+ * [POS]: Exposes scrollable Android thread and issue content as a live backdrop for floating controls and composer surfaces.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { BlurTargetView } from "expo-blur";
-import { useRef, type ComponentRef } from "react";
-import { Platform, View } from "react-native";
+import { View } from "react-native";
 
-import { supportsAndroidHomeDockLiveBlur } from "./androidHomeDock.logic";
-import type { AndroidBlurTargetRef } from "./AndroidFrostedGlassCapsule";
 import type { AndroidBlurTargetViewProps } from "./AndroidBlurTargetView";
+import { AndroidLiquidGlassBackdropHost } from "./AndroidLiquidGlass";
 
-export function useAndroidBlurTargetRef(): AndroidBlurTargetRef | null {
-  const blurTargetRef = useRef<ComponentRef<typeof View> | null>(null);
-  return supportsAndroidHomeDockLiveBlur(Number(Platform.Version)) ? blurTargetRef : null;
-}
-
-export function AndroidBlurTargetView({ blurTargetRef, ...props }: AndroidBlurTargetViewProps) {
-  if (!supportsAndroidHomeDockLiveBlur(Number(Platform.Version)) || blurTargetRef === null) {
-    return <View {...props} />;
+export function AndroidBlurTargetView({
+  backdrop,
+  style,
+  children,
+  ...props
+}: AndroidBlurTargetViewProps) {
+  if (!backdrop?.backdropId || !backdrop.blurTargetRef) {
+    return (
+      <View style={style} {...props}>
+        {children}
+      </View>
+    );
   }
-  return <BlurTargetView ref={blurTargetRef} {...props} />;
+  return (
+    <AndroidLiquidGlassBackdropHost
+      backdropId={backdrop.backdropId}
+      blurTargetRef={backdrop.blurTargetRef}
+    >
+      <View style={[{ flex: 1 }, style]} {...props}>
+        {children}
+      </View>
+    </AndroidLiquidGlassBackdropHost>
+  );
 }

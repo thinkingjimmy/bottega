@@ -32,6 +32,8 @@ import {
 import { AppText as Text } from "../../components/ui/AppText";
 import { Menu } from "../../components/ui/Menu";
 import { useComposerTextRole } from "../settings/appearance/useScaledTextRole";
+// bottega: Platform-aware bottom edge scrim behind the floating issue composer.
+import { ComposerEdgeFade } from "../apps/workspace/AndroidComposerGlassSurface";
 import {
   ComposerDictationCancelAction,
   ComposerDictationDraftContent,
@@ -218,17 +220,12 @@ export function IssueCommentComposer(props: {
   return (
     <Animated.View
       onLayout={(event) => props.onHeightChange(event.nativeEvent.layout.height)}
-      className={Platform.OS === "android" ? "bg-screen px-[12px]" : "px-[12px]"}
+      // bottega: Keep the Android dock transparent with a soft edge scrim so the Liquid Glass composer floats.
+      className="px-[12px]"
       style={{ paddingTop: 6, paddingBottom: props.bottomInset + COMPOSER_BOTTOM_GUTTER }}
     >
-      <View
-        className={
-          Platform.OS === "android"
-            ? "hidden"
-            : "absolute inset-0 bg-linear-to-b from-screen/0 via-screen/60 to-screen/90"
-        }
-        pointerEvents="none"
-      />
+      {/* bottega: Render the bottom edge scrim via platform-scoped ComposerEdgeFade. */}
+      <ComposerEdgeFade surface="screen" />
       <View className="w-full self-center" style={{ maxWidth: props.contentMaxWidth }}>
         <ComposerSurface
           animateLayout={false}

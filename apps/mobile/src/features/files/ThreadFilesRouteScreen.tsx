@@ -59,6 +59,8 @@ import {
   useAdaptiveWorkspaceLayout,
   useWorkspacePaneState,
 } from "../layout/AdaptiveWorkspaceLayout";
+// bottega: Hide the middle-column inspector toggle while the inline third column is open.
+import { shouldShowMiddleColumnInspectorToggle } from "../apps/workspace/inspectorChrome.logic";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 import { ThreadRouteScreen } from "../threads/ThreadRouteScreen";
 import { FilePreviewLoading, FilePreviewNotice } from "./FilePreviewFeedback";
@@ -152,7 +154,9 @@ function FileHeader(props: {
           : undefined
       }
       actions={
-        props.fileInspectorSupported
+        props.fileInspectorSupported &&
+        // bottega: Hide the middle-column inspector toggle while the inline third column is open.
+        shouldShowMiddleColumnInspectorToggle(panes.auxiliaryPaneVisible)
           ? [
               {
                 accessibilityLabel: panes.auxiliaryPaneVisible
