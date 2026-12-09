@@ -157,7 +157,8 @@ function OfflineRecoveryStripShell({
   readonly diagnosisPanel: ReactNode;
 }) {
   const gt = useGT();
-  const isConnecting = device.status === "connecting";
+  const isReconnecting = device.status === "reconnecting";
+  const isConnecting = device.status === "connecting" || isReconnecting;
 
   return (
     <div className="mx-4 mb-4 overflow-hidden rounded-lg border border-border bg-muted/35">
@@ -173,9 +174,11 @@ function OfflineRecoveryStripShell({
               />
             )}
             <span>
-              {isConnecting
-                ? gt`Connecting to ${{ device: device.name }}…`
-                : gt`${{ device: device.name }} is offline`}
+              {isReconnecting
+                ? gt`Reconnecting…`
+                : isConnecting
+                  ? gt`Connecting to ${{ device: device.name }}…`
+                  : gt`${{ device: device.name }} is offline`}
             </span>
           </p>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
@@ -429,13 +432,15 @@ export function ConnectDeviceDetailPanel({
         ? gt`Online`
         : device.status === "connecting"
           ? gt`Connecting…`
-          : device.status === "host-controller-only"
-            ? gt`Controller only`
-            : device.status === "disconnected"
-              ? gt`Disconnected`
-              : device.status === "pending-approval"
-                ? gt`Waiting for approval`
-                : gt`Offline`,
+          : device.status === "reconnecting"
+            ? gt`Reconnecting…`
+            : device.status === "host-controller-only"
+              ? gt`Controller only`
+              : device.status === "disconnected"
+                ? gt`Disconnected`
+                : device.status === "pending-approval"
+                  ? gt`Waiting for approval`
+                  : gt`Offline`,
     device.version ? gt`Bottega ${{ version: device.version }}` : null,
   ].filter(Boolean);
 
@@ -491,7 +496,9 @@ export function ConnectDeviceDetailPanel({
     isComputerOrServer &&
     device.compatible &&
     outgoingActive &&
-    (device.status === "offline" || device.status === "connecting");
+    (device.status === "offline" ||
+      device.status === "connecting" ||
+      device.status === "reconnecting");
   const showDirectionGrid =
     directions.length > 0 &&
     device.compatible &&

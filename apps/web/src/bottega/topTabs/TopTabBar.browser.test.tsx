@@ -8,6 +8,7 @@
 import "~/index.css";
 
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import type { EnvironmentListIssue } from "@t3tools/client-runtime/bottega/environment-availability";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import type {
@@ -124,6 +125,7 @@ const mockState = vi.hoisted(() => ({
   projects: [] as EnvironmentProject[],
   projectGroups: [] as SidebarProjectSnapshot[],
   threads: [] as EnvironmentThreadShell[],
+  environmentAvailabilityById: new Map<EnvironmentId, EnvironmentListIssue>(),
   settleThread: vi.fn(),
   unsettleThread: vi.fn(),
   unsnoozeThread: vi.fn(),
@@ -207,6 +209,14 @@ vi.mock(import("../../hooks/useThreadActions"), async (original) => {
   };
 });
 
+vi.mock(import("../../state/environments"), async (original) => {
+  const actual = await original();
+  return {
+    ...actual,
+    useEnvironmentAvailabilityById: () => mockState.environmentAvailabilityById,
+  };
+});
+
 vi.mock(import("../../state/olderSettledShelf"), () => ({
   useOlderSettledShelf: () => ({
     environments: new Map(),
@@ -253,6 +263,7 @@ function setupFixture(options: { topTabBarEnabled: boolean; boringSidebarEnabled
   const projectB = makeProject(projB, "Website");
   mockState.projects = [projectA, projectB];
   mockState.projectGroups = [makeProjectGroup(projectA), makeProjectGroup(projectB)];
+  mockState.environmentAvailabilityById = new Map();
   mockState.threads = [
     makeThread("pin-1", projA, "Design System", {
       pinnedAt: "2026-12-01T00:00:00.000Z",
@@ -665,5 +676,83 @@ describe("TopTabBar", () => {
     // Hovering a top tab opens the same rich glass ThreadHoverCard used in the sidebar (showing branch & project rows).
     await userEvent.hover(screen.getByText("Landing Hero"));
     await expect.element(page.getByText("feat/top-tabs")).toBeVisible();
+  });
+
+  it("shows compact host indicators and accessible labels on offline and connecting tabs while suppressing stale working dots", async () => {
+    setupFixture({ topTabBarEnabled: true, boringSidebarEnabled: false });
+    const offlineEnvId = EnvironmentId.make("env-offline");
+    const connectingEnvId = EnvironmentId.make("env-connecting");
+    const offlineProject = { ...makeProject(projA, "Offline App"), environmentId: offlineEnvId };
+    const connectingProject = {
+      ...makeProject(projB, "Connecting App"),
+      environmentId: connectingEnvId,
+    };
+    mockState.projects = [offlineProject, connectingProject];
+    mockState.projectGroups = [
+      makeProjectGroup(offlineProject),
+      makeProjectGroup(connectingProject),
+    ];
+    mockState.environmentAvailabilityById = new Map<EnvironmentId, EnvironmentListIssue>([
+      [offlineEnvId, "offline"],
+      [connectingEnvId, "connecting"],
+    ]);
+    mockState.threads = [
+      makeThread("tab-offline-idle", projA, "Idle Offline Tab", {
+        environmentId: offlineEnvId,
+        connectionPhase: "reconnecting",
+      }),
+      makeThread("tab-offline-working", projA, "Stale Working Offline Tab", {
+        environmentId: offlineEnvId,
+        connectionPhase: "reconnecting",
+        runtime: { status: "running" } as EnvironmentThreadShell["runtime"],
+      }),
+      makeThread("tab-offline-approval", projA, "Approval Offline Tab", {
+        environmentId: offlineEnvId,
+        connectionPhase: "reconnecting",
+        hasPendingApprovals: true,
+        runtime: { status: "running" } as EnvironmentThreadShell["runtime"],
+      }),
+      makeThread("tab-connecting", projB, "Connecting Tab", {
+        environmentId: connectingEnvId,
+        connectionPhase: "connecting",
+      }),
+    ];
+
+    await page.viewport(1280, 800);
+    await using screen = await render(
+      <AppSidebarLayout>
+        <SidebarInset>
+          <WorkspacePageHeader title="Test" />
+        </SidebarInset>
+      </AppSidebarLayout>,
+    );
+
+    const idleOfflineBtn = screen.getByRole("button", { name: /Idle Offline Tab.*Offline/ });
+    const staleWorkingBtn = screen.getByRole("button", {
+      name: /Stale Working Offline Tab.*Offline/,
+    });
+    const approvalOfflineBtn = screen.getByRole("button", {
+      name: /Approval Offline Tab.*Pending Approval.*Offline/,
+    });
+    const connectingBtn = screen.getByRole("button", { name: /Connecting Tab.*Connecting/ });
+
+    await expect.element(idleOfflineBtn).toBeVisible();
+    await expect.element(staleWorkingBtn).toBeVisible();
+    await expect.element(approvalOfflineBtn).toBeVisible();
+    await expect.element(connectingBtn).toBeVisible();
+
+    expect(
+      idleOfflineBtn.element().querySelector('[data-top-tab-host-status="offline"]'),
+    ).not.toBeNull();
+    expect(
+      staleWorkingBtn.element().querySelector('[data-top-tab-host-status="offline"]'),
+    ).not.toBeNull();
+    expect(staleWorkingBtn.element().querySelector(".animate-status-pulse")).toBeNull();
+    expect(
+      approvalOfflineBtn.element().querySelector('[data-top-tab-host-status="offline"]'),
+    ).not.toBeNull();
+    expect(
+      connectingBtn.element().querySelector('[data-top-tab-host-status="connecting"]'),
+    ).not.toBeNull();
   });
 });

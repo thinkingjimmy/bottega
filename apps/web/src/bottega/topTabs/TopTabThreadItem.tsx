@@ -6,7 +6,12 @@
  */
 
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
+import {
+  normalizeConnectionRowStatus,
+  type EnvironmentListIssue,
+} from "@t3tools/client-runtime/bottega/environment-availability";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { resolveThreadConnectionStatus } from "@t3tools/client-runtime/state/models";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
@@ -20,6 +25,10 @@ import { AlarmClockOffIcon, CheckIcon, PinIcon, Undo2Icon } from "lucide-react";
 import { memo, useEffect, useRef, type MouseEvent as ReactMouseEvent } from "react";
 
 import { useThreadRunningDevices } from "~/bottega/device/BottegaSidebarDevices";
+import {
+  environmentAvailabilityLabel,
+  SidebarEnvironmentStatusDot,
+} from "~/bottega/sidebar/SidebarEnvironmentStatusBadge";
 import { resolveLocalCheckoutBranchMismatch } from "~/components/BranchToolbar.logic";
 import { canShareWithGuestAtom } from "~/components/chat/guestShareAvailability";
 import { getTriggerDisplayModelName } from "~/components/chat/providerIconUtils";
@@ -51,7 +60,10 @@ import type { TopTabAttentionKind } from "./topTabBar.logic";
 const EMPTY_PROJECT_ICON_FALLBACKS: ReadonlyArray<EnvironmentProject> = [];
 const EMPTY_PROVIDER_ENTRIES: ReadonlyMap<string, SidebarProviderEntry> = new Map();
 
-export function classifyThreadAttention(thread: EnvironmentThreadShell): TopTabAttentionKind {
+export function classifyThreadAttention(
+  thread: EnvironmentThreadShell,
+  environmentAvailability?: EnvironmentListIssue,
+): TopTabAttentionKind {
   if (
     thread.hasPendingApprovals ||
     thread.pendingSubagentRequest === "approval" ||
@@ -65,12 +77,13 @@ export function classifyThreadAttention(thread: EnvironmentThreadShell): TopTabA
     return "failed";
   }
   if (
-    thread.remoteWorking ||
-    (thread.runtime?.status === "running" && thread.blockedOnThreadWait !== true) ||
-    thread.runtime?.status === "waiting" ||
-    thread.runtime?.status === "preparing" ||
-    thread.runtime?.status === "starting" ||
-    thread.runtime?.status === "queued"
+    environmentAvailability === undefined &&
+    (thread.remoteWorking ||
+      (thread.runtime?.status === "running" && thread.blockedOnThreadWait !== true) ||
+      thread.runtime?.status === "waiting" ||
+      thread.runtime?.status === "preparing" ||
+      thread.runtime?.status === "starting" ||
+      thread.runtime?.status === "queued")
   ) {
     return "working";
   }
@@ -139,6 +152,7 @@ export interface TopTabThreadItemProps {
   readonly projectDisplayName: string | null;
   readonly environmentLabel?: string | null;
   readonly environmentMachine?: EnvironmentMachineKind;
+  readonly environmentAvailability?: EnvironmentListIssue | undefined;
   readonly providerEntryByInstanceId?: ReadonlyMap<string, SidebarProviderEntry>;
   readonly variant: TopTabVariant;
   readonly isActive: boolean;
@@ -156,6 +170,7 @@ export const TopTabThreadItem = memo(function TopTabThreadItem({
   projectDisplayName,
   environmentLabel = null,
   environmentMachine = "server",
+  environmentAvailability,
   providerEntryByInstanceId = EMPTY_PROVIDER_ENTRIES,
   variant,
   isActive,
@@ -241,14 +256,38 @@ export const TopTabThreadItem = memo(function TopTabThreadItem({
   const terminalProcessCount = runningTerminalIds.length;
   const runningDevices = useThreadRunningDevices(thread.environmentId, thread.id);
 
+  const connectionStatus = resolveThreadConnectionStatus(thread);
+  const normalizedConnectionStatus =
+    connectionStatus === null
+      ? null
+      : normalizeConnectionRowStatus(connectionStatus, environmentAvailability);
   const statusPill = resolveThreadStatusPill({ thread });
-  const attentionKind = classifyThreadAttention(thread);
-  const statusLabel = statusPill ? messages(statusPill.label) : null;
+  const rawAttentionKind = classifyThreadAttention(thread);
+  const attentionKind = classifyThreadAttention(thread, environmentAvailability);
+  const suppressStaleWorking =
+    environmentAvailability !== undefined && rawAttentionKind === "working";
+  const hasUrgentAttention = attentionKind === "attention";
+  const hostStatusIndicator = normalizedConnectionStatus ?? environmentAvailability ?? null;
+  const statusLabel = hasUrgentAttention
+    ? statusPill
+      ? messages(statusPill.label)
+      : null
+    : normalizedConnectionStatus !== null
+      ? environmentAvailabilityLabel(normalizedConnectionStatus, gt)
+      : suppressStaleWorking
+        ? null
+        : statusPill
+          ? messages(statusPill.label)
+          : null;
+  const hostStatusAccessibleLabel =
+    hostStatusIndicator === null || (!hasUrgentAttention && normalizedConnectionStatus !== null)
+      ? null
+      : environmentAvailabilityLabel(hostStatusIndicator, gt);
   const isPinned = variant === "pinned";
   const isTransient = variant === "transient-settled" || variant === "transient-snoozed";
   const showProjectIcon = variant === "tab" || variant === "pinned" || isTransient;
 
-  const accessibleLabel = [thread.title, projectDisplayName, statusLabel]
+  const accessibleLabel = [thread.title, projectDisplayName, statusLabel, hostStatusAccessibleLabel]
     .filter(Boolean)
     .join(", ");
 
@@ -306,7 +345,11 @@ export const TopTabThreadItem = memo(function TopTabThreadItem({
               <ProjectFavicon
                 project={project}
                 fallbackProjects={projectIconFallbacks}
-                className={cn("size-3.5 shrink-0", !isActive && "opacity-80")}
+                className={cn(
+                  "size-3.5 shrink-0",
+                  !isActive && "opacity-80",
+                  hostStatusIndicator === "offline" && "opacity-60",
+                )}
               />
               {attentionKind !== "idle" ? (
                 <TopTabAttentionDot
@@ -323,6 +366,14 @@ export const TopTabThreadItem = memo(function TopTabThreadItem({
           ) : isPinned ? (
             <PinIcon aria-hidden className="size-3 shrink-0 text-muted-foreground" />
           ) : null}
+          {hostStatusIndicator ? (
+            <span
+              data-top-tab-host-status={hostStatusIndicator}
+              className="inline-flex shrink-0 items-center"
+            >
+              <SidebarEnvironmentStatusDot availability={hostStatusIndicator} />
+            </span>
+          ) : null}
           <span className="min-w-0 flex-1 truncate" dir={textDirection(thread.title)}>
             {thread.title}
           </span>
@@ -336,6 +387,7 @@ export const TopTabThreadItem = memo(function TopTabThreadItem({
           projectDisplayName={projectDisplayName}
           environmentLabel={environmentLabel}
           environmentMachine={environmentMachine}
+          environmentAvailability={environmentAvailability}
           providerEntry={providerEntry}
           providerEntryByInstanceId={providerEntryByInstanceId}
           showInstanceBadge={showInstanceBadge}

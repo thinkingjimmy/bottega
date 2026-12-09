@@ -473,6 +473,7 @@ function MobileComputerTreeCard({
 
   const emeraldColor = isDark ? "#00d492" : "#009966";
   const warningColor = isDark ? "#ffb900" : "#bb4d00";
+  const warningHaloColor = isDark ? "rgba(255,185,0,0.28)" : "rgba(187,77,0,0.22)";
   const hollowDotColor = isDark ? "#a1a1a1" : "#6b6b6b";
   const mutedLineColor = isDark ? "rgba(255,255,255,0.22)" : "rgba(0,0,0,0.18)";
   const mutedDotColor = isDark ? "rgba(255,255,255,0.34)" : "rgba(0,0,0,0.28)";
@@ -515,6 +516,8 @@ function MobileComputerTreeCard({
                     : pillBottom;
                 const curveStartY = Math.max(prevY, cy - 12);
                 const active = computer.status === "online";
+                const connecting =
+                  computer.status === "connecting" || computer.status === "reconnecting";
                 const endX = active ? 34 : 37;
                 const d = `M 18 ${prevY} L 18 ${curveStartY} C 18 ${cy - 2}, 23 ${cy}, ${endX} ${cy}`;
 
@@ -523,7 +526,7 @@ function MobileComputerTreeCard({
                     key={`line-${computer.environmentId}`}
                     d={d}
                     fill="none"
-                    stroke={active ? emeraldColor : mutedLineColor}
+                    stroke={active ? emeraldColor : connecting ? warningColor : mutedLineColor}
                     strokeWidth={active ? 1.6 : 1.5}
                     strokeDasharray={active ? undefined : "3 4"}
                   />
@@ -562,14 +565,20 @@ function MobileComputerTreeCard({
           {/* Computer tiles */}
           {computers.map((computer) => {
             const isSelected = selectedId === computer.environmentId;
+            const isConnecting =
+              computer.status === "connecting" || computer.status === "reconnecting";
             const statusText =
               computer.status === "online"
                 ? gt`Online · Ready`
-                : computer.status === "incompatible"
-                  ? gt`Update required`
-                  : computer.status === "disconnected"
-                    ? gt`Disconnected`
-                    : gt`Offline`;
+                : computer.status === "reconnecting"
+                  ? gt`Reconnecting…`
+                  : computer.status === "connecting"
+                    ? gt`Connecting…`
+                    : computer.status === "incompatible"
+                      ? gt`Update required`
+                      : computer.status === "disconnected"
+                        ? gt`Disconnected`
+                        : gt`Offline`;
             return (
               <Pressable
                 key={computer.environmentId}
@@ -579,7 +588,7 @@ function MobileComputerTreeCard({
                 onPress={() => onSelect(computer)}
                 style={{
                   borderRadius: SETTINGS_NESTED_RADIUS,
-                  opacity: computer.status === "online" ? 1 : 0.65,
+                  opacity: computer.status === "online" || isConnecting ? 1 : 0.65,
                 }}
                 className={
                   isSelected
@@ -613,6 +622,26 @@ function MobileComputerTreeCard({
                           borderColor: hollowDotColor,
                         }}
                       />
+                    ) : isConnecting ? (
+                      <View
+                        style={{
+                          width: 10,
+                          height: 10,
+                          borderRadius: 5,
+                          backgroundColor: warningHaloColor,
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <View
+                          style={{
+                            width: 6,
+                            height: 6,
+                            borderRadius: 3,
+                            backgroundColor: warningColor,
+                          }}
+                        />
+                      </View>
                     ) : (
                       <View
                         style={{
@@ -628,7 +657,11 @@ function MobileComputerTreeCard({
                         }}
                       />
                     )}
-                    <Text textRole="footnote" numberOfLines={1} className="text-foreground-muted">
+                    <Text
+                      textRole="footnote"
+                      numberOfLines={1}
+                      className={isConnecting ? "text-warning-foreground" : "text-foreground-muted"}
+                    >
                       {statusText}
                     </Text>
                   </View>

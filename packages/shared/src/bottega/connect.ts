@@ -12,6 +12,7 @@ export type ConnectDirection = "both" | "outgoing" | "incoming" | "disconnected"
 export type ConnectDeviceStatus =
   | "online"
   | "connecting"
+  | "reconnecting"
   | "offline"
   | "disconnected"
   | "pending-approval"

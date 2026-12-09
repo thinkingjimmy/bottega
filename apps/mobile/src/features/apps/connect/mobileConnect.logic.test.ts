@@ -28,6 +28,8 @@ function makeEnvironment(input: {
   readonly displayName?: string | null;
   readonly icon?: "laptop" | "desktop" | "server" | "cloud" | null;
   readonly connected?: boolean;
+  readonly phase?: "connected" | "connecting" | "reconnecting" | "offline" | "available" | "error";
+  readonly error?: string | null;
   readonly enabled?: boolean;
   readonly os?: string;
 }): EnvironmentPresentation {
@@ -41,7 +43,8 @@ function makeEnvironment(input: {
       enabled: input.enabled ?? true,
     },
     connection: {
-      phase: input.connected === false ? "disconnected" : "connected",
+      phase: input.phase ?? (input.connected === false ? "offline" : "connected"),
+      error: input.error ?? null,
     },
     serverConfig: {
       environment: {
@@ -67,7 +70,8 @@ function makeEnvironment(input: {
 function makeDiscovered(input: {
   readonly id: string;
   readonly label: string;
-  readonly online: boolean;
+  readonly online?: boolean;
+  readonly availability?: Discovery.RelayEnvironmentAvailability;
   readonly os?: string;
   readonly protocolVersion?: number;
   readonly serverVersion?: string;
@@ -78,7 +82,7 @@ function makeDiscovered(input: {
       environmentId,
       label: input.label,
     },
-    availability: input.online ? "online" : "offline",
+    availability: input.availability ?? (input.online ? "online" : "offline"),
     status: Option.some({
       descriptor: {
         environmentId,
@@ -231,6 +235,64 @@ describe("buildMobileComputerList", () => {
       incompatibility: "client-outdated",
     });
     expect(onlineComputerNames(list)).toEqual(["Direct Dev Server"]);
+  });
+
+  it("classifies connecting and reconnecting computers separately from failed backoff offline hosts", () => {
+    const onlineId = EnvironmentId.make("env-online");
+    const connectingId = EnvironmentId.make("env-connecting");
+    const reconnectingId = EnvironmentId.make("env-reconnecting");
+    const checkingDiscId = EnvironmentId.make("env-checking-disc");
+    const backoffOfflineId = EnvironmentId.make("env-backoff-offline");
+    const relayOfflineConnectingId = EnvironmentId.make("env-relay-offline-connecting");
+
+    const list = buildMobileComputerList({
+      environments: [
+        makeEnvironment({ id: onlineId, label: "Mac mini", phase: "connected" }),
+        makeEnvironment({ id: connectingId, label: "Studio Mac", phase: "connecting" }),
+        makeEnvironment({
+          id: reconnectingId,
+          label: "AirBook",
+          phase: "reconnecting",
+          error: null,
+        }),
+        makeEnvironment({
+          id: backoffOfflineId,
+          label: "Sleeping Pro",
+          phase: "reconnecting",
+          error: "Host tunnel is offline",
+        }),
+        makeEnvironment({
+          id: relayOfflineConnectingId,
+          label: "Cold Start Pro",
+          phase: "connecting",
+          error: null,
+        }),
+      ],
+      discoveredEnvironments: new Map([
+        [
+          checkingDiscId,
+          makeDiscovered({ id: checkingDiscId, label: "Cloud Box", availability: "checking" }),
+        ],
+        [
+          relayOfflineConnectingId,
+          makeDiscovered({
+            id: relayOfflineConnectingId,
+            label: "Cold Start Pro",
+            availability: "offline",
+          }),
+        ],
+      ]),
+      removedEnvironmentIds: new Set(),
+    });
+
+    expect(list.map((c) => ({ id: c.environmentId, status: c.status }))).toEqual([
+      { id: onlineId, status: "online" },
+      { id: reconnectingId, status: "reconnecting" },
+      { id: checkingDiscId, status: "connecting" },
+      { id: connectingId, status: "connecting" },
+      { id: relayOfflineConnectingId, status: "offline" },
+      { id: backoffOfflineId, status: "offline" },
+    ]);
   });
 
   it("enforces PRD §8.6 copy rules across mobile Connect strings", () => {

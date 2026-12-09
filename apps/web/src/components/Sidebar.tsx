@@ -159,6 +159,8 @@ import {
   useEnvironmentIdentities,
   useConnectedEnvironmentIds,
   useEnvironmentMachines,
+  // bottega: Surface connecting/reconnecting/offline computer status on sidebar rows and hover cards.
+  useEnvironmentAvailabilityById,
   usePrimaryEnvironmentId,
 } from "../state/environments";
 import {
@@ -1025,6 +1027,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     routeTarget?.kind === "draft" ? store.getPromotedDraftRedirect(routeTarget.draftId) : null,
   );
   const environmentMachineById = useEnvironmentMachines();
+  // bottega: Track connecting/offline environments reactively for sidebar thread rows.
+  const environmentAvailabilityById = useEnvironmentAvailabilityById();
   const projectGroupsRef = useRef(projectGroups);
   const persistedProjectScopeKeys = useUiStateStore((store) => store.sidebarProjectScopeKeys);
   const setPersistedProjectScopeKeys = useUiStateStore((store) => store.setSidebarProjectScopeKeys);
@@ -3568,6 +3572,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           environmentMachine={
                             environmentMachineById.get(thread.environmentId) ?? "server"
                           }
+                          // bottega: Pass host availability into sidebar search results.
+                          environmentAvailability={environmentAvailabilityById.get(
+                            thread.environmentId,
+                          )}
                           providerEntryByInstanceId={
                             providerEntriesByEnvironment.get(thread.environmentId) ??
                             EMPTY_PROVIDER_ENTRIES
@@ -3762,6 +3770,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             environmentMachine={
                               environmentMachineById.get(thread.environmentId) ?? "server"
                             }
+                            // bottega: Pass host availability into sidebar thread rows.
+                            environmentAvailability={environmentAvailabilityById.get(
+                              thread.environmentId,
+                            )}
                             project={
                               projectByKey.get(`${thread.environmentId}:${thread.projectId}`) ??
                               null

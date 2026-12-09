@@ -369,6 +369,8 @@ describe("buildConnectDeviceList", () => {
 
   it("distinguishes removed, connecting, offline, and un-adopted incompatible computers", () => {
     const connectingId = envId("linux");
+    const reconnectingId = envId("airbook");
+    const relayOfflineConnectingId = envId("cold-pro");
     const offlineId = envId("studio");
     const removedId = envId("work");
     const incompatibleId = envId("old-imac");
@@ -428,6 +430,36 @@ describe("buildConnectDeviceList", () => {
           serverConfig: null,
         } as never,
         {
+          environmentId: reconnectingId,
+          label: "AirBook",
+          relayManaged: true,
+          entry: {
+            enabled: true,
+            target: {
+              _tag: "RelayConnectionTarget",
+              environmentId: reconnectingId,
+              label: "AirBook",
+            },
+          },
+          connection: { phase: "reconnecting", error: null, traceId: null },
+          serverConfig: null,
+        } as never,
+        {
+          environmentId: relayOfflineConnectingId,
+          label: "Cold Start Pro",
+          relayManaged: true,
+          entry: {
+            enabled: true,
+            target: {
+              _tag: "RelayConnectionTarget",
+              environmentId: relayOfflineConnectingId,
+              label: "Cold Start Pro",
+            },
+          },
+          connection: { phase: "connecting", error: null, traceId: null },
+          serverConfig: null,
+        } as never,
+        {
           environmentId: offlineId,
           label: "Studio Mac",
           relayManaged: true,
@@ -461,6 +493,16 @@ describe("buildConnectDeviceList", () => {
         } as never,
       ],
       discoveredEnvironments: new Map([
+        [
+          relayOfflineConnectingId,
+          makeDiscovered({
+            id: relayOfflineConnectingId,
+            label: "Cold Start Pro",
+            availability: "offline",
+            protocolVersion: ORCHESTRATION_PROTOCOL_VERSION,
+            serverVersion: "0.1.4",
+          }),
+        ],
         [
           offlineId,
           makeDiscovered({
@@ -520,6 +562,8 @@ describe("buildConnectDeviceList", () => {
     });
 
     const linux = result.peers.find((peer) => peer.id === connectingId);
+    const airbook = result.peers.find((peer) => peer.id === reconnectingId);
+    const coldPro = result.peers.find((peer) => peer.id === relayOfflineConnectingId);
     const studio = result.peers.find((peer) => peer.id === offlineId);
     const work = result.peers.find((peer) => peer.id === removedId);
     const oldImac = result.peers.find((peer) => peer.id === incompatibleId);
@@ -528,6 +572,8 @@ describe("buildConnectDeviceList", () => {
 
     expect(linux?.status).toBe("connecting");
     expect(linux?.compatible).toBe(true);
+    expect(airbook?.status).toBe("reconnecting");
+    expect(coldPro?.status).toBe("offline");
     expect(studio?.status).toBe("offline");
     expect(studio?.compatible).toBe(true);
     expect(work?.status).toBe("disconnected");

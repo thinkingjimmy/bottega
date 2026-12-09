@@ -51,7 +51,6 @@ import type { ThreadListProvider } from "../../state/thread-list-environments";
 import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
 import { Menu } from "../../components/ui/Menu";
-import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSymbol";
 import { ProjectFavicon } from "../../components/ProjectFavicon";
 import {
   ProviderIcon,
@@ -107,6 +106,17 @@ import {
 import { useScaledTextRole } from "../settings/appearance/useScaledTextRole";
 import { PullRequestGlyph } from "../pull-requests/pullRequestGlyphs";
 import { pullRequestStatus } from "../pull-requests/pullRequestStatus";
+// bottega: Surface connecting, reconnecting, and offline computer indicators on thread list rows.
+import {
+  normalizeConnectionRowStatus,
+  resolveRowAvailabilityIndicator,
+  type EnvironmentListIssue,
+} from "@t3tools/client-runtime/bottega/environment-availability";
+import {
+  ThreadRowConnectionIndicator,
+  ThreadRowEnvironmentSubtitle,
+  threadRowConnectionLabel,
+} from "../apps/workspace/ThreadRowConnectionIndicator";
 
 interface StatusLabel {
   // Null when the icon and timer carry the status on their own.
@@ -116,17 +126,18 @@ interface StatusLabel {
   readonly iconTintClassName: string;
 }
 const STATUS_LABEL_BY_STATUS: Partial<Record<ThreadListV2Status, StatusLabel>> = {
+  // bottega: Distinguish active connecting and reconnecting states from muted offline status.
   connecting: {
     label: msg({ context: "connection status" })`Connecting`,
-    icon: "wifi.slash",
-    className: "text-foreground-muted",
-    iconTintClassName: "accent-foreground-muted",
+    icon: "arrow.clockwise",
+    className: "text-warning-foreground",
+    iconTintClassName: "accent-warning-foreground",
   },
   reconnecting: {
     label: msg({ context: "connection status" })`Reconnecting`,
-    icon: "wifi.slash",
-    className: "text-foreground-muted",
-    iconTintClassName: "accent-foreground-muted",
+    icon: "arrow.clockwise",
+    className: "text-warning-foreground",
+    iconTintClassName: "accent-warning-foreground",
   },
   offline: {
     label: msg({ context: "connection status" })`Offline`,
@@ -519,6 +530,8 @@ export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props
   readonly projectIconFallbacks: ReadonlyArray<EnvironmentProject> | undefined;
   readonly environmentLabel: string | null;
   readonly environmentMachine?: EnvironmentMachineKind;
+  // bottega: Surface connecting/reconnecting/offline computer status on queued/draft rows.
+  readonly environmentAvailability?: EnvironmentListIssue | undefined;
   readonly pane?: "screen" | "sidebar";
   readonly showPendingDivider: boolean;
   readonly showTrailingDivider?: boolean;
@@ -679,54 +692,21 @@ export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props
           </Text>
         </View>
       ) : null}
-      {branch || props.environmentLabel ? (
-        <View className="mt-1 flex-row items-center gap-1" style={{ paddingLeft: titleTextInset }}>
-          {props.environmentLabel && props.environmentMachine ? (
-            <EnvironmentMachineSymbol
-              kind={props.environmentMachine}
-              size={machineIconSize}
-              tintColorClassName={
-                selected
-                  ? selectedThreadRowColors.mutedIconTintClassName
-                  : rowAppearance.tertiaryIconTintClassName
-              }
-            />
-          ) : null}
-          <Text
-            className={cn(
-              "shrink text-xs text-foreground-muted",
-              selected
-                ? selectedThreadRowColors.mutedForegroundClassName
-                : rowAppearance.mutedForegroundClassName,
-            )}
-            numberOfLines={1}
-          >
-            {branch ? (
-              <Text
-                className={cn(
-                  "font-mono text-xs",
-                  selected
-                    ? selectedThreadRowColors.mutedForegroundClassName
-                    : rowAppearance.mutedForegroundClassName,
-                )}
-              >
-                {branch}
-              </Text>
-            ) : null}
-            {branch && props.environmentLabel ? "  ·  " : null}
-            {props.environmentLabel ? (
-              <Text
-                className={cn(
-                  "text-xs",
-                  selected
-                    ? selectedThreadRowColors.mutedForegroundClassName
-                    : rowAppearance.tertiaryForegroundClassName,
-                )}
-              >
-                {props.environmentLabel}
-              </Text>
-            ) : null}
-          </Text>
+      {/* bottega: Delegate pending row host subtitle and availability rendering to Bottega helper. */}
+      {branch || props.environmentLabel || props.environmentAvailability ? (
+        <View className="mt-1 flex-row items-center" style={{ paddingLeft: titleTextInset }}>
+          <ThreadRowEnvironmentSubtitle
+            branch={branch}
+            environmentLabel={props.environmentLabel}
+            environmentMachine={props.environmentMachine}
+            availability={props.environmentAvailability}
+            machineIconSize={machineIconSize}
+            selected={selected}
+            pane={props.pane}
+            mutedForegroundClassName={rowAppearance.mutedForegroundClassName}
+            tertiaryForegroundClassName={rowAppearance.tertiaryForegroundClassName}
+            tertiaryIconTintClassName={rowAppearance.tertiaryIconTintClassName}
+          />
         </View>
       ) : null}
     </>
@@ -775,7 +755,12 @@ export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props
                   ? gt`Opens the draft in the new task composer. Swipe left to discard.`
                   : gt`Sends when the environment reconnects. Opens the task for editing. Swipe left to delete.`
               }
-              accessibilityLabel={pendingTask.title}
+              // bottega: Include host connection availability in pending/draft accessible names.
+              accessibilityLabel={
+                props.environmentAvailability
+                  ? `${pendingTask.title}, ${threadRowConnectionLabel(props.environmentAvailability, gt)}`
+                  : pendingTask.title
+              }
               accessibilityRole="button"
               accessibilityState={{ selected: props.selected ?? false }}
               key={pendingTask.key}
@@ -830,6 +815,8 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
   readonly providerInstance: ThreadRowProviderInstance | null;
   readonly environmentLabel: string | null;
   readonly environmentMachine?: EnvironmentMachineKind;
+  // bottega: Surface connecting/reconnecting/offline computer status on Home and sidebar thread rows.
+  readonly environmentAvailability?: EnvironmentListIssue | undefined;
   readonly pane?: "screen" | "sidebar";
   readonly showTrailingDivider?: boolean;
   readonly selected?: boolean;
@@ -941,7 +928,11 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
   const rowAppearance = getThreadListV2RowAppearance(theme, sidebarPane, selected);
 
   const rawStatus = resolveThreadListV2Status(thread);
-  const status = resolveThreadListV2RowStatus(thread);
+  // bottega: Align active-row connection status with offline backoff availability.
+  const status = normalizeConnectionRowStatus(
+    resolveThreadListV2RowStatus(thread),
+    props.environmentAvailability,
+  );
   let statusEntry = STATUS_LABEL_BY_STATUS[status];
   if (status === "ready" && props.wokeAt !== null) {
     statusEntry = WOKE_STATUS_LABEL;
@@ -987,10 +978,18 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     },
     m,
   );
-  const rowAccessibilityLabel =
-    hostPressure === null
-      ? baseAccessibilityLabel
-      : `${baseAccessibilityLabel}, ${hostPressure.title}`;
+  // bottega: Show host availability whenever the active layout does not already render a connection status.
+  const environmentIndicator =
+    variant === "slim"
+      ? (props.environmentAvailability ?? null)
+      : resolveRowAvailabilityIndicator(status, props.environmentAvailability);
+  const rowAccessibilityLabel = [
+    baseAccessibilityLabel,
+    environmentIndicator ? threadRowConnectionLabel(environmentIndicator, gt) : null,
+    hostPressure === null ? null : hostPressure.title,
+  ]
+    .filter((part): part is string => part !== null)
+    .join(", ");
 
   const markThreadUnread = useAtomCommand(threadEnvironment.markUnread, { reportFailure: false });
   // VoiceOver cannot focus buttons inside the accessible row.
@@ -1695,49 +1694,44 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
           />
         </View>
       ) : null}
-      {standaloneCard || props.environmentLabel || threadError || pr ? (
+      {/* bottega: Surface connecting/offline computer status in the metadata row alongside the computer subtitle. */}
+      {standaloneCard || props.environmentLabel || environmentIndicator || threadError || pr ? (
         <View className="mt-1 flex-row items-center gap-2" style={{ paddingLeft: titleTextInset }}>
           {threadError ? (
-            <Text
-              className={cn(
-                "flex-1 text-xs",
-                selected
-                  ? selectedThreadRowColors.mutedForegroundClassName
-                  : status === "limited"
-                    ? "text-warning-foreground"
-                    : "text-danger-foreground",
-              )}
-              numberOfLines={1}
-            >
-              {threadError}
-            </Text>
-          ) : props.environmentLabel ? (
-            <View className="min-w-0 flex-1 flex-row items-center gap-1">
-              {props.environmentMachine ? (
-                <EnvironmentMachineSymbol
-                  kind={props.environmentMachine}
-                  size={machineIconSize}
-                  tintColorClassName={
-                    selected
-                      ? selectedThreadRowColors.mutedIconTintClassName
-                      : rowAppearance.tertiaryIconTintClassName
-                  }
-                />
-              ) : null}
+            <View className="min-w-0 flex-1 flex-row items-center gap-1.5">
               <Text
                 className={cn(
-                  "shrink text-xs",
+                  "min-w-0 shrink text-xs",
                   selected
                     ? selectedThreadRowColors.mutedForegroundClassName
-                    : rowAppearance.tertiaryForegroundClassName,
+                    : status === "limited"
+                      ? "text-warning-foreground"
+                      : "text-danger-foreground",
                 )}
                 numberOfLines={1}
               >
-                {props.environmentLabel}
+                {threadError}
               </Text>
+              {environmentIndicator ? (
+                <ThreadRowConnectionIndicator
+                  availability={environmentIndicator}
+                  selected={selected}
+                  pane={props.pane}
+                />
+              ) : null}
             </View>
           ) : (
-            <View className="flex-1" />
+            <ThreadRowEnvironmentSubtitle
+              environmentLabel={props.environmentLabel}
+              environmentMachine={props.environmentMachine}
+              availability={environmentIndicator}
+              machineIconSize={machineIconSize}
+              selected={selected}
+              pane={props.pane}
+              mutedForegroundClassName={rowAppearance.mutedForegroundClassName}
+              tertiaryForegroundClassName={rowAppearance.tertiaryForegroundClassName}
+              tertiaryIconTintClassName={rowAppearance.tertiaryIconTintClassName}
+            />
           )}
           {pr ? (
             <Pressable
@@ -1919,6 +1913,15 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
             ) : null}
           </View>
           {props.hasQueuedMessages ? <QueuedMessageIcon selected={selected} /> : null}
+          {/* bottega: Show compact host connection indicator on settled and snoozed slim rows. */}
+          {environmentIndicator ? (
+            <ThreadRowConnectionIndicator
+              availability={environmentIndicator}
+              selected={selected}
+              pane={props.pane}
+              compact
+            />
+          ) : null}
           <Text
             className={cn(
               // bottega: Match sidebar timestamp scale in slim sidebar rows.

@@ -71,7 +71,11 @@ import { useThreadListNow } from "../threads/use-thread-list-now";
 import { useSearchScrollRestoration } from "../layout/workspace/useSearchScrollRestoration";
 import { useThreadJumpShortcuts } from "../keyboard/threadKeyboardShortcuts";
 import { usePendingThreadOrder } from "../../state/thread-order";
-import { threadListEnvironmentsAtom } from "../../state/presentation";
+// bottega: Read environment availability to surface connecting/offline indicators on Home thread rows.
+import {
+  environmentAvailabilityByIdAtom,
+  threadListEnvironmentsAtom,
+} from "../../state/presentation";
 import { threadRowPermissionsAtom } from "../../state/thread-row-permissions-atom";
 import { DEFAULT_THREAD_ROW_PERMISSIONS } from "../../state/thread-row-permissions";
 import type { PendingNewTask } from "../../state/use-pending-new-tasks";
@@ -415,6 +419,8 @@ export function HomeScreen(props: HomeScreenProps) {
   } = useThreadListV2ShelfPreferences();
   const now = useThreadListNow(props.threads);
   const listEnvironments = useAtomValue(threadListEnvironmentsAtom);
+  // bottega: Track connecting/offline environments reactively for Home thread rows and list recycling.
+  const environmentAvailabilityById = useAtomValue(environmentAvailabilityByIdAtom);
   const rowPermissionsByEnvironmentId = useAtomValue(threadRowPermissionsAtom);
   const {
     providersByEnvironmentId,
@@ -545,6 +551,8 @@ export function HomeScreen(props: HomeScreenProps) {
             item.pendingTask.environmentId,
           )}
           environmentMachine={machineByEnvironmentId.get(item.pendingTask.environmentId)}
+          // bottega: Pass host availability into pending/draft rows.
+          environmentAvailability={environmentAvailabilityById.get(item.pendingTask.environmentId)}
           showPendingDivider={item.showPendingDivider}
           showTrailingDivider={item.showTrailingDivider}
           onSelectPendingTask={props.onSelectPendingTask}
@@ -630,6 +638,8 @@ export function HomeScreen(props: HomeScreenProps) {
           thread.environmentId,
         )}
         environmentMachine={machineByEnvironmentId.get(thread.environmentId)}
+        // bottega: Pass host availability into Home thread rows.
+        environmentAvailability={environmentAvailabilityById.get(thread.environmentId)}
         searchMatch={
           // Only rows listed for their messages show one and open at it.
           contentOnlyThreadKeys.has(
@@ -689,6 +699,8 @@ export function HomeScreen(props: HomeScreenProps) {
     projectIconFallbacksByKey,
     projectTitleByProjectKey: v2ProjectTitleByProjectKey,
     listEnvironments,
+    // bottega: Re-render visible rows when a computer's connection availability changes.
+    environmentAvailabilityById,
     rowPermissionsByEnvironmentId,
     savedConnectionsById: props.savedConnectionsById,
     searchQuery: props.searchQuery,

@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { EnvironmentListIssue } from "@t3tools/client-runtime/bottega/environment-availability";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
 import type {
@@ -22,6 +23,7 @@ import { CheckIcon, PlusIcon } from "lucide-react";
 import { memo, type MouseEvent as ReactMouseEvent } from "react";
 
 import { ProjectFavicon } from "~/components/ProjectFavicon";
+import { SidebarEnvironmentStatusDot } from "~/bottega/sidebar/SidebarEnvironmentStatusBadge";
 import type { SidebarProviderEntry } from "~/components/sidebar/SidebarThreadRow";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "~/components/ui/menu";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
@@ -40,6 +42,9 @@ export interface TopTabProjectGroupProps {
   readonly projectDisplayNameByKey: ReadonlyMap<string, string>;
   readonly environmentLabelById: ReadonlyMap<EnvironmentId, string>;
   readonly environmentMachineById: ReadonlyMap<EnvironmentId, EnvironmentMachineKind>;
+  readonly environmentAvailabilityById?:
+    | ReadonlyMap<EnvironmentId, EnvironmentListIssue>
+    | undefined;
   readonly providerEntriesByEnvironment: ReadonlyMap<
     string,
     ReadonlyMap<string, SidebarProviderEntry>
@@ -66,6 +71,7 @@ export const TopTabProjectGroup = memo(function TopTabProjectGroup({
   projectDisplayNameByKey,
   environmentLabelById,
   environmentMachineById,
+  environmentAvailabilityById,
   providerEntriesByEnvironment,
   serverConfigEnvironments,
   onToggleCollapse,
@@ -165,6 +171,7 @@ export const TopTabProjectGroup = memo(function TopTabProjectGroup({
             projectDisplayName={projectDisplayNameByKey.get(projectKey) ?? null}
             environmentLabel={environmentLabelById.get(thread.environmentId) ?? null}
             environmentMachine={environmentMachineById.get(thread.environmentId) ?? "server"}
+            environmentAvailability={environmentAvailabilityById?.get(thread.environmentId)}
             {...(providerEntries ? { providerEntryByInstanceId: providerEntries } : {})}
             variant="grouped"
             isActive={routeRowThreadKey === key}
@@ -202,10 +209,14 @@ export const TopTabProjectGroup = memo(function TopTabProjectGroup({
             {hiddenThreads.map((thread) => {
               const ref = scopeThreadRef(thread.environmentId, thread.id);
               const key = scopedThreadKey(ref);
-              const attention = classifyThreadAttention(thread);
+              const availability = environmentAvailabilityById?.get(thread.environmentId);
+              const attention = classifyThreadAttention(thread, availability);
               return (
                 <MenuItem key={key} onClick={() => onSelectThread(ref)}>
                   <TopTabAttentionDot kind={attention} />
+                  {availability ? (
+                    <SidebarEnvironmentStatusDot availability={availability} />
+                  ) : null}
                   <span className="min-w-0 flex-1 truncate" dir={textDirection(thread.title)}>
                     {thread.title}
                   </span>

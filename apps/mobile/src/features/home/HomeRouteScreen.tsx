@@ -18,11 +18,17 @@ import { useGT, useMessages } from "gt-react-native";
 
 import type { EnvironmentId } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
+// bottega: Align Home filter environment statuses with Connect Settings offline state.
+import { resolveFilterEnvironmentPhase } from "@t3tools/client-runtime/bottega/environment-availability";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 
 import { useProjects } from "../../state/entities";
-import { threadListEnvironmentsAtom } from "../../state/presentation";
+// bottega: Read environment availability for Home filter status normalization.
+import {
+  environmentAvailabilityByIdAtom,
+  threadListEnvironmentsAtom,
+} from "../../state/presentation";
 import {
   searchThreadShellsAtom,
   steadyNavigationThreadShellsAtom,
@@ -99,6 +105,8 @@ export function HomeRouteScreen(props: {
   );
   const { environments: workspaceEnvironments, state: catalogState } = useWorkspaceState();
   const { machineByEnvironmentId } = useAtomValue(threadListEnvironmentsAtom);
+  // bottega: Keep filter-sheet availability consistent with Home rows and Connect Settings.
+  const environmentAvailabilityById = useAtomValue(environmentAvailabilityByIdAtom);
   const { savedConnectionsById } = useSavedRemoteConnections();
   const navigation = useNavigation();
   const selectTab = useSelectWorkspaceTab();
@@ -206,6 +214,11 @@ export function HomeRouteScreen(props: {
   const threadFilter = buildThreadFilterState({
     environments: environments.map((environment) => ({
       ...environment,
+      // bottega: Normalize offline backoff hosts in the Home filter sheet.
+      connectionState: resolveFilterEnvironmentPhase(
+        environment.connectionState,
+        environmentAvailabilityById.get(environment.environmentId),
+      ),
       kind: machineByEnvironmentId.get(environment.environmentId),
     })),
     selectedEnvironmentId,

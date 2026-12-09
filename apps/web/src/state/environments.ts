@@ -14,6 +14,8 @@ import { appAtomRegistry } from "../rpc/atomRegistry";
 import {
   environmentPresentations,
   environmentSummaries,
+  // bottega: Expose connecting/reconnecting/offline availability for sidebar and top-tab indicators.
+  environmentAvailabilityByIdAtom,
   useEnvironmentPresentation,
 } from "./presentation";
 import { primaryEnvironmentIdAtom } from "./primaryEnvironment";
@@ -140,4 +142,9 @@ export function useEnvironmentMachines() {
 
 export function useConnectedEnvironmentIds() {
   return useAtomValue(environmentSummaries.connectedEnvironmentIdsAtom);
+}
+
+// bottega: Read environment availability without re-rendering on unrelated provider pushes.
+export function useEnvironmentAvailabilityById() {
+  return useAtomValue(environmentAvailabilityByIdAtom);
 }

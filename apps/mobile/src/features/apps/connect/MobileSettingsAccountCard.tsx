@@ -73,12 +73,21 @@ function ConfiguredMobileSettingsAccountCard() {
   const identity = resolveConnectAccountIdentity(user);
   const displayName = identity.displayName ?? gt`Bottega account`;
   const onlineNames = onlineComputerNames(computers);
+  const connectingStatus = computers.some((computer) => computer.status === "reconnecting")
+    ? "reconnecting"
+    : computers.some((computer) => computer.status === "connecting")
+      ? "connecting"
+      : null;
   const summaryText =
     onlineNames.length > 0
       ? gt`${{ names: onlineNames.slice(0, 2).join(" · ") }} online`
-      : computers.length > 0
-        ? gt`No computers online`
-        : gt`Ready to connect`;
+      : connectingStatus === "reconnecting"
+        ? gt`Reconnecting…`
+        : connectingStatus === "connecting"
+          ? gt`Connecting…`
+          : computers.length > 0
+            ? gt`No computers online`
+            : gt`Ready to connect`;
 
   const cardRadius = IOS_SETTINGS_GROUP_RADIUS;
   const inSidebar = sidebar !== null;
@@ -134,8 +143,20 @@ function ConfiguredMobileSettingsAccountCard() {
                   backgroundColor: isDark ? "#00d492" : "#009966",
                 }}
               />
+            ) : connectingStatus !== null ? (
+              <View className="h-2.5 w-2.5 items-center justify-center rounded-full bg-warning-border">
+                <View className="h-1.5 w-1.5 rounded-full bg-warning-foreground" />
+              </View>
             ) : null}
-            <Text textRole="footnote" numberOfLines={1} className="text-foreground-muted">
+            <Text
+              textRole="footnote"
+              numberOfLines={1}
+              className={
+                onlineNames.length === 0 && connectingStatus !== null
+                  ? "text-warning-foreground"
+                  : "text-foreground-muted"
+              }
+            >
               {summaryText}
             </Text>
           </View>
