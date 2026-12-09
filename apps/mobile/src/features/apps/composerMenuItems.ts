@@ -24,6 +24,7 @@ import {
   getProviderSkillsForSlashMenu,
   getProviderSlashCommandsForSlashMenu,
   isProviderSkillUserInvocable,
+  providerSkillSearchText,
   resolveProviderSlashCommandsForCwd,
 } from "@t3tools/client-runtime/providerSkills";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
@@ -189,9 +190,11 @@ function buildComposerSkillItems(
   browse: boolean,
 ): ComposerCommandItem[] {
   const enabledSkills = dedupeProviderSkillsByName(skills.filter(isProviderSkillUserInvocable));
-  const normalizedQuery = normalizeSearchQuery(query, {
-    trimLeadingPattern: /^\p{Sc}+/u,
-  });
+  const normalizedQuery = providerSkillSearchText(
+    normalizeSearchQuery(query, {
+      trimLeadingPattern: /^\p{Sc}+/u,
+    }),
+  );
 
   if (!normalizedQuery) {
     return enabledSkills.slice(0, 20).map((skill) => ({
@@ -209,7 +212,7 @@ function buildComposerSkillItems(
     tieBreaker: string;
   }> = [];
   for (const skill of enabledSkills) {
-    const displayLabel = (skill.displayName ?? skill.name).toLowerCase();
+    const displayLabel = providerSkillSearchText(skill.displayName ?? skill.name);
     const directScore = browse ? scoreSlashSkillQuery(skill, normalizedQuery) : null;
     const score = directScore ?? scoreSkillReferenceQuery(skill, normalizedQuery);
     if (score !== null) {

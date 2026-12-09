@@ -1,10 +1,11 @@
 import type { ServerProviderSkill } from "@t3tools/contracts";
+import { providerSkillSearchText } from "@t3tools/client-runtime/providerSkills";
 import { scoreQueryMatch } from "@t3tools/shared/searchRanking";
 
 /** Lower is better; `null` when the skill does not match. */
 export function scoreSlashSkillQuery(skill: ServerProviderSkill, query: string): number | null {
   if (!skill.enabled) return null;
-  const normalizedQuery = query.toLowerCase();
+  const normalizedQuery = providerSkillSearchText(query);
   const skillQuery =
     normalizedQuery === "skill"
       ? ""
@@ -21,10 +22,11 @@ export function scoreSkillReferenceQuery(
   query: string,
   fuzzyNames = true,
 ): number | null {
+  const normalizedQuery = providerSkillSearchText(query);
   const scores = [
     scoreQueryMatch({
-      value: skill.name.toLowerCase(),
-      query,
+      value: providerSkillSearchText(skill.name),
+      query: normalizedQuery,
       exactBase: 0,
       prefixBase: 2,
       boundaryBase: 4,
@@ -33,8 +35,8 @@ export function scoreSkillReferenceQuery(
       boundaryMarkers: ["-", "_", "/"],
     }),
     scoreQueryMatch({
-      value: skill.displayName?.toLowerCase() ?? "",
-      query,
+      value: providerSkillSearchText(skill.displayName),
+      query: normalizedQuery,
       exactBase: 1,
       prefixBase: 3,
       boundaryBase: 5,
@@ -42,16 +44,16 @@ export function scoreSkillReferenceQuery(
       ...(fuzzyNames ? { fuzzyBase: 110 } : {}),
     }),
     scoreQueryMatch({
-      value: skill.shortDescription?.toLowerCase() ?? "",
-      query,
+      value: providerSkillSearchText(skill.shortDescription),
+      query: normalizedQuery,
       exactBase: 20,
       prefixBase: 22,
       boundaryBase: 24,
       includesBase: 26,
     }),
     scoreQueryMatch({
-      value: skill.description?.toLowerCase() ?? "",
-      query,
+      value: providerSkillSearchText(skill.description),
+      query: normalizedQuery,
       exactBase: 30,
       prefixBase: 32,
       boundaryBase: 34,
