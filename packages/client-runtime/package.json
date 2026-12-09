@@ -29,6 +29,10 @@
       "types": "./src/bottega/environmentAvailability.ts",
       "default": "./src/bottega/environmentAvailability.ts"
     },
+    "./bottega/steady-shell-always-on": {
+      "types": "./src/bottega/steadyShellAlwaysOn.ts",
+      "default": "./src/bottega/steadyShellAlwaysOn.ts"
+    },
     "./pull-request-diff-fold": {
       "types": "./src/pullRequestDiffFold.ts",
       "default": "./src/pullRequestDiffFold.ts"

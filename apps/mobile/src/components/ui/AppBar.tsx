@@ -199,6 +199,10 @@ export function AppBar(props: AppBarProps) {
           // bottega: UIKit lays out the title and subtitle together on iOS.
           title: props.title,
           unstable_headerSubtitle: props.subtitle || undefined,
+          // Always set, so a header that drops the accent goes back to the system style.
+          headerSubtitleStyle: props.subtitleAccent
+            ? { color: colors["--color-primary-text"], fontSize: 13 }
+            : undefined,
           ...(props.matchSearchSurface
             ? { contentStyle: { backgroundColor: themeVariables["--color-sheet-solid"] } }
             : undefined),

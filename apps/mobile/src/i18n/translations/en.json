@@ -2245,6 +2245,7 @@
   "2bc05280f6883a1b": "On a Mac, clone new worktrees from a checkout cached in the Bottega home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
   "2bc2042ad0d9099f": "Attached thread unavailable",
   "2bc57a197d6e6d26": "Append instructions to the naming prompt.",
+  "2bcda8ab0e9f8ec5": ["Syncing ", ["count"], " computers"],
   "2bd26446508bc312": "This machine request no longer exists.",
   "2bd5ef6aa4afc5f4": "Show a section to add it back to navigation.",
   "2be7f1602b4bb46c": [
@@ -4999,6 +5000,7 @@
   "646d46d0975c2a7b": "Could not paste images",
   "646ebaacca16926c": "Retry video",
   "6478d64cbee44450": "diffs",
+  "648603908e211b17": ["Syncing ", ["computer"]],
   "649cf2b56d20bc6c": "Repositories appear here once this thread changes them.",
   "64ae3e89d0e2c944": "This tab was closed.",
   "64b1023f84cd0e93": "Past 30 days",
@@ -5012,6 +5014,7 @@
   "652d49a870f94e28": ["Context compacted ", ["before"], " → ", ["after"], " tokens"],
   "653692a820450798": [["passed"], " of ", ["total"], " passed"],
   "653d4c0672c71cf7": "Cancel run",
+  "6541d45177977a22": "Updating to the latest state.",
   "6548d89073d94bb4": [
     {
       "i": 1,

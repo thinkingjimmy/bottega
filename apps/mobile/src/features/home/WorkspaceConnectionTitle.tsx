@@ -27,6 +27,7 @@ export function useWorkspaceConnectionStatus(): ConnectionStatus | null {
 export function WorkspaceConnectionStatusProvider(props: { readonly children: ReactNode }) {
   const { state } = useWorkspaceState();
   const m = useMessages();
+  // bottega: Background syncing surfaces via the top push banner rather than the navbar title.
   const presentation = workspaceConnectionStatusPresentation(state, m);
   const hasStatus = presentation !== null;
   // When the current status run began; a gap in the status restarts the delay.
@@ -40,12 +41,15 @@ export function WorkspaceConnectionStatusProvider(props: { readonly children: Re
 
   const label = presentation?.label;
   const showsProgress = presentation?.showsProgress ?? false;
+  const syncing = presentation?.syncing ?? false;
   const status =
-    label === undefined || since === null || !delayElapsed ? null : { label, showsProgress };
+    label === undefined || since === null || !delayElapsed
+      ? null
+      : { label, showsProgress, syncing };
   return <ConnectionStatusContext value={status}>{props.children}</ConnectionStatusContext>;
 }
 
-// bottega: Reconnecting stays on thread rows; offline and fatal errors use the top push banner.
+// bottega: Reconnecting and syncing stay off the navbar brand; offline, errors, and syncing use the top push banner.
 export function WorkspaceConnectionTitle(props: {
   readonly brand: ReactNode;
   readonly onPress?: () => void;

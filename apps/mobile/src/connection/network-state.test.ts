@@ -546,4 +546,35 @@ describe("createMobileNetworkState", () => {
       expect(fake.appStateSubscriptionsRemoved).toBe(2);
     }),
   );
+
+  // bottega: Verify network transport mapping for cellular LAN skip.
+  it.effect("exposes current network transport via Connectivity.transport", () =>
+    Effect.gen(function* () {
+      const VPN = "VPN" as Network.NetworkStateType;
+      const fake = makeFakeNetworkAdapter();
+      const mobileNetwork = createMobileNetworkState(fake.adapter);
+      const connectivity = yield* Connectivity.Connectivity.pipe(
+        Effect.provide(mobileNetwork.layerConnectivity),
+      );
+      expect(connectivity.transport).toBeDefined();
+
+      const cases: ReadonlyArray<
+        readonly [Network.NetworkState, "wifi" | "cellular" | "vpn" | "unknown"]
+      > = [
+        [{ isConnected: true, type: CELLULAR }, "cellular"],
+        [{ isConnected: true, type: WIFI }, "wifi"],
+        [{ isConnected: true, type: VPN }, "vpn"],
+        [{ isConnected: false, type: CELLULAR }, "unknown"],
+        [{ isConnected: false, type: NONE }, "unknown"],
+      ];
+
+      for (const [index, [state, expected]] of cases.entries()) {
+        const fiber = yield* connectivity.transport!.pipe(
+          Effect.forkChild({ startImmediately: true }),
+        );
+        fake.reads[index]!.resolve(state);
+        expect(yield* Fiber.join(fiber)).toBe(expected);
+      }
+    }),
+  );
 });

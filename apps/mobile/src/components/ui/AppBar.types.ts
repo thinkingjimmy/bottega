@@ -97,6 +97,8 @@ export interface AppBarProps {
   /** Android: replaces the title text, such as the brand title. iOS ignores it. */
   readonly titleContent?: ReactNode;
   readonly subtitle?: string | null;
+  /** Draws the subtitle in the accent color. */
+  readonly subtitleAccent?: boolean;
   // bottega: Allow inspector screens to place a leading action (e.g., maximize) in the first left slot.
   readonly leadingAction?: Pick<
     AppBarAction,
