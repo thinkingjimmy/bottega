@@ -382,6 +382,7 @@ export function threadListV2RowAccessibilityLabel(
     input.variant === "slim"
       ? (input.snoozeWakeLabel ?? input.timeLabel)
       : (input.statusLabel ?? input.timeLabel);
+  // Leaves out empty parts, such as a ready row's time label while its Done is hidden.
   return [
     input.title,
     meta,
@@ -389,7 +390,7 @@ export function threadListV2RowAccessibilityLabel(
     input.hasQueuedMessages ? resolve(msg("messages queued to send")) : null,
     input.regeneratingTitle ? resolve(msg("regenerating title")) : null,
   ]
-    .filter((part) => part !== null)
+    .filter(Boolean)
     .join(", ");
 }
 

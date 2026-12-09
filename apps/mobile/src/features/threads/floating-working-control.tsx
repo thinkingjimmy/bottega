@@ -34,12 +34,13 @@ import { AppText as Text } from "../../components/ui/AppText";
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { ControlPill } from "../../components/ui/ControlPill";
 import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../../native/native-glass";
-// bottega: Android renders matching 44dp frosted-glass capsules with an icon-only scroll button.
+// bottega: Android renders matching 44dp Liquid Glass capsules with an icon-only scroll button and proportional spacing.
 import {
   ANDROID_FLOATING_CONTROL_HEIGHT,
   AndroidFloatingWorkingRow,
+  resolveFloatingControlMetrics,
 } from "../apps/workspace/AndroidFloatingWorkingControl";
-import type { AndroidBlurTargetRef } from "../apps/workspace/AndroidFrostedGlassCapsule";
+import type { AndroidGlassBackdropHandle } from "../apps/workspace/AndroidLiquidGlass";
 import { BrowserPreviewButton } from "../browser/browser-preview-button";
 import { DevicePreviewButton } from "../devices/device-preview-button";
 import type { FloatingStatusAction, FloatingWorkingStatus } from "./floating-working-status";
@@ -75,8 +76,14 @@ function settleWidth(next: number) {
   return (current: number) => (Math.abs(current - next) < 1 ? current : next);
 }
 
-const CONTROL_OVERLAY_OFFSET = CONTROL_HEIGHT + CONTROL_GAP - COMPOSER_CAPSULE_INSET;
-export const FLOATING_WORKING_CONTROL_COVERAGE = CONTROL_OVERLAY_OFFSET + CONTROL_GAP;
+// bottega: Account for Android's taller 44dp floating capsules so clearance above the composer matches iOS.
+const FLOATING_CONTROL_METRICS = resolveFloatingControlMetrics({
+  height: CONTROL_HEIGHT,
+  gap: CONTROL_GAP,
+  composerInset: COMPOSER_CAPSULE_INSET,
+});
+const CONTROL_OVERLAY_OFFSET = FLOATING_CONTROL_METRICS.overlayOffset;
+export const FLOATING_WORKING_CONTROL_COVERAGE = FLOATING_CONTROL_METRICS.coverage;
 
 export function FloatingWorkingControl(props: {
   readonly colorScheme: "light" | "dark";
@@ -91,8 +98,8 @@ export function FloatingWorkingControl(props: {
   readonly queuedCount: number;
   readonly onOpenQueue: () => void;
   readonly lift?: SharedValue<number>;
-  // bottega: Sibling Android BlurTargetView ref so floating controls blur live feed content on API 31+.
-  readonly androidBlurTarget?: AndroidBlurTargetRef | null;
+  // bottega: Sibling Android backdrop handle so floating controls render live Liquid Glass on API 33+ and BlurView on API 31-32.
+  readonly androidBackdrop?: AndroidGlassBackdropHandle | null;
 }) {
   const gt = useGT();
   const android = Platform.OS === "android";
@@ -328,11 +335,11 @@ export function FloatingWorkingControl(props: {
       entering={useGlass || extensionOnly || reducedMotion ? undefined : CONTROL_ENTERING}
       exiting={useGlass || extensionOnly || reducedMotion ? undefined : CONTROL_EXITING}
     >
-      {/* bottega: Render Android floating controls as matching 44dp frosted-glass capsules with an icon-only scroll button. */}
+      {/* bottega: Render Android floating controls as matching 44dp Liquid Glass capsules with an icon-only scroll button. */}
       {android ? (
         <AndroidFloatingWorkingRow
           colorScheme={props.colorScheme}
-          blurTarget={props.androidBlurTarget ?? null}
+          backdrop={props.androidBackdrop ?? null}
           hasCapsule={hasCapsule}
           capsuleInteractive={capsuleInteractive}
           capsuleContent={capsuleContent}

@@ -2262,6 +2262,7 @@
   "2bc05280f6883a1b": "På en Mac klonas nya worktrees från en utcheckning som cachas i Bottega-hemmappen i stället för att varje fil skrivs. Använder Gits vanliga utcheckning när det inte går. Om du stänger av det tas cachen bort.",
   "2bc2042ad0d9099f": "Den bifogade tråden är inte tillgänglig",
   "2bc57a197d6e6d26": "Lägg till instruktioner i namngivningsprompten.",
+  "2bcda8ab0e9f8ec5": ["Synkroniserar ", ["count"], " datorer"],
   "2bd26446508bc312": "Den här datorbegäran finns inte längre.",
   "2bd5ef6aa4afc5f4": "Visa ett avsnitt för att lägga tillbaka det i navigeringen.",
   "2be7f1602b4bb46c": [
@@ -2663,6 +2664,7 @@
   "342f4795811eaf33": "Kopiera kontext",
   "3431477a42a1792e": "Diffen är tom.",
   "343254bd9478dcea": "Inga frågor av den här typen väntar på dig.",
+  "343aa0458a2824cf": "Alternativ för artefaktförhandsgranskning",
   "3446540566683f55": "Nämn en användare",
   "344f18b7e0c9de55": "mikrofonordning",
   "346e42415ac6d374": "Tidigare utdata visas inte",
@@ -5010,6 +5012,7 @@
   "646d46d0975c2a7b": "Kunde inte klistra in bilder",
   "646ebaacca16926c": "Försök med videon igen",
   "6478d64cbee44450": "diffar",
+  "648603908e211b17": ["Synkroniserar ", ["computer"]],
   "649cf2b56d20bc6c": "Repon visas här när den här tråden ändrar dem.",
   "64ae3e89d0e2c944": "Fliken stängdes.",
   "64b1023f84cd0e93": "Senaste 30 dagarna",
@@ -5023,6 +5026,7 @@
   "652d49a870f94e28": ["Kontexten komprimerades ", ["before"], " → ", ["after"], " token"],
   "653692a820450798": [["passed"], " av ", ["total"], " godkända"],
   "653d4c0672c71cf7": "Avbryt körningen",
+  "6541d45177977a22": "Uppdaterar till det senaste läget.",
   "6548d89073d94bb4": [
     {
       "i": 1,
@@ -11372,6 +11376,7 @@
     ]
   ],
   "d640091c26cf252c": "Video",
+  "d64574fcebe834ee": "Öppna i den strömmade webbläsaren",
   "d64bcf904bf52374": [["location"], " finns inte i den inlästa diffen."],
   "d65b72af52d06bad": "Målet blockerat",
   "d65c9ce2327b587d": ["Avbryt inloggning i ", ["provider"]],

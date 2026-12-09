@@ -199,6 +199,10 @@ export function AppBar(props: AppBarProps) {
           // bottega: UIKit lays out the title and subtitle together on iOS.
           title: props.title,
           unstable_headerSubtitle: props.subtitle || undefined,
+          // Always set, so a header that drops the accent goes back to the system style.
+          headerSubtitleStyle: props.subtitleAccent
+            ? { color: colors["--color-primary-text"], fontSize: 13 }
+            : undefined,
           ...(props.matchSearchSurface
             ? { contentStyle: { backgroundColor: themeVariables["--color-sheet-solid"] } }
             : undefined),
@@ -258,8 +262,16 @@ export function AppBar(props: AppBarProps) {
             onPress={props.onClose}
           />
         </Toolbar>
-      ) : rootBack || splitBack || sidebarToggle || compose ? (
+      ) : props.leadingAction || rootBack || splitBack || sidebarToggle || compose ? (
         <Toolbar placement="left">
+          {/* bottega: Place an inspector leading action (e.g., maximize) in the first left slot before Back. */}
+          {props.leadingAction ? (
+            <ScreenHeaderButton
+              {...props.leadingAction}
+              icon={iosIcon(props.leadingAction.icon)}
+              separateBackground
+            />
+          ) : null}
           {rootBack ? (
             <ScreenHeaderButton
               accessibilityLabel={gt`Back`}
@@ -295,6 +307,15 @@ export function AppBar(props: AppBarProps) {
       props.confirm ||
       closeInspector ? (
         <Toolbar placement="right">
+          {/* bottega: UIKit places rightBarButtonItems[0] at the far right, so keep inspector close outermost. */}
+          {closeInspector ? (
+            <ScreenHeaderButton
+              accessibilityLabel={gt`Close inspector`}
+              icon="xmark"
+              onPress={closeInspector}
+              separateBackground
+            />
+          ) : null}
           {actions.map(({ loading, ...action }) =>
             loading ? (
               <Toolbar.Custom key={action.accessibilityLabel}>
@@ -336,14 +357,6 @@ export function AppBar(props: AppBarProps) {
               accessibilityLabel={props.confirm.label}
               disabled={props.confirm.disabled}
               onPress={props.confirm.onPress}
-            />
-          ) : null}
-          {closeInspector ? (
-            <ScreenHeaderButton
-              accessibilityLabel={gt`Close inspector`}
-              icon="xmark"
-              onPress={closeInspector}
-              separateBackground
             />
           ) : null}
         </Toolbar>

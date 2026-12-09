@@ -2351,6 +2351,7 @@
   "2bc05280f6883a1b": "Na Macu klonuj nowe worktree z checkoutu zapisanego w pamięci podręcznej w folderze domowym T3 zamiast zapisywać każdy plik. Używa normalnego checkoutu Gita, gdy się nie da. Wyłączenie usuwa pamięć podręczną.",
   "2bc2042ad0d9099f": "Dołączony wątek niedostępny",
   "2bc57a197d6e6d26": "Dołącz instrukcje do prompta nazewnictwa.",
+  "2bcda8ab0e9f8ec5": ["Synchronizowanie ", ["count"], " komputerów"],
   "2bd26446508bc312": "To żądanie komputera już nie istnieje.",
   "2bd5ef6aa4afc5f4": "Pokaż sekcję, aby dodać ją z powrotem do nawigacji.",
   "2be7f1602b4bb46c": [
@@ -2777,6 +2778,7 @@
   "342f4795811eaf33": "Kopiuj kontekst",
   "3431477a42a1792e": "Ten diff jest pusty.",
   "343254bd9478dcea": "Żadne pytania tego rodzaju nie czekają na Ciebie.",
+  "343aa0458a2824cf": "Opcje podglądu artefaktu",
   "3446540566683f55": "Wspomnij użytkownika",
   "344f18b7e0c9de55": "kolejność mikrofonów",
   "346e42415ac6d374": "Wcześniejsze wyjście niewyświetlone",
@@ -5286,6 +5288,7 @@
   "646d46d0975c2a7b": "Nie udało się wkleić obrazów",
   "646ebaacca16926c": "Ponów wideo",
   "6478d64cbee44450": "diffy",
+  "648603908e211b17": ["Synchronizowanie: ", ["computer"]],
   "649cf2b56d20bc6c": "Repozytoria pojawią się tutaj, gdy ten wątek je zmieni.",
   "64ae3e89d0e2c944": "Ta karta została zamknięta.",
   "64b1023f84cd0e93": "Ostatnie 30 dni",
@@ -5299,6 +5302,7 @@
   "652d49a870f94e28": ["Kontekst skompaktowany ", ["before"], " → ", ["after"], " tokenów"],
   "653692a820450798": [["passed"], " z ", ["total"], " przeszło"],
   "653d4c0672c71cf7": "Anuluj uruchomienie",
+  "6541d45177977a22": "Aktualizowanie do najnowszego stanu.",
   "6548d89073d94bb4": [
     {
       "i": 1,
@@ -12342,6 +12346,7 @@
     ]
   ],
   "d640091c26cf252c": "Wideo",
+  "d64574fcebe834ee": "Otwórz w przesyłanej przeglądarce",
   "d64bcf904bf52374": [["location"], " nie znajduje się we wczytanym diffie."],
   "d65b72af52d06bad": "Cel zablokowany",
   "d65c9ce2327b587d": ["Anuluj logowanie ", ["provider"]],

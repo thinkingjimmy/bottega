@@ -21,6 +21,7 @@ import {
   createSteadyShellAtoms,
   EMPTY_STEADY_SHELLS_STATE,
   stepSteadyShells,
+  SYNCING_SHOW_DELAY_MS,
   type SteadyShellInput,
   type SteadyShellSignals,
   type SteadyShellsState,
@@ -600,5 +601,192 @@ describe("createSteadyShellAtoms", () => {
     vi.advanceTimersByTime(TRAILING);
     expect(registry.get(steady.snapshotAtom(B))).toBe(freshB);
     release();
+  });
+
+  it("keeps unconfirmed rows stale through a missed probe's retries, after a delay", () => {
+    const catalog = Atom.make<EnvironmentCatalogState>({
+      isReady: true,
+      entries: new Map([
+        [A, entry(A)],
+        [B, entry(B)],
+      ]),
+    });
+    const cached = new Map([
+      [A, snapshot(1)],
+      [B, snapshot(2)],
+    ]);
+    const connections = Atom.family((_: EnvironmentId) => Atom.make(connected));
+    const shellStates = Atom.family((_: EnvironmentId) =>
+      Atom.make<EnvironmentShellState>({ ...EMPTY_SHELL_STATE, status: "cached" }),
+    );
+    const foreground = Atom.make(0);
+    const steady = createSteadyShellAtoms({
+      catalogValueAtom: catalog,
+      snapshotAtom: Atom.family((environmentId: EnvironmentId) =>
+        Atom.make<OrchestrationV2ShellSnapshot | null>(cached.get(environmentId) ?? null),
+      ),
+      shellStateAtom: shellStates,
+      rowActionsAtom: Atom.family((_: EnvironmentId) => Atom.make(0)),
+      connectionStateAtom: connections,
+      serverConfigValueAtom: Atom.family((_: EnvironmentId) => Atom.make(null)),
+      foregroundAtom: foreground,
+    });
+    const registry = AtomRegistry.make();
+    const releaseRows = registry.mount(steady.staleRowEnvironmentIdsAtom);
+    const releaseHeader = registry.mount(steady.syncingEnvironmentIdsAtom);
+    // Stale rows, then the environments the header syncs for.
+    const shown = () => [
+      [...registry.get(steady.staleRowEnvironmentIdsAtom)],
+      [...registry.get(steady.syncingEnvironmentIdsAtom)],
+    ];
+    const setA = (
+      connection: Partial<SupervisorConnectionState>,
+      status: EnvironmentShellState["status"] = "cached",
+    ) => {
+      registry.set(
+        connections(A),
+        AsyncResult.success<SupervisorConnectionState>({
+          ...AVAILABLE_CONNECTION_STATE,
+          desired: true,
+          ...connection,
+        }),
+      );
+      registry.set(shellStates(A), { ...EMPTY_SHELL_STATE, status });
+    };
+
+    // A cold start shows the device cache while the first connection checks in.
+    expect(shown()).toEqual([[], []]);
+    vi.advanceTimersByTime(SYNCING_SHOW_DELAY_MS);
+    expect(shown()).toEqual([
+      [A, B],
+      [A, B],
+    ]);
+    // A shell error shows as an error, not as a sync that never ends.
+    registry.set(shellStates(B), {
+      ...EMPTY_SHELL_STATE,
+      status: "cached",
+      error: Option.some("failed"),
+    });
+    expect(shown()).toEqual([[A], [A]]);
+    registry.set(shellStates(A), { ...EMPTY_SHELL_STATE, status: "live" });
+    registry.set(shellStates(B), { ...EMPTY_SHELL_STATE, status: "live" });
+    expect(shown()).toEqual([[], []]);
+
+    // The app returns. B's socket answers at once; A's does not.
+    registry.set(foreground, 1);
+    registry.set(
+      connections(B),
+      AsyncResult.success<SupervisorConnectionState>({
+        ...AVAILABLE_CONNECTION_STATE,
+        desired: true,
+        phase: "connected",
+        confirmedResumes: 1,
+      }),
+    );
+    expect(registry.get(steady.unconfirmedAtom(A))).toBe(true);
+    expect(registry.get(steady.unconfirmedAtom(B))).toBe(false);
+    expect(shown()).toEqual([[], []]);
+    vi.advanceTimersByTime(SYNCING_SHOW_DELAY_MS);
+    expect(shown()).toEqual([[A], [A]]);
+
+    // A's probe times out, as traced on a device: a first attempt, a backoff, then a second
+    // attempt. Its rows stay stale throughout; the header falls back to the reconnect statuses.
+    const lastFailure = new ConnectionTransientError({ reason: "timeout", detail: "no answer" });
+    setA({ phase: "connecting", stage: "preparing", attempt: 1 });
+    expect(shown()).toEqual([[A], [A]]);
+    setA({ phase: "backoff", attempt: 1, lastFailure, retryAt: 60_000 });
+    expect(shown()).toEqual([[A], []]);
+    setA({ phase: "connecting", stage: "preparing", attempt: 2, lastFailure }, "synchronizing");
+    expect(shown()).toEqual([[A], []]);
+
+    // The app returns again while A still retries. B gets its own delay, and answers within it.
+    registry.set(foreground, 2);
+    expect(shown()).toEqual([[A], []]);
+    registry.set(
+      connections(B),
+      AsyncResult.success<SupervisorConnectionState>({
+        ...AVAILABLE_CONNECTION_STATE,
+        desired: true,
+        phase: "connected",
+        confirmedResumes: 2,
+      }),
+    );
+    vi.advanceTimersByTime(SYNCING_SHOW_DELAY_MS);
+    expect(shown()).toEqual([[A], []]);
+
+    // Fresh rows from the new socket end the doubt.
+    setA({ phase: "connected" }, "live");
+    expect(shown()).toEqual([[], []]);
+    releaseRows();
+    releaseHeader();
+  });
+
+  // bottega: Verify laptops default to non-always-on in steady shells until server uptime history overrides.
+  it("does not hold fresh rows for a connecting laptop whose alwaysOn is unset, unless server marks it alwaysOn", () => {
+    const setupWithLaptopConfig = (alwaysOn: boolean | undefined) => {
+      const catalog = Atom.make<EnvironmentCatalogState>({
+        isReady: true,
+        entries: new Map([
+          [A, entry(A)],
+          [B, entry(B)],
+        ]),
+      });
+      const snapshots = Atom.family((environmentId: EnvironmentId) =>
+        Atom.make<OrchestrationV2ShellSnapshot | null>(snapshot(environmentId === A ? 1 : 2)),
+      );
+      const shellStates = Atom.family((_: EnvironmentId) =>
+        Atom.make<EnvironmentShellState>({ ...EMPTY_SHELL_STATE, status: "synchronizing" }),
+      );
+      const connections = Atom.family((_environmentId: EnvironmentId) =>
+        Atom.make(
+          AsyncResult.success<SupervisorConnectionState>({
+            ...AVAILABLE_CONNECTION_STATE,
+            desired: true,
+            phase: "connecting",
+            attempt: 1,
+          }),
+        ),
+      );
+      const serverConfigs = Atom.family((environmentId: EnvironmentId) =>
+        Atom.make(
+          environmentId === B
+            ? ({
+                environment: {
+                  environmentId: B,
+                  label: "MacBook Pro",
+                  platform: { os: "darwin", arch: "arm64", machine: "laptop" },
+                  serverVersion: "0.1.15",
+                  capabilities: {},
+                  ...(alwaysOn === undefined ? {} : { alwaysOn }),
+                },
+              } as never)
+            : null,
+        ),
+      );
+      const steady = createSteadyShellAtoms({
+        catalogValueAtom: catalog,
+        snapshotAtom: snapshots,
+        shellStateAtom: shellStates,
+        rowActionsAtom: Atom.family((_: EnvironmentId) => Atom.make(0)),
+        connectionStateAtom: connections,
+        serverConfigValueAtom: serverConfigs,
+      });
+      const registry = AtomRegistry.make();
+      const release = registry.mount(steady.snapshotAtom(A));
+      const freshA = snapshot(3);
+      registry.set(snapshots(A), freshA);
+      registry.set(shellStates(A), { ...EMPTY_SHELL_STATE, status: "live", generation: 1 });
+      registry.set(connections(A), connected);
+      return { registry, steady, freshA, release };
+    };
+
+    const unsetLaptop = setupWithLaptopConfig(undefined);
+    expect(unsetLaptop.registry.get(unsetLaptop.steady.snapshotAtom(A))).toBe(unsetLaptop.freshA);
+    expect(unsetLaptop.registry.get(unsetLaptop.steady.holdingAtom)).toBe(false);
+    unsetLaptop.release();
+
+    const alwaysOnLaptop = setupWithLaptopConfig(true);
+    expect(alwaysOnLaptop.registry.get(alwaysOnLaptop.steady.holdingAtom)).toBe(true);
+    alwaysOnLaptop.release();
   });
 });

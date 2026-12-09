@@ -5,9 +5,9 @@
 - `Daemon.ts` owns the pinned loopback daemon, registers the eight bundled types, and gives the daemon a pipe that closes when Bottega exits.
 - `FeedbackAuthorization.ts` authorizes feedback, Sheets Excel imports, and Sheets connected-table refreshes from native tabs, streamed controllers, and remote desktop tunnels. Streamed requests match the active card's Shell, direct owner mount, and registered loopback type server. An attached native tab uses the active desktop bootstrap session. Both operations require preview and orchestration permissions.
 - `Harness.ts` accepts callbacks on the daemon's bidirectional JSON-RPC socket after authentication.
-- `Adapter.ts` attaches threads to the Harness with their workspace or worktree. Tool calls and card reopening verify the current artifact owner. Discovery scopes recommendations and pagination to the calling conversation.
+- `Adapter.ts` attaches threads to the Harness with their workspace or worktree. Tool calls, card reopening, and direct on-device URL resolution verify the current artifact owner. Discovery scopes recommendations and pagination to the calling conversation.
 - `Runtime.ts` resolves the installed package, including Electron's unpacked files, and runs the daemon and registered editor workers in standalone CLI archives.
-- `ThreadArtifacts.ts` saves each card with its verified type, links owner feedback to the original conversation, and sends task results to the caller. Cards saved without a type can reopen after live ownership verification.
+- `ThreadArtifacts.ts` saves each card with its verified type, resolves card loopback URLs without spawning a server browser tab for on-device mobile viewing, links owner feedback to the original conversation, and sends task results to the caller. Cards saved without a type can reopen after live ownership verification.
 - `ThreadArtifacts.test.ts` checks callback attribution, body preservation, typed card binding, and retries using isolated conversation and queue fixtures.
 - `ManagedMode.test.ts` verifies the real patched daemon's loopback binding, browser downloads, feedback gating, held-back upstream features, and 0.17.0 artifact and receipt compatibility.
 

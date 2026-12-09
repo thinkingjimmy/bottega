@@ -98,6 +98,16 @@ export function ThreadInspectorPreview(props: {
             key={`${target.environmentId}:${target.url}`}
             environmentId={EnvironmentId.make(target.environmentId)}
             url={target.url}
+            // bottega: Let artifact local previews switch to the streamed browser in-pane or preserve metadata on maximize.
+            artifact={target.artifact}
+            onOpenBrowserTab={({ threadId, tabId }) =>
+              props.onOpen({
+                type: "browser",
+                environmentId: target.environmentId,
+                threadId,
+                tabId,
+              })
+            }
             onClose={props.onClose}
             onMaximize={(url) => {
               props.onOpen({ ...target, url });
@@ -105,6 +115,7 @@ export function ThreadInspectorPreview(props: {
                 navigation.navigate("ThreadLocalPreview", {
                   environmentId: target.environmentId,
                   url,
+                  ...(target.artifact ? { artifact: target.artifact } : {}),
                 }),
               );
             }}

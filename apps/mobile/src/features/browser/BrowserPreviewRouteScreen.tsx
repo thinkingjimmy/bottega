@@ -28,6 +28,8 @@ import { usePreparedConnection } from "../../state/session";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 // bottega: Delegate narrow-pane browser layout, menu folding, and live tab tracking to Bottega's module.
 import { useBrowserPaneMenu } from "../apps/workspace/inspector/browserPaneMenu";
+// bottega: Dismiss the inline third column directly when closing a browser hosted in it.
+import { useInlineInspectorClose } from "../apps/workspace/inspectorChrome";
 import { BrowserChrome } from "./BrowserBar";
 import { BrowserTabMenu } from "./BrowserTabMenu";
 import { browserTabTitle, browserTabUrl, latestBrowserTab } from "./browserTabs";
@@ -106,6 +108,8 @@ export function BrowserPreviewScreen({
   const [streaming, setStreaming] = useState(false);
   const [canControl, setCanControl] = useState(false);
   const inPane = onMaximize !== undefined;
+  // bottega: Close the inline third column directly while preserving sheet and route close behavior.
+  const handleClose = useInlineInspectorClose(onClose);
   const streamRef = useRef<PreviewStreamRef>(null);
   const { tabs, loaded } = useThreadServerBrowserTabs({ environmentId, threadId, enabled: true });
   const tab = tabs.find((entry) => entry.tabId === selectedTabId) ?? latestBrowserTab(tabs);
@@ -176,7 +180,7 @@ export function BrowserPreviewScreen({
           url: tab ? browserTabUrl(tab) : "",
           editable: ready,
           canGoBack: paneMenu.showInlineBack,
-          onClose,
+          onClose: handleClose,
           onBack: goBackHistory,
           onReload: () => command({ type: "reload" }),
           onSubmit: (value) => {

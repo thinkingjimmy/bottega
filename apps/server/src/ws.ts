@@ -4276,6 +4276,9 @@ export const layerWsRpc = (
             ? previewManager.open(input)
             : (artifacts?.openCard({ ...input, artifactItemId: input.artifactItemId }) ??
               Effect.fail(new OpenArtifactUnavailableError())),
+        // bottega: Resolve a persisted Open Artifact card URL for direct on-device tunnel viewing.
+        [WS_METHODS.previewResolveArtifact]: (input) =>
+          artifacts?.resolveCard(input) ?? Effect.fail(new OpenArtifactUnavailableError()),
         [WS_METHODS.previewResize]: (input) => previewManager.resize(input),
         [WS_METHODS.previewAdjust]: (input) => previewManager.adjust(input),
         [WS_METHODS.previewClose]: (input) => previewManager.close(input),

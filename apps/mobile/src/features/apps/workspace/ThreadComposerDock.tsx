@@ -10,6 +10,7 @@ import { Platform, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { COMPOSER_BOTTOM_GUTTER, ComposerSurface } from "../../../components/ComposerSurface";
+import { ComposerEdgeFade } from "./AndroidComposerGlassSurface";
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText } from "../../../components/ui/AppText";
 import { Button } from "../../../components/ui/Button";
@@ -46,6 +47,9 @@ export function ThreadComposerSurface(props: {
   );
 }
 
+// Android Material buttons enforce a 48dp minHeight vs the 44dp composer control row.
+const ANDROID_SETTLED_ROW_PADDING_OFFSET = 2;
+
 export function ThreadComposerDock(props: {
   readonly settled: SettledComposerState | null;
   readonly chrome: ComposerChrome;
@@ -67,24 +71,30 @@ export function ThreadComposerDock(props: {
     }
   }, [editable, confirmedReopens, onFocusEditor]);
 
+  const settledChrome: ComposerChrome =
+    Platform.OS === "android"
+      ? {
+          borderRadius: props.chrome.borderRadius,
+          paddingVertical: Math.max(
+            0,
+            props.chrome.paddingVertical - ANDROID_SETTLED_ROW_PADDING_OFFSET,
+          ),
+        }
+      : props.chrome;
+
   return (
     <Animated.View
       onLayout={(event) => props.onHeightChange?.(event.nativeEvent.layout.height)}
-      className="px-[12px] android:bg-thread-canvas"
+      className="px-[12px]"
       style={{
         paddingTop: COMPOSER_BOTTOM_GUTTER,
         paddingBottom: (props.bottomInset ?? 0) + COMPOSER_BOTTOM_GUTTER,
       }}
     >
-      {Platform.OS !== "android" && (
-        <View
-          pointerEvents="none"
-          className="absolute inset-0 bg-linear-to-b from-screen/0 via-screen/60 to-screen/90"
-        />
-      )}
+      <ComposerEdgeFade surface="thread-canvas" />
       {settled ? (
         <View className="w-full self-center" style={{ maxWidth: props.contentMaxWidth }}>
-          <ThreadComposerSurface chrome={props.chrome}>
+          <ThreadComposerSurface chrome={settledChrome}>
             <SettledThreadControls
               state={settled}
               onReopened={() => setConfirmedReopens((count) => count + 1)}
@@ -116,7 +126,7 @@ function SettledThreadControls(props: {
     ? gt`Settled ${{ time: relativeTime(settled.settledAt, Date.parse(settled.now), messages) }} ago`
     : gt({ context: "thread state" })`Settled`;
   return (
-    <View className="min-h-[44px] flex-row items-center gap-2 ps-4 pe-1.5 android:py-1">
+    <View className="min-h-[44px] flex-row items-center gap-2 ps-4 pe-1.5">
       <View
         accessible
         accessibilityLabel={label}

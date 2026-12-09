@@ -5,6 +5,9 @@ import * as Stream from "effect/Stream";
 import type * as Network from "expo-network";
 import type { AppStateStatus } from "react-native";
 
+// bottega: Map expo-network state types in a Bottega helper so client-runtime can skip LAN probes on cellular.
+import { networkTransportFromState } from "../features/apps/connect/networkTransport";
+
 export interface RemovableSubscription {
   readonly remove: () => void;
 }
@@ -240,6 +243,16 @@ export function createMobileNetworkState(adapter: MobileNetworkAdapter) {
       Effect.match({
         onFailure: () => "unknown" as const,
         onSuccess: networkStatusFromState,
+      }),
+    ),
+    // bottega: Expose current network transport alongside online/offline status.
+    transport: Effect.tryPromise({
+      try: readNetworkState,
+      catch: () => undefined,
+    }).pipe(
+      Effect.match({
+        onFailure: () => "unknown" as const,
+        onSuccess: networkTransportFromState,
       }),
     ),
     changes: Stream.callback((queue) =>

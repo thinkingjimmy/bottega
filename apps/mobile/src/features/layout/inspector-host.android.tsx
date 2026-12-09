@@ -9,7 +9,9 @@ import { useGT } from "gt-react-native";
 import { use } from "react";
 import { View } from "react-native";
 
-import { RenderErrorBoundary, RenderFailureView } from "../../components/RenderErrorBoundary";
+import { RenderErrorBoundary } from "../../components/RenderErrorBoundary";
+// bottega: Keep a far-right close button on inline inspector error fallbacks.
+import { InspectorErrorFallback } from "../apps/workspace/InspectorErrorFallback";
 import { BottomSheetContext } from "../../components/ui/BottomSheetContext";
 import { PaneContext } from "../../components/ui/Pane";
 import { WorkspaceSlotOptionsContext } from "../../native/v5-workspace-context";
@@ -36,7 +38,8 @@ function PaneContent(props: {
       <RenderErrorBoundary
         resetKeys={props.resetKeys}
         renderFallback={(fallback) => (
-          <RenderFailureView {...fallback} title={gt`The inspector couldn't be displayed`} />
+          // bottega: Provide a far-right close button when an inline inspector pane fails to render.
+          <InspectorErrorFallback {...fallback} title={gt`The inspector couldn't be displayed`} />
         )}
       >
         {props.pane.render()}

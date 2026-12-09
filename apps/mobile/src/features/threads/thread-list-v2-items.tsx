@@ -5,7 +5,6 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { useAtomValue } from "@effect/atom-react";
 import * as Dialog from "../../components/ui/Dialog";
 import type { ThreadRowProviderInstance } from "./thread-provider-instance";
 import {
@@ -88,7 +87,6 @@ import {
   resolveThreadListV2SnoozePresets,
   threadHasUnseenCompletion,
   resolveThreadListV2ProviderStack,
-  resolveThreadListV2RowStatus,
   resolveThreadListV2Status,
   resolveThreadListV2SwipeActions,
   layoutThreadListV2RowMenuActions,
@@ -106,17 +104,17 @@ import {
 import { useScaledTextRole } from "../settings/appearance/useScaledTextRole";
 import { PullRequestGlyph } from "../pull-requests/pullRequestGlyphs";
 import { pullRequestStatus } from "../pull-requests/pullRequestStatus";
-// bottega: Surface connecting, reconnecting, and offline computer indicators on thread list rows.
+// bottega: Surface offline and approval-pending computer indicators and unified sync state on thread list rows.
+import type { EnvironmentListIssue } from "@t3tools/client-runtime/bottega/environment-availability";
 import {
-  normalizeConnectionRowStatus,
-  type EnvironmentListIssue,
-} from "@t3tools/client-runtime/bottega/environment-availability";
-import {
-  resolveMobileRowEnvironmentIndicator,
   ThreadRowConnectionIndicator,
   ThreadRowEnvironmentSubtitle,
   threadRowConnectionLabel,
 } from "../apps/workspace/ThreadRowConnectionIndicator";
+import {
+  usePendingRowEnvironmentIndicator,
+  useThreadRowSyncPresentation,
+} from "../apps/workspace/useThreadRowSyncPresentation";
 
 interface StatusLabel {
   // Null when the icon and timer carry the status on their own.
@@ -188,6 +186,8 @@ const STATUS_LABEL_BY_STATUS: Partial<Record<ThreadListV2Status, StatusLabel>> =
     iconTintClassName: "accent-warning-foreground",
   },
 };
+/** A row whose environment is checking in, so its content can be out of date. */
+const SYNC_DIMMED_STYLE = { opacity: 0.76 } as const;
 const DONE_STATUS_LABEL: StatusLabel = {
   label: msg({ context: "thread status, turn finished" })`Done`,
   icon: "checkmark.circle",
@@ -614,6 +614,11 @@ export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props
 
   const folderRow = props.inProjectFolder === true;
   const titleTextInset = !folderRow && props.project ? projectIconSize + 8 : 0;
+  // bottega: Apply shared host indicator policy on draft and unsent rows so transient connects stay quiet.
+  const pendingEnvironmentIndicator = usePendingRowEnvironmentIndicator(
+    pendingTask.environmentId,
+    props.environmentAvailability,
+  );
   const rowContent = (
     <>
       <View className="flex-row items-start gap-2">
@@ -693,13 +698,13 @@ export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props
         </View>
       ) : null}
       {/* bottega: Delegate pending row host subtitle and availability rendering to Bottega helper. */}
-      {branch || props.environmentLabel || props.environmentAvailability ? (
+      {branch || props.environmentLabel || pendingEnvironmentIndicator ? (
         <View className="mt-1 flex-row items-center" style={{ paddingLeft: titleTextInset }}>
           <ThreadRowEnvironmentSubtitle
             branch={branch}
             environmentLabel={props.environmentLabel}
             environmentMachine={props.environmentMachine}
-            availability={props.environmentAvailability}
+            availability={pendingEnvironmentIndicator}
             machineIconSize={machineIconSize}
             selected={selected}
             pane={props.pane}
@@ -757,8 +762,8 @@ export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props
               }
               // bottega: Include host connection availability in pending/draft accessible names.
               accessibilityLabel={
-                props.environmentAvailability
-                  ? `${pendingTask.title}, ${threadRowConnectionLabel(props.environmentAvailability, gt)}`
+                pendingEnvironmentIndicator
+                  ? `${pendingTask.title}, ${threadRowConnectionLabel(pendingEnvironmentIndicator, gt)}`
                   : pendingTask.title
               }
               accessibilityRole="button"
@@ -928,15 +933,18 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
   const rowAppearance = getThreadListV2RowAppearance(theme, sidebarPane, selected);
 
   const rawStatus = resolveThreadListV2Status(thread);
-  // bottega: Align active-row connection status with offline backoff availability.
-  const status = normalizeConnectionRowStatus(
-    resolveThreadListV2RowStatus(thread),
-    props.environmentAvailability,
-  );
+  // bottega: Resolve offline/approval, 180ms-delayed syncing, and normal row presentation in one hook.
+  const { status, suppressUnseenCompletion, syncDimmed, pendingSync, environmentIndicator } =
+    useThreadRowSyncPresentation({
+      thread,
+      variant,
+      environmentAvailability: props.environmentAvailability,
+    });
   let statusEntry = STATUS_LABEL_BY_STATUS[status];
   if (status === "ready" && props.wokeAt !== null) {
     statusEntry = WOKE_STATUS_LABEL;
-  } else if (status === "ready" && threadHasUnseenCompletion(thread)) {
+  } else if (status === "ready" && threadHasUnseenCompletion(thread) && !suppressUnseenCompletion) {
+    // A completion read from rows that are still checking in can be old news.
     statusEntry = DONE_STATUS_LABEL;
   } else if (status === "working" && statusEntry && thread.goal?.status === "active") {
     statusEntry = {
@@ -949,10 +957,6 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     label: statusEntry.label === null ? null : m(statusEntry.label),
   };
   const recede = shouldRecedeThreadRow({ status, selected });
-  const pendingSync = useAtomValue(
-    threadEnvironment.pendingSyncAtom(thread.environmentId),
-    (threads) => threads.has(thread.id),
-  );
   const isRegeneratingTitle = thread.titleRegeneration != null;
   // List items keep marked text so they stay the same objects across a language switch.
   const timeLabel = pendingSync ? gt`Waiting to sync` : props.timeLabel && m(props.timeLabel);
@@ -978,12 +982,6 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     },
     m,
   );
-  // bottega: Resolve host indicator in the Bottega helper based on whether this layout renders connection status.
-  const environmentIndicator = resolveMobileRowEnvironmentIndicator({
-    variant,
-    status,
-    environmentAvailability: props.environmentAvailability,
-  });
   const rowAccessibilityLabel = [
     baseAccessibilityLabel,
     environmentIndicator ? threadRowConnectionLabel(environmentIndicator, gt) : null,
@@ -1781,6 +1779,8 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
 
   const fadedCardContent = recede ? (
     <View style={{ opacity: 0.55 }}>{cardContent}</View>
+  ) : syncDimmed ? (
+    <View style={SYNC_DIMMED_STYLE}>{cardContent}</View>
   ) : (
     cardContent
   );
@@ -1859,8 +1859,8 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
             !sidebarPane && "min-h-[44px] py-2",
             "flex-row items-center gap-2",
           )}
-          // bottega: Align slim sidebar rows with card rows and shelf headers.
-          style={rowAppearance.slimContentStyle}
+          // bottega: Align slim sidebar rows with card rows while preserving syncing dimming.
+          style={[rowAppearance.slimContentStyle, syncDimmed ? SYNC_DIMMED_STYLE : undefined]}
         >
           {props.project ? (
             <View className="opacity-40">
