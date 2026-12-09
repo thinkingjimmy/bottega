@@ -8,6 +8,7 @@
 import {
   McpServerName,
   ProviderDriverKind,
+  suggestMcpServerName,
   type AgentMcpServer,
   type AgentMcpServerSource,
   type McpGatewayServer,
@@ -379,5 +380,23 @@ describe("toolsSettings.logic", () => {
         "Codex · /workspace/other/app (/repo/b/.codex/config.toml)",
       ].join("\n"),
     );
+  });
+
+  it("recognizes the numbered name an import picks for a long or reserved name", () => {
+    const transport = { type: "http", url: "https://tracker.example/mcp", headers: [] } as const;
+    const saved: McpServerConfig = { enabled: true, transport };
+    for (const [name, taken] of [
+      ["a".repeat(60), new Set(["a".repeat(48)])],
+      ["t3-code", new Set(["t3-code-2"])],
+    ] as const) {
+      const server = agentServer(name, { transport, sources: [] });
+      const imported = suggestMcpServerName(name, taken);
+      expect(isAgentMcpServerInT3(server, { [imported]: saved })).toBe(true);
+      expect(
+        isAgentMcpServerInT3(server, {
+          [imported]: { ...saved, transport: { ...transport, url: "https://other.example/mcp" } },
+        }),
+      ).toBe(false);
+    }
   });
 });
