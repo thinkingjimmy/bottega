@@ -220,4 +220,11 @@ export const en = {
   filtersApplied: "{{count}} filters applied",
   filtersApplied_one: "{{count}} filter applied",
   noTableMatch: "No matching tables.",
+  moreActions: "More actions",
+  switchTable: "Switch table",
+  addToNavigation: "Add to navigation",
+  removeFromNavigation: "Remove from navigation",
+  selectedRowsCount: "{{count}} rows selected",
+  selectedRowsCount_one: "{{count}} row selected",
+  selectRowsHint: "Select rows to delete",
 };

@@ -7,29 +7,61 @@
 
 import "~/index.css";
 
-import { BOTTEGA_BASE_APP_ID, EnvironmentId, ProjectId, baseTableRoute } from "@t3tools/contracts";
+import {
+  BOTTEGA_BASE_APP_ID,
+  EnvironmentId,
+  ProjectId,
+  baseTableRoute,
+  type BaseHeader,
+  type BasePinState,
+} from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
-import { page } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 import { act, render } from "../../../test/render";
 import { SidebarProvider } from "../../components/ui/sidebar";
 import { AppPage } from "./AppPage";
 
 const state = vi.hoisted(() => ({
   baseTablePins: ["Ledger"] as string[],
+  togglePin: vi.fn(),
   emitStatus: undefined as
     | ((status: "loading" | "ready" | "failed" | "navigated") => void)
     | undefined,
+  emitHeader: undefined as ((header: BaseHeader) => void) | undefined,
+  emitRoute: undefined as ((route: string) => void) | undefined,
+  framePin: undefined as BasePinState | undefined,
+  frameOnTogglePin: undefined as (() => Promise<void> | void) | undefined,
+  openMenuSignal: 0,
+  backSignal: 0,
 }));
 
 vi.mock("./AppFrame", () => ({
   AppFrame: ({
     app,
+    pin,
+    openMenuSignal = 0,
+    backSignal = 0,
+    onHeader,
+    onTogglePin,
+    reportRoute,
     onStatusChange,
   }: {
     app: { appId: string };
+    pin?: BasePinState;
+    openMenuSignal?: number;
+    backSignal?: number;
+    onHeader?: (header: BaseHeader) => void;
+    onTogglePin?: () => Promise<void> | void;
+    reportRoute?: (route: string) => void;
     onStatusChange?: (status: "loading" | "ready" | "failed" | "navigated") => void;
   }) => {
     state.emitStatus = onStatusChange;
+    state.emitHeader = onHeader;
+    state.emitRoute = reportRoute;
+    state.framePin = pin;
+    state.frameOnTogglePin = onTogglePin;
+    state.openMenuSignal = openMenuSignal;
+    state.backSignal = backSignal;
     return <div data-testid="app-frame" data-app-id={app.appId} />;
   },
 }));
@@ -57,7 +89,7 @@ vi.mock("./appNavigation", async () => {
         visible: table !== undefined,
         available: table !== undefined,
         added: table !== undefined && state.baseTablePins.includes(table),
-        toggle: vi.fn(),
+        toggle: state.togglePin,
       };
     },
   };
@@ -139,4 +171,46 @@ it("hides the page header for a pinned Base table when the desktop sidebar is op
     state.emitStatus?.("navigated");
   });
   expect(getComputedStyle(header()).display).toBe("flex");
+});
+
+it("renders one merged header and forwards pin, More, and Back on narrow mobile web Base", async () => {
+  await page.viewport(390, 844);
+  state.baseTablePins = ["Ledger"];
+  state.togglePin.mockReset();
+
+  await using screen = await render(<FramedBasePage route="" />);
+  await act(() => {
+    state.emitRoute?.(baseTableRoute("Ledger"));
+    state.emitHeader?.({ title: "Ledger", subtitle: "2 rows", narrow: true });
+  });
+
+  const headers = screen.container.querySelectorAll("header");
+  expect(headers).toHaveLength(1);
+  expect(headers[0]?.dataset.baseMobileHeader).toBe("merged");
+  await expect.element(screen.getByRole("heading", { name: "Ledger" })).toBeVisible();
+  await expect.element(screen.getByText("2 rows")).toBeVisible();
+  expect(state.framePin).toEqual({ canToggle: true, pinned: true });
+  await state.frameOnTogglePin?.();
+  expect(state.togglePin).toHaveBeenCalledTimes(1);
+
+  await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+  expect(state.openMenuSignal).toBe(1);
+  await userEvent.click(screen.getByRole("button", { name: "Back" }));
+  expect(state.backSignal).toBe(1);
+
+  await act(() => {
+    state.emitStatus?.("loading");
+  });
+  expect(screen.container.querySelector("header")?.dataset.baseMobileHeader).toBeUndefined();
+
+  await act(() => {
+    state.emitStatus?.("ready");
+    state.emitHeader?.({ title: "Ledger", subtitle: "2 rows", narrow: true });
+  });
+  expect(screen.container.querySelector("header")?.dataset.baseMobileHeader).toBe("merged");
+
+  await act(() => {
+    state.emitStatus?.("failed");
+  });
+  expect(screen.container.querySelector("header")?.dataset.baseMobileHeader).toBeUndefined();
 });

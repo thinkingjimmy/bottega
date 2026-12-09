@@ -225,4 +225,11 @@ export const fr = {
   filtersApplied: "{{count}} filtres appliqués",
   filtersApplied_one: "{{count}} filtre appliqué",
   noTableMatch: "Aucune table ne correspond.",
+  moreActions: "Plus d’actions",
+  switchTable: "Changer de table",
+  addToNavigation: "Ajouter à la navigation",
+  removeFromNavigation: "Retirer de la navigation",
+  selectedRowsCount: "{{count}} lignes sélectionnées",
+  selectedRowsCount_one: "{{count}} ligne sélectionnée",
+  selectRowsHint: "Sélectionnez des lignes à supprimer",
 };

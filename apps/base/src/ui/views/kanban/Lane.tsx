@@ -31,12 +31,14 @@ export function KanbanLane({
   lane,
   fields,
   requestMove,
+  laneRef,
 }: {
   board: Board;
   group: BaseColumn;
   lane: Lane;
   fields: ReturnType<typeof cardFields>;
   requestMove?: RequestMove | undefined;
+  laneRef?: ((node: HTMLElement | null) => void) | undefined;
 }) {
   const t = useBaseText();
   const { table, view, revision } = board;
@@ -87,7 +89,10 @@ export function KanbanLane({
   const label = labelFor(lane, t("unassigned"));
   return (
     <section
-      ref={setNodeRef}
+      ref={(node) => {
+        setNodeRef(node);
+        laneRef?.(node);
+      }}
       className="kanban-lane"
       data-over={isOver || undefined}
       aria-label={label}

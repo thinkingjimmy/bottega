@@ -117,7 +117,14 @@ function MapCanvas({ points, title }: { points: Point[]; title: string }) {
   );
 }
 
-export default function MapView({ table, view, revision, writable, edit }: ViewProps<"map">) {
+export default function MapView({
+  table,
+  view,
+  revision,
+  writable,
+  edit,
+  mobile = false,
+}: ViewProps<"map"> & { mobile?: boolean }) {
   const t = useBaseText();
   const { config } = view;
   const data = useResource(JSON.stringify([table.name, view.id, config]), revision, () =>
@@ -135,7 +142,7 @@ export default function MapView({ table, view, revision, writable, edit }: ViewP
     ];
   });
   return (
-    <div className="map-view">
+    <div className="map-view" data-mobile={mobile ? "" : undefined}>
       <style>{mapStyles}</style>
       {data?.error ? <ReadError error={data.error} /> : null}
       {data?.data?.more ? (

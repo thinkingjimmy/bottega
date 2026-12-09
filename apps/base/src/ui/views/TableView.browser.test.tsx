@@ -415,3 +415,127 @@ it("keeps the first column calculation clickable when the row count merges into 
     summaryValue.getBoundingClientRect().left + 1,
   );
 });
+
+it("hides mobile checkboxes until selection mode is active, opens calculations in a dialog sheet, and keeps virtualized page scroll aligned at 44 px", async () => {
+  const rows = Array.from({ length: 150 }, (_, index) => ({
+    id: index + 1,
+    name: `Item ${index + 1}`,
+    amount: (index + 1) * 10,
+    __base_storage: "iti",
+  }));
+  const queriedOffsets: number[] = [];
+  const mockQuery = async <Row extends SqlRow>(
+    sql: string,
+    _params?: unknown,
+    page?: { limit?: number; offset?: number },
+  ) => {
+    if (sql.includes("matched_count")) {
+      return {
+        rows: [
+          {
+            matched_count: rows.length,
+            r0: 113250,
+            r1: 755,
+            r2: 755,
+            r3: 10,
+            r4: 1500,
+            r5: 1490,
+            r6: 434.45,
+            r7: rows.length,
+            r8: 0,
+            r9: rows.length,
+          },
+        ] as unknown as Row[],
+        hasMore: false,
+      };
+    }
+    const offset = page?.offset ?? 0;
+    const limit = page?.limit ?? rows.length;
+    queriedOffsets.push(offset);
+    return {
+      rows: rows.slice(offset, offset + limit) as unknown as Row[],
+      hasMore: offset + limit < rows.length,
+      tableVersion: "v1",
+    };
+  };
+  using _sdk = stubGlobal("bottega", {
+    db: {
+      query: mockQuery,
+      async exec() {
+        return { changes: 0, lastInsertRowid: 0 };
+      },
+    },
+  });
+  const { TableView } = await import("./TableView");
+  const { sdk } = await import("../../data/sdk");
+  using _querySpy = vi.spyOn(sdk.db, "query").mockImplementation(mockQuery);
+  await initBaseLocale("en");
+  const table = {
+    name: "Ledger",
+    description: "Daily ledger",
+    rowCount: rows.length,
+    columns: [
+      column("name", "Item"),
+      { ...column("amount", "Amount"), type: "number" as const, sqlType: "REAL" },
+    ],
+    views: [],
+  };
+  let chosen: { column: string; value: string | null } | undefined;
+  const noop = () => {};
+  const container = document.createElement("div");
+  Object.assign(container.style, {
+    display: "flex",
+    flexDirection: "column",
+    width: "390px",
+    height: "480px",
+  });
+  await using screen = await render(
+    <BaseLocaleProvider>
+      <section className="workbench" data-mobile="">
+        <TableView
+          table={table}
+          revision={1}
+          view={{ kind: "table", id: "all", name: "All", config: {} }}
+          writable
+          mobile
+          mobileSelection={{ active: false, selected: {}, toggle: noop }}
+          savingView={false}
+          overlay={(items) => items}
+          edit={noop}
+          remove={noop}
+          refresh={async () => 1}
+          changeSort={noop}
+          changeWidth={noop}
+          changeCalculation={(col, value) => {
+            chosen = { column: col, value };
+          }}
+          columnActions={{
+            writable: true,
+            canWrite: true,
+            editField: noop,
+            changeStructure: noop,
+            addColumn: noop,
+          }}
+        />
+      </section>
+    </BaseLocaleProvider>,
+    { container },
+  );
+
+  expect(container.querySelector('[data-pin="selection"]')).toBeNull();
+  const firstRow = container.querySelector<HTMLElement>(".data-row")!;
+  expect(Math.round(firstRow.getBoundingClientRect().height)).toBe(44);
+
+  const viewport = container.querySelector<HTMLElement>(".table-viewport")!;
+  viewport.scrollTop = 105 * 44;
+  viewport.dispatchEvent(new Event("scroll"));
+  await expect.element(screen.getByText("Item 106")).toBeVisible();
+  expect(queriedOffsets).toContain(100);
+
+  const summary = container.querySelector<HTMLElement>(".table-summary");
+  expect(summary?.hasAttribute("data-mobile-attached")).toBe(true);
+  await userEvent.click(screen.getByRole("button", { name: /^Amount,/ }));
+  await expect.element(page.getByRole("dialog")).toBeVisible();
+  await userEvent.click(page.getByRole("option", { name: /Average/ }));
+  expect(chosen).toEqual({ column: "amount", value: "avg" });
+});

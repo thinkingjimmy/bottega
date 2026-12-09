@@ -16,6 +16,8 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   BOTTEGA_BASE_APP_ID,
   type AppDetail,
+  type BaseHeader,
+  type BasePinState,
   type EnvironmentId,
   type ThreadId,
 } from "@t3tools/contracts";
@@ -49,12 +51,18 @@ export function AppWebView(props: {
   readonly environmentId: EnvironmentId;
   readonly origin: string;
   readonly route?: string | undefined;
+  readonly pin?: BasePinState | undefined;
+  readonly openMenuSignal?: number | undefined;
+  readonly backSignal?: number | undefined;
   readonly onRoute: (route: string) => void;
   readonly onTask: (threadId: ThreadId) => void;
+  readonly onHeader?: ((header: BaseHeader) => void) | undefined;
+  readonly onTogglePin?: (() => Promise<void> | void) | undefined;
 }) {
   const [active, setActive] = useState({ app: props.app, attempt: 0 });
   const { projectId, appId } = props.app;
   const retry = async () => {
+    props.onHeader?.({});
     const app = await runAppCommand(appAtomRegistry, mobileApps.getAppAccess, {
       environmentId: props.environmentId,
       input: { projectId, appId, embedOrigin: props.origin },
@@ -69,8 +77,13 @@ function AppDocument({
   environmentId,
   origin,
   route = "",
+  pin,
+  openMenuSignal = 0,
+  backSignal = 0,
   onRoute,
   onTask,
+  onHeader,
+  onTogglePin,
   retry,
 }: Parameters<typeof AppWebView>[0] & { retry: () => Promise<void> }) {
   const m = useMessages();
@@ -86,13 +99,13 @@ function AppDocument({
     routeRevision: 0,
     locale,
     canWrite: canExec && canMigrate && canUpload,
-    theme,
+    ...(pin ? { pin } : {}),
   };
   const bridge = useRef<ReturnType<typeof createAppBridge> | null>(null);
   const receive = useRef<((data: unknown) => void) | undefined>(undefined);
   const webView = useRef<Pick<WebView, "injectJavaScript"> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const latest = useRef(context);
+  const latest = useRef({ ...context, theme });
   const [status, setStatus] = useState<DocumentStatus>("loading");
   const [retrying, setRetrying] = useState(false);
   const [document] = useState(() => {
@@ -143,6 +156,13 @@ function AppDocument({
     return pending;
   });
 
+  const handleHeader = useEffectEvent((header: BaseHeader) => {
+    onHeader?.(header);
+  });
+  const handleTogglePin = useEffectEvent(async () => {
+    await onTogglePin?.();
+  });
+
   const makeBridge = useEffectEvent((signal: AbortSignal) =>
     createAppBridge({
       app,
@@ -165,6 +185,8 @@ function AppDocument({
       },
       onTask,
       onRoute,
+      ...(onHeader ? { onHeader: handleHeader } : {}),
+      ...(onTogglePin ? { onTogglePin: handleTogglePin } : {}),
       taskStatus: (threadId) =>
         Atom.map(
           environmentThreadDetails.threadAtom(scopeThreadRef(environmentId, threadId)),
@@ -205,15 +227,30 @@ function AppDocument({
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Send native appearance, permissions and language changes to the active document.
   useEffect(() => {
     const previous = latest.current;
-    latest.current = context;
+    latest.current = { ...context, theme };
     bridge.current?.updateContext(context);
     if (previous.theme !== theme) bridge.current?.setTheme(theme);
   }, [context, theme]);
+  const lastMenuSignal = useRef(openMenuSignal);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Forward native header More taps into the Base WebView.
+  useEffect(() => {
+    if (openMenuSignal === lastMenuSignal.current) return;
+    lastMenuSignal.current = openMenuSignal;
+    bridge.current?.openMenu();
+  }, [openMenuSignal]);
+  const lastBackSignal = useRef(backSignal);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Forward native Back requests into the Base WebView so open sheets dismiss first.
+  useEffect(() => {
+    if (backSignal === lastBackSignal.current) return;
+    lastBackSignal.current = backSignal;
+    bridge.current?.goBack();
+  }, [backSignal]);
 
   function fail() {
     clearTimeout(timer.current);
     bridge.current?.close();
     receive.current = undefined;
+    handleHeader({});
     setStatus("failed");
   }
 

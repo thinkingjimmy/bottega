@@ -5,10 +5,10 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { baseRecordToken } from "@t3tools/contracts/baseRoutes";
+import { baseRecordToken, maxBaseHeaderTextLength } from "@t3tools/contracts/baseRoutes";
 import { RecordBrowser } from "./records/RecordBrowser";
 import { RecordTarget } from "./records/RecordTarget";
-import { Component, useState, type ReactNode } from "react";
+import { Component, useEffect, useState, type ReactNode } from "react";
 import { RowWriteError, type BaseRow, type SqlCell, type SqlRow } from "../core/model/base-values";
 import {
   defaultView,
@@ -20,12 +20,16 @@ import {
 import { tableHasPrimaryKey, type BaseTable } from "../data/catalog";
 import { useResource } from "../data/live";
 import { exportCsv } from "../data/schema/csv";
+import { sdk, type BasePinState } from "../data/sdk";
 import { ColumnStats } from "./editors/table/ColumnStats";
 import type { StructureAction } from "../data/schema/structure";
-import { deleteRow, saveView, updateRow, updateSelectOption } from "../data/mutations";
+import { deleteRow, deleteRows, saveView, updateRow, updateSelectOption } from "../data/mutations";
 import { rowCount } from "../data/queries";
 import type { ColumnActions } from "./chrome/ColumnMenu";
+import { MobileActionDock } from "./chrome/MobileActionDock";
+import { MobileMoreSheet } from "./chrome/MobileMoreSheet";
 import {
+  MobileTableBar,
   TableActionsMenu,
   TableDescriptionInfo,
   TableHeader,
@@ -33,6 +37,7 @@ import {
 } from "./chrome/TableHeader";
 import { ViewToolbar } from "./chrome/ViewToolbar";
 import { DeferredView, loadChartView, loadMapView } from "./DeferredView";
+import { FormDialog } from "./editors/FormDialog";
 import { WorkspaceDialog, type Editing } from "./editors/WorkspaceDialog";
 import { ReadError, type ViewProps } from "./views/common";
 import { KanbanView } from "./views/KanbanView";
@@ -57,6 +62,8 @@ class ViewErrorBoundary extends Component<
 }
 
 type Patch = { id: string; values: SqlRow | null; until: number };
+const OPEN_OVERLAY_SELECTOR =
+  '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"], [role="listbox"][data-state="open"], .table-cell-input';
 const withFilter = (view: View, filter: Filter[]): View =>
   ({ ...view, config: { ...view.config, filter } }) as View;
 const withSort = <T extends Extract<View, { kind: "table" | "list" | "kanban" }>>(
@@ -67,6 +74,11 @@ const withSort = <T extends Extract<View, { kind: "table" | "list" | "kanban" }>
 export function Workbench({
   table,
   compactLayout = false,
+  mobileLayout = false,
+  nativeHeader = false,
+  pin,
+  onTogglePin,
+  onBackToTables,
   revision,
   refresh,
   targetView,
@@ -81,6 +93,11 @@ export function Workbench({
 }: {
   table: BaseTable;
   compactLayout?: boolean;
+  mobileLayout?: boolean;
+  nativeHeader?: boolean;
+  pin?: BasePinState | undefined;
+  onTogglePin?: (() => void) | undefined;
+  onBackToTables?: (() => void) | undefined;
   switcher: ReactNode;
   changeStructure: (action: StructureAction, column?: string) => void;
   importCsv: () => void;
@@ -102,6 +119,9 @@ export function Workbench({
   const [exporting, setExporting] = useState(false);
   const [browsing, setBrowsing] = useState(false);
   const [stats, setStats] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [hasOpenOverlay, setHasOpenOverlay] = useState(false);
+  const [confirmMobileDelete, setConfirmMobileDelete] = useState(false);
   const writable = canWrite && tableHasPrimaryKey(table);
   const views = table.views.some(({ kind }) => kind === "table")
     ? table.views
@@ -111,6 +131,15 @@ export function Workbench({
     views.find(({ kind }) => kind === "table") ??
     defaultView;
   const view = Object.hasOwn(overrides, selected.id) ? overrides[selected.id]! : selected;
+  const selectionScope = JSON.stringify([view.id, view.config.filter ?? []]);
+  const [mobileSelection, setMobileSelection] = useState<{
+    scope: string;
+    active: boolean;
+    selected: Record<string, BaseRow>;
+  }>({ scope: selectionScope, active: false, selected: {} });
+  if (mobileSelection.scope !== selectionScope) {
+    setMobileSelection({ scope: selectionScope, active: false, selected: {} });
+  }
   const count = useResource(JSON.stringify([table.name, view.config.filter]), revision, () =>
     rowCount(table, view.config.filter),
   );
@@ -298,6 +327,13 @@ export function Workbench({
   const rowTotal = count?.data ?? table.rowCount;
   const rowCountLabel = t("rows", { count: rowTotal });
   const mergedTableFooter = compactLayout && view.kind === "table" && visibleColumnCount > 0;
+  const mobileSelectMode =
+    mobileLayout &&
+    view.kind === "table" &&
+    mobileSelection.scope === selectionScope &&
+    mobileSelection.active;
+  const mobileSelected = mobileSelectMode ? mobileSelection.selected : {};
+  const mobileSelectedRows = Object.values(mobileSelected);
   const tableActions: TableActionMenuProps = {
     canWrite,
     writable,
@@ -308,14 +344,81 @@ export function Workbench({
     changeStructure,
   };
 
+  useEffect(() => {
+    if (!mobileLayout || !nativeHeader) return;
+    const syncOverlay = () =>
+      setHasOpenOverlay(document.querySelector(OPEN_OVERLAY_SELECTOR) !== null);
+    syncOverlay();
+    const observer = new MutationObserver(syncOverlay);
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-state"],
+    });
+    return () => observer.disconnect();
+  }, [mobileLayout, nativeHeader]);
+
+  const hasOverlay = hasOpenOverlay || mobileSelectMode;
+  useEffect(() => {
+    if (!mobileLayout || !nativeHeader) return;
+    void sdk.ui
+      .setHeader?.({
+        title: table.name.slice(0, maxBaseHeaderTextLength),
+        subtitle: rowCountLabel.slice(0, maxBaseHeaderTextLength),
+        narrow: true,
+        hasOverlay,
+      })
+      .catch(() => undefined);
+  }, [mobileLayout, nativeHeader, table.name, rowCountLabel, hasOverlay]);
+
+  useEffect(() => {
+    if (!mobileLayout || !nativeHeader) return;
+    return sdk.on("openmenu", () => setMoreOpen(true));
+  }, [mobileLayout, nativeHeader]);
+
+  useEffect(() => {
+    if (!mobileLayout || !nativeHeader) return;
+    return sdk.on("back", () => {
+      if (document.querySelector(OPEN_OVERLAY_SELECTOR)) {
+        (document.activeElement ?? document.body).dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: "Escape",
+            code: "Escape",
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+        return;
+      }
+      if (mobileSelectMode) {
+        setMobileSelection({ scope: selectionScope, active: false, selected: {} });
+        return;
+      }
+      onBackToTables?.();
+    });
+  }, [mobileLayout, nativeHeader, mobileSelectMode, selectionScope, onBackToTables]);
+
   return (
     <section
       className="workbench"
       data-table={table.name}
       data-view={view.kind}
       data-compact={compactLayout ? "" : undefined}
+      data-mobile={mobileLayout ? "" : undefined}
     >
-      {compactLayout ? null : <TableHeader switcher={switcher} table={table} {...tableActions} />}
+      {mobileLayout ? (
+        nativeHeader ? null : (
+          <MobileTableBar
+            title={table.name}
+            subtitle={rowCountLabel}
+            onBack={() => onBackToTables?.()}
+            onMore={() => setMoreOpen(true)}
+          />
+        )
+      ) : compactLayout ? null : (
+        <TableHeader switcher={switcher} table={table} {...tableActions} />
+      )}
       <ViewToolbar
         table={table}
         views={views}
@@ -338,6 +441,7 @@ export function Workbench({
           if (view.kind === "kanban") editView({ ...view, config: { ...view.config, groupBy } });
         }}
         compact={compactLayout}
+        mobile={mobileLayout}
         heading={compactLayout ? table.name : undefined}
         leading={
           compactLayout ? (
@@ -371,6 +475,32 @@ export function Workbench({
               savingView={saving}
               refresh={refresh}
               columnActions={columnActions}
+              mobile={mobileLayout}
+              mobileSelection={
+                mobileLayout
+                  ? {
+                      active: mobileSelectMode,
+                      selected: mobileSelected,
+                      toggle: (row, checked) =>
+                        setMobileSelection((current) => {
+                          const base =
+                            current.scope === selectionScope && current.active
+                              ? current.selected
+                              : {};
+                          if (checked) {
+                            return {
+                              scope: selectionScope,
+                              active: true,
+                              selected: { ...base, [row.id]: row },
+                            };
+                          }
+                          const next = { ...base };
+                          delete next[row.id];
+                          return { scope: selectionScope, active: true, selected: next };
+                        }),
+                    }
+                  : undefined
+              }
               changeWidth={(column, width) => {
                 const columnWidths = { ...view.config.columnWidths, [column]: width };
                 editView({ ...view, config: { ...view.config, columnWidths } }, { column, width });
@@ -383,12 +513,13 @@ export function Workbench({
             />
           ) : null}
           {view.kind === "list" || view.kind === "gallery" ? (
-            <RecordViews key={viewKey} view={view} {...shared} />
+            <RecordViews key={viewKey} view={view} mobile={mobileLayout} {...shared} />
           ) : null}
           {view.kind === "kanban" ? (
             <KanbanView
               key={viewKey}
               view={view}
+              mobile={mobileLayout}
               move={move}
               {...shared}
               addCard={(seed) => setEditing({ kind: "row", seed })}
@@ -405,21 +536,93 @@ export function Workbench({
               key={viewKey}
               kind="chart"
               load={loadChartView}
-              props={{ ...shared, view, theme }}
+              props={{
+                ...shared,
+                view,
+                theme,
+                mobile: mobileLayout,
+                editView: canWrite ? () => setEditing({ kind: "view", view }) : undefined,
+              }}
             />
           ) : null}
           {view.kind === "map" ? (
-            <DeferredView key={viewKey} kind="map" load={loadMapView} props={{ ...shared, view }} />
+            <DeferredView
+              key={viewKey}
+              kind="map"
+              load={loadMapView}
+              props={{ ...shared, view, mobile: mobileLayout }}
+            />
           ) : null}
         </ViewErrorBoundary>
       </div>
-      {mergedTableFooter ? null : (
+      {mobileLayout ? (
+        <MobileActionDock
+          table={table}
+          view={view}
+          savingView={saving}
+          writable={writable}
+          columnActions={columnActions}
+          findRecords={() => setBrowsing(true)}
+          addRow={() => setEditing({ kind: "row" })}
+          onFilter={(filter) => editView(withFilter(view, filter))}
+          changeSort={changeSort}
+          changeGroup={(groupBy) => {
+            if (view.kind === "table")
+              editView({ ...view, config: { ...view.config, groupBy: groupBy || undefined } });
+            if (view.kind === "kanban") editView({ ...view, config: { ...view.config, groupBy } });
+          }}
+          selection={
+            view.kind === "table" && writable
+              ? {
+                  active: mobileSelectMode,
+                  count: mobileSelectedRows.length,
+                  enter: () =>
+                    setMobileSelection({ scope: selectionScope, active: true, selected: {} }),
+                  clear: () =>
+                    setMobileSelection({ scope: selectionScope, active: false, selected: {} }),
+                  remove: () => setConfirmMobileDelete(true),
+                }
+              : undefined
+          }
+        />
+      ) : null}
+      {mergedTableFooter || mobileLayout ? null : (
         <p className="view-footer">
           <span className="row-count" data-row-count={rowTotal}>
             {rowCountLabel}
           </span>
         </p>
       )}
+      {mobileLayout ? (
+        <MobileMoreSheet
+          open={moreOpen}
+          onOpenChange={setMoreOpen}
+          table={table}
+          pin={pin}
+          onTogglePin={onTogglePin}
+          onSwitchTable={onBackToTables}
+          {...tableActions}
+        />
+      ) : null}
+      {mobileLayout &&
+      writable &&
+      mobileSelectMode &&
+      mobileSelectedRows.length > 0 &&
+      confirmMobileDelete ? (
+        <FormDialog
+          title={t("deleteSelected", { count: mobileSelectedRows.length })}
+          description={t("deleteRowsDescription")}
+          submitLabel={t("deleteAction")}
+          onClose={() => setConfirmMobileDelete(false)}
+          onSave={async () => {
+            await deleteRows(table, mobileSelectedRows);
+            setMobileSelection({ scope: selectionScope, active: false, selected: {} });
+            await refresh();
+          }}
+        >
+          <></>
+        </FormDialog>
+      ) : null}
       {stats ? (
         <ColumnStats
           table={table}

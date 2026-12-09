@@ -151,7 +151,9 @@
         context = Object.freeze({ ...context, locale: payload });
       } else if (event === "permissionschange" && typeof payload === "boolean") {
         context = Object.freeze({ ...context, canWrite: payload });
-      } else if (event !== "agentdone") {
+      } else if (event === "pinchange" && payload && typeof payload === "object") {
+        context = Object.freeze({ ...context, pin: payload });
+      } else if (event !== "agentdone" && event !== "openmenu" && event !== "back") {
         return;
       }
       for (const listener of listeners.get(event) ?? []) callListener(listener, payload);
@@ -193,9 +195,24 @@
     });
   }
 
+  function makeUi(capabilities) {
+    return Object.freeze({
+      routeChanged: (route) => request("ui.routeChanged", { route }),
+      ...(nativeTransport
+        ? { shareCsv: (name, text) => request("ui.shareCsv", { name, text }) }
+        : {}),
+      ...(capabilities?.setHeader
+        ? { setHeader: (header) => request("ui.setHeader", header) }
+        : {}),
+      ...(capabilities?.togglePin ? { togglePin: () => request("ui.togglePin", {}) } : {}),
+    });
+  }
+  let ui = makeUi();
+
   const ready = send("init", { sdk: version, assetMount }).then(
-    ({ entryUrl, fileUrlPrefix, ...initial }) => {
+    ({ entryUrl, fileUrlPrefix, capabilities, ...initial }) => {
       setAccess({ entryUrl, fileUrlPrefix });
+      ui = makeUi(capabilities);
       context = { route: "", canWrite: false, ...initial };
       setTheme(initial.theme);
       return context;
@@ -294,12 +311,9 @@
         };
       },
     }),
-    ui: Object.freeze({
-      routeChanged: (route) => request("ui.routeChanged", { route }),
-      ...(nativeTransport
-        ? { shareCsv: (name, text) => request("ui.shareCsv", { name, text }) }
-        : {}),
-    }),
+    get ui() {
+      return ui;
+    },
     ai: Object.freeze({ call: (name, input) => request("ai.call", { name, input }) }),
     agent: Object.freeze({ run: (input) => request("agent.run", input) }),
     assets: Object.freeze({
@@ -343,6 +357,9 @@
           "permissionschange",
           "fileaccesschange",
           "agentdone",
+          "openmenu",
+          "back",
+          "pinchange",
         ].includes(event) ||
         typeof listener !== "function"
       ) {

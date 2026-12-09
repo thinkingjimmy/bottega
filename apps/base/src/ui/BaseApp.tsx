@@ -42,6 +42,8 @@ export function BaseApp() {
   const [target, setTarget] = useState(() => baseTargetFromRoute(sdk.context.route));
   const [canWrite, setCanWrite] = useState(sdk.context.canWrite);
   const [theme, setTheme] = useState(sdk.context.theme);
+  const [pin, setPin] = useState(sdk.context.pin);
+  const nativeHeader = Boolean(sdk.ui.setHeader);
   const catalog = useCatalog();
   const usesTablePages = useSyncExternalStore(
     subscribeToNarrowTouch,
@@ -76,9 +78,16 @@ export function BaseApp() {
   }, [ready, route]);
 
   useEffect(() => {
+    if (ready && nativeHeader && (!activeName || !usesTablePages)) {
+      void sdk.ui.setHeader?.({ narrow: usesTablePages }).catch(() => undefined);
+    }
+  }, [ready, nativeHeader, activeName, usesTablePages]);
+
+  useEffect(() => {
     const select = sdk.on("navigate", (route) => setTarget(baseTargetFromRoute(route)));
     const updatePermission = sdk.on("permissionschange", setCanWrite);
     const updateTheme = sdk.on("themechange", setTheme);
+    const updatePin = sdk.on("pinchange", setPin);
     const updateLocale = sdk.on("localechange", (locale) => {
       const language = baseLocale(locale);
       document.documentElement.lang = language;
@@ -88,6 +97,7 @@ export function BaseApp() {
       select();
       updatePermission();
       updateTheme();
+      updatePin();
       updateLocale();
     };
   }, []);
@@ -180,6 +190,13 @@ export function BaseApp() {
             }
             table={active}
             compactLayout={!usesTablePages}
+            mobileLayout={usesTablePages}
+            nativeHeader={nativeHeader}
+            pin={pin}
+            onTogglePin={
+              sdk.ui.togglePin ? () => void sdk.ui.togglePin!().catch(() => undefined) : undefined
+            }
+            onBackToTables={() => setTarget({})}
             revision={catalog.revision}
             refresh={catalog.refresh}
             theme={theme}

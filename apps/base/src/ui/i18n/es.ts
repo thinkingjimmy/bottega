@@ -225,4 +225,11 @@ export const es = {
   filtersApplied: "{{count}} filtros aplicados",
   filtersApplied_one: "{{count}} filtro aplicado",
   noTableMatch: "No hay tablas que coincidan.",
+  moreActions: "Más acciones",
+  switchTable: "Cambiar de tabla",
+  addToNavigation: "Fijar en la navegación",
+  removeFromNavigation: "Quitar de la navegación",
+  selectedRowsCount: "{{count}} filas seleccionadas",
+  selectedRowsCount_one: "{{count}} fila seleccionada",
+  selectRowsHint: "Selecciona filas para eliminar",
 };

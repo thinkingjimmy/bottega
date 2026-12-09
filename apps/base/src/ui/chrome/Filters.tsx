@@ -66,7 +66,7 @@ export function Filters({
   );
 }
 
-function FilterForm({
+export function FilterForm({
   columns,
   filters,
   onApply,

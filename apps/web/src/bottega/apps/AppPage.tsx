@@ -8,16 +8,19 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import {
   BOTTEGA_BASE_APP_ID,
+  baseTableFromRoute,
   type AppDetail,
   type AppRef,
+  type BaseHeader,
   type EnvironmentId,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { T } from "gt-react";
-import { AppWindow, ChevronLeft } from "lucide-react";
+import { T, useGT } from "gt-react";
+import { AppWindow, ChevronLeft, Ellipsis } from "lucide-react";
 import { useContext, useState } from "react";
+import { Button } from "../../components/ui/button";
 import { SidebarInset } from "../../components/ui/sidebar";
 import { WorkspacePageHeader } from "../../components/WorkspacePageHeader";
 import { isElectron } from "../../env";
@@ -45,23 +48,38 @@ function AppPageHeader({
   environmentId,
   route,
   reloadKey,
+  sidebar,
+  baseHeader,
+  visitedTableList = false,
+  onBaseBack,
+  onBaseMore,
   forceShow = false,
 }: {
   app: AppDetail;
   environmentId: EnvironmentId;
   route: string | undefined;
   reloadKey: string;
+  sidebar: ReturnType<typeof useAppSidebarToggle>;
+  baseHeader?: BaseHeader | undefined;
+  visitedTableList?: boolean;
+  onBaseBack?: (() => void) | undefined;
+  onBaseMore?: (() => void) | undefined;
   forceShow?: boolean;
 }) {
+  const gt = useGT();
   const isBase = app.appId === BOTTEGA_BASE_APP_ID;
-  const sidebar = useAppSidebarToggle(app, environmentId, isBase ? route : undefined);
   const errorHistory = useEnvironmentQuery(
     isBase && sidebar.added
       ? appErrors({ environmentId, input: { projectId: app.projectId, appId: app.appId } })
       : null,
   );
+  const narrowMergedBase = Boolean(isBase && !forceShow && baseHeader?.narrow && baseHeader.title);
   const hideForPinnedBase =
-    isBase && sidebar.added && !forceShow && (errorHistory.data?.errors.length ?? 0) === 0;
+    !narrowMergedBase &&
+    isBase &&
+    sidebar.added &&
+    !forceShow &&
+    (errorHistory.data?.errors.length ?? 0) === 0;
   const backLink = isBase
     ? ({ to: "/apps/base", search: {} } as const)
     : ({
@@ -69,6 +87,61 @@ function AppPageHeader({
         params: { entry: app.appId },
         search: { projectId: app.projectId, environmentId },
       } as const);
+  if (narrowMergedBase && baseHeader?.title) {
+    return (
+      <WorkspacePageHeader
+        electron={isElectron}
+        data-base-mobile-header="merged"
+        className="border-b border-border/60"
+      >
+        {visitedTableList && onBaseBack ? (
+          <Button
+            type="button"
+            size="icon-xs"
+            variant="ghost-muted"
+            className="[-webkit-app-region:no-drag] shrink-0"
+            aria-label={gt`Back`}
+            onClick={onBaseBack}
+          >
+            <ChevronLeft className="size-4" />
+          </Button>
+        ) : (
+          <Link
+            to="/apps/base"
+            search={{}}
+            aria-label={gt`All Base`}
+            className="[-webkit-app-region:no-drag] flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+          >
+            <ChevronLeft className="size-4" />
+          </Link>
+        )}
+        <div className="min-w-0 flex-1 text-center">
+          <h1 className="truncate text-sm font-semibold leading-tight">{baseHeader.title}</h1>
+          {baseHeader.subtitle ? (
+            <p className="truncate text-2xs leading-tight text-muted-foreground">
+              {baseHeader.subtitle}
+            </p>
+          ) : null}
+        </div>
+        <AppProblemIndicator
+          app={app}
+          environmentId={environmentId}
+          reloadKey={reloadKey}
+          placement="header"
+        />
+        <Button
+          type="button"
+          size="icon-xs"
+          variant="ghost-muted"
+          className="[-webkit-app-region:no-drag] shrink-0"
+          aria-label={gt`More actions`}
+          onClick={onBaseMore}
+        >
+          <Ellipsis className="size-4" />
+        </Button>
+      </WorkspacePageHeader>
+    );
+  }
   return (
     <WorkspacePageHeader
       electron={isElectron}
@@ -99,8 +172,10 @@ function AppPageHeader({
   );
 }
 
-function AppView({
-  app,
+function LoadedAppView({
+  current,
+  target,
+  refreshDetail,
   environmentId,
   surface,
   route,
@@ -108,8 +183,10 @@ function AppView({
   routeKey,
   onRoute,
 }: {
-  app: AppRef;
-  environmentId: EnvironmentId | null;
+  current: AppDetail;
+  target: ReturnType<typeof useAppDetail>["target"];
+  refreshDetail: () => void;
+  environmentId: EnvironmentId;
   surface: AppSurface;
   route?: string | undefined;
   routeRevision?: number | undefined;
@@ -119,25 +196,18 @@ function AppView({
   const registry = useContext(RegistryContext);
   const [activeRoute, setActiveRoute] = useState<string>();
   const [frameFailed, setFrameFailed] = useState(false);
-  const { target, detail } = useAppDetail(app, environmentId);
-  if (detail.error || !detail.data || !environmentId) {
-    return (
-      <div className="grid min-h-0 min-w-0 flex-1 place-items-center p-6 text-center text-sm text-muted-foreground">
-        {detail.error ? (
-          <p role="alert">
-            <T>This app is unavailable.</T>
-          </p>
-        ) : (
-          <p role="status">
-            <T>Loading app…</T>
-          </p>
-        )}
-      </div>
-    );
-  }
-  const current = detail.data;
-  const currentRoute = onRoute ? (route ?? activeRoute) : (activeRoute ?? route);
-  const reloadKey = routeKey ?? appReloadKey(surface, environmentId, app);
+  const [baseHeader, setBaseHeader] = useState<BaseHeader>({});
+  const [openMenuSignal, setOpenMenuSignal] = useState(0);
+  const [backSignal, setBackSignal] = useState(0);
+  const [visitedTableList, setVisitedTableList] = useState(() => !baseTableFromRoute(route ?? ""));
+  const isBasePage = surface === "page" && current.appId === BOTTEGA_BASE_APP_ID;
+  const currentRoute = onRoute ? route || activeRoute : (activeRoute ?? route);
+  const sidebar = useAppSidebarToggle(
+    current,
+    environmentId,
+    current.appId === BOTTEGA_BASE_APP_ID ? currentRoute : undefined,
+  );
+  const reloadKey = routeKey ?? appReloadKey(surface, environmentId, current);
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col" data-app-view={surface}>
       {surface === "window" ? <title>{current.name}</title> : null}
@@ -147,6 +217,11 @@ function AppView({
           environmentId={environmentId}
           route={currentRoute}
           reloadKey={reloadKey}
+          sidebar={sidebar}
+          baseHeader={isBasePage ? baseHeader : undefined}
+          visitedTableList={visitedTableList}
+          onBaseBack={() => setBackSignal((count) => count + 1)}
+          onBaseMore={() => setOpenMenuSignal((count) => count + 1)}
           forceShow={frameFailed}
         />
       ) : null}
@@ -176,14 +251,26 @@ function AppView({
         reloadKey={reloadKey}
         route={route}
         routeRevision={routeRevision}
+        pin={isBasePage ? { canToggle: sidebar.available, pinned: sidebar.added } : undefined}
+        openMenuSignal={isBasePage ? openMenuSignal : 0}
+        backSignal={isBasePage ? backSignal : 0}
+        onHeader={isBasePage ? setBaseHeader : undefined}
+        onTogglePin={isBasePage ? sidebar.toggle : undefined}
         onStatusChange={(status) => {
           if (status === "ready") {
             setFrameFailed(false);
-          } else if (status === "failed" || status === "navigated") {
-            setFrameFailed(true);
+          } else {
+            setBaseHeader({});
+            if (status === "failed" || status === "navigated") {
+              setFrameFailed(true);
+            }
           }
         }}
         reportRoute={(next) => {
+          if (isBasePage && !baseTableFromRoute(next)) {
+            setVisitedTableList(true);
+            setBaseHeader({});
+          }
           if (routeKey) {
             useAppPanelRoutes.getState().report(routeKey, next);
           } else {
@@ -201,10 +288,58 @@ function AppView({
             },
           });
           if (access.snapshotId === current.snapshotId) return access;
-          detail.refresh();
+          refreshDetail();
         }}
       />
     </div>
+  );
+}
+
+function AppView({
+  app,
+  environmentId,
+  surface,
+  route,
+  routeRevision,
+  routeKey,
+  onRoute,
+}: {
+  app: AppRef;
+  environmentId: EnvironmentId | null;
+  surface: AppSurface;
+  route?: string | undefined;
+  routeRevision?: number | undefined;
+  routeKey?: string | undefined;
+  onRoute?: ((route: string) => void) | undefined;
+}) {
+  const { target, detail } = useAppDetail(app, environmentId);
+  if (detail.error || !detail.data || !environmentId) {
+    return (
+      <div className="grid min-h-0 min-w-0 flex-1 place-items-center p-6 text-center text-sm text-muted-foreground">
+        {detail.error ? (
+          <p role="alert">
+            <T>This app is unavailable.</T>
+          </p>
+        ) : (
+          <p role="status">
+            <T>Loading app…</T>
+          </p>
+        )}
+      </div>
+    );
+  }
+  return (
+    <LoadedAppView
+      current={detail.data}
+      target={target}
+      refreshDetail={detail.refresh}
+      environmentId={environmentId}
+      surface={surface}
+      route={route}
+      routeRevision={routeRevision}
+      routeKey={routeKey}
+      onRoute={onRoute}
+    />
   );
 }
 

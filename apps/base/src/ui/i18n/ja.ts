@@ -222,4 +222,11 @@ export const ja = {
   filtersApplied: "{{count}} 件のフィルターを適用中",
   filtersApplied_one: "{{count}} 件のフィルターを適用中",
   noTableMatch: "一致するテーブルはありません。",
+  moreActions: "その他の操作",
+  switchTable: "テーブルを切り替え",
+  addToNavigation: "ナビゲーションに追加",
+  removeFromNavigation: "ナビゲーションから削除",
+  selectedRowsCount: "{{count}} 行を選択中",
+  selectedRowsCount_one: "{{count}} 行を選択中",
+  selectRowsHint: "削除する行を選択",
 };

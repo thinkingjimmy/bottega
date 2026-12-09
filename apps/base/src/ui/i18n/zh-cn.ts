@@ -214,4 +214,11 @@ export const zh_cn = {
   filtersApplied: "已应用 {{count}} 个筛选条件",
   filtersApplied_one: "已应用 {{count}} 个筛选条件",
   noTableMatch: "没有匹配的数据表。",
+  moreActions: "更多操作",
+  switchTable: "切换数据表",
+  addToNavigation: "固定到导航",
+  removeFromNavigation: "从导航移除",
+  selectedRowsCount: "已选 {{count}} 行",
+  selectedRowsCount_one: "已选 {{count}} 行",
+  selectRowsHint: "点选行以批量删除",
 };
