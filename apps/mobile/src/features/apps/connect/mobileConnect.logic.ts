@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Mobile saved connections, relay-discovered account computers, discovery error state, and persisted removed environment IDs.
- * [OUTPUT]: Deduplicated mobile computer list for the Connect tree, hero card summary, and discovery notice resolution.
+ * [INPUT]: Mobile saved connections, relay-discovered account computers, catalog routing permissions, discovery error state, and persisted removed environment IDs.
+ * [OUTPUT]: Deduplicated mobile computer list for the Connect tree, connector line presentation, code hosting sharing rows, hero card summary, and discovery notice resolution.
  * [POS]: Pure domain model for mobile Connect screens.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -11,7 +11,15 @@ import {
   type ConnectIncompatibility,
 } from "@t3tools/client-runtime/bottega/connect-compatibility";
 import { resolveEnvironmentListAvailability } from "@t3tools/client-runtime/bottega/environment-availability";
-import { type ConnectionAttemptError } from "@t3tools/client-runtime/connection";
+import {
+  type ConnectionAttemptError,
+  type ConnectionCatalogEntry,
+  type PullRequestRoutingPermission,
+  type StoredPullRequestRoutingPermission,
+  connectionCatalogDisplayUrl,
+  pullRequestRoutingConnectionKey,
+  pullRequestRoutingPermissionFor,
+} from "@t3tools/client-runtime/connection";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import type { Discovery } from "@t3tools/client-runtime/relay";
 import {
@@ -20,6 +28,15 @@ import {
   resolveEnvironmentDisplayName,
   resolveEnvironmentMachineKind,
 } from "@t3tools/contracts";
+import {
+  CONNECT_DIMMED_LINE_OPACITY,
+  CONNECT_DISCONNECTED_LINE_DASH,
+  CONNECT_DISCONNECTED_LINE_OPACITY,
+  CONNECT_LINE_STROKE_WIDTH,
+  CONNECT_OFFLINE_LINE_DASH,
+  CONNECT_SELECTED_LINE_STROKE_WIDTH,
+  CONNECT_WARNING_LINE_DASH,
+} from "@t3tools/shared/bottega/connect";
 import * as Option from "effect/Option";
 
 import type { MessageResolver } from "../../../i18n/messages";
@@ -175,6 +192,63 @@ export function onlineComputerNames(
     .map((computer) => computer.name);
 }
 
+export type MobileConnectorLineTone = "active" | "warning" | "muted";
+
+export interface MobileConnectorLine {
+  readonly key: string;
+  readonly tone: MobileConnectorLineTone;
+  readonly endX: number;
+  readonly strokeWidth: number;
+  readonly strokeOpacity: number;
+  readonly strokeDasharray: string | undefined;
+}
+
+/**
+ * Resolves the SVG connector line attributes for a computer row in the mobile Connect tree,
+ * matching desktop ConnectDeviceMap's active, warning, offline, disconnected, and dimmed styles.
+ * Keys the Path by dash style so iOS Fabric (react-native-svg) remounts the view instead of
+ * retaining a stale strokeDasharray when a computer transitions back to online.
+ */
+export function resolveMobileConnectorLine(input: {
+  readonly environmentId: EnvironmentId;
+  readonly status: MobileComputerStatus;
+  readonly selected: boolean;
+  readonly dimmed?: boolean;
+}): MobileConnectorLine {
+  const active = input.status === "online";
+  const warning =
+    input.status === "connecting" ||
+    input.status === "reconnecting" ||
+    input.status === "incompatible";
+  const disconnected = input.status === "disconnected";
+  const dashKind = active
+    ? "solid"
+    : warning
+      ? "warning"
+      : disconnected
+        ? "disconnected"
+        : "offline";
+  return {
+    key: `line-${input.environmentId}-${dashKind}`,
+    tone: active ? "active" : warning ? "warning" : "muted",
+    endX: active ? 34 : 37,
+    strokeWidth:
+      active && input.selected ? CONNECT_SELECTED_LINE_STROKE_WIDTH : CONNECT_LINE_STROKE_WIDTH,
+    strokeOpacity: input.dimmed
+      ? CONNECT_DIMMED_LINE_OPACITY
+      : disconnected
+        ? CONNECT_DISCONNECTED_LINE_OPACITY
+        : 1,
+    strokeDasharray: active
+      ? undefined
+      : warning
+        ? CONNECT_WARNING_LINE_DASH
+        : disconnected
+          ? CONNECT_DISCONNECTED_LINE_DASH
+          : CONNECT_OFFLINE_LINE_DASH,
+  };
+}
+
 export interface MobileDiscoveryNotice {
   readonly detail: string | null;
   readonly traceId: string | null;
@@ -199,4 +273,68 @@ export function resolveMobileDiscoveryNotice(input: {
     detail,
     traceId: rawError?.traceId ?? null,
   };
+}
+
+export interface MobileCodeHostingSharingRow {
+  readonly environmentId: EnvironmentId;
+  readonly name: string;
+  /** Shown only when multiple computers share the same display name so endpoints stay distinguishable. */
+  readonly detail: string | null;
+  readonly permission: PullRequestRoutingPermission;
+  readonly disabled: boolean;
+}
+
+/**
+ * Resolves per-computer code hosting sharing rows in the same display order and naming
+ * as the Connect computer tree, backed by the connection catalog's routing permissions.
+ */
+export function buildMobileCodeHostingSharingRows(input: {
+  readonly catalogEntries: ReadonlyMap<EnvironmentId, ConnectionCatalogEntry>;
+  readonly catalogReady: boolean;
+  readonly permissions: ReadonlyArray<StoredPullRequestRoutingPermission>;
+  readonly computers: ReadonlyArray<MobileConnectComputer>;
+}): ReadonlyArray<MobileCodeHostingSharingRow> {
+  const computerById = new Map<EnvironmentId, { computer: MobileConnectComputer; order: number }>();
+  input.computers.forEach((computer, index) => {
+    computerById.set(computer.environmentId, { computer, order: index });
+  });
+
+  const pending: Array<{
+    readonly environmentId: EnvironmentId;
+    readonly name: string;
+    readonly identifier: string;
+    readonly permission: PullRequestRoutingPermission;
+    readonly disabled: boolean;
+    readonly order: number;
+  }> = [];
+  const nameCounts = new Map<string, number>();
+
+  for (const entry of input.catalogEntries.values()) {
+    const environmentId = entry.target.environmentId;
+    const match = computerById.get(environmentId);
+    const name = match?.computer.name ?? entry.target.label;
+    const targetLabel = entry.target.label.trim();
+    const fallbackLabel = targetLabel.length > 0 && targetLabel !== name ? targetLabel : null;
+    nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
+    pending.push({
+      environmentId,
+      name,
+      identifier: connectionCatalogDisplayUrl(entry) ?? fallbackLabel ?? environmentId,
+      permission: pullRequestRoutingPermissionFor(entry, input.permissions),
+      disabled: !input.catalogReady || pullRequestRoutingConnectionKey(entry) === null,
+      order: match?.order ?? Number.MAX_SAFE_INTEGER,
+    });
+  }
+
+  return pending
+    .sort(
+      (a, b) =>
+        a.order - b.order ||
+        a.name.localeCompare(b.name) ||
+        a.identifier.localeCompare(b.identifier),
+    )
+    .map(({ order: _order, identifier, ...row }) => ({
+      ...row,
+      detail: (nameCounts.get(row.name) ?? 0) > 1 ? identifier : null,
+    }));
 }

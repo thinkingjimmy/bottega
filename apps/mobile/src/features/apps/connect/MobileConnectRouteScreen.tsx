@@ -16,7 +16,10 @@ import { managedUpdatesDenial } from "@t3tools/client-runtime/contract-labels";
 import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId, EnvironmentMachineKind } from "@t3tools/contracts";
-import { resolveConnectAccountIdentity } from "@t3tools/shared/bottega/connect";
+import {
+  CONNECT_DIMMED_LINE_OPACITY,
+  resolveConnectAccountIdentity,
+} from "@t3tools/shared/bottega/connect";
 import { AsyncResult } from "effect/reactivity";
 import { useGT, useMessages } from "gt-react-native";
 import { useEffect, useRef, useState } from "react";
@@ -53,6 +56,7 @@ import { MobileConnectComputerSheet } from "./MobileConnectComputerSheet";
 import { MobileConnectMoreSettings } from "./MobileConnectMoreSettings";
 import {
   buildMobileComputerList,
+  resolveMobileConnectorLine,
   resolveMobileDiscoveryNotice,
   type MobileConnectComputer,
 } from "./mobileConnect.logic";
@@ -432,7 +436,10 @@ function ConfiguredMobileConnectRouteScreen() {
                   isDark={isDark}
                   onSelect={(computer) => setSelectedEnvironmentId(computer.environmentId)}
                 />
-                <MobileConnectMoreSettings connectedComputerCount={onlineCount} />
+                <MobileConnectMoreSettings
+                  computers={computers}
+                  connectedComputerCount={onlineCount}
+                />
               </>
             )}
           </>
@@ -515,20 +522,31 @@ function MobileComputerTreeCard({
                     ? Math.max(pillBottom, rowCenters[prevComputer.environmentId]! - 10)
                     : pillBottom;
                 const curveStartY = Math.max(prevY, cy - 12);
-                const active = computer.status === "online";
-                const connecting =
-                  computer.status === "connecting" || computer.status === "reconnecting";
-                const endX = active ? 34 : 37;
-                const d = `M 18 ${prevY} L 18 ${curveStartY} C 18 ${cy - 2}, 23 ${cy}, ${endX} ${cy}`;
+                const connector = resolveMobileConnectorLine({
+                  environmentId: computer.environmentId,
+                  status: computer.status,
+                  selected: selectedId === computer.environmentId,
+                  dimmed: selectedId !== null && selectedId !== computer.environmentId,
+                });
+                const d = `M 18 ${prevY} L 18 ${curveStartY} C 18 ${cy - 2}, 23 ${cy}, ${connector.endX} ${cy}`;
 
                 return (
                   <Path
-                    key={`line-${computer.environmentId}`}
+                    key={connector.key}
                     d={d}
                     fill="none"
-                    stroke={active ? emeraldColor : connecting ? warningColor : mutedLineColor}
-                    strokeWidth={active ? 1.6 : 1.5}
-                    strokeDasharray={active ? undefined : "3 4"}
+                    stroke={
+                      connector.tone === "active"
+                        ? emeraldColor
+                        : connector.tone === "warning"
+                          ? warningColor
+                          : mutedLineColor
+                    }
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeOpacity={connector.strokeOpacity}
+                    strokeWidth={connector.strokeWidth}
+                    strokeDasharray={connector.strokeDasharray}
                   />
                 );
               })}
@@ -540,6 +558,11 @@ function MobileComputerTreeCard({
                     key={`arrow-${computer.environmentId}`}
                     points={`32,${cy - 3.5} 38,${cy} 32,${cy + 3.5}`}
                     fill={emeraldColor}
+                    opacity={
+                      selectedId !== null && selectedId !== computer.environmentId
+                        ? CONNECT_DIMMED_LINE_OPACITY
+                        : 1
+                    }
                   />
                 );
               })}

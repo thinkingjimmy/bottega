@@ -1,24 +1,39 @@
 /**
- * [INPUT]: Synthetic saved mobile environments, relay discovery maps, and remembered disconnect IDs.
- * [OUTPUT]: Unit tests for mobile Connect deduplication, sorting, display naming, and PRD §8.6 copy rules.
+ * [INPUT]: Synthetic saved mobile environments, relay discovery maps, catalog routing entries, and remembered disconnect IDs.
+ * [OUTPUT]: Unit tests for mobile Connect deduplication, sorting, display naming, connector line styling, code hosting sharing rows, and PRD §8.6 copy rules.
  * [POS]: Covers pure mobile Connect domain logic.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import {
+  BearerConnectionTarget,
+  type ConnectionCatalogEntry,
+  RelayConnectionTarget,
+  pullRequestRoutingConnectionKey,
+} from "@t3tools/client-runtime/connection";
 import type { Discovery } from "@t3tools/client-runtime/relay";
 import {
   DEFAULT_SERVER_SETTINGS,
   EnvironmentId,
   ORCHESTRATION_PROTOCOL_VERSION,
 } from "@t3tools/contracts";
-import { findForbiddenConnectTerms } from "@t3tools/shared/bottega/connect";
+import {
+  CONNECT_DIMMED_LINE_OPACITY,
+  CONNECT_DISCONNECTED_LINE_DASH,
+  CONNECT_DISCONNECTED_LINE_OPACITY,
+  CONNECT_OFFLINE_LINE_DASH,
+  CONNECT_WARNING_LINE_DASH,
+  findForbiddenConnectTerms,
+} from "@t3tools/shared/bottega/connect";
 import * as Option from "effect/Option";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { EnvironmentPresentation } from "../../../state/environments";
 import {
+  buildMobileCodeHostingSharingRows,
   buildMobileComputerList,
   onlineComputerNames,
+  resolveMobileConnectorLine,
   resolveMobileDiscoveryNotice,
 } from "./mobileConnect.logic";
 
@@ -322,9 +337,6 @@ describe("buildMobileComputerList", () => {
       "Rename and icon",
       "Sign it out of my account",
       "Advanced",
-      "Notify this phone when an agent finishes",
-      "Show agent progress on the Lock Screen",
-      "Share code hosting logins across my computers",
       "Next step: sign in on your computer",
       "Want to add another computer? Open Bottega on it and sign in to the same account. It appears here automatically.",
     ];
@@ -382,5 +394,268 @@ describe("resolveMobileDiscoveryNotice", () => {
       detail: "Relay returned 503",
       traceId: "trc_123",
     });
+  });
+});
+
+describe("buildMobileCodeHostingSharingRows", () => {
+  it("resolves custom computer names, tree ordering, permissions, and disabled states", () => {
+    const mbpId = EnvironmentId.make("env-mbp");
+    const miniId = EnvironmentId.make("env-mini");
+    const extraId = EnvironmentId.make("env-extra");
+
+    const computers = buildMobileComputerList({
+      environments: [
+        makeEnvironment({
+          id: miniId,
+          label: "mac-mini.local",
+          displayName: "JimmyWong 的 Mac mini",
+          connected: false,
+        }),
+        makeEnvironment({
+          id: mbpId,
+          label: "jimmys-mbp.local",
+          displayName: "Jimmy's MacBook Pro",
+          connected: true,
+        }),
+      ],
+      discoveredEnvironments: new Map(),
+      removedEnvironmentIds: new Set(),
+    });
+
+    const mbpEntry: ConnectionCatalogEntry = {
+      target: new RelayConnectionTarget({ environmentId: mbpId, label: "jimmys-mbp.local" }),
+      profile: Option.none(),
+      enabled: true,
+    };
+    const miniEntry: ConnectionCatalogEntry = {
+      target: new RelayConnectionTarget({ environmentId: miniId, label: "mac-mini.local" }),
+      profile: Option.none(),
+      enabled: true,
+    };
+    const unkeyedEntry: ConnectionCatalogEntry = {
+      target: new BearerConnectionTarget({
+        environmentId: extraId,
+        label: "Backup Box",
+        connectionId: "conn-extra",
+      }),
+      profile: Option.none(),
+      enabled: true,
+    };
+
+    const mbpKey = pullRequestRoutingConnectionKey(mbpEntry);
+    expect(mbpKey).not.toBeNull();
+
+    const catalogEntries = new Map<EnvironmentId, ConnectionCatalogEntry>([
+      [extraId, unkeyedEntry],
+      [miniId, miniEntry],
+      [mbpId, mbpEntry],
+    ]);
+
+    const rows = buildMobileCodeHostingSharingRows({
+      catalogEntries,
+      catalogReady: true,
+      permissions: [
+        {
+          environmentId: mbpId,
+          connectionKey: mbpKey!,
+          permission: "read",
+        },
+      ],
+      computers,
+    });
+
+    expect(rows).toEqual([
+      {
+        environmentId: mbpId,
+        name: "Jimmy's MacBook Pro",
+        detail: null,
+        permission: "read",
+        disabled: false,
+      },
+      {
+        environmentId: miniId,
+        name: "JimmyWong 的 Mac mini",
+        detail: null,
+        permission: "off",
+        disabled: false,
+      },
+      {
+        environmentId: extraId,
+        name: "Backup Box",
+        detail: null,
+        permission: "off",
+        disabled: true,
+      },
+    ]);
+
+    const whileLoading = buildMobileCodeHostingSharingRows({
+      catalogEntries,
+      catalogReady: false,
+      permissions: [],
+      computers,
+    });
+    expect(whileLoading.every((row) => row.disabled)).toBe(true);
+  });
+
+  it("prefers distinct connection labels over internal IDs when two computers share the same display name", () => {
+    const firstId = EnvironmentId.make("env-mac-1");
+    const secondId = EnvironmentId.make("env-mac-2");
+    const thirdId = EnvironmentId.make("env-mac-3");
+    const uniqueId = EnvironmentId.make("env-linux");
+
+    const computers = buildMobileComputerList({
+      environments: [
+        makeEnvironment({ id: firstId, label: "a.local", displayName: "MacBook Pro" }),
+        makeEnvironment({ id: secondId, label: "b.local", displayName: "MacBook Pro" }),
+        makeEnvironment({ id: thirdId, label: "MacBook Pro", displayName: "MacBook Pro" }),
+        makeEnvironment({ id: uniqueId, label: "c.local", displayName: "Linux Box" }),
+      ],
+      discoveredEnvironments: new Map(),
+      removedEnvironmentIds: new Set(),
+    });
+
+    const catalogEntries = new Map<EnvironmentId, ConnectionCatalogEntry>([
+      [
+        firstId,
+        {
+          target: new RelayConnectionTarget({ environmentId: firstId, label: "a.local" }),
+          profile: Option.none(),
+          enabled: true,
+        },
+      ],
+      [
+        secondId,
+        {
+          target: new RelayConnectionTarget({ environmentId: secondId, label: "b.local" }),
+          profile: Option.none(),
+          enabled: true,
+        },
+      ],
+      [
+        thirdId,
+        {
+          target: new RelayConnectionTarget({ environmentId: thirdId, label: "MacBook Pro" }),
+          profile: Option.none(),
+          enabled: true,
+        },
+      ],
+      [
+        uniqueId,
+        {
+          target: new RelayConnectionTarget({ environmentId: uniqueId, label: "c.local" }),
+          profile: Option.none(),
+          enabled: true,
+        },
+      ],
+    ]);
+
+    const rows = buildMobileCodeHostingSharingRows({
+      catalogEntries,
+      catalogReady: true,
+      permissions: [],
+      computers,
+    });
+
+    expect(
+      rows.map((row) => ({ id: row.environmentId, name: row.name, detail: row.detail })),
+    ).toEqual([
+      { id: uniqueId, name: "Linux Box", detail: null },
+      { id: firstId, name: "MacBook Pro", detail: "a.local" },
+      { id: secondId, name: "MacBook Pro", detail: "b.local" },
+      { id: thirdId, name: "MacBook Pro", detail: thirdId },
+    ]);
+  });
+});
+
+describe("resolveMobileConnectorLine", () => {
+  it("aligns dash patterns, tones, widths, and selection dimming with desktop and remounts Path when returning online", () => {
+    const miniId = EnvironmentId.make("env-mini");
+
+    const online = resolveMobileConnectorLine({
+      environmentId: miniId,
+      status: "online",
+      selected: false,
+    });
+    const onlineSelected = resolveMobileConnectorLine({
+      environmentId: miniId,
+      status: "online",
+      selected: true,
+    });
+    const onlineDimmed = resolveMobileConnectorLine({
+      environmentId: miniId,
+      status: "online",
+      selected: false,
+      dimmed: true,
+    });
+    const connecting = resolveMobileConnectorLine({
+      environmentId: miniId,
+      status: "connecting",
+      selected: false,
+    });
+    const reconnecting = resolveMobileConnectorLine({
+      environmentId: miniId,
+      status: "reconnecting",
+      selected: false,
+    });
+    const incompatible = resolveMobileConnectorLine({
+      environmentId: miniId,
+      status: "incompatible",
+      selected: false,
+    });
+    const offline = resolveMobileConnectorLine({
+      environmentId: miniId,
+      status: "offline",
+      selected: false,
+    });
+    const disconnected = resolveMobileConnectorLine({
+      environmentId: miniId,
+      status: "disconnected",
+      selected: true,
+    });
+
+    expect(online).toEqual({
+      key: "line-env-mini-solid",
+      tone: "active",
+      endX: 34,
+      strokeWidth: 1.5,
+      strokeOpacity: 1,
+      strokeDasharray: undefined,
+    });
+    expect(onlineSelected.strokeWidth).toBe(2.1);
+    expect(onlineDimmed.strokeOpacity).toBe(CONNECT_DIMMED_LINE_OPACITY);
+
+    for (const warningLine of [connecting, reconnecting, incompatible]) {
+      expect(warningLine).toEqual({
+        key: "line-env-mini-warning",
+        tone: "warning",
+        endX: 37,
+        strokeWidth: 1.5,
+        strokeOpacity: 1,
+        strokeDasharray: CONNECT_WARNING_LINE_DASH,
+      });
+    }
+
+    expect(offline).toEqual({
+      key: "line-env-mini-offline",
+      tone: "muted",
+      endX: 37,
+      strokeWidth: 1.5,
+      strokeOpacity: 1,
+      strokeDasharray: CONNECT_OFFLINE_LINE_DASH,
+    });
+
+    expect(disconnected).toEqual({
+      key: "line-env-mini-disconnected",
+      tone: "muted",
+      endX: 37,
+      strokeWidth: 1.5,
+      strokeOpacity: CONNECT_DISCONNECTED_LINE_OPACITY,
+      strokeDasharray: CONNECT_DISCONNECTED_LINE_DASH,
+    });
+
+    // Distinct keys force react-native-svg on iOS Fabric to remount Path instead of keeping a stale dash array.
+    for (const nonOnline of [connecting, reconnecting, incompatible, offline, disconnected]) {
+      expect(online.key).not.toBe(nonOnline.key);
+    }
   });
 });

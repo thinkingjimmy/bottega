@@ -149,3 +149,15 @@ diff --git a/apple/Text/RNSVGGlyphContext.mm b/apple/Text/RNSVGGlyphContext.mm
    CTFontRef ref = (__bridge CTFontRef)font;
  
    double weight = topFont_->absoluteFontWeight;
+diff --git a/apple/Utils/RNSVGFabricConversions.h b/apple/Utils/RNSVGFabricConversions.h
+--- a/apple/Utils/RNSVGFabricConversions.h
++++ b/apple/Utils/RNSVGFabricConversions.h
+@@ -135,6 +135,8 @@
+   id strokeDasharray = RNSVGConvertFollyDynamicToId(renderableProps.strokeDasharray);
+   if (strokeDasharray != nil) {
+     renderableNode.strokeDasharray = [RCTConvert RNSVGLengthArray:strokeDasharray];
++  } else {
++    renderableNode.strokeDasharray = nil;
+   }
+   renderableNode.strokeDashoffset = renderableProps.strokeDashoffset;
+   renderableNode.strokeMiterlimit = renderableProps.strokeMiterlimit;

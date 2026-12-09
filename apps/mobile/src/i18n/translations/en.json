@@ -760,6 +760,7 @@
   ],
   "10de548c96c85de5": "Return key",
   "10f5f1cd2604f6b7": "Test",
+  "1106ec7a22d9ec05": "Allow commenting, merging, and other PR actions",
   "111753b9d199c017": [
     [
       "count",
@@ -2112,6 +2113,7 @@
   "2a2660f4ff5ab85f": "recurring",
   "2a29fb41bba03127": ["Math: ", ["speech"]],
   "2a2f509dc02395c0": "Click in the preview browser",
+  "2a5a7a4b0e7218a2": "Alerts",
   "2a61b633ec5035a5": "No agents yet",
   "2a6996f273ed3e20": ["Showing ", ["listed"], " of ", ["total"]],
   "2a69e5a7c987613a": "Computer use",
@@ -2788,6 +2790,7 @@
   "376c1a919cb09310": "Load more files",
   "377aa4ea24aa0c3b": "Save the task to get its webhook URL.",
   "3784848cc2c6116c": "Control previews",
+  "378f8cb35ac0e8fd": "Shares PR data for reading",
   "37c2334897cd002b": ["Phase ", ["number"]],
   "37c363ef09a08a15": ["removed the ", ["label"], " label"],
   "37cf0f199f9afac1": "Stop watching",
@@ -3193,6 +3196,7 @@
   "3e3a40cbf9002768": "Could not clone",
   "3e4009e52983e6cb": ["Copy ", ["command"]],
   "3e40d8b828e2990d": ["Make sure Bottega is running on ", ["host"], "."],
+  "3e466688c3bcba1c": "Enable on both computers. PR actions require Read and act on both. Applies only to this phone.",
   "3e54b96ccd99a3d1": [
     [
       "count",
@@ -3206,6 +3210,7 @@
   "3e57ed46943fa383": "Retry cancel",
   "3e6dabf84db3ba18": "Submit answers",
   "3e707505cd7d6d4c": "Streaming file previews are unavailable in this runtime.",
+  "3e7a22e2a9c7ddf1": "Keep PR requests on this computer",
   "3e7ac644de5ef747": "Search files",
   "3e8600bbd366d3b6": "Copy link",
   "3ec5fb24a1d31358": "Clear",
@@ -3617,7 +3622,6 @@
     ]
   ],
   "46c9b68e8ae24217": "Project",
-  "46daf6cc32649428": "Show agent progress on the Lock Screen",
   "46db66aa80b96c4f": [
     [
       "count",
@@ -4968,7 +4972,6 @@
   "657347e47cac502f": "Video decoder fell behind. Reconnecting…",
   "6584426816280685": "Environment not connected",
   "65981672e5826f72": "Saved drafts could not be loaded. Try again.",
-  "6599b93251125196": "Notify this phone when an agent finishes",
   "659c3e2a86becef7": "Check linked issues",
   "65a0c52354e19a48": [
     "This ",
@@ -5082,6 +5085,7 @@
     " runs an older server version and is excluded from totals."
   ],
   "67be8dbe33272c02": "The provider could not complete this action. Try again.",
+  "67c6de7f0d6c3b70": [["computer"], ", ", ["permission"]],
   "67dd97f8d99d90cf": [
     "This client requires a newer server. Update Bottega on ",
     ["host"],
@@ -6348,6 +6352,7 @@
   "7d916906b652735a": "Request copied. Send it to your workspace admin.",
   "7d9704d50fa99df2": "Input",
   "7d9a000125d26271": "Separate code & terminal sizes",
+  "7dc58c8d471b66d1": "Show Agent progress on the Lock Screen",
   "7dce70852af638f8": "Unavailable model",
   "7dd58ad67a6de5ba": "none",
   "7de1163e87f29054": "Relay timed out while contacting the environment endpoint.",
@@ -6416,6 +6421,7 @@
   "7f463c58b28ebd44": ["Current version ", ["version"]],
   "7f4aa5f6eee7e85e": "Save and enable",
   "7f6dda27bd0ba283": [["message"], " Choose another model."],
+  "7f6eb839da3a326f": "Can read and act on PRs",
   "7f700cec3baf64a3": [["via"], " may need an update before it can read linked threads."],
   "7f749da297b2a09d": "Fork this thread",
   "7f75c7b4869e90d2": "A guest link is active. A new link ends the current one.",
@@ -7518,6 +7524,7 @@
   "90ecdfedb06bde94": "Check the environment connection and your settings permissions.",
   "90f531e74be9f1ea": ["What should we build in ", ["project"], "?"],
   "9102cb0042528fe0": "Runtime",
+  "91072d09ef4105dc": "Share PR data and actions across computers signed in to the same code hosting account.",
   "911cf331aff7a987": "Edit labels",
   "911df238f32f635f": "Open legal documents in external browser",
   "912e399e7987bff4": "You've reached the profile limit. Delete a profile or import into an existing one.",
@@ -7801,6 +7808,7 @@
   "95e2dbc011342486": ["Decrease ", ["label"]],
   "95f83c7a8fca3def": "Merge back to source",
   "96049c45cbd5f0e5": "Could not load earlier turns. Try again.",
+  "96092f69451f681c": "Share PR data with other enabled computers",
   "960c41b8acd78b7a": "resets now",
   "96134ae75e3f865b": [
     [
@@ -8447,6 +8455,7 @@
   "9fca105591200fcf": "iPad (This device)",
   "9fcf43f2644e7fe9": "Supported providers approve routine actions; others still ask.",
   "9fe662d0d3580421": ["Loading ", ["provider"], " rules and skills"],
+  "9fe82cc5ff72fe82": "Collapse",
   "9fe86c1eda93d28b": ["Image unavailable. ", ["detail"]],
   "9ff3645f0472c778": [
     [
@@ -9352,7 +9361,6 @@
   "b1be806dc7b23b2f": "Couldn't load this issue",
   "b1c9b9106ce7b55e": "Creating branch",
   "b1d87311205e4008": "View original legacy message",
-  "b2050136c180021a": "Share code hosting logins across my computers",
   "b20b211e83d282ce": "queue",
   "b20c254fc4f4c948": "Running a subagent",
   "b21176a27c782f61": "Search people and teams with access to this repository.",
@@ -10607,6 +10615,7 @@
   "cb7b45021f0dc0b9": ["No matches for \"", ["query"], "\" in ", ["category"], "."],
   "cb9baad3d240ce09": "Open Bottega on your computer and sign in with the same account. This phone will connect automatically.",
   "cb9df5ba8a245f8d": ["Connecting to ", ["environment"], "..."],
+  "cba3ec93ce3bcb6d": "Share PR access",
   "cba52a6b34d8905d": "Indefinitely",
   "cbb0ab0547a749c5": "Read only",
   "cbb42841a3261502": [["title"], " is still archived. Try again later."],
@@ -10745,7 +10754,6 @@
   "ce4c1599719b5fd0": "Word wrap",
   "ce56f2b3158d3b23": "Initialize nested submodules too.",
   "ce60d0ef054940d7": "webhook",
-  "ce6624f003c6070d": "If one computer is signed in to GitHub, your other computers can use it too.",
   "ce7cbc4e256df670": "Server and provider updates",
   "ce89e5688d38d96b": "Clear label search",
   "ceaaa8a697aee9fd": "Goal",
@@ -11100,6 +11108,7 @@
   "d42409c87096a45e": [["provider"], ". ", ["detail"], "."],
   "d42a2b9261acefcf": "View instructions",
   "d434264a12bbb47c": "Other Models",
+  "d43448961c49d5b8": "Notify this phone when an Agent finishes",
   "d43bc620c41b02e2": ["Local model · ", ["size"]],
   "d4471bc42477dbff": "Searched the web",
   "d45c9b60b0f0ab3d": "Could not enable cloud dictation",
@@ -12666,6 +12675,7 @@
   "ef2f7c9e97179446": ["Allow ", ["server"], " to run ", ["tool"], "?"],
   "ef321515d35aa916": "Install a newer app build to enable notifications",
   "ef377d50bcee71d5": "Sign in with the same Bottega account as your computer to discover and connect your computers automatically.",
+  "ef48254bf55e62d7": "Cross-computer sharing",
   "ef53234e7822c472": "Connect an environment to view and create scheduled tasks.",
   "ef5fd3138f95f318": "Could not load every archive",
   "ef6f24ec951d5f6b": [
@@ -12702,6 +12712,7 @@
   "f068d785016c5b55": ["Send this message from ", ["server"], "?"],
   "f080d6e3b4b5fd44": ["Remove attachments until there are at most ", ["max"], "."],
   "f08d0c340f114844": "Old and new files have no newline at end of file.",
+  "f0942d1691a681c6": "Could not save PR access setting",
   "f0bfc2f4382b2a6c": "Delete this draft?",
   "f0d1a3ad1f6a872f": [
     "That address reaches ",
@@ -13464,6 +13475,7 @@
   "ff4b7df4c8768bb9": [["names"], " reacted with thumbs up emoji"],
   "ff4de7e6d83a4e9b": "Requested a fix for artboard errors",
   "ff56417bdb195448": ["Environment: ", ["environment"]],
+  "ff5b5ded874ab25b": "Not shared",
   "ff6670e91c97a037": "Opening attachment…",
   "ff6c7578d7672602": [
     [

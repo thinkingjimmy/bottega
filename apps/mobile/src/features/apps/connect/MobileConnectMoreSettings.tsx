@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Notification permissions, Live Activity preference, and connected computer count.
- * [OUTPUT]: Collapsed "Advanced" disclosure card with all 3 mobile Connect controls (PRD §6.6).
+ * [INPUT]: Notification permissions, Live Activity preference, connected computer count, and computer list.
+ * [OUTPUT]: External collapsible "Advanced" heading revealing icon-free "Alerts" and "Cross-computer sharing" cards.
  * [POS]: Bottom of MobileConnectRouteScreen.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -31,8 +31,6 @@ import { Linking, Pressable, View } from "react-native";
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
 import * as Dialog from "../../../components/ui/Dialog";
-import { ListRowLayout } from "../../../components/ui/ListRowLayout";
-import { RowPressable } from "../../../components/ui/RowPressable";
 import { connectionAtomRuntime } from "../../../connection/runtime";
 import { runtime } from "../../../lib/runtime";
 import { appAtomRegistry } from "../../../state/atom-registry";
@@ -50,9 +48,10 @@ import { resolveRelayClerkTokenOptions } from "../../cloud/publicConfig";
 import { setLiveActivityUpdatesEnabled } from "../../agent-awareness/liveActivityPreferences";
 import { requestAgentNotificationPermission } from "../../agent-awareness/notificationPermissions";
 import { refreshAgentAwarenessRegistration } from "../../agent-awareness/remoteRegistration";
-import { PullRequestRoutingSettings } from "../../connection/PullRequestRoutingSettings";
 import { SettingsSection } from "../../settings/components/SettingsSection";
 import { SettingsSwitchRow } from "../../settings/components/SettingsSwitchRow";
+import { MobileConnectCodeHostingSharingSection } from "./MobileConnectCodeHostingSharingSection";
+import type { MobileConnectComputer } from "./mobileConnect.logic";
 
 const updateLiveActivityPreference = createEnvironmentCommand(connectionAtomRuntime, {
   label: "mobileConnect:updateLiveActivityPreference",
@@ -119,15 +118,16 @@ function canManageConnectScope(
 
 export function MobileConnectMoreSettings({
   connectedComputerCount,
+  computers,
 }: {
   readonly connectedComputerCount: number;
+  readonly computers: ReadonlyArray<MobileConnectComputer>;
 }) {
   const gt = useGT();
   const { isSignedIn, getToken } = useAuth({ treatPendingAsSignedOut: false });
   const { savedConnectionsById } = useSavedRemoteConnections();
   const preferencesResult = useAtomValue(mobilePreferencesAtom);
   const [expanded, setExpanded] = useState(false);
-  const [prRoutingExpanded, setPrRoutingExpanded] = useState(false);
   const [osPermStatus, setOsPermStatus] = useState<"granted" | "denied" | "undetermined">(
     "undetermined",
   );
@@ -227,43 +227,46 @@ export function MobileConnectMoreSettings({
     setBusy(false);
   };
 
-  return (
-    <>
-      <SettingsSection>
-        <RowPressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded }}
-          onPress={() => {
-            const next = !expanded;
-            setExpanded(next);
-            if (next) refreshOsNotificationPermission();
-          }}
-          className="bg-grouped-card"
-        >
-          <ListRowLayout
-            icon="slider.horizontal.3"
-            label={gt`Advanced`}
-            detail={expanded ? gt`Hide` : gt`Notifications & sharing`}
-            accessory={
-              <SymbolView
-                name={expanded ? "chevron.up" : "chevron.down"}
-                size={16}
-                tintColorClassName="accent-chevron"
-                type="monochrome"
-                weight="semibold"
-              />
-            }
-          />
-        </RowPressable>
+  const collapsedSummary =
+    connectedComputerCount >= 2 ? gt`Notifications & sharing` : gt`Notifications`;
 
-        {expanded ? (
-          <View>
-            {/* 1. Notify this phone when an agent finishes */}
+  return (
+    <View className="gap-2">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        onPress={() => {
+          const next = !expanded;
+          setExpanded(next);
+          if (next) refreshOsNotificationPermission();
+        }}
+        className="min-h-11 flex-row items-center justify-between px-2 active:opacity-70"
+      >
+        <Text textRole="body" className="font-t3-semibold text-foreground">
+          {gt`Advanced`}
+        </Text>
+        <View className="flex-row items-center gap-1">
+          <Text textRole="label" className="text-foreground-muted">
+            {expanded ? gt`Collapse` : collapsedSummary}
+          </Text>
+          <SymbolView
+            name={expanded ? "chevron.up" : "chevron.down"}
+            size={13}
+            tintColorClassName="accent-icon-muted"
+            type="monochrome"
+            weight="semibold"
+          />
+        </View>
+      </Pressable>
+
+      {expanded ? (
+        <View className="gap-5">
+          {/* Group 1: Alerts (flush-left, icon-free) */}
+          <SettingsSection title={gt({ context: "settings section title" })`Alerts`}>
+            {/* 1. Notify this phone when an Agent finishes */}
             <SettingsSwitchRow
-              icon="bell.badge"
-              label={gt`Notify this phone when an agent finishes`}
+              label={gt`Notify this phone when an Agent finishes`}
               subtitle={gt`Alert you when a task completes or needs your reply.`}
-              separated
               value={notificationsOn}
               disabled={busy}
               onValueChange={(next) => void handleToggleNotifications(next)}
@@ -294,48 +297,23 @@ export function MobileConnectMoreSettings({
               </Pressable>
             ) : null}
 
-            {/* 2. Show agent progress on the Lock Screen */}
+            {/* 2. Show Agent progress on the Lock Screen */}
             <SettingsSwitchRow
-              icon="iphone"
-              label={gt`Show agent progress on the Lock Screen`}
+              label={gt`Show Agent progress on the Lock Screen`}
               subtitle={gt`See live updates without opening the app.`}
               separated
               value={liveActivityOn}
               disabled={busy}
               onValueChange={(next) => void handleToggleLiveActivity(next)}
             />
+          </SettingsSection>
 
-            {/* 3. Share code hosting logins across computers (only when 2+ computers connected) */}
-            {connectedComputerCount >= 2 ? (
-              <RowPressable
-                accessibilityRole="button"
-                accessibilityState={{ expanded: prRoutingExpanded }}
-                onPress={() => setPrRoutingExpanded((open) => !open)}
-                className="bg-grouped-card"
-              >
-                <ListRowLayout
-                  icon="arrow.triangle.branch"
-                  label={gt`Share code hosting logins across my computers`}
-                  description={gt`If one computer is signed in to GitHub, your other computers can use it too.`}
-                  separated
-                  accessory={
-                    <SymbolView
-                      name={prRoutingExpanded ? "chevron.up" : "chevron.down"}
-                      size={16}
-                      tintColorClassName="accent-chevron"
-                      type="monochrome"
-                      weight="semibold"
-                    />
-                  }
-                />
-              </RowPressable>
-            ) : null}
-          </View>
-        ) : null}
-      </SettingsSection>
-      {expanded && connectedComputerCount >= 2 && prRoutingExpanded ? (
-        <PullRequestRoutingSettings />
+          {/* Group 2: Cross-computer sharing (only when 2+ computers connected) */}
+          {connectedComputerCount >= 2 ? (
+            <MobileConnectCodeHostingSharingSection computers={computers} />
+          ) : null}
+        </View>
       ) : null}
-    </>
+    </View>
   );
 }

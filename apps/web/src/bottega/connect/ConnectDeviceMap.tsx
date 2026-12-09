@@ -6,7 +6,16 @@
  */
 
 import { BOTTEGA_WEBSITE_URL } from "@t3tools/shared/bottega/brand";
-import { splitHostDisplayName } from "@t3tools/shared/bottega/connect";
+import {
+  CONNECT_DIMMED_LINE_OPACITY,
+  CONNECT_DISCONNECTED_LINE_DASH,
+  CONNECT_DISCONNECTED_LINE_OPACITY,
+  CONNECT_LINE_STROKE_WIDTH,
+  CONNECT_OFFLINE_LINE_DASH,
+  CONNECT_SELECTED_LINE_STROKE_WIDTH,
+  CONNECT_WARNING_LINE_DASH,
+  splitHostDisplayName,
+} from "@t3tools/shared/bottega/connect";
 import { T, useGT } from "gt-react";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 
@@ -471,22 +480,26 @@ export function ConnectDeviceStage({
                   fill="none"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  strokeWidth={isSelected && isActiveLine ? 2.1 : 1.5}
+                  strokeWidth={
+                    isSelected && isActiveLine
+                      ? CONNECT_SELECTED_LINE_STROKE_WIDTH
+                      : CONNECT_LINE_STROKE_WIDTH
+                  }
                   opacity={
                     selectedId && !isSelected && selectedId !== host?.id
-                      ? 0.35
+                      ? CONNECT_DIMMED_LINE_OPACITY
                       : isDisconnectedLine
-                        ? 0.45
+                        ? CONNECT_DISCONNECTED_LINE_OPACITY
                         : 1
                   }
                   strokeDasharray={
                     isActiveLine
                       ? undefined
                       : isWarningLine
-                        ? "3 4"
+                        ? CONNECT_WARNING_LINE_DASH
                         : isDisconnectedLine
-                          ? "2 5"
-                          : "4 5"
+                          ? CONNECT_DISCONNECTED_LINE_DASH
+                          : CONNECT_OFFLINE_LINE_DASH
                   }
                   markerStart={hasStartArrow ? `url(#arr-${markerId})` : undefined}
                   markerEnd={hasEndArrow ? `url(#arr-${markerId})` : undefined}

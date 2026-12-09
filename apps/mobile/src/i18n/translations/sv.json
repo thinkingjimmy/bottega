@@ -771,6 +771,7 @@
   ],
   "10de548c96c85de5": "Returtangent",
   "10f5f1cd2604f6b7": "Test",
+  "1106ec7a22d9ec05": "Tillåt kommentarer, sammanslagning och andra PR-åtgärder",
   "111753b9d199c017": [
     [
       "count",
@@ -2130,6 +2131,7 @@
   "2a2660f4ff5ab85f": "återkommande",
   "2a29fb41bba03127": ["Matematik: ", ["speech"]],
   "2a2f509dc02395c0": "Klicka i förhandsvisningswebbläsaren",
+  "2a5a7a4b0e7218a2": "Aviseringar",
   "2a61b633ec5035a5": "Inga agenter än",
   "2a6996f273ed3e20": ["Visar ", ["listed"], " av ", ["total"]],
   "2a69e5a7c987613a": "Datoranvändning",
@@ -2802,6 +2804,7 @@
   "376c1a919cb09310": "Läs in fler filer",
   "377aa4ea24aa0c3b": "Spara uppgiften för att få dess webhook-URL.",
   "3784848cc2c6116c": "Styra förhandsvisningar",
+  "378f8cb35ac0e8fd": "Delar PR-data för läsning",
   "37c2334897cd002b": ["Fas ", ["number"]],
   "37c363ef09a08a15": ["tog bort etiketten ", ["label"]],
   "37cf0f199f9afac1": "Sluta bevaka",
@@ -3212,6 +3215,7 @@
   "3e3a40cbf9002768": "Kunde inte klona",
   "3e4009e52983e6cb": ["Kopiera ", ["command"]],
   "3e40d8b828e2990d": ["Se till att Bottega körs på ", ["host"], "."],
+  "3e466688c3bcba1c": "Aktivera på båda datorerna. PR-åtgärder kräver «Läs och agera» på båda. Gäller bara den här telefonen.",
   "3e54b96ccd99a3d1": [
     [
       "count",
@@ -3225,6 +3229,7 @@
   "3e57ed46943fa383": "Försök avbryta igen",
   "3e6dabf84db3ba18": "Skicka svar",
   "3e707505cd7d6d4c": "Strömmande förhandsvisning av filer är inte tillgänglig i den här körmiljön.",
+  "3e7a22e2a9c7ddf1": "Behåll PR-begäranden på den här datorn",
   "3e7ac644de5ef747": "Sök filer",
   "3e8600bbd366d3b6": "Kopiera länk",
   "3ec5fb24a1d31358": "Rensa",
@@ -3635,7 +3640,6 @@
     ]
   ],
   "46c9b68e8ae24217": "Projekt",
-  "46daf6cc32649428": "Show agent progress on the Lock Screen",
   "46db66aa80b96c4f": [
     [
       "count",
@@ -4983,7 +4987,6 @@
   "657347e47cac502f": "Videoavkodaren hängde inte med. Återansluter…",
   "6584426816280685": "Miljön är inte ansluten",
   "65981672e5826f72": "Sparade utkast kunde inte läsas in. Försök igen.",
-  "6599b93251125196": "Notify this phone when an agent finishes",
   "659c3e2a86becef7": "Kontrollera länkade ärenden",
   "65a0c52354e19a48": [
     "Den här ",
@@ -5097,6 +5100,7 @@
     " kör en äldre serverversion och räknas inte med i totalerna."
   ],
   "67be8dbe33272c02": "Leverantören kunde inte slutföra åtgärden. Försök igen.",
+  "67c6de7f0d6c3b70": [["computer"], ", ", ["permission"]],
   "67dd97f8d99d90cf": [
     "Den här klienten kräver en nyare server. Uppdatera Bottega på ",
     ["host"],
@@ -6381,6 +6385,7 @@
   "7d916906b652735a": "Begäran kopierades. Skicka den till din arbetsyteadministratör.",
   "7d9704d50fa99df2": "Indata",
   "7d9a000125d26271": "Separata storlekar för kod och terminal",
+  "7dc58c8d471b66d1": "Visa Agent-förlopp på låsskärmen",
   "7dce70852af638f8": "Modellen är inte tillgänglig",
   "7dd58ad67a6de5ba": "ingen",
   "7de1163e87f29054": "Reläet fick timeout när det kontaktade miljöns slutpunkt.",
@@ -6449,6 +6454,7 @@
   "7f463c58b28ebd44": ["Current version ", ["version"]],
   "7f4aa5f6eee7e85e": "Spara och aktivera",
   "7f6dda27bd0ba283": [["message"], " Välj en annan modell."],
+  "7f6eb839da3a326f": "Kan läsa och utföra PR-åtgärder",
   "7f700cec3baf64a3": [["via"], " kan behöva uppdateras innan den kan läsa länkade trådar."],
   "7f749da297b2a09d": "Forka den här tråden",
   "7f75c7b4869e90d2": "En gästlänk är aktiv. En ny länk inaktiverar den nuvarande.",
@@ -7558,6 +7564,7 @@
   "90ecdfedb06bde94": "Kontrollera miljöanslutningen och dina behörigheter för inställningar.",
   "90f531e74be9f1ea": ["Vad ska vi bygga i ", ["project"], "?"],
   "9102cb0042528fe0": "Körläge",
+  "91072d09ef4105dc": "Dela PR-data och åtgärder mellan datorer som är inloggade på samma kodvärdskonto.",
   "911cf331aff7a987": "Redigera etiketter",
   "911df238f32f635f": "Öppna juridiska dokument i extern webbläsare",
   "912e399e7987bff4": "Du har nått gränsen för profiler. Ta bort en profil eller importera till en befintlig.",
@@ -7841,6 +7848,7 @@
   "95e2dbc011342486": ["Minska ", ["label"]],
   "95f83c7a8fca3def": "Merga tillbaka till källan",
   "96049c45cbd5f0e5": "Kunde inte läsa in tidigare omgångar. Försök igen.",
+  "96092f69451f681c": "Dela PR-data med andra aktiverade datorer",
   "960c41b8acd78b7a": "återställs nu",
   "96134ae75e3f865b": [
     [
@@ -8487,6 +8495,7 @@
   "9fca105591200fcf": "iPad (This device)",
   "9fcf43f2644e7fe9": "Leverantörer som stöder det godkänner rutinåtgärder; andra frågar fortfarande.",
   "9fe662d0d3580421": ["Läser in regler och färdigheter för ", ["provider"]],
+  "9fe82cc5ff72fe82": "Dölj",
   "9fe86c1eda93d28b": ["Bilden är inte tillgänglig. ", ["detail"]],
   "9ff3645f0472c778": [
     [
@@ -9393,7 +9402,6 @@
   "b1be806dc7b23b2f": "Kunde inte läsa in det här ärendet",
   "b1c9b9106ce7b55e": "Skapar gren",
   "b1d87311205e4008": "Visa det ursprungliga meddelandet",
-  "b2050136c180021a": "Share code hosting logins across my computers",
   "b20b211e83d282ce": "köa",
   "b20c254fc4f4c948": "Kör en subagent",
   "b21176a27c782f61": "Sök efter personer och team med åtkomst till repot.",
@@ -10664,6 +10672,7 @@
   "cb7b45021f0dc0b9": ["Inga träffar för \"", ["query"], "\" i ", ["category"], "."],
   "cb9baad3d240ce09": "Open Bottega on your computer and sign in with the same account. This phone will connect automatically.",
   "cb9df5ba8a245f8d": ["Ansluter till ", ["environment"], "..."],
+  "cba3ec93ce3bcb6d": "Dela PR-åtkomst",
   "cba52a6b34d8905d": "Tills vidare",
   "cbb0ab0547a749c5": "Endast läsning",
   "cbb42841a3261502": [["title"], " är fortfarande arkiverat. Försök igen senare."],
@@ -10802,7 +10811,6 @@
   "ce4c1599719b5fd0": "Radbrytning",
   "ce56f2b3158d3b23": "Initiera även nästlade submoduler.",
   "ce60d0ef054940d7": "webhook",
-  "ce6624f003c6070d": "If one computer is signed in to GitHub, your other computers can use it too.",
   "ce7cbc4e256df670": "Server- och leverantörsuppdateringar",
   "ce89e5688d38d96b": "Rensa etikettsökningen",
   "ceaaa8a697aee9fd": "Mål",
@@ -11145,6 +11153,7 @@
   "d42409c87096a45e": [["provider"], ". ", ["detail"], "."],
   "d42a2b9261acefcf": "Visa instruktioner",
   "d434264a12bbb47c": "Andra modeller",
+  "d43448961c49d5b8": "Meddela den här telefonen när en Agent är klar",
   "d43bc620c41b02e2": ["Lokal modell · ", ["size"]],
   "d4471bc42477dbff": "Sökte på webben",
   "d45c9b60b0f0ab3d": "Kunde inte aktivera molndiktering",
@@ -12728,6 +12737,7 @@
   "ef2f7c9e97179446": ["Tillåta ", ["server"], " att köra ", ["tool"], "?"],
   "ef321515d35aa916": "Installera en nyare appversion för att aktivera aviseringar",
   "ef377d50bcee71d5": "Sign in with the same Bottega account as your computer to discover and connect your computers automatically.",
+  "ef48254bf55e62d7": "Delning mellan datorer",
   "ef53234e7822c472": "Anslut en miljö för att visa och skapa schemalagda uppgifter.",
   "ef5fd3138f95f318": "Kunde inte läsa in alla arkiv",
   "ef6f24ec951d5f6b": [
@@ -12764,6 +12774,7 @@
   "f068d785016c5b55": ["Skicka det här meddelandet från ", ["server"], "?"],
   "f080d6e3b4b5fd44": ["Ta bort bilagor tills det finns högst ", ["max"], "."],
   "f08d0c340f114844": "Den gamla och den nya filen saknar radbrytning i slutet av filen.",
+  "f0942d1691a681c6": "Kunde inte spara inställningen för PR-åtkomst",
   "f0bfc2f4382b2a6c": "Ta bort det här utkastet?",
   "f0d1a3ad1f6a872f": [
     "Den adressen leder till ",
@@ -13523,6 +13534,7 @@
   "ff4b7df4c8768bb9": [["names"], " reagerade med tummen upp-emoji"],
   "ff4de7e6d83a4e9b": "Begärde en rättning av fel på ritytorna",
   "ff56417bdb195448": ["Miljö: ", ["environment"]],
+  "ff5b5ded874ab25b": "Inte delad",
   "ff6670e91c97a037": "Öppnar bilagan…",
   "ff6c7578d7672602": [
     [

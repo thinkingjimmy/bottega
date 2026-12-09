@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Device roles, remembered disconnects, account profiles, and host settings.
- * [OUTPUT]: Pure rules for Connect pair directions, blocked-peer matching, account identity, device labels, generic device name rules, signed-out/disconnected peer access, view defaults, and copy checks.
+ * [OUTPUT]: Pure rules for Connect pair directions, blocked-peer matching, account identity, device labels, generic device name rules, signed-out/disconnected peer access, shared connector line tokens, view defaults, and copy checks.
  * [POS]: Shared Connect domain logic used by server, web, desktop, and mobile.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -134,6 +134,15 @@ export function splitHostDisplayName(
   }
   return { name: trimmed, suffix: normalizedSuffix };
 }
+
+/** Shared SVG connector line style tokens aligned across desktop, web, and mobile Connect maps. */
+export const CONNECT_WARNING_LINE_DASH = "3 4";
+export const CONNECT_OFFLINE_LINE_DASH = "4 5";
+export const CONNECT_DISCONNECTED_LINE_DASH = "2 5";
+export const CONNECT_DISCONNECTED_LINE_OPACITY = 0.45;
+export const CONNECT_DIMMED_LINE_OPACITY = 0.35;
+export const CONNECT_LINE_STROKE_WIDTH = 1.5;
+export const CONNECT_SELECTED_LINE_STROKE_WIDTH = 2.1;
 
 /** Beyond 6 devices, default to the list view while still allowing a manual switch to the map. */
 const CONNECT_MAP_MAX_DEFAULT_DEVICES = 6;
