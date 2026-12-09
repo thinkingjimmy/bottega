@@ -1,4 +1,12 @@
-// bottega: The dock groups Chats, Pull requests, Issues, and Settings on the left beside New chat.
+// bottega: The dock groups Chats, configurable direct slots, Slot 4 E2 switcher, and New chat.
+import {
+  IosHomeDockMenus,
+  useIosHomeDockController,
+} from "../../apps/workspace/IosHomeDockController.ios";
+import type {
+  IosNativeTabDescriptor,
+  IosTabLongPressEvent,
+} from "../../apps/workspace/iosHomeDockDescriptors";
 import { IosWorkspaceComposeButton } from "../../apps/workspace/IosWorkspaceComposeButton";
 import {
   IOS_HOME_SELECTED_SYMBOLS,
@@ -23,11 +31,14 @@ export const IOS_WORKSPACE_DOCK_HEIGHT = 128;
 const NativeSidebarTabBar = requireNativeView<
   ViewProps & {
     tabs: readonly string[];
+    // bottega: Dynamic descriptors and long-press callbacks drive Slot 2/3 replacement and Slot 4 E2 memory.
+    tabDescriptors?: readonly IosNativeTabDescriptor[];
     selectedTab: string;
     selectedColor: ColorValue;
     selectedSymbols: typeof IOS_HOME_SELECTED_SYMBOLS;
     appearance: string;
     onSelectionChange: (event: NativeSyntheticEvent<{ tab: string }>) => void;
+    onTabLongPress?: (event: NativeSyntheticEvent<IosTabLongPressEvent>) => void;
     onTabRowLayout: (event: NativeSyntheticEvent<IosTabRowLayout>) => void;
   }
 >("T3NativeControls", "SidebarTabBar");
@@ -37,15 +48,23 @@ const NativeSidebarTabBar = requireNativeView<
  * column; over a page the window hosts it at the column's width, so both draw the same bar.
  */
 export function WorkspaceTabDock(props: { readonly placement: "column" | "window" }) {
-  const { primary, selected, selectedColor } = useIosWorkspaceTabBar();
+  const { enabled, selected, selectedColor, selectedTab, settingsOpen } = useIosWorkspaceTabBar();
   const { layout } = useAdaptiveWorkspaceLayout();
   const insets = useSafeAreaInsets();
   // bottega: Remember native tab row metrics across dock remounts so compose stays aligned.
   const { row, onTabRowLayout } = useCachedIosTabRowLayout(props.placement, insets.bottom);
-  const tabs = [...primary, "settings" as const];
+  const selectTab = useSelectWorkspaceTab();
+  // bottega: Delegate 1+2+1 slot descriptors, long-press anchors, and menus to IosHomeDockController.
+  const homeDock = useIosHomeDockController({
+    enabled,
+    fallbackSelected: selected,
+    selectedTab,
+    settingsOpen,
+    selectTab,
+  });
+  const tabs = homeDock.tabs;
   // bottega: Fit 1–4 grouped native tabs cleanly beside New chat without crowding UIKit's glass side insets.
   const compactTabStyle = iosCompactTabBarStyle(tabs.length);
-  const selectTab = useSelectWorkspaceTab();
   const { colorScheme } = useControlTheme();
   const compose = useWorkspaceCompose();
   // bottega: Phone, iPad, and portrait Duo docks pair tabs with New chat.
@@ -60,61 +79,67 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
   // UIKit loses accessible names when updating nil-titled items in place.
   const tabBarKey = tabs.join(":");
   return (
-    <View
-      pointerEvents="box-none"
-      style={{
-        position: "absolute",
-        start: 0,
-        bottom: 0,
-        height: IOS_WORKSPACE_DOCK_HEIGHT,
-        ...(width === undefined ? { end: 0 } : { width }),
-        ...(compact && {
-          flexDirection: "row",
-          alignItems: "flex-end",
-          justifyContent: "space-between",
-          columnGap: tabs.length >= 3 ? 0 : 12,
-          paddingLeft: insets.left,
-          // bottega: A left sidebar dock ends at the split divider, not the window's trailing edge.
-          paddingRight: width === undefined && props.placement === "window" ? insets.right : 0,
-        }),
-      }}
-    >
-      <NativeSidebarTabBar
-        key={tabBarKey}
-        tabs={tabs}
-        selectedTab={selected}
-        selectedColor={selectedColor}
-        selectedSymbols={IOS_HOME_SELECTED_SYMBOLS}
-        appearance={colorScheme}
-        onTabRowLayout={onTabRowLayout}
-        onSelectionChange={({ nativeEvent }) => {
-          const tab = tabs.find((candidate) => candidate === nativeEvent.tab);
-          if (tab) selectTab(tab);
+    <>
+      <View
+        pointerEvents="box-none"
+        style={{
+          position: "absolute",
+          start: 0,
+          bottom: 0,
+          height: IOS_WORKSPACE_DOCK_HEIGHT,
+          ...(width === undefined ? { end: 0 } : { width }),
+          ...(compact && {
+            flexDirection: "row",
+            alignItems: "flex-end",
+            justifyContent: "space-between",
+            columnGap: tabs.length >= 3 ? 0 : 12,
+            paddingLeft: insets.left,
+            // bottega: A left sidebar dock ends at the split divider, not the window's trailing edge.
+            paddingRight: width === undefined && props.placement === "window" ? insets.right : 0,
+          }),
         }}
-        style={
-          compact
-            ? {
-                ...compactTabStyle,
-                height: IOS_WORKSPACE_DOCK_HEIGHT,
-                marginStart: 8,
-                flexShrink: 1,
-              }
-            : {
-                width: "100%",
-                height: IOS_WORKSPACE_DOCK_HEIGHT,
-                maxWidth: layout.variant === "medium" ? (tabs.length >= 4 ? 320 : 280) : undefined,
-              }
-        }
-      />
-      {compact && compose ? (
-        <IosWorkspaceComposeButton
-          size={composeSize}
-          bottom={
-            row ? row.bottom + (row.height - composeSize) / 2 : Math.max(8, insets.bottom - 12)
+      >
+        <NativeSidebarTabBar
+          key={tabBarKey}
+          tabs={tabs}
+          tabDescriptors={homeDock.tabDescriptors}
+          selectedTab={homeDock.selectedTab}
+          selectedColor={selectedColor}
+          selectedSymbols={IOS_HOME_SELECTED_SYMBOLS}
+          appearance={colorScheme}
+          onTabRowLayout={onTabRowLayout}
+          onSelectionChange={homeDock.onSelectionChange}
+          onTabLongPress={homeDock.onTabLongPress}
+          style={
+            compact
+              ? {
+                  ...compactTabStyle,
+                  height: IOS_WORKSPACE_DOCK_HEIGHT,
+                  marginStart: 8,
+                  flexShrink: 1,
+                  opacity: homeDock.overflowOpen ? 0 : 1,
+                }
+              : {
+                  width: "100%",
+                  height: IOS_WORKSPACE_DOCK_HEIGHT,
+                  maxWidth:
+                    layout.variant === "medium" ? (tabs.length >= 4 ? 320 : 280) : undefined,
+                  opacity: homeDock.overflowOpen ? 0 : 1,
+                }
           }
-          onPress={compose}
         />
-      ) : null}
-    </View>
+        {compact && compose ? (
+          <IosWorkspaceComposeButton
+            size={composeSize}
+            bottom={
+              row ? row.bottom + (row.height - composeSize) / 2 : Math.max(8, insets.bottom - 12)
+            }
+            onPress={compose}
+          />
+        ) : null}
+      </View>
+      {/* bottega: Render Slot 4 E2 switcher and Slot 2/3 replacement glass menus via OverlayPortal. */}
+      <IosHomeDockMenus state={homeDock.menuState} />
+    </>
   );
 }

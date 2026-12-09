@@ -200,9 +200,12 @@ const make = Effect.gen(function* () {
         const apps: AppSummary[] = [];
         for (const app of builtInApps.values()) {
           if (app.manifest.id === BOTTEGA_BASE_APP_ID) {
-            const index = await readBaseIndex(root);
+            const [index, pinned] = await Promise.all([
+              readBaseIndex(root),
+              BuiltIn.builtInPinned(root, app.manifest.id).catch(() => false),
+            ]);
             apps.push({
-              ...toSummary(project, { ...app, pinned: false }),
+              ...toSummary(project, { ...app, pinned }),
               baseTablePins:
                 index?.filter((table) => table.pinned).map((table) => table.name) ?? [],
               ...(baseCatalog && index ? { baseTables: index } : {}),
@@ -448,8 +451,8 @@ const make = Effect.gen(function* () {
   });
 
   const pin = Effect.fn("AppRegistry.pin")(function* (ref: typeof AppPinInput.Type) {
-    if (ref.appId === BOTTEGA_BASE_APP_ID) {
-      const table = ref.route ? baseTableFromRoute(ref.route) : undefined;
+    if (ref.appId === BOTTEGA_BASE_APP_ID && ref.route !== undefined) {
+      const table = baseTableFromRoute(ref.route);
       if (!table) return yield* appError("Choose a Base table to add to the sidebar.");
       yield* db
         .pinTable(ref.projectId, table, ref.pinned)

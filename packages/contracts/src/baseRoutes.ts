@@ -23,6 +23,7 @@ export type BaseRecordField = {
   value: string | number;
 };
 
+export const BOTTEGA_BASE_APP_ID = "bottega.base";
 export const maxBaseRouteLength = 2_000;
 export const maxBaseHeaderTextLength = 200;
 export const baseTableRoute = (table: string) => `table/${encodeURIComponent(table)}`;

@@ -207,7 +207,7 @@ function useAppShortcut(app: AppDetail | null, environmentId: EnvironmentId, rou
   const [saving, setSaving] = useState(false);
   const table = app?.builtIn && route ? baseTableFromRoute(route) : undefined;
   const apps = useEnvironmentQuery(
-    table && app ? mobileApps.appList({ environmentId, input: {} }) : null,
+    app && (table || app.builtIn) ? mobileApps.appList({ environmentId, input: {} }) : null,
   );
   const pin = resolveAppShortcutPin(app, table, allowed, apps.data);
   if (!pin) {

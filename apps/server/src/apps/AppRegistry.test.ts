@@ -118,5 +118,21 @@ it.effect("returns pinned Base tables in AppRegistry.get", () =>
     }).pipe(Effect.provide(layer));
 
     expect(detail.baseTablePins).toEqual(["Ledger"]);
+    expect(detail.pinned).toBe(false);
+
+    const afterPin = yield* Effect.gen(function* () {
+      const registry = yield* AppRegistry;
+      yield* registry.pin({ projectId, appId: BOTTEGA_BASE_APP_ID, pinned: true });
+      const listed = yield* registry.list({ projectId });
+      const fetched = yield* registry.get({ projectId, appId: BOTTEGA_BASE_APP_ID });
+      yield* registry.pin({ projectId, appId: BOTTEGA_BASE_APP_ID, pinned: false });
+      const unpinned = yield* registry.list({ projectId });
+      return { listed, fetched, unpinned };
+    }).pipe(Effect.provide(layer));
+
+    expect(afterPin.listed.find((a) => a.appId === BOTTEGA_BASE_APP_ID)?.pinned).toBe(true);
+    expect(afterPin.fetched.pinned).toBe(true);
+    expect(afterPin.fetched.baseTablePins).toEqual(["Ledger"]);
+    expect(afterPin.unpinned.find((a) => a.appId === BOTTEGA_BASE_APP_ID)?.pinned).toBe(false);
   }).pipe(Effect.scoped),
 );

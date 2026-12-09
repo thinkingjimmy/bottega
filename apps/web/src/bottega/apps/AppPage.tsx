@@ -68,16 +68,16 @@ function AppPageHeader({
 }) {
   const gt = useGT();
   const isBase = app.appId === BOTTEGA_BASE_APP_ID;
+  const isPinnedBaseTable = Boolean(isBase && route && baseTableFromRoute(route) && sidebar.added);
   const errorHistory = useEnvironmentQuery(
-    isBase && sidebar.added
+    isPinnedBaseTable
       ? appErrors({ environmentId, input: { projectId: app.projectId, appId: app.appId } })
       : null,
   );
   const narrowMergedBase = Boolean(isBase && !forceShow && baseHeader?.narrow && baseHeader.title);
   const hideForPinnedBase =
     !narrowMergedBase &&
-    isBase &&
-    sidebar.added &&
+    isPinnedBaseTable &&
     !forceShow &&
     (errorHistory.data?.errors.length ?? 0) === 0;
   const backLink = isBase
