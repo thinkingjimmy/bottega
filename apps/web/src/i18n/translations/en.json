@@ -8106,6 +8106,7 @@
   "54c8274338c255ec": "Change source control",
   "54cb3102eb65bb64": "Could not rotate webhook URL",
   "54cb42617a374258": [["provider"], " is signed out"],
+  "54d05b6ac795b358": "Usage · Needs permission",
   "54d2358efdae8e57": "Model ID",
   "54d4c057eb766ef7": "Custom Codex home and config directory.",
   "54d4caf4c95350ce": "The question is in the composer. Read it over, then send.",
@@ -9901,6 +9902,16 @@
   "6977df3fb154ad9c": [["remaining"], "% left · ", ["timeLeft"], "% of the window left"],
   "6984eaf8ef935d1e": "Move thread",
   "698572b38331f588": "Date and time",
+  "698c19427edf080b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " more agent needs permission"],
+        "other": [["count"], " more agents need permission"]
+      }
+    ]
+  ],
   "69977e7278a417ed": [
     "This action will push local commits and create a ",
     [
@@ -15463,6 +15474,7 @@
   "a44c52a5872e5f6a": "Failed to copy update command to the clipboard.",
   "a4524bd7e8edfab4": "Option type",
   "a452844ccad82afd": "Not saved. Nothing changed on the server.",
+  "a4620bf76d66be52": "Allow",
   "a4656c0da1840e7b": [
     "Using ",
     ["names"],
@@ -17421,6 +17433,16 @@
   "b807a3aa7498cd0a": "Photos",
   "b807c0ec8ad11835": "Add",
   "b80b9f86f2172c46": "All projects",
+  "b80d6f54d16bcb82": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["agents"], " needs permission to show quota."],
+        "other": [["agents"], " need permission to show quota."]
+      }
+    ]
+  ],
   "b811b5f23bd8c714": ["Permissions have changed for ", ["label"]],
   "b8133cbddabf812f": "Issue and revoke credentials for other clients.",
   "b81daff902d87761": "Previous question",

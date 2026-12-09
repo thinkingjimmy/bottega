@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Pure sidebar usage ring derivation and formatting helpers from sidebarUsageRings.logic.
- * [OUTPUT]: Unit tests covering provider pooling, ordering, tightest window selection, tone thresholds, overflow slicing, and cascade alignment.
+ * [OUTPUT]: Unit tests covering provider pooling, ordering, tightest window selection, tone thresholds, pending usage-access derivation, overflow slicing, and footer capacity.
  * [POS]: Unit test suite for apps/web/src/bottega/usage/sidebarUsageRings.logic.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -15,10 +15,12 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   deriveCheckedAtAge,
+  derivePendingSidebarUsageAccess,
   deriveSidebarUsageAgents,
   formatCompactPlanLabel,
   maxVisibleSidebarRings,
   partitionSidebarUsageRings,
+  type SidebarPendingUsagePresentations,
 } from "./sidebarUsageRings.logic";
 
 const NOW = Date.parse("2026-12-08T10:00:00.000Z");
@@ -29,6 +31,10 @@ function makeProvider(input: {
   readonly displayName?: string;
   readonly plan?: string;
   readonly checkedAt?: string;
+  readonly enabled?: boolean;
+  readonly installed?: boolean;
+  readonly availability?: "available" | "unavailable";
+  readonly needsUsageAccess?: boolean;
   readonly windows: ReadonlyArray<{
     readonly id: string;
     readonly kind: "session" | "weekly" | "monthly" | "credits";
@@ -41,8 +47,9 @@ function makeProvider(input: {
     instanceId: ProviderInstanceId.make(input.id),
     driver: ProviderDriverKind.make(input.driver),
     displayName: input.displayName,
-    enabled: true,
-    installed: true,
+    enabled: input.enabled ?? true,
+    installed: input.installed ?? true,
+    availability: input.availability ?? "available",
     status: "ready",
     auth: {
       status: "authenticated",
@@ -50,6 +57,7 @@ function makeProvider(input: {
     },
     usageLimits: {
       checkedAt: input.checkedAt ?? "2026-12-08T09:56:00.000Z",
+      ...(input.needsUsageAccess ? { needsUsageAccess: true } : {}),
       windows: input.windows,
     },
   } as unknown as ServerProvider;
@@ -164,6 +172,116 @@ describe("sidebarUsageRings.logic", () => {
     expect(deriveSidebarUsageAgents(presentations, NOW)).toEqual([]);
   });
 
+  it("collects and orders unanswered pending usage-access prompts across environments while ignoring unavailable and already-answered providers", () => {
+    const presentations: SidebarPendingUsagePresentations = new Map([
+      [
+        EnvironmentId.make("remote"),
+        {
+          entry: { target: { label: "Work Mac" } },
+          serverConfig: {
+            settings: {
+              providerInstances: {
+                antigravity: {
+                  driver: ProviderDriverKind.make("antigravity"),
+                  usageAccess: "denied",
+                },
+              },
+            },
+            providers: [
+              makeProvider({
+                id: "cursor",
+                driver: "cursor",
+                displayName: "Cursor",
+                needsUsageAccess: true,
+                windows: [],
+              }),
+              // Providers such as Antigravity keep reporting needsUsageAccess after a denial;
+              // once saved as denied, they must no longer trigger the blue dot or prompt.
+              makeProvider({
+                id: "antigravity",
+                driver: "antigravity",
+                displayName: "Antigravity",
+                needsUsageAccess: true,
+                windows: [],
+              }),
+              makeProvider({
+                id: "disabled-claude",
+                driver: "claudeAgent",
+                displayName: "Disabled Claude",
+                enabled: false,
+                needsUsageAccess: true,
+                windows: [],
+              }),
+              makeProvider({
+                id: "unavailable-codex",
+                driver: "codex",
+                displayName: "Unavailable Codex",
+                availability: "unavailable",
+                needsUsageAccess: true,
+                windows: [],
+              }),
+            ],
+          },
+        },
+      ],
+      [
+        EnvironmentId.make("local"),
+        {
+          entry: { target: { label: "Local" } },
+          serverConfig: {
+            settings: {
+              providerInstances: {
+                opencode: {
+                  driver: ProviderDriverKind.make("opencode"),
+                  usageAccess: "allowed",
+                },
+              },
+            },
+            providers: [
+              makeProvider({
+                id: "codex",
+                driver: "codex",
+                displayName: "Codex",
+                needsUsageAccess: true,
+                windows: [],
+              }),
+              makeProvider({
+                id: "opencode",
+                driver: "opencode",
+                displayName: "OpenCode",
+                needsUsageAccess: true,
+                windows: [],
+              }),
+              makeProvider({
+                id: "claudeAgent",
+                driver: "claudeAgent",
+                displayName: "Claude",
+                windows: [{ id: "weekly", kind: "weekly", label: "Weekly", usedPercent: 30 }],
+              }),
+            ],
+          },
+        },
+      ],
+    ]);
+
+    expect(derivePendingSidebarUsageAccess(presentations)).toEqual([
+      {
+        environmentId: EnvironmentId.make("local"),
+        environmentLabel: "Local",
+        instanceId: ProviderInstanceId.make("codex"),
+        driver: ProviderDriverKind.make("codex"),
+        label: "Codex",
+      },
+      {
+        environmentId: EnvironmentId.make("remote"),
+        environmentLabel: "Work Mac",
+        instanceId: ProviderInstanceId.make("cursor"),
+        driver: ProviderDriverKind.make("cursor"),
+        label: "Cursor",
+      },
+    ]);
+  });
+
   it("partitions inline rings cleanly with overflow badge count above maxVisible", () => {
     const fakeEntries = Array.from({ length: 6 }, (_, index) => ({
       driver: `agent-${index}` as ServerProvider["driver"],
@@ -179,7 +297,9 @@ describe("sidebarUsageRings.logic", () => {
   });
 
   it("computes inline ring capacity from footer width while reserving space for Settings, Undo, and Updates", () => {
-    // At minimum 208px sidebar width (192px inner footer), 5 agents shrink to 2 rings + +3 overflow.
+    // At minimum 208px sidebar width (192px inner footer), 3 S2 rings fit inline with no overflow,
+    // while 5 agents shrink to 2 rings + +3 overflow.
+    expect(maxVisibleSidebarRings(192, 3)).toBe(3);
     expect(maxVisibleSidebarRings(192, 5)).toBe(2);
     // At default 256px sidebar width (240px inner footer), 4 agents fit inline with no overflow.
     expect(maxVisibleSidebarRings(240, 4)).toBe(4);

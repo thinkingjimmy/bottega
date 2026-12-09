@@ -932,7 +932,7 @@ export function SidebarPreviewStage({
               <SettingsIcon className="size-3.5" />
             </span>
             {sidebarUsageStyle === "rings" ? (
-              <span className="flex items-center gap-1">
+              <span className="flex items-center gap-0.75">
                 {PREVIEW_FOOTER_RINGS.map((ring) => (
                   <span
                     key={ring.driver}

@@ -1,14 +1,21 @@
 /**
  * [INPUT]: Connected environment presentations with provider usage limits and current timestamp.
- * [OUTPUT]: Normalized per-agent ring entries, constrained window summaries, overflow slicing, and compact label helpers.
- * [POS]: Pure logic backing the sidebar footer's horizontal agent usage rings and two-level cascade popover.
+ * [OUTPUT]: Normalized per-agent ring entries, pending usage-access prompts, constrained window summaries, overflow slicing, and compact label helpers.
+ * [POS]: Pure logic backing the sidebar footer's horizontal agent usage rings, single-agent card, cascade popover, and pending-access banner.
  * [PROTOCOL]: Update this header when making changes.
  */
-import type { ServerProvider } from "@t3tools/contracts";
+import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
+import type {
+  EnvironmentId,
+  ProviderInstanceId,
+  ServerConfig,
+  ServerProvider,
+} from "@t3tools/contracts";
 import {
   collectLimitAccounts,
   collectLimitPools,
   displayLimitWindows,
+  providersWithLimits,
   type LimitPool,
   type LimitPoolWindow,
   type LimitPresentations,
@@ -21,9 +28,9 @@ import { type UsageRingTone, usageRemainingTone } from "./contextUsageRing.logic
 const MAX_VISIBLE_SIDEBAR_RINGS = 4;
 /** Settings (32) + Updates (32) + Undo icon floor (24) + three flex gaps (12). */
 const RESERVED_FOOTER_WIDTH_PX = 100;
-const RING_BUTTON_WIDTH_PX = 30;
+const RING_BUTTON_WIDTH_PX = 28;
 const RING_BUTTON_GAP_PX = 2;
-const OVERFLOW_BADGE_WIDTH_PX = 26;
+const OVERFLOW_BADGE_WIDTH_PX = 24;
 
 const DRIVER_RANK = new Map<ServerProvider["driver"], number>(
   PROVIDER_ORDER.map((provider, index) => [PROVIDER_PRESENTATION[provider].driverKind, index]),
@@ -41,6 +48,14 @@ export interface SidebarUsageAgentEntry {
   readonly checkedAtMs: number | null;
   readonly pool: LimitPool;
   readonly windows: readonly LimitPoolWindow[];
+}
+
+export interface SidebarPendingUsagePrompt {
+  readonly environmentId: EnvironmentId;
+  readonly environmentLabel: string;
+  readonly instanceId: ProviderInstanceId;
+  readonly driver: ServerProvider["driver"];
+  readonly label: string;
 }
 
 export type CheckedAtAge =
@@ -144,6 +159,47 @@ export function deriveSidebarUsageAgents(
     (left, right) =>
       driverOrderRank(left.driver) - driverOrderRank(right.driver) ||
       String(left.driver).localeCompare(String(right.driver)),
+  );
+}
+
+export type SidebarPendingUsagePresentations = ReadonlyMap<
+  EnvironmentId,
+  {
+    readonly entry: { readonly target: { readonly label: string } };
+    readonly serverConfig: {
+      readonly providers: readonly ServerProvider[];
+      readonly settings?: Pick<ServerConfig["settings"], "providerInstances"> | undefined;
+    } | null;
+  }
+>;
+
+/** Collects enabled, installed, available providers whose usage access is still unanswered. */
+export function derivePendingSidebarUsageAccess(
+  presentations: SidebarPendingUsagePresentations,
+): readonly SidebarPendingUsagePrompt[] {
+  const prompts: SidebarPendingUsagePrompt[] = [];
+  for (const [environmentId, presentation] of presentations) {
+    const providerInstances = presentation.serverConfig?.settings?.providerInstances;
+    if (!providerInstances) continue;
+    const environmentLabel = presentation.entry.target.label;
+    for (const provider of providersWithLimits(presentation.serverConfig?.providers ?? [])) {
+      if (!provider.usageLimits?.needsUsageAccess) continue;
+      if (providerInstances[provider.instanceId]?.usageAccess !== undefined) continue;
+      prompts.push({
+        environmentId,
+        environmentLabel,
+        instanceId: provider.instanceId,
+        driver: provider.driver,
+        label: resolveProviderInstanceDisplayName(provider),
+      });
+    }
+  }
+  return prompts.toSorted(
+    (left, right) =>
+      driverOrderRank(left.driver) - driverOrderRank(right.driver) ||
+      left.label.localeCompare(right.label) ||
+      String(left.environmentId).localeCompare(String(right.environmentId)) ||
+      String(left.instanceId).localeCompare(String(right.instanceId)),
   );
 }
 

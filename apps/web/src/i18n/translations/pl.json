@@ -8644,6 +8644,7 @@
   "54c8274338c255ec": "Zmienianie kontroli wersji",
   "54cb3102eb65bb64": "Nie udało się zmienić adresu URL webhooka",
   "54cb42617a374258": [["provider"], " is signed out"],
+  "54d05b6ac795b358": "Użycie · Wymaga zgody",
   "54d2358efdae8e57": "Identyfikator modelu",
   "54d4c057eb766ef7": "Niestandardowy katalog domowy i konfiguracyjny Codex.",
   "54d4caf4c95350ce": "Pytanie jest w edytorze. Przeczytaj je, a następnie wyślij.",
@@ -10567,6 +10568,18 @@
   "6977df3fb154ad9c": ["Zostało ", ["remaining"], "% · okna zostało ", ["timeLeft"], "%"],
   "6984eaf8ef935d1e": "Przenieś wątek",
   "698572b38331f588": "Data i godzina",
+  "698c19427edf080b": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " dodatkowi agenci wymagają zgody"],
+        "many": [["count"], " dodatkowych agentów wymaga zgody"],
+        "one": [["count"], " dodatkowy agent wymaga zgody"],
+        "other": [["count"], " dodatkowych agentów wymaga zgody"]
+      }
+    ]
+  ],
   "69977e7278a417ed": [
     "To działanie wypchnie lokalne commity i utworzy ",
     [
@@ -16561,6 +16574,7 @@
   "a44c52a5872e5f6a": "Nie udało się skopiować polecenia aktualizacji do schowka.",
   "a4524bd7e8edfab4": "Typ opcji",
   "a452844ccad82afd": "Niezapisane. Na serwerze nic się nie zmieniło.",
+  "a4620bf76d66be52": "Zezwól",
   "a4656c0da1840e7b": [
     "Używanie ",
     ["names"],
@@ -18723,6 +18737,18 @@
   "b807a3aa7498cd0a": "Zdjęcia",
   "b807c0ec8ad11835": "Dodaj",
   "b80b9f86f2172c46": "Wszystkie projekty",
+  "b80d6f54d16bcb82": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["agents"], " wymagają zgody, aby wyświetlić limit."],
+        "many": [["agents"], " wymaga zgody, aby wyświetlić limit."],
+        "one": [["agents"], " wymaga zgody, aby wyświetlić limit."],
+        "other": [["agents"], " wymaga zgody, aby wyświetlić limit."]
+      }
+    ]
+  ],
   "b811b5f23bd8c714": ["Uprawnienia dla ", ["label"], " uległy zmianie"],
   "b8133cbddabf812f": "Wystawianie i cofanie poświadczeń dla innych klientów.",
   "b81daff902d87761": "Poprzednie pytanie",

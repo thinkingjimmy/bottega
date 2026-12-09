@@ -8234,6 +8234,7 @@
   "54c8274338c255ec": "Modifier la gestion de versions",
   "54cb3102eb65bb64": "Impossible de renouveler l’URL du webhook",
   "54cb42617a374258": [["provider"], " est déconnecté"],
+  "54d05b6ac795b358": "Utilisation · Autorisation requise",
   "54d2358efdae8e57": "ID du modèle",
   "54d4c057eb766ef7": "Répertoire personnalisé de home et de configuration Codex.",
   "54d4caf4c95350ce": "La question est dans la zone de saisie. Relisez-la, puis envoyez.",
@@ -10066,6 +10067,16 @@
   "6977df3fb154ad9c": [["remaining"], " % restant · ", ["timeLeft"], " % de la fenêtre restant"],
   "6984eaf8ef935d1e": "Déplacer le fil",
   "698572b38331f588": "Date et heure",
+  "698c19427edf080b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " autre agent nécessite une autorisation"],
+        "other": [["count"], " autres agents nécessitent une autorisation"]
+      }
+    ]
+  ],
   "69977e7278a417ed": [
     "Cette action va pousser les commits locaux et créer une ",
     [
@@ -15726,6 +15737,7 @@
   "a44c52a5872e5f6a": "Impossible de copier la commande de mise à jour dans le presse-papiers.",
   "a4524bd7e8edfab4": "Type d’option",
   "a452844ccad82afd": "Non enregistré. Rien n’a changé sur le serveur.",
+  "a4620bf76d66be52": "Autoriser",
   "a4656c0da1840e7b": [
     ["names"],
     " nécessite ",
@@ -17729,6 +17741,16 @@
   "b807a3aa7498cd0a": "Photos",
   "b807c0ec8ad11835": "Ajouter",
   "b80b9f86f2172c46": "Tous les projets",
+  "b80d6f54d16bcb82": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["agents"], " nécessite une autorisation pour afficher le quota."],
+        "other": [["agents"], " nécessitent une autorisation pour afficher le quota."]
+      }
+    ]
+  ],
   "b811b5f23bd8c714": ["Les autorisations de ", ["label"], " ont changé"],
   "b8133cbddabf812f": "Émettre et révoquer des identifiants pour d’autres clients.",
   "b81daff902d87761": "Question précédente",

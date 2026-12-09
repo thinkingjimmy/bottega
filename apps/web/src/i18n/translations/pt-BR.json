@@ -8184,6 +8184,7 @@
   "54c8274338c255ec": "Alterar o controle de versão",
   "54cb3102eb65bb64": "Não foi possível trocar a URL do webhook",
   "54cb42617a374258": [["provider"], " está desconectado"],
+  "54d05b6ac795b358": "Uso · Precisa de permissão",
   "54d2358efdae8e57": "ID do modelo",
   "54d4c057eb766ef7": "Diretório home e de configuração personalizado do Codex.",
   "54d4caf4c95350ce": "A pergunta está no editor de mensagens. Revise e envie.",
@@ -10016,6 +10017,16 @@
   "6977df3fb154ad9c": [["remaining"], "% restante · ", ["timeLeft"], "% da janela restante"],
   "6984eaf8ef935d1e": "Mover thread",
   "698572b38331f588": "Data e hora",
+  "698c19427edf080b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Mais ", ["count"], " agente precisa de permissão"],
+        "other": ["Mais ", ["count"], " agentes precisam de permissão"]
+      }
+    ]
+  ],
   "69977e7278a417ed": [
     "Esta ação vai fazer push dos commits locais e criar ",
     [
@@ -15670,6 +15681,7 @@
   "a44c52a5872e5f6a": "Falha ao copiar o comando de atualização para a área de transferência.",
   "a4524bd7e8edfab4": "Tipo de opção",
   "a452844ccad82afd": "Não salvo. Nada mudou no servidor.",
+  "a4620bf76d66be52": "Permitir",
   "a4656c0da1840e7b": [
     "Usar ",
     ["names"],
@@ -17655,6 +17667,16 @@
   "b807a3aa7498cd0a": "Fotos",
   "b807c0ec8ad11835": "Adicionar",
   "b80b9f86f2172c46": "Todos os projetos",
+  "b80d6f54d16bcb82": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["agents"], " precisa de permissão para mostrar a cota."],
+        "other": [["agents"], " precisam de permissão para mostrar a cota."]
+      }
+    ]
+  ],
   "b811b5f23bd8c714": ["As permissões de ", ["label"], " mudaram"],
   "b8133cbddabf812f": "Emitir e revogar credenciais para outros clientes.",
   "b81daff902d87761": "Pergunta anterior",
