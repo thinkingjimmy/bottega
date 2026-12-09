@@ -1,16 +1,16 @@
 /**
- * [INPUT]: ExecutionEnvironmentDescriptor fixtures and connection phase combinations.
- * [OUTPUT]: Unit test coverage for laptop steady-shell alwaysOn resolution and sync banner host filtering.
- * [POS]: Guarantees steady shells and the mobile D1 syncing banner share one consistent host eligibility rule.
+ * [INPUT]: ExecutionEnvironmentDescriptor fixtures across laptop/desktop machine kinds and server alwaysOn flags.
+ * [OUTPUT]: Unit test coverage for client-only laptop alwaysOn defaults.
+ * [POS]: Verifies laptops default to non-always-on in steady shells until server uptime history overrides it.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { resolveSteadyShellAlwaysOn, shouldIncludeInSyncBanner } from "./steadyShellAlwaysOn.ts";
+import { resolveSteadyShellAlwaysOn } from "./steadyShellAlwaysOn.ts";
 
 describe("resolveSteadyShellAlwaysOn", () => {
-  it("defaults laptops to false when server alwaysOn is absent and honors explicit server values", () => {
+  it("defaults laptops to non-always-on while preserving server overrides and desktop defaults", () => {
     expect(
       resolveSteadyShellAlwaysOn({
         platform: { os: "darwin", arch: "arm64", machine: "laptop" },
@@ -23,13 +23,6 @@ describe("resolveSteadyShellAlwaysOn", () => {
         platform: { os: "darwin", arch: "arm64", machine: "laptop" },
       }),
     ).toBe(true);
-
-    expect(
-      resolveSteadyShellAlwaysOn({
-        alwaysOn: false,
-        platform: { os: "darwin", arch: "arm64", machine: "desktop" },
-      }),
-    ).toBe(false);
 
     expect(
       resolveSteadyShellAlwaysOn({
@@ -37,68 +30,13 @@ describe("resolveSteadyShellAlwaysOn", () => {
       }),
     ).toBeUndefined();
 
-    expect(resolveSteadyShellAlwaysOn(null)).toBeUndefined();
-  });
-});
-
-describe("shouldIncludeInSyncBanner", () => {
-  it("counts connected hosts regardless of alwaysOn and skips connecting laptops in mixed fleets", () => {
     expect(
-      shouldIncludeInSyncBanner({
-        connectionPhase: "connected",
+      resolveSteadyShellAlwaysOn({
         alwaysOn: false,
-        allNonAlwaysOn: false,
-      }),
-    ).toBe(true);
-
-    expect(
-      shouldIncludeInSyncBanner({
-        connectionPhase: "connecting",
-        alwaysOn: false,
-        allNonAlwaysOn: false,
+        platform: { os: "darwin", arch: "arm64", machine: "desktop" },
       }),
     ).toBe(false);
 
-    expect(
-      shouldIncludeInSyncBanner({
-        connectionPhase: "connecting",
-        alwaysOn: true,
-        allNonAlwaysOn: false,
-      }),
-    ).toBe(true);
-
-    expect(
-      shouldIncludeInSyncBanner({
-        connectionPhase: "connecting",
-        alwaysOn: undefined,
-        allNonAlwaysOn: false,
-      }),
-    ).toBe(true);
-  });
-
-  it("includes connecting laptops when every enabled host is non-always-on", () => {
-    expect(
-      shouldIncludeInSyncBanner({
-        connectionPhase: "connecting",
-        alwaysOn: false,
-        allNonAlwaysOn: true,
-      }),
-    ).toBe(true);
-
-    expect(
-      shouldIncludeInSyncBanner({
-        connectionPhase: "reconnecting",
-        alwaysOn: false,
-        allNonAlwaysOn: true,
-      }),
-    ).toBe(false);
-
-    expect(
-      shouldIncludeInSyncBanner({
-        connectionPhase: "offline",
-        alwaysOn: true,
-        allNonAlwaysOn: false,
-      }),
-    ).toBe(false);
+    expect(resolveSteadyShellAlwaysOn(undefined)).toBeUndefined();
   });
 });

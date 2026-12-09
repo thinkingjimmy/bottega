@@ -46,6 +46,7 @@ import {
   type ConnectionAttemptError,
   type ConnectionTarget,
   type NetworkStatus,
+  type NetworkTransport,
   type PreparedConnection,
   type SupervisorConnectionState,
 } from "./model.ts";
@@ -192,6 +193,7 @@ function recordLogs(logs: Array<unknown>, annotations?: Array<unknown>) {
 
 const makeHarness = Effect.fn("TestConnectionHarness.make")(function* (options?: {
   readonly networkStatus?: NetworkStatus;
+  readonly transport?: NetworkTransport;
   readonly prepare?: (
     attempt: number,
     target: ConnectionTarget,
@@ -213,6 +215,9 @@ const makeHarness = Effect.fn("TestConnectionHarness.make")(function* (options?:
   const networkStatus = yield* SubscriptionRef.make<NetworkStatus>(
     options?.networkStatus ?? "online",
   );
+  const networkTransport = yield* SubscriptionRef.make<NetworkTransport>(
+    options?.transport ?? "unknown",
+  );
   const prepareCount = yield* Ref.make(0);
   const sessionCount = yield* Ref.make(0);
   const releaseCount = yield* Ref.make(0);
@@ -229,6 +234,7 @@ const makeHarness = Effect.fn("TestConnectionHarness.make")(function* (options?:
 
   const connectivity = Connectivity.Connectivity.of({
     status: SubscriptionRef.get(networkStatus),
+    transport: SubscriptionRef.get(networkTransport),
     changes: SubscriptionRef.changes(networkStatus),
   });
 
@@ -338,6 +344,8 @@ const makeHarness = Effect.fn("TestConnectionHarness.make")(function* (options?:
     sessionCount,
     releaseCount,
     setNetworkStatus: (status: NetworkStatus) => SubscriptionRef.set(networkStatus, status),
+    setNetworkTransport: (transport: NetworkTransport) =>
+      SubscriptionRef.set(networkTransport, transport),
     wake: (reason: ConnectionWakeups.ConnectionWakeup) =>
       SubscriptionRef.update(wakeups, (event) => ({
         sequence: event.sequence + 1,
@@ -1185,6 +1193,46 @@ describe("EnvironmentSupervisor", () => {
         (state) => state.phase === "connected" && state.generation === 2,
       );
     }).pipe(Effect.provide(TestClock.layer())),
+  );
+
+  it.effect(
+    "skips pre-replacement LAN host checks when resuming on cellular with a live LAN session",
+    () =>
+      Effect.gen(function* () {
+        const hostCheckCalls = yield* Ref.make(0);
+        const preparedLan: PreparedConnection = {
+          ...PREPARED_CONNECTION,
+          target: LAN_TARGET,
+          httpBaseUrl: "http://192.168.1.10:3773/",
+          socketUrl: "ws://192.168.1.10:3773/ws",
+        };
+        const preparedRelay = preparedFor(RELAY_TARGET);
+        const harness = yield* makeHarness({
+          transport: "wifi",
+          prepare: (attempt) => Effect.succeed(attempt === 1 ? preparedLan : preparedRelay),
+          initialConfig: () => Effect.succeed(PROBE_CAPABLE_CONFIG),
+          probe: (attempt) => (attempt === 1 ? Effect.never : Effect.void),
+          checkHost: () =>
+            Ref.update(hostCheckCalls, (count) => count + 1).pipe(Effect.as("silent")),
+        });
+        const supervisor = yield* EnvironmentSupervisor.make(LAN_THEN_RELAY_ENTRY, {
+          initiallyDesired: true,
+        }).pipe(Effect.provide(harness.dependencies));
+
+        yield* awaitState(supervisor.state, (state) => state.phase === "connected");
+        // Leave Wi-Fi for cellular while the old LAN socket stays silently open, then resume the app.
+        yield* harness.setNetworkTransport("cellular");
+        yield* harness.wake("application-active-probe");
+        // Replacement starts after RESUME_REPLACEMENT_AFTER (150ms) without waiting on 3x300ms LAN host checks.
+        yield* TestClock.adjust("150 millis");
+        yield* awaitState(
+          supervisor.state,
+          (state) => state.phase === "connected" && state.generation === 2,
+        );
+
+        expect(yield* Ref.get(hostCheckCalls)).toBe(0);
+        expect(yield* Ref.get(harness.sessionCount)).toBe(2);
+      }).pipe(Effect.provide(TestClock.layer())),
   );
 
   it.effect.each(["application-active-probe"] as const)(

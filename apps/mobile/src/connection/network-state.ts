@@ -1,13 +1,12 @@
-import {
-  Connectivity,
-  type NetworkStatus,
-  type NetworkTransport,
-} from "@t3tools/client-runtime/connection";
+import { Connectivity, type NetworkStatus } from "@t3tools/client-runtime/connection";
 import * as Effect from "effect/Effect";
 import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 import type * as Network from "expo-network";
 import type { AppStateStatus } from "react-native";
+
+// bottega: Map expo-network state types in a Bottega helper so client-runtime can skip LAN probes on cellular.
+import { networkTransportFromState } from "../features/apps/connect/networkTransport";
 
 export interface RemovableSubscription {
   readonly remove: () => void;
@@ -41,29 +40,6 @@ function networkStatusFromState(state: Network.NetworkState): NetworkStatus {
     return "online";
   }
   return "unknown";
-}
-
-// bottega: Map expo-network state types so client-runtime can skip LAN probes on cellular.
-function networkTransportFromState(state: Network.NetworkState): NetworkTransport {
-  if (state.isConnected === false) {
-    return "unknown";
-  }
-  switch (state.type) {
-    case "WIFI":
-      return "wifi";
-    case "CELLULAR":
-      return "cellular";
-    case "ETHERNET":
-      return "ethernet";
-    case "VPN":
-      return "vpn";
-    case "BLUETOOTH":
-    case "WIMAX":
-    case "OTHER":
-      return "other";
-    default:
-      return "unknown";
-  }
 }
 
 export function createMobileNetworkState(adapter: MobileNetworkAdapter) {

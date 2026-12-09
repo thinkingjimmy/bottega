@@ -22,14 +22,15 @@ import {
 } from "../../home/thread-undo-notice";
 import { useWorkspaceConnectionStatus } from "../../home/WorkspaceConnectionTitle";
 import { openSettings } from "../../settings/settings-navigation";
+import { dismissSyncBannerCycle, useSyncBannerCycleDismissal } from "./syncBannerDismissal";
 import {
   IDLE_SYNC_BANNER_VISIBILITY,
   activeSyncBannerFromVisibility,
   deriveWorkspaceConnectionBanner,
   deriveWorkspaceSyncBanner,
-  dismissSyncBannerVisibility,
   needsSyncBannerVisibilityStep,
   stepSyncBannerVisibility,
+  wantsSyncBannerSlot,
   type SyncBannerVisibilityState,
 } from "./topBanner.logic";
 import { useTopNoticeSlot } from "./topNoticeSlot";
@@ -75,27 +76,12 @@ export function WorkspaceTopNoticeOverlay(props: {
     },
     resolve,
   );
+  const { cycleId: syncCycleId, dismissed: syncDismissed } = useSyncBannerCycleDismissal();
   const [syncVisibility, setSyncVisibility] = useState<SyncBannerVisibilityState>(
     IDLE_SYNC_BANNER_VISIBILITY,
   );
   const syncDeadlinePassed = useDeadlinePassed(syncVisibility.deadlineMs);
   const syncSuppressed = !props.visible || state.networkStatus === "offline";
-  if (
-    needsSyncBannerVisibilityStep(syncVisibility, syncBanner, {
-      deadlinePassed: syncDeadlinePassed,
-      suppressed: syncSuppressed,
-    })
-  ) {
-    // Read Date.now() inside the state updater so React Compiler does not cache an earlier timestamp.
-    setSyncVisibility((current) =>
-      stepSyncBannerVisibility(current, syncBanner, {
-        nowMs: Date.now(),
-        deadlinePassed: syncDeadlinePassed,
-        suppressed: syncSuppressed,
-      }),
-    );
-  }
-  const activeSyncBanner = activeSyncBannerFromVisibility(syncVisibility);
 
   // Replacing an undo notice cancels any in-flight swipe gesture on the previous one.
   const [undoInstance, setUndoInstance] = useState({ notice, key: 0 });
@@ -108,7 +94,31 @@ export function WorkspaceTopNoticeOverlay(props: {
     "connection",
     props.visible && activeConnectionBanner !== null,
   );
-  const showSync = useTopNoticeSlot("syncing", props.visible && activeSyncBanner !== null);
+  const showSync = useTopNoticeSlot(
+    "syncing",
+    props.visible && !syncDismissed && wantsSyncBannerSlot(syncVisibility),
+  );
+
+  if (
+    needsSyncBannerVisibilityStep(syncVisibility, syncBanner, {
+      deadlinePassed: syncDeadlinePassed,
+      suppressed: syncSuppressed,
+      dismissed: syncDismissed,
+      ownsSlot: showSync,
+    })
+  ) {
+    // Read Date.now() inside the updater so React Compiler does not cache an earlier timestamp.
+    setSyncVisibility((current) =>
+      stepSyncBannerVisibility(current, syncBanner, {
+        nowMs: Date.now(),
+        deadlinePassed: syncDeadlinePassed,
+        suppressed: syncSuppressed,
+        dismissed: syncDismissed,
+        ownsSlot: showSync,
+      }),
+    );
+  }
+  const activeSyncBanner = activeSyncBannerFromVisibility(syncVisibility);
 
   if (!props.visible) return null;
 
@@ -189,7 +199,8 @@ export function WorkspaceTopNoticeOverlay(props: {
             title={activeSyncBanner.title}
             description={activeSyncBanner.description}
             onDismiss={() => {
-              setSyncVisibility(dismissSyncBannerVisibility(syncBanner !== null));
+              dismissSyncBannerCycle(syncCycleId);
+              setSyncVisibility(IDLE_SYNC_BANNER_VISIBILITY);
             }}
           />
         </TopPushOverlayHost>

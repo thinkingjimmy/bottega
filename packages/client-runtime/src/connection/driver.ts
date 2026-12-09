@@ -31,8 +31,12 @@ import {
 import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
 import * as RpcSession from "../rpc/session.ts";
 import { fetchRemoteEnvironmentDescriptor } from "../environment/descriptor.ts";
-// bottega: Skip unreachable LAN route probes when mobile is on cellular transport.
-import { isRouteSkippedByConnectivity } from "../bottega/cellularLanPolicy.ts";
+// bottega: Skip unreachable LAN route probes, host checks, and fallback dials on cellular transport.
+import {
+  isPreparedHostSkippedByConnectivity,
+  isRouteDialSkippedByConnectivity,
+  isRouteSkippedByConnectivity,
+} from "../bottega/cellularLanPolicy.ts";
 import * as Connectivity from "./connectivity.ts";
 
 export type ConnectionDriverProgress =
@@ -102,6 +106,8 @@ export const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")
     route: ConnectionRoute,
   ) => Effect.Effect<RouteConnection, ConnectionAttemptError, R | Scope.Scope>,
   routeOrder: RouteOrder = "responsive",
+  // bottega: Optional live predicate to skip fallback routes unavailable on the current transport.
+  shouldSkipFallback?: (route: ConnectionRoute) => Effect.Effect<boolean>,
 ) {
   const routes = usableRoutes(entry);
   const attemptScope = yield* Scope.Scope;
@@ -182,6 +188,8 @@ export const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")
     // longer than the check did. Once another route failed in a way that
     // retries, the retry reaches it sooner than waiting here would.
     if (transient !== undefined) break;
+    // bottega: Skip cellular-unreachable LAN fallback without fabricating a transient error.
+    if (shouldSkipFallback !== undefined && (yield* shouldSkipFallback(route))) continue;
     const result = yield* attempt(route);
     if (result._tag === "Success") return { ...result.success, refusedRouteIds };
     if (result.failure.reason === "unsupported") return yield* result.failure;
@@ -275,8 +283,12 @@ export const make = Effect.gen(function* () {
     );
   });
 
-  const checkHost = (prepared: PreparedConnection) =>
-    checkDescriptor(
+  const checkHost = Effect.fnUntraced(function* (prepared: PreparedConnection) {
+    // bottega: Skip unreachable LAN health checks when mobile is on cellular transport.
+    if (yield* isPreparedHostSkippedByConnectivity(prepared, connectivity)) {
+      return "silent" as const;
+    }
+    return yield* checkDescriptor(
       prepared.httpBaseUrl,
       prepared.environmentId,
       prepared.httpBaseUrl.startsWith("https:"),
@@ -285,6 +297,7 @@ export const make = Effect.gen(function* () {
         attributes: { "connection.target.kind": prepared.target._tag },
       }),
     );
+  });
 
   const connect = Effect.fn("ConnectionDriver.connect")(function* (
     entry: ConnectionCatalogEntry,
@@ -327,6 +340,8 @@ export const make = Effect.gen(function* () {
         return { prepared, session } satisfies RouteConnection;
       }),
       routeOrder,
+      // bottega: Re-check live transport before falling back to a silent LAN route.
+      (route) => isRouteDialSkippedByConnectivity(entry, route, connectivity),
     );
   });
 

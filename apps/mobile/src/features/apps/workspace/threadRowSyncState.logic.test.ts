@@ -1,13 +1,16 @@
 /**
- * [INPUT]: Synthetic mobile thread row statuses, host availability issues, approval flags, and stale-sync states.
- * [OUTPUT]: Unit test coverage for the offline/approval > syncing > normal mobile row state priority.
- * [POS]: Verifies one-step row transitions with zero 0ms "Connecting" flicker and hidden stale running timers.
+ * [INPUT]: Synthetic mobile thread and pending row statuses, host availability issues, approval flags, and stale-sync states.
+ * [OUTPUT]: Unit test coverage for the offline/approval > syncing > normal mobile row state priority and pending-row indicator policy.
+ * [POS]: Verifies one-step row transitions with zero 0ms "Connecting" flicker, explicit offline/approval states, and suppressed stale timers.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { resolveThreadRowSyncPresentation } from "./threadRowSyncState.logic";
+import {
+  resolvePendingRowEnvironmentIndicator,
+  resolveThreadRowSyncPresentation,
+} from "./threadRowSyncState.logic";
 
 describe("resolveThreadRowSyncPresentation", () => {
   it("suppresses 0ms connecting and reconnecting row labels and indicators before the 180ms stale delay", () => {
@@ -131,13 +134,28 @@ describe("resolveThreadRowSyncPresentation", () => {
     });
   });
 
-  it("surfaces offline and approval-pending hosts immediately without waiting for the 180ms delay", () => {
+  it("surfaces offline hosts immediately and suppresses cached working and waiting timers", () => {
     expect(
       resolveThreadRowSyncPresentation({
         variant: "card",
         baseStatus: "offline",
         environmentAvailability: "offline",
         staleEnvironment: true,
+        pendingSync: false,
+      }),
+    ).toEqual({
+      status: "offline",
+      suppressUnseenCompletion: false,
+      syncDimmed: false,
+      environmentIndicator: null,
+    });
+
+    expect(
+      resolveThreadRowSyncPresentation({
+        variant: "card",
+        baseStatus: "waiting",
+        environmentAvailability: "offline",
+        staleEnvironment: false,
         pendingSync: false,
       }),
     ).toEqual({
@@ -176,22 +194,32 @@ describe("resolveThreadRowSyncPresentation", () => {
       syncDimmed: false,
       environmentIndicator: "offline",
     });
+  });
 
-    expect(
-      resolveThreadRowSyncPresentation({
-        variant: "card",
-        baseStatus: "ready",
-        environmentAvailability: "connecting",
-        awaitingApproval: true,
-        staleEnvironment: false,
-        pendingSync: false,
-      }),
-    ).toEqual({
-      status: "ready",
-      suppressUnseenCompletion: false,
-      syncDimmed: false,
-      environmentIndicator: "connecting",
-    });
+  it("surfaces awaiting-approval hosts explicitly and suppresses cached timers, Done badges, and Connecting/Reconnecting labels", () => {
+    for (const baseStatus of [
+      "connecting",
+      "reconnecting",
+      "working",
+      "waiting",
+      "ready",
+    ] as const) {
+      expect(
+        resolveThreadRowSyncPresentation({
+          variant: "card",
+          baseStatus,
+          environmentAvailability: "connecting",
+          awaitingApproval: true,
+          staleEnvironment: false,
+          pendingSync: false,
+        }),
+      ).toEqual({
+        status: "ready",
+        suppressUnseenCompletion: true,
+        syncDimmed: false,
+        environmentIndicator: "awaitingApproval",
+      });
+    }
   });
 
   it("restores live status and timers unchanged once the environment is no longer stale", () => {
@@ -209,5 +237,25 @@ describe("resolveThreadRowSyncPresentation", () => {
       syncDimmed: false,
       environmentIndicator: null,
     });
+  });
+});
+
+describe("resolvePendingRowEnvironmentIndicator", () => {
+  it("suppresses transient connecting/reconnecting indicators on draft and unsent rows while keeping offline and approval", () => {
+    expect(
+      resolvePendingRowEnvironmentIndicator({ environmentAvailability: "connecting" }),
+    ).toBeNull();
+    expect(
+      resolvePendingRowEnvironmentIndicator({ environmentAvailability: "reconnecting" }),
+    ).toBeNull();
+    expect(resolvePendingRowEnvironmentIndicator({ environmentAvailability: "offline" })).toBe(
+      "offline",
+    );
+    expect(
+      resolvePendingRowEnvironmentIndicator({
+        environmentAvailability: "connecting",
+        awaitingApproval: true,
+      }),
+    ).toBe("awaitingApproval");
   });
 });

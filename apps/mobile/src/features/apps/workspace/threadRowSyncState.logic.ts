@@ -1,16 +1,14 @@
 /**
  * [INPUT]: Thread row base status, host availability issue, approval wait flag, delayed stale-row state, and pending local sync flag.
- * [OUTPUT]: Unified row display status, unseen-completion suppression, gentle syncing dimming flag, and host availability indicator.
- * [POS]: Enforces a single offline/approval > syncing (180ms delayed) > normal priority so mobile thread rows transition in one step.
+ * [OUTPUT]: Unified row display status, unseen-completion suppression, gentle syncing dimming flag, and explicit host indicator for thread and pending rows.
+ * [POS]: Enforces a single offline/approval > syncing (180ms delayed) > normal priority so mobile thread and draft rows transition cleanly without 0ms connect flicker or stale timers.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import {
-  resolveRowAvailabilityIndicator,
-  type EnvironmentListIssue,
-} from "@t3tools/client-runtime/bottega/environment-availability";
+import type { EnvironmentListIssue } from "@t3tools/client-runtime/bottega/environment-availability";
 
 import type { ThreadListV2Status } from "../../threads/threadListV2";
+import type { MobileRowHostIndicator } from "./ThreadRowConnectionIndicator";
 
 export interface ThreadRowSyncStateInput {
   readonly variant: "card" | "slim";
@@ -30,7 +28,7 @@ export interface ThreadRowSyncPresentation {
   readonly status: ThreadListV2Status;
   readonly suppressUnseenCompletion: boolean;
   readonly syncDimmed: boolean;
-  readonly environmentIndicator: EnvironmentListIssue | null;
+  readonly environmentIndicator: MobileRowHostIndicator | null;
 }
 
 function isTransientConnectionStatus(status: ThreadListV2Status): boolean {
@@ -41,35 +39,54 @@ function isStaleRuntimeStatus(status: ThreadListV2Status): boolean {
   return status === "working" || status === "waiting";
 }
 
-function resolveImmediateAvailabilityIndicator(input: {
-  readonly variant: "card" | "slim";
-  readonly status: ThreadListV2Status;
+/**
+ * Shared host indicator policy for draft and unsent rows: surface offline and awaiting-approval
+ * immediately while suppressing transient 0ms Connecting/Reconnecting indicators.
+ */
+export function resolvePendingRowEnvironmentIndicator(input: {
   readonly environmentAvailability?: EnvironmentListIssue | undefined;
-}): EnvironmentListIssue | null {
-  if (input.variant === "slim") return input.environmentAvailability ?? null;
-  return resolveRowAvailabilityIndicator(input.status, input.environmentAvailability);
+  readonly awaitingApproval?: boolean | undefined;
+}): MobileRowHostIndicator | null {
+  if (input.environmentAvailability === "offline") return "offline";
+  if (input.awaitingApproval === true) return "awaitingApproval";
+  return null;
 }
 
 /**
- * Priority: offline / awaitingApproval (immediate) > transient connect & >180ms stale syncing
- * (suppress 0ms "Connecting", hide stale working/waiting timers and old "Done", dim row) > normal.
+ * Priority: offline / awaitingApproval (immediate, suppressing cached working/waiting timers) >
+ * transient connect & >180ms stale syncing (no 0ms "Connecting", dim row) > normal.
  */
 export function resolveThreadRowSyncPresentation(
   input: ThreadRowSyncStateInput,
 ): ThreadRowSyncPresentation {
   const isOffline = input.environmentAvailability === "offline" || input.baseStatus === "offline";
 
-  // Priority 1: Offline and approval-pending hosts bypass the 180ms sync hold.
-  if (isOffline || input.awaitingApproval === true) {
+  // Priority 1a: Offline hosts surface immediately and never keep stale working/waiting timers.
+  if (isOffline) {
+    const status: ThreadListV2Status =
+      isTransientConnectionStatus(input.baseStatus) || isStaleRuntimeStatus(input.baseStatus)
+        ? "offline"
+        : input.baseStatus;
     return {
-      status: input.baseStatus,
+      status,
       suppressUnseenCompletion: false,
       syncDimmed: false,
-      environmentIndicator: resolveImmediateAvailabilityIndicator({
-        variant: input.variant,
-        status: input.baseStatus,
-        environmentAvailability: input.environmentAvailability,
-      }),
+      environmentIndicator:
+        input.variant === "slim" ? "offline" : status === "offline" ? null : "offline",
+    };
+  }
+
+  // Priority 1b: Approval-pending hosts surface explicitly as "Waiting for approval" without stale timers or stale Done badges.
+  if (input.awaitingApproval === true) {
+    const status: ThreadListV2Status =
+      isTransientConnectionStatus(input.baseStatus) || isStaleRuntimeStatus(input.baseStatus)
+        ? "ready"
+        : input.baseStatus;
+    return {
+      status,
+      suppressUnseenCompletion: true,
+      syncDimmed: false,
+      environmentIndicator: "awaitingApproval",
     };
   }
 

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Workspace connection state, environment summaries, delayed syncing environment IDs, server configs, active top notice registrations, and the message resolver.
- * [OUTPUT]: Pure connection and syncing banner derivations, syncing banner anti-flicker visibility state machine, and single-slot window-wide top notification priority arbitration.
+ * [OUTPUT]: Pure connection and syncing banner derivations, slot-aware syncing banner anti-flicker state machine, and single-slot window-wide top notification priority arbitration.
  * [POS]: Decides what appears in the mobile top push notification slot without coupling to React views.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -54,14 +54,14 @@ const TOP_NOTICE_PRIORITY: Record<TopNoticeKind, number> = {
 
 /**
  * Extra delay after `syncingThreadsEnvironmentIdsAtom`'s 180ms gate (~450ms total from foreground
- * return) before sliding in the full-width syncing banner so quick reconnects never flash.
+ * return) before claiming the full-width syncing banner slot so quick reconnects never flash.
  * Tune against real-device dev-build timing logs after P0 lands.
  */
 export const SYNC_BANNER_SHOW_DELAY_MS = 270;
 
 /**
- * Minimum duration the full-width syncing banner stays visible once shown so its enter/exit
- * animation never snaps shut. Manual swipe-to-dismiss and offline/error notices bypass this.
+ * Minimum duration the full-width syncing banner stays visible once it actually takes the slot.
+ * Manual swipe-to-dismiss and higher-priority notices bypass this immediately.
  * Tune against real-device dev-build timing logs after P0 lands.
  */
 export const SYNC_BANNER_MIN_VISIBLE_MS = 600;
@@ -184,8 +184,34 @@ export function deriveWorkspaceSyncBanner(
   };
 }
 
+export interface SyncCycleTrackerState {
+  readonly cycleId: number;
+  readonly active: boolean;
+}
+
+export const INITIAL_SYNC_CYCLE_TRACKER: SyncCycleTrackerState = {
+  cycleId: 0,
+  active: false,
+};
+
+/**
+ * Advances a monotonic cycle ID whenever the underlying syncing environment set transitions from
+ * empty to non-empty, independent of overlay mount state or transient banner filtering.
+ */
+export function stepSyncCycleTracker(
+  state: SyncCycleTrackerState,
+  isSyncing: boolean,
+): SyncCycleTrackerState {
+  if (isSyncing === state.active) return state;
+  return isSyncing ? { cycleId: state.cycleId + 1, active: true } : { ...state, active: false };
+}
+
+export function activeSyncCycleId(state: SyncCycleTrackerState): number | null {
+  return state.active ? state.cycleId : null;
+}
+
 export interface SyncBannerVisibilityState {
-  readonly phase: "idle" | "waiting" | "visible" | "lingering" | "dismissed";
+  readonly phase: "idle" | "waiting" | "ready" | "visible" | "lingering";
   readonly deadlineMs: number | null;
   readonly shownAtMs: number | null;
   readonly banner: WorkspaceSyncBanner | null;
@@ -207,11 +233,23 @@ function sameSyncBanner(
   return left.title === right.title && left.description === right.description;
 }
 
+export function wantsSyncBannerSlot(state: SyncBannerVisibilityState): boolean {
+  return state.phase === "ready" || state.phase === "visible" || state.phase === "lingering";
+}
+
 export function needsSyncBannerVisibilityStep(
   state: SyncBannerVisibilityState,
   banner: WorkspaceSyncBanner | null,
-  options: { readonly deadlinePassed: boolean; readonly suppressed: boolean },
+  options: {
+    readonly deadlinePassed: boolean;
+    readonly suppressed: boolean;
+    readonly dismissed: boolean;
+    readonly ownsSlot: boolean;
+  },
 ): boolean {
+  if (options.dismissed) {
+    return state.phase !== "idle";
+  }
   switch (state.phase) {
     case "idle":
       return banner !== null && !options.suppressed;
@@ -222,12 +260,22 @@ export function needsSyncBannerVisibilityStep(
         options.deadlinePassed ||
         !sameSyncBanner(state.banner, banner)
       );
+    case "ready":
+      return (
+        banner === null ||
+        options.suppressed ||
+        options.ownsSlot ||
+        !sameSyncBanner(state.banner, banner)
+      );
     case "visible":
-      return banner === null || options.suppressed || !sameSyncBanner(state.banner, banner);
+      return (
+        banner === null ||
+        options.suppressed ||
+        !options.ownsSlot ||
+        !sameSyncBanner(state.banner, banner)
+      );
     case "lingering":
-      return banner !== null || options.suppressed || options.deadlinePassed;
-    case "dismissed":
-      return banner === null;
+      return banner !== null || options.suppressed || !options.ownsSlot || options.deadlinePassed;
   }
 }
 
@@ -238,17 +286,24 @@ export function stepSyncBannerVisibility(
     readonly nowMs: number;
     readonly deadlinePassed: boolean;
     readonly suppressed: boolean;
+    readonly dismissed: boolean;
+    readonly ownsSlot: boolean;
     readonly showDelayMs?: number;
     readonly minVisibleMs?: number;
   },
 ): SyncBannerVisibilityState {
+  if (options.dismissed) {
+    return IDLE_SYNC_BANNER_VISIBILITY;
+  }
   const showDelayMs = options.showDelayMs ?? SYNC_BANNER_SHOW_DELAY_MS;
   const minVisibleMs = options.minVisibleMs ?? SYNC_BANNER_MIN_VISIBLE_MS;
   switch (state.phase) {
     case "idle":
       if (banner === null || options.suppressed) return state;
       if (showDelayMs <= 0) {
-        return { phase: "visible", deadlineMs: null, shownAtMs: options.nowMs, banner };
+        return options.ownsSlot
+          ? { phase: "visible", deadlineMs: null, shownAtMs: options.nowMs, banner }
+          : { phase: "ready", deadlineMs: null, shownAtMs: null, banner };
       }
       return {
         phase: "waiting",
@@ -262,11 +317,25 @@ export function stepSyncBannerVisibility(
         options.deadlinePassed ||
         (state.deadlineMs !== null && options.nowMs >= state.deadlineMs)
       ) {
+        return options.ownsSlot
+          ? { phase: "visible", deadlineMs: null, shownAtMs: options.nowMs, banner }
+          : { phase: "ready", deadlineMs: null, shownAtMs: null, banner };
+      }
+      return sameSyncBanner(state.banner, banner) ? state : { ...state, banner };
+    case "ready":
+      // Sync finished before this notice ever owned the slot: drop immediately without lingering.
+      if (banner === null || options.suppressed) return IDLE_SYNC_BANNER_VISIBILITY;
+      if (options.ownsSlot) {
         return { phase: "visible", deadlineMs: null, shownAtMs: options.nowMs, banner };
       }
       return sameSyncBanner(state.banner, banner) ? state : { ...state, banner };
     case "visible":
       if (options.suppressed) return IDLE_SYNC_BANNER_VISIBILITY;
+      if (!options.ownsSlot) {
+        return banner === null
+          ? IDLE_SYNC_BANNER_VISIBILITY
+          : { phase: "ready", deadlineMs: null, shownAtMs: null, banner };
+      }
       if (banner === null) {
         const shownAtMs = state.shownAtMs ?? options.nowMs;
         const lingerUntil = shownAtMs + minVisibleMs;
@@ -282,7 +351,7 @@ export function stepSyncBannerVisibility(
       }
       return sameSyncBanner(state.banner, banner) ? state : { ...state, banner };
     case "lingering":
-      if (options.suppressed) return IDLE_SYNC_BANNER_VISIBILITY;
+      if (options.suppressed || !options.ownsSlot) return IDLE_SYNC_BANNER_VISIBILITY;
       if (banner !== null) {
         return {
           phase: "visible",
@@ -298,15 +367,7 @@ export function stepSyncBannerVisibility(
         return IDLE_SYNC_BANNER_VISIBILITY;
       }
       return state;
-    case "dismissed":
-      return banner === null ? IDLE_SYNC_BANNER_VISIBILITY : state;
   }
-}
-
-export function dismissSyncBannerVisibility(hasActiveSync: boolean): SyncBannerVisibilityState {
-  return hasActiveSync
-    ? { phase: "dismissed", deadlineMs: null, shownAtMs: null, banner: null }
-    : IDLE_SYNC_BANNER_VISIBILITY;
 }
 
 export function activeSyncBannerFromVisibility(

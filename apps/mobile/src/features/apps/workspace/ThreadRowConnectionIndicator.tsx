@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Host availability issue, selection state, pane role, and optional computer/branch metadata.
- * [OUTPUT]: Quiet typographic Offline / Connecting / Reconnecting indicators and row subtitle cells.
+ * [INPUT]: Host availability/approval indicator, selection state, pane role, and optional computer/branch metadata.
+ * [OUTPUT]: Quiet typographic Offline / Waiting for approval / Connecting / Reconnecting indicators and row subtitle cells.
  * [POS]: Owns host availability presentation for mobile thread rows so thread-list-v2-items stays minimal.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -15,11 +15,15 @@ import { AppText as Text } from "../../../components/ui/AppText";
 import { cn } from "../../../lib/cn";
 import { selectedThreadRowColors } from "../../threads/thread-list-v2-row-appearance";
 
+export type MobileRowHostIndicator = EnvironmentListIssue | "awaitingApproval";
+
 export function threadRowConnectionLabel(
-  availability: EnvironmentListIssue,
+  availability: MobileRowHostIndicator,
   gt: ReturnType<typeof useGT>,
 ): string {
   switch (availability) {
+    case "awaitingApproval":
+      return gt`Waiting for approval`;
     case "connecting":
       return gt({ context: "connection status" })`Connecting`;
     case "reconnecting":
@@ -30,14 +34,17 @@ export function threadRowConnectionLabel(
 }
 
 export function ThreadRowConnectionIndicator(props: {
-  readonly availability: EnvironmentListIssue;
+  readonly availability: MobileRowHostIndicator;
   readonly selected: boolean;
   readonly pane?: "screen" | "sidebar" | undefined;
   readonly compact?: boolean | undefined;
 }) {
   const gt = useGT();
   const sidebarPane = props.pane === "sidebar";
-  const isConnecting = props.availability === "connecting" || props.availability === "reconnecting";
+  const isConnecting =
+    props.availability === "connecting" ||
+    props.availability === "reconnecting" ||
+    props.availability === "awaitingApproval";
 
   const dot = isConnecting ? (
     <View
@@ -102,7 +109,7 @@ export function ThreadRowEnvironmentSubtitle(props: {
   readonly branch?: string | null | undefined;
   readonly environmentLabel: string | null;
   readonly environmentMachine?: EnvironmentMachineKind | undefined;
-  readonly availability?: EnvironmentListIssue | null | undefined;
+  readonly availability?: MobileRowHostIndicator | null | undefined;
   readonly machineIconSize: number;
   readonly selected: boolean;
   readonly pane?: "screen" | "sidebar" | undefined;

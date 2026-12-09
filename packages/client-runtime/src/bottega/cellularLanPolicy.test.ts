@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Candidate routes (LAN, tailnet, public, relay) and NetworkTransport / Connectivity fixtures.
- * [OUTPUT]: Unit test coverage for Bottega's cellular LAN-skip policy.
- * [POS]: Verifies only LAN routes are skipped on cellular while Wi-Fi, VPN, and non-LAN routes remain active.
+ * [INPUT]: Synthetic ConnectionRoute, PreparedConnection, and ConnectionCatalogEntry fixtures with NetworkTransport values.
+ * [OUTPUT]: Unit test coverage for cellular LAN route, host-check, and dial-skip rules.
+ * [POS]: Verifies only LAN routes/hosts are skipped on cellular while Wi-Fi/VPN/Relay and LAN-paired public HTTP routes remain eligible.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -11,75 +11,156 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
 
-import { BearerConnectionTarget, RelayConnectionTarget } from "../connection/model.ts";
-import { BearerConnectionProfile, type ConnectionRoute } from "../connection/catalog.ts";
-import { isRouteSkippedByConnectivity, shouldSkipRouteOnTransport } from "./cellularLanPolicy.ts";
+import {
+  BearerConnectionProfile,
+  type ConnectionCatalogEntry,
+  type ConnectionRoute,
+} from "../connection/catalog.ts";
+import * as Connectivity from "../connection/connectivity.ts";
+import {
+  BearerConnectionTarget,
+  RelayConnectionTarget,
+  type NetworkTransport,
+} from "../connection/model.ts";
+import {
+  isRouteDialSkippedByConnectivity,
+  shouldSkipPreparedHostOnTransport,
+  shouldSkipRouteOnTransport,
+} from "./cellularLanPolicy.ts";
 
-const ENV = { environmentId: EnvironmentId.make("env-1"), label: "Mac mini" };
+const envId = EnvironmentId.make("env-1");
 
-function directRoute(httpBaseUrl: string): ConnectionRoute {
-  return {
-    target: new BearerConnectionTarget({ ...ENV, connectionId: httpBaseUrl }),
-    profile: Option.some(
-      new BearerConnectionProfile({
-        connectionId: httpBaseUrl,
-        environmentId: ENV.environmentId,
-        label: ENV.label,
-        httpBaseUrl,
-        wsBaseUrl: httpBaseUrl.replace(/^http/, "ws"),
-      }),
-    ),
-  };
-}
+const lanRoute: ConnectionRoute = {
+  target: new BearerConnectionTarget({
+    environmentId: envId,
+    label: "Mac mini",
+    connectionId: "lan-1",
+  }),
+  profile: Option.some(
+    new BearerConnectionProfile({
+      connectionId: "lan-1",
+      environmentId: envId,
+      label: "Mac mini",
+      httpBaseUrl: "http://192.168.1.10:3773/",
+      wsBaseUrl: "ws://192.168.1.10:3773/ws",
+    }),
+  ),
+};
 
-const LAN_ROUTE = directRoute("http://192.168.1.42:3773/");
-const TAILNET_ROUTE = directRoute("http://100.64.0.10:3773/");
-const PUBLIC_ROUTE = directRoute("https://host.example.com/");
-const RELAY_ROUTE: ConnectionRoute = {
-  target: new RelayConnectionTarget(ENV),
+const relayRoute: ConnectionRoute = {
+  target: new RelayConnectionTarget({
+    environmentId: envId,
+    label: "Mac mini",
+  }),
   profile: Option.none(),
 };
 
 describe("cellularLanPolicy", () => {
-  it("skips only LAN routes on cellular and keeps Wi-Fi, VPN, and non-LAN routes eligible", () => {
-    expect(shouldSkipRouteOnTransport(LAN_ROUTE, "cellular")).toBe(true);
-    expect(shouldSkipRouteOnTransport(LAN_ROUTE, "wifi")).toBe(false);
-    expect(shouldSkipRouteOnTransport(LAN_ROUTE, "vpn")).toBe(false);
-    expect(shouldSkipRouteOnTransport(LAN_ROUTE, "unknown")).toBe(false);
-    expect(shouldSkipRouteOnTransport(TAILNET_ROUTE, "cellular")).toBe(false);
-    expect(shouldSkipRouteOnTransport(PUBLIC_ROUTE, "cellular")).toBe(false);
-    expect(shouldSkipRouteOnTransport(RELAY_ROUTE, "cellular")).toBe(false);
+  it("skips only LAN routes on cellular and keeps Wi-Fi, VPN, unknown, and Relay routes", () => {
+    const transports: ReadonlyArray<NetworkTransport> = [
+      "wifi",
+      "ethernet",
+      "vpn",
+      "other",
+      "unknown",
+    ];
+    expect(shouldSkipRouteOnTransport(lanRoute, "cellular")).toBe(true);
+    expect(shouldSkipRouteOnTransport(relayRoute, "cellular")).toBe(false);
+    for (const transport of transports) {
+      expect(shouldSkipRouteOnTransport(lanRoute, transport)).toBe(false);
+    }
   });
 
-  it.effect("reads optional transport from Connectivity and defaults to not skipping", () =>
-    Effect.gen(function* () {
-      expect(yield* isRouteSkippedByConnectivity(LAN_ROUTE, Option.none())).toBe(false);
-      expect(
-        yield* isRouteSkippedByConnectivity(
-          LAN_ROUTE,
-          Option.some({ status: Effect.succeed("online"), changes: Stream.empty }),
-        ),
-      ).toBe(false);
-      expect(
-        yield* isRouteSkippedByConnectivity(
-          LAN_ROUTE,
-          Option.some({
+  it("skips prepared LAN hosts on cellular without skipping relay, loopback, or tailnet hosts", () => {
+    expect(
+      shouldSkipPreparedHostOnTransport(
+        { target: lanRoute.target, httpBaseUrl: "http://192.168.1.10:3773/" },
+        "cellular",
+      ),
+    ).toBe(true);
+    expect(
+      shouldSkipPreparedHostOnTransport(
+        { target: lanRoute.target, httpBaseUrl: "http://192.168.1.10:3773/" },
+        "wifi",
+      ),
+    ).toBe(false);
+    expect(
+      shouldSkipPreparedHostOnTransport(
+        { target: relayRoute.target, httpBaseUrl: "http://192.168.1.10:3773/" },
+        "cellular",
+      ),
+    ).toBe(false);
+    expect(
+      shouldSkipPreparedHostOnTransport(
+        { target: lanRoute.target, httpBaseUrl: "http://127.0.0.1:3773/" },
+        "cellular",
+      ),
+    ).toBe(false);
+    expect(
+      shouldSkipPreparedHostOnTransport(
+        { target: lanRoute.target, httpBaseUrl: "http://100.64.0.10:3773/" },
+        "cellular",
+      ),
+    ).toBe(false);
+  });
+
+  it.effect(
+    "skips LAN dials on cellular when another usable route exists, including a public HTTP route sharing a LAN-paired token",
+    () =>
+      Effect.gen(function* () {
+        const cellularConnectivity = Option.some(
+          Connectivity.Connectivity.of({
             status: Effect.succeed("online"),
             changes: Stream.empty,
             transport: Effect.succeed("cellular"),
           }),
-        ),
-      ).toBe(true);
-      expect(
-        yield* isRouteSkippedByConnectivity(
-          LAN_ROUTE,
-          Option.some({
-            status: Effect.succeed("online"),
-            changes: Stream.empty,
-            transport: Effect.succeed("wifi"),
+        );
+        const publicHttpBorrowedLanToken: ConnectionRoute = {
+          target: new BearerConnectionTarget({
+            environmentId: envId,
+            label: "Mac mini",
+            connectionId: "lan-1@http://mac-mini.example.com:3773",
           }),
-        ),
-      ).toBe(false);
-    }),
+          profile: Option.some(
+            new BearerConnectionProfile({
+              connectionId: "lan-1@http://mac-mini.example.com:3773",
+              environmentId: envId,
+              label: "Mac mini",
+              httpBaseUrl: "http://mac-mini.example.com:3773/",
+              wsBaseUrl: "ws://mac-mini.example.com:3773/ws",
+              learned: true,
+            }),
+          ),
+        };
+        const lanAndPublicEntry: ConnectionCatalogEntry = {
+          target: lanRoute.target,
+          profile: lanRoute.profile,
+          enabled: true,
+          alternateRoutes: [publicHttpBorrowedLanToken],
+        };
+        expect(
+          yield* isRouteDialSkippedByConnectivity(
+            lanAndPublicEntry,
+            lanRoute,
+            cellularConnectivity,
+          ),
+        ).toBe(true);
+        expect(
+          yield* isRouteDialSkippedByConnectivity(
+            lanAndPublicEntry,
+            publicHttpBorrowedLanToken,
+            cellularConnectivity,
+          ),
+        ).toBe(false);
+
+        const lanOnly: ConnectionCatalogEntry = {
+          target: lanRoute.target,
+          profile: lanRoute.profile,
+          enabled: true,
+        };
+        expect(
+          yield* isRouteDialSkippedByConnectivity(lanOnly, lanRoute, cellularConnectivity),
+        ).toBe(false);
+      }),
   );
 });

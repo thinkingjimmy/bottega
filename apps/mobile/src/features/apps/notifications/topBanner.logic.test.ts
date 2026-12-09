@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Workspace connection state fixtures, server config fixtures, syncing environment sets, and active top-slot notice registrations.
- * [OUTPUT]: Unit test coverage for connection/syncing banner gating, anti-flicker visibility transitions, and window-wide top-slot arbitration.
- * [POS]: Verifies D1 syncing banner host filtering, Copy Option 1, per-cycle dismissal, and priority ordering behind undo/copy/git/connection/hostPressure.
+ * [INPUT]: Workspace connection state fixtures, server config fixtures, syncing environment sets, shared dismissal helpers, and active top-slot notice registrations.
+ * [OUTPUT]: Unit test coverage for connection/syncing banner gating, slot-aware anti-flicker visibility transitions, shared cycle dismissal, and window-wide top-slot arbitration.
+ * [POS]: Verifies D1 syncing banner host filtering, Copy Option 1, shared dismissal, slot-aware min-visible timing, and priority ordering.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -15,15 +15,17 @@ import type {
 } from "../../../state/workspaceModel";
 import {
   IDLE_SYNC_BANNER_VISIBILITY,
+  INITIAL_SYNC_CYCLE_TRACKER,
   SYNC_BANNER_MIN_VISIBLE_MS,
   SYNC_BANNER_SHOW_DELAY_MS,
   activeSyncBannerFromVisibility,
+  activeSyncCycleId,
   deriveWorkspaceConnectionBanner,
   deriveWorkspaceSyncBanner,
-  dismissSyncBannerVisibility,
-  needsSyncBannerVisibilityStep,
   selectWinningTopNoticeId,
   stepSyncBannerVisibility,
+  stepSyncCycleTracker,
+  wantsSyncBannerSlot,
 } from "./topBanner.logic";
 
 const ENV_MINI = "env-mini" as EnvironmentId;
@@ -343,41 +345,108 @@ describe("sync banner visibility state machine", () => {
       nowMs: 1_000,
       deadlinePassed: false,
       suppressed: false,
+      dismissed: false,
+      ownsSlot: false,
     });
     expect(waiting.phase).toBe("waiting");
     expect(waiting.deadlineMs).toBe(1_000 + SYNC_BANNER_SHOW_DELAY_MS);
+    expect(wantsSyncBannerSlot(waiting)).toBe(false);
     expect(activeSyncBannerFromVisibility(waiting)).toBeNull();
 
     const finishedEarly = stepSyncBannerVisibility(waiting, null, {
       nowMs: 1_100,
       deadlinePassed: false,
       suppressed: false,
+      dismissed: false,
+      ownsSlot: false,
     });
     expect(finishedEarly).toEqual(IDLE_SYNC_BANNER_VISIBILITY);
-    expect(activeSyncBannerFromVisibility(finishedEarly)).toBeNull();
   });
 
-  it("shows after the delay, updates copy in place, and lingers for SYNC_BANNER_MIN_VISIBLE_MS", () => {
+  it("starts the minimum-visible timer only once the banner takes the slot and drops finished syncs that never took it", () => {
+    let state = stepSyncBannerVisibility(IDLE_SYNC_BANNER_VISIBILITY, oneHostBanner, {
+      nowMs: 1_000,
+      deadlinePassed: false,
+      suppressed: false,
+      dismissed: false,
+      ownsSlot: false,
+    });
+    // Delay elapses while a higher-priority notice owns the slot: becomes ready, not visible.
+    state = stepSyncBannerVisibility(state, oneHostBanner, {
+      nowMs: 1_000 + SYNC_BANNER_SHOW_DELAY_MS,
+      deadlinePassed: true,
+      suppressed: false,
+      dismissed: false,
+      ownsSlot: false,
+    });
+    expect(state.phase).toBe("ready");
+    expect(state.shownAtMs).toBeNull();
+    expect(wantsSyncBannerSlot(state)).toBe(true);
+    expect(activeSyncBannerFromVisibility(state)).toBeNull();
+
+    // If sync finishes while blocked by the higher-priority notice, it drops immediately without lingering.
+    const dropped = stepSyncBannerVisibility(state, null, {
+      nowMs: 1_400,
+      deadlinePassed: false,
+      suppressed: false,
+      dismissed: false,
+      ownsSlot: false,
+    });
+    expect(dropped).toEqual(IDLE_SYNC_BANNER_VISIBILITY);
+    expect(wantsSyncBannerSlot(dropped)).toBe(false);
+
+    // If the higher-priority notice clears while sync is still running, min-visible starts from that moment.
+    const shown = stepSyncBannerVisibility(state, oneHostBanner, {
+      nowMs: 1_500,
+      deadlinePassed: false,
+      suppressed: false,
+      dismissed: false,
+      ownsSlot: true,
+    });
+    expect(shown.phase).toBe("visible");
+    expect(shown.shownAtMs).toBe(1_500);
+    expect(activeSyncBannerFromVisibility(shown)).toEqual(oneHostBanner);
+
+    const lingering = stepSyncBannerVisibility(shown, null, {
+      nowMs: 1_650,
+      deadlinePassed: false,
+      suppressed: false,
+      dismissed: false,
+      ownsSlot: true,
+    });
+    expect(lingering.phase).toBe("lingering");
+    expect(lingering.deadlineMs).toBe(1_500 + SYNC_BANNER_MIN_VISIBLE_MS);
+
+    // Preemption during lingering drops immediately so it cannot flash back after the higher notice clears.
+    const preempted = stepSyncBannerVisibility(lingering, null, {
+      nowMs: 1_700,
+      deadlinePassed: false,
+      suppressed: false,
+      dismissed: false,
+      ownsSlot: false,
+    });
+    expect(preempted).toEqual(IDLE_SYNC_BANNER_VISIBILITY);
+  });
+
+  it("updates copy in place while visible and clears after SYNC_BANNER_MIN_VISIBLE_MS", () => {
     let state = stepSyncBannerVisibility(IDLE_SYNC_BANNER_VISIBILITY, twoHostBanner, {
       nowMs: 1_000,
       deadlinePassed: false,
       suppressed: false,
-    });
-    state = stepSyncBannerVisibility(state, twoHostBanner, {
-      nowMs: 1_000 + SYNC_BANNER_SHOW_DELAY_MS,
-      deadlinePassed: true,
-      suppressed: false,
+      dismissed: false,
+      ownsSlot: true,
+      showDelayMs: 0,
     });
     expect(state.phase).toBe("visible");
-    expect(activeSyncBannerFromVisibility(state)).toEqual(twoHostBanner);
-
     const shownAt = state.shownAtMs!;
+
     state = stepSyncBannerVisibility(state, oneHostBanner, {
       nowMs: shownAt + 100,
       deadlinePassed: false,
       suppressed: false,
+      dismissed: false,
+      ownsSlot: true,
     });
-    expect(state.phase).toBe("visible");
     expect(state.shownAtMs).toBe(shownAt);
     expect(activeSyncBannerFromVisibility(state)).toEqual(oneHostBanner);
 
@@ -385,79 +454,58 @@ describe("sync banner visibility state machine", () => {
       nowMs: shownAt + 150,
       deadlinePassed: false,
       suppressed: false,
+      dismissed: false,
+      ownsSlot: true,
     });
     expect(state.phase).toBe("lingering");
-    expect(state.deadlineMs).toBe(shownAt + SYNC_BANNER_MIN_VISIBLE_MS);
-    expect(activeSyncBannerFromVisibility(state)).toEqual(oneHostBanner);
 
     state = stepSyncBannerVisibility(state, null, {
       nowMs: shownAt + SYNC_BANNER_MIN_VISIBLE_MS,
       deadlinePassed: true,
       suppressed: false,
+      dismissed: false,
+      ownsSlot: true,
     });
     expect(state).toEqual(IDLE_SYNC_BANNER_VISIBILITY);
-    expect(activeSyncBannerFromVisibility(state)).toBeNull();
   });
 
-  it("remembers manual swipe dismissal for the current sync cycle and resets once sync finishes", () => {
-    let state = stepSyncBannerVisibility(IDLE_SYNC_BANNER_VISIBILITY, twoHostBanner, {
-      nowMs: 1_000,
-      deadlinePassed: false,
-      suppressed: false,
-      showDelayMs: 0,
-    });
-    expect(state.phase).toBe("visible");
+  it("keys dismissal to the underlying syncing set cycle so temporary banner gaps keep dismissal and unmounted cycle ends still reset", () => {
+    let tracker = stepSyncCycleTracker(INITIAL_SYNC_CYCLE_TRACKER, true);
+    const cycle1 = activeSyncCycleId(tracker);
+    expect(cycle1).toBe(1);
+    const dismissedForCycle = cycle1;
 
-    state = dismissSyncBannerVisibility(true);
-    expect(state.phase).toBe("dismissed");
-    expect(activeSyncBannerFromVisibility(state)).toBeNull();
-
-    // Host count changing within the same sync cycle does not reopen the banner.
+    // Even if the eligible banner briefly becomes null while the syncing set stays active, cycleId does not change.
+    tracker = stepSyncCycleTracker(tracker, true);
+    expect(activeSyncCycleId(tracker)).toBe(1);
+    const stillDismissed = activeSyncCycleId(tracker) === dismissedForCycle;
+    expect(stillDismissed).toBe(true);
     expect(
-      needsSyncBannerVisibilityStep(state, oneHostBanner, {
+      stepSyncBannerVisibility(IDLE_SYNC_BANNER_VISIBILITY, oneHostBanner, {
+        nowMs: 2_000,
         deadlinePassed: false,
         suppressed: false,
+        dismissed: stillDismissed,
+        ownsSlot: false,
       }),
-    ).toBe(false);
+    ).toEqual(IDLE_SYNC_BANNER_VISIBILITY);
 
-    // Once syncing finishes, dismissal clears so the next foreground sync shows normally.
-    state = stepSyncBannerVisibility(state, null, {
-      nowMs: 2_000,
-      deadlinePassed: false,
-      suppressed: false,
-    });
-    expect(state).toEqual(IDLE_SYNC_BANNER_VISIBILITY);
+    // Once the syncing set empties (even with all overlays unmounted), the next sync increments the cycle ID.
+    tracker = stepSyncCycleTracker(tracker, false);
+    expect(activeSyncCycleId(tracker)).toBeNull();
+    tracker = stepSyncCycleTracker(tracker, true);
+    const cycle2 = activeSyncCycleId(tracker);
+    expect(cycle2).toBe(2);
+    expect(cycle2 === dismissedForCycle).toBe(false);
 
-    const nextCycle = stepSyncBannerVisibility(state, oneHostBanner, {
+    const nextCycle = stepSyncBannerVisibility(IDLE_SYNC_BANNER_VISIBILITY, oneHostBanner, {
       nowMs: 3_000,
       deadlinePassed: false,
       suppressed: false,
+      dismissed: cycle2 === dismissedForCycle,
+      ownsSlot: false,
     });
     expect(nextCycle.phase).toBe("waiting");
-  });
-
-  it("clears lingering immediately on manual dismissal or offline suppression", () => {
-    const visible = stepSyncBannerVisibility(IDLE_SYNC_BANNER_VISIBILITY, oneHostBanner, {
-      nowMs: 1_000,
-      deadlinePassed: false,
-      suppressed: false,
-      showDelayMs: 0,
-    });
-    const lingering = stepSyncBannerVisibility(visible, null, {
-      nowMs: 1_100,
-      deadlinePassed: false,
-      suppressed: false,
-    });
-    expect(lingering.phase).toBe("lingering");
-
-    expect(dismissSyncBannerVisibility(false)).toEqual(IDLE_SYNC_BANNER_VISIBILITY);
-    expect(
-      stepSyncBannerVisibility(lingering, null, {
-        nowMs: 1_200,
-        deadlinePassed: false,
-        suppressed: true,
-      }),
-    ).toEqual(IDLE_SYNC_BANNER_VISIBILITY);
   });
 });
 
