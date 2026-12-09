@@ -176,7 +176,8 @@ private final class T3SocksConnection {
   func close() {
     guard !closed else { return }
     closed = true
-    tunnel?.cancel(with: .normalClosure, reason: nil)
+    // bottega: Cancel through the shared delegate session so pending open callbacks are dropped.
+    if let tunnel { BottegaTunnelWebSocketSession.shared.close(tunnel) }
     connection.cancel()
     onClose(self)
   }
@@ -231,16 +232,12 @@ private final class T3SocksConnection {
       URLQueryItem(name: "port", value: String(port))
     ]
     guard let url = components.url else { return finish(socksReply(replyFailure)) }
-    // The same budget as the access request, so a stalled upgrade refuses the page promptly.
-    let tunnel = URLSession.shared.webSocketTask(with: URLRequest(url: url, timeoutInterval: 15))
-    tunnel.maximumMessageSize = 16 * 1024 * 1024
-    self.tunnel = tunnel
-    tunnel.resume()
-    // A pong is the first sign the handshake succeeded; until then the page gets no reply.
-    tunnel.sendPing { [weak self] error in
+    // bottega: Open on WebSocket upgrade without an extra ping/pong round-trip.
+    let tunnel = BottegaTunnelWebSocketSession.shared.open(url: url, timeoutInterval: 15) {
+      [weak self] error in
       if let error { T3TunnelDiagnostics.shared.note { $0.tunnelError = error.localizedDescription } }
       self?.queue.async {
-        guard let self, !self.closed else { return }
+        guard let self, !self.closed, let tunnel = self.tunnel else { return }
         if error != nil {
           let response = tunnel.response as? HTTPURLResponse
           self.onOutcome(
@@ -261,6 +258,7 @@ private final class T3SocksConnection {
         self.pumpFromTunnel(tunnel)
       }
     }
+    self.tunnel = tunnel
   }
 
   /// The page's first bytes decide: a TLS handshake is left alone, anything else is plain HTTP.
