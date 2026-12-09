@@ -1,5 +1,6 @@
 import * as Alchemy from "alchemy";
 import * as Axiom from "@alchemy.run/axiom";
+import * as Cloudflare from "alchemy/Cloudflare";
 import * as Output from "alchemy/Output";
 import * as Cause from "effect/Cause";
 import * as Config from "effect/Config";
@@ -47,6 +48,19 @@ export const RelayObservability = Effect.gen(function* () {
     })),
   });
 
+  // Read by the database health cron for Hyperdrive pool sizes.
+  const { accountId } = yield* yield* Cloudflare.CloudflareEnvironment;
+  const analyticsToken = yield* Cloudflare.ApiToken.AccountApiToken("RelayAnalyticsToken", {
+    name: relayResourceNameForStage("bottega-relay-analytics-read", stage),
+    policies: [
+      {
+        effect: "allow",
+        permissionGroups: ["Account Analytics Read"],
+        resources: { [`com.cloudflare.api.account.${accountId}`]: "*" },
+      },
+    ],
+  });
+
   yield* Axiom.View("RelayRecentSpansView", {
     name: relayResourceNameForStage("bottega-relay-recent-spans", stage),
     description: "Recent relay HTTP request spans.",
@@ -56,7 +70,7 @@ export const RelayObservability = Effect.gen(function* () {
 
   yield* RelayMonitoring(traces);
 
-  return { traces, workerIngestToken } as const;
+  return { traces, workerIngestToken, analyticsToken } as const;
 });
 
 const appendEncodedAttributes = (

@@ -82,6 +82,12 @@ export const RECORDED_SPAN_ATTRIBUTES: ReadonlySet<string> = new Set([
   "relay.inbox.longest_wait_ms",
   "relay.inbox.held_count",
   "relay.inbox.held_bytes",
+  "relay.database_health.primary_cpu_pct",
+  "relay.database_health.hyperdrive_waiting_clients_max",
+  "relay.database_health.hyperdrive_pool_size_max",
+  "relay.database_health.hyperdrive_pool_limit",
+  "relay.database_health.planetscale_failed",
+  "relay.database_health.hyperdrive_failed",
 ]);
 
 /** The tunnel reaper records one counter for each field of its result under this prefix. */
