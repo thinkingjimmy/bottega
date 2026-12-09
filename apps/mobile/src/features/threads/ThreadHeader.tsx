@@ -39,6 +39,8 @@ import {
   useThreadHeaderInspectorControl,
   type ThreadHeaderInspectorLauncher,
 } from "../apps/workspace/inspector/threadInspectorIntegration";
+// bottega: Hide the middle-column inspector toggle while the inline third column is open.
+import { shouldShowMiddleColumnInspectorToggle } from "../apps/workspace/inspectorChrome.logic";
 import type { ThreadInspectorMode } from "./thread-inspector-navigation";
 import { useWorkspaceBackNavigation } from "../layout/workspace/useAndroidWorkspaceNavigation";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
@@ -166,9 +168,12 @@ export function ThreadHeader(props: ThreadHeaderProps) {
         },
       ]
     : [];
-  // bottega: The toolbar toggles the third column on wide screens or the compact launcher on phones.
-  const rightAction: AppBarAction | undefined =
-    !props.draft && props.inspectorMode !== null
+  // bottega: The toolbar toggles the third column when closed, or the compact launcher on phones.
+  const rightAction: AppBarAction | undefined = !shouldShowMiddleColumnInspectorToggle(
+    panes.auxiliaryPaneVisible,
+  )
+    ? undefined
+    : !props.draft && props.inspectorMode !== null
       ? {
           accessibilityLabel: inspectorControl.rightActionSelected
             ? gt`Close right panel`

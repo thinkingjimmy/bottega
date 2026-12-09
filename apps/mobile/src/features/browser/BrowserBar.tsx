@@ -23,6 +23,9 @@ import { WorkspaceColumnMetricsContext } from "../../native/v5-workspace-context
 import { isDuoDevice } from "../../lib/device-type";
 import { useDeviceType, useNativeColumnLayoutMetrics } from "../../native/native-layout-metrics";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
+// bottega: Keep inline third-column browser maximize on the far left and close on the far right.
+import { resolveBrowserBarSlots } from "../apps/workspace/inspectorChrome.logic";
+import { useIsInlineInspector } from "../apps/workspace/inspectorChrome";
 
 type BrowserBarProps = {
   readonly url: string;
@@ -141,6 +144,20 @@ function BrowserBar(
     opacity: interpolate(progress.value, [0.4, 1], [0, 1], "clamp"),
   }));
   const hairlineStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
+  // bottega: Order controls by inspector host so inline columns put maximize far left and close far right.
+  const inInlineInspector = useIsInlineInspector();
+  const barSlots = resolveBrowserBarSlots({
+    inInlineInspector: props.inPane && inInlineInspector,
+    canGoBack: props.canGoBack,
+    onClose: props.onClose,
+    onBack: props.onBack,
+    onMaximize: props.onMaximize,
+    labels: {
+      close: gt`Close browser`,
+      back: gt({ context: "browser history" })`Back`,
+      maximize: gt`Maximize page`,
+    },
+  });
 
   return (
     <Animated.View style={[{ overflow: "hidden" }, barStyle]}>
@@ -180,15 +197,15 @@ function BrowserBar(
               : "flex-row items-center gap-2 px-3"
           }
         >
-          <RoundButton icon="xmark" label={gt`Close browser`} ink={ink} onPress={props.onClose} />
-          {props.canGoBack ? (
+          {barSlots.leading.map((button) => (
             <RoundButton
-              icon="chevron.left"
-              label={gt({ context: "browser history" })`Back`}
+              key={button.key}
+              icon={button.icon}
+              label={button.label}
               ink={ink}
-              onPress={props.onBack}
+              onPress={button.onPress}
             />
-          ) : null}
+          ))}
           {/* On a tablet the address stays a readable width, centered between the buttons. */}
           <View className="min-w-0 flex-1 items-center">
             <Glass ink={ink} className="h-11 w-full max-w-2xl flex-row items-center rounded-full">
@@ -235,14 +252,15 @@ function BrowserBar(
             </Glass>
           </View>
           {props.trailing}
-          {props.onMaximize ? (
+          {barSlots.trailing.map((button) => (
             <RoundButton
-              icon="arrow.up.left.and.arrow.down.right"
-              label={gt`Maximize page`}
+              key={button.key}
+              icon={button.icon}
+              label={button.label}
               ink={ink}
-              onPress={props.onMaximize}
+              onPress={button.onPress}
             />
-          ) : null}
+          ))}
         </View>
       </Animated.View>
       <Animated.View

@@ -97,6 +97,11 @@ export interface AppBarProps {
   /** Android: replaces the title text, such as the brand title. iOS ignores it. */
   readonly titleContent?: ReactNode;
   readonly subtitle?: string | null;
+  // bottega: Allow inspector screens to place a leading action (e.g., maximize) in the first left slot.
+  readonly leadingAction?: Pick<
+    AppBarAction,
+    "accessibilityLabel" | "icon" | "onPress" | "disabled" | "selected"
+  >;
   readonly actions?: ReadonlyArray<AppBarAction>;
   /**
    * Pull-to-refresh is the gesture on both platforms. Android also lists this in the overflow

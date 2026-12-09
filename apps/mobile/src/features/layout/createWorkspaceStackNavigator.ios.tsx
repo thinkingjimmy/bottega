@@ -59,6 +59,9 @@ import { selectedIssueKeyOf } from "../issues/issueParams";
 import { isSettingsRoute, settingsOpenIn } from "../settings/settings-navigation";
 // bottega: Keep iOS split Settings detail panel corners concentric with 20px Settings cards.
 import { SETTINGS_DETAIL_PANEL_RADIUS } from "../apps/settings/iosSettingsStyle";
+// bottega: Join the iOS middle column flush against an open inspector workspace panel.
+import { resolveIosWorkspacePanelJoinedEdge } from "../apps/workspace/inspectorChrome.logic";
+import { WORKSPACE_PANEL_GUTTER } from "../../lib/designTokens";
 import { workspaceRoutesOf } from "./workspace-overlay-routes";
 import { setNativelyPoppingWorkspaceRoute } from "./workspace/workspace-detail-selection";
 import { useCollapsedSplitColumn } from "./useCollapsedSplitColumn";
@@ -124,6 +127,8 @@ function ColumnScreen(props: {
   readonly primary?: boolean;
   readonly attached?: boolean;
   readonly animatesPush?: boolean;
+  // bottega: Join the middle detail surface flush when an inspector workspace panel sits beside it.
+  readonly inspectorJoined?: boolean;
   readonly selectedThreadKey?: string | null;
   readonly selectedPullRequestKey?: string | null;
   readonly selectedIssueKey?: string | null;
@@ -200,6 +205,12 @@ function ColumnScreen(props: {
             <ColumnContent
               primary={sidebar}
               workspacePanel={workspacePanel}
+              // bottega: Remove the inner radius and gap when the inspector column joins flush.
+              workspacePanelJoinedEdge={resolveIosWorkspacePanelJoinedEdge({
+                workspacePanel,
+                isSettings,
+                inspectorJoined: props.inspectorJoined === true,
+              })}
               // bottega: Settings detail panels use a 24px frame concentric with 20px cards.
               workspacePanelRadius={
                 workspacePanel && isSettings ? SETTINGS_DETAIL_PANEL_RADIUS : undefined
@@ -359,6 +370,9 @@ function WorkspaceColumns(
 
   const primary = props.descriptors[props.primary.key];
   if (!primary) return null;
+  // bottega: Treat the Threads inspector column as a flush workspace panel joined to the middle column.
+  const inspectorWorkspacePanel = !settingsOpen && selectedTab === "threads";
+  const inspectorJoined = inspectorWorkspacePanel && inspector.visible;
   const primaryColumnWidth = nativeSidebarColumnWidth(layout);
   return (
     <Split.Host
@@ -454,6 +468,7 @@ function WorkspaceColumns(
                 descriptor={descriptor}
                 attached={props.detail.some((current) => current.key === route.key)}
                 animatesPush={!shownPages.keys.has(route.key)}
+                inspectorJoined={inspectorJoined}
                 onDismiss={handleNativeDismiss}
                 onAppearance={followAppearance}
                 onCompose={isPullRequestRoute(route) ? undefined : detailCompose}
@@ -465,7 +480,7 @@ function WorkspaceColumns(
       </Split.Column>
       <InspectorColumnScreens
         content={inspector.content}
-        workspacePanel={!settingsOpen && selectedTab === "threads"}
+        workspacePanel={inspectorWorkspacePanel}
         onClose={hideInspector}
         overlay={
           inspector.visible ? (
@@ -476,8 +491,13 @@ function WorkspaceColumns(
             >
               <SafeAreaView style={{ flex: 1 }} edges={["left", "right"]} pointerEvents="box-none">
                 <View className="flex-1" pointerEvents="box-none">
+                  {/* bottega: Match the vertical gutter of flush-joined workspace panels on iOS. */}
                   <View
-                    className="absolute inset-y-0 left-0 w-[22px] flex-row"
+                    className="absolute left-0 w-[22px] flex-row"
+                    style={{
+                      top: inspectorWorkspacePanel ? WORKSPACE_PANEL_GUTTER : 0,
+                      bottom: inspectorWorkspacePanel ? WORKSPACE_PANEL_GUTTER : 0,
+                    }}
                     pointerEvents="box-none"
                   >
                     <WorkspacePaneDivider
