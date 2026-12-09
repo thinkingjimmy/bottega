@@ -11,7 +11,7 @@ import { AppBar } from "../../../components/ui/AppBar";
 import type { AppBarProps } from "../../../components/ui/AppBar.types";
 import { ScreenHeaderButton } from "../../../components/ui/ScreenHeaderButton";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
-import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../../../native/native-glass";
+import { createSettingsFilterToolbarButton } from "./settingsFilterToolbarButton";
 
 export function SettingsAppBar(props: AppBarProps) {
   const { colors } = useControlTheme();
@@ -45,27 +45,12 @@ export function SettingsAppBar(props: AppBarProps) {
     );
   }
   for (const menu of sheetMenus) {
-    trailingItems.push(
-      <ScreenHeaderButton
-        key={menu.testID ?? menu.title}
-        identifier={menu.testID}
-        accessibilityLabel={menu.title}
-        icon={typeof menu.icon === "string" ? menu.icon : menu.icon.ios}
-        badge={
-          NATIVE_LIQUID_GLASS_SUPPORTED && menu.badge
-            ? {
-                value: menu.badge,
-                style: {
-                  backgroundColor: colors["--color-primary"],
-                  color: colors["--color-primary-foreground"],
-                },
-              }
-            : undefined
-        }
-        onPress={menu.onPress}
-        separateBackground={triggerSearch ? false : (menu.separateBackground ?? true)}
-      />,
-    );
+    const button = createSettingsFilterToolbarButton(menu, {
+      colors,
+      key: menu.testID ?? menu.title,
+      separateBackground: triggerSearch ? false : (menu.separateBackground ?? true),
+    });
+    if (button) trailingItems.push(button);
   }
   if (
     trailingItems.length > 0 &&
