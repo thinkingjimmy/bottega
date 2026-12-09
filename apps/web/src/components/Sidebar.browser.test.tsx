@@ -53,6 +53,7 @@ import {
 } from "../state/entities";
 import {
   useConnectedEnvironmentIds,
+  useEnvironmentAvailabilityById,
   useEnvironmentIdentities,
   usePrimaryEnvironmentId,
 } from "../state/environments";
@@ -1378,5 +1379,180 @@ describe("sidebar folder row actions", () => {
     expect(badge).not.toBeNull();
     expect(badge?.textContent).toBe("4");
     expect(withoutBadgeRow.querySelector('[role="img"][aria-label*="subagent"]')).toBeNull();
+  });
+
+  // bottega: Idle rows on offline, connecting, or reconnecting computers show their status beside the computer label.
+  it("shows Offline, Connecting, and Reconnecting indicators on idle rows for non-online computers", async () => {
+    using stack = new DisposableStack();
+    const macMini = EnvironmentId.make("env-mac-mini");
+    const macBook = EnvironmentId.make("env-macbook-pro");
+    const studioMac = EnvironmentId.make("env-studio-mac");
+    const airBook = EnvironmentId.make("env-airbook");
+    const miniProject: Project = {
+      ...project("bottega"),
+      environmentId: macMini,
+      id: ProjectId.make("proj-mini"),
+    };
+    const mbpProject: Project = {
+      ...project("my-data"),
+      environmentId: macBook,
+      id: ProjectId.make("proj-mbp"),
+    };
+    const studioProject: Project = {
+      ...project("studio-app"),
+      environmentId: studioMac,
+      id: ProjectId.make("proj-studio"),
+    };
+    const airProject: Project = {
+      ...project("air-notes"),
+      environmentId: airBook,
+      id: ProjectId.make("proj-air"),
+    };
+    const onlineThread: EnvironmentThreadShell = {
+      ...threadShell(miniProject.id, 0),
+      environmentId: macMini,
+      id: ThreadId.make("thread-mini"),
+      title: "Online Mac mini task",
+      connectionPhase: "connected",
+    };
+    const offlineThread: EnvironmentThreadShell = {
+      ...threadShell(mbpProject.id, 1),
+      environmentId: macBook,
+      id: ThreadId.make("thread-mbp"),
+      title: "Offline MacBook Pro task",
+      connectionPhase: "reconnecting",
+    };
+    const connectingThread: EnvironmentThreadShell = {
+      ...threadShell(studioProject.id, 2),
+      environmentId: studioMac,
+      id: ThreadId.make("thread-studio"),
+      title: "Connecting Studio Mac task",
+      connectionPhase: "connecting",
+    };
+    const reconnectingThread: EnvironmentThreadShell = {
+      ...threadShell(airProject.id, 3),
+      environmentId: airBook,
+      id: ThreadId.make("thread-air"),
+      title: "Reconnecting AirBook task",
+      connectionPhase: "reconnecting",
+    };
+
+    const settledOfflineThread: EnvironmentThreadShell = {
+      ...threadShell(mbpProject.id, 4),
+      environmentId: macBook,
+      id: ThreadId.make("thread-mbp-settled"),
+      title: "Settled offline MacBook Pro task",
+      connectionPhase: "reconnecting",
+      settledOverride: "settled",
+      settledAt: "2026-01-01T00:00:00.000Z",
+    };
+
+    vi.mocked(useEnvironmentIdentities).mockReturnValue([
+      { environmentId: macMini, label: "Mac mini" },
+      { environmentId: macBook, label: "MacBook Pro" },
+      { environmentId: studioMac, label: "Studio Mac" },
+      { environmentId: airBook, label: "AirBook" },
+    ]);
+    vi.mocked(useConnectedEnvironmentIds).mockReturnValue([macMini]);
+    vi.mocked(useEnvironmentAvailabilityById).mockReturnValue(
+      new Map([
+        [macBook, "offline"],
+        [studioMac, "connecting"],
+        [airBook, "reconnecting"],
+      ]),
+    );
+    vi.mocked(useServerConfigs).mockReturnValue(
+      new Map([
+        [
+          macBook,
+          {
+            environment: { capabilities: { threadSettlement: true } },
+          } as unknown as EnvironmentServerConfig,
+        ],
+      ]),
+    );
+    stack.defer(() => {
+      vi.mocked(useServerConfigs).mockReset();
+    });
+    vi.mocked(usePrimaryEnvironmentId).mockReturnValue(macMini);
+    vi.mocked(useProjects).mockReturnValue([miniProject, mbpProject, studioProject, airProject]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([
+      onlineThread,
+      offlineThread,
+      connectingThread,
+      reconnectingThread,
+      settledOfflineThread,
+    ]);
+    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+    vi.mocked(useHandleNewThread).mockReturnValue({
+      activeDraftThread: null,
+      activeThread: null,
+      defaultProjectRef: { environmentId: macMini, projectId: miniProject.id },
+      defaultProjectFallbackReady: true,
+      handleNewThread: vi.fn().mockResolvedValue(null),
+      routeDraftId: null,
+      routeThreadRef: null,
+    });
+
+    await using screen = await render(
+      <SidebarProvider>
+        <div className="flex w-72 min-w-0 flex-col overflow-hidden">
+          <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+        </div>
+      </SidebarProvider>,
+    );
+
+    const onlineRow = page.elementLocator(
+      screen.container.querySelector('[data-thread-item$="thread-mini"]')!,
+    );
+    const offlineRow = page.elementLocator(
+      screen.container.querySelector('[data-thread-item$="thread-mbp"]')!,
+    );
+    const connectingRow = page.elementLocator(
+      screen.container.querySelector('[data-thread-item$="thread-studio"]')!,
+    );
+    const reconnectingRow = page.elementLocator(
+      screen.container.querySelector('[data-thread-item$="thread-air"]')!,
+    );
+    await expect.element(onlineRow).toBeVisible();
+    await expect.element(offlineRow).toBeVisible();
+    await expect.element(connectingRow).toBeVisible();
+    await expect.element(reconnectingRow).toBeVisible();
+
+    await expect.element(offlineRow.getByText("MacBook Pro")).toBeVisible();
+    await expect.element(offlineRow.getByText("Offline")).toBeVisible();
+    await expect.element(connectingRow.getByText("Studio Mac")).toBeVisible();
+    await expect.element(connectingRow.getByText("Connecting")).toBeVisible();
+    await expect.element(reconnectingRow.getByText("AirBook")).toBeVisible();
+    await expect.element(reconnectingRow.getByText("Reconnecting")).toBeVisible();
+
+    expect(
+      offlineRow.element().querySelector('[role="button"]')?.getAttribute("aria-label"),
+    ).toContain("Offline");
+    expect(
+      connectingRow.element().querySelector('[role="button"]')?.getAttribute("aria-label"),
+    ).toContain("Connecting");
+    expect(
+      reconnectingRow.element().querySelector('[role="button"]')?.getAttribute("aria-label"),
+    ).toContain("Reconnecting");
+
+    const settledToggle = screen.getByRole("button", { name: /^Settled\s*1$/ });
+    if (settledToggle.element().getAttribute("aria-expanded") !== "true") {
+      await userEvent.click(settledToggle);
+    }
+    const settledOfflineRow = page.elementLocator(
+      screen.container.querySelector('[data-thread-item$="thread-mbp-settled"]')!,
+    );
+    await expect.element(settledOfflineRow).toBeVisible();
+    expect(
+      settledOfflineRow.element().querySelector('[data-sidebar-host-status="offline"]'),
+    ).not.toBeNull();
+    expect(
+      settledOfflineRow.element().querySelector('[role="button"]')?.getAttribute("aria-label"),
+    ).toContain("Offline");
+
+    expect(onlineRow.element().textContent).not.toContain("Offline");
+    expect(onlineRow.element().textContent).not.toContain("Connecting");
+    expect(onlineRow.element().textContent).not.toContain("Reconnecting");
   });
 });

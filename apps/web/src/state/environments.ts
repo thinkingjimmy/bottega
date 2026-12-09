@@ -16,6 +16,8 @@ import {
   environmentSummaries,
   useEnvironmentPresentation,
 } from "./presentation";
+// bottega: Read connecting/reconnecting/offline availability from an isolated Bottega atom.
+import { environmentAvailabilityByIdAtom } from "../bottega/sidebar/environmentAvailabilityAtom";
 import { primaryEnvironmentIdAtom } from "./primaryEnvironment";
 import { relayEnvironmentDiscovery } from "./relay";
 import { usePreparedConnection } from "./session";
@@ -140,4 +142,9 @@ export function useEnvironmentMachines() {
 
 export function useConnectedEnvironmentIds() {
   return useAtomValue(environmentSummaries.connectedEnvironmentIdsAtom);
+}
+
+// bottega: Read environment availability without re-rendering on unrelated provider pushes.
+export function useEnvironmentAvailabilityById() {
+  return useAtomValue(environmentAvailabilityByIdAtom);
 }

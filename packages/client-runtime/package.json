@@ -25,6 +25,10 @@
       "types": "./src/bottega/connectCompatibility.ts",
       "default": "./src/bottega/connectCompatibility.ts"
     },
+    "./bottega/environment-availability": {
+      "types": "./src/bottega/environmentAvailability.ts",
+      "default": "./src/bottega/environmentAvailability.ts"
+    },
     "./pull-request-diff-fold": {
       "types": "./src/pullRequestDiffFold.ts",
       "default": "./src/pullRequestDiffFold.ts"

@@ -117,6 +117,19 @@ import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
+// bottega: Surface connecting, reconnecting, and offline computer badges in sidebar rows and hover cards.
+import {
+  normalizeConnectionRowStatus,
+  type EnvironmentListIssue,
+} from "@t3tools/client-runtime/bottega/environment-availability";
+import {
+  SidebarEnvironmentCompactLane,
+  SidebarEnvironmentMetaSlot,
+  SidebarEnvironmentSingleLineIndicator,
+  SidebarEnvironmentStatusBadge,
+  SidebarEnvironmentWideLane,
+  useSidebarRowEnvironmentAvailability,
+} from "~/bottega/sidebar/SidebarEnvironmentStatusBadge";
 import {
   hasUnseenCompletion,
   resolveThreadListRowStatus,
@@ -311,6 +324,8 @@ export function SidebarThreadTooltip({
   projectDisplayName,
   environmentLabel,
   environmentMachine,
+  // bottega: Show connecting/reconnecting/offline computer status inside the thread hover card.
+  environmentAvailability,
   providerEntry,
   providerEntryByInstanceId,
   showInstanceBadge,
@@ -330,6 +345,8 @@ export function SidebarThreadTooltip({
   projectDisplayName: string | null;
   environmentLabel: string | null;
   environmentMachine: EnvironmentMachineKind;
+  // bottega: Pass host availability to render status badges inside the hover card.
+  environmentAvailability?: EnvironmentListIssue | undefined;
   providerEntry: SidebarProviderEntry | null;
   providerEntryByInstanceId: ReadonlyMap<string, SidebarProviderEntry>;
   showInstanceBadge: boolean;
@@ -395,6 +412,10 @@ export function SidebarThreadTooltip({
               className="size-3 shrink-0 stroke-muted-foreground"
             />
             <div className="min-w-0 truncate text-foreground/75">{environmentLabel}</div>
+            {/* bottega: Mark connecting or offline computers inside the thread hover card. */}
+            {environmentAvailability ? (
+              <SidebarEnvironmentStatusBadge availability={environmentAvailability} />
+            ) : null}
           </div>
         ) : null}
         {thread.branch ? (
@@ -732,6 +753,8 @@ type SidebarThreadRowProps = {
   jumpLabel: string | null;
   environmentLabel: string | null;
   environmentMachine: EnvironmentMachineKind;
+  // bottega: Surface connecting/reconnecting/offline computer status on sidebar thread rows.
+  environmentAvailability?: EnvironmentListIssue | undefined;
   project: EnvironmentProject | null;
   /** Projects whose icons the row tries, in order, when its own checkout has none. */
   projectIconFallbacks?: ReadonlyArray<EnvironmentProject> | undefined;
@@ -905,7 +928,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     : null;
 
   const isUnread = hasUnseenCompletion({ ...thread, lastVisitedAt });
-  const status = resolveThreadListRowStatus({ ...thread, lastVisitedAt });
+  // bottega: Align active-row connection status with offline backoff availability.
+  const status = normalizeConnectionRowStatus(
+    resolveThreadListRowStatus({ ...thread, lastVisitedAt }),
+    props.environmentAvailability,
+  );
   const lastVisitedDate = lastVisitedAt === undefined ? null : parseTimestampDate(lastVisitedAt);
   const wokeAtDate = props.wokeAt === null ? null : parseTimestampDate(props.wokeAt);
   const isWoke =
@@ -982,6 +1009,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                             className: "text-success-foreground",
                           }
                         : null;
+  // bottega: Distinguish active connecting/reconnecting top status from muted offline status.
   const topStatus =
     status === "connecting" || status === "reconnecting" || status === "offline"
       ? {
@@ -992,7 +1020,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 ? gt`Reconnecting`
                 : gt`Offline`,
           icon: "connection" as const,
-          className: "text-muted-foreground",
+          className: status === "offline" ? "text-muted-foreground" : "text-warning-foreground",
         }
       : runStatus;
   const isDraftStatus = topStatus?.icon === "draft";
@@ -1032,6 +1060,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       projectDisplayName={props.projectDisplayName}
       environmentLabel={props.environmentLabel}
       environmentMachine={props.environmentMachine}
+      // bottega: Forward host availability into the row hover card.
+      environmentAvailability={props.environmentAvailability}
       providerEntry={providerEntry}
       providerEntryByInstanceId={props.providerEntryByInstanceId}
       showInstanceBadge={showInstanceBadge}
@@ -1213,13 +1243,21 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       </span>
     ) : null;
 
+  // bottega: Resolve visual host badge and accessible status text in the Bottega sidebar module.
+  const { badge: environmentBadge, accessibilityStatusLabel } =
+    useSidebarRowEnvironmentAvailability({
+      variant,
+      variantAction,
+      snoozeWakeLabelText: props.snoozeWakeLabelText,
+      pendingSync,
+      isDraftStatus,
+      topStatusIcon: topStatus?.icon ?? null,
+      topStatusLabel: topStatus?.label ?? null,
+      environmentAvailability: props.environmentAvailability,
+    });
   const accessibility = resolveSidebarRowAccessibility({
     title: thread.title,
-    statusLabel: isDraftStatus
-      ? gt`Unsent draft`
-      : pendingSync
-        ? gt`Pending`
-        : (topStatus?.label ?? null),
+    statusLabel: accessibilityStatusLabel,
     projectDisplayName: props.projectDisplayName,
     isActive: props.isActive,
   });
@@ -1447,6 +1485,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   // bottega: Draft status occupies the time slot so the metadata icons stay aligned.
   const metaLineEmpty =
     props.environmentLabel === null &&
+    environmentBadge === null &&
     prBadge === null &&
     issueBadge === null &&
     diff === null &&
@@ -1454,18 +1493,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     runningDevices.length === 0;
   const metaLine = metaLineEmpty ? null : (
     <div className="mt-0.5 flex min-w-0 items-center gap-(--sidebar-control-gap) text-secondary-label text-xs">
-      {props.environmentLabel !== null ? (
-        <>
-          <EnvironmentMachineIcon
-            aria-hidden
-            kind={props.environmentMachine}
-            className="size-3.5 shrink-0 text-icon-muted"
-          />
-          <span className="min-w-0 flex-1 truncate">{props.environmentLabel}</span>
-        </>
-      ) : (
-        <span className="flex-1" />
-      )}
+      {/* bottega: Delegate host label and availability rendering to a single Bottega slot component. */}
+      <SidebarEnvironmentMetaSlot
+        label={props.environmentLabel}
+        machine={props.environmentMachine}
+        badge={environmentBadge}
+      />
       {terminalStatusIcon}
       {/* bottega: Show running simulators in the bottom metadata lane beside terminals. */}
       {deviceStatusIcon}
@@ -1556,36 +1589,23 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               {props.projectDisplayName}
             </span>
           ) : null,
+          // bottega: Delegate customizable environment lanes with host availability to Bottega components.
           environmentWide:
             props.environmentLabel === null ? null : (
-              <span className="flex min-w-0 items-center gap-(--sidebar-control-gap) text-secondary-label text-xs">
-                <EnvironmentMachineIcon
-                  aria-hidden
-                  kind={props.environmentMachine}
-                  className="size-3.5 shrink-0 text-icon-muted"
-                />
-                <span className="min-w-0 truncate">{props.environmentLabel}</span>
-              </span>
+              <SidebarEnvironmentWideLane
+                label={props.environmentLabel}
+                machine={props.environmentMachine}
+                badge={environmentBadge}
+              />
             ),
           environmentCompact:
             props.environmentLabel === null ? null : (
-              <SharedTooltipTrigger
-                render={
-                  <span
-                    role="img"
-                    aria-label={props.environmentLabel}
-                    className="inline-flex shrink-0 items-center"
-                  />
-                }
-                side="top"
+              <SidebarEnvironmentCompactLane
                 label={props.environmentLabel}
-              >
-                <EnvironmentMachineIcon
-                  aria-hidden
-                  kind={props.environmentMachine}
-                  className="size-3.5 shrink-0 text-icon-muted"
-                />
-              </SharedTooltipTrigger>
+                machine={props.environmentMachine}
+                availability={props.environmentAvailability}
+                badge={environmentBadge}
+              />
             ),
           branchWide: checkoutThread.branch ? (
             <span className="flex min-w-0 items-center gap-(--sidebar-control-gap) text-secondary-label text-xs">
@@ -1767,8 +1787,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               {pinIndicator}
               {hostPressureIcon}
               {multiline || !laneShows("terminals") ? null : terminalStatusIcon}
-              {/* bottega: Running simulator indicator on single-line slim and folder rows. */}
+              {/* bottega: Running simulator and compact host availability indicators on single-line rows. */}
               {multiline || !laneShows("devices") ? null : deviceStatusIcon}
+              {multiline ? null : (
+                <SidebarEnvironmentSingleLineIndicator
+                  label={props.environmentLabel}
+                  badge={environmentBadge}
+                />
+              )}
               {multiline || !laneShows("issues") ? null : issueBadge}
               {isRegeneratingTitle ? (
                 <span role="status" className="sr-only">
@@ -2060,6 +2086,8 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
   projectDisplayName: string | null;
   environmentLabel: string | null;
   environmentMachine: EnvironmentMachineKind;
+  // bottega: Surface connecting/offline computer status inside search result hover cards.
+  environmentAvailability?: EnvironmentListIssue | undefined;
   providerEntryByInstanceId: ReadonlyMap<string, SidebarProviderEntry>;
   isHighlighted: boolean;
   scrollIntoView: boolean;
@@ -2264,6 +2292,8 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
           projectDisplayName={props.projectDisplayName}
           environmentLabel={props.environmentLabel}
           environmentMachine={props.environmentMachine}
+          // bottega: Forward host availability into the search result hover card.
+          environmentAvailability={props.environmentAvailability}
           providerEntry={providerEntry}
           providerEntryByInstanceId={props.providerEntryByInstanceId}
           showInstanceBadge={showInstanceBadge}

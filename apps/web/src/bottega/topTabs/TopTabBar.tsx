@@ -121,6 +121,7 @@ import {
 import {
   useEnvironmentIdentities,
   useEnvironmentMachines,
+  useEnvironmentAvailabilityById,
   usePrimaryEnvironmentId,
 } from "~/state/environments";
 import { useOlderSettledShelf, useOlderSettledShelfGrowth } from "~/state/olderSettledShelf";
@@ -282,6 +283,7 @@ export function TopTabBar() {
   const delegatedUnderParent = useDelegatedUnderParent();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const environmentMachineById = useEnvironmentMachines();
+  const environmentAvailabilityById = useEnvironmentAvailabilityById();
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
   const boringSidebarEnabled = useClientSettings((s) => s.boringSidebarEnabled);
@@ -483,7 +485,8 @@ export function TopTabBar() {
     routeThreadKey: activeTabThreadKey,
     projectGroupLimit: TOP_TAB_GROUP_VISIBLE_LIMIT,
     keyOf: threadShellKey,
-    classifyAttention: classifyThreadAttention,
+    classifyAttention: (thread) =>
+      classifyThreadAttention(thread, environmentAvailabilityById.get(thread.environmentId)),
   });
 
   const threadByKey = new Map(
@@ -865,6 +868,7 @@ export function TopTabBar() {
                     environmentMachine={
                       environmentMachineById.get(thread.environmentId) ?? "server"
                     }
+                    environmentAvailability={environmentAvailabilityById.get(thread.environmentId)}
                     {...(providerEntries ? { providerEntryByInstanceId: providerEntries } : {})}
                     variant="pinned"
                     isActive={activeTabThreadKey === key}
@@ -898,6 +902,7 @@ export function TopTabBar() {
                     environmentMachine={
                       environmentMachineById.get(thread.environmentId) ?? "server"
                     }
+                    environmentAvailability={environmentAvailabilityById.get(thread.environmentId)}
                     {...(providerEntries ? { providerEntryByInstanceId: providerEntries } : {})}
                     variant="tab"
                     isActive={activeTabThreadKey === key}
@@ -926,6 +931,7 @@ export function TopTabBar() {
                     environmentMachine={
                       environmentMachineById.get(thread.environmentId) ?? "server"
                     }
+                    environmentAvailability={environmentAvailabilityById.get(thread.environmentId)}
                     {...(providerEntries ? { providerEntryByInstanceId: providerEntries } : {})}
                     variant="tab"
                     isActive={activeTabThreadKey === key}
@@ -949,6 +955,7 @@ export function TopTabBar() {
                 projectDisplayNameByKey={projectDisplayNameByKey}
                 environmentLabelById={environmentLabelById}
                 environmentMachineById={environmentMachineById}
+                environmentAvailabilityById={environmentAvailabilityById}
                 providerEntriesByEnvironment={providerEntriesByEnvironment}
                 serverConfigEnvironments={serverConfigEnvironments}
                 onToggleCollapse={toggleProjectFolder}
@@ -983,6 +990,9 @@ export function TopTabBar() {
                     environmentMachine={
                       environmentMachineById.get(transientThread.environmentId) ?? "server"
                     }
+                    environmentAvailability={environmentAvailabilityById.get(
+                      transientThread.environmentId,
+                    )}
                     {...(providerEntries ? { providerEntryByInstanceId: providerEntries } : {})}
                     variant={
                       model.transientRouteThread.section === "snoozed"

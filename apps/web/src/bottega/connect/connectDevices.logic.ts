@@ -10,6 +10,7 @@ import {
   resolveEnvironmentIncompatibility,
   type ConnectIncompatibility,
 } from "@t3tools/client-runtime/bottega/connect-compatibility";
+import { resolveEnvironmentListAvailability } from "@t3tools/client-runtime/bottega/environment-availability";
 import { type EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
 import type { Discovery } from "@t3tools/client-runtime/relay";
 import {
@@ -333,16 +334,20 @@ export function buildConnectDeviceList(input: {
       discoveredDescriptor: discDescriptor,
     });
     const compatible = incompatibility === null;
+    const outgoingAvailability = resolveEnvironmentListAvailability({
+      connection: env?.connection ?? null,
+      discoveryAvailability: disc?.availability,
+      relayOnly: env === null ? true : isRelayOnlyConnection(env.entry, env.relayManaged),
+    });
     const outgoingOnline =
       env !== null ? env.connection.phase === "connected" : disc?.availability === "online";
-    const outgoingConnecting =
+    const outgoingTransitStatus: "connecting" | "reconnecting" | null =
       outgoingEnabled &&
       compatible &&
       !outgoingOnline &&
-      (env !== null
-        ? env.connection.phase === "connecting" ||
-          (env.connection.phase === "reconnecting" && env.connection.error === null)
-        : disc?.availability === "checking");
+      (outgoingAvailability === "connecting" || outgoingAvailability === "reconnecting")
+        ? outgoingAvailability
+        : null;
     const incomingOnline = incoming?.connected === true;
     const online = outgoingOnline || incomingOnline;
 
@@ -351,9 +356,7 @@ export function buildConnectDeviceList(input: {
         ? "disconnected"
         : online
           ? "online"
-          : outgoingConnecting
-            ? "connecting"
-            : "offline";
+          : (outgoingTransitStatus ?? "offline");
 
     const fallbackName = env?.label ?? disc?.environment.label ?? envId;
     const name = custom?.label ?? resolveEnvironmentDisplayName(serverConfig, fallbackName);

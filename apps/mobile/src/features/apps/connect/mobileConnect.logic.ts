@@ -10,6 +10,7 @@ import {
   resolveEnvironmentIncompatibility,
   type ConnectIncompatibility,
 } from "@t3tools/client-runtime/bottega/connect-compatibility";
+import { resolveEnvironmentListAvailability } from "@t3tools/client-runtime/bottega/environment-availability";
 import { type ConnectionAttemptError } from "@t3tools/client-runtime/connection";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import type { Discovery } from "@t3tools/client-runtime/relay";
@@ -24,7 +25,13 @@ import * as Option from "effect/Option";
 import type { MessageResolver } from "../../../i18n/messages";
 import type { EnvironmentPresentation } from "../../../state/environments";
 
-export type MobileComputerStatus = "online" | "offline" | "incompatible" | "disconnected";
+export type MobileComputerStatus =
+  | "online"
+  | "connecting"
+  | "reconnecting"
+  | "offline"
+  | "incompatible"
+  | "disconnected";
 
 export interface MobileConnectComputer {
   readonly environmentId: EnvironmentId;
@@ -104,16 +111,28 @@ export function buildMobileComputerList(input: {
     const enabled =
       !input.removedEnvironmentIds.has(environmentId) &&
       (env !== null ? env.entry.enabled : disc !== null);
+    const availability = resolveEnvironmentListAvailability({
+      connection: env?.connection ?? null,
+      discoveryAvailability: disc?.availability,
+      relayOnly: env === null ? true : isRelayOnlyConnection(env.entry, env.relayManaged),
+    });
     const online =
       compatible &&
       (env !== null ? env.connection.phase === "connected" : disc?.availability === "online");
+    const transitStatus: "connecting" | "reconnecting" | null =
+      compatible &&
+      enabled &&
+      !online &&
+      (availability === "connecting" || availability === "reconnecting")
+        ? availability
+        : null;
     const status: MobileComputerStatus = !compatible
       ? "incompatible"
       : !enabled
         ? "disconnected"
         : online
           ? "online"
-          : "offline";
+          : (transitStatus ?? "offline");
 
     const fallbackName = env?.label ?? disc?.environment.label ?? environmentId;
     list.push({
@@ -138,11 +157,13 @@ export function buildMobileComputerList(input: {
   const rank = (item: MobileConnectComputer) =>
     item.status === "online"
       ? 0
-      : item.status === "offline"
+      : item.status === "connecting" || item.status === "reconnecting"
         ? 1
-        : item.status === "incompatible"
+        : item.status === "offline"
           ? 2
-          : 3;
+          : item.status === "incompatible"
+            ? 3
+            : 4;
   return list.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
 }
 

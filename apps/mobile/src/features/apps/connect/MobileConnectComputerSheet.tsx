@@ -125,17 +125,23 @@ export function MobileConnectComputerSheet({
   if (!computer) return null;
 
   const isOnline = computer.status === "online";
+  const isReconnecting = computer.status === "reconnecting";
+  const isConnecting = computer.status === "connecting" || isReconnecting;
   const isOffline = computer.status === "offline";
   const isIncompatible = computer.status === "incompatible";
   const showUseSwitch = isOnline || computer.status === "disconnected";
 
   const statusText = isOnline
     ? gt`Online`
-    : isIncompatible
-      ? gt`Update required`
-      : computer.status === "disconnected"
-        ? gt`Disconnected`
-        : gt`Offline`;
+    : isReconnecting
+      ? gt`Reconnecting…`
+      : isConnecting
+        ? gt`Connecting…`
+        : isIncompatible
+          ? gt`Update required`
+          : computer.status === "disconnected"
+            ? gt`Disconnected`
+            : gt`Offline`;
   const metaText = [computer.os, statusText, computer.version].filter(Boolean).join(" · ");
 
   const handleToggleRename = () => {
@@ -228,12 +234,16 @@ export function MobileConnectComputerSheet({
               description={metaText}
             />
 
-            {/* Offline: seamless status summary (no first divider) + single hairline above Connection details */}
-            {isOffline ? (
+            {/* Offline / Connecting: seamless status summary (no first divider) + single hairline above Connection details */}
+            {isOffline || isConnecting ? (
               <>
                 <View className="px-4 pb-3.5">
                   <Text textRole="footnote" className="leading-5 text-foreground-muted">
-                    {gt`Can’t reach ${{ computer: computer.name }} right now. Make sure it’s awake with Bottega open. It will reconnect automatically, and cached chats stay available.`}
+                    {isReconnecting
+                      ? gt`Reconnecting…`
+                      : isConnecting
+                        ? gt`Connecting to ${{ machine: computer.name }}…`
+                        : gt`Can’t reach ${{ computer: computer.name }} right now. Make sure it’s awake with Bottega open. It will reconnect automatically, and cached chats stay available.`}
                   </Text>
                 </View>
                 {computer.environment ? (
@@ -377,8 +387,8 @@ export function MobileConnectComputerSheet({
             ) : null}
           </SettingsSection>
 
-          {/* Offline only: native full-width Retry + Disconnect action group */}
-          {isOffline ? (
+          {/* Offline / Connecting: native full-width Retry + Disconnect action group */}
+          {isOffline || isConnecting ? (
             <SettingsSection>
               <ListActionRow
                 leading={

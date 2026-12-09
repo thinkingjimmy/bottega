@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Available environment filter rows, selected scope, and change callback.
- * [OUTPUT]: A unified vertical Inset Grouped environment list with wrapping neutral connection status labels and a shared checkmark accessory.
+ * [OUTPUT]: A unified vertical Inset Grouped environment list with matching connection status dots/labels and a shared checkmark accessory.
  * [POS]: Replaces horizontal environment pills inside ThreadFilterSheet across iOS and Android.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -44,6 +44,43 @@ export interface ThreadFilterEnvironmentSectionProps {
   readonly environments: ReadonlyArray<ThreadFilterEnvironmentRow>;
   readonly selectedEnvironmentId: EnvironmentId | null;
   readonly onEnvironmentChange: (environmentId: EnvironmentId | null) => void;
+}
+
+function EnvironmentPhaseDot(props: { readonly phase: EnvironmentConnectionPhase }) {
+  if (props.phase === "connecting" || props.phase === "reconnecting") {
+    return (
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        className="h-2.5 w-2.5 items-center justify-center rounded-full bg-warning-border"
+      >
+        <View className="h-1.5 w-1.5 rounded-full bg-warning-foreground" />
+      </View>
+    );
+  }
+  if (props.phase === "offline" || props.phase === "available") {
+    return (
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        className="h-1.5 w-1.5 rounded-full border-[1.5px] border-foreground-muted"
+      />
+    );
+  }
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      className={cn(
+        "h-1.5 w-1.5 rounded-full",
+        props.phase === "connected"
+          ? "bg-adaptive-emerald-600-400"
+          : props.phase === "error"
+            ? "bg-danger-foreground"
+            : "bg-warning-foreground",
+      )}
+    />
+  );
 }
 
 export function ThreadFilterEnvironmentSection(props: ThreadFilterEnvironmentSectionProps) {
@@ -95,6 +132,9 @@ export function ThreadFilterEnvironmentSection(props: ThreadFilterEnvironmentSec
 
       {props.environments.map((environment) => {
         const statusLabel = statusLabels[environment.connectionState];
+        const isConnecting =
+          environment.connectionState === "connecting" ||
+          environment.connectionState === "reconnecting";
         return (
           <RowPressable
             key={environment.environmentId}
@@ -113,23 +153,36 @@ export function ThreadFilterEnvironmentSection(props: ThreadFilterEnvironmentSec
                 <EnvironmentMachineSymbol
                   kind={environment.kind ?? "desktop"}
                   size={13}
-                  tintColorClassName={environment.online ? "accent-icon" : "accent-icon-muted"}
+                  tintColorClassName={
+                    environment.online || isConnecting ? "accent-icon" : "accent-icon-muted"
+                  }
                 />
               </View>
-              <View className="min-w-0 flex-1 flex-row flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+              <View className="min-w-0 flex-1 flex-row flex-wrap items-center gap-x-1.5 gap-y-0.5">
                 <AppText
                   textRole="body"
                   numberOfLines={1}
                   className={cn(
                     "max-w-full shrink",
-                    environment.online ? "text-foreground" : "text-foreground-muted",
+                    environment.online || isConnecting
+                      ? "text-foreground"
+                      : "text-foreground-muted",
                   )}
                 >
                   {environment.label}
                 </AppText>
-                <AppText textRole="footnote" className="max-w-full text-foreground-muted">
-                  {statusLabel}
-                </AppText>
+                <View className="shrink-0 flex-row items-center gap-1">
+                  <EnvironmentPhaseDot phase={environment.connectionState} />
+                  <AppText
+                    textRole="footnote"
+                    className={cn(
+                      "max-w-full",
+                      isConnecting ? "text-warning-foreground" : "text-foreground-muted",
+                    )}
+                  >
+                    {statusLabel}
+                  </AppText>
+                </View>
               </View>
               <ThreadFilterCheckmark selected={environment.selected} />
             </View>

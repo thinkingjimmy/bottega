@@ -63,6 +63,9 @@ function directionPillMeta(
   if (device.status === "connecting") {
     return { label: gt`Connecting…`, tone: "amber" };
   }
+  if (device.status === "reconnecting") {
+    return { label: gt`Reconnecting…`, tone: "amber" };
+  }
   if (!device.online) {
     return { label: gt`Offline`, tone: "muted" };
   }
@@ -87,6 +90,7 @@ function deviceStatusSubtitle(device: ConnectDeviceItem, gt: ReturnType<typeof u
   if (device.status === "host-controller-only") return gt`Can't reach this computer`;
   if (device.status === "disconnected") return gt`Disconnected`;
   if (device.status === "connecting") return gt`Connecting…`;
+  if (device.status === "reconnecting") return gt`Reconnecting…`;
   if (!device.online) return gt`Offline`;
   return gt`Online`;
 }
@@ -100,7 +104,7 @@ function resolveStatusDotVariant(device: ConnectDeviceItem): StatusDotVariant {
   if (device.status === "pending-approval" || !device.compatible) {
     return "warning";
   }
-  if (device.status === "connecting") {
+  if (device.status === "connecting" || device.status === "reconnecting") {
     return "connecting";
   }
   if (device.status === "offline") {
@@ -441,6 +445,7 @@ export function ConnectDeviceStage({
               const isWarningLine =
                 peer.status === "pending-approval" ||
                 peer.status === "connecting" ||
+                peer.status === "reconnecting" ||
                 !peer.compatible;
               const isDisconnectedLine =
                 peer.compatible &&
@@ -583,7 +588,9 @@ export function ConnectDeviceStage({
                   <span
                     className={cn(
                       "mt-0.5 flex items-center gap-1.5 text-2xs",
-                      peer.status === "connecting" || !peer.compatible
+                      peer.status === "connecting" ||
+                        peer.status === "reconnecting" ||
+                        !peer.compatible
                         ? "text-warning-foreground"
                         : "text-muted-foreground",
                     )}

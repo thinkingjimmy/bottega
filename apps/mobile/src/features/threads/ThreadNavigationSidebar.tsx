@@ -19,6 +19,8 @@ import type { LegendListRef } from "@legendapp/list/react-native";
 import { AnimatedLegendList } from "@legendapp/list/reanimated";
 import { THREAD_LIST_ROW_LAYOUT } from "./threadListAnimations";
 import { useAtomValue } from "@effect/atom-react";
+// bottega: Align sidebar filter statuses with offline computer detection.
+import { resolveFilterEnvironmentPhase } from "@t3tools/client-runtime/bottega/environment-availability";
 import { use, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Keyboard, Platform, StyleSheet, View } from "react-native";
 import { GestureDetector, useNativeGesture } from "react-native-gesture-handler";
@@ -38,6 +40,8 @@ import { useThreadListV2ShelfPreferences } from "./use-thread-list-v2-shelf-pref
 import { useThreadListNow } from "./use-thread-list-now";
 import { usePendingThreadOrder } from "../../state/thread-order";
 import { threadListEnvironmentsAtom } from "../../state/presentation";
+// bottega: Read environment availability from an isolated Bottega atom so presentation.ts stays untouched.
+import { environmentAvailabilityByIdAtom } from "../apps/workspace/environmentAvailabilityAtom";
 import { threadRowPermissionsAtom } from "../../state/thread-row-permissions-atom";
 import { DEFAULT_THREAD_ROW_PERMISSIONS } from "../../state/thread-row-permissions";
 import {
@@ -346,6 +350,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   } = useThreadListV2ShelfPreferences();
   const now = useThreadListNow(threads);
   const listEnvironments = useAtomValue(threadListEnvironmentsAtom);
+  // bottega: Track connecting/offline environments reactively for sidebar thread rows and filter choices.
+  const environmentAvailabilityById = useAtomValue(environmentAvailabilityByIdAtom);
   const rowPermissionsByEnvironmentId = useAtomValue(threadRowPermissionsAtom);
   const {
     providersByEnvironmentId,
@@ -490,6 +496,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     projectTitleByProjectKey,
     savedConnectionsById,
     listEnvironments,
+    // bottega: Re-render visible sidebar rows when a computer's connection availability changes.
+    environmentAvailabilityById,
     rowPermissionsByEnvironmentId,
     threadSearchMatchByKey,
     activeReorderEnabled,
@@ -538,6 +546,10 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
               item.pendingTask.environmentId,
             )}
             environmentMachine={machineByEnvironmentId.get(item.pendingTask.environmentId)}
+            // bottega: Pass host availability into sidebar pending/draft rows.
+            environmentAvailability={environmentAvailabilityById.get(
+              item.pendingTask.environmentId,
+            )}
             pane="sidebar"
             showPendingDivider={item.showPendingDivider}
             onSelectPendingTask={props.onOpenPendingTask}
@@ -582,6 +594,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
               thread.environmentId,
             )}
             environmentMachine={machineByEnvironmentId.get(thread.environmentId)}
+            // bottega: Pass host availability into sidebar thread rows.
+            environmentAvailability={environmentAvailabilityById.get(thread.environmentId)}
             searchMatch={
               // Only rows listed for their messages show one and open at it.
               contentOnlyThreadKeys.has(
@@ -698,6 +712,11 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   };
   const filterEnvironments = environments.map((environment) => ({
     ...environment,
+    // bottega: Normalize offline backoff hosts in the sidebar filter sheet.
+    connectionState: resolveFilterEnvironmentPhase(
+      environment.connectionState,
+      environmentAvailabilityById.get(environment.environmentId),
+    ),
     kind: machineByEnvironmentId.get(environment.environmentId),
   }));
   const threadFilter = buildThreadFilterState({
