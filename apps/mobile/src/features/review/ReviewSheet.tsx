@@ -39,6 +39,8 @@ import {
   useAdaptiveWorkspaceLayout,
   useWorkspacePaneState,
 } from "../layout/AdaptiveWorkspaceLayout";
+// bottega: Hide the middle-column inspector toggle while the inline third column is open.
+import { shouldShowMiddleColumnInspectorToggle } from "../apps/workspace/inspectorChrome.logic";
 import { useSelectedThreadWorktree } from "../../state/use-selected-thread-worktree";
 import { useReviewCacheForThread } from "./reviewState";
 import {
@@ -74,7 +76,7 @@ function ReviewHeader(
   },
 ) {
   const { toggleAuxiliaryPane } = useAdaptiveWorkspaceLayout();
-  const { inspectorVisible } = useWorkspacePaneState();
+  const { inspectorVisible, panes } = useWorkspacePaneState();
   const presentation = useReviewHeaderPresentation(props);
   const gt = useGT();
   const sectionAction = (section: ReviewSectionItem | null, title: string): AppBarMenuItem => ({
@@ -94,7 +96,9 @@ function ReviewHeader(
       hideBottomBorder
       backInSplitView={{ accessibilityLabel: gt`Back to chat`, icon: "chevron.left" }}
       actions={
-        props.showChangedFilesToggle
+        props.showChangedFilesToggle &&
+        // bottega: Hide the middle-column inspector toggle while the inline third column is open.
+        shouldShowMiddleColumnInspectorToggle(panes.auxiliaryPaneVisible)
           ? [
               {
                 accessibilityLabel: inspectorVisible

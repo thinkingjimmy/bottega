@@ -29,6 +29,8 @@ import { SearchField } from "./SearchField";
 import { findAppBarMenuItem, menuActionsFromAppBarItems } from "./menuActionItems";
 import type { AppBarMenuItem, AppBarProps, AppBarSearch } from "./AppBar.types";
 import { useHasWorkspaceAppBar, WorkspaceAppBar } from "./WorkspaceAppBar.android";
+// bottega: Keep inspector leading action ordering (Maximize before Back) in Bottega's module.
+import { composeAndroidAppBarLeading } from "../../features/apps/workspace/androidInspectorBar";
 
 function selectMenuItem(items: ReadonlyArray<AppBarMenuItem>, id: string) {
   const action = findAppBarMenuItem(items, id);
@@ -208,30 +210,36 @@ function AppBarView(props: AppBarProps & { readonly searchState?: SearchState })
         optionsVersion={props.optionsVersion}
       />
     );
+  // bottega: Place an inspector leading action in the first left slot before Back.
+  const resolvedLeading = composeAndroidAppBarLeading({
+    leadingAction: props.onClose ? undefined : props.leadingAction,
+    onBack: props.onClose ? undefined : (props.onBack ?? openInspectorOverview ?? undefined),
+    navigateUpLabel: gt`Navigate up`,
+    fallbackLeading:
+      (props.onClose ? (
+        <AndroidHeaderIconButton
+          accessibilityLabel={props.closeAccessibilityLabel ?? gt`Close`}
+          icon="xmark"
+          onPress={props.onClose}
+        />
+      ) : undefined) ??
+      props.leading ??
+      // Only a real button: any leading content takes the bar's navigation slot.
+      (sidebarToggle && !props.sheet ? (
+        <AndroidHeaderIconButton
+          accessibilityLabel={sidebarToggle.accessibilityLabel}
+          icon={sidebarToggle.icon}
+          onPress={sidebarToggle.onPress}
+        />
+      ) : undefined),
+  });
   const header = (
     <AndroidScreenHeader
       title={props.title}
       titleContent={props.titleContent}
       subtitle={props.subtitle}
-      onBack={props.onClose ? undefined : (props.onBack ?? openInspectorOverview ?? undefined)}
-      leading={
-        (props.onClose ? (
-          <AndroidHeaderIconButton
-            accessibilityLabel={props.closeAccessibilityLabel ?? gt`Close`}
-            icon="xmark"
-            onPress={props.onClose}
-          />
-        ) : undefined) ??
-        props.leading ??
-        // Only a real button: any leading content takes the bar's navigation slot.
-        (sidebarToggle && !props.sheet ? (
-          <AndroidHeaderIconButton
-            accessibilityLabel={sidebarToggle.accessibilityLabel}
-            icon={sidebarToggle.icon}
-            onPress={sidebarToggle.onPress}
-          />
-        ) : undefined)
-      }
+      onBack={resolvedLeading.onBack}
+      leading={resolvedLeading.leading}
       embedded={props.sheet}
       panel={panel}
       // bottega: Thread flat bg-screen header option for full-bleed Android detail screens.

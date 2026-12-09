@@ -15,6 +15,8 @@ import { useEnvironments } from "../../state/environments";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 // bottega: Keep the active local URL in sync for third-column collapse handoff.
 import { useReportInspectorSelection } from "../apps/workspace/inspector/inspectorLiveSelection";
+// bottega: Dismiss the inline third column directly when closing a browser hosted in it.
+import { useInlineInspectorClose } from "../apps/workspace/inspectorChrome";
 import { BrowserChrome } from "./BrowserBar";
 import { localPreviewUrlForDevice } from "./browserTabs";
 import { TunnelWebView, type TunnelNavigation, type TunnelWebViewRef } from "./TunnelWebView";
@@ -46,6 +48,8 @@ export function LocalPreviewScreen(props: {
   readonly onMaximize?: (url: string) => void;
 }) {
   const { environmentId, onMaximize } = props;
+  // bottega: Close the inline third column directly while preserving sheet and route close behavior.
+  const handleClose = useInlineInspectorClose(props.onClose);
   const gt = useGT();
   const initialUrl = forDevice(props.url);
   const environmentLabel =
@@ -103,7 +107,7 @@ export function LocalPreviewScreen(props: {
           url: current,
           editable: true,
           canGoBack,
-          onClose: props.onClose,
+          onClose: handleClose,
           onBack: back,
           onReload: retry,
           onSubmit: open,

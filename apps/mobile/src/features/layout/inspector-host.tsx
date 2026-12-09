@@ -9,7 +9,9 @@ import { useGT } from "gt-react-native";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { Split, Stack } from "react-native-screens";
 
-import { RenderErrorBoundary, RenderFailureView } from "../../components/RenderErrorBoundary";
+import { RenderErrorBoundary } from "../../components/RenderErrorBoundary";
+// bottega: Keep a far-right close button on inline inspector error fallbacks.
+import { InspectorErrorFallback } from "../apps/workspace/InspectorErrorFallback";
 import { PaneContext } from "../../components/ui/Pane";
 import { GLASS_HEADER_OPTIONS } from "../../native/glass-header-options";
 import { NativeColumnContent } from "../../native/NativeColumnContent.ios";
@@ -56,7 +58,8 @@ function PaneScreenContent(props: {
       <RenderErrorBoundary
         resetKeys={props.resetKeys}
         renderFallback={(fallback) => (
-          <RenderFailureView {...fallback} title={gt`The inspector couldn't be displayed`} />
+          // bottega: Provide a far-right close button when an inline inspector pane fails to render.
+          <InspectorErrorFallback {...fallback} title={gt`The inspector couldn't be displayed`} />
         )}
       >
         {props.pane.render()}
@@ -70,7 +73,11 @@ function PaneScreenContent(props: {
       >
         <PaneContext value="inspector">
           <PaneHeader store={store} />
-          <NativeColumnContent workspacePanel={props.workspacePanel ?? false}>
+          <NativeColumnContent
+            workspacePanel={props.workspacePanel ?? false}
+            // bottega: Join the inspector workspace panel flush against the middle column.
+            workspacePanelJoinedEdge={props.workspacePanel ? "start" : undefined}
+          >
             {content}
           </NativeColumnContent>
         </PaneContext>

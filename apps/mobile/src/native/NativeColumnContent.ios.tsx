@@ -24,6 +24,8 @@ export function NativeColumnContent(props: {
   readonly insetHorizontally?: boolean;
   readonly backgroundColor?: ColorValue;
   readonly workspacePanel?: boolean;
+  // bottega: Allow split workspace columns to join flush along their shared inner edge.
+  readonly workspacePanelJoinedEdge?: "start" | "end" | undefined;
   // bottega: Allow split Settings panels to use a concentric corner radius.
   readonly workspacePanelRadius?: number;
   /** Shares this column's metrics across workspace tabs; see `WorkspaceColumnMetricsContext`. */
@@ -63,9 +65,10 @@ export function NativeColumnContent(props: {
           style={{ flex: 1 }}
         >
           {/* Measure inside the frame so the native bar's insets follow its content. */}
-          {/* bottega: Forward an optional concentric radius for split Settings detail panels. */}
+          {/* bottega: Forward an optional joined edge and concentric radius for split panels. */}
           <WorkspaceDetailPanel
             topInset={props.workspacePanel ? 0 : undefined}
+            joinedEdge={props.workspacePanelJoinedEdge}
             radius={props.workspacePanelRadius}
           >
             {content}
