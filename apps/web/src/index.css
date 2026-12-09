@@ -267,7 +267,6 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --color-update: var(--update);
   --color-success-foreground: var(--success-foreground);
   --color-success: var(--success);
-  --color-thread-group: var(--thread-group);
   --color-diff-addition: var(--diff-addition);
   --color-diff-deletion: var(--diff-deletion);
   --color-diff-addition-foreground: var(--diff-addition-foreground);
@@ -1345,7 +1344,6 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --space-design-surface: #f4f1ff;
   --space-design-accent: #e4deff;
   --success: var(--color-emerald-500);
-  --thread-group: var(--color-teal-700);
   --success-foreground: var(--bottega-success);
   --warning: var(--color-amber-500);
   --warning-foreground: var(--bottega-warning);
@@ -1385,7 +1383,6 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     --space-foreground: #a9c7ff;
     --space-design-surface: #211c36;
     --space-design-accent: #2a204d;
-    --thread-group: var(--color-teal-300);
     --warning-surface: color-mix(in srgb, var(--warning) 16%, transparent);
     --update-foreground: var(--color-blue-400);
     --sidebar-stage-fade: var(--card);
