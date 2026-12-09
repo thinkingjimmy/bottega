@@ -5,8 +5,12 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 import { threadPullRequestKeyOf } from "@t3tools/client-runtime/thread-pull-requests";
-// bottega: Keep platform-specific suggestion building outside the shared composer hook.
+// bottega: Keep platform-specific suggestion building and sheet search normalization outside the shared composer hook.
 import { buildComposerMenuItems } from "../apps/composerMenuItems";
+import {
+  applyComposerSheetSearchOverride,
+  resolveComposerSheetPathEntries,
+} from "../apps/composer/composerTriggerSheetSearch.logic";
 import { recordMobileComposerTriggerMru } from "./slashMenu/composerTriggerMru";
 import * as Dialog from "../../components/ui/Dialog";
 import type {
@@ -154,6 +158,8 @@ export function useComposerCommandMenu({
   onFreshSession,
   offersSideChat = false,
   slashActions,
+  // bottega: Allow the expanded trigger sheet's search bar to filter commands and mentions without editing the draft.
+  searchQueryOverride = null,
 }: {
   readonly draftMessage: string;
   readonly ownerKey: string | null;
@@ -186,6 +192,8 @@ export function useComposerCommandMenu({
     readonly project: ScopedProjectRef;
     readonly canSketch: boolean;
   };
+  // bottega: Optional query override while the expanded trigger sheet's own search bar is active.
+  readonly searchQueryOverride?: string | null;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -238,16 +246,20 @@ export function useComposerCommandMenu({
     }
     return detectComposerMenuTrigger(draftMessage, selection.end);
   })();
+  // bottega: Drive server and local suggestion filtering from the expanded sheet's search bar when present.
+  const effectiveTrigger = applyComposerSheetSearchOverride(trigger, searchQueryOverride);
   const pathSearch = useComposerPathSearch({
     environmentId,
-    cwd: trigger?.kind === "path" ? projectCwd : null,
-    query: trigger?.kind === "path" ? trigger.query : null,
+    cwd: effectiveTrigger?.kind === "path" ? projectCwd : null,
+    query: effectiveTrigger?.kind === "path" ? effectiveTrigger.query : null,
   });
   // Mounts older settled threads matching the mention, here and on linked machines, which shells
   // may leave out.
   useThreadSearch(
-    trigger?.kind === "path" && environmentId ? [environmentId, ...linkedEnvironments.keys()] : [],
-    trigger?.kind === "path" ? trigger.query : "",
+    effectiveTrigger?.kind === "path" && environmentId
+      ? [environmentId, ...linkedEnvironments.keys()]
+      : [],
+    effectiveTrigger?.kind === "path" ? effectiveTrigger.query : "",
     { titlesOnly: true },
   );
   const pullRequestSearch = useComposerPullRequestSearch({
@@ -259,9 +271,9 @@ export function useComposerCommandMenu({
   });
 
   const items = ((): ComposerCommandItem[] => {
-    if (!trigger) return [];
+    if (!effectiveTrigger) return [];
 
-    if (trigger.kind === "pull-request") {
+    if (effectiveTrigger.kind === "pull-request") {
       return pullRequestSearch.entries.map((entry) => ({
         id: `pr:${entry.projectId}:${threadPullRequestKeyOf(entry)}`,
         type: "pull-request",
@@ -286,7 +298,7 @@ export function useComposerCommandMenu({
     // bottega: The native menu and Android directory build their suggestions in one place.
     return buildComposerMenuItems(
       {
-        trigger,
+        trigger: effectiveTrigger,
         draftMessage,
         slashActions,
         skills,
@@ -306,7 +318,11 @@ export function useComposerCommandMenu({
         modelOptions,
         modelProviders,
         now,
-        paths: pathSearch.entries,
+        // bottega: Withhold stale previous-query path entries while an edited sheet search is pending.
+        paths: resolveComposerSheetPathEntries(pathSearch.entries, {
+          hasSheetSearchOverride: searchQueryOverride !== null,
+          isPending: pathSearch.isPending,
+        }),
       },
       messages,
     );

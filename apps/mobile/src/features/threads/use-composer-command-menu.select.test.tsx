@@ -1,11 +1,19 @@
 import { act } from "react";
-import { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, type ProjectEntry } from "@t3tools/contracts";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vite-plus/test";
 
+const pathSearchState = vi.hoisted(() => ({
+  entries: [] as ReadonlyArray<ProjectEntry>,
+  isPending: false,
+}));
+
 vi.mock("react-native", () => ({ Alert: { alert: vi.fn() } }));
 vi.mock("../../state/queries", () => ({
-  useComposerPathSearch: () => ({ entries: [], isPending: false }),
+  useComposerPathSearch: () => ({
+    entries: pathSearchState.entries,
+    isPending: pathSearchState.isPending,
+  }),
   useComposerPullRequestSearch: () => ({ entries: [], isPending: false, error: null }),
   useThreadSearch: () => undefined,
 }));
@@ -26,6 +34,8 @@ import { useComposerCommandMenu } from "./use-composer-command-menu";
 
 it("/model clears only its trigger and opens the model picker", async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  pathSearchState.entries = [];
+  pathSearchState.isPending = false;
   const onChangeDraftMessage = vi.fn();
   const onOpenModelPicker = vi.fn();
   let menu: ReturnType<typeof useComposerCommandMenu> | undefined;
@@ -57,6 +67,8 @@ it("/model clears only its trigger and opens the model picker", async () => {
 
 it("offers skills under @ and Bottega actions under / in the unified mobile directory", async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  pathSearchState.entries = [];
+  pathSearchState.isPending = false;
   const skill = (name: string, description: string) => ({
     name,
     description,
@@ -124,5 +136,89 @@ it("offers skills under @ and Bottega actions under / in the unified mobile dire
   if (!topSkill) throw new Error("Expected the review skill");
   await act(async () => mentionMenu?.onSelect(topSkill));
   expect(onChangeDraftMessage).toHaveBeenCalledWith("$review ");
+  act(() => root.unmount());
+});
+
+it("normalizes sheet search overrides (leading trigger & spaces) and withholds stale file entries while pending", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  pathSearchState.entries = [];
+  pathSearchState.isPending = false;
+  const onChangeDraftMessage = vi.fn();
+  const onOpenModelPicker = vi.fn();
+  let slashMenu: ReturnType<typeof useComposerCommandMenu> | undefined;
+  let mentionMenu: ReturnType<typeof useComposerCommandMenu> | undefined;
+  function Probe(props: {
+    readonly slashOverride: string | null;
+    readonly mentionOverride: string | null;
+  }) {
+    slashMenu = useComposerCommandMenu({
+      draftMessage: "build /design",
+      ownerKey: "draft-override-slash",
+      environmentId: null,
+      projectCwd: null,
+      selectedProviderStatus: null,
+      slashActions: {
+        project: {
+          environmentId: EnvironmentId.make("local"),
+          projectId: ProjectId.make("project"),
+        },
+        canSketch: false,
+      },
+      searchQueryOverride: props.slashOverride,
+      hasThread: true,
+      hasCompactableConversation: false,
+      onChangeDraftMessage,
+      onOpenModelPicker,
+    });
+    mentionMenu = useComposerCommandMenu({
+      draftMessage: "inspect @app",
+      ownerKey: "draft-override-mention",
+      environmentId: EnvironmentId.make("local"),
+      projectCwd: "/repo",
+      selectedProviderStatus: null,
+      slashActions: {
+        project: {
+          environmentId: EnvironmentId.make("local"),
+          projectId: ProjectId.make("project"),
+        },
+        canSketch: false,
+      },
+      searchQueryOverride: props.mentionOverride,
+      hasThread: true,
+      hasCompactableConversation: false,
+      onChangeDraftMessage,
+      onOpenModelPicker,
+    });
+    return null;
+  }
+
+  const root = createRoot(document.createElement("div"));
+  await act(async () => root.render(<Probe slashOverride={null} mentionOverride={null} />));
+  expect(slashMenu?.items.some((item) => item.id === "cmd:model")).toBe(false);
+
+  // Clearing the sheet search reveals the full command directory including /model.
+  await act(async () => root.render(<Probe slashOverride="" mentionOverride={null} />));
+  expect(slashMenu?.items.some((item) => item.id === "cmd:model")).toBe(true);
+
+  // Leading `/` and trailing whitespace still match /model and replace the original /design range.
+  await act(async () => root.render(<Probe slashOverride="/model " mentionOverride={null} />));
+  const model = slashMenu?.items.find((item) => item.id === "cmd:model");
+  if (!model) throw new Error("Expected /model via normalized sheet search override");
+  await act(async () => slashMenu?.onSelect(model));
+  expect(onOpenModelPicker).toHaveBeenCalledOnce();
+  expect(onChangeDraftMessage).toHaveBeenCalledWith("build ");
+
+  // While host file search is still pending for a changed `@` sheet query, stale file results are withheld.
+  pathSearchState.entries = [{ path: "src/app.tsx", kind: "file" }];
+  pathSearchState.isPending = true;
+  await act(async () => root.render(<Probe slashOverride={null} mentionOverride="@auth " />));
+  expect(mentionMenu?.isLoading).toBe(true);
+  expect(mentionMenu?.items.some((item) => item.type === "path")).toBe(false);
+
+  // Once the host answers for the current query, matching file entries become selectable.
+  pathSearchState.entries = [{ path: "src/auth.ts", kind: "file" }];
+  pathSearchState.isPending = false;
+  await act(async () => root.render(<Probe slashOverride={null} mentionOverride="@auth " />));
+  expect(mentionMenu?.items.find((item) => item.type === "path")?.id).toBe("path:src/auth.ts");
   act(() => root.unmount());
 });

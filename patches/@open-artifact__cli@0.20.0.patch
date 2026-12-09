@@ -1352,13 +1352,13 @@ index 0000000000000000000000000000000000000000..370c5bbd6f13d5b5c35a40f8ccc55d65
 +}
 diff --git a/vendor/bottega-personal-shell.mjs b/vendor/bottega-personal-shell.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..c952665d2c4b84e44498537791f5868c88562ab3
+index 0000000000000000000000000000000000000000..723e39f8363ce79d2863cb85e4755515d2e22130
 --- /dev/null
 +++ b/vendor/bottega-personal-shell.mjs
-@@ -0,0 +1,905 @@
+@@ -0,0 +1,914 @@
 +/**
 + * [INPUT]: Open Artifact 0.20.0 Shell, Home, and editor documents and their pinned entry assets.
-+ * [OUTPUT]: Personal mode, artifact refresh, feedback, managed Design controls, held-back feature guards, and the editor address for a Shell reached as localhost.
++ * [OUTPUT]: Personal mode, artifact refresh, feedback, managed Design controls, held-back feature guards, remote capability timeouts, randomUUID fallback, and the editor address for a Shell reached as localhost.
 + * [POS]: Shared HTML adapter for the daemon and its type servers.
 + * [PROTOCOL]: Update this header when making changes.
 + */
@@ -1559,13 +1559,15 @@ index 0000000000000000000000000000000000000000..c952665d2c4b84e44498537791f5868c
 +${type === "design" ? designSurfaceStyles : ""}
 +</style>`;
 +
++const randomUuidFallback = `<script>(()=>{const c=globalThis.crypto;if(!c||typeof c.randomUUID==="function"||typeof c.getRandomValues!=="function")return;Object.defineProperty(c,"randomUUID",{configurable:true,writable:true,value(){const b=c.getRandomValues(new Uint8Array(16));b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;const h=Array.from(b,v=>v.toString(16).padStart(2,"0")).join("");return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20);}});})();</script>`;
++
 +export function personalShell(html, type, dir, log) {
 +  if (!bottegaManaged()) return html;
 +  const script = `<script>(${hideShellSharing.toString()})(
 +    '[role="menuitem"],[role="tab"],[role="dialog"] button,[role="dialog"] h3',
 +    ${JSON.stringify(shareLabels)}, ${JSON.stringify(titleLabels)}
 +  )</script>`;
-+  const styled = html.replace("</head>", () => `${shellMarkup(type)}</head>`).replace("</body>", () => `${script}</body>`);
++  const styled = html.replace("</head>", () => `${randomUuidFallback}${shellMarkup(type)}</head>`).replace("</body>", () => `${script}</body>`);
 +  return replaceEntry(styled, shellEntryPattern, dir, shellBundle, log);
 +}
 +
@@ -2204,6 +2206,12 @@ index 0000000000000000000000000000000000000000..c952665d2c4b84e44498537791f5868c
 +  ["motion", motionBundle],
 +]);
 +
++// Remote mobile and desktop tunnels can take longer than 1.5 s on the first cross-port session fetch.
++const editorReplacements = [
++  ["wantTimeoutMs??1500", "wantTimeoutMs??15e3"],
++  [".timeoutMs??1e4", ".timeoutMs??2e4"],
++];
++
 +const derived = new Map();
 +const sha256 = (contents) => createHash("sha256").update(contents).digest("hex");
 +
@@ -2213,7 +2221,8 @@ index 0000000000000000000000000000000000000000..c952665d2c4b84e44498537791f5868c
 +  try {
 +    let source = readFileSync(file, "utf8");
 +    if (sha256(source) !== bundle.digest) throw new Error("Entry digest does not match Open Artifact 0.20.0.");
-+    for (const [before, after] of bundle.replacements) {
++    const replacements = bundle === shellBundle ? bundle.replacements : [...bundle.replacements, ...editorReplacements];
++    for (const [before, after] of replacements) {
 +      if (source.indexOf(before) < 0 || source.indexOf(before) !== source.lastIndexOf(before)) {
 +        throw new Error("Expected exactly one replacement point.");
 +      }
@@ -2246,10 +2255,10 @@ index 0000000000000000000000000000000000000000..c952665d2c4b84e44498537791f5868c
 +export function personalEditor(html, type, dir, log) {
 +  if (!bottegaManaged()) return html;
 +  const rules = style[type];
-+  if (rules?.length) {
-+    const editorStyles = type === "design" ? artifactCardStyles + designSurfaceStyles + designPreviewToolbarStyles : "";
-+    html = html.replace("</head>", () => `<style data-bottega-personal>${rules.join(",\n")} { display: none !important }${editorStyles}</style></head>`);
-+  }
++  const editorStyles = rules?.length
++    ? `<style data-bottega-personal>${rules.join(",\n")} { display: none !important }${type === "design" ? artifactCardStyles + designSurfaceStyles + designPreviewToolbarStyles : ""}</style>`
++    : "";
++  html = html.replace("</head>", () => `${randomUuidFallback}${editorStyles}</head>`);
 +  const bundle = editorBundles.get(type);
 +  return bundle ? replaceEntry(html, editorEntryPattern, dir, bundle, log) : html;
 +}
@@ -2262,7 +2271,7 @@ index 0000000000000000000000000000000000000000..c952665d2c4b84e44498537791f5868c
 +  return asset?.name === name ? asset.body : null;
 +}
 diff --git a/vendor/open-artifact.mjs b/vendor/open-artifact.mjs
-index bca4ab91be94de106f632289f54b5ced15b73b19..6bb002b413123645e1c3e9c4f5f6e6e65240581f 100755
+index bca4ab91be94de106f632289f54b5ced15b73b19..3fd424a909a3ee512d526122dec8a4457ea97f5a 100755
 --- a/vendor/open-artifact.mjs
 +++ b/vendor/open-artifact.mjs
 @@ -1,4 +1,10 @@
@@ -3462,7 +3471,49 @@ index bca4ab91be94de106f632289f54b5ced15b73b19..6bb002b413123645e1c3e9c4f5f6e6e6
            // A browser on another device reaches the daemon as the owner too (a forwarded port, a proxy): the Shell tells
            // from this whether a file saved in this computer's Downloads folder would be out of the person's reach.
            computer: shellComputer(process.platform, process.env)
-@@ -55863,7 +56012,7 @@ ${rows}
+@@ -55826,15 +55975,22 @@ ${rows}
+        * boot request that follows the page that started it (so a failure is not kept past that pair, and a reload retries).
+        */
+       openForShell(record, req, reuse) {
+-        const have = this.shellOpens.get(record.id);
++        const hostKey = req?.headers.host ?? "";
++        let byHost = this.shellOpens.get(record.id);
++        const have = byHost?.get(hostKey);
+         if (have && have.at === null) {
+           if (reuse) have.taken = true;
+           return have.done;
+         }
+         if (have && reuse && !have.taken && Date.now() - have.at < BOOT_REUSE_MS) {
+-          this.shellOpens.delete(record.id);
++          byHost.delete(hostKey);
++          if (byHost.size === 0) this.shellOpens.delete(record.id);
+           return have.done;
+         }
++        if (!byHost) {
++          byHost = new Map();
++          this.shellOpens.set(record.id, byHost);
++        }
+         const context2 = { lang: langOf(req), ...req?.headers.host ? { shell: `http://${req.headers.host}` } : {} };
+         const opening = {
+           at: null,
+@@ -55844,11 +56000,14 @@ ${rows}
+             (error) => ({ page: null, problem: error?.message ?? String(error) })
+           )
+         };
+-        this.shellOpens.set(record.id, opening);
++        byHost.set(hostKey, opening);
+         void opening.done.then(() => {
+           opening.at = Date.now();
+           const forget = () => {
+-            if (this.shellOpens.get(record.id) === opening) this.shellOpens.delete(record.id);
++            if (byHost.get(hostKey) === opening) {
++              byHost.delete(hostKey);
++              if (byHost.size === 0 && this.shellOpens.get(record.id) === byHost) this.shellOpens.delete(record.id);
++            }
+           };
+           if (opening.taken) forget();
+           else setTimeout(forget, BOOT_REUSE_MS).unref();
+@@ -55863,7 +56022,7 @@ ${rows}
          const boot = this.bootOf(record);
          if (boot.empty) return boot;
          const opened = await this.openForShell(record, req, options.reuse ?? false);
@@ -3471,7 +3522,7 @@ index bca4ab91be94de106f632289f54b5ced15b73b19..6bb002b413123645e1c3e9c4f5f6e6e6
        }
        /**
         * `GET /a/<id>`: the Shell's `index.html` with the boot object in place, at once. The page starts opening here
-@@ -55877,7 +56026,7 @@ ${rows}
+@@ -55877,7 +56036,7 @@ ${rows}
            res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }).end(`No artifact ${id}.`);
            return;
          }
@@ -3480,7 +3531,7 @@ index bca4ab91be94de106f632289f54b5ced15b73b19..6bb002b413123645e1c3e9c4f5f6e6e6
            res.writeHead(302, { Location: found2.remote.url, "Cache-Control": "no-store" }).end();
            return;
          }
-@@ -55898,7 +56047,7 @@ ${rows}
+@@ -55898,7 +56057,7 @@ ${rows}
            }
          }
          const policy = restrictedStatic(this.typeOf(record)) ? `frame-src http://*.frame.localhost:${this.port}` : null;
@@ -3489,7 +3540,7 @@ index bca4ab91be94de106f632289f54b5ced15b73b19..6bb002b413123645e1c3e9c4f5f6e6e6
        }
        // ---- library helpers ---------------------------------------------------------------------------------------------
        /** Opened in the Shell or from a list: when (the record's `updatedAt` stays). */
-@@ -56331,6 +56480,7 @@ ${rows}
+@@ -56331,6 +56490,7 @@ ${rows}
        async sitePackage(address) {
          const page = isAddress(address) ? siteTypePageOf(address) : null;
          if (!page) return null;
@@ -3497,7 +3548,7 @@ index bca4ab91be94de106f632289f54b5ced15b73b19..6bb002b413123645e1c3e9c4f5f6e6e6
          const got = await this.link.siteTypePackage(page.origin, page.id, PACKAGE_DOWNLOAD_MAX);
          return { bytes: got.bytes, source: page.origin + siteTypePagePath(page.id), site: { origin: page.origin, publisher: got.publisher, remote: got.remote } };
        }
-@@ -56631,11 +56781,19 @@ data: ${JSON.stringify(e)}
+@@ -56631,11 +56791,19 @@ data: ${JSON.stringify(e)}
            return record;
          };
          if (name.startsWith("mcp.")) {
@@ -3517,7 +3568,7 @@ index bca4ab91be94de106f632289f54b5ced15b73b19..6bb002b413123645e1c3e9c4f5f6e6e6
            if (get2) throw new OpenArtifactError("invalid_argument", `type.${name} is a POST.`, { status: 405 });
            const request = await readJsonBody(req, SAMPLE_BODY_LIMIT);
            const record = theirs(request.id);
-@@ -56662,15 +56820,22 @@ data: ${JSON.stringify(e)}
+@@ -56662,15 +56830,22 @@ data: ${JSON.stringify(e)}
            case TYPE_API_ROUTES.wake: {
              const request = body;
              const record = theirs(request.id);
@@ -3546,7 +3597,7 @@ index bca4ab91be94de106f632289f54b5ced15b73b19..6bb002b413123645e1c3e9c4f5f6e6e6
              const answer = { status, via: result2.via, ...result2.via === "live" && result2.status === "drafted" ? { drafted: true } : {} };
              return sendJson(res, 200, answer);
            }
-@@ -56726,15 +56891,18 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record) })}
+@@ -56726,15 +56901,18 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record) })}
              return sendJson(res, 200, { ok: true });
            }
            case TYPE_API_ROUTES.sampleTool: {
@@ -3565,7 +3616,7 @@ index bca4ab91be94de106f632289f54b5ced15b73b19..6bb002b413123645e1c3e9c4f5f6e6e6
              const artifact = this.sampleArtifact(theirs(url.searchParams.get("id")));
              return sendJson(res, 200, { state: this.models.grants.lookup(artifact.id, artifact.typeId, artifact.imagesDeclared === true).state });
            }
-@@ -56787,6 +56955,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record) })}
+@@ -56787,6 +56965,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record) })}
        }
        /** The person's model routes: `models.*`, `grants.*`, `usage.summary` (bodies in sample.ts). */
        async modelsCall(req, res, name, url, get2) {
@@ -3576,7 +3627,7 @@ index bca4ab91be94de106f632289f54b5ced15b73b19..6bb002b413123645e1c3e9c4f5f6e6e6
          const S = SAMPLE_LIBRARY_ROUTES;
          const reads = [S.modelsList, S.modelsCatalog, S.grantsList, S.usageSummary];
          if (reads.includes(name)) {
-@@ -56896,6 +57068,12 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record) })}
+@@ -56896,6 +57078,12 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record) })}
        }
        async libraryCall(req, res, name, url, get2) {
          const R = LIBRARY_ROUTES;
@@ -3589,7 +3640,7 @@ index bca4ab91be94de106f632289f54b5ced15b73b19..6bb002b413123645e1c3e9c4f5f6e6e6
          switch (name) {
            case R.artifacts: {
              const type = url.searchParams.get("type");
-@@ -57041,6 +57219,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record) })}
+@@ -57041,6 +57229,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record) })}
              return;
            }
            case R.share: {
@@ -3597,7 +3648,7 @@ index bca4ab91be94de106f632289f54b5ced15b73b19..6bb002b413123645e1c3e9c4f5f6e6e6
              const body = get2 ? {} : await readJsonBody(req);
              const record = this.store.require(get2 ? url.searchParams.get("id") : body.id ?? body.url);
              const access = await this.shareOf(record);
-@@ -57236,10 +57415,20 @@ ${takeOverPrompt(record, view2.typeTitle)}` : takeOverPrompt(record, view2.typeT
+@@ -57236,10 +57425,20 @@ ${takeOverPrompt(record, view2.typeTitle)}` : takeOverPrompt(record, view2.typeT
              return sendJson(res, 200, { deleted: record.id, folderKept: record.root });
            }
            case R.ask: {
@@ -3619,7 +3670,7 @@ index bca4ab91be94de106f632289f54b5ced15b73b19..6bb002b413123645e1c3e9c4f5f6e6e6
              return sendJson(res, 200, result2);
            }
            case R.adopt: {
-@@ -57262,7 +57451,7 @@ ${takeOverPrompt(record, view2.typeTitle)}` : takeOverPrompt(record, view2.typeT
+@@ -57262,7 +57461,7 @@ ${takeOverPrompt(record, view2.typeTitle)}` : takeOverPrompt(record, view2.typeT
              for (const pid of Array.isArray(body.pids) ? body.pids : []) this.harnesses.registerPid(Number(pid), ref);
              this.harnesses.remember(ref);
              const keys = [sessionKeyOf(ref), sessionKeyOf({ harness: ref.harness, session: null, workspace: ref.workspace })].filter((k) => !!k);
@@ -3628,7 +3679,7 @@ index bca4ab91be94de106f632289f54b5ced15b73b19..6bb002b413123645e1c3e9c4f5f6e6e6
              const messages = [...new Set(keys)].flatMap((key) => this.inbox.take(key)).map((m) => m.text);
              return sendJson(res, 200, { messages });
            }
-@@ -57395,6 +57584,7 @@ ${takeOverPrompt(record, view2.typeTitle)}` : takeOverPrompt(record, view2.typeT
+@@ -57395,6 +57594,7 @@ ${takeOverPrompt(record, view2.typeTitle)}` : takeOverPrompt(record, view2.typeT
            }
            case R.runtimeUpdate: {
              if (get2) throw new OpenArtifactError("invalid_argument", `${R.runtimeUpdate} is a write (POST).`);
@@ -3636,7 +3687,7 @@ index bca4ab91be94de106f632289f54b5ced15b73b19..6bb002b413123645e1c3e9c4f5f6e6e6
              const refusal = this.originRefusal(req, name);
              if (refusal) throw new OpenArtifactError("not_granted", refusal);
              if (req.headers["x-open-artifact-agent"]) {
-@@ -59592,6 +59782,7 @@ async function daemon2(sub) {
+@@ -59592,6 +59792,7 @@ async function daemon2(sub) {
          exit();
        };
        for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, stop);

@@ -38,6 +38,8 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
     let configuration = WKWebViewConfiguration()
     configuration.websiteDataStore = T3EnvironmentProxy.forEnvironment(environmentId)
       .store(proxyPort: proxyPort)
+    // bottega: Restore crypto.randomUUID on the non-secure stand-in host for loopback apps.
+    BottegaTunnelUserScripts.install(on: configuration.userContentController)
     let webView = WKWebView(frame: bounds, configuration: configuration)
     webView.navigationDelegate = self
     webView.allowsBackForwardNavigationGestures = true

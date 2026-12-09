@@ -1818,6 +1818,7 @@
   ],
   "234faf7d865dd9e7": "Impossible de rechercher dans les messages des fils",
   "23556f5bd5185c9e": "Prendre une capture d’écran de l’appareil",
+  "235598bb7191b5b8": "Rechercher des commandes",
   "2356c8d5dd6540f1": [
     [
       "count",
@@ -4417,6 +4418,7 @@
   "56a8ce1ec65b9995": ["Mis à jour vers ", ["version"], "."],
   "56aab9a5adf8bd92": "Impossible de charger les demandes de machines :",
   "56b08973f1be2a25": "Commentaires envoyés à OpenAI",
+  "56b74515b80d312a": "Rechercher des skills",
   "56bd72aaa2940cfb": "Trop de dossiers",
   "56bee13ecd65205d": "Stocké de façon sécurisée, jamais montré à l’agent",
   "56dd442cf27bf0b9": "archiver",
@@ -8545,6 +8547,7 @@
   "9ee750a6d1e32a08": "Fonctions déclarées",
   "9ee8326c8132871d": "clôture automatique",
   "9ef3a733ac26bb62": "Appels d’outils dans la discussion",
+  "9f05914d31d28e67": "Rechercher des références et skills",
   "9f0a7987478b5887": "Planification",
   "9f18808ae1cd9c06": "Un lecteur compatible doit être installé. Vérifiez votre connexion et réessayez.",
   "9f1dabe030d1d7d5": ["Depuis ", ["branchName"]],

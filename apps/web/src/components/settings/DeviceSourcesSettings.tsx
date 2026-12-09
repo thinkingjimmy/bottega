@@ -26,6 +26,7 @@ import { ChevronDownIcon, PlusIcon } from "lucide-react";
 // bottega: Keep source presentation separate from environment settings writes.
 import {
   DeviceSourcesTable,
+  prepareDeviceSourcesTable,
   type SourceRow,
   type SourceStatus,
 } from "../../bottega/settings/DeviceSourcesTable";
@@ -336,9 +337,8 @@ export function DeviceSourcesSettings(props: {
   const retry = (environmentId: EnvironmentId, hostId: string) =>
     void list({ environmentId, input: { retryHostId: hostId } });
 
-  // bottega: Wire single-machine local Android AVD directory row action and dialog state.
+  // bottega: Wire per-machine local Android AVD directory row actions and single-machine dialog state.
   const localAndroidAvd = useLocalAndroidAvdDirectorySetting({
-    environments,
     connectedEnvironments,
     disabled,
     write,
@@ -362,8 +362,6 @@ export function DeviceSourcesSettings(props: {
       members.length > 1
         ? gt`Simulators and emulators installed on each environment's own machine.`
         : gt`Simulators and emulators installed on this environment's machine.`,
-    // bottega: Surface active custom Android AVD directory and Android column settings button.
-    ...localAndroidAvd.rowProps,
     environments: active.map((member) => {
       const local = member.state?.hosts.find((host) => host.kind === "local");
       const status = local
@@ -578,7 +576,18 @@ export function DeviceSourcesSettings(props: {
 
   return (
     <SettingsSection id="device-sources" title={gt`Device sources`} headerAction={addMenu}>
-      <DeviceSourcesTable rows={rows} />
+      {/* bottega: Expand local simulators per connected machine and show the Environment column in multi-environment scope. */}
+      <DeviceSourcesTable
+        {...prepareDeviceSourcesTable(
+          {
+            rows,
+            environments,
+            connectedEnvironments,
+            rowPropsFor: localAndroidAvd.rowPropsFor,
+          },
+          gt,
+        )}
+      />
       {/* bottega: Local Android AVD directory picker dialog opened from the Android column. */}
       <BottegaAndroidAvdDirectoryDialog {...localAndroidAvd.dialogProps} busy={busy} />
       {editing?.kind === "ssh" ? (

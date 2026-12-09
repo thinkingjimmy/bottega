@@ -1633,6 +1633,7 @@
   "134f15fef3d90829": "Próxima página",
   "1353c99d1abbf66b": ["Já existe uma instância chamada '", ["id"], "'."],
   "1357cc5fe3b18206": "Esta conexão precisa de permissão para ver e gerenciar as configurações do Bottega Connect.",
+  "135da465e56d2ce3": [["count"], " de ", ["total"]],
   "135dc50eb50cd920": "Não foi possível esquecer o vínculo",
   "1361771d4805f012": [
     [
@@ -6698,6 +6699,7 @@
   ],
   "465f0a0a3fb6f95c": "Enviar anexos",
   "465febf92b6bed6c": "Atualizando o diff…",
+  "46694a7bc1cbc864": ["Todos (", ["count"], ")"],
   "466fedece1f482ae": "Modelo",
   "467875da50db85b7": "nova thread projeto provedor esforço de raciocínio",
   "467c8192b9726ba6": "Reabrir thread",
@@ -8934,6 +8936,7 @@
   "5da082b32876f6ff": "Arrastar no navegador de pré-visualização",
   "5dbd0ec36daececc": "Alternar detalhes da thread",
   "5dbdd54325665f31": "Repo",
+  "5dbebb5407990bae": ["Configurar diretório local do emulador Android para ", ["environment"]],
   "5dc7320dc334362a": "O Apple Speech não é compatível com este idioma.",
   "5dcc608130058a91": "Você pode ler esta pergunta, mas não pode respondê-la aqui.",
   "5dd232f61ab522d2": "Fazer pull automaticamente",
@@ -12595,6 +12598,7 @@
   "81665d075454d4f3": [["label"], ": limitado."],
   "8166890d0907697b": [["label"], " precisa de um código de pareamento"],
   "81675c35f60dde97": "Atalho de teclado do novo atalho",
+  "816cad8f0315ad95": "Ambiente",
   "816f1f01719edfb5": "Adicione um projeto ou comece sem um.",
   "81709882b9996586": "Anexar arquivos",
   "81770023a27be38a": "fala voz transcrição vocabulário nomes glossário alias",

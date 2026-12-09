@@ -1634,6 +1634,7 @@
   "134f15fef3d90829": "Nächste Seite",
   "1353c99d1abbf66b": ["Eine Instanz namens '", ["id"], "' existiert bereits."],
   "1357cc5fe3b18206": "Diese Verbindung braucht die Berechtigung, Bottega-Connect-Einstellungen anzuzeigen und zu verwalten.",
+  "135da465e56d2ce3": [["count"], " von ", ["total"]],
   "135dc50eb50cd920": "Verknüpfung konnte nicht vergessen werden",
   "1361771d4805f012": [
     [
@@ -6732,6 +6733,7 @@
   ],
   "465f0a0a3fb6f95c": "Anhänge senden",
   "465febf92b6bed6c": "Diff wird aktualisiert…",
+  "46694a7bc1cbc864": ["Alle (", ["count"], ")"],
   "466fedece1f482ae": "Modell",
   "467875da50db85b7": "neuer thread projekt anbieter reasoning aufwand",
   "467c8192b9726ba6": "Erledigt aufheben",
@@ -8959,6 +8961,11 @@
   "5da082b32876f6ff": "Im Vorschaubrowser ziehen",
   "5dbd0ec36daececc": "Thread-Details umschalten",
   "5dbdd54325665f31": "Repo",
+  "5dbebb5407990bae": [
+    "Lokales Android-Emulator-Verzeichnis für ",
+    ["environment"],
+    " konfigurieren"
+  ],
   "5dc7320dc334362a": "Apple Speech unterstützt diese Sprache nicht.",
   "5dcc608130058a91": "Du kannst diese Frage lesen, aber hier nicht beantworten.",
   "5dd232f61ab522d2": "Automatisch pullen",
@@ -12619,6 +12626,7 @@
   "81665d075454d4f3": [["label"], ": Eingeschränkt."],
   "8166890d0907697b": [["label"], " benötigt einen Kopplungscode"],
   "81675c35f60dde97": "Tastenkürzel für neue Tastenzuweisung",
+  "816cad8f0315ad95": "Umgebung",
   "816f1f01719edfb5": "Füge ein Projekt hinzu oder starte ohne.",
   "81709882b9996586": "Dateien anhängen",
   "81770023a27be38a": "sprache spracheingabe transkription vokabular namen glossar alias",
