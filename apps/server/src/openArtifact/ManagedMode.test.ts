@@ -246,7 +246,7 @@ it.live(
           harness.call("session.attach", { session, workspace, title: "Managed Check" }),
         );
 
-        const publishAndBoot = (type: "docs" | "sheets" | "data", title: string) =>
+        const publishAndBoot = (type: "docs" | "sheets" | "data" | "design", title: string) =>
           Effect.gen(function* () {
             const published = (yield* Effect.promise(() =>
               harness.call("tools.call", {
@@ -423,6 +423,14 @@ it.live(
           }),
         });
         expect(unauthRefresh.status).toBe(403);
+
+        const design = yield* publishAndBoot("design", "Managed Design");
+        const designHtml = yield* (yield* http.get(design.page.href)).text;
+        const designEntryMatch =
+          /src="(\/_open-artifact\/editors\/design\/assets\/bottega-design-[a-f0-9]{64}\.js)"/.exec(
+            designHtml,
+          );
+        expect(designEntryMatch?.[1]).toBeTruthy();
       }),
     ).pipe(Effect.provide(testLayer)),
 );

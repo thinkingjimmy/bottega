@@ -4,7 +4,7 @@ import { normalizePreviewUrl } from "@t3tools/shared/preview";
 import { msg, useGT } from "gt-react-native";
 import { useRef, useState } from "react";
 import { View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText } from "../../components/ui/AppText";
 import * as Dialog from "../../components/ui/Dialog";
@@ -68,6 +68,8 @@ export function LocalPreviewScreen(props: {
     useEnvironments().presentationById.get(environmentId)?.entry.target.label ??
     gt({ context: "stands in for an environment name in a sentence" })`the environment`;
   const { themeVariables } = useAppearancePreferences();
+  // bottega: Read consumed safe-area insets so framed panels do not double-inset the bottom.
+  const insets = useSafeAreaInsets();
   const tunnelOff = useEnvironmentPreviewTunnelOff(environmentId);
   const webView = useRef<TunnelWebViewRef>(null);
   const [requested, setRequested] = useState(initialUrl);
@@ -117,12 +119,17 @@ export function LocalPreviewScreen(props: {
 
   return (
     // Full screen spans the Duo's rail, so it insets its own sides; the pane is inset already.
+    // bottega: Size the webview to the visible viewport so height:100% and 100vh pages stay clear of the bar and bottom safe area.
     <SafeAreaView
       edges={onMaximize ? [] : ["left", "right"]}
-      style={{ flex: 1, backgroundColor: pageColor ?? themeVariables["--color-sheet-solid"] }}
+      style={{
+        flex: 1,
+        paddingBottom: insets.bottom,
+        backgroundColor: pageColor ?? themeVariables["--color-sheet-solid"],
+      }}
     >
       <BrowserChrome
-        scrollsUnderBar
+        scrollsUnderBar={false}
         inPane={onMaximize !== undefined}
         holdExpanded={failed || tunnelOff || unsupported !== null}
         bar={{
