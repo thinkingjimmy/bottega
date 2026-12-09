@@ -25,6 +25,11 @@ function SidebarColumnHeader(
   const { search, sidebar } = props;
   const searchBarRef = useRef<SearchBarCommands>(null);
   useHardwareKeyboardCommand("focusSearch", () => {
+    // bottega: Route ⌘F directly to ThreadSearchModal when the sidebar uses the shared modal search.
+    if (search.onPress) {
+      search.onPress();
+      return true;
+    }
     const focus = () => searchBarRef.current?.focus();
     if (!sidebar.visible) {
       sidebar.onRequestVisibility();
@@ -36,6 +41,13 @@ function SidebarColumnHeader(
     return true;
   });
   const items = createWorkspaceListHeaderItems({
+    // bottega: Put a native magnifying-glass trigger in the sidebar header when ThreadSearchModal owns search.
+    search: search.onPress
+      ? {
+          accessibilityLabel: search.accessibilityLabel,
+          onPress: search.onPress,
+        }
+      : undefined,
     filter: {
       accessibilityLabel: gt`Filter threads`,
       icon: workspaceListFilterIcon(props.filter.customized),
@@ -59,17 +71,20 @@ function SidebarColumnHeader(
           fallbackTitleStyle: { fontSize: 18, fontWeight: "800" },
           resolve: m,
         }),
-        headerSearchBarOptions: {
-          ref: searchBarRef,
-          autoCapitalize: "none",
-          hideNavigationBar: false,
-          hideWhenScrolling: false,
-          obscureBackground: false,
-          placeholder: search.placeholder,
-          placement: "stacked",
-          onCancelButtonPress: () => search.onChangeText(""),
-          onChangeText: (event) => search.onChangeText(event.nativeEvent.text),
-        },
+        // bottega: Omit stacked UIKit search when the sidebar opens the shared ThreadSearchModal.
+        headerSearchBarOptions: search.onPress
+          ? undefined
+          : {
+              ref: searchBarRef,
+              autoCapitalize: "none",
+              hideNavigationBar: false,
+              hideWhenScrolling: false,
+              obscureBackground: false,
+              placeholder: search.placeholder,
+              placement: "stacked",
+              onCancelButtonPress: () => search.onChangeText(""),
+              onChangeText: (event) => search.onChangeText(event.nativeEvent.text),
+            },
         unstable_headerRightItems: () => items,
       }}
     />

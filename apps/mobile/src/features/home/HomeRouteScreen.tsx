@@ -60,6 +60,8 @@ import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspace
 import { WorkspaceListEmptyDetail } from "../layout/workspace/WorkspaceListEmptyDetail";
 import { WorkspaceListHeader } from "../layout/workspace/WorkspaceListHeader";
 import { buildHomeListFilterMenuItems, homeListFilterEnvironments } from "./home-list-filter-menu";
+// bottega: Align iOS Home thread search with Android's dedicated full-screen ThreadSearchModal.
+import { IosHomeThreadSearch } from "../apps/workspace/IosHomeThreadSearch";
 // bottega: Project and environment filtering live together in the header sheet.
 import {
   buildThreadFilterState,
@@ -313,6 +315,18 @@ export function HomeRouteScreen(props: {
           selectedProjectKey={selectedProjectKey}
           threads={threads}
           visible={visible}
+        />
+        {/* bottega: Mount iOS thread search once at the Home route without altering HomeScreen. */}
+        <IosHomeThreadSearch
+          projects={projects}
+          pendingTasks={pendingTasks}
+          savedConnectionsById={savedConnectionsById}
+          environments={environments}
+          selectedEnvironmentId={selectedEnvironmentId}
+          projectScopes={orderedProjectScopes}
+          selectedProjectKey={selectedProjectKey}
+          onSelectThread={handleSelectThread}
+          onSelectPendingTask={openPendingTask}
         />
         <ThreadUndoNotice visible={visible} onOpenThread={selectThreadRoute} />
       </>

@@ -18,6 +18,7 @@ export interface WorkspaceListHeaderProps {
     readonly onChangeText: (value: string) => void;
     readonly placeholder: string;
     readonly accessibilityLabel: string;
+    readonly onPress?: (() => void) | undefined;
   };
   readonly filter: {
     readonly customized: boolean;

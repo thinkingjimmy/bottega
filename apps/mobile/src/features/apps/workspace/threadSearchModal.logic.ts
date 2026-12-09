@@ -1,0 +1,122 @@
+/**
+ * [INPUT]: Thread list search items, active category tab, scope labels, and keyboard/inset state.
+ * [OUTPUT]: Pure helpers for filtering, scoping, spacing, and mapping thread and pending-task search rows.
+ * [POS]: Shared logic for iOS and Android full-screen thread search.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import type {
+  EnvironmentProject,
+  EnvironmentThreadShell,
+} from "@t3tools/client-runtime/state/shell";
+import type { EnvironmentThreadSearchMatch } from "@t3tools/client-runtime/state/thread-search";
+import { foldSearchQuery, rankSearchItems, scoreSearchTerms } from "@t3tools/shared/paletteSearch";
+import { scopedProjectKey, scopedThreadKey } from "../../../lib/scopedEntities";
+import type { PendingNewTask } from "../../../state/use-pending-new-tasks";
+import type { ThreadListV2ListItem } from "../../threads/threadListV2";
+
+export type ThreadSearchCategory = "all" | "titles" | "messages";
+
+export type ThreadSearchResultItem =
+  | {
+      readonly kind: "thread";
+      readonly key: string;
+      readonly title: string;
+      readonly thread: EnvironmentThreadShell;
+      readonly project: EnvironmentProject | null;
+      readonly projectIconFallbacks?: ReadonlyArray<EnvironmentProject> | undefined;
+      readonly timeLabel: string;
+      readonly message?: EnvironmentThreadSearchMatch | undefined;
+      readonly messageOnly: boolean;
+    }
+  | {
+      readonly kind: "pending";
+      readonly key: string;
+      readonly title: string;
+      readonly pendingTask: PendingNewTask;
+      readonly project: EnvironmentProject | null;
+      readonly projectIconFallbacks?: ReadonlyArray<EnvironmentProject> | undefined;
+      readonly timeLabel: string;
+      readonly message?: undefined;
+      readonly messageOnly: false;
+    };
+
+export function filterThreadSearchResults(
+  results: ReadonlyArray<ThreadSearchResultItem>,
+  query: string,
+  category: ThreadSearchCategory,
+): ReadonlyArray<ThreadSearchResultItem> {
+  if (query.trim().length === 0) return [];
+  if (category === "all") return results;
+  if (category === "messages") {
+    return results.filter((result) => result.message !== undefined);
+  }
+  const folded = foldSearchQuery(query);
+  if (folded.length === 0) return [];
+  return rankSearchItems(results, (result, options) =>
+    scoreSearchTerms(folded, [result.title], options),
+  ).map(({ item }) => item);
+}
+
+export function formatThreadSearchScope(
+  environmentLabel: string | null | undefined,
+  projectTitle: string | null | undefined,
+  fallbacks: {
+    readonly allEnvironments: string;
+    readonly allProjects: string;
+  },
+): string {
+  return `${environmentLabel || fallbacks.allEnvironments} · ${projectTitle || fallbacks.allProjects}`;
+}
+
+export function threadSearchBottomOffset(input: {
+  readonly bottomInset: number;
+  readonly keyboardVisible: boolean;
+  readonly floatingInset: number;
+}): number {
+  return (input.keyboardVisible ? 0 : input.bottomInset) + input.floatingInset;
+}
+
+export function buildThreadSearchResults(input: {
+  readonly items: ReadonlyArray<ThreadListV2ListItem>;
+  readonly projectByKey: ReadonlyMap<string, EnvironmentProject>;
+  readonly projectIconFallbacksByKey?: ReadonlyMap<string, ReadonlyArray<EnvironmentProject>>;
+  readonly threadSearchMatchByKey: ReadonlyMap<string, EnvironmentThreadSearchMatch>;
+  readonly contentOnlyThreadKeys: ReadonlySet<string>;
+}): ReadonlyArray<ThreadSearchResultItem> {
+  return input.items.flatMap((item): ReadonlyArray<ThreadSearchResultItem> => {
+    if (item.type === "v2-pending") {
+      const { pendingTask } = item;
+      const projectKey = scopedProjectKey(pendingTask.environmentId, pendingTask.projectId);
+      return [
+        {
+          kind: "pending",
+          key: item.key,
+          title: pendingTask.title,
+          pendingTask,
+          project: input.projectByKey.get(projectKey) ?? null,
+          projectIconFallbacks: input.projectIconFallbacksByKey?.get(projectKey),
+          timeLabel: "",
+          messageOnly: false,
+        },
+      ];
+    }
+    if (item.type !== "v2-thread") return [];
+    const { thread } = item.item;
+    const key = scopedThreadKey(thread.environmentId, thread.id);
+    const projectKey = scopedProjectKey(thread.environmentId, thread.projectId);
+    return [
+      {
+        kind: "thread",
+        key,
+        title: thread.title,
+        thread,
+        project: input.projectByKey.get(projectKey) ?? null,
+        projectIconFallbacks: input.projectIconFallbacksByKey?.get(projectKey),
+        timeLabel: item.timeLabel,
+        message: input.threadSearchMatchByKey.get(key),
+        messageOnly: input.contentOnlyThreadKeys.has(key),
+      },
+    ];
+  });
+}

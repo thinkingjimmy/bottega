@@ -62,4 +62,33 @@ describe("createWorkspaceListHeaderItems", () => {
 
     expect(items).toEqual([]);
   });
+
+  it("includes a search button before the filter button when search.onPress is provided", () => {
+    const onSearch = vi.fn();
+    const onFilter = vi.fn();
+    const items = createWorkspaceListHeaderItems({
+      search: {
+        accessibilityLabel: "Search threads",
+        onPress: onSearch,
+      },
+      filter: {
+        accessibilityLabel: "Filter threads",
+        icon: workspaceListFilterIcon(false),
+        title: "Thread list options",
+        items: [],
+        onPress: onFilter,
+      },
+    });
+
+    expect(items).toHaveLength(2);
+    expect(items[0]).toMatchObject({
+      type: "button",
+      accessibilityLabel: "Search threads",
+      icon: { type: "sfSymbol", name: "magnifyingglass" },
+    });
+    if (items[0]?.type === "button") {
+      items[0].onPress();
+    }
+    expect(onSearch).toHaveBeenCalledTimes(1);
+  });
 });

@@ -9,8 +9,8 @@ import { msg, part, plural, useGT, useMessages } from "gt-react-native";
 import { Toolbar } from "../../../components/ui/Toolbar";
 import { useActiveNewTask } from "../../../state/active-new-task";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
-import { useFocusEffect, useIsFocused, useNavigationState } from "@react-navigation/native";
-import { use, useCallback, useEffect, useRef, useState } from "react";
+import { useIsFocused, useNavigationState } from "@react-navigation/native";
+import { use, useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { isDuoDevice } from "../../../lib/device-type";
 import { useDeviceType } from "../../../native/native-layout-metrics";
 import { createNativeHeaderMenu } from "../../../components/ui/nativeHeaderMenu.ios";
@@ -19,6 +19,9 @@ import { ThreadFilterSheet } from "../../apps/workspace/ThreadFilterSheet";
 import { threadFilterBadgeValue } from "../../apps/workspace/threadFilterSheet.logic";
 // bottega: Share iOS dock compose ownership with the workspace dock and AppBar.
 import { useIosDockOwnsCompose } from "../../apps/workspace/useIosWorkspaceTabBar";
+// bottega: Exit search when iOS 27's integrated close button dismisses UISearchController without firing cancel/text callbacks.
+import { NativeSearchDismissObserver } from "../../apps/workspace/NativeSearchDismissObserver";
+import { resolveWorkspaceSearchDismissAction } from "../../apps/workspace/iosSearchDismiss.logic";
 import type { ThreadProjectFilter } from "../../home/HomeRouteScreen";
 import { useSettingsEnvironmentMenu } from "../../settings/components/SettingsEnvironmentFilterHeader";
 import type { SearchBarCommands } from "react-native-screens";
@@ -68,11 +71,15 @@ export function WorkspaceToolbar(props: {
   const { layout, togglePrimarySidebar } = useAdaptiveWorkspaceLayout();
   const { panes } = useWorkspacePaneState();
   const searchRef = useRef<SearchBarCommands>(null);
+  // bottega: Track the native search field's last known text so programmatic query updates sync without echoing user typing or reopening search.
+  const nativeSearchTextRef = useRef("");
   const settingsMenu = useSettingsEnvironmentMenu();
   const [projectFilterOpen, setProjectFilterOpen] = useState(false);
   // The Settings list takes the selected tab's place, so search follows it.
   const selectedTab = workspace.settingsOpen ? "settings" : workspace.state.selectedTab;
   const tab = workspace.state.tabs[selectedTab];
+  // bottega: Align iOS thread search with Android's dedicated full-screen ThreadSearchModal.
+  const usesThreadSearchModal = selectedTab === "threads";
   const searchLabel = m(SEARCH_LABELS[selectedTab === "workflows" ? "threads" : selectedTab]);
   const { isTabActive: isListTabActive } = workspace;
   // A retained tab slot stays mounted while another is shown.
@@ -95,6 +102,11 @@ export function WorkspaceToolbar(props: {
   }, [workspace, selectedTab, props.sidebar, panes.primarySidebarVisible, togglePrimarySidebar]);
   const focusSearch = () => {
     if (!isTabActive(selectedTab)) return false;
+    // bottega: Open ThreadSearchModal directly on the threads tab instead of focusing UIKit's search bar.
+    if (usesThreadSearchModal) {
+      enterSearch();
+      return true;
+    }
     if (duoSearch || !NATIVE_LIQUID_GLASS_SUPPORTED) enterSearch();
     searchRef.current?.focus();
     return true;
@@ -111,15 +123,36 @@ export function WorkspaceToolbar(props: {
   );
   // The sidebar remains visible while its detail owns navigation focus.
   const searchHostVisible = focused || settingsListOnTop || primaryColumn?.presented === true;
+  // bottega: Exit workspace search when UIKit dismisses the integrated search controller on this visible screen.
+  const handleNativeSearchDismiss = ({ text }: { readonly text: string }) => {
+    const action = resolveWorkspaceSearchDismissAction({
+      hostVisible: searchHostVisible && searchVisible && isTabActive(selectedTab),
+      searchMode: tab.searchMode,
+      query: tab.query,
+      dismissedText: text,
+    });
+    if (action === "ignore") return;
+    if (action === "clear-and-cancel") {
+      nativeSearchTextRef.current = "";
+      searchRef.current?.setText("");
+    }
+    cancelSearch();
+  };
   const restoreSearch = () => {
+    // bottega: Threads use the full-screen ThreadSearchModal instead of UIKit's native SearchBar.
+    if (usesThreadSearchModal) return;
     // A search cancelled while its screen was covered leaves its text in the native field.
-    if (tab.searchMode === "resting") searchRef.current?.setText("");
+    if (tab.searchMode === "resting") {
+      nativeSearchTextRef.current = "";
+      searchRef.current?.setText("");
+    }
     if (
       searchHostVisible &&
       searchVisible &&
       isTabActive(selectedTab) &&
       shouldRestoreNativeSearch(tab, duoSearch)
     ) {
+      nativeSearchTextRef.current = tab.query;
       searchRef.current?.setText(tab.query);
       // Integrated search collapses to its button when its screen reappears,
       // which would hide the query that still filters the list.
@@ -129,26 +162,41 @@ export function WorkspaceToolbar(props: {
       }
     }
   };
-  useFocusEffect(
-    useCallback(() => {
-      const frame = requestAnimationFrame(restoreSearch);
-      return () => cancelAnimationFrame(frame);
-    }, [restoreSearch]),
-  );
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- schedules a frame to restore the native search bar's text and focus when its tab becomes active
+  // bottega: Sync programmatic query updates (such as saved views or PR filters) into the native field without activating or focusing it.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- pushes externally updated workspace queries into the uncontrolled UIKit search bar
   useEffect(() => {
-    if (!tabActive) return;
-    const frame = requestAnimationFrame(restoreSearch);
+    if (usesThreadSearchModal) return;
+    const nextText = tab.searchMode === "resting" ? "" : tab.query;
+    if (nextText === nativeSearchTextRef.current) return;
+    nativeSearchTextRef.current = nextText;
+    searchRef.current?.setText(nextText);
+  }, [usesThreadSearchModal, tab.searchMode, tab.query]);
+  // bottega: Restore native search only on screen return, tab switch, visibility reveal, or bar move so blur-before-dismiss cannot reopen search.
+  const restoreSearchOnReturn = useEffectEvent(restoreSearch);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- schedules a frame to restore native search when screen focus, active tab, visibility, or bar placement changes
+  useEffect(() => {
+    if (!searchHostVisible || !tabActive) return;
+    const frame = requestAnimationFrame(() => restoreSearchOnReturn());
     return () => cancelAnimationFrame(frame);
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Moving the search bar to the bottom toolbar restores its focus and query.
-  }, [restoreSearch, tabActive, bottomSearch]);
-  const searchButton = foldedSearch ? (
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- selectedTab, bottomSearch, and searchVisible are restore triggers read inside restoreSearchOnReturn.
+  }, [searchHostVisible, tabActive, selectedTab, bottomSearch, searchVisible]);
+  const searchButton =
+    !usesThreadSearchModal && foldedSearch ? (
+      <Toolbar.Button
+        identifier="workspace-search"
+        accessibilityLabel={searchVisible ? gt`Close search` : searchLabel}
+        icon={searchVisible ? "xmark" : "magnifyingglass"}
+        onPress={searchVisible ? () => searchRef.current?.cancelSearch() : focusSearch}
+        separateBackground
+      />
+    ) : null;
+  // bottega: Expose a native header search trigger beside the filter button for ThreadSearchModal.
+  const threadSearchButton = usesThreadSearchModal ? (
     <Toolbar.Button
-      identifier="workspace-search"
-      accessibilityLabel={searchVisible ? gt`Close search` : searchLabel}
-      icon={searchVisible ? "xmark" : "magnifyingglass"}
-      onPress={searchVisible ? () => searchRef.current?.cancelSearch() : focusSearch}
-      separateBackground
+      identifier="workspace-thread-search"
+      accessibilityLabel={searchLabel}
+      icon="magnifyingglass"
+      onPress={enterSearch}
     />
   ) : null;
   // bottega: Show the active filter count badge and open the unified environment + project sheet.
@@ -184,7 +232,8 @@ export function WorkspaceToolbar(props: {
           : undefined
       }
       onPress={() => setProjectFilterOpen(true)}
-      separateBackground
+      // bottega: Share the top-right Liquid Glass pill with the adjacent thread search button.
+      separateBackground={!usesThreadSearchModal}
     />
   ) : null;
   return (
@@ -195,7 +244,9 @@ export function WorkspaceToolbar(props: {
         options={{
           // Without Liquid Glass, Settings keeps its search field out instead of a search button,
           // which would take the header's trailing items from the scope filter.
+          // bottega: Omit UIKit's inline search bar on Threads so ThreadSearchModal owns thread search.
           headerSearchBarOptions:
+            !usesThreadSearchModal &&
             (NATIVE_LIQUID_GLASS_SUPPORTED ||
               tab.searchMode !== "resting" ||
               workspace.settingsOpen) &&
@@ -221,12 +272,14 @@ export function WorkspaceToolbar(props: {
                   onFocus: searchFocused,
                   onBlur: () => workspace.dispatch({ type: "expand", tab: selectedTab }),
                   onSearchButtonPress: () => searchRef.current?.blur(),
-                  onChangeText: ({ nativeEvent }) =>
+                  onChangeText: ({ nativeEvent }) => {
+                    nativeSearchTextRef.current = nativeEvent.text;
                     workspace.dispatch({
                       type: "query",
                       query: nativeEvent.text,
                       tab: selectedTab,
-                    }),
+                    });
+                  },
                   onCancelButtonPress: cancelSearch,
                 }
               : undefined,
@@ -235,6 +288,7 @@ export function WorkspaceToolbar(props: {
       {/* UIKit lays trailing items out from the edge inward. */}
       <Toolbar placement="right">
         {searchButton}
+        {threadSearchButton}
         {nativeToolbarCompose ? <Toolbar.Spacer width={8} /> : null}
         {nativeToolbarCompose ? (
           <Toolbar.Button
@@ -256,7 +310,7 @@ export function WorkspaceToolbar(props: {
             onPress={compose}
           />
         )}
-        {workspace.settingsOpen || NATIVE_LIQUID_GLASS_SUPPORTED ? null : (
+        {usesThreadSearchModal || workspace.settingsOpen || NATIVE_LIQUID_GLASS_SUPPORTED ? null : (
           <Toolbar.Button
             accessibilityLabel={searchLabel}
             icon="magnifyingglass"
@@ -267,10 +321,17 @@ export function WorkspaceToolbar(props: {
       </Toolbar>
       <Toolbar placement="bottom">
         {sidebarTabs === "toolbar" ? <WorkspaceTabToolbarButtons /> : null}
-        {bottomSearch && searchVisible ? <Toolbar.SearchBarSlot /> : null}
+        {!usesThreadSearchModal && bottomSearch && searchVisible ? <Toolbar.SearchBarSlot /> : null}
       </Toolbar>
       {projectFilterOpen && projectFilter ? (
         <ThreadFilterSheet filter={projectFilter} onClose={() => setProjectFilterOpen(false)} />
+      ) : null}
+      {/* bottega: Track native UISearchController dismissal on iOS 27 where integrated close skips UISearchBarDelegate. */}
+      {!usesThreadSearchModal && NATIVE_LIQUID_GLASS_SUPPORTED && searchVisible ? (
+        <NativeSearchDismissObserver
+          syncKey={`${selectedTab}:${tab.searchMode}:${tab.query}`}
+          onDismiss={handleNativeSearchDismiss}
+        />
       ) : null}
     </>
   );
