@@ -15,7 +15,7 @@ import type {
   AndroidGlassBackdropHandle,
   AndroidLiquidGlassCapsuleProps,
 } from "./AndroidLiquidGlass";
-import { resolveAndroidGlassTier } from "./androidHomeDock.logic";
+import { resolveAndroidGlassInnerStyle, resolveAndroidGlassTier } from "./androidHomeDock.logic";
 
 interface NativeLiquidGlassControlsModule {
   readonly supportsLiquidGlass?: boolean;
@@ -98,6 +98,7 @@ export function AndroidLiquidGlassCapsule({
   radius,
   blurRadius,
   refractionStrength,
+  contentSized = false,
   style,
   children,
 }: AndroidLiquidGlassCapsuleProps) {
@@ -109,6 +110,8 @@ export function AndroidLiquidGlassCapsule({
       ? DARK_GLASS_SHADOW
       : LIGHT_GLASS_SHADOW
     : undefined;
+  const innerLayoutStyle = resolveAndroidGlassInnerStyle(contentSized);
+  const outerContentStyle = contentSized ? ({ flexShrink: 1 } satisfies ViewStyle) : undefined;
 
   const canUseLiquidGlass =
     tier === "liquid-glass" &&
@@ -118,14 +121,14 @@ export function AndroidLiquidGlassCapsule({
 
   if (canUseLiquidGlass && NativeLiquidGlass && backdrop?.backdropId) {
     return (
-      <View style={[{ borderRadius: radius }, shadowStyle, style]}>
+      <View style={[{ borderRadius: radius }, outerContentStyle, shadowStyle, style]}>
         <NativeLiquidGlass
           backdropId={backdrop.backdropId}
           cornerRadius={radius}
           dark={isDark}
           blurRadius={blurRadius ?? 14}
           refractionStrength={refractionStrength ?? 0.24}
-          style={{ flex: 1, borderRadius: radius, overflow: "hidden" }}
+          style={[innerLayoutStyle, { borderRadius: radius, overflow: "hidden" }]}
         >
           {children}
         </NativeLiquidGlass>
@@ -138,7 +141,8 @@ export function AndroidLiquidGlassCapsule({
       isDark={isDark}
       blurTarget={tier === "blur" ? (backdrop?.blurTargetRef ?? null) : null}
       radius={radius}
-      style={style}
+      contentSized={contentSized}
+      style={[outerContentStyle, style]}
     >
       {children}
     </AndroidFrostedGlassCapsule>

@@ -19,6 +19,7 @@ export interface AndroidLiquidGlassCapsuleProps {
   readonly radius: number;
   readonly blurRadius?: number;
   readonly refractionStrength?: number;
+  readonly contentSized?: boolean;
   readonly style?: ViewStyle;
   readonly children: ReactNode;
 }
