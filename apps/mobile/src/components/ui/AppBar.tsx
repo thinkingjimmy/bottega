@@ -96,12 +96,14 @@ export function AppBar(props: AppBarProps) {
   );
   const listBeside = layout.usesSplitView && props.onBackToList !== undefined && !threadBelow;
   const rootBack =
-    openInspectorOverview ??
-    (!layout.usesSplitView && props.onBackToList && navigation?.canGoBack() === false
-      ? props.onBackToList
-      : props.guardBack && props.onBack
-        ? props.onBack
-        : null);
+    ownsInspectorBar && props.onBack
+      ? props.onBack
+      : (openInspectorOverview ??
+        (!layout.usesSplitView && props.onBackToList && navigation?.canGoBack() === false
+          ? props.onBackToList
+          : props.guardBack && props.onBack
+            ? props.onBack
+            : null));
   // bottega: Suppress header New chat whenever the iOS workspace dock or Duo column bar owns it.
   const compose = useIosAppBarCompose(props.onCompose);
   const { themeVariables } = useAppearancePreferences();

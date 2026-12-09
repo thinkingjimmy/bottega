@@ -13,6 +13,10 @@ import type {
 } from "@t3tools/contracts";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
+  sideThreadOpenIntentOf,
+  type SideThreadOpenIntent,
+} from "@t3tools/client-runtime/side-thread";
+import {
   presentProviderGoal,
   providerGoalControls,
   type RunStopPresentation,
@@ -33,6 +37,7 @@ import { BranchMismatchActions } from "~/bottega/composer/BranchMismatchActions"
 import { MiddleTruncate } from "~/components/ui/middle-truncate";
 import { m, type MessageResolver } from "~/i18n/messages";
 import { tickTextContent } from "~/lib/tickTextContent";
+import { isMacPlatform } from "~/lib/utils";
 import { InlineButton } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import type { ComposerBannerStackItem } from "./ComposerBannerStack";
@@ -56,7 +61,11 @@ export function childInputNowItem(
     readonly childThreadInputs: ReadonlyArray<EnvironmentThreadShell>;
     readonly parentAwaitingUser: boolean;
     // A task delegated to a linked environment lives there, not where the parent runs.
-    readonly onOpenThread: (threadId: ThreadId, environmentId: EnvironmentId) => void;
+    readonly onOpenThread: (
+      threadId: ThreadId,
+      environmentId: EnvironmentId,
+      intent?: SideThreadOpenIntent,
+    ) => void;
   },
   resolve: MessageResolver = m,
 ): (ThreadNowItem & { readonly waitingLabel: string }) | null {
@@ -79,7 +88,16 @@ export function childInputNowItem(
       <Fragment key={child.id}>
         {index > 0 ? " " : null}
         <span className="whitespace-nowrap">
-          <InlineButton tone="muted" onClick={() => onOpenThread(child.id, child.environmentId)}>
+          <InlineButton
+            tone="muted"
+            onClick={(event) =>
+              onOpenThread(
+                child.id,
+                child.environmentId,
+                sideThreadOpenIntentOf(event, isMacPlatform(navigator.platform)),
+              )
+            }
+          >
             {child.title}
           </InlineButton>
           {index < childThreadInputs.length - 1 ? "," : null}
@@ -87,7 +105,15 @@ export function childInputNowItem(
       </Fragment>
     )),
     actions: (
-      <InlineButton onClick={() => onOpenThread(first.id, first.environmentId)}>
+      <InlineButton
+        onClick={(event) =>
+          onOpenThread(
+            first.id,
+            first.environmentId,
+            sideThreadOpenIntentOf(event, isMacPlatform(navigator.platform)),
+          )
+        }
+      >
         {first.hasPendingApprovals ? <T>Open approval</T> : <T>Open question</T>}
       </InlineButton>
     ),

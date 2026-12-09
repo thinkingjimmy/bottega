@@ -14,7 +14,7 @@ import { ThreadHeaderStatus } from "./notices/ThreadHeaderStatus";
 
 /** A thread shown outside its route: in the inspector pane, or presented full screen with a close. */
 export type ThreadInspectorPresentation =
-  | { readonly onMaximize: () => void }
+  | { readonly onMaximize: () => void; readonly onBack?: () => void }
   | { readonly onClose: () => void };
 
 export function ThreadInspectorHeader(
@@ -27,24 +27,30 @@ export function ThreadInspectorHeader(
   // bottega: Android floats the status below the toolbar.
   const android = Platform.OS === "android";
   const subtitle = android ? undefined : (props.statusLabel ?? undefined);
+  const maximizeAction =
+    "onMaximize" in props
+      ? {
+          accessibilityLabel: gt`Maximize thread`,
+          icon: "arrow.up.left.and.arrow.down.right" as const,
+          onPress: props.onMaximize,
+        }
+      : null;
   return (
     <View collapsable={false} className="z-10">
-      {"onMaximize" in props ? (
+      {"onMaximize" in props && maximizeAction ? (
         <AppBar
           title={props.title}
           subtitle={subtitle}
-          // bottega: Place inspector maximize in the first left slot opposite the far-right close button.
-          leadingAction={{
-            accessibilityLabel: gt`Maximize thread`,
-            icon: "arrow.up.left.and.arrow.down.right",
-            onPress: props.onMaximize,
-          }}
+          onBack={props.onBack}
+          // bottega: Keep Back leftmost when returning to Agents, placing Maximize beside Close on the right.
+          leadingAction={props.onBack ? undefined : maximizeAction}
+          actions={props.onBack ? [maximizeAction] : undefined}
         />
       ) : (
         <SheetHeader
           title={props.title}
           subtitle={subtitle}
-          onClose={props.onClose}
+          onClose={"onClose" in props ? props.onClose : () => {}}
           accessibilityLabel={gt`Close thread`}
         />
       )}
