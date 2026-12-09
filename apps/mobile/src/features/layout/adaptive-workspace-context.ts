@@ -42,6 +42,8 @@ export interface AdaptiveWorkspaceActions {
     tab: WorkspaceTab | "settings",
     options?: { readonly columns?: boolean },
   ) => void;
+  // bottega: Allow Android split workspace hosts to update the user-resized sidebar width.
+  readonly setPrimarySidebarWidth: (width: number) => void;
   readonly setAuxiliaryPaneWidth: (width: number) => void;
   readonly setNativeInspectorWidth: (width: number) => void;
 }
@@ -90,6 +92,8 @@ export const AdaptiveWorkspaceContext = createContext<AdaptiveWorkspaceLayoutVal
   revealPrimarySidebar: () => undefined,
   setPrimarySidebarVisible: () => undefined,
   openWorkspaceTab: () => undefined,
+  // bottega: Default no-op sidebar resize handler outside AdaptiveWorkspaceLayout.
+  setPrimarySidebarWidth: () => undefined,
   setAuxiliaryPaneWidth: () => undefined,
   nativeInspectorWidth: 0,
   setNativeInspectorWidth: () => undefined,

@@ -8,6 +8,11 @@
 import { scaledTypographyLineHeight } from "./appearancePreferences";
 import { MOBILE_TYPOGRAPHY } from "./typography";
 import type { NativeLayoutMetrics } from "./reserved-regions";
+// bottega: Delegate Android split-sidebar drag geometry to Bottega's workspace module.
+import {
+  isPrimarySidebarResizable,
+  resolvePrimarySidebarWidth,
+} from "../features/apps/workspace/primarySidebarResize.logic";
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
@@ -90,6 +95,8 @@ export interface WorkspacePaneLayout {
   readonly primarySidebarVisible: boolean;
   /** The list column's layout width, excluding the hinge gap. */
   readonly primarySidebarWidth: number | null;
+  // bottega: Report whether the Android split sidebar border can be dragged.
+  readonly primarySidebarResizable: boolean;
   /** Whether the sidebar shows once a collapsed split expands; independent of the current width. */
   readonly primarySidebarWhenExpanded: boolean;
   readonly primarySidebarSuppressedByAuxiliary: boolean;
@@ -226,6 +233,10 @@ export function deriveWorkspacePaneLayout(input: {
   /** Whether the sidebar floats over the content rather than taking its room; medium by default. */
   readonly primarySidebarFloats?: boolean;
   readonly primarySidebarPreferredVisible: boolean;
+  // bottega: Accept Android user-dragged sidebar width and trailing gutter reservation.
+  readonly primarySidebarPreferredWidth?: number;
+  readonly primarySidebarResizeEnabled?: boolean;
+  readonly primarySidebarReservedWidth?: number;
   readonly auxiliaryPanePreferredVisible: boolean;
   readonly auxiliaryPanePreferredWidth?: number;
   /** The native inspector column's width; UIKit lays it out, not this layout. */
@@ -233,12 +244,6 @@ export function deriveWorkspacePaneLayout(input: {
 }): WorkspacePaneLayout {
   const viewportWidth = Math.max(0, input.viewportWidth);
   const floats = input.primarySidebarFloats ?? input.layout.variant === "medium";
-  const preferredPrimarySidebarVisible =
-    input.layout.usesSplitView && input.primarySidebarPreferredVisible;
-  const preferredPrimarySidebarWidth =
-    preferredPrimarySidebarVisible && !floats
-      ? (input.layout.listPaneWidth ?? 0) + (input.layout.listPaneGap ?? 0)
-      : 0;
   const fileInspector = deriveFileInspectorPaneLayout({
     layout: input.layout,
     viewportWidth,
@@ -248,25 +253,54 @@ export function deriveWorkspacePaneLayout(input: {
   const inspectorWidth = input.nativeWorkspace
     ? (input.nativeInspectorWidth ?? null)
     : fileInspector.width;
+  // bottega: Resolve user-resized sidebar width while keeping hinge alignment and detail gutter intact.
+  const resolvedPrimarySidebarWidth = resolvePrimarySidebarWidth({
+    listPaneWidth: input.layout.listPaneWidth,
+    listPaneGap: input.layout.listPaneGap,
+    preferredWidth: input.primarySidebarPreferredWidth,
+    viewportWidth,
+    reservedWidth: auxiliaryPaneVisible ? 0 : input.primarySidebarReservedWidth,
+  });
+  const preferredPrimarySidebarVisible =
+    input.layout.usesSplitView && input.primarySidebarPreferredVisible;
+  const preferredPrimarySidebarWidth =
+    preferredPrimarySidebarVisible && !floats
+      ? (resolvedPrimarySidebarWidth ?? 0) + (input.layout.listPaneGap ?? 0)
+      : 0;
   const primarySidebarSuppressedByAuxiliary =
     preferredPrimarySidebarVisible &&
     !floats &&
     auxiliaryPaneVisible &&
     inspectorWidth !== null &&
-    input.layout.listPaneWidth !== null &&
+    resolvedPrimarySidebarWidth !== null &&
     viewportWidth -
       (input.nativeWorkspace ? (input.horizontalSafeArea ?? 0) : 0) -
-      input.layout.listPaneWidth -
+      resolvedPrimarySidebarWidth -
       (input.layout.listPaneGap ?? 0) -
       inspectorWidth <
       INSPECTOR_MIN_MAIN_WIDTH;
   const primarySidebarVisible =
     preferredPrimarySidebarVisible && !primarySidebarSuppressedByAuxiliary;
   const primarySidebarWidth = primarySidebarVisible ? preferredPrimarySidebarWidth : 0;
+  // bottega: Expose sidebar resizability for Android docked split columns.
+  const primarySidebarResizable = isPrimarySidebarResizable({
+    enabled: input.primarySidebarResizeEnabled === true,
+    nativeWorkspace: input.nativeWorkspace,
+    primarySidebarVisible,
+    primarySidebarFloats: floats,
+    listPaneWidth: resolvedPrimarySidebarWidth,
+    listPaneGap: input.layout.listPaneGap,
+    viewportWidth,
+    reservedWidth: auxiliaryPaneVisible
+      ? (inspectorWidth ?? 0)
+      : (input.primarySidebarReservedWidth ?? 0),
+    minContentWidth: INSPECTOR_MIN_MAIN_WIDTH,
+  });
 
   return {
     primarySidebarVisible,
-    primarySidebarWidth: input.layout.listPaneWidth,
+    primarySidebarWidth: resolvedPrimarySidebarWidth,
+    primarySidebarResizable,
     primarySidebarWhenExpanded: input.primarySidebarPreferredVisible,
     primarySidebarSuppressedByAuxiliary,
     contentPaneWidth: Math.max(0, viewportWidth - primarySidebarWidth),
