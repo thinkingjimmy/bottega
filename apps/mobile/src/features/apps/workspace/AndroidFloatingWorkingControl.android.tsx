@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Floating thread capsule content, color scheme, scroll-to-end visibility, and Android blur target ref.
- * [OUTPUT]: Matching 44dp frosted-glass status/preview capsule and circular icon-only scroll-to-end button on Android.
- * [POS]: Renders FloatingWorkingControl's Android surface with live expo-blur frosted glass matching AndroidHomeDock.
+ * [INPUT]: Floating thread capsule content, color scheme, scroll-to-end visibility, and Android glass backdrop handle.
+ * [OUTPUT]: Matching 44dp Liquid Glass status/preview capsule, circular icon-only scroll-to-end button, and Android offset metrics.
+ * [POS]: Renders FloatingWorkingControl's Android surface with API 33+ AGSL Liquid Glass and API 31–32 BlurView fallback matching AndroidHomeDock.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -9,12 +9,27 @@ import { Pressable, View } from "react-native";
 
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import type { AndroidFloatingWorkingRowProps } from "./AndroidFloatingWorkingControl";
-import { AndroidFrostedGlassCapsule } from "./AndroidFrostedGlassCapsule";
+import { AndroidLiquidGlassCapsule } from "./AndroidLiquidGlass";
 
 export const ANDROID_FLOATING_CONTROL_HEIGHT = 44;
 
+const ANDROID_FLOATING_CONTROL_GAP = 12;
+
 const ANDROID_FLOATING_CONTROL_RADIUS = ANDROID_FLOATING_CONTROL_HEIGHT / 2;
 const ANDROID_FLOATING_SCROLL_ICON_SIZE = 20;
+
+export function resolveFloatingControlMetrics(ios: {
+  readonly height: number;
+  readonly gap: number;
+  readonly composerInset: number;
+}) {
+  const overlayOffset =
+    ANDROID_FLOATING_CONTROL_HEIGHT + ANDROID_FLOATING_CONTROL_GAP - ios.composerInset;
+  return {
+    overlayOffset,
+    coverage: overlayOffset + ANDROID_FLOATING_CONTROL_GAP,
+  };
+}
 
 export function AndroidFloatingWorkingRow(props: AndroidFloatingWorkingRowProps) {
   const isDark = props.colorScheme === "dark";
@@ -22,22 +37,22 @@ export function AndroidFloatingWorkingRow(props: AndroidFloatingWorkingRowProps)
   return (
     <View pointerEvents="box-none" className="flex-row items-center gap-3">
       {props.hasCapsule ? (
-        <AndroidFrostedGlassCapsule
+        <AndroidLiquidGlassCapsule
           isDark={isDark}
-          blurTarget={props.blurTarget}
+          backdrop={props.backdrop}
           radius={ANDROID_FLOATING_CONTROL_RADIUS}
           pointerEvents={props.capsuleInteractive ? "box-none" : "none"}
           style={{ height: ANDROID_FLOATING_CONTROL_HEIGHT }}
           contentStyle={{ alignItems: "center", justifyContent: "center" }}
         >
           {props.capsuleContent}
-        </AndroidFrostedGlassCapsule>
+        </AndroidLiquidGlassCapsule>
       ) : null}
 
       {props.showScrollToEnd ? (
-        <AndroidFrostedGlassCapsule
+        <AndroidLiquidGlassCapsule
           isDark={isDark}
-          blurTarget={props.blurTarget}
+          backdrop={props.backdrop}
           radius={ANDROID_FLOATING_CONTROL_RADIUS}
           style={{
             width: ANDROID_FLOATING_CONTROL_HEIGHT,
@@ -57,7 +72,7 @@ export function AndroidFloatingWorkingRow(props: AndroidFloatingWorkingRowProps)
               type="monochrome"
             />
           </Pressable>
-        </AndroidFrostedGlassCapsule>
+        </AndroidLiquidGlassCapsule>
       ) : null}
     </View>
   );

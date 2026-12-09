@@ -31,6 +31,11 @@ import {
 import type { ScaledTextRole } from "../features/settings/appearance/useScaledTextRole";
 import { MOBILE_TYPOGRAPHY } from "../lib/typography";
 import { useUniwindTheme } from "../lib/useUniwindTheme";
+// bottega: Render Android composer pills with floating Liquid Glass and 54dp regular capsule height matching AndroidHomeDock.
+import {
+  AndroidComposerGlassSurface,
+  COMPOSER_REGULAR_PADDING_VERTICAL,
+} from "../features/apps/workspace/AndroidComposerGlassSurface";
 import { GlassSurface } from "./ui/GlassSurface";
 
 const COLLAPSED_EDITOR_DEFAULT_INSET = 6;
@@ -178,12 +183,26 @@ const INLINE_EDITOR_HEIGHT = 36;
 
 const AnimatedGlassSurface = Animated.createAnimatedComponent(GlassSurface);
 
-export function ComposerSurface(props: {
+interface ComposerSurfaceProps {
   readonly children: ReactNode;
   readonly style: ViewStyle;
   readonly animateLayout?: boolean;
   readonly tone?: "warning";
-}) {
+}
+
+export function ComposerSurface(props: ComposerSurfaceProps) {
+  // bottega: Render Android composers with floating Liquid Glass matching the bottom dock.
+  if (Platform.OS === "android") {
+    return (
+      <AndroidComposerGlassSurface style={props.style} tone={props.tone}>
+        {props.children}
+      </AndroidComposerGlassSurface>
+    );
+  }
+  return <DefaultComposerSurface {...props} />;
+}
+
+function DefaultComposerSurface(props: ComposerSurfaceProps) {
   const colors = useUniwindTheme();
   const targetBorderRadius =
     typeof props.style.borderRadius === "number" ? props.style.borderRadius : 0;
@@ -255,7 +274,12 @@ export function useComposerChrome() {
     usesLargeControls,
     controlSize: usesLargeControls ? ("large" as const) : ("regular" as const),
     borderRadius: usesLargeControls ? 31 : 27,
-    paddingVertical: usesLargeControls ? 9 : floatingSidebarComposer ? 6 : 2,
+    // bottega: Share Android's 54dp regular pill padding across thread and issue composers.
+    paddingVertical: usesLargeControls
+      ? 9
+      : floatingSidebarComposer
+        ? 6
+        : COMPOSER_REGULAR_PADDING_VERTICAL,
   };
 }
 

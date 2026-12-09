@@ -40,6 +40,12 @@ import { RefreshControl } from "../../components/ui/RefreshControl";
 import { ScreenContent } from "../../components/ui/ScreenContent";
 import { copyTextWithHaptic } from "../../lib/copyTextWithHaptic";
 import { useComposerBottomInset } from "../../components/ComposerSurface";
+// bottega: Expose issue content as an Android Liquid Glass backdrop for the floating comment composer.
+import { AndroidBlurTargetView } from "../apps/workspace/AndroidBlurTargetView";
+import {
+  AndroidGlassBackdropContext,
+  useAndroidGlassBackdropHandle,
+} from "../apps/workspace/AndroidLiquidGlass";
 import { THREAD_READING_MAX_WIDTH, CHAT_CONTENT_MAX_WIDTH } from "../../lib/layout";
 import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
 import { relativeTime } from "../../lib/time";
@@ -530,6 +536,8 @@ function IssueRoute({ params }: { readonly params: IssueParams }) {
   const returnToList = useAndroidWorkspaceBack();
   const { layout } = useAdaptiveWorkspaceLayout();
   const composerBottomInset = useComposerBottomInset();
+  // bottega: Target the issue scroll view for Android Liquid Glass behind the floating comment composer.
+  const androidIssueGlassBackdrop = useAndroidGlassBackdropHandle();
   const deviceType = useDeviceType();
   // The thread screen's composer host: the same metrics, so the same reserved regions and insets.
   const usesNativeWorkspaceColumns = useNativeWorkspaceColumnsSupported();
@@ -690,164 +698,170 @@ function IssueRoute({ params }: { readonly params: IssueParams }) {
           {!usesNativeWorkspaceColumns ? (
             <NativeLayoutObserver onChange={setScreenMetrics} />
           ) : null}
-          {/* Not a bare marker: Android wraps a refreshable scroll view, which the marker rejects. */}
-          <NativeScrollView
-            className="flex-1"
-            contentInsetAdjustmentBehavior="automatic"
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="interactive"
-            refreshControl={
-              <RefreshControl
-                refreshing={pullRefresh.refreshing}
-                onRefresh={() =>
-                  void pager.refresh(registry, () =>
-                    pullRefresh.onRefresh(async () =>
-                      issueEnvironment.oweDetailRefresh(registry, detailAtom),
-                    ),
-                  )
-                }
-              />
-            }
-            contentContainerStyle={{
-              paddingHorizontal: 16,
-              paddingTop: 8,
-              paddingBottom: showComposer ? composerHeight + 16 : 24,
-            }}
-          >
-            {!issue ? (
-              detailQuery.error && !detailQuery.isPending ? (
-                <EmptyState
-                  title={gt`Couldn't load this issue`}
-                  detail={detailQuery.error}
-                  variant="plain"
+          {/* bottega: Wrap issue detail scroll view as a live backdrop for the Android Liquid Glass composer. */}
+          <AndroidBlurTargetView backdrop={androidIssueGlassBackdrop} style={{ flex: 1 }}>
+            {/* Not a bare marker: Android wraps a refreshable scroll view, which the marker rejects. */}
+            <NativeScrollView
+              className="flex-1"
+              contentInsetAdjustmentBehavior="automatic"
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="interactive"
+              refreshControl={
+                <RefreshControl
+                  refreshing={pullRefresh.refreshing}
+                  onRefresh={() =>
+                    void pager.refresh(registry, () =>
+                      pullRefresh.onRefresh(async () =>
+                        issueEnvironment.oweDetailRefresh(registry, detailAtom),
+                      ),
+                    )
+                  }
                 />
-              ) : (
-                <AppActivityIndicator className="my-12" colorClassName="accent-icon" />
-              )
-            ) : (
-              <View className="gap-5">
-                <IssueIdentity
-                  issue={issue}
-                  access={access}
-                  busy={busy === "state"}
-                  onMove={moveTo}
-                  onEditLabels={() => navigation.navigate("IssueLabels", identity)}
-                  onEditAssignees={() => navigation.navigate("IssueAssignees", identity)}
-                />
-                {mutationError || olderCommentsError || (detail && detailQuery.error) ? (
-                  <Text selectable className="text-sm text-danger-foreground">
-                    {mutationError ?? olderCommentsError ?? detailQuery.error}
-                  </Text>
-                ) : null}
-                {!detail ? (
-                  detailQuery.error && !detailQuery.isPending ? (
-                    <EmptyState
-                      title={gt`Couldn't load this issue`}
-                      detail={detailQuery.error}
-                      variant="plain"
-                    />
-                  ) : (
-                    <IssueLoadingBody />
-                  )
+              }
+              contentContainerStyle={{
+                paddingHorizontal: 16,
+                paddingTop: 8,
+                paddingBottom: showComposer ? composerHeight + 16 : 24,
+              }}
+            >
+              {!issue ? (
+                detailQuery.error && !detailQuery.isPending ? (
+                  <EmptyState
+                    title={gt`Couldn't load this issue`}
+                    detail={detailQuery.error}
+                    variant="plain"
+                  />
                 ) : (
-                  <>
-                    <PullRequestDescription
-                      markdown={detail.body}
-                      footer={
-                        detail.reactions !== undefined ? (
-                          <IssueReactions
-                            params={params}
-                            reactions={detail.reactions}
-                            canReact={access?.react === true}
-                          />
-                        ) : undefined
-                      }
-                    />
-                    {detail.linkedPullRequests.length > 0 ? (
-                      <LinkedPullRequests params={params} links={detail.linkedPullRequests} />
-                    ) : null}
-                    <LinkedThreads params={params} host={detail.host} />
-                    {!isHidden("workflows") ? (
-                      <WorkflowRunsAbout
-                        environmentId={issueTarget(params).environmentId}
-                        item={{
-                          subject: detail.url,
-                          issue: {
-                            ...issueTarget(params).input,
-                            host: params.host ?? detail.host,
-                          },
-                        }}
+                  <AppActivityIndicator className="my-12" colorClassName="accent-icon" />
+                )
+              ) : (
+                <View className="gap-5">
+                  <IssueIdentity
+                    issue={issue}
+                    access={access}
+                    busy={busy === "state"}
+                    onMove={moveTo}
+                    onEditLabels={() => navigation.navigate("IssueLabels", identity)}
+                    onEditAssignees={() => navigation.navigate("IssueAssignees", identity)}
+                  />
+                  {mutationError || olderCommentsError || (detail && detailQuery.error) ? (
+                    <Text selectable className="text-sm text-danger-foreground">
+                      {mutationError ?? olderCommentsError ?? detailQuery.error}
+                    </Text>
+                  ) : null}
+                  {!detail ? (
+                    detailQuery.error && !detailQuery.isPending ? (
+                      <EmptyState
+                        title={gt`Couldn't load this issue`}
+                        detail={detailQuery.error}
+                        variant="plain"
                       />
-                    ) : null}
-                    <View className="gap-3">
-                      <PullRequestSectionHeading>
-                        {detail.commentCount > 0
-                          ? gt`${plural(
-                              { count: detail.commentCount },
-                              {
-                                one: part`Activity · ${{ count: detail.commentCount }} comment`,
-                                other: part`Activity · ${{ count: detail.commentCount }} comments`,
-                              },
-                            )}`
-                          : gt`Activity`}
-                      </PullRequestSectionHeading>
-                      {nextCursor !== null ? (
-                        <Button
-                          label={loadingOlder ? gt`Loading…` : gt`Load older comments`}
-                          disabled={busy !== null || !canLoadOlder}
-                          onPress={() => void loadOlder()}
+                    ) : (
+                      <IssueLoadingBody />
+                    )
+                  ) : (
+                    <>
+                      <PullRequestDescription
+                        markdown={detail.body}
+                        footer={
+                          detail.reactions !== undefined ? (
+                            <IssueReactions
+                              params={params}
+                              reactions={detail.reactions}
+                              canReact={access?.react === true}
+                            />
+                          ) : undefined
+                        }
+                      />
+                      {detail.linkedPullRequests.length > 0 ? (
+                        <LinkedPullRequests params={params} links={detail.linkedPullRequests} />
+                      ) : null}
+                      <LinkedThreads params={params} host={detail.host} />
+                      {!isHidden("workflows") ? (
+                        <WorkflowRunsAbout
+                          environmentId={issueTarget(params).environmentId}
+                          item={{
+                            subject: detail.url,
+                            issue: {
+                              ...issueTarget(params).input,
+                              host: params.host ?? detail.host,
+                            },
+                          }}
                         />
                       ) : null}
-                      {detail.commentsUnavailable ? (
-                        <Text className="text-sm text-foreground-muted">
-                          <T>Comments could not be loaded.</T>
-                        </Text>
-                      ) : timeline.length === 0 ? (
-                        <Text className="text-sm text-foreground-muted">
-                          <T>Nothing has happened here yet.</T>
-                        </Text>
-                      ) : null}
-                      {timeline.map((item) => (
-                        <View key={item.key}>{item.content}</View>
-                      ))}
-                    </View>
-                  </>
-                )}
-              </View>
-            )}
-          </NativeScrollView>
+                      <View className="gap-3">
+                        <PullRequestSectionHeading>
+                          {detail.commentCount > 0
+                            ? gt`${plural(
+                                { count: detail.commentCount },
+                                {
+                                  one: part`Activity · ${{ count: detail.commentCount }} comment`,
+                                  other: part`Activity · ${{ count: detail.commentCount }} comments`,
+                                },
+                              )}`
+                            : gt`Activity`}
+                        </PullRequestSectionHeading>
+                        {nextCursor !== null ? (
+                          <Button
+                            label={loadingOlder ? gt`Loading…` : gt`Load older comments`}
+                            disabled={busy !== null || !canLoadOlder}
+                            onPress={() => void loadOlder()}
+                          />
+                        ) : null}
+                        {detail.commentsUnavailable ? (
+                          <Text className="text-sm text-foreground-muted">
+                            <T>Comments could not be loaded.</T>
+                          </Text>
+                        ) : timeline.length === 0 ? (
+                          <Text className="text-sm text-foreground-muted">
+                            <T>Nothing has happened here yet.</T>
+                          </Text>
+                        ) : null}
+                        {timeline.map((item) => (
+                          <View key={item.key}>{item.content}</View>
+                        ))}
+                      </View>
+                    </>
+                  )}
+                </View>
+              )}
+            </NativeScrollView>
+          </AndroidBlurTargetView>
           {showComposer ? (
-            <KeyboardStickyView
-              // On the unfolded Duo the sidebar's search shares the keyboard; follow it only for ours.
-              enabled={deviceType !== "duo-unfolded" || composerFocused}
-              pointerEvents="box-none"
-              style={{ position: "absolute", bottom: 0, left: 0, right: 0, top: 0 }}
-              offset={{ closed: 0, opened: composerBottomInset }}
-            >
-              <View
+            // bottega: Provide the issue backdrop handle to the sibling floating comment composer.
+            <AndroidGlassBackdropContext value={androidIssueGlassBackdrop}>
+              <KeyboardStickyView
+                // On the unfolded Duo the sidebar's search shares the keyboard; follow it only for ours.
+                enabled={deviceType !== "duo-unfolded" || composerFocused}
                 pointerEvents="box-none"
-                style={{
-                  position: "absolute",
-                  bottom: controlInsets.bottom,
-                  left: controlInsets.left,
-                  right: controlInsets.right,
-                }}
+                style={{ position: "absolute", bottom: 0, left: 0, right: 0, top: 0 }}
+                offset={{ closed: 0, opened: composerBottomInset }}
               >
-                <IssueCommentComposer
-                  ownerKey={`issue-comment:${issueParamsKey(params)}`}
-                  environmentId={target.environmentId}
-                  issueUrl={detail.url}
-                  label={issue?.displayKey ?? params.issueKey}
-                  blocked={commentBlocked}
-                  audiences={detail.commentAudiences === true}
-                  bottomInset={composerBottomInset}
-                  contentMaxWidth={contentMaxWidth}
-                  onSubmit={submitComment}
-                  onHeightChange={setComposerHeight}
-                  onFocusChange={setComposerFocused}
-                />
-              </View>
-            </KeyboardStickyView>
+                <View
+                  pointerEvents="box-none"
+                  style={{
+                    position: "absolute",
+                    bottom: controlInsets.bottom,
+                    left: controlInsets.left,
+                    right: controlInsets.right,
+                  }}
+                >
+                  <IssueCommentComposer
+                    ownerKey={`issue-comment:${issueParamsKey(params)}`}
+                    environmentId={target.environmentId}
+                    issueUrl={detail.url}
+                    label={issue?.displayKey ?? params.issueKey}
+                    blocked={commentBlocked}
+                    audiences={detail.commentAudiences === true}
+                    bottomInset={composerBottomInset}
+                    contentMaxWidth={contentMaxWidth}
+                    onSubmit={submitComment}
+                    onHeightChange={setComposerHeight}
+                    onFocusChange={setComposerFocused}
+                  />
+                </View>
+              </KeyboardStickyView>
+            </AndroidGlassBackdropContext>
           ) : null}
         </ScreenContent>
       </View>

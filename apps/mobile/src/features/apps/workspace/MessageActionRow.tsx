@@ -34,7 +34,11 @@ export function resolveMessageActionMetrics(android: {
   readonly icon: number;
 }): MessageActionMetrics {
   if (Platform.OS === "android") {
-    return { button: android.button, icon: android.icon, edgeInset: 0 };
+    return {
+      button: android.button,
+      icon: android.icon,
+      edgeInset: (android.button - android.icon) / 2,
+    };
   }
   return IOS_MESSAGE_ACTION_METRICS;
 }
@@ -53,13 +57,8 @@ export function resolvePendingEditMetrics(replyActionSize: MessageActionMetrics)
     : { button: replyActionSize.button, icon: replyActionSize.icon };
 }
 
-export function messageActionButtonStyle(
-  buttonSize: number,
-  options?: { readonly androidPaddingEnd?: number },
-): ViewStyle {
-  return Platform.OS === "android" && options?.androidPaddingEnd !== undefined
-    ? { width: buttonSize, height: buttonSize, paddingEnd: options.androidPaddingEnd }
-    : { width: buttonSize, height: buttonSize };
+export function messageActionButtonStyle(buttonSize: number): ViewStyle {
+  return { width: buttonSize, height: buttonSize };
 }
 
 export function MessageActionFlushWrap(props: {
