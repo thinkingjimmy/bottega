@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Mobile saved connections, relay-discovered account computers, catalog routing permissions, discovery error state, and persisted removed environment IDs.
- * [OUTPUT]: Deduplicated mobile computer list for the Connect tree, code hosting sharing rows, hero card summary, and discovery notice resolution.
+ * [OUTPUT]: Deduplicated mobile computer list for the Connect tree, connector line presentation, code hosting sharing rows, hero card summary, and discovery notice resolution.
  * [POS]: Pure domain model for mobile Connect screens.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -27,6 +27,14 @@ import {
   resolveEnvironmentDisplayName,
   resolveEnvironmentMachineKind,
 } from "@t3tools/contracts";
+import {
+  CONNECT_DISCONNECTED_LINE_DASH,
+  CONNECT_DISCONNECTED_LINE_OPACITY,
+  CONNECT_LINE_STROKE_WIDTH,
+  CONNECT_OFFLINE_LINE_DASH,
+  CONNECT_SELECTED_LINE_STROKE_WIDTH,
+  CONNECT_WARNING_LINE_DASH,
+} from "@t3tools/shared/bottega/connect";
 import * as Option from "effect/Option";
 
 import type { MessageResolver } from "../../../i18n/messages";
@@ -180,6 +188,60 @@ export function onlineComputerNames(
   return computers
     .filter((computer) => computer.status === "online")
     .map((computer) => computer.name);
+}
+
+export type MobileConnectorLineTone = "active" | "warning" | "muted";
+
+export interface MobileConnectorLine {
+  readonly key: string;
+  readonly active: boolean;
+  readonly tone: MobileConnectorLineTone;
+  readonly endX: number;
+  readonly strokeWidth: number;
+  readonly strokeOpacity: number;
+  readonly strokeDasharray: string | undefined;
+}
+
+/**
+ * Resolves the SVG connector line attributes for a computer row in the mobile Connect tree,
+ * matching desktop ConnectDeviceMap's active, warning, offline, and disconnected line styles.
+ * Keys the Path by dash style so iOS Fabric (react-native-svg) remounts the view instead of
+ * retaining a stale strokeDasharray when a computer transitions back to online.
+ */
+export function resolveMobileConnectorLine(input: {
+  readonly environmentId: EnvironmentId;
+  readonly status: MobileComputerStatus;
+  readonly selected: boolean;
+}): MobileConnectorLine {
+  const active = input.status === "online";
+  const warning =
+    input.status === "connecting" ||
+    input.status === "reconnecting" ||
+    input.status === "incompatible";
+  const disconnected = input.status === "disconnected";
+  const dashKind = active
+    ? "solid"
+    : warning
+      ? "warning"
+      : disconnected
+        ? "disconnected"
+        : "offline";
+  return {
+    key: `line-${input.environmentId}-${dashKind}`,
+    active,
+    tone: active ? "active" : warning ? "warning" : "muted",
+    endX: active ? 34 : 37,
+    strokeWidth:
+      active && input.selected ? CONNECT_SELECTED_LINE_STROKE_WIDTH : CONNECT_LINE_STROKE_WIDTH,
+    strokeOpacity: disconnected ? CONNECT_DISCONNECTED_LINE_OPACITY : 1,
+    strokeDasharray: active
+      ? undefined
+      : warning
+        ? CONNECT_WARNING_LINE_DASH
+        : disconnected
+          ? CONNECT_DISCONNECTED_LINE_DASH
+          : CONNECT_OFFLINE_LINE_DASH,
+  };
 }
 
 export interface MobileDiscoveryNotice {

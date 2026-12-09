@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Synthetic saved mobile environments, relay discovery maps, catalog routing entries, and remembered disconnect IDs.
- * [OUTPUT]: Unit tests for mobile Connect deduplication, sorting, display naming, code hosting sharing rows, and PRD §8.6 copy rules.
+ * [OUTPUT]: Unit tests for mobile Connect deduplication, sorting, display naming, connector line styling, code hosting sharing rows, and PRD §8.6 copy rules.
  * [POS]: Covers pure mobile Connect domain logic.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -17,7 +17,13 @@ import {
   EnvironmentId,
   ORCHESTRATION_PROTOCOL_VERSION,
 } from "@t3tools/contracts";
-import { findForbiddenConnectTerms } from "@t3tools/shared/bottega/connect";
+import {
+  CONNECT_DISCONNECTED_LINE_DASH,
+  CONNECT_DISCONNECTED_LINE_OPACITY,
+  CONNECT_OFFLINE_LINE_DASH,
+  CONNECT_WARNING_LINE_DASH,
+  findForbiddenConnectTerms,
+} from "@t3tools/shared/bottega/connect";
 import * as Option from "effect/Option";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -26,6 +32,7 @@ import {
   buildMobileCodeHostingSharingRows,
   buildMobileComputerList,
   onlineComputerNames,
+  resolveMobileConnectorLine,
   resolveMobileDiscoveryNotice,
 } from "./mobileConnect.logic";
 
@@ -500,5 +507,99 @@ describe("buildMobileCodeHostingSharingRows", () => {
       saving: true,
     });
     expect(whileSaving.every((row) => row.disabled)).toBe(true);
+  });
+});
+
+describe("resolveMobileConnectorLine", () => {
+  it("aligns dash patterns, tones, widths, and opacity with desktop and remounts Path when returning online", () => {
+    const miniId = EnvironmentId.make("env-mini");
+
+    const online = resolveMobileConnectorLine({
+      environmentId: miniId,
+      status: "online",
+      selected: false,
+    });
+    const onlineSelected = resolveMobileConnectorLine({
+      environmentId: miniId,
+      status: "online",
+      selected: true,
+    });
+    const connecting = resolveMobileConnectorLine({
+      environmentId: miniId,
+      status: "connecting",
+      selected: false,
+    });
+    const reconnecting = resolveMobileConnectorLine({
+      environmentId: miniId,
+      status: "reconnecting",
+      selected: false,
+    });
+    const incompatible = resolveMobileConnectorLine({
+      environmentId: miniId,
+      status: "incompatible",
+      selected: false,
+    });
+    const offline = resolveMobileConnectorLine({
+      environmentId: miniId,
+      status: "offline",
+      selected: false,
+    });
+    const disconnected = resolveMobileConnectorLine({
+      environmentId: miniId,
+      status: "disconnected",
+      selected: true,
+    });
+
+    expect(online).toEqual({
+      key: "line-env-mini-solid",
+      active: true,
+      tone: "active",
+      endX: 34,
+      strokeWidth: 1.5,
+      strokeOpacity: 1,
+      strokeDasharray: undefined,
+    });
+    expect(onlineSelected.strokeWidth).toBe(2.1);
+
+    for (const warningLine of [connecting, reconnecting, incompatible]) {
+      expect(warningLine).toEqual({
+        key: "line-env-mini-warning",
+        active: false,
+        tone: "warning",
+        endX: 37,
+        strokeWidth: 1.5,
+        strokeOpacity: 1,
+        strokeDasharray: CONNECT_WARNING_LINE_DASH,
+      });
+    }
+    expect(connecting.strokeDasharray).toBe("3 4");
+
+    expect(offline).toEqual({
+      key: "line-env-mini-offline",
+      active: false,
+      tone: "muted",
+      endX: 37,
+      strokeWidth: 1.5,
+      strokeOpacity: 1,
+      strokeDasharray: CONNECT_OFFLINE_LINE_DASH,
+    });
+    expect(offline.strokeDasharray).toBe("4 5");
+
+    expect(disconnected).toEqual({
+      key: "line-env-mini-disconnected",
+      active: false,
+      tone: "muted",
+      endX: 37,
+      strokeWidth: 1.5,
+      strokeOpacity: CONNECT_DISCONNECTED_LINE_OPACITY,
+      strokeDasharray: CONNECT_DISCONNECTED_LINE_DASH,
+    });
+    expect(disconnected.strokeDasharray).toBe("2 5");
+    expect(disconnected.strokeOpacity).toBe(0.45);
+
+    // Distinct keys force react-native-svg on iOS Fabric to remount Path instead of keeping a stale dash array.
+    for (const nonOnline of [connecting, reconnecting, incompatible, offline, disconnected]) {
+      expect(online.key).not.toBe(nonOnline.key);
+    }
   });
 });
