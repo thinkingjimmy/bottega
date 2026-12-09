@@ -17,6 +17,8 @@ import { createNativeHeaderMenu } from "../../../components/ui/nativeHeaderMenu.
 // bottega: Open the unified environment and project filter sheet from the header button.
 import { ThreadFilterSheet } from "../../apps/workspace/ThreadFilterSheet";
 import { threadFilterBadgeValue } from "../../apps/workspace/threadFilterSheet.logic";
+// bottega: Keep Settings filter toolbar button rendering outside inherited WorkspaceToolbar.
+import { createSettingsFilterToolbarButton } from "../../apps/settings/settingsFilterToolbarButton";
 // bottega: Share iOS dock compose ownership with the workspace dock and AppBar.
 import { useIosDockOwnsCompose } from "../../apps/workspace/useIosWorkspaceTabBar";
 // bottega: Exit search when iOS 27's integrated close button dismisses UISearchController without firing cancel/text callbacks.
@@ -238,28 +240,6 @@ export function WorkspaceToolbar(props: {
       separateBackground={!usesThreadSearchModal}
     />
   ) : null;
-  // bottega: Match Home's filter button, badge, and bottom sheet on iOS Settings.
-  const settingsFilterButton =
-    settingsMenu.hidden || !settingsMenu.onPress ? null : (
-      <Toolbar.Button
-        identifier={settingsMenu.testID ?? "workspace-settings-filter"}
-        accessibilityLabel={settingsMenu.title}
-        icon={typeof settingsMenu.icon === "string" ? settingsMenu.icon : settingsMenu.icon.ios}
-        badge={
-          NATIVE_LIQUID_GLASS_SUPPORTED && settingsMenu.badge
-            ? {
-                value: settingsMenu.badge,
-                style: {
-                  backgroundColor: colors["--color-primary"],
-                  color: colors["--color-primary-foreground"],
-                },
-              }
-            : undefined
-        }
-        onPress={settingsMenu.onPress}
-        separateBackground={!usesThreadSearchModal}
-      />
-    );
   return (
     <>
       <NativeStackScreenOptions
@@ -341,9 +321,14 @@ export function WorkspaceToolbar(props: {
             onPress={focusSearch}
           />
         )}
+        {/* bottega: Match Home's filter button, badge, and bottom sheet on iOS Settings. */}
         {workspace.settingsOpen
           ? settingsMenu.onPress
-            ? settingsFilterButton
+            ? createSettingsFilterToolbarButton(settingsMenu, {
+                colors,
+                defaultIdentifier: "workspace-settings-filter",
+                separateBackground: !usesThreadSearchModal,
+              })
             : createNativeHeaderMenu(settingsMenu)
           : projectFilterButton}
       </Toolbar>

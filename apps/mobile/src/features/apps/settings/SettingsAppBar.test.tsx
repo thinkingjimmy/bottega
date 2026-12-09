@@ -67,7 +67,9 @@ vi.mock("../../../native/native-glass", () => ({
   NATIVE_LIQUID_GLASS_SUPPORTED: true,
 }));
 
+import { NativeHeaderToolbar } from "../../../native/NativeHeaderToolbar";
 import { SettingsAppBar } from "./SettingsAppBar";
+import { createSettingsFilterToolbarButton } from "./settingsFilterToolbarButton";
 
 let root: Root | null = null;
 
@@ -142,4 +144,57 @@ it("materializes modal search and sheet-backed filter buttons in NativeHeaderToo
   expect(onOpenSearch).toHaveBeenCalledTimes(1);
   expect(onOpenFilter).toHaveBeenCalledTimes(1);
   expect(host.querySelector('[data-testid="settings-filter-sheet"]')).not.toBeNull();
+});
+
+it("materializes createSettingsFilterToolbarButton directly inside NativeHeaderToolbar", () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.createElement("div");
+  root = createRoot(host);
+  const onOpenFilter = vi.fn();
+  const colors = {
+    "--color-primary": "#111111",
+    "--color-primary-foreground": "#ffffff",
+  };
+
+  act(() =>
+    root!.render(
+      <NativeHeaderToolbar placement="right">
+        {createSettingsFilterToolbarButton(
+          {
+            title: "Filters, 1 active",
+            icon: "line.3.horizontal.decrease",
+            badge: "1",
+            items: [],
+            onPress: onOpenFilter,
+          },
+          {
+            colors,
+            defaultIdentifier: "workspace-settings-filter",
+            separateBackground: false,
+          },
+        )}
+        {createSettingsFilterToolbarButton(
+          {
+            title: "Hidden filter",
+            icon: "line.3.horizontal.decrease",
+            hidden: true,
+            items: [],
+            onPress: vi.fn(),
+          },
+          { colors, separateBackground: true },
+        )}
+      </NativeHeaderToolbar>,
+    ),
+  );
+
+  expect(harness.rightItems).toHaveLength(1);
+  expect(harness.rightItems[0]).toMatchObject({
+    type: "button",
+    identifier: "workspace-settings-filter",
+    accessibilityLabel: "Filters, 1 active",
+    sharesBackground: true,
+    badge: { value: "1" },
+  });
+  if (harness.rightItems[0]?.type === "button") harness.rightItems[0].onPress();
+  expect(onOpenFilter).toHaveBeenCalledTimes(1);
 });
