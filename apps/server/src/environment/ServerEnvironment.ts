@@ -294,6 +294,8 @@ export const make = Effect.gen(function* () {
       backgroundCommandStop: ["codex"],
       ...(hostPlatform === "win32" ? {} : { localServerStop: true }),
       previewTunnelSetting: true,
+      // bottega: Lets mobile resolve artifact URLs directly for on-device tunnel viewing.
+      previewArtifactResolve: true,
       environmentIcon: true,
       environmentName: true,
       projectCloneTracking: true,

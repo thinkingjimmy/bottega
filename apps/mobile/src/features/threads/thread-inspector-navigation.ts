@@ -11,6 +11,8 @@ import { createContext, use } from "react";
 import { resolveMobileSideThreadPresentation } from "@t3tools/client-runtime/side-thread";
 
 import { useWorkspacePaneState } from "../layout/AdaptiveWorkspaceLayout";
+// bottega: Carry optional Open Artifact card metadata on localPreview inspector targets.
+import type { LocalPreviewArtifactRef } from "./artifact-feedback/artifactOpenMode.logic";
 
 export type ThreadInspectorMode = "overview" | "route" | "git" | "files" | "preview";
 
@@ -28,6 +30,8 @@ export type ThreadInspectorTarget = {
   readonly tabId?: string;
   /** The environment's localhost page a "localPreview" shows. */
   readonly url?: string;
+  // bottega: Present when a "localPreview" opened from an Open Artifact card.
+  readonly artifact?: LocalPreviewArtifactRef;
 };
 
 export const ThreadInspectorNavigationContext = createContext<

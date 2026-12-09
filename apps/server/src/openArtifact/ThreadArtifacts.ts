@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Authenticated Harness callbacks with upstream feedback parts, verified cards, orchestration, and the browser manager.
- * [OUTPUT]: Saved artifact cards and types, preview tabs, owner feedback, and agent task results.
+ * [OUTPUT]: Saved artifact cards and types, preview tabs, resolved loopback card URLs, owner feedback, and agent task results.
  * [POS]: Maps Open Artifact callbacks to Bottega conversation behavior.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -20,6 +20,7 @@ import {
   TurnItemId,
   type OpenArtifactFeedback,
   type PreviewOpenInput,
+  type PreviewResolveArtifactInput,
 } from "@t3tools/contracts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as DateTime from "effect/DateTime";
@@ -324,9 +325,9 @@ export const make = Effect.fn("ThreadArtifacts.make")(function* () {
     return { status: delivery === "queued" ? "queued" : "resumed" };
   });
 
-  const openCard = Effect.fn("ThreadArtifacts.openCard")(function* (
+  const resolveCardAddress = Effect.fn("ThreadArtifacts.resolveCardAddress")(function* (
     origin: string,
-    input: PreviewOpenInput & { readonly artifactItemId: TurnItemId },
+    input: PreviewResolveArtifactInput,
     verify: VerifyCard,
   ) {
     const sourceThreadId = input.artifactThreadId ?? input.threadId;
@@ -349,8 +350,26 @@ export const make = Effect.fn("ThreadArtifacts.make")(function* () {
     const address = artifactAddress(origin, item.openArtifactId);
     if (!address) return yield* new OpenArtifactUnavailableError();
     yield* verify(sourceThreadId, item.openArtifactId, item.openArtifactType);
+    return address;
+  });
+
+  const resolveCard = Effect.fn("ThreadArtifacts.resolveCard")(function* (
+    origin: string,
+    input: PreviewResolveArtifactInput,
+    verify: VerifyCard,
+  ) {
+    const url = yield* resolveCardAddress(origin, input, verify);
+    return { url };
+  });
+
+  const openCard = Effect.fn("ThreadArtifacts.openCard")(function* (
+    origin: string,
+    input: PreviewOpenInput & { readonly artifactItemId: TurnItemId },
+    verify: VerifyCard,
+  ) {
+    const address = yield* resolveCardAddress(origin, input, verify);
     return yield* show(input, address, false);
   }, openGate.withPermit);
 
-  return { onOpen, deliver, openCard };
+  return { onOpen, deliver, openCard, resolveCard };
 });

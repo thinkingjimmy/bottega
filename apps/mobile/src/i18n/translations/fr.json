@@ -2685,6 +2685,7 @@
   "342f4795811eaf33": "Copier le contexte",
   "3431477a42a1792e": "Ce diff est vide.",
   "343254bd9478dcea": "Aucune question de ce type ne vous attend.",
+  "343aa0458a2824cf": "Options de l’aperçu de l’artefact",
   "3446540566683f55": "Mentionner un utilisateur",
   "344f18b7e0c9de55": "ordre des microphones",
   "346e42415ac6d374": "Sortie antérieure non affichée",
@@ -11497,6 +11498,7 @@
     ]
   ],
   "d640091c26cf252c": "Vidéo",
+  "d64574fcebe834ee": "Ouvrir dans le navigateur diffusé",
   "d64bcf904bf52374": [["location"], " n’est pas dans le diff chargé."],
   "d65b72af52d06bad": "Objectif bloqué",
   "d65c9ce2327b587d": ["Annuler la connexion à ", ["provider"]],

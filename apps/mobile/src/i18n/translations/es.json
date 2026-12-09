@@ -2674,6 +2674,7 @@
   "342f4795811eaf33": "Copiar contexto",
   "3431477a42a1792e": "Este diff está vacío.",
   "343254bd9478dcea": "No hay preguntas de este tipo esperándote.",
+  "343aa0458a2824cf": "Opciones de vista previa del artefacto",
   "3446540566683f55": "Mencionar a un usuario",
   "344f18b7e0c9de55": "orden de micrófonos",
   "346e42415ac6d374": "No se muestra la salida anterior",
@@ -11482,6 +11483,7 @@
     ]
   ],
   "d640091c26cf252c": "Vídeo",
+  "d64574fcebe834ee": "Abrir en el navegador transmitido",
   "d64bcf904bf52374": [["location"], " no está en el diff cargado."],
   "d65b72af52d06bad": "Objetivo bloqueado",
   "d65c9ce2327b587d": ["Cancelar el inicio de sesión en ", ["provider"]],

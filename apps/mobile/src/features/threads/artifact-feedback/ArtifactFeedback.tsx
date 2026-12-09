@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Verified feedback, its source artifact card and type, and the active environment.
- * [OUTPUT]: Native feedback notes, context controls, inline bubble links, and outlined timeline artifact cards.
+ * [OUTPUT]: Native feedback notes, context controls, inline bubble links, and outlined timeline artifact cards that open on this device when the preview tunnel is available.
  * [POS]: Renders context inside user bubbles and matches desktop artifact cards in the mobile work log.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -16,11 +16,13 @@ import {
 } from "@t3tools/client-runtime/user-message";
 import {
   AuthPreviewOperateScope,
+  AuthTerminalOperateScope,
   type EnvironmentId,
   type OpenArtifactTypeId,
 } from "@t3tools/contracts";
+import * as Option from "effect/Option";
 import { useGT, useMessages } from "gt-react-native";
-import { useRef, useState, type ReactNode } from "react";
+import { use, useRef, useState, type ReactNode } from "react";
 import { Keyboard, Pressable, StyleSheet, View, type TextStyle } from "react-native";
 import { SymbolView, type AppSymbolName } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
@@ -28,10 +30,18 @@ import * as Dialog from "../../../components/ui/Dialog";
 import { Menu } from "../../../components/ui/Menu";
 import { ResourceOpenButton } from "../../apps/ResourceOpenButton";
 import { tryCopyTextWithHaptic } from "../../../lib/copyTextWithHaptic";
-import { useQuietThreadShell } from "../../../state/entities";
+import { useEnvironmentServerConfig, useQuietThreadShell } from "../../../state/entities";
 import { previewEnvironment } from "../../../state/preview";
-import { useEnvironmentScope, useEnvironmentScopeDenied } from "../../../state/session";
+import {
+  useEnvironmentScope,
+  useEnvironmentScopeDenied,
+  usePreparedConnection,
+} from "../../../state/session";
 import { useAtomCommand } from "../../../state/use-atom-command";
+import { useOpenLocalPreview } from "../../browser/useOpenLocalPreview";
+import { InspectorSheetContext } from "../../layout/workspace-inspector-sheet";
+import { ThreadInspectorNavigationContext } from "../thread-inspector-navigation";
+import { openArtifactOnMobile, resolveArtifactOpenStrategy } from "./artifactOpenMode.logic";
 
 type Selection = NonNullable<
   Extract<ArtifactFeedbackPresentation["entries"][number], { kind: "note" }>["selection"]
@@ -61,11 +71,20 @@ export function ArtifactPreviewLink(props: {
 }) {
   const gt = useGT();
   const navigation = useNavigation();
+  const openLocalPreview = useOpenLocalPreview();
+  const inInspector = use(ThreadInspectorNavigationContext) !== null;
+  const closeInspectorSheet = use(InspectorSheetContext);
   const open = useAtomCommand(previewEnvironment.open, { reportFailure: false });
+  const resolveArtifact = useAtomCommand(previewEnvironment.resolveArtifact, {
+    reportFailure: false,
+  });
   const scope = props.source ? scopeThreadRef(props.environmentId, props.source.threadId) : null;
   const sourceThread = useQuietThreadShell(scope);
   const environmentId = scope?.environmentId ?? null;
+  const serverConfig = useEnvironmentServerConfig(environmentId);
+  const prepared = usePreparedConnection(environmentId);
   const canOpen = useEnvironmentScope(environmentId, AuthPreviewOperateScope);
+  const hasTerminalOperateScope = useEnvironmentScope(environmentId, AuthTerminalOperateScope);
   const accessDenied = useEnvironmentScopeDenied(
     props.inMessage ? environmentId : null,
     AuthPreviewOperateScope,
@@ -84,24 +103,30 @@ export function ArtifactPreviewLink(props: {
     const threadId =
       (sourceThread?.lineage.sideChat ? sourceThread.lineage.parentThreadId : null) ??
       source.threadId;
-    const result = await open({
-      environmentId: props.environmentId,
-      input: {
-        threadId,
-        artifactThreadId: source.threadId,
-        artifactItemId: source.itemId,
-        runtime: "server",
-      },
+    const strategy = resolveArtifactOpenStrategy({
+      serverConfig,
+      hasTerminalOperateScope,
+      hasTicketedAuth: Option.isNone(prepared) || prepared.value.httpAuthorization !== null,
     });
+    const presentRoute = (present: () => void) =>
+      closeInspectorSheet ? closeInspectorSheet(present) : present();
+    const opened = await openArtifactOnMobile({
+      environmentId: props.environmentId,
+      panelThreadId: threadId,
+      source,
+      inInspector,
+      strategy,
+      resolveArtifact,
+      openPreview: open,
+      openLocalPreview,
+      openLocalPreviewFullScreen: (params) =>
+        presentRoute(() => navigation.navigate("ThreadLocalPreview", params)),
+      openBrowserPreview: (params) =>
+        presentRoute(() => navigation.navigate("ThreadBrowserPreview", params)),
+      onBeforeNavigate: () => Keyboard.dismiss(),
+    }).catch(() => false);
     opening.current = false;
-    if (result._tag === "Success") {
-      Keyboard.dismiss();
-      navigation.navigate("ThreadBrowserPreview", {
-        environmentId: props.environmentId,
-        threadId,
-        tabId: result.value.tabId,
-      });
-    } else {
+    if (!opened) {
       Dialog.alert(
         gt`Could not open the artifact`,
         gt`The artifact may have been deleted or you may no longer have access.`,

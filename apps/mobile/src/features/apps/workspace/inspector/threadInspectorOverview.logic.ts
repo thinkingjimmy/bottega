@@ -12,6 +12,7 @@ import type {
   ThreadInspectorMode,
   ThreadInspectorTarget,
 } from "../../../threads/thread-inspector-navigation";
+import type { LocalPreviewArtifactRef } from "../../../threads/artifact-feedback/artifactOpenMode.logic";
 
 export type ThreadInspectorSurface = "files" | "agents" | "browser" | "device";
 
@@ -175,7 +176,11 @@ export type ThreadInspectorCollapseHandoff =
   | {
       readonly kind: "navigate";
       readonly routeName: "ThreadLocalPreview";
-      readonly params: { readonly environmentId: string; readonly url: string };
+      readonly params: {
+        readonly environmentId: string;
+        readonly url: string;
+        readonly artifact?: LocalPreviewArtifactRef;
+      };
     }
   | {
       readonly kind: "navigate";
@@ -266,7 +271,11 @@ export function resolveInspectorColumnCollapseHandoff(input: {
           ? {
               kind: "navigate",
               routeName: "ThreadLocalPreview",
-              params: { environmentId: target.environmentId, url: target.url },
+              params: {
+                environmentId: target.environmentId,
+                url: target.url,
+                ...(target.artifact ? { artifact: target.artifact } : {}),
+              },
             }
           : null;
       case "linkedThread":
