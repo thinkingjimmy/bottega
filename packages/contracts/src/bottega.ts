@@ -311,7 +311,7 @@ export class ProjectDbError extends Schema.TaggedError<ProjectDbError>()("Projec
   message: Schema.String,
 }) {}
 
-export const BOTTEGA_BASE_APP_ID = "bottega.base";
+export { BOTTEGA_BASE_APP_ID } from "./baseRoutes.ts";
 export const APP_RUNTIME_VERSION = "1";
 export const APP_FILE_LIMIT = 25 * 1024 * 1024;
 export const APP_ASSET_ROUTE_PREFIX = "/api/apps";

@@ -6,6 +6,17 @@ private final class WorkspaceTabBar: UITabBar {
 
   override func layoutSubviews() {
     super.layoutSubviews()
+    let row = currentTabRowRect()
+    if !row.isNull { onContentLayout?(row) }
+  }
+
+  override func safeAreaInsetsDidChange() {
+    super.safeAreaInsetsDidChange()
+    invalidateIntrinsicContentSize()
+  }
+
+  // bottega: Expose non-magnified tab buttons and row geometry for long-press hit testing.
+  func currentTabButtons() -> [UIView] {
     // iOS 26.6 doesn't copy item identifiers onto its tab buttons; the bar holds no other controls.
     let identified = tabButtons(in: self) { $0.accessibilityIdentifier?.hasPrefix("workspace-tab-") == true }
     let candidates = identified.isEmpty ? tabButtons(in: self) { _ in true } : identified
@@ -15,13 +26,11 @@ private final class WorkspaceTabBar: UITabBar {
       let size = convert($0.bounds, from: $0).size
       return abs(size.width - $0.bounds.width) < 1 && abs(size.height - $0.bounds.height) < 1
     }
-    let row = buttons.reduce(CGRect.null) { $0.union(convert($1.bounds, from: $1)) }
-    if !row.isNull { onContentLayout?(row) }
+    return buttons
   }
 
-  override func safeAreaInsetsDidChange() {
-    super.safeAreaInsetsDidChange()
-    invalidateIntrinsicContentSize()
+  func currentTabRowRect() -> CGRect {
+    currentTabButtons().reduce(CGRect.null) { $0.union(convert($1.bounds, from: $1)) }
   }
 
   private func tabButtons(in view: UIView, matching match: (UIView) -> Bool) -> [UIView] {
@@ -36,17 +45,26 @@ final class T3SidebarTabBarView: ExpoView, UITabBarDelegate {
   let onSelectionChange = EventDispatcher()
   // bottega: The separate compose button follows the tab row's height and baseline.
   let onTabRowLayout = EventDispatcher()
+  // bottega: Report long-presses on customizable direct slots and Slot 4's E2 switcher.
+  let onTabLongPress = EventDispatcher()
   private let tabBar = WorkspaceTabBar()
   private var lastTabRow: (height: CGFloat, bottom: CGFloat)?
   private var itemsByTab: [String: UITabBarItem] = [:]
+  private var activeItemOrder: [String] = []
+  private let dockHelper = T3HomeDockTabBarHelper()
+  private var pullRequestIcon: UIImage?
+  private var issueIcon: UIImage?
   var tabs = ["threads", "pullRequests", "issues", "usage", "settings"] {
-    didSet { if tabs != oldValue { updateItems() } }
+    didSet { if tabs != oldValue && tabDescriptors.isEmpty { updateItems() } }
   }
+  // bottega: Dynamic descriptors carry pinned App/Base icons and Slot 4's compact switcher chevron.
+  var tabDescriptors: [[String: Any]] = [] { didSet { updateItems() } }
   var selectedTab = "threads" { didSet { updateSelection() } }
   // bottega: All workspace bars use the same cutout symbols and adaptive monochrome tint.
   var selectedColor: UIColor = .label { didSet { tabBar.tintColor = selectedColor } }
   var selectedSymbols: [String: String] = [:] {
     didSet {
+      guard tabDescriptors.isEmpty else { return }
       for (tab, item) in itemsByTab where selectedSymbols[tab] != oldValue[tab] {
         item.selectedImage = tabIcon(selectedSymbols[tab].flatMap { UIImage(systemName: $0) })
       }
@@ -68,6 +86,8 @@ final class T3SidebarTabBarView: ExpoView, UITabBarDelegate {
     tabBar.tintColor = selectedColor
     tabBar.translatesAutoresizingMaskIntoConstraints = false
     addSubview(tabBar)
+    // bottega: Recognize long-press on individual tabs via T3HomeDockTabBarHelper.
+    T3HomeDockTabBarHelper.installLongPress(on: tabBar, target: self, action: #selector(handleTabLongPress(_:)))
     // bottega: The workspace gives the tab group its own frame at the leading edge.
     NSLayoutConstraint.activate([
       tabBar.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor),
@@ -81,12 +101,12 @@ final class T3SidebarTabBarView: ExpoView, UITabBarDelegate {
 
   private func prepareItems() {
     let iconBundle = Bundle(for: Self.self).url(forResource: "T3NativeControlIcons", withExtension: "bundle").flatMap(Bundle.init(url:))
-    let pullRequestIcon = UIImage(named: "pull-request", in: iconBundle, compatibleWith: nil)?.withRenderingMode(.alwaysTemplate)
+    pullRequestIcon = UIImage(named: "pull-request", in: iconBundle, compatibleWith: nil)?.withRenderingMode(.alwaysTemplate)
+    issueIcon = UIImage(named: "issue", in: iconBundle, compatibleWith: nil)?.withRenderingMode(.alwaysTemplate)
     let labels = [
       "threads": "Chats", "pullRequests": "PRs", "issues": "Issues", "workflows": "Workflows",
       "usage": "Usage", "settings": "Settings",
     ]
-    let issueIcon = UIImage(named: "issue", in: iconBundle, compatibleWith: nil)?.withRenderingMode(.alwaysTemplate)
     let symbols = [
       "threads": "text.bubble", "workflows": "point.3.connected.trianglepath.dotted",
       "usage": "chart.bar.xaxis", "settings": "gearshape",
@@ -101,12 +121,43 @@ final class T3SidebarTabBarView: ExpoView, UITabBarDelegate {
   }
 
   private func updateItems() {
+    // bottega: Build UITabBarItems from dynamic descriptors when provided, delegating to T3HomeDockTabBarHelper.
+    if !tabDescriptors.isEmpty {
+      let built = T3HomeDockTabBarHelper.buildDescriptors(
+        tabDescriptors,
+        pullRequestIcon: pullRequestIcon,
+        issueIcon: issueIcon,
+        standardIcon: tabIcon
+      )
+      itemsByTab = built.itemsByTab
+      activeItemOrder = built.order
+      tabBar.items = built.items
+      updateSelection()
+      return
+    }
+    activeItemOrder = tabs
     tabBar.items = tabs.enumerated().compactMap { index, tab in
       guard let item = itemsByTab[tab] else { return nil }
       item.tag = index
       return item
     }
     updateSelection()
+  }
+
+  // bottega: Forward long-press anchor geometry to JS and briefly suppress UIKit's tap selection.
+  @objc private func handleTabLongPress(_ gesture: UILongPressGestureRecognizer) {
+    guard let payload = T3HomeDockTabBarHelper.longPressPayload(
+      gesture: gesture,
+      tabBar: tabBar,
+      buttons: tabBar.currentTabButtons(),
+      rowRect: tabBar.currentTabRowRect(),
+      hostView: self,
+      itemOrder: activeItemOrder
+    ) else {
+      return
+    }
+    dockHelper.markLongPressTriggered()
+    onTabLongPress(payload)
   }
 
   // bottega: Report vertical metrics only. The workspace positions the two controls independently.
@@ -145,7 +196,12 @@ final class T3SidebarTabBarView: ExpoView, UITabBarDelegate {
   }
 
   func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
-    guard tabs.indices.contains(item.tag) else { return }
-    onSelectionChange(["tab": tabs[item.tag]])
+    // bottega: Ignore synthetic tap release right after a long-press gesture fires.
+    if dockHelper.shouldSuppressSelection() {
+      updateSelection()
+      return
+    }
+    guard activeItemOrder.indices.contains(item.tag) else { return }
+    onSelectionChange(["tab": activeItemOrder[item.tag]])
   }
 }

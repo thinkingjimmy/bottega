@@ -11,6 +11,7 @@ import { expect, it, vi } from "vite-plus/test";
 import { WorkspaceTabDock } from "../../layout/workspace/WorkspaceTabDock.ios";
 import type { NavigationTab } from "../../layout/workspace/navigation-tab-order";
 import type { DeviceType } from "../../../lib/device-type";
+import { resolveHomeDockSlots } from "./homeDockSlots.logic";
 import { IosHomeDock } from "./IosHomeDock";
 import {
   resolveIosWorkspaceTabBar,
@@ -138,6 +139,54 @@ vi.mock("../../layout/workspace/WorkspaceTabsContext", () => ({
 }));
 vi.mock("../../layout/workspace/useSelectWorkspaceTab", () => ({
   useSelectWorkspaceTab: () => state.selectTab,
+}));
+vi.mock("./HomeDockMenus", () => ({
+  HomeDockOverflowMenu: () => null,
+  HomeDockSlotReplaceMenu: () => null,
+}));
+vi.mock("./useHomeDockSlots", () => ({
+  useHomeDockSlots: (options: {
+    readonly enabledTabs: readonly NavigationTab[];
+    readonly selectedTab: NavigationTab | "settings";
+    readonly settingsOpen: boolean;
+    readonly onSelectTab: (tab: "threads" | "pullRequests" | "issues" | "settings") => void;
+  }) => {
+    const dock = resolveHomeDockSlots({
+      enabledTabs: options.enabledTabs,
+      selectedTab: options.selectedTab,
+      settingsOpen: options.settingsOpen,
+      pinnedApps: [],
+      labels: {
+        chats: "Chats",
+        pullRequests: "Pull requests",
+        issues: "Issues",
+        settings: "Settings",
+        base: "Base",
+      },
+    });
+    return {
+      dock,
+      overflowOptions: {
+        items: [],
+        settingsItem: {
+          key: "tab:settings",
+          target: { kind: "tab" as const, tab: "settings" as const },
+          label: "Settings",
+          icon: "gearshape" as const,
+          isSelected: true,
+          isSettings: true,
+        },
+      },
+      getReplaceOptions: () => [],
+      openTarget: (target: { readonly kind: string; readonly tab?: string }) => {
+        if (target.kind === "tab" && target.tab) {
+          options.onSelectTab(target.tab as "threads" | "pullRequests" | "issues" | "settings");
+        }
+      },
+      replaceSlot: () => undefined,
+      selectOverflowOption: () => undefined,
+    };
+  },
 }));
 
 function resetState(

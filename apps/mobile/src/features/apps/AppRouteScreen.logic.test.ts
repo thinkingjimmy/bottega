@@ -37,7 +37,24 @@ it("reads Base pins from the active project in a host-wide catalog", () => {
   expect(resolveAppShortcutPin(app, "Invoices", true, catalog)?.input.pinned).toBe(false);
   expect(resolveAppShortcutPin(app, table, false, catalog)).toBeNull();
   expect(resolveAppShortcutPin(app, table, true, null)).toBeNull();
-  expect(resolveAppShortcutPin(app, undefined, true, catalog)).toBeNull();
+  expect(resolveAppShortcutPin(app, undefined, true, catalog)).toEqual({
+    pinned: false,
+    input: {
+      projectId: app.projectId,
+      appId: app.appId,
+      pinned: true,
+    },
+  });
+  expect(resolveAppShortcutPin(app, undefined, true, [other, { ...active, pinned: true }])).toEqual(
+    {
+      pinned: true,
+      input: {
+        projectId: app.projectId,
+        appId: app.appId,
+        pinned: false,
+      },
+    },
+  );
 });
 
 it("resolves Base's single top bar only when narrow table chrome is active", () => {

@@ -141,5 +141,12 @@ export function useIosWorkspaceTabBar() {
     selectedTab: state.selectedTab,
     settingsOpen,
   });
-  return { enabled, primary, selected, selectedColor } as const;
+  return {
+    enabled,
+    primary,
+    selected,
+    selectedColor,
+    selectedTab: state.selectedTab,
+    settingsOpen,
+  } as const;
 }

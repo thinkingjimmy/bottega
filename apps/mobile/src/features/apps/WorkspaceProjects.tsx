@@ -220,7 +220,8 @@ function ProjectApps({
       appId,
       ...(route ? { route } : {}),
     });
-  const pinnedTables = apps.find((app) => app.appId === BOTTEGA_BASE_APP_ID)?.baseTablePins;
+  const baseApp = apps.find((app) => app.appId === BOTTEGA_BASE_APP_ID);
+  const pinnedTables = baseApp?.baseTablePins;
   const projectApps = apps.filter((app) => !app.builtIn);
 
   return (
@@ -249,6 +250,7 @@ function ProjectApps({
             testID={`bottega-app-${id}-${BOTTEGA_BASE_APP_ID}`}
             label={gt`Base`}
             builtIn
+            pinned={baseApp?.pinned}
             onPress={() => open(BOTTEGA_BASE_APP_ID)}
           />
           {pinnedTables?.map((table) => (

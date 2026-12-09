@@ -13,12 +13,13 @@ export function resolveAppShortcutPin(
   allowed: boolean,
   apps: ReadonlyArray<AppSummary> | null,
 ) {
-  if (!allowed || !app || (app.builtIn && (!table || !apps))) return null;
+  if (!allowed || !app || (app.builtIn && !apps)) return null;
+  const catalogEntry = apps?.find(
+    ({ appId, projectId }) => appId === app.appId && projectId === app.projectId,
+  );
   const pinned = table
-    ? apps
-        ?.find(({ appId, projectId }) => appId === app.appId && projectId === app.projectId)
-        ?.baseTablePins?.includes(table) === true
-    : app.pinned;
+    ? catalogEntry?.baseTablePins?.includes(table) === true
+    : (catalogEntry?.pinned ?? app.pinned);
   return {
     pinned,
     input: {

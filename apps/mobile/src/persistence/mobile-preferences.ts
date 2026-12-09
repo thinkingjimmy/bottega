@@ -31,6 +31,13 @@ import type { ComposerEnterBehavior } from "../lib/composerEnterBehavior";
 import type { FollowUpBehavior } from "../lib/followUpBehavior";
 import { isMicrophoneKind, type MicrophoneEntry } from "../lib/microphonePriority";
 import { MOBILE_THEME_IDS, type MobileThemeId, type MobileThemeMode } from "../lib/mobileTheme";
+// bottega: Persist customizable bottom dock direct slots and Slot 4 remembered destination.
+import {
+  sanitizeHomeDockDirectSlots,
+  sanitizeHomeDockSlotTarget,
+  type HomeDockDirectSlots,
+  type HomeDockSlotTarget,
+} from "../features/apps/workspace/homeDockSlots.logic";
 import * as MobileDatabase from "./mobile-database";
 import * as MobileSecureStorage from "./mobile-secure-storage";
 import { MobileStorageDecodeError, MobileStorageEncodeError } from "./mobile-storage";
@@ -131,6 +138,9 @@ export interface Preferences {
   readonly hiddenNavigationTabs?: readonly string[];
   /** Whether pull requests or issues last held the tab bar slot they share. */
   readonly sharedSlotTab?: "pullRequests" | "issues";
+  // bottega: Configurable direct slots (2 & 3) and E2 remembered Slot 4 destination for the home dock.
+  readonly homeDockDirectSlots?: HomeDockDirectSlots;
+  readonly homeDockOverflowSelection?: HomeDockSlotTarget;
   readonly pullRequestHideTestFiles?: boolean;
   readonly pullRequestHideViewedFiles?: boolean;
   /** Which hidden-by-default PR activity is shown: bot comments and resolved or dismissed ones. */
@@ -239,6 +249,8 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     navigationTabOrder?: readonly string[];
     hiddenNavigationTabs?: readonly string[];
     sharedSlotTab?: "pullRequests" | "issues";
+    homeDockDirectSlots?: HomeDockDirectSlots;
+    homeDockOverflowSelection?: HomeDockSlotTarget;
     pullRequestHideTestFiles?: boolean;
     pullRequestHideViewedFiles?: boolean;
     pullRequestActivityVisibility?: PullRequestActivityVisibility;
@@ -304,6 +316,16 @@ function sanitizePreferences(parsed: Preferences): Preferences {
 
   if (parsed.sharedSlotTab === "pullRequests" || parsed.sharedSlotTab === "issues") {
     preferences.sharedSlotTab = parsed.sharedSlotTab;
+  }
+
+  // bottega: Sanitize persisted home dock direct slots and E2 overflow selection.
+  const homeDockDirectSlots = sanitizeHomeDockDirectSlots(parsed.homeDockDirectSlots);
+  if (homeDockDirectSlots) {
+    preferences.homeDockDirectSlots = homeDockDirectSlots;
+  }
+  const homeDockOverflowSelection = sanitizeHomeDockSlotTarget(parsed.homeDockOverflowSelection);
+  if (homeDockOverflowSelection) {
+    preferences.homeDockOverflowSelection = homeDockOverflowSelection;
   }
 
   if (typeof parsed.pullRequestHideTestFiles === "boolean") {
