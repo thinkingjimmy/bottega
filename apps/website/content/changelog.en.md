@@ -4,6 +4,18 @@
 
 This file records product milestones, not internal implementation iterations. Dates describe when each capability reached its first coherent product form.
 
+## 2026-12-09 — v0.1.7
+
+- In a Base table on your phone, use the bottom toolbar to add a row, filter records, or choose which fields to show.
+- Tap an Open Artifact card in a reply to open its editor on your phone when on-device preview is available.
+- On a narrow Design canvas, open the toolbar’s ⋯ menu to choose tools such as Rectangle, Oval, and Arrow.
+  ![The compact Design toolbar with the ⋯ menu open, showing Rectangle, Oval, Arrow, and Line.](/changelog/v0.1.7/design-tools.png)
+- Press and hold either middle tab on the mobile home bar to replace it with a pinned app or Base table.
+- From Home or Settings on your phone, search for a setting, a conversation title, or text in a message.
+- The mobile conversation list shows which computers are offline and when your chats are syncing.
+- The desktop thread details panel remembers which sections you expand or collapse, including Code, Tasks, and Usage.
+- In Settings → Devices → Device sources, choose a custom Android emulator folder in a supported computer’s row if your connection can read files on that computer.
+
 ## 2026-12-09 — v0.1.6
 
 - Install and sign in to Claude Code, Codex, or Antigravity from a desktop chat while your draft stays in place.

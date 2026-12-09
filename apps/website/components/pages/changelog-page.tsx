@@ -52,7 +52,7 @@ export function ChangelogPageView({ locale }: { locale: Locale }) {
           </p>
           <div style={{ marginTop: 56 }}>
             {entries.map((entry) => (
-              <article className="entry" key={entry.date}>
+              <article className="entry" key={`${entry.date}-${entry.title}`}>
                 <div>
                   <p className="mono" style={{ fontSize: 13, color: "var(--ink-3)" }}>
                     {entry.date}

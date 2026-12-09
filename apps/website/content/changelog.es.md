@@ -2,6 +2,18 @@
 
 Este archivo registra hitos del producto, no iteraciones internas de implementación.
 
+## 2026-12-09 — v0.1.7
+
+- En una tabla de Base en el móvil, usa la barra inferior para añadir una fila, filtrar los registros o elegir qué campos se muestran.
+- Toca una tarjeta de Open Artifact en una respuesta para abrir su editor en el móvil cuando esté disponible la vista previa en el dispositivo.
+- Si el lienzo de Design es estrecho, abre el menú ⋯ de la barra de herramientas para elegir un rectángulo, un óvalo o una flecha.
+  ![Barra de herramientas compacta de Design con el menú ⋯ abierto y las herramientas de rectángulo, óvalo, flecha y línea.](/changelog/v0.1.7/design-tools.png)
+- Mantén pulsada una de las dos pestañas centrales de la barra de inicio del móvil para sustituirla por una app o una tabla de Base que hayas fijado.
+- Desde Inicio o Ajustes en el móvil, puedes buscar un ajuste, el título de una conversación o texto dentro de un mensaje.
+- La lista de conversaciones del móvil muestra qué ordenadores están sin conexión y cuándo se están sincronizando los chats.
+- En el escritorio, el panel de detalles del hilo recuerda qué secciones has desplegado o contraído, como Código, Tareas y Uso.
+- En Ajustes → Dispositivos → Orígenes de dispositivos, puedes elegir una carpeta de emuladores de Android en la fila de un ordenador compatible si la conexión permite leer sus archivos.
+
 ## 2026-12-09 — v0.1.6
 
 - Instala Claude Code, Codex o Antigravity e inicia sesión desde un chat de escritorio sin perder el borrador.
