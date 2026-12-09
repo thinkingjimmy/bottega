@@ -552,7 +552,11 @@ export function PreviewView({
   const releaseControl = () => serverSurfaceRef.current?.releaseControl();
   const moreMenuActions: PreviewMoreMenuActions | null = serverOwnsRendering
     ? {
-        hardReload: () => void adjustServerTab({ hardReload: true }),
+        // The desktop asks before leaving a page that blocks unload; the server asks only viewers.
+        hardReload:
+          nativeServerTab && previewBridge
+            ? desktopCall(previewBridge.hardReload)
+            : () => void adjustServerTab({ hardReload: true }),
         setColorScheme: (colorScheme) => void adjustServerTab({ colorScheme }),
         zoomIn: handleZoomIn,
         zoomOut: handleZoomOut,
