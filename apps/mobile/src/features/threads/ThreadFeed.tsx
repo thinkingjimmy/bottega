@@ -661,8 +661,8 @@ function AssistantForkButton(props: {
       }}
       className="items-center justify-center disabled:opacity-40"
       hitSlop={{ top: 8, bottom: 8 }}
-      // bottega: Keep Android tap separation while honoring enlarged iOS action sizing.
-      style={messageActionButtonStyle(props.buttonSize, { androidPaddingEnd: 16 })}
+      // bottega: Keep Android and iOS message action sizing uniform without trailing inset padding.
+      style={messageActionButtonStyle(props.buttonSize)}
     >
       {busy ? (
         <AppActivityIndicator size="small" />
@@ -2987,7 +2987,6 @@ function renderFeedEntry(
                 tintColor={iconSubtleColor}
                 buttonSize={props.replyActionSize.button}
                 iconSize={props.replyActionSize.icon}
-                compact={Platform.OS === "android"}
               />
               <AssistantShareButton
                 text={renderedText}

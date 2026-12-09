@@ -1,12 +1,12 @@
 /**
- * [INPUT]: Glass capsule props on non-Android platforms.
+ * [INPUT]: Glass capsule props and backdrop context hooks on non-Android platforms.
  * [OUTPUT]: Shared context types and passthrough stubs so iOS/web tests import AndroidLiquidGlass cleanly.
  * [POS]: Pairs with AndroidLiquidGlass.android.tsx for platform-scoped Android Liquid Glass rendering.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { ComponentRef, ReactNode, RefObject } from "react";
-import { View, type ViewStyle } from "react-native";
+import { createContext, use, type ComponentRef, type ReactNode, type RefObject } from "react";
+import { View, type StyleProp, type ViewProps, type ViewStyle } from "react-native";
 
 export type AndroidGlassBackdropHandle = {
   readonly backdropId: string | null;
@@ -20,8 +20,21 @@ export interface AndroidLiquidGlassCapsuleProps {
   readonly blurRadius?: number;
   readonly refractionStrength?: number;
   readonly contentSized?: boolean;
-  readonly style?: ViewStyle;
+  readonly pointerEvents?: ViewProps["pointerEvents"];
+  readonly style?: StyleProp<ViewStyle>;
+  readonly contentStyle?: StyleProp<ViewStyle>;
   readonly children: ReactNode;
+}
+
+export const AndroidGlassBackdropContext = createContext<AndroidGlassBackdropHandle | null>(null);
+const EmptyBackdropHandleContext = createContext<AndroidGlassBackdropHandle | null>(null);
+
+export function useAndroidGlassBackdrop(): AndroidGlassBackdropHandle | null {
+  return use(AndroidGlassBackdropContext);
+}
+
+export function useAndroidGlassBackdropHandle(): AndroidGlassBackdropHandle | null {
+  return use(EmptyBackdropHandleContext);
 }
 
 export function AndroidLiquidGlassBackdropHost(props: {
@@ -33,5 +46,9 @@ export function AndroidLiquidGlassBackdropHost(props: {
 }
 
 export function AndroidLiquidGlassCapsule(props: AndroidLiquidGlassCapsuleProps) {
-  return <View style={props.style}>{props.children}</View>;
+  return (
+    <View pointerEvents={props.pointerEvents} style={props.style}>
+      {props.children}
+    </View>
+  );
 }

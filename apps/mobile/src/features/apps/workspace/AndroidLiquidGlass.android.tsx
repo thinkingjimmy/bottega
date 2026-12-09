@@ -1,13 +1,22 @@
 /**
  * [INPUT]: Theme polarity, backdrop handle, capsule radius, and optional optical tuning props on Android.
- * [OUTPUT]: Native AGSL Liquid Glass capsule on API 33+, BlurView fallback on API 31–32, and translucent card below API 31.
- * [POS]: Shared Android glass container used by AndroidHomeDock pills, compose circle, and long-press menus.
+ * [OUTPUT]: Native AGSL Liquid Glass capsule on API 33+, BlurView fallback on API 31–32, translucent card below API 31, and screen-scoped backdrop context.
+ * [POS]: Shared Android glass container used by AndroidHomeDock, floating thread controls, composer surfaces, and long-press menus.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { requireNativeView, requireOptionalNativeModule } from "expo";
 import { BlurTargetView } from "expo-blur";
-import type { ComponentRef, ReactNode, RefObject } from "react";
+import {
+  createContext,
+  use,
+  useId,
+  useMemo,
+  useRef,
+  type ComponentRef,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { Platform, View, type ViewProps, type ViewStyle } from "react-native";
 
 import { AndroidFrostedGlassCapsule } from "./AndroidFrostedGlassCapsule";
@@ -16,6 +25,18 @@ import type {
   AndroidLiquidGlassCapsuleProps,
 } from "./AndroidLiquidGlass";
 import { resolveAndroidGlassInnerStyle, resolveAndroidGlassTier } from "./androidHomeDock.logic";
+
+export const AndroidGlassBackdropContext = createContext<AndroidGlassBackdropHandle | null>(null);
+
+export function useAndroidGlassBackdrop(): AndroidGlassBackdropHandle | null {
+  return use(AndroidGlassBackdropContext);
+}
+
+export function useAndroidGlassBackdropHandle(): AndroidGlassBackdropHandle {
+  const backdropId = useId();
+  const blurTargetRef = useRef<ComponentRef<typeof View> | null>(null);
+  return useMemo<AndroidGlassBackdropHandle>(() => ({ backdropId, blurTargetRef }), [backdropId]);
+}
 
 interface NativeLiquidGlassControlsModule {
   readonly supportsLiquidGlass?: boolean;
@@ -99,7 +120,9 @@ export function AndroidLiquidGlassCapsule({
   blurRadius,
   refractionStrength,
   contentSized = false,
+  pointerEvents,
   style,
+  contentStyle,
   children,
 }: AndroidLiquidGlassCapsuleProps) {
   const apiLevel = Number(Platform.Version);
@@ -121,14 +144,18 @@ export function AndroidLiquidGlassCapsule({
 
   if (canUseLiquidGlass && NativeLiquidGlass && backdrop?.backdropId) {
     return (
-      <View style={[{ borderRadius: radius }, outerContentStyle, shadowStyle, style]}>
+      <View
+        pointerEvents={pointerEvents}
+        style={[{ borderRadius: radius }, outerContentStyle, shadowStyle, style]}
+      >
         <NativeLiquidGlass
           backdropId={backdrop.backdropId}
           cornerRadius={radius}
           dark={isDark}
           blurRadius={blurRadius ?? 14}
           refractionStrength={refractionStrength ?? 0.24}
-          style={[innerLayoutStyle, { borderRadius: radius, overflow: "hidden" }]}
+          pointerEvents={pointerEvents}
+          style={[innerLayoutStyle, { borderRadius: radius, overflow: "hidden" }, contentStyle]}
         >
           {children}
         </NativeLiquidGlass>
@@ -142,7 +169,9 @@ export function AndroidLiquidGlassCapsule({
       blurTarget={tier === "blur" ? (backdrop?.blurTargetRef ?? null) : null}
       radius={radius}
       contentSized={contentSized}
+      pointerEvents={pointerEvents}
       style={[outerContentStyle, style]}
+      contentStyle={contentStyle}
     >
       {children}
     </AndroidFrostedGlassCapsule>
