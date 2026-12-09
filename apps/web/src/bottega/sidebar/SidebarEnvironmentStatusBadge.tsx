@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Host availability issue, computer label/machine metadata, and optional compact layout overrides.
- * [OUTPUT]: Quiet Connecting / Reconnecting / Offline status dots, badges, and single-call sidebar row cells matching Connect Settings.
- * [POS]: Owns host availability presentation for web/desktop sidebar rows, single-line rows, tooltips, and top tabs.
+ * [INPUT]: Host availability issue, sidebar row layout/status state, and computer label/machine metadata.
+ * [OUTPUT]: Row availability policy hook, quiet Connecting / Reconnecting / Offline badges, and single-call sidebar row cells.
+ * [POS]: Owns host availability policy and presentation for web/desktop sidebar rows, single-line rows, tooltips, and top tabs.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -27,14 +27,46 @@ export function environmentAvailabilityLabel(
   }
 }
 
-export function appendEnvironmentAvailabilityToStatus(
-  baseStatusLabel: string | null,
-  availability: EnvironmentListIssue | null,
-  gt: ReturnType<typeof useGT>,
-): string | null {
-  if (availability === null) return baseStatusLabel;
-  const hostLabel = environmentAvailabilityLabel(availability, gt);
-  return baseStatusLabel === null ? hostLabel : `${baseStatusLabel}, ${hostLabel}`;
+export function useSidebarRowEnvironmentAvailability(input: {
+  readonly variant: "card" | "slim" | "folder" | "folder-multiline";
+  readonly variantAction: "settle" | "unsettle" | "unsnooze";
+  readonly snoozeWakeLabelText: string | null;
+  readonly pendingSync: boolean;
+  readonly isDraftStatus: boolean;
+  readonly topStatusIcon: string | null;
+  readonly topStatusLabel: string | null;
+  readonly environmentAvailability?: EnvironmentListIssue | undefined;
+}): {
+  readonly badge: EnvironmentListIssue | null;
+  readonly accessibilityStatusLabel: string | null;
+} {
+  const gt = useGT();
+  const isCard = input.variant === "card";
+  const inFolderRow = input.variant === "folder" || input.variant === "folder-multiline";
+  const showsPrimaryConnectionStatus =
+    input.topStatusIcon === "connection" &&
+    !input.pendingSync &&
+    (isCard ||
+      (inFolderRow && !(input.variantAction === "unsnooze" && input.snoozeWakeLabelText !== null)));
+  const badge = showsPrimaryConnectionStatus ? null : (input.environmentAvailability ?? null);
+
+  const baseStatusLabel = input.isDraftStatus
+    ? gt`Unsent draft`
+    : input.pendingSync
+      ? gt`Pending`
+      : input.topStatusLabel;
+  const accessibilityHostBadge =
+    !input.isDraftStatus && !input.pendingSync && input.topStatusIcon === "connection"
+      ? null
+      : (input.environmentAvailability ?? null);
+  const accessibilityStatusLabel =
+    accessibilityHostBadge === null
+      ? baseStatusLabel
+      : baseStatusLabel === null
+        ? environmentAvailabilityLabel(accessibilityHostBadge, gt)
+        : `${baseStatusLabel}, ${environmentAvailabilityLabel(accessibilityHostBadge, gt)}`;
+
+  return { badge, accessibilityStatusLabel };
 }
 
 export function SidebarEnvironmentStatusDot(props: {

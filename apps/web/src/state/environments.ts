@@ -14,10 +14,10 @@ import { appAtomRegistry } from "../rpc/atomRegistry";
 import {
   environmentPresentations,
   environmentSummaries,
-  // bottega: Expose connecting/reconnecting/offline availability for sidebar and top-tab indicators.
-  environmentAvailabilityByIdAtom,
   useEnvironmentPresentation,
 } from "./presentation";
+// bottega: Read connecting/reconnecting/offline availability from an isolated Bottega atom.
+import { environmentAvailabilityByIdAtom } from "../bottega/sidebar/environmentAvailabilityAtom";
 import { primaryEnvironmentIdAtom } from "./primaryEnvironment";
 import { relayEnvironmentDiscovery } from "./relay";
 import { usePreparedConnection } from "./session";

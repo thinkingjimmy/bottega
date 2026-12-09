@@ -109,10 +109,10 @@ import { pullRequestStatus } from "../pull-requests/pullRequestStatus";
 // bottega: Surface connecting, reconnecting, and offline computer indicators on thread list rows.
 import {
   normalizeConnectionRowStatus,
-  resolveRowAvailabilityIndicator,
   type EnvironmentListIssue,
 } from "@t3tools/client-runtime/bottega/environment-availability";
 import {
+  resolveMobileRowEnvironmentIndicator,
   ThreadRowConnectionIndicator,
   ThreadRowEnvironmentSubtitle,
   threadRowConnectionLabel,
@@ -978,11 +978,12 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     },
     m,
   );
-  // bottega: Show host availability whenever the active layout does not already render a connection status.
-  const environmentIndicator =
-    variant === "slim"
-      ? (props.environmentAvailability ?? null)
-      : resolveRowAvailabilityIndicator(status, props.environmentAvailability);
+  // bottega: Resolve host indicator in the Bottega helper based on whether this layout renders connection status.
+  const environmentIndicator = resolveMobileRowEnvironmentIndicator({
+    variant,
+    status,
+    environmentAvailability: props.environmentAvailability,
+  });
   const rowAccessibilityLabel = [
     baseAccessibilityLabel,
     environmentIndicator ? threadRowConnectionLabel(environmentIndicator, gt) : null,

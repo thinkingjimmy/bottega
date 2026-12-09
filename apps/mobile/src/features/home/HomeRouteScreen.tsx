@@ -24,11 +24,9 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell
 import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 
 import { useProjects } from "../../state/entities";
-// bottega: Read environment availability for Home filter status normalization.
-import {
-  environmentAvailabilityByIdAtom,
-  threadListEnvironmentsAtom,
-} from "../../state/presentation";
+import { threadListEnvironmentsAtom } from "../../state/presentation";
+// bottega: Read environment availability from an isolated Bottega atom so presentation.ts stays untouched.
+import { environmentAvailabilityByIdAtom } from "../apps/workspace/environmentAvailabilityAtom";
 import {
   searchThreadShellsAtom,
   steadyNavigationThreadShellsAtom,

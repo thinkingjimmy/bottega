@@ -123,12 +123,12 @@ import {
   type EnvironmentListIssue,
 } from "@t3tools/client-runtime/bottega/environment-availability";
 import {
-  appendEnvironmentAvailabilityToStatus,
   SidebarEnvironmentCompactLane,
   SidebarEnvironmentMetaSlot,
   SidebarEnvironmentSingleLineIndicator,
   SidebarEnvironmentStatusBadge,
   SidebarEnvironmentWideLane,
+  useSidebarRowEnvironmentAvailability,
 } from "~/bottega/sidebar/SidebarEnvironmentStatusBadge";
 import {
   hasUnseenCompletion,
@@ -1243,29 +1243,21 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       </span>
     ) : null;
 
-  // bottega: Derive visual badge from whether this row layout actually renders a primary connection status,
-  // and build the accessible name from the final status slot plus host availability.
-  const isCard = variant === "card";
-  const inFolderRow = variant === "folder" || variant === "folder-multiline";
-  const showsPrimaryConnectionStatus =
-    topStatus?.icon === "connection" &&
-    !pendingSync &&
-    (isCard ||
-      (inFolderRow && !(variantAction === "unsnooze" && props.snoozeWakeLabelText !== null)));
-  const environmentBadge = showsPrimaryConnectionStatus
-    ? null
-    : (props.environmentAvailability ?? null);
-  const accessibilityHostBadge =
-    !isDraftStatus && !pendingSync && topStatus?.icon === "connection"
-      ? null
-      : (props.environmentAvailability ?? null);
+  // bottega: Resolve visual host badge and accessible status text in the Bottega sidebar module.
+  const { badge: environmentBadge, accessibilityStatusLabel } =
+    useSidebarRowEnvironmentAvailability({
+      variant,
+      variantAction,
+      snoozeWakeLabelText: props.snoozeWakeLabelText,
+      pendingSync,
+      isDraftStatus,
+      topStatusIcon: topStatus?.icon ?? null,
+      topStatusLabel: topStatus?.label ?? null,
+      environmentAvailability: props.environmentAvailability,
+    });
   const accessibility = resolveSidebarRowAccessibility({
     title: thread.title,
-    statusLabel: appendEnvironmentAvailabilityToStatus(
-      isDraftStatus ? gt`Unsent draft` : pendingSync ? gt`Pending` : (topStatus?.label ?? null),
-      accessibilityHostBadge,
-      gt,
-    ),
+    statusLabel: accessibilityStatusLabel,
     projectDisplayName: props.projectDisplayName,
     isActive: props.isActive,
   });
@@ -1480,6 +1472,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
 
   const diff = latestRunDiff(thread);
   // bottega: Reserve card space for task branches and worktree indicators.
+  const isCard = variant === "card";
   const showsWorktree = Boolean(checkoutThread.branch && checkoutThread.worktreePath?.trim());
   const identityIcons = (
     <span aria-hidden className="pointer-events-none inline-flex shrink-0 items-center gap-1">

@@ -39,11 +39,9 @@ import {
 import { useThreadListV2ShelfPreferences } from "./use-thread-list-v2-shelf-preferences";
 import { useThreadListNow } from "./use-thread-list-now";
 import { usePendingThreadOrder } from "../../state/thread-order";
-// bottega: Read environment availability for sidebar thread rows and filter status labels.
-import {
-  environmentAvailabilityByIdAtom,
-  threadListEnvironmentsAtom,
-} from "../../state/presentation";
+import { threadListEnvironmentsAtom } from "../../state/presentation";
+// bottega: Read environment availability from an isolated Bottega atom so presentation.ts stays untouched.
+import { environmentAvailabilityByIdAtom } from "../apps/workspace/environmentAvailabilityAtom";
 import { threadRowPermissionsAtom } from "../../state/thread-row-permissions-atom";
 import { DEFAULT_THREAD_ROW_PERMISSIONS } from "../../state/thread-row-permissions";
 import {

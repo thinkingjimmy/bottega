@@ -1,6 +1,4 @@
 import { useAtomValue } from "@effect/atom-react";
-// bottega: Derive connecting/reconnecting/offline states consistently with Connect Settings for web/desktop lists.
-import { createEnvironmentAvailabilityByIdAtom } from "@t3tools/client-runtime/bottega/environment-availability";
 import type { EnvironmentPresentation } from "@t3tools/client-runtime/connection";
 import {
   createEnvironmentPresentationAtoms,
@@ -12,8 +10,6 @@ import { Atom } from "effect/reactivity";
 import { shallow } from "zustand/shallow";
 
 import { environmentCatalog } from "../connection/catalog";
-// bottega: Feed relay discovery availability into offline computer detection.
-import { relayEnvironmentDiscovery } from "./relay";
 import { environmentServerConfigsAtom, serverEnvironment } from "./server";
 import { expectsPrimaryEnvironment } from "./shell";
 
@@ -46,13 +42,6 @@ export const environmentHostPressureAtom = Atom.make((get) => {
 export const environmentSummaries = createEnvironmentSummaryAtoms({
   catalogValueAtom: environmentCatalog.catalogValueAtom,
   presentationAtom: environmentPresentations.presentationAtom,
-});
-
-// bottega: Track non-online computers with referential stability for sidebar rows and hover tooltips.
-export const environmentAvailabilityByIdAtom = createEnvironmentAvailabilityByIdAtom({
-  catalogValueAtom: environmentCatalog.catalogValueAtom,
-  presentationAtom: environmentPresentations.presentationAtom,
-  discoveryStateValueAtom: relayEnvironmentDiscovery.stateValueAtom,
 });
 
 const EMPTY_ENVIRONMENT_PRESENTATION_ATOM = Atom.make<EnvironmentPresentation | null>(null).pipe(

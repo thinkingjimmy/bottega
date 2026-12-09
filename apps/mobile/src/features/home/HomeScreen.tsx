@@ -71,11 +71,9 @@ import { useThreadListNow } from "../threads/use-thread-list-now";
 import { useSearchScrollRestoration } from "../layout/workspace/useSearchScrollRestoration";
 import { useThreadJumpShortcuts } from "../keyboard/threadKeyboardShortcuts";
 import { usePendingThreadOrder } from "../../state/thread-order";
-// bottega: Read environment availability to surface connecting/offline indicators on Home thread rows.
-import {
-  environmentAvailabilityByIdAtom,
-  threadListEnvironmentsAtom,
-} from "../../state/presentation";
+import { threadListEnvironmentsAtom } from "../../state/presentation";
+// bottega: Read environment availability from an isolated Bottega atom so presentation.ts stays untouched.
+import { environmentAvailabilityByIdAtom } from "../apps/workspace/environmentAvailabilityAtom";
 import { threadRowPermissionsAtom } from "../../state/thread-row-permissions-atom";
 import { DEFAULT_THREAD_ROW_PERMISSIONS } from "../../state/thread-row-permissions";
 import type { PendingNewTask } from "../../state/use-pending-new-tasks";
