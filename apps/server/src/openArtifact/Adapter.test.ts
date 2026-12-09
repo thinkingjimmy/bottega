@@ -7,7 +7,8 @@
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import { ThreadId } from "@t3tools/contracts";
+import { ThreadId, TurnItemId } from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -30,6 +31,10 @@ it.effect("checks thread ownership before reading and replaces a dead daemon onc
     const owner = ThreadId.make("artifact-owner");
     const neighbor = ThreadId.make("artifact-neighbor");
     const artifact = "art_0123456789";
+    const cardId = TurnItemId.make(
+      "artifact-2f3d0f7847c6a6ad5d0dde1b2bbf10334e462bb5579f40ad94e8c77c2f8b69fe",
+    );
+    const when = DateTime.makeUnsafe("2026-11-26T09:35:00Z");
     const url = `open-artifact://artifact/${artifact}`;
     const daemons: Array<{ alive: boolean; closed: boolean }> = [];
     const detachments: object[] = [];
@@ -38,7 +43,7 @@ it.effect("checks thread ownership before reading and replaces a dead daemon onc
       daemons.push(state);
       return {
         token: "unused",
-        origin: "http://127.0.0.1:9170",
+        origin: `http://127.0.0.1:${9170 + daemons.length}`,
         alive: () => state.alive,
         close: async () => {
           state.closed = true;
@@ -81,6 +86,33 @@ it.effect("checks thread ownership before reading and replaces a dead daemon onc
       Layer.mock(ThreadManagementService)({
         getThreadShell: (id) =>
           Effect.succeed({ ...liveThreadShell(id), worktreePath: "/fixture" }),
+        getTurnItem: ({ threadId, itemId }) =>
+          Effect.succeed({
+            item:
+              threadId === owner && itemId === cardId
+                ? {
+                    type: "system_notice",
+                    id: cardId,
+                    threadId: owner,
+                    runId: null,
+                    nodeId: null,
+                    providerThreadId: null,
+                    providerTurnId: null,
+                    nativeItemRef: null,
+                    parentItemId: null,
+                    ordinal: 0,
+                    status: "completed",
+                    title: "Design",
+                    message: "Design",
+                    level: "info",
+                    startedAt: when,
+                    completedAt: when,
+                    updatedAt: when,
+                    openArtifactId: artifact,
+                    openArtifactType: "design",
+                  }
+                : null,
+          }),
       }),
       Layer.succeed(
         HttpClient.HttpClient,
@@ -122,6 +154,9 @@ it.effect("checks thread ownership before reading and replaces a dead daemon onc
       const read = adapter.call(owner, "Artifact", { action: "read", url });
       expect(yield* Effect.all([read, read], { concurrency: 2 })).toHaveLength(2);
       expect(daemons.map(({ closed }) => closed)).toEqual([true, false]);
+      expect(yield* adapter.resolveCard({ threadId: owner, artifactItemId: cardId })).toEqual({
+        url: `http://127.0.0.1:9172/a/${artifact}`,
+      });
     }).pipe(Effect.provide(Adapter.layer.pipe(Layer.provide(services))));
 
     expect(daemons.map(({ closed }) => closed)).toEqual([true, true]);

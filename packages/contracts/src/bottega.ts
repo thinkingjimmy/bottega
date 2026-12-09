@@ -18,9 +18,11 @@ import {
   ThreadId,
   TrimmedNonEmptyString,
   TrimmedString,
+  TurnItemId,
 } from "./baseSchemas.ts";
 import { ModelSelection } from "./modelSelection.ts";
 import { OPEN_ARTIFACT_TYPE_IDS } from "./openArtifactTypes.ts";
+import { PREVIEW_URL_MAX_LENGTH } from "./preview.ts";
 import { ProviderInstanceId } from "./providerInstance.ts";
 
 export { OPEN_ARTIFACT_TYPE_IDS, isOpenArtifactTypeId } from "./openArtifactTypes.ts";
@@ -634,6 +636,18 @@ export const AndroidAvdDirectoryChoice = Schema.Struct({
   error: Schema.optionalKey(Schema.Literals(["permission_denied"])),
 });
 export type AndroidAvdDirectoryChoice = typeof AndroidAvdDirectoryChoice.Type;
+
+export const PreviewResolveArtifactInput = Schema.Struct({
+  threadId: ThreadId,
+  artifactItemId: TurnItemId,
+  artifactThreadId: Schema.optionalKey(ThreadId),
+});
+export type PreviewResolveArtifactInput = typeof PreviewResolveArtifactInput.Type;
+
+export const PreviewResolveArtifactResult = Schema.Struct({
+  url: TrimmedNonEmptyString.check(Schema.isMaxLength(PREVIEW_URL_MAX_LENGTH)),
+});
+export type PreviewResolveArtifactResult = typeof PreviewResolveArtifactResult.Type;
 
 export const DeviceInspectAndroidAvdDirectoryInput = Schema.Struct({
   /** Optional custom directory path to resolve, validate, and scan for AVDs. */
