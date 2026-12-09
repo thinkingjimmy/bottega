@@ -250,6 +250,45 @@ describe("deriveWorkspacePaneLayout", () => {
       auxiliaryPaneVisible: true,
     });
   });
+
+  // bottega: Verify deriveWorkspacePaneLayout wires resized sidebar width into content width and inspector suppression.
+  it("applies a resized primary sidebar width and steps it aside when an opened inspector no longer fits", () => {
+    const layout = deriveLayout({ width: 1_280, height: 800, androidWorkspace: true });
+
+    expect(
+      deriveWorkspacePaneLayout({
+        layout,
+        viewportWidth: 1_280,
+        primarySidebarPreferredVisible: true,
+        primarySidebarPreferredWidth: 460,
+        primarySidebarResizeEnabled: true,
+        primarySidebarReservedWidth: 4,
+        auxiliaryPanePreferredVisible: false,
+      }),
+    ).toMatchObject({
+      primarySidebarVisible: true,
+      primarySidebarWidth: 460,
+      primarySidebarResizable: true,
+      contentPaneWidth: 820,
+    });
+
+    expect(
+      deriveWorkspacePaneLayout({
+        layout,
+        viewportWidth: 1_280,
+        primarySidebarPreferredVisible: true,
+        primarySidebarPreferredWidth: 500,
+        primarySidebarResizeEnabled: true,
+        auxiliaryPanePreferredVisible: true,
+        auxiliaryPanePreferredWidth: 480,
+      }),
+    ).toMatchObject({
+      primarySidebarVisible: false,
+      primarySidebarSuppressedByAuxiliary: true,
+      primarySidebarResizable: false,
+      auxiliaryPaneVisible: true,
+    });
+  });
 });
 
 describe("alignListPaneToHinge", () => {
