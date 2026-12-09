@@ -1814,6 +1814,7 @@
   ],
   "234faf7d865dd9e7": "Não foi possível pesquisar nas mensagens das threads",
   "23556f5bd5185c9e": "Fazer uma captura de tela do dispositivo",
+  "235598bb7191b5b8": "Buscar comandos",
   "2356c8d5dd6540f1": [
     [
       "count",
@@ -4397,6 +4398,7 @@
   "56a8ce1ec65b9995": ["Atualizado para ", ["version"], "."],
   "56aab9a5adf8bd92": "Não foi possível carregar as solicitações de máquinas:",
   "56b08973f1be2a25": "Feedback enviado para a OpenAI",
+  "56b74515b80d312a": "Buscar skills",
   "56bd72aaa2940cfb": "Pastas demais",
   "56bee13ecd65205d": "Armazenado com segurança, nunca mostrado ao agente",
   "56dd442cf27bf0b9": "arquivar",
@@ -8514,6 +8516,7 @@
   "9ee750a6d1e32a08": "Funções declaradas",
   "9ee8326c8132871d": "concluir automaticamente",
   "9ef3a733ac26bb62": "Chamadas de ferramentas no chat",
+  "9f05914d31d28e67": "Buscar referências e skills",
   "9f0a7987478b5887": "Agendamento",
   "9f18808ae1cd9c06": "É preciso ter um visualizador compatível instalado. Verifique sua conexão e tente novamente.",
   "9f1dabe030d1d7d5": ["De ", ["branchName"]],

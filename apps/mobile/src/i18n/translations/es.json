@@ -1802,6 +1802,7 @@
   ],
   "234faf7d865dd9e7": "No se pudo buscar en los mensajes de los hilos",
   "23556f5bd5185c9e": "Hacer una captura de pantalla del dispositivo",
+  "235598bb7191b5b8": "Buscar comandos",
   "2356c8d5dd6540f1": [
     [
       "count",
@@ -4390,6 +4391,7 @@
   "56a8ce1ec65b9995": ["Actualizado a ", ["version"], "."],
   "56aab9a5adf8bd92": "No se pudieron cargar las solicitudes de equipos:",
   "56b08973f1be2a25": "Comentarios enviados a OpenAI",
+  "56b74515b80d312a": "Buscar skills",
   "56bd72aaa2940cfb": "Demasiadas carpetas",
   "56bee13ecd65205d": "Guardado de forma segura, nunca se muestra al agente",
   "56dd442cf27bf0b9": "archivar",
@@ -8514,6 +8516,7 @@
   "9ee750a6d1e32a08": "Funciones declaradas",
   "9ee8326c8132871d": "resolver automáticamente",
   "9ef3a733ac26bb62": "Llamadas a herramientas en el chat",
+  "9f05914d31d28e67": "Buscar referencias y skills",
   "9f0a7987478b5887": "Programación",
   "9f18808ae1cd9c06": "Debe haber un visor compatible instalado. Revisa tu conexión e inténtalo de nuevo.",
   "9f1dabe030d1d7d5": ["Desde ", ["branchName"]],

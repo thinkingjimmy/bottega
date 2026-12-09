@@ -1811,6 +1811,7 @@
   ],
   "234faf7d865dd9e7": "Thread-Nachrichten konnten nicht durchsucht werden",
   "23556f5bd5185c9e": "Bildschirmfoto des Geräts erstellen",
+  "235598bb7191b5b8": "Befehle suchen",
   "2356c8d5dd6540f1": [
     [
       "count",
@@ -4421,6 +4422,7 @@
   "56a8ce1ec65b9995": ["Auf ", ["version"], " aktualisiert."],
   "56aab9a5adf8bd92": "Rechneranfragen konnten nicht geladen werden:",
   "56b08973f1be2a25": "Feedback an OpenAI gesendet",
+  "56b74515b80d312a": "Skills suchen",
   "56bd72aaa2940cfb": "Zu viele Ordner",
   "56bee13ecd65205d": "Sicher gespeichert, dem Agenten nie angezeigt",
   "56dd442cf27bf0b9": "archivieren",
@@ -8520,6 +8522,7 @@
   "9ee750a6d1e32a08": "Deklarierte Funktionen",
   "9ee8326c8132871d": "automatisch erledigen",
   "9ef3a733ac26bb62": "Tool-Aufrufe im Chat",
+  "9f05914d31d28e67": "Referenzen & Skills suchen",
   "9f0a7987478b5887": "Zeitplan",
   "9f18808ae1cd9c06": "Ein kompatibler Viewer muss installiert sein. Prüfe deine Verbindung und versuch es erneut.",
   "9f1dabe030d1d7d5": ["Von ", ["branchName"]],

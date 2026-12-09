@@ -1860,6 +1860,7 @@
   ],
   "234faf7d865dd9e7": "Nie udało się przeszukać wiadomości wątku",
   "23556f5bd5185c9e": "Wykonaj zrzut ekranu urządzenia",
+  "235598bb7191b5b8": "Szukaj poleceń",
   "2356c8d5dd6540f1": [
     [
       "count",
@@ -4596,6 +4597,7 @@
   "56a8ce1ec65b9995": ["Zaktualizowano do ", ["version"], "."],
   "56aab9a5adf8bd92": "Nie udało się wczytać żądań komputerów:",
   "56b08973f1be2a25": "Informacja zwrotna wysłana do OpenAI",
+  "56b74515b80d312a": "Szukaj umiejętności",
   "56bd72aaa2940cfb": "Za dużo folderów",
   "56bee13ecd65205d": "Przechowywane bezpiecznie, nigdy niewidoczne dla agenta",
   "56dd442cf27bf0b9": "archiwum",
@@ -9121,6 +9123,7 @@
   "9ee750a6d1e32a08": "Declared functions",
   "9ee8326c8132871d": "automatyczne dokańczanie",
   "9ef3a733ac26bb62": "Wywołania narzędzi na czacie",
+  "9f05914d31d28e67": "Szukaj odwołań i umiejętności",
   "9f0a7987478b5887": "Harmonogram",
   "9f18808ae1cd9c06": "Trzeba zainstalować zgodną przeglądarkę dokumentów. Sprawdź połączenie i spróbuj ponownie.",
   "9f1dabe030d1d7d5": ["Z ", ["branchName"]],

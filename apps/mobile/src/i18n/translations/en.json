@@ -1786,6 +1786,7 @@
   ],
   "234faf7d865dd9e7": "Couldn't search thread messages",
   "23556f5bd5185c9e": "Take a screenshot of the device",
+  "235598bb7191b5b8": "Search commands",
   "2356c8d5dd6540f1": [
     [
       "count",
@@ -4349,6 +4350,7 @@
   "56a8ce1ec65b9995": ["Updated to ", ["version"], "."],
   "56aab9a5adf8bd92": "Could not load machine requests:",
   "56b08973f1be2a25": "Feedback sent to OpenAI",
+  "56b74515b80d312a": "Search skills",
   "56bd72aaa2940cfb": "Too many folders",
   "56bee13ecd65205d": "Stored securely, never shown to the agent",
   "56dd442cf27bf0b9": "archive",
@@ -8422,6 +8424,7 @@
   "9ee750a6d1e32a08": "Declared functions",
   "9ee8326c8132871d": "auto-settle",
   "9ef3a733ac26bb62": "Tool calls in chat",
+  "9f05914d31d28e67": "Search references & skills",
   "9f0a7987478b5887": "Schedule",
   "9f18808ae1cd9c06": "A compatible viewer must be installed. Check your connection and try again.",
   "9f1dabe030d1d7d5": ["From ", ["branchName"]],
