@@ -6,7 +6,7 @@
  */
 
 import { useState, type ReactNode } from "react";
-import { Download, Ellipsis, Info, Pencil, Sigma, Trash2, Upload } from "lucide-react";
+import { ChevronLeft, Download, Ellipsis, Info, Pencil, Sigma, Trash2, Upload } from "lucide-react";
 import { Button } from "../../components/controls/button";
 import {
   DropdownMenu,
@@ -120,6 +120,39 @@ export function TableDescriptionInfo({ description }: { description: string }) {
         <p className="table-description-popover-body">{description}</p>
       </PopoverContent>
     </Popover>
+  );
+}
+
+export function MobileTableBar({
+  title,
+  subtitle,
+  onBack,
+  onMore,
+}: {
+  title: string;
+  subtitle: string;
+  onBack: () => void;
+  onMore: () => void;
+}) {
+  const t = useBaseText();
+  return (
+    <header className="mobile-table-bar">
+      <button type="button" className="mobile-bar-circle" aria-label={t("tables")} onClick={onBack}>
+        <ChevronLeft size={20} aria-hidden />
+      </button>
+      <div className="mobile-bar-heading">
+        <h1>{title}</h1>
+        <span className="row-count">{subtitle}</span>
+      </div>
+      <button
+        type="button"
+        className="mobile-bar-circle"
+        aria-label={t("moreActions")}
+        onClick={onMore}
+      >
+        <Ellipsis size={18} aria-hidden />
+      </button>
+    </header>
   );
 }
 

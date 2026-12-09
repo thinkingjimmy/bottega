@@ -1,0 +1,428 @@
+/**
+ * [INPUT]: The active Base view, its real toolbar actions, bulk selection state, and column metadata.
+ * [OUTPUT]: A floating mobile bottom action dock and touch-sized bottom sheets for sort, group, filter, and fields.
+ * [POS]: Replaces the crowded top toolbar actions on narrow touch screens across all six Base views.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import { useState } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  Check,
+  Columns3,
+  Ellipsis,
+  Eye,
+  EyeOff,
+  Funnel,
+  ListTree,
+  Plus,
+  Search,
+  SquareCheck,
+} from "lucide-react";
+import { Button } from "../../components/controls/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../components/overlays/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "../../components/overlays/dropdown-menu";
+import type { Filter, View } from "../../core/model/views";
+import type { BaseTable } from "../../data/catalog";
+import { useBaseText } from "../i18n/translate";
+import { ColumnMenuItems, columnIcon, type ColumnActions } from "./ColumnMenu";
+import { FilterForm } from "./Filters";
+
+type SheetKind = "group" | "sort" | "filter" | "fields" | null;
+
+export function MobileActionDock({
+  table,
+  view,
+  savingView,
+  writable,
+  columnActions,
+  findRecords,
+  addRow,
+  onFilter,
+  changeSort,
+  changeGroup,
+  selection,
+}: {
+  table: BaseTable;
+  view: View;
+  savingView: boolean;
+  writable: boolean;
+  columnActions: ColumnActions;
+  findRecords: () => void;
+  addRow: () => void;
+  onFilter: (filter: Filter[]) => void;
+  changeSort: (column: string) => void;
+  changeGroup: (column: string) => void;
+  selection?:
+    | {
+        active: boolean;
+        count: number;
+        enter: () => void;
+        clear: () => void;
+        remove: () => void;
+      }
+    | undefined;
+}) {
+  const t = useBaseText();
+  const [sheet, setSheet] = useState<SheetKind>(null);
+  const filters = view.config.filter ?? [];
+  const hasGroup = view.kind === "table" || view.kind === "kanban";
+  const isGrouped =
+    (view.kind === "table" && Boolean(view.config.groupBy)) ||
+    (view.kind === "kanban" && Boolean(view.config.groupBy));
+  const listSort = view.kind === "list" ? (view.config.sort ?? []) : undefined;
+  const hiddenCount =
+    view.kind === "table" && columnActions.hidden
+      ? table.columns.filter(({ id }) => columnActions.hidden!.has(id)).length
+      : 0;
+  const boardTitle = view.kind === "kanban" ? view.config.cardTitle : undefined;
+  const showSelectionDock = Boolean(view.kind === "table" && selection?.active);
+
+  return (
+    <>
+      <div className="mobile-dock-fade" aria-hidden />
+      <div className="mobile-dock-wrap">
+        {showSelectionDock && selection ? (
+          <div className="mobile-dock-selection" role="toolbar" aria-label={t("selectRows")}>
+            <span className="mobile-dock-selection-count">
+              {selection.count > 0
+                ? t("selectedRowsCount", { count: selection.count })
+                : t("selectRowsHint")}
+            </span>
+            <div className="mobile-dock-selection-actions">
+              <button type="button" className="mobile-dock-selection-btn" onClick={selection.clear}>
+                {t("clear")}
+              </button>
+              <button
+                type="button"
+                className="mobile-dock-selection-btn"
+                data-destructive=""
+                disabled={selection.count === 0}
+                onClick={selection.remove}
+              >
+                {t("deleteAction")}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="mobile-dock-bar" role="toolbar" aria-label={t("viewActions")}>
+            <div className="mobile-dock-pill">
+              {hasGroup ? (
+                <button
+                  type="button"
+                  className="mobile-dock-btn"
+                  data-active={sheet === "group" || undefined}
+                  disabled={savingView}
+                  aria-label={
+                    view.config.groupBy
+                      ? t("groupedBy", { column: view.config.groupBy })
+                      : t("groupColumn")
+                  }
+                  onClick={() => setSheet("group")}
+                >
+                  <ListTree size={16} aria-hidden />
+                  {isGrouped ? <span className="control-dot" aria-hidden /> : null}
+                </button>
+              ) : null}
+
+              {listSort ? (
+                <button
+                  type="button"
+                  className="mobile-dock-btn"
+                  data-active={sheet === "sort" || undefined}
+                  disabled={savingView}
+                  aria-label={t("sort")}
+                  onClick={() => setSheet("sort")}
+                >
+                  <ArrowUpDown size={16} aria-hidden />
+                  {listSort.length ? <span className="control-dot" aria-hidden /> : null}
+                </button>
+              ) : null}
+
+              <button
+                type="button"
+                className="mobile-dock-btn"
+                aria-label={t("findRecords")}
+                onClick={findRecords}
+              >
+                <Search size={16} aria-hidden />
+              </button>
+
+              <button
+                type="button"
+                className="mobile-dock-btn"
+                data-active={sheet === "filter" || undefined}
+                disabled={savingView || !table.columns.length}
+                aria-label={
+                  filters.length ? t("filtersApplied", { count: filters.length }) : t("filterRows")
+                }
+                onClick={() => setSheet("filter")}
+              >
+                <Funnel size={16} aria-hidden />
+                {filters.length ? <span className="control-dot" aria-hidden /> : null}
+              </button>
+
+              <button
+                type="button"
+                className="mobile-dock-btn"
+                data-active={sheet === "fields" || undefined}
+                aria-label={t("fieldsMenu")}
+                onClick={() => setSheet("fields")}
+              >
+                <Columns3 size={16} aria-hidden />
+                {hiddenCount ? <span className="control-dot" aria-hidden /> : null}
+              </button>
+
+              {view.kind === "table" && writable && selection ? (
+                <button
+                  type="button"
+                  className="mobile-dock-btn"
+                  aria-label={t("selectRows")}
+                  onClick={selection.enter}
+                >
+                  <SquareCheck size={16} aria-hidden />
+                </button>
+              ) : null}
+            </div>
+
+            <button
+              type="button"
+              className="mobile-dock-add"
+              aria-label={t("addRow")}
+              disabled={!writable}
+              onClick={addRow}
+            >
+              <Plus size={20} aria-hidden />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Group Sheet (Table & Kanban) */}
+      <Dialog open={sheet === "group"} onOpenChange={(open) => !open && setSheet(null)}>
+        <DialogContent
+          className="base-dialog mobile-sheet"
+          sheetOnNarrow
+          aria-describedby={undefined}
+        >
+          <DialogHeader>
+            <DialogTitle>{t("groupColumn")}</DialogTitle>
+          </DialogHeader>
+          <div className="mobile-sheet-list">
+            {view.kind === "table" ? (
+              <button
+                type="button"
+                className="mobile-sheet-row"
+                data-selected={!view.config.groupBy || undefined}
+                disabled={savingView}
+                onClick={() => {
+                  setSheet(null);
+                  changeGroup("");
+                }}
+              >
+                <span className="mobile-sheet-row-label">{t("noGrouping")}</span>
+                {!view.config.groupBy ? <Check size={16} aria-hidden /> : null}
+              </button>
+            ) : null}
+            {hasGroup
+              ? table.columns
+                  .filter((col) => !col.hidden || col.id === view.config.groupBy)
+                  .map((col) => {
+                    const Icon = columnIcon(col.type);
+                    const active = view.config.groupBy === col.id;
+                    return (
+                      <button
+                        key={col.id}
+                        type="button"
+                        className="mobile-sheet-row"
+                        data-selected={active || undefined}
+                        disabled={savingView}
+                        onClick={() => {
+                          setSheet(null);
+                          changeGroup(col.id);
+                        }}
+                      >
+                        <Icon size={15} aria-hidden />
+                        <span className="mobile-sheet-row-label">{col.name}</span>
+                        {active ? <Check size={16} aria-hidden /> : null}
+                      </button>
+                    );
+                  })
+              : null}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Sort Sheet (List) */}
+      <Dialog open={sheet === "sort"} onOpenChange={(open) => !open && setSheet(null)}>
+        <DialogContent
+          className="base-dialog mobile-sheet"
+          sheetOnNarrow
+          aria-describedby={undefined}
+        >
+          <DialogHeader>
+            <DialogTitle>{t("sort")}</DialogTitle>
+          </DialogHeader>
+          <div className="mobile-sheet-list">
+            {table.columns.map((col) => {
+              const Icon = columnIcon(col.type);
+              const active = listSort?.[0]?.column === col.id ? listSort[0].dir : undefined;
+              return (
+                <button
+                  key={col.id}
+                  type="button"
+                  className="mobile-sheet-row"
+                  data-selected={Boolean(active) || undefined}
+                  disabled={savingView}
+                  onClick={() => {
+                    setSheet(null);
+                    changeSort(col.id);
+                  }}
+                >
+                  <Icon size={15} aria-hidden />
+                  <span className="mobile-sheet-row-label">{col.name}</span>
+                  {active === "asc" ? <ArrowUp size={15} aria-hidden /> : null}
+                  {active === "desc" ? <ArrowDown size={15} aria-hidden /> : null}
+                </button>
+              );
+            })}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Filter Sheet (All Views) */}
+      <Dialog open={sheet === "filter"} onOpenChange={(open) => !open && setSheet(null)}>
+        <DialogContent
+          className="base-dialog mobile-sheet"
+          sheetOnNarrow
+          aria-describedby={undefined}
+        >
+          <DialogHeader>
+            <DialogTitle>{t("filterRows")}</DialogTitle>
+          </DialogHeader>
+          {sheet === "filter" ? (
+            <FilterForm
+              columns={table.columns}
+              filters={filters}
+              onApply={(next) => {
+                onFilter(next);
+                setSheet(null);
+              }}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
+
+      {/* Fields Sheet (Replaces Nested Hover Submenus on Touch) */}
+      <Dialog open={sheet === "fields"} onOpenChange={(open) => !open && setSheet(null)}>
+        <DialogContent
+          className="base-dialog mobile-sheet"
+          sheetOnNarrow
+          aria-describedby={undefined}
+        >
+          <DialogHeader>
+            <DialogTitle>{view.kind === "kanban" ? t("fields") : t("fieldsMenu")}</DialogTitle>
+          </DialogHeader>
+          <div className="mobile-sheet-list">
+            {table.columns.map((column) => {
+              const Icon = columnIcon(column.type);
+              const isKanban = view.kind === "kanban";
+              const hidden = columnActions.hidden;
+              const canToggle = hidden ? (hidden.canToggle?.(column) ?? true) : false;
+              const isHidden = hidden?.has(column.id) ?? false;
+              const isChecked = isKanban
+                ? column.id === boardTitle || Boolean(canToggle && !isHidden)
+                : !isHidden;
+              return (
+                <div key={column.id} className="mobile-field-item">
+                  {isKanban ? (
+                    <label className="mobile-field-main">
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        disabled={savingView || !canToggle}
+                        onChange={() => hidden?.toggle(column.id)}
+                      />
+                      <Icon size={15} aria-hidden />
+                      <span className="truncate">{column.name}</span>
+                    </label>
+                  ) : (
+                    <div className="mobile-field-main">
+                      <Icon size={15} aria-hidden />
+                      <span className="truncate">{column.name}</span>
+                      <span className="mobile-field-type">{t(column.type)}</span>
+                    </div>
+                  )}
+
+                  {!isKanban && hidden && canToggle ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t(isHidden ? "showInView" : "hideInView")}
+                      onClick={() => hidden.toggle(column.id)}
+                    >
+                      {isHidden ? <EyeOff size={15} aria-hidden /> : <Eye size={15} aria-hidden />}
+                    </Button>
+                  ) : null}
+
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        disabled={savingView}
+                        aria-label={t("optionsFor", { name: column.name })}
+                      >
+                        <Ellipsis size={15} aria-hidden />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-auto min-w-44">
+                      <ColumnMenuItems
+                        column={column}
+                        actions={{
+                          ...columnActions,
+                          editField: (field) => {
+                            setSheet(null);
+                            columnActions.editField(field);
+                          },
+                          changeStructure: (action, col) => {
+                            setSheet(null);
+                            columnActions.changeStructure(action, col);
+                          },
+                        }}
+                      />
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              );
+            })}
+
+            {columnActions.canWrite ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="mobile-sheet-add-col"
+                disabled={!columnActions.writable}
+                onClick={() => {
+                  setSheet(null);
+                  columnActions.addColumn();
+                }}
+              >
+                <Plus size={15} aria-hidden />
+                {t("addColumn")}
+              </Button>
+            ) : null}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

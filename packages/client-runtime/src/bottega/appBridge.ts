@@ -12,10 +12,14 @@ import {
   AppAgentStarted,
   AppAiCall,
   AppMigrationWarningInput,
+  BaseHeaderPayload,
   maxBaseRouteLength,
   BOTTEGA_BASE_APP_ID,
   baseTableFromRoute,
   type AppCallSummary,
+  type BaseChromeCapabilities,
+  type BaseHeader,
+  type BasePinState,
   AppErrorReport,
   AppRuntimeError,
   EnvironmentAuthorizationError,
@@ -40,6 +44,7 @@ export type AppContextUpdates = {
   routeRevision: number;
   locale: string;
   canWrite: boolean;
+  pin?: BasePinState | undefined;
 };
 type BridgeError = { code: BottegaErrorCode; message: string };
 export type AppBridgePort = { send: (data: unknown) => void; close: () => void };
@@ -84,6 +89,7 @@ const shareCsvParams = Schema.decodeUnknownSync(
     text: Schema.String.check(Schema.isMaxLength(APP_FILE_LIMIT)),
   }),
 );
+const baseHeaderParams = Schema.decodeUnknownSync(BaseHeaderPayload);
 const isDbError = Schema.is(ProjectDbError);
 const isAppError = Schema.is(AppRuntimeError);
 const isDenied = Schema.is(EnvironmentAuthorizationError);
@@ -147,6 +153,8 @@ export type AppBridgeOptions = {
   onTask: (threadId: ThreadId) => void;
   onRoute?: ((route: string) => void) | undefined;
   onShareCsv?: (name: string, bytes: Uint8Array) => Promise<boolean>;
+  onHeader?: ((header: BaseHeader) => void) | undefined;
+  onTogglePin?: (() => Promise<void> | void) | undefined;
 };
 
 export function createAppBridge(input: AppBridgeOptions) {
@@ -318,6 +326,18 @@ export function createAppBridge(input: AppBridgeOptions) {
           );
         return {};
       }
+      case "ui.setHeader": {
+        if (appId !== BOTTEGA_BASE_APP_ID || !input.onHeader)
+          throw failed("method_not_found", "Host header updates are available in Base.");
+        input.onHeader(baseHeaderParams(params));
+        return {};
+      }
+      case "ui.togglePin": {
+        if (appId !== BOTTEGA_BASE_APP_ID || !input.onTogglePin)
+          throw failed("method_not_found", "Navigation pinning is available in Base.");
+        await input.onTogglePin();
+        return {};
+      }
       default:
         throw failed("method_not_found", "The App host does not support this method.");
     }
@@ -407,11 +427,24 @@ export function createAppBridge(input: AppBridgeOptions) {
     };
     channel = active;
     generation++;
+    const capabilities: BaseChromeCapabilities | undefined =
+      appId === BOTTEGA_BASE_APP_ID && (input.onHeader || input.onTogglePin)
+        ? {
+            ...(input.onHeader ? { setHeader: true } : {}),
+            ...(input.onTogglePin ? { togglePin: true } : {}),
+          }
+        : undefined;
     port.send({
       bottega: 1,
       type: "response",
       id,
-      result: { appId, projectId, ...context, ...input.access() },
+      result: {
+        appId,
+        projectId,
+        ...context,
+        ...input.access(),
+        ...(capabilities ? { capabilities } : {}),
+      },
     });
     input.onReady();
     return (request: unknown) => void onRequest(active, request);
@@ -454,7 +487,36 @@ export function createAppBridge(input: AppBridgeOptions) {
           payload: next.canWrite,
         });
       }
+      if (
+        next.pin?.canToggle !== context.pin?.canToggle ||
+        next.pin?.pinned !== context.pin?.pinned
+      ) {
+        if (next.pin) {
+          port.send({
+            bottega: 1,
+            type: "event",
+            event: "pinchange",
+            payload: next.pin,
+          });
+        }
+      }
       channel.context = next;
+    },
+    openMenu() {
+      channel?.port.send({
+        bottega: 1,
+        type: "event",
+        event: "openmenu",
+        payload: undefined,
+      });
+    },
+    goBack() {
+      channel?.port.send({
+        bottega: 1,
+        type: "event",
+        event: "back",
+        payload: undefined,
+      });
     },
     setTheme: (theme: AppTheme) => {
       const port = channel?.port;

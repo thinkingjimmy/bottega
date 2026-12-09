@@ -71,6 +71,8 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
     rpc.migrationWarnings.run = () => Effect.succeed(["Expenses depends on balance"]);
     const registry = AtomRegistry.make();
     using _registry = { [Symbol.dispose]: () => registry.dispose() };
+    const headers: unknown[] = [];
+    let pinToggles = 0;
     const bridge = createAppBridge({
       rpc,
       registry,
@@ -94,17 +96,36 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
       taskStatus: () => Atom.make(undefined),
       onReady: () => {},
       onTask: () => {},
+      onHeader: (header) => headers.push(header),
+      onTogglePin: () => {
+        pinToggles += 1;
+      },
     });
     using _bridge = { [Symbol.dispose]: () => bridge.close() };
     let pending: ((response: unknown) => void) | undefined;
+    const messages: unknown[] = [];
     const receive = bridge.connect(
       { bottega: 1, type: "request", id: 1, method: "init", params: { sdk: "1" } },
       {
-        send: (response) => pending?.(response),
+        send: (response) => {
+          messages.push(response);
+          pending?.(response);
+        },
         close: () => {},
       },
     );
     expect(receive).toBeDefined();
+    expect(messages[0]).toMatchObject({
+      result:
+        appId === BOTTEGA_BASE_APP_ID
+          ? { capabilities: { setHeader: true, togglePin: true } }
+          : { appId },
+    });
+    if (appId !== BOTTEGA_BASE_APP_ID) {
+      expect(
+        (messages[0] as { result?: { capabilities?: unknown } }).result?.capabilities,
+      ).toBeUndefined();
+    }
     let id = 1;
     const call = (method: string, params: unknown) => {
       const response = Promise.withResolvers<unknown>();
@@ -145,5 +166,26 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
         ? { result: ["Expenses depends on balance"] }
         : { error: { code: "invalid_request" } },
     );
+    expect(
+      await call("ui.setHeader", { title: "Expenses", subtitle: "2 rows", narrow: true }),
+    ).toMatchObject(
+      appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "method_not_found" } },
+    );
+    expect(await call("ui.togglePin", {})).toMatchObject(
+      appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "method_not_found" } },
+    );
+    expect(headers).toEqual(
+      appId === BOTTEGA_BASE_APP_ID
+        ? [{ title: "Expenses", subtitle: "2 rows", narrow: true }]
+        : [],
+    );
+    expect(pinToggles).toBe(appId === BOTTEGA_BASE_APP_ID ? 1 : 0);
+    bridge.goBack();
+    expect(messages.at(-1)).toEqual({
+      bottega: 1,
+      type: "event",
+      event: "back",
+      payload: undefined,
+    });
   },
 );

@@ -333,3 +333,50 @@ button.board-empty:hover {
     padding-inline-end: 26px;
   }
 }
+.kanban-lane-pills {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.kanban-lane-pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding-inline: 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--fg-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.kanban-lane-pill[data-active] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 600;
+}
+.kanban-lane-pill-count {
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+.kanban-board[data-mobile] {
+  --board-gutter: 14px;
+  gap: 12px;
+  padding: 6px var(--board-gutter) 12px;
+}
+.kanban-board[data-mobile] .kanban-lane {
+  width: min(19.5rem, calc(100cqw - 3.5rem));
+  padding: 8px 10px 10px;
+  background: var(--bg-subtle);
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+.kanban-board[data-mobile] .board-lane-scroll {
+  padding-bottom: 84px;
+}

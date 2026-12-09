@@ -6,6 +6,7 @@
  */
 
 import * as Schema from "effect/Schema";
+import { maxBaseHeaderTextLength } from "./baseRoutes.ts";
 import { PastedTextAttachmentSource, SnapShotSource } from "./chatAttachment.ts";
 import {
   EnvironmentId,
@@ -429,7 +430,20 @@ export const AppPinInput = Schema.Struct({
   pinned: Schema.Boolean,
   route: Schema.optionalKey(bounded(1, 2_000)),
 });
-export { baseTableFromRoute, baseTableRoute, maxBaseRouteLength } from "./baseRoutes.ts";
+export {
+  baseTableFromRoute,
+  baseTableRoute,
+  maxBaseRouteLength,
+  type BaseChromeCapabilities,
+  type BaseHeader,
+  type BasePinState,
+} from "./baseRoutes.ts";
+export const BaseHeaderPayload = Schema.Struct({
+  title: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(maxBaseHeaderTextLength))),
+  subtitle: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(maxBaseHeaderTextLength))),
+  narrow: Schema.optionalKey(Schema.Boolean),
+  hasOverlay: Schema.optionalKey(Schema.Boolean),
+});
 export const AppSummary = Schema.Struct({
   ...AppRef.fields,
   projectName: Schema.String,

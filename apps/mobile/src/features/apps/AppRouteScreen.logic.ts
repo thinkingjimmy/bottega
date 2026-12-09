@@ -1,11 +1,11 @@
 /**
- * [INPUT]: The active App, selected Base table, host catalog, and write permission.
- * [OUTPUT]: The pin action for the active project, when available.
- * [POS]: Pin decisions used by the App route bar.
+ * [INPUT]: The active App, selected Base table, host catalog, write permission, and mobile Base header state.
+ * [OUTPUT]: Pin decisions and unified single-bar Base navigation chrome state.
+ * [POS]: Pure route-bar logic shared by AppRouteScreen and its unit tests.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { baseTableRoute, type AppSummary } from "@t3tools/contracts";
+import { baseTableRoute, type AppSummary, type BaseHeader } from "@t3tools/contracts";
 
 export function resolveAppShortcutPin(
   app: AppSummary | null,
@@ -27,5 +27,25 @@ export function resolveAppShortcutPin(
       pinned: !pinned,
       ...(table ? { route: baseTableRoute(table) } : {}),
     },
+  };
+}
+
+export function resolveBaseAppBarState(input: {
+  readonly appName: string | undefined;
+  readonly fallbackTitle: string;
+  readonly activeTable: string | undefined;
+  readonly header: BaseHeader;
+  readonly visitedTableList: boolean;
+}) {
+  const { appName, fallbackTitle, activeTable, header, visitedTableList } = input;
+  const useMergedBar = Boolean(activeTable && header.narrow);
+  const canReturnToTableList = Boolean(useMergedBar && visitedTableList);
+  return {
+    useMergedBar,
+    title: useMergedBar ? header.title || activeTable! : (appName ?? fallbackTitle),
+    subtitle: useMergedBar ? header.subtitle : undefined,
+    canReturnToTableList,
+    interceptsBack: Boolean(canReturnToTableList || (useMergedBar && header.hasOverlay)),
+    showsMoreButton: useMergedBar,
   };
 }

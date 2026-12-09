@@ -35,7 +35,7 @@ class FileReaderFixture {
   }
 }
 
-function setup({ native = false, results = {} } = {}) {
+function setup({ native = false, capabilities, results = {} } = {}) {
   const channel = new NodeWorkerThreads.MessageChannel();
   const host = channel.port2;
   const calls = [];
@@ -79,7 +79,13 @@ function setup({ native = false, results = {} } = {}) {
             bottega: 1,
             type: "response",
             id: message.id,
-            result: { entryUrl: entry, fileUrlPrefix: filePrefix, theme: "dark", locale: "en" },
+            result: {
+              entryUrl: entry,
+              fileUrlPrefix: filePrefix,
+              theme: "dark",
+              locale: "en",
+              ...(capabilities ? { capabilities } : {}),
+            },
           },
           [],
         );
@@ -178,6 +184,8 @@ it("initializes a session and round-trips database, UI, AI, and agent requests",
   });
   expect(await sdk.ui.routeChanged("/table/expenses")).toEqual({});
   expect(sdk.ui.shareCsv).toBeUndefined();
+  expect(sdk.ui.setHeader).toBeUndefined();
+  expect(sdk.ui.togglePin).toBeUndefined();
   expect(host.calls.map(({ method, params }) => [method, params])).toEqual([
     ["db.query", { sql: "SELECT amount FROM expenses", params: [], limit: 1, offset: 2 }],
     ["db.exec", { sql: "INSERT INTO expenses VALUES (?)", params: [35], expectedChanges: 1 }],
@@ -288,5 +296,51 @@ it.each([false, true])("uploads and renews attachment access (native: %s)", asyn
       method: "ui.shareCsv",
       params: { name: "expenses.csv", text: "amount\n35" },
     });
+    // Native custom Apps without host-advertised Base chrome capabilities must not receive Base hooks.
+    expect(sdk.ui.setHeader).toBeUndefined();
+    expect(sdk.ui.togglePin).toBeUndefined();
   }
 });
+
+it.each([false, true])(
+  "exposes Base chrome hooks only when advertised by the host (native: %s)",
+  async (native) => {
+    using host = setup({
+      native,
+      capabilities: { setHeader: true, togglePin: true },
+    });
+    const { sdk } = host;
+    expect(sdk.ui.setHeader).toBeUndefined();
+    expect(sdk.ui.togglePin).toBeUndefined();
+    const initial = await sdk.init();
+    expect(initial).toEqual({ route: "", canWrite: false, theme: "dark", locale: "en" });
+    await sdk.ui.setHeader({ title: "Expenses", subtitle: "2 rows", narrow: true });
+    expect(host.calls.at(-1)).toMatchObject({
+      method: "ui.setHeader",
+      params: { title: "Expenses", subtitle: "2 rows", narrow: true },
+    });
+    await sdk.ui.togglePin();
+    expect(host.calls.at(-1)).toMatchObject({
+      method: "ui.togglePin",
+      params: {},
+    });
+    let menuOpens = 0;
+    let backCalls = 0;
+    const pinUpdates = [];
+    sdk.on("openmenu", () => {
+      menuOpens += 1;
+    });
+    sdk.on("back", () => {
+      backCalls += 1;
+    });
+    sdk.on("pinchange", (pin) => pinUpdates.push(pin));
+    host.event("openmenu", undefined);
+    host.event("back", undefined);
+    host.event("pinchange", { canToggle: true, pinned: true });
+    await host.flushEvents();
+    expect(menuOpens).toBe(1);
+    expect(backCalls).toBe(1);
+    expect(pinUpdates).toEqual([{ canToggle: true, pinned: true }]);
+    expect(sdk.context.pin).toEqual({ canToggle: true, pinned: true });
+  },
+);

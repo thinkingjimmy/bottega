@@ -5,6 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { BaseHeader, BasePinState } from "@t3tools/contracts/baseRoutes";
 import type { SqlRow, SqlValue } from "../core/model/base-values";
 
 export type ColumnInfo = {
@@ -19,11 +20,13 @@ export type ColumnInfo = {
 type TableInfo = { name: string; description: string; groupLabel?: string };
 export type TableSchema = TableInfo & { columns: ColumnInfo[]; rowCount: number; strict?: boolean };
 export type Change = { tables: string[]; schemaChanged: boolean };
+export type { BaseHeader, BasePinState };
 type Context = {
   locale: string;
   theme: "dark" | "light";
   route: string;
   canWrite: boolean;
+  pin?: BasePinState;
 };
 type Events = {
   localechange: Context["locale"];
@@ -31,6 +34,9 @@ type Events = {
   navigate: Context["route"];
   permissionschange: Context["canWrite"];
   fileaccesschange: undefined;
+  openmenu: undefined;
+  back: undefined;
+  pinchange: BasePinState;
 };
 type WriteGuard =
   | { kind: "delete"; table: string; version: string }
@@ -42,6 +48,8 @@ type Sdk = {
   ui: {
     routeChanged(route: string): Promise<void>;
     shareCsv?(name: string, text: string): Promise<void>;
+    setHeader?(header: BaseHeader): Promise<void>;
+    togglePin?(): Promise<void>;
   };
   db: {
     tables(): Promise<TableSchema[]>;

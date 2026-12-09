@@ -1,10 +1,21 @@
 /**
  * [INPUT]: Base table names, view IDs, and lossless SQLite primary-key fields.
- * [OUTPUT]: Portable table, view, and record routes, target parsing, and validated record identities.
- * [POS]: The dependency-free route format shared by the Base document and its hosts.
+ * [OUTPUT]: Portable table, view, and record routes, Base chrome wire types, target parsing, and validated record identities.
+ * [POS]: The dependency-free Base route and chrome wire contract shared by the Base document and its hosts.
  * [PROTOCOL]: Update this header when making changes.
  */
 export type BaseTarget = { table?: string; view?: string; record?: string };
+export type BasePinState = { canToggle: boolean; pinned: boolean };
+export type BaseHeader = {
+  title?: string | undefined;
+  subtitle?: string | undefined;
+  narrow?: boolean | undefined;
+  hasOverlay?: boolean | undefined;
+};
+export type BaseChromeCapabilities = {
+  setHeader?: true | undefined;
+  togglePin?: true | undefined;
+};
 type Cell = { column: string; storage: string; value: unknown };
 export type BaseRecordField = {
   column: string;
@@ -13,6 +24,7 @@ export type BaseRecordField = {
 };
 
 export const maxBaseRouteLength = 2_000;
+export const maxBaseHeaderTextLength = 200;
 export const baseTableRoute = (table: string) => `table/${encodeURIComponent(table)}`;
 export const baseRecordToken = (key: readonly Cell[]) =>
   JSON.stringify(key.map(({ column, storage, value }) => [column, storage, value]));

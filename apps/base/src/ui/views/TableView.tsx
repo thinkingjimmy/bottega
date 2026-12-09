@@ -38,11 +38,14 @@ import { ColumnMenuItems, columnIcon, type ColumnActions } from "../chrome/Colum
 import { useBaseText } from "../i18n/translate";
 import type { TableCalculation } from "../../core/model/views";
 import { groupRows } from "./table/groupRows";
+import {
+  resolveTableColumnWidth,
+  shouldFreezeFirstColumn,
+  tableRowHeight,
+} from "./table/mobileTableLayout.logic";
 import { GroupSubtotal, TableSummary } from "./TableSummary";
 
-const rowHeight = 40;
 const rowsPerPage = 100;
-const maxFrozenWidth = 240;
 const selectionWidth = 36;
 const actionsWidth = 48;
 
@@ -54,6 +57,14 @@ export function TableView(
     changeWidth: (column: string, width: number) => void;
     changeCalculation: (column: string, value: TableCalculation | null) => void;
     footerRowCount?: { value: number; label: string } | undefined;
+    mobile?: boolean | undefined;
+    mobileSelection?:
+      | {
+          active: boolean;
+          selected: Record<string, BaseRow>;
+          toggle: (row: BaseRow, checked: boolean) => void;
+        }
+      | undefined;
   },
 ) {
   const t = useBaseText();
@@ -63,11 +74,24 @@ export function TableView(
   const summaryScroll = useRef<HTMLDivElement>(null);
   const coarse = useCoarsePointer();
   const [preview, setPreview] = useState<{ column: string; width: number } | null>(null);
-  const { table, view, writable, edit, remove, changeSort, savingView, columnActions } = props;
+  const {
+    table,
+    view,
+    writable,
+    edit,
+    remove,
+    changeSort,
+    savingView,
+    columnActions,
+    mobile = false,
+    mobileSelection,
+  } = props;
   const [visiblePage, setVisiblePage] = useState(0);
-  const [selected, setSelected] = useState<Record<string, BaseRow>>({});
+  const [localSelected, setLocalSelected] = useState<Record<string, BaseRow>>({});
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const selected = mobileSelection ? mobileSelection.selected : localSelected;
   const selectedRows = Object.values(selected);
+  const showSelectionColumn = writable && (!mobile || Boolean(mobileSelection?.active));
   const data = useViewPages(props, rowsPerPage, view.config.groupBy ? undefined : visiblePage);
   const hidden = view.config.hiddenColumns;
   const visible = useMemo(
@@ -130,10 +154,11 @@ export function TableView(
     autoResetAll: false,
   });
   const rows = grid.getRowModel().rows;
+  const activeRowHeight = tableRowHeight(mobile);
   const virtual = useVirtualizer({
     count: layout?.length ?? rows.length,
     getScrollElement: () => scroll.current,
-    estimateSize: () => rowHeight,
+    estimateSize: () => activeRowHeight,
     rangeExtractor,
     getItemKey: (index) => layout?.[index]?.id ?? rows[index]?.id ?? index,
     initialRect: { width: 320, height: 480 },
@@ -141,28 +166,33 @@ export function TableView(
     // This release of react-virtual may otherwise synchronously flush inside React's mounting effect.
     useFlushSync: false,
   });
+  useEffect(() => {
+    virtual.measure();
+  }, [activeRowHeight, virtual]);
   const items = virtual.getVirtualItems();
   const padEnd = Math.max(0, virtual.getTotalSize() - (items.at(-1)?.end ?? 0));
   const separateSummaryBar = Boolean(props.footerRowCount);
-  const colspan = Math.max(1, visible.length + (writable ? 2 : 0) + (separateSummaryBar ? 1 : 0));
+  const colspan = Math.max(
+    1,
+    visible.length +
+      (showSelectionColumn ? 1 : 0) +
+      (writable ? 1 : 0) +
+      (separateSummaryBar ? 1 : 0),
+  );
   const widths = view.config.columnWidths;
-  const widthFor = (column: BaseColumn) => {
-    if (preview?.column === column.id) return preview.width;
-    if (widths && Object.hasOwn(widths, column.id)) return widths[column.id]!;
-    return column.type === "number" || column.type === "checkbox" ? 112 : 160;
-  };
+  const widthFor = (column: BaseColumn) => resolveTableColumnWidth(column, widths, preview, mobile);
   const first = visible[0];
   const firstWidth = first ? widthFor(first) : 0;
-  const freezeFirst = firstWidth > 0 && firstWidth <= maxFrozenWidth;
-  const leadingWidth = writable ? selectionWidth : 0;
+  const freezeFirst = shouldFreezeFirstColumn(firstWidth, mobile);
+  const leadingWidth = showSelectionColumn ? selectionWidth : 0;
   const tableWidth = visible.reduce(
     (total, column) => total + widthFor(column),
-    writable ? selectionWidth + actionsWidth : 0,
+    (showSelectionColumn ? selectionWidth : 0) + (writable ? actionsWidth : 0),
   );
   const sort = view.config.sort ?? [];
   const colgroup = (
     <colgroup>
-      {writable ? <col style={{ inlineSize: selectionWidth }} /> : null}
+      {showSelectionColumn ? <col style={{ inlineSize: selectionWidth }} /> : null}
       {visible.map((column) => (
         <col key={column.id} style={{ inlineSize: widthFor(column) }} />
       ))}
@@ -205,12 +235,12 @@ export function TableView(
           </Button>
         </div>
       ) : null}
-      {writable && selectedRows.length ? (
+      {writable && !mobileSelection && selectedRows.length ? (
         <div className="flex flex-wrap items-center gap-2 px-3 py-2">
           <Button type="button" size="sm" variant="outline" onClick={() => setConfirmDelete(true)}>
             {t("deleteSelected", { count: selectedRows.length })}
           </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => setSelected({})}>
+          <Button type="button" size="sm" variant="ghost" onClick={() => setLocalSelected({})}>
             {t("clear")}
           </Button>
         </div>
@@ -231,7 +261,7 @@ export function TableView(
               summaryScroll.current.scrollLeft = viewport.scrollLeft;
             }
           }
-          const index = Math.floor(viewport.scrollTop / rowHeight);
+          const index = Math.floor(viewport.scrollTop / activeRowHeight);
           const item = layout?.[index];
           if (!layout || item?.kind === "row")
             setVisiblePage(Math.floor((item?.kind === "row" ? item.index : index) / rowsPerPage));
@@ -245,6 +275,7 @@ export function TableView(
             {
               inlineSize: tableWidth,
               "--base-leading-width": `${leadingWidth}px`,
+              "--base-row-height": `${activeRowHeight}px`,
             } as CSSProperties
           }
         >
@@ -255,7 +286,7 @@ export function TableView(
             {colgroup}
             <thead>
               <tr>
-                {writable ? (
+                {showSelectionColumn ? (
                   <th scope="col" data-pin="selection">
                     <span className="sr-only">{t("selectRows")}</span>
                   </th>
@@ -269,6 +300,7 @@ export function TableView(
                   return (
                     <th
                       key={id}
+                      data-column-type={column.type}
                       data-pin={column === first ? "first" : undefined}
                       scope="col"
                       aria-sort={
@@ -370,6 +402,7 @@ export function TableView(
                           revision={data.revision}
                           columns={visible}
                           rowActions={writable}
+                          showSelectionColumn={showSelectionColumn}
                           group={{
                             column: groupField.id,
                             storage: group.storage,
@@ -388,8 +421,12 @@ export function TableView(
                 return (
                   <Fragment key={row.id}>
                     {gap}
-                    <tr data-row-id={row.id} className="data-row">
-                      {writable ? (
+                    <tr
+                      data-row-id={row.id}
+                      data-selected={Object.hasOwn(selected, row.id) ? "" : undefined}
+                      className="data-row"
+                    >
+                      {showSelectionColumn ? (
                         <td data-pin="selection">
                           <label className="row-selection">
                             <input
@@ -399,7 +436,11 @@ export function TableView(
                               disabled={!canEdit || !row.tableVersion}
                               onChange={(event) => {
                                 const checked = event.target.checked;
-                                setSelected((previous) => {
+                                if (mobileSelection) {
+                                  mobileSelection.toggle(row, checked);
+                                  return;
+                                }
+                                setLocalSelected((previous) => {
                                   if (checked) return { ...previous, [row.id]: row };
                                   const next = { ...previous };
                                   delete next[row.id];
@@ -414,6 +455,7 @@ export function TableView(
                         <td
                           key={column.id}
                           data-column-id={column.id}
+                          data-column-type={column.type}
                           data-pin={column === first ? "first" : undefined}
                         >
                           {canEdit && !column.generated ? (
@@ -481,13 +523,16 @@ export function TableView(
               columns={visible}
               colgroup={colgroup}
               rowActions={writable}
+              showSelectionColumn={showSelectionColumn}
               freezeFirst={freezeFirst}
+              mobile={mobile}
               saving={savingView}
               onChange={props.changeCalculation}
             />
           ) : null}
         </div>
       </SlimScroller>
+      {mobile && visible.length > 0 ? <div className="table-scroll-fade" aria-hidden /> : null}
       {/* On desktop, keep column totals flush with the bottom edge so horizontal scrollbars sit above the footer instead of leaving a gap below it. */}
       {showSeparateSummary ? (
         <div
@@ -552,7 +597,7 @@ export function TableView(
           onClose={() => setConfirmDelete(false)}
           onSave={async () => {
             await deleteRows(table, selectedRows);
-            setSelected({});
+            setLocalSelected({});
             await props.refresh();
           }}
         >

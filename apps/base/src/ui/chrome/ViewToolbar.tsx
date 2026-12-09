@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import {
   ChartPie,
   Ellipsis,
@@ -67,6 +67,7 @@ export function ViewToolbar({
   changeSort,
   changeGroup,
   compact = false,
+  mobile = false,
   leading,
   heading,
 }: {
@@ -87,13 +88,24 @@ export function ViewToolbar({
   changeSort: (column: string) => void;
   changeGroup: (column: string) => void;
   compact?: boolean | undefined;
+  mobile?: boolean | undefined;
   leading?: ReactNode | undefined;
   heading?: string | undefined;
 }) {
   const t = useBaseText();
+  const activeTabRef = useRef<HTMLDivElement>(null);
   const list = view.kind === "list" ? view.config : undefined;
   const reason = !canWrite ? t("readOnly") : !writable ? t("noPrimaryKey") : undefined;
   const Container = leading ? "header" : "div";
+
+  useEffect(() => {
+    if (!mobile) return;
+    const active = activeTabRef.current;
+    if (active?.dataset.viewId === view.id) {
+      active.scrollIntoView({ inline: "center", block: "nearest" });
+    }
+  }, [mobile, view.id]);
+
   const tabs = (
     <nav className="view-tabs" aria-label={t("views")}>
       {views.map((entry) => {
@@ -101,7 +113,13 @@ export function ViewToolbar({
         const active = view.id === entry.id;
         const showIcon = !compact || entry.kind !== "table";
         return (
-          <div key={entry.id} className="view-tab" data-active={active || undefined}>
+          <div
+            key={entry.id}
+            ref={active ? activeTabRef : undefined}
+            className="view-tab"
+            data-view-id={entry.id}
+            data-active={active || undefined}
+          >
             <button
               type="button"
               aria-current={active ? "page" : undefined}
@@ -180,7 +198,15 @@ export function ViewToolbar({
   );
   return (
     <>
-      <Container className={leading ? "view-toolbar panel-toolbar" : "view-toolbar"}>
+      <Container
+        className={
+          leading
+            ? "view-toolbar panel-toolbar"
+            : mobile
+              ? "view-toolbar mobile-view-tabs-bar"
+              : "view-toolbar"
+        }
+      >
         {heading ? <h1 className="sr-only">{heading}</h1> : null}
         {leading ? (
           <div className="panel-toolbar-main">
@@ -191,102 +217,108 @@ export function ViewToolbar({
         ) : (
           tabs
         )}
-        <div className="view-actions">
-          {list ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button type="button" size="sm" variant="ghost" disabled={savingView}>
-                  {t("sort")}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {table.columns.map(({ id, name }) => (
-                  <DropdownMenuItem key={id} onSelect={() => changeSort(id)}>
-                    {name}{" "}
-                    {list.sort?.[0]?.column === id ? (list.sort[0].dir === "asc" ? "↑" : "↓") : ""}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : null}
-          {view.kind === "kanban" || view.kind === "table" ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
+        {mobile ? null : (
+          <div className="view-actions">
+            {list ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button type="button" size="sm" variant="ghost" disabled={savingView}>
+                    {t("sort")}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {table.columns.map(({ id, name }) => (
+                    <DropdownMenuItem key={id} onSelect={() => changeSort(id)}>
+                      {name}{" "}
+                      {list.sort?.[0]?.column === id
+                        ? list.sort[0].dir === "asc"
+                          ? "↑"
+                          : "↓"
+                        : ""}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
+            {view.kind === "kanban" || view.kind === "table" ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    disabled={savingView}
+                    aria-label={
+                      view.config.groupBy
+                        ? t("groupedBy", { column: view.config.groupBy })
+                        : t("groupColumn")
+                    }
+                    title={t("groupColumn")}
+                  >
+                    <ListTree size={15} aria-hidden />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-auto min-w-40">
+                  <DropdownMenuLabel>{t("groupColumn")}</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup
+                    value={view.config.groupBy ?? ""}
+                    onValueChange={changeGroup}
+                  >
+                    {view.kind === "table" ? (
+                      <DropdownMenuRadioItem value="">{t("noGrouping")}</DropdownMenuRadioItem>
+                    ) : null}
+                    {table.columns
+                      .filter((col) => !col.hidden || col.id === view.config.groupBy)
+                      .map((col) => (
+                        <DropdownMenuRadioItem key={col.id} value={col.id}>
+                          {col.name}
+                        </DropdownMenuRadioItem>
+                      ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
+            <Tooltip>
+              <TooltipTrigger asChild>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
-                  disabled={savingView}
-                  aria-label={
-                    view.config.groupBy
-                      ? t("groupedBy", { column: view.config.groupBy })
-                      : t("groupColumn")
-                  }
-                  title={t("groupColumn")}
+                  aria-label={t("findRecords")}
+                  onClick={findRecords}
                 >
-                  <ListTree size={15} aria-hidden />
+                  <Search size={15} aria-hidden />
                 </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-auto min-w-40">
-                <DropdownMenuLabel>{t("groupColumn")}</DropdownMenuLabel>
-                <DropdownMenuRadioGroup
-                  value={view.config.groupBy ?? ""}
-                  onValueChange={changeGroup}
-                >
-                  {view.kind === "table" ? (
-                    <DropdownMenuRadioItem value="">{t("noGrouping")}</DropdownMenuRadioItem>
-                  ) : null}
-                  {table.columns
-                    .filter((col) => !col.hidden || col.id === view.config.groupBy)
-                    .map((col) => (
-                      <DropdownMenuRadioItem key={col.id} value={col.id}>
-                        {col.name}
-                      </DropdownMenuRadioItem>
-                    ))}
-                </DropdownMenuRadioGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : null}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label={t("findRecords")}
-                onClick={findRecords}
-              >
-                <Search size={15} aria-hidden />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{t("findRecords")}</TooltipContent>
-          </Tooltip>
-          <Filters
-            columns={table.columns}
-            filters={view.config.filter ?? []}
-            disabled={savingView}
-            onApply={onFilter}
-          />
-          {view.kind === "kanban" ? (
-            <BoardFieldsMenu
+              </TooltipTrigger>
+              <TooltipContent>{t("findRecords")}</TooltipContent>
+            </Tooltip>
+            <Filters
               columns={table.columns}
-              actions={columnActions}
-              saving={savingView}
-              title={view.config.cardTitle}
+              filters={view.config.filter ?? []}
+              disabled={savingView}
+              onApply={onFilter}
             />
-          ) : (
-            <FieldsMenu columns={table.columns} actions={columnActions} />
-          )}
-          <Button
-            type="button"
-            size={compact ? "sm" : "default"}
-            disabled={!writable}
-            onClick={addRow}
-          >
-            <Plus size={compact ? 12 : 14} />
-            <span className="add-row-label">{t("addRow")}</span>
-          </Button>
-        </div>
+            {view.kind === "kanban" ? (
+              <BoardFieldsMenu
+                columns={table.columns}
+                actions={columnActions}
+                saving={savingView}
+                title={view.config.cardTitle}
+              />
+            ) : (
+              <FieldsMenu columns={table.columns} actions={columnActions} />
+            )}
+            <Button
+              type="button"
+              size={compact ? "sm" : "default"}
+              disabled={!writable}
+              onClick={addRow}
+            >
+              <Plus size={compact ? 12 : 14} />
+              <span className="add-row-label">{t("addRow")}</span>
+            </Button>
+          </div>
+        )}
       </Container>
       {reason ? (
         <p role="status" className="read-only">

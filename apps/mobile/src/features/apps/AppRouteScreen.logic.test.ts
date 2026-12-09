@@ -7,7 +7,7 @@
 
 import { BOTTEGA_BASE_APP_ID, ProjectId, type AppSummary } from "@t3tools/contracts";
 import { expect, it } from "vite-plus/test";
-import { resolveAppShortcutPin } from "./AppRouteScreen.logic";
+import { resolveAppShortcutPin, resolveBaseAppBarState } from "./AppRouteScreen.logic";
 
 it("reads Base pins from the active project in a host-wide catalog", () => {
   const app: AppSummary = {
@@ -38,4 +38,93 @@ it("reads Base pins from the active project in a host-wide catalog", () => {
   expect(resolveAppShortcutPin(app, table, false, catalog)).toBeNull();
   expect(resolveAppShortcutPin(app, table, true, null)).toBeNull();
   expect(resolveAppShortcutPin(app, undefined, true, catalog)).toBeNull();
+});
+
+it("resolves Base's single top bar only when narrow table chrome is active", () => {
+  expect(
+    resolveBaseAppBarState({
+      appName: "Base",
+      fallbackTitle: "Base",
+      activeTable: "Ledger",
+      header: { title: "Ledger", subtitle: "5 rows", narrow: true },
+      visitedTableList: true,
+    }),
+  ).toEqual({
+    useMergedBar: true,
+    title: "Ledger",
+    subtitle: "5 rows",
+    canReturnToTableList: true,
+    interceptsBack: true,
+    showsMoreButton: true,
+  });
+
+  // Wide tablets do not confirm narrow table chrome: keep the existing tablet bar and Pin button.
+  expect(
+    resolveBaseAppBarState({
+      appName: "Base",
+      fallbackTitle: "Base",
+      activeTable: "Ledger",
+      header: { narrow: false },
+      visitedTableList: true,
+    }),
+  ).toEqual({
+    useMergedBar: false,
+    title: "Base",
+    subtitle: undefined,
+    canReturnToTableList: false,
+    interceptsBack: false,
+    showsMoreButton: false,
+  });
+
+  // Directly opened native table intercepts Back only while a Base overlay/sheet is open.
+  expect(
+    resolveBaseAppBarState({
+      appName: "Base",
+      fallbackTitle: "Base",
+      activeTable: "Ledger",
+      header: { narrow: true, hasOverlay: true },
+      visitedTableList: false,
+    }),
+  ).toEqual({
+    useMergedBar: true,
+    title: "Ledger",
+    subtitle: undefined,
+    canReturnToTableList: false,
+    interceptsBack: true,
+    showsMoreButton: true,
+  });
+
+  expect(
+    resolveBaseAppBarState({
+      appName: "Base",
+      fallbackTitle: "Base",
+      activeTable: "Ledger",
+      header: { narrow: true, hasOverlay: false },
+      visitedTableList: false,
+    }),
+  ).toEqual({
+    useMergedBar: true,
+    title: "Ledger",
+    subtitle: undefined,
+    canReturnToTableList: false,
+    interceptsBack: false,
+    showsMoreButton: true,
+  });
+
+  expect(
+    resolveBaseAppBarState({
+      appName: undefined,
+      fallbackTitle: "Base",
+      activeTable: undefined,
+      header: { title: "Stale", subtitle: "5 rows", narrow: true },
+      visitedTableList: true,
+    }),
+  ).toEqual({
+    useMergedBar: false,
+    title: "Base",
+    subtitle: undefined,
+    canReturnToTableList: false,
+    interceptsBack: false,
+    showsMoreButton: false,
+  });
 });

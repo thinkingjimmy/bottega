@@ -10,6 +10,8 @@ import {
   APP_ASSET_GRANT_TTL_MS,
   BOTTEGA_BASE_APP_ID,
   type AppDetail,
+  type BaseHeader,
+  type BasePinState,
   type EnvironmentId,
 } from "@t3tools/contracts";
 import { T, useLocale } from "gt-react";
@@ -36,6 +38,11 @@ type FrameProps = {
   surface: AppSurface;
   route?: string | undefined;
   routeRevision?: number | undefined;
+  pin?: BasePinState | undefined;
+  openMenuSignal?: number | undefined;
+  backSignal?: number | undefined;
+  onHeader?: ((header: BaseHeader) => void) | undefined;
+  onTogglePin?: (() => Promise<void> | void) | undefined;
   reportRoute?: ((route: string) => void) | undefined;
   onStatusChange?: ((status: AppFrameStatus) => void) | undefined;
   renewAccess: (assetMount?: string) => Promise<AppDetail | undefined>;
@@ -89,6 +96,11 @@ function AppDocument({
   httpBaseUrl,
   route = "",
   routeRevision = 0,
+  pin,
+  openMenuSignal = 0,
+  backSignal = 0,
+  onHeader,
+  onTogglePin,
   reportRoute,
   onStatusChange,
   renewAccess,
@@ -161,9 +173,14 @@ function AppDocument({
     route,
     routeRevision,
     canWrite,
+    ...(pin ? { pin } : {}),
   }));
   const refreshInEffect = useEffectEvent(refreshAccess);
   const reportRouteInEffect = useEffectEvent((next: string) => reportRoute?.(next));
+  const handleHeader = useEffectEvent((header: BaseHeader) => onHeader?.(header));
+  const handleTogglePin = useEffectEvent(async () => {
+    await onTogglePin?.();
+  });
   const mount = useEffectEvent((frame: HTMLIFrameElement, onReady: () => void) =>
     attachAppBridge({
       frame,
@@ -177,6 +194,8 @@ function AppDocument({
       onReady,
       onTask: setTask,
       onRoute: reportRouteInEffect,
+      ...(onHeader ? { onHeader: handleHeader } : {}),
+      ...(onTogglePin ? { onTogglePin: handleTogglePin } : {}),
     }),
   );
 
@@ -247,8 +266,30 @@ function AppDocument({
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Keep the sandbox's context current without reloading the document.
   useEffect(() => {
-    bridge.current?.updateContext({ route, routeRevision, locale, canWrite });
-  }, [route, routeRevision, locale, canWrite]);
+    bridge.current?.updateContext({
+      route,
+      routeRevision,
+      locale,
+      canWrite,
+      ...(pin ? { pin } : {}),
+    });
+  }, [route, routeRevision, locale, canWrite, pin]);
+
+  const lastMenuSignal = useRef(openMenuSignal);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Forward narrow host header More taps into the Base document.
+  useEffect(() => {
+    if (openMenuSignal === lastMenuSignal.current) return;
+    lastMenuSignal.current = openMenuSignal;
+    bridge.current?.openMenu();
+  }, [openMenuSignal]);
+
+  const lastBackSignal = useRef(backSignal);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Forward narrow host header Back taps into the Base document.
+  useEffect(() => {
+    if (backSignal === lastBackSignal.current) return;
+    lastBackSignal.current = backSignal;
+    bridge.current?.goBack();
+  }, [backSignal]);
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:flex-row">

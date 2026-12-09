@@ -17,6 +17,7 @@ import {
   CommandList,
   CommandSeparator,
 } from "../../components/controls/command";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../components/overlays/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "../../components/overlays/popover";
 import type { BaseTable } from "../../data/catalog";
 import { columnAggregations, type ColumnAggregation } from "../../data/columnAggregations";
@@ -133,12 +134,14 @@ function useSummary(data: ViewData, columns: BaseColumn[], group?: SqlCell & { c
 export function GroupSubtotal({
   columns,
   rowActions,
+  showSelectionColumn = rowActions,
   group,
   label,
   ...data
 }: ViewData & {
   columns: BaseColumn[];
   rowActions: boolean;
+  showSelectionColumn?: boolean;
   group: SqlCell & { column: string };
   label: string;
 }) {
@@ -148,12 +151,17 @@ export function GroupSubtotal({
   return (
     <tr className="group-subtotal" aria-label={t("subtotalFor", { group: label })}>
       {error ? (
-        <td colSpan={Math.max(1, columns.length + (rowActions ? 2 : 0))}>
+        <td
+          colSpan={Math.max(
+            1,
+            columns.length + (showSelectionColumn ? 1 : 0) + (rowActions ? 1 : 0),
+          )}
+        >
           <ReadError error={error} />
         </td>
       ) : (
         <>
-          {rowActions ? <td data-pin="selection" /> : null}
+          {showSelectionColumn ? <td data-pin="selection" /> : null}
           {columns.map((column, index) => {
             const result = results.get(column.id);
             return (
@@ -183,7 +191,9 @@ export function TableSummary({
   columns,
   colgroup,
   rowActions,
+  showSelectionColumn = rowActions,
   freezeFirst = false,
+  mobile = false,
   saving,
   onChange,
   footerRowCount,
@@ -192,7 +202,9 @@ export function TableSummary({
   columns: BaseColumn[];
   colgroup: ReactNode;
   rowActions: boolean;
+  showSelectionColumn?: boolean;
   freezeFirst?: boolean;
+  mobile?: boolean;
   saving: boolean;
   onChange: (column: string, value: TableCalculation | null) => void;
   footerRowCount?: { value: number; label: string } | undefined;
@@ -202,103 +214,144 @@ export function TableSummary({
   const format = useFormatSummary();
   const { results, error } = useSummary(data, columns);
   const mergeLeading = Boolean(footerRowCount && freezeFirst);
+  const openColumn = mobile ? columns.find(({ id }) => id === open) : undefined;
+  const openResult = openColumn ? results.get(openColumn.id) : undefined;
   return (
-    <table
-      className="data-table table-summary"
-      data-merged-footer={footerRowCount ? "" : undefined}
-      aria-label={t("columnTotals")}
-    >
-      {colgroup}
-      <tbody>
-        {error ? (
-          <tr>
-            <td
-              colSpan={Math.max(
-                1,
-                columns.length + (rowActions ? 2 : 0) + (footerRowCount ? 1 : 0),
-              )}
-            >
-              <ReadError error={error} />
-            </td>
-          </tr>
-        ) : null}
-        <tr>
-          {rowActions && !mergeLeading ? <td aria-hidden data-pin="selection" /> : null}
-          {columns.map((column, index) => {
-            const result = results.get(column.id);
-            const label = result ? t(labels[result.aggregate]) : t("calculate");
-            const picker = (
-              <Popover
-                open={open === column.id}
-                onOpenChange={(shown) => {
-                  if (!shown || !saving) setOpen(shown ? column.id : undefined);
-                }}
+    <>
+      <table
+        className="data-table table-summary"
+        data-merged-footer={footerRowCount ? "" : undefined}
+        data-mobile-attached={mobile ? "" : undefined}
+        aria-label={t("columnTotals")}
+      >
+        {colgroup}
+        <tbody>
+          {error ? (
+            <tr>
+              <td
+                colSpan={Math.max(
+                  1,
+                  columns.length +
+                    (showSelectionColumn ? 1 : 0) +
+                    (rowActions ? 1 : 0) +
+                    (footerRowCount ? 1 : 0),
+                )}
               >
-                <PopoverTrigger asChild>
-                  <button
-                    type="button"
-                    className="summary-trigger"
-                    data-has-value={result ? "" : undefined}
-                    aria-disabled={saving || undefined}
-                    aria-label={[column.name, label, result && format(result.value)]
-                      .filter(Boolean)
-                      .join(", ")}
-                  >
-                    <span className={result ? "summary-label" : "summary-prompt"}>{label}</span>
-                    {result ? <span className="summary-value">{format(result.value)}</span> : null}
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent
-                  side="top"
-                  align="start"
-                  sideOffset={4}
-                  className="w-60 p-0"
-                  aria-label={column.name}
+                <ReadError error={error} />
+              </td>
+            </tr>
+          ) : null}
+          <tr>
+            {showSelectionColumn && !mergeLeading ? <td aria-hidden data-pin="selection" /> : null}
+            {columns.map((column, index) => {
+              const result = results.get(column.id);
+              const label = result ? t(labels[result.aggregate]) : t("calculate");
+              const trigger = (
+                <button
+                  type="button"
+                  className="summary-trigger"
+                  data-has-value={result ? "" : undefined}
+                  aria-disabled={saving || undefined}
+                  aria-label={[column.name, label, result && format(result.value)]
+                    .filter(Boolean)
+                    .join(", ")}
+                  onClick={mobile ? () => setOpen(column.id) : undefined}
                 >
-                  <CalculationPicker
-                    {...data}
-                    column={column}
-                    selected={result?.aggregate ?? null}
-                    choose={(value) => {
-                      setOpen(undefined);
-                      if (value !== (result?.aggregate ?? null)) onChange(column.id, value);
-                    }}
-                  />
-                </PopoverContent>
-              </Popover>
-            );
-            if (index === 0 && footerRowCount && freezeFirst) {
+                  <span className={result ? "summary-label" : "summary-prompt"}>{label}</span>
+                  {result ? <span className="summary-value">{format(result.value)}</span> : null}
+                </button>
+              );
+              const picker = mobile ? (
+                trigger
+              ) : (
+                <Popover
+                  open={open === column.id}
+                  onOpenChange={(shown) => {
+                    if (!shown || !saving) setOpen(shown ? column.id : undefined);
+                  }}
+                >
+                  <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+                  <PopoverContent
+                    side="top"
+                    align="start"
+                    sideOffset={4}
+                    className="w-60 p-0"
+                    aria-label={column.name}
+                  >
+                    <CalculationPicker
+                      {...data}
+                      column={column}
+                      selected={result?.aggregate ?? null}
+                      choose={(value) => {
+                        setOpen(undefined);
+                        if (value !== (result?.aggregate ?? null)) onChange(column.id, value);
+                      }}
+                    />
+                  </PopoverContent>
+                </Popover>
+              );
+              if (index === 0 && footerRowCount && freezeFirst) {
+                return (
+                  <td
+                    key={column.id}
+                    colSpan={showSelectionColumn ? 2 : 1}
+                    data-summary-column={column.id}
+                    data-pin="selection"
+                    className="summary-leading-cell"
+                  >
+                    <div className="summary-leading">
+                      <span className="row-count" data-row-count={footerRowCount.value}>
+                        {footerRowCount.label}
+                      </span>
+                      {picker}
+                    </div>
+                  </td>
+                );
+              }
               return (
                 <td
                   key={column.id}
-                  colSpan={rowActions ? 2 : 1}
                   data-summary-column={column.id}
-                  data-pin="selection"
-                  className="summary-leading-cell"
+                  data-pin={index === 0 ? "first" : undefined}
                 >
-                  <div className="summary-leading">
-                    <span className="row-count" data-row-count={footerRowCount.value}>
-                      {footerRowCount.label}
-                    </span>
-                    {picker}
-                  </div>
+                  {picker}
                 </td>
               );
-            }
-            return (
-              <td
-                key={column.id}
-                data-summary-column={column.id}
-                data-pin={index === 0 ? "first" : undefined}
-              >
-                {picker}
-              </td>
-            );
-          })}
-          {rowActions ? <td aria-hidden /> : null}
-          {footerRowCount ? <td aria-hidden className="table-gutter" /> : null}
-        </tr>
-      </tbody>
-    </table>
+            })}
+            {rowActions ? <td aria-hidden /> : null}
+            {footerRowCount ? <td aria-hidden className="table-gutter" /> : null}
+          </tr>
+        </tbody>
+      </table>
+      {openColumn ? (
+        <Dialog
+          open
+          onOpenChange={(shown) => {
+            if (!shown && !saving) setOpen(undefined);
+          }}
+        >
+          <DialogContent
+            className="base-dialog mobile-sheet"
+            sheetOnNarrow
+            aria-describedby={undefined}
+          >
+            <DialogHeader>
+              <DialogTitle>
+                {t("columnTotals")} · {openColumn.name}
+              </DialogTitle>
+            </DialogHeader>
+            <CalculationPicker
+              {...data}
+              column={openColumn}
+              selected={openResult?.aggregate ?? null}
+              choose={(value) => {
+                setOpen(undefined);
+                if (value !== (openResult?.aggregate ?? null)) onChange(openColumn.id, value);
+              }}
+            />
+          </DialogContent>
+        </Dialog>
+      ) : null}
+    </>
   );
 }

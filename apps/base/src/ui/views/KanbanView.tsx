@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState, type UIEvent } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -26,7 +26,7 @@ import { FormDialog } from "../editors/FormDialog";
 import { useBaseText, useWriteErrorText } from "../i18n/translate";
 import { KanbanLane } from "./kanban/Lane";
 import { CardFace } from "./kanban/Card";
-import { cardFields, laneKey, labelFor, type Board, type Item } from "./kanban/board";
+import { cardFields, laneKey, labelFor, optionTone, type Board, type Item } from "./kanban/board";
 import "./kanban/board.css";
 
 type MoveRequest = Item & { trigger: HTMLButtonElement; query: string };
@@ -147,8 +147,8 @@ function MoveDialog({
   );
 }
 
-export function KanbanView(props: Board) {
-  const { table, view, move } = props;
+export function KanbanView(props: Board & { mobile?: boolean }) {
+  const { table, view, move, mobile = false } = props;
   const t = useBaseText();
   const writeErrorText = useWriteErrorText();
   const { query, result, requestedPage, selectPage } = useGroupPage(props);
@@ -161,7 +161,13 @@ export function KanbanView(props: Board) {
   const touch = useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } });
   const sensors = useSensors(mouse, touch);
   const scroller = useRef<HTMLDivElement>(null);
+  const laneNodes = useRef(new Map<string, HTMLElement>());
   const [active, setActive] = useState<BaseRow>();
+  const currentPage = groups?.page ?? 1;
+  const [selectedLane, setSelectedLane] = useState<{ page: number; key: string }>();
+  if (selectedLane && selectedLane.page !== currentPage) {
+    setSelectedLane(undefined);
+  }
   const [error, setError] = useState<string>();
   const [moving, setMoving] = useState<MoveRequest>();
   const group = table.columns.find(({ id }) => id === view.config.groupBy);
@@ -191,6 +197,35 @@ export function KanbanView(props: Board) {
       </div>
     );
   const canMove = props.writable && !group.generated && (pages > 1 || (lanes?.length ?? 0) > 1);
+  const visibleLaneKey =
+    lanes &&
+    selectedLane?.page === currentPage &&
+    lanes.some((lane) => laneKey(lane) === selectedLane.key)
+      ? selectedLane.key
+      : lanes?.[0]
+        ? laneKey(lanes[0])
+        : undefined;
+  function syncActiveLane(event: UIEvent<HTMLDivElement>) {
+    if (!lanes?.length) return;
+    const boardLeft = event.currentTarget.getBoundingClientRect().left;
+    let closestKey = laneKey(lanes[0]!);
+    let closestDistance = Number.POSITIVE_INFINITY;
+    for (const lane of lanes) {
+      const key = laneKey(lane);
+      const node = laneNodes.current.get(key);
+      if (!node) continue;
+      const distance = Math.abs(node.getBoundingClientRect().left - boardLeft);
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        closestKey = key;
+      }
+    }
+    setSelectedLane((current) =>
+      current?.page === currentPage && current.key === closestKey
+        ? current
+        : { page: currentPage, key: closestKey },
+    );
+  }
   return (
     <DndContext
       sensors={sensors}
@@ -221,32 +256,71 @@ export function KanbanView(props: Board) {
           <GroupPageSelect id={pageId} page={page} pages={pages} selectPage={selectPage} />
         </div>
       ) : null}
+      {mobile && lanes && lanes.length > 1 ? (
+        <div className="kanban-lane-pills" role="navigation" aria-label={group.name}>
+          {lanes.map((lane) => {
+            const key = laneKey(lane);
+            const isCurrent = visibleLaneKey === key;
+            const tone = optionTone(
+              group,
+              group.type === "select" ? lane.option?.value : undefined,
+            );
+            return (
+              <button
+                key={key}
+                type="button"
+                className="kanban-lane-pill"
+                data-active={isCurrent || undefined}
+                onClick={() => {
+                  setSelectedLane({ page: currentPage, key });
+                  laneNodes.current
+                    .get(key)
+                    ?.scrollIntoView({ inline: "start", block: "nearest", behavior: "smooth" });
+                }}
+              >
+                <span className="board-dot" data-tone={tone} aria-hidden />
+                <span>{labelFor(lane, t("unassigned"))}</span>
+                <span className="kanban-lane-pill-count">{lane.count}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
       <SlimScroller
         key={groups?.page ?? 1}
         ref={scroller}
         className="kanban-board"
+        data-mobile={mobile ? "" : undefined}
         data-dragging={active ? true : undefined}
         tabIndex={0}
         role="region"
         aria-label={view.name}
+        onScroll={mobile ? syncActiveLane : undefined}
       >
-        {lanes?.map((lane) => (
-          <KanbanLane
-            key={laneKey(lane)}
-            board={props}
-            lane={lane}
-            group={group}
-            fields={fields}
-            requestMove={
-              canMove
-                ? (item, trigger) => {
-                    setError(undefined);
-                    setMoving({ ...item, trigger, query });
-                  }
-                : undefined
-            }
-          />
-        ))}
+        {lanes?.map((lane) => {
+          const key = laneKey(lane);
+          return (
+            <KanbanLane
+              key={key}
+              board={props}
+              lane={lane}
+              group={group}
+              fields={fields}
+              laneRef={(node) => {
+                if (node) laneNodes.current.set(key, node);
+                else laneNodes.current.delete(key);
+              }}
+              requestMove={
+                canMove
+                  ? (item, trigger) => {
+                      setError(undefined);
+                      setMoving({ ...item, trigger, query });
+                    }
+                  : undefined
+              }
+            />
+          );
+        })}
       </SlimScroller>
       {createPortal(
         <DragOverlay dropAnimation={null}>

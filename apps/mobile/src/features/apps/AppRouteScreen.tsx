@@ -15,6 +15,7 @@ import {
   baseTableFromRoute,
   EnvironmentId,
   type AppDetail,
+  type BaseHeader,
   type ModelSelection,
 } from "@t3tools/contracts";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
@@ -31,12 +32,13 @@ import { Button } from "../../components/ui/Button";
 import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
 import { SelectionRow } from "../../components/ui/SelectionRow";
 import { useBarOverlap } from "../../components/ui/useBarInset";
+import { useHardwareBack } from "../../lib/backHandler";
 import { uuidv4 } from "../../lib/uuid";
 import { useEnvironmentServerConfig } from "../../state/entities";
 import { useEnvironmentQuery } from "../../state/query";
 import { useEnvironmentScope, usePreparedConnection } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { resolveAppShortcutPin } from "./AppRouteScreen.logic";
+import { resolveAppShortcutPin, resolveBaseAppBarState } from "./AppRouteScreen.logic";
 import { AppWebView } from "./AppWebView";
 import { mobileApps } from "./mobileApps";
 
@@ -82,12 +84,41 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
         })
       : null,
   );
+  const isBase = appId === BOTTEGA_BASE_APP_ID;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [currentRoute, setCurrentRoute] = useState<string>();
+  const [visitedTableList, setVisitedTableList] = useState(() => !baseTableFromRoute(route ?? ""));
+  const [baseHeader, setBaseHeader] = useState<BaseHeader>({});
+  const [openMenuSignal, setOpenMenuSignal] = useState(0);
+  const [backSignal, setBackSignal] = useState(0);
   const allowEdit = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const app = detail.data;
   const editable = app && !app.builtIn && allowEdit;
-  const shortcut = useAppShortcut(app, environmentId, currentRoute ?? route);
+  const effectiveRoute = currentRoute ?? route ?? "";
+  const activeTable = isBase ? baseTableFromRoute(effectiveRoute) : undefined;
+  const shortcutState = useAppShortcut(app, environmentId, effectiveRoute);
+  const baseBar = resolveBaseAppBarState({
+    appName: app?.name,
+    fallbackTitle: gt`Base`,
+    activeTable,
+    header: baseHeader,
+    visitedTableList,
+  });
+  const triggerBaseBack = () => {
+    setBackSignal((count) => count + 1);
+  };
+  useHardwareBack(isBase && baseBar.interceptsBack, () => {
+    triggerBaseBack();
+    return true;
+  });
+  const baseMoreAction: AppBarAction | null =
+    isBase && baseBar.showsMoreButton
+      ? {
+          icon: "ellipsis",
+          accessibilityLabel: gt`More actions`,
+          onPress: () => setOpenMenuSignal((count) => count + 1),
+        }
+      : null;
   const edit = (repair: boolean) => {
     navigation.dispatch(
       StackActions.push("Thread", {
@@ -103,16 +134,22 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
 
   return (
     <View className="flex-1 bg-screen" style={{ paddingTop: top, paddingBottom: insets.bottom }}>
-      <AppBar
-        title={
-          settingsOpen
-            ? gt`App settings`
-            : (app?.name ?? (appId === BOTTEGA_BASE_APP_ID ? gt`Base` : gt`App`))
-        }
-        onClose={() => (settingsOpen ? setSettingsOpen(false) : navigation.goBack())}
-        closeAccessibilityLabel={gt`Back`}
-        actions={shortcut && !settingsOpen ? [shortcut] : []}
-      />
+      {isBase && baseBar.useMergedBar ? (
+        <AppBar
+          title={baseBar.title}
+          subtitle={baseBar.subtitle}
+          guardBack
+          onBack={() => (baseBar.interceptsBack ? triggerBaseBack() : navigation.goBack())}
+          actions={baseMoreAction ? [baseMoreAction] : []}
+        />
+      ) : (
+        <AppBar
+          title={settingsOpen ? gt`App settings` : (app?.name ?? (isBase ? gt`Base` : gt`App`))}
+          onClose={() => (settingsOpen ? setSettingsOpen(false) : navigation.goBack())}
+          closeAccessibilityLabel={gt`Back`}
+          actions={shortcutState.action && !settingsOpen ? [shortcutState.action] : []}
+        />
+      )}
       {app && !app.builtIn && !settingsOpen ? (
         <AppActions
           environmentId={environmentId}
@@ -129,7 +166,18 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
             environmentId={environmentId}
             origin={origin}
             route={route}
-            onRoute={setCurrentRoute}
+            pin={isBase ? shortcutState.pinState : undefined}
+            openMenuSignal={isBase ? openMenuSignal : 0}
+            backSignal={isBase ? backSignal : 0}
+            onHeader={isBase ? setBaseHeader : undefined}
+            onTogglePin={isBase ? () => shortcutState.toggle?.() : undefined}
+            onRoute={(nextRoute) => {
+              setCurrentRoute(nextRoute);
+              if (isBase && !baseTableFromRoute(nextRoute)) {
+                setVisitedTableList(true);
+                setBaseHeader({});
+              }
+            }}
             onTask={(threadId) =>
               navigation.dispatch(StackActions.push("Thread", { environmentId, threadId }))
             }
@@ -152,11 +200,7 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
   );
 }
 
-function useAppShortcut(
-  app: AppDetail | null,
-  environmentId: EnvironmentId,
-  route?: string,
-): AppBarAction | null {
+function useAppShortcut(app: AppDetail | null, environmentId: EnvironmentId, route?: string) {
   const gt = useGT();
   const allowed = useAtomValue(mobileApps.pinApp.permissionAtom(environmentId));
   const save = useAtomCommand(mobileApps.pinApp);
@@ -166,19 +210,34 @@ function useAppShortcut(
     table && app ? mobileApps.appList({ environmentId, input: {} }) : null,
   );
   const pin = resolveAppShortcutPin(app, table, allowed, apps.data);
-  if (!pin) return null;
+  if (!pin) {
+    return {
+      action: null,
+      pinState: { canToggle: false, pinned: false },
+      toggle: undefined,
+    };
+  }
   const { pinned, input } = pin;
-  return {
+  const toggle = () => {
+    setSaving(true);
+    return save({ environmentId, input })
+      .then(() => undefined)
+      .finally(() => {
+        setSaving(false);
+      });
+  };
+  const action: AppBarAction = {
     icon: pinned ? "pin.slash" : "pin",
     accessibilityLabel: pinned ? gt`Remove from navigation` : gt`Add to navigation`,
     loading: saving,
     onPress: () => {
-      setSaving(true);
-      void save({
-        environmentId,
-        input,
-      }).finally(() => setSaving(false));
+      void toggle();
     },
+  };
+  return {
+    action,
+    pinState: { canToggle: !saving, pinned },
+    toggle,
   };
 }
 

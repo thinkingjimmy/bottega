@@ -10,6 +10,7 @@ import { BarChart, LineChart, PieChart } from "echarts/charts";
 import { GridComponent, TooltipComponent } from "echarts/components";
 import { init, use, type EChartsCoreOption } from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
+import { Button } from "../../components/controls/button";
 import { baseCellText } from "../../core/model/base-values";
 import { useResource } from "../../data/live";
 import { chartValues } from "../../data/queries";
@@ -23,8 +24,12 @@ export default function ChartView({
   view,
   revision,
   theme,
+  mobile = false,
+  editView,
 }: ViewProps<"chart"> & {
   theme: "light" | "dark";
+  mobile?: boolean;
+  editView?: (() => void) | undefined;
 }) {
   const t = useBaseText();
   const graphic = useRef<HTMLDivElement>(null);
@@ -33,6 +38,7 @@ export default function ChartView({
     chartValues(table, config),
   );
   const column = table.columns.find(({ id }) => id === config.x);
+  const yColumn = table.columns.find(({ id }) => id === config.y.column);
   const rows = resource?.data;
   const unassigned = t("unassigned");
 
@@ -95,19 +101,32 @@ export default function ChartView({
   }, [column, config.chart, rows, theme, unassigned]);
 
   return (
-    <div className="chart-view">
+    <div className="chart-view" data-mobile={mobile ? "" : undefined}>
+      {mobile ? (
+        <div className="mobile-chart-meta">
+          <span>
+            {column?.name ?? config.x} × {yColumn?.name ?? config.y.column} ({t(config.y.aggregate)}
+            )
+          </span>
+          {editView ? (
+            <Button type="button" variant="outline" size="sm" onClick={editView}>
+              {t(config.chart)}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
       {resource?.error ? <ReadError error={resource.error} /> : null}
       {rows?.length === 0 ? <p className="empty">{t("noRows")}</p> : null}
       {rows?.length ? (
         <>
           <div ref={graphic} className="chart-canvas" role="img" aria-label={view.name} />
-          <details className="chart-values">
+          <details className="chart-values" open={mobile || undefined}>
             <summary>{t("chartValues")}</summary>
             <table aria-label={t("chartValues")}>
               <thead>
                 <tr>
-                  <th scope="col">{config.x}</th>
-                  <th scope="col">{config.y.column}</th>
+                  <th scope="col">{column?.name ?? config.x}</th>
+                  <th scope="col">{yColumn?.name ?? config.y.column}</th>
                 </tr>
               </thead>
               <tbody>
