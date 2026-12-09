@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// bottega: Apply the product feature policy at this entry point.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 // bottega: Keep Add project in reach while no project exists.
 import { SidebarAddProjectPrompt } from "../bottega/home/SidebarAddProjectPrompt";
 // bottega: Celebrate successful use of the inline settle action.
@@ -3109,7 +3111,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 readCanMoveThreads(threadRef.environmentId),
               canTurnIntoProject: canTurnThreadIntoProject(threadRef),
               canRename: !fromSearch,
-              canPopout: threadPopoutWindowsEnabled && threadPopoutsSupported,
+              // bottega: Thread pop-out windows stays hidden until Bottega decides on the feature.
+              canPopout:
+                !isHidden("thread-popout-windows") &&
+                threadPopoutWindowsEnabled &&
+                threadPopoutsSupported,
               isPoppedOut: wasPoppedOut,
               supports: {
                 settlement: configLoaded,

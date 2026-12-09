@@ -1,3 +1,5 @@
+// bottega: Apply the product feature policy at this entry point.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -360,22 +362,27 @@ export const make = Effect.gen(function* () {
             accelerator: environment.platform === "darwin" ? "Alt+Command+I" : "Ctrl+Shift+I",
             click: mainContentsClick("toggleDevTools"),
           },
-          {
-            label: m(msg("Use Custom Frontend…")),
-            click: () => runMenuEffect("use-custom-frontend", chooseFrontend),
-          },
-          ...(source
+          // bottega: Custom desktop frontend stays hidden until Bottega decides on the feature.
+          ...(!isHidden("custom-desktop-frontend")
             ? [
-                { label: source.replaceAll("&", "&&"), enabled: false },
-                ...(!active
-                  ? [{ label: m(msg("Saved frontend unavailable")), enabled: false }]
-                  : []),
                 {
-                  label: environment.isDevelopment
-                    ? m(msg("Restore Default Frontend"))
-                    : m(msg("Restore Bundled Frontend")),
-                  click: () => runMenuEffect("restore-frontend", frontend.restore),
+                  label: m(msg("Use Custom Frontend…")),
+                  click: () => runMenuEffect("use-custom-frontend", chooseFrontend),
                 },
+                ...(source
+                  ? [
+                      { label: source.replaceAll("&", "&&"), enabled: false },
+                      ...(!active
+                        ? [{ label: m(msg("Saved frontend unavailable")), enabled: false }]
+                        : []),
+                      {
+                        label: environment.isDevelopment
+                          ? m(msg("Restore Default Frontend"))
+                          : m(msg("Restore Bundled Frontend")),
+                        click: () => runMenuEffect("restore-frontend", frontend.restore),
+                      },
+                    ]
+                  : []),
               ]
             : []),
           { type: "separator" },

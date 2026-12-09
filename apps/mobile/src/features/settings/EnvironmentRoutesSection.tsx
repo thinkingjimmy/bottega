@@ -1,3 +1,5 @@
+// bottega: Apply the product feature policy at this entry point.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { T, useGT, useMessages } from "gt-react-native";
 import { Button } from "../../components/ui/Button";
 import * as Dialog from "../../components/ui/Dialog";
@@ -104,7 +106,9 @@ export function EnvironmentRoutesSection({
   const activeRouteId =
     connected && Option.isSome(prepared) ? connectionRouteId(prepared.value.target) : null;
   // A code is minted over the live session, on a host that can bind it to this device.
+  // bottega: Direct pairing over Connect stays hidden until Bottega decides on the feature.
   const canMintDirectPairing =
+    !isHidden("connect-direct-pairing") &&
     signsInThroughConnect(
       routes.find((route) => connectionRouteId(route.target) === activeRouteId),
     ) &&

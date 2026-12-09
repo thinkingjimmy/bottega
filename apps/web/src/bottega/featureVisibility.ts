@@ -44,6 +44,8 @@ const SETTINGS_ITEMS: Readonly<Record<string, string>> = {
   "mcp-gateway-beta": "mcp-gateway",
   "mcp-servers": "mcp-gateway",
   "read-aloud": "read-aloud",
+  "thread-groups": "thread-groups",
+  "thread-popout-windows": "thread-popout-windows",
 };
 
 const PANEL_FEATURES: Readonly<Record<string, string>> = {

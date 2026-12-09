@@ -1,3 +1,5 @@
+// bottega: Apply the product feature policy at this entry point.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { randomUUID } from "../lib/utils";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
@@ -62,6 +64,8 @@ export function ungrouped(threads: readonly Thread[]): GroupChange[] {
  * Null when a thread's machine has Thread groups off, so the menu has no group items.
  */
 export function joinableGroups(threads: readonly Thread[]): ThreadGroup[] | null {
+  // bottega: Thread groups stays hidden until Bottega decides on the feature.
+  if (isHidden("thread-groups")) return null;
   if (!threads.every((thread) => readEnvironmentThreadGroupsEnabled(thread.environmentId)))
     return null;
   return [...threadGroups(filterVisibleThreadListThreads(readThreadShells())).values()]
