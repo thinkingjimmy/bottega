@@ -11,6 +11,7 @@ const { Children, loaded } = vi.hoisted(() => ({
 vi.mock("react-native", () => ({ View: Children }));
 vi.mock("react-native-safe-area-context", () => ({
   SafeAreaView: Children,
+  // bottega: Stub safe-area insets for LocalPreviewScreen bottom framing.
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 vi.mock("@react-navigation/native", () => ({ useNavigation: () => ({ goBack: vi.fn() }) }));

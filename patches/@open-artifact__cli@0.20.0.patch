@@ -1352,10 +1352,10 @@ index 0000000000000000000000000000000000000000..370c5bbd6f13d5b5c35a40f8ccc55d65
 +}
 diff --git a/vendor/bottega-personal-shell.mjs b/vendor/bottega-personal-shell.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..5d5153d81bd92c675d6a79218678e8fe7e5c3bda
+index 0000000000000000000000000000000000000000..5e0de106c914998920f31cdd442842d198c35092
 --- /dev/null
 +++ b/vendor/bottega-personal-shell.mjs
-@@ -0,0 +1,985 @@
+@@ -0,0 +1,1130 @@
 +/**
 + * [INPUT]: Open Artifact 0.20.0 Shell, Home, and editor documents and their pinned entry assets.
 + * [OUTPUT]: Personal mode, artifact refresh, feedback, managed Design controls, held-back feature guards, remote capability timeouts, randomUUID fallback, and the editor address for a Shell reached as localhost.
@@ -1438,10 +1438,8 @@ index 0000000000000000000000000000000000000000..5d5153d81bd92c675d6a79218678e8fe
 +  [data-bottega-artifact-card="design"] {
 +    top: 102px;
 +  }
-+}
-+@media (max-width: 355px) {
-+  [data-bottega-artifact-card="design"] {
-+    top: 134px;
++  div:not([data-bottega-toolbar-bottom]):has([data-focus-region="tools"].dc-compact-tools [role="toolbar"]) [data-bottega-artifact-card="design"] {
++    top: 150px;
 +  }
 +}
 +[data-bottega-toolbar-bottom] [data-bottega-artifact-card="design"],
@@ -1449,11 +1447,8 @@ index 0000000000000000000000000000000000000000..5d5153d81bd92c675d6a79218678e8fe
 +  top: 60px;
 +  bottom: 60px;
 +}
-+@media (max-width: 355px) {
-+  [data-bottega-toolbar-bottom] [data-bottega-artifact-card="design"],
-+  [data-bottega-artifact-card="design"][data-bottega-toolbar-bottom] {
-+    bottom: 92px;
-+  }
++[data-bottega-toolbar-bottom]:has([data-focus-region="tools"]:not(.dc-compact-tools) [role="toolbar"]) [data-bottega-artifact-card="design"] {
++  bottom: 108px;
 +}
 +@media (prefers-reduced-motion: no-preference) {
 +  [data-bottega-artifact-card] {
@@ -1485,14 +1480,23 @@ index 0000000000000000000000000000000000000000..5d5153d81bd92c675d6a79218678e8fe
 +  --color-chrome-hover: ${themeColor("TOOLBAR_HOVER", "hover")};
 +  --color-chrome-focus: var(--bottega-focus);
 +  max-width: calc(100vw - 16px);
-+  flex-wrap: wrap;
-+  justify-content: center;
 +}
++[data-focus-region="tools"]:not(.dc-compact-tools) { position: relative; }
 +[data-bottega-ask-icon] { display: none; }
++[data-bottega-more-menu] {
++  max-height: calc(100dvh - 120px);
++  overflow-y: auto;
++}
++[data-bottega-more-menu] [data-chrome-icon] svg {
++  width: 16px;
++  height: 16px;
++}
 +@media (max-width: 520px) {
-+  [data-focus-region="tools"] {
-+    column-gap: 2px;
-+    row-gap: 4px;
++  [data-focus-region="tools"] > span.relative { position: static; }
++  [data-focus-region="tools"] [role="toolbar"] { max-width: calc(100vw - 16px); }
++  [data-focus-region="tools"].dc-compact-tools {
++    left: 50%;
++    transform: translateX(-50%);
 +  }
 +  [data-bottega-ask-tool] {
 +    position: relative;
@@ -1523,20 +1527,11 @@ index 0000000000000000000000000000000000000000..5d5153d81bd92c675d6a79218678e8fe
 +    right: 4px;
 +  }
 +}
-+@media (max-width: 380px) {
-+  [data-focus-region="tools"]:not(.dc-compact-tools) button {
-+    width: 30px;
-+    height: 30px;
-+  }
-+}
-+@media (max-width: 760px) {
-+  [data-focus-region="tools"].dc-compact-tools {
-+    max-width: calc(100vw - 24px);
-+    flex-wrap: wrap;
-+  }
-+}
 +[data-focus-region="tools"] button { background-color: transparent; }
-+[data-focus-region="tools"] button:enabled:hover { background-color: var(--color-chrome-hover); }
++[data-focus-region="tools"] button:enabled:hover,
++[data-focus-region="tools"] button[data-popup-open]:not([aria-pressed="true"]) {
++  background-color: var(--color-chrome-hover);
++}
 +[data-focus-region="tools"] button:is([aria-pressed="true"], :enabled:active) {
 +  background-color: var(--color-accent);
 +  color: var(--color-accent-fg);
@@ -1849,6 +1844,10 @@ index 0000000000000000000000000000000000000000..5d5153d81bd92c675d6a79218678e8fe
 +      'd.jsxs(_t,{size:"lg",pressed:A,"aria-label":`Ask ${i}`,"data-bottega-ask-tool":"",className:Te(o?"px-1.5":"ml-1 min-w-[100px] gap-1.5 bg-chrome-hover px-3 hover:bg-chrome-line",!t.available&&!A&&"text-chrome-muted"),onClick:()=>n(!A),children:[t.busy?d.jsx("span",{"data-bottega-ask-busy":"",className:"size-1.5 shrink-0 animate-pulse rounded-full bg-warning"}):null,d.jsxs("span",{"data-bottega-ask-label":"",className:o&&!t.available?"sr-only":void 0,children:["Ask ",i]}),d.jsx(lm,{"data-bottega-ask-icon":"","aria-hidden":!0,className:"size-5",strokeWidth:1.5}),o&&!t.available?d.jsx(cm,{"data-bottega-ask-fallback-icon":"",className:"size-4"}):null]})',
 +    ],
 +    [
++      'function L6({compact:e=!1}){const t=Z(o=>o.readOnly),A=W(o=>o.tool),n=Xo(o=>o.available)&&Cg()&&!e;return d.jsxs("div",{role:"toolbar","aria-label":"Canvas tools","data-focus-region":"tools",className:Te("pointer-events-auto flex items-center text-chrome-fg",e?"dc-compact-tools gap-0.5":"gap-1 rounded-[12px] bg-chrome p-1 shadow-chrome"),children:[d.jsx(wx,{spec:GKe}),d.jsx(wx,{spec:FKe}),t?null:d.jsxs(d.Fragment,{children:[d.jsx(Vr,{className:"mx-0"}),KKe.map(o=>d.jsx(wx,{spec:o,optionsFor:o.tool==="pen"?["path"]:[],children:o.tool==="pen"?d.jsx(YKe,{label:A==="path"?"Pen options":"Pencil options"}):null},o.tool)),d.jsx(TKe,{}),d.jsx(HKe,{})]}),n?d.jsxs(d.Fragment,{children:[d.jsx(Vr,{className:"mx-0"}),d.jsx(OKe,{})]}):null,t?null:d.jsx(jKe,{})]})}function JKe(){',
++      'function L6({compact:e=!1}){return d.jsx(BottegaCanvasTools,{compact:e})}function JKe(){',
++    ],
++    [
 +      'className:"pointer-events-auto w-[min(560px,calc(100vw-32px))] rounded-xl bg-surface p-2 shadow-popup"',
 +      '"data-bottega-ask":"",className:"pointer-events-auto w-[min(560px,calc(100vw-32px))] rounded-xl bg-surface p-2 shadow-popup"',
 +    ],
@@ -1986,6 +1985,152 @@ index 0000000000000000000000000000000000000000..5d5153d81bd92c675d6a79218678e8fe
 +const bottegaPreviewLabels = /^zh\\b/i.test(navigator.language)
 +  ? { back: "返回画布", restart: "重新开始预览", controls: "播放控件" }
 +  : { back: "Back to canvas", restart: "Restart preview", controls: "Playback controls" };
++const bottegaToolLabels = /^zh\\b/i.test(navigator.language)
++  ? { more: "更多工具" }
++  : { more: "More tools" };
++function bottegaSubscribeResize(listener) {
++  window.addEventListener("resize", listener);
++  return () => window.removeEventListener("resize", listener);
++}
++function bottegaViewportWidth() {
++  return window.innerWidth;
++}
++function bottegaUseViewportWidth() {
++  return D.useSyncExternalStore(bottegaSubscribeResize, bottegaViewportWidth, () => 1024);
++}
++function bottegaActiveMiddleTool(tool) {
++  if (tool === "pen" || tool === "path") return "pen";
++  if (KKe.some((spec) => spec.tool === tool)) return tool;
++  if (yx.some((spec) => spec.tool === tool)) return "shapes";
++  return null;
++}
++function bottegaRenderMiddleTool(id, activeTool) {
++  if (id === "shapes") return d.jsx(TKe, {}, "shapes");
++  if (id === "undo") return d.jsx(HKe, {}, "undo");
++  const spec = KKe.find((item) => item.tool === id);
++  if (!spec) return null;
++  return d.jsx(wx, {
++    spec,
++    optionsFor: spec.tool === "pen" ? ["path"] : [],
++    children: spec.tool === "pen" ? d.jsx(YKe, { label: activeTool === "path" ? "Pen options" : "Pencil options" }) : null,
++  }, spec.tool);
++}
++function BottegaMoreToolsMenu({ overflowIds }) {
++  const side = Pf();
++  const canUndo = Z((state) => state.undo.length > 0);
++  const canRedo = Z((state) => state.redo.length > 0);
++  const overflowSet = new Set(overflowIds);
++  const drawSpecs = KKe.filter((spec) => overflowSet.has(spec.tool));
++  const hasShapes = overflowSet.has("shapes");
++  const hasUndo = overflowSet.has("undo");
++  return d.jsxs(us, {
++    side,
++    align: "center",
++    mark: "data-bottega-more-menu",
++    tip: { label: bottegaToolLabels.more, side },
++    trigger: d.jsx(_t, {
++      size: "lg",
++      square: true,
++      "data-bottega-more-tools": "",
++      "aria-label": bottegaToolLabels.more,
++      children: d.jsx(cm, { className: "size-5", strokeWidth: 1.75 }),
++    }),
++    children: [
++      drawSpecs.map((spec) => d.jsx(ut, {
++        icon: spec.icon,
++        shortcut: spec.key,
++        onSelect: () => K6(spec.tool),
++        children: spec.label,
++      }, spec.tool)),
++      drawSpecs.length > 0 && hasShapes ? d.jsx(In, {}, "sep-shapes") : null,
++      hasShapes ? yx.map((spec) => d.jsx(ut, {
++        icon: spec.icon,
++        shortcut: spec.key,
++        onSelect: () => K6(spec.tool),
++        children: spec.label,
++      }, spec.tool)) : null,
++      (drawSpecs.length > 0 || hasShapes) && hasUndo ? d.jsx(In, {}, "sep-undo") : null,
++      hasUndo ? d.jsxs(d.Fragment, {
++        children: [
++          d.jsx(ut, {
++            icon: d.jsx(Sne, { className: "size-4", strokeWidth: 1.75 }),
++            shortcut: \`\${mn}Z\`,
++            disabled: !canUndo,
++            onSelect: Kf,
++            children: "Undo",
++          }, "undo"),
++          d.jsx(ut, {
++            icon: d.jsx(Sne, { className: "size-4", style: { transform: "scaleX(-1)" }, strokeWidth: 1.75 }),
++            shortcut: \`⇧\${mn}Z\`,
++            disabled: !canRedo,
++            onSelect: oy,
++            children: "Redo",
++          }, "redo"),
++        ],
++      }) : null,
++    ],
++  });
++}
++function BottegaCanvasTools({ compact = false }) {
++  const readOnly = Z((state) => state.readOnly);
++  const tool = W((state) => state.tool);
++  const showComment = Xo((state) => state.available) && Cg() && !compact;
++  const hasUndo = qR();
++  const viewportWidth = bottegaUseViewportWidth();
++  const middleIds = readOnly
++    ? []
++    : [...KKe.map((spec) => spec.tool), "shapes", ...(hasUndo ? ["undo"] : [])];
++  let visibleIds = middleIds;
++  let overflowIds = [];
++  if (!readOnly) {
++    const btn = 32;
++    const gap = compact ? 2 : 4;
++    const pad = 8;
++    const sep = 5;
++    const askCompact = viewportWidth <= 520;
++    const askWidth = compact ? (askCompact ? 28 : 96) : (askCompact ? 32 : 124);
++    const fixedWidth = pad + 2 * btn + sep + askWidth + (showComment ? sep + btn : 0) + (showComment ? 5 : 3) * gap;
++    const slotStep = btn + gap;
++    const maxToolbarWidth = compact
++      ? (viewportWidth <= 760 ? viewportWidth - 24 : viewportWidth - 280)
++      : viewportWidth - 32;
++    const maxSlots = Math.max(1, Math.floor((maxToolbarWidth - fixedWidth) / slotStep));
++    if (maxSlots < middleIds.length) {
++      const visibleCount = Math.max(0, maxSlots - 1);
++      const activeMiddle = bottegaActiveMiddleTool(tool);
++      const baseVisible = middleIds.slice(0, visibleCount);
++      visibleIds = activeMiddle && !baseVisible.includes(activeMiddle)
++        ? [...baseVisible.slice(0, Math.max(0, visibleCount - 1)), activeMiddle]
++        : baseVisible;
++      const visibleSet = new Set(visibleIds);
++      overflowIds = middleIds.filter((id) => !visibleSet.has(id));
++    }
++  }
++  return d.jsxs("div", {
++    role: "toolbar",
++    "aria-label": "Canvas tools",
++    "data-focus-region": "tools",
++    className: Te(
++      "pointer-events-auto flex items-center text-chrome-fg",
++      compact ? "dc-compact-tools gap-0.5" : "gap-1 rounded-[12px] bg-chrome p-1 shadow-chrome",
++    ),
++    children: [
++      d.jsx(wx, { spec: GKe }),
++      d.jsx(wx, { spec: FKe }),
++      readOnly ? null : d.jsxs(d.Fragment, {
++        children: [
++          d.jsx(Vr, { className: "mx-0" }),
++          visibleIds.map((id) => bottegaRenderMiddleTool(id, tool)),
++          overflowIds.length > 0 ? d.jsx(BottegaMoreToolsMenu, { overflowIds }) : null,
++        ],
++      }),
++      showComment ? d.jsxs(d.Fragment, {
++        children: [d.jsx(Vr, { className: "mx-0" }), d.jsx(OKe, {})],
++      }) : null,
++      readOnly ? null : d.jsx(jKe, {}),
++    ],
++  });
++}
 +function BottegaPreviewToolbar({ title, onBack, controls }) {
 +  return d.jsxs("header", {
 +    "data-bottega-preview-toolbar": "",
