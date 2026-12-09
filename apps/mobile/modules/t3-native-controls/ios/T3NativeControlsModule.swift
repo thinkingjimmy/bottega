@@ -58,6 +58,13 @@ public final class T3NativeControlsModule: Module {
       ViewName("ScrollEdgeBleed")
     }
 
+    // bottega: Observe UIKit search controller dismissal so iOS 27's integrated close button exits JS search state.
+    View(T3SearchDismissObserverView.self) {
+      ViewName("SearchDismissObserver")
+      Events("onSearchDismiss")
+      Prop("syncKey") { (view: T3SearchDismissObserverView, value: String) in view.syncKey = value }
+    }
+
     AsyncFunction("generateDpopKey") { T3DpopKeys.generate() }
 
     AsyncFunction("dpopKeyMatches") { (privateKey: Data, publicKey: Data) in

@@ -19,7 +19,7 @@ import type { LegendListRef } from "@legendapp/list/react-native";
 import { AnimatedLegendList } from "@legendapp/list/reanimated";
 import { THREAD_LIST_ROW_LAYOUT } from "./threadListAnimations";
 import { useAtomValue } from "@effect/atom-react";
-import { use, useMemo, useRef, useState } from "react";
+import { use, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Keyboard, Platform, StyleSheet, View } from "react-native";
 import { GestureDetector, useNativeGesture } from "react-native-gesture-handler";
 import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
@@ -106,7 +106,12 @@ import {
 } from "../apps/workspace/ThreadHomeChrome";
 // bottega: Wrap the Android thread list in BlurTargetView so the floating dock renders live frosted glass.
 import { AndroidHomeDockHost } from "../apps/workspace/AndroidHomeDock";
-import { AndroidThreadSearch } from "../apps/workspace/AndroidThreadSearch";
+// bottega: Share the full-screen ThreadSearchModal across Android and fallback iOS split sidebars.
+import { ThreadSearchModal } from "../apps/workspace/ThreadSearchModal";
+import {
+  buildThreadSearchResults,
+  formatThreadSearchScope,
+} from "../apps/workspace/threadSearchModal.logic";
 import { ProjectFolderRow } from "../apps/workspace/ProjectFolderRow";
 import { isSelectedPendingTask } from "../apps/workspace/projectFolderRows";
 // bottega: Share project folder '+' target lookup and press handling across mobile lists.
@@ -161,28 +166,38 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   const gt = useGT();
   const messages = useMessages();
   const insets = useSafeAreaInsets();
-  const [androidSearchOpen, setAndroidSearchOpen] = useState(false);
+  // bottega: Share search modal open state across Android and fallback iOS split sidebars.
+  const [searchOpen, setSearchOpen] = useState(false);
   // bottega: Open the unified filter sheet from the fallback iOS split-view sidebar header.
   const [iosFilterOpen, setIosFilterOpen] = useState(false);
   const androidSettingsOpen = useAndroidWorkspaceRoot()?.settingsOpen === true;
   const workspace = useWorkspaceTabs();
-  const openAndroidSearch = () => {
+  const openSearch = () => {
     if (
-      Platform.OS !== "android" ||
+      (Platform.OS !== "android" && Platform.OS !== "ios") ||
       androidSettingsOpen ||
       workspace?.isTabActive("threads") === false
     )
       return false;
-    props.onRequestVisibility();
-    setAndroidSearchOpen(true);
+    if (Platform.OS === "android") props.onRequestVisibility();
+    setSearchOpen(true);
     return true;
   };
-  const closeAndroidSearch = () => {
+  const closeSearch = () => {
     Keyboard.dismiss();
     props.onSearchQueryChange("");
-    setAndroidSearchOpen(false);
+    setSearchOpen(false);
   };
-  useHardwareKeyboardCommand("focusSearch", openAndroidSearch);
+  // bottega: Clear stale sidebar search state if a split-to-compact resize unmounts the sidebar while its modal is open.
+  const clearSidebarSearchOnUnmount = useEffectEvent(() => {
+    if (searchOpen || props.searchQuery !== "") props.onSearchQueryChange("");
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- resets sidebar search query when layout transitions unmount the sidebar pane
+  useEffect(() => () => clearSidebarSearchOnUnmount(), []);
+  // bottega: SidebarColumnHeader owns ⌘F on iOS; handle it here for Android.
+  useHardwareKeyboardCommand("focusSearch", () =>
+    Platform.OS === "android" ? openSearch() : false,
+  );
   const listRef = useRef<LegendListRef>(null);
   const projects = useProjects();
   const tabActive = use(NativeWorkspaceTabActivityContext)?.active ?? true;
@@ -704,6 +719,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
         onChangeText: props.onSearchQueryChange,
         placeholder: gt({ context: "search field placeholder" })`Search`,
         accessibilityLabel: gt`Search threads`,
+        // bottega: Open the shared ThreadSearchModal instead of stacked UIKit search on iPadOS 18-25 split sidebars.
+        onPress: openSearch,
       }}
       // bottega: Open ThreadFilterSheet from the fallback iOS split-view sidebar while keeping its active-filter icon.
       filter={{
@@ -759,6 +776,46 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     </View>
   );
 
+  const activeEnvironmentLabel = environments.find(
+    ({ environmentId }) => environmentId === options.selectedEnvironmentId,
+  )?.label;
+  // bottega: Share ThreadSearchModal (including pending drafts and unsent tasks) across Android and iOS split sidebars.
+  const searchModal = searchOpen ? (
+    <ThreadSearchModal
+      query={props.searchQuery}
+      matchedQuery={threadSearch.query}
+      scope={formatThreadSearchScope(activeEnvironmentLabel, selectedProjectScope?.title, {
+        allEnvironments: gt`All environments`,
+        allProjects: gt`All projects`,
+      })}
+      pending={threadSearch.isPending}
+      failed={threadSearch.failed}
+      results={buildThreadSearchResults({
+        items: threadListV2Items,
+        projectByKey,
+        projectIconFallbacksByKey,
+        threadSearchMatchByKey,
+        contentOnlyThreadKeys,
+      })}
+      onQuery={props.onSearchQueryChange}
+      onClose={closeSearch}
+      onOpen={(result, atMessage) => {
+        if (result.kind === "pending") {
+          props.onOpenPendingTask(result.pendingTask);
+          return;
+        }
+        const messageId = atMessage ? result.message?.messageId : undefined;
+        if (messageId) {
+          requestThreadMessageJump(
+            scopedThreadKey(result.thread.environmentId, result.thread.id),
+            messageId,
+          );
+        }
+        onSelectThread(result.thread);
+      }}
+    />
+  ) : null;
+
   if (Platform.OS === "ios") {
     return (
       <>
@@ -805,13 +862,11 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
         {iosFilterOpen ? (
           <ThreadFilterSheet filter={threadFilter} onClose={() => setIosFilterOpen(false)} />
         ) : null}
+        {searchModal}
       </>
     );
   }
 
-  const activeEnvironmentLabel = environments.find(
-    ({ environmentId }) => environmentId === options.selectedEnvironmentId,
-  )?.label;
   // bottega: Host the Android thread list inside BlurTargetView for the frosted-glass bottom dock.
   return (
     <AndroidHomeDockHost
@@ -827,45 +882,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
       }
       overlay={
         <>
-          {androidSearchOpen ? (
-            <AndroidThreadSearch
-              query={props.searchQuery}
-              matchedQuery={threadSearch.query}
-              scope={`${activeEnvironmentLabel ?? gt`All environments`} · ${selectedProjectScope?.title ?? gt`All projects`}`}
-              pending={threadSearch.isPending}
-              failed={threadSearch.failed}
-              results={listItems.flatMap((item) => {
-                if (item.type !== "v2-thread") return [];
-                const { thread } = item.item;
-                const key = scopedThreadKey(thread.environmentId, thread.id);
-                return [
-                  {
-                    key,
-                    thread,
-                    project:
-                      projectByKey.get(scopedProjectKey(thread.environmentId, thread.projectId)) ??
-                      null,
-                    timeLabel: item.timeLabel,
-                    message: threadSearchMatchByKey.get(key),
-                    messageOnly: contentOnlyThreadKeys.has(key),
-                  },
-                ];
-              })}
-              onQuery={props.onSearchQueryChange}
-              onClose={closeAndroidSearch}
-              onOpen={(result, atMessage) => {
-                closeAndroidSearch();
-                const messageId = atMessage ? result.message?.messageId : undefined;
-                if (messageId) {
-                  requestThreadMessageJump(
-                    scopedThreadKey(result.thread.environmentId, result.thread.id),
-                    messageId,
-                  );
-                }
-                onSelectThread(result.thread);
-              }}
-            />
-          ) : null}
+          {searchModal}
           <ThreadUndoNotice visible={props.visible} onOpenThread={props.onOpenThread} />
         </>
       }
@@ -873,7 +890,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
       <View className="flex-1 bg-drawer">
         <AndroidThreadHomeHeader
           filter={threadFilter}
-          onSearch={openAndroidSearch}
+          onSearch={openSearch}
           onOpenEnvironments={props.onOpenEnvironmentSettings}
         />
         <View ref={bindContainer} className="flex-1">

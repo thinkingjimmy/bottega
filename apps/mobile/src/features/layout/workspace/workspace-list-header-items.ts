@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Available filter choices or sheet trigger, and optional Settings navigation.
+ * [INPUT]: Available search trigger, filter choices or sheet trigger, and optional Settings navigation.
  * [OUTPUT]: Native header buttons for the workspace thread list.
- * [POS]: Supplies the iOS fallback sidebar with its filter trigger or menu.
+ * [POS]: Supplies the iOS fallback sidebar with its search trigger, filter trigger or menu, and settings button.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -42,6 +42,12 @@ function toNativeHeaderMenuItems(items: ReadonlyArray<AppBarMenuItem>): NativeHe
 
 /** The sidebar column's bar items, as native header items so the title can size around them. */
 export function createWorkspaceListHeaderItems(input: {
+  readonly search?:
+    | {
+        readonly accessibilityLabel: string;
+        readonly onPress: () => void;
+      }
+    | undefined;
   readonly filter: {
     readonly accessibilityLabel: string;
     readonly icon: string;
@@ -54,6 +60,18 @@ export function createWorkspaceListHeaderItems(input: {
 }): NativeStackHeaderItem[] {
   const resolve = input.resolve ?? m;
   return [
+    ...(input.search
+      ? [
+          withNativeGlassHeaderItem({
+            type: "button",
+            axisBehavior: "horizontalOnly",
+            label: "",
+            accessibilityLabel: input.search.accessibilityLabel,
+            icon: sfSymbolIcon("magnifyingglass"),
+            onPress: input.search.onPress,
+          }),
+        ]
+      : []),
     ...(input.filter.onPress
       ? [
           withNativeGlassHeaderItem({

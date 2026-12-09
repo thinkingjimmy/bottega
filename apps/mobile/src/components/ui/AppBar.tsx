@@ -36,6 +36,9 @@ import { useNativeMailSearchToolbar } from "../../native/use-native-mail-search-
 import { useControlTheme } from "./useControlTheme";
 // bottega: Share iOS workspace compose ownership with the workspace dock and native columns.
 import { useIosAppBarCompose } from "../../features/apps/workspace/useIosWorkspaceTabBar";
+// bottega: Sync controlled search text when iOS 27's integrated close button skips UISearchBarDelegate callbacks.
+import { NativeSearchDismissObserver } from "../../features/apps/workspace/NativeSearchDismissObserver";
+import { resolveAppBarSearchDismissAction } from "../../features/apps/workspace/iosSearchDismiss.logic";
 
 function iosIcon(icon: AppSymbolName) {
   return typeof icon === "string" ? icon : icon.ios;
@@ -121,6 +124,16 @@ export function AppBar(props: AppBarProps) {
   const reportSearchText = (text: string) => {
     nativeSearchText.current = text;
     search?.onChangeText(text);
+  };
+  // bottega: Clear both the native field and controlled query when iOS 27's integrated close button dismisses UISearchController.
+  const handleNativeSearchDismiss = ({ text }: { readonly text: string }) => {
+    const action = resolveAppBarSearchDismissAction({
+      currentText: nativeSearchText.current,
+      dismissedText: text,
+    });
+    if (action === "ignore") return;
+    if (action === "clear-native-and-query") searchBarRef.current?.setText("");
+    if (nativeSearchText.current !== "") reportSearchText("");
   };
   const compactSearch =
     search !== undefined &&
@@ -339,6 +352,13 @@ export function AppBar(props: AppBarProps) {
         <Toolbar placement="bottom">
           <Toolbar.SearchBarSlot />
         </Toolbar>
+      ) : null}
+      {/* bottega: Track native UISearchController dismissal on iOS 27 so controlled search bars clear on close. */}
+      {search ? (
+        <NativeSearchDismissObserver
+          syncKey={`${searchValue ?? ""}:${compactSearch ? "compact" : "inline"}`}
+          onDismiss={handleNativeSearchDismiss}
+        />
       ) : null}
     </>
   );
