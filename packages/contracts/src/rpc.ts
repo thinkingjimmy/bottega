@@ -126,6 +126,9 @@ import {
   ProjectDbSubscribeInput,
   ProjectDbTablesInput,
   ProjectDbTablesResult,
+  // bottega: Resolve persisted Open Artifact cards directly for on-device tunnel viewing.
+  PreviewResolveArtifactInput,
+  PreviewResolveArtifactResult,
   // bottega: Inspect local Android AVD directory presets and custom paths.
   DeviceInspectAndroidAvdDirectoryInput,
   DeviceInspectAndroidAvdDirectoryResult,
@@ -384,6 +387,8 @@ import {
   DiscoveredLocalServerList,
   ConfiguredLocalServerUrls,
   HtmlPreviewTheme,
+  // bottega: Resolve persisted Open Artifact cards directly for on-device tunnel viewing.
+  OpenArtifactUnavailableError,
   PreviewCloseInput,
   PreviewError,
   PreviewEvent,
@@ -660,6 +665,8 @@ export const WS_METHODS = {
   terminalClose: "terminal.close",
 
   previewOpen: "preview.open",
+  // bottega: Resolve a persisted Open Artifact card URL for direct on-device tunnel viewing.
+  previewResolveArtifact: "preview.resolveArtifact",
   previewResize: "preview.resize",
   previewAdjust: "preview.adjust",
   previewClose: "preview.close",
@@ -2379,6 +2386,13 @@ const WsPreviewOpenRpc = Rpc.make(WS_METHODS.previewOpen, {
   error: Schema.Union([PreviewError, EnvironmentAuthorizationError]),
 });
 
+// bottega: Resolve a persisted Open Artifact card's live loopback URL without opening a server browser tab.
+const WsPreviewResolveArtifactRpc = Rpc.make(WS_METHODS.previewResolveArtifact, {
+  payload: PreviewResolveArtifactInput,
+  success: PreviewResolveArtifactResult,
+  error: Schema.Union([OpenArtifactUnavailableError, EnvironmentAuthorizationError]),
+});
+
 const WsPreviewResizeRpc = Rpc.make(WS_METHODS.previewResize, {
   payload: PreviewResizeInput,
   success: PreviewSessionSnapshot,
@@ -3182,6 +3196,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsTerminalCloseRpc,
   WsSubscribeTerminalMetadataRpc,
   WsPreviewOpenRpc,
+  // bottega: Register direct artifact URL resolution for on-device tunnel viewing.
+  WsPreviewResolveArtifactRpc,
   WsPreviewResizeRpc,
   WsPreviewAdjustRpc,
   WsPreviewCloseRpc,

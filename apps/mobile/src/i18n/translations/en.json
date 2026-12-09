@@ -2645,6 +2645,7 @@
   "342f4795811eaf33": "Copy context",
   "3431477a42a1792e": "This diff is empty.",
   "343254bd9478dcea": "No questions of this kind wait on you.",
+  "343aa0458a2824cf": "Artifact preview options",
   "3446540566683f55": "Mention a user",
   "344f18b7e0c9de55": "microphone order",
   "346e42415ac6d374": "Earlier output not shown",
@@ -11330,6 +11331,7 @@
     ]
   ],
   "d640091c26cf252c": "Video",
+  "d64574fcebe834ee": "Open in streamed browser",
   "d64bcf904bf52374": [["location"], " is not in the loaded diff."],
   "d65b72af52d06bad": "Goal blocked",
   "d65c9ce2327b587d": ["Cancel ", ["provider"], " sign-in"],
