@@ -12,7 +12,7 @@ import type {
   ThreadInspectorMode,
   ThreadInspectorTarget,
 } from "../../../threads/thread-inspector-navigation";
-import type { LocalPreviewArtifactRef } from "../../../threads/artifact-feedback/artifactOpenMode.logic";
+import type { LocalPreviewArtifactRef } from "../../artifacts/artifactOpenMode.logic";
 
 export type ThreadInspectorSurface = "files" | "agents" | "browser" | "device";
 

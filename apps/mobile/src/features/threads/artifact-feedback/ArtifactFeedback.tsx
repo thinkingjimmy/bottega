@@ -41,7 +41,10 @@ import { useAtomCommand } from "../../../state/use-atom-command";
 import { useOpenLocalPreview } from "../../browser/useOpenLocalPreview";
 import { InspectorSheetContext } from "../../layout/workspace-inspector-sheet";
 import { ThreadInspectorNavigationContext } from "../thread-inspector-navigation";
-import { openArtifactOnMobile, resolveArtifactOpenStrategy } from "./artifactOpenMode.logic";
+import {
+  openArtifactOnMobile,
+  resolveArtifactOpenStrategy,
+} from "../../apps/artifacts/artifactOpenMode.logic";
 
 type Selection = NonNullable<
   Extract<ArtifactFeedbackPresentation["entries"][number], { kind: "note" }>["selection"]

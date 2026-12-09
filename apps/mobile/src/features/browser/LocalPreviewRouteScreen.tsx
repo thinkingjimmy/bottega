@@ -16,8 +16,8 @@ import { useAppearancePreferences } from "../settings/appearance/AppearancePrefe
 // bottega: Keep the active local URL in sync for third-column collapse handoff.
 import { useReportInspectorSelection } from "../apps/workspace/inspector/inspectorLiveSelection";
 // bottega: Offer streamed-browser switch and automatic fallback when LocalPreview opens an Open Artifact card.
-import type { LocalPreviewArtifactRef } from "../threads/artifact-feedback/artifactOpenMode.logic";
-import { useLocalPreviewArtifact } from "../threads/artifact-feedback/useLocalPreviewArtifact";
+import type { LocalPreviewArtifactRef } from "../apps/artifacts/artifactOpenMode.logic";
+import { useLocalPreviewArtifact } from "../apps/artifacts/useLocalPreviewArtifact";
 import { BrowserChrome } from "./BrowserBar";
 import { localPreviewUrlForDevice } from "./browserTabs";
 import { TunnelWebView, type TunnelNavigation, type TunnelWebViewRef } from "./TunnelWebView";

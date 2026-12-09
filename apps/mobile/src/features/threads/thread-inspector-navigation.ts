@@ -12,7 +12,7 @@ import { resolveMobileSideThreadPresentation } from "@t3tools/client-runtime/sid
 
 import { useWorkspacePaneState } from "../layout/AdaptiveWorkspaceLayout";
 // bottega: Carry optional Open Artifact card metadata on localPreview inspector targets.
-import type { LocalPreviewArtifactRef } from "./artifact-feedback/artifactOpenMode.logic";
+import type { LocalPreviewArtifactRef } from "../apps/artifacts/artifactOpenMode.logic";
 
 export type ThreadInspectorMode = "overview" | "route" | "git" | "files" | "preview";
 

@@ -1,7 +1,7 @@
 import { useNavigation } from "@react-navigation/native";
 
 // bottega: Preserve Open Artifact card metadata so LocalPreview can fall back to or switch to the streamed browser.
-import type { LocalPreviewArtifactRef } from "../threads/artifact-feedback/artifactOpenMode.logic";
+import type { LocalPreviewArtifactRef } from "../apps/artifacts/artifactOpenMode.logic";
 import { useOpenThreadInspector } from "../threads/thread-inspector-navigation";
 
 /** Opens an environment's localhost page on this device: in the inspector pane where there is one. */
