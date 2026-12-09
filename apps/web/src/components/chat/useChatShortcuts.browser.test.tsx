@@ -85,6 +85,7 @@ function Chat(props: {
   scriptsRan?: string[];
   queued?: string[];
   copied?: string[];
+  contextReads?: string[];
 }) {
   useChatShortcuts({
     enabled: !props.disabled,
@@ -94,6 +95,7 @@ function Chat(props: {
       ctrl("m", "modelPicker.toggle", true),
       ctrl("x", "thread.stop", true),
       ctrl("c", "thread.copyReference", true),
+      ctrl("u", "usage.cost"),
       ...compileResolvedKeybindingsConfig([
         { key: "ctrl+shift+enter", command: "thread.steerQueuedMessage" },
         { key: "alt+arrowup", command: "thread.editQueuedMessage" },
@@ -101,6 +103,7 @@ function Chat(props: {
     ],
     scriptKeybindings: props.scriptKeybindings ?? [],
     getShortcutContext: (target) => {
+      props.contextReads?.push("read");
       const composer = isElementOfAnyWindow(target) && target.tagName === "TEXTAREA";
       return {
         ...shortcutContext,
@@ -160,6 +163,23 @@ it("still types other letters into the composer while the launcher is open", asy
 
   expect(composerKeys).toEqual(["a"]);
   expect(received).toEqual([]);
+});
+
+it("reads no context for a key bound only to commands it does not run", async () => {
+  const contextReads: string[] = [];
+  // Like the environment's real config, which is never empty and may bind project scripts.
+  const scriptKeybindings = compileResolvedKeybindingsConfig([
+    { key: "ctrl+u", command: "usage.cost" },
+    { key: "ctrl+r", command: "script.dev.run" },
+  ]);
+  await using _screen = await render(
+    <Chat composerKeys={[]} contextReads={contextReads} scriptKeybindings={scriptKeybindings} />,
+    options,
+  );
+
+  await userEvent.keyboard("{Control>}u{/Control}");
+
+  expect(contextReads).toEqual([]);
 });
 
 const sideChatKeybindings: ResolvedKeybindingsConfig = [
@@ -315,6 +335,28 @@ it("stops its own thread from a thread pop-out window", async () => {
   expect(popoutStops).toEqual(["main", "main"]);
   expect(mainStops).toEqual([]);
 });
+
+it("stops a side chat from a pop-out window", async () => {
+  const stops: string[] = [];
+  function PopOut() {
+    const [frame, setFrame] = useState<HTMLIFrameElement | null>(null);
+    const body = frame?.contentDocument?.body;
+    return (
+      <>
+        <iframe title="Pop-out" sandbox="allow-same-origin" ref={setFrame} />
+        {body && createPortal(<SideChat toggles={[]} stops={stops} />, body)}
+      </>
+    );
+  }
+  await using screen = await render(<PopOut />, options);
+
+  const frame = screen.getByTitle("Pop-out").element() as HTMLIFrameElement;
+  frame.contentDocument?.querySelector<HTMLElement>("[aria-label='Side chat composer']")?.focus();
+  await userEvent.keyboard("{Control>}{Shift>}X{/Shift}{/Control}");
+
+  expect(stops).toEqual(["stop"]);
+});
+
 it("steers and edits the side chat's own queue from its pane, not the main chat's", async () => {
   const queued: string[] = [];
   await using screen = await render(
