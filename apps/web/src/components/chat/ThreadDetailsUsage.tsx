@@ -11,11 +11,10 @@ import type {
   UsageLimitSourceSnapshots,
 } from "@t3tools/contracts";
 import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
-import { remainingPercent } from "@t3tools/shared/usageLimits";
 import { useState } from "react";
 import { normalizeUsageDisplay } from "~/bottega/usage/contextUsageRing.logic";
-// bottega: Delegate the collapsible Usage header, summary, and authorization layout to Bottega's module.
-import { InstanceWindowItem, ThreadDetailsUsageSection } from "~/bottega/usage/UsageSections";
+// bottega: Delegate the collapsible Usage header, summary, and quota rows to Bottega's module.
+import { ThreadDetailsUsageSection } from "~/bottega/usage/UsageSections";
 
 import { useNowMinute } from "../../hooks/useNowMinute";
 import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
@@ -53,14 +52,6 @@ export function ThreadDetailsUsage({
   const provider = providers.find((entry) => entry.instanceId === providerInstanceId);
   if (!display && quotas.length === 0) return null;
 
-  const quotaRows = quotas.map(({ key, accountLabel, window }) => (
-    <InstanceWindowItem
-      key={key}
-      window={window}
-      now={now}
-      label={accountLabel ? `${accountLabel} · ${window.label}` : window.label}
-    />
-  ));
   // Another source's quotas stand in for an agent that cannot report its own.
   const limits =
     display === null || (display.kind === "unavailable" && quotas.length > 0)
@@ -68,27 +59,15 @@ export function ThreadDetailsUsage({
       : display;
   if (limits.kind === "access" && !provider) return null;
 
-  // bottega: Compute lowest remaining percentage for the collapsed header summary.
-  const remainingPercents = [
-    ...(limits.kind === "pool"
-      ? limits.windows.map((window) => window.remainingPercent)
-      : limits.kind === "instance"
-        ? limits.windows.map((window) => remainingPercent(window))
-        : []),
-    ...quotas.map(({ window }) => remainingPercent(window)),
-  ];
-  const lowestRemaining = remainingPercents.length > 0 ? Math.min(...remainingPercents) : null;
-
   // bottega: Render via Bottega's unified collapsible usage section.
   return (
     <ThreadDetailsUsageSection
       limits={limits}
+      quotas={quotas}
       agentName={provider ? resolveProviderInstanceDisplayName(provider) : null}
-      lowestRemaining={lowestRemaining}
       now={now}
       environmentId={environmentId}
       onAskAccess={() => setAskingAccess(true)}
-      quotaRows={quotaRows}
       accessDialog={
         askingAccess && provider ? (
           <UsageAccessDialog

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Context metrics, compaction, normalized usage limits, independent quota rows, and the usage access request.
- * [OUTPUT]: ContextSection, UsageLimitsSection, UsageAccessSection, InstanceWindowItem, PoolWindowItem, MeterRow, usage tone helpers, ThreadContextWindow, and ThreadDetailsUsageSection.
+ * [OUTPUT]: ContextSection, UsageLimitsSection, UsageAccessSection, PoolWindowItem, MeterRow, usage tone helpers, ThreadContextWindow, and ThreadDetailsUsageSection.
  * [POS]: The context and usage sections shared by the composer ring popover, sidebar usage popover, and thread details.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -322,7 +322,7 @@ function UsageWindowRow({
   );
 }
 
-export function InstanceWindowItem({
+function InstanceWindowItem({
   window,
   now,
   label,
@@ -585,28 +585,56 @@ export function ThreadContextWindow({
   );
 }
 
+interface ThreadUsageQuotaWindow {
+  readonly key: string;
+  readonly accountLabel: string | null;
+  readonly window: ServerProviderUsageWindow;
+}
+
+function lowestRemainingPercent(
+  limits: ComposerUsageLimitsDisplay,
+  quotas: ReadonlyArray<ThreadUsageQuotaWindow>,
+): number | null {
+  const remainingPercents = [
+    ...(limits.kind === "pool"
+      ? limits.windows.map((window) => window.remainingPercent)
+      : limits.kind === "instance"
+        ? limits.windows.map((window) => remainingPercent(window))
+        : []),
+    ...quotas.map(({ window }) => remainingPercent(window)),
+  ];
+  return remainingPercents.length > 0 ? Math.min(...remainingPercents) : null;
+}
+
 /** Unified collapsible Usage section for ThreadDetailsPanel, keeping header/summary logic in Bottega. */
 export function ThreadDetailsUsageSection({
   limits,
+  quotas,
   agentName,
-  lowestRemaining,
   now,
   environmentId,
   onAskAccess,
-  quotaRows,
   accessDialog,
 }: {
   readonly limits: ComposerUsageLimitsDisplay;
+  readonly quotas: ReadonlyArray<ThreadUsageQuotaWindow>;
   readonly agentName: string | null;
-  readonly lowestRemaining: number | null;
   readonly now: number;
   readonly environmentId: EnvironmentId;
   readonly onAskAccess: () => void;
-  readonly quotaRows: ReadonlyArray<ReactNode>;
   readonly accessDialog: ReactNode;
 }) {
   const gt = useGT();
   const [expanded, toggleExpanded] = useThreadDetailsSectionExpanded("usage", true);
+  const lowestRemaining = lowestRemainingPercent(limits, quotas);
+  const quotaRows = quotas.map(({ key, accountLabel, window }) => (
+    <InstanceWindowItem
+      key={key}
+      window={window}
+      now={now}
+      label={accountLabel ? `${accountLabel} · ${window.label}` : window.label}
+    />
+  ));
   const title =
     limits.kind === "access"
       ? gt`Usage`

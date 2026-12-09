@@ -8,6 +8,7 @@ import { formatDiffCount } from "@t3tools/client-runtime/diff-count";
 import type { PullRequestChangeBreakdown } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
 import { FileDiffIcon } from "lucide-react";
+import { useId } from "react";
 
 import { ChangeBreakdownGrid } from "~/components/pullRequest/ChangeBreakdownGrid";
 import { ThreadDetailsControl } from "~/components/chat/ThreadDetailsControl";
@@ -27,8 +28,14 @@ export function ThreadDetailsChangesRow({
   readonly onOpenChanges?: (() => void) | undefined;
 }) {
   const gt = useGT();
+  const labelId = useId();
+  const baseId = useId();
+  const countsId = useId();
   const hasCounts = changesTotals.insertions > 0 || changesTotals.deletions > 0;
   const showSecondLine = changesBaseLabel !== null || onOpenChanges !== undefined;
+  const labelledBy = [labelId, changesBaseLabel ? baseId : null, countsId]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <Tooltip>
@@ -40,6 +47,7 @@ export function ThreadDetailsChangesRow({
             size="sm"
             part="row"
             multiline={showSecondLine}
+            aria-labelledby={labelledBy}
             disabled={!onOpenChanges}
             onClick={onOpenChanges}
           />
@@ -48,10 +56,13 @@ export function ThreadDetailsChangesRow({
         <span className="flex w-full min-w-0 flex-col gap-0.5">
           <span className="flex w-full min-w-0 items-center gap-2.5">
             <FileDiffIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
-            <span className="shrink-0">
+            <span id={labelId} className="shrink-0">
               <T>Changes</T>
             </span>
-            <span className="ms-auto flex shrink-0 items-baseline gap-2 ps-2 font-mono text-xs tabular-nums">
+            <span
+              id={countsId}
+              className="ms-auto flex shrink-0 items-baseline gap-2 ps-2 font-mono text-xs tabular-nums"
+            >
               <span
                 className={
                   changesTotals.insertions
@@ -80,7 +91,7 @@ export function ThreadDetailsChangesRow({
                   label={changesBaseLabel}
                   className="max-w-96 break-words"
                 >
-                  {changesBaseLabel}
+                  <span id={baseId}>{changesBaseLabel}</span>
                 </SharedTooltipTrigger>
               ) : (
                 <span aria-hidden />
