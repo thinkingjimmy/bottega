@@ -172,6 +172,18 @@ function AppPageHeader({
   );
 }
 
+type LoadedAppViewProps = {
+  current: AppDetail;
+  target: ReturnType<typeof useAppDetail>["target"];
+  refreshDetail: () => void;
+  environmentId: EnvironmentId;
+  surface: AppSurface;
+  route?: string | undefined;
+  routeRevision?: number | undefined;
+  routeKey?: string | undefined;
+  onRoute?: ((route: string) => void) | undefined;
+};
+
 function LoadedAppView({
   current,
   target,
@@ -182,19 +194,18 @@ function LoadedAppView({
   routeRevision,
   routeKey,
   onRoute,
-}: {
-  current: AppDetail;
-  target: ReturnType<typeof useAppDetail>["target"];
-  refreshDetail: () => void;
-  environmentId: EnvironmentId;
-  surface: AppSurface;
-  route?: string | undefined;
-  routeRevision?: number | undefined;
-  routeKey?: string | undefined;
-  onRoute?: ((route: string) => void) | undefined;
+  sidebar,
+  activeRoute: controlledActiveRoute,
+  onActiveRoute,
+}: LoadedAppViewProps & {
+  sidebar?: ReturnType<typeof useAppSidebarToggle> | undefined;
+  activeRoute?: string | undefined;
+  onActiveRoute?: ((route: string) => void) | undefined;
 }) {
   const registry = useContext(RegistryContext);
-  const [activeRoute, setActiveRoute] = useState<string>();
+  const [localActiveRoute, setLocalActiveRoute] = useState<string>();
+  const activeRoute = onActiveRoute ? controlledActiveRoute : localActiveRoute;
+  const setActiveRoute = onActiveRoute ?? setLocalActiveRoute;
   const [frameFailed, setFrameFailed] = useState(false);
   const [baseHeader, setBaseHeader] = useState<BaseHeader>({});
   const [openMenuSignal, setOpenMenuSignal] = useState(0);
@@ -202,16 +213,11 @@ function LoadedAppView({
   const [visitedTableList, setVisitedTableList] = useState(() => !baseTableFromRoute(route ?? ""));
   const isBasePage = surface === "page" && current.appId === BOTTEGA_BASE_APP_ID;
   const currentRoute = onRoute ? route || activeRoute : (activeRoute ?? route);
-  const sidebar = useAppSidebarToggle(
-    current,
-    environmentId,
-    current.appId === BOTTEGA_BASE_APP_ID ? currentRoute : undefined,
-  );
   const reloadKey = routeKey ?? appReloadKey(surface, environmentId, current);
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col" data-app-view={surface}>
       {surface === "window" ? <title>{current.name}</title> : null}
-      {surface === "page" ? (
+      {surface === "page" && sidebar ? (
         <AppPageHeader
           app={current}
           environmentId={environmentId}
@@ -251,11 +257,15 @@ function LoadedAppView({
         reloadKey={reloadKey}
         route={route}
         routeRevision={routeRevision}
-        pin={isBasePage ? { canToggle: sidebar.available, pinned: sidebar.added } : undefined}
+        pin={
+          isBasePage && sidebar
+            ? { canToggle: sidebar.available, pinned: sidebar.added }
+            : undefined
+        }
         openMenuSignal={isBasePage ? openMenuSignal : 0}
         backSignal={isBasePage ? backSignal : 0}
         onHeader={isBasePage ? setBaseHeader : undefined}
-        onTogglePin={isBasePage ? sidebar.toggle : undefined}
+        onTogglePin={isBasePage && sidebar ? sidebar.toggle : undefined}
         onStatusChange={(status) => {
           if (status === "ready") {
             setFrameFailed(false);
@@ -295,6 +305,24 @@ function LoadedAppView({
   );
 }
 
+function LoadedPageView(props: LoadedAppViewProps) {
+  const [activeRoute, setActiveRoute] = useState<string>();
+  const currentRoute = props.onRoute ? props.route || activeRoute : (activeRoute ?? props.route);
+  const sidebar = useAppSidebarToggle(
+    props.current,
+    props.environmentId,
+    props.current.appId === BOTTEGA_BASE_APP_ID ? currentRoute : undefined,
+  );
+  return (
+    <LoadedAppView
+      {...props}
+      sidebar={sidebar}
+      activeRoute={activeRoute}
+      onActiveRoute={setActiveRoute}
+    />
+  );
+}
+
 function AppView({
   app,
   environmentId,
@@ -328,19 +356,18 @@ function AppView({
       </div>
     );
   }
-  return (
-    <LoadedAppView
-      current={detail.data}
-      target={target}
-      refreshDetail={detail.refresh}
-      environmentId={environmentId}
-      surface={surface}
-      route={route}
-      routeRevision={routeRevision}
-      routeKey={routeKey}
-      onRoute={onRoute}
-    />
-  );
+  const viewProps: LoadedAppViewProps = {
+    current: detail.data,
+    target,
+    refreshDetail: detail.refresh,
+    environmentId,
+    surface,
+    route,
+    routeRevision,
+    routeKey,
+    onRoute,
+  };
+  return surface === "page" ? <LoadedPageView {...viewProps} /> : <LoadedAppView {...viewProps} />;
 }
 
 export function AppPanelSurfaces({
