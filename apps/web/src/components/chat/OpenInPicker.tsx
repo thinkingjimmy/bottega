@@ -22,7 +22,7 @@ import {
   useRemoteOpenState,
 } from "../../remoteOpen";
 import { useEnvironment } from "../../state/environments";
-import { ChevronDownIcon, SquareArrowOutUpRightIcon } from "lucide-react";
+import { ChevronDownIcon, MoreHorizontalIcon, SquareArrowOutUpRightIcon } from "lucide-react";
 
 import { Group, GroupSeparator } from "../ui/group";
 import {
@@ -338,10 +338,12 @@ export const OpenInPicker = memo(function OpenInPicker({
             </>
           }
         >
-          <ChevronDownIcon
-            aria-hidden="true"
-            className={isPanel ? THREAD_DETAILS_PANEL_CHEVRON_CLASS : "size-4"}
-          />
+          {/* bottega: Split action menus in the details panel use MoreHorizontal to stay distinct from fold chevrons. */}
+          {isPanel ? (
+            <MoreHorizontalIcon aria-hidden="true" className={THREAD_DETAILS_PANEL_CHEVRON_CLASS} />
+          ) : (
+            <ChevronDownIcon aria-hidden="true" className="size-4" />
+          )}
         </SharedTooltipTrigger>
         <MenuPopup
           align="end"

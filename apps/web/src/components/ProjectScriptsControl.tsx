@@ -14,7 +14,14 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { projectScriptMenuLabel } from "@t3tools/shared/projectScriptsCopy";
-import { ChevronDownIcon, DownloadIcon, PlusIcon, SettingsIcon, WrenchIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  DownloadIcon,
+  MoreHorizontalIcon,
+  PlusIcon,
+  SettingsIcon,
+  WrenchIcon,
+} from "lucide-react";
 import React, { useState } from "react";
 import { T, useGT, useMessages, Var } from "gt-react";
 
@@ -393,9 +400,12 @@ export default function ProjectScriptsControl({
                 </>
               }
             >
-              <ChevronDownIcon
-                className={isPanel ? THREAD_DETAILS_PANEL_CHEVRON_CLASS : "size-4"}
-              />
+              {/* bottega: Split action menus in the details panel use MoreHorizontal to stay distinct from fold chevrons. */}
+              {isPanel ? (
+                <MoreHorizontalIcon className={THREAD_DETAILS_PANEL_CHEVRON_CLASS} />
+              ) : (
+                <ChevronDownIcon className="size-4" />
+              )}
             </SharedTooltipTrigger>
             <MenuPopup
               align="end"

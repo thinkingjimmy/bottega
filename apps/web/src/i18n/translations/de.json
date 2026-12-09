@@ -10514,6 +10514,7 @@
   "6d23170d98e6ecbb": "Mit ChatGPT verbunden.",
   "6d29eb163aa86dc7": ["Läuft in ", ["duration"], " ab"],
   "6d2ebc126fb570a9": "Stack-Abfrage wiederholen",
+  "6d3172a129c15b75": "Diff ansehen",
   "6d3317b4cf8f0db7": "Auschecken",
   "6d38a02add68cecc": "Dadurch wird der laufende Prozess gestoppt und sein Verlauf gelöscht.",
   "6d3dd673a2fcb218": [
@@ -11621,6 +11622,7 @@
   "77b5f98f1f9a4ca7": "Weiter",
   "77b6d6c4da179db9": "Git-Fetch-Intervall in Sekunden",
   "77b6eadd6d957a32": "Teilweise Diff-Vorschau",
+  "77c0f975e83753fb": "Issues",
   "77c48c3c35e9fdd6": [
     [
       "count",
@@ -13965,6 +13967,7 @@
   "909ecbe2bc11a886": "Der Kommentar konnte nicht veröffentlicht werden",
   "90a9287acbfc9f3c": "Alle stoppen",
   "90affb45e8855742": ["Auf ", ["host"], " öffnen"],
+  "90b0f565b2ad6d1a": "Code",
   "90bdd3b254b5264a": "Span",
   "90c04a12582f36c6": ["Zum Fortfahren auf ", ["host"], " anmelden"],
   "90c3a382ecefa0ce": "Keine passenden Befehle, Projekte oder Threads.",
@@ -20298,6 +20301,17 @@
   "d301890d58e8e79d": "Die Zwischenablage-API ist beim Kopieren des Neustart-Befehls nicht verfügbar.",
   "d30468c73618914d": "Nach Anbieter filtern",
   "d30cae1f132f6fe4": "Blau / Gelb (Tritanopie)",
+  "d30cb36538ffb0df": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Change Requests",
+        "mr": "Merge Requests",
+        "other": "Pull Requests"
+      }
+    ]
+  ],
   "d311efa3f66c37c2": "Tastenkürzel konnte nicht gespeichert werden",
   "d3170aa2bb08efbd": "Speichere sie, um sie in einer App zu öffnen, die dieses Dateiformat unterstützt.",
   "d31763024acacb68": [
@@ -21873,6 +21887,7 @@
   "e2c568e32501dd8e": "Gespeichert und aktiv",
   "e2d0451ba6d5d4b9": ["„", ["name"], "“ des Designs muss eine literale CSS-Farbe sein."],
   "e2d530b6975f1016": "Hinweis zum Anbieter-Update schließen",
+  "e2e14387250f9513": "Berechtigung zum Lesen der Nutzungslimits erforderlich",
   "e2e660429c930759": "Für Chat-Apps kopieren",
   "e2e8d16bb34d30c9": "Sehr hoch",
   "e2efa801a5814a3b": "Terminal vertikal teilen",

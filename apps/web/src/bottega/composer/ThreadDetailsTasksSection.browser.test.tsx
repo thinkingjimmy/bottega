@@ -15,6 +15,19 @@ import { ThreadDetailsTasks } from "~/components/chat/ThreadDetailsTasks";
 import type { TaskListPlan } from "~/session-logic";
 import { render } from "../../../test/render";
 
+function clearCollapseStorage() {
+  for (const key of Object.keys(window.localStorage)) {
+    if (key.startsWith("bottega:thread-details-section-collapsed:v1:")) {
+      window.localStorage.removeItem(key);
+    }
+  }
+}
+
+function cleanCollapseState() {
+  clearCollapseStorage();
+  return { [Symbol.dispose]: clearCollapseStorage };
+}
+
 function createTaskList(steps: TaskListPlan["steps"]): TaskListPlan {
   return {
     id: PlanId.make("plan-1"),
@@ -40,6 +53,7 @@ const activePlan = createTaskList([
 ]);
 
 it("renders the collapsed all-done state on a single row and expands without losing focus", async () => {
+  using _collapse = cleanCollapseState();
   await using screen = await render(
     <div style={{ width: 280 }}>
       <ThreadDetailsTasks plan={completedPlan} compact={false} />
@@ -52,7 +66,8 @@ it("renders the collapsed all-done state on a single row and expands without los
 
   expect(screen.container.querySelector("[data-thread-details-task-list]")).toBeNull();
 
-  // Keep title, status, and toggle vertically aligned on one horizontal row.
+  // Keep title, status, and toggle vertically aligned on one horizontal row,
+  // with the toggle spanning the full row width (matching Previous agents and other sections).
   const headingRect = heading.getBoundingClientRect();
   const statusRect = status.getBoundingClientRect();
   const toggleRect = toggle.getBoundingClientRect();
@@ -62,6 +77,7 @@ it("renders the collapsed all-done state on a single row and expands without los
   expect(
     Math.abs(headingRect.top + headingRect.height / 2 - (toggleRect.top + toggleRect.height / 2)),
   ).toBeLessThan(2);
+  expect(toggleRect.width).toBeGreaterThanOrEqual(headingRect.width - 1);
 
   toggle.focus();
   await userEvent.keyboard("{Enter}");
@@ -71,13 +87,17 @@ it("renders the collapsed all-done state on a single row and expands without los
   expect(document.activeElement).toBe(toggle);
   expect(toggle.getAttribute("aria-expanded")).toBe("true");
 
-  // Shrinking to compact density and returning to full preserves the expanded task list.
+  // Shrinking to compact density preserves the persisted expanded state, and collapsing shows the compact summary.
   await screen.rerender(
     <div style={{ width: 280 }}>
       <ThreadDetailsTasks plan={completedPlan} compact={true} />
     </div>,
   );
+  await expect.element(screen.getByText(/Inspect current thread details layout/)).toBeVisible();
+  await screen.getByRole("button", { name: "Collapse tasks, 3 of 3 completed" }).click();
   await expect.element(screen.getByText("All done")).toBeVisible();
+  await screen.getByRole("button", { name: "Expand tasks, 3 of 3 completed" }).click();
+  await expect.element(screen.getByText(/Inspect current thread details layout/)).toBeVisible();
 
   await screen.rerender(
     <div style={{ width: 280 }}>
@@ -90,7 +110,38 @@ it("renders the collapsed all-done state on a single row and expands without los
     .toHaveAttribute("aria-expanded", "true");
 });
 
+it("persists expanded tasks across remounts in both full and compact densities", async () => {
+  using _collapse = cleanCollapseState();
+  {
+    await using screen = await render(
+      <div style={{ width: 280 }}>
+        <ThreadDetailsTasks plan={completedPlan} compact={true} />
+      </div>,
+    );
+    await expect.element(screen.getByText("All done")).toBeVisible();
+    await screen.getByRole("button", { name: "Expand tasks, 3 of 3 completed" }).click();
+    await expect.element(screen.getByText(/Inspect current thread details layout/)).toBeVisible();
+  }
+  await using remountedCompact = await render(
+    <div style={{ width: 280 }}>
+      <ThreadDetailsTasks plan={completedPlan} compact={true} />
+    </div>,
+  );
+  await expect
+    .element(remountedCompact.getByText(/Inspect current thread details layout/))
+    .toBeVisible();
+  await remountedCompact.rerender(
+    <div style={{ width: 280 }}>
+      <ThreadDetailsTasks plan={completedPlan} compact={false} />
+    </div>,
+  );
+  await expect
+    .element(remountedCompact.getByText(/Inspect current thread details layout/))
+    .toBeVisible();
+});
+
 it("keeps showing the current step below the heading while tasks are still running", async () => {
+  using _collapse = cleanCollapseState();
   await using screen = await render(
     <div style={{ width: 280 }}>
       <ThreadDetailsTasks plan={activePlan} compact={false} />

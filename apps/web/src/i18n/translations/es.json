@@ -10477,6 +10477,7 @@
   "6d23170d98e6ecbb": "Conectado a ChatGPT.",
   "6d29eb163aa86dc7": ["Caduca en ", ["duration"]],
   "6d2ebc126fb570a9": "Reintentar la búsqueda de la pila",
+  "6d3172a129c15b75": "Ver diff",
   "6d3317b4cf8f0db7": "Hacer checkout",
   "6d38a02add68cecc": "Esto detiene el proceso en ejecución y borra su historial.",
   "6d3dd673a2fcb218": [
@@ -11589,6 +11590,7 @@
   "77b5f98f1f9a4ca7": "Siguiente",
   "77b6d6c4da179db9": "Intervalo de fetch de Git en segundos",
   "77b6eadd6d957a32": "Vista previa parcial del diff",
+  "77c0f975e83753fb": "Issues",
   "77c48c3c35e9fdd6": [
     [
       "count",
@@ -13946,6 +13948,7 @@
   "909ecbe2bc11a886": "No se pudo publicar el comentario",
   "90a9287acbfc9f3c": "Detener todo",
   "90affb45e8855742": ["Abrir en ", ["host"]],
+  "90b0f565b2ad6d1a": "Código",
   "90bdd3b254b5264a": "Span",
   "90c04a12582f36c6": ["Inicia sesión para continuar en ", ["host"]],
   "90c3a382ecefa0ce": "No hay comandos, proyectos ni hilos que coincidan.",
@@ -20235,6 +20238,17 @@
   "d301890d58e8e79d": "La API del portapapeles no está disponible al copiar el comando de reinicio.",
   "d30468c73618914d": "Filtrar por proveedor",
   "d30cae1f132f6fe4": "Azul / amarillo (tritanopía)",
+  "d30cb36538ffb0df": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Change requests",
+        "mr": "Merge requests",
+        "other": "Pull requests"
+      }
+    ]
+  ],
   "d311efa3f66c37c2": "No se pudo guardar el atajo de teclado",
   "d3170aa2bb08efbd": "Guárdalo para abrirlo en una app compatible con este formato de archivo.",
   "d31763024acacb68": ["Delegado desde ", ["label"], ". Conéctate para abrir el hilo principal."],
@@ -21781,6 +21795,7 @@
   "e2c568e32501dd8e": "Guardado y en ejecución",
   "e2d0451ba6d5d4b9": ["El \"", ["name"], "\" del tema debe ser un color CSS literal."],
   "e2d530b6975f1016": "Descartar aviso de actualización del proveedor",
+  "e2e14387250f9513": "Autoriza el acceso para leer los límites de uso",
   "e2e660429c930759": "Copiar para apps de chat",
   "e2e8d16bb34d30c9": "Muy alto",
   "e2efa801a5814a3b": "Dividir la terminal verticalmente",

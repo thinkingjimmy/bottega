@@ -29,20 +29,18 @@ export function ThreadDetailsSection({
         separated && "border-border/65 [section:not(:has(>div:last-child:empty))~&]:border-t",
       )}
     >
-      <div
-        className={cn(
-          "mb-1 flex min-h-8 min-w-0 items-center justify-between gap-2 px-2.5",
-          !showHeading && "hidden",
-        )}
-      >
-        <h3
-          id={headingId}
-          className="min-w-0 truncate text-2xs font-medium text-muted-foreground select-none"
-        >
-          {title}
-        </h3>
-        {actions ? <div className="flex shrink-0 items-center gap-1">{actions}</div> : null}
-      </div>
+      {/* bottega: Omit the hidden heading when a custom collapsible header supplies the section headingId. */}
+      {showHeading ? (
+        <div className="mb-1 flex min-h-8 min-w-0 items-center justify-between gap-2 px-2.5">
+          <h3
+            id={headingId}
+            className="min-w-0 truncate text-2xs font-medium text-muted-foreground select-none"
+          >
+            {title}
+          </h3>
+          {actions ? <div className="flex shrink-0 items-center gap-1">{actions}</div> : null}
+        </div>
+      ) : null}
       {children}
     </section>
   );

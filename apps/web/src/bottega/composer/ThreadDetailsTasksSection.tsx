@@ -1,19 +1,19 @@
 /**
- * [INPUT]: The thread's latest task list plan, completed count, current step, count badge, and expanded toggle state.
- * [OUTPUT]: Bottega's full-density Tasks section with a persistent header and single-row collapsed all-done layout.
+ * [INPUT]: The thread's latest task list plan and card density mode.
+ * [OUTPUT]: Bottega's Tasks section with a unified full-row 32px collapsible header and persisted toggle across all densities.
  * [POS]: Extracted Bottega presentation for ThreadDetailsTasks in the thread details panel.
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { OrchestrationV2PlanStep } from "@t3tools/contracts";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { msg, useGT, useMessages, type Msg } from "gt-react";
-import { CheckIcon, ChevronDownIcon, CircleDotIcon, CircleIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { CheckIcon, CircleDotIcon, CircleIcon, ListChecksIcon } from "lucide-react";
 
 import { ThreadDetailsSection } from "~/components/chat/ThreadDetailsSection";
-import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
 import type { TaskListPlan } from "~/session-logic";
+import { ThreadDetailsCollapsibleHeader } from "./ThreadDetailsCollapsibleSection";
+import { useThreadDetailsSectionExpanded } from "./threadDetailsCollapseStore";
 
 const STATUS_LABEL = {
   pending: msg({ context: "task step that has not started" })`Pending`,
@@ -21,49 +21,35 @@ const STATUS_LABEL = {
   completed: msg("Completed"),
 } satisfies Record<OrchestrationV2PlanStep["status"], string | Msg>;
 
-/** Bottega's full-density task list: keeps the header mounted and collapses all-done into one row. */
+/** Bottega's task list: full-row 32px collapsible header using the persisted toggle at every density. */
 export function ThreadDetailsTasksSection({
   plan,
-  done,
-  current,
-  count,
-  expanded,
-  onToggleExpanded,
+  compact,
 }: {
   readonly plan: TaskListPlan;
-  readonly done: number;
-  readonly current: OrchestrationV2PlanStep | undefined;
-  readonly count: ReactNode;
-  readonly expanded: boolean;
-  readonly onToggleExpanded: () => void;
+  readonly compact: boolean;
 }) {
   const gt = useGT();
   const m = useMessages();
+  const [expanded, toggleExpanded] = useThreadDetailsSectionExpanded("tasks", false);
+
+  const done = plan.steps.filter((step) => step.status === "completed").length;
+  const current =
+    plan.steps.find((step) => step.status === "running") ??
+    plan.steps.find((step) => step.status === "pending");
   const collapsedAllDone = !expanded && !current;
-  const toggleButton = (
-    <Button
-      variant="ghost-muted"
-      size="micro"
-      className="group/tasks-toggle"
-      aria-expanded={expanded}
-      aria-label={
-        expanded
-          ? gt`Collapse tasks, ${{ done }} of ${{ total: plan.steps.length }} completed`
-          : gt`Expand tasks, ${{ done }} of ${{ total: plan.steps.length }} completed`
-      }
-      onClick={onToggleExpanded}
+  const showStepList = expanded || (!compact && current !== undefined);
+  const compactSummaryLabel = compact && !expanded ? (current?.text ?? gt`All done`) : null;
+
+  const count = (
+    <span
+      className={cn(
+        "text-2xs font-medium tabular-nums",
+        done === plan.steps.length ? "text-success-foreground" : "text-muted-foreground",
+      )}
     >
-      {collapsedAllDone ? (
-        <span className="me-0.5 font-normal text-muted-foreground/60 transition-colors group-hover/tasks-toggle:text-muted-foreground">
-          {gt`All done`}
-        </span>
-      ) : null}
-      {count}
-      <ChevronDownIcon
-        aria-hidden
-        className={cn("size-3 shrink-0 transition-transform", !expanded && "-rotate-90")}
-      />
-    </Button>
+      {done}/{plan.steps.length}
+    </span>
   );
 
   return (
@@ -71,29 +57,46 @@ export function ThreadDetailsTasksSection({
       headingId="thread-details-tasks-heading"
       title={gt`Tasks`}
       showHeading={false}
+      {...(compact ? { "data-thread-details-compact-rows": true } : {})}
     >
-      <div
-        className={cn(
-          "flex min-w-0 items-center justify-between gap-2 px-2.5",
-          collapsedAllDone ? "h-6" : "mb-1 min-h-8",
-        )}
-      >
-        <h3 className="min-w-0 truncate text-2xs font-medium text-muted-foreground select-none">
-          {gt`Tasks`}
-        </h3>
-        <div className="flex shrink-0 items-center gap-1">{toggleButton}</div>
-      </div>
-      {collapsedAllDone ? null : (
+      <ThreadDetailsCollapsibleHeader
+        headingId="thread-details-tasks-heading"
+        accessibleTitle={gt`Tasks`}
+        bodyId="thread-details-tasks-list"
+        icon={<ListChecksIcon aria-hidden />}
+        title={gt`Tasks`}
+        summary={
+          <>
+            {compactSummaryLabel ? (
+              <span className="max-w-28 truncate text-2xs font-normal text-muted-foreground">
+                {compactSummaryLabel}
+              </span>
+            ) : collapsedAllDone ? (
+              <span className="text-2xs font-normal text-muted-foreground">{gt`All done`}</span>
+            ) : null}
+            {count}
+          </>
+        }
+        expanded={expanded}
+        onToggle={toggleExpanded}
+        ariaLabel={
+          expanded
+            ? gt`Collapse tasks, ${{ done }} of ${{ total: plan.steps.length }} completed`
+            : gt`Expand tasks, ${{ done }} of ${{ total: plan.steps.length }} completed`
+        }
+      />
+      {showStepList ? (
         <ul
+          id="thread-details-tasks-list"
           data-thread-details-task-list
-          className="flex max-h-48 flex-col overflow-y-auto text-xs"
+          className="flex max-h-48 flex-col overflow-y-auto pt-0.5 text-xs"
         >
           {(expanded ? plan.steps : current ? [current] : []).map((step) => (
-            <li key={step.id} className="flex min-w-0 items-start gap-2 px-2.5 py-1">
+            <li key={step.id} className="flex min-w-0 items-start gap-2.5 px-2.5 py-1">
               <span
                 aria-hidden
                 className={cn(
-                  "flex h-4 shrink-0 items-center [&>svg]:size-3.5",
+                  "flex size-4 shrink-0 items-center justify-center [&>svg]:size-3.5",
                   step.status === "completed"
                     ? "text-success"
                     : step.status === "running"
@@ -130,7 +133,7 @@ export function ThreadDetailsTasksSection({
             </li>
           ))}
         </ul>
-      )}
+      ) : null}
     </ThreadDetailsSection>
   );
 }

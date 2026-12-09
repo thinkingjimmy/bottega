@@ -93,6 +93,8 @@ interface BranchToolbarBranchSelectorProps {
   ref?: Ref<BranchToolbarBranchSelectorHandle>;
   className?: string;
   displayMode?: "toolbar" | "panel";
+  // bottega: Allow ThreadDetailsPanel to render linked PRs and issues in separate collapsible sections.
+  showLinkedItems?: boolean;
   environmentId: EnvironmentId;
   threadId: ThreadId;
   draftId?: DraftId;
@@ -122,6 +124,7 @@ export function BranchToolbarBranchSelector({
   ref,
   className,
   displayMode = "toolbar",
+  showLinkedItems = true,
   environmentId,
   threadId,
   draftId,
@@ -1014,7 +1017,8 @@ export function BranchToolbarBranchSelector({
             </ComposerContextLabel>
           </ComboboxTrigger>
         </span>
-        {pullRequestsAvailable && displayMode === "panel" ? (
+        {/* bottega: ThreadDetailsPanel hides inline PR/issue rows here and hosts them in collapsible sections. */}
+        {pullRequestsAvailable && displayMode === "panel" && showLinkedItems ? (
           <ThreadDetailsThreadPrRows
             threadRef={threadRef}
             project={activeProject}
@@ -1023,7 +1027,7 @@ export function BranchToolbarBranchSelector({
             onActed={() => branchStatusQuery.refresh()}
           />
         ) : null}
-        {displayMode === "panel" ? (
+        {displayMode === "panel" && showLinkedItems ? (
           <ThreadDetailsIssueRows links={linkedIssues} threadRef={threadRef} />
         ) : null}
       </div>

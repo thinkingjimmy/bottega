@@ -10480,6 +10480,7 @@
   "6d23170d98e6ecbb": "Conectado ao ChatGPT.",
   "6d29eb163aa86dc7": ["Expira em ", ["duration"]],
   "6d2ebc126fb570a9": "Tentar consultar a pilha novamente",
+  "6d3172a129c15b75": "Ver diff",
   "6d3317b4cf8f0db7": "Fazer checkout",
   "6d38a02add68cecc": "Isso encerra o processo em execução e apaga o histórico dele.",
   "6d3dd673a2fcb218": [
@@ -11590,6 +11591,7 @@
   "77b5f98f1f9a4ca7": "Próximo",
   "77b6d6c4da179db9": "Intervalo de fetch do Git em segundos",
   "77b6eadd6d957a32": "Pré-visualização parcial do diff",
+  "77c0f975e83753fb": "Issues",
   "77c48c3c35e9fdd6": [
     [
       "count",
@@ -13952,6 +13954,7 @@
   "909ecbe2bc11a886": "Não foi possível publicar o comentário",
   "90a9287acbfc9f3c": "Parar tudo",
   "90affb45e8855742": ["Abrir no ", ["host"]],
+  "90b0f565b2ad6d1a": "Código",
   "90bdd3b254b5264a": "Span",
   "90c04a12582f36c6": ["Entre para continuar em ", ["host"]],
   "90c3a382ecefa0ce": "Nenhum comando, projeto ou thread correspondente.",
@@ -20248,6 +20251,17 @@
   "d301890d58e8e79d": "A API da área de transferência não está disponível ao copiar o comando de reinicialização.",
   "d30468c73618914d": "Filtrar por provedor",
   "d30cae1f132f6fe4": "Azul / amarelo (tritanopia)",
+  "d30cb36538ffb0df": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Change Requests",
+        "mr": "Merge Requests",
+        "other": "Pull Requests"
+      }
+    ]
+  ],
   "d311efa3f66c37c2": "Não foi possível salvar o atalho de teclado",
   "d3170aa2bb08efbd": "Salve-o para abrir em um app compatível com este formato.",
   "d31763024acacb68": [
@@ -21808,6 +21822,7 @@
   "e2c568e32501dd8e": "Salvo e em execução",
   "e2d0451ba6d5d4b9": ["O \"", ["name"], "\" do tema precisa ser uma cor CSS literal."],
   "e2d530b6975f1016": "Dispensar aviso de atualização do provedor",
+  "e2e14387250f9513": "Autorize para ler os limites de uso",
   "e2e660429c930759": "Copiar para apps de chat",
   "e2e8d16bb34d30c9": "Muito alto",
   "e2efa801a5814a3b": "Dividir terminal verticalmente",

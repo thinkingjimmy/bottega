@@ -12,9 +12,14 @@ import {
 } from "@t3tools/contracts";
 import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
 import { part, plural, useGT } from "gt-react";
+import { CpuIcon } from "lucide-react";
+import { Fragment } from "react";
 
+import { ThreadDetailsCollapsibleHeader } from "~/bottega/composer/ThreadDetailsCollapsibleSection";
+import { useThreadDetailsSectionExpanded } from "~/bottega/composer/threadDetailsCollapseStore";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { formatBytes } from "~/lib/formatBytes";
+import { cn } from "~/lib/utils";
 import { type HostStorageSummary, percentOf, summarizeHostStorage } from "./machineLoad.logic";
 import { MeterRow } from "./UsageSections";
 
@@ -137,14 +142,23 @@ function DiskTooltip({
   );
 }
 
+function summaryToneClass(level: HostPressureLevel | undefined) {
+  if (level === "severe") return "font-medium text-error-foreground";
+  if (level === "elevated") return "font-medium text-warning-foreground";
+  return "";
+}
+
 export function MachineLoadSection({
   snapshot,
   pressure,
+  collapsible = false,
 }: {
   readonly snapshot: HostResourcesSnapshot;
   readonly pressure: HostPressure | undefined;
+  readonly collapsible?: boolean;
 }) {
   const gt = useGT();
+  const [expanded, toggleExpanded] = useThreadDetailsSectionExpanded("machineLoad", true);
   const cpuLabel = gt({ context: "machine load row label" })`CPU`;
   const memoryLabel = gt({ context: "machine load row label" })`Memory`;
   const diskLabel = gt({ context: "machine load row label" })`Disk`;
@@ -158,79 +172,133 @@ export function MachineLoadSection({
   const memory =
     snapshot.totalMemoryBytes > 0 ? percentOf(usedMemory / snapshot.totalMemoryBytes) : null;
   const storage = summarizeHostStorage(snapshot);
+  const disk = storage?.primary.usedPercent ?? null;
   const diskAriaValue =
     storage !== null
       ? gt`${{ used: formatBytes(storage.primary.usedBytes) }} of ${{ total: formatBytes(storage.primary.totalBytes) }} used, ${{ free: formatBytes(storage.primary.freeBytes) }} free`
       : null;
+
+  const collapsedMetrics = [
+    cpu !== null ? { key: "cpu", label: cpuLabel, value: `${cpu}%`, level: cpuLevel } : null,
+    memory !== null
+      ? { key: "memory", label: memoryLabel, value: `${memory}%`, level: pressure?.memory }
+      : null,
+    disk !== null
+      ? { key: "disk", label: diskLabel, value: `${disk}%`, level: pressure?.disk }
+      : null,
+  ].filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+
+  const meters = (
+    <div className={cn("flex flex-col gap-3", collapsible && "px-2.5 pt-1 pb-1.5")}>
+      <MeterRow
+        title={cpu === null ? cpuLabel : `${cpuLabel} · ${cpu}%`}
+        titleClassName={titleClass(cpuLevel)}
+        aside={
+          cpu === null
+            ? gt`Unavailable`
+            : gt`${plural(
+                { count: snapshot.cpuCount },
+                {
+                  one: part`${{ count: snapshot.cpuCount }} CPU`,
+                  other: part`${{ count: snapshot.cpuCount }} CPUs`,
+                },
+              )}`
+        }
+        fill={cpu ?? 0}
+        barClassName={barClass(cpuLevel)}
+        notes={
+          strained(cpuLevel)
+            ? gt`Work waits for a free CPU or for the disk, so agents run slowly.`
+            : null
+        }
+      />
+      <MeterRow
+        title={memory === null ? memoryLabel : `${memoryLabel} · ${memory}%`}
+        titleClassName={titleClass(pressure?.memory)}
+        aside={`${formatBytes(usedMemory)} / ${formatBytes(snapshot.totalMemoryBytes)}`}
+        fill={memory ?? 0}
+        barClassName={barClass(pressure?.memory)}
+        notes={
+          strained(pressure?.memory)
+            ? gt`Agents keep waiting while the system frees up memory.`
+            : null
+        }
+      />
+      {storage !== null && diskAriaValue !== null ? (
+        <SharedTooltipTrigger
+          side="left"
+          sideOffset={16}
+          render={
+            <div
+              tabIndex={0}
+              data-machine-load-disk="true"
+              aria-label={gt`${{ label: diskLabel }}: ${{ value: diskAriaValue }}`}
+              className="cursor-default rounded-md outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            />
+          }
+          label={
+            <DiskTooltip
+              storage={storage}
+              diskPressure={pressure?.disk}
+              pressureFreeBytes={pressure?.diskFreeBytes}
+            />
+          }
+        >
+          <MeterRow
+            title={`${diskLabel} · ${storage.primary.usedPercent}%`}
+            titleClassName={titleClass(pressure?.disk)}
+            aside={`${formatBytes(storage.primary.usedBytes)} / ${formatBytes(storage.primary.totalBytes)}`}
+            fill={storage.primary.usedPercent}
+            barClassName={barClass(pressure?.disk)}
+            notes={null}
+          />
+        </SharedTooltipTrigger>
+      ) : null}
+    </div>
+  );
+
+  if (collapsible) {
+    const collapsedSummaryLabel = collapsedMetrics
+      .map((entry) => `${entry.label} ${entry.value}`)
+      .join(" · ");
+    const collapsedSummary =
+      !expanded && collapsedMetrics.length > 0 ? (
+        <SharedTooltipTrigger
+          side="left"
+          label={collapsedSummaryLabel}
+          render={
+            <span aria-label={collapsedSummaryLabel} className="inline-flex items-center gap-1" />
+          }
+        >
+          {collapsedMetrics.map((entry, index) => (
+            <Fragment key={entry.key}>
+              {index > 0 ? <span aria-hidden>·</span> : null}
+              <span className={summaryToneClass(entry.level)}>{entry.value}</span>
+            </Fragment>
+          ))}
+        </SharedTooltipTrigger>
+      ) : null;
+    return (
+      <div data-thread-details-machine-load="true">
+        <ThreadDetailsCollapsibleHeader
+          headingId="thread-details-machine-load-heading"
+          accessibleTitle={gt`Machine load`}
+          bodyId="thread-details-machine-load-body"
+          icon={<CpuIcon aria-hidden />}
+          title={gt`Machine load`}
+          summary={collapsedSummary}
+          expanded={expanded}
+          onToggle={toggleExpanded}
+        />
+        {expanded ? <div id="thread-details-machine-load-body">{meters}</div> : null}
+      </div>
+    );
+  }
+
   return (
     <div className="px-2.5 py-1" data-thread-details-machine-load="true">
       <div className="pb-1.5 text-xs font-medium text-muted-foreground">{gt`Machine load`}</div>
-      <div className="flex flex-col gap-3">
-        <MeterRow
-          title={cpu === null ? cpuLabel : `${cpuLabel} · ${cpu}%`}
-          titleClassName={titleClass(cpuLevel)}
-          aside={
-            cpu === null
-              ? gt`Unavailable`
-              : gt`${plural(
-                  { count: snapshot.cpuCount },
-                  {
-                    one: part`${{ count: snapshot.cpuCount }} CPU`,
-                    other: part`${{ count: snapshot.cpuCount }} CPUs`,
-                  },
-                )}`
-          }
-          fill={cpu ?? 0}
-          barClassName={barClass(cpuLevel)}
-          notes={
-            strained(cpuLevel)
-              ? gt`Work waits for a free CPU or for the disk, so agents run slowly.`
-              : null
-          }
-        />
-        <MeterRow
-          title={memory === null ? memoryLabel : `${memoryLabel} · ${memory}%`}
-          titleClassName={titleClass(pressure?.memory)}
-          aside={`${formatBytes(usedMemory)} / ${formatBytes(snapshot.totalMemoryBytes)}`}
-          fill={memory ?? 0}
-          barClassName={barClass(pressure?.memory)}
-          notes={
-            strained(pressure?.memory)
-              ? gt`Agents keep waiting while the system frees up memory.`
-              : null
-          }
-        />
-        {storage !== null && diskAriaValue !== null ? (
-          <SharedTooltipTrigger
-            side="left"
-            sideOffset={16}
-            render={
-              <div
-                tabIndex={0}
-                data-machine-load-disk="true"
-                aria-label={gt`${{ label: diskLabel }}: ${{ value: diskAriaValue }}`}
-                className="cursor-default rounded-md outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-              />
-            }
-            label={
-              <DiskTooltip
-                storage={storage}
-                diskPressure={pressure?.disk}
-                pressureFreeBytes={pressure?.diskFreeBytes}
-              />
-            }
-          >
-            <MeterRow
-              title={`${diskLabel} · ${storage.primary.usedPercent}%`}
-              titleClassName={titleClass(pressure?.disk)}
-              aside={`${formatBytes(storage.primary.usedBytes)} / ${formatBytes(storage.primary.totalBytes)}`}
-              fill={storage.primary.usedPercent}
-              barClassName={barClass(pressure?.disk)}
-              notes={null}
-            />
-          </SharedTooltipTrigger>
-        ) : null}
-      </div>
+      {meters}
     </div>
   );
 }

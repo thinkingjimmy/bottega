@@ -11104,6 +11104,7 @@
   "6d23170d98e6ecbb": "Połączono z ChatGPT.",
   "6d29eb163aa86dc7": ["Wygasa za ", ["duration"]],
   "6d2ebc126fb570a9": "Ponów wyszukiwanie stacka",
+  "6d3172a129c15b75": "Zobacz diff",
   "6d3317b4cf8f0db7": "Checkout",
   "6d38a02add68cecc": "To zatrzyma uruchomiony proces i wyczyści jego historię.",
   "6d3dd673a2fcb218": [
@@ -12264,6 +12265,7 @@
   "77b5f98f1f9a4ca7": "Dalej",
   "77b6d6c4da179db9": "Interwał pobierania Gita w sekundach",
   "77b6eadd6d957a32": "Częściowy podgląd różnic",
+  "77c0f975e83753fb": "Zgłoszenia",
   "77c48c3c35e9fdd6": [
     [
       "count",
@@ -14747,6 +14749,7 @@
   "909ecbe2bc11a886": "Nie udało się opublikować komentarza",
   "90a9287acbfc9f3c": "Stop all",
   "90affb45e8855742": ["Otwórz na ", ["host"]],
+  "90b0f565b2ad6d1a": "Kod",
   "90bdd3b254b5264a": "Span",
   "90c04a12582f36c6": ["Zaloguj się, aby kontynuować na ", ["host"]],
   "90c3a382ecefa0ce": "Brak pasujących poleceń, projektów ani wątków.",
@@ -21592,6 +21595,17 @@
   "d301890d58e8e79d": "Clipboard API jest niedostępne podczas kopiowania polecenia ponownego uruchomienia.",
   "d30468c73618914d": "Filtruj według dostawcy",
   "d30cae1f132f6fe4": "Niebieski / żółty (tritanopia)",
+  "d30cb36538ffb0df": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Change Requests",
+        "mr": "Merge Requests",
+        "other": "Pull Requests"
+      }
+    ]
+  ],
   "d311efa3f66c37c2": "Nie udało się zapisać skrótu klawiszowego",
   "d3170aa2bb08efbd": "Zapisz go, aby otworzyć w aplikacji obsługującej ten format.",
   "d31763024acacb68": [
@@ -23228,6 +23242,7 @@
   "e2c568e32501dd8e": "Zapisane i uruchomione",
   "e2d0451ba6d5d4b9": ["Wartość \"", ["name"], "\" motywu musi być dosłownym kolorem CSS."],
   "e2d530b6975f1016": "Ukryj powiadomienie o aktualizacji dostawcy",
+  "e2e14387250f9513": "Zezwól na odczyt limitów użycia",
   "e2e660429c930759": "Kopiuj dla aplikacji czatu",
   "e2e8d16bb34d30c9": "Bardzo wysoki",
   "e2efa801a5814a3b": "Podziel terminal w pionie",

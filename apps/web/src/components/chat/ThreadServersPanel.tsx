@@ -43,8 +43,9 @@ import { Spinner } from "../ui/spinner";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "../ui/tooltip";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+// bottega: Make Servers collapsible with Bottega's stored collapsible section.
+import { ThreadDetailsStoredCollapsibleSection } from "~/bottega/composer/ThreadDetailsCollapsibleSection";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
-import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import { THREAD_DETAILS_PANEL_ICON_CLASS } from "./threadDetailsPanelStyles";
 
 const SERVER_PAGE_COUNT = 4;
@@ -175,10 +176,18 @@ function ThreadServersList(props: ThreadServersPanelProps) {
     setForwardingPort(null);
   };
 
+  // bottega: Render Servers with Bottega's unified collapsible section header.
+  const serversTitle = gt({ context: "thread details section: running dev servers" })`Servers`;
+
   return (
-    <ThreadDetailsSection
+    <ThreadDetailsStoredCollapsibleSection
+      sectionId="servers"
       headingId="thread-details-servers-heading"
-      title={gt({ context: "thread details section: running dev servers" })`Servers`}
+      bodyId="thread-details-servers-body"
+      title={serversTitle}
+      accessibleTitle={serversTitle}
+      icon={<GlobeIcon aria-hidden />}
+      counts={[servers.length]}
     >
       <ul className="m-0 list-none p-0">
         {servers.slice(0, visibleCount).map((server, index) => {
@@ -352,6 +361,6 @@ function ThreadServersList(props: ThreadServersPanelProps) {
           )}
         </ThreadDetailsControl>
       ) : null}
-    </ThreadDetailsSection>
+    </ThreadDetailsStoredCollapsibleSection>
   );
 }

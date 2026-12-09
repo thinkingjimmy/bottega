@@ -18,7 +18,8 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 
-import { ThreadDetailsSection } from "./ThreadDetailsSection";
+// bottega: Make Automations collapsible with Bottega's stored collapsible section.
+import { ThreadDetailsStoredCollapsibleSection } from "~/bottega/composer/ThreadDetailsCollapsibleSection";
 import { useClientSettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
 import { ScheduledRelativeLabel } from "../settings/ScheduledRelativeLabel";
@@ -146,10 +147,18 @@ export function ThreadAutomationsPanel(props: {
     }
   };
 
+  // bottega: Render Automations with Bottega's unified collapsible section header.
+  const automationsTitle = gt`Automations`;
+
   return (
-    <ThreadDetailsSection
+    <ThreadDetailsStoredCollapsibleSection
+      sectionId="automations"
       headingId="thread-details-automations-heading"
-      title={gt`Automations`}
+      bodyId="thread-details-automations-body"
+      title={automationsTitle}
+      accessibleTitle={automationsTitle}
+      icon={<CalendarClockIcon aria-hidden />}
+      counts={[boundTasks.length]}
       data-thread-automations-panel
       actions={
         <SharedTooltipTrigger
@@ -283,6 +292,6 @@ export function ThreadAutomationsPanel(props: {
           </T>
         </p>
       ) : null}
-    </ThreadDetailsSection>
+    </ThreadDetailsStoredCollapsibleSection>
   );
 }
