@@ -141,6 +141,9 @@ import type { ExistingThreadSettingsRouteParams } from "./ThreadSettingsSheet";
 import { IosAgentButton } from "../apps/workspace/IosAgentUsage";
 import { useComposerAgentSession } from "../apps/workspace/agentSheetSession";
 import type { useThreadComposerChrome } from "../apps/workspace/useThreadComposerChrome";
+// bottega: Keep New Chat draft-control overlap handling and sheet search state outside the shared composer.
+import { ComposerTriggerSurfaceLayout } from "../apps/composer/ComposerDraftControlsSlot";
+import { useComposerTriggerSheetSearch } from "../apps/composer/useComposerTriggerSheetSearch";
 // bottega: Both thread states share the editor's glass and bottom inset.
 import {
   ThreadComposerDock,
@@ -496,6 +499,8 @@ function EditableThreadComposer(props: ThreadComposerProps) {
   // bottega: Local drafts also accept drawings while the host is offline.
   const sketchAvailable =
     android && !props.hidden && (props.canOperateThread || props.connectionState !== "connected");
+  // bottega: Track expanded trigger sheet search queries scoped to this composer draft.
+  const sheetSearch = useComposerTriggerSheetSearch(composerDraftKey);
   const composerMenu = useComposerCommandMenu({
     projects,
     draftMessage: draftMessage,
@@ -525,6 +530,8 @@ function EditableThreadComposer(props: ThreadComposerProps) {
     offersSideChat: props.offersSideChat === true,
     // bottega: Both iOS and Android use the unified @ and / command directory.
     slashActions: { project: composerProject, canSketch: sketchAvailable },
+    // bottega: Drive suggestion filtering from the expanded trigger sheet's search bar when active.
+    searchQueryOverride: sheetSearch.query,
   });
   const voiceInput = useVoiceInputController({
     ownerKey: composerDraftKey,
@@ -830,38 +837,37 @@ function EditableThreadComposer(props: ThreadComposerProps) {
 
   return (
     <>
-      <Animated.View
-        className="relative w-full self-center"
-        style={{ maxWidth: props.contentMaxWidth }}
-        // bottega: Measure composer height so the trigger menu fits above the soft keyboard without clipping.
-        onLayout={(event) => {
-          const next = Math.round(event.nativeEvent.layout.height);
-          setComposerHeight((current) => (current === next ? current : next));
-        }}
+      {/* bottega: Anchor the command popover directly to the composer surface and fade draft controls while covered. */}
+      <ComposerTriggerSurfaceLayout
+        maxWidth={props.contentMaxWidth}
+        draftControls={props.draftControls}
+        onComposerHeightChange={(next) =>
+          setComposerHeight((current) => (current === next ? current : next))
+        }
+        popover={
+          !isSubmissionLocked && composerMenu.trigger ? (
+            <ComposerPopoverAnchor>
+              <ComposerCommandPopover
+                key={`${composerDraftKey}:${selectedProviderStatus?.instanceId ?? ""}:${composerMenu.trigger.kind}:${composerMenu.trigger.rangeStart}`}
+                items={composerMenu.items}
+                triggerKind={composerMenu.trigger.kind}
+                triggerQuery={composerMenu.trigger.query}
+                atMessageStart={composerMenu.trigger.rangeStart === 0}
+                scopeKey={composerMenu.scopeKey}
+                providerName={composerSlashProviderName(selectedProviderStatus)}
+                composerHeight={composerHeight}
+                editorFocused={isFocused}
+                sheetSearchQuery={sheetSearch.query}
+                onSheetSearchQueryChange={sheetSearch.setQuery}
+                onDismissEditor={() => inputRef.current?.blur()}
+                isLoading={composerMenu.isLoading}
+                error={composerMenu.error}
+                onSelect={(item) => composerMenu.onSelect(item, onSlashAttachmentAction)}
+              />
+            </ComposerPopoverAnchor>
+          ) : null
+        }
       >
-        {props.draftControls}
-        {/* bottega: Keep the command popover mounted for the active trigger so an open sheet survives transient empty refreshes. */}
-        {!isSubmissionLocked && composerMenu.trigger ? (
-          <ComposerPopoverAnchor>
-            <ComposerCommandPopover
-              key={`${composerDraftKey}:${selectedProviderStatus?.instanceId ?? ""}:${composerMenu.trigger.kind}:${composerMenu.trigger.rangeStart}`}
-              items={composerMenu.items}
-              triggerKind={composerMenu.trigger.kind}
-              triggerQuery={composerMenu.trigger.query}
-              atMessageStart={composerMenu.trigger.rangeStart === 0}
-              scopeKey={composerMenu.scopeKey}
-              providerName={composerSlashProviderName(selectedProviderStatus)}
-              // bottega: Pass composer layout, focus, and native editor blur into the adaptive trigger menu.
-              composerHeight={composerHeight}
-              editorFocused={isFocused}
-              onDismissEditor={() => inputRef.current?.blur()}
-              isLoading={composerMenu.isLoading}
-              error={composerMenu.error}
-              onSelect={(item) => composerMenu.onSelect(item, onSlashAttachmentAction)}
-            />
-          </ComposerPopoverAnchor>
-        ) : null}
-
         {selectedProviderStatus?.compatibilityAdvisory?.message &&
         (selectedProviderStatus.compatibilityAdvisory.status === "unsupported" ||
           selectedProviderStatus.compatibilityAdvisory.status === "broken") ? (
@@ -1251,7 +1257,7 @@ function EditableThreadComposer(props: ThreadComposerProps) {
             <T>This connection cannot control this task. You can still edit your draft.</T>
           </Text>
         ) : null}
-      </Animated.View>
+      </ComposerTriggerSurfaceLayout>
 
       <VideoPreviewModal source={previewVideo} onRequestClose={closePreview} />
       <FilePreviewModal source={previewFile} onRequestClose={closePreview} />

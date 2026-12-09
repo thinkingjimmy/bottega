@@ -1796,6 +1796,7 @@
   ],
   "234faf7d865dd9e7": "Kunde inte söka i trådmeddelanden",
   "23556f5bd5185c9e": "Ta en skärmbild av enheten",
+  "235598bb7191b5b8": "Sök kommandon",
   "2356c8d5dd6540f1": [
     [
       "count",
@@ -4367,6 +4368,7 @@
   "56a8ce1ec65b9995": ["Uppdaterad till ", ["version"], "."],
   "56aab9a5adf8bd92": "Det gick inte att läsa in datorbegäranden:",
   "56b08973f1be2a25": "Feedback skickad till OpenAI",
+  "56b74515b80d312a": "Sök färdigheter",
   "56bd72aaa2940cfb": "För många mappar",
   "56bee13ecd65205d": "Lagras säkert, visas aldrig för agenten",
   "56dd442cf27bf0b9": "arkivera",
@@ -8462,6 +8464,7 @@
   "9ee750a6d1e32a08": "Deklarerade funktioner",
   "9ee8326c8132871d": "markera som klar automatiskt",
   "9ef3a733ac26bb62": "Verktygsanrop i chatten",
+  "9f05914d31d28e67": "Sök referenser och färdigheter",
   "9f0a7987478b5887": "Schema",
   "9f18808ae1cd9c06": "En kompatibel visare måste vara installerad. Kontrollera anslutningen och försök igen.",
   "9f1dabe030d1d7d5": ["Från ", ["branchName"]],

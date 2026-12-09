@@ -32,9 +32,11 @@ interface ComposerCommandPopoverProps {
   readonly atMessageStart: boolean;
   readonly scopeKey: string;
   readonly providerName: string | undefined;
-  // bottega: Composer height, focus state, and native editor blur callback drive adaptive trigger presentation.
+  // bottega: Composer height, focus state, sheet search controls, and native editor blur callback drive adaptive trigger presentation.
   readonly composerHeight?: number;
   readonly editorFocused?: boolean;
+  readonly sheetSearchQuery: string | null;
+  readonly onSheetSearchQueryChange: (query: string | null) => void;
   readonly onDismissEditor?: () => void;
   readonly isLoading: boolean;
   readonly error?: string | null;
@@ -237,7 +239,10 @@ export const ComposerCommandPopover = memo(function ComposerCommandPopover(
         providerName={props.providerName}
         composerHeight={props.composerHeight ?? 0}
         editorFocused={props.editorFocused === true}
+        isLoading={props.isLoading}
         emptyMessage={emptyMessage}
+        sheetSearchQuery={props.sheetSearchQuery}
+        onSheetSearchQueryChange={props.onSheetSearchQueryChange}
         onDismissEditor={props.onDismissEditor}
         onSelect={props.onSelect}
         renderItem={renderItem}

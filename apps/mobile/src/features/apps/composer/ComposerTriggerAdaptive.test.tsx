@@ -1,11 +1,11 @@
 /**
  * [INPUT]: ComposerCommandPopover rendered across portrait soft-keyboard, cramped landscape, and hardware-keyboard viewports.
- * [OUTPUT]: Interactive state-transition tests for popover/strip/sheet switching, editor blur/dismissal, focus gating, transient empty refresh resilience, and dismiss/re-wake flows.
+ * [OUTPUT]: Interactive state-transition tests for popover/strip/sheet switching, editor blur/dismissal, focus gating, transient empty refresh resilience, sheet search lifecycle, and dismiss/re-wake flows.
  * [POS]: Verifies Bottega's adaptive `@`, `/`, and `$` composer trigger transitions across iOS and Android test platforms.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { act, type ReactNode } from "react";
+import { act, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -96,13 +96,34 @@ vi.mock("../../../components/ProviderIcon", () => ({
   ProviderIcon: () => <span />,
 }));
 
-vi.mock("../../../components/ui/Sheet", () => ({
-  Sheet: (props: { title: string; onClose: () => void; children?: ReactNode }) => (
+vi.mock("./ComposerTriggerSheet", () => ({
+  ComposerTriggerSheet: (props: {
+    title: string;
+    searchQuery: string;
+    onChangeSearchQuery: (query: string) => void;
+    onClose: () => void;
+    renderContent: (options: { readonly bottomContentInset: number }) => ReactNode;
+  }) => (
     <div data-testid="composer-slash-sheet" data-title={props.title}>
       <button type="button" data-testid="sheet-close" onClick={props.onClose}>
         Close
       </button>
-      {props.children}
+      <span data-testid="sheet-search-value">{props.searchQuery}</span>
+      <button
+        type="button"
+        data-testid="sheet-search-type-auth"
+        onClick={() => props.onChangeSearchQuery("auth")}
+      >
+        Search auth
+      </button>
+      <button
+        type="button"
+        data-testid="sheet-search-type-at"
+        onClick={() => props.onChangeSearchQuery("@")}
+      >
+        Search @
+      </button>
+      {props.renderContent({ bottomContentInset: 0 })}
     </div>
   ),
 }));
@@ -148,6 +169,37 @@ const MENTION_ITEMS: ComposerCommandItem[] = [
   },
 ];
 
+function StatefulPopoverHost(props: {
+  readonly items: ReadonlyArray<ComposerCommandItem>;
+  readonly triggerKind: "path" | "slash-command";
+  readonly triggerQuery: string;
+  readonly atMessageStart?: boolean;
+  readonly composerHeight: number;
+  readonly editorFocused: boolean;
+  readonly isLoading?: boolean;
+  readonly onDismissEditor?: () => void;
+  readonly onSelect?: (item: ComposerCommandItem) => void;
+}) {
+  const [sheetSearchQuery, setSheetSearchQuery] = useState<string | null>(null);
+  return (
+    <ComposerCommandPopover
+      items={props.items}
+      triggerKind={props.triggerKind}
+      triggerQuery={props.triggerQuery}
+      atMessageStart={props.atMessageStart ?? false}
+      scopeKey="scope:1"
+      providerName="Codex"
+      composerHeight={props.composerHeight}
+      editorFocused={props.editorFocused}
+      sheetSearchQuery={sheetSearchQuery}
+      onSheetSearchQueryChange={setSheetSearchQuery}
+      onDismissEditor={props.onDismissEditor}
+      isLoading={props.isLoading ?? false}
+      onSelect={props.onSelect ?? vi.fn()}
+    />
+  );
+}
+
 describe("ComposerCommandPopover adaptive presentation", () => {
   let host: HTMLDivElement;
   let root: ReturnType<typeof createRoot>;
@@ -174,16 +226,12 @@ describe("ComposerCommandPopover adaptive presentation", () => {
     const onDismissEditor = vi.fn();
     act(() =>
       root.render(
-        <ComposerCommandPopover
+        <StatefulPopoverHost
           items={MENTION_ITEMS}
           triggerKind="path"
           triggerQuery=""
-          atMessageStart={false}
-          scopeKey="scope:1"
-          providerName="Codex"
           composerHeight={104}
           editorFocused
-          isLoading={false}
           onDismissEditor={onDismissEditor}
           onSelect={onSelect}
         />,
@@ -217,16 +265,12 @@ describe("ComposerCommandPopover adaptive presentation", () => {
     const render = (editorFocused: boolean) =>
       act(() =>
         root.render(
-          <ComposerCommandPopover
+          <StatefulPopoverHost
             items={MENTION_ITEMS}
             triggerKind="path"
             triggerQuery=""
-            atMessageStart={false}
-            scopeKey="scope:1"
-            providerName="Codex"
             composerHeight={112}
             editorFocused={editorFocused}
-            isLoading={false}
             onDismissEditor={onDismissEditor}
             onSelect={onSelect}
           />,
@@ -252,6 +296,15 @@ describe("ComposerCommandPopover adaptive presentation", () => {
     expect(host.querySelector('[data-testid="composer-slash-sheet"]')).not.toBeNull();
 
     // Closing the sheet does not loop back open even if focus and keyboard return.
+    // Typing only `@` keeps raw `@` in the search field while keeping root Recent + categories visible.
+    act(() =>
+      host.querySelector<HTMLButtonElement>('[data-testid="sheet-search-type-at"]')?.click(),
+    );
+    expect(host.querySelector('[data-testid="sheet-search-value"]')?.textContent).toBe("@");
+    expect(host.querySelector('[data-testid="composer-slash-sheet"]')?.textContent).toContain(
+      "Recent",
+    );
+
     act(() => host.querySelector<HTMLButtonElement>('[data-testid="sheet-close"]')?.click());
     expect(host.querySelector('[data-testid="composer-slash-sheet"]')).toBeNull();
 
@@ -265,17 +318,13 @@ describe("ComposerCommandPopover adaptive presentation", () => {
     const renderWithItems = (items: ReadonlyArray<ComposerCommandItem>, isLoading: boolean) =>
       act(() =>
         root.render(
-          <ComposerCommandPopover
+          <StatefulPopoverHost
             items={items}
             triggerKind="path"
             triggerQuery=""
-            atMessageStart={false}
-            scopeKey="scope:1"
-            providerName="Codex"
             composerHeight={104}
             editorFocused
             isLoading={isLoading}
-            onSelect={vi.fn()}
           />,
         ),
       );
@@ -300,7 +349,14 @@ describe("ComposerCommandPopover adaptive presentation", () => {
     expect(emptySheet).not.toBeNull();
     expect(emptySheet?.textContent).toContain("Searching files");
 
-    // Returning results repopulate the same open sheet.
+    // Even when stale path items are still present while path search is pending on the draft query,
+    // the open @ sheet withholds file rows until loading finishes while keeping local skills visible.
+    renderWithItems(MENTION_ITEMS, true);
+    const pendingSheet = host.querySelector('[data-testid="composer-slash-sheet"]');
+    expect(pendingSheet?.textContent).not.toContain("app.tsx");
+    expect(pendingSheet?.textContent).toContain("bottega-pr-review");
+
+    // Returning settled results repopulate the same open sheet with selectable file rows.
     renderWithItems(MENTION_ITEMS, false);
     expect(host.querySelector('[data-testid="composer-slash-sheet"]')?.textContent).toContain(
       "app.tsx",
@@ -316,16 +372,12 @@ describe("ComposerCommandPopover adaptive presentation", () => {
     const onSelect = vi.fn();
     act(() =>
       root.render(
-        <ComposerCommandPopover
+        <StatefulPopoverHost
           items={MENTION_ITEMS}
           triggerKind="path"
           triggerQuery="app"
-          atMessageStart={false}
-          scopeKey="scope:1"
-          providerName="Codex"
           composerHeight={112}
           editorFocused
-          isLoading={false}
           onSelect={onSelect}
         />,
       ),
@@ -343,16 +395,12 @@ describe("ComposerCommandPopover adaptive presentation", () => {
     // When a taller draft leaves < 44pt above the keyboard, even filtered search falls back to the sheet.
     act(() =>
       root.render(
-        <ComposerCommandPopover
+        <StatefulPopoverHost
           items={MENTION_ITEMS}
           triggerKind="path"
           triggerQuery="app"
-          atMessageStart={false}
-          scopeKey="scope:1"
-          providerName="Codex"
           composerHeight={270}
           editorFocused
-          isLoading={false}
           onSelect={onSelect}
         />,
       ),
@@ -369,17 +417,12 @@ describe("ComposerCommandPopover adaptive presentation", () => {
 
     act(() =>
       root.render(
-        <ComposerCommandPopover
+        <StatefulPopoverHost
           items={MENTION_ITEMS}
           triggerKind="path"
           triggerQuery=""
-          atMessageStart={false}
-          scopeKey="scope:1"
-          providerName="Codex"
           composerHeight={110}
           editorFocused
-          isLoading={false}
-          onSelect={vi.fn()}
         />,
       ),
     );
@@ -393,7 +436,7 @@ describe("ComposerCommandPopover adaptive presentation", () => {
     expect(host.querySelector('[data-testid="composer-slash-sheet"]')).not.toBeNull();
   });
 
-  it("stays dismissed after closing the sheet until the query or trigger kind changes", () => {
+  it("stays dismissed after closing, resets sheet search to the draft query on reopen, and wakes on trigger change", () => {
     const slashItems: ComposerCommandItem[] = [
       {
         id: "cmd:model",
@@ -410,45 +453,65 @@ describe("ComposerCommandPopover adaptive presentation", () => {
     ) =>
       act(() =>
         root.render(
-          <ComposerCommandPopover
+          <StatefulPopoverHost
             items={items}
             triggerKind={triggerKind}
             triggerQuery={query}
             atMessageStart
-            scopeKey="scope:1"
-            providerName="Codex"
             composerHeight={104}
             editorFocused
-            isLoading={false}
-            onSelect={vi.fn()}
           />,
         ),
       );
 
-    renderTrigger("path", "", MENTION_ITEMS);
+    // Expanding from an active query pre-fills it, edits live inside the sheet, and resets on close.
+    renderTrigger("path", "app", MENTION_ITEMS);
     act(() =>
       host
         .querySelector<HTMLButtonElement>('[data-testid="composer-trigger-popover-expand"]')
         ?.click(),
     );
+    expect(host.querySelector('[data-testid="sheet-search-value"]')?.textContent).toBe("app");
+    act(() =>
+      host.querySelector<HTMLButtonElement>('[data-testid="sheet-search-type-auth"]')?.click(),
+    );
+    expect(host.querySelector('[data-testid="sheet-search-value"]')?.textContent).toBe("auth");
+
+    // Typing only `@` keeps raw `@` in the search field while keeping root Recent + categories visible.
+    act(() =>
+      host.querySelector<HTMLButtonElement>('[data-testid="sheet-search-type-at"]')?.click(),
+    );
+    expect(host.querySelector('[data-testid="sheet-search-value"]')?.textContent).toBe("@");
+    expect(host.querySelector('[data-testid="composer-slash-sheet"]')?.textContent).toContain(
+      "Recent",
+    );
+
     act(() => host.querySelector<HTMLButtonElement>('[data-testid="sheet-close"]')?.click());
     expect(host.querySelector('[data-testid="composer-slash-sheet"]')).toBeNull();
     expect(host.querySelector('[data-testid="glass-surface"]')).toBeNull();
 
-    // Typing a query wakes the inline suggestions back up.
-    renderTrigger("path", "app", MENTION_ITEMS);
-    expect(host.querySelector('[data-testid="glass-surface"]')).not.toBeNull();
-
-    // Closing again on bare @ and switching to bare / also wakes up.
+    // Changing the draft query wakes the inline popover, and reopening uses the new draft query rather than stale "auth".
     renderTrigger("path", "", MENTION_ITEMS);
+    expect(host.querySelector('[data-testid="glass-surface"]')).not.toBeNull();
     act(() =>
       host
         .querySelector<HTMLButtonElement>('[data-testid="composer-trigger-popover-expand"]')
         ?.click(),
     );
+    expect(host.querySelector('[data-testid="sheet-search-value"]')?.textContent).toBe("");
+    // Typing only `@` keeps raw `@` in the search field while keeping root Recent + categories visible.
+    act(() =>
+      host.querySelector<HTMLButtonElement>('[data-testid="sheet-search-type-at"]')?.click(),
+    );
+    expect(host.querySelector('[data-testid="sheet-search-value"]')?.textContent).toBe("@");
+    expect(host.querySelector('[data-testid="composer-slash-sheet"]')?.textContent).toContain(
+      "Recent",
+    );
+
     act(() => host.querySelector<HTMLButtonElement>('[data-testid="sheet-close"]')?.click());
     expect(host.querySelector('[data-testid="glass-surface"]')).toBeNull();
 
+    // Switching from bare @ to bare / wakes the menu back up.
     renderTrigger("slash-command", "", slashItems);
     expect(host.querySelector('[data-testid="glass-surface"]')).not.toBeNull();
   });

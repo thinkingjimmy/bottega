@@ -187,6 +187,7 @@ export function ComposerSlashMenu(props: {
   readonly providerName: string | undefined;
   readonly presentation: "popover" | "sheet";
   readonly maxHeight?: number | undefined;
+  readonly bottomContentInset?: number | undefined;
   readonly emptyMessage?: string | undefined;
   readonly onExpand?: (() => void) | undefined;
   readonly onSelect: (item: ComposerCommandItem) => void;
@@ -266,10 +267,12 @@ export function ComposerSlashMenu(props: {
           key={active.id}
           className="flex-1"
           contentInsetAdjustmentBehavior={Platform.OS === "ios" ? "automatic" : "never"}
+          keyboardDismissMode="on-drag"
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             paddingHorizontal: 16,
             paddingTop: 8,
-            paddingBottom: Math.max(24, insets.bottom + 12),
+            paddingBottom: Math.max(24, insets.bottom + (props.bottomContentInset ?? 0) + 12),
           }}
         >
           <View style={READABLE_WIDTH_STYLE} className="gap-3">
@@ -476,10 +479,12 @@ export function ComposerSlashMenu(props: {
         key={view.viewKind}
         className="flex-1"
         contentInsetAdjustmentBehavior={Platform.OS === "ios" ? "automatic" : "never"}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingHorizontal: 16,
           paddingTop: 8,
-          paddingBottom: Math.max(24, insets.bottom + 12),
+          paddingBottom: Math.max(24, insets.bottom + (props.bottomContentInset ?? 0) + 12),
         }}
       >
         <View style={READABLE_WIDTH_STYLE} className="gap-4">
