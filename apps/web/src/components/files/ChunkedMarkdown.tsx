@@ -39,7 +39,11 @@ const NO_EXTENSIONS: MarkdownExtensions = {};
  * "\0", not whitespace, so query spaces never match across blocks. Chips and labels that components
  * add are missing; a mounted piece's own count corrects that.
  */
-function renderedMarkdownText(markdown: string, math: boolean, extensions = NO_EXTENSIONS): string {
+export function renderedMarkdownText(
+  markdown: string,
+  math: boolean,
+  extensions = NO_EXTENSIONS,
+): string {
   const blocks: string[] = [];
   let text = "";
   const flush = () => {

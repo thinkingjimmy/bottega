@@ -1,5 +1,6 @@
 import {
   adjacentGroupMembers,
+  placeInboxGroups,
   threadGroupRows,
   groupRowsEqual,
   type ThreadGroupRow,
@@ -940,21 +941,24 @@ export function buildThreadListV2Items(input: {
     };
   }
 
+  placeInboxGroups(pinned, active, working);
   // A pending reorder can split a group, so its members are put back together.
   const orderedPinned = adjacentGroupMembers(
     applyPendingThreadOrder(sortPinnedThreadsByOrderKey(pinned), "pinned", pending),
   );
-  const orderedActive = input.sortActiveBySend
-    ? sortWorkingThreadsBySend(active)
-    : workingShelfEnabled
-      ? sortInboxThreadsByReturn(active, input.inboxReturnAt)
-      : adjacentGroupMembers(
-          applyPendingThreadOrder(sortThreadsForListV2(active), "active", pending),
-        );
-  const orderedWorking = sortWorkingThreadsBySend(working);
-  const orderedSnoozed = [...snoozed].sort(
-    (left, right) =>
-      parseTimestampMs(left.snoozedUntil ?? "") - parseTimestampMs(right.snoozedUntil ?? ""),
+  const orderedActive = adjacentGroupMembers(
+    input.sortActiveBySend
+      ? sortWorkingThreadsBySend(active)
+      : workingShelfEnabled
+        ? sortInboxThreadsByReturn(active, input.inboxReturnAt)
+        : applyPendingThreadOrder(sortThreadsForListV2(active), "active", pending),
+  );
+  const orderedWorking = adjacentGroupMembers(sortWorkingThreadsBySend(working));
+  const orderedSnoozed = adjacentGroupMembers(
+    [...snoozed].sort(
+      (left, right) =>
+        parseTimestampMs(left.snoozedUntil ?? "") - parseTimestampMs(right.snoozedUntil ?? ""),
+    ),
   );
   const selectedThreadKey = input.selectedThreadKey ?? null;
   const visibleWorking =
@@ -985,8 +989,9 @@ export function buildThreadListV2Items(input: {
       : orderedSettled.find(
           (thread) => `${thread.environmentId}:${thread.id}` === selectedThreadKey,
         );
-  const pagedSettled =
-    selectedSettled === undefined ? limitedSettled : [...limitedSettled, selectedSettled];
+  const pagedSettled = adjacentGroupMembers(
+    selectedSettled === undefined ? limitedSettled : [...limitedSettled, selectedSettled],
+  );
   const visibleSettled =
     input.settledShelfExpanded !== false
       ? pagedSettled
@@ -1027,7 +1032,7 @@ export function buildThreadListV2Items(input: {
       outline: visibleWorkingThreadsGroups.get(thread),
       variant: "card",
       snoozed: false,
-      pinned: false,
+      pinned: thread.pinnedAt != null,
       wokeAt: resolveThreadListV2WokeAt(thread, { now }),
       isLast: false,
     });

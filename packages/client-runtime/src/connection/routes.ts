@@ -31,7 +31,8 @@ export type ConnectionRouteKind =
   | "public"
   | "ssh";
 
-const RELAY_ROUTE_ID = "relay";
+// bottega: Keep RELAY_ROUTE_ID exported for mobile FirstEnvironmentFlow.
+export const RELAY_ROUTE_ID = "relay";
 
 export function connectionRouteId(target: ConnectionTarget): string {
   switch (target._tag) {

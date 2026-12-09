@@ -143,10 +143,10 @@ it.layer(NodeServices.layer)("bottega install", (it) => {
       // install.sh can have written the script through a symlinked BOTTEGA_HOME.
       yield* fs.makeDirectory(path.dirname(older));
       yield* fs.writeFileString(older, "", { mode: 0o755 });
-      yield* fs.symlink(path.join(root, ".t3"), alias);
+      yield* fs.symlink(path.join(root, ".bottega"), alias);
       yield* fs.writeFileString(
         link,
-        posixLauncherScript(path.join(alias, "runtime/versions/0.0.1/t3")),
+        posixLauncherScript(path.join(alias, "runtime/versions/0.0.1/bottega")),
       );
       yield* provide(installCli());
       assert.equal(yield* fs.readFileString(link), posixLauncherScript(executable));

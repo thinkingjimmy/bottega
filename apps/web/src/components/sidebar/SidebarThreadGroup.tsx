@@ -18,7 +18,8 @@ import {
   snoozeWakeLabel,
   type SnoozePreset,
 } from "../Sidebar.snooze";
-import { requestCustomSnooze } from "../customSnoozeDialogStore";
+// bottega: Bottega exports requestCustomSnooze from CustomSnoozeDialog.
+import { requestCustomSnooze } from "../CustomSnoozeDialog";
 import type { ScopedProjectRef, ThreadGroup } from "@t3tools/contracts";
 import { T, useGT, useMessages } from "gt-react";
 import {

@@ -1247,27 +1247,17 @@ describe("releaseManagedTunnelOnShutdown", () => {
     }).pipe(provideReleaseHarness({ store: failingStore, applyConfigCalls, requests }));
   });
 
-  it.effect("does not report a not-linked check once the managed tunnel config is stored", () => {
+  it.effect("passes managed tunnel state and connector pid to reachability.latest", () => {
     const { store } = makeMemorySecretStore(managedLinkSecrets);
-    const notLinked = ConnectReachability.classifyReachability(
-      {
-        managedTunnelConfigured: false,
-        connector: null,
-        endpoint: null,
-        edgeReachable: null,
-        edgeAddress: null,
-        exitNode: null,
-      },
-      "2026-10-29T00:00:00.000Z",
-    );
+    const seenCalls: Array<{ readonly configured: boolean; readonly connectorPid: number | null }> =
+      [];
 
     return Effect.gen(function* () {
       const state = yield* (yield* CloudLink.CloudLink).linkState();
 
       expect(state.managedTunnelActive).toBe(true);
-      expect(state.reachability?.status === "unreachable" && state.reachability.cause).not.toBe(
-        "not_linked",
-      );
+      expect(state.reachability).toBeUndefined();
+      expect(seenCalls).toEqual([{ configured: true, connectorPid: 123 }]);
       // The address shows before any check passes.
       expect(state.tunnelHostname).toBe("prod-abc.t3coderelay.com");
     }).pipe(
@@ -1275,7 +1265,10 @@ describe("releaseManagedTunnelOnShutdown", () => {
         store,
         applyConfigCalls: [],
         requests: [],
-        latestReachability: Effect.succeedSome(notLinked),
+        latestReachability: (input) =>
+          Effect.sync(() => {
+            seenCalls.push(input);
+          }).pipe(Effect.as(Option.none())),
         connector: {
           pid: 123,
           readyConnections: 0,
@@ -1305,7 +1298,7 @@ describe("releaseManagedTunnelOnShutdown", () => {
         store,
         applyConfigCalls: [],
         requests: [],
-        latestReachability: Effect.succeedSome(reachable),
+        latestReachability: () => Effect.succeedSome(reachable),
       }),
     );
   });
