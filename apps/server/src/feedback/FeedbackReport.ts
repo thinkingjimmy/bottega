@@ -213,8 +213,7 @@ export type FeedbackReport = typeof FeedbackReport.Type;
 // The shared resolver knows the presented tools; the prefix covers the rest, such as these.
 // Codex also registers `t3-code-direct` for Bottega tools it keeps out of Code Mode.
 // bottega: The MCP server is `bottega` here. `t3-code` stays for the names inherited code writes.
-const T3_PREFIX =
-  /^(?:mcp__(?:bottega|t3[-_]?code)(?:[-_]direct)?__|(?:bottega|t3[-_]?code)(?:[-_]direct)?[.:/])/iu;
+const T3_PREFIX = /^(?:mcp[-_]{1,2})?(?:bottega|t3[-_]?code)(?:[-_]direct)?(?:_{1,2}|[.:/])/iu;
 
 /** The bare name of a registered Bottega tool however a provider prefixed it, else undefined. */
 export const resolveT3ToolName = (name: string, toolNames: ReadonlyArray<string>) => {
