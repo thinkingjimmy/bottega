@@ -12,6 +12,8 @@ import {
   type SourceControlHostSettings,
 } from "@t3tools/client-runtime/source-control-clients";
 import type { EnvironmentId, SettingsSecretValue } from "@t3tools/contracts";
+// bottega: Gate the legacy per-environment provider list behind BOTTEGA_HIDDEN_FEATURES.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Option from "effect/Option";
 import { useNavigation } from "@react-navigation/native";
 import { msg, useGT, useMessages } from "gt-react-native";
@@ -27,6 +29,8 @@ import { useEnvironmentQuery } from "../../../state/query";
 import { serverEnvironment } from "../../../state/server";
 import { sourceControlEnvironment } from "../../../state/sourceControl";
 import { useAtomCommand } from "../../../state/use-atom-command";
+// bottega: Compact C1 overview card for Source control & issues.
+import { SourceControlOverviewSection } from "../../apps/settings/SourceControlOverviewSection";
 import { ConnectionFormField } from "../../connection/ConnectionFormField";
 import { SourceControlIcon } from "../../projects/SourceControlIcon";
 import type { SettingsTarget } from "../settings-environment-filter";
@@ -50,7 +54,10 @@ export function SourceControlProvidersSection(props: {
   readonly canWrite: (environmentId: EnvironmentId) => boolean;
 }) {
   const gt = useGT();
-  return (
+  // bottega: Render the compact C1 overview card instead of repeating all 7 providers per computer.
+  return isHidden("mobile-source-control-legacy-rows") ? (
+    <SourceControlOverviewSection environments={props.environments} />
+  ) : (
     <>
       {props.environments.map((environment) => (
         <EnvironmentProviders

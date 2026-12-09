@@ -22,6 +22,9 @@ const FEATURES_THE_FORK_HIDES = [
   "agent-feedback-labs",
   "workflows",
   "locale-pl",
+  "mobile-appearance-previews",
+  "mobile-android-navigation-style",
+  "mobile-source-control-legacy-rows",
   "connect-host-requests",
 ];
 

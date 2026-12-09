@@ -14,6 +14,8 @@ import {
   type EnvironmentId,
   type SourceControlProviderKind,
 } from "@t3tools/contracts";
+// bottega: Gate the legacy prose-only provider detail screen behind BOTTEGA_HIDDEN_FEATURES.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import * as Option from "effect/Option";
 import { T, useGT, useMessages } from "gt-react-native";
 import type { ReactNode } from "react";
@@ -27,6 +29,8 @@ import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useEnvironmentsWithScope } from "../../state/session";
 import { sourceControlEnvironment } from "../../state/sourceControl";
+// bottega: Unified L3 provider detail screen supporting all 7 source control providers.
+import { SourceControlProviderDetailScreen } from "../apps/settings/SourceControlProviderDetailContent";
 import {
   IssueTrackerCredentialForm,
   IssueTrackerProjectRows,
@@ -80,7 +84,24 @@ const Unavailable = () => (
   </Text>
 );
 
-export function SettingsSourceControlProviderRouteScreen({
+export function SettingsSourceControlProviderRouteScreen(
+  props: StaticScreenProps<{
+    readonly environmentId: EnvironmentId;
+    readonly kind: SourceControlProviderKind;
+  }>,
+) {
+  // bottega: Render the unified L3 provider detail screen while keeping the upstream implementation intact.
+  return isHidden("mobile-source-control-legacy-rows") ? (
+    <SourceControlProviderDetailScreen
+      environmentId={props.route.params.environmentId}
+      kind={props.route.params.kind}
+    />
+  ) : (
+    <LegacySettingsSourceControlProviderRouteScreen {...props} />
+  );
+}
+
+function LegacySettingsSourceControlProviderRouteScreen({
   route,
 }: StaticScreenProps<{
   readonly environmentId: EnvironmentId;

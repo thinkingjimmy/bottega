@@ -91,6 +91,7 @@
   "0138afc38349e6f1": ["Turn ", ["turn"], " · ", ["what"]],
   "01422b74497859f9": "Waiting for this connection's permissions.",
   "015efd07ad28c06c": "Some environments need an update",
+  "016cc2b3ce29791f": "No projects linked",
   "01717a8c21b9b8f8": [
     "This action will push local commits on \"",
     ["branch"],
@@ -223,6 +224,11 @@
   "03964e427345c66f": "This preview exceeds the size limit. Changes shown are incomplete. Counts include all changes.",
   "03ab48dbe7927155": "System notifications are off",
   "03bc8a7318d5c286": "Manage environments",
+  "03ce413cf0bc14e2": [
+    "Detected ",
+    ["tool"],
+    " on this computer. Run the sign-in command in its terminal to authenticate."
+  ],
   "03ce9bea5f88ddbd": "This app cannot confirm it is one of your machines. The pairing code you paste is sent there.",
   "03ec711b0bd99f32": "Open on GitHub",
   "040125bbae5057f0": "Not a repo",
@@ -498,10 +504,12 @@
   "0af62021636078d7": "Check the address and make sure Bottega is running on your computer.",
   "0b013f8eee27ce52": "Video unavailable",
   "0b069aa27d11360d": "Try Again",
+  "0b0f57c90ecf9e63": "Credential rejected",
   "0b1a5063ffd91314": "Values, comma-separated",
   "0b27c2ea7684e0ce": [["project"], ", failed"],
   "0b2a63f4f56a2294": "Git status is unavailable.",
   "0b303b3ba7026e1f": "Files",
+  "0b4164d67fdb8b87": "Saved credentials were rejected on this computer. Replace or remove them below.",
   "0b5b97642bd14ccb": [
     [
       "term",
@@ -771,6 +779,16 @@
     ]
   ],
   "112aa42155af0019": "Ask before commands and file changes.",
+  "113273d6afcf120d": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " computer needs sign-in"],
+        "other": [["count"], " computers need sign-in"]
+      }
+    ]
+  ],
   "113b1ebbf6d4e2c6": "Days before auto-settle",
   "113e7aaf824a0dc4": "Slide up or tap to choose",
   "115808deb6cce3ae": "Beta: Agent feedback",
@@ -811,6 +829,7 @@
   ],
   "12019a2608ba018f": "Resize detail pane",
   "1215afca9f8fa0a9": "Open PDF",
+  "121c4a2bb53d2845": ["Unavailable providers (", ["count"], ")"],
   "121f65863c7ba81c": "Copy",
   "122af5f263cc53fe": "Sign in to Bottega Connect before deregistering an environment.",
   "123b603bb41f3798": "Could not link",
@@ -951,6 +970,7 @@
   "15054a99a0bf2e22": "The saved credential was rejected.",
   "150c59747cd2f473": "Could not attach file",
   "150f968e128f81fd": "Add the commits without a merge commit.",
+  "15166c1be00d83be": "Unavailable",
   "1517292c613e1db1": "Past 90 days",
   "1519e7e4a83d00bb": "Failed to connect. Reconnecting...",
   "151bdbc3fd1566aa": "Add environment",
@@ -1440,6 +1460,16 @@
   ],
   "1e214b4c22f50149": "Agent work completed",
   "1e2bc318e2c6a87e": "Happened",
+  "1e4570eef6711d21": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " computer connected"],
+        "other": [["count"], " computers connected"]
+      }
+    ]
+  ],
   "1e4799a24780496c": "Copy prompt link",
   "1e4d27a0e233f62a": [
     "View diff for ",
@@ -2347,6 +2377,16 @@
   ],
   "2eeff7454753db0f": "Sent artifact feedback",
   "2ef0a0cae25e2ffd": "Queue paused",
+  "2efc3a752cd1f1d3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " project"],
+        "other": [["count"], " projects"]
+      }
+    ]
+  ],
   "2f203d694df1d443": "Update the server and control environment processes.",
   "2f23198e53411826": [
     "Everyone using ",
@@ -2749,6 +2789,7 @@
   "36dae310b3c1b364": "Available after the first message",
   "36e611becc48c0fc": "No project scripts",
   "36ece9a6a959f73c": "Could not start the clone.",
+  "36fc198463ae7b87": "Hosts turned off",
   "3701c1824a7a9640": "Device stream stalled. Reconnecting…",
   "37217296b2d03faf": "Move to project…",
   "37266f9174b14d46": "View",
@@ -3697,6 +3738,7 @@
     ["platform"],
     " or later."
   ],
+  "489ad2620663935d": "Not available on this server",
   "48a25443db00cfd3": [
     [
       "count",
@@ -3759,6 +3801,7 @@
   "49d64133cd934a93": "Daily cost",
   "49e66eafbd506561": "Token",
   "49e9fd60a80f16b4": ["Issue state, ", ["state"]],
+  "49ed6ae6772985df": [["environment"], " · Sign in required"],
   "49f113d61f699273": "Android (This device)",
   "4a026afae5f2ff86": "Nothing to reset right now.",
   "4a0fe16bbac8d9cf": "Add a reaction",
@@ -3932,7 +3975,6 @@
   "4d6d0579382e33af": "Can't reach the account service right now.",
   "4d740e0fd35a516f": ["Retrying · attempt ", ["attempt"]],
   "4d8592f80d61f581": "No files found",
-  "4d9995da2f4bc2dc": "group projects",
   "4d9d14fdf6313400": [
     "Merge ",
     [
@@ -4231,6 +4273,7 @@
   "53a5d4ef64195bf9": [["environment"], " has no models to list."],
   "53aa3165c34a2082": "Copy command",
   "53bd5713144c647c": "Base branch",
+  "53c33d70be411a88": [["ready"], " ready · ", ["attention"], " need attention"],
   "53c4c5ac161a2ca9": "Choose a thread from the sidebar or start a new task.",
   "53d01f19a9e8e793": "Chooses the repositories the new worktree holds",
   "53d86c6c1d6bd54c": "Add it only if the machine shows this code.",
@@ -4291,6 +4334,10 @@
   "54a91ff60df73f67": "Runs on",
   "54aa046892677e0e": "Try again",
   "54b1dcb4f1e09e57": "Loading PDF...",
+  "54b4bc2e43ff1460": [
+    ["provider"],
+    " connects over API without a CLI. Save credentials below to enable it."
+  ],
   "54b52af1616e9ea8": "Waiting on disk I/O, so agents run slowly.",
   "54c7a415088f5c81": "Thread title",
   "54c8274338c255ec": "Change source control",
@@ -4543,6 +4590,11 @@
   "5b7a10450b9b39b8": "No results",
   "5b87f053a6eade85": "is one of",
   "5b8c82da953a2290": "Voice input stopped when the app moved to the background.",
+  "5b9344243abb9763": [
+    "The ",
+    ["provider"],
+    " CLI was not found on this computer. Install it in your terminal, or save credentials below."
+  ],
   "5b9acf8a434c232e": "Saved securely and kept private",
   "5ba1a795e4ccbb92": "Could not move the thread.",
   "5bc4fd28bc869955": "Could not rotate URL",
@@ -4680,6 +4732,7 @@
   "5ed58f4bd714f5b2": "The task could not be saved to the outbox.",
   "5ede12d8455e7071": "Earlier work",
   "5f0a36b3db7db055": "Open files",
+  "5f20ea4e1d582557": "Install CLI on your computer",
   "5f26aef235acd5f7": "light mode",
   "5f452876d6f22e93": "Could not create relay token DPoP proof.",
   "5f4b5c713e83e97f": "Running terminals",
@@ -4791,6 +4844,7 @@
     ]
   ],
   "61a3d1ef248832b0": ["Download ", ["name"]],
+  "61abdc5c9f88c5e9": ["Signed in through ", ["tool"], " on this computer."],
   "61b785d1b7ee5ad1": "Those references are marked unavailable.",
   "61d53d6d3bf8a11b": "Limits",
   "61f42539358d6835": ["View commit ", ["sha"], ", ", ["headline"]],
@@ -4804,6 +4858,11 @@
   ],
   "621572aad5273a78": "The thread could not be pinned.",
   "62180f6d3648fd2f": "No messages waiting in this queue.",
+  "623ec7bf186724ae": [
+    "Detected ",
+    ["tool"],
+    " on this computer. Sign in via terminal, or save credentials below."
+  ],
   "6242a11a71a13faf": "client storage",
   "624da266e73f125b": "Select a current line, then choose “Move draft to this line” from its menu.",
   "6262bd719c6b7cbc": "Could not enable agent notifications.",
@@ -4845,6 +4904,7 @@
   "62ded9fcbceb5b7b": [["name"], " (guest)"],
   "62e60c21801387a4": "The thread could not be woken.",
   "62f99ca5873199c0": [["open"], " open · ", ["linked"], " linked"],
+  "62fd4040277f508d": "Manage all providers",
   "63017a5a1c6eb4e8": "Offline",
   "6302509a41c43566": "Add an environment in Settings to browse its issues.",
   "6303d25312581389": "Retry diff",
@@ -5016,6 +5076,7 @@
   "65a50986c7272583": "Read-only",
   "65acb2ad23d2a8eb": "Date",
   "65be55ab7a5695a0": "Labs",
+  "65cda2cdbe02ab05": "Not signed in on this server",
   "65ce18ed9e68a629": ["Answered ", ["choice"], ": ", ["reason"]],
   "65dacd78e64ee408": "This browser cannot decode this device's stream (WebCodecs unavailable).",
   "65ff4c2423e824b4": "Word break",
@@ -5044,6 +5105,16 @@
         "cr": ["change request #", ["number"], " open"],
         "mr": ["MR #", ["number"], " open"],
         "other": ["PR #", ["number"], " open"]
+      }
+    ]
+  ],
+  "66765e5c5fa66c35": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " platform"],
+        "other": [["count"], " platforms"]
       }
     ]
   ],
@@ -5311,6 +5382,7 @@
   "6b2743e5e1d65c18": "Only someone who can run agents on this machine can move it or decline.",
   "6b2f7deb47aa1b0f": "Agent status out of date",
   "6b3d4937bd201f1a": "No environment connected",
+  "6b40b44e398e6395": "Sign in on your computer",
   "6b428791a7ee93c6": "Give Bottega Full Disk Access in System Settings → Privacy & Security, then retry.",
   "6b5f4968cdc321b8": [["count"], " stopped"],
   "6b66574410eb43ef": "Relay environment status request timed out.",
@@ -5781,6 +5853,7 @@
   "73d61ab5913c6ed3": "Comment on an issue",
   "73e8f5b4ef64f915": "Allow microphone access to record and to see your microphones.",
   "73ec94623d406aa9": "Continue without project",
+  "7400bbf7ba7a025c": [["count"], " attention"],
   "740484ce384a4e99": ["Copy head branch ", ["branch"]],
   "7407fd6fe6fc2f8e": [
     [
@@ -5999,6 +6072,7 @@
   "7795769fe0c4eb88": "Reply posted.",
   "77a5ed2fca169850": "Runs go to",
   "77a81425efc4d055": "Comment audience",
+  "77b3b480d4f72d0d": ["Every ", ["provider"], " host is turned off on this computer."],
   "77c421d90fa5745b": "Snooze mode",
   "77c48c3c35e9fdd6": [
     [
@@ -6291,6 +6365,7 @@
     ]
   ],
   "7b7075fbefa09a51": ["Remove ", ["route"], " route"],
+  "7b79d961477d4e6b": "Attention",
   "7b8a4f8cd110064f": "Git action failed.",
   "7b93ae1a94cbf801": "Raw token cost",
   "7bab2b82defa0500": "You cannot comment here.",
@@ -6389,7 +6464,6 @@
   "7ea577074766295f": "Open in Browser",
   "7eaa841d81fefcf1": "Stop recording the preview browser",
   "7eb1224f0e21c438": "Sign-in did not finish",
-  "7eb6a626ea62a744": "Combine matching repositories across environments.",
   "7ecbb6ac7c1ff728": "Read an issue",
   "7ecf17b186073619": "Take control to respond.",
   "7ecfc36e54bf413d": "That message already started. Your edit is back in the composer.",
@@ -6502,6 +6576,11 @@
   "80cef7d8c9f3f8c4": "has conflicts",
   "80d426b3ede86087": "Duplicate request key",
   "80f07b79587c75c0": "Loading branches...",
+  "80f1ddca97d701a0": [
+    "When turned off, ",
+    ["provider"],
+    " is hidden from clone and publish targets on this computer."
+  ],
   "80f2e896f90df81a": "The environment is not connected.",
   "80f92def206defa8": [
     "You can't edit this ",
@@ -6954,6 +7033,7 @@
       }
     ]
   ],
+  "88e5ddfb7b2c8a48": "Connected on this computer.",
   "88e62b27bfc8fb32": "draft",
   "88e63f144acff25e": "Stop reading",
   "88f29e56d5447e8d": "Stopping...",
@@ -7077,6 +7157,7 @@
     ],
     "'s workflows to run? Review the workflow changes first."
   ],
+  "8b16c2e471880cef": "Show when adding or publishing projects",
   "8b1e1682be6a0734": "You can keep reading this guide while the agent writes the update.",
   "8b2c656056276495": "Found automatically",
   "8b2ce8900d073683": [
@@ -7123,6 +7204,16 @@
     " API key. Ask an administrator there to add one."
   ],
   "8bf1ca24166bd111": ["Device lease ended: ", ["reason"]],
+  "8c0c7b4f2067b784": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " computer"],
+        "other": [["count"], " computers"]
+      }
+    ]
+  ],
   "8c0e4c2dd3068152": "Reasoning strength",
   "8c1099e71b4c5938": [
     [
@@ -7165,6 +7256,7 @@
     ]
   ],
   "8cab6609659bf27c": "Line",
+  "8cc1d73008c7f0e3": "No providers reported on this server.",
   "8cd610fb84e1ef86": [
     [
       "status",
@@ -7637,6 +7729,7 @@
   "92f2abd803e5398b": "Attach output",
   "9311d191093f2b50": ["Could not create the ", ["provider"], " repository"],
   "931fd6b251190295": "Don't send",
+  "9320f061d810f33e": "Token available",
   "932382623564401f": "Paste the full pull request URL; this thread has no repository to resolve the number against.",
   "93518930036bf744": "Thread forked",
   "9356ebdd147d1485": "Rotate URL?",
@@ -7871,6 +7964,7 @@
   "96b0847bf04d3b1a": "Tap an online computer on this account to connect.",
   "96b19f9f77cdd2a1": "Retry import",
   "96cc94129a2d07b1": "code",
+  "96cef2ac2481cf05": "Checking authentication returned an error. Check again, or replace saved credentials below.",
   "96e261ec462ae465": "Finished",
   "96e36e0333af5535": "Settled threads",
   "96e3b0357ff09b65": ["Type ", ["command"], " instead."],
@@ -8065,6 +8159,7 @@
   "991b6ef93df44316": "Session history",
   "99203222db28dd1c": "This copy is read-only.",
   "9928b8d47dd6995d": "Staged, unstaged, and untracked files",
+  "99362b68d5f91f77": "Install docs",
   "993aae06fd910ae5": "Choose a project for the image you shared",
   "993cd6be4bbfd191": [["server"], " app"],
   "9946a789f4484f21": "Account connection is unavailable in this build.",
@@ -8922,6 +9017,7 @@
   "a842b7b1da1462f5": "Go to Settings → Connect and sign in with the same Bottega account. Every computer on your account connects here automatically.",
   "a8522353343a1b62": "Forget a linked environment",
   "a856c8aadc52ce1a": "No tasks in this project.",
+  "a8709fb9092409dd": "Rescan servers",
   "a875ca0320fde4a2": "ChatGPT account",
   "a87c05459518cd4a": "A message is still waiting to send from this device. Send or discard it first.",
   "a8820c942835b549": "Remove from this thread",
@@ -9217,6 +9313,7 @@
   ],
   "aee4f63ebd0a7bc5": "The thread could not be settled.",
   "aeeabf2cdf4cabc9": "Start agent",
+  "aeed7c0ebd705596": "Hosts off",
   "aef5df95b3f3c660": [
     [
       "count",
@@ -9269,6 +9366,7 @@
       }
     ]
   ],
+  "b02ad7ba26736263": "Hide unavailable providers",
   "b02b6e9e7a51aa97": "Wednesday",
   "b04636a77e7686a9": "Recommended",
   "b0476c8482e006fa": [
@@ -9736,6 +9834,7 @@
   ],
   "b8434f1fce7a0d70": "Unresolve",
   "b85b2b5b53c9a874": "Another environment answered",
+  "b85f92fbcebef3f9": "Scanning providers…",
   "b86eb469cfb03009": [
     [
       "count",
@@ -9883,6 +9982,7 @@
   "bc44114a4f75e6af": "Reconnect your computer",
   "bc4eccf8770f17b8": "Connect to a computer to see its projects.",
   "bc5b3e98befaf0e5": ["Environment ", ["environmentId"], " is offline."],
+  "bc5b6345bd95438a": "CLI missing",
   "bc7359ebbe28ba03": "The provider has more reviewers than it returned. Find additional reviewers on the provider.",
   "bc8eac5a8919c85d": "Maintenance",
   "bc98e8d56c68de29": "Commit & push to default branch?",
@@ -10929,6 +11029,7 @@
   "d0711f8d3fc5ae83": ["Every ", ["duration"]],
   "d07aa654ac2eba29": ["Couldn't request a review from ", ["logins"]],
   "d07e2b7e8fb4477a": "The file could not be loaded. Reconnect and try again.",
+  "d07e72ae66464500": "Verify failed",
   "d08ccb18ce9f350f": "The environment HTTP connection is not ready.",
   "d0a56145cb89b208": "Waiting on a subagent",
   "d0a666fc240c218c": "Next Wednesday",
@@ -11235,6 +11336,11 @@
   "d6707b91ee1c9dbe": "terms",
   "d68199399de71451": "List scheduled tasks",
   "d68415f421614d0b": ["Could not link: ", ["failure"]],
+  "d68c2eb4098fd179": [
+    "The ",
+    ["provider"],
+    " CLI was not found on this computer. Install and sign in on your computer to enable it."
+  ],
   "d69220a359d235f6": "Show diagram",
   "d6b473a058bd2034": [
     [
@@ -11267,7 +11373,6 @@
   "d6ea3e6e3cae3dbb": "Link a machine",
   "d6f44d120a640f67": "Untitled animation",
   "d6fc8b1c41dc890e": "No available models",
-  "d6fd7f7303567e14": "project grouping",
   "d709f5b9ca38b7d9": "Sending…",
   "d718fdf33b5ef28a": "Your next message starts a fresh session. The agent won't see earlier messages in this thread.",
   "d71d9f0421ae5254": [
@@ -11583,6 +11688,7 @@
   "db6e935f737ae3c0": "Messages, labels, and headings scale with this size.",
   "db714e2e3e4ef7a4": ["Could not load ", ["product"], " environments"],
   "db75c621532c2eac": "State",
+  "db921bb452fb64db": "Ready to configure",
   "dba9c00ab2c89e1a": "Unknown author",
   "dbad2ceec7c05bac": [
     [
@@ -11623,7 +11729,6 @@
   "dbf65348c52b51c2": [["count"], " machines are low on memory"],
   "dbfac68a98ec122a": ["Open question from ", ["title"]],
   "dc00611d101531f3": "Move up and Move down reorder within this section. Other actions move between sections.",
-  "dc07aa37cbf0c321": "Project grouping",
   "dc0e44a1bcde38ca": ["Searched files ", ["glob"]],
   "dc16fc958b82f0b8": [
     "This connection can’t change settings on ",
@@ -11634,6 +11739,7 @@
     "."
   ],
   "dc1b132c2317f2eb": "Couldn't load this diff. Tap to try again.",
+  "dc33c019e6a72bc4": "Ready",
   "dc360738243c759c": "Update a pull request",
   "dc50b6bb02e8b2ec": "Could not unlink Bottega account account.",
   "dc6af53d84b061d9": [
@@ -12181,6 +12287,7 @@
   "e4b437458f47d6e7": "Update the environment to use this provider",
   "e4cc0c9d2dab4b7a": "This project has no saved scripts yet",
   "e4e3a0e32860a38a": "Your session there cannot create pairing codes",
+  "e4eac741bfb82251": "Could not verify credentials",
   "e5019e8ccbb2fe6d": ["Searched in ", ["target"]],
   "e5033e74847fcc0b": "This context type is not supported by this version of the app. Its payload will be preserved when sent.",
   "e51066bbde412e6d": ["Open system Settings to disable notifications for ", ["product"], "."],
@@ -12225,6 +12332,7 @@
   "e65bbe9fcd576a10": "OK",
   "e67d305ddecc3b56": ["Use ", ["name"], " template"],
   "e680f3baa388d993": "Search issues",
+  "e697bbad1db9f49c": [["count"], " ready"],
   "e69cef7d18483f7d": "Custom font size",
   "e6a12b29a5c2e085": "Search packages",
   "e6b6d7c2d3ae4edf": ["Checks, ", ["summary"]],
@@ -12329,6 +12437,7 @@
       }
     ]
   ],
+  "e8b5fff8f268640f": "Connect an environment to manage its source control providers.",
   "e8b8e11bd5c037c3": "Stop",
   "e8ca66826fa1869f": "Show changed files",
   "e8dda92caec01b81": [
@@ -13222,6 +13331,7 @@
   "fa4ade06b40257a4": "All activity",
   "fa4dbbe16a2692d1": "Prepare an attachment upload",
   "fa68c8daf15dc314": [["schedule"], " · Paused"],
+  "fa6cef0b5ec02d3e": "Checking authentication returned an error. Check again after verifying your CLI login on this computer.",
   "fa6d4078ba835d1f": "Issues",
   "fa7ad42d8043440e": "Return home",
   "fa845d24c3cb96c3": "Source",

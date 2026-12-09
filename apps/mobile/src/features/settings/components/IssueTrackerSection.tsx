@@ -14,6 +14,8 @@ import type {
   IssueTrackerConnectionList,
   ProjectId,
 } from "@t3tools/contracts";
+// bottega: Gate the legacy multi-line Issue tracker rows behind BOTTEGA_HIDDEN_FEATURES.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { AsyncResult } from "effect/reactivity";
 import { useNavigation } from "@react-navigation/native";
 import { useGT, useMessages } from "gt-react-native";
@@ -32,6 +34,8 @@ import { useProjects } from "../../../state/entities";
 import { issueTrackerEnvironment } from "../../../state/issueTrackers";
 import { useEnvironmentQuery } from "../../../state/query";
 import { useAtomCommand } from "../../../state/use-atom-command";
+// bottega: Compact single-line status section for Issue trackers matching the C1 layout.
+import { CompactIssueTrackerSection } from "../../apps/settings/SourceControlOverviewSection";
 import { ConnectionFormField } from "../../connection/ConnectionFormField";
 import type { SettingsTarget } from "../settings-environment-filter";
 import { SettingsProviderRow } from "./SettingsProviderRow";
@@ -104,6 +108,25 @@ function EnvironmentTrackers(props: {
       </SettingsSection>
     ) : null;
   }
+  const bindings = issueTrackerBindings(query.data);
+  const openTracker = (tracker: IssueTrackerConnection) =>
+    navigation.navigate("SettingsIssueTracker", {
+      environmentId,
+      tracker: tracker.tracker,
+      ...(tracker.accountId === undefined ? {} : { accountId: tracker.accountId }),
+    });
+  // bottega: Render compact single-line Issue tracker rows matching the C1 Source control & issues layout.
+  if (isHidden("mobile-source-control-legacy-rows")) {
+    return (
+      <CompactIssueTrackerSection
+        title={props.title}
+        trackers={trackers}
+        bindings={bindings}
+        renderIcon={(tracker) => <IssueTrackerMark tracker={tracker.tracker} />}
+        onOpenTracker={openTracker}
+      />
+    );
+  }
   return (
     <SettingsSection title={props.title}>
       {trackers.map((tracker, index) => (
@@ -115,16 +138,10 @@ function EnvironmentTrackers(props: {
               ? `${tracker.displayName} · ${tracker.workspace}`
               : tracker.displayName
           }
-          description={issueTrackerSummary(tracker, issueTrackerBindings(query.data), messages)}
+          description={issueTrackerSummary(tracker, bindings, messages)}
           ready={tracker.connected && tracker.account !== null}
           separated={index > 0}
-          onPress={() =>
-            navigation.navigate("SettingsIssueTracker", {
-              environmentId,
-              tracker: tracker.tracker,
-              ...(tracker.accountId === undefined ? {} : { accountId: tracker.accountId }),
-            })
-          }
+          onPress={() => openTracker(tracker)}
         />
       ))}
     </SettingsSection>
