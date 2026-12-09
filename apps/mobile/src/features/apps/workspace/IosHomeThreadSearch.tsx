@@ -73,7 +73,7 @@ export function IosHomeThreadSearch(props: IosHomeThreadSearchProps) {
   );
 }
 
-function IosHomeThreadSearchContent(
+export function IosHomeThreadSearchContent(
   props: IosHomeThreadSearchProps & {
     readonly onClose: () => void;
   },

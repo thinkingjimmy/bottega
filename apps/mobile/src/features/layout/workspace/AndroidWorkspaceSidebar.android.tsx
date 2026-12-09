@@ -11,7 +11,6 @@ import { NAVIGATION_TAB_ORDER } from "./navigation-tab-order";
 import { useNavigationState } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { View } from "react-native";
-import { ScreenContent } from "../../../components/ui/ScreenContent";
 import { PullRequestsScreen } from "../../pull-requests/PullRequestsScreen";
 import { ListSearchToolbar } from "./ListSearchToolbar.android";
 import { IssuesScreen } from "../../issues/IssuesScreen";
@@ -63,13 +62,14 @@ export function AndroidWorkspaceSidebar() {
                     sidebar
                     selectedIssueKey={selectedIssue}
                     renderFrame={(filters, list) => (
-                      <View className="flex-1 bg-header">
+                      // bottega: Keep split sidebar Pull requests and Issues flush on bg-drawer without 28dp ScreenContent corners.
+                      <View className="flex-1 bg-drawer">
                         <ListSearchToolbar
                           tab="issues"
                           filters={filters}
                           onRequestVisibility={revealPrimarySidebar}
                         />
-                        <ScreenContent insetHorizontal>{list}</ScreenContent>
+                        {list}
                       </View>
                     )}
                   />
@@ -78,13 +78,14 @@ export function AndroidWorkspaceSidebar() {
                     sidebar
                     selectedPullRequestKey={selectedPullRequest}
                     renderFrame={(filters, list) => (
-                      <View className="flex-1 bg-header">
+                      // bottega: Keep split sidebar Pull requests and Issues flush on bg-drawer without 28dp ScreenContent corners.
+                      <View className="flex-1 bg-drawer">
                         <ListSearchToolbar
                           tab="pullRequests"
                           filters={filters}
                           onRequestVisibility={revealPrimarySidebar}
                         />
-                        <ScreenContent insetHorizontal>{list}</ScreenContent>
+                        {list}
                       </View>
                     )}
                   />

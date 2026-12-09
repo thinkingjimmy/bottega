@@ -17,7 +17,6 @@ import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area
 import { NativeStackScreenOptions } from "../../../native/StackHeader";
 import { AppBar } from "../../../components/ui/AppBar";
 import { WorkspaceEmptyDetail } from "../WorkspaceEmptyDetail";
-import { ScreenContent } from "../../../components/ui/ScreenContent";
 import { useAndroidControlSizing } from "../../../components/ui/useAndroidControlSizing";
 import { HomeRouteScreen } from "../../home/HomeRouteScreen";
 import { PullRequestsScreen } from "../../pull-requests/PullRequestsScreen";
@@ -133,14 +132,14 @@ function WorkspaceRoot() {
         <WorkspaceEmptyDetail tab={tab} />
       </>
     ) : (
-      // bottega: Wrap compact Pull requests and Issues in the shared four-tab frosted dock pane.
+      // bottega: Wrap compact Pull requests and Issues in the shared four-tab frosted dock pane without rounded ScreenContent corners.
       <AndroidHomeDockPane selectedTab={tab}>
         {tab === "issues" ? (
           <IssuesScreen
             renderFrame={(filters, list) => (
               <>
                 <ListSearchToolbar tab="issues" filters={filters} />
-                <ScreenContent>{list}</ScreenContent>
+                {list}
               </>
             )}
           />
@@ -149,7 +148,7 @@ function WorkspaceRoot() {
             renderFrame={(filters, list) => (
               <>
                 <ListSearchToolbar tab="pullRequests" filters={filters} />
-                <ScreenContent>{list}</ScreenContent>
+                {list}
               </>
             )}
           />
@@ -157,9 +156,17 @@ function WorkspaceRoot() {
       </AndroidHomeDockPane>
     );
 
+  // bottega: Compact Pull requests and Issues use a flat full-bleed bg-screen surface matching Settings and iOS.
+  const usesFlatScreenSurface =
+    !layout.usesSplitView && (tab === "pullRequests" || tab === "issues");
+
   return (
     <WorkspaceTabsContext value={panes[tab].context}>
-      <View className={layout.usesSplitView ? "flex-1 bg-screen" : "flex-1 bg-header"}>
+      <View
+        className={
+          layout.usesSplitView || usesFlatScreenSurface ? "flex-1 bg-screen" : "flex-1 bg-header"
+        }
+      >
         {!layout.usesSplitView ? (
           <NativeStackScreenOptions options={{ headerShown: false }} />
         ) : null}
@@ -169,7 +176,10 @@ function WorkspaceRoot() {
           </SafeAreaInsetsContext>
         ) : (
           // bottega: The thread home draws its own bar and applies the status bar inset.
-          <WorkspaceAppBarScope enabled={!layout.usesSplitView && tab !== "threads"}>
+          <WorkspaceAppBarScope
+            enabled={!layout.usesSplitView && tab !== "threads"}
+            surface={usesFlatScreenSurface ? "screen" : "header"}
+          >
             <WorkspaceTabPanes
               tabs={TABS}
               selected={tab}

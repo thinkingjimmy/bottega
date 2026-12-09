@@ -7,10 +7,14 @@
 import { useGT } from "gt-react-native";
 import type { ComponentProps } from "react";
 
+import type { AppSymbolName } from "../../../components/ui/AppSymbol";
 import { useSavedRemoteConnections } from "../../../state/use-remote-environment-registry";
 import type { SettingsRow } from "../../settings/components/SettingsRow";
 
-export type SettingsListRow = ComponentProps<typeof SettingsRow> & { readonly id: string };
+export type SettingsListRow = Omit<ComponentProps<typeof SettingsRow>, "icon"> & {
+  readonly id: string;
+  readonly icon: AppSymbolName;
+};
 export type SettingsAccountAction = Required<
   Pick<SettingsListRow, "value" | "disabled" | "onPress">
 >;

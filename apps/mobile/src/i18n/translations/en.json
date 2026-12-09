@@ -149,7 +149,6 @@
   "023ea5007bca3f66": "Wait for draft changes to finish before saving.",
   "0252b24c45880c93": "Could not register relay live activity.",
   "026237597d7cf82d": "Waiting on a monitor",
-  "02696cd6db3aca1f": "All connected environments",
   "0271e6dad3cf4bac": "Choose an option in the preview browser",
   "027d07300132b7bb": "Close device preview",
   "0288c52240119494": [
@@ -2266,16 +2265,6 @@
   "2cab5cc58b8bf952": "Device tool versions have not been checked.",
   "2cbc00fbd0a5f4eb": "Stop workflow?",
   "2cbe9321e5d8acd4": "Auto-settle inactive threads",
-  "2cc08647bf57a097": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " environment"],
-        "other": [["count"], " environments"]
-      }
-    ]
-  ],
   "2cf067643b7be5e5": ["Linked ", ["target"]],
   "2d10c9b81f008e9c": ["Save a file from ", ["server"], "?"],
   "2d1a5f9429b12bf0": "Hide drafts",
@@ -3484,6 +3473,16 @@
   "43c5fbd02c6f330a": "Show less",
   "43d4ed1d0f0b2b36": "Open parent",
   "43d902dbe42420e5": "dark mode",
+  "43dcc6d24a8f5b49": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " result"],
+        "other": [["count"], " results"]
+      }
+    ]
+  ],
   "43e70f8bd1ddf891": "Reload stream",
   "43f8b64a91308514": "Git URL",
   "43fd78982dfdb01f": "Description",
@@ -3999,6 +3998,7 @@
   "4f612bf1873cfdc6": "Retrying…",
   "4f62bdd48ed8f5bd": ["You don't have ", ["repository"]],
   "4f64e3b547e31a00": ["Move ", ["tab"], " down"],
+  "4f6cefc4fdca6168": "No matching results",
   "4f6f8b15315d1da7": "An error occurred.",
   "4f73aac278a4d819": "Write a document",
   "4f7ce0311aa2eebb": "Expected",
@@ -4072,6 +4072,7 @@
   "51010804cdb18f40": "Open browser previews and host browser automation.",
   "51193c00b6c7443c": "This environment",
   "5124470f73c12ee5": "Final localhost URL",
+  "512c0fd8ae5f4b68": "Archived",
   "513d89bb3dc1272b": ["Get help from ", ["organization"]],
   "513d92d3dc60aff7": "Context unavailable",
   "51501c6c2d5a471e": "Background task",
@@ -6927,6 +6928,16 @@
   "8892e553d5365d77": "Themes",
   "8895876176426e1e": "DPoP key coordinate is not 32 canonical bytes.",
   "88a050751d858e0e": "Ran command",
+  "88abe9b2ebf0c1aa": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " setting"],
+        "other": [["count"], " settings"]
+      }
+    ]
+  ],
   "88bfd515a4849e8f": "The thread could not be deleted.",
   "88cabe9d3d76aa3c": [["name"], " (on settle)"],
   "88cacc5c1b6fb239": [
@@ -7530,6 +7541,7 @@
   "912e399e7987bff4": "You've reached the profile limit. Delete a profile or import into an existing one.",
   "912fa18b4e5bb780": "Unsettle",
   "912fdb97fe4427d7": "Cancel speech generation",
+  "9134670ceb5968eb": "Filter settings",
   "9136892ded43caed": "Could not turn on agent activity publishing.",
   "9141313e8915edb5": "Bottega, Threads",
   "9142435302cb9485": "Publishing an app",
@@ -7778,6 +7790,7 @@
     ]
   ],
   "9526a537c505563d": "Update relay preferences or unlink Bottega Connect.",
+  "952c83b480867ecf": "Search threads and settings",
   "95379b7aea5e3958": "Manage access",
   "95392c8b9041ca83": "Default voice",
   "9549028c19657d3b": "Workflow",
@@ -8356,7 +8369,6 @@
   "9de4e24c9273b496": "This connection can read runs but not answer them.",
   "9de99270831274a7": "Cursor Models",
   "9df6e76c54408bf3": "Resume queue",
-  "9dfb6337fb570499": "Interface size",
   "9e04b82c3fc2dbe5": [
     [
       "count",
@@ -8663,7 +8675,6 @@
   ],
   "a2d531704cf91055": ["Type the question after ", ["command"], ", then send it."],
   "a2dd0e2a747ab620": [["host"], " did not come back on a compatible Bottega version."],
-  "a2e7c3bdcb180f43": ["No settings match “", ["query"], "”."],
   "a2f4d7c36423bbe5": "No transcription model matches.",
   "a30f05c0c2a88f23": ["Failed to connect to ", ["environmentLabel"]],
   "a315f1af55e1949b": "Comments could not be loaded.",
@@ -10576,7 +10587,6 @@
   "cac83b7a85f67297": "Could not start Bottega account linking:",
   "caca33642c7a381d": "tab order",
   "cacc8dd12438a3e0": "Use thread transfers",
-  "cad1b4daa85f3b10": "Filter settings environments and projects",
   "cade4b3919fbf44c": "Run JavaScript",
   "cae1a7e34f4bb4f7": "Hidden from project pickers. Threads and files are kept.",
   "cae675e4fe1f0bae": ["resets in ", ["duration"]],
@@ -13329,6 +13339,7 @@
   "fcec2af28d2309e2": [["count"], " running"],
   "fcf990eb937638a9": "Init submodules",
   "fcfef3208e148d3c": "Check for issues",
+  "fd03385a9408ef33": "No matching settings",
   "fd0e3dabf28f6c06": "Thread settings",
   "fd121a8a212b5242": "This connection cannot manage provider accounts.",
   "fd144eb429d8dc15": "Could not start Bottega account linking.",

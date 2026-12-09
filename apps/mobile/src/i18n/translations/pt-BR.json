@@ -155,7 +155,6 @@
   "023ea5007bca3f66": "Aguarde a conclusão das alterações no rascunho antes de salvar.",
   "0252b24c45880c93": "Não foi possível registrar a Live Activity no relay.",
   "026237597d7cf82d": "Aguardando um monitor",
-  "02696cd6db3aca1f": "Todos os ambientes conectados",
   "0271e6dad3cf4bac": "Escolher uma opção no navegador de pré-visualização",
   "027d07300132b7bb": "Fechar pré-visualização do dispositivo",
   "0288c52240119494": [
@@ -2303,16 +2302,6 @@
   "2cab5cc58b8bf952": "As versões das ferramentas de dispositivo não foram verificadas.",
   "2cbc00fbd0a5f4eb": "Parar o workflow?",
   "2cbe9321e5d8acd4": "Concluir automaticamente threads inativas",
-  "2cc08647bf57a097": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " ambiente"],
-        "other": [["count"], " ambientes"]
-      }
-    ]
-  ],
   "2cf067643b7be5e5": [["target"], " vinculado"],
   "2d10c9b81f008e9c": ["Salvar um arquivo de ", ["server"], "?"],
   "2d1a5f9429b12bf0": "Ocultar rascunhos",
@@ -3533,6 +3522,16 @@
   "43c5fbd02c6f330a": "Mostrar menos",
   "43d4ed1d0f0b2b36": "Abrir thread pai",
   "43d902dbe42420e5": "modo escuro",
+  "43dcc6d24a8f5b49": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " resultado"],
+        "other": [["count"], " resultados"]
+      }
+    ]
+  ],
   "43e70f8bd1ddf891": "Recarregar transmissão",
   "43f8b64a91308514": "URL do Git",
   "43fd78982dfdb01f": "Descrição",
@@ -4047,6 +4046,7 @@
   "4f612bf1873cfdc6": "Tentando novamente…",
   "4f62bdd48ed8f5bd": ["Você não tem ", ["repository"]],
   "4f64e3b547e31a00": ["Mover ", ["tab"], " para baixo"],
+  "4f6cefc4fdca6168": "Nenhum resultado correspondente",
   "4f6f8b15315d1da7": "Ocorreu um erro.",
   "4f73aac278a4d819": "Escrever um documento",
   "4f7ce0311aa2eebb": "Resultado esperado",
@@ -4120,6 +4120,7 @@
   "51010804cdb18f40": "Abrir pré-visualizações no navegador e hospedar automação de navegador.",
   "51193c00b6c7443c": "Este ambiente",
   "5124470f73c12ee5": "URL final em localhost",
+  "512c0fd8ae5f4b68": "Arquivado",
   "513d89bb3dc1272b": ["Obter ajuda de ", ["organization"]],
   "513d92d3dc60aff7": "Contexto indisponível",
   "51501c6c2d5a471e": "Tarefa em segundo plano",
@@ -7007,6 +7008,16 @@
   "8892e553d5365d77": "Temas",
   "8895876176426e1e": "A coordenada da chave DPoP não tem 32 bytes canônicos.",
   "88a050751d858e0e": "Comando executado",
+  "88abe9b2ebf0c1aa": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " configuração"],
+        "other": [["count"], " configurações"]
+      }
+    ]
+  ],
   "88bfd515a4849e8f": "Não foi possível excluir a thread.",
   "88cabe9d3d76aa3c": [["name"], " (ao concluir)"],
   "88cacc5c1b6fb239": [
@@ -7613,6 +7624,7 @@
   "912e399e7987bff4": "Você atingiu o limite de perfis. Exclua um perfil ou importe para um existente.",
   "912fa18b4e5bb780": "Reabrir",
   "912fdb97fe4427d7": "Cancelar geração de voz",
+  "9134670ceb5968eb": "Filtrar configurações",
   "9136892ded43caed": "Não foi possível ativar a publicação da atividade do agente.",
   "9141313e8915edb5": "Bottega, Threads",
   "9142435302cb9485": "Publicando um app",
@@ -7869,6 +7881,7 @@
     ]
   ],
   "9526a537c505563d": "Atualize as preferências do relay ou desvincule o Bottega Connect.",
+  "952c83b480867ecf": "Pesquisar threads e configurações",
   "95379b7aea5e3958": "Gerenciar acesso",
   "95392c8b9041ca83": "Voz padrão",
   "9549028c19657d3b": "Workflow",
@@ -8447,7 +8460,6 @@
   "9de4e24c9273b496": "Esta conexão pode ler execuções, mas não respondê-las.",
   "9de99270831274a7": "Modelos do Cursor",
   "9df6e76c54408bf3": "Retomar fila",
-  "9dfb6337fb570499": "Tamanho da interface",
   "9e04b82c3fc2dbe5": [
     [
       "count",
@@ -8754,7 +8766,6 @@
   ],
   "a2d531704cf91055": ["Digite a pergunta depois de ", ["command"], " e envie."],
   "a2dd0e2a747ab620": [["host"], " não voltou em uma versão compatível do Bottega."],
-  "a2e7c3bdcb180f43": ["Nenhuma configuração encontrada para “", ["query"], "”."],
   "a2f4d7c36423bbe5": "Nenhum modelo de transcrição corresponde.",
   "a30f05c0c2a88f23": ["Falha ao conectar a ", ["environmentLabel"]],
   "a315f1af55e1949b": "Não foi possível carregar os comentários.",
@@ -10720,7 +10731,6 @@
   "cac83b7a85f67297": "Não foi possível iniciar a vinculação com o Bottega account:",
   "caca33642c7a381d": "ordem das abas",
   "cacc8dd12438a3e0": "Usar transferências de threads",
-  "cad1b4daa85f3b10": "Filtrar ambientes e projetos das configurações",
   "cade4b3919fbf44c": "Executar JavaScript",
   "cae1a7e34f4bb4f7": "Oculto nos seletores de projeto. As threads e os arquivos são mantidos.",
   "cae675e4fe1f0bae": ["renova em ", ["duration"]],
@@ -13518,6 +13528,7 @@
   "fcec2af28d2309e2": [["count"], " em execução"],
   "fcf990eb937638a9": "Inicializar submódulos",
   "fcfef3208e148d3c": "Verificar issues",
+  "fd03385a9408ef33": "Nenhuma configuração correspondente",
   "fd0e3dabf28f6c06": "Configurações da thread",
   "fd121a8a212b5242": "Esta conexão não pode gerenciar contas de provedores.",
   "fd144eb429d8dc15": "Não foi possível iniciar a vinculação com o Bottega account.",

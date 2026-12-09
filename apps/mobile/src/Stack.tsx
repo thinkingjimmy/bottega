@@ -112,6 +112,11 @@ import { newTaskFlowKey } from "./features/threads/new-task-flow-state";
 import { NewTaskRouteScreen } from "./features/threads/NewTaskRouteScreen";
 import { SettingsNavigationRouteScreen } from "./features/settings/SettingsNavigationRouteScreen";
 import { SettingsAppearanceRouteScreen } from "./features/settings/SettingsAppearanceRouteScreen";
+// bottega: Dedicated Interface font & Monospace font sub-pages opened from Appearance → Typography.
+import {
+  SettingsInterfaceFontRouteScreen,
+  SettingsMonospaceFontRouteScreen,
+} from "./features/apps/settings/TypographyAppearanceSection";
 import { SettingsClientStorageRouteScreen } from "./features/settings/SettingsClientStorageRouteScreen";
 import { SettingsDiagnosticsRouteScreen } from "./features/diagnostics/SettingsDiagnosticsRouteScreen";
 import { SettingsProviderAccountsRouteScreen } from "./features/settings/SettingsProviderAccountsRouteScreen";
@@ -201,6 +206,11 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   SettingsArchive: msg({ context: "noun, settings page of archived threads" })`Archive`,
   SettingsNavigation: msg("Navigation tabs"),
   SettingsAppearance: msg("Appearance"),
+  // bottega: Dedicated Interface font & Monospace font sub-pages opened from Appearance → Typography.
+  SettingsInterfaceFont: msg("Interface font"),
+  SettingsMonospaceFont: msg({
+    context: "settings row for the typeface of code, diffs, and the terminal",
+  })`Monospace font`,
   SettingsProjectGrouping: msg("General"),
   SettingsOrganization: msg("General"),
   SettingsLanguage: msg("Language"),
@@ -355,6 +365,15 @@ const SETTINGS_SCREENS = {
   SettingsAppearance: createNativeStackScreen({
     screen: SettingsAppearanceRouteScreen,
     linking: "settings/appearance",
+    options: settingsPage(),
+  }),
+  // bottega: Dedicated Interface font & Monospace font sub-pages opened from Appearance → Typography.
+  SettingsInterfaceFont: createNativeStackScreen({
+    screen: SettingsInterfaceFontRouteScreen,
+    options: settingsPage(),
+  }),
+  SettingsMonospaceFont: createNativeStackScreen({
+    screen: SettingsMonospaceFontRouteScreen,
     options: settingsPage(),
   }),
   SettingsProjectGrouping: createNativeStackScreen({

@@ -154,7 +154,6 @@
   "023ea5007bca3f66": "Warte, bis die Änderungen am Entwurf abgeschlossen sind, bevor du speicherst.",
   "0252b24c45880c93": "Die Live-Aktivität konnte nicht beim Relay registriert werden.",
   "026237597d7cf82d": "Wartet auf einen Monitor",
-  "02696cd6db3aca1f": "Alle verbundenen Umgebungen",
   "0271e6dad3cf4bac": "Option im Vorschaubrowser auswählen",
   "027d07300132b7bb": "Gerätevorschau schließen",
   "0288c52240119494": [
@@ -2297,16 +2296,6 @@
   "2cab5cc58b8bf952": "Die Versionen der Geräte-Tools wurden nicht geprüft.",
   "2cbc00fbd0a5f4eb": "Workflow stoppen?",
   "2cbe9321e5d8acd4": "Inaktive Threads automatisch erledigen",
-  "2cc08647bf57a097": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " Umgebung"],
-        "other": [["count"], " Umgebungen"]
-      }
-    ]
-  ],
   "2cf067643b7be5e5": [["target"], " verknüpft"],
   "2d10c9b81f008e9c": ["Eine Datei von ", ["server"], " speichern?"],
   "2d1a5f9429b12bf0": "Entwürfe ausblenden",
@@ -3555,6 +3544,16 @@
   "43c5fbd02c6f330a": "Weniger anzeigen",
   "43d4ed1d0f0b2b36": "Übergeordnetes Element öffnen",
   "43d902dbe42420e5": "dunkler modus",
+  "43dcc6d24a8f5b49": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Ergebnis"],
+        "other": [["count"], " Ergebnisse"]
+      }
+    ]
+  ],
   "43e70f8bd1ddf891": "Stream neu laden",
   "43f8b64a91308514": "Git-URL",
   "43fd78982dfdb01f": "Beschreibung",
@@ -4070,6 +4069,7 @@
   "4f612bf1873cfdc6": "Erneuter Versuch…",
   "4f62bdd48ed8f5bd": ["Du hast ", ["repository"], " nicht"],
   "4f64e3b547e31a00": [["tab"], " nach unten verschieben"],
+  "4f6cefc4fdca6168": "Keine passenden Ergebnisse",
   "4f6f8b15315d1da7": "Ein Fehler ist aufgetreten.",
   "4f73aac278a4d819": "Dokument schreiben",
   "4f7ce0311aa2eebb": "Erwartet",
@@ -4143,6 +4143,7 @@
   "51010804cdb18f40": "Browservorschauen öffnen und die Browserautomatisierung des Hosts nutzen.",
   "51193c00b6c7443c": "Diese Umgebung",
   "5124470f73c12ee5": "Abschließende localhost-URL",
+  "512c0fd8ae5f4b68": "Archiviert",
   "513d89bb3dc1272b": ["Hilfe von ", ["organization"], " erhalten"],
   "513d92d3dc60aff7": "Kontext nicht verfügbar",
   "51501c6c2d5a471e": "Hintergrundaufgabe",
@@ -7033,6 +7034,16 @@
   "8892e553d5365d77": "Designs",
   "8895876176426e1e": "DPoP-Schlüsselkoordinate besteht nicht aus 32 kanonischen Bytes.",
   "88a050751d858e0e": "Befehl ausgeführt",
+  "88abe9b2ebf0c1aa": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Einstellung"],
+        "other": [["count"], " Einstellungen"]
+      }
+    ]
+  ],
   "88bfd515a4849e8f": "Der Thread konnte nicht gelöscht werden.",
   "88cabe9d3d76aa3c": [["name"], " (beim Erledigen)"],
   "88cacc5c1b6fb239": [
@@ -7634,6 +7645,7 @@
   "912e399e7987bff4": "Du hast das Profillimit erreicht. Lösche ein Profil oder importiere in ein bestehendes.",
   "912fa18b4e5bb780": "Erledigt aufheben",
   "912fdb97fe4427d7": "Sprachausgabe abbrechen",
+  "9134670ceb5968eb": "Einstellungen filtern",
   "9136892ded43caed": "Die Veröffentlichung der Agentenaktivität konnte nicht aktiviert werden.",
   "9141313e8915edb5": "Bottega, Threads",
   "9142435302cb9485": "App wird veröffentlicht",
@@ -7880,6 +7892,7 @@
     ]
   ],
   "9526a537c505563d": "Relay-Einstellungen ändern oder Bottega Connect trennen.",
+  "952c83b480867ecf": "Threads und Einstellungen durchsuchen",
   "95379b7aea5e3958": "Zugriff verwalten",
   "95392c8b9041ca83": "Standardstimme",
   "9549028c19657d3b": "Workflow",
@@ -8454,7 +8467,6 @@
   "9de4e24c9273b496": "Diese Verbindung kann Ausführungen lesen, aber nicht beantworten.",
   "9de99270831274a7": "Cursor-Modelle",
   "9df6e76c54408bf3": "Warteschlange fortsetzen",
-  "9dfb6337fb570499": "Oberflächengröße",
   "9e04b82c3fc2dbe5": [
     [
       "count",
@@ -8765,7 +8777,6 @@
     ["host"],
     " ist nicht mit einer kompatiblen Bottega-Version zurückgekommen."
   ],
-  "a2e7c3bdcb180f43": ["Keine Einstellungen für „", ["query"], "“ gefunden."],
   "a2f4d7c36423bbe5": "Kein Transkriptionsmodell passt.",
   "a30f05c0c2a88f23": ["Verbindung zu ", ["environmentLabel"], " fehlgeschlagen"],
   "a315f1af55e1949b": "Kommentare konnten nicht geladen werden.",
@@ -10751,7 +10762,6 @@
   "cac83b7a85f67297": "Die Verknüpfung mit Bottega account konnte nicht gestartet werden:",
   "caca33642c7a381d": "tab-reihenfolge",
   "cacc8dd12438a3e0": "Thread-Übertragungen verwenden",
-  "cad1b4daa85f3b10": "Umgebungen und Projekte der Einstellungen filtern",
   "cade4b3919fbf44c": "JavaScript ausführen",
   "cae1a7e34f4bb4f7": "In der Projektauswahl ausgeblendet. Threads und Dateien bleiben erhalten.",
   "cae675e4fe1f0bae": ["wird in ", ["duration"], " zurückgesetzt"],
@@ -13568,6 +13578,7 @@
   "fcec2af28d2309e2": [["count"], " laufen"],
   "fcf990eb937638a9": "Submodule initialisieren",
   "fcfef3208e148d3c": "Nach Problemen suchen",
+  "fd03385a9408ef33": "Keine passenden Einstellungen",
   "fd0e3dabf28f6c06": "Thread-Einstellungen",
   "fd121a8a212b5242": "Diese Verbindung kann keine Anbieterkonten verwalten.",
   "fd144eb429d8dc15": "Die Verknüpfung mit Bottega account konnte nicht gestartet werden.",

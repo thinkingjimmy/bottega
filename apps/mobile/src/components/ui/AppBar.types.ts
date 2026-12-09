@@ -56,6 +56,12 @@ export interface AppBarMenu {
   readonly status?: string;
   readonly separateBackground?: boolean;
   readonly items: ReadonlyArray<AppBarMenuItem>;
+  // bottega: Allow filter triggers to open a unified Sheet with an active-count badge.
+  readonly badge?: string | undefined;
+  readonly testID?: string | undefined;
+  readonly hidden?: boolean | undefined;
+  readonly onPress?: (() => void) | undefined;
+  readonly sheet?: ReactNode;
 }
 
 export interface AppBarConfirm {
@@ -73,7 +79,9 @@ export interface AppBarSearch {
   readonly placeholder: string;
   /** Defaults to the placeholder. */
   readonly accessibilityLabel?: string;
-  readonly mode?: "inline" | "collapsible";
+  // bottega: Add trigger mode and testID for modal search buttons on Settings headers.
+  readonly mode?: "inline" | "collapsible" | "trigger";
+  readonly testID?: string | undefined;
   readonly compactToolbar?: boolean;
   readonly compactPlaceholder?: string;
   readonly closeAccessibilityLabel?: string;
@@ -129,6 +137,8 @@ export interface AppBarProps {
   readonly embedded?: boolean;
   /** Android: an action-only sidebar bar or a content bar inside the split workspace. */
   readonly androidPanel?: "sidebar" | "content" | undefined;
+  // bottega: Allow full-bleed Android screens (e.g. PR and Issue detail) to paint the bar on bg-screen.
+  readonly androidSurface?: "header" | "screen" | undefined;
   /** A bar at the top of a sheet that is not a route (routed sheets are detected). */
   readonly sheet?: boolean;
   readonly backInSplitView?: {

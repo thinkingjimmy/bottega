@@ -1,79 +1,8 @@
-import { useGT, plural, part } from "gt-react-native";
-import { resolveEnvironmentMachineKind } from "@t3tools/contracts";
-
 import type { AppBarMenu } from "../../../components/ui/AppBar.types";
-import { ENVIRONMENT_MACHINE_SYMBOLS } from "../../../components/EnvironmentMachineSymbol";
-import { useSettingsEnvironmentFilter } from "../settings-environment-filter";
+// bottega: Use the unified SettingsFilterSheet and Home-matched filter icon across Settings headers.
+import { useSettingsFilterMenu } from "../../apps/settings/SettingsFilterSheet";
 
 /** The settings scope filter, as an `AppBar` menu. */
 export function useSettingsEnvironmentMenu(): AppBarMenu {
-  const gt = useGT();
-  const {
-    availableTargets,
-    selectedTargets,
-    selectedIds,
-    selectAll,
-    toggleEnvironment,
-    selectableProjectGroups,
-    selectedProjectKey,
-    selectProject,
-  } = useSettingsEnvironmentFilter();
-  return {
-    title: gt`Filter settings environments and projects`,
-    icon:
-      selectedIds === null && selectedProjectKey === null
-        ? { ios: "line.3.horizontal.decrease", android: "filter_list" }
-        : "line.3.horizontal.decrease.circle.fill",
-    items: [
-      {
-        id: "environments",
-        title:
-          selectedIds === null
-            ? gt`All environments`
-            : gt`${plural(
-                { count: selectedTargets.length },
-                {
-                  one: part`${{ count: selectedTargets.length }} environment`,
-                  other: part`${{ count: selectedTargets.length }} environments`,
-                },
-              )}`,
-        items: [
-          {
-            id: "all",
-            title: gt`All connected environments`,
-            selected: selectedIds === null,
-            onPress: selectAll,
-          },
-          ...availableTargets.map((entry) => ({
-            id: `environment:${entry.environmentId}`,
-            title: entry.label,
-            icon: ENVIRONMENT_MACHINE_SYMBOLS[resolveEnvironmentMachineKind(entry.serverConfig)],
-            subtitle: entry.displayUrl ?? undefined,
-            selected: selectedIds === null || selectedIds.has(entry.environmentId),
-            onPress: () => toggleEnvironment(entry.environmentId),
-          })),
-        ],
-      },
-      {
-        id: "projects",
-        title:
-          selectableProjectGroups.find((group) => group.key === selectedProjectKey)?.label ??
-          (selectedProjectKey === null ? gt`All projects` : gt`Unavailable project`),
-        items: [
-          {
-            id: "project:all",
-            title: gt`All projects`,
-            selected: selectedProjectKey === null,
-            onPress: () => selectProject(null),
-          },
-          ...selectableProjectGroups.map((group) => ({
-            id: `project:${group.key}`,
-            title: group.archived ? gt`${{ project: group.label }} · Archived` : group.label,
-            selected: selectedProjectKey === group.key,
-            onPress: () => selectProject(group.key),
-          })),
-        ],
-      },
-    ],
-  };
+  return useSettingsFilterMenu();
 }

@@ -61,8 +61,12 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`dark mode`,
     msg({ context: "settings search keyword" })`light mode`,
     msg({ context: "settings search keyword" })`colors`,
-    // bottega: Surface unified Typography & Monospace keywords in Settings search.
+    // bottega: Surface unified Typography, Interface font & Monospace font keywords in Settings search.
     msg({ context: "settings search keyword" })`typography`,
+    msg("Interface font"),
+    msg({
+      context: "settings row for the typeface of code, diffs, and the terminal",
+    })`Monospace font`,
     msg({ context: "settings search keyword" })`monospace`,
     msg({ context: "settings search keyword" })`font size`,
     msg({ context: "settings search keyword" })`text size`,

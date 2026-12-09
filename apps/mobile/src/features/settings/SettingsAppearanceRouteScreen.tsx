@@ -39,7 +39,7 @@ export function SettingsAppearanceRouteScreen() {
         {/* bottega: Project grouping lives in Appearance beside sidebar organization. */}
         <ProjectGroupingSection />
         {Platform.OS === "android" ? <AndroidNavigationAppearanceSection /> : null}
-        {/* bottega: PC-aligned Typography IA with mobile-native inline font pickers and sliders. */}
+        {/* bottega: Unified Typography section with dedicated Interface font and Monospace font sub-pages. */}
         {isHidden("mobile-appearance-previews") ? (
           <TypographyAppearanceSection />
         ) : (

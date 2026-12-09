@@ -6,7 +6,7 @@
  */
 
 import { useGT } from "gt-react-native";
-import { type RefObject, use, useRef, useState } from "react";
+import { Fragment, type RefObject, use, useRef, useState } from "react";
 import { Keyboard, Pressable, type TextInputInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -50,8 +50,10 @@ interface SearchState {
 }
 
 function IosHeaderIconButton(props: {
+  readonly testID?: string | undefined;
   readonly accessibilityLabel: string;
   readonly icon: AppSymbolName;
+  readonly badge?: string | undefined;
   readonly onPress?: () => void;
   readonly disabled?: boolean;
   readonly selected?: boolean;
@@ -65,6 +67,7 @@ function IosHeaderIconButton(props: {
   const glyphSize = (props.iconSize ?? 18) * (props.iconScale ?? 1);
   return (
     <Pressable
+      testID={props.testID}
       accessibilityRole="button"
       accessibilityLabel={props.accessibilityLabel}
       accessibilityState={{ disabled, selected: props.selected }}
@@ -72,7 +75,7 @@ function IosHeaderIconButton(props: {
       hitSlop={4}
       onPress={props.onPress}
       className={cn(
-        "size-10 items-center justify-center rounded-full",
+        "relative size-10 items-center justify-center rounded-full",
         pill ? "bg-grouped-card active:opacity-65" : "active:bg-thread-hover",
         disabled && "opacity-45",
       )}
@@ -89,6 +92,22 @@ function IosHeaderIconButton(props: {
           type="monochrome"
         />
       </View>
+      {props.badge ? (
+        <View
+          pointerEvents="none"
+          className={cn(
+            "absolute -top-0.5 -right-0.5 h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 bg-primary px-1",
+            pill ? "border-screen" : "border-drawer",
+          )}
+        >
+          <AppText
+            allowFontScaling={false}
+            className="text-[10px] leading-3 font-t3-bold tabular-nums text-primary-foreground"
+          >
+            {props.badge}
+          </AppText>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -101,7 +120,7 @@ export function SettingsAppBar(barProps: AppBarProps) {
       barProps.onBack ??
       (layout.usesSplitView ? barProps.backInSplitView?.onPress : barProps.onBackToList),
   };
-  return props.search ? (
+  return props.search && props.search.mode !== "trigger" ? (
     <SearchableSettingsAppBar {...props} search={props.search} />
   ) : (
     <SettingsAppBarView {...props} />
@@ -166,8 +185,9 @@ function SettingsAppBarView(props: AppBarProps & { readonly searchState?: Search
   const paddingBottom = Math.round(4 * scale);
 
   const inline = search?.mode === "inline";
-  const searching = searchState?.searching === true;
-  const openSearch = () => searchState?.open();
+  const triggerSearch = search?.mode === "trigger";
+  const searching = !triggerSearch && searchState?.searching === true;
+  const openSearch = () => (triggerSearch ? search?.onOpen?.() : searchState?.open());
   const closeSearch = () => searchState?.close();
 
   const rawActions = props.refresh
@@ -185,6 +205,7 @@ function SettingsAppBarView(props: AppBarProps & { readonly searchState?: Search
   const searchAction =
     search && !inline
       ? {
+          testID: search.testID,
           accessibilityLabel: searchLabel,
           icon: "magnifyingglass" as const,
           onPress: openSearch,
@@ -208,23 +229,41 @@ function SettingsAppBarView(props: AppBarProps & { readonly searchState?: Search
       />
     ) : null;
 
-  const menuView = props.menus?.map((menu) => (
-    <AndroidAnchoredMenu
-      key={menu.title}
-      actions={menuActionsFromAppBarItems(menu.items)}
-      title={menu.status ?? menu.title}
-      onPressAction={({ nativeEvent }) => selectMenuItem(menu.items, nativeEvent.event)}
-    >
-      {(open) => (
-        <IosHeaderIconButton
-          accessibilityLabel={menu.title}
-          icon={menu.icon}
-          pill={pillButtons}
-          onPress={open}
-        />
-      )}
-    </AndroidAnchoredMenu>
-  ));
+  const activeMenus = props.menus?.filter((menu) => !menu.hidden);
+  const menuView = activeMenus?.map((menu) =>
+    menu.onPress ? (
+      <IosHeaderIconButton
+        key={menu.testID ?? menu.title}
+        testID={menu.testID}
+        accessibilityLabel={menu.title}
+        icon={menu.icon}
+        badge={menu.badge}
+        pill={pillButtons}
+        onPress={menu.onPress}
+      />
+    ) : (
+      <AndroidAnchoredMenu
+        key={menu.title}
+        actions={menuActionsFromAppBarItems(menu.items)}
+        title={menu.status ?? menu.title}
+        onPressAction={({ nativeEvent }) => selectMenuItem(menu.items, nativeEvent.event)}
+      >
+        {(open) => (
+          <IosHeaderIconButton
+            accessibilityLabel={menu.title}
+            icon={menu.icon}
+            pill={pillButtons}
+            onPress={open}
+          />
+        )}
+      </AndroidAnchoredMenu>
+    ),
+  );
+  const menuSheets = props.menus?.map((menu, index) =>
+    menu.sheet ? (
+      <Fragment key={menu.testID ?? `${menu.title}-${index}`}>{menu.sheet}</Fragment>
+    ) : null,
+  );
 
   const confirmButton = props.confirm ? (
     <View className="self-center">
@@ -322,6 +361,7 @@ function SettingsAppBarView(props: AppBarProps & { readonly searchState?: Search
       {menuView}
       {searchAction ? (
         <IosHeaderIconButton
+          testID={searchAction.testID}
           accessibilityLabel={searchAction.accessibilityLabel}
           icon={searchAction.icon}
           pill={pillButtons}
@@ -412,6 +452,7 @@ function SettingsAppBarView(props: AppBarProps & { readonly searchState?: Search
             {inline ? confirmButton : null}
           </View>
         </View>
+        {menuSheets}
       </>
     );
   }
@@ -480,6 +521,7 @@ function SettingsAppBarView(props: AppBarProps & { readonly searchState?: Search
           ) : null}
         </View>
       </View>
+      {menuSheets}
     </>
   );
 }

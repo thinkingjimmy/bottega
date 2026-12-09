@@ -149,7 +149,6 @@
   "023ea5007bca3f66": "Espera a que terminen los cambios del borrador antes de guardar.",
   "0252b24c45880c93": "No se pudo registrar la Actividad en directo en el relay.",
   "026237597d7cf82d": "Esperando a un monitor",
-  "02696cd6db3aca1f": "Todos los entornos conectados",
   "0271e6dad3cf4bac": "Elegir una opción en el navegador de vista previa",
   "027d07300132b7bb": "Cerrar vista previa del dispositivo",
   "0288c52240119494": [
@@ -2291,16 +2290,6 @@
   "2cab5cc58b8bf952": "No se han comprobado las versiones de las herramientas del dispositivo.",
   "2cbc00fbd0a5f4eb": "¿Detener el flujo de trabajo?",
   "2cbe9321e5d8acd4": "Resolver automáticamente los hilos inactivos",
-  "2cc08647bf57a097": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " entorno"],
-        "other": [["count"], " entornos"]
-      }
-    ]
-  ],
   "2cf067643b7be5e5": ["Se vinculó ", ["target"]],
   "2d10c9b81f008e9c": ["¿Guardar un archivo de ", ["server"], "?"],
   "2d1a5f9429b12bf0": "Ocultar borradores",
@@ -3518,6 +3507,16 @@
   "43c5fbd02c6f330a": "Mostrar menos",
   "43d4ed1d0f0b2b36": "Abrir el principal",
   "43d902dbe42420e5": "modo oscuro",
+  "43dcc6d24a8f5b49": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " resultado"],
+        "other": [["count"], " resultados"]
+      }
+    ]
+  ],
   "43e70f8bd1ddf891": "Recargar transmisión",
   "43f8b64a91308514": "URL de Git",
   "43fd78982dfdb01f": "Descripción",
@@ -4040,6 +4039,7 @@
   "4f612bf1873cfdc6": "Reintentando…",
   "4f62bdd48ed8f5bd": ["No tienes ", ["repository"]],
   "4f64e3b547e31a00": ["Bajar ", ["tab"]],
+  "4f6cefc4fdca6168": "No hay resultados coincidentes",
   "4f6f8b15315d1da7": "Se produjo un error.",
   "4f73aac278a4d819": "Escribir un documento",
   "4f7ce0311aa2eebb": "Resultado esperado",
@@ -4113,6 +4113,7 @@
   "51010804cdb18f40": "Abrir vistas previas en el navegador y automatizar el navegador del host.",
   "51193c00b6c7443c": "Este entorno",
   "5124470f73c12ee5": "URL final de localhost",
+  "512c0fd8ae5f4b68": "Archivado",
   "513d89bb3dc1272b": ["Obtener ayuda de ", ["organization"]],
   "513d92d3dc60aff7": "Contexto no disponible",
   "51501c6c2d5a471e": "Tarea en segundo plano",
@@ -7013,6 +7014,16 @@
   "8892e553d5365d77": "Temas",
   "8895876176426e1e": "La coordenada de la clave DPoP no tiene 32 bytes canónicos.",
   "88a050751d858e0e": "Comando ejecutado",
+  "88abe9b2ebf0c1aa": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " ajuste"],
+        "other": [["count"], " ajustes"]
+      }
+    ]
+  ],
   "88bfd515a4849e8f": "No se pudo eliminar el hilo.",
   "88cabe9d3d76aa3c": [["name"], " (al resolver)"],
   "88cacc5c1b6fb239": [
@@ -7622,6 +7633,7 @@
   "912e399e7987bff4": "Has alcanzado el límite de perfiles. Elimina un perfil o importa en uno existente.",
   "912fa18b4e5bb780": "Quitar de resueltos",
   "912fdb97fe4427d7": "Cancelar la generación de voz",
+  "9134670ceb5968eb": "Filtrar ajustes",
   "9136892ded43caed": "No se pudo activar la publicación de la actividad del agente.",
   "9141313e8915edb5": "Bottega, Hilos",
   "9142435302cb9485": "Publicando una app",
@@ -7870,6 +7882,7 @@
     ]
   ],
   "9526a537c505563d": "Cambia las preferencias del relé o desvincula Bottega Connect.",
+  "952c83b480867ecf": "Buscar hilos y ajustes",
   "95379b7aea5e3958": "Gestionar acceso",
   "95392c8b9041ca83": "Voz predeterminada",
   "9549028c19657d3b": "Flujo de trabajo",
@@ -8448,7 +8461,6 @@
   "9de4e24c9273b496": "Esta conexión puede leer ejecuciones, pero no responderlas.",
   "9de99270831274a7": "Modelos de Cursor",
   "9df6e76c54408bf3": "Reanudar la cola",
-  "9dfb6337fb570499": "Tamaño de interfaz",
   "9e04b82c3fc2dbe5": [
     [
       "count",
@@ -8754,7 +8766,6 @@
   ],
   "a2d531704cf91055": ["Escribe la pregunta después de ", ["command"], " y envíala."],
   "a2dd0e2a747ab620": [["host"], " no volvió con una versión compatible de Bottega."],
-  "a2e7c3bdcb180f43": ["Ningún ajuste coincide con «", ["query"], "»."],
   "a2f4d7c36423bbe5": "Ningún modelo de transcripción coincide.",
   "a30f05c0c2a88f23": ["No se pudo conectar con ", ["environmentLabel"]],
   "a315f1af55e1949b": "No se pudieron cargar los comentarios.",
@@ -10728,7 +10739,6 @@
   "cac83b7a85f67297": "No se pudo iniciar la vinculación de Bottega account:",
   "caca33642c7a381d": "orden de las pestañas",
   "cacc8dd12438a3e0": "Usar las transferencias de hilos",
-  "cad1b4daa85f3b10": "Filtrar los entornos y proyectos de los ajustes",
   "cade4b3919fbf44c": "Ejecutar JavaScript",
   "cae1a7e34f4bb4f7": "Oculto en los selectores de proyectos. Se conservan los hilos y archivos.",
   "cae675e4fe1f0bae": ["se restablece en ", ["duration"]],
@@ -13533,6 +13543,7 @@
   "fcec2af28d2309e2": [["count"], " en curso"],
   "fcf990eb937638a9": "Inicializar submódulos",
   "fcfef3208e148d3c": "Revisar incidencias",
+  "fd03385a9408ef33": "No hay ajustes coincidentes",
   "fd0e3dabf28f6c06": "Ajustes del hilo",
   "fd121a8a212b5242": "Esta conexión no puede gestionar las cuentas de proveedores.",
   "fd144eb429d8dc15": "No se pudo iniciar la vinculación de Bottega account.",

@@ -87,21 +87,24 @@ export function WorkspaceAppBarScope(props: {
   readonly children: ReactNode;
   /** Off, panes draw their own bars; the children keep their place so toggling keeps their state. */
   readonly enabled?: boolean;
+  // bottega: Allow full-bleed Android list tabs (Pull requests, Issues) to match bg-screen seamlessly.
+  readonly surface?: "header" | "screen";
 }) {
   const [store] = useState(createWorkspaceAppBarStore);
   const enabled = props.enabled ?? true;
+  const surface = props.surface ?? "header";
   return (
     <WorkspaceAppBarStoreContext value={enabled ? store : null}>
-      {enabled ? <WorkspaceAppBarHost /> : null}
+      {enabled ? <WorkspaceAppBarHost surface={surface} /> : null}
       {props.children}
     </WorkspaceAppBarStoreContext>
   );
 }
 
-function WorkspaceAppBarHost() {
+function WorkspaceAppBarHost(props: { readonly surface: "header" | "screen" }) {
   const store = use(WorkspaceAppBarStoreContext)!;
   const content = useSyncExternalStore(store.subscribe, store.get, store.get);
-  return <WorkspaceAppBarView {...(content ?? { title: "" })} />;
+  return <WorkspaceAppBarView {...(content ?? { title: "" })} surface={props.surface} />;
 }
 
 export function useHasWorkspaceAppBar() {
@@ -131,12 +134,15 @@ export function WorkspaceAppBar(props: WorkspaceAppBarProps) {
  * and the title host keeps one height: React Native content hosted in Compose lags Compose's layout
  * by a frame whenever its size changes, which showed as the filter jumping between tabs.
  */
-function WorkspaceAppBarView(props: WorkspaceAppBarProps) {
+function WorkspaceAppBarView(
+  props: WorkspaceAppBarProps & { readonly surface?: "header" | "screen" },
+) {
   const gt = useGT();
   const { search, filter } = props;
   const searching = search?.active === true;
+  const screenSurface = props.surface === "screen";
   const { colors } = useControlTheme();
-  const tint = colors["--color-header-foreground"];
+  const tint = colors[screenSurface ? "--color-foreground" : "--color-header-foreground"];
   const { height, paddingTop, paddingBottom } = useToolbarLayout();
   const filterMenu = filter ? (
     <AndroidAnchoredMenu
@@ -168,7 +174,11 @@ function WorkspaceAppBarView(props: WorkspaceAppBarProps) {
     </AndroidAnchoredMenu>
   ) : null;
   return (
-    <View className="bg-header" style={{ paddingTop, paddingBottom }}>
+    // bottega: Paint Pull requests and Issues bars on bg-screen so they blend with the flat list surface.
+    <View
+      className={screenSurface ? "bg-screen" : "bg-header"}
+      style={{ paddingTop, paddingBottom }}
+    >
       {searching ? (
         <View
           className="flex-row items-center gap-1"
@@ -185,6 +195,7 @@ function WorkspaceAppBarView(props: WorkspaceAppBarProps) {
       ) : (
         <View>
           <NativeAppBar
+            transparent={screenSurface}
             title={
               <RNHostView matchContents={{ vertical: true }}>
                 <View
@@ -193,7 +204,11 @@ function WorkspaceAppBarView(props: WorkspaceAppBarProps) {
                   style={{ height: ACTION_SIZE }}
                 >
                   {props.titleContent ?? (
-                    <AppText textRole="title" numberOfLines={1} className="text-header-foreground">
+                    <AppText
+                      textRole="title"
+                      numberOfLines={1}
+                      className={screenSurface ? "text-foreground" : "text-header-foreground"}
+                    >
                       {props.title}
                     </AppText>
                   )}

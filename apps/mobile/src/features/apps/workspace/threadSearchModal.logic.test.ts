@@ -9,11 +9,15 @@ import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 import type { PendingDraftTask } from "../../../state/use-pending-new-tasks";
 import type { ThreadListV2ListItem } from "../../threads/threadListV2";
+import type { SettingsSearchSection } from "../../settings/settings-search";
 import {
   buildThreadSearchResults,
+  buildUnifiedSearchResults,
+  filterSettingsSearchResults,
   filterThreadSearchResults,
   formatThreadSearchScope,
   threadSearchBottomOffset,
+  type SettingsSearchResultItem,
   type ThreadSearchResultItem,
 } from "./threadSearchModal.logic";
 
@@ -96,6 +100,82 @@ describe("filterThreadSearchResults", () => {
     expect(
       filterThreadSearchResults(results, "ledger", "messages").map((item) => item.key),
     ).toEqual(["env-1:t2", "env-1:t3"]);
+    expect(filterThreadSearchResults(results, "ledger", "settings")).toEqual([]);
+  });
+});
+
+describe("buildUnifiedSearchResults", () => {
+  const noop = () => {};
+  const threads: ReadonlyArray<ThreadSearchResultItem> = [
+    makeResult("t1", "Theme contrast audit"),
+    makeResult("t2", "Sidebar polish", { messageMatch: true, messageOnly: true }),
+  ];
+  const settingsSections: ReadonlyArray<SettingsSearchSection<SettingsSearchResultItem>> = [
+    {
+      rows: [
+        {
+          key: "setting:SettingsAppearance",
+          id: "SettingsAppearance",
+          icon: { ios: "paintbrush", android: "brush" },
+          label: "Appearance",
+          onPress: noop,
+        },
+      ],
+    },
+    {
+      title: "Agents",
+      rows: [
+        {
+          key: "setting:SettingsThreads",
+          id: "SettingsThreads",
+          icon: "text.bubble",
+          label: "Threads",
+          onPress: noop,
+        },
+      ],
+    },
+  ];
+  it("matches Settings by label, section title, and page keywords", () => {
+    expect(
+      filterSettingsSearchResults(settingsSections, "appearance").map((item) => item.id),
+    ).toEqual(["SettingsAppearance"]);
+    expect(
+      filterSettingsSearchResults(settingsSections, "agents").map((item) => ({
+        id: item.id,
+        sectionTitle: item.sectionTitle,
+      })),
+    ).toEqual([{ id: "SettingsThreads", sectionTitle: "Agents" }]);
+    expect(filterSettingsSearchResults(settingsSections, "   ")).toEqual([]);
+  });
+
+  it("combines Settings and threads in All and isolates Settings in the settings category", () => {
+    const allItems = buildUnifiedSearchResults({
+      threads,
+      settingsSections,
+      query: "theme",
+      category: "all",
+    });
+    expect(allItems.map((item) => item.key)).toEqual([
+      "setting:SettingsAppearance",
+      "env-1:t1",
+      "env-1:t2",
+    ]);
+
+    const settingsOnly = buildUnifiedSearchResults({
+      threads,
+      settingsSections,
+      query: "theme",
+      category: "settings",
+    });
+    expect(settingsOnly.map((item) => item.key)).toEqual(["setting:SettingsAppearance"]);
+
+    const titlesOnly = buildUnifiedSearchResults({
+      threads,
+      settingsSections,
+      query: "theme",
+      category: "titles",
+    });
+    expect(titlesOnly.map((item) => item.key)).toEqual(["env-1:t1"]);
   });
 });
 

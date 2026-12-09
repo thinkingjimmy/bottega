@@ -1,14 +1,14 @@
 /**
- * [INPUT]: Scoped thread search results, category/query callbacks, and shared floating chrome.
- * [OUTPUT]: Full-screen cross-platform thread search modal aligned across iOS and Android.
- * [POS]: Opens over the home thread list on both platforms with category tabs, scope metadata, and a thumb-reachable floating search bar.
+ * [INPUT]: Scoped thread search results, Settings search sections, category/query callbacks, and shared floating chrome.
+ * [OUTPUT]: Full-screen cross-platform Home and Settings search modal aligned across iOS and Android.
+ * [POS]: Opens over Home and Settings on both platforms with category tabs (All, Thread titles, Message content, Settings), scope metadata, and a thumb-reachable floating search bar.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
 import { findSearchTokenRanges, splitSearchText } from "@t3tools/shared/paletteSearch";
 import { GlassView } from "expo-glass-effect";
-import { part, plural, T, useGT } from "gt-react-native";
+import { part, plural, T, useGT, useMessages } from "gt-react-native";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Keyboard,
@@ -33,14 +33,17 @@ import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../../../native/native-glass";
 import { NativeScrollView } from "../../../native/NativeScrollViewMarker";
 import { T3KeyboardCommands } from "../../../native/T3KeyboardCommands";
 import type { HardwareKeyboardCommand } from "../../keyboard/hardwareKeyboardCommands";
+import type { SettingsSearchSection } from "../../settings/settings-search";
 import { ThreadSearchMatchExcerpt } from "../../threads/thread-search-match";
 import { THREAD_FLOATING_CONTROLS_INSET, useThreadFloatingControls } from "./ThreadHomeChrome";
 import {
-  filterThreadSearchResults,
+  buildUnifiedSearchResults,
   threadSearchBottomOffset,
+  type SettingsSearchResultItem,
   type ThreadSearchCategory,
   type ThreadSearchResultItem,
 } from "./threadSearchModal.logic";
+import { useWorkspaceSettingsSearchSections } from "./useWorkspaceSettingsSearchSections";
 
 const SEARCH_MODAL_COMMANDS: ReadonlyArray<HardwareKeyboardCommand> = ["paletteDismiss"];
 const StyledGlassView = withUniwind(GlassView, { style: { fromClassName: "className" } });
@@ -52,6 +55,7 @@ export interface ThreadSearchModalProps {
   readonly matchedQuery: string;
   readonly scope: string;
   readonly results: ReadonlyArray<ThreadSearchResultItem>;
+  readonly settingsSections?: ReadonlyArray<SettingsSearchSection<SettingsSearchResultItem>>;
   readonly pending: boolean;
   readonly failed: boolean;
   readonly onQuery: (query: string) => void;
@@ -163,11 +167,16 @@ function ThreadSearchModalContent(
   },
 ) {
   const gt = useGT();
+  const m = useMessages();
   const insets = useSafeAreaInsets();
   const keyboardVisible = useKeyboardState((state) => state.isVisible);
   const [category, setCategory] = useState<ThreadSearchCategory>("all");
+  // Keep typed input local while Settings is active so thread-message RPCs stay paused.
+  const [settingsQuery, setSettingsQuery] = useState("");
   const field = useRef<TextInputInstance>(null);
   const list = useRef<LegendListRef>(null);
+  const defaultSettingsSections = useWorkspaceSettingsSearchSections();
+  const settingsSections = props.settingsSections ?? defaultSettingsSections;
 
   const { showRevision } = props;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- focuses the native TextInput after Modal.onShow so Android's Dialog window is focusable when showSoftInput runs
@@ -185,27 +194,65 @@ function ThreadSearchModalContent(
     return () => cancelAnimationFrame(frame);
   }, [showRevision]);
 
-  const hasQuery = props.query.trim().length > 0;
+  const isSettingsCategory = category === "settings";
+  const activeQuery = isSettingsCategory ? settingsQuery : props.query;
+  const hasQuery = activeQuery.trim().length > 0;
+  const hasSettingsSupport = settingsSections.length > 0;
   const categories: ReadonlyArray<{ id: ThreadSearchCategory; label: string }> = [
     { id: "all", label: gt({ context: "search results filter" })`All` },
     { id: "titles", label: gt`Thread titles` },
     { id: "messages", label: gt`Message content` },
+    ...(hasSettingsSupport ? [{ id: "settings" as const, label: gt`Settings` }] : []),
   ];
   const results = useMemo(
-    () => filterThreadSearchResults(props.results, props.query, category),
-    [category, props.query, props.results],
+    () =>
+      buildUnifiedSearchResults({
+        threads: props.results,
+        settingsSections,
+        query: activeQuery,
+        category,
+        resolve: m,
+      }),
+    [activeQuery, category, m, props.results, settingsSections],
   );
   const changeQuery = (query: string) => {
-    props.onQuery(query);
+    if (isSettingsCategory) setSettingsQuery(query);
+    else props.onQuery(query);
     list.current?.scrollToOffset({ offset: 0, animated: false });
   };
+  const selectCategory = (next: ThreadSearchCategory) => {
+    if (next === category) return;
+    if (next === "settings") {
+      setSettingsQuery(props.query);
+      if (props.query.length > 0) props.onQuery("");
+    } else if (isSettingsCategory) {
+      props.onQuery(settingsQuery);
+    }
+    setCategory(next);
+    list.current?.scrollToOffset({ offset: 0, animated: false });
+  };
+  const scopeLabel = isSettingsCategory ? gt`Settings` : props.scope;
+  const showPending = hasQuery && props.pending && !isSettingsCategory;
+  const countLabel = isSettingsCategory
+    ? gt`${plural({ count: results.length }, { one: part`${{ count: results.length }} setting`, other: part`${{ count: results.length }} settings` })}`
+    : category === "all" && hasSettingsSupport
+      ? gt`${plural({ count: results.length }, { one: part`${{ count: results.length }} result`, other: part`${{ count: results.length }} results` })}`
+      : gt`${plural({ count: results.length }, { one: part`${{ count: results.length }} thread`, other: part`${{ count: results.length }} threads` })}`;
   const emptyLabel = !hasQuery
-    ? gt`Search threads`
-    : props.pending
-      ? gt`Searching thread messages…`
-      : props.failed
-        ? gt`Couldn't search thread messages`
-        : gt`No matching threads`;
+    ? isSettingsCategory
+      ? gt`Search settings`
+      : hasSettingsSupport
+        ? gt`Search threads and settings`
+        : gt`Search threads`
+    : isSettingsCategory
+      ? gt`No matching settings`
+      : props.pending
+        ? gt`Searching thread messages…`
+        : props.failed
+          ? gt`Couldn't search thread messages`
+          : category === "all" && hasSettingsSupport
+            ? gt`No matching results`
+            : gt`No matching threads`;
 
   const bottomBarOffset = threadSearchBottomOffset({
     bottomInset: insets.bottom,
@@ -243,10 +290,7 @@ function ThreadSearchModalContent(
                   "min-h-11 justify-center rounded-full px-3.5",
                   category === item.id && "bg-subtle",
                 )}
-                onPress={() => {
-                  setCategory(item.id);
-                  list.current?.scrollToOffset({ offset: 0, animated: false });
-                }}
+                onPress={() => selectCategory(item.id)}
               >
                 <AppText
                   className={cn(
@@ -263,14 +307,14 @@ function ThreadSearchModalContent(
           </ScrollView>
           <View className="flex-row items-center justify-between gap-3">
             <AppText className="min-w-0 flex-1 text-xs text-foreground-muted" numberOfLines={1}>
-              {props.scope}
+              {scopeLabel}
             </AppText>
             {hasQuery ? (
               <AppText
                 accessibilityLiveRegion="polite"
                 className="text-xs tabular-nums text-foreground-muted"
               >
-                {gt`${plural({ count: results.length }, { one: part`${{ count: results.length }} thread`, other: part`${{ count: results.length }} threads` })}`}
+                {countLabel}
               </AppText>
             ) : null}
           </View>
@@ -284,24 +328,32 @@ function ThreadSearchModalContent(
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           contentContainerStyle={{ paddingBottom: bottomBarOffset + 68, flexGrow: 1 }}
-          renderItem={({ item }) => (
-            <ThreadSearchRow
-              item={item}
-              query={props.query}
-              matchedQuery={props.matchedQuery}
-              onPress={() =>
-                handleClose(() =>
-                  props.onOpen(
-                    item,
-                    item.kind === "thread" && (category === "messages" || item.messageOnly),
-                  ),
-                )
-              }
-            />
-          )}
+          renderItem={({ item }) =>
+            item.kind === "setting" ? (
+              <SettingsSearchRow
+                item={item.setting}
+                query={activeQuery}
+                onPress={() => handleClose(() => item.setting.onPress())}
+              />
+            ) : (
+              <ThreadSearchRow
+                item={item}
+                query={activeQuery}
+                matchedQuery={props.matchedQuery}
+                onPress={() =>
+                  handleClose(() =>
+                    props.onOpen(
+                      item,
+                      item.kind === "thread" && (category === "messages" || item.messageOnly),
+                    ),
+                  )
+                }
+              />
+            )
+          }
           ListEmptyComponent={
             <View className="flex-1 items-center justify-center gap-3 px-6">
-              {hasQuery && props.pending ? (
+              {showPending ? (
                 <AppActivityIndicator colorClassName="accent-icon-muted" />
               ) : (
                 <SymbolView
@@ -330,10 +382,12 @@ function ThreadSearchModalContent(
               <TextInput
                 ref={field}
                 testID="android-thread-search-field"
-                accessibilityLabel={gt`Search threads`}
+                accessibilityLabel={
+                  hasSettingsSupport ? gt`Search threads and settings` : gt`Search threads`
+                }
                 placeholder={gt({ context: "search field placeholder" })`Search`}
                 placeholderTextColorClassName="accent-placeholder"
-                value={props.query}
+                value={activeQuery}
                 autoFocus={Platform.OS === "ios"}
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -346,7 +400,7 @@ function ThreadSearchModalContent(
                   Keyboard.dismiss();
                 }}
               />
-              {props.query.length > 0 ? (
+              {activeQuery.length > 0 ? (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={gt`Clear search`}
@@ -377,6 +431,63 @@ function ThreadSearchModalContent(
         </View>
       </View>
     </KeyboardAvoidingView>
+  );
+}
+
+function SettingsSearchRow(props: {
+  readonly item: SettingsSearchResultItem;
+  readonly query: string;
+  readonly onPress: () => void;
+}) {
+  const gt = useGT();
+  const { item } = props;
+  const parts = splitSearchText(item.label, findSearchTokenRanges(item.label, props.query));
+  const subtitle = item.sectionTitle ? `${gt`Settings`} · ${item.sectionTitle}` : gt`Settings`;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[item.label, item.value, subtitle].filter(Boolean).join(", ")}
+      accessibilityState={{ disabled: Boolean(item.disabled) }}
+      disabled={item.disabled}
+      className={cn(
+        "min-h-[65px] w-full max-w-[660px] flex-row items-center gap-3 self-center px-4 py-2 active:bg-subtle",
+        item.disabled && "opacity-45",
+      )}
+      onPress={props.onPress}
+    >
+      <View className="min-w-0 flex-1 gap-0.5">
+        <View className="flex-row items-center gap-2">
+          <SymbolView name={item.icon} size={18} tintColorClassName="accent-icon-muted" />
+          <AppText
+            className="min-w-0 flex-1 text-base font-t3-medium text-foreground"
+            numberOfLines={1}
+          >
+            {parts.map((part) => (
+              <AppText key={part.start} className={part.highlighted ? "font-t3-bold" : undefined}>
+                {part.text}
+              </AppText>
+            ))}
+          </AppText>
+          {item.value ? (
+            <AppText className="text-xs text-foreground-muted" numberOfLines={1}>
+              {item.value}
+            </AppText>
+          ) : null}
+        </View>
+        <View className="pl-[26px]">
+          <AppText className="text-xs text-foreground-muted" numberOfLines={1}>
+            {subtitle}
+          </AppText>
+        </View>
+      </View>
+      <SymbolView
+        name="chevron.right"
+        size={14}
+        tintColorClassName="accent-chevron"
+        type="monochrome"
+        weight="semibold"
+      />
+    </Pressable>
   );
 }
 

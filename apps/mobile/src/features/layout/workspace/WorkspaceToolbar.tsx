@@ -78,8 +78,8 @@ export function WorkspaceToolbar(props: {
   // The Settings list takes the selected tab's place, so search follows it.
   const selectedTab = workspace.settingsOpen ? "settings" : workspace.state.selectedTab;
   const tab = workspace.state.tabs[selectedTab];
-  // bottega: Align iOS thread search with Android's dedicated full-screen ThreadSearchModal.
-  const usesThreadSearchModal = selectedTab === "threads";
+  // bottega: Align iOS Home and Settings search with the shared full-screen ThreadSearchModal.
+  const usesThreadSearchModal = selectedTab === "threads" || selectedTab === "settings";
   const searchLabel = m(SEARCH_LABELS[selectedTab === "workflows" ? "threads" : selectedTab]);
   const { isTabActive: isListTabActive } = workspace;
   // A retained tab slot stays mounted while another is shown.
@@ -193,7 +193,9 @@ export function WorkspaceToolbar(props: {
   // bottega: Expose a native header search trigger beside the filter button for ThreadSearchModal.
   const threadSearchButton = usesThreadSearchModal ? (
     <Toolbar.Button
-      identifier="workspace-thread-search"
+      identifier={
+        selectedTab === "settings" ? "workspace-settings-search" : "workspace-thread-search"
+      }
       accessibilityLabel={searchLabel}
       icon="magnifyingglass"
       onPress={enterSearch}
@@ -236,6 +238,28 @@ export function WorkspaceToolbar(props: {
       separateBackground={!usesThreadSearchModal}
     />
   ) : null;
+  // bottega: Match Home's filter button, badge, and bottom sheet on iOS Settings.
+  const settingsFilterButton =
+    settingsMenu.hidden || !settingsMenu.onPress ? null : (
+      <Toolbar.Button
+        identifier={settingsMenu.testID ?? "workspace-settings-filter"}
+        accessibilityLabel={settingsMenu.title}
+        icon={typeof settingsMenu.icon === "string" ? settingsMenu.icon : settingsMenu.icon.ios}
+        badge={
+          NATIVE_LIQUID_GLASS_SUPPORTED && settingsMenu.badge
+            ? {
+                value: settingsMenu.badge,
+                style: {
+                  backgroundColor: colors["--color-primary"],
+                  color: colors["--color-primary-foreground"],
+                },
+              }
+            : undefined
+        }
+        onPress={settingsMenu.onPress}
+        separateBackground={!usesThreadSearchModal}
+      />
+    );
   return (
     <>
       <NativeStackScreenOptions
@@ -317,7 +341,11 @@ export function WorkspaceToolbar(props: {
             onPress={focusSearch}
           />
         )}
-        {workspace.settingsOpen ? createNativeHeaderMenu(settingsMenu) : projectFilterButton}
+        {workspace.settingsOpen
+          ? settingsMenu.onPress
+            ? settingsFilterButton
+            : createNativeHeaderMenu(settingsMenu)
+          : projectFilterButton}
       </Toolbar>
       <Toolbar placement="bottom">
         {sidebarTabs === "toolbar" ? <WorkspaceTabToolbarButtons /> : null}
@@ -326,6 +354,7 @@ export function WorkspaceToolbar(props: {
       {projectFilterOpen && projectFilter ? (
         <ThreadFilterSheet filter={projectFilter} onClose={() => setProjectFilterOpen(false)} />
       ) : null}
+      {workspace.settingsOpen ? settingsMenu.sheet : null}
       {/* bottega: Track native UISearchController dismissal on iOS 27 where integrated close skips UISearchBarDelegate. */}
       {!usesThreadSearchModal && NATIVE_LIQUID_GLASS_SUPPORTED && searchVisible ? (
         <NativeSearchDismissObserver

@@ -35,6 +35,9 @@ vi.mock("../apps/connect/MobileSettingsAccountCard", () => ({
     );
   },
 }));
+vi.mock("../apps/workspace/WorkspaceSearchModal", () => ({
+  WorkspaceSearchModal: () => null,
+}));
 vi.mock("../cloud/publicConfig", () => ({ hasCloudPublicConfig }));
 vi.mock("@clerk/expo", () => ({ useAuth, useUser }));
 vi.mock("@react-navigation/native", () => ({
@@ -45,7 +48,6 @@ vi.mock("@react-navigation/native", () => ({
 vi.mock("react-native", () => ({ Platform: { OS: "ios" }, View: childrenOnly }));
 vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
 vi.mock("../../components/ui/Pane", () => ({ usePaneRole: () => null }));
-vi.mock("../../components/ui/EmptyState", () => ({ EmptyState: () => null }));
 vi.mock("../../components/ui/ScreenScrollView", () => ({ ScreenScrollView: childrenOnly }));
 vi.mock("../../native/native-layout-metrics", () => ({ useNativeColumnLayoutMetrics: () => null }));
 vi.mock("../../state/use-remote-environment-registry", () => ({
