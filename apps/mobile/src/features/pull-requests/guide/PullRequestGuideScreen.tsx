@@ -136,6 +136,9 @@ export function PullRequestGuideStopScreen({ route }: StaticScreenProps<GuideSto
       <AppBar
         title={gt`Stop ${{ position: route.params.position + 1 }} of ${{ total: guide?.stops.length ?? "…" }}`}
         onBack={() => navigation.goBack()}
+        // bottega: Keep Android PR guide stop header flat on bg-screen matching PR overview and diff.
+        androidSurface="screen"
+        hideBottomBorder
         menus={[
           {
             title: gt`Guide options`,

@@ -804,7 +804,8 @@ export function PullRequestRouteScreen({ route }: StaticScreenProps<PullRequestP
   );
   return (
     <PullRequestMarkdownRepository params={params} changeRequest={pr}>
-      <View className="flex-1 android:bg-header ios:bg-screen">
+      {/* bottega: Keep Android PR detail flat on bg-screen without 28dp ScreenContent corners. */}
+      <View className="flex-1 bg-screen">
         <AppBar
           title={`#${params.number}`}
           subtitle={
@@ -812,8 +813,15 @@ export function PullRequestRouteScreen({ route }: StaticScreenProps<PullRequestP
           }
           onBack={layout.usesSplitView ? undefined : returnToList}
           menus={verticalControls ? undefined : [pullRequestMenu]}
+          androidSurface="screen"
+          hideBottomBorder
         />
-        <ScreenContent onLayout={(event) => setViewportHeight(event.nativeEvent.layout.height)}>
+        <ScreenContent
+          surface="screen"
+          insetHorizontal={false}
+          cornerRadius={0}
+          onLayout={(event) => setViewportHeight(event.nativeEvent.layout.height)}
+        >
           {(["overview", "guide", "activity"] as const)
             .filter((tab) => tab !== "guide" || guidesEnabled)
             .map((tab) => (
@@ -1372,7 +1380,8 @@ function PullRequestFileRouteContent({ route }: PullRequestFileRouteProps) {
     ],
   };
   return (
-    <View className="flex-1 android:bg-header ios:bg-screen">
+    // bottega: Keep Android PR diff screen flat on bg-screen without 28dp ScreenContent corners.
+    <View className="flex-1 bg-screen">
       <AppBar
         title={title}
         subtitle={`${commit ? commit.slice(0, 7) : `#${route.params.number}`} · ${gt`${plural({ count: Math.max(reportedFileCount ?? 0, data.files.length) }, { one: part`${{ count: Math.max(reportedFileCount ?? 0, data.files.length) }} file`, other: part`${{ count: Math.max(reportedFileCount ?? 0, data.files.length) }} files` })}`}${
@@ -1386,6 +1395,8 @@ function PullRequestFileRouteContent({ route }: PullRequestFileRouteProps) {
         }`}
         onBack={() => navigation.goBack()}
         menus={verticalControls ? undefined : [diffMenu]}
+        androidSurface="screen"
+        hideBottomBorder
       />
       {replacingDraftId ? (
         <Text className="px-4 py-2 text-xs text-foreground-muted">
@@ -1416,7 +1427,8 @@ function PullRequestFileRouteContent({ route }: PullRequestFileRouteProps) {
           />
         </View>
       ) : null}
-      <ScreenContent>
+      {/* bottega: Keep Android PR diff body flush on bg-screen without 28dp rounded corners. */}
+      <ScreenContent surface="screen" insetHorizontal={false} cornerRadius={0}>
         <View className="flex-1" collapsable={false}>
           {loadingDiff || result.error ? (
             <View style={{ paddingTop: staleDiff ? 0 : contentTopInset }}>

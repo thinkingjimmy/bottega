@@ -156,7 +156,6 @@
   "023ea5007bca3f66": "Attendez la fin des modifications du brouillon avant d’enregistrer.",
   "0252b24c45880c93": "Impossible d’inscrire la Live Activity auprès du relais.",
   "026237597d7cf82d": "En attente d’un moniteur",
-  "02696cd6db3aca1f": "Tous les environnements connectés",
   "0271e6dad3cf4bac": "Choisir une option dans le navigateur d’aperçu",
   "027d07300132b7bb": "Fermer l’aperçu de l’appareil",
   "0288c52240119494": [
@@ -2307,16 +2306,6 @@
   "2cab5cc58b8bf952": "Les versions des outils d’appareil n’ont pas été vérifiées.",
   "2cbc00fbd0a5f4eb": "Arrêter le workflow ?",
   "2cbe9321e5d8acd4": "Clore automatiquement les fils inactifs",
-  "2cc08647bf57a097": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " environnement"],
-        "other": [["count"], " environnements"]
-      }
-    ]
-  ],
   "2cf067643b7be5e5": [["target"], " associé"],
   "2d10c9b81f008e9c": ["Enregistrer un fichier depuis ", ["server"], " ?"],
   "2d1a5f9429b12bf0": "Masquer les brouillons",
@@ -3537,6 +3526,16 @@
   "43c5fbd02c6f330a": "Afficher moins",
   "43d4ed1d0f0b2b36": "Ouvrir le parent",
   "43d902dbe42420e5": "mode sombre",
+  "43dcc6d24a8f5b49": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " résultat"],
+        "other": [["count"], " résultats"]
+      }
+    ]
+  ],
   "43e70f8bd1ddf891": "Recharger le flux",
   "43f8b64a91308514": "URL Git",
   "43fd78982dfdb01f": "Description",
@@ -4067,6 +4066,7 @@
   "4f612bf1873cfdc6": "Nouvelle tentative…",
   "4f62bdd48ed8f5bd": ["Vous n’avez pas ", ["repository"]],
   "4f64e3b547e31a00": ["Descendre ", ["tab"]],
+  "4f6cefc4fdca6168": "Aucun résultat correspondant",
   "4f6f8b15315d1da7": "Une erreur s’est produite.",
   "4f73aac278a4d819": "Rédiger un document",
   "4f7ce0311aa2eebb": "Résultat attendu",
@@ -4140,6 +4140,7 @@
   "51010804cdb18f40": "Ouvrir des aperçus dans le navigateur et héberger l’automatisation du navigateur.",
   "51193c00b6c7443c": "Cet environnement",
   "5124470f73c12ee5": "URL localhost finale",
+  "512c0fd8ae5f4b68": "Archivé",
   "513d89bb3dc1272b": ["Obtenir de l’aide de ", ["organization"]],
   "513d92d3dc60aff7": "Contexte indisponible",
   "51501c6c2d5a471e": "Tâche en arrière-plan",
@@ -7044,6 +7045,16 @@
   "8892e553d5365d77": "Thèmes",
   "8895876176426e1e": "La coordonnée de la clé DPoP ne fait pas 32 octets canoniques.",
   "88a050751d858e0e": "Commande exécutée",
+  "88abe9b2ebf0c1aa": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " paramètre"],
+        "other": [["count"], " paramètres"]
+      }
+    ]
+  ],
   "88bfd515a4849e8f": "Le fil n’a pas pu être supprimé.",
   "88cabe9d3d76aa3c": [["name"], " (à la clôture)"],
   "88cacc5c1b6fb239": [
@@ -7653,6 +7664,7 @@
   "912e399e7987bff4": "Vous avez atteint la limite de profils. Supprimez un profil ou importez dans un profil existant.",
   "912fa18b4e5bb780": "Rouvrir",
   "912fdb97fe4427d7": "Annuler la génération vocale",
+  "9134670ceb5968eb": "Filtrer les paramètres",
   "9136892ded43caed": "Impossible d’activer la publication de l’activité de l’agent.",
   "9141313e8915edb5": "Bottega, Conversations",
   "9142435302cb9485": "Publication d’une application",
@@ -7901,6 +7913,7 @@
     ]
   ],
   "9526a537c505563d": "Modifier les préférences du relais ou dissocier Bottega Connect.",
+  "952c83b480867ecf": "Rechercher des fils et des paramètres",
   "95379b7aea5e3958": "Gérer les accès",
   "95392c8b9041ca83": "Voix par défaut",
   "9549028c19657d3b": "Workflow",
@@ -8479,7 +8492,6 @@
   "9de4e24c9273b496": "Cette connexion peut lire les exécutions, mais pas y répondre.",
   "9de99270831274a7": "Modèles Cursor",
   "9df6e76c54408bf3": "Reprendre la file d’attente",
-  "9dfb6337fb570499": "Taille de l’interface",
   "9e04b82c3fc2dbe5": [
     [
       "count",
@@ -8785,7 +8797,6 @@
   ],
   "a2d531704cf91055": ["Tapez la question après ", ["command"], ", puis envoyez-la."],
   "a2dd0e2a747ab620": [["host"], " n’est pas revenu sur une version compatible de Bottega."],
-  "a2e7c3bdcb180f43": ["Aucun paramètre ne correspond à « ", ["query"], " »."],
   "a2f4d7c36423bbe5": "Aucun modèle de transcription ne correspond.",
   "a30f05c0c2a88f23": ["Échec de la connexion à ", ["environmentLabel"]],
   "a315f1af55e1949b": "Impossible de charger les commentaires.",
@@ -10750,7 +10761,6 @@
   "cac83b7a85f67297": "Impossible de lancer l’association à Bottega account :",
   "caca33642c7a381d": "ordre des onglets",
   "cacc8dd12438a3e0": "Utiliser les transferts de fil",
-  "cad1b4daa85f3b10": "Filtrer les environnements et projets des paramètres",
   "cade4b3919fbf44c": "Exécuter du JavaScript",
   "cae1a7e34f4bb4f7": "Masqué dans les sélecteurs de projet. Les fils et les fichiers sont conservés.",
   "cae675e4fe1f0bae": ["réinitialisation dans ", ["duration"]],
@@ -13569,6 +13579,7 @@
   "fcec2af28d2309e2": [["count"], " en cours"],
   "fcf990eb937638a9": "Initialiser les sous-modules",
   "fcfef3208e148d3c": "Vérifier les problèmes",
+  "fd03385a9408ef33": "Aucun paramètre correspondant",
   "fd0e3dabf28f6c06": "Paramètres du fil",
   "fd121a8a212b5242": "Cette connexion ne peut pas gérer les comptes des fournisseurs.",
   "fd144eb429d8dc15": "Impossible de lancer l’association à Bottega account.",

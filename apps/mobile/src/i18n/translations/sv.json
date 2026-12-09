@@ -152,7 +152,6 @@
   "023ea5007bca3f66": "Vänta tills ändringarna i utkastet är klara innan du sparar.",
   "0252b24c45880c93": "Kunde inte registrera liveaktivitet hos reläet.",
   "026237597d7cf82d": "Väntar på en övervakare",
-  "02696cd6db3aca1f": "Alla anslutna miljöer",
   "0271e6dad3cf4bac": "Välj ett alternativ i förhandsvisningswebbläsaren",
   "027d07300132b7bb": "Stäng enhetsförhandsvisningen",
   "0288c52240119494": [
@@ -2285,16 +2284,6 @@
   "2cab5cc58b8bf952": "Versionerna av enhetsverktygen har inte kontrollerats.",
   "2cbc00fbd0a5f4eb": "Stoppa arbetsflödet?",
   "2cbe9321e5d8acd4": "Markera inaktiva trådar som klara automatiskt",
-  "2cc08647bf57a097": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " miljö"],
-        "other": [["count"], " miljöer"]
-      }
-    ]
-  ],
   "2cf067643b7be5e5": ["Länkade ", ["target"]],
   "2d10c9b81f008e9c": ["Spara en fil från ", ["server"], "?"],
   "2d1a5f9429b12bf0": "Dölj utkast",
@@ -3503,6 +3492,16 @@
   "43c5fbd02c6f330a": "Visa mindre",
   "43d4ed1d0f0b2b36": "Öppna överordnad",
   "43d902dbe42420e5": "mörkt läge",
+  "43dcc6d24a8f5b49": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " resultat"],
+        "other": [["count"], " resultat"]
+      }
+    ]
+  ],
   "43e70f8bd1ddf891": "Läs in strömmen igen",
   "43f8b64a91308514": "Git-URL",
   "43fd78982dfdb01f": "Beskrivning",
@@ -4017,6 +4016,7 @@
   "4f612bf1873cfdc6": "Försöker igen…",
   "4f62bdd48ed8f5bd": ["Du har inte ", ["repository"]],
   "4f64e3b547e31a00": ["Flytta ned ", ["tab"]],
+  "4f6cefc4fdca6168": "Inga matchande resultat",
   "4f6f8b15315d1da7": "Ett fel uppstod.",
   "4f73aac278a4d819": "Skriv ett dokument",
   "4f7ce0311aa2eebb": "Förväntat",
@@ -4090,6 +4090,7 @@
   "51010804cdb18f40": "Öppna förhandsvisningar i webbläsaren och vara värd för webbläsarautomatisering.",
   "51193c00b6c7443c": "Den här miljön",
   "5124470f73c12ee5": "Slutlig localhost-URL",
+  "512c0fd8ae5f4b68": "Arkiverat",
   "513d89bb3dc1272b": ["Få hjälp från ", ["organization"]],
   "513d92d3dc60aff7": "Kontexten är inte tillgänglig",
   "51501c6c2d5a471e": "Bakgrundsuppgift",
@@ -6964,6 +6965,16 @@
   "8892e553d5365d77": "Teman",
   "8895876176426e1e": "DPoP-nyckelns koordinat är inte 32 kanoniska byte.",
   "88a050751d858e0e": "Körde kommando",
+  "88abe9b2ebf0c1aa": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " inställning"],
+        "other": [["count"], " inställningar"]
+      }
+    ]
+  ],
   "88bfd515a4849e8f": "Tråden kunde inte tas bort.",
   "88cabe9d3d76aa3c": [["name"], " (när klar)"],
   "88cacc5c1b6fb239": [
@@ -7570,6 +7581,7 @@
   "912e399e7987bff4": "Du har nått gränsen för profiler. Ta bort en profil eller importera till en befintlig.",
   "912fa18b4e5bb780": "Markera som ej klar",
   "912fdb97fe4427d7": "Avbryt talgenereringen",
+  "9134670ceb5968eb": "Filtrera inställningar",
   "9136892ded43caed": "Det gick inte att aktivera publicering av agentaktivitet.",
   "9141313e8915edb5": "Bottega, trådar",
   "9142435302cb9485": "Publicerar en app",
@@ -7818,6 +7830,7 @@
     ]
   ],
   "9526a537c505563d": "Ändra reläinställningar eller koppla från Bottega Connect.",
+  "952c83b480867ecf": "Sök trådar och inställningar",
   "95379b7aea5e3958": "Hantera åtkomst",
   "95392c8b9041ca83": "Standardröst",
   "9549028c19657d3b": "Arbetsflöde",
@@ -8396,7 +8409,6 @@
   "9de4e24c9273b496": "Den här anslutningen kan läsa körningar men inte svara på dem.",
   "9de99270831274a7": "Cursor-modeller",
   "9df6e76c54408bf3": "Återuppta kön",
-  "9dfb6337fb570499": "Gränssnittsstorlek",
   "9e04b82c3fc2dbe5": [
     [
       "count",
@@ -8704,7 +8716,6 @@
   ],
   "a2d531704cf91055": ["Skriv frågan efter ", ["command"], " och skicka den sedan."],
   "a2dd0e2a747ab620": [["host"], " kom inte tillbaka med en kompatibel version av Bottega."],
-  "a2e7c3bdcb180f43": ["Inga inställningar matchar ”", ["query"], "”."],
   "a2f4d7c36423bbe5": "Ingen transkriberingsmodell matchar.",
   "a30f05c0c2a88f23": ["Kunde inte ansluta till ", ["environmentLabel"]],
   "a315f1af55e1949b": "Kommentarerna kunde inte läsas in.",
@@ -10632,7 +10643,6 @@
   "cac83b7a85f67297": "Kunde inte starta länkning av Bottega account:",
   "caca33642c7a381d": "flikordning",
   "cacc8dd12438a3e0": "Använd trådöverföringar",
-  "cad1b4daa85f3b10": "Filtrera miljöer och projekt i inställningar",
   "cade4b3919fbf44c": "Kör JavaScript",
   "cae1a7e34f4bb4f7": "Dold i projektväljare. Trådar och filer behålls.",
   "cae675e4fe1f0bae": ["återställs om ", ["duration"]],
@@ -13387,6 +13397,7 @@
   "fcec2af28d2309e2": [["count"], " körs"],
   "fcf990eb937638a9": "Initiera submoduler",
   "fcfef3208e148d3c": "Leta efter problem",
+  "fd03385a9408ef33": "Inga matchande inställningar",
   "fd0e3dabf28f6c06": "Trådinställningar",
   "fd121a8a212b5242": "Den här anslutningen kan inte hantera leverantörskonton.",
   "fd144eb429d8dc15": "Kunde inte starta länkning av Bottega account.",

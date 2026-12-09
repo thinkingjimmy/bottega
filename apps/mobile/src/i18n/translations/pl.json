@@ -157,7 +157,6 @@
   "023ea5007bca3f66": "Przed zapisaniem poczekaj na zakończenie zmian w wersji roboczej.",
   "0252b24c45880c93": "Nie udało się zarejestrować Live Activity w relayu.",
   "026237597d7cf82d": "Oczekiwanie na monitor",
-  "02696cd6db3aca1f": "Wszystkie połączone środowiska",
   "0271e6dad3cf4bac": "Wybierz opcję w przeglądarce podglądu",
   "027d07300132b7bb": "Zamknij podgląd urządzenia",
   "0288c52240119494": [
@@ -2370,18 +2369,6 @@
   "2cab5cc58b8bf952": "Wersje narzędzi urządzenia nie zostały sprawdzone.",
   "2cbc00fbd0a5f4eb": "Zatrzymać workflow?",
   "2cbe9321e5d8acd4": "Automatycznie dokańczaj nieaktywne wątki",
-  "2cc08647bf57a097": [
-    [
-      "count",
-      "plural",
-      {
-        "few": [["count"], " środowiska"],
-        "many": [["count"], " środowisk"],
-        "one": [["count"], " środowisko"],
-        "other": [["count"], " środowisk"]
-      }
-    ]
-  ],
   "2cf067643b7be5e5": ["Połączono: ", ["target"]],
   "2d10c9b81f008e9c": ["Zapisać plik z ", ["server"], "?"],
   "2d1a5f9429b12bf0": "Ukryj szkice",
@@ -3683,6 +3670,18 @@
   "43c5fbd02c6f330a": "Pokaż mniej",
   "43d4ed1d0f0b2b36": "Otwórz nadrzędny",
   "43d902dbe42420e5": "tryb ciemny",
+  "43dcc6d24a8f5b49": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " wynik"],
+        "few": [["count"], " wyniki"],
+        "many": [["count"], " wyników"],
+        "other": [["count"], " wyników"]
+      }
+    ]
+  ],
   "43e70f8bd1ddf891": "Przeładuj strumień",
   "43f8b64a91308514": "Git URL",
   "43fd78982dfdb01f": "Opis",
@@ -4232,6 +4231,7 @@
   "4f612bf1873cfdc6": "Ponawianie…",
   "4f62bdd48ed8f5bd": ["Nie masz ", ["repository"]],
   "4f64e3b547e31a00": ["Przenieś ", ["tab"], " niżej"],
+  "4f6cefc4fdca6168": "Brak pasujących wyników",
   "4f6f8b15315d1da7": "Wystąpił błąd.",
   "4f73aac278a4d819": "Write a document",
   "4f7ce0311aa2eebb": "Oczekiwane",
@@ -4305,6 +4305,7 @@
   "51010804cdb18f40": "Otwieranie podglądów przeglądarki i hostowanie automatyzacji przeglądarki.",
   "51193c00b6c7443c": "To środowisko",
   "5124470f73c12ee5": "Końcowy adres URL localhost",
+  "512c0fd8ae5f4b68": "Zarchiwizowane",
   "513d89bb3dc1272b": ["Uzyskaj pomoc od ", ["organization"]],
   "513d92d3dc60aff7": "Kontekst niedostępny",
   "51501c6c2d5a471e": "Zadanie w tle",
@@ -7445,6 +7446,18 @@
   "8892e553d5365d77": "Motywy",
   "8895876176426e1e": "Współrzędna klucza DPoP nie składa się z 32 bajtów kanonicznych.",
   "88a050751d858e0e": "Wykonano polecenie",
+  "88abe9b2ebf0c1aa": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " ustawienie"],
+        "few": [["count"], " ustawienia"],
+        "many": [["count"], " ustawień"],
+        "other": [["count"], " ustawień"]
+      }
+    ]
+  ],
   "88bfd515a4849e8f": "Nie udało się usunąć wątku.",
   "88cabe9d3d76aa3c": [["name"], " (przy dokończeniu)"],
   "88cacc5c1b6fb239": [
@@ -8167,6 +8180,7 @@
   "912e399e7987bff4": "Osiągnąłeś limit profili. Usuń profil albo zaimportuj do istniejącego.",
   "912fa18b4e5bb780": "Cofnij dokończenie",
   "912fdb97fe4427d7": "Anuluj generowanie mowy",
+  "9134670ceb5968eb": "Filtruj ustawienia",
   "9136892ded43caed": "Nie udało się włączyć publikowania aktywności agenta.",
   "9141313e8915edb5": "Bottega, Wątki",
   "9142435302cb9485": "Publishing an app",
@@ -8455,6 +8469,7 @@
     ]
   ],
   "9526a537c505563d": "Aktualizowanie preferencji relay lub odłączanie Bottega Connect.",
+  "952c83b480867ecf": "Szukaj wątków i ustawień",
   "95379b7aea5e3958": "Zarządzanie dostępem",
   "95392c8b9041ca83": "Domyślny głos",
   "9549028c19657d3b": "Workflow",
@@ -9049,7 +9064,6 @@
   "9de4e24c9273b496": "To połączenie może odczytywać uruchomienia, ale nie może na nie odpowiadać.",
   "9de99270831274a7": "Modele Cursor",
   "9df6e76c54408bf3": "Wznów kolejkę",
-  "9dfb6337fb570499": "Rozmiar interfejsu",
   "9e04b82c3fc2dbe5": [
     [
       "count",
@@ -9374,7 +9388,6 @@
   ],
   "a2d531704cf91055": ["Wpisz pytanie po ", ["command"], ", a następnie wyślij je."],
   "a2dd0e2a747ab620": [["host"], " nie wrócił na zgodnej wersji Bottega."],
-  "a2e7c3bdcb180f43": ["Żadne ustawienia nie pasują do “", ["query"], "”."],
   "a2f4d7c36423bbe5": "Żaden model transkrypcji nie pasuje.",
   "a30f05c0c2a88f23": ["Nie udało się połączyć z ", ["environmentLabel"]],
   "a315f1af55e1949b": "Nie udało się wczytać komentarzy.",
@@ -11513,7 +11526,6 @@
   "cac83b7a85f67297": "Could not start Bottega account linking:",
   "caca33642c7a381d": "kolejność kart",
   "cacc8dd12438a3e0": "Użyj transferów wątku",
-  "cad1b4daa85f3b10": "Filtruj środowiska i projekty ustawień",
   "cade4b3919fbf44c": "Wykonaj JavaScript",
   "cae1a7e34f4bb4f7": "Ukryte w listach wyboru projektów. Wątki i pliki są zachowywane.",
   "cae675e4fe1f0bae": ["resetuje się za ", ["duration"]],
@@ -14573,6 +14585,7 @@
   "fcec2af28d2309e2": [["count"], " działa"],
   "fcf990eb937638a9": "Zainicjalizuj submoduły",
   "fcfef3208e148d3c": "Sprawdź problemy",
+  "fd03385a9408ef33": "Brak pasujących ustawień",
   "fd0e3dabf28f6c06": "Ustawienia wątku",
   "fd121a8a212b5242": "To połączenie nie może zarządzać kontami dostawców.",
   "fd144eb429d8dc15": "Could not start Bottega account linking.",

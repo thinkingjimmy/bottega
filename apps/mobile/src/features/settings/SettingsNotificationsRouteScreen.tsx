@@ -603,7 +603,8 @@ function ConfiguredNotificationsSettingsSection(props: { readonly title: string 
       ) : null}
       {supportsAndroidLiveUpdateSettings() ? (
         <SettingsRow
-          icon="bolt.circle"
+          // bottega: Omit leading icon so Live Update Settings aligns flush-left with the notification toggles above.
+          icon={undefined}
           label={gt`Live Update Settings`}
           separated
           onPress={() => {

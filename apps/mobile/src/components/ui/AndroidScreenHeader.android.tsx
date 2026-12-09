@@ -65,10 +65,13 @@ export function AndroidScreenHeader(props: {
   readonly onBack?: () => void;
   readonly embedded?: boolean;
   readonly panel?: AppBarProps["androidPanel"];
+  // bottega: Allow full-bleed Android screens (e.g. PR and Issue detail) to paint the bar on bg-screen.
+  readonly surface?: AppBarProps["androidSurface"];
   readonly hideBottomBorder?: boolean;
 }) {
   const gt = useGT();
   const { colors } = useControlTheme();
+  const screenSurface = props.surface === "screen";
   const titleTypography = useScaledTextRole("title");
   const subtitleTypography = useScaledTextRole("label");
   const inFormSheet = use(RoutedFormSheetContext);
@@ -150,7 +153,11 @@ export function AndroidScreenHeader(props: {
     <View
       onLayout={(event) => setHeaderWidth(event.nativeEvent.layout.width)}
       className={
-        props.panel ? "border-b border-header-border" : "border-b border-header-border bg-header"
+        props.panel
+          ? "border-b border-header-border"
+          : screenSurface
+            ? "border-b border-header-border bg-screen"
+            : "border-b border-header-border bg-header"
       }
       style={{
         paddingTop: props.panel ? 0 : paddingTop,
@@ -173,7 +180,7 @@ export function AndroidScreenHeader(props: {
         </View>
       ) : (
         <NativeAppBar
-          transparent={props.panel === "content"}
+          transparent={props.panel === "content" || screenSurface}
           navigationIcon={navigationIcon}
           title={
             props.titleContent ? (
@@ -182,7 +189,7 @@ export function AndroidScreenHeader(props: {
               </RNHostView>
             ) : !props.subtitle ? (
               <NativeText
-                color={colors["--color-header-foreground"]}
+                color={colors[screenSurface ? "--color-foreground" : "--color-header-foreground"]}
                 maxLines={1}
                 overflow="ellipsis"
                 style={titleTypography}
@@ -192,7 +199,7 @@ export function AndroidScreenHeader(props: {
             ) : (
               <Column>
                 <NativeText
-                  color={colors["--color-header-foreground"]}
+                  color={colors[screenSurface ? "--color-foreground" : "--color-header-foreground"]}
                   maxLines={1}
                   overflow="ellipsis"
                   style={titleTypography}

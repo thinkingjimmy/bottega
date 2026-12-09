@@ -681,8 +681,12 @@ function IssueRoute({ params }: { readonly params: IssueParams }) {
               ],
             },
           ]}
+          // bottega: Keep Android Issue detail header flat on bg-screen matching PR detail.
+          androidSurface="screen"
+          hideBottomBorder
         />
-        <ScreenContent>
+        {/* bottega: Keep Android Issue detail flat on bg-screen without 28dp ScreenContent corners. */}
+        <ScreenContent surface="screen" insetHorizontal={false} cornerRadius={0}>
           {!usesNativeWorkspaceColumns ? (
             <NativeLayoutObserver onChange={setScreenMetrics} />
           ) : null}

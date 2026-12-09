@@ -49,6 +49,8 @@ const reactTests = [
   "src/features/settings/SettingsServerControlsRouteScreen.test.tsx",
   // bottega: Exercise the Settings index both with and without an account provider.
   "src/features/settings/SettingsRouteScreen.test.tsx",
+  // bottega: Exercise SettingsAppBar trailing buttons against NativeHeaderToolbar.
+  "src/features/apps/settings/SettingsAppBar.test.tsx",
   "src/features/settings/SettingsScheduledTasksRouteScreen.test.tsx",
   "src/features/settings/components/BranchNamingSettings.test.tsx",
   "src/features/threads/ThreadMarkdownImage.test.tsx",

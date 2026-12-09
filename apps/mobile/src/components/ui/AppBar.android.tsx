@@ -234,6 +234,8 @@ function AppBarView(props: AppBarProps & { readonly searchState?: SearchState })
       }
       embedded={props.sheet}
       panel={panel}
+      // bottega: Thread flat bg-screen header option for full-bleed Android detail screens.
+      surface={props.androidSurface}
       hideBottomBorder={props.hideBottomBorder}
       actions={searchAction && !panel ? [searchAction, ...(actions ?? [])] : actions}
       trailing={
