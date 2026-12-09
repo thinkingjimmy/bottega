@@ -13,6 +13,7 @@ import {
   paceOf,
   paceRemainingPercent,
   remainingPercent,
+  usageLimitDisplayPercent,
 } from "@t3tools/shared/usageLimits";
 import { formatDuration, limitsNotice } from "@t3tools/shared/usageLimitsCopy";
 import { Link } from "@tanstack/react-router";
@@ -32,6 +33,7 @@ import { ThreadDetailsCollapsibleSection } from "~/bottega/composer/ThreadDetail
 import { useThreadDetailsSectionExpanded } from "~/bottega/composer/threadDetailsCollapseStore";
 import { nextPoolReset, poolSources } from "~/components/chat/ThreadDetailsUsage.logic";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
+import { useClientSettings } from "~/hooks/useSettings";
 import { formatContextWindowTokens as tokens } from "~/lib/contextWindow";
 import { cn } from "~/lib/utils";
 import { useEnvironmentScope } from "~/state/session";
@@ -307,15 +309,21 @@ function UsageWindowRow({
   readonly notes: string | null;
 }) {
   const gt = useGT();
+  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
+  const displayed = usageLimitDisplayPercent(left, showUsed);
   const tone = usageRemainingTone(left);
   return (
     <MeterRow
       data-composer-usage-window="true"
-      title={gt`${{ label }} · ${{ left }}% left`}
+      title={
+        showUsed
+          ? gt`${{ label }} · ${{ used: displayed }}% used`
+          : gt`${{ label }} · ${{ left }}% left`
+      }
       titleClassName={usageValueToneClass(tone)}
       aside={reset}
-      fill={left}
-      tick={tick}
+      fill={displayed}
+      tick={tick === null ? null : usageLimitDisplayPercent(tick, showUsed)}
       barClassName={usageBarToneClass(tone)}
       notes={notes}
     />
@@ -625,6 +633,7 @@ export function ThreadDetailsUsageSection({
   readonly accessDialog: ReactNode;
 }) {
   const gt = useGT();
+  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const [expanded, toggleExpanded] = useThreadDetailsSectionExpanded("usage", true);
   const lowestRemaining = lowestRemainingPercent(limits, quotas);
   const quotaRows = quotas.map(({ key, accountLabel, window }) => (
@@ -648,7 +657,11 @@ export function ThreadDetailsUsageSection({
         {gt`Needs permission`}
       </span>
     ) : !expanded && lowestRemaining !== null ? (
-      <span>{gt`${{ remaining: lowestRemaining }}% left`}</span>
+      <span>
+        {showUsed
+          ? gt`${{ used: usageLimitDisplayPercent(lowestRemaining, true) }}% used`
+          : gt`${{ remaining: lowestRemaining }}% left`}
+      </span>
     ) : null;
   const openUsageAction =
     limits.kind !== "access" ? (
