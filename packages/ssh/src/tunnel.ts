@@ -649,6 +649,7 @@ const REMOTE_ENSURE_T3_HOME_SCRIPT = `if [ -L "$DEFAULT_SERVER_HOME" ] && [ ! -e
   (cd "$(dirname "$DEFAULT_SERVER_HOME")" && mkdir -p "$(readlink "$DEFAULT_SERVER_HOME")")
 fi`;
 
+// The desktop app on the host also takes .launch.lock while it takes the home back from a managed server (DesktopHomeOwner.ts).
 const REMOTE_LAUNCH_SCRIPT = `set -eu
 @@T3_NODE_ENV_SCRIPT@@
 STATE_KEY="$1"
