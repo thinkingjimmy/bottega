@@ -298,7 +298,7 @@ describe("planThreadUndo snooze restoration", () => {
       unsettledAt: null,
     };
     // The server rejects active reorders on pinned threads, so the order must precede the pin.
-    expect(planThreadUndo("settle", pinned, { now: NOW })).toEqual([
+    expect(planThreadUndo("settle", pinned)).toEqual([
       { action: "unsettle", restoreUnsettledAt: null },
       { action: "reorderActive", orderKey: "a1" },
       { action: "pin", orderKey: "p1" },
