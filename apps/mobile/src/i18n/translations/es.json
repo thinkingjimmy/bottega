@@ -3229,6 +3229,7 @@
   "3e3a40cbf9002768": "No se pudo clonar",
   "3e4009e52983e6cb": ["Copiar ", ["command"]],
   "3e40d8b828e2990d": ["Asegúrate de que Bottega se está ejecutando en ", ["host"], "."],
+  "3e466688c3bcba1c": "Actívalo en ambos ordenadores. Las acciones en PR requieren «Leer y actuar» en ambos. Solo se aplica a este teléfono.",
   "3e54b96ccd99a3d1": [
     [
       "count",
@@ -3242,6 +3243,7 @@
   "3e57ed46943fa383": "Reintentar cancelación",
   "3e6dabf84db3ba18": "Enviar respuestas",
   "3e707505cd7d6d4c": "Las vistas previas de archivos en streaming no están disponibles en este entorno de ejecución.",
+  "3e7a22e2a9c7ddf1": "Mantener las solicitudes de PR en este ordenador",
   "3e7ac644de5ef747": "Buscar archivos",
   "3e8600bbd366d3b6": "Copiar enlace",
   "3ec5fb24a1d31358": "Borrar",
@@ -5621,7 +5623,6 @@
   "6f083128b9828423": "Deseleccionar todo",
   "6f0b0faf488b3b8f": "Los archivos vistos están ocultos en esta revisión.",
   "6f1c7414253a4eeb": "Quitando de resueltos...",
-  "6f21c84690ec6efb": "No se pudo guardar el ajuste para compartir inicio de sesión",
   "6f4adb92c63e4dd7": [
     [
       "count",
@@ -5776,7 +5777,6 @@
   ],
   "728196a992e71c49": "Quitar este proyecto en todas partes",
   "728880184d08afe6": [["speed"], "×"],
-  "728ca0d5d0655924": "Compartir inicios de sesión de alojamiento de código",
   "7299e21472c048ce": "No hay proyectos coincidentes",
   "729aee320c60dae6": "Ocultar todo",
   "72c1b10a02a4137e": "Conectando con el navegador...",
@@ -7616,6 +7616,7 @@
   "90ecdfedb06bde94": "Revisa la conexión del entorno y tus permisos de ajustes.",
   "90f531e74be9f1ea": ["¿Qué construimos en ", ["project"], "?"],
   "9102cb0042528fe0": "Modo de ejecución",
+  "91072d09ef4105dc": "Comparte datos y acciones de PR entre ordenadores que hayan iniciado sesión en la misma cuenta de alojamiento de código.",
   "911cf331aff7a987": "Editar etiquetas",
   "911df238f32f635f": "Abrir los documentos legales en el navegador externo",
   "912e399e7987bff4": "Has alcanzado el límite de perfiles. Elimina un perfil o importa en uno existente.",
@@ -9872,7 +9873,6 @@
   "b8a8a3eef202d4c7": "Más antiguos",
   "b8b564f4038a8c82": [["days"], " d ", ["hours"], " h"],
   "b8bb7c3bbe8631d1": "Pestañas de navegación",
-  "b8d47e7475f2b563": "Actívalo en ambos ordenadores para que surta efecto. Solo se aplica a este teléfono.",
   "b8e877bba55ea3a9": "Coste",
   "b8e9427dcf37abec": "Quita parte del contexto del borrador e inténtalo de nuevo.",
   "b8f026420851a65e": "Buscar en el contenido de los hilos",
@@ -10767,6 +10767,7 @@
   "cb7b45021f0dc0b9": ["No hay resultados para «", ["query"], "» en ", ["category"], "."],
   "cb9baad3d240ce09": "Open Bottega on your computer and sign in with the same account. This phone will connect automatically.",
   "cb9df5ba8a245f8d": ["Conectando con ", ["environment"], "..."],
+  "cba3ec93ce3bcb6d": "Compartir acceso a PR",
   "cba52a6b34d8905d": "Indefinidamente",
   "cbb0ab0547a749c5": "Solo lectura",
   "cbb42841a3261502": [["title"], " sigue archivado. Inténtalo más tarde."],
@@ -11093,7 +11094,6 @@
   ],
   "d0d71d3cd006e0d1": "Archivar proyecto",
   "d0d9c69b2d8345d7": "Crear enlace nuevo",
-  "d0e70e54f5db44cb": "Cuando un ordenador haya iniciado sesión en GitHub, tus otros ordenadores también podrán usarla.",
   "d0e7baa9c0533d59": [
     "Los clones van a ",
     ["path"],
@@ -12907,6 +12907,7 @@
   "f068d785016c5b55": ["¿Enviar este mensaje desde ", ["server"], "?"],
   "f080d6e3b4b5fd44": ["Quita adjuntos hasta que haya como máximo ", ["max"], "."],
   "f08d0c340f114844": "Los archivos antiguo y nuevo no tienen salto de línea al final.",
+  "f0942d1691a681c6": "No se pudo guardar el ajuste de acceso a PR",
   "f0bfc2f4382b2a6c": "¿Eliminar este borrador?",
   "f0d1a3ad1f6a872f": [
     "Esa dirección lleva a ",
@@ -13674,7 +13675,6 @@
   "ff10e831e3611536": "checkout rápido de worktrees",
   "ff14af278ec777a8": ["Descartar el mensaje de ", ["guestName"]],
   "ff2021d221bfa4f0": "Abrir",
-  "ff432d5d83e1261f": "No compartir el inicio de sesión con otros ordenadores",
   "ff4857d648aecb3d": "Conectar",
   "ff4b7df4c8768bb9": [["names"], " reaccionó con el emoji de pulgar arriba"],
   "ff4de7e6d83a4e9b": "Se solicitó corregir los errores de las mesas de trabajo",

@@ -3196,6 +3196,7 @@
   "3e3a40cbf9002768": "Could not clone",
   "3e4009e52983e6cb": ["Copy ", ["command"]],
   "3e40d8b828e2990d": ["Make sure Bottega is running on ", ["host"], "."],
+  "3e466688c3bcba1c": "Enable on both computers. PR actions require Read and act on both. Applies only to this phone.",
   "3e54b96ccd99a3d1": [
     [
       "count",
@@ -3209,6 +3210,7 @@
   "3e57ed46943fa383": "Retry cancel",
   "3e6dabf84db3ba18": "Submit answers",
   "3e707505cd7d6d4c": "Streaming file previews are unavailable in this runtime.",
+  "3e7a22e2a9c7ddf1": "Keep PR requests on this computer",
   "3e7ac644de5ef747": "Search files",
   "3e8600bbd366d3b6": "Copy link",
   "3ec5fb24a1d31358": "Clear",
@@ -5563,7 +5565,6 @@
   "6f083128b9828423": "Deselect all",
   "6f0b0faf488b3b8f": "Viewed files are hidden from this review.",
   "6f1c7414253a4eeb": "Un-settling...",
-  "6f21c84690ec6efb": "Could not save code hosting sharing setting",
   "6f4adb92c63e4dd7": [
     [
       "count",
@@ -5718,7 +5719,6 @@
   ],
   "728196a992e71c49": "Remove this project everywhere",
   "728880184d08afe6": [["speed"], "×"],
-  "728ca0d5d0655924": "Share code hosting logins",
   "7299e21472c048ce": "No matching projects",
   "729aee320c60dae6": "Hide all",
   "72c1b10a02a4137e": "Connecting to browser...",
@@ -7524,6 +7524,7 @@
   "90ecdfedb06bde94": "Check the environment connection and your settings permissions.",
   "90f531e74be9f1ea": ["What should we build in ", ["project"], "?"],
   "9102cb0042528fe0": "Runtime",
+  "91072d09ef4105dc": "Share PR data and actions across computers signed in to the same code hosting account.",
   "911cf331aff7a987": "Edit labels",
   "911df238f32f635f": "Open legal documents in external browser",
   "912e399e7987bff4": "You've reached the profile limit. Delete a profile or import into an existing one.",
@@ -9743,7 +9744,6 @@
   "b8a8a3eef202d4c7": "Oldest",
   "b8b564f4038a8c82": [["days"], "d ", ["hours"], "h"],
   "b8bb7c3bbe8631d1": "Navigation tabs",
-  "b8d47e7475f2b563": "Enable on both computers for sharing to take effect. Applies only to this phone.",
   "b8e877bba55ea3a9": "Cost",
   "b8e9427dcf37abec": "Remove some context from the draft and try again.",
   "b8f026420851a65e": "Search thread content",
@@ -10615,6 +10615,7 @@
   "cb7b45021f0dc0b9": ["No matches for \"", ["query"], "\" in ", ["category"], "."],
   "cb9baad3d240ce09": "Open Bottega on your computer and sign in with the same account. This phone will connect automatically.",
   "cb9df5ba8a245f8d": ["Connecting to ", ["environment"], "..."],
+  "cba3ec93ce3bcb6d": "Share PR access",
   "cba52a6b34d8905d": "Indefinitely",
   "cbb0ab0547a749c5": "Read only",
   "cbb42841a3261502": [["title"], " is still archived. Try again later."],
@@ -10941,7 +10942,6 @@
   ],
   "d0d71d3cd006e0d1": "Archive project",
   "d0d9c69b2d8345d7": "Create new link",
-  "d0e70e54f5db44cb": "Once one computer is signed in to GitHub, your other computers can use it too.",
   "d0e7baa9c0533d59": [
     "Clones go to ",
     ["path"],
@@ -12712,6 +12712,7 @@
   "f068d785016c5b55": ["Send this message from ", ["server"], "?"],
   "f080d6e3b4b5fd44": ["Remove attachments until there are at most ", ["max"], "."],
   "f08d0c340f114844": "Old and new files have no newline at end of file.",
+  "f0942d1691a681c6": "Could not save PR access setting",
   "f0bfc2f4382b2a6c": "Delete this draft?",
   "f0d1a3ad1f6a872f": [
     "That address reaches ",
@@ -13470,7 +13471,6 @@
   "ff10e831e3611536": "fast worktree checkout",
   "ff14af278ec777a8": ["Dismiss message from ", ["guestName"]],
   "ff2021d221bfa4f0": "Open",
-  "ff432d5d83e1261f": "Do not share login with other computers",
   "ff4857d648aecb3d": "Connect",
   "ff4b7df4c8768bb9": [["names"], " reacted with thumbs up emoji"],
   "ff4de7e6d83a4e9b": "Requested a fix for artboard errors",

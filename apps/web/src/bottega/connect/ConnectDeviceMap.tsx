@@ -7,6 +7,7 @@
 
 import { BOTTEGA_WEBSITE_URL } from "@t3tools/shared/bottega/brand";
 import {
+  CONNECT_DIMMED_LINE_OPACITY,
   CONNECT_DISCONNECTED_LINE_DASH,
   CONNECT_DISCONNECTED_LINE_OPACITY,
   CONNECT_LINE_STROKE_WIDTH,
@@ -486,7 +487,7 @@ export function ConnectDeviceStage({
                   }
                   opacity={
                     selectedId && !isSelected && selectedId !== host?.id
-                      ? 0.35
+                      ? CONNECT_DIMMED_LINE_OPACITY
                       : isDisconnectedLine
                         ? CONNECT_DISCONNECTED_LINE_OPACITY
                         : 1

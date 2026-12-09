@@ -3215,6 +3215,7 @@
   "3e3a40cbf9002768": "Kunde inte klona",
   "3e4009e52983e6cb": ["Kopiera ", ["command"]],
   "3e40d8b828e2990d": ["Se till att Bottega körs på ", ["host"], "."],
+  "3e466688c3bcba1c": "Aktivera på båda datorerna. PR-åtgärder kräver «Läs och agera» på båda. Gäller bara den här telefonen.",
   "3e54b96ccd99a3d1": [
     [
       "count",
@@ -3228,6 +3229,7 @@
   "3e57ed46943fa383": "Försök avbryta igen",
   "3e6dabf84db3ba18": "Skicka svar",
   "3e707505cd7d6d4c": "Strömmande förhandsvisning av filer är inte tillgänglig i den här körmiljön.",
+  "3e7a22e2a9c7ddf1": "Behåll PR-begäranden på den här datorn",
   "3e7ac644de5ef747": "Sök filer",
   "3e8600bbd366d3b6": "Kopiera länk",
   "3ec5fb24a1d31358": "Rensa",
@@ -5588,7 +5590,6 @@
   "6f083128b9828423": "Avmarkera alla",
   "6f0b0faf488b3b8f": "Visade filer är dolda i den här granskningen.",
   "6f1c7414253a4eeb": "Markerar som ej klar...",
-  "6f21c84690ec6efb": "Kunde inte spara delningsinställningen för kodvärd",
   "6f4adb92c63e4dd7": [
     [
       "count",
@@ -5743,7 +5744,6 @@
   ],
   "728196a992e71c49": "Ta bort projektet överallt",
   "728880184d08afe6": [["speed"], "×"],
-  "728ca0d5d0655924": "Dela inloggningar för kodvärd",
   "7299e21472c048ce": "Inga matchande projekt",
   "729aee320c60dae6": "Dölj alla",
   "72c1b10a02a4137e": "Ansluter till webbläsaren...",
@@ -7564,6 +7564,7 @@
   "90ecdfedb06bde94": "Kontrollera miljöanslutningen och dina behörigheter för inställningar.",
   "90f531e74be9f1ea": ["Vad ska vi bygga i ", ["project"], "?"],
   "9102cb0042528fe0": "Körläge",
+  "91072d09ef4105dc": "Dela PR-data och åtgärder mellan datorer som är inloggade på samma kodvärdskonto.",
   "911cf331aff7a987": "Redigera etiketter",
   "911df238f32f635f": "Öppna juridiska dokument i extern webbläsare",
   "912e399e7987bff4": "Du har nått gränsen för profiler. Ta bort en profil eller importera till en befintlig.",
@@ -9785,7 +9786,6 @@
   "b8a8a3eef202d4c7": "Äldsta",
   "b8b564f4038a8c82": [["days"], " d ", ["hours"], " h"],
   "b8bb7c3bbe8631d1": "Navigeringsflikar",
-  "b8d47e7475f2b563": "Aktivera på båda datorerna för att delningen ska gälla. Gäller bara den här telefonen.",
   "b8e877bba55ea3a9": "Kostnad",
   "b8e9427dcf37abec": "Ta bort viss kontext från utkastet och försök igen.",
   "b8f026420851a65e": "Sök i trådinnehåll",
@@ -10672,6 +10672,7 @@
   "cb7b45021f0dc0b9": ["Inga träffar för \"", ["query"], "\" i ", ["category"], "."],
   "cb9baad3d240ce09": "Open Bottega on your computer and sign in with the same account. This phone will connect automatically.",
   "cb9df5ba8a245f8d": ["Ansluter till ", ["environment"], "..."],
+  "cba3ec93ce3bcb6d": "Dela PR-åtkomst",
   "cba52a6b34d8905d": "Tills vidare",
   "cbb0ab0547a749c5": "Endast läsning",
   "cbb42841a3261502": [["title"], " är fortfarande arkiverat. Försök igen senare."],
@@ -10986,7 +10987,6 @@
   ],
   "d0d71d3cd006e0d1": "Arkivera projekt",
   "d0d9c69b2d8345d7": "Skapa ny länk",
-  "d0e70e54f5db44cb": "När en dator är inloggad på GitHub kan dina andra datorer också använda den.",
   "d0e7baa9c0533d59": [
     "Kloner hamnar i ",
     ["path"],
@@ -12774,6 +12774,7 @@
   "f068d785016c5b55": ["Skicka det här meddelandet från ", ["server"], "?"],
   "f080d6e3b4b5fd44": ["Ta bort bilagor tills det finns högst ", ["max"], "."],
   "f08d0c340f114844": "Den gamla och den nya filen saknar radbrytning i slutet av filen.",
+  "f0942d1691a681c6": "Kunde inte spara inställningen för PR-åtkomst",
   "f0bfc2f4382b2a6c": "Ta bort det här utkastet?",
   "f0d1a3ad1f6a872f": [
     "Den adressen leder till ",
@@ -13529,7 +13530,6 @@
   "ff10e831e3611536": "snabb utcheckning av worktree",
   "ff14af278ec777a8": ["Avvisa meddelande från ", ["guestName"]],
   "ff2021d221bfa4f0": "Öppna",
-  "ff432d5d83e1261f": "Dela inte inloggning med andra datorer",
   "ff4857d648aecb3d": "Anslut",
   "ff4b7df4c8768bb9": [["names"], " reagerade med tummen upp-emoji"],
   "ff4de7e6d83a4e9b": "Begärde en rättning av fel på ritytorna",

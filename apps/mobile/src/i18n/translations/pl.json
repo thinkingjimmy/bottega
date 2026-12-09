@@ -3363,6 +3363,7 @@
   "3e3a40cbf9002768": "Nie udało się sklonować",
   "3e4009e52983e6cb": ["Skopiuj ", ["command"]],
   "3e40d8b828e2990d": ["Upewnij się, że Bottega działa na ", ["host"], "."],
+  "3e466688c3bcba1c": "Włącz na obu komputerach. Akcje na PR wymagają opcji „Odczyt i akcje” na obu. Dotyczy tylko tego telefonu.",
   "3e54b96ccd99a3d1": [
     [
       "count",
@@ -3378,6 +3379,7 @@
   "3e57ed46943fa383": "Ponów anulowanie",
   "3e6dabf84db3ba18": "Prześlij odpowiedzi",
   "3e707505cd7d6d4c": "Podglądy plików w streamingu są niedostępne w tym środowisku uruchomieniowym.",
+  "3e7a22e2a9c7ddf1": "Obsługuj żądania PR tylko na tym komputerze",
   "3e7ac644de5ef747": "Szukaj plików",
   "3e8600bbd366d3b6": "Skopiuj link",
   "3ec5fb24a1d31358": "Wyczyść",
@@ -5928,7 +5930,6 @@
   "6f083128b9828423": "Odznacz wszystko",
   "6f0b0faf488b3b8f": "Przejrzane pliki są ukryte w tym przeglądzie.",
   "6f1c7414253a4eeb": "Cofanie dokończenia...",
-  "6f21c84690ec6efb": "Nie udało się zapisać ustawienia udostępniania logowania",
   "6f4adb92c63e4dd7": [
     [
       "count",
@@ -6097,7 +6098,6 @@
   ],
   "728196a992e71c49": "Usuń ten projekt wszędzie",
   "728880184d08afe6": [["speed"], "×"],
-  "728ca0d5d0655924": "Udostępniaj logowania do hostingu kodu",
   "7299e21472c048ce": "Brak pasujących projektów",
   "729aee320c60dae6": "Ukryj wszystko",
   "72c1b10a02a4137e": "Łączenie z przeglądarką...",
@@ -8161,6 +8161,7 @@
   "90ecdfedb06bde94": "Sprawdź połączenie ze środowiskiem i swoje uprawnienia ustawień.",
   "90f531e74be9f1ea": ["Co mamy zbudować w ", ["project"], "?"],
   "9102cb0042528fe0": "Środowisko uruchomieniowe",
+  "91072d09ef4105dc": "Udostępniaj dane i akcje PR między komputerami zalogowanymi na to samo konto hostingu kodu.",
   "911cf331aff7a987": "Edytuj etykiety",
   "911df238f32f635f": "Otwieraj dokumenty prawne w zewnętrznej przeglądarce",
   "912e399e7987bff4": "Osiągnąłeś limit profili. Usuń profil albo zaimportuj do istniejącego.",
@@ -10576,7 +10577,6 @@
   "b8a8a3eef202d4c7": "Najstarsze",
   "b8b564f4038a8c82": [["days"], " dni ", ["hours"], " godz."],
   "b8bb7c3bbe8631d1": "Karty nawigacji",
-  "b8d47e7475f2b563": "Włącz na obu komputerach, aby udostępnianie działało. Dotyczy tylko tego telefonu.",
   "b8e877bba55ea3a9": "Koszt",
   "b8e9427dcf37abec": "Usuń część kontekstu ze szkicu i spróbuj ponownie.",
   "b8f026420851a65e": "Przeszukaj treść wątku",
@@ -11555,6 +11555,7 @@
   "cb7b45021f0dc0b9": ["Brak wyników dla „", ["query"], "” w ", ["category"], "."],
   "cb9baad3d240ce09": "Open Bottega on your computer and sign in with the same account. This phone will connect automatically.",
   "cb9df5ba8a245f8d": ["Łączenie z ", ["environment"], "..."],
+  "cba3ec93ce3bcb6d": "Udostępniaj dostęp do PR",
   "cba52a6b34d8905d": "Bezterminowo",
   "cbb0ab0547a749c5": "Tylko do odczytu",
   "cbb42841a3261502": [["title"], " jest nadal zarchiwizowany. Spróbuj ponownie później."],
@@ -11931,7 +11932,6 @@
   ],
   "d0d71d3cd006e0d1": "Zarchiwizuj projekt",
   "d0d9c69b2d8345d7": "Utwórz nowy link",
-  "d0e70e54f5db44cb": "Gdy jeden komputer jest zalogowany do GitHuba, inne komputery też mogą z tego korzystać.",
   "d0e7baa9c0533d59": [
     "Klony trafiają do ",
     ["path"],
@@ -13912,6 +13912,7 @@
   "f068d785016c5b55": ["Wysłać tę wiadomość z ", ["server"], "?"],
   "f080d6e3b4b5fd44": ["Usuń załączniki, aż będzie ich co najwyżej ", ["max"], "."],
   "f08d0c340f114844": "Stary i nowy plik nie mają znaku nowej linii na końcu pliku.",
+  "f0942d1691a681c6": "Nie udało się zapisać ustawienia dostępu do PR",
   "f0bfc2f4382b2a6c": "Usunąć ten szkic?",
   "f0d1a3ad1f6a872f": [
     "Ten adres prowadzi do ",
@@ -14727,7 +14728,6 @@
   "ff10e831e3611536": "szybki checkout worktree",
   "ff14af278ec777a8": ["Odrzuć wiadomość od ", ["guestName"]],
   "ff2021d221bfa4f0": "Otwórz",
-  "ff432d5d83e1261f": "Nie udostępniaj logowania innym komputerom",
   "ff4857d648aecb3d": "Połącz",
   "ff4b7df4c8768bb9": [["names"], " zareagował emoji kciuka w górę"],
   "ff4de7e6d83a4e9b": "Requested a fix for artboard errors",

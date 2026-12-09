@@ -3249,6 +3249,7 @@
   "3e3a40cbf9002768": "Clonage impossible",
   "3e4009e52983e6cb": ["Copier ", ["command"]],
   "3e40d8b828e2990d": ["Vérifiez que Bottega est lancé sur ", ["host"], "."],
+  "3e466688c3bcba1c": "Activez sur les deux ordinateurs. Les actions sur les PR nécessitent « Lire et agir » sur les deux. S’applique uniquement à ce téléphone.",
   "3e54b96ccd99a3d1": [
     [
       "count",
@@ -3262,6 +3263,7 @@
   "3e57ed46943fa383": "Relancer l’annulation",
   "3e6dabf84db3ba18": "Envoyer les réponses",
   "3e707505cd7d6d4c": "Les aperçus de fichiers en streaming ne sont pas disponibles dans cet environnement d’exécution.",
+  "3e7a22e2a9c7ddf1": "Conserver les requêtes de PR sur cet ordinateur",
   "3e7ac644de5ef747": "Rechercher des fichiers",
   "3e8600bbd366d3b6": "Copier le lien",
   "3ec5fb24a1d31358": "Effacer",
@@ -5653,7 +5655,6 @@
   "6f083128b9828423": "Tout désélectionner",
   "6f0b0faf488b3b8f": "Les fichiers consultés sont masqués dans cette revue.",
   "6f1c7414253a4eeb": "Réouverture...",
-  "6f21c84690ec6efb": "Impossible d’enregistrer le réglage de partage de connexion",
   "6f4adb92c63e4dd7": [
     [
       "count",
@@ -5808,7 +5809,6 @@
   ],
   "728196a992e71c49": "Supprimer ce projet partout",
   "728880184d08afe6": [["speed"], "×"],
-  "728ca0d5d0655924": "Partager les connexions d’hébergement de code",
   "7299e21472c048ce": "Aucun projet correspondant",
   "729aee320c60dae6": "Tout masquer",
   "72c1b10a02a4137e": "Connexion au navigateur...",
@@ -7647,6 +7647,7 @@
   "90ecdfedb06bde94": "Vérifiez la connexion à l’environnement et vos autorisations sur les paramètres.",
   "90f531e74be9f1ea": ["Que devons-nous construire dans ", ["project"], " ?"],
   "9102cb0042528fe0": "Exécution",
+  "91072d09ef4105dc": "Partagez les données et actions de PR entre les ordinateurs connectés au même compte d’hébergement de code.",
   "911cf331aff7a987": "Modifier les libellés",
   "911df238f32f635f": "Ouvrir les documents légaux dans un navigateur externe",
   "912e399e7987bff4": "Vous avez atteint la limite de profils. Supprimez un profil ou importez dans un profil existant.",
@@ -9894,7 +9895,6 @@
   "b8a8a3eef202d4c7": "Plus anciens",
   "b8b564f4038a8c82": [["days"], " j ", ["hours"], " h"],
   "b8bb7c3bbe8631d1": "Onglets de navigation",
-  "b8d47e7475f2b563": "Activez sur les deux ordinateurs pour que le partage prenne effet. S’applique uniquement à ce téléphone.",
   "b8e877bba55ea3a9": "Coût",
   "b8e9427dcf37abec": "Retirez du contexte du brouillon et réessayez.",
   "b8f026420851a65e": "Rechercher dans le contenu des fils",
@@ -10790,6 +10790,7 @@
   "cb7b45021f0dc0b9": ["Aucun résultat pour « ", ["query"], " » dans ", ["category"], "."],
   "cb9baad3d240ce09": "Open Bottega on your computer and sign in with the same account. This phone will connect automatically.",
   "cb9df5ba8a245f8d": ["Connexion à ", ["environment"], "..."],
+  "cba3ec93ce3bcb6d": "Partager l’accès aux PR",
   "cba52a6b34d8905d": "Indéfiniment",
   "cbb0ab0547a749c5": "Lecture seule",
   "cbb42841a3261502": [["title"], " est toujours archivé. Réessayez plus tard."],
@@ -11114,7 +11115,6 @@
   ],
   "d0d71d3cd006e0d1": "Archiver le projet",
   "d0d9c69b2d8345d7": "Créer un nouveau lien",
-  "d0e70e54f5db44cb": "Dès qu’un ordinateur est connecté à GitHub, vos autres ordinateurs peuvent aussi utiliser cette connexion.",
   "d0e7baa9c0533d59": [
     "Les clones vont dans ",
     ["path"],
@@ -12939,6 +12939,7 @@
   "f068d785016c5b55": ["Envoyer ce message depuis ", ["server"], " ?"],
   "f080d6e3b4b5fd44": ["Retirez des pièces jointes pour n’en garder que ", ["max"], " au maximum."],
   "f08d0c340f114844": "L’ancien et le nouveau fichier n’ont pas de saut de ligne final.",
+  "f0942d1691a681c6": "Impossible d’enregistrer le réglage d’accès aux PR",
   "f0bfc2f4382b2a6c": "Supprimer ce brouillon ?",
   "f0d1a3ad1f6a872f": [
     "Cette adresse mène à ",
@@ -13715,7 +13716,6 @@
   "ff10e831e3611536": "checkout rapide des worktrees",
   "ff14af278ec777a8": ["Ignorer le message de ", ["guestName"]],
   "ff2021d221bfa4f0": "Ouvrir",
-  "ff432d5d83e1261f": "Ne pas partager la connexion avec d’autres ordinateurs",
   "ff4857d648aecb3d": "Connecter",
   "ff4b7df4c8768bb9": [["names"], " a réagi avec l’emoji pouce levé"],
   "ff4de7e6d83a4e9b": "Correction des erreurs de plan de travail demandée",

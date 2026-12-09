@@ -16,7 +16,10 @@ import { managedUpdatesDenial } from "@t3tools/client-runtime/contract-labels";
 import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId, EnvironmentMachineKind } from "@t3tools/contracts";
-import { resolveConnectAccountIdentity } from "@t3tools/shared/bottega/connect";
+import {
+  CONNECT_DIMMED_LINE_OPACITY,
+  resolveConnectAccountIdentity,
+} from "@t3tools/shared/bottega/connect";
 import { AsyncResult } from "effect/reactivity";
 import { useGT, useMessages } from "gt-react-native";
 import { useEffect, useRef, useState } from "react";
@@ -523,6 +526,7 @@ function MobileComputerTreeCard({
                   environmentId: computer.environmentId,
                   status: computer.status,
                   selected: selectedId === computer.environmentId,
+                  dimmed: selectedId !== null && selectedId !== computer.environmentId,
                 });
                 const d = `M 18 ${prevY} L 18 ${curveStartY} C 18 ${cy - 2}, 23 ${cy}, ${connector.endX} ${cy}`;
 
@@ -554,6 +558,11 @@ function MobileComputerTreeCard({
                     key={`arrow-${computer.environmentId}`}
                     points={`32,${cy - 3.5} 38,${cy} 32,${cy + 3.5}`}
                     fill={emeraldColor}
+                    opacity={
+                      selectedId !== null && selectedId !== computer.environmentId
+                        ? CONNECT_DIMMED_LINE_OPACITY
+                        : 1
+                    }
                   />
                 );
               })}

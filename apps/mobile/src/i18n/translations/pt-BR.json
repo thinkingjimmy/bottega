@@ -3237,6 +3237,7 @@
   "3e3a40cbf9002768": "Não foi possível clonar",
   "3e4009e52983e6cb": ["Copiar ", ["command"]],
   "3e40d8b828e2990d": ["Verifique se o Bottega está em execução em ", ["host"], "."],
+  "3e466688c3bcba1c": "Ative nos dois computadores. Ações em PRs exigem «Ler e agir» em ambos. Aplica-se somente a este telefone.",
   "3e54b96ccd99a3d1": [
     [
       "count",
@@ -3250,6 +3251,7 @@
   "3e57ed46943fa383": "Tentar cancelar novamente",
   "3e6dabf84db3ba18": "Enviar respostas",
   "3e707505cd7d6d4c": "As pré-visualizações de arquivos por streaming não estão disponíveis neste runtime.",
+  "3e7a22e2a9c7ddf1": "Manter solicitações de PR neste computador",
   "3e7ac644de5ef747": "Pesquisar arquivos",
   "3e8600bbd366d3b6": "Copiar link",
   "3ec5fb24a1d31358": "Limpar",
@@ -5623,7 +5625,6 @@
   "6f083128b9828423": "Desmarcar tudo",
   "6f0b0faf488b3b8f": "Os arquivos vistos estão ocultos nesta revisão.",
   "6f1c7414253a4eeb": "Reabrindo...",
-  "6f21c84690ec6efb": "Não foi possível salvar a configuração de compartilhamento",
   "6f4adb92c63e4dd7": [
     [
       "count",
@@ -5778,7 +5779,6 @@
   ],
   "728196a992e71c49": "Remover este projeto de todos os lugares",
   "728880184d08afe6": [["speed"], "×"],
-  "728ca0d5d0655924": "Compartilhar logins de hospedagem de código",
   "7299e21472c048ce": "Nenhum projeto correspondente",
   "729aee320c60dae6": "Ocultar todas",
   "72c1b10a02a4137e": "Conectando ao navegador...",
@@ -7607,6 +7607,7 @@
   "90ecdfedb06bde94": "Verifique a conexão com o ambiente e suas permissões nas configurações.",
   "90f531e74be9f1ea": ["O que vamos construir em ", ["project"], "?"],
   "9102cb0042528fe0": "Runtime",
+  "91072d09ef4105dc": "Compartilhe dados e ações de PR entre computadores conectados à mesma conta de hospedagem de código.",
   "911cf331aff7a987": "Editar rótulos",
   "911df238f32f635f": "Abrir documentos jurídicos no navegador externo",
   "912e399e7987bff4": "Você atingiu o limite de perfis. Exclua um perfil ou importe para um existente.",
@@ -9862,7 +9863,6 @@
   "b8a8a3eef202d4c7": "Mais antigos",
   "b8b564f4038a8c82": [["days"], "d ", ["hours"], "h"],
   "b8bb7c3bbe8631d1": "Abas de navegação",
-  "b8d47e7475f2b563": "Ative nos dois computadores para que o compartilhamento funcione. Aplica-se somente a este telefone.",
   "b8e877bba55ea3a9": "Custo",
   "b8e9427dcf37abec": "Remova parte do contexto do rascunho e tente novamente.",
   "b8f026420851a65e": "Pesquisar o conteúdo das threads",
@@ -10759,6 +10759,7 @@
   "cb7b45021f0dc0b9": ["Nenhum resultado para \"", ["query"], "\" em ", ["category"], "."],
   "cb9baad3d240ce09": "Open Bottega on your computer and sign in with the same account. This phone will connect automatically.",
   "cb9df5ba8a245f8d": ["Conectando a ", ["environment"], "..."],
+  "cba3ec93ce3bcb6d": "Compartilhar acesso a PRs",
   "cba52a6b34d8905d": "Indefinidamente",
   "cbb0ab0547a749c5": "Somente leitura",
   "cbb42841a3261502": [["title"], " ainda está arquivado. Tente novamente mais tarde."],
@@ -11085,7 +11086,6 @@
   ],
   "d0d71d3cd006e0d1": "Arquivar projeto",
   "d0d9c69b2d8345d7": "Criar novo link",
-  "d0e70e54f5db44cb": "Quando um computador estiver conectado ao GitHub, seus outros computadores também poderão usá-lo.",
   "d0e7baa9c0533d59": [
     "Os clones vão para ",
     ["path"],
@@ -12892,6 +12892,7 @@
   "f068d785016c5b55": ["Enviar esta mensagem de ", ["server"], "?"],
   "f080d6e3b4b5fd44": ["Remova anexos até restarem no máximo ", ["max"], "."],
   "f08d0c340f114844": "Os arquivos antigo e novo não têm quebra de linha no final.",
+  "f0942d1691a681c6": "Não foi possível salvar a configuração de acesso a PRs",
   "f0bfc2f4382b2a6c": "Excluir este rascunho?",
   "f0d1a3ad1f6a872f": [
     "Esse endereço leva a ",
@@ -13659,7 +13660,6 @@
   "ff10e831e3611536": "checkout rápido de worktree",
   "ff14af278ec777a8": ["Dispensar a mensagem de ", ["guestName"]],
   "ff2021d221bfa4f0": "Abrir",
-  "ff432d5d83e1261f": "Não compartilhar login com outros computadores",
   "ff4857d648aecb3d": "Conectar",
   "ff4b7df4c8768bb9": [["names"], " reagiu com o emoji de joinha"],
   "ff4de7e6d83a4e9b": "Correção de erros nas pranchetas solicitada",

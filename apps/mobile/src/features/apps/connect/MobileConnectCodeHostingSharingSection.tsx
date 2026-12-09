@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Connected mobile computer list, environment catalog entries, and pull request routing permissions.
- * [OUTPUT]: Icon-free "Cross-computer sharing" card with guidance copy and per-computer GitHub sharing permission menus.
+ * [OUTPUT]: Icon-free "Cross-computer sharing" card with PR access guidance and per-computer sharing permission menus.
  * [POS]: Rendered inside MobileConnectMoreSettings when at least 2 computers are online.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -9,7 +9,7 @@ import { useAtomValue } from "@effect/atom-react";
 import type { PullRequestRoutingPermission } from "@t3tools/client-runtime/connection";
 import { msg, useGT, useMessages, type Msg } from "gt-react-native";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../components/ui/AppText";
@@ -36,7 +36,7 @@ const SHARING_PERMISSION_OPTIONS: ReadonlyArray<SharingPermissionOption> = [
     value: "off",
     label: msg({ context: "pull request routing permission" })`Off`,
     statusSubtitle: msg`Not shared`,
-    menuDescription: msg`Do not share login with other computers`,
+    menuDescription: msg`Keep PR requests on this computer`,
   },
   {
     value: "read",
@@ -75,7 +75,6 @@ export function MobileConnectCodeHostingSharingSection({
     catalogReady: catalog.isReady,
     permissions,
     computers,
-    saving,
   });
 
   if (rows.length === 0) return null;
@@ -83,15 +82,15 @@ export function MobileConnectCodeHostingSharingSection({
   return (
     <SettingsSection
       title={gt`Cross-computer sharing`}
-      footer={gt`Enable on both computers for sharing to take effect. Applies only to this phone.`}
+      footer={gt`Enable on both computers. PR actions require Read and act on both. Applies only to this phone.`}
     >
       {/* Guidance header inside card (no master switch, no leading icon) */}
       <View className="gap-0.5 px-4 pt-3.5 pb-3">
         <Text textRole="body" className="font-t3-medium text-foreground">
-          {gt`Share code hosting logins`}
+          {gt`Share PR access`}
         </Text>
         <Text textRole="footnote" className="text-foreground-muted">
-          {gt`Once one computer is signed in to GitHub, your other computers can use it too.`}
+          {gt`Share PR data and actions across computers signed in to the same code hosting account.`}
         </Text>
       </View>
 
@@ -102,6 +101,31 @@ export function MobileConnectCodeHostingSharingSection({
           SHARING_PERMISSION_OPTIONS[0]!;
         const currentLabel = m(currentOption.label);
         const currentSubtitle = m(currentOption.statusSubtitle);
+        const computerDisplay = row.detail ? `${row.name} (${row.detail})` : row.name;
+        const triggerLabel = gt`${{ computer: computerDisplay }}, ${{ permission: currentLabel }}`;
+        const pillContent = (
+          <>
+            <Text
+              textRole="label"
+              numberOfLines={1}
+              className={
+                row.permission === "off"
+                  ? "font-t3-medium text-foreground-muted"
+                  : "font-t3-medium text-foreground"
+              }
+            >
+              {currentLabel}
+            </Text>
+            <SymbolView
+              name={{ ios: "chevron.up.chevron.down", android: "keyboard_arrow_down" }}
+              size={12}
+              weight="semibold"
+              tintColorClassName="accent-icon-muted"
+              type="monochrome"
+            />
+          </>
+        );
+
         return (
           <View key={row.environmentId}>
             <ListRowSeparator inset="content" />
@@ -110,76 +134,76 @@ export function MobileConnectCodeHostingSharingSection({
                 <Text textRole="body" numberOfLines={1} className="font-t3-medium text-foreground">
                   {row.name}
                 </Text>
+                {row.detail ? (
+                  <Text textRole="caption" numberOfLines={1} className="text-foreground-muted">
+                    {row.detail}
+                  </Text>
+                ) : null}
                 <Text textRole="caption" numberOfLines={1} className="text-foreground-muted">
                   {currentSubtitle}
                 </Text>
               </View>
 
-              <Menu
-                shouldOpenOnLongPress={false}
-                title={row.name}
-                actions={SHARING_PERMISSION_OPTIONS.map((option) => ({
-                  id: option.value,
-                  title: m(option.label),
-                  subtitle: m(option.menuDescription),
-                  state: row.permission === option.value ? ("on" as const) : ("off" as const),
-                  ...(row.disabled ? { attributes: { disabled: true } } : {}),
-                }))}
-                onPressAction={({ nativeEvent }) => {
-                  const next = nativeEvent.event;
-                  if (
-                    row.disabled ||
-                    !isPullRequestRoutingPermission(next) ||
-                    next === row.permission
-                  ) {
-                    return;
-                  }
-                  setSaving(true);
-                  void update({ environmentId: row.environmentId, permission: next }).then(
-                    (result) => {
-                      setSaving(false);
-                      if (result._tag === "Failure") {
-                        Dialog.alert(
-                          gt`Could not save code hosting sharing setting`,
-                          gt`Try again before leaving this screen.`,
-                        );
-                      }
-                    },
-                  );
-                }}
-              >
-                <Pressable
+              {row.disabled ? (
+                <View
+                  accessible
                   accessibilityRole="button"
-                  accessibilityLabel={gt`${{ computer: row.name }}, ${{ permission: currentLabel }}`}
-                  accessibilityState={{ disabled: row.disabled }}
-                  disabled={row.disabled}
-                  hitSlop={6}
-                  className={
-                    row.disabled
-                      ? "min-h-8 flex-row items-center gap-1 rounded-full border border-border-subtle bg-card px-2.5 py-1 opacity-45"
-                      : "min-h-8 flex-row items-center gap-1 rounded-full border border-border-subtle bg-card px-2.5 py-1 active:opacity-70"
-                  }
+                  accessibilityLabel={triggerLabel}
+                  accessibilityState={{ disabled: true }}
+                  className="min-h-8 flex-row items-center gap-1 rounded-full border border-border-subtle bg-card px-2.5 py-1 opacity-45"
                 >
-                  <Text
-                    textRole="label"
-                    numberOfLines={1}
+                  {pillContent}
+                </View>
+              ) : (
+                <Menu
+                  accessible
+                  accessibilityRole="button"
+                  accessibilityLabel={triggerLabel}
+                  shouldOpenOnLongPress={false}
+                  title={computerDisplay}
+                  actions={SHARING_PERMISSION_OPTIONS.map((option) => ({
+                    id: option.value,
+                    title: m(option.label),
+                    subtitle: m(option.menuDescription),
+                    state: row.permission === option.value ? ("on" as const) : ("off" as const),
+                    ...(saving ? { attributes: { disabled: true } } : {}),
+                  }))}
+                  onPressAction={({ nativeEvent }) => {
+                    const next = nativeEvent.event;
+                    if (
+                      saving ||
+                      !isPullRequestRoutingPermission(next) ||
+                      next === row.permission
+                    ) {
+                      return;
+                    }
+                    setSaving(true);
+                    void update({ environmentId: row.environmentId, permission: next }).then(
+                      (result) => {
+                        setSaving(false);
+                        if (result._tag === "Failure") {
+                          Dialog.alert(
+                            gt`Could not save PR access setting`,
+                            gt`Try again before leaving this screen.`,
+                          );
+                        }
+                      },
+                    );
+                  }}
+                >
+                  <View
+                    accessible={false}
+                    importantForAccessibility="no-hide-descendants"
                     className={
-                      row.permission === "off"
-                        ? "font-t3-medium text-foreground-muted"
-                        : "font-t3-medium text-foreground"
+                      saving
+                        ? "min-h-8 flex-row items-center gap-1 rounded-full border border-border-subtle bg-card px-2.5 py-1 opacity-45"
+                        : "min-h-8 flex-row items-center gap-1 rounded-full border border-border-subtle bg-card px-2.5 py-1"
                     }
                   >
-                    {currentLabel}
-                  </Text>
-                  <SymbolView
-                    name={{ ios: "chevron.up.chevron.down", android: "keyboard_arrow_down" }}
-                    size={12}
-                    weight="semibold"
-                    tintColorClassName="accent-icon-muted"
-                    type="monochrome"
-                  />
-                </Pressable>
-              </Menu>
+                    {pillContent}
+                  </View>
+                </Menu>
+              )}
             </View>
           </View>
         );

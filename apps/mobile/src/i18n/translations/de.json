@@ -3255,6 +3255,7 @@
   "3e3a40cbf9002768": "Klonen fehlgeschlagen",
   "3e4009e52983e6cb": [["command"], " kopieren"],
   "3e40d8b828e2990d": ["Stelle sicher, dass Bottega auf ", ["host"], " läuft."],
+  "3e466688c3bcba1c": "Auf beiden Computern aktivieren. Für PR-Aktionen ist auf beiden „Lesen und handeln“ erforderlich. Gilt nur für dieses Telefon.",
   "3e54b96ccd99a3d1": [
     [
       "count",
@@ -3268,6 +3269,7 @@
   "3e57ed46943fa383": "Abbrechen wiederholen",
   "3e6dabf84db3ba18": "Antworten senden",
   "3e707505cd7d6d4c": "Streamende Dateivorschauen sind in dieser Laufzeitumgebung nicht verfügbar.",
+  "3e7a22e2a9c7ddf1": "PR-Anfragen auf diesem Computer belassen",
   "3e7ac644de5ef747": "Dateien durchsuchen",
   "3e8600bbd366d3b6": "Link kopieren",
   "3ec5fb24a1d31358": "Löschen",
@@ -5652,7 +5654,6 @@
   "6f083128b9828423": "Alle abwählen",
   "6f0b0faf488b3b8f": "Angesehene Dateien sind in diesem Review ausgeblendet.",
   "6f1c7414253a4eeb": "Erledigt wird aufgehoben...",
-  "6f21c84690ec6efb": "Einstellung für geteilte Code-Hosting-Anmeldung konnte nicht gespeichert werden",
   "6f4adb92c63e4dd7": [
     [
       "count",
@@ -5807,7 +5808,6 @@
   ],
   "728196a992e71c49": "Dieses Projekt überall entfernen",
   "728880184d08afe6": [["speed"], "×"],
-  "728ca0d5d0655924": "Code-Hosting-Anmeldungen teilen",
   "7299e21472c048ce": "Keine passenden Projekte",
   "729aee320c60dae6": "Alle ausblenden",
   "72c1b10a02a4137e": "Verbindung zum Browser wird hergestellt...",
@@ -7628,6 +7628,7 @@
   "90ecdfedb06bde94": "Prüfe die Verbindung zur Umgebung und deine Berechtigungen für Einstellungen.",
   "90f531e74be9f1ea": ["Was sollen wir in ", ["project"], " bauen?"],
   "9102cb0042528fe0": "Laufzeit",
+  "91072d09ef4105dc": "PR-Daten und -Aktionen zwischen Computern teilen, die bei demselben Code-Hosting-Konto angemeldet sind.",
   "911cf331aff7a987": "Labels bearbeiten",
   "911df238f32f635f": "Rechtsdokumente im externen Browser öffnen",
   "912e399e7987bff4": "Du hast das Profillimit erreicht. Lösche ein Profil oder importiere in ein bestehendes.",
@@ -9881,7 +9882,6 @@
   "b8a8a3eef202d4c7": "Älteste",
   "b8b564f4038a8c82": [["days"], " T. ", ["hours"], " Std."],
   "b8bb7c3bbe8631d1": "Tableiste",
-  "b8d47e7475f2b563": "Auf beiden Computern aktivieren, damit die Freigabe wirkt. Gilt nur für dieses Telefon.",
   "b8e877bba55ea3a9": "Kosten",
   "b8e9427dcf37abec": "Entferne einen Teil des Kontexts aus dem Entwurf und versuch es erneut.",
   "b8f026420851a65e": "Thread-Inhalte durchsuchen",
@@ -10790,6 +10790,7 @@
   "cb7b45021f0dc0b9": ["Keine Treffer für „", ["query"], "“ in ", ["category"], "."],
   "cb9baad3d240ce09": "Open Bottega on your computer and sign in with the same account. This phone will connect automatically.",
   "cb9df5ba8a245f8d": ["Verbindung zu ", ["environment"], " wird hergestellt..."],
+  "cba3ec93ce3bcb6d": "PR-Zugriff teilen",
   "cba52a6b34d8905d": "Unbegrenzt",
   "cbb0ab0547a749c5": "Nur lesen",
   "cbb42841a3261502": [["title"], " ist noch archiviert. Versuch es später erneut."],
@@ -11119,7 +11120,6 @@
   ],
   "d0d71d3cd006e0d1": "Projekt archivieren",
   "d0d9c69b2d8345d7": "Neuen Link erstellen",
-  "d0e70e54f5db44cb": "Sobald ein Computer bei GitHub angemeldet ist, können deine anderen Computer diese Anmeldung mitnutzen.",
   "d0e7baa9c0533d59": [
     "Klone landen unter ",
     ["path"],
@@ -12936,6 +12936,7 @@
   "f068d785016c5b55": ["Diese Nachricht von ", ["server"], " senden?"],
   "f080d6e3b4b5fd44": ["Entferne Anhänge, bis es höchstens ", ["max"], " sind."],
   "f08d0c340f114844": "Alte und neue Datei haben keinen Zeilenumbruch am Dateiende.",
+  "f0942d1691a681c6": "PR-Zugriffseinstellung konnte nicht gespeichert werden",
   "f0bfc2f4382b2a6c": "Diesen Entwurf löschen?",
   "f0d1a3ad1f6a872f": [
     "Diese Adresse führt zu ",
@@ -13709,7 +13710,6 @@
   "ff10e831e3611536": "schneller worktree-checkout",
   "ff14af278ec777a8": ["Nachricht von ", ["guestName"], " verwerfen"],
   "ff2021d221bfa4f0": "Öffnen",
-  "ff432d5d83e1261f": "Anmeldung nicht mit anderen Computern teilen",
   "ff4857d648aecb3d": "Verbinden",
   "ff4b7df4c8768bb9": [["names"], " hat mit „Daumen hoch“ reagiert"],
   "ff4de7e6d83a4e9b": "Korrektur von Zeichenflächenfehlern angefragt",
