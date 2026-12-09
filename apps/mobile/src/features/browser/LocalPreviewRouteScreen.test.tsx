@@ -9,7 +9,10 @@ const { Children, loaded } = vi.hoisted(() => ({
 }));
 
 vi.mock("react-native", () => ({ View: Children }));
-vi.mock("react-native-safe-area-context", () => ({ SafeAreaView: Children }));
+vi.mock("react-native-safe-area-context", () => ({
+  SafeAreaView: Children,
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
 vi.mock("@react-navigation/native", () => ({ useNavigation: () => ({ goBack: vi.fn() }) }));
 vi.mock("../../components/ui/AppText", () => ({ AppText: Children }));
 vi.mock("../../components/ui/Dialog", () => ({ alert: vi.fn() }));

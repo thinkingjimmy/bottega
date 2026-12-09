@@ -1352,10 +1352,10 @@ index 0000000000000000000000000000000000000000..370c5bbd6f13d5b5c35a40f8ccc55d65
 +}
 diff --git a/vendor/bottega-personal-shell.mjs b/vendor/bottega-personal-shell.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..723e39f8363ce79d2863cb85e4755515d2e22130
+index 0000000000000000000000000000000000000000..5d5153d81bd92c675d6a79218678e8fe7e5c3bda
 --- /dev/null
 +++ b/vendor/bottega-personal-shell.mjs
-@@ -0,0 +1,914 @@
+@@ -0,0 +1,985 @@
 +/**
 + * [INPUT]: Open Artifact 0.20.0 Shell, Home, and editor documents and their pinned entry assets.
 + * [OUTPUT]: Personal mode, artifact refresh, feedback, managed Design controls, held-back feature guards, remote capability timeouts, randomUUID fallback, and the editor address for a Shell reached as localhost.
@@ -1434,9 +1434,26 @@ index 0000000000000000000000000000000000000000..723e39f8363ce79d2863cb85e4755515
 +  /* Leave the Design editor's top-right canvas controls accessible. */
 +  top: 60px;
 +}
++@media (max-width: 760px) {
++  [data-bottega-artifact-card="design"] {
++    top: 102px;
++  }
++}
++@media (max-width: 355px) {
++  [data-bottega-artifact-card="design"] {
++    top: 134px;
++  }
++}
 +[data-bottega-toolbar-bottom] [data-bottega-artifact-card="design"],
 +[data-bottega-artifact-card="design"][data-bottega-toolbar-bottom] {
++  top: 60px;
 +  bottom: 60px;
++}
++@media (max-width: 355px) {
++  [data-bottega-toolbar-bottom] [data-bottega-artifact-card="design"],
++  [data-bottega-artifact-card="design"][data-bottega-toolbar-bottom] {
++    bottom: 92px;
++  }
 +}
 +@media (prefers-reduced-motion: no-preference) {
 +  [data-bottega-artifact-card] {
@@ -1467,6 +1484,56 @@ index 0000000000000000000000000000000000000000..723e39f8363ce79d2863cb85e4755515
 +  --color-chrome-muted: ${themeColor("MUTED_ICON", "fg-muted")};
 +  --color-chrome-hover: ${themeColor("TOOLBAR_HOVER", "hover")};
 +  --color-chrome-focus: var(--bottega-focus);
++  max-width: calc(100vw - 16px);
++  flex-wrap: wrap;
++  justify-content: center;
++}
++[data-bottega-ask-icon] { display: none; }
++@media (max-width: 520px) {
++  [data-focus-region="tools"] {
++    column-gap: 2px;
++    row-gap: 4px;
++  }
++  [data-bottega-ask-tool] {
++    position: relative;
++    min-width: 0;
++    width: 32px;
++    margin-left: 0;
++    padding-inline: 0;
++  }
++  [data-focus-region="tools"].dc-compact-tools [data-bottega-ask-tool] {
++    width: 28px;
++  }
++  [data-bottega-ask-label] {
++    position: absolute;
++    width: 1px;
++    height: 1px;
++    padding: 0;
++    margin: -1px;
++    overflow: hidden;
++    clip-path: inset(50%);
++    white-space: nowrap;
++    border: 0;
++  }
++  [data-bottega-ask-icon] { display: inline-block; }
++  [data-bottega-ask-fallback-icon] { display: none; }
++  [data-bottega-ask-busy] {
++    position: absolute;
++    top: 4px;
++    right: 4px;
++  }
++}
++@media (max-width: 380px) {
++  [data-focus-region="tools"]:not(.dc-compact-tools) button {
++    width: 30px;
++    height: 30px;
++  }
++}
++@media (max-width: 760px) {
++  [data-focus-region="tools"].dc-compact-tools {
++    max-width: calc(100vw - 24px);
++    flex-wrap: wrap;
++  }
 +}
 +[data-focus-region="tools"] button { background-color: transparent; }
 +[data-focus-region="tools"] button:enabled:hover { background-color: var(--color-chrome-hover); }
@@ -1777,6 +1844,10 @@ index 0000000000000000000000000000000000000000..723e39f8363ce79d2863cb85e4755515
 +    // Comment cards and their menus live in a shadow root with its own stylesheet.
 +    ['--cds-radius-card:calc(.75rem * var(--cds-rem-scale,1))', '--cds-radius-card:var(--radius-control)'],
 +    ['rounded-[calc(var(--cds-radius)+var(--cds-menu-gutter,calc(0.25rem*var(--cds-rem-scale,1))))]', 'rounded-card'],
++    [
++      'd.jsxs(_t,{size:"lg",pressed:A,className:Te(o?"px-1.5":"ml-1 min-w-[100px] gap-1.5 bg-chrome-hover px-3 hover:bg-chrome-line",!t.available&&!A&&"text-chrome-muted"),onClick:()=>n(!A),children:[t.busy?d.jsx("span",{className:"size-1.5 shrink-0 animate-pulse rounded-full bg-warning"}):null,d.jsxs("span",{className:o&&!t.available?"sr-only":void 0,children:["Ask ",i]}),o&&!t.available?d.jsx(cm,{className:"size-4"}):null]})',
++      'd.jsxs(_t,{size:"lg",pressed:A,"aria-label":`Ask ${i}`,"data-bottega-ask-tool":"",className:Te(o?"px-1.5":"ml-1 min-w-[100px] gap-1.5 bg-chrome-hover px-3 hover:bg-chrome-line",!t.available&&!A&&"text-chrome-muted"),onClick:()=>n(!A),children:[t.busy?d.jsx("span",{"data-bottega-ask-busy":"",className:"size-1.5 shrink-0 animate-pulse rounded-full bg-warning"}):null,d.jsxs("span",{"data-bottega-ask-label":"",className:o&&!t.available?"sr-only":void 0,children:["Ask ",i]}),d.jsx(lm,{"data-bottega-ask-icon":"","aria-hidden":!0,className:"size-5",strokeWidth:1.5}),o&&!t.available?d.jsx(cm,{"data-bottega-ask-fallback-icon":"",className:"size-4"}):null]})',
++    ],
 +    [
 +      'className:"pointer-events-auto w-[min(560px,calc(100vw-32px))] rounded-xl bg-surface p-2 shadow-popup"',
 +      '"data-bottega-ask":"",className:"pointer-events-auto w-[min(560px,calc(100vw-32px))] rounded-xl bg-surface p-2 shadow-popup"',
