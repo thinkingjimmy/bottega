@@ -28,7 +28,7 @@ export function environmentAvailabilityLabel(
 }
 
 export function useSidebarRowEnvironmentAvailability(input: {
-  readonly variant: "card" | "slim" | "folder" | "folder-multiline";
+  readonly variant: "card" | "slim" | "folder" | "folder-multiline" | "outline";
   readonly variantAction: "settle" | "unsettle" | "unsnooze";
   readonly snoozeWakeLabelText: string | null;
   readonly pendingSync: boolean;
