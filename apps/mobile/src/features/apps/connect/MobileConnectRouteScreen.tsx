@@ -432,7 +432,10 @@ function ConfiguredMobileConnectRouteScreen() {
                   isDark={isDark}
                   onSelect={(computer) => setSelectedEnvironmentId(computer.environmentId)}
                 />
-                <MobileConnectMoreSettings connectedComputerCount={onlineCount} />
+                <MobileConnectMoreSettings
+                  computers={computers}
+                  connectedComputerCount={onlineCount}
+                />
               </>
             )}
           </>

@@ -768,6 +768,7 @@
   ],
   "10de548c96c85de5": "Tecla Retorno",
   "10f5f1cd2604f6b7": "Prueba",
+  "1106ec7a22d9ec05": "Permitir comentar, fusionar y realizar otras acciones en PR",
   "111753b9d199c017": [
     [
       "count",
@@ -2136,6 +2137,7 @@
   "2a2660f4ff5ab85f": "recurrente",
   "2a29fb41bba03127": ["Fórmula: ", ["speech"]],
   "2a2f509dc02395c0": "Hacer clic en el navegador de vista previa",
+  "2a5a7a4b0e7218a2": "Alertas",
   "2a61b633ec5035a5": "Aún no hay agentes",
   "2a6996f273ed3e20": ["Se muestran ", ["listed"], " de ", ["total"]],
   "2a69e5a7c987613a": "Uso del ordenador",
@@ -2817,6 +2819,7 @@
   "376c1a919cb09310": "Cargar más archivos",
   "377aa4ea24aa0c3b": "Guarda la tarea para obtener su URL de webhook.",
   "3784848cc2c6116c": "Controlar vistas previas",
+  "378f8cb35ac0e8fd": "Comparte datos de PR solo para lectura",
   "37c2334897cd002b": ["Fase ", ["number"]],
   "37c363ef09a08a15": ["quitó la etiqueta ", ["label"]],
   "37cf0f199f9afac1": "Dejar de seguir",
@@ -3654,7 +3657,6 @@
     ]
   ],
   "46c9b68e8ae24217": "Proyecto",
-  "46daf6cc32649428": "Show agent progress on the Lock Screen",
   "46db66aa80b96c4f": [
     [
       "count",
@@ -5014,7 +5016,6 @@
   "657347e47cac502f": "El decodificador de vídeo se retrasó. Reconectando…",
   "6584426816280685": "Entorno no conectado",
   "65981672e5826f72": "No se pudieron cargar los borradores guardados. Inténtalo de nuevo.",
-  "6599b93251125196": "Notify this phone when an agent finishes",
   "659c3e2a86becef7": "Comprobar las issues vinculadas",
   "65a0c52354e19a48": [
     "Esta compilación ",
@@ -5128,6 +5129,7 @@
     " ejecuta una versión anterior del servidor y se excluye de los totales."
   ],
   "67be8dbe33272c02": "El proveedor no pudo completar esta acción. Inténtalo de nuevo.",
+  "67c6de7f0d6c3b70": [["computer"], ", ", ["permission"]],
   "67dd97f8d99d90cf": [
     "Este cliente necesita un servidor más reciente. Actualiza Bottega en ",
     ["host"],
@@ -5619,6 +5621,7 @@
   "6f083128b9828423": "Deseleccionar todo",
   "6f0b0faf488b3b8f": "Los archivos vistos están ocultos en esta revisión.",
   "6f1c7414253a4eeb": "Quitando de resueltos...",
+  "6f21c84690ec6efb": "No se pudo guardar el ajuste para compartir inicio de sesión",
   "6f4adb92c63e4dd7": [
     [
       "count",
@@ -5773,6 +5776,7 @@
   ],
   "728196a992e71c49": "Quitar este proyecto en todas partes",
   "728880184d08afe6": [["speed"], "×"],
+  "728ca0d5d0655924": "Compartir inicios de sesión de alojamiento de código",
   "7299e21472c048ce": "No hay proyectos coincidentes",
   "729aee320c60dae6": "Ocultar todo",
   "72c1b10a02a4137e": "Conectando con el navegador...",
@@ -6420,6 +6424,7 @@
   "7d916906b652735a": "Solicitud copiada. Envíala al administrador de tu espacio de trabajo.",
   "7d9704d50fa99df2": "Respuesta",
   "7d9a000125d26271": "Tamaños separados para código y terminal",
+  "7dc58c8d471b66d1": "Mostrar el progreso del Agent en la pantalla de bloqueo",
   "7dce70852af638f8": "Modelo no disponible",
   "7dd58ad67a6de5ba": "nadie",
   "7de1163e87f29054": "Se agotó el tiempo de espera del relay al contactar con el endpoint del entorno.",
@@ -6488,6 +6493,7 @@
   "7f463c58b28ebd44": ["Current version ", ["version"]],
   "7f4aa5f6eee7e85e": "Guardar y activar",
   "7f6dda27bd0ba283": [["message"], " Elige otro modelo."],
+  "7f6eb839da3a326f": "Puede leer y actuar sobre PR",
   "7f700cec3baf64a3": [
     "Puede que ",
     ["via"],
@@ -7893,6 +7899,7 @@
   "95e2dbc011342486": ["Reducir ", ["label"]],
   "95f83c7a8fca3def": "Fusionar de vuelta al origen",
   "96049c45cbd5f0e5": "No se pudieron cargar los turnos anteriores. Vuelve a intentarlo.",
+  "96092f69451f681c": "Compartir datos de PR con otros ordenadores activados",
   "960c41b8acd78b7a": "se restablece ahora",
   "96134ae75e3f865b": [
     [
@@ -8539,6 +8546,7 @@
   "9fca105591200fcf": "iPad (This device)",
   "9fcf43f2644e7fe9": "Los proveedores compatibles aprueban las acciones rutinarias; los demás siguen preguntando.",
   "9fe662d0d3580421": ["Cargando reglas y skills de ", ["provider"]],
+  "9fe82cc5ff72fe82": "Contraer",
   "9fe86c1eda93d28b": ["Imagen no disponible. ", ["detail"]],
   "9ff3645f0472c778": [
     [
@@ -9475,7 +9483,6 @@
   "b1be806dc7b23b2f": "No se pudo cargar esta issue",
   "b1c9b9106ce7b55e": "Creando rama",
   "b1d87311205e4008": "Ver el mensaje original",
-  "b2050136c180021a": "Share code hosting logins across my computers",
   "b20b211e83d282ce": "cola",
   "b20c254fc4f4c948": "Ejecutando un subagente",
   "b21176a27c782f61": "Busca personas y equipos con acceso a este repositorio.",
@@ -9865,6 +9872,7 @@
   "b8a8a3eef202d4c7": "Más antiguos",
   "b8b564f4038a8c82": [["days"], " d ", ["hours"], " h"],
   "b8bb7c3bbe8631d1": "Pestañas de navegación",
+  "b8d47e7475f2b563": "Actívalo en ambos ordenadores para que surta efecto. Solo se aplica a este teléfono.",
   "b8e877bba55ea3a9": "Coste",
   "b8e9427dcf37abec": "Quita parte del contexto del borrador e inténtalo de nuevo.",
   "b8f026420851a65e": "Buscar en el contenido de los hilos",
@@ -10897,7 +10905,6 @@
   "ce4c1599719b5fd0": "Ajuste de línea",
   "ce56f2b3158d3b23": "Inicializa también los submódulos anidados.",
   "ce60d0ef054940d7": "webhook",
-  "ce6624f003c6070d": "If one computer is signed in to GitHub, your other computers can use it too.",
   "ce7cbc4e256df670": "Actualizaciones del servidor y los proveedores",
   "ce89e5688d38d96b": "Borrar búsqueda de etiquetas",
   "ceaaa8a697aee9fd": "Objetivo",
@@ -11086,6 +11093,7 @@
   ],
   "d0d71d3cd006e0d1": "Archivar proyecto",
   "d0d9c69b2d8345d7": "Crear enlace nuevo",
+  "d0e70e54f5db44cb": "Cuando un ordenador haya iniciado sesión en GitHub, tus otros ordenadores también podrán usarla.",
   "d0e7baa9c0533d59": [
     "Los clones van a ",
     ["path"],
@@ -11252,6 +11260,7 @@
   "d42409c87096a45e": [["provider"], ". ", ["detail"], "."],
   "d42a2b9261acefcf": "Ver instrucciones",
   "d434264a12bbb47c": "Otros modelos",
+  "d43448961c49d5b8": "Notificar a este teléfono cuando un Agent termine",
   "d43bc620c41b02e2": ["Modelo local · ", ["size"]],
   "d4471bc42477dbff": "Se buscó en la web",
   "d45c9b60b0f0ab3d": "No se pudo activar el dictado en la nube",
@@ -12855,6 +12864,7 @@
   "ef2f7c9e97179446": ["¿Permitir que ", ["server"], " ejecute ", ["tool"], "?"],
   "ef321515d35aa916": "Instala una compilación más reciente de la app para activar las notificaciones",
   "ef377d50bcee71d5": "Sign in with the same Bottega account as your computer to discover and connect your computers automatically.",
+  "ef48254bf55e62d7": "Compartir entre ordenadores",
   "ef53234e7822c472": "Conecta un entorno para ver y crear tareas programadas.",
   "ef5fd3138f95f318": "No se pudieron cargar todos los archivados",
   "ef6f24ec951d5f6b": [
@@ -13664,10 +13674,12 @@
   "ff10e831e3611536": "checkout rápido de worktrees",
   "ff14af278ec777a8": ["Descartar el mensaje de ", ["guestName"]],
   "ff2021d221bfa4f0": "Abrir",
+  "ff432d5d83e1261f": "No compartir el inicio de sesión con otros ordenadores",
   "ff4857d648aecb3d": "Conectar",
   "ff4b7df4c8768bb9": [["names"], " reaccionó con el emoji de pulgar arriba"],
   "ff4de7e6d83a4e9b": "Se solicitó corregir los errores de las mesas de trabajo",
   "ff56417bdb195448": ["Entorno: ", ["environment"]],
+  "ff5b5ded874ab25b": "Sin compartir",
   "ff6670e91c97a037": "Abriendo adjunto…",
   "ff6c7578d7672602": [
     [

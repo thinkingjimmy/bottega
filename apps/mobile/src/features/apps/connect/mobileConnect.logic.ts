@@ -1,6 +1,6 @@
 /**
- * [INPUT]: Mobile saved connections, relay-discovered account computers, discovery error state, and persisted removed environment IDs.
- * [OUTPUT]: Deduplicated mobile computer list for the Connect tree, hero card summary, and discovery notice resolution.
+ * [INPUT]: Mobile saved connections, relay-discovered account computers, catalog routing permissions, discovery error state, and persisted removed environment IDs.
+ * [OUTPUT]: Deduplicated mobile computer list for the Connect tree, code hosting sharing rows, hero card summary, and discovery notice resolution.
  * [POS]: Pure domain model for mobile Connect screens.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -11,7 +11,14 @@ import {
   type ConnectIncompatibility,
 } from "@t3tools/client-runtime/bottega/connect-compatibility";
 import { resolveEnvironmentListAvailability } from "@t3tools/client-runtime/bottega/environment-availability";
-import { type ConnectionAttemptError } from "@t3tools/client-runtime/connection";
+import {
+  type ConnectionAttemptError,
+  type ConnectionCatalogEntry,
+  type PullRequestRoutingPermission,
+  type StoredPullRequestRoutingPermission,
+  pullRequestRoutingConnectionKey,
+  pullRequestRoutingPermissionFor,
+} from "@t3tools/client-runtime/connection";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import type { Discovery } from "@t3tools/client-runtime/relay";
 import {
@@ -199,4 +206,46 @@ export function resolveMobileDiscoveryNotice(input: {
     detail,
     traceId: rawError?.traceId ?? null,
   };
+}
+
+export interface MobileCodeHostingSharingRow {
+  readonly environmentId: EnvironmentId;
+  readonly name: string;
+  readonly permission: PullRequestRoutingPermission;
+  readonly disabled: boolean;
+}
+
+/**
+ * Resolves per-computer code hosting sharing rows in the same display order and naming
+ * as the Connect computer tree, backed by the connection catalog's routing permissions.
+ */
+export function buildMobileCodeHostingSharingRows(input: {
+  readonly catalogEntries: ReadonlyMap<EnvironmentId, ConnectionCatalogEntry>;
+  readonly catalogReady: boolean;
+  readonly permissions: ReadonlyArray<StoredPullRequestRoutingPermission>;
+  readonly computers: ReadonlyArray<MobileConnectComputer>;
+  readonly saving: boolean;
+}): ReadonlyArray<MobileCodeHostingSharingRow> {
+  const computerById = new Map<EnvironmentId, { computer: MobileConnectComputer; order: number }>();
+  input.computers.forEach((computer, index) => {
+    computerById.set(computer.environmentId, { computer, order: index });
+  });
+
+  const rows: Array<MobileCodeHostingSharingRow & { readonly order: number }> = [];
+  for (const entry of input.catalogEntries.values()) {
+    const environmentId = entry.target.environmentId;
+    const match = computerById.get(environmentId);
+    rows.push({
+      environmentId,
+      name: match?.computer.name ?? entry.target.label,
+      permission: pullRequestRoutingPermissionFor(entry, input.permissions),
+      disabled:
+        !input.catalogReady || input.saving || pullRequestRoutingConnectionKey(entry) === null,
+      order: match?.order ?? Number.MAX_SAFE_INTEGER,
+    });
+  }
+
+  return rows
+    .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name))
+    .map(({ order: _order, ...row }) => row);
 }

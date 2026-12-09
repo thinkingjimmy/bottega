@@ -1,10 +1,16 @@
 /**
- * [INPUT]: Synthetic saved mobile environments, relay discovery maps, and remembered disconnect IDs.
- * [OUTPUT]: Unit tests for mobile Connect deduplication, sorting, display naming, and PRD §8.6 copy rules.
+ * [INPUT]: Synthetic saved mobile environments, relay discovery maps, catalog routing entries, and remembered disconnect IDs.
+ * [OUTPUT]: Unit tests for mobile Connect deduplication, sorting, display naming, code hosting sharing rows, and PRD §8.6 copy rules.
  * [POS]: Covers pure mobile Connect domain logic.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import {
+  BearerConnectionTarget,
+  type ConnectionCatalogEntry,
+  RelayConnectionTarget,
+  pullRequestRoutingConnectionKey,
+} from "@t3tools/client-runtime/connection";
 import type { Discovery } from "@t3tools/client-runtime/relay";
 import {
   DEFAULT_SERVER_SETTINGS,
@@ -17,6 +23,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { EnvironmentPresentation } from "../../../state/environments";
 import {
+  buildMobileCodeHostingSharingRows,
   buildMobileComputerList,
   onlineComputerNames,
   resolveMobileDiscoveryNotice,
@@ -322,9 +329,20 @@ describe("buildMobileComputerList", () => {
       "Rename and icon",
       "Sign it out of my account",
       "Advanced",
-      "Notify this phone when an agent finishes",
-      "Show agent progress on the Lock Screen",
-      "Share code hosting logins across my computers",
+      "Alerts",
+      "Notify this phone when an Agent finishes",
+      "Show Agent progress on the Lock Screen",
+      "Cross-computer sharing",
+      "Share code hosting logins",
+      "Once one computer is signed in to GitHub, your other computers can use it too.",
+      "Enable on both computers for sharing to take effect. Applies only to this phone.",
+      "Not shared",
+      "Shares PR data for reading",
+      "Can read and act on PRs",
+      "Do not share login with other computers",
+      "Share PR data with other enabled computers",
+      "Allow commenting, merging, and other PR actions",
+      "Could not save code hosting sharing setting",
       "Next step: sign in on your computer",
       "Want to add another computer? Open Bottega on it and sign in to the same account. It appears here automatically.",
     ];
@@ -382,5 +400,105 @@ describe("resolveMobileDiscoveryNotice", () => {
       detail: "Relay returned 503",
       traceId: "trc_123",
     });
+  });
+});
+
+describe("buildMobileCodeHostingSharingRows", () => {
+  it("resolves custom computer names, tree ordering, permissions, and disabled states", () => {
+    const mbpId = EnvironmentId.make("env-mbp");
+    const miniId = EnvironmentId.make("env-mini");
+    const extraId = EnvironmentId.make("env-extra");
+
+    const computers = buildMobileComputerList({
+      environments: [
+        makeEnvironment({
+          id: miniId,
+          label: "mac-mini.local",
+          displayName: "JimmyWong 的 Mac mini",
+          connected: false,
+        }),
+        makeEnvironment({
+          id: mbpId,
+          label: "jimmys-mbp.local",
+          displayName: "Jimmy's MacBook Pro",
+          connected: true,
+        }),
+      ],
+      discoveredEnvironments: new Map(),
+      removedEnvironmentIds: new Set(),
+    });
+
+    const mbpEntry: ConnectionCatalogEntry = {
+      target: new RelayConnectionTarget({ environmentId: mbpId, label: "jimmys-mbp.local" }),
+      profile: Option.none(),
+      enabled: true,
+    };
+    const miniEntry: ConnectionCatalogEntry = {
+      target: new RelayConnectionTarget({ environmentId: miniId, label: "mac-mini.local" }),
+      profile: Option.none(),
+      enabled: true,
+    };
+    const unkeyedEntry: ConnectionCatalogEntry = {
+      target: new BearerConnectionTarget({
+        environmentId: extraId,
+        label: "Backup Box",
+        connectionId: "conn-extra",
+      }),
+      profile: Option.none(),
+      enabled: true,
+    };
+
+    const mbpKey = pullRequestRoutingConnectionKey(mbpEntry);
+    expect(mbpKey).not.toBeNull();
+
+    const catalogEntries = new Map<EnvironmentId, ConnectionCatalogEntry>([
+      [extraId, unkeyedEntry],
+      [miniId, miniEntry],
+      [mbpId, mbpEntry],
+    ]);
+
+    const rows = buildMobileCodeHostingSharingRows({
+      catalogEntries,
+      catalogReady: true,
+      permissions: [
+        {
+          environmentId: mbpId,
+          connectionKey: mbpKey!,
+          permission: "read",
+        },
+      ],
+      computers,
+      saving: false,
+    });
+
+    expect(rows).toEqual([
+      {
+        environmentId: mbpId,
+        name: "Jimmy's MacBook Pro",
+        permission: "read",
+        disabled: false,
+      },
+      {
+        environmentId: miniId,
+        name: "JimmyWong 的 Mac mini",
+        permission: "off",
+        disabled: false,
+      },
+      {
+        environmentId: extraId,
+        name: "Backup Box",
+        permission: "off",
+        disabled: true,
+      },
+    ]);
+
+    const whileSaving = buildMobileCodeHostingSharingRows({
+      catalogEntries,
+      catalogReady: true,
+      permissions: [],
+      computers,
+      saving: true,
+    });
+    expect(whileSaving.every((row) => row.disabled)).toBe(true);
   });
 });
