@@ -1623,6 +1623,7 @@
   "134f15fef3d90829": "Next page",
   "1353c99d1abbf66b": ["An instance named '", ["id"], "' already exists."],
   "1357cc5fe3b18206": "This connection needs permission to view and manage Bottega Connect settings.",
+  "135da465e56d2ce3": [["count"], " of ", ["total"]],
   "135dc50eb50cd920": "Could not forget the link",
   "1361771d4805f012": [
     [
@@ -6640,6 +6641,7 @@
   ],
   "465f0a0a3fb6f95c": "Send attachments",
   "465febf92b6bed6c": "Refreshing diff…",
+  "46694a7bc1cbc864": ["All (", ["count"], ")"],
   "466fedece1f482ae": "Model",
   "467875da50db85b7": "new thread project provider reasoning effort",
   "467c8192b9726ba6": "Un-settle thread",
@@ -8826,6 +8828,7 @@
   "5da082b32876f6ff": "Drag in the preview browser",
   "5dbd0ec36daececc": "Toggle thread details",
   "5dbdd54325665f31": "Repo",
+  "5dbebb5407990bae": ["Configure local Android emulator directory for ", ["environment"]],
   "5dc7320dc334362a": "Apple Speech does not support this language.",
   "5dcc608130058a91": "You can read this question but not answer it here.",
   "5dd232f61ab522d2": "Automatically pull",
@@ -12442,6 +12445,7 @@
   "81665d075454d4f3": [["label"], ": Limited."],
   "8166890d0907697b": [["label"], " needs a pairing code"],
   "81675c35f60dde97": "Keybinding for new keybinding",
+  "816cad8f0315ad95": "Environment",
   "816f1f01719edfb5": "Add a project, or start without one.",
   "81709882b9996586": "Attach files",
   "81770023a27be38a": "speech voice transcription vocabulary names glossary alias",

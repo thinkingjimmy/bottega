@@ -1624,6 +1624,7 @@
   "134f15fef3d90829": "Nästa sida",
   "1353c99d1abbf66b": ["En instans med namnet '", ["id"], "' finns redan."],
   "1357cc5fe3b18206": "Den här anslutningen behöver behörighet att visa och hantera Bottega Connect-inställningar.",
+  "135da465e56d2ce3": [["count"], " av ", ["total"]],
   "135dc50eb50cd920": "Kunde inte glömma länken",
   "1361771d4805f012": [
     [
@@ -6672,6 +6673,7 @@
   ],
   "465f0a0a3fb6f95c": "Skicka bilagor",
   "465febf92b6bed6c": "Uppdaterar diff…",
+  "46694a7bc1cbc864": ["Alla (", ["count"], ")"],
   "466fedece1f482ae": "Modell",
   "467875da50db85b7": "ny tråd projekt leverantör resonemang ansträngning reasoning effort",
   "467c8192b9726ba6": "Markera tråden som ej klar",
@@ -8877,6 +8879,7 @@
   "5da082b32876f6ff": "Dra i förhandsvisningswebbläsaren",
   "5dbd0ec36daececc": "Växla tråddetaljer",
   "5dbdd54325665f31": "Repo",
+  "5dbebb5407990bae": ["Konfigurera lokal katalog för Android-emulator för ", ["environment"]],
   "5dc7320dc334362a": "Apple Speech stöder inte det här språket.",
   "5dcc608130058a91": "Du kan läsa frågan men inte besvara den här.",
   "5dd232f61ab522d2": "Pulla automatiskt",
@@ -12516,6 +12519,7 @@
   "81665d075454d4f3": [["label"], ": Begränsad."],
   "8166890d0907697b": [["label"], " behöver en parkopplingskod"],
   "81675c35f60dde97": "Tangentkombination för nytt kortkommando",
+  "816cad8f0315ad95": "Miljö",
   "816f1f01719edfb5": "Lägg till ett projekt eller starta utan.",
   "81709882b9996586": "Bifoga filer",
   "81770023a27be38a": "tal röst transkribering ordförråd namn ordlista alias",
