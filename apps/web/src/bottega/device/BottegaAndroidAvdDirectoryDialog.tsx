@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Single selected environment config, host AVD inspection RPC, server filesystem browse RPC, and settings write callback.
- * [OUTPUT]: useLocalAndroidAvdDirectorySetting hook and BottegaAndroidAvdDirectoryDialog modal for Settings → Devices.
- * [POS]: Owns the Bottega local Android AVD directory UI and state wiring opened from the Local simulators Android column.
+ * [INPUT]: Connected environments in scope, host AVD inspection RPC, server filesystem browse RPC, and settings write callback.
+ * [OUTPUT]: useLocalAndroidAvdDirectorySetting hook (per-environment row props + single-machine dialog state) and BottegaAndroidAvdDirectoryDialog modal for Settings → Devices.
+ * [POS]: Owns the Bottega local Android AVD directory UI and per-machine state wiring opened from Local simulators rows.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
@@ -71,7 +71,6 @@ interface ScopedEnvironmentLike {
 }
 
 export function useLocalAndroidAvdDirectorySetting(params: {
-  readonly environments: ReadonlyArray<ScopedEnvironmentLike>;
   readonly connectedEnvironments: ReadonlyArray<ScopedEnvironmentLike>;
   readonly disabled: boolean;
   readonly write: (
@@ -80,57 +79,76 @@ export function useLocalAndroidAvdDirectorySetting(params: {
   ) => Promise<boolean>;
 }) {
   const gt = useGT();
-  const [open, setOpen] = useState(false);
+  const [activeEnvironmentId, setActiveEnvironmentId] = useState<EnvironmentId | null>(null);
 
-  // Require exactly one selected connected machine so a path from one OS/machine is never written to another.
-  const singleEnvironment =
-    params.environments.length === 1 && params.connectedEnvironments.length === 1
-      ? (params.connectedEnvironments[0] ?? null)
+  // Target strictly one connected machine per dialog open so a path from one OS/machine is never written to another.
+  const activeEnvironment =
+    activeEnvironmentId !== null
+      ? (params.connectedEnvironments.find(
+          (environment) => environment.environmentId === activeEnvironmentId,
+        ) ?? null)
       : null;
-  const supported =
-    singleEnvironment?.serverConfig?.environment.capabilities.localAndroidAvdDirectory === true;
-  const savedValue = supported
-    ? (singleEnvironment.serverConfig?.settings.localAndroidAvdDirectory.trim() ?? "")
+  const activeSupported =
+    activeEnvironment?.serverConfig?.environment.capabilities.localAndroidAvdDirectory === true;
+  const activeSavedValue = activeSupported
+    ? (activeEnvironment.serverConfig?.settings.localAndroidAvdDirectory.trim() ?? "")
     : "";
-  const customized = savedValue.length > 0;
 
-  const rowProps: Pick<SourceRow, "detail" | "platformActions"> = supported
-    ? {
-        ...(customized ? { detail: gt`Android AVD: ${{ path: savedValue }}` } : {}),
-        platformActions: {
-          android: {
-            label: gt`Configure local Android emulator directory`,
-            customized,
-            disabled: params.disabled,
-            onClick: () => setOpen(true),
-          },
+  // Clear the dialog target if the machine disconnects or leaves scope so returning later never reopens it.
+  if (activeEnvironmentId !== null && (!activeEnvironment || !activeSupported)) {
+    setActiveEnvironmentId(null);
+  }
+
+  const rowPropsFor = (
+    environment: ScopedEnvironmentLike | undefined,
+    environmentLabel?: string,
+  ): Pick<SourceRow, "detail" | "platformActions"> => {
+    const supported =
+      environment?.serverConfig?.environment.capabilities.localAndroidAvdDirectory === true;
+    if (!supported) return {};
+    const savedValue = environment.serverConfig?.settings.localAndroidAvdDirectory.trim() ?? "";
+    const customized = savedValue.length > 0;
+    return {
+      ...(customized ? { detail: gt`Android AVD: ${{ path: savedValue }}` } : {}),
+      platformActions: {
+        android: {
+          label: environmentLabel
+            ? gt`Configure local Android emulator directory for ${{ environment: environmentLabel }}`
+            : gt`Configure local Android emulator directory`,
+          customized,
+          disabled: params.disabled,
+          onClick: () => setActiveEnvironmentId(environment.environmentId),
         },
-      }
-    : {};
+      },
+    };
+  };
 
   const onSave = async (nextDirectory: string) => {
-    if (!singleEnvironment) return;
+    if (!activeEnvironment) return;
+    const targetEnvironmentId = activeEnvironment.environmentId;
     const saved = await params.write(
       [
         {
-          environmentId: singleEnvironment.environmentId,
+          environmentId: targetEnvironmentId,
           patch: { localAndroidAvdDirectory: nextDirectory },
         },
       ],
       gt`Android emulator directory not saved`,
     );
-    if (saved) setOpen(false);
+    if (saved) {
+      setActiveEnvironmentId((current) => (current === targetEnvironmentId ? null : current));
+    }
   };
 
   return {
-    rowProps,
+    rowPropsFor,
     dialogProps: {
-      open: open && supported && singleEnvironment !== null,
-      savedValue,
-      environmentId: singleEnvironment?.environmentId ?? null,
-      environmentOs: singleEnvironment?.serverConfig?.environment.platform?.os ?? null,
+      open: activeSupported && activeEnvironment !== null,
+      savedValue: activeSavedValue,
+      environmentId: activeEnvironment?.environmentId ?? null,
+      environmentOs: activeEnvironment?.serverConfig?.environment.platform?.os ?? null,
       onSave: (nextDirectory: string) => void onSave(nextDirectory),
-      onClose: () => setOpen(false),
+      onClose: () => setActiveEnvironmentId(null),
     },
   };
 }

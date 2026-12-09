@@ -1,4 +1,9 @@
-import { EnvironmentId, type DeviceServiceState } from "@t3tools/contracts";
+import {
+  EnvironmentId,
+  type DeviceServiceState,
+  type EasDeviceHostConfig,
+  type SshDeviceHostConfig,
+} from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -95,6 +100,9 @@ function setup(
     id: string;
     label: string;
     state: DeviceServiceState;
+    connected?: boolean;
+    deviceHosts?: ReadonlyArray<SshDeviceHostConfig>;
+    easDeviceHosts?: ReadonlyArray<EasDeviceHostConfig>;
     localAndroidAvdDirectory?: string;
     supportsAndroidAvdDir?: boolean;
   }>,
@@ -113,71 +121,199 @@ function setup(
     },
   });
   const scoped = environments.map((environment) => {
-    testState.states.set(environment.id, environment.state);
+    const connected = environment.connected ?? true;
+    if (connected) {
+      testState.states.set(environment.id, environment.state);
+    }
     return {
       environmentId: EnvironmentId.make(environment.id),
       label: environment.label,
       displayUrl: "",
-      connection: { phase: "connected" },
-      serverConfig: {
-        environment: {
-          platform: { os: "darwin", arch: "arm64" },
-          capabilities: environment.supportsAndroidAvdDir ? { localAndroidAvdDirectory: true } : {},
-        },
-        settings: {
-          enableDeviceSupport: true,
-          deviceHosts: [],
-          localAndroidAvdDirectory: environment.localAndroidAvdDirectory ?? "",
-        },
-      },
+      connection: { phase: connected ? "connected" : "disconnected" },
+      serverConfig: connected
+        ? {
+            environment: {
+              platform: { os: "darwin", arch: "arm64" },
+              capabilities: environment.supportsAndroidAvdDir
+                ? { localAndroidAvdDirectory: true }
+                : {},
+            },
+            settings: {
+              enableDeviceSupport: true,
+              deviceHosts: environment.deviceHosts ?? [],
+              easDeviceHosts: environment.easDeviceHosts ?? [],
+              localAndroidAvdDirectory: environment.localAndroidAvdDirectory ?? "",
+            },
+          }
+        : null,
     };
   });
+  const connectedScoped = scoped.filter(
+    (environment) => environment.connection.phase === "connected",
+  );
   testState.scope = {
     scope: { kind: "environments" },
     environments: scoped,
-    connectedEnvironments: scoped,
-    environment: scoped[0],
+    connectedEnvironments: connectedScoped,
+    environment: connectedScoped[0] ?? scoped[0],
   };
 }
 
 const failed = (detail: string) => deviceState({ local: { status: "failed", detail } });
 
 describe("DeviceSourcesSettings", () => {
-  it("reveals each failed environment's error through Details when several are listed", async () => {
+  it("shows one Local simulators row per environment and reveals shared host errors through Details", async () => {
+    await page.viewport(800, 600);
+    const sharedSsh: SshDeviceHostConfig = {
+      kind: "ssh",
+      id: "ssh-build",
+      label: "Build Mac",
+      target: "dev@build-mac.local",
+    };
     setup([
       {
         id: "studio",
         label: "Mac Studio",
         supportsAndroidAvdDir: true,
-        state: failed("hub exited with code 1"),
+        deviceHosts: [sharedSsh],
+        state: deviceState({
+          local: { status: "failed", detail: "hub exited with code 1" },
+          "ssh-build": { status: "failed", detail: "ssh timed out" },
+        }),
       },
       {
         id: "mini",
         label: "Mac Mini",
         supportsAndroidAvdDir: true,
-        state: failed("xcrun: not found"),
+        deviceHosts: [sharedSsh],
+        state: deviceState({
+          local: { status: "failed", detail: "xcrun: not found" },
+          "ssh-build": { status: "failed", detail: "host key changed" },
+        }),
       },
     ]);
     await using _screen = await render(
       <DeviceSourcesSettings supportsEas={false} supportsSimlock={false} />,
     );
 
-    // Multi-machine scope hides the single-machine local Android AVD directory button.
-    await expect
-      .element(page.getByRole("button", { name: "Configure local Android emulator directory" }))
-      .not.toBeInTheDocument();
+    await expect.element(page.getByRole("columnheader", { name: "Environment" })).toBeVisible();
+    await expect.element(page.getByRole("cell", { name: "Mac Studio" })).toBeVisible();
+    await expect.element(page.getByRole("cell", { name: "Mac Mini" })).toBeVisible();
 
-    const studio = page.getByRole("status").filter({ hasText: "Mac Studio" });
-    await expect.element(page.getByText("hub exited with code 1")).not.toBeInTheDocument();
-    await userEvent.click(studio.getByRole("button", { name: "Details" }));
+    // Shared coverage opens by click/keyboard to list every covered machine.
+    await userEvent.click(page.getByRole("button", { name: "All (2)" }));
+    await expect.element(page.getByText("Environments", { exact: true })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+
+    // Per-machine local rows surface their own failure directly inline.
     await expect.element(page.getByText("hub exited with code 1")).toBeVisible();
+    await expect.element(page.getByText("xcrun: not found")).toBeVisible();
+
+    // Shared rows spanning several environments collapse details into the Details popover.
+    const studioSsh = page.getByRole("status").filter({ hasText: "Mac Studio" });
+    await expect.element(page.getByText("ssh timed out")).not.toBeInTheDocument();
+    await userEvent.click(studioSsh.getByRole("button", { name: "Details" }));
+    await expect.element(page.getByText("ssh timed out")).toBeVisible();
   });
 
-  it("opens the local Android emulator directory dialog from the Android column and saves a custom folder", async () => {
+  it("summarizes partial coverage, hides unlabeled local rows when all environments are offline, and collapses the Environment column on narrow viewports", async () => {
+    await page.viewport(800, 600);
+    const partialSsh: SshDeviceHostConfig = {
+      kind: "ssh",
+      id: "ssh-lab",
+      label: "Lab Mac",
+      target: "dev@lab-mac.local",
+    };
+    const studioExpo: EasDeviceHostConfig = {
+      kind: "eas",
+      id: "eas-studio",
+      label: "Expo Cloud",
+      accessToken: "token",
+      idleMinutes: 10,
+      maxConcurrentSessions: 2,
+      maxSessionMinutes: 30,
+    };
     setup([
       {
-        id: "local-env",
-        label: "This machine",
+        id: "studio",
+        label: "Mac Studio",
+        supportsAndroidAvdDir: true,
+        deviceHosts: [partialSsh],
+        easDeviceHosts: [studioExpo],
+        state: deviceState(
+          {
+            local: { status: "ready" },
+            "ssh-lab": { status: "ready" },
+            "eas-studio": { status: "ready" },
+          },
+          [{ platform: "android", available: true }],
+        ),
+      },
+      {
+        id: "mini",
+        label: "Mac Mini",
+        supportsAndroidAvdDir: true,
+        deviceHosts: [partialSsh],
+        state: deviceState({ local: { status: "ready" }, "ssh-lab": { status: "ready" } }, [
+          { platform: "android", available: true },
+        ]),
+      },
+      {
+        id: "pc",
+        label: "Windows PC",
+        connected: false,
+        state: failed("offline"),
+      },
+    ]);
+
+    await using screen = await render(
+      <DeviceSourcesSettings supportsEas supportsSimlock={false} />,
+    );
+
+    await expect.element(page.getByRole("button", { name: "2 of 3" })).toBeVisible();
+    expect(page.getByRole("cell", { name: "Mac Studio" }).elements()).toHaveLength(2);
+    await expect
+      .element(
+        page.getByRole("button", {
+          name: "Configure local Android emulator directory for Mac Studio",
+        }),
+      )
+      .toBeEnabled();
+
+    await page.viewport(400, 700);
+    await expect
+      .element(page.getByRole("columnheader", { name: "Environment" }))
+      .not.toBeInTheDocument();
+    await expect.element(page.getByText("Mac Studio").first()).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "2 of 3" })).toBeVisible();
+    await page.viewport(800, 600);
+
+    // When every environment in a multi-environment scope is offline, emit no unlabeled Local row.
+    setup([
+      { id: "studio", label: "Mac Studio", connected: false, state: failed("offline") },
+      { id: "pc", label: "Windows PC", connected: false, state: failed("offline") },
+    ]);
+    await screen.rerender(<DeviceSourcesSettings supportsEas={false} supportsSimlock={false} />);
+    await expect.element(page.getByRole("columnheader", { name: "Environment" })).toBeVisible();
+    await expect.element(page.getByText("Local simulators")).not.toBeInTheDocument();
+  });
+
+  it("opens the local Android emulator directory dialog from the chosen machine's row and saves a custom folder", async () => {
+    await page.viewport(800, 600);
+    setup([
+      {
+        id: "studio",
+        label: "Mac Studio",
+        supportsAndroidAvdDir: true,
+        localAndroidAvdDirectory: "/Volumes/External/studio-avd",
+        state: deviceState({ local: { status: "ready" } }, [
+          { platform: "ios", available: true },
+          { platform: "android", available: true },
+        ]),
+      },
+      {
+        id: "mini",
+        label: "Mac Mini",
         supportsAndroidAvdDir: true,
         state: deviceState({ local: { status: "ready" } }, [
           { platform: "ios", available: true },
@@ -210,8 +346,11 @@ describe("DeviceSourcesSettings", () => {
       <DeviceSourcesSettings supportsEas={false} supportsSimlock={false} />,
     );
 
+    await expect.element(page.getByText("Android AVD: /Volumes/External/studio-avd")).toBeVisible();
     await userEvent.click(
-      page.getByRole("button", { name: "Configure local Android emulator directory" }),
+      page.getByRole("button", {
+        name: "Configure local Android emulator directory for Mac Mini",
+      }),
     );
     await expect
       .element(page.getByRole("heading", { name: "Android emulator directory" }))
@@ -224,13 +363,19 @@ describe("DeviceSourcesSettings", () => {
     await expect.element(page.getByText(/Found 3 virtual devices/i)).toBeVisible();
 
     await userEvent.click(page.getByRole("button", { name: "Save" }));
+    expect(testState.inspect).toHaveBeenCalledWith({
+      environmentId: EnvironmentId.make("mini"),
+      input: { path: "/Volumes/External/Simulators/android-avd" },
+    });
+    expect(testState.command).toHaveBeenCalledTimes(1);
     expect(testState.command).toHaveBeenCalledWith({
-      environmentId: EnvironmentId.make("local-env"),
+      environmentId: EnvironmentId.make("mini"),
       input: { patch: { localAndroidAvdDirectory: "/Volumes/External/Simulators/android-avd" } },
     });
   });
 
   it("browses folders through the server filesystem capability and saves the picked AVD directory", async () => {
+    await page.viewport(800, 600);
     setup([
       {
         id: "local-env",
@@ -278,6 +423,10 @@ describe("DeviceSourcesSettings", () => {
     await using _screen = await render(
       <DeviceSourcesSettings supportsEas={false} supportsSimlock={false} />,
     );
+
+    await expect
+      .element(page.getByRole("columnheader", { name: "Environment" }))
+      .not.toBeInTheDocument();
 
     await userEvent.click(
       page.getByRole("button", { name: "Configure local Android emulator directory" }),

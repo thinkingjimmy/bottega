@@ -1713,6 +1713,7 @@
   "134f15fef3d90829": "Następna strona",
   "1353c99d1abbf66b": ["Instancja o nazwie '", ["id"], "' już istnieje."],
   "1357cc5fe3b18206": "To połączenie wymaga uprawnienia do wyświetlania i zarządzania ustawieniami Bottega Connect.",
+  "135da465e56d2ce3": [["count"], " z ", ["total"]],
   "135dc50eb50cd920": "Nie udało się zapomnieć powiązania",
   "1361771d4805f012": [
     [
@@ -7068,6 +7069,7 @@
   ],
   "465f0a0a3fb6f95c": "Wyślij załączniki",
   "465febf92b6bed6c": "Odświeżanie diff…",
+  "46694a7bc1cbc864": ["Wszystkie (", ["count"], ")"],
   "466fedece1f482ae": "Model",
   "467875da50db85b7": "nowy wątek projekt dostawca wnioskowanie wysiłek",
   "467c8192b9726ba6": "Cofnij dokończenie wątku",
@@ -9408,6 +9410,7 @@
   "5da082b32876f6ff": "Przeciągnij w przeglądarce podglądu",
   "5dbd0ec36daececc": "Przełącz szczegóły wątku",
   "5dbdd54325665f31": "Repo",
+  "5dbebb5407990bae": ["Skonfiguruj lokalny katalog emulatora Androida dla ", ["environment"]],
   "5dc7320dc334362a": "Apple Speech nie obsługuje tego języka.",
   "5dcc608130058a91": "Możesz przeczytać to pytanie, ale nie możesz tu na nie odpowiedzieć.",
   "5dd232f61ab522d2": "Automatyczny pull",
@@ -13341,6 +13344,7 @@
   "81665d075454d4f3": [["label"], ": Ograniczone."],
   "8166890d0907697b": [["label"], " wymaga kodu parowania"],
   "81675c35f60dde97": "Skrót klawiszowy dla nowego skrótu klawiszowego",
+  "816cad8f0315ad95": "Środowisko",
   "816f1f01719edfb5": "Dodaj projekt albo zacznij bez projektu.",
   "81709882b9996586": "Załącz pliki",
   "81770023a27be38a": "mowa głos transkrypcja słownik nazwy glosariusz alias",
