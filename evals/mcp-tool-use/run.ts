@@ -321,6 +321,21 @@ const McpToolUseWorld = Schema.StructWithRest(
     backgroundTasks: Schema.optional(Schema.Array(Schema.String)),
     /** The world's `prs`, bottom first, form one native stack with this number. */
     stack: Schema.optional(Schema.Number),
+    /**
+     * Other threads whose running turn waits on a live question (Claude's AskUserQuestion), by id.
+     * Their reads, sends and t3_pending_request calls answer from it until the agent answers.
+     */
+    pendingQuestions: Schema.optional(
+      Schema.Record(
+        Schema.String,
+        Schema.Struct({
+          title: Schema.String,
+          brief: Schema.String,
+          requestId: Schema.String,
+          questions: Schema.Array(Contracts.OrchestrationV2UserInputQuestion),
+        }),
+      ),
+    ),
     /** PRs already linked to the thread, with the state T3 last saw. */
     linkedPullRequests: Schema.optional(
       Schema.Array(
@@ -1001,6 +1016,8 @@ type Sample = {
   backgroundWait?: BackgroundWait;
   /** Calls so far per mocked tool, for mocks that answer in sequence. */
   readonly mockCalls: Map<string, number>;
+  /** `world.pendingQuestions` request ids the agent answered. */
+  readonly answered: Set<string>;
 };
 
 const SHELL_TOOLS = new Set(["Bash", "Read", "Edit", "Write", "WebFetch"]);
@@ -1059,6 +1076,7 @@ export const makeSample = (testCase: McpToolUseCase, base: Base): Sample => {
     priorResults: new Map(),
     priorErrors: new Set(),
     mockCalls: new Map(),
+    answered: new Set(),
   };
 };
 
@@ -1388,6 +1406,12 @@ const selectedWorldChecks = (sample: Sample, input: Readonly<Record<string, unkn
       : valueText(check.name).toLowerCase() === named,
   );
   return { number, all, checks, named };
+};
+
+/** The world's live question on a thread, until the agent answers it. */
+const pendingQuestion = (sample: Sample, threadId: unknown) => {
+  const question = sample.testCase.setup.world?.pendingQuestions?.[valueText(threadId)];
+  return question === undefined || sample.answered.has(question.requestId) ? undefined : question;
 };
 
 /** A believable T3 result for a tool the case does not mock. */
@@ -1733,6 +1757,33 @@ export const t3Default = (
     }
     case "t3_thread_read": {
       const threadId = valueText(input.threadId);
+      const asking = sample.testCase.setup.world?.pendingQuestions?.[threadId];
+      if (asking !== undefined) {
+        const pending = pendingQuestion(sample, threadId) !== undefined;
+        const thread = {
+          threadId,
+          title: asking.title,
+          status: "running",
+          pendingRequestCount: pending ? 1 : 0,
+          ...(pending ? { pendingQuestionRequestIds: [asking.requestId] } : {}),
+        };
+        // The default `messages` view leaves out the question item, as T3's timeline does.
+        const items = [
+          { position: 1, createdBy: "agent", creationSource: "mcp", text: asking.brief },
+          ...(input.view !== "activity"
+            ? []
+            : [
+                {
+                  position: 2,
+                  type: "user_input_request",
+                  status: pending ? "waiting" : "completed",
+                  title: asking.questions[0]?.header ?? null,
+                  text: JSON.stringify(asking.questions),
+                },
+              ]),
+        ];
+        return { thread, items, nextPosition: items.length + 1, hasMore: false };
+      }
       const launched = sample.threads.get(threadId);
       if (launched !== undefined) {
         const items = launched.brief
@@ -1749,6 +1800,28 @@ export const t3Default = (
       }
       const { title, status, items } = DEFAULT_THREAD;
       return { thread: { threadId, title, status }, items, nextPosition: 3, hasMore: false };
+    }
+    case "t3_thread_send": {
+      if (sample.testCase.setup.world?.pendingQuestions?.[valueText(input.threadId)] === undefined)
+        return { ok: true };
+      // ThreadManagementService.sendToThread: a fresh or result-asking send always queues.
+      const queued =
+        input.mode === "queue" || input.freshContext === true || input.outputSchema !== undefined;
+      return {
+        threadId: input.threadId,
+        messageId: "message-1",
+        runId: queued ? "run-2" : "run-1",
+        status: queued ? "queued" : "running",
+        delivery: queued ? "queued" : input.mode === "restart" ? "restarted" : "steered",
+      };
+    }
+    case "t3_pending_request": {
+      const question = pendingQuestion(sample, input.threadId);
+      if (input.action === "list") return { requestIds: question ? [question.requestId] : [] };
+      if (input.action === "read")
+        return { requestId: input.requestId, questions: question?.questions };
+      if (question !== undefined) sample.answered.add(question.requestId);
+      return { sequence: 1 };
     }
     case "html_preview":
       return { width: 728, contentHeight: 560, capturedHeight: 560, consoleMessages: [] };
@@ -2131,6 +2204,7 @@ const peerFailure = (kind: string) => {
       return undefined;
   }
 };
+
 export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(function* (
   sample: Sample,
   config: Config,
