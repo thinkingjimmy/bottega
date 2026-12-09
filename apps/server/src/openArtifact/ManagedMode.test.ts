@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// @effect-diagnostics nodeBuiltinImport:off -- Tests raw loopback Host/Origin headers against the real daemon and type server.
+import * as NodeHttp from "node:http";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -47,6 +49,59 @@ function httpJson(
       status: response.status,
       body: (yield* response.json) as Record<string, unknown>,
     };
+  });
+}
+
+function loopbackGet(
+  port: number,
+  path: string,
+  headers: Readonly<Record<string, string>>,
+): Promise<{
+  readonly status: number;
+  readonly headers: NodeHttp.IncomingHttpHeaders;
+  readonly text: string;
+}> {
+  return new Promise((resolve, reject) => {
+    const request = NodeHttp.request({ host: "127.0.0.1", port, path, headers }, (response) => {
+      const chunks: Buffer[] = [];
+      response.on("data", (chunk: Buffer) => chunks.push(chunk));
+      response.on("end", () =>
+        resolve({
+          status: response.statusCode ?? 0,
+          headers: response.headers,
+          text: Buffer.concat(chunks).toString("utf8"),
+        }),
+      );
+    });
+    request.once("error", reject);
+    request.end();
+  });
+}
+
+function loopbackEvents(
+  port: number,
+  path: string,
+  headers: Readonly<Record<string, string>>,
+): Promise<{
+  readonly status: number;
+  readonly ended: Promise<void>;
+  readonly close: () => void;
+}> {
+  return new Promise((resolve, reject) => {
+    const request = NodeHttp.request({ host: "127.0.0.1", port, path, headers }, (response) => {
+      const ended = new Promise<void>((onEnd) => {
+        response.once("end", onEnd);
+        response.once("close", onEnd);
+      });
+      response.resume();
+      resolve({
+        status: response.statusCode ?? 0,
+        ended,
+        close: () => request.destroy(),
+      });
+    });
+    request.once("error", reject);
+    request.end();
   });
 }
 
@@ -215,19 +270,43 @@ it.live(
 
         const docs = yield* publishAndBoot("docs", "Managed Doc");
 
-        // An iPhone's preview tunnel reaches the daemon as `localhost` and carries no `127.0.0.1` address.
-        const aliased = yield* httpJson(
-          `http://localhost:${new URL(daemon.origin).port}/api/open-artifact.artifacts.boot?id=${encodeURIComponent(docs.id)}&fresh=1`,
-          { headers: { Authorization: `Bearer ${daemon.token}` } },
+        // An iPhone's preview tunnel reaches the daemon as `localhost` and carries no `127.0.0.1`
+        // address; it must get a localhost editor URL and its own CORS origin even right after a
+        // 127.0.0.1 Shell opened the same artifact.
+        const daemonPort = Number(new URL(daemon.origin).port);
+        const localhostOrigin = `http://localhost:${daemonPort}`;
+        const shell127 = yield* Effect.promise(() =>
+          loopbackGet(daemonPort, `/a/${encodeURIComponent(docs.id)}`, {
+            host: `127.0.0.1:${daemonPort}`,
+          }),
         );
-        expect(aliased.status).toBe(200);
-        const aliasedPage = new URL(String(aliased.body.page));
-        expect(aliasedPage.hostname).toBe("localhost");
-        expect(aliasedPage.port).toBe(docs.page.port);
-        expect(new URL(String(aliased.body.pageUrl)).hostname).toBe("localhost");
-        const aliasedSession = yield* httpJson(new URL("_api/session", aliasedPage));
-        expect(aliasedSession.status).toBe(200);
-        expect(aliasedSession.body.viewer).toMatchObject({ role: "owner" });
+        expect(shell127.status).toBe(200);
+        const localhostBootResponse = yield* Effect.promise(() =>
+          loopbackGet(
+            daemonPort,
+            `/api/open-artifact.artifacts.boot?id=${encodeURIComponent(docs.id)}`,
+            { host: `localhost:${daemonPort}` },
+          ),
+        );
+        expect(localhostBootResponse.status).toBe(200);
+        const localhostBoot = JSON.parse(localhostBootResponse.text) as Record<string, unknown>;
+        const localhostPage = new URL(String(localhostBoot.page));
+        const localhostPageUrl = new URL(String(localhostBoot.pageUrl));
+        expect(localhostPage.hostname).toBe("localhost");
+        expect(localhostPage.port).toBe(docs.page.port);
+        expect(localhostPageUrl.hostname).toBe("localhost");
+        expect(localhostPage.searchParams.get("open_artifact_shell")).toBe(localhostOrigin);
+        const localhostSession = yield* Effect.promise(() =>
+          loopbackGet(Number(localhostPage.port), new URL("_api/session", localhostPage).pathname, {
+            host: localhostPage.host,
+            origin: localhostOrigin,
+          }),
+        );
+        expect(localhostSession.status).toBe(200);
+        expect(localhostSession.headers["access-control-allow-origin"]).toBe(localhostOrigin);
+        expect(JSON.parse(localhostSession.text)).toMatchObject({
+          viewer: { role: "owner" },
+        });
         expect(docs.boot.computer).toMatchObject({ downloads: "browser" });
         expect(docs.boot.connectors).toBeUndefined();
 
@@ -277,6 +356,58 @@ it.live(
           body: HttpBody.jsonUnsafe({ text: "unauthorized" }),
         });
         expect(unauthAgentSend.status).toBe(403);
+
+        // Relocating an artifact while a host-keyed Shell open is cached must invalidate every
+        // host entry so a normal boot opens a fresh token instead of reusing the closed one.
+        const warmBeforeRelocate = yield* Effect.promise(() =>
+          loopbackGet(
+            daemonPort,
+            `/api/open-artifact.artifacts.boot?id=${encodeURIComponent(docs.id)}&fresh=1`,
+            { host: `localhost:${daemonPort}` },
+          ),
+        );
+        expect(warmBeforeRelocate.status).toBe(200);
+        const events = yield* Effect.acquireRelease(
+          Effect.promise(() =>
+            loopbackEvents(
+              Number(localhostPage.port),
+              new URL("_api/events", localhostPage).pathname,
+              { host: localhostPage.host, origin: localhostOrigin },
+            ),
+          ),
+          (stream) => Effect.sync(() => stream.close()),
+        );
+        expect(events.status).toBe(200);
+        const relocatedRoot = path.join(root, "relocated-docs");
+        yield* fs.rename(String(docs.boot.root), relocatedRoot);
+        const relocated = yield* daemonJson(daemon, "artifacts.relocate", {
+          method: "POST",
+          body: { id: docs.id, folder: relocatedRoot },
+        });
+        expect(relocated.status).toBe(200);
+        yield* Effect.promise(() => events.ended);
+        const bootAfterRelocateResponse = yield* Effect.promise(() =>
+          loopbackGet(
+            daemonPort,
+            `/api/open-artifact.artifacts.boot?id=${encodeURIComponent(docs.id)}`,
+            { host: `localhost:${daemonPort}` },
+          ),
+        );
+        expect(bootAfterRelocateResponse.status).toBe(200);
+        const bootAfterRelocate = JSON.parse(bootAfterRelocateResponse.text) as Record<
+          string,
+          unknown
+        >;
+        const relocatedPage = new URL(String(bootAfterRelocate.page));
+        expect(relocatedPage.pathname).not.toBe(localhostPage.pathname);
+        const relocatedSession = yield* Effect.promise(() =>
+          loopbackGet(Number(relocatedPage.port), new URL("_api/session", relocatedPage).pathname, {
+            host: relocatedPage.host,
+            origin: localhostOrigin,
+          }),
+        );
+        expect(relocatedSession.status).toBe(200);
+        expect(relocatedSession.headers["access-control-allow-origin"]).toBe(localhostOrigin);
 
         const data = yield* publishAndBoot("data", "Managed Report");
         const dataShares = yield* httpJson(new URL("_api/data/shares", data.page));
