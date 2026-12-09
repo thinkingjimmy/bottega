@@ -10411,6 +10411,7 @@
   "6d23170d98e6ecbb": "Ansluten till ChatGPT.",
   "6d29eb163aa86dc7": ["Går ut om ", ["duration"]],
   "6d2ebc126fb570a9": "Försök slå upp stacken igen",
+  "6d3172a129c15b75": "Visa diff",
   "6d3317b4cf8f0db7": "Checka ut",
   "6d38a02add68cecc": "Det här stoppar den körande processen och rensar dess historik.",
   "6d3dd673a2fcb218": [
@@ -11508,6 +11509,7 @@
   "77b5f98f1f9a4ca7": "Nästa",
   "77b6d6c4da179db9": "Intervall för Git fetch i sekunder",
   "77b6eadd6d957a32": "Partiell diffförhandsvisning",
+  "77c0f975e83753fb": "Ärenden",
   "77c48c3c35e9fdd6": [
     [
       "count",
@@ -13847,6 +13849,7 @@
   "909ecbe2bc11a886": "Kunde inte publicera kommentaren",
   "90a9287acbfc9f3c": "Stoppa alla",
   "90affb45e8855742": ["Öppna på ", ["host"]],
+  "90b0f565b2ad6d1a": "Kod",
   "90bdd3b254b5264a": "Spann",
   "90c04a12582f36c6": ["Logga in för att fortsätta på ", ["host"]],
   "90c3a382ecefa0ce": "Inga matchande kommandon, projekt eller trådar.",
@@ -20095,6 +20098,17 @@
   "d301890d58e8e79d": "Urklipps-API:t är inte tillgängligt vid kopiering av omstartskommandot.",
   "d30468c73618914d": "Filtrera efter leverantör",
   "d30cae1f132f6fe4": "Blå/gul (tritanopi)",
+  "d30cb36538ffb0df": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Change requests",
+        "mr": "Merge requests",
+        "other": "Pull requests"
+      }
+    ]
+  ],
   "d311efa3f66c37c2": "Det gick inte att spara kortkommandot",
   "d3170aa2bb08efbd": "Spara den för att öppna den i en app som stöder det här filformatet.",
   "d31763024acacb68": [
@@ -21651,6 +21665,7 @@
   "e2c568e32501dd8e": "Sparad och körs",
   "e2d0451ba6d5d4b9": ["Temats ”", ["name"], "” måste vara en literal CSS-färg."],
   "e2d530b6975f1016": "Stäng meddelandet om leverantörsuppdatering",
+  "e2e14387250f9513": "Ge behörighet att läsa användningsgränser",
   "e2e660429c930759": "Kopiera för chattappar",
   "e2e8d16bb34d30c9": "Extra hög",
   "e2efa801a5814a3b": "Dela terminalen vertikalt",

@@ -1,0 +1,201 @@
+/**
+ * [INPUT]: Section heading metadata, leading icon, trailing summary/actions, and collapse state.
+ * [OUTPUT]: Unified full-width 32px collapsible header and section shell for ThreadDetailsPanel.
+ * [POS]: Single disclosure grammar for Bottega's thread details inspector sections.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+import { ChevronRightIcon } from "lucide-react";
+import type { ComponentProps, ReactNode } from "react";
+
+import { ThreadDetailsControl } from "~/components/chat/ThreadDetailsControl";
+import { ThreadDetailsSection } from "~/components/chat/ThreadDetailsSection";
+import { THREAD_DETAILS_PANEL_LABEL_CLASS } from "~/components/chat/threadDetailsPanelStyles";
+import { cn } from "~/lib/utils";
+import {
+  type ThreadDetailsCollapsibleSectionId,
+  useThreadDetailsSectionExpanded,
+} from "./threadDetailsCollapseStore";
+
+export function ThreadDetailsDisclosureChevron({
+  expanded,
+  className,
+}: {
+  readonly expanded: boolean;
+  readonly className?: string;
+}) {
+  return (
+    <ChevronRightIcon
+      aria-hidden
+      className={cn(
+        "size-3.5 shrink-0 text-muted-foreground transition-transform duration-150 ease-out motion-reduce:transition-none",
+        expanded ? "rotate-90" : "rtl:rotate-180",
+        className,
+      )}
+    />
+  );
+}
+
+/**
+ * Full-width 32px collapsible header row matching Option A's unified list grammar:
+ * [15px icon] [13px medium label] ... [summary] [14px rotating >], with optional sibling actions.
+ */
+export function ThreadDetailsCollapsibleHeader({
+  headingId,
+  accessibleTitle,
+  icon,
+  title,
+  summary,
+  actions,
+  expanded,
+  onToggle,
+  ariaLabel,
+  bodyId,
+  className,
+}: {
+  readonly headingId?: string | undefined;
+  readonly accessibleTitle?: string | undefined;
+  readonly icon: ReactNode;
+  readonly title: ReactNode;
+  readonly summary?: ReactNode | undefined;
+  /** Interactive controls placed outside the toggle button to preserve valid HTML and hit targets. */
+  readonly actions?: ReactNode | undefined;
+  readonly expanded: boolean;
+  readonly onToggle: () => void;
+  readonly ariaLabel?: string | undefined;
+  readonly bodyId?: string | undefined;
+  readonly className?: string | undefined;
+}) {
+  return (
+    <div className={cn("flex min-w-0 items-center gap-1", className)}>
+      <h3 id={headingId} aria-label={accessibleTitle} className="m-0 min-w-0 flex-auto">
+        <ThreadDetailsControl
+          part="row"
+          aria-expanded={expanded}
+          aria-controls={expanded ? bodyId : undefined}
+          aria-label={ariaLabel}
+          onClick={onToggle}
+          className="active:scale-100"
+        >
+          <span
+            aria-hidden
+            className="inline-flex size-4 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-[15px]"
+          >
+            {icon}
+          </span>
+          <span className={cn("min-w-0 flex-1 truncate", THREAD_DETAILS_PANEL_LABEL_CLASS)}>
+            {title}
+          </span>
+          {summary ? (
+            <span className="flex shrink-0 items-center gap-1.5 text-xs font-normal tabular-nums text-muted-foreground">
+              {summary}
+            </span>
+          ) : null}
+          <ThreadDetailsDisclosureChevron expanded={expanded} />
+        </ThreadDetailsControl>
+      </h3>
+      {actions ? (
+        <div className="flex shrink-[999] items-center gap-0.5 pe-0.5">{actions}</div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * ThreadDetailsSection paired with ThreadDetailsCollapsibleHeader.
+ * Keeps the header mounted while collapsing the body cleanly with consistent vertical rhythm.
+ */
+export function ThreadDetailsCollapsibleSection({
+  headingId,
+  bodyId,
+  title,
+  accessibleTitle,
+  icon,
+  summary,
+  actions,
+  expanded,
+  onToggle,
+  ariaLabel,
+  separated = true,
+  keepBodyMounted = false,
+  children,
+  ...sectionProps
+}: Omit<
+  ComponentProps<typeof ThreadDetailsSection>,
+  "title" | "showHeading" | "actions" | "onToggle"
+> & {
+  readonly bodyId?: string | undefined;
+  readonly title: ReactNode;
+  readonly accessibleTitle: string;
+  readonly icon: ReactNode;
+  readonly summary?: ReactNode | undefined;
+  readonly actions?: ReactNode | undefined;
+  readonly expanded: boolean;
+  readonly onToggle: () => void;
+  readonly ariaLabel?: string | undefined;
+  readonly keepBodyMounted?: boolean | undefined;
+}) {
+  return (
+    <ThreadDetailsSection
+      {...sectionProps}
+      headingId={headingId}
+      title={accessibleTitle}
+      separated={separated}
+      showHeading={false}
+    >
+      <ThreadDetailsCollapsibleHeader
+        headingId={headingId}
+        accessibleTitle={accessibleTitle}
+        bodyId={bodyId}
+        icon={icon}
+        title={title}
+        summary={summary}
+        actions={actions}
+        expanded={expanded}
+        onToggle={onToggle}
+        ariaLabel={ariaLabel}
+      />
+      {keepBodyMounted ? (
+        <div
+          id={bodyId}
+          hidden={!expanded}
+          className={expanded ? "flex flex-col pt-0.5" : "hidden"}
+        >
+          {children}
+        </div>
+      ) : expanded ? (
+        <div id={bodyId} className="flex flex-col pt-0.5">
+          {children}
+        </div>
+      ) : null}
+    </ThreadDetailsSection>
+  );
+}
+
+/**
+ * Collapsible section wired directly to Bottega's persisted collapse store and optional count summary,
+ * so inherited panel components delegate collapse state and summary formatting in a single call.
+ */
+export function ThreadDetailsStoredCollapsibleSection({
+  sectionId,
+  defaultExpanded = true,
+  counts,
+  summary,
+  ...props
+}: Omit<ComponentProps<typeof ThreadDetailsCollapsibleSection>, "expanded" | "onToggle"> & {
+  readonly sectionId: ThreadDetailsCollapsibleSectionId;
+  readonly defaultExpanded?: boolean | undefined;
+  readonly counts?: ReadonlyArray<number> | undefined;
+}) {
+  const [expanded, onToggle] = useThreadDetailsSectionExpanded(sectionId, defaultExpanded);
+  const totalCount = counts?.reduce((sum, count) => sum + count, 0);
+  const resolvedSummary =
+    summary ?? (totalCount !== undefined && totalCount > 0 ? <span>{totalCount}</span> : null);
+  return (
+    <ThreadDetailsCollapsibleSection
+      {...props}
+      summary={resolvedSummary}
+      expanded={expanded}
+      onToggle={onToggle}
+    />
+  );
+}

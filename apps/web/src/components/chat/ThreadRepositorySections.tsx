@@ -22,8 +22,8 @@ import type {
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import {
-  ChevronDownIcon,
-  ChevronRightIcon,
+  ChevronsUpDownIcon,
+  FolderGit2Icon,
   FolderGitIcon,
   PinOffIcon,
   PlusIcon,
@@ -43,9 +43,10 @@ import { useThreadRepositoryPins, useThreadRepositoryPinsStore } from "~/threadR
 import { GitActionsControl } from "../GitActionsControl";
 import { Menu, MenuItem, MenuItemLabel, MenuPopup, MenuTrigger } from "../ui/menu";
 import { stackedThreadToast, toastManager } from "../ui/toast";
+// bottega: Align repository disclosure chevrons with the unified details panel pattern.
+import { ThreadDetailsDisclosureChevron } from "~/bottega/composer/ThreadDetailsCollapsibleSection";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import {
-  THREAD_DETAILS_PANEL_CHEVRON_CLASS,
   THREAD_DETAILS_PANEL_ICON_CLASS,
   THREAD_DETAILS_PANEL_LABEL_CLASS,
 } from "./threadDetailsPanelStyles";
@@ -92,7 +93,6 @@ const RepositorySection = memo(function RepositorySection(props: {
     }),
   );
   const summary = repositorySectionSummary(status.data);
-  const Chevron = props.expanded ? ChevronDownIcon : ChevronRightIcon;
   const bodyId = `thread-repository-${props.sectionKey}`;
   const gt = useGT();
 
@@ -111,7 +111,8 @@ const RepositorySection = memo(function RepositorySection(props: {
         aria-controls={props.expanded ? bodyId : undefined}
         onClick={() => props.onToggle(props.sectionKey)}
       >
-        <Chevron className={THREAD_DETAILS_PANEL_CHEVRON_CLASS} aria-hidden />
+        {/* bottega: Keep repository icons on the shared left rail and disclosure chevrons on the right. */}
+        <FolderGit2Icon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
         <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
           <span className="max-w-2/3 shrink-0 truncate">{props.name}</span>
           <span className="min-w-0 truncate font-normal text-muted-foreground">
@@ -141,6 +142,7 @@ const RepositorySection = memo(function RepositorySection(props: {
             </span>
           ) : null}
         </span>
+        <ThreadDetailsDisclosureChevron expanded={props.expanded} />
       </ThreadDetailsControl>
       {props.expanded ? (
         <div id={bodyId} className="flex flex-col ps-4">
@@ -338,11 +340,16 @@ export function ThreadRepositorySections(props: ThreadRepositorySectionsProps) {
             disabled={addingName !== null}
           >
             <PlusIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
-            <span className={THREAD_DETAILS_PANEL_LABEL_CLASS}>
+            <span className={cn("min-w-0 flex-1 truncate", THREAD_DETAILS_PANEL_LABEL_CLASS)}>
               {addingName === null
                 ? gt`Other repositories...`
                 : gt`Adding a worktree of ${{ name: addingName }}...`}
             </span>
+            {/* bottega: Match dropdown pickers across ThreadDetailsPanel with ChevronsUpDown. */}
+            <ChevronsUpDownIcon
+              aria-hidden
+              className="ms-auto size-3.5 shrink-0 text-muted-foreground"
+            />
           </MenuTrigger>
           <MenuPopup align="start">
             {isPickerOpen ? (

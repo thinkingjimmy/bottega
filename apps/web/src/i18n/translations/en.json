@@ -10352,6 +10352,7 @@
   "6d23170d98e6ecbb": "Connected to ChatGPT.",
   "6d29eb163aa86dc7": ["Expires in ", ["duration"]],
   "6d2ebc126fb570a9": "Retry stack lookup",
+  "6d3172a129c15b75": "View diff",
   "6d3317b4cf8f0db7": "Check out",
   "6d38a02add68cecc": "This stops the running process and clears its history.",
   "6d3dd673a2fcb218": [
@@ -11442,6 +11443,7 @@
   "77b5f98f1f9a4ca7": "Next",
   "77b6d6c4da179db9": "Git fetch interval in seconds",
   "77b6eadd6d957a32": "Partial diff preview",
+  "77c0f975e83753fb": "Issues",
   "77c48c3c35e9fdd6": [
     [
       "count",
@@ -13760,6 +13762,7 @@
   "909ecbe2bc11a886": "Could not post the comment",
   "90a9287acbfc9f3c": "Stop all",
   "90affb45e8855742": ["Open on ", ["host"]],
+  "90b0f565b2ad6d1a": "Code",
   "90bdd3b254b5264a": "Span",
   "90c04a12582f36c6": ["Sign in to continue on ", ["host"]],
   "90c3a382ecefa0ce": "No matching commands, projects, or threads.",
@@ -19971,6 +19974,17 @@
   "d301890d58e8e79d": "Clipboard API is unavailable while copying relaunch command.",
   "d30468c73618914d": "Filter by provider",
   "d30cae1f132f6fe4": "Blue / yellow (tritanopia)",
+  "d30cb36538ffb0df": [
+    [
+      "term",
+      "select",
+      {
+        "cr": "Change Requests",
+        "mr": "Merge Requests",
+        "other": "Pull Requests"
+      }
+    ]
+  ],
   "d311efa3f66c37c2": "Unable to save keybinding",
   "d3170aa2bb08efbd": "Save it to open in an app that supports this format.",
   "d31763024acacb68": ["Delegated from ", ["label"], ". Connect to it to open the parent thread."],
@@ -21509,6 +21523,7 @@
   "e2c568e32501dd8e": "Saved and running",
   "e2d0451ba6d5d4b9": ["The theme's \"", ["name"], "\" must be a literal CSS color."],
   "e2d530b6975f1016": "Dismiss provider update notice",
+  "e2e14387250f9513": "Authorize to read usage limits",
   "e2e660429c930759": "Copy for chat apps",
   "e2e8d16bb34d30c9": "Extra High",
   "e2efa801a5814a3b": "Split Terminal Vertically",

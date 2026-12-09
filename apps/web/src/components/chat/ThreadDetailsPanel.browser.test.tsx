@@ -171,6 +171,14 @@ vi.mock(import("~/state/vcs"), async (importOriginal) => {
 });
 
 import { render } from "../../../test/render";
+
+function clearCollapseStorage() {
+  for (const key of Object.keys(window.localStorage)) {
+    if (key.startsWith("bottega:thread-details-section-collapsed:v1:")) {
+      window.localStorage.removeItem(key);
+    }
+  }
+}
 import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { useRightPanelStore } from "../../rightPanelStore";
 import { PopoverCreateHandle } from "../ui/popover";
@@ -238,12 +246,14 @@ function setup(input: {
       )
     : null;
   useRightPanelStore.setState({ threadPanelVisibilityByThreadKey: {} });
+  clearCollapseStorage();
   const anchor = document.createElement("div");
   document.body.append(anchor);
   return {
     anchor: { current: anchor },
     handle: PopoverCreateHandle(),
     [Symbol.dispose]: () => {
+      clearCollapseStorage();
       if (input.draftId) useComposerDraftStore.getState().clearDraftThread(input.draftId);
       anchor.remove();
     },
@@ -268,6 +278,7 @@ function Panel({
   offersWorkspaceModes = false,
   forceNewWorktree = false,
   onMachines = false,
+  cardHeight,
 }: {
   fixture: ReturnType<typeof setup>;
   withScripts?: boolean;
@@ -279,9 +290,12 @@ function Panel({
   offersWorkspaceModes?: boolean;
   forceNewWorktree?: boolean;
   onMachines?: boolean;
+  cardHeight?: number;
 }) {
   const noop = () => {};
   const scriptResult = async () => ({ ok: true }) as never;
+  const panelPlacement =
+    cardHeight === undefined ? placement : { ...placement, height: cardHeight };
   return (
     <ChatCanvasContext
       value={{
@@ -291,8 +305,8 @@ function Panel({
         previewKey: null,
         measureDetailsCard: noop,
         detailsCardTopInset: 0,
-        preferredDetailsCard: placement,
-        detailsCardPlacement: placement,
+        preferredDetailsCard: panelPlacement,
+        detailsCardPlacement: panelPlacement,
       }}
     >
       <ThreadDetailsPanel
@@ -477,4 +491,81 @@ it("updates the draft base branch instead of checking out a previous worktree wh
     worktreePath: null,
     envMode: "worktree",
   });
+
+  // Collapsing Code keeps showing the selected worktree base branch rather than the checkout's branch.
+  const codeToggle = page.getByRole("button", { name: /^Code/ });
+  await codeToggle.click();
+  await expect.element(codeToggle).toHaveAttribute("aria-expanded", "false");
+  await expect.element(codeToggle.getByText("feature")).toBeVisible();
+});
+
+it("separates Code and Pull Requests into independent collapsible sections, persists collapse, and recomputes density", async () => {
+  using fixture = setup({
+    workspaceRoot: "/work/repo",
+    folder: "/work/repo",
+    pullRequests: [linkedPullRequest],
+    repo: {
+      currentBranch: "feat/panel-redesign",
+      refs: [
+        {
+          name: "feat/panel-redesign",
+          current: true,
+          isDefault: false,
+          worktreePath: "/work/repo",
+        },
+        { name: "main", current: false, isDefault: true, worktreePath: null },
+      ],
+    },
+  });
+
+  {
+    await using screen = await render(<Panel fixture={fixture} isGitRepo withScripts />);
+
+    const codeToggle = page.getByRole("button", { name: /^Code/ });
+    const prToggle = page.getByRole("button", { name: /^Pull Requests/ });
+    const branchTrigger = page.getByRole("combobox", { name: /^Branch:/ });
+    await expect.element(codeToggle).toHaveAttribute("aria-expanded", "true");
+    await expect.element(prToggle).toHaveAttribute("aria-expanded", "true");
+    await expect.element(branchTrigger).toBeVisible();
+    const branchEl = branchTrigger.element();
+    await expect.element(page.getByText("#27513")).toBeVisible();
+    // Each section renders a single heading with a unique DOM id.
+    expect(document.querySelectorAll("#thread-details-pull-requests-heading")).toHaveLength(1);
+
+    // Measure the expanded fitting height (excluding the scrollable PR list that density ignores),
+    // then constrain cardHeight below it so density enters compact.
+    const card = page.getByRole("region", { name: "Thread details" });
+    const prListHeight =
+      document.querySelector("[data-thread-details-pr-list]")?.getBoundingClientRect().height ?? 0;
+    const expandedFittingHeight = Math.floor(
+      card.element().getBoundingClientRect().height - prListHeight,
+    );
+    await screen.rerender(
+      <Panel fixture={fixture} isGitRepo withScripts cardHeight={expandedFittingHeight - 10} />,
+    );
+    await expect.element(card).toHaveAttribute("data-density", "compact");
+
+    // Collapsing Code hides the branch selector, restores full density when the card fits again, and keeps PRs open.
+    await codeToggle.click();
+    await expect.element(codeToggle).toHaveAttribute("aria-expanded", "false");
+    await expect.element(codeToggle.getByText("feat/panel-redesign")).toBeVisible();
+    await expect.element(branchTrigger).not.toBeInTheDocument();
+    expect(branchEl.closest("[hidden]")).not.toBeNull();
+    await expect.element(card).toHaveAttribute("data-density", "full");
+    await expect.element(page.getByText("#27513")).toBeVisible();
+
+    // Collapsing Pull Requests hides the PR rows independently.
+    await prToggle.click();
+    await expect.element(prToggle).toHaveAttribute("aria-expanded", "false");
+    await expect.element(page.getByText("#27513")).not.toBeInTheDocument();
+  }
+
+  // Remounting the panel restores persisted collapsed Code and Pull Requests sections.
+  await using _remounted = await render(<Panel fixture={fixture} isGitRepo withScripts />);
+  await expect
+    .element(page.getByRole("button", { name: /^Code/ }))
+    .toHaveAttribute("aria-expanded", "false");
+  await expect
+    .element(page.getByRole("button", { name: /^Pull Requests/ }))
+    .toHaveAttribute("aria-expanded", "false");
 });

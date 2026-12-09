@@ -12,9 +12,8 @@ import {
   THREAD_DETAILS_PANEL_SPLIT_SECONDARY_CLASS,
   THREAD_DETAILS_PANEL_ICON_ACTION_CLASS,
   THREAD_DETAILS_PANEL_META_ACTION_CLASS,
-  THREAD_DETAILS_PANEL_CHEVRON_CLASS,
 } from "./threadDetailsPanelStyles";
-import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronsUpDownIcon, ChevronUpIcon } from "lucide-react";
 
 const titleRow = cn(
   THREAD_DETAILS_PANEL_ROW_CLASS,
@@ -85,13 +84,13 @@ export function ThreadDetailsControl({
       props,
       {
         children:
-          // bottega: The chevron is a visual cue for the same button as the label.
+          // bottega: Pickers use ChevronsUpDown so dropdown selectors never look like inline fold toggles.
           part === "select" ? (
             <>
               {children}
-              <ChevronDownIcon
+              <ChevronsUpDownIcon
                 aria-hidden
-                className={cn("ms-auto", THREAD_DETAILS_PANEL_CHEVRON_CLASS)}
+                className={cn("ms-auto size-3.5 shrink-0 text-muted-foreground")}
               />
             </>
           ) : (

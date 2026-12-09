@@ -44,12 +44,13 @@ import {
   ChevronDownIcon,
   CloudDownloadIcon,
   CloudUploadIcon,
-  FileDiffIcon,
   GitBranchPlusIcon,
   GitCommitIcon,
   InfoIcon,
   LockIcon,
   GlobeIcon,
+  // bottega: Distinguish split action menus from inline collapsible chevrons.
+  MoreHorizontalIcon,
 } from "lucide-react";
 import { Radio as RadioPrimitive } from "@base-ui/react/radio";
 import { RadioGroup } from "~/components/ui/radio-group";
@@ -97,7 +98,6 @@ import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
 import { ScrollArea } from "~/components/ui/scroll-area";
 import { Textarea } from "~/components/ui/textarea";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { useOpenInPreferredEditor } from "~/editorPreferences";
 import {
@@ -138,6 +138,8 @@ import {
   THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS,
   THREAD_DETAILS_PANEL_SPLIT_SEPARATOR_CLASS,
 } from "./chat/threadDetailsPanelStyles";
+// bottega: Two-line Changes row keeps the comparison base readable beside large diff counts.
+import { ThreadDetailsChangesRow } from "~/bottega/composer/ThreadDetailsChangesRow";
 import { getSourceControlPresentation, sourceControlIcon } from "~/sourceControlPresentation";
 import {
   isSourceControlProviderOffered,
@@ -146,7 +148,6 @@ import {
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { formatDiffCount } from "@t3tools/client-runtime/diff-count";
-import { ChangeBreakdownGrid } from "./pullRequest/ChangeBreakdownGrid";
 import { useOpenLink } from "~/browser/useOpenLink";
 import { developerAppSettingsPaths } from "~/bottega/directory/settings/paths";
 
@@ -169,6 +170,8 @@ interface GitActionsViewProps {
   compact?: boolean;
   showActions?: boolean;
   showChanges?: boolean;
+  // bottega: Place Changes above the primary Git split action inside the redesigned Code section.
+  changesFirst?: boolean;
   onOpenChanges?: () => void;
   workspaceMutationId?: string | null;
 }
@@ -1023,6 +1026,8 @@ function CheckoutGitActionsControl({
   compact = false,
   showActions = true,
   showChanges = true,
+  // bottega: Allow ThreadDetailsPanel to position Changes before the primary Git action.
+  changesFirst = false,
   onOpenChanges,
   workspaceMutationId = null,
 }: GitActionsControlProps) {
@@ -1631,8 +1636,20 @@ function CheckoutGitActionsControl({
 
   if (!gitCwd) return null;
 
+  // bottega: Render the two-line Changes row above or below the primary Git action based on changesFirst.
+  const changesRow =
+    showChanges && isRepo && !quietEmptyDraft ? (
+      <ThreadDetailsChangesRow
+        changesBaseLabel={changesBaseLabel}
+        changesTotals={changesTotals}
+        changesBreakdown={changesBreakdown}
+        onOpenChanges={onOpenChanges}
+      />
+    ) : null;
+
   return (
     <>
+      {changesFirst ? changesRow : null}
       {!showActions ? null : !isRepo ? (
         <ThreadDetailsControl
           size="xs"
@@ -1642,8 +1659,9 @@ function CheckoutGitActionsControl({
           disabled={!canWriteSourceControl || initAction.isPending}
           onClick={initializeGit}
         >
-          <GitBranchPlusIcon className="size-3.5" aria-hidden />
-          <span className={cn("ml-0.5", THREAD_DETAILS_PANEL_LABEL_CLASS)}>
+          {/* bottega: Align Initialize Git icon and label with the shared thread details row rail. */}
+          <GitBranchPlusIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
+          <span className={cn("min-w-0 truncate", THREAD_DETAILS_PANEL_LABEL_CLASS)}>
             {initAction.isPending ? <T>Initializing...</T> : <T>Initialize Git</T>}
           </span>
         </ThreadDetailsControl>
@@ -1770,7 +1788,8 @@ function CheckoutGitActionsControl({
                     </>
                   }
                 >
-                  <ChevronDownIcon
+                  {/* bottega: Use an overflow icon on split action menus to separate them from inline disclosures. */}
+                  <MoreHorizontalIcon
                     aria-hidden="true"
                     className={THREAD_DETAILS_PANEL_CHEVRON_CLASS}
                   />
@@ -1784,69 +1803,8 @@ function CheckoutGitActionsControl({
         </div>
       )}
 
-      {showChanges && isRepo && !quietEmptyDraft ? (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <ThreadDetailsControl
-                type="button"
-                variant="ghost"
-                size="sm"
-                part="row"
-                disabled={!onOpenChanges}
-                onClick={onOpenChanges}
-              />
-            }
-          >
-            <FileDiffIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
-            <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
-              <span className="shrink-0">
-                <T>Changes</T>
-              </span>
-              {changesBaseLabel ? (
-                <SharedTooltipTrigger
-                  render={
-                    <span className="pointer-events-auto min-w-0 truncate font-normal text-muted-foreground" />
-                  }
-                  label={changesBaseLabel}
-                  className="max-w-96 break-words"
-                >
-                  {changesBaseLabel}
-                </SharedTooltipTrigger>
-              ) : null}
-              <span className="ml-auto flex shrink-0 items-baseline gap-2 ps-2 font-mono tabular-nums">
-                <span
-                  className={
-                    changesTotals.insertions
-                      ? "text-diff-addition-foreground"
-                      : "text-muted-foreground"
-                  }
-                >
-                  +{formatDiffCount(changesTotals.insertions)}
-                </span>
-                <span
-                  className={
-                    changesTotals.deletions
-                      ? "text-diff-deletion-foreground"
-                      : "text-muted-foreground"
-                  }
-                >
-                  -{formatDiffCount(changesTotals.deletions)}
-                </span>
-              </span>
-            </span>
-          </TooltipTrigger>
-          {changesBreakdown && (changesTotals.insertions > 0 || changesTotals.deletions > 0) ? (
-            // Base UI fixes the popup width on open; remeasure when the breakdown changes.
-            <TooltipPopup key={JSON.stringify(changesBreakdown)} side="bottom">
-              <ChangeBreakdownGrid
-                breakdown={changesBreakdown}
-                total={{ additions: changesTotals.insertions, deletions: changesTotals.deletions }}
-              />
-            </TooltipPopup>
-          ) : null}
-        </Tooltip>
-      ) : null}
+      {/* bottega: Render the two-line Changes row below Git actions when changesFirst is false. */}
+      {changesFirst ? null : changesRow}
 
       <Dialog
         open={isCommitDialogOpen}

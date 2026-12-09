@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Context metrics, compaction, normalized usage limits, independent quota rows, and the usage access request.
- * [OUTPUT]: ContextSection, UsageLimitsSection, UsageAccessSection, InstanceWindowItem, PoolWindowItem, MeterRow, usage tone helpers, and ThreadContextWindow.
+ * [OUTPUT]: ContextSection, UsageLimitsSection, UsageAccessSection, InstanceWindowItem, PoolWindowItem, MeterRow, usage tone helpers, ThreadContextWindow, and ThreadDetailsUsageSection.
  * [POS]: The context and usage sections shared by the composer ring popover, sidebar usage popover, and thread details.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -17,10 +17,19 @@ import {
 import { formatDuration, limitsNotice } from "@t3tools/shared/usageLimitsCopy";
 import { Link } from "@tanstack/react-router";
 import { msg, useGT, useMessages } from "gt-react";
-import { ArrowUpRightIcon, ChevronDownIcon, LoaderCircleIcon, Minimize2Icon } from "lucide-react";
+import {
+  ArrowUpRightIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  GaugeIcon,
+  LayersIcon,
+  LoaderCircleIcon,
+  Minimize2Icon,
+} from "lucide-react";
 import { type ReactElement, type ReactNode, useId, useState } from "react";
 
-import { ThreadDetailsSection } from "~/components/chat/ThreadDetailsSection";
+import { ThreadDetailsCollapsibleSection } from "~/bottega/composer/ThreadDetailsCollapsibleSection";
+import { useThreadDetailsSectionExpanded } from "~/bottega/composer/threadDetailsCollapseStore";
 import { nextPoolReset, poolSources } from "~/components/chat/ThreadDetailsUsage.logic";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { formatContextWindowTokens as tokens } from "~/lib/contextWindow";
@@ -42,7 +51,7 @@ import { USAGE_SETTINGS_PATH } from "./settings";
 
 /** The popover divides its sections; thread details frames each block itself. */
 const POPOVER_FRAME = "border-t border-border/70 px-3.5 py-2.5";
-export const DETAILS_FRAME = "px-2.5 py-1";
+const DETAILS_FRAME = "px-2.5 py-1";
 
 const PACE_LABEL: Record<LimitPace, string> = {
   ahead: msg("Ahead of pace"),
@@ -116,10 +125,12 @@ export function ContextSection({
   details,
   compaction,
   className = POPOVER_FRAME,
+  showHeader = true,
   expanded,
   onToggle,
 }: {
   readonly className?: string;
+  readonly showHeader?: boolean;
   /** Thread details keeps the breakdown open across re-renders of its card. */
   readonly expanded?: boolean;
   readonly onToggle?: () => void;
@@ -140,14 +151,16 @@ export function ContextSection({
       : gt`${{ usedTokens: tokens(used) }} tokens used`;
   return (
     <div className={className} data-composer-usage-context="true">
-      <div className="flex items-center justify-between gap-2 pb-1.5 text-xs font-medium text-muted-foreground">
-        <span>{gt`Context`}</span>
-        {max != null && max > 0 ? (
-          <span className="tabular-nums">
-            {tokens(used)} / {tokens(max)}
-          </span>
-        ) : null}
-      </div>
+      {showHeader ? (
+        <div className="flex items-center justify-between gap-2 pb-1.5 text-xs font-medium text-muted-foreground">
+          <span>{gt`Context`}</span>
+          {max != null && max > 0 ? (
+            <span className="tabular-nums">
+              {tokens(used)} / {tokens(max)}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
           <span className="min-w-0 truncate font-medium text-foreground">{label}</span>
@@ -206,10 +219,20 @@ export function ContextSection({
               className="inline-flex items-center gap-1 self-start text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
               {showDetails ? gt`Hide details` : gt`Show details`}
-              <ChevronDownIcon
-                aria-hidden
-                className={cn("size-3 transition-transform", showDetails && "rotate-180")}
-              />
+              {showHeader ? (
+                <ChevronDownIcon
+                  aria-hidden
+                  className={cn("size-3 transition-transform", showDetails && "rotate-180")}
+                />
+              ) : (
+                <ChevronRightIcon
+                  aria-hidden
+                  className={cn(
+                    "size-3 transition-transform duration-150 ease-out motion-reduce:transition-none",
+                    showDetails ? "rotate-90" : "rtl:rotate-180",
+                  )}
+                />
+              )}
             </button>
             {showDetails ? (
               <div id={detailsId} data-thread-context-breakdown className="pt-0.5">
@@ -373,9 +396,11 @@ export function UsageLimitsSection({
   now,
   onClose,
   className = POPOVER_FRAME,
+  showHeader = true,
   children,
 }: {
   readonly className?: string;
+  readonly showHeader?: boolean;
   /** Rows after the agent's own, such as quotas reported by another source. */
   readonly children?: ReactNode;
   readonly display: ComposerUsageLimitsDisplay;
@@ -387,16 +412,18 @@ export function UsageLimitsSection({
   const m = useMessages();
   return (
     <div className={className} data-composer-usage-limits="true">
-      <div className="flex items-center justify-between gap-2 pb-1.5">
-        <span className="min-w-0 max-w-[calc(100%-2rem)] shrink-0 truncate text-xs font-medium text-muted-foreground">
-          {agentName ? gt`Usage · ${{ agent: agentName }}` : gt`Usage`}
-        </span>
-        <SectionAction
-          label={gt`Open usage`}
-          icon={<ArrowUpRightIcon />}
-          render={(props) => <Link to={USAGE_SETTINGS_PATH} onClick={onClose} {...props} />}
-        />
-      </div>
+      {showHeader ? (
+        <div className="flex items-center justify-between gap-2 pb-1.5">
+          <span className="min-w-0 max-w-[calc(100%-2rem)] shrink-0 truncate text-xs font-medium text-muted-foreground">
+            {agentName ? gt`Usage · ${{ agent: agentName }}` : gt`Usage`}
+          </span>
+          <SectionAction
+            label={gt`Open usage`}
+            icon={<ArrowUpRightIcon />}
+            render={(props) => <Link to={USAGE_SETTINGS_PATH} onClick={onClose} {...props} />}
+          />
+        </div>
+      ) : null}
       {display.kind === "access" ? null : display.kind === "unavailable" ? (
         <p className="pt-1 text-xs text-muted-foreground">{limitsNotice(display.limits, m)}</p>
       ) : (
@@ -420,9 +447,11 @@ export function UsageAccessSection({
   environmentId,
   onAsk,
   className = POPOVER_FRAME,
+  variant = "popover",
   children,
 }: {
   readonly className?: string;
+  readonly variant?: "popover" | "details";
   readonly children?: ReactNode;
   readonly environmentId: EnvironmentId;
   readonly onAsk: () => void;
@@ -435,6 +464,32 @@ export function UsageAccessSection({
       {gt`Needs permission`}
     </>
   );
+  if (variant === "details") {
+    return (
+      <div className={className} data-composer-usage-access="true">
+        <div className="flex items-center justify-between gap-2 py-0.5 text-xs">
+          <span className="min-w-0 truncate text-muted-foreground">
+            {gt`Authorize to read usage limits`}
+          </span>
+          {canAnswer ? (
+            <button
+              type="button"
+              onClick={onAsk}
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-sm font-medium text-info-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+            >
+              {gt`Needs permission`}
+              <ArrowUpRightIcon aria-hidden className="size-3" />
+            </button>
+          ) : (
+            <span className="inline-flex shrink-0 items-center gap-1.5 font-medium text-info-foreground">
+              {status}
+            </span>
+          )}
+        </div>
+        {children ? <div className="mt-2 flex flex-col gap-3">{children}</div> : null}
+      </div>
+    );
+  }
   return (
     <div className={className} data-composer-usage-access="true">
       <div className="flex items-center justify-between gap-2 pb-2 text-xs font-medium">
@@ -476,7 +531,7 @@ export function UsageAccessSection({
   );
 }
 
-/** The context block of thread details, drawn as the popover's context section. */
+/** The context block of thread details, drawn as a unified collapsible section. */
 export function ThreadContextWindow({
   usage,
   details,
@@ -496,22 +551,123 @@ export function ThreadContextWindow({
 }) {
   const gt = useGT();
   const headingId = useId();
+  const bodyId = useId();
+  const [sectionExpanded, toggleSection] = useThreadDetailsSectionExpanded("context", true);
   const metrics = useThreadContextMetrics({ usage, details, environmentId, threadId });
+  const summary =
+    metrics.max != null && metrics.max > 0
+      ? `${tokens(metrics.used)} / ${tokens(metrics.max)}`
+      : metrics.fill !== null
+        ? `${Math.round(metrics.fill)}%`
+        : null;
   return (
-    <ThreadDetailsSection
+    <ThreadDetailsCollapsibleSection
       headingId={headingId}
-      title={gt`Context window`}
-      showHeading={false}
+      bodyId={bodyId}
+      title={gt`Context`}
+      accessibleTitle={gt`Context window`}
+      icon={<LayersIcon aria-hidden />}
+      summary={summary ? <span>{summary}</span> : null}
+      expanded={sectionExpanded}
+      onToggle={toggleSection}
       data-thread-details-compact-rows
     >
       <ContextSection
         className={DETAILS_FRAME}
+        showHeader={false}
         metrics={metrics}
         details={details}
         compaction={compaction}
         expanded={expanded}
         onToggle={onToggle}
       />
-    </ThreadDetailsSection>
+    </ThreadDetailsCollapsibleSection>
+  );
+}
+
+/** Unified collapsible Usage section for ThreadDetailsPanel, keeping header/summary logic in Bottega. */
+export function ThreadDetailsUsageSection({
+  limits,
+  agentName,
+  lowestRemaining,
+  now,
+  environmentId,
+  onAskAccess,
+  quotaRows,
+  accessDialog,
+}: {
+  readonly limits: ComposerUsageLimitsDisplay;
+  readonly agentName: string | null;
+  readonly lowestRemaining: number | null;
+  readonly now: number;
+  readonly environmentId: EnvironmentId;
+  readonly onAskAccess: () => void;
+  readonly quotaRows: ReadonlyArray<ReactNode>;
+  readonly accessDialog: ReactNode;
+}) {
+  const gt = useGT();
+  const [expanded, toggleExpanded] = useThreadDetailsSectionExpanded("usage", true);
+  const title =
+    limits.kind === "access"
+      ? gt`Usage`
+      : agentName
+        ? gt`Usage · ${{ agent: agentName }}`
+        : gt`Usage`;
+  const summary =
+    limits.kind === "access" ? (
+      <span className="inline-flex items-center gap-1.5 font-medium text-info-foreground">
+        <span aria-hidden className="size-1.5 rounded-full bg-info" />
+        {gt`Needs permission`}
+      </span>
+    ) : !expanded && lowestRemaining !== null ? (
+      <span>{gt`${{ remaining: lowestRemaining }}% left`}</span>
+    ) : null;
+  const openUsageAction =
+    limits.kind !== "access" ? (
+      <SectionAction
+        label={gt`Open usage`}
+        icon={<ArrowUpRightIcon />}
+        render={(props) => <Link to={USAGE_SETTINGS_PATH} {...props} />}
+      />
+    ) : null;
+
+  return (
+    <ThreadDetailsCollapsibleSection
+      headingId="thread-details-usage-heading"
+      bodyId="thread-details-usage-body"
+      title={title}
+      accessibleTitle={gt`Usage limits`}
+      icon={<GaugeIcon aria-hidden />}
+      summary={summary}
+      actions={openUsageAction}
+      expanded={expanded}
+      onToggle={toggleExpanded}
+      data-thread-details-compact-rows
+    >
+      {limits.kind === "access" ? (
+        <>
+          {/* Bound HTTP sources can report quotas before this provider has usage access. */}
+          <UsageAccessSection
+            className={DETAILS_FRAME}
+            variant="details"
+            environmentId={environmentId}
+            onAsk={onAskAccess}
+          >
+            {quotaRows.length > 0 ? quotaRows : null}
+          </UsageAccessSection>
+          {accessDialog}
+        </>
+      ) : (
+        <UsageLimitsSection
+          className={DETAILS_FRAME}
+          showHeader={false}
+          display={limits}
+          agentName={agentName}
+          now={now}
+        >
+          {quotaRows}
+        </UsageLimitsSection>
+      )}
+    </ThreadDetailsCollapsibleSection>
   );
 }

@@ -94,6 +94,8 @@ export interface BranchToolbarHandle {
 interface BranchToolbarProps {
   layout?: "composer" | "panel";
   panelSection?: "all" | "workspace" | "branch";
+  // bottega: ThreadDetailsPanel hosts linked PRs and issues in dedicated collapsible sections.
+  showLinkedItems?: boolean;
   forceNewWorktree?: boolean;
   ref?: Ref<BranchToolbarHandle>;
   environmentId: EnvironmentId;
@@ -643,6 +645,7 @@ function useLabelsOverflow(): readonly [
 export const BranchToolbar = memo(function BranchToolbar({
   layout = "composer",
   panelSection = "all",
+  showLinkedItems = true,
   forceNewWorktree = false,
   ref,
   environmentId,
@@ -781,6 +784,7 @@ export const BranchToolbar = memo(function BranchToolbar({
         {panelSection !== "workspace" ? (
           <BranchToolbarBranchSelector
             displayMode="panel"
+            showLinkedItems={showLinkedItems}
             forceNewWorktree={forceNewWorktree}
             className="w-full"
             environmentId={environmentId}

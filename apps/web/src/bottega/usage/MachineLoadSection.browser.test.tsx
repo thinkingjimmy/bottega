@@ -6,6 +6,19 @@ import "~/index.css";
 import { render } from "../../../test/render";
 import { MachineLoadSection } from "./MachineLoadSection";
 
+function clearCollapseStorage() {
+  for (const key of Object.keys(window.localStorage)) {
+    if (key.startsWith("bottega:thread-details-section-collapsed:v1:")) {
+      window.localStorage.removeItem(key);
+    }
+  }
+}
+
+function cleanCollapseState() {
+  clearCollapseStorage();
+  return { [Symbol.dispose]: clearCollapseStorage };
+}
+
 const GB = 1024 ** 3;
 const snapshot: HostResourcesSnapshot = {
   sampledAt: 0,
@@ -115,4 +128,31 @@ it("shows single-disk summary on hover when one volume matches the gauge", async
     expect(text).toContain("1 disk · Macintosh HD");
     expect(text).toContain("80% used");
   });
+});
+
+it("collapses to a single header row displaying CPU, memory, and disk percentages together", async () => {
+  using _collapse = cleanCollapseState();
+  await using screen = await render(
+    <div style={{ width: 280 }}>
+      <MachineLoadSection snapshot={snapshot} pressure={undefined} collapsible />
+    </div>,
+  );
+
+  const toggle = screen.getByRole("button", { name: /Machine load/ });
+  await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect.element(screen.getByText("CPU · 18%")).toBeVisible();
+
+  await toggle.click();
+  await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect.element(screen.getByText("CPU · 18%")).not.toBeInTheDocument();
+  await expect.element(screen.getByText("18%")).toBeVisible();
+  await expect.element(screen.getByText("50%")).toBeVisible();
+  await expect.element(screen.getByText("80%")).toBeVisible();
+  expect(
+    screen.container.querySelector('[aria-label="CPU 18% · Memory 50% · Disk 80%"]'),
+  ).not.toBeNull();
+
+  await toggle.click();
+  await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect.element(screen.getByText("Disk · 80%")).toBeVisible();
 });

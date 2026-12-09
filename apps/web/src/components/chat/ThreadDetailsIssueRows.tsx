@@ -193,16 +193,19 @@ export function ThreadDetailsIssueRows({
   links,
   threadRef,
   compact = true,
+  // bottega: Show every linked issue directly when hosted inside a collapsible Issues section.
+  showAll = false,
   mountScope = "thread-details",
   onOpen,
 }: {
   links: ReadonlyArray<ThreadIssueLink>;
   threadRef: ScopedThreadRef;
   compact?: boolean;
+  showAll?: boolean;
   mountScope?: "thread-details" | "linked-items" | "sidebar-tooltip";
   onOpen?: () => void;
 }) {
-  const expanded = useThreadDetailsExpanded(compact ? threadRef : null, "issues");
+  const expanded = useThreadDetailsExpanded(compact && !showAll ? threadRef : null, "issues");
   const row = (link: ThreadIssueLink) => (
     <LinkedIssueRow
       key={threadIssueKeyOf(link)}
@@ -214,7 +217,7 @@ export function ThreadDetailsIssueRows({
     />
   );
   const [first, ...rest] = links;
-  if (first === undefined || !compact || rest.length === 0) return <>{links.map(row)}</>;
+  if (first === undefined || !compact || showAll || rest.length === 0) return <>{links.map(row)}</>;
   return (
     <>
       {row(first)}

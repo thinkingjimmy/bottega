@@ -20,6 +20,19 @@ import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { SharedTooltipProvider } from "../ui/shared-tooltip";
 import { ThreadDetailsUsage } from "./ThreadDetailsUsage";
 
+function clearCollapseStorage() {
+  for (const key of Object.keys(window.localStorage)) {
+    if (key.startsWith("bottega:thread-details-section-collapsed:v1:")) {
+      window.localStorage.removeItem(key);
+    }
+  }
+}
+
+function cleanCollapseState() {
+  clearCollapseStorage();
+  return { [Symbol.dispose]: clearCollapseStorage };
+}
+
 const instanceId = ProviderInstanceId.make("codex");
 const codex = (usageLimits: unknown) =>
   ({
@@ -46,6 +59,7 @@ const details = (provider: ServerProvider, sources: UsageLimitSourceSnapshots = 
 );
 
 it("names the agent and keeps Open usage usable when its label does not fit", async () => {
+  using _collapse = cleanCollapseState();
   const container = document.createElement("div");
   container.style.width = "320px";
   await using screen = await render(
@@ -82,12 +96,21 @@ it("names the agent and keeps Open usage usable when its label does not fit", as
   await userEvent.unhover(action);
   await vi.waitFor(() => expect(tooltipText()).toBeUndefined());
 
+  // First Tab focuses the collapsible Usage header; second Tab reaches Open usage.
+  await userEvent.keyboard("{Tab}");
+  await expect.element(screen.getByRole("button", { name: "Usage · Work Codex" })).toHaveFocus();
   await userEvent.keyboard("{Tab}");
   await expect.element(action).toHaveFocus();
   await vi.waitFor(() => expect(tooltipText()).toBe("Open usage"));
+
+  // Collapsing the section hides the rows and reveals the lowest remaining percentage summary.
+  await screen.getByRole("button", { name: "Usage · Work Codex" }).click();
+  await expect.element(screen.getByText("Weekly · 63% left")).not.toBeInTheDocument();
+  await expect.element(screen.getByText("63% left")).toBeVisible();
 });
 
 it("shows independent quotas while the provider is waiting for usage access", async () => {
+  using _collapse = cleanCollapseState();
   const checkedAt = "2026-12-01T00:00:00.000Z";
   await using _screen = await render(
     details(codex({ checkedAt, windows: [], needsUsageAccess: true }), [

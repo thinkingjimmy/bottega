@@ -65,8 +65,8 @@ export function ThreadDetailsMachineLoad({
       showHeading={false}
       data-thread-details-compact-rows
     >
-      {/* bottega: Machine load is drawn like the usage and context sections beside it. */}
-      <MachineLoadSection snapshot={sample} pressure={pressure} />
+      {/* bottega: Machine load is collapsible and follows the unified thread details section header. */}
+      <MachineLoadSection snapshot={sample} pressure={pressure} collapsible />
     </ThreadDetailsSection>
   );
 }
