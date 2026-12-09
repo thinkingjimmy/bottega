@@ -14,7 +14,14 @@ import type {
 } from "@t3tools/contracts";
 import { Fragment, useId, type ReactNode } from "react";
 import { T, useGT } from "gt-react";
-import { CheckIcon, MoreVertical, PencilIcon, SettingsIcon } from "lucide-react";
+import {
+  CheckIcon,
+  CircleAlertIcon,
+  CircleSlashIcon,
+  MoreVertical,
+  PencilIcon,
+  SettingsIcon,
+} from "lucide-react";
 
 import { AndroidIcon, AppleIcon } from "../../components/Icons";
 import { groupDeviceHosts } from "../../components/settings/deviceHostsSettings.logic";
@@ -261,11 +268,11 @@ export function DeviceSourcesTable({
         <colgroup>
           <col />
           {showEnvironmentColumn ? (
-            <col className="w-28 @min-[38rem]:w-32 @max-[32rem]:hidden" />
+            <col className="w-28 @min-[42rem]:w-32 @max-[36rem]:hidden" />
           ) : null}
-          <col className="w-1/5 @min-[32rem]:w-20 @max-[22rem]:w-12" />
-          <col className="w-1/4 @min-[32rem]:w-28 @max-[22rem]:w-18" />
-          <col className="w-18 @min-[32rem]:w-22 pointer-coarse:w-22" />
+          <col className="w-22 @min-[32rem]:w-32 @max-[18rem]:w-14" />
+          <col className="w-22 @min-[32rem]:w-32 @max-[18rem]:w-14" />
+          <col className="w-16 @min-[32rem]:w-20 pointer-coarse:w-22" />
         </colgroup>
         <thead
           className={cn(
@@ -284,7 +291,7 @@ export function DeviceSourcesTable({
               {gt({ context: "device source table column" })`Source`}
             </th>
             {showEnvironmentColumn ? (
-              <th scope="col" className="px-2 text-start @max-[32rem]:hidden">
+              <th scope="col" className="px-2 text-start @max-[36rem]:hidden">
                 {gt({ context: "device source table column" })`Environment`}
               </th>
             ) : null}
@@ -407,7 +414,7 @@ function DeviceSourceTableRow({
         ) : null}
       </th>
       {showEnvironmentColumn ? (
-        <td className="px-2 py-2 text-start align-middle @max-[32rem]:hidden">
+        <td className="px-2 py-2 text-start align-middle @max-[36rem]:hidden">
           {row.environment ? <EnvironmentLabel environment={row.environment} /> : null}
         </td>
       ) : null}
@@ -468,7 +475,7 @@ function EnvironmentLabel({
 
   if (inline) {
     return (
-      <span className="inline-flex max-w-full items-start gap-1 rounded border border-border/70 bg-muted/50 px-1.5 py-px text-2xs leading-4 text-muted-foreground @min-[32rem]:hidden">
+      <span className="inline-flex max-w-full items-start gap-1 rounded border border-border/70 bg-muted/50 px-1.5 py-px text-2xs leading-4 text-muted-foreground @min-[36rem]:hidden">
         {content}
       </span>
     );
@@ -579,7 +586,10 @@ function PlatformStatus({
         >
           <CheckIcon aria-hidden className="size-3.5 shrink-0 text-success-foreground" />
           <span
-            className={cn("min-w-0 truncate text-xs", !platformAction.customized && "font-normal")}
+            className={cn(
+              "min-w-0 truncate text-xs @max-[32rem]:hidden",
+              !platformAction.customized && "font-normal",
+            )}
           >
             {platformAction.customized
               ? gt({ context: "device platform directory customized" })`Custom`
@@ -590,9 +600,9 @@ function PlatformStatus({
       );
     }
     return (
-      <span className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-1 align-middle text-muted-foreground">
+      <span className="inline-flex max-w-full items-center justify-center gap-1 align-middle text-muted-foreground">
         <CheckIcon aria-hidden className="size-3.5 shrink-0 text-success-foreground" />
-        <span className="min-w-0 wrap-anywhere">{availableLabel}</span>
+        <span className="min-w-0 leading-tight">{availableLabel}</span>
       </span>
     );
   }
@@ -631,12 +641,24 @@ function PlatformStatus({
         render={
           <Button
             size="sm-multiline"
-            variant="warning-outline"
+            variant={partial ? "ghost-warning" : "ghost-muted"}
             aria-label={gt`${{ source: row.title }}: ${{ platform: entry.label }} ${{ status: statusLabel }}`}
           />
         }
       >
-        <span className="min-w-0 text-xs wrap-anywhere">{statusLabel}</span>
+        {partial ? (
+          <CircleAlertIcon aria-hidden className="size-3.5 shrink-0 text-warning-foreground" />
+        ) : (
+          <CircleSlashIcon aria-hidden className="size-3.5 shrink-0 opacity-65" />
+        )}
+        <span
+          className={cn(
+            "min-w-0 text-xs leading-tight font-normal",
+            partial && "text-warning-foreground",
+          )}
+        >
+          {statusLabel}
+        </span>
       </PopoverTrigger>
       <PopoverPopup side="top" align="end" width="sm" padding="compact">
         <PopoverTitle>
@@ -700,7 +722,7 @@ function PlatformStatus({
     <div className="inline-flex max-w-full items-center justify-center gap-0.5 align-middle">
       {statusPopover}
       <Button
-        size="icon-sm"
+        size="icon-xs"
         variant="ghost-muted"
         disabled={platformAction.disabled}
         aria-label={platformAction.label}
