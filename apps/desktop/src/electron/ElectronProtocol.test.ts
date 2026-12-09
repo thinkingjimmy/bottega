@@ -133,7 +133,7 @@ describe("ElectronProtocol", () => {
         const document = () =>
           Effect.promise(() =>
             handler!(
-              new Request("t3code://app/", {
+              new Request("bottega://app/", {
                 headers: { accept: "text/html" },
               }),
             ).then((response) => response.text()),
@@ -144,7 +144,7 @@ describe("ElectronProtocol", () => {
         yield* fs.remove(`${custom}/index.html`);
         assert.include(yield* document(), "Use bundled frontend");
         const missing = yield* Effect.promise(() =>
-          handler!(new Request("t3code://app/missing.js")),
+          handler!(new Request("bottega://app/missing.js")),
         );
         assert.equal(missing.status, 404);
         yield* frontend.restore;
@@ -174,7 +174,7 @@ describe("ElectronProtocol", () => {
           clerkFrontendApiHostname: undefined,
         });
         const request = (path: string) =>
-          Effect.promise(() => handler!(new Request(`t3code://app${path}`)));
+          Effect.promise(() => handler!(new Request(`bottega://app${path}`)));
         let changed = yield* Deferred.make<void>();
         yield* frontend.onChange(() => Deferred.doneUnsafe(changed, Effect.void));
         const select = (server: string) => frontend.choose({ server }, () => Effect.succeed(true));
