@@ -1,19 +1,15 @@
-import { Slider } from "@expo/ui/jetpack-compose";
-import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
 import * as Haptics from "expo-haptics";
-import { useRef } from "react";
 import { View } from "react-native";
 
+// bottega: Use an iOS-style thin-track circular slider instead of Material 3's chunky stepped bar.
+import { IosStyleSlider } from "../../features/apps/settings/IosStyleSlider";
 import { AppText as Text } from "./AppText";
 import { SymbolView } from "./AppSymbol";
-import { NativeThemeHost } from "./NativeThemeHost.android";
 import { useControlTheme } from "./useControlTheme";
 import type { SliderRowProps } from "./SliderRow.types";
 
 export function SliderRow(props: SliderRowProps) {
-  const { colors } = useControlTheme();
-  // The value of the drag in progress; null between drags.
-  const draft = useRef<number | null>(null);
+  const { colors, colorScheme } = useControlTheme();
   const commit = (value: number) => {
     if (props.disabled) return;
     const next = Math.min(
@@ -67,29 +63,17 @@ export function SliderRow(props: SliderRowProps) {
           {props.minimumIcon ? (
             <SymbolView name={props.minimumIcon} size={15} tintColorClassName="accent-icon-muted" />
           ) : null}
-          <NativeThemeHost style={{ flex: 1, height: 44 }}>
-            <Slider
-              min={props.min}
-              max={props.max}
-              value={props.value}
-              steps={Math.max(0, Math.round((props.max - props.min) / props.step) - 1)}
-              enabled={!props.disabled}
-              modifiers={[fillMaxWidth()]}
-              colors={{
-                thumbColor: colors["--color-primary"],
-                activeTrackColor: colors["--color-primary"],
-                inactiveTrackColor: colors["--color-secondary"],
-              }}
-              onValueChange={(value) => {
-                draft.current = value;
-              }}
-              onValueChangeFinished={() => {
-                const value = draft.current;
-                draft.current = null;
-                if (value !== null) commit(value);
-              }}
-            />
-          </NativeThemeHost>
+          {/* bottega: Render an iOS-style thin-track slider with a circular shadowed thumb. */}
+          <IosStyleSlider
+            min={props.min}
+            max={props.max}
+            step={props.step}
+            value={props.value}
+            disabled={props.disabled}
+            activeTrackColor={colors["--color-primary"]}
+            colorScheme={colorScheme}
+            onChange={props.onChange}
+          />
           {props.maximumIcon ? (
             <SymbolView name={props.maximumIcon} size={22} tintColorClassName="accent-icon-muted" />
           ) : null}

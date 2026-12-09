@@ -56,7 +56,6 @@ describe("filterSettingsSections", () => {
     { query: "color scheme", expected: [["Interface", ["Appearance"]]] },
     { query: "inbox first", expected: [["Interface", ["Appearance"]]] },
     { query: "project folders", expected: [["Interface", ["Appearance"]]] },
-    { query: "project grouping", expected: [["Interface", ["Appearance"]]] },
     { query: "Interface font", expected: [["Interface", ["Appearance"]]] },
     { query: "Monospace font", expected: [["Interface", ["Appearance"]]] },
     { query: "push", expected: [["Interface", ["General"]]] },

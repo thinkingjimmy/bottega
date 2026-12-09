@@ -52,9 +52,6 @@ const SETTINGS_SEARCH_TERMS = {
     msg("Choose how your sidebar organizes work"),
     msg("Inbox first"),
     msg("Project folders"),
-    // bottega: Project grouping lives in Appearance beside sidebar organization.
-    msg({ context: "settings search keyword" })`project grouping`,
-    msg({ context: "settings search keyword" })`group projects`,
     msg("Color scheme"),
     msg({ context: "appearance follows the system" })`System`,
     msg({ context: "settings search keyword" })`theme`,

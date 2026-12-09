@@ -61,6 +61,10 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   // Mobile Settings Option C replaces bulky phone/code/terminal preview cards with compact
   // segmented color scheme and unified mobile-native typography controls.
   "mobile-appearance-previews",
+  // Android uses a single navigation layout without a One UI / Material switcher in Appearance.
+  "mobile-android-navigation-style",
+  // Mobile Source control & issues uses the C1 overview, per-computer directory, and unified L3 detail page.
+  "mobile-source-control-legacy-rows",
   // Upstream Sync 10 features waiting for a product decision before exposing entry points.
   "connect-host-requests",
   // The relay's deletion notice still carries upstream's reply address and links; it stays hidden until Bottega has its own.

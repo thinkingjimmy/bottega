@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { mobilePreferencesAtom } from "../../state/preferences";
 import { LanguageSettingsSection } from "./SettingsLanguageRouteScreen";
-// bottega: Notifications live inside General after New threads; Project grouping moved to Appearance.
+// bottega: Notifications live inside General after New threads.
 import { NotificationsSettingsSection } from "./SettingsNotificationsRouteScreen";
 import { NewThreadSettingsSection, WorkingSectionSettings } from "./ThreadSettingsSections";
 

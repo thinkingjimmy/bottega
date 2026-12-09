@@ -117,6 +117,8 @@ import {
   SettingsInterfaceFontRouteScreen,
   SettingsMonospaceFontRouteScreen,
 } from "./features/apps/settings/TypographyAppearanceSection";
+// bottega: Dedicated Source control providers C1 directory opened from Source control & issues.
+import { SettingsSourceControlProvidersRouteScreen } from "./features/apps/settings/SourceControlOverviewSection";
 import { SettingsClientStorageRouteScreen } from "./features/settings/SettingsClientStorageRouteScreen";
 import { SettingsDiagnosticsRouteScreen } from "./features/diagnostics/SettingsDiagnosticsRouteScreen";
 import { SettingsProviderAccountsRouteScreen } from "./features/settings/SettingsProviderAccountsRouteScreen";
@@ -190,6 +192,8 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   SettingsEnvironmentDetail: msg("Environment"),
   SettingsEnvironmentNewThreads: msg("Threads"),
   SettingsEnvironmentSourceControl: msg("Source control & issues"),
+  // bottega: Dedicated C1 directory route for managing source control providers across computers.
+  SettingsSourceControlProviders: msg("Source control providers"),
   SettingsSourceControlProvider: msg({
     context: "settings page of one source control provider",
   })`Provider`,
@@ -295,6 +299,13 @@ const SETTINGS_SCREENS = {
     if: () => !isHidden("pull-requests"),
     screen: SettingsEnvironmentSourceControlRouteScreen,
     linking: "settings/source-control",
+    options: settingsPage(),
+  }),
+  // bottega: Dedicated C1 directory route for managing source control providers across computers.
+  SettingsSourceControlProviders: createNativeStackScreen({
+    if: () => !isHidden("pull-requests"),
+    screen: SettingsSourceControlProvidersRouteScreen,
+    linking: "settings/source-control/providers",
     options: settingsPage(),
   }),
   SettingsSourceControlProvider: createNativeStackScreen({
