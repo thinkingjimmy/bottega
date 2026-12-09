@@ -2426,7 +2426,9 @@
     " perderán el acceso."
   ],
   "2f268cdafba84d0a": "Yo",
+  "2f27f3ecb9bf8c15": ["El entorno no pudo emitir un código de emparejamiento: ", ["cause"]],
   "2f3938b87c64406c": "Sin precio",
+  "2f50aa20dc2b1bf0": "Grupos de hilos",
   "2f5a7fc2b59e90be": "Cargando la ejecución…",
   "2f6451d740159f3f": "Añade un remoto \"origin\" antes de hacer push.",
   "2f6c81d757321d23": "ahora",
@@ -2540,6 +2542,7 @@
   "3175535cfc53fc61": "Vuelve a abrir el enlace tras el clon para obtener el prompt.",
   "3185100fcff5e9b5": "El commit no está disponible en este momento.",
   "31951cb0a84889e1": "Inicio",
+  "319bb3c969a8d5b5": "Solo se puede emparejar directamente una dirección que haya encontrado Bottega Connect.",
   "31a015355ca74dc7": "Hilo no disponible",
   "31b2ff2fd55d999b": "Seleccionar",
   "31b3ce6a65cc2e18": "Respuesta inesperada del flujo de voz.",
@@ -2822,6 +2825,7 @@
   "36ece9a6a959f73c": "No se pudo iniciar la clonación.",
   "36fc198463ae7b87": "Hosts desactivados",
   "3701c1824a7a9640": "La transmisión del dispositivo se atascó. Reconectando…",
+  "3706b4712aa54731": "Conéctate a este entorno antes de emparejar directamente.",
   "37217296b2d03faf": "Mover a un proyecto…",
   "37266f9174b14d46": "Ver",
   "37305383d6d62f7a": "Otras",
@@ -2852,6 +2856,7 @@
   "377aa4ea24aa0c3b": "Guarda la tarea para obtener su URL de webhook.",
   "3784848cc2c6116c": "Controlar vistas previas",
   "378f8cb35ac0e8fd": "Comparte datos de PR solo para lectura",
+  "37bef3d33abcbb52": "Actualiza Bottega en este entorno para emparejar directamente.",
   "37c2334897cd002b": ["Fase ", ["number"]],
   "37c363ef09a08a15": ["quitó la etiqueta ", ["label"]],
   "37cf0f199f9afac1": "Dejar de seguir",
@@ -2921,6 +2926,7 @@
   "38b9653646d9f760": [["label"], ": ", ["summary"]],
   "38c6c6f018794713": "Descargando el ZIP para listar sus archivos.",
   "38d3b175ee996092": "Uso de la cuenta desde Cursor",
+  "38d7dab5d4d934bd": "Emparejar directamente",
   "38e12614234123c2": "Puede que ya haya empezado. Tu edición sigue en el cuadro de mensaje.",
   "38eeb45ad3f80152": [
     [
@@ -4163,6 +4169,7 @@
   "51501c6c2d5a471e": "Tarea en segundo plano",
   "515074fe681f38bb": "Volver al inicio",
   "5154426f23880dcf": "El prompt se abre en una tarea nueva cuando empieza el clon.",
+  "515cd49a93147b17": "Este dispositivo no pudo firmar la solicitud de emparejamiento.",
   "516b62bc2668a2d5": "Adjunto",
   "518061becee8887f": [["names"], " online"],
   "5190febb53736f24": "No se pudo abrir la hoja para compartir. Inténtalo de nuevo.",
@@ -4586,6 +4593,7 @@
   "5a260e8fb05a491b": ["No se pudo leer «", ["name"], "»."],
   "5a5b5cef22274c05": "Convertir en borrador",
   "5a61d2e3049f88ed": "Correo electrónico",
+  "5a6ecd53c23f1ef1": [["address"], " · emparejado directamente"],
   "5a71c832489d5820": "Acelerar la caché de compilación",
   "5a73088ccb8d2596": ["vs. ", ["ref"]],
   "5a7d7ce57f3fea7a": [
@@ -6062,6 +6070,7 @@
   "7695b309fcb3dad0": "Vídeo no disponible",
   "76a4114404a71d1e": "Alguien",
   "76a590ec14e574b9": "No se pudo abrir la documentación del proveedor.",
+  "76b225988ff58437": "Se elimina cuando cierras sesión en Bottega Connect o cambias de cuenta.",
   "76d0678dd81c7248": [
     [
       "count",
@@ -7484,6 +7493,7 @@
   ],
   "8ddb4a77c3d05bb4": "Punto de control capturado",
   "8dde5fe1c980716d": "Buscando tus ordenadores…",
+  "8df3d979903384cc": "Cerraste sesión en Bottega Connect durante el emparejamiento.",
   "8e1b052f6dc6a560": [
     "Las solicitudes de revisión no están disponibles para esta ",
     [
@@ -9448,6 +9458,7 @@
   "af202eef507795c9": "Falló",
   "af303641e397a79c": "Desactivar notificaciones",
   "af66f8779ab54d0d": "Conectando con tu ordenador…",
+  "af6b4f3907152a1f": "Mantén juntos en la lista de hilos los hilos relacionados de una máquina, con hilos de otros proyectos y máquinas. Sus agentes pueden leer y cambiar los grupos. Actívalo en cada máquina. Crea y edita los grupos en la web o en el escritorio.",
   "af8cf253663d2106": "Instrucciones del sistema",
   "af8f2a96e9672196": [["error"], " Guarda el ZIP para abrirlo en otra app."],
   "afb937fdab286709": [["label"], " en ", ["elapsed"]],
@@ -11110,6 +11121,7 @@
       }
     ]
   ],
+  "cf60d69dc03bf548": "Esta ruta se modificó o se eliminó durante el emparejamiento.",
   "cf7962a96a14d4ef": "No hay ramas disponibles",
   "cf7b299d62d7e728": "Ya no está emparejado",
   "cf89376931edc8a4": [
@@ -11295,6 +11307,7 @@
       "v": "v"
     }
   ],
+  "d26940b4c84bc412": "No se pudo emparejar directamente",
   "d27ed5407327d529": "Obtener el estado del worktree del hilo",
   "d289eb0bd431a35a": "Vuelve a conectarte para cargar las pull requests que no están guardadas en este dispositivo.",
   "d2979ed0d123c217": "Gestionar preguntas pendientes",
@@ -11330,6 +11343,7 @@
       }
     ]
   ],
+  "d320d477d701b9aa": "Conéctate a este entorno mediante Bottega Connect antes de emparejar directamente.",
   "d3284a7eb4a66f1b": "Actualiza este proveedor en la máquina del entorno.",
   "d34728de093178e2": "El servidor no indicó si este proyecto está en la raíz del repositorio, así que no se puede reutilizar este worktree de forma segura. Actualiza el servidor o elige otra rama.",
   "d35062d3bf8aee3b": "actualizaciones de proveedores",
@@ -12500,6 +12514,7 @@
     ]
   ],
   "e5a6480346fec1d3": "Elige una rama base antes de crear un worktree.",
+  "e5b172ccc7d67441": "Emparejado directamente",
   "e5b6e3f5d35889ed": ["Connect, ", ["email"]],
   "e5bbce46cca064a8": "Single",
   "e5cd49b83744005e": "Checkout concreto",
@@ -12989,6 +13004,7 @@
   "ef2f7c9e97179446": ["¿Permitir que ", ["server"], " ejecute ", ["tool"], "?"],
   "ef321515d35aa916": "Instala una compilación más reciente de la app para activar las notificaciones",
   "ef377d50bcee71d5": "Sign in with the same Bottega account as your computer to discover and connect your computers automatically.",
+  "ef47854ab3206640": "Emparejando…",
   "ef48254bf55e62d7": "Compartir entre ordenadores",
   "ef53234e7822c472": "Conecta un entorno para ver y crear tareas programadas.",
   "ef5fd3138f95f318": "No se pudieron cargar todos los archivados",
@@ -13738,6 +13754,7 @@
       }
     ]
   ],
+  "fdf05ae83a79abfe": "Este entorno ya no está guardado.",
   "fe315230bfb476ef": "Modelos de transcripción",
   "fe37795066feca8e": "Aún no hay ejecuciones de flujos de trabajo",
   "fe3bfcfb45f5b2b3": "Elige cómo enviar este mensaje",

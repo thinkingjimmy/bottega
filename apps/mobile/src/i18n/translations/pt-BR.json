@@ -2433,7 +2433,9 @@
     " perderão o acesso."
   ],
   "2f268cdafba84d0a": "Eu",
+  "2f27f3ecb9bf8c15": ["O ambiente não conseguiu emitir um código de pareamento: ", ["cause"]],
   "2f3938b87c64406c": "Sem preço",
+  "2f50aa20dc2b1bf0": "Grupos de threads",
   "2f5a7fc2b59e90be": "Carregando a execução…",
   "2f6451d740159f3f": "Adicione um remote \"origin\" antes de fazer push.",
   "2f6c81d757321d23": "agora",
@@ -2547,6 +2549,7 @@
   "3175535cfc53fc61": "Abra o link novamente depois da clonagem para obter o prompt.",
   "3185100fcff5e9b5": "O commit não está disponível no momento.",
   "31951cb0a84889e1": "Início",
+  "319bb3c969a8d5b5": "Só é possível parear diretamente um endereço encontrado pelo Bottega Connect.",
   "31a015355ca74dc7": "Thread indisponível",
   "31b2ff2fd55d999b": "Selecionar",
   "31b3ce6a65cc2e18": "Resposta inesperada do stream de fala.",
@@ -2829,6 +2832,7 @@
   "36ece9a6a959f73c": "Não foi possível iniciar a clonagem.",
   "36fc198463ae7b87": "Hosts desativados",
   "3701c1824a7a9640": "O stream do dispositivo travou. Reconectando…",
+  "3706b4712aa54731": "Conecte-se a este ambiente antes de parear diretamente.",
   "37217296b2d03faf": "Mover para projeto…",
   "37266f9174b14d46": "Ver",
   "37305383d6d62f7a": "Outros",
@@ -2859,6 +2863,7 @@
   "377aa4ea24aa0c3b": "Salve a tarefa para obter a URL do webhook.",
   "3784848cc2c6116c": "Controlar pré-visualizações",
   "378f8cb35ac0e8fd": "Compartilha dados de PR para leitura",
+  "37bef3d33abcbb52": "Atualize o Bottega neste ambiente para parear diretamente.",
   "37c2334897cd002b": ["Fase ", ["number"]],
   "37c363ef09a08a15": ["removeu o rótulo ", ["label"]],
   "37cf0f199f9afac1": "Parar de acompanhar",
@@ -2928,6 +2933,7 @@
   "38b9653646d9f760": [["label"], ": ", ["summary"]],
   "38c6c6f018794713": "Baixando o ZIP para listar os arquivos dele.",
   "38d3b175ee996092": "Uso da conta obtido da Cursor",
+  "38d7dab5d4d934bd": "Parear diretamente",
   "38e12614234123c2": "Ela pode já ter começado. Sua edição continua no editor de mensagens.",
   "38eeb45ad3f80152": [
     [
@@ -4169,6 +4175,7 @@
   "51501c6c2d5a471e": "Tarefa em segundo plano",
   "515074fe681f38bb": "Voltar ao início",
   "5154426f23880dcf": "O prompt abre em uma nova tarefa assim que a clonagem começar.",
+  "515cd49a93147b17": "Este dispositivo não conseguiu assinar a solicitação de pareamento.",
   "516b62bc2668a2d5": "Anexo",
   "518061becee8887f": [["names"], " online"],
   "5190febb53736f24": "Não foi possível abrir o menu de compartilhamento. Tente novamente.",
@@ -4592,6 +4599,7 @@
   "5a260e8fb05a491b": ["Falha ao ler '", ["name"], "'."],
   "5a5b5cef22274c05": "Converter em rascunho",
   "5a61d2e3049f88ed": "Endereço de e-mail",
+  "5a6ecd53c23f1ef1": [["address"], " · pareado diretamente"],
   "5a71c832489d5820": "Acelerar o cache de build",
   "5a73088ccb8d2596": ["vs ", ["ref"]],
   "5a7d7ce57f3fea7a": [
@@ -6060,6 +6068,7 @@
   "7695b309fcb3dad0": "Vídeo indisponível",
   "76a4114404a71d1e": "Alguém",
   "76a590ec14e574b9": "Não foi possível abrir a documentação do provedor.",
+  "76b225988ff58437": "Removido quando você sai do Bottega Connect ou troca de conta.",
   "76d0678dd81c7248": [
     [
       "count",
@@ -7476,6 +7485,7 @@
   ],
   "8ddb4a77c3d05bb4": "Checkpoint capturado",
   "8dde5fe1c980716d": "Procurando seus computadores…",
+  "8df3d979903384cc": "Você saiu do Bottega Connect durante o pareamento.",
   "8e1b052f6dc6a560": [
     "Solicitações de revisão não estão disponíveis para ",
     [
@@ -9440,6 +9450,7 @@
   "af202eef507795c9": "Com falha",
   "af303641e397a79c": "Desativar notificações",
   "af66f8779ab54d0d": "Conectando ao seu computador…",
+  "af6b4f3907152a1f": "Mantém threads relacionadas de uma máquina juntas na lista de threads, com threads de outros projetos e máquinas. Os agentes dela podem ler e alterar grupos. Ative em cada máquina. Crie e edite grupos na web ou no desktop.",
   "af8cf253663d2106": "Instruções do sistema",
   "af8f2a96e9672196": [["error"], " Salve o ZIP para abri-lo em outro app."],
   "afb937fdab286709": [["label"], " em ", ["elapsed"]],
@@ -11100,6 +11111,7 @@
       }
     ]
   ],
+  "cf60d69dc03bf548": "Esta rota foi alterada ou removida durante o pareamento.",
   "cf7962a96a14d4ef": "Nenhum branch disponível",
   "cf7b299d62d7e728": "Não está mais pareado",
   "cf89376931edc8a4": [
@@ -11285,6 +11297,7 @@
       "v": "v"
     }
   ],
+  "d26940b4c84bc412": "Não foi possível parear diretamente",
   "d27ed5407327d529": "Obter o status do worktree da thread",
   "d289eb0bd431a35a": "Reconecte para carregar os pull requests que não estão salvos neste dispositivo.",
   "d2979ed0d123c217": "Tratar perguntas pendentes",
@@ -11320,6 +11333,7 @@
       }
     ]
   ],
+  "d320d477d701b9aa": "Conecte-se a este ambiente pelo Bottega Connect antes de parear diretamente.",
   "d3284a7eb4a66f1b": "Atualize este provedor na máquina do ambiente.",
   "d34728de093178e2": "O servidor não informou se este projeto está na raiz do repositório, então este worktree não pode ser reutilizado com segurança. Atualize o servidor ou escolha outro branch.",
   "d35062d3bf8aee3b": "atualizações de provedores",
@@ -12483,6 +12497,7 @@
     ]
   ],
   "e5a6480346fec1d3": "Escolha um branch base antes de criar um worktree.",
+  "e5b172ccc7d67441": "Pareado diretamente",
   "e5b6e3f5d35889ed": ["Connect, ", ["email"]],
   "e5bbce46cca064a8": "Single",
   "e5cd49b83744005e": "Checkout específico",
@@ -12972,6 +12987,7 @@
   "ef2f7c9e97179446": ["Permitir que ", ["server"], " execute ", ["tool"], "?"],
   "ef321515d35aa916": "Instale uma build mais nova do app para ativar as notificações",
   "ef377d50bcee71d5": "Sign in with the same Bottega account as your computer to discover and connect your computers automatically.",
+  "ef47854ab3206640": "Pareando…",
   "ef48254bf55e62d7": "Compartilhamento entre computadores",
   "ef53234e7822c472": "Conecte um ambiente para ver e criar tarefas agendadas.",
   "ef5fd3138f95f318": "Não foi possível carregar todos os arquivos",
@@ -13721,6 +13737,7 @@
       }
     ]
   ],
+  "fdf05ae83a79abfe": "Este ambiente não está mais salvo.",
   "fe315230bfb476ef": "Modelos de transcrição",
   "fe37795066feca8e": "Nenhuma execução de workflow ainda",
   "fe3bfcfb45f5b2b3": "Escolha como enviar esta mensagem",

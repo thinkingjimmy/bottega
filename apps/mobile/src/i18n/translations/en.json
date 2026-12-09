@@ -2397,7 +2397,9 @@
     " will lose access."
   ],
   "2f268cdafba84d0a": "Me",
+  "2f27f3ecb9bf8c15": ["The environment could not issue a pairing code: ", ["cause"]],
   "2f3938b87c64406c": "Unpriced",
+  "2f50aa20dc2b1bf0": "Thread groups",
   "2f5a7fc2b59e90be": "Loading the run…",
   "2f6451d740159f3f": "Add an \"origin\" remote before pushing.",
   "2f6c81d757321d23": "now",
@@ -2511,6 +2513,7 @@
   "3175535cfc53fc61": "Open the link again after the clone to get the prompt.",
   "3185100fcff5e9b5": "Commit is currently unavailable.",
   "31951cb0a84889e1": "Home",
+  "319bb3c969a8d5b5": "Only an address Bottega Connect found can be paired directly.",
   "31a015355ca74dc7": "Thread unavailable",
   "31b2ff2fd55d999b": "Select",
   "31b3ce6a65cc2e18": "Unexpected speech stream response.",
@@ -2793,6 +2796,7 @@
   "36ece9a6a959f73c": "Could not start the clone.",
   "36fc198463ae7b87": "Hosts turned off",
   "3701c1824a7a9640": "Device stream stalled. Reconnecting…",
+  "3706b4712aa54731": "Connect to this environment before pairing directly.",
   "37217296b2d03faf": "Move to project…",
   "37266f9174b14d46": "View",
   "37305383d6d62f7a": "Others",
@@ -2823,6 +2827,7 @@
   "377aa4ea24aa0c3b": "Save the task to get its webhook URL.",
   "3784848cc2c6116c": "Control previews",
   "378f8cb35ac0e8fd": "Shares PR data for reading",
+  "37bef3d33abcbb52": "Update Bottega on this environment to pair directly.",
   "37c2334897cd002b": ["Phase ", ["number"]],
   "37c363ef09a08a15": ["removed the ", ["label"], " label"],
   "37cf0f199f9afac1": "Stop watching",
@@ -2884,6 +2889,7 @@
   "38b9653646d9f760": [["label"], ": ", ["summary"]],
   "38c6c6f018794713": "Downloading the ZIP so its files can be listed.",
   "38d3b175ee996092": "Account usage from Cursor",
+  "38d7dab5d4d934bd": "Pair directly",
   "38e12614234123c2": "It may have already started. Your edit is still in the composer.",
   "38eeb45ad3f80152": [
     [
@@ -4122,6 +4128,7 @@
   "51501c6c2d5a471e": "Background task",
   "515074fe681f38bb": "Return home",
   "5154426f23880dcf": "The prompt opens in a new task once the clone starts.",
+  "515cd49a93147b17": "This device could not sign the pairing request.",
   "516b62bc2668a2d5": "Attachment",
   "518061becee8887f": [["names"], " online"],
   "5190febb53736f24": "Could not open the share sheet. Try again.",
@@ -4540,6 +4547,7 @@
   "5a260e8fb05a491b": ["Failed to read '", ["name"], "'."],
   "5a5b5cef22274c05": "Convert to draft",
   "5a61d2e3049f88ed": "Email address",
+  "5a6ecd53c23f1ef1": [["address"], " · paired directly"],
   "5a71c832489d5820": "Speed up the build cache",
   "5a73088ccb8d2596": ["vs ", ["ref"]],
   "5a7d7ce57f3fea7a": [
@@ -5998,6 +6006,7 @@
   "7695b309fcb3dad0": "Video unavailable",
   "76a4114404a71d1e": "Someone",
   "76a590ec14e574b9": "Could not open the provider docs.",
+  "76b225988ff58437": "Removed when you sign out of Bottega Connect or switch accounts.",
   "76d0678dd81c7248": [
     [
       "count",
@@ -7398,6 +7407,7 @@
   ],
   "8ddb4a77c3d05bb4": "Checkpoint captured",
   "8dde5fe1c980716d": "Looking for your computers…",
+  "8df3d979903384cc": "You signed out of Bottega Connect while pairing.",
   "8e1b052f6dc6a560": [
     "Review requests aren't available for this ",
     [
@@ -9333,6 +9343,7 @@
   "af202eef507795c9": "Failed",
   "af303641e397a79c": "Disable notifications",
   "af66f8779ab54d0d": "Connecting to your computer…",
+  "af6b4f3907152a1f": "Keep a machine's related threads together in the thread list, with threads from other projects and machines. Its agents can read and change groups. Turn it on for each machine. Create and edit groups on web or desktop.",
   "af8cf253663d2106": "System prompt",
   "af8f2a96e9672196": [["error"], " Save the ZIP to open it in another app."],
   "afb937fdab286709": [["label"], " in ", ["elapsed"]],
@@ -10958,6 +10969,7 @@
       }
     ]
   ],
+  "cf60d69dc03bf548": "This route changed or was removed while pairing.",
   "cf7962a96a14d4ef": "No branches available",
   "cf7b299d62d7e728": "No longer paired",
   "cf89376931edc8a4": [
@@ -11143,6 +11155,7 @@
       "v": "v"
     }
   ],
+  "d26940b4c84bc412": "Could not pair directly",
   "d27ed5407327d529": "Get thread worktree status",
   "d289eb0bd431a35a": "Reconnect to load pull requests that aren't saved on this device.",
   "d2979ed0d123c217": "Handle pending questions",
@@ -11178,6 +11191,7 @@
       }
     ]
   ],
+  "d320d477d701b9aa": "Connect to this environment through Bottega Connect before pairing directly.",
   "d3284a7eb4a66f1b": "Update this provider on the environment's machine.",
   "d34728de093178e2": "The server did not report whether this project is at the repository root, so this worktree cannot be reused safely. Update the server or choose another branch.",
   "d35062d3bf8aee3b": "provider updates",
@@ -12318,6 +12332,7 @@
     ]
   ],
   "e5a6480346fec1d3": "Choose a base branch before creating a worktree.",
+  "e5b172ccc7d67441": "Paired directly",
   "e5b6e3f5d35889ed": ["Connect, ", ["email"]],
   "e5bbce46cca064a8": "Single",
   "e5cd49b83744005e": "Specific checkout",
@@ -12800,6 +12815,7 @@
   "ef2f7c9e97179446": ["Allow ", ["server"], " to run ", ["tool"], "?"],
   "ef321515d35aa916": "Install a newer app build to enable notifications",
   "ef377d50bcee71d5": "Sign in with the same Bottega account as your computer to discover and connect your computers automatically.",
+  "ef47854ab3206640": "Pairing…",
   "ef48254bf55e62d7": "Cross-computer sharing",
   "ef53234e7822c472": "Connect an environment to view and create scheduled tasks.",
   "ef5fd3138f95f318": "Could not load every archive",
@@ -13534,6 +13550,7 @@
       }
     ]
   ],
+  "fdf05ae83a79abfe": "This environment is no longer saved.",
   "fe315230bfb476ef": "Transcription models",
   "fe37795066feca8e": "No workflow runs yet",
   "fe3bfcfb45f5b2b3": "Choose how to send this message",
