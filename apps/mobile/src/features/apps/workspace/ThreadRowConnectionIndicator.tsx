@@ -1,14 +1,11 @@
 /**
- * [INPUT]: Host availability issue, row layout/status state, selection state, pane role, and optional computer/branch metadata.
- * [OUTPUT]: Mobile row indicator policy helper, quiet typographic Offline / Connecting / Reconnecting indicators, and row subtitle cells.
- * [POS]: Owns host availability policy and presentation for mobile thread rows so thread-list-v2-items stays minimal.
+ * [INPUT]: Host availability issue, selection state, pane role, and optional computer/branch metadata.
+ * [OUTPUT]: Quiet typographic Offline / Connecting / Reconnecting indicators and row subtitle cells.
+ * [POS]: Owns host availability presentation for mobile thread rows so thread-list-v2-items stays minimal.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import {
-  resolveRowAvailabilityIndicator,
-  type EnvironmentListIssue,
-} from "@t3tools/client-runtime/bottega/environment-availability";
+import type { EnvironmentListIssue } from "@t3tools/client-runtime/bottega/environment-availability";
 import type { EnvironmentMachineKind } from "@t3tools/contracts";
 import { useGT } from "gt-react-native";
 import { View } from "react-native";
@@ -17,15 +14,6 @@ import { EnvironmentMachineSymbol } from "../../../components/EnvironmentMachine
 import { AppText as Text } from "../../../components/ui/AppText";
 import { cn } from "../../../lib/cn";
 import { selectedThreadRowColors } from "../../threads/thread-list-v2-row-appearance";
-
-export function resolveMobileRowEnvironmentIndicator(input: {
-  readonly variant: "card" | "slim";
-  readonly status: string;
-  readonly environmentAvailability?: EnvironmentListIssue | undefined;
-}): EnvironmentListIssue | null {
-  if (input.variant === "slim") return input.environmentAvailability ?? null;
-  return resolveRowAvailabilityIndicator(input.status, input.environmentAvailability);
-}
 
 export function threadRowConnectionLabel(
   availability: EnvironmentListIssue,

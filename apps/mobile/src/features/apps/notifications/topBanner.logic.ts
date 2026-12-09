@@ -1,14 +1,20 @@
 /**
- * [INPUT]: Workspace connection state, environment summaries, active top notice registrations, and the message resolver.
- * [OUTPUT]: Pure connection banner derivation and single-slot window-wide top notification priority arbitration.
+ * [INPUT]: Workspace connection state, environment summaries, delayed syncing environment IDs, server configs, active top notice registrations, and the message resolver.
+ * [OUTPUT]: Pure connection and syncing banner derivations, syncing banner anti-flicker visibility state machine, and single-slot window-wide top notification priority arbitration.
  * [POS]: Decides what appears in the mobile top push notification slot without coupling to React views.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { resolveSteadyShellAlwaysOn } from "@t3tools/client-runtime/bottega/steady-shell-always-on";
+import type { EnvironmentId } from "@t3tools/contracts";
 import { msg } from "gt-react-native";
 
 import { m, type MessageResolver } from "../../../i18n/messages";
-import type { WorkspaceEnvironment, WorkspaceState } from "../../../state/workspaceModel";
+import type {
+  ServerConfigByEnvironmentId,
+  WorkspaceEnvironment,
+  WorkspaceState,
+} from "../../../state/workspaceModel";
 import { runtimeConnectionErrorText } from "../../connection/environmentStatusText";
 
 export type WorkspaceConnectionBanner =
@@ -23,7 +29,13 @@ export type WorkspaceConnectionBanner =
       readonly description: string;
     };
 
-export type TopNoticeKind = "undo" | "copy" | "git" | "connection" | "hostPressure";
+export interface WorkspaceSyncBanner {
+  readonly kind: "syncing";
+  readonly title: string;
+  readonly description: string;
+}
+
+export type TopNoticeKind = "undo" | "copy" | "git" | "connection" | "hostPressure" | "syncing";
 
 export interface ActiveTopNotice {
   readonly id: string;
@@ -37,12 +49,28 @@ const TOP_NOTICE_PRIORITY: Record<TopNoticeKind, number> = {
   git: 2,
   connection: 3,
   hostPressure: 4,
+  syncing: 5,
 };
 
 /**
- * Reconnecting and background thread syncing stay off the top bar because affected thread rows
- * already carry inline reconnect state. Only device-wide offline and fatal connection failures
- * surface as a P1 top push banner.
+ * Extra delay after `syncingThreadsEnvironmentIdsAtom`'s 180ms gate (~450ms total from foreground
+ * return) before sliding in the full-width syncing banner so quick reconnects never flash.
+ * Tune against real-device dev-build timing logs after P0 lands.
+ */
+export const SYNC_BANNER_SHOW_DELAY_MS = 270;
+
+/**
+ * Minimum duration the full-width syncing banner stays visible once shown so its enter/exit
+ * animation never snaps shut. Manual swipe-to-dismiss and offline/error notices bypass this.
+ * Tune against real-device dev-build timing logs after P0 lands.
+ */
+export const SYNC_BANNER_MIN_VISIBLE_MS = 600;
+
+/**
+ * Connection-slot notices stay reserved for device-wide offline and fatal connection failures.
+ * Rule update: foreground thread syncing now surfaces separately via `deriveWorkspaceSyncBanner`
+ * in the lowest-priority `"syncing"` top-banner slot on Home and the split sidebar because
+ * transient inline "Connecting" row labels are suppressed during reconnects.
  */
 export function deriveWorkspaceConnectionBanner(
   state: WorkspaceState,
@@ -91,9 +119,205 @@ export function deriveWorkspaceConnectionBanner(
   return null;
 }
 
+export interface DeriveWorkspaceSyncBannerInput {
+  readonly state: WorkspaceState;
+  readonly environments: ReadonlyArray<WorkspaceEnvironment>;
+  readonly syncingEnvironmentIds: ReadonlySet<EnvironmentId>;
+  readonly serverConfigs?: ServerConfigByEnvironmentId | undefined;
+}
+
+/**
+ * Derives the Scheme D1 syncing banner from `syncingThreadsEnvironmentIdsAtom` using the same host
+ * filter as `steadyShells.ts` `activeConnection`, with an all-laptop fallback when every enabled
+ * host is non-always-on.
+ */
+export function deriveWorkspaceSyncBanner(
+  input: DeriveWorkspaceSyncBannerInput,
+  resolve: MessageResolver = m,
+): WorkspaceSyncBanner | null {
+  if (
+    input.state.isLoadingConnections ||
+    !input.state.hasConnections ||
+    input.state.networkStatus === "offline" ||
+    input.syncingEnvironmentIds.size === 0
+  ) {
+    return null;
+  }
+
+  const enabledEnvironments = input.environments.filter((environment) => environment.isEnabled);
+  if (enabledEnvironments.length === 0) return null;
+
+  const isAlwaysOn = (environment: WorkspaceEnvironment) =>
+    resolveSteadyShellAlwaysOn(input.serverConfigs?.get(environment.environmentId)?.environment) !==
+    false;
+  const allEnabledAreNonAlwaysOn = enabledEnvironments.every(
+    (environment) => !isAlwaysOn(environment),
+  );
+
+  const eligibleEnvironments = enabledEnvironments.filter((environment) => {
+    if (!input.syncingEnvironmentIds.has(environment.environmentId)) return false;
+    if (environment.connectionState === "connected") return true;
+    const isInitialConnect =
+      environment.connectionState === "connecting" ||
+      (environment.connectionState === "reconnecting" && environment.connectionError === null);
+    if (!isInitialConnect) return false;
+    return isAlwaysOn(environment) || allEnabledAreNonAlwaysOn;
+  });
+
+  if (eligibleEnvironments.length === 0) return null;
+
+  const description = resolve(msg("Updating to the latest state."));
+  if (eligibleEnvironments.length === 1) {
+    const computer = eligibleEnvironments[0]!.environmentLabel;
+    return {
+      kind: "syncing",
+      title: resolve(msg`Syncing ${{ computer }}`),
+      description,
+    };
+  }
+
+  const count = eligibleEnvironments.length;
+  return {
+    kind: "syncing",
+    title: resolve(msg`Syncing ${{ count }} computers`),
+    description,
+  };
+}
+
+export interface SyncBannerVisibilityState {
+  readonly phase: "idle" | "waiting" | "visible" | "lingering" | "dismissed";
+  readonly deadlineMs: number | null;
+  readonly shownAtMs: number | null;
+  readonly banner: WorkspaceSyncBanner | null;
+}
+
+export const IDLE_SYNC_BANNER_VISIBILITY: SyncBannerVisibilityState = {
+  phase: "idle",
+  deadlineMs: null,
+  shownAtMs: null,
+  banner: null,
+};
+
+function sameSyncBanner(
+  left: WorkspaceSyncBanner | null,
+  right: WorkspaceSyncBanner | null,
+): boolean {
+  if (left === right) return true;
+  if (left === null || right === null) return false;
+  return left.title === right.title && left.description === right.description;
+}
+
+export function needsSyncBannerVisibilityStep(
+  state: SyncBannerVisibilityState,
+  banner: WorkspaceSyncBanner | null,
+  options: { readonly deadlinePassed: boolean; readonly suppressed: boolean },
+): boolean {
+  switch (state.phase) {
+    case "idle":
+      return banner !== null && !options.suppressed;
+    case "waiting":
+      return (
+        banner === null ||
+        options.suppressed ||
+        options.deadlinePassed ||
+        !sameSyncBanner(state.banner, banner)
+      );
+    case "visible":
+      return banner === null || options.suppressed || !sameSyncBanner(state.banner, banner);
+    case "lingering":
+      return banner !== null || options.suppressed || options.deadlinePassed;
+    case "dismissed":
+      return banner === null;
+  }
+}
+
+export function stepSyncBannerVisibility(
+  state: SyncBannerVisibilityState,
+  banner: WorkspaceSyncBanner | null,
+  options: {
+    readonly nowMs: number;
+    readonly deadlinePassed: boolean;
+    readonly suppressed: boolean;
+    readonly showDelayMs?: number;
+    readonly minVisibleMs?: number;
+  },
+): SyncBannerVisibilityState {
+  const showDelayMs = options.showDelayMs ?? SYNC_BANNER_SHOW_DELAY_MS;
+  const minVisibleMs = options.minVisibleMs ?? SYNC_BANNER_MIN_VISIBLE_MS;
+  switch (state.phase) {
+    case "idle":
+      if (banner === null || options.suppressed) return state;
+      if (showDelayMs <= 0) {
+        return { phase: "visible", deadlineMs: null, shownAtMs: options.nowMs, banner };
+      }
+      return {
+        phase: "waiting",
+        deadlineMs: options.nowMs + showDelayMs,
+        shownAtMs: null,
+        banner,
+      };
+    case "waiting":
+      if (banner === null || options.suppressed) return IDLE_SYNC_BANNER_VISIBILITY;
+      if (
+        options.deadlinePassed ||
+        (state.deadlineMs !== null && options.nowMs >= state.deadlineMs)
+      ) {
+        return { phase: "visible", deadlineMs: null, shownAtMs: options.nowMs, banner };
+      }
+      return sameSyncBanner(state.banner, banner) ? state : { ...state, banner };
+    case "visible":
+      if (options.suppressed) return IDLE_SYNC_BANNER_VISIBILITY;
+      if (banner === null) {
+        const shownAtMs = state.shownAtMs ?? options.nowMs;
+        const lingerUntil = shownAtMs + minVisibleMs;
+        if (options.nowMs < lingerUntil && state.banner !== null) {
+          return {
+            phase: "lingering",
+            deadlineMs: lingerUntil,
+            shownAtMs,
+            banner: state.banner,
+          };
+        }
+        return IDLE_SYNC_BANNER_VISIBILITY;
+      }
+      return sameSyncBanner(state.banner, banner) ? state : { ...state, banner };
+    case "lingering":
+      if (options.suppressed) return IDLE_SYNC_BANNER_VISIBILITY;
+      if (banner !== null) {
+        return {
+          phase: "visible",
+          deadlineMs: null,
+          shownAtMs: state.shownAtMs ?? options.nowMs,
+          banner,
+        };
+      }
+      if (
+        options.deadlinePassed ||
+        (state.deadlineMs !== null && options.nowMs >= state.deadlineMs)
+      ) {
+        return IDLE_SYNC_BANNER_VISIBILITY;
+      }
+      return state;
+    case "dismissed":
+      return banner === null ? IDLE_SYNC_BANNER_VISIBILITY : state;
+  }
+}
+
+export function dismissSyncBannerVisibility(hasActiveSync: boolean): SyncBannerVisibilityState {
+  return hasActiveSync
+    ? { phase: "dismissed", deadlineMs: null, shownAtMs: null, banner: null }
+    : IDLE_SYNC_BANNER_VISIBILITY;
+}
+
+export function activeSyncBannerFromVisibility(
+  state: SyncBannerVisibilityState,
+): WorkspaceSyncBanner | null {
+  return state.phase === "visible" || state.phase === "lingering" ? state.banner : null;
+}
+
 /**
  * Single-slot arbiter across all mounted surfaces (compact and split workspaces):
- * P0 undo > copy > git > P1 offline/connection error > P2 host pressure.
+ * P0 undo > copy > git > P1 offline/connection error > P2 host pressure > P3 syncing.
  * Within the same kind, the most recently registered notice wins.
  */
 export function selectWinningTopNoticeId(entries: ReadonlyArray<ActiveTopNotice>): string | null {

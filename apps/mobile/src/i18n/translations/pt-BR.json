@@ -2280,6 +2280,7 @@
   "2bc05280f6883a1b": "No Mac, clona novos worktrees a partir de um checkout em cache na pasta Bottega home em vez de gravar cada arquivo. Usa o checkout normal do Git quando não consegue. Desativar exclui o cache.",
   "2bc2042ad0d9099f": "Thread anexada indisponível",
   "2bc57a197d6e6d26": "Acrescenta instruções ao prompt de nomenclatura.",
+  "2bcda8ab0e9f8ec5": ["Sincronizando ", ["count"], " computadores"],
   "2bd26446508bc312": "Esta solicitação de máquina não existe mais.",
   "2bd5ef6aa4afc5f4": "Mostre uma seção para adicioná-la de volta à navegação.",
   "2be7f1602b4bb46c": [
@@ -5048,6 +5049,7 @@
   "646d46d0975c2a7b": "Não foi possível colar as imagens",
   "646ebaacca16926c": "Tentar o vídeo novamente",
   "6478d64cbee44450": "diffs",
+  "648603908e211b17": ["Sincronizando ", ["computer"]],
   "649cf2b56d20bc6c": "Os repositórios aparecem aqui quando esta thread os altera.",
   "64ae3e89d0e2c944": "Esta aba foi fechada.",
   "64b1023f84cd0e93": "Últimos 30 dias",
@@ -5061,6 +5063,7 @@
   "652d49a870f94e28": ["Contexto compactado de ", ["before"], " → ", ["after"], " tokens"],
   "653692a820450798": [["passed"], " de ", ["total"], " passaram"],
   "653d4c0672c71cf7": "Cancelar execução",
+  "6541d45177977a22": "Atualizando para o estado mais recente.",
   "6548d89073d94bb4": [
     {
       "i": 1,

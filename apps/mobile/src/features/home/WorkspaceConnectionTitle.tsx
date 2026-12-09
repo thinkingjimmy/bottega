@@ -41,8 +41,11 @@ export function WorkspaceConnectionStatusProvider(props: { readonly children: Re
 
   const label = presentation?.label;
   const showsProgress = presentation?.showsProgress ?? false;
+  const syncing = presentation?.syncing ?? false;
   const status =
-    label === undefined || since === null || !delayElapsed ? null : { label, showsProgress };
+    label === undefined || since === null || !delayElapsed
+      ? null
+      : { label, showsProgress, syncing };
   return <ConnectionStatusContext value={status}>{props.children}</ConnectionStatusContext>;
 }
 

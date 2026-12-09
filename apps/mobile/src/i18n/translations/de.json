@@ -2274,6 +2274,7 @@
   "2bc05280f6883a1b": "Auf einem Mac neue Worktrees aus einem im Bottega-Home-Ordner zwischengespeicherten Checkout klonen, statt jede Datei zu schreiben. Verwendet den normalen Git-Checkout, wenn das nicht geht. Beim Ausschalten wird der Cache gelöscht.",
   "2bc2042ad0d9099f": "Angehängter Thread nicht verfügbar",
   "2bc57a197d6e6d26": "Anweisungen an den Prompt für die Namensgebung anhängen.",
+  "2bcda8ab0e9f8ec5": [["count"], " Computer werden synchronisiert"],
   "2bd26446508bc312": "Diese Rechneranfrage existiert nicht mehr.",
   "2bd5ef6aa4afc5f4": "Blende einen Bereich ein, um ihn wieder zur Navigation hinzuzufügen.",
   "2be7f1602b4bb46c": [
@@ -5071,6 +5072,7 @@
   "646d46d0975c2a7b": "Bilder konnten nicht eingefügt werden",
   "646ebaacca16926c": "Video erneut versuchen",
   "6478d64cbee44450": "diffs",
+  "648603908e211b17": [["computer"], " wird synchronisiert"],
   "649cf2b56d20bc6c": "Repositorys erscheinen hier, sobald dieser Thread sie ändert.",
   "64ae3e89d0e2c944": "Dieser Tab wurde geschlossen.",
   "64b1023f84cd0e93": "Letzte 30 Tage",
@@ -5084,6 +5086,7 @@
   "652d49a870f94e28": ["Kontext komprimiert: ", ["before"], " → ", ["after"], " Tokens"],
   "653692a820450798": [["passed"], " von ", ["total"], " erfolgreich"],
   "653d4c0672c71cf7": "Ausführung abbrechen",
+  "6541d45177977a22": "Auf den neuesten Stand wird aktualisiert.",
   "6548d89073d94bb4": [
     {
       "i": 1,

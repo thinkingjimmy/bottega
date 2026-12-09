@@ -2284,6 +2284,7 @@
   "2bc05280f6883a1b": "Sur Mac, clone les nouveaux worktrees depuis une copie en cache dans le dossier Bottega home au lieu d’écrire chaque fichier. Utilise le checkout Git normal quand ce n’est pas possible. La désactivation supprime le cache.",
   "2bc2042ad0d9099f": "Fil joint indisponible",
   "2bc57a197d6e6d26": "Ajoute des instructions au prompt de nommage.",
+  "2bcda8ab0e9f8ec5": ["Synchronisation de ", ["count"], " ordinateurs"],
   "2bd26446508bc312": "Cette demande de machine n'existe plus.",
   "2bd5ef6aa4afc5f4": "Affichez une section pour la rajouter à la navigation.",
   "2be7f1602b4bb46c": [
@@ -5068,6 +5069,7 @@
   "646d46d0975c2a7b": "Impossible de coller les images",
   "646ebaacca16926c": "Réessayer la vidéo",
   "6478d64cbee44450": "diffs",
+  "648603908e211b17": ["Synchronisation de ", ["computer"]],
   "649cf2b56d20bc6c": "Les dépôts apparaissent ici dès que ce fil les modifie.",
   "64ae3e89d0e2c944": "Cet onglet a été fermé.",
   "64b1023f84cd0e93": "30 derniers jours",
@@ -5081,6 +5083,7 @@
   "652d49a870f94e28": ["Contexte compacté de ", ["before"], " → ", ["after"], " tokens"],
   "653692a820450798": [["passed"], " sur ", ["total"], " réussies"],
   "653d4c0672c71cf7": "Annuler l’exécution",
+  "6541d45177977a22": "Mise à jour vers le dernier état.",
   "6548d89073d94bb4": [
     {
       "i": 1,
