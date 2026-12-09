@@ -31,6 +31,9 @@ import {
 import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
 import * as RpcSession from "../rpc/session.ts";
 import { fetchRemoteEnvironmentDescriptor } from "../environment/descriptor.ts";
+// bottega: Skip unreachable LAN route probes when mobile is on cellular transport.
+import { isRouteSkippedByConnectivity } from "../bottega/cellularLanPolicy.ts";
+import * as Connectivity from "./connectivity.ts";
 
 export type ConnectionDriverProgress =
   | {
@@ -225,6 +228,8 @@ export const make = Effect.gen(function* () {
   const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
   const routeOrder = yield* ConnectionRouteOrder;
   const httpClient = yield* HttpClient.HttpClient;
+  // bottega: Read optional connectivity service so checkRoute can skip LAN probes on cellular.
+  const connectivity = yield* Effect.serviceOption(Connectivity.Connectivity);
 
   // The descriptor is public, so this sends no credential to whatever
   // answers at a saved LAN address on a different network.
@@ -249,15 +254,26 @@ export const make = Effect.gen(function* () {
       Effect.provideService(HttpClient.HttpClient, httpClient),
     );
 
-  const checkRoute = (entry: ConnectionCatalogEntry, route: ConnectionRoute) => {
+  const checkRoute = Effect.fnUntraced(function* (
+    entry: ConnectionCatalogEntry,
+    route: ConnectionRoute,
+  ) {
+    // bottega: Skip unreachable LAN probes on cellular networks.
+    if (yield* isRouteSkippedByConnectivity(route, connectivity)) {
+      return "silent" as const;
+    }
     const httpBaseUrl = routeHttpBaseUrl(route);
-    if (httpBaseUrl === null) return Effect.succeed<RouteCheck>("unchecked");
-    return checkDescriptor(httpBaseUrl, entry.target.environmentId, routeKeepsItsHost(route)).pipe(
+    if (httpBaseUrl === null) return "unchecked" as const;
+    return yield* checkDescriptor(
+      httpBaseUrl,
+      entry.target.environmentId,
+      routeKeepsItsHost(route),
+    ).pipe(
       Effect.withSpan("ConnectionDriver.checkRoute", {
         attributes: { "connection.target.kind": route.target._tag },
       }),
     );
-  };
+  });
 
   const checkHost = (prepared: PreparedConnection) =>
     checkDescriptor(

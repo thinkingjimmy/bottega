@@ -58,6 +58,9 @@ export type PersistedConnectionTarget = typeof PersistedConnectionTarget.Type;
 
 export type NetworkStatus = "unknown" | "offline" | "online";
 
+// bottega: Represent network transport so mobile can skip unreachable LAN routes on cellular.
+export type NetworkTransport = "wifi" | "cellular" | "ethernet" | "vpn" | "other" | "unknown";
+
 export const ConnectionTransientReason = Schema.Literals([
   "network",
   "timeout",

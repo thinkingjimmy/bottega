@@ -1,4 +1,8 @@
-import { Connectivity, type NetworkStatus } from "@t3tools/client-runtime/connection";
+import {
+  Connectivity,
+  type NetworkStatus,
+  type NetworkTransport,
+} from "@t3tools/client-runtime/connection";
 import * as Effect from "effect/Effect";
 import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
@@ -37,6 +41,29 @@ function networkStatusFromState(state: Network.NetworkState): NetworkStatus {
     return "online";
   }
   return "unknown";
+}
+
+// bottega: Map expo-network state types so client-runtime can skip LAN probes on cellular.
+function networkTransportFromState(state: Network.NetworkState): NetworkTransport {
+  if (state.isConnected === false) {
+    return "unknown";
+  }
+  switch (state.type) {
+    case "WIFI":
+      return "wifi";
+    case "CELLULAR":
+      return "cellular";
+    case "ETHERNET":
+      return "ethernet";
+    case "VPN":
+      return "vpn";
+    case "BLUETOOTH":
+    case "WIMAX":
+    case "OTHER":
+      return "other";
+    default:
+      return "unknown";
+  }
 }
 
 export function createMobileNetworkState(adapter: MobileNetworkAdapter) {
@@ -240,6 +267,16 @@ export function createMobileNetworkState(adapter: MobileNetworkAdapter) {
       Effect.match({
         onFailure: () => "unknown" as const,
         onSuccess: networkStatusFromState,
+      }),
+    ),
+    // bottega: Expose current network transport alongside online/offline status.
+    transport: Effect.tryPromise({
+      try: readNetworkState,
+      catch: () => undefined,
+    }).pipe(
+      Effect.match({
+        onFailure: () => "unknown" as const,
+        onSuccess: networkTransportFromState,
       }),
     ),
     changes: Stream.callback((queue) =>

@@ -2,10 +2,20 @@ import { EnvironmentId } from "@t3tools/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
+import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
 import * as RpcSession from "../rpc/session.ts";
-import type { ConnectionCatalogEntry } from "./catalog.ts";
+import {
+  BearerConnectionProfile,
+  type ConnectionCatalogEntry,
+  type ConnectionProfile,
+} from "./catalog.ts";
+import * as Connectivity from "./connectivity.ts";
 import * as ConnectionDriver from "./driver.ts";
 import {
   BearerConnectionTarget,
@@ -13,8 +23,10 @@ import {
   ConnectionTransientError,
   RelayConnectionTarget,
   SshConnectionTarget,
+  type NetworkTransport,
   type PreparedConnection,
 } from "./model.ts";
+import * as ConnectionResolver from "./resolver.ts";
 
 const sshTarget = (connectionId: string) =>
   new SshConnectionTarget({
@@ -280,6 +292,166 @@ describe("ConnectionDriver", () => {
         ).pipe(Effect.scoped);
 
         expect(lease.prepared).toBe(connection.prepared);
+      }),
+    );
+  });
+
+  // bottega: Verify cellular LAN skip in ConnectionDriver.checkRoute across iOS (responsive) and Android (saved).
+  describe("cellular LAN route skipping", () => {
+    const environmentId = EnvironmentId.make("environment-lan-1");
+    const lanBaseUrl = "http://192.168.1.42:3773/";
+    const lanRoute = {
+      target: new BearerConnectionTarget({
+        environmentId,
+        label: "Mac mini",
+        connectionId: "lan-route",
+      }),
+      profile: Option.some(
+        new BearerConnectionProfile({
+          connectionId: "lan-route",
+          environmentId,
+          label: "Mac mini",
+          httpBaseUrl: lanBaseUrl,
+          wsBaseUrl: "ws://192.168.1.42:3773/ws",
+        }),
+      ),
+    };
+    const relayRoute = {
+      target: new RelayConnectionTarget({
+        environmentId,
+        label: "Mac mini",
+      }),
+      profile: Option.none<ConnectionProfile>(),
+    };
+    const lanThenRelayEntry: ConnectionCatalogEntry = {
+      target: lanRoute.target,
+      profile: lanRoute.profile,
+      enabled: true,
+      alternateRoutes: [relayRoute],
+    };
+
+    const makeDriverLayer = (input: {
+      readonly transport: NetworkTransport;
+      readonly routeOrder: ConnectionDriver.RouteOrder;
+      readonly onDescriptorRequest: (url: string) => void;
+      readonly onPrepareRoute: (tag: string) => void;
+    }) => {
+      const httpClient = HttpClient.make((request) =>
+        Effect.sync(() => {
+          input.onDescriptorRequest(request.url);
+          return HttpClientResponse.fromWeb(
+            request,
+            new Response(
+              JSON.stringify({
+                environmentId,
+                label: "Mac mini",
+                platform: { os: "darwin", arch: "arm64", machine: "desktop" },
+                serverVersion: "0.1.15",
+                capabilities: {},
+              }),
+              { status: 200, headers: { "content-type": "application/json" } },
+            ),
+          );
+        }),
+      );
+      const fakeSession = { ready: Effect.void } as unknown as RpcSession.RpcSession;
+      const resolver = ConnectionResolver.ConnectionResolver.of({
+        prepare: (entry) =>
+          Effect.sync(() => {
+            input.onPrepareRoute(entry.target._tag);
+            return {
+              environmentId,
+              label: "Mac mini",
+              target: entry.target,
+              httpBaseUrl: "https://relay.example.test/",
+              wsBaseUrl: "wss://relay.example.test/ws",
+              socketUrl: "wss://relay.example.test/ws",
+              descriptor: {
+                environmentId,
+                label: "Mac mini",
+                platform: { os: "darwin", arch: "arm64", machine: "desktop" },
+                serverVersion: "0.1.15",
+                capabilities: {},
+              },
+            } as unknown as PreparedConnection;
+          }),
+        prepareForUpdate: () => Effect.die("unused"),
+      });
+      const sessions = RpcSession.RpcSessionFactory.of({
+        connect: () => Effect.succeed(fakeSession),
+      });
+      const remote = RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization.of({
+        authorizeDpop: () => Effect.die("unused"),
+        authorizeDpopHttp: () => Effect.die("unused"),
+        renewDpopBeforeExpiry: () => Effect.void,
+        rememberCheckedDescriptor: () => Effect.void,
+        clear: () => Effect.void,
+      } as unknown as RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization["Service"]);
+
+      return ConnectionDriver.layer.pipe(
+        Layer.provide(
+          Layer.mergeAll(
+            Layer.succeed(ConnectionResolver.ConnectionResolver, resolver),
+            Layer.succeed(RpcSession.RpcSessionFactory, sessions),
+            Layer.succeed(RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization, remote),
+            Layer.succeed(ConnectionDriver.ConnectionRouteOrder, input.routeOrder),
+            Layer.succeed(HttpClient.HttpClient, httpClient),
+            Connectivity.layer({
+              status: Effect.succeed("online"),
+              changes: Stream.empty,
+              transport: Effect.succeed(input.transport),
+            }),
+          ),
+        ),
+      );
+    };
+
+    it.effect.each(["responsive", "saved"] as const)(
+      "skips LAN probe and connects immediately via relay on cellular ($routeOrder)",
+      (routeOrder) =>
+        Effect.gen(function* () {
+          const requestedUrls: Array<string> = [];
+          const preparedRoutes: Array<string> = [];
+          const driverLayer = makeDriverLayer({
+            transport: "cellular",
+            routeOrder,
+            onDescriptorRequest: (url) => requestedUrls.push(url),
+            onPrepareRoute: (tag) => preparedRoutes.push(tag),
+          });
+
+          const { lease, preflight } = yield* Effect.gen(function* () {
+            const driver = yield* ConnectionDriver.ConnectionDriver;
+            const connected = yield* driver.connect(lanThenRelayEntry, () => Effect.void);
+            const checked = yield* driver.preflight(lanThenRelayEntry, lanRoute);
+            return { lease: connected, preflight: checked };
+          }).pipe(Effect.scoped, Effect.provide(driverLayer));
+
+          expect(requestedUrls).toEqual([]);
+          expect(preparedRoutes).toEqual(["RelayConnectionTarget"]);
+          expect(lease.prepared.target._tag).toBe("RelayConnectionTarget");
+          expect(preflight).toBe("silent");
+        }),
+    );
+
+    it.effect("keeps probing LAN routes when transport is Wi-Fi", () =>
+      Effect.gen(function* () {
+        const requestedUrls: Array<string> = [];
+        const preparedRoutes: Array<string> = [];
+        const driverLayer = makeDriverLayer({
+          transport: "wifi",
+          routeOrder: "responsive",
+          onDescriptorRequest: (url) => requestedUrls.push(url),
+          onPrepareRoute: (tag) => preparedRoutes.push(tag),
+        });
+
+        const preflight = yield* Effect.gen(function* () {
+          const driver = yield* ConnectionDriver.ConnectionDriver;
+          return yield* driver.preflight(lanThenRelayEntry, lanRoute);
+        }).pipe(Effect.provide(driverLayer));
+
+        expect(requestedUrls).toEqual([`${lanBaseUrl}.well-known/t3/environment`]);
+        expect(preparedRoutes).toEqual(["BearerConnectionTarget"]);
+        expect(preflight).toBe("ready");
       }),
     );
   });

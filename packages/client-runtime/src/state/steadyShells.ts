@@ -14,6 +14,8 @@ import { shellRuntime, threadRuntimeIsActive } from "./models.ts";
 import { sameData } from "./sameData.ts";
 import type { EnvironmentShellState, EnvironmentShellStatus } from "./shell.ts";
 import { pendingSubagentRequestsByThread, sameQuietThread } from "./threadShell.ts";
+// bottega: Default laptops to non-always-on in steady shells before 2-day uptime sampling finishes.
+import { resolveSteadyShellAlwaysOn } from "../bottega/steadyShellAlwaysOn.ts";
 
 /**
  * How long fresh rows wait for environments that are still catching up. Each environment gets
@@ -511,7 +513,10 @@ export function createSteadyShellAtoms<E>(input: {
 }) {
   // Config pushes arrive every few minutes; this value changes about once a day.
   const alwaysOnAtom = Atom.family((environmentId: EnvironmentId) =>
-    Atom.make((get) => get(input.serverConfigValueAtom(environmentId))?.environment.alwaysOn),
+    // bottega: Treat laptops as non-always-on in steady shells until server uptime history overrides it.
+    Atom.make((get) =>
+      resolveSteadyShellAlwaysOn(get(input.serverConfigValueAtom(environmentId))?.environment),
+    ),
   );
   const now = () => {
     // @effect-diagnostics-next-line globalDate:off - The release window is wall-clock time.
