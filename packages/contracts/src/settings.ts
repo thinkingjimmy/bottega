@@ -634,6 +634,10 @@ export const ClientSettingsSchema = Schema.Struct({
   ),
   // bottega: Labs toggle that arranges the desktop sidebar as a horizontal top tab bar.
   topTabBarEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  // bottega: Desktop Labs toggle enabling View -> Use Custom Frontend in the application menu.
+  customDesktopFrontendEnabled: Schema.Boolean.pipe(
+    Schema.withDecodingDefault(Effect.succeed(false)),
+  ),
   sidebarProjectGroupingMode: SidebarProjectGroupingMode.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_SIDEBAR_PROJECT_GROUPING_MODE)),
   ),
@@ -2653,6 +2657,8 @@ export const ClientSettingsPatch = Schema.Struct({
   deviceFlatFrame: Schema.optionalKey(Schema.Boolean),
   // bottega: Let clients toggle the top tab bar layout independently.
   topTabBarEnabled: Schema.optionalKey(Schema.Boolean),
+  // bottega: Let clients toggle the custom desktop frontend menu entry independently.
+  customDesktopFrontendEnabled: Schema.optionalKey(Schema.Boolean),
   sidebarProjectGroupingMode: Schema.optionalKey(SidebarProjectGroupingMode),
   sidebarProjectGroupingOverrides: Schema.optionalKey(
     Schema.Record(TrimmedNonEmptyString, SidebarProjectGroupingMode),

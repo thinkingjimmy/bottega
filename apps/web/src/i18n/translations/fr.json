@@ -578,6 +578,7 @@
     ]
   ],
   "06377b5d61f6e8ce": "Application de bureau",
+  "063c2e71580e8267": "bêta interface personnalisée frontend vite serveur développement dossier build menu présentation rétablir intégrée",
   "06488e13efb35ebc": "Emplacement des worktrees",
   "064952735a6b1186": "Espace",
   "064af21492c230de": "Impossible d'envoyer votre réponse. Réessayez.",
@@ -1842,6 +1843,7 @@
   "14cd6f85bcc8f391": "Heures",
   "14d579e8d08575cc": "Envoi du message",
   "14d74220c6daf9d9": "ou",
+  "14e0ddfa276889b0": "Affiche Utiliser une interface personnalisée dans le menu Présentation pour charger un dossier de build local ou un serveur de développement.",
   "14e47f82040ceff1": "L’API Presse-papiers n’est pas disponible pour copier la commande.",
   "14ea8ab4aea36766": [
     [
@@ -2669,6 +2671,7 @@
       }
     ]
   ],
+  "1d86d5e1246738e9": "Interface de bureau personnalisée",
   "1d8bf22baeef57f4": [
     "Marquer cette ",
     [
@@ -8242,6 +8245,7 @@
   "5446e5374cd0f737": "Rechercher dans les licences open source",
   "544ca0669101a2cc": "Cet EPUB n’a aucun package lisible.",
   "5457fbc422d4f616": "barre latérale simple boîte réception dossiers projet arborescence classique disposition",
+  "54604e3f4e62f601": ["Désépingler le groupe « ", ["name"], " » ?"],
   "54621b78c1154894": [
     [
       "count",
@@ -15415,6 +15419,7 @@
   "9f3f07294dea7d56": "Activer l’extension",
   "9f42e4d4e7c6d292": "Pull requests associées vérifiées",
   "9f481f15058d36fd": ["Portée du diff : ", ["scope"]],
+  "9f574222c0dc9b59": "Épingler le groupe",
   "9f57a1daf0a75a15": "Historique de sessions et connexion",
   "9f58b01fec98bc67": "Historique des appels IA",
   "9f601fccc54bd2e1": "Lancer",
@@ -16188,6 +16193,7 @@
   "a7bf434e6b31c8fd": "Durée d’animation des panneaux",
   "a7bf7ffd893e5bb7": "Saisir dans le navigateur d’aperçu",
   "a7c420e54506ca34": "Gestionnaires de tickets",
+  "a7c968e6e1d16e87": "Les fils du groupe seront retirés de votre section des épinglés.",
   "a7cada74ffde72c4": [
     [
       "count",
@@ -22330,6 +22336,7 @@
   "e638a508841acf95": "Connectez-vous à Bottega Connect ici, puis dans l’app avec le même compte.",
   "e638ba944fde98c2": "Trace",
   "e63d54d19bfab6c5": [["server"], " retiré"],
+  "e63f39d2dec63ede": "Désépingler le groupe",
   "e64864f32abc0e2c": "La pièce jointe envoyée n’a pas pu être vérifiée. Réessayez quand le serveur sera reconnecté.",
   "e64a058cde21bcdc": "Mettez à jour le client et le serveur vers des versions compatibles.",
   "e65136ce506339f5": "Tous les environnements connectés sélectionnés doivent prendre en charge la reprise après redémarrage.",
