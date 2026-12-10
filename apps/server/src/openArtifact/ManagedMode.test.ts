@@ -87,18 +87,53 @@ function loopbackEvents(
 ): Promise<{
   readonly status: number;
   readonly ended: Promise<void>;
+  readonly events: ReadonlyArray<{ readonly event: string; readonly data: string }>;
+  readonly waitForEvent: (name: string) => Promise<string>;
   readonly close: () => void;
 }> {
   return new Promise((resolve, reject) => {
     const request = NodeHttp.request({ host: "127.0.0.1", port, path, headers }, (response) => {
+      const events: Array<{ readonly event: string; readonly data: string }> = [];
+      const waiters: Array<{ readonly name: string; readonly resolve: (data: string) => void }> =
+        [];
+      let buffer = "";
+      response.setEncoding("utf8");
+      response.on("data", (chunk: string) => {
+        buffer += chunk;
+        for (let split = buffer.indexOf("\n\n"); split !== -1; split = buffer.indexOf("\n\n")) {
+          const block = buffer.slice(0, split);
+          buffer = buffer.slice(split + 2);
+          let event = "";
+          const dataLines: string[] = [];
+          for (const line of block.split("\n")) {
+            if (line.startsWith("event:")) event = line.slice("event:".length).trim();
+            else if (line.startsWith("data:")) dataLines.push(line.slice("data:".length).trim());
+          }
+          if (!event) continue;
+          const data = dataLines.join("\n");
+          events.push({ event, data });
+          for (let i = waiters.length - 1; i >= 0; i -= 1) {
+            if (waiters[i]?.name === event) {
+              waiters.splice(i, 1)[0]?.resolve(data);
+            }
+          }
+        }
+      });
       const ended = new Promise<void>((onEnd) => {
         response.once("end", onEnd);
         response.once("close", onEnd);
       });
-      response.resume();
       resolve({
         status: response.statusCode ?? 0,
         ended,
+        events,
+        waitForEvent: (name) => {
+          const existing = events.find((entry) => entry.event === name);
+          if (existing) return Promise.resolve(existing.data);
+          return new Promise<string>((resolveEvent) => {
+            waiters.push({ name, resolve: resolveEvent });
+          });
+        },
         close: () => request.destroy(),
       });
     });
@@ -432,6 +467,63 @@ it.live(
         const designSystem = yield* publishAndBoot("design-system", "Managed Design System");
         const motion = yield* publishAndBoot("motion", "Managed Motion");
 
+        // Personal mode keeps owner viewContext reporting for the agent while suppressing human
+        // peer tracking and room broadcasts across both HTTP and connected SSE event streams.
+        const observerEvents = yield* Effect.acquireRelease(
+          Effect.promise(() =>
+            loopbackEvents(
+              Number(designSystem.page.port),
+              `${new URL("_api/events", designSystem.page).pathname}?client=client-observer`,
+              { host: designSystem.page.host },
+            ),
+          ),
+          (stream) => Effect.sync(() => stream.close()),
+        );
+        expect(observerEvents.status).toBe(200);
+        expect(yield* Effect.promise(() => observerEvents.waitForEvent("peers"))).toBe("[]");
+        const eventsBeforeBroadcasts = observerEvents.events.length;
+
+        const presenceA = yield* httpJson(new URL("_api/presence", designSystem.page), {
+          method: "POST",
+          body: {
+            client: "client-a",
+            patch: { cursor: { x: 12, y: 24 }, viewContext: { tab: "tokens" } },
+          },
+        });
+        expect(presenceA.status).toBe(200);
+        const roomBroadcast = yield* httpJson(new URL("_api/room/emit", designSystem.page), {
+          method: "POST",
+          body: { client: "client-a", topic: "wb.hand", data: { x: 1 } },
+        });
+        expect(roomBroadcast.status).toBe(200);
+        const barrierComment = yield* httpJson(new URL("_api/comments/create", designSystem.page), {
+          method: "POST",
+          body: {
+            input: { anchor: "page", label: "Page", text: "barrier" },
+          },
+        });
+        expect(barrierComment.status).toBe(200);
+        yield* Effect.promise(() => observerEvents.waitForEvent("comments"));
+        const emittedAfterBroadcasts = observerEvents.events
+          .slice(eventsBeforeBroadcasts)
+          .map((entry) => entry.event);
+        expect(emittedAfterBroadcasts).toContain("comments");
+        expect(emittedAfterBroadcasts).not.toContain("peers");
+        expect(emittedAfterBroadcasts).not.toContain("room");
+
+        const designSystemPeers = yield* httpJson(new URL("_api/peers", designSystem.page));
+        expect(designSystemPeers.status).toBe(200);
+        expect(designSystemPeers.body.peers).toEqual([]);
+        const savedViewContext = JSON.parse(
+          yield* fs.readFileString(
+            path.join(String(designSystem.boot.root), "_agent", "view-context.json"),
+          ),
+        ) as { readonly client?: string; readonly context?: { readonly tab?: string } };
+        expect(savedViewContext).toMatchObject({
+          client: "client-a",
+          context: { tab: "tokens" },
+        });
+
         // Every bundled artifact type and the Shell must resolve their derived Bottega bundle
         // rather than falling back to the unpatched upstream entry point.
         const shellEntryMatch =
@@ -515,6 +607,20 @@ it.live(
             await frame
               .locator('[role="menuitem"]', { hasText: "Hide comments" })
               .waitFor({ state: "visible" });
+
+            await page.goto(`${daemon.origin}/a/${encodeURIComponent(whiteboard.id)}`, {
+              waitUntil: "domcontentloaded",
+            });
+            const wbFrame = page.frameLocator("iframe");
+            const wbZoomButton = wbFrame.locator('button[aria-label^="Zoom "]');
+            await wbZoomButton.waitFor({ state: "visible" });
+            await wbZoomButton.click();
+            await wbFrame
+              .locator('[role="menuitem"]', { hasText: "Single-key tool shortcuts" })
+              .waitFor({ state: "visible" });
+            expect(
+              await wbFrame.locator('[role="menuitem"]', { hasText: "Follow me" }).count(),
+            ).toBe(0);
           } finally {
             await context.close();
           }
