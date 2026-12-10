@@ -17,16 +17,12 @@ import {
 import { Switch } from "~/components/ui/switch";
 import { isElectron } from "~/env";
 
-function isCustomDesktopFrontendSupported(): boolean {
-  return isElectron || (typeof window !== "undefined" && window.desktopBridge !== undefined);
-}
-
 export function CustomDesktopFrontendLabRow() {
   const searchableSetting = useSearchableSetting();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
   const gt = useGT();
-  if (isHidden("custom-desktop-frontend") || !isCustomDesktopFrontendSupported()) return null;
+  if (isHidden("custom-desktop-frontend") || !isElectron) return null;
   return (
     <SettingsRow
       {...searchableSetting("custom-desktop-frontend")}
