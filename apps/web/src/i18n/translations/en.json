@@ -578,6 +578,7 @@
     ]
   ],
   "06377b5d61f6e8ce": "Desktop",
+  "063c2e71580e8267": "beta custom frontend vite dev server build folder view menu restore bundled",
   "06488e13efb35ebc": "Worktree location",
   "064952735a6b1186": "Spacer",
   "064af21492c230de": "Could not send your answer. Try again.",
@@ -1435,6 +1436,7 @@
   "102c7f0fb471514a": "Files are only available when a project is open.",
   "10365074973908d6": "Voice input failed",
   "10380e725279d57a": "Verifying download",
+  "104218af94c13aa3": [["computer"], " is offline"],
   "1045cbe6ba1ca0f2": "Link opening is unavailable.",
   "105b517d6f26eedd": ["Use ", ["label"], " light mode"],
   "105c3b2b04dec440": ["Could not take ", ["names"], " off"],
@@ -1812,6 +1814,7 @@
   "14cd6f85bcc8f391": "Hours",
   "14d579e8d08575cc": "Submitting message",
   "14d74220c6daf9d9": "or",
+  "14e0ddfa276889b0": "Show Use Custom Frontend in the View menu to load a local build folder or dev server.",
   "14e47f82040ceff1": "Clipboard API is unavailable while copying command.",
   "14ea8ab4aea36766": [
     [
@@ -2615,6 +2618,7 @@
       }
     ]
   ],
+  "1d86d5e1246738e9": "Custom desktop frontend",
   "1d8bf22baeef57f4": [
     "Mark this ",
     [
@@ -6894,6 +6898,7 @@
     ["host"],
     ". Help me diagnose and fix the environment issue below:"
   ],
+  "488aaa576a96b837": "Reconnect all",
   "48a25443db00cfd3": [
     [
       "count",
@@ -8108,6 +8113,7 @@
   "5446e5374cd0f737": "Search open-source licenses",
   "544ca0669101a2cc": "This EPUB has no readable package.",
   "5457fbc422d4f616": "boring sidebar inbox folders project tree classic layout",
+  "54604e3f4e62f601": ["Unpin group \"", ["name"], "\"?"],
   "54621b78c1154894": [
     [
       "count",
@@ -13558,6 +13564,7 @@
   "8c80d344438840fa": "Yellow",
   "8c92f29a2b29adb5": "Uncommitted changes",
   "8c93ad0dee246874": "ChatGPT sign-in on the primary environment was interrupted. Try again.",
+  "8c97f8ed631ba03a": ["Reconnecting ", ["computer"]],
   "8c9cb890056dbc1b": "Move thread to project",
   "8cab6609659bf27c": "Line",
   "8cab6f88570418eb": "Browser storage rejected the update, so this entry could still be there after a reload.",
@@ -13827,6 +13834,17 @@
     "This connection lacks permission to change settings on ",
     ["environment"],
     "."
+  ],
+  "90261666b759e570": [
+    "Reconnecting ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " computer"],
+        "other": [["count"], " computers"]
+      }
+    ]
   ],
   "9026f76bd6864dd6": [["name"], " was not saved with this draft. Attach it again to send it."],
   "9029a7fa376031c5": "Bottega Connect rejected this device's sign-in proof",
@@ -14647,6 +14665,7 @@
   "997dc025bc1296b3": [["duplicates"], " already saved · ", ["available"], " to add"],
   "99858026f977832b": "Validating the pairing link and preparing your session.",
   "99890da181660409": "The server restarted before the turn finished.",
+  "998e182139538da3": "The computer may be asleep or disconnected.",
   "99910f405516c793": [
     [
       "status",
@@ -15130,6 +15149,7 @@
   "9f3f07294dea7d56": "Enable the extension",
   "9f42e4d4e7c6d292": "Checked linked pull requests",
   "9f481f15058d36fd": ["Diff scope: ", ["scope"]],
+  "9f574222c0dc9b59": "Pin group",
   "9f57a1daf0a75a15": "Session history and sign-in",
   "9f58b01fec98bc67": "AI call history",
   "9f601fccc54bd2e1": "Launch",
@@ -15895,6 +15915,7 @@
   "a7bf434e6b31c8fd": "Panel animation duration",
   "a7bf7ffd893e5bb7": "Type in the preview browser",
   "a7c420e54506ca34": "Issue trackers",
+  "a7c968e6e1d16e87": "This will move the group's threads out of your pinned section.",
   "a7cada74ffde72c4": [
     [
       "count",
@@ -21786,6 +21807,7 @@
   "e419a0d544b3220c": "Could not start the update",
   "e41c3578557b5093": "Coalesced",
   "e41eecc03b8321a5": "Ask me before a new device connects",
+  "e420978dcac373c2": "Restoring in the background.",
   "e4213495c52a2956": "Failed to interrupt the current turn.",
   "e42d269c5e4530d6": "Unable to run command",
   "e42fd25c651cf773": "Disabled",
@@ -21921,6 +21943,7 @@
   "e638a508841acf95": "Sign in to Bottega Connect here, then in the app with the same account.",
   "e638ba944fde98c2": "Trace",
   "e63d54d19bfab6c5": ["Removed ", ["server"]],
+  "e63f39d2dec63ede": "Unpin group",
   "e64864f32abc0e2c": "Uploaded attachment could not be verified. Retry when the server reconnects.",
   "e64a058cde21bcdc": "Update the client and server to compatible versions.",
   "e65136ce506339f5": "All selected connected environments must support restart continuation.",
@@ -22781,6 +22804,16 @@
   "ee07cdc25d1562d0": "Update Codex",
   "ee09132fd00f7052": "running",
   "ee0fa654072fd5eb": "The draft rejected this attachment (duplicate or attachment limit reached).",
+  "ee1c72d73048511b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " computer is offline"],
+        "other": [["count"], " computers are offline"]
+      }
+    ]
+  ],
   "ee21fef822c4f18b": "Display name",
   "ee22957b5fbb641a": "This connection cannot search host files.",
   "ee29435a561b86a5": "Not scheduled",

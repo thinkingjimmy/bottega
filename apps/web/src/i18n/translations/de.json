@@ -575,6 +575,7 @@
     ]
   ],
   "06377b5d61f6e8ce": "Desktop",
+  "063c2e71580e8267": "beta eigenes frontend vite entwicklungsserver dev server build-ordner ansicht menü mitgeliefertes wiederherstellen",
   "06488e13efb35ebc": "Worktree-Speicherort",
   "064952735a6b1186": "Abstand",
   "064af21492c230de": "Deine Antwort konnte nicht gesendet werden. Versuche es erneut.",
@@ -1448,6 +1449,7 @@
   "102c7f0fb471514a": "Dateien sind nur verfügbar, wenn ein Projekt geöffnet ist.",
   "10365074973908d6": "Spracheingabe fehlgeschlagen",
   "10380e725279d57a": "Download wird überprüft",
+  "104218af94c13aa3": [["computer"], " ist offline"],
   "1045cbe6ba1ca0f2": "Links können nicht geöffnet werden.",
   "105b517d6f26eedd": ["Hellen Modus von ", ["label"], " verwenden"],
   "105c3b2b04dec440": [["names"], " konnte nicht entfernt werden"],
@@ -1823,6 +1825,7 @@
   "14cd6f85bcc8f391": "Stunden",
   "14d579e8d08575cc": "Nachricht wird gesendet",
   "14d74220c6daf9d9": "oder",
+  "14e0ddfa276889b0": "Zeigt „Eigenes Frontend verwenden“ im Menü „Ansicht“, um einen lokalen Build-Ordner oder Entwicklungsserver zu laden.",
   "14e47f82040ceff1": "Die Zwischenablage-API ist beim Kopieren des Befehls nicht verfügbar.",
   "14ea8ab4aea36766": [
     [
@@ -2640,6 +2643,7 @@
       }
     ]
   ],
+  "1d86d5e1246738e9": "Eigenes Desktop-Frontend",
   "1d8bf22baeef57f4": [
     [
       "term",
@@ -6990,6 +6994,7 @@
     ["host"],
     " gemeldet. Hilf mir, das folgende Umgebungsproblem zu diagnostizieren und zu beheben:"
   ],
+  "488aaa576a96b837": "Alle neu verbinden",
   "48a25443db00cfd3": [
     [
       "count",
@@ -8223,6 +8228,7 @@
   "5446e5374cd0f737": "Open-Source-Lizenzen durchsuchen",
   "544ca0669101a2cc": "Dieses EPUB hat kein lesbares Paket.",
   "5457fbc422d4f616": "schlichte seitenleiste posteingang ordner projekt baum klassisch layout",
+  "54604e3f4e62f601": ["Gruppe „", ["name"], "“ loslösen?"],
   "54621b78c1154894": [
     [
       "count",
@@ -13754,6 +13760,7 @@
   "8c80d344438840fa": "Gelb",
   "8c92f29a2b29adb5": "Nicht committete Änderungen",
   "8c93ad0dee246874": "Die ChatGPT-Anmeldung in der primären Umgebung wurde unterbrochen. Versuche es erneut.",
+  "8c97f8ed631ba03a": [["computer"], " wird neu verbunden"],
   "8c9cb890056dbc1b": "Thread in ein Projekt verschieben",
   "8cab6609659bf27c": "Linie",
   "8cab6f88570418eb": "Der Browserspeicher hat die Aktualisierung abgelehnt, daher könnte dieser Eintrag nach dem Neuladen noch da sein.",
@@ -14029,6 +14036,18 @@
     "Dieser Verbindung fehlt die Berechtigung, Einstellungen auf ",
     ["environment"],
     " zu ändern."
+  ],
+  "90261666b759e570": [
+    "Verbindung zu ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Computer"],
+        "other": [["count"], " Computern"]
+      }
+    ],
+    " wird wiederhergestellt"
   ],
   "9026f76bd6864dd6": [
     ["name"],
@@ -14857,6 +14876,7 @@
   "997dc025bc1296b3": [["duplicates"], " bereits gespeichert · ", ["available"], " zum Hinzufügen"],
   "99858026f977832b": "Der Kopplungslink wird geprüft und deine Sitzung vorbereitet.",
   "99890da181660409": "Der Server wurde vor Abschluss dieses Durchlaufs neu gestartet.",
+  "998e182139538da3": "Der Computer befindet sich möglicherweise im Ruhezustand oder ist getrennt.",
   "99910f405516c793": [
     [
       "status",
@@ -15351,6 +15371,7 @@
   "9f3f07294dea7d56": "Erweiterung aktivieren",
   "9f42e4d4e7c6d292": "Verknüpfte Pull Requests geprüft",
   "9f481f15058d36fd": ["Diff-Umfang: ", ["scope"]],
+  "9f574222c0dc9b59": "Gruppe anheften",
   "9f57a1daf0a75a15": "Sitzungsverlauf und Anmeldung",
   "9f58b01fec98bc67": "Verlauf der KI-Aufrufe",
   "9f601fccc54bd2e1": "Starten",
@@ -16122,6 +16143,7 @@
   "a7bf434e6b31c8fd": "Dauer der Panel-Animation",
   "a7bf7ffd893e5bb7": "Im Vorschaubrowser tippen",
   "a7c420e54506ca34": "Issue-Tracker",
+  "a7c968e6e1d16e87": "Dadurch werden die Threads der Gruppe aus deinem Bereich „Angeheftet“ entfernt.",
   "a7cada74ffde72c4": [
     [
       "count",
@@ -22152,6 +22174,7 @@
   "e419a0d544b3220c": "Das Update konnte nicht gestartet werden",
   "e41c3578557b5093": "Zusammengefasst",
   "e41eecc03b8321a5": "Ask me before a new device connects",
+  "e420978dcac373c2": "Wird im Hintergrund wiederhergestellt.",
   "e4213495c52a2956": "Die aktuelle Runde konnte nicht unterbrochen werden.",
   "e42d269c5e4530d6": "Befehl kann nicht ausgeführt werden",
   "e42fd25c651cf773": "Deaktiviert",
@@ -22289,6 +22312,7 @@
   "e638a508841acf95": "Melde dich hier bei Bottega Connect an und dann in der App mit demselben Konto.",
   "e638ba944fde98c2": "Trace",
   "e63d54d19bfab6c5": [["server"], " entfernt"],
+  "e63f39d2dec63ede": "Gruppe loslösen",
   "e64864f32abc0e2c": "Hochgeladener Anhang konnte nicht überprüft werden. Versuche es erneut, wenn der Server wieder verbunden ist.",
   "e64a058cde21bcdc": "Aktualisiere Client und Server auf kompatible Versionen.",
   "e65136ce506339f5": "Alle ausgewählten verbundenen Umgebungen müssen das Fortsetzen nach Neustarts unterstützen.",
@@ -23135,6 +23159,16 @@
   "ee07cdc25d1562d0": "Codex aktualisieren",
   "ee09132fd00f7052": "läuft",
   "ee0fa654072fd5eb": "Der Entwurf hat diesen Anhang abgelehnt (Duplikat oder Limit für Anhänge erreicht).",
+  "ee1c72d73048511b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Computer ist offline"],
+        "other": [["count"], " Computer sind offline"]
+      }
+    ]
+  ],
   "ee21fef822c4f18b": "Anzeigename",
   "ee22957b5fbb641a": "Diese Verbindung kann keine Host-Dateien durchsuchen.",
   "ee29435a561b86a5": "Nicht geplant",

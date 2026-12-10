@@ -8,9 +8,10 @@ import {
   isSettingsSearchScopeAvailable,
   movedSettingsPath,
   searchSettings,
-  settingsNavGroups,
   SETTINGS_NAV_LABELS,
+  SETTINGS_SEARCH_ITEMS,
   SETTINGS_SECTION_LABELS,
+  settingsNavGroups,
   type SettingsSearchItem,
 } from "./settingsSearch";
 
@@ -119,6 +120,16 @@ describe("searchSettings", () => {
       "linked-environments",
     );
     expect(movedSettingsPath("/settings/connections", "")).toBe("/settings/access");
+  });
+
+  it("hides desktop-only settings from browser search", () => {
+    expect(SETTINGS_SEARCH_ITEMS.some((item) => item.id === "quit-confirmation")).toBe(true);
+    // bottega: Custom desktop frontend Labs toggle is desktop-only and hidden in browser search.
+    expect(SETTINGS_SEARCH_ITEMS.some((item) => item.id === "custom-desktop-frontend")).toBe(true);
+    expect(searchSettings("hold to quit")).toEqual([]);
+    expect(searchSettings("wsl")).toEqual([]);
+    expect(searchSettings("update track")).toEqual([]);
+    expect(searchSettings("custom desktop frontend")).toEqual([]);
   });
 
   it("hides settings whose controls are unavailable", () => {

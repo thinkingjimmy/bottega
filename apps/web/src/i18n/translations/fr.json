@@ -578,6 +578,7 @@
     ]
   ],
   "06377b5d61f6e8ce": "Application de bureau",
+  "063c2e71580e8267": "bêta interface personnalisée frontend vite serveur développement dossier build menu présentation rétablir intégrée",
   "06488e13efb35ebc": "Emplacement des worktrees",
   "064952735a6b1186": "Espace",
   "064af21492c230de": "Impossible d'envoyer votre réponse. Réessayez.",
@@ -1464,6 +1465,7 @@
   "102c7f0fb471514a": "Les fichiers ne sont disponibles que lorsqu’un projet est ouvert.",
   "10365074973908d6": "Échec de la saisie vocale",
   "10380e725279d57a": "Vérification du téléchargement",
+  "104218af94c13aa3": [["computer"], " est hors ligne"],
   "1045cbe6ba1ca0f2": "L’ouverture de liens n’est pas disponible.",
   "105b517d6f26eedd": ["Utiliser ", ["label"], " en mode clair"],
   "105c3b2b04dec440": ["Impossible de retirer ", ["names"]],
@@ -1841,6 +1843,7 @@
   "14cd6f85bcc8f391": "Heures",
   "14d579e8d08575cc": "Envoi du message",
   "14d74220c6daf9d9": "ou",
+  "14e0ddfa276889b0": "Affiche Utiliser une interface personnalisée dans le menu Présentation pour charger un dossier de build local ou un serveur de développement.",
   "14e47f82040ceff1": "L’API Presse-papiers n’est pas disponible pour copier la commande.",
   "14ea8ab4aea36766": [
     [
@@ -2668,6 +2671,7 @@
       }
     ]
   ],
+  "1d86d5e1246738e9": "Interface de bureau personnalisée",
   "1d8bf22baeef57f4": [
     "Marquer cette ",
     [
@@ -7002,6 +7006,7 @@
     ["host"],
     ". Aide-moi à diagnostiquer et corriger le problème d'environnement ci-dessous :"
   ],
+  "488aaa576a96b837": "Tout reconnecter",
   "48a25443db00cfd3": [
     [
       "count",
@@ -8240,6 +8245,7 @@
   "5446e5374cd0f737": "Rechercher dans les licences open source",
   "544ca0669101a2cc": "Cet EPUB n’a aucun package lisible.",
   "5457fbc422d4f616": "barre latérale simple boîte réception dossiers projet arborescence classique disposition",
+  "54604e3f4e62f601": ["Désépingler le groupe « ", ["name"], " » ?"],
   "54621b78c1154894": [
     [
       "count",
@@ -13797,6 +13803,7 @@
   "8c80d344438840fa": "Jaune",
   "8c92f29a2b29adb5": "Modifications non commitées",
   "8c93ad0dee246874": "La connexion à ChatGPT sur l’environnement principal a été interrompue. Réessayez.",
+  "8c97f8ed631ba03a": ["Reconnexion de ", ["computer"]],
   "8c9cb890056dbc1b": "Déplacer la conversation vers un projet",
   "8cab6609659bf27c": "Ligne",
   "8cab6f88570418eb": "Le stockage du navigateur a refusé la mise à jour ; cette entrée pourrait donc encore être là après un rechargement.",
@@ -14073,6 +14080,17 @@
     "Cette connexion n’est pas autorisée à modifier les paramètres sur ",
     ["environment"],
     "."
+  ],
+  "90261666b759e570": [
+    "Reconnexion de ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " ordinateur"],
+        "other": [["count"], " ordinateurs"]
+      }
+    ]
   ],
   "9026f76bd6864dd6": [
     ["name"],
@@ -14905,6 +14923,7 @@
   "997dc025bc1296b3": [["duplicates"], " déjà enregistrées · ", ["available"], " à ajouter"],
   "99858026f977832b": "Validation du lien d’appairage et préparation de votre session.",
   "99890da181660409": "Le serveur a redémarré avant la fin du tour.",
+  "998e182139538da3": "L’ordinateur est peut-être en veille ou déconnecté.",
   "99910f405516c793": [
     [
       "status",
@@ -15400,6 +15419,7 @@
   "9f3f07294dea7d56": "Activer l’extension",
   "9f42e4d4e7c6d292": "Pull requests associées vérifiées",
   "9f481f15058d36fd": ["Portée du diff : ", ["scope"]],
+  "9f574222c0dc9b59": "Épingler le groupe",
   "9f57a1daf0a75a15": "Historique de sessions et connexion",
   "9f58b01fec98bc67": "Historique des appels IA",
   "9f601fccc54bd2e1": "Lancer",
@@ -16173,6 +16193,7 @@
   "a7bf434e6b31c8fd": "Durée d’animation des panneaux",
   "a7bf7ffd893e5bb7": "Saisir dans le navigateur d’aperçu",
   "a7c420e54506ca34": "Gestionnaires de tickets",
+  "a7c968e6e1d16e87": "Les fils du groupe seront retirés de votre section des épinglés.",
   "a7cada74ffde72c4": [
     [
       "count",
@@ -22171,6 +22192,7 @@
   "e419a0d544b3220c": "Impossible de lancer la mise à jour",
   "e41c3578557b5093": "Regroupée",
   "e41eecc03b8321a5": "Ask me before a new device connects",
+  "e420978dcac373c2": "Rétablissement en arrière-plan.",
   "e4213495c52a2956": "Échec de l’interruption du tour en cours.",
   "e42d269c5e4530d6": "Impossible d’exécuter la commande",
   "e42fd25c651cf773": "Désactivé",
@@ -22314,6 +22336,7 @@
   "e638a508841acf95": "Connectez-vous à Bottega Connect ici, puis dans l’app avec le même compte.",
   "e638ba944fde98c2": "Trace",
   "e63d54d19bfab6c5": [["server"], " retiré"],
+  "e63f39d2dec63ede": "Désépingler le groupe",
   "e64864f32abc0e2c": "La pièce jointe envoyée n’a pas pu être vérifiée. Réessayez quand le serveur sera reconnecté.",
   "e64a058cde21bcdc": "Mettez à jour le client et le serveur vers des versions compatibles.",
   "e65136ce506339f5": "Tous les environnements connectés sélectionnés doivent prendre en charge la reprise après redémarrage.",
@@ -23180,6 +23203,16 @@
   "ee07cdc25d1562d0": "Mettre à jour Codex",
   "ee09132fd00f7052": "en cours",
   "ee0fa654072fd5eb": "Le brouillon a refusé cette pièce jointe (doublon ou limite de pièces jointes atteinte).",
+  "ee1c72d73048511b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " ordinateur est hors ligne"],
+        "other": [["count"], " ordinateurs sont hors ligne"]
+      }
+    ]
+  ],
   "ee21fef822c4f18b": "Nom affiché",
   "ee22957b5fbb641a": "Cette connexion ne peut pas rechercher dans les fichiers de l’hôte.",
   "ee29435a561b86a5": "Non planifiée",

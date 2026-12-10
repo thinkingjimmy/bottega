@@ -21,6 +21,9 @@ const state = vi.hoisted(() => ({
   granted: new Set<string>(),
   effects: [] as string[],
   latestRun: null as { readonly status: string; readonly completedAt: string | null } | null,
+  threadPopoutWindowsEnabled: false,
+  threadPopoutsSupported: false,
+  isPoppedOut: false,
   completed: deferred<void>(),
   show: vi.fn<
     (
@@ -133,7 +136,16 @@ vi.mock("./useSettings", () => ({
       confirmThreadDelete: true,
       confirmThreadArchive: true,
       timestampFormat: "12-hour",
+      threadPopoutWindowsEnabled: state.threadPopoutWindowsEnabled,
     }),
+}));
+vi.mock("~/threadPopoutStore", () => ({
+  get threadPopoutsSupported() {
+    return state.threadPopoutsSupported;
+  },
+  isThreadPoppedOut: () => state.isPoppedOut,
+  openThreadPopout: async () => recordEffect("popout:open"),
+  closeThreadPopout: () => recordEffect("popout:close"),
 }));
 vi.mock("./useThreadActions", () => ({
   canTurnThreadIntoProject: () => false,
@@ -179,6 +191,9 @@ beforeEach(() => {
   state.granted = new Set(["primary"]);
   state.effects = [];
   state.latestRun = null;
+  state.threadPopoutWindowsEnabled = false;
+  state.threadPopoutsSupported = false;
+  state.isPoppedOut = false;
   state.completed = deferred<void>();
   state.show.mockReset().mockResolvedValue(null);
 });
@@ -193,5 +208,36 @@ describe("thread menu permissions", () => {
     choice.resolve(action);
     await state.completed.promise;
     expect(state.effects).toEqual([]);
+  });
+
+  // bottega: Shared thread menus (Top tab bar, chat header, command palette) expose desktop pop-out actions.
+  it("exposes pop-out and return actions only when desktop pop-out windows are enabled", async () => {
+    for (const [supported, enabled] of [
+      [false, false],
+      [true, false],
+      [false, true],
+    ] as const) {
+      state.threadPopoutsSupported = supported;
+      state.threadPopoutWindowsEnabled = enabled;
+      expect(
+        createMenu()
+          .readMenu()
+          ?.items.some((item) => item.id === "popout"),
+      ).toBe(false);
+    }
+
+    state.threadPopoutsSupported = true;
+    state.threadPopoutWindowsEnabled = true;
+
+    const openMenu = createMenu().readMenu()!;
+    expect(openMenu.items.some((item) => item.id === "popout")).toBe(true);
+    await openMenu.run("popout");
+    expect(state.effects).toEqual(["popout:open"]);
+
+    state.effects = [];
+    state.isPoppedOut = true;
+    const returnMenu = createMenu().readMenu()!;
+    await returnMenu.run("popout");
+    expect(state.effects).toEqual(["popout:close"]);
   });
 });

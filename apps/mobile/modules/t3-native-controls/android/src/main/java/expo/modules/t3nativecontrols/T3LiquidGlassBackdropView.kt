@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Screen content children and a host backdropId prop from React Native.
  * [OUTPUT]: Hardware RenderNode backdrop recording on Android 13+ (API 33+) with zero CPU readback.
- * [POS]: Sibling backdrop source paired with T3LiquidGlassView inside AndroidHomeDockHost.
+ * [POS]: Sibling backdrop source paired with T3LiquidGlassView inside AndroidHomeDockHost and AndroidBlurTargetView.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -11,7 +11,6 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.RenderNode
 import android.os.Build
-import android.view.View
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.views.ExpoView
 
@@ -58,14 +57,11 @@ class T3LiquidGlassBackdropView(
     if (backdropId.isNotEmpty()) {
       T3LiquidGlassRegistry.unregisterBackdrop(backdropId, this)
     }
-    super.onDetachedFromWindow()
-  }
-
-  override fun onDescendantInvalidated(child: View, target: View) {
-    super.onDescendantInvalidated(child, target)
-    if (canRecordBackdrop()) {
-      invalidate()
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      renderNode?.setUseCompositingLayer(false, null)
+      renderNode?.discardDisplayList()
     }
+    super.onDetachedFromWindow()
   }
 
   private fun canRecordBackdrop(): Boolean =
@@ -82,7 +78,11 @@ class T3LiquidGlassBackdropView(
   override fun dispatchDraw(canvas: Canvas) {
     val node = renderNode
     if (shouldRecordIntoNode(canvas, node) && node != null) {
+      val hadDisplayList = node.hasDisplayList()
       node.setPosition(0, 0, width, height)
+      // Share one full-backdrop compositing layer across all glass capsules so WebView functors
+      // render once at full backdrop bounds instead of into tiny capsule-sized RenderEffect layers.
+      node.setUseCompositingLayer(true, null)
       isRecording = true
       try {
         val recordingCanvas = node.beginRecording(width, height)
@@ -92,8 +92,14 @@ class T3LiquidGlassBackdropView(
         isRecording = false
       }
       canvas.drawRenderNode(node)
-      T3LiquidGlassRegistry.invalidateConsumers(backdropId)
+      if (!hadDisplayList) {
+        T3LiquidGlassRegistry.invalidateConsumers(backdropId)
+      }
       return
+    }
+    if (canvas.isHardwareAccelerated && !isRecording && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      node?.setUseCompositingLayer(false, null)
+      node?.discardDisplayList()
     }
     super.dispatchDraw(canvas)
   }
