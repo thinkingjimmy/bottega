@@ -26,9 +26,7 @@ export type InspectorLiveSelectionEntry =
 const liveInspectorSelections = new Map<string, string>();
 
 function liveSelectionKey(
-  target:
-    | Pick<ThreadInspectorTarget, "type" | "environmentId" | "threadId" | "url">
-    | InspectorLiveSelectionEntry,
+  target: ThreadInspectorTarget | InspectorLiveSelectionEntry,
 ): string | null {
   if ("kind" in target) {
     return target.kind === "localPreview"

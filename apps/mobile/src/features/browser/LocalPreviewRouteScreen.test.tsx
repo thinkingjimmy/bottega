@@ -53,7 +53,7 @@ vi.mock("@react-navigation/native", () => ({
   useRoute: () => ({ key: "local-preview-route-1" }),
 }));
 vi.mock("../../components/ui/AppText", () => ({ AppText: Children }));
-vi.mock("../../components/ui/ControlPill", () => ({ ControlPill: () => null }));
+vi.mock("../apps/workspace/BrowserBarButton", () => ({ BrowserBarControl: () => null }));
 vi.mock("../../components/ui/Dialog", () => ({ alert: vi.fn() }));
 vi.mock("../../components/ui/EmptyState", () => ({ EmptyState: () => null }));
 vi.mock("../../components/ui/Menu", () => ({

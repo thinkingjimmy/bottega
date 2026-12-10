@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// bottega: Gate inline host pressure warning icon via BOTTEGA_HIDDEN_FEATURES.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { formatModelSlugName } from "@t3tools/shared/model";
 import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
@@ -1467,7 +1469,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   );
   const showPin =
     props.isPinned && (!sortable?.isDragging || (props.dragOverPinned && props.dropVerb === null));
-  const hostPressureIcon = (
+  // bottega: Hide inline host pressure warning icon in sidebar rows; HostPressureToastCoordinator and hover tooltips surface pressure.
+  const hostPressureIcon = isHidden("sidebar-host-pressure") ? null : (
     <SidebarThreadHostPressureIcon environmentId={thread.environmentId} threadId={thread.id} />
   );
 

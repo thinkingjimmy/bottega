@@ -10,12 +10,16 @@ import type { PullRequestParams } from "./usePullRequestDiff";
 import type { PullRequestStackState } from "./usePullRequestStack";
 import { PullRequestGlyph } from "./pullRequestGlyphs";
 import { withKnownPullRequestSummary } from "../../state/use-thread-pr";
+// bottega: Keep stacked PR navigation in the third-column inspector when opened from there.
+import { useOpenPullRequestInInspector } from "../apps/workspace/inspector/pullRequestInspector";
 
 export function PullRequestStackCard(props: {
   readonly params: PullRequestParams;
   readonly state: PullRequestStackState;
 }) {
   const navigation = useNavigation();
+  // bottega: Route stacked PR taps into the inspector column when hosted inside a thread inspector.
+  const openPullRequestInInspector = useOpenPullRequestInInspector();
   const gt = useGT();
   const m = useMessages();
   const [expanded, setExpanded] = useState(false);
@@ -72,15 +76,14 @@ export function PullRequestStackCard(props: {
                   onPress={
                     selected
                       ? undefined
-                      : () =>
-                          navigation.dispatch(
-                            StackActions.push(
-                              "PullRequest",
-                              withKnownPullRequestSummary(
-                                pullRequestLayerParams(props.params, layer.number),
-                              ),
-                            ),
-                          )
+                      : () => {
+                          const nextParams = withKnownPullRequestSummary(
+                            pullRequestLayerParams(props.params, layer.number),
+                          );
+                          // bottega: Keep stacked PR navigation in the third column when open there.
+                          if (openPullRequestInInspector(nextParams)) return;
+                          navigation.dispatch(StackActions.push("PullRequest", nextParams));
+                        }
                   }
                   last={index === stack.layers.length - 1}
                 />

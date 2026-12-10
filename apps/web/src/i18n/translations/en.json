@@ -2158,6 +2158,19 @@
     }
   ],
   "182883a609f139c2": "Continue with ChatGPT",
+  "18369ea91d765fab": [
+    "Commit, push & ",
+    [
+      "term",
+      "select",
+      {
+        "cr": "change request",
+        "mr": "MR",
+        "other": "PR"
+      }
+    ],
+    " on new branch"
+  ],
   "1837a3e6015a5ac4": "Manage capture",
   "184d0bfc34412a31": "You're all set",
   "1855d5d0f7f62b9e": "Each run starts a new thread with the workspace and model below.",
@@ -2342,6 +2355,7 @@
   "1ae0f59f32d82ff4": "Reset to default",
   "1aef9dac1f3cfc4d": "Reset search engine to default",
   "1af51695ca27cbc4": "Tinted",
+  "1af669172c0fbc99": ["Open #", ["number"]],
   "1afc6188772d29dd": "Could not snooze thread",
   "1b0858497edb849a": [
     [
@@ -4159,6 +4173,7 @@
   "2ec0d5108fd6cebe": "No workflows yet. Make the first file here, or ask an agent to write one in that folder.",
   "2ec3448d40aa5a90": "Cannot add project",
   "2ecc2a03a970aa21": "Could not open file",
+  "2ecc87c1dd5e1e72": ["Merge remote #", ["number"]],
   "2ecca76dafee06b1": "Reading connected execution environments.",
   "2ece3d2e0fae668d": [
     "Couldn’t import from ",
@@ -5796,6 +5811,7 @@
     ["provider"],
     "."
   ],
+  "3de0ed95d62daef2": "Code and pull requests",
   "3de25d9875977472": "Source control providers",
   "3de9550c8b6d41f4": [
     [
@@ -6785,6 +6801,7 @@
   ],
   "471a0bac0f48fc98": ["Could not finish signing out ", ["device"]],
   "471da38f91b98ad2": "The host refused it. Check that you have write access, and that the branch still exists.",
+  "47203ed35f9b5bcd": ["Commit & push to #", ["number"]],
   "47290c89be393cdb": [
     [
       "count",
@@ -7061,6 +7078,7 @@
       }
     ]
   ],
+  "4a510b6cfe0bc8ae": ["Push to #", ["number"]],
   "4a51f2e6d1cc8bbd": "CPU speed limit",
   "4a5322248e3eb6a1": "Update required",
   "4a537961b4c9ed6d": "not connected",
@@ -10443,7 +10461,6 @@
   "6d23170d98e6ecbb": "Connected to ChatGPT.",
   "6d29eb163aa86dc7": ["Expires in ", ["duration"]],
   "6d2ebc126fb570a9": "Retry stack lookup",
-  "6d3172a129c15b75": "View diff",
   "6d3317b4cf8f0db7": "Check out",
   "6d38a02add68cecc": "This stops the running process and clears its history.",
   "6d3dd673a2fcb218": [
@@ -12545,7 +12562,6 @@
   "81709882b9996586": "Attach files",
   "81770023a27be38a": "speech voice transcription vocabulary names glossary alias",
   "8178a60ae9696668": "Update this server to send files with question answers",
-  "817c75fd131771b6": "customize show hide panel card environment editor scripts branch pull request git changes servers automations lineage usage limits 5 hour weekly quota tokens context window",
   "8188ab76f4bf694c": "Refreshing diff",
   "8198a326afacb515": "Connected with your Codex CLI.",
   "8199deb7ae65312b": "Parent thread",
@@ -15447,6 +15463,19 @@
   "a2a54b44fa627376": "Your newer draft is unchanged. Restore the failed prompt when this composer is empty.",
   "a2aa9ead8070e476": "Failed to remove folder",
   "a2aaca7ff8310186": "Open chat",
+  "a2ac685a2a31830b": [
+    "Commit & create ",
+    [
+      "term",
+      "select",
+      {
+        "cr": "change request",
+        "mr": "MR",
+        "other": "PR"
+      }
+    ],
+    " on new branch"
+  ],
   "a2b885a5c5d81ab5": [
     [
       "status",
@@ -17606,6 +17635,7 @@
   "b86ef3ff81126e2d": "Turn this on to set up snapshots.",
   "b87170df3e0b3910": "This build isn’t connected to Bottega accounts, so it uses the same Wi-Fi.",
   "b873028b281c2720": "Copied!",
+  "b876581dc03bdbaf": "Local uncommitted changes will not be included. Only commits already pushed to this pull request will be merged.",
   "b8769de4131b9f99": "Allow agents to use the shared browser. Projects can override it.",
   "b876ee71d05a685c": "Too many redirects",
   "b87a3af9ef659e2f": [
@@ -18357,6 +18387,7 @@
   "c087e1da0dc9378b": "Electron utility",
   "c0885aae4883a1ae": "Poll host power state while clients are active.",
   "c08a70b56de9ea4a": ["Sheet ", ["number"]],
+  "c08bb664c6e31101": "Local unpushed commits will not be included. Only commits already pushed to this pull request will be merged.",
   "c08c99c7d9ab54c8": [
     [
       "total",
@@ -20289,6 +20320,16 @@
   ],
   "d4f11bddd5433567": "File password",
   "d4f75b155683fe16": "Loading skipped turns…",
+  "d4fe62398ed165e8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " commit to push"],
+        "other": [["count"], " commits to push"]
+      }
+    ]
+  ],
   "d5028d0a82898ae7": "Review",
   "d503b7b5c884e329": "generated thread titles prompt custom style naming rename regenerate",
   "d5042c871aa6729a": "Enabled",
@@ -20763,6 +20804,7 @@
   "d8cccf2fed3a4a43": "Runtime limits",
   "d8ce4e449b5ca83a": "Device name",
   "d8db23c37e3b4683": "Reset worktree location to default",
+  "d8dc24bacd025932": "Commit...",
   "d8deff1d467f95c8": "Cloud & remote devices",
   "d8e7674da43f3186": "Inherited from the repository's t3.json",
   "d8f0cf01b570f653": [["label"], " can’t transcribe audio locally. Choose another destination."],
@@ -20962,6 +21004,7 @@
   "dad537d19fd2b20d": [["free"], " free of ", ["total"]],
   "dadfee4c88b7dab0": "No issue trackers are available on this environment.",
   "dae732e30148d98c": "Off",
+  "daec744a0916b429": "customize show hide panel card environment editor scripts code repositories branch pull request git changes servers automations lineage usage limits 5 hour weekly quota tokens context window",
   "daf626d7e9b8f321": "Tab size for you and agents. Fill fits the panel; other sizes show the device toolbar.",
   "daf8daec701f0863": "Account",
   "dafdcff7a36c60ef": "Grok Build account",
@@ -21852,6 +21895,7 @@
   "e4ca6af30278cfd4": "New projects",
   "e4dc3fd6b6ce5b09": "Check the host connection and network access, then check again or ask an agent to help fix it.",
   "e4e3a0e32860a38a": "Your session there cannot create pairing codes",
+  "e4e4be70dadb8134": ["Uncommitted +", ["insertions"], " -", ["deletions"]],
   "e4e5b75bba51396c": "Bearer token (optional)",
   "e4e61dce3e545e64": "Idle · resumable",
   "e5019e8ccbb2fe6d": ["Searched in ", ["target"]],
@@ -23775,6 +23819,7 @@
     }
   ],
   "f95cf2430f34f2e8": "No device has connected through Bottega Connect yet.",
+  "f95dc53e433f8369": "Add other repository",
   "f95dc5670367329e": "needs approval",
   "f961a7380150e647": "Use Bottega's built-in Codex",
   "f9688fef8cc2ff10": "Client label (optional)",
@@ -24322,6 +24367,7 @@
   "ffbf921b3789f430": "e.g. My local model",
   "ffc00e1b7e83ff1b": "Turn off same Wi-Fi access?",
   "ffc50cdf55ade72c": "Pull",
+  "ffc88aef160ace4a": "Could not switch branch",
   "ffcc98184d347eb2": ["Model mappings cannot form a cycle on ", ["target"], "."],
   "ffcd3b68b4fe0b17": "Game",
   "ffd3cdd328e21c9d": "Copy",

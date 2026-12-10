@@ -344,6 +344,33 @@ describe("threadInspectorOverview.logic", () => {
         title: "Fix",
       },
     });
+
+    const pullRequest = {
+      environmentId: "env-1",
+      projectId: "proj-1",
+      repository: "thinkingjimmy/bottega",
+      number: 131,
+      host: "github.com",
+    };
+    expect(
+      resolveInspectorColumnCollapseHandoff({
+        mode: "preview",
+        previewTarget: {
+          type: "pullRequest",
+          environmentId: "env-1",
+          threadId: "thread-1",
+          pullRequest,
+          returnToMode: "git",
+        },
+        environmentId: ENV_ID,
+        threadId: THREAD_ID,
+        hasWorkspace: true,
+      }),
+    ).toEqual({
+      kind: "push",
+      routeName: "PullRequest",
+      params: pullRequest,
+    });
   });
 
   it("folds history Back into the browser menu in narrow inspector panes including 260pt minimum width", () => {

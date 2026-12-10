@@ -2276,6 +2276,19 @@
     }
   ],
   "182883a609f139c2": "Kontynuuj z ChatGPT",
+  "18369ea91d765fab": [
+    "Commit, push i ",
+    [
+      "term",
+      "select",
+      {
+        "cr": "żądanie zmiany",
+        "mr": "MR",
+        "other": "PR"
+      }
+    ],
+    " na nowej gałęzi"
+  ],
   "1837a3e6015a5ac4": "Zarządzaj przechwytywaniem",
   "184d0bfc34412a31": "You're all set",
   "1855d5d0f7f62b9e": "Każde uruchomienie tworzy nowy wątek z poniższym workspace i modelem.",
@@ -2467,6 +2480,7 @@
   "1ae0f59f32d82ff4": "Zresetuj do domyślnych",
   "1aef9dac1f3cfc4d": "Resetuj wyszukiwarkę do wartości domyślnej",
   "1af51695ca27cbc4": "Odcieniowany",
+  "1af669172c0fbc99": ["Otwórz #", ["number"]],
   "1afc6188772d29dd": "Nie udało się uśpić wątku",
   "1b0858497edb849a": [
     [
@@ -4400,6 +4414,7 @@
   "2ec0d5108fd6cebe": "Nie ma jeszcze workflowów. Utwórz tu pierwszy plik albo poproś agenta, żeby napisał jeden w tym folderze.",
   "2ec3448d40aa5a90": "Nie można dodać projektu",
   "2ecc2a03a970aa21": "Nie udało się otworzyć pliku",
+  "2ecc87c1dd5e1e72": ["Scal zdalny #", ["number"]],
   "2ecca76dafee06b1": "Odczytywanie połączonych środowisk wykonawczych.",
   "2ece3d2e0fae668d": [
     "Nie udało się zaimportować z ",
@@ -6141,6 +6156,7 @@
     ["provider"],
     "."
   ],
+  "3de0ed95d62daef2": "Kod i pull requesty",
   "3de25d9875977472": "Dostawcy kontroli wersji",
   "3de9550c8b6d41f4": [
     [
@@ -7221,6 +7237,7 @@
   ],
   "471a0bac0f48fc98": ["Nie udało się dokończyć wylogowania ", ["device"]],
   "471da38f91b98ad2": "Host go odrzucił. Sprawdź, czy masz dostęp do zapisu i czy gałąź nadal istnieje.",
+  "47203ed35f9b5bcd": ["Commit i push do #", ["number"]],
   "47290c89be393cdb": [
     [
       "count",
@@ -7513,6 +7530,7 @@
       }
     ]
   ],
+  "4a510b6cfe0bc8ae": ["Push do #", ["number"]],
   "4a51f2e6d1cc8bbd": "Limit prędkości CPU",
   "4a5322248e3eb6a1": "Wymagana aktualizacja",
   "4a537961b4c9ed6d": "niepołączony",
@@ -11196,7 +11214,6 @@
   "6d23170d98e6ecbb": "Połączono z ChatGPT.",
   "6d29eb163aa86dc7": ["Wygasa za ", ["duration"]],
   "6d2ebc126fb570a9": "Ponów wyszukiwanie stacka",
-  "6d3172a129c15b75": "Zobacz diff",
   "6d3317b4cf8f0db7": "Checkout",
   "6d38a02add68cecc": "To zatrzyma uruchomiony proces i wyczyści jego historię.",
   "6d3dd673a2fcb218": [
@@ -13448,7 +13465,6 @@
   "81709882b9996586": "Załącz pliki",
   "81770023a27be38a": "mowa głos transkrypcja słownik nazwy glosariusz alias",
   "8178a60ae9696668": "Zaktualizuj ten serwer, aby wysyłać pliki z odpowiedziami na pytania",
-  "817c75fd131771b6": "dostosuj pokaż ukryj panel karta środowisko edytor skrypty gałąź pull request zmiany gita serwery automatyzacje pochodzenie limity użycia 5 godzin tygodniowy limit tokeny okno kontekstowe",
   "8188ab76f4bf694c": "Odświeżanie diff",
   "8198a326afacb515": "Połączono z Twoim Codex CLI.",
   "8199deb7ae65312b": "Wątek nadrzędny",
@@ -16547,6 +16563,19 @@
   "a2a54b44fa627376": "Twoja nowsza wersja robocza jest bez zmian. Przywróć nieudany prompt, gdy ten kompozytor będzie pusty.",
   "a2aa9ead8070e476": "Nie udało się usunąć folderu",
   "a2aaca7ff8310186": "Otwórz czat",
+  "a2ac685a2a31830b": [
+    "Commit i utwórz ",
+    [
+      "term",
+      "select",
+      {
+        "cr": "żądanie zmiany",
+        "mr": "MR",
+        "other": "PR"
+      }
+    ],
+    " na nowej gałęzi"
+  ],
   "a2b885a5c5d81ab5": [
     [
       "status",
@@ -18920,6 +18949,7 @@
   "b86ef3ff81126e2d": "Włącz to, aby skonfigurować snapshoty.",
   "b87170df3e0b3910": "Ta wersja nie jest połączona z kontami Bottega, więc używa tej samej sieci Wi-Fi.",
   "b873028b281c2720": "Skopiowano!",
+  "b876581dc03bdbaf": "Lokalne niezatwierdzone zmiany nie zostaną uwzględnione. Scalone zostaną wyłącznie commity już wypchnięte do tego pull requesta.",
   "b8769de4131b9f99": "Pozwól agentom korzystać z udostępnionej przeglądarki. Projekty mogą to nadpisać.",
   "b876ee71d05a685c": "Zbyt dużo przekierowań",
   "b87a3af9ef659e2f": [
@@ -19765,6 +19795,7 @@
   "c087e1da0dc9378b": "Electron utility",
   "c0885aae4883a1ae": "Odpytuj stan zasilania hosta, gdy klienci są aktywni.",
   "c08a70b56de9ea4a": ["Arkusz ", ["number"]],
+  "c08bb664c6e31101": "Lokalne niewypchnięte commity nie zostaną uwzględnione. Scalone zostaną wyłącznie commity już wypchnięte do tego pull requesta.",
   "c08c99c7d9ab54c8": [
     [
       "total",
@@ -21919,6 +21950,18 @@
   ],
   "d4f11bddd5433567": "Hasło pliku",
   "d4f75b155683fe16": "Wczytywanie pominiętych tur…",
+  "d4fe62398ed165e8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " commit do wypchnięcia"],
+        "few": [["count"], " commity do wypchnięcia"],
+        "many": [["count"], " commitów do wypchnięcia"],
+        "other": [["count"], " commita do wypchnięcia"]
+      }
+    ]
+  ],
   "d5028d0a82898ae7": "Przegląd",
   "d503b7b5c884e329": "generowane tytuły wątków prompt własny styl nazewnictwo zmień nazwę wygeneruj ponownie",
   "d5042c871aa6729a": "Włączone",
@@ -22405,6 +22448,7 @@
   "d8cccf2fed3a4a43": "Runtime limits",
   "d8ce4e449b5ca83a": "Device name",
   "d8db23c37e3b4683": "Zresetuj lokalizację worktree do domyślnej",
+  "d8dc24bacd025932": "Zatwierdź…",
   "d8deff1d467f95c8": "Cloud & remote devices",
   "d8e7674da43f3186": "Dziedziczone z pliku t3.json repozytorium",
   "d8f0cf01b570f653": [
@@ -22613,6 +22657,7 @@
   "dad537d19fd2b20d": [["free"], " wolne z ", ["total"]],
   "dadfee4c88b7dab0": "No issue trackers are available on this environment.",
   "dae732e30148d98c": "Wył.",
+  "daec744a0916b429": "dostosuj pokaż ukryj panel karta środowisko edytor skrypty kod repozytoria gałąź pull request zmiany gita serwery automatyzacje pochodzenie limity użycia 5 godzin tygodniowy limit tokeny okno kontekstowe",
   "daf626d7e9b8f321": "Rozmiar karty dla Ciebie i agentów. Wypełnij dopasowuje rozmiar do panelu; inne rozmiary pokazują pasek narzędzi urządzenia.",
   "daf8daec701f0863": "Konto",
   "dafdcff7a36c60ef": "Konto Grok Build",
@@ -23579,6 +23624,7 @@
   "e4ca6af30278cfd4": "Nowe projekty",
   "e4dc3fd6b6ce5b09": "Sprawdź połączenie z hostem i dostęp do sieci, a następnie sprawdź ponownie lub poproś agenta o pomoc.",
   "e4e3a0e32860a38a": "Twoja sesja tam nie może tworzyć kodów parowania",
+  "e4e4be70dadb8134": ["Niezatwierdzone +", ["insertions"], " -", ["deletions"]],
   "e4e5b75bba51396c": "Token Bearer (opcjonalnie)",
   "e4e61dce3e545e64": "Bezczynne · do wznowienia",
   "e5019e8ccbb2fe6d": ["Przeszukano w ", ["target"]],
@@ -25610,6 +25656,7 @@
     }
   ],
   "f95cf2430f34f2e8": "Żadne urządzenie nie połączyło się jeszcze przez Bottega Connect.",
+  "f95dc53e433f8369": "Dodaj inne repozytorium",
   "f95dc5670367329e": "wymaga zatwierdzenia",
   "f961a7380150e647": "Użyj wbudowanego Codexa Bottega",
   "f9688fef8cc2ff10": "Etykieta klienta (opcjonalnie)",
@@ -26213,6 +26260,7 @@
   "ffbf921b3789f430": "np. Mój model lokalny",
   "ffc00e1b7e83ff1b": "Turn off same Wi-Fi access?",
   "ffc50cdf55ade72c": "Pull",
+  "ffc88aef160ace4a": "Nie udało się przełączyć gałęzi",
   "ffcc98184d347eb2": ["Mapowania modeli nie mogą tworzyć cyklu na ", ["target"], "."],
   "ffcd3b68b4fe0b17": "Gra",
   "ffd3cdd328e21c9d": "Kopiuj",

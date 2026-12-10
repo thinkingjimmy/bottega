@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Active environment, optional Open Artifact card ref, tunnel failure state, and optional in-pane tab/browser switchers.
- * [OUTPUT]: Multi-tab and streamed-browser menu controls, EmptyState recovery action, and one-shot automatic fallback guarded against unmount, blur, and target changes.
- * [POS]: Connects LocalPreviewScreen to thread browser tab switching and on-demand streamed Open Artifact tabs without crowding the inherited screen.
+ * [INPUT]: Active environment, optional Open Artifact card ref, pane width/back state, tunnel failure state, and optional in-pane tab/browser switchers.
+ * [OUTPUT]: Multi-tab, narrow-pane Back, and streamed-browser menu controls, EmptyState recovery action, and one-shot automatic fallback guarded against unmount, blur, and target changes.
+ * [POS]: Connects LocalPreviewScreen to thread browser tab switching, narrow-pane chrome adaptation, and on-demand streamed Open Artifact tabs without crowding the inherited screen.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -9,8 +9,10 @@ import type { MenuAction } from "@react-native-menu/menu";
 import { StackActions, useIsFocused, useNavigation, useRoute } from "@react-navigation/native";
 import { ThreadId, TurnItemId, type EnvironmentId } from "@t3tools/contracts";
 import { useGT, useMessages } from "gt-react-native";
-import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
-import { ControlPill } from "../../../components/ui/ControlPill";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import type { LayoutChangeEvent } from "react-native";
+import { BrowserBarControl } from "../workspace/BrowserBarButton";
+import { resolveLocalPreviewBackPlacement } from "../workspace/browserBarChrome.logic";
 import * as Dialog from "../../../components/ui/Dialog";
 import { Menu } from "../../../components/ui/Menu";
 import { previewEnvironment, useThreadServerBrowserTabs } from "../../../state/preview";
@@ -28,6 +30,9 @@ const UNUSED_THREAD_ID = ThreadId.make("_");
 export function useLocalPreviewArtifact(props: {
   readonly environmentId: EnvironmentId;
   readonly artifact: LocalPreviewArtifactRef | undefined;
+  readonly inPane: boolean;
+  readonly canGoBack: boolean;
+  readonly onBack: () => void;
   readonly tunnelOff: boolean;
   readonly unsupported: boolean;
   readonly outdated: boolean;
@@ -47,6 +52,7 @@ export function useLocalPreviewArtifact(props: {
   const navigation = useNavigation();
   const route = useRoute();
   const focused = useIsFocused();
+  const [paneWidth, setPaneWidth] = useState<number | null>(null);
   const open = useAtomCommand(previewEnvironment.open, { reportFailure: false });
   const panelThreadId = props.artifact ? ThreadId.make(props.artifact.panelThreadId) : null;
   const { tabs } = useThreadServerBrowserTabs({
@@ -148,8 +154,20 @@ export function useLocalPreviewArtifact(props: {
     triggerAutoFallback();
   }, [focused, targetKey, unavailable]);
 
+  const { showInlineBack, foldBackIntoMenu } = resolveLocalPreviewBackPlacement({
+    hasArtifact: props.artifact !== undefined,
+    inPane: props.inPane,
+    paneWidth,
+    canGoBack: props.canGoBack,
+  });
+
   if (!props.artifact || panelThreadId === null) {
-    return { trailing: undefined, fallbackAction: undefined };
+    return {
+      onLayout: undefined,
+      showInlineBack,
+      trailing: undefined,
+      fallbackAction: undefined,
+    };
   }
 
   const currentArtifact = props.artifact;
@@ -182,8 +200,23 @@ export function useLocalPreviewArtifact(props: {
     openStreamedTab(panelThreadId, selected.tabId);
   };
 
+  const onLayout = props.inPane
+    ? (event: LayoutChangeEvent) => {
+        const nextWidth = Math.round(event.nativeEvent.layout.width);
+        if (nextWidth !== paneWidth) setPaneWidth(nextWidth);
+      }
+    : undefined;
   const label = gt`Open in streamed browser`;
   const actions: MenuAction[] = [
+    ...(foldBackIntoMenu && props.canGoBack
+      ? [
+          {
+            id: "pane:back",
+            title: gt({ context: "browser history" })`Back`,
+            image: "chevron.left",
+          },
+        ]
+      : []),
     ...(tabs.length > 1
       ? [
           {
@@ -205,8 +238,9 @@ export function useLocalPreviewArtifact(props: {
       : []),
     { id: "open-in-streamed-browser", title: label, image: "globe" },
   ];
-
   return {
+    onLayout,
+    showInlineBack,
     trailing: (
       <Menu
         accessible
@@ -214,6 +248,10 @@ export function useLocalPreviewArtifact(props: {
         accessibilityRole="button"
         actions={actions}
         onPressAction={({ nativeEvent }) => {
+          if (nativeEvent.event === "pane:back") {
+            props.onBack();
+            return;
+          }
           if (nativeEvent.event === "open-in-streamed-browser") {
             void openInStreamedBrowser(false);
             return;
@@ -223,7 +261,7 @@ export function useLocalPreviewArtifact(props: {
           }
         }}
       >
-        <ControlPill icon="ellipsis" accessibilityLabel={gt`Artifact preview options`} />
+        <BrowserBarControl icon="ellipsis" accessibilityLabel={gt`Artifact preview options`} />
       </Menu>
     ),
     fallbackAction: {

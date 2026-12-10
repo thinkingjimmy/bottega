@@ -1,7 +1,5 @@
-import { BlurView } from "expo-blur";
-import { GlassView, isGlassEffectAPIAvailable } from "expo-glass-effect";
 import { useNavigation } from "@react-navigation/native";
-import { use, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 import Animated, {
   interpolate,
@@ -12,20 +10,26 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useGT } from "gt-react-native";
-import { withUniwind } from "uniwind";
 
-import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
+import { SymbolView } from "../../components/ui/AppSymbol";
 import { AppText } from "../../components/ui/AppText";
 import { deriveSharedTopBand } from "../../lib/reserved-regions";
-import { isDarkThemeColor, themeColorWithAlpha } from "../../lib/mobileTheme";
+import { themeColorWithAlpha } from "../../lib/mobileTheme";
 import { useBarInset } from "../../components/ui/useBarInset";
-import { WorkspaceColumnMetricsContext } from "../../native/v5-workspace-context";
 import { isDuoDevice } from "../../lib/device-type";
 import { useDeviceType, useNativeColumnLayoutMetrics } from "../../native/native-layout-metrics";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 // bottega: Keep inline third-column browser maximize on the far left and close on the far right.
 import { resolveBrowserBarSlots } from "../apps/workspace/inspectorChrome.logic";
-import { useIsInlineInspector } from "../apps/workspace/inspectorChrome";
+// bottega: Delegate pane alignment, surface, and unified bar buttons to Bottega's workspace module.
+import {
+  BrowserBarBackdrop,
+  BrowserBarControl,
+  BrowserBarGlass,
+  BrowserBarRow,
+  useBrowserBarPaneGeometry,
+  useBrowserBarTheme,
+} from "../apps/workspace/BrowserBarButton";
 
 type BrowserBarProps = {
   readonly url: string;
@@ -122,9 +126,18 @@ function BrowserBar(
   const layout = useBrowserBarLayout(props.inPane);
   const reduceMotion = useReducedMotion();
   const { themeVariables } = useAppearancePreferences();
-  const surface = props.pageColor || themeVariables["--color-sheet-solid"];
-  const ink: Ink = isDarkThemeColor(surface) ? "light" : "dark";
-  const inkColor = ink === "light" ? "#ffffff" : "#000000";
+  // bottega: Resolve bar surface, ink, and uniform control sizing in Bottega's workspace module.
+  const {
+    surface: barSurface,
+    ink,
+    inkColor,
+    metrics: controlMetrics,
+    inInlineInspector,
+  } = useBrowserBarTheme({
+    inPane: props.inPane,
+    rowHeight: layout.rowHeight,
+    pageColor: props.pageColor,
+  });
   const compact = props.compact && draft === null;
   const expandedHeight = layout.height;
   const pillTop = props.compactHidesStatusBar ? 0 : layout.statusTop;
@@ -145,9 +158,8 @@ function BrowserBar(
   }));
   const hairlineStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
   // bottega: Order controls by inspector host so inline columns put maximize far left and close far right.
-  const inInlineInspector = useIsInlineInspector();
   const barSlots = resolveBrowserBarSlots({
-    inInlineInspector: props.inPane && inInlineInspector,
+    inInlineInspector,
     canGoBack: props.canGoBack,
     onClose: props.onClose,
     onBack: props.onBack,
@@ -161,21 +173,8 @@ function BrowserBar(
 
   return (
     <Animated.View style={[{ overflow: "hidden" }, barStyle]}>
-      {Platform.OS === "ios" ? (
-        <BlurView
-          pointerEvents="none"
-          intensity={60}
-          tint={ink === "light" ? "dark" : "light"}
-          style={StyleSheet.absoluteFill}
-        />
-      ) : null}
-      <View
-        pointerEvents="none"
-        style={[
-          StyleSheet.absoluteFill,
-          { backgroundColor: themeColorWithAlpha(surface, Platform.OS === "ios" ? 0.82 : 1) },
-        ]}
-      />
+      {/* bottega: Paint solid workspace surface in inline third columns and frosted Safari bar elsewhere. */}
+      <BrowserBarBackdrop surface={barSurface} ink={ink} />
       <Animated.View
         pointerEvents={compact ? "none" : "auto"}
         style={[
@@ -190,25 +189,23 @@ function BrowserBar(
           controlsStyle,
         ]}
       >
-        <View
-          className={
-            layout.narrow
-              ? "flex-row items-center gap-1.5 px-2"
-              : "flex-row items-center gap-2 px-3"
-          }
-        >
+        {/* bottega: Share uniform control sizing and glass/surface styling across built-in and trailing bar controls. */}
+        <BrowserBarRow ink={ink} metrics={controlMetrics} narrow={layout.narrow}>
           {barSlots.leading.map((button) => (
-            <RoundButton
+            <BrowserBarControl
               key={button.key}
               icon={button.icon}
-              label={button.label}
-              ink={ink}
+              accessibilityLabel={button.label}
               onPress={button.onPress}
             />
           ))}
           {/* On a tablet the address stays a readable width, centered between the buttons. */}
           <View className="min-w-0 flex-1 items-center">
-            <Glass ink={ink} className="h-11 w-full max-w-2xl flex-row items-center rounded-full">
+            <BrowserBarGlass
+              ink={ink}
+              className="w-full max-w-2xl flex-row items-center rounded-full"
+              style={{ height: controlMetrics.controlSize }}
+            >
               <TextInput
                 accessibilityLabel={gt({ context: "browser address bar" })`Address`}
                 editable={props.editable}
@@ -233,15 +230,16 @@ function BrowserBar(
                 lineBreakModeIOS="middle"
                 numberOfLines={1}
                 textAlign={draft === null ? "center" : "left"}
-                className="h-11 min-w-0 flex-1 pl-3 font-sans text-[15px]"
-                style={{ color: inkColor }}
+                className="min-w-0 flex-1 pl-3 font-sans text-[15px]"
+                style={{ color: inkColor, height: controlMetrics.controlSize }}
               />
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={gt`Reload page`}
                 disabled={!props.editable}
                 onPress={props.onReload}
-                className="h-11 w-9 items-center justify-center"
+                className="items-center justify-center"
+                style={{ height: controlMetrics.controlSize, width: controlMetrics.reloadWidth }}
               >
                 <SymbolView
                   name="arrow.clockwise"
@@ -249,19 +247,18 @@ function BrowserBar(
                   tintColor={themeColorWithAlpha(inkColor, props.editable ? 0.85 : 0.35)}
                 />
               </Pressable>
-            </Glass>
+            </BrowserBarGlass>
           </View>
           {props.trailing}
           {barSlots.trailing.map((button) => (
-            <RoundButton
+            <BrowserBarControl
               key={button.key}
               icon={button.icon}
-              label={button.label}
-              ink={ink}
+              accessibilityLabel={button.label}
               onPress={button.onPress}
             />
           ))}
-        </View>
+        </BrowserBarRow>
       </Animated.View>
       <Animated.View
         pointerEvents={compact ? "auto" : "none"}
@@ -276,11 +273,12 @@ function BrowserBar(
           accessibilityLabel={gt`Address ${{ url: props.url }}. Show the browser controls`}
           onPress={props.onExpand}
         >
-          <Glass ink={ink} className="h-7 justify-center rounded-full px-3.5">
+          {/* bottega: Reuse the shared BrowserBarGlass surface for the compact host pill. */}
+          <BrowserBarGlass ink={ink} className="h-7 justify-center rounded-full px-3.5">
             <AppText numberOfLines={1} className="text-xs" style={{ color: inkColor }}>
               {hostOf(props.url)}
             </AppText>
-          </Glass>
+          </BrowserBarGlass>
         </Pressable>
       </Animated.View>
       <Animated.View
@@ -302,9 +300,6 @@ function BrowserBar(
 }
 
 const EXPANDED_ROW_HEIGHT = 56;
-// UIKit's navigation bar in a workspace column, whose controls sit in its top 48pt.
-const NAVIGATION_BAR_HEIGHT = 58;
-const NAVIGATION_BAR_CONTROLS_HEIGHT = 48;
 const PILL_ROW_HEIGHT = 40;
 
 /**
@@ -315,21 +310,16 @@ const PILL_ROW_HEIGHT = 40;
 function useBrowserBarLayout(inPane: boolean) {
   const band = deriveSharedTopBand(useNativeColumnLayoutMetrics());
   const safeTop = useSafeAreaInsets().top;
-  // The pane draws no native bar of its own, so it lines up with the bars its neighbors draw.
-  const columns = use(WorkspaceColumnMetricsContext);
   const barInset = useBarInset();
-  const columnTops = [...(columns?.byColumn.values() ?? [])].map((metrics) => metrics.safeArea.top);
-  const paneHeight = Math.max(barInset, ...columnTops);
+  // bottega: Align pane header geometry with framed iOS and Android sibling headers.
+  const paneGeometry = useBrowserBarPaneGeometry(barInset);
   if (inPane) {
     return {
-      rowTop: Math.max(0, paneHeight - NAVIGATION_BAR_HEIGHT),
-      rowHeight: NAVIGATION_BAR_CONTROLS_HEIGHT,
+      ...paneGeometry,
       left: 0,
       right: 0,
       // bottega: Keep compact spacing in inspector columns so the address field fits at 260pt width.
       narrow: true,
-      statusTop: 0,
-      height: paneHeight,
     };
   }
   if (band) {
@@ -352,59 +342,6 @@ function useBrowserBarLayout(inPane: boolean) {
     statusTop: safeTop,
     height: safeTop + EXPANDED_ROW_HEIGHT,
   };
-}
-
-type Ink = "light" | "dark";
-
-const StyledGlassView = withUniwind(GlassView, { style: { fromClassName: "className" } });
-
-function RoundButton(props: {
-  readonly icon: AppSymbolName;
-  readonly label: string;
-  readonly ink: Ink;
-  readonly onPress: () => void;
-}) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={props.label} onPress={props.onPress}>
-      <Glass ink={props.ink} className="size-10 items-center justify-center rounded-full">
-        <SymbolView
-          name={props.icon}
-          size={17}
-          tintColor={props.ink === "light" ? "#ffffff" : "#000000"}
-        />
-      </Glass>
-    </Pressable>
-  );
-}
-
-/** Liquid glass where iOS has it, matched to the page's lightness rather than the app's. */
-function Glass(props: {
-  readonly ink: Ink;
-  readonly className: string;
-  readonly children: ReactNode;
-}) {
-  if (Platform.OS === "ios" && isGlassEffectAPIAvailable()) {
-    return (
-      <StyledGlassView
-        glassEffectStyle="regular"
-        colorScheme={props.ink === "light" ? "dark" : "light"}
-        isInteractive
-        className={props.className}
-      >
-        {props.children}
-      </StyledGlassView>
-    );
-  }
-  return (
-    <View
-      className={props.className}
-      style={{
-        backgroundColor: props.ink === "light" ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.06)",
-      }}
-    >
-      {props.children}
-    </View>
-  );
 }
 
 function hostOf(value: string): string {

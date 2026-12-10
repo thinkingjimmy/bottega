@@ -48,7 +48,9 @@ function environment(
   };
 }
 
-function setup() {
+function setup(options?: {
+  readonly onFallback?: (next: Partial<PullRequestEnvironmentTarget>) => void;
+}) {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   mocks.isReady = true;
   mocks.environments = [environment("requested", "connecting"), environment("copy", "connected")];
@@ -77,7 +79,7 @@ function setup() {
         updateParams((previous) => ({ ...previous, ...next })),
       );
     }, []);
-    usePullRequestEnvironmentFallback(params);
+    usePullRequestEnvironmentFallback(params, options?.onFallback);
     return <span>{`${params.environmentId}/${params.projectId}`}</span>;
   }
   return {
@@ -108,4 +110,16 @@ it("keeps the requested target while the catalog initializes or its enabled conn
     expect(screen.target).toBe("requested/original");
     expect(mocks.navigation.setParams).not.toHaveBeenCalled();
   }
+});
+
+it("routes fallback updates through onFallback instead of mutating the hosting route when hosted in the inspector", () => {
+  const onFallback = vi.fn<(next: Partial<PullRequestEnvironmentTarget>) => void>();
+  using screen = setup({ onFallback });
+  mocks.environments = [environment("requested", "error"), environment("copy", "connected")];
+  screen.render();
+  expect(onFallback).toHaveBeenCalledWith({
+    environmentId: "copy",
+    projectId: "copy-project",
+  });
+  expect(mocks.navigation.setParams).not.toHaveBeenCalled();
 });

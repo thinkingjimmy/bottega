@@ -126,6 +126,8 @@ function ColumnScreen(props: {
   readonly screenKey?: string;
   readonly primary?: boolean;
   readonly attached?: boolean;
+  // bottega: Only the top visible detail route publishes to the shared framed detail metric.
+  readonly isTopDetail?: boolean;
   readonly animatesPush?: boolean;
   // bottega: Join the middle detail surface flush when an inspector workspace panel sits beside it.
   readonly inspectorJoined?: boolean;
@@ -215,7 +217,14 @@ function ColumnScreen(props: {
               workspacePanelRadius={
                 workspacePanel && isSettings ? SETTINGS_DETAIL_PANEL_RADIUS : undefined
               }
-              column={props.primary ? "primary" : undefined}
+              // bottega: Publish only the top visible framed detail column's header inset so inline inspector bars align directly with it.
+              column={
+                props.primary
+                  ? "primary"
+                  : workspacePanel && props.attached !== false && props.isTopDetail === true
+                    ? "detail-panel"
+                    : undefined
+              }
               insetHorizontally={
                 (options as AppNativeStackNavigationOptions).nativeContentInsetHorizontally
               }
@@ -474,6 +483,7 @@ function WorkspaceColumns(
                 screenKey={screenKey}
                 descriptor={descriptor}
                 attached={props.detail.some((current) => current.key === route.key)}
+                isTopDetail={route.key === activeDetailKey}
                 animatesPush={!shownPages.keys.has(route.key)}
                 inspectorJoined={inspectorJoined}
                 onDismiss={handleNativeDismiss}
