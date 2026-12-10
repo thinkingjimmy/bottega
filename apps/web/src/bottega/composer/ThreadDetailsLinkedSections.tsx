@@ -190,6 +190,9 @@ export function ThreadDetailsLinkedSections({
   forceNewWorktree = false,
   activeThreadBranchOverride,
   offersBranchPr,
+  showPullRequests = true,
+  excludedPullRequestKeys,
+  hideBranchPr = false,
   composerTarget,
 }: {
   readonly threadRef: ScopedThreadRef;
@@ -200,11 +203,18 @@ export function ThreadDetailsLinkedSections({
   readonly forceNewWorktree?: boolean;
   readonly activeThreadBranchOverride?: string | null;
   readonly offersBranchPr: boolean;
+  /** Whether to show the standalone Pull Requests section (Issues remains independent). */
+  readonly showPullRequests?: boolean | undefined;
+  /** Keys of PR links already rendered inside a local repository in the Code section. */
+  readonly excludedPullRequestKeys?: ReadonlySet<string> | undefined;
+  /** Suppress the primary branch PR fallback when the Code section owns the primary repo. */
+  readonly hideBranchPr?: boolean | undefined;
   readonly composerTarget?: ComposerThreadTarget | undefined;
 }) {
   const gt = useGT();
   const [prsExpanded, togglePrs] = useThreadDetailsSectionExpanded("pullRequests", true);
   const [issuesExpanded, toggleIssues] = useThreadDetailsSectionExpanded("issues", true);
+  const effectiveOffersBranchPr = showPullRequests && offersBranchPr && !hideBranchPr;
   const { serverThread, branchStatusQuery, activeThreadBranch, resolvedActiveBranch } =
     useResolvedThreadBranchState({
       threadRef,
@@ -214,32 +224,60 @@ export function ThreadDetailsLinkedSections({
       envMode,
       forceNewWorktree,
       ...(activeThreadBranchOverride !== undefined ? { activeThreadBranchOverride } : {}),
-      queryStatus: offersBranchPr,
+      queryStatus: effectiveOffersBranchPr,
     });
   const projects = useProjects();
   const openPrLink = useOpenPrLink(threadRef);
   const watch = useAtomCommand(threadEnvironment.watchPullRequest, { reportFailure: true });
 
+  const allLinks = serverThread?.pullRequests ?? [];
+  const links = excludedPullRequestKeys
+    ? allLinks.filter((link) => !excludedPullRequestKeys.has(threadPullRequestKeyOf(link)))
+    : allLinks;
+  const excludedLinks = excludedPullRequestKeys
+    ? allLinks.filter((link) => excludedPullRequestKeys.has(threadPullRequestKeyOf(link)))
+    : [];
+  const isUrlExcluded = (candidateUrl: string | undefined) =>
+    candidateUrl !== undefined &&
+    excludedLinks.some((link) => sourceControlClients.isSameChangeRequest(link.url, candidateUrl));
+
+  const displayedThread =
+    serverThread === null
+      ? null
+      : excludedPullRequestKeys || hideBranchPr
+        ? {
+            projectId: serverThread.projectId,
+            pullRequests: links,
+            ...(serverThread.linkedPullRequest && !isUrlExcluded(serverThread.linkedPullRequest.url)
+              ? { linkedPullRequest: serverThread.linkedPullRequest }
+              : {}),
+            ...(!hideBranchPr &&
+            serverThread.branchPullRequest &&
+            !isUrlExcluded(serverThread.branchPullRequest.url)
+              ? { branchPullRequest: serverThread.branchPullRequest }
+              : {}),
+          }
+        : serverThread;
+
   const branchPrBranch = resolveBranchToolbarPrBranch({
     activeThreadBranch,
     resolvedActiveBranch,
   });
-  const branchPr = offersBranchPr
+  const branchPr = effectiveOffersBranchPr
     ? resolveDisplayedThreadPr({
         threadBranch: branchPrBranch,
         gitStatus: branchStatusQuery.data,
-        pullRequests: serverThread?.pullRequests,
+        pullRequests: links,
       })
     : null;
   const displayed = useThreadDisplayedPullRequest(
     threadRef.environmentId,
-    serverThread,
+    displayedThread,
     branchPr,
     branchStatusQuery.data?.sourceControlProvider,
   );
 
   const { currentLink, pr, number, url } = displayed;
-  const links = serverThread?.pullRequests ?? [];
   const restLinks =
     currentLink === null
       ? []
@@ -247,11 +285,12 @@ export function ThreadDetailsLinkedSections({
           .map((line) => line.link)
           .filter((link) => threadPullRequestKeyOf(link) !== threadPullRequestKeyOf(currentLink));
 
-  const showPullRequests = !isHidden("pull-requests") && number !== undefined && url !== undefined;
+  const showPullRequestsSection =
+    showPullRequests && !isHidden("pull-requests") && number !== undefined && url !== undefined;
   const linkedIssues = serverThread?.issues ?? [];
   const showIssues = linkedIssues.length > 0;
 
-  if (!showPullRequests && !showIssues) return null;
+  if (!showPullRequestsSection && !showIssues) return null;
 
   const parsed =
     currentLink === null
@@ -278,7 +317,7 @@ export function ThreadDetailsLinkedSections({
     },
   )}`;
   const prTotalCount = 1 + restLinks.length;
-  const onActed = offersBranchPr ? () => branchStatusQuery.refresh() : undefined;
+  const onActed = effectiveOffersBranchPr ? () => branchStatusQuery.refresh() : undefined;
 
   const stopWatching = (link: ThreadPullRequestLink | null) =>
     link?.watch === undefined
@@ -297,7 +336,7 @@ export function ThreadDetailsLinkedSections({
 
   return (
     <>
-      {showPullRequests ? (
+      {showPullRequestsSection ? (
         <ThreadDetailsCollapsibleSection
           headingId="thread-details-pull-requests-heading"
           bodyId="thread-details-pull-requests-body"
@@ -349,7 +388,7 @@ export function ThreadDetailsLinkedSections({
           summary={<span>{linkedIssues.length}</span>}
           expanded={issuesExpanded}
           onToggle={toggleIssues}
-          separated={showPullRequests}
+          separated={showPullRequestsSection}
         >
           <div data-thread-details-issue-list className="flex max-h-56 flex-col overflow-y-auto">
             <ThreadDetailsIssueRows links={linkedIssues} threadRef={threadRef} showAll />

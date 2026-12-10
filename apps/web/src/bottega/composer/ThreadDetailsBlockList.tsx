@@ -25,6 +25,8 @@ export interface ThreadDetailsBlockListProps {
   readonly density: "full" | "compact" | "essential";
   /** Active branch name shown on the right when the Code section is collapsed. */
   readonly codeBranchSummary?: string | null;
+  /** True when the versionControl run already renders Bottega's self-contained collapsible Code section. */
+  readonly unifiedCodeSection?: boolean;
   /** Dedicated collapsible Pull Requests / Issues sections rendered right after the Code block. */
   readonly linkedSections?: ReactNode;
 }
@@ -34,6 +36,7 @@ export function ThreadDetailsBlockList({
   blocks,
   density,
   codeBranchSummary,
+  unifiedCodeSection = false,
   linkedSections,
   listRef,
   renderGrip,
@@ -102,7 +105,7 @@ export function ThreadDetailsBlockList({
                   "border-border/65 [[data-thread-details-unit]:has([data-thread-details-block]:not(:empty))~&]:border-t",
               )}
             >
-              {group === null ? (
+              {group === null || (group === "versionControl" && unifiedCodeSection) ? (
                 rows
               ) : group === "versionControl" ? (
                 <ThreadDetailsCollapsibleSection

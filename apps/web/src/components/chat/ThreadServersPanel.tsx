@@ -43,10 +43,10 @@ import { Spinner } from "../ui/spinner";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "../ui/tooltip";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-// bottega: Make Servers collapsible with Bottega's stored collapsible section.
+// bottega: Make Servers collapsible with Bottega's stored collapsible section and compact single-line rows.
 import { ThreadDetailsStoredCollapsibleSection } from "~/bottega/composer/ThreadDetailsCollapsibleSection";
+import { ThreadDetailsServerRowContent } from "~/bottega/composer/ThreadDetailsServerRowContent";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
-import { THREAD_DETAILS_PANEL_ICON_CLASS } from "./threadDetailsPanelStyles";
 
 const SERVER_PAGE_COUNT = 4;
 
@@ -209,45 +209,31 @@ function ThreadServersList(props: ThreadServersPanelProps) {
                       size="sm"
                       variant="ghost"
                       part="row"
-                      multiline
                       disabled={!canOpen}
                       onClick={(event) => void open(server, event)}
                       onAuxClick={(event) => void open(server, event)}
                     />
                   }
                 >
-                  {/* bottega: Align the text lines and leave room for the row actions. */}
-                  <span
-                    className={cn(
-                      "grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-1.5 gap-y-0.5",
-                      actionCount === 1 && "pe-6",
-                      actionCount === 2 && "pe-12",
-                    )}
-                  >
-                    <GlobeIcon
-                      aria-hidden
-                      className={cn(THREAD_DETAILS_PANEL_ICON_CLASS, "size-3.5")}
-                    />
-                    <span className="truncate text-sm font-medium leading-4 text-foreground/85">
-                      localhost:{server.port}
-                    </span>
-                    <span className="col-start-2 truncate text-2xs font-normal leading-4 text-muted-foreground">
-                      {[
-                        // First, so the narrow panel truncates the less useful parts.
-                        forward
-                          ? gt({
-                              context: "a remote dev server reachable on this machine's port",
-                            })`Forwarded to :${{ port: forward.localPort }}`
-                          : null,
-                        server.terminal === null
-                          ? gt({ context: "who started a dev server" })`Agent`
-                          : gt({ context: "who started a dev server" })`Terminal`,
-                        server.processName,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                  </span>
+                  {/* bottega: Render compact 32px single-line server rows with a live status dot and preview cue. */}
+                  <ThreadDetailsServerRowContent
+                    port={server.port}
+                    meta={[
+                      forward
+                        ? gt({
+                            context: "a remote dev server reachable on this machine's port",
+                          })`Forwarded to :${{ port: forward.localPort }}`
+                        : null,
+                      server.processName,
+                      server.terminal === null
+                        ? gt({ context: "who started a dev server" })`Agent`
+                        : gt({ context: "who started a dev server" })`Terminal`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                    actionCount={actionCount}
+                    forwarded={forward !== undefined}
+                  />
                 </TooltipTrigger>
                 <TooltipPopup side="left">
                   <T>

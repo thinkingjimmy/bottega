@@ -2167,6 +2167,19 @@
     }
   ],
   "182883a609f139c2": "Continuar com o ChatGPT",
+  "18369ea91d765fab": [
+    "Fazer commit, push e ",
+    [
+      "term",
+      "select",
+      {
+        "cr": "solicitação de alteração",
+        "mr": "MR",
+        "other": "PR"
+      }
+    ],
+    " em nova branch"
+  ],
   "1837a3e6015a5ac4": "Gerenciar captura",
   "184d0bfc34412a31": "Tudo pronto",
   "1855d5d0f7f62b9e": "Cada execução inicia uma nova thread com o workspace e o modelo abaixo.",
@@ -2356,6 +2369,7 @@
   "1ae0f59f32d82ff4": "Redefinir para o padrão",
   "1aef9dac1f3cfc4d": "Redefinir o mecanismo de pesquisa para o padrão",
   "1af51695ca27cbc4": "Colorido",
+  "1af669172c0fbc99": ["Abrir #", ["number"]],
   "1afc6188772d29dd": "Não foi possível adiar a thread",
   "1b0858497edb849a": [
     [
@@ -4200,6 +4214,7 @@
   "2ec0d5108fd6cebe": "Nenhum workflow ainda. Crie o primeiro arquivo aqui ou peça a um agente para escrever um nessa pasta.",
   "2ec3448d40aa5a90": "Não é possível adicionar o projeto",
   "2ecc2a03a970aa21": "Não foi possível abrir o arquivo",
+  "2ecc87c1dd5e1e72": ["Mesclar remoto #", ["number"]],
   "2ecca76dafee06b1": "Lendo os ambientes de execução conectados.",
   "2ece3d2e0fae668d": [
     "Não foi possível importar do ",
@@ -5847,6 +5862,7 @@
     ["provider"],
     "."
   ],
+  "3de0ed95d62daef2": "Código e pull requests",
   "3de25d9875977472": "Provedores de controle de versão",
   "3de9550c8b6d41f4": [
     [
@@ -6844,6 +6860,7 @@
   ],
   "471a0bac0f48fc98": ["Não foi possível concluir a desconexão de ", ["device"]],
   "471da38f91b98ad2": "O host recusou. Verifique se você tem acesso de gravação e se o branch ainda existe.",
+  "47203ed35f9b5bcd": ["Fazer commit e push para #", ["number"]],
   "47290c89be393cdb": [
     [
       "count",
@@ -7120,6 +7137,7 @@
       }
     ]
   ],
+  "4a510b6cfe0bc8ae": ["Fazer push para #", ["number"]],
   "4a51f2e6d1cc8bbd": "Limite de velocidade da CPU",
   "4a5322248e3eb6a1": "Atualização necessária",
   "4a537961b4c9ed6d": "não conectado",
@@ -10568,7 +10586,6 @@
   "6d23170d98e6ecbb": "Conectado ao ChatGPT.",
   "6d29eb163aa86dc7": ["Expira em ", ["duration"]],
   "6d2ebc126fb570a9": "Tentar consultar a pilha novamente",
-  "6d3172a129c15b75": "Ver diff",
   "6d3317b4cf8f0db7": "Fazer checkout",
   "6d38a02add68cecc": "Isso encerra o processo em execução e apaga o histórico dele.",
   "6d3dd673a2fcb218": [
@@ -12698,7 +12715,6 @@
   "81709882b9996586": "Anexar arquivos",
   "81770023a27be38a": "fala voz transcrição vocabulário nomes glossário alias",
   "8178a60ae9696668": "Atualize este servidor para enviar arquivos com respostas a perguntas",
-  "817c75fd131771b6": "personalizar mostrar ocultar painel cartão ambiente editor scripts branch pull request git alterações servidores automações linhagem uso limites 5 horas semanal cota tokens janela de contexto",
   "8188ab76f4bf694c": "Atualizando o diff",
   "8198a326afacb515": "Conectado com seu Codex CLI.",
   "8199deb7ae65312b": "Thread principal",
@@ -15652,6 +15668,19 @@
   "a2a54b44fa627376": "Seu rascunho mais recente não mudou. Restaure o prompt que falhou quando este editor de mensagens estiver vazio.",
   "a2aa9ead8070e476": "Falha ao remover a pasta",
   "a2aaca7ff8310186": "Abrir chat",
+  "a2ac685a2a31830b": [
+    "Fazer commit e criar ",
+    [
+      "term",
+      "select",
+      {
+        "cr": "solicitação de alteração",
+        "mr": "MR",
+        "other": "PR"
+      }
+    ],
+    " em nova branch"
+  ],
   "a2b885a5c5d81ab5": [
     [
       "status",
@@ -17838,6 +17867,7 @@
   "b86ef3ff81126e2d": "Ative para configurar os snapshots.",
   "b87170df3e0b3910": "Esta versão não está conectada a contas Bottega, então usa o mesmo Wi-Fi.",
   "b873028b281c2720": "Copiado!",
+  "b876581dc03bdbaf": "Alterações locais sem commit não serão incluídas. Apenas commits já enviados para este pull request serão mesclados.",
   "b8769de4131b9f99": "Permite que os agentes usem o navegador compartilhado. Os projetos podem substituir isso.",
   "b876ee71d05a685c": "Redirecionamentos demais",
   "b87a3af9ef659e2f": [
@@ -18613,6 +18643,7 @@
   "c087e1da0dc9378b": "Utilitário do Electron",
   "c0885aae4883a1ae": "Consulta o estado de energia do host enquanto há clientes ativos.",
   "c08a70b56de9ea4a": ["Planilha ", ["number"]],
+  "c08bb664c6e31101": "Commits locais não enviados não serão incluídos. Apenas commits já enviados para este pull request serão mesclados.",
   "c08c99c7d9ab54c8": [
     [
       "total",
@@ -20569,6 +20600,16 @@
   ],
   "d4f11bddd5433567": "Senha do arquivo",
   "d4f75b155683fe16": "Carregando turnos ignorados…",
+  "d4fe62398ed165e8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " commit para enviar"],
+        "other": [["count"], " commits para enviar"]
+      }
+    ]
+  ],
   "d5028d0a82898ae7": "Revisão",
   "d503b7b5c884e329": "títulos gerados de threads prompt estilo personalizado nomenclatura renomear gerar novamente",
   "d5042c871aa6729a": "Ativado",
@@ -21043,6 +21084,7 @@
   "d8cccf2fed3a4a43": "Limites de execução",
   "d8ce4e449b5ca83a": "Device name",
   "d8db23c37e3b4683": "Redefinir o local dos worktrees para o padrão",
+  "d8dc24bacd025932": "Fazer commit…",
   "d8deff1d467f95c8": "Cloud & remote devices",
   "d8e7674da43f3186": "Herdado do t3.json do repositório",
   "d8f0cf01b570f653": [
@@ -21246,6 +21288,7 @@
   "dad537d19fd2b20d": [["free"], " livres de ", ["total"]],
   "dadfee4c88b7dab0": "Este ambiente não tem rastreadores de issues disponíveis.",
   "dae732e30148d98c": "Desativado",
+  "daec744a0916b429": "personalizar mostrar ocultar painel cartão ambiente editor scripts código repositórios branch pull request git alterações servidores automações linhagem uso limites 5 horas semanal cota tokens janela de contexto",
   "daf626d7e9b8f321": "Tamanho da aba para você e para os agentes. Preencher ocupa o painel; os outros tamanhos mostram a barra de dispositivo.",
   "daf8daec701f0863": "Conta",
   "dafdcff7a36c60ef": "Conta do Grok Build",
@@ -22149,6 +22192,7 @@
   "e4ca6af30278cfd4": "Novos projetos",
   "e4dc3fd6b6ce5b09": "Verifique a conexão do host e o acesso à rede, depois verifique novamente ou peça ajuda a um agente.",
   "e4e3a0e32860a38a": "Sua sessão lá não pode criar códigos de pareamento",
+  "e4e4be70dadb8134": ["Sem commit +", ["insertions"], " -", ["deletions"]],
   "e4e5b75bba51396c": "Token Bearer (opcional)",
   "e4e61dce3e545e64": "Ocioso · pode ser retomado",
   "e5019e8ccbb2fe6d": ["Pesquisou em ", ["target"]],
@@ -24104,6 +24148,7 @@
     }
   ],
   "f95cf2430f34f2e8": "Nenhum dispositivo se conectou pelo Bottega Connect ainda.",
+  "f95dc53e433f8369": "Adicionar outro repositório",
   "f95dc5670367329e": "precisa de aprovação",
   "f961a7380150e647": "Usar o Codex integrado do Bottega",
   "f9688fef8cc2ff10": "Rótulo do cliente (opcional)",
@@ -24654,6 +24699,7 @@
   "ffbf921b3789f430": "ex.: Meu modelo local",
   "ffc00e1b7e83ff1b": "Desativar o acesso pelo mesmo Wi-Fi?",
   "ffc50cdf55ade72c": "Fazer pull",
+  "ffc88aef160ace4a": "Não foi possível trocar de branch",
   "ffcc98184d347eb2": ["Os mapeamentos de modelos não podem formar um ciclo em ", ["target"], "."],
   "ffcd3b68b4fe0b17": "Jogo",
   "ffd3cdd328e21c9d": "Copiar",

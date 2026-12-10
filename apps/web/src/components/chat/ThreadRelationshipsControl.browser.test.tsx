@@ -9,7 +9,7 @@ import {
 import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
-import { page } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
 
@@ -107,6 +107,11 @@ const environmentId = EnvironmentId.make("environment");
 const threadId = ThreadId.make("fork");
 
 function setup() {
+  for (const key of Object.keys(window.localStorage)) {
+    if (key.startsWith("bottega:thread-details-section-collapsed:v1:")) {
+      window.localStorage.removeItem(key);
+    }
+  }
   useRightPanelStore.setState(useRightPanelStore.getInitialState());
   state.commandSucceeds = false;
   state.relatedShells = [];
@@ -177,6 +182,36 @@ it.each([["merge", "Could not merge back"]])(
     }
   },
 );
+
+// bottega: Opening the sibling header actions menu must not toggle the Lineage collapse state.
+it("opens the Lineage header actions menu without collapsing Lineage", async () => {
+  setup();
+  await using screen = await render(
+    <ThreadRelationshipsPanel
+      environmentId={environmentId}
+      threadId={threadId}
+      showLineage
+      showSideChats
+    />,
+    { router: "/environment/fork" },
+  );
+
+  const lineageToggle = screen.getByRole("button", { name: /^Lineage/ });
+  await expect.element(lineageToggle).toHaveAttribute("aria-expanded", "true");
+  await screen.getByRole("button", { name: "More thread actions" }).click();
+  await expect
+    .element(page.getByRole("menuitem", { name: "Disconnect agent session" }))
+    .toBeVisible();
+  await userEvent.keyboard("{Escape}");
+  await expect
+    .element(page.getByRole("menuitem", { name: "Disconnect agent session" }))
+    .not.toBeInTheDocument();
+  await expect.element(lineageToggle).toHaveAttribute("aria-expanded", "true");
+  await lineageToggle.click();
+  await expect.element(lineageToggle).toHaveAttribute("aria-expanded", "false");
+  await lineageToggle.click();
+  await expect.element(lineageToggle).toHaveAttribute("aria-expanded", "true");
+});
 
 it("opens an idle child beside the thread, and in its place with the modifier", async () => {
   setup();

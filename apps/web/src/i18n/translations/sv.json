@@ -2156,6 +2156,19 @@
     }
   ],
   "182883a609f139c2": "Fortsätt med ChatGPT",
+  "18369ea91d765fab": [
+    "Commit, push och ",
+    [
+      "term",
+      "select",
+      {
+        "cr": "ändringsbegäran",
+        "mr": "MR",
+        "other": "PR"
+      }
+    ],
+    " på ny gren"
+  ],
   "1837a3e6015a5ac4": "Hantera skärmfångst",
   "184d0bfc34412a31": "Allt är klart",
   "1855d5d0f7f62b9e": "Varje körning startar en ny tråd med arbetsytan och modellen nedan.",
@@ -2345,6 +2358,7 @@
   "1ae0f59f32d82ff4": "Återställ till standard",
   "1aef9dac1f3cfc4d": "Återställ sökmotor till standard",
   "1af51695ca27cbc4": "Tonad",
+  "1af669172c0fbc99": ["Öppna #", ["number"]],
   "1afc6188772d29dd": "Kunde inte snooza tråden",
   "1b0858497edb849a": [
     [
@@ -4188,6 +4202,7 @@
   "2ec0d5108fd6cebe": "Inga arbetsflöden än. Skapa den första filen här, eller be en agent skriva en i den mappen.",
   "2ec3448d40aa5a90": "Kan inte lägga till projekt",
   "2ecc2a03a970aa21": "Kunde inte öppna filen",
+  "2ecc87c1dd5e1e72": ["Slå ihop fjärr-#", ["number"]],
   "2ecca76dafee06b1": "Läser anslutna körmiljöer.",
   "2ece3d2e0fae668d": [
     "Kunde inte importera från ",
@@ -5821,6 +5836,7 @@
     ["provider"],
     "."
   ],
+  "3de0ed95d62daef2": "Kod och pull requests",
   "3de25d9875977472": "Leverantörer av versionshantering",
   "3de9550c8b6d41f4": [
     [
@@ -6814,6 +6830,7 @@
   ],
   "471a0bac0f48fc98": ["Det gick inte att slutföra utloggningen av ", ["device"]],
   "471da38f91b98ad2": "Värden nekade. Kontrollera att du har skrivåtkomst och att grenen fortfarande finns.",
+  "47203ed35f9b5bcd": ["Commit och push till #", ["number"]],
   "47290c89be393cdb": [
     [
       "count",
@@ -7090,6 +7107,7 @@
       }
     ]
   ],
+  "4a510b6cfe0bc8ae": ["Push till #", ["number"]],
   "4a51f2e6d1cc8bbd": "CPU-hastighetsgräns",
   "4a5322248e3eb6a1": "Uppdatering krävs",
   "4a537961b4c9ed6d": "inte ansluten",
@@ -10502,7 +10520,6 @@
   "6d23170d98e6ecbb": "Ansluten till ChatGPT.",
   "6d29eb163aa86dc7": ["Går ut om ", ["duration"]],
   "6d2ebc126fb570a9": "Försök slå upp stacken igen",
-  "6d3172a129c15b75": "Visa diff",
   "6d3317b4cf8f0db7": "Checka ut",
   "6d38a02add68cecc": "Det här stoppar den körande processen och rensar dess historik.",
   "6d3dd673a2fcb218": [
@@ -12619,7 +12636,6 @@
   "81709882b9996586": "Bifoga filer",
   "81770023a27be38a": "tal röst transkribering ordförråd namn ordlista alias",
   "8178a60ae9696668": "Uppdatera servern för att skicka filer med svar på frågor",
-  "817c75fd131771b6": "anpassa visa dölj panel kort miljö redigerare skript gren pull request git ändringar servrar automatiseringar härkomst användning gränser 5 timmar vecka kvot token kontextfönster",
   "8188ab76f4bf694c": "Uppdaterar diff",
   "8198a326afacb515": "Ansluten med ditt Codex CLI.",
   "8199deb7ae65312b": "Överordnad tråd",
@@ -15539,6 +15555,19 @@
   "a2a54b44fa627376": "Ditt nyare utkast är oförändrat. Återställ den misslyckade prompten när inmatningsfältet är tomt.",
   "a2aa9ead8070e476": "Det gick inte att ta bort mappen",
   "a2aaca7ff8310186": "Öppna chatt",
+  "a2ac685a2a31830b": [
+    "Commit och skapa ",
+    [
+      "term",
+      "select",
+      {
+        "cr": "ändringsbegäran",
+        "mr": "MR",
+        "other": "PR"
+      }
+    ],
+    " på ny gren"
+  ],
   "a2b885a5c5d81ab5": [
     [
       "status",
@@ -17701,6 +17730,7 @@
   "b86ef3ff81126e2d": "Slå på detta för att konfigurera ögonblicksbilder.",
   "b87170df3e0b3910": "Den här versionen är inte kopplad till Bottega-konton, så samma wifi används.",
   "b873028b281c2720": "Kopierat!",
+  "b876581dc03bdbaf": "Lokala ändringar utan commit inkluderas inte. Endast commits som redan pushas till denna pull request slås ihop.",
   "b8769de4131b9f99": "Låt agenter använda den delade webbläsaren. Projekt kan åsidosätta det.",
   "b876ee71d05a685c": "För många omdirigeringar",
   "b87a3af9ef659e2f": [
@@ -18470,6 +18500,7 @@
   "c087e1da0dc9378b": "Electrons hjälpprocess",
   "c0885aae4883a1ae": "Kontrollera värdens strömstatus medan klienter är aktiva.",
   "c08a70b56de9ea4a": ["Blad ", ["number"]],
+  "c08bb664c6e31101": "Lokala commits som inte pushas inkluderas inte. Endast commits som redan pushas till denna pull request slås ihop.",
   "c08c99c7d9ab54c8": [
     [
       "total",
@@ -20414,6 +20445,16 @@
   ],
   "d4f11bddd5433567": "Filens lösenord",
   "d4f75b155683fe16": "Läser in överhoppade omgångar…",
+  "d4fe62398ed165e8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " commit att pusha"],
+        "other": [["count"], " commits att pusha"]
+      }
+    ]
+  ],
   "d5028d0a82898ae7": "Granskning",
   "d503b7b5c884e329": "genererade trådtitlar prompt anpassad stil namngivning byt namn generera om",
   "d5042c871aa6729a": "Aktiverad",
@@ -20890,6 +20931,7 @@
   "d8cccf2fed3a4a43": "Körningsgränser",
   "d8ce4e449b5ca83a": "Device name",
   "d8db23c37e3b4683": "Återställ plats för worktrees till standard",
+  "d8dc24bacd025932": "Commit…",
   "d8deff1d467f95c8": "Cloud & remote devices",
   "d8e7674da43f3186": "Ärvt från repots t3.json",
   "d8f0cf01b570f653": [["label"], " kan inte transkribera ljud lokalt. Välj ett annat mål."],
@@ -21094,6 +21136,7 @@
   "dad537d19fd2b20d": [["free"], " ledigt av ", ["total"]],
   "dadfee4c88b7dab0": "Det finns inga tillgängliga ärendehanterare i den här miljön.",
   "dae732e30148d98c": "Av",
+  "daec744a0916b429": "anpassa visa dölj panel kort miljö redigerare skript kod arkiv gren pull request git ändringar servrar automatiseringar härkomst användning gränser 5 timmar vecka kvot token kontextfönster",
   "daf626d7e9b8f321": "Flikstorlek för dig och agenter. Fyll anpassas till panelen; andra storlekar visar enhetsverktygsfältet.",
   "daf8daec701f0863": "Konto",
   "dafdcff7a36c60ef": "Grok Build-konto",
@@ -21992,6 +22035,7 @@
   "e4ca6af30278cfd4": "Nya projekt",
   "e4dc3fd6b6ce5b09": "Kontrollera värdanslutningen och nätverksåtkomsten, kontrollera sedan igen eller be en agent om hjälp.",
   "e4e3a0e32860a38a": "Din session där kan inte skapa parkopplingskoder",
+  "e4e4be70dadb8134": ["Ej committat +", ["insertions"], " -", ["deletions"]],
   "e4e5b75bba51396c": "Bearer-token (valfritt)",
   "e4e61dce3e545e64": "Inaktiv · kan återupptas",
   "e5019e8ccbb2fe6d": ["Sökte i ", ["target"]],
@@ -23921,6 +23965,7 @@
     }
   ],
   "f95cf2430f34f2e8": "Ingen enhet har anslutit via Bottega Connect än.",
+  "f95dc53e433f8369": "Lägg till annat arkiv",
   "f95dc5670367329e": "behöver godkännande",
   "f961a7380150e647": "Använd Bottegas inbyggda Codex",
   "f9688fef8cc2ff10": "Klientetikett (valfritt)",
@@ -24469,6 +24514,7 @@
   "ffbf921b3789f430": "t.ex. Min lokala modell",
   "ffc00e1b7e83ff1b": "Stänga av åtkomst via samma wifi?",
   "ffc50cdf55ade72c": "Pulla",
+  "ffc88aef160ace4a": "Det gick inte att byta gren",
   "ffcc98184d347eb2": ["Modellmappningar får inte bilda en cykel på ", ["target"], "."],
   "ffcd3b68b4fe0b17": "Spel",
   "ffd3cdd328e21c9d": "Kopiera",

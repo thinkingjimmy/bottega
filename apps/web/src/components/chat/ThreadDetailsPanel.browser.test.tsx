@@ -2,10 +2,12 @@ import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import {
   AuthSourceControlWriteScope,
   EnvironmentId,
+  IssueTrackerKind,
   ProjectId,
   ThreadId,
   type AuthSessionState,
   type ScopedThreadRef,
+  type ThreadIssueLink,
   type ThreadPullRequestLink,
   type VcsRef,
 } from "@t3tools/contracts";
@@ -19,10 +21,13 @@ const SCRATCH_ROOT = "/home/user/.t3/scratch";
 const state = vi.hoisted(() => ({
   workspaceRoot: "",
   folder: "",
+  trackedFolders: [] as string[],
   pullRequests: [] as unknown[],
+  issues: [] as unknown[],
   configLoaded: true,
   hasServerThread: true,
   statusAtom: null as unknown,
+  statusAtomsByCwd: new Map<string, unknown>(),
   refsAtom: null as unknown,
 }));
 
@@ -79,6 +84,7 @@ vi.mock(import("~/state/entities"), async (importOriginal) => {
           branch: null,
           runtime: null,
           pullRequests: state.pullRequests,
+          issues: state.issues,
         };
   return {
     ...(await importOriginal()),
@@ -90,6 +96,7 @@ vi.mock(import("~/state/entities"), async (importOriginal) => {
             environmentId: "environment",
             title: state.workspaceRoot === SCRATCH_ROOT ? "No project" : "plain",
             workspaceRoot: state.workspaceRoot,
+            trackedFolders: state.trackedFolders,
             scripts: [],
           }) as never,
     useProjects: (() => []) as never,
@@ -127,6 +134,8 @@ vi.mock(import("~/state/session"), async (importOriginal) => {
   );
   return {
     ...actual,
+    useEnvironmentScope: () => true,
+    readEnvironmentScope: () => true,
     environmentSession: {
       ...actual.environmentSession,
       sessionStateAtom: (() => session) as never,
@@ -155,7 +164,13 @@ vi.mock(import("~/state/vcs"), async (importOriginal) => {
     ...actual,
     vcsEnvironment: {
       ...actual.vcsEnvironment,
-      status: (() => state.statusAtom ?? notARepo) as never,
+      status: ((target: { input?: { cwd?: string } } | undefined) => {
+        const cwd = target?.input?.cwd;
+        if (cwd && state.statusAtomsByCwd.has(cwd)) {
+          return state.statusAtomsByCwd.get(cwd);
+        }
+        return state.statusAtom ?? notARepo;
+      }) as never,
       listRefs: (() => state.refsAtom) as never,
       refreshLocalStatusForPicker: {
         ...actual.vcsEnvironment.refreshLocalStatusForPicker,
@@ -179,8 +194,17 @@ function clearCollapseStorage() {
     }
   }
 }
+import { selectThreadDiffRepositoryForChanges } from "~/bottega/composer/openThreadChangesInDiffPanel";
 import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
+import {
+  selectThreadBranchBaseRef,
+  selectThreadGitRepositoryPath,
+  useDiffPanelStore,
+} from "../../diffPanelStore";
+import { __setClientSettingsForTests } from "../../hooks/useSettings";
+import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { useRightPanelStore } from "../../rightPanelStore";
+import { useThreadRepositoryPinsStore } from "../../threadRepositoryPinsStore";
 import { PopoverCreateHandle } from "../ui/popover";
 import { ChatCanvasContext } from "./ChatCanvasContext";
 import { resolveChatCanvasLayout } from "./chatCanvasLayout";
@@ -207,16 +231,43 @@ function setup(input: {
   workspaceRoot: string;
   folder: string;
   pullRequests?: ThreadPullRequestLink[];
+  issues?: ThreadIssueLink[];
   configLoaded?: boolean;
   hasServerThread?: boolean;
-  repo?: { currentBranch: string; refs: readonly VcsRef[] };
+  repo?: {
+    currentBranch: string;
+    refs: readonly VcsRef[];
+    hasWorkingTreeChanges?: boolean;
+    insertions?: number;
+    deletions?: number;
+    pr?: {
+      number: number;
+      title: string;
+      url: string;
+      baseRef: string;
+      headRef: string;
+      state: "open" | "merged" | "closed";
+    } | null;
+  };
+  secondaryRepos?: ReadonlyArray<{
+    cwd: string;
+    name: string;
+    branch: string;
+    insertions?: number;
+    deletions?: number;
+  }>;
   draftId?: DraftId;
 }) {
   state.configLoaded = input.configLoaded ?? true;
   state.workspaceRoot = input.workspaceRoot;
   state.folder = input.folder;
+  state.trackedFolders = (input.secondaryRepos ?? []).map((repo) => repo.cwd);
   state.pullRequests = input.pullRequests ?? [];
+  state.issues = input.issues ?? [];
   state.hasServerThread = input.hasServerThread ?? true;
+  __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
+  useDiffPanelStore.getState().removeThread(threadRef);
+  state.statusAtomsByCwd.clear();
   state.statusAtom = input.repo
     ? Atom.make(
         AsyncResult.success({
@@ -224,16 +275,50 @@ function setup(input: {
           hasPrimaryRemote: true,
           isDefaultRef: false,
           refName: input.repo.currentBranch,
-          hasWorkingTreeChanges: false,
-          workingTree: { rootPath: input.workspaceRoot, files: [], insertions: 0, deletions: 0 },
+          hasWorkingTreeChanges: input.repo.hasWorkingTreeChanges ?? false,
+          workingTree: {
+            rootPath: input.workspaceRoot,
+            files: [],
+            insertions: input.repo.insertions ?? 0,
+            deletions: input.repo.deletions ?? 0,
+          },
           hasUpstream: false,
+          aheadCount: 0,
+          behindCount: 0,
+          aheadOfDefaultCount: 0,
+          pr: input.repo.pr ?? null,
+        }),
+      )
+    : null;
+  useThreadRepositoryPinsStore.setState({ pinsByThread: {} });
+  for (const secondary of input.secondaryRepos ?? []) {
+    state.statusAtomsByCwd.set(
+      secondary.cwd,
+      Atom.make(
+        AsyncResult.success({
+          isRepo: true,
+          hasPrimaryRemote: true,
+          isDefaultRef: secondary.branch === "main",
+          refName: secondary.branch,
+          hasWorkingTreeChanges: (secondary.insertions ?? 0) > 0 || (secondary.deletions ?? 0) > 0,
+          workingTree: {
+            rootPath: secondary.cwd,
+            files: [],
+            insertions: secondary.insertions ?? 0,
+            deletions: secondary.deletions ?? 0,
+          },
+          hasUpstream: true,
           aheadCount: 0,
           behindCount: 0,
           aheadOfDefaultCount: 0,
           pr: null,
         }),
-      )
-    : null;
+      ),
+    );
+    useThreadRepositoryPinsStore
+      .getState()
+      .pin(threadRef, { repositoryPath: secondary.cwd, name: secondary.name });
+  }
   state.refsAtom = input.repo
     ? Atom.make(
         AsyncResult.success({
@@ -254,6 +339,11 @@ function setup(input: {
     handle: PopoverCreateHandle(),
     [Symbol.dispose]: () => {
       clearCollapseStorage();
+      state.statusAtomsByCwd.clear();
+      state.issues = [];
+      __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
+      useDiffPanelStore.getState().removeThread(threadRef);
+      useThreadRepositoryPinsStore.setState({ pinsByThread: {} });
       if (input.draftId) useComposerDraftStore.getState().clearDraftThread(input.draftId);
       anchor.remove();
     },
@@ -279,6 +369,7 @@ function Panel({
   forceNewWorktree = false,
   onMachines = false,
   cardHeight,
+  onOpenChanges,
 }: {
   fixture: ReturnType<typeof setup>;
   withScripts?: boolean;
@@ -291,6 +382,7 @@ function Panel({
   forceNewWorktree?: boolean;
   onMachines?: boolean;
   cardHeight?: number;
+  onOpenChanges?: (repositoryPath?: string | null) => void;
 }) {
   const noop = () => {};
   const scriptResult = async () => ({ ok: true }) as never;
@@ -345,6 +437,7 @@ function Panel({
         startFromOrigin={false}
         onStartFromOriginChange={noop}
         onComposerFocusRequest={noop}
+        {...(onOpenChanges ? { onOpenChanges } : {})}
         onRunProjectScript={noop}
         onAddProjectScript={scriptResult}
         onUpdateProjectScript={scriptResult}
@@ -492,14 +585,14 @@ it("updates the draft base branch instead of checking out a previous worktree wh
     envMode: "worktree",
   });
 
-  // Collapsing Code keeps showing the selected worktree base branch rather than the checkout's branch.
-  const codeToggle = page.getByRole("button", { name: /^Code/ });
+  // Collapsing the single-repo Code header keeps showing the selected worktree base branch rather than the checkout's branch.
+  const codeToggle = page.getByRole("button", { name: /^plain/ });
   await codeToggle.click();
   await expect.element(codeToggle).toHaveAttribute("aria-expanded", "false");
   await expect.element(codeToggle.getByText("feature")).toBeVisible();
 });
 
-it("separates Code and Pull Requests into independent collapsible sections, persists collapse, and recomputes density", async () => {
+it("separates Code and unmatched Pull Requests into independent collapsible sections, persists collapse, and recomputes density", async () => {
   using fixture = setup({
     workspaceRoot: "/work/repo",
     folder: "/work/repo",
@@ -521,7 +614,7 @@ it("separates Code and Pull Requests into independent collapsible sections, pers
   {
     await using screen = await render(<Panel fixture={fixture} isGitRepo withScripts />);
 
-    const codeToggle = page.getByRole("button", { name: /^Code/ });
+    const codeToggle = page.getByRole("button", { name: /^plain/ });
     const prToggle = page.getByRole("button", { name: /^Pull Requests/ });
     const branchTrigger = page.getByRole("combobox", { name: /^Branch:/ });
     await expect.element(codeToggle).toHaveAttribute("aria-expanded", "true");
@@ -563,9 +656,152 @@ it("separates Code and Pull Requests into independent collapsible sections, pers
   // Remounting the panel restores persisted collapsed Code and Pull Requests sections.
   await using _remounted = await render(<Panel fixture={fixture} isGitRepo withScripts />);
   await expect
-    .element(page.getByRole("button", { name: /^Code/ }))
+    .element(page.getByRole("button", { name: /^plain/ }))
     .toHaveAttribute("aria-expanded", "false");
   await expect
     .element(page.getByRole("button", { name: /^Pull Requests/ }))
     .toHaveAttribute("aria-expanded", "false");
+});
+
+it("fuses a current-branch open PR into the repo and exposes the new-branch escape hatch in overflow", async () => {
+  const matchedPrLink: ThreadPullRequestLink = {
+    host: "github.com",
+    repository: "org/plain",
+    number: 124,
+    url: "https://github.com/org/plain/pull/124",
+    source: "manual",
+    linkedAt: "2026-12-10T00:00:00.000Z",
+    snapshot: {
+      title: "Fix mobile root bar",
+      state: "open",
+      isDraft: false,
+      headBranch: "fix/panel",
+      baseBranch: "main",
+      updatedAt: "2026-12-10T00:00:00.000Z",
+      syncedAt: "2026-12-10T00:00:00.000Z",
+    },
+    stack: null,
+  };
+  using fixture = setup({
+    workspaceRoot: "/work/repo",
+    folder: "/work/repo",
+    pullRequests: [matchedPrLink],
+    repo: {
+      currentBranch: "fix/panel",
+      hasWorkingTreeChanges: true,
+      insertions: 18,
+      deletions: 4,
+      pr: {
+        number: 124,
+        title: "Fix mobile root bar",
+        url: matchedPrLink.url,
+        baseRef: "main",
+        headRef: "fix/panel",
+        state: "open",
+      },
+      refs: [{ name: "fix/panel", current: true, isDefault: false, worktreePath: "/work/repo" }],
+    },
+  });
+
+  await using _screen = await render(<Panel fixture={fixture} isGitRepo />);
+
+  // Current-branch PR is fused inside the repo, so no standalone Pull Requests section renders.
+  await expect
+    .element(page.getByRole("button", { name: /^Pull Requests/ }))
+    .not.toBeInTheDocument();
+  await expect.element(page.getByText("#124")).toBeVisible();
+  await expect.element(page.getByText("Uncommitted +18 -4")).toBeVisible();
+
+  // Split CTA updates the open PR and overflow exposes the new-branch escape hatch.
+  await expect.element(page.getByRole("button", { name: "Commit & push to #124" })).toBeVisible();
+  await page.getByRole("button", { name: "Git action options" }).click();
+  await expect
+    .element(page.getByRole("menuitem", { name: "Commit, push & PR on new branch" }))
+    .toBeVisible();
+});
+
+it("collapses the initially open repo in multi-repo Code and clears the diff base ref when opening another repo's Changes", async () => {
+  using fixture = setup({
+    workspaceRoot: "/work/repo",
+    folder: "/work/repo",
+    repo: {
+      currentBranch: "feat/panel",
+      hasWorkingTreeChanges: true,
+      insertions: 12,
+      deletions: 2,
+      refs: [{ name: "feat/panel", current: true, isDefault: false, worktreePath: "/work/repo" }],
+    },
+    secondaryRepos: [
+      { cwd: "/work/docs", name: "docs", branch: "main", insertions: 5, deletions: 1 },
+    ],
+  });
+  useDiffPanelStore.getState().selectBranchBaseRef(threadRef, "release/1.0");
+
+  await using _screen = await render(
+    <Panel
+      fixture={fixture}
+      isGitRepo
+      worktreePath={null}
+      onOpenChanges={(repositoryPath) =>
+        selectThreadDiffRepositoryForChanges(threadRef, repositoryPath)
+      }
+    />,
+  );
+
+  const codeToggle = page.getByRole("button", { name: /^Code/ });
+  await expect.element(codeToggle).toBeVisible();
+  await expect.element(codeToggle.getByText("2")).toBeVisible();
+
+  // The initially expanded primary repo can be collapsed cleanly.
+  const primaryToggle = page.getByRole("button", { name: /^plain/ });
+  await expect.element(primaryToggle).toHaveAttribute("aria-expanded", "true");
+  await primaryToggle.click();
+  await expect.element(primaryToggle).toHaveAttribute("aria-expanded", "false");
+
+  // Expanding a secondary repo and opening its Changes switches the diff store and clears the prior repo's base ref.
+  const docsToggle = page.getByRole("button", { name: /^docs/ });
+  await expect.element(docsToggle).toHaveAttribute("aria-expanded", "false");
+  await docsToggle.click();
+  await expect.element(docsToggle).toHaveAttribute("aria-expanded", "true");
+
+  const docsGroup = page.getByRole("group", { name: "Repository docs" });
+  await docsGroup.getByRole("button", { name: /Changes/ }).click();
+  expect(selectThreadGitRepositoryPath(useDiffPanelStore.getState(), threadRef)).toBe("/work/docs");
+  expect(selectThreadBranchBaseRef(useDiffPanelStore.getState(), threadRef)).toBeNull();
+});
+
+it("keeps linked Issues visible when Code and pull requests is hidden", async () => {
+  const linkedIssue: ThreadIssueLink = {
+    tracker: IssueTrackerKind.make("github"),
+    host: "github.com",
+    scope: "org/plain",
+    key: "88",
+    projectId: ProjectId.make("project"),
+    displayKey: "#88",
+    url: "https://github.com/org/plain/issues/88",
+    title: "Keep issues visible",
+    source: "manual",
+    linkedAt: "2026-12-10T00:00:00.000Z",
+  };
+  using fixture = setup({
+    workspaceRoot: "/work/repo",
+    folder: "/work/repo",
+    pullRequests: [linkedPullRequest],
+    issues: [linkedIssue],
+    repo: {
+      currentBranch: "feat/panel",
+      refs: [{ name: "feat/panel", current: true, isDefault: false, worktreePath: "/work/repo" }],
+    },
+  });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    threadDetailsItems: { branch: false, gitActions: false, changes: false },
+  });
+
+  await using _screen = await render(<Panel fixture={fixture} isGitRepo />);
+  await expect.element(page.getByRole("button", { name: /^plain/ })).not.toBeInTheDocument();
+  await expect
+    .element(page.getByRole("button", { name: /^Pull Requests/ }))
+    .not.toBeInTheDocument();
+  await expect.element(page.getByRole("button", { name: /^Issues/ })).toBeVisible();
 });

@@ -47,12 +47,8 @@ import {
 } from "./threadDetailsItems";
 // bottega: Only the sortable card mounts drag sensors and focusable grips.
 import { ThreadDetailsBlockList } from "~/bottega/composer/ThreadDetailsBlockList";
-// bottega: Separate linked PR/Issue sections from the collapsible Code working-tree block.
-import {
-  ThreadDetailsLinkedSections,
-  useThreadDetailsBranchSummary,
-} from "~/bottega/composer/ThreadDetailsLinkedSections";
-import { useThreadDetailsCollapseVersion } from "~/bottega/composer/threadDetailsCollapseStore";
+// bottega: Unified M2 Code/Repositories/PR and fallback Pull Requests/Issues orchestration.
+import { useBottegaThreadDetailsSections } from "~/bottega/composer/useBottegaThreadDetailsSections";
 import { ThreadDetailsBlocks as SortableThreadDetailsBlocks } from "./ThreadDetailsBlocks";
 import { useClientSettings } from "../../hooks/useSettings";
 import { useProject, useServerConfigs } from "../../state/entities";
@@ -109,7 +105,7 @@ interface ThreadDetailsPanelProps extends Pick<
   onStartFromOriginChange: (startFromOrigin: boolean) => void;
   onCheckoutPullRequestRequest?: (reference: string) => void;
   onComposerFocusRequest: () => void;
-  onOpenChanges?: () => void;
+  onOpenChanges?: (repositoryPath?: string | null) => void;
   onRunProjectScript: (script: ProjectScript) => void;
   onAddProjectScript: ComponentProps<typeof ProjectScriptsControl>["onAddScript"];
   onUpdateProjectScript: ComponentProps<typeof ProjectScriptsControl>["onUpdateScript"];
@@ -178,19 +174,37 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
       ? { onCheckoutPullRequestRequest: props.onCheckoutPullRequestRequest }
       : {}),
   };
-  // bottega: Resolve the collapsed Code header summary and recompute card density when sections toggle.
-  const collapseVersion = useThreadDetailsCollapseVersion();
-  const codeBranchSummary = useThreadDetailsBranchSummary({
+  // bottega: Delegate unified Code/PR/Issues state and section rendering to Bottega's composer hook.
+  const {
+    useUnifiedCodeSection,
+    collapseVersion,
+    codeBranchSummary,
+    renderCodeSection,
+    renderLinkedSections,
+  } = useBottegaThreadDetailsSections({
+    environmentId: props.environmentId,
+    threadId: props.threadId,
+    projectId: props.projectId,
     threadRef: activeThreadRef,
     project,
+    activeProjectName: props.activeProjectName,
+    isServerThread: props.isServerThread,
     worktreePath: props.worktreePath,
-    ...(props.draftId ? { draftId: props.draftId } : {}),
+    draftId: props.draftId,
+    composerDraftTarget: props.composerDraftTarget,
+    gitCwd: props.gitCwd,
+    workspaceMutationId: props.workspaceMutationId,
+    taskFolder,
+    onTaskFolderChange: taskFolderQuery.refresh,
+    offersGit,
+    folderIsRepo,
+    tracksFolders,
     envMode: props.envMode,
     forceNewWorktree: props.forceNewWorktree ?? false,
-    ...(props.activeThreadBranchOverride !== undefined
-      ? { activeThreadBranchOverride: props.activeThreadBranchOverride }
-      : {}),
-    enabled: offersGit && folderIsRepo && visible.branch,
+    activeThreadBranchOverride: props.activeThreadBranchOverride,
+    visible,
+    branchToolbarProps,
+    onOpenChanges: props.onOpenChanges,
   });
 
   return (
@@ -236,8 +250,6 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
             (visible.gitActions || (visible.changes && folderIsRepo)),
           // Also for a project that tracks nothing: a thread can change a submodule.
           repositories: offersGit && density !== "essential" && visible.gitActions,
-          // bottega: Linked PRs and issues live in dedicated collapsible sections after Code.
-          linkedSections: visible.branch,
         };
         const blocks: Record<ThreadDetailsBlockId, ReactNode> = {
           environment: show.environment ? (
@@ -280,7 +292,10 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                 onDeleteScript={props.onDeleteProjectScript}
               />
             ) : null,
-          branch: show.branch ? (
+          // bottega: Render the unified M2 Code section in place of separate branch/git/repositories rows.
+          branch: useUnifiedCodeSection ? (
+            renderCodeSection(density)
+          ) : show.branch ? (
             <BranchToolbar
               layout="panel"
               panelSection="branch"
@@ -290,7 +305,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
             />
           ) : null,
           git:
-            show.git && props.gitCwd ? (
+            !useUnifiedCodeSection && show.git && props.gitCwd ? (
               <GitActionsControl
                 compact={density !== "full"}
                 showActions={visible.gitActions}
@@ -302,23 +317,26 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                 workspaceMutationId={props.workspaceMutationId}
                 activeThreadRef={activeThreadRef}
                 {...(props.draftId ? { draftId: props.draftId } : {})}
-                {...(props.onOpenChanges ? { onOpenChanges: props.onOpenChanges } : {})}
+                {...(props.onOpenChanges
+                  ? { onOpenChanges: () => props.onOpenChanges?.(null) }
+                  : {})}
               />
             ) : null,
-          repositories: show.repositories ? (
-            <ThreadRepositorySections
-              environmentId={props.environmentId}
-              threadId={props.threadId}
-              projectId={props.projectId}
-              isServerThread={props.isServerThread}
-              threadCwd={props.gitCwd}
-              taskFolder={taskFolder}
-              reachesTracked={props.worktreePath === null ? tracksFolders : taskFolder !== null}
-              onTaskFolderChange={taskFolderQuery.refresh}
-              explainsEmpty={!folderIsRepo}
-              showActions={visible.gitActions}
-            />
-          ) : null,
+          repositories:
+            !useUnifiedCodeSection && show.repositories ? (
+              <ThreadRepositorySections
+                environmentId={props.environmentId}
+                threadId={props.threadId}
+                projectId={props.projectId}
+                isServerThread={props.isServerThread}
+                threadCwd={props.gitCwd}
+                taskFolder={taskFolder}
+                reachesTracked={props.worktreePath === null ? tracksFolders : taskFolder !== null}
+                onTaskFolderChange={taskFolderQuery.refresh}
+                explainsEmpty={!folderIsRepo}
+                showActions={visible.gitActions}
+              />
+            ) : null,
           servers:
             density === "full" && !props.draftId && visible.servers ? (
               <ThreadServersPanel environmentId={props.environmentId} threadId={props.threadId} />
@@ -369,22 +387,8 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
             <ThreadDetailsMachineLoad environmentId={props.environmentId} />
           ) : null,
         };
-        // bottega: Render linked PRs and issues as standalone collapsible sections after Code.
-        const linkedSections = show.linkedSections ? (
-          <ThreadDetailsLinkedSections
-            threadRef={activeThreadRef}
-            project={project}
-            worktreePath={props.worktreePath}
-            {...(props.draftId ? { draftId: props.draftId } : {})}
-            envMode={props.envMode}
-            forceNewWorktree={props.forceNewWorktree ?? false}
-            {...(props.activeThreadBranchOverride !== undefined
-              ? { activeThreadBranchOverride: props.activeThreadBranchOverride }
-              : {})}
-            offersBranchPr={offersGit && folderIsRepo}
-            composerTarget={props.composerDraftTarget}
-          />
-        ) : null;
+        // bottega: Render unmatched PRs and independent linked issues after Code.
+        const linkedSections = renderLinkedSections();
         return (
           <>
             <div className="group/details-items">
@@ -392,8 +396,9 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                 order={order}
                 blocks={blocks}
                 density={density}
-                // bottega: Pass the collapsed Code branch label and dedicated linked PR/Issue sections.
+                // bottega: Pass the unified Code flag, collapsed branch label, and fallback linked PR/Issue sections.
                 codeBranchSummary={codeBranchSummary}
+                unifiedCodeSection={useUnifiedCodeSection}
                 linkedSections={linkedSections}
               />
 
