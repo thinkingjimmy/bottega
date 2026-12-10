@@ -26,6 +26,7 @@ const FEATURES_THE_FORK_HIDES = [
   "mobile-android-navigation-style",
   "mobile-source-control-legacy-rows",
   "connect-host-requests",
+  "connect-direct-pairing",
 ];
 
 it("reports every feature the fork hides as hidden", () => {
@@ -45,6 +46,8 @@ it("keeps a feature outside the hidden list visible", () => {
     "send-now-shortcut-keycaps",
     "read-aloud",
     "connect-auto-add-account-hosts",
+    "thread-groups",
+    "thread-popout-windows",
   ]) {
     expect(isHidden(feature), feature).toBe(false);
   }
