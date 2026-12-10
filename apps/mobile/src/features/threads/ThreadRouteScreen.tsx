@@ -932,6 +932,8 @@ function ThreadRouteContent(
         target={previewTarget}
         renderThread={(screen) => <ThreadRouteScreen {...screen} />}
         onClose={hasInspectorOverview ? openInspectorOverview : toggleAuxiliaryPane}
+        // bottega: Allow PR previews opened from the Git inspector to return to Git on Back.
+        onOpenGit={handleOpenGitInspector}
         onOpen={(inspector) => {
           if (
             inspector.type === "thread" &&

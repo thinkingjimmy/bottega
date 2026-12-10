@@ -8,7 +8,11 @@ import {
   type PullRequestEnvironmentTarget,
 } from "./pullRequestEnvironmentFallback";
 
-export function usePullRequestEnvironmentFallback(params: PullRequestEnvironmentTarget) {
+export function usePullRequestEnvironmentFallback(
+  params: PullRequestEnvironmentTarget,
+  // bottega: Allow inspector-hosted PR views to update their inspector target instead of the hosting route.
+  onFallback?: (fallback: Partial<PullRequestEnvironmentTarget>) => void,
+) {
   const navigation = useNavigation();
   const projects = useProjects();
   const isReady = useConnectionsReady();
@@ -17,7 +21,10 @@ export function usePullRequestEnvironmentFallback(params: PullRequestEnvironment
   // Only while focused: a screen kept as a placeholder throws on any navigation action.
   useFocusEffect(
     useCallback(() => {
-      if (fallback) navigation.setParams(fallback);
-    }, [fallback, navigation]),
+      if (!fallback) return;
+      // bottega: Route inspector PR fallback updates to the inspector target instead of the host route.
+      if (onFallback) onFallback(fallback);
+      else navigation.setParams(fallback);
+    }, [fallback, navigation, onFallback]),
   );
 }

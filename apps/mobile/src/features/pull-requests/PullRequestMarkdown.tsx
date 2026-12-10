@@ -46,6 +46,11 @@ const AutolinksContext = createContext<((text: string) => ReadonlyArray<Referenc
 const LineBreaksContext = createContext(false);
 const GithubEmojiContext = createContext(false);
 const ChangeRequestUrlContext = createContext<string | null>(null);
+// bottega: Resolve nested markdown PR links against the displayed PR's environment and project.
+const PullRequestContextParamsContext = createContext<{
+  readonly environmentId: string;
+  readonly projectId: string;
+} | null>(null);
 
 export function PullRequestMarkdownRepository(props: {
   /** The change request the markdown belongs to, whose host decides what its text links. */
@@ -74,7 +79,15 @@ export function PullRequestMarkdownRepository(props: {
       <GithubEmojiContext value={provider === "github"}>
         <LineBreaksContext value={lineBreaks}>
           <ChangeRequestUrlContext value={url ?? null}>
-            <PullRequestMediaContext value={media}>{props.children}</PullRequestMediaContext>
+            {/* bottega: Provide the displayed PR's environment and project for nested markdown links. */}
+            <PullRequestContextParamsContext
+              value={{
+                environmentId: props.params.environmentId,
+                projectId: props.params.projectId,
+              }}
+            >
+              <PullRequestMediaContext value={media}>{props.children}</PullRequestMediaContext>
+            </PullRequestContextParamsContext>
           </ChangeRequestUrlContext>
         </LineBreaksContext>
       </GithubEmojiContext>
@@ -237,9 +250,11 @@ function PullRequestMarkdownContent(props: {
   const hostLineBreaks = useContext(LineBreaksContext);
   const mediaContext = useContext(PullRequestMediaContext);
   const changeRequestUrl = useContext(ChangeRequestUrlContext);
+  // bottega: Resolve nested links with the displayed PR's environment/project even after fallback in an inspector.
+  const pullRequestContext = useContext(PullRequestContextParamsContext);
   const resolveMediaUrl = (href: string) =>
     changeRequestUrl ? resolveChangeRequestMediaUrl(href, changeRequestUrl) : href;
-  const openPullRequest = useOpenPullRequest();
+  const openPullRequest = useOpenPullRequest({ context: pullRequestContext ?? undefined });
   const openLink = (href: string) => {
     void openPullRequest(href);
   };

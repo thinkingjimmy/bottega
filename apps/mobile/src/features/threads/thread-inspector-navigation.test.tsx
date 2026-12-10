@@ -38,8 +38,17 @@ vi.mock("@react-navigation/native", async () => {
   };
 });
 
-import { useOpenThreadInspector, useReturnToThread } from "./thread-inspector-navigation";
+import {
+  useOpenThreadInspector,
+  useReturnToThread,
+  type PullRequestInspectorTarget,
+} from "./thread-inspector-navigation";
 import { useOpenLinkedThread, useOpenLinkedThreadRead } from "./useOpenLinkedThread";
+// bottega: Exercise third-column pull request routing and one-shot drill-in anchor consumption.
+import {
+  openPullRequestAnchorFile,
+  useOpenPullRequestInInspector,
+} from "../apps/workspace/inspector/pullRequestInspector";
 
 const requireNavigation = NodeModule.createRequire(
   NodeModule.createRequire(import.meta.url).resolve("@react-navigation/native/package.json"),
@@ -62,6 +71,8 @@ function setup(fromAgents: boolean, fullscreen = false, inspectorSupported = tru
       "LinkedThread",
       "ThreadReview",
       "GitConfirm",
+      "PullRequest",
+      "PullRequestFile",
     ],
     routeParamList: {},
     routeGetIdList: {},
@@ -88,25 +99,30 @@ function setup(fromAgents: boolean, fullscreen = false, inspectorSupported = tru
   let openLinkedThread: ReturnType<typeof useOpenLinkedThread>;
   let openLinkedThreadRead: ReturnType<typeof useOpenLinkedThreadRead>;
   let returnToThread: ReturnType<typeof useReturnToThread>;
+  let openPullRequest: ReturnType<typeof useOpenPullRequestInInspector>;
   function Probe() {
     const open = useOpenThreadInspector();
     const openLinked = useOpenLinkedThread();
     const openLinkedRead = useOpenLinkedThreadRead();
     const returnTo = useReturnToThread();
+    const openPr = useOpenPullRequestInInspector({ returnToMode: "git" });
     useLayoutEffect(() => {
       openInspector = open;
       openLinkedThread = openLinked;
       openLinkedThreadRead = openLinkedRead;
       returnToThread = returnTo;
+      openPullRequest = openPr;
     });
     return null;
   }
   const root = createRoot(document.createElement("div"));
-  act(() => root.render(<Probe />));
+  const rerender = () => act(() => root.render(<Probe />));
+  rerender();
   return {
     source,
     parentKey,
     dispatch,
+    rerender,
     get state() {
       return state;
     },
@@ -125,6 +141,13 @@ function setup(fromAgents: boolean, fullscreen = false, inspectorSupported = tru
     },
     returnTo(thread: Parameters<typeof returnToThread>[0]) {
       act(() => returnToThread(thread));
+    },
+    openPullRequest(params: Parameters<typeof openPullRequest>[0]) {
+      let opened = false;
+      act(() => {
+        opened = openPullRequest(params);
+      });
+      return opened;
     },
     [Symbol.dispose]() {
       act(() => root.unmount());
@@ -245,3 +268,99 @@ it.each([{ confirmFrom: "parent", routes: ["Home", "Thread"] }])(
     expect(screen.state.routes.at(-1)?.params).toMatchObject(thread);
   },
 );
+
+// bottega: Cover third-column pull request routing on wide vs compact screens and standalone PullRequest routes.
+it.each([true, false])(
+  "opens a pull request in the third column only when a wide column is available (column: %s)",
+  (inspectorSupported) => {
+    using screen = setup(false, false, inspectorSupported);
+    const pullRequest = {
+      environmentId: screen.source.environmentId,
+      projectId: "proj-1",
+      repository: "thinkingjimmy/bottega",
+      number: 131,
+      host: "github.com",
+    };
+    expect(screen.openPullRequest(pullRequest)).toBe(inspectorSupported);
+    expect(screen.state.routes.map((route) => route.name)).toEqual(["Home", "Thread"]);
+    if (inspectorSupported) {
+      expect(screen.state.routes.at(-1)).toMatchObject({
+        key: screen.parentKey,
+        params: {
+          ...screen.source,
+          prompt: "retained prompt",
+          inspector: {
+            type: "pullRequest",
+            ...screen.source,
+            pullRequest,
+            returnToMode: "git",
+          },
+        },
+      });
+    } else {
+      expect(screen.state.routes.at(-1)?.params).not.toHaveProperty("inspector");
+    }
+
+    // A standalone PullRequest route has no host thread and must stay on the normal stack.
+    screen.dispatch(StackActions.push("PullRequest", pullRequest));
+    screen.rerender();
+    expect(screen.openPullRequest({ ...pullRequest, number: 132 })).toBe(false);
+    expect(screen.state.routes.map((route) => route.name)).toEqual([
+      "Home",
+      "Thread",
+      "PullRequest",
+    ]);
+  },
+);
+
+// bottega: Regression for /files drill-in anchors in an inspector-hosted PR: going Back must not reopen PullRequestFile.
+it("consumes a /files drill-in anchor once on an inspector PR so Back stays on the thread", () => {
+  using screen = setup(false, false, true);
+  const filesUrl = "https://github.com/thinkingjimmy/bottega/pull/131/files";
+  const pullRequest = {
+    environmentId: screen.source.environmentId,
+    projectId: "proj-1",
+    repository: "thinkingjimmy/bottega",
+    number: 131,
+    host: "github.com",
+    navigationUrl: filesUrl,
+    navigationId: 1,
+  };
+  expect(screen.openPullRequest(pullRequest)).toBe(true);
+
+  const runInspectorMount = () => {
+    const threadParams = screen.state.routes.at(-1)?.params as
+      | { readonly inspector?: PullRequestInspectorTarget }
+      | undefined;
+    const target = threadParams?.inspector;
+    if (!target || target.type !== "pullRequest") return false;
+    return openPullRequestAnchorFile({
+      params: target.pullRequest,
+      presentation: {
+        onMaximize: () => {},
+        onUpdateParams: (next) =>
+          screen.open({
+            ...target,
+            pullRequest: { ...target.pullRequest, ...next },
+          }),
+      },
+      navigate: (routeName, fileParams) =>
+        screen.dispatch(StackActions.push(routeName, fileParams)),
+    });
+  };
+
+  // Initial mount opens PullRequestFile with the original anchor and clears it on the inspector target.
+  expect(runInspectorMount()).toBe(true);
+  expect(screen.state.routes.map((route) => route.name)).toEqual([
+    "Home",
+    "Thread",
+    "PullRequestFile",
+  ]);
+  expect(screen.state.routes.at(-1)?.params).toMatchObject({ navigationUrl: filesUrl, path: "" });
+
+  // Returning via Back remounts the inspector PR; the consumed anchor must not push PullRequestFile again.
+  screen.dispatch(StackActions.pop());
+  expect(screen.state.routes.map((route) => route.name)).toEqual(["Home", "Thread"]);
+  expect(runInspectorMount()).toBe(false);
+  expect(screen.state.routes.map((route) => route.name)).toEqual(["Home", "Thread"]);
+});

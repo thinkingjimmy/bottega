@@ -14,6 +14,9 @@ import { issueTrackerEnvironment } from "../state/issueTrackers";
 import { composerPullRequests } from "../state/pull-requests";
 import { useAtomQueryRunner } from "../state/use-atom-query-runner";
 import { withKnownPullRequestSummary } from "../state/use-thread-pr";
+// bottega: Prefer opening a thread's pull requests inside the third-column inspector on wide screens.
+import type { PullRequestParams } from "../features/pull-requests/usePullRequestDiff";
+import { useOpenPullRequestInInspector } from "../features/apps/workspace/inspector/pullRequestInspector";
 
 let linkNavigationId = 0;
 const nextLinkNavigationId = () => ++linkNavigationId;
@@ -28,10 +31,21 @@ function takeLatestPress(): () => boolean {
 type PullRequestContext = { readonly environmentId: string; readonly projectId: string };
 
 // Avoid useRoute so layouts without route context can open any thread's pull requests.
-export function useNavigateToPullRequest(options?: { readonly replace?: boolean }) {
+export function useNavigateToPullRequest(options?: {
+  readonly replace?: boolean;
+  // bottega: Open in the active thread's third-column inspector when available.
+  readonly openInInspector?: (params: PullRequestParams) => boolean;
+}) {
   const navigation = useNavigation();
   const projects = useProjects();
   const replace = options?.replace;
+  const openInInspector = options?.openInInspector;
+  // bottega: Route resolved pull requests to the third-column inspector on wide screens, else to the stack.
+  const openPullRequestRoute = (params: PullRequestParams) => {
+    if (openInInspector?.(params)) return;
+    if (replace) navigation.dispatch(StackActions.replace("PullRequest", params));
+    else navigation.dispatch(StackActions.push("PullRequest", params));
+  };
   const readPreview = useAtomQueryRunner(composerPullRequests.preview, {
     reportFailure: false,
     reportDefect: false,
@@ -81,8 +95,8 @@ export function useNavigateToPullRequest(options?: { readonly replace?: boolean 
               ? { navigationUrl: candidate.navigationUrl, navigationId: nextLinkNavigationId() }
               : {}),
           });
-          if (replace) navigation.dispatch(StackActions.replace("PullRequest", params));
-          else navigation.dispatch(StackActions.push("PullRequest", params));
+          // bottega: Open resolved pull request via the unified inspector-or-stack dispatcher.
+          openPullRequestRoute(params);
           return true;
         }
         // A dropped connection says nothing about what the link names; the browser knows.
@@ -104,8 +118,8 @@ export function useNavigateToPullRequest(options?: { readonly replace?: boolean 
       ...destination,
       ...(destination.navigationUrl ? { navigationId: nextLinkNavigationId() } : {}),
     });
-    if (replace) navigation.dispatch(StackActions.replace("PullRequest", params));
-    else navigation.dispatch(StackActions.push("PullRequest", params));
+    // bottega: Open resolved pull request via the unified inspector-or-stack dispatcher.
+    openPullRequestRoute(params);
     return true;
   };
 }
@@ -113,6 +127,8 @@ export function useNavigateToPullRequest(options?: { readonly replace?: boolean 
 export function useOpenPullRequest(options?: {
   readonly replace?: boolean;
   readonly context?: PullRequestContext;
+  // bottega: Return to the originating inspector pane (e.g. Git) on Back when opened in the third column.
+  readonly inspectorReturnToMode?: "git";
 }) {
   const route = useRoute();
   const routeContext = route.params as
@@ -135,7 +151,14 @@ export function useOpenPullRequest(options?: {
   );
   const projectId =
     options?.context?.projectId ?? first(routeContext?.projectId) ?? thread?.projectId;
-  const navigateToPullRequest = useNavigateToPullRequest({ replace: options?.replace });
+  // bottega: Open pull requests in the host thread's third column while resolving links with options.context.
+  const openInInspector = useOpenPullRequestInInspector({
+    returnToMode: options?.inspectorReturnToMode,
+  });
+  const navigateToPullRequest = useNavigateToPullRequest({
+    replace: options?.replace,
+    openInInspector,
+  });
   return (url: string) =>
     navigateToPullRequest(
       url,
