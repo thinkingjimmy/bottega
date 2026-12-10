@@ -1771,6 +1771,7 @@
   "21237eb6b59ebd67": "Behalten",
   "212c7a5ff1b4dcb4": "Klappt die erledigten Threads ein.",
   "2143520ca11ac13e": [["shortLabel"], " erstellen"],
+  "2146c98fa97a90de": "sprachanbieter",
   "214c1d6ba0c990d9": [
     "Phase ",
     ["title"],
@@ -4043,6 +4044,7 @@
   "4c968027a95196eb": "Leitfaden-Optionen",
   "4ca0309557e3e88e": ["Einmal, ", ["date"], " um ", ["time"]],
   "4ca6604763ab9ec4": "Zugewiesene Person",
+  "4caa6ffee1092bb4": "vorlesen",
   "4caaafb5bd6e5556": "Rechtliches",
   "4cbc877d12a5a1c1": "Die nicht gesendete Nachricht konnte nicht wiederhergestellt werden.",
   "4cc505ac3795d0e4": "Nicht erreichbar",
@@ -4426,6 +4428,7 @@
   "5446e5374cd0f737": "Open-Source-Lizenzen durchsuchen",
   "545c33818b9ffb85": "Frühere laden",
   "545e67cafc32dc6b": "Diese Verbindung kann keine Antworten absenden.",
+  "546215171deda60b": "sprachausgabe",
   "54621b78c1154894": [
     [
       "count",

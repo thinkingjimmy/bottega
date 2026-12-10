@@ -61,6 +61,7 @@ describe("filterSettingsSections", () => {
     { query: "push", expected: [["Interface", ["General"]]] },
     { query: "vibration", expected: [["Interface", ["Chat"]]] },
     { query: "haptics", expected: [["Interface", ["Chat"]]] },
+    { query: "read aloud", expected: [["Interface", ["Voice"]]] },
     {
       query: "notifications",
       expected: [

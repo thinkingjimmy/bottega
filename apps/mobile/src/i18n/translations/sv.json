@@ -1755,6 +1755,7 @@
   "21237eb6b59ebd67": "Behåll",
   "212c7a5ff1b4dcb4": "Fäller ihop de klara trådarna.",
   "2143520ca11ac13e": ["Skapa ", ["shortLabel"]],
+  "2146c98fa97a90de": "talleverantör",
   "214c1d6ba0c990d9": [
     "Fasen ",
     ["title"],
@@ -3986,6 +3987,7 @@
   "4c968027a95196eb": "Guidealternativ",
   "4ca0309557e3e88e": ["En gång, ", ["date"], " kl. ", ["time"]],
   "4ca6604763ab9ec4": "Tilldelad",
+  "4caa6ffee1092bb4": "läs upp",
   "4caaafb5bd6e5556": "Juridiskt",
   "4cbc877d12a5a1c1": "Det ej skickade meddelandet kunde inte återställas.",
   "4cc505ac3795d0e4": "Inte nåbar",
@@ -4372,6 +4374,7 @@
   "5446e5374cd0f737": "Sök licenser för öppen källkod",
   "545c33818b9ffb85": "Läs in tidigare",
   "545e67cafc32dc6b": "Den här anslutningen kan inte skicka svar.",
+  "546215171deda60b": "text till tal",
   "54621b78c1154894": [
     [
       "count",

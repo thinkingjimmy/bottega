@@ -5716,6 +5716,7 @@
   "3c7e71927fd34fac": "Sigue con exactitud cada palabra pronunciada y empieza a leer justo en la palabra que elijas. Sin ella, el resaltado es aproximado. El modelo es solo para uso no comercial.",
   "3c857a9759c68dc6": "Regenerando…",
   "3c8915c9260b5385": "Texto de los controles de la barra de herramientas",
+  "3c8a9de1773bb67a": "¿Descartar tu comentario?",
   "3c8d7447f0ca2b4e": ["Tono de ", ["label"]],
   "3c8e70455c369887": "Dispositivo 3D interactivo. Arrastra la pantalla para interactuar. Arrastra fuera de ella o desliza con dos dedos para girarlo.",
   "3c99f6570374198e": "Predeterminado",
@@ -16484,6 +16485,7 @@
       }
     ]
   ],
+  "abac141768d80661": "Seguir editando",
   "abad34cbe8236a3d": "Nuevo ID de modelo",
   "abb2b1c0ab8a69cf": [
     "Esta máquina aún no está vinculada a ",

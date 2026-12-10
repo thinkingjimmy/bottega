@@ -1822,6 +1822,7 @@
   "21237eb6b59ebd67": "Zachowaj",
   "212c7a5ff1b4dcb4": "Zwija dokończone wątki.",
   "2143520ca11ac13e": ["Utwórz ", ["shortLabel"]],
+  "2146c98fa97a90de": "dostawca mowy",
   "214c1d6ba0c990d9": [
     "Faza ",
     ["title"],
@@ -4204,6 +4205,7 @@
   "4c968027a95196eb": "Opcje przewodnika",
   "4ca0309557e3e88e": ["Jednorazowo, ", ["date"], " o ", ["time"]],
   "4ca6604763ab9ec4": "Przydzielony",
+  "4caa6ffee1092bb4": "czytanie na głos",
   "4caaafb5bd6e5556": "Informacje prawne",
   "4cbc877d12a5a1c1": "Nie udało się przywrócić niewysłanej wiadomości.",
   "4cc505ac3795d0e4": "Nieosiągalny",
@@ -4604,6 +4606,7 @@
   "5446e5374cd0f737": "Szukaj licencji open source",
   "545c33818b9ffb85": "Wczytaj wcześniejsze",
   "545e67cafc32dc6b": "To połączenie nie może przesłać odpowiedzi.",
+  "546215171deda60b": "zamiana tekstu na mowę",
   "54621b78c1154894": [
     [
       "count",
