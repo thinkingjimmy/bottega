@@ -43,6 +43,11 @@ import { crossesReleaseTrack } from "@t3tools/shared/cliRelease";
 import { Button } from "./ui/button";
 import { toastManager } from "./ui/toast";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
+// bottega: Report settled standalone server update outcomes to the unified sidebar anchor and check toast suppression at settlement time.
+import {
+  clearServerUpdateOutcome,
+  reportServerUpdateOutcome,
+} from "~/bottega/sidebar/updates/sidebarUpdateSurface";
 
 const UPDATE_STAGE_LABELS: Record<ServerUpdateStage, string> = {
   downloading: msg("Downloading…"),
@@ -130,7 +135,21 @@ export function useServerUpdate() {
     const { environmentId, serverLabel, selfUpdate, targetVersion } = target;
     const denial = readUpdatesDenial(environmentId);
     if (denial !== undefined) {
-      if (!quiet) {
+      // bottega: Record denial outcome and decide toast fallback at settlement time.
+      if (
+        reportServerUpdateOutcome(
+          {
+            environmentId,
+            serverLabel,
+            targetVersion,
+            status: "failed",
+            message: denial,
+            finishedAt: Date.now(),
+            target,
+          },
+          { quiet },
+        )
+      ) {
         toastManager.add({
           type: "error",
           title: m(msg`${{ serverLabel }} not updated`),
@@ -144,6 +163,8 @@ export function useServerUpdate() {
       pendingUpdateEnvironmentIds.has(environmentId)
     )
       return { status: "skipped" };
+    // bottega: Clear any previous settled failure for this server once a new update starts.
+    clearServerUpdateOutcome(environmentId);
     pendingUpdateEnvironmentIds.add(environmentId);
     const result = await updateServer({
       environmentId,
@@ -159,7 +180,21 @@ export function useServerUpdate() {
     if (result._tag === "Failure") {
       if (isAtomCommandInterrupted(result)) return { status: "skipped" };
       const message = updateFailureMessage(squashAtomCommandFailure(result));
-      if (!quiet) {
+      // bottega: Record failure outcome and check sidebar visibility at settlement time.
+      if (
+        reportServerUpdateOutcome(
+          {
+            environmentId,
+            serverLabel,
+            targetVersion,
+            status: "failed",
+            message,
+            finishedAt: Date.now(),
+            target,
+          },
+          { quiet },
+        )
+      ) {
         toastManager.add({
           type: "error",
           title: m(msg`${{ serverLabel }} update failed`),
@@ -168,14 +203,29 @@ export function useServerUpdate() {
       }
       return { status: "failed", message };
     }
-    if (!quiet) {
+    const successDescription =
+      selfUpdate === "desktop-managed"
+        ? m(msg`Desktop app relaunched on ${{ version: result.value.targetVersion }}.`)
+        : m(msg`Reconnected on Bottega ${{ version: result.value.targetVersion }}.`);
+    // bottega: Record success outcome and check sidebar visibility at settlement time.
+    if (
+      reportServerUpdateOutcome(
+        {
+          environmentId,
+          serverLabel,
+          targetVersion: result.value.targetVersion,
+          status: "succeeded",
+          message: successDescription,
+          finishedAt: Date.now(),
+          target,
+        },
+        { quiet },
+      )
+    ) {
       toastManager.add({
         type: "success",
         title: m(msg`${{ serverLabel }} updated`),
-        description:
-          selfUpdate === "desktop-managed"
-            ? m(msg`Desktop app relaunched on ${{ version: result.value.targetVersion }}.`)
-            : m(msg`Reconnected on Bottega ${{ version: result.value.targetVersion }}.`),
+        description: successDescription,
       });
     }
     return { status: "updated" };

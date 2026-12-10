@@ -1019,6 +1019,7 @@
   "0b232608131cc08f": "Esperando aprobación",
   "0b2a63f4f56a2294": "El estado de Git no está disponible.",
   "0b2f3c24621a97aa": "Elige cuándo vuelven los hilos pospuestos a tu bandeja de entrada.",
+  "0b370da5ab5c6489": ["Lento · ", ["elapsed"]],
   "0b433751692060bb": "Conéctate a un entorno antes de quitar este perfil.",
   "0b4734029bbd1829": "El script se eliminó, pero no se pudo quitar su atajo de teclado porque cambiaron los permisos.",
   "0b4b1711119aa2cb": "No se pudieron instalar las herramientas de dispositivo para agentes",
@@ -1939,6 +1940,7 @@
   "158a785cabe10dda": "Panel de trabajo",
   "1591611d81463719": "Esta conexión no puede probar los hosts de dispositivos.",
   "159a22a3fe191ef2": "No se pudo copiar la versión",
+  "159d8695afa16b9f": "Listo para reiniciar",
   "15a10219aff982fb": "Superada",
   "15a560968264b0ed": "Abrir",
   "15acc9e2fc4d0919": ["Regla de agrupación de ", ["path"], " en ", ["environment"]],
@@ -2215,6 +2217,7 @@
   "187e78d55e31df98": "Falló la escritura en la terminal",
   "187fc7727daac71e": "Selecciona dónde clonar",
   "1889dba20d4bd661": "Comprobando",
+  "18909094c08d1469": "Error al actualizar el proveedor. Inténtalo de nuevo o revisa la configuración de proveedores.",
   "1894118c5ac15892": "Nombre de la variable",
   "1895e13a78592fce": [
     ["agent"],
@@ -2453,6 +2456,17 @@
   "1b724aa461039271": "Denegar",
   "1b7872cc1019cfc3": "Directorio del emulador de Android",
   "1b7b3d3740629936": "Documento sin título",
+  "1b7dee1381e20c9f": "El proveedor aún necesita actualizarse",
+  "1b860f77fd99f982": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " activa"],
+        "other": [["count"], " activas"]
+      }
+    ]
+  ],
   "1b8673101ad26dfd": "No se pudo cargar el visor de texto. Cierra el archivo y vuelve a intentarlo.",
   "1b8bff3c6b607a41": [["completed"], "/", ["total"], " completados"],
   "1b8e5125412bfefb": "Compartir con un invitado",
@@ -3054,6 +3068,7 @@
     "para liberar las teclas."
   ],
   "2221248c726b52db": "Selecciona al menos un modelo.",
+  "22275536e9e76ab5": ["Error al actualizar ", ["name"]],
   "222e6e62768e32d9": "Instala Xcode y descarga un entorno de ejecución de iOS Simulator en Ajustes de Xcode → Components.",
   "222f13f4adfb81ed": ["Continúa como ", ["email"], " en OpenAI."],
   "2239185717223c28": "CPU actual",
@@ -4066,6 +4081,16 @@
     ]
   ],
   "2d287723ff1c491a": ["Se añadió la instancia '", ["instanceId"], "' de ", ["provider"], "."],
+  "2d2a538c2953439e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["También ", ["count"], " actualización de proveedor: ", ["names"]],
+        "other": ["También ", ["count"], " actualizaciones de proveedores: ", ["names"]]
+      }
+    ]
+  ],
   "2d305326dda2e5da": "Del sistema",
   "2d388b5fe6a02fcc": "No se pudo activar la fusión automática",
   "2d3d7b18b952105e": "Reiniciar sesión del agente",
@@ -4727,8 +4752,10 @@
   "339470bb57105486": "Plegar dispositivo",
   "339b42e29c635290": "Crear un sistema de diseño",
   "33b651a9d12ece4a": "Copy diagnostic ID",
+  "33b8b956f481db41": "No se pudo descargar la actualización. Comprueba tu conexión y reintenta.",
   "33c02c55555d380f": "A esta instalación le faltan archivos necesarios para iniciarse. Reinstálala para solucionar el problema.",
   "33ca2955ef490a23": "Espacio libre",
+  "33cda2b7495397ab": "Bottega escritorio",
   "33d049d4935616a6": "Menú contextual",
   "33d18dda74f6d7b3": "Cancelar la fusión automática de la pila",
   "33d71d438cef9b32": "Volver",
@@ -6089,6 +6116,7 @@
   "3f6d72fd4277b411": "Añadir a un grupo",
   "3f7a4f552eb9ee75": "Conectado",
   "3f7cc599f76d9a2b": "Comprobando el acceso a los archivos…",
+  "3f7d6b9bdc5acc6c": "Error al descargar",
   "3f81eb238e67cde3": "Sin datos de accesibilidad",
   "3f83762ec350f84b": [
     "Bottega en ",
@@ -6240,6 +6268,7 @@
     }
   ],
   "410d2dafa1c24692": [["hours"], " h"],
+  "411b3008f0e37e38": "Gestionar todas las actualizaciones",
   "41210f99adeeba78": "Pide un segundo clic en la acción de archivar antes de archivar un hilo.",
   "412211be51fc42c1": "La pasarela MCP está desactivada. Actívala en Experimentos para usar los inicios de sesión aquí.",
   "4124c529476df32b": [["label"], " ", ["elapsed"]],
@@ -6515,6 +6544,7 @@
   "444175ad551f9122": [["platform"], " disponible"],
   "444207c5e39fb191": "Precios de modelos personalizados",
   "44493efcb69fb407": ["Actualización ", ["version"], " disponible"],
+  "444f2cba10f29317": [["machine"], " actualizado"],
   "445228987d55156c": "Esa hora no existe en tu zona horaria.",
   "44576af332be3032": "Dispositivos iOS",
   "445a26f24b421c06": [
@@ -6991,6 +7021,7 @@
     ". Ayúdame a diagnosticar y solucionar el siguiente problema del entorno:"
   ],
   "488aaa576a96b837": "Volver a conectar todo",
+  "4890b8f8c319142d": "Reintentar todo",
   "48a25443db00cfd3": [
     [
       "count",
@@ -7352,6 +7383,7 @@
   "4c02201b4a55b4e9": "Archivo a leer",
   "4c036a30f07c7caf": ["Última conexión a las ", ["time"]],
   "4c0ada2e443d6ec8": "Haz commit o stash de los cambios locales antes de hacer push.",
+  "4c0fe26a3113568e": "Reiniciar ahora",
   "4c1dd2053f429b07": "Conversación de publicación",
   "4c1fdaa577df7517": "La API del portapapeles no está disponible al copiar el código de dispositivo.",
   "4c20bbeb65e064d1": "Viernes",
@@ -7506,6 +7538,16 @@
   "4db44b94b0c2ae1c": "La transmisión del dispositivo devolvió una respuesta no válida. Reintentando…",
   "4db91e06263028d3": "Editar la cláusula when del nuevo atajo de teclado",
   "4dbfd0ee3d87bbcb": "All apps",
+  "4dc133ec7ddf672d": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " actualización fallida"],
+        "other": [["count"], " actualizaciones fallidas"]
+      }
+    ]
+  ],
   "4dc86e84bb5ece63": "No se pudieron leer las personas",
   "4dd1e2dd1d52ded5": "Actualizar las preferencias del entorno",
   "4dd9a18f256a6b51": "Nueva palabra o frase",
@@ -8848,6 +8890,7 @@
   "5b09219efd7c1ff9": "Finalizada",
   "5b0e2687bc15a535": "Filas de hilos de la barra lateral",
   "5b111d965d62ac52": "No se pudo leer quién tiene acceso.",
+  "5b13c41c410e4f0b": "Contrae para posponer desde la esquina cuando quieras",
   "5b1864c865a7a4ff": "Account computer limit reached",
   "5b1c5de444b1e917": "No se pudo descargar el archivo",
   "5b2287f7b10cfa2f": "Sin conexión",
@@ -9006,6 +9049,7 @@
     ["number"],
     " - Cerrada"
   ],
+  "5d6b5edb44a71918": "Aún necesita actualizarse",
   "5d6fbee1bb17357c": "Sin razonamiento",
   "5d6fd8a157b520c4": "Enviar la actividad de los agentes al teléfono",
   "5d7351a5d05c8872": "Probar modelo",
@@ -9065,6 +9109,7 @@
   "5e1345a5470b935d": "No puedes comprobar secretos en este entorno",
   "5e169fb3b957638c": "Ámbito de proyectos",
   "5e187b57c02408b8": "Issues asignadas a mí",
+  "5e209c394c242100": "Haz clic para ver detalles",
   "5e234c337a1af33b": "Una vez no está disponible aquí",
   "5e2462b7cffbb1ec": "URL del gateway",
   "5e26a7ec14a66804": ["¿Eliminar el hilo \"", ["title"], "\"?"],
@@ -9381,6 +9426,7 @@
   "61c679fe5bf0e3ee": "Añadir opción",
   "61c697969348e228": "Conecta un entorno para elegir su modelo de escritura para el control de versiones.",
   "61dcc4eb4e4ea337": "No se pudo eliminar el modelo",
+  "61e1f62a3bf8ac7f": "Ver detalles",
   "61ec59d311a6d89f": "En cola",
   "61f63d3502263578": ["No se pudo incorporar ", ["name"], " a este mensaje"],
   "61f6d6b3d5470ca7": "Desactivado",
@@ -9901,6 +9947,7 @@
   "6717e2e8af697d48": "Se canceló la decodificación de la imagen.",
   "671bbeb40c37e051": "Añadir flujos de trabajo dinámicos a la app móvil",
   "671fafa169f9e4e6": "Error en la instalación.",
+  "6729bb6c1d5d4333": "Todas las actualizaciones seleccionadas finalizaron.",
   "673eff7a95173a94": "Origen",
   "6742274b2a6874d7": "Abrir el agente principal en este chat",
   "6742616f8bdf1698": ["Bifurcación de ", ["title"]],
@@ -9918,6 +9965,7 @@
     }
   ],
   "6776ca527dd2a19f": "Restablecer el icono del proyecto al valor predeterminado",
+  "6776f9ac91120fcc": [["list"], " +", ["count"], " más"],
   "67869bdb794465ef": "Resultados de búsqueda de hilos",
   "67896b614e2bb340": "Mostrar cuenta",
   "6793112a0a873441": "Gestionar clave",
@@ -10575,6 +10623,7 @@
   "6cf8e3fc407b9cd7": "El almacenamiento local no está disponible o está lleno. Vuelve a intentarlo después de liberar espacio o permitir el almacenamiento.",
   "6cfcdaa99562f1c4": ["Comparando ", ["head"], " con ", ["base"]],
   "6cfcdea92cfd773f": "Control de versiones",
+  "6d02ad92b8da0757": "Centro de actualizaciones",
   "6d0831556a517821": "Envía trazas, métricas y registros a un receptor OTLP HTTP. Reinicia el servidor para aplicarlo. Las variables de entorno anulan estos ajustes.",
   "6d08f0285e2bbf34": "Añadir carpeta",
   "6d094f19f872ffda": "Herramientas",
@@ -10680,6 +10729,7 @@
     ["premier"],
     " túneles."
   ],
+  "6da9539fc0e74dd6": "Contraer vista previa",
   "6daa4fed550a9d8e": "La ruta del espacio de trabajo no está disponible",
   "6daf0356ef584cdb": "Mostrar pulsaciones de teclas en las grabaciones",
   "6db1a671fe0d556c": "Carga del equipo",
@@ -12640,6 +12690,7 @@
     " creada"
   ],
   "80391d61ed9e0839": "Reanudar hilo",
+  "80413a510d15c049": ["Descartar ", ["name"]],
   "804788512db53b4b": ["Vincular ", ["target"]],
   "8048ae6fddf973ba": "No se pudo obtener el token de sesión de Bottega Connect.",
   "8049e9ba2e8b4867": "Token de emparejamiento",
@@ -14265,6 +14316,7 @@
   "92fc26faa08232a0": "Conversaciones de la app",
   "930cb5b31a328a5e": "¿Eliminar simulador?",
   "93195db6f63012c0": "No disponible",
+  "931b140312c4dda0": ["Error al actualizar ", ["name"], " ", ["version"]],
   "931f5dd977eb31b5": [
     {
       "c": {
@@ -14798,6 +14850,7 @@
   "98afc858aabb8604": "Se ejecuta cuando se elimina el worktree de un hilo",
   "98b28d934fd1a647": "Carpeta",
   "98bf1d8f67015315": "No se pudo copiar el ID de traza",
+  "98c23df0e0b2d81c": "Error al instalar",
   "98c3e3f0f7430d74": [["count"], " respondidas en esta sesión. "],
   "98c9f3d1f5e50064": "Anotar elementos, regiones y dibujos",
   "98d6a6eacdf5ff2b": "Activar HTTPS de Tailscale",
@@ -15116,6 +15169,7 @@
   "9cf3a541a162820a": "Reabrir inmediatamente",
   "9cfd588a0efbbefe": "Acción no disponible",
   "9d058a18b3bf4322": "Mostrar u ocultar el panel de terminal",
+  "9d0fb2566f4221f6": ["Se reinicia en ", ["seconds"], " s"],
   "9d12409279d83ea5": ["No se pudo ejecutar el script \"", ["name"], "\"."],
   "9d13b8d79d337e93": ["Tareas ", ["done"], "/", ["total"], " · ", ["current"]],
   "9d13d5e6e4b955c8": "Añadir dispositivo",
@@ -15356,6 +15410,7 @@
     },
     "."
   ],
+  "9f1fbc1b94eb8ee7": "La versión instalada no cambió. Revisa la configuración de proveedores para más detalles.",
   "9f20632581a1de90": "Fijar",
   "9f25feb90583ab95": "Reabrir",
   "9f2be60c5c4088af": "comando",
@@ -16470,6 +16525,7 @@
   ],
   "aa3c0b142e86e0b7": "Cambios",
   "aa48b4d278b7fae5": "Editando en el cuadro de mensaje",
+  "aa5560950431ddce": "Centro de actualizaciones",
   "aa6c06d6a4ba7887": [
     "Configurando",
     " ",
@@ -17491,6 +17547,16 @@
   ],
   "b3f7379ca5d1a11e": "Dónde se abren los enlaces del chat y la terminal. Mantén ⌘ o Ctrl al hacer clic en un enlace para abrirlo en tu navegador predeterminado en cualquier caso.",
   "b3f75956c0383b83": "Caducado",
+  "b4003621cf678d37": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["También hay ", ["count"], " actualización más disponible"],
+        "other": ["También hay ", ["count"], " actualizaciones más disponibles"]
+      }
+    ]
+  ],
   "b406fdff78ca6204": "Velocidad de reproducción.",
   "b40c8b13dee08ca5": "Usados recientemente",
   "b40e476b23c85e10": "Genera un enlace de un solo uso que otro dispositivo puede usar para emparejarse con este backend como cliente autorizado.",
@@ -17735,6 +17801,7 @@
   "b700919b0b439148": "En línea",
   "b700ff2af8ed3e44": "Fusión automática activada",
   "b7015c38581f686e": "No se pudo revocar el acceso del cliente",
+  "b703a6a315070133": "Haz clic para actualizar",
   "b704172cf66b46a4": ["Carpeta en ", ["machine"]],
   "b70691c3397cbb6f": ["Repositorio ", ["repository"]],
   "b708198b57dd1531": "Rápida",
@@ -18338,6 +18405,7 @@
   ],
   "bd86ca9c6da8c359": "Whoosh (predeterminado)",
   "bd89fcb9c155edd4": [["machine"], " (aún sin vincular)"],
+  "bd90fd96c98e9c6f": "Reiniciar",
   "bd9638c8c6126488": "Responder al cliente",
   "bd96d1be6b0a3e4e": "Nuevos hilos",
   "bd980445dcea2bc1": "o importa un archivo",
@@ -18840,6 +18908,7 @@
   "c3b53d05717c10dd": "Control de versiones",
   "c3b9d0afcb711282": "Muestras de procesos que el servidor guarda en memoria. El servidor solo toma muestras mientras el diagnóstico está abierto, y se reinician cuando el servidor se reinicia.",
   "c3bdc69d53bbc007": "Política de privacidad",
+  "c3c317953b985297": "Actualizaciones completadas correctamente.",
   "c3d067503b300cdb": "Sugerencias",
   "c3d6c8494c7d4b8f": "La abreviatura de la cuenta, la dirección de inicio de sesión sin https:// o el ID que muestra op account list.",
   "c3d8d2c3bec5635f": "Configurar",
@@ -19452,6 +19521,16 @@
   ],
   "c95792dc16fc672f": "Quitar atajo",
   "c95c7a4b64686703": ["No se pudo desvincular el entorno de la nube: ", ["detail"]],
+  "c95c94f914121819": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["También ", ["count"], " actualización de servidor"],
+        "other": ["También ", ["count"], " actualizaciones de servidores"]
+      }
+    ]
+  ],
   "c975133c24d68bb3": [
     {
       "c": {
@@ -20521,6 +20600,16 @@
   "d434264a12bbb47c": "Otros modelos",
   "d4345c90894a3220": "Abrir keybindings.json",
   "d4471bc42477dbff": "Se buscó en la web",
+  "d44ae764e1c2b20b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " proveedor aún necesita actualizarse"],
+        "other": [["count"], " proveedores aún necesitan actualizarse"]
+      }
+    ]
+  ],
   "d45aa3e45e1f98e3": [
     "Comprobando ",
     {
@@ -21252,6 +21341,7 @@
   "da7dbb06eb0521bc": "Actualizado",
   "da8a86d407f89058": "Expandir todas las carpetas",
   "da8bd88d16c6e986": "Biblioteca multimedia",
+  "da91978aff2ae51a": "Se reinicia después de los servidores",
   "da9747a9cd9411a0": "Más opciones del modelo",
   "daaf231245542f3e": "Abrir una página en el navegador de vista previa",
   "daafb41c2b3c066f": "En el archivo del espacio de trabajo",
@@ -21431,6 +21521,7 @@
       }
     ]
   ],
+  "dc7a9dd7f6bab9c9": "Todas las actualizaciones recientes finalizaron correctamente.",
   "dc7b9a7105f8a050": "Sin revisiones",
   "dc7dde9e5aa8c55e": "Los agentes fallan cuando el disco se llena. Libera espacio o elimina los worktrees sin usar.",
   "dc828161fb5bae3d": "Aún no hay actividad.",
@@ -22177,6 +22268,7 @@
     ]
   ],
   "e4ca6af30278cfd4": "Proyectos nuevos",
+  "e4d24a1b41bbb177": "No se pudo instalar la actualización. Intenta reiniciar de nuevo.",
   "e4dc3fd6b6ce5b09": "Comprueba la conexión del host y el acceso a la red, luego vuelve a comprobar o pide ayuda a un agente.",
   "e4e3a0e32860a38a": "Tu sesión allí no puede crear códigos de emparejamiento",
   "e4e4be70dadb8134": ["Sin commit +", ["insertions"], " -", ["deletions"]],
@@ -22215,6 +22307,16 @@
   "e5ba045957d50f0e": "No se encontraron hilos.",
   "e5c53813e256fccc": "hoy",
   "e5c6ef0aac4e9a37": "Termina de editar este mensaje primero.",
+  "e5c81eaa8d4c8500": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " requiere acción"],
+        "other": [["count"], " requieren acción"]
+      }
+    ]
+  ],
   "e5cfa2ed817ba430": "Responder a esta conversación",
   "e5d2c41a59c3848f": "Quitar seleccionados",
   "e5d6452f7cc33d19": "Guardar imagen",
@@ -22767,6 +22869,16 @@
   "ea9f59d3a7aa3392": [["device"], ". Apruébalo solo si muestra el código ", ["code"], "."],
   "eaa192350a5a77de": "Checkout rápido de worktrees",
   "eaa3e59bdbab5a0c": "Lu",
+  "eaa84f79061e82c8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " proveedor actualizado"],
+        "other": [["count"], " proveedores actualizados"]
+      }
+    ]
+  ],
   "eacca1311c486942": ["Descarga de ", ["name"]],
   "ead08e66b5cca9e2": [
     [
@@ -23388,6 +23500,7 @@
   "f0f60d747f7bcd07": "No se pudo actualizar la issue",
   "f1002e7e5d33605c": "Usar un código de inicio de sesión",
   "f1026d907399cab9": "Abrir subagente",
+  "f102a16f17b6936f": [["name"], " aún necesita actualizarse"],
   "f1057208d1899124": "posponer valores predefinidos horas más tarde esta noche mañana la próxima semana recordar",
   "f105ebba00bd4f07": "No se pudo iniciar una guía de revisión",
   "f106196e1bc1a00a": "No se puede separar la vista previa",
@@ -23400,6 +23513,7 @@
   "f138564b2bda6c10": "Esperando",
   "f138b297bd462725": "Opciones de acciones de Git",
   "f139a07e1f78c9ea": "This account signs in with Apple or Google. Use one of those buttons above.",
+  "f13deedaeffce588": "La actualización está tardando más de lo esperado",
   "f1437ead1647b865": "No se pudo cargar el archivo. Ciérralo y vuelve a intentarlo.",
   "f144193ca84271f5": "Coste",
   "f144f369ccedfeb3": "worktree ubicación carpeta directorio ruta unidad disco externo",
@@ -23451,6 +23565,16 @@
   "f1c5283ef348ebb4": "hilo tiempo de espera actividad barra lateral",
   "f1d1686e9329c118": "Las rutas relativas requieren un proyecto activo en este entorno.",
   "f1d6eafab620f7a8": "nueva bóveda de 1password op cli cuenta",
+  "f1d8ae054911781a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " lenta"],
+        "other": [["count"], " lentas"]
+      }
+    ]
+  ],
   "f1d92ebefbbe7044": "Inicia sesión para seguir autorizando Bottega Connect para tu CLI.",
   "f1db4339a19ab6c7": "No se pueden abrir las notas de la versión",
   "f1db5aba0c2017ff": [["label"], " no responde a ", ["via"]],
@@ -23777,6 +23901,7 @@
   "f561f86922c14eac": "Introduce este código en el otro ordenador",
   "f5655e9e3559a718": "Trabajando",
   "f56657b4fb3399f3": "La compactación automática se activará pronto. Compacta ahora o inicia un nuevo hilo.",
+  "f57d2947f511bc06": ["Reiniciando en ", ["seconds"], " s"],
   "f57d3bd76279358a": "Cómo rellenan los submódulos de git los nuevos worktrees. Los proyectos y su t3.json pueden anularlo.",
   "f58539dda26ef3a3": "Hilo movido",
   "f5891060a52467c2": ["L", ["start"], " a L", ["end"], " (antes)"],
@@ -24351,6 +24476,16 @@
   "fc1ade45e18cea7e": ["Fase ", ["title"]],
   "fc1af5f5b59bca35": "Este checkout ya no está disponible en el proyecto y entorno seleccionados.",
   "fc2202c0a18419b7": [["computer"], " ya está listo para acceder desde tus otros dispositivos."],
+  "fc24a0cbd95b86fd": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " actualización completada"],
+        "other": [["count"], " actualizaciones completadas"]
+      }
+    ]
+  ],
   "fc262e20cab5e51e": [
     [
       "count",
