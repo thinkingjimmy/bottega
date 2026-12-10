@@ -173,3 +173,4 @@ export const START_FILE_DRAG_CHANNEL = "desktop:start-file-drag";
 export const RESOLVE_DESKTOP_AUTH_RETURN_URL_CHANNEL = "bottega:resolve-desktop-auth-return-url";
 export const IS_CUSTOM_FRONTEND_CHANNEL = "desktop:is-custom-frontend";
 export const RESTORE_BUNDLED_FRONTEND_CHANNEL = "desktop:restore-bundled-frontend";
+export const CHOOSE_CUSTOM_FRONTEND_CHANNEL = "desktop:choose-custom-frontend";
