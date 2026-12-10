@@ -1445,6 +1445,7 @@
   "102c7f0fb471514a": "Os arquivos só estão disponíveis com um projeto aberto.",
   "10365074973908d6": "Falha na entrada de voz",
   "10380e725279d57a": "Verificando o download",
+  "104218af94c13aa3": [["computer"], " está offline"],
   "1045cbe6ba1ca0f2": "Não é possível abrir links.",
   "105b517d6f26eedd": ["Usar o modo claro de ", ["label"]],
   "105c3b2b04dec440": ["Não foi possível remover ", ["names"]],
@@ -6956,6 +6957,7 @@
     ["host"],
     ". Ajude-me a diagnosticar e corrigir o problema de ambiente abaixo:"
   ],
+  "488aaa576a96b837": "Reconectar todos",
   "48a25443db00cfd3": [
     [
       "count",
@@ -13740,6 +13742,7 @@
   "8c80d344438840fa": "Amarelo",
   "8c92f29a2b29adb5": "Alterações sem commit",
   "8c93ad0dee246874": "O login no ChatGPT no ambiente principal foi interrompido. Tente novamente.",
+  "8c97f8ed631ba03a": ["Reconectando ", ["computer"]],
   "8c9cb890056dbc1b": "Mover conversa para projeto",
   "8cab6609659bf27c": "Linha",
   "8cab6f88570418eb": "O armazenamento do navegador rejeitou a atualização, então este item ainda pode estar lá após recarregar.",
@@ -14016,6 +14019,17 @@
     "Esta conexão não tem permissão para alterar configurações em ",
     ["environment"],
     "."
+  ],
+  "90261666b759e570": [
+    "Reconectando ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " computador"],
+        "other": [["count"], " computadores"]
+      }
+    ]
   ],
   "9026f76bd6864dd6": [
     ["name"],
@@ -14840,6 +14854,7 @@
   "997dc025bc1296b3": [["duplicates"], " já salvas · ", ["available"], " para adicionar"],
   "99858026f977832b": "Validando o link de pareamento e preparando sua sessão.",
   "99890da181660409": "O servidor reiniciou antes do fim do turno.",
+  "998e182139538da3": "O computador pode estar suspenso ou desconectado.",
   "99910f405516c793": [
     [
       "status",
@@ -22085,6 +22100,7 @@
   "e419a0d544b3220c": "Não foi possível iniciar a atualização",
   "e41c3578557b5093": "Agrupada",
   "e41eecc03b8321a5": "Ask me before a new device connects",
+  "e420978dcac373c2": "Restaurando em segundo plano.",
   "e4213495c52a2956": "Falha ao interromper o turno atual.",
   "e42d269c5e4530d6": "Não foi possível executar o comando",
   "e42fd25c651cf773": "Desativado",
@@ -23086,6 +23102,16 @@
   "ee07cdc25d1562d0": "Atualizar o Codex",
   "ee09132fd00f7052": "em execução",
   "ee0fa654072fd5eb": "O rascunho rejeitou este anexo (duplicado ou limite de anexos atingido).",
+  "ee1c72d73048511b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " computador está offline"],
+        "other": [["count"], " computadores estão offline"]
+      }
+    ]
+  ],
   "ee21fef822c4f18b": "Nome de exibição",
   "ee22957b5fbb641a": "Esta conexão não pode pesquisar arquivos do host.",
   "ee29435a561b86a5": "Não agendada",

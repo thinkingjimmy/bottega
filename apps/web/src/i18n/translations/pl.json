@@ -1519,6 +1519,7 @@
   "102c7f0fb471514a": "Pliki są dostępne tylko wtedy, gdy projekt jest otwarty.",
   "10365074973908d6": "Wprowadzanie głosowe nie powiodło się",
   "10380e725279d57a": "Weryfikowanie pobrania",
+  "104218af94c13aa3": [["computer"], " jest offline"],
   "1045cbe6ba1ca0f2": "Otwieranie linków jest niedostępne.",
   "105b517d6f26eedd": ["Użyj trybu jasnego ", ["label"]],
   "105c3b2b04dec440": ["Nie udało się zdjąć ", ["names"]],
@@ -7336,6 +7337,7 @@
     ["host"],
     ". Pomóż mi zdiagnozować i naprawić poniższy problem ze środowiskiem:"
   ],
+  "488aaa576a96b837": "Połącz ponownie wszystkie",
   "48a25443db00cfd3": [
     [
       "count",
@@ -14528,6 +14530,7 @@
   "8c80d344438840fa": "Żółty",
   "8c92f29a2b29adb5": "Niezacommitowane zmiany",
   "8c93ad0dee246874": "Logowanie do ChatGPT w głównym środowisku zostało przerwane. Spróbuj ponownie.",
+  "8c97f8ed631ba03a": ["Ponowne łączenie z ", ["computer"]],
   "8c9cb890056dbc1b": "Przenieś wątek do projektu",
   "8cab6609659bf27c": "Line",
   "8cab6f88570418eb": "Pamięć przeglądarki odrzuciła aktualizację, więc ten wpis może nadal tam być po odświeżeniu.",
@@ -14809,6 +14812,19 @@
     "To połączenie nie ma uprawnień do zmiany ustawień na ",
     ["environment"],
     "."
+  ],
+  "90261666b759e570": [
+    "Ponowne łączenie z ",
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " komputerami"],
+        "many": [["count"], " komputerami"],
+        "one": [["count"], " komputerem"],
+        "other": [["count"], " komputerami"]
+      }
+    ]
   ],
   "9026f76bd6864dd6": [
     ["name"],
@@ -15686,6 +15702,7 @@
   "997dc025bc1296b3": [["duplicates"], " already saved · ", ["available"], " to add"],
   "99858026f977832b": "Sprawdzanie linku parowania i przygotowywanie Twojej sesji.",
   "99890da181660409": "The server restarted before the turn finished.",
+  "998e182139538da3": "Komputer może być uśpiony lub rozłączony.",
   "99910f405516c793": [
     [
       "status",
@@ -23507,6 +23524,7 @@
   "e419a0d544b3220c": "Nie udało się rozpocząć aktualizacji",
   "e41c3578557b5093": "Scalona",
   "e41eecc03b8321a5": "Ask me before a new device connects",
+  "e420978dcac373c2": "Przywracanie w tle.",
   "e4213495c52a2956": "Nie udało się przerwać bieżącej tury.",
   "e42d269c5e4530d6": "Nie można uruchomić polecenia",
   "e42fd25c651cf773": "Wyłączone",
@@ -24553,6 +24571,18 @@
   "ee07cdc25d1562d0": "Zaktualizuj Codex",
   "ee09132fd00f7052": "w toku",
   "ee0fa654072fd5eb": "Wersja robocza odrzuciła ten załącznik (duplikat lub osiągnięto limit załączników).",
+  "ee1c72d73048511b": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " komputery są offline"],
+        "many": [["count"], " komputerów jest offline"],
+        "one": [["count"], " komputer jest offline"],
+        "other": [["count"], " komputerów jest offline"]
+      }
+    ]
+  ],
   "ee21fef822c4f18b": "Nazwa wyświetlana",
   "ee22957b5fbb641a": "To połączenie nie może przeszukiwać plików hosta.",
   "ee29435a561b86a5": "Nie zaplanowano",

@@ -1436,6 +1436,7 @@
   "102c7f0fb471514a": "Filer är bara tillgängliga när ett projekt är öppet.",
   "10365074973908d6": "Röstinmatningen misslyckades",
   "10380e725279d57a": "Verifierar nedladdningen",
+  "104218af94c13aa3": [["computer"], " är offline"],
   "1045cbe6ba1ca0f2": "Det går inte att öppna länkar.",
   "105b517d6f26eedd": ["Använd ", ["label"], " i ljust läge"],
   "105c3b2b04dec440": ["Kunde inte ta bort ", ["names"]],
@@ -6926,6 +6927,7 @@
     ["host"],
     ". Hjälp mig att felsöka och åtgärda miljöproblemet nedan:"
   ],
+  "488aaa576a96b837": "Återanslut alla",
   "48a25443db00cfd3": [
     [
       "count",
@@ -13643,6 +13645,7 @@
   "8c80d344438840fa": "Gul",
   "8c92f29a2b29adb5": "Ej committade ändringar",
   "8c93ad0dee246874": "ChatGPT-inloggningen i den primära miljön avbröts. Försök igen.",
+  "8c97f8ed631ba03a": ["Återansluter ", ["computer"]],
   "8c9cb890056dbc1b": "Flytta tråden till ett projekt",
   "8cab6609659bf27c": "Linje",
   "8cab6f88570418eb": "Webbläsarens lagring avvisade uppdateringen, så posten kan finnas kvar efter en omladdning.",
@@ -13915,6 +13918,17 @@
     "Den här anslutningen saknar behörighet att ändra inställningar på ",
     ["environment"],
     "."
+  ],
+  "90261666b759e570": [
+    "Återansluter ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " dator"],
+        "other": [["count"], " datorer"]
+      }
+    ]
   ],
   "9026f76bd6864dd6": [
     ["name"],
@@ -14731,6 +14745,7 @@
   "997dc025bc1296b3": [["duplicates"], " redan sparade · ", ["available"], " kan läggas till"],
   "99858026f977832b": "Validerar parkopplingslänken och förbereder din session.",
   "99890da181660409": "Servern startades om innan omgången var klar.",
+  "998e182139538da3": "Datorn kan vara i viloläge eller frånkopplad.",
   "99910f405516c793": [
     [
       "status",
@@ -21932,6 +21947,7 @@
   "e419a0d544b3220c": "Kunde inte starta uppdateringen",
   "e41c3578557b5093": "Sammanslagen",
   "e41eecc03b8321a5": "Ask me before a new device connects",
+  "e420978dcac373c2": "Återställer i bakgrunden.",
   "e4213495c52a2956": "Det gick inte att avbryta den aktuella omgången.",
   "e42d269c5e4530d6": "Det gick inte att köra kommandot",
   "e42fd25c651cf773": "Inaktiverad",
@@ -22921,6 +22937,16 @@
   "ee07cdc25d1562d0": "Uppdatera Codex",
   "ee09132fd00f7052": "körs",
   "ee0fa654072fd5eb": "Utkastet avvisade den här bilagan (dubblett eller gränsen för bilagor nådd).",
+  "ee1c72d73048511b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " dator är offline"],
+        "other": [["count"], " datorer är offline"]
+      }
+    ]
+  ],
   "ee21fef822c4f18b": "Visningsnamn",
   "ee22957b5fbb641a": "Den här anslutningen kan inte söka i värdens filer.",
   "ee29435a561b86a5": "Inte schemalagd",
