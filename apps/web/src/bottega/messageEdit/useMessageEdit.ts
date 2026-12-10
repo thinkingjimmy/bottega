@@ -34,7 +34,10 @@ import {
   fileContextReference,
   imageContextReference,
   isResponseContextRecord,
+  terminalContextDraftFromRecord,
+  terminalContextReference,
 } from "~/lib/composerContextRecords";
+import type { TerminalContextDraft } from "~/lib/terminalContext";
 import { releaseDraftAttachments } from "~/lib/attachmentUploadQueue";
 import { randomUUID } from "~/lib/utils";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
@@ -117,6 +120,17 @@ export function beginMessageEdit(
       return replacement ? [[known.contextId, replacement] as const] : [];
     }),
   );
+  const terminalContexts: TerminalContextDraft[] = [];
+  for (const candidate of sourceRecords) {
+    const known = asKnownContextRecord(candidate);
+    if (known?.kind !== "terminal") continue;
+    const imported = terminalContextDraftFromRecord(known, threadRef.threadId);
+    const restored = terminalContexts.some((entry) => entry.id === imported.id)
+      ? { ...imported, id: randomUUID() }
+      : imported;
+    terminalContexts.push(restored);
+    replacementRefs.set(known.contextId, terminalContextReference(restored));
+  }
   const recalled = recallableComposerPrompt(
     message.text,
     new Set([...records.map((record) => record.contextId), ...replacementRefs.keys()]),
@@ -143,6 +157,11 @@ export function beginMessageEdit(
   store.setEnvironmentContexts(
     draftId,
     context.filter((record): record is EnvironmentContextRecord => record.kind === "environment"),
+  );
+  store.addTerminalContexts(
+    draftId,
+    terminalContexts.filter((entry) => referenced.has(terminalContextReference(entry).contextId)),
+    { appendReference: false },
   );
   if (reply) store.setReplyTo(draftId, reply);
   store.addImages(draftId, images, { allowDuplicates: true });
