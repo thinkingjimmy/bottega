@@ -94,6 +94,8 @@ function GitOverviewSheetContent(props: GitOverviewSheetProps) {
   const openPullRequest = useOpenPullRequest({
     replace: presentation === "sheet",
     context: selectedThread ?? undefined,
+    // bottega: Return to the Git inspector pane when backing out of a PR opened from it.
+    inspectorReturnToMode: isInspector ? "git" : undefined,
   });
   // A tracked repository instead of the thread's own folder: thread-only rows stay off for it.
   const repository = gitRepositoryTargetFromRoute(props.route.params);

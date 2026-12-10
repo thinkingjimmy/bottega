@@ -155,6 +155,13 @@ import { sourceControlClients } from "@t3tools/client-runtime/source-control-cli
 import { changeRequestTermKind } from "../../lib/changeRequestTerm";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { WorkflowRunsAbout } from "../workflows/WorkflowRunsAbout";
+// bottega: Support hosting PullRequestRouteScreen inside the third-column inspector and full-screen modal.
+import {
+  consumePullRequestInspectorAnchor,
+  openPullRequestAnchorFile,
+  pullRequestInspectorAppBarProps,
+  type PullRequestInspectorPresentation,
+} from "../apps/workspace/inspector/pullRequestInspector";
 
 function usePullRequestActivityRows(params: PullRequestParams, filter: ActivityFilter) {
   const navigation = useNavigation();
@@ -410,8 +417,15 @@ function usePullRequestToolbarHeight(bottomInset: number) {
   return useState(() => (Platform.OS === "android" ? bottomInset + buttonSize + 40 : 0));
 }
 
-export function PullRequestRouteScreen({ route }: StaticScreenProps<PullRequestParams>) {
-  const returnToList = useAndroidWorkspaceBack();
+export function PullRequestRouteScreen({
+  route,
+  inspectorPresentation,
+}: StaticScreenProps<PullRequestParams> & {
+  // bottega: Present maximize and param-update hooks when hosted in the third-column inspector.
+  readonly inspectorPresentation?: PullRequestInspectorPresentation;
+}) {
+  // bottega: Let the hosting thread own Android hardware Back while hosted in its inspector.
+  const returnToList = useAndroidWorkspaceBack(inspectorPresentation === undefined);
   const { layout } = useAdaptiveWorkspaceLayout();
   const navigation = useNavigation();
   const gt = useGT();
@@ -423,7 +437,13 @@ export function PullRequestRouteScreen({ route }: StaticScreenProps<PullRequestP
   const contentBottomInset = Platform.OS === "ios" ? insets.bottom : 0;
   // A link's query lands on this route; only the pull request's own fields go further.
   const params = useMemo(() => pullRequestParams(route.params), [route.params]);
-  usePullRequestEnvironmentFallback(params);
+  // bottega: Update inspector target params instead of mutating the hosting thread route.
+  usePullRequestEnvironmentFallback(
+    params,
+    inspectorPresentation && "onUpdateParams" in inspectorPresentation
+      ? inspectorPresentation.onUpdateParams
+      : undefined,
+  );
   const connected = usePullRequestConnected(params.environmentId);
   const [chosenSection, setSection] = useState<"overview" | "activity" | "guide">(() => {
     const kind = parsePullRequestAnchor(params.navigationUrl)?.kind;
@@ -482,15 +502,18 @@ export function PullRequestRouteScreen({ route }: StaticScreenProps<PullRequestP
     setSection(next);
   };
   const followLink = useEffectEvent(() => {
+    // bottega: Consume diff/code drill-in anchors once per inspector target so Back does not reopen PullRequestFile.
+    if (
+      openPullRequestAnchorFile({
+        params,
+        presentation: inspectorPresentation,
+        navigate: (name, fileParams) => navigation.navigate(name, fileParams),
+      })
+    ) {
+      return;
+    }
     const target = parsePullRequestAnchor(params.navigationUrl);
-    if (target?.kind === "diff" || target?.kind === "code") {
-      const commit = pullRequestLinkCommit(params.navigationUrl);
-      navigation.navigate("PullRequestFile", {
-        ...params,
-        path: "",
-        ...(commit ? { commit } : {}),
-      });
-    } else if (target?.kind === "timeline") {
+    if (target?.kind === "timeline") {
       selectSection("activity");
       activity.showTimeline();
     } else if (target?.kind === "commits") {
@@ -529,6 +552,8 @@ export function PullRequestRouteScreen({ route }: StaticScreenProps<PullRequestP
     const key = `${params.navigationUrl}:${params.navigationId ?? 0}`;
     if (activityContent.targetThread && openedDiscussion.current !== key) {
       openedDiscussion.current = key;
+      // bottega: Consume discussion anchors once so returning from PullRequestDiscussion does not re-open it.
+      consumePullRequestInspectorAnchor(inspectorPresentation);
       navigation.navigate("PullRequestDiscussion", {
         ...params,
         discussionId: activityContent.targetThread.id,
@@ -811,7 +836,13 @@ export function PullRequestRouteScreen({ route }: StaticScreenProps<PullRequestP
           subtitle={
             connected ? params.repository : gt`${{ repository: params.repository }} · Offline`
           }
-          onBack={layout.usesSplitView ? undefined : returnToList}
+          // bottega: Delegate inspector and full-screen modal header controls to pullRequestInspectorAppBarProps.
+          {...pullRequestInspectorAppBarProps({
+            presentation: inspectorPresentation,
+            usesSplitView: layout.usesSplitView,
+            returnToList,
+            maximizeLabel: gt`Maximize page`,
+          })}
           menus={verticalControls ? undefined : [pullRequestMenu]}
           androidSurface="screen"
           hideBottomBorder

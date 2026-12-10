@@ -38,6 +38,8 @@ import {
   PullRequestRouteScreen,
   PullRequestFileRouteScreen,
 } from "./features/pull-requests/PullRequestRouteScreen";
+// bottega: Full-screen modal host for pull requests maximized from the third-column inspector.
+import { PullRequestFullscreenRouteScreen } from "./features/apps/workspace/inspector/PullRequestInspectorPane";
 import { PullRequestFilesSheet } from "./features/pull-requests/PullRequestFiles";
 import { PullRequestReviewSheet } from "./features/pull-requests/PullRequestReviewSheet";
 import { PullRequestReviewersScreen } from "./features/pull-requests/PullRequestReviewersScreen";
@@ -659,6 +661,12 @@ const RootStackConfig = createWorkspaceStackNavigator({
         parse: { number: Number },
       },
       options: pageRoute({ duoMinimize: "never" }),
+    }),
+    // bottega: Maximized full-screen modal for a pull request opened from the third-column inspector.
+    PullRequestFullscreen: createNativeStackScreen({
+      if: () => !isHidden("pull-requests"),
+      screen: PullRequestFullscreenRouteScreen,
+      options: modalRoute({ header: "glass", itemStyle: "editor", duoMinimize: "never" }),
     }),
     PullRequestGuideStop: createNativeStackScreen({
       if: () => !isHidden("pull-requests"),
