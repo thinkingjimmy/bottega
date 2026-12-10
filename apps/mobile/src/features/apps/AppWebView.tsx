@@ -43,10 +43,13 @@ import {
   mobileAppDocument,
   mobileShellPath,
 } from "./appDocument";
-import { readMobileAppMessage } from "./AppWebView.logic";
+import {
+  nextMobileAppDocumentStatus,
+  readMobileAppMessage,
+  type MobileAppDocumentEvent,
+  type MobileAppDocumentStatus,
+} from "./AppWebView.logic";
 import { APP_ACCESS_REFRESH_LEAD_MS, mobileApps } from "./mobileApps";
-
-type DocumentStatus = "loading" | "ready" | "failed";
 
 export function AppWebView(props: {
   readonly app: AppDetail;
@@ -114,12 +117,14 @@ function AppDocument({
     ...(pin ? { pin } : {}),
     ...(typeof bottomInset === "number" ? { bottomInset } : {}),
   };
+  const isBase = app.appId === BOTTEGA_BASE_APP_ID;
   const bridge = useRef<ReturnType<typeof createAppBridge> | null>(null);
   const receive = useRef<((data: unknown) => void) | undefined>(undefined);
   const webView = useRef<Pick<WebView, "injectJavaScript"> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const statusRef = useRef<MobileAppDocumentStatus>("loading");
   const latest = useRef({ ...context, theme });
-  const [status, setStatus] = useState<DocumentStatus>("loading");
+  const [status, setStatus] = useState<MobileAppDocumentStatus>("loading");
   const [retrying, setRetrying] = useState(false);
   const [document] = useState(() => {
     const session = uuidv4();
@@ -169,11 +174,47 @@ function AppDocument({
     return pending;
   });
 
+  function fail() {
+    statusRef.current = nextMobileAppDocumentStatus(statusRef.current, "error", isBase);
+    clearTimeout(timer.current);
+    bridge.current?.close();
+    receive.current = undefined;
+    onHeader?.({});
+    onDock?.(null);
+    setStatus(statusRef.current);
+  }
+
+  const clearBaseChrome = useEffectEvent(() => {
+    onHeader?.({});
+    onDock?.(null);
+  });
+
+  const applyBridgeEvent = useEffectEvent((event: MobileAppDocumentEvent) => {
+    const next = nextMobileAppDocumentStatus(statusRef.current, event, isBase);
+    if (next === statusRef.current) return;
+    if (next === "failed") {
+      if (isBase) {
+        fail();
+      } else {
+        statusRef.current = "failed";
+        setStatus("failed");
+      }
+      return;
+    }
+    statusRef.current = next;
+    clearTimeout(timer.current);
+    setStatus(next);
+  });
   const handleHeader = useEffectEvent((header: BaseHeader) => {
+    applyBridgeEvent("baseRendered");
     onHeader?.(header);
   });
   const handleDock = useEffectEvent((dock: BaseDock | null) => {
     onDock?.(dock);
+  });
+  const handleRoute = useEffectEvent((nextRoute: string) => {
+    applyBridgeEvent("baseRendered");
+    onRoute(nextRoute);
   });
   const handleTogglePin = useEffectEvent(async () => {
     await onTogglePin?.();
@@ -196,11 +237,10 @@ function AppDocument({
       onShareCsv: (name, bytes) =>
         shareGeneratedAttachment({ bytes, attachment: { name, mimeType: "text/csv" }, signal }),
       onReady: () => {
-        clearTimeout(timer.current);
-        setStatus("ready");
+        applyBridgeEvent("bridgeReady");
       },
       onTask,
-      onRoute,
+      onRoute: handleRoute,
       ...(onHeader ? { onHeader: handleHeader } : {}),
       ...(onDock ? { onDock: handleDock } : {}),
       ...(onTogglePin ? { onTogglePin: handleTogglePin } : {}),
@@ -217,7 +257,7 @@ function AppDocument({
     const lifetime = new AbortController();
     const connection = makeBridge(lifetime.signal);
     bridge.current = connection;
-    timer.current = setTimeout(() => setStatus("failed"), 12_000);
+    timer.current = setTimeout(() => applyBridgeEvent("timeout"), 12_000);
     let active = true;
     let refreshTimer: ReturnType<typeof setTimeout>;
     function schedule(delay: number) {
@@ -239,8 +279,7 @@ function AppDocument({
       connection.close();
       bridge.current = null;
       receive.current = undefined;
-      handleHeader({});
-      handleDock(null);
+      clearBaseChrome();
     };
   }, []);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Send native appearance, permissions and language changes to the active document.
@@ -271,15 +310,6 @@ function AppDocument({
     lastDockActionSeq.current = dockActionRequest.seq;
     bridge.current?.dockAction(dockActionRequest.action);
   }, [dockActionRequest]);
-
-  function fail() {
-    clearTimeout(timer.current);
-    bridge.current?.close();
-    receive.current = undefined;
-    handleHeader({});
-    handleDock(null);
-    setStatus("failed");
-  }
 
   function onMessage(event: WebViewMessageEvent) {
     const incoming = readMobileAppMessage(event.nativeEvent.data, document.nonce);

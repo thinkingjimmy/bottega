@@ -20,6 +20,7 @@ import {
   type BaseHeader,
   type ModelSelection,
 } from "@t3tools/contracts";
+import { baseTargetFromRoute } from "@t3tools/contracts/baseRoutes";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import * as Schema from "effect/Schema";
 import { useGT, useMessages } from "gt-react-native";
@@ -45,6 +46,7 @@ import { resolveAppShortcutPin, resolveBaseAppBarState } from "./AppRouteScreen.
 import { AppWebView } from "./AppWebView";
 import { BaseNativeDockHost } from "./BaseNativeDock";
 import { mobileApps } from "./mobileApps";
+import { SettingsAppBar } from "./settings/SettingsAppBar";
 
 const RouteParams = Schema.Struct({
   environmentId: EnvironmentId,
@@ -92,7 +94,10 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
   const isBase = appId === BOTTEGA_BASE_APP_ID;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [currentRoute, setCurrentRoute] = useState<string>();
-  const [visitedTableList, setVisitedTableList] = useState(() => !baseTableFromRoute(route ?? ""));
+  const [visitedTableList, setVisitedTableList] = useState(() => {
+    const initial = baseTargetFromRoute(route ?? "");
+    return !initial.table && !initial.view && !initial.record;
+  });
   const [baseHeaderState, setBaseHeaderState] = useState<{
     readonly key: string | null;
     readonly value: BaseHeader;
@@ -119,12 +124,15 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
   const baseDock =
     documentKey !== null && baseDockState.key === documentKey ? baseDockState.value : null;
   const effectiveRoute = currentRoute ?? route ?? "";
-  const activeTable = isBase ? baseTableFromRoute(effectiveRoute) : undefined;
+  const baseTarget = isBase ? baseTargetFromRoute(effectiveRoute) : undefined;
+  const activeTable = baseTarget?.table;
+  const unresolvedTarget = Boolean(!activeTable && (baseTarget?.view || baseTarget?.record));
   const shortcutState = useAppShortcut(app, environmentId, effectiveRoute);
   const baseBar = resolveBaseAppBarState({
     appName: app?.name,
     fallbackTitle: gt`Base`,
     activeTable,
+    unresolvedTarget,
     header: baseHeader,
     visitedTableList,
   });
@@ -190,7 +198,8 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
         onTogglePin={isBase ? () => shortcutState.toggle?.() : undefined}
         onRoute={(nextRoute) => {
           setCurrentRoute(nextRoute);
-          if (isBase && !baseTableFromRoute(nextRoute)) {
+          const nextTarget = baseTargetFromRoute(nextRoute);
+          if (isBase && !nextTarget.table && !nextTarget.view && !nextTarget.record) {
             setVisitedTableList(true);
             updateBaseHeader(documentKey, {});
             updateBaseDock(documentKey, null);
@@ -207,17 +216,23 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
       className="flex-1 bg-screen"
       style={{ paddingTop: top, paddingBottom: useNativeBaseDock ? 0 : insets.bottom }}
     >
-      {isBase && baseBar.useMergedBar ? (
-        <AppBar
+      {isBase ? (
+        <SettingsAppBar
           title={baseBar.title}
           subtitle={baseBar.subtitle}
           guardBack
           onBack={() => (baseBar.interceptsBack ? triggerBaseBack() : navigation.goBack())}
-          actions={baseMoreAction ? [baseMoreAction] : []}
+          actions={
+            baseMoreAction
+              ? [baseMoreAction]
+              : baseBar.showsPinButton && shortcutState.action
+                ? [shortcutState.action]
+                : []
+          }
         />
       ) : (
         <AppBar
-          title={settingsOpen ? gt`App settings` : (app?.name ?? (isBase ? gt`Base` : gt`App`))}
+          title={settingsOpen ? gt`App settings` : (app?.name ?? gt`App`)}
           onClose={() => (settingsOpen ? setSettingsOpen(false) : navigation.goBack())}
           closeAccessibilityLabel={gt`Back`}
           actions={shortcutState.action && !settingsOpen ? [shortcutState.action] : []}
