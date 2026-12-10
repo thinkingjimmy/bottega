@@ -63,7 +63,7 @@ export function SidebarThreadHeader({
     // bottega: The earlier Bottega app's rhythm: the wordmark sits close under the window controls, then
     // New thread and Apps follow at one row pitch.
     <div className="flex flex-col">
-      <div className="-mt-1 mb-3.5 flex h-10 items-center gap-1">
+      <div className="isolate -mt-1 mb-3.5 flex h-10 items-center gap-1">
         <SidebarWordmarkLink />
         <div className="ms-auto flex shrink-0 items-center">
           {hasProjects ? projectScope : null}
@@ -145,14 +145,14 @@ export function SidebarHeaderIconButton({
             type="button"
             aria-label={label}
             {...rest}
-            className={cn("relative size-7 shrink-0", className)}
+            className={cn("relative size-7 shrink-0 not-pointer-fine:overflow-visible", className)}
           />
         }
       >
         {children}
         <span
           aria-hidden
-          className="pointer-events-none absolute left-1/2 top-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden"
+          className="absolute left-1/2 top-1/2 -z-10 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden"
         />
       </TooltipTrigger>
       <TooltipPopup side="top">{tooltip}</TooltipPopup>
