@@ -12,6 +12,7 @@ import {
 import {
   detectComposerPullRequestTrigger,
   isCurrencyAmountQuery,
+  isLineReferenceQuery,
   isPathWord,
 } from "@t3tools/shared/composerTrigger";
 import {
@@ -297,7 +298,7 @@ export function detectComposerTrigger(text: string, cursorInput: number): Compos
       rangeEnd: cursor,
     };
   }
-  if (!token.startsWith("@")) {
+  if (!token.startsWith("@") || isLineReferenceQuery(token.slice(1))) {
     return null;
   }
 
