@@ -1,9 +1,12 @@
 /**
- * [INPUT]: A WebView message and the active wrapper nonce.
- * [OUTPUT]: An authorized message or navigation signal, when present.
- * [POS]: The native side of the App document message boundary.
+ * [INPUT]: A WebView message, the active wrapper nonce, and document lifecycle events.
+ * [OUTPUT]: An authorized message or navigation signal, plus document loading/ready/failed transitions.
+ * [POS]: Pure native WebView boundary logic shared by AppWebView and its unit tests.
  * [PROTOCOL]: Update this header when making changes.
  */
+
+export type MobileAppDocumentStatus = "loading" | "ready" | "failed";
+export type MobileAppDocumentEvent = "bridgeReady" | "baseRendered" | "timeout" | "error";
 
 export function readMobileAppMessage(raw: string, nonce: string) {
   let envelope: { nonce?: string; message?: unknown } | null;
@@ -17,4 +20,16 @@ export function readMobileAppMessage(raw: string, nonce: string) {
   if (message && typeof message === "object" && "type" in message && message.type === "navigation")
     return { type: "navigation" } as const;
   return { type: "message", message } as const;
+}
+
+export function nextMobileAppDocumentStatus(
+  status: MobileAppDocumentStatus,
+  event: MobileAppDocumentEvent,
+  isBase: boolean,
+): MobileAppDocumentStatus {
+  if (event === "error") return "failed";
+  if (event === "timeout") return status === "loading" ? "failed" : status;
+  if (event === "bridgeReady") return isBase ? status : "ready";
+  if (event === "baseRendered") return isBase && status === "loading" ? "ready" : status;
+  return status;
 }

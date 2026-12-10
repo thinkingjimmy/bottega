@@ -80,13 +80,13 @@ export function BaseApp() {
   }, [ready, route]);
 
   useEffect(() => {
-    if (ready && nativeHeader && (!activeName || !usesTablePages)) {
+    if ((ready || catalog.error) && nativeHeader && (!activeName || !usesTablePages)) {
       void sdk.ui.setHeader?.({ narrow: usesTablePages }).catch(() => undefined);
     }
-    if (ready && nativeDock && (!activeName || !usesTablePages)) {
+    if ((ready || catalog.error) && nativeDock && (!activeName || !usesTablePages)) {
       void sdk.ui.setDock?.({ mode: "hidden" }).catch(() => undefined);
     }
-  }, [ready, nativeHeader, nativeDock, activeName, usesTablePages]);
+  }, [ready, catalog.error, nativeHeader, nativeDock, activeName, usesTablePages]);
 
   useEffect(() => {
     const root = document.documentElement;

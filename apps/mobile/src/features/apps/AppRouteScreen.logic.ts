@@ -1,5 +1,5 @@
 /**
- * [INPUT]: The active App, selected Base table, host catalog, write permission, and mobile Base header state.
+ * [INPUT]: The active App, selected Base table or unresolved target, host catalog, write permission, and mobile Base header state.
  * [OUTPUT]: Pin decisions and unified single-bar Base navigation chrome state.
  * [POS]: Pure route-bar logic shared by AppRouteScreen and its unit tests.
  * [PROTOCOL]: Update this header when making changes.
@@ -35,18 +35,24 @@ export function resolveBaseAppBarState(input: {
   readonly appName: string | undefined;
   readonly fallbackTitle: string;
   readonly activeTable: string | undefined;
+  readonly unresolvedTarget?: boolean | undefined;
   readonly header: BaseHeader;
   readonly visitedTableList: boolean;
 }) {
-  const { appName, fallbackTitle, activeTable, header, visitedTableList } = input;
-  const useMergedBar = Boolean(activeTable && header.narrow);
+  const { appName, fallbackTitle, activeTable, unresolvedTarget, header, visitedTableList } = input;
+  const hasTableHeader = Boolean(
+    header.narrow === true && (header.title !== undefined || header.hasOverlay !== undefined),
+  );
+  const useMergedBar = Boolean(activeTable && hasTableHeader);
+  const pendingOrNarrowTable = Boolean(activeTable && header.narrow !== false);
   const canReturnToTableList = Boolean(useMergedBar && visitedTableList);
   return {
     useMergedBar,
-    title: useMergedBar ? header.title || activeTable! : (appName ?? fallbackTitle),
+    title: pendingOrNarrowTable ? header.title || activeTable! : (appName ?? fallbackTitle),
     subtitle: useMergedBar ? header.subtitle : undefined,
     canReturnToTableList,
     interceptsBack: Boolean(canReturnToTableList || (useMergedBar && header.hasOverlay)),
     showsMoreButton: useMergedBar,
+    showsPinButton: !pendingOrNarrowTable && !unresolvedTarget,
   };
 }
