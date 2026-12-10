@@ -243,6 +243,23 @@ export function latestProviderCheckedAt(
   );
 }
 
+export function hasRemainingProviderFailureOnDevice(
+  providers: ReadonlyArray<ServerProvider>,
+  visibleAfterIso: string | undefined,
+  succeededInstanceIds: ReadonlySet<ProviderInstanceId>,
+): boolean {
+  return providers.some((provider) => {
+    if (succeededInstanceIds.has(provider.instanceId)) return false;
+    const status = provider.updateState?.status;
+    if (status !== "failed" && status !== "unchanged") return false;
+    const finishedAt = provider.updateState?.finishedAt ?? null;
+    if (visibleAfterIso !== undefined && (finishedAt === null || finishedAt < visibleAfterIso)) {
+      return false;
+    }
+    return true;
+  });
+}
+
 function formatVersion(value: string): string {
   return value.startsWith("v") ? value : `v${value}`;
 }
@@ -609,7 +626,9 @@ export function deriveUnifiedUpdateModel(
     if (status === "failed") {
       failedBatchEnvironmentIds.push(machine.environmentId);
       const canRetryBatchMachine =
-        !run?.trackSwitch && (machine.server !== null || restoredRetry !== null);
+        !run?.trackSwitch &&
+        (machine.server !== null || restoredRetry !== null) &&
+        !updatingProviderEnvironmentIds.has(machine.environmentId);
       ensureGroup(machine.environmentId, machine.label).items.push({
         id: `batch-machine:${machine.environmentId}:${machine.failure ?? "failed"}`,
         dismissKey: null,
@@ -737,6 +756,18 @@ export function deriveUnifiedUpdateModel(
   }
 
   // 5. Local & Remote Providers (across ALL connected environments)
+  const serverConflictEnvIds = new Set<EnvironmentId>(activeStandaloneServerIds);
+  for (const view of runMachines) {
+    if (view.status !== "done" && view.status !== "failed") {
+      serverConflictEnvIds.add(view.machine.environmentId);
+    }
+  }
+  if (run !== null && (run.phase === "countdown" || run.phase === "installing")) {
+    for (const machine of machines) {
+      if (machine.hostedByThisApp) serverConflictEnvIds.add(machine.environmentId);
+    }
+  }
+
   const providerSuccessEntries: Array<{
     readonly environmentId: EnvironmentId;
     readonly machineLabel: string;
@@ -802,11 +833,11 @@ export function deriveUnifiedUpdateModel(
       const status = provider.updateState?.status;
       if (status === "failed") {
         const targetVersion = provider.versionAdvisory?.latestVersion ?? null;
-        // Strictly trust the scoped command's eligible targets so read-only connections and
-        // ambiguous installations never show a no-op Retry button.
-        const canRetry = retryableProviderKeys.has(
-          providerRetryKey(environmentId, provider.instanceId),
-        );
+        // Strictly trust the scoped command's eligible targets and block retries while a
+        // server or desktop restart is active on the same device.
+        const canRetry =
+          !serverConflictEnvIds.has(environmentId) &&
+          retryableProviderKeys.has(providerRetryKey(environmentId, provider.instanceId));
         ensureGroup(environmentId).items.push({
           id: dismissKey,
           dismissKey,

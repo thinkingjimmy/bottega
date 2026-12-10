@@ -23,6 +23,11 @@ import type {
   UpdateRunMachineView,
 } from "~/components/sidebar/updateEverything.logic";
 import {
+  clearBatchMachineProviderFailure,
+  readUpdateEverythingRun,
+  setUpdateEverythingRun,
+} from "~/components/sidebar/updateEverythingRun";
+import {
   filterProviderRunsForToast,
   handleBatchUpdateResultToast,
   registerVisibleSidebarUpdateAnchor,
@@ -34,6 +39,7 @@ import {
 } from "./sidebarUpdateSurface";
 import {
   deriveUnifiedUpdateModel,
+  hasRemainingProviderFailureOnDevice,
   providerRetryKey,
   UNIFIED_UPDATE_SLOW_AFTER_MS,
   type DeriveUnifiedUpdateModelInput,
@@ -597,5 +603,171 @@ describe("sidebarUpdateSurface toast deduplication", () => {
         { quiet: false },
       ),
     ).toBe(true);
+  });
+
+  it("blocks provider retry while a standalone server update or active batch restart is running on the same device", () => {
+    const failedLocal = makeProvider("claudeAgent", {
+      updateState: {
+        status: "failed",
+        startedAt: "2026-12-10T10:01:00.000Z",
+        finishedAt: "2026-12-10T10:02:00.000Z",
+        message: "Checksum failed.",
+        output: null,
+      },
+    });
+    const failedRemote = makeProvider("claudeAgent", {
+      updateState: {
+        status: "failed",
+        startedAt: "2026-12-10T10:01:00.000Z",
+        finishedAt: "2026-12-10T10:02:00.000Z",
+        message: "Checksum failed.",
+        output: null,
+      },
+    });
+
+    const model = deriveUnifiedUpdateModel(
+      baseInput({
+        machines: [
+          {
+            environmentId: LOCAL_ENV,
+            label: "MacBook Pro",
+            hostedByThisApp: true,
+            connected: true,
+            updateState: { status: "idle" },
+          },
+          {
+            environmentId: REMOTE_ENV,
+            label: "Mac mini",
+            hostedByThisApp: false,
+            connected: true,
+            updateState: {
+              status: "running",
+              stage: "downloading",
+              fromVersion: "0.1.24",
+              targetVersion: "0.1.25",
+            },
+          },
+        ],
+        providersByEnvironment: new Map([
+          [LOCAL_ENV, [failedLocal]],
+          [REMOTE_ENV, [failedRemote]],
+        ]),
+        retryableProviderKeys: new Set([
+          providerRetryKey(LOCAL_ENV, failedLocal.instanceId),
+          providerRetryKey(REMOTE_ENV, failedRemote.instanceId),
+        ]),
+      }),
+    );
+
+    const localGroup = model.deviceGroups.find((group) => group.id === LOCAL_ENV);
+    const remoteGroup = model.deviceGroups.find((group) => group.id === REMOTE_ENV);
+    expect(localGroup?.items.find((item) => item.kind === "provider")?.retryAction).toMatchObject({
+      kind: "provider",
+      environmentId: LOCAL_ENV,
+    });
+    expect(remoteGroup?.items.find((item) => item.kind === "provider")?.retryAction).toBeNull();
+    expect(model.retryAllActions).toEqual([
+      {
+        kind: "provider",
+        environmentId: LOCAL_ENV,
+        instanceId: failedLocal.instanceId,
+        driver: failedLocal.driver,
+      },
+    ]);
+  });
+
+  it("checks remaining provider failures on a device and reconciles batch machine providerFailure", () => {
+    const failedClaude = makeProvider("claudeAgent", {
+      updateState: {
+        status: "failed",
+        startedAt: "2026-12-10T10:01:00.000Z",
+        finishedAt: "2026-12-10T10:02:00.000Z",
+        message: "Claude failed.",
+        output: null,
+      },
+    });
+    const failedCodex = makeProvider("codex", {
+      updateState: {
+        status: "failed",
+        startedAt: "2026-12-10T10:01:00.000Z",
+        finishedAt: "2026-12-10T10:02:00.000Z",
+        message: "Codex failed.",
+        output: null,
+      },
+    });
+
+    expect(
+      hasRemainingProviderFailureOnDevice(
+        [failedClaude, failedCodex],
+        "2026-12-10T10:00:00.000Z",
+        new Set([failedClaude.instanceId]),
+      ),
+    ).toBe(true);
+    expect(
+      hasRemainingProviderFailureOnDevice(
+        [failedClaude, failedCodex],
+        "2026-12-10T10:00:00.000Z",
+        new Set([failedClaude.instanceId, failedCodex.instanceId]),
+      ),
+    ).toBe(false);
+
+    const remoteTarget: ServerUpdateTarget = {
+      environmentId: REMOTE_ENV,
+      serverLabel: "Mac mini",
+      selfUpdate: "boot-service",
+      targetVersion: "0.1.25",
+    };
+    try {
+      // Case 1: server + provider both failed -> clearing providerFailure keeps server failure retryable.
+      setUpdateEverythingRun(() => ({
+        localVersion: null,
+        phase: "servers",
+        restartAt: null,
+        machines: [
+          {
+            environmentId: REMOTE_ENV,
+            label: "Mac mini",
+            updatesProviders: true,
+            server: remoteTarget,
+            handedOffVersion: null,
+            startedAt: NOW - 10_000,
+            result: "failed",
+            failure: "Server timed out.",
+            providerFailure: "Claude failed.",
+          },
+        ],
+      }));
+      clearBatchMachineProviderFailure(REMOTE_ENV);
+      expect(readUpdateEverythingRun()?.machines[0]).toMatchObject({
+        environmentId: REMOTE_ENV,
+        result: "failed",
+        failure: "Server timed out.",
+        providerFailure: null,
+      });
+
+      // Case 2: server already succeeded (server: null) + provider failed -> clearing settles and closes run.
+      setUpdateEverythingRun(() => ({
+        localVersion: null,
+        phase: "servers",
+        restartAt: null,
+        machines: [
+          {
+            environmentId: REMOTE_ENV,
+            label: "Mac mini",
+            updatesProviders: true,
+            server: null,
+            handedOffVersion: null,
+            startedAt: NOW - 10_000,
+            result: "failed",
+            failure: "Claude failed.",
+            providerFailure: "Claude failed.",
+          },
+        ],
+      }));
+      clearBatchMachineProviderFailure(REMOTE_ENV);
+      expect(readUpdateEverythingRun()).toBeNull();
+    } finally {
+      setUpdateEverythingRun(() => null);
+    }
   });
 });

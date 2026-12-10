@@ -226,10 +226,11 @@ export function useUpdateEverything(
             });
             for (const machine of machinesById.values()) {
               if (machine.server === null) {
-                settleUpdateRunMachine(
-                  machine.environmentId,
-                  providerFailures.get(machine.environmentId) ?? null,
-                );
+                // bottega: Record providerFailure on providers-only batch machines so hub retries can reconcile them.
+                const failure = providerFailures.get(machine.environmentId) ?? null;
+                settleUpdateRunMachine(machine.environmentId, failure, {
+                  providerFailure: failure,
+                });
               }
             }
             const serversStartedAt = Date.now();

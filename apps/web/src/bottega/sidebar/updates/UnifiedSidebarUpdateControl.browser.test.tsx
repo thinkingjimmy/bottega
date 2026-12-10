@@ -6,6 +6,7 @@
  */
 
 import { RegistryContext } from "@effect/atom-react";
+import { serverUpdateStateAtom } from "@t3tools/client-runtime/state/server";
 import {
   EnvironmentId,
   ProviderDriverKind,
@@ -22,6 +23,7 @@ import type { ServerUpdateOutcome, ServerUpdateTarget } from "~/components/Serve
 import { SidebarUpdatePill } from "~/components/sidebar/SidebarUpdatePill";
 import type { UpdateEverythingMachine } from "~/components/sidebar/updateEverything.logic";
 import {
+  readUpdateEverythingRun,
   setUpdateEverythingRun,
   showUpdateEverythingResult,
   waitForUpdateRestart,
@@ -195,10 +197,14 @@ function acquireFixture(): Disposable {
   mocks.updateServer.mockReset().mockResolvedValue({ status: "updated" });
   mocks.checkProviders.mockReset().mockResolvedValue(undefined);
   setUpdateEverythingRun(() => null);
+  appAtomRegistry.set(serverUpdateStateAtom(LOCAL_ENV), { status: "idle" });
+  appAtomRegistry.set(serverUpdateStateAtom(REMOTE_ENV), { status: "idle" });
   resetSidebarUpdateSurface();
   return {
     [Symbol.dispose]: () => {
       setUpdateEverythingRun(() => null);
+      appAtomRegistry.set(serverUpdateStateAtom(LOCAL_ENV), { status: "idle" });
+      appAtomRegistry.set(serverUpdateStateAtom(REMOTE_ENV), { status: "idle" });
       resetSidebarUpdateSurface();
     },
   };
@@ -501,5 +507,130 @@ describe("UnifiedSidebarUpdateControl", () => {
     )!;
     expect(anchor.offsetWidth).toBe(28);
     expect(anchor.offsetHeight).toBe(28);
+  });
+
+  it("blocks provider retry right before execution when a server update starts on the same device", async () => {
+    using _fixture = acquireFixture();
+    const failedClaude = makeProviderCandidate("claudeAgent", {
+      updateState: {
+        status: "failed",
+        startedAt: "2026-12-10T10:01:00.000Z",
+        finishedAt: "2026-12-10T10:02:00.000Z",
+        message: "Package checksum failed.",
+        output: null,
+      },
+    });
+    mocks.providerMachines = [
+      { environmentId: LOCAL_ENV, label: "MacBook Pro", candidates: [failedClaude] },
+    ];
+
+    await using screen = await render(
+      <RegistryContext.Provider value={appAtomRegistry}>
+        <div className="flex h-screen items-end p-8">
+          <ul>
+            <SidebarUpdatePill />
+          </ul>
+        </div>
+      </RegistryContext.Provider>,
+    );
+
+    await act(() => {
+      mocks.providersByEnvironment = new Map([[LOCAL_ENV, [failedClaude]]]);
+      mocks.notifyProviders();
+    });
+
+    const anchor = screen.container.querySelector<HTMLButtonElement>(
+      '[data-sidebar-update-anchor="true"]',
+    )!;
+    await userEvent.click(anchor);
+    await expect.element(page.getByText("Update center")).toBeVisible();
+
+    // A standalone server update starts on this device right before Retry is clicked.
+    appAtomRegistry.set(serverUpdateStateAtom(LOCAL_ENV), {
+      status: "running",
+      stage: "downloading",
+      fromVersion: "0.1.24",
+      targetVersion: "0.1.25",
+    });
+
+    await userEvent.click(page.getByRole("button", { name: "Retry", exact: true }).first());
+    expect(mocks.updateOneProvider).not.toHaveBeenCalled();
+  });
+
+  it("reconciles batch provider failure after Retry all so a succeeding server retry settles and closes the batch", async () => {
+    using _fixture = acquireFixture();
+    const failedClaude = makeProviderCandidate("claudeAgent", {
+      updateState: {
+        status: "failed",
+        startedAt: "2026-12-10T10:01:00.000Z",
+        finishedAt: "2026-12-10T10:02:00.000Z",
+        message: "Claude failed.",
+        output: null,
+      },
+    });
+    const remoteTarget: ServerUpdateTarget = {
+      environmentId: REMOTE_ENV,
+      serverLabel: "Mac mini",
+      selfUpdate: "boot-service",
+      targetVersion: "0.1.25",
+    };
+    mocks.providerMachines = [
+      { environmentId: REMOTE_ENV, label: "Mac mini", candidates: [failedClaude] },
+    ];
+    const callOrder: string[] = [];
+    mocks.updateOneProvider.mockImplementation(async () => {
+      callOrder.push("provider");
+      return true;
+    });
+    mocks.updateServer.mockImplementation(async () => {
+      callOrder.push("server");
+      return { status: "updated" };
+    });
+
+    await using screen = await render(
+      <RegistryContext.Provider value={appAtomRegistry}>
+        <div className="flex h-screen items-end p-8">
+          <ul>
+            <SidebarUpdatePill />
+          </ul>
+        </div>
+      </RegistryContext.Provider>,
+    );
+
+    await act(() => {
+      mocks.providersByEnvironment = new Map([[REMOTE_ENV, [failedClaude]]]);
+      setUpdateEverythingRun(() => ({
+        localVersion: null,
+        phase: "servers",
+        restartAt: null,
+        machines: [
+          {
+            environmentId: REMOTE_ENV,
+            label: "Mac mini",
+            updatesProviders: true,
+            server: remoteTarget,
+            handedOffVersion: null,
+            startedAt: FIXED_EPOCH - 10_000,
+            result: "failed",
+            failure: "Server timed out.",
+            providerFailure: "Claude failed.",
+          },
+        ],
+      }));
+      mocks.notifyProviders();
+    });
+
+    const anchor = screen.container.querySelector<HTMLButtonElement>(
+      '[data-sidebar-update-anchor="true"]',
+    )!;
+    await userEvent.click(anchor);
+    await expect.element(page.getByText("Update center")).toBeVisible();
+
+    await userEvent.click(page.getByRole("button", { name: "Retry all" }));
+
+    await vi.waitFor(() => {
+      expect(callOrder).toEqual(["provider", "server"]);
+      expect(readUpdateEverythingRun()).toBeNull();
+    });
   });
 });

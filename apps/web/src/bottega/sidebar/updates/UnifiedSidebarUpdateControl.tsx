@@ -8,7 +8,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { managedUpdatesDenial } from "@t3tools/client-runtime/contract-labels";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId, ProviderInstanceId } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT, useMessages } from "gt-react";
 import {
@@ -43,6 +43,7 @@ import {
   type UpdateRunMachineView,
 } from "~/components/sidebar/updateEverything.logic";
 import {
+  clearBatchMachineProviderFailure,
   confirmUpdateRestartNow,
   dismissSettledUpdateRunMachine,
   postponeUpdateRestart,
@@ -72,7 +73,9 @@ import {
   clearBatchUpdateSuccess,
   clearServerUpdateOutcome,
   dismissServerUpdateOutcome,
+  getLiveEnvironmentProviders,
   hasLiveActiveProviderUpdate,
+  hasLiveServerUpdate,
   registerVisibleSidebarUpdateAnchor,
   setActiveVisibleDesktopErrorMessage,
   useRecentBatchUpdateSuccess,
@@ -90,6 +93,7 @@ import {
 } from "./UnifiedUpdatePopovers";
 import {
   deriveUnifiedUpdateModel,
+  hasRemainingProviderFailureOnDevice,
   latestProviderCheckedAt,
   providerRetryKey,
   UNIFIED_SUCCESS_VISIBLE_MS,
@@ -432,31 +436,83 @@ export function UnifiedSidebarUpdateControl({
       ),
     );
 
-  const runRetryAction = async (retry: UnifiedRetryAction) => {
-    if (retry.kind === "desktop-download") {
-      await downloadLocal();
+  const hasProviderDeviceConflict = (environmentId: EnvironmentId): boolean => {
+    if (hasLiveServerUpdate(environmentId)) return true;
+    const machine = updates.machines.find((entry) => entry.environmentId === environmentId);
+    if (machine?.updateState.status === "running") return true;
+    const liveRun = readUpdateEverythingRun();
+    if (liveRun === null) return false;
+    if (
+      liveRun.machines.some(
+        (entry) => entry.environmentId === environmentId && entry.result === null,
+      )
+    ) {
+      return true;
+    }
+    return (
+      (liveRun.phase === "countdown" || liveRun.phase === "installing") &&
+      machine?.hostedByThisApp === true
+    );
+  };
+
+  const reconcileBatchProviderRetries = (
+    environmentId: EnvironmentId,
+    succeededInstanceIds: ReadonlySet<ProviderInstanceId>,
+  ) => {
+    if (succeededInstanceIds.size === 0) return;
+    const liveProviders = getLiveEnvironmentProviders(environmentId);
+    const deviceProviders =
+      liveProviders && liveProviders.length > 0
+        ? liveProviders
+        : (providersByEnvironment.get(environmentId) ?? []);
+    if (
+      hasRemainingProviderFailureOnDevice(
+        deviceProviders,
+        effectiveVisibleAfterByEnv.get(environmentId),
+        succeededInstanceIds,
+      )
+    ) {
       return;
+    }
+    clearBatchMachineProviderFailure(environmentId);
+  };
+
+  const runRetryAction = async (retry: UnifiedRetryAction): Promise<boolean> => {
+    if (retry.kind === "desktop-download") {
+      return downloadLocal();
     }
     if (retry.kind === "desktop-install") {
-      await restartLocal(retry.version);
-      return;
+      return restartLocal(retry.version);
     }
     if (retry.kind === "batch-server") {
+      if (
+        updates.providers.updatingEnvironmentIds.has(retry.environmentId) ||
+        hasLiveActiveProviderUpdate(retry.environmentId)
+      ) {
+        return false;
+      }
       retryFailedUpdateRunServers(updateServer, restoredBatchRetriesMap(), retry.environmentId);
-      return;
+      return true;
     }
     if (retry.kind === "server") {
-      if (!(await confirmStandaloneServerRetry(retry.target))) return;
+      if (!(await confirmStandaloneServerRetry(retry.target))) return false;
       clearServerUpdateOutcome(retry.target.environmentId);
-      await updateServer(retry.target);
-      return;
+      return (await updateServer(retry.target)).status === "updated";
     }
-    await updates.providers.updateOne?.(retry.environmentId, retry.instanceId);
+    if (hasProviderDeviceConflict(retry.environmentId)) {
+      return false;
+    }
+    return (await updates.providers.updateOne?.(retry.environmentId, retry.instanceId)) ?? false;
   };
 
   const handleRetryItem = (retry: UnifiedRetryAction) => {
     if (popoverMode === "peek") setPopoverMode("closed");
-    void runRetryAction(retry);
+    void (async () => {
+      const succeeded = await runRetryAction(retry);
+      if (succeeded && retry.kind === "provider") {
+        reconcileBatchProviderRetries(retry.environmentId, new Set([retry.instanceId]));
+      }
+    })();
   };
 
   const handleRetryAll = (actions: ReadonlyArray<UnifiedRetryAction>) => {
@@ -466,13 +522,32 @@ export function UnifiedSidebarUpdateControl({
     const otherTargets = actions.filter(
       (entry) => entry.kind !== "provider" && entry.kind !== "batch-server",
     );
-    // Finish provider retries before restarting servers on the same device.
+    // Finish provider retries and reconcile batch provider failures before restarting servers.
     void (async () => {
       if (providerTargets.length > 0) {
-        await Promise.all(providerTargets.map((retry) => runRetryAction(retry)));
+        const results = await Promise.all(
+          providerTargets.map(async (retry) => ({
+            retry,
+            succeeded: await runRetryAction(retry),
+          })),
+        );
+        const succeededByEnv = new Map<EnvironmentId, Set<ProviderInstanceId>>();
+        for (const { retry, succeeded } of results) {
+          if (!succeeded) continue;
+          let set = succeededByEnv.get(retry.environmentId);
+          if (!set) {
+            set = new Set();
+            succeededByEnv.set(retry.environmentId, set);
+          }
+          set.add(retry.instanceId);
+        }
+        for (const [environmentId, succeededIds] of succeededByEnv) {
+          reconcileBatchProviderRetries(environmentId, succeededIds);
+        }
       }
-      if (batchTargets.length > 0) {
-        retryFailedUpdateRunServers(updateServer, restoredBatchRetriesMap());
+      for (const retry of batchTargets) {
+        if (hasLiveActiveProviderUpdate(retry.environmentId)) continue;
+        retryFailedUpdateRunServers(updateServer, restoredBatchRetriesMap(), retry.environmentId);
       }
       for (const retry of otherTargets) {
         await runRetryAction(retry);
