@@ -263,37 +263,62 @@ it.effect("mints a Bottega Connect credential under the host's device approval s
   ),
 );
 
-it.effect("refuses credential minting for a peer in blockedConnectPeers", () =>
-  withService({}, ({ mintCredential, updateSettings, connectCredentialRequests }) =>
-    Effect.gen(function* () {
-      yield* updateSettings({
-        blockedConnectPeers: ["blocked-jkt"],
-        disconnectedConnectDevices: [
-          { key: "blocked-jkt", label: "Phone", deviceType: "mobile", os: "Android" },
-        ],
-      });
-      const proof = yield* signRelayJwt({
-        privateKey: cloudMintKeys.privateKey,
-        typ: RELAY_MINT_REQUEST_TYP,
-        payload: {
-          iss: "https://relay.test",
-          aud: "t3-env:environment-1",
-          sub: "cloud-user-1",
-          jti: "mint-blocked-jti-1",
-          iat: 0,
-          exp: 60,
-          environmentId: "environment-1",
-          clientProofKeyThumbprint: "blocked-jkt",
-          cnf: { jkt: "blocked-jkt" },
-          nonce: "mint-blocked-nonce-1",
-          scope: ["environment:connect"],
-        },
-      }).pipe(Effect.provide(NodePlatformCrypto.layerSignature));
-      const error = yield* mintCredential({ proof }).pipe(Effect.flip);
-      assert.equal(error._tag, "CloudLinkProofRejectedError");
-      assert.deepEqual(connectCredentialRequests, []);
-    }),
-  ),
+it.effect(
+  "refuses credential minting for a disconnected peer only when device approval is required",
+  () =>
+    withService({}, ({ mintCredential, updateSettings, connectCredentialRequests }) =>
+      Effect.gen(function* () {
+        yield* updateSettings({
+          requireConnectDeviceApproval: true,
+          blockedConnectPeers: ["blocked-jkt"],
+          disconnectedConnectDevices: [
+            { key: "blocked-jkt", label: "Phone", deviceType: "mobile", os: "Android" },
+          ],
+        });
+        const proof = yield* signRelayJwt({
+          privateKey: cloudMintKeys.privateKey,
+          typ: RELAY_MINT_REQUEST_TYP,
+          payload: {
+            iss: "https://relay.test",
+            aud: "t3-env:environment-1",
+            sub: "cloud-user-1",
+            jti: "mint-blocked-jti-1",
+            iat: 0,
+            exp: 60,
+            environmentId: "environment-1",
+            clientProofKeyThumbprint: "blocked-jkt",
+            cnf: { jkt: "blocked-jkt" },
+            nonce: "mint-blocked-nonce-1",
+            scope: ["environment:connect"],
+          },
+        }).pipe(Effect.provide(NodePlatformCrypto.layerSignature));
+        const error = yield* mintCredential({ proof }).pipe(Effect.flip);
+        assert.equal(error._tag, "CloudLinkProofRejectedError");
+        assert.deepEqual(connectCredentialRequests, []);
+
+        // Without device approval, mint succeeds so /oauth/token can return a structured refusal reason.
+        yield* updateSettings({ requireConnectDeviceApproval: false });
+        const proof2 = yield* signRelayJwt({
+          privateKey: cloudMintKeys.privateKey,
+          typ: RELAY_MINT_REQUEST_TYP,
+          payload: {
+            iss: "https://relay.test",
+            aud: "t3-env:environment-1",
+            sub: "cloud-user-1",
+            jti: "mint-blocked-jti-2",
+            iat: 0,
+            exp: 60,
+            environmentId: "environment-1",
+            clientProofKeyThumbprint: "blocked-jkt",
+            cnf: { jkt: "blocked-jkt" },
+            nonce: "mint-blocked-nonce-2",
+            scope: ["environment:connect"],
+          },
+        }).pipe(Effect.provide(NodePlatformCrypto.layerSignature));
+        yield* mintCredential({ proof: proof2 });
+        assert.lengthOf(connectCredentialRequests, 1);
+      }),
+    ),
 );
 
 it.effect("mints for a signed-out key and for a legacy blocked key without a card", () =>

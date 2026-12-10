@@ -17,7 +17,8 @@ import { View } from "react-native";
 import { AppText as Text } from "../../components/ui/AppText";
 import { environmentCatalog } from "../../connection/catalog";
 import { cn } from "../../lib/cn";
-// bottega: Surface relay offline health status and compact diagnosis actions in Connect.
+// bottega: Surface relay offline health status, live host versions, and compact diagnosis actions in Connect.
+import { resolveDiagnosisServerVersion } from "@t3tools/client-runtime/bottega/connect-refusal";
 import { ConnectionDiagnosisActions } from "../apps/connect/ConnectionDiagnosisActions";
 import { relayEnvironmentDiscovery } from "../../state/relay";
 
@@ -40,16 +41,22 @@ export function useConnectionDiagnosis(
   if (presentation === null || !presentation.entry.enabled) return { diagnosis: null, state };
   const phase = presentation.connection.phase;
   if (phase === "connected" || phase === "unsupported") return { diagnosis: null, state };
-  const relayOnly =
-    connectionRoutes(presentation.entry).length === 1 && hasRelayRoute(presentation.entry);
+  const hasRelay = hasRelayRoute(presentation.entry);
+  const relayOnly = connectionRoutes(presentation.entry).length === 1 && hasRelay;
+  const discoveredStatus = Option.getOrNull(relayStatus ?? Option.none());
   const diagnosis = presentConnectionDiagnosis(
     {
       hostLabel: presentation.entry.target.label,
       state,
       via: relayOnly ? "relay" : "direct",
-      relayStatus: relayOnly ? Option.getOrNull(relayStatus ?? Option.none()) : null,
+      relayStatus: relayOnly ? discoveredStatus : null,
       clientVersion: Constants.expoConfig?.version,
-      serverVersion: presentation.serverConfig?.environment.serverVersion,
+      // bottega: Prefer live relay-discovered host version over stale cached serverConfig when disconnected.
+      serverVersion: resolveDiagnosisServerVersion({
+        cachedServerVersion: presentation.serverConfig?.environment.serverVersion,
+        discoveredStatus,
+        useDiscovered: hasRelay || state.lastFailure?.via === "relay",
+      }),
     },
     messages,
   );

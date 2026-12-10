@@ -1747,10 +1747,12 @@ const make = Effect.gen(function* () {
       const settings = yield* serverSettings.getSettings.pipe(
         Effect.catch(internalError("issue-credential")),
       );
-      // bottega: Remembered incoming disconnects stay blocked until the user reconnects them.
-      // bottega: A signed-out key still mints: only the token exchange sees the sign-in id
-      // that decides whether the device signed in again.
+      // bottega: When device approval is on, refuse disconnected peers before minting so no
+      // pending approval prompt appears. Otherwise let /oauth/token reject them with a clear
+      // connectRefusalReason so clients stop retrying instead of treating a mint 401 as transient.
+      // A signed-out key always mints so /oauth/token can inspect its sign-in id.
       if (
+        settings.requireConnectDeviceApproval &&
         isConnectPeerDisconnected(
           {
             blockedConnectPeers: settings.blockedConnectPeers,

@@ -296,6 +296,100 @@ describe("ConnectionDriver", () => {
     );
   });
 
+  // bottega: Verify mixed-route connections retain explicit Connect refusals while keeping direct routes retryable.
+  describe("mixed-route Connect refusal", () => {
+    const environment = { environmentId: EnvironmentId.make("environment-mixed"), label: "Pro" };
+    const relayRefusal = {
+      target: new RelayConnectionTarget(environment),
+      profile: Option.none(),
+      failure: new ConnectionBlockedError({
+        reason: "authentication",
+        hop: "server",
+        via: "relay",
+        failureCause: "device_signed_out",
+        traceId: "trc-signed-out",
+        detail: "This device was signed out on that computer.",
+      }),
+    };
+    const unreachableDirect = {
+      target: new BearerConnectionTarget({ ...environment, connectionId: "lan-direct" }),
+      profile: Option.none(),
+      failure: new ConnectionTransientError({
+        reason: "transport",
+        detail: "Direct route unreachable.",
+      }),
+    };
+
+    const blockedDirect = {
+      target: new BearerConnectionTarget({ ...environment, connectionId: "lan-blocked" }),
+      profile: Option.none(),
+      failure: new ConnectionBlockedError({
+        reason: "authentication",
+        hop: "server",
+        detail: "Direct bearer token was revoked.",
+      }),
+    };
+
+    it.effect.each([
+      {
+        name: "keeps a blocked refusal when relay is the only route",
+        primary: relayRefusal,
+        alternates: [],
+        directCheck: "silent" as const,
+        routeOrder: "responsive" as const,
+        expectedTag: "ConnectionBlockedError" as const,
+      },
+      {
+        name: "retains the structured refusal as retryable when a silent direct route also fails",
+        primary: unreachableDirect,
+        alternates: [relayRefusal],
+        directCheck: "silent" as const,
+        routeOrder: "responsive" as const,
+        expectedTag: "ConnectionTransientError" as const,
+      },
+      {
+        name: "retains the structured refusal even when a direct route fails transiently first",
+        primary: unreachableDirect,
+        alternates: [relayRefusal],
+        directCheck: "answered" as const,
+        routeOrder: "saved" as const,
+        expectedTag: "ConnectionTransientError" as const,
+      },
+      {
+        name: "retains the structured Connect refusal when another direct route blocks first and a third route fails transiently",
+        primary: blockedDirect,
+        alternates: [relayRefusal, unreachableDirect],
+        directCheck: "answered" as const,
+        routeOrder: "saved" as const,
+        expectedTag: "ConnectionTransientError" as const,
+      },
+    ])("$name", ({ primary, alternates, directCheck, routeOrder, expectedTag }) =>
+      Effect.gen(function* () {
+        const routes = [primary, ...alternates];
+        const error = yield* ConnectionDriver.connectOverRoutes(
+          {
+            target: primary.target,
+            profile: primary.profile,
+            enabled: true,
+            alternateRoutes: alternates,
+          },
+          (route) =>
+            Effect.succeed<ConnectionDriver.RouteCheck>(
+              route.target === relayRefusal.target ? "unchecked" : directCheck,
+            ),
+          (route) => Effect.fail(routes.find(({ target }) => target === route.target)!.failure),
+          routeOrder,
+        ).pipe(Effect.scoped, Effect.flip);
+
+        expect(error._tag).toBe(expectedTag);
+        expect(error.failureCause).toBe("device_signed_out");
+        expect(error.via).toBe("relay");
+        expect(error.hop).toBe("server");
+        expect(error.traceId).toBe("trc-signed-out");
+      }),
+    );
+  });
+
   // bottega: Verify cellular LAN skip in ConnectionDriver.checkRoute across iOS (responsive) and Android (saved).
   describe("cellular LAN route skipping", () => {
     const environmentId = EnvironmentId.make("environment-lan-1");

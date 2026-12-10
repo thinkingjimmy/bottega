@@ -7,6 +7,8 @@ import {
   hasRelayRoute,
   presentConnectionDiagnosis,
 } from "@t3tools/client-runtime/connection";
+// bottega: Prefer live relay-discovered host version over stale cached serverConfig.
+import { resolveDiagnosisServerVersion } from "@t3tools/client-runtime/bottega/connect-refusal";
 import * as Option from "effect/Option";
 import { AsyncResult } from "effect/reactivity";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
@@ -38,8 +40,10 @@ export function useConnectionDiagnosis(environment: EnvironmentPresentation) {
     () => AVAILABLE_CONNECTION_STATE,
   );
   const relayStatus = useRelayEnvironmentDiscovery().environments.get(environmentId)?.status;
+  const discoveredStatus = Option.getOrNull(relayStatus ?? Option.none());
   const routes = connectionRoutes(environment.entry);
-  const relayOnly = routes.length === 1 && hasRelayRoute(environment.entry);
+  const hasRelay = hasRelayRoute(environment.entry);
+  const relayOnly = routes.length === 1 && hasRelay;
   const phase = environment.connection.phase;
   const diagnosis =
     environment.entry.enabled && phase !== "connected" && phase !== "unsupported"
@@ -49,9 +53,14 @@ export function useConnectionDiagnosis(environment: EnvironmentPresentation) {
             state,
             via: relayOnly ? "relay" : "direct",
             // With a direct route as well, the relay's health says nothing about the route in use.
-            relayStatus: relayOnly ? Option.getOrNull(relayStatus ?? Option.none()) : null,
+            relayStatus: relayOnly ? discoveredStatus : null,
             clientVersion: APP_VERSION,
-            serverVersion: environment.serverConfig?.environment.serverVersion,
+            // bottega: Prefer the live relay-discovered host version when diagnosing a Connect computer.
+            serverVersion: resolveDiagnosisServerVersion({
+              cachedServerVersion: environment.serverConfig?.environment.serverVersion,
+              discoveredStatus,
+              useDiscovered: hasRelay || state.lastFailure?.via === "relay",
+            }),
           },
           m,
         )

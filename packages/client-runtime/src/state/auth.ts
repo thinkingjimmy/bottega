@@ -2,6 +2,8 @@ import type {
   AuthAccessSnapshot,
   AuthApproveConnectDeviceInput,
   AuthRevokeConnectDeviceInput,
+  // bottega: Atomic Connect device sign-out input contract.
+  AuthSignOutConnectDeviceInput,
   AuthAccessStreamEvent,
   AuthAccessStreamSnapshotEvent,
   AuthCreatePairingCredentialInput,
@@ -155,6 +157,19 @@ export function createAuthEnvironmentAtoms<R, E>(
           url: (urls) => urls.revokeConnectDevice(),
           timeoutMs: ACCESS_REQUEST_TIMEOUT_MS,
           request: ({ client, headers }) => client.revokeConnectDevice({ headers, payload: input }),
+        }),
+    }),
+    // bottega: Atomically record a Connect device sign-out under the server settings lock and revoke only its Connect sessions.
+    signOutConnectDevice: createEnvironmentCommand(runtime, {
+      label: "environment-data:server:auth-sign-out-connect-device",
+      execute: (input: AuthSignOutConnectDeviceInput) =>
+        executeConnectedEnvironmentHttpRequest({
+          group: "auth",
+          method: "POST",
+          url: (urls) => urls.signOutConnectDevice(),
+          timeoutMs: ACCESS_REQUEST_TIMEOUT_MS,
+          request: ({ client, headers }) =>
+            client.signOutConnectDevice({ headers, payload: input }),
         }),
     }),
     accessChanges: createEnvironmentSubscriptionAtomFamily(runtime, {

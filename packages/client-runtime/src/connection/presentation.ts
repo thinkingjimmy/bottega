@@ -1,8 +1,11 @@
-import type { ServerConfig } from "@t3tools/contracts";
+import type { ConnectPeerRefusalReason, ServerConfig } from "@t3tools/contracts";
 import { isLocalLoopbackHost } from "@t3tools/shared/hostClassification";
 import * as Option from "effect/Option";
 import { mFallback, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
+
+// bottega: Expose host-enforced Connect refusals on the connection presentation.
+import { connectRefusalFromState } from "../bottega/connectRefusal.ts";
 
 import { type MarkedText, resolveMarkedText } from "../errors/translatable.ts";
 import type { ConnectionCatalogEntry } from "./catalog.ts";
@@ -29,6 +32,8 @@ export interface EnvironmentConnectionPresentation {
    * says where to approve it and shows the code, and is not a failure.
    */
   readonly awaitingApproval?: true;
+  // bottega: Set when the host refused this device because it was signed out or disconnected there.
+  readonly connectRefusal?: ConnectPeerRefusalReason;
 }
 
 /**
@@ -74,23 +79,32 @@ export function presentConnectionState(
       return { phase: "available", error: null, traceId: null };
     case "offline":
       return { phase: "offline", error: null, traceId: null };
-    case "connecting":
+    case "connecting": {
+      const connectRefusal = connectRefusalFromState(state);
       return {
         phase: state.attempt <= 1 && state.lastFailure === null ? "connecting" : "reconnecting",
         ...failureError(state.lastFailure),
+        ...(connectRefusal !== undefined ? { connectRefusal } : {}),
       };
+    }
     case "connected":
       return { phase: "connected", error: null, traceId: null };
-    case "backoff":
+    case "backoff": {
+      const connectRefusal = connectRefusalFromState(state);
       return {
         phase: "reconnecting",
         ...failureError(state.lastFailure),
+        ...(connectRefusal !== undefined ? { connectRefusal } : {}),
       };
-    case "blocked":
+    }
+    case "blocked": {
+      const connectRefusal = connectRefusalFromState(state);
       return {
         phase: state.lastFailure?.reason === "unsupported" ? "unsupported" : "error",
         ...failureError(state.lastFailure),
+        ...(connectRefusal !== undefined ? { connectRefusal } : {}),
       };
+    }
   }
 }
 

@@ -2,6 +2,8 @@ import {
   authScopeRequiredResponse,
   AuthAccessTokenType,
   AuthAccessWriteScope,
+  // bottega: Atomic Connect sign-out writes settings and revokes Connect access together.
+  AuthSettingsWriteScope,
   AuthStandardClientScopes,
   AuthGrantScope,
   EnvironmentAuthInvalidError,
@@ -21,9 +23,17 @@ import {
   EnvironmentAuthenticatedPrincipal,
   mcpClientScopes,
 } from "@t3tools/contracts";
-import type { AuthEnvironmentScope, DpopFailureReason } from "@t3tools/contracts";
-// bottega: The access decision lives in Bottega's own module.
-import { connectPeersToRefuse } from "../bottega/connectPeerAccess.ts";
+import type {
+  AuthEnvironmentScope,
+  // bottega: Forward Connect refusal reasons on HTTP 401 auth_invalid responses.
+  ConnectPeerRefusalReason,
+  DpopFailureReason,
+} from "@t3tools/contracts";
+// bottega: Connect peer access policy and atomic sign-out orchestration live in Bottega's own module.
+import {
+  connectPeerExchangePolicy,
+  signOutConnectDeviceOnHost,
+} from "../bottega/connectPeerAccess.ts";
 import { parseOAuthScope } from "@t3tools/shared/oauthScope";
 import { causeErrorTag } from "@t3tools/shared/observability";
 import * as DateTime from "effect/DateTime";
@@ -103,6 +113,8 @@ export const annotateEnvironmentRequest =
 export function failEnvironmentAuthInvalid(
   reason: EnvironmentAuthInvalidReason,
   dpopFailureReason?: DpopFailureReason,
+  // bottega: Include host-enforced Connect refusal reasons when rejecting a Connect peer.
+  connectRefusalReason?: ConnectPeerRefusalReason,
 ) {
   return currentEnvironmentTraceId.pipe(
     Effect.flatMap((traceId) =>
@@ -111,6 +123,7 @@ export function failEnvironmentAuthInvalid(
           code: "auth_invalid",
           reason,
           ...(dpopFailureReason === undefined ? {} : { dpopFailureReason }),
+          ...(connectRefusalReason === undefined ? {} : { connectRefusalReason }),
           traceId,
         }),
       ),
@@ -422,18 +435,6 @@ export const layer = HttpApiBuilder.group(
                 proof.consume,
               );
             }
-            // bottega: Bottega's access rule decides disconnects, sign-outs, and returning
-            // sign-ins; refused identifiers go to EnvironmentAuth, which applies them to
-            // cloud-connect grants and pending approvals.
-            const refusedConnectPeers = yield* connectPeersToRefuse(serverSettings, {
-              proofKeyThumbprint: proof?.thumbprint,
-              environmentId: args.payload.client_environment_id,
-              signInId: args.payload.client_sign_in_id,
-            }).pipe(
-              Effect.catch((error) =>
-                failEnvironmentInternal("access_token_issuance_failed", error),
-              ),
-            );
             return yield* serverAuth.exchangeBootstrapCredentialForAccessToken(
               args.payload.subject_token,
               requestedScopes,
@@ -457,7 +458,12 @@ export const layer = HttpApiBuilder.group(
               }),
               {
                 ...(proof ? { proofKeyThumbprint: proof.thumbprint } : {}),
-                blockedConnectPeers: refusedConnectPeers,
+                // bottega: Delegate Connect sign-out/disconnect checks and superseded-rule cleanup to Bottega's module.
+                connectPeerPolicy: connectPeerExchangePolicy(serverSettings, {
+                  proofKeyThumbprint: proof?.thumbprint,
+                  environmentId: args.payload.client_environment_id,
+                  signInId: args.payload.client_sign_in_id,
+                }),
               },
             );
           },
@@ -465,6 +471,7 @@ export const layer = HttpApiBuilder.group(
             failEnvironmentAuthInvalid(
               EnvironmentAuth.serverAuthCredentialReason(error),
               EnvironmentAuth.serverAuthDpopFailureReason(error),
+              EnvironmentAuth.serverAuthConnectRefusalReason(error),
             ),
           ),
           Effect.catchTags({
@@ -613,6 +620,30 @@ export const layer = HttpApiBuilder.group(
             const revoked = yield* serverAuth.revokeConnectDevice(args.payload.proofKeyThumbprint);
             return { revoked };
           },
+          Effect.catchIf(EnvironmentAuth.isServerAuthInternalError, (error) =>
+            failEnvironmentInternal("connect_device_revoke_failed", error),
+          ),
+        ),
+      )
+      .handle(
+        "signOutConnectDevice",
+        // bottega: Atomically record a Connect device sign-out under the settings lock and revoke only its Connect sessions.
+        Effect.fn("environment.auth.signOutConnectDevice")(
+          function* (args) {
+            yield* annotateEnvironmentRequest(args.endpoint.name);
+            const session = yield* requireEnvironmentScope(AuthAccessWriteScope);
+            yield* requireEnvironmentScope(AuthSettingsWriteScope);
+            return yield* signOutConnectDeviceOnHost(
+              serverSettings,
+              serverAuth,
+              session.proofKeyThumbprint,
+              args.payload,
+            );
+          },
+          Effect.catchTags({
+            ServerAuthForbiddenOperationError: () =>
+              failEnvironmentOperationForbidden("current_session_revoke_not_allowed"),
+          }),
           Effect.catchIf(EnvironmentAuth.isServerAuthInternalError, (error) =>
             failEnvironmentInternal("connect_device_revoke_failed", error),
           ),

@@ -11,6 +11,7 @@ import {
   ORCHESTRATION_PROTOCOL_VERSION,
   type ServerConfig,
 } from "@t3tools/contracts";
+import { resolveSignOutHostSettingsPatch } from "@t3tools/shared/bottega/connect";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import { describe, expect, it } from "vite-plus/test";
@@ -18,9 +19,10 @@ import { describe, expect, it } from "vite-plus/test";
 import type { IncomingDevice } from "~/bottega/access/accessState";
 import {
   buildConnectDeviceList,
+  canSignOutConnectDevice,
   computeConnectMapLayout,
+  mergeIncompleteSignOutDevices,
   resolveConnectStage,
-  resolveSignOutHostSettingsPatch,
 } from "./connectDevices.logic";
 
 const envId = (id: string) => EnvironmentId.make(id);
@@ -587,6 +589,137 @@ describe("buildConnectDeviceList", () => {
     expect(directPreview?.incompatibility).toBeNull();
     expect(directPreview?.status).toBe("online");
   });
+
+  it("propagates connectRefusal only while outgoing is enabled, prefers live discovered versions, and keeps signInId across disconnects", () => {
+    const proId = envId("pro");
+    const result = buildConnectDeviceList({
+      primaryEnvironmentId: envId("host"),
+      hostEnvironment: null,
+      hostConfig: makeHostConfig({
+        disconnectedConnectDevices: [
+          {
+            key: "jkt-disconnected-phone",
+            label: "OPPO Find N5",
+            deviceType: "mobile",
+            os: "Android",
+            signInId: "signin-phone",
+          },
+        ],
+      }),
+      hostControllerOnly: false,
+      hostUpdateVersion: null,
+      environments: [
+        {
+          environmentId: proId,
+          label: "MacBook Pro",
+          relayManaged: true,
+          entry: {
+            enabled: true,
+            target: {
+              _tag: "BearerConnectionTarget",
+              environmentId: proId,
+              label: "MacBook Pro",
+              connectionId: "lan-pro",
+            },
+            alternateRoutes: [
+              {
+                target: {
+                  _tag: "RelayConnectionTarget",
+                  environmentId: proId,
+                  label: "MacBook Pro",
+                },
+              },
+            ],
+          },
+          connection: {
+            phase: "error",
+            error: "This device was signed out on that computer.",
+            traceId: "trc_pro",
+            connectRefusal: "signed_out",
+          },
+          serverConfig: {
+            environment: {
+              environmentId: proId,
+              label: "MacBook Pro",
+              platform: { os: "darwin", arch: "arm64", machine: "laptop" },
+              serverVersion: "0.1.4",
+              orchestrationProtocolVersion: ORCHESTRATION_PROTOCOL_VERSION,
+              capabilities: { repositoryIdentity: true },
+            },
+          },
+        } as never,
+      ],
+      discoveredEnvironments: new Map([
+        [
+          proId,
+          {
+            environment: {
+              environmentId: proId,
+              label: "MacBook Pro",
+              endpoint: { httpBaseUrl: "https://pro.example", wsBaseUrl: "wss://pro.example" },
+              linkedAt: DateTime.makeUnsafe(1000),
+            },
+            availability: "online",
+            status: Option.some({
+              descriptor: {
+                environmentId: proId,
+                label: "MacBook Pro",
+                platform: { os: "darwin", arch: "arm64", machine: "laptop" },
+                serverVersion: "0.1.7",
+                orchestrationProtocolVersion: ORCHESTRATION_PROTOCOL_VERSION,
+                capabilities: { repositoryIdentity: true },
+              },
+            }),
+            error: Option.none(),
+          } as never,
+        ],
+      ]),
+      incomingDevices: [],
+      pendingRequests: [],
+      removedEnvironmentIds: new Set(),
+      hostFallbackName: "Mac mini",
+      genericDeviceNames: GENERIC_NAMES,
+    });
+
+    const pro = result.peers.find((peer) => peer.id === proId);
+    const disconnectedPhone = result.peers.find((peer) => peer.id === "jkt-disconnected-phone");
+    expect(pro?.connectRefusal).toBe("signed_out");
+    expect(pro?.version).toBe("0.1.7");
+    expect(disconnectedPhone?.signInId).toBe("signin-phone");
+
+    const outgoingDisabled = buildConnectDeviceList({
+      primaryEnvironmentId: envId("host"),
+      hostEnvironment: null,
+      hostConfig: makeHostConfig(),
+      hostControllerOnly: false,
+      hostUpdateVersion: null,
+      environments: [
+        {
+          environmentId: proId,
+          label: "MacBook Pro",
+          relayManaged: true,
+          entry: {
+            enabled: false,
+            target: { _tag: "RelayConnectionTarget", environmentId: proId, label: "MacBook Pro" },
+          },
+          connection: {
+            phase: "error",
+            error: "This device was signed out on that computer.",
+            traceId: "trc_pro",
+            connectRefusal: "signed_out",
+          },
+          serverConfig: null,
+        } as never,
+      ],
+      discoveredEnvironments: new Map(),
+      incomingDevices: [],
+      pendingRequests: [],
+      removedEnvironmentIds: new Set(),
+      hostFallbackName: "Mac mini",
+      genericDeviceNames: GENERIC_NAMES,
+    });
+    expect(outgoingDisabled.peers.find((peer) => peer.id === proId)?.connectRefusal).toBeNull();
+  });
 });
 
 describe("computeConnectMapLayout", () => {
@@ -645,6 +778,10 @@ describe("resolveSignOutHostSettingsPatch", () => {
         blockedConnectPeers: ["jkt-other"],
         disconnectedConnectDevices: [],
         signedOutConnectDevices: [],
+        connectDeviceCustomizations: {
+          "jkt-iphone": { label: "Android" },
+          "jkt-other": { label: "Keep me" },
+        },
       },
       {
         id: "jkt-iphone",
@@ -657,6 +794,7 @@ describe("resolveSignOutHostSettingsPatch", () => {
       blockedConnectPeers: ["jkt-other"],
       disconnectedConnectDevices: [],
       signedOutConnectDevices: [{ key: "jkt-iphone", signInId: "signin-1" }],
+      connectDeviceCustomizations: { "jkt-iphone": null },
     });
 
     const disconnectedPhonePatch = resolveSignOutHostSettingsPatch(
@@ -710,7 +848,111 @@ describe("resolveSignOutHostSettingsPatch", () => {
     expect(patch).toEqual({
       blockedConnectPeers: [],
       disconnectedConnectDevices: [],
-      signedOutConnectDevices: [{ key: "jkt-mini", signInId: "signin-new" }],
+      signedOutConnectDevices: [{ key: "jkt-mini", signInId: "signin-new", environmentId: miniId }],
+    });
+  });
+
+  it("never exposes a remembered environmentId or direct Wi-Fi proof key as a Connect proofKeyThumbprint, and gates account sign-out to Connect devices", () => {
+    const miniId = envId("mini-env-only");
+    const hostId = envId("host");
+    const hostConfig = makeHostConfig({
+      blockedConnectPeers: [miniId],
+      disconnectedConnectDevices: [
+        {
+          key: miniId,
+          label: "Mac mini",
+          deviceType: "desktop",
+          environmentId: miniId,
+        },
+      ],
+    });
+    const wifiPhone: IncomingDevice = {
+      key: "sess-wifi-1",
+      kind: "session",
+      method: "wifi",
+      connected: true,
+      current: false,
+      lastActivity: 1_000,
+      permission: "standard",
+      metadata: { label: "Direct Phone", deviceType: "mobile", os: "iOS" },
+      session: {
+        sessionId: "sess-wifi-1" as never,
+        subject: "one-time-token",
+        role: "client",
+        scopes: [],
+        permissions: [],
+        issuedAt: DateTime.makeUnsafe(1_000),
+        expiresAt: DateTime.makeUnsafe(9_000),
+        lastConnectedAt: DateTime.makeUnsafe(1_000),
+        connected: true,
+        current: false,
+        proofKeyThumbprint: "jkt-wifi-dpop",
+      } as never,
+    };
+
+    const result = buildConnectDeviceList({
+      primaryEnvironmentId: hostId,
+      hostEnvironment: null,
+      hostConfig,
+      hostControllerOnly: false,
+      hostUpdateVersion: null,
+      environments: [],
+      discoveredEnvironments: new Map([
+        [
+          miniId,
+          {
+            environment: {
+              environmentId: miniId,
+              label: "Mac mini",
+              endpoint: { httpBaseUrl: "https://relay.test" },
+            },
+            status: Option.none(),
+          } as never,
+        ],
+      ]),
+      incomingDevices: [wifiPhone],
+      pendingRequests: [],
+      removedEnvironmentIds: new Set(),
+      updateVersionsById: new Map(),
+      hostFallbackName: "MacBook Pro",
+      genericDeviceNames: GENERIC_NAMES,
+    });
+
+    const mini = result.peers.find((peer) => peer.environmentId === miniId);
+    expect(mini?.proofKeyThumbprint).toBeNull();
+    expect(mini ? canSignOutConnectDevice(mini) : false).toBe(true);
+
+    const directPhone = result.peers.find((peer) => peer.id === "sess-wifi-1");
+    expect(directPhone?.proofKeyThumbprint).toBeNull();
+    expect(directPhone ? canSignOutConnectDevice(directPhone) : true).toBe(false);
+
+    // Retaining an incomplete incoming-only phone keeps it visible for retry after host revocation,
+    // and enriches a still-visible computer with peer-resolved identifiers.
+    const retainedPhone = {
+      ...directPhone!,
+      id: "jkt-phone-lost",
+      name: "iPhone 17 Pro",
+      relayManaged: true,
+      proofKeyThumbprint: "jkt-phone-lost",
+      signInId: "signin-phone-lost",
+    };
+    const retainedMini = {
+      ...mini!,
+      proofKeyThumbprint: "jkt-mini-resolved",
+      signInId: "signin-mini-resolved",
+    };
+    const merged = mergeIncompleteSignOutDevices({
+      host: result.host,
+      peers: result.peers,
+      incompleteDevices: [retainedPhone, retainedMini],
+    });
+    expect(merged.peers.find((peer) => peer.id === "jkt-phone-lost")).toMatchObject({
+      proofKeyThumbprint: "jkt-phone-lost",
+      signInId: "signin-phone-lost",
+    });
+    expect(merged.peers.find((peer) => peer.environmentId === miniId)).toMatchObject({
+      proofKeyThumbprint: "jkt-mini-resolved",
+      signInId: "signin-mini-resolved",
     });
   });
 });

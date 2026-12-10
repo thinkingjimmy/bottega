@@ -31,12 +31,16 @@ import {
 import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
 import * as RpcSession from "../rpc/session.ts";
 import { fetchRemoteEnvironmentDescriptor } from "../environment/descriptor.ts";
-// bottega: Skip unreachable LAN route probes, host checks, and fallback dials on cellular transport.
+// bottega: Skip unreachable LAN route probes, host checks, and fallback dials on cellular transport, and retain explicit Connect refusals across mixed-route failures.
 import {
   isPreparedHostSkippedByConnectivity,
   isRouteDialSkippedByConnectivity,
   isRouteSkippedByConnectivity,
 } from "../bottega/cellularLanPolicy.ts";
+import {
+  extractStructuredConnectRefusal,
+  resolveMixedRouteConnectFailure,
+} from "../bottega/connectRefusal.ts";
 import * as Connectivity from "./connectivity.ts";
 
 export type ConnectionDriverProgress =
@@ -116,6 +120,8 @@ export const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")
   let firstTransient: ConnectionAttemptError | undefined;
   let blocked: ConnectionAttemptError | undefined;
   let relayRefused: ConnectionAttemptError | undefined;
+  // bottega: Keep structured Connect refusals even when another route blocked earlier.
+  let connectRefusal: ConnectionAttemptError | undefined;
   const refusedRouteIds: Array<string> = [];
   // Each route gets its own scope so a half-open session closes before the next try.
   const attempt = Effect.fnUntraced(function* (route: ConnectionRoute) {
@@ -134,6 +140,8 @@ export const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")
       else if (result.failure.hop === "relay" || result.failure.hop === "tunnel")
         relayRefused ??= result.failure;
       else blocked ??= result.failure;
+      // bottega: Track structured Connect refusals independently of earlier blocked routes.
+      connectRefusal ??= extractStructuredConnectRefusal(result.failure);
       if (isHostCredentialRefusal(result.failure))
         refusedRouteIds.push(connectionRouteId(route.target));
     }
@@ -197,6 +205,8 @@ export const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")
     if ((blocked ?? relayRefused) !== undefined) transient = undefined;
   }
   return yield* (
+    // bottega: Retain explicit Connect refusals across mixed-route failures while keeping independent routes retryable.
+    resolveMixedRouteConnectFailure({ connectRefusal, firstTransient }) ??
     transient ??
     blocked ??
     firstTransient ??

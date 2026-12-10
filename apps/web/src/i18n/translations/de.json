@@ -900,6 +900,7 @@
   "0a018e4ac9c9e885": "Diese Arbeitsmappe enthält ungültige Zellkoordinaten.",
   "0a11016604287688": "Auf der Seite im Browser suchen",
   "0a12250d0feedcf4": "sprache spracheingabe stt erweitert nativ live vorschau batch nach dem stoppen langsam verzögerung",
+  "0a1302192b034a8c": ["Bottega aktualisieren auf: ", ["computers"], "."],
   "0a1ce7036b8ea149": [
     [
       "status",
@@ -1622,6 +1623,7 @@
   "130e51beb6cf5aad": "Umgebung verknüpfen",
   "131302c65dab486f": "Relay konfigurieren (Admin)",
   "1319c18e1326713e": "Direkt mit einem API-Schlüssel verbinden.",
+  "131a84c2305cb464": ["Noch aktiv auf: ", ["computers"], "."],
   "131f2af2717d2232": "Ungültiger regulärer Ausdruck",
   "1327f20ad8a52cb1": "Anbieterstandard",
   "132cfb95901ed257": "Diese Aufnahme konnte nicht transkribiert werden.",
@@ -2727,6 +2729,13 @@
   "1eaee247ae41504e": ["Die Tunneladresse von ", ["host"], " konnte nicht aufgelöst werden"],
   "1eb0a1450e5d3518": "Lokales Relay-Hilfsprogramm wird geprüft…",
   "1ebdd631272d5865": ["VCS-Refs konnten nicht geladen werden: ", ["cause"]],
+  "1ec22b2cd39d403b": [
+    "Die Anmeldung dieses Geräts wurde von ",
+    ["host"],
+    " nicht akzeptiert. Melde dich auf diesem Gerät von deinem Konto ab und erneut an oder prüfe dieses Gerät auf ",
+    ["host"],
+    " unter Einstellungen > Verbinden."
+  ],
   "1ec7e7bb272d81c4": "Höhere Werte machen Menüs, Dialoge und das Eingabefeld deckender.",
   "1ecf552066a9867c": [["signal"], " senden"],
   "1ed68d1bf9db2d7a": "Keine Aufwandsstufen",
@@ -4144,6 +4153,7 @@
   "2e487089c231536b": "Dienst",
   "2e499c9f5bdb7959": "Branch wird gelöscht...",
   "2e4a6392eaf22792": "Kontospezifisches Codex-Home. Hält auth.json getrennt und teilt den Zustand aus CODEX_HOME.",
+  "2e5badbe08105457": "Konnte nicht aus deinem Konto entfernt werden.",
   "2e5bc6ed57b6d15a": "Das Zertifikat ist abgelaufen oder noch nicht gültig",
   "2e6574ee1fa81515": "Plan im Arbeitsbereich speichern",
   "2e694fc04d46f45a": "Open VSX hat eine unlesbare Antwort zurückgegeben.",
@@ -4518,6 +4528,7 @@
   "31c8f30f37ec949b": "Delegiert von einer verknüpften Umgebung. Verbinde dich damit, um den übergeordneten Thread zu öffnen.",
   "31ca09a5a167e0ab": "typografie erweitert prompt code terminal schriftart größe einzeln",
   "31cc4741c77c0b87": "Umgebung konnte nicht neu verbunden werden",
+  "31d33dd6a2308d03": ["Dieser Computer wurde auf ", ["device"], " abgemeldet"],
   "31d67745f32ff01e": "7 Tage",
   "31d7676b713825e4": "Setze %s an die Stelle der Suchbegriffe.",
   "31dc3f2217048e35": [
@@ -5171,6 +5182,7 @@
   "386a6a7a91f8971f": "Aus einem Thread verfügbar.",
   "3871b65032981a52": "Cache-Ersparnis",
   "387850e113c7c8fc": [["reason"]],
+  "388ce5b18da99e2e": "Die automatische Wiederverbindung ist pausiert. Öffne die Verbindungsdetails für Lösungsvorschläge.",
   "388ce7b075512914": [
     {
       "i": 1,
@@ -5439,6 +5451,7 @@
       }
     ]
   ],
+  "3ab4d68bce171de7": "Melde dich auf diesem Gerät von deinem Konto ab und erneut an, um die Verbindung wiederherzustellen.",
   "3ab816eed991790d": "Bestätigungen",
   "3abbdc3094b1008f": "Review-Leitfaden",
   "3ac47fc45cfe7327": "Dieser Client kann Zugriff für andere Geräte erstellen oder widerrufen.",
@@ -6834,6 +6847,7 @@
       }
     ]
   ],
+  "471a0bac0f48fc98": ["Abmelden von ", ["device"], " konnte nicht abgeschlossen werden"],
   "471da38f91b98ad2": "Der Host hat es abgelehnt. Prüfe, ob du Schreibzugriff hast und der Branch noch existiert.",
   "47290c89be393cdb": [
     [
@@ -7708,6 +7722,11 @@
   "50202720d8a9c7b6": "Von einer Remote-URL klonen",
   "5021defe00a6ff4a": "Nachricht zum Umlenken senden",
   "5022f68899d7f68b": "Sprachmodelle suchen",
+  "50297ccf1fb32511": [
+    "Öffne die Verbindungseinstellungen auf ",
+    ["device"],
+    ", um diesen Computer wieder zuzulassen."
+  ],
   "502e1de56ce98af5": "Instanzbezeichnung",
   "50313f4fcf8196cb": "Anbieter verwalten",
   "503511783615a85c": "Nutzung: Zeitraum: 90 Tage",
@@ -8384,6 +8403,7 @@
   "56bee13ecd65205d": "Sicher gespeichert, dem Agenten nie angezeigt",
   "56bf3393b6277ba5": ["Die SSH-Umgebung konnte nicht getrennt werden: ", ["cause"]],
   "56c556d2f7d7c682": "Auf dem anderen Computer anmelden",
+  "56ca2955e2fedab7": [["device"], " hat diesen Computer getrennt"],
   "56d3f4a265db57b9": "Wird aktualisiert…",
   "56e37d3423dd9ed7": [
     "Neue Ref „",
@@ -8642,6 +8662,11 @@
   "59b766f705e6adf5": "Melde dich in der Web-App an, um die Computer in deinem Konto zu sehen.",
   "59bb4331e9a8536d": "Veröffentlichen",
   "59be9c259fa76f57": [["repository"], " wird geklont"],
+  "59cbb9f0f6be8de4": [
+    "Öffne auf ",
+    ["host"],
+    " Einstellungen > Verbinden, wähle dieses Gerät aus und verbinde es erneut."
+  ],
   "59d37f458cb2ba37": "keine",
   "59dec694d3e79544": "1password tresor zugangsdaten api-schlüssel",
   "59e0c9a6a91c48b9": [["title"], " schließen"],
@@ -8891,6 +8916,7 @@
   "5c6a6009aedbf1d0": "Alles auswählen",
   "5c78d121fdf9e908": "Kopple diesen Client erneut mit der Berechtigung, Terminal-Befehle auszuführen.",
   "5c79467a48def53e": "kann erst weitergehen, wenn ihre Workflow-Version wieder registriert ist",
+  "5c88b85f93e81e9e": ["Verbindung zu ", ["device"], " nicht möglich"],
   "5c8950f0d328c8dd": "Stattdessen getan",
   "5c8b7faca2aff2b3": "Im Tempo des Zeitfensters",
   "5c9546c1890c92e4": "Einstellungen",
@@ -9179,6 +9205,7 @@
   ],
   "5ff891d376a6312e": "Erfolgreich",
   "5fff69737b24d87d": "Entwurf",
+  "5fff6d6605a12a3a": [["host"], " hat dieses Gerät getrennt"],
   "6000c9d9d237a5f1": "Gib einen Arbeitsbereichspfad ein",
   "600af0916cb5b73a": "Server",
   "600bed28ef7a4e9a": "Diese Threads und alle archivierten Threads werden aus Bottega gelöscht. Anbietersitzungen bleiben erhalten.",
@@ -9951,6 +9978,7 @@
   "6826ad7049c1da32": "Wartet",
   "6829ce0d001ade2d": "Scan on your phone to open Bottega, or sign in with the same account on another computer. It will appear automatically.",
   "6831e9a46cbd8939": "Kette",
+  "68338de7b323ae9d": "Dort getrennt",
   "6836bff6bce71512": "browser vorschau klicks schaltflächen ziehen overlay aufnahme",
   "6837963e9a802a65": "Aktueller Ordner",
   "683c45c1912cd9de": "Messwerte",
@@ -11189,6 +11217,7 @@
   "733db4a56e82c7a4": "Ein git.cafe-Token, das vor CAFE_TOKEN und dem cafe-Login verwendet wird, damit GitCafe ohne angemeldete CLI funktioniert.",
   "733f2678bd120c7e": "Archivierte Threads erscheinen hier.",
   "734122215c56149a": [["field"], "-Preis für ", ["model"]],
+  "734725a3b19dae02": "Die Anmeldung dieses Geräts wurde auf keinem verbundenen Computer gefunden.",
   "734a300760368b8c": [
     "Dieser Browser kann den ",
     ["codec"],
@@ -13061,6 +13090,7 @@
       "t": "DeviceToolVersions"
     }
   ],
+  "862e9e23a146b5f7": "Dieses Gerät wurde auf jenem Computer abgemeldet. Melde dich auf diesem Gerät ab und erneut an, um die Verbindung wiederherzustellen.",
   "863056f6e3edfd60": "Niemand passt dazu.",
   "8637f52504a3e1d3": "Zurückstellen",
   "86390b0ef3b87161": "Neues Modell entfernen",
@@ -14169,6 +14199,7 @@
   "929542200fbf35bf": "Filtern",
   "9296fad97c2a6585": "erkannt",
   "92a25b63cc3bf98d": "Server-Umgebung",
+  "92b09942a0961fb0": "Melde dich auf diesem Computer von deinem Konto ab und erneut an, um die Verbindung wiederherzustellen.",
   "92b38d7625968c1e": "Falsches Passwort. Versuche es erneut.",
   "92b3fd4692be3196": "Diese Frage wurde anderswo geschlossen, daher kann sie hier nicht beantwortet werden. Drück J für die nächste.",
   "92bb23bf0e906311": ["Dieser Branch ist nicht auf dem Stand von ", ["baseBranch"], "."],
@@ -18162,6 +18193,7 @@
   ],
   "bc3eb65b3b8e1dd9": "Abstammung",
   "bc426d9d8f686f71": "Noch keine abgeschlossenen Runden.",
+  "bc42e2ddc6737108": "Dieses Gerät wurde auf jenem Computer getrennt. Verbinde es dort unter Einstellungen > Verbinden erneut.",
   "bc462e9e759a690e": "Speichern",
   "bc4bdc80662d1fb0": [["bytes"], " beobachtet"],
   "bc4f9e0dbf9ed78b": [["item"], " zurückgelegt."],
@@ -18824,6 +18856,7 @@
   "c46600b6a15c453d": "vorschau seite skalierung tabs prozent",
   "c46db0d198f29fb3": "Tastenkürzel gespeichert.",
   "c46e85ad555813b3": "Keine laufenden Unterprozesse gefunden.",
+  "c46f1e1e590be4ff": ["Dieses Gerät wurde auf ", ["host"], " abgemeldet"],
   "c47139011d99f0e2": "Wird aktualisiert",
   "c4753af3e09f2b90": "Relay verwalten",
   "c47dc3908b63dd1e": "Auf zwei Zeilen umbrechen",
@@ -20664,6 +20697,7 @@
   "d63f5cf5fed19b5b": "typografie schriftart größe system sans",
   "d64269d2c1506700": "Threads dieses Servers ausblenden. Schalte ihn unter Umgebungen wieder ein.",
   "d6495ef4abb39b50": "Agent-Nutzungslimits anzeigen",
+  "d64a2cf94652f43f": "Die Kontositzung konnte nicht beendet werden.",
   "d6507d680b0c7a1c": "Behält leere Zeilen bei knappen Threads bei, damit alle Einträge sauber ausgerichtet sind.",
   "d65253205c9f4a93": "Die Installation des Relay-Clients konnte nicht bestätigt werden.",
   "d654e5ddaaf7538b": "Adresse kopieren",

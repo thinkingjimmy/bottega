@@ -9,9 +9,12 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   addRememberedId,
+  adoptSignedOutConnectRules,
   adoptSignedOutSignInId,
   availableDirectionsForRole,
+  clearSignedOutConnectPeer,
   findForbiddenConnectTerms,
+  findSupersededSignedOutRule,
   genericConnectDeviceName,
   isConnectPeerBlocked,
   isConnectPeerDisconnected,
@@ -395,6 +398,62 @@ describe("adoptSignedOutSignInId", () => {
     };
     expect(
       adoptSignedOutSignInId(disconnected, { proofKeyThumbprint: "jkt-1", signInId: "a" }),
+    ).toBeNull();
+  });
+
+  it("migrates legacy blocked keys out of blockedConnectPeers on adoption and clears once re-signed in", () => {
+    const legacy = { ...base, blockedConnectPeers: ["jkt-1", "jkt-keep"] };
+    const migrated = adoptSignedOutConnectRules(legacy, {
+      proofKeyThumbprint: "jkt-1",
+      signInId: "a",
+    });
+    expect(migrated).toEqual({
+      blockedConnectPeers: ["jkt-keep"],
+      signedOutConnectDevices: [{ key: "jkt-1", signInId: "a" }],
+    });
+    const afterAdopt = { ...base, ...migrated! };
+    // Still refused for the same sign-in id, so nothing clears yet.
+    expect(
+      clearSignedOutConnectPeer(afterAdopt, { proofKeyThumbprint: "jkt-1", signInId: "a" }),
+    ).toBeNull();
+    // Allowed for a new sign-in id -> obsolete sign-out record is cleared when it still matches.
+    const superseded = findSupersededSignedOutRule(afterAdopt, {
+      proofKeyThumbprint: "jkt-1",
+      signInId: "b",
+    });
+    expect(superseded).toEqual({ key: "jkt-1", signInId: "a" });
+    expect(
+      clearSignedOutConnectPeer(
+        afterAdopt,
+        { proofKeyThumbprint: "jkt-1", signInId: "b" },
+        superseded!,
+      ),
+    ).toEqual({
+      blockedConnectPeers: ["jkt-keep"],
+      signedOutConnectDevices: [],
+    });
+    // If another sign-out replaced the rule with a newer sign-in id before cleanup runs,
+    // the older exchange must leave the replacement intact.
+    const replacedByNewerSignOut = {
+      ...base,
+      signedOutConnectDevices: [{ key: "jkt-1", signInId: "c" }],
+    };
+    expect(
+      clearSignedOutConnectPeer(
+        replacedByNewerSignOut,
+        { proofKeyThumbprint: "jkt-1", signInId: "b" },
+        superseded!,
+      ),
+    ).toBeNull();
+    // A disconnected peer is never cleared even with a fresh sign-in id.
+    const disconnected = {
+      ...base,
+      blockedConnectPeers: ["jkt-1"],
+      disconnectedConnectDevices: [{ key: "jkt-1" }],
+      signedOutConnectDevices: [{ key: "jkt-1", signInId: "a" }],
+    };
+    expect(
+      clearSignedOutConnectPeer(disconnected, { proofKeyThumbprint: "jkt-1", signInId: "b" }),
     ).toBeNull();
   });
 });

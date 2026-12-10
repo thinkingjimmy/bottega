@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Local host state, outgoing environments, relay-discovered computers, incoming access devices, and persisted removed environment IDs.
- * [OUTPUT]: Unified Connect stage, deduplicated device list, map coordinates, sign-out host settings patch, and role/direction helpers.
+ * [OUTPUT]: Unified Connect stage, deduplicated device list, map coordinates, and role/direction helpers.
  * [POS]: Pure presentation model for the redesigned desktop and web Connect page.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -10,14 +10,18 @@ import {
   resolveEnvironmentIncompatibility,
   type ConnectIncompatibility,
 } from "@t3tools/client-runtime/bottega/connect-compatibility";
+import {
+  hasConnectRelayRoute,
+  resolveDiagnosisServerVersion,
+} from "@t3tools/client-runtime/bottega/connect-refusal";
 import { resolveEnvironmentListAvailability } from "@t3tools/client-runtime/bottega/environment-availability";
 import { type EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
 import type { Discovery } from "@t3tools/client-runtime/relay";
 import {
-  SignedOutConnectDevice,
   resolveEnvironmentDisplayName,
   resolveEnvironmentMachineKind,
   type AuthPairingLink,
+  type ConnectPeerRefusalReason,
   type DisconnectedConnectDevice,
   type EnvironmentId,
   type EnvironmentMachineKind,
@@ -27,8 +31,6 @@ import {
   genericConnectDeviceName,
   isConnectPeerDisconnected,
   isGenericClientLabel,
-  removeDisconnectedDevice,
-  removeRememberedId,
   resolveConnectDirection,
   type ConnectDeviceRole,
   type ConnectDeviceStatus,
@@ -61,6 +63,8 @@ export interface ConnectDeviceItem {
   readonly online: boolean;
   readonly compatible: boolean;
   readonly incompatibility: ConnectIncompatibility | null;
+  readonly connectRefusal?: ConnectPeerRefusalReason | null;
+  readonly signInId?: string | null;
   readonly lastSeenAt: number | null;
   readonly environmentId: EnvironmentId | null;
   readonly environment: EnvironmentPresentation | null;
@@ -186,6 +190,8 @@ export function buildConnectDeviceList(input: {
           online: true,
           compatible: true,
           incompatibility: null,
+          connectRefusal: null,
+          signInId: null,
           lastSeenAt: null,
           environmentId: input.primaryEnvironmentId,
           environment: input.hostEnvironment,
@@ -288,13 +294,14 @@ export function buildConnectDeviceList(input: {
     const disc = entry.discovered;
     const incoming = incomingByComputerId.get(envId) ?? null;
     const discRecord = disconnectedByComputerId.get(envId) ?? null;
+    const rememberedProofKey = discRecord && discRecord.key !== envId ? discRecord.key : null;
     const proofKey =
       (incoming?.kind === "account"
         ? incoming.device.proofKeyThumbprint
-        : incoming?.kind === "session"
+        : incoming?.kind === "session" && incoming.method === "connect"
           ? incoming.session.proofKeyThumbprint
           : null) ??
-      discRecord?.key ??
+      rememberedProofKey ??
       null;
     const custom = customizations[envId] ?? (proofKey ? customizations[proofKey] : undefined);
 
@@ -360,6 +367,24 @@ export function buildConnectDeviceList(input: {
 
     const fallbackName = env?.label ?? disc?.environment.label ?? envId;
     const name = custom?.label ?? resolveEnvironmentDisplayName(serverConfig, fallbackName);
+    const incomingSignInId =
+      (incoming?.kind === "account"
+        ? sharingClientMetadata(incoming.device)?.signInId
+        : incoming?.kind === "session"
+          ? sharingClientMetadata(incoming.session)?.signInId
+          : undefined) ??
+      discRecord?.signInId ??
+      null;
+
+    const version =
+      resolveDiagnosisServerVersion({
+        cachedServerVersion: serverConfig?.environment.serverVersion,
+        discoveredStatus: disc ? Option.getOrNull(disc.status) : null,
+        useDiscovered:
+          env === null ||
+          (env.connection.phase !== "connected" &&
+            hasConnectRelayRoute(env.entry, env.relayManaged)),
+      }) ?? null;
 
     peers.push({
       id: envId,
@@ -367,13 +392,15 @@ export function buildConnectDeviceList(input: {
       name,
       icon: machineKind,
       os: formatPlatformOs(descriptor?.platform.os ?? incoming?.metadata?.os),
-      version: descriptor?.serverVersion ?? null,
+      version,
       updateVersion: online ? (input.updateVersionsById?.get(envId) ?? null) : null,
       status,
       direction,
       online,
       compatible,
       incompatibility,
+      connectRefusal: outgoingEnabled ? (env?.connection.connectRefusal ?? null) : null,
+      signInId: incomingSignInId,
       lastSeenAt: incoming?.lastActivity ?? null,
       environmentId: envId,
       environment: env,
@@ -408,6 +435,8 @@ export function buildConnectDeviceList(input: {
       online: true,
       compatible: true,
       incompatibility: null,
+      connectRefusal: null,
+      signInId: null,
       lastSeenAt: request.createdAt.epochMilliseconds,
       environmentId: null,
       environment: null,
@@ -430,7 +459,9 @@ export function buildConnectDeviceList(input: {
     const proofKey =
       incoming.kind === "account"
         ? incoming.device.proofKeyThumbprint
-        : (incoming.session.proofKeyThumbprint ?? null);
+        : incoming.method === "connect"
+          ? (incoming.session.proofKeyThumbprint ?? null)
+          : null;
     const custom = customizations[incoming.key];
     // incoming.key is key-shaped (the trusted proof key or the session key), never an
     // environmentId, so it must not match the environmentId disconnect rule.
@@ -472,6 +503,8 @@ export function buildConnectDeviceList(input: {
       online: incoming.connected,
       compatible: true,
       incompatibility: null,
+      connectRefusal: null,
+      signInId: meta?.signInId ?? null,
       lastSeenAt: incoming.lastActivity,
       environmentId: meta?.environmentId ?? null,
       environment: null,
@@ -514,13 +547,18 @@ export function buildConnectDeviceList(input: {
       online: false,
       compatible: true,
       incompatibility: null,
+      connectRefusal: null,
+      signInId: disconnected.signInId ?? null,
       lastSeenAt: disconnected.disconnectedAt ?? null,
       environmentId: disconnected.environmentId ?? null,
       environment: null,
       discovered: null,
       incoming: null,
       pendingRequest: null,
-      proofKeyThumbprint: disconnected.key,
+      proofKeyThumbprint:
+        disconnected.environmentId !== undefined && disconnected.key === disconnected.environmentId
+          ? null
+          : disconnected.key,
       relayManaged: true,
       traceId: null,
       controllerOnly: false,
@@ -547,6 +585,57 @@ export function buildConnectDeviceList(input: {
   ).length;
 
   return { host, peers, all, onlinePeerCount };
+}
+
+/** True when a device belongs to the Connect account and supports account-wide sign-out. */
+export function canSignOutConnectDevice(device: ConnectDeviceItem): boolean {
+  if (device.role === "host" || device.status === "pending-approval") return false;
+  return device.relayManaged || device.discovered !== null || device.incoming?.method === "connect";
+}
+
+/**
+ * Preserves devices whose account sign-out failed partway through so an incoming-only phone
+ * remains selectable for retry and computers keep any peer-resolved proof key / sign-in id.
+ */
+export function mergeIncompleteSignOutDevices(input: {
+  readonly host: ConnectDeviceItem | null;
+  readonly peers: ReadonlyArray<ConnectDeviceItem>;
+  readonly incompleteDevices: ReadonlyArray<ConnectDeviceItem>;
+}): {
+  readonly peers: ReadonlyArray<ConnectDeviceItem>;
+  readonly all: ReadonlyArray<ConnectDeviceItem>;
+} {
+  if (input.incompleteDevices.length === 0) {
+    return {
+      peers: input.peers,
+      all: input.host ? [input.host, ...input.peers] : input.peers,
+    };
+  }
+  const matchedRetained = new Set<ConnectDeviceItem>();
+  const matchesPeer = (peer: ConnectDeviceItem, retained: ConnectDeviceItem): boolean =>
+    peer.id === retained.id ||
+    (peer.environmentId !== null && peer.environmentId === retained.environmentId) ||
+    (peer.proofKeyThumbprint !== null && peer.proofKeyThumbprint === retained.proofKeyThumbprint);
+
+  const mergedPeers = input.peers.map((peer) => {
+    const retained = input.incompleteDevices.find((item) => matchesPeer(peer, item));
+    if (!retained) return peer;
+    matchedRetained.add(retained);
+    return {
+      ...peer,
+      proofKeyThumbprint: peer.proofKeyThumbprint ?? retained.proofKeyThumbprint,
+      signInId: peer.signInId ?? retained.signInId ?? null,
+    };
+  });
+  for (const retained of input.incompleteDevices) {
+    if (!matchedRetained.has(retained)) {
+      mergedPeers.push(retained);
+    }
+  }
+  return {
+    peers: mergedPeers,
+    all: input.host ? [input.host, ...mergedPeers] : mergedPeers,
+  };
 }
 
 export interface MapNodePosition {
@@ -635,55 +724,4 @@ export function computeConnectMapLayout(peers: ReadonlyArray<ConnectDeviceItem>)
   placeSide(rightPeers, "right");
 
   return { height, centerY, positions };
-}
-
-/**
- * Computes host settings updates when removing / signing out a device from the account.
- * Keeps the device's DPoP proof key blocked on this host so a still-signed-in client or
- * phone cannot immediately mint a fresh Connect session, while clearing computer
- * environment-ID blocks and removing any lingering disconnected card.
- */
-export function resolveSignOutHostSettingsPatch(
-  current: {
-    readonly blockedConnectPeers: ReadonlyArray<string>;
-    readonly disconnectedConnectDevices: ReadonlyArray<DisconnectedConnectDevice>;
-    readonly signedOutConnectDevices: ReadonlyArray<SignedOutConnectDevice>;
-  },
-  device: Pick<ConnectDeviceItem, "id" | "environmentId" | "proofKeyThumbprint"> & {
-    readonly signInId?: string | undefined;
-  },
-): {
-  readonly blockedConnectPeers: Array<string>;
-  readonly disconnectedConnectDevices: Array<DisconnectedConnectDevice>;
-  readonly signedOutConnectDevices: Array<SignedOutConnectDevice>;
-} {
-  // The DPoP key is the device's permanent identity: a sign-out is remembered as
-  // { key, signInId }, not as a block. Any earlier block of this device is stale.
-  let nextBlocked = current.blockedConnectPeers;
-  if (device.environmentId !== null) {
-    nextBlocked = removeRememberedId(nextBlocked, device.environmentId);
-  }
-  if (device.proofKeyThumbprint !== null) {
-    nextBlocked = removeRememberedId(nextBlocked, device.proofKeyThumbprint);
-  }
-  const peerKey = device.proofKeyThumbprint ?? device.environmentId ?? device.id;
-  const nextDisconnected = removeDisconnectedDevice(current.disconnectedConnectDevices, {
-    key: peerKey,
-    ...(device.environmentId ? { environmentId: device.environmentId } : {}),
-  });
-  return {
-    blockedConnectPeers: [...nextBlocked],
-    disconnectedConnectDevices: [...nextDisconnected],
-    signedOutConnectDevices: [
-      ...current.signedOutConnectDevices.filter((entry) => entry.key !== device.proofKeyThumbprint),
-      ...(device.proofKeyThumbprint !== null
-        ? [
-            {
-              key: device.proofKeyThumbprint,
-              ...(device.signInId ? { signInId: device.signInId } : {}),
-            },
-          ]
-        : []),
-    ],
-  };
 }

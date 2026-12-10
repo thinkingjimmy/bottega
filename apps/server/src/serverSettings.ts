@@ -52,7 +52,10 @@ import { redactConfiguredUrl } from "@t3tools/shared/httpObservability";
 import { resolveSymlinkTarget } from "@t3tools/shared/symlink";
 import * as ServerConfig from "./config.ts";
 // bottega: The adoption merge is Connect logic living beside the access decision.
-import { withAdoptedConnectSignInId } from "./bottega/connectPeerAccess.ts";
+import {
+  withAdoptedConnectSignInId,
+  type ConnectPeerSettingsMutation,
+} from "./bottega/connectPeerAccess.ts";
 // bottega: Validate custom local Android AVD directory paths before persisting settings.
 import { validateLocalAndroidAvdDirectoryPatch } from "./bottega/device/androidAvdDirectory.ts";
 import { type DeepPartial, deepMerge } from "@t3tools/shared/Struct";
@@ -388,12 +391,10 @@ export class ServerSettingsService extends Context.Service<
       server: McpServerProjectOverride | null,
     ) => Effect.Effect<ServerSettings, ServerSettingsError>;
 
-    // bottega: One signed-out device adopts the sign-in id it presented, set on the latest settings so no other change is lost.
-    readonly adoptSignedOutConnectSignIn: (peer: {
-      readonly proofKeyThumbprint: string;
-      readonly signInId: string;
-      readonly environmentId?: string | undefined;
-    }) => Effect.Effect<ServerSettings, ServerSettingsError>;
+    // bottega: Reconcile Connect device sign-out, sign-in adoption, or superseded-rule cleanup inside the settings write lock.
+    readonly adoptSignedOutConnectSignIn: (
+      peer: ConnectPeerSettingsMutation,
+    ) => Effect.Effect<ServerSettings, ServerSettingsError>;
 
     readonly withSettingsSnapshot: <A, E, R>(
       use: (settings: ServerSettings) => Effect.Effect<A, E, R>,

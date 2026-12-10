@@ -1433,6 +1433,8 @@ export const DisconnectedConnectDevice = Schema.Struct({
   os: Schema.optionalKey(TrimmedNonEmptyString),
   environmentId: Schema.optionalKey(EnvironmentId),
   disconnectedAt: Schema.optionalKey(Schema.Number),
+  // bottega: Retain the last known sign-in id across disconnect so signing the device out later stays exact.
+  signInId: Schema.optionalKey(TrimmedNonEmptyString),
 });
 export type DisconnectedConnectDevice = typeof DisconnectedConnectDevice.Type;
 
@@ -1440,6 +1442,8 @@ export type DisconnectedConnectDevice = typeof DisconnectedConnectDevice.Type;
 export const SignedOutConnectDevice = Schema.Struct({
   key: TrimmedNonEmptyString,
   signInId: Schema.optionalKey(TrimmedNonEmptyString),
+  // bottega: Retain environmentId when known so retrying an incomplete sign-out still resolves this computer's key and sign-in id.
+  environmentId: Schema.optionalKey(EnvironmentId),
 });
 export type SignedOutConnectDevice = typeof SignedOutConnectDevice.Type;
 

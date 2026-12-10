@@ -51,6 +51,7 @@ const accountMock = vi.hoisted(() => ({
   verifyEmailSignIn: vi.fn(async () => ({ ok: true as const })),
   retryLink: vi.fn(async () => {}),
   signOut: vi.fn(async () => true),
+  revokeDeviceSignIn: vi.fn(async () => "revoked" as const),
 }));
 
 vi.mock("~/bottega/access/AccessAccount", () => ({
@@ -81,6 +82,8 @@ const hostDevice: ConnectDeviceItem = {
   online: true,
   compatible: true,
   incompatibility: null,
+  connectRefusal: null,
+  signInId: null,
   lastSeenAt: null,
   environmentId: EnvironmentId.make("host"),
   environment: null,
@@ -106,6 +109,8 @@ const macMiniDevice: ConnectDeviceItem = {
   online: true,
   compatible: true,
   incompatibility: null,
+  connectRefusal: null,
+  signInId: null,
   lastSeenAt: 1000,
   environmentId: EnvironmentId.make("mini"),
   environment: {
@@ -147,6 +152,8 @@ const iphoneDevice: ConnectDeviceItem = {
   online: true,
   compatible: true,
   incompatibility: null,
+  connectRefusal: null,
+  signInId: null,
   lastSeenAt: 1000,
   environmentId: null,
   environment: null,
@@ -545,6 +552,51 @@ describe("ConnectDeviceMap and ConnectDeviceDetailPanel", () => {
         )
         .toBeVisible();
       expect(screen.getByRole("radiogroup").query()).toBeNull();
+      expect(findForbiddenConnectTerms(document.body.textContent ?? "")).toEqual([]);
+    }
+
+    // Directly paired Wi-Fi phone (not signed in to the Connect account) does not offer account sign-out.
+    {
+      const directWifiPhone: ConnectDeviceItem = {
+        ...iphoneDevice,
+        id: "wifi-phone",
+        name: "Direct iPhone",
+        relayManaged: false,
+        discovered: null,
+        proofKeyThumbprint: null,
+        incoming: {
+          key: "wifi-phone",
+          kind: "session",
+          method: "wifi",
+          connected: true,
+          current: false,
+          lastActivity: 1_000,
+          permission: "standard",
+          metadata: { label: "Direct iPhone", deviceType: "mobile", os: "iOS" },
+          session: { sessionId: "sess-wifi" } as never,
+        },
+      };
+      await using screen = await render(
+        <ConnectDeviceDetailPanel
+          device={directWifiPhone}
+          host={hostDevice}
+          hostConfig={null}
+          hostControllerOnly={false}
+          mcpUrl={null}
+          updatingState={null}
+          onSetDirection={vi.fn(async () => {})}
+          onRetryDevice={vi.fn(async () => {})}
+          onSaveIdentity={vi.fn(async () => {})}
+          onApprovePending={vi.fn(async () => {})}
+          onDenyPending={vi.fn(async () => {})}
+          onCopyMcpUrl={vi.fn()}
+          onCopyDiagnosticId={vi.fn()}
+          onSignOutDevice={vi.fn(async () => true)}
+          onToggleControllerOnly={vi.fn(async () => true)}
+        />,
+      );
+
+      expect(screen.getByRole("button", { name: "More actions" }).query()).toBeNull();
       expect(findForbiddenConnectTerms(document.body.textContent ?? "")).toEqual([]);
     }
   });

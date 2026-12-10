@@ -86,24 +86,55 @@ See `issueConnectCredential` in the
 
 A Bottega device's DPoP proof key is its permanent identity: it is never
 rotated, in particular not when the account signs out on the device. When a
-user signs a device out of their account on a computer, the computer remembers
-the device as its key plus the sign-in id the device last presented. The
-sign-in id is an opaque value the client derives from its account session, so
-it changes each time the account signs in on that device, and it is sent only
-on the Connect token exchange, never to paired servers. The device is refused
-while it presents the remembered sign-in id, or none; when it presents a
-different one, the account signed in on it again and the exchange is let
-through. When the computer does not know the sign-in id at sign-out time —
-the device was offline or ran an older build — the first id the device
-presents is recorded as the signed-out one, and only a later, different id is
-let in. A remembered "Disconnect", by contrast, is refused no matter what
-sign-in id is presented, until the user reconnects the device on that computer.
-A computer on a build from before this rule blocks a signed-out key outright
-and never reads the sign-in id, so a device that no longer rotates its key
-stays out of that computer until the computer updates. The updated computer
-then treats the old block as a sign-out with no known sign-in id.
-Like the key itself, the sign-in id is asserted by the client, so device
-approval remains the control against a modified client.
+user signs a device out of their account from desktop, web, or mobile Connect
+settings, the client calls `POST /api/auth/connect-devices/sign-out` on every
+connected, writable computer belonging to the same Connect account. Each host resolves any missing proof key or sign-in id from its Connect devices,
+active Connect sessions, or remembered disconnects; if no proof key can be
+resolved, the host returns without clearing remembered disconnects. When a proof
+key is resolved, the host atomically records the sign-out rule against the
+latest settings under the write lock, and only then revokes Connect trust and
+`cloud-connect` sessions for that proof key (leaving ordinary direct DPoP
+pairing sessions intact). Older hosts predating this endpoint are reported as
+needing an update rather than falling back to unscoped proof-key revocation. Any
+newly resolved identifiers are mirrored to the remaining same-account hosts, and
+the client revokes the matching live Clerk session via an uncached
+`/me/sessions/active` lookup (matched by `connectSignInId(session.id)`) through
+the underlying Clerk FAPI client. Relay deregistration and local removal run
+only after identity resolution, host revocation, and Clerk revocation all
+succeed, keeping the device available for retry whenever any step is incomplete. The sign-in id is an opaque value the client derives from
+its account session, so it changes each time the account signs in on that
+device, and it is sent only on the Connect token exchange, never to paired
+servers. Remembered "Disconnect" entries also retain the device's `signInId`
+so disconnecting and then signing it out still targets that session.
+
+At `/oauth/token`, Connect peer rules run only after `EnvironmentAuth` verifies
+that the bootstrap credential belongs to Connect, so invalid credentials and
+ordinary pairing links never mutate Connect settings. A signed-out device is
+refused while it presents the remembered sign-in id, or none, returning an
+optional `connectRefusalReason` of `"signed_out"`; when it presents a different
+one, the exchange succeeds and clears the exact superseded sign-out rule under
+the settings write lock only if that same rule is still present. When the
+computer does not know the sign-in id at sign-out time — the device was offline
+or ran an older build — the first id the device presents on a verified Connect
+exchange is adopted as the signed-out one (migrating any legacy
+`blockedConnectPeers` key into `signedOutConnectDevices`), and only a later,
+different id is let in.
+
+A remembered "Disconnect", by contrast, is refused no matter what sign-in id is
+presented, until the user reconnects the device on that computer. While device
+approval is off, disconnected peers pass relay mint and are refused at
+`/oauth/token` with `connectRefusalReason: "disconnected"` so relay-only
+clients stop retrying and show why access was paused; while device approval is
+on, mint still refuses disconnected peers before approval requests can be
+created. On mixed-route connections (independent direct route plus Connect), if
+every route fails, the client retains the structured Connect refusal in a
+retryable failure so UI and diagnosis explain the refusal while independent
+direct routes remain eligible to reconnect. A computer on a build from before
+this rule blocks a signed-out key outright and never reads the sign-in id, so a
+device that no longer rotates its key stays out of that computer until the
+computer updates. The updated computer then treats the old block as a sign-out
+with no known sign-in id. Like the key itself, the sign-in id is asserted by
+the client, so device approval remains the control against a modified client.
 
 Managed tunnels expose only this server's own loopback HTTP origin. The link
 proof signs that origin from the server's listening address and ignores the

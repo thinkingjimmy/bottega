@@ -908,6 +908,7 @@
   "0a018e4ac9c9e885": "Ce classeur contient des coordonnées de cellule non valides.",
   "0a11016604287688": "Rechercher dans la page du navigateur",
   "0a12250d0feedcf4": "parole voix stt avancé natif aperçu en direct lot après arrêt lent latence",
+  "0a1302192b034a8c": ["Mettez à jour Bottega sur : ", ["computers"], "."],
   "0a1ce7036b8ea149": [
     [
       "status",
@@ -1640,6 +1641,7 @@
   "130e51beb6cf5aad": "Associer un environnement",
   "131302c65dab486f": "Configurer le relais (admin)",
   "1319c18e1326713e": "Connectez-vous directement avec une clé API.",
+  "131a84c2305cb464": ["Toujours actif sur : ", ["computers"], "."],
   "131f2af2717d2232": "Expression régulière non valide",
   "1327f20ad8a52cb1": "Valeur par défaut du fournisseur",
   "132cfb95901ed257": "Impossible de transcrire cet enregistrement.",
@@ -2757,6 +2759,13 @@
   "1eaee247ae41504e": ["L’adresse du tunnel de ", ["host"], " n’a pas pu être résolue"],
   "1eb0a1450e5d3518": "Vérification de l’assistant de relais local…",
   "1ebdd631272d5865": ["Impossible de charger les refs VCS : ", ["cause"]],
+  "1ec22b2cd39d403b": [
+    "La connexion de cet appareil n’a pas été acceptée par ",
+    ["host"],
+    ". Déconnectez votre compte sur cet appareil puis reconnectez-vous, ou vérifiez cet appareil dans Réglages > Connexion sur ",
+    ["host"],
+    "."
+  ],
   "1ec7e7bb272d81c4": "Des valeurs plus élevées rendent les menus, les boîtes de dialogue et la zone de saisie plus opaques.",
   "1ecf552066a9867c": ["Envoyer ", ["signal"]],
   "1ed68d1bf9db2d7a": "Aucun niveau d’effort",
@@ -4175,6 +4184,7 @@
   "2e487089c231536b": "Service",
   "2e499c9f5bdb7959": "Suppression de la branche...",
   "2e4a6392eaf22792": "Home Codex propre au compte. Garde auth.json séparé tout en partageant l’état de CODEX_HOME.",
+  "2e5badbe08105457": "Impossible de le retirer de votre compte.",
   "2e5bc6ed57b6d15a": "Le certificat a expiré ou n’est pas encore valide",
   "2e6574ee1fa81515": "Enregistrer le plan dans l’espace de travail",
   "2e694fc04d46f45a": "Open VSX a renvoyé une réponse illisible.",
@@ -4544,6 +4554,7 @@
   "31c8f30f37ec949b": "Délégué depuis un environnement associé. Connectez-vous-y pour ouvrir le fil parent.",
   "31ca09a5a167e0ab": "typographie avancé prompt code terminal famille de police taille individuellement",
   "31cc4741c77c0b87": "Impossible de reconnecter l’environnement",
+  "31d33dd6a2308d03": ["Cet ordinateur a été déconnecté sur ", ["device"]],
   "31d67745f32ff01e": "7 jours",
   "31d7676b713825e4": "Utilisez %s à l’emplacement des termes de recherche.",
   "31dc3f2217048e35": [
@@ -5200,6 +5211,7 @@
   "386a6a7a91f8971f": "Disponible depuis un fil.",
   "3871b65032981a52": "Économies de cache",
   "387850e113c7c8fc": [["reason"]],
+  "388ce5b18da99e2e": "La reconnexion automatique est en pause. Ouvrez les détails de connexion pour voir quoi essayer.",
   "388ce7b075512914": [
     {
       "i": 1,
@@ -5470,6 +5482,7 @@
       }
     ]
   ],
+  "3ab4d68bce171de7": "Déconnectez votre compte sur cet appareil puis reconnectez-vous pour rétablir la connexion.",
   "3ab816eed991790d": "Confirmations",
   "3abbdc3094b1008f": "Guide de revue",
   "3ac47fc45cfe7327": "Ce client peut créer ou révoquer l’accès d’autres appareils.",
@@ -6846,6 +6859,7 @@
       }
     ]
   ],
+  "471a0bac0f48fc98": ["Impossible de terminer la déconnexion de ", ["device"]],
   "471da38f91b98ad2": "L’hôte a refusé. Vérifiez que vous avez l’accès en écriture et que la branche existe toujours.",
   "47290c89be393cdb": [
     [
@@ -7725,6 +7739,11 @@
   "50202720d8a9c7b6": "Cloner depuis une URL distante",
   "5021defe00a6ff4a": "Réorienter avec ce message",
   "5022f68899d7f68b": "Rechercher des modèles vocaux",
+  "50297ccf1fb32511": [
+    "Ouvrez les réglages de connexion sur ",
+    ["device"],
+    " pour autoriser de nouveau cet ordinateur."
+  ],
   "502e1de56ce98af5": "Libellé de l’instance",
   "50313f4fcf8196cb": "Gérer les fournisseurs",
   "503511783615a85c": "Utilisation : période : 90 jours",
@@ -8408,6 +8427,7 @@
   "56bee13ecd65205d": "Stocké de façon sécurisée, jamais montré à l’agent",
   "56bf3393b6277ba5": ["Impossible de déconnecter l’environnement SSH : ", ["cause"]],
   "56c556d2f7d7c682": "Connectez-vous sur l’autre ordinateur",
+  "56ca2955e2fedab7": [["device"], " a déconnecté cet ordinateur"],
   "56d3f4a265db57b9": "Actualisation…",
   "56e37d3423dd9ed7": [
     "Créer la ref « ",
@@ -8672,6 +8692,11 @@
   "59b766f705e6adf5": "Connectez-vous à l’application web pour voir les ordinateurs associés à votre compte.",
   "59bb4331e9a8536d": "Publier",
   "59be9c259fa76f57": ["Clonage de ", ["repository"]],
+  "59cbb9f0f6be8de4": [
+    "Sur ",
+    ["host"],
+    ", ouvrez Réglages > Connexion, sélectionnez cet appareil et reconnectez-le."
+  ],
   "59d37f458cb2ba37": "aucune",
   "59dec694d3e79544": "1password coffre identifiants clé d’api",
   "59e0c9a6a91c48b9": ["Fermer ", ["title"]],
@@ -8917,6 +8942,7 @@
   "5c6a6009aedbf1d0": "Tout sélectionner",
   "5c78d121fdf9e908": "Appairez à nouveau ce client avec l’autorisation d’exécuter des commandes dans le terminal.",
   "5c79467a48def53e": "ne peut pas continuer tant que sa version du workflow n’est pas de nouveau enregistrée",
+  "5c88b85f93e81e9e": ["Impossible de se connecter à ", ["device"]],
   "5c8950f0d328c8dd": "Solution de repli",
   "5c8b7faca2aff2b3": "Au rythme de la fenêtre",
   "5c9546c1890c92e4": "Paramètres",
@@ -9209,6 +9235,7 @@
   ],
   "5ff891d376a6312e": "Réussie",
   "5fff69737b24d87d": "Brouillon",
+  "5fff6d6605a12a3a": [["host"], " a déconnecté cet appareil"],
   "6000c9d9d237a5f1": "Saisissez un chemin d’espace de travail",
   "600af0916cb5b73a": "Serveur",
   "600bed28ef7a4e9a": "Ces fils et tous les fils archivés sont supprimés de Bottega. Les sessions du fournisseur sont conservées.",
@@ -9994,6 +10021,7 @@
   "6826ad7049c1da32": "En attente",
   "6829ce0d001ade2d": "Scan on your phone to open Bottega, or sign in with the same account on another computer. It will appear automatically.",
   "6831e9a46cbd8939": "chaîne",
+  "68338de7b323ae9d": "Déconnecté là-bas",
   "6836bff6bce71512": "navigateur aperçu clics boutons glisser superposition capture",
   "6837963e9a802a65": "Dossier actuel",
   "683c45c1912cd9de": "Échantillons",
@@ -11218,6 +11246,7 @@
   "733db4a56e82c7a4": "Un jeton git.cafe, utilisé avant CAFE_TOKEN et la connexion cafe, pour que GitCafe fonctionne sans connexion à la CLI.",
   "733f2678bd120c7e": "Les fils archivés apparaîtront ici.",
   "734122215c56149a": ["Prix ", ["field"], " pour ", ["model"]],
+  "734725a3b19dae02": "Impossible de trouver la connexion de cet appareil sur un ordinateur connecté.",
   "734a300760368b8c": [
     "Ce navigateur ne peut pas décoder le flux ",
     ["codec"],
@@ -13104,6 +13133,7 @@
       "t": "DeviceToolVersions"
     }
   ],
+  "862e9e23a146b5f7": "Cet appareil a été déconnecté sur cet ordinateur. Déconnectez-vous puis reconnectez-vous sur cet appareil pour rétablir la connexion.",
   "863056f6e3edfd60": "Personne ne correspond.",
   "8637f52504a3e1d3": "Reporter",
   "86390b0ef3b87161": "Supprimer le nouveau modèle",
@@ -14213,6 +14243,7 @@
   "929542200fbf35bf": "Filtrer",
   "9296fad97c2a6585": "détecté",
   "92a25b63cc3bf98d": "Environnement serveur",
+  "92b09942a0961fb0": "Déconnectez votre compte puis reconnectez-vous sur cet ordinateur pour rétablir la connexion.",
   "92b38d7625968c1e": "Mot de passe incorrect. Réessayez.",
   "92b3fd4692be3196": "Cette question a été fermée ailleurs ; impossible d'y répondre ici. Appuyez sur J pour passer à la suivante.",
   "92bb23bf0e906311": ["Cette branche n’est pas à jour par rapport à ", ["baseBranch"], "."],
@@ -18212,6 +18243,7 @@
   ],
   "bc3eb65b3b8e1dd9": "Lignée",
   "bc426d9d8f686f71": "Aucun tour terminé pour l’instant.",
+  "bc42e2ddc6737108": "Cet appareil a été déconnecté sur cet ordinateur. Reconnectez-le dans Réglages > Connexion sur cet ordinateur.",
   "bc462e9e759a690e": "Enregistrer",
   "bc4bdc80662d1fb0": [["bytes"], " observés"],
   "bc4f9e0dbf9ed78b": [["item"], " remis à sa place."],
@@ -18870,6 +18902,7 @@
   "c46600b6a15c453d": "aperçu page échelle onglets pourcentage",
   "c46db0d198f29fb3": "Raccourci enregistré.",
   "c46e85ad555813b3": "Aucun processus descendant actif trouvé.",
+  "c46f1e1e590be4ff": ["Cet appareil a été déconnecté sur ", ["host"]],
   "c47139011d99f0e2": "Mise à jour",
   "c4753af3e09f2b90": "Gérer le relais",
   "c47dc3908b63dd1e": "Sur deux lignes",
@@ -20694,6 +20727,7 @@
   "d63f5cf5fed19b5b": "typographie famille taille système sans",
   "d64269d2c1506700": "Masquer les fils de ce serveur. Réactivez-le dans Environnements.",
   "d6495ef4abb39b50": "Afficher les limites d'utilisation des agents",
+  "d64a2cf94652f43f": "Impossible de mettre fin à sa session de compte.",
   "d6507d680b0c7a1c": "Conserve les lignes vides sur les fils courts pour garder un alignement régulier.",
   "d65253205c9f4a93": "Impossible de confirmer l’installation du client relais.",
   "d654e5ddaaf7538b": "Copier l’adresse",

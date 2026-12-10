@@ -8,6 +8,11 @@
 import { useAuth, useClerk, useUser } from "@clerk/react";
 import { isClerkAPIResponseError } from "@clerk/react/errors";
 import { useSignIn, useSignUp } from "@clerk/react/legacy";
+import {
+  revokeClerkSignInSession,
+  type ClerkLikeForSignOut,
+  type ClerkSessionRevocationResult,
+} from "@t3tools/client-runtime/bottega/connect-sign-out";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { type EnvironmentId, AuthRelayWriteScope } from "@t3tools/contracts";
 import { resolveConnectAccountIdentity } from "@t3tools/shared/bottega/connect";
@@ -96,6 +101,7 @@ interface SharingAccount {
   ) => Promise<{ readonly ok: true } | { readonly ok: false; readonly error: string }>;
   readonly retryLink: () => Promise<void>;
   readonly signOut: () => Promise<boolean>;
+  readonly revokeDeviceSignIn: (signInId: string) => Promise<ClerkSessionRevocationResult>;
   readonly updatePreferences: (patch: {
     publish?: boolean;
     holdWebhooks?: boolean;
@@ -125,6 +131,7 @@ const SharingAccountContext = createContext<SharingAccount>({
   verifyEmailSignIn: async () => ({ ok: false, error: "" }),
   retryLink: async () => {},
   signOut: async () => false,
+  revokeDeviceSignIn: async () => "failed",
   updatePreferences: async () => {},
 });
 
@@ -414,6 +421,13 @@ function ConfiguredSharingAccount({
     return signedOut;
   };
 
+  const revokeDeviceSignIn: SharingAccount["revokeDeviceSignIn"] = (targetSignInId) =>
+    revokeClerkSignInSession({
+      clerk: clerk as unknown as ClerkLikeForSignOut,
+      signedIn: Boolean(isSignedIn),
+      targetSignInId,
+    });
+
   const updatePreferences: SharingAccount["updatePreferences"] = async (patch) => {
     setMutating(true);
     await cloud
@@ -480,6 +494,7 @@ function ConfiguredSharingAccount({
         verifyEmailSignIn,
         retryLink,
         signOut,
+        revokeDeviceSignIn,
         updatePreferences,
       }}
     >

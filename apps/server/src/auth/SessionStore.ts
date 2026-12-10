@@ -481,9 +481,11 @@ export class SessionStore extends Context.Service<
     readonly proofKeyThumbprintOf: (
       sessionId: AuthSessionId,
     ) => Effect.Effect<Option.Option<string>, SessionCredentialInternalError>;
-    /** Revokes every session bound to this DPoP key, so a device it belongs to is cut off now. */
+    /** Revokes every session bound to this DPoP key, or only those matching `subject`. */
     readonly revokeByProofKey: (
       proofKeyThumbprint: string,
+      // bottega: Allow scoping revocation to cloud-connect sessions.
+      options?: { readonly subject?: string },
     ) => Effect.Effect<number, SessionCredentialInternalError>;
     readonly markConnected: (sessionId: AuthSessionId) => Effect.Effect<void, never>;
     readonly markDisconnected: (sessionId: AuthSessionId) => Effect.Effect<void, never>;
@@ -1222,10 +1224,14 @@ const make = Effect.gen(function* () {
 
   const revokeByProofKey: SessionStore["Service"]["revokeByProofKey"] = Effect.fn(
     "SessionStore.revokeByProofKey",
-  )(function* (proofKeyThumbprint) {
+  )(function* (proofKeyThumbprint, options) {
     const revokedAt = yield* DateTime.now;
     const revokedSessionIds = yield* authSessions
-      .revokeByProofKey({ proofKeyThumbprint, revokedAt })
+      .revokeByProofKey({
+        proofKeyThumbprint,
+        ...(options?.subject !== undefined ? { subject: options.subject } : {}),
+        revokedAt,
+      })
       .pipe(Effect.mapError((cause) => new ProofKeySessionsError({ operation: "revoke", cause })));
     yield* Ref.update(connectedSessionsRef, (current) => {
       const next = new Map(current);

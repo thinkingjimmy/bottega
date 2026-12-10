@@ -470,6 +470,7 @@
   "09f80834666668e9": "Sprawdzaj aktualizacje dostawców",
   "0a024541e6199e37": ["Nie udało się zaktualizować „", ["project"], "”"],
   "0a118e17be80ac33": "wibrować",
+  "0a1302192b034a8c": ["Zaktualizuj Bottega na: ", ["computers"], "."],
   "0a1ce7036b8ea149": [
     [
       "status",
@@ -889,6 +890,7 @@
     " i jego usługi mowy na urządzeniu, a następnie ponów dyktowanie."
   ],
   "131302c65dab486f": "Konfigurowanie relay (admin)",
+  "131a84c2305cb464": ["Nadal aktywne na: ", ["computers"], "."],
   "1320172e4fca1d88": "Brak",
   "132cfb95901ed257": "Nie udało się przetworzyć tego nagrania na tekst.",
   "133051b985374ef8": ["A- ", ["size"], " pt"],
@@ -1575,6 +1577,13 @@
   "1e9683e8ced34c3f": "Przejdź w górę",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
   "1eaee247ae41504e": ["Adres tunelu ", ["host"], " nie został rozstrzygnięty"],
+  "1ec22b2cd39d403b": [
+    "Logowanie tego urządzenia nie zostało zaakceptowane przez ",
+    ["host"],
+    ". Wyloguj się z konta na tym urządzeniu i zaloguj ponownie albo sprawdź to urządzenie w Ustawienia > Połącz na ",
+    ["host"],
+    "."
+  ],
   "1eda8f0046341481": ["Przeczytano ", ["path"]],
   "1eeb84dba92f74c0": "Slides",
   "1effc18e30eeb787": [
@@ -1908,6 +1917,11 @@
     ]
   ],
   "23597fffacbcda41": "Nie udało się zapisać widoku",
+  "235cf111f7b7472e": [
+    "To urządzenie zostało wylogowane na ",
+    ["computer"],
+    ". Wyloguj się z konta i zaloguj ponownie na tym urządzeniu, aby wznowić połączenie."
+  ],
   "23690dc2752c51ab": "Dokończone",
   "236a3358c0e50ed0": "Ogólne",
   "2376abb5040f2fe6": ["Pobrano najnowsze na ", ["branch"]],
@@ -2004,6 +2018,11 @@
   "25aabb11cf5057a7": "Testy",
   "25ac3bfd75b701a9": ["Nowe urządzenie zalogowało się do ", ["environment"]],
   "25acf871e04fd9e1": ["Przeniesienie na ", ["machine"], " po zakończeniu tej tury"],
+  "25be85fa8c5786bf": [
+    "Nie można połączyć z ",
+    ["computer"],
+    ". Automatyczne ponowne łączenie jest wstrzymane. Otwórz szczegóły połączenia, aby sprawdzić, co zrobić."
+  ],
   "25c7d7571a5d3ccf": "Nie zezwalaj",
   "25d449961765212f": "Nie udało się odczytać uprawnień do powiadomień.",
   "25d6c1f546c3d157": "Szablon dokumentu",
@@ -2236,7 +2255,6 @@
   "29d8b88c443dab1f": "Ostatnio zaktualizowane",
   "29da24ca262f08fb": "Podgląd",
   "29f0824614831f53": "Przegląd",
-  "2a0402d96782bf07": "Could not sign out computer",
   "2a10055efb49728d": "Design system",
   "2a1064967909956d": "Nie udało się wybrać modelu",
   "2a114c4f5385d50d": "Ładowanie wyjścia…",
@@ -2471,6 +2489,7 @@
   "2e27dde274c005b2": "Brak zgłoszonych kontroli",
   "2e3539a242bc0579": "subagent",
   "2e463c1f880b8d56": "Treść commita",
+  "2e5badbe08105457": "Nie udało się usunąć go z Twojego konta.",
   "2e6a07a7d9171845": ["Powiadomienia wymagają ", ["product"], " w tej wersji aplikacji."],
   "2ea75752b27ee653": ["Otwórz nierozwiązaną dyskusję w ", ["path"]],
   "2ed828f101ee52bf": "Filtruj według etykiety",
@@ -3188,6 +3207,7 @@
       }
     ]
   ],
+  "3ab4d68bce171de7": "Wyloguj się z konta na tym urządzeniu i zaloguj ponownie, aby wznowić połączenie.",
   "3abbdc3094b1008f": "Przewodnik przeglądu",
   "3acb3ded546dd009": [
     "Wersja ",
@@ -4788,6 +4808,11 @@
   "599f8a0035749616": "Nie udało się zweryfikować Twoich uprawnień. Ponawianie automatyczne.",
   "59a308eb7dd17f55": "Oczekiwanie na zatwierdzenie na komputerze. Po zatwierdzeniu ekran główny otworzy się automatycznie.",
   "59c47b8b26ebf553": ["Opcje konta ", ["provider"]],
+  "59cbb9f0f6be8de4": [
+    "Na ",
+    ["host"],
+    " otwórz Ustawienia > Połącz, wybierz to urządzenie i połącz je ponownie."
+  ],
   "59cdc22ed3bd6bde": "Zaakceptuj",
   "59d1d5892fa0fffc": "Wybierz mniej wierszy, aby zmieścić się w limicie kontekstu.",
   "59d37f458cb2ba37": "brak",
@@ -5041,6 +5066,7 @@
   ],
   "5ff767d17c6249dc": "Pokaż aplikację",
   "5fff69737b24d87d": "Szkic",
+  "5fff6d6605a12a3a": [["host"], " rozłączył to urządzenie"],
   "6000c9d9d237a5f1": "Podaj ścieżkę obszaru roboczego",
   "600bed28ef7a4e9a": "Te wątki i wszystkie zarchiwizowane wątki zostają usunięte z Bottega. Sesje dostawców są zachowane.",
   "60170ec8d73e9796": "Szybkość odtwarzania",
@@ -6245,6 +6271,7 @@
   "732a89aba392f0e2": "Relay nadał nieoczekiwane zakresy tokena dostępu DPoP.",
   "732ee0e54c1a3a7a": "domyślne uprawnienia",
   "7331944dae58b32c": "ukryj wywołania narzędzi",
+  "734725a3b19dae02": "Nie znaleziono logowania tego urządzenia na żadnym połączonym komputerze.",
   "7347b2bc3f312599": "Łamanie słów w kodzie i diffach",
   "7348d094f5e809cd": ["Otworzyć link z ", ["server"], "?"],
   "734a300760368b8c": [
@@ -6582,6 +6609,7 @@
   "78b74c9039fcde9a": "Edytować można tylko środowiska z zapisanym bearer.",
   "78b926809086135f": "Usuwanie…",
   "78c7ab410041fdc3": "Zatrzymałeś tę odpowiedź",
+  "78c9d66abcddae26": "Rozłączono na komputerze",
   "78d84dfb70888176": "Żądanie środowiska nie powiodło się.",
   "78debc9b193a2bc2": "Login lub identyfikator recenzenta",
   "78f24f0bffc911e5": [["organization"], " ogranicza wątki do trybu Nadzorowany."],
@@ -7420,6 +7448,7 @@
   ],
   "862a63c44633e278": "Łączenie z urządzeniem...",
   "862d00ab76b04937": "Utwórz etykiety u dostawcy, aby używać ich tutaj.",
+  "862e9e23a146b5f7": "To urządzenie zostało wylogowane na tamtym komputerze. Wyloguj się i zaloguj ponownie na tym urządzeniu, aby wznowić połączenie.",
   "863a6af8f7742c8a": "Połącz ponownie, aby zapisać zmiany.",
   "8644905e6409f91f": [["url"], " failed"],
   "8657b4fbc05cc08e": "Zweryfikuj konto Google",
@@ -8929,6 +8958,12 @@
         "other": [["count"], " dni"]
       }
     ]
+  ],
+  "999bc496fd6b0076": [
+    ["computer"],
+    " rozłączył to urządzenie. Otwórz ustawienia połączenia na ",
+    ["computer"],
+    ", aby ponownie zezwolić temu urządzeniu."
   ],
   "99a86c1ad3985d94": "Zaktualizuj metadane wątku T3",
   "99bb2928628f0d6e": "prefiks gałęzi",
@@ -10855,6 +10890,7 @@
   ],
   "bc34dd4771eb7472": "Nie udało się zmienić przydzielonych",
   "bc35c6ff2b81f3f4": "Sortuj",
+  "bc42e2ddc6737108": "To urządzenie zostało rozłączone na tamtym komputerze. Połącz je ponownie w Ustawienia > Połącz na tamtym komputerze.",
   "bc44114a4f75e6af": "Połącz ponownie komputer",
   "bc4eccf8770f17b8": "Connect to a computer to see its projects.",
   "bc5b3e98befaf0e5": ["Środowisko ", ["environmentId"], " jest offline."],
@@ -11350,6 +11386,7 @@
       }
     ]
   ],
+  "c46f1e1e590be4ff": ["To urządzenie zostało wylogowane na ", ["host"]],
   "c4753af3e09f2b90": "Zarządzanie relay",
   "c47a7c5b9dbf582f": "Załącznika nie udało się wysłać.",
   "c487d01b5d9e8bf4": ["Wysyłanie ", ["name"], ", ", ["percent"], "%"],
@@ -12361,6 +12398,7 @@
   ],
   "d640091c26cf252c": "Wideo",
   "d64574fcebe834ee": "Otwórz w przesyłanej przeglądarce",
+  "d64a2cf94652f43f": "Nie udało się zakończyć sesji konta.",
   "d64bcf904bf52374": [["location"], " nie znajduje się we wczytanym diffie."],
   "d65b72af52d06bad": "Cel zablokowany",
   "d65c9ce2327b587d": ["Anuluj logowanie ", ["provider"]],
@@ -13757,6 +13795,7 @@
   ],
   "e9d767f444ae7a87": "Nie udało się otworzyć Ustawień",
   "e9e59cea46148bff": "Brak",
+  "e9eb720a4f2fe519": ["Nie udało się dokończyć wylogowania ", ["computer"]],
   "e9f53146af220eef": "Połącz, aby wchodzić w interakcję",
   "e9f7bbee69f6ff6b": [["items"], " i ", ["last"]],
   "ea076b9ec2c7dd1b": ["Wideo niedostępne. ", ["detail"]],
@@ -14310,6 +14349,7 @@
     ]
   ],
   "f4df93b2da86737f": "Agent tutaj nie uzyska tam nigdy więcej, niż wynika z jego własnego trybu tutaj. Wątki, które tam uruchomi, nie mogą zmieniać wątków, projektów ani ustawień samego środowiska.",
+  "f4e94d7a4b23c77a": "Wyloguj, aby połączyć ponownie",
   "f4f6ceda3c10578f": ["Commit, push i utworzenie ", ["shortLabel"], " z domyślnej gałęzi?"],
   "f51380af56a319d2": "Provider commands",
   "f51ea80f1211150b": ["Pozwól modelowi wybrać ", ["examples"], " albo inny prefiks."],

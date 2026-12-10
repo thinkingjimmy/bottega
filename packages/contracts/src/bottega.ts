@@ -28,6 +28,24 @@ import { ProviderInstanceId } from "./providerInstance.ts";
 export { OPEN_ARTIFACT_TYPE_IDS, isOpenArtifactTypeId } from "./openArtifactTypes.ts";
 export type { OpenArtifactTypeId } from "./openArtifactTypes.ts";
 
+export const ConnectPeerRefusalReason = Schema.Literals(["signed_out", "disconnected"]);
+export type ConnectPeerRefusalReason = typeof ConnectPeerRefusalReason.Type;
+
+export const AuthSignOutConnectDeviceInput = Schema.Struct({
+  key: Schema.optionalKey(TrimmedNonEmptyString),
+  proofKeyThumbprint: Schema.optionalKey(TrimmedNonEmptyString),
+  environmentId: Schema.optionalKey(EnvironmentId),
+  signInId: Schema.optionalKey(TrimmedNonEmptyString),
+});
+export type AuthSignOutConnectDeviceInput = typeof AuthSignOutConnectDeviceInput.Type;
+
+export const AuthSignOutConnectDeviceResult = Schema.Struct({
+  revoked: Schema.Boolean,
+  resolvedProofKeyThumbprint: Schema.optionalKey(TrimmedNonEmptyString),
+  resolvedSignInId: Schema.optionalKey(TrimmedNonEmptyString),
+});
+export type AuthSignOutConnectDeviceResult = typeof AuthSignOutConnectDeviceResult.Type;
+
 export const MAX_STASH_ENTRIES = 100;
 export const PromptStashId = TrimmedNonEmptyString.check(Schema.isMaxLength(128));
 export const PersistedComposerImageAttachment = Schema.Struct({

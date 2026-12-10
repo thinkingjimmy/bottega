@@ -95,6 +95,7 @@ export function MobileConnectComputerSheet({
   onSaveIdentity,
   onRunUpdate,
   onSignOutComputer,
+  onSignOutAccount,
 }: {
   readonly computer: MobileConnectComputer | null;
   readonly updateVersion: string | null;
@@ -107,7 +108,8 @@ export function MobileConnectComputerSheet({
     patch: { readonly name: string; readonly icon: EnvironmentMachineKind },
   ) => Promise<void>;
   readonly onRunUpdate: (computer: MobileConnectComputer) => Promise<void>;
-  readonly onSignOutComputer: (computer: MobileConnectComputer) => Promise<void>;
+  readonly onSignOutComputer: (computer: MobileConnectComputer) => Promise<boolean>;
+  readonly onSignOutAccount: () => void;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -129,6 +131,7 @@ export function MobileConnectComputerSheet({
   const isConnecting = computer.status === "connecting" || isReconnecting;
   const isOffline = computer.status === "offline";
   const isIncompatible = computer.status === "incompatible";
+  const isBlockedError = computer.environment?.connection.phase === "error";
   const showUseSwitch = isOnline || computer.status === "disconnected";
 
   const statusText = isOnline
@@ -141,7 +144,11 @@ export function MobileConnectComputerSheet({
           ? gt`Update required`
           : computer.status === "disconnected"
             ? gt`Disconnected`
-            : gt`Offline`;
+            : computer.connectRefusal === "signed_out"
+              ? gt`Sign in again`
+              : computer.connectRefusal === "disconnected"
+                ? gt`Disconnected on computer`
+                : gt`Offline`;
   const metaText = [computer.os, statusText, computer.version].filter(Boolean).join(" · ");
 
   const handleToggleRename = () => {
@@ -195,7 +202,9 @@ export function MobileConnectComputerSheet({
           onPress: () => {
             setBusy(true);
             void onSignOutComputer(computer)
-              .then(() => onClose())
+              .then((signedOut) => {
+                if (signedOut) onClose();
+              })
               .finally(() => setBusy(false));
           },
         },
@@ -239,11 +248,17 @@ export function MobileConnectComputerSheet({
               <>
                 <View className="px-4 pb-3.5">
                   <Text textRole="footnote" className="leading-5 text-foreground-muted">
-                    {isReconnecting
-                      ? gt`Reconnecting…`
-                      : isConnecting
-                        ? gt`Connecting to ${{ machine: computer.name }}…`
-                        : gt`Can’t reach ${{ computer: computer.name }} right now. Make sure it’s awake with Bottega open. It will reconnect automatically, and cached chats stay available.`}
+                    {computer.connectRefusal === "signed_out"
+                      ? gt`This device was signed out on ${{ computer: computer.name }}. Sign out of your account and sign in again on this device to reconnect.`
+                      : computer.connectRefusal === "disconnected"
+                        ? gt`${{ computer: computer.name }} disconnected this device. Open Connect settings on ${{ computer: computer.name }} to allow this device again.`
+                        : isReconnecting
+                          ? gt`Reconnecting…`
+                          : isConnecting
+                            ? gt`Connecting to ${{ machine: computer.name }}…`
+                            : isBlockedError
+                              ? gt`Can’t connect to ${{ computer: computer.name }}. Automatic reconnect is paused. Open connection details to see what to try.`
+                              : gt`Can’t reach ${{ computer: computer.name }} right now. Make sure it’s awake with Bottega open. It will reconnect automatically, and cached chats stay available.`}
                   </Text>
                 </View>
                 {computer.environment ? (
@@ -390,6 +405,21 @@ export function MobileConnectComputerSheet({
           {/* Offline / Connecting: native full-width Retry + Disconnect action group */}
           {isOffline || isConnecting ? (
             <SettingsSection>
+              {computer.connectRefusal === "signed_out" ? (
+                <ListActionRow
+                  leading={
+                    <SymbolView
+                      name="person.crop.circle"
+                      size={18}
+                      tintColorClassName="accent-icon"
+                      type="monochrome"
+                    />
+                  }
+                  label={gt`Sign out to reconnect`}
+                  disabled={busy}
+                  onPress={onSignOutAccount}
+                />
+              ) : null}
               <ListActionRow
                 leading={
                   <SymbolView
@@ -400,6 +430,7 @@ export function MobileConnectComputerSheet({
                   />
                 }
                 label={retrying ? gt`Retrying…` : gt`Retry now`}
+                separated={computer.connectRefusal === "signed_out"}
                 loading={retrying}
                 disabled={busy}
                 onPress={handleRetry}

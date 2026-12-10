@@ -37,7 +37,11 @@ import { cn } from "~/lib/utils";
 import type { EnvironmentPresentation } from "~/state/environments";
 import { resolveServerSelfUpdateCapability, supportsDesktopAppUpdate } from "~/versionSkew";
 import { ConnectDeviceGlyph, type ConnectGlyphKind } from "./ConnectDeviceIcons";
-import { CONNECT_PICKABLE_ICONS, type ConnectDeviceItem } from "./connectDevices.logic";
+import {
+  canSignOutConnectDevice,
+  CONNECT_PICKABLE_ICONS,
+  type ConnectDeviceItem,
+} from "./connectDevices.logic";
 import { ConnectHostWslSection } from "./ConnectHostWslSection";
 
 function DirectionOptionTile({
@@ -140,6 +144,7 @@ function OfflineRecoveryStripShell({
   busyDisconnect,
   canDisconnect,
   hasDiagnosis,
+  diagnosisHeadline,
   detailsOpen,
   onToggleDetails,
   onDisconnect,
@@ -150,6 +155,7 @@ function OfflineRecoveryStripShell({
   readonly busyDisconnect: boolean;
   readonly canDisconnect: boolean;
   readonly hasDiagnosis: boolean;
+  readonly diagnosisHeadline?: string | null;
   readonly detailsOpen: boolean;
   readonly onToggleDetails: () => void;
   readonly onDisconnect: () => void;
@@ -159,13 +165,39 @@ function OfflineRecoveryStripShell({
   const gt = useGT();
   const isReconnecting = device.status === "reconnecting";
   const isConnecting = device.status === "connecting" || isReconnecting;
+  const isBlockedError = device.environment?.connection.phase === "error";
+  const isWarning = isConnecting || device.connectRefusal != null || isBlockedError;
+
+  const heading =
+    device.connectRefusal === "signed_out"
+      ? gt`This computer was signed out on ${{ device: device.name }}`
+      : device.connectRefusal === "disconnected"
+        ? gt`${{ device: device.name }} disconnected this computer`
+        : isReconnecting
+          ? gt`Reconnecting…`
+          : isConnecting
+            ? gt`Connecting to ${{ device: device.name }}…`
+            : isBlockedError
+              ? (diagnosisHeadline ?? gt`Can’t connect to ${{ device: device.name }}`)
+              : gt`${{ device: device.name }} is offline`;
+
+  const description =
+    device.connectRefusal === "signed_out"
+      ? gt`Sign out of your account and sign in again on this computer to reconnect.`
+      : device.connectRefusal === "disconnected"
+        ? gt`Open Connect settings on ${{ device: device.name }} to allow this computer again.`
+        : isConnecting
+          ? gt`Trying to reconnect. You can browse cached chats while it connects, or retry now.`
+          : isBlockedError
+            ? gt`Automatic reconnect is paused. Open connection details to see what to try.`
+            : gt`Make sure ${{ device: device.name }} is awake with Bottega open. It will reconnect automatically, and cached chats stay available.`;
 
   return (
     <div className="mx-4 mb-4 overflow-hidden rounded-lg border border-border bg-muted/35">
       <div className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-3">
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2 text-xs font-semibold text-foreground">
-            {isConnecting ? (
+            {isWarning ? (
               <span aria-hidden="true" className="size-1.75 shrink-0 rounded-full bg-warning" />
             ) : (
               <span
@@ -173,20 +205,10 @@ function OfflineRecoveryStripShell({
                 className="size-2 shrink-0 rounded-full border-2 border-muted-foreground"
               />
             )}
-            <span>
-              {isReconnecting
-                ? gt`Reconnecting…`
-                : isConnecting
-                  ? gt`Connecting to ${{ device: device.name }}…`
-                  : gt`${{ device: device.name }} is offline`}
-            </span>
+            <span>{heading}</span>
           </p>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            <span>
-              {isConnecting
-                ? gt`Trying to reconnect. You can browse cached chats while it connects, or retry now.`
-                : gt`Make sure ${{ device: device.name }} is awake with Bottega open. It will reconnect automatically, and cached chats stay available.`}
-            </span>
+            <span>{description}</span>
             {hasDiagnosis ? (
               <>
                 {" "}
@@ -262,6 +284,7 @@ function DiagnosedOfflineRecoveryStrip({
       busyDisconnect={busyDisconnect}
       canDisconnect
       hasDiagnosis={diagnosis !== null}
+      diagnosisHeadline={diagnosis?.headline ?? null}
       detailsOpen={detailsOpen}
       onToggleDetails={() => setDetailsOpen((open) => !open)}
       onDisconnect={onDisconnect}
@@ -382,8 +405,12 @@ export function ConnectDeviceDetailPanel({
     device.role === "host" ? splitHostDisplayName(device.name, hostSuffix) : null;
   const canPickComputerIcon =
     device.role === "host" || device.role === "computer" || device.role === "server";
-  const showMoreMenu = device.role !== "host" && device.status !== "pending-approval";
+  const canSignOut = canSignOutConnectDevice(device);
   const showComputerMenuItems = device.role === "computer" || device.role === "server";
+  const showMoreMenu =
+    device.role !== "host" &&
+    device.status !== "pending-approval" &&
+    (showComputerMenuItems || canSignOut);
   const diagnosticId = device.traceId ?? device.environmentId ?? device.proofKeyThumbprint;
   const serverConfigForUpdate =
     device.role === "host" ? hostConfig : (device.environment?.serverConfig ?? null);
@@ -428,19 +455,23 @@ export function ConnectDeviceDetailPanel({
     device.os,
     device.role !== "host" && !device.compatible
       ? gt`Update required`
-      : device.status === "online"
-        ? gt`Online`
-        : device.status === "connecting"
-          ? gt`Connecting…`
-          : device.status === "reconnecting"
-            ? gt`Reconnecting…`
-            : device.status === "host-controller-only"
-              ? gt`Controller only`
-              : device.status === "disconnected"
-                ? gt`Disconnected`
-                : device.status === "pending-approval"
-                  ? gt`Waiting for approval`
-                  : gt`Offline`,
+      : device.status === "pending-approval"
+        ? gt`Waiting for approval`
+        : device.status === "host-controller-only"
+          ? gt`Controller only`
+          : device.status === "disconnected"
+            ? gt`Disconnected`
+            : device.status === "connecting"
+              ? gt`Connecting…`
+              : device.status === "reconnecting"
+                ? gt`Reconnecting…`
+                : device.connectRefusal === "signed_out"
+                  ? gt`Sign in again`
+                  : device.connectRefusal === "disconnected"
+                    ? gt`Disconnected there`
+                    : device.status === "online"
+                      ? gt`Online`
+                      : gt`Offline`,
     device.version ? gt`Bottega ${{ version: device.version }}` : null,
   ].filter(Boolean);
 
@@ -496,14 +527,15 @@ export function ConnectDeviceDetailPanel({
     isComputerOrServer &&
     device.compatible &&
     outgoingActive &&
-    (device.status === "offline" ||
+    (device.connectRefusal != null ||
+      device.status === "offline" ||
       device.status === "connecting" ||
       device.status === "reconnecting");
   const showDirectionGrid =
     directions.length > 0 &&
     device.compatible &&
     device.status !== "pending-approval" &&
-    !showOfflineRecoveryStrip;
+    (!showOfflineRecoveryStrip || device.status === "online");
 
   const triggerDirectionChange = (dir: ConnectDirection) => {
     if (busyDirection || device.direction === dir) return;
@@ -670,25 +702,27 @@ export function ConnectDeviceDetailPanel({
               >
                 <T>Copy diagnostic ID</T>
               </button>
-              <div className="mx-1 my-1 h-px bg-border/80" />
+              {canSignOut ? <div className="mx-1 my-1 h-px bg-border/80" /> : null}
             </>
           ) : null}
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setMenuOpen(false);
-              setConfirmation({
-                title: gt`Sign ${{ device: device.name }} out of your account?`,
-                description: gt`It will be removed from all of your devices until you sign in on it again.`,
-                action: gt`Sign it out`,
-                run: () => onSignOutDevice(device),
-              });
-            }}
-            className="cursor-pointer rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-destructive transition-colors hover:bg-destructive/10"
-          >
-            <T>Sign it out of my account</T>
-          </button>
+          {canSignOut ? (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMenuOpen(false);
+                setConfirmation({
+                  title: gt`Sign ${{ device: device.name }} out of your account?`,
+                  description: gt`It will be removed from all of your devices until you sign in on it again.`,
+                  action: gt`Sign it out`,
+                  run: () => onSignOutDevice(device),
+                });
+              }}
+              className="cursor-pointer rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-destructive transition-colors hover:bg-destructive/10"
+            >
+              <T>Sign it out of my account</T>
+            </button>
+          ) : null}
         </div>
       ) : null}
 

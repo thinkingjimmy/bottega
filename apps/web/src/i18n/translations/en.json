@@ -902,6 +902,7 @@
   "0a018e4ac9c9e885": "This workbook contains invalid cell coordinates.",
   "0a11016604287688": "Find on page in browser",
   "0a12250d0feedcf4": "speech voice stt advanced native live preview batch after stopping slow lag",
+  "0a1302192b034a8c": ["Update Bottega on: ", ["computers"], "."],
   "0a1ce7036b8ea149": [
     [
       "status",
@@ -1611,6 +1612,7 @@
   "130e51beb6cf5aad": "Link an environment",
   "131302c65dab486f": "Configure relay (admin)",
   "1319c18e1326713e": "Connect directly with an API key.",
+  "131a84c2305cb464": ["Still active on: ", ["computers"], "."],
   "131f2af2717d2232": "Invalid regular expression",
   "1327f20ad8a52cb1": "Provider default",
   "132cfb95901ed257": "Could not transcribe this recording.",
@@ -2704,6 +2706,13 @@
   "1eaee247ae41504e": [["host"], "'s tunnel address did not resolve"],
   "1eb0a1450e5d3518": "Checking local relay helper…",
   "1ebdd631272d5865": ["Could not load vcs refs: ", ["cause"]],
+  "1ec22b2cd39d403b": [
+    "This device's sign-in was not accepted by ",
+    ["host"],
+    ". Sign out of your account on this device and sign in again, or check this device in Settings > Connect on ",
+    ["host"],
+    "."
+  ],
   "1ec7e7bb272d81c4": "Higher values make menus, dialogs, and the composer more solid.",
   "1ecf552066a9867c": ["Send ", ["signal"]],
   "1ed68d1bf9db2d7a": "No effort levels",
@@ -4104,6 +4113,7 @@
   "2e487089c231536b": "Service",
   "2e499c9f5bdb7959": "Deleting branch...",
   "2e4a6392eaf22792": "Account-specific Codex home. Keeps auth.json separate while sharing state from CODEX_HOME.",
+  "2e5badbe08105457": "Could not remove it from your account.",
   "2e5bc6ed57b6d15a": "Certificate is expired or not yet valid",
   "2e6574ee1fa81515": "Save plan to workspace",
   "2e694fc04d46f45a": "Open VSX returned an unreadable response.",
@@ -4471,6 +4481,7 @@
   "31c8f30f37ec949b": "Delegated from a linked environment. Connect to it to open the parent thread.",
   "31ca09a5a167e0ab": "typography advanced prompt code terminal font family size individually",
   "31cc4741c77c0b87": "Could not reconnect environment",
+  "31d33dd6a2308d03": ["This computer was signed out on ", ["device"]],
   "31d67745f32ff01e": "7 days",
   "31d7676b713825e4": "Use %s where the search terms go.",
   "31dc3f2217048e35": [
@@ -5114,6 +5125,7 @@
   "386a6a7a91f8971f": "Available from a thread.",
   "3871b65032981a52": "Cache savings",
   "387850e113c7c8fc": [["reason"]],
+  "388ce5b18da99e2e": "Automatic reconnect is paused. Open connection details to see what to try.",
   "388ce7b075512914": [
     {
       "i": 1,
@@ -5380,6 +5392,7 @@
       }
     ]
   ],
+  "3ab4d68bce171de7": "Sign out of your account on this device and sign in again to reconnect.",
   "3ab816eed991790d": "Confirmations",
   "3abbdc3094b1008f": "Review guide",
   "3ac47fc45cfe7327": "This client can create or revoke access for other devices.",
@@ -6738,6 +6751,7 @@
       }
     ]
   ],
+  "471a0bac0f48fc98": ["Could not finish signing out ", ["device"]],
   "471da38f91b98ad2": "The host refused it. Check that you have write access, and that the branch still exists.",
   "47290c89be393cdb": [
     [
@@ -7599,6 +7613,7 @@
   "50202720d8a9c7b6": "Clone from a remote URL",
   "5021defe00a6ff4a": "Steer message",
   "5022f68899d7f68b": "Search speech models",
+  "50297ccf1fb32511": ["Open Connect settings on ", ["device"], " to allow this computer again."],
   "502e1de56ce98af5": "Instance label",
   "50313f4fcf8196cb": "Manage providers",
   "503511783615a85c": "Usage: Period: 90 days",
@@ -8271,6 +8286,7 @@
   "56bee13ecd65205d": "Stored securely, never shown to the agent",
   "56bf3393b6277ba5": ["Could not disconnect the SSH environment: ", ["cause"]],
   "56c556d2f7d7c682": "Sign in on the other computer",
+  "56ca2955e2fedab7": [["device"], " disconnected this computer"],
   "56d3f4a265db57b9": "Refreshing…",
   "56e37d3423dd9ed7": [
     "Create new ref \"",
@@ -8514,6 +8530,11 @@
   "59b766f705e6adf5": "Sign in to the web app to see the computers on your account.",
   "59bb4331e9a8536d": "Publish",
   "59be9c259fa76f57": ["Cloning ", ["repository"]],
+  "59cbb9f0f6be8de4": [
+    "On ",
+    ["host"],
+    ", open Settings > Connect, select this device, and reconnect it."
+  ],
   "59d37f458cb2ba37": "none",
   "59dec694d3e79544": "1password vault credentials api key",
   "59e0c9a6a91c48b9": ["Close ", ["title"]],
@@ -8755,6 +8776,7 @@
   "5c6a6009aedbf1d0": "Select all",
   "5c78d121fdf9e908": "Pair this client again with permission to run terminal commands.",
   "5c79467a48def53e": "cannot go on until its workflow version is registered again",
+  "5c88b85f93e81e9e": ["Can’t connect to ", ["device"]],
   "5c8950f0d328c8dd": "Did instead",
   "5c8b7faca2aff2b3": "On pace with the window",
   "5c9546c1890c92e4": "Settings",
@@ -9044,6 +9066,7 @@
   ],
   "5ff891d376a6312e": "Succeeded",
   "5fff69737b24d87d": "Draft",
+  "5fff6d6605a12a3a": [["host"], " disconnected this device"],
   "6000c9d9d237a5f1": "Enter a workspace path",
   "600af0916cb5b73a": "Server",
   "600bed28ef7a4e9a": "Those threads and any archived threads are deleted from Bottega. Provider sessions are kept.",
@@ -9826,6 +9849,7 @@
   "6826ad7049c1da32": "Waiting",
   "6829ce0d001ade2d": "Scan on your phone to open Bottega, or sign in with the same account on another computer. It will appear automatically.",
   "6831e9a46cbd8939": "chain",
+  "68338de7b323ae9d": "Disconnected there",
   "6836bff6bce71512": "browser preview clicks buttons drag overlay capture",
   "6837963e9a802a65": "Current folder",
   "683c45c1912cd9de": "Samples",
@@ -11019,6 +11043,7 @@
   "733db4a56e82c7a4": "A git.cafe token, used before CAFE_TOKEN and the cafe login, so GitCafe works without the CLI signed in.",
   "733f2678bd120c7e": "Archived threads will appear here.",
   "734122215c56149a": [["field"], " price for ", ["model"]],
+  "734725a3b19dae02": "Could not find this device's sign-in on any connected computer.",
   "734a300760368b8c": ["This browser cannot decode this device's ", ["codec"], " stream."],
   "735721dc1728e03f": [
     "API estimate excludes ",
@@ -12876,6 +12901,7 @@
       "i": 1
     }
   ],
+  "862e9e23a146b5f7": "This device was signed out on that computer. Sign out and sign in again on this device to reconnect.",
   "863056f6e3edfd60": "Nobody matches that.",
   "8637f52504a3e1d3": "Snooze",
   "86390b0ef3b87161": "Remove new model",
@@ -13964,6 +13990,7 @@
   "929542200fbf35bf": "Filter",
   "9296fad97c2a6585": "detected",
   "92a25b63cc3bf98d": "Server environment",
+  "92b09942a0961fb0": "Sign out of your account and sign in again on this computer to reconnect.",
   "92b38d7625968c1e": "Incorrect password. Try again.",
   "92b3fd4692be3196": "This question was closed somewhere else, so nothing here can answer it. Press J for the next one.",
   "92bb23bf0e906311": ["This branch is out-of-date with ", ["baseBranch"], "."],
@@ -17887,6 +17914,7 @@
   ],
   "bc3eb65b3b8e1dd9": "Lineage",
   "bc426d9d8f686f71": "No completed turns yet.",
+  "bc42e2ddc6737108": "This device was disconnected on that computer. Reconnect it there in Settings > Connect.",
   "bc462e9e759a690e": "Save",
   "bc4bdc80662d1fb0": [["bytes"], " observed"],
   "bc4f9e0dbf9ed78b": ["Put ", ["item"], " back."],
@@ -18535,6 +18563,7 @@
   "c46600b6a15c453d": "preview page scale tabs percent",
   "c46db0d198f29fb3": "Shortcut saved.",
   "c46e85ad555813b3": "No live descendant processes found.",
+  "c46f1e1e590be4ff": ["This device was signed out on ", ["host"]],
   "c47139011d99f0e2": "Updating",
   "c4753af3e09f2b90": "Manage relay",
   "c47dc3908b63dd1e": "Wrap to two lines",
@@ -20335,6 +20364,7 @@
   "d63f5cf5fed19b5b": "typography family size system sans",
   "d64269d2c1506700": "Hide this server's threads. Switch it on again in Environments.",
   "d6495ef4abb39b50": "Show agent usage limits",
+  "d64a2cf94652f43f": "Could not end its account session.",
   "d6507d680b0c7a1c": "Keep empty lines on sparse threads so every row aligns cleanly.",
   "d65253205c9f4a93": "Could not confirm relay client installation.",
   "d654e5ddaaf7538b": "Copy address",

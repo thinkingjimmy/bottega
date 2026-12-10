@@ -80,7 +80,9 @@ export function FirstEnvironmentStatus(props: {
   const verificationCode = isConnectionTransient(failure) ? failure.verificationCode : undefined;
   const verificationGroups = verificationCode ? splitVerificationCodeGroups(verificationCode) : [];
   const authFailed =
-    isRelayManaged && failure?.reason === "authentication" && failure.hop === "relay";
+    isRelayManaged &&
+    ((failure?.reason === "authentication" && failure.hop === "relay") ||
+      failure?.failureCause === "device_signed_out");
   const error = presentation ? connectionErrorText(presentation.connection, messages) : null;
   const hasFailure = !awaitingApproval && (diagnosis !== null || error !== null);
   const connecting = !awaitingApproval && !hasFailure;
@@ -110,6 +112,7 @@ export function FirstEnvironmentStatus(props: {
     presentation?.connection.phase === "unsupported" ||
     (failure?._tag === "ConnectionBlockedError" && failure.serverUpdateRequired === true);
   const nonHostCause =
+    failure?.reason === "authentication" ||
     failure?.failureCause === "clock_skew" ||
     failure?.failureCause === "not_linked" ||
     failure?.failureCause === "relay_error";

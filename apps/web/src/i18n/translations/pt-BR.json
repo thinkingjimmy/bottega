@@ -896,6 +896,7 @@
   "0a018e4ac9c9e885": "Esta pasta de trabalho contém coordenadas de célula inválidas.",
   "0a11016604287688": "Localizar na página do navegador",
   "0a12250d0feedcf4": "fala voz stt avançado nativo pré-visualização ao vivo lote depois de parar lento atraso",
+  "0a1302192b034a8c": ["Atualize o Bottega em: ", ["computers"], "."],
   "0a1ce7036b8ea149": [
     [
       "status",
@@ -1621,6 +1622,7 @@
   "130e51beb6cf5aad": "Vincular um ambiente",
   "131302c65dab486f": "Configurar relay (admin)",
   "1319c18e1326713e": "Conecte-se diretamente com uma chave de API.",
+  "131a84c2305cb464": ["Ainda ativo em: ", ["computers"], "."],
   "131f2af2717d2232": "Expressão regular inválida",
   "1327f20ad8a52cb1": "Padrão do provedor",
   "132cfb95901ed257": "Não foi possível transcrever esta gravação.",
@@ -2731,6 +2733,13 @@
   "1eaee247ae41504e": ["O endereço do túnel de ", ["host"], " não foi resolvido"],
   "1eb0a1450e5d3518": "Verificando o assistente local de relay…",
   "1ebdd631272d5865": ["Não foi possível carregar as refs do VCS: ", ["cause"]],
+  "1ec22b2cd39d403b": [
+    "O login deste dispositivo não foi aceito por ",
+    ["host"],
+    ". Saia da sua conta neste dispositivo e entre novamente, ou verifique este dispositivo em Configurações > Conectar em ",
+    ["host"],
+    "."
+  ],
   "1ec7e7bb272d81c4": "Valores mais altos deixam menus, caixas de diálogo e o editor de mensagens mais sólidos.",
   "1ecf552066a9867c": ["Enviar ", ["signal"]],
   "1ed68d1bf9db2d7a": "Nenhum nível de esforço",
@@ -4148,6 +4157,7 @@
   "2e487089c231536b": "Serviço",
   "2e499c9f5bdb7959": "Excluindo o branch...",
   "2e4a6392eaf22792": "Home do Codex específico da conta. Mantém o auth.json separado e compartilha o estado do CODEX_HOME.",
+  "2e5badbe08105457": "Não foi possível removê-lo da sua conta.",
   "2e5bc6ed57b6d15a": "O certificado expirou ou ainda não é válido",
   "2e6574ee1fa81515": "Salvar plano no workspace",
   "2e694fc04d46f45a": "O Open VSX retornou uma resposta ilegível.",
@@ -4516,6 +4526,7 @@
   "31c8f30f37ec949b": "Delegada de um ambiente vinculado. Conecte-se a ele para abrir a thread principal.",
   "31ca09a5a167e0ab": "tipografia avançado prompt código terminal fonte família tamanho individualmente",
   "31cc4741c77c0b87": "Não foi possível reconectar o ambiente",
+  "31d33dd6a2308d03": ["Este computador foi desconectado da conta em ", ["device"]],
   "31d67745f32ff01e": "7 dias",
   "31d7676b713825e4": "Use %s onde entram os termos de pesquisa.",
   "31dc3f2217048e35": [
@@ -5162,6 +5173,7 @@
   "386a6a7a91f8971f": "Disponível a partir de uma thread.",
   "3871b65032981a52": "Economia com cache",
   "387850e113c7c8fc": [["reason"]],
+  "388ce5b18da99e2e": "A reconexão automática está pausada. Abra os detalhes da conexão para ver o que tentar.",
   "388ce7b075512914": [
     {
       "i": 1,
@@ -5432,6 +5444,7 @@
       }
     ]
   ],
+  "3ab4d68bce171de7": "Saia da sua conta neste dispositivo e entre novamente para reconectar.",
   "3ab816eed991790d": "Confirmações",
   "3abbdc3094b1008f": "Guia de revisão",
   "3ac47fc45cfe7327": "Este cliente pode criar ou revogar o acesso de outros dispositivos.",
@@ -6800,6 +6813,7 @@
       }
     ]
   ],
+  "471a0bac0f48fc98": ["Não foi possível concluir a desconexão de ", ["device"]],
   "471da38f91b98ad2": "O host recusou. Verifique se você tem acesso de gravação e se o branch ainda existe.",
   "47290c89be393cdb": [
     [
@@ -7667,6 +7681,11 @@
   "50202720d8a9c7b6": "Clonar a partir de uma URL remota",
   "5021defe00a6ff4a": "Direcionar com a mensagem",
   "5022f68899d7f68b": "Pesquisar modelos de voz",
+  "50297ccf1fb32511": [
+    "Abra as configurações de conexão em ",
+    ["device"],
+    " para permitir este computador novamente."
+  ],
   "502e1de56ce98af5": "Rótulo da instância",
   "50313f4fcf8196cb": "Gerenciar provedores",
   "503511783615a85c": "Uso: período: 90 dias",
@@ -8353,6 +8372,7 @@
   "56bee13ecd65205d": "Armazenado com segurança, nunca mostrado ao agente",
   "56bf3393b6277ba5": ["Não foi possível desconectar o ambiente SSH: ", ["cause"]],
   "56c556d2f7d7c682": "Entre no outro computador",
+  "56ca2955e2fedab7": [["device"], " desconectou este computador"],
   "56d3f4a265db57b9": "Atualizando…",
   "56e37d3423dd9ed7": [
     "Criar nova ref \"",
@@ -8610,6 +8630,11 @@
   "59b766f705e6adf5": "Entre no aplicativo web para ver os computadores da sua conta.",
   "59bb4331e9a8536d": "Publicar",
   "59be9c259fa76f57": ["Clonando ", ["repository"]],
+  "59cbb9f0f6be8de4": [
+    "Em ",
+    ["host"],
+    ", abra Configurações > Conectar, selecione este dispositivo e reconecte-o."
+  ],
   "59d37f458cb2ba37": "nenhuma",
   "59dec694d3e79544": "1password cofre credenciais chave de api",
   "59e0c9a6a91c48b9": ["Fechar ", ["title"]],
@@ -8854,6 +8879,7 @@
   "5c6a6009aedbf1d0": "Selecionar tudo",
   "5c78d121fdf9e908": "Pareie este cliente novamente com permissão para executar comandos no terminal.",
   "5c79467a48def53e": "não pode continuar até que a versão do workflow seja registrada novamente",
+  "5c88b85f93e81e9e": ["Não é possível conectar a ", ["device"]],
   "5c8950f0d328c8dd": "Alternativa utilizada",
   "5c8b7faca2aff2b3": "No ritmo da janela",
   "5c9546c1890c92e4": "Configurações",
@@ -9152,6 +9178,7 @@
   ],
   "5ff891d376a6312e": "Concluída com sucesso",
   "5fff69737b24d87d": "Rascunho",
+  "5fff6d6605a12a3a": [["host"], " desconectou este dispositivo"],
   "6000c9d9d237a5f1": "Informe um caminho do workspace",
   "600af0916cb5b73a": "Servidor",
   "600bed28ef7a4e9a": "Essas threads e as threads arquivadas são excluídas do Bottega. As sessões do provedor são mantidas.",
@@ -9941,6 +9968,7 @@
   "6826ad7049c1da32": "Aguardando",
   "6829ce0d001ade2d": "Scan on your phone to open Bottega, or sign in with the same account on another computer. It will appear automatically.",
   "6831e9a46cbd8939": "cadeia",
+  "68338de7b323ae9d": "Desconectado lá",
   "6836bff6bce71512": "navegador pré-visualização cliques botões arrastar sobreposição captura",
   "6837963e9a802a65": "Pasta atual",
   "683c45c1912cd9de": "Amostras",
@@ -11158,6 +11186,7 @@
   "733db4a56e82c7a4": "Um token do git.cafe, usado antes de CAFE_TOKEN e do cafe login, para que o GitCafe funcione sem login na CLI.",
   "733f2678bd120c7e": "As threads arquivadas aparecerão aqui.",
   "734122215c56149a": ["Preço de ", ["field"], " para ", ["model"]],
+  "734725a3b19dae02": "Não foi possível encontrar o acesso deste dispositivo em nenhum computador conectado.",
   "734a300760368b8c": [
     "Este navegador não consegue decodificar o stream ",
     ["codec"],
@@ -13042,6 +13071,7 @@
       "t": "DeviceToolVersions"
     }
   ],
+  "862e9e23a146b5f7": "Este dispositivo foi desconectado da conta naquele computador. Saia e entre novamente neste dispositivo para reconectar.",
   "863056f6e3edfd60": "Ninguém corresponde a isso.",
   "8637f52504a3e1d3": "Adiar",
   "86390b0ef3b87161": "Remover novo modelo",
@@ -14152,6 +14182,7 @@
   "929542200fbf35bf": "Filtrar",
   "9296fad97c2a6585": "detectado",
   "92a25b63cc3bf98d": "Ambiente do servidor",
+  "92b09942a0961fb0": "Saia da sua conta e entre novamente neste computador para reconectar.",
   "92b38d7625968c1e": "Senha incorreta. Tente novamente.",
   "92b3fd4692be3196": "Esta pergunta foi fechada em outro lugar, então nada aqui pode respondê-la. Pressione J para ir à próxima.",
   "92bb23bf0e906311": ["Este branch está desatualizado em relação a ", ["baseBranch"], "."],
@@ -18135,6 +18166,7 @@
   ],
   "bc3eb65b3b8e1dd9": "Linhagem",
   "bc426d9d8f686f71": "Nenhum turno concluído ainda.",
+  "bc42e2ddc6737108": "Este dispositivo foi desconectado naquele computador. Reconecte-o lá em Configurações > Conectar.",
   "bc462e9e759a690e": "Salvar",
   "bc4bdc80662d1fb0": [["bytes"], " observados"],
   "bc4f9e0dbf9ed78b": [["item"], " devolvido ao lugar."],
@@ -18793,6 +18825,7 @@
   "c46600b6a15c453d": "pré-visualização página escala abas porcentagem",
   "c46db0d198f29fb3": "Atalho salvo.",
   "c46e85ad555813b3": "Nenhum processo descendente ativo encontrado.",
+  "c46f1e1e590be4ff": ["Este dispositivo foi desconectado da conta em ", ["host"]],
   "c47139011d99f0e2": "Atualizando",
   "c4753af3e09f2b90": "Gerenciar relay",
   "c47dc3908b63dd1e": "Quebrar em duas linhas",
@@ -20616,6 +20649,7 @@
   "d63f5cf5fed19b5b": "tipografia família tamanho sistema sans",
   "d64269d2c1506700": "Oculta as threads deste servidor. Ative-o novamente em Ambientes.",
   "d6495ef4abb39b50": "Mostrar limites de uso dos agentes",
+  "d64a2cf94652f43f": "Não foi possível encerrar a sessão da conta.",
   "d6507d680b0c7a1c": "Mantém linhas vazias em threads simples para alinhar toda a lista.",
   "d65253205c9f4a93": "Não foi possível confirmar a instalação do cliente do relay.",
   "d654e5ddaaf7538b": "Copiar endereço",

@@ -100,6 +100,8 @@ export type RevokeOtherAuthSessionsInput = typeof RevokeOtherAuthSessionsInput.T
 
 export const RevokeAuthSessionsByProofKeyInput = Schema.Struct({
   proofKeyThumbprint: Schema.String,
+  // bottega: Optionally scope proof-key revocation to one session subject (e.g. cloud-connect).
+  subject: Schema.optionalKey(Schema.String),
   revokedAt: Schema.DateTimeUtcFromString,
 });
 export type RevokeAuthSessionsByProofKeyInput = typeof RevokeAuthSessionsByProofKeyInput.Type;
@@ -404,14 +406,24 @@ export const make = Effect.gen(function* () {
   const revokeByProofKeyRows = SqlSchema.findAll({
     Request: RevokeAuthSessionsByProofKeyInput,
     Result: Schema.Struct({ sessionId: AuthSessionId }),
-    execute: ({ proofKeyThumbprint, revokedAt }) =>
-      sql`
-        UPDATE auth_sessions
-        SET revoked_at = ${revokedAt}
-        WHERE proof_key_thumbprint = ${proofKeyThumbprint}
-          AND revoked_at IS NULL
-        RETURNING session_id AS "sessionId"
-      `,
+    execute: ({ proofKeyThumbprint, subject, revokedAt }) =>
+      // bottega: Support subject-scoped proof-key revocation so Connect sign-out leaves direct pairing sessions active.
+      subject !== undefined
+        ? sql`
+            UPDATE auth_sessions
+            SET revoked_at = ${revokedAt}
+            WHERE proof_key_thumbprint = ${proofKeyThumbprint}
+              AND subject = ${subject}
+              AND revoked_at IS NULL
+            RETURNING session_id AS "sessionId"
+          `
+        : sql`
+            UPDATE auth_sessions
+            SET revoked_at = ${revokedAt}
+            WHERE proof_key_thumbprint = ${proofKeyThumbprint}
+              AND revoked_at IS NULL
+            RETURNING session_id AS "sessionId"
+          `,
   });
 
   const revokeOtherSessionRows = SqlSchema.findAll({

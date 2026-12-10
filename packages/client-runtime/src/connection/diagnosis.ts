@@ -14,6 +14,14 @@ import type {
 import { mFallback, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 
+// bottega: Connect refusal diagnosis copy and live discovered host version fallback.
+import {
+  connectGenericAuthRefusalSteps,
+  connectRefusalDiagnosisHeadline,
+  connectRefusalDiagnosisSteps,
+  resolveDiagnosisServerVersion,
+} from "../bottega/connectRefusal.ts";
+
 export type ConnectionHopResult = "ok" | "failed" | "unchecked";
 
 export interface ConnectionDiagnosisHop {
@@ -40,10 +48,14 @@ export interface ConnectionDiagnosisInput {
   /** The environment's usual route, used when the failure does not name one. */
   readonly via: "relay" | "direct";
   /** The relay's last health check, which can name a cause before any connect attempt. */
-  readonly relayStatus?: Pick<
-    RelayEnvironmentStatusResponse,
-    "status" | "endpointFailure" | "endpointStatus" | "offlineReason"
-  > | null;
+  // bottega: Include optional descriptor so diagnosis can prefer live relay-discovered host versions.
+  readonly relayStatus?:
+    | (Pick<
+        RelayEnvironmentStatusResponse,
+        "status" | "endpointFailure" | "endpointStatus" | "offlineReason"
+      > &
+        Partial<Pick<RelayEnvironmentStatusResponse, "descriptor">>)
+    | null;
   readonly clientVersion?: string | undefined;
   readonly serverVersion?: string | null | undefined;
 }
@@ -105,6 +117,9 @@ function headline(
   failure: ConnectionAttemptError | null,
   resolve: M,
 ): string {
+  // bottega: Name host-enforced Connect sign-outs and disconnects directly.
+  const connectRefusalHeadline = connectRefusalDiagnosisHeadline(located.cause, host, resolve);
+  if (connectRefusalHeadline !== null) return connectRefusalHeadline;
   switch (located.cause) {
     case "offline":
       return resolve(msg("This device is offline"));
@@ -173,6 +188,9 @@ function steps(
   const checkHost = resolve(
     msg`On ${{ host }}, check Settings > Sharing & access or run \`bottega connect status\`.`,
   );
+  // bottega: Provide Connect-specific recovery steps for host-enforced sign-out or disconnect refusals.
+  const connectRefusalSteps = connectRefusalDiagnosisSteps(located.cause, host, resolve);
+  if (connectRefusalSteps !== null) return connectRefusalSteps;
   switch (located.cause) {
     case "offline":
       return [resolve(msg("Connect this device to the internet. Bottega reconnects on its own."))];
@@ -279,11 +297,14 @@ function steps(
         : [resolve(msg`Make sure ${{ host }} is awake and online.`), checkHost];
     case "server":
       return failure?.reason === "authentication"
-        ? [
-            resolve(
-              msg`This device's sign-in to ${{ host }} expired or was revoked. Pair it again with a new pairing link from ${{ host }}.`,
-            ),
-          ]
+        ? // bottega: Connect hosts do not use pairing links; point users to account sign-in or Connect settings.
+          failure.via === "relay"
+          ? connectGenericAuthRefusalSteps(host, resolve)
+          : [
+              resolve(
+                msg`This device's sign-in to ${{ host }} expired or was revoked. Pair it again with a new pairing link from ${{ host }}.`,
+              ),
+            ]
         : [
             resolve(msg`Make sure Bottega is running on ${{ host }}.`),
             resolve(msg("Retry. If it keeps failing, copy the diagnostics.")),
@@ -304,6 +325,8 @@ function helpSection(
       return "the-clock-is-off";
     case "session_pending":
     case "approval_pending":
+    case "device_signed_out":
+    case "device_disconnected":
     case "not_linked":
     case "tunnel_not_enabled":
       return "sign-in-account-or-link-problems";
@@ -421,7 +444,15 @@ export function presentConnectionDiagnosis(
     relayPath ? "Bottega Connect" : resolve(msg({ context: "connection route" })`Direct`),
   );
   add(resolve(msg("App version")), input.clientVersion);
-  add(resolve(msg("Host version")), input.serverVersion);
+  // bottega: Prefer the live relay-discovered host version over stale cached serverConfig while disconnected.
+  add(
+    resolve(msg("Host version")),
+    resolveDiagnosisServerVersion({
+      cachedServerVersion: input.serverVersion,
+      discoveredStatus: input.relayStatus,
+      useDiscovered: true,
+    }),
+  );
   add(resolve(msg({ context: "diagnostics field label" })`Error`), failure?.detail);
   add(resolve(msg("Trace ID")), failure?.traceId);
 

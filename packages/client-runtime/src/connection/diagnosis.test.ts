@@ -6,7 +6,12 @@ import {
 import { describe, expect, it } from "@effect/vitest";
 
 import { presentConnectionDiagnosis } from "./diagnosis.ts";
-import { mapManagedRelayError, mapRemoteEnvironmentError } from "./errors.ts";
+import {
+  mapManagedRelayError,
+  mapRemoteDpopEnvironmentError,
+  mapRemoteEnvironmentError,
+} from "./errors.ts";
+import { presentConnectionState } from "./presentation.ts";
 import {
   AVAILABLE_CONNECTION_STATE,
   ConnectionBlockedError,
@@ -214,5 +219,75 @@ describe("presentConnectionDiagnosis", () => {
       relayStatus: { status: "offline", endpointFailure: "tunnel_down", endpointStatus: 530 },
     });
     expect(diagnosis?.facts.map(([label]) => label)).not.toContain("HTTP status");
+  });
+
+  it("prefers the live relay-discovered host version over a stale cached version", () => {
+    const failure = mapRemoteEnvironmentError(
+      new EnvironmentAuthInvalidError({
+        code: "auth_invalid",
+        reason: "invalid_credential",
+        traceId: "trace-version",
+      }),
+      "relay",
+    );
+    const diagnosis = presentConnectionDiagnosis({
+      hostLabel: "MacBook Pro",
+      state: backoff(failure),
+      via: "relay",
+      serverVersion: "0.1.4",
+      relayStatus: {
+        status: "online",
+        descriptor: {
+          environmentId: "env-1",
+          label: "MacBook Pro",
+          platform: { os: "darwin", arch: "arm64", machine: "laptop" },
+          serverVersion: "0.1.7",
+          orchestrationProtocolVersion: 2,
+          capabilities: { repositoryIdentity: true },
+        } as never,
+      },
+    });
+    expect(diagnosis?.facts).toContainEqual(["Host version", "0.1.7"]);
+    expect(diagnosis?.steps.join(" ")).not.toContain("pairing link");
+  });
+
+  it("explains host-enforced Connect sign-out and disconnect refusals without a clock-skew hint", () => {
+    const signedOutFailure = mapRemoteDpopEnvironmentError(
+      new EnvironmentAuthInvalidError({
+        code: "auth_invalid",
+        reason: "invalid_credential",
+        connectRefusalReason: "signed_out",
+        traceId: "trace-signed-out",
+      }),
+      "relay",
+    );
+    expect(signedOutFailure.detail.toLowerCase()).not.toContain("clock skew");
+    const signedOutState: SupervisorConnectionState = {
+      ...backoff(signedOutFailure),
+      phase: "blocked",
+    };
+    expect(presentConnectionState(signedOutState).connectRefusal).toBe("signed_out");
+    const signedOutDiagnosis = diagnose(signedOutState, "relay");
+    expect(signedOutDiagnosis?.headline).toBe("This device was signed out on Mac mini");
+    expect(signedOutDiagnosis?.steps.join(" ")).toContain("Sign out of your account");
+
+    const disconnectedFailure = mapRemoteDpopEnvironmentError(
+      new EnvironmentAuthInvalidError({
+        code: "auth_invalid",
+        reason: "invalid_credential",
+        connectRefusalReason: "disconnected",
+        traceId: "trace-disconnected",
+      }),
+      "relay",
+    );
+    expect(disconnectedFailure.detail.toLowerCase()).not.toContain("clock skew");
+    const disconnectedState: SupervisorConnectionState = {
+      ...backoff(disconnectedFailure),
+      phase: "blocked",
+    };
+    expect(presentConnectionState(disconnectedState).connectRefusal).toBe("disconnected");
+    const disconnectedDiagnosis = diagnose(disconnectedState, "relay");
+    expect(disconnectedDiagnosis?.headline).toBe("Mac mini disconnected this device");
+    expect(disconnectedDiagnosis?.steps.join(" ")).toContain("Settings > Connect");
   });
 });

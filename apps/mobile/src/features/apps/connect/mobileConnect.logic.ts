@@ -10,6 +10,10 @@ import {
   resolveEnvironmentIncompatibility,
   type ConnectIncompatibility,
 } from "@t3tools/client-runtime/bottega/connect-compatibility";
+import {
+  hasConnectRelayRoute,
+  resolveDiagnosisServerVersion,
+} from "@t3tools/client-runtime/bottega/connect-refusal";
 import { resolveEnvironmentListAvailability } from "@t3tools/client-runtime/bottega/environment-availability";
 import {
   type ConnectionAttemptError,
@@ -23,6 +27,7 @@ import {
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import type { Discovery } from "@t3tools/client-runtime/relay";
 import {
+  type ConnectPeerRefusalReason,
   type EnvironmentId,
   type EnvironmentMachineKind,
   resolveEnvironmentDisplayName,
@@ -60,6 +65,7 @@ export interface MobileConnectComputer {
   readonly online: boolean;
   readonly compatible: boolean;
   readonly incompatibility: ConnectIncompatibility | null;
+  readonly connectRefusal: ConnectPeerRefusalReason | null;
   readonly enabled: boolean;
   readonly relayManaged: boolean;
   readonly environment: EnvironmentPresentation | null;
@@ -152,6 +158,15 @@ export function buildMobileComputerList(input: {
           : (transitStatus ?? "offline");
 
     const fallbackName = env?.label ?? disc?.environment.label ?? environmentId;
+    const version =
+      resolveDiagnosisServerVersion({
+        cachedServerVersion: serverConfig?.environment.serverVersion,
+        discoveredStatus: disc ? Option.getOrNull(disc.status) : null,
+        useDiscovered:
+          env === null ||
+          (env.connection.phase !== "connected" &&
+            hasConnectRelayRoute(env.entry, env.relayManaged)),
+      }) ?? null;
     list.push({
       environmentId,
       name: resolveEnvironmentDisplayName(serverConfig, fallbackName),
@@ -159,11 +174,12 @@ export function buildMobileComputerList(input: {
         serverConfig ?? (descriptor ? { environment: descriptor } : null),
       ),
       os: formatOsLabel(descriptor?.platform.os),
-      version: descriptor?.serverVersion ?? null,
+      version,
       status,
       online,
       compatible,
       incompatibility,
+      connectRefusal: enabled ? (env?.connection.connectRefusal ?? null) : null,
       enabled,
       relayManaged: env ? env.relayManaged : disc !== null,
       environment: env,
@@ -212,14 +228,16 @@ export interface MobileConnectorLine {
 export function resolveMobileConnectorLine(input: {
   readonly environmentId: EnvironmentId;
   readonly status: MobileComputerStatus;
+  readonly connectRefusal?: ConnectPeerRefusalReason | null;
   readonly selected: boolean;
   readonly dimmed?: boolean;
 }): MobileConnectorLine {
-  const active = input.status === "online";
+  const active = input.status === "online" && input.connectRefusal == null;
   const warning =
     input.status === "connecting" ||
     input.status === "reconnecting" ||
-    input.status === "incompatible";
+    input.status === "incompatible" ||
+    input.connectRefusal != null;
   const disconnected = input.status === "disconnected";
   const dashKind = active
     ? "solid"

@@ -5,6 +5,8 @@ import { msg } from "gt-i18n";
 import { dpopFailureText, relayProtectedErrorText } from "../relay/errorPresentation.ts";
 import type { RemoteEnvironmentAuthError } from "../authorization/remote.ts";
 import { NETWORK_BLOCKING_HINT } from "../errors/network.ts";
+// bottega: Map structured Connect sign-out/disconnect refusals without misleading clock-skew hints.
+import { mapConnectRefusalError } from "../bottega/connectRefusal.ts";
 import {
   detailFromError,
   errorI18nMessage,
@@ -243,7 +245,13 @@ export function mapRemoteEnvironmentError(
   const unreachableHop = connectionMethod === "relay" ? "tunnel" : "server";
   const via = connectionMethod === "relay" ? "relay" : "direct";
   switch (error._tag) {
-    case "EnvironmentAuthInvalidError":
+    case "EnvironmentAuthInvalidError": {
+      // bottega: Surface Connect sign-out and disconnect refusals directly.
+      const connectRefusal = mapConnectRefusalError(
+        error,
+        connectionMethod === "relay" ? "relay" : "direct",
+      );
+      if (connectRefusal !== null) return connectRefusal;
       return new ConnectionBlockedError({
         reason: "authentication",
         ...translatableDetail(msg("The environment credential is invalid.")),
@@ -251,6 +259,7 @@ export function mapRemoteEnvironmentError(
         hop: "server",
         via,
       });
+    }
     case "EnvironmentScopeRequiredError":
     case "EnvironmentOperationForbiddenError":
       return new ConnectionBlockedError({
@@ -329,6 +338,9 @@ export function mapRemoteDpopEnvironmentError(
   error: RemoteEnvironmentAuthError,
   connectionMethod: "relay" | "direct" = "relay",
 ): ConnectionAttemptError {
+  // bottega: Surface Connect sign-out and disconnect refusals without a misleading clock-skew hint.
+  const connectRefusal = mapConnectRefusalError(error, connectionMethod);
+  if (connectRefusal !== null) return connectRefusal;
   if (error._tag === "EnvironmentAuthInvalidError" && error.reason === "invalid_credential") {
     return new ConnectionBlockedError({
       reason: "authentication",

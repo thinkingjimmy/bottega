@@ -5,9 +5,16 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { useAuth, useUser } from "@clerk/expo";
+import { useAuth, useClerk, useUser } from "@clerk/expo";
 import { useAtom, useAtomValue } from "@effect/atom-react";
 import { useNavigation } from "@react-navigation/native";
+import {
+  isUnsupportedConnectSignOutEndpointError,
+  revokeClerkSignInSession,
+  selectSameAccountConnectHosts,
+  signOutConnectDeviceAcrossHosts,
+  type ClerkLikeForSignOut,
+} from "@t3tools/client-runtime/bottega/connect-sign-out";
 import {
   RelayConnectionRegistration,
   RelayConnectionTarget,
@@ -15,7 +22,12 @@ import {
 import { managedUpdatesDenial } from "@t3tools/client-runtime/contract-labels";
 import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId, EnvironmentMachineKind } from "@t3tools/contracts";
+import {
+  AuthAccessWriteScope,
+  AuthSettingsWriteScope,
+  type EnvironmentId,
+  type EnvironmentMachineKind,
+} from "@t3tools/contracts";
 import {
   CONNECT_DIMMED_LINE_OPACITY,
   resolveConnectAccountIdentity,
@@ -35,9 +47,11 @@ import * as Dialog from "../../../components/ui/Dialog";
 import { RefreshControl } from "../../../components/ui/RefreshControl";
 import { ScreenScrollView as ScrollView } from "../../../components/ui/ScreenScrollView";
 import { environmentCatalog } from "../../../connection/catalog";
+import { authEnvironment } from "../../../state/auth";
 import { useEnvironments } from "../../../state/environments";
 import { relayEnvironmentDiscovery } from "../../../state/relay";
 import { serverEnvironment } from "../../../state/server";
+import { readEnvironmentScope } from "../../../state/session";
 import { useAtomCommand } from "../../../state/use-atom-command";
 import { deregisterManagedRelayEnvironmentCommand } from "../../cloud/managedRelayState";
 import { hasCloudPublicConfig } from "../../cloud/publicConfig";
@@ -107,6 +121,7 @@ function ConfiguredMobileConnectRouteScreen() {
   const { themeAppearance } = useAppearancePreferences();
   const isDark = themeAppearance === "dark";
   const { isLoaded, isSignedIn, signOut } = useAuth({ treatPendingAsSignedOut: false });
+  const clerk = useClerk();
   const { user } = useUser();
   const { environments } = useEnvironments();
   const relaySession = useAtomValue(managedRelaySessionAtom);
@@ -126,6 +141,9 @@ function ConfiguredMobileConnectRouteScreen() {
   const updateServerSettings = useAtomCommand(serverEnvironment.updateSettings, {
     reportFailure: false,
   });
+  const signOutConnectDevice = useAtomCommand(authEnvironment.signOutConnectDevice, {
+    reportFailure: false,
+  });
   const deregisterRelay = useAtomCommand(deregisterManagedRelayEnvironmentCommand, {
     reportFailure: false,
   });
@@ -134,6 +152,17 @@ function ConfiguredMobileConnectRouteScreen() {
   const refreshPendingRef = useRef(false);
   const [selectedEnvironmentId, setSelectedEnvironmentId] = useState<EnvironmentId | null>(null);
   const [errorDetailsOpen, setErrorDetailsOpen] = useState(false);
+  const [incompleteSignOutIdentities, setIncompleteSignOutIdentities] = useState<
+    Readonly<
+      Record<
+        string,
+        {
+          readonly proofKeyThumbprint?: string | undefined;
+          readonly signInId?: string | undefined;
+        }
+      >
+    >
+  >({});
 
   const computers = buildMobileComputerList({
     environments,
@@ -169,6 +198,7 @@ function ConfiguredMobileConnectRouteScreen() {
       confirmText: gt`Sign out`,
       destructive: true,
       onConfirm: () => {
+        setSelectedEnvironmentId(null);
         void signOut();
       },
     });
@@ -237,26 +267,109 @@ function ConfiguredMobileConnectRouteScreen() {
     }
   };
 
-  const handleSignOutComputer = async (computer: MobileConnectComputer) => {
+  const handleSignOutComputer = async (computer: MobileConnectComputer): Promise<boolean> => {
     const accountId = relaySession?.accountId ?? null;
-    if (computer.relayManaged && accountId) {
-      const result = await deregisterRelay({
-        accountId,
+    const sameAccountHosts = selectSameAccountConnectHosts({
+      targetEnvironmentId: computer.environmentId,
+      candidates: environments.map((env) => ({
+        environmentId: env.environmentId,
+        label: env.label,
+        isConnected: env.connection.phase === "connected",
+        isSameAccountConnect: discovery.environments.has(env.environmentId),
+        canWriteAccessAndSettings:
+          readEnvironmentScope(env.environmentId, AuthAccessWriteScope) &&
+          readEnvironmentScope(env.environmentId, AuthSettingsWriteScope),
+        host: env,
+      })),
+    });
+
+    const rememberedIdentity = incompleteSignOutIdentities[computer.environmentId];
+    const summary = await signOutConnectDeviceAcrossHosts({
+      target: {
         environmentId: computer.environmentId,
-      });
-      if (AsyncResult.isFailure(result)) {
-        const cause = squashAtomCommandFailure(result);
-        Dialog.alert(
-          gt`Could not sign out computer`,
-          cause instanceof Error ? cause.message : gt`Try again in a moment.`,
-        );
-        return;
-      }
-    }
-    if (computer.environment) {
-      await removeEnvironment(computer.environmentId);
-    }
+        ...(rememberedIdentity?.proofKeyThumbprint
+          ? { proofKeyThumbprint: rememberedIdentity.proofKeyThumbprint }
+          : {}),
+        ...(rememberedIdentity?.signInId ? { signInId: rememberedIdentity.signInId } : {}),
+      },
+      hosts: sameAccountHosts,
+      signOutOnHost: async (peerEnv, payload) => {
+        const atomicResult = await signOutConnectDevice({
+          environmentId: peerEnv.environmentId,
+          input: payload,
+        });
+        if (AsyncResult.isSuccess(atomicResult)) {
+          return { ok: true, result: atomicResult.value };
+        }
+        if (isUnsupportedConnectSignOutEndpointError(squashAtomCommandFailure(atomicResult))) {
+          return { ok: false, updateRequired: true };
+        }
+        return { ok: false };
+      },
+      revokeClerkSignIn: (targetSignInId) =>
+        revokeClerkSignInSession({
+          clerk: clerk as unknown as ClerkLikeForSignOut,
+          signedIn: Boolean(isSignedIn),
+          targetSignInId,
+        }),
+      ...(computer.relayManaged && accountId
+        ? {
+            deregisterRelay: async () => {
+              const result = await deregisterRelay({
+                accountId,
+                environmentId: computer.environmentId,
+              });
+              return AsyncResult.isSuccess(result);
+            },
+          }
+        : {}),
+      ...(computer.environment
+        ? {
+            removeLocalEnvironment: async () => {
+              await removeEnvironment(computer.environmentId);
+            },
+          }
+        : {}),
+    });
+
     void refreshRelayAfterMutation();
+    if (!summary.ok) {
+      if (summary.resolvedProofKeyThumbprint || summary.resolvedSignInId) {
+        setIncompleteSignOutIdentities((prev) => ({
+          ...prev,
+          [computer.environmentId]: {
+            proofKeyThumbprint:
+              summary.resolvedProofKeyThumbprint ?? rememberedIdentity?.proofKeyThumbprint,
+            signInId: summary.resolvedSignInId ?? rememberedIdentity?.signInId,
+          },
+        }));
+      }
+      const details = [
+        summary.outdatedHosts.length > 0
+          ? gt`Update Bottega on: ${{ computers: summary.outdatedHosts.join(", ") }}.`
+          : null,
+        summary.failedHosts.length > 0
+          ? gt`Still active on: ${{ computers: summary.failedHosts.join(", ") }}.`
+          : null,
+        summary.identityUnresolved
+          ? gt`Could not find this device's sign-in on any connected computer.`
+          : null,
+        summary.clerkStatus === "failed" ? gt`Could not end its account session.` : null,
+        summary.relayFailed ? gt`Could not remove it from your account.` : null,
+      ].filter(Boolean);
+      Dialog.alert(
+        gt`Could not finish signing out ${{ computer: computer.name }}`,
+        details.length > 0 ? details.join(" ") : gt`Try again in a moment.`,
+      );
+      return false;
+    }
+    setIncompleteSignOutIdentities((prev) => {
+      if (!(computer.environmentId in prev)) return prev;
+      return Object.fromEntries(
+        Object.entries(prev).filter(([key]) => key !== computer.environmentId),
+      );
+    });
+    return true;
   };
 
   const identity = resolveConnectAccountIdentity(user);
@@ -455,6 +568,7 @@ function ConfiguredMobileConnectRouteScreen() {
           onRetryComputer={handleRetryComputer}
           onSaveIdentity={handleSaveIdentity}
           onSignOutComputer={handleSignOutComputer}
+          onSignOutAccount={handleSignOutAccount}
         />
       ) : null}
     </SettingsScreen>
@@ -525,6 +639,7 @@ function MobileComputerTreeCard({
                 const connector = resolveMobileConnectorLine({
                   environmentId: computer.environmentId,
                   status: computer.status,
+                  connectRefusal: computer.connectRefusal,
                   selected: selectedId === computer.environmentId,
                   dimmed: selectedId !== null && selectedId !== computer.environmentId,
                 });
@@ -590,6 +705,7 @@ function MobileComputerTreeCard({
             const isSelected = selectedId === computer.environmentId;
             const isConnecting =
               computer.status === "connecting" || computer.status === "reconnecting";
+            const isRefused = computer.connectRefusal != null;
             const statusText =
               computer.status === "online"
                 ? gt`Online · Ready`
@@ -601,7 +717,11 @@ function MobileComputerTreeCard({
                       ? gt`Update required`
                       : computer.status === "disconnected"
                         ? gt`Disconnected`
-                        : gt`Offline`;
+                        : computer.connectRefusal === "signed_out"
+                          ? gt`Sign in again`
+                          : computer.connectRefusal === "disconnected"
+                            ? gt`Disconnected on computer`
+                            : gt`Offline`;
             return (
               <Pressable
                 key={computer.environmentId}
@@ -611,7 +731,7 @@ function MobileComputerTreeCard({
                 onPress={() => onSelect(computer)}
                 style={{
                   borderRadius: SETTINGS_NESTED_RADIUS,
-                  opacity: computer.status === "online" || isConnecting ? 1 : 0.65,
+                  opacity: computer.status === "online" || isConnecting || isRefused ? 1 : 0.65,
                 }}
                 className={
                   isSelected
@@ -635,7 +755,7 @@ function MobileComputerTreeCard({
                     {computer.name}
                   </Text>
                   <View className="flex-row items-center gap-1.5">
-                    {computer.status === "offline" ? (
+                    {computer.status === "offline" && !isRefused ? (
                       <View
                         style={{
                           width: 7,
@@ -674,7 +794,7 @@ function MobileComputerTreeCard({
                           backgroundColor:
                             computer.status === "online"
                               ? emeraldColor
-                              : computer.status === "incompatible"
+                              : computer.status === "incompatible" || isRefused
                                 ? warningColor
                                 : mutedDotColor,
                         }}
@@ -683,7 +803,11 @@ function MobileComputerTreeCard({
                     <Text
                       textRole="footnote"
                       numberOfLines={1}
-                      className={isConnecting ? "text-warning-foreground" : "text-foreground-muted"}
+                      className={
+                        isConnecting || isRefused
+                          ? "text-warning-foreground"
+                          : "text-foreground-muted"
+                      }
                     >
                       {statusText}
                     </Text>
@@ -712,6 +836,7 @@ function SelectedComputerSheetController({
   onRetryComputer,
   onSaveIdentity,
   onSignOutComputer,
+  onSignOutAccount,
 }: {
   readonly computer: MobileConnectComputer;
   readonly onClose: () => void;
@@ -721,7 +846,8 @@ function SelectedComputerSheetController({
     computer: MobileConnectComputer,
     patch: { readonly name: string; readonly icon: EnvironmentMachineKind },
   ) => Promise<void>;
-  readonly onSignOutComputer: (computer: MobileConnectComputer) => Promise<void>;
+  readonly onSignOutComputer: (computer: MobileConnectComputer) => Promise<boolean>;
+  readonly onSignOutAccount: () => void;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -782,6 +908,7 @@ function SelectedComputerSheetController({
       onSaveIdentity={onSaveIdentity}
       onRunUpdate={handleRunUpdate}
       onSignOutComputer={onSignOutComputer}
+      onSignOutAccount={onSignOutAccount}
     />
   );
 }

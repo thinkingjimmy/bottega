@@ -94,6 +94,9 @@ export const ConnectionFailureCause = Schema.Literals([
   "tunnel_pending",
   "tunnel_not_enabled",
   "approval_pending",
+  // bottega: Distinguish host-enforced Connect sign-outs and disconnects from generic auth failures.
+  "device_signed_out",
+  "device_disconnected",
 ]);
 export type ConnectionFailureCause = typeof ConnectionFailureCause.Type;
 

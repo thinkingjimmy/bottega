@@ -29,8 +29,14 @@ import * as HttpApiSchema from "effect/http-api/HttpApiSchema";
 import * as HttpServerRespondable from "effect/http/HttpServerRespondable";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
-// bottega: Chat link previews read public page metadata over HTTP.
-import { WebsitePreviewInput, WebsitePreviewResult } from "./bottega.ts";
+// bottega: Chat link previews read public page metadata over HTTP, and auth endpoints carry Connect refusal and sign-out contracts.
+import {
+  AuthSignOutConnectDeviceInput,
+  AuthSignOutConnectDeviceResult,
+  ConnectPeerRefusalReason,
+  WebsitePreviewInput,
+  WebsitePreviewResult,
+} from "./bottega.ts";
 
 import {
   AuthAccessTokenResult,
@@ -213,6 +219,8 @@ export class EnvironmentAuthInvalidError extends Schema.TaggedError<EnvironmentA
     code: Schema.Literal("auth_invalid"),
     reason: EnvironmentAuthInvalidReason,
     dpopFailureReason: Schema.optionalKey(DpopFailureReason),
+    // bottega: Distinguish host-enforced Connect sign-outs and disconnects from credential or clock failures.
+    connectRefusalReason: Schema.optionalKey(ConnectPeerRefusalReason),
     traceId: TrimmedNonEmptyString,
   },
   { httpApiStatus: 401 },
@@ -700,6 +708,15 @@ class EnvironmentAuthHttpApi extends HttpApiGroup.make("auth")
       payload: AuthRevokeConnectDeviceInput,
       success: AuthRevokeConnectDeviceResult,
       error: EnvironmentScopedOperationErrors,
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  // bottega: Atomically record a Connect device sign-out under the settings lock and revoke only its Connect sessions.
+  .add(
+    HttpApiEndpoint.post("signOutConnectDevice", "/api/auth/connect-devices/sign-out", {
+      headers: OptionalBearerHeaders,
+      payload: AuthSignOutConnectDeviceInput,
+      success: AuthSignOutConnectDeviceResult,
+      error: EnvironmentSessionRevokeErrors,
     }).middleware(EnvironmentAuthenticatedAuth),
   )
   .add(
