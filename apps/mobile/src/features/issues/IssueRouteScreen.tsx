@@ -698,8 +698,12 @@ function IssueRoute({ params }: { readonly params: IssueParams }) {
           {!usesNativeWorkspaceColumns ? (
             <NativeLayoutObserver onChange={setScreenMetrics} />
           ) : null}
-          {/* bottega: Wrap issue detail scroll view as a live backdrop for the Android Liquid Glass composer. */}
-          <AndroidBlurTargetView backdrop={androidIssueGlassBackdrop} style={{ flex: 1 }}>
+          {/* bottega: Wrap issue detail scroll view and screen fill as a live backdrop for the Android Liquid Glass composer. */}
+          <AndroidBlurTargetView
+            backdrop={androidIssueGlassBackdrop}
+            surface="screen"
+            style={{ flex: 1 }}
+          >
             {/* Not a bare marker: Android wraps a refreshable scroll view, which the marker rejects. */}
             <NativeScrollView
               className="flex-1"

@@ -1605,8 +1605,12 @@ function ThreadDetailBody(
       <ThreadViewEffects threadRef={props.selectedThreadDetailRef} />
       {!usesNativeWorkspaceColumns ? <NativeLayoutObserver onChange={setScreenMetrics} /> : null}
       {props.draftMode ? (
-        // bottega: Expose draft content as a backdrop so Android Liquid Glass composer refracts it.
-        <AndroidBlurTargetView backdrop={androidFeedGlassBackdrop} style={{ flex: 1 }}>
+        // bottega: Expose draft content and canvas fill as a backdrop so Android Liquid Glass composer refracts the active theme instead of empty alpha.
+        <AndroidBlurTargetView
+          backdrop={androidFeedGlassBackdrop}
+          surface="thread-canvas"
+          style={{ flex: 1 }}
+        >
           {props.draftMode.content(
             navigationHeaderHeight,
             liveKeyboardHeight + estimatedOverlayHeight + 24,
