@@ -72,7 +72,7 @@ const makeLayerRoutes = (
           ),
         ),
       ),
-      Layer.provide(ServerSettings.layerTest({ linkedEnvironmentsEnabled: true })),
+      Layer.provide(ServerSettings.layerTest()),
       Layer.provide(AuthHttp.layerAuthenticatedAuth),
       Layer.provide(ServerHttp.layerApiBodyLimit),
     ),
