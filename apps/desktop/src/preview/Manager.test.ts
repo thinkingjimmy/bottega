@@ -724,6 +724,9 @@ describe("PreviewManager", () => {
                   return true;
                 },
               }),
+              Layer.mock(ElectronDialog.ElectronDialog)({
+                showMessageBoxSync: (options) => Effect.sync(() => showMessageBoxSync(options)),
+              }),
               Layer.mock(PreviewPasskeys.PreviewPasskeys)({
                 bridgeEnabled: false,
                 installSessionHandlers: () => {},
