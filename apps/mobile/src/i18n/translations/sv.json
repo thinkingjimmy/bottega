@@ -466,6 +466,7 @@
   "09f80834666668e9": "Sök efter leverantörsuppdateringar",
   "0a024541e6199e37": ["Kunde inte uppdatera ”", ["project"], "”"],
   "0a118e17be80ac33": "vibrera",
+  "0a1302192b034a8c": ["Uppdatera Bottega på: ", ["computers"], "."],
   "0a1ce7036b8ea149": [
     [
       "status",
@@ -887,6 +888,7 @@
     " och dess taltjänster på enheten och försök sedan diktera igen."
   ],
   "131302c65dab486f": "Konfigurera relä (admin)",
+  "131a84c2305cb464": ["Fortfarande aktiv på: ", ["computers"], "."],
   "1320172e4fca1d88": "Ingen",
   "132cfb95901ed257": "Kunde inte transkribera den här inspelningen.",
   "133051b985374ef8": ["A- ", ["size"], " pt"],
@@ -1862,6 +1864,11 @@
     ]
   ],
   "23597fffacbcda41": "Kunde inte spara vyn",
+  "235cf111f7b7472e": [
+    "Den här enheten loggades ut på ",
+    ["computer"],
+    ". Logga ut från ditt konto och logga in igen på den här enheten för att återansluta."
+  ],
   "23690dc2752c51ab": "Klar",
   "236a3358c0e50ed0": "Allmänt",
   "2376abb5040f2fe6": ["Pullade senaste på ", ["branch"]],
@@ -1954,6 +1961,11 @@
   "25aabb11cf5057a7": "Tester",
   "25ac3bfd75b701a9": ["Ny enhet inloggad på ", ["environment"]],
   "25acf871e04fd9e1": ["Flyttas till ", ["machine"], " när den här omgången är klar"],
+  "25be85fa8c5786bf": [
+    "Kan inte ansluta till ",
+    ["computer"],
+    ". Automatisk återanslutning är pausad. Öppna anslutningsdetaljer för att se vad du kan prova."
+  ],
   "25c7d7571a5d3ccf": "Tillåt inte",
   "25d449961765212f": "Kunde inte läsa aviseringsbehörigheter.",
   "25d6c1f546c3d157": "Dokumentmall",
@@ -2183,7 +2195,6 @@
   "29d8b88c443dab1f": "Nyligen uppdaterade",
   "29da24ca262f08fb": "Förhandsvisning",
   "29f0824614831f53": "Översikt",
-  "2a0402d96782bf07": "Could not sign out computer",
   "2a10055efb49728d": "Designsystem",
   "2a1064967909956d": "Kunde inte välja modellen",
   "2a114c4f5385d50d": "Läser in utdata…",
@@ -2409,6 +2420,7 @@
   "2e27dde274c005b2": "Inga kontroller rapporterade",
   "2e3539a242bc0579": "subagent",
   "2e463c1f880b8d56": "Commit-meddelande",
+  "2e5badbe08105457": "Det gick inte att ta bort den från ditt konto.",
   "2e6a07a7d9171845": ["Aviseringar kräver ", ["product"], " i den här appversionen."],
   "2ea75752b27ee653": ["Öppna olöst diskussion i ", ["path"]],
   "2ed828f101ee52bf": "Filtrera efter etikett",
@@ -3077,6 +3089,7 @@
       }
     ]
   ],
+  "3ab4d68bce171de7": "Logga ut från ditt konto på den här enheten och logga in igen för att återansluta.",
   "3abbdc3094b1008f": "Granskningsguide",
   "3acb3ded546dd009": [
     "Version ",
@@ -4587,6 +4600,11 @@
   "599f8a0035749616": "Kunde inte verifiera dina behörigheter. Försöker igen automatiskt.",
   "59a308eb7dd17f55": "Väntar på godkännande på datorn. När enheten godkänts öppnas startsidan automatiskt.",
   "59c47b8b26ebf553": ["Kontoalternativ för ", ["provider"]],
+  "59cbb9f0f6be8de4": [
+    "På ",
+    ["host"],
+    ", öppna Inställningar > Anslut, välj den här enheten och återanslut den."
+  ],
   "59cdc22ed3bd6bde": "Godkänn",
   "59d1d5892fa0fffc": "Markera färre rader för att hålla dig inom kontextgränsen.",
   "59d37f458cb2ba37": "inga",
@@ -4832,6 +4850,7 @@
   ],
   "5ff767d17c6249dc": "Visa app",
   "5fff69737b24d87d": "Utkast",
+  "5fff6d6605a12a3a": [["host"], " kopplade från den här enheten"],
   "6000c9d9d237a5f1": "Ange en sökväg i arbetsytan",
   "600bed28ef7a4e9a": "De trådarna och eventuella arkiverade trådar tas bort från Bottega. Leverantörssessioner behålls.",
   "60170ec8d73e9796": "Uppspelningshastighet",
@@ -5907,6 +5926,7 @@
   "732a89aba392f0e2": "Reläet beviljade oväntade omfång för DPoP-åtkomsttoken.",
   "732ee0e54c1a3a7a": "standardbehörigheter",
   "7331944dae58b32c": "dölj verktygsanrop",
+  "734725a3b19dae02": "Det gick inte att hitta den här enhetens inloggning på någon ansluten dator.",
   "7347b2bc3f312599": "Radbrytning i kod och diffar",
   "7348d094f5e809cd": ["Öppna en länk från ", ["server"], "?"],
   "734a300760368b8c": ["Den här webbläsaren kan inte avkoda enhetens ", ["codec"], "-ström."],
@@ -6218,6 +6238,7 @@
   "78b74c9039fcde9a": "Bara sparade bearer-miljöer kan redigeras.",
   "78b926809086135f": "Tar bort…",
   "78c7ab410041fdc3": "Du stoppade det här svaret",
+  "78c9d66abcddae26": "Frånkopplad på datorn",
   "78d84dfb70888176": "Miljöbegäran misslyckades.",
   "78debc9b193a2bc2": "Granskarens användarnamn eller id",
   "78f24f0bffc911e5": [["organization"], " begränsar trådar till Övervakat."],
@@ -6990,6 +7011,7 @@
   ],
   "862a63c44633e278": "Ansluter till enheten...",
   "862d00ab76b04937": "Skapa etiketter hos leverantören för att använda dem här.",
+  "862e9e23a146b5f7": "Den här enheten loggades ut på den datorn. Logga ut och logga in igen på den här enheten för att återansluta.",
   "863a6af8f7742c8a": "Återanslut för att spara ändringar.",
   "8644905e6409f91f": [["url"], " misslyckades"],
   "8657b4fbc05cc08e": "Verifiera Google-konto",
@@ -8321,6 +8343,12 @@
         "other": [["count"], " dagar"]
       }
     ]
+  ],
+  "999bc496fd6b0076": [
+    ["computer"],
+    " kopplade från den här enheten. Öppna anslutningsinställningarna på ",
+    ["computer"],
+    " för att tillåta den här enheten igen."
   ],
   "99a86c1ad3985d94": "Uppdatera Bottega-trådens metadata",
   "99bb2928628f0d6e": "grenprefix",
@@ -10098,6 +10126,7 @@
   ],
   "bc34dd4771eb7472": "Kunde inte ändra tilldelade",
   "bc35c6ff2b81f3f4": "Sortering",
+  "bc42e2ddc6737108": "Den här enheten kopplades från på den datorn. Återanslut den där under Inställningar > Anslut.",
   "bc44114a4f75e6af": "Återanslut din dator",
   "bc4eccf8770f17b8": "Anslut en dator för att se dess projekt.",
   "bc5b3e98befaf0e5": ["Miljön ", ["environmentId"], " är offline."],
@@ -10534,6 +10563,7 @@
       }
     ]
   ],
+  "c46f1e1e590be4ff": ["Den här enheten loggades ut på ", ["host"]],
   "c4753af3e09f2b90": "Hantera relä",
   "c47a7c5b9dbf582f": "En bilaga kunde inte laddas upp.",
   "c487d01b5d9e8bf4": ["Laddar upp ", ["name"], ", ", ["percent"], " %"],
@@ -11465,6 +11495,7 @@
   ],
   "d640091c26cf252c": "Video",
   "d64574fcebe834ee": "Öppna i den strömmade webbläsaren",
+  "d64a2cf94652f43f": "Det gick inte att avsluta dess kontosession.",
   "d64bcf904bf52374": [["location"], " finns inte i den inlästa diffen."],
   "d65b72af52d06bad": "Målet blockerat",
   "d65c9ce2327b587d": ["Avbryt inloggning i ", ["provider"]],
@@ -12698,6 +12729,7 @@
   ],
   "e9d767f444ae7a87": "Kunde inte öppna Inställningar",
   "e9e59cea46148bff": "Saknas",
+  "e9eb720a4f2fe519": ["Det gick inte att slutföra utloggningen av ", ["computer"]],
   "e9f53146af220eef": "Anslut för att interagera",
   "e9f7bbee69f6ff6b": [["items"], " och ", ["last"]],
   "ea076b9ec2c7dd1b": ["Videon är inte tillgänglig. ", ["detail"]],
@@ -13221,6 +13253,7 @@
     ]
   ],
   "f4df93b2da86737f": "En agent här får aldrig mer där än sitt eget läge här heller. Trådar den startar där kan inte ändra den miljöns egna trådar, projekt eller inställningar.",
+  "f4e94d7a4b23c77a": "Logga ut för att återansluta",
   "f4f6ceda3c10578f": ["Committa, pusha och skapa ", ["shortLabel"], " från standardgrenen?"],
   "f51380af56a319d2": "Leverantörens kommandon",
   "f51ea80f1211150b": ["Låt modellen välja ", ["examples"], " eller ett annat prefix."],

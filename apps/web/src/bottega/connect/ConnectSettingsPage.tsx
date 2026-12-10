@@ -7,15 +7,21 @@
 
 import { useAtomValue } from "@effect/atom-react";
 import {
+  isUnsupportedConnectSignOutEndpointError,
+  selectSameAccountConnectHosts,
+  signOutConnectDeviceAcrossHosts,
+} from "@t3tools/client-runtime/bottega/connect-sign-out";
+import {
   environmentMcpUrl,
   RelayConnectionRegistration,
   RelayConnectionTarget,
 } from "@t3tools/client-runtime/connection";
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import { runAtomCommand, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import {
   AuthAccessWriteScope,
   AuthSettingsWriteScope,
+  type AuthSessionId,
   type EnvironmentId,
   type EnvironmentMachineKind,
 } from "@t3tools/contracts";
@@ -27,7 +33,7 @@ import {
   shouldDefaultToListView,
   upsertDisconnectedDevice,
 } from "@t3tools/shared/bottega/connect";
-import { Atom } from "effect/reactivity";
+import { AsyncResult, Atom } from "effect/reactivity";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { LockIcon } from "lucide-react";
 import { useState } from "react";
@@ -69,9 +75,10 @@ import { ConnectSignedOutView } from "./ConnectSignedOutView";
 import { sharingClientMetadata } from "~/bottega/access/accessState";
 import {
   buildConnectDeviceList,
+  canSignOutConnectDevice,
   type ConnectDeviceItem,
+  mergeIncompleteSignOutDevices,
   resolveConnectStage,
-  resolveSignOutHostSettingsPatch,
 } from "./connectDevices.logic";
 
 const EMPTY_UPDATE_STATE_ATOM = Atom.make(null);
@@ -108,6 +115,9 @@ export function ConnectSettingsPage() {
   const revokeConnect = useAtomCommand(authEnvironment.revokeConnectDevice, {
     reportFailure: false,
   });
+  const signOutConnect = useAtomCommand(authEnvironment.signOutConnectDevice, {
+    reportFailure: false,
+  });
   const revokeClient = useAtomCommand(authEnvironment.revokeClient, { reportFailure: false });
   const deregisterRelay = useAtomCommand(deregisterManagedRelayEnvironmentCommand, {
     reportFailure: false,
@@ -127,11 +137,11 @@ export function ConnectSettingsPage() {
 
   const hostMismatch = resolveServerConfigVersionMismatch(hostConfig);
 
-  const {
-    host: hostNode,
-    peers,
-    all,
-  } = buildConnectDeviceList({
+  const [incompleteSignOutDevices, setIncompleteSignOutDevices] = useState<
+    ReadonlyArray<ConnectDeviceItem>
+  >([]);
+
+  const { host: hostNode, peers: livePeers } = buildConnectDeviceList({
     primaryEnvironmentId: primaryId,
     hostEnvironment: primaryEnvironment,
     hostConfig,
@@ -152,6 +162,12 @@ export function ConnectSettingsPage() {
       phone: gt`Phone`,
       tablet: gt`Tablet`,
     },
+  });
+
+  const { peers, all } = mergeIncompleteSignOutDevices({
+    host: hostNode,
+    peers: livePeers,
+    incompleteDevices: incompleteSignOutDevices,
   });
 
   const stage = resolveConnectStage({
@@ -291,6 +307,7 @@ export function ConnectSettingsPage() {
             device.role === "phone" ? "mobile" : device.role === "tablet" ? "tablet" : "desktop",
           ...(device.os ? { os: device.os } : {}),
           ...(device.environmentId ? { environmentId: device.environmentId } : {}),
+          ...(device.signInId ? { signInId: device.signInId } : {}),
           disconnectedAt: Date.now(),
         });
         await updateHostSettings({
@@ -390,51 +407,177 @@ export function ConnectSettingsPage() {
   };
 
   const handleSignOutDevice = async (device: ConnectDeviceItem): Promise<boolean> => {
-    if (device.environmentId !== null) {
-      const accountId = account.userId ?? host.account.id;
-      if (device.relayManaged && accountId) {
-        await deregisterRelay({ accountId, environmentId: device.environmentId });
+    if (!canSignOutConnectDevice(device)) {
+      if (primaryId !== null && device.incoming?.kind === "session") {
+        const revoked = await revokeClient({
+          environmentId: primaryId,
+          input: { sessionId: device.incoming.session.sessionId },
+        });
+        return AsyncResult.isSuccess(revoked);
       }
-      if (device.environment) {
-        await runAtomCommand(appAtomRegistry, environmentCatalog.remove, device.environmentId);
-      }
+      return false;
     }
 
-    if (primaryId !== null && readEnvironmentScope(primaryId, AuthAccessWriteScope)) {
-      const proofKeyThumbprint =
-        device.proofKeyThumbprint ??
-        (device.incoming?.kind === "account" ? device.incoming.device.proofKeyThumbprint : null);
-      // bottega: Remember the sign-out by key + sign-in id (not a block) before revoking active
-      // sessions so a still-signed-in phone or client cannot race to mint a fresh credential.
-      const signInId =
-        device.incoming?.kind === "account"
-          ? sharingClientMetadata(device.incoming.device)?.signInId
-          : undefined;
-      if (hostConfig) {
-        await updateHostSettings(
-          resolveSignOutHostSettingsPatch(hostConfig.settings, {
-            id: device.id,
-            environmentId: device.environmentId,
-            proofKeyThumbprint,
-            signInId,
-          }),
-        );
-      }
-      if (device.incoming) {
-        if (device.incoming.kind === "account") {
-          await revokeConnect({
-            environmentId: primaryId,
-            input: { proofKeyThumbprint: device.incoming.device.proofKeyThumbprint },
-          });
-        } else {
-          await revokeClient({
-            environmentId: primaryId,
-            input: { sessionId: device.incoming.session.sessionId },
-          });
+    const rawProofKey =
+      device.proofKeyThumbprint ??
+      (device.incoming?.kind === "account"
+        ? device.incoming.device.proofKeyThumbprint
+        : device.incoming?.kind === "session" && device.incoming.method === "connect"
+          ? (device.incoming.session.proofKeyThumbprint ?? null)
+          : null);
+    const proofKeyThumbprint =
+      rawProofKey !== null && rawProofKey !== device.environmentId ? rawProofKey : null;
+    const signInId =
+      device.signInId ??
+      (device.incoming?.kind === "account"
+        ? sharingClientMetadata(device.incoming.device)?.signInId
+        : device.incoming?.kind === "session" && device.incoming.method === "connect"
+          ? sharingClientMetadata(device.incoming.session)?.signInId
+          : undefined) ??
+      undefined;
+
+    const primaryIsSameAccount =
+      primaryId !== null &&
+      host.account.id !== null &&
+      (account.userId === null || host.account.id === account.userId);
+    const hostCandidates = [
+      ...(primaryId !== null
+        ? [
+            {
+              environmentId: primaryId,
+              label: hostNode?.name ?? primaryEnvironment?.label ?? gt`This computer`,
+              isConnected:
+                primaryEnvironment?.connection.phase === "connected" || hostConfig !== null,
+              isSameAccountConnect: primaryIsSameAccount,
+              canWriteAccessAndSettings:
+                readEnvironmentScope(primaryId, AuthAccessWriteScope) &&
+                readEnvironmentScope(primaryId, AuthSettingsWriteScope),
+              host: {
+                environmentId: primaryId,
+                localSessionId:
+                  device.incoming?.kind === "session" && device.incoming.method === "connect"
+                    ? device.incoming.session.sessionId
+                    : null,
+              },
+            },
+          ]
+        : []),
+      ...environments.map((env) => ({
+        environmentId: env.environmentId,
+        label: env.label,
+        isConnected: env.connection.phase === "connected",
+        isSameAccountConnect:
+          env.environmentId === primaryId
+            ? primaryIsSameAccount
+            : discoveredEnvironments.has(env.environmentId),
+        canWriteAccessAndSettings:
+          readEnvironmentScope(env.environmentId, AuthAccessWriteScope) &&
+          readEnvironmentScope(env.environmentId, AuthSettingsWriteScope),
+        host: {
+          environmentId: env.environmentId,
+          localSessionId: null as AuthSessionId | null,
+        },
+      })),
+    ];
+
+    const selectedHosts = selectSameAccountConnectHosts({
+      candidates: hostCandidates,
+      targetEnvironmentId: device.environmentId,
+    });
+
+    const accountId = account.userId ?? host.account.id;
+    const summary = await signOutConnectDeviceAcrossHosts({
+      target: {
+        key: device.id,
+        proofKeyThumbprint,
+        environmentId: device.environmentId,
+        signInId,
+      },
+      hosts: selectedHosts,
+      signOutOnHost: async (targetHost, payload) => {
+        const atomicResult = await signOutConnect({
+          environmentId: targetHost.environmentId,
+          input: payload,
+        });
+        if (AsyncResult.isSuccess(atomicResult)) {
+          if (targetHost.localSessionId && !payload.proofKeyThumbprint) {
+            const clientRevoke = await revokeClient({
+              environmentId: targetHost.environmentId,
+              input: { sessionId: targetHost.localSessionId },
+            });
+            if (!AsyncResult.isSuccess(clientRevoke)) return { ok: false };
+          }
+          return { ok: true, result: atomicResult.value };
         }
-      }
+        if (isUnsupportedConnectSignOutEndpointError(squashAtomCommandFailure(atomicResult))) {
+          return { ok: false, updateRequired: true };
+        }
+        return { ok: false };
+      },
+      revokeClerkSignIn: (targetSignInId) => account.revokeDeviceSignIn(targetSignInId),
+      ...(device.environmentId !== null && device.relayManaged && accountId
+        ? {
+            deregisterRelay: async () => {
+              const result = await deregisterRelay({
+                accountId,
+                environmentId: device.environmentId!,
+              });
+              return AsyncResult.isSuccess(result);
+            },
+          }
+        : {}),
+      ...(device.environmentId !== null && device.environment
+        ? {
+            removeLocalEnvironment: async () => {
+              await runAtomCommand(
+                appAtomRegistry,
+                environmentCatalog.remove,
+                device.environmentId!,
+              );
+            },
+          }
+        : {}),
+    });
+
+    const matchesTarget = (entry: ConnectDeviceItem) =>
+      entry.id === device.id ||
+      (device.environmentId !== null && entry.environmentId === device.environmentId) ||
+      (proofKeyThumbprint !== null && entry.proofKeyThumbprint === proofKeyThumbprint);
+
+    if (!summary.ok) {
+      const retainedDevice: ConnectDeviceItem = {
+        ...device,
+        online: false,
+        status: device.status === "online" ? "offline" : device.status,
+        proofKeyThumbprint: summary.resolvedProofKeyThumbprint ?? proofKeyThumbprint,
+        signInId: summary.resolvedSignInId ?? signInId ?? null,
+      };
+      setIncompleteSignOutDevices((prev) => [
+        ...prev.filter((entry) => !matchesTarget(entry)),
+        retainedDevice,
+      ]);
+      const details = [
+        summary.outdatedHosts.length > 0
+          ? gt`Update Bottega on: ${{ computers: summary.outdatedHosts.join(", ") }}.`
+          : null,
+        summary.failedHosts.length > 0
+          ? gt`Still active on: ${{ computers: summary.failedHosts.join(", ") }}.`
+          : null,
+        summary.identityUnresolved
+          ? gt`Could not find this device's sign-in on any connected computer.`
+          : null,
+        summary.clerkStatus === "failed" ? gt`Could not end its account session.` : null,
+        summary.relayFailed ? gt`Could not remove it from your account.` : null,
+      ].filter(Boolean);
+      toastManager.add({
+        type: "error",
+        title: gt`Could not finish signing out ${{ device: device.name }}`,
+        ...(details.length > 0 ? { description: details.join(" ") } : {}),
+      });
+      return false;
     }
 
+    setIncompleteSignOutDevices((prev) => prev.filter((entry) => !matchesTarget(entry)));
     toastManager.add({
       type: "success",
       title: gt`${{ device: device.name }} was signed out of your account`,

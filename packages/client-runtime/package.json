@@ -25,6 +25,14 @@
       "types": "./src/bottega/connectCompatibility.ts",
       "default": "./src/bottega/connectCompatibility.ts"
     },
+    "./bottega/connect-refusal": {
+      "types": "./src/bottega/connectRefusal.ts",
+      "default": "./src/bottega/connectRefusal.ts"
+    },
+    "./bottega/connect-sign-out": {
+      "types": "./src/bottega/connectSignOut.ts",
+      "default": "./src/bottega/connectSignOut.ts"
+    },
     "./bottega/environment-availability": {
       "types": "./src/bottega/environmentAvailability.ts",
       "default": "./src/bottega/environmentAvailability.ts"

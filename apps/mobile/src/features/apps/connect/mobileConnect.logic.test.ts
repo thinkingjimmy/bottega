@@ -45,6 +45,7 @@ function makeEnvironment(input: {
   readonly connected?: boolean;
   readonly phase?: "connected" | "connecting" | "reconnecting" | "offline" | "available" | "error";
   readonly error?: string | null;
+  readonly connectRefusal?: "signed_out" | "disconnected";
   readonly enabled?: boolean;
   readonly os?: string;
 }): EnvironmentPresentation {
@@ -60,6 +61,7 @@ function makeEnvironment(input: {
     connection: {
       phase: input.phase ?? (input.connected === false ? "offline" : "connected"),
       error: input.error ?? null,
+      ...(input.connectRefusal ? { connectRefusal: input.connectRefusal } : {}),
     },
     serverConfig: {
       environment: {
@@ -310,6 +312,50 @@ describe("buildMobileComputerList", () => {
     ]);
   });
 
+  it("propagates connectRefusal while enabled, clears it when disabled, and prefers live discovered versions", () => {
+    const proId = EnvironmentId.make("env-pro");
+    const disabledId = EnvironmentId.make("env-disabled");
+
+    const list = buildMobileComputerList({
+      environments: [
+        makeEnvironment({
+          id: proId,
+          label: "MacBook Pro",
+          phase: "error",
+          error: "This device was signed out on that computer.",
+          connectRefusal: "signed_out",
+          enabled: true,
+        }),
+        makeEnvironment({
+          id: disabledId,
+          label: "Old Laptop",
+          phase: "error",
+          connectRefusal: "disconnected",
+          enabled: false,
+        }),
+      ],
+      discoveredEnvironments: new Map([
+        [
+          proId,
+          makeDiscovered({
+            id: proId,
+            label: "MacBook Pro",
+            online: true,
+            os: "darwin",
+            serverVersion: "0.1.7",
+          }),
+        ],
+      ]),
+      removedEnvironmentIds: new Set(),
+    });
+
+    const pro = list.find((c) => c.environmentId === proId);
+    const disabled = list.find((c) => c.environmentId === disabledId);
+    expect(pro?.connectRefusal).toBe("signed_out");
+    expect(pro?.version).toBe("0.1.7");
+    expect(disabled?.connectRefusal).toBeNull();
+  });
+
   it("enforces PRD §8.6 copy rules across mobile Connect strings", () => {
     const strings = [
       "Connect",
@@ -318,6 +364,12 @@ describe("buildMobileComputerList", () => {
       "My computers",
       "iPhone (This device)",
       "Online · Ready",
+      "Sign in again",
+      "Disconnected on computer",
+      "Sign out to reconnect",
+      "This device was signed out on Studio Mac. Sign out of your account and sign in again on this device to reconnect.",
+      "Studio Mac disconnected this device. Open Connect settings on Studio Mac to allow this device again.",
+      "Can’t connect to Studio Mac. Automatic reconnect is paused. Open connection details to see what to try.",
       "Update required",
       "Disconnected",
       "Offline",
@@ -337,6 +389,8 @@ describe("buildMobileComputerList", () => {
       "Rename and icon",
       "Sign it out of my account",
       "Advanced",
+      "Share PR access",
+      "Share PR data and actions across computers signed in to the same code hosting account. Enable on both computers. PR actions require Read and act on both. Applies only to this phone.",
       "Next step: sign in on your computer",
       "Want to add another computer? Open Bottega on it and sign in to the same account. It appears here automatically.",
     ];
@@ -612,6 +666,18 @@ describe("resolveMobileConnectorLine", () => {
       status: "disconnected",
       selected: true,
     });
+    const signedOutRefusal = resolveMobileConnectorLine({
+      environmentId: miniId,
+      status: "offline",
+      connectRefusal: "signed_out",
+      selected: false,
+    });
+    const disconnectedRefusal = resolveMobileConnectorLine({
+      environmentId: miniId,
+      status: "offline",
+      connectRefusal: "disconnected",
+      selected: false,
+    });
 
     expect(online).toEqual({
       key: "line-env-mini-solid",
@@ -624,7 +690,13 @@ describe("resolveMobileConnectorLine", () => {
     expect(onlineSelected.strokeWidth).toBe(2.1);
     expect(onlineDimmed.strokeOpacity).toBe(CONNECT_DIMMED_LINE_OPACITY);
 
-    for (const warningLine of [connecting, reconnecting, incompatible]) {
+    for (const warningLine of [
+      connecting,
+      reconnecting,
+      incompatible,
+      signedOutRefusal,
+      disconnectedRefusal,
+    ]) {
       expect(warningLine).toEqual({
         key: "line-env-mini-warning",
         tone: "warning",

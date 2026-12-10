@@ -5,8 +5,10 @@ import {
   AuthOrchestrationOperateScope,
   AuthAdministrativeClientScopes,
   AuthStandardClientScopes,
-  // bottega: The server and device list share the Connect session subject.
+  // bottega: The server and device list share the Connect session subject and refusal reasons.
   CLOUD_CONNECT_SUBJECT,
+  ConnectPeerRefusalReason,
+  type ConnectPeerRefusalReason as ConnectPeerRefusalReasonType,
   type AuthAccessTokenResult,
   type AuthBrowserSessionResult,
   type AuthClientMetadata,
@@ -30,7 +32,8 @@ import {
   mcpClientScopes,
 } from "@t3tools/contracts";
 // bottega: Share blocked peer matching between Connect mint and token exchange.
-import { isConnectPeerBlocked } from "@t3tools/shared/bottega/connect";
+// bottega: Post-grant Connect peer policy lives in Bottega's own module.
+import type { ConnectPeerExchangePolicy } from "../bottega/connectPeerAccess.ts";
 import { isLocalLoopbackHost } from "@t3tools/shared/hostClassification";
 import { encodeOAuthScope } from "@t3tools/shared/oauthScope";
 import * as Context from "effect/Context";
@@ -422,6 +425,8 @@ export class ServerAuthInvalidCredentialError extends Schema.TaggedError<ServerA
     diagnostic: Schema.optional(Schema.String),
     credentialFailureReason: Schema.optionalKey(EnvironmentAuthCredentialFailureReason),
     dpopFailureReason: Schema.optionalKey(DpopFailureReason),
+    // bottega: Distinguish host-enforced Connect sign-outs and disconnects from generic credential errors.
+    connectRefusalReason: Schema.optionalKey(ConnectPeerRefusalReason),
     cause: Schema.optional(Schema.Defect()),
   },
 ) {
@@ -450,6 +455,12 @@ export const serverAuthDpopFailureReason = (
   error: ServerAuthCredentialError,
 ): DpopFailureReasonType | undefined =>
   error._tag === "ServerAuthInvalidCredentialError" ? error.dpopFailureReason : undefined;
+
+// bottega: Read the structured Connect refusal reason when a host rejected a signed-out or disconnected peer.
+export const serverAuthConnectRefusalReason = (
+  error: ServerAuthCredentialError,
+): ConnectPeerRefusalReasonType | undefined =>
+  error._tag === "ServerAuthInvalidCredentialError" ? error.connectRefusalReason : undefined;
 
 export class ServerAuthInvalidScopeError extends Schema.TaggedError<ServerAuthInvalidScopeError>()(
   "ServerAuthInvalidScopeError",
@@ -538,8 +549,8 @@ export class EnvironmentAuth extends Context.Service<
       requestMetadata: AuthClientMetadata,
       input?: {
         readonly proofKeyThumbprint?: string;
-        // bottega: Enforce remembered Connect peer blocks (proof key or environmentId) during exchange.
-        readonly blockedConnectPeers?: ReadonlyArray<string>;
+        // bottega: Post-grant Connect peer access and superseded sign-out cleanup policy.
+        readonly connectPeerPolicy?: ConnectPeerExchangePolicy;
       },
     ) => Effect.Effect<
       AuthAccessTokenResult,
@@ -598,6 +609,8 @@ export class EnvironmentAuth extends Context.Service<
     /** Stops trusting a device key and ends the sessions it holds. */
     readonly revokeConnectDevice: (
       proofKeyThumbprint: string,
+      // bottega: Allow scoping revocation to cloud-connect sessions.
+      options?: { readonly connectSessionsOnly?: boolean },
     ) => Effect.Effect<boolean, ServerAuthInternalError>;
     readonly issuePairingCredential: (
       input?: AuthCreatePairingCredentialInput,
@@ -1097,8 +1110,8 @@ export const make = Effect.gen(function* () {
       readonly allowedSubject?: string;
       /** Shown to approvers when the credential waits on T3 Connect device approval. */
       readonly requestMetadata?: AuthClientMetadata;
-      // bottega: Enforce remembered Connect peer blocks before recording pending approvals.
-      readonly blockedConnectPeers?: ReadonlyArray<string>;
+      // bottega: Evaluate Connect peer access only after the grant is verified as Connect.
+      readonly connectPeerPolicy?: ConnectPeerExchangePolicy;
     },
   ): Effect.Effect<
     ResolvedBootstrapGrant,
@@ -1110,19 +1123,24 @@ export const make = Effect.gen(function* () {
     if (!devAuth?.matches(credential)) {
       return bootstrapCredentials.consume(credential, input).pipe(
         Effect.catchTags({
-          BootstrapCredentialConnectApprovalPendingError: (pending) =>
+          BootstrapCredentialConnectApprovalPendingError: Effect.fnUntraced(function* (pending) {
             // bottega: Refuse blocked Connect peers and drop the pending approval row instead of surfacing a prompt.
-            isConnectPeerBlocked(input?.blockedConnectPeers ?? [], {
-              proofKeyThumbprint: input?.proofKeyThumbprint,
-              environmentId: input?.requestMetadata?.environmentId,
-            })
-              ? bootstrapCredentials.revoke(pending.pairingLinkId).pipe(
-                  Effect.mapError((cause) => new ServerAuthConnectDevicesError({ cause })),
-                  Effect.andThen(Effect.fail(new ServerAuthInvalidCredentialError({}))),
-                )
-              : recordConnectRequest(pending.pairingLinkId, input?.requestMetadata).pipe(
-                  Effect.andThen(Effect.fail(new ServerAuthConnectApprovalPendingError({}))),
-                ),
+            const decision = input?.connectPeerPolicy
+              ? yield* input.connectPeerPolicy.evaluate()
+              : { refused: false as const };
+            if (decision.refused) {
+              yield* bootstrapCredentials
+                .revoke(pending.pairingLinkId)
+                .pipe(Effect.mapError((cause) => new ServerAuthConnectDevicesError({ cause })));
+              return yield* new ServerAuthInvalidCredentialError(
+                decision.refusalReason !== undefined
+                  ? { connectRefusalReason: decision.refusalReason }
+                  : {},
+              );
+            }
+            yield* recordConnectRequest(pending.pairingLinkId, input?.requestMetadata);
+            return yield* new ServerAuthConnectApprovalPendingError({});
+          }),
         }),
         Effect.mapError((cause) =>
           cause._tag === "BootstrapCredentialScopeNotGrantedError"
@@ -1199,15 +1217,25 @@ export const make = Effect.gen(function* () {
           requestMetadata,
           ...(requestedScopes !== undefined ? { requestedScopes } : {}),
         }).pipe(
-          // bottega: Enforce remembered incoming Connect disconnects (proof key or peer environmentId) before trusting or issuing sessions.
-          Effect.filterOrFail(
-            (grant) =>
-              grant.subject !== CLOUD_CONNECT_SUBJECT ||
-              !isConnectPeerBlocked(input?.blockedConnectPeers ?? [], {
-                proofKeyThumbprint: input?.proofKeyThumbprint,
-                environmentId: requestMetadata.environmentId,
-              }),
-            () => new ServerAuthInvalidCredentialError({}),
+          // bottega: Enforce Connect sign-out/disconnect rules only after verifying the grant belongs to Connect.
+          Effect.tap((grant) =>
+            grant.subject === CLOUD_CONNECT_SUBJECT && input?.connectPeerPolicy !== undefined
+              ? input.connectPeerPolicy
+                  .evaluate()
+                  .pipe(
+                    Effect.flatMap((decision) =>
+                      decision.refused
+                        ? Effect.fail(
+                            new ServerAuthInvalidCredentialError(
+                              decision.refusalReason !== undefined
+                                ? { connectRefusalReason: decision.refusalReason }
+                                : {},
+                            ),
+                          )
+                        : Effect.void,
+                    ),
+                  )
+              : Effect.void,
           ),
           // Every Bottega Connect key that gets in is remembered, so turning approval on later
           // keeps the devices already in use and lists them for review.
@@ -1257,9 +1285,17 @@ export const make = Effect.gen(function* () {
                   ),
                 );
               // A proof-key exchange holds the lock from before it spends its credential.
-              return yield* input?.proofKeyThumbprint
+              const issued = yield* input?.proofKeyThumbprint
                 ? issue
                 : issueUnlessOthersRevokedSince(revocationsAtStart, issue);
+              // bottega: Clear the exact superseded Connect sign-out rule only after a Connect session is issued.
+              if (
+                grant.subject === CLOUD_CONNECT_SUBJECT &&
+                input?.connectPeerPolicy !== undefined
+              ) {
+                yield* input.connectPeerPolicy.clearSuperseded();
+              }
+              return issued;
             }),
           ),
           Effect.flatMap(toAccessTokenResult),
@@ -1419,13 +1455,16 @@ export const make = Effect.gen(function* () {
 
   const revokeConnectDevice: EnvironmentAuth["Service"]["revokeConnectDevice"] = Effect.fn(
     "EnvironmentAuth.revokeConnectDevice",
-  )(function* (proofKeyThumbprint) {
+  )(function* (proofKeyThumbprint, options) {
     return yield* Effect.gen(function* () {
       const removed = yield* bootstrapCredentials
         .revokeConnectDevice(proofKeyThumbprint)
         .pipe(Effect.mapError((cause) => new ServerAuthConnectDevicesError({ cause })));
       const revokedSessions = yield* sessions
-        .revokeByProofKey(proofKeyThumbprint)
+        .revokeByProofKey(
+          proofKeyThumbprint,
+          options?.connectSessionsOnly ? { subject: CLOUD_CONNECT_SUBJECT } : undefined,
+        )
         .pipe(Effect.mapError((cause) => new ServerAuthSessionRevocationError({ cause })));
       return removed || revokedSessions > 0;
     }).pipe(connectTrustLock.withPermits(1));
@@ -1564,7 +1603,7 @@ export const make = Effect.gen(function* () {
     // A T3 Connect device would otherwise mint itself a new session right away.
     return yield* Option.match(yield* proofKeyOf(sessionId), {
       onNone: () => revokeSession(sessionId),
-      onSome: revokeConnectDevice,
+      onSome: (thumbprint) => revokeConnectDevice(thumbprint),
     });
   });
 

@@ -470,6 +470,7 @@
   "09f80834666668e9": "Vérifier les mises à jour des fournisseurs",
   "0a024541e6199e37": ["Échec de la mise à jour de « ", ["project"], " »"],
   "0a118e17be80ac33": "vibrer",
+  "0a1302192b034a8c": ["Mettez à jour Bottega sur : ", ["computers"], "."],
   "0a1ce7036b8ea149": [
     [
       "status",
@@ -898,6 +899,7 @@
     " et ses services de reconnaissance vocale sur l’appareil, puis relancez la dictée."
   ],
   "131302c65dab486f": "Configurer le relais (admin)",
+  "131a84c2305cb464": ["Toujours actif sur : ", ["computers"], "."],
   "1320172e4fca1d88": "Aucun",
   "132cfb95901ed257": "Impossible de transcrire cet enregistrement.",
   "133051b985374ef8": ["A- ", ["size"], " pt"],
@@ -1884,6 +1886,11 @@
     ]
   ],
   "23597fffacbcda41": "Impossible d’enregistrer la vue",
+  "235cf111f7b7472e": [
+    "Cet appareil a été déconnecté sur ",
+    ["computer"],
+    ". Déconnectez votre compte puis reconnectez-vous sur cet appareil pour rétablir la connexion."
+  ],
   "23690dc2752c51ab": "Terminé",
   "236a3358c0e50ed0": "Général",
   "2376abb5040f2fe6": ["Dernières modifications récupérées sur ", ["branch"]],
@@ -1976,6 +1983,11 @@
   "25aabb11cf5057a7": "Tests",
   "25ac3bfd75b701a9": ["Nouvel appareil connecté à ", ["environment"]],
   "25acf871e04fd9e1": ["Déplacement vers ", ["machine"], " à la fin de ce tour"],
+  "25be85fa8c5786bf": [
+    "Impossible de se connecter à ",
+    ["computer"],
+    ". La reconnexion automatique est en pause. Ouvrez les détails de connexion pour voir quoi essayer."
+  ],
   "25c7d7571a5d3ccf": "Ne pas autoriser",
   "25d449961765212f": "Impossible de lire les autorisations de notification.",
   "25d6c1f546c3d157": "Modèle de document",
@@ -2205,7 +2217,6 @@
   "29d8b88c443dab1f": "Mises à jour récemment",
   "29da24ca262f08fb": "Aperçu",
   "29f0824614831f53": "Vue d’ensemble",
-  "2a0402d96782bf07": "Could not sign out computer",
   "2a10055efb49728d": "Système de design",
   "2a1064967909956d": "Impossible de sélectionner le modèle",
   "2a114c4f5385d50d": "Chargement de la sortie…",
@@ -2431,6 +2442,7 @@
   "2e27dde274c005b2": "Aucun check signalé",
   "2e3539a242bc0579": "sous-agent",
   "2e463c1f880b8d56": "Message de commit",
+  "2e5badbe08105457": "Impossible de le retirer de votre compte.",
   "2e6a07a7d9171845": ["Les notifications nécessitent ", ["product"], " dans ce build de l’app."],
   "2ea75752b27ee653": ["Ouvrir la discussion non résolue dans ", ["path"]],
   "2ed828f101ee52bf": "Filtrer par libellé",
@@ -3108,6 +3120,7 @@
       }
     ]
   ],
+  "3ab4d68bce171de7": "Déconnectez votre compte sur cet appareil puis reconnectez-vous pour rétablir la connexion.",
   "3abbdc3094b1008f": "Guide de revue",
   "3acb3ded546dd009": [
     "Version ",
@@ -4637,6 +4650,11 @@
   "599f8a0035749616": "Impossible de vérifier vos autorisations. Nouvelle tentative automatique.",
   "59a308eb7dd17f55": "En attente d’approbation sur votre ordinateur. Une fois approuvé, l’accueil s’ouvrira automatiquement.",
   "59c47b8b26ebf553": ["Options du compte ", ["provider"]],
+  "59cbb9f0f6be8de4": [
+    "Sur ",
+    ["host"],
+    ", ouvrez Réglages > Connexion, sélectionnez cet appareil et reconnectez-le."
+  ],
   "59cdc22ed3bd6bde": "Accepter",
   "59d1d5892fa0fffc": "Sélectionnez moins de lignes pour respecter la limite de contexte.",
   "59d37f458cb2ba37": "aucune",
@@ -4883,6 +4901,7 @@
   ],
   "5ff767d17c6249dc": "Afficher l’app",
   "5fff69737b24d87d": "Brouillon",
+  "5fff6d6605a12a3a": [["host"], " a déconnecté cet appareil"],
   "6000c9d9d237a5f1": "Saisissez un chemin d’espace de travail",
   "600bed28ef7a4e9a": "Ces fils et tous les fils archivés sont supprimés de Bottega. Les sessions du fournisseur sont conservées.",
   "60170ec8d73e9796": "Vitesse de lecture",
@@ -5973,6 +5992,7 @@
   "732a89aba392f0e2": "Le relais a accordé des portées inattendues au jeton d’accès DPoP.",
   "732ee0e54c1a3a7a": "autorisations par défaut",
   "7331944dae58b32c": "masquer les appels d’outils",
+  "734725a3b19dae02": "Impossible de trouver la connexion de cet appareil sur un ordinateur connecté.",
   "7347b2bc3f312599": "Coupure des mots dans le code et les diffs",
   "7348d094f5e809cd": ["Ouvrir un lien depuis ", ["server"], " ?"],
   "734a300760368b8c": [
@@ -6288,6 +6308,7 @@
   "78b74c9039fcde9a": "Seuls les environnements bearer enregistrés peuvent être modifiés.",
   "78b926809086135f": "Suppression…",
   "78c7ab410041fdc3": "Vous avez arrêté cette réponse",
+  "78c9d66abcddae26": "Déconnecté sur l’ordinateur",
   "78d84dfb70888176": "La requête à l’environnement a échoué.",
   "78debc9b193a2bc2": "Identifiant ou ID du relecteur",
   "78f24f0bffc911e5": [["organization"], " limite les fils au mode Supervisé."],
@@ -7071,6 +7092,7 @@
   ],
   "862a63c44633e278": "Connexion à l’appareil...",
   "862d00ab76b04937": "Créez des libellés chez le fournisseur pour les utiliser ici.",
+  "862e9e23a146b5f7": "Cet appareil a été déconnecté sur cet ordinateur. Déconnectez-vous puis reconnectez-vous sur cet appareil pour rétablir la connexion.",
   "863a6af8f7742c8a": "Reconnectez-vous pour enregistrer les modifications.",
   "8644905e6409f91f": ["Échec de ", ["url"]],
   "8657b4fbc05cc08e": "Vérifier le compte Google",
@@ -8405,6 +8427,12 @@
         "other": [["count"], " jours"]
       }
     ]
+  ],
+  "999bc496fd6b0076": [
+    ["computer"],
+    " a déconnecté cet appareil. Ouvrez les réglages de connexion sur ",
+    ["computer"],
+    " pour autoriser de nouveau cet appareil."
   ],
   "99a86c1ad3985d94": "Mettre à jour les métadonnées d’un fil Bottega",
   "99bb2928628f0d6e": "préfixe de branche",
@@ -10208,6 +10236,7 @@
   ],
   "bc34dd4771eb7472": "Impossible de modifier les assignés",
   "bc35c6ff2b81f3f4": "Tri",
+  "bc42e2ddc6737108": "Cet appareil a été déconnecté sur cet ordinateur. Reconnectez-le dans Réglages > Connexion sur cet ordinateur.",
   "bc44114a4f75e6af": "Reconnecter votre ordinateur",
   "bc4eccf8770f17b8": "Connectez un ordinateur pour voir ses projets.",
   "bc5b3e98befaf0e5": ["L’environnement ", ["environmentId"], " est hors ligne."],
@@ -10649,6 +10678,7 @@
       }
     ]
   ],
+  "c46f1e1e590be4ff": ["Cet appareil a été déconnecté sur ", ["host"]],
   "c4753af3e09f2b90": "Gérer le relais",
   "c47a7c5b9dbf582f": "Une pièce jointe n’a pas pu être envoyée.",
   "c487d01b5d9e8bf4": ["Envoi de ", ["name"], ", ", ["percent"], " %"],
@@ -11590,6 +11620,7 @@
   ],
   "d640091c26cf252c": "Vidéo",
   "d64574fcebe834ee": "Ouvrir dans le navigateur diffusé",
+  "d64a2cf94652f43f": "Impossible de mettre fin à sa session de compte.",
   "d64bcf904bf52374": [["location"], " n’est pas dans le diff chargé."],
   "d65b72af52d06bad": "Objectif bloqué",
   "d65c9ce2327b587d": ["Annuler la connexion à ", ["provider"]],
@@ -12857,6 +12888,7 @@
   ],
   "e9d767f444ae7a87": "Impossible d’ouvrir les Réglages",
   "e9e59cea46148bff": "Introuvable",
+  "e9eb720a4f2fe519": ["Impossible de terminer la déconnexion de ", ["computer"]],
   "e9f53146af220eef": "Se connecter pour interagir",
   "e9f7bbee69f6ff6b": [["items"], " et ", ["last"]],
   "ea076b9ec2c7dd1b": ["Vidéo indisponible. ", ["detail"]],
@@ -13388,6 +13420,7 @@
     ]
   ],
   "f4df93b2da86737f": "Un agent d’ici n’obtient jamais non plus là-bas plus que son propre mode ici. Les fils qu’il y démarre ne peuvent pas modifier les fils, projets ou paramètres propres à cet environnement.",
+  "f4e94d7a4b23c77a": "Se déconnecter pour reconnecter",
   "f4f6ceda3c10578f": [
     "Commiter, pousser et créer ",
     ["shortLabel"],

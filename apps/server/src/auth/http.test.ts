@@ -506,6 +506,47 @@ it.live("enforces signed-out Connect devices by sign-in id on token exchange", (
 
           const sign = (key: typeof signedOutKey) =>
             key.sign({ method: "POST", url, token: "", iat });
+
+          // (0) Unverified credentials and ordinary pairing links must never mutate Connect settings.
+          const invalidAttempt = yield* Effect.promise(() =>
+            environment.handler(
+              postToken("bogus-bootstrap-token", sign(idlessKey), "signin-bogus"),
+              requestContext,
+            ),
+          );
+          expect(invalidAttempt.status).toBe(401);
+          expect((yield* capturedSettings!.getSettings).signedOutConnectDevices).toContainEqual({
+            key: idlessKey.thumbprint,
+          });
+          expect((yield* capturedSettings!.getSettings).signedOutConnectDevices).not.toContainEqual(
+            { key: idlessKey.thumbprint, signInId: "signin-bogus" },
+          );
+
+          const pairingForIdless = yield* auth.createPairingLink({ subject: "one-time-token" });
+          const pairingIdlessResp = yield* Effect.promise(() =>
+            environment.handler(
+              postToken(pairingForIdless.credential, sign(idlessKey), "signin-pairing"),
+              requestContext,
+            ),
+          );
+          expect(pairingIdlessResp.status).toBe(200);
+          expect((yield* capturedSettings!.getSettings).signedOutConnectDevices).toContainEqual({
+            key: idlessKey.thumbprint,
+          });
+
+          const pairingForSignedOut = yield* auth.createPairingLink({ subject: "one-time-token" });
+          const pairingSignedOutResp = yield* Effect.promise(() =>
+            environment.handler(
+              postToken(pairingForSignedOut.credential, sign(signedOutKey), "signin-pairing-2"),
+              requestContext,
+            ),
+          );
+          expect(pairingSignedOutResp.status).toBe(200);
+          expect((yield* capturedSettings!.getSettings).signedOutConnectDevices).toContainEqual({
+            key: signedOutKey.thumbprint,
+            signInId: "signin-a",
+          });
+
           // (1) The remembered sign-in id is refused.
           const credA = yield* auth.issueConnectCredential({
             proofKeyThumbprint: signedOutKey.thumbprint,
@@ -518,6 +559,10 @@ it.live("enforces signed-out Connect devices by sign-in id on token exchange", (
             ),
           );
           expect(rejectedSame.status).toBe(401);
+          expect(yield* Effect.promise(() => rejectedSame.json())).toMatchObject({
+            reason: "invalid_credential",
+            connectRefusalReason: "signed_out",
+          });
           expect(yield* auth.listConnectDevices()).toEqual([]);
 
           // No sign-in id at all is refused too.
@@ -529,8 +574,12 @@ it.live("enforces signed-out Connect devices by sign-in id on token exchange", (
             environment.handler(postToken(credA2.credential, sign(signedOutKey)), requestContext),
           );
           expect(rejectedNone.status).toBe(401);
+          expect(yield* Effect.promise(() => rejectedNone.json())).toMatchObject({
+            reason: "invalid_credential",
+            connectRefusalReason: "signed_out",
+          });
 
-          // (2) A fresh sign-in id is let in and recorded.
+          // (2) A fresh sign-in id is let in, recorded, and clears the stale signed-out rule.
           const credB = yield* auth.issueConnectCredential({
             proofKeyThumbprint: signedOutKey.thumbprint,
             requireApproval: false,
@@ -545,6 +594,11 @@ it.live("enforces signed-out Connect devices by sign-in id on token exchange", (
           const devices = yield* auth.listConnectDevices();
           const record = devices.find((d) => d.proofKeyThumbprint === signedOutKey.thumbprint);
           expect(record?.client?.signInId).toBe("signin-b");
+          expect(
+            (yield* capturedSettings!.getSettings).signedOutConnectDevices.some(
+              (entry) => entry.key === signedOutKey.thumbprint,
+            ),
+          ).toBe(false);
 
           // (3) A disconnected device stays refused even with a fresh sign-in id.
           const credC = yield* auth.issueConnectCredential({
@@ -558,6 +612,10 @@ it.live("enforces signed-out Connect devices by sign-in id on token exchange", (
             ),
           );
           expect(rejectedDisconnected.status).toBe(401);
+          expect(yield* Effect.promise(() => rejectedDisconnected.json())).toMatchObject({
+            reason: "invalid_credential",
+            connectRefusalReason: "disconnected",
+          });
 
           // (4) An id-less signed-out entry adopts the first presented id and keeps it refused.
           const storedEntries = () =>
@@ -617,10 +675,17 @@ it.live("enforces signed-out Connect devices by sign-in id on token exchange", (
             ),
           );
           expect(rejectedLegacy.status).toBe(401);
+          expect(yield* Effect.promise(() => rejectedLegacy.json())).toMatchObject({
+            reason: "invalid_credential",
+            connectRefusalReason: "signed_out",
+          });
           expect(yield* storedEntries()).toContainEqual({
             key: legacyKey.thumbprint,
             signInId: "signin-l",
           });
+          expect((yield* capturedSettings!.getSettings).blockedConnectPeers).not.toContain(
+            legacyKey.thumbprint,
+          );
           const credE2 = yield* auth.issueConnectCredential({
             proofKeyThumbprint: legacyKey.thumbprint,
             requireApproval: false,
@@ -632,10 +697,364 @@ it.live("enforces signed-out Connect devices by sign-in id on token exchange", (
             ),
           );
           expect(acceptedLegacy.status).toBe(200);
+          expect((yield* storedEntries()).some((entry) => entry.key === legacyKey.thumbprint)).toBe(
+            false,
+          );
         }),
       (environment) => Effect.promise(() => environment.dispose()),
     );
   }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+);
+
+// bottega: Atomic Connect sign-out across two hosts revokes only Connect sessions, preserves
+// concurrent disconnect rules and direct pairing sessions, and resolves outgoing-only identities.
+it.live(
+  "signs out Connect devices across two hosts without breaking direct pairing or concurrent rules",
+  () =>
+    Effect.gen(function* () {
+      const random = yield* SecureRandom.SecureRandom;
+      const unusedSecretStore = ServerSecretStore.ServerSecretStore.of({
+        get: () => Effect.succeedNone,
+        set: () => Effect.void,
+        create: () => Effect.void,
+        getOrCreateRandom: () => Effect.die("Not used by these routes."),
+        remove: () => Effect.void,
+      });
+      const requestContext = Context.make(SecureRandom.SecureRandom, random).pipe(
+        Context.add(ServerSecretStore.ServerSecretStore, unusedSecretStore),
+      );
+      const phoneKey = makeDpopKey();
+      const outgoingComputerKey = makeDpopKey();
+      const outgoingComputerId = EnvironmentId.make("env-outgoing-computer");
+      const otherDisconnectedKey = "jkt-keep-disconnected";
+
+      const createHost = (
+        initialSettings: Parameters<typeof ServerSettings.ServerSettingsService.layerTest>[0],
+      ) => {
+        let auth!: EnvironmentAuth.EnvironmentAuth["Service"];
+        let settings!: ServerSettings.ServerSettingsService["Service"];
+        const settingsLayer = ServerSettings.ServerSettingsService.layerTest(initialSettings);
+        const routes = Layer.mergeAll(
+          Layer.effectDiscard(
+            EnvironmentAuth.EnvironmentAuth.pipe(
+              Effect.tap((svc) =>
+                Effect.sync(() => {
+                  auth = svc;
+                }),
+              ),
+            ),
+          ),
+          Layer.effectDiscard(
+            ServerSettings.ServerSettingsService.pipe(
+              Effect.tap((svc) =>
+                Effect.sync(() => {
+                  settings = svc;
+                }),
+              ),
+            ),
+          ),
+          HttpApiBuilder.layer(AuthTestApi).pipe(
+            Layer.provide(AuthHttp.layer),
+            Layer.provide(AuthHttp.layerAuthenticatedAuth),
+          ),
+        ).pipe(
+          Layer.provide(settingsLayer),
+          Layer.provideMerge(layerEnvironmentAuth),
+          Layer.provide(layerConfig),
+          Layer.provideMerge(
+            HttpPlatform.layer.pipe(
+              Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+              Layer.provideMerge(Etag.layerWeak),
+            ),
+          ),
+          Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+        );
+        const web = HttpRouter.toWebHandler(routes, { disableLogger: true });
+        return {
+          handler: web.handler,
+          dispose: web.dispose,
+          getAuth: () => auth,
+          getSettings: () => settings,
+        };
+      };
+
+      const hostA = createHost({});
+      const hostB = createHost({
+        blockedConnectPeers: [otherDisconnectedKey],
+        disconnectedConnectDevices: [
+          { key: otherDisconnectedKey, label: "iPad", deviceType: "tablet" },
+        ],
+      });
+      const tokenUrl = "http://127.0.0.1/oauth/token";
+      const signOutUrl = "http://127.0.0.1/api/auth/connect-devices/sign-out";
+      const sessionUrl = "http://127.0.0.1/api/auth/session";
+      const iat = Math.floor((yield* DateTime.now).epochMilliseconds / 1_000);
+
+      const postToken = (
+        subjectToken: string,
+        key: typeof phoneKey,
+        extra?: { readonly signInId?: string; readonly environmentId?: EnvironmentId },
+      ) =>
+        new Request(tokenUrl, {
+          method: "POST",
+          headers: {
+            host: "127.0.0.1",
+            dpop: key.sign({ method: "POST", url: tokenUrl, token: "", iat }),
+          },
+          body: new URLSearchParams({
+            grant_type: AuthTokenExchangeGrantType,
+            subject_token: subjectToken,
+            subject_token_type: AuthEnvironmentBootstrapTokenType,
+            requested_token_type: AuthAccessTokenType,
+            client_label: "OPPO Find N5",
+            ...(extra?.signInId ? { client_sign_in_id: extra.signInId } : {}),
+            ...(extra?.environmentId ? { client_environment_id: extra.environmentId } : {}),
+          }),
+        });
+
+      const checkSession = (host: typeof hostA, accessToken: string, key: typeof phoneKey) =>
+        Effect.promise(() =>
+          host.handler(
+            new Request(sessionUrl, {
+              method: "GET",
+              headers: {
+                host: "127.0.0.1",
+                authorization: `DPoP ${accessToken}`,
+                dpop: key.sign({ method: "GET", url: sessionUrl, token: accessToken, iat }),
+              },
+            }),
+            requestContext,
+          ),
+        );
+
+      const callSignOut = (host: typeof hostA, payload: Record<string, unknown>) =>
+        Effect.promise(() =>
+          host.handler(
+            new Request(signOutUrl, {
+              method: "POST",
+              headers: {
+                host: "127.0.0.1",
+                authorization: `Bearer ${DEV_TOKEN}`,
+                "content-type": "application/json",
+              },
+              body: JSON.stringify(payload),
+            }),
+            requestContext,
+          ),
+        );
+
+      return yield* Effect.acquireUseRelease(
+        Effect.void,
+        () =>
+          Effect.gen(function* () {
+            // Warm up both hosts so auth/settings refs are initialized.
+            yield* Effect.promise(() =>
+              hostA.handler(postToken("warmup", phoneKey), requestContext),
+            );
+            yield* Effect.promise(() =>
+              hostB.handler(postToken("warmup", phoneKey), requestContext),
+            );
+
+            // Phone connects via Connect to BOTH hostA and hostB, AND holds an ordinary direct DPoP
+            // pairing session on hostB using the same device key.
+            const phoneConnectA = yield* hostA.getAuth().issueConnectCredential({
+              proofKeyThumbprint: phoneKey.thumbprint,
+              requireApproval: false,
+            });
+            const phoneTokenA = (yield* Effect.promise(async () => {
+              const resp = await hostA.handler(
+                postToken(phoneConnectA.credential, phoneKey, { signInId: "signin-phone-1" }),
+                requestContext,
+              );
+              expect(resp.status).toBe(200);
+              return (await resp.json()) as { access_token: string };
+            })).access_token;
+
+            const phoneConnectB = yield* hostB.getAuth().issueConnectCredential({
+              proofKeyThumbprint: phoneKey.thumbprint,
+              requireApproval: false,
+            });
+            const phoneTokenB = (yield* Effect.promise(async () => {
+              const resp = await hostB.handler(
+                postToken(phoneConnectB.credential, phoneKey, { signInId: "signin-phone-1" }),
+                requestContext,
+              );
+              expect(resp.status).toBe(200);
+              return (await resp.json()) as { access_token: string };
+            })).access_token;
+
+            const directPairingB = yield* hostB.getAuth().createPairingLink({
+              subject: "one-time-token",
+            });
+            const directTokenB = (yield* Effect.promise(async () => {
+              const resp = await hostB.handler(
+                postToken(directPairingB.credential, phoneKey),
+                requestContext,
+              );
+              expect(resp.status).toBe(200);
+              return (await resp.json()) as { access_token: string };
+            })).access_token;
+
+            // Outgoing-only computer connects only to hostB (hostA has no local record of its key/signInId).
+            const outgoingCredB = yield* hostB.getAuth().issueConnectCredential({
+              proofKeyThumbprint: outgoingComputerKey.thumbprint,
+              requireApproval: false,
+            });
+            expect(
+              (yield* Effect.promise(() =>
+                hostB.handler(
+                  postToken(outgoingCredB.credential, outgoingComputerKey, {
+                    signInId: "signin-comp-1",
+                    environmentId: outgoingComputerId,
+                  }),
+                  requestContext,
+                ),
+              )).status,
+            ).toBe(200);
+
+            // 1) Sign out the phone on both hostA and hostB.
+            const signOutPhoneA = yield* callSignOut(hostA, {
+              proofKeyThumbprint: phoneKey.thumbprint,
+              signInId: "signin-phone-1",
+            });
+            expect(signOutPhoneA.status).toBe(200);
+            const signOutPhoneB = yield* callSignOut(hostB, {
+              proofKeyThumbprint: phoneKey.thumbprint,
+              signInId: "signin-phone-1",
+            });
+            expect(signOutPhoneB.status).toBe(200);
+
+            // Phone's Connect sessions are revoked on BOTH hosts, while its direct pairing session on hostB survives.
+            const sessionAuthenticated = (
+              host: typeof hostA,
+              accessToken: string,
+              key: typeof phoneKey,
+            ) =>
+              checkSession(host, accessToken, key).pipe(
+                Effect.flatMap((resp) =>
+                  Effect.promise(
+                    async () => ((await resp.json()) as { authenticated: boolean }).authenticated,
+                  ),
+                ),
+              );
+            expect(yield* sessionAuthenticated(hostA, phoneTokenA, phoneKey)).toBe(false);
+            expect(yield* sessionAuthenticated(hostB, phoneTokenB, phoneKey)).toBe(false);
+            expect(yield* sessionAuthenticated(hostB, directTokenB, phoneKey)).toBe(true);
+
+            // hostB's concurrent disconnected device rule was preserved under the write lock.
+            const hostBSettings = yield* hostB.getSettings().getSettings;
+            expect(hostBSettings.blockedConnectPeers).toContain(otherDisconnectedKey);
+            expect(hostBSettings.disconnectedConnectDevices).toContainEqual(
+              expect.objectContaining({ key: otherDisconnectedKey }),
+            );
+
+            // Both hosts now refuse the phone's old sign-in id with structured signed_out refusal.
+            for (const host of [hostA, hostB]) {
+              const retryCred = yield* host.getAuth().issueConnectCredential({
+                proofKeyThumbprint: phoneKey.thumbprint,
+                requireApproval: false,
+              });
+              const retryResp = yield* Effect.promise(() =>
+                host.handler(
+                  postToken(retryCred.credential, phoneKey, { signInId: "signin-phone-1" }),
+                  requestContext,
+                ),
+              );
+              expect(retryResp.status).toBe(401);
+              expect(yield* Effect.promise(() => retryResp.json())).toMatchObject({
+                reason: "invalid_credential",
+                connectRefusalReason: "signed_out",
+              });
+            }
+
+            // 2) Sign out the outgoing-only computer by environmentId only: hostB resolves its
+            // proof key and sign-in id so hostA can record the exact same rule too.
+            const signOutCompB = yield* callSignOut(hostB, { environmentId: outgoingComputerId });
+            expect(signOutCompB.status).toBe(200);
+            const resolvedComp = (yield* Effect.promise(() => signOutCompB.json())) as {
+              revoked: boolean;
+              resolvedProofKeyThumbprint?: string;
+              resolvedSignInId?: string;
+            };
+            expect(resolvedComp).toEqual({
+              revoked: true,
+              resolvedProofKeyThumbprint: outgoingComputerKey.thumbprint,
+              resolvedSignInId: "signin-comp-1",
+            });
+            const signOutCompA = yield* callSignOut(hostA, {
+              environmentId: outgoingComputerId,
+              proofKeyThumbprint: resolvedComp.resolvedProofKeyThumbprint,
+              signInId: resolvedComp.resolvedSignInId,
+            });
+            expect(signOutCompA.status).toBe(200);
+            expect((yield* hostA.getSettings().getSettings).signedOutConnectDevices).toContainEqual(
+              {
+                key: outgoingComputerKey.thumbprint,
+                signInId: "signin-comp-1",
+                environmentId: outgoingComputerId,
+              },
+            );
+
+            // Retrying an environmentId-only sign-out on hostB AFTER hostB already revoked the
+            // computer's device/session still resolves its proof key and sign-in id from
+            // signedOutConnectDevices.
+            const retrySignOutCompB = yield* callSignOut(hostB, {
+              environmentId: outgoingComputerId,
+            });
+            expect(retrySignOutCompB.status).toBe(200);
+            expect(yield* Effect.promise(() => retrySignOutCompB.json())).toEqual({
+              revoked: false,
+              resolvedProofKeyThumbprint: outgoingComputerKey.thumbprint,
+              resolvedSignInId: "signin-comp-1",
+            });
+
+            // 3) An environmentId-only sign-out (or one echoing environmentId as proofKeyThumbprint)
+            // when the host does not know the target's proof key returns revoked: false and preserves
+            // remembered disconnects untouched.
+            const unknownDisconnectedComputerId = EnvironmentId.make("env-disconnected-unknown");
+            yield* hostA.getSettings().updateSettings({
+              blockedConnectPeers: [unknownDisconnectedComputerId],
+              disconnectedConnectDevices: [
+                {
+                  key: unknownDisconnectedComputerId,
+                  label: "Offline Mac",
+                  deviceType: "desktop",
+                  environmentId: unknownDisconnectedComputerId,
+                  disconnectedAt: 2_000,
+                },
+              ],
+            });
+            for (const payload of [
+              { environmentId: unknownDisconnectedComputerId },
+              {
+                environmentId: unknownDisconnectedComputerId,
+                proofKeyThumbprint: unknownDisconnectedComputerId,
+              },
+            ]) {
+              const signOutUnknown = yield* callSignOut(hostA, payload);
+              expect(signOutUnknown.status).toBe(200);
+              expect(yield* Effect.promise(() => signOutUnknown.json())).toEqual({
+                revoked: false,
+              });
+            }
+            const hostASettingsAfterUnknown = yield* hostA.getSettings().getSettings;
+            expect(hostASettingsAfterUnknown.blockedConnectPeers).toContain(
+              unknownDisconnectedComputerId,
+            );
+            expect(hostASettingsAfterUnknown.disconnectedConnectDevices).toContainEqual(
+              expect.objectContaining({
+                key: unknownDisconnectedComputerId,
+                environmentId: unknownDisconnectedComputerId,
+              }),
+            );
+          }),
+        () =>
+          Effect.promise(async () => {
+            await hostA.dispose();
+            await hostB.dispose();
+          }),
+      );
+    }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
 );
 
 it.effect("reports expired and revoked sessions on 401 without revealing unverified tokens", () =>

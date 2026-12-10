@@ -469,6 +469,7 @@
   "09f80834666668e9": "Verificar atualizações dos provedores",
   "0a024541e6199e37": ["Falha ao atualizar \"", ["project"], "\""],
   "0a118e17be80ac33": "vibrar",
+  "0a1302192b034a8c": ["Atualize o Bottega em: ", ["computers"], "."],
   "0a1ce7036b8ea149": [
     [
       "status",
@@ -894,6 +895,7 @@
     " e os serviços de fala no dispositivo e tente o ditado novamente."
   ],
   "131302c65dab486f": "Configurar relay (admin)",
+  "131a84c2305cb464": ["Ainda ativo em: ", ["computers"], "."],
   "1320172e4fca1d88": "Nenhum",
   "132cfb95901ed257": "Não foi possível transcrever esta gravação.",
   "133051b985374ef8": ["A- ", ["size"], " pt"],
@@ -1880,6 +1882,11 @@
     ]
   ],
   "23597fffacbcda41": "Não foi possível salvar a visualização",
+  "235cf111f7b7472e": [
+    "Este dispositivo foi desconectado da conta em ",
+    ["computer"],
+    ". Saia da sua conta e entre novamente neste dispositivo para reconectar."
+  ],
   "23690dc2752c51ab": "Concluído",
   "236a3358c0e50ed0": "Geral",
   "2376abb5040f2fe6": ["Pull mais recente feito em ", ["branch"]],
@@ -1972,6 +1979,11 @@
   "25aabb11cf5057a7": "Testes",
   "25ac3bfd75b701a9": ["Novo dispositivo conectado a ", ["environment"]],
   "25acf871e04fd9e1": ["Será movida para ", ["machine"], " quando este turno terminar"],
+  "25be85fa8c5786bf": [
+    "Não é possível conectar a ",
+    ["computer"],
+    ". A reconexão automática está pausada. Abra os detalhes da conexão para ver o que tentar."
+  ],
   "25c7d7571a5d3ccf": "Não permitir",
   "25d449961765212f": "Falha ao ler as permissões de notificação.",
   "25d6c1f546c3d157": "Modelo de documento",
@@ -2201,7 +2213,6 @@
   "29d8b88c443dab1f": "Atualizados recentemente",
   "29da24ca262f08fb": "Pré-visualização",
   "29f0824614831f53": "Visão geral",
-  "2a0402d96782bf07": "Could not sign out computer",
   "2a10055efb49728d": "Sistema de design",
   "2a1064967909956d": "Não foi possível selecionar o modelo",
   "2a114c4f5385d50d": "Carregando a saída…",
@@ -2427,6 +2438,7 @@
   "2e27dde274c005b2": "Nenhuma verificação informada",
   "2e3539a242bc0579": "subagente",
   "2e463c1f880b8d56": "Mensagem de commit",
+  "2e5badbe08105457": "Não foi possível removê-lo da sua conta.",
   "2e6a07a7d9171845": ["As notificações exigem ", ["product"], " nesta build do app."],
   "2ea75752b27ee653": ["Abrir discussão não resolvida em ", ["path"]],
   "2ed828f101ee52bf": "Filtrar por rótulo",
@@ -3099,6 +3111,7 @@
       }
     ]
   ],
+  "3ab4d68bce171de7": "Saia da sua conta neste dispositivo e entre novamente para reconectar.",
   "3abbdc3094b1008f": "Guia de revisão",
   "3acb3ded546dd009": [
     "Versão ",
@@ -4617,6 +4630,11 @@
   "599f8a0035749616": "Não foi possível verificar suas permissões. Tentando novamente automaticamente.",
   "59a308eb7dd17f55": "Aguardando aprovação no seu computador. Após aprovado, a tela inicial abrirá automaticamente.",
   "59c47b8b26ebf553": ["Opções da conta do ", ["provider"]],
+  "59cbb9f0f6be8de4": [
+    "Em ",
+    ["host"],
+    ", abra Configurações > Conectar, selecione este dispositivo e reconecte-o."
+  ],
   "59cdc22ed3bd6bde": "Aceitar",
   "59d1d5892fa0fffc": "Selecione menos linhas para caber no limite de contexto.",
   "59d37f458cb2ba37": "nenhuma",
@@ -4863,6 +4881,7 @@
   ],
   "5ff767d17c6249dc": "Mostrar app",
   "5fff69737b24d87d": "Rascunho",
+  "5fff6d6605a12a3a": [["host"], " desconectou este dispositivo"],
   "6000c9d9d237a5f1": "Informe um caminho do workspace",
   "600bed28ef7a4e9a": "Essas threads e as threads arquivadas são excluídas do Bottega. As sessões do provedor são mantidas.",
   "60170ec8d73e9796": "Velocidade de reprodução",
@@ -5943,6 +5962,7 @@
   "732a89aba392f0e2": "O relay concedeu escopos inesperados ao token de acesso DPoP.",
   "732ee0e54c1a3a7a": "permissões padrão",
   "7331944dae58b32c": "ocultar chamadas de ferramentas",
+  "734725a3b19dae02": "Não foi possível encontrar o acesso deste dispositivo em nenhum computador conectado.",
   "7347b2bc3f312599": "Quebra de palavras em código e diffs",
   "7348d094f5e809cd": ["Abrir um link de ", ["server"], "?"],
   "734a300760368b8c": [
@@ -6258,6 +6278,7 @@
   "78b74c9039fcde9a": "Só é possível editar ambientes bearer salvos.",
   "78b926809086135f": "Excluindo…",
   "78c7ab410041fdc3": "Você parou esta resposta",
+  "78c9d66abcddae26": "Desconectado no computador",
   "78d84dfb70888176": "A solicitação ao ambiente falhou.",
   "78debc9b193a2bc2": "Login ou ID do revisor",
   "78f24f0bffc911e5": [["organization"], " limita as threads a Supervisionado."],
@@ -7034,6 +7055,7 @@
   ],
   "862a63c44633e278": "Conectando ao dispositivo...",
   "862d00ab76b04937": "Crie rótulos no provedor para usá-los aqui.",
+  "862e9e23a146b5f7": "Este dispositivo foi desconectado da conta naquele computador. Saia e entre novamente neste dispositivo para reconectar.",
   "863a6af8f7742c8a": "Reconecte para salvar as alterações.",
   "8644905e6409f91f": [["url"], " falhou"],
   "8657b4fbc05cc08e": "Verificar conta Google",
@@ -8373,6 +8395,12 @@
         "other": [["count"], " dias"]
       }
     ]
+  ],
+  "999bc496fd6b0076": [
+    ["computer"],
+    " desconectou este dispositivo. Abra as configurações de conexão em ",
+    ["computer"],
+    " para permitir este dispositivo novamente."
   ],
   "99a86c1ad3985d94": "Atualizar os metadados da thread do Bottega",
   "99bb2928628f0d6e": "prefixo de branch",
@@ -10176,6 +10204,7 @@
   ],
   "bc34dd4771eb7472": "Não foi possível alterar os responsáveis",
   "bc35c6ff2b81f3f4": "Ordenação",
+  "bc42e2ddc6737108": "Este dispositivo foi desconectado naquele computador. Reconecte-o lá em Configurações > Conectar.",
   "bc44114a4f75e6af": "Reconectar seu computador",
   "bc4eccf8770f17b8": "Conecte um computador para ver os projetos dele.",
   "bc5b3e98befaf0e5": ["O ambiente ", ["environmentId"], " está offline."],
@@ -10616,6 +10645,7 @@
       }
     ]
   ],
+  "c46f1e1e590be4ff": ["Este dispositivo foi desconectado da conta em ", ["host"]],
   "c4753af3e09f2b90": "Gerenciar relay",
   "c47a7c5b9dbf582f": "Não foi possível enviar um anexo.",
   "c487d01b5d9e8bf4": ["Enviando ", ["name"], ", ", ["percent"], "%"],
@@ -11565,6 +11595,7 @@
   ],
   "d640091c26cf252c": "Vídeo",
   "d64574fcebe834ee": "Abrir no navegador transmitido",
+  "d64a2cf94652f43f": "Não foi possível encerrar a sessão da conta.",
   "d64bcf904bf52374": [["location"], " não está no diff carregado."],
   "d65b72af52d06bad": "Objetivo bloqueado",
   "d65c9ce2327b587d": ["Cancelar login no ", ["provider"]],
@@ -12814,6 +12845,7 @@
   ],
   "e9d767f444ae7a87": "Não foi possível abrir as configurações",
   "e9e59cea46148bff": "Ausente",
+  "e9eb720a4f2fe519": ["Não foi possível concluir a desconexão de ", ["computer"]],
   "e9f53146af220eef": "Conectar para interagir",
   "e9f7bbee69f6ff6b": [["items"], " e ", ["last"]],
   "ea076b9ec2c7dd1b": ["Vídeo indisponível. ", ["detail"]],
@@ -13341,6 +13373,7 @@
     ]
   ],
   "f4df93b2da86737f": "Um agente daqui também nunca recebe lá mais do que o próprio modo dele aqui. As threads que ele inicia lá não podem alterar as threads, projetos ou configurações daquele ambiente.",
+  "f4e94d7a4b23c77a": "Sair para reconectar",
   "f4f6ceda3c10578f": [
     "Fazer commit, push e criar ",
     ["shortLabel"],

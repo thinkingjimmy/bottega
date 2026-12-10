@@ -75,6 +75,12 @@ function directionPillMeta(
   if (device.status === "reconnecting") {
     return { label: gt`Reconnecting…`, tone: "amber" };
   }
+  if (device.connectRefusal === "signed_out") {
+    return { label: gt`Sign in again`, tone: "amber" };
+  }
+  if (device.connectRefusal === "disconnected") {
+    return { label: gt`Disconnected there`, tone: "amber" };
+  }
   if (!device.online) {
     return { label: gt`Offline`, tone: "muted" };
   }
@@ -100,6 +106,8 @@ function deviceStatusSubtitle(device: ConnectDeviceItem, gt: ReturnType<typeof u
   if (device.status === "disconnected") return gt`Disconnected`;
   if (device.status === "connecting") return gt`Connecting…`;
   if (device.status === "reconnecting") return gt`Reconnecting…`;
+  if (device.connectRefusal === "signed_out") return gt`Sign in again`;
+  if (device.connectRefusal === "disconnected") return gt`Disconnected there`;
   if (!device.online) return gt`Offline`;
   return gt`Online`;
 }
@@ -110,7 +118,7 @@ function resolveStatusDotVariant(device: ConnectDeviceItem): StatusDotVariant {
   if (device.role === "host") {
     return device.controllerOnly ? "muted" : "online";
   }
-  if (device.status === "pending-approval" || !device.compatible) {
+  if (device.status === "pending-approval" || !device.compatible || device.connectRefusal != null) {
     return "warning";
   }
   if (device.status === "connecting" || device.status === "reconnecting") {
@@ -342,6 +350,7 @@ export function ConnectDeviceStage({
           const dimmed =
             device.role !== "host" &&
             device.compatible &&
+            device.connectRefusal == null &&
             (device.status === "disconnected" ||
               device.status === "offline" ||
               device.status === "host-controller-only");
@@ -450,11 +459,15 @@ export function ConnectDeviceStage({
               const pos = layout.positions.get(peer.id);
               if (!pos) return null;
               const isActiveLine =
-                peer.compatible && peer.status === "online" && peer.direction !== "disconnected";
+                peer.compatible &&
+                peer.status === "online" &&
+                peer.direction !== "disconnected" &&
+                peer.connectRefusal == null;
               const isWarningLine =
                 peer.status === "pending-approval" ||
                 peer.status === "connecting" ||
                 peer.status === "reconnecting" ||
+                peer.connectRefusal != null ||
                 !peer.compatible;
               const isDisconnectedLine =
                 peer.compatible &&
@@ -570,10 +583,12 @@ export function ConnectDeviceStage({
             const dotVariant = resolveStatusDotVariant(peer);
             const dimmed =
               peer.compatible &&
+              peer.connectRefusal == null &&
               (peer.status === "disconnected" ||
                 peer.status === "offline" ||
                 peer.status === "host-controller-only");
-            const isWarningBorder = peer.status === "pending-approval" || !peer.compatible;
+            const isWarningBorder =
+              peer.status === "pending-approval" || !peer.compatible || peer.connectRefusal != null;
 
             return (
               <button
@@ -603,6 +618,7 @@ export function ConnectDeviceStage({
                       "mt-0.5 flex items-center gap-1.5 text-2xs",
                       peer.status === "connecting" ||
                         peer.status === "reconnecting" ||
+                        peer.connectRefusal != null ||
                         !peer.compatible
                         ? "text-warning-foreground"
                         : "text-muted-foreground",

@@ -9,6 +9,8 @@ import { msg } from "gt-i18n";
 import { dpopFailureText, relayProtectedErrorText } from "../relay/errorPresentation.ts";
 import type { RemoteEnvironmentAuthError } from "../authorization/remote.ts";
 import { NETWORK_BLOCKING_HINT } from "../errors/network.ts";
+// bottega: Map structured Connect sign-out/disconnect refusals without misleading clock-skew hints.
+import { mapConnectRefusalError } from "../bottega/connectRefusal.ts";
 import {
   detailFromError,
   errorI18nMessage,
@@ -240,6 +242,9 @@ function mapEnvironmentAuthInvalidError(
   via: "relay" | "direct",
   dpop: boolean,
 ): ConnectionBlockedError {
+  // bottega: Surface Connect sign-out and disconnect refusals directly without a misleading clock-skew hint.
+  const connectRefusal = mapConnectRefusalError(error, via);
+  if (connectRefusal !== null) return connectRefusal;
   if (error.reason === "missing_credential") {
     return new ConnectionBlockedError({
       reason: "authentication",

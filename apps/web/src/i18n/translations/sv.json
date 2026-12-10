@@ -900,6 +900,7 @@
   "0a018e4ac9c9e885": "Den här arbetsboken innehåller ogiltiga cellkoordinater.",
   "0a11016604287688": "Sök på sidan i webbläsaren",
   "0a12250d0feedcf4": "tal röst stt avancerat inbyggd live förhandsvisning batch efter stopp långsam fördröjning",
+  "0a1302192b034a8c": ["Uppdatera Bottega på: ", ["computers"], "."],
   "0a1ce7036b8ea149": [
     [
       "status",
@@ -1629,6 +1630,7 @@
   "130e51beb6cf5aad": "Länka en miljö",
   "131302c65dab486f": "Konfigurera relä (admin)",
   "1319c18e1326713e": "Anslut direkt med en API-nyckel.",
+  "131a84c2305cb464": ["Fortfarande aktiv på: ", ["computers"], "."],
   "131f2af2717d2232": "Ogiltigt reguljärt uttryck",
   "1327f20ad8a52cb1": "Leverantörens standard",
   "132cfb95901ed257": "Kunde inte transkribera den här inspelningen.",
@@ -4167,6 +4169,7 @@
   "2e487089c231536b": "Tjänst",
   "2e499c9f5bdb7959": "Tar bort gren...",
   "2e4a6392eaf22792": "Kontospecifik Codex-hemkatalog. Håller auth.json separat men delar tillstånd från CODEX_HOME.",
+  "2e5badbe08105457": "Det gick inte att ta bort den från ditt konto.",
   "2e5bc6ed57b6d15a": "Certifikatet har gått ut eller är inte giltigt än",
   "2e6574ee1fa81515": "Spara planen i arbetsytan",
   "2e694fc04d46f45a": "Open VSX returnerade ett oläsbart svar.",
@@ -4534,6 +4537,7 @@
   "31c8f30f37ec949b": "Delegerad från en länkad miljö. Anslut till den för att öppna den överordnade tråden.",
   "31ca09a5a167e0ab": "typografi avancerat prompt kod terminal typsnitt familj storlek individuellt",
   "31cc4741c77c0b87": "Kunde inte återansluta miljön",
+  "31d33dd6a2308d03": ["Den här datorn loggades ut på ", ["device"]],
   "31d67745f32ff01e": "7 dagar",
   "31d7676b713825e4": "Använd %s där söktermerna ska stå.",
   "31dc3f2217048e35": [
@@ -5175,6 +5179,7 @@
   "386a6a7a91f8971f": "Tillgängligt från en tråd.",
   "3871b65032981a52": "Cachebesparingar",
   "387850e113c7c8fc": [["reason"]],
+  "388ce5b18da99e2e": "Automatisk återanslutning är pausad. Öppna anslutningsdetaljer för att se vad du kan prova.",
   "388ce7b075512914": [
     {
       "i": 1,
@@ -5436,6 +5441,7 @@
       }
     ]
   ],
+  "3ab4d68bce171de7": "Logga ut från ditt konto på den här enheten och logga in igen för att återansluta.",
   "3ab816eed991790d": "Bekräftelser",
   "3abbdc3094b1008f": "Granskningsguide",
   "3ac47fc45cfe7327": "Den här klienten kan skapa eller återkalla åtkomst för andra enheter.",
@@ -6805,6 +6811,7 @@
       }
     ]
   ],
+  "471a0bac0f48fc98": ["Det gick inte att slutföra utloggningen av ", ["device"]],
   "471da38f91b98ad2": "Värden nekade. Kontrollera att du har skrivåtkomst och att grenen fortfarande finns.",
   "47290c89be393cdb": [
     [
@@ -7669,6 +7676,11 @@
   "50202720d8a9c7b6": "Klona från en fjärr-URL",
   "5021defe00a6ff4a": "Styr om med meddelande",
   "5022f68899d7f68b": "Sök talmodeller",
+  "50297ccf1fb32511": [
+    "Öppna anslutningsinställningarna på ",
+    ["device"],
+    " för att tillåta den här datorn igen."
+  ],
   "502e1de56ce98af5": "Instansetikett",
   "50313f4fcf8196cb": "Hantera leverantörer",
   "503511783615a85c": "Användning: period: 90 dagar",
@@ -8342,6 +8354,7 @@
   "56bee13ecd65205d": "Lagras säkert, visas aldrig för agenten",
   "56bf3393b6277ba5": ["Kunde inte koppla från SSH-miljön: ", ["cause"]],
   "56c556d2f7d7c682": "Logga in på den andra datorn",
+  "56ca2955e2fedab7": [["device"], " kopplade från den här datorn"],
   "56d3f4a265db57b9": "Uppdaterar…",
   "56e37d3423dd9ed7": [
     "Skapa ny ref ”",
@@ -8603,6 +8616,11 @@
   "59b766f705e6adf5": "Logga in i webbappen för att se datorerna på ditt konto.",
   "59bb4331e9a8536d": "Publicera",
   "59be9c259fa76f57": ["Klonar ", ["repository"]],
+  "59cbb9f0f6be8de4": [
+    "På ",
+    ["host"],
+    ", öppna Inställningar > Anslut, välj den här enheten och återanslut den."
+  ],
   "59d37f458cb2ba37": "inga",
   "59dec694d3e79544": "1password valv autentiseringsuppgifter api-nyckel",
   "59e0c9a6a91c48b9": ["Stäng ", ["title"]],
@@ -8845,6 +8863,7 @@
   "5c6a6009aedbf1d0": "Markera allt",
   "5c78d121fdf9e908": "Parkoppla den här klienten igen med behörighet att köra terminalkommandon.",
   "5c79467a48def53e": "kan inte fortsätta förrän dess arbetsflödesversion registreras igen",
+  "5c88b85f93e81e9e": ["Kan inte ansluta till ", ["device"]],
   "5c8950f0d328c8dd": "Gjorde i stället",
   "5c8b7faca2aff2b3": "I takt med fönstret",
   "5c9546c1890c92e4": "Inställningar",
@@ -9134,6 +9153,7 @@
   ],
   "5ff891d376a6312e": "Lyckades",
   "5fff69737b24d87d": "Utkast",
+  "5fff6d6605a12a3a": [["host"], " kopplade från den här enheten"],
   "6000c9d9d237a5f1": "Ange en sökväg i arbetsytan",
   "600af0916cb5b73a": "Server",
   "600bed28ef7a4e9a": "De trådarna och eventuella arkiverade trådar tas bort från Bottega. Leverantörssessioner behålls.",
@@ -9912,6 +9932,7 @@
   "6826ad7049c1da32": "Väntar",
   "6829ce0d001ade2d": "Scan on your phone to open Bottega, or sign in with the same account on another computer. It will appear automatically.",
   "6831e9a46cbd8939": "kedja",
+  "68338de7b323ae9d": "Frånkopplad där",
   "6836bff6bce71512": "webbläsare förhandsvisning klick knappar dra överlägg inspelning",
   "6837963e9a802a65": "Nuvarande mapp",
   "683c45c1912cd9de": "Sampel",
@@ -11124,6 +11145,7 @@
   "733db4a56e82c7a4": "En git.cafe-token som används före CAFE_TOKEN och cafe-inloggningen, så att GitCafe fungerar utan att CLI:t är inloggat.",
   "733f2678bd120c7e": "Arkiverade trådar visas här.",
   "734122215c56149a": ["Pris för ", ["field"], " för ", ["model"]],
+  "734725a3b19dae02": "Det gick inte att hitta den här enhetens inloggning på någon ansluten dator.",
   "734a300760368b8c": ["Den här webbläsaren kan inte avkoda enhetens ", ["codec"], "-ström."],
   "735721dc1728e03f": [
     "API-uppskattningen utesluter ",
@@ -12997,6 +13019,7 @@
       "t": "DeviceToolVersions"
     }
   ],
+  "862e9e23a146b5f7": "Den här enheten loggades ut på den datorn. Logga ut och logga in igen på den här enheten för att återansluta.",
   "863056f6e3edfd60": "Ingen matchar det.",
   "8637f52504a3e1d3": "Snooza",
   "86390b0ef3b87161": "Ta bort ny modell",
@@ -14092,6 +14115,7 @@
   "929542200fbf35bf": "Filtrera",
   "9296fad97c2a6585": "identifierad",
   "92a25b63cc3bf98d": "Servermiljö",
+  "92b09942a0961fb0": "Logga ut från ditt konto och logga in igen på den här datorn för att återansluta.",
   "92b38d7625968c1e": "Fel lösenord. Försök igen.",
   "92b3fd4692be3196": "Frågan stängdes någon annanstans, så den kan inte besvaras här. Tryck på J för nästa.",
   "92bb23bf0e906311": ["Den här grenen är inaktuell jämfört med ", ["baseBranch"], "."],
@@ -18041,6 +18065,7 @@
   ],
   "bc3eb65b3b8e1dd9": "Härkomst",
   "bc426d9d8f686f71": "Inga slutförda omgångar än.",
+  "bc42e2ddc6737108": "Den här enheten kopplades från på den datorn. Återanslut den där under Inställningar > Anslut.",
   "bc462e9e759a690e": "Spara",
   "bc4bdc80662d1fb0": [["bytes"], " observerade"],
   "bc4f9e0dbf9ed78b": [["item"], " har lagts tillbaka."],
@@ -18700,6 +18725,7 @@
   "c46600b6a15c453d": "förhandsvisning sida skala flikar procent zoom",
   "c46db0d198f29fb3": "Kortkommandot sparades.",
   "c46e85ad555813b3": "Inga aktiva underordnade processer hittades.",
+  "c46f1e1e590be4ff": ["Den här enheten loggades ut på ", ["host"]],
   "c47139011d99f0e2": "Uppdaterar",
   "c4753af3e09f2b90": "Hantera relä",
   "c47dc3908b63dd1e": "Radbryt till två rader",
@@ -20513,6 +20539,7 @@
   "d63f5cf5fed19b5b": "typografi typsnitt familj storlek system sans",
   "d64269d2c1506700": "Dölj den här serverns trådar. Slå på den igen under Miljöer.",
   "d6495ef4abb39b50": "Visa användningsgränser för agenter",
+  "d64a2cf94652f43f": "Det gick inte att avsluta dess kontosession.",
   "d6507d680b0c7a1c": "Behåll tomma rader på korta trådar så att alla rader linjerar jämnt.",
   "d65253205c9f4a93": "Kunde inte bekräfta installationen av reläklienten.",
   "d654e5ddaaf7538b": "Kopiera adress",

@@ -5,7 +5,12 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { DisconnectedConnectDevice, EnvironmentId } from "@t3tools/contracts";
+import type {
+  ConnectDeviceCustomization,
+  DisconnectedConnectDevice,
+  EnvironmentId,
+  SignedOutConnectDevice,
+} from "@t3tools/contracts";
 
 export type ConnectDeviceRole = "host" | "computer" | "server" | "phone" | "tablet";
 export type ConnectDirection = "both" | "outgoing" | "incoming" | "disconnected";
@@ -239,7 +244,20 @@ export interface ConnectPeerRules {
   readonly signedOutConnectDevices: ReadonlyArray<{
     readonly key: string;
     readonly signInId?: string | undefined;
+    readonly environmentId?: EnvironmentId | undefined;
   }>;
+}
+
+function cloneSignedOutEntry(entry: {
+  readonly key: string;
+  readonly signInId?: string | undefined;
+  readonly environmentId?: EnvironmentId | undefined;
+}): SignedOutConnectDevice {
+  return {
+    key: entry.key,
+    ...(entry.signInId !== undefined ? { signInId: entry.signInId } : {}),
+    ...(entry.environmentId !== undefined ? { environmentId: entry.environmentId } : {}),
+  };
 }
 
 export interface ConnectPeer {
@@ -297,7 +315,7 @@ export function resolveConnectPeerAccess(
 export function adoptSignedOutSignInId(
   rules: ConnectPeerRules,
   peer: ConnectPeer,
-): ReadonlyArray<{ readonly key: string; readonly signInId?: string }> | null {
+): ReadonlyArray<SignedOutConnectDevice> | null {
   if (isConnectPeerDisconnected(rules, peer)) return null;
   const key = peer.proofKeyThumbprint;
   const presented = peer.signInId?.trim();
@@ -307,15 +325,173 @@ export function adoptSignedOutSignInId(
   if (recorded === undefined && !legacy) return null;
   if (recorded?.signInId !== undefined) return null;
   return [
-    ...rules.signedOutConnectDevices
-      .filter((entry) => entry.key !== key)
-      .map((entry) =>
-        entry.signInId === undefined
-          ? { key: entry.key }
-          : { key: entry.key, signInId: entry.signInId },
-      ),
-    { key, signInId: presented },
+    ...rules.signedOutConnectDevices.filter((entry) => entry.key !== key).map(cloneSignedOutEntry),
+    {
+      key,
+      signInId: presented,
+      ...(recorded?.environmentId !== undefined ? { environmentId: recorded.environmentId } : {}),
+    },
   ];
+}
+
+/**
+ * Adopts the presented sign-in id for an id-less or legacy blocked sign-out entry,
+ * migrating the legacy key out of `blockedConnectPeers`.
+ */
+export function adoptSignedOutConnectRules(
+  rules: ConnectPeerRules,
+  peer: ConnectPeer,
+): {
+  readonly blockedConnectPeers: ReadonlyArray<string>;
+  readonly signedOutConnectDevices: ReadonlyArray<SignedOutConnectDevice>;
+} | null {
+  const signedOutConnectDevices = adoptSignedOutSignInId(rules, peer);
+  if (signedOutConnectDevices === null || peer.proofKeyThumbprint == null) return null;
+  return {
+    blockedConnectPeers: removeRememberedId(rules.blockedConnectPeers, peer.proofKeyThumbprint),
+    signedOutConnectDevices,
+  };
+}
+
+export interface SupersededSignedOutRule {
+  readonly key: string;
+  readonly signInId?: string | undefined;
+  readonly legacyBlocked?: boolean | undefined;
+}
+
+/**
+ * Identifies the exact sign-out rule that an allowed Connect peer exchange supersedes,
+ * or null when no stale rule applies.
+ */
+export function findSupersededSignedOutRule(
+  rules: ConnectPeerRules,
+  peer: ConnectPeer,
+): SupersededSignedOutRule | null {
+  const key = peer.proofKeyThumbprint;
+  if (key == null) return null;
+  if (resolveConnectPeerAccess(rules, peer) !== "allowed") return null;
+  const recorded = rules.signedOutConnectDevices.find((entry) => entry.key === key);
+  if (recorded !== undefined) {
+    return recorded.signInId === undefined
+      ? { key: recorded.key }
+      : { key: recorded.key, signInId: recorded.signInId };
+  }
+  if (rules.blockedConnectPeers.includes(key)) {
+    return { key, legacyBlocked: true };
+  }
+  return null;
+}
+
+/**
+ * Clears obsolete sign-out state once the peer is allowed back in with a newer sign-in id.
+ * When `expected` is provided, only removes the entry if that exact rule still matches under
+ * the settings lock so a newer concurrent sign-out is never erased by an older exchange.
+ */
+export function clearSignedOutConnectPeer(
+  rules: ConnectPeerRules,
+  peer: ConnectPeer,
+  expected?: SupersededSignedOutRule,
+): {
+  readonly blockedConnectPeers: ReadonlyArray<string>;
+  readonly signedOutConnectDevices: ReadonlyArray<SignedOutConnectDevice>;
+} | null {
+  const key = peer.proofKeyThumbprint;
+  if (key == null) return null;
+  if (expected !== undefined && expected.key !== key) return null;
+  if (resolveConnectPeerAccess(rules, peer) !== "allowed") return null;
+  const recorded = rules.signedOutConnectDevices.find((entry) => entry.key === key);
+  const hasLegacyBlock = rules.blockedConnectPeers.includes(key);
+  if (recorded === undefined && !hasLegacyBlock) return null;
+  if (expected !== undefined) {
+    if (expected.legacyBlocked) {
+      if (recorded !== undefined || !hasLegacyBlock) return null;
+    } else if (recorded === undefined || recorded.signInId !== expected.signInId) {
+      return null;
+    }
+  }
+  return {
+    blockedConnectPeers: removeRememberedId(rules.blockedConnectPeers, key),
+    signedOutConnectDevices: rules.signedOutConnectDevices
+      .filter((entry) => entry.key !== key)
+      .map(cloneSignedOutEntry),
+  };
+}
+
+/**
+ * Settings patch applied when a user chooses "Sign it out of my account" for a Connect device.
+ * Records the device's proof key + last known sign-in id so it stays refused until it signs in
+ * again with a fresh session, drops remembered disconnects/blocks and stale customizations.
+ */
+export function resolveSignOutHostSettingsPatch(
+  settings: {
+    readonly blockedConnectPeers: ReadonlyArray<string>;
+    readonly disconnectedConnectDevices: ReadonlyArray<DisconnectedConnectDevice>;
+    readonly signedOutConnectDevices: ReadonlyArray<SignedOutConnectDevice>;
+    readonly connectDeviceCustomizations?: Readonly<Record<string, ConnectDeviceCustomization>>;
+  },
+  device: {
+    readonly id?: string | null | undefined;
+    readonly key?: string | null | undefined;
+    readonly environmentId?: EnvironmentId | null | undefined;
+    readonly proofKeyThumbprint?: string | null | undefined;
+    readonly signInId?: string | null | undefined;
+  },
+): {
+  readonly blockedConnectPeers: Array<string>;
+  readonly disconnectedConnectDevices: Array<DisconnectedConnectDevice>;
+  readonly signedOutConnectDevices: Array<SignedOutConnectDevice>;
+  readonly connectDeviceCustomizations?: Record<string, null>;
+} {
+  let nextBlocked = [...settings.blockedConnectPeers];
+  let nextDisconnected = [...settings.disconnectedConnectDevices];
+  const removalKeys = new Set<string>();
+  const deviceKey = device.key?.trim() || device.id?.trim() || null;
+  if (deviceKey) removalKeys.add(deviceKey);
+  if (device.proofKeyThumbprint) removalKeys.add(device.proofKeyThumbprint);
+  if (device.environmentId) removalKeys.add(device.environmentId);
+
+  for (const key of removalKeys) {
+    nextBlocked = [...removeRememberedId(nextBlocked, key)];
+    nextDisconnected = [...removeDisconnectedDevice(nextDisconnected, { key })];
+  }
+  if (device.environmentId) {
+    nextDisconnected = [
+      ...removeDisconnectedDevice(nextDisconnected, { environmentId: device.environmentId }),
+    ];
+  }
+
+  let nextSignedOut = [...settings.signedOutConnectDevices];
+  const proofKey = device.proofKeyThumbprint ?? null;
+  if (proofKey) {
+    const existing = nextSignedOut.find((entry) => entry.key === proofKey);
+    const normalizedSignInId = device.signInId?.trim() || existing?.signInId;
+    const resolvedEnvironmentId = device.environmentId ?? existing?.environmentId;
+    nextSignedOut = [
+      ...nextSignedOut.filter((entry) => entry.key !== proofKey),
+      {
+        key: proofKey,
+        ...(normalizedSignInId ? { signInId: normalizedSignInId } : {}),
+        ...(resolvedEnvironmentId ? { environmentId: resolvedEnvironmentId } : {}),
+      },
+    ];
+  }
+
+  const existingCustomizations = settings.connectDeviceCustomizations ?? {};
+  const clearedCustomizations: Record<string, null> = {};
+  for (const key of removalKeys) {
+    if (Object.hasOwn(existingCustomizations, key)) {
+      clearedCustomizations[key] = null;
+    }
+  }
+
+  return {
+    blockedConnectPeers: nextBlocked,
+    disconnectedConnectDevices: nextDisconnected,
+    signedOutConnectDevices: nextSignedOut,
+    ...(Object.keys(clearedCustomizations).length > 0
+      ? { connectDeviceCustomizations: clearedCustomizations }
+      : {}),
+  };
 }
 
 /**
