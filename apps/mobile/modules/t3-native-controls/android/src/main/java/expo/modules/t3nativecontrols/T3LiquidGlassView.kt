@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Backdrop id, capsule corner radius, theme polarity, blur radius, and refraction strength props.
- * [OUTPUT]: Hardware AGSL refractive Liquid Glass capsule container on API 33+ with translucent fallback.
- * [POS]: Native Android glass container backing floating bottom dock pills and grown switcher menus.
+ * [OUTPUT]: Hardware AGSL Liquid Glass capsule on API 33+ with capsule-sized blur and translucent fallback.
+ * [POS]: Native Android glass container backing floating dock pills, thread controls, and composer surfaces.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -21,6 +21,7 @@ import android.os.Build
 import android.util.Log
 import android.view.View
 import android.view.ViewOutlineProvider
+import android.view.ViewTreeObserver
 import androidx.annotation.RequiresApi
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.views.ExpoView
@@ -45,6 +46,8 @@ class T3LiquidGlassView(
     } else {
       null
     }
+  private val supportsLiveGlass: Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && runtimeShader != null
 
   private val selfWindowLocation = IntArray(2)
   private val backdropWindowLocation = IntArray(2)
@@ -58,15 +61,51 @@ class T3LiquidGlassView(
   private var effectDirty = true
   private var lastEffectWidth = -1
   private var lastEffectHeight = -1
+  private var lastOffsetX = Float.NaN
+  private var lastOffsetY = Float.NaN
+
+  private val preDrawListener = ViewTreeObserver.OnPreDrawListener {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      syncBackdropPlacement()
+    }
+    true
+  }
+
+  private fun resetPlacementCache() {
+    lastOffsetX = Float.NaN
+    lastOffsetY = Float.NaN
+  }
+
+  @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+  private fun syncBackdropPlacement() {
+    if (!isHardwareAccelerated || runtimeShader == null) return
+    val backdropView =
+      if (isShown && width > 0 && height > 0) {
+        T3LiquidGlassRegistry.findBackdrop(backdropId)?.takeIf {
+          it.isAttachedToWindow && it.liveRenderNode() != null
+        }
+      } else {
+        null
+      }
+    if (backdropView != null) {
+      getLocationInWindow(selfWindowLocation)
+      backdropView.getLocationInWindow(backdropWindowLocation)
+      val offsetX = (selfWindowLocation[0] - backdropWindowLocation[0]).toFloat()
+      val offsetY = (selfWindowLocation[1] - backdropWindowLocation[1]).toFloat()
+      if (offsetX != lastOffsetX || offsetY != lastOffsetY) {
+        invalidate()
+      }
+    }
+  }
 
   var backdropId: String = ""
     set(value) {
       if (field == value) return
-      if (isAttachedToWindow && field.isNotEmpty()) {
+      if (isAttachedToWindow && supportsLiveGlass && field.isNotEmpty()) {
         T3LiquidGlassRegistry.unregisterConsumer(field, this)
       }
       field = value
-      if (isAttachedToWindow && field.isNotEmpty()) {
+      if (isAttachedToWindow && supportsLiveGlass && field.isNotEmpty()) {
         T3LiquidGlassRegistry.registerConsumer(field, this)
       }
       invalidate()
@@ -118,16 +157,35 @@ class T3LiquidGlassView(
 
   override fun onAttachedToWindow() {
     super.onAttachedToWindow()
-    if (backdropId.isNotEmpty()) {
-      T3LiquidGlassRegistry.registerConsumer(backdropId, this)
+    if (supportsLiveGlass) {
+      viewTreeObserver.addOnPreDrawListener(preDrawListener)
+      if (backdropId.isNotEmpty()) {
+        T3LiquidGlassRegistry.registerConsumer(backdropId, this)
+      }
     }
   }
 
   override fun onDetachedFromWindow() {
-    if (backdropId.isNotEmpty()) {
-      T3LiquidGlassRegistry.unregisterConsumer(backdropId, this)
+    if (supportsLiveGlass) {
+      if (viewTreeObserver.isAlive) {
+        viewTreeObserver.removeOnPreDrawListener(preDrawListener)
+      }
+      if (backdropId.isNotEmpty()) {
+        T3LiquidGlassRegistry.unregisterConsumer(backdropId, this)
+      }
     }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      glassNode?.discardDisplayList()
+    }
+    resetPlacementCache()
     super.onDetachedFromWindow()
+  }
+
+  override fun onVisibilityChanged(changedView: View, visibility: Int) {
+    super.onVisibilityChanged(changedView, visibility)
+    if (isAttachedToWindow && supportsLiveGlass && backdropId.isNotEmpty()) {
+      T3LiquidGlassRegistry.findBackdrop(backdropId)?.invalidate()
+    }
   }
 
   override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -209,6 +267,8 @@ class T3LiquidGlassView(
     inputs.backdropView.getLocationInWindow(backdropWindowLocation)
     val offsetX = (selfWindowLocation[0] - backdropWindowLocation[0]).toFloat()
     val offsetY = (selfWindowLocation[1] - backdropWindowLocation[1]).toFloat()
+    lastOffsetX = offsetX
+    lastOffsetY = offsetY
 
     inputs.node.setPosition(0, 0, width, height)
     inputs.node.setClipToBounds(true)
@@ -234,6 +294,9 @@ class T3LiquidGlassView(
 
   override fun dispatchDraw(canvas: Canvas) {
     if (width > 0 && height > 0 && !tryDrawLiveGlass(canvas)) {
+      if (canvas.isHardwareAccelerated) {
+        resetPlacementCache()
+      }
       drawFallbackSurface(canvas)
     }
     super.dispatchDraw(canvas)

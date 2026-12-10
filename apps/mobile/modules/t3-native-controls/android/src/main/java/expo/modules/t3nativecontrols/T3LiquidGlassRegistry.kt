@@ -80,9 +80,13 @@ internal object T3LiquidGlassRegistry {
   fun unregisterConsumer(id: String, view: T3LiquidGlassView) {
     if (id.isEmpty()) return
     val bucket = consumersById[id] ?: return
-    bucket.remove(view)
-    if (bucket.isEmpty()) {
-      consumersById.remove(id)
+    if (bucket.remove(view) != null) {
+      if (bucket.isEmpty()) {
+        consumersById.remove(id)
+      }
+      if (!hasConsumers(id)) {
+        findBackdrop(id)?.invalidate()
+      }
     }
   }
 
