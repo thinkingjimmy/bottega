@@ -6,7 +6,7 @@
  */
 
 import { useAtomValue } from "@effect/atom-react";
-import type { DesktopUpdateState, EnvironmentId } from "@t3tools/contracts";
+import type { DesktopUpdateState, EnvironmentId, ServerProvider } from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 
 import {
@@ -18,6 +18,7 @@ import type { UpdateEverythingResult } from "~/components/sidebar/updateEverythi
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { desktopUpdateStateAtom } from "~/state/desktopUpdate";
 import { environmentPresentations } from "~/state/presentation";
+import { serverEnvironment } from "~/state/server";
 
 export interface RecentServerUpdateOutcome {
   readonly id: string;
@@ -88,6 +89,20 @@ export function hasLiveActiveProviderUpdate(environmentId: EnvironmentId): boole
     appAtomRegistry.get(environmentPresentations.providersByEnvironmentAtom).get(environmentId) ??
     [];
   return providers.some(isProviderUpdateActive);
+}
+
+/** True when the live environment snapshot shows a server update currently running on `environmentId`. */
+export function hasLiveServerUpdate(environmentId: EnvironmentId): boolean {
+  return appAtomRegistry.get(serverEnvironment.updateStateAtom(environmentId)).status === "running";
+}
+
+/** Reads the latest live provider snapshot for `environmentId` outside React render. */
+export function getLiveEnvironmentProviders(
+  environmentId: EnvironmentId,
+): ReadonlyArray<ServerProvider> | undefined {
+  return appAtomRegistry
+    .get(environmentPresentations.providersByEnvironmentAtom)
+    .get(environmentId);
 }
 
 /**

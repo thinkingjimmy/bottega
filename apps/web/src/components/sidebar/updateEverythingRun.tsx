@@ -172,6 +172,33 @@ export function dismissSettledUpdateRunMachines(): void {
   );
 }
 
+// bottega: Clear a batch machine's recorded provider failure once provider retries succeed on that device.
+export function clearBatchMachineProviderFailure(environmentId: EnvironmentId): void {
+  updateRunMachines((machine) => {
+    if (machine.environmentId !== environmentId || machine.result !== "failed") {
+      return machine;
+    }
+    const hadProviderFailure =
+      machine.providerFailure !== null ||
+      (machine.updatesProviders && machine.server === null && machine.handedOffVersion === null);
+    if (!hadProviderFailure) {
+      return machine;
+    }
+    if (machine.server === null && machine.handedOffVersion === null) {
+      return {
+        ...machine,
+        result: "done",
+        failure: null,
+        providerFailure: null,
+      };
+    }
+    return {
+      ...machine,
+      providerFailure: null,
+    };
+  });
+}
+
 // bottega: Allow per-row Dismiss in the unified hub to remove one settled device row without clearing others.
 export function dismissSettledUpdateRunMachine(environmentId: EnvironmentId): void {
   setUpdateEverythingRun(
