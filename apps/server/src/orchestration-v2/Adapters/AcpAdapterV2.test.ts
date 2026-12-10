@@ -5660,7 +5660,7 @@ describe("AcpAdapterV2", () => {
       environment: {},
       acceptsUnadvertisedHttpMcp: undefined,
       includeUnbridgedHttp: true,
-      sent: ["t3-code", "local", "notes"],
+      sent: ["bottega", "local", "notes"],
       noticed: 2,
     },
     {
@@ -5668,7 +5668,7 @@ describe("AcpAdapterV2", () => {
       environment: {},
       acceptsUnadvertisedHttpMcp: undefined,
       includeUnbridgedHttp: false,
-      sent: ["t3-code", "local", "notes"],
+      sent: ["bottega", "local", "notes"],
       noticed: 0,
     },
     {
@@ -5676,7 +5676,7 @@ describe("AcpAdapterV2", () => {
       environment: { T3_ACP_MCP_HTTP: "1" },
       acceptsUnadvertisedHttpMcp: undefined,
       includeUnbridgedHttp: true,
-      sent: ["t3-code", "linear", "local", "sentry", "notes"],
+      sent: ["bottega", "linear", "local", "sentry", "notes"],
       noticed: 0,
     },
     {
@@ -5684,7 +5684,7 @@ describe("AcpAdapterV2", () => {
       environment: {},
       acceptsUnadvertisedHttpMcp: true,
       includeUnbridgedHttp: true,
-      sent: ["t3-code", "linear", "local", "sentry", "notes"],
+      sent: ["bottega", "linear", "local", "sentry", "notes"],
       noticed: 0,
     },
   ] as const)(
