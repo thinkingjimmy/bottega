@@ -5,15 +5,15 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { summarizeSubagentStatuses } from "@t3tools/client-runtime/state/subagent-display";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { resolveSubagentPillSegment } from "@t3tools/client-runtime/state/thread-subagents";
 import { part, plural, useGT, useMessages } from "gt-react-native";
 
 import { deviceEnvironment } from "../../../../state/device";
 import { useThreadServerBrowserTabs } from "../../../../state/preview";
 import { useEnvironmentQuery } from "../../../../state/query";
 import { threadDevicePreviews } from "../../../devices/threadDevicePreviews";
-import { useThreadTurnSubagents } from "../../../threads/ThreadAgentsSheet";
+import { useThreadSubagentsOverview } from "../../../threads/ThreadAgentsSheet";
 import {
   buildThreadInspectorOverviewItems,
   type ThreadInspectorOverviewItem,
@@ -32,9 +32,10 @@ export function useThreadInspectorOverviewItems(
 ): ReadonlyArray<ThreadInspectorOverviewItem> {
   const gt = useGT();
   const messages = useMessages();
-  const turn = useThreadTurnSubagents(source);
-  const agentStatus = resolveSubagentPillSegment(turn, messages)?.label;
-  const hasLiveAgents = (turn?.liveCount ?? 0) > 0;
+  const overview = useThreadSubagentsOverview(source, "badge");
+  const agentStatus =
+    overview.totalCount > 0 ? summarizeSubagentStatuses(overview.statuses, messages) : undefined;
+  const hasLiveAgents = overview.liveCount > 0;
   const browser = useThreadServerBrowserTabs({
     environmentId: source.environmentId,
     threadId: source.threadId,

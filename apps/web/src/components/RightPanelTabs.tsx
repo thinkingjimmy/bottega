@@ -11,7 +11,6 @@ import { ArtifactPanelMenu, ArtifactPanelPicker } from "~/bottega/artifacts/Arti
 import { isVisiblePanelLauncherAction } from "~/bottega/featureVisibility";
 // bottega: Add the App picker, which lists Base first, to both panel launchers.
 import {
-  APP_PANEL_SHORTCUT,
   AppPanelMenu,
   AppPanelPicker,
   AppPanelTabExtras,
@@ -347,13 +346,16 @@ type SurfaceShortcutEvent = Pick<
   Partial<Pick<KeyboardEvent, "code" | "getModifierState">>;
 
 export function surfaceShortcutActionForKey<
-  const Action extends { available: boolean; shortcut: string },
+  const Action extends { available: boolean; shortcut?: string | undefined },
 >(actions: readonly Action[], event: SurfaceShortcutEvent): Action | null {
   if (event.defaultPrevented || event.isComposing) return null;
   if (event.metaKey || event.ctrlKey || event.altKey) return null;
   const key = surfaceShortcutKey(event);
   return (
-    actions.find((action) => action.available && action.shortcut.toLowerCase() === key) ?? null
+    actions.find(
+      (action) =>
+        action.available && action.shortcut !== undefined && action.shortcut.toLowerCase() === key,
+    ) ?? null
   );
 }
 
@@ -432,12 +434,11 @@ function RightPanelEmptyState(props: {
   if (!panelApps.available && appMenuOpen) setAppMenuOpen(false);
 
   const actions = [
-    // bottega: Include App in the surface launcher so it shares shortcuts and arrow navigation.
+    // bottega: Include App in the surface launcher for arrow navigation (no shortcut while A belongs to Subagents).
     ...(props.appTarget
       ? [
           {
             kind: "app" as const,
-            shortcut: APP_PANEL_SHORTCUT,
             available: panelApps.available,
             onClick: () => setAppMenuOpen(true),
           },
@@ -512,6 +513,7 @@ function RightPanelEmptyState(props: {
     ...(props.onAddSubagents
       ? [
           {
+            kind: "subagents" as const,
             label: msg("Subagents"),
             description: msg("Watch and open subagents running for this thread."),
             icon: Bot,
@@ -554,8 +556,6 @@ function RightPanelEmptyState(props: {
     if (target instanceof Element && surfaceShortcutTargetsTypingContext(target)) return;
     event.preventDefault();
     event.stopPropagation();
-    // bottega: Move focus to the App trigger before opening its picker from a keyboard shortcut.
-    if (action.kind === "app") appTriggerRef.current?.focus();
     action.onClick();
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes a capture-phase window keydown listener for surface shortcuts while the menu is mounted
@@ -615,7 +615,7 @@ function RightPanelEmptyState(props: {
       onKeyDown={handleKeyDown}
       aria-label={gt`Open a surface`}
       data-surface-launcher-keys={
-        props.open ? availableActions.map((action) => action.shortcut).join("") : undefined
+        props.open ? availableActions.map((action) => action.shortcut ?? "").join("") : undefined
       }
       className={cn(
         "scrollbar-gutter-both flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 outline-none",
@@ -637,7 +637,6 @@ function RightPanelEmptyState(props: {
                     open={appMenuOpen}
                     onOpenChange={setAppMenuOpen}
                     triggerRef={appTriggerRef}
-                    shortcut={action.shortcut}
                     highlighted={isHighlighted(action)}
                     onMouseEnter={() => setHighlight(availableActions.indexOf(action))}
                     onMouseLeave={() =>
@@ -1524,6 +1523,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     ...(props.onAddSubagents
       ? [
           {
+            kind: "subagents",
             label: msg("Subagents"),
             icon: Bot,
             shortcut: "A",
@@ -1590,26 +1590,12 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
   }, [props.open, canAddSurface]);
 
   const handleAddSurfaceMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    // bottega: Open the App submenu on its shortcut and leave submenu typing untouched.
+    // bottega: Leave submenu typing untouched while the App submenu is open.
     if (
       appSubmenuOpen ||
       (event.target instanceof Element &&
         event.target.closest('[data-slot="menu-sub-content"]') !== null)
     ) {
-      return;
-    }
-    if (
-      props.appTarget &&
-      panelApps.available &&
-      surfaceShortcutActionForKey(
-        [{ available: true, shortcut: APP_PANEL_SHORTCUT }],
-        event.nativeEvent,
-      )
-    ) {
-      event.preventDefault();
-      event.stopPropagation();
-      appSubmenuTriggerRef.current?.focus();
-      setAppSubmenuOpen(true);
       return;
     }
     const action = surfaceShortcutActionForKey(addSurfaceActions, event.nativeEvent);

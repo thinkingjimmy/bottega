@@ -3997,7 +3997,6 @@
     ]
   ],
   "4c038f36c3acf7ca": ["Método em ", ["environment"]],
-  "4c0433f2ec281a32": "Nenhum agente neste turno.",
   "4c0ada2e443d6ec8": "Faça commit ou stash das alterações locais antes de fazer push.",
   "4c20bbeb65e064d1": "Sexta-feira",
   "4c233923f48b1abf": "Nenhum servidor registrado",
@@ -7560,6 +7559,16 @@
   "8ddb4a77c3d05bb4": "Checkpoint capturado",
   "8dde5fe1c980716d": "Procurando seus computadores…",
   "8df3d979903384cc": "Você saiu do Bottega Connect durante o pareamento.",
+  "8e1289daf71cb3a1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " fase"],
+        "other": [["count"], " fases"]
+      }
+    ]
+  ],
   "8e1b052f6dc6a560": [
     "Solicitações de revisão não estão disponíveis para ",
     [
@@ -9327,6 +9336,7 @@
   "ab2bc227a65b87d3": "Escolha outro ambiente ou crie uma nova tarefa.",
   "ab3942bf93ba68fc": "Transcrevendo",
   "ab3dc6c00b89941e": "O Bottega Connect não aceitou o login deste dispositivo",
+  "ab3eb29c2afd79f9": "Precisa de resposta",
   "ab5a84914ebe86c8": "Este repositório não tem rótulos",
   "ab6c5c4ec7614435": "O push não está disponível no momento.",
   "ab72d114d0d156a9": "Salvar",

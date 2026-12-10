@@ -518,7 +518,7 @@ describe("app surface launcher", () => {
     await userEvent.click(screen.getByRole("button", { name: "Add panel surface" }));
     const appItem = page.getByRole("menuitem", { name: /^App/ });
     await expect.element(appItem).toHaveAttribute("aria-disabled", "true");
-    await expect.element(appItem).toHaveAttribute("aria-keyshortcuts", "A");
+    await expect.element(appItem).not.toHaveAttribute("aria-keyshortcuts");
     await vi.waitFor(() =>
       expect(document.activeElement?.closest('[data-slot="menu-popup"]')).not.toBeNull(),
     );
@@ -527,7 +527,8 @@ describe("app surface launcher", () => {
     expect(document.querySelector('[data-slot="menu-sub-content"][data-open]')).toBeNull();
   });
 
-  it("matches the other surface buttons and opens its picker with the A shortcut and arrow navigation", async () => {
+  it("matches the other surface buttons, yields shortcut A to Subagents, and opens its picker with arrow navigation", async () => {
+    const onAddSubagents = vi.fn();
     const props = panel(DIFF_SURFACE).props as RightPanelTabsProps;
     await using screen = await render(
       <>
@@ -537,6 +538,8 @@ describe("app surface launcher", () => {
           surfaces={[]}
           activeSurfaceId={null}
           appTarget={targetFor("project-with-app")}
+          subagentsAvailable
+          onAddSubagents={onAddSubagents}
         >
           {null}
         </RightPanelTabs>
@@ -548,8 +551,10 @@ describe("app surface launcher", () => {
 
     const appButton = launcher.getByRole("button", { name: "App", exact: true });
     const terminalButton = launcher.getByRole("button", { name: /^Terminal/ });
+    const subagentsButton = launcher.getByRole("button", { name: /^Subagents/ });
     await expect.element(appButton).toBeVisible();
-    expect(appButton.element().querySelector('[data-slot="kbd"]')?.textContent).toBe("A");
+    expect(appButton.element().querySelector('[data-slot="kbd"]')).toBeNull();
+    expect(subagentsButton.element().querySelector('[data-slot="kbd"]')?.textContent).toBe("A");
 
     const appRect = appButton.element().getBoundingClientRect();
     const terminalRect = terminalButton.element().getBoundingClientRect();
@@ -560,15 +565,12 @@ describe("app surface launcher", () => {
     const outsideInput = screen.getByRole("textbox", { name: "Outside input" });
     await userEvent.click(outsideInput);
     await userEvent.keyboard("a");
-    expect(document.querySelector('[data-slot="menu-popup"][data-open]')).toBeNull();
+    expect(onAddSubagents).not.toHaveBeenCalled();
 
     (launcher.element() as HTMLElement).focus();
     await userEvent.keyboard("a");
-    await expect
-      .element(page.getByRole("menuitem", { name: "Expenses", exact: true }))
-      .toBeVisible();
-    await userEvent.keyboard("{Escape}");
-    await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
+    expect(onAddSubagents).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('[data-slot="menu-popup"][data-open]')).toBeNull();
 
     (launcher.element() as HTMLElement).focus();
     await userEvent.keyboard("{ArrowDown}{Enter}");
@@ -577,26 +579,31 @@ describe("app surface launcher", () => {
       .toBeVisible();
   });
 
-  it("exposes and opens the App submenu with A inside the add-surface menu", async () => {
+  it("exposes App without a shortcut and routes A to Subagents inside the add-surface menu", async () => {
+    const onAddSubagents = vi.fn();
     const props = panel(DIFF_SURFACE).props as RightPanelTabsProps;
     await using screen = await render(
-      <RightPanelTabs {...props} appTarget={targetFor("project-with-app")}>
+      <RightPanelTabs
+        {...props}
+        appTarget={targetFor("project-with-app")}
+        subagentsAvailable
+        onAddSubagents={onAddSubagents}
+      >
         {null}
       </RightPanelTabs>,
     );
 
     await userEvent.click(screen.getByRole("button", { name: "Add panel surface" }));
     const appTrigger = page.getByRole("menuitem", { name: /^App/ });
-    await expect.element(appTrigger).toHaveAttribute("aria-keyshortcuts", "A");
+    await expect.element(appTrigger).not.toHaveAttribute("aria-keyshortcuts");
+    const subagentsItem = page.getByRole("menuitem", { name: /^Subagents/ });
+    await expect.element(subagentsItem).toBeVisible();
     await vi.waitFor(() =>
       expect(document.activeElement?.closest('[data-slot="menu-popup"]')).not.toBeNull(),
     );
 
     await userEvent.keyboard("a");
-    await expect
-      .element(page.getByRole("menuitem", { name: "Expenses", exact: true }))
-      .toBeVisible();
-    await expect.element(appTrigger).toBeVisible();
+    expect(onAddSubagents).toHaveBeenCalledTimes(1);
   });
 });
 

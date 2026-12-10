@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Thread, agents, browser, and device targets and the inspector's navigation.
+ * [INPUT]: Thread, browser, and device targets and the inspector's navigation.
  * [OUTPUT]: The active preview and full-screen escapes for the column or sheet.
  * [POS]: Hosts thread-scoped content inside the workspace inspector.
  * [PROTOCOL]: Update this header when making changes.
@@ -7,12 +7,9 @@
 
 import { useIsFocused, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { useGT } from "gt-react-native";
 import { use, type ReactNode } from "react";
 import { View } from "react-native";
 
-import { AppBar } from "../../components/ui/AppBar";
-import { ScreenContent } from "../../components/ui/ScreenContent";
 import { BrowserPreviewScreen } from "../browser/BrowserPreviewRouteScreen";
 import { LocalPreviewScreen } from "../browser/LocalPreviewRouteScreen";
 import { DevicePreviewScreen } from "../devices/DevicePreviewRouteScreen";
@@ -23,15 +20,12 @@ import {
 import { InspectorSheetContext } from "../layout/workspace-inspector-sheet";
 import {
   ThreadInspectorNavigationContext,
-  useOpenThreadInspector,
   type ThreadInspectorTarget,
 } from "./thread-inspector-navigation";
 import { linkedThreadRouteParams } from "./linkedThreadRoute";
 import { LinkedThreadView } from "./LinkedThreadSheet";
 import type { ThreadInspectorPresentation } from "./thread-inspector-header";
 import { ThreadPreviewRoute } from "./thread-preview-route";
-import { ThreadAgentsList } from "./ThreadAgentsSheet";
-import { useOpenLinkedThread, useOpenLinkedThreadRead } from "./useOpenLinkedThread";
 
 /** A thread shown beside or over the workspace does not take the workspace's content width. */
 export function InspectorContentScope({ children }: { readonly children: ReactNode }) {
@@ -74,9 +68,7 @@ export function ThreadInspectorPreview(props: {
   return (
     <ThreadInspectorNavigationContext value={props.onOpen}>
       <InspectorContentScope>
-        {target.type === "agents" ? (
-          <InspectorAgents target={target} />
-        ) : target.type === "browser" ? (
+        {target.type === "browser" ? (
           <BrowserPreviewScreen
             key={`${target.environmentId}:${target.threadId}:${target.tabId ?? ""}`}
             environmentId={EnvironmentId.make(target.environmentId)}
@@ -162,46 +154,6 @@ export function ThreadInspectorPreview(props: {
         )}
       </InspectorContentScope>
     </ThreadInspectorNavigationContext>
-  );
-}
-
-function InspectorAgents(props: {
-  readonly target: Pick<ThreadInspectorTarget, "environmentId" | "threadId">;
-}) {
-  const gt = useGT();
-  const openInspector = useOpenThreadInspector();
-  const openThread = useOpenLinkedThread();
-  const openLinkedThread = useOpenLinkedThreadRead();
-  const source = {
-    environmentId: EnvironmentId.make(props.target.environmentId),
-    threadId: ThreadId.make(props.target.threadId),
-  };
-  return (
-    <View className="flex-1 bg-screen" testID="thread-inspector-agents">
-      <AppBar title={gt`Agents`} hideBottomBorder />
-      <ScreenContent insetHorizontal={false}>
-        <ThreadAgentsList
-          target={source}
-          onOpen={(child, title) => {
-            if (child.linked) {
-              openLinkedThread(child, child.linked, title, { source, fromAgents: true });
-              return;
-            }
-            if (
-              openInspector(source, {
-                type: "thread",
-                environmentId: child.environmentId,
-                threadId: child.threadId,
-                fromAgents: true,
-              })
-            ) {
-              return;
-            }
-            openThread(child);
-          }}
-        />
-      </ScreenContent>
-    </View>
   );
 }
 

@@ -4181,7 +4181,6 @@
     ]
   ],
   "4c038f36c3acf7ca": ["Metoda na ", ["environment"]],
-  "4c0433f2ec281a32": "Brak agentów w tej wymianie.",
   "4c0ada2e443d6ec8": "Zcommituj lub stashuj lokalne zmiany przed pushem.",
   "4c20bbeb65e064d1": "Piątek",
   "4c233923f48b1abf": "Brak zarejestrowanych serwerów",
@@ -8037,6 +8036,16 @@
   "8ddb4a77c3d05bb4": "Przechwycono checkpoint",
   "8dde5fe1c980716d": "Szukam Twoich komputerów…",
   "8df3d979903384cc": "You signed out of Bottega Connect while pairing.",
+  "8e1289daf71cb3a1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " phase"],
+        "other": [["count"], " phases"]
+      }
+    ]
+  ],
   "8e1b052f6dc6a560": [
     "Żądania przeglądu nie są dostępne dla tego ",
     [
@@ -9992,6 +10001,7 @@
   "ab2bc227a65b87d3": "Wybierz inne środowisko albo utwórz nowe zadanie.",
   "ab3942bf93ba68fc": "Transkrybowanie",
   "ab3dc6c00b89941e": "Bottega Connect nie zaakceptował logowania tego urządzenia",
+  "ab3eb29c2afd79f9": "Needs input",
   "ab5a84914ebe86c8": "To repozytorium nie ma etykiet",
   "ab6c5c4ec7614435": "Push jest obecnie niedostępny.",
   "ab72d114d0d156a9": "Zapisz",

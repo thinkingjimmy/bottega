@@ -135,7 +135,7 @@ it("gives a subagent the same status as the background work line", async () => {
     .element(page.getByRole("dialog").getByText("Waiting", { exact: true }))
     .toBeVisible();
   await page.getByRole("button", { name: "Open subagent" }).click();
-  expect(onOpenThread).toHaveBeenCalledWith("child");
+  expect(onOpenThread).toHaveBeenCalledWith("child", undefined, "primary");
   await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
 });
 

@@ -378,6 +378,7 @@
   "03db396549005c5a": "Cámara",
   "03ddd8ea18309981": "Inbox",
   "03de6915d6392cf4": "Escanear",
+  "03f05e395eb0ecad": "proactivo abrir automáticamente subagentes agentes diff pull request pr panel derecho agente finalización",
   "03f150efa96ec728": "Cambiar a Windows",
   "03f60bfa49fac05f": [["environment"], " no tiene conexión"],
   "0402a1eb52686023": "Turno fallido",
@@ -603,6 +604,7 @@
   "06c4e05725e70fdf": [["label"], ". Busca en la paleta de comandos."],
   "06c894eff8be1d35": "Aplicación",
   "06d87201cb53cc1f": "Árbol de procesos activos",
+  "06dea1c0b1c820eb": "Abrir subagentes en el panel",
   "06e22c4e59d9e3e0": "espera tu aprobación",
   "06eaa31e4413f4f0": "Abrir el hilo principal",
   "06ec0d8964fa64d8": [["name"], ": queda un ", ["remaining"], "%"],
@@ -1502,6 +1504,7 @@
   "10daa080e8af2b4c": "No se pudo aprobar el comando de diseño de worktrees.",
   "10f20fe7ed18a8e2": "Cancelar respuesta",
   "1101a5eddb2993e3": "máquina glifo barra lateral mac mini studio portátil escritorio servidor nube vm",
+  "1108860eb12b1a2c": "Abrir los paneles de subagentes, pull requests y cambios de forma proactiva",
   "111753b9d199c017": [
     [
       "count",
@@ -1525,6 +1528,7 @@
   "114edde9e2c5b90c": "Preparando el worktree...",
   "114f3b86dd990a54": "Esta instrucción se guardará en este equipo hasta que haya espacio en el almacén compartido.",
   "1156c17fac334260": "Esta carpeta ya no está disponible.",
+  "1157f537c401b4c1": "Mostrar subagentes",
   "115c69de3202f664": "Abrir",
   "115e0df4e8da2704": "Asignados",
   "1164eadb66b5d232": "Endpoint de MagicDNS pendiente",
@@ -5087,6 +5091,7 @@
   "37331068fed7b427": "Generando código de vinculación…",
   "37332cedde655a07": "Atajo para salir",
   "373403872e2cdd1e": ["Caduca el ", ["date"]],
+  "37369a29116b293b": "Volver a subagentes",
   "373e4ba119612e4e": "No se pudo copiar el ID del hilo",
   "3742d80683e2d5d4": "El micrófono se ha desconectado. Elige otro micrófono y vuelve a intentarlo.",
   "374caa799474ba78": "Guardar cambios",
@@ -5942,7 +5947,6 @@
   "3e7ac644de5ef747": "Buscar archivos",
   "3e804a199e8fac42": "No se pudo desactivar el backend.",
   "3e8600bbd366d3b6": "Copiar enlace",
-  "3e887183b5762f70": "proactivo abrir automáticamente diff pull request pr panel derecho agente finalización",
   "3e9509deffa7ce20": [
     "Bottega Connect da esa dirección a ",
     ["environment"],
@@ -6729,7 +6733,6 @@
       "t": "span"
     }
   ],
-  "462923364881e9ec": "Abrir los paneles de pull requests y cambios de forma proactiva",
   "46358e5ef2c56554": "Modelo de lectura en voz alta",
   "46377bad527326ed": "Descargar",
   "463a465f7da99e88": "Inicializar Git",
@@ -8060,6 +8063,7 @@
   "5330d83faeb09d76": "Restablecer las skills del menú de barra al valor predeterminado",
   "5333882d6c788a59": "Los archivos de tema necesitan un objeto colors.",
   "53360e184cf0a46a": "Escanea con el teléfono",
+  "5343a6d5a58c9fee": "Abre primero los subagentes activos y las pull requests vinculadas. Si no hay, abre Cambios cuando se editan al menos 3 archivos o 50 líneas.",
   "5345d290bf65406b": [["start"], "–", ["end"], " de ", ["total"]],
   "534ca1f3a56c84db": "Abrir ajustes",
   "534d32394013eb00": "Enviado por Bottega",
@@ -8400,6 +8404,7 @@
       "t": "span"
     }
   ],
+  "56a3cb02e961194c": "Aún no hay subagentes",
   "56aab9a5adf8bd92": "No se pudieron cargar las solicitudes de equipos:",
   "56b08973f1be2a25": "Comentarios enviados a OpenAI",
   "56b59219f0bb717c": "URL de retorno de inicio de sesión",
@@ -12678,6 +12683,7 @@
   ],
   "81149d282e60295a": "Puede tardar un momento.",
   "81166a3a6d78cf1e": ["Introduce primero ", ["field"], "."],
+  "812a2837be6f89a7": "Este hilo aún no tiene subagentes.",
   "812f4df4864ba0f4": "Comando",
   "813305a79643db0f": [
     [
@@ -13252,6 +13258,7 @@
   "87bf9917a9349f91": [["hours"], " h ", ["minutes"], " min"],
   "87bfe43f232120be": ["ejecuta `", ["command"], "` allí"],
   "87c10abe82b4aaef": "Archivos buscados",
+  "87c43dba480dd8e0": "Sigue y abre los subagentes en ejecución de este hilo.",
   "87cd79254ab0a7e9": "Inspecciona los procesos, el uso de recursos y los registros de un entorno cada vez.",
   "87cdf1594c1d940e": "Buscando…",
   "87cfc40ccc2aef92": "No hay issues abiertos",
@@ -13759,6 +13766,7 @@
   "8cd74f9ea1fb9909": "Esta mañana",
   "8cdd7f00d12998d9": "Caduca en un momento",
   "8cebd63fc4c967d5": "Solo se vuelve a ejecutar el paso que falló; lo que terminó antes se conserva.",
+  "8d085c9ed0273724": "Detener todo el flujo de trabajo",
   "8d197b81c6f5e184": ["Conectando con ", ["provider"]],
   "8d21a36c50817d28": "¿Hacer commit y push a la ref predeterminada?",
   "8d28dd7db37deb81": "No se pudo crear un enlace de invitado.",
@@ -14900,6 +14908,7 @@
   ],
   "9a3de52550c8798e": "No se pudieron enviar los mensajes.",
   "9a427e40d22ced70": "Agente para llamadas de IA",
+  "9a471246c0b75e69": "Subagentes",
   "9a4b206f464e2a69": "Buscar en la página",
   "9a6aa87fd74563cb": "Fuentes recomendadas",
   "9a7160012020a576": "Memoria",
@@ -16475,6 +16484,7 @@
   "ab30616d31f823d5": "ID del agente en el registro",
   "ab327fb1fdb92a79": "Expandir el plan",
   "ab3dc6c00b89941e": "Bottega Connect no aceptó el inicio de sesión de este dispositivo",
+  "ab3eb29c2afd79f9": "Necesita respuesta",
   "ab46828c75d416d6": "Superficie de mensajes",
   "ab4a9d37b2b61e9c": ["No se pudo guardar la configuración del servidor: ", ["cause"]],
   "ab502a6aa5ee5b8f": "1 entorno",
@@ -16574,7 +16584,6 @@
   "ac676312546f0910": "Actualizando el acceso de los agentes…",
   "ac69ea9fe7b759c9": "Bottega no pudo abrir un hilo nuevo.",
   "ac6cda4a07280973": "No se pudo desarchivar el hilo",
-  "ac6e0ccffc526b89": "Abre primero las pull requests vinculadas. Si no hay, abre Cambios cuando se editan al menos 3 archivos o 50 líneas.",
   "ac73cf5a2fe2e009": [["name"], " casi no tiene espacio en disco"],
   "ac786bcaa3edca41": "Proceso",
   "ac7de7ef2de8a7ff": "Configurar capturas",
@@ -16915,6 +16924,7 @@
   "af62f47adc48f93d": "Pública",
   "af663e8520bb5888": "Actividad en segundo plano",
   "af6bc7ae73374c91": "Cargando el historial de trabajo",
+  "af78759c2937cec5": "Aún no hay subagentes en este hilo.",
   "af7899e312a4e8a6": "Añade un comentario…",
   "af795bee65c3f591": ["Renovar el vínculo con ", ["target"]],
   "af79dd554d8d9fc9": "Tamaño",
@@ -18072,6 +18082,7 @@
   "bb486e5e3f188b25": "Vinculada en un sentido",
   "bb51cc638d157ff8": "Codex CLI",
   "bb56069503753420": "En las carpetas de proyecto, los elementos personalizados se agrupan en el título y la segunda línea.",
+  "bb587c71ad619254": "No se pudieron cargar los subagentes",
   "bb5a5ea74c0d66a4": "Fast y Ultrafast no están disponibles con esta conexión de ChatGPT. Usa un inicio de sesión existente de Codex CLI para las opciones de velocidad que admita tu cuenta.",
   "bb5dcad15d36d4fd": [
     [
@@ -22364,6 +22375,7 @@
     ["detail"]
   ],
   "e7f16bdbdf14c95c": "Configuración de atajos de teclado no válida",
+  "e7f34f4a3a1ad8ad": "Detener subagente",
   "e7fa4b36cd271dda": "Equilibrio automático",
   "e8008eac68e87309": ["Ninguna máquina puede cambiar a ", ["label"], " ahora."],
   "e8077c880effb48e": "Clic para ocultar la cuenta",

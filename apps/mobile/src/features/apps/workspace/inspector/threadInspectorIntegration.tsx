@@ -17,6 +17,7 @@ import {
 } from "react";
 import { Keyboard } from "react-native";
 
+import { useHardwareKeyboardCommand } from "../../../keyboard/hardwareKeyboardCommands";
 import { Inspector, useWorkspacePaneState } from "../../../layout/AdaptiveWorkspaceLayout";
 import type { ThreadGitControlsProps } from "../../../threads/ThreadGitControls";
 import type {
@@ -47,7 +48,7 @@ export function useThreadInspectorDispatch(input: {
   readonly thread: { readonly environmentId: EnvironmentId; readonly id: ThreadId } | null;
   readonly hasWorkspace: boolean;
   readonly hasRouteInspector: boolean;
-  readonly openInspectorMode: (mode: "files" | "route") => void;
+  readonly openInspectorMode: (mode: "files" | "route" | "agents") => void;
 }) {
   const navigation = useNavigation();
 
@@ -103,8 +104,11 @@ export function useThreadInspectorDispatch(input: {
   };
 }
 
+const AGENTS_KEYBOARD_COMMANDS = ["agents"] as const;
+
 /**
  * Registers the thread's inspector only in wide windows that fit a third column,
+ * handles the Agents hardware keyboard command using live third-column support,
  * and hands any visibly open surface (with its active target selection) off to
  * the matching compact route when the viewport collapses below that threshold.
  */
@@ -115,12 +119,22 @@ export function ThreadWorkspaceInspector(
     readonly hasWorkspace: boolean;
     readonly mode: ThreadInspectorMode | null;
     readonly previewTarget: ThreadInspectorTarget | undefined;
+    readonly onOpenSurface: (
+      surface: ThreadInspectorSurface,
+      supportsInspectorColumn: boolean,
+    ) => void;
   },
 ) {
   const { fileInspector, panes } = useWorkspacePaneState();
   const navigation = useNavigation();
   const focused = useIsFocused();
   const wasVisibleColumnRef = useRef(fileInspector.supported && panes.auxiliaryPaneVisible);
+
+  useHardwareKeyboardCommand(AGENTS_KEYBOARD_COMMANDS, () => {
+    if (!focused) return false;
+    props.onOpenSurface("agents", fileInspector.supported);
+    return true;
+  });
 
   const handoffCollapsedSurface = useEffectEvent(() => {
     if (!focused) return;
@@ -138,6 +152,9 @@ export function ThreadWorkspaceInspector(
       navigation.setParams({ inspector: undefined });
     }
     if (handoff.kind === "push") {
+      if (handoff.underAgents !== undefined) {
+        navigation.dispatch(StackActions.push("ThreadAgents", handoff.underAgents));
+      }
       navigation.dispatch(StackActions.push(handoff.routeName, handoff.params));
       return;
     }
@@ -161,6 +178,9 @@ export function ThreadWorkspaceInspector(
         navigation.navigate("ThreadLocalPreview", handoff.params);
         return;
       case "LinkedThread":
+        if (handoff.underAgents !== undefined) {
+          navigation.dispatch(StackActions.push("ThreadAgents", handoff.underAgents));
+        }
         navigation.navigate("LinkedThread", handoff.params);
         return;
     }

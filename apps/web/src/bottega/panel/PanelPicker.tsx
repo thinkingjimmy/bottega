@@ -201,7 +201,7 @@ export function PanelPickerMenu({
     <MenuSub {...menuState(state)}>
       <MenuSubTrigger
         ref={triggerRef}
-        className="[&>svg:last-child]:ms-0"
+        className={shortcut ? "[&>svg:last-child]:ms-0" : undefined}
         aria-keyshortcuts={shortcut}
       >
         {title}

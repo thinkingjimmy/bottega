@@ -383,6 +383,7 @@
   "03db396549005c5a": "Camera",
   "03ddd8ea18309981": "Inbox",
   "03de6915d6392cf4": "Scan",
+  "03f05e395eb0ecad": "proactive automatically open subagents agents diff pull request pr right panel agent completion",
   "03f150efa96ec728": "Switch to Windows",
   "03f60bfa49fac05f": [["environment"], " is offline"],
   "0402a1eb52686023": "Turn failed",
@@ -609,6 +610,7 @@
   "06c4e05725e70fdf": [["label"], ". Search in the command palette."],
   "06c894eff8be1d35": "App",
   "06d87201cb53cc1f": "Live process tree",
+  "06dea1c0b1c820eb": "Open subagents in panel",
   "06e22c4e59d9e3e0": "waits for your approval",
   "06eaa31e4413f4f0": "Open parent thread",
   "06ec0d8964fa64d8": [["name"], ": ", ["remaining"], "% left"],
@@ -1487,6 +1489,7 @@
   "10daa080e8af2b4c": "Could not approve the worktree layout command.",
   "10f20fe7ed18a8e2": "Cancel reply",
   "1101a5eddb2993e3": "machine glyph sidebar mac mini studio laptop desktop server cloud vm",
+  "1108860eb12b1a2c": "Open subagents, pull requests, and changes panels proactively",
   "111753b9d199c017": [
     [
       "count",
@@ -1510,6 +1513,7 @@
   "114edde9e2c5b90c": "Preparing worktree...",
   "114f3b86dd990a54": "This prompt is saved on this computer until the shared stash has room.",
   "1156c17fac334260": "This folder is no longer available.",
+  "1157f537c401b4c1": "Show subagents",
   "115c69de3202f664": "Open",
   "115e0df4e8da2704": "Assignees",
   "1164eadb66b5d232": "Pending MagicDNS endpoint",
@@ -5042,6 +5046,7 @@
   "37331068fed7b427": "Generating pairing code…",
   "37332cedde655a07": "Quit shortcut",
   "373403872e2cdd1e": ["Expires ", ["date"]],
+  "37369a29116b293b": "Back to subagents",
   "373e4ba119612e4e": "Failed to copy thread ID",
   "3742d80683e2d5d4": "The microphone disconnected. Choose another microphone and try again.",
   "374caa799474ba78": "Save changes",
@@ -5877,7 +5882,6 @@
   "3e7ac644de5ef747": "Search files",
   "3e804a199e8fac42": "Failed to switch the backend off.",
   "3e8600bbd366d3b6": "Copy link",
-  "3e887183b5762f70": "proactive automatically open diff pull request pr right panel agent completion",
   "3e9509deffa7ce20": [
     "Bottega Connect gives ",
     ["environment"],
@@ -6658,7 +6662,6 @@
       ]
     }
   ],
-  "462923364881e9ec": "Open pull requests and changes panels proactively",
   "46358e5ef2c56554": "Read-aloud model",
   "46377bad527326ed": "Download",
   "463a465f7da99e88": "Initialize Git",
@@ -7981,6 +7984,7 @@
   "5330d83faeb09d76": "Reset skills in slash menu to default",
   "5333882d6c788a59": "Theme files need a colors object.",
   "53360e184cf0a46a": "Scan with your phone",
+  "5343a6d5a58c9fee": "Open active subagents and linked pull requests first. Otherwise, open Changes for edits to at least 3 files or 50 lines.",
   "5345d290bf65406b": [["start"], "–", ["end"], " of ", ["total"]],
   "534ca1f3a56c84db": "Open settings",
   "534d32394013eb00": "Sent by Bottega",
@@ -8311,6 +8315,7 @@
       ]
     }
   ],
+  "56a3cb02e961194c": "No subagents yet",
   "56aab9a5adf8bd92": "Could not load machine requests:",
   "56b08973f1be2a25": "Feedback sent to OpenAI",
   "56b59219f0bb717c": "Sign-in callback URL",
@@ -12513,6 +12518,7 @@
   ],
   "81149d282e60295a": "This may take a moment.",
   "81166a3a6d78cf1e": ["Enter the ", ["field"], " first."],
+  "812a2837be6f89a7": "This thread has no subagents yet.",
   "812f4df4864ba0f4": "Command",
   "813305a79643db0f": [
     [
@@ -13074,6 +13080,7 @@
   "87bf9917a9349f91": [["hours"], "h ", ["minutes"], "m"],
   "87bfe43f232120be": ["run `", ["command"], "` there"],
   "87c10abe82b4aaef": "Searched files",
+  "87c43dba480dd8e0": "Watch and open subagents running for this thread.",
   "87cd79254ab0a7e9": "Inspect processes, resource use, and logs on one environment at a time.",
   "87cdf1594c1d940e": "Searching…",
   "87cfc40ccc2aef92": "No open issues",
@@ -13579,6 +13586,7 @@
   "8cd74f9ea1fb9909": "This morning",
   "8cdd7f00d12998d9": "Expires in a moment",
   "8cebd63fc4c967d5": "Only the failed step runs again; what finished before it is kept.",
+  "8d085c9ed0273724": "Stop entire workflow",
   "8d197b81c6f5e184": ["Connecting to ", ["provider"]],
   "8d21a36c50817d28": "Commit & push to default ref?",
   "8d28dd7db37deb81": "Could not create a guest link.",
@@ -14711,6 +14719,7 @@
   ],
   "9a3de52550c8798e": "Failed to send messages.",
   "9a427e40d22ced70": "Agent for AI calls",
+  "9a471246c0b75e69": "Subagents",
   "9a4b206f464e2a69": "Find on page",
   "9a6aa87fd74563cb": "Recommended fonts",
   "9a7160012020a576": "Memory",
@@ -16265,6 +16274,7 @@
   "ab30616d31f823d5": "Registry agent ID",
   "ab327fb1fdb92a79": "Expand plan",
   "ab3dc6c00b89941e": "Bottega Connect did not accept this device's sign-in",
+  "ab3eb29c2afd79f9": "Needs input",
   "ab46828c75d416d6": "Message surface",
   "ab4a9d37b2b61e9c": ["Could not save server config: ", ["cause"]],
   "ab502a6aa5ee5b8f": "1 env",
@@ -16364,7 +16374,6 @@
   "ac676312546f0910": "Updating agent access…",
   "ac69ea9fe7b759c9": "Bottega could not open a new thread.",
   "ac6cda4a07280973": "Failed to unarchive thread",
-  "ac6e0ccffc526b89": "Open linked pull requests first. Otherwise, open Changes for edits to at least 3 files or 50 lines.",
   "ac73cf5a2fe2e009": [["name"], " is almost out of disk space"],
   "ac786bcaa3edca41": "Process",
   "ac7de7ef2de8a7ff": "Set up snapshots",
@@ -16699,6 +16708,7 @@
   "af62f47adc48f93d": "Public",
   "af663e8520bb5888": "Background Activity",
   "af6bc7ae73374c91": "Loading work history",
+  "af78759c2937cec5": "No subagents in this thread yet.",
   "af7899e312a4e8a6": "Add a comment…",
   "af795bee65c3f591": ["Renew link to ", ["target"]],
   "af79dd554d8d9fc9": "Size",
@@ -17831,6 +17841,7 @@
   "bb486e5e3f188b25": "Linked one way",
   "bb51cc638d157ff8": "Codex CLI",
   "bb56069503753420": "In Project folders, custom items merge onto the title line and second line.",
+  "bb587c71ad619254": "Could not load subagents",
   "bb5a5ea74c0d66a4": "Fast and Ultrafast are unavailable with this ChatGPT connection. Use an existing Codex CLI login for speed options your account supports.",
   "bb5dcad15d36d4fd": [
     [
@@ -22077,6 +22088,7 @@
   "e7de4d2221b810ec": "Mobile",
   "e7ed649228ac3e85": ["Could not read environment cloud link state: ", ["detail"]],
   "e7f16bdbdf14c95c": "Invalid keybindings configuration",
+  "e7f34f4a3a1ad8ad": "Stop subagent",
   "e7fa4b36cd271dda": "Auto balance",
   "e8008eac68e87309": ["No machine can switch to ", ["label"], " now."],
   "e8077c880effb48e": "Click to hide account",

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Saved agent projections, descendant thread shells, linked-thread reach, and agent open actions.
- * [OUTPUT]: The reusable cross-turn agent list, standalone Agents route, and inspector pane.
+ * [OUTPUT]: Cross-turn subagent overview hook, reusable agent list, standalone Agents route, and inspector pane.
  * [POS]: Shows a thread's subagents across turns in the third-column inspector or full-screen phone route.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -10,44 +10,33 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell
 import {
   deriveThreadSubagentsOverview,
   hasAnyThreadSubagents,
-  subagentThreadTarget,
   type SubagentThreadTarget,
-  type ThreadSubagentOverviewRow,
+  type ThreadSubagentsOverview,
   type ThreadTurnSubagents,
 } from "@t3tools/client-runtime/state/thread-subagents";
-import {
-  isOrchestrationV2WorkActive,
-  type EnvironmentId,
-  type OrchestrationV2ThreadProjection,
-  type OrchestrationV2ThreadShell,
-  type ThreadId,
+import type {
+  EnvironmentId,
+  OrchestrationV2ThreadProjection,
+  OrchestrationV2ThreadShell,
+  ThreadId,
 } from "@t3tools/contracts";
-import { deriveSubagentElapsedMs } from "@t3tools/shared/orchestrationTiming";
-import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
-import * as DateTime from "effect/DateTime";
 import { Atom } from "effect/reactivity";
 import * as Haptics from "expo-haptics";
-import { T, useGT, useMessages } from "gt-react-native";
+import { useGT, useMessages } from "gt-react-native";
 import { use } from "react";
-import { Pressable, ScrollView, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { View } from "react-native";
 
 import { AppBar } from "../../components/ui/AppBar";
-import { AppText as Text } from "../../components/ui/AppText";
+import { ScreenContent } from "../../components/ui/ScreenContent";
 import {
   environmentThreadDetails,
   environmentThreadShells,
   threadFamilies,
 } from "../../state/threads";
+// bottega: Render mobile subagents in Bottega's PC-aligned borderless style.
+import { PcStyleAgentsList } from "../apps/workspace/inspector/PcStyleAgentsList";
 import { InspectorSheetContext } from "../layout/workspace-inspector-sheet";
-import { SubagentRow } from "./SubagentRow";
-import { useVisibleSecondClock } from "./use-visible-second-clock";
-import { SubagentStopButton } from "./SubagentStopButton";
-import { ThreadWorkflowGroup } from "./ThreadWorkflowGroup";
-import { ScreenContent } from "../../components/ui/ScreenContent";
-import { useLinkedThreadReach } from "../../state/linkedThread";
-
 import { useOpenThreadInspector } from "./thread-inspector-navigation";
 import { useOpenLinkedThreadRead } from "./useOpenLinkedThread";
 
@@ -88,6 +77,23 @@ export function useThreadTurnSubagents(target: AgentsTarget | null): ThreadTurnS
       ? EMPTY_TURN_SUBAGENTS_ATOM
       : environmentThreadDetails.turnSubagentsAtom(target),
   );
+}
+
+// bottega: Expose cross-turn subagent overview for both the Agents list and the third-column surface launcher.
+export function useThreadSubagentsOverview(
+  target: AgentsTarget,
+  scope: "badge" | "sheet" = "sheet",
+): ThreadSubagentsOverview {
+  const messages = useMessages();
+  useMountThreadFamily(target, scope);
+  const subagentsSource = useAtomValue(environmentThreadDetails.subagentsSourceAtom(target));
+  const descendantShells = useAtomValue(environmentThreadShells.descendantSubagentsAtom(target));
+  return deriveThreadSubagentsOverview({
+    currentThreadId: target.threadId,
+    projection: subagentsSource,
+    shells: descendantShells,
+    resolve: messages,
+  });
 }
 
 export function useThreadHasSubagents(target: AgentsTarget | null): boolean {
@@ -181,8 +187,9 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
   if (isInspector) {
     return (
       <View collapsable={false} className="flex-1 bg-screen" testID="thread-inspector-agents">
-        <AppBar title={gt`Agents`} hideBottomBorder />
-        <ScreenContent insetHorizontal={false}>
+        {/* bottega: Keep Android inspector Agents header and body flat on bg-screen without 28dp ScreenContent corners. */}
+        <AppBar title={gt`Agents`} androidSurface="screen" hideBottomBorder />
+        <ScreenContent surface="screen" insetHorizontal={false} cornerRadius={0}>
           <ThreadAgentsList target={target} onOpen={openChildThread} />
         </ScreenContent>
       </View>
@@ -191,223 +198,35 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
 
   return (
     <View collapsable={false} className="flex-1 bg-screen">
-      {/* bottega: Present Agents as a native full-page route on phones instead of a half sheet. */}
-      <AppBar title={gt`Agents`} onBack={() => navigation.goBack()} hideBottomBorder />
-      <ScreenContent>
+      {/* bottega: Present Agents as a flat full-page route on phones without Android's 28dp ScreenContent card corners. */}
+      <AppBar
+        title={gt`Agents`}
+        onBack={() => navigation.goBack()}
+        androidSurface="screen"
+        hideBottomBorder
+      />
+      <ScreenContent surface="screen" insetHorizontal={false} cornerRadius={0}>
         <ThreadAgentsList target={target} onOpen={openChildThread} />
       </ScreenContent>
     </View>
   );
 }
 
-// bottega: A full-page phone route and a wide inspector pane share the same cross-turn agent list.
+// bottega: A full-page phone route and a wide inspector pane share the same PC-aligned cross-turn agent list.
 export function ThreadAgentsList(props: {
   readonly target: AgentsTarget;
   readonly onOpen: (child: SubagentThreadTarget, title: string | null) => void;
 }) {
-  const { target } = props;
-  const insets = useSafeAreaInsets();
-  const messages = useMessages();
-
-  useMountThreadFamily(target, "sheet");
-
-  const subagentsSource = useAtomValue(environmentThreadDetails.subagentsSourceAtom(target));
-  const descendantShells = useAtomValue(environmentThreadShells.descendantSubagentsAtom(target));
-  const overview = deriveThreadSubagentsOverview({
-    currentThreadId: target.threadId,
-    projection: subagentsSource,
-    shells: descendantShells,
-    resolve: messages,
-  });
-  const reachSubagents = [
-    ...overview.rows.flatMap((row) => (row.subagent === null ? [] : [row.subagent])),
-    ...[...overview.workflowMemberDescendants.values()].flatMap((descendants) =>
-      descendants.flatMap((row) => (row.subagent === null ? [] : [row.subagent])),
-    ),
-  ];
-  const reach = useLinkedThreadReach(target.environmentId, reachSubagents);
-  const hasLiveAgent = overview.liveCount > 0;
-  const openChildThread = (child: SubagentThreadTarget, title: string | null = null) => {
+  const overview = useThreadSubagentsOverview(props.target, "sheet");
+  const handleOpen = (child: SubagentThreadTarget, title: string | null = null) => {
     void Haptics.selectionAsync();
     props.onOpen(child, title);
   };
-
-  const renderOverviewRow = (row: ThreadSubagentOverviewRow) => (
-    <View
-      key={row.key}
-      className="border-b border-border"
-      style={row.depth > 0 ? { paddingLeft: Math.min(row.depth, 4) * 16 } : undefined}
-    >
-      <AgentRow
-        row={row}
-        environmentId={target.environmentId}
-        reach={reach}
-        tickSeconds={hasLiveAgent}
-        onOpen={openChildThread}
-      />
-    </View>
-  );
-
   return (
-    <ScrollView
-      nestedScrollEnabled
-      className="flex-1"
-      // UIKit must inset content beneath the floating translucent iOS header.
-      contentInsetAdjustmentBehavior="automatic"
-      contentContainerClassName="px-5 pb-6"
-      contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 8 }}
-    >
-      {overview.rows.length === 0 ? (
-        <Text className="pt-6 text-center text-sm text-foreground-muted">
-          <T>No agents yet</T>
-        </Text>
-      ) : (
-        overview.rows.map((row) =>
-          row.workflowGroup !== null && row.subagent !== null ? (
-            <ThreadWorkflowGroup
-              key={row.key}
-              environmentId={target.environmentId}
-              subagent={row.rawSubagent ?? row.subagent}
-              group={row.workflowGroup}
-              memberDescendants={overview.workflowMemberDescendants}
-              renderDescendant={(descendant) => (
-                <View
-                  key={descendant.key}
-                  className="border-t border-border-subtle px-4"
-                  style={{ paddingLeft: 16 + Math.min(descendant.depth, 4) * 14 }}
-                >
-                  <AgentRow
-                    row={descendant}
-                    environmentId={target.environmentId}
-                    reach={reach}
-                    tickSeconds={hasLiveAgent}
-                    onOpen={openChildThread}
-                  />
-                </View>
-              )}
-              onOpen={(threadId) =>
-                openChildThread({ environmentId: target.environmentId, threadId })
-              }
-            />
-          ) : (
-            renderOverviewRow(row)
-          ),
-        )
-      )}
-    </ScrollView>
+    <PcStyleAgentsList
+      environmentId={props.target.environmentId}
+      overview={overview}
+      onOpen={handleOpen}
+    />
   );
-}
-
-function AgentRow(props: {
-  readonly environmentId: EnvironmentId;
-  readonly row: ThreadSubagentOverviewRow;
-  readonly reach: ReturnType<typeof useLinkedThreadReach>;
-  readonly tickSeconds: boolean;
-  readonly onOpen: (child: SubagentThreadTarget, title: string | null) => void;
-}) {
-  const { row, reach } = props;
-  const gt = useGT();
-  const displaySubagent =
-    row.subagent ??
-    (row.childShell !== null
-      ? {
-          threadId: row.parentThreadId,
-          childThreadId: row.childThreadId,
-          model: row.childShell.modelSelection.model,
-          modelSelection: row.childShell.modelSelection,
-          providerInstanceId: row.childShell.providerInstanceId,
-          title: row.childShell.title || null,
-          prompt: "",
-          status: row.status,
-          result: null,
-        }
-      : null);
-  if (displaySubagent === null) return null;
-
-  const target: SubagentThreadTarget | null =
-    row.subagent !== null
-      ? subagentThreadTarget(row.subagent, props.environmentId, reach.ownConnection, reach.isLinked)
-      : row.childThreadId !== null
-        ? { environmentId: props.environmentId, threadId: row.childThreadId }
-        : null;
-
-  const rowView = (
-    <View className="flex-row items-stretch py-3.5">
-      {row.depth > 0 ? <View className="mr-3 w-px bg-border" /> : null}
-      <View className="min-w-0 flex-1">
-        <SubagentRow
-          environmentId={props.environmentId}
-          subagent={displaySubagent}
-          canOpenRemote={target !== null}
-          elapsed={<AgentElapsed row={row} tickSeconds={props.tickSeconds} />}
-        />
-      </View>
-    </View>
-  );
-
-  const content =
-    target === null ? (
-      <View
-        accessible
-        className="min-w-0 flex-1"
-        accessibilityHint={gt`Provider-managed agent. Its work appears in the transcript.`}
-      >
-        {rowView}
-      </View>
-    ) : (
-      <Pressable
-        accessibilityRole="link"
-        accessibilityHint={
-          target.linked === undefined
-            ? gt`Opens this agent's thread`
-            : gt`Opens a read-only view of this agent's thread on ${{ label: target.linked.label }}`
-        }
-        onPress={() => props.onOpen(target, displaySubagent.title)}
-        className="min-w-0 flex-1 active:opacity-70"
-      >
-        {rowView}
-      </Pressable>
-    );
-
-  return (
-    <View className="flex-row items-center">
-      {content}
-      <SubagentStopButton
-        environmentId={props.environmentId}
-        subagent={row.rawSubagent ?? row.subagent}
-        childThreadId={row.childThreadId}
-        childShell={row.childShell}
-        active={row.active}
-        stopTarget={row.stopTarget}
-      />
-    </View>
-  );
-}
-
-function AgentElapsed(props: {
-  readonly row: Pick<ThreadSubagentOverviewRow, "status" | "startedAt" | "completedAt">;
-  readonly tickSeconds: boolean;
-}) {
-  const elapsed = useSubagentElapsed(props.row, props.tickSeconds);
-  return elapsed === null ? null : (
-    <Text className="shrink-0 text-xs tabular-nums text-foreground-muted">{elapsed}</Text>
-  );
-}
-
-function useSubagentElapsed(
-  timing: Pick<ThreadSubagentOverviewRow, "status" | "startedAt" | "completedAt">,
-  tickSeconds: boolean,
-): string | null {
-  const running = isOrchestrationV2WorkActive(timing.status);
-  const nowMs = useVisibleSecondClock(tickSeconds && running);
-  const messages = useMessages();
-  const elapsedMs = deriveSubagentElapsedMs(
-    {
-      status: timing.status,
-      startedAt: timing.startedAt === null ? null : DateTime.formatIso(timing.startedAt),
-      completedAt: timing.completedAt === null ? null : DateTime.formatIso(timing.completedAt),
-    },
-    nowMs,
-  );
-  return elapsedMs === null || elapsedMs === 0 ? null : formatDuration(elapsedMs, messages);
 }

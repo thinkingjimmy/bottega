@@ -108,7 +108,6 @@ import { draftRouteIdentity } from "./thread-route-state";
 import { NewTaskDraftRouteScreen, type NewTaskDraftRouteParams } from "./NewTaskDraftRouteScreen";
 import { GitOverviewSheet } from "./git/GitOverviewSheet";
 import { ThreadAgentsSheet } from "./ThreadAgentsSheet";
-import { useHardwareKeyboardCommand } from "../keyboard/hardwareKeyboardCommands";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useSelectedThreadGitActions } from "../../state/use-selected-thread-git-actions";
 import { useSelectedThreadGitState } from "../../state/use-selected-thread-git-state";
@@ -175,8 +174,6 @@ function firstRouteParam(value: string | string[] | undefined): string | null {
 
 const RECONNECT_ERROR_DELAY_MS = 5_000;
 const NO_ENVIRONMENT_ATOM = Atom.make(false);
-const EMPTY_THREAD_KEYBOARD_COMMANDS: ReadonlyArray<never> = [];
-const AGENTS_THREAD_KEYBOARD_COMMANDS = ["agents"] as const;
 const UNREACHABLE_WAIT_SETTLE_MS = 1_000;
 
 // The inspector pane's bar belongs to ThreadInspectorHeader; the fallback must not draw its own.
@@ -901,14 +898,6 @@ function ThreadRouteContent(
     hasRouteInspector: props.renderInspector !== undefined,
     openInspectorMode,
   });
-  useHardwareKeyboardCommand(
-    props.inspectorPresentation ? EMPTY_THREAD_KEYBOARD_COMMANDS : AGENTS_THREAD_KEYBOARD_COMMANDS,
-    () => {
-      if (selectedThread === null || !navigation.isFocused()) return false;
-      openInspectorSurface("agents", layout.usesSplitView);
-      return true;
-    },
-  );
   const handleSelectInspectorFile = (path: string) => {
     if (selectedThread === null) {
       return;
@@ -1449,6 +1438,7 @@ function ThreadRouteContent(
           hasWorkspace={selectedThreadCwd !== null}
           mode={inspectorMode}
           previewTarget={previewTarget}
+          onOpenSurface={openInspectorSurface}
         />
       ) : null}
       <GitActionProgressOverlay

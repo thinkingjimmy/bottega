@@ -383,6 +383,7 @@
   "03db396549005c5a": "Appareil photo",
   "03ddd8ea18309981": "Inbox",
   "03de6915d6392cf4": "Analyser",
+  "03f05e395eb0ecad": "proactif ouvrir automatiquement sous-agents agents diff pull request pr panneau de droite agent fin",
   "03f150efa96ec728": "Passer à Windows",
   "03f60bfa49fac05f": [["environment"], " est hors ligne"],
   "0402a1eb52686023": "Échec du tour",
@@ -609,6 +610,7 @@
   "06c4e05725e70fdf": [["label"], ". Recherchez dans la palette de commandes."],
   "06c894eff8be1d35": "Application",
   "06d87201cb53cc1f": "Arborescence des processus actifs",
+  "06dea1c0b1c820eb": "Ouvrir les sous-agents dans le panneau",
   "06e22c4e59d9e3e0": "attend ton approbation",
   "06eaa31e4413f4f0": "Ouvrir le fil parent",
   "06ec0d8964fa64d8": [["name"], " : ", ["remaining"], " % restant"],
@@ -1516,6 +1518,7 @@
   "10daa080e8af2b4c": "Impossible d’approuver la commande de disposition des worktrees.",
   "10f20fe7ed18a8e2": "Annuler la réponse",
   "1101a5eddb2993e3": "machine glyphe barre latérale mac mini studio portable bureau serveur cloud vm",
+  "1108860eb12b1a2c": "Ouvrir proactivement les panneaux des sous-agents, des pull requests et des modifications",
   "111753b9d199c017": [
     [
       "count",
@@ -1539,6 +1542,7 @@
   "114edde9e2c5b90c": "Préparation du worktree...",
   "114f3b86dd990a54": "Ce prompt reste sur cet ordinateur jusqu’à ce qu’il y ait de la place dans la réserve partagée.",
   "1156c17fac334260": "Ce dossier n’est plus disponible.",
+  "1157f537c401b4c1": "Afficher les sous-agents",
   "115c69de3202f664": "Ouvrir",
   "115e0df4e8da2704": "Assignés",
   "1164eadb66b5d232": "Point de terminaison MagicDNS en attente",
@@ -5124,6 +5128,7 @@
   "37331068fed7b427": "Génération du code d’association…",
   "37332cedde655a07": "Raccourci Quitter",
   "373403872e2cdd1e": ["Expire le ", ["date"]],
+  "37369a29116b293b": "Retour aux sous-agents",
   "373e4ba119612e4e": "Échec de la copie de l’ID du fil",
   "3742d80683e2d5d4": "Le microphone s’est déconnecté. Choisissez un autre microphone, puis réessayez.",
   "374caa799474ba78": "Enregistrer les modifications",
@@ -5976,7 +5981,6 @@
   "3e7ac644de5ef747": "Rechercher des fichiers",
   "3e804a199e8fac42": "Échec de la désactivation du backend.",
   "3e8600bbd366d3b6": "Copier le lien",
-  "3e887183b5762f70": "proactif ouvrir automatiquement diff pull request pr panneau de droite agent fin",
   "3e9509deffa7ce20": [
     "Bottega Connect fournit cette adresse à ",
     ["environment"],
@@ -6762,7 +6766,6 @@
       "t": "span"
     }
   ],
-  "462923364881e9ec": "Ouvrir proactivement les panneaux des pull requests et des modifications",
   "46358e5ef2c56554": "Modèle de lecture à voix haute",
   "46377bad527326ed": "Télécharger",
   "463a465f7da99e88": "Initialiser Git",
@@ -8112,6 +8115,7 @@
   "5330d83faeb09d76": "Réinitialiser les skills dans le menu slash à la valeur par défaut",
   "5333882d6c788a59": "Les fichiers de thème doivent avoir un objet colors.",
   "53360e184cf0a46a": "Scannez avec votre téléphone",
+  "5343a6d5a58c9fee": "Ouvre d’abord les sous-agents actifs et les pull requests associées. Sinon, ouvre Modifications pour des changements touchant au moins 3 fichiers ou 50 lignes.",
   "5345d290bf65406b": [["start"], "–", ["end"], " sur ", ["total"]],
   "534ca1f3a56c84db": "Ouvrir les paramètres",
   "534d32394013eb00": "Envoyé par Bottega",
@@ -8452,6 +8456,7 @@
       "t": "span"
     }
   ],
+  "56a3cb02e961194c": "Aucun sous-agent pour le moment",
   "56aab9a5adf8bd92": "Impossible de charger les demandes de machines :",
   "56b08973f1be2a25": "Commentaires envoyés à OpenAI",
   "56b59219f0bb717c": "URL de redirection de connexion",
@@ -12738,6 +12743,7 @@
   ],
   "81149d282e60295a": "Cela peut prendre un moment.",
   "81166a3a6d78cf1e": ["Saisissez d’abord ", ["field"], "."],
+  "812a2837be6f89a7": "Ce fil n’a pas encore de sous-agents.",
   "812f4df4864ba0f4": "Commande",
   "813305a79643db0f": [
     [
@@ -13310,6 +13316,7 @@
   "87bf9917a9349f91": [["hours"], " h ", ["minutes"], " min"],
   "87bfe43f232120be": ["lancez `", ["command"], "` sur cette machine"],
   "87c10abe82b4aaef": "Fichiers recherchés",
+  "87c43dba480dd8e0": "Suivez et ouvrez les sous-agents en cours pour ce fil.",
   "87cd79254ab0a7e9": "Inspectez les processus, l’utilisation des ressources et les journaux d’un environnement à la fois.",
   "87cdf1594c1d940e": "Recherche…",
   "87cfc40ccc2aef92": "Aucun ticket ouvert",
@@ -13818,6 +13825,7 @@
   "8cd74f9ea1fb9909": "Ce matin",
   "8cdd7f00d12998d9": "Expire dans un instant",
   "8cebd63fc4c967d5": "Seule l’étape en échec est relancée ; ce qui s’est terminé avant est conservé.",
+  "8d085c9ed0273724": "Arrêter tout le flux de travail",
   "8d197b81c6f5e184": ["Connexion à ", ["provider"]],
   "8d21a36c50817d28": "Commiter et pousser sur la ref par défaut ?",
   "8d28dd7db37deb81": "Impossible de créer un lien invité.",
@@ -14969,6 +14977,7 @@
   ],
   "9a3de52550c8798e": "Échec de l’envoi des messages.",
   "9a427e40d22ced70": "Agent pour les appels IA",
+  "9a471246c0b75e69": "Sous-agents",
   "9a4b206f464e2a69": "Rechercher dans la page",
   "9a6aa87fd74563cb": "Polices recommandées",
   "9a7160012020a576": "Mémoire",
@@ -16549,6 +16558,7 @@
   "ab30616d31f823d5": "ID de l’agent du registre",
   "ab327fb1fdb92a79": "Développer le plan",
   "ab3dc6c00b89941e": "Bottega Connect n’a pas accepté la connexion de cet appareil",
+  "ab3eb29c2afd79f9": "Réponse requise",
   "ab46828c75d416d6": "Surface des messages",
   "ab4a9d37b2b61e9c": ["Impossible d’enregistrer la configuration du serveur : ", ["cause"]],
   "ab502a6aa5ee5b8f": "1 env.",
@@ -16648,7 +16658,6 @@
   "ac676312546f0910": "Mise à jour de l’accès des agents…",
   "ac69ea9fe7b759c9": "Bottega n’a pas pu ouvrir de nouveau fil.",
   "ac6cda4a07280973": "Échec du désarchivage du fil",
-  "ac6e0ccffc526b89": "Ouvre d’abord les pull requests associées. Sinon, ouvre Modifications pour des changements touchant au moins 3 fichiers ou 50 lignes.",
   "ac73cf5a2fe2e009": [["name"], " n’a presque plus d’espace disque"],
   "ac786bcaa3edca41": "Processus",
   "ac7de7ef2de8a7ff": "Configurer les captures",
@@ -16993,6 +17002,7 @@
   "af62f47adc48f93d": "Publique",
   "af663e8520bb5888": "Activité en arrière-plan",
   "af6bc7ae73374c91": "Chargement de l’historique du travail",
+  "af78759c2937cec5": "Aucun sous-agent dans ce fil pour le moment.",
   "af7899e312a4e8a6": "Ajouter un commentaire…",
   "af795bee65c3f591": ["Renouveler l’association avec ", ["target"]],
   "af79dd554d8d9fc9": "Taille",
@@ -18154,6 +18164,7 @@
   "bb486e5e3f188b25": "Associée dans un seul sens",
   "bb51cc638d157ff8": "Codex CLI",
   "bb56069503753420": "Dans les dossiers de projet, vos éléments sont regroupés sur la ligne de titre et la seconde ligne.",
+  "bb587c71ad619254": "Impossible de charger les sous-agents",
   "bb5a5ea74c0d66a4": "Fast et Ultrafast ne sont pas disponibles avec cette connexion ChatGPT. Utilisez une connexion Codex CLI existante pour les options de vitesse prises en charge par votre compte.",
   "bb5dcad15d36d4fd": [
     [
@@ -22473,6 +22484,7 @@
     ["detail"]
   ],
   "e7f16bdbdf14c95c": "Configuration des raccourcis clavier non valide",
+  "e7f34f4a3a1ad8ad": "Arrêter le sous-agent",
   "e7fa4b36cd271dda": "Répartition automatique",
   "e8008eac68e87309": ["Aucune machine ne peut passer à ", ["label"], " pour l’instant."],
   "e8077c880effb48e": "Cliquez pour masquer le compte",

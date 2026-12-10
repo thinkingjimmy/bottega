@@ -36,6 +36,8 @@ import {
   type WorkflowRailTone,
 } from "./threadAgentsPresentation";
 import { useVisibleSecondClock } from "./use-visible-second-clock";
+// bottega: Delegate borderless workflow rendering to Bottega's workspace inspector module.
+import { PcStyleWorkflowGroup } from "../apps/workspace/inspector/PcStyleWorkflowGroup";
 
 const RAIL_ICON = {
   working: "circle.inset.filled",
@@ -45,14 +47,26 @@ const RAIL_ICON = {
   queued: "circle.dashed",
 } as const satisfies Record<WorkflowRailTone, AppSymbolName>;
 
-export function ThreadWorkflowGroup(props: {
+type ThreadWorkflowGroupProps = {
   readonly environmentId: EnvironmentId;
   readonly subagent: OrchestrationV2Subagent;
   readonly group: SubagentWorkflowGroup;
   readonly onOpen: (threadId: ThreadId) => void;
   readonly memberDescendants?: ReadonlyMap<ThreadId, ReadonlyArray<ThreadSubagentOverviewRow>>;
   readonly renderDescendant?: (row: ThreadSubagentOverviewRow) => ReactNode;
-}) {
+  // bottega: Borderless mode aligns workflow rows with Bottega's PC-style subagent list.
+  readonly borderless?: boolean;
+};
+
+export function ThreadWorkflowGroup(props: ThreadWorkflowGroupProps) {
+  // bottega: Keep the inherited file minimal by delegating borderless workflow rendering to Bottega's module.
+  if (props.borderless) {
+    return <PcStyleWorkflowGroup {...props} />;
+  }
+  return <DefaultThreadWorkflowGroup {...props} />;
+}
+
+function DefaultThreadWorkflowGroup(props: ThreadWorkflowGroupProps) {
   const { group } = props;
   const gt = useGT();
   const m = useMessages();

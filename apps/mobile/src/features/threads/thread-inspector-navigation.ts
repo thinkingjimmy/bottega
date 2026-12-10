@@ -18,7 +18,8 @@ export type ThreadInspectorMode = "overview" | "route" | "git" | "files" | "agen
 
 export type ThreadInspectorTarget = {
   /** "linkedThread" is a thread on a linked environment, read through `linked.viaEnvironmentId`. */
-  readonly type: "agents" | "thread" | "linkedThread" | "browser" | "device" | "localPreview";
+  // bottega: Agents lives in its own inspector mode rather than a preview target.
+  readonly type: "thread" | "linkedThread" | "browser" | "device" | "localPreview";
   readonly environmentId: string;
   readonly threadId: string;
   /** Opened from the Agents inspector pane, so the preview header offers a Back button to Agents. */

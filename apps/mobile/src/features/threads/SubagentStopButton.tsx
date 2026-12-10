@@ -12,10 +12,12 @@ import {
 } from "@t3tools/contracts";
 import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import * as Dialog from "../../components/ui/Dialog";
+import { SymbolView } from "../../components/ui/AppSymbol";
 import { IconButton } from "../../components/ui/IconButton";
+import { cn } from "../../lib/cn";
 import { orchestrationEnvironment } from "../../state/orchestration";
 import { useEnvironmentScope } from "../../state/session";
 import { threadEnvironment } from "../../state/threads";
@@ -31,6 +33,8 @@ export function SubagentStopButton(props: {
   readonly stopTarget?: OverviewSubagentStopTarget | null;
   readonly label?: string;
   readonly className?: string;
+  // bottega: Compact outlined circle matches Bottega's PC-aligned borderless agent rows.
+  readonly compact?: boolean;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -74,35 +78,59 @@ export function SubagentStopButton(props: {
     }
   };
 
+  const accessibilityLabel = workflow
+    ? stopping
+      ? gt`Stopping workflow ${{ label }}`
+      : gt`Stop workflow ${{ label }}`
+    : stopping
+      ? gt`Stopping agent ${{ label }}`
+      : gt`Stop agent ${{ label }}`;
+  const confirmStop = () => {
+    if (busy) return;
+    setPhase("confirming");
+    Dialog.confirm({
+      title: workflow ? gt`Stop workflow?` : gt`Stop agent?`,
+      message: workflow ? gt`Every running agent in ${{ label }} stops.` : gt`Stop ${{ label }}?`,
+      confirmText: gt({ context: "verb, confirm button" })`Stop`,
+      destructive: true,
+      onCancel: () => setPhase("idle"),
+      onConfirm: () => void stop(),
+    });
+  };
+
+  if (props.compact) {
+    return (
+      <View className={props.className}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={accessibilityLabel}
+          accessibilityState={{ disabled: busy }}
+          disabled={busy}
+          hitSlop={8}
+          onPress={confirmStop}
+          className={cn(
+            "h-7 w-7 items-center justify-center rounded-full border border-border active:bg-subtle",
+            busy && "opacity-45",
+          )}
+        >
+          <SymbolView
+            name="stop.fill"
+            size={9}
+            tintColorClassName={busy ? "accent-icon-subtle" : "accent-icon-muted"}
+          />
+        </Pressable>
+      </View>
+    );
+  }
+
   return (
     <View className={props.className}>
       <IconButton
         icon="stop.fill"
         variant="danger"
-        accessibilityLabel={
-          workflow
-            ? stopping
-              ? gt`Stopping workflow ${{ label }}`
-              : gt`Stop workflow ${{ label }}`
-            : stopping
-              ? gt`Stopping agent ${{ label }}`
-              : gt`Stop agent ${{ label }}`
-        }
+        accessibilityLabel={accessibilityLabel}
         disabled={busy}
-        onPress={() => {
-          if (busy) return;
-          setPhase("confirming");
-          Dialog.confirm({
-            title: workflow ? gt`Stop workflow?` : gt`Stop agent?`,
-            message: workflow
-              ? gt`Every running agent in ${{ label }} stops.`
-              : gt`Stop ${{ label }}?`,
-            confirmText: gt({ context: "verb, confirm button" })`Stop`,
-            destructive: true,
-            onCancel: () => setPhase("idle"),
-            onConfirm: () => void stop(),
-          });
-        }}
+        onPress={confirmStop}
       />
     </View>
   );

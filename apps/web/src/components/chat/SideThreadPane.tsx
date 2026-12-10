@@ -342,9 +342,9 @@ export default function SideThreadPane(props: {
       data-side-chat-pane={threadId}
       data-testid="side-thread-pane"
       className={cn(
-        "flex min-h-0 flex-col",
-        // bottega: Frame the side-chat actions with the conversation.
-        isSideChat ? ["flex-1 overflow-hidden", INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS] : "h-full",
+        "flex min-h-0 flex-1 flex-col overflow-hidden",
+        // bottega: Frame side chats and subagents consistently inside the inset right-panel card.
+        INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS,
       )}
     >
       {isSideChat ? (
