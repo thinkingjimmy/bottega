@@ -51,11 +51,11 @@ import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 import { redactConfiguredUrl } from "@t3tools/shared/httpObservability";
 import { resolveSymlinkTarget } from "@t3tools/shared/symlink";
 import * as ServerConfig from "./config.ts";
-// bottega: The adoption merge is Connect logic living beside the access decision.
+// bottega: The adoption merge is Connect logic kept in a leaf module to avoid cycling through EnvironmentAuth.
 import {
   withAdoptedConnectSignInId,
   type ConnectPeerSettingsMutation,
-} from "./bottega/connectPeerAccess.ts";
+} from "./bottega/connectPeerSettings.ts";
 // bottega: Validate custom local Android AVD directory paths before persisting settings.
 import { validateLocalAndroidAvdDirectoryPatch } from "./bottega/device/androidAvdDirectory.ts";
 import { type DeepPartial, deepMerge } from "@t3tools/shared/Struct";

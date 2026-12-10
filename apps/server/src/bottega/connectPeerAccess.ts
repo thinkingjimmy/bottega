@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Server settings, EnvironmentAuth service, and the identity a Connect peer presents on exchange or sign-out.
- * [OUTPUT]: Connect peer settings mutations, post-grant exchange policy gate, and atomic Connect device sign-out orchestration.
+ * [OUTPUT]: Post-grant Connect peer exchange policy gate and atomic Connect device sign-out orchestration.
  * [POS]: Bottega's Connect peer access and sign-out logic, kept out of inherited auth modules.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -10,15 +10,11 @@ import {
   type AuthSignOutConnectDeviceInput,
   type AuthSignOutConnectDeviceResult,
   type ConnectPeerRefusalReason,
-  type EnvironmentId,
-  type ServerSettings,
 } from "@t3tools/contracts";
 import {
   adoptSignedOutConnectRules,
-  clearSignedOutConnectPeer,
   findSupersededSignedOutRule,
   resolveConnectPeerAccess,
-  resolveSignOutHostSettingsPatch,
   type SupersededSignedOutRule,
 } from "@t3tools/shared/bottega/connect";
 import * as Effect from "effect/Effect";
@@ -30,64 +26,6 @@ import {
   type ServerAuthInternalError,
 } from "../auth/EnvironmentAuth.ts";
 import type { ServerSettingsService } from "../serverSettings.ts";
-
-export type ConnectPeerSettingsMutation =
-  | {
-      readonly proofKeyThumbprint: string;
-      readonly signInId: string;
-      readonly environmentId?: string | undefined;
-      readonly superseded?: SupersededSignedOutRule | undefined;
-    }
-  | {
-      readonly signOut: {
-        readonly key?: string | undefined;
-        readonly proofKeyThumbprint?: string | undefined;
-        readonly environmentId?: EnvironmentId | undefined;
-        readonly signInId?: string | undefined;
-      };
-    };
-
-/**
- * Applies a Connect peer sign-out or adoption/cleanup mutation against the latest settings inside
- * the settings write lock. Returns `current` unchanged when nothing applies.
- */
-export function withAdoptedConnectSignInId(
-  current: ServerSettings,
-  mutation: ConnectPeerSettingsMutation,
-): ServerSettings {
-  if ("signOut" in mutation) {
-    const patch = resolveSignOutHostSettingsPatch(current, mutation.signOut);
-    const nextCustomizations = { ...current.connectDeviceCustomizations };
-    if (patch.connectDeviceCustomizations) {
-      for (const key of Object.keys(patch.connectDeviceCustomizations)) {
-        delete nextCustomizations[key];
-      }
-    }
-    return {
-      ...current,
-      blockedConnectPeers: patch.blockedConnectPeers,
-      disconnectedConnectDevices: patch.disconnectedConnectDevices,
-      signedOutConnectDevices: patch.signedOutConnectDevices,
-      connectDeviceCustomizations: nextCustomizations,
-    } as ServerSettings;
-  }
-
-  const rules = {
-    blockedConnectPeers: current.blockedConnectPeers,
-    disconnectedConnectDevices: current.disconnectedConnectDevices,
-    signedOutConnectDevices: current.signedOutConnectDevices,
-  };
-  const updated =
-    mutation.superseded !== undefined
-      ? clearSignedOutConnectPeer(rules, mutation, mutation.superseded)
-      : adoptSignedOutConnectRules(rules, mutation);
-  if (updated === null) return current;
-  return {
-    ...current,
-    blockedConnectPeers: [...updated.blockedConnectPeers],
-    signedOutConnectDevices: [...updated.signedOutConnectDevices],
-  } as ServerSettings;
-}
 
 export interface ConnectPeerExchangeDecision {
   readonly refused: boolean;
