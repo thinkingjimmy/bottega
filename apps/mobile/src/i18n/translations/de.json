@@ -3324,7 +3324,6 @@
   "3e3a40cbf9002768": "Klonen fehlgeschlagen",
   "3e4009e52983e6cb": [["command"], " kopieren"],
   "3e40d8b828e2990d": ["Stelle sicher, dass Bottega auf ", ["host"], " läuft."],
-  "3e466688c3bcba1c": "Auf beiden Computern aktivieren. Für PR-Aktionen ist auf beiden „Lesen und handeln“ erforderlich. Gilt nur für dieses Telefon.",
   "3e54b96ccd99a3d1": [
     [
       "count",
@@ -7782,7 +7781,6 @@
   "90ecdfedb06bde94": "Prüfe die Verbindung zur Umgebung und deine Berechtigungen für Einstellungen.",
   "90f531e74be9f1ea": ["Was sollen wir in ", ["project"], " bauen?"],
   "9102cb0042528fe0": "Laufzeit",
-  "91072d09ef4105dc": "PR-Daten und -Aktionen zwischen Computern teilen, die bei demselben Code-Hosting-Konto angemeldet sind.",
   "911cf331aff7a987": "Labels bearbeiten",
   "911df238f32f635f": "Rechtsdokumente im externen Browser öffnen",
   "912e399e7987bff4": "Du hast das Profillimit erreicht. Lösche ein Profil oder importiere in ein bestehendes.",
@@ -12617,6 +12615,7 @@
   "e65bbe9fcd576a10": "OK",
   "e67d305ddecc3b56": ["Vorlage ", ["name"], " verwenden"],
   "e680f3baa388d993": "Issues durchsuchen",
+  "e696c2502de3805e": "PR-Daten und -Aktionen zwischen Computern teilen, die bei demselben Code-Hosting-Konto angemeldet sind. Auf beiden Computern aktivieren. Für PR-Aktionen ist auf beiden „Lesen und handeln“ erforderlich. Gilt nur für dieses Telefon.",
   "e697bbad1db9f49c": [["count"], " bereit"],
   "e69cef7d18483f7d": "Eigene Schriftgröße",
   "e6a12b29a5c2e085": "Pakete suchen",
@@ -13094,7 +13093,6 @@
   "ef321515d35aa916": "Installiere einen neueren App-Build, um Benachrichtigungen zu aktivieren",
   "ef377d50bcee71d5": "Sign in with the same Bottega account as your computer to discover and connect your computers automatically.",
   "ef47854ab3206640": "Wird gekoppelt…",
-  "ef48254bf55e62d7": "Computerübergreifende Freigabe",
   "ef53234e7822c472": "Verbinde eine Umgebung, um geplante Aufgaben anzusehen und zu erstellen.",
   "ef5fd3138f95f318": "Nicht alle Archive konnten geladen werden",
   "ef6f24ec951d5f6b": [

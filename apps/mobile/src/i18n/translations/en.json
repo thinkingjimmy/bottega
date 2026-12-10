@@ -3266,7 +3266,6 @@
   "3e3a40cbf9002768": "Could not clone",
   "3e4009e52983e6cb": ["Copy ", ["command"]],
   "3e40d8b828e2990d": ["Make sure Bottega is running on ", ["host"], "."],
-  "3e466688c3bcba1c": "Enable on both computers. PR actions require Read and act on both. Applies only to this phone.",
   "3e54b96ccd99a3d1": [
     [
       "count",
@@ -7680,7 +7679,6 @@
   "90ecdfedb06bde94": "Check the environment connection and your settings permissions.",
   "90f531e74be9f1ea": ["What should we build in ", ["project"], "?"],
   "9102cb0042528fe0": "Runtime",
-  "91072d09ef4105dc": "Share PR data and actions across computers signed in to the same code hosting account.",
   "911cf331aff7a987": "Edit labels",
   "911df238f32f635f": "Open legal documents in external browser",
   "912e399e7987bff4": "You've reached the profile limit. Delete a profile or import into an existing one.",
@@ -12406,6 +12404,7 @@
   "e65bbe9fcd576a10": "OK",
   "e67d305ddecc3b56": ["Use ", ["name"], " template"],
   "e680f3baa388d993": "Search issues",
+  "e696c2502de3805e": "Share PR data and actions across computers signed in to the same code hosting account. Enable on both computers. PR actions require Read and act on both. Applies only to this phone.",
   "e697bbad1db9f49c": [["count"], " ready"],
   "e69cef7d18483f7d": "Custom font size",
   "e6a12b29a5c2e085": "Search packages",
@@ -12871,7 +12870,6 @@
   "ef321515d35aa916": "Install a newer app build to enable notifications",
   "ef377d50bcee71d5": "Sign in with the same Bottega account as your computer to discover and connect your computers automatically.",
   "ef47854ab3206640": "Pairing…",
-  "ef48254bf55e62d7": "Cross-computer sharing",
   "ef53234e7822c472": "Connect an environment to view and create scheduled tasks.",
   "ef5fd3138f95f318": "Could not load every archive",
   "ef6f24ec951d5f6b": [

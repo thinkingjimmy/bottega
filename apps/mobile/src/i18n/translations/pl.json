@@ -3437,7 +3437,6 @@
   "3e3a40cbf9002768": "Nie udało się sklonować",
   "3e4009e52983e6cb": ["Skopiuj ", ["command"]],
   "3e40d8b828e2990d": ["Upewnij się, że Bottega działa na ", ["host"], "."],
-  "3e466688c3bcba1c": "Włącz na obu komputerach. Akcje na PR wymagają opcji „Odczyt i akcje” na obu. Dotyczy tylko tego telefonu.",
   "3e54b96ccd99a3d1": [
     [
       "count",
@@ -8329,7 +8328,6 @@
   "90ecdfedb06bde94": "Sprawdź połączenie ze środowiskiem i swoje uprawnienia ustawień.",
   "90f531e74be9f1ea": ["Co mamy zbudować w ", ["project"], "?"],
   "9102cb0042528fe0": "Środowisko uruchomieniowe",
-  "91072d09ef4105dc": "Udostępniaj dane i akcje PR między komputerami zalogowanymi na to samo konto hostingu kodu.",
   "911cf331aff7a987": "Edytuj etykiety",
   "911df238f32f635f": "Otwieraj dokumenty prawne w zewnętrznej przeglądarce",
   "912e399e7987bff4": "Osiągnąłeś limit profili. Usuń profil albo zaimportuj do istniejącego.",
@@ -13600,6 +13598,7 @@
   "e65bbe9fcd576a10": "OK",
   "e67d305ddecc3b56": ["Użyj szablonu ", ["name"]],
   "e680f3baa388d993": "Szukaj zgłoszeń",
+  "e696c2502de3805e": "Udostępniaj dane i akcje PR między komputerami zalogowanymi na to samo konto hostingu kodu. Włącz na obu komputerach. Akcje na PR wymagają opcji „Czytaj i działaj” na obu. Dotyczy tylko tego telefonu.",
   "e697bbad1db9f49c": [["count"], " gotowych"],
   "e69cef7d18483f7d": "Niestandardowy rozmiar czcionki",
   "e6a12b29a5c2e085": "Szukaj pakietów",
@@ -14083,7 +14082,6 @@
   "ef321515d35aa916": "Zainstaluj nowszą wersję aplikacji, aby włączyć powiadomienia",
   "ef377d50bcee71d5": "Sign in with the same Bottega account as your computer to discover and connect your computers automatically.",
   "ef47854ab3206640": "Parowanie…",
-  "ef48254bf55e62d7": "Udostępnianie między komputerami",
   "ef53234e7822c472": "Połącz środowisko, aby wyświetlać i tworzyć zaplanowane zadania.",
   "ef5fd3138f95f318": "Nie udało się wczytać wszystkich archiwów",
   "ef6f24ec951d5f6b": [
