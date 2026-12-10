@@ -2,7 +2,6 @@ import { useAtomValue } from "@effect/atom-react";
 import { threadKey } from "@t3tools/client-runtime/state/entities";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { ThreadHoverCardPopup } from "../ThreadHoverCard";
-import { SectionHeaderStatus } from "../ui/collapsible-section-header";
 import { SubagentTooltipContent } from "./SubagentTooltipContent";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
@@ -97,13 +96,14 @@ import { toastManager } from "../ui/toast";
 import { Spinner } from "../ui/spinner";
 import { cn } from "~/lib/utils";
 // bottega: Align lineage and side-chat folding with the unified thread details collapsible section.
+import { ThreadDetailsStoredCollapsibleSection } from "~/bottega/composer/ThreadDetailsCollapsibleSection";
+// bottega: Render subdued level-2 lineage group headers and text-aligned level-3 indentation.
 import {
-  ThreadDetailsDisclosureChevron,
-  ThreadDetailsStoredCollapsibleSection,
-} from "~/bottega/composer/ThreadDetailsCollapsibleSection";
+  THREAD_DETAILS_LINEAGE_NESTED_LIST_CLASS,
+  THREAD_DETAILS_LINEAGE_NESTED_MORE_CLASS,
+  ThreadDetailsLineageGroupHeader,
+} from "~/bottega/composer/ThreadDetailsLineageGroupHeader";
 import {
-  THREAD_DETAILS_PANEL_ICON_CLASS,
-  THREAD_DETAILS_PANEL_LABEL_CLASS,
   THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS,
   THREAD_DETAILS_PANEL_ROW_CONTENT_CLASS,
   THREAD_DETAILS_PANEL_SPLIT_SEPARATOR_CLASS,
@@ -123,6 +123,7 @@ function resolveThreadLineageWindow<Row>(
 function ThreadLineageRowList(props: {
   readonly hiddenCount: number;
   readonly onShowMore: () => void;
+  readonly nested?: boolean | undefined;
   readonly children: ReactNode;
 }) {
   const gt = useGT();
@@ -140,7 +141,11 @@ function ThreadLineageRowList(props: {
         ref={listRef}
         tabIndex={-1}
         aria-label={gt`Related threads`}
-        className="m-0 max-h-[13.5rem] list-none overflow-y-auto p-0 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70 has-data-workflow-expanded:max-h-[min(28rem,55dvh)]"
+        className={cn(
+          "m-0 max-h-[13.5rem] list-none overflow-y-auto p-0 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70 has-data-workflow-expanded:max-h-[min(28rem,55dvh)]",
+          // bottega: Indent level-3 rows under a collapsible subgroup to align with its label.
+          props.nested && THREAD_DETAILS_LINEAGE_NESTED_LIST_CLASS,
+        )}
       >
         {props.children}
       </ul>
@@ -148,9 +153,12 @@ function ThreadLineageRowList(props: {
         <button
           type="button"
           onClick={showMore}
-          className={`flex h-8 w-full cursor-pointer items-center rounded-lg ${THREAD_DETAILS_PANEL_ROW_CONTENT_CLASS} text-sm font-medium text-muted-foreground/70 hover:bg-black/[0.055] hover:text-foreground/80 dark:hover:bg-white/[0.075]`}
+          className={cn(
+            `flex h-8 w-full cursor-pointer items-center rounded-lg ${THREAD_DETAILS_PANEL_ROW_CONTENT_CLASS} text-xs font-medium text-muted-foreground/70 hover:bg-black/[0.055] hover:text-foreground/80 dark:hover:bg-white/[0.075]`,
+            props.nested && THREAD_DETAILS_LINEAGE_NESTED_MORE_CLASS,
+          )}
         >
-          <PlusIcon aria-hidden className="size-4 shrink-0" />
+          <PlusIcon aria-hidden className="size-3.5 shrink-0" />
           <T>
             Show <Var>{Math.min(props.hiddenCount, THREAD_LINEAGE_PAGE_COUNT)}</Var> more
           </T>
@@ -192,36 +200,23 @@ function ThreadLineageGroup<Row extends LineageRow>(props: {
   return (
     <div>
       {props.label ? (
-        <ThreadDetailsControl
-          aria-expanded={expanded}
-          onClick={() => {
+        // bottega: Step down subgroup visual weight while keeping counts and chevrons on the right rail.
+        <ThreadDetailsLineageGroupHeader
+          label={props.label}
+          count={props.rows.length}
+          failedCount={failedCount}
+          expanded={expanded}
+          onToggle={() => {
             const next = !expanded;
             if (props.onExpandedChange) props.onExpandedChange(next);
             else setUncontrolledExpanded(next);
           }}
-        >
-          <BotIcon aria-hidden className={THREAD_DETAILS_PANEL_ICON_CLASS} />
-          <span className={cn(THREAD_DETAILS_PANEL_LABEL_CLASS, "min-w-0 flex-1 truncate")}>
-            {props.label}
-          </span>
-          {failedCount > 0 ? (
-            <SectionHeaderStatus>
-              <T>
-                <Var>{failedCount}</Var> failed
-              </T>
-            </SectionHeaderStatus>
-          ) : null}
-          {expanded ? null : (
-            <span className="shrink-0 text-xs font-normal tabular-nums text-muted-foreground">
-              {props.rows.length}
-            </span>
-          )}
-          <ThreadDetailsDisclosureChevron expanded={expanded} />
-        </ThreadDetailsControl>
+        />
       ) : null}
       {expanded ? (
         <ThreadLineageRowList
           hiddenCount={hiddenCount}
+          nested={props.label !== null}
           onShowMore={() => setVisibleCount((count) => count + THREAD_LINEAGE_PAGE_COUNT)}
         >
           {props.children(visibleRows)}
@@ -371,7 +366,7 @@ function RemoteSubagentRow(props: {
   const opener = useLinkedThreadOpener(props.parentRef, remoteChild, title);
   const trigger = useSideThreadTrigger();
   return (
-    <li className="group relative flex h-8 items-center rounded-lg">
+    <li data-lineage-row="" className="group relative flex h-8 items-center rounded-lg">
       <Tooltip>
         <TooltipTrigger
           delay={200}
@@ -393,7 +388,11 @@ function RemoteSubagentRow(props: {
             status={status}
           />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-left text-sm font-medium leading-4 text-foreground/85">
+            {/* bottega: Inherit the panel row's 13px font size (regular when nested) so child text never outweighs headers. */}
+            <span
+              data-lineage-row-title=""
+              className="block truncate text-left font-medium leading-4 text-foreground/85"
+            >
               {title}
             </span>
           </span>
@@ -502,7 +501,8 @@ function DelegatedFromRow(props: {
             status={null}
           />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-left text-sm font-medium leading-4 text-foreground/85">
+            {/* bottega: Inherit the panel row's 13px font size to match the inspector scale. */}
+            <span className="block truncate text-left font-medium leading-4 text-foreground/85">
               {title}
             </span>
           </span>
@@ -987,7 +987,11 @@ export function ThreadRelationshipsPanel(props: {
           status={rowStatus}
         />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-left text-sm font-medium leading-4 text-foreground/85">
+          {/* bottega: Inherit the panel row's 13px font size (regular when nested) so child text never outweighs headers. */}
+          <span
+            data-lineage-row-title=""
+            className="block truncate text-left font-medium leading-4 text-foreground/85"
+          >
             {threadTitle}
           </span>
         </span>
@@ -1052,7 +1056,11 @@ export function ThreadRelationshipsPanel(props: {
       );
     }
     return (
-      <li key={threadId} className="group relative flex h-8 items-center rounded-lg">
+      <li
+        key={threadId}
+        data-lineage-row=""
+        className="group relative flex h-8 items-center rounded-lg"
+      >
         {isMergeTarget ? (
           <div className={THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS}>
             <Tooltip>
@@ -1163,7 +1171,8 @@ export function ThreadRelationshipsPanel(props: {
       >
         <MoreHorizontalIcon className="size-3.5" />
       </MenuTrigger>
-      <MenuPopup align="end" className="min-w-60 max-w-(--available-width)">
+      {/* bottega: Anchor the menu to the trigger's start edge now that header actions sit beside the title. */}
+      <MenuPopup align="start" className="min-w-60 max-w-(--available-width)">
         <MenuItem onClick={() => void detach()}>
           <UnplugIcon className="size-3.5" />
           <T>Disconnect agent session</T>

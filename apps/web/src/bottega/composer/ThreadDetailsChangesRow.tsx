@@ -1,20 +1,23 @@
 /**
  * [INPUT]: Branch diff totals, comparison base label, breakdown tooltip data, and open-diff callback.
- * [OUTPUT]: Two-line borderless Changes row so large diff counts never truncate the comparison base.
+ * [OUTPUT]: Single-line borderless Changes row with diff counts, trailing chevron, and breakdown tooltip.
  * [POS]: Bottega's redesigned working-tree Changes row inside GitActionsControl.
  * [PROTOCOL]: Update this header when making changes.
  */
 import { formatDiffCount } from "@t3tools/client-runtime/diff-count";
 import type { PullRequestChangeBreakdown } from "@t3tools/contracts";
-import { T, useGT } from "gt-react";
-import { FileDiffIcon } from "lucide-react";
+import { T } from "gt-react";
+import { ChevronRightIcon, FileDiffIcon } from "lucide-react";
 import { useId } from "react";
 
 import { ChangeBreakdownGrid } from "~/components/pullRequest/ChangeBreakdownGrid";
 import { ThreadDetailsControl } from "~/components/chat/ThreadDetailsControl";
-import { THREAD_DETAILS_PANEL_ICON_CLASS } from "~/components/chat/threadDetailsPanelStyles";
-import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
+import {
+  THREAD_DETAILS_PANEL_ICON_CLASS,
+  THREAD_DETAILS_PANEL_LABEL_CLASS,
+} from "~/components/chat/threadDetailsPanelStyles";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
+import { cn } from "~/lib/utils";
 
 export function ThreadDetailsChangesRow({
   changesBaseLabel,
@@ -27,15 +30,11 @@ export function ThreadDetailsChangesRow({
   readonly changesBreakdown: PullRequestChangeBreakdown | null;
   readonly onOpenChanges?: (() => void) | undefined;
 }) {
-  const gt = useGT();
   const labelId = useId();
   const baseId = useId();
   const countsId = useId();
   const hasCounts = changesTotals.insertions > 0 || changesTotals.deletions > 0;
-  const showSecondLine = changesBaseLabel !== null || onOpenChanges !== undefined;
-  const labelledBy = [labelId, changesBaseLabel ? baseId : null, countsId]
-    .filter(Boolean)
-    .join(" ");
+  const hasTooltip = changesBaseLabel !== null || (changesBreakdown !== null && hasCounts);
 
   return (
     <Tooltip>
@@ -46,68 +45,72 @@ export function ThreadDetailsChangesRow({
             variant="ghost"
             size="sm"
             part="row"
-            multiline={showSecondLine}
-            aria-labelledby={labelledBy}
+            data-code-row=""
+            aria-labelledby={
+              changesBaseLabel ? `${labelId} ${baseId} ${countsId}` : `${labelId} ${countsId}`
+            }
             disabled={!onOpenChanges}
             onClick={onOpenChanges}
+            className="group/changes-row"
           />
         }
       >
-        <span className="flex w-full min-w-0 flex-col gap-0.5">
-          <span className="flex w-full min-w-0 items-center gap-2.5">
-            <FileDiffIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
-            <span id={labelId} className="shrink-0">
-              <T>Changes</T>
-            </span>
-            <span
-              id={countsId}
-              className="ms-auto flex shrink-0 items-baseline gap-2 ps-2 font-mono text-xs tabular-nums"
-            >
-              <span
-                className={
-                  changesTotals.insertions
-                    ? "text-diff-addition-foreground"
-                    : "text-muted-foreground"
-                }
-              >
-                +{formatDiffCount(changesTotals.insertions)}
-              </span>
-              <span
-                className={
-                  changesTotals.deletions
-                    ? "text-diff-deletion-foreground"
-                    : "text-muted-foreground"
-                }
-              >
-                -{formatDiffCount(changesTotals.deletions)}
-              </span>
-            </span>
-          </span>
-          {showSecondLine ? (
-            <span className="flex w-full min-w-0 items-center justify-between gap-2 ps-6.5 text-2xs font-normal text-muted-foreground">
-              {changesBaseLabel ? (
-                <SharedTooltipTrigger
-                  render={<span className="pointer-events-auto min-w-0 truncate" />}
-                  label={changesBaseLabel}
-                  className="max-w-96 break-words"
-                >
-                  <span id={baseId}>{changesBaseLabel}</span>
-                </SharedTooltipTrigger>
-              ) : (
-                <span aria-hidden />
-              )}
-              {onOpenChanges ? <span className="shrink-0">{gt`View diff`}</span> : null}
-            </span>
-          ) : null}
+        <FileDiffIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
+        <span
+          id={labelId}
+          data-code-row-title=""
+          className={cn("shrink-0", THREAD_DETAILS_PANEL_LABEL_CLASS)}
+        >
+          <T>Changes</T>
         </span>
-      </TooltipTrigger>
-      {changesBreakdown && hasCounts ? (
-        // Base UI fixes the popup width on open; remeasure when the breakdown changes.
-        <TooltipPopup key={JSON.stringify(changesBreakdown)} side="bottom">
-          <ChangeBreakdownGrid
-            breakdown={changesBreakdown}
-            total={{ additions: changesTotals.insertions, deletions: changesTotals.deletions }}
+        {changesBaseLabel ? (
+          <span id={baseId} className="sr-only">
+            {changesBaseLabel}
+          </span>
+        ) : null}
+        <span
+          id={countsId}
+          className="ms-auto flex shrink-0 items-baseline gap-2 ps-2 font-mono text-xs tabular-nums"
+        >
+          <span
+            className={
+              changesTotals.insertions ? "text-diff-addition-foreground" : "text-muted-foreground"
+            }
+          >
+            +{formatDiffCount(changesTotals.insertions)}
+          </span>
+          <span
+            className={
+              changesTotals.deletions ? "text-diff-deletion-foreground" : "text-muted-foreground"
+            }
+          >
+            -{formatDiffCount(changesTotals.deletions)}
+          </span>
+        </span>
+        {onOpenChanges ? (
+          <ChevronRightIcon
+            aria-hidden
+            className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-150 ease-out group-hover/changes-row:translate-x-0.5 motion-reduce:transition-none rtl:rotate-180"
           />
+        ) : null}
+      </TooltipTrigger>
+      {hasTooltip ? (
+        // Base UI fixes the popup width on open; remeasure when the breakdown changes.
+        <TooltipPopup
+          key={`${changesBaseLabel ?? ""}:${JSON.stringify(changesBreakdown)}`}
+          side="bottom"
+        >
+          <div className="flex flex-col gap-1.5">
+            {changesBaseLabel ? (
+              <span className="text-xs text-muted-foreground">{changesBaseLabel}</span>
+            ) : null}
+            {changesBreakdown && hasCounts ? (
+              <ChangeBreakdownGrid
+                breakdown={changesBreakdown}
+                total={{ additions: changesTotals.insertions, deletions: changesTotals.deletions }}
+              />
+            ) : null}
+          </div>
         </TooltipPopup>
       ) : null}
     </Tooltip>

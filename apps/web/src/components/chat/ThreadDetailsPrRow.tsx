@@ -1,15 +1,16 @@
-import { resolvePullRequestDetailChecks } from "@t3tools/client-runtime/pull-request-checks";
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
-import { changeRequestTermKind } from "../pullRequest/changeRequestTerm";
 import { T, useGT, useMessages, Var, select } from "gt-react";
 // bottega: Share numeric columns across the file total and its breakdown.
 import { ThreadPullRequestChanges } from "~/bottega/sourceControl/ThreadPullRequestChanges";
+// bottega: Share PR detail, checks, action runner, and merge dialog with fused repository workflows.
+import {
+  usePullRequestLifecycle,
+  type PullRequestLifecycle,
+} from "~/bottega/composer/usePullRequestLifecycle";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { preloadPullRequestDetailPanel } from "./rightPanelSurfacePreload";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
-import { selectEnvironmentQueryData } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import type { EnvironmentId, ProjectId, PullRequestRef } from "@t3tools/contracts";
+import type { EnvironmentId, PullRequestRef } from "@t3tools/contracts";
 import {
   ArrowUpRightIcon,
   EyeIcon,
@@ -17,62 +18,23 @@ import {
   GitBranchIcon,
   TriangleAlertIcon,
 } from "lucide-react";
-import { AsyncResult } from "effect/reactivity";
-import { useState, type MouseEvent as ReactMouseEvent } from "react";
+import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 
 import type { ComposerThreadTarget } from "~/composerDraftStore";
-import { useLiveRefresh } from "~/hooks/useLiveRefresh";
-import { usePullRequestChecksRefresh } from "~/hooks/usePullRequestChecksRefresh";
 import { cn } from "~/lib/utils";
-import { useServerConfigs } from "~/state/entities";
-import { pullRequestEnvironment } from "~/state/pullRequests";
-import { useUiStateStore } from "~/uiStateStore";
-import {
-  useEnvironmentQueryIsNewer,
-  useEnvironmentQueryRefresh,
-  useEnvironmentQuerySelector,
-} from "~/state/query";
 
-import {
-  buildFixFindingsHandoff,
-  buildResolveConflictsPrompt,
-  classifyPullRequestChecks,
-  describePullRequestChecks,
-  isPullRequestConflicting,
-  resolvePullRequestMergeMethod,
-  allowedPullRequestMergeMethods,
-  resolveThreadPanelPullRequestAction,
-} from "../pullRequest/pullRequestDetail.logic";
+import { describePullRequestChecks } from "../pullRequest/pullRequestDetail.logic";
 import { PullRequestChecksPopover } from "../pullRequest/PullRequestChecksPopover";
 import {
-  pullRequestChecksState,
   PullRequestCheckStatusIcon,
   resolvePullRequestState,
 } from "../pullRequest/pullRequestPresentation";
-import {
-  usePullRequestActionRunner,
-  usePullRequestDefaultMergeMethodResolver,
-  usePullRequestHandoffs,
-  writeHandoffToComposer,
-  type PullRequestThreadTask,
-} from "../pullRequest/usePullRequestActions";
 import {
   ChangeRequestStatusIcon,
   type PrStatusIndicator,
   type ThreadPr,
 } from "../ThreadStatusIndicators";
-import {
-  AlertDialog,
-  AlertDialogClose,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogPopup,
-  AlertDialogTitle,
-} from "../ui/alert-dialog";
-import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
-import { toastManager } from "../ui/toast";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import {
   THREAD_DETAILS_PANEL_ICON_CLASS,
@@ -80,10 +42,6 @@ import {
   THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS,
   THREAD_DETAILS_PANEL_SPLIT_SEPARATOR_CLASS,
 } from "./threadDetailsPanelStyles";
-
-// A null checks response is settled; polling cannot find checks.
-const isSettledWithoutChecks = (result: AsyncResult.AsyncResult<unknown, unknown>) =>
-  result._tag === "Success" && result.value === null;
 
 export function ThreadDetailsPrRow({
   environmentId,
@@ -97,6 +55,10 @@ export function ThreadDetailsPrRow({
   onActed,
   onStopWatching,
   composerTarget,
+  // bottega: Allow fused repository blocks to share one lifecycle runner, hide duplicate trailing CTAs, and show badges.
+  lifecycle: externalLifecycle,
+  hideTrailingAction = false,
+  metaBadge = null,
 }: {
   environmentId: EnvironmentId;
   pr: ThreadPr;
@@ -110,149 +72,41 @@ export function ThreadDetailsPrRow({
   onStopWatching?: (() => void) | undefined;
   /** Fix and Resolve write here instead of checking the pull request out in a new thread. */
   composerTarget?: ComposerThreadTarget | undefined;
+  lifecycle?: PullRequestLifecycle | undefined;
+  hideTrailingAction?: boolean;
+  metaBadge?: ReactNode;
 }) {
   const gt = useGT();
   const m = useMessages();
-  const serverConfigs = useServerConfigs();
-  const supportsPullRequests = serverConfigs.get(environmentId) !== undefined;
-  const repository = sourceControlClients.repositorySelector(project?.repositoryIdentity);
-  const reference: PullRequestRef | null =
-    supportsPullRequests && project !== null
-      ? linkedReference
-        ? { ...linkedReference, projectId: project.id as ProjectId }
-        : repository !== null
-          ? { projectId: project.id as ProjectId, repository, number }
-          : null
-      : null;
-  const detailAtom =
-    reference === null
-      ? null
-      : pullRequestEnvironment.detail({
-          environmentId,
-          input: { ...reference, allowStale: false },
-        });
-  // Select query parts because polling rebuilds unchanged results.
-  const detailData = useEnvironmentQuerySelector(detailAtom, selectEnvironmentQueryData);
-  const detailQuery = useEnvironmentQueryRefresh(detailAtom);
-  const supportsChecks =
-    serverConfigs.get(environmentId)?.environment.capabilities.pullRequestChecks === true;
-  const checksAtom =
-    supportsChecks && reference !== null && detailData !== null
-      ? pullRequestEnvironment.checks({ environmentId, input: reference })
-      : null;
-  const checksData = useEnvironmentQuerySelector(checksAtom, selectEnvironmentQueryData);
-  const checksSettledEmpty = useEnvironmentQuerySelector(checksAtom, isSettledWithoutChecks);
-  const checksQuery = useEnvironmentQueryRefresh(checksAtom);
-  const checksAreNewer = useEnvironmentQueryIsNewer(checksAtom, detailAtom);
-  const detail = resolvePullRequestDetailChecks(detailData, checksData, checksAreNewer);
-  const terminology = sourceControlClients.get(
-    detail?.provider ?? project?.repositoryIdentity?.provider,
-  ).changeRequest;
-  const term = changeRequestTermKind(terminology);
-  const open = reference !== null && (detail?.state ?? pr?.state) === "open";
-  const refreshKey = `${environmentId}:${project?.id}:${reference?.host}:${reference?.repository}:${number}`;
-  useLiveRefresh(
-    () => {
-      if (!detailQuery.isPending()) detailQuery.refresh();
-    },
-    { enabled: open, key: `workspace-pr:${refreshKey}`, intervalMs: 10 * 60_000 },
-  );
-  usePullRequestChecksRefresh({
-    refresh: () => {
-      if (!checksQuery.isPending() && !detailQuery.isPending()) checksQuery.refresh();
-    },
-    enabled: open && supportsChecks && !checksSettledEmpty,
-    key: `workspace-pr-checks:${refreshKey}`,
-    checks: detail?.checks ?? [],
-  });
-
-  const [armedMergeHead, setArmedMergeHead] = useState<string>();
-  const { actionPending, pendingAction, perform } = usePullRequestActionRunner({
+  // bottega: Reuse the fused lifecycle hook when provided; otherwise manage standalone PR actions here.
+  const internalLifecycle = usePullRequestLifecycle({
     environmentId,
+    enabled: externalLifecycle === undefined,
+    url: pr?.url,
+    number,
+    linkedReference,
+    project,
+    fallbackState: pr?.state ?? null,
+    onActed,
+    composerTarget,
+  });
+  const lifecycle = externalLifecycle ?? internalLifecycle;
+  const {
     reference,
-    // The row shows no diff, so a merge lands the head it had when the confirmation opened.
-    headSha: armedMergeHead ?? detail?.headSha,
-    terminology,
-    onSuccess: () => {
-      checksQuery.refresh();
-      onActed?.();
-    },
-    // A refused merge usually means the row is stale, so show what the host has now.
-    onFailure: () => detailQuery.refresh(),
-  });
-  const { handoff, startHandoff } = usePullRequestHandoffs({ environmentId, detail });
-  const lastSelectedMergeMethod = useUiStateStore((state) => state.pullRequestMergeMethod);
-  const resolveProjectDefaultMergeMethod = usePullRequestDefaultMergeMethodResolver(
-    environmentId,
-    (project?.id as ProjectId | undefined) ?? null,
-  );
-  const [confirmingMerge, setConfirmingMerge] = useState(false);
-
-  const rowAction =
-    pendingAction === "ready" || pendingAction === "merge"
-      ? pendingAction
-      : resolveThreadPanelPullRequestAction(detail);
-  if (confirmingMerge && rowAction !== "merge") {
-    setConfirmingMerge(false);
-  }
-  const conflicting = isPullRequestConflicting(detail);
-  const checksState = detail === null ? "none" : classifyPullRequestChecks(detail.checks);
-  const checksRollup = detail === null ? null : pullRequestChecksState(detail.checks);
-  const selectedMergeMethod = resolvePullRequestMergeMethod(
-    allowedPullRequestMergeMethods(detail),
-    null,
-    resolveProjectDefaultMergeMethod(),
-    lastSelectedMergeMethod,
-  );
-  const mergeMethodKey =
-    selectedMergeMethod === "fast-forward" ? "fastForward" : selectedMergeMethod;
-
-  const handOff = (kind: "conflicts" | "findings", task: PullRequestThreadTask) => {
-    if (composerTarget === undefined) {
-      void startHandoff(kind, task);
-      return;
-    }
-    writeHandoffToComposer(composerTarget, task);
-    toastManager.add({
-      type: "success",
-      title: gt`Added to the composer`,
-      description: gt`The task is in the composer. Read it over, then send.`,
-    });
-  };
-
-  const startResolveConflicts = () => {
-    if (detail === null) return;
-    handOff("conflicts", {
-      prompt: buildResolveConflictsPrompt({
-        number: detail.number,
-        url: detail.url,
-        headBranch: detail.headBranch,
-        baseBranch: detail.baseBranch,
-        inThisThread: composerTarget !== undefined,
-      }),
-    });
-  };
-
-  const startFixChecks = () => {
-    if (detail === null) return;
-    handOff(
-      "findings",
-      buildFixFindingsHandoff({
-        number: detail.number,
-        title: detail.title,
-        url: detail.url,
-        headBranch: detail.headBranch,
-        baseBranch: detail.baseBranch,
-        state: detail.state,
-        isDraft: detail.isDraft,
-        reviewThreads: [],
-        comments: [],
-        checks: detail.checks,
-        commentsTruncated: false,
-        inThisThread: composerTarget !== undefined,
-      }),
-    );
-  };
+    detail,
+    term,
+    conflicting,
+    checksState,
+    checksRollup,
+    rowAction,
+    actionPending,
+    handoff,
+    mergeMethodKey,
+    startResolveConflicts,
+    startFixChecks,
+    markReady,
+    openMergeConfirm,
+  } = lifecycle;
 
   const statePresentation =
     detail === null
@@ -434,7 +288,7 @@ export function ThreadDetailsPrRow({
                 other: "pull request",
               },
             )} as ready for review`,
-            onClick: () => void perform("ready"),
+            onClick: markReady,
           }
         : rowAction === "fix"
           ? {
@@ -478,10 +332,7 @@ export function ThreadDetailsPrRow({
                     other: "merge",
                   },
                 )})`,
-                onClick: () => {
-                  setArmedMergeHead(detail?.headSha);
-                  setConfirmingMerge(true);
-                },
+                onClick: openMergeConfirm,
               }
             : null;
 
@@ -552,13 +403,15 @@ export function ThreadDetailsPrRow({
 
   const showChecks = detail !== null && checksRollup !== null && !conflicting && !detail.isDraft;
 
+  const visibleTrailingAction = hideTrailingAction ? null : trailingAction;
+
   return (
     <>
       {/* bottega: Show the title as soon as it is known, including from the saved PR link. */}
-      {title || showChecks || trailingAction !== null ? (
+      {title || showChecks || visibleTrailingAction !== null || metaBadge !== null ? (
         <div className="grid grid-cols-[auto_minmax(0,1fr)] pb-1 pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_button]:min-w-11">
           {openRow(title || label, "summaryTitle")}
-          <div className="col-start-2 flex min-w-0 items-center gap-1 pe-2.5 text-xs text-muted-foreground">
+          <div className="col-start-2 flex min-w-0 items-center gap-1.5 pe-2.5 text-xs text-muted-foreground">
             {title ? (
               <span aria-hidden className="shrink-0 tabular-nums">
                 #{number}
@@ -573,7 +426,8 @@ export function ThreadDetailsPrRow({
               />
             ) : null}
             <span aria-hidden className="flex-1" />
-            {trailingAction ? (
+            {metaBadge}
+            {visibleTrailingAction ? (
               <SharedTooltipTrigger
                 render={
                   <ThreadDetailsControl
@@ -581,15 +435,17 @@ export function ThreadDetailsPrRow({
                     variant="ghost"
                     size="sm"
                     part="meta"
-                    tone={trailingAction.destructive ? "destructive" : "primary"}
+                    tone={visibleTrailingAction.destructive ? "destructive" : "primary"}
                     disabled={actionPending || handoff !== null}
-                    onClick={trailingAction.onClick}
+                    onClick={visibleTrailingAction.onClick}
                   />
                 }
-                label={trailingAction.tooltip}
+                label={visibleTrailingAction.tooltip}
               >
-                {trailingAction.pending ? trailingAction.pendingLabel : trailingAction.label}
-                {trailingAction.suffix}
+                {visibleTrailingAction.pending
+                  ? visibleTrailingAction.pendingLabel
+                  : visibleTrailingAction.label}
+                {visibleTrailingAction.suffix}
               </SharedTooltipTrigger>
             ) : null}
             {watchControl("icon")}
@@ -604,51 +460,7 @@ export function ThreadDetailsPrRow({
       ) : (
         openRow(label, "row")
       )}
-      {rowAction === "merge" ? (
-        <AlertDialog open={confirmingMerge} onOpenChange={(open) => setConfirmingMerge(open)}>
-          <AlertDialogPopup>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {gt`Merge ${select(
-                  { term },
-                  {
-                    mr: "merge request",
-                    cr: "change request",
-                    other: "pull request",
-                  },
-                )}?`}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {gt`This merges #${{ number }} using ${select(
-                  { method: mergeMethodKey },
-                  {
-                    merge: "merge",
-                    squash: "squash",
-                    rebase: "rebase",
-                    fastForward: "fast-forward",
-                    other: "merge",
-                  },
-                )}.`}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogClose render={<Button variant="outline" size="sm" />}>
-                <T>Cancel</T>
-              </AlertDialogClose>
-              <Button
-                size="sm"
-                disabled={actionPending}
-                onClick={() => {
-                  setConfirmingMerge(false);
-                  void perform("merge", selectedMergeMethod);
-                }}
-              >
-                <T context="verb, merges a pull request">Merge</T>
-              </Button>
-            </AlertDialogFooter>
-          </AlertDialogPopup>
-        </AlertDialog>
-      ) : null}
+      {externalLifecycle === undefined ? internalLifecycle.mergeDialog : null}
     </>
   );
 }

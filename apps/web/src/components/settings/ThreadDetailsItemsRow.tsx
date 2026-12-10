@@ -17,8 +17,9 @@ import {
   resolveThreadDetailsOrder,
   resolveThreadDetailsVisibility,
   RESET_THREAD_DETAILS_ITEMS,
-  THREAD_DETAILS_ITEMS,
 } from "../chat/threadDetailsItems";
+// bottega: Count the grouped user-facing Thread details menu entries.
+import { countEnabledThreadDetailsMenuEntries } from "~/bottega/composer/threadDetailsMenuEntries";
 import { Menu, MenuPopup, MenuTrigger } from "../ui/menu";
 // bottega: Match the adjacent Appearance dropdowns.
 import { SelectButton } from "../ui/select";
@@ -30,7 +31,7 @@ export function ThreadDetailsItemsRow() {
   const searchableSetting = useSearchableSetting();
   const visibility = useClientSettings(resolveThreadDetailsVisibility);
   const order = useClientSettings(resolveThreadDetailsOrder);
-  const enabled = THREAD_DETAILS_ITEMS.filter((item) => visibility[item.id]).length;
+  const { enabled, total } = countEnabledThreadDetailsMenuEntries(visibility);
   return (
     <SettingsRow
       {...searchableSetting("thread-details-items")}
@@ -53,11 +54,11 @@ export function ThreadDetailsItemsRow() {
         <div className="w-full sm:w-40">
           <Menu>
             <MenuTrigger
-              aria-label={gt`Thread details: ${{ enabled }} of ${{ total: THREAD_DETAILS_ITEMS.length }} on`}
+              aria-label={gt`Thread details: ${{ enabled }} of ${{ total }} on`}
               render={<SelectButton size="sm" className="min-w-0" />}
             >
               <T>
-                <Var>{enabled}</Var> of <Var>{THREAD_DETAILS_ITEMS.length}</Var> on
+                <Var>{enabled}</Var> of <Var>{total}</Var> on
               </T>
             </MenuTrigger>
             <MenuPopup align="end">

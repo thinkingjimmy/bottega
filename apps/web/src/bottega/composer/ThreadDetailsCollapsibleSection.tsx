@@ -9,7 +9,10 @@ import type { ComponentProps, ReactNode } from "react";
 
 import { ThreadDetailsControl } from "~/components/chat/ThreadDetailsControl";
 import { ThreadDetailsSection } from "~/components/chat/ThreadDetailsSection";
-import { THREAD_DETAILS_PANEL_LABEL_CLASS } from "~/components/chat/threadDetailsPanelStyles";
+import {
+  THREAD_DETAILS_PANEL_CONTROL_TEXT_CLASS,
+  THREAD_DETAILS_PANEL_LABEL_CLASS,
+} from "~/components/chat/threadDetailsPanelStyles";
 import { cn } from "~/lib/utils";
 import {
   type ThreadDetailsCollapsibleSectionId,
@@ -36,8 +39,10 @@ export function ThreadDetailsDisclosureChevron({
 }
 
 /**
- * Full-width 32px collapsible header row matching Option A's unified list grammar:
- * [15px icon] [13px medium label] ... [summary] [14px rotating >], with optional sibling actions.
+ * Full-width 32px collapsible header row matching Bottega's unified list grammar:
+ * [15px icon] [13px medium label] [optional sibling actions] ... [summary] [14px rotating >].
+ * Keeps every section's summary and disclosure chevron locked to the same far-right rail
+ * without nesting interactive controls inside the toggle button.
  */
 export function ThreadDetailsCollapsibleHeader({
   headingId,
@@ -65,16 +70,64 @@ export function ThreadDetailsCollapsibleHeader({
   readonly bodyId?: string | undefined;
   readonly className?: string | undefined;
 }) {
+  if (!actions) {
+    return (
+      <div className={cn("flex min-w-0 items-center", className)}>
+        <h3 id={headingId} aria-label={accessibleTitle} className="m-0 min-w-0 flex-auto">
+          <ThreadDetailsControl
+            part="row"
+            aria-expanded={expanded}
+            aria-controls={expanded ? bodyId : undefined}
+            aria-label={ariaLabel}
+            onClick={onToggle}
+            className="active:scale-100"
+          >
+            <span
+              aria-hidden
+              className="inline-flex size-4 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-[15px]"
+            >
+              {icon}
+            </span>
+            <span className={cn("min-w-0 flex-1 truncate", THREAD_DETAILS_PANEL_LABEL_CLASS)}>
+              {title}
+            </span>
+            {summary ? (
+              <span className="flex shrink-0 items-center gap-1.5 text-xs font-normal tabular-nums text-muted-foreground">
+                {summary}
+              </span>
+            ) : null}
+            <ThreadDetailsDisclosureChevron expanded={expanded} />
+          </ThreadDetailsControl>
+        </h3>
+      </div>
+    );
+  }
+
   return (
-    <div className={cn("flex min-w-0 items-center gap-1", className)}>
-      <h3 id={headingId} aria-label={accessibleTitle} className="m-0 min-w-0 flex-auto">
-        <ThreadDetailsControl
-          part="row"
+    <div
+      className={cn(
+        "group/collapsible-header relative flex h-8 min-w-0 items-center gap-1.5 rounded-lg border border-transparent px-2.5",
+        "hover:bg-black/[0.035] dark:hover:bg-white/[0.08]",
+        "has-[>[data-header-actions]:hover]:bg-transparent dark:has-[>[data-header-actions]:hover]:bg-transparent",
+        "has-[>h3>button:focus-visible]:ring-2 has-[>h3>button:focus-visible]:ring-inset has-[>h3>button:focus-visible]:ring-ring has-[>h3>button:focus-visible]:ring-offset-1 has-[>h3>button:focus-visible]:ring-offset-background",
+        className,
+      )}
+    >
+      <h3
+        id={headingId}
+        aria-label={accessibleTitle}
+        className="m-0 flex min-w-0 shrink items-center"
+      >
+        <button
+          type="button"
           aria-expanded={expanded}
           aria-controls={expanded ? bodyId : undefined}
           aria-label={ariaLabel}
           onClick={onToggle}
-          className="active:scale-100"
+          className={cn(
+            "inline-flex h-8 min-w-0 max-w-full cursor-pointer items-center gap-2.5 whitespace-nowrap text-left outline-none before:absolute before:inset-0 before:rounded-lg",
+            THREAD_DETAILS_PANEL_CONTROL_TEXT_CLASS,
+          )}
         >
           <span
             aria-hidden
@@ -82,20 +135,24 @@ export function ThreadDetailsCollapsibleHeader({
           >
             {icon}
           </span>
-          <span className={cn("min-w-0 flex-1 truncate", THREAD_DETAILS_PANEL_LABEL_CLASS)}>
-            {title}
-          </span>
-          {summary ? (
-            <span className="flex shrink-0 items-center gap-1.5 text-xs font-normal tabular-nums text-muted-foreground">
-              {summary}
-            </span>
-          ) : null}
-          <ThreadDetailsDisclosureChevron expanded={expanded} />
-        </ThreadDetailsControl>
+          <span className={cn("min-w-0 truncate", THREAD_DETAILS_PANEL_LABEL_CLASS)}>{title}</span>
+        </button>
       </h3>
-      {actions ? (
-        <div className="flex shrink-[999] items-center gap-0.5 pe-0.5">{actions}</div>
-      ) : null}
+      <div
+        data-header-actions=""
+        className="relative z-10 flex min-w-6 shrink-[999] items-center gap-0.5 opacity-55 transition-opacity duration-150 group-hover/collapsible-header:opacity-100 focus-within:opacity-100 has-[[aria-expanded='true']]:opacity-100 has-[[data-popup-open]]:opacity-100 pointer-coarse:opacity-100 [@media(hover:none)]:opacity-100"
+      >
+        {actions}
+      </div>
+      <span aria-hidden className="pointer-events-none flex-1" />
+      <span className="pointer-events-none flex shrink-0 items-center gap-2.5">
+        {summary ? (
+          <span className="flex shrink-0 items-center gap-1.5 text-xs font-normal tabular-nums text-muted-foreground">
+            {summary}
+          </span>
+        ) : null}
+        <ThreadDetailsDisclosureChevron expanded={expanded} />
+      </span>
     </div>
   );
 }
