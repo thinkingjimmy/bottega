@@ -1,7 +1,7 @@
 /**
- * [INPUT]: The iOS workspace stack navigator driven through Chats Home, Settings Home, and modal routes.
- * [OUTPUT]: Regression coverage verifying full-screen modals unmount and cleanly restore the compact dock.
- * [POS]: Guards iOS Liquid Glass dock visibility across fullScreenModal and formSheet presentations.
+ * [INPUT]: The iOS workspace stack navigator driven through Chats Home, Settings Home, split inspector state, and modal routes.
+ * [OUTPUT]: Regression coverage verifying modal dock visibility and active-tab inspector scoping on iOS.
+ * [POS]: Guards iOS Liquid Glass dock visibility and prevents hidden split tabs from claiming shared inspector content.
  * [PROTOCOL]: Update this header when making changes.
  */
 import type { ParamListBase, StackNavigationState } from "@react-navigation/native";
@@ -16,6 +16,17 @@ type RouteEntry = { readonly key: string; readonly name: string; readonly presen
 const harness = vi.hoisted(() => ({
   screens: new Map<string, ScreenProps>(),
   routes: [] as RouteEntry[],
+  usesSplitView: false,
+  toggleAuxiliaryPane: vi.fn(),
+  splitHostProps: null as {
+    readonly showInspector?: boolean;
+    readonly onInspectorHide?: () => void;
+  } | null,
+  inspectorProps: null as {
+    readonly content?: unknown;
+    readonly overlay?: ReactNode;
+    readonly onClose?: () => void;
+  } | null,
 }));
 
 vi.mock("expo", () => ({
@@ -60,7 +71,17 @@ vi.mock("react-native-gesture-handler", () => ({
   GestureHandlerRootView: ({ children }: { readonly children?: ReactNode }) => children,
 }));
 vi.mock("react-native-screens", () => ({
-  Split: { Host: () => null, Column: () => null },
+  Split: {
+    Host: (props: {
+      readonly children?: ReactNode;
+      readonly showInspector?: boolean;
+      readonly onInspectorHide?: () => void;
+    }) => {
+      harness.splitHostProps = props;
+      return harness.usesSplitView ? <>{props.children}</> : null;
+    },
+    Column: ({ children }: { readonly children?: ReactNode }) => children,
+  },
   Stack: {
     Host: ({ children }: { readonly children?: ReactNode }) => children,
     Screen: (props: ScreenProps) => {
@@ -130,12 +151,12 @@ vi.mock("../../../components/ui/useControlTheme", () => ({
   useControlTheme: () => ({ colors: {}, colorScheme: "light" }),
 }));
 vi.mock("../../../native/native-layout-metrics", () => ({
-  useDeviceType: () => "phone",
+  useDeviceType: () => (harness.usesSplitView ? "pad" : "phone"),
   useNativeLayoutMetrics: () => ({ verticalBarEdge: "none" }),
 }));
 vi.mock("../../../native/NativeWorkspaceColumns", () => ({
   useNativeWorkspaceColumnsReady: () => true,
-  useNativeWorkspaceColumnsSupported: () => false,
+  useNativeWorkspaceColumnsSupported: () => harness.usesSplitView,
 }));
 vi.mock("../../../native/NativeColumnContent.ios", () => ({
   NativeColumnContent: ({ children }: { readonly children?: ReactNode }) => children,
@@ -148,15 +169,21 @@ vi.mock("../../../native/V5StackHeader.ios", () => ({
 }));
 vi.mock("../../layout/adaptive-workspace-context", () => ({
   useAdaptiveWorkspaceLayout: () => ({
-    layout: { variant: "compact", usesSplitView: false },
+    layout: {
+      variant: harness.usesSplitView ? "expanded" : "compact",
+      usesSplitView: harness.usesSplitView,
+    },
     startNewTask: vi.fn(),
   }),
 }));
 vi.mock("../../layout/AdaptiveWorkspaceLayout", () => ({
   useAdaptiveWorkspaceLayout: () => ({
-    layout: { variant: "compact", usesSplitView: false },
+    layout: {
+      variant: harness.usesSplitView ? "expanded" : "compact",
+      usesSplitView: harness.usesSplitView,
+    },
     setPrimarySidebarVisible: vi.fn(),
-    toggleAuxiliaryPane: vi.fn(),
+    toggleAuxiliaryPane: harness.toggleAuxiliaryPane,
     startNewTask: vi.fn(),
     openWorkspaceTab: vi.fn(),
     nativeInspectorWidth: 320,
@@ -290,7 +317,16 @@ vi.mock("../../layout/workspace/WorkspaceNativeTabs.ios", async () => {
 vi.mock("./IosWorkspaceComposeButton", () => ({
   IosWorkspaceComposeButton: () => <button>New chat</button>,
 }));
-vi.mock("../../layout/inspector-host", () => ({ InspectorColumnScreens: () => null }));
+vi.mock("../../layout/inspector-host", () => ({
+  InspectorColumnScreens: (props: {
+    readonly content?: unknown;
+    readonly overlay?: ReactNode;
+    readonly onClose?: () => void;
+  }) => {
+    harness.inspectorProps = props;
+    return null;
+  },
+}));
 vi.mock("../../layout/WorkspaceEmptyDetail", () => ({ WorkspaceEmptyDetail: () => null }));
 vi.mock("../../layout/workspace-pane-divider", () => ({ WorkspacePaneDivider: () => null }));
 vi.mock("../../layout/useCollapsedSplitColumn", () => ({
@@ -305,6 +341,10 @@ vi.mock("../../layout/useWorkspaceSidebarHeaderItem", () => ({
 }));
 
 import { createWorkspaceStackNavigator } from "../../layout/createWorkspaceStackNavigator.ios";
+import {
+  NativeWorkspaceInspectorContext,
+  NativeWorkspaceTabActivityContext,
+} from "../../../native/v5-workspace-context";
 
 const Stack = createWorkspaceStackNavigator();
 
@@ -317,14 +357,42 @@ function fire(
   act(() => handler());
 }
 
-function mountNavigator(initialRoutes: RouteEntry[]) {
+function mountNavigator(
+  initialRoutes: RouteEntry[],
+  options?: {
+    readonly usesSplitView?: boolean;
+    readonly tabActive?: boolean;
+    readonly inspector?: {
+      readonly content: { readonly active: string; readonly panes: readonly [] } | undefined;
+      readonly visible: boolean;
+    };
+  },
+) {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   harness.screens.clear();
   harness.routes = initialRoutes;
+  harness.usesSplitView = options?.usesSplitView ?? false;
+  harness.toggleAuxiliaryPane.mockReset();
+  harness.splitHostProps = null;
+  harness.inspectorProps = null;
   const host = document.createElement("div");
   const root = createRoot(host);
   const Navigator = Stack.Navigator as unknown as () => ReactNode;
-  const render = () => act(() => root.render(<Navigator />));
+  const tabActivity =
+    options?.tabActive === undefined
+      ? null
+      : { active: options.tabActive, isActive: () => options.tabActive! };
+  const inspector = options?.inspector ?? { content: undefined, visible: false };
+  const render = () =>
+    act(() =>
+      root.render(
+        <NativeWorkspaceInspectorContext value={inspector}>
+          <NativeWorkspaceTabActivityContext value={tabActivity}>
+            <Navigator />
+          </NativeWorkspaceTabActivityContext>
+        </NativeWorkspaceInspectorContext>,
+      ),
+    );
   render();
   return {
     dockMounted: () => host.querySelector('[role="tablist"]') !== null,
@@ -334,6 +402,7 @@ function mountNavigator(initialRoutes: RouteEntry[]) {
     },
     [Symbol.dispose]() {
       act(() => root.unmount());
+      harness.usesSplitView = false;
       vi.unstubAllGlobals();
     },
   };
@@ -385,4 +454,35 @@ it("keeps the iOS dock mounted behind a formSheet opened from Home", () => {
     { key: "sheet-1", name: "GitOverview", presentation: "formSheet" },
   ]);
   expect(nav.dockMounted()).toBe(true);
+});
+
+it("scopes shared iOS split inspector content and visibility to the active workspace tab", () => {
+  const homeRoutes = [{ key: "home", name: "Home" }];
+  const content = { active: "preview", panes: [] as const };
+
+  {
+    using _hiddenTab = mountNavigator(homeRoutes, {
+      usesSplitView: true,
+      tabActive: false,
+      inspector: { content, visible: true },
+    });
+    expect(harness.splitHostProps?.showInspector).toBe(false);
+    expect(harness.inspectorProps?.content).toBeUndefined();
+    expect(harness.inspectorProps?.overlay).toBeNull();
+    harness.splitHostProps?.onInspectorHide?.();
+    expect(harness.toggleAuxiliaryPane).not.toHaveBeenCalled();
+  }
+
+  {
+    using _activeTab = mountNavigator(homeRoutes, {
+      usesSplitView: true,
+      tabActive: true,
+      inspector: { content, visible: true },
+    });
+    expect(harness.splitHostProps?.showInspector).toBe(true);
+    expect(harness.inspectorProps?.content).toBe(content);
+    expect(harness.inspectorProps?.overlay).toBeTruthy();
+    harness.splitHostProps?.onInspectorHide?.();
+    expect(harness.toggleAuxiliaryPane).toHaveBeenCalledTimes(1);
+  }
 });
