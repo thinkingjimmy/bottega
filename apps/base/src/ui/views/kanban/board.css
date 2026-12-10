@@ -378,5 +378,5 @@ button.board-empty:hover {
   border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
 }
 .kanban-board[data-mobile] .board-lane-scroll {
-  padding-bottom: 84px;
+  padding-bottom: calc(84px + var(--bottega-safe-bottom, env(safe-area-inset-bottom)));
 }

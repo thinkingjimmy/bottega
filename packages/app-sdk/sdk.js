@@ -153,7 +153,14 @@
         context = Object.freeze({ ...context, canWrite: payload });
       } else if (event === "pinchange" && payload && typeof payload === "object") {
         context = Object.freeze({ ...context, pin: payload });
-      } else if (event !== "agentdone" && event !== "openmenu" && event !== "back") {
+      } else if (event === "bottominsetchange" && typeof payload === "number") {
+        context = Object.freeze({ ...context, bottomInset: payload });
+      } else if (
+        event !== "agentdone" &&
+        event !== "openmenu" &&
+        event !== "back" &&
+        event !== "dockaction"
+      ) {
         return;
       }
       for (const listener of listeners.get(event) ?? []) callListener(listener, payload);
@@ -204,6 +211,7 @@
       ...(capabilities?.setHeader
         ? { setHeader: (header) => request("ui.setHeader", header) }
         : {}),
+      ...(capabilities?.setDock ? { setDock: (dock) => request("ui.setDock", dock) } : {}),
       ...(capabilities?.togglePin ? { togglePin: () => request("ui.togglePin", {}) } : {}),
     });
   }
@@ -360,6 +368,8 @@
           "openmenu",
           "back",
           "pinchange",
+          "dockaction",
+          "bottominsetchange",
         ].includes(event) ||
         typeof listener !== "function"
       ) {

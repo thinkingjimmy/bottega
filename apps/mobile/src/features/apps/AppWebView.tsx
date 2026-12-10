@@ -16,6 +16,8 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   BOTTEGA_BASE_APP_ID,
   type AppDetail,
+  type BaseDock,
+  type BaseDockAction,
   type BaseHeader,
   type BasePinState,
   type EnvironmentId,
@@ -52,17 +54,24 @@ export function AppWebView(props: {
   readonly origin: string;
   readonly route?: string | undefined;
   readonly pin?: BasePinState | undefined;
+  readonly bottomInset?: number | undefined;
   readonly openMenuSignal?: number | undefined;
   readonly backSignal?: number | undefined;
+  readonly dockActionRequest?:
+    | { readonly seq: number; readonly action: BaseDockAction }
+    | null
+    | undefined;
   readonly onRoute: (route: string) => void;
   readonly onTask: (threadId: ThreadId) => void;
   readonly onHeader?: ((header: BaseHeader) => void) | undefined;
+  readonly onDock?: ((dock: BaseDock | null) => void) | undefined;
   readonly onTogglePin?: (() => Promise<void> | void) | undefined;
 }) {
   const [active, setActive] = useState({ app: props.app, attempt: 0 });
   const { projectId, appId } = props.app;
   const retry = async () => {
     props.onHeader?.({});
+    props.onDock?.(null);
     const app = await runAppCommand(appAtomRegistry, mobileApps.getAppAccess, {
       environmentId: props.environmentId,
       input: { projectId, appId, embedOrigin: props.origin },
@@ -78,11 +87,14 @@ function AppDocument({
   origin,
   route = "",
   pin,
+  bottomInset,
   openMenuSignal = 0,
   backSignal = 0,
+  dockActionRequest = null,
   onRoute,
   onTask,
   onHeader,
+  onDock,
   onTogglePin,
   retry,
 }: Parameters<typeof AppWebView>[0] & { retry: () => Promise<void> }) {
@@ -100,6 +112,7 @@ function AppDocument({
     locale,
     canWrite: canExec && canMigrate && canUpload,
     ...(pin ? { pin } : {}),
+    ...(typeof bottomInset === "number" ? { bottomInset } : {}),
   };
   const bridge = useRef<ReturnType<typeof createAppBridge> | null>(null);
   const receive = useRef<((data: unknown) => void) | undefined>(undefined);
@@ -159,6 +172,9 @@ function AppDocument({
   const handleHeader = useEffectEvent((header: BaseHeader) => {
     onHeader?.(header);
   });
+  const handleDock = useEffectEvent((dock: BaseDock | null) => {
+    onDock?.(dock);
+  });
   const handleTogglePin = useEffectEvent(async () => {
     await onTogglePin?.();
   });
@@ -186,6 +202,7 @@ function AppDocument({
       onTask,
       onRoute,
       ...(onHeader ? { onHeader: handleHeader } : {}),
+      ...(onDock ? { onDock: handleDock } : {}),
       ...(onTogglePin ? { onTogglePin: handleTogglePin } : {}),
       taskStatus: (threadId) =>
         Atom.map(
@@ -222,6 +239,8 @@ function AppDocument({
       connection.close();
       bridge.current = null;
       receive.current = undefined;
+      handleHeader({});
+      handleDock(null);
     };
   }, []);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Send native appearance, permissions and language changes to the active document.
@@ -245,12 +264,20 @@ function AppDocument({
     lastBackSignal.current = backSignal;
     bridge.current?.goBack();
   }, [backSignal]);
+  const lastDockActionSeq = useRef(dockActionRequest?.seq ?? 0);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Forward native bottom dock taps into the Base WebView.
+  useEffect(() => {
+    if (!dockActionRequest || dockActionRequest.seq === lastDockActionSeq.current) return;
+    lastDockActionSeq.current = dockActionRequest.seq;
+    bridge.current?.dockAction(dockActionRequest.action);
+  }, [dockActionRequest]);
 
   function fail() {
     clearTimeout(timer.current);
     bridge.current?.close();
     receive.current = undefined;
     handleHeader({});
+    handleDock(null);
     setStatus("failed");
   }
 

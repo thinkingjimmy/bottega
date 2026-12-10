@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -28,8 +28,10 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "../../components/overlays/dropdown-menu";
+import type { BaseDock, BaseDockAction, BaseDockItem } from "@t3tools/contracts/baseRoutes";
 import type { Filter, View } from "../../core/model/views";
 import type { BaseTable } from "../../data/catalog";
+import { sdk } from "../../data/sdk";
 import { useBaseText } from "../i18n/translate";
 import { ColumnMenuItems, columnIcon, type ColumnActions } from "./ColumnMenu";
 import { FilterForm } from "./Filters";
@@ -41,6 +43,8 @@ export function MobileActionDock({
   view,
   savingView,
   writable,
+  nativeDock = false,
+  hasOpenOverlay = false,
   columnActions,
   findRecords,
   addRow,
@@ -53,6 +57,8 @@ export function MobileActionDock({
   view: View;
   savingView: boolean;
   writable: boolean;
+  nativeDock?: boolean;
+  hasOpenOverlay?: boolean;
   columnActions: ColumnActions;
   findRecords: () => void;
   addRow: () => void;
@@ -71,6 +77,7 @@ export function MobileActionDock({
 }) {
   const t = useBaseText();
   const [sheet, setSheet] = useState<SheetKind>(null);
+  const pendingDockActionRef = useRef(false);
   const filters = view.config.filter ?? [];
   const hasGroup = view.kind === "table" || view.kind === "kanban";
   const isGrouped =
@@ -83,126 +90,254 @@ export function MobileActionDock({
       : 0;
   const boardTitle = view.kind === "kanban" ? view.config.cardTitle : undefined;
   const showSelectionDock = Boolean(view.kind === "table" && selection?.active);
+  const canSelectRows = Boolean(view.kind === "table" && writable && selection);
+
+  const nativeDockPayload: BaseDock =
+    hasOpenOverlay || sheet !== null
+      ? { mode: "hidden" }
+      : showSelectionDock && selection
+        ? { mode: "selection", count: selection.count }
+        : {
+            mode: "actions",
+            items: [
+              ...(hasGroup
+                ? [
+                    {
+                      id: "group",
+                      ...(isGrouped ? { active: true } : {}),
+                      ...(savingView ? { disabled: true } : {}),
+                    } satisfies BaseDockItem,
+                  ]
+                : []),
+              ...(listSort
+                ? [
+                    {
+                      id: "sort",
+                      ...(listSort.length ? { active: true } : {}),
+                      ...(savingView ? { disabled: true } : {}),
+                    } satisfies BaseDockItem,
+                  ]
+                : []),
+              { id: "find" } satisfies BaseDockItem,
+              {
+                id: "filter",
+                ...(filters.length ? { active: true, count: filters.length } : {}),
+                ...(savingView || !table.columns.length ? { disabled: true } : {}),
+              } satisfies BaseDockItem,
+              {
+                id: "fields",
+                ...(hiddenCount ? { active: true } : {}),
+              } satisfies BaseDockItem,
+              ...(canSelectRows ? [{ id: "select" } satisfies BaseDockItem] : []),
+            ],
+            canAdd: writable,
+          };
+  const serializedNativeDock = nativeDock ? JSON.stringify(nativeDockPayload) : "";
+
+  useEffect(() => {
+    if (!nativeDock || !serializedNativeDock) return;
+    void sdk.ui.setDock?.(JSON.parse(serializedNativeDock) as BaseDock).catch(() => undefined);
+  }, [nativeDock, serializedNativeDock]);
+
+  useEffect(() => {
+    if (!nativeDock) return;
+    return () => {
+      void sdk.ui.setDock?.({ mode: "hidden" }).catch(() => undefined);
+    };
+  }, [nativeDock]);
+
+  useEffect(() => {
+    pendingDockActionRef.current = false;
+  });
+
+  const handleDockAction = useEffectEvent((action: BaseDockAction) => {
+    if (pendingDockActionRef.current || nativeDockPayload.mode === "hidden") return;
+    if (nativeDockPayload.mode === "selection") {
+      if (action === "selection-clear" && selection) {
+        pendingDockActionRef.current = true;
+        selection.clear();
+      } else if (action === "selection-delete" && selection && selection.count > 0) {
+        pendingDockActionRef.current = true;
+        selection.remove();
+      }
+      return;
+    }
+    switch (action) {
+      case "group":
+        if (hasGroup && !savingView) {
+          pendingDockActionRef.current = true;
+          setSheet("group");
+        }
+        break;
+      case "sort":
+        if (listSort && !savingView) {
+          pendingDockActionRef.current = true;
+          setSheet("sort");
+        }
+        break;
+      case "find":
+        pendingDockActionRef.current = true;
+        findRecords();
+        break;
+      case "filter":
+        if (!savingView && table.columns.length > 0) {
+          pendingDockActionRef.current = true;
+          setSheet("filter");
+        }
+        break;
+      case "fields":
+        pendingDockActionRef.current = true;
+        setSheet("fields");
+        break;
+      case "select":
+        if (canSelectRows && selection) {
+          pendingDockActionRef.current = true;
+          selection.enter();
+        }
+        break;
+      case "add":
+        if (writable) {
+          pendingDockActionRef.current = true;
+          addRow();
+        }
+        break;
+    }
+  });
+
+  useEffect(() => {
+    if (!nativeDock) return;
+    return sdk.on("dockaction", handleDockAction);
+  }, [nativeDock]);
 
   return (
     <>
-      <div className="mobile-dock-fade" aria-hidden />
-      <div className="mobile-dock-wrap">
-        {showSelectionDock && selection ? (
-          <div className="mobile-dock-selection" role="toolbar" aria-label={t("selectRows")}>
-            <span className="mobile-dock-selection-count">
-              {selection.count > 0
-                ? t("selectedRowsCount", { count: selection.count })
-                : t("selectRowsHint")}
-            </span>
-            <div className="mobile-dock-selection-actions">
-              <button type="button" className="mobile-dock-selection-btn" onClick={selection.clear}>
-                {t("clear")}
-              </button>
-              <button
-                type="button"
-                className="mobile-dock-selection-btn"
-                data-destructive=""
-                disabled={selection.count === 0}
-                onClick={selection.remove}
-              >
-                {t("deleteAction")}
-              </button>
-            </div>
+      {nativeDock ? null : (
+        <>
+          <div className="mobile-dock-fade" aria-hidden />
+          <div className="mobile-dock-wrap">
+            {showSelectionDock && selection ? (
+              <div className="mobile-dock-selection" role="toolbar" aria-label={t("selectRows")}>
+                <span className="mobile-dock-selection-count">
+                  {selection.count > 0
+                    ? t("selectedRowsCount", { count: selection.count })
+                    : t("selectRowsHint")}
+                </span>
+                <div className="mobile-dock-selection-actions">
+                  <button
+                    type="button"
+                    className="mobile-dock-selection-btn"
+                    onClick={selection.clear}
+                  >
+                    {t("clear")}
+                  </button>
+                  <button
+                    type="button"
+                    className="mobile-dock-selection-btn"
+                    data-destructive=""
+                    disabled={selection.count === 0}
+                    onClick={selection.remove}
+                  >
+                    {t("deleteAction")}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="mobile-dock-bar" role="toolbar" aria-label={t("viewActions")}>
+                <div className="mobile-dock-pill">
+                  {hasGroup ? (
+                    <button
+                      type="button"
+                      className="mobile-dock-btn"
+                      data-active={sheet === "group" || undefined}
+                      disabled={savingView}
+                      aria-label={
+                        view.config.groupBy
+                          ? t("groupedBy", { column: view.config.groupBy })
+                          : t("groupColumn")
+                      }
+                      onClick={() => setSheet("group")}
+                    >
+                      <ListTree size={16} aria-hidden />
+                      {isGrouped ? <span className="control-dot" aria-hidden /> : null}
+                    </button>
+                  ) : null}
+
+                  {listSort ? (
+                    <button
+                      type="button"
+                      className="mobile-dock-btn"
+                      data-active={sheet === "sort" || undefined}
+                      disabled={savingView}
+                      aria-label={t("sort")}
+                      onClick={() => setSheet("sort")}
+                    >
+                      <ArrowUpDown size={16} aria-hidden />
+                      {listSort.length ? <span className="control-dot" aria-hidden /> : null}
+                    </button>
+                  ) : null}
+
+                  <button
+                    type="button"
+                    className="mobile-dock-btn"
+                    aria-label={t("findRecords")}
+                    onClick={findRecords}
+                  >
+                    <Search size={16} aria-hidden />
+                  </button>
+
+                  <button
+                    type="button"
+                    className="mobile-dock-btn"
+                    data-active={sheet === "filter" || undefined}
+                    disabled={savingView || !table.columns.length}
+                    aria-label={
+                      filters.length
+                        ? t("filtersApplied", { count: filters.length })
+                        : t("filterRows")
+                    }
+                    onClick={() => setSheet("filter")}
+                  >
+                    <Funnel size={16} aria-hidden />
+                    {filters.length ? <span className="control-dot" aria-hidden /> : null}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="mobile-dock-btn"
+                    data-active={sheet === "fields" || undefined}
+                    aria-label={t("fieldsMenu")}
+                    onClick={() => setSheet("fields")}
+                  >
+                    <Columns3 size={16} aria-hidden />
+                    {hiddenCount ? <span className="control-dot" aria-hidden /> : null}
+                  </button>
+
+                  {canSelectRows && selection ? (
+                    <button
+                      type="button"
+                      className="mobile-dock-btn"
+                      aria-label={t("selectRows")}
+                      onClick={selection.enter}
+                    >
+                      <SquareCheck size={16} aria-hidden />
+                    </button>
+                  ) : null}
+                </div>
+
+                <button
+                  type="button"
+                  className="mobile-dock-add"
+                  aria-label={t("addRow")}
+                  disabled={!writable}
+                  onClick={addRow}
+                >
+                  <Plus size={20} aria-hidden />
+                </button>
+              </div>
+            )}
           </div>
-        ) : (
-          <div className="mobile-dock-bar" role="toolbar" aria-label={t("viewActions")}>
-            <div className="mobile-dock-pill">
-              {hasGroup ? (
-                <button
-                  type="button"
-                  className="mobile-dock-btn"
-                  data-active={sheet === "group" || undefined}
-                  disabled={savingView}
-                  aria-label={
-                    view.config.groupBy
-                      ? t("groupedBy", { column: view.config.groupBy })
-                      : t("groupColumn")
-                  }
-                  onClick={() => setSheet("group")}
-                >
-                  <ListTree size={16} aria-hidden />
-                  {isGrouped ? <span className="control-dot" aria-hidden /> : null}
-                </button>
-              ) : null}
-
-              {listSort ? (
-                <button
-                  type="button"
-                  className="mobile-dock-btn"
-                  data-active={sheet === "sort" || undefined}
-                  disabled={savingView}
-                  aria-label={t("sort")}
-                  onClick={() => setSheet("sort")}
-                >
-                  <ArrowUpDown size={16} aria-hidden />
-                  {listSort.length ? <span className="control-dot" aria-hidden /> : null}
-                </button>
-              ) : null}
-
-              <button
-                type="button"
-                className="mobile-dock-btn"
-                aria-label={t("findRecords")}
-                onClick={findRecords}
-              >
-                <Search size={16} aria-hidden />
-              </button>
-
-              <button
-                type="button"
-                className="mobile-dock-btn"
-                data-active={sheet === "filter" || undefined}
-                disabled={savingView || !table.columns.length}
-                aria-label={
-                  filters.length ? t("filtersApplied", { count: filters.length }) : t("filterRows")
-                }
-                onClick={() => setSheet("filter")}
-              >
-                <Funnel size={16} aria-hidden />
-                {filters.length ? <span className="control-dot" aria-hidden /> : null}
-              </button>
-
-              <button
-                type="button"
-                className="mobile-dock-btn"
-                data-active={sheet === "fields" || undefined}
-                aria-label={t("fieldsMenu")}
-                onClick={() => setSheet("fields")}
-              >
-                <Columns3 size={16} aria-hidden />
-                {hiddenCount ? <span className="control-dot" aria-hidden /> : null}
-              </button>
-
-              {view.kind === "table" && writable && selection ? (
-                <button
-                  type="button"
-                  className="mobile-dock-btn"
-                  aria-label={t("selectRows")}
-                  onClick={selection.enter}
-                >
-                  <SquareCheck size={16} aria-hidden />
-                </button>
-              ) : null}
-            </div>
-
-            <button
-              type="button"
-              className="mobile-dock-add"
-              aria-label={t("addRow")}
-              disabled={!writable}
-              onClick={addRow}
-            >
-              <Plus size={20} aria-hidden />
-            </button>
-          </div>
-        )}
-      </div>
+        </>
+      )}
 
       {/* Group Sheet (Table & Kanban) */}
       <Dialog open={sheet === "group"} onOpenChange={(open) => !open && setSheet(null)}>

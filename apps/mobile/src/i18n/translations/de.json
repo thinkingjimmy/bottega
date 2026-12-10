@@ -4839,6 +4839,7 @@
   "5e392fe6184a9cfd": [["percent"], " % belegt"],
   "5e3c7c602e902d63": "Eingereihte Nachricht lesen",
   "5e40373706a2f8cd": "Ausführungen teilen sich einen Thread, jeweils in einer neuen Sitzung ohne den Kontext früherer Ausführungen. Beim Löschen des Threads wird auch diese Aufgabe gelöscht.",
+  "5e4ba6ce03a0548c": "Gruppieren",
   "5e6e28538fbd9d9d": "Wecke ihn auf und öffne Bottega dort. Dieses Telefon verbindet sich und öffnet automatisch die Startseite.",
   "5e7879b0689aad4c": ["hat das Label ", ["label"], " hinzugefügt"],
   "5e7ade367149c2f6": "Angeforderte Änderungen",
@@ -6904,6 +6905,7 @@
   "83e4e78fbe042194": "Der DPoP-Proof-Schlüssel konnte nicht gelesen werden.",
   "83ed1551f2c3d1be": "Aktiviere Benachrichtigungen in den Systemeinstellungen, um laufende Agentenaktivität anzuzeigen.",
   "83f1507db48c66df": "wird jetzt zurückgesetzt",
+  "83fbf91512e58b33": "Einträge suchen",
   "840a2c62208b6191": "Unterhaltung mitsenden",
   "840e673a677949cd": "Alle Status",
   "840f960ceb691cbb": "Transkriptionsmodelle schließen",
@@ -7020,6 +7022,16 @@
     " kann keine Kopplungscodes erstellen."
   ],
   "857c47ff2907fa7a": "Abgebrochen",
+  "858a562a7eb464d1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Zeile ausgewählt"],
+        "other": [["count"], " Zeilen ausgewählt"]
+      }
+    ]
+  ],
   "8594db67359d5fac": [["choice"], " geantwortet"],
   "8596c2ed86e11334": "Ungültige Antwort des Sprachstreams.",
   "85a52700c61c0ced": "Adresse",
@@ -7876,6 +7888,7 @@
     }
   ],
   "9291d0f6e8eeb956": "Fotomediathek",
+  "929542200fbf35bf": "Filtern",
   "92b38d7625968c1e": "Falsches Passwort. Versuche es erneut.",
   "92bd394f12ce9d85": "Seit der letzten Aktualisierung",
   "92be104537cb5f65": "Thread wird gestartet…",
@@ -9913,6 +9926,7 @@
   "b5b36c15ab6a86c1": "Die eingereihte Nachricht konnte nicht gespeichert werden.",
   "b5bb030441c94d6d": "Reviewer suchen",
   "b5c3f1ccd2e94ddb": "Du:",
+  "b5c79915adbb8021": "Zeilen auswählen",
   "b5d62a74089a2228": "Reviews",
   "b5d9ada59fb5a6a6": "24 Std.",
   "b5db608b982cf547": "Haptik beim Streaming",
@@ -11110,6 +11124,7 @@
   "ceb3277ddbff1866": "Weitere Issues laden",
   "ceb6f5523f44212a": "Die Vorschau wird geladen, sobald die Umgebung bereit ist.",
   "cebc83d08a9ca1ac": "Die Ausgabe ist nicht mehr verfügbar.",
+  "cecf96fee50b24a3": "Zeile hinzufügen",
   "cecfa113874fcc15": "Verfügbar · Relay online",
   "ced6b5dc74e91b82": "Das Relay hat den Status einer anderen Umgebung zurückgegeben.",
   "cee760b7b971a842": [
@@ -11195,6 +11210,16 @@
   "cf60d69dc03bf548": "Diese Route wurde während der Kopplung geändert oder entfernt.",
   "cf7962a96a14d4ef": "Keine Branches verfügbar",
   "cf7b299d62d7e728": "Nicht mehr gekoppelt",
+  "cf872012a09c49fb": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Filter"],
+        "other": [["count"], " Filter"]
+      }
+    ]
+  ],
   "cf89376931edc8a4": [
     [
       "status",
@@ -11226,6 +11251,7 @@
   "cfda2965d282afc2": ["Branch: ", ["branch"]],
   "cfe3ec51e6372cf5": "Unterhaltungstitel",
   "cfe4a7be59986805": ["Halt ", ["position"], ": ", ["title"]],
+  "cff39bc1fb609322": "Sortieren",
   "d0014927278c92ef": "Quelle",
   "d01cbbcbbb3545c6": "Nach oben",
   "d01f134c637412ad": "Sobald ein Computer verbunden ist, erscheinen hier seine Projekte.",
@@ -13945,6 +13971,7 @@
     ]
   ],
   "ff740b9a85183f7a": "Läuft als Teil anderer Workflows",
+  "ff777cf07fb14a7a": "Felder",
   "ff8499f923b0d7d6": "Thread verschoben von",
   "ff8e2084d7537432": [
     [

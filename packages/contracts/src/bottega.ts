@@ -437,6 +437,10 @@ export {
   baseTableRoute,
   maxBaseRouteLength,
   type BaseChromeCapabilities,
+  type BaseDock,
+  type BaseDockAction,
+  type BaseDockActionId,
+  type BaseDockItem,
   type BaseHeader,
   type BasePinState,
 } from "./baseRoutes.ts";
@@ -446,6 +450,32 @@ export const BaseHeaderPayload = Schema.Struct({
   narrow: Schema.optionalKey(Schema.Boolean),
   hasOverlay: Schema.optionalKey(Schema.Boolean),
 });
+export const BaseDockActionIdPayload = Schema.Literals([
+  "group",
+  "sort",
+  "find",
+  "filter",
+  "fields",
+  "select",
+]);
+export const BaseDockItemPayload = Schema.Struct({
+  id: BaseDockActionIdPayload,
+  active: Schema.optionalKey(Schema.Boolean),
+  disabled: Schema.optionalKey(Schema.Boolean),
+  count: Schema.optionalKey(NonNegativeInt),
+});
+export const BaseDockPayload = Schema.Union([
+  Schema.Struct({ mode: Schema.Literal("hidden") }),
+  Schema.Struct({
+    mode: Schema.Literal("actions"),
+    items: Schema.Array(BaseDockItemPayload).check(Schema.isMaxLength(8)),
+    canAdd: Schema.Boolean,
+  }),
+  Schema.Struct({
+    mode: Schema.Literal("selection"),
+    count: NonNegativeInt,
+  }),
+]);
 export const AppSummary = Schema.Struct({
   ...AppRef.fields,
   projectName: Schema.String,

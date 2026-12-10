@@ -76,6 +76,7 @@ export function Workbench({
   compactLayout = false,
   mobileLayout = false,
   nativeHeader = false,
+  nativeDock = false,
   pin,
   onTogglePin,
   onBackToTables,
@@ -95,6 +96,7 @@ export function Workbench({
   compactLayout?: boolean;
   mobileLayout?: boolean;
   nativeHeader?: boolean;
+  nativeDock?: boolean;
   pin?: BasePinState | undefined;
   onTogglePin?: (() => void) | undefined;
   onBackToTables?: (() => void) | undefined;
@@ -345,7 +347,7 @@ export function Workbench({
   };
 
   useEffect(() => {
-    if (!mobileLayout || !nativeHeader) return;
+    if (!mobileLayout || (!nativeHeader && !nativeDock)) return;
     const syncOverlay = () =>
       setHasOpenOverlay(document.querySelector(OPEN_OVERLAY_SELECTOR) !== null);
     syncOverlay();
@@ -357,7 +359,7 @@ export function Workbench({
       attributeFilter: ["data-state"],
     });
     return () => observer.disconnect();
-  }, [mobileLayout, nativeHeader]);
+  }, [mobileLayout, nativeHeader, nativeDock]);
 
   const hasOverlay = hasOpenOverlay || mobileSelectMode;
   useEffect(() => {
@@ -561,6 +563,16 @@ export function Workbench({
           view={view}
           savingView={saving}
           writable={writable}
+          nativeDock={nativeDock}
+          hasOpenOverlay={
+            hasOpenOverlay ||
+            moreOpen ||
+            stats ||
+            browsing ||
+            Boolean(editing) ||
+            Boolean(targetRecord) ||
+            confirmMobileDelete
+          }
           columnActions={columnActions}
           findRecords={() => setBrowsing(true)}
           addRow={() => setEditing({ kind: "row" })}

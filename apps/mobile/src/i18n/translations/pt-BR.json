@@ -4816,6 +4816,7 @@
   "5e392fe6184a9cfd": [["percent"], "% usado"],
   "5e3c7c602e902d63": "Ler uma mensagem na fila",
   "5e40373706a2f8cd": "As execuções compartilham uma thread, cada uma em uma sessão nova sem o contexto das execuções anteriores. Excluí-la também exclui esta tarefa.",
+  "5e4ba6ce03a0548c": "Agrupar",
   "5e6e28538fbd9d9d": "Ative o computador e abra o Bottega lá. Este telefone vai se conectar e abrir o Início automaticamente.",
   "5e7879b0689aad4c": ["adicionou o rótulo ", ["label"]],
   "5e7ade367149c2f6": "Alterações solicitadas",
@@ -6876,6 +6877,7 @@
   "83e4e78fbe042194": "Não foi possível ler a chave de prova DPoP.",
   "83ed1551f2c3d1be": "Ative as notificações nos Ajustes do sistema para mostrar a atividade dos agentes em andamento.",
   "83f1507db48c66df": "renova agora",
+  "83fbf91512e58b33": "Buscar registros",
   "840a2c62208b6191": "Incluir a conversa",
   "840e673a677949cd": "Todos os estados",
   "840f960ceb691cbb": "Fechar modelos de transcrição",
@@ -6994,6 +6996,16 @@
     " não pode criar códigos de pareamento."
   ],
   "857c47ff2907fa7a": "Cancelada",
+  "858a562a7eb464d1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " linha selecionada"],
+        "other": [["count"], " linhas selecionadas"]
+      }
+    ]
+  ],
   "8594db67359d5fac": ["Respondeu ", ["choice"]],
   "8596c2ed86e11334": "Resposta inválida do stream de fala.",
   "85a52700c61c0ced": "Endereço",
@@ -7855,6 +7867,7 @@
     }
   ],
   "9291d0f6e8eeb956": "Biblioteca de Fotos",
+  "929542200fbf35bf": "Filtrar",
   "92b38d7625968c1e": "Senha incorreta. Tente novamente.",
   "92bd394f12ce9d85": "Desde a última atualização",
   "92be104537cb5f65": "Iniciando a thread…",
@@ -9894,6 +9907,7 @@
   "b5b36c15ab6a86c1": "Falha ao salvar a mensagem da fila.",
   "b5bb030441c94d6d": "Pesquisar revisores",
   "b5c3f1ccd2e94ddb": "Você:",
+  "b5c79915adbb8021": "Selecionar linhas",
   "b5d62a74089a2228": "Revisões",
   "b5d9ada59fb5a6a6": "24 h",
   "b5db608b982cf547": "Resposta tátil ao transmitir",
@@ -11079,6 +11093,7 @@
   "ceb3277ddbff1866": "Carregar mais issues",
   "ceb6f5523f44212a": "A pré-visualização vai carregar assim que o ambiente estiver pronto.",
   "cebc83d08a9ca1ac": "A saída não está mais disponível.",
+  "cecf96fee50b24a3": "Adicionar linha",
   "cecfa113874fcc15": "Disponível · Relay online",
   "ced6b5dc74e91b82": "O relay retornou o status de outro ambiente.",
   "cee760b7b971a842": [
@@ -11164,6 +11179,16 @@
   "cf60d69dc03bf548": "Esta rota foi alterada ou removida durante o pareamento.",
   "cf7962a96a14d4ef": "Nenhum branch disponível",
   "cf7b299d62d7e728": "Não está mais pareado",
+  "cf872012a09c49fb": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " filtro"],
+        "other": [["count"], " filtros"]
+      }
+    ]
+  ],
   "cf89376931edc8a4": [
     [
       "status",
@@ -11195,6 +11220,7 @@
   "cfda2965d282afc2": ["Branch: ", ["branch"]],
   "cfe3ec51e6372cf5": "Títulos das conversas",
   "cfe4a7be59986805": ["Parada ", ["position"], ": ", ["title"]],
+  "cff39bc1fb609322": "Ordenar",
   "d0014927278c92ef": "Código-fonte",
   "d01cbbcbbb3545c6": "Mover para cima",
   "d01f134c637412ad": "Os projetos aparecem aqui quando um computador é conectado.",
@@ -13894,6 +13920,7 @@
     ]
   ],
   "ff740b9a85183f7a": "Executa como parte de outros workflows",
+  "ff777cf07fb14a7a": "Campos",
   "ff8499f923b0d7d6": "Thread movida de",
   "ff8e2084d7537432": [
     [

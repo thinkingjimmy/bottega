@@ -4785,6 +4785,7 @@
   "5e392fe6184a9cfd": [["percent"], " % använt"],
   "5e3c7c602e902d63": "Läs ett köat meddelande",
   "5e40373706a2f8cd": "Körningar delar en tråd, var och en i en ny session utan kontext från tidigare körningar. Om den tas bort tas även den här uppgiften bort.",
+  "5e4ba6ce03a0548c": "Gruppera",
   "5e6e28538fbd9d9d": "Väck den och öppna Bottega där. Den här telefonen ansluter och öppnar Hem automatiskt.",
   "5e7879b0689aad4c": ["lade till etiketten ", ["label"]],
   "5e7ade367149c2f6": "Begärda ändringar",
@@ -6832,6 +6833,7 @@
   "83e4e78fbe042194": "Kunde inte läsa DPoP-bevisnyckeln.",
   "83ed1551f2c3d1be": "Aktivera aviseringar i systeminställningarna för att visa pågående agentaktivitet.",
   "83f1507db48c66df": "återställs nu",
+  "83fbf91512e58b33": "Sök poster",
   "840a2c62208b6191": "Ta med konversationen",
   "840e673a677949cd": "Alla tillstånd",
   "840f960ceb691cbb": "Stäng transkriberingsmodeller",
@@ -6950,6 +6952,16 @@
     " kan inte skapa parkopplingskoder."
   ],
   "857c47ff2907fa7a": "Avbruten",
+  "858a562a7eb464d1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " rad vald"],
+        "other": [["count"], " rader valda"]
+      }
+    ]
+  ],
   "8594db67359d5fac": ["Svarade ", ["choice"]],
   "8596c2ed86e11334": "Ogiltigt svar från talströmmen.",
   "85a52700c61c0ced": "Adress",
@@ -7811,6 +7823,7 @@
     }
   ],
   "9291d0f6e8eeb956": "Bildbibliotek",
+  "929542200fbf35bf": "Filtrera",
   "92b38d7625968c1e": "Fel lösenord. Försök igen.",
   "92bd394f12ce9d85": "Sedan senaste uppdateringen",
   "92be104537cb5f65": "Startar tråden…",
@@ -9816,6 +9829,7 @@
   "b5b36c15ab6a86c1": "Kunde inte spara det köade meddelandet.",
   "b5bb030441c94d6d": "Sök granskare",
   "b5c3f1ccd2e94ddb": "Du:",
+  "b5c79915adbb8021": "Välj rader",
   "b5d62a74089a2228": "Granskningar",
   "b5d9ada59fb5a6a6": "24 h",
   "b5db608b982cf547": "Haptik vid strömning",
@@ -10991,6 +11005,7 @@
   "ceb3277ddbff1866": "Läs in fler ärenden",
   "ceb6f5523f44212a": "Förhandsvisningen läses in så snart miljön är klar.",
   "cebc83d08a9ca1ac": "Utdata är inte längre tillgängliga.",
+  "cecf96fee50b24a3": "Lägg till rad",
   "cecfa113874fcc15": "Tillgänglig · Reläet online",
   "ced6b5dc74e91b82": "Reläet returnerade status för en annan miljö.",
   "cee760b7b971a842": [
@@ -11064,6 +11079,16 @@
   "cf60d69dc03bf548": "Den här rutten ändrades eller togs bort under parkopplingen.",
   "cf7962a96a14d4ef": "Inga grenar tillgängliga",
   "cf7b299d62d7e728": "Inte längre parkopplad",
+  "cf872012a09c49fb": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " filter"],
+        "other": [["count"], " filter"]
+      }
+    ]
+  ],
   "cf89376931edc8a4": [
     [
       "status",
@@ -11095,6 +11120,7 @@
   "cfda2965d282afc2": ["Gren: ", ["branch"]],
   "cfe3ec51e6372cf5": "Trådrubriker",
   "cfe4a7be59986805": ["Stopp ", ["position"], ": ", ["title"]],
+  "cff39bc1fb609322": "Sortera",
   "d0014927278c92ef": "Källa",
   "d01cbbcbbb3545c6": "Flytta upp",
   "d01f134c637412ad": "Projekt visas här när en dator är ansluten.",
@@ -13762,6 +13788,7 @@
     ]
   ],
   "ff740b9a85183f7a": "Körs som en del av andra arbetsflöden",
+  "ff777cf07fb14a7a": "Fält",
   "ff8499f923b0d7d6": "Tråd flyttad från",
   "ff8e2084d7537432": [
     [

@@ -1217,7 +1217,7 @@ th[aria-sort] .sort-column {
 }
 
 .workbench[data-mobile] .table-viewport {
-  padding-block-end: 92px;
+  padding-block-end: calc(92px + var(--bottega-safe-bottom, env(safe-area-inset-bottom)));
 }
 .workbench[data-mobile] .table-content {
   min-block-size: 0;
@@ -1278,7 +1278,7 @@ th[aria-sort] .sort-column {
 
 .record-viewport[data-mobile] {
   background: var(--bg-subtle);
-  padding: 10px 14px 92px;
+  padding: 10px 14px calc(92px + var(--bottega-safe-bottom, env(safe-area-inset-bottom)));
 }
 .mobile-list-meta {
   display: flex;
@@ -1330,7 +1330,7 @@ th[aria-sort] .sort-column {
 
 .chart-view[data-mobile],
 .map-view[data-mobile] {
-  padding: 12px 14px 92px;
+  padding: 12px 14px calc(92px + var(--bottega-safe-bottom, env(safe-area-inset-bottom)));
 }
 .mobile-chart-meta {
   display: flex;

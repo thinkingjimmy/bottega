@@ -296,3 +296,151 @@ it("selects rows through mobile Workbench, clears selection across view switches
   });
   expect(backToTables).toHaveBeenCalledTimes(1);
 });
+
+it("delegates the mobile action dock to the native host when nativeDock is enabled", async () => {
+  const rows = [
+    { id: 1, title: "Coffee", __base_storage: "it" },
+    { id: 2, title: "Lunch", __base_storage: "it" },
+  ];
+  const listeners = new Map<string, Set<(...args: unknown[]) => void>>();
+  const docks: unknown[] = [];
+  const mockQuery = async <Row extends SqlRow>(sql: string) => {
+    if (sql.includes("COUNT(*)")) {
+      return { rows: [{ count: rows.length }] as unknown as Row[], hasMore: false };
+    }
+    return { rows: rows as unknown as Row[], hasMore: false, tableVersion: "v1" };
+  };
+  const stubSdk = {
+    context: { locale: "en", theme: "light", route: "", canWrite: true },
+    ui: {
+      routeChanged: async () => {},
+      setHeader: async () => {},
+      setDock: async (dock: unknown) => {
+        docks.push(dock);
+      },
+      togglePin: async () => {},
+    },
+    db: {
+      query: mockQuery,
+      exec: async () => ({ changes: 0, lastInsertRowid: 0 }),
+    },
+    on(event: string, listener: (...args: unknown[]) => void) {
+      const group = listeners.get(event) ?? new Set();
+      group.add(listener);
+      listeners.set(event, group);
+      return () => group.delete(listener);
+    },
+  };
+  const emit = (event: string, payload?: unknown) => {
+    for (const listener of listeners.get(event) ?? []) listener(payload);
+  };
+  using _sdk = stubGlobal("bottega", stubSdk);
+  const { Workbench } = await import("../Workbench");
+  const { sdk } = await import("../../data/sdk");
+  const querySpy =
+    sdk !== (stubSdk as unknown) ? vi.spyOn(sdk.db, "query").mockImplementation(mockQuery) : null;
+  const onSpy =
+    sdk !== (stubSdk as unknown)
+      ? vi.spyOn(sdk, "on").mockImplementation(stubSdk.on as typeof sdk.on)
+      : null;
+  const hadSetDock = Object.hasOwn(sdk.ui, "setDock");
+  const previousSetDock = sdk.ui.setDock;
+  if (sdk !== (stubSdk as unknown)) {
+    (sdk.ui as { setDock?: (dock: unknown) => Promise<void> }).setDock = stubSdk.ui.setDock;
+  }
+  using _cleanup = {
+    [Symbol.dispose]() {
+      querySpy?.mockRestore();
+      onSpy?.mockRestore();
+      if (sdk !== (stubSdk as unknown)) {
+        if (hadSetDock) {
+          (sdk.ui as { setDock?: unknown }).setDock = previousSetDock;
+        } else {
+          delete (sdk.ui as { setDock?: unknown }).setDock;
+        }
+      }
+    },
+  };
+
+  await initBaseLocale("en");
+  const container = document.createElement("div");
+  Object.assign(container.style, {
+    width: "360px",
+    height: "560px",
+    position: "relative",
+    display: "flex",
+    flexDirection: "column",
+  });
+  const noop = () => {};
+
+  await using screen = await render(
+    <BaseLocaleProvider>
+      <TooltipProvider>
+        <Workbench
+          table={table}
+          mobileLayout
+          nativeHeader
+          nativeDock
+          pin={{ canToggle: true, pinned: false }}
+          onTogglePin={noop}
+          onBackToTables={noop}
+          switcher={null}
+          changeStructure={noop}
+          importCsv={noop}
+          revision={1}
+          refresh={async () => 1}
+          targetView="all"
+          targetRecord={undefined}
+          selectRecord={() => false}
+          choose={noop}
+          canWrite
+          theme="light"
+        />
+      </TooltipProvider>
+    </BaseLocaleProvider>,
+    { container },
+  );
+
+  await expect.element(screen.getByText("Coffee")).toBeVisible();
+  expect(container.querySelector(".mobile-dock-wrap")).toBeNull();
+  expect(container.querySelector(".mobile-dock-fade")).toBeNull();
+  expect(docks.at(-1)).toEqual({
+    mode: "actions",
+    items: [{ id: "group" }, { id: "find" }, { id: "filter" }, { id: "fields" }, { id: "select" }],
+    canAdd: true,
+  });
+
+  // Two rapid dock actions arriving before React commits must not stack two dialogs.
+  await act(() => {
+    emit("dockaction", "fields");
+    emit("dockaction", "add");
+  });
+  await expect.element(page.getByRole("dialog")).toBeVisible();
+  expect(document.querySelectorAll('[role="dialog"][data-state="open"]')).toHaveLength(1);
+  expect(docks.at(-1)).toEqual({ mode: "hidden" });
+
+  // A follow-up dock tap arriving after commit while the sheet is still open is also ignored.
+  await act(() => {
+    emit("dockaction", "add");
+  });
+  expect(document.querySelectorAll('[role="dialog"][data-state="open"]')).toHaveLength(1);
+
+  await act(() => {
+    emit("back");
+  });
+  expect(document.querySelector('[role="dialog"][data-state="open"]')).toBeNull();
+  expect(docks.at(-1)).toMatchObject({ mode: "actions", canAdd: true });
+
+  // Entering selection mode transitions the native dock to selection mode with live count.
+  await act(() => {
+    emit("dockaction", "select");
+  });
+  expect(docks.at(-1)).toEqual({ mode: "selection", count: 0 });
+  await userEvent.click(container.querySelector<HTMLInputElement>('tbody input[type="checkbox"]')!);
+  expect(docks.at(-1)).toEqual({ mode: "selection", count: 1 });
+
+  await act(() => {
+    emit("dockaction", "selection-clear");
+  });
+  expect(docks.at(-1)).toMatchObject({ mode: "actions", canAdd: true });
+});

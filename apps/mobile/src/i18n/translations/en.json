@@ -4764,6 +4764,7 @@
   "5e392fe6184a9cfd": [["percent"], "% used"],
   "5e3c7c602e902d63": "Read a queued message",
   "5e40373706a2f8cd": "Runs share one thread, each in a fresh session without earlier runs' context. Deleting it also deletes this task.",
+  "5e4ba6ce03a0548c": "Group",
   "5e6e28538fbd9d9d": "Wake it and open Bottega there. This phone will connect and open Home automatically.",
   "5e7879b0689aad4c": ["added the ", ["label"], " label"],
   "5e7ade367149c2f6": "Requested changes",
@@ -6802,6 +6803,7 @@
   "83e4e78fbe042194": "Could not read the DPoP proof key.",
   "83ed1551f2c3d1be": "Enable notifications in system Settings to show ongoing agent activity.",
   "83f1507db48c66df": "resets now",
+  "83fbf91512e58b33": "Find records",
   "840a2c62208b6191": "Include the conversation",
   "840e673a677949cd": "All states",
   "840f960ceb691cbb": "Close transcription models",
@@ -6916,6 +6918,16 @@
     " cannot create pairing codes."
   ],
   "857c47ff2907fa7a": "Cancelled",
+  "858a562a7eb464d1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " row selected"],
+        "other": [["count"], " rows selected"]
+      }
+    ]
+  ],
   "8594db67359d5fac": ["Answered ", ["choice"]],
   "8596c2ed86e11334": "Invalid speech stream response.",
   "85a52700c61c0ced": "Address",
@@ -7774,6 +7786,7 @@
     }
   ],
   "9291d0f6e8eeb956": "Photo Library",
+  "929542200fbf35bf": "Filter",
   "92b38d7625968c1e": "Incorrect password. Try again.",
   "92bd394f12ce9d85": "Since last update",
   "92be104537cb5f65": "Starting the thread…",
@@ -9777,6 +9790,7 @@
   "b5b36c15ab6a86c1": "Failed to save the queued message.",
   "b5bb030441c94d6d": "Search reviewers",
   "b5c3f1ccd2e94ddb": "You:",
+  "b5c79915adbb8021": "Select rows",
   "b5d62a74089a2228": "Reviews",
   "b5d9ada59fb5a6a6": "24h",
   "b5db608b982cf547": "Streaming haptics",
@@ -10937,6 +10951,7 @@
   "ceb3277ddbff1866": "Load more issues",
   "ceb6f5523f44212a": "The preview will load as soon as the environment is ready.",
   "cebc83d08a9ca1ac": "Output is no longer available.",
+  "cecf96fee50b24a3": "Add row",
   "cecfa113874fcc15": "Available · Relay online",
   "ced6b5dc74e91b82": "Relay returned status for a different environment.",
   "cee760b7b971a842": [
@@ -11022,6 +11037,16 @@
   "cf60d69dc03bf548": "This route changed or was removed while pairing.",
   "cf7962a96a14d4ef": "No branches available",
   "cf7b299d62d7e728": "No longer paired",
+  "cf872012a09c49fb": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " filter"],
+        "other": [["count"], " filters"]
+      }
+    ]
+  ],
   "cf89376931edc8a4": [
     [
       "status",
@@ -11053,6 +11078,7 @@
   "cfda2965d282afc2": ["Branch: ", ["branch"]],
   "cfe3ec51e6372cf5": "Thread titles",
   "cfe4a7be59986805": ["Stop ", ["position"], ": ", ["title"]],
+  "cff39bc1fb609322": "Sort",
   "d0014927278c92ef": "Source",
   "d01cbbcbbb3545c6": "Move up",
   "d01f134c637412ad": "Projects appear here when a computer is connected.",
@@ -13707,6 +13733,7 @@
     ]
   ],
   "ff740b9a85183f7a": "Runs as part of other workflows",
+  "ff777cf07fb14a7a": "Fields",
   "ff8499f923b0d7d6": "Thread moved from",
   "ff8e2084d7537432": [
     [

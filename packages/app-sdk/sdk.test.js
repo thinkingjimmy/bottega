@@ -298,6 +298,7 @@ it.each([false, true])("uploads and renews attachment access (native: %s)", asyn
     });
     // Native custom Apps without host-advertised Base chrome capabilities must not receive Base hooks.
     expect(sdk.ui.setHeader).toBeUndefined();
+    expect(sdk.ui.setDock).toBeUndefined();
     expect(sdk.ui.togglePin).toBeUndefined();
   }
 });
@@ -307,10 +308,11 @@ it.each([false, true])(
   async (native) => {
     using host = setup({
       native,
-      capabilities: { setHeader: true, togglePin: true },
+      capabilities: { setHeader: true, setDock: true, togglePin: true },
     });
     const { sdk } = host;
     expect(sdk.ui.setHeader).toBeUndefined();
+    expect(sdk.ui.setDock).toBeUndefined();
     expect(sdk.ui.togglePin).toBeUndefined();
     const initial = await sdk.init();
     expect(initial).toEqual({ route: "", canWrite: false, theme: "dark", locale: "en" });
@@ -318,6 +320,11 @@ it.each([false, true])(
     expect(host.calls.at(-1)).toMatchObject({
       method: "ui.setHeader",
       params: { title: "Expenses", subtitle: "2 rows", narrow: true },
+    });
+    await sdk.ui.setDock({ mode: "actions", items: [{ id: "find" }], canAdd: true });
+    expect(host.calls.at(-1)).toMatchObject({
+      method: "ui.setDock",
+      params: { mode: "actions", items: [{ id: "find" }], canAdd: true },
     });
     await sdk.ui.togglePin();
     expect(host.calls.at(-1)).toMatchObject({
@@ -327,6 +334,8 @@ it.each([false, true])(
     let menuOpens = 0;
     let backCalls = 0;
     const pinUpdates = [];
+    const dockActions = [];
+    const bottomInsets = [];
     sdk.on("openmenu", () => {
       menuOpens += 1;
     });
@@ -334,13 +343,20 @@ it.each([false, true])(
       backCalls += 1;
     });
     sdk.on("pinchange", (pin) => pinUpdates.push(pin));
+    sdk.on("dockaction", (action) => dockActions.push(action));
+    sdk.on("bottominsetchange", (inset) => bottomInsets.push(inset));
     host.event("openmenu", undefined);
     host.event("back", undefined);
     host.event("pinchange", { canToggle: true, pinned: true });
+    host.event("dockaction", "add");
+    host.event("bottominsetchange", 34);
     await host.flushEvents();
     expect(menuOpens).toBe(1);
     expect(backCalls).toBe(1);
     expect(pinUpdates).toEqual([{ canToggle: true, pinned: true }]);
     expect(sdk.context.pin).toEqual({ canToggle: true, pinned: true });
+    expect(dockActions).toEqual(["add"]);
+    expect(bottomInsets).toEqual([34]);
+    expect(sdk.context.bottomInset).toBe(34);
   },
 );
