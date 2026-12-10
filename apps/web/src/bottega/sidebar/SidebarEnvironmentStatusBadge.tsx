@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Host availability issue, sidebar row layout/status state, and computer label/machine metadata.
- * [OUTPUT]: Row availability policy hook, quiet Connecting / Reconnecting / Offline badges, and single-call sidebar row cells.
+ * [OUTPUT]: Row availability policy hook, quiet neutral Connecting / Reconnecting / Offline badges, and single-call sidebar row cells.
  * [POS]: Owns host availability policy and presentation for web/desktop sidebar rows, single-line rows, tooltips, and top tabs.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -27,6 +27,26 @@ export function environmentAvailabilityLabel(
   }
 }
 
+export function resolveSidebarConnectionTopStatus(
+  status: string,
+  gt: ReturnType<typeof useGT>,
+): {
+  readonly label: string;
+  readonly icon: "connection";
+  readonly className: string;
+  readonly availability: EnvironmentListIssue;
+} | null {
+  if (status !== "connecting" && status !== "reconnecting" && status !== "offline") {
+    return null;
+  }
+  return {
+    label: environmentAvailabilityLabel(status, gt),
+    icon: "connection",
+    className: "text-muted-foreground font-normal",
+    availability: status,
+  };
+}
+
 export function useSidebarRowEnvironmentAvailability(input: {
   readonly variant: "card" | "slim" | "folder" | "folder-multiline" | "outline";
   readonly variantAction: "settle" | "unsettle" | "unsnooze";
@@ -42,7 +62,10 @@ export function useSidebarRowEnvironmentAvailability(input: {
 } {
   const gt = useGT();
   const isCard = input.variant === "card";
-  const inFolderRow = input.variant === "folder" || input.variant === "folder-multiline";
+  const inFolderRow =
+    input.variant === "folder" ||
+    input.variant === "folder-multiline" ||
+    input.variant === "outline";
   const showsPrimaryConnectionStatus =
     input.topStatusIcon === "connection" &&
     !input.pendingSync &&
@@ -78,7 +101,7 @@ export function SidebarEnvironmentStatusDot(props: {
       <span
         aria-hidden="true"
         className={cn(
-          "size-2 shrink-0 rounded-full border-2 border-muted-foreground/70",
+          "size-1.5 shrink-0 rounded-full border border-muted-foreground/80",
           props.className,
         )}
       />
@@ -87,33 +110,27 @@ export function SidebarEnvironmentStatusDot(props: {
   return (
     <span
       aria-hidden="true"
-      className={cn(
-        "relative inline-flex size-1.75 shrink-0 items-center justify-center",
-        props.className,
-      )}
-    >
-      <span className="absolute -inset-0.5 animate-ping rounded-full bg-warning/75 motion-reduce:animate-none motion-reduce:opacity-35" />
-      <span className="size-1.5 rounded-full bg-warning" />
-    </span>
+      className={cn("size-1.5 shrink-0 rounded-full bg-muted-foreground/65", props.className)}
+    />
   );
 }
 
 export function SidebarEnvironmentStatusBadge(props: {
   readonly availability: EnvironmentListIssue;
+  readonly showDot?: boolean;
   readonly className?: string;
 }) {
   const gt = useGT();
-  const isConnecting = props.availability === "connecting" || props.availability === "reconnecting";
+  const showDot = props.showDot ?? true;
 
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 text-xs",
-        isConnecting ? "text-warning-foreground" : "text-muted-foreground",
+        "inline-flex shrink-0 items-center gap-1 text-xs font-normal text-muted-foreground/85",
         props.className,
       )}
     >
-      <SidebarEnvironmentStatusDot availability={props.availability} />
+      {showDot ? <SidebarEnvironmentStatusDot availability={props.availability} /> : null}
       <span>{environmentAvailabilityLabel(props.availability, gt)}</span>
     </span>
   );
@@ -126,7 +143,7 @@ export function SidebarEnvironmentMetaSlot(props: {
 }) {
   if (props.label !== null) {
     return (
-      <span className="flex min-w-0 flex-1 items-center gap-1.5">
+      <span className="flex min-w-0 flex-1 items-center gap-1">
         <span className="flex min-w-0 items-center gap-(--sidebar-control-gap)">
           <EnvironmentMachineIcon
             aria-hidden
@@ -135,7 +152,14 @@ export function SidebarEnvironmentMetaSlot(props: {
           />
           <span className="min-w-0 truncate">{props.label}</span>
         </span>
-        {props.badge ? <SidebarEnvironmentStatusBadge availability={props.badge} /> : null}
+        {props.badge ? (
+          <>
+            <span aria-hidden="true" className="shrink-0 text-muted-foreground/55">
+              ·
+            </span>
+            <SidebarEnvironmentStatusBadge availability={props.badge} showDot={false} />
+          </>
+        ) : null}
       </span>
     );
   }
@@ -155,7 +179,7 @@ export function SidebarEnvironmentWideLane(props: {
   readonly badge: EnvironmentListIssue | null;
 }) {
   return (
-    <span className="flex min-w-0 items-center gap-1.5 text-secondary-label text-xs">
+    <span className="flex min-w-0 items-center gap-1 text-secondary-label text-xs">
       <span className="flex min-w-0 items-center gap-(--sidebar-control-gap)">
         <EnvironmentMachineIcon
           aria-hidden
@@ -164,7 +188,14 @@ export function SidebarEnvironmentWideLane(props: {
         />
         <span className="min-w-0 truncate">{props.label}</span>
       </span>
-      {props.badge ? <SidebarEnvironmentStatusBadge availability={props.badge} /> : null}
+      {props.badge ? (
+        <>
+          <span aria-hidden="true" className="shrink-0 text-muted-foreground/55">
+            ·
+          </span>
+          <SidebarEnvironmentStatusBadge availability={props.badge} showDot={false} />
+        </>
+      ) : null}
     </span>
   );
 }
@@ -187,7 +218,7 @@ export function SidebarEnvironmentCompactLane(props: {
         <span
           role="img"
           aria-label={fullLabel}
-          className="inline-flex shrink-0 items-center gap-0.5"
+          className="inline-flex shrink-0 items-center gap-1"
         />
       }
       side="top"

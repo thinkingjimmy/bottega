@@ -1450,6 +1450,7 @@
   "102c7f0fb471514a": "Los archivos solo están disponibles cuando hay un proyecto abierto.",
   "10365074973908d6": "Falló la entrada de voz",
   "10380e725279d57a": "Verificando la descarga",
+  "104218af94c13aa3": [["computer"], " no tiene conexión"],
   "1045cbe6ba1ca0f2": "No se pueden abrir enlaces.",
   "105b517d6f26eedd": ["Usar el modo claro de ", ["label"]],
   "105c3b2b04dec440": ["No se pudo quitar ", ["names"]],
@@ -6969,6 +6970,7 @@
     ["host"],
     ". Ayúdame a diagnosticar y solucionar el siguiente problema del entorno:"
   ],
+  "488aaa576a96b837": "Volver a conectar todo",
   "48a25443db00cfd3": [
     [
       "count",
@@ -13738,6 +13740,7 @@
   "8c80d344438840fa": "Amarillo",
   "8c92f29a2b29adb5": "Cambios sin commit",
   "8c93ad0dee246874": "Se interrumpió el inicio de sesión en ChatGPT en el entorno principal. Vuelve a intentarlo.",
+  "8c97f8ed631ba03a": ["Reconectando ", ["computer"]],
   "8c9cb890056dbc1b": "Mover el hilo a un proyecto",
   "8cab6609659bf27c": "Línea",
   "8cab6f88570418eb": "El almacenamiento del navegador rechazó la actualización, así que esta entrada podría seguir ahí tras recargar.",
@@ -14014,6 +14017,17 @@
     "Esta conexión no tiene permiso para cambiar los ajustes de ",
     ["environment"],
     "."
+  ],
+  "90261666b759e570": [
+    "Reconectando ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " computadora"],
+        "other": [["count"], " computadoras"]
+      }
+    ]
   ],
   "9026f76bd6864dd6": [
     ["name"],
@@ -14836,6 +14850,7 @@
   "997dc025bc1296b3": [["duplicates"], " ya guardadas · ", ["available"], " por añadir"],
   "99858026f977832b": "Validando el enlace de emparejamiento y preparando tu sesión.",
   "99890da181660409": "El servidor se reinició antes de que terminara el turno.",
+  "998e182139538da3": "La computadora puede estar suspendida o desconectada.",
   "99910f405516c793": [
     [
       "status",
@@ -22066,6 +22081,7 @@
   "e419a0d544b3220c": "No se pudo iniciar la actualización",
   "e41c3578557b5093": "Agrupada",
   "e41eecc03b8321a5": "Ask me before a new device connects",
+  "e420978dcac373c2": "Restaurando en segundo plano.",
   "e4213495c52a2956": "No se pudo interrumpir el turno actual.",
   "e42d269c5e4530d6": "No se puede ejecutar el comando",
   "e42fd25c651cf773": "Desactivado",
@@ -23067,6 +23083,16 @@
   "ee07cdc25d1562d0": "Actualizar Codex",
   "ee09132fd00f7052": "en ejecución",
   "ee0fa654072fd5eb": "El borrador rechazó este adjunto (duplicado o límite de adjuntos alcanzado).",
+  "ee1c72d73048511b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " computadora no tiene conexión"],
+        "other": [["count"], " computadoras no tienen conexión"]
+      }
+    ]
+  ],
   "ee21fef822c4f18b": "Nombre visible",
   "ee22957b5fbb641a": "Esta conexión no puede buscar archivos del host.",
   "ee29435a561b86a5": "No programada",

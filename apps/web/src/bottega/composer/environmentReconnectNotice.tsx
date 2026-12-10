@@ -1,0 +1,140 @@
+/**
+ * [INPUT]: Unavailable environment state, diagnosis/disconnect controls, and host list availability.
+ * [OUTPUT]: Quiet Scheme B presentation spec, subtle breathing indicator, and single-call composer unavailable banner hook.
+ * [POS]: Keeps active auto-reconnects calm and neutral in the composer while escalating confirmed offline, approval, and error states with minimal edits in inherited useSystemComposerBanners.tsx.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+import type { EnvironmentListAvailability } from "@t3tools/client-runtime/bottega/environment-availability";
+import type { EnvironmentConnectionPresentation } from "@t3tools/client-runtime/connection";
+import type { EnvironmentId } from "@t3tools/contracts";
+import { useGT } from "gt-react";
+import { WifiOffIcon } from "lucide-react";
+import type { ReactNode } from "react";
+
+import type { ComposerBannerVariant } from "~/components/chat/ComposerBanner";
+import type { ComposerBannerStackItem } from "~/components/chat/ComposerBannerStack";
+import { ConnectionDiagnosisHeadline } from "~/components/settings/ConnectionDiagnosisDetails";
+import { useEnvironmentAvailabilityById, type EnvironmentPresentation } from "~/state/environments";
+
+import { RetryConnectionButton } from "./RetryConnectionButton";
+
+export type EnvironmentComposerNoticeKind = "approval" | "reconnecting" | "offline";
+
+export interface EnvironmentComposerNoticeSpec {
+  readonly variant: ComposerBannerVariant;
+  readonly kind: EnvironmentComposerNoticeKind;
+  readonly retryLabelKind: "retry-now" | "reconnect";
+  readonly calmReconnectingIndicator: boolean;
+}
+
+/**
+ * Classifies how the composer unavailable strip should look:
+ * - Active connecting/reconnecting stays calm (`default`, no yellow card border) with a soft dot.
+ * - Confirmed offline (including failed backoff), approval waits, and errors escalate cleanly.
+ */
+export function resolveEnvironmentReconnectNoticeSpec(input: {
+  readonly connection: Pick<
+    EnvironmentConnectionPresentation,
+    "phase" | "error" | "awaitingApproval"
+  >;
+  readonly availability?: EnvironmentListAvailability | undefined;
+}): EnvironmentComposerNoticeSpec {
+  const { connection, availability } = input;
+  if (connection.awaitingApproval === true) {
+    return {
+      variant: "warning",
+      kind: "approval",
+      retryLabelKind: "retry-now",
+      calmReconnectingIndicator: false,
+    };
+  }
+  if (connection.phase === "error") {
+    return {
+      variant: "error",
+      kind: "offline",
+      retryLabelKind: "reconnect",
+      calmReconnectingIndicator: false,
+    };
+  }
+  const activeReconnect =
+    (connection.phase === "connecting" || connection.phase === "reconnecting") &&
+    availability !== "offline" &&
+    !(connection.phase === "reconnecting" && connection.error !== null);
+  if (activeReconnect) {
+    return {
+      variant: "default",
+      kind: "reconnecting",
+      retryLabelKind: "retry-now",
+      calmReconnectingIndicator: true,
+    };
+  }
+  return {
+    variant: "warning",
+    kind: "offline",
+    retryLabelKind: "reconnect",
+    calmReconnectingIndicator: false,
+  };
+}
+
+function EnvironmentReconnectingIndicator() {
+  return (
+    <span
+      aria-hidden="true"
+      className="size-1.5 shrink-0 rounded-full bg-warning/75 motion-safe:animate-status-pulse"
+    />
+  );
+}
+
+export function useEnvironmentUnavailableComposerBanner(input: {
+  readonly activeEnvironment: EnvironmentPresentation | null;
+  readonly unavailableState: {
+    readonly environmentId: EnvironmentId;
+    readonly label: string;
+    readonly connection: EnvironmentConnectionPresentation;
+  } | null;
+  readonly suppressed: boolean;
+  readonly onRetry: (environmentId: EnvironmentId) => Promise<unknown>;
+  readonly disconnectAction: ReactNode;
+}): ComposerBannerStackItem | null {
+  const gt = useGT();
+  const availabilityById = useEnvironmentAvailabilityById();
+
+  if (input.suppressed || input.unavailableState === null) {
+    return null;
+  }
+
+  const { environmentId, label, connection } = input.unavailableState;
+  const awaitingApproval = connection.awaitingApproval === true;
+  const spec = resolveEnvironmentReconnectNoticeSpec({
+    connection,
+    availability: availabilityById.get(environmentId),
+  });
+
+  return {
+    id: `environment-unavailable:${environmentId}`,
+    variant: spec.variant,
+    group: "environment",
+    icon: spec.calmReconnectingIndicator ? <EnvironmentReconnectingIndicator /> : <WifiOffIcon />,
+    title:
+      spec.kind === "approval"
+        ? gt`${{ environment: label }} is waiting to approve this device`
+        : spec.kind === "reconnecting"
+          ? gt`${{ environment: label }} is reconnecting`
+          : gt`${{ environment: label }} is offline`,
+    description: awaitingApproval ? (
+      (connection.error ?? undefined)
+    ) : input.activeEnvironment ? (
+      <ConnectionDiagnosisHeadline environment={input.activeEnvironment} />
+    ) : undefined,
+    actions: (
+      <>
+        <RetryConnectionButton
+          environmentId={environmentId}
+          label={spec.retryLabelKind === "retry-now" ? gt`Retry now` : gt`Reconnect`}
+          onRetry={() => input.onRetry(environmentId)}
+        />
+        {input.disconnectAction}
+      </>
+    ),
+  };
+}

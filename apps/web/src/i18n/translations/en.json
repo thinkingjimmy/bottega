@@ -1435,6 +1435,7 @@
   "102c7f0fb471514a": "Files are only available when a project is open.",
   "10365074973908d6": "Voice input failed",
   "10380e725279d57a": "Verifying download",
+  "104218af94c13aa3": [["computer"], " is offline"],
   "1045cbe6ba1ca0f2": "Link opening is unavailable.",
   "105b517d6f26eedd": ["Use ", ["label"], " light mode"],
   "105c3b2b04dec440": ["Could not take ", ["names"], " off"],
@@ -6894,6 +6895,7 @@
     ["host"],
     ". Help me diagnose and fix the environment issue below:"
   ],
+  "488aaa576a96b837": "Reconnect all",
   "48a25443db00cfd3": [
     [
       "count",
@@ -13558,6 +13560,7 @@
   "8c80d344438840fa": "Yellow",
   "8c92f29a2b29adb5": "Uncommitted changes",
   "8c93ad0dee246874": "ChatGPT sign-in on the primary environment was interrupted. Try again.",
+  "8c97f8ed631ba03a": ["Reconnecting ", ["computer"]],
   "8c9cb890056dbc1b": "Move thread to project",
   "8cab6609659bf27c": "Line",
   "8cab6f88570418eb": "Browser storage rejected the update, so this entry could still be there after a reload.",
@@ -13827,6 +13830,17 @@
     "This connection lacks permission to change settings on ",
     ["environment"],
     "."
+  ],
+  "90261666b759e570": [
+    "Reconnecting ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " computer"],
+        "other": [["count"], " computers"]
+      }
+    ]
   ],
   "9026f76bd6864dd6": [["name"], " was not saved with this draft. Attach it again to send it."],
   "9029a7fa376031c5": "Bottega Connect rejected this device's sign-in proof",
@@ -14647,6 +14661,7 @@
   "997dc025bc1296b3": [["duplicates"], " already saved · ", ["available"], " to add"],
   "99858026f977832b": "Validating the pairing link and preparing your session.",
   "99890da181660409": "The server restarted before the turn finished.",
+  "998e182139538da3": "The computer may be asleep or disconnected.",
   "99910f405516c793": [
     [
       "status",
@@ -21786,6 +21801,7 @@
   "e419a0d544b3220c": "Could not start the update",
   "e41c3578557b5093": "Coalesced",
   "e41eecc03b8321a5": "Ask me before a new device connects",
+  "e420978dcac373c2": "Restoring in the background.",
   "e4213495c52a2956": "Failed to interrupt the current turn.",
   "e42d269c5e4530d6": "Unable to run command",
   "e42fd25c651cf773": "Disabled",
@@ -22781,6 +22797,16 @@
   "ee07cdc25d1562d0": "Update Codex",
   "ee09132fd00f7052": "running",
   "ee0fa654072fd5eb": "The draft rejected this attachment (duplicate or attachment limit reached).",
+  "ee1c72d73048511b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " computer is offline"],
+        "other": [["count"], " computers are offline"]
+      }
+    ]
+  ],
   "ee21fef822c4f18b": "Display name",
   "ee22957b5fbb641a": "This connection cannot search host files.",
   "ee29435a561b86a5": "Not scheduled",
