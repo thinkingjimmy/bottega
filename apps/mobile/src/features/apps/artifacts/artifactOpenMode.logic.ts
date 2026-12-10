@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Environment tunnel settings, session permissions, prepared auth, inspector context, and preview/navigation callbacks.
- * [OUTPUT]: Pure strategy resolution, tunnel-fallback predicates, and execution for opening Open Artifact message links on this device or via streamed preview.
- * [POS]: Shared open-on-device flow for mobile timeline artifact cards and inline feedback links.
+ * [INPUT]: Environment tunnel settings, session permissions, prepared auth, inspector context, open server browser tabs, and preview/navigation callbacks.
+ * [OUTPUT]: Pure strategy resolution, thread browser tab target resolution, tunnel-fallback predicates, and execution for opening Open Artifact links and tabs on this device or via streamed preview.
+ * [POS]: Shared open-on-device flow for mobile timeline artifact cards, feedback links, composer tab pills, floating browser previews, and inspector launchers.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -17,7 +17,7 @@ import {
   type ThreadId,
   type TurnItemId,
 } from "@t3tools/contracts";
-import { browserTabUrl, loopbackUrlForDevice } from "../../browser/browserTabs";
+import { browserTabUrl, latestBrowserTab, loopbackUrlForDevice } from "../../browser/browserTabs";
 
 export type ArtifactOpenStrategy = "device-resolve" | "device-via-open" | "streamed-browser";
 
@@ -25,6 +25,72 @@ export interface LocalPreviewArtifactRef {
   readonly panelThreadId: string;
   readonly artifactThreadId: string;
   readonly artifactItemId: string;
+}
+
+export type ThreadBrowserTabOpenTarget =
+  | {
+      readonly kind: "localPreview";
+      readonly url: string;
+      readonly artifact: LocalPreviewArtifactRef;
+    }
+  | {
+      readonly kind: "streamedBrowser";
+      readonly tabId?: string;
+    };
+
+export function artifactRefForBrowserTab(
+  panelThreadId: ThreadId,
+  tab: PreviewSessionSnapshot,
+): LocalPreviewArtifactRef | undefined {
+  if (!tab.artifactItemId) return undefined;
+  return {
+    panelThreadId,
+    artifactThreadId: tab.artifactThreadId ?? panelThreadId,
+    artifactItemId: tab.artifactItemId,
+  };
+}
+
+/**
+ * Stable WebView session key for an Open Artifact preview so re-opening the same artifact,
+ * maximizing from the third column, returning from full screen, or collapsing columns reparents
+ * the live WebView instead of reloading.
+ */
+export function artifactPreviewSessionKey(
+  environmentId: string,
+  artifact: LocalPreviewArtifactRef,
+): string {
+  return `artifact:${environmentId}:${artifact.artifactThreadId}:${artifact.artifactItemId}`;
+}
+
+/**
+ * Resolves how a thread's server browser tab should open on mobile: Open Artifact tabs with a
+ * loopback address open on this device whenever preview tunneling is available; other tabs or
+ * non-tunnelable states open in the streamed browser.
+ */
+export function resolveThreadBrowserTabOpenTarget(input: {
+  readonly panelThreadId: ThreadId;
+  readonly tabs: ReadonlyArray<PreviewSessionSnapshot>;
+  readonly tabId?: string;
+  readonly strategy: ArtifactOpenStrategy;
+}): ThreadBrowserTabOpenTarget {
+  const tab =
+    (input.tabId !== undefined
+      ? input.tabs.find((entry) => entry.tabId === input.tabId)
+      : undefined) ?? latestBrowserTab(input.tabs);
+  if (tab && input.strategy !== "streamed-browser") {
+    const artifact = artifactRefForBrowserTab(input.panelThreadId, tab);
+    if (artifact) {
+      const deviceUrl = loopbackUrlForDevice(browserTabUrl(tab));
+      if (deviceUrl !== null) {
+        return { kind: "localPreview", url: deviceUrl, artifact };
+      }
+    }
+  }
+  const targetTabId = input.tabId ?? tab?.tabId;
+  return {
+    kind: "streamedBrowser",
+    ...(targetTabId === undefined ? {} : { tabId: targetTabId }),
+  };
 }
 
 export function resolveArtifactOpenStrategy(input: {

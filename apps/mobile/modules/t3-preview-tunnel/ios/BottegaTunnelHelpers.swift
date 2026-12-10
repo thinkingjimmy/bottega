@@ -1,23 +1,24 @@
-// [INPUT]: WebSocket tunnel URLs and WKWebView user content controllers for the iOS preview tunnel.
-// [OUTPUT]: Direct WebSocket open notification without an extra ping/pong RTT, and a randomUUID fallback on the stand-in host.
+// [INPUT]: WebSocket tunnel URLs, environment access credentials, plain HTTP chunks, and WKWebView user content controllers.
+// [OUTPUT]: High-concurrency WebSocket session, native tunnel access cache, fast zero-copy memmem host swap, and randomUUID fallback on the stand-in host.
 // [POS]: Bottega helpers called from the inherited iOS preview tunnel SOCKS5 listener and webview.
 // [PROTOCOL]: Update this header when making changes.
 
 import Foundation
 import WebKit
 
-/// Opens `/api/preview/tunnel` WebSockets and notifies as soon as the HTTP 101 upgrade completes,
-/// avoiding an extra ping/pong round-trip on every tunneled TCP connection.
+/// Opens `/api/preview/tunnel` and `/api/preview/tunnel/mux` WebSockets with raised per-host
+/// concurrency (32 instead of iOS's default 4) and notifies as soon as the HTTP 101 upgrade
+/// completes, avoiding an extra ping/pong round-trip on every tunneled connection.
 final class BottegaTunnelWebSocketSession: NSObject, URLSessionWebSocketDelegate, @unchecked Sendable {
   static let shared = BottegaTunnelWebSocketSession()
 
   private let lock = NSLock()
   private var pending: [ObjectIdentifier: (Error?) -> Void] = [:]
-  private lazy var session = URLSession(
-    configuration: .default,
-    delegate: self,
-    delegateQueue: nil
-  )
+  private lazy var session: URLSession = {
+    let configuration = URLSessionConfiguration.default
+    configuration.httpMaximumConnectionsPerHost = 32
+    return URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
+  }()
 
   func open(
     url: URL,
@@ -52,6 +53,105 @@ final class BottegaTunnelWebSocketSession: NSObject, URLSessionWebSocketDelegate
   ) {
     let callback = lock.withLock { pending.removeValue(forKey: ObjectIdentifier(task)) }
     callback?(error ?? URLError(.networkConnectionLost))
+  }
+}
+
+/// Caches each environment's ticketed tunnel URL, expiry, and mux capability in native so
+/// SOCKS5 connections avoid a per-socket Main-Thread -> JS Bridge -> Effect round-trip.
+final class BottegaTunnelAccessCache: @unchecked Sendable {
+  struct Entry {
+    let url: String
+    let expiresAtMs: Double
+    let muxSupported: Bool
+  }
+
+  static let shared = BottegaTunnelAccessCache()
+  private static let refreshMarginMs: Double = 30_000
+
+  private let lock = NSLock()
+  private var entries: [String: Entry] = [:]
+  private var muxCapabilities: [String: Bool] = [:]
+
+  func update(environmentId: String, url: String?, expiresAtMs: Double, muxSupported: Bool) {
+    lock.withLock {
+      muxCapabilities[environmentId] = muxSupported
+      if let url, !url.isEmpty, expiresAtMs > 0 {
+        entries[environmentId] = Entry(
+          url: url,
+          expiresAtMs: expiresAtMs,
+          muxSupported: muxSupported
+        )
+      } else {
+        entries.removeValue(forKey: environmentId)
+      }
+    }
+  }
+
+  func validEntry(for environmentId: String, nowMs: Double = Date().timeIntervalSince1970 * 1000) -> Entry? {
+    lock.withLock {
+      guard let entry = entries[environmentId],
+        entry.expiresAtMs - nowMs > Self.refreshMarginMs
+      else {
+        return nil
+      }
+      return entry
+    }
+  }
+
+  func muxSupported(for environmentId: String) -> Bool? {
+    lock.withLock { muxCapabilities[environmentId] }
+  }
+
+  func invalidate(environmentId: String) {
+    lock.withLock { _ = entries.removeValue(forKey: environmentId) }
+  }
+}
+
+/// Fast C `memmem`-backed equal-length byte replacement that avoids allocating or copying chunks
+/// that contain no match (the common case for JS/CSS/WASM/font/image payloads).
+enum BottegaHostSwap {
+  static func apply(_ data: Data, from: [UInt8], to: [UInt8]) -> Data {
+    guard !from.isEmpty, from.count == to.count, data.count >= from.count else { return data }
+    let firstOffset: Int? = data.withUnsafeBytes { rawBuffer in
+      guard let base = rawBuffer.baseAddress else { return nil }
+      return from.withUnsafeBytes { needleBuffer in
+        guard let needle = needleBuffer.baseAddress,
+          let found = memmem(base, rawBuffer.count, needle, needleBuffer.count)
+        else {
+          return nil
+        }
+        return base.distance(to: found)
+      }
+    }
+    guard var offset = firstOffset else { return data }
+
+    var copy = data
+    let length = from.count
+    copy.withUnsafeMutableBytes { mutableBuffer in
+      guard let base = mutableBuffer.baseAddress else { return }
+      let total = mutableBuffer.count
+      from.withUnsafeBytes { needleBuffer in
+        guard let needle = needleBuffer.baseAddress else { return }
+        to.withUnsafeBytes { replacementBuffer in
+          guard let replacement = replacementBuffer.baseAddress else { return }
+          while offset + length <= total {
+            memcpy(base.advanced(by: offset), replacement, length)
+            let nextStart = offset + length
+            if nextStart + length > total { break }
+            guard let found = memmem(
+              base.advanced(by: nextStart),
+              total - nextStart,
+              needle,
+              length
+            ) else {
+              break
+            }
+            offset = base.distance(to: found)
+          }
+        }
+      }
+    }
+    return copy
   }
 }
 

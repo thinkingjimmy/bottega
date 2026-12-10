@@ -1,26 +1,31 @@
 /**
- * [INPUT]: Active environment, optional Open Artifact card ref, tunnel failure state, and optional in-pane browser switcher.
- * [OUTPUT]: Streamed-browser menu control, EmptyState recovery action, and one-shot automatic fallback guarded against unmount, blur, and target changes.
- * [POS]: Connects LocalPreviewScreen to on-demand streamed Open Artifact tabs without crowding the inherited screen.
+ * [INPUT]: Active environment, optional Open Artifact card ref, pane width/back state, tunnel failure state, and optional in-pane tab/browser switchers.
+ * [OUTPUT]: Multi-tab, narrow-pane Back, and streamed-browser menu controls, EmptyState recovery action, and one-shot automatic fallback guarded against unmount, blur, and target changes.
+ * [POS]: Connects LocalPreviewScreen to thread browser tab switching, narrow-pane chrome adaptation, and on-demand streamed Open Artifact tabs without crowding the inherited screen.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { MenuAction } from "@react-native-menu/menu";
 import { StackActions, useIsFocused, useNavigation, useRoute } from "@react-navigation/native";
 import { ThreadId, TurnItemId, type EnvironmentId } from "@t3tools/contracts";
-import { useGT } from "gt-react-native";
+import { useGT, useMessages } from "gt-react-native";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import type { LayoutChangeEvent } from "react-native";
-import type { MenuAction } from "@react-native-menu/menu";
 import { BrowserBarControl } from "../workspace/BrowserBarButton";
 import { resolveLocalPreviewBackPlacement } from "../workspace/browserBarChrome.logic";
 import * as Dialog from "../../../components/ui/Dialog";
 import { Menu } from "../../../components/ui/Menu";
-import { previewEnvironment } from "../../../state/preview";
+import { previewEnvironment, useThreadServerBrowserTabs } from "../../../state/preview";
 import { useAtomCommand } from "../../../state/use-atom-command";
+import { browserTabTitle, browserTabUrl, loopbackUrlForDevice } from "../../browser/browserTabs";
 import {
+  artifactPreviewSessionKey,
+  artifactRefForBrowserTab,
   shouldAutoFallbackArtifactToStreamedBrowser,
   type LocalPreviewArtifactRef,
 } from "./artifactOpenMode.logic";
+
+const UNUSED_THREAD_ID = ThreadId.make("_");
 
 export function useLocalPreviewArtifact(props: {
   readonly environmentId: EnvironmentId;
@@ -36,13 +41,25 @@ export function useLocalPreviewArtifact(props: {
     readonly threadId: ThreadId;
     readonly tabId: string;
   }) => void;
+  readonly onSelectLocalPreview?: (target: {
+    readonly url: string;
+    readonly artifact: LocalPreviewArtifactRef;
+    readonly sessionKey: string;
+  }) => void;
 }) {
   const gt = useGT();
+  const resolveMessage = useMessages();
   const navigation = useNavigation();
   const route = useRoute();
   const focused = useIsFocused();
   const [paneWidth, setPaneWidth] = useState<number | null>(null);
   const open = useAtomCommand(previewEnvironment.open, { reportFailure: false });
+  const panelThreadId = props.artifact ? ThreadId.make(props.artifact.panelThreadId) : null;
+  const { tabs } = useThreadServerBrowserTabs({
+    environmentId: props.environmentId,
+    threadId: panelThreadId ?? UNUSED_THREAD_ID,
+    enabled: panelThreadId !== null,
+  });
   const inFlightGenerationRef = useRef<number | null>(null);
   const autoFallbackTargetRef = useRef<string | null>(null);
   const activeTargetRef = useRef<string | null>(null);
@@ -68,6 +85,21 @@ export function useLocalPreviewArtifact(props: {
       inFlightGenerationRef.current = null;
     };
   }, [focused, targetKey]);
+
+  const openStreamedTab = (threadId: ThreadId, tabId: string) => {
+    if (props.onOpenBrowserTab) {
+      props.onOpenBrowserTab({ threadId, tabId });
+    } else {
+      navigation.dispatch({
+        ...StackActions.replace("ThreadBrowserPreview", {
+          environmentId: props.environmentId,
+          threadId,
+          tabId,
+        }),
+        source: route.key,
+      });
+    }
+  };
 
   const openInStreamedBrowser = async (silentOnFailure: boolean) => {
     const artifact = props.artifact;
@@ -98,18 +130,7 @@ export function useLocalPreviewArtifact(props: {
       return;
     }
     if (result?._tag === "Success") {
-      if (props.onOpenBrowserTab) {
-        props.onOpenBrowserTab({ threadId, tabId: result.value.tabId });
-      } else {
-        navigation.dispatch({
-          ...StackActions.replace("ThreadBrowserPreview", {
-            environmentId: props.environmentId,
-            threadId,
-            tabId: result.value.tabId,
-          }),
-          source: route.key,
-        });
-      }
+      openStreamedTab(threadId, result.value.tabId);
       return;
     }
     if (!silentOnFailure) {
@@ -140,7 +161,7 @@ export function useLocalPreviewArtifact(props: {
     canGoBack: props.canGoBack,
   });
 
-  if (!props.artifact) {
+  if (!props.artifact || panelThreadId === null) {
     return {
       onLayout: undefined,
       showInlineBack,
@@ -148,6 +169,36 @@ export function useLocalPreviewArtifact(props: {
       fallbackAction: undefined,
     };
   }
+
+  const currentArtifact = props.artifact;
+  const selectTab = (tabId: string) => {
+    const selected = tabs.find((entry) => entry.tabId === tabId);
+    if (!selected) return;
+    const nextArtifact = artifactRefForBrowserTab(panelThreadId, selected);
+    const deviceUrl = !props.tunnelOff ? loopbackUrlForDevice(browserTabUrl(selected)) : null;
+    if (nextArtifact && deviceUrl !== null) {
+      const nextSessionKey = artifactPreviewSessionKey(props.environmentId, nextArtifact);
+      if (props.onSelectLocalPreview) {
+        props.onSelectLocalPreview({
+          url: deviceUrl,
+          artifact: nextArtifact,
+          sessionKey: nextSessionKey,
+        });
+      } else {
+        navigation.dispatch({
+          ...StackActions.replace("ThreadLocalPreview", {
+            environmentId: props.environmentId,
+            url: deviceUrl,
+            artifact: nextArtifact,
+            sessionKey: nextSessionKey,
+          }),
+          source: route.key,
+        });
+      }
+      return;
+    }
+    openStreamedTab(panelThreadId, selected.tabId);
+  };
 
   const onLayout = props.inPane
     ? (event: LayoutChangeEvent) => {
@@ -163,6 +214,25 @@ export function useLocalPreviewArtifact(props: {
             id: "pane:back",
             title: gt({ context: "browser history" })`Back`,
             image: "chevron.left",
+          },
+        ]
+      : []),
+    ...(tabs.length > 1
+      ? [
+          {
+            id: "tabs",
+            title: gt({ context: "browser tabs menu" })`Tabs`,
+            image: "square.on.square",
+            subactions: tabs.map((entry) => ({
+              id: `tab:${entry.tabId}`,
+              title: browserTabTitle(entry, resolveMessage),
+              subtitle: browserTabUrl(entry),
+              state:
+                entry.artifactItemId === currentArtifact.artifactItemId &&
+                (entry.artifactThreadId ?? panelThreadId) === currentArtifact.artifactThreadId
+                  ? ("on" as const)
+                  : ("off" as const),
+            })),
           },
         ]
       : []),
@@ -184,6 +254,10 @@ export function useLocalPreviewArtifact(props: {
           }
           if (nativeEvent.event === "open-in-streamed-browser") {
             void openInStreamedBrowser(false);
+            return;
+          }
+          if (nativeEvent.event.startsWith("tab:")) {
+            selectTab(nativeEvent.event.slice("tab:".length));
           }
         }}
       >

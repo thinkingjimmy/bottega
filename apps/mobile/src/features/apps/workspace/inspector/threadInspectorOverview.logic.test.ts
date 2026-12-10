@@ -134,15 +134,6 @@ describe("threadInspectorOverview.logic", () => {
 
     expect(
       resolveThreadInspectorSurfaceAction({
-        surface: "browser",
-        supportsInspectorColumn: true,
-        hasWorkspace: true,
-        hasRouteInspector: false,
-      }),
-    ).toEqual({ kind: "inspector-preview", targetType: "browser" });
-
-    expect(
-      resolveThreadInspectorSurfaceAction({
         surface: "device",
         supportsInspectorColumn: true,
         hasWorkspace: true,
@@ -178,15 +169,6 @@ describe("threadInspectorOverview.logic", () => {
         hasRouteInspector: false,
       }),
     ).toEqual({ kind: "route", routeName: "ThreadAgents" });
-
-    expect(
-      resolveThreadInspectorSurfaceAction({
-        surface: "browser",
-        supportsInspectorColumn: false,
-        hasWorkspace: true,
-        hasRouteInspector: false,
-      }),
-    ).toEqual({ kind: "route", routeName: "ThreadBrowserPreview" });
 
     expect(
       resolveThreadInspectorSurfaceAction({
@@ -299,6 +281,7 @@ describe("threadInspectorOverview.logic", () => {
           environmentId: "env-1",
           threadId: "thread-1",
           url: "http://127.0.0.1:3000",
+          sessionKey: "session-local-1",
         },
         liveSelection: "http://127.0.0.1:3000/settings",
         environmentId: ENV_ID,
@@ -308,7 +291,11 @@ describe("threadInspectorOverview.logic", () => {
     ).toEqual({
       kind: "navigate",
       routeName: "ThreadLocalPreview",
-      params: { environmentId: "env-1", url: "http://127.0.0.1:3000/settings" },
+      params: {
+        environmentId: "env-1",
+        url: "http://127.0.0.1:3000/settings",
+        sessionKey: "session-local-1",
+      },
     });
 
     expect(

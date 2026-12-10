@@ -11,10 +11,11 @@ import {
 import type * as NodeNet from "node:net";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import type * as Scope from "effect/Scope";
+import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import type * as Socket from "effect/socket/Socket";
@@ -73,10 +74,17 @@ export class PreviewTunnel extends Context.Service<
       readonly servedPort: number | undefined;
       readonly canSendArtifactFeedback?: boolean;
     }) => Effect.Effect<
-      { readonly reader: Socket.Reader; readonly writer: Socket.Writer },
+      {
+        readonly reader: Socket.Reader;
+        readonly writer: Socket.Writer;
+        // bottega: Half-close the loopback write side on multiplexed stream EOF.
+        readonly endWrite: Effect.Effect<void>;
+      },
       PreviewTunnelDisabledError | PreviewTunnelPortRefusedError | PreviewTunnelConnectError,
       Scope.Scope
     >;
+    // bottega: Check preview tunnel state before upgrading the multiplexed tunnel WebSocket.
+    readonly isEnabled: Effect.Effect<boolean>;
     /**
      * Subscribes now, before `connect` reads the setting, so a switch-off during dialling isn't
      * missed. The returned effect completes once the tunnel is switched off.
@@ -110,10 +118,19 @@ const make = Effect.gen(function* () {
   );
 
   const dial = Effect.fnUntraced(function* (host: string, port: number, canSendFeedback: boolean) {
+    const scope = yield* Effect.scope;
     const socket = yield* canSendFeedback && artifactFeedback && host === "127.0.0.1"
       ? artifactFeedback.tunnelSocket(port, CONNECT_TIMEOUT)
       : NodeSocket.makeNet({ host, port, openTimeout: CONNECT_TIMEOUT });
-    return { reader: yield* socket.reader, writer: yield* socket.writer };
+    const reader = yield* socket.reader;
+    // bottega: Acquire the writer in a child scope so multiplexed streams can half-close TCP writes on EOF.
+    const writeScope = yield* Scope.fork(scope);
+    const writer = yield* socket.writer.pipe(Scope.provide(writeScope));
+    return {
+      reader,
+      writer,
+      endWrite: Scope.close(writeScope, Exit.void),
+    };
   });
 
   const connect: PreviewTunnel["Service"]["connect"] = Effect.fn("PreviewTunnel.connect")(
@@ -131,7 +148,7 @@ const make = Effect.gen(function* () {
     },
   );
 
-  return PreviewTunnel.of({ connect, watchTurnedOff });
+  return PreviewTunnel.of({ connect, isEnabled: enabled, watchTurnedOff });
 });
 
 export const layer = Layer.effect(PreviewTunnel, make);

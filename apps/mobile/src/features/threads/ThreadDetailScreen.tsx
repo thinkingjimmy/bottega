@@ -174,6 +174,8 @@ import { environmentCatalog } from "../../connection/catalog";
 import { useThreadDevicePreviewCount } from "../../state/device";
 // bottega: Align settled thread dock visibility on Android with iOS.
 import { shouldShowSettledComposerDock } from "../apps/workspace/settledThreadStyle.logic";
+// bottega: Route thread browser tab entries (composer pill and floating preview) to on-device preview for Open Artifacts.
+import { useOpenThreadBrowserTab } from "../apps/artifacts/useOpenThreadBrowserTab";
 import { ThreadBrowserFloat } from "../browser/ThreadBrowserFloat";
 import { previewEnvironment, useThreadServerBrowserTabCount } from "../../state/preview";
 import { useHtmlRenderTheme } from "./HtmlRenderWebView";
@@ -500,27 +502,12 @@ function ThreadDetailBody(
     threadId: props.selectedThread.id,
     enabled: serverBrowserEnabled,
   });
-  const openBrowserPreview = (tabId?: string) => {
-    Keyboard.dismiss();
-    const source = {
-      environmentId: props.environmentId,
-      threadId: props.selectedThread.id,
-    };
-    // bottega: Open browser previews in the third column on wide screens and full-screen on phones.
-    if (
-      openInspector(source, {
-        type: "browser",
-        ...source,
-        ...(tabId === undefined ? {} : { tabId }),
-      })
-    ) {
-      return;
-    }
-    navigation.navigate("ThreadBrowserPreview", {
-      ...source,
-      ...(tabId === undefined ? {} : { tabId }),
-    });
-  };
+  // bottega: Unify composer "x tab open" and floating preview with on-device Open Artifact viewing.
+  const openThreadBrowserTab = useOpenThreadBrowserTab({
+    environmentId: props.environmentId,
+    threadId: props.selectedThread.id,
+  });
+  const openBrowserPreview = (tabId?: string) => openThreadBrowserTab(tabId);
   const isKeyboardVisible = useKeyboardState((state) => state.isVisible);
   const liveKeyboardHeight = useKeyboardState((state) => state.height);
   // Android can lose IME hide callbacks on backgrounding. Quarantine translation on resume unless focused input retained its keyboard.

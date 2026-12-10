@@ -297,6 +297,8 @@ export const make = Effect.gen(function* () {
       previewTunnelSetting: true,
       // bottega: Lets mobile resolve artifact URLs directly for on-device tunnel viewing.
       previewArtifactResolve: true,
+      // bottega: Multiplexes preview tunnel TCP streams over one persistent compressed WebSocket.
+      previewTunnelMux: true,
       environmentIcon: true,
       environmentName: true,
       projectCloneTracking: true,

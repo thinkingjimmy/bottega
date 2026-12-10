@@ -37,6 +37,8 @@ const LISTED_OVERLAY_ROUTES: ReadonlySet<string> = new Set([
   "ThreadReviewComment",
   "ThreadDevicePreview",
   "ThreadBrowserPreview",
+  // bottega: Keep full-screen local preview classified as a workspace overlay alongside browser and device previews.
+  "ThreadLocalPreview",
   "ThreadSettingsSheet",
   "WorkflowStep",
 ]);

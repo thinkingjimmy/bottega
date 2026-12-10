@@ -24,6 +24,7 @@ import type {
   ThreadInspectorMode,
   ThreadInspectorTarget,
 } from "../../../threads/thread-inspector-navigation";
+import { useOpenThreadBrowserTab } from "../../artifacts/useOpenThreadBrowserTab";
 import { ThreadInspectorLauncherSheet } from "./ThreadInspectorLauncherSheet";
 import { consumeLiveInspectorSelection } from "./inspectorLiveSelection";
 import {
@@ -51,9 +52,17 @@ export function useThreadInspectorDispatch(input: {
   readonly openInspectorMode: (mode: "files" | "route" | "agents") => void;
 }) {
   const navigation = useNavigation();
+  const openThreadBrowserTab = useOpenThreadBrowserTab({
+    environmentId: input.thread?.environmentId ?? null,
+    threadId: input.thread?.id ?? null,
+  });
 
   return (surface: ThreadInspectorSurface, supportsInspectorColumn: boolean) => {
     if (input.thread === null) return;
+    if (surface === "browser") {
+      openThreadBrowserTab(undefined, { supportsInspectorColumn });
+      return;
+    }
     const action = resolveThreadInspectorSurfaceAction({
       surface,
       supportsInspectorColumn,
@@ -86,12 +95,6 @@ export function useThreadInspectorDispatch(input: {
         navigation.navigate("ThreadAgents", {
           environmentId: input.thread.environmentId,
           threadId: input.thread.id,
-        });
-        return;
-      case "ThreadBrowserPreview":
-        navigation.navigate("ThreadBrowserPreview", {
-          environmentId: String(input.thread.environmentId),
-          threadId: String(input.thread.id),
         });
         return;
       case "ThreadDevicePreview":

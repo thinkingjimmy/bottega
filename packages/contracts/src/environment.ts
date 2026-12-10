@@ -172,6 +172,8 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   previewTunnelSetting: Schema.optionalKey(Schema.Boolean),
   // bottega: Server answers `preview.resolveArtifact` so mobile can open artifact cards on-device without spawning a server tab.
   previewArtifactResolve: Schema.optionalKey(Schema.Boolean),
+  // bottega: Server multiplexes loopback preview TCP streams over one persistent compressed WebSocket at `/api/preview/tunnel/mux`.
+  previewTunnelMux: Schema.optionalKey(Schema.Boolean),
   threadPullRequests: Schema.optionalKey(Schema.Boolean),
   threadPullRequestWatch: Schema.optionalKey(Schema.Boolean),
   pullRequestStackActions: Schema.optionalKey(Schema.Boolean),

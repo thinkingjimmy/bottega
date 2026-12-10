@@ -42,9 +42,11 @@ import { useOpenLocalPreview } from "../../browser/useOpenLocalPreview";
 import { InspectorSheetContext } from "../../layout/workspace-inspector-sheet";
 import { ThreadInspectorNavigationContext } from "../thread-inspector-navigation";
 import {
+  artifactPreviewSessionKey,
   openArtifactOnMobile,
   resolveArtifactOpenStrategy,
 } from "../../apps/artifacts/artifactOpenMode.logic";
+import { prewarmPreviewTunnel } from "../../apps/artifacts/previewTunnelBridge";
 
 type Selection = NonNullable<
   Extract<ArtifactFeedbackPresentation["entries"][number], { kind: "note" }>["selection"]
@@ -111,6 +113,9 @@ export function ArtifactPreviewLink(props: {
       hasTerminalOperateScope,
       hasTicketedAuth: Option.isNone(prepared) || prepared.value.httpAuthorization !== null,
     });
+    if (strategy !== "streamed-browser") {
+      prewarmPreviewTunnel(props.environmentId);
+    }
     const presentRoute = (present: () => void) =>
       closeInspectorSheet ? closeInspectorSheet(present) : present();
     const opened = await openArtifactOnMobile({
@@ -123,7 +128,12 @@ export function ArtifactPreviewLink(props: {
       openPreview: open,
       openLocalPreview,
       openLocalPreviewFullScreen: (params) =>
-        presentRoute(() => navigation.navigate("ThreadLocalPreview", params)),
+        presentRoute(() =>
+          navigation.navigate("ThreadLocalPreview", {
+            ...params,
+            sessionKey: artifactPreviewSessionKey(params.environmentId, params.artifact),
+          }),
+        ),
       openBrowserPreview: (params) =>
         presentRoute(() => navigation.navigate("ThreadBrowserPreview", params)),
       onBeforeNavigate: () => Keyboard.dismiss(),
