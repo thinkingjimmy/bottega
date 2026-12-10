@@ -498,6 +498,13 @@
   "054c67007b708d88": "Nur integrierte Designs zeigen Artwork.",
   "054ca52ab294553c": "Link kann nicht im Browser geöffnet werden",
   "054cdb503e11f065": "Tab springt zum nächsten Bedienelement.",
+  "055014fc8f5555d6": [
+    "Der Zugriff dieses Geräts auf ",
+    ["host"],
+    " wurde widerrufen. Versuche es erneut oder genehmige dieses Gerät auf ",
+    ["host"],
+    " erneut."
+  ],
   "0550e4adbe79adcf": "Die Nachricht in der Warteschlange konnte nicht in den Stash verschoben werden",
   "055175efd7248ab4": "Bereit. Fahre fort, um dein Tastenkürzel zu wählen.",
   "05687ad16a38bd2d": "pull request merge squash rebase zuletzt gewählt",
@@ -1053,6 +1060,11 @@
   "0b93534fb5045600": "Farbfilter",
   "0b94a344e96fcd76": "Lokal bereits verfügbar",
   "0b9bf3c26e587da8": "Nach Nutzungslimits fortsetzen",
+  "0b9c1dffe27a4c54": [
+    "Bottega auf ",
+    ["host"],
+    " hat die Anmeldung dieses Geräts nicht akzeptiert. Versuche es erneut oder melde dich bei Bottega Connect ab und wieder an."
+  ],
   "0b9f7b7a24d4faf3": ["Rechner, ", ["label"]],
   "0ba14e4e920cfa00": "Oder lade die Desktop-App herunter",
   "0ba43ff0bdd2944b": [
@@ -1280,6 +1292,11 @@
   "0e40afc9b250553b": "Projekt",
   "0e41766b68336c71": [["size"], " freigeben"],
   "0e41d5b23fff4d46": "Anweisungen",
+  "0e43d97c7b6e8181": [
+    "Die Anmeldung dieses Geräts bei ",
+    ["host"],
+    " gewährt nicht den erforderlichen Zugriff. Versuche es erneut oder melde dich bei Bottega Connect ab und wieder an."
+  ],
   "0e45d94d1401d20c": ["(", ["selected"], " von ", ["total"], ")"],
   "0e49a875f4e8853c": "Übersetzen",
   "0e4a55bdfb0b9fb0": [
@@ -2043,6 +2060,13 @@
         "other": ["Anbieterfehler nach ", ["progress"], " Versuchen"]
       }
     ]
+  ],
+  "16c7db717f07a9cc": [
+    "Prüfe, ob ein Reverse-Proxy vor ",
+    ["host"],
+    " den Authorization-Header entfernt, oder kopple dieses Gerät erneut mit einem neuen Kopplungslink von ",
+    ["host"],
+    "."
   ],
   "16cb762620e33d30": "Das Manifest der Open-Source-Lizenzen hat ein nicht unterstütztes Format.",
   "16d24f02b5251d22": ["Stop ", ["device"]],
@@ -3729,6 +3753,13 @@
   "29489e2aaa5dfbda": "Pull Request beobachten",
   "295506a7f56f39ef": "Pausiert",
   "296b1f443c82bfd8": "Auto-Merge konnte nicht deaktiviert werden",
+  "296de0abdaad2844": [
+    "Die Sitzung dieses Geräts auf ",
+    ["host"],
+    " ist abgelaufen. Kopple es erneut mit einem neuen Kopplungslink von ",
+    ["host"],
+    "."
+  ],
   "2972f2817ea47c52": "Verbinde…",
   "2974e73ecd67808c": "Kontospezifisches Home, das den Codex-Zustand oben teilt.",
   "2986641f41a54a69": "Zeilenumbruch deaktivieren",
@@ -5779,6 +5810,7 @@
   "3da7bd7eaf07f4f9": "Das Lizenzmanifest konnte nicht geladen werden.",
   "3dad39d8368e9841": "Der Branch-Name konnte nicht in die Zwischenablage kopiert werden.",
   "3dade534f028d632": "Laufzeitpfad konnte nicht gelesen werden",
+  "3db2fe8775c0c11c": "Die Umgebungssitzung wurde widerrufen.",
   "3db84e4b31c6c2bb": "Bereit",
   "3dbc99316ad469fa": "Der Pull Request ist in dieser Umgebung nicht verfügbar.",
   "3dc32bdc83646cfd": "Dieser Host konnte nicht gelesen werden.",
@@ -6047,6 +6079,7 @@
   "3f7a4f552eb9ee75": "Verbunden",
   "3f7cc599f76d9a2b": "Dateizugriff wird geprüft…",
   "3f81eb238e67cde3": "Keine Barrierefreiheitsdaten",
+  "3f83762ec350f84b": ["Bottega auf ", ["host"], " hat die Anmeldung dieses Geräts nicht erhalten"],
   "3f8711cdeceda043": [
     "Fügt den Text deiner Nachrichten und der Antworten des Agenten aus ",
     [
@@ -6468,6 +6501,7 @@
     ["names"],
     " hat beim Speichern dieses Prompts das Größenlimit der Ablage überschritten."
   ],
+  "44217ed844aab32e": ["Nicht mehr nach der Anmeldung bei ", ["server"], " fragen"],
   "443742ebc45e90e4": "In einem separaten Worktree",
   "44376794611d52cd": "Verbinde eine Umgebung, um ihre Issue-Tracker zu verwalten.",
   "444097f14feb63c5": "Genehmigt",
@@ -7216,6 +7250,7 @@
   "4b2f52e1b5de48cb": "Aktualisiere die ausgewählten Umgebungen, um die Speicherbereinigung zu nutzen, oder wähle einen Rechner, der sie unterstützt.",
   "4b38d6d240fa28ea": "Argumente, eines pro Zeile",
   "4b3ae2362abf9fda": "WSL-Backend",
+  "4b3c32488aeb6888": ["Die Sitzung dieses Geräts auf ", ["host"], " ist abgelaufen"],
   "4b3d0128311d3d2f": ["Modelle sortieren und filtern: ", ["sort"]],
   "4b3db949f2222922": "Anweisungen für Review-Leitfäden auf Standard zurücksetzen",
   "4b4347a583a51a97": "Braucht dich",
@@ -7485,6 +7520,7 @@
   "4e2a2bf842db5e74": "Ausführbare Datei überschreiben",
   "4e2c7d3a46bfc1a4": "Die Anfrage an die Umgebung konnte nicht autorisiert werden.",
   "4e2cda7e59c8b279": "Limitiert",
+  "4e35f20768655e8d": "Die Umgebungssitzung ist abgelaufen.",
   "4e3651869ea68676": "Einrichtungsfortschritt",
   "4e36ecfa529e06a6": "Genehmigung",
   "4e3d361728cb9b37": "Nur lesen",
@@ -7650,6 +7686,7 @@
   "4f8fb2b6c9670148": "MCP-Tools (zurückgestellt)",
   "4f9386d0bebc066a": ["Mehr zu ", ["server"]],
   "4f9941ad8ed5c541": "Versuch es erneut, wenn er verbunden ist.",
+  "4f999b756625e3c9": ["Der Zugriff dieses Geräts auf ", ["host"], " wurde widerrufen"],
   "4f9d7ec0c5b02f83": "Dieses Modell verwendet eine feste Sprache.",
   "4fa0e35cea153c02": "Projektquelle",
   "4fa923fdbe2e528a": "Konto prüfen",
@@ -8470,6 +8507,7 @@
   "57b2f819950c1dde": "Profildaten konnten nicht gelöscht werden. Versuch es erneut.",
   "57b3e781016d3dff": "verwendet einen Vorschau-Build",
   "57b6da999c6ba69d": "Löscht nicht versionierte und ignorierte Dateien, einschließlich .env.",
+  "57b997ea239b01eb": "Die Umgebung hat keine Zugangsdaten für diese Anfrage erhalten.",
   "57b9b005b24f55c5": "Nur Text",
   "57be98ad2ec729a1": ["Mit ", ["account"], " angemeldete Geräte können sich verbinden"],
   "57c5c4fe882f1167": "Entferne die Anhänge, bevor du automatisches Routing wählst, und hänge sie dann auf dem ausgewählten Rechner an.",
@@ -11720,6 +11758,7 @@
   ],
   "7824baff79b90504": "Angewendet",
   "782f53e41d8cb118": "Vollzugriff",
+  "7833bb766b06f6d4": "Nicht mehr fragen",
   "783b07af89f80cc1": "Keine Threads gefunden",
   "783e616cb0476c17": [
     "Ein Workflow verbindet Agenten, Code, Zeitpläne und Fragen an dich zu einer Ausführung, die Neustarts übersteht. Schreib einen unter",
@@ -13971,6 +14010,7 @@
     ["name"],
     " wurde nicht mit diesem Entwurf gespeichert. Hänge die Datei erneut an, um sie zu senden."
   ],
+  "9029a7fa376031c5": "Bottega Connect hat den Anmeldenachweis dieses Geräts abgelehnt",
   "903d91cbbe864b52": "Keine gespeicherten Remote-Umgebungen",
   "90487122b9954f87": "Standortvorlage",
   "904ba7dd648e09c0": "Alle",
@@ -14787,6 +14827,7 @@
     ["number"],
     " braucht einen Pfad unter body, headers oder query und mindestens einen Wert."
   ],
+  "99764ff16fb386f2": ["Dieses Gerät hat keine Berechtigung für den Zugriff auf ", ["host"]],
   "99799e968e7056d2": "Checkout-Pfad ist erforderlich",
   "997dc025bc1296b3": [["duplicates"], " bereits gespeichert · ", ["available"], " zum Hinzufügen"],
   "99858026f977832b": "Der Kopplungslink wird geprüft und deine Sitzung vorbereitet.",
@@ -18382,6 +18423,13 @@
   ],
   "be8f34b3eb795bd9": "Arbeit konnte nicht geladen werden. Klicke zum Wiederholen.",
   "be9b697cf325ff61": "Gerät in den dunklen Modus schalten",
+  "be9c037310085460": [
+    "Die Anmeldung dieses Geräts bei ",
+    ["host"],
+    " gewährt nicht den erforderlichen Zugriff. Kopple es erneut mit einem Kopplungslink von ",
+    ["host"],
+    ", der die benötigten Berechtigungen enthält."
+  ],
   "be9c6f9e4e9bd781": "In Projekt umwandeln",
   "be9e1d1b01fe53b5": "Tablet",
   "bea353d916b41c16": "Inaktive Worktrees löschen",
@@ -21494,6 +21542,11 @@
   "de0e3d2eecc3ba36": "Tastenkürzel entfernt.",
   "de111af2fe5653a6": "Mobile Clients konnten nicht geladen werden",
   "de15a761c845d969": "Vorheriger Treffer",
+  "de1b66b3f8ddaec7": [
+    "Die Sitzung dieses Geräts auf ",
+    ["host"],
+    " ist abgelaufen. Versuche es erneut oder melde dich bei Bottega Connect ab und wieder an."
+  ],
   "de1be67854b45646": "Ungültiges Tastenkürzel.",
   "de1ce76602af2a2d": "Weiteres Konto",
   "de29a15cd577c541": ["Bottega ist auf ", ["computer"], " bereit."],
@@ -21655,6 +21708,7 @@
   ],
   "dfe5565a158d0542": "Unterhaltungen, die nicht im aktuellen Diff liegen",
   "dfe66420cf2c4485": ["Kollidiert mit ", ["commands"], " und weiteren."],
+  "dfed99393c514126": "Diese Umgebungssitzung ist abgelaufen. Lade die Seite neu oder kopple dieses Gerät erneut.",
   "dff11c9fb579760b": "Angeheftete Threads konnten nicht neu sortiert werden",
   "dff23614ef9faa84": "Kopplungslink konnte nicht widerrufen werden",
   "dff674027c718cb0": "Wird zum Verbinden der Computer deines Kontos verwendet",
@@ -21967,6 +22021,11 @@
   ],
   "e325337ec4b969b6": "Diese Einträge sind bereits in diesem Wörterbuch.",
   "e3295c0d1aaefb75": "Other devices will no longer connect to this computer until you sign in again.",
+  "e3389e03ef2c6bcb": [
+    "Bottega auf ",
+    ["host"],
+    " hat den Anmeldenachweis dieses Geräts abgelehnt"
+  ],
   "e339939e626a458a": "Löschen bestätigen",
   "e339f34bb2e4ad66": "Beliebig",
   "e33e526a47f7ef55": "Branch",
@@ -22393,6 +22452,7 @@
   "e84f143c5318a37a": ["Zeichenfläche ", ["name"]],
   "e855a298a345f695": "Warte darauf, dass der Server Installations- und Authentifizierungsdetails meldet.",
   "e860119a20aefc33": "Eigene Modellpreise",
+  "e86e515f1ecc08b7": "Diese Umgebungssitzung wurde widerrufen. Kopple dieses Gerät erneut, um den Zugriff wiederherzustellen.",
   "e87047c865c6386e": "Erlaubt begrenzte Hintergrundprüfungen, solange ein abonnierter Client verbunden ist.",
   "e885cc2ac1bb69a0": "Verbundene Geräte",
   "e892aae5c8e4bd94": "Neue Geräte warten vor dem Verbinden hier auf deine Bestätigung.",
@@ -23256,6 +23316,7 @@
   "f042fc0f38af7e57": "Herunterladen und installieren",
   "f04a742044ab187f": "Automatisch erledigen auf Standard zurücksetzen",
   "f051259e97ee0343": "Nicht abgeschlossen",
+  "f055c2b82118dc5e": "Versuche es erneut. Wenn es weiterhin fehlschlägt, melde dich bei Bottega Connect ab und wieder an.",
   "f05dae4f9e2093dd": "Sekunden, 10–3600",
   "f05e14274ba999ff": [["agent"], " installieren"],
   "f0614adacd73e281": ["Zeitlimit für ", ["server"], " nach ", ["seconds"], " Sekunden erreicht"],
@@ -23796,6 +23857,11 @@
   "f6af7d982d468d81": "Prüfe meine Systemumgebung, installiere und konfiguriere einen iOS-Simulator oder Android-Emulator und verifiziere, dass Bottega ihn erkennt.",
   "f6b12ba9777e6db4": "Radiererdurchmesser",
   "f6b33f6c6ccc404d": "Auswahlaktionen",
+  "f6b8265f592c9ff9": [
+    "Versuche es erneut. Wenn es weiterhin fehlschlägt, prüfe eventuelle Proxys zwischen diesem Gerät und ",
+    ["host"],
+    " oder kopple dieses Gerät erneut."
+  ],
   "f6bc8f8c0e17ca35": "Das Mikrofon wurde getrennt.",
   "f6c27c57a1184b52": "Gastlink",
   "f6c8a58623c3a00c": ["Bereinigung auf ", ["label"], " konnte nicht ausgeführt werden"],
@@ -23824,6 +23890,13 @@
   "f7282949d5f19ab0": "Es wird sofort getrennt. Zum erneuten Verbinden ist ein neuer Kopplungscode nötig.",
   "f73cafb0c66c7b0e": "Mir zugewiesen",
   "f73d2722e9143ae1": "Both ways",
+  "f74bda2f439dc17e": [
+    "Der Zugriff dieses Geräts auf ",
+    ["host"],
+    " wurde widerrufen. Kopple es erneut mit einem neuen Kopplungslink von ",
+    ["host"],
+    "."
+  ],
   "f74db2a7ffe4b455": "Für diese Cookies erstellt",
   "f7551c16659295e4": ["Kommentare (", ["count"], ")"],
   "f76ea65218a25f9f": "SSH-Verifizierung erforderlich",

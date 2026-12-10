@@ -306,6 +306,13 @@
   "052f42fe57914893": "Instalar em uma organização",
   "053322d31afcd8d2": "Abrindo no visualizador de arquivos...",
   "053874d81eaeaa89": "Limites de uso",
+  "055014fc8f5555d6": [
+    "O acesso deste dispositivo a ",
+    ["host"],
+    " foi revogado. Tente novamente ou aprove este dispositivo novamente em ",
+    ["host"],
+    "."
+  ],
   "0568df9cac2ba75c": "Todas as revisões",
   "056a1fc91fc59885": "Outros Bluetooth",
   "056a7d2d40da10d3": "Somente favoritos",
@@ -542,6 +549,11 @@
     ]
   ],
   "0b9bf3c26e587da8": "Retomar após limites de uso",
+  "0b9c1dffe27a4c54": [
+    "O Bottega em ",
+    ["host"],
+    " não aceitou o login deste dispositivo. Tente novamente ou saia do Bottega Connect e faça login novamente."
+  ],
   "0bb229440fb631b5": "Nova tarefa",
   "0bb31efa69b62247": "Ver ambiente",
   "0bb45e49433354bd": "Essa mensagem já começou, então a edição foi descartada.",
@@ -698,6 +710,11 @@
   ],
   "0e2233fb297f7c07": "Os intervalos devem ser de pelo menos 1 minuto. Atualize este intervalo antes de salvar.",
   "0e2fac3a29f00795": "Comando interrompido",
+  "0e43d97c7b6e8181": [
+    "O login deste dispositivo em ",
+    ["host"],
+    " não concede o acesso necessário. Tente novamente ou saia do Bottega Connect e faça login novamente."
+  ],
   "0e50139ae52e8574": "Excluir uma tarefa agendada",
   "0e518931a3263996": "Trocar",
   "0e54bead1984a4c7": "Esta ação não pode ser desfeita.",
@@ -1069,6 +1086,13 @@
   "16b4c53c12aac779": "Escolher pasta",
   "16bc6f6dc21e6167": "Selecione um ambiente conectado.",
   "16c02d4e869171fd": "Contexto compactado",
+  "16c7db717f07a9cc": [
+    "Verifique se um proxy reverso na frente de ",
+    ["host"],
+    " está removendo o cabeçalho Authorization ou pareie este dispositivo novamente com um novo link de pareamento de ",
+    ["host"],
+    "."
+  ],
   "16cb762620e33d30": "O manifesto de licenças de código aberto tem um formato não suportado.",
   "16d1331d666983ae": "Você pode mudar isso para cada agente em Configurações → Provedores, na web ou no desktop.",
   "16d24f02b5251d22": ["Stop ", ["device"]],
@@ -2151,6 +2175,13 @@
   "29489e2aaa5dfbda": "Acompanhar um pull request",
   "295506a7f56f39ef": "Pausada",
   "2966a0d97a92dcbe": "Atual",
+  "296de0abdaad2844": [
+    "A sessão deste dispositivo em ",
+    ["host"],
+    " expirou. Pareie-o novamente com um novo link de pareamento de ",
+    ["host"],
+    "."
+  ],
   "297002eb1e342a9e": "O visualizador do navegador parou inesperadamente.",
   "2972f2817ea47c52": "Conectando…",
   "2986641f41a54a69": "Desativar quebra automática",
@@ -3225,6 +3256,7 @@
   ],
   "3d99040e64e890ed": "Mostra o status completo do Pi",
   "3da73251e71a30f9": "Arquivar",
+  "3db2fe8775c0c11c": "A sessão do ambiente foi revogada.",
   "3dbe265bc0385cb2": "Não foi possível desafixar a thread.",
   "3dc0cbed875782b8": "Valor",
   "3dc555b1b7265a6b": "Não foi possível vincular o ambiente do relay:",
@@ -3346,6 +3378,7 @@
   "3f4ff0cbfbaa6f2b": "Retomar meta",
   "3f60320bf9dc8087": "Excluir",
   "3f7a4f552eb9ee75": "Conectado",
+  "3f83762ec350f84b": ["O Bottega em ", ["host"], " não recebeu o login deste dispositivo"],
   "3f8711cdeceda043": [
     "Adiciona o texto das suas mensagens e das respostas do agente ",
     [
@@ -3919,6 +3952,7 @@
   "4b158536bcdefb51": "O relay rejeitou o token da sessão na nuvem.",
   "4b1d10bc052bf149": "Carregando threads...",
   "4b2a03ff6edb3323": "Comentário",
+  "4b3c32488aeb6888": ["A sessão deste dispositivo em ", ["host"], " expirou"],
   "4b45e056cfaefaf6": "Dispensar da thread",
   "4b4e3f89847aaaef": [
     [
@@ -4069,6 +4103,7 @@
   "4e00c150291d7944": "Enviar arquivos para o navegador de pré-visualização",
   "4e224d52b9ff3685": "Workspace",
   "4e2c7d3a46bfc1a4": "Não foi possível autorizar a solicitação ao ambiente.",
+  "4e35f20768655e8d": "A sessão do ambiente expirou.",
   "4e4756f6c5fc1451": ["Login necessário em ", ["server"]],
   "4e478743842def88": "O terminal vai carregar assim que o ambiente estiver pronto.",
   "4e4c434d64935a3a": "Valor",
@@ -4100,6 +4135,7 @@
   "4f73aac278a4d819": "Escrever um documento",
   "4f7ce0311aa2eebb": "Resultado esperado",
   "4f8fb2b6c9670148": "Ferramentas MCP (adiadas)",
+  "4f999b756625e3c9": ["O acesso deste dispositivo a ", ["host"], " foi revogado"],
   "4f9ba0db5b2c8772": ["Linha ", ["n"], ": ", ["content"]],
   "4f9fe492d32c6974": "cache",
   "4fa5f8de74277060": "comportamento das threads",
@@ -4505,6 +4541,7 @@
     ")."
   ],
   "57a3351e8b33d2a4": "Anexe o arquivo novamente e tente de novo.",
+  "57b997ea239b01eb": "O ambiente não recebeu credenciais para esta solicitação.",
   "57c3a483ab6a1fa5": ["Atualize o Bottega em ", ["computer"]],
   "57d8ca854c22553f": ["Rótulos (", ["count"], ")…"],
   "57e709214d46e57b": "Não foi possível reabrir a thread.",
@@ -5753,6 +5790,7 @@
   "701803815df46b6e": "Abre a aba do navegador em tela cheia",
   "701de6101d333379": ["referenciou esta issue em ", ["source"]],
   "7024bd53353723a1": ["Anexo do rascunho · ", ["size"]],
+  "702686f194689cec": "Não perguntar novamente",
   "702991d004304b1c": "aguardando",
   "702ff6b513e4f343": "O relay retornou credenciais de outro ambiente.",
   "703685bb1916cc7e": "Verificando…",
@@ -7710,6 +7748,7 @@
   ],
   "902116e86a4329e5": "Prefixo semântico",
   "9028c87074e02483": "Mostrar e-mail da conta",
+  "9029a7fa376031c5": "O Bottega Connect rejeitou a prova de login deste dispositivo",
   "9058ed450ed87a7a": "teclado físico",
   "9079cb6102d596dd": "Esse perfil do navegador não existe mais.",
   "908211dc25baaa25": "Tente novamente. Se continuar falhando, copie o diagnóstico.",
@@ -8294,6 +8333,7 @@
     ["number"],
     " precisa de um caminho em body, headers ou query e de pelo menos um valor."
   ],
+  "99764ff16fb386f2": ["Este dispositivo não tem permissão para acessar ", ["host"]],
   "99890da181660409": "O servidor reiniciou antes do fim do turno.",
   "99910f405516c793": [
     [
@@ -10235,6 +10275,13 @@
     ]
   ],
   "be92b27f88d00bca": "streaming de respostas",
+  "be9c037310085460": [
+    "O login deste dispositivo em ",
+    ["host"],
+    " não concede o acesso necessário. Pareie-o novamente com um link de pareamento de ",
+    ["host"],
+    " que conceda as permissões necessárias."
+  ],
   "be9c6f9e4e9bd781": "Transformar em projeto",
   "bea462493b01cdc4": "Ativar o merge automático?",
   "bea831d808c58a30": "Falha ao atualizar o servidor:",
@@ -12018,6 +12065,11 @@
     }
   ],
   "de1ad9640b872c27": "Microfone integrado",
+  "de1b66b3f8ddaec7": [
+    "A sessão deste dispositivo em ",
+    ["host"],
+    " expirou. Tente novamente ou saia do Bottega Connect e faça login novamente."
+  ],
   "de1ce76602af2a2d": "Outra conta",
   "de3efe0728808a78": {
     "t": "Select",
@@ -12230,6 +12282,7 @@
   ],
   "dfcfe85561376db5": "Alguns ambientes foram atualizados",
   "dfe4a75c3fdd310a": "As notificações foram negadas para este app. Abra os Ajustes para ativá-las.",
+  "dfed99393c514126": "Esta sessão do ambiente expirou. Atualize a página ou pareie este dispositivo novamente.",
   "dfee3fb99d0ae924": "Criar um",
   "dff03ea9a1e7f90c": "Fechar o painel direito",
   "dffc5fdf9ef947ab": "Últimos 7 dias",
@@ -12398,6 +12451,7 @@
       }
     ]
   ],
+  "e3389e03ef2c6bcb": ["O Bottega em ", ["host"], " rejeitou a prova de login deste dispositivo"],
   "e35363e1e444e3b5": [
     "Nenhum token salvo; o servidor usa ",
     ["envVar"],
@@ -12609,6 +12663,7 @@
   "e83b612a56ad829c": "Sign in to connect",
   "e84f143c5318a37a": ["Prancheta ", ["name"]],
   "e86433b0366d0b28": "Detalhes",
+  "e86e515f1ecc08b7": "Esta sessão do ambiente foi revogada. Pareie este dispositivo novamente para restaurar o acesso.",
   "e893a8622cbc024f": "visão geral",
   "e89422a28c0fd585": "O conteúdo compartilhado não está mais na caixa de entrada.",
   "e899c19bd86a5f78": "Não foi possível criar a pasta das threads sem projeto.",
@@ -13019,6 +13074,7 @@
   "f00677a25c67c859": "Cancelada",
   "f014b8c4f111a8d0": "Não foi possível alterar os rótulos",
   "f03e8cc5b9869a42": "Concluir ditado",
+  "f055c2b82118dc5e": "Tente novamente. Se continuar falhando, saia do Bottega Connect e faça login novamente.",
   "f060dfc4581205ca": "Imagens",
   "f0614adacd73e281": [
     "O tempo limite de ",
@@ -13320,6 +13376,11 @@
   ],
   "f6b12ba9777e6db4": "Diâmetro da borracha",
   "f6b7dae49b652100": "Instalar agora",
+  "f6b8265f592c9ff9": [
+    "Tente novamente. Se continuar falhando, verifique qualquer proxy entre este dispositivo e ",
+    ["host"],
+    " ou pareie este dispositivo novamente."
+  ],
   "f6c5e2ca220012a7": ["Tablet (", ["device"], ")"],
   "f6c74e8a09b35ab9": "Alterações",
   "f6cda4f7a8ff1ba6": "Ocultar arquivos de teste",
@@ -13345,6 +13406,13 @@
   ],
   "f721d8b0131c9d36": [["label"], " · ", ["count"], " restantes · expira em ", ["expires"]],
   "f73b12fe86ac3e33": "Permita o acesso à câmera para escanear ou conecte manualmente.",
+  "f74bda2f439dc17e": [
+    "O acesso deste dispositivo a ",
+    ["host"],
+    " foi revogado. Pareie-o novamente com um novo link de pareamento de ",
+    ["host"],
+    "."
+  ],
   "f7546672864f3094": [
     ["environment"],
     " executa uma versão do Bottega que não consegue abrir as páginas de localhost dele neste dispositivo. Atualize-o lá e tente novamente."

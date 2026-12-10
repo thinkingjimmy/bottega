@@ -497,6 +497,13 @@
   "054c67007b708d88": "Solo los temas integrados muestran ilustración.",
   "054ca52ab294553c": "No se puede abrir el enlace en el navegador",
   "054cdb503e11f065": "Tab pasa al siguiente control.",
+  "055014fc8f5555d6": [
+    "El acceso de este dispositivo a ",
+    ["host"],
+    " fue revocado. Reintenta o aprueba este dispositivo de nuevo en ",
+    ["host"],
+    "."
+  ],
   "0550e4adbe79adcf": "No se pudo mover el mensaje en cola al stash",
   "055175efd7248ab4": "Listo. Continúa para elegir tu atajo.",
   "05687ad16a38bd2d": "pull request fusionar squash rebase último seleccionado",
@@ -1057,6 +1064,11 @@
   "0b93534fb5045600": "Filtro de color",
   "0b94a344e96fcd76": "Ya disponible localmente",
   "0b9bf3c26e587da8": "Reanudar tras los límites de uso",
+  "0b9c1dffe27a4c54": [
+    "Bottega en ",
+    ["host"],
+    " no aceptó el inicio de sesión de este dispositivo. Reintenta o cierra sesión en Bottega Connect y vuelve a iniciar sesión."
+  ],
   "0b9f7b7a24d4faf3": ["Máquina, ", ["label"]],
   "0ba14e4e920cfa00": "O descarga la app de escritorio",
   "0ba43ff0bdd2944b": [
@@ -1283,6 +1295,11 @@
   "0e40afc9b250553b": "Proyecto",
   "0e41766b68336c71": ["Liberar ", ["size"]],
   "0e41d5b23fff4d46": "Instrucciones",
+  "0e43d97c7b6e8181": [
+    "El inicio de sesión de este dispositivo en ",
+    ["host"],
+    " no concede el acceso necesario. Reintenta o cierra sesión en Bottega Connect y vuelve a iniciar sesión."
+  ],
   "0e45d94d1401d20c": ["(", ["selected"], " de ", ["total"], ")"],
   "0e49a875f4e8853c": "Traducir",
   "0e4a55bdfb0b9fb0": [
@@ -2048,6 +2065,13 @@
         "other": ["Error del proveedor tras ", ["progress"], " reintentos"]
       }
     ]
+  ],
+  "16c7db717f07a9cc": [
+    "Comprueba si un proxy inverso delante de ",
+    ["host"],
+    " está eliminando la cabecera Authorization, o empareja este dispositivo de nuevo con un enlace de emparejamiento nuevo de ",
+    ["host"],
+    "."
   ],
   "16cb762620e33d30": "El manifiesto de licencias de código abierto tiene un formato no compatible.",
   "16d24f02b5251d22": ["Stop ", ["device"]],
@@ -3726,6 +3750,13 @@
   "29489e2aaa5dfbda": "Seguir una pull request",
   "295506a7f56f39ef": "En pausa",
   "296b1f443c82bfd8": "No se pudo desactivar la fusión automática",
+  "296de0abdaad2844": [
+    "La sesión de este dispositivo en ",
+    ["host"],
+    " caducó. Emparéjalo de nuevo con un enlace de emparejamiento nuevo de ",
+    ["host"],
+    "."
+  ],
   "2972f2817ea47c52": "Conectando…",
   "2974e73ecd67808c": "Home específico de la cuenta que comparte el estado de Codex de arriba.",
   "2986641f41a54a69": "Desactivar ajuste de palabras",
@@ -5779,6 +5810,7 @@
   "3da7bd7eaf07f4f9": "No se pudo cargar el manifiesto de licencias.",
   "3dad39d8368e9841": "No se pudo copiar el nombre de la rama al portapapeles.",
   "3dade534f028d632": "No se pudo leer la ruta del runtime",
+  "3db2fe8775c0c11c": "La sesión del entorno fue revocada.",
   "3db84e4b31c6c2bb": "Listo",
   "3dbc99316ad469fa": "La pull request no está disponible en este entorno.",
   "3dc32bdc83646cfd": "No se pudo leer este host.",
@@ -6031,6 +6063,11 @@
   "3f7a4f552eb9ee75": "Conectado",
   "3f7cc599f76d9a2b": "Comprobando el acceso a los archivos…",
   "3f81eb238e67cde3": "Sin datos de accesibilidad",
+  "3f83762ec350f84b": [
+    "Bottega en ",
+    ["host"],
+    " no recibió el inicio de sesión de este dispositivo"
+  ],
   "3f8711cdeceda043": [
     "Añade el texto de tus mensajes y de las respuestas del agente en ",
     [
@@ -6444,6 +6481,7 @@
     ["names"],
     " superó el límite de tamaño del stash cuando se guardó este prompt."
   ],
+  "44217ed844aab32e": ["No volver a pedir iniciar sesión en ", ["server"]],
   "443742ebc45e90e4": "En un worktree separado",
   "44376794611d52cd": "Conecta un entorno para gestionar sus incidencias.",
   "444097f14feb63c5": "Aprobada",
@@ -7189,6 +7227,7 @@
   "4b2f52e1b5de48cb": "Actualiza los entornos seleccionados para usar la limpieza de almacenamiento, o elige una máquina que la admita.",
   "4b38d6d240fa28ea": "Argumentos, uno por línea",
   "4b3ae2362abf9fda": "Backend de WSL",
+  "4b3c32488aeb6888": ["La sesión de este dispositivo en ", ["host"], " caducó"],
   "4b3d0128311d3d2f": ["Ordenar y filtrar modelos: ", ["sort"]],
   "4b3db949f2222922": "Restablecer las instrucciones de guías de revisión al valor predeterminado",
   "4b4347a583a51a97": "Te necesitan",
@@ -7455,6 +7494,7 @@
   "4e2a2bf842db5e74": "Ejecutable alternativo",
   "4e2c7d3a46bfc1a4": "No se pudo autorizar la solicitud al entorno.",
   "4e2cda7e59c8b279": "Limitado",
+  "4e35f20768655e8d": "La sesión del entorno ha caducado.",
   "4e3651869ea68676": "Progreso de la configuración",
   "4e36ecfa529e06a6": "Aprobación",
   "4e3d361728cb9b37": "Solo lectura",
@@ -7612,6 +7652,7 @@
   "4f8fb2b6c9670148": "Herramientas MCP (diferidas)",
   "4f9386d0bebc066a": ["Más opciones de ", ["server"]],
   "4f9941ad8ed5c541": "Inténtalo de nuevo cuando se conecte.",
+  "4f999b756625e3c9": ["El acceso de este dispositivo a ", ["host"], " fue revocado"],
   "4f9d7ec0c5b02f83": "Este modelo usa un solo idioma fijo.",
   "4fa0e35cea153c02": "Código fuente del proyecto",
   "4fa923fdbe2e528a": "Comprobar cuenta",
@@ -8440,6 +8481,7 @@
   "57b2f819950c1dde": "No se pudieron eliminar los datos del perfil. Inténtalo de nuevo.",
   "57b3e781016d3dff": "ejecuta una compilación preliminar",
   "57b6da999c6ba69d": "Elimina los archivos sin seguimiento e ignorados, incluido .env.",
+  "57b997ea239b01eb": "El entorno no recibió credenciales para esta solicitud.",
   "57b9b005b24f55c5": "Texto sin formato",
   "57be98ad2ec729a1": ["Los dispositivos con ", ["account"], " pueden conectarse"],
   "57c5c4fe882f1167": "Quita los adjuntos antes de elegir el enrutamiento automático y adjúntalos en la máquina seleccionada.",
@@ -11688,6 +11730,7 @@
   ],
   "7824baff79b90504": "Aplicada",
   "782f53e41d8cb118": "Acceso completo",
+  "7833bb766b06f6d4": "No volver a preguntar",
   "783b07af89f80cc1": "No se encontraron hilos",
   "783e616cb0476c17": [
     "Un flujo de trabajo une agentes, código, programaciones y preguntas para ti en una sola ejecución que sobrevive a los reinicios. Escribe uno en",
@@ -13952,6 +13995,7 @@
     ["name"],
     " no se guardó con este borrador. Vuelve a adjuntarlo para enviarlo."
   ],
+  "9029a7fa376031c5": "Bottega Connect rechazó la prueba de inicio de sesión de este dispositivo",
   "903d91cbbe864b52": "No hay entornos remotos guardados",
   "90487122b9954f87": "Ubicación predefinida",
   "904ba7dd648e09c0": "Todas",
@@ -14762,6 +14806,7 @@
     ["number"],
     " necesita una ruta dentro de body, headers o query, y al menos un valor."
   ],
+  "99764ff16fb386f2": ["Este dispositivo no tiene permiso para acceder a ", ["host"]],
   "99799e968e7056d2": "Se requiere la ruta del checkout",
   "997dc025bc1296b3": [["duplicates"], " ya guardadas · ", ["available"], " por añadir"],
   "99858026f977832b": "Validando el enlace de emparejamiento y preparando tu sesión.",
@@ -18349,6 +18394,13 @@
   ],
   "be8f34b3eb795bd9": "No se pudo cargar el trabajo. Haz clic para reintentarlo.",
   "be9b697cf325ff61": "Cambiar el dispositivo al modo oscuro",
+  "be9c037310085460": [
+    "El inicio de sesión de este dispositivo en ",
+    ["host"],
+    " no concede el acceso necesario. Emparéjalo de nuevo con un enlace de emparejamiento de ",
+    ["host"],
+    " que incluya los permisos necesarios."
+  ],
   "be9c6f9e4e9bd781": "Convertir en proyecto",
   "be9e1d1b01fe53b5": "Tableta",
   "bea353d916b41c16": "Eliminar los worktrees inactivos",
@@ -21414,6 +21466,11 @@
   "de0e3d2eecc3ba36": "Atajo quitado.",
   "de111af2fe5653a6": "No se pudieron cargar los clientes móviles",
   "de15a761c845d969": "Coincidencia anterior",
+  "de1b66b3f8ddaec7": [
+    "La sesión de este dispositivo en ",
+    ["host"],
+    " caducó. Reintenta o cierra sesión en Bottega Connect y vuelve a iniciar sesión."
+  ],
   "de1be67854b45646": "Atajo de teclado no válido.",
   "de1ce76602af2a2d": "Otra cuenta",
   "de29a15cd577c541": ["Bottega está listo en ", ["computer"], "."],
@@ -21571,6 +21628,7 @@
   ],
   "dfe5565a158d0542": "Conversaciones que no están en el diff actual",
   "dfe66420cf2c4485": ["Entra en conflicto con ", ["commands"], " y otros."],
+  "dfed99393c514126": "Esta sesión del entorno ha caducado. Actualiza la página o empareja este dispositivo de nuevo.",
   "dff11c9fb579760b": "No se pudieron reordenar los hilos fijados",
   "dff23614ef9faa84": "No se pudo revocar el enlace de emparejamiento",
   "dff674027c718cb0": "Se usa para conectar los ordenadores de tu cuenta",
@@ -21875,6 +21933,11 @@
   ],
   "e325337ec4b969b6": "Estas entradas ya están en este diccionario.",
   "e3295c0d1aaefb75": "Other devices will no longer connect to this computer until you sign in again.",
+  "e3389e03ef2c6bcb": [
+    "Bottega en ",
+    ["host"],
+    " rechazó la prueba de inicio de sesión de este dispositivo"
+  ],
   "e339939e626a458a": "Confirmación al eliminar",
   "e339f34bb2e4ad66": "Cualquiera",
   "e33e526a47f7ef55": "Rama",
@@ -22307,6 +22370,7 @@
   "e84f143c5318a37a": ["Mesa de trabajo ", ["name"]],
   "e855a298a345f695": "Esperando a que el servidor informe de los detalles de instalación y autenticación.",
   "e860119a20aefc33": "Precios de modelos personalizados",
+  "e86e515f1ecc08b7": "Esta sesión del entorno fue revocada. Empareja este dispositivo de nuevo para restaurar el acceso.",
   "e87047c865c6386e": "Permite comprobaciones en segundo plano acotadas mientras haya algún cliente suscrito conectado.",
   "e885cc2ac1bb69a0": "Dispositivos conectados",
   "e892aae5c8e4bd94": "Los dispositivos nuevos esperan aquí tu confirmación antes de conectarse.",
@@ -23181,6 +23245,7 @@
   "f042fc0f38af7e57": "Descargar e instalar",
   "f04a742044ab187f": "Restablecer la resolución automática al valor predeterminado",
   "f051259e97ee0343": "No terminó",
+  "f055c2b82118dc5e": "Reintenta. Si sigue fallando, cierra sesión en Bottega Connect y vuelve a iniciar sesión.",
   "f05dae4f9e2093dd": "segundos, 10–3600",
   "f05e14274ba999ff": ["Instalar ", ["agent"]],
   "f0614adacd73e281": [
@@ -23727,6 +23792,11 @@
   "f6af7d982d468d81": "Revisa el entorno de mi sistema, instala y configura un iOS Simulator o un Android Emulator, y verifica que Bottega pueda detectarlo.",
   "f6b12ba9777e6db4": "Diámetro del borrador",
   "f6b33f6c6ccc404d": "Acciones de selección",
+  "f6b8265f592c9ff9": [
+    "Reintenta. Si sigue fallando, revisa cualquier proxy entre este dispositivo y ",
+    ["host"],
+    ", o empareja este dispositivo de nuevo."
+  ],
   "f6bc8f8c0e17ca35": "El micrófono se desconectó.",
   "f6c27c57a1184b52": "Enlace de invitado",
   "f6c8a58623c3a00c": ["No se pudo ejecutar la limpieza en ", ["label"]],
@@ -23755,6 +23825,13 @@
   "f7282949d5f19ab0": "Se desconecta al instante. Necesita un código de emparejamiento nuevo para volver a conectarse.",
   "f73cafb0c66c7b0e": "Asignadas a mí",
   "f73d2722e9143ae1": "Both ways",
+  "f74bda2f439dc17e": [
+    "El acceso de este dispositivo a ",
+    ["host"],
+    " fue revocado. Emparéjalo de nuevo con un enlace de emparejamiento nuevo de ",
+    ["host"],
+    "."
+  ],
   "f74db2a7ffe4b455": "Creado para estas cookies",
   "f7551c16659295e4": ["Comentarios (", ["count"], ")"],
   "f76ea65218a25f9f": "Verificación SSH necesaria",

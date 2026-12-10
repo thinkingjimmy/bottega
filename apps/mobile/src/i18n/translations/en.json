@@ -300,6 +300,13 @@
   "052f42fe57914893": "Install on an organization",
   "053322d31afcd8d2": "Opening in file viewer...",
   "053874d81eaeaa89": "Usage limits",
+  "055014fc8f5555d6": [
+    "This device's access to ",
+    ["host"],
+    " was revoked. Retry, or approve this device again on ",
+    ["host"],
+    "."
+  ],
   "0568df9cac2ba75c": "All reviews",
   "056a1fc91fc59885": "Other Bluetooth",
   "056a7d2d40da10d3": "Favorites only",
@@ -536,6 +543,11 @@
     ]
   ],
   "0b9bf3c26e587da8": "Resume after usage limits",
+  "0b9c1dffe27a4c54": [
+    "Bottega on ",
+    ["host"],
+    " did not accept this device's sign-in. Retry, or sign out of Bottega Connect and sign in again."
+  ],
   "0bb229440fb631b5": "New task",
   "0bb31efa69b62247": "View environment",
   "0bb45e49433354bd": "That message already started, so the edit was discarded.",
@@ -685,6 +697,11 @@
   ],
   "0e2233fb297f7c07": "Intervals must be at least 1 minute. Update this interval before saving.",
   "0e2fac3a29f00795": "Stopped command",
+  "0e43d97c7b6e8181": [
+    "This device's sign-in to ",
+    ["host"],
+    " does not grant the required access. Retry, or sign out of Bottega Connect and sign in again."
+  ],
   "0e50139ae52e8574": "Delete a scheduled task",
   "0e518931a3263996": "Rotate",
   "0e54bead1984a4c7": "This action cannot be undone.",
@@ -1052,6 +1069,13 @@
   "16b4c53c12aac779": "Choose folder",
   "16bc6f6dc21e6167": "Select a connected environment.",
   "16c02d4e869171fd": "Context compacted",
+  "16c7db717f07a9cc": [
+    "Check whether a reverse proxy in front of ",
+    ["host"],
+    " is stripping the Authorization header, or pair this device again with a new pairing link from ",
+    ["host"],
+    "."
+  ],
   "16cb762620e33d30": "The open-source license manifest has an unsupported format.",
   "16d1331d666983ae": "You can change this for each agent in web or desktop Settings → Providers.",
   "16d24f02b5251d22": ["Stop ", ["device"]],
@@ -2116,6 +2140,13 @@
   "29489e2aaa5dfbda": "Watch a pull request",
   "295506a7f56f39ef": "Paused",
   "2966a0d97a92dcbe": "Current",
+  "296de0abdaad2844": [
+    "This device's session on ",
+    ["host"],
+    " expired. Pair it again with a new pairing link from ",
+    ["host"],
+    "."
+  ],
   "297002eb1e342a9e": "Browser viewer stopped unexpectedly.",
   "2972f2817ea47c52": "Connecting…",
   "2986641f41a54a69": "Disable word wrap",
@@ -3185,6 +3216,7 @@
   ],
   "3d99040e64e890ed": "Shows the full Pi status",
   "3da73251e71a30f9": "Archive",
+  "3db2fe8775c0c11c": "The environment session was revoked.",
   "3dbe265bc0385cb2": "The thread could not be unpinned.",
   "3dc0cbed875782b8": "Value",
   "3dc555b1b7265a6b": "Could not link relay environment:",
@@ -3306,6 +3338,7 @@
   "3f4ff0cbfbaa6f2b": "Resume goal",
   "3f60320bf9dc8087": "Delete",
   "3f7a4f552eb9ee75": "Connected",
+  "3f83762ec350f84b": ["Bottega on ", ["host"], " did not receive this device's sign-in"],
   "3f8711cdeceda043": [
     "Adds the text of your messages and the agent's replies in the last ",
     [
@@ -3872,6 +3905,7 @@
   "4b158536bcdefb51": "Relay rejected the cloud session token.",
   "4b1d10bc052bf149": "Loading threads...",
   "4b2a03ff6edb3323": "Comment",
+  "4b3c32488aeb6888": ["This device's session on ", ["host"], " expired"],
   "4b45e056cfaefaf6": "Dismiss from thread",
   "4b4e3f89847aaaef": [
     [
@@ -4022,6 +4056,7 @@
   "4e00c150291d7944": "Upload files to the preview browser",
   "4e224d52b9ff3685": "Workspace",
   "4e2c7d3a46bfc1a4": "Could not authorize the environment request.",
+  "4e35f20768655e8d": "The environment session has expired.",
   "4e4756f6c5fc1451": [["server"], " needs sign-in"],
   "4e478743842def88": "The terminal will load as soon as the environment is ready.",
   "4e4c434d64935a3a": "Value",
@@ -4053,6 +4088,7 @@
   "4f73aac278a4d819": "Write a document",
   "4f7ce0311aa2eebb": "Expected",
   "4f8fb2b6c9670148": "MCP tools (deferred)",
+  "4f999b756625e3c9": ["This device's access to ", ["host"], " was revoked"],
   "4f9ba0db5b2c8772": ["Row ", ["n"], ": ", ["content"]],
   "4f9fe492d32c6974": "cache",
   "4fa5f8de74277060": "thread behavior",
@@ -4453,6 +4489,7 @@
   ],
   "57a2b2f0a8bbe64e": ["Relay rejected the agent activity publish proof (", ["reason"], ")."],
   "57a3351e8b33d2a4": "Attach the file again and retry.",
+  "57b997ea239b01eb": "The environment did not receive credentials for this request.",
   "57c3a483ab6a1fa5": ["Update Bottega on ", ["computer"]],
   "57d8ca854c22553f": ["Labels (", ["count"], ")…"],
   "57e709214d46e57b": "The thread could not be un-settled.",
@@ -5695,6 +5732,7 @@
   "701803815df46b6e": "Opens the browser tab full screen",
   "701de6101d333379": ["referenced this from ", ["source"]],
   "7024bd53353723a1": ["Draft attachment · ", ["size"]],
+  "702686f194689cec": "Don't ask again",
   "702991d004304b1c": "waiting",
   "702ff6b513e4f343": "Relay returned credentials for a different environment.",
   "703685bb1916cc7e": "Verifying…",
@@ -7629,6 +7667,7 @@
   ],
   "902116e86a4329e5": "Semantic prefix",
   "9028c87074e02483": "Reveal account email",
+  "9029a7fa376031c5": "Bottega Connect rejected this device's sign-in proof",
   "9058ed450ed87a7a": "hardware keyboard",
   "9079cb6102d596dd": "That browser profile no longer exists.",
   "908211dc25baaa25": "Retry. If it keeps failing, copy the diagnostics.",
@@ -8205,6 +8244,7 @@
     ["number"],
     " needs a path under body, headers or query, and at least one value."
   ],
+  "99764ff16fb386f2": ["This device does not have permission to access ", ["host"]],
   "99890da181660409": "The server restarted before the turn finished.",
   "99910f405516c793": [
     [
@@ -10108,6 +10148,13 @@
     ]
   ],
   "be92b27f88d00bca": "response streaming",
+  "be9c037310085460": [
+    "This device's sign-in to ",
+    ["host"],
+    " does not grant the required access. Pair it again with a pairing link from ",
+    ["host"],
+    " that grants the needed permissions."
+  ],
   "be9c6f9e4e9bd781": "Turn into project",
   "bea462493b01cdc4": "Enable auto-merge?",
   "bea831d808c58a30": "Server update failed:",
@@ -11861,6 +11908,11 @@
     }
   ],
   "de1ad9640b872c27": "Built-in microphone",
+  "de1b66b3f8ddaec7": [
+    "This device's session on ",
+    ["host"],
+    " expired. Retry, or sign out of Bottega Connect and sign in again."
+  ],
   "de1ce76602af2a2d": "Another account",
   "de3efe0728808a78": {
     "t": "Select",
@@ -12076,6 +12128,7 @@
   ],
   "dfcfe85561376db5": "Some environments were updated",
   "dfe4a75c3fdd310a": "Notifications were denied for this app. Open Settings to enable them.",
+  "dfed99393c514126": "This environment session has expired. Refresh the page or pair this device again.",
   "dfee3fb99d0ae924": "Create one",
   "dff03ea9a1e7f90c": "Close right panel",
   "dffc5fdf9ef947ab": "Past 7 days",
@@ -12245,6 +12298,7 @@
       }
     ]
   ],
+  "e3389e03ef2c6bcb": ["Bottega on ", ["host"], " rejected this device's sign-in proof"],
   "e35363e1e444e3b5": [
     "No token saved; the server uses ",
     ["envVar"],
@@ -12440,6 +12494,7 @@
   "e83b612a56ad829c": "Sign in to connect",
   "e84f143c5318a37a": ["Artboard ", ["name"]],
   "e86433b0366d0b28": "Details",
+  "e86e515f1ecc08b7": "This environment session was revoked. Pair this device again to restore access.",
   "e893a8622cbc024f": "overview",
   "e89422a28c0fd585": "The shared content is no longer in the inbox.",
   "e899c19bd86a5f78": "The folder for threads without a project could not be created.",
@@ -12847,6 +12902,7 @@
   "f00677a25c67c859": "Cancelled",
   "f014b8c4f111a8d0": "Couldn't change labels",
   "f03e8cc5b9869a42": "Finish dictation",
+  "f055c2b82118dc5e": "Retry. If it keeps failing, sign out of Bottega Connect and sign in again.",
   "f060dfc4581205ca": "Images",
   "f0614adacd73e281": [["server"], " timed out after ", ["seconds"], " seconds"],
   "f063a3a6abaf3c2b": "List pull requests",
@@ -13134,6 +13190,11 @@
   ],
   "f6b12ba9777e6db4": "Eraser diameter",
   "f6b7dae49b652100": "Install Now",
+  "f6b8265f592c9ff9": [
+    "Retry. If it keeps failing, check any proxy between this device and ",
+    ["host"],
+    ", or pair this device again."
+  ],
   "f6c5e2ca220012a7": ["Tablet (", ["device"], ")"],
   "f6c74e8a09b35ab9": "Changes",
   "f6cda4f7a8ff1ba6": "Hide test files",
@@ -13158,6 +13219,13 @@
   ],
   "f721d8b0131c9d36": [["label"], " · ", ["count"], " left · expires in ", ["expires"]],
   "f73b12fe86ac3e33": "Allow camera access to scan, or connect manually.",
+  "f74bda2f439dc17e": [
+    "This device's access to ",
+    ["host"],
+    " was revoked. Pair it again with a new pairing link from ",
+    ["host"],
+    "."
+  ],
   "f7546672864f3094": [
     ["environment"],
     " runs a version of Bottega that can't open its localhost pages on this device. Update it there, then try again."

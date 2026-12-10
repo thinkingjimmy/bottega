@@ -303,6 +303,13 @@
   "052f42fe57914893": "Installera i en organisation",
   "053322d31afcd8d2": "Öppnar i filvisaren...",
   "053874d81eaeaa89": "Användningsgränser",
+  "055014fc8f5555d6": [
+    "Den här enhetens åtkomst till ",
+    ["host"],
+    " har återkallats. Försök igen, eller godkänn den här enheten igen på ",
+    ["host"],
+    "."
+  ],
   "0568df9cac2ba75c": "Alla granskningar",
   "056a1fc91fc59885": "Annan Bluetooth",
   "056a7d2d40da10d3": "Endast favoriter",
@@ -539,6 +546,11 @@
     ]
   ],
   "0b9bf3c26e587da8": "Återuppta efter användningsgränser",
+  "0b9c1dffe27a4c54": [
+    "Bottega på ",
+    ["host"],
+    " godtog inte den här enhetens inloggning. Försök igen, eller logga ut från Bottega Connect och logga in igen."
+  ],
   "0bb229440fb631b5": "Ny uppgift",
   "0bb31efa69b62247": "Visa miljö",
   "0bb45e49433354bd": "Meddelandet har redan startat, så redigeringen kastades.",
@@ -695,6 +707,11 @@
   ],
   "0e2233fb297f7c07": "Intervall måste vara minst 1 minut. Uppdatera intervallet innan du sparar.",
   "0e2fac3a29f00795": "Stoppat kommando",
+  "0e43d97c7b6e8181": [
+    "Den här enhetens inloggning till ",
+    ["host"],
+    " ger inte den åtkomst som krävs. Försök igen, eller logga ut från Bottega Connect och logga in igen."
+  ],
   "0e50139ae52e8574": "Ta bort en schemalagd uppgift",
   "0e518931a3263996": "Rotera",
   "0e54bead1984a4c7": "Den här åtgärden kan inte ångras.",
@@ -1062,6 +1079,13 @@
   "16b4c53c12aac779": "Välj mapp",
   "16bc6f6dc21e6167": "Välj en ansluten miljö.",
   "16c02d4e869171fd": "Kontexten komprimerades",
+  "16c7db717f07a9cc": [
+    "Kontrollera om en omvänd proxy framför ",
+    ["host"],
+    " tar bort Authorization-huvudet, eller parkoppla den här enheten igen med en ny parkopplingslänk från ",
+    ["host"],
+    "."
+  ],
   "16cb762620e33d30": "Manifestet för öppen källkodslicenser har ett format som inte stöds.",
   "16d1331d666983ae": "Du kan ändra detta för varje agent under Inställningar → Leverantörer på webben eller i skrivbordsappen.",
   "16d24f02b5251d22": ["Stop ", ["device"]],
@@ -2133,6 +2157,13 @@
   "29489e2aaa5dfbda": "Bevaka en pull request",
   "295506a7f56f39ef": "Pausad",
   "2966a0d97a92dcbe": "Aktuell",
+  "296de0abdaad2844": [
+    "Den här enhetens session på ",
+    ["host"],
+    " har gått ut. Parkoppla den igen med en ny parkopplingslänk från ",
+    ["host"],
+    "."
+  ],
   "297002eb1e342a9e": "Webbläsarvisaren stoppades oväntat.",
   "2972f2817ea47c52": "Ansluter…",
   "2986641f41a54a69": "Inaktivera radbrytning",
@@ -3203,6 +3234,7 @@
   ],
   "3d99040e64e890ed": "Visar hela Pi-statusen",
   "3da73251e71a30f9": "Arkiv",
+  "3db2fe8775c0c11c": "Miljösessionen har återkallats.",
   "3dbe265bc0385cb2": "Tråden kunde inte lossas.",
   "3dc0cbed875782b8": "Värde",
   "3dc555b1b7265a6b": "Kunde inte länka relämiljön:",
@@ -3324,6 +3356,7 @@
   "3f4ff0cbfbaa6f2b": "Återuppta mål",
   "3f60320bf9dc8087": "Ta bort",
   "3f7a4f552eb9ee75": "Ansluten",
+  "3f83762ec350f84b": ["Bottega på ", ["host"], " tog inte emot den här enhetens inloggning"],
   "3f8711cdeceda043": [
     "Lägger till texten i dina meddelanden och agentens svar under ",
     [
@@ -3889,6 +3922,7 @@
   "4b158536bcdefb51": "Reläet avvisade molnsessionens token.",
   "4b1d10bc052bf149": "Läser in trådar...",
   "4b2a03ff6edb3323": "Kommentar",
+  "4b3c32488aeb6888": ["Den här enhetens session på ", ["host"], " har gått ut"],
   "4b45e056cfaefaf6": "Avfärda från tråden",
   "4b4e3f89847aaaef": [
     [
@@ -4039,6 +4073,7 @@
   "4e00c150291d7944": "Ladda upp filer till förhandsvisningswebbläsaren",
   "4e224d52b9ff3685": "Arbetsyta",
   "4e2c7d3a46bfc1a4": "Kunde inte auktorisera miljöbegäran.",
+  "4e35f20768655e8d": "Miljösessionen har gått ut.",
   "4e4756f6c5fc1451": ["Inloggning krävs för ", ["server"]],
   "4e478743842def88": "Terminalen läses in så snart miljön är klar.",
   "4e4c434d64935a3a": "Värde",
@@ -4070,6 +4105,7 @@
   "4f73aac278a4d819": "Skriv ett dokument",
   "4f7ce0311aa2eebb": "Förväntat",
   "4f8fb2b6c9670148": "MCP-verktyg (uppskjutna)",
+  "4f999b756625e3c9": ["Den här enhetens åtkomst till ", ["host"], " har återkallats"],
   "4f9ba0db5b2c8772": ["Rad ", ["n"], ": ", ["content"]],
   "4f9fe492d32c6974": "cache",
   "4fa5f8de74277060": "trådbeteende",
@@ -4475,6 +4511,7 @@
     ")."
   ],
   "57a3351e8b33d2a4": "Bifoga filen igen och försök på nytt.",
+  "57b997ea239b01eb": "Miljön tog inte emot några autentiseringsuppgifter för den här begäran.",
   "57c3a483ab6a1fa5": ["Uppdatera Bottega på ", ["computer"]],
   "57d8ca854c22553f": ["Etiketter (", ["count"], ")…"],
   "57e709214d46e57b": "Tråden kunde inte markeras som ej klar.",
@@ -5717,6 +5754,7 @@
   "701803815df46b6e": "Öppnar webbläsarfliken i helskärm",
   "701de6101d333379": ["refererade till det här från ", ["source"]],
   "7024bd53353723a1": ["Utkastbilaga · ", ["size"]],
+  "702686f194689cec": "Fråga inte igen",
   "702991d004304b1c": "väntar",
   "702ff6b513e4f343": "Reläet returnerade autentiseringsuppgifter för en annan miljö.",
   "703685bb1916cc7e": "Verifierar…",
@@ -7666,6 +7704,7 @@
   ],
   "902116e86a4329e5": "Semantiskt prefix",
   "9028c87074e02483": "Visa kontots e-postadress",
+  "9029a7fa376031c5": "Bottega Connect avvisade den här enhetens inloggningsbevis",
   "9058ed450ed87a7a": "fysiskt tangentbord",
   "9079cb6102d596dd": "Den webbläsarprofilen finns inte längre.",
   "908211dc25baaa25": "Försök igen. Om det fortsätter att misslyckas, kopiera diagnostiken.",
@@ -8242,6 +8281,7 @@
     ["number"],
     " behöver en sökväg under body, headers eller query och minst ett värde."
   ],
+  "99764ff16fb386f2": ["Den här enheten har inte behörighet att komma åt ", ["host"]],
   "99890da181660409": "Servern startades om innan omgången var klar.",
   "99910f405516c793": [
     [
@@ -10157,6 +10197,13 @@
     ]
   ],
   "be92b27f88d00bca": "strömning av svar",
+  "be9c037310085460": [
+    "Den här enhetens inloggning till ",
+    ["host"],
+    " ger inte den åtkomst som krävs. Parkoppla den igen med en parkopplingslänk från ",
+    ["host"],
+    " som ger de behörigheter som behövs."
+  ],
   "be9c6f9e4e9bd781": "Gör om till projekt",
   "bea462493b01cdc4": "Aktivera automatisk merge?",
   "bea831d808c58a30": "Serveruppdateringen misslyckades:",
@@ -11915,6 +11962,11 @@
     }
   ],
   "de1ad9640b872c27": "Inbyggd mikrofon",
+  "de1b66b3f8ddaec7": [
+    "Den här enhetens session på ",
+    ["host"],
+    " har gått ut. Försök igen, eller logga ut från Bottega Connect och logga in igen."
+  ],
   "de1ce76602af2a2d": "Ett konto till",
   "de3efe0728808a78": {
     "t": "Select",
@@ -12130,6 +12182,7 @@
   ],
   "dfcfe85561376db5": "Vissa miljöer uppdaterades",
   "dfe4a75c3fdd310a": "Aviseringar nekades för den här appen. Öppna Inställningar för att aktivera dem.",
+  "dfed99393c514126": "Den här miljösessionen har gått ut. Uppdatera sidan eller parkoppla den här enheten igen.",
   "dfee3fb99d0ae924": "Skapa en",
   "dff03ea9a1e7f90c": "Stäng högerpanelen",
   "dffc5fdf9ef947ab": "Senaste 7 dagarna",
@@ -12291,6 +12344,7 @@
       }
     ]
   ],
+  "e3389e03ef2c6bcb": ["Bottega på ", ["host"], " avvisade den här enhetens inloggningsbevis"],
   "e35363e1e444e3b5": [
     "Ingen token sparad; servern använder ",
     ["envVar"],
@@ -12493,6 +12547,7 @@
   "e83b612a56ad829c": "Sign in to connect",
   "e84f143c5318a37a": ["Rityta ", ["name"]],
   "e86433b0366d0b28": "Detaljer",
+  "e86e515f1ecc08b7": "Den här miljösessionen har återkallats. Parkoppla den här enheten igen för att återställa åtkomsten.",
   "e893a8622cbc024f": "översikt",
   "e89422a28c0fd585": "Det delade innehållet finns inte längre i inkorgen.",
   "e899c19bd86a5f78": "Mappen för trådar utan projekt kunde inte skapas.",
@@ -12905,6 +12960,7 @@
   "f00677a25c67c859": "Avbruten",
   "f014b8c4f111a8d0": "Kunde inte ändra etiketter",
   "f03e8cc5b9869a42": "Avsluta diktering",
+  "f055c2b82118dc5e": "Försök igen. Om det fortsätter att misslyckas, logga ut från Bottega Connect och logga in igen.",
   "f060dfc4581205ca": "Bilder",
   "f0614adacd73e281": ["Tidsgränsen för ", ["server"], " nåddes efter ", ["seconds"], " sekunder"],
   "f063a3a6abaf3c2b": "Lista pull requests",
@@ -13196,6 +13252,11 @@
   ],
   "f6b12ba9777e6db4": "Suddgummits diameter",
   "f6b7dae49b652100": "Installera nu",
+  "f6b8265f592c9ff9": [
+    "Försök igen. Om det fortsätter att misslyckas, kontrollera eventuella proxys mellan den här enheten och ",
+    ["host"],
+    ", eller parkoppla den här enheten igen."
+  ],
   "f6c5e2ca220012a7": ["Surfplatta (", ["device"], ")"],
   "f6c74e8a09b35ab9": "Ändringar",
   "f6cda4f7a8ff1ba6": "Dölj testfiler",
@@ -13220,6 +13281,13 @@
   ],
   "f721d8b0131c9d36": [["label"], " · ", ["count"], " kvar · går ut om ", ["expires"]],
   "f73b12fe86ac3e33": "Tillåt kameraåtkomst för att skanna eller anslut manuellt.",
+  "f74bda2f439dc17e": [
+    "Den här enhetens åtkomst till ",
+    ["host"],
+    " har återkallats. Parkoppla den igen med en ny parkopplingslänk från ",
+    ["host"],
+    "."
+  ],
   "f7546672864f3094": [
     ["environment"],
     " kör en version av Bottega som inte kan öppna sina localhost-sidor på den här enheten. Uppdatera den där och försök sedan igen."

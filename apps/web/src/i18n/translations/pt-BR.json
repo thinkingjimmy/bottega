@@ -496,6 +496,13 @@
   "054c67007b708d88": "Só os temas integrados mostram arte.",
   "054ca52ab294553c": "Não foi possível abrir o link no navegador",
   "054cdb503e11f065": "Tab vai para o próximo controle.",
+  "055014fc8f5555d6": [
+    "O acesso deste dispositivo a ",
+    ["host"],
+    " foi revogado. Tente novamente ou aprove este dispositivo novamente em ",
+    ["host"],
+    "."
+  ],
   "0550e4adbe79adcf": "Não foi possível mover a mensagem da fila para o stash",
   "055175efd7248ab4": "Pronto. Continue para escolher seu atalho.",
   "05687ad16a38bd2d": "pull request merge mesclar squash rebase último selecionado",
@@ -1049,6 +1056,11 @@
   "0b93534fb5045600": "Filtro de cor",
   "0b94a344e96fcd76": "Já disponível localmente",
   "0b9bf3c26e587da8": "Retomar após limites de uso",
+  "0b9c1dffe27a4c54": [
+    "O Bottega em ",
+    ["host"],
+    " não aceitou o login deste dispositivo. Tente novamente ou saia do Bottega Connect e faça login novamente."
+  ],
   "0b9f7b7a24d4faf3": ["Máquina, ", ["label"]],
   "0ba14e4e920cfa00": "Ou baixe o app para desktop",
   "0ba43ff0bdd2944b": [
@@ -1274,6 +1286,11 @@
   "0e40afc9b250553b": "Projeto",
   "0e41766b68336c71": ["Liberar ", ["size"]],
   "0e41d5b23fff4d46": "Instruções",
+  "0e43d97c7b6e8181": [
+    "O login deste dispositivo em ",
+    ["host"],
+    " não concede o acesso necessário. Tente novamente ou saia do Bottega Connect e faça login novamente."
+  ],
   "0e45d94d1401d20c": ["(", ["selected"], " de ", ["total"], ")"],
   "0e49a875f4e8853c": "Traduzir",
   "0e4a55bdfb0b9fb0": [
@@ -2042,6 +2059,13 @@
         "other": ["Erro do provedor após ", ["progress"], " tentativas"]
       }
     ]
+  ],
+  "16c7db717f07a9cc": [
+    "Verifique se um proxy reverso na frente de ",
+    ["host"],
+    " está removendo o cabeçalho Authorization ou pareie este dispositivo novamente com um novo link de pareamento de ",
+    ["host"],
+    "."
   ],
   "16cb762620e33d30": "O manifesto de licenças de código aberto tem um formato não suportado.",
   "16d24f02b5251d22": ["Stop ", ["device"]],
@@ -3733,6 +3757,13 @@
   "29489e2aaa5dfbda": "Acompanhar um pull request",
   "295506a7f56f39ef": "Pausada",
   "296b1f443c82bfd8": "Não foi possível desativar o merge automático",
+  "296de0abdaad2844": [
+    "A sessão deste dispositivo em ",
+    ["host"],
+    " expirou. Pareie-o novamente com um novo link de pareamento de ",
+    ["host"],
+    "."
+  ],
   "2972f2817ea47c52": "Conectando…",
   "2974e73ecd67808c": "Home específico da conta que compartilha o estado do Codex acima.",
   "2986641f41a54a69": "Desativar quebra automática",
@@ -5773,6 +5804,7 @@
   "3da7bd7eaf07f4f9": "Não foi possível carregar o manifesto de licenças.",
   "3dad39d8368e9841": "Falha ao copiar o nome do branch para a área de transferência.",
   "3dade534f028d632": "Não foi possível ler o caminho do runtime",
+  "3db2fe8775c0c11c": "A sessão do ambiente foi revogada.",
   "3db84e4b31c6c2bb": "Pronto",
   "3dbc99316ad469fa": "O pull request não está disponível neste ambiente.",
   "3dc32bdc83646cfd": "Não foi possível ler este host.",
@@ -6023,6 +6055,7 @@
   "3f7a4f552eb9ee75": "Conectado",
   "3f7cc599f76d9a2b": "Verificando acesso aos arquivos…",
   "3f81eb238e67cde3": "Sem dados de acessibilidade",
+  "3f83762ec350f84b": ["O Bottega em ", ["host"], " não recebeu o login deste dispositivo"],
   "3f8711cdeceda043": [
     "Adiciona o texto das suas mensagens e das respostas do agente ",
     [
@@ -6435,6 +6468,7 @@
     ["names"],
     " excedeu o limite de tamanho dos guardados quando este prompt foi salvo."
   ],
+  "44217ed844aab32e": ["Não pedir novamente para entrar em ", ["server"]],
   "443742ebc45e90e4": "Em um worktree separado",
   "44376794611d52cd": "Conecte um ambiente para gerenciar seus rastreadores de issues.",
   "444097f14feb63c5": "Aprovado",
@@ -7180,6 +7214,7 @@
   "4b2f52e1b5de48cb": "Atualize os ambientes selecionados para usar a limpeza de armazenamento ou escolha uma máquina que a suporte.",
   "4b38d6d240fa28ea": "Argumentos, um por linha",
   "4b3ae2362abf9fda": "Backend do WSL",
+  "4b3c32488aeb6888": ["A sessão deste dispositivo em ", ["host"], " expirou"],
   "4b3d0128311d3d2f": ["Ordenar e filtrar modelos: ", ["sort"]],
   "4b3db949f2222922": "Redefinir as instruções dos guias de revisão para o padrão",
   "4b4347a583a51a97": "Precisam de você",
@@ -7452,6 +7487,7 @@
   "4e2a2bf842db5e74": "Substituição do executável",
   "4e2c7d3a46bfc1a4": "Não foi possível autorizar a solicitação ao ambiente.",
   "4e2cda7e59c8b279": "Limitada",
+  "4e35f20768655e8d": "A sessão do ambiente expirou.",
   "4e3651869ea68676": "Progresso da configuração",
   "4e36ecfa529e06a6": "Aprovação",
   "4e3d361728cb9b37": "Somente leitura",
@@ -7609,6 +7645,7 @@
   "4f8fb2b6c9670148": "Ferramentas MCP (adiadas)",
   "4f9386d0bebc066a": ["Mais opções de ", ["server"]],
   "4f9941ad8ed5c541": "Tente novamente quando ele se conectar.",
+  "4f999b756625e3c9": ["O acesso deste dispositivo a ", ["host"], " foi revogado"],
   "4f9d7ec0c5b02f83": "Este modelo usa um idioma fixo.",
   "4fa0e35cea153c02": "Código-fonte do projeto",
   "4fa923fdbe2e528a": "Verificar conta",
@@ -8441,6 +8478,7 @@
   "57b2f819950c1dde": "Não foi possível excluir os dados do perfil. Tente novamente.",
   "57b3e781016d3dff": "roda uma build de pré-visualização",
   "57b6da999c6ba69d": "Exclui arquivos não rastreados e ignorados, incluindo .env.",
+  "57b997ea239b01eb": "O ambiente não recebeu credenciais para esta solicitação.",
   "57b9b005b24f55c5": "Texto simples",
   "57be98ad2ec729a1": ["Dispositivos conectados a ", ["account"], " podem se conectar"],
   "57c5c4fe882f1167": "Remova os anexos antes de escolher o roteamento automático e depois anexe-os na máquina selecionada.",
@@ -11689,6 +11727,7 @@
   ],
   "7824baff79b90504": "Aplicado",
   "782f53e41d8cb118": "Acesso total",
+  "7833bb766b06f6d4": "Não perguntar novamente",
   "783b07af89f80cc1": "Nenhuma thread encontrada",
   "783e616cb0476c17": [
     "Um workflow reúne agentes, código, agendamentos e perguntas para você em uma única execução que sobrevive a reinicializações. Escreva um em",
@@ -13958,6 +13997,7 @@
     ["name"],
     " não foi salvo com este rascunho. Anexe-o novamente para enviá-lo."
   ],
+  "9029a7fa376031c5": "O Bottega Connect rejeitou a prova de login deste dispositivo",
   "903d91cbbe864b52": "Nenhum ambiente remoto salvo",
   "90487122b9954f87": "Local predefinido",
   "904ba7dd648e09c0": "Todos",
@@ -14770,6 +14810,7 @@
     ["number"],
     " precisa de um caminho em body, headers ou query e de pelo menos um valor."
   ],
+  "99764ff16fb386f2": ["Este dispositivo não tem permissão para acessar ", ["host"]],
   "99799e968e7056d2": "O caminho do checkout é obrigatório",
   "997dc025bc1296b3": [["duplicates"], " já salvas · ", ["available"], " para adicionar"],
   "99858026f977832b": "Validando o link de pareamento e preparando sua sessão.",
@@ -18356,6 +18397,13 @@
   ],
   "be8f34b3eb795bd9": "Não foi possível carregar o trabalho. Clique para tentar novamente.",
   "be9b697cf325ff61": "Mudar o dispositivo para o modo escuro",
+  "be9c037310085460": [
+    "O login deste dispositivo em ",
+    ["host"],
+    " não concede o acesso necessário. Pareie-o novamente com um link de pareamento de ",
+    ["host"],
+    " que conceda as permissões necessárias."
+  ],
   "be9c6f9e4e9bd781": "Transformar em projeto",
   "be9e1d1b01fe53b5": "Tablet",
   "bea353d916b41c16": "Excluir worktrees inativos",
@@ -21440,6 +21488,11 @@
   "de0e3d2eecc3ba36": "Atalho removido.",
   "de111af2fe5653a6": "Não foi possível carregar os clientes móveis",
   "de15a761c845d969": "Resultado anterior",
+  "de1b66b3f8ddaec7": [
+    "A sessão deste dispositivo em ",
+    ["host"],
+    " expirou. Tente novamente ou saia do Bottega Connect e faça login novamente."
+  ],
   "de1be67854b45646": "Atalho de teclado inválido.",
   "de1ce76602af2a2d": "Outra conta",
   "de29a15cd577c541": ["O Bottega está pronto em ", ["computer"], "."],
@@ -21598,6 +21651,7 @@
   ],
   "dfe5565a158d0542": "Discussões fora do diff atual",
   "dfe66420cf2c4485": ["Conflita com ", ["commands"], " e outros."],
+  "dfed99393c514126": "Esta sessão do ambiente expirou. Atualize a página ou pareie este dispositivo novamente.",
   "dff11c9fb579760b": "Falha ao reordenar as threads fixadas",
   "dff23614ef9faa84": "Não foi possível revogar o link de pareamento",
   "dff674027c718cb0": "Usada para conectar os computadores da sua conta",
@@ -21902,6 +21956,7 @@
   ],
   "e325337ec4b969b6": "Estas entradas já estão neste dicionário.",
   "e3295c0d1aaefb75": "Other devices will no longer connect to this computer until you sign in again.",
+  "e3389e03ef2c6bcb": ["O Bottega em ", ["host"], " rejeitou a prova de login deste dispositivo"],
   "e339939e626a458a": "Confirmação ao excluir",
   "e339f34bb2e4ad66": "Qualquer",
   "e33e526a47f7ef55": "Branch",
@@ -22334,6 +22389,7 @@
   "e84f143c5318a37a": ["Prancheta ", ["name"]],
   "e855a298a345f695": "Aguardando o servidor informar os detalhes de instalação e autenticação.",
   "e860119a20aefc33": "Preços personalizados de modelos",
+  "e86e515f1ecc08b7": "Esta sessão do ambiente foi revogada. Pareie este dispositivo novamente para restaurar o acesso.",
   "e87047c865c6386e": "Permite verificações em segundo plano com escopo enquanto algum cliente inscrito estiver conectado.",
   "e885cc2ac1bb69a0": "Dispositivos conectados",
   "e892aae5c8e4bd94": "Novos dispositivos aguardam sua confirmação aqui antes de se conectar.",
@@ -23208,6 +23264,7 @@
   "f042fc0f38af7e57": "Baixar e instalar",
   "f04a742044ab187f": "Redefinir a conclusão automática para o padrão",
   "f051259e97ee0343": "Não terminou",
+  "f055c2b82118dc5e": "Tente novamente. Se continuar falhando, saia do Bottega Connect e faça login novamente.",
   "f05dae4f9e2093dd": "segundos, 10–3600",
   "f05e14274ba999ff": ["Instalar ", ["agent"]],
   "f0614adacd73e281": [
@@ -23754,6 +23811,11 @@
   "f6af7d982d468d81": "Verifique o ambiente do meu sistema, instale e configure um iOS Simulator ou Android Emulator e confirme se o Bottega consegue detectá-lo.",
   "f6b12ba9777e6db4": "Diâmetro da borracha",
   "f6b33f6c6ccc404d": "Ações da seleção",
+  "f6b8265f592c9ff9": [
+    "Tente novamente. Se continuar falhando, verifique qualquer proxy entre este dispositivo e ",
+    ["host"],
+    " ou pareie este dispositivo novamente."
+  ],
   "f6bc8f8c0e17ca35": "O microfone foi desconectado.",
   "f6c27c57a1184b52": "Link de convidado",
   "f6c8a58623c3a00c": ["Não foi possível executar a limpeza em ", ["label"]],
@@ -23782,6 +23844,13 @@
   "f7282949d5f19ab0": "Ele é desconectado na hora. Precisa de um novo código de pareamento para se conectar de novo.",
   "f73cafb0c66c7b0e": "Atribuídas a mim",
   "f73d2722e9143ae1": "Both ways",
+  "f74bda2f439dc17e": [
+    "O acesso deste dispositivo a ",
+    ["host"],
+    " foi revogado. Pareie-o novamente com um novo link de pareamento de ",
+    ["host"],
+    "."
+  ],
   "f74db2a7ffe4b455": "Criado para estes cookies",
   "f7551c16659295e4": ["Comentários (", ["count"], ")"],
   "f76ea65218a25f9f": "Verificação SSH necessária",
