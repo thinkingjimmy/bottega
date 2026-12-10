@@ -30,6 +30,8 @@ import { useAppearancePreferences } from "../settings/appearance/AppearancePrefe
 import { useBrowserPaneMenu } from "../apps/workspace/inspector/browserPaneMenu";
 // bottega: Dismiss the inline third column directly when closing a browser hosted in it.
 import { useInlineInspectorClose } from "../apps/workspace/inspectorChrome";
+// bottega: Route Open Artifact tab selections back to on-device LocalPreview.
+import { useSelectBrowserPreviewTab } from "../apps/artifacts/useOpenThreadBrowserTab";
 import { BrowserChrome } from "./BrowserBar";
 import { BrowserTabMenu } from "./BrowserTabMenu";
 import { browserTabTitle, browserTabUrl, latestBrowserTab } from "./browserTabs";
@@ -128,10 +130,16 @@ export function BrowserPreviewScreen({
     setPictureInPicture({ supported: state.supported, active: state.active });
     if (detail) Dialog.alert(m(msg("Picture in picture is unavailable")), detail);
   };
-  const selectTab = (next: string) => {
-    setPictureInPicture(NO_PICTURE_IN_PICTURE);
-    setSelectedTabId(next);
-  };
+  // bottega: Route Open Artifact tab selections back to on-device LocalPreview when tunneling is available.
+  const selectTab = useSelectBrowserPreviewTab({
+    environmentId,
+    threadId,
+    inPane,
+    onSelectStreamedTab: (next) => {
+      setPictureInPicture(NO_PICTURE_IN_PICTURE);
+      setSelectedTabId(next);
+    },
+  });
   const live = (focused && foreground) || pictureInPicture.active;
 
   const ready = streaming && canControl;

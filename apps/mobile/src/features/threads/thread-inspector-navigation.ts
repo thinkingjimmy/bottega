@@ -32,6 +32,8 @@ export type ThreadInspectorTarget = {
   readonly url?: string;
   // bottega: Present when a "localPreview" opened from an Open Artifact card.
   readonly artifact?: LocalPreviewArtifactRef;
+  // bottega: Stable native WebView pool key so third-column and full-screen share the live page without reloading.
+  readonly sessionKey?: string;
 };
 
 export const ThreadInspectorNavigationContext = createContext<

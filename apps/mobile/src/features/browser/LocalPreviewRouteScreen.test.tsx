@@ -4,13 +4,28 @@ import { createRoot } from "react-dom/client";
 import { AsyncResult } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
 
-const { Children, loaded, dispatch, openCommand, state } = vi.hoisted(() => ({
+const { Children, loaded, sessionKeys, dispatch, openCommand, state } = vi.hoisted(() => ({
   Children: ({ children }: { children?: ReactNode }) => <>{children}</>,
   loaded: [] as string[],
+  sessionKeys: [] as Array<string | undefined>,
   dispatch: vi.fn(),
   openCommand: vi.fn(),
   state: {
     focused: true,
+    tabs: [] as ReadonlyArray<{
+      readonly threadId: string;
+      readonly tabId: string;
+      readonly navStatus: {
+        readonly _tag: "Success";
+        readonly url: string;
+        readonly title: string;
+      };
+      readonly canGoBack: boolean;
+      readonly canGoForward: boolean;
+      readonly updatedAt: string;
+      readonly artifactItemId?: string;
+      readonly artifactThreadId?: string;
+    }>,
     onLoadError: null as
       | ((failure: {
           readonly url: string;
@@ -56,6 +71,12 @@ vi.mock("../../state/environments", () => ({
 }));
 vi.mock("../../state/preview", () => ({
   previewEnvironment: { open: "preview.open" },
+  useThreadServerBrowserTabs: () => ({ tabs: state.tabs, loaded: true }),
+}));
+vi.mock("../apps/artifacts/previewTunnelBridge", () => ({
+  disposePreviewTunnelSession: vi.fn(),
+  prewarmPreviewTunnel: vi.fn(),
+  resolvePreviewTunnelAccessRequest: vi.fn(),
 }));
 vi.mock("../../state/use-atom-command", () => ({
   useAtomCommand: () => openCommand,
@@ -77,6 +98,7 @@ vi.mock("./BrowserBar", () => ({
 vi.mock("./TunnelWebView", () => ({
   TunnelWebView: (props: {
     readonly url: string;
+    readonly sessionKey?: string;
     readonly onLoadError?: (failure: {
       readonly url: string;
       readonly unsupported: boolean;
@@ -85,6 +107,7 @@ vi.mock("./TunnelWebView", () => ({
     }) => void;
   }) => {
     loaded.push(props.url);
+    sessionKeys.push(props.sessionKey);
     state.onLoadError = props.onLoadError ?? null;
     return null;
   },
@@ -119,7 +142,38 @@ it("falls back to streamed browser on tunnel errors and ignores late responses a
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   dispatch.mockReset();
   openCommand.mockReset();
+  sessionKeys.length = 0;
   state.focused = true;
+  state.tabs = [
+    {
+      threadId: "thread-parent",
+      tabId: "tab-art-1",
+      navStatus: {
+        _tag: "Success",
+        url: "http://127.0.0.1:41234/a/art_0123456789",
+        title: "Design 1",
+      },
+      canGoBack: false,
+      canGoForward: false,
+      updatedAt: "2026-12-09T00:00:00.000Z",
+      artifactItemId: "artifact-item-1",
+      artifactThreadId: "thread-side",
+    },
+    {
+      threadId: "thread-parent",
+      tabId: "tab-art-2",
+      navStatus: {
+        _tag: "Success",
+        url: "http://127.0.0.1:41234/a/art_9876543210",
+        title: "Design 2",
+      },
+      canGoBack: false,
+      canGoForward: false,
+      updatedAt: "2026-12-09T00:01:00.000Z",
+      artifactItemId: "artifact-item-2",
+      artifactThreadId: "thread-parent",
+    },
+  ];
   state.onLoadError = null;
   state.onMenuAction = null;
   openCommand.mockResolvedValue(AsyncResult.success({ tabId: "tab-streamed" }));
@@ -140,12 +194,37 @@ it("falls back to streamed browser on tunnel errors and ignores late responses a
               environmentId: "env-1",
               url: "http://127.0.0.1:41234/a/art_0123456789",
               artifact,
+              sessionKey: "artifact:env-1:thread-side:artifact-item-1",
             },
           }}
         />,
       ),
     );
+    expect(sessionKeys.at(-1)).toBe("artifact:env-1:thread-side:artifact-item-1");
     expect(state.onMenuAction).not.toBeNull();
+
+    // Switching to another Open Artifact tab keeps it in LocalPreview with its own session key.
+    act(() => {
+      state.onMenuAction?.({ nativeEvent: { event: "tab:tab-art-2" } });
+    });
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "REPLACE",
+      payload: {
+        name: "ThreadLocalPreview",
+        params: {
+          environmentId: "env-1",
+          url: "http://127.0.0.1:41234/a/art_9876543210",
+          artifact: {
+            panelThreadId: "thread-parent",
+            artifactThreadId: "thread-parent",
+            artifactItemId: "artifact-item-2",
+          },
+          sessionKey: "artifact:env-1:thread-parent:artifact-item-2",
+        },
+      },
+      source: "local-preview-route-1",
+    });
+    dispatch.mockClear();
 
     // Tunnel refusal (reported as an environment failure) triggers automatic streamed fallback.
     await act(async () => {

@@ -9,6 +9,7 @@ import {
   type PreviewAdjustInput,
   type PreviewSessionSnapshot,
   type PreviewViewportSetting,
+  ThreadId,
 } from "@t3tools/contracts";
 import { PREVIEW_VIEWPORT_PRESETS } from "@t3tools/shared/previewViewport";
 import { msg, useGT, useMessages } from "gt-react-native";
@@ -19,6 +20,8 @@ import { m } from "../../i18n/messages";
 import { useEnvironmentPreviewTunnelOff } from "../../state/entities";
 import { previewEnvironment } from "../../state/preview";
 import { useAtomCommand } from "../../state/use-atom-command";
+// bottega: Preserve Open Artifact metadata when switching a streamed artifact tab to on-device preview.
+import { artifactRefForBrowserTab } from "../apps/artifacts/artifactOpenMode.logic";
 import { browserTabUrl, loopbackUrlForDevice } from "./browserTabs";
 import { useOpenLocalPreview } from "./useOpenLocalPreview";
 
@@ -171,7 +174,12 @@ export function BrowserTabMenu({
       return;
     }
     if (id === "open-on-device" && deviceUrl) {
-      return openLocalPreview({ environmentId, threadId: tab.threadId }, deviceUrl);
+      // bottega: Carry Open Artifact metadata so the on-device preview keeps streamed switch-back and fallback.
+      return openLocalPreview(
+        { environmentId, threadId: tab.threadId },
+        deviceUrl,
+        artifactRefForBrowserTab(ThreadId.make(tab.threadId), tab),
+      );
     }
     if (id === "paste") return onPaste?.();
     if (id === "release-control") return onReleaseControl?.();

@@ -95,11 +95,21 @@ export function ThreadInspectorPreview(props: {
           />
         ) : target.type === "localPreview" && target.url ? (
           <LocalPreviewScreen
-            key={`${target.environmentId}:${target.url}`}
+            // bottega: Key by stable sessionKey so URL updates on maximize do not remount the live preview.
+            key={target.sessionKey ?? `${target.environmentId}:${target.url}`}
             environmentId={EnvironmentId.make(target.environmentId)}
             url={target.url}
-            // bottega: Let artifact local previews switch to the streamed browser in-pane or preserve metadata on maximize.
+            sessionKey={target.sessionKey}
+            // bottega: Let artifact local previews switch tabs or streamed browser in-pane and reparent live on maximize.
             artifact={target.artifact}
+            onSelectLocalPreview={({ url, artifact, sessionKey }) =>
+              props.onOpen({
+                ...target,
+                url,
+                artifact,
+                sessionKey,
+              })
+            }
             onOpenBrowserTab={({ threadId, tabId }) =>
               props.onOpen({
                 type: "browser",
@@ -116,6 +126,7 @@ export function ThreadInspectorPreview(props: {
                   environmentId: target.environmentId,
                   url,
                   ...(target.artifact ? { artifact: target.artifact } : {}),
+                  ...(target.sessionKey ? { sessionKey: target.sessionKey } : {}),
                 }),
               );
             }}

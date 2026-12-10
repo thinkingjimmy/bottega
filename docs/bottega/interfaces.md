@@ -1197,7 +1197,9 @@ daemon 在确认发送前保存回执。主待发送目录不可写时，daemon 
 - 主机本机的桌面端：浏览器面板直接显示。
 - 远端的桌面端使用已启用的预览隧道在本地渲染。隧道关闭时使用画面流。
 - Windows 桌面连接本机的第二个 WSL 环境时，受管制品使用带发送权限检查的画面流。
-- 手机端点击消息中的 Open Artifact 按钮时，优先使用「在本设备打开」（`LocalPreview` 预览隧道）直接加载制品；服务端支持 `previewArtifactResolve` 能力时通过 `preview.resolveArtifact` 解析回环地址并附着对话，不启动服务端浏览器标签页，旧版服务端回退到 `preview.open` 提取回环地址。侧栏内嵌套的对话点击制品时以全屏打开，返回不丢失原对话；本机预览页提供按需切换「在串流浏览器中打开」菜单，遇到设备不支持隧道或主机隧道不可用时自动并可手动切回画面流。预览隧道关闭或缺少隧道权限时直接回退到画面流。
+- 手机端打开 Open Artifact（包括消息中的制品卡片、输入框上方 `x tab open` 入口、悬浮浏览器标签条以及第三栏/紧凑模式 Inspector 的浏览器入口）时，优先使用「在本设备打开」（`LocalPreview` 预览隧道）直接加载制品；服务端支持 `previewArtifactResolve` 能力时通过 `preview.resolveArtifact` 解析回环地址并附着对话，不启动服务端浏览器标签页，旧版服务端回退到 `preview.open` 提取回环地址。侧栏内嵌套的对话点击制品时以全屏打开，返回不丢失原对话；多标签时本机预览页菜单提供标签切换和按需切换「在串流浏览器中打开」，遇到设备不支持隧道或主机隧道不可用时自动并可手动切回画面流。预览隧道关闭或缺少隧道权限时直接回退到画面流。
+- 手机端预览隧道在 iOS 和 Android 上通过共享 `sessionKey` 池化并重挂原生 WebView（`WKWebView` / `WebView`），在第三栏、全屏和分栏折叠之间切换时直接迁移存活实例，不重新加载页面，并按环境复用代理配置；显式关闭时立即释放，退场后经短暂宽限期回收。
+- 服务端声明 `previewTunnelMux` 能力并提供 `/api/preview/tunnel/mux` 复用二进制帧通道（单条持久 WebSocket 承载多端口多路 TCP 流、原始 deflate 下行压缩、每流接收窗口流控），旧版服务端自动回退到逐连接 `/api/preview/tunnel`。手机端原生层同时提供环境级票据缓存与预热、主机回环预热以及按 `(environmentId, path)` 索引的跨端口磁盘缓存（缓存不可变的 `/_open-artifact/.../assets/*` 静态包与内容哈希入口包）。
 - Web 端使用画面流。
 - 本人反馈优先使用上游请求的 `userText` 和 `selectionSnapshot`。聊天显示和复制保留原话的换行和首行缩进。服务端把完整输入交给 agent，并在 `context.artifactFeedback` 保存发送时的标题、选区和原卡片引用。排队期间可取消反馈并从画布重新发送。后台任务结果显示「Sent by Bottega」。
 

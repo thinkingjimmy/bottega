@@ -13,6 +13,8 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
   private var webView: WKWebView?
   private var proxyPort: UInt16?
   private var environmentId: String?
+  // bottega: Delegate session pooling, batched prop deferral, and live handoff state to BottegaTunnelWebViewHost.
+  private let bottegaHost = BottegaTunnelWebViewHost()
   private var pendingUrl: String?
   private var requestedUrl: URL?
   /// A link that failed before its page committed leaves the old page current, so retry it.
@@ -26,6 +28,8 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
   /// JavaScript remounts the view for another environment, so only the first one counts.
   func setEnvironment(_ environmentId: String) {
     guard self.environmentId == nil else { return }
+    // bottega: Defer initial environment binding until commitProps() delivers sessionKey.
+    if bottegaHost.deferInitialEnvironment(environmentId) { return }
     self.environmentId = environmentId
     T3EnvironmentProxy.forEnvironment(environmentId).attach(self) { [weak self] port in
       self?.proxyPort = port
@@ -33,8 +37,53 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
     }
   }
 
+  // bottega: Forward sessionKey and batched prop commit into BottegaTunnelWebViewHost.
+  func setSessionKey(_ sessionKey: String?) { bottegaHost.setSessionKey(sessionKey) }
+  func commitProps() { if let envId = bottegaHost.commitProps() { setEnvironment(envId) } }
+
+  // bottega: Detach this host when another host acquires the shared pooled WKWebView.
+  func detachPooledWebViewForHandoff() {
+    observations = []
+    webView?.navigationDelegate = nil
+    webView = nil
+  }
+
+  override func didMoveToSuperview() {
+    super.didMoveToSuperview()
+    // bottega: Keep pooled WKWebViews alive across handoffs and reattach if this host returns after release.
+    bottegaHost.didMoveToSuperview(hasSuperview: superview != nil, owner: self)
+    if superview != nil, webView == nil, environmentId != nil, proxyPort != nil {
+      attachWebView()
+    }
+  }
+
+  deinit {
+    // bottega: Schedule pooled WKWebView cleanup if no other host took ownership.
+    BottegaTunnelWebViewHost.scheduleReleaseOnDeinit(sessionKey: bottegaHost.currentSessionKey)
+  }
+
   private func attachWebView() {
     guard webView == nil, let proxyPort, let environmentId else { return }
+    // bottega: Acquire an existing live WKWebView for sessionKey as a zero-reload handoff.
+    if let acquired = bottegaHost.acquireForHandoff(
+      environmentId: environmentId,
+      incomingPropUrl: pendingUrl,
+      owner: self
+    ) {
+      let webView = acquired.webView
+      webView.removeFromSuperview()
+      webView.frame = bounds
+      webView.navigationDelegate = self
+      applyTopInset(to: webView)
+      addSubview(webView)
+      self.webView = webView
+      requestedUrl = acquired.requestedUrl
+      failedUrl = acquired.failedUrl
+      pendingUrl = nil
+      installObservations(on: webView)
+      reportNavigation()
+      return
+    }
     let configuration = WKWebViewConfiguration()
     configuration.websiteDataStore = T3EnvironmentProxy.forEnvironment(environmentId)
       .store(proxyPort: proxyPort)
@@ -50,6 +99,20 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
     webView.isInspectable = true
     addSubview(webView)
     self.webView = webView
+    // bottega: Register newly created WKWebView in the session pool when sessionKey is set.
+    let targetUrl = pendingUrl ?? bottegaHost.lastPropUrl
+    bottegaHost.registerNew(
+      environmentId: environmentId,
+      webView: webView,
+      propUrl: targetUrl,
+      requestedUrl: requestedUrl,
+      owner: self
+    )
+    installObservations(on: webView)
+    if let targetUrl { load(targetUrl) }
+  }
+
+  private func installObservations(on webView: WKWebView) {
     observations = [
       webView.observe(\.url) { [weak self] _, _ in self?.reportNavigation() },
       webView.observe(\.title) { [weak self] _, _ in self?.reportNavigation() },
@@ -62,7 +125,6 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
         self?.reportScroll(scrollView)
       },
     ]
-    if let pendingUrl { load(pendingUrl) }
   }
 
   override func layoutSubviews() {
@@ -90,10 +152,14 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
       return
     }
     pendingUrl = nil
+    // bottega: Skip redundant prop loads after a live handoff or unchanged url prop.
+    if bottegaHost.shouldSkipPropLoad(url) { return }
     guard let target = URL(string: url).map(T3Loopback.standIn), webView.url != target else {
+      bottegaHost.syncState(owner: self, requestedUrl: requestedUrl, failedUrl: failedUrl)
       return
     }
     requestedUrl = target
+    bottegaHost.syncState(owner: self, requestedUrl: requestedUrl, failedUrl: failedUrl)
     webView.load(URLRequest(url: target))
   }
 
@@ -105,6 +171,8 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
     }
     guard let target = URL(string: url).map(T3Loopback.standIn) else { return }
     requestedUrl = target
+    // bottega: Keep pooled requestedUrl aligned after explicit address-bar navigation.
+    bottegaHost.syncState(owner: self, requestedUrl: requestedUrl, failedUrl: failedUrl)
     webView.load(URLRequest(url: target))
   }
 
@@ -194,6 +262,8 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
     if !(nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled) {
       let failing = nsError.userInfo[NSURLErrorFailingURLStringErrorKey] as? String
       failedUrl = failing.flatMap(URL.init(string:)) ?? requestedUrl
+      // bottega: Keep pooled failure URL synced across handoffs.
+      bottegaHost.syncState(owner: self, requestedUrl: requestedUrl, failedUrl: failedUrl)
     }
     reportError(error)
   }
@@ -214,11 +284,15 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
     let target = T3Loopback.standIn(url)
     request.url = target
     requestedUrl = target
+    // bottega: Keep pooled requestedUrl synced across loopback redirects.
+    bottegaHost.syncState(owner: self, requestedUrl: requestedUrl, failedUrl: failedUrl)
     webView.load(request)
   }
 
   func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
     failedUrl = nil
+    // bottega: Clear pooled failedUrl once navigation commits.
+    bottegaHost.syncState(owner: self, requestedUrl: requestedUrl, failedUrl: failedUrl)
   }
 
   func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
@@ -245,7 +319,8 @@ final class T3TunnelWebView: ExpoView, WKNavigationDelegate {
 /// it down, and one in-memory data store pointed at it, so cookies survive closing or maximizing a
 /// page and never reach another environment's pages. A store saved on disk kept an old launch's
 /// proxy port on devices. Access requests go to the newest live view. Main thread only.
-private final class T3EnvironmentProxy {
+// bottega: Expose T3EnvironmentProxy internally so T3PreviewTunnelModule.prewarm can warm listener + mux.
+internal final class T3EnvironmentProxy {
   nonisolated(unsafe) private static var proxies: [String: T3EnvironmentProxy] = [:]
 
   nonisolated(unsafe) private static var foregroundObserver: NSObjectProtocol?
@@ -256,18 +331,41 @@ private final class T3EnvironmentProxy {
     foregroundObserver = foregroundObserver ?? NotificationCenter.default.addObserver(
       forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main
     ) { _ in
-      for proxy in proxies.values { proxy.ensureListening { _ in } }
+      for proxy in proxies.values {
+        proxy.ensureListening { _ in }
+        proxy.prewarmMuxIfCached()
+      }
     }
-    let proxy = T3EnvironmentProxy()
+    let proxy = T3EnvironmentProxy(environmentId: environmentId)
     proxies[environmentId] = proxy
     return proxy
   }
 
+  // bottega: Pre-start the local SOCKS5 listener and persistent mux WebSocket before WebView mounts.
+  static func prewarm(environmentId: String) {
+    let proxy = forEnvironment(environmentId)
+    proxy.ensureListening { _ in }
+    proxy.prewarmMuxIfCached()
+  }
+
+  private let environmentId: String
+  private let muxClient = BottegaTunnelMuxClient()
   private var views: [WeakView] = []
   private var listener: T3SocksListener?
   private var port: UInt16?
   private var waiting: [(UInt16) -> Void] = []
   private var dataStore: WKWebsiteDataStore?
+
+  private init(environmentId: String) {
+    self.environmentId = environmentId
+  }
+
+  private func prewarmMuxIfCached() {
+    guard let entry = BottegaTunnelAccessCache.shared.validEntry(for: environmentId),
+      entry.muxSupported
+    else { return }
+    muxClient.prewarm(baseUrl: entry.url)
+  }
 
   func store(proxyPort: UInt16) -> WKWebsiteDataStore {
     if let dataStore { return dataStore }
@@ -298,7 +396,12 @@ private final class T3EnvironmentProxy {
 
   private func startListener(attempt: Int) {
     listener?.stop()
-    let listener = T3SocksListener { [weak self] completion in
+    // bottega: Wire environmentId, persistent mux client, and persistent asset cache into SOCKS5 listener.
+    let listener = T3SocksListener(
+      environmentId: environmentId,
+      muxClient: muxClient,
+      assetCache: BottegaTunnelAssetCache.shared
+    ) { [weak self] completion in
       T3TunnelAccess.shared.request(
         ask: { requestId in
           DispatchQueue.main.async {

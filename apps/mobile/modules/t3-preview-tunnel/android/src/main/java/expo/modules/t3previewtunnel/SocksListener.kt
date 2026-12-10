@@ -41,7 +41,8 @@ internal enum class TunnelFailure(val cause: String) {
   }
 }
 
-private val client = OkHttpClient.Builder().readTimeout(0, TimeUnit.MILLISECONDS).build()
+// bottega: Share high-concurrency OkHttp client (32 per host) across tunnel connections.
+private val client: OkHttpClient get() = BottegaTunnelHttpClient.shared
 
 // The webview names the host as typed, so IP literals can also arrive as domain names.
 private fun isLoopbackName(name: String): Boolean {
@@ -59,7 +60,13 @@ private fun isLoopbackName(name: String): Boolean {
  * fails is a connection error, never one of this device's own servers. SOCKS4 is accepted too,
  * because WebView's `socks://` proxy scheme speaks it.
  */
-internal class SocksListener(private val requestAccess: () -> String?) {
+// bottega: Accept optional environment context, persistent mux client, and persistent asset cache.
+internal class SocksListener(
+  private val environmentId: String = "",
+  private val muxClient: BottegaTunnelMuxClient? = null,
+  private val assetCache: BottegaTunnelAssetCache? = null,
+  private val requestAccess: () -> String?
+) {
   private val server = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
   private val sockets = java.util.Collections.newSetFromMap(
     java.util.concurrent.ConcurrentHashMap<Socket, Boolean>()
@@ -130,6 +137,22 @@ internal class SocksListener(private val requestAccess: () -> String?) {
     output: OutputStream,
     handshake: Handshake.Connect
   ) {
+    // bottega: Route through multiplexed tunnel + live-verified immutable asset cache when configured.
+    if (muxClient != null || assetCache != null) {
+      BottegaSocksTransport.connect(
+        socket = socket,
+        input = input,
+        output = output,
+        port = handshake.port,
+        reply = handshake.reply,
+        environmentId = environmentId,
+        muxClient = muxClient,
+        assetCache = assetCache,
+        requestAccess = requestAccess,
+        setLastFailure = { lastFailure = it }
+      )
+      return
+    }
     val base = requestAccess()
     if (base == null) {
       lastFailure = TunnelFailure.ENVIRONMENT

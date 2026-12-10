@@ -17,8 +17,9 @@ import { useAppearancePreferences } from "../settings/appearance/AppearancePrefe
 import { useReportInspectorSelection } from "../apps/workspace/inspector/inspectorLiveSelection";
 // bottega: Dismiss the inline third column directly when closing a browser hosted in it.
 import { useInlineInspectorClose } from "../apps/workspace/inspectorChrome";
-// bottega: Offer streamed-browser switch and automatic fallback when LocalPreview opens an Open Artifact card.
+// bottega: Offer streamed-browser switch, tab switching, pooled session disposal, and automatic fallback when LocalPreview opens an Open Artifact card.
 import type { LocalPreviewArtifactRef } from "../apps/artifacts/artifactOpenMode.logic";
+import { disposePreviewTunnelSession } from "../apps/artifacts/previewTunnelBridge";
 import { useLocalPreviewArtifact } from "../apps/artifacts/useLocalPreviewArtifact";
 import { BrowserChrome } from "./BrowserBar";
 import { localPreviewUrlForDevice } from "./browserTabs";
@@ -27,8 +28,10 @@ import { TunnelWebView, type TunnelNavigation, type TunnelWebViewRef } from "./T
 type LocalPreviewRouteScreenProps = StaticScreenProps<{
   readonly environmentId: string;
   readonly url: string;
-  // bottega: Present when opened from an Open Artifact message button.
+  // bottega: Present when opened from an Open Artifact message button or unified tab entry.
   readonly artifact?: LocalPreviewArtifactRef;
+  // bottega: Shared native WebView session key for zero-reload maximize and collapse handoff.
+  readonly sessionKey?: string;
 }>;
 
 export function LocalPreviewRouteScreen({ route }: LocalPreviewRouteScreenProps) {
@@ -38,6 +41,7 @@ export function LocalPreviewRouteScreen({ route }: LocalPreviewRouteScreenProps)
       environmentId={EnvironmentId.make(route.params.environmentId)}
       url={route.params.url}
       artifact={route.params.artifact}
+      sessionKey={route.params.sessionKey}
       onClose={() => navigation.goBack()}
     />
   );
@@ -52,16 +56,26 @@ export function LocalPreviewScreen(props: {
   readonly url: string;
   readonly onClose: () => void;
   readonly onMaximize?: (url: string) => void;
-  // bottega: Open Artifact card ref and in-pane browser switcher for streamed fallback.
+  // bottega: Open Artifact card ref, reparenting sessionKey, and in-pane tab/browser switchers.
   readonly artifact?: LocalPreviewArtifactRef;
+  readonly sessionKey?: string;
+  readonly onSelectLocalPreview?: (target: {
+    readonly url: string;
+    readonly artifact: LocalPreviewArtifactRef;
+    readonly sessionKey: string;
+  }) => void;
   readonly onOpenBrowserTab?: (target: {
     readonly threadId: ThreadId;
     readonly tabId: string;
   }) => void;
 }) {
   const { environmentId, onMaximize } = props;
-  // bottega: Close the inline third column directly while preserving sheet and route close behavior.
-  const handleClose = useInlineInspectorClose(props.onClose);
+  // bottega: Close the inline third column directly and dispose its pooled native WebView session.
+  const closePane = useInlineInspectorClose(props.onClose);
+  const handleClose = () => {
+    if (onMaximize) disposePreviewTunnelSession(props.sessionKey);
+    closePane();
+  };
   const gt = useGT();
   const initialUrl = forDevice(props.url);
   const environmentLabel =
@@ -106,7 +120,7 @@ export function LocalPreviewScreen(props: {
   const back = () => void webView.current?.goBack();
   const canGoBack = page?.canGoBack ?? false;
   const pageColor = failed || tunnelOff || unsupported !== null ? null : page?.pageColor || null;
-  // bottega: Provide streamed-browser switch and fallback when previewing an Open Artifact card.
+  // bottega: Provide streamed-browser switch, tab switching, and fallback when previewing an Open Artifact card.
   const artifactControls = useLocalPreviewArtifact({
     environmentId,
     artifact: props.artifact,
@@ -115,6 +129,7 @@ export function LocalPreviewScreen(props: {
     outdated: failed && outdated,
     disconnected: failed && disconnected,
     onOpenBrowserTab: props.onOpenBrowserTab,
+    onSelectLocalPreview: props.onSelectLocalPreview,
   });
 
   return (
@@ -153,6 +168,7 @@ export function LocalPreviewScreen(props: {
               className="flex-1"
               environmentId={environmentId}
               url={initialUrl}
+              sessionKey={props.sessionKey}
               topInset={topInset}
               onNavigationChange={(next) => {
                 if (next.loading) setFailed(false);
