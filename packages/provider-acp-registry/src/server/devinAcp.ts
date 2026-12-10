@@ -56,7 +56,7 @@ export function extractDevinSubagentUpdate(
   };
 }
 
-// Devin invokes skills as `/name`; T3 composers insert `$name`.
+// Devin invokes skills as `/name`; Bottega composers insert `$name`.
 export function rewriteDevinSkillMentions(text: string, skillNames: ReadonlySet<string>): string {
   return text.replace(SKILL_MENTION_PATTERN, (match, prefix: string, name: string) =>
     skillNames.has(name) ? `${prefix}/${name}` : match,

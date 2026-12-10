@@ -113,7 +113,7 @@ const isSshLaunchedServe = (pid: number) =>
   );
 
 /**
- * A server that a T3 Code app on another machine launched over SSH, recorded as `managed`
+ * A server that a Bottega app on another machine launched over SSH, recorded as `managed`
  * under `<home>/ssh-launch/<key>/`. A newer one may have migrated the database past this app.
  */
 const isYieldingSshServer = Effect.fn("DesktopHomeOwner.isYieldingSshServer")(function* (
@@ -147,7 +147,7 @@ const isYieldingSshServer = Effect.fn("DesktopHomeOwner.isYieldingSshServer")(fu
 });
 
 /**
- * Stops a server that another machine's T3 Code app launched over SSH on this home, so this app
+ * Stops a server that another machine's Bottega app launched over SSH on this home, so this app
  * can own it. That app restarts its server through the launch script, which waits on the launch
  * lock held here until this app's backend owns the home, and then adopts that backend instead.
  */
@@ -181,7 +181,10 @@ export const reclaimHomeFromSshServer = Effect.fn("DesktopHomeOwner.reclaimHomeF
       return false;
     }
 
-    yield* Effect.logInfo("stopping a server launched over SSH to use this T3 home", owner.value);
+    yield* Effect.logInfo(
+      "stopping a server launched over SSH to use this Bottega home",
+      owner.value,
+    );
     yield* Effect.try({
       try: () => process.kill(owner.value.pid, "SIGTERM"),
       catch: () => undefined,
