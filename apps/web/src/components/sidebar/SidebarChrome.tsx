@@ -259,7 +259,8 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter() {
       <div className="-mb-1 flex flex-col gap-2 empty:hidden">
         {/* bottega: Host memory/disk warnings moved to HostPressureToastCoordinator in the bottom-right toast slot. */}
         {isHidden("sidebar-host-pressure") ? null : <SidebarHostPressureWarning />}
-        <SidebarProviderUpdatePill />
+        {/* bottega: Provider update notifications unified into SidebarUpdatePill's anchor and popover hub. */}
+        {isHidden("sidebar-provider-update-pill") ? null : <SidebarProviderUpdatePill />}
         {/* bottega: Architecture warning moved to DesktopArchitectureToastCoordinator in the bottom-right toast slot. */}
         {isHidden("sidebar-architecture-warning") ? null : <SidebarUpdateArchitectureWarning />}
       </div>

@@ -1027,6 +1027,7 @@
   "0b232608131cc08f": "En attente d’approbation",
   "0b2a63f4f56a2294": "Le statut Git est indisponible.",
   "0b2f3c24621a97aa": "Choisissez quand les fils reportés reviennent dans votre boîte de réception.",
+  "0b370da5ab5c6489": ["Lent · ", ["elapsed"]],
   "0b433751692060bb": "Connectez-vous à un environnement avant de supprimer ce profil.",
   "0b4734029bbd1829": "Le script a été supprimé, mais son raccourci clavier n’a pas pu être retiré car les autorisations ont changé.",
   "0b4b1711119aa2cb": "Échec de l'installation des outils d'appareil pour les agents",
@@ -1953,6 +1954,7 @@
   "158a785cabe10dda": "Panneau de l’espace de travail",
   "1591611d81463719": "Cette connexion ne peut pas tester les hôtes d’appareils.",
   "159a22a3fe191ef2": "Impossible de copier la version",
+  "159d8695afa16b9f": "Prêt à redémarrer",
   "15a10219aff982fb": "Réussie",
   "15a560968264b0ed": "Ouvrir",
   "15acc9e2fc4d0919": ["Règle de regroupement de ", ["path"], " sur ", ["environment"]],
@@ -2229,6 +2231,7 @@
   "187e78d55e31df98": "Échec de l’écriture dans le terminal",
   "187fc7727daac71e": "Choisissez où cloner",
   "1889dba20d4bd661": "Vérification",
+  "18909094c08d1469": "Échec de la mise à jour du fournisseur. Réessayez ou vérifiez ses paramètres.",
   "1894118c5ac15892": "Nom de la variable",
   "1895e13a78592fce": [
     ["agent"],
@@ -2471,6 +2474,17 @@
   "1b724aa461039271": "Refuser",
   "1b7872cc1019cfc3": "Répertoire de l’émulateur Android",
   "1b7b3d3740629936": "Document sans titre",
+  "1b7dee1381e20c9f": "Le fournisseur doit encore être mis à jour",
+  "1b860f77fd99f982": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " en cours"],
+        "other": [["count"], " en cours"]
+      }
+    ]
+  ],
   "1b8673101ad26dfd": "Impossible de charger la visionneuse de texte. Fermez le fichier et réessayez.",
   "1b8bff3c6b607a41": [["completed"], "/", ["total"], " terminées"],
   "1b8e5125412bfefb": "Partager avec un invité",
@@ -3077,6 +3091,7 @@
     "pour libérer les touches."
   ],
   "2221248c726b52db": "Sélectionnez au moins un modèle.",
+  "22275536e9e76ab5": ["Échec de la mise à jour de ", ["name"]],
   "222e6e62768e32d9": "Installez Xcode, puis téléchargez un runtime iOS Simulator dans Réglages Xcode → Components.",
   "222f13f4adfb81ed": ["Continuez en tant que ", ["email"], " sur OpenAI."],
   "2239185717223c28": "CPU actuel",
@@ -4099,6 +4114,16 @@
     ]
   ],
   "2d287723ff1c491a": ["L’instance ", ["provider"], " '", ["instanceId"], "' a été ajoutée."],
+  "2d2a538c2953439e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Aussi ", ["count"], " mise à jour de fournisseur : ", ["names"]],
+        "other": ["Aussi ", ["count"], " mises à jour de fournisseurs : ", ["names"]]
+      }
+    ]
+  ],
   "2d305326dda2e5da": "Par défaut du système",
   "2d388b5fe6a02fcc": "Impossible d’activer la fusion automatique",
   "2d3d7b18b952105e": "Redémarrer la session de l’agent",
@@ -4754,8 +4779,10 @@
   "339470bb57105486": "Plier l’appareil",
   "339b42e29c635290": "Créer un système de design",
   "33b651a9d12ece4a": "Copy diagnostic ID",
+  "33b8b956f481db41": "Impossible de télécharger la mise à jour. Vérifiez votre connexion et réessayez.",
   "33c02c55555d380f": "Il manque à cette installation des fichiers nécessaires à son démarrage. Réinstallez-la pour résoudre le problème.",
   "33ca2955ef490a23": "Espace libre",
+  "33cda2b7495397ab": "Bottega bureau",
   "33d049d4935616a6": "Menu contextuel",
   "33d18dda74f6d7b3": "Annuler la fusion automatique de la pile",
   "33d71d438cef9b32": "Revenir",
@@ -6126,6 +6153,7 @@
   "3f6d72fd4277b411": "Ajouter à un groupe",
   "3f7a4f552eb9ee75": "Connecté",
   "3f7cc599f76d9a2b": "Vérification de l’accès aux fichiers…",
+  "3f7d6b9bdc5acc6c": "Échec du téléchargement",
   "3f81eb238e67cde3": "Aucune donnée d’accessibilité",
   "3f83762ec350f84b": ["Bottega sur ", ["host"], " n’a pas reçu la connexion de cet appareil"],
   "3f8711cdeceda043": [
@@ -6273,6 +6301,7 @@
     }
   ],
   "410d2dafa1c24692": [["hours"], " h"],
+  "411b3008f0e37e38": "Gérer toutes les mises à jour",
   "41210f99adeeba78": "Exige un second clic sur le bouton d’archivage du fil avant de l’archiver.",
   "412211be51fc42c1": "La passerelle MCP est désactivée. Activez-la dans Labs pour utiliser les connexions ici.",
   "4124c529476df32b": [["label"], " ", ["elapsed"]],
@@ -6548,6 +6577,7 @@
   "444175ad551f9122": [["platform"], " disponible"],
   "444207c5e39fb191": "Prix de modèles personnalisés",
   "44493efcb69fb407": ["Mise à jour ", ["version"], " disponible"],
+  "444f2cba10f29317": [["machine"], " mis à jour"],
   "445228987d55156c": "Cette heure n’existe pas dans votre fuseau horaire.",
   "44576af332be3032": "Appareils iOS",
   "445a26f24b421c06": [
@@ -7024,6 +7054,7 @@
     ". Aide-moi à diagnostiquer et corriger le problème d'environnement ci-dessous :"
   ],
   "488aaa576a96b837": "Tout reconnecter",
+  "4890b8f8c319142d": "Tout réessayer",
   "48a25443db00cfd3": [
     [
       "count",
@@ -7397,6 +7428,7 @@
   "4c02201b4a55b4e9": "Fichier à lire",
   "4c036a30f07c7caf": ["Dernière connexion à ", ["time"]],
   "4c0ada2e443d6ec8": "Commitez ou mettez de côté les modifications locales avant de pousser.",
+  "4c0fe26a3113568e": "Redémarrer maintenant",
   "4c1dd2053f429b07": "Conversation de publication",
   "4c1fdaa577df7517": "L’API du presse-papiers n’est pas disponible lors de la copie du code d’appareil.",
   "4c20bbeb65e064d1": "Vendredi",
@@ -7551,6 +7583,16 @@
   "4db44b94b0c2ae1c": "Le flux de l’appareil a renvoyé une réponse non valide. Nouvelle tentative…",
   "4db91e06263028d3": "Modifier la clause when du nouveau raccourci clavier",
   "4dbfd0ee3d87bbcb": "All apps",
+  "4dc133ec7ddf672d": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " mise à jour a échoué"],
+        "other": [["count"], " mises à jour ont échoué"]
+      }
+    ]
+  ],
   "4dc86e84bb5ece63": "Les personnes n’ont pas pu être lues",
   "4dd1e2dd1d52ded5": "Mettre à jour les préférences de l’environnement",
   "4dd9a18f256a6b51": "Nouveau mot ou nouvelle expression",
@@ -8907,6 +8949,7 @@
   "5b09219efd7c1ff9": "Terminée",
   "5b0e2687bc15a535": "Lignes de fil de la barre latérale",
   "5b111d965d62ac52": "Impossible de lire la liste des personnes ayant accès.",
+  "5b13c41c410e4f0b": "Réduisez pour reporter depuis le coin à tout moment",
   "5b1864c865a7a4ff": "Account computer limit reached",
   "5b1c5de444b1e917": "Impossible de télécharger le fichier",
   "5b2287f7b10cfa2f": "Hors ligne",
@@ -9062,6 +9105,7 @@
     ["number"],
     " - Fermée"
   ],
+  "5d6b5edb44a71918": "Doit encore être mis à jour",
   "5d6fbee1bb17357c": "Sans raisonnement",
   "5d6fd8a157b520c4": "Envoyer l’activité des agents sur votre téléphone",
   "5d7351a5d05c8872": "Tester le modèle",
@@ -9121,6 +9165,7 @@
   "5e1345a5470b935d": "Vous ne pouvez pas vérifier les secrets dans cet environnement",
   "5e169fb3b957638c": "Portée des projets",
   "5e187b57c02408b8": "Tickets qui me sont assignés",
+  "5e209c394c242100": "Cliquer pour voir les détails",
   "5e234c337a1af33b": "Une fois n’est pas disponible ici",
   "5e2462b7cffbb1ec": "URL de la passerelle",
   "5e26a7ec14a66804": ["Supprimer le fil « ", ["title"], " » ?"],
@@ -9437,6 +9482,7 @@
   "61c679fe5bf0e3ee": "Ajouter une option",
   "61c697969348e228": "Connectez un environnement pour choisir son modèle de rédaction pour la gestion de versions.",
   "61dcc4eb4e4ea337": "Impossible de supprimer le modèle",
+  "61e1f62a3bf8ac7f": "Voir les détails",
   "61ec59d311a6d89f": "En file d’attente",
   "61f63d3502263578": ["Impossible d’ajouter ", ["name"], " à ce message"],
   "61f6d6b3d5470ca7": "Éteint",
@@ -9960,6 +10006,7 @@
   "6717e2e8af697d48": "Décodage de l’image annulé.",
   "671bbeb40c37e051": "Ajouter des workflows dynamiques à l’app mobile",
   "671fafa169f9e4e6": "Échec de l’installation.",
+  "6729bb6c1d5d4333": "Toutes les mises à jour sélectionnées sont terminées.",
   "673eff7a95173a94": "Source",
   "6742274b2a6874d7": "Ouvrir l’agent parent dans cette discussion",
   "6742616f8bdf1698": ["Fork de ", ["title"]],
@@ -9977,6 +10024,7 @@
     }
   ],
   "6776ca527dd2a19f": "Réinitialiser l’icône du projet à la valeur par défaut",
+  "6776f9ac91120fcc": [["list"], " +", ["count"], " autres"],
   "67869bdb794465ef": "Résultats de la recherche de fils",
   "67896b614e2bb340": "Afficher le compte",
   "6793112a0a873441": "Gérer la clé",
@@ -10635,6 +10683,7 @@
   "6cf8e3fc407b9cd7": "Le stockage local est indisponible ou plein. Réessayez après avoir libéré de l’espace ou autorisé le stockage.",
   "6cfcdaa99562f1c4": ["Comparaison de ", ["head"], " avec ", ["base"]],
   "6cfcdea92cfd773f": "Gestion de versions",
+  "6d02ad92b8da0757": "Centre de mises à jour",
   "6d0831556a517821": "Envoie les traces, métriques et journaux à un récepteur OTLP HTTP. Redémarrez le serveur pour appliquer. Les variables d’environnement remplacent ces paramètres.",
   "6d08f0285e2bbf34": "Ajouter un dossier",
   "6d094f19f872ffda": "Outils",
@@ -10736,6 +10785,7 @@
   "6da5b0ba7637ae19": "Étape 2 sur 2 : connecter la vidéo",
   "6da640c1bb806b85": "Niveau supérieur uniquement",
   "6da85bbc0bd17a8f": ["Passez à Bottega account Premier pour jusqu’à ", ["premier"], " tunnels."],
+  "6da9539fc0e74dd6": "Réduire l’aperçu",
   "6daa4fed550a9d8e": "Le chemin de l’espace de travail est indisponible",
   "6daf0356ef584cdb": "Afficher les touches pressées dans les enregistrements",
   "6db1a671fe0d556c": "Charge de la machine",
@@ -12700,6 +12750,7 @@
     ]
   ],
   "80391d61ed9e0839": "Reprendre le fil",
+  "80413a510d15c049": ["Ignorer ", ["name"]],
   "804788512db53b4b": ["Associer ", ["target"]],
   "8048ae6fddf973ba": "Impossible d’obtenir le jeton de session Bottega Connect.",
   "8049e9ba2e8b4867": "Jeton d’appairage",
@@ -14330,6 +14381,7 @@
   "92fc26faa08232a0": "Conversations de l’application",
   "930cb5b31a328a5e": "Supprimer le simulateur ?",
   "93195db6f63012c0": "Indisponible",
+  "931b140312c4dda0": ["Échec de la mise à jour de ", ["name"], " ", ["version"]],
   "931f5dd977eb31b5": [
     {
       "c": {
@@ -14867,6 +14919,7 @@
   "98afc858aabb8604": "S’exécute à la suppression du worktree d’un fil",
   "98b28d934fd1a647": "Dossier",
   "98bf1d8f67015315": "Impossible de copier l’ID de trace",
+  "98c23df0e0b2d81c": "Échec de l’installation",
   "98c3e3f0f7430d74": [["count"], " répondues dans cette session. "],
   "98c9f3d1f5e50064": "Annoter des éléments, des zones et des dessins",
   "98d6a6eacdf5ff2b": "Activer Tailscale HTTPS",
@@ -15185,6 +15238,7 @@
   "9cf3a541a162820a": "Rouvrir immédiatement",
   "9cfd588a0efbbefe": "Action indisponible",
   "9d058a18b3bf4322": "Afficher/masquer le tiroir du terminal",
+  "9d0fb2566f4221f6": ["Redémarre dans ", ["seconds"], " s"],
   "9d12409279d83ea5": ["Échec de l’exécution du script « ", ["name"], " »."],
   "9d13b8d79d337e93": ["Tâches ", ["done"], "/", ["total"], " · ", ["current"]],
   "9d13d5e6e4b955c8": "Ajouter un appareil",
@@ -15425,6 +15479,7 @@
     },
     "."
   ],
+  "9f1fbc1b94eb8ee7": "La version installée n’a pas changé. Consultez les paramètres du fournisseur pour plus de détails.",
   "9f20632581a1de90": "Épingler",
   "9f25feb90583ab95": "Rouvrir",
   "9f2be60c5c4088af": "commande",
@@ -16544,6 +16599,7 @@
   ],
   "aa3c0b142e86e0b7": "Modifications",
   "aa48b4d278b7fae5": "Modification dans la zone de saisie",
+  "aa5560950431ddce": "Centre de mises à jour",
   "aa6c06d6a4ba7887": [
     "Configuration de",
     " ",
@@ -17570,6 +17626,16 @@
   ],
   "b3f7379ca5d1a11e": "Où s’ouvrent les liens de la discussion et du terminal. Maintenez ⌘ ou Ctrl en cliquant sur un lien pour l’ouvrir dans tous les cas dans votre navigateur par défaut.",
   "b3f75956c0383b83": "Expirée",
+  "b4003621cf678d37": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Aussi ", ["count"], " autre mise à jour disponible"],
+        "other": ["Aussi ", ["count"], " autres mises à jour disponibles"]
+      }
+    ]
+  ],
   "b406fdff78ca6204": "Vitesse de lecture.",
   "b40c8b13dee08ca5": "Utilisés récemment",
   "b40e476b23c85e10": "Générez un lien à usage unique qu’un autre appareil peut utiliser pour s’appairer avec ce backend en tant que client autorisé.",
@@ -17817,6 +17883,7 @@
   "b700919b0b439148": "En ligne",
   "b700ff2af8ed3e44": "Fusion automatique activée",
   "b7015c38581f686e": "Impossible de révoquer l’accès du client",
+  "b703a6a315070133": "Cliquer pour mettre à jour",
   "b704172cf66b46a4": ["Dossier sur ", ["machine"]],
   "b70691c3397cbb6f": ["Dépôt ", ["repository"]],
   "b708198b57dd1531": "Rapide",
@@ -18420,6 +18487,7 @@
   ],
   "bd86ca9c6da8c359": "Whoosh (par défaut)",
   "bd89fcb9c155edd4": [["machine"], " (pas encore liée)"],
+  "bd90fd96c98e9c6f": "Redémarrer",
   "bd9638c8c6126488": "Répondre au client",
   "bd96d1be6b0a3e4e": "Nouveaux fils",
   "bd980445dcea2bc1": "ou importer un fichier",
@@ -18920,6 +18988,7 @@
   "c3b53d05717c10dd": "Gestion de versions",
   "c3b9d0afcb711282": "Échantillons de processus conservés en mémoire par le serveur. Le serveur échantillonne seulement quand les diagnostics sont ouverts, et ils sont réinitialisés au redémarrage du serveur.",
   "c3bdc69d53bbc007": "Politique de confidentialité",
+  "c3c317953b985297": "Mises à jour terminées avec succès.",
   "c3d067503b300cdb": "Suggestions",
   "c3d6c8494c7d4b8f": "Le raccourci du compte, l’adresse de connexion sans https://, ou l’ID affiché par op account list.",
   "c3d8d2c3bec5635f": "Configurer",
@@ -19532,6 +19601,16 @@
   ],
   "c95792dc16fc672f": "Supprimer le raccourci",
   "c95c7a4b64686703": ["Impossible de dissocier l’environnement du cloud : ", ["detail"]],
+  "c95c94f914121819": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Aussi ", ["count"], " mise à jour de serveur"],
+        "other": ["Aussi ", ["count"], " mises à jour de serveurs"]
+      }
+    ]
+  ],
   "c975133c24d68bb3": [
     "Les lignes ",
     {
@@ -20618,6 +20697,16 @@
   "d434264a12bbb47c": "Autres modèles",
   "d4345c90894a3220": "Ouvrir keybindings.json",
   "d4471bc42477dbff": "Recherche web effectuée",
+  "d44ae764e1c2b20b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " fournisseur doit encore être mis à jour"],
+        "other": [["count"], " fournisseurs doivent encore être mis à jour"]
+      }
+    ]
+  ],
   "d45aa3e45e1f98e3": [
     "Vérification de ",
     {
@@ -21356,6 +21445,7 @@
   "da7dbb06eb0521bc": "À jour",
   "da8a86d407f89058": "Développer tous les dossiers",
   "da8bd88d16c6e986": "Médiathèque",
+  "da91978aff2ae51a": "Redémarre après les serveurs",
   "da9747a9cd9411a0": "Plus d’options du modèle",
   "daaf231245542f3e": "Ouvrir une page dans le navigateur d’aperçu",
   "daafb41c2b3c066f": "Dans le fichier d’espace de travail",
@@ -21535,6 +21625,7 @@
       }
     ]
   ],
+  "dc7a9dd7f6bab9c9": "Toutes les mises à jour récentes ont réussi.",
   "dc7b9a7105f8a050": "Aucune revue",
   "dc7dde9e5aa8c55e": "Les agents échouent une fois le disque plein. Libérez de l’espace ou supprimez les worktrees inutilisés.",
   "dc828161fb5bae3d": "Pas encore d’activité.",
@@ -22282,6 +22373,7 @@
     ]
   ],
   "e4ca6af30278cfd4": "Nouveaux projets",
+  "e4d24a1b41bbb177": "Impossible d’installer la mise à jour. Essayez de redémarrer à nouveau.",
   "e4dc3fd6b6ce5b09": "Vérifiez la connexion de l'hôte et l'accès réseau, puis vérifiez à nouveau ou demandez de l'aide à un agent.",
   "e4e3a0e32860a38a": "Votre session là-bas ne peut pas créer de codes d’appairage",
   "e4e4be70dadb8134": ["Non commité +", ["insertions"], " -", ["deletions"]],
@@ -22324,6 +22416,16 @@
   "e5ba045957d50f0e": "Aucun fil trouvé.",
   "e5c53813e256fccc": "aujourd’hui",
   "e5c6ef0aac4e9a37": "Terminez d’abord la modification de ce message.",
+  "e5c81eaa8d4c8500": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " action requise"],
+        "other": [["count"], " actions requises"]
+      }
+    ]
+  ],
   "e5cfa2ed817ba430": "Répondre à cette conversation",
   "e5d2c41a59c3848f": "Supprimer la sélection",
   "e5d6452f7cc33d19": "Enregistrer l’image",
@@ -22876,6 +22978,16 @@
   "ea9f59d3a7aa3392": [["device"], ". N’approuvez que s’il affiche le code ", ["code"], "."],
   "eaa192350a5a77de": "Checkout rapide des worktrees",
   "eaa3e59bdbab5a0c": "Lu",
+  "eaa84f79061e82c8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " fournisseur mis à jour"],
+        "other": [["count"], " fournisseurs mis à jour"]
+      }
+    ]
+  ],
   "eacca1311c486942": ["Téléchargement de ", ["name"]],
   "ead08e66b5cca9e2": [
     "Désépinglage annulé pour ",
@@ -23505,6 +23617,7 @@
   "f0f60d747f7bcd07": "Le ticket n’a pas pu être mis à jour",
   "f1002e7e5d33605c": "Utiliser plutôt un code de connexion",
   "f1026d907399cab9": "Ouvrir le sous-agent",
+  "f102a16f17b6936f": [["name"], " doit encore être mis à jour"],
   "f1057208d1899124": "reporter préréglages heures plus tard ce soir demain semaine prochaine rappel",
   "f105ebba00bd4f07": "Impossible de démarrer un guide de revue",
   "f106196e1bc1a00a": "Impossible de détacher l’aperçu",
@@ -23517,6 +23630,7 @@
   "f138564b2bda6c10": "En attente",
   "f138b297bd462725": "Options des actions Git",
   "f139a07e1f78c9ea": "This account signs in with Apple or Google. Use one of those buttons above.",
+  "f13deedaeffce588": "La mise à jour prend plus de temps que prévu",
   "f1437ead1647b865": "Impossible de charger le fichier. Fermez-le et réessayez.",
   "f144193ca84271f5": "Coût",
   "f144f369ccedfeb3": "emplacement worktree dossier répertoire chemin lecteur disque externe",
@@ -23568,6 +23682,16 @@
   "f1c5283ef348ebb4": "fil délai activité barre latérale",
   "f1d1686e9329c118": "Les chemins relatifs nécessitent un projet actif dans cet environnement.",
   "f1d6eafab620f7a8": "nouveau coffre 1password op cli compte",
+  "f1d8ae054911781a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " lente"],
+        "other": [["count"], " lentes"]
+      }
+    ]
+  ],
   "f1d92ebefbbe7044": "Connectez-vous pour continuer à autoriser Bottega Connect pour votre CLI.",
   "f1db4339a19ab6c7": "Impossible d’ouvrir les notes de version",
   "f1db5aba0c2017ff": [["label"], " ne répond pas à ", ["via"]],
@@ -23894,6 +24018,7 @@
   "f561f86922c14eac": "Saisissez ce code sur l’autre ordinateur",
   "f5655e9e3559a718": "En cours",
   "f56657b4fb3399f3": "La compaction automatique va bientôt se déclencher. Compactez maintenant ou démarrez un nouveau fil.",
+  "f57d2947f511bc06": ["Redémarrage dans ", ["seconds"], " s"],
   "f57d3bd76279358a": "Comment les nouveaux worktrees remplissent les sous-modules git. Les projets et leur t3.json peuvent le remplacer.",
   "f58539dda26ef3a3": "Fil déplacé",
   "f5891060a52467c2": ["L", ["start"], " à L", ["end"], " (avant)"],
@@ -24472,6 +24597,16 @@
   "fc1ade45e18cea7e": ["Phase ", ["title"]],
   "fc1af5f5b59bca35": "Ce checkout n’est plus disponible dans le projet et l’environnement sélectionnés.",
   "fc2202c0a18419b7": [["computer"], " est prêt à être utilisé depuis vos autres appareils."],
+  "fc24a0cbd95b86fd": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " mise à jour terminée"],
+        "other": [["count"], " mises à jour terminées"]
+      }
+    ]
+  ],
   "fc262e20cab5e51e": [
     [
       "count",

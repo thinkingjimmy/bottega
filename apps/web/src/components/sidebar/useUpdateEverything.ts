@@ -318,7 +318,11 @@ export function useUpdateEverything(
               localVersion: null,
             }),
         );
-        showUpdateEverythingResult(result(await Promise.all(outcome.servers)));
+        // bottega: Suppress duplicate in-session batch toast only when the expanded sidebar anchor displays all outcomes.
+        showUpdateEverythingResult(result(await Promise.all(outcome.servers)), {
+          suppressIfSidebarVisible: true,
+          localFailuresCount: localFailures.length,
+        });
       } catch (error) {
         setUpdateEverythingRun(() => null);
         throw error;

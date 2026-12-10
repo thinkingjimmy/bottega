@@ -23,6 +23,8 @@ import { serverEnvironment } from "~/state/server";
 import { resolveVersionMismatch } from "~/versionSkew";
 import type { ServerUpdateOutcome, ServerUpdateTarget } from "../ServerUpdateAction";
 import { stackedThreadToast, toastManager } from "../ui/toast";
+// bottega: Route represented in-session batch outcomes to the unified sidebar update anchor when visible.
+import { handleBatchUpdateResultToast } from "~/bottega/sidebar/updates/sidebarUpdateSurface";
 import {
   closeFinishedUpdateRun,
   getUpdateEverythingToastView,
@@ -40,6 +42,11 @@ const updateEverythingRunAtom = Atom.make<UpdateEverythingRun | null>(null).pipe
 
 export function useUpdateEverythingRun(): UpdateEverythingRun | null {
   return useAtomValue(updateEverythingRunAtom);
+}
+
+// bottega: Read the active batch run outside render (e.g. re-checking conflicts after async confirmation).
+export function readUpdateEverythingRun(): UpdateEverythingRun | null {
+  return appAtomRegistry.get(updateEverythingRunAtom);
 }
 
 export function setUpdateEverythingRun(
@@ -88,9 +95,14 @@ export function retryFailedUpdateRunServers(
     options: { readonly quiet: boolean },
   ) => Promise<ServerUpdateOutcome>,
   restored: ReadonlyMap<EnvironmentId, RestoredRetry> = new Map(),
+  // bottega: Allow per-row Retry in the unified hub to retry one device without affecting other failed rows.
+  onlyEnvironmentId?: EnvironmentId,
 ): void {
   const failed = (appAtomRegistry.get(updateEverythingRunAtom)?.machines ?? []).flatMap(
     (machine) => {
+      if (onlyEnvironmentId !== undefined && machine.environmentId !== onlyEnvironmentId) {
+        return [];
+      }
       const target = machine.server ?? restored.get(machine.environmentId);
       const targetVersion = target === "current" ? machine.handedOffVersion : target?.targetVersion;
       return machine.result === "failed" && target !== undefined && targetVersion
@@ -160,6 +172,20 @@ export function dismissSettledUpdateRunMachines(): void {
   );
 }
 
+// bottega: Allow per-row Dismiss in the unified hub to remove one settled device row without clearing others.
+export function dismissSettledUpdateRunMachine(environmentId: EnvironmentId): void {
+  setUpdateEverythingRun(
+    (run) =>
+      run &&
+      closeFinishedUpdateRun({
+        ...run,
+        machines: run.machines.filter(
+          (machine) => machine.result === null || machine.environmentId !== environmentId,
+        ),
+      }),
+  );
+}
+
 export function waitForServerUpdateHandoff(
   environmentId: EnvironmentId,
   finished: Promise<unknown>,
@@ -202,6 +228,13 @@ export function waitForUpdateRestart(delayMs: number): Promise<boolean> {
 
 export function postponeUpdateRestart(): void {
   decideRestart?.(false);
+}
+
+// bottega: Allow the unified update popover to trigger the restart immediately during countdown.
+export function confirmUpdateRestartNow(): boolean {
+  if (!decideRestart) return false;
+  decideRestart(true);
+  return true;
 }
 
 const SAVED_RESULT_KEY = "t3code:update-everything-result:v1";
@@ -289,9 +322,29 @@ function takeSavedUpdateEverythingResult(): typeof SavedResult.Type | null {
   }
 }
 
-export function showUpdateEverythingResult(result: UpdateEverythingResult): void {
+export function showUpdateEverythingResult(
+  result: UpdateEverythingResult,
+  // bottega: Deduplicate represented in-session batch toasts when the sidebar anchor is visible, while keeping post-restart and restored-server toasts.
+  {
+    suppressIfSidebarVisible = false,
+    localFailuresCount = 0,
+  }: { readonly suppressIfSidebarVisible?: boolean; readonly localFailuresCount?: number } = {},
+): void {
   const view = getUpdateEverythingToastView(result, APP_VERSION);
   if (!view) return;
+  const failedRunRowCount =
+    appAtomRegistry
+      .get(updateEverythingRunAtom)
+      ?.machines.filter((machine) => machine.result === "failed").length ?? 0;
+  if (
+    handleBatchUpdateResultToast(result, view, {
+      suppressIfSidebarVisible,
+      failedRunRowCount,
+      localFailuresCount,
+    })
+  ) {
+    return;
+  }
   toastManager.add(
     stackedThreadToast({
       type: view.type,

@@ -261,6 +261,8 @@ export function useSoftwareUpdates(
   return {
     available: [...rows.values()].some((row) => row.status !== "upgraded"),
     groups: orderedGroups,
+    machines,
+    providers,
     clearFinished,
     run,
   };

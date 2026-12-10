@@ -37,6 +37,8 @@ import {
 import { Button } from "./ui/button";
 import { stackedThreadToast, toastManager } from "./ui/toast";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
+// bottega: Suppress duplicate provider update toasts when the expanded sidebar anchor displays their server outcome.
+import { filterProviderRunsForToast } from "~/bottega/sidebar/updates/sidebarUpdateSurface";
 
 // `refreshModels` always drops the server's hour-long latest-version cache. `modelCatalogOnly`
 // drops it only when the model manifest changed.
@@ -125,7 +127,8 @@ export function useProviderUpdates() {
   });
 
   const report = (runs: ReadonlyArray<ProviderUpdateRun>) => {
-    const view = getProviderUpdateRunToastView(runs);
+    // bottega: Keep toasts for RPC failures that never published server updateState, while suppressing duplicates represented on the visible sidebar anchor.
+    const view = getProviderUpdateRunToastView(filterProviderRunsForToast(runs));
     if (view) {
       toastManager.add(
         stackedThreadToast({
