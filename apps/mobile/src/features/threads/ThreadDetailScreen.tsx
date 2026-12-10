@@ -9,6 +9,7 @@
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { ChildThreadApprovals } from "./ChildThreadApprovals";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { useWorkspacePaneState } from "../layout/AdaptiveWorkspaceLayout";
 import { useOpenThreadInspector } from "./thread-inspector-navigation";
 import { useWorkspaceTabs } from "../layout/workspace/WorkspaceTabsContext";
 import {
@@ -277,6 +278,7 @@ export interface ThreadDetailScreenProps {
   readonly selectedThread: EnvironmentThreadShell;
   /** Use this for detail reads; it stays null until queued creation reaches the server. */
   readonly selectedThreadDetailRef: ScopedThreadRef | null;
+  readonly onOpenAgentsInspector?: () => void;
   readonly contentPresentation: ThreadContentPresentation;
   /** The thread's cached messages are checking in; see `ThreadFeedProps.syncing`. */
   readonly syncing?: boolean;
@@ -469,6 +471,7 @@ function ThreadDetailBody(
   const navigation = useNavigation();
   const openLinkedThread = useOpenLinkedThread();
   const openInspector = useOpenThreadInspector();
+  const { fileInspector } = useWorkspacePaneState();
   const { session: voiceInputSession } = useGlobalVoiceInput();
   const reportedModelSelection = useThreadReportedModelSelection(props.selectedThreadDetailRef);
   const deviceSupportEnabled =
@@ -1823,7 +1826,8 @@ function ThreadDetailBody(
                           threadId: props.selectedThread.id,
                         };
                         // bottega: Open Agents in the third column on wide screens and full-page on phones.
-                        if (openInspector(source, { type: "agents", ...source })) {
+                        if (props.onOpenAgentsInspector && fileInspector.supported) {
+                          props.onOpenAgentsInspector();
                           return;
                         }
                         navigation.navigate("ThreadAgents", source);

@@ -3967,7 +3967,6 @@
     ]
   ],
   "4c038f36c3acf7ca": ["Metod på ", ["environment"]],
-  "4c0433f2ec281a32": "Inga agenter i den här omgången.",
   "4c0ada2e443d6ec8": "Committa eller stasha lokala ändringar innan du pushar.",
   "4c20bbeb65e064d1": "Fredag",
   "4c233923f48b1abf": "Inga servrar registrerade",
@@ -7516,6 +7515,16 @@
   "8ddb4a77c3d05bb4": "Kontrollpunkt sparad",
   "8dde5fe1c980716d": "Söker efter dina datorer…",
   "8df3d979903384cc": "Du loggade ut från Bottega Connect under parkopplingen.",
+  "8e1289daf71cb3a1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " fas"],
+        "other": [["count"], " faser"]
+      }
+    ]
+  ],
   "8e1b052f6dc6a560": [
     "Granskningsbegäranden är inte tillgängliga för den här ",
     [
@@ -9250,6 +9259,7 @@
   "ab2bc227a65b87d3": "Välj en annan miljö eller skapa en ny uppgift.",
   "ab3942bf93ba68fc": "Transkriberar",
   "ab3dc6c00b89941e": "Bottega Connect godtog inte den här enhetens inloggning",
+  "ab3eb29c2afd79f9": "Behöver svar",
   "ab5a84914ebe86c8": "Repot har inga etiketter",
   "ab6c5c4ec7614435": "Push är inte tillgängligt just nu.",
   "ab72d114d0d156a9": "Spara",

@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Thread, agents, browser, and device targets and the inspector's navigation.
+ * [INPUT]: Thread, browser, and device targets and the inspector's navigation.
  * [OUTPUT]: The active preview and full-screen escapes for the column or sheet.
  * [POS]: Hosts thread-scoped content inside the workspace inspector.
  * [PROTOCOL]: Update this header when making changes.
@@ -7,12 +7,9 @@
 
 import { useIsFocused, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { useGT } from "gt-react-native";
 import { use, type ReactNode } from "react";
 import { View } from "react-native";
 
-import { AppBar } from "../../components/ui/AppBar";
-import { ScreenContent } from "../../components/ui/ScreenContent";
 import { BrowserPreviewScreen } from "../browser/BrowserPreviewRouteScreen";
 import { LocalPreviewScreen } from "../browser/LocalPreviewRouteScreen";
 import { DevicePreviewScreen } from "../devices/DevicePreviewRouteScreen";
@@ -31,8 +28,6 @@ import { linkedThreadRouteParams } from "./linkedThreadRoute";
 import { LinkedThreadView } from "./LinkedThreadSheet";
 import type { ThreadInspectorPresentation } from "./thread-inspector-header";
 import { ThreadPreviewRoute } from "./thread-preview-route";
-import { ThreadAgentsList } from "./ThreadAgentsSheet";
-import { useOpenLinkedThread, useOpenLinkedThreadRead } from "./useOpenLinkedThread";
 
 /** A thread shown beside or over the workspace does not take the workspace's content width. */
 export function InspectorContentScope({ children }: { readonly children: ReactNode }) {
@@ -47,6 +42,7 @@ export function InspectorContentScope({ children }: { readonly children: ReactNo
 
 export function ThreadInspectorPreview(props: {
   readonly target: ThreadInspectorTarget;
+  readonly onBack?: () => void;
   readonly onClose: () => void;
   readonly onOpen: (target: ThreadInspectorTarget) => void;
   // bottega: Return to the Git inspector pane when backing out of a PR opened from Git.
@@ -66,9 +62,7 @@ export function ThreadInspectorPreview(props: {
   return (
     <ThreadInspectorNavigationContext value={props.onOpen}>
       <InspectorContentScope>
-        {target.type === "agents" ? (
-          <InspectorAgents target={target} />
-        ) : target.type === "browser" ? (
+        {target.type === "browser" ? (
           <BrowserPreviewScreen
             key={`${target.environmentId}:${target.threadId}:${target.tabId ?? ""}`}
             environmentId={EnvironmentId.make(target.environmentId)}
@@ -131,6 +125,7 @@ export function ThreadInspectorPreview(props: {
             thread={target}
             linked={target.linked}
             present={present}
+            onBack={props.onBack}
           />
         ) : target.type === "device" ? (
           <DevicePreviewScreen
@@ -165,6 +160,7 @@ export function ThreadInspectorPreview(props: {
                 props.renderThread({
                   route,
                   inspectorPresentation: {
+                    ...(props.onBack ? { onBack: props.onBack } : {}),
                     onMaximize: () =>
                       present(() =>
                         navigation.navigate("ThreadInspectorFullscreen", {
@@ -183,31 +179,6 @@ export function ThreadInspectorPreview(props: {
   );
 }
 
-function InspectorAgents(props: {
-  readonly target: Pick<ThreadInspectorTarget, "environmentId" | "threadId">;
-}) {
-  const gt = useGT();
-  const openThread = useOpenLinkedThread();
-  const openLinkedThread = useOpenLinkedThreadRead();
-  return (
-    <View className="flex-1 bg-screen" testID="thread-inspector-agents">
-      <AppBar title={gt`Agents`} />
-      <ScreenContent insetHorizontal={false}>
-        <ThreadAgentsList
-          target={{
-            environmentId: EnvironmentId.make(props.target.environmentId),
-            threadId: ThreadId.make(props.target.threadId),
-          }}
-          onOpen={(child, title) => {
-            if (child.linked) openLinkedThread(child, child.linked, title);
-            else openThread(child);
-          }}
-        />
-      </ScreenContent>
-    </View>
-  );
-}
-
 /** A linked environment's read-only thread in the inspector; Maximize gives it the whole screen. */
 function LinkedThread(props: {
   readonly thread: Pick<ThreadInspectorTarget, "environmentId" | "threadId">;
@@ -216,6 +187,7 @@ function LinkedThread(props: {
     Exclude<ThreadInspectorTarget, { readonly type: "pullRequest" }>["linked"]
   >;
   readonly present: (open: () => void) => void;
+  readonly onBack?: () => void;
 }) {
   const navigation = useNavigation();
   const params = linkedThreadRouteParams(
@@ -239,6 +211,7 @@ function LinkedThread(props: {
         title: params.title ?? null,
       }}
       presentation={{
+        ...(props.onBack ? { onBack: props.onBack } : {}),
         onMaximize: () =>
           props.present(() => navigation.navigate("LinkedThreadFullscreen", params)),
       }}

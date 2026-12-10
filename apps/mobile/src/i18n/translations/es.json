@@ -3995,7 +3995,6 @@
     ]
   ],
   "4c038f36c3acf7ca": ["Método en ", ["environment"]],
-  "4c0433f2ec281a32": "No hay agentes en este turno.",
   "4c0ada2e443d6ec8": "Haz commit o stash de los cambios locales antes de hacer push.",
   "4c20bbeb65e064d1": "Viernes",
   "4c233923f48b1abf": "No hay servidores registrados",
@@ -7572,6 +7571,16 @@
   "8ddb4a77c3d05bb4": "Punto de control capturado",
   "8dde5fe1c980716d": "Buscando tus ordenadores…",
   "8df3d979903384cc": "Cerraste sesión en Bottega Connect durante el emparejamiento.",
+  "8e1289daf71cb3a1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " fase"],
+        "other": [["count"], " fases"]
+      }
+    ]
+  ],
   "8e1b052f6dc6a560": [
     "Las solicitudes de revisión no están disponibles para esta ",
     [
@@ -9333,6 +9342,7 @@
   "ab2bc227a65b87d3": "Elige otro entorno o crea una tarea nueva.",
   "ab3942bf93ba68fc": "Transcribiendo",
   "ab3dc6c00b89941e": "Bottega Connect no aceptó el inicio de sesión de este dispositivo",
+  "ab3eb29c2afd79f9": "Necesita respuesta",
   "ab5a84914ebe86c8": "Este repositorio no tiene etiquetas",
   "ab6c5c4ec7614435": "El push no está disponible en este momento.",
   "ab72d114d0d156a9": "Guardar",

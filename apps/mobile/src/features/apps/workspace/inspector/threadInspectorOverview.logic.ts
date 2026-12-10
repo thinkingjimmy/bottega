@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 
 import type { AppSymbolName } from "../../../../components/ui/AppSymbol";
 import type { PullRequestParams } from "../../../pull-requests/usePullRequestDiff";
@@ -96,8 +96,8 @@ export function buildThreadInspectorOverviewItems(
 }
 
 export type ThreadInspectorSurfaceAction =
-  | { readonly kind: "inspector-mode"; readonly mode: "files" | "route" }
-  | { readonly kind: "inspector-preview"; readonly targetType: "agents" | "device" }
+  | { readonly kind: "inspector-mode"; readonly mode: "files" | "route" | "agents" }
+  | { readonly kind: "inspector-preview"; readonly targetType: "device" }
   | {
       readonly kind: "route";
       readonly routeName: "ThreadFiles" | "ThreadAgents" | "ThreadDevicePreview";
@@ -122,16 +122,17 @@ export function resolveThreadInspectorSurfaceAction(input: {
     return { kind: "route", routeName: "ThreadFiles" };
   }
 
+  if (input.surface === "agents") {
+    return input.supportsInspectorColumn
+      ? { kind: "inspector-mode", mode: "agents" }
+      : { kind: "route", routeName: "ThreadAgents" };
+  }
+
   if (input.supportsInspectorColumn) {
     return { kind: "inspector-preview", targetType: input.surface };
   }
 
-  switch (input.surface) {
-    case "agents":
-      return { kind: "route", routeName: "ThreadAgents" };
-    case "device":
-      return { kind: "route", routeName: "ThreadDevicePreview" };
-  }
+  return { kind: "route", routeName: "ThreadDevicePreview" };
 }
 
 export type ThreadInspectorCollapseHandoff =
@@ -188,11 +189,21 @@ export type ThreadInspectorCollapseHandoff =
         readonly label: string;
         readonly title?: string;
       };
+      /** Present when the child was opened from Agents so Back returns to Agents after collapse. */
+      readonly underAgents?: {
+        readonly environmentId: EnvironmentId;
+        readonly threadId: ThreadId;
+      };
     }
   | {
       readonly kind: "push";
       readonly routeName: "Thread";
       readonly params: { readonly environmentId: string; readonly threadId: string };
+      /** Present when the child was opened from Agents so Back returns to Agents after collapse. */
+      readonly underAgents?: {
+        readonly environmentId: EnvironmentId;
+        readonly threadId: ThreadId;
+      };
     }
   | {
       readonly kind: "push";
@@ -238,15 +249,6 @@ export function resolveInspectorColumnCollapseHandoff(input: {
   if (input.mode === "preview" && effectiveTarget !== undefined) {
     const target = effectiveTarget;
     switch (target.type) {
-      case "agents":
-        return {
-          kind: "navigate",
-          routeName: "ThreadAgents",
-          params: {
-            environmentId: EnvironmentId.make(target.environmentId),
-            threadId: ThreadId.make(target.threadId),
-          },
-        };
       case "browser":
         return {
           kind: "navigate",
@@ -292,6 +294,14 @@ export function resolveInspectorColumnCollapseHandoff(input: {
                 label: target.linked.label,
                 ...(target.linked.title === undefined ? {} : { title: target.linked.title }),
               },
+              ...(target.fromAgents
+                ? {
+                    underAgents: {
+                      environmentId: input.environmentId,
+                      threadId: input.threadId,
+                    },
+                  }
+                : {}),
             }
           : null;
       case "thread":
@@ -299,6 +309,14 @@ export function resolveInspectorColumnCollapseHandoff(input: {
           kind: "push",
           routeName: "Thread",
           params: { environmentId: target.environmentId, threadId: target.threadId },
+          ...(target.fromAgents
+            ? {
+                underAgents: {
+                  environmentId: input.environmentId,
+                  threadId: input.threadId,
+                },
+              }
+            : {}),
         };
       case "pullRequest":
         return {
@@ -316,6 +334,17 @@ export function resolveInspectorColumnCollapseHandoff(input: {
       params: {
         environmentId: String(input.environmentId),
         threadId: String(input.threadId),
+      },
+    };
+  }
+
+  if (input.mode === "agents") {
+    return {
+      kind: "navigate",
+      routeName: "ThreadAgents",
+      params: {
+        environmentId: input.environmentId,
+        threadId: input.threadId,
       },
     };
   }

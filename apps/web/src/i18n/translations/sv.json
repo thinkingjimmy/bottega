@@ -374,6 +374,7 @@
   "03db396549005c5a": "Kamera",
   "03ddd8ea18309981": "Inbox",
   "03de6915d6392cf4": "Genomsök",
+  "03f05e395eb0ecad": "proaktiv öppna automatiskt subagenter agenter diff pull request pr högerpanel agent slutförd",
   "03f150efa96ec728": "Byt till Windows",
   "03f60bfa49fac05f": [["environment"], " är offline"],
   "0402a1eb52686023": "Omgången misslyckades",
@@ -601,6 +602,7 @@
   "06c4e05725e70fdf": [["label"], ". Sök i kommandopaletten."],
   "06c894eff8be1d35": "App",
   "06d87201cb53cc1f": "Aktivt processträd",
+  "06dea1c0b1c820eb": "Öppna subagenter i panelen",
   "06e22c4e59d9e3e0": "väntar på ditt godkännande",
   "06eaa31e4413f4f0": "Öppna överordnad tråd",
   "06ec0d8964fa64d8": [["name"], ": ", ["remaining"], " % kvar"],
@@ -1491,6 +1493,7 @@
   "10daa080e8af2b4c": "Det gick inte att godkänna layoutkommandot för worktrees.",
   "10f20fe7ed18a8e2": "Avbryt svar",
   "1101a5eddb2993e3": "dator symbol sidofält mac mini studio laptop skrivbord server moln vm",
+  "1108860eb12b1a2c": "Öppna panelerna för subagenter, pull requests och ändringar proaktivt",
   "111753b9d199c017": [
     [
       "count",
@@ -1514,6 +1517,7 @@
   "114edde9e2c5b90c": "Förbereder worktree...",
   "114f3b86dd990a54": "Prompten sparas på den här datorn tills det finns plats i det delade lagret.",
   "1156c17fac334260": "Den här mappen är inte längre tillgänglig.",
+  "1157f537c401b4c1": "Visa subagenter",
   "115c69de3202f664": "Öppna",
   "115e0df4e8da2704": "Tilldelade",
   "1164eadb66b5d232": "Väntande MagicDNS-slutpunkt",
@@ -5114,6 +5118,7 @@
   "37331068fed7b427": "Skapar parkopplingskod…",
   "37332cedde655a07": "Kortkommando för att avsluta",
   "373403872e2cdd1e": ["Går ut ", ["date"]],
+  "37369a29116b293b": "Tillbaka till subagenter",
   "373e4ba119612e4e": "Det gick inte att kopiera tråd-ID",
   "3742d80683e2d5d4": "Mikrofonen kopplades från. Välj en annan mikrofon och försök igen.",
   "374caa799474ba78": "Spara ändringar",
@@ -5949,7 +5954,6 @@
   "3e7ac644de5ef747": "Sök filer",
   "3e804a199e8fac42": "Det gick inte att stänga av backenden.",
   "3e8600bbd366d3b6": "Kopiera länk",
-  "3e887183b5762f70": "proaktiv öppna automatiskt diff pull request pr högerpanel agent slutförd",
   "3e9509deffa7ce20": [
     "Bottega Connect ger ",
     ["environment"],
@@ -6740,7 +6744,6 @@
       "t": "span"
     }
   ],
-  "462923364881e9ec": "Öppna panelerna för pull requests och ändringar proaktivt",
   "46358e5ef2c56554": "Uppläsningsmodell",
   "46377bad527326ed": "Ladda ned",
   "463a465f7da99e88": "Initiera Git",
@@ -8078,6 +8081,7 @@
   "5330d83faeb09d76": "Återställ färdigheter i snedstrecksmenyn till standard",
   "5333882d6c788a59": "Temafiler behöver ett colors-objekt.",
   "53360e184cf0a46a": "Skanna med telefonen",
+  "5343a6d5a58c9fee": "Öppna aktiva subagenter och länkade pull requests först. Annars öppnas Ändringar för redigeringar av minst 3 filer eller 50 rader.",
   "5345d290bf65406b": [["start"], "–", ["end"], " av ", ["total"]],
   "534ca1f3a56c84db": "Öppna inställningar",
   "534d32394013eb00": "Skickat av Bottega",
@@ -8414,6 +8418,7 @@
       "t": "span"
     }
   ],
+  "56a3cb02e961194c": "Inga subagenter ännu",
   "56aab9a5adf8bd92": "Det gick inte att läsa in datorbegäranden:",
   "56b08973f1be2a25": "Feedback skickad till OpenAI",
   "56b59219f0bb717c": "Återkopplings-URL för inloggning",
@@ -12665,6 +12670,7 @@
   ],
   "81149d282e60295a": "Det här kan ta en stund.",
   "81166a3a6d78cf1e": ["Ange ", ["field"], " först."],
+  "812a2837be6f89a7": "Den här tråden har inga subagenter ännu.",
   "812f4df4864ba0f4": "Kommando",
   "813305a79643db0f": [
     [
@@ -13232,6 +13238,7 @@
   "87bf9917a9349f91": [["hours"], " h ", ["minutes"], " min"],
   "87bfe43f232120be": ["kör `", ["command"], "` där"],
   "87c10abe82b4aaef": "Sökte i filer",
+  "87c43dba480dd8e0": "Följ och öppna subagenter som körs för den här tråden.",
   "87cd79254ab0a7e9": "Granska processer, resursanvändning och loggar i en miljö i taget.",
   "87cdf1594c1d940e": "Söker…",
   "87cfc40ccc2aef92": "Inga öppna ärenden",
@@ -13738,6 +13745,7 @@
   "8cd74f9ea1fb9909": "I morse",
   "8cdd7f00d12998d9": "Går ut om ett ögonblick",
   "8cebd63fc4c967d5": "Bara det misslyckade steget körs igen; det som blev klart före det behålls.",
+  "8d085c9ed0273724": "Stoppa hela arbetsflödet",
   "8d197b81c6f5e184": ["Ansluter till ", ["provider"]],
   "8d21a36c50817d28": "Committa och pusha till standard-ref?",
   "8d28dd7db37deb81": "Kunde inte skapa en gästlänk.",
@@ -14883,6 +14891,7 @@
   ],
   "9a3de52550c8798e": "Det gick inte att skicka meddelandena.",
   "9a427e40d22ced70": "Agent för AI-anrop",
+  "9a471246c0b75e69": "Subagenter",
   "9a4b206f464e2a69": "Sök på sidan",
   "9a6aa87fd74563cb": "Rekommenderade teckensnitt",
   "9a7160012020a576": "Minne",
@@ -16456,6 +16465,7 @@
   "ab30616d31f823d5": "Agent-ID i registret",
   "ab327fb1fdb92a79": "Fäll ut plan",
   "ab3dc6c00b89941e": "Bottega Connect godtog inte den här enhetens inloggning",
+  "ab3eb29c2afd79f9": "Behöver svar",
   "ab46828c75d416d6": "Meddelandeyta",
   "ab4a9d37b2b61e9c": ["Kunde inte spara serverkonfigurationen: ", ["cause"]],
   "ab502a6aa5ee5b8f": "1 miljö",
@@ -16546,7 +16556,6 @@
   "ac676312546f0910": "Uppdaterar agentåtkomst…",
   "ac69ea9fe7b759c9": "Bottega kunde inte öppna en ny tråd.",
   "ac6cda4a07280973": "Det gick inte att avarkivera tråden",
-  "ac6e0ccffc526b89": "Öppna länkade pull requests först. Annars öppnas Ändringar för redigeringar av minst 3 filer eller 50 rader.",
   "ac73cf5a2fe2e009": [["name"], " har nästan slut på diskutrymme"],
   "ac786bcaa3edca41": "Process",
   "ac7de7ef2de8a7ff": "Konfigurera ögonblicksbilder",
@@ -16897,6 +16906,7 @@
   "af62f47adc48f93d": "Publik",
   "af663e8520bb5888": "Bakgrundsaktivitet",
   "af6bc7ae73374c91": "Läser in arbetshistorik",
+  "af78759c2937cec5": "Inga subagenter i den här tråden ännu.",
   "af7899e312a4e8a6": "Lägg till en kommentar…",
   "af795bee65c3f591": ["Förnya länken till ", ["target"]],
   "af79dd554d8d9fc9": "Storlek",
@@ -18058,6 +18068,7 @@
   "bb486e5e3f188b25": "Länkad åt ett håll",
   "bb51cc638d157ff8": "Codex CLI",
   "bb56069503753420": "I projektmappar slås anpassade objekt ihop på titelraden och den andra raden.",
+  "bb587c71ad619254": "Kunde inte läsa in subagenter",
   "bb5a5ea74c0d66a4": "Snabb och Ultrasnabb är inte tillgängliga med den här ChatGPT-anslutningen. Använd en befintlig Codex CLI-inloggning för de hastighetsalternativ ditt konto stöder.",
   "bb5dcad15d36d4fd": [
     [
@@ -22392,6 +22403,7 @@
   "e7de4d2221b810ec": "Mobil",
   "e7ed649228ac3e85": ["Kunde inte läsa miljöns molnlänkstatus: ", ["detail"]],
   "e7f16bdbdf14c95c": "Ogiltig konfiguration av kortkommandon",
+  "e7f34f4a3a1ad8ad": "Stoppa subagent",
   "e7fa4b36cd271dda": "Balansera automatiskt",
   "e8008eac68e87309": ["Ingen dator kan byta till ", ["label"], " nu."],
   "e8077c880effb48e": "Klicka för att dölja kontot",

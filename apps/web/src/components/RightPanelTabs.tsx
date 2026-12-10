@@ -11,7 +11,6 @@ import { ArtifactPanelMenu, ArtifactPanelPicker } from "~/bottega/artifacts/Arti
 import { isVisiblePanelLauncherAction } from "~/bottega/featureVisibility";
 // bottega: Add the App picker, which lists Base first, to both panel launchers.
 import {
-  APP_PANEL_SHORTCUT,
   AppPanelMenu,
   AppPanelPicker,
   AppPanelTabExtras,
@@ -213,6 +212,8 @@ export interface RightPanelTabsProps {
   onAddPullRequest: () => void;
   onAddPullRequests: () => void;
   onAddDevice: () => void;
+  /** Absent where subagents are not offered (e.g. non-thread pages). */
+  onAddSubagents?: (() => void) | undefined;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
   appTarget?: AppPanelTarget | undefined;
@@ -223,6 +224,8 @@ export interface RightPanelTabsProps {
   pullRequestAvailable: boolean;
   pullRequestsAvailable: boolean;
   deviceAvailable: boolean;
+  subagentsAvailable?: boolean;
+  subagentsStatus?: "approval" | "user_input" | "running" | null | undefined;
   sideChatAvailable?: boolean;
   /** Overrides the default reason while side chats are available but cannot start. */
   sideChatDisabledReason?: string | null;
@@ -252,6 +255,7 @@ const SURFACE_DISABLED_REASONS = {
   pullRequest: msg("This thread's branch has no pull request yet."),
   pullRequests: msg("This thread has no linked items."),
   device: msg("Devices are only available from a thread."),
+  subagents: msg("This thread has no subagents yet."),
   sideChat: msg("Side chats start after the first message."),
 } as const;
 
@@ -278,6 +282,7 @@ const SURFACE_UNAVAILABLE_HINTS = {
   pullRequest: msg("No pull request on this branch yet."),
   pullRequests: msg("No linked items available."),
   device: msg("Available from a thread."),
+  subagents: msg("No subagents in this thread yet."),
   sideChat: msg("Available after the first message."),
 } as const;
 
@@ -341,13 +346,16 @@ type SurfaceShortcutEvent = Pick<
   Partial<Pick<KeyboardEvent, "code" | "getModifierState">>;
 
 export function surfaceShortcutActionForKey<
-  const Action extends { available: boolean; shortcut: string },
+  const Action extends { available: boolean; shortcut?: string | undefined },
 >(actions: readonly Action[], event: SurfaceShortcutEvent): Action | null {
   if (event.defaultPrevented || event.isComposing) return null;
   if (event.metaKey || event.ctrlKey || event.altKey) return null;
   const key = surfaceShortcutKey(event);
   return (
-    actions.find((action) => action.available && action.shortcut.toLowerCase() === key) ?? null
+    actions.find(
+      (action) =>
+        action.available && action.shortcut !== undefined && action.shortcut.toLowerCase() === key,
+    ) ?? null
   );
 }
 
@@ -400,6 +408,8 @@ function RightPanelEmptyState(props: {
   onAddPullRequest: () => void;
   onAddPullRequests: () => void;
   onAddDevice: () => void;
+  /** Absent where subagents are not offered. */
+  onAddSubagents?: (() => void) | undefined;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
   appTarget?: AppPanelTarget | undefined;
@@ -410,6 +420,7 @@ function RightPanelEmptyState(props: {
   pullRequestAvailable: boolean;
   pullRequestsAvailable: boolean;
   deviceAvailable: boolean;
+  subagentsAvailable: boolean;
   sideChatAvailable: boolean;
   sideChatDisabledReason: string | null;
 }) {
@@ -423,12 +434,11 @@ function RightPanelEmptyState(props: {
   if (!panelApps.available && appMenuOpen) setAppMenuOpen(false);
 
   const actions = [
-    // bottega: Include App in the surface launcher so it shares shortcuts and arrow navigation.
+    // bottega: Include App in the surface launcher for arrow navigation (no shortcut while A belongs to Subagents).
     ...(props.appTarget
       ? [
           {
             kind: "app" as const,
-            shortcut: APP_PANEL_SHORTCUT,
             available: panelApps.available,
             onClick: () => setAppMenuOpen(true),
           },
@@ -500,6 +510,20 @@ function RightPanelEmptyState(props: {
       disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.device),
       onClick: props.onAddDevice,
     },
+    ...(props.onAddSubagents
+      ? [
+          {
+            kind: "subagents" as const,
+            label: msg("Subagents"),
+            description: msg("Watch and open subagents running for this thread."),
+            icon: Bot,
+            shortcut: "A",
+            available: props.subagentsAvailable,
+            disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.subagents),
+            onClick: props.onAddSubagents,
+          },
+        ]
+      : []),
     ...(props.onAddSideChat
       ? [
           {
@@ -532,8 +556,6 @@ function RightPanelEmptyState(props: {
     if (target instanceof Element && surfaceShortcutTargetsTypingContext(target)) return;
     event.preventDefault();
     event.stopPropagation();
-    // bottega: Move focus to the App trigger before opening its picker from a keyboard shortcut.
-    if (action.kind === "app") appTriggerRef.current?.focus();
     action.onClick();
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes a capture-phase window keydown listener for surface shortcuts while the menu is mounted
@@ -593,7 +615,7 @@ function RightPanelEmptyState(props: {
       onKeyDown={handleKeyDown}
       aria-label={gt`Open a surface`}
       data-surface-launcher-keys={
-        props.open ? availableActions.map((action) => action.shortcut).join("") : undefined
+        props.open ? availableActions.map((action) => action.shortcut ?? "").join("") : undefined
       }
       className={cn(
         "scrollbar-gutter-both flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 outline-none",
@@ -615,7 +637,6 @@ function RightPanelEmptyState(props: {
                     open={appMenuOpen}
                     onOpenChange={setAppMenuOpen}
                     triggerRef={appTriggerRef}
-                    shortcut={action.shortcut}
                     highlighted={isHighlighted(action)}
                     onMouseEnter={() => setHighlight(availableActions.indexOf(action))}
                     onMouseLeave={() =>
@@ -728,6 +749,8 @@ function surfaceTitle(
       return `#${surface.number}`;
     case "pull-requests":
       return resolve(msg("Linked items"));
+    case "subagents":
+      return resolve(msg("Subagents"));
     case "issue":
       // A git host numbers its issues; a tracker with keys of its own, such as Linear, names them.
       return /^\d+$/.test(surface.key) ? `#${surface.key}` : surface.key;
@@ -792,6 +815,7 @@ function SurfaceIcon({
   theme,
   environmentId,
   pullRequestStatusSeed,
+  subagentsStatus,
 }: {
   surface: RightPanelSurface;
   previewUrl: string | null;
@@ -799,6 +823,7 @@ function SurfaceIcon({
   theme: "light" | "dark";
   environmentId: EnvironmentId | null;
   pullRequestStatusSeed: PullRequestTabStatusSeed | undefined;
+  subagentsStatus?: "approval" | "user_input" | "running" | null | undefined;
 }) {
   switch (surface.kind) {
     // bottega: Match the App launcher icon on the tab.
@@ -831,6 +856,21 @@ function SurfaceIcon({
       );
     case "pull-requests":
       return <PullRequestGlyph.link className="size-3 shrink-0" />;
+    case "subagents":
+      return (
+        <>
+          <Bot className="size-3 shrink-0" />
+          {subagentsStatus ? (
+            <span
+              className={cn(
+                "absolute -top-0.5 -right-0.5 size-1.5 rounded-full",
+                subagentsStatus === "running" ? "bg-muted-foreground" : "bg-info",
+              )}
+              aria-hidden
+            />
+          ) : null}
+        </>
+      );
     case "issue":
       return <IssueSurfaceIcon surface={surface} environmentId={environmentId} />;
     case "thread":
@@ -1115,6 +1155,7 @@ function RightPanelTab(
     theme: "light" | "dark";
     environmentId: EnvironmentId | null;
     pullRequestStatusSeed: PullRequestTabStatusSeed | undefined;
+    subagentsStatus?: "approval" | "user_input" | "running" | null | undefined;
     renaming: boolean;
     canRename: boolean;
     ownsDesktopTitleBar: boolean;
@@ -1165,6 +1206,17 @@ function RightPanelTab(
         ? sideChatShell.title
         : formatSubagentDisplayTitle(sideChatShell.title);
   const sideChatState = sideChatTabState(sideChatShell);
+  const subagentsTabState =
+    surface.kind !== "subagents" ||
+    props.subagentsStatus === null ||
+    props.subagentsStatus === undefined
+      ? null
+      : props.subagentsStatus === "approval"
+        ? "needs approval"
+        : props.subagentsStatus === "user_input"
+          ? "needs input"
+          : "running";
+  const tabActivityState = sideChatState ?? subagentsTabState;
   const content = (
     <>
       <PanelTabCloseButton label={gt`Close ${{ title }}`} onClick={() => onClose(surface)}>
@@ -1175,6 +1227,7 @@ function RightPanelTab(
           theme={props.theme}
           environmentId={props.environmentId}
           pullRequestStatusSeed={props.pullRequestStatusSeed}
+          subagentsStatus={props.subagentsStatus}
         />
         {props.pending ? (
           <span
@@ -1240,9 +1293,9 @@ function RightPanelTab(
               className="cursor-pointer flex min-w-0 items-center before:absolute before:inset-0 before:-z-10 before:rounded-md"
               aria-pressed={props.active || props.selected}
               aria-label={
-                sideChatState === null
+                tabActivityState === null
                   ? undefined
-                  : gt`${{ title }}, ${{ state: messages(SIDE_CHAT_STATE_LABELS[sideChatState]) }}`
+                  : gt`${{ title }}, ${{ state: messages(SIDE_CHAT_STATE_LABELS[tabActivityState]) }}`
               }
               onPointerEnter={
                 props.active ? undefined : () => preloadRightPanelSurface(surface.kind)
@@ -1467,6 +1520,19 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       disabledReason: messages(SURFACE_DISABLED_REASONS.device),
       onClick: props.onAddDevice,
     },
+    ...(props.onAddSubagents
+      ? [
+          {
+            kind: "subagents",
+            label: msg("Subagents"),
+            icon: Bot,
+            shortcut: "A",
+            available: props.subagentsAvailable === true,
+            disabledReason: messages(SURFACE_DISABLED_REASONS.subagents),
+            onClick: props.onAddSubagents,
+          },
+        ]
+      : []),
     ...(props.onAddSideChat
       ? [
           {
@@ -1524,26 +1590,12 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
   }, [props.open, canAddSurface]);
 
   const handleAddSurfaceMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    // bottega: Open the App submenu on its shortcut and leave submenu typing untouched.
+    // bottega: Leave submenu typing untouched while the App submenu is open.
     if (
       appSubmenuOpen ||
       (event.target instanceof Element &&
         event.target.closest('[data-slot="menu-sub-content"]') !== null)
     ) {
-      return;
-    }
-    if (
-      props.appTarget &&
-      panelApps.available &&
-      surfaceShortcutActionForKey(
-        [{ available: true, shortcut: APP_PANEL_SHORTCUT }],
-        event.nativeEvent,
-      )
-    ) {
-      event.preventDefault();
-      event.stopPropagation();
-      appSubmenuTriggerRef.current?.focus();
-      setAppSubmenuOpen(true);
       return;
     }
     const action = surfaceShortcutActionForKey(addSurfaceActions, event.nativeEvent);
@@ -1846,6 +1898,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
                       theme={resolvedTheme}
                       environmentId={props.environmentId}
                       pullRequestStatusSeed={props.pullRequestStatusSeeds?.[surface.id]}
+                      subagentsStatus={props.subagentsStatus}
                       renaming={renamingDevice === surface.id}
                       canRename={props.onRenameDevice !== undefined}
                       ownsDesktopTitleBar={ownsDesktopTitleBar}
@@ -2043,6 +2096,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             onAddPullRequest={props.onAddPullRequest}
             onAddPullRequests={props.onAddPullRequests}
             onAddDevice={props.onAddDevice}
+            onAddSubagents={props.onAddSubagents}
             onAddSideChat={props.onAddSideChat}
             appTarget={props.appTarget}
             browserAvailable={props.browserAvailable}
@@ -2052,6 +2106,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             pullRequestAvailable={props.pullRequestAvailable}
             pullRequestsAvailable={props.pullRequestsAvailable}
             deviceAvailable={props.deviceAvailable}
+            subagentsAvailable={props.subagentsAvailable === true}
             sideChatAvailable={props.sideChatAvailable === true}
             sideChatDisabledReason={props.sideChatDisabledReason ?? null}
           />

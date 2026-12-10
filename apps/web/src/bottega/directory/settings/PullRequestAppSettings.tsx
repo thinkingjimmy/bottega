@@ -78,7 +78,7 @@ function PullRequestOpeningSettings() {
       <SettingsRow
         devicePreference
         {...setting("proactive-panels")}
-        description={gt`Open linked pull requests first. Otherwise, open Changes for edits to at least 3 files or 50 lines.`}
+        description={gt`Open active subagents and linked pull requests first. Otherwise, open Changes for edits to at least 3 files or 50 lines.`}
         resetAction={
           proactivePanelsEnabled !== DEFAULT_UNIFIED_SETTINGS.proactivePanelsEnabled ? (
             <SettingResetButton
@@ -97,7 +97,7 @@ function PullRequestOpeningSettings() {
             onCheckedChange={(checked) =>
               updateSettings({ proactivePanelsEnabled: Boolean(checked) })
             }
-            aria-label={gt`Open pull requests and changes panels proactively`}
+            aria-label={gt`Open subagents, pull requests, and changes panels proactively`}
           />
         }
       />

@@ -10,6 +10,7 @@ import type {
   ScopedThreadRef,
   ThreadId,
 } from "@t3tools/contracts";
+import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import { T, useGT } from "gt-react";
@@ -55,9 +56,14 @@ export function BackgroundWorkDetails(props: {
   readonly threadId: ThreadId;
   readonly rows: ReadonlyArray<BackgroundWorkRow>;
   readonly children: ReactNode;
-  readonly onOpenThread: (threadId: ThreadId) => void;
+  readonly onOpenThread: (
+    threadId: ThreadId,
+    environmentId?: EnvironmentId,
+    intent?: SideThreadOpenIntent,
+  ) => void;
 }) {
   const gt = useGT();
+  const trigger = useSideThreadTrigger();
   const [open, setOpen] = useState(false);
   const streamsOutput = useCommandOutputStreaming(props.environmentId);
   const parentRef = scopeThreadRef(props.environmentId, props.threadId);
@@ -121,10 +127,10 @@ export function BackgroundWorkDetails(props: {
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => {
+                      {...trigger((intent) => {
                         setOpen(false);
-                        props.onOpenThread(childThreadId);
-                      }}
+                        props.onOpenThread(childThreadId, undefined, intent);
+                      })}
                     >
                       <T>Open subagent</T>
                     </Button>

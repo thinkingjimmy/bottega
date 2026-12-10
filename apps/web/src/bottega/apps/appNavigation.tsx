@@ -61,7 +61,6 @@ import { AppOptions, type AppOption } from "./authoring/AppOptions";
 import { useEditApp } from "./authoring/useEditApp";
 
 export type AppPanelTarget = { threadRef: ScopedThreadRef; projectId: ProjectId };
-export const APP_PANEL_SHORTCUT = "A";
 
 export function useAppSidebarToggle(app: AppSummary, environmentId: EnvironmentId, route?: string) {
   const gt = useGT();
@@ -372,7 +371,7 @@ type AppPickerProps = {
   shortcut?: string;
 };
 
-function useAppPicker({ target, shortcut = APP_PANEL_SHORTCUT, ...state }: AppPickerProps) {
+function useAppPicker({ target, shortcut, ...state }: AppPickerProps) {
   const { published, isPending } = usePanelApps(target);
   const openPanelApp = useOpenPanelApp(target);
   return {

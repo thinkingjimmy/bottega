@@ -17,13 +17,16 @@ import type { LocalPreviewArtifactRef } from "../apps/artifacts/artifactOpenMode
 // bottega: Carry pull request route parameters for third-column pull request previews.
 import type { PullRequestParams } from "../pull-requests/usePullRequestDiff";
 
-export type ThreadInspectorMode = "overview" | "route" | "git" | "files" | "preview";
+export type ThreadInspectorMode = "overview" | "route" | "git" | "files" | "agents" | "preview";
 
 type BaseThreadInspectorTarget = {
   /** "linkedThread" is a thread on a linked environment, read through `linked.viaEnvironmentId`. */
-  readonly type: "agents" | "thread" | "linkedThread" | "browser" | "device" | "localPreview";
+  // bottega: Agents lives in its own inspector mode rather than a preview target.
+  readonly type: "thread" | "linkedThread" | "browser" | "device" | "localPreview";
   readonly environmentId: string;
   readonly threadId: string;
+  /** Opened from the Agents inspector pane, so the preview header offers a Back button to Agents. */
+  readonly fromAgents?: boolean;
   readonly linked?: {
     readonly viaEnvironmentId: string;
     readonly label: string;

@@ -4024,7 +4024,6 @@
     ]
   ],
   "4c038f36c3acf7ca": ["Methode auf ", ["environment"]],
-  "4c0433f2ec281a32": "Keine Agenten in dieser Runde.",
   "4c0ada2e443d6ec8": "Committe oder stashe lokale Änderungen vor dem Pushen.",
   "4c20bbeb65e064d1": "Freitag",
   "4c233923f48b1abf": "Keine Server registriert",
@@ -7580,6 +7579,16 @@
   "8ddb4a77c3d05bb4": "Checkpoint erstellt",
   "8dde5fe1c980716d": "Computer werden gesucht…",
   "8df3d979903384cc": "Du hast dich während der Kopplung von Bottega Connect abgemeldet.",
+  "8e1289daf71cb3a1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Phase"],
+        "other": [["count"], " Phasen"]
+      }
+    ]
+  ],
   "8e1b052f6dc6a560": [
     [
       "term",
@@ -9332,6 +9341,7 @@
   "ab2bc227a65b87d3": "Wähle eine andere Umgebung oder erstelle eine neue Aufgabe.",
   "ab3942bf93ba68fc": "Wird transkribiert",
   "ab3dc6c00b89941e": "Bottega Connect hat die Anmeldung dieses Geräts nicht akzeptiert",
+  "ab3eb29c2afd79f9": "Eingabe erforderlich",
   "ab5a84914ebe86c8": "Dieses Repository hat keine Labels",
   "ab6c5c4ec7614435": "Pushen ist derzeit nicht verfügbar.",
   "ab72d114d0d156a9": "Speichern",

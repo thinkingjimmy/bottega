@@ -107,6 +107,7 @@ import { ThreadScreenBinding, ThreadScreenFallback, ThreadScreenHost } from "./T
 import { draftRouteIdentity } from "./thread-route-state";
 import { NewTaskDraftRouteScreen, type NewTaskDraftRouteParams } from "./NewTaskDraftRouteScreen";
 import { GitOverviewSheet } from "./git/GitOverviewSheet";
+import { ThreadAgentsSheet } from "./ThreadAgentsSheet";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useSelectedThreadGitActions } from "../../state/use-selected-thread-git-actions";
 import { useSelectedThreadGitState } from "../../state/use-selected-thread-git-state";
@@ -884,6 +885,12 @@ function ThreadRouteContent(
     }
     openInspectorMode(props.renderInspector === undefined ? "files" : "route");
   };
+  const handleOpenAgentsInspector = () => {
+    if (selectedThread === null) {
+      return;
+    }
+    openInspectorMode("agents");
+  };
   // bottega: Route third-column surfaces via Bottega's wide-vs-compact dispatcher.
   const openInspectorSurface = useThreadInspectorDispatch({
     thread: selectedThread,
@@ -908,6 +915,14 @@ function ThreadRouteContent(
       route={{ params: { environmentId: environmentId!, threadId: threadId! } }}
     />
   );
+  const renderAgentsInspector = () =>
+    environmentId !== null && threadId !== null ? (
+      <ThreadAgentsInspectorWhileVisible
+        active={inspectorMode === "agents"}
+        environmentId={environmentId}
+        threadId={ThreadId.make(threadId)}
+      />
+    ) : null;
   const renderFilesInspector = () =>
     selectedThread !== null && selectedThreadCwd !== null ? (
       <InspectorSheetContext.Consumer>
@@ -930,6 +945,11 @@ function ThreadRouteContent(
     previewTarget ? (
       <ThreadInspectorPreviewWhileVisible
         target={previewTarget}
+        onBack={
+          previewTarget.type !== "pullRequest" && previewTarget.fromAgents
+            ? handleOpenAgentsInspector
+            : undefined
+        }
         renderThread={(screen) => <ThreadRouteScreen {...screen} />}
         onClose={hasInspectorOverview ? openInspectorOverview : toggleAuxiliaryPane}
         // bottega: Allow PR previews opened from the Git inspector to return to Git on Back.
@@ -944,7 +964,15 @@ function ThreadRouteContent(
             else toggleAuxiliaryPane();
             return;
           }
-          navigation.setParams({ inspector });
+          navigation.setParams({
+            inspector:
+              previewTarget.type !== "pullRequest" &&
+              previewTarget.fromAgents &&
+              inspector.type !== "pullRequest" &&
+              inspector.fromAgents === undefined
+                ? { ...inspector, fromAgents: true }
+                : inspector,
+          });
         }}
       />
     ) : null;
@@ -980,6 +1008,7 @@ function ThreadRouteContent(
               : []),
             { key: "files", render: renderFilesInspector, prewarm: true },
             { key: "git", render: renderGitInspector, prewarm: true },
+            { key: "agents", render: renderAgentsInspector },
             ...(props.renderInspector ? [{ key: "route", render: props.renderInspector }] : []),
           ],
         };
@@ -1418,6 +1447,7 @@ function ThreadRouteContent(
           hasWorkspace={selectedThreadCwd !== null}
           mode={inspectorMode}
           previewTarget={previewTarget}
+          onOpenSurface={openInspectorSurface}
         />
       ) : null}
       <GitActionProgressOverlay
@@ -1467,6 +1497,7 @@ function ThreadRouteContent(
         canOperateThread={canOperateThread}
         selectedThread={selectedThreadWithDraftSettings ?? selectedThread}
         selectedThreadDetailRef={selectedThreadDetailRef}
+        onOpenAgentsInspector={props.inspectorPresentation ? undefined : handleOpenAgentsInspector}
         contentPresentation={contentPresentation}
         syncing={syncingMessages}
         screenTone={connectionTone(
@@ -1584,4 +1615,21 @@ function ThreadInspectorPreviewWhileVisible(props: Parameters<typeof ThreadInspe
   const { panes } = useWorkspacePaneState();
   const inSheet = use(InspectorSheetContext) !== null;
   return panes.auxiliaryPaneVisible || inSheet ? <ThreadInspectorPreview {...props} /> : null;
+}
+
+/** Avoids keeping overview derivations and live timers active while the Agents pane is detached or hidden. */
+function ThreadAgentsInspectorWhileVisible(props: {
+  readonly active: boolean;
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+}) {
+  const { panes } = useWorkspacePaneState();
+  const closeInspectorSheet = use(InspectorSheetContext);
+  if (!props.active || (!panes.auxiliaryPaneVisible && closeInspectorSheet === null)) return null;
+  return (
+    <ThreadAgentsSheet
+      presentation="inspector"
+      route={{ params: { environmentId: props.environmentId, threadId: props.threadId } }}
+    />
+  );
 }

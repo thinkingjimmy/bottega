@@ -4,6 +4,7 @@
  * [POS]: Sits in the composer's top bar alongside the checkout context.
  * [PROTOCOL]: Update this header when making changes.
  */
+import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
 import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import { presentPendingBackgroundWork } from "@t3tools/client-runtime/state/thread-execution";
 import type {
@@ -31,7 +32,11 @@ interface BackgroundWorkBarProps {
   readonly stopDisabled: boolean;
   readonly stopping: boolean;
   readonly onStop: () => Promise<void>;
-  readonly onOpenThread: (threadId: ThreadId) => void;
+  readonly onOpenThread: (
+    threadId: ThreadId,
+    environmentId?: EnvironmentId,
+    intent?: SideThreadOpenIntent,
+  ) => void;
 }
 
 export function BackgroundWorkBar(props: BackgroundWorkBarProps) {

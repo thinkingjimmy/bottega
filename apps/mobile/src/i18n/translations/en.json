@@ -3950,7 +3950,6 @@
     ]
   ],
   "4c038f36c3acf7ca": ["Method on ", ["environment"]],
-  "4c0433f2ec281a32": "No agents in this turn.",
   "4c0ada2e443d6ec8": "Commit or stash local changes before pushing.",
   "4c20bbeb65e064d1": "Friday",
   "4c233923f48b1abf": "No servers registered",
@@ -7482,6 +7481,16 @@
   "8ddb4a77c3d05bb4": "Checkpoint captured",
   "8dde5fe1c980716d": "Looking for your computers…",
   "8df3d979903384cc": "You signed out of Bottega Connect while pairing.",
+  "8e1289daf71cb3a1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " phase"],
+        "other": [["count"], " phases"]
+      }
+    ]
+  ],
   "8e1b052f6dc6a560": [
     "Review requests aren't available for this ",
     [
@@ -9224,6 +9233,7 @@
   "ab2bc227a65b87d3": "Choose another environment or create a new task.",
   "ab3942bf93ba68fc": "Transcribing",
   "ab3dc6c00b89941e": "Bottega Connect did not accept this device's sign-in",
+  "ab3eb29c2afd79f9": "Needs input",
   "ab5a84914ebe86c8": "This repository has no labels",
   "ab6c5c4ec7614435": "Push is currently unavailable.",
   "ab72d114d0d156a9": "Save",

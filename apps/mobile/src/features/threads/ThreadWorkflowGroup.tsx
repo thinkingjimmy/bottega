@@ -4,6 +4,7 @@ import {
   type RuntimeSubagent,
   type SubagentWorkflowGroup,
 } from "@t3tools/client-runtime/state/subagentRuntime";
+import type { ThreadSubagentOverviewRow } from "@t3tools/client-runtime/state/thread-subagents";
 import {
   ThreadId,
   type EnvironmentId,
@@ -13,7 +14,7 @@ import {
 import { deriveSubagentElapsedMs } from "@t3tools/shared/orchestrationTiming";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { T, useGT, useMessages, select } from "gt-react-native";
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { ScrollView, View } from "react-native";
 
 import { AppText as Text } from "../../components/ui/AppText";
@@ -35,6 +36,8 @@ import {
   type WorkflowRailTone,
 } from "./threadAgentsPresentation";
 import { useVisibleSecondClock } from "./use-visible-second-clock";
+// bottega: Delegate borderless workflow rendering to Bottega's workspace inspector module.
+import { PcStyleWorkflowGroup } from "../apps/workspace/inspector/PcStyleWorkflowGroup";
 
 const RAIL_ICON = {
   working: "circle.inset.filled",
@@ -44,12 +47,26 @@ const RAIL_ICON = {
   queued: "circle.dashed",
 } as const satisfies Record<WorkflowRailTone, AppSymbolName>;
 
-export function ThreadWorkflowGroup(props: {
+type ThreadWorkflowGroupProps = {
   readonly environmentId: EnvironmentId;
   readonly subagent: OrchestrationV2Subagent;
   readonly group: SubagentWorkflowGroup;
   readonly onOpen: (threadId: ThreadId) => void;
-}) {
+  readonly memberDescendants?: ReadonlyMap<ThreadId, ReadonlyArray<ThreadSubagentOverviewRow>>;
+  readonly renderDescendant?: (row: ThreadSubagentOverviewRow) => ReactNode;
+  // bottega: Borderless mode aligns workflow rows with Bottega's PC-style subagent list.
+  readonly borderless?: boolean;
+};
+
+export function ThreadWorkflowGroup(props: ThreadWorkflowGroupProps) {
+  // bottega: Keep the inherited file minimal by delegating borderless workflow rendering to Bottega's module.
+  if (props.borderless) {
+    return <PcStyleWorkflowGroup {...props} />;
+  }
+  return <DefaultThreadWorkflowGroup {...props} />;
+}
+
+function DefaultThreadWorkflowGroup(props: ThreadWorkflowGroupProps) {
   const { group } = props;
   const gt = useGT();
   const m = useMessages();
@@ -150,15 +167,25 @@ export function ThreadWorkflowGroup(props: {
             <T>No agents yet</T>
           </Text>
         ) : (
-          open.members.map((member) => (
-            <WorkflowMemberRow
-              key={member.id}
-              environmentId={props.environmentId}
-              member={member}
-              provider={provider}
-              onOpen={props.onOpen}
-            />
-          ))
+          open.members.map((member) => {
+            const memberThreadId =
+              member.childThreadId === null ? null : ThreadId.make(member.childThreadId);
+            const descendants =
+              memberThreadId === null ? undefined : props.memberDescendants?.get(memberThreadId);
+            return (
+              <Fragment key={member.id}>
+                <WorkflowMemberRow
+                  environmentId={props.environmentId}
+                  member={member}
+                  provider={provider}
+                  onOpen={props.onOpen}
+                />
+                {descendants && props.renderDescendant
+                  ? descendants.map((descendant) => props.renderDescendant!(descendant))
+                  : null}
+              </Fragment>
+            );
+          })
         )}
       </ListSection>
     </View>

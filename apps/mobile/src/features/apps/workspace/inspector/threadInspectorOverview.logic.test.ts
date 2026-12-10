@@ -130,7 +130,7 @@ describe("threadInspectorOverview.logic", () => {
         hasWorkspace: false,
         hasRouteInspector: false,
       }),
-    ).toEqual({ kind: "inspector-preview", targetType: "agents" });
+    ).toEqual({ kind: "inspector-mode", mode: "agents" });
 
     expect(
       resolveThreadInspectorSurfaceAction({
@@ -207,6 +207,20 @@ describe("threadInspectorOverview.logic", () => {
 
     expect(
       resolveInspectorColumnCollapseHandoff({
+        mode: "agents",
+        previewTarget: undefined,
+        environmentId: ENV_ID,
+        threadId: THREAD_ID,
+        hasWorkspace: false,
+      }),
+    ).toEqual({
+      kind: "navigate",
+      routeName: "ThreadAgents",
+      params: { environmentId: ENV_ID, threadId: THREAD_ID },
+    });
+
+    expect(
+      resolveInspectorColumnCollapseHandoff({
         mode: "git",
         previewTarget: undefined,
         environmentId: ENV_ID,
@@ -257,24 +271,6 @@ describe("threadInspectorOverview.logic", () => {
       kind: "navigate",
       routeName: "ThreadDevicePreview",
       params: { environmentId: "env-1", threadId: "thread-1", deviceKey: "android:emu-2" },
-    });
-
-    expect(
-      resolveInspectorColumnCollapseHandoff({
-        mode: "preview",
-        previewTarget: {
-          type: "agents",
-          environmentId: "env-1",
-          threadId: "thread-1",
-        },
-        environmentId: ENV_ID,
-        threadId: THREAD_ID,
-        hasWorkspace: false,
-      }),
-    ).toEqual({
-      kind: "navigate",
-      routeName: "ThreadAgents",
-      params: { environmentId: ENV_ID, threadId: THREAD_ID },
     });
 
     expect(
@@ -370,6 +366,53 @@ describe("threadInspectorOverview.logic", () => {
       kind: "push",
       routeName: "PullRequest",
       params: pullRequest,
+    });
+
+    expect(
+      resolveInspectorColumnCollapseHandoff({
+        mode: "preview",
+        previewTarget: {
+          type: "thread",
+          environmentId: "env-1",
+          threadId: "child-1",
+          fromAgents: true,
+        },
+        environmentId: ENV_ID,
+        threadId: THREAD_ID,
+        hasWorkspace: true,
+      }),
+    ).toEqual({
+      kind: "push",
+      routeName: "Thread",
+      params: { environmentId: "env-1", threadId: "child-1" },
+      underAgents: { environmentId: ENV_ID, threadId: THREAD_ID },
+    });
+
+    expect(
+      resolveInspectorColumnCollapseHandoff({
+        mode: "preview",
+        previewTarget: {
+          type: "linkedThread",
+          environmentId: "linked-env",
+          threadId: "linked-thread",
+          linked: { viaEnvironmentId: "env-1", label: "vm-1", title: "Fix" },
+          fromAgents: true,
+        },
+        environmentId: ENV_ID,
+        threadId: THREAD_ID,
+        hasWorkspace: true,
+      }),
+    ).toEqual({
+      kind: "navigate",
+      routeName: "LinkedThread",
+      params: {
+        viaEnvironmentId: "env-1",
+        environmentId: "linked-env",
+        threadId: "linked-thread",
+        label: "vm-1",
+        title: "Fix",
+      },
+      underAgents: { environmentId: ENV_ID, threadId: THREAD_ID },
     });
   });
 

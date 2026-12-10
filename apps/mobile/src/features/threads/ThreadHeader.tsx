@@ -157,6 +157,7 @@ export function ThreadHeader(props: ThreadHeaderProps) {
   const filesVisible =
     (props.inspectorMode === "files" || (android && props.inspectorMode === "route")) &&
     panes.auxiliaryPaneVisible;
+  // bottega: Agents stay folded into the third-column surface launcher; do not add a separate top-bar Agents button.
   const actions: AppBarAction[] = props.hasThreadCwd
     ? [
         {

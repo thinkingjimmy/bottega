@@ -4017,7 +4017,6 @@
     ]
   ],
   "4c038f36c3acf7ca": ["Méthode sur ", ["environment"]],
-  "4c0433f2ec281a32": "Aucun agent dans ce tour.",
   "4c0ada2e443d6ec8": "Commitez ou mettez de côté les modifications locales avant de pousser.",
   "4c20bbeb65e064d1": "Vendredi",
   "4c233923f48b1abf": "Aucun serveur inscrit",
@@ -7597,6 +7596,16 @@
   "8ddb4a77c3d05bb4": "Point de contrôle enregistré",
   "8dde5fe1c980716d": "Recherche de vos ordinateurs…",
   "8df3d979903384cc": "Vous vous êtes déconnecté de Bottega Connect pendant l’association.",
+  "8e1289daf71cb3a1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " phase"],
+        "other": [["count"], " phases"]
+      }
+    ]
+  ],
   "8e1b052f6dc6a560": [
     "Les demandes de revue ne sont pas disponibles pour cette ",
     [
@@ -9353,6 +9362,7 @@
   "ab2bc227a65b87d3": "Choisissez un autre environnement ou créez une nouvelle tâche.",
   "ab3942bf93ba68fc": "Transcription",
   "ab3dc6c00b89941e": "Bottega Connect n’a pas accepté la connexion de cet appareil",
+  "ab3eb29c2afd79f9": "Réponse requise",
   "ab5a84914ebe86c8": "Ce dépôt n’a aucun libellé",
   "ab6c5c4ec7614435": "Le push est actuellement indisponible.",
   "ab72d114d0d156a9": "Enregistrer",
