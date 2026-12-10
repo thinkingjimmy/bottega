@@ -71,6 +71,27 @@ describe("scopeProjectSettingsGroup", () => {
       expect(group).toMatchObject(local);
     },
   );
+
+  it.each([1, 2])("names a scope of %i renamed checkouts after its own members", (count) => {
+    const local = makeProject(localEnvironmentId, { title: "My App", hasCustomTitle: true });
+    const remotes = Array.from({ length: count }, (_, index) =>
+      makeProject(remoteEnvironmentId, {
+        id: ProjectId.make(`remote-project-${index}`),
+        workspaceRoot: `/remote/repo-${index}`,
+        title: "Remote App",
+        hasCustomTitle: true,
+      }),
+    );
+    const group = projectGroup([local, ...remotes]);
+    const members = group.memberProjects.filter(
+      (member) => member.environmentId === remoteEnvironmentId,
+    );
+
+    // bottega: disambiguateProjectGroupLabels shortens an unambiguous "owner/repo" label to "repo".
+    expect(group.displayName).toBe("repo");
+    expect(scopeProjectSettingsGroup(group, members).displayName).toBe("Remote App");
+    expect(scopeProjectSettingsGroup(group, group.memberProjects).displayName).toBe("repo");
+  });
 });
 
 describe("project removal confirmation", () => {

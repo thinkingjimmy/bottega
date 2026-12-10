@@ -314,6 +314,13 @@
   "052f42fe57914893": "Zainstaluj w organizacji",
   "053322d31afcd8d2": "Otwieranie w przeglądarce plików...",
   "053874d81eaeaa89": "Limity użycia",
+  "055014fc8f5555d6": [
+    "Dostęp tego urządzenia do ",
+    ["host"],
+    " został odwołany. Spróbuj ponownie albo zatwierdź to urządzenie ponownie na ",
+    ["host"],
+    "."
+  ],
   "0568df9cac2ba75c": "Wszystkie przeglądy",
   "056a1fc91fc59885": "Inne Bluetooth",
   "056a7d2d40da10d3": "Tylko ulubione",
@@ -553,6 +560,11 @@
     ]
   ],
   "0b9bf3c26e587da8": "Wznawiaj po limitach użycia",
+  "0b9c1dffe27a4c54": [
+    "Bottega na ",
+    ["host"],
+    " nie zaakceptował logowania tego urządzenia. Spróbuj ponownie albo wyloguj się z Bottega Connect i zaloguj się ponownie."
+  ],
   "0bb229440fb631b5": "Nowe zadanie",
   "0bb31efa69b62247": "Wyświetlanie środowiska",
   "0bb45e49433354bd": "Ta wiadomość już się zaczęła, więc edycja została odrzucona.",
@@ -707,6 +719,11 @@
   ],
   "0e2233fb297f7c07": "Interwały muszą wynosić co najmniej 1 minutę. Zaktualizuj ten interwał przed zapisaniem.",
   "0e2fac3a29f00795": "Zatrzymane polecenie",
+  "0e43d97c7b6e8181": [
+    "Logowanie tego urządzenia do ",
+    ["host"],
+    " nie przyznaje wymaganego dostępu. Spróbuj ponownie albo wyloguj się z Bottega Connect i zaloguj się ponownie."
+  ],
   "0e50139ae52e8574": "Usuń zaplanowane zadanie",
   "0e518931a3263996": "Zmień",
   "0e54bead1984a4c7": "Tej akcji nie można cofnąć.",
@@ -1087,6 +1104,13 @@
   "16b4c53c12aac779": "Wybierz folder",
   "16bc6f6dc21e6167": "Wybierz połączone środowisko.",
   "16c02d4e869171fd": "Kontekst skompaktowany",
+  "16c7db717f07a9cc": [
+    "Sprawdź, czy reverse proxy przed ",
+    ["host"],
+    " nie usuwa nagłówka Authorization, albo sparuj to urządzenie ponownie z nowym linkiem parowania z ",
+    ["host"],
+    "."
+  ],
   "16cb762620e33d30": "Manifest licencji open source ma nieobsługiwany format.",
   "16d1331d666983ae": "Możesz to zmienić dla każdego agenta w wersji webowej lub desktopowej: Ustawienia → Dostawcy.",
   "16d24f02b5251d22": ["Stop ", ["device"]],
@@ -1577,13 +1601,6 @@
   "1e9683e8ced34c3f": "Przejdź w górę",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
   "1eaee247ae41504e": ["Adres tunelu ", ["host"], " nie został rozstrzygnięty"],
-  "1ec22b2cd39d403b": [
-    "Logowanie tego urządzenia nie zostało zaakceptowane przez ",
-    ["host"],
-    ". Wyloguj się z konta na tym urządzeniu i zaloguj ponownie albo sprawdź to urządzenie w Ustawienia > Połącz na ",
-    ["host"],
-    "."
-  ],
   "1eda8f0046341481": ["Przeczytano ", ["path"]],
   "1eeb84dba92f74c0": "Slides",
   "1effc18e30eeb787": [
@@ -1807,6 +1824,7 @@
   "21237eb6b59ebd67": "Zachowaj",
   "212c7a5ff1b4dcb4": "Zwija dokończone wątki.",
   "2143520ca11ac13e": ["Utwórz ", ["shortLabel"]],
+  "2146c98fa97a90de": "dostawca mowy",
   "214c1d6ba0c990d9": [
     "Faza ",
     ["title"],
@@ -2237,6 +2255,13 @@
   "29489e2aaa5dfbda": "Obserwuj pull requesta",
   "295506a7f56f39ef": "Wstrzymane",
   "2966a0d97a92dcbe": "Bieżący",
+  "296de0abdaad2844": [
+    "Sesja tego urządzenia na ",
+    ["host"],
+    " wygasła. Sparuj je ponownie z nowym linkiem parowania z ",
+    ["host"],
+    "."
+  ],
   "297002eb1e342a9e": "Przeglądarka podglądu zatrzymała się nieoczekiwanie.",
   "2972f2817ea47c52": "Connecting…",
   "2986641f41a54a69": "Wyłącz zawijanie wierszy",
@@ -3376,6 +3401,7 @@
   ],
   "3d99040e64e890ed": "Pokazuje pełny status Pi",
   "3da73251e71a30f9": "Archiwum",
+  "3db2fe8775c0c11c": "Sesja środowiska została odwołana.",
   "3dbe265bc0385cb2": "Nie udało się odpiąć wątku.",
   "3dc0cbed875782b8": "Wartość",
   "3dc555b1b7265a6b": "Nie udało się połączyć środowiska relaya:",
@@ -3425,7 +3451,6 @@
   "3e3a40cbf9002768": "Nie udało się sklonować",
   "3e4009e52983e6cb": ["Skopiuj ", ["command"]],
   "3e40d8b828e2990d": ["Upewnij się, że Bottega działa na ", ["host"], "."],
-  "3e466688c3bcba1c": "Włącz na obu komputerach. Akcje na PR wymagają opcji „Odczyt i akcje” na obu. Dotyczy tylko tego telefonu.",
   "3e54b96ccd99a3d1": [
     [
       "count",
@@ -3503,6 +3528,7 @@
   "3f4ff0cbfbaa6f2b": "Wznów cel",
   "3f60320bf9dc8087": "Usuń",
   "3f7a4f552eb9ee75": "Połączono",
+  "3f83762ec350f84b": ["Bottega na ", ["host"], " nie otrzymał logowania tego urządzenia"],
   "3f8711cdeceda043": [
     "Dodaje tekst Twoich wiadomości i odpowiedzi agenta ",
     [
@@ -4119,6 +4145,7 @@
   "4b158536bcdefb51": "Relay odrzucił token sesji chmury.",
   "4b1d10bc052bf149": "Wczytywanie wątków...",
   "4b2a03ff6edb3323": "Komentarz",
+  "4b3c32488aeb6888": ["Sesja tego urządzenia na ", ["host"], " wygasła"],
   "4b45e056cfaefaf6": "Odrzuć z wątku",
   "4b4e3f89847aaaef": [
     [
@@ -4190,6 +4217,7 @@
   "4c968027a95196eb": "Opcje przewodnika",
   "4ca0309557e3e88e": ["Jednorazowo, ", ["date"], " o ", ["time"]],
   "4ca6604763ab9ec4": "Przydzielony",
+  "4caa6ffee1092bb4": "czytanie na głos",
   "4caaafb5bd6e5556": "Informacje prawne",
   "4cbc877d12a5a1c1": "Nie udało się przywrócić niewysłanej wiadomości.",
   "4cc505ac3795d0e4": "Nieosiągalny",
@@ -4281,6 +4309,7 @@
   "4e00c150291d7944": "Wyślij pliki do przeglądarki podglądu",
   "4e224d52b9ff3685": "Obszar roboczy",
   "4e2c7d3a46bfc1a4": "Nie udało się autoryzować żądania środowiska.",
+  "4e35f20768655e8d": "Sesja środowiska wygasła.",
   "4e4756f6c5fc1451": [["server"], " needs sign-in"],
   "4e478743842def88": "Terminal wczyta się, gdy tylko środowisko będzie gotowe.",
   "4e4c434d64935a3a": "Wartość",
@@ -4312,6 +4341,7 @@
   "4f73aac278a4d819": "Write a document",
   "4f7ce0311aa2eebb": "Oczekiwane",
   "4f8fb2b6c9670148": "MCP tools (deferred)",
+  "4f999b756625e3c9": ["Dostęp tego urządzenia do ", ["host"], " został odwołany"],
   "4f9ba0db5b2c8772": ["Wiersz ", ["n"], ": ", ["content"]],
   "4f9fe492d32c6974": "pamięć podręczna",
   "4fa5f8de74277060": "zachowanie wątków",
@@ -4588,6 +4618,7 @@
   "5446e5374cd0f737": "Szukaj licencji open source",
   "545c33818b9ffb85": "Wczytaj wcześniejsze",
   "545e67cafc32dc6b": "To połączenie nie może przesłać odpowiedzi.",
+  "546215171deda60b": "zamiana tekstu na mowę",
   "54621b78c1154894": [
     [
       "count",
@@ -4729,6 +4760,7 @@
   ],
   "57a2b2f0a8bbe64e": ["Relay odrzucił dowód publikacji aktywności agenta (", ["reason"], ")."],
   "57a3351e8b33d2a4": "Załącz plik ponownie i ponów.",
+  "57b997ea239b01eb": "Środowisko nie otrzymało poświadczeń dla tego żądania.",
   "57c3a483ab6a1fa5": ["Zaktualizuj Bottega na ", ["computer"]],
   "57d8ca854c22553f": ["Etykiety (", ["count"], ")…"],
   "57e709214d46e57b": "Nie udało się cofnąć dokończenia wątku.",
@@ -6098,6 +6130,7 @@
   "701803815df46b6e": "Otwiera kartę przeglądarki na pełnym ekranie",
   "701de6101d333379": ["odwołał się do tego z ", ["source"]],
   "7024bd53353723a1": ["Szkic załącznika · ", ["size"]],
+  "702686f194689cec": "Nie pytaj ponownie",
   "702991d004304b1c": "oczekuje",
   "702ff6b513e4f343": "Relay zwróciło dane uwierzytelniające dla innego środowiska.",
   "703685bb1916cc7e": "Verifying…",
@@ -8307,6 +8340,7 @@
   ],
   "902116e86a4329e5": "Semantyczny prefiks",
   "9028c87074e02483": "Odkryj adres e-mail konta",
+  "9029a7fa376031c5": "Bottega Connect odrzuciło dowód logowania tego urządzenia",
   "9058ed450ed87a7a": "klawiatura sprzętowa",
   "9079cb6102d596dd": "Ten profil przeglądarki już nie istnieje.",
   "908211dc25baaa25": "Spróbuj ponownie. Jeśli problem się powtarza, skopiuj diagnostykę.",
@@ -8319,7 +8353,6 @@
   "90ecdfedb06bde94": "Sprawdź połączenie ze środowiskiem i swoje uprawnienia ustawień.",
   "90f531e74be9f1ea": ["Co mamy zbudować w ", ["project"], "?"],
   "9102cb0042528fe0": "Środowisko uruchomieniowe",
-  "91072d09ef4105dc": "Udostępniaj dane i akcje PR między komputerami zalogowanymi na to samo konto hostingu kodu.",
   "911cf331aff7a987": "Edytuj etykiety",
   "911df238f32f635f": "Otwieraj dokumenty prawne w zewnętrznej przeglądarce",
   "912e399e7987bff4": "Osiągnąłeś limit profili. Usuń profil albo zaimportuj do istniejącego.",
@@ -8933,6 +8966,7 @@
     ["number"],
     " wymaga ścieżki pod body, headers lub query oraz co najmniej jednej wartości."
   ],
+  "99764ff16fb386f2": ["To urządzenie nie ma uprawnień do dostępu do ", ["host"]],
   "99890da181660409": "The server restarted before the turn finished.",
   "99910f405516c793": [
     [
@@ -11015,6 +11049,13 @@
     ]
   ],
   "be92b27f88d00bca": "strumieniowanie odpowiedzi",
+  "be9c037310085460": [
+    "Logowanie tego urządzenia do ",
+    ["host"],
+    " nie przyznaje wymaganego dostępu. Sparuj je ponownie za pomocą linku parowania z ",
+    ["host"],
+    ", który przyznaje potrzebne uprawnienia."
+  ],
   "be9c6f9e4e9bd781": "Zamień w projekt",
   "bea462493b01cdc4": "Włączyć automatyczne scalanie?",
   "bea831d808c58a30": "Aktualizacja serwera nie powiodła się:",
@@ -12978,6 +13019,11 @@
     }
   ],
   "de1ad9640b872c27": "Wbudowany mikrofon",
+  "de1b66b3f8ddaec7": [
+    "Sesja tego urządzenia na ",
+    ["host"],
+    " wygasła. Spróbuj ponownie albo wyloguj się z Bottega Connect i zaloguj się ponownie."
+  ],
   "de1ce76602af2a2d": "Inne konto",
   "de3efe0728808a78": {
     "t": "Select",
@@ -13286,6 +13332,7 @@
   ],
   "dfcfe85561376db5": "Niektóre środowiska zostały zaktualizowane",
   "dfe4a75c3fdd310a": "Powiadomienia zostały odrzucone dla tej aplikacji. Otwórz Ustawienia, aby je włączyć.",
+  "dfed99393c514126": "Ta sesja środowiska wygasła. Odśwież stronę lub sparuj to urządzenie ponownie.",
   "dfee3fb99d0ae924": "Utwórz go",
   "dff03ea9a1e7f90c": "Close right panel",
   "dffc5fdf9ef947ab": "Ostatnie 7 dni",
@@ -13463,6 +13510,7 @@
       }
     ]
   ],
+  "e3389e03ef2c6bcb": ["Bottega na ", ["host"], " odrzucił dowód logowania tego urządzenia"],
   "e35363e1e444e3b5": [
     "Brak zapisanego tokenu; serwer używa ",
     ["envVar"],
@@ -13584,6 +13632,7 @@
   "e65bbe9fcd576a10": "OK",
   "e67d305ddecc3b56": ["Użyj szablonu ", ["name"]],
   "e680f3baa388d993": "Szukaj zgłoszeń",
+  "e696c2502de3805e": "Udostępniaj dane i akcje PR między komputerami zalogowanymi na to samo konto hostingu kodu. Włącz na obu komputerach. Akcje na PR wymagają opcji „Czytaj i działaj” na obu. Dotyczy tylko tego telefonu.",
   "e697bbad1db9f49c": [["count"], " gotowych"],
   "e69cef7d18483f7d": "Niestandardowy rozmiar czcionki",
   "e6a12b29a5c2e085": "Szukaj pakietów",
@@ -13672,6 +13721,7 @@
   "e83b612a56ad829c": "Sign in to connect",
   "e84f143c5318a37a": ["Artboard ", ["name"]],
   "e86433b0366d0b28": "Szczegóły",
+  "e86e515f1ecc08b7": "Ta sesja środowiska została odwołana. Sparuj to urządzenie ponownie, aby przywrócić dostęp.",
   "e893a8622cbc024f": "przegląd",
   "e89422a28c0fd585": "Udostępniona treść nie znajduje się już w skrzynce odbiorczej.",
   "e899c19bd86a5f78": "Nie udało się utworzyć folderu dla wątków bez projektu.",
@@ -14067,7 +14117,6 @@
   "ef321515d35aa916": "Zainstaluj nowszą wersję aplikacji, aby włączyć powiadomienia",
   "ef377d50bcee71d5": "Sign in with the same Bottega account as your computer to discover and connect your computers automatically.",
   "ef47854ab3206640": "Parowanie…",
-  "ef48254bf55e62d7": "Udostępnianie między komputerami",
   "ef53234e7822c472": "Połącz środowisko, aby wyświetlać i tworzyć zaplanowane zadania.",
   "ef5fd3138f95f318": "Nie udało się wczytać wszystkich archiwów",
   "ef6f24ec951d5f6b": [
@@ -14098,6 +14147,7 @@
   "f00677a25c67c859": "Anulowane",
   "f014b8c4f111a8d0": "Nie udało się zmienić etykiet",
   "f03e8cc5b9869a42": "Zakończ dyktowanie",
+  "f055c2b82118dc5e": "Spróbuj ponownie. Jeśli błąd nadal występuje, wyloguj się z Bottega Connect i zaloguj się ponownie.",
   "f060dfc4581205ca": "Obrazy",
   "f0614adacd73e281": [["server"], " timed out after ", ["seconds"], " seconds"],
   "f063a3a6abaf3c2b": "Wyświetl listę pull requestów",
@@ -14404,6 +14454,11 @@
   ],
   "f6b12ba9777e6db4": "Eraser diameter",
   "f6b7dae49b652100": "Zainstaluj teraz",
+  "f6b8265f592c9ff9": [
+    "Spróbuj ponownie. Jeśli błąd nadal występuje, sprawdź ewentualne proxy między tym urządzeniem a ",
+    ["host"],
+    " albo sparuj to urządzenie ponownie."
+  ],
   "f6c5e2ca220012a7": ["Tablet (", ["device"], ")"],
   "f6c74e8a09b35ab9": "Zmiany",
   "f6cda4f7a8ff1ba6": "Ukryj pliki testowe",
@@ -14429,6 +14484,13 @@
   ],
   "f721d8b0131c9d36": [["label"], " · pozostało ", ["count"], " · wygasa za ", ["expires"]],
   "f73b12fe86ac3e33": "Allow camera access to scan, or connect manually.",
+  "f74bda2f439dc17e": [
+    "Dostęp tego urządzenia do ",
+    ["host"],
+    " został odwołany. Sparuj je ponownie z nowym linkiem parowania z ",
+    ["host"],
+    "."
+  ],
   "f7546672864f3094": [
     ["environment"],
     " uruchamia wersję Bottega, która nie może otwierać swoich stron localhost na tym urządzeniu. Zaktualizuj ją tam, a następnie spróbuj ponownie."

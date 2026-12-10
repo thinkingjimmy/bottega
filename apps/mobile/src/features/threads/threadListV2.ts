@@ -1,6 +1,6 @@
 import {
   adjacentGroupMembers,
-  placeInboxGroups,
+  placePinnedGroups,
   threadGroupRows,
   groupRowsEqual,
   type ThreadGroupRow,
@@ -417,18 +417,6 @@ function parseTimestampMs(isoDate: string): number {
   return Number.isNaN(parsed) ? 0 : parsed;
 }
 
-function sortThreadsForListV2<
-  T extends {
-    readonly id: string;
-    readonly createdAt: string;
-    readonly unsettledAt?: string | null | undefined;
-    readonly activeOrderKey?: string | null | undefined;
-    readonly environmentId?: string | undefined;
-  },
->(threads: readonly T[]): T[] {
-  return sortActiveThreadsByOrderKey(threads);
-}
-
 export function getThreadListV2OrderedSection(input: {
   readonly threads: readonly EnvironmentThreadShell[];
   readonly section: "pinned" | "active";
@@ -439,8 +427,10 @@ export function getThreadListV2OrderedSection(input: {
   readonly queuedThreadKeys?: ReadonlySet<string>;
 }): EnvironmentThreadShell[] {
   const queuedThreadKeys = input.queuedThreadKeys?.size ? input.queuedThreadKeys : undefined;
-  const threads = input.threads.filter((thread) => {
-    if (thread.archivedAt !== null || !isListedThreadLineage(thread.lineage)) return false;
+  const visible = input.threads.filter(
+    (thread) => thread.archivedAt === null && isListedThreadLineage(thread.lineage),
+  );
+  const threads = visible.filter((thread) => {
     const settled =
       (input.settlementEnvironmentIds?.has(thread.environmentId) ?? true) &&
       thread.settledOverride === "settled" &&
@@ -456,7 +446,7 @@ export function getThreadListV2OrderedSection(input: {
   const ordered =
     input.section === "pinned"
       ? sortPinnedThreadsByOrderKey(threads)
-      : sortActiveThreadsByOrderKey(threads);
+      : sortActiveThreadsByOrderKey(threads, undefined, visible);
   const pending =
     input.pendingOrder?.section === input.section
       ? reconcilePendingThreadOrder(input.pendingOrder, ordered)
@@ -904,7 +894,11 @@ export function buildThreadListV2Items(input: {
       settled.push(thread);
     } else if (thread.pinnedAt != null) {
       pinned.push(thread);
-    } else if (workingShelfEnabled && (input.isWorking ?? isThreadWorking)(thread)) {
+    } else if (
+      workingShelfEnabled &&
+      !thread.group &&
+      (input.isWorking ?? isThreadWorking)(thread)
+    ) {
       working.push(thread);
     } else {
       active.push(thread);
@@ -941,7 +935,7 @@ export function buildThreadListV2Items(input: {
     };
   }
 
-  placeInboxGroups(pinned, active, working);
+  placePinnedGroups(pinned, active);
   // A pending reorder can split a group, so its members are put back together.
   const orderedPinned = adjacentGroupMembers(
     applyPendingThreadOrder(sortPinnedThreadsByOrderKey(pinned), "pinned", pending),
@@ -950,8 +944,12 @@ export function buildThreadListV2Items(input: {
     input.sortActiveBySend
       ? sortWorkingThreadsBySend(active)
       : workingShelfEnabled
-        ? sortInboxThreadsByReturn(active, input.inboxReturnAt)
-        : applyPendingThreadOrder(sortThreadsForListV2(active), "active", pending),
+        ? sortInboxThreadsByReturn(active, input.inboxReturnAt, listedThreads)
+        : applyPendingThreadOrder(
+            sortActiveThreadsByOrderKey(active, undefined, listedThreads),
+            "active",
+            pending,
+          ),
   );
   const orderedWorking = adjacentGroupMembers(sortWorkingThreadsBySend(working));
   const orderedSnoozed = adjacentGroupMembers(

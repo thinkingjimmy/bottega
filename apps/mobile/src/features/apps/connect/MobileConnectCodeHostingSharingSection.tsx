@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Connected mobile computer list, environment catalog entries, and pull request routing permissions.
- * [OUTPUT]: Icon-free "Cross-computer sharing" card with PR access guidance and per-computer sharing permission menus.
+ * [OUTPUT]: Icon-free "Share PR access" card with per-computer sharing permission menus and merged footer guidance.
  * [POS]: Rendered inside MobileConnectMoreSettings when at least 2 computers are online.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -81,21 +81,11 @@ export function MobileConnectCodeHostingSharingSection({
 
   return (
     <SettingsSection
-      title={gt`Cross-computer sharing`}
-      footer={gt`Enable on both computers. PR actions require Read and act on both. Applies only to this phone.`}
+      title={gt`Share PR access`}
+      footer={gt`Share PR data and actions across computers signed in to the same code hosting account. Enable on both computers. PR actions require Read and act on both. Applies only to this phone.`}
     >
-      {/* Guidance header inside card (no master switch, no leading icon) */}
-      <View className="gap-0.5 px-4 pt-3.5 pb-3">
-        <Text textRole="body" className="font-t3-medium text-foreground">
-          {gt`Share PR access`}
-        </Text>
-        <Text textRole="footnote" className="text-foreground-muted">
-          {gt`Share PR data and actions across computers signed in to the same code hosting account.`}
-        </Text>
-      </View>
-
       {/* Direct per-computer permission controls, aligned flush-left at 16px */}
-      {rows.map((row) => {
+      {rows.map((row, index) => {
         const currentOption =
           SHARING_PERMISSION_OPTIONS.find((option) => option.value === row.permission) ??
           SHARING_PERMISSION_OPTIONS[0]!;
@@ -128,7 +118,7 @@ export function MobileConnectCodeHostingSharingSection({
 
         return (
           <View key={row.environmentId}>
-            <ListRowSeparator inset="content" />
+            {index > 0 ? <ListRowSeparator inset="content" /> : null}
             <View className="min-h-15 flex-row items-center justify-between gap-3 px-4 py-3">
               <View className="min-w-0 flex-1 gap-0.5">
                 <Text textRole="body" numberOfLines={1} className="font-t3-medium text-foreground">

@@ -301,6 +301,13 @@
   "052f42fe57914893": "Instalar en una organización",
   "053322d31afcd8d2": "Abriendo en el visor de archivos...",
   "053874d81eaeaa89": "Límites de uso",
+  "055014fc8f5555d6": [
+    "El acceso de este dispositivo a ",
+    ["host"],
+    " fue revocado. Reintenta o aprueba este dispositivo de nuevo en ",
+    ["host"],
+    "."
+  ],
   "0568df9cac2ba75c": "Todas las revisiones",
   "056a1fc91fc59885": "Otros Bluetooth",
   "056a7d2d40da10d3": "Solo favoritos",
@@ -538,6 +545,11 @@
     ]
   ],
   "0b9bf3c26e587da8": "Reanudar tras los límites de uso",
+  "0b9c1dffe27a4c54": [
+    "Bottega en ",
+    ["host"],
+    " no aceptó el inicio de sesión de este dispositivo. Reintenta o cierra sesión en Bottega Connect y vuelve a iniciar sesión."
+  ],
   "0bb229440fb631b5": "Nueva tarea",
   "0bb31efa69b62247": "Ver entorno",
   "0bb45e49433354bd": "Ese mensaje ya empezó, así que se descartó la edición.",
@@ -694,6 +706,11 @@
   ],
   "0e2233fb297f7c07": "Los intervalos deben ser de al menos 1 minuto. Actualiza este intervalo antes de guardar.",
   "0e2fac3a29f00795": "Comando detenido",
+  "0e43d97c7b6e8181": [
+    "El inicio de sesión de este dispositivo en ",
+    ["host"],
+    " no concede el acceso necesario. Reintenta o cierra sesión en Bottega Connect y vuelve a iniciar sesión."
+  ],
   "0e50139ae52e8574": "Eliminar una tarea programada",
   "0e518931a3263996": "Rotar",
   "0e54bead1984a4c7": "Esta acción no se puede deshacer.",
@@ -1062,6 +1079,13 @@
   "16b4c53c12aac779": "Elegir carpeta",
   "16bc6f6dc21e6167": "Selecciona un entorno conectado.",
   "16c02d4e869171fd": "Contexto compactado",
+  "16c7db717f07a9cc": [
+    "Comprueba si un proxy inverso delante de ",
+    ["host"],
+    " está eliminando la cabecera Authorization, o empareja este dispositivo de nuevo con un enlace de emparejamiento nuevo de ",
+    ["host"],
+    "."
+  ],
   "16cb762620e33d30": "El manifiesto de licencias de código abierto tiene un formato no compatible.",
   "16d1331d666983ae": "Puedes cambiarlo para cada agente en Configuración → Proveedores en la web o el escritorio.",
   "16d24f02b5251d22": ["Stop ", ["device"]],
@@ -1529,12 +1553,6 @@
   "1e9683e8ced34c3f": "Subir un nivel",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
   "1eaee247ae41504e": ["No se pudo resolver la dirección del túnel de ", ["host"]],
-  "1ec22b2cd39d403b": [
-    ["host"],
-    " no aceptó el inicio de sesión de este dispositivo. Cierra sesión en tu cuenta en este dispositivo y vuelve a iniciar sesión, o revisa este dispositivo en Ajustes > Conectar en ",
-    ["host"],
-    "."
-  ],
   "1eda8f0046341481": ["Leyó ", ["path"]],
   "1eeb84dba92f74c0": "Diapositivas",
   "1effc18e30eeb787": [
@@ -1746,6 +1764,7 @@
   "21237eb6b59ebd67": "Mantenerla",
   "212c7a5ff1b4dcb4": "Contrae los hilos resueltos.",
   "2143520ca11ac13e": ["Crear ", ["shortLabel"]],
+  "2146c98fa97a90de": "proveedor de voz",
   "214c1d6ba0c990d9": [
     "Fase ",
     ["title"],
@@ -2158,6 +2177,13 @@
   "29489e2aaa5dfbda": "Seguir una pull request",
   "295506a7f56f39ef": "En pausa",
   "2966a0d97a92dcbe": "Actual",
+  "296de0abdaad2844": [
+    "La sesión de este dispositivo en ",
+    ["host"],
+    " caducó. Emparéjalo de nuevo con un enlace de emparejamiento nuevo de ",
+    ["host"],
+    "."
+  ],
   "297002eb1e342a9e": "El visor del navegador se detuvo inesperadamente.",
   "2972f2817ea47c52": "Conectando…",
   "2986641f41a54a69": "Desactivar ajuste de palabras",
@@ -3237,6 +3263,7 @@
   ],
   "3d99040e64e890ed": "Muestra el estado completo de Pi",
   "3da73251e71a30f9": "Archivados",
+  "3db2fe8775c0c11c": "La sesión del entorno fue revocada.",
   "3dbe265bc0385cb2": "No se pudo desfijar el hilo.",
   "3dc0cbed875782b8": "Valor",
   "3dc555b1b7265a6b": "No se pudo vincular el entorno del relay:",
@@ -3286,7 +3313,6 @@
   "3e3a40cbf9002768": "No se pudo clonar",
   "3e4009e52983e6cb": ["Copiar ", ["command"]],
   "3e40d8b828e2990d": ["Asegúrate de que Bottega se está ejecutando en ", ["host"], "."],
-  "3e466688c3bcba1c": "Actívalo en ambos ordenadores. Las acciones en PR requieren «Leer y actuar» en ambos. Solo se aplica a este teléfono.",
   "3e54b96ccd99a3d1": [
     [
       "count",
@@ -3359,6 +3385,11 @@
   "3f4ff0cbfbaa6f2b": "Reanudar objetivo",
   "3f60320bf9dc8087": "Eliminar",
   "3f7a4f552eb9ee75": "Conectado",
+  "3f83762ec350f84b": [
+    "Bottega en ",
+    ["host"],
+    " no recibió el inicio de sesión de este dispositivo"
+  ],
   "3f8711cdeceda043": [
     "Añade el texto de tus mensajes y de las respuestas del agente en ",
     [
@@ -3932,6 +3963,7 @@
   "4b158536bcdefb51": "El relay rechazó el token de sesión en la nube.",
   "4b1d10bc052bf149": "Cargando hilos...",
   "4b2a03ff6edb3323": "Comentario",
+  "4b3c32488aeb6888": ["La sesión de este dispositivo en ", ["host"], " caducó"],
   "4b45e056cfaefaf6": "Descartar del hilo",
   "4b4e3f89847aaaef": [
     [
@@ -3995,6 +4027,7 @@
   "4c968027a95196eb": "Opciones de la guía",
   "4ca0309557e3e88e": ["Una vez, el ", ["date"], " a las ", ["time"]],
   "4ca6604763ab9ec4": "Asignado",
+  "4caa6ffee1092bb4": "leer en voz alta",
   "4caaafb5bd6e5556": "Legal",
   "4cbc877d12a5a1c1": "No se pudo restaurar el mensaje sin enviar.",
   "4cc505ac3795d0e4": "Inaccesible",
@@ -4082,6 +4115,7 @@
   "4e00c150291d7944": "Subir archivos al navegador de vista previa",
   "4e224d52b9ff3685": "Espacio de trabajo",
   "4e2c7d3a46bfc1a4": "No se pudo autorizar la solicitud al entorno.",
+  "4e35f20768655e8d": "La sesión del entorno ha caducado.",
   "4e4756f6c5fc1451": ["Se requiere iniciar sesión en ", ["server"]],
   "4e478743842def88": "La terminal se cargará en cuanto el entorno esté listo.",
   "4e4c434d64935a3a": "Valor",
@@ -4113,6 +4147,7 @@
   "4f73aac278a4d819": "Escribir un documento",
   "4f7ce0311aa2eebb": "Resultado esperado",
   "4f8fb2b6c9670148": "Herramientas MCP (diferidas)",
+  "4f999b756625e3c9": ["El acceso de este dispositivo a ", ["host"], " fue revocado"],
   "4f9ba0db5b2c8772": ["Fila ", ["n"], ": ", ["content"]],
   "4f9fe492d32c6974": "caché",
   "4fa5f8de74277060": "comportamiento de los hilos",
@@ -4379,6 +4414,7 @@
   "5446e5374cd0f737": "Buscar licencias de código abierto",
   "545c33818b9ffb85": "Cargar anteriores",
   "545e67cafc32dc6b": "Esta conexión no puede enviar respuestas.",
+  "546215171deda60b": "texto a voz",
   "54621b78c1154894": [
     [
       "count",
@@ -4518,6 +4554,7 @@
     ")."
   ],
   "57a3351e8b33d2a4": "Vuelve a adjuntar el archivo y reinténtalo.",
+  "57b997ea239b01eb": "El entorno no recibió credenciales para esta solicitud.",
   "57c3a483ab6a1fa5": ["Actualiza Bottega en ", ["computer"]],
   "57d8ca854c22553f": ["Etiquetas (", ["count"], ")…"],
   "57e709214d46e57b": "No se pudo quitar el hilo de resueltos.",
@@ -5778,6 +5815,7 @@
   "701803815df46b6e": "Abre la pestaña del navegador a pantalla completa",
   "701de6101d333379": ["hizo referencia a esta issue desde ", ["source"]],
   "7024bd53353723a1": ["Adjunto del borrador · ", ["size"]],
+  "702686f194689cec": "No volver a preguntar",
   "702991d004304b1c": "esperando",
   "702ff6b513e4f343": "El relay devolvió credenciales de otro entorno.",
   "703685bb1916cc7e": "Verificando…",
@@ -7749,6 +7787,7 @@
   ],
   "902116e86a4329e5": "Prefijo semántico",
   "9028c87074e02483": "Mostrar el correo de la cuenta",
+  "9029a7fa376031c5": "Bottega Connect rechazó la prueba de inicio de sesión de este dispositivo",
   "9058ed450ed87a7a": "teclado físico",
   "9079cb6102d596dd": "Ese perfil del navegador ya no existe.",
   "908211dc25baaa25": "Vuelve a intentarlo. Si sigue fallando, copia el diagnóstico.",
@@ -7761,7 +7800,6 @@
   "90ecdfedb06bde94": "Revisa la conexión del entorno y tus permisos de ajustes.",
   "90f531e74be9f1ea": ["¿Qué construimos en ", ["project"], "?"],
   "9102cb0042528fe0": "Modo de ejecución",
-  "91072d09ef4105dc": "Comparte datos y acciones de PR entre ordenadores que hayan iniciado sesión en la misma cuenta de alojamiento de código.",
   "911cf331aff7a987": "Editar etiquetas",
   "911df238f32f635f": "Abrir los documentos legales en el navegador externo",
   "912e399e7987bff4": "Has alcanzado el límite de perfiles. Elimina un perfil o importa en uno existente.",
@@ -8325,6 +8363,7 @@
     ["number"],
     " necesita una ruta dentro de body, headers o query, y al menos un valor."
   ],
+  "99764ff16fb386f2": ["Este dispositivo no tiene permiso para acceder a ", ["host"]],
   "99890da181660409": "El servidor se reinició antes de que terminara el turno.",
   "99910f405516c793": [
     [
@@ -10286,6 +10325,13 @@
     ]
   ],
   "be92b27f88d00bca": "streaming de respuestas",
+  "be9c037310085460": [
+    "El inicio de sesión de este dispositivo en ",
+    ["host"],
+    " no concede el acceso necesario. Emparéjalo de nuevo con un enlace de emparejamiento de ",
+    ["host"],
+    " que incluya los permisos necesarios."
+  ],
   "be9c6f9e4e9bd781": "Convertir en proyecto",
   "bea462493b01cdc4": "¿Activar la fusión automática?",
   "bea831d808c58a30": "Falló la actualización del servidor:",
@@ -12067,6 +12113,11 @@
     }
   ],
   "de1ad9640b872c27": "Micrófono integrado",
+  "de1b66b3f8ddaec7": [
+    "La sesión de este dispositivo en ",
+    ["host"],
+    " caducó. Reintenta o cierra sesión en Bottega Connect y vuelve a iniciar sesión."
+  ],
   "de1ce76602af2a2d": "Otra cuenta",
   "de3efe0728808a78": {
     "t": "Select",
@@ -12281,6 +12332,7 @@
   ],
   "dfcfe85561376db5": "Se actualizaron algunos entornos",
   "dfe4a75c3fdd310a": "Se denegaron las notificaciones para esta app. Abre Ajustes para activarlas.",
+  "dfed99393c514126": "Esta sesión del entorno ha caducado. Actualiza la página o empareja este dispositivo de nuevo.",
   "dfee3fb99d0ae924": "Crear uno",
   "dff03ea9a1e7f90c": "Cerrar el panel derecho",
   "dffc5fdf9ef947ab": "Últimos 7 días",
@@ -12449,6 +12501,11 @@
       }
     ]
   ],
+  "e3389e03ef2c6bcb": [
+    "Bottega en ",
+    ["host"],
+    " rechazó la prueba de inicio de sesión de este dispositivo"
+  ],
   "e35363e1e444e3b5": [
     "No hay token guardado; el servidor usa ",
     ["envVar"],
@@ -12571,6 +12628,7 @@
   "e65bbe9fcd576a10": "Aceptar",
   "e67d305ddecc3b56": ["Usar la plantilla ", ["name"]],
   "e680f3baa388d993": "Buscar issues",
+  "e696c2502de3805e": "Comparte datos y acciones de PR entre ordenadores que hayan iniciado sesión en la misma cuenta de alojamiento de código. Actívalo en ambos ordenadores. Las acciones en PR requieren «Leer y actuar» en ambos. Solo se aplica a este teléfono.",
   "e697bbad1db9f49c": [["count"], " listos"],
   "e69cef7d18483f7d": "Tamaño de fuente personalizado",
   "e6a12b29a5c2e085": "Buscar paquetes",
@@ -12663,6 +12721,7 @@
   "e83b612a56ad829c": "Sign in to connect",
   "e84f143c5318a37a": ["Mesa de trabajo ", ["name"]],
   "e86433b0366d0b28": "Detalles",
+  "e86e515f1ecc08b7": "Esta sesión del entorno fue revocada. Empareja este dispositivo de nuevo para restaurar el acceso.",
   "e893a8622cbc024f": "resumen",
   "e89422a28c0fd585": "El contenido compartido ya no está en la bandeja de entrada.",
   "e899c19bd86a5f78": "No se pudo crear la carpeta para los hilos sin proyecto.",
@@ -13043,7 +13102,6 @@
   "ef321515d35aa916": "Instala una compilación más reciente de la app para activar las notificaciones",
   "ef377d50bcee71d5": "Sign in with the same Bottega account as your computer to discover and connect your computers automatically.",
   "ef47854ab3206640": "Emparejando…",
-  "ef48254bf55e62d7": "Compartir entre ordenadores",
   "ef53234e7822c472": "Conecta un entorno para ver y crear tareas programadas.",
   "ef5fd3138f95f318": "No se pudieron cargar todos los archivados",
   "ef6f24ec951d5f6b": [
@@ -13074,6 +13132,7 @@
   "f00677a25c67c859": "Cancelada",
   "f014b8c4f111a8d0": "No se pudieron cambiar las etiquetas",
   "f03e8cc5b9869a42": "Terminar dictado",
+  "f055c2b82118dc5e": "Reintenta. Si sigue fallando, cierra sesión en Bottega Connect y vuelve a iniciar sesión.",
   "f060dfc4581205ca": "Imágenes",
   "f0614adacd73e281": [
     "Se agotó el tiempo de espera de ",
@@ -13376,6 +13435,11 @@
   ],
   "f6b12ba9777e6db4": "Diámetro del borrador",
   "f6b7dae49b652100": "Instalar ahora",
+  "f6b8265f592c9ff9": [
+    "Reintenta. Si sigue fallando, revisa cualquier proxy entre este dispositivo y ",
+    ["host"],
+    ", o empareja este dispositivo de nuevo."
+  ],
   "f6c5e2ca220012a7": ["Tableta (", ["device"], ")"],
   "f6c74e8a09b35ab9": "Cambios",
   "f6cda4f7a8ff1ba6": "Ocultar archivos de prueba",
@@ -13401,6 +13465,13 @@
   ],
   "f721d8b0131c9d36": [["label"], " · quedan ", ["count"], " · caduca en ", ["expires"]],
   "f73b12fe86ac3e33": "Permite el acceso a la cámara para escanear o conecta manualmente.",
+  "f74bda2f439dc17e": [
+    "El acceso de este dispositivo a ",
+    ["host"],
+    " fue revocado. Emparéjalo de nuevo con un enlace de emparejamiento nuevo de ",
+    ["host"],
+    "."
+  ],
   "f7546672864f3094": [
     ["environment"],
     " ejecuta una versión de Bottega que no puede abrir sus páginas de localhost en este dispositivo. Actualízala allí y vuelve a intentarlo."

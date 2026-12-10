@@ -7,6 +7,7 @@ import {
   AuthStandardClientScopes,
   AuthGrantScope,
   EnvironmentAuthInvalidError,
+  type EnvironmentAuthCredentialFailureReason,
   type EnvironmentAuthInvalidReason,
   EnvironmentConnectApprovalPendingError,
   EnvironmentHttpApi,
@@ -113,6 +114,7 @@ export const annotateEnvironmentRequest =
 export function failEnvironmentAuthInvalid(
   reason: EnvironmentAuthInvalidReason,
   dpopFailureReason?: DpopFailureReason,
+  credentialFailureReason?: EnvironmentAuthCredentialFailureReason,
   // bottega: Include host-enforced Connect refusal reasons when rejecting a Connect peer.
   connectRefusalReason?: ConnectPeerRefusalReason,
 ) {
@@ -122,6 +124,7 @@ export function failEnvironmentAuthInvalid(
         new EnvironmentAuthInvalidError({
           code: "auth_invalid",
           reason,
+          ...(credentialFailureReason === undefined ? {} : { credentialFailureReason }),
           ...(dpopFailureReason === undefined ? {} : { dpopFailureReason }),
           ...(connectRefusalReason === undefined ? {} : { connectRefusalReason }),
           traceId,
@@ -192,6 +195,7 @@ export const authenticateMediaRequest =
             return yield* failEnvironmentAuthInvalid(
               EnvironmentAuth.serverAuthCredentialReason(error),
               EnvironmentAuth.serverAuthDpopFailureReason(error),
+              EnvironmentAuth.serverAuthCredentialFailureReason(error),
             );
           }
           return yield* failEnvironmentInternal("internal_error", error);
@@ -277,6 +281,7 @@ export const layerAuthenticatedAuth = Layer.effect(
             failEnvironmentAuthInvalid(
               EnvironmentAuth.serverAuthCredentialReason(error),
               EnvironmentAuth.serverAuthDpopFailureReason(error),
+              EnvironmentAuth.serverAuthCredentialFailureReason(error),
             ),
           ),
           Effect.catchIf(EnvironmentAuth.isServerAuthInternalError, (error) =>
@@ -382,6 +387,7 @@ export const layer = HttpApiBuilder.group(
             failEnvironmentAuthInvalid(
               EnvironmentAuth.serverAuthCredentialReason(error),
               EnvironmentAuth.serverAuthDpopFailureReason(error),
+              EnvironmentAuth.serverAuthCredentialFailureReason(error),
             ),
           ),
           Effect.catchIf(EnvironmentAuth.isServerAuthInternalError, (error) =>
@@ -471,6 +477,8 @@ export const layer = HttpApiBuilder.group(
             failEnvironmentAuthInvalid(
               EnvironmentAuth.serverAuthCredentialReason(error),
               EnvironmentAuth.serverAuthDpopFailureReason(error),
+              EnvironmentAuth.serverAuthCredentialFailureReason(error),
+              // bottega: Include host-enforced Connect sign-out/disconnect refusal reasons.
               EnvironmentAuth.serverAuthConnectRefusalReason(error),
             ),
           ),

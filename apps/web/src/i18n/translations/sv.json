@@ -493,6 +493,13 @@
   "054c67007b708d88": "Bara inbyggda teman visar grafik.",
   "054ca52ab294553c": "Det gick inte att öppna länken i webbläsaren",
   "054cdb503e11f065": "Tab flyttar till nästa kontroll.",
+  "055014fc8f5555d6": [
+    "Den här enhetens åtkomst till ",
+    ["host"],
+    " har återkallats. Försök igen, eller godkänn den här enheten igen på ",
+    ["host"],
+    "."
+  ],
   "0550e4adbe79adcf": "Det gick inte att flytta det köade meddelandet till stashen",
   "055175efd7248ab4": "Klart. Fortsätt för att välja ditt kortkommando.",
   "05687ad16a38bd2d": "pull request merge squash rebase senast vald",
@@ -1045,6 +1052,11 @@
   "0b93534fb5045600": "Färgfilter",
   "0b94a344e96fcd76": "Redan tillgänglig lokalt",
   "0b9bf3c26e587da8": "Återuppta efter användningsgränser",
+  "0b9c1dffe27a4c54": [
+    "Bottega på ",
+    ["host"],
+    " godtog inte den här enhetens inloggning. Försök igen, eller logga ut från Bottega Connect och logga in igen."
+  ],
   "0b9f7b7a24d4faf3": ["Dator, ", ["label"]],
   "0ba14e4e920cfa00": "Eller ladda ned skrivbordsappen",
   "0ba43ff0bdd2944b": [
@@ -1271,6 +1283,11 @@
   "0e40afc9b250553b": "Projekt",
   "0e41766b68336c71": ["Frigör ", ["size"]],
   "0e41d5b23fff4d46": "Instruktioner",
+  "0e43d97c7b6e8181": [
+    "Den här enhetens inloggning till ",
+    ["host"],
+    " ger inte den åtkomst som krävs. Försök igen, eller logga ut från Bottega Connect och logga in igen."
+  ],
   "0e45d94d1401d20c": ["(", ["selected"], " av ", ["total"], ")"],
   "0e49a875f4e8853c": "Översätt",
   "0e4a55bdfb0b9fb0": [
@@ -2037,6 +2054,13 @@
       }
     ]
   ],
+  "16c7db717f07a9cc": [
+    "Kontrollera om en omvänd proxy framför ",
+    ["host"],
+    " tar bort Authorization-huvudet, eller parkoppla den här enheten igen med en ny parkopplingslänk från ",
+    ["host"],
+    "."
+  ],
   "16cb762620e33d30": "Manifestet för öppen källkodslicenser har ett format som inte stöds.",
   "16d24f02b5251d22": ["Stop ", ["device"]],
   "16d94435a8c5fa70": [
@@ -2721,13 +2745,6 @@
   "1eaee247ae41504e": ["Tunneladressen för ", ["host"], " kunde inte slås upp"],
   "1eb0a1450e5d3518": "Kontrollerar lokal relähjälpare…",
   "1ebdd631272d5865": ["Kunde inte läsa in VCS-refs: ", ["cause"]],
-  "1ec22b2cd39d403b": [
-    "Den här enhetens inloggning accepterades inte av ",
-    ["host"],
-    ". Logga ut från ditt konto på den här enheten och logga in igen, eller kontrollera enheten i Inställningar > Anslut på ",
-    ["host"],
-    "."
-  ],
   "1ec7e7bb272d81c4": "Högre värden gör menyer, dialogrutor och inmatningsfältet mer täckande.",
   "1ecf552066a9867c": ["Skicka ", ["signal"]],
   "1ed68d1bf9db2d7a": "Inga ansträngningsnivåer",
@@ -3724,6 +3741,13 @@
   "29489e2aaa5dfbda": "Bevaka en pull request",
   "295506a7f56f39ef": "Pausad",
   "296b1f443c82bfd8": "Kunde inte inaktivera automatisk merge",
+  "296de0abdaad2844": [
+    "Den här enhetens session på ",
+    ["host"],
+    " har gått ut. Parkoppla den igen med en ny parkopplingslänk från ",
+    ["host"],
+    "."
+  ],
   "2972f2817ea47c52": "Ansluter…",
   "2974e73ecd67808c": "Kontospecifik hemkatalog som delar Codex-tillståndet ovan.",
   "2986641f41a54a69": "Inaktivera radbrytning",
@@ -5666,6 +5690,7 @@
   "3c7e71927fd34fac": "Följer varje uppläst ord exakt och börjar läsa precis vid ordet du väljer. Utan den är markeringen uppskattad. Modellen får endast användas icke-kommersiellt.",
   "3c857a9759c68dc6": "Genererar om…",
   "3c8915c9260b5385": "Text i verktygsfältets kontroll",
+  "3c8a9de1773bb67a": "Kasta din kommentar?",
   "3c8d7447f0ca2b4e": ["Nyans för ", ["label"]],
   "3c8e70455c369887": "Interaktiv enhet i 3D. Dra på skärmen för att interagera. Dra utanför den eller svep med två fingrar för att vrida.",
   "3c99f6570374198e": "Standard",
@@ -5760,6 +5785,7 @@
   "3da7bd7eaf07f4f9": "Licensmanifestet kunde inte läsas in.",
   "3dad39d8368e9841": "Kunde inte kopiera grennamnet till urklipp.",
   "3dade534f028d632": "Kunde inte läsa sökvägen till körmiljön",
+  "3db2fe8775c0c11c": "Miljösessionen har återkallats.",
   "3db84e4b31c6c2bb": "Redo",
   "3dbc99316ad469fa": "Pull requesten är inte tillgänglig i den här miljön.",
   "3dc32bdc83646cfd": "Den här värden kunde inte läsas.",
@@ -6005,6 +6031,7 @@
   "3f7a4f552eb9ee75": "Ansluten",
   "3f7cc599f76d9a2b": "Kontrollerar filåtkomst…",
   "3f81eb238e67cde3": "Ingen tillgänglighetsdata",
+  "3f83762ec350f84b": ["Bottega på ", ["host"], " tog inte emot den här enhetens inloggning"],
   "3f8711cdeceda043": [
     "Lägger till texten i dina meddelanden och agentens svar under ",
     [
@@ -6420,6 +6447,7 @@
     ["names"],
     " överskred storleksgränsen för undanlagda promptar när prompten sparades."
   ],
+  "44217ed844aab32e": ["Fråga inte igen om inloggning till ", ["server"]],
   "443742ebc45e90e4": "I en separat worktree",
   "44376794611d52cd": "Anslut en miljö för att hantera dess ärendehanterare.",
   "444097f14feb63c5": "Godkänd",
@@ -7164,6 +7192,7 @@
   "4b2f52e1b5de48cb": "Uppdatera de valda miljöerna för att använda lagringsrensning, eller välj en dator som stöder det.",
   "4b38d6d240fa28ea": "Argument, ett per rad",
   "4b3ae2362abf9fda": "WSL-backend",
+  "4b3c32488aeb6888": ["Den här enhetens session på ", ["host"], " har gått ut"],
   "4b3d0128311d3d2f": ["Sortera och filtrera modeller: ", ["sort"]],
   "4b3db949f2222922": "Återställ instruktioner för granskningsguider till standard",
   "4b4347a583a51a97": "Behöver dig",
@@ -7430,6 +7459,7 @@
   "4e2a2bf842db5e74": "Åsidosätt körbar fil",
   "4e2c7d3a46bfc1a4": "Kunde inte auktorisera miljöbegäran.",
   "4e2cda7e59c8b279": "Begränsad",
+  "4e35f20768655e8d": "Miljösessionen har gått ut.",
   "4e3651869ea68676": "Konfigurationsförlopp",
   "4e36ecfa529e06a6": "Godkännande",
   "4e3d361728cb9b37": "Endast läsning",
@@ -7587,6 +7617,7 @@
   "4f8fb2b6c9670148": "MCP-verktyg (uppskjutna)",
   "4f9386d0bebc066a": ["Mer för ", ["server"]],
   "4f9941ad8ed5c541": "Försök igen när den har anslutit.",
+  "4f999b756625e3c9": ["Den här enhetens åtkomst till ", ["host"], " har återkallats"],
   "4f9d7ec0c5b02f83": "Den här modellen använder ett fast språk.",
   "4fa0e35cea153c02": "Projektkälla",
   "4fa923fdbe2e528a": "Kontrollera konto",
@@ -8412,6 +8443,7 @@
   "57b2f819950c1dde": "Profildata kunde inte tas bort. Försök igen.",
   "57b3e781016d3dff": "kör en förhandsversion",
   "57b6da999c6ba69d": "Tar bort ospårade och ignorerade filer, inklusive .env.",
+  "57b997ea239b01eb": "Miljön tog inte emot några autentiseringsuppgifter för den här begäran.",
   "57b9b005b24f55c5": "Oformaterad text",
   "57be98ad2ec729a1": ["Enheter inloggade med ", ["account"], " kan ansluta"],
   "57c5c4fe882f1167": "Ta bort bilagorna innan du väljer automatisk routning och bifoga dem sedan på den valda datorn.",
@@ -11639,6 +11671,7 @@
   ],
   "7824baff79b90504": "Tillämpad",
   "782f53e41d8cb118": "Full åtkomst",
+  "7833bb766b06f6d4": "Fråga inte igen",
   "783b07af89f80cc1": "Inga trådar hittades",
   "783e616cb0476c17": [
     "Ett arbetsflöde knyter ihop agenter, kod, scheman och frågor till dig i en enda körning som överlever omstarter. Skriv ett under",
@@ -13887,6 +13920,7 @@
     ["name"],
     " sparades inte med det här utkastet. Bifoga den igen för att skicka den."
   ],
+  "9029a7fa376031c5": "Bottega Connect avvisade den här enhetens inloggningsbevis",
   "903d91cbbe864b52": "Inga sparade fjärrmiljöer",
   "90487122b9954f87": "Platsförval",
   "904ba7dd648e09c0": "Alla",
@@ -14692,6 +14726,7 @@
     ["number"],
     " behöver en sökväg under body, headers eller query och minst ett värde."
   ],
+  "99764ff16fb386f2": ["Den här enheten har inte behörighet att komma åt ", ["host"]],
   "99799e968e7056d2": "Sökväg till utcheckningen krävs",
   "997dc025bc1296b3": [["duplicates"], " redan sparade · ", ["available"], " kan läggas till"],
   "99858026f977832b": "Validerar parkopplingslänken och förbereder din session.",
@@ -16340,6 +16375,7 @@
     ]
   ],
   "aba7794d3615402e": [["tokens"], " token har inget känt pris"],
+  "abac141768d80661": "Fortsätt redigera",
   "abad34cbe8236a3d": "Nytt modell-id",
   "abb2b1c0ab8a69cf": [
     "Den här maskinen är inte länkad till ",
@@ -18249,6 +18285,13 @@
   ],
   "be8f34b3eb795bd9": "Kunde inte läsa in arbetet. Klicka för att försöka igen.",
   "be9b697cf325ff61": "Växla enheten till mörkt läge",
+  "be9c037310085460": [
+    "Den här enhetens inloggning till ",
+    ["host"],
+    " ger inte den åtkomst som krävs. Parkoppla den igen med en parkopplingslänk från ",
+    ["host"],
+    " som ger de behörigheter som behövs."
+  ],
   "be9c6f9e4e9bd781": "Gör om till projekt",
   "be9e1d1b01fe53b5": "Surfplatta",
   "bea353d916b41c16": "Ta bort inaktiva worktrees",
@@ -21321,6 +21364,11 @@
   "de0e3d2eecc3ba36": "Kortkommandot togs bort.",
   "de111af2fe5653a6": "Kunde inte läsa in mobilklienter",
   "de15a761c845d969": "Föregående träff",
+  "de1b66b3f8ddaec7": [
+    "Den här enhetens session på ",
+    ["host"],
+    " har gått ut. Försök igen, eller logga ut från Bottega Connect och logga in igen."
+  ],
   "de1be67854b45646": "Ogiltigt kortkommando.",
   "de1ce76602af2a2d": "Ett konto till",
   "de29a15cd577c541": ["Bottega är redo på ", ["computer"], "."],
@@ -21479,6 +21527,7 @@
   ],
   "dfe5565a158d0542": "Konversationer som inte finns i den aktuella diffen",
   "dfe66420cf2c4485": ["Krockar med ", ["commands"], " med flera."],
+  "dfed99393c514126": "Den här miljösessionen har gått ut. Uppdatera sidan eller parkoppla den här enheten igen.",
   "dff11c9fb579760b": "Det gick inte att ändra ordningen på fästa trådar",
   "dff23614ef9faa84": "Kunde inte återkalla parkopplingslänken",
   "dff674027c718cb0": "Används för att ansluta datorerna på ditt konto",
@@ -21783,6 +21832,7 @@
   ],
   "e325337ec4b969b6": "De här posterna finns redan i ordlistan.",
   "e3295c0d1aaefb75": "Other devices will no longer connect to this computer until you sign in again.",
+  "e3389e03ef2c6bcb": ["Bottega på ", ["host"], " avvisade den här enhetens inloggningsbevis"],
   "e339939e626a458a": "Bekräftelse vid borttagning",
   "e339f34bb2e4ad66": "Alla",
   "e33e526a47f7ef55": "Gren",
@@ -22208,6 +22258,7 @@
   "e84f143c5318a37a": ["Rityta ", ["name"]],
   "e855a298a345f695": "Väntar på att servern rapporterar detaljer om installation och autentisering.",
   "e860119a20aefc33": "Anpassade modellpriser",
+  "e86e515f1ecc08b7": "Den här miljösessionen har återkallats. Parkoppla den här enheten igen för att återställa åtkomsten.",
   "e87047c865c6386e": "Tillåter avgränsade bakgrundskontroller så länge någon prenumererande klient är ansluten.",
   "e885cc2ac1bb69a0": "Anslutna enheter",
   "e892aae5c8e4bd94": "Nya enheter väntar på din bekräftelse här innan de ansluter.",
@@ -23077,6 +23128,7 @@
   "f042fc0f38af7e57": "Ladda ned och installera",
   "f04a742044ab187f": "Återställ markera som klar automatiskt till standard",
   "f051259e97ee0343": "Blev inte klart",
+  "f055c2b82118dc5e": "Försök igen. Om det fortsätter att misslyckas, logga ut från Bottega Connect och logga in igen.",
   "f05dae4f9e2093dd": "sekunder, 10–3600",
   "f05e14274ba999ff": ["Installera ", ["agent"]],
   "f0614adacd73e281": ["Tidsgränsen för ", ["server"], " nåddes efter ", ["seconds"], " sekunder"],
@@ -23609,6 +23661,11 @@
   "f6af7d982d468d81": "Kontrollera min systemmiljö, installera och konfigurera en iOS Simulator eller Android Emulator och verifiera att Bottega hittar den.",
   "f6b12ba9777e6db4": "Suddgummits diameter",
   "f6b33f6c6ccc404d": "Åtgärder för markering",
+  "f6b8265f592c9ff9": [
+    "Försök igen. Om det fortsätter att misslyckas, kontrollera eventuella proxys mellan den här enheten och ",
+    ["host"],
+    ", eller parkoppla den här enheten igen."
+  ],
   "f6bc8f8c0e17ca35": "Mikrofonen kopplades från.",
   "f6c27c57a1184b52": "Gästlänk",
   "f6c8a58623c3a00c": ["Kunde inte köra rensning på ", ["label"]],
@@ -23636,6 +23693,13 @@
   "f7282949d5f19ab0": "Den kopplas från direkt. Den behöver en ny parkopplingskod för att ansluta igen.",
   "f73cafb0c66c7b0e": "Tilldelade till mig",
   "f73d2722e9143ae1": "Both ways",
+  "f74bda2f439dc17e": [
+    "Den här enhetens åtkomst till ",
+    ["host"],
+    " har återkallats. Parkoppla den igen med en ny parkopplingslänk från ",
+    ["host"],
+    "."
+  ],
   "f74db2a7ffe4b455": "Skapad för de här cookies",
   "f7551c16659295e4": ["Kommentarer (", ["count"], ")"],
   "f76ea65218a25f9f": "SSH-verifiering krävs",

@@ -303,6 +303,13 @@
   "052f42fe57914893": "In einer Organisation installieren",
   "053322d31afcd8d2": "Wird im Datei-Viewer geöffnet...",
   "053874d81eaeaa89": "Nutzungslimits",
+  "055014fc8f5555d6": [
+    "Der Zugriff dieses Geräts auf ",
+    ["host"],
+    " wurde widerrufen. Versuche es erneut oder genehmige dieses Gerät auf ",
+    ["host"],
+    " erneut."
+  ],
   "0568df9cac2ba75c": "Alle Reviews",
   "056a1fc91fc59885": "Sonstige Bluetooth-Geräte",
   "056a7d2d40da10d3": "Nur Favoriten",
@@ -541,6 +548,11 @@
     ]
   ],
   "0b9bf3c26e587da8": "Nach Nutzungslimits fortsetzen",
+  "0b9c1dffe27a4c54": [
+    "Bottega auf ",
+    ["host"],
+    " hat die Anmeldung dieses Geräts nicht akzeptiert. Versuche es erneut oder melde dich bei Bottega Connect ab und wieder an."
+  ],
   "0bb229440fb631b5": "Neue Aufgabe",
   "0bb31efa69b62247": "Umgebung ansehen",
   "0bb45e49433354bd": "Diese Nachricht wurde bereits gestartet, daher wurde die Bearbeitung verworfen.",
@@ -699,6 +711,11 @@
   ],
   "0e2233fb297f7c07": "Intervalle müssen mindestens 1 Minute betragen. Passe dieses Intervall vor dem Speichern an.",
   "0e2fac3a29f00795": "Befehl gestoppt",
+  "0e43d97c7b6e8181": [
+    "Die Anmeldung dieses Geräts bei ",
+    ["host"],
+    " gewährt nicht den erforderlichen Zugriff. Versuche es erneut oder melde dich bei Bottega Connect ab und wieder an."
+  ],
   "0e50139ae52e8574": "Geplante Aufgabe löschen",
   "0e518931a3263996": "Rotieren",
   "0e54bead1984a4c7": "Diese Aktion kann nicht rückgängig gemacht werden.",
@@ -1070,6 +1087,13 @@
   "16b4c53c12aac779": "Ordner auswählen",
   "16bc6f6dc21e6167": "Wähle eine verbundene Umgebung.",
   "16c02d4e869171fd": "Kontext komprimiert",
+  "16c7db717f07a9cc": [
+    "Prüfe, ob ein Reverse-Proxy vor ",
+    ["host"],
+    " den Authorization-Header entfernt, oder kopple dieses Gerät erneut mit einem neuen Kopplungslink von ",
+    ["host"],
+    "."
+  ],
   "16cb762620e33d30": "Das Manifest der Open-Source-Lizenzen hat ein nicht unterstütztes Format.",
   "16d1331d666983ae": "Du kannst das für jeden Agenten in den Web- oder Desktop-Einstellungen unter Anbieter ändern.",
   "16d24f02b5251d22": ["Stop ", ["device"]],
@@ -1542,13 +1566,6 @@
   "1e9683e8ced34c3f": "Nach oben navigieren",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
   "1eaee247ae41504e": ["Die Tunneladresse von ", ["host"], " konnte nicht aufgelöst werden"],
-  "1ec22b2cd39d403b": [
-    "Die Anmeldung dieses Geräts wurde von ",
-    ["host"],
-    " nicht akzeptiert. Melde dich auf diesem Gerät von deinem Konto ab und erneut an oder prüfe dieses Gerät auf ",
-    ["host"],
-    " unter Einstellungen > Verbinden."
-  ],
   "1eda8f0046341481": [["path"], " gelesen"],
   "1eeb84dba92f74c0": "Folien",
   "1effc18e30eeb787": [
@@ -1756,6 +1773,7 @@
   "21237eb6b59ebd67": "Behalten",
   "212c7a5ff1b4dcb4": "Klappt die erledigten Threads ein.",
   "2143520ca11ac13e": [["shortLabel"], " erstellen"],
+  "2146c98fa97a90de": "sprachanbieter",
   "214c1d6ba0c990d9": [
     "Phase ",
     ["title"],
@@ -2164,6 +2182,13 @@
   "29489e2aaa5dfbda": "Pull Request beobachten",
   "295506a7f56f39ef": "Pausiert",
   "2966a0d97a92dcbe": "Aktuell",
+  "296de0abdaad2844": [
+    "Die Sitzung dieses Geräts auf ",
+    ["host"],
+    " ist abgelaufen. Kopple es erneut mit einem neuen Kopplungslink von ",
+    ["host"],
+    "."
+  ],
   "297002eb1e342a9e": "Browser-Viewer wurde unerwartet beendet.",
   "2972f2817ea47c52": "Verbindung wird hergestellt…",
   "2986641f41a54a69": "Zeilenumbruch deaktivieren",
@@ -3245,6 +3270,7 @@
   ],
   "3d99040e64e890ed": "Zeigt den vollständigen Pi-Status",
   "3da73251e71a30f9": "Archivieren",
+  "3db2fe8775c0c11c": "Die Umgebungssitzung wurde widerrufen.",
   "3dbe265bc0385cb2": "Der Thread konnte nicht losgelöst werden.",
   "3dc0cbed875782b8": "Wert",
   "3dc555b1b7265a6b": "Die Relay-Umgebung konnte nicht verknüpft werden:",
@@ -3312,7 +3338,6 @@
   "3e3a40cbf9002768": "Klonen fehlgeschlagen",
   "3e4009e52983e6cb": [["command"], " kopieren"],
   "3e40d8b828e2990d": ["Stelle sicher, dass Bottega auf ", ["host"], " läuft."],
-  "3e466688c3bcba1c": "Auf beiden Computern aktivieren. Für PR-Aktionen ist auf beiden „Lesen und handeln“ erforderlich. Gilt nur für dieses Telefon.",
   "3e54b96ccd99a3d1": [
     [
       "count",
@@ -3384,6 +3409,7 @@
   "3f4ff0cbfbaa6f2b": "Ziel fortsetzen",
   "3f60320bf9dc8087": "Löschen",
   "3f7a4f552eb9ee75": "Verbunden",
+  "3f83762ec350f84b": ["Bottega auf ", ["host"], " hat die Anmeldung dieses Geräts nicht erhalten"],
   "3f8711cdeceda043": [
     "Fügt den Text deiner Nachrichten und der Antworten des Agenten aus ",
     [
@@ -3966,6 +3992,7 @@
   "4b158536bcdefb51": "Das Relay hat das Cloud-Sitzungstoken abgelehnt.",
   "4b1d10bc052bf149": "Threads werden geladen...",
   "4b2a03ff6edb3323": "Kommentar",
+  "4b3c32488aeb6888": ["Die Sitzung dieses Geräts auf ", ["host"], " ist abgelaufen"],
   "4b45e056cfaefaf6": "Aus dem Thread entfernen",
   "4b4e3f89847aaaef": [
     [
@@ -4029,6 +4056,7 @@
   "4c968027a95196eb": "Leitfaden-Optionen",
   "4ca0309557e3e88e": ["Einmal, ", ["date"], " um ", ["time"]],
   "4ca6604763ab9ec4": "Zugewiesene Person",
+  "4caa6ffee1092bb4": "vorlesen",
   "4caaafb5bd6e5556": "Rechtliches",
   "4cbc877d12a5a1c1": "Die nicht gesendete Nachricht konnte nicht wiederhergestellt werden.",
   "4cc505ac3795d0e4": "Nicht erreichbar",
@@ -4112,6 +4140,7 @@
   "4e00c150291d7944": "Dateien in den Vorschaubrowser hochladen",
   "4e224d52b9ff3685": "Arbeitsbereich",
   "4e2c7d3a46bfc1a4": "Die Anfrage an die Umgebung konnte nicht autorisiert werden.",
+  "4e35f20768655e8d": "Die Umgebungssitzung ist abgelaufen.",
   "4e4756f6c5fc1451": ["Anmeldung bei ", ["server"], " erforderlich"],
   "4e478743842def88": "Das Terminal wird geladen, sobald die Umgebung bereit ist.",
   "4e4c434d64935a3a": "Wert",
@@ -4143,6 +4172,7 @@
   "4f73aac278a4d819": "Dokument schreiben",
   "4f7ce0311aa2eebb": "Erwartet",
   "4f8fb2b6c9670148": "MCP-Tools (zurückgestellt)",
+  "4f999b756625e3c9": ["Der Zugriff dieses Geräts auf ", ["host"], " wurde widerrufen"],
   "4f9ba0db5b2c8772": ["Zeile ", ["n"], ": ", ["content"]],
   "4f9fe492d32c6974": "cache",
   "4fa5f8de74277060": "thread-verhalten",
@@ -4410,6 +4440,7 @@
   "5446e5374cd0f737": "Open-Source-Lizenzen durchsuchen",
   "545c33818b9ffb85": "Frühere laden",
   "545e67cafc32dc6b": "Diese Verbindung kann keine Antworten absenden.",
+  "546215171deda60b": "sprachausgabe",
   "54621b78c1154894": [
     [
       "count",
@@ -4549,6 +4580,7 @@
     ")."
   ],
   "57a3351e8b33d2a4": "Hänge die Datei erneut an und versuch es noch einmal.",
+  "57b997ea239b01eb": "Die Umgebung hat keine Zugangsdaten für diese Anfrage erhalten.",
   "57c3a483ab6a1fa5": ["Bottega auf ", ["computer"], " aktualisieren"],
   "57d8ca854c22553f": ["Labels (", ["count"], ")…"],
   "57e709214d46e57b": "Der Erledigt-Status des Threads konnte nicht aufgehoben werden.",
@@ -5808,6 +5840,7 @@
   "701803815df46b6e": "Öffnet den Browser-Tab im Vollbild",
   "701de6101d333379": ["hat hierauf aus ", ["source"], " verwiesen"],
   "7024bd53353723a1": ["Entwurfsanhang · ", ["size"]],
+  "702686f194689cec": "Nicht mehr fragen",
   "702991d004304b1c": "wartet",
   "702ff6b513e4f343": "Das Relay hat Anmeldedaten für eine andere Umgebung zurückgegeben.",
   "703685bb1916cc7e": "Wird überprüft…",
@@ -7760,6 +7793,7 @@
   ],
   "902116e86a4329e5": "Semantisches Präfix",
   "9028c87074e02483": "Konto-E-Mail anzeigen",
+  "9029a7fa376031c5": "Bottega Connect hat den Anmeldenachweis dieses Geräts abgelehnt",
   "9058ed450ed87a7a": "hardware-tastatur",
   "9079cb6102d596dd": "Dieses Browserprofil existiert nicht mehr.",
   "908211dc25baaa25": "Versuche es erneut. Wenn es weiter fehlschlägt, kopiere die Diagnosedaten.",
@@ -7772,7 +7806,6 @@
   "90ecdfedb06bde94": "Prüfe die Verbindung zur Umgebung und deine Berechtigungen für Einstellungen.",
   "90f531e74be9f1ea": ["Was sollen wir in ", ["project"], " bauen?"],
   "9102cb0042528fe0": "Laufzeit",
-  "91072d09ef4105dc": "PR-Daten und -Aktionen zwischen Computern teilen, die bei demselben Code-Hosting-Konto angemeldet sind.",
   "911cf331aff7a987": "Labels bearbeiten",
   "911df238f32f635f": "Rechtsdokumente im externen Browser öffnen",
   "912e399e7987bff4": "Du hast das Profillimit erreicht. Lösche ein Profil oder importiere in ein bestehendes.",
@@ -8330,6 +8363,7 @@
     ["number"],
     " braucht einen Pfad unter body, headers oder query und mindestens einen Wert."
   ],
+  "99764ff16fb386f2": ["Dieses Gerät hat keine Berechtigung für den Zugriff auf ", ["host"]],
   "99890da181660409": "Der Server wurde vor Abschluss dieses Durchlaufs neu gestartet.",
   "99910f405516c793": [
     [
@@ -10294,6 +10328,13 @@
     ]
   ],
   "be92b27f88d00bca": "antwort-streaming",
+  "be9c037310085460": [
+    "Die Anmeldung dieses Geräts bei ",
+    ["host"],
+    " gewährt nicht den erforderlichen Zugriff. Kopple es erneut mit einem Kopplungslink von ",
+    ["host"],
+    ", der die benötigten Berechtigungen enthält."
+  ],
   "be9c6f9e4e9bd781": "In Projekt umwandeln",
   "bea462493b01cdc4": "Auto-Merge aktivieren?",
   "bea831d808c58a30": "Server-Update fehlgeschlagen:",
@@ -12096,6 +12137,11 @@
     }
   ],
   "de1ad9640b872c27": "Integriertes Mikrofon",
+  "de1b66b3f8ddaec7": [
+    "Die Sitzung dieses Geräts auf ",
+    ["host"],
+    " ist abgelaufen. Versuche es erneut oder melde dich bei Bottega Connect ab und wieder an."
+  ],
   "de1ce76602af2a2d": "Weiteres Konto",
   "de3efe0728808a78": {
     "t": "Select",
@@ -12311,6 +12357,7 @@
   ],
   "dfcfe85561376db5": "Einige Umgebungen wurden aktualisiert",
   "dfe4a75c3fdd310a": "Benachrichtigungen wurden für diese App verweigert. Öffne die Einstellungen, um sie zu aktivieren.",
+  "dfed99393c514126": "Diese Umgebungssitzung ist abgelaufen. Lade die Seite neu oder kopple dieses Gerät erneut.",
   "dfee3fb99d0ae924": "Erstellen",
   "dff03ea9a1e7f90c": "Rechten Bereich schließen",
   "dffc5fdf9ef947ab": "Letzte 7 Tage",
@@ -12479,6 +12526,11 @@
       }
     ]
   ],
+  "e3389e03ef2c6bcb": [
+    "Bottega auf ",
+    ["host"],
+    " hat den Anmeldenachweis dieses Geräts abgelehnt"
+  ],
   "e35363e1e444e3b5": [
     "Kein Token gespeichert; der Server verwendet ",
     ["envVar"],
@@ -12597,6 +12649,7 @@
   "e65bbe9fcd576a10": "OK",
   "e67d305ddecc3b56": ["Vorlage ", ["name"], " verwenden"],
   "e680f3baa388d993": "Issues durchsuchen",
+  "e696c2502de3805e": "PR-Daten und -Aktionen zwischen Computern teilen, die bei demselben Code-Hosting-Konto angemeldet sind. Auf beiden Computern aktivieren. Für PR-Aktionen ist auf beiden „Lesen und handeln“ erforderlich. Gilt nur für dieses Telefon.",
   "e697bbad1db9f49c": [["count"], " bereit"],
   "e69cef7d18483f7d": "Eigene Schriftgröße",
   "e6a12b29a5c2e085": "Pakete suchen",
@@ -12689,6 +12742,7 @@
   "e83b612a56ad829c": "Sign in to connect",
   "e84f143c5318a37a": ["Zeichenfläche ", ["name"]],
   "e86433b0366d0b28": "Details",
+  "e86e515f1ecc08b7": "Diese Umgebungssitzung wurde widerrufen. Kopple dieses Gerät erneut, um den Zugriff wiederherzustellen.",
   "e893a8622cbc024f": "übersicht",
   "e89422a28c0fd585": "Die geteilten Inhalte sind nicht mehr im Posteingang.",
   "e899c19bd86a5f78": "Der Ordner für Threads ohne Projekt konnte nicht erstellt werden.",
@@ -13074,7 +13128,6 @@
   "ef321515d35aa916": "Installiere einen neueren App-Build, um Benachrichtigungen zu aktivieren",
   "ef377d50bcee71d5": "Sign in with the same Bottega account as your computer to discover and connect your computers automatically.",
   "ef47854ab3206640": "Wird gekoppelt…",
-  "ef48254bf55e62d7": "Computerübergreifende Freigabe",
   "ef53234e7822c472": "Verbinde eine Umgebung, um geplante Aufgaben anzusehen und zu erstellen.",
   "ef5fd3138f95f318": "Nicht alle Archive konnten geladen werden",
   "ef6f24ec951d5f6b": [
@@ -13105,6 +13158,7 @@
   "f00677a25c67c859": "Abgebrochen",
   "f014b8c4f111a8d0": "Labels konnten nicht geändert werden",
   "f03e8cc5b9869a42": "Diktieren beenden",
+  "f055c2b82118dc5e": "Versuche es erneut. Wenn es weiterhin fehlschlägt, melde dich bei Bottega Connect ab und wieder an.",
   "f060dfc4581205ca": "Bilder",
   "f0614adacd73e281": ["Zeitlimit für ", ["server"], " nach ", ["seconds"], " Sekunden erreicht"],
   "f063a3a6abaf3c2b": "Pull Requests auflisten",
@@ -13401,6 +13455,11 @@
   ],
   "f6b12ba9777e6db4": "Radiererdurchmesser",
   "f6b7dae49b652100": "Jetzt installieren",
+  "f6b8265f592c9ff9": [
+    "Versuche es erneut. Wenn es weiterhin fehlschlägt, prüfe eventuelle Proxys zwischen diesem Gerät und ",
+    ["host"],
+    " oder kopple dieses Gerät erneut."
+  ],
   "f6c5e2ca220012a7": ["Tablet (", ["device"], ")"],
   "f6c74e8a09b35ab9": "Änderungen",
   "f6cda4f7a8ff1ba6": "Testdateien ausblenden",
@@ -13426,6 +13485,13 @@
   ],
   "f721d8b0131c9d36": [["label"], " · noch ", ["count"], " · läuft ab in ", ["expires"]],
   "f73b12fe86ac3e33": "Erlaube den Kamerazugriff zum Scannen oder stelle die Verbindung manuell her.",
+  "f74bda2f439dc17e": [
+    "Der Zugriff dieses Geräts auf ",
+    ["host"],
+    " wurde widerrufen. Kopple es erneut mit einem neuen Kopplungslink von ",
+    ["host"],
+    "."
+  ],
   "f7546672864f3094": [
     "Auf ",
     ["environment"],

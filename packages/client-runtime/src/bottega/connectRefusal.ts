@@ -144,15 +144,6 @@ export function connectRefusalDiagnosisSteps(
   return null;
 }
 
-/** Recovery step for a generic Connect authentication refusal from an older host. */
-export function connectGenericAuthRefusalSteps(host: string, resolve: M = mFallback): string[] {
-  return [
-    resolve(
-      msg`This device's sign-in was not accepted by ${{ host }}. Sign out of your account on this device and sign in again, or check this device in Settings > Connect on ${{ host }}.`,
-    ),
-  ];
-}
-
 /** True when a saved entry includes a Connect relay route (including mixed direct + relay routes). */
 export function hasConnectRelayRoute(
   entry: Partial<ConnectionCatalogEntry> | undefined,
