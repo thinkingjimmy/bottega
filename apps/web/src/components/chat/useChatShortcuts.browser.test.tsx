@@ -84,6 +84,7 @@ function Chat(props: {
   scriptKeybindings?: ResolvedKeybindingsConfig;
   scriptsRan?: string[];
   queued?: string[];
+  copied?: string[];
 }) {
   useChatShortcuts({
     enabled: !props.disabled,
@@ -92,6 +93,7 @@ function Chat(props: {
       ctrl("f", "chat.find"),
       ctrl("m", "modelPicker.toggle", true),
       ctrl("x", "thread.stop", true),
+      ctrl("c", "thread.copyReference", true),
       ...compileResolvedKeybindingsConfig([
         { key: "ctrl+shift+enter", command: "thread.steerQueuedMessage" },
         { key: "alt+arrowup", command: "thread.editQueuedMessage" },
@@ -122,6 +124,7 @@ function Chat(props: {
     closeThreadFind: () => void props.findCloses?.push("main"),
     commands: {
       "chat.find": () => void props.finds?.push("main"),
+      "thread.copyReference": () => void props.copied?.push("main"),
       "thread.stop": () => void props.stops?.push("main"),
       "thread.steerQueuedMessage": () => void props.queued?.push("main steer"),
       "thread.editQueuedMessage": () => void props.queued?.push("main edit"),
@@ -163,6 +166,7 @@ const sideChatKeybindings: ResolvedKeybindingsConfig = [
   ...stopBindings,
   ctrl("m", "modelPicker.toggle", true),
   ctrl("x", "thread.stop", true),
+  ctrl("c", "thread.copyReference", true),
   // The default find and queue rules, with ctrl for mod so they match on every platform.
   ...compileResolvedKeybindingsConfig([
     { key: "ctrl+f", command: "chat.find", when: "!terminalFocus && !previewFocus" },
@@ -179,6 +183,7 @@ function SideChat(props: {
   finds?: string[];
   findCloses?: string[];
   queued?: string[];
+  copied?: string[];
 }) {
   const [composerElement, setComposerElement] = useState<HTMLDivElement | null>(null);
   useChatShortcuts({
@@ -207,6 +212,7 @@ function SideChat(props: {
     closeThreadFind: () => void props.findCloses?.push("side"),
     commands: {
       "thread.stop": () => void props.stops.push("stop"),
+      "thread.copyReference": () => void props.copied?.push("side"),
       "chat.find": () => void props.finds?.push("side"),
       "thread.steerQueuedMessage": () => void props.queued?.push("side steer"),
       "thread.editQueuedMessage": () => void props.queued?.push("side edit"),
@@ -509,4 +515,22 @@ it("consumes bare Escape when dismissing a live citation before stopping the run
   expect(stops).toEqual([]);
   await userEvent.keyboard("{Escape}");
   expect(stops).toEqual(["main"]);
+});
+
+it("runs thread.copyReference for the side chat when focus is inside the side chat pane", async () => {
+  const copied: string[] = [];
+  await using screen = await render(
+    <>
+      <Chat composerKeys={[]} copied={copied} />
+      <SideChat toggles={[]} stops={[]} copied={copied} />
+    </>,
+    options,
+  );
+
+  await userEvent.click(screen.getByLabelText("Side chat timeline"));
+  await userEvent.keyboard("{Control>}{Shift>}C{/Shift}{/Control}");
+  await userEvent.click(screen.getByLabelText("Main composer"));
+  await userEvent.keyboard("{Control>}{Shift>}C{/Shift}{/Control}");
+
+  expect(copied).toEqual(["side", "main"]);
 });
