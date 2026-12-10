@@ -403,6 +403,10 @@ export function TableView(
                           columns={visible}
                           rowActions={writable}
                           showSelectionColumn={showSelectionColumn}
+                          trailingGutter={separateSummaryBar}
+                          mobile={mobile}
+                          saving={savingView}
+                          onChange={props.changeCalculation}
                           group={{
                             column: groupField.id,
                             storage: group.storage,

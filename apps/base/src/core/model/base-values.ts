@@ -133,6 +133,10 @@ export function multiselectValue(value: SqlValue | undefined): string[] {
   return z.array(z.string()).safeParse(parseJson(value)).data ?? [];
 }
 
+export function isCheckboxChecked(value: SqlValue | undefined): boolean {
+  return value === true || value === 1 || value === "1" || value === "true";
+}
+
 export function baseCellText(column: BaseColumn, value: SqlValue | undefined): string {
   if (value === undefined || value === null || value === "") return "";
   const optionLabel = (key: string) =>
@@ -143,7 +147,7 @@ export function baseCellText(column: BaseColumn, value: SqlValue | undefined): s
     case "multiselect":
       return multiselectValue(value).map(optionLabel).join(", ") || String(value);
     case "checkbox":
-      return value === true || value === 1 || value === "1" ? "✓" : "";
+      return isCheckboxChecked(value) ? "✓" : "";
     case "attachment":
       return (
         attachmentValue(value)

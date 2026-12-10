@@ -25,7 +25,16 @@ const columnWidths = z.unknown().transform((input) => {
   );
 });
 
-const countCalculations = ["filled", "empty", "unique"] as const;
+const commonCalculations = ["filled", "empty", "percentFilled", "percentEmpty", "unique"] as const;
+const categoricalCalculations = [...commonCalculations, "mostCommon"] as const;
+const dateCalculations = ["earliest", "latest", "dateRange", ...commonCalculations] as const;
+const checkboxCalculations = [
+  "checked",
+  "unchecked",
+  "percentChecked",
+  "percentUnchecked",
+  ...commonCalculations,
+] as const;
 const numberCalculations = [
   "sum",
   "avg",
@@ -34,12 +43,49 @@ const numberCalculations = [
   "max",
   "range",
   "stddev",
-  ...countCalculations,
+  ...commonCalculations,
 ] as const;
-const calculation = z.enum(numberCalculations);
+const allCalculations = [
+  "sum",
+  "avg",
+  "median",
+  "min",
+  "max",
+  "range",
+  "stddev",
+  "earliest",
+  "latest",
+  "dateRange",
+  "checked",
+  "unchecked",
+  "percentChecked",
+  "percentUnchecked",
+  "filled",
+  "empty",
+  "percentFilled",
+  "percentEmpty",
+  "unique",
+  "mostCommon",
+] as const;
+const calculation = z.enum(allCalculations);
 export type TableCalculation = z.infer<typeof calculation>;
 export function columnCalculations(type: ColumnKind): readonly TableCalculation[] {
-  return type === "number" ? numberCalculations : countCalculations;
+  switch (type) {
+    case "number":
+      return numberCalculations;
+    case "date":
+      return dateCalculations;
+    case "checkbox":
+      return checkboxCalculations;
+    case "text":
+    case "select":
+    case "url":
+      return categoricalCalculations;
+    case "multiselect":
+    case "attachment":
+    case "location":
+      return commonCalculations;
+  }
 }
 
 export const filterOperator = z.enum(["eq", "neq", "gt", "lt", "contains", "empty", "not_empty"]);
