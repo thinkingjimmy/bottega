@@ -16,8 +16,10 @@ import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
 import { describe, expect, it, vi } from "vite-plus/test";
 import {
+  artifactRefForBrowserTab,
   openArtifactOnMobile,
   resolveArtifactOpenStrategy,
+  resolveThreadBrowserTabOpenTarget,
   shouldAutoFallbackArtifactToStreamedBrowser,
 } from "./artifactOpenMode.logic";
 
@@ -43,7 +45,10 @@ function makeServerConfig(options: {
   } as Parameters<typeof resolveArtifactOpenStrategy>[0]["serverConfig"];
 }
 
-function makeSnapshot(url: string): PreviewSessionSnapshot {
+function makeSnapshot(
+  url: string,
+  overrides: Partial<PreviewSessionSnapshot> = {},
+): PreviewSessionSnapshot {
   return {
     threadId: PARENT_THREAD_ID,
     tabId: "tab-1",
@@ -52,6 +57,7 @@ function makeSnapshot(url: string): PreviewSessionSnapshot {
     canGoForward: false,
     runtime: "server",
     updatedAt: "2026-12-09T00:00:00.000Z",
+    ...overrides,
   };
 }
 
@@ -337,5 +343,95 @@ describe("openArtifactOnMobile", () => {
     });
 
     expect(failed).toBe(false);
+  });
+});
+
+describe("resolveThreadBrowserTabOpenTarget", () => {
+  it("routes Open Artifact server tabs to local preview with artifact metadata when tunneling is enabled", () => {
+    const olderRegular = makeSnapshot("https://example.com", {
+      tabId: "tab-web",
+      updatedAt: "2026-12-09T00:00:00.000Z",
+    });
+    const latestArtifact = makeSnapshot("http://127.0.0.1:41234/a/art_0123456789", {
+      tabId: "tab-art",
+      artifactItemId: ITEM_ID,
+      artifactThreadId: SIDE_THREAD_ID,
+      updatedAt: "2026-12-09T00:01:00.000Z",
+    });
+
+    expect(
+      resolveThreadBrowserTabOpenTarget({
+        panelThreadId: PARENT_THREAD_ID,
+        tabs: [olderRegular, latestArtifact],
+        strategy: "device-resolve",
+      }),
+    ).toEqual({
+      kind: "localPreview",
+      url: "http://127.0.0.1:41234/a/art_0123456789",
+      artifact: {
+        panelThreadId: PARENT_THREAD_ID,
+        artifactThreadId: SIDE_THREAD_ID,
+        artifactItemId: ITEM_ID,
+      },
+    });
+
+    // Respects explicit tabId even when a newer artifact tab exists.
+    expect(
+      resolveThreadBrowserTabOpenTarget({
+        panelThreadId: PARENT_THREAD_ID,
+        tabs: [olderRegular, latestArtifact],
+        tabId: "tab-web",
+        strategy: "device-resolve",
+      }),
+    ).toEqual({
+      kind: "streamedBrowser",
+      tabId: "tab-web",
+    });
+  });
+
+  it("falls back to streamed browser when tunneling is disabled, tab is not an artifact, or URL is not loopback", () => {
+    const artifactTab = makeSnapshot("http://127.0.0.1:41234/a/art_0123456789", {
+      tabId: "tab-art",
+      artifactItemId: ITEM_ID,
+    });
+    const idleArtifactTab = makeSnapshot("http://127.0.0.1:41234/a/art_0123456789", {
+      tabId: "tab-idle",
+      artifactItemId: ITEM_ID,
+      navStatus: { _tag: "Idle" },
+    });
+    const loopbackRegularTab = makeSnapshot("http://127.0.0.1:5173/", {
+      tabId: "tab-dev",
+    });
+
+    expect(
+      resolveThreadBrowserTabOpenTarget({
+        panelThreadId: PARENT_THREAD_ID,
+        tabs: [artifactTab],
+        strategy: "streamed-browser",
+      }),
+    ).toEqual({ kind: "streamedBrowser", tabId: "tab-art" });
+
+    expect(
+      resolveThreadBrowserTabOpenTarget({
+        panelThreadId: PARENT_THREAD_ID,
+        tabs: [idleArtifactTab],
+        strategy: "device-resolve",
+      }),
+    ).toEqual({ kind: "streamedBrowser", tabId: "tab-idle" });
+
+    expect(
+      resolveThreadBrowserTabOpenTarget({
+        panelThreadId: PARENT_THREAD_ID,
+        tabs: [loopbackRegularTab],
+        strategy: "device-resolve",
+      }),
+    ).toEqual({ kind: "streamedBrowser", tabId: "tab-dev" });
+
+    expect(artifactRefForBrowserTab(PARENT_THREAD_ID, loopbackRegularTab)).toBeUndefined();
+    expect(artifactRefForBrowserTab(PARENT_THREAD_ID, artifactTab)).toEqual({
+      panelThreadId: PARENT_THREAD_ID,
+      artifactThreadId: PARENT_THREAD_ID,
+      artifactItemId: ITEM_ID,
+    });
   });
 });

@@ -11,8 +11,10 @@ import { ThreadId, TurnItemId } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
+import * as TestClock from "effect/testing/TestClock";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import { vi } from "vite-plus/test";
 import * as ServerConfig from "../config.ts";
@@ -38,6 +40,7 @@ it.effect("checks thread ownership before reading and replaces a dead daemon onc
     const url = `open-artifact://artifact/${artifact}`;
     const daemons: Array<{ alive: boolean; closed: boolean }> = [];
     const detachments: object[] = [];
+    let serversMode: "ok" | "null" | "stall" = "ok";
     using _start = vi.spyOn(Daemon, "startDaemon").mockImplementation(async () => {
       const state = { alive: true, closed: false };
       daemons.push(state);
@@ -116,8 +119,43 @@ it.effect("checks thread ownership before reading and replaces a dead daemon onc
       }),
       Layer.succeed(
         HttpClient.HttpClient,
-        HttpClient.make((request) =>
-          Effect.succeed(
+        HttpClient.make((request) => {
+          if (request.url.includes("/api/open-artifact.types.servers")) {
+            if (serversMode === "null") {
+              return Effect.succeed(
+                HttpClientResponse.fromWeb(
+                  request,
+                  new Response("null", {
+                    status: 200,
+                    headers: { "content-type": "application/json" },
+                  }),
+                ),
+              );
+            }
+            if (serversMode === "stall") {
+              return Effect.succeed(
+                HttpClientResponse.fromWeb(
+                  request,
+                  new Response(new ReadableStream({ start() {} }), {
+                    status: 200,
+                    headers: { "content-type": "application/json" },
+                  }),
+                ),
+              );
+            }
+            return Effect.succeed(
+              HttpClientResponse.fromWeb(
+                request,
+                Response.json({
+                  servers: [
+                    { state: "running", url: "http://127.0.0.1:9201/" },
+                    { state: "stopped", url: "http://127.0.0.1:9202/" },
+                  ],
+                }),
+              ),
+            );
+          }
+          return Effect.succeed(
             HttpClientResponse.fromWeb(
               request,
               Response.json({
@@ -126,8 +164,8 @@ it.effect("checks thread ownership before reading and replaces a dead daemon onc
                 owner: { harness: "bottega", session: owner },
               }),
             ),
-          ),
-        ),
+          );
+        }),
       ),
       IdAllocator.layer,
     );
@@ -157,6 +195,23 @@ it.effect("checks thread ownership before reading and replaces a dead daemon onc
       expect(yield* adapter.resolveCard({ threadId: owner, artifactItemId: cardId })).toEqual({
         url: `http://127.0.0.1:9172/a/${artifact}`,
       });
+      expect(yield* adapter.isLiveServicePort(9172)).toBe(true);
+      expect(yield* adapter.isLiveServicePort(9201)).toBe(true);
+      expect(yield* adapter.isLiveServicePort(9202)).toBe(false);
+      expect(yield* adapter.isLiveServicePort(9999)).toBe(false);
+
+      serversMode = "null";
+      expect(yield* adapter.isLiveServicePort(9201)).toBe(false);
+
+      serversMode = "stall";
+      const stalledProbe = yield* Effect.forkChild(adapter.isLiveServicePort(9201));
+      yield* TestClock.adjust("500 millis");
+      expect(yield* Fiber.join(stalledProbe)).toBe(false);
+
+      serversMode = "ok";
+      daemons[1]!.alive = false;
+      expect(yield* adapter.isLiveServicePort(9172)).toBe(false);
+      expect(yield* adapter.isLiveServicePort(9201)).toBe(false);
     }).pipe(Effect.provide(Adapter.layer.pipe(Layer.provide(services))));
 
     expect(daemons.map(({ closed }) => closed)).toEqual([true, true]);

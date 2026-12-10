@@ -317,7 +317,10 @@ function WorkspaceColumns(
   // bottega: iPad and portrait Duo place New chat in the workspace dock instead of the detail bar.
   const detailCompose = useIosColumnDetailCompose(compose);
   // Pages a hidden tab opens as it's shown belong to the tab, so they appear in place.
-  const headerOnly = use(NativeWorkspaceTabActivityContext)?.headerOnly === true;
+  const tabActivity = use(NativeWorkspaceTabActivityContext);
+  const headerOnly = tabActivity?.headerOnly === true;
+  // bottega: Keep shared inspector content mounted only in the active tab so hidden tabs do not steal pooled WebViews.
+  const tabActive = tabActivity?.active ?? true;
   const [shownPages, setShownPages] = useState({ headerOnly, keys: new Set<string>() });
   if (shownPages.headerOnly !== headerOnly)
     setShownPages({
@@ -325,8 +328,11 @@ function WorkspaceColumns(
       keys: headerOnly ? new Set() : new Set(props.detail.map((route) => route.key)),
     });
   const inspector = use(NativeWorkspaceInspectorContext);
+  // bottega: Scope shared inspector state to the active tab so hidden tabs cannot claim pooled WebViews or hide the inspector.
+  const inspectorVisible = tabActive && inspector.visible;
+  const inspectorContent = tabActive ? inspector.content : undefined;
   const hideInspector = () => {
-    if (inspector.visible) toggleAuxiliaryPane();
+    if (inspectorVisible) toggleAuxiliaryPane();
   };
   const activeDetailKey = props.detail.at(-1)?.key;
   const compactColumn = activeDetailKey ? "secondary" : "primary";
@@ -381,7 +387,7 @@ function WorkspaceColumns(
   if (!primary) return null;
   // bottega: Treat the Threads inspector column as a flush workspace panel joined to the middle column.
   const inspectorWorkspacePanel = !settingsOpen && selectedTab === "threads";
-  const inspectorJoined = inspectorWorkspacePanel && inspector.visible;
+  const inspectorJoined = inspectorWorkspacePanel && inspectorVisible;
   const primaryColumnWidth = nativeSidebarColumnWidth(layout);
   return (
     <Split.Host
@@ -416,7 +422,8 @@ function WorkspaceColumns(
       }}
       displayModeButtonVisibility="never"
       presentsWithGesture
-      showInspector={inspector.visible}
+      // bottega: Only show the shared inspector column on the active workspace tab.
+      showInspector={inspectorVisible}
       onInspectorHide={hideInspector}
       columnMetrics={{
         minimumPrimaryColumnWidth: layout.variant === "medium" ? primaryColumnWidth : 280,
@@ -489,11 +496,12 @@ function WorkspaceColumns(
         </Stack.Host>
       </Split.Column>
       <InspectorColumnScreens
-        content={inspector.content}
+        // bottega: Mount inspector content only in the active tab so hidden tabs cannot claim pooled native WebViews.
+        content={inspectorContent}
         workspacePanel={inspectorWorkspacePanel}
         onClose={hideInspector}
         overlay={
-          inspector.visible ? (
+          inspectorVisible ? (
             <GestureHandlerRootView
               style={[StyleSheet.absoluteFill, { zIndex: 100 }]}
               pointerEvents="box-none"

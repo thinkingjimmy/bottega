@@ -1,6 +1,6 @@
 import type { EnvironmentId } from "@t3tools/contracts";
-import { requireNativeModule, requireNativeView } from "expo";
-import { useRef, type Ref } from "react";
+import { requireNativeView } from "expo";
+import { useEffect, useRef, type Ref } from "react";
 import {
   Platform,
   StyleSheet,
@@ -9,7 +9,11 @@ import {
   type ViewProps,
 } from "react-native";
 
-import { readPreviewTunnelUrl } from "../../state/previewTunnel";
+// bottega: Cache ticketed tunnel access in native, pre-warm mux sockets, and reparent live WebViews by sessionKey.
+import {
+  prewarmPreviewTunnel,
+  resolvePreviewTunnelAccessRequest,
+} from "../apps/artifacts/previewTunnelBridge";
 
 export interface TunnelNavigation {
   readonly url: string;
@@ -31,15 +35,13 @@ export interface TunnelWebViewRef {
   readonly reload: () => Promise<void>;
 }
 
-const PreviewTunnel = requireNativeModule<{
-  resolveAccess(requestId: string, url: string | null): void;
-}>("T3PreviewTunnel");
-
 const NativeTunnelWebView = requireNativeView<
   ViewProps & {
     readonly ref?: Ref<TunnelWebViewRef>;
     readonly environmentId: string;
     readonly url: string;
+    // bottega: Shared session key for zero-reload native WebView reparenting across pane and fullscreen.
+    readonly sessionKey?: string;
     readonly topInset?: number;
     readonly onAccessRequest: (event: NativeSyntheticEvent<{ requestId: string }>) => void;
     readonly onNavigationChange: (event: NativeSyntheticEvent<TunnelNavigation>) => void;
@@ -60,6 +62,7 @@ const NativeTunnelWebView = requireNativeView<
 export function TunnelWebView({
   environmentId,
   url,
+  sessionKey,
   ref,
   onNavigationChange,
   onLoadError,
@@ -70,6 +73,8 @@ export function TunnelWebView({
 }: ViewProps & {
   readonly environmentId: EnvironmentId;
   readonly url: string;
+  // bottega: Shared session key for zero-reload native WebView reparenting across pane and fullscreen.
+  readonly sessionKey?: string;
   readonly ref?: Ref<TunnelWebViewRef>;
   readonly onNavigationChange: (navigation: TunnelNavigation) => void;
   /**
@@ -96,6 +101,11 @@ export function TunnelWebView({
   readonly onScrollDirection?: (direction: "up" | "down") => void;
 }) {
   const scrollY = useRef(0);
+  // bottega: Push fresh tunnel access and pre-warm the multiplexed socket whenever a TunnelWebView mounts for an environment.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- triggers an imperative native pre-warm side effect when the target environment changes
+  useEffect(() => {
+    prewarmPreviewTunnel(environmentId);
+  }, [environmentId]);
   // Styling goes on a plain View: a native view from `requireNativeView` ignores className.
   return (
     <View {...props}>
@@ -104,12 +114,10 @@ export function TunnelWebView({
         ref={ref}
         environmentId={environmentId}
         url={url}
+        {...(sessionKey ? { sessionKey } : {})}
         {...(Platform.OS === "ios" ? { topInset: topInset ?? 0 } : {})}
         onAccessRequest={({ nativeEvent }) => {
-          void readPreviewTunnelUrl(environmentId).then((tunnelUrl) => {
-            onAccess?.(tunnelUrl !== null);
-            PreviewTunnel.resolveAccess(nativeEvent.requestId, tunnelUrl);
-          });
+          void resolvePreviewTunnelAccessRequest(environmentId, nativeEvent.requestId, onAccess);
         }}
         onNavigationChange={({ nativeEvent }) => onNavigationChange(nativeEvent)}
         onPageScroll={({ nativeEvent }) => {

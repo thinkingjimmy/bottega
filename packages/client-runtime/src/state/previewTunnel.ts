@@ -13,12 +13,18 @@ import { mintMediaTicket } from "./deviceHubAccess.ts";
 
 const TICKET_REFRESH_MARGIN_MS = 30_000;
 
+// bottega: Expose ticket expiry so native preview tunnels can cache access without a per-socket JS bridge hop.
+export interface PreviewTunnelAccess {
+  readonly url: string;
+  readonly expiresAtMillis: number;
+}
+
 /**
- * Reads an environment's loopback tunnel URL (`/api/preview/tunnel` with a media ticket) for a
- * native webview proxy. Tickets are reused until shortly before they expire, and reading the
- * prepared connection re-mints for the route in use after a route switch.
+ * Reads an environment's loopback tunnel access (`/api/preview/tunnel` with a media ticket and its
+ * expiry) for a native webview proxy. Tickets are reused until shortly before they expire, and
+ * reading the prepared connection re-mints for the route in use after a route switch.
  */
-export function createPreviewTunnelUrlReader<R, E>(input: {
+export function createPreviewTunnelAccessReader<R, E>(input: {
   readonly runtime: Atom.AtomRuntime<HttpClient.HttpClient | R, E>;
   readonly registry: AtomRegistry.AtomRegistry;
   readonly preparedConnectionAtom: (
@@ -34,7 +40,7 @@ export function createPreviewTunnelUrlReader<R, E>(input: {
         // The proxy cannot send cookies, so only ticketed connections tunnel.
         if (prepared.httpAuthorization === null) return Effect.succeed(null);
         return mintMediaTicket(prepared).pipe(
-          Effect.map((ticket) => {
+          Effect.map((ticket): PreviewTunnelAccess => {
             const url = new URL(
               environmentEndpointUrl(prepared.httpBaseUrl, "/api/preview/tunnel").replace(
                 /^http/,
@@ -49,10 +55,11 @@ export function createPreviewTunnelUrlReader<R, E>(input: {
           }),
         );
       })
-      .pipe(Atom.setIdleTTL(60_000), Atom.withLabel(`preview-tunnel-access:${environmentId}`)),
+      // bottega: Keep the cached ticket alive across brief idle windows between artifact opens.
+      .pipe(Atom.setIdleTTL(5 * 60_000), Atom.withLabel(`preview-tunnel-access:${environmentId}`)),
   );
 
-  return (environmentId: EnvironmentId): Promise<string | null> =>
+  return (environmentId: EnvironmentId): Promise<PreviewTunnelAccess | null> =>
     Effect.runPromise(
       Effect.gen(function* () {
         const atom = accessAtom(environmentId);
@@ -63,13 +70,29 @@ export function createPreviewTunnelUrlReader<R, E>(input: {
           current.value !== null &&
           current.value.expiresAtMillis - now > TICKET_REFRESH_MARGIN_MS;
         if (!reusable && !current.waiting) input.registry.refresh(atom);
-        const access = yield* AtomRegistry.getResult(input.registry, atom, {
+        return yield* AtomRegistry.getResult(input.registry, atom, {
           suspendOnWaiting: true,
         });
-        return access?.url ?? null;
       }).pipe(
         Effect.timeout("10 seconds"),
         Effect.orElseSucceed(() => null),
       ),
     );
+}
+
+/**
+ * Reads an environment's loopback tunnel URL (`/api/preview/tunnel` with a media ticket) for a
+ * native webview proxy. Tickets are reused until shortly before they expire, and reading the
+ * prepared connection re-mints for the route in use after a route switch.
+ */
+export function createPreviewTunnelUrlReader<R, E>(input: {
+  readonly runtime: Atom.AtomRuntime<HttpClient.HttpClient | R, E>;
+  readonly registry: AtomRegistry.AtomRegistry;
+  readonly preparedConnectionAtom: (
+    environmentId: EnvironmentId,
+  ) => Atom.Atom<Option.Option<PreparedConnection>>;
+}) {
+  const readAccess = createPreviewTunnelAccessReader(input);
+  return (environmentId: EnvironmentId): Promise<string | null> =>
+    readAccess(environmentId).then((access) => access?.url ?? null);
 }

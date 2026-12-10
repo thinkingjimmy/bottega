@@ -97,23 +97,19 @@ export function buildThreadInspectorOverviewItems(
 
 export type ThreadInspectorSurfaceAction =
   | { readonly kind: "inspector-mode"; readonly mode: "files" | "route" }
-  | { readonly kind: "inspector-preview"; readonly targetType: "agents" | "browser" | "device" }
+  | { readonly kind: "inspector-preview"; readonly targetType: "agents" | "device" }
   | {
       readonly kind: "route";
-      readonly routeName:
-        | "ThreadFiles"
-        | "ThreadAgents"
-        | "ThreadBrowserPreview"
-        | "ThreadDevicePreview";
+      readonly routeName: "ThreadFiles" | "ThreadAgents" | "ThreadDevicePreview";
     };
 
 /**
- * Resolves whether opening a thread surface activates an in-place third-column
- * pane (wide screens) or navigates directly to its dedicated native route
- * (compact screens).
+ * Resolves whether opening a non-browser thread surface activates an in-place third-column
+ * pane (wide screens) or navigates directly to its dedicated native route (compact screens).
+ * Browser surfaces route through `useOpenThreadBrowserTab` to unify Open Artifact on-device opens.
  */
 export function resolveThreadInspectorSurfaceAction(input: {
-  readonly surface: ThreadInspectorSurface;
+  readonly surface: Exclude<ThreadInspectorSurface, "browser">;
   readonly supportsInspectorColumn: boolean;
   readonly hasWorkspace: boolean;
   readonly hasRouteInspector: boolean;
@@ -133,8 +129,6 @@ export function resolveThreadInspectorSurfaceAction(input: {
   switch (input.surface) {
     case "agents":
       return { kind: "route", routeName: "ThreadAgents" };
-    case "browser":
-      return { kind: "route", routeName: "ThreadBrowserPreview" };
     case "device":
       return { kind: "route", routeName: "ThreadDevicePreview" };
   }
@@ -181,6 +175,7 @@ export type ThreadInspectorCollapseHandoff =
         readonly environmentId: string;
         readonly url: string;
         readonly artifact?: LocalPreviewArtifactRef;
+        readonly sessionKey?: string;
       };
     }
   | {
@@ -281,6 +276,7 @@ export function resolveInspectorColumnCollapseHandoff(input: {
                 environmentId: target.environmentId,
                 url: target.url,
                 ...(target.artifact ? { artifact: target.artifact } : {}),
+                ...(target.sessionKey ? { sessionKey: target.sessionKey } : {}),
               },
             }
           : null;

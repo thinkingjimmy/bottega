@@ -15,6 +15,23 @@ class T3PreviewTunnelModule : Module() {
       TunnelAccess.resolve(requestId, url)
     }
 
+    // bottega: Cache ticketed tunnel URLs in native, pre-warm mux sockets, and dispose pooled WebViews.
+    Function("setAccess") {
+      environmentId: String,
+      url: String?,
+      expiresAtMs: Double,
+      muxSupported: Boolean ->
+      BottegaTunnelAccessCache.update(environmentId, url, expiresAtMs, muxSupported)
+    }
+
+    Function("prewarm") { environmentId: String ->
+      appContext.reactContext?.let { BottegaAndroidEnvironmentProxy.prewarm(it, environmentId) }
+    }
+
+    Function("disposeSession") { sessionKey: String ->
+      BottegaTunnelWebViewPool.dispose(sessionKey)
+    }
+
     View(T3TunnelWebView::class) {
       Events("onAccessRequest", "onNavigationChange", "onLoadError", "onPageScroll")
 
@@ -23,7 +40,15 @@ class T3PreviewTunnelModule : Module() {
       Prop("environmentId") { view: T3TunnelWebView, environmentId: String ->
         view.setEnvironment(environmentId)
       }
-      Prop("url") { view: T3TunnelWebView, url: String -> view.loadUrl(url) }
+      // bottega: Share a live WebView across split-column and fullscreen hosts using sessionKey.
+      Prop("sessionKey") { view: T3TunnelWebView, sessionKey: String? ->
+        view.setSessionKey(sessionKey)
+      }
+      // bottega: Skip reload when url prop matches a reparented pooled session.
+      Prop("url") { view: T3TunnelWebView, url: String -> view.setPropUrl(url) }
+
+      // bottega: Defer initial WebView attachment until environmentId, sessionKey, and url are all set.
+      OnViewDidUpdateProps { view: T3TunnelWebView -> view.commitProps() }
 
       AsyncFunction("loadUrl") { view: T3TunnelWebView, url: String ->
         view.post { view.loadUrl(url) }

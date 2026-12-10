@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Server configuration, thread state, and the Open Artifact Harness and metadata APIs.
- * [OUTPUT]: The private artifact daemon, authenticated tool calls, and verified card reopening and URL resolution.
+ * [OUTPUT]: The private artifact daemon, authenticated tool calls, verified card reopening and URL resolution, and live service port verification.
  * [POS]: Owns the harness connection across provider and browser sessions.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -49,6 +49,28 @@ const ArtifactRecord = Schema.Struct({
   type: OpenArtifactTypeIdSchema,
   owner: Schema.Struct({ harness: Schema.Literal("bottega"), session: ThreadId }),
 });
+const RunningTypeServers = Schema.Struct({
+  servers: Schema.Array(
+    Schema.Struct({
+      state: Schema.String,
+      url: Schema.optional(Schema.String),
+    }),
+  ),
+});
+
+function parseLoopbackPort(originOrUrl: string): number | null {
+  const parsed = URL.parse(originOrUrl);
+  if (
+    !parsed ||
+    parsed.protocol !== "http:" ||
+    (parsed.hostname !== "127.0.0.1" && parsed.hostname !== "localhost") ||
+    !parsed.port
+  ) {
+    return null;
+  }
+  const port = Number(parsed.port);
+  return Number.isInteger(port) && port >= 1 && port <= 65_535 ? port : null;
+}
 
 class ArtifactToolError extends Schema.TaggedError<ArtifactToolError>()("ArtifactToolError", {
   reason: Schema.Literals(["unavailable", "outside_thread", "outside_workspace"]),
@@ -80,6 +102,7 @@ export class OpenArtifact extends Context.Service<
     readonly resolveCard: (
       input: PreviewResolveArtifactInput,
     ) => Effect.Effect<PreviewResolveArtifactResult, OpenArtifactUnavailableError>;
+    readonly isLiveServicePort: (port: number) => Effect.Effect<boolean>;
   }
 >()("bottega/openArtifact/Adapter/OpenArtifact") {}
 
@@ -100,6 +123,7 @@ const make = Effect.gen(function* () {
   const host = yield* ThreadArtifacts.make();
   const home = NodePath.join(config.baseDir, "open-artifact");
   const attachGate = yield* Semaphore.make(1);
+  const adapterScope = yield* Effect.scope;
   const run = Effect.runPromiseWith(yield* Effect.context());
 
   async function connect() {
@@ -328,6 +352,26 @@ const make = Effect.gen(function* () {
     Effect.mapError(() => new OpenArtifactUnavailableError()),
   );
 
+  const warmLocalhostShell = (resolvedUrl: string) =>
+    Effect.suspend(() => {
+      const parsed = URL.parse(resolvedUrl);
+      if (!parsed || !parsed.pathname.startsWith("/a/")) return Effect.void;
+      const id = parsed.pathname.slice("/a/".length);
+      if (!id) return Effect.void;
+      const bootUrl = new URL(
+        "/api/open-artifact.artifacts.boot",
+        `http://localhost:${parsed.port}`,
+      );
+      bootUrl.searchParams.set("id", id);
+      return http
+        .get(bootUrl)
+        .pipe(
+          Effect.provideService(FetchHttpClient.RequestInit, { redirect: "error" }),
+          Effect.timeout("10 seconds"),
+          Effect.asVoid,
+        );
+    }).pipe(Effect.ignore, Effect.forkIn(adapterScope), Effect.asVoid);
+
   const resolveCard: OpenArtifact["Service"]["resolveCard"] = Effect.fn("OpenArtifact.resolveCard")(
     function* (input) {
       const current = yield* getConnection();
@@ -336,9 +380,36 @@ const make = Effect.gen(function* () {
         verifyCard(origin, sourceThreadId, artifactId, type),
       );
       yield* attach(current, input.artifactThreadId ?? input.threadId).pipe(Effect.ignore);
+      yield* warmLocalhostShell(resolved.url);
       return resolved;
     },
     Effect.mapError(() => new OpenArtifactUnavailableError()),
+  );
+
+  const isLiveServicePort: OpenArtifact["Service"]["isLiveServicePort"] = Effect.fnUntraced(
+    function* (port) {
+      if (!Number.isInteger(port) || port < 1 || port > 65_535) return false;
+      const current = yield* SynchronizedRef.get(connection);
+      if (!current || !current.daemon.alive()) return false;
+      if (parseLoopbackPort(current.daemon.origin) === port) return true;
+      const url = new URL("/api/open-artifact.types.servers", current.daemon.origin);
+      const response = yield* http
+        .get(url)
+        .pipe(
+          Effect.flatMap(HttpClientResponse.filterStatusOk),
+          Effect.flatMap(HttpClientResponse.schemaBodyJson(RunningTypeServers)),
+          Effect.provideService(FetchHttpClient.RequestInit, { redirect: "error" }),
+          Effect.timeout("500 millis"),
+        );
+      if (!current.daemon.alive()) return false;
+      return response.servers.some(
+        (server) =>
+          server.state === "running" &&
+          server.url !== undefined &&
+          parseLoopbackPort(server.url) === port,
+      );
+    },
+    Effect.orElseSucceed(() => false),
   );
 
   yield* getConnection().pipe(
@@ -369,7 +440,7 @@ const make = Effect.gen(function* () {
       ),
       Effect.forkScoped,
     );
-  return OpenArtifact.of({ call, openCard, resolveCard });
+  return OpenArtifact.of({ call, openCard, resolveCard, isLiveServicePort });
 });
 
 export const layer = Layer.effect(OpenArtifact, make);

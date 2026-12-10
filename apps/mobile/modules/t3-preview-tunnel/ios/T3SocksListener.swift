@@ -8,15 +8,29 @@ final class T3SocksListener {
   typealias AccessRequest = (@escaping (String?) -> Void) -> Void
 
   private let queue = DispatchQueue(label: "com.t3tools.preview-tunnel")
+  // bottega: Synchronize connection map, failure outcome, and verified ports across per-connection queues.
+  private let stateLock = NSLock()
+  private let environmentId: String
+  private let muxClient: BottegaTunnelMuxClient?
+  private let assetCache: BottegaTunnelAssetCache?
   private let requestAccess: AccessRequest
   private var listener: NWListener?
   private var connections: [ObjectIdentifier: T3SocksConnection] = [:]
   private var failure: T3TunnelFailure?
 
   /// Why the latest tunnel failed, or nil once one opened. The page's error alone can't tell.
-  var lastFailure: T3TunnelFailure? { queue.sync { failure } }
+  var lastFailure: T3TunnelFailure? { stateLock.withLock { failure } }
 
-  init(requestAccess: @escaping AccessRequest) {
+  // bottega: Accept optional environment context, persistent mux client, and disk asset cache.
+  init(
+    environmentId: String = "",
+    muxClient: BottegaTunnelMuxClient? = nil,
+    assetCache: BottegaTunnelAssetCache? = nil,
+    requestAccess: @escaping AccessRequest
+  ) {
+    self.environmentId = environmentId
+    self.muxClient = muxClient
+    self.assetCache = assetCache
     self.requestAccess = requestAccess
   }
 
@@ -46,16 +60,23 @@ final class T3SocksListener {
     listener.newConnectionHandler = { [weak self] connection in
       T3TunnelDiagnostics.shared.note { $0.accepted += 1 }
       guard let self else { return connection.cancel() }
+      // bottega: Give each socket its own serial queue and pass Bottega mux/cache helpers.
+      let connectionQueue = DispatchQueue(label: "com.t3tools.preview-tunnel.conn")
       let socks = T3SocksConnection(
         connection: connection,
-        queue: queue,
+        queue: connectionQueue,
+        environmentId: environmentId,
+        muxClient: muxClient,
+        assetCache: assetCache,
         requestAccess: requestAccess,
-        onOutcome: { [weak self] failure in self?.failure = failure },
+        onOutcome: { [weak self] failure in
+          self?.stateLock.withLock { self?.failure = failure }
+        },
         onClose: { [weak self] socks in
-          self?.connections.removeValue(forKey: ObjectIdentifier(socks))
+          self?.stateLock.withLock { _ = self?.connections.removeValue(forKey: ObjectIdentifier(socks)) }
         }
       )
-      connections[ObjectIdentifier(socks)] = socks
+      stateLock.withLock { self.connections[ObjectIdentifier(socks)] = socks }
       socks.start()
     }
     listener.start(queue: queue)
@@ -64,8 +85,12 @@ final class T3SocksListener {
   func stop() {
     queue.async { [self] in
       listener?.cancel()
-      for socks in connections.values { socks.close() }
-      connections.removeAll()
+      let active = stateLock.withLock { () -> [T3SocksConnection] in
+        let values = Array(connections.values)
+        connections.removeAll()
+        return values
+      }
+      for socks in active { socks.closeAsync() }
     }
   }
 }
@@ -137,12 +162,17 @@ private func parseConnect(_ data: [UInt8]) -> SocksRequest? {
 private final class T3SocksConnection {
   private let connection: NWConnection
   private let queue: DispatchQueue
+  // bottega: Optional Bottega mux/cache transport context.
+  private let environmentId: String
+  private let muxClient: BottegaTunnelMuxClient?
+  private let assetCache: BottegaTunnelAssetCache?
   private let requestAccess: T3SocksListener.AccessRequest
   private let onOutcome: (T3TunnelFailure?) -> Void
   private let onClose: (T3SocksConnection) -> Void
   private var received: [UInt8] = []
   private var greeted = false
   private var tunnel: URLSessionWebSocketTask?
+  private var bottegaStream: BottegaSocksStream?
   private var closed = false
   // Plain HTTP only: the page names the stand-in host, the environment's servers expect localhost.
   private var toServer = T3HostSwap(from: T3Loopback.standInHost, to: "localhost")
@@ -151,12 +181,18 @@ private final class T3SocksConnection {
   init(
     connection: NWConnection,
     queue: DispatchQueue,
+    environmentId: String,
+    muxClient: BottegaTunnelMuxClient?,
+    assetCache: BottegaTunnelAssetCache?,
     requestAccess: @escaping T3SocksListener.AccessRequest,
     onOutcome: @escaping (T3TunnelFailure?) -> Void,
     onClose: @escaping (T3SocksConnection) -> Void
   ) {
     self.connection = connection
     self.queue = queue
+    self.environmentId = environmentId
+    self.muxClient = muxClient
+    self.assetCache = assetCache
     self.requestAccess = requestAccess
     self.onOutcome = onOutcome
     self.onClose = onClose
@@ -173,9 +209,19 @@ private final class T3SocksConnection {
     readHandshake()
   }
 
+  // bottega: Allow T3SocksListener.stop() to tear down a socket safely on its own queue.
+  func closeAsync() {
+    queue.async { [self] in close() }
+  }
+
   func close() {
     guard !closed else { return }
     closed = true
+    // bottega: Close Bottega mux/cache stream if active.
+    if let stream = bottegaStream {
+      bottegaStream = nil
+      stream.close()
+    }
     // bottega: Cancel through the shared delegate session so pending open callbacks are dropped.
     if let tunnel { BottegaTunnelWebSocketSession.shared.close(tunnel) }
     connection.cancel()
@@ -213,6 +259,26 @@ private final class T3SocksConnection {
         finish(socksReply(code))
       case .connect(let port, let consumed):
         received.removeFirst(consumed)
+        // bottega: Route through multiplexed tunnel + persistent immutable asset cache when configured.
+        if muxClient != nil || assetCache != nil {
+          let early = received
+          received = []
+          let stream = BottegaSocksStream(
+            connection: connection,
+            queue: queue,
+            environmentId: environmentId,
+            port: port,
+            earlyBytes: early,
+            muxClient: muxClient,
+            assetCache: assetCache,
+            requestAccess: requestAccess,
+            onOutcome: onOutcome,
+            onClose: { [weak self] in self?.close() }
+          )
+          bottegaStream = stream
+          stream.start()
+          return
+        }
         T3TunnelDiagnostics.shared.note { $0.asked += 1 }
         requestAccess { [weak self] url in
           T3TunnelDiagnostics.shared.note { url == nil ? ($0.denied += 1) : ($0.granted += 1) }
@@ -346,17 +412,8 @@ struct T3HostSwap {
   }
 
   func apply(_ data: Data) -> Data {
-    var bytes = [UInt8](data)
-    var index = 0
-    while index + from.count <= bytes.count {
-      if bytes[index..<(index + from.count)].elementsEqual(from) {
-        bytes.replaceSubrange(index..<(index + from.count), with: to)
-        index += from.count
-      } else {
-        index += 1
-      }
-    }
-    return Data(bytes)
+    // bottega: Zero-copy C memmem replacement avoids debug-build CPU stalls on large JS bundles.
+    BottegaHostSwap.apply(data, from: from, to: to)
   }
 }
 

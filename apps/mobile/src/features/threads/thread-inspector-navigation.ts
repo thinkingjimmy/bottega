@@ -35,6 +35,8 @@ type BaseThreadInspectorTarget = {
   readonly url?: string;
   // bottega: Present when a "localPreview" opened from an Open Artifact card.
   readonly artifact?: LocalPreviewArtifactRef;
+  // bottega: Stable native WebView pool key so third-column and full-screen share the live page without reloading.
+  readonly sessionKey?: string;
 };
 
 // bottega: Require pull request route params on third-column pull request targets.
