@@ -312,11 +312,12 @@ describe("formatLocalPrDeltaLabel", () => {
 });
 
 describe("threadDetailsMenuEntries", () => {
-  it("groups branch, gitActions, and changes into one Code and pull requests entry without changing stored IDs", () => {
+  it("groups branch, gitActions, changes, and repositories into one Code and pull requests entry without changing stored IDs", () => {
     const codeEntry = THREAD_DETAILS_MENU_ENTRIES.find((entry) => entry.key === "code");
-    expect(codeEntry?.itemIds).toEqual(["branch", "gitActions", "changes"]);
+    expect(codeEntry?.itemIds).toEqual(["branch", "gitActions", "changes", "repositories"]);
     expect(THREAD_DETAILS_MENU_ENTRIES.some((entry) => entry.key === "gitActions")).toBe(false);
     expect(THREAD_DETAILS_MENU_ENTRIES.some((entry) => entry.key === "changes")).toBe(false);
+    expect(THREAD_DETAILS_MENU_ENTRIES.some((entry) => entry.key === "repositories")).toBe(false);
 
     const defaults = { threadDetailsItems: {}, threadDetailsUsageEnabled: false };
     const defaultVisibility = resolveThreadDetailsVisibility(defaults);
@@ -332,6 +333,7 @@ describe("threadDetailsMenuEntries", () => {
       threadDetailsItems: turnedOff,
       threadDetailsUsageEnabled: false,
     });
+    expect(offVisibility.repositories).toBe(false);
     expect(isThreadDetailsMenuEntryEnabled(codeEntry!, offVisibility)).toBe(false);
     expect(countEnabledThreadDetailsMenuEntries(offVisibility)).toEqual({
       enabled: 7,

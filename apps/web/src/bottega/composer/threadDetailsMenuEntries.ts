@@ -20,7 +20,12 @@ type ThreadDetailsItemSettings = Pick<
   "threadDetailsItems" | "threadDetailsUsageEnabled"
 >;
 
-const CODE_ITEM_IDS: ReadonlyArray<ThreadDetailsItemId> = ["branch", "gitActions", "changes"];
+const CODE_ITEM_IDS: ReadonlyArray<ThreadDetailsItemId> = [
+  "branch",
+  "gitActions",
+  "changes",
+  "repositories",
+];
 const CODE_ITEM_ID_SET: ReadonlySet<ThreadDetailsItemId> = new Set(CODE_ITEM_IDS);
 
 export interface ThreadDetailsMenuEntry {

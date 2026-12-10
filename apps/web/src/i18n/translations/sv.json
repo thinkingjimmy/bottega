@@ -569,6 +569,7 @@
     ]
   ],
   "06377b5d61f6e8ce": "Skrivbord",
+  "063c2e71580e8267": "beta anpassat gränssnitt frontend vite utvecklingsserver byggmapp visa-meny återställ inbyggt",
   "06488e13efb35ebc": "Plats för worktrees",
   "064952735a6b1186": "Mellanrum",
   "064af21492c230de": "Det gick inte att skicka ditt svar. Försök igen.",
@@ -1814,6 +1815,7 @@
   "14cd6f85bcc8f391": "Timmar",
   "14d579e8d08575cc": "Skickar meddelande",
   "14d74220c6daf9d9": "eller",
+  "14e0ddfa276889b0": "Visa Använd anpassat gränssnitt i Visa-menyn för att läsa in en lokal byggmapp eller utvecklingsserver.",
   "14e47f82040ceff1": "Urklipps-API:t är inte tillgängligt vid kopiering av kommandot.",
   "14ea8ab4aea36766": [
     [
@@ -2645,6 +2647,7 @@
       }
     ]
   ],
+  "1d86d5e1246738e9": "Anpassat skrivbordsgränssnitt",
   "1d8bf22baeef57f4": [
     "Markera den här ",
     [
@@ -8160,6 +8163,7 @@
   "5446e5374cd0f737": "Sök licenser för öppen källkod",
   "544ca0669101a2cc": "Den här EPUB-filen har inget läsbart paket.",
   "5457fbc422d4f616": "enkel sidopanel inkorg mappar projekt träd klassisk layout",
+  "54604e3f4e62f601": ["Lossa gruppen ”", ["name"], "”?"],
   "54621b78c1154894": [
     [
       "count",
@@ -15258,6 +15262,7 @@
   "9f3f07294dea7d56": "Aktivera tillägget",
   "9f42e4d4e7c6d292": "Kontrollerade länkade pull requests",
   "9f481f15058d36fd": ["Diff-omfång: ", ["scope"]],
+  "9f574222c0dc9b59": "Fäst grupp",
   "9f57a1daf0a75a15": "Sessionshistorik och inloggning",
   "9f58b01fec98bc67": "Historik för AI-anrop",
   "9f601fccc54bd2e1": "Starta",
@@ -16034,6 +16039,7 @@
   "a7bf434e6b31c8fd": "Animationstid för paneler",
   "a7bf7ffd893e5bb7": "Skriv i förhandsvisningswebbläsaren",
   "a7c420e54506ca34": "Ärendehanterare",
+  "a7c968e6e1d16e87": "Det här flyttar gruppens trådar från dina fästa trådar.",
   "a7cada74ffde72c4": [
     [
       "count",
@@ -22127,6 +22133,7 @@
   "e638a508841acf95": "Logga in på Bottega Connect här och sedan i appen med samma konto.",
   "e638ba944fde98c2": "Spårning",
   "e63d54d19bfab6c5": [["server"], " togs bort"],
+  "e63f39d2dec63ede": "Lossa grupp",
   "e64864f32abc0e2c": "Den uppladdade bilagan kunde inte verifieras. Försök igen när servern återansluter.",
   "e64a058cde21bcdc": "Uppdatera klienten och servern till kompatibla versioner.",
   "e65136ce506339f5": "Alla valda anslutna miljöer måste stödja fortsättning efter omstart.",

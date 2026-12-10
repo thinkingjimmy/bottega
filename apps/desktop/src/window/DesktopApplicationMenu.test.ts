@@ -6,7 +6,12 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 
-import type { DesktopUpdateCheckResult, DesktopUpdateState } from "@t3tools/contracts";
+import {
+  DEFAULT_CLIENT_SETTINGS,
+  type ClientSettings,
+  type DesktopUpdateCheckResult,
+  type DesktopUpdateState,
+} from "@t3tools/contracts";
 import * as Electron from "electron";
 import { vi } from "vite-plus/test";
 
@@ -20,7 +25,10 @@ import * as ElectronMenu from "../electron/ElectronMenu.ts";
 import * as DesktopCustomFrontend from "../app/DesktopCustomFrontend.ts";
 import * as ElectronShell from "../electron/ElectronShell.ts";
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
+import * as DesktopClientSettings from "../settings/DesktopClientSettings.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
+import { setClientSettings } from "../ipc/methods/clientSettings.ts";
+import * as DesktopSnapShot from "../snapShot/DesktopSnapShot.ts";
 import * as DesktopApplicationMenu from "./DesktopApplicationMenu.ts";
 import * as DesktopConfig from "../app/DesktopConfig.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
@@ -400,5 +408,127 @@ describe("DesktopApplicationMenu", () => {
       });
       assert.include(`${dialog.title ?? ""} ${dialog.message} ${dialog.detail ?? ""}`, "0.1.7");
     }),
+  );
+
+  // bottega: Gate View -> Use Custom Frontend behind the desktop Labs switch while keeping recovery reachable.
+  it.effect(
+    "gates Use Custom Frontend behind the Labs toggle and preserves recovery when active",
+    () =>
+      Effect.gen(function* () {
+        const templates: Array<readonly Electron.MenuItemConstructorOptions[]> = [];
+        const selectedAction = yield* Deferred.make<string>();
+        let activeFrontend: DesktopCustomFrontend.CustomFrontendSource | undefined;
+
+        const viewLabels = (template: readonly Electron.MenuItemConstructorOptions[]) => {
+          const viewMenu = template.find((item) => item.label === "View");
+          if (!Array.isArray(viewMenu?.submenu)) {
+            throw new Error("Expected View menu submenu to be an array.");
+          }
+          return viewMenu.submenu
+            .map((item) => item.label)
+            .filter((label): label is string => typeof label === "string");
+        };
+
+        const recordingElectronMenu = Layer.effect(
+          ElectronMenu.ElectronMenu,
+          ElectronMenu.make.pipe(
+            Effect.map((menu) => ({
+              ...menu,
+              setApplicationMenu: (template: readonly Electron.MenuItemConstructorOptions[]) =>
+                Effect.sync(() => {
+                  templates.push(template);
+                }),
+            })),
+          ),
+        ).pipe(Layer.provide(Layer.succeed(HostProcess.Platform, environmentInput.platform)));
+
+        const stubCustomFrontend = Layer.succeed(DesktopCustomFrontend.DesktopCustomFrontend, {
+          current: () => activeFrontend,
+          start: Effect.void,
+          choose: () => Effect.undefined,
+          restore: Effect.void,
+          onChange: () => Effect.void,
+        });
+
+        const stubSnapShot = Layer.succeed(DesktopSnapShot.DesktopSnapShot, {
+          configure: () => Effect.void,
+        } as unknown as DesktopSnapShot.DesktopSnapShot["Service"]);
+
+        const baseLayers = Layer.mergeAll(
+          recordingElectronMenu,
+          stubCustomFrontend,
+          layerDesktopWindow(selectedAction),
+          DesktopAppSettings.layerTest({
+            ...DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS,
+            customFrontend: null,
+          }),
+          DesktopClientSettings.layerTest(Option.some(DEFAULT_CLIENT_SETTINGS)),
+          stubSnapShot,
+          ElectronShell.layer,
+          NodeServices.layer,
+          ElectronWindow.layer.pipe(
+            Layer.provide(Layer.succeed(HostProcess.Platform, environmentInput.platform)),
+          ),
+          layerDesktopUpdates({}),
+          layerElectronDialog({}),
+          layerElectronApp,
+          DesktopEnvironment.layer({ ...environmentInput, isPackaged: true }).pipe(
+            Layer.provide(Layer.mergeAll(NodeServices.layer, DesktopConfig.layerTest({}))),
+          ),
+        );
+
+        yield* Effect.gen(function* () {
+          const menu = yield* DesktopApplicationMenu.DesktopApplicationMenu;
+          const appSettings = yield* DesktopAppSettings.DesktopAppSettings;
+
+          // Default off: neither Use Custom Frontend nor Restore Bundled Frontend appears.
+          yield* menu.configure;
+          assert.lengthOf(templates, 1);
+          assert.notInclude(viewLabels(templates[0]!), "Use Custom Frontend…");
+          assert.notInclude(viewLabels(templates[0]!), "Restore Bundled Frontend");
+
+          // Unrelated client setting changes do not rebuild the View menu.
+          const unrelated: ClientSettings = {
+            ...DEFAULT_CLIENT_SETTINGS,
+            wordWrap: !DEFAULT_CLIENT_SETTINGS.wordWrap,
+          };
+          yield* setClientSettings.handler(unrelated);
+          assert.lengthOf(templates, 1);
+
+          // Toggling Labs on immediately rebuilds the View menu to expose Use Custom Frontend.
+          const enabledSettings: ClientSettings = {
+            ...unrelated,
+            customDesktopFrontendEnabled: true,
+          };
+          yield* setClientSettings.handler(enabledSettings);
+          assert.lengthOf(templates, 2);
+          assert.include(viewLabels(templates[1]!), "Use Custom Frontend…");
+          assert.notInclude(viewLabels(templates[1]!), "Restore Bundled Frontend");
+
+          // With an active saved custom frontend, toggling Labs back off hides the picker
+          // while keeping the source label and Restore Bundled Frontend recovery item visible.
+          activeFrontend = { assetDirectory: "/tmp/custom-web-dist" };
+          yield* appSettings.setCustomFrontend({ directory: "/tmp/custom-web-dist" });
+          const disabledSettings: ClientSettings = {
+            ...enabledSettings,
+            customDesktopFrontendEnabled: false,
+          };
+          yield* setClientSettings.handler(disabledSettings);
+          assert.lengthOf(templates, 3);
+          const afterDisable = viewLabels(templates[2]!);
+          assert.notInclude(afterDisable, "Use Custom Frontend…");
+          assert.include(afterDisable, "/tmp/custom-web-dist");
+          assert.include(afterDisable, "Restore Bundled Frontend");
+
+          // Even if the saved preference was cleared while an in-memory custom frontend is still active,
+          // Restore Bundled Frontend remains available.
+          yield* appSettings.setCustomFrontend(null);
+          yield* menu.configure;
+          assert.lengthOf(templates, 4);
+          const inMemoryOnly = viewLabels(templates[3]!);
+          assert.notInclude(inMemoryOnly, "Use Custom Frontend…");
+          assert.include(inMemoryOnly, "Restore Bundled Frontend");
+        }).pipe(Effect.provide(DesktopApplicationMenu.layer.pipe(Layer.provideMerge(baseLayers))));
+      }),
   );
 });

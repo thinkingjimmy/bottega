@@ -22,6 +22,11 @@ import { applyLanguage, m, onLocaleChange } from "../i18n/messages.ts";
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopClientSettings from "../settings/DesktopClientSettings.ts";
 import * as DesktopUpdates from "../updates/DesktopUpdates.ts";
+// bottega: Gate custom desktop frontend menu entry behind the desktop Labs switch while preserving recovery.
+import {
+  buildCustomFrontendMenuItems,
+  readCustomFrontendLabsEnabled,
+} from "../bottega/customFrontendMenu.ts";
 import { pickCustomFrontend } from "./DesktopFrontendPicker.ts";
 import * as DesktopWindow from "./DesktopWindow.ts";
 
@@ -211,6 +216,8 @@ export const make = Effect.gen(function* () {
     const saved = (yield* settings.get).customFrontend;
     const active = frontend.current() !== undefined;
     const source = saved && ("server" in saved ? saved.server : saved.directory);
+    // bottega: Read the desktop Labs toggle before building View menu custom frontend entries.
+    const customFrontendLabsEnabled = yield* readCustomFrontendLabsEnabled(clientSettings);
     const chooseFrontend = pickCustomFrontend(
       settings.get.pipe(Effect.map((current) => current.customFrontend)),
       frontend.choose,
@@ -362,28 +369,16 @@ export const make = Effect.gen(function* () {
             accelerator: environment.platform === "darwin" ? "Alt+Command+I" : "Ctrl+Shift+I",
             click: mainContentsClick("toggleDevTools"),
           },
-          // bottega: Custom desktop frontend stays hidden until Bottega decides on the feature.
+          // bottega: Gate View -> Use Custom Frontend behind the desktop Labs toggle while preserving recovery.
           ...(!isHidden("custom-desktop-frontend")
-            ? [
-                {
-                  label: m(msg("Use Custom Frontend…")),
-                  click: () => runMenuEffect("use-custom-frontend", chooseFrontend),
-                },
-                ...(source
-                  ? [
-                      { label: source.replaceAll("&", "&&"), enabled: false },
-                      ...(!active
-                        ? [{ label: m(msg("Saved frontend unavailable")), enabled: false }]
-                        : []),
-                      {
-                        label: environment.isDevelopment
-                          ? m(msg("Restore Default Frontend"))
-                          : m(msg("Restore Bundled Frontend")),
-                        click: () => runMenuEffect("restore-frontend", frontend.restore),
-                      },
-                    ]
-                  : []),
-              ]
+            ? buildCustomFrontendMenuItems({
+                labsEnabled: customFrontendLabsEnabled,
+                source,
+                active,
+                isDevelopment: environment.isDevelopment,
+                onChoose: () => runMenuEffect("use-custom-frontend", chooseFrontend),
+                onRestore: () => runMenuEffect("restore-frontend", frontend.restore),
+              })
             : []),
           { type: "separator" },
           { label: m(msg("Actual Size")), accelerator: "CmdOrCtrl+0", click: zoomClick("reset") },

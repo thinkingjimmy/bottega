@@ -18,6 +18,9 @@ import {
   PinIcon,
   PinOffIcon,
   RefreshCwIcon,
+  // bottega: Icons for desktop thread pop-out and return actions in the command palette.
+  SquareArrowDownLeftIcon,
+  SquareArrowOutUpRightIcon,
   TimerIcon,
   Trash2Icon,
 } from "lucide-react";
@@ -49,6 +52,9 @@ const ICONS: Record<string, LucideIcon> = {
   pin: PinIcon,
   "pin-off": PinOffIcon,
   "refresh-cw": RefreshCwIcon,
+  // bottega: Icons for desktop thread pop-out and return actions in the command palette.
+  "square-arrow-down-left": SquareArrowDownLeftIcon,
+  "square-arrow-out-up-right": SquareArrowOutUpRightIcon,
   timer: TimerIcon,
   trash: Trash2Icon,
 };

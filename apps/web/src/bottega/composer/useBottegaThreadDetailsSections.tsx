@@ -90,17 +90,17 @@ export function useBottegaThreadDetailsSections(input: {
     folderIsRepo: input.folderIsRepo,
     taskFolder: input.taskFolder,
     reachesTracked,
-    includeRepositories:
-      useUnifiedCodeSection &&
-      input.offersGit &&
-      (input.visible.branch || input.visible.gitActions || input.visible.changes),
+    includeRepositories: useUnifiedCodeSection && input.offersGit && input.visible.repositories,
     activeBranch: codeBranchSummary,
   });
 
   const renderCodeSection = (density: "full" | "compact" | "essential"): ReactNode => {
     if (
       !input.offersGit ||
-      (!input.visible.branch && !input.visible.gitActions && !input.visible.changes)
+      (!input.visible.branch &&
+        !input.visible.gitActions &&
+        !input.visible.changes &&
+        !input.visible.repositories)
     ) {
       return null;
     }

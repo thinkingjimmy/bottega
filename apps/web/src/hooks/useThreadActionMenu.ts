@@ -63,6 +63,8 @@ import { useCopyToClipboard } from "./useCopyToClipboard";
 import { useNewThreadHandler } from "./useHandleNewThread";
 import { useClientSettings } from "./useSettings";
 import { canTurnThreadIntoProject, useThreadActions } from "./useThreadActions";
+// bottega: Share desktop thread pop-out menu actions across Top tab bar, chat header, and command palette.
+import { readThreadPopoutMenuState, toggleThreadPopout } from "../bottega/threadPopoutMenuAction";
 
 function failureToast(title: string, error: unknown) {
   toastManager.add(
@@ -113,6 +115,8 @@ export function useThreadActionMenu(input: {
   const confirmThreadDelete = useClientSettings((s) => s.confirmThreadDelete);
   const confirmThreadArchive = useClientSettings((s) => s.confirmThreadArchive);
   const timestampFormat = useClientSettings((s) => s.timestampFormat);
+  // bottega: Gate shared thread-menu pop-out actions behind the desktop Labs switch.
+  const threadPopoutWindowsEnabled = useClientSettings((s) => s.threadPopoutWindowsEnabled);
   const { copyToClipboard: copyPathToClipboard } = useCopyToClipboard<{ path: string }>({
     onError: (error) => failureToast(m(msg("Failed to copy path")), error),
   });
@@ -145,11 +149,14 @@ export function useThreadActionMenu(input: {
     const isRegeneratingTitle = thread.titleRegeneration != null;
     const snoozePresets = resolveSnoozePresets(now, timestampFormat, threadRef.environmentId);
     const groups = joinableGroups([thread]);
+    // bottega: Include desktop pop-out menu state in shared thread menus (Top tab bar, chat header, palette).
+    const popoutState = readThreadPopoutMenuState(threadRef, threadPopoutWindowsEnabled);
     const items = buildThreadActionMenuItems({
       canOperate: readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope),
       canTriage: threadTriagePermitted(threadRef.environmentId),
       canFind: onFind !== undefined,
       canRename: onStartRename !== undefined,
+      ...popoutState,
       ...(groups ? { grouped: !!thread.group, groups } : {}),
       branch: thread.branch ?? null,
       projectFilter: null,
@@ -228,6 +235,10 @@ export function useThreadActionMenu(input: {
           return;
         case "find":
           onFind?.(threadRef);
+          return;
+        // bottega: Support desktop pop-out and return from shared thread action menus.
+        case "popout":
+          toggleThreadPopout(threadRef, popoutState.isPoppedOut);
           return;
         case "project-settings": {
           const project = projects.find(

@@ -3,6 +3,8 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
+// bottega: Rebuild the native View menu when the custom desktop frontend Labs toggle changes.
+import { withCustomFrontendMenuRefresh } from "../../bottega/customFrontendMenuSync.ts";
 import { applyLanguage } from "../../i18n/messages.ts";
 import * as DesktopClientSettings from "../../settings/DesktopClientSettings.ts";
 import * as DesktopSnapShot from "../../snapShot/DesktopSnapShot.ts";
@@ -26,8 +28,14 @@ export const setClientSettings = DesktopIpc.makeIpcMethod({
   handler: Effect.fn("desktop.ipc.clientSettings.set")(function* (settings) {
     const clientSettings = yield* DesktopClientSettings.DesktopClientSettings;
     const snapShot = yield* DesktopSnapShot.DesktopSnapShot;
-    yield* clientSettings.set(settings);
-    yield* snapShot.configure(settings);
-    yield* applyLanguage(settings.language);
+    // bottega: Refresh the native View menu if the custom desktop frontend Labs toggle changed.
+    yield* withCustomFrontendMenuRefresh(
+      settings,
+      Effect.gen(function* () {
+        yield* clientSettings.set(settings);
+        yield* snapShot.configure(settings);
+        yield* applyLanguage(settings.language);
+      }),
+    );
   }),
 });

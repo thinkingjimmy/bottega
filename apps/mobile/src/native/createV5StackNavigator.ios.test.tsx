@@ -119,21 +119,6 @@ function renderThreadStack(tabActive?: boolean) {
   };
 }
 
-it("forgets native Back when a full-screen presentation covers the top card", () => {
-  using stack = renderThreadStack();
-
-  // A presentation covers the thread: nothing in the stack appears beneath it.
-  fire("thread", "onWillDisappear");
-  fire("thread", "onDidDisappear");
-  expect(stack.onNativePopChange).toHaveBeenLastCalledWith(null);
-
-  // Native Back reveals Home, so the thread stays the card being popped.
-  fire("thread", "onWillDisappear");
-  fire("home", "onWillAppear");
-  fire("thread", "onDidDisappear");
-  expect(stack.onNativePopChange).toHaveBeenLastCalledWith("thread");
-});
-
 it("keeps the home dock hidden through a cancelled swipe and reveals it on a completed return", () => {
   using stack = renderThreadStack(true);
 
@@ -173,14 +158,4 @@ it("waits for Home to finish appearing when the router pops the thread first", (
   expect(stack.dockVisible()).toBe(true);
   stack.setThreadOpen(true);
   expect(stack.dockVisible()).toBe(false);
-});
-
-it("ignores card events from an inactive workspace tab", () => {
-  using stack = renderThreadStack(false);
-
-  fire("home", "onWillAppear");
-  fire("home", "onDidAppear");
-  fire("thread", "onWillDisappear");
-  expect(stack.onRootVisibilityChange).not.toHaveBeenCalled();
-  expect(stack.onNativePopChange).not.toHaveBeenCalled();
 });

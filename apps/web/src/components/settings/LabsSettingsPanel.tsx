@@ -2,6 +2,8 @@
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 // bottega: Experimental desktop top tab bar toggle in Labs.
 import { TopTabBarLabRow } from "~/bottega/settings/TopTabBarLabRow";
+// bottega: Desktop-only Labs toggle for View -> Use Custom Frontend.
+import { CustomDesktopFrontendLabRow } from "~/bottega/settings/CustomDesktopFrontendLabRow";
 import { msg } from "gt-react";
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
 import { useAuth } from "@clerk/react";
@@ -52,6 +54,8 @@ export function LabsSettingsPanel() {
         {!isHidden("thread-popout-windows") && threadPopoutsSupported ? (
           <ThreadPopoutWindowsRow />
         ) : null}
+        {/* bottega: Desktop-only Labs toggle for View -> Use Custom Frontend. */}
+        <CustomDesktopFrontendLabRow />
         {/* Clerk is only mounted when this build has Bottega Connect. */}
         {!isHidden("guest-links") &&
           (hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : <GuestLinksRow />)}

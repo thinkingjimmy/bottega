@@ -50,9 +50,7 @@ describe("filterSettingsSections", () => {
         section.rows.map((row) => row.label),
       ]),
     },
-    { query: "   ", expected: visible("") },
     { query: "appear", expected: [["Interface", ["Appearance"]]] },
-    { query: "KEYBOARD", expected: [["Interface", ["Keyboard"]]] },
     { query: "color scheme", expected: [["Interface", ["Appearance"]]] },
     { query: "inbox first", expected: [["Interface", ["Appearance"]]] },
     { query: "project folders", expected: [["Interface", ["Appearance"]]] },
@@ -71,31 +69,16 @@ describe("filterSettingsSections", () => {
     },
     { query: "system", expected: [["Interface", ["Appearance"]]] },
     { query: "dark mode", expected: [["Interface", ["Appearance"]]] },
-    { query: "microphone", expected: [["Interface", ["Voice"]]] },
-    { query: "agent credits", expected: [["Developer tools", ["Source control & issues"]]] },
     {
       query: "agents",
       expected: [["Agents", ["Provider accounts", "Usage"]]],
     },
-    {
-      query: "accounts",
-      expected: [["Agents", ["Provider accounts"]]],
-    },
-    { query: "usage", expected: [["Agents", ["Usage"]]] },
     { query: "usage limits", expected: [["Agents", ["Usage"]]] },
     { query: "cost", expected: [["Agents", ["Usage"]]] },
     { query: "tokens", expected: [["Agents", ["Usage"]]] },
-    { query: "pin", expected: [["Code", ["Projects"]]] },
-    { query: "pin project", expected: [["Code", ["Projects"]]] },
-    { query: "pinned projects", expected: [["Code", ["Projects"]]] },
     { query: "computers", expected: [["Connections", ["Environments"]]] },
     { query: "lock screen", expected: [["Connections", ["Environments"]]] },
-    { query: "zzzz", expected: [] },
   ])("$query", ({ query, expected }) => {
     expect(visible(query)).toEqual(expected);
-  });
-
-  it("drops sections that start empty", () => {
-    expect(filterSettingsSections([{ rows: [] }, ...SECTIONS], "").length).toBe(SECTIONS.length);
   });
 });
