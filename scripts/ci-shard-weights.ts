@@ -21,7 +21,7 @@ const ANSI = /\u001B\[[0-9;]*m/g;
 const LOG_TIMESTAMP = /^\S+Z /;
 const FILE_LINE = /^\s*✓\s+(\S+\.test\.tsx?)\s+\(\d+ tests?[^)]*\)\s+(\d+)ms\s*$/;
 const FILE_COUNT = /^\s*Test Files\s+(\d+) passed \(\d+\)\s*$/;
-const DURATION = /^\s*Duration\s+([\d.]+)s\b/;
+const TEST_SHARE = /^\s*Duration\s.*\btests (\d+)%/;
 const SHARD = /--shard=(\d+)\/(\d+)\b/;
 
 export interface ShardLog {
@@ -30,8 +30,8 @@ export interface ShardLog {
   readonly count: number;
   /** Seconds that the tests of each file took. */
   readonly files: ReadonlyMap<string, number>;
-  /** Seconds that the whole shard took, with imports and setup. */
-  readonly duration: number;
+  /** The part of the shard's time that the tests took; the rest is imports, transforms and setup. */
+  readonly testShare: number;
 }
 
 // The reporter's file count guards the pattern: a file line that stops matching fails here
@@ -40,7 +40,7 @@ export function parseShardLog(log: string): ShardLog {
   const files = new Map<string, number>();
   let shard: RegExpExecArray | null = null;
   let fileCount: number | undefined;
-  let duration: number | undefined;
+  let testShare: number | undefined;
   for (const raw of log.split("\n")) {
     const line = raw.replace(ANSI, "").replace(LOG_TIMESTAMP, "");
     shard ??= SHARD.exec(line);
@@ -48,19 +48,19 @@ export function parseShardLog(log: string): ShardLog {
     if (file) files.set(file[1]!, Number(file[2]) / 1000);
     const count = FILE_COUNT.exec(line);
     if (count) fileCount = Number(count[1]);
-    const total = DURATION.exec(line);
-    if (total) duration = Number(total[1]);
+    const share = TEST_SHARE.exec(line);
+    if (share) testShare = Number(share[1]) / 100;
   }
   if (shard === null) throw new Error("the log does not say which shard it is");
-  if (fileCount === undefined || duration === undefined)
+  if (fileCount === undefined || !testShare)
     throw new Error("the log has no test summary; every server shard must have passed");
   if (files.size !== fileCount)
     throw new Error(`read ${files.size} test files, but the summary counts ${fileCount}`);
-  return { index: Number(shard[1]), count: Number(shard[2]), files, duration };
+  return { index: Number(shard[1]), count: Number(shard[2]), files, testShare };
 }
 
-// A file runs alone, so a shard takes its tests plus a fixed cost for each file (import,
-// transform, setup). A weight is the file's mean test time plus that mean cost.
+// A file costs its tests plus a fixed cost (import, transform, setup). A weight is the file's
+// mean test time plus that mean cost.
 // Each run must hold every shard once, and all runs the same test files: a run in which
 // only one shard ran again would otherwise replace every weight with that shard's files.
 export function shardWeights(runs: ReadonlyArray<ReadonlyArray<ShardLog>>): Record<string, number> {
@@ -74,11 +74,13 @@ export function shardWeights(runs: ReadonlyArray<ReadonlyArray<ShardLog>>): Reco
   if (fileSets.some((files) => files.symmetricDifference(fileSets[0]!).size > 0))
     throw new Error("the runs ran different test files; use runs of one commit");
   const shards = runs.flat();
+  // Files run side by side, so the shard's length says nothing about the cost of one file.
+  // The reporter's share of time in tests does.
   const perFileCost =
     shards
-      .map(({ files, duration }) => {
+      .map(({ files, testShare }) => {
         const tests = [...files.values()].reduce((sum, seconds) => sum + seconds, 0);
-        return (duration - tests) / files.size;
+        return (tests / testShare - tests) / files.size;
       })
       .reduce((sum, cost) => sum + cost, 0) / shards.length;
   const samples = new Map<string, number[]>();

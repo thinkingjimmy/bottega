@@ -294,8 +294,10 @@ jobs:
     timeout-minutes: 13
     strategy:
       fail-fast: false
-      # bottega: The files run one at a time and the shards carry equal loads (about 5 minutes
-      # each on these runners), so the slowest shard no longer sets the length of a run.
+      # bottega: The shards carry equal loads, and each runs three test files side by side:
+      # about 2 minutes of tests on these runners, against 4 with one file at a time. The server
+      # config keeps one file at a time for local runs. If a test fails here only under load,
+      # fix the test or take --fileParallelism out again.
       matrix:
         shard: [1, 2, 3, 4, 5, 6]
     steps:
@@ -320,7 +322,7 @@ jobs:
         timeout-minutes: 4
         uses: ./.github/actions/setup-chromium
       - timeout-minutes: 10
-        run: pnpm --dir apps/server run test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+        run: pnpm --dir apps/server run test --shard=${{ matrix.shard }}/${{ strategy.job-total }} --fileParallelism --maxWorkers=3
 
   acceptance:
     needs: changes
