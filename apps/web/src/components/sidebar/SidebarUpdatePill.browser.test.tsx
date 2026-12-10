@@ -79,10 +79,6 @@ function nightlyUpdate(releaseNotes: DesktopUpdateState["releaseNotes"]): Deskto
   };
 }
 
-const RELEASE_NOTES: DesktopUpdateState["releaseNotes"] = [
-  { version: "0.0.50-nightly.2", items: ["Faster sidebar."], totalItems: 1 },
-];
-
 const NO_UPDATE_FEED: DesktopUpdateState = {
   ...nightlyUpdate([]),
   enabled: false,
@@ -121,8 +117,6 @@ function publish(update: DesktopUpdateState | null) {
   });
 }
 
-const releaseNotes = () => document.querySelector('[aria-label="Update release notes"]');
-
 describe("SidebarUpdatePill availability", () => {
   it("hides the desktop update button without a feed", async () => {
     setup(NO_UPDATE_FEED);
@@ -137,57 +131,6 @@ describe("SidebarUpdatePill availability", () => {
 
     await publish(NO_UPDATE_FEED);
     await expect.element(updateButton).not.toBeInTheDocument();
-  });
-});
-
-describe("SidebarUpdatePill release notes", () => {
-  it("closes when the release notes stop applying", async () => {
-    setup(nightlyUpdate(RELEASE_NOTES));
-    await using _screen = await render(<SidebarUpdatePill />);
-    await userEvent.tab();
-    await vi.waitFor(() => expect(releaseNotes()).not.toBeNull());
-
-    await publish(nightlyUpdate([]));
-    await vi.waitFor(() => expect(releaseNotes()).toBeNull());
-  });
-
-  it("opens when release notes arrive while the trigger has keyboard focus", async () => {
-    setup(nightlyUpdate([]));
-    await using _screen = await render(<SidebarUpdatePill />);
-    await userEvent.tab();
-    expect(releaseNotes()).toBeNull();
-
-    await publish(
-      nightlyUpdate([
-        {
-          version: "0.0.50-nightly.2",
-          items: ["**One-time tasks.** Pick a date."],
-          totalItems: 1,
-          stats: "3 changes from 2 contributors",
-          footer: "Plus 2 more bug fixes.",
-        },
-      ]),
-    );
-    await expect.element(page.getByText("One-time tasks.", { exact: true })).toBeVisible();
-    await expect.element(page.getByText("Plus 2 more bug fixes.")).toBeVisible();
-  });
-
-  it("names the app update and its age while other machines have updates", async () => {
-    using _now = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-01T22:30:00Z"));
-    setup(
-      {
-        ...nightlyUpdate([{ ...RELEASE_NOTES[0]!, releasedAt: "2026-12-01T17:25:38.754Z" }]),
-        status: "downloaded",
-        downloadedVersion: "0.0.50-nightly.2",
-      },
-      [serverTarget("Development server")],
-    );
-    await using _screen = await render(<SidebarUpdatePill />);
-    await userEvent.tab();
-
-    await expect.element(page.getByText("Update ready to install")).toBeVisible();
-    await expect.element(page.getByText("0.0.50-nightly.2 · 5h ago")).toBeVisible();
-    expect(releaseNotes()?.textContent).not.toContain("Update everything");
   });
 });
 

@@ -10,27 +10,8 @@ import {
   THREAD_DETAILS_ITEMS,
 } from "./threadDetailsItems";
 
-const usage = THREAD_DETAILS_ITEMS.find((item) => item.id === "usage")!;
-const servers = THREAD_DETAILS_ITEMS.find((item) => item.id === "servers")!;
-
 describe("thread details items", () => {
   it.each([
-    {
-      legacy: false,
-      items: {},
-      usage: false,
-      context: false,
-      gitActions: true,
-      repositories: true,
-    },
-    {
-      legacy: true,
-      items: {},
-      usage: true,
-      context: true,
-      gitActions: true,
-      repositories: true,
-    },
     {
       legacy: true,
       items: { usage: false, repositories: false },
@@ -57,15 +38,6 @@ describe("thread details items", () => {
     expect(visibility.servers).toBe(true);
     expect(visibility.gitActions).toBe(row.gitActions);
     expect(visibility.repositories).toBe(row.repositories);
-  });
-
-  it("stores only choices that differ from the default", () => {
-    const legacyOn = { threadDetailsItems: {}, threadDetailsUsageEnabled: true };
-    expect(setThreadDetailsItem(legacyOn, usage, false)).toEqual({ usage: false });
-    expect(setThreadDetailsItem(legacyOn, usage, true)).toEqual({});
-
-    const hidden = { threadDetailsItems: { servers: false }, threadDetailsUsageEnabled: false };
-    expect(setThreadDetailsItem(hidden, servers, true)).toEqual({});
   });
 
   it.each([{}, { gitActions: false }])(

@@ -243,7 +243,9 @@ jobs:
               filters+=(--filter "$pkg")
             done
           fi
-          pnpm "${filters[@]}" -r --no-bail --workspace-concurrency=2 run test --maxWorkers=2
+          # bottega: Package tests do not depend on each other's test runs; --no-sort keeps
+          # heavy leaf packages like client-runtime and relay from running serially at the end.
+          pnpm "${filters[@]}" -r --no-bail --no-sort --workspace-concurrency=2 run test --maxWorkers=2
 
   # The website is a leaf package: nothing depends on it, so its changes never enter the
   # product suites. Its own build runs its i18n and SEO audits instead. Same event gate
