@@ -615,6 +615,7 @@
     ]
   ],
   "06377b5d61f6e8ce": "Aplikacja desktopowa",
+  "063c2e71580e8267": "beta custom frontend vite dev server build folder view menu restore bundled",
   "06488e13efb35ebc": "Lokalizacja worktree",
   "064952735a6b1186": "Odstęp",
   "064af21492c230de": "Nie udało się wysłać odpowiedzi. Spróbuj ponownie.",
@@ -1906,6 +1907,7 @@
   "14cd6f85bcc8f391": "Godziny",
   "14d579e8d08575cc": "Przesyłanie wiadomości",
   "14d74220c6daf9d9": "lub",
+  "14e0ddfa276889b0": "Show Use Custom Frontend in the View menu to load a local build folder or dev server.",
   "14e47f82040ceff1": "Clipboard API jest niedostępne podczas kopiowania polecenia.",
   "14ea8ab4aea36766": [
     [
@@ -2756,6 +2758,7 @@
       }
     ]
   ],
+  "1d86d5e1246738e9": "Custom desktop frontend",
   "1d8bf22baeef57f4": [
     "Oznacz ",
     [
@@ -8644,6 +8647,7 @@
   "5446e5374cd0f737": "Szukaj licencji open source",
   "544ca0669101a2cc": "Ten plik EPUB nie ma czytelnego pakietu.",
   "5457fbc422d4f616": "boring sidebar inbox folders project tree classic layout",
+  "54604e3f4e62f601": ["Odpiąć grupę \"", ["name"], "\"?"],
   "54621b78c1154894": [
     [
       "count",
@@ -16210,6 +16214,7 @@
   "9f3f07294dea7d56": "Włącz rozszerzenie",
   "9f42e4d4e7c6d292": "Sprawdzono powiązane pull requesty",
   "9f481f15058d36fd": ["Zakres diff: ", ["scope"]],
+  "9f574222c0dc9b59": "Przypnij grupę",
   "9f57a1daf0a75a15": "Historia sesji i dane logowania",
   "9f58b01fec98bc67": "AI call history",
   "9f601fccc54bd2e1": "Uruchom",
@@ -17040,6 +17045,7 @@
   "a7bf434e6b31c8fd": "Czas trwania animacji paneli",
   "a7bf7ffd893e5bb7": "Wpisz tekst w przeglądarce podglądu",
   "a7c420e54506ca34": "Trackery zgłoszeń",
+  "a7c968e6e1d16e87": "To przeniesie wątki grupy poza sekcję przypiętych.",
   "a7cada74ffde72c4": [
     [
       "count",
@@ -23648,6 +23654,7 @@
   "e638a508841acf95": "Zaloguj się do Bottega Connect tutaj, a następnie w aplikacji tym samym kontem.",
   "e638ba944fde98c2": "Trace",
   "e63d54d19bfab6c5": ["Usunięto ", ["server"]],
+  "e63f39d2dec63ede": "Odepnij grupę",
   "e64864f32abc0e2c": "Przesłanego załącznika nie udało się zweryfikować. Ponów, gdy serwer połączy się ponownie.",
   "e64a058cde21bcdc": "Zaktualizuj klienta i serwer do zgodnych wersji.",
   "e65136ce506339f5": "Wszystkie wybrane połączone środowiska muszą obsługiwać kontynuację po restarcie.",

@@ -572,6 +572,7 @@
     ]
   ],
   "06377b5d61f6e8ce": "Escritorio",
+  "063c2e71580e8267": "beta interfaz personalizada frontend vite servidor de desarrollo carpeta compilación menú ver restaurar incluida",
   "06488e13efb35ebc": "Ubicación de los worktrees",
   "064952735a6b1186": "Espaciador",
   "064af21492c230de": "No se pudo enviar tu respuesta. Inténtalo de nuevo.",
@@ -1827,6 +1828,7 @@
   "14cd6f85bcc8f391": "Horas",
   "14d579e8d08575cc": "Enviando el mensaje",
   "14d74220c6daf9d9": "o",
+  "14e0ddfa276889b0": "Muestra Usar interfaz personalizada en el menú Ver para cargar una carpeta de compilación local o un servidor de desarrollo.",
   "14e47f82040ceff1": "La API del portapapeles no está disponible al copiar el comando.",
   "14ea8ab4aea36766": [
     [
@@ -2643,6 +2645,7 @@
       }
     ]
   ],
+  "1d86d5e1246738e9": "Interfaz de escritorio personalizada",
   "1d8bf22baeef57f4": [
     "Marcar esta ",
     [
@@ -8187,6 +8190,7 @@
   "5446e5374cd0f737": "Buscar licencias de código abierto",
   "544ca0669101a2cc": "Este EPUB no tiene un paquete legible.",
   "5457fbc422d4f616": "barra lateral simple bandeja carpetas proyecto árbol clásico diseño",
+  "54604e3f4e62f601": ["¿Desfijar el grupo \"", ["name"], "\"?"],
   "54621b78c1154894": [
     [
       "count",
@@ -15331,6 +15335,7 @@
   "9f3f07294dea7d56": "Activa la extensión",
   "9f42e4d4e7c6d292": "Consultó las pull requests vinculadas",
   "9f481f15058d36fd": ["Alcance del diff: ", ["scope"]],
+  "9f574222c0dc9b59": "Fijar grupo",
   "9f57a1daf0a75a15": "Historial de sesiones e inicio de sesión",
   "9f58b01fec98bc67": "Historial de llamadas de IA",
   "9f601fccc54bd2e1": "Iniciar",
@@ -16096,6 +16101,7 @@
   "a7bf434e6b31c8fd": "Duración de la animación de los paneles",
   "a7bf7ffd893e5bb7": "Escribir en el navegador de vista previa",
   "a7c420e54506ca34": "Gestores de issues",
+  "a7c968e6e1d16e87": "Esto sacará los hilos del grupo de tu sección de fijados.",
   "a7cada74ffde72c4": [
     [
       "count",
@@ -22205,6 +22211,7 @@
   "e638a508841acf95": "Inicia sesión en Bottega Connect aquí y luego en la app con la misma cuenta.",
   "e638ba944fde98c2": "Traza",
   "e63d54d19bfab6c5": [["server"], " quitado"],
+  "e63f39d2dec63ede": "Desfijar grupo",
   "e64864f32abc0e2c": "No se pudo verificar el adjunto subido. Vuelve a intentarlo cuando el servidor se reconecte.",
   "e64a058cde21bcdc": "Actualiza el cliente y el servidor a versiones compatibles.",
   "e65136ce506339f5": "Todos los entornos conectados seleccionados deben admitir la continuación tras reinicios.",
