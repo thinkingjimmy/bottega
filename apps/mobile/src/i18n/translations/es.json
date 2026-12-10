@@ -3300,7 +3300,6 @@
   "3e3a40cbf9002768": "No se pudo clonar",
   "3e4009e52983e6cb": ["Copiar ", ["command"]],
   "3e40d8b828e2990d": ["Asegúrate de que Bottega se está ejecutando en ", ["host"], "."],
-  "3e466688c3bcba1c": "Actívalo en ambos ordenadores. Las acciones en PR requieren «Leer y actuar» en ambos. Solo se aplica a este teléfono.",
   "3e54b96ccd99a3d1": [
     [
       "count",
@@ -7779,7 +7778,6 @@
   "90ecdfedb06bde94": "Revisa la conexión del entorno y tus permisos de ajustes.",
   "90f531e74be9f1ea": ["¿Qué construimos en ", ["project"], "?"],
   "9102cb0042528fe0": "Modo de ejecución",
-  "91072d09ef4105dc": "Comparte datos y acciones de PR entre ordenadores que hayan iniciado sesión en la misma cuenta de alojamiento de código.",
   "911cf331aff7a987": "Editar etiquetas",
   "911df238f32f635f": "Abrir los documentos legales en el navegador externo",
   "912e399e7987bff4": "Has alcanzado el límite de perfiles. Elimina un perfil o importa en uno existente.",
@@ -12599,6 +12597,7 @@
   "e65bbe9fcd576a10": "Aceptar",
   "e67d305ddecc3b56": ["Usar la plantilla ", ["name"]],
   "e680f3baa388d993": "Buscar issues",
+  "e696c2502de3805e": "Comparte datos y acciones de PR entre ordenadores que hayan iniciado sesión en la misma cuenta de alojamiento de código. Actívalo en ambos ordenadores. Las acciones en PR requieren «Leer y actuar» en ambos. Solo se aplica a este teléfono.",
   "e697bbad1db9f49c": [["count"], " listos"],
   "e69cef7d18483f7d": "Tamaño de fuente personalizado",
   "e6a12b29a5c2e085": "Buscar paquetes",
@@ -13071,7 +13070,6 @@
   "ef321515d35aa916": "Instala una compilación más reciente de la app para activar las notificaciones",
   "ef377d50bcee71d5": "Sign in with the same Bottega account as your computer to discover and connect your computers automatically.",
   "ef47854ab3206640": "Emparejando…",
-  "ef48254bf55e62d7": "Compartir entre ordenadores",
   "ef53234e7822c472": "Conecta un entorno para ver y crear tareas programadas.",
   "ef5fd3138f95f318": "No se pudieron cargar todos los archivados",
   "ef6f24ec951d5f6b": [

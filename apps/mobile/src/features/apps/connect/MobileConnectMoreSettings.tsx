@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Notification permissions, Live Activity preference, connected computer count, and computer list.
- * [OUTPUT]: External collapsible "Advanced" heading revealing icon-free "Alerts" and "Cross-computer sharing" cards.
+ * [OUTPUT]: External collapsible "Advanced" heading revealing icon-free "Alerts" and "Share PR access" cards.
  * [POS]: Bottom of MobileConnectRouteScreen.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -308,7 +308,7 @@ export function MobileConnectMoreSettings({
             />
           </SettingsSection>
 
-          {/* Group 2: Cross-computer sharing (only when 2+ computers connected) */}
+          {/* Group 2: Share PR access (only when 2+ computers connected) */}
           {connectedComputerCount >= 2 ? (
             <MobileConnectCodeHostingSharingSection computers={computers} />
           ) : null}
