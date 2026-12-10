@@ -3795,6 +3795,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 : null
                             }
                             activeGroup={outline?.active}
+                            section={section}
                             // bottega: Pinned cards share the grouped sidebar's status presentation.
                             boringSidebarEnabled={boringSidebarEnabled}
                             navigationParent={
