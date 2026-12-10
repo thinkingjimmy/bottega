@@ -226,10 +226,11 @@ export function useUpdateEverything(
             });
             for (const machine of machinesById.values()) {
               if (machine.server === null) {
-                settleUpdateRunMachine(
-                  machine.environmentId,
-                  providerFailures.get(machine.environmentId) ?? null,
-                );
+                // bottega: Record providerFailure on providers-only batch machines so hub retries can reconcile them.
+                const failure = providerFailures.get(machine.environmentId) ?? null;
+                settleUpdateRunMachine(machine.environmentId, failure, {
+                  providerFailure: failure,
+                });
               }
             }
             const serversStartedAt = Date.now();
@@ -318,7 +319,11 @@ export function useUpdateEverything(
               localVersion: null,
             }),
         );
-        showUpdateEverythingResult(result(await Promise.all(outcome.servers)));
+        // bottega: Suppress duplicate in-session batch toast only when the expanded sidebar anchor displays all outcomes.
+        showUpdateEverythingResult(result(await Promise.all(outcome.servers)), {
+          suppressIfSidebarVisible: true,
+          localFailuresCount: localFailures.length,
+        });
       } catch (error) {
         setUpdateEverythingRun(() => null);
         throw error;

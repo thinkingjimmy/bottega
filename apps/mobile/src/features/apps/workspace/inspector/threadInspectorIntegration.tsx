@@ -152,7 +152,7 @@ export function ThreadWorkspaceInspector(
       navigation.setParams({ inspector: undefined });
     }
     if (handoff.kind === "push") {
-      if (handoff.underAgents !== undefined) {
+      if ("underAgents" in handoff && handoff.underAgents !== undefined) {
         navigation.dispatch(StackActions.push("ThreadAgents", handoff.underAgents));
       }
       navigation.dispatch(StackActions.push(handoff.routeName, handoff.params));

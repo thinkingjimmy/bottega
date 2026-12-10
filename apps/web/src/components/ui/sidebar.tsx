@@ -142,6 +142,13 @@ function useSidebarVisibility() {
   return isMobile ? openMobile : open;
 }
 
+// bottega: Allow sidebar controls rendered standalone in tests to read sidebar visibility without throwing.
+function useOptionalSidebarVisibility(): boolean | null {
+  const context = React.use(SidebarContext);
+  if (!context) return null;
+  return context.isMobile ? context.openMobile : context.open;
+}
+
 /** Whether the mobile sidebar sheet covers the page; false outside a SidebarProvider. */
 function useMobileSidebarSheetMounted() {
   const context = React.use(SidebarContext);
@@ -1119,6 +1126,7 @@ export {
   SidebarRail,
   SidebarTrigger,
   useMobileSidebarSheetMounted,
+  useOptionalSidebarVisibility,
   useSidebar,
   useSidebarMobile,
   useSidebarVisibility,

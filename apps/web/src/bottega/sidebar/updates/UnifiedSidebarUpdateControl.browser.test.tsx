@@ -1,0 +1,636 @@
+/**
+ * [INPUT]: UnifiedSidebarUpdateControl rendered via SidebarUpdatePill with live desktop, batch, server, and provider fixtures.
+ * [OUTPUT]: Browser coverage of fixed geometry, L1 hover enter/leave, Auto-Peek dedup, Hub retry confirmation, scoped navigation, and toast fallback.
+ * [POS]: Browser regression suite for the unified Option C sidebar update experience.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import { RegistryContext } from "@effect/atom-react";
+import { serverUpdateStateAtom } from "@t3tools/client-runtime/state/server";
+import {
+  EnvironmentId,
+  ProviderDriverKind,
+  ProviderInstanceId,
+  type DesktopUpdateState,
+  type ServerProvider,
+} from "@t3tools/contracts";
+import { describe, expect, it, vi } from "vite-plus/test";
+import { page, userEvent } from "vite-plus/test/browser";
+
+import "~/index.css";
+import type { ProviderUpdateCandidate } from "~/components/ProviderUpdateLaunchNotification.logic";
+import type { ServerUpdateOutcome, ServerUpdateTarget } from "~/components/ServerUpdateAction";
+import { SidebarUpdatePill } from "~/components/sidebar/SidebarUpdatePill";
+import type { UpdateEverythingMachine } from "~/components/sidebar/updateEverything.logic";
+import {
+  readUpdateEverythingRun,
+  setUpdateEverythingRun,
+  showUpdateEverythingResult,
+  waitForUpdateRestart,
+} from "~/components/sidebar/updateEverythingRun";
+import { SidebarProvider, SidebarTrigger } from "~/components/ui/sidebar";
+import { toastManager } from "~/components/ui/toast";
+import { respondToConfirmDialog, subscribeConfirmDialogHost } from "~/confirmDialog";
+import { appAtomRegistry } from "~/rpc/atomRegistry";
+import { act, fakeTimers, render } from "../../../../test/render";
+import {
+  isSidebarUpdateAnchorVisible,
+  recordServerUpdateOutcome,
+  resetSidebarUpdateSurface,
+} from "./sidebarUpdateSurface";
+
+const LOCAL_ENV = EnvironmentId.make("local-mac");
+const REMOTE_ENV = EnvironmentId.make("remote-mini");
+const FIXED_EPOCH = Date.parse("2026-12-10T10:10:00.000Z");
+
+const mocks = vi.hoisted(() => {
+  const desktopListeners = new Set<() => void>();
+  const providerListeners = new Set<() => void>();
+  return {
+    desktop: null as DesktopUpdateState | null,
+    machines: [] as ReadonlyArray<UpdateEverythingMachine>,
+    servers: [] as ReadonlyArray<ServerUpdateTarget>,
+    providerMachines: [] as ReadonlyArray<{
+      readonly environmentId: EnvironmentId;
+      readonly label: string;
+      readonly candidates: ReadonlyArray<ProviderUpdateCandidate>;
+    }>,
+    providersByEnvironment: new Map<EnvironmentId, ReadonlyArray<ServerProvider>>(),
+    updateOneProvider:
+      vi.fn<(environmentId: EnvironmentId, instanceId: ProviderInstanceId) => Promise<boolean>>(),
+    updateServer: vi.fn<(target: ServerUpdateTarget) => Promise<ServerUpdateOutcome>>(),
+    checkProviders: vi.fn<() => Promise<void>>(),
+    subscribeDesktop: (listener: () => void) => {
+      desktopListeners.add(listener);
+      return () => desktopListeners.delete(listener);
+    },
+    subscribeProviders: (listener: () => void) => {
+      providerListeners.add(listener);
+      return () => providerListeners.delete(listener);
+    },
+    notifyDesktop: () => {
+      for (const listener of desktopListeners) listener();
+    },
+    notifyProviders: () => {
+      for (const listener of providerListeners) listener();
+    },
+  };
+});
+
+vi.mock("~/state/desktopUpdate", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("~/state/desktopUpdate")>()),
+  useDesktopUpdateState: (await import("react")).useSyncExternalStore.bind(
+    null,
+    mocks.subscribeDesktop,
+    () => mocks.desktop,
+  ),
+}));
+vi.mock("~/state/environments", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("~/state/environments")>()),
+  useEnvironmentProviders: (await import("react")).useSyncExternalStore.bind(
+    null,
+    mocks.subscribeProviders,
+    () => mocks.providersByEnvironment,
+  ),
+}));
+vi.mock("~/env", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("~/env")>()),
+  isElectron: true,
+}));
+vi.mock("~/components/sidebar/useUpdateEverything", () => ({
+  useUpdateEverything: () => ({ machines: mocks.machines }),
+  useUpdateTargets: () => ({
+    machines: mocks.machines,
+    servers: mocks.servers,
+    skipped: [],
+    providers: {
+      machines: mocks.providerMachines,
+      updatingEnvironmentIds: new Set(),
+      updateOne: mocks.updateOneProvider,
+    },
+  }),
+}));
+vi.mock("~/components/ServerUpdateAction", () => ({
+  useServerUpdate: () => mocks.updateServer,
+}));
+vi.mock("~/components/ProviderUpdatesAction", () => ({
+  useCheckProviderUpdates: () => mocks.checkProviders,
+}));
+
+function makeDesktop(overrides: Partial<DesktopUpdateState> = {}): DesktopUpdateState {
+  return {
+    enabled: true,
+    status: "idle",
+    channel: "latest",
+    currentVersion: "0.1.24",
+    hostArch: "arm64",
+    appArch: "arm64",
+    runningUnderArm64Translation: false,
+    availableVersion: null,
+    downloadedVersion: null,
+    releaseNotes: [],
+    omittedReleaseCount: 0,
+    downloadPercent: null,
+    checkedAt: null,
+    message: null,
+    errorContext: null,
+    canRetry: false,
+    ...overrides,
+  };
+}
+
+function makeProviderCandidate(
+  driver: "claudeAgent" | "codex",
+  overrides: Partial<ServerProvider> = {},
+): ProviderUpdateCandidate {
+  return {
+    instanceId: ProviderInstanceId.make(driver),
+    driver: ProviderDriverKind.make(driver),
+    enabled: true,
+    installed: true,
+    version: "2.1.300",
+    status: "ready",
+    auth: { status: "authenticated" },
+    checkedAt: "2026-12-10T10:00:00.000Z",
+    models: [],
+    slashCommands: [],
+    skills: [],
+    versionAdvisory: {
+      status: "behind_latest",
+      currentVersion: "2.1.300",
+      latestVersion: "2.1.304",
+      updateCommand: "npm i -g claude",
+      canUpdate: true,
+      checkedAt: "2026-12-10T10:00:00.000Z",
+      message: "Update available.",
+    },
+    ...overrides,
+  } as ProviderUpdateCandidate;
+}
+
+function acquireFixture(): Disposable {
+  mocks.desktop = makeDesktop();
+  mocks.servers = [];
+  mocks.providerMachines = [];
+  mocks.machines = [
+    {
+      environmentId: LOCAL_ENV,
+      label: "MacBook Pro",
+      serverConfig: null,
+      connected: true,
+      hostedByThisApp: true,
+      canMaintain: true,
+      updateState: { status: "idle" },
+    },
+    {
+      environmentId: REMOTE_ENV,
+      label: "Mac mini",
+      serverConfig: null,
+      connected: true,
+      hostedByThisApp: false,
+      canMaintain: true,
+      updateState: { status: "idle" },
+    },
+  ];
+  mocks.providersByEnvironment = new Map();
+  mocks.updateOneProvider.mockReset().mockResolvedValue(true);
+  mocks.updateServer.mockReset().mockResolvedValue({ status: "updated" });
+  mocks.checkProviders.mockReset().mockResolvedValue(undefined);
+  setUpdateEverythingRun(() => null);
+  appAtomRegistry.set(serverUpdateStateAtom(LOCAL_ENV), { status: "idle" });
+  appAtomRegistry.set(serverUpdateStateAtom(REMOTE_ENV), { status: "idle" });
+  resetSidebarUpdateSurface();
+  return {
+    [Symbol.dispose]: () => {
+      setUpdateEverythingRun(() => null);
+      appAtomRegistry.set(serverUpdateStateAtom(LOCAL_ENV), { status: "idle" });
+      appAtomRegistry.set(serverUpdateStateAtom(REMOTE_ENV), { status: "idle" });
+      resetSidebarUpdateSurface();
+    },
+  };
+}
+
+describe("UnifiedSidebarUpdateControl", () => {
+  it("opens L1 hover preview on hover, stays open inside preview, and closes when pointer leaves", async () => {
+    using _fixture = acquireFixture();
+    mocks.desktop = makeDesktop({
+      status: "downloading",
+      availableVersion: "0.1.25",
+      downloadPercent: 62,
+    });
+
+    await using screen = await render(
+      <RegistryContext.Provider value={appAtomRegistry}>
+        <div className="flex items-center justify-between p-12">
+          <button type="button">Outside target</button>
+          <ul>
+            <SidebarUpdatePill />
+          </ul>
+        </div>
+      </RegistryContext.Provider>,
+    );
+
+    const anchor = screen.getByRole("button", { name: "Downloading update (62%)" });
+    await userEvent.hover(anchor);
+    const preview = page.getByText("Downloading 62%");
+    await expect.element(preview).toBeVisible();
+
+    await userEvent.hover(preview);
+    await expect.element(preview).toBeVisible();
+
+    await userEvent.hover(screen.getByRole("button", { name: "Outside target" }));
+    await expect.element(preview).not.toBeInTheDocument();
+  });
+
+  it("keeps a fixed 32x32 anchor with numeric countdown, auto-peeks without stealing focus, and postpones on Later", async () => {
+    using _fixture = acquireFixture();
+    await using screen = await render(
+      <RegistryContext.Provider value={appAtomRegistry}>
+        <div className="flex w-[260px] items-center gap-2 p-2">
+          <input aria-label="Composer" type="text" />
+          <ul className="flex min-w-0 flex-1 items-center">
+            <SidebarUpdatePill />
+          </ul>
+        </div>
+      </RegistryContext.Provider>,
+    );
+
+    const composer = screen.getByRole("textbox", { name: "Composer" });
+    await userEvent.click(composer);
+    expect(document.activeElement).toBe(composer.element());
+
+    let restartDecision!: Promise<boolean>;
+    await act(() => {
+      setUpdateEverythingRun(() => ({
+        localVersion: "0.1.25",
+        phase: "servers",
+        restartAt: null,
+        machines: [],
+      }));
+      restartDecision = waitForUpdateRestart(13_000);
+    });
+
+    const anchor = screen.container.querySelector<HTMLButtonElement>(
+      '[data-sidebar-update-anchor="true"]',
+    )!;
+    expect(anchor.offsetWidth).toBe(32);
+    expect(anchor.offsetHeight).toBe(32);
+    expect(anchor.getAttribute("data-update-glyph")).toBe("countdown");
+    const numberText = anchor.querySelector('[data-update-countdown-number="true"]')?.textContent;
+    expect(numberText).toMatch(/^\d+$/);
+
+    const peekLater = page.getByRole("button", { name: "Later" });
+    await expect.element(peekLater).toBeVisible();
+    expect(document.activeElement).toBe(composer.element());
+
+    await userEvent.click(page.getByRole("button", { name: "Collapse preview" }));
+    await expect.element(peekLater).not.toBeInTheDocument();
+    expect(anchor.getAttribute("data-update-glyph")).toBe("countdown");
+
+    await userEvent.click(anchor);
+    await expect.element(page.getByText("Update center")).toBeVisible();
+    await userEvent.click(page.getByRole("button", { name: "Later" }));
+    expect(await restartDecision).toBe(false);
+  });
+
+  it("auto-peeks failures once without re-peeking remaining items after dismissing one, confirms server retry, and routes eligible provider retries", async () => {
+    using _fixture = acquireFixture();
+    const failedClaude = makeProviderCandidate("claudeAgent", {
+      updateState: {
+        status: "failed",
+        startedAt: "2026-12-10T10:01:00.000Z",
+        finishedAt: "2026-12-10T10:02:00.000Z",
+        message: "Package checksum failed.",
+        output: null,
+      },
+    });
+    const remoteTarget: ServerUpdateTarget = {
+      environmentId: REMOTE_ENV,
+      serverLabel: "Mac mini",
+      selfUpdate: "boot-service",
+      targetVersion: "0.1.25",
+    };
+    mocks.providerMachines = [
+      { environmentId: LOCAL_ENV, label: "MacBook Pro", candidates: [failedClaude] },
+    ];
+
+    const confirmHostCalls: number[] = [];
+    const unsubscribeConfirm = subscribeConfirmDialogHost(() => {
+      confirmHostCalls.push(1);
+    });
+    using _confirmHost = { [Symbol.dispose]: unsubscribeConfirm };
+
+    await using screen = await render(
+      <RegistryContext.Provider value={appAtomRegistry}>
+        <ul>
+          <SidebarUpdatePill />
+        </ul>
+      </RegistryContext.Provider>,
+    );
+
+    await act(() => {
+      mocks.providersByEnvironment = new Map([[LOCAL_ENV, [failedClaude]]]);
+      recordServerUpdateOutcome({
+        environmentId: REMOTE_ENV,
+        serverLabel: "Mac mini",
+        targetVersion: "0.1.25",
+        status: "failed",
+        message: "Connection timed out.",
+        finishedAt: FIXED_EPOCH,
+        target: remoteTarget,
+      });
+      mocks.notifyProviders();
+    });
+
+    const anchor = screen.container.querySelector<HTMLButtonElement>(
+      '[data-sidebar-update-anchor="true"]',
+    )!;
+    expect(anchor.getAttribute("data-update-glyph")).toBe("failed");
+    expect(anchor.querySelector('[data-update-failure-count="2"]')?.textContent).toBe("2");
+
+    await expect.element(page.getByText("2 updates failed")).toBeVisible();
+    await userEvent.click(page.getByRole("button", { name: "Collapse preview" }));
+    await expect.element(page.getByText("2 updates failed")).not.toBeInTheDocument();
+
+    // Open L2 Hub -> verify grouping, eligible provider retry, and server retry confirmation.
+    await userEvent.click(anchor);
+    await expect.element(page.getByText("Update center")).toBeVisible();
+    await expect.element(page.getByText("This computer · MacBook Pro")).toBeVisible();
+    await expect.element(page.getByText("Mac mini")).toBeVisible();
+
+    const retryButtons = page.getByRole("button", { name: "Retry", exact: true });
+    await userEvent.click(retryButtons.first());
+    expect(mocks.updateOneProvider).toHaveBeenCalledExactlyOnceWith(
+      LOCAL_ENV,
+      failedClaude.instanceId,
+    );
+
+    // Standalone server retry asks for restart confirmation before calling updateServer.
+    await userEvent.click(retryButtons.nth(1));
+    expect(confirmHostCalls.length).toBeGreaterThan(0);
+    expect(mocks.updateServer).not.toHaveBeenCalled();
+    await act(() => {
+      respondToConfirmDialog(false);
+    });
+    expect(mocks.updateServer).not.toHaveBeenCalled();
+
+    // Dismissing Claude leaves Mac mini -> closing Hub must NOT re-open Auto-Peek for Mac mini.
+    await userEvent.click(page.getByRole("button", { name: "Dismiss Claude" }));
+    await userEvent.keyboard("{Escape}");
+    await expect.element(page.getByText("Update center")).not.toBeInTheDocument();
+    expect(document.querySelector("[data-update-auto-peek]")).toBeNull();
+    expect(anchor.getAttribute("data-update-glyph")).toBe("failed");
+
+    // Re-open Hub and jump straight to SoftwareUpdatesDialog.
+    await userEvent.click(anchor);
+    await userEvent.click(page.getByRole("button", { name: "Manage all updates" }));
+    await expect.element(page.getByRole("dialog", { name: "Software updates" })).toBeVisible();
+  });
+
+  it("navigates to the scoped remote environment and instance when opening unchanged provider details", async () => {
+    using _fixture = acquireFixture();
+    const unchangedRemoteCodex = makeProviderCandidate("codex", {
+      updateState: {
+        status: "unchanged",
+        startedAt: "2026-12-10T10:01:00.000Z",
+        finishedAt: "2026-12-10T10:02:00.000Z",
+        message: "Installed version did not change.",
+        output: null,
+      },
+    });
+
+    await using screen = await render(
+      <RegistryContext.Provider value={appAtomRegistry}>
+        <ul>
+          <SidebarUpdatePill />
+        </ul>
+      </RegistryContext.Provider>,
+    );
+
+    await act(() => {
+      mocks.providersByEnvironment = new Map([[REMOTE_ENV, [unchangedRemoteCodex]]]);
+      mocks.notifyProviders();
+    });
+
+    await expect.element(page.getByText("Codex still needs an update")).toBeVisible();
+    await userEvent.click(page.getByRole("button", { name: "View details" }));
+    await vi.waitFor(() => {
+      expect(screen.router?.state.location.pathname).toBe("/settings/providers");
+      expect(screen.router?.state.location.search).toEqual({
+        environmentId: REMOTE_ENV,
+        instanceId: unchangedRemoteCodex.instanceId,
+      });
+    });
+  });
+
+  it("morphs to emerald check for 3s without peeking or toasting when sidebar is open, and falls back to toast when collapsed", async () => {
+    using _fixture = acquireFixture();
+    const initialViewport = { width: window.innerWidth, height: window.innerHeight };
+    await page.viewport(1280, 800);
+    await using _restoreViewport = {
+      [Symbol.asyncDispose]: () => page.viewport(initialViewport.width, initialViewport.height),
+    };
+    using toastAdd = vi.spyOn(toastManager, "add");
+
+    await using screen = await render(
+      <RegistryContext.Provider value={appAtomRegistry}>
+        <SidebarProvider defaultOpen>
+          <SidebarTrigger aria-label="Collapse sidebar" />
+          <ul>
+            <SidebarUpdatePill />
+          </ul>
+        </SidebarProvider>
+      </RegistryContext.Provider>,
+    );
+    using _timers = fakeTimers();
+
+    expect(isSidebarUpdateAnchorVisible()).toBe(true);
+
+    await act(() => {
+      showUpdateEverythingResult(
+        {
+          localVersion: null,
+          updatedServers: 1,
+          updatedProviders: 0,
+          failures: [],
+          restarting: [],
+        },
+        { suppressIfSidebarVisible: true },
+      );
+    });
+
+    const anchor = screen.container.querySelector<HTMLButtonElement>(
+      '[data-sidebar-update-anchor="true"]',
+    )!;
+    expect(toastAdd).not.toHaveBeenCalled();
+    expect(anchor.getAttribute("data-update-glyph")).toBe("success");
+    expect(document.querySelector("[data-update-auto-peek]")).toBeNull();
+
+    await act(() => {
+      vi.advanceTimersByTime(3_100);
+    });
+    expect(anchor.getAttribute("data-update-glyph")).toBe("idle");
+
+    await act(() => {
+      screen.container.querySelector<HTMLButtonElement>('[aria-label="Collapse sidebar"]')?.click();
+    });
+    expect(isSidebarUpdateAnchorVisible()).toBe(false);
+
+    await act(() => {
+      showUpdateEverythingResult(
+        {
+          localVersion: null,
+          updatedServers: 1,
+          updatedProviders: 0,
+          failures: [],
+          restarting: [],
+        },
+        { suppressIfSidebarVisible: true },
+      );
+    });
+    expect(toastAdd).toHaveBeenCalledOnce();
+  });
+
+  it("renders fixed 28x28 in TopTabBar without suppressing fallback toasts", async () => {
+    using _fixture = acquireFixture();
+    await using screen = await render(
+      <RegistryContext.Provider value={appAtomRegistry}>
+        <ul>
+          <SidebarUpdatePill placement="top-bar" />
+        </ul>
+      </RegistryContext.Provider>,
+    );
+
+    expect(isSidebarUpdateAnchorVisible()).toBe(false);
+    const anchor = screen.container.querySelector<HTMLButtonElement>(
+      '[data-sidebar-update-anchor="true"]',
+    )!;
+    expect(anchor.offsetWidth).toBe(28);
+    expect(anchor.offsetHeight).toBe(28);
+  });
+
+  it("blocks provider retry right before execution when a server update starts on the same device", async () => {
+    using _fixture = acquireFixture();
+    const failedClaude = makeProviderCandidate("claudeAgent", {
+      updateState: {
+        status: "failed",
+        startedAt: "2026-12-10T10:01:00.000Z",
+        finishedAt: "2026-12-10T10:02:00.000Z",
+        message: "Package checksum failed.",
+        output: null,
+      },
+    });
+    mocks.providerMachines = [
+      { environmentId: LOCAL_ENV, label: "MacBook Pro", candidates: [failedClaude] },
+    ];
+
+    await using screen = await render(
+      <RegistryContext.Provider value={appAtomRegistry}>
+        <div className="flex h-screen items-end p-8">
+          <ul>
+            <SidebarUpdatePill />
+          </ul>
+        </div>
+      </RegistryContext.Provider>,
+    );
+
+    await act(() => {
+      mocks.providersByEnvironment = new Map([[LOCAL_ENV, [failedClaude]]]);
+      mocks.notifyProviders();
+    });
+
+    const anchor = screen.container.querySelector<HTMLButtonElement>(
+      '[data-sidebar-update-anchor="true"]',
+    )!;
+    await userEvent.click(anchor);
+    await expect.element(page.getByText("Update center")).toBeVisible();
+
+    // A standalone server update starts on this device right before Retry is clicked.
+    appAtomRegistry.set(serverUpdateStateAtom(LOCAL_ENV), {
+      status: "running",
+      stage: "downloading",
+      fromVersion: "0.1.24",
+      targetVersion: "0.1.25",
+    });
+
+    await userEvent.click(page.getByRole("button", { name: "Retry", exact: true }).first());
+    expect(mocks.updateOneProvider).not.toHaveBeenCalled();
+  });
+
+  it("reconciles batch provider failure after Retry all so a succeeding server retry settles and closes the batch", async () => {
+    using _fixture = acquireFixture();
+    const failedClaude = makeProviderCandidate("claudeAgent", {
+      updateState: {
+        status: "failed",
+        startedAt: "2026-12-10T10:01:00.000Z",
+        finishedAt: "2026-12-10T10:02:00.000Z",
+        message: "Claude failed.",
+        output: null,
+      },
+    });
+    const remoteTarget: ServerUpdateTarget = {
+      environmentId: REMOTE_ENV,
+      serverLabel: "Mac mini",
+      selfUpdate: "boot-service",
+      targetVersion: "0.1.25",
+    };
+    mocks.providerMachines = [
+      { environmentId: REMOTE_ENV, label: "Mac mini", candidates: [failedClaude] },
+    ];
+    const callOrder: string[] = [];
+    mocks.updateOneProvider.mockImplementation(async () => {
+      callOrder.push("provider");
+      return true;
+    });
+    mocks.updateServer.mockImplementation(async () => {
+      callOrder.push("server");
+      return { status: "updated" };
+    });
+
+    await using screen = await render(
+      <RegistryContext.Provider value={appAtomRegistry}>
+        <div className="flex h-screen items-end p-8">
+          <ul>
+            <SidebarUpdatePill />
+          </ul>
+        </div>
+      </RegistryContext.Provider>,
+    );
+
+    await act(() => {
+      mocks.providersByEnvironment = new Map([[REMOTE_ENV, [failedClaude]]]);
+      setUpdateEverythingRun(() => ({
+        localVersion: null,
+        phase: "servers",
+        restartAt: null,
+        machines: [
+          {
+            environmentId: REMOTE_ENV,
+            label: "Mac mini",
+            updatesProviders: true,
+            server: remoteTarget,
+            handedOffVersion: null,
+            startedAt: FIXED_EPOCH - 10_000,
+            result: "failed",
+            failure: "Server timed out.",
+            providerFailure: "Claude failed.",
+          },
+        ],
+      }));
+      mocks.notifyProviders();
+    });
+
+    const anchor = screen.container.querySelector<HTMLButtonElement>(
+      '[data-sidebar-update-anchor="true"]',
+    )!;
+    await userEvent.click(anchor);
+    await expect.element(page.getByText("Update center")).toBeVisible();
+
+    await userEvent.click(page.getByRole("button", { name: "Retry all" }));
+
+    await vi.waitFor(() => {
+      expect(callOrder).toEqual(["provider", "server"]);
+      expect(readUpdateEverythingRun()).toBeNull();
+    });
+  });
+});

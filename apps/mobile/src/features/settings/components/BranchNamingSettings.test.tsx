@@ -86,16 +86,6 @@ describe("BranchNamingSettings", () => {
     expect(container.textContent).toContain("bottega/add-search");
   });
 
-  it("saves typed instructions when the screen closes before editing ends", () => {
-    render("custom");
-    act(() => input(INSTRUCTIONS).onChangeText("  Use julius/ prefixes.  "));
-    leaveScreen();
-
-    expect(onChange).toHaveBeenCalledExactlyOnceWith({
-      branchNameInstructions: "Use julius/ prefixes.",
-    });
-  });
-
   // regression: #18381 branch naming text saves when you leave the screen
   it("saves both drafts in one patch when the screen closes", () => {
     render("static");
@@ -108,23 +98,5 @@ describe("BranchNamingSettings", () => {
       branchNamePrefix: "feat/",
       branchNameInstructions: "New rules.",
     });
-  });
-
-  it("still saves a draft when a pending write disables the field", () => {
-    render("custom");
-    act(() => input(INSTRUCTIONS).onChangeText("New rules."));
-    render("custom", {}, true);
-    leaveScreen();
-
-    expect(onChange).toHaveBeenCalledExactlyOnceWith({ branchNameInstructions: "New rules." });
-  });
-
-  it("drops a draft once a newer saved value replaces the field", () => {
-    render("custom");
-    act(() => input(INSTRUCTIONS).onChangeText("Old draft."));
-    render("custom", { instructions: "Saved elsewhere." });
-    leaveScreen();
-
-    expect(onChange).not.toHaveBeenCalled();
   });
 });

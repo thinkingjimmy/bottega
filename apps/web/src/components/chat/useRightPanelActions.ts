@@ -25,6 +25,8 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { useDiffPanelStore } from "../../diffPanelStore";
+// bottega: Mirror DiffPanel's repository-switch base reset when opening Changes from ThreadDetailsPanel.
+import { selectThreadDiffRepositoryForChanges } from "~/bottega/composer/openThreadChangesInDiffPanel";
 import { type ThreadPanelPresentation } from "../../rightPanelLayout";
 import {
   selectThreadPanelOpen,
@@ -163,7 +165,11 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     onDiffPanelOpen?.();
   };
   const addDiffSurfaceStable = useStableCallback(addDiffSurface);
-  const openChangesFromThreadPanel = () => {
+  // bottega: Allow opening Changes directly for a specific repository, clearing stale baseRef on switch.
+  const openChangesFromThreadPanel = (repositoryPath?: string | null) => {
+    if (activeThreadRef) {
+      selectThreadDiffRepositoryForChanges(activeThreadRef, repositoryPath);
+    }
     addDiffSurface();
   };
   const openChangesFromThreadPanelStable = useStableCallback(openChangesFromThreadPanel);

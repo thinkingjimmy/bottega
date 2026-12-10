@@ -50,6 +50,12 @@ import { RunningThreadKeepAlive } from "../components/desktop/RunningThreadKeepA
 import { ReopenClosedViewShortcut } from "../components/ReopenClosedViewShortcut";
 import { ProjectCloneToastCoordinator } from "../components/ProjectCloneToastCoordinator";
 import { ConnectDeviceApprovalCoordinator } from "../components/ConnectDeviceApprovalCoordinator";
+// bottega: Surface background host reconnecting/offline status in the bottom-right unified toast slot.
+import { EnvironmentConnectionToastCoordinator } from "../bottega/toast/EnvironmentConnectionToastCoordinator";
+// bottega: Surface the Apple Silicon Rosetta architecture warning in the bottom-right toast slot.
+import { DesktopArchitectureToastCoordinator } from "../bottega/toast/DesktopArchitectureToastCoordinator";
+// bottega: Surface severe host memory and disk pressure in the bottom-right toast slot.
+import { HostPressureToastCoordinator } from "../bottega/toast/HostPressureToastCoordinator";
 import { ChatGptWelcomeCoordinator } from "../components/settings/ChatGptWelcomeCoordinator";
 import { ThemeEditorHost } from "../components/settings/ThemeEditorHost";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
@@ -237,6 +243,12 @@ function RootRouteBranch() {
       <ThreadWorkspaceDialogHost />
       <ProjectCloneToastCoordinator />
       <ConnectDeviceApprovalCoordinator />
+      {/* bottega: Surface background host reconnecting/offline status when the active thread is on another host or page. */}
+      <EnvironmentConnectionToastCoordinator />
+      {/* bottega: Surface the Apple Silicon Rosetta architecture warning in the bottom-right toast slot. */}
+      <DesktopArchitectureToastCoordinator />
+      {/* bottega: Surface severe host memory and disk pressure in the bottom-right toast slot. */}
+      <HostPressureToastCoordinator />
       <AddProjectToMachineDialogHost />
       <UseInAnotherAppDialogHost />
       {import.meta.env.DEV && primaryEnvironmentAuthenticated ? <DevReplayHost /> : null}

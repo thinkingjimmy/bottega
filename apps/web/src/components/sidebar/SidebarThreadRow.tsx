@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// bottega: Gate inline host pressure warning icon via BOTTEGA_HIDDEN_FEATURES.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { formatModelSlugName } from "@t3tools/shared/model";
 import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
@@ -124,10 +126,12 @@ import {
   type EnvironmentListIssue,
 } from "@t3tools/client-runtime/bottega/environment-availability";
 import {
+  resolveSidebarConnectionTopStatus,
   SidebarEnvironmentCompactLane,
   SidebarEnvironmentMetaSlot,
   SidebarEnvironmentSingleLineIndicator,
   SidebarEnvironmentStatusBadge,
+  SidebarEnvironmentStatusDot,
   SidebarEnvironmentWideLane,
   useSidebarRowEnvironmentAvailability,
 } from "~/bottega/sidebar/SidebarEnvironmentStatusBadge";
@@ -690,7 +694,16 @@ const TOP_STATUS_ICONS = {
   woke: SnoozeStatusIcon,
 } as const;
 
-function TopStatusIcon(props: { icon: keyof typeof TOP_STATUS_ICONS; className: string }) {
+function TopStatusIcon(props: {
+  icon: keyof typeof TOP_STATUS_ICONS;
+  className: string;
+  // bottega: Quiet dot for connecting, reconnecting, and offline top statuses.
+  connectionAvailability?: EnvironmentListIssue | undefined;
+}) {
+  // bottega: Replace the amber unplug icon with the neutral Bottega host availability dot.
+  if (props.icon === "connection" && props.connectionAvailability) {
+    return <SidebarEnvironmentStatusDot availability={props.connectionAvailability} />;
+  }
   const Icon = TOP_STATUS_ICONS[props.icon];
   return <Icon aria-hidden className={cn("shrink-0", props.className)} />;
 }
@@ -705,6 +718,8 @@ export const SIDEBAR_DRAFT_STATUS = {
 export function SidebarStatusLabel(props: {
   icon: keyof typeof TOP_STATUS_ICONS;
   className: string;
+  // bottega: Forward host availability so card rows share the quiet connection dot.
+  connectionAvailability?: EnvironmentListIssue | undefined;
   children: ReactNode;
 }) {
   return (
@@ -714,7 +729,11 @@ export function SidebarStatusLabel(props: {
         props.className,
       )}
     >
-      <TopStatusIcon icon={props.icon} className="size-4" />
+      <TopStatusIcon
+        icon={props.icon}
+        className="size-4"
+        connectionAvailability={props.connectionAvailability}
+      />
       <SidebarStatusText>{props.children}</SidebarStatusText>
     </span>
   );
@@ -1029,20 +1048,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                             className: "text-success-foreground",
                           }
                         : null;
-  // bottega: Distinguish active connecting/reconnecting top status from muted offline status.
-  const topStatus =
-    status === "connecting" || status === "reconnecting" || status === "offline"
-      ? {
-          label:
-            status === "connecting"
-              ? gt`Connecting`
-              : status === "reconnecting"
-                ? gt`Reconnecting`
-                : gt`Offline`,
-          icon: "connection" as const,
-          className: status === "offline" ? "text-muted-foreground" : "text-warning-foreground",
-        }
-      : runStatus;
+  // bottega: Delegate quiet connecting, reconnecting, and offline top statuses to the Bottega sidebar module.
+  const connectionTopStatus = resolveSidebarConnectionTopStatus(status, gt);
+  const topStatus = connectionTopStatus ?? runStatus;
   const isDraftStatus = topStatus?.icon === "draft";
   const showWorkingSpinner = props.boringSidebarEnabled && topStatus?.icon === "working";
   // bottega: Grouped rows carry the completion label in the accessible row name.
@@ -1290,7 +1298,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   ) : showWorkingSpinner ? (
     <Spinner aria-hidden size="md" />
   ) : topStatus ? (
-    <SidebarStatusLabel icon={topStatus.icon} className={topStatus.className}>
+    // bottega: Pass host availability so card rows render the quiet connection dot.
+    <SidebarStatusLabel
+      icon={topStatus.icon}
+      className={topStatus.className}
+      connectionAvailability={connectionTopStatus?.availability}
+    >
       {/* Not a live region: a collapsed sidebar is inert, so
         BackgroundThreadAnnouncer and the open thread's
         timeline speak status changes instead. */}
@@ -1456,7 +1469,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   );
   const showPin =
     props.isPinned && (!sortable?.isDragging || (props.dragOverPinned && props.dropVerb === null));
-  const hostPressureIcon = (
+  // bottega: Hide inline host pressure warning icon in sidebar rows; HostPressureToastCoordinator and hover tooltips surface pressure.
+  const hostPressureIcon = isHidden("sidebar-host-pressure") ? null : (
     <SidebarThreadHostPressureIcon environmentId={thread.environmentId} threadId={thread.id} />
   );
 
@@ -1901,7 +1915,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                           <Spinner aria-hidden size="xs" />
                         ) : (
                           <>
-                            <TopStatusIcon icon={topStatus.icon} className="size-3" />
+                            {/* bottega: Pass host availability so compact rows render the quiet connection dot. */}
+                            <TopStatusIcon
+                              icon={topStatus.icon}
+                              className="size-3"
+                              connectionAvailability={connectionTopStatus?.availability}
+                            />
                             <SidebarStatusText>{visibleStatusLabel}</SidebarStatusText>
                           </>
                         )}

@@ -35,18 +35,15 @@ import type {
 } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import * as Option from "effect/Option";
-import { memo, useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { memo, useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from "react";
 import { useDeadlinePassed } from "../hooks/useDeadline";
 import { useNowSecond } from "../hooks/useNowSecond";
 import { flushSync } from "react-dom";
 import {
   CheckIcon,
   ChevronDownIcon,
-  CloudDownloadIcon,
   CloudUploadIcon,
   GitBranchPlusIcon,
-  GitCommitIcon,
-  InfoIcon,
   LockIcon,
   GlobeIcon,
   // bottega: Distinguish split action menus from inline collapsible chevrons.
@@ -58,14 +55,9 @@ import { Spinner } from "~/components/ui/spinner";
 import { Toggle, ToggleGroup } from "~/components/ui/toggle-group";
 import { cn } from "~/lib/utils";
 import {
-  buildMenuItems,
   formatGitActionElapsed,
   GIT_ACTION_SUCCESS_VISIBLE_MS,
-  hasUsableGitMenuContent,
   type GitActionProgressPresentation,
-  type GitActionIconName,
-  type GitActionMenuItem,
-  type GitQuickAction,
   type DefaultBranchConfirmableAction,
   requiresDefaultBranchConfirmation,
   resolveChangesTotals,
@@ -74,9 +66,7 @@ import {
   resolveGitActionProgressPresentation,
   resolveGitActionResultToastTiming,
   resolveLiveThreadBranchUpdate,
-  getMenuActionDisabledReason,
   resolveThreadBranchMetadataPatch,
-  resolveQuickAction,
   resolveThreadBranchUpdate,
 } from "./GitActionsControl.logic";
 import { WizardPopup, WizardHeader, WizardSteps, WizardPanel, WizardFooter } from "./ui/wizard";
@@ -117,11 +107,7 @@ import {
   branchChangesStatusRevision,
   revisionedQuery,
 } from "@t3tools/client-runtime/state/revisionedQuery";
-import {
-  selectThreadBranchBaseRef,
-  useDiffPanelSessionStore,
-  useDiffPanelStore,
-} from "~/diffPanelStore";
+import { useDiffPanelSessionStore, useDiffPanelStore } from "~/diffPanelStore";
 import { useClientSettings } from "~/hooks/useSettings";
 import { serverEnvironment } from "~/state/server";
 import { sourceControlEnvironment } from "~/state/sourceControl";
@@ -138,8 +124,21 @@ import {
   THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS,
   THREAD_DETAILS_PANEL_SPLIT_SEPARATOR_CLASS,
 } from "./chat/threadDetailsPanelStyles";
-// bottega: Two-line Changes row keeps the comparison base readable beside large diff counts.
+// bottega: Single-line Changes row keeps the comparison base in its tooltip and accessible name.
 import { ThreadDetailsChangesRow } from "~/bottega/composer/ThreadDetailsChangesRow";
+// bottega: Delegate PR-integrated split-button UI and overflow rendering to Bottega helpers.
+import {
+  BottegaGitOverflowMenuItems,
+  BottegaGitQuickActionIcon,
+  resolveBottegaQuickActionToneClass,
+} from "~/bottega/composer/GitActionsControlHelpers";
+import { selectThreadRepoBranchBaseRef } from "~/bottega/composer/openThreadChangesInDiffPanel";
+import {
+  buildBottegaOverflowItems,
+  hasUsableBottegaGitMenuContent,
+  resolveBottegaQuickAction,
+  type RepoPrWorkflow,
+} from "~/bottega/composer/threadDetailsGitPrActions";
 import { getSourceControlPresentation, sourceControlIcon } from "~/sourceControlPresentation";
 import {
   isSourceControlProviderOffered,
@@ -172,6 +171,9 @@ interface GitActionsViewProps {
   showChanges?: boolean;
   // bottega: Place Changes above the primary Git split action inside the redesigned Code section.
   changesFirst?: boolean;
+  // bottega: Fuse the current branch PR row and lifecycle CTA with the Git split button.
+  repoPrWorkflow?: RepoPrWorkflow | null;
+  beforeActionSlot?: ReactNode;
   onOpenChanges?: () => void;
   workspaceMutationId?: string | null;
 }
@@ -294,47 +296,6 @@ const COMMIT_DIALOG_TITLE = msg("Commit changes");
 const COMMIT_DIALOG_DESCRIPTION = msg(
   "Review and confirm your commit. Leave the message blank to auto-generate one.",
 );
-
-function GitActionItemIcon({
-  icon,
-  SourceControlIcon,
-}: {
-  icon: GitActionIconName;
-  SourceControlIcon: ReturnType<typeof getSourceControlPresentation>["Icon"];
-}) {
-  if (icon === "commit") return <GitCommitIcon />;
-  if (icon === "push") return <CloudUploadIcon />;
-  return <SourceControlIcon />;
-}
-
-function GitQuickActionIcon({
-  quickAction,
-  SourceControlIcon,
-  className = "size-3.5",
-}: {
-  quickAction: GitQuickAction;
-  className?: string;
-  SourceControlIcon: ReturnType<typeof getSourceControlPresentation>["Icon"];
-}) {
-  const messages = useMessages();
-  if (quickAction.kind === "open_publish") return <CloudUploadIcon className={className} />;
-  if (quickAction.kind === "run_pull") return <CloudDownloadIcon className={className} />;
-  if (quickAction.kind === "run_action") {
-    if (quickAction.action === "commit") return <GitCommitIcon className={className} />;
-    if (quickAction.action === "push" || quickAction.action === "commit_push") {
-      return <CloudUploadIcon className={className} />;
-    }
-    return <SourceControlIcon className={className} />;
-  }
-  // show_hint carries no action, so match the label resolveQuickAction gave it.
-  if (quickAction.label === messages(msg({ context: "verb, git action" })`Commit`)) {
-    return <GitCommitIcon className={className} />;
-  }
-  if (quickAction.label === messages(msg({ context: "verb, git action" })`Push`)) {
-    return <CloudUploadIcon className={className} />;
-  }
-  return <InfoIcon className={className} />;
-}
 
 function GitActionElapsedTime({
   startedAtMs,
@@ -1028,6 +989,9 @@ function CheckoutGitActionsControl({
   showChanges = true,
   // bottega: Allow ThreadDetailsPanel to position Changes before the primary Git action.
   changesFirst = false,
+  // bottega: Fuse the current-branch PR workflow and inline PR row into the Git action rail.
+  repoPrWorkflow = null,
+  beforeActionSlot = null,
   onOpenChanges,
   workspaceMutationId = null,
 }: GitActionsControlProps) {
@@ -1188,28 +1152,42 @@ function CheckoutGitActionsControl({
   );
   const isDefaultRef = gitStatusForActions?.isDefaultRef ?? false;
 
-  // bottega: Keep commit and push usable while pull requests are hidden.
+  // bottega: Unify Git stacked actions with the matched current-branch PR workflow.
   const gitActionOptions = { pullRequestsEnabled: !isHidden("pull-requests") };
-  const gitActionMenuItems = buildMenuItems(
-    gitStatusForActions,
-    isGitActionRunning,
-    hasPrimaryRemote,
+  const gitOverflowItems = buildBottegaOverflowItems(
+    {
+      gitStatus: gitStatusForActions,
+      isBusy: isGitActionRunning,
+      isDefaultRef,
+      hasPrimaryRemote,
+      pullRequestsEnabled: gitActionOptions.pullRequestsEnabled,
+      canCreateFeatureBranch,
+      repoPrWorkflow,
+    },
     messages,
-    gitActionOptions,
   );
-  const quickAction = resolveQuickAction(
-    gitStatusForActions,
-    isGitActionRunning,
-    isDefaultRef,
-    hasPrimaryRemote,
+  const quickAction = resolveBottegaQuickAction(
+    {
+      gitStatus: gitStatusForActions,
+      isBusy: isGitActionRunning,
+      isDefaultRef,
+      hasPrimaryRemote,
+      pullRequestsEnabled: gitActionOptions.pullRequestsEnabled,
+      canCreateFeatureBranch,
+      repoPrWorkflow,
+    },
     messages,
-    gitActionOptions,
   );
-  const quickActionDisabledReason = !canWriteSourceControl
-    ? gt`This connection cannot change source control.`
-    : quickAction.disabled
-      ? (quickAction.hint ?? gt`This action is currently unavailable.`)
-      : null;
+  const quickActionDisabledReason =
+    quickAction.kind === "run_pr_action"
+      ? quickAction.disabled
+        ? (quickAction.hint ?? gt`This action is currently unavailable.`)
+        : null
+      : !canWriteSourceControl
+        ? gt`This connection cannot change source control.`
+        : quickAction.disabled
+          ? (quickAction.hint ?? gt`This action is currently unavailable.`)
+          : null;
   const gitActionProgress = resolveGitActionProgressPresentation(vcsActionState, messages);
   // A fresh draft or a thread with no turns hides commit, push, and diff rows until there is work.
   const quietEmptyDraft =
@@ -1453,6 +1431,11 @@ function CheckoutGitActionsControl({
       })();
       return;
     }
+    // bottega: Execute PR lifecycle primary actions (Merge / Fix / Resolve / Ready) from the single split button.
+    if (quickAction.kind === "run_pr_action") {
+      quickAction.prAction.onRun();
+      return;
+    }
     if (quickAction.kind === "show_hint") {
       toastManager.add({
         type: "info",
@@ -1463,22 +1446,12 @@ function CheckoutGitActionsControl({
       return;
     }
     if (quickAction.action) {
-      void runGitActionWithToast({ action: quickAction.action });
+      void runGitActionWithToast({
+        action: quickAction.action,
+        ...(quickAction.featureBranch ? { featureBranch: true } : {}),
+        ...(quickAction.expectedBranch ? { expectedBranch: quickAction.expectedBranch } : {}),
+      });
     }
-  };
-
-  const openDialogForMenuItem = (item: GitActionMenuItem) => {
-    if (item.disabled) return;
-    if (item.dialogAction === "push") {
-      void runGitActionWithToast({ action: "push" });
-      return;
-    }
-    if (item.dialogAction === "create_pr") {
-      void runGitActionWithToast({ action: "create_pr" });
-      return;
-    }
-    setIsEditingFiles(false);
-    setIsCommitDialogOpen(true);
   };
 
   const runDialogAction = () => {
@@ -1532,8 +1505,8 @@ function CheckoutGitActionsControl({
     !gitStatusForActions.hasWorkingTreeChanges &&
     gitStatusForActions.behindCount > 0 &&
     gitStatusForActions.aheadCount === 0;
-  const hasGitMenuContent = hasUsableGitMenuContent({
-    menuItems: gitActionMenuItems,
+  const hasGitMenuContent = hasUsableBottegaGitMenuContent({
+    overflowItems: gitOverflowItems,
     canWriteSourceControl,
     canPublishRepository,
     hasNotice: isDetachedHead || isCleanAndBehind || Boolean(gitStatusError),
@@ -1562,49 +1535,20 @@ function CheckoutGitActionsControl({
   };
   const gitItems = (
     <>
-      {gitActionMenuItems.map((item) => {
-        const disabledReason = getMenuActionDisabledReason(
-          {
-            item,
-            gitStatus: gitStatusForActions,
-            isBusy: isGitActionRunning,
-            hasPrimaryRemote,
-          },
-          messages,
-        );
-        if (item.disabled && disabledReason) {
-          return (
-            <Popover key={`${item.id}-${item.label}`}>
-              <PopoverTrigger
-                openOnHover
-                nativeButton={false}
-                render={<span className="block w-full cursor-not-allowed" />}
-              >
-                <MenuItem className="w-full" disabled>
-                  <GitActionItemIcon icon={item.icon} SourceControlIcon={SourceControlIcon} />
-                  <MenuItemLabel>{item.label}</MenuItemLabel>
-                </MenuItem>
-              </PopoverTrigger>
-              <PopoverPopup tooltipStyle side="left" align="center">
-                {disabledReason}
-              </PopoverPopup>
-            </Popover>
-          );
-        }
-
-        return (
-          <MenuItem
-            key={`${item.id}-${item.label}`}
-            disabled={!canWriteSourceControl || item.disabled}
-            onClick={() => {
-              openDialogForMenuItem(item);
-            }}
-          >
-            <GitActionItemIcon icon={item.icon} SourceControlIcon={SourceControlIcon} />
-            <MenuItemLabel>{item.label}</MenuItemLabel>
-          </MenuItem>
-        );
-      })}
+      {/* bottega: Render PR-integrated overflow menu actions via the shared Bottega helper. */}
+      <BottegaGitOverflowMenuItems
+        items={gitOverflowItems}
+        canWriteSourceControl={canWriteSourceControl}
+        SourceControlIcon={SourceControlIcon}
+        repoPrWorkflow={repoPrWorkflow}
+        onRunStackedAction={(input) => {
+          void runGitActionWithToast(input);
+        }}
+        onOpenCommitDialog={() => {
+          setIsEditingFiles(false);
+          setIsCommitDialogOpen(true);
+        }}
+      />
       {canPublishRepository ? (
         <MenuItem
           disabled={isGitActionRunning}
@@ -1647,9 +1591,14 @@ function CheckoutGitActionsControl({
       />
     ) : null;
 
+  // bottega: Derive semantic content tint for PR lifecycle primary actions.
+  const quickActionContentToneClass = resolveBottegaQuickActionToneClass(quickAction);
+
   return (
     <>
       {changesFirst ? changesRow : null}
+      {/* bottega: Place the matched current-branch PR row directly above the single Git/PR action bar. */}
+      {beforeActionSlot}
       {!showActions ? null : !isRepo ? (
         <ThreadDetailsControl
           size="xs"
@@ -1668,6 +1617,7 @@ function CheckoutGitActionsControl({
       ) : quietEmptyDraft || (compact && !gitActionProgress && !visibleInlineSuccess) ? null : (
         <div
           role="group"
+          data-code-split-group=""
           aria-label={target ? gt`Git actions for ${{ name: target.name }}` : gt`Git actions`}
           ref={panelAnchorRef}
           onPointerEnter={hasGitMenuContent ? undefined : refreshStatusForEmptyMenu}
@@ -1708,7 +1658,7 @@ function CheckoutGitActionsControl({
                   />
                 }
               >
-                <GitQuickActionIcon
+                <BottegaGitQuickActionIcon
                   quickAction={quickAction}
                   SourceControlIcon={SourceControlIcon}
                   className={THREAD_DETAILS_PANEL_ICON_CLASS}
@@ -1731,25 +1681,35 @@ function CheckoutGitActionsControl({
               render={
                 <ThreadDetailsControl
                   data-toolbar-control=""
-                  variant="ghost"
+                  variant={quickAction.tone === "destructive" ? "ghost-destructive" : "ghost"}
                   size="xs"
                   part="primary"
                   panel
-                  disabled={!canWriteSourceControl || isGitActionRunning || quickAction.disabled}
+                  disabled={
+                    (quickAction.kind !== "run_pr_action" && !canWriteSourceControl) ||
+                    isGitActionRunning ||
+                    quickAction.disabled
+                  }
                   onClick={runQuickAction}
                 />
               }
-              label={quickAction.label}
+              label={
+                quickAction.kind === "run_pr_action"
+                  ? quickAction.prAction.tooltip
+                  : quickAction.label
+              }
             >
-              <GitQuickActionIcon
+              <BottegaGitQuickActionIcon
                 quickAction={quickAction}
                 SourceControlIcon={SourceControlIcon}
-                className={THREAD_DETAILS_PANEL_ICON_CLASS}
+                className={cn(THREAD_DETAILS_PANEL_ICON_CLASS, quickActionContentToneClass)}
               />
               <span
+                data-code-row-title=""
                 className={cn(
                   "sr-only @3xl/header-actions:not-sr-only @3xl/header-actions:ml-0.5",
                   cn("not-sr-only ml-0 truncate", THREAD_DETAILS_PANEL_LABEL_CLASS),
+                  quickActionContentToneClass,
                 )}
               >
                 {quickAction.label}
@@ -1794,7 +1754,7 @@ function CheckoutGitActionsControl({
                     className={THREAD_DETAILS_PANEL_CHEVRON_CLASS}
                   />
                 </SharedTooltipTrigger>
-                <MenuPopup align="end" anchor={panelAnchorRef} className="w-(--anchor-width)">
+                <MenuPopup align="end" anchor={panelAnchorRef} className="min-w-(--anchor-width)">
                   {gitItems}
                 </MenuPopup>
               </Menu>
@@ -2123,8 +2083,9 @@ export default function ThreadGitActionsControl({
     activeServerThreadShell ?? activeServerThreadProjection?.projection.thread ?? null;
   const isLocalDraftThread = activeDraftThread !== null && activeServerThread === null;
   const setDraftThreadContext = useComposerDraftStore((store) => store.setDraftThreadContext);
+  // bottega: Read the custom diff base only when DiffPanel is scoped to the primary checkout.
   const changesBaseRef = useDiffPanelStore((state) =>
-    selectThreadBranchBaseRef(state, activeThreadRef),
+    selectThreadRepoBranchBaseRef(state, activeThreadRef, null),
   );
   const sourceControlScope = { environmentId: activeEnvironmentId, cwd: gitCwd };
   // The same subscription the control below holds, so this adds no read of its own.

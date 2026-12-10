@@ -8,6 +8,7 @@
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 
 import type { AppSymbolName } from "../../../../components/ui/AppSymbol";
+import type { PullRequestParams } from "../../../pull-requests/usePullRequestDiff";
 import type {
   ThreadInspectorMode,
   ThreadInspectorTarget,
@@ -211,6 +212,11 @@ export type ThreadInspectorCollapseHandoff =
         readonly environmentId: EnvironmentId;
         readonly threadId: ThreadId;
       };
+    }
+  | {
+      readonly kind: "push";
+      readonly routeName: "PullRequest";
+      readonly params: PullRequestParams;
     };
 
 /**
@@ -318,6 +324,12 @@ export function resolveInspectorColumnCollapseHandoff(input: {
                 },
               }
             : {}),
+        };
+      case "pullRequest":
+        return {
+          kind: "push",
+          routeName: "PullRequest",
+          params: target.pullRequest,
         };
     }
   }

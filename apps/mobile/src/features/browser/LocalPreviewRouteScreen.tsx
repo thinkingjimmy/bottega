@@ -106,10 +106,13 @@ export function LocalPreviewScreen(props: {
   const back = () => void webView.current?.goBack();
   const canGoBack = page?.canGoBack ?? false;
   const pageColor = failed || tunnelOff || unsupported !== null ? null : page?.pageColor || null;
-  // bottega: Provide streamed-browser switch and fallback when previewing an Open Artifact card.
+  // bottega: Provide streamed-browser switch, narrow-pane Back folding, and fallback for Open Artifact cards.
   const artifactControls = useLocalPreviewArtifact({
     environmentId,
     artifact: props.artifact,
+    inPane: onMaximize !== undefined,
+    canGoBack,
+    onBack: back,
     tunnelOff,
     unsupported: unsupported !== null,
     outdated: failed && outdated,
@@ -119,9 +122,10 @@ export function LocalPreviewScreen(props: {
 
   return (
     // Full screen spans the Duo's rail, so it insets its own sides; the pane is inset already.
-    // bottega: Size the webview to the visible viewport so height:100% and 100vh pages stay clear of the bar and bottom safe area.
+    // bottega: Size the webview to the visible viewport and measure narrow panes for Back-button folding.
     <SafeAreaView
       edges={onMaximize ? [] : ["left", "right"]}
+      onLayout={artifactControls.onLayout}
       style={{
         flex: 1,
         paddingBottom: insets.bottom,
@@ -135,7 +139,8 @@ export function LocalPreviewScreen(props: {
         bar={{
           url: current,
           editable: true,
-          canGoBack,
+          // bottega: Fold Back into the artifact options menu when the third column is narrow.
+          canGoBack: artifactControls.showInlineBack,
           onClose: handleClose,
           onBack: back,
           onReload: retry,

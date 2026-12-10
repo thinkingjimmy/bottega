@@ -12,7 +12,11 @@ import { TriangleAlertIcon } from "lucide-react";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { type ComponentProps, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { SoftwareUpdatesDialog } from "~/bottega/sidebar/updates/SoftwareUpdatesDialog";
+// bottega: Gate legacy sidebar update control behind BOTTEGA_HIDDEN_FEATURES and route to unified anchor.
+import { shouldSuppressDesktopActionErrorToast } from "~/bottega/sidebar/updates/sidebarUpdateSurface";
+import { UnifiedSidebarUpdateControl } from "~/bottega/sidebar/updates/UnifiedSidebarUpdateControl";
 import { useSoftwareUpdates } from "~/bottega/sidebar/updates/useSoftwareUpdates";
 import { isElectron } from "../../env";
 import { m } from "../../i18n/messages";
@@ -200,6 +204,22 @@ export async function installLocalUpdate(
   }
 }
 
+// bottega: Suppress standalone desktop error toasts only when the expanded sidebar anchor displays the exact updater error.
+const reportLocalUpdateErrorIfUnhandled: ReportLocalUpdateError = (title, description) => {
+  if (shouldSuppressDesktopActionErrorToast(description)) return;
+  toastUpdateError(title, description);
+};
+
+async function downloadSidebarLocalUpdate(): Promise<boolean> {
+  const bridge = window.desktopBridge;
+  return bridge
+    ? downloadLocalUpdate(bridge, {
+        notifyDownloaded: false,
+        reportError: reportLocalUpdateErrorIfUnhandled,
+      })
+    : false;
+}
+
 // bottega: Retain the local result through a renderer restart.
 async function restartLocalUpdate(version: string): Promise<boolean> {
   const bridge = window.desktopBridge;
@@ -211,7 +231,7 @@ async function restartLocalUpdate(version: string): Promise<boolean> {
     failures: [],
     restarting: [],
   });
-  if (await installLocalUpdate(bridge, undefined, version)) return true;
+  if (await installLocalUpdate(bridge, reportLocalUpdateErrorIfUnhandled, version)) return true;
   clearSavedUpdateEverythingResult();
   return false;
 }
@@ -222,6 +242,16 @@ export function SidebarUpdatePill({
 }: {
   readonly placement?: "sidebar" | "top-bar";
 } = {}) {
+  // bottega: Render the unified fixed-size anchor and popover hub while preserving the inherited control behind BOTTEGA_HIDDEN_FEATURES.
+  if (isHidden("sidebar-legacy-update-pill")) {
+    return (
+      <UnifiedSidebarUpdateControl
+        placement={placement}
+        downloadLocal={downloadSidebarLocalUpdate}
+        restartLocal={restartLocalUpdate}
+      />
+    );
+  }
   return <SidebarUpdateControl placement={placement} />;
 }
 

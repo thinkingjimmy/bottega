@@ -13,12 +13,12 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import { CloudOffIcon, WifiOffIcon } from "lucide-react";
+import { CloudOffIcon } from "lucide-react";
 import { NoticeIconAction } from "~/bottega/composer/ComposerNoticeStrips";
-import { RetryConnectionButton } from "~/bottega/composer/RetryConnectionButton";
+// bottega: Build the calm/escalated unavailable host composer strip in a Bottega module.
+import { useEnvironmentUnavailableComposerBanner } from "~/bottega/composer/environmentReconnectNotice";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { environmentCatalog } from "../../connection/catalog";
-import { ConnectionDiagnosisHeadline } from "../settings/ConnectionDiagnosisDetails";
 import { isDesktopLocalConnectionTarget } from "../../connection/desktopLocal";
 import {
   useEnvironmentDisconnectDelay,
@@ -169,75 +169,49 @@ export function useSystemComposerBanners(input: SystemComposerBannersInput) {
   const serverUpdateFailureDismissed =
     serverUpdateState === dismissedServerUpdateState ||
     isServerUpdateFailureDismissed(serverUpdateState);
+  const updateRunning = serverUpdateState.status === "running";
+  const unavailableConnection = activeEnvironmentUnavailableState?.connection ?? null;
+  // bottega: Disconnect is a grey icon after the bold Retry/Reconnect.
+  const disconnectAction =
+    canDisconnectActiveEnvironment && activeEnvironmentUnavailableState ? (
+      <NoticeIconAction
+        icon={<CloudOffIcon />}
+        label={gt`Disconnect server`}
+        // bottega: Point to Connect when Environments is hidden.
+        hint={
+          isHidden("environments-page")
+            ? gt`Hide this server's threads. Switch it on again in Connect.`
+            : gt`Hide this server's threads. Switch it on again in Environments.`
+        }
+        disabled={disconnectingEnvironment}
+        onClick={() =>
+          void handleDisconnectActiveEnvironmentStable(
+            activeEnvironmentUnavailableState.environmentId,
+          )
+        }
+      />
+    ) : undefined;
+  const environmentReconnecting =
+    unavailableConnection !== null &&
+    (unavailableConnection.phase === "connecting" ||
+      unavailableConnection.phase === "reconnecting");
+  const awaitingApproval = unavailableConnection?.awaitingApproval === true;
+  const suppressUnavailableBanner =
+    environmentReconnecting &&
+    !awaitingApproval &&
+    (updateRunning || !reconnectWarningGraceElapsed);
+  // bottega: Build the unavailable-host notice inside Bottega's composer module.
+  const unavailableBanner = useEnvironmentUnavailableComposerBanner({
+    activeEnvironment,
+    unavailableState: activeEnvironmentUnavailableState,
+    suppressed: suppressUnavailableBanner,
+    onRetry: handleReconnectActiveEnvironmentStable,
+    disconnectAction,
+  });
   return (() => {
     const items: ComposerBannerStackItem[] = [];
-    const updateRunning = serverUpdateState.status === "running";
-    const unavailableConnection = activeEnvironmentUnavailableState?.connection ?? null;
-    // bottega: Disconnect is a grey icon after the bold Retry/Reconnect.
-    const disconnectAction =
-      canDisconnectActiveEnvironment && activeEnvironmentUnavailableState ? (
-        <NoticeIconAction
-          icon={<CloudOffIcon />}
-          label={gt`Disconnect server`}
-          // bottega: Point to Connect when Environments is hidden.
-          hint={
-            isHidden("environments-page")
-              ? gt`Hide this server's threads. Switch it on again in Connect.`
-              : gt`Hide this server's threads. Switch it on again in Environments.`
-          }
-          disabled={disconnectingEnvironment}
-          onClick={() =>
-            void handleDisconnectActiveEnvironmentStable(
-              activeEnvironmentUnavailableState.environmentId,
-            )
-          }
-        />
-      ) : undefined;
-    const environmentReconnecting =
-      unavailableConnection !== null &&
-      (unavailableConnection.phase === "connecting" ||
-        unavailableConnection.phase === "reconnecting");
-    const awaitingApproval = unavailableConnection?.awaitingApproval === true;
-    const suppressUnavailableBanner =
-      environmentReconnecting &&
-      !awaitingApproval &&
-      (updateRunning || !reconnectWarningGraceElapsed);
-    const showUnavailableBanner =
-      activeEnvironmentUnavailableState !== null &&
-      unavailableConnection !== null &&
-      !suppressUnavailableBanner;
-    if (showUnavailableBanner) {
-      items.push({
-        id: `environment-unavailable:${activeEnvironmentUnavailableState.environmentId}`,
-        variant: unavailableConnection.phase === "error" ? "error" : "warning",
-        group: "environment",
-        icon: <WifiOffIcon />,
-        title: awaitingApproval
-          ? gt`${{ environment: activeEnvironmentUnavailableState.label }} is waiting to approve this device`
-          : environmentReconnecting
-            ? gt`${{ environment: activeEnvironmentUnavailableState.label }} is reconnecting`
-            : gt`${{ environment: activeEnvironmentUnavailableState.label }} is offline`,
-        description: awaitingApproval ? (
-          (unavailableConnection.error ?? undefined)
-        ) : activeEnvironment ? (
-          <ConnectionDiagnosisHeadline environment={activeEnvironment} />
-        ) : undefined,
-        actions: (
-          <>
-            {/* bottega: The retry shows a spinner while an attempt runs, instead of vanishing. */}
-            <RetryConnectionButton
-              environmentId={activeEnvironmentUnavailableState.environmentId}
-              label={environmentReconnecting ? gt`Retry now` : gt`Reconnect`}
-              onRetry={() =>
-                handleReconnectActiveEnvironmentStable(
-                  activeEnvironmentUnavailableState.environmentId,
-                )
-              }
-            />
-            {disconnectAction}
-          </>
-        ),
-      });
+    if (unavailableBanner) {
+      items.push(unavailableBanner);
     }
     // An available update is offered by the sidebar's update pill; the composer only shows one
     // that is running or failed, since either explains what this thread's server is doing.

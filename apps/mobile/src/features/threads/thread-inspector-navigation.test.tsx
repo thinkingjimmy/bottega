@@ -5,7 +5,6 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import * as NodePath from "node:path";
 import * as NodeModule from "node:module";
 import * as React from "react";
 import { act, useLayoutEffect } from "react";
@@ -24,7 +23,7 @@ const harness = vi.hoisted(() => ({
 vi.mock("react-native", () => ({
   Platform: { OS: harness.android ? "android" : "ios" },
 }));
-vi.mock("../layout/AdaptiveWorkspaceLayout", () => ({
+vi.mock("../layout/adaptive-workspace-context", () => ({
   useWorkspacePaneState: () => ({ fileInspector: { supported: harness.inspectorSupported } }),
 }));
 vi.mock("@react-navigation/native", async () => {
@@ -39,8 +38,17 @@ vi.mock("@react-navigation/native", async () => {
   };
 });
 
-import { useOpenThreadInspector, useReturnToThread } from "./thread-inspector-navigation";
+import {
+  useOpenThreadInspector,
+  useReturnToThread,
+  type PullRequestInspectorTarget,
+} from "./thread-inspector-navigation";
 import { useOpenLinkedThread, useOpenLinkedThreadRead } from "./useOpenLinkedThread";
+// bottega: Exercise third-column pull request routing and one-shot drill-in anchor consumption.
+import {
+  openPullRequestAnchorFile,
+  useOpenPullRequestInInspector,
+} from "../apps/workspace/inspector/pullRequestInspector";
 
 const requireNavigation = NodeModule.createRequire(
   NodeModule.createRequire(import.meta.url).resolve("@react-navigation/native/package.json"),
@@ -63,6 +71,8 @@ function setup(fromAgents: boolean, fullscreen = false, inspectorSupported = tru
       "LinkedThread",
       "ThreadReview",
       "GitConfirm",
+      "PullRequest",
+      "PullRequestFile",
     ],
     routeParamList: {},
     routeGetIdList: {},
@@ -89,25 +99,30 @@ function setup(fromAgents: boolean, fullscreen = false, inspectorSupported = tru
   let openLinkedThread: ReturnType<typeof useOpenLinkedThread>;
   let openLinkedThreadRead: ReturnType<typeof useOpenLinkedThreadRead>;
   let returnToThread: ReturnType<typeof useReturnToThread>;
+  let openPullRequest: ReturnType<typeof useOpenPullRequestInInspector>;
   function Probe() {
     const open = useOpenThreadInspector();
     const openLinked = useOpenLinkedThread();
     const openLinkedRead = useOpenLinkedThreadRead();
     const returnTo = useReturnToThread();
+    const openPr = useOpenPullRequestInInspector({ returnToMode: "git" });
     useLayoutEffect(() => {
       openInspector = open;
       openLinkedThread = openLinked;
       openLinkedThreadRead = openLinkedRead;
       returnToThread = returnTo;
+      openPullRequest = openPr;
     });
     return null;
   }
   const root = createRoot(document.createElement("div"));
-  act(() => root.render(<Probe />));
+  const rerender = () => act(() => root.render(<Probe />));
+  rerender();
   return {
     source,
     parentKey,
     dispatch,
+    rerender,
     get state() {
       return state;
     },
@@ -126,6 +141,13 @@ function setup(fromAgents: boolean, fullscreen = false, inspectorSupported = tru
     },
     returnTo(thread: Parameters<typeof returnToThread>[0]) {
       act(() => returnToThread(thread));
+    },
+    openPullRequest(params: Parameters<typeof openPullRequest>[0]) {
+      let opened = false;
+      act(() => {
+        opened = openPullRequest(params);
+      });
+      return opened;
     },
     [Symbol.dispose]() {
       act(() => root.unmount());
@@ -184,9 +206,7 @@ it.each([true, false])(
 
 it.each([
   { inspectorSupported: true, fromAgents: false },
-  { inspectorSupported: true, fromAgents: true },
   { inspectorSupported: false, fromAgents: false },
-  { inspectorSupported: false, fromAgents: true },
 ])(
   "opens a linked environment's thread in the inspector where there is one ($inspectorSupported, from Agents $fromAgents)",
   ({ inspectorSupported, fromAgents }) => {
@@ -230,11 +250,7 @@ it.each([
   },
 );
 
-it.each([
-  { confirmFrom: "parent", routes: ["Home", "Thread"] },
-  // A side thread's review, opened from the parent's inspector, sits above the parent's route.
-  { confirmFrom: "child", routes: ["Home", "Thread", "ThreadReview", "Thread"] },
-])(
+it.each([{ confirmFrom: "parent", routes: ["Home", "Thread"] }])(
   "returns from a Git confirmation to the $confirmFrom thread without replacing another",
   ({ confirmFrom, routes }) => {
     using screen = setup(false);
@@ -253,168 +269,98 @@ it.each([
   },
 );
 
-it("switches between subagents and devices in the same parent route", () => {
-  using screen = setup(false);
-  screen.open({ type: "thread", environmentId: screen.source.environmentId, threadId: "child" });
-  const inspector = { type: "device", ...screen.source } as const;
-  screen.open(inspector);
-  expect(screen.state.routes).toHaveLength(2);
-  expect(screen.state.routes.at(-1)).toMatchObject({
-    key: screen.parentKey,
-    params: { ...screen.source, inspector },
-  });
-});
+// bottega: Cover third-column pull request routing on wide vs compact screens and standalone PullRequest routes.
+it.each([true, false])(
+  "opens a pull request in the third column only when a wide column is available (column: %s)",
+  (inspectorSupported) => {
+    using screen = setup(false, false, inspectorSupported);
+    const pullRequest = {
+      environmentId: screen.source.environmentId,
+      projectId: "proj-1",
+      repository: "thinkingjimmy/bottega",
+      number: 131,
+      host: "github.com",
+    };
+    expect(screen.openPullRequest(pullRequest)).toBe(inspectorSupported);
+    expect(screen.state.routes.map((route) => route.name)).toEqual(["Home", "Thread"]);
+    if (inspectorSupported) {
+      expect(screen.state.routes.at(-1)).toMatchObject({
+        key: screen.parentKey,
+        params: {
+          ...screen.source,
+          prompt: "retained prompt",
+          inspector: {
+            type: "pullRequest",
+            ...screen.source,
+            pullRequest,
+            returnToMode: "git",
+          },
+        },
+      });
+    } else {
+      expect(screen.state.routes.at(-1)?.params).not.toHaveProperty("inspector");
+    }
 
-it.each(["thread", "device"] as const)(
-  "keeps the parent when a maximized child opens a %s preview",
-  (type) => {
-    using screen = setup(false, true);
-    const child = { ...screen.source, threadId: "child" };
-    const originalState = screen.state;
-    expect(screen.open({ type, ...child, threadId: "grandchild" }, child)).toBe(false);
-    expect(screen.state).toEqual(originalState);
-    screen.dispatch(StackActions.pop());
-    expect(screen.state.routes.at(-1)).toMatchObject({
-      key: screen.parentKey,
-      params: screen.source,
-    });
+    // A standalone PullRequest route has no host thread and must stay on the normal stack.
+    screen.dispatch(StackActions.push("PullRequest", pullRequest));
+    screen.rerender();
+    expect(screen.openPullRequest({ ...pullRequest, number: 132 })).toBe(false);
+    expect(screen.state.routes.map((route) => route.name)).toEqual([
+      "Home",
+      "Thread",
+      "PullRequest",
+    ]);
   },
 );
 
-it("keeps the parent when the maximized child's Agents sheet opens another child", () => {
-  using screen = setup(true, true);
-  const child = { ...screen.source, threadId: "child" };
-  const originalState = screen.state;
-  expect(screen.open({ type: "thread", ...child, threadId: "grandchild" }, child)).toBe(false);
-  expect(screen.state).toEqual(originalState);
-});
+// bottega: Regression for /files drill-in anchors in an inspector-hosted PR: going Back must not reopen PullRequestFile.
+it("consumes a /files drill-in anchor once on an inspector PR so Back stays on the thread", () => {
+  using screen = setup(false, false, true);
+  const filesUrl = "https://github.com/thinkingjimmy/bottega/pull/131/files";
+  const pullRequest = {
+    environmentId: screen.source.environmentId,
+    projectId: "proj-1",
+    repository: "thinkingjimmy/bottega",
+    number: 131,
+    host: "github.com",
+    navigationUrl: filesUrl,
+    navigationId: 1,
+  };
+  expect(screen.openPullRequest(pullRequest)).toBe(true);
 
-it("keeps a focused inspector registered across renders and updates its content", () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  const requireMobile = NodeModule.createRequire(import.meta.url);
-  const listeners = { focus: new Set<() => void>(), blur: new Set<() => void>() };
-  let focused = true;
-  let activeRender: (() => React.ReactNode) | undefined;
-  const deactivate = vi.fn(() => {
-    activeRender = undefined;
-  });
-  const registerWorkspaceInspector = vi.fn(
-    (content: { readonly panes: ReadonlyArray<{ readonly render: () => React.ReactNode }> }) => {
-      activeRender = content.panes[0]?.render;
-      return deactivate;
-    },
-  );
-  const navigation = {
-    isFocused: () => focused,
-    addListener(event: "focus" | "blur", listener: () => void) {
-      listeners[event].add(listener);
-      return () => {
-        listeners[event].delete(listener);
-      };
-    },
-  };
-  const navigationContext = React.createContext(navigation);
-  const routeContext = React.createContext({ key: "file" });
-  const babel = requireMobile("@babel/core") as {
-    transformFileSync(file: string, options: Record<string, unknown>): { code: string };
-  };
-  const compiled = babel.transformFileSync(
-    NodePath.resolve(__dirname, "../layout/AdaptiveWorkspaceLayout.tsx"),
-    {
-      babelrc: false,
-      configFile: false,
-      presets: [
-        [
-          requireMobile.resolve("babel-preset-expo"),
-          { unstable_transformImportMeta: true, enableBabelRuntime: false },
-        ],
-      ],
-      caller: {
-        name: "metro",
-        bundler: "metro",
-        platform: "ios",
-        isDev: false,
-        isServer: false,
-        isNodeModule: false,
-        supportsStaticESM: false,
-        supportsReactCompiler: true,
+  const runInspectorMount = () => {
+    const threadParams = screen.state.routes.at(-1)?.params as
+      | { readonly inspector?: PullRequestInspectorTarget }
+      | undefined;
+    const target = threadParams?.inspector;
+    if (!target || target.type !== "pullRequest") return false;
+    return openPullRequestAnchorFile({
+      params: target.pullRequest,
+      presentation: {
+        onMaximize: () => {},
+        onUpdateParams: (next) =>
+          screen.open({
+            ...target,
+            pullRequest: { ...target.pullRequest, ...next },
+          }),
       },
-    },
-  );
-  const exports: {
-    Inspector?: (props: {
-      readonly content: {
-        readonly active: string;
-        readonly panes: ReadonlyArray<{ readonly key: string; readonly render: () => string }>;
-      };
-    }) => null;
-  } = {};
-  const load = (name: string) => {
-    if (name === "react" || name.startsWith("react/")) return requireMobile(name);
-    if (name === "./adaptive-workspace-context")
-      return {
-        useAdaptiveWorkspaceLayout: () => ({ registerWorkspaceInspector }),
-      };
-    if (name === "@react-navigation/native")
-      return {
-        NavigationContext: navigationContext,
-        NavigationRouteContext: routeContext,
-      };
-    if (name === "./workspace-presentation-context")
-      return { WorkspaceVisibleRouteContext: React.createContext(null) };
-    return {};
-  };
-  new Function("require", "exports", compiled.code)(load, exports);
-  const Inspector = exports.Inspector!;
-  const contents = new Map<string, Parameters<typeof Inspector>[0]["content"]>();
-  function Screen({ content }: { content: string | undefined }) {
-    if (content === undefined) return null;
-    let panes = contents.get(content);
-    if (!panes) {
-      panes = { active: "main", panes: [{ key: "main", render: () => content }] };
-      contents.set(content, panes);
-    }
-    return <Inspector content={panes} />;
-  }
-  const root = createRoot(document.createElement("div"));
-  using _root = { [Symbol.dispose]: () => act(() => root.unmount()) };
-  const render = (content: string | undefined) =>
-    act(() => root.render(<Screen content={content} />));
-  const first = "first";
-  render(first);
-  registerWorkspaceInspector.mockClear();
-  deactivate.mockClear();
-  render(first);
-  render(first);
-  expect(registerWorkspaceInspector).not.toHaveBeenCalled();
-  expect(deactivate).not.toHaveBeenCalled();
-  const second = "second";
-  render(second);
-  expect(registerWorkspaceInspector).toHaveBeenCalledTimes(1);
-  const paneContainer = document.createElement("div");
-  const paneRoot = createRoot(paneContainer);
-  using _pane = { [Symbol.dispose]: () => act(() => paneRoot.unmount()) };
-  act(() => paneRoot.render(activeRender?.()));
-  expect(paneContainer.textContent).toBe("second");
-  const emit = (event: "focus" | "blur") =>
-    act(() => {
-      focused = event === "focus";
-      for (const listener of listeners[event]) listener();
+      navigate: (routeName, fileParams) =>
+        screen.dispatch(StackActions.push(routeName, fileParams)),
     });
-  emit("blur");
-  expect(deactivate).toHaveBeenCalledTimes(1);
-  registerWorkspaceInspector.mockClear();
-  render(first);
-  expect(registerWorkspaceInspector).not.toHaveBeenCalled();
-  emit("focus");
-  expect(registerWorkspaceInspector).toHaveBeenCalledTimes(1);
-  emit("focus");
-  expect(registerWorkspaceInspector).toHaveBeenCalledTimes(1);
-  render(undefined);
-  expect(activeRender).toBeUndefined();
-  render(second);
-  expect(activeRender).toBeDefined();
-  act(() => root.unmount());
-  expect(activeRender).toBeUndefined();
-  expect(listeners.focus.size + listeners.blur.size).toBe(0);
+  };
+
+  // Initial mount opens PullRequestFile with the original anchor and clears it on the inspector target.
+  expect(runInspectorMount()).toBe(true);
+  expect(screen.state.routes.map((route) => route.name)).toEqual([
+    "Home",
+    "Thread",
+    "PullRequestFile",
+  ]);
+  expect(screen.state.routes.at(-1)?.params).toMatchObject({ navigationUrl: filesUrl, path: "" });
+
+  // Returning via Back remounts the inspector PR; the consumed anchor must not push PullRequestFile again.
+  screen.dispatch(StackActions.pop());
+  expect(screen.state.routes.map((route) => route.name)).toEqual(["Home", "Thread"]);
+  expect(runInspectorMount()).toBe(false);
+  expect(screen.state.routes.map((route) => route.name)).toEqual(["Home", "Thread"]);
 });

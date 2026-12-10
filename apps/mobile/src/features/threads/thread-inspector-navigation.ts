@@ -10,13 +10,16 @@ import { createContext, use } from "react";
 
 import { resolveMobileSideThreadPresentation } from "@t3tools/client-runtime/side-thread";
 
-import { useWorkspacePaneState } from "../layout/AdaptiveWorkspaceLayout";
+// bottega: Import pane state directly from adaptive-workspace-context to keep the workspace graph acyclic.
+import { useWorkspacePaneState } from "../layout/adaptive-workspace-context";
 // bottega: Carry optional Open Artifact card metadata on localPreview inspector targets.
 import type { LocalPreviewArtifactRef } from "../apps/artifacts/artifactOpenMode.logic";
+// bottega: Carry pull request route parameters for third-column pull request previews.
+import type { PullRequestParams } from "../pull-requests/usePullRequestDiff";
 
 export type ThreadInspectorMode = "overview" | "route" | "git" | "files" | "agents" | "preview";
 
-export type ThreadInspectorTarget = {
+type BaseThreadInspectorTarget = {
   /** "linkedThread" is a thread on a linked environment, read through `linked.viaEnvironmentId`. */
   // bottega: Agents lives in its own inspector mode rather than a preview target.
   readonly type: "thread" | "linkedThread" | "browser" | "device" | "localPreview";
@@ -36,6 +39,18 @@ export type ThreadInspectorTarget = {
   // bottega: Present when a "localPreview" opened from an Open Artifact card.
   readonly artifact?: LocalPreviewArtifactRef;
 };
+
+// bottega: Require pull request route params on third-column pull request targets.
+export type PullRequestInspectorTarget = {
+  readonly type: "pullRequest";
+  readonly environmentId: string;
+  readonly threadId: string;
+  readonly pullRequest: PullRequestParams;
+  readonly returnToMode?: "git";
+};
+
+// bottega: Support opening a thread's pull request inside the third-column inspector.
+export type ThreadInspectorTarget = BaseThreadInspectorTarget | PullRequestInspectorTarget;
 
 export const ThreadInspectorNavigationContext = createContext<
   ((target: ThreadInspectorTarget) => void) | null

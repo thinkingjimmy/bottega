@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+// bottega: Gate sidebar warnings moved to bottom-right toasts via BOTTEGA_HIDDEN_FEATURES.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { ArrowLeftIcon, ArrowRightIcon, SettingsIcon } from "lucide-react";
 // bottega: Labeled Back actions share their optical alignment with Settings.
 import { SidebarBackIcon } from "~/bottega/sidebar/SidebarRowIcons";
@@ -255,9 +257,12 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter() {
     <SidebarFooter>
       {/* Half the footer's gap: the icon buttons below already have space above their icons. */}
       <div className="-mb-1 flex flex-col gap-2 empty:hidden">
-        <SidebarHostPressureWarning />
-        <SidebarProviderUpdatePill />
-        <SidebarUpdateArchitectureWarning />
+        {/* bottega: Host memory/disk warnings moved to HostPressureToastCoordinator in the bottom-right toast slot. */}
+        {isHidden("sidebar-host-pressure") ? null : <SidebarHostPressureWarning />}
+        {/* bottega: Provider update notifications unified into SidebarUpdatePill's anchor and popover hub. */}
+        {isHidden("sidebar-provider-update-pill") ? null : <SidebarProviderUpdatePill />}
+        {/* bottega: Architecture warning moved to DesktopArchitectureToastCoordinator in the bottom-right toast slot. */}
+        {isHidden("sidebar-architecture-warning") ? null : <SidebarUpdateArchitectureWarning />}
       </div>
       <SidebarUtilityMenu />
     </SidebarFooter>

@@ -945,9 +945,15 @@ function ThreadRouteContent(
     previewTarget ? (
       <ThreadInspectorPreviewWhileVisible
         target={previewTarget}
-        onBack={previewTarget.fromAgents ? handleOpenAgentsInspector : undefined}
+        onBack={
+          previewTarget.type !== "pullRequest" && previewTarget.fromAgents
+            ? handleOpenAgentsInspector
+            : undefined
+        }
         renderThread={(screen) => <ThreadRouteScreen {...screen} />}
         onClose={hasInspectorOverview ? openInspectorOverview : toggleAuxiliaryPane}
+        // bottega: Allow PR previews opened from the Git inspector to return to Git on Back.
+        onOpenGit={handleOpenGitInspector}
         onOpen={(inspector) => {
           if (
             inspector.type === "thread" &&
@@ -960,7 +966,10 @@ function ThreadRouteContent(
           }
           navigation.setParams({
             inspector:
-              previewTarget.fromAgents && inspector.fromAgents === undefined
+              previewTarget.type !== "pullRequest" &&
+              previewTarget.fromAgents &&
+              inspector.type !== "pullRequest" &&
+              inspector.fromAgents === undefined
                 ? { ...inspector, fromAgents: true }
                 : inspector,
           });

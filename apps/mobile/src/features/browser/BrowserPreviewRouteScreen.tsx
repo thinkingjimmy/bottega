@@ -17,7 +17,8 @@ import { useEffect, useRef, useState } from "react";
 import { Platform, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { ControlPill } from "../../components/ui/ControlPill";
+// bottega: Match BrowserBar button size and glass styling for PiP and tab switcher controls.
+import { BrowserBarControl } from "../apps/workspace/BrowserBarButton";
 import { Menu } from "../../components/ui/Menu";
 import { useContentTopInset } from "../../components/ui/useBarInset";
 import { m } from "../../i18n/messages";
@@ -195,8 +196,9 @@ export function BrowserPreviewScreen({
           onMaximize: onMaximize ? () => onMaximize(tabId) : undefined,
           trailing: (
             <>
+              {/* bottega: Render PiP and Tabs with the unified BrowserBar button chrome. */}
               {!inPane && showPictureInPicture ? (
-                <ControlPill
+                <BrowserBarControl
                   icon={{
                     ios: pictureInPicture.active ? "pip.exit" : "pip.enter",
                     android: "visibility",
@@ -220,7 +222,7 @@ export function BrowserPreviewScreen({
                   }))}
                   onPressAction={({ nativeEvent }) => selectTab(nativeEvent.event)}
                 >
-                  <ControlPill
+                  <BrowserBarControl
                     icon="square.on.square"
                     accessibilityLabel={gt({ context: "browser tabs menu" })`Tabs`}
                   />

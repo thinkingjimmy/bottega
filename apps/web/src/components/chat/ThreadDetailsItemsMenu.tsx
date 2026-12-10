@@ -11,9 +11,13 @@ import {
   resolveThreadDetailsOrder,
   resolveThreadDetailsVisibility,
   RESET_THREAD_DETAILS_ITEMS,
-  setThreadDetailsItem,
-  THREAD_DETAILS_ITEMS,
 } from "./threadDetailsItems";
+// bottega: Group branch, changes, Git actions, and PRs under one Code and pull requests toggle.
+import {
+  isThreadDetailsMenuEntryEnabled,
+  setThreadDetailsMenuEntry,
+  THREAD_DETAILS_MENU_ENTRIES,
+} from "~/bottega/composer/threadDetailsMenuEntries";
 
 /** Menu body that shows and hides thread details items. The card's context menu and Settings share it. */
 export function ThreadDetailsItemsMenuItems() {
@@ -26,17 +30,17 @@ export function ThreadDetailsItemsMenuItems() {
         <MenuGroupLabel>
           <T>Show in thread details</T>
         </MenuGroupLabel>
-        {THREAD_DETAILS_ITEMS.map((item) => (
+        {THREAD_DETAILS_MENU_ENTRIES.map((entry) => (
           <MenuCheckboxItem
-            key={item.id}
-            checked={visibility[item.id]}
+            key={entry.key}
+            checked={isThreadDetailsMenuEntryEnabled(entry, visibility)}
             onCheckedChange={(checked) =>
               updateClientSettings({
-                threadDetailsItems: setThreadDetailsItem(getClientSettings(), item, checked),
+                threadDetailsItems: setThreadDetailsMenuEntry(getClientSettings(), entry, checked),
               })
             }
           >
-            {m(item.label)}
+            {m(entry.label)}
           </MenuCheckboxItem>
         ))}
       </MenuGroup>

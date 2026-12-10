@@ -18,6 +18,8 @@ import {
   WorkspaceSettledContentWidthContext,
 } from "../layout/workspace-content-width";
 import { InspectorSheetContext } from "../layout/workspace-inspector-sheet";
+// bottega: Host thread-opened pull requests inside the third-column inspector.
+import { PullRequestInspectorPane } from "../apps/workspace/inspector/PullRequestInspectorPane";
 import {
   ThreadInspectorNavigationContext,
   type ThreadInspectorTarget,
@@ -43,6 +45,8 @@ export function ThreadInspectorPreview(props: {
   readonly onBack?: () => void;
   readonly onClose: () => void;
   readonly onOpen: (target: ThreadInspectorTarget) => void;
+  // bottega: Return to the Git inspector pane when backing out of a PR opened from Git.
+  readonly onOpenGit?: () => void;
   readonly renderThread: (
     props: StaticScreenProps<{ readonly environmentId: string; readonly threadId: string }> & {
       readonly inspectorPresentation: ThreadInspectorPresentation;
@@ -54,16 +58,6 @@ export function ThreadInspectorPreview(props: {
   const closeSheet = use(InspectorSheetContext);
   const { target } = props;
   const present = (open: () => void) => (closeSheet ? closeSheet(open) : open());
-  const maximizeDevice = (deviceKey: string | null) => {
-    props.onOpen({ ...target, deviceKey: deviceKey ?? undefined });
-    present(() =>
-      navigation.navigate("ThreadDevicePreview", {
-        environmentId: target.environmentId,
-        threadId: target.threadId,
-        deviceKey: deviceKey ?? undefined,
-      }),
-    );
-  };
   if (!focused) return null;
   return (
     <ThreadInspectorNavigationContext value={props.onOpen}>
@@ -129,7 +123,24 @@ export function ThreadInspectorPreview(props: {
             threadId={ThreadId.make(target.threadId)}
             initialDeviceKey={target.deviceKey}
             onClose={props.onClose}
-            onMaximize={maximizeDevice}
+            onMaximize={(deviceKey) => {
+              props.onOpen({ ...target, deviceKey: deviceKey ?? undefined });
+              present(() =>
+                navigation.navigate("ThreadDevicePreview", {
+                  environmentId: target.environmentId,
+                  threadId: target.threadId,
+                  deviceKey: deviceKey ?? undefined,
+                }),
+              );
+            }}
+          />
+        ) : target.type === "pullRequest" ? (
+          // bottega: Render pull requests in the third column instead of replacing the parent thread.
+          <PullRequestInspectorPane
+            target={target}
+            onOpen={props.onOpen}
+            onOpenGit={props.onOpenGit}
+            present={present}
           />
         ) : (
           <View className="flex-1 bg-screen">
@@ -160,7 +171,10 @@ export function ThreadInspectorPreview(props: {
 /** A linked environment's read-only thread in the inspector; Maximize gives it the whole screen. */
 function LinkedThread(props: {
   readonly thread: Pick<ThreadInspectorTarget, "environmentId" | "threadId">;
-  readonly linked: NonNullable<ThreadInspectorTarget["linked"]>;
+  // bottega: Narrow linked metadata from the non-pullRequest union branch.
+  readonly linked: NonNullable<
+    Exclude<ThreadInspectorTarget, { readonly type: "pullRequest" }>["linked"]
+  >;
   readonly present: (open: () => void) => void;
   readonly onBack?: () => void;
 }) {

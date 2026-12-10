@@ -69,11 +69,14 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   "connect-host-requests",
   // The relay's deletion notice still carries upstream's reply address and links; it stays hidden until Bottega has its own.
   "account-deletion-email",
-  // Upstream Sync 11 features waiting for a product decision before exposing entry points.
-  "thread-groups",
+  // Upstream Sync 11 feature kept hidden by product decision.
   "connect-direct-pairing",
-  "custom-desktop-frontend",
-  "thread-popout-windows",
+  // Desktop Rosetta and host resource warnings move from the PC sidebar into bottom-right toasts.
+  "sidebar-architecture-warning",
+  "sidebar-host-pressure",
+  // Standalone provider update bar and legacy expanding capsule are unified into the sidebar update anchor and popover hub.
+  "sidebar-provider-update-pill",
+  "sidebar-legacy-update-pill",
 ]);
 
 export function isHidden(feature: string): boolean {
