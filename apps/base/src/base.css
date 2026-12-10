@@ -603,13 +603,13 @@
 .summary-leading {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
   inline-size: 100%;
   padding-inline-start: 10px;
 }
 .summary-leading > .row-count {
-  flex: 0 2 auto;
+  flex: 0 3 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -650,7 +650,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 5px;
+  gap: 6px;
   min-width: 0;
   inline-size: 100%;
   min-block-size: 36px;
