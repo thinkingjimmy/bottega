@@ -234,4 +234,28 @@ describe("SidebarUpdatePill upgrade list", () => {
     await act(() => update.resolve({ status: "updated" }));
     await expect.element(list.getByText("Upgraded", { exact: true })).toBeVisible();
   });
+
+  it("still surfaces the update button for remote or provider updates when desktop updates are disabled", async () => {
+    const disabled: DesktopUpdateState = {
+      ...nightlyUpdate([]),
+      enabled: false,
+      status: "disabled",
+      availableVersion: null,
+      message: "Automatic updates on Linux require the AppImage or the .deb package.",
+    };
+    const checkForUpdate = vi.fn(async () => ({ checked: false, state: disabled }));
+    using _bridge = stubGlobal("desktopBridge", { checkForUpdate });
+    setup(disabled, [serverTarget("Development server")]);
+    await using screen = await render(<SidebarUpdatePill />);
+
+    const button = screen.getByRole("button", { name: "Software updates" });
+    await expect.element(button).toBeVisible();
+    await userEvent.click(button);
+
+    const list = page.getByRole("dialog", { name: "Software updates" });
+    await expect
+      .element(list.getByRole("button", { name: /Upgrade.*Development server/ }))
+      .toBeVisible();
+    expect(checkForUpdate).not.toHaveBeenCalled();
+  });
 });
