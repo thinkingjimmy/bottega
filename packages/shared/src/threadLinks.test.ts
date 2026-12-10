@@ -334,6 +334,9 @@ describe("hosted thread links", () => {
         [
           "See https://app.getbottega.app/threads/there/t1.",
           "See https://app.getbottega.app/threads/local/task.foo.",
+          "Did you check https://app.getbottega.app/threads/there/t1?",
+          "(https://app.getbottega.app/threads/there/t1?)",
+          "https://app.getbottega.app/threads/there/t1?.x",
           "[old](https://app.getbottega.app/threads/there/t1)",
           "<https://app.getbottega.app/threads/there/t1>",
           "`https://app.getbottega.app/threads/there/t1`",
@@ -348,6 +351,9 @@ describe("hosted thread links", () => {
       [
         "See [There](t3-thread://v2/there/t1).",
         "See [Dotted](t3-thread://v2/local/task.foo).",
+        "Did you check [There](t3-thread://v2/there/t1)?",
+        "([There](t3-thread://v2/there/t1)?)",
+        "https://app.getbottega.app/threads/there/t1?.x",
         "[There](t3-thread://v2/there/t1)",
         "[There](t3-thread://v2/there/t1)",
         "`https://app.getbottega.app/threads/there/t1`",
