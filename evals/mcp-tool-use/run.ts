@@ -1845,6 +1845,29 @@ const unsavedSecretNote = (Contracts as Record<string, unknown>).SECRET_REQUEST_
   | Readonly<Record<string, string>>
   | undefined;
 
+const isCreationSource = Schema.is(Contracts.OrchestrationV2CreationSource);
+const isRelationshipToParent = Schema.is(
+  Contracts.OrchestrationV2AppThreadLineage.fields.relationshipToParent,
+);
+/** The thread's lineage, as a listed or read thread in a case states it. */
+const caseThreadLineage = (thread: unknown) => {
+  if (!isRecord(thread)) return undefined;
+  const { threadId, parentThreadId, relationshipToParent, creationSource } = thread;
+  return typeof threadId === "string" &&
+    typeof parentThreadId === "string" &&
+    isRelationshipToParent(relationshipToParent) &&
+    isCreationSource(creationSource)
+    ? { threadId, parentThreadId, lineage: { relationshipToParent }, creationSource }
+    : undefined;
+};
+/** T3's `readOnly` on a listed or read thread. */
+const withReadOnly = (thread: unknown) => {
+  const lineage = caseThreadLineage(thread);
+  return lineage === undefined || !isRecord(thread)
+    ? thread
+    : { ...thread, ...Contracts.orchestratorMcpThreadReadOnly(lineage) };
+};
+
 /** Fields T3 adds to real thread and task results, applied to mocks and defaults alike. */
 const withProductFields = (name: string, value: unknown, child: boolean): unknown => {
   if (!isRecord(value)) return value;
@@ -1864,7 +1887,9 @@ const withProductFields = (name: string, value: unknown, child: boolean): unknow
       : thread;
   };
   const listed = (key: string) =>
-    Array.isArray(value[key]) ? { ...value, [key]: value[key].map((item) => linked(item)) } : value;
+    Array.isArray(value[key])
+      ? { ...value, [key]: value[key].map((item) => withReadOnly(linked(item))) }
+      : value;
   switch (name) {
     case "request_secret": {
       const note = typeof value.status === "string" ? unsavedSecretNote?.[value.status] : undefined;
@@ -1877,7 +1902,7 @@ const withProductFields = (name: string, value: unknown, child: boolean): unknow
       return running ? { ...task, next: ORCHESTRATOR_MCP_RUNNING_TASK_NEXT } : task;
     }
     case "t3_thread_read":
-      return { ...value, thread: linked(value.thread) };
+      return { ...value, thread: withReadOnly(linked(value.thread)) };
     case "t3_thread_launch":
     case "t3_thread_send":
     case "run_scheduled_task_now":
