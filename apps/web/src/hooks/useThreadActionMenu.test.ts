@@ -212,11 +212,19 @@ describe("thread menu permissions", () => {
 
   // bottega: Shared thread menus (Top tab bar, chat header, command palette) expose desktop pop-out actions.
   it("exposes pop-out and return actions only when desktop pop-out windows are enabled", async () => {
-    expect(
-      createMenu()
-        .readMenu()
-        ?.items.some((item) => item.id === "popout"),
-    ).toBe(false);
+    for (const [supported, enabled] of [
+      [false, false],
+      [true, false],
+      [false, true],
+    ] as const) {
+      state.threadPopoutsSupported = supported;
+      state.threadPopoutWindowsEnabled = enabled;
+      expect(
+        createMenu()
+          .readMenu()
+          ?.items.some((item) => item.id === "popout"),
+      ).toBe(false);
+    }
 
     state.threadPopoutsSupported = true;
     state.threadPopoutWindowsEnabled = true;
