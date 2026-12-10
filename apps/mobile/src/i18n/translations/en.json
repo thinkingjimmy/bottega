@@ -1747,6 +1747,7 @@
   "21237eb6b59ebd67": "Keep it",
   "212c7a5ff1b4dcb4": "Collapses the settled threads.",
   "2143520ca11ac13e": ["Create ", ["shortLabel"]],
+  "2146c98fa97a90de": "speech provider",
   "214c1d6ba0c990d9": [
     ["title"],
     " phase, ",
@@ -3969,6 +3970,7 @@
   "4c968027a95196eb": "Guide options",
   "4ca0309557e3e88e": ["Once, ", ["date"], " at ", ["time"]],
   "4ca6604763ab9ec4": "Assignee",
+  "4caa6ffee1092bb4": "read aloud",
   "4caaafb5bd6e5556": "Legal",
   "4cbc877d12a5a1c1": "The unsent message could not be restored.",
   "4cc505ac3795d0e4": "Unreachable",
@@ -4355,6 +4357,7 @@
   "5446e5374cd0f737": "Search open-source licenses",
   "545c33818b9ffb85": "Load earlier",
   "545e67cafc32dc6b": "This connection cannot submit answers.",
+  "546215171deda60b": "text to speech",
   "54621b78c1154894": [
     [
       "count",

@@ -5994,6 +5994,7 @@
   "3c7e71927fd34fac": "Dokładnie śledzi każde wypowiadane słowo i zaczyna czytać od wybranego słowa. Bez niego podświetlenie jest szacowane. Model jest przeznaczony wyłącznie do użytku niekomercyjnego.",
   "3c857a9759c68dc6": "Ponowne generowanie…",
   "3c8915c9260b5385": "Tekst kontrolki paska narzędzi",
+  "3c8a9de1773bb67a": "Odrzucić komentarz?",
   "3c8d7447f0ca2b4e": ["Odcień ", ["label"]],
   "3c8e70455c369887": "Interaktywne urządzenie 3D. Przeciągnij ekran, aby wejść w interakcję. Przeciągnij poza nim lub przesuń dwoma palcami, aby obrócić.",
   "3c99f6570374198e": "Domyślne",
@@ -17447,6 +17448,7 @@
     ]
   ],
   "aba7794d3615402e": ["Tokeny: ", ["tokens"], " bez znanej ceny"],
+  "abac141768d80661": "Edytuj dalej",
   "abad34cbe8236a3d": "Nowy identyfikator modelu",
   "abb2b1c0ab8a69cf": [
     "Ten komputer nie jest jeszcze powiązany z ",

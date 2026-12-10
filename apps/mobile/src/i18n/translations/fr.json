@@ -1777,6 +1777,7 @@
   "21237eb6b59ebd67": "La conserver",
   "212c7a5ff1b4dcb4": "Réduit les fils clos.",
   "2143520ca11ac13e": ["Créer ", ["shortLabel"]],
+  "2146c98fa97a90de": "fournisseur vocal",
   "214c1d6ba0c990d9": [
     "Phase ",
     ["title"],
@@ -4036,6 +4037,7 @@
   "4c968027a95196eb": "Options du guide",
   "4ca0309557e3e88e": ["Une fois, le ", ["date"], " à ", ["time"]],
   "4ca6604763ab9ec4": "Assigné",
+  "4caa6ffee1092bb4": "lecture à voix haute",
   "4caaafb5bd6e5556": "Mentions légales",
   "4cbc877d12a5a1c1": "Le message non envoyé n’a pas pu être restauré.",
   "4cc505ac3795d0e4": "Injoignable",
@@ -4422,6 +4424,7 @@
   "5446e5374cd0f737": "Rechercher dans les licences open source",
   "545c33818b9ffb85": "Charger les précédents",
   "545e67cafc32dc6b": "Cette connexion ne peut pas envoyer de réponses.",
+  "546215171deda60b": "synthèse vocale",
   "54621b78c1154894": [
     [
       "count",

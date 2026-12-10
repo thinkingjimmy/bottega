@@ -1773,6 +1773,7 @@
   "21237eb6b59ebd67": "Manter",
   "212c7a5ff1b4dcb4": "Recolhe as threads concluídas.",
   "2143520ca11ac13e": ["Criar ", ["shortLabel"]],
+  "2146c98fa97a90de": "provedor de voz",
   "214c1d6ba0c990d9": [
     "Fase ",
     ["title"],
@@ -4016,6 +4017,7 @@
   "4c968027a95196eb": "Opções do guia",
   "4ca0309557e3e88e": ["Uma vez, ", ["date"], " às ", ["time"]],
   "4ca6604763ab9ec4": "Responsável",
+  "4caa6ffee1092bb4": "ler em voz alta",
   "4caaafb5bd6e5556": "Jurídico",
   "4cbc877d12a5a1c1": "Não foi possível restaurar a mensagem não enviada.",
   "4cc505ac3795d0e4": "Inacessível",
@@ -4402,6 +4404,7 @@
   "5446e5374cd0f737": "Pesquisar licenças de código aberto",
   "545c33818b9ffb85": "Carregar anteriores",
   "545e67cafc32dc6b": "Esta conexão não pode enviar respostas.",
+  "546215171deda60b": "texto para fala",
   "54621b78c1154894": [
     [
       "count",

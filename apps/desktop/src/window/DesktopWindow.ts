@@ -972,10 +972,8 @@ export const make = Effect.gen(function* () {
             Electron.Menu.getApplicationMenu()?.popup({
               window,
               x: 0,
-              y:
-                environment.platform === "win32"
-                  ? WINDOWS_TITLEBAR_HEIGHT
-                  : WORKSPACE_TOPBAR_HEIGHT,
+              // bottega: dacfa5dd0e (Linux topbar constant rename) stays in the weekly hand pass.
+              y: environment.platform === "win32" ? TITLEBAR_HEIGHT : MACOS_WORKSPACE_TOPBAR_HEIGHT,
             });
           });
     if (altMenuTap) {

@@ -5684,6 +5684,7 @@
   "3c7e71927fd34fac": "Följer varje uppläst ord exakt och börjar läsa precis vid ordet du väljer. Utan den är markeringen uppskattad. Modellen får endast användas icke-kommersiellt.",
   "3c857a9759c68dc6": "Genererar om…",
   "3c8915c9260b5385": "Text i verktygsfältets kontroll",
+  "3c8a9de1773bb67a": "Kasta din kommentar?",
   "3c8d7447f0ca2b4e": ["Nyans för ", ["label"]],
   "3c8e70455c369887": "Interaktiv enhet i 3D. Dra på skärmen för att interagera. Dra utanför den eller svep med två fingrar för att vrida.",
   "3c99f6570374198e": "Standard",
@@ -16350,6 +16351,7 @@
     ]
   ],
   "aba7794d3615402e": [["tokens"], " token har inget känt pris"],
+  "abac141768d80661": "Fortsätt redigera",
   "abad34cbe8236a3d": "Nytt modell-id",
   "abb2b1c0ab8a69cf": [
     "Den här maskinen är inte länkad till ",

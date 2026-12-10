@@ -5713,6 +5713,7 @@
   "3c7e71927fd34fac": "Folgt jedem gesprochenen Wort genau und beginnt das Vorlesen direkt bei dem Wort, das du auswählst. Ohne Wort-Timing wird die Hervorhebung geschätzt. Das Modell ist nur für die nicht-kommerzielle Nutzung bestimmt.",
   "3c857a9759c68dc6": "Wird neu erzeugt…",
   "3c8915c9260b5385": "Text der Bedienelemente der Werkzeugleiste",
+  "3c8a9de1773bb67a": "Kommentar verwerfen?",
   "3c8d7447f0ca2b4e": ["Farbton von ", ["label"]],
   "3c8e70455c369887": "Interaktives 3D-Gerät. Ziehe auf dem Bildschirm, um es zu bedienen. Ziehe außerhalb oder wische mit zwei Fingern, um es zu drehen.",
   "3c99f6570374198e": "Standard",
@@ -16504,6 +16505,7 @@
       }
     ]
   ],
+  "abac141768d80661": "Weiter bearbeiten",
   "abad34cbe8236a3d": "Neue Modell-ID",
   "abb2b1c0ab8a69cf": [
     "Dieser Rechner ist noch nicht mit ",

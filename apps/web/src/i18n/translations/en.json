@@ -5656,6 +5656,7 @@
   "3c7e71927fd34fac": "Follows each spoken word exactly and starts reading right at the word you pick. Without it, the highlight is estimated. The model is for non-commercial use only.",
   "3c857a9759c68dc6": "Regenerating…",
   "3c8915c9260b5385": "Toolbar control text",
+  "3c8a9de1773bb67a": "Discard your comment?",
   "3c8d7447f0ca2b4e": [["label"], " hue"],
   "3c8e70455c369887": "Interactive 3D device. Drag the screen to interact. Drag outside it or swipe with two fingers to turn.",
   "3c99f6570374198e": "Default",
@@ -16278,6 +16279,7 @@
       }
     ]
   ],
+  "abac141768d80661": "Keep editing",
   "abad34cbe8236a3d": "New model ID",
   "abb2b1c0ab8a69cf": [
     "This machine is not linked to ",

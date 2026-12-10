@@ -1762,6 +1762,7 @@
   "21237eb6b59ebd67": "Mantenerla",
   "212c7a5ff1b4dcb4": "Contrae los hilos resueltos.",
   "2143520ca11ac13e": ["Crear ", ["shortLabel"]],
+  "2146c98fa97a90de": "proveedor de voz",
   "214c1d6ba0c990d9": [
     "Fase ",
     ["title"],
@@ -4014,6 +4015,7 @@
   "4c968027a95196eb": "Opciones de la guía",
   "4ca0309557e3e88e": ["Una vez, el ", ["date"], " a las ", ["time"]],
   "4ca6604763ab9ec4": "Asignado",
+  "4caa6ffee1092bb4": "leer en voz alta",
   "4caaafb5bd6e5556": "Legal",
   "4cbc877d12a5a1c1": "No se pudo restaurar el mensaje sin enviar.",
   "4cc505ac3795d0e4": "Inaccesible",
@@ -4400,6 +4402,7 @@
   "5446e5374cd0f737": "Buscar licencias de código abierto",
   "545c33818b9ffb85": "Cargar anteriores",
   "545e67cafc32dc6b": "Esta conexión no puede enviar respuestas.",
+  "546215171deda60b": "texto a voz",
   "54621b78c1154894": [
     [
       "count",

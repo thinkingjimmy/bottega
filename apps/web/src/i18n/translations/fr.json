@@ -5749,6 +5749,7 @@
   "3c7e71927fd34fac": "Suit exactement chaque mot prononcé et commence la lecture pile au mot choisi. Sans elle, la surbrillance est estimée. Le modèle est réservé à un usage non commercial.",
   "3c857a9759c68dc6": "Régénération…",
   "3c8915c9260b5385": "Texte des contrôles de la barre d’outils",
+  "3c8a9de1773bb67a": "Abandonner votre commentaire ?",
   "3c8d7447f0ca2b4e": ["Teinte de ", ["label"]],
   "3c8e70455c369887": "Appareil 3D interactif. Faites glisser l’écran pour interagir. Faites glisser en dehors ou balayez avec deux doigts pour le faire tourner.",
   "3c99f6570374198e": "Par défaut",
@@ -16558,6 +16559,7 @@
       }
     ]
   ],
+  "abac141768d80661": "Continuer la modification",
   "abad34cbe8236a3d": "ID du nouveau modèle",
   "abb2b1c0ab8a69cf": [
     "Cette machine n’est pas encore liée à ",
