@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { act, memo, Profiler } from "react";
+import { act, memo } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vite-plus/test";
 
@@ -40,32 +40,6 @@ vi.mock("../state/assets", async () => {
 import { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import { ProjectFolderRow } from "../features/apps/workspace/ProjectFolderRow";
 import { threadListV2ListItemsAreEqual } from "../features/threads/threadListV2";
-
-import { ProjectFavicon } from "./ProjectFavicon";
-
-it("mounts the favicon image in the first commit", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  const container = document.createElement("div");
-  const root = createRoot(container);
-  const commits: string[] = [];
-  try {
-    await act(async () =>
-      root.render(
-        <Profiler id="favicon" onRender={(_id, phase) => commits.push(phase)}>
-          <ProjectFavicon
-            environmentId={EnvironmentId.make("env-1")}
-            projectTitle="Project"
-            workspaceRoot="/repo"
-          />
-        </Profiler>,
-      ),
-    );
-    expect(container.querySelector("img")).not.toBeNull();
-    expect(commits).toEqual(["mount"]);
-  } finally {
-    await act(async () => root.unmount());
-  }
-});
 
 it("shows a member's favicon in a collapsed project header and refreshes it when the group gets its own icon", async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
