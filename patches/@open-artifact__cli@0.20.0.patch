@@ -1352,10 +1352,10 @@ index 0000000000000000000000000000000000000000..370c5bbd6f13d5b5c35a40f8ccc55d65
 +}
 diff --git a/vendor/bottega-personal-shell.mjs b/vendor/bottega-personal-shell.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..efa37a05816fed6cfd25b450dcefb45dc8535012
+index 0000000000000000000000000000000000000000..3c66d70deed4324300e4dfeca13a5a18fbb2c366
 --- /dev/null
 +++ b/vendor/bottega-personal-shell.mjs
-@@ -0,0 +1,1335 @@
+@@ -0,0 +1,1336 @@
 +/**
 + * [INPUT]: Open Artifact 0.20.0 Shell, Home, and editor documents and their pinned entry assets.
 + * [OUTPUT]: Personal mode, artifact refresh, feedback, unified managed toolbars and floating panels across all types, held-back feature guards, remote capability timeouts, randomUUID fallback, and the editor address for a Shell reached as localhost.
@@ -2502,9 +2502,10 @@ index 0000000000000000000000000000000000000000..efa37a05816fed6cfd25b450dcefb45d
 +  kind: "whiteboard",
 +  filename: "index-xybeyyMR.js",
 +  digest: "688908cc518696af62923eccfc37c0fb5e3744097745ef61b5618ee068a582c0",
-+  change: "align comment cards and toolbar Comment mode, sync history state, preserve exact Ask text, and hold back people mentions",
++  change: "align comment cards and toolbar Comment mode, sync history state, preserve exact Ask text, and hold back follow controls and people mentions",
 +  replacements: [
 +    ...commentCardReplacements,
++    ['h.jsx(UZA,{}),', ''],
 +    ['u=!c?.shell&&c?.comments&&c.canComment', 'u=c?.comments&&c.canComment'],
 +    ['o.cmd==="history"&&A.toggle()', 'o.cmd==="history"&&A.toggle(o.open)'],
 +    [
@@ -4117,7 +4118,7 @@ index bca4ab91be94de106f632289f54b5ced15b73b19..3fd424a909a3ee512d526122dec8a445
          ...port !== void 0 ? { port: Number(port) } : {},
          ...process.env.OPEN_ARTIFACT_WORKSPACE_FOLDERS_ONLY === "1" ? { workspaceFoldersOnly: true } : {}
 diff --git a/vendor/type-server/cli.mjs b/vendor/type-server/cli.mjs
-index 55ae81b24ceb404995905a374258e7585601a36e..a7775e8fdd40e21f2c7695347ccbbd08b124bd41 100755
+index 55ae81b24ceb404995905a374258e7585601a36e..ce948c915309f755dceb75202fac5d73ec610fd5 100755
 --- a/vendor/type-server/cli.mjs
 +++ b/vendor/type-server/cli.mjs
 @@ -1,4 +1,10 @@
@@ -4478,7 +4479,30 @@ index 55ae81b24ceb404995905a374258e7585601a36e..a7775e8fdd40e21f2c7695347ccbbd08
          log(`${artifact.id}: request "${request.title}" \u2192 ${result.status}`);
          return sendJson(res, 200, result);
        }
-@@ -54531,6 +54624,7 @@ data: ${JSON.stringify(payload)}
+@@ -54502,7 +54595,7 @@ data: ${JSON.stringify(payload)}
+         const holder = artifact.clients.get(body.client)?.viewer.id ?? peerViewers.get(`${artifact.id}\0${body.client}`);
+         if (holder && holder !== who2.id) throw new HttpError(403, "not_granted", "That client is someone else.");
+         if (isAnonymousViewer(who2)) return sendJson(res, 200, { ok: true });
+-        peerViewers.set(`${artifact.id}\0${body.client}`, who2.id);
++        if (!bottegaManaged()) peerViewers.set(`${artifact.id}\0${body.client}`, who2.id);
+         if (artifact.clients.has(body.client)) artifact.usedAt.set(body.client, Date.now());
+         const peer = { ...artifact.peers.get(body.client) ?? { id: body.client, kind: "person", state: {} }, name: who2.name };
+         const state = { ...peer.state };
+@@ -54522,8 +54615,11 @@ data: ${JSON.stringify(payload)}
+             if (typeof reporter?.context === "function") void reporter.context(artifact.id, at2).catch(() => void 0);
+           }
+         }
+-        artifact.peers.set(body.client, { ...peer, state });
+-        emit(artifact, "peers", peerList(artifact));
++        // bottega: suppress person presence peers in managed personal mode while keeping owner viewContext reporting.
++        if (!bottegaManaged()) {
++          artifact.peers.set(body.client, { ...peer, state });
++          emit(artifact, "peers", peerList(artifact));
++        }
+         return sendJson(res, 200, { ok: true });
+       }
+       case API.peers: {
+@@ -54531,6 +54627,7 @@ data: ${JSON.stringify(payload)}
          return sendJson(res, 200, body);
        }
        case API.participants: {
@@ -4486,7 +4510,7 @@ index 55ae81b24ceb404995905a374258e7585601a36e..a7775e8fdd40e21f2c7695347ccbbd08
          const owner = ownerOf(artifact.id);
          const shared = hosting ? await hosting.participants?.(artifact.id) ?? [] : sharing.members(artifact.id);
          const body = {
-@@ -54539,6 +54633,7 @@ data: ${JSON.stringify(payload)}
+@@ -54539,6 +54636,7 @@ data: ${JSON.stringify(payload)}
          return sendJson(res, 200, body);
        }
        case API.downloads: {
@@ -4494,7 +4518,17 @@ index 55ae81b24ceb404995905a374258e7585601a36e..a7775e8fdd40e21f2c7695347ccbbd08
          if (method !== "POST") throw new HttpError(405, "invalid", "POST only.");
          const dir = options.downloadsDir ?? join20(homedir2(), "Downloads");
          const savedTo = await saveDownload(req, dir, downloadName(url.searchParams.get("name")), options.maxDownloadBytes);
-@@ -55065,14 +55160,20 @@ data: ${JSON.stringify(payload)}
+@@ -54574,7 +54672,8 @@ data: ${JSON.stringify(payload)}
+           throw new HttpError(400, "invalid", "client, topic (1-64 word characters) and data are required.");
+         }
+         if (Buffer.byteLength(JSON.stringify(body.data)) > ROOM_MESSAGE_MAX_BYTES) throw new HttpError(400, "invalid", `A room message is at most ${ROOM_MESSAGE_MAX_BYTES} bytes.`);
+-        emit(artifact, "room", { from: body.client, topic: body.topic, data: body.data }, body.client);
++        // bottega: suppress peer-to-peer room broadcasts in managed personal mode.
++        if (!bottegaManaged()) emit(artifact, "room", { from: body.client, topic: body.topic, data: body.data }, body.client);
+         return sendJson(res, 200, { ok: true });
+       }
+       case SHEET_API.read:
+@@ -55065,14 +55164,20 @@ data: ${JSON.stringify(payload)}
      }
      if (url.pathname.startsWith("/_open-artifact/shell/assets/")) {
        const file2 = segments.slice(3).join("/");
@@ -4517,7 +4551,7 @@ index 55ae81b24ceb404995905a374258e7585601a36e..a7775e8fdd40e21f2c7695347ccbbd08
      }
      if (segments[0] === "__open-artifact") return handleOpenArtifact(segments.slice(1).join("/"), req, res);
      if (segments[0] === "s" && segments.length === 2) {
-@@ -55216,7 +55317,7 @@ data: ${JSON.stringify(payload)}
+@@ -55216,7 +55321,7 @@ data: ${JSON.stringify(payload)}
          // Downloads folder is out of reach. A guest's page never saves here, and a host has no folder.
          ...who2.role === "owner" && !hosting && { computer: shellComputer(process.platform, process.env) }
        };
@@ -4526,7 +4560,7 @@ index 55ae81b24ceb404995905a374258e7585601a36e..a7775e8fdd40e21f2c7695347ccbbd08
        return send(res, 200, who2.role === "owner" ? html : withShim(html), mimeOf("index.html"), {
          "cache-control": "private, no-store",
          vary: "Cookie",
-@@ -55236,7 +55337,7 @@ data: ${JSON.stringify(payload)}
+@@ -55236,7 +55341,7 @@ data: ${JSON.stringify(payload)}
            `The ${artifact.type} editor is missing from this Open Artifact installation. Rebuild or reinstall Open Artifact.`
          );
        }
