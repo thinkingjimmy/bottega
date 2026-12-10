@@ -72,6 +72,7 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
     const registry = AtomRegistry.make();
     using _registry = { [Symbol.dispose]: () => registry.dispose() };
     const headers: unknown[] = [];
+    const docks: unknown[] = [];
     let pinToggles = 0;
     const bridge = createAppBridge({
       rpc,
@@ -97,6 +98,7 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
       onReady: () => {},
       onTask: () => {},
       onHeader: (header) => headers.push(header),
+      onDock: (dock) => docks.push(dock),
       onTogglePin: () => {
         pinToggles += 1;
       },
@@ -118,7 +120,7 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
     expect(messages[0]).toMatchObject({
       result:
         appId === BOTTEGA_BASE_APP_ID
-          ? { capabilities: { setHeader: true, togglePin: true } }
+          ? { capabilities: { setHeader: true, setDock: true, togglePin: true } }
           : { appId },
     });
     if (appId !== BOTTEGA_BASE_APP_ID) {
@@ -171,6 +173,19 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
     ).toMatchObject(
       appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "method_not_found" } },
     );
+    expect(
+      await call("ui.setDock", {
+        mode: "actions",
+        items: [
+          { id: "find" },
+          { id: "filter", active: true, count: 1 },
+          { id: "fields", active: true, count: 2 },
+        ],
+        canAdd: true,
+      }),
+    ).toMatchObject(
+      appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "method_not_found" } },
+    );
     expect(await call("ui.togglePin", {})).toMatchObject(
       appId === BOTTEGA_BASE_APP_ID ? { result: {} } : { error: { code: "method_not_found" } },
     );
@@ -179,7 +194,29 @@ it.each(["expenses", BOTTEGA_BASE_APP_ID])(
         ? [{ title: "Expenses", subtitle: "2 rows", narrow: true }]
         : [],
     );
+    expect(docks).toEqual(
+      appId === BOTTEGA_BASE_APP_ID
+        ? [
+            {
+              mode: "actions",
+              items: [
+                { id: "find" },
+                { id: "filter", active: true, count: 1 },
+                { id: "fields", active: true, count: 2 },
+              ],
+              canAdd: true,
+            },
+          ]
+        : [],
+    );
     expect(pinToggles).toBe(appId === BOTTEGA_BASE_APP_ID ? 1 : 0);
+    bridge.dockAction("filter");
+    expect(messages.at(-1)).toEqual({
+      bottega: 1,
+      type: "event",
+      event: "dockaction",
+      payload: "filter",
+    });
     bridge.goBack();
     expect(messages.at(-1)).toEqual({
       bottega: 1,

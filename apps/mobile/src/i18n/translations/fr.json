@@ -4835,6 +4835,7 @@
   "5e392fe6184a9cfd": [["percent"], " % utilisé"],
   "5e3c7c602e902d63": "Lire un message en file d’attente",
   "5e40373706a2f8cd": "Les exécutions partagent un même fil, chacune dans une nouvelle session sans le contexte des exécutions précédentes. Supprimer le fil supprime aussi cette tâche.",
+  "5e4ba6ce03a0548c": "Regrouper",
   "5e6e28538fbd9d9d": "Réveillez-le et ouvrez Bottega dessus. Ce téléphone se connectera et ouvrira l’accueil automatiquement.",
   "5e7879b0689aad4c": ["a ajouté le libellé ", ["label"]],
   "5e7ade367149c2f6": "Modifications demandées",
@@ -6912,6 +6913,7 @@
   "83e4e78fbe042194": "Impossible de lire la clé de preuve DPoP.",
   "83ed1551f2c3d1be": "Activez les notifications dans les Réglages du système pour afficher l’activité en cours des agents.",
   "83f1507db48c66df": "réinitialisation maintenant",
+  "83fbf91512e58b33": "Rechercher des enregistrements",
   "840a2c62208b6191": "Inclure la conversation",
   "840e673a677949cd": "Tous les états",
   "840f960ceb691cbb": "Fermer les modèles de transcription",
@@ -7030,6 +7032,16 @@
     " ne peut pas créer de codes d’appairage."
   ],
   "857c47ff2907fa7a": "Annulée",
+  "858a562a7eb464d1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " ligne sélectionnée"],
+        "other": [["count"], " lignes sélectionnées"]
+      }
+    ]
+  ],
   "8594db67359d5fac": ["A répondu ", ["choice"]],
   "8596c2ed86e11334": "Réponse du flux vocal non valide.",
   "85a52700c61c0ced": "Adresse",
@@ -7893,6 +7905,7 @@
     }
   ],
   "9291d0f6e8eeb956": "Photothèque",
+  "929542200fbf35bf": "Filtrer",
   "92b38d7625968c1e": "Mot de passe incorrect. Réessayez.",
   "92bd394f12ce9d85": "Depuis la dernière mise à jour",
   "92be104537cb5f65": "Démarrage du fil…",
@@ -9924,6 +9937,7 @@
   "b5b36c15ab6a86c1": "Échec de l’enregistrement du message en file d’attente.",
   "b5bb030441c94d6d": "Rechercher des relecteurs",
   "b5c3f1ccd2e94ddb": "Vous :",
+  "b5c79915adbb8021": "Sélectionner des lignes",
   "b5d62a74089a2228": "Revues",
   "b5d9ada59fb5a6a6": "24 h",
   "b5db608b982cf547": "Haptique pendant la diffusion",
@@ -11104,6 +11118,7 @@
   "ceb3277ddbff1866": "Charger plus de tickets",
   "ceb6f5523f44212a": "L’aperçu se chargera dès que l’environnement sera prêt.",
   "cebc83d08a9ca1ac": "La sortie n’est plus disponible.",
+  "cecf96fee50b24a3": "Ajouter une ligne",
   "cecfa113874fcc15": "Disponible · Relais en ligne",
   "ced6b5dc74e91b82": "Le relais a renvoyé le statut d’un autre environnement.",
   "cee760b7b971a842": [
@@ -11189,6 +11204,16 @@
   "cf60d69dc03bf548": "Cette route a été modifiée ou supprimée pendant l’association.",
   "cf7962a96a14d4ef": "Aucune branche disponible",
   "cf7b299d62d7e728": "Plus appairé",
+  "cf872012a09c49fb": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " filtre"],
+        "other": [["count"], " filtres"]
+      }
+    ]
+  ],
   "cf89376931edc8a4": [
     [
       "status",
@@ -11220,6 +11245,7 @@
   "cfda2965d282afc2": ["Branche : ", ["branch"]],
   "cfe3ec51e6372cf5": "Titres des conversations",
   "cfe4a7be59986805": ["Étape ", ["position"], " : ", ["title"]],
+  "cff39bc1fb609322": "Trier",
   "d0014927278c92ef": "Source",
   "d01cbbcbbb3545c6": "Monter",
   "d01f134c637412ad": "Les projets s’affichent ici lorsqu’un ordinateur est connecté.",
@@ -13948,6 +13974,7 @@
     ]
   ],
   "ff740b9a85183f7a": "S’exécute dans le cadre d’autres workflows",
+  "ff777cf07fb14a7a": "Champs",
   "ff8499f923b0d7d6": "Fil déplacé depuis",
   "ff8e2084d7537432": [
     [

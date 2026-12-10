@@ -5031,6 +5031,7 @@
   "5e392fe6184a9cfd": ["Użyto ", ["percent"], "%"],
   "5e3c7c602e902d63": "Przeczytaj wiadomość w kolejce",
   "5e40373706a2f8cd": "Uruchomienia współdzielą jeden wątek, każde w świeżej sesji bez kontekstu wcześniejszych uruchomień. Usunięcie go usuwa też to zadanie.",
+  "5e4ba6ce03a0548c": "Grupuj",
   "5e6e28538fbd9d9d": "Wybudź komputer i otwórz na nim Bottega. Ten telefon połączy się i automatycznie otworzy ekran główny.",
   "5e7879b0689aad4c": ["dodał etykietę ", ["label"]],
   "5e7ade367149c2f6": "Zażądano zmian",
@@ -7307,6 +7308,7 @@
   "83e4e78fbe042194": "Nie udało się odczytać klucza dowodowego DPoP.",
   "83ed1551f2c3d1be": "Włącz powiadomienia w ustawieniach systemu, aby pokazywać bieżącą aktywność agenta.",
   "83f1507db48c66df": "resetuje się teraz",
+  "83fbf91512e58b33": "Znajdź rekordy",
   "840a2c62208b6191": "Dołącz rozmowę",
   "840e673a677949cd": "Wszystkie stany",
   "840f960ceb691cbb": "Zamknij modele transkrypcji",
@@ -7429,6 +7431,16 @@
     " nie może tworzyć kodów parowania."
   ],
   "857c47ff2907fa7a": "Anulowana",
+  "858a562a7eb464d1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Zaznaczono ", ["count"], " wiersz"],
+        "other": ["Zaznaczono ", ["count"], " wierszy"]
+      }
+    ]
+  ],
   "8594db67359d5fac": ["Odpowiedziano ", ["choice"]],
   "8596c2ed86e11334": "Nieprawidłowa odpowiedź strumienia mowy.",
   "85a52700c61c0ced": "Adres",
@@ -8421,6 +8433,7 @@
     }
   ],
   "9291d0f6e8eeb956": "Biblioteka zdjęć",
+  "929542200fbf35bf": "Filtruj",
   "92b38d7625968c1e": "Nieprawidłowe hasło. Spróbuj ponownie.",
   "92bd394f12ce9d85": "Since last update",
   "92be104537cb5f65": "Uruchamianie wątku…",
@@ -10616,6 +10629,7 @@
   "b5b36c15ab6a86c1": "Nie udało się zapisać wiadomości w kolejce.",
   "b5bb030441c94d6d": "Szukaj recenzentów",
   "b5c3f1ccd2e94ddb": "Ty:",
+  "b5c79915adbb8021": "Zaznacz wiersze",
   "b5d62a74089a2228": "Przeglądy",
   "b5d9ada59fb5a6a6": "24h",
   "b5db608b982cf547": "Haptyka podczas strumieniowania",
@@ -11895,6 +11909,7 @@
   "ceb3277ddbff1866": "Wczytaj więcej zgłoszeń",
   "ceb6f5523f44212a": "Podgląd wczyta się, gdy tylko środowisko będzie gotowe.",
   "cebc83d08a9ca1ac": "Wyjście nie jest już dostępne.",
+  "cecf96fee50b24a3": "Dodaj wiersz",
   "cecfa113874fcc15": "Dostępne · Relay online",
   "ced6b5dc74e91b82": "Relay zwrócił status innego środowiska.",
   "cee760b7b971a842": [
@@ -11986,6 +12001,16 @@
   "cf60d69dc03bf548": "Podczas parowania ta trasa została zmieniona lub usunięta.",
   "cf7962a96a14d4ef": "Brak dostępnych gałęzi",
   "cf7b299d62d7e728": "Już niesparowane",
+  "cf872012a09c49fb": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " filtr"],
+        "other": [["count"], " filtrów"]
+      }
+    ]
+  ],
   "cf89376931edc8a4": [
     [
       "status",
@@ -12017,6 +12042,7 @@
   "cfda2965d282afc2": ["Gałąź: ", ["branch"]],
   "cfe3ec51e6372cf5": "Thread titles",
   "cfe4a7be59986805": ["Punkt ", ["position"], ": ", ["title"]],
+  "cff39bc1fb609322": "Sortuj",
   "d0014927278c92ef": "Źródło",
   "d01cbbcbbb3545c6": "Przenieś w górę",
   "d01f134c637412ad": "Projects appear here when a computer is connected.",
@@ -14974,6 +15000,7 @@
     ]
   ],
   "ff740b9a85183f7a": "Uruchamia się jako część innych workflowów",
+  "ff777cf07fb14a7a": "Pola",
   "ff8499f923b0d7d6": "Wątek przeniesiony z",
   "ff8e2084d7537432": [
     [

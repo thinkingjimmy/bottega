@@ -6,6 +6,25 @@
  */
 export type BaseTarget = { table?: string; view?: string; record?: string };
 export type BasePinState = { canToggle: boolean; pinned: boolean };
+export type BaseDockActionId = "group" | "sort" | "find" | "filter" | "fields" | "select";
+export type BaseDockAction = BaseDockActionId | "add" | "selection-clear" | "selection-delete";
+export type BaseDockItem = {
+  readonly id: BaseDockActionId;
+  readonly active?: boolean | undefined;
+  readonly disabled?: boolean | undefined;
+  readonly count?: number | undefined;
+};
+export type BaseDock =
+  | { readonly mode: "hidden" }
+  | {
+      readonly mode: "actions";
+      readonly items: readonly BaseDockItem[];
+      readonly canAdd: boolean;
+    }
+  | {
+      readonly mode: "selection";
+      readonly count: number;
+    };
 export type BaseHeader = {
   title?: string | undefined;
   subtitle?: string | undefined;
@@ -15,6 +34,7 @@ export type BaseHeader = {
 export type BaseChromeCapabilities = {
   setHeader?: true | undefined;
   togglePin?: true | undefined;
+  setDock?: true | undefined;
 };
 type Cell = { column: string; storage: string; value: unknown };
 export type BaseRecordField = {

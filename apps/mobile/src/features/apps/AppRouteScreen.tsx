@@ -15,6 +15,8 @@ import {
   baseTableFromRoute,
   EnvironmentId,
   type AppDetail,
+  type BaseDock,
+  type BaseDockAction,
   type BaseHeader,
   type ModelSelection,
 } from "@t3tools/contracts";
@@ -22,7 +24,7 @@ import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import * as Schema from "effect/Schema";
 import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { AppBar } from "../../components/ui/AppBar";
@@ -34,12 +36,14 @@ import { SelectionRow } from "../../components/ui/SelectionRow";
 import { useBarOverlap } from "../../components/ui/useBarInset";
 import { useHardwareBack } from "../../lib/backHandler";
 import { uuidv4 } from "../../lib/uuid";
+import { useNativeLayoutMetrics } from "../../native/native-layout-metrics";
 import { useEnvironmentServerConfig } from "../../state/entities";
 import { useEnvironmentQuery } from "../../state/query";
 import { useEnvironmentScope, usePreparedConnection } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { resolveAppShortcutPin, resolveBaseAppBarState } from "./AppRouteScreen.logic";
 import { AppWebView } from "./AppWebView";
+import { BaseNativeDockHost } from "./BaseNativeDock";
 import { mobileApps } from "./mobileApps";
 
 const RouteParams = Schema.Struct({
@@ -72,6 +76,7 @@ export function AppRouteScreen({ route }: StaticScreenProps<Params>) {
 function AppPage({ environmentId, projectId, appId, route, top }: Params & { top: number }) {
   const gt = useGT();
   const insets = useSafeAreaInsets();
+  const windowMetrics = useNativeLayoutMetrics();
   const navigation = useNavigation();
   const connection = usePreparedConnection(environmentId);
   const origin =
@@ -88,12 +93,31 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [currentRoute, setCurrentRoute] = useState<string>();
   const [visitedTableList, setVisitedTableList] = useState(() => !baseTableFromRoute(route ?? ""));
-  const [baseHeader, setBaseHeader] = useState<BaseHeader>({});
+  const [baseHeaderState, setBaseHeaderState] = useState<{
+    readonly key: string | null;
+    readonly value: BaseHeader;
+  }>({ key: null, value: {} });
+  const [baseDockState, setBaseDockState] = useState<{
+    readonly key: string | null;
+    readonly value: BaseDock | null;
+  }>({ key: null, value: null });
   const [openMenuSignal, setOpenMenuSignal] = useState(0);
   const [backSignal, setBackSignal] = useState(0);
+  const [dockActionRequest, setDockActionRequest] = useState<{
+    readonly seq: number;
+    readonly action: BaseDockAction;
+  } | null>(null);
   const allowEdit = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const app = detail.data;
   const editable = app && !app.builtIn && allowEdit;
+  const documentKey =
+    app && origin
+      ? JSON.stringify([environmentId, projectId, appId, app.snapshotId, origin])
+      : null;
+  const baseHeader =
+    documentKey !== null && baseHeaderState.key === documentKey ? baseHeaderState.value : {};
+  const baseDock =
+    documentKey !== null && baseDockState.key === documentKey ? baseDockState.value : null;
   const effectiveRoute = currentRoute ?? route ?? "";
   const activeTable = isBase ? baseTableFromRoute(effectiveRoute) : undefined;
   const shortcutState = useAppShortcut(app, environmentId, effectiveRoute);
@@ -104,9 +128,25 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
     header: baseHeader,
     visitedTableList,
   });
+  const updateBaseHeader = (key: string, header: BaseHeader) =>
+    setBaseHeaderState((current) =>
+      current.key === key || Object.keys(header).length > 0 ? { key, value: header } : current,
+    );
+  const updateBaseDock = (key: string, dock: BaseDock | null) =>
+    setBaseDockState((current) =>
+      current.key === key || dock !== null ? { key, value: dock } : current,
+    );
   const triggerBaseBack = () => {
     setBackSignal((count) => count + 1);
   };
+  const triggerBaseDockAction = (action: BaseDockAction) => {
+    setDockActionRequest((current) => ({ seq: (current?.seq ?? 0) + 1, action }));
+  };
+  const useNativeBaseDock = isBase && baseBar.useMergedBar && !settingsOpen;
+  // On iOS, screen-level safe area includes the visible UIToolbar and shifts when it hides.
+  const windowBottomInset =
+    Platform.OS === "ios" ? (windowMetrics?.safeArea.bottom ?? insets.bottom) : insets.bottom;
+  const baseBottomInset = useNativeBaseDock ? Math.max(0, Math.round(windowBottomInset)) : 0;
   useHardwareBack(isBase && baseBar.interceptsBack, () => {
     triggerBaseBack();
     return true;
@@ -132,8 +172,41 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
     );
   };
 
+  const appWebView =
+    app && origin && documentKey !== null ? (
+      <AppWebView
+        key={documentKey}
+        app={app}
+        environmentId={environmentId}
+        origin={origin}
+        route={route}
+        pin={isBase ? shortcutState.pinState : undefined}
+        bottomInset={isBase ? baseBottomInset : undefined}
+        openMenuSignal={isBase ? openMenuSignal : 0}
+        backSignal={isBase ? backSignal : 0}
+        dockActionRequest={isBase ? dockActionRequest : null}
+        onHeader={isBase ? (header) => updateBaseHeader(documentKey, header) : undefined}
+        onDock={isBase ? (dock) => updateBaseDock(documentKey, dock) : undefined}
+        onTogglePin={isBase ? () => shortcutState.toggle?.() : undefined}
+        onRoute={(nextRoute) => {
+          setCurrentRoute(nextRoute);
+          if (isBase && !baseTableFromRoute(nextRoute)) {
+            setVisitedTableList(true);
+            updateBaseHeader(documentKey, {});
+            updateBaseDock(documentKey, null);
+          }
+        }}
+        onTask={(threadId) =>
+          navigation.dispatch(StackActions.push("Thread", { environmentId, threadId }))
+        }
+      />
+    ) : null;
+
   return (
-    <View className="flex-1 bg-screen" style={{ paddingTop: top, paddingBottom: insets.bottom }}>
+    <View
+      className="flex-1 bg-screen"
+      style={{ paddingTop: top, paddingBottom: useNativeBaseDock ? 0 : insets.bottom }}
+    >
       {isBase && baseBar.useMergedBar ? (
         <AppBar
           title={baseBar.title}
@@ -158,30 +231,20 @@ function AppPage({ environmentId, projectId, appId, route, top }: Params & { top
           onShowSettings={() => setSettingsOpen(true)}
         />
       ) : null}
-      {app && origin ? (
+      {appWebView ? (
         <View className={settingsOpen ? "hidden" : "flex-1"}>
-          <AppWebView
-            key={JSON.stringify([environmentId, projectId, appId, app.snapshotId, origin])}
-            app={app}
-            environmentId={environmentId}
-            origin={origin}
-            route={route}
-            pin={isBase ? shortcutState.pinState : undefined}
-            openMenuSignal={isBase ? openMenuSignal : 0}
-            backSignal={isBase ? backSignal : 0}
-            onHeader={isBase ? setBaseHeader : undefined}
-            onTogglePin={isBase ? () => shortcutState.toggle?.() : undefined}
-            onRoute={(nextRoute) => {
-              setCurrentRoute(nextRoute);
-              if (isBase && !baseTableFromRoute(nextRoute)) {
-                setVisitedTableList(true);
-                setBaseHeader({});
-              }
-            }}
-            onTask={(threadId) =>
-              navigation.dispatch(StackActions.push("Thread", { environmentId, threadId }))
-            }
-          />
+          {isBase ? (
+            <BaseNativeDockHost
+              enabled={useNativeBaseDock}
+              dock={baseDock}
+              bottomInset={windowBottomInset}
+              onAction={triggerBaseDockAction}
+            >
+              {appWebView}
+            </BaseNativeDockHost>
+          ) : (
+            appWebView
+          )}
         </View>
       ) : detail.error || !origin ? (
         <View className="flex-1 items-center justify-center gap-3 px-6">

@@ -43,7 +43,9 @@ export function BaseApp() {
   const [canWrite, setCanWrite] = useState(sdk.context.canWrite);
   const [theme, setTheme] = useState(sdk.context.theme);
   const [pin, setPin] = useState(sdk.context.pin);
+  const [bottomInset, setBottomInset] = useState(sdk.context.bottomInset);
   const nativeHeader = Boolean(sdk.ui.setHeader);
+  const nativeDock = Boolean(sdk.ui.setDock);
   const catalog = useCatalog();
   const usesTablePages = useSyncExternalStore(
     subscribeToNarrowTouch,
@@ -81,13 +83,28 @@ export function BaseApp() {
     if (ready && nativeHeader && (!activeName || !usesTablePages)) {
       void sdk.ui.setHeader?.({ narrow: usesTablePages }).catch(() => undefined);
     }
-  }, [ready, nativeHeader, activeName, usesTablePages]);
+    if (ready && nativeDock && (!activeName || !usesTablePages)) {
+      void sdk.ui.setDock?.({ mode: "hidden" }).catch(() => undefined);
+    }
+  }, [ready, nativeHeader, nativeDock, activeName, usesTablePages]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (typeof bottomInset === "number" && Number.isFinite(bottomInset) && bottomInset >= 0) {
+      root.style.setProperty("--bottega-safe-bottom", `${Math.round(bottomInset)}px`);
+      return () => {
+        root.style.removeProperty("--bottega-safe-bottom");
+      };
+    }
+    root.style.removeProperty("--bottega-safe-bottom");
+  }, [bottomInset]);
 
   useEffect(() => {
     const select = sdk.on("navigate", (route) => setTarget(baseTargetFromRoute(route)));
     const updatePermission = sdk.on("permissionschange", setCanWrite);
     const updateTheme = sdk.on("themechange", setTheme);
     const updatePin = sdk.on("pinchange", setPin);
+    const updateBottomInset = sdk.on("bottominsetchange", setBottomInset);
     const updateLocale = sdk.on("localechange", (locale) => {
       const language = baseLocale(locale);
       document.documentElement.lang = language;
@@ -98,6 +115,7 @@ export function BaseApp() {
       updatePermission();
       updateTheme();
       updatePin();
+      updateBottomInset();
       updateLocale();
     };
   }, []);
@@ -192,6 +210,7 @@ export function BaseApp() {
             compactLayout={!usesTablePages}
             mobileLayout={usesTablePages}
             nativeHeader={nativeHeader}
+            nativeDock={nativeDock}
             pin={pin}
             onTogglePin={
               sdk.ui.togglePin ? () => void sdk.ui.togglePin!().catch(() => undefined) : undefined
