@@ -445,7 +445,7 @@ describe("DesktopApplicationMenu", () => {
         const stubCustomFrontend = Layer.succeed(DesktopCustomFrontend.DesktopCustomFrontend, {
           current: () => activeFrontend,
           start: Effect.void,
-          choose: () => Effect.succeed(undefined),
+          choose: () => Effect.undefined,
           restore: Effect.void,
           onChange: () => Effect.void,
         });
