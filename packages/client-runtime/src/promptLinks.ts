@@ -64,7 +64,11 @@ function isRepositoryRoot(kind: string, host: string, path: string, webUrl: stri
   const parsed = changeRequestUrl
     ? sourceControlClients.parseChangeRequestUrl(changeRequestUrl)
     : null;
-  return parsed !== null && parsed.link.repository === canonicalRepositoryPath(path);
+  return (
+    parsed?.definition.kind === kind &&
+    (parsed.link.repository === canonicalRepositoryPath(path) ||
+      parsed.link.repositoryUrl === webUrl)
+  );
 }
 
 function readRepository(value: string): PromptLinkRepository | null {
