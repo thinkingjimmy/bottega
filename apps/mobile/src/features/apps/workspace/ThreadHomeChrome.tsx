@@ -1,16 +1,15 @@
 /**
- * [INPUT]: The desktop wordmark, workspace scope, navigation actions, and mobile theme.
- * [OUTPUT]: The workspace wordmark, Android list header with badged filter trigger, and floating actions.
+ * [INPUT]: The desktop wordmark, thread filter state, navigation actions, and mobile theme.
+ * [OUTPUT]: The static workspace wordmark, Android list header with badged filter trigger, and floating actions.
  * [POS]: Draws the thread workspace chrome in compact and expanded windows.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { part, plural, useGT, useMessages } from "gt-react-native";
+import { part, plural, useGT } from "gt-react-native";
 import { useState } from "react";
 import { Image, Platform, Pressable, View, type ViewStyle } from "react-native";
 import { SymbolView, type AppSymbolName } from "../../../components/ui/AppSymbol";
 import { AppText } from "../../../components/ui/AppText";
-import { Menu } from "../../../components/ui/Menu";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { useToolbarLayout } from "../../../components/ui/useToolbarLayout";
 import { cn } from "../../../lib/cn";
@@ -20,13 +19,7 @@ import {
   WORKSPACE_PANEL_GUTTER,
 } from "../../../lib/designTokens";
 import { useAdaptiveWorkspaceLayout } from "../../layout/adaptive-workspace-context";
-import {
-  NAVIGATION_TAB_ICONS,
-  WORKSPACE_TAB_LABELS,
-  useEnabledNavigationTabs,
-} from "../../layout/workspace/navigation-tabs";
 import { useSelectWorkspaceTab } from "../../layout/workspace/useSelectWorkspaceTab";
-import { useWorkspaceProjectCatalog } from "../WorkspaceProjects";
 import { ThreadFilterSheet } from "./ThreadFilterSheet";
 import { threadFilterBadgeValue, type ThreadFilterState } from "./threadFilterSheet.logic";
 import { ANDROID_HOME_DOCK_CLEARANCE } from "./androidHomeDock.logic";
@@ -71,17 +64,14 @@ function HeaderButton(props: {
   );
 }
 
-function ThreadWorkspaceWordmark(props: {
-  readonly accessibilityRole: "button" | "header";
-  readonly maxWidth?: number;
-}) {
+export function ThreadWorkspaceBrand(props: { readonly maxWidth?: number }) {
   const gt = useGT();
   const { colors } = useControlTheme();
 
   return (
     <View
       accessible
-      accessibilityRole={props.accessibilityRole}
+      accessibilityRole="header"
       accessibilityLabel={gt`Bottega, Threads`}
       className="min-h-11 justify-center"
     >
@@ -95,58 +85,6 @@ function ThreadWorkspaceWordmark(props: {
         }}
       />
     </View>
-  );
-}
-
-export function ThreadWorkspaceBrand(props: {
-  readonly onOpenEnvironments: () => void;
-  readonly onOpenProjects?: (() => void) | undefined;
-  readonly maxWidth?: number;
-}) {
-  const gt = useGT();
-  const m = useMessages();
-  const tabs = useEnabledNavigationTabs();
-  const selectTab = useSelectWorkspaceTab();
-  const openCatalog = useWorkspaceProjectCatalog();
-  const openProjects = props.onOpenProjects ?? openCatalog;
-  // bottega: Keep extra workspace sections outside the four-tab home dock reachable from the iOS brand menu.
-  const workspaceSections = [
-    ...(openProjects
-      ? [
-          {
-            id: "projects",
-            title: gt`Projects and Apps`,
-            image: "square.grid.2x2",
-            select: openProjects,
-          },
-        ]
-      : []),
-    ...tabs
-      .filter((tab) => tab !== "threads" && tab !== "pullRequests" && tab !== "issues")
-      .map((tab) => ({
-        id: tab,
-        title: m(WORKSPACE_TAB_LABELS[tab]),
-        image: NAVIGATION_TAB_ICONS[tab],
-        select: () => selectTab(tab),
-      })),
-    {
-      id: "connections",
-      title: gt`Connections`,
-      image: "desktopcomputer",
-      select: props.onOpenEnvironments,
-    },
-  ];
-
-  return (
-    <Menu
-      title={gt`Bottega, Threads`}
-      actions={workspaceSections.map(({ id, title, image }) => ({ id, title, image }))}
-      onPressAction={({ nativeEvent }) =>
-        workspaceSections.find(({ id }) => id === nativeEvent.event)?.select()
-      }
-    >
-      <ThreadWorkspaceWordmark accessibilityRole="button" maxWidth={props.maxWidth} />
-    </Menu>
   );
 }
 
@@ -186,7 +124,7 @@ export function AndroidThreadHomeHeader(props: {
         }}
       >
         <View className="min-w-0 flex-1">
-          <ThreadWorkspaceWordmark accessibilityRole="header" />
+          <ThreadWorkspaceBrand />
         </View>
         {props.filter.hasChoices ? (
           <HeaderButton

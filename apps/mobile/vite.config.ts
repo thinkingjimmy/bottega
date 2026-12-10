@@ -19,6 +19,8 @@ const reactTests = [
   "src/features/apps/workspace/AndroidHomeDock.test.tsx",
   // bottega: Exercise the settled thread action with the same compiler as the iOS client.
   "src/features/apps/workspace/ThreadComposerDock.test.tsx",
+  // bottega: Verify the iOS home wordmark renders as a static header without a dropdown menu.
+  "src/features/apps/workspace/ThreadHomeChrome.test.tsx",
   // bottega: Exercise the cross-platform long-press send mode rail with the release React transform.
   "src/features/apps/workspace/ComposerSendModeRail.test.tsx",
   // bottega: Exercise adaptive @, /, and $ popover, Quick Strip, and Inset Grouped sheet transitions.
