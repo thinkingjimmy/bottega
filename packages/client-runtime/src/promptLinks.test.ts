@@ -19,6 +19,11 @@ const github = (path: string) => ({
   url: `https://github.com/${path}`,
 });
 
+const forgejoMounted = {
+  host: "forgejo.example.com",
+  path: "a/b/src/branch/owner/repo",
+  url: "https://forgejo.example.com/a/b/src/branch/owner/repo",
+};
 describe("parseNewThreadLink", () => {
   const parse = (params: Record<string, string>) =>
     parseNewThreadLink(new URLSearchParams(params).toString());
@@ -101,14 +106,12 @@ describe("parseNewThreadLink", () => {
             },
           ] as const,
       ),
-      [
-        "https://forgejo.example.com/a/b/src/branch/owner/repo/commit/0123456789abcdef0123456789abcdef01234567",
-        {
-          host: "forgejo.example.com",
-          path: "a/b/src/branch/owner/repo",
-          url: "https://forgejo.example.com/a/b/src/branch/owner/repo",
-        },
-      ],
+      ...(
+        [
+          "https://forgejo.example.com/a/b/src/branch/owner/repo/commit/0123456789abcdef0123456789abcdef01234567",
+          "https://forgejo.example.com/a/b/src/branch/owner/repo/pulls/1",
+        ] as const
+      ).map((page) => [page, forgejoMounted] as const),
       [
         "https://gitlab.com/group/sub/project",
         {
@@ -140,10 +143,18 @@ describe("parseNewThreadLink", () => {
           number: 7,
         },
       ],
+      [
+        "https://forgejo.example.com/a/b/src/branch/owner/repo/pulls/1",
+        { repository: forgejoMounted, number: 1 },
+      ],
     ] as const) {
+      const route =
+        { "bitbucket.org": "pull-requests", "forgejo.example.com": "pulls" }[
+          pullRequest.repository.host
+        ] ?? "pull";
       const expected = {
         ...pullRequest,
-        url: `${pullRequest.repository.url}/${pullRequest.repository.host === "github.com" ? "pull" : "pull-requests"}/${pullRequest.number}`,
+        url: `${pullRequest.repository.url}/${route}/${pullRequest.number}`,
       };
       expect(parse({ pr })).toEqual({
         ok: true,
