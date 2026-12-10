@@ -71,6 +71,9 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   "account-deletion-email",
   // Upstream Sync 11 feature kept hidden by product decision.
   "connect-direct-pairing",
+  // Desktop Rosetta and host resource warnings move from the PC sidebar into bottom-right toasts.
+  "sidebar-architecture-warning",
+  "sidebar-host-pressure",
 ]);
 
 export function isHidden(feature: string): boolean {
