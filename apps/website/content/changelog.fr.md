@@ -2,6 +2,19 @@
 
 Ce fichier consigne les jalons du produit, pas les itérations internes d’implémentation.
 
+## 2026-12-10 — v0.1.8
+
+- Dans une table Base, sélectionnez le résumé d’une colonne pour voir la date la plus ancienne, l’option la plus fréquente ou le pourcentage de cases cochées.
+- Activez « Groupes de fils » dans Réglages → Labs sur chaque ordinateur pour regrouper dans la barre latérale les discussions liées, même si elles viennent de projets ou d’ordinateurs différents.
+- Dans l’application de bureau, activez « Fenêtres de fil détachées » dans Réglages → Labs, puis utilisez le menu d’une discussion pour l’ouvrir dans sa propre fenêtre.
+- Ouvrez « Sous-agents » dans le panneau latéral sur ordinateur pour voir quels agents travaillent et lire l’une de leurs discussions à côté de la discussion principale.
+- Sur ordinateur, choisissez un dépôt dans les détails du fil pour voir la branche active, ses modifications et la pull request associée, le cas échéant.
+- Dans un document, une présentation ou une feuille de calcul Open Artifact, le bouton de commentaires de la barre du haut permet de lire tous les commentaires dans un seul panneau.
+  ![Le bouton de commentaires d’une feuille de calcul ouvre un panneau pour ajouter un commentaire ou l’épingler à un endroit précis.](/changelog/v0.1.8/sheet-comments.png)
+- Sur une tablette ou un téléphone déplié, passez du panneau latéral au plein écran et inversement sans recharger l’éditeur d’un aperçu Open Artifact ouvert sur l’appareil.
+- Sur une tablette ou un téléphone déplié assez large pour afficher le panneau latéral, ouvrez une pull request depuis une discussion pour l’examiner à côté de celle-ci.
+- Le bouton de mises à jour dans la barre latérale sur ordinateur indique la progression par machine et permet de relancer une mise à jour qui a échoué.
+
 ## 2026-12-09 — v0.1.7
 
 - Dans une table Base sur votre téléphone, utilisez la barre du bas pour ajouter une ligne, filtrer les enregistrements ou choisir les champs à afficher.
