@@ -1,7 +1,7 @@
 /**
  * [INPUT]: A table, current filters, and the shared SQLite column calculations.
- * [OUTPUT]: A dialog showing a non-null count and numeric totals for the selected column.
- * [POS]: Uses the same filtered values and number format as the table footer.
+ * [OUTPUT]: A dialog showing the full type-aware calculation set for the selected column.
+ * [POS]: Uses the same filtered values, labels, and summary formatter as the table footer.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -14,11 +14,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../../../components/overlays/dialog";
-import type { Filter } from "../../../core/model/views";
+import { columnCalculations, type Filter } from "../../../core/model/views";
 import type { BaseTable } from "../../../data/catalog";
 import { columnAggregations } from "../../../data/columnAggregations";
 import { useResource } from "../../../data/live";
-import { useBaseText, useFormatSummary } from "../../i18n/translate";
+import { calculationLabels, useBaseText, useFormatSummary } from "../../i18n/translate";
 import { ReadError } from "../../views/common";
 
 export function ColumnStats({
@@ -35,11 +35,10 @@ export function ColumnStats({
   const t = useBaseText();
   const format = useFormatSummary();
   const [selected, setSelected] = useState(table.columns[0]?.id ?? "");
-  const column = table.columns.find((item) => item.id === selected);
-  const metrics =
-    column?.type === "number" ? (["count", "sum", "avg"] as const) : (["count"] as const);
+  const column = table.columns.find((item) => item.id === selected) ?? table.columns[0];
+  const metrics = column ? columnCalculations(column.type) : [];
   const result = useResource(
-    JSON.stringify([table.name, selected, filter, metrics]),
+    JSON.stringify([table.name, column?.id ?? "", filter, metrics]),
     revision,
     () =>
       columnAggregations(
@@ -61,7 +60,7 @@ export function ColumnStats({
         </DialogHeader>
         <label>
           {t("columnName")}
-          <select value={selected} onChange={(event) => setSelected(event.target.value)}>
+          <select value={column?.id ?? ""} onChange={(event) => setSelected(event.target.value)}>
             {table.columns.map(({ id, name }) => (
               <option key={id} value={id}>
                 {name}
@@ -72,13 +71,18 @@ export function ColumnStats({
         {result?.error ? (
           <ReadError error={result.error} />
         ) : result?.data ? (
-          <dl>
-            {metrics.map((key, index) => (
-              <div key={key} className="flex justify-between gap-3">
-                <dt>{t(key)}</dt>
-                <dd>{format(result.data?.[index])}</dd>
-              </div>
-            ))}
+          <dl className="column-stats-list">
+            {metrics.map((aggregate, index) => {
+              const formatted = format(result.data?.[index], aggregate, column);
+              return (
+                <div key={aggregate} className="flex items-baseline justify-between gap-3">
+                  <dt className="text-muted-foreground">{t(calculationLabels[aggregate])}</dt>
+                  <dd className="min-w-0 truncate text-end font-medium tabular-nums">
+                    {formatted}
+                  </dd>
+                </div>
+              );
+            })}
           </dl>
         ) : (
           <p role="status">{t("loadingShort")}</p>

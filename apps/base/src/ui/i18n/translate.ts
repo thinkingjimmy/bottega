@@ -9,13 +9,49 @@ import i18next from "i18next";
 import { createElement, useMemo, type PropsWithChildren } from "react";
 import { I18nextProvider, useTranslation } from "react-i18next";
 import { errorMessage } from "../../components/lib/errors";
-import { csvImportLimitMegabytes, RowWriteError } from "../../core/model/base-values";
+import {
+  baseCellText,
+  csvImportLimitMegabytes,
+  RowWriteError,
+  type BaseColumn,
+} from "../../core/model/base-values";
+import type { TableCalculation } from "../../core/model/views";
 import type { SummaryValue } from "../../data/columnAggregations";
 import { en } from "./en";
 import { es } from "./es";
 import { fr } from "./fr";
 import { ja } from "./ja";
 import { zh_cn } from "./zh-cn";
+
+export const calculationLabels = {
+  sum: "sum",
+  avg: "avg",
+  median: "statMedian",
+  min: "statMin",
+  max: "statMax",
+  range: "statRange",
+  stddev: "statStddev",
+  earliest: "statEarliest",
+  latest: "statLatest",
+  dateRange: "statDateRange",
+  checked: "statChecked",
+  unchecked: "statUnchecked",
+  percentChecked: "statPercentChecked",
+  percentUnchecked: "statPercentUnchecked",
+  filled: "statFilled",
+  empty: "statEmpty",
+  percentFilled: "statPercentFilled",
+  percentEmpty: "statPercentEmpty",
+  unique: "statUnique",
+  mostCommon: "statMostCommon",
+} as const satisfies Record<TableCalculation, keyof typeof en>;
+
+const percentAggregates = new Set<TableCalculation>([
+  "percentFilled",
+  "percentEmpty",
+  "percentChecked",
+  "percentUnchecked",
+]);
 
 const catalogs = { en, es, fr, ja, zh: zh_cn };
 export const translations = i18next.createInstance();
@@ -47,16 +83,37 @@ export function useBaseText() {
 }
 
 export function useFormatSummary() {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const locale = i18n.language;
   return useMemo(() => {
     const numbers = new Intl.NumberFormat(locale, {
       maximumFractionDigits: 2,
       signDisplay: "negative",
     });
-    return (value: SummaryValue | undefined) =>
-      value === undefined ? "…" : value === null ? "–" : numbers.format(value);
-  }, [locale]);
+    const percents = new Intl.NumberFormat(locale, {
+      style: "percent",
+      maximumFractionDigits: 1,
+    });
+    return (value: SummaryValue | undefined, aggregate?: TableCalculation, column?: BaseColumn) => {
+      if (value === undefined) return "…";
+      if (value === null) return "–";
+      if (aggregate && percentAggregates.has(aggregate)) {
+        return typeof value === "string" ? "–" : percents.format(Number(value) / 100);
+      }
+      if (aggregate === "dateRange") {
+        const count = Number(value);
+        return Number.isFinite(count) ? t("statDays", { count }) : "–";
+      }
+      if (aggregate === "earliest" || aggregate === "latest") {
+        return String(value);
+      }
+      if (aggregate === "mostCommon") {
+        const raw = typeof value === "bigint" ? value.toString() : value;
+        return column ? baseCellText(column, raw) : String(value);
+      }
+      return typeof value === "string" ? value : numbers.format(value);
+    };
+  }, [locale, t]);
 }
 
 export function useWriteErrorText() {

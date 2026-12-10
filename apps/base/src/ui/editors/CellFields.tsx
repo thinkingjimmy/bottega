@@ -17,6 +17,7 @@ import {
   attachmentValue,
   baseCellText,
   formatBaseDate,
+  isCheckboxChecked,
   locationValue,
   multiselectValue,
   parseBaseDate,
@@ -147,7 +148,7 @@ export function CellField({
       <label className="check-field">
         <input
           type="checkbox"
-          checked={text === "1" || text === "true"}
+          checked={isCheckboxChecked(value.value)}
           onChange={(event) => put(event.target.checked)}
         />
         {info}

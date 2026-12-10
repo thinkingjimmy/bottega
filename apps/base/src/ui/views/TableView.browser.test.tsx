@@ -539,3 +539,172 @@ it("hides mobile checkboxes until selection mode is active, opens calculations i
   await userEvent.click(page.getByRole("option", { name: /Average/ }));
   expect(chosen).toEqual({ column: "amount", value: "avg" });
 });
+
+it("updates group subtotals from a group-scoped calculation picker", async () => {
+  const groupedRows = [
+    {
+      id: 1,
+      status: "todo",
+      done: 1,
+      __base_storage: "iti",
+      __base_group: 0,
+      __base_group_type: "integer",
+      __base_group_count: 2,
+    },
+    {
+      id: 2,
+      status: "todo",
+      done: 0,
+      __base_storage: "iti",
+      __base_group: 0,
+      __base_group_type: "integer",
+      __base_group_count: 2,
+    },
+    {
+      id: 3,
+      status: "done",
+      done: 1,
+      __base_storage: "iti",
+      __base_group: 1,
+      __base_group_type: "integer",
+      __base_group_count: 1,
+    },
+  ];
+  const mockQuery = async <Row extends SqlRow>(sql: string, params: SqlValue[] = []) => {
+    if (sql.includes("matched_count")) {
+      const scope = params.includes("todo")
+        ? { count: 2, checked: 1, unchecked: 1, pctChecked: 50, pctUnchecked: 50 }
+        : params.includes("done")
+          ? { count: 1, checked: 1, unchecked: 0, pctChecked: 100, pctUnchecked: 0 }
+          : { count: 3, checked: 2, unchecked: 1, pctChecked: 66.7, pctUnchecked: 33.3 };
+      if (sql.includes("AS r8")) {
+        return {
+          rows: [
+            {
+              matched_count: scope.count,
+              r0: scope.checked,
+              r1: scope.unchecked,
+              r2: scope.pctChecked,
+              r3: scope.pctUnchecked,
+              r4: scope.count,
+              r5: 0,
+              r6: 100,
+              r7: 0,
+              r8: scope.count > 1 ? 2 : 1,
+            },
+          ] as unknown as Row[],
+          hasMore: false,
+        };
+      }
+      const value = sql.includes("* 100.0") ? scope.pctChecked : scope.checked;
+      return {
+        rows: [{ matched_count: scope.count, r0: value }] as unknown as Row[],
+        hasMore: false,
+      };
+    }
+    return { rows: groupedRows as unknown as Row[], hasMore: false, tableVersion: "v1" };
+  };
+  using _sdk = stubGlobal("bottega", {
+    db: {
+      query: mockQuery,
+      async exec() {
+        return { changes: 0, lastInsertRowid: 0 };
+      },
+    },
+  });
+  const { TableView } = await import("./TableView");
+  const { sdk } = await import("../../data/sdk");
+  using _querySpy = vi.spyOn(sdk.db, "query").mockImplementation(mockQuery);
+  await initBaseLocale("en");
+  const table = {
+    name: "Tasks",
+    description: "Tasks",
+    rowCount: groupedRows.length,
+    columns: [
+      {
+        ...column("status", "Status"),
+        type: "select" as const,
+        options: [
+          { value: "todo", label: "To Do" },
+          { value: "done", label: "Done" },
+        ],
+      },
+      { ...column("done", "Done"), type: "checkbox" as const, sqlType: "INTEGER" },
+    ],
+    views: [],
+  };
+  const noop = () => {};
+  function GroupedHarness() {
+    const [aggregations, setAggregations] = useState<
+      Array<{ column: string; aggregate: "percentChecked" | "checked" | null }>
+    >([{ column: "done", aggregate: "percentChecked" }]);
+    return (
+      <BaseLocaleProvider>
+        <TableView
+          table={table}
+          revision={1}
+          view={{
+            kind: "table",
+            id: "grouped",
+            name: "Grouped",
+            config: { groupBy: "status", columnAggregations: aggregations },
+          }}
+          writable
+          savingView={false}
+          overlay={(items) => items}
+          edit={noop}
+          remove={noop}
+          refresh={async () => 1}
+          changeSort={noop}
+          changeWidth={noop}
+          changeCalculation={(col, value) => {
+            setAggregations((current) => [
+              ...current.filter((entry) => entry.column !== col),
+              { column: col, aggregate: value as "percentChecked" | "checked" | null },
+            ]);
+          }}
+          footerRowCount={{ value: groupedRows.length, label: "3 rows" }}
+          columnActions={{
+            writable: true,
+            canWrite: true,
+            editField: noop,
+            changeStructure: noop,
+            addColumn: noop,
+          }}
+        />
+      </BaseLocaleProvider>
+    );
+  }
+  const container = document.createElement("div");
+  Object.assign(container.style, {
+    display: "flex",
+    flexDirection: "column",
+    width: "640px",
+    height: "420px",
+  });
+  await using _screen = await render(<GroupedHarness />, { container });
+
+  const todoSubtotal = container.querySelector<HTMLElement>(
+    'tr.group-subtotal[aria-label="Subtotal for To Do"]',
+  )!;
+  const todoDoneButton = todoSubtotal.querySelector<HTMLButtonElement>(
+    'td[data-subtotal-column="done"] .summary-trigger',
+  )!;
+  await expect.poll(() => todoDoneButton.querySelector(".summary-value")?.textContent).toBe("50%");
+
+  await userEvent.click(todoDoneButton);
+  const percentCheckedOption = page.getByRole("option", { name: /Percent checked/ });
+  await expect
+    .poll(
+      () =>
+        percentCheckedOption.element().querySelector('[data-calculation-preview="percentChecked"]')
+          ?.textContent,
+    )
+    .toBe("50%");
+  await userEvent.click(page.getByRole("option", { name: /Checked/ }).first());
+  await expect.poll(() => todoDoneButton.querySelector(".summary-value")?.textContent).toBe("1");
+
+  await userEvent.click(todoDoneButton);
+  await userEvent.click(page.getByRole("option", { name: /Clear calculation/ }));
+  await expect.poll(() => todoDoneButton.querySelector(".summary-value")).toBeNull();
+});

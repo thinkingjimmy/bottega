@@ -9,7 +9,7 @@ import { useRef, type KeyboardEvent } from "react";
 import { ChevronDown } from "lucide-react";
 import { Button } from "../../../components/controls/button";
 import { Popover, PopoverContent, PopoverTrigger } from "../../../components/overlays/popover";
-import { baseCellText, isBinaryCell } from "../../../core/model/base-values";
+import { baseCellText, isBinaryCell, isCheckboxChecked } from "../../../core/model/base-values";
 import { useBaseText } from "../../i18n/translate";
 import { CellField, DatePicker, SelectOptions } from "../CellFields";
 import { editorKind, sameCell, type Cell, type CellEditing } from "./useCellEditing";
@@ -84,7 +84,7 @@ export function TableCell({
           <input
             {...shared}
             type="checkbox"
-            checked={text === "1" || text === "true"}
+            checked={isCheckboxChecked(value)}
             onChange={(event) => {
               editing.choose(cell, event.target.checked);
             }}

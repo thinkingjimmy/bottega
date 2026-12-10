@@ -479,14 +479,24 @@
   display: inline-flex;
   align-items: baseline;
 }
+.group-subtotal {
+  --table-cell-bg: var(--bg-subtle);
+  background: var(--bg-subtle);
+}
 .data-table .group-subtotal td {
-  padding-inline: 10px;
+  padding: 0;
   font-size: 0.75rem;
-  text-align: end;
   border-block-end: 1px solid var(--border);
 }
+.group-subtotal .summary-trigger {
+  min-block-size: calc(var(--base-row-height, 40px) - 1px);
+  padding: 6px 10px;
+}
 .subtotal-label {
-  float: inline-start;
+  flex: 0 2 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--fg-muted);
 }
 .record-browser {
@@ -599,11 +609,16 @@
   padding-inline-start: 10px;
 }
 .summary-leading > .row-count {
-  flex: 0 2 auto;
+  flex: 0 3 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.summary-leading .summary-chevron,
+.table-summary[data-merged-footer] td[data-pin="first"] .summary-chevron,
+.workbench[data-mobile] .summary-chevron {
+  display: none;
 }
 .table-summary[data-merged-footer] .summary-leading > .summary-trigger {
   flex: 1 1 0;
@@ -611,9 +626,19 @@
   min-width: 0;
   padding-inline: 2px 8px;
 }
+.table-summary[data-merged-footer] .summary-leading > .summary-trigger[data-has-value],
+.table-summary[data-merged-footer] td[data-pin="first"] > .summary-trigger[data-has-value] {
+  justify-content: flex-end;
+}
 .table-summary[data-merged-footer] .summary-leading > .summary-trigger[data-has-value] {
   flex: 1 1 auto;
   min-width: min(65%, max-content);
+}
+.table-summary[data-merged-footer]
+  :is(.summary-leading, td[data-pin="first"])
+  > .summary-trigger[data-has-value]
+  .summary-value {
+  margin-inline-start: 0;
 }
 .table-summary-placeholder {
   display: flex;
@@ -623,17 +648,35 @@
 }
 .summary-trigger {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: flex-end;
   gap: 6px;
+  min-width: 0;
   inline-size: 100%;
   min-block-size: 36px;
-  padding: 9px 10px;
+  padding: 8px 10px;
+  overflow: hidden;
   font-size: 0.75rem;
   white-space: nowrap;
 }
+.summary-trigger[data-has-value] {
+  justify-content: flex-start;
+}
+.summary-trigger[data-subtotal-label] {
+  justify-content: space-between;
+}
+.summary-trigger[data-subtotal-label][data-has-value] .summary-label {
+  margin-inline-start: auto;
+}
+.summary-trigger[data-subtotal-label][data-has-value] .summary-value {
+  margin-inline-start: 0;
+}
 .summary-trigger:is(:hover, :focus-visible, [data-state="open"]) {
   background: var(--bg-muted);
+}
+.summary-chevron {
+  flex: none;
+  color: var(--fg-muted);
 }
 .summary-label,
 .summary-prompt,
@@ -641,15 +684,24 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.summary-label {
+  flex: 0 1 auto;
+  min-width: 0;
+}
 .summary-label,
 .summary-prompt {
   color: var(--fg-muted);
 }
 .summary-value {
   flex: 0 0 auto;
+  margin-inline-start: auto;
   max-inline-size: 100%;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
+}
+.summary-trigger[data-value-kind="text"] .summary-value {
+  flex: 0 1 auto;
+  min-width: 0;
 }
 @media (hover: hover) and (pointer: fine) {
   .summary-trigger:not(:hover, :focus-visible, [data-state="open"]) .summary-prompt {
@@ -1005,6 +1057,12 @@ th[aria-sort] .sort-column {
 }
 .base-dialog form {
   min-width: 0;
+}
+.column-stats-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-block: 4px;
 }
 .form-fields {
   display: grid;
