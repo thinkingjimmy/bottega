@@ -498,6 +498,10 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
   const listingRevisions = new Map<DeviceHostId, number>();
   // bottega: Bind cached listings, delete targets, and status updates to the host's runtime generation.
   const hostRuntime = createHostRuntimeGenerationTracker();
+  // A listing that started before the last published one must not replace it: it can
+  // predate a boot and show the booted emulator as its stopped AVD again.
+  let listingStarts = 0;
+  const publishedListingStarts = new Map<DeviceHostId, number>();
 
   const recordListingFailure = (
     host: DeviceHost.DeviceHost["Service"],
@@ -690,6 +694,7 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
     // bottega: Reject stale listings started before resetHostRuntime or a local AVD directory switch.
     const startedGeneration = hostRuntime.generation(ready.hostId);
     const startedAvdDir = (yield* readDeviceSettings).localAndroidAvdDirectory;
+    const listingStart = ++listingStarts;
     const { devices, detail, androidDiscoveryIncomplete, incompletePlatforms } =
       yield* fetchDevices(ready).pipe(
         Effect.tapError((error) =>
@@ -709,6 +714,9 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
             currentSettings.localAndroidAvdDirectory !== startedAvdDir)
         )
           return (yield* SynchronizedRef.get(stateRef)).state;
+        if (listingStart < (publishedListingStarts.get(ready.hostId) ?? 0))
+          return (yield* SynchronizedRef.get(stateRef)).state;
+        publishedListingStarts.set(ready.hostId, listingStart);
         listingRevisions.set(ready.hostId, (listingRevisions.get(ready.hostId) ?? 0) + 1);
         const readyHubKey = hubBindingKey(ready.hub);
         // bottega: Drop old cached rows when local AVD binding changed, even if the new scan is incomplete.
@@ -1745,6 +1753,9 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
       }
       for (const id of listingRevisions.keys()) {
         if (!unchanged(id)) listingRevisions.delete(id);
+      }
+      for (const id of publishedListingStarts.keys()) {
+        if (!unchanged(id)) publishedListingStarts.delete(id);
       }
       for (const id of discoveryDetails.keys()) {
         if (!unchanged(id)) discoveryDetails.delete(id);
