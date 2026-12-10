@@ -425,6 +425,8 @@ function SidebarSortableContext({
 }
 
 const EMPTY_PROVIDER_ENTRIES: ReadonlyMap<string, SidebarProviderEntry> = new Map();
+// bottega: Define EMPTY_THREADS locally for thread-group pinning in Sidebar.
+const EMPTY_THREADS: readonly EnvironmentThreadShell[] = [];
 
 // bottega: Reveal actions use the same icon-to-label gap as the navigation rows.
 const REVEAL_ROW_CLASS_NAME =
