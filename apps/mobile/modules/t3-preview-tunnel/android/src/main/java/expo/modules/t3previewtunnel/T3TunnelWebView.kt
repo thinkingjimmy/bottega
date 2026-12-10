@@ -53,10 +53,10 @@ class T3TunnelWebView(context: Context, appContext: AppContext) : ExpoView(conte
   internal fun dispatchAccessRequest(requestId: String) =
     onAccessRequest(mapOf("requestId" to requestId))
 
-  // bottega: Detach this host cleanly when another host acquires the shared pooled WebView.
-  internal fun detachPooledWebViewForHandoff() {
+  // bottega: Suspend and guard pooled WebView before detaching from this host (handoff or grace park).
+  internal fun detachPooledWebViewForHandoff(stopInFlight: Boolean = true) {
     val current = webView ?: return
-    current.webViewClient = WebViewClient()
+    BottegaAndroidEnvironmentProxy.parkWebView(current, stopInFlight = stopInFlight)
     current.webChromeClient = null
     current.setOnScrollChangeListener(null)
     removeView(current)
@@ -98,6 +98,8 @@ class T3TunnelWebView(context: Context, appContext: AppContext) : ExpoView(conte
     WebViewCompat.setProfile(webView, profile)
     webView.settings.javaScriptEnabled = true
     webView.settings.domStorageEnabled = true
+    // bottega: Keep network loads blocked until this environment's proxy override is confirmed active.
+    if (!proxied) runCatching { webView.settings.blockNetworkLoads = true }
     installClients(webView)
     addView(webView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     this.webView = webView
@@ -212,9 +214,10 @@ class T3TunnelWebView(context: Context, appContext: AppContext) : ExpoView(conte
 
   override fun onDetachedFromWindow() {
     super.onDetachedFromWindow()
-    // bottega: Release proxy ownership and keep pooled WebViews alive through the handoff grace window.
-    bottegaHost.onDetached(this, environmentId)
+    // bottega: Suspend network loads and release proxy ownership while keeping pooled WebViews alive.
     proxied = false
+    BottegaAndroidEnvironmentProxy.suspendWebView(webView)
+    bottegaHost.onDetached(this, environmentId)
   }
 
   /** Called when React removes the view; a detach alone keeps the page for a reattach. */

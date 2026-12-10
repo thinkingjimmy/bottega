@@ -12,6 +12,7 @@ import android.view.ViewGroup
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.webkit.ProxyConfig
 import androidx.webkit.ProxyController
 import androidx.webkit.WebViewFeature
@@ -79,12 +80,13 @@ internal object BottegaAndroidEnvironmentProxy {
     attachedStack.removeAll { it.view === view }
     attachedStack.add(AttachedHost(view, environmentId, onReady, onSuspend))
 
-    // Suspend any attached hosts from other environments so they never issue loads through this proxy.
+    // Suspend any attached hosts and parked pooled WebViews from other environments.
     for (host in attachedStack) {
       if (host.environmentId != environmentId) {
         host.onSuspend()
       }
     }
+    BottegaTunnelWebViewPool.suspendOtherEnvironments(environmentId)
 
     val slot = getOrCreateSlot(view.context, environmentId)
     val cached = BottegaTunnelAccessCache.validEntry(environmentId)
@@ -114,6 +116,7 @@ internal object BottegaAndroidEnvironmentProxy {
         for (host in attachedStack) {
           if (host.environmentId != remaining.environmentId) host.onSuspend()
         }
+        BottegaTunnelWebViewPool.suspendOtherEnvironments(remaining.environmentId)
         val slot = getOrCreateSlot(remaining.view.context, remaining.environmentId)
         applyProxyOverride(slot)
       }
@@ -140,6 +143,18 @@ internal object BottegaAndroidEnvironmentProxy {
     return slots[environmentId]?.listener?.lastFailure
   }
 
+  private val parkedClient = object : WebViewClient() {
+    override fun shouldInterceptRequest(
+      view: WebView,
+      request: WebResourceRequest
+    ): WebResourceResponse? = interceptIfSuspended(false, request)
+
+    override fun shouldOverrideUrlLoading(
+      view: WebView,
+      request: WebResourceRequest
+    ): Boolean = true
+  }
+
   /**
    * Stops in-flight loads and blocks per-WebView network traffic (including XHR, fetch, and
    * WebSockets) while another environment owns Android's app-wide ProxyController.
@@ -149,6 +164,20 @@ internal object BottegaAndroidEnvironmentProxy {
     webView.stopLoading()
     runCatching { webView.settings.blockNetworkLoads = true }
     webView.onPause()
+  }
+
+  /**
+   * Keeps an unowned pooled WebView guarded against loopback requests while sitting in the
+   * handoff/grace pool; `resumeWebView` re-enables network loads once the next host's proxy is ready.
+   */
+  fun parkWebView(webView: WebView?, stopInFlight: Boolean) {
+    if (webView == null) return
+    if (stopInFlight) {
+      suspendWebView(webView)
+    } else {
+      runCatching { webView.settings.blockNetworkLoads = true }
+    }
+    webView.webViewClient = parkedClient
   }
 
   /** Re-enables per-WebView network traffic once this environment's proxy override is active. */
@@ -272,7 +301,7 @@ internal object BottegaTunnelWebViewPool {
     entry.releaseRunnable = null
     val previousOwner = entry.owner.get()
     if (previousOwner != null && previousOwner !== owner) {
-      previousOwner.detachPooledWebViewForHandoff()
+      previousOwner.detachPooledWebViewForHandoff(stopInFlight = false)
     }
     (entry.webView.parent as? ViewGroup)?.removeView(entry.webView)
     entry.owner = WeakReference(owner)
@@ -338,6 +367,14 @@ internal object BottegaTunnelWebViewPool {
     }
     entry.releaseRunnable = release
     main.postDelayed(release, RELEASE_GRACE_MS)
+  }
+
+  fun suspendOtherEnvironments(activeEnvironmentId: String) {
+    for (entry in entries.values) {
+      if (entry.environmentId != activeEnvironmentId) {
+        BottegaAndroidEnvironmentProxy.suspendWebView(entry.webView)
+      }
+    }
   }
 
   fun dispose(sessionKey: String) {
@@ -446,7 +483,7 @@ internal class BottegaTunnelWebViewHost {
   fun handleDestroy(owner: T3TunnelWebView, environmentId: String?): Boolean {
     val key = sessionKey ?: return false
     BottegaAndroidEnvironmentProxy.detach(owner, environmentId)
-    owner.detachPooledWebViewForHandoff()
+    owner.detachPooledWebViewForHandoff(stopInFlight = true)
     BottegaTunnelWebViewPool.scheduleRelease(key, owner)
     return true
   }

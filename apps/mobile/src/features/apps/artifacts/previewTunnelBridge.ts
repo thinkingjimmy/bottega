@@ -6,10 +6,9 @@
  */
 
 import type { EnvironmentId } from "@t3tools/contracts";
-import { requireOptionalNativeModule } from "expo";
+import * as Expo from "expo";
 
 import { appAtomRegistry } from "../../../state/atom-registry";
-import { readPreviewTunnelAccess } from "../../../state/previewTunnel";
 import { serverEnvironment } from "../../../state/server";
 
 interface NativePreviewTunnelModule {
@@ -25,7 +24,15 @@ interface NativePreviewTunnelModule {
 }
 
 function nativeModule(): NativePreviewTunnelModule | null {
-  return requireOptionalNativeModule<NativePreviewTunnelModule>("T3PreviewTunnel");
+  return typeof Expo.requireOptionalNativeModule === "function"
+    ? Expo.requireOptionalNativeModule<NativePreviewTunnelModule>("T3PreviewTunnel")
+    : null;
+}
+
+function readAccess(environmentId: EnvironmentId) {
+  return import("../../../state/previewTunnel").then(({ readPreviewTunnelAccess }) =>
+    readPreviewTunnelAccess(environmentId),
+  );
 }
 
 function supportsPreviewTunnelMux(environmentId: EnvironmentId): boolean {
@@ -39,7 +46,7 @@ export async function resolvePreviewTunnelAccessRequest(
   requestId: string,
   onAccess?: (available: boolean) => void,
 ): Promise<void> {
-  const access = await readPreviewTunnelAccess(environmentId);
+  const access = await readAccess(environmentId);
   onAccess?.(access !== null);
   const mod = nativeModule();
   if (!mod) return;
@@ -60,7 +67,7 @@ export function prewarmPreviewTunnel(environmentId: EnvironmentId): void {
   const mod = nativeModule();
   if (!mod) return;
   const muxSupported = supportsPreviewTunnelMux(environmentId);
-  void readPreviewTunnelAccess(environmentId)
+  void readAccess(environmentId)
     .then((access) => {
       if (!access) return;
       mod.setAccess?.(environmentId, access.url, access.expiresAtMillis, muxSupported);
