@@ -4,8 +4,14 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 import { applyLanguage } from "../../i18n/messages.ts";
+// bottega: Rebuild the native View menu when the custom desktop frontend Labs toggle changes.
+import {
+  readPreviousCustomFrontendLabsEnabled,
+  shouldRefreshCustomFrontendMenu,
+} from "../../bottega/customFrontendMenu.ts";
 import * as DesktopClientSettings from "../../settings/DesktopClientSettings.ts";
 import * as DesktopSnapShot from "../../snapShot/DesktopSnapShot.ts";
+import * as DesktopApplicationMenu from "../../window/DesktopApplicationMenu.ts";
 import * as IpcChannels from "../channels.ts";
 import * as DesktopIpc from "../DesktopIpc.ts";
 
@@ -26,8 +32,18 @@ export const setClientSettings = DesktopIpc.makeIpcMethod({
   handler: Effect.fn("desktop.ipc.clientSettings.set")(function* (settings) {
     const clientSettings = yield* DesktopClientSettings.DesktopClientSettings;
     const snapShot = yield* DesktopSnapShot.DesktopSnapShot;
+    // bottega: Capture prior toggle state so View menu rebuilds only when custom desktop frontend changes.
+    const previousCustomFrontendEnabled =
+      yield* readPreviousCustomFrontendLabsEnabled(clientSettings);
     yield* clientSettings.set(settings);
     yield* snapShot.configure(settings);
     yield* applyLanguage(settings.language);
+    // bottega: Immediately refresh the View menu when the custom desktop frontend Labs toggle changes.
+    if (shouldRefreshCustomFrontendMenu(previousCustomFrontendEnabled, settings)) {
+      const menu = yield* Effect.serviceOption(DesktopApplicationMenu.DesktopApplicationMenu);
+      if (Option.isSome(menu)) {
+        yield* menu.value.configure;
+      }
+    }
   }),
 });

@@ -644,6 +644,16 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("beta popout pop out detach floating standalone thread window")],
     desktopOnly: true,
   },
+  // bottega: Desktop-only Labs toggle for View -> Use Custom Frontend.
+  {
+    id: "custom-desktop-frontend",
+    title: msg("Custom desktop frontend"),
+    to: "/settings/labs",
+    searchTerms: [
+      msg("beta custom frontend vite dev server build folder view menu restore bundled"),
+    ],
+    desktopOnly: true,
+  },
 
   {
     id: "tool-call-visibility",

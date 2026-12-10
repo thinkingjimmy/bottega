@@ -69,9 +69,8 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   "connect-host-requests",
   // The relay's deletion notice still carries upstream's reply address and links; it stays hidden until Bottega has its own.
   "account-deletion-email",
-  // Upstream Sync 11 features waiting for a product decision before exposing entry points.
+  // Upstream Sync 11 feature kept hidden by product decision.
   "connect-direct-pairing",
-  "custom-desktop-frontend",
 ]);
 
 export function isHidden(feature: string): boolean {

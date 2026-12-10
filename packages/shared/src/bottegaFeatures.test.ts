@@ -48,6 +48,7 @@ it("keeps a feature outside the hidden list visible", () => {
     "connect-auto-add-account-hosts",
     "thread-groups",
     "thread-popout-windows",
+    "custom-desktop-frontend",
   ]) {
     expect(isHidden(feature), feature).toBe(false);
   }
