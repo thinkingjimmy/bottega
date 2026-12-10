@@ -9,11 +9,13 @@
 import * as NodeHttp from "node:http";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
+import { OPEN_ARTIFACT_TYPE_IDS, type OpenArtifactTypeId } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import { FetchHttpClient, HttpBody, HttpClient } from "effect/http";
+import { chromium } from "playwright-core";
 import { startDaemon, type Daemon } from "./Daemon.ts";
 import { connectHarness } from "./Harness.ts";
 
@@ -246,7 +248,7 @@ it.live(
           harness.call("session.attach", { session, workspace, title: "Managed Check" }),
         );
 
-        const publishAndBoot = (type: "docs" | "sheets" | "data" | "design", title: string) =>
+        const publishAndBoot = (type: OpenArtifactTypeId, title: string) =>
           Effect.gen(function* () {
             const published = (yield* Effect.promise(() =>
               harness.call("tools.call", {
@@ -425,12 +427,98 @@ it.live(
         expect(unauthRefresh.status).toBe(403);
 
         const design = yield* publishAndBoot("design", "Managed Design");
-        const designHtml = yield* (yield* http.get(design.page.href)).text;
-        const designEntryMatch =
-          /src="(\/_open-artifact\/editors\/design\/assets\/bottega-design-[a-f0-9]{64}\.js)"/.exec(
-            designHtml,
+        const slides = yield* publishAndBoot("slides", "Managed Slides");
+        const whiteboard = yield* publishAndBoot("whiteboard", "Managed Whiteboard");
+        const designSystem = yield* publishAndBoot("design-system", "Managed Design System");
+        const motion = yield* publishAndBoot("motion", "Managed Motion");
+
+        // Every bundled artifact type and the Shell must resolve their derived Bottega bundle
+        // rather than falling back to the unpatched upstream entry point.
+        const shellEntryMatch =
+          /src="(\/_open-artifact\/shell\/assets\/bottega-shell-[a-f0-9]{64}\.js)"/.exec(
+            shell127.text,
           );
-        expect(designEntryMatch?.[1]).toBeTruthy();
+        expect(shellEntryMatch?.[1]).toBeTruthy();
+
+        const bootedByType: Readonly<Record<OpenArtifactTypeId, { readonly page: URL }>> = {
+          design,
+          slides,
+          docs: { page: relocatedPage },
+          whiteboard,
+          sheets,
+          data,
+          "design-system": designSystem,
+          motion,
+        };
+        for (const type of OPEN_ARTIFACT_TYPE_IDS) {
+          const editorHtml = yield* (yield* http.get(bootedByType[type].page.href)).text;
+          const entryPattern = new RegExp(
+            `src="(\\/_open-artifact\\/editors\\/${type}\\/assets\\/bottega-${type}-[a-f0-9]{64}\\.js)"`,
+          );
+          const editorEntryMatch = entryPattern.exec(editorHtml);
+          expect(editorEntryMatch?.[1]).toBeTruthy();
+        }
+
+        // Exercise live Shell interactions in Chromium: restoring a history-hidden Ask draft
+        // from the title menu, and keeping Docs inline comment markers on All comments close.
+        const browser = yield* Effect.acquireRelease(
+          Effect.promise(() => chromium.launch({ headless: true })),
+          (instance) => Effect.promise(() => instance.close()),
+        );
+        yield* Effect.promise(async () => {
+          const context = await browser.newContext({
+            locale: "en-US",
+            viewport: { width: 1024, height: 700 },
+          });
+          try {
+            const page = await context.newPage();
+            await page.goto(`${daemon.origin}/a/${encodeURIComponent(docs.id)}`, {
+              waitUntil: "domcontentloaded",
+            });
+            const frame = page.frameLocator("iframe");
+            const titleButton = page.locator("[data-bottega-artifact-title]");
+            const historyButton = page.locator('header button[aria-label="Version history"]');
+            const askCard = page.locator("[data-bottega-ask]");
+            const askTextarea = askCard.locator("textarea");
+            const historyPanel = frame.locator('[aria-label="Version history"]');
+
+            await historyButton.waitFor({ state: "visible" });
+            await frame.locator('button[aria-label="More"]').waitFor({ state: "visible" });
+
+            await titleButton.click();
+            await page.locator('[role="menuitem"]', { hasText: "Ask Agent" }).click();
+            await askTextarea.waitFor({ state: "visible" });
+            await askTextarea.fill("Keep this Ask draft");
+
+            await historyButton.click();
+            await historyPanel.waitFor({ state: "visible" });
+            await askCard.waitFor({ state: "hidden" });
+
+            await titleButton.click();
+            await page.locator('[role="menuitem"]', { hasText: "Ask Agent" }).click();
+            await historyPanel.waitFor({ state: "hidden" });
+            await askTextarea.waitFor({ state: "visible" });
+            expect(await askTextarea.inputValue()).toBe("Keep this Ask draft");
+            await askCard.locator('button[aria-label="Hide"]').click();
+            await askCard.waitFor({ state: "hidden" });
+
+            await page.locator('header button[aria-label="Show all comments"]').click();
+            await page.locator('header button[aria-label="Hide comments"]').waitFor({
+              state: "visible",
+            });
+            await page.locator('header button[aria-label="Hide comments"]').click();
+            await page.locator('header button[aria-label="Show all comments"]').waitFor({
+              state: "visible",
+            });
+
+            await frame.locator('button[aria-label="More"]').click();
+            await frame
+              .locator('[role="menuitem"]', { hasText: "Hide comments" })
+              .waitFor({ state: "visible" });
+          } finally {
+            await context.close();
+          }
+        });
       }),
     ).pipe(Effect.provide(testLayer)),
 );

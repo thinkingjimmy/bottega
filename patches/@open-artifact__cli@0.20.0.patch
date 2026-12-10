@@ -1352,13 +1352,13 @@ index 0000000000000000000000000000000000000000..370c5bbd6f13d5b5c35a40f8ccc55d65
 +}
 diff --git a/vendor/bottega-personal-shell.mjs b/vendor/bottega-personal-shell.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..5e0de106c914998920f31cdd442842d198c35092
+index 0000000000000000000000000000000000000000..efa37a05816fed6cfd25b450dcefb45dc8535012
 --- /dev/null
 +++ b/vendor/bottega-personal-shell.mjs
-@@ -0,0 +1,1130 @@
+@@ -0,0 +1,1335 @@
 +/**
 + * [INPUT]: Open Artifact 0.20.0 Shell, Home, and editor documents and their pinned entry assets.
-+ * [OUTPUT]: Personal mode, artifact refresh, feedback, managed Design controls, held-back feature guards, remote capability timeouts, randomUUID fallback, and the editor address for a Shell reached as localhost.
++ * [OUTPUT]: Personal mode, artifact refresh, feedback, unified managed toolbars and floating panels across all types, held-back feature guards, remote capability timeouts, randomUUID fallback, and the editor address for a Shell reached as localhost.
 + * [POS]: Shared HTML adapter for the daemon and its type servers.
 + * [PROTOCOL]: Update this header when making changes.
 + */
@@ -1391,6 +1391,13 @@ index 0000000000000000000000000000000000000000..5e0de106c914998920f31cdd442842d1
 +    '[aria-label="Here now"]:not(:has(svg.lucide-bot))',
 +    // A hidden presence list still counts as a child for the card's :empty rule.
 +    '[data-collab-card]:has(> [aria-label="Here now"]:only-child):not(:has(svg.lucide-bot))',
++  ],
++  docs: [
++    '[aria-label="People here"] > span:not(:has(svg.lucide-bot))',
++    '[aria-label="People here"]:not(:has(svg.lucide-bot))',
++  ],
++  sheets: [
++    '.sheet-peers-overlay',
 +  ],
 +};
 +
@@ -1464,17 +1471,36 @@ index 0000000000000000000000000000000000000000..5e0de106c914998920f31cdd442842d1
 +  const pair = process.env[`OPEN_ARTIFACT_BOTTEGA_${name}`];
 +  return /^#[\da-f]{6},#[\da-f]{6}$/i.test(pair ?? "") ? `light-dark(${pair})` : `var(--open-artifact-${fallback})`;
 +}
-+const designSurfaceStyles = `
++const sharedSurfaceStyles = `
 +:root { --radius-control: ${controlRadius}; }
 +.shadow-chrome, .shadow-chrome-popup, .bg-surface.shadow-popup {
 +  border-radius: var(--radius-control);
 +}
-+[data-focus-region="tools"], [data-bottega-ask] {
++[data-bottega-ask] {
 +  --bottega-focus: ${themeColor("FOCUS", "fg")};
 +  --color-accent: ${themeColor("PRIMARY", "fg")};
 +  --color-accent-fg: ${themeColor("PRIMARY_FG", "surface")};
++  --ask-input: ${themeColor("INPUT", "line-strong")};
 +}
++[data-bottega-ask] :is(button, textarea, select) { border-radius: var(--radius-control); }
++[data-bottega-ask] button { border: 1px solid transparent; }
++[data-bottega-ask] button:enabled { cursor: pointer; }
++[data-bottega-ask] button:disabled { opacity: 0.64; }
++[data-bottega-ask] button.bg-accent { border-color: var(--color-accent); }
++[data-bottega-ask] :is(textarea, select, button.border-line) { border-color: var(--ask-input); }
++[data-bottega-ask] :is(textarea, select):focus-visible {
++  border-color: var(--bottega-focus);
++  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--bottega-focus) 24%, transparent);
++}
++[data-bottega-ask] button:focus-visible {
++  outline: 2px solid var(--bottega-focus);
++  outline-offset: 1px;
++}`;
++const designToolbarStyles = `
 +[data-focus-region="tools"] {
++  --bottega-focus: ${themeColor("FOCUS", "fg")};
++  --color-accent: ${themeColor("PRIMARY", "fg")};
++  --color-accent-fg: ${themeColor("PRIMARY_FG", "surface")};
 +  --color-chrome-fg: ${themeColor("TOOLBAR_FG", "fg")};
 +  --color-chrome-muted: ${themeColor("MUTED_ICON", "fg-muted")};
 +  --color-chrome-hover: ${themeColor("TOOLBAR_HOVER", "hover")};
@@ -1536,21 +1562,99 @@ index 0000000000000000000000000000000000000000..5e0de106c914998920f31cdd442842d1
 +  background-color: var(--color-accent);
 +  color: var(--color-accent-fg);
 +  --color-chrome-focus: var(--color-accent-fg);
++}`;
++const slidesToolbarStyles = `
++[data-open-artifact-foot-row], [data-open-artifact-end-row] {
++  --bottega-focus: ${themeColor("FOCUS", "fg")};
++  --color-accent: ${themeColor("PRIMARY", "fg")};
++  --color-accent-fg: ${themeColor("PRIMARY_FG", "surface")};
++  --color-chrome-fg: ${themeColor("TOOLBAR_FG", "fg")};
++  --color-chrome-muted: ${themeColor("MUTED_ICON", "fg-muted")};
++  --color-chrome-hover: ${themeColor("TOOLBAR_HOVER", "hover")};
++  --color-chrome-pressed: var(--color-accent);
++  --color-chrome-pressed-fg: var(--color-accent-fg);
++  --color-chrome-focus: var(--bottega-focus);
 +}
-+[data-bottega-ask] { --ask-input: ${themeColor("INPUT", "line-strong")}; }
-+[data-bottega-ask] :is(button, textarea, select) { border-radius: var(--radius-control); }
-+[data-bottega-ask] button { border: 1px solid transparent; }
-+[data-bottega-ask] button:enabled { cursor: pointer; }
-+[data-bottega-ask] button:disabled { opacity: 0.64; }
-+[data-bottega-ask] button.bg-accent { border-color: var(--color-accent); }
-+[data-bottega-ask] :is(textarea, select, button.border-line) { border-color: var(--ask-input); }
-+[data-bottega-ask] :is(textarea, select):focus-visible {
++[data-open-artifact-foot-row] {
++  bottom: max(12px, env(safe-area-inset-bottom));
++}
++[data-open-artifact-foot-row] [role="toolbar"] {
++  max-width: calc(100vw - 16px);
++}
++[data-open-artifact-foot-row] button:enabled,
++[data-open-artifact-end-row] button:enabled { cursor: pointer; }`;
++const whiteboardToolbarStyles = `
++[data-wb-region="toolbar"], .wb-ask-panel {
++  --bottega-focus: ${themeColor("FOCUS", "fg")};
++  --color-accent: ${themeColor("PRIMARY", "fg")};
++  --color-accent-fg: ${themeColor("PRIMARY_FG", "surface")};
++  --color-chrome-fg: ${themeColor("TOOLBAR_FG", "fg")};
++  --color-chrome-muted: ${themeColor("MUTED_ICON", "fg-muted")};
++  --color-chrome-hover: ${themeColor("TOOLBAR_HOVER", "hover")};
++  --color-chrome-pressed: var(--color-accent);
++  --color-chrome-pressed-fg: var(--color-accent-fg);
++  --color-chrome-focus: var(--bottega-focus);
++}
++[data-wb-region="toolbar"] [role="toolbar"] {
++  max-width: calc(100vw - 16px);
++}
++[data-wb-region="toolbar"] button:enabled { cursor: pointer; }
++@media (max-width: 520px) {
++  [data-wb-region="toolbar"] [role="toolbar"] > div[aria-hidden="true"] { display: none; }
++}
++.wb-ask-panel {
++  --ask-input: ${themeColor("INPUT", "line-strong")};
++}
++.wb-ask-panel :is(button, textarea) { border-radius: var(--radius-control); }
++.wb-ask-panel textarea:focus-visible {
 +  border-color: var(--bottega-focus);
 +  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--bottega-focus) 24%, transparent);
 +}
-+[data-bottega-ask] button:focus-visible {
-+  outline: 2px solid var(--bottega-focus);
-+  outline-offset: 1px;
++.wb-history-panel {
++  width: 360px;
++  max-width: calc(100% - 24px);
++  border-radius: var(--radius-control);
++}
++@media (prefers-reduced-motion: no-preference) {
++  .wb-history-panel {
++    animation: bottega-artifact-card-in 220ms cubic-bezier(0.32, 0.72, 0, 1);
++  }
++}`;
++const designSystemSurfaceStyles = `
++:root,
++:root[data-theme="dark"],
++:root[data-theme="light"],
++:root:not([data-theme="light"]) {
++  --open-artifact-accent: ${themeColor("PRIMARY", "fg")};
++  --open-artifact-accent-fg: ${themeColor("PRIMARY_FG", "surface")};
++  --open-artifact-accent-soft: color-mix(in srgb, ${themeColor("PRIMARY", "fg")} 12%, transparent);
++  --color-chrome-accent: ${themeColor("PRIMARY", "fg")};
++  --color-chrome-focus: ${themeColor("FOCUS", "fg")};
++}`;
++const dataHistoryStyles = `
++.dash-side[data-panel="history"] {
++  position: fixed;
++  inset: 60px 12px 12px auto;
++  z-index: 10;
++  max-width: calc(100% - 24px);
++  border: 0;
++  border-radius: var(--radius-control);
++  background: var(--open-artifact-surface, var(--dec-card));
++  box-shadow: 0 8px 24px -6px #0000002e, 0 0 0 1px var(--open-artifact-line);
++  overflow: hidden;
++}
++.dash-side[data-panel="history"] > .dash-panel-resizer {
++  left: 0;
++}
++@media (max-width: 640px) {
++  .dash-side[data-panel="history"] {
++    width: min(360px, calc(100% - 24px)) !important;
++  }
++}
++@media (prefers-reduced-motion: no-preference) {
++  .dash-side[data-panel="history"] {
++    animation: bottega-artifact-card-in 220ms cubic-bezier(0.32, 0.72, 0, 1);
++  }
 +}`;
 +const designPreviewToolbarStyles = `
 +[data-bottega-preview-toolbar] {
@@ -1590,7 +1694,7 @@ index 0000000000000000000000000000000000000000..5e0de106c914998920f31cdd442842d1
 +  return html.replace("</head>", () => `${homeMarkup}</head>`);
 +}
 +
-+const shellMarkup = (type) => `<style data-bottega-personal>
++const shellMarkup = () => `<style data-bottega-personal>
 +button:has(> .lucide-share-2)[aria-label="Share"],
 +button:has(> .lucide-share-2)[aria-label="分享"] {
 +  visibility: hidden;
@@ -1610,26 +1714,26 @@ index 0000000000000000000000000000000000000000..5e0de106c914998920f31cdd442842d1
 +  background: var(--open-artifact-hover);
 +}
 +[data-bottega-current-artifact] { background: var(--open-artifact-surface-2); }
-+:where([data-bottega-design-toolbar]) [data-bottega-artifact-title] {
++:where([data-bottega-toolbar]) [data-bottega-artifact-title] {
 +  background: transparent;
 +  border-color: transparent;
 +}
-+[data-bottega-design-toolbar] button:enabled { cursor: pointer; }
-+/* Keep the hidden export popover anchor out of the Design button row. */
-+[data-bottega-design-toolbar] button:has(> .lucide-share-2) { position: absolute; }
++[data-bottega-toolbar] button:enabled { cursor: pointer; }
++/* Keep the hidden export popover anchor out of the toolbar button row. */
++[data-bottega-toolbar] button:has(> .lucide-share-2) { position: absolute; }
 +${artifactCardStyles}
-+${type === "design" ? designSurfaceStyles : ""}
++${sharedSurfaceStyles}
 +</style>`;
 +
 +const randomUuidFallback = `<script>(()=>{const c=globalThis.crypto;if(!c||typeof c.randomUUID==="function"||typeof c.getRandomValues!=="function")return;Object.defineProperty(c,"randomUUID",{configurable:true,writable:true,value(){const b=c.getRandomValues(new Uint8Array(16));b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;const h=Array.from(b,v=>v.toString(16).padStart(2,"0")).join("");return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20);}});})();</script>`;
 +
-+export function personalShell(html, type, dir, log) {
++export function personalShell(html, _type, dir, log) {
 +  if (!bottegaManaged()) return html;
 +  const script = `<script>(${hideShellSharing.toString()})(
 +    '[role="menuitem"],[role="tab"],[role="dialog"] button,[role="dialog"] h3',
 +    ${JSON.stringify(shareLabels)}, ${JSON.stringify(titleLabels)}
 +  )</script>`;
-+  const styled = html.replace("</head>", () => `${randomUuidFallback}${shellMarkup(type)}</head>`).replace("</body>", () => `${script}</body>`);
++  const styled = html.replace("</head>", () => `${randomUuidFallback}${shellMarkup()}</head>`).replace("</body>", () => `${script}</body>`);
 +  return replaceEntry(styled, shellEntryPattern, dir, shellBundle, log);
 +}
 +
@@ -1639,16 +1743,20 @@ index 0000000000000000000000000000000000000000..5e0de106c914998920f31cdd442842d1
 +  kind: "shell",
 +  filename: "index-Czdbo5B2.js",
 +  digest: "0652c48651911da38875784c57ccb2c2e039792d73baf40c815cd6b76b0c13c1",
-+  change: "refresh artifacts, adapt the Design toolbar, title menu and floating Ask card, and keep model/connector controls off",
++  change: "refresh artifacts, unify the managed toolbar, title menu and floating Ask card across all types, and keep model/connector controls off",
 +  replacements: [
 +    [
 +      'p=Fk(),m=bf();return u.jsxs("header",{"aria-label":S("artifactOptions")',
-+      'p=Fk(),m=bf(),bottegaDesign=$(state=>state.boot?.type==="design");return u.jsxs("header",{"data-bottega-design-toolbar":bottegaDesign?"":void 0,"aria-label":S("artifactOptions")',
++      'p=Fk(),m=bf(),bottegaType=$(state=>state.boot?.type);return u.jsxs("header",{"data-bottega-toolbar":"","aria-label":S("artifactOptions")',
 +    ],
-+    ['u.jsx(UB,{}),!a&&u.jsx(xT,{})', '!bottegaDesign&&u.jsx(UB,{}),!a&&u.jsx(xT,{})'],
++    [
++      'className:Ue("flex shrink-0 items-center gap-2 border-b border-line bg-surface pl-2.5 pr-2 max-sm:gap-1 max-sm:px-1.5",a?"h-10":"h-12")',
++      'className:"flex h-12 shrink-0 items-center gap-2 border-b border-line bg-surface pl-2.5 pr-2 max-sm:gap-1 max-sm:px-1.5"',
++    ],
++    ['u.jsx(UB,{}),!a&&u.jsx(xT,{})', '!a&&u.jsx(xT,{})'],
 +    [
 +      'u.jsx(y8,{comments:e,command:Cn,disabled:!n,readOnly:!LC(d)}),p?u.jsx(k8,{}):null,m?u.jsx(PB,{cloud:m}):null,c||s?null:',
-+      'u.jsx(bottegaDesign?BottegaDesignComments:y8,{comments:e,command:Cn,disabled:!n,readOnly:!LC(d)}),!bottegaDesign&&p?u.jsx(k8,{}):null,!bottegaDesign&&m?u.jsx(PB,{cloud:m}):null,!bottegaDesign&&(c||s)?null:',
++      'u.jsx(BottegaComments,{comments:e,command:Cn,disabled:!n,type:bottegaType}),s?null:',
 +    ],
 +    [
 +      'className:"flex w-[360px] max-w-full shrink-0 flex-col border-l border-line bg-surface max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-10 max-md:shadow-popup"',
@@ -1667,7 +1775,11 @@ index 0000000000000000000000000000000000000000..5e0de106c914998920f31cdd442842d1
 +      'title:`${n} · ${e.typeTitle}`,"aria-label":S("artifactOptions")',
 +      'title:`${n} · ${e.typeTitle}`,"data-bottega-artifact-title":"","aria-label":S("artifactOptions")',
 +    ],
-+    ['m=$(M=>M.report),h=$(M=>M.library),y=', 'm=$(M=>M.report),y='],
++    ['m=$(M=>M.report),h=$(M=>M.library),y=', 'm=$(M=>M.report),bottegaCanAsk=Fk(),y='],
++    [
++      'u.jsx(Ct,{icon:u.jsx(CE,{className:"size-3.5"}),disabled:!Al(m),onSelect:()=>q.openShare("export"),children:S("export")}),',
++      'u.jsx(Ct,{icon:u.jsx(CE,{className:"size-3.5"}),disabled:!Al(m),onSelect:()=>q.openShare("export"),children:S("export")}),bottegaCanAsk?u.jsx(Ct,{icon:u.jsx(sy,{className:"size-3.5"}),onSelect:()=>{const state=$.getState();bottegaSetAskOpen(!(state.askOpen&&!state.report.historyOpen))},children:S("ask",{agent:w})}):null,',
++    ],
 +    ['||p.createdAt:null,H=FC(h??[],x).list.length', '||p.createdAt:null'],
 +    [
 +      'label:u.jsxs("span",{className:"flex items-center justify-between gap-4",children:[S("switchArtifact"),h?u.jsx("span",{className:"text-xs text-fg-subtle",children:H}):null]})',
@@ -1723,19 +1835,21 @@ index 0000000000000000000000000000000000000000..5e0de106c914998920f31cdd442842d1
 +      'function yf(){return!1}function vH(){return!1}',
 +    ],
 +  ],
-+  extension: `function BottegaDesignComments({ comments, command, disabled }) {
++  extension: `function BottegaComments({ comments, command, disabled, type }) {
 +  if (!BC({ comments })) return null;
 +  const open = !!comments.open;
++  const pinOn = !!comments.on && type !== "design" && type !== "slides" && type !== "whiteboard" && type !== "docs";
++  const active = open || pinOn;
 +  return u.jsx(Rs, {
-+    label: S(open ? "hideComments" : "showAllComments"),
++    label: S(pinOn && !open ? "doneCommenting" : open ? "hideComments" : "showAllComments"),
 +    size: "lg",
-+    active: open,
++    active,
 +    disabled,
 +    "aria-description": comments.unread ? S("hasUnreadComments") : void 0,
-+    onClick: () => command({ cmd: "comments_list", open: !open }),
++    onClick: () => command(pinOn && !open ? { cmd: "comments_mode", on: false } : { cmd: "comments_list", open: !open }),
 +    icon: u.jsxs("span", { className: "relative inline-flex", children: [
-+      u.jsx(oy, { className: "size-4" }),
-+      comments.unread || (!open && comments.count > 0) ? u.jsx("span", {
++      u.jsx(oy, { className: "size-4", fill: pinOn ? "currentColor" : "none" }),
++      comments.unread || (!open && !pinOn && comments.count > 0) ? u.jsx("span", {
 +        "aria-hidden": true, "data-comments-dot": "", "data-comments-unread": comments.unread ? "" : void 0,
 +        className: "absolute -right-0.5 -top-px size-1.5 rounded-full bg-accent ring-[1.5px] ring-surface",
 +      }) : null,
@@ -1830,15 +1944,20 @@ index 0000000000000000000000000000000000000000..5e0de106c914998920f31cdd442842d1
 +
 +const editorEntryPattern = /(<script\s+type="module"\s+crossorigin\s+src="\.\/assets\/)([^"\/]+)("\s*>)/g;
 +
++// Comment cards and their menus live in a shadow root with its own stylesheet.
++const commentCardReplacements = [
++  ['--cds-radius-card:calc(.75rem * var(--cds-rem-scale,1))', '--cds-radius-card:var(--radius-control)'],
++  ['rounded-[calc(var(--cds-radius)+var(--cds-menu-gutter,calc(0.25rem*var(--cds-rem-scale,1))))]', 'rounded-card'],
++];
++const pinCommentLabelExpr = '(/^zh\\b/i.test(navigator.language)?"点选批注":"Pin comment")';
++
 +const designBundle = {
 +  kind: "design",
 +  filename: "index-C_nzO6pm.js",
 +  digest: "19531d8ad7b99cc2dc223056fecf61bc76d9d97d7d545d0582c4b51bd93de64f",
 +  change: "adapt Design panels and toolbars, float playback controls, restart previews, and hold back people mentions",
 +  replacements: [
-+    // Comment cards and their menus live in a shadow root with its own stylesheet.
-+    ['--cds-radius-card:calc(.75rem * var(--cds-rem-scale,1))', '--cds-radius-card:var(--radius-control)'],
-+    ['rounded-[calc(var(--cds-radius)+var(--cds-menu-gutter,calc(0.25rem*var(--cds-rem-scale,1))))]', 'rounded-card'],
++    ...commentCardReplacements,
 +    [
 +      'd.jsxs(_t,{size:"lg",pressed:A,className:Te(o?"px-1.5":"ml-1 min-w-[100px] gap-1.5 bg-chrome-hover px-3 hover:bg-chrome-line",!t.available&&!A&&"text-chrome-muted"),onClick:()=>n(!A),children:[t.busy?d.jsx("span",{className:"size-1.5 shrink-0 animate-pulse rounded-full bg-warning"}):null,d.jsxs("span",{className:o&&!t.available?"sr-only":void 0,children:["Ask ",i]}),o&&!t.available?d.jsx(cm,{className:"size-4"}):null]})',
 +      'd.jsxs(_t,{size:"lg",pressed:A,"aria-label":`Ask ${i}`,"data-bottega-ask-tool":"",className:Te(o?"px-1.5":"ml-1 min-w-[100px] gap-1.5 bg-chrome-hover px-3 hover:bg-chrome-line",!t.available&&!A&&"text-chrome-muted"),onClick:()=>n(!A),children:[t.busy?d.jsx("span",{"data-bottega-ask-busy":"",className:"size-1.5 shrink-0 animate-pulse rounded-full bg-warning"}):null,d.jsxs("span",{"data-bottega-ask-label":"",className:o&&!t.available?"sr-only":void 0,children:["Ask ",i]}),d.jsx(lm,{"data-bottega-ask-icon":"","aria-hidden":!0,className:"size-5",strokeWidth:1.5}),o&&!t.available?d.jsx(cm,{"data-bottega-ask-fallback-icon":"",className:"size-4"}):null]})',
@@ -2190,8 +2309,25 @@ index 0000000000000000000000000000000000000000..5e0de106c914998920f31cdd442842d1
 +  kind: "docs",
 +  filename: "index-C3hlBoVh.js",
 +  digest: "ae8aef5d247994a3c93afa946f2763e1a16a35d5a01a78b0f9c7a24665e4f86c",
-+  change: "keep exact comment text and hold back people mentions and thread assignment",
++  change: "adapt Docs history card, keep exact comment text, and hold back people mentions and thread assignment",
 +  replacements: [
++    [
++      'className:"flex w-80 flex-none flex-col border-l border-chrome-line bg-chrome text-chrome-fg","aria-label":"Version history"',
++      '"data-bottega-artifact-card":"docs",className:"flex flex-col bg-surface text-chrome-fg shadow-popup","aria-label":"Version history"',
++    ],
++    [
++      'const{project:n,writable:o,comments:s,saving:i,activeTab:r}=ve()',
++      'const{project:n,writable:o,comments:s,saving:i,activeTab:r,history:bottegaHistoryOpen}=ve()',
++    ],
++    ['share:!0,history:!0,exports:', 'share:!0,history:!0,historyOpen:bottegaHistoryOpen,exports:'],
++    [
++      'case"history":lt({history:!ve().history});break;',
++      'case"history":lt({history:typeof n.open=="boolean"?n.open:!ve().history});break;',
++    ],
++    [
++      'case"comments_list":lt({comments:n.open===!1?"hidden":"all"});break;',
++      'case"comments_list":lt({comments:n.open===!1?"margin":"all"});break;',
++    ],
 +    ['const U3=4096,cte=', 'const U3=1e4,cte='],
 +    ['function K3(t){return ute.encode(t).length}', 'function K3(t){return t.length}'],
 +    [
@@ -2274,8 +2410,18 @@ index 0000000000000000000000000000000000000000..5e0de106c914998920f31cdd442842d1
 +  kind: "data",
 +  filename: "index-CvsyBBd8.js",
 +  digest: "0e1b32b287504fba70dcb2fd5534238f4dc65a11d6a4bb8c24cddcffb50fd0bf",
-+  change: "send one complete note, render dashboard PDF with Bottega, and hold back shared drafts and people mentions",
++  change: "align comment cards and pin-comment mode, sync history state, send one complete note, render dashboard PDF with Bottega, and hold back shared drafts and people mentions",
 +  replacements: [
++    ...commentCardReplacements,
++    [
++      'children:[h.jsx(si,{"data-comments-compose":"","data-size":"sm",variant:"secondary",onClick:w,children:"Add comment"}),',
++      `children:[h.jsxs("div",{style:{display:"flex",flexWrap:"wrap",gap:"6px"},children:[h.jsx(si,{"data-comments-compose":"","data-size":"sm",variant:"secondary",onClick:w,children:"Add comment"}),h.jsx(si,{"data-comments-pin-mode":"","data-size":"sm",variant:"secondary",onClick:()=>{p1(!0),A.store.getState().setListOpen(!1)},children:${pinCommentLabelExpr}})]}),`,
++    ],
++    ['o.cmd==="history"&&A.toggle()', 'o.cmd==="history"&&A.toggle(o.open)'],
++    [
++      'toggle:()=>nb(),setCanRestore:n=>Ke.setState({canRestore:n})}),t=A.onChange(()=>{Ke.getState().open||lw>0?tb():Ke.setState({versions:null})});return()=>{e(),t(),',
++      'toggle:n=>nb(n),setCanRestore:n=>Ke.setState({canRestore:n})}),bottegaHistoryUnsub=Ke.subscribe((n,o)=>{n.open!==o.open&&$r({historyOpen:n.open})}),t=A.onChange(()=>{Ke.getState().open||lw>0?tb():Ke.setState({versions:null})});return()=>{bottegaHistoryUnsub(),e(),t(),',
++    ],
 +    [
 +      'function SjA(A,e){const t=A.trim(),n=NjA(e);return{title:JnA,text:t,context:{request:t,label:e.label,selection:{...e}},userText:t,...n?{selectionSnapshot:n}:{}}}',
 +      'function SjA(A,e){const n=NjA(e);return{title:JnA,text:"",context:{label:e.label,selection:e},userText:A,...n?{selectionSnapshot:n}:{}}}',
@@ -2311,8 +2457,26 @@ index 0000000000000000000000000000000000000000..5e0de106c914998920f31cdd442842d1
 +  kind: "slides",
 +  filename: "index-UDfTfTYg.js",
 +  digest: "f3c304a4f060372ca792f458f46eb484f021c8a045990770662591807fbdd52b",
-+  change: "send complete Ask field text and hold back separate-window presentation and people mentions",
++  change: "align comment cards, sync history state, send complete Ask field text, and hold back separate-window presentation and people mentions",
 +  replacements: [
++    ...commentCardReplacements,
++    [
++      'const E=C=>{t.setState({peers:qhe(C,a,e.key,e.parse)}),e.onPeers?.(C,a)};',
++      'const E=C=>{const F=C.filter(f=>f.kind==="agent");t.setState({peers:qhe(F,a,e.key,e.parse)}),e.onPeers?.(F,a)};',
++    ],
++    [
++      'tip:{label:s?`${s} following you`:"People here"},trigger:p.jsxs(Tt,{square:f,"aria-label":"People here and following",',
++      'tip:{label:o?`Follow ${o.name}`:"Follow Agent"},trigger:p.jsxs(Tt,{square:f,"aria-label":o?`Follow ${o.name}`:"Follow Agent",',
++    ],
++    [
++      'p.jsx(_t,{checked:n,icon:p.jsx(V_,{className:"size-4",strokeWidth:1.5}),description:n?s?`${s} ${s===1?"person is":"people are"} following you`:"No one is following yet":"Everyone here sees what you are looking at",onSelect:()=>i(!n),disabled:c.length===0&&!n,children:"Follow me"}),',
++      '',
++    ],
++    [
++      'history:sr.store.getState().available,',
++      'history:sr.store.getState().available,historyOpen:sr.store.getState().open,',
++    ],
++    ['case"history":sr.toggle();return;', 'case"history":sr.toggle(n.open);return;'],
 +    ['const m=o.trim();if(!(!m||i))', 'const m=o;if(!(!m.trim()||i))'],
 +    [
 +      'async function DU(e){const{agent:t}=Ss(),n=e.trim();if(!t||!n)return null;if(Mpe(n))return nt.add({title:Cpe}),null;',
@@ -2338,8 +2502,15 @@ index 0000000000000000000000000000000000000000..5e0de106c914998920f31cdd442842d1
 +  kind: "whiteboard",
 +  filename: "index-xybeyyMR.js",
 +  digest: "688908cc518696af62923eccfc37c0fb5e3744097745ef61b5618ee068a582c0",
-+  change: "preserve exact Ask text from the board and cursor and hold back people mentions",
++  change: "align comment cards and toolbar Comment mode, sync history state, preserve exact Ask text, and hold back people mentions",
 +  replacements: [
++    ...commentCardReplacements,
++    ['u=!c?.shell&&c?.comments&&c.canComment', 'u=c?.comments&&c.canComment'],
++    ['o.cmd==="history"&&A.toggle()', 'o.cmd==="history"&&A.toggle(o.open)'],
++    [
++      'toggle:()=>fN(),setCanRestore:t=>mt.setState({canRestore:t})});return()=>{e(),',
++      'toggle:t=>fN(t),setCanRestore:t=>mt.setState({canRestore:t})}),bottegaHistoryUnsub=mt.subscribe((t,n)=>{t.open!==n.open&&xa({historyOpen:t.open})});return()=>{bottegaHistoryUnsub(),e(),',
++    ],
 +    ['text:e,title:H_A[A.via],userText:e,', 'text:e,title:H_A[A.via],userText:A.text,'],
 +    [
 +      'const e=A.text.trim();if(e==="")return;if(V7(e))return lt.add({title:MS}),{status:"failed",reason:MS};',
@@ -2364,8 +2535,13 @@ index 0000000000000000000000000000000000000000..5e0de106c914998920f31cdd442842d1
 +  kind: "sheets",
 +  filename: "index-CZvDxnK6.js",
 +  digest: "a74084244e11784b4762ba816358dbd32f8002f9ec1d6324abf40d83700749e4",
-+  change: "preserve complete author text in the native request and hold back people mentions",
++  change: "align comment cards and pin-comment mode, preserve complete author text in the native request, and hold back people mentions",
 +  replacements: [
++    ...commentCardReplacements,
++    [
++      'children:[m.jsx(Ym,{"data-comments-compose":"","data-size":"sm",variant:"secondary",onClick:k,children:"Add comment"}),',
++      `children:[m.jsxs("div",{style:{display:"flex",flexWrap:"wrap",gap:"6px"},children:[m.jsx(Ym,{"data-comments-compose":"","data-size":"sm",variant:"secondary",onClick:k,children:"Add comment"}),m.jsx(Ym,{"data-comments-pin-mode":"","data-size":"sm",variant:"secondary",onClick:()=>{_Ce(!0),e.store.getState().setListOpen(!1)},children:${pinCommentLabelExpr}})]}),`,
++    ],
 +    [
 +      'return{text:s.slice(0,OPe),...u!==""&&{title:u},...a.length<=kPe&&a!=="{}"&&{context:i},...r!==""&&{userText:r.slice(0,OPe)},...d!==null&&{selectionSnapshot:d}}',
 +      'return{text:r!==""?n:s.slice(0,OPe),...u!==""&&{title:u},...a.length<=kPe&&a!=="{}"&&{context:i},...r!==""&&{userText:n},...d!==null&&{selectionSnapshot:d}}',
@@ -2381,8 +2557,25 @@ index 0000000000000000000000000000000000000000..5e0de106c914998920f31cdd442842d1
 +  kind: "design-system",
 +  filename: "index-6LqsAXza.js",
 +  digest: "00c8e5f194845030fea64b408c0bdbb465b80b19b561d88b7487dffbcd97aa2d",
-+  change: "preserve complete author text in the native request and hold back people mentions",
++  change: "align comment cards, pin-comment mode, and floating history card, preserve complete author text, and hold back people mentions",
 +  replacements: [
++    ...commentCardReplacements,
++    ['function EF(){const e=zy(n=>n.peers);', 'function EF(){const e=zy(n=>n.peers).filter(n=>n.kind==="agent");'],
++    [
++      'className:"flex min-h-0 flex-1 flex-col md:flex-row",children:[p.jsx(KF,{})',
++      'className:"relative flex min-h-0 flex-1 flex-col md:flex-row",children:[p.jsx(KF,{})',
++    ],
++    [
++      'className:"flex w-80 shrink-0 flex-col border-l border-line bg-surface","aria-label":"Version history"',
++      '"data-bottega-artifact-card":"design-system",className:"flex flex-col bg-surface shadow-popup","aria-label":"Version history"',
++    ],
++    ['...c.available?{history:!0}:{}', '...c.available?{history:!0,historyOpen:c.open}:{}'],
++    ['d.available!==h.available&&l()', '(d.available!==h.available||d.open!==h.open)&&l()'],
++    ['case"history":return a(),!0', 'case"history":return a(l.open),!0'],
++    [
++      'children:[p.jsx(Kn,{"data-comments-compose":"","data-size":"sm",variant:"secondary",onClick:T,children:"Add comment"}),',
++      `children:[p.jsxs("div",{style:{display:"flex",flexWrap:"wrap",gap:"6px"},children:[p.jsx(Kn,{"data-comments-compose":"","data-size":"sm",variant:"secondary",onClick:T,children:"Add comment"}),p.jsx(Kn,{"data-comments-pin-mode":"","data-size":"sm",variant:"secondary",onClick:()=>{e.store.getState().setOn(!0),e.store.getState().setListOpen(!1)},children:${pinCommentLabelExpr}})]}),`,
++    ],
 +    [
 +      'if(!t)return null;if(x9(t))return Je.add({title:g9}),null;const n=Ye.getState().focus',
 +      'if(!t)return null;const n=Ye.getState().focus',
@@ -2402,8 +2595,13 @@ index 0000000000000000000000000000000000000000..5e0de106c914998920f31cdd442842d1
 +  kind: "motion",
 +  filename: "index-Dr1B8t89.js",
 +  digest: "80621b9c0fae50738dd94317e91594252e1daf022768ee32af633bd685a11b49",
-+  change: "hold back people mentions",
++  change: "align comment cards and pin-comment mode and hold back people mentions",
 +  replacements: [
++    ...commentCardReplacements,
++    [
++      'children:[y.jsx(ci,{"data-comments-compose":"","data-size":"sm",variant:"secondary",onClick:x,children:"Add comment"}),',
++      `children:[y.jsxs("div",{style:{display:"flex",flexWrap:"wrap",gap:"6px"},children:[y.jsx(ci,{"data-comments-compose":"","data-size":"sm",variant:"secondary",onClick:x,children:"Add comment"}),y.jsx(ci,{"data-comments-pin-mode":"","data-size":"sm",variant:"secondary",onClick:()=>{By(!0),e.store.getState().setListOpen(!1)},children:${pinCommentLabelExpr}})]}),`,
++    ],
 +    [
 +      'mentionPeople(){const{known:R,threads:O}=h.getState(),L=[...R,...e.people?.()??[]],U=[];for(const H of O)for(const j of H.messages){j.author.kind==="person"&&j.author.name&&L.push({key:j.author.name,name:j.author.name});for(const q of j.to??[])q!==qo&&U.push({key:q,name:q})}return[...L,...U]}',
 +      'mentionPeople(){return[]}',
@@ -2468,12 +2666,19 @@ index 0000000000000000000000000000000000000000..5e0de106c914998920f31cdd442842d1
 +  return asset?.name === file ? asset.body : null;
 +}
 +
++const editorTypeStyles = {
++  design: designToolbarStyles + designPreviewToolbarStyles,
++  slides: slidesToolbarStyles,
++  whiteboard: whiteboardToolbarStyles,
++  data: dataHistoryStyles,
++  "design-system": designSystemSurfaceStyles,
++};
++
 +export function personalEditor(html, type, dir, log) {
 +  if (!bottegaManaged()) return html;
 +  const rules = style[type];
-+  const editorStyles = rules?.length
-+    ? `<style data-bottega-personal>${rules.join(",\n")} { display: none !important }${type === "design" ? artifactCardStyles + designSurfaceStyles + designPreviewToolbarStyles : ""}</style>`
-+    : "";
++  const hiddenCss = rules?.length ? `${rules.join(",\n")} { display: none !important }` : "";
++  const editorStyles = `<style data-bottega-personal>${hiddenCss}${artifactCardStyles}${sharedSurfaceStyles}${editorTypeStyles[type] ?? ""}</style>`;
 +  html = html.replace("</head>", () => `${randomUuidFallback}${editorStyles}</head>`);
 +  const bundle = editorBundles.get(type);
 +  return bundle ? replaceEntry(html, editorEntryPattern, dir, bundle, log) : html;
