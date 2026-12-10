@@ -14,7 +14,7 @@ import { WorkspaceSettingsList } from "../../settings/SettingsRouteScreen";
 import { WorkspaceSectionToolbar } from "./WorkspaceSectionToolbar";
 import { useNavigation } from "@react-navigation/native";
 import { useGT, useMessages } from "gt-react-native";
-import { use, useState } from "react";
+import { use } from "react";
 import { View, useWindowDimensions } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -33,8 +33,7 @@ import {
   useNativeColumnLayoutMetrics,
   useNativeLayoutMetrics,
 } from "../../../native/native-layout-metrics";
-// bottega: Threads and the project catalog share the workspace's primary pane.
-import { WorkspaceProjects } from "../../apps/WorkspaceProjects";
+// bottega: Use the static Bottega wordmark in the iOS thread home header.
 import { ThreadWorkspaceBrand } from "../../apps/workspace/ThreadHomeChrome";
 import { HomeRouteScreen } from "../../home/HomeRouteScreen";
 import { WorkspaceConnectionTitle } from "../../home/WorkspaceConnectionTitle";
@@ -66,7 +65,6 @@ const TAB_TITLES = WORKSPACE_TAB_LABELS;
 function WorkspaceRootTitle(props: {
   readonly columnWidth: number;
   readonly onOpenEnvironments: () => void;
-  readonly onOpenProjects?: (() => void) | undefined;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -79,11 +77,7 @@ function WorkspaceRootTitle(props: {
   if (enabled.length > 0 && state.selectedTab === "threads") {
     return (
       <View className="min-h-11 flex-row items-center gap-2" style={{ maxWidth }}>
-        <ThreadWorkspaceBrand
-          maxWidth={maxWidth}
-          onOpenEnvironments={props.onOpenEnvironments}
-          onOpenProjects={props.onOpenProjects}
-        />
+        <ThreadWorkspaceBrand maxWidth={maxWidth} />
         <WorkspaceConnectionTitle
           brand={null}
           maxWidth={Math.max(0, maxWidth - 91)}
@@ -141,7 +135,6 @@ function WorkspaceRootContent() {
   // Settings is a workspace tab too; its list takes the place of the selected tab's.
   const settingsOpen = workspace.settingsOpen;
   const headerOnly = use(NativeWorkspaceTabActivityContext)?.headerOnly === true;
-  const [catalogOpen, setCatalogOpen] = useState(false);
   const tab = state.tabs[settingsOpen ? "settings" : state.selectedTab];
   const threadHome =
     !settingsOpen && enabled.includes("threads") && state.selectedTab === "threads";
@@ -150,7 +143,6 @@ function WorkspaceRootContent() {
     <WorkspaceRootTitle
       columnWidth={width}
       onOpenEnvironments={() => openSettings(navigation, "SettingsEnvironments")}
-      onOpenProjects={nativeThreadHome ? () => setCatalogOpen(true) : undefined}
     />
   );
   const bottomClearance =
@@ -220,18 +212,8 @@ function WorkspaceRootContent() {
               <HomeRouteScreen
                 renderFrame={(filter, content) => (
                   <>
-                    <WorkspaceProjects
-                      threadsFirst
-                      catalog={{ open: catalogOpen, onOpenChange: setCatalogOpen }}
-                    >
-                      {content}
-                    </WorkspaceProjects>
-                    <WorkspaceToolbar
-                      sidebar={sidebarNavigation}
-                      threadProjectFilter={
-                        catalogOpen && tab.searchMode === "resting" ? undefined : filter
-                      }
-                    />
+                    {content}
+                    <WorkspaceToolbar sidebar={sidebarNavigation} threadProjectFilter={filter} />
                   </>
                 )}
               />
