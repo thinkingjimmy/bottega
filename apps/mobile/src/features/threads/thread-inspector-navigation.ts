@@ -10,7 +10,8 @@ import { createContext, use } from "react";
 
 import { resolveMobileSideThreadPresentation } from "@t3tools/client-runtime/side-thread";
 
-import { useWorkspacePaneState } from "../layout/AdaptiveWorkspaceLayout";
+// bottega: Import pane state directly from adaptive-workspace-context to keep the workspace graph acyclic.
+import { useWorkspacePaneState } from "../layout/adaptive-workspace-context";
 // bottega: Carry optional Open Artifact card metadata on localPreview inspector targets.
 import type { LocalPreviewArtifactRef } from "../apps/artifacts/artifactOpenMode.logic";
 // bottega: Carry pull request route parameters for third-column pull request previews.
