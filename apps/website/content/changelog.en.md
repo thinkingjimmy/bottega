@@ -4,6 +4,19 @@
 
 This file records product milestones, not internal implementation iterations. Dates describe when each capability reached its first coherent product form.
 
+## 2026-12-10 — v0.1.8
+
+- In a Base table, select a column summary to see the earliest date, the most common option, or the percentage of checked boxes.
+- Turn on Thread groups in Settings → Labs on each computer to group related conversations across projects and computers in the sidebar.
+- In the desktop app, enable Thread pop-out windows in Settings → Labs, then use a conversation’s menu to open it in its own window.
+- Open Subagents in the desktop side panel to see which agents are working and read one of their conversations beside the main chat.
+- In desktop thread details, choose a repository to see its branch, its changes, and any pull request for the current branch.
+- In an Open Artifact document, slide deck, or spreadsheet, use the comment button in the top toolbar to read all comments in one panel.
+  ![The comments button above a spreadsheet opens a panel where you can add a comment or pin one to a spot.](/changelog/v0.1.8/sheet-comments.png)
+- On a tablet or unfolded phone, move an on-device Open Artifact preview between the side panel and full screen without reloading the editor.
+- On a tablet or unfolded phone with room for a side panel, open a pull request from a chat to review it alongside the conversation.
+- The update button in the desktop sidebar shows update progress by computer and lets you retry a failed update.
+
 ## 2026-12-09 — v0.1.7
 
 - In a Base table on your phone, use the bottom toolbar to add a row, filter records, or choose which fields to show.

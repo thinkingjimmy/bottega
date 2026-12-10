@@ -2,6 +2,19 @@
 
 Este archivo registra hitos del producto, no iteraciones internas de implementación.
 
+## 2026-12-10 — v0.1.8
+
+- En una tabla de Base, selecciona el resumen de una columna para ver la fecha más antigua, la opción más frecuente o el porcentaje de casillas marcadas.
+- Activa «Grupos de hilos» en Ajustes → Experimentos en cada ordenador para agrupar en la barra lateral conversaciones relacionadas de distintos proyectos y equipos.
+- En la app de escritorio, activa «Ventanas emergentes de hilos» en Ajustes → Experimentos y usa el menú de una conversación para abrirla en su propia ventana.
+- Abre «Subagentes» en el panel lateral del escritorio para ver qué agentes están trabajando y leer una de sus conversaciones junto al chat principal.
+- En los detalles del hilo en el escritorio, elige un repositorio para ver su rama actual, los cambios y la pull request asociada, si la hay.
+- En un documento, una presentación o una hoja de cálculo de Open Artifact, usa el botón de comentarios de la barra superior para leer todos los comentarios en un solo panel.
+  ![El botón de comentarios de una hoja de cálculo abre un panel para añadir un comentario o fijarlo en un punto concreto.](/changelog/v0.1.8/sheet-comments.png)
+- En una tableta o un móvil desplegado, puedes pasar una vista previa de Open Artifact abierta en el dispositivo del panel lateral a pantalla completa y volver sin recargar el editor.
+- En una tableta o un móvil desplegado con espacio para el panel lateral, abre una pull request desde el chat para revisarla junto a la conversación.
+- El botón de actualizaciones de la barra lateral del escritorio muestra el progreso por ordenador y permite volver a intentar una actualización fallida.
+
 ## 2026-12-09 — v0.1.7
 
 - En una tabla de Base en el móvil, usa la barra inferior para añadir una fila, filtrar los registros o elegir qué campos se muestran.
