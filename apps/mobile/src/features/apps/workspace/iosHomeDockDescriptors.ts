@@ -14,6 +14,8 @@ export interface IosNativeTabDescriptor {
   readonly selectedSymbol?: string;
   readonly customIcon?: "pullRequest" | "issue";
   readonly showSwitcherChevron: boolean;
+  readonly longPressEnabled: boolean;
+  readonly transientSelection: boolean;
 }
 
 export interface IosTabLongPressEvent {
@@ -48,6 +50,8 @@ export function toIosNativeTabDescriptors(
       ...(selectedSymbol !== symbol ? { selectedSymbol } : {}),
       ...(slot.customIcon ? { customIcon: slot.customIcon } : {}),
       showSwitcherChevron: slot.showSwitcherChevron,
+      longPressEnabled: slot.slotRole !== "chats",
+      transientSelection: slot.target.kind === "app",
     };
   });
 }

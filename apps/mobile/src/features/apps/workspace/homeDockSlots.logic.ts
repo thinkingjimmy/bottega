@@ -180,11 +180,74 @@ function resolveAppKind(target: HomeDockAppTarget): HomeDockAppKind {
   return "app";
 }
 
+export interface HostDockCatalogEntry {
+  readonly environmentId: EnvironmentId;
+  readonly apps: ReadonlyArray<AppSummary>;
+}
+
+export interface HostDockCatalogInput {
+  readonly environmentId: EnvironmentId;
+  readonly canRead: boolean;
+  readonly denied: boolean;
+  readonly apps: ReadonlyArray<AppSummary> | null;
+}
+
+export interface ReconciledHostDockCatalog {
+  readonly entries: readonly HostDockCatalogEntry[];
+  readonly byEnvironment: ReadonlyMap<EnvironmentId, ReadonlyArray<AppSummary>>;
+  readonly readyEnvironmentIds: ReadonlySet<EnvironmentId>;
+  readonly unavailableEnvironmentIds: ReadonlySet<EnvironmentId>;
+}
+
+export function reconcileHostDockCatalog(
+  previous: ReadonlyMap<EnvironmentId, ReadonlyArray<AppSummary>>,
+  hosts: readonly HostDockCatalogInput[],
+  previousUnavailable?: ReadonlySet<EnvironmentId>,
+): ReconciledHostDockCatalog {
+  const entries: HostDockCatalogEntry[] = [];
+  const byEnvironment = new Map<EnvironmentId, ReadonlyArray<AppSummary>>();
+  const readyEnvironmentIds = new Set<EnvironmentId>();
+  const unavailableEnvironmentIds = new Set<EnvironmentId>();
+  const presentEnvironmentIds = new Set<EnvironmentId>();
+
+  for (const host of hosts) {
+    presentEnvironmentIds.add(host.environmentId);
+    if (host.denied) {
+      unavailableEnvironmentIds.add(host.environmentId);
+      continue;
+    }
+    const apps = host.canRead
+      ? (host.apps ?? previous.get(host.environmentId) ?? null)
+      : (previous.get(host.environmentId) ?? null);
+    if (apps === null) continue;
+    entries.push({ environmentId: host.environmentId, apps });
+    byEnvironment.set(host.environmentId, apps);
+    readyEnvironmentIds.add(host.environmentId);
+  }
+
+  for (const environmentId of previous.keys()) {
+    if (!presentEnvironmentIds.has(environmentId)) {
+      unavailableEnvironmentIds.add(environmentId);
+    }
+  }
+  if (previousUnavailable) {
+    for (const environmentId of previousUnavailable) {
+      if (!presentEnvironmentIds.has(environmentId)) {
+        unavailableEnvironmentIds.add(environmentId);
+      }
+    }
+  }
+
+  return {
+    entries,
+    byEnvironment,
+    readyEnvironmentIds,
+    unavailableEnvironmentIds,
+  };
+}
+
 export function collectPinnedDockApps(
-  entries: ReadonlyArray<{
-    readonly environmentId: EnvironmentId;
-    readonly apps: ReadonlyArray<AppSummary>;
-  }>,
+  entries: ReadonlyArray<HostDockCatalogEntry>,
   fallbackBaseLabel = "",
 ): readonly HomeDockPinnedApp[] {
   const results: HomeDockPinnedApp[] = [];
@@ -229,11 +292,14 @@ export function collectPinnedDockApps(
             label: table,
             appKind: "table",
           };
+          const subtitle = [fallbackBaseLabel.trim(), app.projectName.trim()]
+            .filter((part) => part.length > 0)
+            .join(" · ");
           push({
             key: homeDockTargetKey(target),
             target,
             name: table,
-            subtitle: `${fallbackBaseLabel} · ${app.projectName}`,
+            subtitle,
             appKind: "table",
             icon: "tablecells",
           });
@@ -330,12 +396,18 @@ function isTargetAvailable(
   enabledTabs: readonly NavigationTab[],
   pinnedByKey: ReadonlyMap<string, HomeDockPinnedApp>,
   readyEnvironmentIds?: ReadonlySet<EnvironmentId>,
+  unavailableEnvironmentIds?: ReadonlySet<EnvironmentId>,
+  knownEnvironmentIds?: ReadonlySet<EnvironmentId>,
 ): boolean {
   if (target.kind === "tab") {
     return target.tab === "settings" || enabledTabs.includes(target.tab);
   }
   const key = homeDockTargetKey(target);
   if (pinnedByKey.has(key)) return true;
+  if (unavailableEnvironmentIds?.has(target.environmentId)) return false;
+  if (knownEnvironmentIds !== undefined && !knownEnvironmentIds.has(target.environmentId)) {
+    return false;
+  }
   // Preserve saved App slots only while that specific host's catalog is still loading or offline.
   return readyEnvironmentIds !== undefined && !readyEnvironmentIds.has(target.environmentId);
 }
@@ -348,9 +420,19 @@ export function resolveHomeDockSlots(options: {
   readonly overflowSelection?: HomeDockSlotTarget | undefined;
   readonly pinnedApps: readonly HomeDockPinnedApp[];
   readonly readyEnvironmentIds?: ReadonlySet<EnvironmentId> | undefined;
+  readonly unavailableEnvironmentIds?: ReadonlySet<EnvironmentId> | undefined;
+  readonly knownEnvironmentIds?: ReadonlySet<EnvironmentId> | undefined;
   readonly labels: HomeDockLabels;
 }): ResolvedHomeDockState {
-  const { enabledTabs, pinnedApps, labels, settingsOpen, readyEnvironmentIds } = options;
+  const {
+    enabledTabs,
+    pinnedApps,
+    labels,
+    settingsOpen,
+    readyEnvironmentIds,
+    unavailableEnvironmentIds,
+    knownEnvironmentIds,
+  } = options;
   const pinnedByKey = new Map(pinnedApps.map((entry) => [entry.key, entry] as const));
 
   const rawDirect = options.directSlots ?? defaultDirectSlots(enabledTabs);
@@ -359,7 +441,16 @@ export function resolveHomeDockSlots(options: {
     if (target.kind === "tab") {
       return target.tab !== "settings" && enabledTabs.includes(target.tab) ? target : null;
     }
-    return isTargetAvailable(target, enabledTabs, pinnedByKey, readyEnvironmentIds) ? target : null;
+    return isTargetAvailable(
+      target,
+      enabledTabs,
+      pinnedByKey,
+      readyEnvironmentIds,
+      unavailableEnvironmentIds,
+      knownEnvironmentIds,
+    )
+      ? target
+      : null;
   };
   const candidate0 = resolveDirectCandidate(rawDirect[0]);
   const candidate1Raw = resolveDirectCandidate(rawDirect[1]);
@@ -381,7 +472,14 @@ export function resolveHomeDockSlots(options: {
 
   const candidateOverflow = options.overflowSelection ?? DEFAULT_OVERFLOW_TARGET;
   const overflowUsable =
-    isTargetAvailable(candidateOverflow, enabledTabs, pinnedByKey, readyEnvironmentIds) &&
+    isTargetAvailable(
+      candidateOverflow,
+      enabledTabs,
+      pinnedByKey,
+      readyEnvironmentIds,
+      unavailableEnvironmentIds,
+      knownEnvironmentIds,
+    ) &&
     !isHomeDockTargetEqual(candidateOverflow, direct[0]) &&
     !isHomeDockTargetEqual(candidateOverflow, direct[1]);
   const remembered: HomeDockSlotTarget = overflowUsable

@@ -12,6 +12,7 @@ import { PullRequestGlyph } from "../../pull-requests/pullRequestGlyphs";
 import {
   collectPinnedDockApps,
   homeDockTargetKey,
+  reconcileHostDockCatalog,
   replaceDirectSlot,
   resolveHomeDockSlots,
   resolveOverflowSwitcherOptions,
@@ -66,16 +67,129 @@ const UNPINNED_SUMMARY: AppSummary = {
 
 describe("collectPinnedDockApps", () => {
   it("collects pinned root Base, pinned Base tables, and pinned project Apps while skipping unpinned ones", () => {
-    const pinned = collectPinnedDockApps([
+    const pinnedWithoutBaseLabel = collectPinnedDockApps([
       { environmentId: ENV, apps: [BASE_SUMMARY, EXPENSE_SUMMARY, UNPINNED_SUMMARY] },
     ]);
     expect(
-      pinned.map((item) => ({ name: item.name, kind: item.appKind, icon: item.icon })),
+      pinnedWithoutBaseLabel.map((item) => ({
+        name: item.name,
+        subtitle: item.subtitle,
+        kind: item.appKind,
+        icon: item.icon,
+      })),
     ).toEqual([
-      { name: "Base", kind: "base", icon: "square.grid.2x2" },
-      { name: "Tasks", kind: "table", icon: "tablecells" },
-      { name: "Expense Log", kind: "app", icon: "macwindow" },
+      { name: "Base", subtitle: "bottega", kind: "base", icon: "square.grid.2x2" },
+      { name: "Tasks", subtitle: "bottega", kind: "table", icon: "tablecells" },
+      { name: "Expense Log", subtitle: "personal", kind: "app", icon: "macwindow" },
     ]);
+
+    const pinnedWithBaseLabel = collectPinnedDockApps(
+      [{ environmentId: ENV, apps: [BASE_SUMMARY] }],
+      LABELS.base,
+    );
+    expect(pinnedWithBaseLabel.find((item) => item.appKind === "table")?.subtitle).toBe(
+      "Base · bottega",
+    );
+  });
+
+  it("retains loaded host catalogs across transient session/list failures and clears on denial or removal", () => {
+    const initial = reconcileHostDockCatalog(new Map(), [
+      { environmentId: ENV, canRead: true, denied: false, apps: [BASE_SUMMARY] },
+    ]);
+    expect(collectPinnedDockApps(initial.entries, LABELS.base).map((item) => item.name)).toEqual([
+      "Base",
+      "Tasks",
+    ]);
+    expect(initial.readyEnvironmentIds.has(ENV)).toBe(true);
+
+    // Transient session refresh failure keeps the last displayed catalog and authoritative readiness.
+    const afterSessionFailure = reconcileHostDockCatalog(initial.byEnvironment, [
+      { environmentId: ENV, canRead: false, denied: false, apps: null },
+    ]);
+    expect(
+      collectPinnedDockApps(afterSessionFailure.entries, LABELS.base).map((item) => item.name),
+    ).toEqual(["Base", "Tasks"]);
+    expect(afterSessionFailure.readyEnvironmentIds.has(ENV)).toBe(true);
+
+    // Unpinning empties the catalog; a subsequent failed refresh must keep it authoritative so the saved slot stays evicted.
+    const afterUnpin = reconcileHostDockCatalog(afterSessionFailure.byEnvironment, [
+      { environmentId: ENV, canRead: true, denied: false, apps: [] },
+    ]);
+    const afterFailedRefresh = reconcileHostDockCatalog(afterUnpin.byEnvironment, [
+      { environmentId: ENV, canRead: true, denied: false, apps: null },
+    ]);
+    expect(afterFailedRefresh.readyEnvironmentIds.has(ENV)).toBe(true);
+    const baseTarget = collectPinnedDockApps(initial.entries, LABELS.base)[0]!.target;
+    const resolvedAfterFailure = resolveHomeDockSlots({
+      enabledTabs: ["threads", "pullRequests", "issues"],
+      selectedTab: "threads",
+      settingsOpen: false,
+      directSlots: [baseTarget, { kind: "tab", tab: "issues" }],
+      pinnedApps: collectPinnedDockApps(afterFailedRefresh.entries, LABELS.base),
+      readyEnvironmentIds: afterFailedRefresh.readyEnvironmentIds,
+      labels: LABELS,
+    });
+    expect(resolvedAfterFailure.direct).toEqual([
+      { kind: "tab", tab: "pullRequests" },
+      { kind: "tab", tab: "issues" },
+    ]);
+
+    // Explicit scope denial and host removal both clear the cached catalog and evict saved slots.
+    const afterDenial = reconcileHostDockCatalog(afterSessionFailure.byEnvironment, [
+      { environmentId: ENV, canRead: false, denied: true, apps: null },
+    ]);
+    expect(afterDenial.entries).toEqual([]);
+    expect(afterDenial.unavailableEnvironmentIds.has(ENV)).toBe(true);
+    const resolvedAfterDenial = resolveHomeDockSlots({
+      enabledTabs: ["threads", "pullRequests", "issues"],
+      selectedTab: "threads",
+      settingsOpen: false,
+      directSlots: [baseTarget, { kind: "tab", tab: "issues" }],
+      overflowSelection: baseTarget,
+      pinnedApps: collectPinnedDockApps(afterDenial.entries, LABELS.base),
+      readyEnvironmentIds: afterDenial.readyEnvironmentIds,
+      unavailableEnvironmentIds: afterDenial.unavailableEnvironmentIds,
+      labels: LABELS,
+    });
+    expect(resolvedAfterDenial.direct).toEqual([
+      { kind: "tab", tab: "pullRequests" },
+      { kind: "tab", tab: "issues" },
+    ]);
+    expect(resolvedAfterDenial.remembered).toEqual({ kind: "tab", tab: "settings" });
+
+    const afterRemoval = reconcileHostDockCatalog(
+      afterSessionFailure.byEnvironment,
+      [],
+      afterSessionFailure.unavailableEnvironmentIds,
+    );
+    expect(afterRemoval.entries).toEqual([]);
+    expect(afterRemoval.byEnvironment.size).toBe(0);
+    expect(afterRemoval.unavailableEnvironmentIds.has(ENV)).toBe(true);
+    // Subsequent reconciliation while the host remains absent from projects still marks it unavailable
+    // even if the host stays in the enabled environment catalog.
+    const afterNextRefresh = reconcileHostDockCatalog(
+      afterRemoval.byEnvironment,
+      [],
+      afterRemoval.unavailableEnvironmentIds,
+    );
+    expect(afterNextRefresh.unavailableEnvironmentIds.has(ENV)).toBe(true);
+    const resolvedAfterRemoval = resolveHomeDockSlots({
+      enabledTabs: ["threads", "pullRequests", "issues"],
+      selectedTab: "threads",
+      settingsOpen: false,
+      directSlots: [baseTarget, { kind: "tab", tab: "issues" }],
+      overflowSelection: baseTarget,
+      pinnedApps: collectPinnedDockApps(afterNextRefresh.entries, LABELS.base),
+      readyEnvironmentIds: afterNextRefresh.readyEnvironmentIds,
+      unavailableEnvironmentIds: afterNextRefresh.unavailableEnvironmentIds,
+      knownEnvironmentIds: new Set([ENV]),
+      labels: LABELS,
+    });
+    expect(resolvedAfterRemoval.direct).toEqual([
+      { kind: "tab", tab: "pullRequests" },
+      { kind: "tab", tab: "issues" },
+    ]);
+    expect(resolvedAfterRemoval.remembered).toEqual({ kind: "tab", tab: "settings" });
   });
 });
 
@@ -305,12 +419,16 @@ describe("resolveHomeDockSlots & menus", () => {
         symbol: "text.bubble",
         selectedSymbol: "text.bubble.fill",
         showSwitcherChevron: false,
+        longPressEnabled: false,
+        transientSelection: false,
       },
       {
         id: homeDockTargetKey(baseTarget),
         label: "Base",
         symbol: "square.grid.2x2",
         showSwitcherChevron: false,
+        longPressEnabled: true,
+        transientSelection: true,
       },
       {
         id: "pullRequests",
@@ -318,6 +436,8 @@ describe("resolveHomeDockSlots & menus", () => {
         symbol: PullRequestGlyph.pullRequest,
         customIcon: "pullRequest",
         showSwitcherChevron: false,
+        longPressEnabled: true,
+        transientSelection: false,
       },
       {
         id: "settings",
@@ -325,6 +445,8 @@ describe("resolveHomeDockSlots & menus", () => {
         symbol: "gearshape",
         selectedSymbol: "gearshape.fill",
         showSwitcherChevron: true,
+        longPressEnabled: true,
+        transientSelection: false,
       },
     ]);
   });

@@ -87,7 +87,7 @@ final class T3SidebarTabBarView: ExpoView, UITabBarDelegate {
     tabBar.translatesAutoresizingMaskIntoConstraints = false
     addSubview(tabBar)
     // bottega: Recognize long-press on individual tabs via T3HomeDockTabBarHelper.
-    T3HomeDockTabBarHelper.installLongPress(on: tabBar, target: self, action: #selector(handleTabLongPress(_:)))
+    dockHelper.installLongPress(on: tabBar, target: self, action: #selector(handleTabLongPress(_:)))
     // bottega: The workspace gives the tab group its own frame at the leading edge.
     NSLayoutConstraint.activate([
       tabBar.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor),
@@ -123,7 +123,7 @@ final class T3SidebarTabBarView: ExpoView, UITabBarDelegate {
   private func updateItems() {
     // bottega: Build UITabBarItems from dynamic descriptors when provided, delegating to T3HomeDockTabBarHelper.
     if !tabDescriptors.isEmpty {
-      let built = T3HomeDockTabBarHelper.buildDescriptors(
+      let built = dockHelper.buildDescriptors(
         tabDescriptors,
         pullRequestIcon: pullRequestIcon,
         issueIcon: issueIcon,
@@ -135,6 +135,8 @@ final class T3SidebarTabBarView: ExpoView, UITabBarDelegate {
       updateSelection()
       return
     }
+    // bottega: Clear cached descriptor geometry when falling back to static tab ids.
+    dockHelper.resetLayoutCache()
     activeItemOrder = tabs
     tabBar.items = tabs.enumerated().compactMap { index, tab in
       guard let item = itemsByTab[tab] else { return nil }
@@ -144,9 +146,9 @@ final class T3SidebarTabBarView: ExpoView, UITabBarDelegate {
     updateSelection()
   }
 
-  // bottega: Forward long-press anchor geometry to JS and briefly suppress UIKit's tap selection.
+  // bottega: Forward long-press anchor geometry to JS and suppress UIKit's tap selection through lift.
   @objc private func handleTabLongPress(_ gesture: UILongPressGestureRecognizer) {
-    guard let payload = T3HomeDockTabBarHelper.longPressPayload(
+    guard let payload = dockHelper.handleLongPress(
       gesture: gesture,
       tabBar: tabBar,
       buttons: tabBar.currentTabButtons(),
@@ -156,12 +158,18 @@ final class T3SidebarTabBarView: ExpoView, UITabBarDelegate {
     ) else {
       return
     }
-    dockHelper.markLongPressTriggered()
     onTabLongPress(payload)
   }
 
   // bottega: Report vertical metrics only. The workspace positions the two controls independently.
   private func publishTabRow(_ frame: CGRect) {
+    // bottega: Cache resting button frames before glass press scaling distorts hit testing.
+    dockHelper.cacheRestingGeometry(
+      buttons: tabBar.currentTabButtons(),
+      rowRect: frame,
+      in: tabBar,
+      itemCount: activeItemOrder.count
+    )
     guard frame.height > 0, bounds.height > 0 else { return }
     let bottom = bounds.maxY - convert(frame, from: tabBar).maxY
     if let lastTabRow, lastTabRow == (frame.height, bottom) { return }
@@ -196,12 +204,12 @@ final class T3SidebarTabBarView: ExpoView, UITabBarDelegate {
   }
 
   func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
-    // bottega: Ignore synthetic tap release right after a long-press gesture fires.
-    if dockHelper.shouldSuppressSelection() {
-      updateSelection()
+    guard activeItemOrder.indices.contains(item.tag) else { return }
+    let tabId = activeItemOrder[item.tag]
+    // bottega: Delegate long-press suppression and transient App/Base selection restore to T3HomeDockTabBarHelper.
+    guard dockHelper.handleSelection(tabId, restoreSelection: { [weak self] in self?.updateSelection() }) else {
       return
     }
-    guard activeItemOrder.indices.contains(item.tag) else { return }
-    onSelectionChange(["tab": activeItemOrder[item.tag]])
+    onSelectionChange(["tab": tabId])
   }
 }

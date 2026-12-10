@@ -7,14 +7,18 @@
 
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigation } from "@react-navigation/native";
+import { enabledEnvironmentIds } from "@t3tools/client-runtime/state/connections";
+import { sessionDeniesScope } from "@t3tools/client-runtime/state/session";
 import {
   AuthOrchestrationReadScope,
   type AppSummary,
   type EnvironmentId,
 } from "@t3tools/contracts";
+import * as Option from "effect/Option";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useGT } from "gt-react-native";
 
+import { environmentCatalog } from "../../../connection/catalog";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../../state/preferences";
 import { environmentProjects } from "../../../state/projects";
 import { environmentSession, sessionHasScope } from "../../../state/session";
@@ -23,24 +27,35 @@ import type { NavigationTab } from "../../layout/workspace/navigation-tab-order"
 import { mobileApps } from "../mobileApps";
 import {
   collectPinnedDockApps,
+  reconcileHostDockCatalog,
   replaceDirectSlot,
   resolveHomeDockSlots,
   resolveOverflowSwitcherOptions,
   resolveSlotReplaceOptions,
   type HomeDockAppTarget,
   type HomeDockDirectSlots,
-  type HomeDockPinnedApp,
   type HomeDockSlotTarget,
+  type HostDockCatalogInput,
+  type ReconciledHostDockCatalog,
 } from "./homeDockSlots.logic";
 
-interface PinnedDockAppsSnapshot {
-  readonly apps: readonly HomeDockPinnedApp[];
-  readonly readyEnvironmentIds: ReadonlySet<EnvironmentId>;
+const EMPTY_CATALOG: ReconciledHostDockCatalog = {
+  entries: [],
+  byEnvironment: new Map<EnvironmentId, ReadonlyArray<AppSummary>>(),
+  readyEnvironmentIds: new Set<EnvironmentId>(),
+  unavailableEnvironmentIds: new Set<EnvironmentId>(),
+};
+
+interface HostAppsSnapshot extends ReconciledHostDockCatalog {
+  readonly knownEnvironmentIds?: ReadonlySet<EnvironmentId> | undefined;
 }
 
-const EMPTY_ENV_SET: ReadonlySet<EnvironmentId> = new Set();
+const EMPTY_SNAPSHOT: HostAppsSnapshot = EMPTY_CATALOG;
 
-const pinnedDockAppsAtom = Atom.make((get): PinnedDockAppsSnapshot => {
+const hostAppsSnapshotAtom = Atom.make((get): HostAppsSnapshot => {
+  const previousSnapshot = Option.getOrElse(get.self<HostAppsSnapshot>(), () => EMPTY_SNAPSHOT);
+  const catalog = get(environmentCatalog.catalogValueAtom);
+  const knownEnvironmentIds = catalog.isReady ? new Set(enabledEnvironmentIds(catalog)) : undefined;
   const projects = get(environmentProjects.projectsAtom);
   const envIds: EnvironmentId[] = [];
   const seen = new Set<EnvironmentId>();
@@ -51,30 +66,32 @@ const pinnedDockAppsAtom = Atom.make((get): PinnedDockAppsSnapshot => {
     }
   }
   if (envIds.length === 0) {
-    return { apps: [], readyEnvironmentIds: EMPTY_ENV_SET };
+    const reconciled = reconcileHostDockCatalog(
+      previousSnapshot.byEnvironment,
+      [],
+      previousSnapshot.unavailableEnvironmentIds,
+    );
+    return { ...reconciled, knownEnvironmentIds };
   }
 
-  const entries: Array<{
-    readonly environmentId: EnvironmentId;
-    readonly apps: ReadonlyArray<AppSummary>;
-  }> = [];
-  const readyEnvironmentIds = new Set<EnvironmentId>();
-
+  const hosts: HostDockCatalogInput[] = [];
   for (const environmentId of envIds) {
     const session = get(environmentSession.sessionStateAtom(environmentId));
-    if (!sessionHasScope(session, AuthOrchestrationReadScope)) {
-      continue;
-    }
-    const listResult = get(mobileApps.appList({ environmentId, input: {} }));
-    if (AsyncResult.isSuccess(listResult)) {
-      entries.push({ environmentId, apps: listResult.value });
-      readyEnvironmentIds.add(environmentId);
-    }
+    const denied = sessionDeniesScope(session, AuthOrchestrationReadScope);
+    const canRead = !denied && sessionHasScope(session, AuthOrchestrationReadScope);
+    const apps = canRead
+      ? AsyncResult.getOrElse(get(mobileApps.appList({ environmentId, input: {} })), () => null)
+      : null;
+    hosts.push({ environmentId, canRead, denied, apps });
   }
 
   return {
-    apps: collectPinnedDockApps(entries),
-    readyEnvironmentIds,
+    ...reconcileHostDockCatalog(
+      previousSnapshot.byEnvironment,
+      hosts,
+      previousSnapshot.unavailableEnvironmentIds,
+    ),
+    knownEnvironmentIds,
   };
 }).pipe(Atom.keepAlive, Atom.withLabel("mobile:home-dock:pinned-apps"));
 
@@ -88,7 +105,7 @@ export function useHomeDockSlots(options: {
   const navigation = useNavigation();
   const preferencesResult = useAtomValue(mobilePreferencesAtom);
   const savePreferences = useAtomCommand(saveMobilePreferences);
-  const pinnedSnapshot = useAtomValue(pinnedDockAppsAtom);
+  const hostAppsSnapshot = useAtomValue(hostAppsSnapshotAtom);
 
   const preferences = AsyncResult.isSuccess(preferencesResult) ? preferencesResult.value : {};
   const labels = {
@@ -98,6 +115,7 @@ export function useHomeDockSlots(options: {
     settings: gt`Settings`,
     base: gt`Base`,
   };
+  const pinnedApps = collectPinnedDockApps(hostAppsSnapshot.entries, labels.base);
 
   const dock = resolveHomeDockSlots({
     enabledTabs: options.enabledTabs,
@@ -105,8 +123,10 @@ export function useHomeDockSlots(options: {
     settingsOpen: options.settingsOpen,
     directSlots: preferences.homeDockDirectSlots,
     overflowSelection: preferences.homeDockOverflowSelection,
-    pinnedApps: pinnedSnapshot.apps,
-    readyEnvironmentIds: pinnedSnapshot.readyEnvironmentIds,
+    pinnedApps,
+    readyEnvironmentIds: hostAppsSnapshot.readyEnvironmentIds,
+    unavailableEnvironmentIds: hostAppsSnapshot.unavailableEnvironmentIds,
+    knownEnvironmentIds: hostAppsSnapshot.knownEnvironmentIds,
     labels,
   });
 
@@ -144,7 +164,7 @@ export function useHomeDockSlots(options: {
       slotIndex,
       direct: dock.direct,
       enabledTabs: options.enabledTabs,
-      pinnedApps: pinnedSnapshot.apps,
+      pinnedApps,
       labels,
     });
 
@@ -152,8 +172,8 @@ export function useHomeDockSlots(options: {
     direct: dock.direct,
     remembered: dock.remembered,
     enabledTabs: options.enabledTabs,
-    pinnedApps: pinnedSnapshot.apps,
-    labels: labels,
+    pinnedApps,
+    labels,
   });
 
   return {

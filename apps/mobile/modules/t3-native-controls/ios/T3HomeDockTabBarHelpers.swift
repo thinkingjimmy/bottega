@@ -1,27 +1,117 @@
 /**
  * [INPUT]: Dynamic iOS home dock tab descriptors, bundled custom tab icons, and long-press gesture hits on UITabBar.
- * [OUTPUT]: Built UITabBarItems (including Slot 4's compact ↕ indicator) and window-space long-press anchor payloads.
+ * [OUTPUT]: Built UITabBarItems (including Slot 4's compact ↕ indicator), simultaneous long-press recognition on iOS 26+ Liquid Glass UITabBar, and window-space anchor payloads.
  * [POS]: Isolates Bottega's customizable home dock UITabBar helpers outside inherited T3SidebarTabBarView.swift.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import UIKit
+import UIKit.UIGestureRecognizerSubclass
 
-internal final class T3HomeDockTabBarHelper {
+private final class DockLongPressGestureRecognizer: UILongPressGestureRecognizer {
+  weak var tabBar: UITabBar?
+  var onTouchesBegan: ((CGPoint) -> Void)?
+
+  override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+    if let tabBar, let touch = touches.first {
+      onTouchesBegan?(touch.location(in: tabBar))
+    }
+    super.touchesBegan(touches, with: event)
+  }
+
+  override func canBePrevented(by preventingGestureRecognizer: UIGestureRecognizer) -> Bool {
+    if let tabBar, let otherView = preventingGestureRecognizer.view, otherView.isDescendant(of: tabBar) {
+      return false
+    }
+    return super.canBePrevented(by: preventingGestureRecognizer)
+  }
+}
+
+internal final class T3HomeDockTabBarHelper: NSObject, UIGestureRecognizerDelegate {
   struct BuiltDescriptors {
     let items: [UITabBarItem]
     let itemsByTab: [String: UITabBarItem]
     let order: [String]
   }
 
-  private var suppressSelectionUntil: CFTimeInterval = 0
-
-  func shouldSuppressSelection() -> Bool {
-    CACurrentMediaTime() < suppressSelectionUntil
+  private struct ResolvedTouchMatch {
+    let index: Int
+    let buttonRect: CGRect
+    let rowRect: CGRect
   }
 
-  func markLongPressTriggered() {
-    suppressSelectionUntil = CACurrentMediaTime() + 0.35
+  private weak var observedTabBar: UITabBar?
+  private var isLongPressActive = false
+  private var suppressedTabId: String?
+  private var suppressSelectionUntil: CFTimeInterval = 0
+  private var pendingTouchMatch: ResolvedTouchMatch?
+  private var hasPendingTouchDown = false
+  private var cachedButtonRects: [CGRect] = []
+  private var cachedRowRect: CGRect = .null
+  private var longPressEnabledByTab: [String: Bool] = [:]
+  private var orderedTabIds: [String] = []
+  private var transientSelectionTabs: Set<String> = []
+
+  func shouldSuppressSelection(for tabId: String) -> Bool {
+    if isLongPressActive { return true }
+    guard suppressedTabId == tabId else { return false }
+    return CACurrentMediaTime() < suppressSelectionUntil
+  }
+
+  func handleSelection(_ tabId: String, restoreSelection: @escaping () -> Void) -> Bool {
+    if shouldSuppressSelection(for: tabId) {
+      restoreSelection()
+      return false
+    }
+    if transientSelectionTabs.contains(tabId) {
+      DispatchQueue.main.async(execute: restoreSelection)
+    }
+    return true
+  }
+
+  func clearPendingSelectionSuppression() {
+    guard !isLongPressActive else { return }
+    suppressedTabId = nil
+    suppressSelectionUntil = 0
+  }
+
+  func recordTouchDown(at point: CGPoint, in tabBar: UITabBar) {
+    clearPendingSelectionSuppression()
+    guard !isLongPressActive else { return }
+    hasPendingTouchDown = true
+    pendingTouchMatch = orderedTabIds.isEmpty
+      ? nil
+      : resolveTouchMatch(
+        at: point,
+        buttons: [],
+        rowRect: .null,
+        in: tabBar,
+        itemCount: orderedTabIds.count
+      )
+  }
+
+  func resetLayoutCache() {
+    cachedButtonRects = []
+    cachedRowRect = .null
+    pendingTouchMatch = nil
+  }
+
+  func cacheRestingGeometry(
+    buttons: [UIView],
+    rowRect: CGRect,
+    in tabBar: UITabBar,
+    itemCount: Int
+  ) {
+    guard itemCount > 0 else { return }
+    let ordered = Self.orderedTabButtons(from: buttons, in: tabBar)
+    if ordered.count == itemCount {
+      cachedButtonRects = ordered.map { tabBar.convert($0.bounds, from: $0) }
+      if !rowRect.isNull, !rowRect.isEmpty {
+        cachedRowRect = rowRect
+      }
+    } else if cachedRowRect.isNull, !rowRect.isNull, !rowRect.isEmpty {
+      cachedRowRect = rowRect
+    }
   }
 
   static func orderedTabButtons(from buttons: [UIView], in tabBar: UITabBar) -> [UIView] {
@@ -33,18 +123,64 @@ internal final class T3HomeDockTabBarHelper {
     }
   }
 
-  static func installLongPress(
+  func installLongPress(
     on tabBar: UITabBar,
     target: Any,
     action: Selector
   ) {
-    let longPress = UILongPressGestureRecognizer(target: target, action: action)
+    observedTabBar = tabBar
+    let longPress = DockLongPressGestureRecognizer(target: target, action: action)
+    longPress.tabBar = tabBar
+    longPress.onTouchesBegan = { [weak self, weak tabBar] point in
+      guard let tabBar else { return }
+      self?.recordTouchDown(at: point, in: tabBar)
+    }
     longPress.minimumPressDuration = 0.30
+    longPress.allowableMovement = 14
     longPress.cancelsTouchesInView = true
+    longPress.delegate = self
     tabBar.addGestureRecognizer(longPress)
   }
 
-  static func buildDescriptors(
+  func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+    guard let tabBar = observedTabBar, !orderedTabIds.isEmpty else { return true }
+    // Reuse the touch-down slot so thumb drift within allowableMovement cannot cross into a neighbor.
+    let match: ResolvedTouchMatch?
+    if hasPendingTouchDown {
+      match = pendingTouchMatch
+      hasPendingTouchDown = false
+    } else {
+      match = resolveTouchMatch(
+        at: gestureRecognizer.location(in: tabBar),
+        buttons: [],
+        rowRect: .null,
+        in: tabBar,
+        itemCount: orderedTabIds.count
+      )
+    }
+    guard let match, orderedTabIds.indices.contains(match.index) else {
+      pendingTouchMatch = nil
+      return false
+    }
+    guard longPressEnabledByTab[orderedTabIds[match.index]] ?? true else {
+      pendingTouchMatch = nil
+      return false
+    }
+    pendingTouchMatch = match
+    return true
+  }
+
+  func gestureRecognizer(
+    _ gestureRecognizer: UIGestureRecognizer,
+    shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer
+  ) -> Bool {
+    guard let tabBar = observedTabBar, let otherView = otherGestureRecognizer.view else {
+      return false
+    }
+    return otherView.isDescendant(of: tabBar)
+  }
+
+  func buildDescriptors(
     _ descriptors: [[String: Any]],
     pullRequestIcon: UIImage?,
     issueIcon: UIImage?,
@@ -53,6 +189,8 @@ internal final class T3HomeDockTabBarHelper {
     var order: [String] = []
     var items: [UITabBarItem] = []
     var itemsByTab: [String: UITabBarItem] = [:]
+    var nextLongPressEnabled: [String: Bool] = [:]
+    var nextTransientTabs: Set<String> = []
 
     for (index, descriptor) in descriptors.enumerated() {
       guard let id = descriptor["id"] as? String else { continue }
@@ -61,15 +199,17 @@ internal final class T3HomeDockTabBarHelper {
       let selectedSymbol = descriptor["selectedSymbol"] as? String
       let customIcon = descriptor["customIcon"] as? String
       let showChevron = (descriptor["showSwitcherChevron"] as? Bool) ?? false
+      let longPressEnabled = (descriptor["longPressEnabled"] as? Bool) ?? true
+      let transientSelection = (descriptor["transientSelection"] as? Bool) ?? false
 
-      let baseImage = resolveIcon(
+      let baseImage = Self.resolveIcon(
         symbol: symbol,
         customIcon: customIcon,
         pullRequestIcon: pullRequestIcon,
         issueIcon: issueIcon
       )
       let selectedImage = selectedSymbol.flatMap {
-        resolveIcon(
+        Self.resolveIcon(
           symbol: $0,
           customIcon: customIcon,
           pullRequestIcon: pullRequestIcon,
@@ -79,7 +219,7 @@ internal final class T3HomeDockTabBarHelper {
 
       func renderImage(_ image: UIImage?) -> UIImage? {
         guard let image else { return nil }
-        return showChevron ? composeSwitcherIcon(image) : standardIcon(image)
+        return showChevron ? Self.composeSwitcherIcon(image) : standardIcon(image)
       }
 
       let item = UITabBarItem(
@@ -93,12 +233,20 @@ internal final class T3HomeDockTabBarHelper {
       itemsByTab[id] = item
       order.append(id)
       items.append(item)
+      nextLongPressEnabled[id] = longPressEnabled
+      if transientSelection {
+        nextTransientTabs.insert(id)
+      }
     }
 
+    longPressEnabledByTab = nextLongPressEnabled
+    orderedTabIds = order
+    transientSelectionTabs = nextTransientTabs
+    resetLayoutCache()
     return BuiltDescriptors(items: items, itemsByTab: itemsByTab, order: order)
   }
 
-  static func longPressPayload(
+  func handleLongPress(
     gesture: UILongPressGestureRecognizer,
     tabBar: UITabBar,
     buttons: [UIView],
@@ -106,27 +254,58 @@ internal final class T3HomeDockTabBarHelper {
     hostView: UIView,
     itemOrder: [String]
   ) -> [String: Any]? {
-    let ordered = Self.orderedTabButtons(from: buttons, in: tabBar)
-    guard gesture.state == .began, !ordered.isEmpty, ordered.count == itemOrder.count else {
+    switch gesture.state {
+    case .ended, .cancelled, .failed:
+      pendingTouchMatch = nil
+      hasPendingTouchDown = false
+      if isLongPressActive {
+        isLongPressActive = false
+        suppressSelectionUntil = CACurrentMediaTime() + 0.35
+      }
       return nil
-    }
-    let point = gesture.location(in: tabBar)
-    guard let matchedIndex = ordered.firstIndex(where: { button in
-      tabBar.convert(button.bounds, from: button).insetBy(dx: -4, dy: -8).contains(point)
-    }) else {
+    case .began:
+      break
+    default:
       return nil
     }
 
-    let button = ordered[matchedIndex]
-    let buttonInHost = hostView.convert(button.bounds, from: button)
-    let rowInHost = hostView.convert(rowRect, from: tabBar)
+    let match: ResolvedTouchMatch?
+    if let pending = pendingTouchMatch, itemOrder.indices.contains(pending.index) {
+      match = pending
+      pendingTouchMatch = nil
+    } else {
+      let point = gesture.location(in: tabBar)
+      match = resolveTouchMatch(
+        at: point,
+        buttons: buttons,
+        rowRect: rowRect,
+        in: tabBar,
+        itemCount: itemOrder.count
+      )
+    }
+
+    guard let match, itemOrder.indices.contains(match.index) else {
+      return nil
+    }
+
+    let tabId = itemOrder[match.index]
+    guard longPressEnabledByTab[tabId] ?? true else {
+      return nil
+    }
+
+    isLongPressActive = true
+    suppressedTabId = tabId
+    Self.cancelConflictingGestures(in: tabBar, excluding: gesture)
+
+    let buttonInHost = hostView.convert(match.buttonRect, from: tabBar)
+    let rowInHost = hostView.convert(match.rowRect, from: tabBar)
     let buttonInWindow = hostView.window?.convert(buttonInHost, from: hostView) ?? buttonInHost
     let rowInWindow = hostView.window?.convert(rowInHost, from: hostView) ?? rowInHost
     UIImpactFeedbackGenerator(style: .medium).impactOccurred()
 
     return [
-      "tab": itemOrder[matchedIndex],
-      "index": matchedIndex,
+      "tab": tabId,
+      "index": match.index,
       "x": buttonInWindow.origin.x,
       "y": buttonInWindow.origin.y,
       "width": buttonInWindow.size.width,
@@ -136,6 +315,114 @@ internal final class T3HomeDockTabBarHelper {
       "barWidth": rowInWindow.size.width,
       "barHeight": rowInWindow.size.height,
     ]
+  }
+
+  private func resolveTouchMatch(
+    at point: CGPoint,
+    buttons: [UIView],
+    rowRect: CGRect,
+    in tabBar: UITabBar,
+    itemCount: Int
+  ) -> ResolvedTouchMatch? {
+    guard let geometry = resolveSlotGeometry(
+      buttons: buttons,
+      rowRect: rowRect,
+      in: tabBar,
+      itemCount: itemCount
+    ),
+    let matchedIndex = Self.matchSlotIndex(
+      at: point,
+      in: geometry.buttonRects,
+      rowRect: geometry.rowRect
+    ),
+    geometry.buttonRects.indices.contains(matchedIndex)
+    else {
+      return nil
+    }
+    return ResolvedTouchMatch(
+      index: matchedIndex,
+      buttonRect: geometry.buttonRects[matchedIndex],
+      rowRect: geometry.rowRect
+    )
+  }
+
+  private func resolveSlotGeometry(
+    buttons: [UIView],
+    rowRect: CGRect,
+    in tabBar: UITabBar,
+    itemCount: Int
+  ) -> (buttonRects: [CGRect], rowRect: CGRect)? {
+    guard itemCount > 0 else { return nil }
+    let ordered = Self.orderedTabButtons(from: buttons, in: tabBar)
+    if ordered.count == itemCount, !rowRect.isNull, !rowRect.isEmpty {
+      let rects = ordered.map { tabBar.convert($0.bounds, from: $0) }
+      return (rects, rowRect)
+    }
+
+    let effectiveRowRect: CGRect
+    if !cachedRowRect.isNull, !cachedRowRect.isEmpty {
+      effectiveRowRect = cachedRowRect
+    } else if !rowRect.isNull, !rowRect.isEmpty {
+      effectiveRowRect = rowRect
+    } else {
+      effectiveRowRect = tabBar.bounds
+    }
+    guard effectiveRowRect.width > 0, effectiveRowRect.height > 0 else { return nil }
+
+    if cachedButtonRects.count == itemCount {
+      return (cachedButtonRects, effectiveRowRect)
+    }
+
+    let slotWidth = effectiveRowRect.width / CGFloat(itemCount)
+    let isRTL = tabBar.effectiveUserInterfaceLayoutDirection == .rightToLeft
+    let rects = (0..<itemCount).map { index -> CGRect in
+      let visualIndex = isRTL ? (itemCount - 1 - index) : index
+      return CGRect(
+        x: effectiveRowRect.minX + CGFloat(visualIndex) * slotWidth,
+        y: effectiveRowRect.minY,
+        width: slotWidth,
+        height: effectiveRowRect.height
+      )
+    }
+    return (rects, effectiveRowRect)
+  }
+
+  private static func matchSlotIndex(
+    at point: CGPoint,
+    in buttonRects: [CGRect],
+    rowRect: CGRect
+  ) -> Int? {
+    // Check actual button bounds first so padding never lets an adjacent slot claim touches inside its neighbor.
+    if let exact = buttonRects.firstIndex(where: { $0.contains(point) }) {
+      return exact
+    }
+    if let vertical = buttonRects.firstIndex(where: { $0.insetBy(dx: 0, dy: -12).contains(point) }) {
+      return vertical
+    }
+    guard rowRect.insetBy(dx: -8, dy: -20).contains(point) else {
+      return nil
+    }
+    return buttonRects.enumerated().min(by: { lhs, rhs in
+      abs(lhs.element.midX - point.x) < abs(rhs.element.midX - point.x)
+    })?.offset
+  }
+
+  private static func cancelConflictingGestures(
+    in view: UIView,
+    excluding gesture: UIGestureRecognizer
+  ) {
+    for recognizer in view.gestureRecognizers ?? [] where recognizer !== gesture && recognizer.isEnabled {
+      switch recognizer.state {
+      case .possible, .began, .changed:
+        recognizer.isEnabled = false
+        recognizer.isEnabled = true
+      default:
+        break
+      }
+    }
+    for subview in view.subviews {
+      cancelConflictingGestures(in: subview, excluding: gesture)
+    }
   }
 
   private static func resolveIcon(
