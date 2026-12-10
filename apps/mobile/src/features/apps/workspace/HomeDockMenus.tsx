@@ -178,7 +178,10 @@ export function HomeDockOverflowMenu(props: {
     Math.max(SCREEN_EDGE_MARGIN, window.width - barWidth - SCREEN_EDGE_MARGIN),
   );
   const bottom = props.barRect
-    ? Math.max(insets.bottom + 8, window.height - (props.barRect.y + props.barRect.height))
+    ? Math.max(
+        Platform.OS === "ios" ? 12 : insets.bottom + 8,
+        window.height - (props.barRect.y + props.barRect.height),
+      )
     : Math.max(insets.bottom + 14, 24);
   const availableMenuHeight = Math.max(0, window.height - bottom - insets.top - 8);
   // Reserve room for the bottom Settings row, hairline, and vertical chrome padding so the menu never crosses the top safe area.
@@ -299,7 +302,10 @@ export function HomeDockSlotReplaceMenu(props: {
     Math.max(SCREEN_EDGE_MARGIN, window.width - width - SCREEN_EDGE_MARGIN),
   );
   const bottom = props.anchorRect
-    ? Math.max(insets.bottom + 76, window.height - props.anchorRect.y + REPLACE_POPOVER_GAP)
+    ? Math.max(
+        Platform.OS === "ios" ? 72 : insets.bottom + 76,
+        window.height - props.anchorRect.y + REPLACE_POPOVER_GAP,
+      )
     : Math.max(insets.bottom + 84, 96);
   const availableMenuHeight = Math.max(0, window.height - bottom - insets.top - 8);
   // Cap scroll height to the space between the anchor and the top safe area in short landscape windows.
