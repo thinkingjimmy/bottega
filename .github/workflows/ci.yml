@@ -212,8 +212,10 @@ jobs:
       - timeout-minutes: 4
         run: pnpm --dir apps/desktop run ensure:electron
         if: matrix.suite == 'desktop'
+      # bottega: A hosted runner has two cores with two threads each. One worker for each
+      # thread was the fastest of two, three and four when timed on one runner.
       - timeout-minutes: ${{ matrix.test_timeout }}
-        run: pnpm --dir apps/web exec vp test run --project unit --maxWorkers=2
+        run: pnpm --dir apps/web exec vp test run --project unit --maxWorkers=100%
         if: matrix.suite == 'web-unit'
       - name: Run Web browser tests
         if: matrix.browser_batches
@@ -228,8 +230,13 @@ jobs:
           done
           exit "$failed"
       - timeout-minutes: ${{ matrix.test_timeout }}
-        run: pnpm --dir apps/${{ matrix.suite }} run test --maxWorkers=2
-        if: matrix.suite == 'desktop' || matrix.suite == 'mobile'
+        run: pnpm --dir apps/desktop run test --maxWorkers=2
+        if: matrix.suite == 'desktop'
+      # bottega: Vitest's default, one worker fewer than the threads, was faster for mobile than
+      # two workers and no slower than four when timed on one runner.
+      - timeout-minutes: ${{ matrix.test_timeout }}
+        run: pnpm --dir apps/mobile run test
+        if: matrix.suite == 'mobile'
       - name: Run package tests
         if: matrix.suite == 'packages'
         timeout-minutes: ${{ matrix.test_timeout }}
@@ -313,7 +320,7 @@ jobs:
         timeout-minutes: 4
         uses: ./.github/actions/setup-chromium
       - timeout-minutes: 10
-        run: pnpm --dir apps/server run test --shard=${{ matrix.shard }}/${{ strategy.job-total }} --maxWorkers=2
+        run: pnpm --dir apps/server run test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
   acceptance:
     needs: changes

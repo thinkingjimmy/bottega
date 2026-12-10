@@ -35,6 +35,8 @@ The Mac job checks the signature and stapled notarization ticket on the app insi
 
 The repository variable `CI_RUNS_ON` selects the runner for every job. The value is JSON: a label string or a label array, for example `["self-hosted","linux","x64"]`. Without the variable, the jobs use `ubuntu-latest`.
 
+A hosted runner has two cores with two threads each, and the CPU model differs from run to run: the same suite took about 1.5 times as long on the slowest model as on the fastest. Compare two settings in one job on one runner, not across runs. The worker counts of the Web unit and mobile suites were set that way; for the packages the comparison showed no clear difference. A cache of the pnpm store was measured and left out: restoring about 900 MB took 23 seconds and the install from it another 23 seconds, as long as an install from the registry.
+
 The test jobs cache Playwright's Chromium headless shell in `~/.cache/ms-playwright` through `.github/actions/setup-chromium` and verify it via `scripts/ci-linux-deps.sh`, running `playwright install-deps` only when shared libraries are missing or Chromium cannot launch on the host. The desktop suite installs `libsecret` with bounded `apt-get` timeouts (printing the apt log on failure or timeout and falling back past `azure.archive.ubuntu.com` on retry). A self-hosted host that is not Debian or Ubuntu must run the jobs in a container or have these dependencies installed.
 
 Do not use a self-hosted runner while the repository is public: a pull request from a fork would run its code on that machine.
