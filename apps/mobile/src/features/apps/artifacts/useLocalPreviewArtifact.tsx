@@ -8,8 +8,11 @@
 import { StackActions, useIsFocused, useNavigation, useRoute } from "@react-navigation/native";
 import { ThreadId, TurnItemId, type EnvironmentId } from "@t3tools/contracts";
 import { useGT } from "gt-react-native";
-import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
-import { ControlPill } from "../../../components/ui/ControlPill";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import type { LayoutChangeEvent } from "react-native";
+import type { MenuAction } from "@react-native-menu/menu";
+import { BrowserBarControl } from "../workspace/BrowserBarButton";
+import { resolveLocalPreviewBackPlacement } from "../workspace/browserBarChrome.logic";
 import * as Dialog from "../../../components/ui/Dialog";
 import { Menu } from "../../../components/ui/Menu";
 import { previewEnvironment } from "../../../state/preview";
@@ -22,6 +25,9 @@ import {
 export function useLocalPreviewArtifact(props: {
   readonly environmentId: EnvironmentId;
   readonly artifact: LocalPreviewArtifactRef | undefined;
+  readonly inPane: boolean;
+  readonly canGoBack: boolean;
+  readonly onBack: () => void;
   readonly tunnelOff: boolean;
   readonly unsupported: boolean;
   readonly outdated: boolean;
@@ -35,6 +41,7 @@ export function useLocalPreviewArtifact(props: {
   const navigation = useNavigation();
   const route = useRoute();
   const focused = useIsFocused();
+  const [paneWidth, setPaneWidth] = useState<number | null>(null);
   const open = useAtomCommand(previewEnvironment.open, { reportFailure: false });
   const inFlightGenerationRef = useRef<number | null>(null);
   const autoFallbackTargetRef = useRef<string | null>(null);
@@ -126,25 +133,61 @@ export function useLocalPreviewArtifact(props: {
     triggerAutoFallback();
   }, [focused, targetKey, unavailable]);
 
+  const { showInlineBack, foldBackIntoMenu } = resolveLocalPreviewBackPlacement({
+    hasArtifact: props.artifact !== undefined,
+    inPane: props.inPane,
+    paneWidth,
+    canGoBack: props.canGoBack,
+  });
+
   if (!props.artifact) {
-    return { trailing: undefined, fallbackAction: undefined };
+    return {
+      onLayout: undefined,
+      showInlineBack,
+      trailing: undefined,
+      fallbackAction: undefined,
+    };
   }
 
+  const onLayout = props.inPane
+    ? (event: LayoutChangeEvent) => {
+        const nextWidth = Math.round(event.nativeEvent.layout.width);
+        if (nextWidth !== paneWidth) setPaneWidth(nextWidth);
+      }
+    : undefined;
   const label = gt`Open in streamed browser`;
+  const actions: MenuAction[] = [
+    ...(foldBackIntoMenu && props.canGoBack
+      ? [
+          {
+            id: "pane:back",
+            title: gt({ context: "browser history" })`Back`,
+            image: "chevron.left",
+          },
+        ]
+      : []),
+    { id: "open-in-streamed-browser", title: label, image: "globe" },
+  ];
   return {
+    onLayout,
+    showInlineBack,
     trailing: (
       <Menu
         accessible
         accessibilityLabel={gt`Artifact preview options`}
         accessibilityRole="button"
-        actions={[{ id: "open-in-streamed-browser", title: label, image: "globe" }]}
+        actions={actions}
         onPressAction={({ nativeEvent }) => {
+          if (nativeEvent.event === "pane:back") {
+            props.onBack();
+            return;
+          }
           if (nativeEvent.event === "open-in-streamed-browser") {
             void openInStreamedBrowser(false);
           }
         }}
       >
-        <ControlPill icon="ellipsis" accessibilityLabel={gt`Artifact preview options`} />
+        <BrowserBarControl icon="ellipsis" accessibilityLabel={gt`Artifact preview options`} />
       </Menu>
     ),
     fallbackAction: {

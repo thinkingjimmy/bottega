@@ -13,7 +13,8 @@ import {
 import { PREVIEW_VIEWPORT_PRESETS } from "@t3tools/shared/previewViewport";
 import { msg, useGT, useMessages } from "gt-react-native";
 
-import { ControlPill } from "../../components/ui/ControlPill";
+// bottega: Match BrowserBar button size and glass styling for the tab options trigger.
+import { BrowserBarControl } from "../apps/workspace/BrowserBarButton";
 import { Menu } from "../../components/ui/Menu";
 import { m } from "../../i18n/messages";
 import { useEnvironmentPreviewTunnelOff } from "../../state/entities";
@@ -208,7 +209,8 @@ export function BrowserTabMenu({
       actions={streaming ? actions : [...leadingActions, ...openOnDevice, closeAction]}
       onPressAction={({ nativeEvent }) => onAction(nativeEvent.event)}
     >
-      <ControlPill icon="ellipsis" accessibilityLabel={gt`Browser tab options`} />
+      {/* bottega: Render the tab options trigger with the unified BrowserBar button chrome. */}
+      <BrowserBarControl icon="ellipsis" accessibilityLabel={gt`Browser tab options`} />
     </Menu>
   );
 }
