@@ -265,6 +265,9 @@ function terminalProcessLabel(count: number, resolve: MessageResolver): string {
   );
 }
 
+const DIMMED_PROJECT_ICON_CLASS_NAME =
+  "opacity-40 grayscale group-focus-within/sidebar-row:opacity-100 group-focus-within/sidebar-row:grayscale-0 group-hover/sidebar-row:opacity-100 group-hover/sidebar-row:grayscale-0";
+
 function SidebarProviderStack(props: {
   thread: SidebarThreadSummary;
   providerEntryByInstanceId: ReadonlyMap<string, SidebarProviderEntry>;
@@ -1594,7 +1597,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             <ProjectFavicon
               project={props.project}
               fallbackProjects={projectIconFallbacks}
-              className="size-4 shrink-0"
+              className={cn(
+                "size-4 shrink-0",
+                variant === "outline" &&
+                  variantAction === "unsettle" &&
+                  `transition-opacity ${DIMMED_PROJECT_ICON_CLASS_NAME}`,
+              )}
             />
           ) : null,
           projectName: props.projectDisplayName ? (
@@ -1818,7 +1826,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                   className={cn(
                     "flex shrink-0 items-center transition-opacity",
                     (!props.isActive || variantAction === "unsettle") &&
-                      "opacity-40 grayscale group-focus-within/sidebar-row:opacity-100 group-focus-within/sidebar-row:grayscale-0 group-hover/sidebar-row:opacity-100 group-hover/sidebar-row:grayscale-0",
+                      DIMMED_PROJECT_ICON_CLASS_NAME,
                   )}
                 >
                   {props.project ? (
