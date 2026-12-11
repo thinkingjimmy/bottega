@@ -1,17 +1,20 @@
 import { Connection } from "@t3tools/client-runtime/connection";
+// bottega: Use mobile Connect fast-path tuning (shorter LAN head start, direct DPoP WS headers, direct host renewal).
+import { MOBILE_CONNECT_ROUTE_CHECK_HEAD_START_MS } from "@t3tools/client-runtime/bottega/connect-fast-path";
 import { ShellSnapshotLoader } from "@t3tools/client-runtime/state/shell";
 import { PullRequestDiffLoader } from "@t3tools/client-runtime/state/pull-requests";
 import {
   BoundedThreadSnapshotLoader,
   ThreadHistoryController,
 } from "@t3tools/client-runtime/state/threads";
-import { Platform } from "react-native";
 import * as Layer from "effect/Layer";
 import { Atom } from "effect/reactivity";
 
 import type { FoundationHotModule } from "../lib/foundation-fast-refresh";
 import { hotSwappableAtomRuntime } from "../lib/hot-swappable-atom-runtime";
 import * as Runtime from "../lib/runtime";
+// bottega: Enable direct DPoP WebSocket headers when the iOS native WebSocket binary supports them.
+import * as NativeWebSocket from "../native/nativeWebSocket";
 import { appAtomRegistry } from "../state/atom-registry";
 import * as BackgroundActivity from "./background-activity";
 import * as ConnectionPlatform from "./platform";
@@ -38,7 +41,11 @@ type ConnectionLayerSource =
 const layerProvidedClientConnection = layerSnapshotLoader.pipe(
   Layer.provideMerge(
     Connection.layerWithOptions({
-      routeOrder: Platform.OS === "android" ? "saved" : "responsive",
+      // bottega: Connect-first mobile fast path on both iOS and Android: responsive 120ms LAN head start, direct DPoP WS headers (leaving Bearer on tickets), and 1-RTT direct host renewal.
+      routeOrder: "responsive",
+      routeCheckHeadStartMs: MOBILE_CONNECT_ROUTE_CHECK_HEAD_START_MS,
+      directDpopWebSocketHeaders: NativeWebSocket.supportsDirectHeaders,
+      connectDirectRenewal: true,
       omitKeybindings: true,
       sparseSettings: true,
       usageLimitSources: true,

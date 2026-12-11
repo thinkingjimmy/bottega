@@ -52,6 +52,8 @@ import {
 } from "./shellReducer.ts";
 import { type EnvironmentCatalogState, enabledEnvironmentIds } from "./connections.ts";
 import { followStreamInEnvironment } from "./runtime.ts";
+// bottega: Pipeline subscribeShell on opening Connect sockets when a resumable cache is already loaded.
+import { shouldPipelineOpeningShell } from "../bottega/connectFastPath.ts";
 
 export type EnvironmentShellStatus = "empty" | "cached" | "synchronizing" | "live";
 
@@ -886,15 +888,23 @@ export const makeEnvironmentShellState = Effect.fn("EnvironmentShellState.make")
     } satisfies HttpShellOutcome;
   });
 
-  // A server whose descriptor names its shell flags is asked for the shell as soon as the
-  // connection is prepared, while the socket opens and the config downloads. When the supervisor
-  // exposes an opening socket on a direct route, the socket pipelines the shell subscription
-  // directly alongside initial config instead of racing a second HTTP snapshot on the same host.
-  const canPipelineDirectSocket = (prepared: PreparedConnection | null) =>
-    supervisor.openingSession !== undefined &&
-    prepared !== null &&
-    prepared.target._tag !== "RelayConnectionTarget" &&
-    descriptorShellIdentity(prepared.descriptor) !== null;
+  // Ask descriptor-capable servers for the shell as soon as prepared, unless an opening socket
+  // on a direct route (or a Connect route with a resumable cache) can pipeline subscribeShell.
+  const canPipelineDirectSocket = Effect.fnUntraced(function* (
+    prepared: PreparedConnection | null,
+  ) {
+    const identity = descriptorShellIdentity(prepared?.descriptor);
+    const hasResumableCache =
+      identity !== null &&
+      Option.isSome((yield* SubscriptionRef.get(state)).snapshot) &&
+      canResumeFrom(yield* Ref.get(origin), identity, yield* Clock.currentTimeMillis);
+    return shouldPipelineOpeningShell({
+      hasOpeningSession: supervisor.openingSession !== undefined,
+      prepared,
+      hasDescriptorIdentity: identity !== null,
+      hasResumableCache,
+    });
+  });
   const earlyLoad = yield* SynchronizedRef.make<EarlyShellLoad | null>(null);
   const useEarlyLoad = (prepared: PreparedConnection | null, claim?: RpcSession) =>
     SynchronizedRef.modifyEffect(
@@ -912,7 +922,7 @@ export const makeEnvironmentShellState = Effect.fn("EnvironmentShellState.make")
         }
         if (current !== null) yield* Fiber.interrupt(current.fiber);
         const identity = descriptorShellIdentity(prepared?.descriptor);
-        if (prepared === null || identity === null || canPipelineDirectSocket(prepared)) {
+        if (prepared === null || identity === null || (yield* canPipelineDirectSocket(prepared))) {
           return [null, null] as const;
         }
         // Items a closed session still has in flight must not land on the rows this loads.
@@ -1159,7 +1169,11 @@ export const makeEnvironmentShellState = Effect.fn("EnvironmentShellState.make")
           loaded?.kind !== "snapshot" &&
           Option.isSome((yield* SubscriptionRef.get(state)).snapshot) &&
           canResumeFrom(yield* Ref.get(origin), identity, yield* Clock.currentTimeMillis);
-        if (!resumingHeldRows && loaded === null && !canPipelineDirectSocket(currentPrepared)) {
+        if (
+          !resumingHeldRows &&
+          loaded === null &&
+          !(yield* canPipelineDirectSocket(currentPrepared))
+        ) {
           const prepared = yield* SubscriptionRef.get(supervisor.prepared).pipe(
             Effect.flatMap(
               Option.match({

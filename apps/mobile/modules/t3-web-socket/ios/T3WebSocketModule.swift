@@ -32,24 +32,17 @@ public final class T3WebSocketModule: Module {
     Events("open", "message", "close", "error")
 
     Function("connect") { (url: URL, protocols: [String]) -> Int in
-      let connection = self.withLock { () -> Connection in
-        let connection = Connection(id: self.nextId)
-        self.nextId += 1
-        self.connections[connection.id] = connection
-        return connection
-      }
-      let session = self.session ?? self.makeSession()
-      self.session = session
-      let task = protocols.isEmpty
-        ? session.webSocketTask(with: url)
-        : session.webSocketTask(with: url, protocols: protocols)
-      // The app splits frames at 48 KiB, but older servers and the outdated-host probe send whole
-      // messages, so stay well above URLSession's 1 MiB default.
-      task.maximumMessageSize = 128 * 1024 * 1024
-      self.withLock { connection.task = task }
-      task.resume()
-      self.receive(on: connection, task: task)
-      return connection.id
+      return self.openConnection(url: url, protocols: protocols, headers: nil)
+    }
+
+    // bottega: Allow iOS Connect clients to send DPoP/Bearer upgrade headers directly without a wsTicket RTT.
+    Function("connectWithHeaders") { (url: URL, protocols: [String], headers: [String: String]) -> Int in
+      return self.openConnection(url: url, protocols: protocols, headers: headers)
+    }
+
+    // bottega: Immediately cancel any unclaimed startup preconnected sockets on sign-out or account switch.
+    Function("discardPreconnectedSockets") {
+      T3ConnectStartupPreconnect.shared.cancelAll()
     }
 
     Function("sendText") { (id: Int, text: String) in
@@ -79,8 +72,69 @@ public final class T3WebSocketModule: Module {
     }
 
     OnDestroy {
+      // bottega: Cancel any unclaimed startup preconnect sockets when the module tears down.
+      T3ConnectStartupPreconnect.shared.cancelAll()
       self.session?.invalidateAndCancel()
     }
+  }
+
+  private func openConnection(url: URL, protocols: [String], headers: [String: String]?) -> Int {
+    let connection = self.withLock { () -> Connection in
+      let connection = Connection(id: self.nextId)
+      self.nextId += 1
+      self.connections[connection.id] = connection
+      return connection
+    }
+
+    // bottega: Claim a matching cold-start preconnected Connect WebSocket when available.
+    if T3ConnectStartupPreconnect.shared.claimIfAvailable(
+      url: url,
+      protocols: protocols,
+      headers: headers,
+      delegateQueue: self.delegateQueue,
+      onBindTask: { task in self.withLock { connection.task = task } },
+      callbacks: T3PreconnectedSocketCallbacks(
+        onOpen: { [weak self] task in
+          guard let self, !self.withLock({ connection.finished }) else { return }
+          self.sendEvent("open", ["id": connection.id])
+          self.receive(on: connection, task: task)
+        },
+        onClose: { [weak self] code, reason in
+          self?.didClose(connection: connection, code: code, reason: reason)
+        },
+        onComplete: { [weak self] error in
+          self?.didComplete(connection: connection, error: error)
+        }
+      )
+    ) {
+      return connection.id
+    }
+    self.withLock { connection.task = nil }
+
+    let session = self.session ?? self.makeSession()
+    self.session = session
+    let task: URLSessionWebSocketTask
+    if let headers, !headers.isEmpty {
+      var request = URLRequest(url: url)
+      for (name, value) in headers {
+        request.setValue(value, forHTTPHeaderField: name)
+      }
+      if !protocols.isEmpty {
+        request.setValue(protocols.joined(separator: ", "), forHTTPHeaderField: "Sec-WebSocket-Protocol")
+      }
+      task = session.webSocketTask(with: request)
+    } else {
+      task = protocols.isEmpty
+        ? session.webSocketTask(with: url)
+        : session.webSocketTask(with: url, protocols: protocols)
+    }
+    // The app splits frames at 48 KiB, but older servers and the outdated-host probe send whole
+    // messages, so stay well above URLSession's 1 MiB default.
+    task.maximumMessageSize = 128 * 1024 * 1024
+    self.withLock { connection.task = task }
+    task.resume()
+    self.receive(on: connection, task: task)
+    return connection.id
   }
 
   private func makeSession() -> URLSession {
@@ -141,11 +195,19 @@ public final class T3WebSocketModule: Module {
 
   fileprivate func didClose(task: URLSessionWebSocketTask, code: URLSessionWebSocketTask.CloseCode, reason: Data?) {
     guard let connection = connection(for: task) else { return }
+    didClose(connection: connection, code: code, reason: reason)
+  }
+
+  private func didClose(connection: Connection, code: URLSessionWebSocketTask.CloseCode, reason: Data?) {
     finish(connection, code: code.rawValue, reason: reason.flatMap { String(data: $0, encoding: .utf8) } ?? "", clean: true)
   }
 
   fileprivate func didComplete(task: URLSessionTask, error: Error?) {
     guard let connection = connection(for: task) else { return }
+    didComplete(connection: connection, error: error)
+  }
+
+  private func didComplete(connection: Connection, error: Error?) {
     let (requested, failure) = withLock { (connection.requestedCloseCode, connection.failure) }
     if requested == nil, let message = failure ?? error?.localizedDescription {
       sendEvent("error", ["id": connection.id, "message": message])

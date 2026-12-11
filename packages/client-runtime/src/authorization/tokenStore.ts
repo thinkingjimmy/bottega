@@ -1,4 +1,4 @@
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId, ExecutionEnvironmentDescriptor } from "@t3tools/contracts";
 import { RelayManagedEndpoint } from "@t3tools/contracts/relay";
 import * as Context from "effect/Context";
 import type * as Effect from "effect/Effect";
@@ -17,6 +17,8 @@ export class RemoteDpopAccessToken extends Schema.Class<RemoteDpopAccessToken>(
   accessToken: Schema.String,
   expiresAtEpochMs: Schema.Number,
   dpopThumbprint: Schema.String,
+  // bottega: Persist the verified HTTPS descriptor alongside the Connect token to skip cold-start descriptor RTTs.
+  descriptor: Schema.optionalKey(ExecutionEnvironmentDescriptor),
 }) {}
 
 export class RemoteDpopAccessTokenStore extends Context.Service<

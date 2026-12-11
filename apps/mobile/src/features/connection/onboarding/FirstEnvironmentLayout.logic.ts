@@ -147,6 +147,7 @@ export function resolveFirstEnvironmentGateDecision(input: {
   readonly accountOnly: boolean;
   readonly authLoaded: boolean;
   readonly isSignedIn: boolean;
+  readonly hasCachedAccount?: boolean | undefined;
   readonly isLoadingConnections: boolean;
   readonly isLoadingPreferences: boolean;
   readonly appearanceReady: boolean;
@@ -156,17 +157,24 @@ export function resolveFirstEnvironmentGateDecision(input: {
   readonly hasReadyRelayEnvironment: boolean;
   readonly firstEnvironmentPending: boolean | undefined;
 }): FirstEnvironmentGateDecision {
+  const optimisticReturningAccount =
+    input.accountOnly &&
+    !input.authLoaded &&
+    input.hasCachedAccount === true &&
+    input.hasRelayConnections &&
+    input.firstEnvironmentPending === false;
+
   if (
     input.isLoadingConnections ||
     input.isLoadingPreferences ||
     !input.appearanceReady ||
-    (input.accountOnly && !input.authLoaded)
+    (input.accountOnly && !input.authLoaded && !optimisticReturningAccount)
   ) {
     return { screen: "loading", shouldFinishSetup: false };
   }
 
   if (input.accountOnly) {
-    if (!input.isSignedIn) {
+    if (!input.isSignedIn && !optimisticReturningAccount) {
       return { screen: "setup", shouldFinishSetup: false };
     }
     const setupCompleted = input.firstEnvironmentPending === false;

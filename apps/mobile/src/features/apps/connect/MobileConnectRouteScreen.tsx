@@ -64,6 +64,7 @@ import {
   releaseCheckValue,
 } from "../../settings/environmentUpdateCheck";
 import { MobileAccountAvatar } from "./MobileAccountAvatar";
+import { cachedCloudAccountAtom } from "./cachedCloudAccount";
 import { SETTINGS_NESTED_RADIUS } from "../settings/iosSettingsStyle";
 import { ListRowSeparator } from "../settings/ListRowSeparator";
 import { MobileConnectComputerSheet } from "./MobileConnectComputerSheet";
@@ -123,6 +124,7 @@ function ConfiguredMobileConnectRouteScreen() {
   const { isLoaded, isSignedIn, signOut } = useAuth({ treatPendingAsSignedOut: false });
   const clerk = useClerk();
   const { user } = useUser();
+  const cachedAccount = useAtomValue(cachedCloudAccountAtom);
   const { environments } = useEnvironments();
   const relaySession = useAtomValue(managedRelaySessionAtom);
   const discovery = useAtomValue(relayEnvironmentDiscovery.stateValueAtom);
@@ -372,7 +374,11 @@ function ConfiguredMobileConnectRouteScreen() {
     return true;
   };
 
-  const identity = resolveConnectAccountIdentity(user);
+  const optimisticSignedIn = !isLoaded && cachedAccount !== null;
+  const identity =
+    user !== null && user !== undefined
+      ? resolveConnectAccountIdentity(user)
+      : (cachedAccount ?? resolveConnectAccountIdentity(user));
   const displayName = identity.displayName ?? gt`Bottega account`;
   const signInAccount = identity.email ?? displayName;
   const accountSubtitle = identity.name && identity.email ? identity.email : gt`Bottega account`;
@@ -417,7 +423,7 @@ function ConfiguredMobileConnectRouteScreen() {
           ) : undefined
         }
       >
-        {!isLoaded || !isSignedIn ? (
+        {!optimisticSignedIn && (!isLoaded || !isSignedIn) ? (
           <SettingsSection>
             <View className="gap-4 p-4">
               <View className="gap-1.5">
@@ -462,8 +468,13 @@ function ConfiguredMobileConnectRouteScreen() {
                 </View>
                 <Pressable
                   accessibilityRole="button"
+                  disabled={!isLoaded}
                   onPress={handleSignOutAccount}
-                  className="rounded-full border border-border-subtle bg-card px-3.5 py-1.5 active:opacity-75"
+                  className={
+                    isLoaded
+                      ? "rounded-full border border-border-subtle bg-card px-3.5 py-1.5 active:opacity-75"
+                      : "rounded-full border border-border-subtle bg-card px-3.5 py-1.5 opacity-50"
+                  }
                 >
                   <Text textRole="label" className="font-t3-medium text-foreground-muted">
                     {gt`Sign out`}

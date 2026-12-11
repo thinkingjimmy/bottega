@@ -34,6 +34,12 @@ import {
 // bottega: Share blocked peer matching between Connect mint and token exchange.
 // bottega: Post-grant Connect peer policy lives in Bottega's own module.
 import type { ConnectPeerExchangePolicy } from "../bottega/connectPeerAccess.ts";
+// bottega: Allow Connect DPoP tokens to renew directly on linked hosts.
+import {
+  authorizeConnectTokenRenewal,
+  isRenewableDpopGrant,
+  resolveConnectLinkBinding,
+} from "../bottega/connectTokenRenewal.ts";
 import { isLocalLoopbackHost } from "@t3tools/shared/hostClassification";
 import { encodeOAuthScope } from "@t3tools/shared/oauthScope";
 import * as Context from "effect/Context";
@@ -563,6 +569,8 @@ export class EnvironmentAuth extends Context.Service<
       accessToken: string,
       proofKeyThumbprint: string,
       consumeProof: Effect.Effect<void, ServerAuthInvalidCredentialError | ServerAuthInternalError>,
+      // bottega: Enforce Connect peer policy on direct Connect token renewal.
+      options?: { readonly connectPeerPolicy?: ConnectPeerExchangePolicy },
     ) => Effect.Effect<
       AuthAccessTokenResult,
       ServerAuthInvalidCredentialError | ServerAuthInternalError
@@ -1191,21 +1199,32 @@ export const make = Effect.gen(function* () {
 
   const renewAccessToken: EnvironmentAuth["Service"]["renewAccessToken"] = Effect.fn(
     "EnvironmentAuth.renewAccessToken",
-  )(function* (accessToken, proofKeyThumbprint, consumeProof) {
-    const session = yield* sessions
-      .renew(accessToken, {
-        proofKeyThumbprint,
-        ttl: RENEWABLE_ACCESS_TOKEN_TTL,
-        renewalWindow: RENEWABLE_SESSION_WINDOW,
-        consumeProof,
-      })
-      .pipe(
-        Effect.mapError((cause) =>
-          isServerAuthCredentialError(cause) || isServerAuthInternalError(cause)
-            ? cause
-            : toSessionVerificationError(cause),
+  )(function* (accessToken, proofKeyThumbprint, consumeProof, options) {
+    // bottega: Serialize Connect renewal under connectTrustLock so concurrent revocation cannot race it.
+    const session = yield* connectTrustLock.withPermits(1)(
+      sessions
+        .renew(accessToken, {
+          proofKeyThumbprint,
+          ttl: RENEWABLE_ACCESS_TOKEN_TTL,
+          renewalWindow: RENEWABLE_SESSION_WINDOW,
+          consumeProof,
+          authorizeRenewal: ({ subject, linkBinding }) =>
+            authorizeConnectTokenRenewal({
+              subject,
+              linkBinding,
+              secretStore,
+              digest,
+              connectPeerPolicy: options?.connectPeerPolicy,
+            }),
+        })
+        .pipe(
+          Effect.mapError((cause) =>
+            isServerAuthCredentialError(cause) || isServerAuthInternalError(cause)
+              ? cause
+              : toSessionVerificationError(cause),
+          ),
         ),
-      );
+    );
     return yield* toAccessTokenResult(session);
   });
 
@@ -1255,12 +1274,17 @@ export const make = Effect.gen(function* () {
               if (grantedScopes.length === 0) {
                 return yield* new ServerAuthScopeNotGrantedError({});
               }
-              // Only plain pairing links renew. Bottega Connect, CLI, desktop and peer sessions keep
-              // their own lifetimes, so unlinking Connect or rotating a credential still cuts off.
-              const renewable =
-                input?.proofKeyThumbprint !== undefined &&
-                grant.method === "one-time-token" &&
-                grant.subject === PAIRING_LINK_SUBJECT;
+              // bottega: Allow Connect DPoP sessions to renew directly while bound to the active Connect link.
+              const connectLinkBinding =
+                grant.subject === CLOUD_CONNECT_SUBJECT
+                  ? yield* resolveConnectLinkBinding(secretStore, digest)
+                  : Option.none<string>();
+              const renewable = isRenewableDpopGrant(
+                grant,
+                input?.proofKeyThumbprint,
+                PAIRING_LINK_SUBJECT,
+                connectLinkBinding,
+              );
               const issue = sessions
                 .issue({
                   method: input?.proofKeyThumbprint ? "dpop-access-token" : "bearer-access-token",
@@ -1273,6 +1297,14 @@ export const make = Effect.gen(function* () {
                       }
                     : {}),
                   ...(renewable ? { renewalWindow: RENEWABLE_SESSION_WINDOW } : {}),
+                  ...(renewable &&
+                  grant.subject === CLOUD_CONNECT_SUBJECT &&
+                  Option.isSome(connectLinkBinding)
+                    ? {
+                        linkBinding: connectLinkBinding.value,
+                        enforceAccessExpiryOnSocket: true,
+                      }
+                    : {}),
                   replaceActiveForSubjectAndMethod: grant.method === "desktop-bootstrap",
                   client: {
                     ...requestMetadata,

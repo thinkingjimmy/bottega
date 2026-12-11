@@ -233,6 +233,55 @@ describe("resolveFirstEnvironmentGateDecision", () => {
     });
   });
 
+  it("enters product immediately for a returning cached account with completed setup while Clerk is still loading", () => {
+    expect(
+      resolveFirstEnvironmentGateDecision({
+        ...base,
+        authLoaded: false,
+        isSignedIn: false,
+        hasCachedAccount: true,
+        hasConnections: true,
+        hasRelayConnections: true,
+        firstEnvironmentPending: false,
+      }),
+    ).toEqual({
+      screen: "product",
+      shouldFinishSetup: false,
+    });
+
+    // A cached account whose setup is not complete still waits for Clerk before entering setup.
+    expect(
+      resolveFirstEnvironmentGateDecision({
+        ...base,
+        authLoaded: false,
+        isSignedIn: false,
+        hasCachedAccount: true,
+        hasConnections: true,
+        hasRelayConnections: true,
+        firstEnvironmentPending: true,
+      }),
+    ).toEqual({
+      screen: "loading",
+      shouldFinishSetup: false,
+    });
+
+    // Once Clerk confirms signed out, immediately bounce back to setup.
+    expect(
+      resolveFirstEnvironmentGateDecision({
+        ...base,
+        authLoaded: true,
+        isSignedIn: false,
+        hasCachedAccount: true,
+        hasConnections: true,
+        hasRelayConnections: true,
+        firstEnvironmentPending: false,
+      }),
+    ).toEqual({
+      screen: "setup",
+      shouldFinishSetup: false,
+    });
+  });
+
   it("blocks unauthenticated users in account-only mode even when legacy Wi-Fi connections exist", () => {
     expect(
       resolveFirstEnvironmentGateDecision({

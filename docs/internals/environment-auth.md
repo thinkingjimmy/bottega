@@ -33,8 +33,13 @@ proof from the same key moves the session's expiry 30 days out and returns a
 fresh token for the same session. The session itself must still be unexpired
 and unrevoked, so a device idle past the window pairs again. Renewal stays in place rather than issuing a
 successor, so live sockets keep their session, Sharing & access shows one row
-per device for its whole renewal window, and one revoke ends it. T3 Connect,
-CLI and desktop sessions never renew, so unlinking Connect or rotating
+per device for its whole renewal window, and one revoke ends it. Bottega Connect
+DPoP sessions also renew in place while bound to the exact active, unrevoked
+Connect link that issued them and allowed by the host's peer policy; open
+Connect sockets keep a separate 1-hour access deadline that advances only after
+a successful renewal, and unlinking, relinking, revoking the link, or
+disconnecting/signing out the device immediately blocks renewal. CLI and
+desktop sessions never renew, so rotating
 their credential still cuts a device off.
 
 A [peer link](remote.md#peer-links)'s session renews on use instead: its

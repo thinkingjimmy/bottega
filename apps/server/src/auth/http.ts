@@ -439,6 +439,14 @@ export const layer = HttpApiBuilder.group(
                 args.payload.subject_token,
                 proof.thumbprint,
                 proof.consume,
+                // bottega: Enforce Connect sign-out/disconnect rules on direct token renewal.
+                {
+                  connectPeerPolicy: connectPeerExchangePolicy(serverSettings, {
+                    proofKeyThumbprint: proof.thumbprint,
+                    environmentId: args.payload.client_environment_id,
+                    signInId: args.payload.client_sign_in_id,
+                  }),
+                },
               );
             }
             return yield* serverAuth.exchangeBootstrapCredentialForAccessToken(
