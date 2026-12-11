@@ -1097,6 +1097,7 @@ describe("environment shell cold start", () => {
           options?: {
             readonly relay?: boolean;
             readonly holdEarlyLoad?: boolean;
+            readonly cachedShell?: Persistence.CachedShellSnapshot;
           },
         ) {
           const subscriptions = yield* Queue.unbounded<{
@@ -1104,6 +1105,7 @@ describe("environment shell cold start", () => {
             readonly events: Queue.Queue<OrchestrationV2ShellStreamItem>;
           }>();
           const saved = yield* Queue.unbounded<OrchestrationV2ShellSnapshot>();
+          const earlyLoads = yield* Ref.make(0);
           const releaseLoad = yield* Deferred.make<void>();
           const client = {
             [ORCHESTRATION_V2_WS_METHODS.subscribeShell]: (input: unknown) =>
@@ -1147,7 +1149,7 @@ describe("environment shell cold start", () => {
             retryNow: Effect.void,
           } satisfies EnvironmentSupervisor.EnvironmentSupervisor["Service"]);
           const cache = Persistence.EnvironmentCacheStore.of({
-            loadShell: () => Effect.succeedNone,
+            loadShell: () => Effect.succeed(Option.fromUndefinedOr(options?.cachedShell)),
             saveShell: (_environmentId, snapshot) =>
               Queue.offer(saved, snapshot).pipe(Effect.asVoid),
             loadThread: () => Effect.succeedNone,
@@ -1163,9 +1165,13 @@ describe("environment shell cold start", () => {
           });
           const snapshotLoader = ShellSnapshotLoader.ShellSnapshotLoader.of({
             load: () =>
-              options?.holdEarlyLoad === true
-                ? Deferred.await(releaseLoad).pipe(Effect.as(Option.none()))
-                : Effect.succeedNone,
+              Ref.update(earlyLoads, (count) => count + 1).pipe(
+                Effect.andThen(
+                  options?.holdEarlyLoad === true
+                    ? Deferred.await(releaseLoad).pipe(Effect.as(Option.none()))
+                    : Effect.succeedNone,
+                ),
+              ),
           });
           const shellState = yield* makeEnvironmentShellState().pipe(
             Effect.provideService(EnvironmentSupervisor.EnvironmentSupervisor, supervisor),
@@ -1175,6 +1181,7 @@ describe("environment shell cold start", () => {
           return {
             subscriptions,
             saved,
+            earlyLoads,
             shellState,
             releaseLoad,
             openingSession,
@@ -1279,6 +1286,54 @@ describe("environment shell cold start", () => {
             (state) =>
               state.status === "live" &&
               Option.exists(state.snapshot, (snapshot) => snapshot.snapshotSequence === 56),
+          ),
+          Stream.runHead,
+        );
+
+        // 5. bottega: Relay target with a resumable cached shell pipelines subscribeShell before initialConfig without early HTTP load.
+        yield* TestClock.setTime(NOW);
+        const relayPipelinedConfig = yield* Deferred.make<never>();
+        const cachedRelayShell: Persistence.CachedShellSnapshot = {
+          ...v2ShellSnapshot,
+          snapshotSequence: 12,
+          origin: {
+            ...CURRENT_ORIGIN,
+            ...FAMILY_FLAGS,
+            snapshotAt: NOW - HOUR,
+          },
+        };
+        const relayPipelined = yield* makeOpeningHarness(
+          Deferred.await(relayPipelinedConfig) as never,
+          {
+            relay: true,
+            cachedShell: cachedRelayShell,
+          },
+        );
+        const relaySub = yield* Queue.take(relayPipelined.subscriptions);
+        expect(relaySub.input).toEqual({
+          ...FAMILY_FLAGS,
+          ...SHELL_WIRE_FLAGS,
+          requestCompletionMarker: true,
+          afterSequence: 12,
+          httpSnapshotFallback: true,
+        });
+        expect(yield* Ref.get(relayPipelined.earlyLoads)).toBe(0);
+        yield* Queue.offerAll(relaySub.events, [
+          { kind: "snapshot", snapshot: { ...v2ShellSnapshot, snapshotSequence: 13 } },
+          { kind: "synchronized" },
+        ]);
+        yield* Deferred.succeed(relayPipelinedConfig, {
+          ...FAMILY_CONFIG,
+          environment: {
+            ...FAMILY_CONFIG.environment,
+            environmentId: TARGET.environmentId,
+          },
+        } as never);
+        yield* SubscriptionRef.changes(relayPipelined.shellState).pipe(
+          Stream.filter(
+            (state) =>
+              state.status === "live" &&
+              Option.exists(state.snapshot, (snapshot) => snapshot.snapshotSequence === 13),
           ),
           Stream.runHead,
         );

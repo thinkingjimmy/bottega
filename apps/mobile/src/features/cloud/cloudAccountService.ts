@@ -3,6 +3,7 @@ import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import {
   createCloudAccountService,
   ManagedRelay,
+  managedRelaySessionAtom,
   setManagedRelaySession,
 } from "@t3tools/client-runtime/relay";
 import {
@@ -29,6 +30,13 @@ import {
 import { removeCloudEnvironments } from "./cloud-drafts";
 import { clearConnectOnboardingRequest, requestConnectOnboarding } from "./connectOnboarding";
 import { resolveRelayClerkTokenOptions } from "./publicConfig";
+// bottega: Persist signed-in Connect account metadata for optimistic cold-start launch and UI.
+import {
+  cacheCloudAccountFromClerkUser,
+  clearCachedCloudAccount,
+  disposeOptimisticCloudSession,
+  handoffOptimisticCloudSession,
+} from "../apps/connect/cachedCloudAccount";
 
 type ClerkInstance = ReturnType<typeof getClerkInstance>;
 
@@ -86,13 +94,17 @@ const cleanUpCloudAccount = async (
 
 export const cloudAccountService = createCloudAccountService<ClerkInstance>({
   deactivate: () => {
-    // bottega: Signing out drops the sign-in id so the next sign-in presents a fresh one.
+    // bottega: Signing out drops the sign-in id and cached account snapshot so the next sign-in starts fresh.
     connectSignIn.observe(null);
+    disposeOptimisticCloudSession();
+    clearCachedCloudAccount();
     deactivateCloudRelayAccount();
   },
   // Detaching is not a sign-out: the user is usually still signed in, so keep
   // lock-screen activities and the persisted registration for the next attach.
   detach: () => {
+    // bottega: Release any optimistic Clerk waiter when detaching.
+    disposeOptimisticCloudSession();
     releaseAgentAwarenessRelayTokenProvider();
     setManagedRelaySession(appAtomRegistry, null);
   },
@@ -100,6 +112,13 @@ export const cloudAccountService = createCloudAccountService<ClerkInstance>({
   onSignOutTransition: clearConnectOnboardingRequest,
   cleanUp: ({ source, accountId, wasActive }) => cleanUpCloudAccount(source, accountId, wasActive),
   prepare: async ({ source, accountId, isCurrent }) => {
+    // bottega: Immediately drop a mismatched optimistic session before running cleanup.
+    const activeSession = appAtomRegistry.get(managedRelaySessionAtom);
+    if (activeSession !== null && activeSession.accountId !== accountId) {
+      disposeOptimisticCloudSession();
+      clearCachedCloudAccount();
+      deactivateCloudRelayAccount();
+    }
     const storedAccount = await getComposerCloudAccountId();
     if (storedAccount !== null && storedAccount !== accountId) {
       await cleanUpCloudAccount(source, storedAccount, false);
@@ -110,7 +129,11 @@ export const cloudAccountService = createCloudAccountService<ClerkInstance>({
   activate: ({ source, accountId, isAccountTransition }) => {
     // bottega: The sign-in id follows the live Clerk session, so a renewed session reads as a new sign-in.
     connectSignIn.observe(() => source.session?.id);
-    activateCloudRelayAccount(accountId, clerkTokenReader(source));
+    const tokenReader = clerkTokenReader(source);
+    // bottega: Hand off any pending optimistic token reads and cache the confirmed account identity.
+    handoffOptimisticCloudSession(tokenReader);
+    cacheCloudAccountFromClerkUser(source.user, accountId);
+    activateCloudRelayAccount(accountId, tokenReader);
     // bottega: Account-only Connect auto-connects all computers without a separate picker sheet.
     if (isAccountTransition && !isHidden("environments-page")) {
       requestConnectOnboarding(accountId);

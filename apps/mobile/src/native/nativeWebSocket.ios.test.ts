@@ -96,4 +96,50 @@ describe("NativeWebSocket", () => {
       });
     }),
   );
+
+  // bottega: Verify custom upgrade headers flow through T3WebSocket.connectWithHeaders.
+  it.effect("forwards custom upgrade headers through layerFromModule when supported", () =>
+    Effect.gen(function* () {
+      const connectWithHeaders = vi.fn(() => 99);
+      const native: NativeWebSocket.NativeModule = {
+        connect: vi.fn(() => 1),
+        connectWithHeaders,
+        sendText: vi.fn(),
+        sendBinary: vi.fn(),
+        close: vi.fn(),
+        addListener: vi.fn(() => ({ remove: () => {} })),
+      };
+      const ctor = yield* Socket.WebSocketConstructor.pipe(
+        Effect.provide(NativeWebSocket.layerFromModule(native)),
+      );
+      const headers = {
+        Authorization: "DPoP token-123",
+        DPoP: "proof-456",
+      };
+      const ws = ctor("wss://tunnel.example.com/ws", { headers } as never);
+      expect(ws.readyState).toBe(NativeWebSocket.Connection.CONNECTING);
+      expect(connectWithHeaders).toHaveBeenCalledWith("wss://tunnel.example.com/ws", [], headers);
+      expect(native.connect).not.toHaveBeenCalled();
+    }),
+  );
+
+  it.effect("rejects custom upgrade headers when native connectWithHeaders is unavailable", () =>
+    Effect.gen(function* () {
+      const native: NativeWebSocket.NativeModule = {
+        connect: vi.fn(() => 1),
+        sendText: vi.fn(),
+        sendBinary: vi.fn(),
+        close: vi.fn(),
+        addListener: vi.fn(() => ({ remove: () => {} })),
+      };
+      const ctor = yield* Socket.WebSocketConstructor.pipe(
+        Effect.provide(NativeWebSocket.layerFromModule(native)),
+      );
+      expect(() =>
+        ctor("wss://tunnel.example.com/ws", {
+          headers: { Authorization: "DPoP token-123" },
+        } as never),
+      ).toThrow(/not supported/);
+    }),
+  );
 });

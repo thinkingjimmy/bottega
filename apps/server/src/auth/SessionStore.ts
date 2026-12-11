@@ -420,6 +420,9 @@ export class SessionStore extends Context.Service<
       readonly replaceSessionId?: AuthSessionId;
       /** Keeps the session alive this long past each renewal; `ttl` then bounds only the token. */
       readonly renewalWindow?: Duration.Duration;
+      // bottega: Bind renewable Connect sessions to the active link and enforce access-token expiry on open sockets.
+      readonly linkBinding?: string;
+      readonly enforceAccessExpiryOnSocket?: boolean;
     }) => Effect.Effect<IssuedSession, SessionCredentialInternalError>;
     /** Trades a renewable token, even an expired one, for a fresh token on the same session. */
     readonly renew: (
@@ -432,6 +435,12 @@ export class SessionStore extends Context.Service<
           void,
           ServerAuthInvalidCredentialError | ServerAuthInternalError
         >;
+        // bottega: Allow EnvironmentAuth to enforce active Connect link binding and peer policy before consuming the proof.
+        readonly authorizeRenewal?: (session: {
+          readonly subject: string;
+          readonly proofKeyThumbprint: string;
+          readonly linkBinding?: string | undefined;
+        }) => Effect.Effect<void, ServerAuthInvalidCredentialError | ServerAuthInternalError>;
       },
     ) => Effect.Effect<
       IssuedSession,
@@ -513,6 +522,8 @@ const SessionClaims = Schema.Struct({
   plk: Schema.optionalKey(Schema.Literal(1)),
   /** Signed, so only sessions issued as renewable can renew. */
   rnw: Schema.optionalKey(Schema.Literal(1)),
+  // bottega: Signed digest binding a renewable Connect session to the link instance that issued it.
+  lnk: Schema.optionalKey(Schema.String),
   iat: Schema.Number,
   exp: Schema.Number,
 });
@@ -582,6 +593,22 @@ const make = Effect.gen(function* () {
   // Newest session per DPoP key. A live socket moves to it at expiry, so a
   // client that renews its short-lived token keeps its socket.
   const latestSessionByProofKey = new Map<string, AuthSessionId>();
+  // bottega: Tracks the 1h access deadline for renewable Connect sockets separately from the 30d renewal window.
+  const socketAccessDeadlineBySession = new Map<AuthSessionId, number>();
+  const recordSocketAccessDeadline = (
+    sessionId: AuthSessionId,
+    deadlineMs: number,
+    nowMs: number,
+  ) => {
+    for (const [id, expiry] of socketAccessDeadlineBySession) {
+      if (expiry <= nowMs) socketAccessDeadlineBySession.delete(id);
+    }
+    const existing = socketAccessDeadlineBySession.get(sessionId);
+    socketAccessDeadlineBySession.set(
+      sessionId,
+      existing === undefined ? deadlineMs : Math.max(existing, deadlineMs),
+    );
+  };
   const cookieInput = {
     mode: serverConfig.mode,
     port: serverConfig.port,
@@ -764,6 +791,8 @@ const make = Effect.gen(function* () {
         ...(input?.runtimeModeCeiling ? { rtc: input.runtimeModeCeiling } : {}),
         ...(input?.peerLink === true ? { plk: 1 as const } : {}),
         ...(input?.renewalWindow ? { rnw: 1 as const } : {}),
+        // bottega: Stamp link-instance digest on renewable Connect tokens.
+        ...(input?.linkBinding ? { lnk: input.linkBinding } : {}),
         iat: issuedAt.epochMilliseconds,
         exp: expiresAt.epochMilliseconds,
       };
@@ -799,7 +828,18 @@ const make = Effect.gen(function* () {
           : authSessions.create(sessionRecord).pipe(Effect.as([] as ReadonlyArray<AuthSessionId>))
       ).pipe(Effect.mapError((cause) => new SessionCredentialIssueError({ sessionId, cause })));
       if (claims.jkt) latestSessionByProofKey.set(claims.jkt, sessionId);
+      // bottega: Keep open Connect sockets bound to the short access-token TTL until renewal succeeds.
+      if (input?.enforceAccessExpiryOnSocket === true && input.renewalWindow !== undefined) {
+        recordSocketAccessDeadline(
+          sessionId,
+          expiresAt.epochMilliseconds,
+          issuedAt.epochMilliseconds,
+        );
+      }
       if (replacedSessionIds.length > 0) {
+        for (const replacedSessionId of replacedSessionIds) {
+          socketAccessDeadlineBySession.delete(replacedSessionId);
+        }
         yield* Ref.update(connectedSessionsRef, (current) => {
           const next = new Map(current);
           for (const replacedSessionId of replacedSessionIds) {
@@ -933,6 +973,10 @@ const make = Effect.gen(function* () {
           observedAt,
         });
       }
+      // bottega: Rehydrate the 1h Connect socket access deadline from the signed token after a server restart.
+      if (claims.sub === CLOUD_CONNECT_SUBJECT && claims.rnw === 1) {
+        recordSocketAccessDeadline(claims.sid, claims.exp, observedAt.epochMilliseconds);
+      }
 
       return {
         sessionId: claims.sid,
@@ -1019,6 +1063,14 @@ const make = Effect.gen(function* () {
           observedAt: now,
         });
       }
+      // bottega: Enforce subject-specific renewal guards before consuming the proof or extending the session.
+      if (input.authorizeRenewal !== undefined) {
+        yield* input.authorizeRenewal({
+          subject: claims.sub,
+          proofKeyThumbprint: input.proofKeyThumbprint,
+          ...(claims.lnk !== undefined ? { linkBinding: claims.lnk } : {}),
+        });
+      }
       yield* input.consumeProof;
       const expiresAt = DateTime.add(now, { milliseconds: Duration.toMillis(input.ttl) });
       const extended = yield* authSessions
@@ -1035,6 +1087,10 @@ const make = Effect.gen(function* () {
       // A revoke can land between the read above and the update.
       if (!extended) {
         return yield* new SessionTokenNotRenewableError({ sessionId: claims.sid });
+      }
+      // bottega: Advance an open Connect socket's access deadline only after renewal succeeds.
+      if (claims.sub === CLOUD_CONNECT_SUBJECT && claims.rnw === 1) {
+        recordSocketAccessDeadline(claims.sid, expiresAt.epochMilliseconds, now.epochMilliseconds);
       }
       const renewedToken = yield* signClaims({
         ...claims,
@@ -1216,6 +1272,7 @@ const make = Effect.gen(function* () {
         })
         .pipe(Effect.mapError((cause) => new SessionRevocationError({ sessionId, cause })));
       if (revoked) {
+        socketAccessDeadlineBySession.delete(sessionId);
         yield* Ref.update(connectedSessionsRef, (current) => {
           const next = new Map(current);
           next.delete(sessionId);
@@ -1245,7 +1302,10 @@ const make = Effect.gen(function* () {
       .pipe(Effect.mapError((cause) => new ProofKeySessionsError({ operation: "revoke", cause })));
     yield* Ref.update(connectedSessionsRef, (current) => {
       const next = new Map(current);
-      for (const revokedSessionId of revokedSessionIds) next.delete(revokedSessionId);
+      for (const revokedSessionId of revokedSessionIds) {
+        socketAccessDeadlineBySession.delete(revokedSessionId);
+        next.delete(revokedSessionId);
+      }
       return next;
     });
     yield* Effect.forEach(revokedSessionIds, emitRemoved, { discard: true });
@@ -1270,6 +1330,7 @@ const make = Effect.gen(function* () {
       yield* Ref.update(connectedSessionsRef, (current) => {
         const next = new Map(current);
         for (const revokedSessionId of revokedSessionIds) {
+          socketAccessDeadlineBySession.delete(revokedSessionId);
           next.delete(revokedSessionId);
         }
         return next;
@@ -1326,6 +1387,15 @@ const make = Effect.gen(function* () {
             if (change.type === "clientRemoved" && chain.includes(change.sessionId)) return;
           }
         });
+        const socketDeadlineMs = (row: {
+          readonly sessionId: AuthSessionId;
+          readonly expiresAt: DateTime.DateTime;
+        }) => {
+          const accessDeadline = socketAccessDeadlineBySession.get(row.sessionId);
+          return accessDeadline !== undefined
+            ? Math.min(row.expiresAt.epochMilliseconds, accessDeadline)
+            : row.expiresAt.epochMilliseconds;
+        };
         let current = original.value;
         while (true) {
           const rows = yield* Effect.forEach(chain, readRow);
@@ -1334,20 +1404,19 @@ const make = Effect.gen(function* () {
           const currentRow = rows.at(-1);
           if (currentRow !== undefined && Option.isSome(currentRow)) current = currentRow.value;
           const now = yield* DateTime.now;
-          const remaining = current.expiresAt.epochMilliseconds - now.epochMilliseconds;
+          const currentDeadline = socketDeadlineMs(current);
+          const remaining = currentDeadline - now.epochMilliseconds;
           if (remaining > 0) {
             yield* Effect.raceFirst(nextRemoval, Effect.sleep(Duration.millis(remaining)));
             continue;
           }
           // A renewal can land between the read above and the clock sample.
           const latest = yield* readRow(current.sessionId);
-          if (
-            Option.isSome(latest) &&
-            latest.value.expiresAt.epochMilliseconds > current.expiresAt.epochMilliseconds
-          ) {
+          if (Option.isSome(latest) && socketDeadlineMs(latest.value) > currentDeadline) {
             current = latest.value;
             continue;
           }
+          socketAccessDeadlineBySession.delete(current.sessionId);
           const successorId =
             renewalKey === undefined ? undefined : latestSessionByProofKey.get(renewalKey);
           if (successorId === undefined || successorId === current.sessionId) return;

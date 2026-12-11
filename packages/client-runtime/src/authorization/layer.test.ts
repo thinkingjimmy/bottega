@@ -27,7 +27,12 @@ import {
   DpopConnectionCredential,
 } from "../connection/catalog.ts";
 import * as ConnectionCredentialStore from "../connection/credentialStore.ts";
-import { BearerConnectionTarget } from "../connection/model.ts";
+import {
+  BearerConnectionTarget,
+  ConnectionTransientError,
+  RelayConnectionTarget,
+  type PreparedConnection,
+} from "../connection/model.ts";
 import * as ConnectionProfileStore from "../connection/profileStore.ts";
 import * as ConnectionResolver from "../connection/resolver.ts";
 
@@ -37,7 +42,7 @@ const ENDPOINT = {
   wsBaseUrl: "wss://environment.example.test",
   providerKind: "cloudflare_tunnel" as const,
 };
-const DESCRIPTOR = {
+const DESCRIPTOR: ExecutionEnvironmentDescriptor = {
   environmentId: ENVIRONMENT_ID,
   label: "Remote environment",
   platform: {
@@ -106,16 +111,19 @@ const persistedToken = (
     readonly accessToken?: string;
     readonly expiresAtEpochMs?: number;
     readonly dpopThumbprint?: string;
+    readonly endpoint?: typeof ENDPOINT;
+    readonly descriptor?: ExecutionEnvironmentDescriptor;
   } = {},
 ) =>
   new TokenStore.RemoteDpopAccessToken({
     environmentId: input.environmentId ?? ENVIRONMENT_ID,
     accountId: "account-1",
     label: DESCRIPTOR.label,
-    endpoint: ENDPOINT,
+    endpoint: input.endpoint ?? ENDPOINT,
     accessToken: input.accessToken ?? "cached-access-token",
     expiresAtEpochMs: input.expiresAtEpochMs ?? Number.MAX_SAFE_INTEGER,
     dpopThumbprint: input.dpopThumbprint ?? "thumbprint-1",
+    ...(input.descriptor !== undefined ? { descriptor: input.descriptor } : {}),
   });
 
 const makeHarness = Effect.fn("TestRemoteAuthorization.makeHarness")(function* (input: {
@@ -128,9 +136,12 @@ const makeHarness = Effect.fn("TestRemoteAuthorization.makeHarness")(function* (
   readonly beforePut?: Effect.Effect<void>;
   readonly clerkToken?: ClientCapabilities.CloudSession["Service"]["clerkToken"];
   // bottega: When set, the harness CloudSession carries the optional sign-in id member.
-  readonly signInId?: string;
+  readonly signInId?: string | Effect.Effect<Option.Option<string>>;
   readonly credentials?: ReadonlyArray<readonly [string, ConnectionCredential]>;
   readonly directWebSocketHeaders?: boolean;
+  // bottega: Fast-path options for mobile Connect direct DPoP headers and 1-RTT host renewal.
+  readonly directDpopWebSocketHeaders?: boolean;
+  readonly connectDirectRenewal?: boolean;
 }) {
   const tokens = yield* Ref.make(
     new Map(
@@ -216,8 +227,16 @@ const makeHarness = Effect.fn("TestRemoteAuthorization.makeHarness")(function* (
     resetTokenCache: Effect.void,
   });
   const authLayer =
-    input.directWebSocketHeaders === true
-      ? RemoteEnvironmentAuthorization.layerWithOptions({ directWebSocketHeaders: true })
+    input.directWebSocketHeaders === true ||
+    input.directDpopWebSocketHeaders === true ||
+    input.connectDirectRenewal === true
+      ? RemoteEnvironmentAuthorization.layerWithOptions({
+          ...(input.directWebSocketHeaders === true ? { directWebSocketHeaders: true } : {}),
+          ...(input.directDpopWebSocketHeaders === true
+            ? { directDpopWebSocketHeaders: true }
+            : {}),
+          ...(input.connectDirectRenewal === true ? { connectDirectRenewal: true } : {}),
+        })
       : RemoteEnvironmentAuthorization.layer;
   const layer = authLayer.pipe(
     Layer.provideMerge(
@@ -229,7 +248,14 @@ const makeHarness = Effect.fn("TestRemoteAuthorization.makeHarness")(function* (
           identity: Ref.get(session),
           clerkToken: input.clerkToken ?? Effect.succeed("clerk-session"),
           // bottega: The optional sign-in id member rides the Connect exchange test harness.
-          ...(input.signInId !== undefined ? { signInId: Effect.succeedSome(input.signInId) } : {}),
+          ...(input.signInId !== undefined
+            ? {
+                signInId:
+                  typeof input.signInId === "string"
+                    ? Effect.succeedSome(input.signInId)
+                    : input.signInId,
+              }
+            : {}),
         }),
         Layer.succeed(ClientCapabilities.RelayDeviceIdentity, {
           deviceId: Effect.succeedSome("device-1"),
@@ -1369,5 +1395,255 @@ describe("RemoteEnvironmentAuthorization", () => {
       }).pipe(Effect.provide(harness.layer));
       expect(yield* Ref.get(harness.bootstrapCalls)).toBe(1);
     }),
+  );
+
+  // bottega: Connect fast-path authorization tests (0-RTT direct DPoP headers, 1-RTT direct renewal,
+  // 503 Relay endpoint refresh, wsTicket fallback, stale incompatible descriptor recovery, signInId re-read).
+  it.effect(
+    "authorizes cached HTTPS Connect tokens with 0 HTTP RTTs under directDpopWebSocketHeaders while keeping Bearer on tickets",
+    () =>
+      Effect.gen(function* () {
+        const compatibleDescriptor: ExecutionEnvironmentDescriptor = {
+          ...DESCRIPTOR,
+          orchestrationProtocolVersion: ORCHESTRATION_PROTOCOL_VERSION,
+        };
+        const harness = yield* makeHarness({
+          initialToken: persistedToken({ descriptor: compatibleDescriptor }),
+          responses: [Response.json(compatibleDescriptor), websocketTicket("bearer-ticket")],
+          directDpopWebSocketHeaders: true,
+        });
+
+        const dpop = yield* Effect.gen(function* () {
+          const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
+          return yield* remote.authorizeDpop({ expectedEnvironmentId: ENVIRONMENT_ID });
+        }).pipe(Effect.provide(harness.layer));
+
+        expect(dpop.socketUrl).toBe(`${ENDPOINT.wsBaseUrl}/ws`);
+        expect(dpop.socketHeaders).toEqual({
+          authorization: "DPoP cached-access-token",
+          dpop: `proof:${ENDPOINT.httpBaseUrl}/ws`,
+        });
+        expect(dpop.descriptor).toEqual(compatibleDescriptor);
+        expect(harness.fetch.calls).toHaveLength(0);
+        expect(yield* Ref.get(harness.bootstrapCalls)).toBe(0);
+
+        // Bearer routes remain on ticket upgrades when only directDpopWebSocketHeaders is set.
+        const bearer = yield* Effect.gen(function* () {
+          const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
+          return yield* remote.authorizeBearer({
+            expectedEnvironmentId: ENVIRONMENT_ID,
+            httpBaseUrl: ENDPOINT.httpBaseUrl,
+            wsBaseUrl: ENDPOINT.wsBaseUrl,
+            bearerToken: "bearer-secret",
+            connectionMethod: "direct",
+          });
+        }).pipe(Effect.provide(harness.layer));
+
+        expect(bearer.socketHeaders).toBeUndefined();
+        expect(bearer.socketUrl).toContain("wsTicket=bearer-ticket");
+      }),
+  );
+
+  it.effect(
+    "renews expired Connect tokens in 1 RTT directly on HTTPS hosts and re-reads signInId after Relay wait on fallback",
+    () =>
+      Effect.gen(function* () {
+        const compatibleDescriptor: ExecutionEnvironmentDescriptor = {
+          ...DESCRIPTOR,
+          orchestrationProtocolVersion: ORCHESTRATION_PROTOCOL_VERSION,
+        };
+        const directHarness = yield* makeHarness({
+          initialToken: persistedToken({
+            accessToken: "expired-token",
+            expiresAtEpochMs: 0,
+            descriptor: compatibleDescriptor,
+          }),
+          responses: [accessToken("renewed-direct-token")],
+          directDpopWebSocketHeaders: true,
+          connectDirectRenewal: true,
+        });
+
+        const renewed = yield* Effect.gen(function* () {
+          const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
+          return yield* remote.authorizeDpop({ expectedEnvironmentId: ENVIRONMENT_ID });
+        }).pipe(Effect.provide(directHarness.layer));
+
+        expect(renewed.httpAuthorization).toMatchObject({
+          _tag: "Dpop",
+          accessToken: "renewed-direct-token",
+        });
+        expect(yield* Ref.get(directHarness.bootstrapCalls)).toBe(0);
+        expect(requestsTo(directHarness, "/oauth/token")).toBe(1);
+
+        // When direct renewal fails and Relay bootstrap runs after Clerk loads, signInId is re-read before /oauth/token.
+        const signInIdRef = yield* Ref.make<Option.Option<string>>(Option.none());
+        let exchangedSignInId: string | null = null;
+        const fallbackHarness = yield* makeHarness({
+          initialToken: persistedToken({
+            accessToken: "expired-token",
+            expiresAtEpochMs: 0,
+          }),
+          clerkToken: Ref.set(signInIdRef, Option.some("late-sign-in-id")).pipe(
+            Effect.as("clerk-jwt"),
+          ),
+          signInId: Ref.get(signInIdRef),
+          descriptor: compatibleDescriptor,
+          responses: [
+            authInvalid(),
+            (init) => {
+              const form = new URLSearchParams(String(init.body ?? ""));
+              exchangedSignInId = form.get("client_sign_in_id");
+              return accessToken("fresh-relay-token");
+            },
+          ],
+          directDpopWebSocketHeaders: true,
+          connectDirectRenewal: true,
+        });
+
+        const fresh = yield* Effect.gen(function* () {
+          const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
+          return yield* remote.authorizeDpop({ expectedEnvironmentId: ENVIRONMENT_ID });
+        }).pipe(Effect.provide(fallbackHarness.layer));
+
+        expect(fresh.httpAuthorization).toMatchObject({
+          _tag: "Dpop",
+          accessToken: "fresh-relay-token",
+        });
+        expect(yield* Ref.get(fallbackHarness.bootstrapCalls)).toBe(1);
+        expect(exchangedSignInId).toBe("late-sign-in-id");
+      }),
+  );
+
+  it.effect(
+    "refreshes stale Relay tunnel endpoints on 503 during direct DPoP WS recovery and falls back to wsTicket when headers are stripped",
+    () =>
+      Effect.gen(function* () {
+        const compatibleDescriptor: ExecutionEnvironmentDescriptor = {
+          ...DESCRIPTOR,
+          orchestrationProtocolVersion: ORCHESTRATION_PROTOCOL_VERSION,
+        };
+        const movedEndpoint = {
+          httpBaseUrl: "https://moved-tunnel.example.test",
+          wsBaseUrl: "wss://moved-tunnel.example.test",
+          providerKind: "cloudflare_tunnel" as const,
+        };
+        const staleHarness = yield* makeHarness({
+          initialToken: persistedToken({ descriptor: compatibleDescriptor }),
+          bootstrap: { ...BOOTSTRAP, endpoint: movedEndpoint },
+          responses: [
+            new Response("tunnel down", { status: 503 }),
+            new Response("tunnel down", { status: 503 }),
+            Response.json(compatibleDescriptor),
+            accessToken("moved-token"),
+          ],
+          directDpopWebSocketHeaders: true,
+          connectDirectRenewal: true,
+        });
+
+        const stalePrepared: PreparedConnection = {
+          environmentId: ENVIRONMENT_ID,
+          label: DESCRIPTOR.label,
+          httpBaseUrl: ENDPOINT.httpBaseUrl,
+          socketUrl: `${ENDPOINT.wsBaseUrl}/ws?orchestrationProtocol=${ORCHESTRATION_PROTOCOL_VERSION}`,
+          socketHeaders: { authorization: "DPoP cached-access-token", dpop: "proof" },
+          httpAuthorization: {
+            _tag: "Dpop",
+            accessToken: "cached-access-token",
+            expiresAtEpochMs: Number.MAX_SAFE_INTEGER,
+          },
+          target: new RelayConnectionTarget({
+            environmentId: ENVIRONMENT_ID,
+            label: DESCRIPTOR.label,
+          }),
+          descriptor: compatibleDescriptor,
+        };
+
+        const refreshed = yield* Effect.gen(function* () {
+          const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
+          return yield* remote.recoverDirectDpopWebSocketFailure!(
+            stalePrepared,
+            new ConnectionTransientError({ reason: "transport", detail: "ws failed" }),
+          );
+        }).pipe(Effect.provide(staleHarness.layer));
+
+        expect(yield* Ref.get(staleHarness.bootstrapCalls)).toBe(1);
+        expect(refreshed.httpBaseUrl).toBe(movedEndpoint.httpBaseUrl);
+        expect(refreshed.socketUrl).toContain(movedEndpoint.wsBaseUrl);
+        expect(refreshed.httpAuthorization).toMatchObject({
+          _tag: "Dpop",
+          accessToken: "moved-token",
+        });
+
+        // When the host answers HTTP normally, recovery falls back to wsTicket without calling Relay.
+        const proxyHarness = yield* makeHarness({
+          descriptor: compatibleDescriptor,
+          responses: [websocketTicket("fallback-ticket-1")],
+          directDpopWebSocketHeaders: true,
+        });
+        const ticketFallback = yield* Effect.gen(function* () {
+          const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
+          return yield* remote.recoverDirectDpopWebSocketFailure!(
+            stalePrepared,
+            new ConnectionTransientError({ reason: "transport", detail: "ws failed" }),
+          );
+        }).pipe(Effect.provide(proxyHarness.layer));
+
+        expect(yield* Ref.get(proxyHarness.bootstrapCalls)).toBe(0);
+        expect(ticketFallback.socketHeaders).toBeUndefined();
+        expect(ticketFallback.socketUrl).toContain("wsTicket=fallback-ticket-1");
+      }),
+  );
+
+  it.effect(
+    "re-fetches live descriptor instead of reusing a cached incompatible descriptor and skips backfill after sign-out",
+    () =>
+      Effect.gen(function* () {
+        const incompatibleDescriptor: ExecutionEnvironmentDescriptor = {
+          ...DESCRIPTOR,
+          orchestrationProtocolVersion: ORCHESTRATION_PROTOCOL_VERSION - 1,
+        };
+        const updatedDescriptor: ExecutionEnvironmentDescriptor = {
+          ...DESCRIPTOR,
+          orchestrationProtocolVersion: ORCHESTRATION_PROTOCOL_VERSION,
+        };
+        const harness = yield* makeHarness({
+          initialToken: persistedToken({ descriptor: incompatibleDescriptor }),
+          descriptor: updatedDescriptor,
+          responses: [],
+          directDpopWebSocketHeaders: true,
+        });
+
+        const authorized = yield* Effect.gen(function* () {
+          const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
+          return yield* remote.authorizeDpop({ expectedEnvironmentId: ENVIRONMENT_ID });
+        }).pipe(Effect.provide(harness.layer));
+
+        expect(authorized.descriptor).toEqual(updatedDescriptor);
+        expect(requestsTo(harness, "/.well-known/t3/environment")).toBe(1);
+        expect((yield* Ref.get(harness.tokens)).get(ENVIRONMENT_ID)?.descriptor).toEqual(
+          updatedDescriptor,
+        );
+
+        // Slow descriptor backfill must not resurrect a token removed during sign-out.
+        let releaseDescriptor!: () => void;
+        const descriptorWait = new Promise<void>((resolve) => {
+          releaseDescriptor = resolve;
+        });
+        const backfillHarness = yield* makeHarness({
+          initialToken: persistedToken(),
+          responses: [() => descriptorWait.then(() => Response.json(updatedDescriptor))],
+          directDpopWebSocketHeaders: true,
+        });
+        const pending = yield* Effect.gen(function* () {
+          const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
+          return yield* remote.authorizeDpop({ expectedEnvironmentId: ENVIRONMENT_ID });
+        }).pipe(Effect.provide(backfillHarness.layer), Effect.forkChild);
+        yield* Effect.yieldNow;
+        yield* Ref.set(backfillHarness.session, Option.none());
+        yield* Ref.set(backfillHarness.tokens, new Map());
+        releaseDescriptor();
+        yield* Fiber.join(pending).pipe(Effect.ignore);
+        expect((yield* Ref.get(backfillHarness.tokens)).has(ENVIRONMENT_ID)).toBe(false);
+      }),
   );
 });

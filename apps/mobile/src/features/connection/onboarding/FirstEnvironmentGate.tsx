@@ -23,6 +23,7 @@ import {
 } from "../../../state/workspace";
 import { isEnvironmentShellPending } from "../../../state/workspaceModel";
 import { hasCloudPublicConfig } from "../../cloud/publicConfig";
+import { cachedCloudAccountAtom } from "../../apps/connect/cachedCloudAccount";
 import { useAppearancePreferences } from "../../settings/appearance/AppearancePreferencesProvider";
 import { FirstEnvironmentFlow } from "./FirstEnvironmentFlow";
 import { FirstEnvironmentLoading } from "./FirstEnvironmentScreen";
@@ -67,9 +68,15 @@ export function FirstEnvironmentGate(props: {
 
 function AccountFirstEnvironmentGate(props: { readonly children: ReactNode }) {
   const { isLoaded: authLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
+  const cachedAccount = useAtomValue(cachedCloudAccountAtom);
 
   return (
-    <FirstEnvironmentGateBody accountOnly authLoaded={authLoaded} isSignedIn={isSignedIn === true}>
+    <FirstEnvironmentGateBody
+      accountOnly
+      authLoaded={authLoaded}
+      isSignedIn={isSignedIn === true}
+      hasCachedAccount={cachedAccount !== null}
+    >
       {props.children}
     </FirstEnvironmentGateBody>
   );
@@ -79,6 +86,7 @@ function FirstEnvironmentGateBody(props: {
   readonly accountOnly: boolean;
   readonly authLoaded: boolean;
   readonly isSignedIn: boolean;
+  readonly hasCachedAccount?: boolean;
   readonly children: ReactNode;
 }) {
   const connection = useWorkspaceConnectionState();
@@ -98,6 +106,7 @@ function FirstEnvironmentGateBody(props: {
     accountOnly: props.accountOnly,
     authLoaded: props.authLoaded,
     isSignedIn: props.isSignedIn,
+    hasCachedAccount: props.hasCachedAccount,
     isLoadingConnections: connection.isLoadingConnections,
     isLoadingPreferences: AsyncResult.isInitial(preferences),
     appearanceReady,

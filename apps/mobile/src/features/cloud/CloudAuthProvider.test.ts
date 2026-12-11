@@ -7,6 +7,13 @@ import {
   cloudAccountService,
   deactivateCloudRelayAccount,
 } from "./cloudAccountService";
+// bottega: Verify cached Connect account lifecycle stays synchronized with cloudAccountService.
+import {
+  clearCachedCloudAccount,
+  readCachedCloudAccount,
+  seedOptimisticCloudSession,
+  writeCachedCloudAccount,
+} from "../apps/connect/cachedCloudAccount";
 import { setAgentAwarenessRelayTokenProvider } from "../agent-awareness/remoteRegistration";
 import { requestConnectOnboarding } from "./connectOnboarding";
 import { restoreCloudComposerDrafts } from "../../state/use-composer-drafts";
@@ -18,6 +25,14 @@ vi.mock("@clerk/expo", () => ({
 
 vi.mock("@clerk/expo/token-cache", () => ({
   tokenCache: {},
+}));
+
+// bottega: Stub expo-secure-store used by cachedCloudAccount in unit tests.
+vi.mock("expo-secure-store", () => ({
+  WHEN_UNLOCKED_THIS_DEVICE_ONLY: 4,
+  getItem: vi.fn(() => null),
+  setItem: vi.fn(),
+  deleteItemAsync: vi.fn(async () => undefined),
 }));
 
 vi.mock("../../lib/runtime", () => ({
@@ -75,6 +90,7 @@ function fakeClerk() {
 
 afterEach(() => {
   deactivateCloudRelayAccount();
+  clearCachedCloudAccount();
   vi.clearAllMocks();
 });
 
@@ -107,5 +123,29 @@ describe("cloudAccountService", () => {
     expect(vi.mocked(restoreCloudComposerDrafts)).toHaveBeenCalledWith("account-1");
     // Clerk already had this account on its first emission, so this is not a fresh sign-in.
     expect(vi.mocked(requestConnectOnboarding)).not.toHaveBeenCalled();
+    expect(readCachedCloudAccount()?.accountId).toBe("account-1");
+  });
+
+  // bottega: Drops an optimistically seeded session immediately if Clerk resolves to a different account.
+  it("drops a mismatched optimistic session before activating the confirmed account", async () => {
+    writeCachedCloudAccount({
+      accountId: "account-old",
+      name: "Old User",
+      email: "old@example.com",
+      displayName: "Old User",
+      initial: "O",
+      avatarUrl: null,
+    });
+    const { clerk, emit } = fakeClerk();
+    seedOptimisticCloudSession(clerk as never);
+    expect(appAtomRegistry.get(managedRelaySessionAtom)?.accountId).toBe("account-old");
+
+    using _detach = { [Symbol.dispose]: cloudAccountService.attach(clerk) };
+    emit("account-new");
+
+    await vi.waitFor(() =>
+      expect(appAtomRegistry.get(managedRelaySessionAtom)?.accountId).toBe("account-new"),
+    );
+    expect(readCachedCloudAccount()?.accountId).toBe("account-new");
   });
 });

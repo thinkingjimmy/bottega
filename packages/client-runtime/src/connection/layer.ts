@@ -147,6 +147,8 @@ export const adoptDiscoveredEnvironments = Effect.fn("connection.adoptDiscovered
 export type ConnectionLayerOptions = RpcSession.RpcSessionOptions &
   RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorizationOptions & {
     readonly routeOrder?: ConnectionDriver.RouteOrder;
+    // bottega: Allow Connect-first mobile clients to tune the LAN probe head start before racing Connect.
+    readonly routeCheckHeadStartMs?: number;
     // bottega: Allow single-environment windows (such as standalone App popups) to skip account-wide host adoption.
     readonly adoptAccountHosts?: boolean;
   };
@@ -158,6 +160,14 @@ export function layerWithOptions(options: ConnectionLayerOptions) {
         ConnectionResolver.layer,
         RpcSession.layer(options),
         Layer.succeed(ConnectionDriver.ConnectionRouteOrder, options.routeOrder ?? "responsive"),
+        ...(options.routeCheckHeadStartMs === undefined
+          ? []
+          : [
+              Layer.succeed(
+                ConnectionDriver.ConnectionRouteCheckHeadStartMs,
+                options.routeCheckHeadStartMs,
+              ),
+            ]),
       ),
     ),
   );
@@ -202,9 +212,13 @@ export function layerWithOptions(options: ConnectionLayerOptions) {
   return layerConnectionStartup.pipe(
     Layer.provideMerge(layerConnectionServices),
     Layer.provideMerge(
-      RemoteEnvironmentAuthorization.layerWithOptions(
-        options.directWebSocketHeaders === true ? { directWebSocketHeaders: true } : {},
-      ),
+      RemoteEnvironmentAuthorization.layerWithOptions({
+        ...(options.directWebSocketHeaders === true ? { directWebSocketHeaders: true } : {}),
+        ...(options.directDpopWebSocketHeaders === true
+          ? { directDpopWebSocketHeaders: true }
+          : {}),
+        ...(options.connectDirectRenewal === true ? { connectDirectRenewal: true } : {}),
+      }),
     ),
   );
 }

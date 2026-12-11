@@ -88,6 +88,12 @@ const ROUTE_CHECK_TIMEOUT_MS = 2_500;
 // that misses it connects over relay, then upgrades with a second reconnect.
 const ROUTE_CHECK_HEAD_START_MS = 500;
 
+// bottega: Allow Connect-first mobile clients to shorten the LAN probe head start before racing Connect.
+export const ConnectionRouteCheckHeadStartMs = Context.Reference<number>(
+  "@t3tools/client-runtime/connection/driver/ConnectionRouteCheckHeadStartMs",
+  { defaultValue: () => ROUTE_CHECK_HEAD_START_MS },
+);
+
 export class ConnectionDriver extends Context.Service<
   ConnectionDriver,
   {
@@ -113,6 +119,8 @@ export const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")
   routeOrder: RouteOrder = "responsive",
   // bottega: Optional live predicate to skip fallback routes unavailable on the current transport.
   shouldSkipFallback?: (route: ConnectionRoute) => Effect.Effect<boolean>,
+  // bottega: Optional override for the preferred-route probe head start.
+  routeCheckHeadStartMs: number = ROUTE_CHECK_HEAD_START_MS,
 ) {
   const routes = usableRoutes(entry);
   const attemptScope = yield* Scope.Scope;
@@ -156,7 +164,7 @@ export const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")
   const checks = yield* Effect.forEach(routes, (route) => Effect.forkChild(checkRoute(route)));
   const headStart =
     routeOrder === "responsive"
-      ? yield* Effect.forkChild(Effect.sleep(ROUTE_CHECK_HEAD_START_MS))
+      ? yield* Effect.forkChild(Effect.sleep(routeCheckHeadStartMs))
       : undefined;
   const silent: Array<{ readonly route: ConnectionRoute; readonly index: number }> = [];
   const stillSilent: typeof silent = [];
@@ -246,6 +254,8 @@ export const make = Effect.gen(function* () {
   const sessions = yield* RpcSession.RpcSessionFactory;
   const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
   const routeOrder = yield* ConnectionRouteOrder;
+  // bottega: Read optional shorter LAN probe head start for Connect-first clients.
+  const routeCheckHeadStartMs = yield* ConnectionRouteCheckHeadStartMs;
   const httpClient = yield* HttpClient.HttpClient;
   // bottega: Read optional connectivity service so checkRoute can skip LAN probes on cellular.
   const connectivity = yield* Effect.serviceOption(Connectivity.Connectivity);
@@ -358,18 +368,25 @@ export const make = Effect.gen(function* () {
       (route) => checkRoute(entry, route),
       Effect.fnUntraced(function* (route) {
         yield* reportProgress({ stage: "preparing" });
-        const prepared = yield* resolver.prepare(routeEntry(entry, route));
+        let prepared = yield* resolver.prepare(routeEntry(entry, route));
         const directBearerToken =
           prepared.socketHeaders !== undefined && prepared.httpAuthorization?._tag === "Bearer"
             ? prepared.httpAuthorization.token
             : undefined;
-        const session = yield* Effect.gen(function* () {
-          yield* reportProgress({ stage: "opening", prepared });
-          const opened = yield* sessions.connect(prepared);
-          yield* reportProgress({ stage: "synchronizing", prepared, session: opened });
+        const hasDirectDpopHeaders =
+          prepared.socketHeaders !== undefined && prepared.httpAuthorization?._tag === "Dpop";
+        const openSession = Effect.fnUntraced(function* (activePrepared: PreparedConnection) {
+          yield* reportProgress({ stage: "opening", prepared: activePrepared });
+          const opened = yield* sessions.connect(activePrepared);
+          yield* reportProgress({
+            stage: "synchronizing",
+            prepared: activePrepared,
+            session: opened,
+          });
           yield* opened.ready;
           return opened;
-        }).pipe(
+        });
+        const session = yield* openSession(prepared).pipe(
           Effect.catchIf(
             (error) =>
               directBearerToken !== undefined &&
@@ -377,6 +394,21 @@ export const make = Effect.gen(function* () {
               error.reason === "transport",
             (transportError) =>
               probeDirectBearerHandshakeFailure(prepared, directBearerToken!, transportError),
+          ),
+          // bottega: Recover once from a direct DPoP WS header rejection (401 re-auth, 426 check, or wsTicket fallback).
+          Effect.catchIf(
+            (error) =>
+              hasDirectDpopHeaders &&
+              remote.recoverDirectDpopWebSocketFailure !== undefined &&
+              error._tag === "ConnectionTransientError" &&
+              error.reason === "transport",
+            (transportError) =>
+              remote.recoverDirectDpopWebSocketFailure!(prepared, transportError).pipe(
+                Effect.flatMap((recovered) => {
+                  prepared = recovered;
+                  return openSession(recovered);
+                }),
+              ),
           ),
         );
         // The server closes a socket when its session expires, unless the same key renewed it.
@@ -401,6 +433,7 @@ export const make = Effect.gen(function* () {
       routeOrder,
       // bottega: Re-check live transport before falling back to a silent LAN route.
       (route) => isRouteDialSkippedByConnectivity(entry, route, connectivity),
+      routeCheckHeadStartMs,
     );
   });
 

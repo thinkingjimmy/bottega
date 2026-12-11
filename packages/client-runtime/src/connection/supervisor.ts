@@ -23,6 +23,8 @@ import * as Tracer from "effect/Tracer";
 import type { ConnectionCatalogEntry, ConnectionRoute } from "./catalog.ts";
 // bottega: Skip pre-replacement LAN host checks when the device has moved to cellular.
 import { isPreparedHostSkippedByConnectivity } from "../bottega/cellularLanPolicy.ts";
+// bottega: Avoid escalating backoff when cold start briefly waits for cloud sign-in hydration.
+import { isSessionPendingFailure } from "../bottega/connectFastPath.ts";
 import * as Connectivity from "./connectivity.ts";
 import * as ConnectionDriver from "./driver.ts";
 import {
@@ -1744,7 +1746,9 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
 
       const attemptSpan: Option.Option<Tracer.Span> = outcome.failure.attemptSpan;
       const error: ConnectionAttemptError = outcome.failure.error;
-      if (!outcome.established) {
+      // bottega: Waiting for initial cloud sign-in hydration should not brand the connection with an error or climb backoff.
+      const sessionPending = isSessionPendingFailure(error);
+      if (!outcome.established && !sessionPending) {
         latestFailure = error;
       }
       if (error._tag === "ConnectionBlockedError") {
@@ -1776,21 +1780,25 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
       // The first loss of a live session retries almost at once; the ladder
       // still counts it, so a host that keeps dropping sessions backs off.
       const firstLoss = outcome.established && failureCount === 0;
-      failureCount += 1;
+      if (!sessionPending) {
+        failureCount += 1;
+      }
       if (error.reason === "approval-pending") approvalWaits += 1;
       const awaitingApproval =
         error.reason === "approval-pending" && approvalWaits <= APPROVAL_PENDING_FAST_RETRIES;
-      if (!awaitingApproval) backoffFailures += 1;
-      const delayMs = awaitingApproval
-        ? APPROVAL_PENDING_RETRY_DELAY_MS
-        : firstLoss
-          ? Math.round(SESSION_LOSS_RETRY_DELAY_MS * (0.5 + (yield* Random.next) / 2))
-          : error.reason === "approval-pending"
-            ? Math.max(
-                APPROVAL_PENDING_RETRY_DELAY_MS,
-                retryDelayMs(backoffFailures - 1, yield* Random.next),
-              )
-            : retryDelayMs(backoffFailures - 1, yield* Random.next);
+      if (!awaitingApproval && !sessionPending) backoffFailures += 1;
+      const delayMs = sessionPending
+        ? RETRY_BASE_DELAY_MS
+        : awaitingApproval
+          ? APPROVAL_PENDING_RETRY_DELAY_MS
+          : firstLoss
+            ? Math.round(SESSION_LOSS_RETRY_DELAY_MS * (0.5 + (yield* Random.next) / 2))
+            : error.reason === "approval-pending"
+              ? Math.max(
+                  APPROVAL_PENDING_RETRY_DELAY_MS,
+                  retryDelayMs(backoffFailures - 1, yield* Random.next),
+                )
+              : retryDelayMs(backoffFailures - 1, yield* Random.next);
       pendingRetry = Option.map(attemptSpan, (previousAttempt) => ({
         previousAttempt,
         failureCount,

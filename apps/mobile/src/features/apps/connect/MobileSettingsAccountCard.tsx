@@ -27,6 +27,7 @@ import { useAppearancePreferences } from "../../settings/appearance/AppearancePr
 import { SettingsSidebarContext } from "../../settings/components/SettingsSection";
 import { openSettings } from "../../settings/settings-navigation";
 import { MobileAccountAvatar } from "./MobileAccountAvatar";
+import { cachedCloudAccountAtom } from "./cachedCloudAccount";
 import { buildMobileComputerList, onlineComputerNames } from "./mobileConnect.logic";
 
 const SKY_LIGHT = require("../../../../assets/android-launch/sky-light.png");
@@ -47,6 +48,7 @@ function ConfiguredMobileSettingsAccountCard() {
   const isDark = themeAppearance === "dark";
   const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
   const { user } = useUser();
+  const cachedAccount = useAtomValue(cachedCloudAccountAtom);
   const { environments } = useEnvironments();
   const discovery = useAtomValue(relayEnvironmentDiscovery.stateValueAtom);
   const removedIds = useAtomValue(environmentCatalog.removedIdsValueAtom);
@@ -61,7 +63,8 @@ function ConfiguredMobileSettingsAccountCard() {
     [discovery.environments, environments, removedIds],
   );
 
-  if (!isLoaded || !isSignedIn) {
+  const optimisticSignedIn = !isLoaded && cachedAccount !== null;
+  if (!optimisticSignedIn && (!isLoaded || !isSignedIn)) {
     return (
       <SignedOutAccountCard
         disabled={!isLoaded}
@@ -70,7 +73,10 @@ function ConfiguredMobileSettingsAccountCard() {
     );
   }
 
-  const identity = resolveConnectAccountIdentity(user);
+  const identity =
+    user !== null && user !== undefined
+      ? resolveConnectAccountIdentity(user)
+      : (cachedAccount ?? resolveConnectAccountIdentity(user));
   const displayName = identity.displayName ?? gt`Bottega account`;
   const onlineNames = onlineComputerNames(computers);
   const connectingStatus = computers.some((computer) => computer.status === "reconnecting")
