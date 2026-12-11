@@ -26,6 +26,7 @@ import { InlineButton } from "../../components/ui/button";
 import { useRightPanelStore } from "../../rightPanelStore";
 import { useQuietThreadShell, useThreadShell } from "../../state/entities";
 import { PanelOpenButton } from "../panel/PanelOpenButton";
+import { useSpaceWorkbenchCardTarget } from "../space/spaceWorkbenchContext";
 
 const baseName = "Base";
 
@@ -50,6 +51,7 @@ function BaseCard({
   title?: string | undefined;
 }) {
   const gt = useGT();
+  const spaceWorkbench = useSpaceWorkbenchCardTarget();
   const resourceTitle = title ?? baseName;
   const label = gt`Open ${{ title: resourceTitle }}`;
   return (
@@ -57,7 +59,13 @@ function BaseCard({
       title={title ?? label}
       icon={Table2Icon}
       label={label}
-      onClick={() => openBase(threadRef, projectId, route)}
+      onClick={() => {
+        if (spaceWorkbench) {
+          spaceWorkbench.openBase({ projectId, route, title: resourceTitle });
+          return;
+        }
+        openBase(threadRef, projectId, route);
+      }}
     />
   );
 }
@@ -104,12 +112,21 @@ export function BaseToolAction({
 
 function OpenBase({ threadRef, route }: { threadRef: ScopedThreadRef; route: string }) {
   const thread = useThreadShell(threadRef);
+  const spaceWorkbench = useSpaceWorkbenchCardTarget();
   if (!thread) return null;
   return (
     <InlineButton
       data-base-route={route}
       onClick={(event) => {
         event.stopPropagation();
+        if (spaceWorkbench) {
+          spaceWorkbench.openBase({
+            projectId: thread.projectId,
+            route,
+            title: baseTableFromRoute(route) ?? baseName,
+          });
+          return;
+        }
         openBase(threadRef, thread.projectId, route);
       }}
       onKeyDown={(event) => event.stopPropagation()}

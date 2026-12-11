@@ -1066,6 +1066,36 @@ export const DesktopPreviewSetColorSchemeInputSchema = Schema.Struct({
   colorScheme: DesktopPreviewColorSchemeSchema,
 });
 
+// bottega: Typed Open Artifact bridge configuration and authenticated main-process events for Desktop webviews.
+export const DesktopPreviewArtifactBridgeConfigSchema = Schema.Struct({
+  mode: Schema.Literals(["thread", "space"]),
+  artifactId: Schema.NullOr(Schema.String),
+  threadState: Schema.Literals(["active", "settled", "archived", "none"]),
+  shellOrigin: Schema.optionalKey(Schema.NullOr(Schema.String)),
+});
+export type DesktopPreviewArtifactBridgeConfig =
+  typeof DesktopPreviewArtifactBridgeConfigSchema.Type;
+
+export const DesktopPreviewSetArtifactBridgeInputSchema = Schema.Struct({
+  tabId: DesktopPreviewTabIdSchema,
+  bridge: Schema.NullOr(DesktopPreviewArtifactBridgeConfigSchema),
+});
+
+export const DesktopPreviewArtifactRequestActionInputSchema = Schema.Struct({
+  tabId: DesktopPreviewTabIdSchema,
+  replayId: Schema.NonEmptyString.check(Schema.isMaxLength(128)),
+  action: Schema.Literals(["replay", "discard"]),
+});
+export type DesktopPreviewArtifactRequestActionInput =
+  typeof DesktopPreviewArtifactRequestActionInputSchema.Type;
+
+export interface DesktopPreviewArtifactBridgeEvent {
+  readonly tabId: string;
+  readonly kind: "ask_agent" | "comment_sent" | "comment_needs_chat" | "settled_send_blocked";
+  readonly artifactId: string | null;
+  readonly replayId?: string | undefined;
+}
+
 export const DesktopPreviewSetZoomFactorInputSchema = Schema.Struct({
   tabId: DesktopPreviewTabIdSchema,
   zoomFactor: Schema.Number.check(Schema.isGreaterThan(0)),
@@ -1401,6 +1431,19 @@ export interface DesktopPreviewBridge {
   setZoomFactor: (tabId: string, zoomFactor: number) => Promise<void>;
   hardReload: (tabId: string) => Promise<void>;
   setColorScheme: (tabId: string, colorScheme: DesktopPreviewColorScheme) => Promise<void>;
+  // bottega: Align Desktop Electron webview Open Artifact frames (including cross-origin editor iframes) with Thread/Space rules.
+  setArtifactBridge?: (
+    tabId: string,
+    bridge: DesktopPreviewArtifactBridgeConfig | null,
+  ) => Promise<void>;
+  resolveArtifactBridgeRequest?: (
+    tabId: string,
+    replayId: string,
+    action: "replay" | "discard",
+  ) => Promise<void>;
+  onArtifactBridgeEvent?: (
+    listener: (event: DesktopPreviewArtifactBridgeEvent) => void,
+  ) => () => void;
   setAudioMuted: (tabId: string, audioMuted: boolean) => Promise<void>;
   findInPage: (
     tabId: string,

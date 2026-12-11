@@ -885,7 +885,15 @@ type TiptapEditor = NonNullable<ReturnType<typeof useEditor>>;
 // Pausing native caret blink after 15s of rest keeps Chromium's compositor idle when nothing changes.
 function installSteadyIdleCaret(editor: TiptapEditor) {
   if (typeof CSS === "undefined" || !CSS.supports?.("caret-animation", "manual")) return;
-  const { view } = editor;
+  // bottega: Guard against accessing editor.view before Tiptap mounts or after teardown (e.g. embedded ChatView).
+  if (editor.isDestroyed) return;
+  let view: TiptapEditor["view"];
+  try {
+    view = editor.view;
+    if (!view?.dom) return;
+  } catch {
+    return;
+  }
   const controller = new AbortController();
   const idleDelayMs = 15_000;
   let timer: number | undefined;

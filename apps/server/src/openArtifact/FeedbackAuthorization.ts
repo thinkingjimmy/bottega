@@ -12,6 +12,7 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodeHttp from "node:http";
 import * as NodeNet from "node:net";
 import * as NodePath from "node:path";
+import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -19,13 +20,14 @@ import { constVoid } from "effect/Function";
 import * as Layer from "effect/Layer";
 import { FetchHttpClient, Headers, HttpBody, HttpClient } from "effect/http";
 import * as Socket from "effect/socket/Socket";
-import type { Page, Request } from "playwright-core";
+import type { Frame, Page, Request } from "playwright-core";
 import {
   isOpenArtifactTypeId,
   OpenArtifactId,
   type OpenArtifactTypeId,
   OpenArtifactTypeIdSchema,
   PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
+  type ThreadId,
 } from "@t3tools/contracts";
 import { expandAssistantCitationsForProvider } from "@t3tools/shared/assistantCitations";
 import * as Schema from "effect/Schema";
@@ -39,6 +41,9 @@ const shellAskPaths = new Set([
 ]);
 const editorSendPath =
   /^(\/([a-z-]+)\/[a-f0-9]{32}\/)(_api\/(?:agent\/send|comments\/send|sheet\/import|sheet\/send))$/;
+const editorMountPath = /^\/([a-z-]+)\/[a-f0-9]{32}\//;
+const heldFeedbackTtlMs = 10 * 60 * 1_000;
+const heldFeedbackMaxEntries = 64;
 const isArtifactId = Schema.is(OpenArtifactId);
 const decodeEditorSession = Schema.decodeUnknownOption(
   Schema.Struct({
@@ -146,20 +151,179 @@ function respondOverBudget(response: NodeHttp.ServerResponse) {
   );
 }
 
+export type ArtifactPreviewSurfaceMode = "thread" | "space";
+
+export type ArtifactSendDecision =
+  | { readonly action: "forward"; readonly onForwarded?: () => void }
+  | { readonly action: "block"; readonly status: number; readonly body: Record<string, unknown> };
+
+export interface ArtifactInteractionBridge {
+  readonly onAskAgent: (input: {
+    readonly artifactId: typeof OpenArtifactId.Type;
+    readonly sessionId: string | null;
+  }) => void;
+  readonly inspectSend: (input: {
+    readonly artifactId: typeof OpenArtifactId.Type;
+    readonly mode: ArtifactPreviewSurfaceMode;
+    readonly sourceThreadId?: ThreadId | undefined;
+    readonly sessionId: string | null;
+    readonly holdPendingRequest: () => string;
+  }) => Promise<ArtifactSendDecision>;
+}
+
+export function artifactShellBridgeScript(mode: ArtifactPreviewSurfaceMode): string {
+  const styleRule =
+    mode === "thread"
+      ? '[data-bottega-ask-tool], [data-bottega-ask], [data-testid="ask-dock"], [data-testid="doc-foot-ask"], [data-bottega-hidden-ask], [data-bottega-hidden-inline-ask] { display: none !important; }'
+      : '[data-bottega-ask], [data-testid="ask-dock"], [data-bottega-hidden-inline-ask] { display: none !important; }';
+  return `(() => {
+    const mode = ${JSON.stringify(mode)};
+    const styleRule = ${JSON.stringify(styleRule)};
+    const askLabelRe = /^(?:ask\\s+agent|询问\\s*agent|问\\s*agent)$/i;
+    const isAskButton = (el) => {
+      if (!(el instanceof Element)) return false;
+      const target = el.closest('button, [role="button"], [role="menuitem"]');
+      if (!target) return false;
+      if (
+        target.hasAttribute("data-bottega-ask-tool") ||
+        target.getAttribute("data-testid") === "doc-foot-ask"
+      ) {
+        return true;
+      }
+      const aria = (target.getAttribute("aria-label") || "").trim();
+      const text = (target.textContent || "").trim();
+      return askLabelRe.test(aria) || askLabelRe.test(text);
+    };
+    const ensureStyle = () => {
+      const host = document.head || document.documentElement;
+      if (!host) return;
+      if (document.querySelector('style[data-bottega-artifact-bridge-style]')) return;
+      const style = document.createElement("style");
+      style.setAttribute("data-bottega-artifact-bridge-style", mode);
+      style.textContent = styleRule;
+      host.appendChild(style);
+    };
+    const hideInlineAsk = (root) => {
+      if (!(root instanceof Element || root instanceof Document)) return;
+      if (
+        root instanceof Element &&
+        root.matches('[data-testid="ask-dock"], [data-bottega-ask]')
+      ) {
+        root.setAttribute("data-bottega-hidden-inline-ask", "");
+      }
+      const docks = root.querySelectorAll('[data-testid="ask-dock"], [data-bottega-ask]');
+      for (const dock of docks) {
+        dock.setAttribute("data-bottega-hidden-inline-ask", "");
+      }
+      const inputs = [];
+      if (
+        root instanceof Element &&
+        root.matches("input[placeholder], textarea[placeholder]")
+      ) {
+        inputs.push(root);
+      }
+      for (const input of root.querySelectorAll("input[placeholder], textarea[placeholder]")) {
+        inputs.push(input);
+      }
+      for (const input of inputs) {
+        const placeholder = (input.getAttribute("placeholder") || "").trim();
+        if (/^ask\\s+agent\\b/i.test(placeholder)) {
+          const container =
+            input.closest('[data-testid="ask-dock"]') ||
+            input.closest("form") ||
+            input.parentElement?.parentElement;
+          if (container instanceof HTMLElement) {
+            container.setAttribute("data-bottega-hidden-inline-ask", "");
+          }
+        }
+      }
+    };
+    const hideAskButtons = (root) => {
+      if (!(root instanceof Element || root instanceof Document)) return;
+      if (root instanceof Element && isAskButton(root)) {
+        root.setAttribute("data-bottega-hidden-ask", "");
+      }
+      const controls = root.querySelectorAll('button, [role="button"], [role="menuitem"]');
+      for (const control of controls) {
+        if (isAskButton(control)) {
+          control.setAttribute("data-bottega-hidden-ask", "");
+        }
+      }
+    };
+    if (mode === "space") {
+      // Space / pinned full-page mode: keep the canvas toolbar Ask agent button visible and route clicks to Bottega's 3rd-column Chat flow.
+      document.addEventListener(
+        "click",
+        (event) => {
+          const target = event.target;
+          if (!(target instanceof Element)) return;
+          if (!isAskButton(target)) return;
+          const trigger = globalThis.__bottegaSpaceAskAgent;
+          if (typeof trigger !== "function") return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (typeof event.stopImmediatePropagation === "function") {
+            event.stopImmediatePropagation();
+          }
+          void trigger();
+        },
+        true,
+      );
+    }
+    const applyDomRules = (root) => {
+      try {
+        ensureStyle();
+        hideInlineAsk(root);
+        if (mode === "thread") hideAskButtons(root);
+      } catch {}
+    };
+    const start = () => {
+      applyDomRules(document);
+      const observeTarget = document.body || document.documentElement;
+      if (!observeTarget) return;
+      new MutationObserver((records) => {
+        for (const record of records) {
+          for (const added of record.addedNodes) {
+            if (added instanceof Element) applyDomRules(added);
+          }
+        }
+      }).observe(observeTarget, { childList: true, subtree: true });
+    };
+    ensureStyle();
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", start, { once: true });
+    } else {
+      start();
+    }
+  })();`;
+}
+
 export class FeedbackAuthorization extends Context.Service<
   FeedbackAuthorization,
   {
     readonly daemonEnv: Readonly<Record<string, string>>;
+    readonly setBridge: (bridge: ArtifactInteractionBridge | null) => void;
+    readonly replayPendingRequest: (input: {
+      readonly pendingRequestId: string;
+      readonly artifactId: typeof OpenArtifactId.Type;
+      readonly sessionId?: string | undefined;
+    }) => Effect.Effect<boolean>;
     readonly guardStream: (
       page: Page,
       shell: URL,
       canSend: () => boolean | Promise<boolean>,
+      options?: {
+        readonly mode: ArtifactPreviewSurfaceMode;
+        readonly sourceThreadId?: ThreadId | undefined;
+        readonly resolveSessionId?: () => Promise<string | null> | string | null;
+      },
     ) => Promise<void>;
     readonly tunnelSocket: (port: number, timeout: Duration.Input) => Effect.Effect<Socket.Socket>;
   }
 >()("bottega/openArtifact/FeedbackAuthorization") {}
 
 const make = Effect.gen(function* () {
+  const clock = yield* Clock.Clock;
   const config = yield* ServerConfig.ServerConfig;
   const http = yield* HttpClient.HttpClient;
   const run = Effect.runPromiseWith(yield* Effect.context<never>());
@@ -167,6 +331,31 @@ const make = Effect.gen(function* () {
   const daemonKey = NodeCrypto.randomBytes(32).toString("hex");
   const streamKey = NodeCrypto.randomBytes(32).toString("hex");
   const tunnel = new Map<string, NodeNet.Socket>();
+  const heldRequests = new Map<
+    string,
+    {
+      readonly url: string;
+      readonly headers: Record<string, string>;
+      readonly body: Uint8Array;
+      readonly artifactId: typeof OpenArtifactId.Type;
+      readonly sessionId: string | null;
+      readonly createdAt: number;
+      inFlight: boolean;
+    }
+  >();
+  let bridge: ArtifactInteractionBridge | null = null;
+  const pruneHeldRequests = (now: number) => {
+    for (const [id, entry] of heldRequests) {
+      if (now - entry.createdAt > heldFeedbackTtlMs) {
+        heldRequests.delete(id);
+      }
+    }
+    while (heldRequests.size >= heldFeedbackMaxEntries) {
+      const oldest = heldRequests.keys().next().value;
+      if (oldest === undefined) break;
+      heldRequests.delete(oldest);
+    }
+  };
   const server = yield* Effect.acquireRelease(
     Effect.sync(() =>
       NodeHttp.createServer({ requestTimeout: 5_000 }, (request, response) => {
@@ -240,14 +429,11 @@ const make = Effect.gen(function* () {
     );
 
   // A native preview can forward its own POST without access to the browser's cookie store.
-  const forwardFeedback = Effect.fn("FeedbackAuthorization.forwardFeedback")(
-    function* (request: Request, headers: Record<string, string>) {
-      const response = yield* http.post(request.url(), {
+  const forwardFeedbackPayload = Effect.fn("FeedbackAuthorization.forwardFeedbackPayload")(
+    function* (url: string, headers: Record<string, string>, body: Uint8Array) {
+      const response = yield* http.post(url, {
         headers: { ...headers, [feedbackHeader]: streamKey },
-        body: HttpBody.uint8Array(
-          request.postDataBuffer() ?? Buffer.alloc(0),
-          headers["content-type"],
-        ),
+        body: HttpBody.uint8Array(body, headers["content-type"]),
       });
       return {
         status: response.status,
@@ -259,6 +445,38 @@ const make = Effect.gen(function* () {
     Effect.provideService(FetchHttpClient.RequestInit, { redirect: "error" }),
     Effect.timeout("30 seconds"),
   );
+  const forwardFeedback = (request: Request, headers: Record<string, string>) =>
+    forwardFeedbackPayload(
+      request.url(),
+      headers,
+      Uint8Array.from(request.postDataBuffer() ?? Buffer.alloc(0)),
+    );
+  const replayPendingRequest: FeedbackAuthorization["Service"]["replayPendingRequest"] = Effect.fn(
+    "FeedbackAuthorization.replayPendingRequest",
+  )(function* ({ pendingRequestId, artifactId, sessionId }) {
+    const now = yield* Clock.currentTimeMillis;
+    pruneHeldRequests(now);
+    const entry = heldRequests.get(pendingRequestId);
+    if (!entry || entry.inFlight) return false;
+    if (entry.artifactId !== artifactId) return false;
+    if (entry.sessionId !== null && sessionId !== undefined && entry.sessionId !== sessionId) {
+      return false;
+    }
+    entry.inFlight = true;
+    const response = yield* forwardFeedbackPayload(entry.url, entry.headers, entry.body).pipe(
+      Effect.orElseSucceed(() => null),
+      Effect.ensuring(
+        Effect.sync(() => {
+          entry.inFlight = false;
+        }),
+      ),
+    );
+    const delivered = response !== null && response.status >= 200 && response.status < 300;
+    if (delivered) {
+      heldRequests.delete(pendingRequestId);
+    }
+    return delivered;
+  });
   const verifyEditorSession = Effect.fn("FeedbackAuthorization.verifyEditorSession")(
     function* (
       editor: URL,
@@ -289,7 +507,11 @@ const make = Effect.gen(function* () {
       OPEN_ARTIFACT_BOTTEGA_FEEDBACK_URL: `http://127.0.0.1:${port}`,
       OPEN_ARTIFACT_BOTTEGA_FEEDBACK_KEY: daemonKey,
     },
-    async guardStream(page, shell, canSend) {
+    setBridge(nextBridge) {
+      bridge = nextBridge;
+    },
+    replayPendingRequest,
+    async guardStream(page, shell, canSend, options) {
       const artifactId = shell.pathname.slice("/a/".length);
       if (
         shell.protocol !== "http:" ||
@@ -299,11 +521,59 @@ const make = Effect.gen(function* () {
         !isArtifactId(artifactId)
       )
         return;
-      const canSendFromShell = async () => {
-        if (!(await canSend())) return false;
+      const mode: ArtifactPreviewSurfaceMode = options?.mode ?? "thread";
+      const resolveAuthorizedShell = async (): Promise<{
+        readonly sessionId: string | null;
+      } | null> => {
+        // Resolve authorization and viewer session atomically when resolveSessionId is supplied
+        // so control changes cannot yield an authorized shell with a null session.
+        let sessionId: string | null = null;
+        if (options?.resolveSessionId) {
+          sessionId = await options.resolveSessionId();
+          if (sessionId === null) return null;
+        } else if (!(await canSend())) {
+          return null;
+        }
         const active = URL.parse(page.url());
-        return active?.origin === shell.origin && active.pathname === shell.pathname;
+        if (active?.origin !== shell.origin || active.pathname !== shell.pathname) return null;
+        return { sessionId };
       };
+      const isVerifiedAskFrame = async (frame: Frame | undefined): Promise<boolean> => {
+        if (!frame) return false;
+        const main = page.mainFrame();
+        if (frame === main) return true;
+        if (frame.parentFrame() !== main) return false;
+        const frameUrl = URL.parse(frame.url());
+        if (
+          !frameUrl ||
+          frameUrl.protocol !== "http:" ||
+          frameUrl.hostname !== "127.0.0.1" ||
+          !frameUrl.port
+        ) {
+          return false;
+        }
+        const mountMatch = editorMountPath.exec(frameUrl.pathname);
+        const type = mountMatch?.[1];
+        if (!type || !isOpenArtifactTypeId(type)) return false;
+        const state = await NodeFSP.readFile(NodePath.join(servers, `${type}.json`), "utf8")
+          .then((contents) => JSON.parse(contents) as { url?: string })
+          .catch(() => undefined);
+        return URL.parse(state?.url ?? "")?.origin === frameUrl.origin;
+      };
+      if (typeof page.addInitScript === "function") {
+        if (mode === "space" && typeof page.exposeBinding === "function") {
+          await page
+            .exposeBinding("__bottegaSpaceAskAgent", async (source) => {
+              const authorized = await resolveAuthorizedShell();
+              if (!authorized) return;
+              if (!(await isVerifiedAskFrame(source?.frame))) return;
+              bridge?.onAskAgent({ artifactId, sessionId: authorized.sessionId });
+            })
+            .catch(constVoid);
+        }
+        await page.addInitScript(artifactShellBridgeScript(mode)).catch(constVoid);
+      }
+      const canSendFromShell = async () => (await resolveAuthorizedShell()) !== null;
       const shellAsk = (destination: URL) =>
         destination.origin === shell.origin && shellAskPaths.has(destination.pathname);
       await page.route(
@@ -352,8 +622,50 @@ const make = Effect.gen(function* () {
               )
                 return route.continue();
             }
-            if (!(await canSendFromShell())) return route.continue();
-            await route.fulfill(await run(forwardFeedback(request, headers)));
+            const authorized = await resolveAuthorizedShell();
+            if (!authorized) return route.continue();
+            const isFeedbackSend =
+              isShellAsk ||
+              target?.action === "_api/agent/send" ||
+              target?.action === "_api/comments/send";
+            let onForwarded: (() => void) | undefined;
+            if (isFeedbackSend && bridge !== null) {
+              const decision = await bridge.inspectSend({
+                artifactId,
+                mode,
+                sourceThreadId: options?.sourceThreadId,
+                sessionId: authorized.sessionId,
+                holdPendingRequest: () => {
+                  const now = clock.currentTimeMillisUnsafe();
+                  pruneHeldRequests(now);
+                  const pendingRequestId = NodeCrypto.randomUUID();
+                  heldRequests.set(pendingRequestId, {
+                    url: request.url(),
+                    headers: { ...headers },
+                    body: Uint8Array.from(request.postDataBuffer() ?? Buffer.alloc(0)),
+                    artifactId,
+                    sessionId: authorized.sessionId,
+                    createdAt: now,
+                    inFlight: false,
+                  });
+                  return pendingRequestId;
+                },
+              });
+              if (decision.action === "block") {
+                await route.fulfill({
+                  status: decision.status,
+                  headers: { "content-type": "application/json" },
+                  body: Buffer.from(JSON.stringify(decision.body)),
+                });
+                return;
+              }
+              onForwarded = decision.onForwarded;
+            }
+            const response = await run(forwardFeedback(request, headers));
+            await route.fulfill(response);
+            if (response.status >= 200 && response.status < 300) {
+              onForwarded?.();
+            }
           } catch {
             await route.abort("failed").catch(constVoid);
           }

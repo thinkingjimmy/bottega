@@ -51,6 +51,8 @@ import {
   RECORDING_CONTROLLER_CHANNEL,
   START_PICK_CHANNEL,
   THUMB_PRESS_CHANNEL,
+  // bottega: Forward verified loopback artifact bridge events from the isolated main-frame preload.
+  ARTIFACT_BRIDGE_EVENT_CHANNEL,
 } from "./GuestProtocol.ts";
 const OVERLAY_ATTRIBUTE = "data-t3code-annotation-ui";
 const INPUT_LAYER_ATTRIBUTE = "data-t3code-annotation-input";
@@ -2024,3 +2026,26 @@ ipcRenderer.on(ANNOTATION_THEME_CHANNEL, (_event, theme: DesktopPreviewAnnotatio
   activeSession?.applyTheme(theme);
 });
 ipcRenderer.on(CANCEL_PICK_CHANNEL, () => activeSession?.teardown(false));
+
+// bottega: Forward loopback Open Artifact bridge messages from main/direct-child frames to main process for token verification.
+window.addEventListener("message", (event) => {
+  const originUrl = URL.parse(event.origin);
+  if (
+    !originUrl ||
+    originUrl.protocol !== "http:" ||
+    !originUrl.port ||
+    (originUrl.hostname !== "127.0.0.1" && originUrl.hostname !== "localhost")
+  ) {
+    return;
+  }
+  const data = event.data;
+  if (
+    typeof data !== "object" ||
+    data === null ||
+    !("__bottegaArtifactBridgeEvent" in data) ||
+    data.__bottegaArtifactBridgeEvent !== true
+  ) {
+    return;
+  }
+  ipcRenderer.send(ARTIFACT_BRIDGE_EVENT_CHANNEL, data);
+});

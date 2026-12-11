@@ -188,6 +188,74 @@ export function createAppRpc<R, E>(
     label: "bottega:apps:tables",
     tag: WS_METHODS.projectDbTables,
   });
+  const createBlankTable = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:base:create-blank-table",
+    tag: WS_METHODS.projectDbCreateBlankTable,
+  });
+  const renameTable = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:base:rename-table",
+    tag: WS_METHODS.projectDbRenameTable,
+  });
+  const trashTable = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:base:trash-table",
+    tag: WS_METHODS.projectDbTrashTable,
+  });
+  const restoreTable = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:base:restore-table",
+    tag: WS_METHODS.projectDbRestoreTable,
+  });
+  const openArtifactChanges = createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+    label: "bottega:open-artifacts:changes",
+    tag: WS_METHODS.openArtifactsSubscribe,
+    idleTtlMs: 0,
+  });
+  const openArtifactListTrigger = Atom.family((environmentId: EnvironmentId) => {
+    const changes = openArtifactChanges({ environmentId, input: {} });
+    let libraryVersion = 0;
+    let lastEventId: string | undefined;
+    return Atom.make((get) => {
+      const change = AsyncResult.getOrElse(get(changes), () => null);
+      if (change?.reason === "library" && change.eventId !== lastEventId) {
+        lastEventId = change.eventId;
+        libraryVersion += 1;
+      } else if (change?.reason === "library" && change.eventId === undefined) {
+        libraryVersion += 1;
+      }
+      return {
+        libraryVersion,
+        projects: get(projectsAtom).filter((project) => project.environmentId === environmentId),
+      };
+    });
+  });
+  const openArtifactList = createEnvironmentRpcQueryAtomFamily(runtime, {
+    label: "bottega:open-artifacts:list",
+    tag: WS_METHODS.openArtifactsList,
+    refreshTrigger: ({ environmentId }) => openArtifactListTrigger(environmentId),
+  });
+  const createOpenArtifact = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:open-artifacts:create",
+    tag: WS_METHODS.openArtifactsCreate,
+  });
+  const updateOpenArtifact = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:open-artifacts:update",
+    tag: WS_METHODS.openArtifactsUpdate,
+  });
+  const deleteOpenArtifact = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:open-artifacts:delete",
+    tag: WS_METHODS.openArtifactsDelete,
+  });
+  const restoreOpenArtifact = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:open-artifacts:restore",
+    tag: WS_METHODS.openArtifactsRestore,
+  });
+  const openOpenArtifact = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:open-artifacts:open",
+    tag: WS_METHODS.openArtifactsOpen,
+  });
+  const resolveOpenArtifactChat = createEnvironmentRpcCommand(runtime, {
+    label: "bottega:open-artifacts:resolve-chat",
+    tag: WS_METHODS.openArtifactsResolveChat,
+  });
   const put = createEnvironmentRpcCommand(runtime, {
     label: "bottega:apps:put-file",
     tag: WS_METHODS.filesPut,
@@ -210,6 +278,18 @@ export function createAppRpc<R, E>(
     appAiSettings,
     saveAppAiSettings,
     appAiLog,
+    createBlankTable,
+    renameTable,
+    trashTable,
+    restoreTable,
+    openArtifactChanges,
+    openArtifactList,
+    createOpenArtifact,
+    updateOpenArtifact,
+    deleteOpenArtifact,
+    restoreOpenArtifact,
+    openOpenArtifact,
+    resolveOpenArtifactChat,
     bridgeRpc: {
       reportAppError,
       query,

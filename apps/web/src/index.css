@@ -272,6 +272,12 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --color-guest: var(--guest);
   --color-guest-foreground: var(--guest-foreground);
   --color-guest-surface: var(--guest-surface);
+  /* bottega: Space cobalt accent and preview surface tokens. */
+  --color-space-accent: var(--space-accent);
+  --color-space-surface: var(--space-surface);
+  --color-space-foreground: var(--space-foreground);
+  --color-space-design-surface: var(--space-design-surface);
+  --color-space-design-accent: var(--space-design-accent);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-ring: var(--contrast-ring);
   --color-input: var(--contrast-input);
@@ -1313,6 +1319,12 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --guest: var(--color-fuchsia-500);
   --guest-foreground: var(--color-fuchsia-600);
   --guest-surface: color-mix(in srgb, var(--guest) 14%, var(--message-surface));
+  /* bottega: Space cobalt accent and preview surface tokens. */
+  --space-accent: #345fbc;
+  --space-surface: #edf3ff;
+  --space-foreground: #1d4298;
+  --space-design-surface: #f4f1ff;
+  --space-design-accent: #e4deff;
   --success: var(--color-emerald-500);
   --thread-group: var(--color-teal-700);
   --success-foreground: var(--bottega-success);
@@ -1348,6 +1360,12 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     --read-aloud-block: color-mix(in srgb, var(--info) 22%, transparent);
     --read-aloud-word: color-mix(in srgb, var(--info) 55%, transparent);
     --guest-foreground: var(--color-fuchsia-300);
+    /* bottega: Space cobalt accent and preview surface tokens. */
+    --space-accent: #5484ee;
+    --space-surface: #1f2e4f;
+    --space-foreground: #a9c7ff;
+    --space-design-surface: #211c36;
+    --space-design-accent: #2a204d;
     --thread-group: var(--color-teal-300);
     --warning-surface: color-mix(in srgb, var(--warning) 16%, transparent);
     --update-foreground: var(--color-blue-400);

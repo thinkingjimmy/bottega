@@ -287,7 +287,15 @@ export const make = Effect.fn("ThreadArtifacts.make")(function* () {
       return { status: "resumed" };
     // Old outboxes can contain an over-limit receipt saved before the daemon checked its budget.
     if (ownerFeedback && isArtifactFeedbackOverBudget(text)) return { status: "discarded" };
-    if (thread.archivedAt !== null) return { status: "failed" };
+    // Keep already-queued feedback and system task results paused in the durable outbox until
+    // an archived or settled conversation is reopened or deleted; new sends are gated at the preview boundary.
+    if (
+      thread.archivedAt != null ||
+      thread.settledAt != null ||
+      thread.settledOverride === "settled"
+    ) {
+      return { status: "failed" };
+    }
     let feedback: OpenArtifactFeedback | undefined;
     if (ownerFeedback) {
       const itemId = artifactCardId(threadId, id);

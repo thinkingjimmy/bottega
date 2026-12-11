@@ -6,7 +6,7 @@
  */
 
 import { useAtomValue } from "@effect/atom-react";
-import { Link } from "@tanstack/react-router";
+import { Link, Navigate } from "@tanstack/react-router";
 import {
   BOTTEGA_BASE_APP_ID,
   type AppSummary,
@@ -25,7 +25,7 @@ import { AppOptions, type AppOption } from "../apps/authoring/AppOptions";
 import { useEditApp } from "../apps/authoring/useEditApp";
 import { DirectoryLayout } from "./AppDirectory";
 import { DeveloperAppListing } from "./DeveloperAppListing";
-import { BaseAppListing } from "./base/BaseAppListing";
+import { SpaceAppListing } from "./space/SpaceAppListing";
 import { useDirectorySidebarEntry, type DevEntry } from "./directorySettings";
 
 function Intro({
@@ -90,6 +90,17 @@ function DevDetails({ entry }: { entry: DevEntry }) {
   return (
     <DeveloperAppListing
       entry={entry}
+      sidebarAction={
+        <SidebarToggleButton added={added} size="xl" toggle={() => setAdded((value) => !value)} />
+      }
+    />
+  );
+}
+
+function SpaceDetails() {
+  const [added, setAdded] = useDirectorySidebarEntry("space");
+  return (
+    <SpaceAppListing
       sidebarAction={
         <SidebarToggleButton added={added} size="xl" toggle={() => setAdded((value) => !value)} />
       }
@@ -182,8 +193,10 @@ export function AppDirectoryDetails({
         ) : (
           <T>This app is unavailable.</T>
         )
+      ) : entry === "space" ? (
+        <SpaceDetails />
       ) : entry === BOTTEGA_BASE_APP_ID ? (
-        <BaseAppListing />
+        <Navigate to="/apps/catalog/$entry" params={{ entry: "space" }} replace />
       ) : entry === "pull-requests" || entry === "issues" ? (
         <DevDetails entry={entry} />
       ) : (

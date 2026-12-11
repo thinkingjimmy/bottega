@@ -20,6 +20,7 @@ import { useId, useState, type ReactNode } from "react";
 import { InlineButton } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
 import { useEnvironmentScope, useEnvironmentScopeDenied } from "~/state/session";
+import { useSpaceWorkbenchCardTarget } from "../space/spaceWorkbenchContext";
 import { useOpenArtifact } from "./openArtifactPreview";
 
 type Selection = NonNullable<
@@ -86,21 +87,34 @@ export function ArtifactFeedbackDetails({
   const sourceCard = feedback.sourceCard;
   const source =
     sourceCard && threadRef ? scopeThreadRef(threadRef.environmentId, sourceCard.threadId) : null;
-  const environmentId = source?.environmentId ?? null;
+  const environmentId = source?.environmentId ?? threadRef?.environmentId ?? null;
   const canOpen = useEnvironmentScope(environmentId, AuthPreviewOperateScope);
   const accessDenied = useEnvironmentScopeDenied(environmentId, AuthPreviewOperateScope);
   const openArtifact = useOpenArtifact(source);
+  const spaceWorkbench = useSpaceWorkbenchCardTarget();
   const [first, ...more] = feedback.entries;
+  const canOpenInWorkbench = Boolean(spaceWorkbench && feedback.artifactId && canOpen);
 
   return (
     <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
-      {sourceCard && canOpen ? (
+      {(sourceCard && canOpen) || canOpenInWorkbench ? (
         <InlineButton
           tone="muted"
           touchTarget="padded"
           className="max-w-full [--inline-button-white-space:normal]"
           aria-label={gt`Open artifact ${{ title: feedback.title }}`}
-          onClick={() => void openArtifact(sourceCard.itemId)}
+          onClick={() => {
+            if (spaceWorkbench && feedback.artifactId) {
+              spaceWorkbench.openArtifact({
+                artifactId: feedback.artifactId,
+                sourceThreadRef: source ?? undefined,
+                itemId: sourceCard?.itemId,
+                title: feedback.title,
+              });
+              return;
+            }
+            if (sourceCard) void openArtifact(sourceCard.itemId);
+          }}
         >
           <LayoutTemplateIcon aria-hidden className="size-3.5 shrink-0" />
           <span className="min-w-0 wrap-anywhere text-start">{feedback.title}</span>

@@ -54,6 +54,7 @@ function AppPageHeader({
   onBaseBack,
   onBaseMore,
   forceShow = false,
+  fromSpace = false,
 }: {
   app: AppDetail;
   environmentId: EnvironmentId;
@@ -65,6 +66,7 @@ function AppPageHeader({
   onBaseBack?: (() => void) | undefined;
   onBaseMore?: (() => void) | undefined;
   forceShow?: boolean;
+  fromSpace?: boolean | undefined;
 }) {
   const gt = useGT();
   const isBase = app.appId === BOTTEGA_BASE_APP_ID;
@@ -77,11 +79,12 @@ function AppPageHeader({
   const narrowMergedBase = Boolean(isBase && !forceShow && baseHeader?.narrow && baseHeader.title);
   const hideForPinnedBase =
     !narrowMergedBase &&
+    !fromSpace &&
     isPinnedBaseTable &&
     !forceShow &&
     (errorHistory.data?.errors.length ?? 0) === 0;
   const backLink = isBase
-    ? ({ to: "/apps/base", search: {} } as const)
+    ? ({ to: "/apps/space", search: {} } as const)
     : ({
         to: "/apps/catalog/$entry",
         params: { entry: app.appId },
@@ -107,9 +110,9 @@ function AppPageHeader({
           </Button>
         ) : (
           <Link
-            to="/apps/base"
+            to="/apps/space"
             search={{}}
-            aria-label={gt`All Base`}
+            aria-label={gt`Space`}
             className="[-webkit-app-region:no-drag] flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
           >
             <ChevronLeft className="size-4" />
@@ -156,7 +159,7 @@ function AppPageHeader({
         className="[-webkit-app-region:no-drag] flex shrink-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
       >
         <ChevronLeft className="size-4" />
-        {isBase ? <T>All Base</T> : <T>App details</T>}
+        {isBase ? <T>Space</T> : <T>App details</T>}
       </Link>
       <h1 className="min-w-0 flex-1 truncate text-sm font-medium">{app.name}</h1>
       <AppProblemIndicator
@@ -182,6 +185,7 @@ type LoadedAppViewProps = {
   routeRevision?: number | undefined;
   routeKey?: string | undefined;
   onRoute?: ((route: string) => void) | undefined;
+  fromSpace?: boolean | undefined;
 };
 
 function LoadedAppView({
@@ -194,6 +198,7 @@ function LoadedAppView({
   routeRevision,
   routeKey,
   onRoute,
+  fromSpace,
   sidebar,
   activeRoute: controlledActiveRoute,
   onActiveRoute,
@@ -229,6 +234,7 @@ function LoadedAppView({
           onBaseBack={() => setBackSignal((count) => count + 1)}
           onBaseMore={() => setOpenMenuSignal((count) => count + 1)}
           forceShow={frameFailed}
+          fromSpace={fromSpace}
         />
       ) : null}
       {surface === "window" ? (
@@ -323,7 +329,7 @@ function LoadedPageView(props: LoadedAppViewProps) {
   );
 }
 
-function AppView({
+export function AppView({
   app,
   environmentId,
   surface,
@@ -331,6 +337,7 @@ function AppView({
   routeRevision,
   routeKey,
   onRoute,
+  fromSpace,
 }: {
   app: AppRef;
   environmentId: EnvironmentId | null;
@@ -339,6 +346,7 @@ function AppView({
   routeRevision?: number | undefined;
   routeKey?: string | undefined;
   onRoute?: ((route: string) => void) | undefined;
+  fromSpace?: boolean | undefined;
 }) {
   const { target, detail } = useAppDetail(app, environmentId);
   if (detail.error || !detail.data || !environmentId) {
@@ -366,6 +374,7 @@ function AppView({
     routeRevision,
     routeKey,
     onRoute,
+    fromSpace,
   };
   return surface === "page" ? <LoadedPageView {...viewProps} /> : <LoadedAppView {...viewProps} />;
 }
@@ -412,10 +421,12 @@ export function AppPage({
   app,
   environmentId,
   route,
+  fromSpace = false,
 }: {
   app: AppRef;
   environmentId?: EnvironmentId | undefined;
   route?: string | undefined;
+  fromSpace?: boolean;
 }) {
   const primary = useAtomValue(primaryEnvironmentIdAtom);
   const navigate = useNavigate({ from: "/apps/$projectId/$appId" });
@@ -427,6 +438,7 @@ export function AppPage({
         environmentId={environmentId ?? primary}
         surface="page"
         route={route}
+        fromSpace={fromSpace}
         onRoute={(next) => {
           if (next === (route ?? "")) return;
           void navigate({

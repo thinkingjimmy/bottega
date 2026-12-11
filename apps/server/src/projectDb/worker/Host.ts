@@ -25,6 +25,10 @@ import {
   type ExecInput,
   type ExecResult,
   type QueryInput,
+  type RestoreTableInput,
+  type RestoreTableResult,
+  type TrashTableInput,
+  type TrashTableResult,
 } from "./Connection.ts";
 import { makeMigrator, type CommittedMigration, type MigrationInput } from "./Migrator.ts";
 import { makeSqlPolicy, nameKey } from "./SqlPolicy.ts";
@@ -46,7 +50,7 @@ export interface Files {
 export interface Operations {
   readonly open: {
     readonly input: string | { readonly directory: string; readonly empty: boolean };
-    readonly output: null;
+    readonly output: ReadonlyArray<string>;
   };
   readonly check: { readonly input: null; readonly output: null };
   readonly query: { readonly input: QueryInput; readonly output: ProjectDbQueryResult };
@@ -56,6 +60,8 @@ export interface Operations {
     readonly output: BaseCatalog;
   };
   readonly tables: { readonly input: null; readonly output: ProjectDbTablesResult };
+  readonly trashTable: { readonly input: TrashTableInput; readonly output: TrashTableResult };
+  readonly restoreTable: { readonly input: RestoreTableInput; readonly output: RestoreTableResult };
   readonly migrate: {
     readonly input: { readonly migration: MigrationInput; readonly expectedTable?: string };
     readonly output: CommittedMigration;
@@ -172,15 +178,16 @@ function serve(require: NodeJS.Require, parts: Parts): void {
       const input = request.input;
       const opened =
         typeof input === "string" ? await open(input) : await open(input.directory, input);
+      let recoveredTables: ReadonlyArray<string> = [];
       try {
-        if (!opened.check) await migrator.recover(opened);
+        if (!opened.check) recoveredTables = await migrator.recover(opened);
         opened.assertPresent();
       } catch (cause) {
         opened.close();
         throw cause;
       }
       connection = opened;
-      return null;
+      return recoveredTables;
     }
     const active = connection;
     if (active === undefined) throw failures.fail("db_error", "The database is not open.");
@@ -196,6 +203,10 @@ function serve(require: NodeJS.Require, parts: Parts): void {
         return active.catalog(request.input);
       case "tables":
         return active.tables();
+      case "trashTable":
+        return active.trashTable(request.input);
+      case "restoreTable":
+        return active.restoreTable(request.input);
       case "migrate": {
         if (active.check) {
           const committed = await migrator.migrateCheck(active, request.input.migration);

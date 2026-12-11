@@ -593,6 +593,10 @@ const make = Effect.gen(function* () {
     putFile,
     attachment,
     subscribe,
+    notifyRegistryChanged: (projectId: ProjectId, appId: string) =>
+      Effect.sync(() => {
+        registryChanged({ projectId, appId });
+      }),
   };
 });
 

@@ -1161,3 +1161,132 @@ it.live("reopens a 0.17.0 artifact and delivers queued 0.17.0 feedback receipts 
     }),
   ).pipe(Effect.provide(testLayer)),
 );
+
+it.live(
+  "allows same-workspace cross-thread tools.call while blocking other workspaces and narrower worktrees",
+  () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: "bottega-oa-workspace-access-" });
+        const home = path.join(root, "home");
+        const workspaceA = path.join(root, "workspace-a");
+        const nestedWorktree = path.join(workspaceA, "worktrees", "feature-1");
+        const workspaceB = path.join(root, "workspace-b");
+        yield* fs.makeDirectory(nestedWorktree, { recursive: true });
+        yield* fs.makeDirectory(workspaceB, { recursive: true });
+
+        const daemon = yield* withDaemon(home);
+        const harness = yield* Effect.acquireRelease(
+          Effect.promise(() => connectHarness(daemon, async () => ({ opened: true }))),
+          (conn) => Effect.sync(() => conn.close()),
+        );
+
+        const ownerSession = "thread-ws-a-1";
+        const siblingSession = "thread-ws-a-2";
+        const nestedSession = "thread-ws-nested";
+        const otherSession = "thread-ws-b-1";
+
+        yield* Effect.promise(() =>
+          harness.call("session.attach", {
+            session: ownerSession,
+            workspace: workspaceA,
+            title: "Owner Thread",
+          }),
+        );
+        yield* Effect.promise(() =>
+          harness.call("session.attach", {
+            session: siblingSession,
+            workspace: workspaceA,
+            title: "Sibling Thread",
+          }),
+        );
+        yield* Effect.promise(() =>
+          harness.call("session.attach", {
+            session: nestedSession,
+            workspace: nestedWorktree,
+            title: "Nested Worktree Thread",
+          }),
+        );
+        yield* Effect.promise(() =>
+          harness.call("session.attach", {
+            session: otherSession,
+            workspace: workspaceB,
+            title: "Other Workspace Thread",
+          }),
+        );
+
+        const published = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: {
+              action: "publish",
+              type_url: "open-artifact://type/docs",
+              title: "Shared Workspace Doc",
+            },
+            caller: { session: ownerSession, workspace: workspaceA },
+          }),
+        )) as { url?: string; error?: unknown };
+        expect(published.error).toBeUndefined();
+        expect(published.url).toMatch(/^open-artifact:\/\/artifact\//);
+
+        // Same-workspace sibling thread can read and write the artifact.
+        const siblingRead = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: { action: "read", url: published.url },
+            caller: { session: siblingSession, workspace: workspaceA },
+          }),
+        )) as { error?: unknown; url?: string };
+        expect(siblingRead.error).toBeUndefined();
+
+        const siblingWrite = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: {
+              action: "publish",
+              url: published.url,
+              files: { "notes.txt": "updated by sibling" },
+            },
+            caller: { session: siblingSession, workspace: workspaceA },
+          }),
+        )) as { error?: unknown; written?: Array<{ path: string }> };
+        expect(siblingWrite.error).toBeUndefined();
+        expect(siblingWrite.written?.map((entry) => entry.path)).toContain("notes.txt");
+
+        // Different workspace thread is rejected by the real daemon.
+        const otherRead = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: { action: "read", url: published.url },
+            caller: { session: otherSession, workspace: workspaceB },
+          }),
+        )) as { error?: { code?: string } };
+        expect(otherRead.error).toMatchObject({ code: "not_granted" });
+
+        // Parent workspace thread cannot access an artifact owned by a narrower nested worktree.
+        const nestedPublished = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: {
+              action: "publish",
+              type_url: "open-artifact://type/docs",
+              title: "Nested Worktree Doc",
+            },
+            caller: { session: nestedSession, workspace: nestedWorktree },
+          }),
+        )) as { url?: string; error?: unknown };
+        expect(nestedPublished.error).toBeUndefined();
+
+        const parentReadNested = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: { action: "read", url: nestedPublished.url },
+            caller: { session: siblingSession, workspace: workspaceA },
+          }),
+        )) as { error?: { code?: string } };
+        expect(parentReadNested.error).toMatchObject({ code: "not_granted" });
+      }),
+    ).pipe(Effect.provide(testLayer)),
+);

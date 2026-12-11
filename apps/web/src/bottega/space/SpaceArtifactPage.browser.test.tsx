@@ -1,0 +1,654 @@
+/**
+ * [INPUT]: SpaceArtifactPage and settled-thread artifact notice rendered with mocked RPC, preview, and embedded ChatView.
+ * [OUTPUT]: Browser tests for Space Ask agent routing (active/none/settled/archived), single anchored 2-item popover, multi-tab anti-nesting, fromSpace back link, and settled-thread toast.
+ * [POS]: Covers Space × Open Artifact workbench collaboration interactions in real Chromium.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import "~/index.css";
+
+import { RegistryContext } from "@effect/atom-react";
+import {
+  EnvironmentId,
+  OpenArtifactId,
+  ProjectId,
+  ThreadId,
+  TurnItemId,
+  type OpenArtifactChanged,
+  type OpenArtifactSummary,
+} from "@t3tools/contracts";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { Atom, AtomRegistry } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import { expect, it, vi } from "vite-plus/test";
+import { page, userEvent } from "vite-plus/test/browser";
+import { render } from "../../../test/render";
+import { SidebarProvider } from "../../components/ui/sidebar";
+import { ToastProvider } from "../../components/ui/toast";
+import { useThreadArtifactSettledNotice } from "../artifacts/artifactWebviewBridge";
+import { ArtifactCard } from "../artifacts/ArtifactCard";
+import { BaseTableCard } from "../base/BaseToolAction";
+import { SpaceArtifactPage } from "./SpaceArtifactPage";
+
+const envId = EnvironmentId.make("env-1");
+const projId = ProjectId.make("proj-1");
+const primaryArtifactId = OpenArtifactId.make("art_primary123456");
+const secondaryArtifactId = OpenArtifactId.make("art_second1234567");
+const activeThreadId = ThreadId.make("thread-active");
+const secondThreadId = ThreadId.make("thread-second");
+const settledThreadId = ThreadId.make("thread-settled");
+const adoptedThreadId = ThreadId.make("thread-adopted");
+
+const mocks = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  runAppCommand: vi.fn(),
+  runAtomCommand: vi.fn(async () => ({ _tag: "Success" as const, value: undefined })),
+  canOperatePreview: true,
+  changeAtom: null as Atom.Writable<
+    AsyncResult.AsyncResult<OpenArtifactChanged, never>,
+    AsyncResult.AsyncResult<OpenArtifactChanged, never>
+  > | null,
+  shells: {} as Record<
+    string,
+    {
+      id: string;
+      title: string;
+      projectId: string;
+      archivedAt: string | null;
+      settledAt: string | null;
+      settledOverride: "settled" | "unsettled" | null;
+      deletedAt: string | null;
+    }
+  >,
+}));
+
+vi.mock("@tanstack/react-router", async () => {
+  const actual =
+    await vi.importActual<typeof import("@tanstack/react-router")>("@tanstack/react-router");
+  return {
+    ...actual,
+    useNavigate: () => mocks.navigate,
+    Link: ({
+      children,
+      to,
+      className,
+    }: {
+      children: React.ReactNode;
+      to: string;
+      className?: string;
+    }) => (
+      <a href={to} className={className}>
+        {children}
+      </a>
+    ),
+  };
+});
+
+vi.mock("../../state/primaryEnvironment", async () => {
+  const actual = await vi.importActual<typeof import("../../state/primaryEnvironment")>(
+    "../../state/primaryEnvironment",
+  );
+  const { Atom: EffectAtom } = await import("effect/reactivity");
+  return {
+    ...actual,
+    primaryEnvironmentIdAtom: EffectAtom.make("env-1"),
+  };
+});
+
+vi.mock("../../browser/previewRuntime", () => ({
+  usePreviewAvailable: () => true,
+  canOpenDesignOverTunnel: () => false,
+}));
+
+vi.mock("@t3tools/client-runtime/state/runtime", async () => {
+  const actual = await vi.importActual<typeof import("@t3tools/client-runtime/state/runtime")>(
+    "@t3tools/client-runtime/state/runtime",
+  );
+  return {
+    ...actual,
+    runAtomCommand: mocks.runAtomCommand,
+  };
+});
+
+vi.mock("../../state/session", async () => {
+  const actual = await vi.importActual<typeof import("../../state/session")>("../../state/session");
+  return {
+    ...actual,
+    useEnvironmentScope: () => mocks.canOperatePreview,
+    useEnvironmentScopeDenied: () => !mocks.canOperatePreview,
+  };
+});
+
+vi.mock("../../state/entities", async () => {
+  const actual =
+    await vi.importActual<typeof import("../../state/entities")>("../../state/entities");
+  return {
+    ...actual,
+    useQuietThreadShell: (ref: { threadId: string } | null) =>
+      ref ? (mocks.shells[ref.threadId] ?? null) : null,
+    useThreadShell: (ref: { threadId: string } | null) =>
+      ref ? (mocks.shells[ref.threadId] ?? null) : null,
+  };
+});
+
+vi.mock("../../components/preview/PreviewView", () => ({
+  PreviewView: ({ tabId }: { tabId: string }) => (
+    <div data-testid={`preview-${tabId}`}>Preview {tabId}</div>
+  ),
+}));
+
+vi.mock("../apps/AppPage", () => ({
+  AppView: ({ route }: { route?: string }) => (
+    <div data-testid={`base-view-${route ?? ""}`}>Base {route}</div>
+  ),
+}));
+
+vi.mock("../../components/ChatView", () => ({
+  default: ({ threadId }: { threadId: ThreadId }) => {
+    const ref = scopeThreadRef(envId, threadId);
+    return (
+      <div data-testid={`embedded-chat-${threadId}`}>
+        <ArtifactCard
+          threadRef={ref}
+          item={{
+            id: TurnItemId.make("item-primary"),
+            title: "Primary Mockup",
+            message: "Primary Mockup",
+            openArtifactId: primaryArtifactId,
+            openArtifactType: "design",
+          }}
+        />
+        <ArtifactCard
+          threadRef={ref}
+          item={{
+            id: TurnItemId.make("item-second"),
+            title: "Secondary Deck",
+            message: "Secondary Deck",
+            openArtifactId: secondaryArtifactId,
+            openArtifactType: "slides",
+          }}
+        />
+        <BaseTableCard threadRef={ref} table={{ projectId: projId, name: "roadmap" }} />
+      </div>
+    );
+  },
+}));
+
+vi.mock("../apps/appRpc", async () => {
+  const { Atom: EffectAtom } = await import("effect/reactivity");
+  const EffectAsyncResult = await import("effect/reactivity/AsyncResult");
+  const cmd = (id: string) => ({ id, permissionAtom: () => EffectAtom.make(true) });
+  const changeAtom = EffectAtom.make<AsyncResult.AsyncResult<OpenArtifactChanged, never>>(
+    EffectAsyncResult.success<OpenArtifactChanged>({ reason: "library" }),
+  );
+  mocks.changeAtom = changeAtom;
+  return {
+    runAppCommand: mocks.runAppCommand,
+    openOpenArtifact: cmd("openOpenArtifact"),
+    resolveOpenArtifactChat: cmd("resolveOpenArtifactChat"),
+    updateOpenArtifact: cmd("updateOpenArtifact"),
+    deleteOpenArtifact: cmd("deleteOpenArtifact"),
+    restoreOpenArtifact: cmd("restoreOpenArtifact"),
+    openArtifactChanges: (_target: {
+      readonly environmentId: EnvironmentId;
+      readonly input: Record<string, never>;
+    }) => changeAtom,
+  };
+});
+
+function makeSummary(overrides: Partial<OpenArtifactSummary> = {}): OpenArtifactSummary {
+  return {
+    id: primaryArtifactId,
+    title: "Primary Mockup",
+    type: "design",
+    projectId: projId,
+    projectName: "Bottega",
+    root: "/work/bottega/.bottega/artifacts/primary",
+    threadId: activeThreadId,
+    threadState: "active",
+    threadTitle: "Active design chat",
+    pinned: false,
+    createdAt: "2026-12-01T10:00:00.000Z",
+    updatedAt: "2026-12-10T10:00:00.000Z",
+    openedAt: "2026-12-11T09:00:00.000Z",
+    thumbnailUrl: null,
+    ...overrides,
+  };
+}
+
+function makePreview(tabId: string) {
+  return {
+    threadId: ThreadId.make(`space-artifact-${primaryArtifactId}`),
+    tabId,
+    runtime: "server" as const,
+    artifactItemId: TurnItemId.make(`space-artifact-${primaryArtifactId}`),
+    navStatus: {
+      _tag: "Success" as const,
+      url: `http://127.0.0.1:9100/a/${primaryArtifactId}`,
+      title: "Primary Mockup",
+    },
+    canGoBack: false,
+    canGoForward: false,
+    updatedAt: "2026-12-11T09:00:00.000Z",
+  };
+}
+
+function resetMocks() {
+  mocks.navigate.mockReset();
+  mocks.runAppCommand.mockReset();
+  mocks.runAtomCommand.mockClear();
+  mocks.canOperatePreview = true;
+  mocks.shells = {
+    [activeThreadId]: {
+      id: activeThreadId,
+      title: "Active design chat",
+      projectId: projId,
+      archivedAt: null,
+      settledAt: null,
+      settledOverride: null,
+      deletedAt: null,
+    },
+    [secondThreadId]: {
+      id: secondThreadId,
+      title: "Slides review chat",
+      projectId: projId,
+      archivedAt: null,
+      settledAt: null,
+      settledOverride: null,
+      deletedAt: null,
+    },
+    [settledThreadId]: {
+      id: settledThreadId,
+      title: "Settled mockup chat",
+      projectId: projId,
+      archivedAt: null,
+      settledAt: "2026-12-10T10:00:00.000Z",
+      settledOverride: "settled",
+      deletedAt: null,
+    },
+    [adoptedThreadId]: {
+      id: adoptedThreadId,
+      title: "Primary Mockup",
+      projectId: projId,
+      archivedAt: null,
+      settledAt: null,
+      settledOverride: null,
+      deletedAt: null,
+    },
+  };
+}
+
+it("expands 3rd-column Chat via canvas Ask agent without header duplication, supports multi-tab anti-nesting, and keeps Chat stable", async () => {
+  resetMocks();
+  const registry = AtomRegistry.make();
+  mocks.runAppCommand.mockImplementation(
+    async (_registry, command: { id: string }, args: { input: { id?: string } }) => {
+      if (command.id === "openOpenArtifact") {
+        if (args.input.id === secondaryArtifactId) {
+          return {
+            artifact: makeSummary({
+              id: secondaryArtifactId,
+              title: "Secondary Deck",
+              type: "slides",
+              threadId: secondThreadId,
+              threadState: "active",
+              threadTitle: "Slides review chat",
+            }),
+            preview: makePreview("tab-second"),
+          };
+        }
+        return {
+          artifact: makeSummary(),
+          preview: makePreview("tab-primary"),
+        };
+      }
+      return undefined;
+    },
+  );
+
+  await using _screen = await render(
+    <RegistryContext.Provider value={registry}>
+      <ToastProvider>
+        <SidebarProvider>
+          <SpaceArtifactPage artifactId={primaryArtifactId} environmentId={envId} fromSpace />
+        </SidebarProvider>
+      </ToastProvider>
+    </RegistryContext.Provider>,
+  );
+
+  await expect.element(page.getByText("Primary Mockup")).toBeVisible();
+  // Single tab hides the multi-tab bar, shows Space back link when fromSpace=true, and omits duplicate Ask agent / Back to chat buttons in header.
+  expect(document.querySelector("[data-space-workbench-tabs]")).toBeNull();
+  await expect.element(page.getByRole("link", { name: "Space" })).toBeVisible();
+  expect(document.body.textContent).not.toContain("Back to chat");
+  expect(document.body.textContent).not.toContain("Ask agent");
+
+  // Triggering canvas Ask agent on an active thread synchronously opens the 3rd-column Chat pane without an "Open full conversation" link.
+  registry.set(
+    mocks.changeAtom!,
+    AsyncResult.success<OpenArtifactChanged>({
+      eventId: "evt-ask-primary",
+      id: primaryArtifactId,
+      reason: "ask_agent",
+      threadId: activeThreadId,
+      threadState: "active",
+      threadTitle: "Active design chat",
+    }),
+  );
+  await expect.element(page.getByTestId(`embedded-chat-${activeThreadId}`)).toBeVisible();
+  const chatPane = document.querySelector(`[data-space-chat-pane="${activeThreadId}"]`);
+  expect(chatPane).not.toBeNull();
+  expect(chatPane?.querySelector("a")).toBeNull();
+
+  // Clicking the already-open artifact card focuses it without adding a duplicate tab.
+  await userEvent.click(page.getByRole("button", { name: "Open artifact Primary Mockup" }));
+  expect(document.querySelector("[data-space-workbench-tabs]")).toBeNull();
+
+  // Clicking another artifact card opens a 2nd middle tab and shows the tab bar while keeping 3rd-column Chat on thread-active.
+  await userEvent.click(page.getByRole("button", { name: "Open artifact Secondary Deck" }));
+  await expect.element(page.getByRole("tablist", { name: "Open creations" })).toBeVisible();
+  await expect
+    .element(page.getByRole("tab", { name: "Secondary Deck" }))
+    .toHaveAttribute("aria-selected", "true");
+  await expect.element(page.getByTestId(`embedded-chat-${activeThreadId}`)).toBeVisible();
+
+  // Clicking a Base table card opens a Base tab in the middle area without disturbing the right Chat.
+  await userEvent.click(page.getByRole("button", { name: "Open roadmap" }));
+  await expect
+    .element(page.getByRole("tab", { name: "roadmap" }))
+    .toHaveAttribute("aria-selected", "true");
+  await expect.element(page.getByTestId("base-view-table/roadmap")).toBeVisible();
+  await expect.element(page.getByTestId(`embedded-chat-${activeThreadId}`)).toBeVisible();
+
+  // Switching to Secondary Deck keeps Chat stable; triggering Ask agent on Secondary Deck switches Chat to thread-second.
+  await userEvent.click(page.getByRole("tab", { name: "Secondary Deck" }));
+  await expect.element(page.getByTestId(`embedded-chat-${activeThreadId}`)).toBeVisible();
+  registry.set(
+    mocks.changeAtom!,
+    AsyncResult.success<OpenArtifactChanged>({
+      eventId: "evt-ask-second",
+      id: secondaryArtifactId,
+      reason: "ask_agent",
+      threadId: secondThreadId,
+      threadState: "active",
+      threadTitle: "Slides review chat",
+    }),
+  );
+  await expect.element(page.getByTestId(`embedded-chat-${secondThreadId}`)).toBeVisible();
+
+  // Closing the extra tabs closes the server preview session and collapses back to single-tab mode.
+  await userEvent.click(page.getByRole("button", { name: "Close roadmap" }));
+  await userEvent.click(page.getByRole("button", { name: "Close Secondary Deck" }));
+  expect(document.querySelector("[data-space-workbench-tabs]")).toBeNull();
+  expect(mocks.runAtomCommand).toHaveBeenCalledWith(
+    registry,
+    expect.anything(),
+    expect.objectContaining({
+      environmentId: envId,
+      input: {
+        threadId: ThreadId.make(`space-artifact-${secondaryArtifactId}`),
+        tabId: "tab-second",
+      },
+    }),
+    expect.anything(),
+  );
+
+  // Re-open Secondary Deck and close the URL's Primary Mockup tab: URL syncs to Secondary Deck via replace:true.
+  await userEvent.click(page.getByRole("button", { name: "Open artifact Secondary Deck" }));
+  await expect.element(page.getByRole("tab", { name: "Secondary Deck" })).toBeVisible();
+  await userEvent.click(page.getByRole("button", { name: "Close Primary Mockup" }));
+  expect(mocks.navigate).toHaveBeenCalledWith(
+    expect.objectContaining({
+      to: "/apps/space/artifact/$artifactId",
+      params: { artifactId: secondaryArtifactId },
+      replace: true,
+    }),
+  );
+  expect(mocks.runAtomCommand).toHaveBeenCalledWith(
+    registry,
+    expect.anything(),
+    expect.objectContaining({
+      environmentId: envId,
+      input: {
+        threadId: ThreadId.make(`space-artifact-${primaryArtifactId}`),
+        tabId: "tab-primary",
+      },
+    }),
+    expect.anything(),
+  );
+});
+
+it("renders exactly one Popover without console errors when pinned, omits < Space when not fromSpace, and uses live threadState for Desktop Ask events", async () => {
+  resetMocks();
+  const consoleErrorSpy = vi.spyOn(console, "error");
+  const registry = AtomRegistry.make();
+  mocks.runAppCommand.mockImplementation(
+    async (
+      _registry,
+      command: { id: string },
+      args: { input: { id?: string; mode?: "new" | "reopen"; pendingRequestId?: string } },
+    ) => {
+      if (command.id === "openOpenArtifact") {
+        return {
+          artifact: makeSummary({
+            pinned: true,
+            threadId: settledThreadId,
+            threadState: "active", // Stale initial summary; live shell is settled!
+            threadTitle: "Settled mockup chat",
+          }),
+          preview: makePreview("tab-settled"),
+        };
+      }
+      if (command.id === "resolveOpenArtifactChat") {
+        const nextThreadId = args.input.mode === "new" ? adoptedThreadId : settledThreadId;
+        return {
+          artifact: makeSummary({
+            pinned: true,
+            threadId: nextThreadId,
+            threadState: "active",
+            threadTitle: args.input.mode === "new" ? "Primary Mockup" : "Settled mockup chat",
+          }),
+          threadId: nextThreadId,
+          projectId: projId,
+        };
+      }
+      return undefined;
+    },
+  );
+
+  await using _screen = await render(
+    <RegistryContext.Provider value={registry}>
+      <ToastProvider>
+        <SidebarProvider>
+          <SpaceArtifactPage
+            artifactId={primaryArtifactId}
+            environmentId={envId}
+            fromSpace={false}
+          />
+        </SidebarProvider>
+      </ToastProvider>
+    </RegistryContext.Provider>,
+  );
+
+  await expect.element(page.getByTestId("preview-tab-settled")).toBeVisible();
+  // Opened from pinned sidebar (fromSpace=false): < Space link must not appear even if header is shown on narrow/collapsed screens.
+  expect(document.querySelector('a[href="/apps/space"]')).toBeNull();
+
+  // Desktop custom Ask event must read liveThreadState ("settled") rather than stale summary ("active") and open exactly ONE popover.
+  window.dispatchEvent(
+    new CustomEvent("bottega:space-ask-agent", { detail: { artifactId: primaryArtifactId } }),
+  );
+  await expect
+    .element(page.getByRole("button", { name: "New conversation to continue" }))
+    .toBeVisible();
+  await expect
+    .element(page.getByRole("button", { name: 'Reopen "Settled mockup chat"' }))
+    .toBeVisible();
+  expect(document.querySelectorAll("[data-space-ask-popover]")).toHaveLength(1);
+  const nativeButtonErrors = consoleErrorSpy.mock.calls.filter((call) =>
+    call.some((arg) => typeof arg === "string" && arg.includes("nativeButton")),
+  );
+  expect(nativeButtonErrors).toHaveLength(0);
+  consoleErrorSpy.mockRestore();
+
+  // Trigger comment_needs_chat with pendingRequestId and pick "New conversation to continue".
+  registry.set(
+    mocks.changeAtom!,
+    AsyncResult.success<OpenArtifactChanged>({
+      eventId: "evt-comment-1",
+      id: primaryArtifactId,
+      reason: "comment_needs_chat",
+      threadId: settledThreadId,
+      threadState: "settled",
+      threadTitle: "Settled mockup chat",
+      pendingRequestId: "held-req-123",
+    }),
+  );
+  await userEvent.click(page.getByRole("button", { name: "New conversation to continue" }));
+  await expect.element(page.getByTestId(`embedded-chat-${adoptedThreadId}`)).toBeVisible();
+  expect(mocks.runAppCommand).toHaveBeenCalledWith(
+    registry,
+    expect.objectContaining({ id: "resolveOpenArtifactChat" }),
+    expect.objectContaining({
+      environmentId: envId,
+      input: {
+        id: primaryArtifactId,
+        mode: "new",
+        pendingRequestId: "held-req-123",
+      },
+    }),
+  );
+});
+
+it("gates openOpenArtifact on preview:operate and renders the unavailable state directly when denied", async () => {
+  resetMocks();
+  mocks.canOperatePreview = false;
+  const registry = AtomRegistry.make();
+
+  await using _screen = await render(
+    <RegistryContext.Provider value={registry}>
+      <ToastProvider>
+        <SidebarProvider>
+          <SpaceArtifactPage artifactId={primaryArtifactId} environmentId={envId} fromSpace />
+        </SidebarProvider>
+      </ToastProvider>
+    </RegistryContext.Provider>,
+  );
+
+  await expect
+    .element(page.getByText("This preview is not available in this session."))
+    .toBeVisible();
+  expect(mocks.runAppCommand).not.toHaveBeenCalled();
+});
+
+it("auto-creates a conversation when canvas Ask agent is triggered on an unowned blank Space artifact", async () => {
+  resetMocks();
+  const registry = AtomRegistry.make();
+  mocks.runAppCommand.mockImplementation(async (_registry, command: { id: string }) => {
+    if (command.id === "openOpenArtifact") {
+      return {
+        artifact: makeSummary({
+          threadId: null,
+          threadState: "none",
+          threadTitle: null,
+        }),
+        preview: makePreview("tab-blank"),
+      };
+    }
+    if (command.id === "resolveOpenArtifactChat") {
+      return {
+        artifact: makeSummary({
+          threadId: adoptedThreadId,
+          threadState: "active",
+          threadTitle: "Primary Mockup",
+        }),
+        threadId: adoptedThreadId,
+        projectId: projId,
+      };
+    }
+    return undefined;
+  });
+
+  await using _screen = await render(
+    <RegistryContext.Provider value={registry}>
+      <ToastProvider>
+        <SidebarProvider>
+          <SpaceArtifactPage artifactId={primaryArtifactId} environmentId={envId} fromSpace />
+        </SidebarProvider>
+      </ToastProvider>
+    </RegistryContext.Provider>,
+  );
+
+  await expect.element(page.getByTestId("preview-tab-blank")).toBeVisible();
+  registry.set(
+    mocks.changeAtom!,
+    AsyncResult.success<OpenArtifactChanged>({
+      eventId: "evt-ask-blank",
+      id: primaryArtifactId,
+      reason: "ask_agent",
+      threadId: null,
+      threadState: "none",
+      threadTitle: null,
+    }),
+  );
+  await expect.element(page.getByTestId(`embedded-chat-${adoptedThreadId}`)).toBeVisible();
+  expect(mocks.runAppCommand).toHaveBeenCalledWith(
+    registry,
+    expect.objectContaining({ id: "resolveOpenArtifactChat" }),
+    expect.objectContaining({
+      environmentId: envId,
+      input: { id: primaryArtifactId, mode: "new" },
+    }),
+  );
+});
+
+function SettledNoticeHarness() {
+  const threadRef = scopeThreadRef(envId, settledThreadId);
+  useThreadArtifactSettledNotice({
+    threadRef,
+    snapshot: {
+      threadId: settledThreadId,
+      tabId: "tab-thread",
+      runtime: "server",
+      artifactItemId: TurnItemId.make("artifact-item"),
+      artifactThreadId: settledThreadId,
+      navStatus: {
+        _tag: "Success",
+        url: `http://127.0.0.1:9100/a/${primaryArtifactId}`,
+        title: "Primary Mockup",
+      },
+      canGoBack: false,
+      canGoForward: false,
+      updatedAt: "2026-12-11T09:00:00.000Z",
+    },
+  });
+  return <div>Thread Preview</div>;
+}
+
+it("shows a settled-thread toast when a Thread preview blocks Send to agent", async () => {
+  resetMocks();
+  const registry = AtomRegistry.make();
+  await using _screen = await render(
+    <RegistryContext.Provider value={registry}>
+      <ToastProvider>
+        <SettledNoticeHarness />
+      </ToastProvider>
+    </RegistryContext.Provider>,
+  );
+
+  registry.set(
+    mocks.changeAtom!,
+    AsyncResult.success<OpenArtifactChanged>({
+      eventId: "evt-settled-block-1",
+      id: primaryArtifactId,
+      reason: "settled_send_blocked",
+      threadId: settledThreadId,
+      threadState: "settled",
+      threadTitle: "Settled mockup chat",
+    }),
+  );
+
+  await expect
+    .element(page.getByText("This conversation is settled. Unsettle it to send to agent."))
+    .toBeVisible();
+});

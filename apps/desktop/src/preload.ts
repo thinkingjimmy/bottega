@@ -450,6 +450,27 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     hardReload: (tabId) => ipcRenderer.invoke(IpcChannels.PREVIEW_HARD_RELOAD_CHANNEL, { tabId }),
     setColorScheme: (tabId, colorScheme) =>
       ipcRenderer.invoke(IpcChannels.PREVIEW_SET_COLOR_SCHEME_CHANNEL, { tabId, colorScheme }),
+    // bottega: Propagate Open Artifact Thread/Space frame rules and authenticated bridge events for Electron previews.
+    setArtifactBridge: (tabId, bridge) =>
+      ipcRenderer.invoke(IpcChannels.PREVIEW_SET_ARTIFACT_BRIDGE_CHANNEL, { tabId, bridge }),
+    resolveArtifactBridgeRequest: (tabId, replayId, action) =>
+      ipcRenderer.invoke(IpcChannels.PREVIEW_RESOLVE_ARTIFACT_BRIDGE_REQUEST_CHANNEL, {
+        tabId,
+        replayId,
+        action,
+      }),
+    onArtifactBridgeEvent: (listener) => {
+      const wrappedListener = (_event: Electron.IpcRendererEvent, payload: unknown) => {
+        if (typeof payload !== "object" || payload === null) return;
+        listener(payload as Parameters<typeof listener>[0]);
+      };
+      ipcRenderer.on(IpcChannels.PREVIEW_ARTIFACT_BRIDGE_EVENT_CHANNEL, wrappedListener);
+      return () =>
+        ipcRenderer.removeListener(
+          IpcChannels.PREVIEW_ARTIFACT_BRIDGE_EVENT_CHANNEL,
+          wrappedListener,
+        );
+    },
     setAudioMuted: (tabId, audioMuted) =>
       ipcRenderer.invoke(IpcChannels.PREVIEW_SET_AUDIO_MUTED_CHANNEL, { tabId, audioMuted }),
     findInPage: (tabId, text, { forward, newSession }) =>

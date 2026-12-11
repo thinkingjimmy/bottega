@@ -13,6 +13,8 @@ import {
 } from "@t3tools/contracts";
 // bottega: Open saved Designs through the existing preview operation.
 import { OpenArtifactUnavailableError } from "@t3tools/contracts";
+// bottega: Keep Space Base table CRUD and Open Artifact WS dispatchers out of inherited ws.ts.
+import { makeSpaceWsHandlers } from "./bottega/spaceWsHandlers.ts";
 import { OpenArtifact } from "./openArtifact/Adapter.ts";
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- A synchronous digest inside the pure provider mapping.
 import * as NodeCrypto from "node:crypto";
@@ -3836,6 +3838,8 @@ export const layerWsRpc = (
         [WS_METHODS.projectDbMigrate]: projectDb.migrate,
         [WS_METHODS.projectDbTables]: projectDb.tables,
         [WS_METHODS.projectDbSubscribe]: projectDb.subscribe,
+        // bottega: Dispatch Space Base table CRUD and Open Artifact library RPCs from a Bottega module.
+        ...makeSpaceWsHandlers({ projectDb, apps, artifacts, currentSessionId }),
         [WS_METHODS.appsList]: apps.list,
         [WS_METHODS.appsGet]: apps.get,
         [WS_METHODS.appsPin]: apps.pin,

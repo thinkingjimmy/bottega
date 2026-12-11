@@ -573,7 +573,20 @@ export const WS_METHODS = {
   projectDbExec: "projectDb.exec",
   projectDbMigrate: "projectDb.migrate",
   projectDbTables: "projectDb.tables",
+  projectDbCreateBlankTable: "projectDb.createBlankTable",
+  projectDbRenameTable: "projectDb.renameTable",
+  projectDbTrashTable: "projectDb.trashTable",
+  projectDbRestoreTable: "projectDb.restoreTable",
   projectDbSubscribe: "projectDb.subscribe",
+  // bottega: Open Artifact library operations shared by Space, sidebar, and MCP.
+  openArtifactsList: "openArtifacts.list",
+  openArtifactsCreate: "openArtifacts.create",
+  openArtifactsUpdate: "openArtifacts.update",
+  openArtifactsDelete: "openArtifacts.delete",
+  openArtifactsRestore: "openArtifacts.restore",
+  openArtifactsOpen: "openArtifacts.open",
+  openArtifactsResolveChat: "openArtifacts.resolveChat",
+  openArtifactsSubscribe: "openArtifacts.subscribe",
   appsList: "apps.list",
   appsGet: "apps.get",
   appsPin: "apps.pin",
@@ -2035,10 +2048,77 @@ const WsProjectDbTablesRpc = Rpc.make(WS_METHODS.projectDbTables, {
   success: ProjectDbTablesResult,
   error: projectDbRpcError,
 });
+const WsProjectDbCreateBlankTableRpc = Rpc.make(WS_METHODS.projectDbCreateBlankTable, {
+  payload: Apps.ProjectDbCreateBlankTableInput,
+  success: Apps.ProjectDbCreateBlankTableResult,
+  error: projectDbRpcError,
+});
+const WsProjectDbRenameTableRpc = Rpc.make(WS_METHODS.projectDbRenameTable, {
+  payload: Apps.ProjectDbRenameTableInput,
+  success: Apps.ProjectDbRenameTableResult,
+  error: projectDbRpcError,
+});
+const WsProjectDbTrashTableRpc = Rpc.make(WS_METHODS.projectDbTrashTable, {
+  payload: Apps.ProjectDbTrashTableInput,
+  success: Apps.ProjectDbTrashTableResult,
+  error: projectDbRpcError,
+});
+const WsProjectDbRestoreTableRpc = Rpc.make(WS_METHODS.projectDbRestoreTable, {
+  payload: Apps.ProjectDbRestoreTableInput,
+  success: Apps.ProjectDbRestoreTableResult,
+  error: projectDbRpcError,
+});
 const WsProjectDbSubscribeRpc = Rpc.make(WS_METHODS.projectDbSubscribe, {
   payload: ProjectDbSubscribeInput,
   success: ProjectDbChanged,
   error: projectDbRpcError,
+  stream: true,
+});
+
+// bottega: Open Artifact library RPCs for Space and sidebar management.
+const openArtifactLibraryRpcError = Schema.Union([
+  Apps.OpenArtifactLibraryError,
+  EnvironmentAuthorizationError,
+]);
+const WsOpenArtifactsListRpc = Rpc.make(WS_METHODS.openArtifactsList, {
+  payload: Apps.OpenArtifactListInput,
+  success: Apps.OpenArtifactListResult,
+  error: openArtifactLibraryRpcError,
+});
+const WsOpenArtifactsCreateRpc = Rpc.make(WS_METHODS.openArtifactsCreate, {
+  payload: Apps.OpenArtifactCreateInput,
+  success: Apps.OpenArtifactSummary,
+  error: openArtifactLibraryRpcError,
+});
+const WsOpenArtifactsUpdateRpc = Rpc.make(WS_METHODS.openArtifactsUpdate, {
+  payload: Apps.OpenArtifactUpdateInput,
+  success: Apps.OpenArtifactSummary,
+  error: openArtifactLibraryRpcError,
+});
+const WsOpenArtifactsDeleteRpc = Rpc.make(WS_METHODS.openArtifactsDelete, {
+  payload: Apps.OpenArtifactDeleteInput,
+  success: Apps.OpenArtifactDeleteResult,
+  error: openArtifactLibraryRpcError,
+});
+const WsOpenArtifactsRestoreRpc = Rpc.make(WS_METHODS.openArtifactsRestore, {
+  payload: Apps.OpenArtifactRestoreInput,
+  success: Apps.OpenArtifactSummary,
+  error: openArtifactLibraryRpcError,
+});
+const WsOpenArtifactsOpenRpc = Rpc.make(WS_METHODS.openArtifactsOpen, {
+  payload: Apps.OpenArtifactOpenInput,
+  success: Apps.OpenArtifactOpenResult,
+  error: openArtifactLibraryRpcError,
+});
+const WsOpenArtifactsResolveChatRpc = Rpc.make(WS_METHODS.openArtifactsResolveChat, {
+  payload: Apps.OpenArtifactResolveChatInput,
+  success: Apps.OpenArtifactResolveChatResult,
+  error: openArtifactLibraryRpcError,
+});
+const WsOpenArtifactsSubscribeRpc = Rpc.make(WS_METHODS.openArtifactsSubscribe, {
+  payload: Schema.Struct({}),
+  success: Apps.OpenArtifactChanged,
+  error: openArtifactLibraryRpcError,
   stream: true,
 });
 
@@ -3128,7 +3208,20 @@ export const WsRpcGroup = RpcGroup.make(
   WsProjectDbExecRpc,
   WsProjectDbMigrateRpc,
   WsProjectDbTablesRpc,
+  WsProjectDbCreateBlankTableRpc,
+  WsProjectDbRenameTableRpc,
+  WsProjectDbTrashTableRpc,
+  WsProjectDbRestoreTableRpc,
   WsProjectDbSubscribeRpc,
+  // bottega: Register the Open Artifact library methods and change stream.
+  WsOpenArtifactsListRpc,
+  WsOpenArtifactsCreateRpc,
+  WsOpenArtifactsUpdateRpc,
+  WsOpenArtifactsDeleteRpc,
+  WsOpenArtifactsRestoreRpc,
+  WsOpenArtifactsOpenRpc,
+  WsOpenArtifactsResolveChatRpc,
+  WsOpenArtifactsSubscribeRpc,
   WsAppsListRpc,
   WsAppsGetRpc,
   WsAppsPinRpc,

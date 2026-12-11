@@ -9,8 +9,13 @@
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
-import { expect, it } from "vite-plus/test";
-import { readBaseIndex, refreshBaseIndex, setBaseTablePinned } from "./BaseTableIndex.ts";
+import { expect, it, vi } from "vite-plus/test";
+import {
+  readBaseIndex,
+  refreshBaseIndex,
+  setBaseTablePinned,
+  touchBaseIndexTables,
+} from "./BaseTableIndex.ts";
 
 async function projectRoot() {
   const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "base-index-test-"));
@@ -20,7 +25,7 @@ async function projectRoot() {
 
 const catalog = (
   migrationId: number,
-  tables: ReadonlyArray<{ name: string; description: string }>,
+  tables: ReadonlyArray<{ name: string; description: string; createdAt?: string }>,
   moves: ReadonlyArray<ReadonlyArray<{ from: string; to?: string }>> = [],
 ) =>
   (() =>
@@ -71,6 +76,51 @@ it("a pin is dropped when its table is dropped, and kept without a rename", asyn
       { name: "entries", description: "Kept.", pinned: true },
     ]);
   } finally {
+    await NodeFSP.rm(root, { recursive: true, force: true });
+  }
+});
+
+it("updates updatedAt only for affected tables during migrations and row writes", async () => {
+  const root = await projectRoot();
+  vi.useFakeTimers();
+  vi.setSystemTime(1_767_312_000_000);
+  try {
+    await refreshBaseIndex(
+      root,
+      catalog(1, [
+        { name: "alpha", description: "First", createdAt: "2026-01-01T00:00:00.000Z" },
+        { name: "beta", description: "Second", createdAt: "2026-01-01T00:00:00.000Z" },
+      ]),
+    );
+    const initial = await readBaseIndex(root);
+    const alphaInitial = initial?.find((t) => t.name === "alpha")?.updatedAt;
+    const betaInitial = initial?.find((t) => t.name === "beta")?.updatedAt;
+    expect(alphaInitial).toBe("2026-01-02T00:00:00.000Z");
+    expect(betaInitial).toBe("2026-01-02T00:00:00.000Z");
+
+    vi.setSystemTime(1_767_398_400_000);
+    // A migration touching only beta leaves alpha's updatedAt unchanged.
+    await refreshBaseIndex(
+      root,
+      catalog(2, [
+        { name: "alpha", description: "First", createdAt: "2026-01-01T00:00:00.000Z" },
+        { name: "beta", description: "Second", createdAt: "2026-01-01T00:00:00.000Z" },
+      ]),
+      { touchedTables: ["beta"] },
+    );
+    const afterMigration = await readBaseIndex(root);
+    expect(afterMigration?.find((t) => t.name === "alpha")?.updatedAt).toBe(alphaInitial);
+    const betaAfterMigration = afterMigration?.find((t) => t.name === "beta")?.updatedAt;
+    expect(betaAfterMigration).toBe("2026-01-03T00:00:00.000Z");
+
+    vi.setSystemTime(1_767_484_800_000);
+    // A row write to alpha updates only alpha's updatedAt.
+    await touchBaseIndexTables(root, ["alpha"]);
+    const afterWrite = await readBaseIndex(root);
+    expect(afterWrite?.find((t) => t.name === "alpha")?.updatedAt).toBe("2026-01-04T00:00:00.000Z");
+    expect(afterWrite?.find((t) => t.name === "beta")?.updatedAt).toBe(betaAfterMigration);
+  } finally {
+    vi.useRealTimers();
     await NodeFSP.rm(root, { recursive: true, force: true });
   }
 });

@@ -1,11 +1,14 @@
 /**
- * [INPUT]: The authenticated chat shell and the App catalog.
- * [OUTPUT]: The /apps/base workspace route.
- * [POS]: Enters Base from the Apps directory without selecting a project first.
+ * [INPUT]: Legacy /apps/base route navigation.
+ * [OUTPUT]: Redirects /apps/base to /apps/space.
+ * [POS]: Keeps older Base workspace links working after Space replaces Base in the directory.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { createFileRoute } from "@tanstack/react-router";
-import { BaseWorkspace } from "../bottega/directory/base/BaseWorkspace";
+import { createFileRoute, Navigate } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/_chat/apps_/base")({ component: BaseWorkspace });
+function RedirectToSpace() {
+  return <Navigate to="/apps/space" replace />;
+}
+
+export const Route = createFileRoute("/_chat/apps_/base")({ component: RedirectToSpace });
