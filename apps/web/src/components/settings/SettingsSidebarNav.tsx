@@ -297,10 +297,21 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
     }
   };
 
+  const handleNavKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key !== "Escape" || event.nativeEvent.isComposing || event.keyCode === 229) return;
+    if (isSearching && event.target instanceof Node && event.currentTarget.contains(event.target)) {
+      event.preventDefault();
+      event.stopPropagation();
+      clearSearch();
+      searchInputRef.current?.focus();
+    }
+  };
+
   return (
     <nav
       {...navArea}
       role="navigation"
+      onKeyDown={handleNavKeyDown}
       className="flex min-h-0 flex-1 flex-col text-sidebar-foreground"
     >
       <SidebarContent className="overflow-x-hidden">

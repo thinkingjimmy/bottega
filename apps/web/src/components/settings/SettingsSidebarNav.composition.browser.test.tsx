@@ -98,6 +98,21 @@ it("keeps the query and results after opening a result on a wide layout", async 
   await userEvent.keyboard("{Escape}");
   await expect.element(search).toHaveValue("");
   await expect.element(page.getByRole("option", { name: /Theme accent/ })).not.toBeInTheDocument();
+  let documentEscapes = 0;
+  const countEscape = (event: KeyboardEvent) => {
+    if (event.key === "Escape") documentEscapes += 1;
+  };
+  document.addEventListener("keydown", countEscape);
+  using _listener = {
+    [Symbol.dispose]: () => document.removeEventListener("keydown", countEscape),
+  };
+  await search.fill("theme");
+  await userEvent.keyboard("{Tab}");
+  await expect.element(page.getByRole("button", { name: "Clear settings search" })).toHaveFocus();
+  await userEvent.keyboard("{Escape}");
+  await expect.element(search).toHaveValue("");
+  await expect.element(search).toHaveFocus();
+  expect(documentEscapes).toBe(0);
 });
 
 function renderNav() {
