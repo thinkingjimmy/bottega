@@ -1,5 +1,5 @@
 /**
- * [INPUT]: The patched Open Artifact 0.20.0 daemon, temporary isolated state directories, and loopback HTTP/Harness clients.
+ * [INPUT]: The patched Open Artifacts 0.26.3 daemon, temporary isolated state directories, and loopback HTTP/Harness clients.
  * [OUTPUT]: End-to-end checks for managed-mode boundaries, held-back upstream features, browser downloads, and 0.17.0 upgrade compatibility.
  * [POS]: Integration tests for Bottega's managed Open Artifact daemon and type servers.
  * [PROTOCOL]: Update this header when making changes.
@@ -217,6 +217,8 @@ it.live(
         const features = Array.isArray(hello.features) ? hello.features : [];
         expect(features).not.toContain("sample.create");
         expect(features).not.toContain("mcp.proxy");
+        expect(features).not.toContain("session.start");
+        expect(features).not.toContain("session.models");
 
         const harness = yield* Effect.acquireRelease(
           Effect.promise(() => connectHarness(daemon, async () => ({ opened: true }))),
@@ -233,6 +235,9 @@ it.live(
         const commentsTool = toolsList.tools.find((t) => t.name === "ArtifactComments");
         expect(artifactTool?.inputSchema?.properties?.action?.enum).not.toContain("share");
         expect(artifactTool?.inputSchema?.properties?.action?.enum).not.toContain("adopt");
+        expect(artifactTool?.inputSchema?.properties?.action?.enum).not.toContain("import");
+        expect(artifactTool?.inputSchema?.properties?.library_folder).toBeUndefined();
+        expect(artifactTool?.inputSchema?.properties?.source).toBeUndefined();
         expect(artifactTool?.inputSchema?.properties?.panel?.enum).toEqual(["export"]);
         expect(commentsTool?.inputSchema?.properties?.action?.enum).not.toContain("wait");
 
@@ -266,12 +271,47 @@ it.live(
           ["models.set", "POST", { provider: "openai", apiKey: "sk-test" }],
           ["grants.list", "GET", undefined],
           ["usage.summary", "GET", undefined],
+          ["webshare.status?id=art_1234567890", "GET", undefined],
+          ["webshare.start", "POST", { id: "art_1234567890" }],
+          ["sites", "GET", undefined],
+          ["shares?id=art_1234567890", "GET", undefined],
+          ["folders", "GET", undefined],
+          ["folders.create", "POST", { name: "Blocked" }],
+          ["folders.share", "POST", { id: "fld_1234567890", site: "default" }],
+          ["artifacts.assign", "POST", { id: "art_1234567890", session: "s" }],
+          ["artifacts.start", "POST", { id: "art_1234567890", adapter: "bottega" }],
+          ["harnesses.models?adapter=bottega", "GET", undefined],
+          ["artifacts.import", "POST", { url: "https://claude.ai/artifact/demo" }],
+          ["artifacts.thumbnail.pick", "POST", { id: "art_1234567890", picture: null }],
+          ["artifacts.thumbnail.view", "POST", { id: "art_1234567890" }],
         ] as const) {
           const response = yield* daemonJson(daemon, route, {
             method,
             ...(body ? { body } : {}),
           });
           expect(response.status).toBe(409);
+        }
+
+        for (const mcpMethod of [
+          "server/discover",
+          "events/list",
+          "events/poll",
+          "events/stream",
+        ] as const) {
+          const mcpBlocked = yield* httpJson(`${daemon.origin}/mcp`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${daemon.token}` },
+            body: {
+              jsonrpc: "2.0",
+              id: 1,
+              method: mcpMethod,
+              params: { _meta: { protocolVersion: "2026-07-28" } },
+            },
+          });
+          expect(mcpBlocked.status).toBe(404);
+          expect(mcpBlocked.body).toMatchObject({
+            error: { code: -32601 },
+          });
         }
 
         const homeResponse = yield* http.get(`${daemon.origin}/`);
@@ -282,6 +322,29 @@ it.live(
         yield* Effect.promise(() =>
           harness.call("session.attach", { session, workspace, title: "Managed Check" }),
         );
+
+        const blockedImport = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: { action: "import", source: "https://claude.ai/artifact/demo" },
+            caller: { session, workspace },
+          }),
+        )) as { error?: { code?: string } };
+        expect(blockedImport.error?.code).toBe("unsupported");
+
+        const readReference = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: {
+              action: "read",
+              type_url: "open-artifact://type/design",
+              path: "reference/canvas.md",
+            },
+            caller: { session, workspace },
+          }),
+        )) as { content?: string; error?: unknown };
+        expect(readReference.error).toBeUndefined();
+        expect(readReference.content).toContain("canvas.json");
 
         const publishAndBoot = (type: OpenArtifactTypeId, title: string) =>
           Effect.gen(function* () {
@@ -332,7 +395,7 @@ it.live(
         expect(localhostPage.hostname).toBe("localhost");
         expect(localhostPage.port).toBe(docs.page.port);
         expect(localhostPageUrl.hostname).toBe("localhost");
-        expect(localhostPage.searchParams.get("open_artifact_shell")).toBe(localhostOrigin);
+        expect(localhostPage.searchParams.get("open_artifacts_shell")).toBe(localhostOrigin);
         const localhostSession = yield* Effect.promise(() =>
           loopbackGet(Number(localhostPage.port), new URL("_api/session", localhostPage).pathname, {
             host: localhostPage.host,
@@ -346,6 +409,7 @@ it.live(
         });
         expect(docs.boot.computer).toMatchObject({ downloads: "browser" });
         expect(docs.boot.connectors).toBeUndefined();
+        expect(docs.boot.webShare).toBeUndefined();
 
         const lanShare = yield* daemonJson(daemon, "artifact.share", {
           method: "POST",
@@ -527,7 +591,7 @@ it.live(
         // Every bundled artifact type and the Shell must resolve their derived Bottega bundle
         // rather than falling back to the unpatched upstream entry point.
         const shellEntryMatch =
-          /src="(\/_open-artifact\/shell\/assets\/bottega-shell-[a-f0-9]{64}\.js)"/.exec(
+          /src="(\/_open-artifacts\/shell\/assets\/bottega-shell-[a-f0-9]{64}\.js)"/.exec(
             shell127.text,
           );
         expect(shellEntryMatch?.[1]).toBeTruthy();
@@ -545,7 +609,7 @@ it.live(
         for (const type of OPEN_ARTIFACT_TYPE_IDS) {
           const editorHtml = yield* (yield* http.get(bootedByType[type].page.href)).text;
           const entryPattern = new RegExp(
-            `src="(\\/_open-artifact\\/editors\\/${type}\\/assets\\/bottega-${type}-[a-f0-9]{64}\\.js)"`,
+            `src="(\\/_open-artifacts\\/editors\\/${type}\\/assets\\/bottega-${type}-[a-f0-9]{64}\\.js)"`,
           );
           const editorEntryMatch = entryPattern.exec(editorHtml);
           expect(editorEntryMatch?.[1]).toBeTruthy();
