@@ -73,6 +73,8 @@ export type VoiceInputSessionSnapshot = {
   readonly target: VoiceInputTarget | null;
   /** Wall-clock start of the current recording, so every view shows the same elapsed time. */
   readonly recordingStartedAt: number | null;
+  /** The draft already held text when this recording began, so its meter must not cover it. */
+  readonly draftHadText: boolean;
 };
 
 export type VoiceInputSessionActivity = {
@@ -124,6 +126,7 @@ export class VoiceInputSession {
     state: IDLE_VOICE_STATE,
     target: null,
     recordingStartedAt: null,
+    draftHadText: false,
   };
   private activity = SILENT_ACTIVITY;
   // Kept here, not in a meter, so a meter that remounts (a thread switch) draws the same recording.
@@ -322,7 +325,8 @@ export class VoiceInputSession {
     this.onSpeechStatus = onSpeechStatus;
     this.levelHistory.fill(0);
     this.publishActivity(SILENT_ACTIVITY);
-    this.publish({ ...this.snapshot, target });
+    const draftHadText = (target.readDraft()?.text.trim().length ?? 0) > 0;
+    this.publish({ ...this.snapshot, target, draftHadText });
     return this.controller.start();
   }
 
@@ -482,6 +486,7 @@ const IDLE_SNAPSHOT: VoiceInputSessionSnapshot = {
   state: IDLE_VOICE_STATE,
   target: null,
   recordingStartedAt: null,
+  draftHadText: false,
 };
 const noSubscription = () => () => {};
 
