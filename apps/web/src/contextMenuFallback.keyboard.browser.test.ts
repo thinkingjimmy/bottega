@@ -71,3 +71,41 @@ it("activates the focused action with Space or Enter", async () => {
   press("Enter");
   await expect(second).resolves.toBe("rename");
 });
+
+// bottega: Verify keyboard navigation and activation across the adaptive horizontal quick-action bar.
+it("navigates the adaptive quick-action bar with arrows and activates the selected item", async () => {
+  using _fixture = setup();
+  const quickMenu = [
+    { id: "pin", label: "Pin thread", shortLabel: "Pin", icon: "pin", quickAction: true },
+    {
+      id: "settle",
+      label: "Settle thread",
+      shortLabel: "Settle",
+      icon: "circle-check",
+      quickAction: true,
+    },
+    {
+      id: "popout",
+      label: "Pop out into window",
+      shortLabel: "Pop out",
+      icon: "square-arrow-out-up-right",
+      quickAction: true,
+    },
+    { id: "rename", label: "Rename", icon: "pencil" },
+  ] as const;
+
+  const result = showContextMenuFallback(quickMenu, { x: 20, y: 20 }, "keyboard");
+
+  expect(document.activeElement?.getAttribute("aria-label")).toBe("Pin thread");
+  press("ArrowRight");
+  expect(document.activeElement?.getAttribute("aria-label")).toBe("Settle thread");
+  press("ArrowRight");
+  expect(document.activeElement?.getAttribute("aria-label")).toBe("Pop out into window");
+  press("ArrowDown");
+  expect(label()).toBe("Rename");
+  press("ArrowUp");
+  expect(document.activeElement?.getAttribute("aria-label")).toBe("Pin thread");
+  press("ArrowRight");
+  press("Enter");
+  await expect(result).resolves.toBe("settle");
+});

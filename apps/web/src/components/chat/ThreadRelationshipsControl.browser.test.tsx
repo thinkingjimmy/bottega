@@ -98,7 +98,11 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 
 import { render } from "../../../test/render";
 import { isMacPlatform } from "../../lib/utils";
-import { selectThreadRightPanelState, useRightPanelStore } from "../../rightPanelStore";
+import {
+  selectThreadPanelOpen,
+  selectThreadRightPanelState,
+  useRightPanelStore,
+} from "../../rightPanelStore";
 import { makeThreadProjectionFixture } from "../../test-fixtures";
 import { ToastProvider } from "../ui/toast";
 import { ThreadRelationshipsPanel } from "./ThreadRelationshipsControl";
@@ -271,4 +275,75 @@ it("opens an idle child beside the thread, and in its place with the modifier", 
     expect(screen.router?.state.location.pathname).toBe("/local/omitted-child"),
   );
   expect(panel().surfaces).toHaveLength(1);
+});
+
+// bottega: The right-rail subagents launcher opens Subagents, dismisses the details popover, keeps Lineage expanded, and tracks active state.
+it("opens subagents in panel from the right rail, dismisses popover, and reflects active state", async () => {
+  setup();
+  const projection = makeThreadProjectionFixture();
+  const childId = ThreadId.make("running-child");
+  const envId = EnvironmentId.make("local");
+  const panelRef = scopeThreadRef(envId, projection.thread.id);
+  state.projection = {
+    ...projection,
+    subagents: [
+      {
+        id: NodeId.make("agent-running"),
+        threadId: projection.thread.id,
+        runId: null,
+        parentNodeId: NodeId.make("parent"),
+        origin: "app_owned",
+        createdBy: "agent",
+        driver: "codex",
+        providerInstanceId: projection.thread.providerInstanceId,
+        providerThreadId: null,
+        childThreadId: childId,
+        nativeTaskRef: null,
+        prompt: "Inspect the change",
+        title: "Running child",
+        model: null,
+        status: "running",
+        result: null,
+        startedAt: projection.thread.updatedAt,
+        completedAt: null,
+        updatedAt: projection.thread.updatedAt,
+      },
+    ],
+  };
+  useRightPanelStore.getState().setThreadPanelOpen(panelRef, "popover", true);
+
+  await using screen = await render(
+    <ThreadRelationshipsPanel
+      environmentId={envId}
+      threadId={projection.thread.id}
+      showLineage
+      showSideChats
+    />,
+  );
+
+  const lineageToggle = screen.getByRole("button", { name: /^Lineage/ });
+  const openPanelBtn = screen.getByRole("button", { name: "Open subagents in panel" });
+  await expect.element(lineageToggle).toHaveAttribute("aria-expanded", "true");
+  await expect.element(openPanelBtn).not.toHaveAttribute("data-active");
+
+  await openPanelBtn.click();
+
+  expect(
+    selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, panelRef),
+  ).toMatchObject({
+    isOpen: true,
+    activeSurfaceId: "subagents",
+  });
+  expect(
+    selectThreadPanelOpen(
+      useRightPanelStore.getState().threadPanelVisibilityByThreadKey,
+      panelRef,
+      "popover",
+    ),
+  ).toBe(false);
+  await expect.element(lineageToggle).toHaveAttribute("aria-expanded", "true");
+  await expect.element(openPanelBtn).toHaveAttribute("data-active", "true");
+
+  useRightPanelStore.getState().close(panelRef);
+  await expect.element(openPanelBtn).not.toHaveAttribute("data-active");
 });

@@ -77,7 +77,7 @@ function linkStateOf(link: ThreadPullRequestLink): "open" | "merged" | "closed" 
 /**
  * Assigns each thread PR link to at most one displayed local repository.
  * Only a PR on the repository's current checked-out branch becomes `currentBranchPr`;
- * same-repository PRs from other branches stay in `otherBranchLinks` with a branch label.
+ * same-repository PRs from other branches stay in `otherBranchLinks` below a dashed divider.
  */
 export function partitionThreadPullRequests(input: {
   readonly threadLinks: ReadonlyArray<ThreadPullRequestLink>;

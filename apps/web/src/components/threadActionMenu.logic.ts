@@ -42,6 +42,9 @@ export type ThreadActionMenuId =
   | "copy-branch"
   | "copy-thread"
   | "copy-thread-id"
+  // bottega: Submenu container ids for Bottega's compact thread context menu.
+  | "organize"
+  | "more"
   | "archive"
   | "discard-draft"
   | "delete";

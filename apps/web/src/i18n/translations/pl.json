@@ -3353,6 +3353,7 @@
   ],
   "2324770ba91371ac": "Adres URL punktu końcowego",
   "23272f8283b03525": "Szukaj modeli...",
+  "232e5d23fb153493": "Archiwizuj",
   "2336aeedb9bb9c14": "Uwaga",
   "2340ea100bf80a50": "Tura zatrzymana; proces agenta nadal działa",
   "234204b40d0639b7": "Scalanie...",
@@ -6763,6 +6764,7 @@
   "42ff19246a0c0d5e": "Let other AI apps use Bottega",
   "43002d6d6a79237b": "add pair backend host code ssh config agent tunnel saved bottega connect",
   "43095f2635761bf7": "Wyłączone.",
+  "431308d218db86fe": "Otwórz",
   "4313846f0ecda368": "mowa głos tłumacz angielski auto wykryj",
   "431afaa7ca10fdc8": "Nie udało się dotrzeć do tego środowiska przez Bottega Connect z tego konta.",
   "4324218013bcca9f": [
@@ -8068,6 +8070,7 @@
   ],
   "4f35510f82831e79": "Eksplorator plików",
   "4f398ee8df133b95": "Show frame in flat view",
+  "4f3d891055718444": "Wróć",
   "4f49577c70e87d24": [
     [
       "count",
@@ -11093,6 +11096,7 @@
       }
     ]
   ],
+  "6b761ab28d72b8aa": "Zmień nazwę",
   "6b790262919a7486": [
     [
       "count",
@@ -13441,6 +13445,7 @@
   "804788512db53b4b": ["Podłącz ", ["target"]],
   "8048ae6fddf973ba": "Nie udało się uzyskać tokena sesji Bottega Connect.",
   "8049e9ba2e8b4867": "Token parowania",
+  "804d8168158b06d7": "Nieprzeczytane",
   "8052c2981bcf08c8": "Zaktualizuj przez rebase",
   "805ab2a23801be1d": "szablon, opcjonalnie",
   "805d4132c9755233": "Wersje nie zostały sprawdzone. Połącz hosta ponownie i sprawdź wersje.",
@@ -14580,6 +14585,7 @@
     ]
   ],
   "8c1ea46356f640a8": "Zmniejsz interwał sprawdzania kondycji dostawcy",
+  "8c227cefbe4a2413": "Porządkuj",
   "8c2d81e40e6a8454": [
     {
       "i": 1,
@@ -15126,6 +15132,7 @@
   "92d06a062c5b5236": "Dodaj środowisko",
   "92d17671e6a4dff8": "Odtwórz podgląd",
   "92dc35c84197a455": "Kolor akcentu",
+  "92dd69c6408f806f": "Gotowe",
   "92e0c20d16914811": "Etykiety",
   "92e49aaf78e105ee": ["Uruchomiono przepływ pracy: ", ["title"]],
   "92e7ba839f4303ed": "Nie udało się usunąć motywu",
@@ -16178,6 +16185,7 @@
       }
     ]
   ],
+  "9e2f66689e873648": "Nowe okno",
   "9e34245727330291": "Inne sposoby",
   "9e36adf4dc5897ed": "Wyłącz",
   "9e38d44d094d1f21": ["Opcja ", ["position"], " wymaga identyfikatora."],
@@ -18973,6 +18981,7 @@
   "b7e29968f38abad9": "When on, this computer won't run agents itself and other devices won't be able to reach it. Changing this restarts Bottega.",
   "b7ea7dfbb8ca647c": "Nd",
   "b7fc3c8b11777d62": ["Otwórz ", ["name"]],
+  "b7febfcb374a6d78": "Więcej",
   "b80079f025b79057": [
     "Ta wersja ",
     ["build"],
@@ -23754,6 +23763,7 @@
   "e52d745db2bfc09c": [["minutes"], "m ", ["seconds"], "s"],
   "e52ff92016010426": "Nie udało się odebrać strumienia urządzenia. Połącz się ponownie, aby spróbować ponownie.",
   "e5303c69b96c06dc": "Przejrzyj zmiany",
+  "e531f0d736f9121a": "Przypnij",
   "e53926e46882fb86": "powiadomienie toast wyskakujące zakończenie wejście zatwierdzenie niepowodzenie",
   "e53a08b8508be90d": "Wybierz komputer, aby nim zarządzać.",
   "e53f6cbec5550e10": "wznów uruchomione aktywne przerwane praca restart ponowne uruchomienie maszyna awaria pulpit aktualizacja automatycznie",
@@ -26350,6 +26360,7 @@
   "ff2669e4562b9ec4": "Pozycja odtwarzania nagrania",
   "ff2683cc0fc0098e": ["Dodaj ", ["name"], " do ulubionych"],
   "ff2be1207818c3c8": "Wybierz, co może robić",
+  "ff386d34ad74ac8d": "Odepnij",
   "ff4ad0fdb7121f7d": "Zmniejsz interwał sprawdzania stanu dostawcy",
   "ff4b7df4c8768bb9": [["names"], " zareagowali emoji kciuka w górę"],
   "ff4de7e6d83a4e9b": "Requested a fix for artboard errors",

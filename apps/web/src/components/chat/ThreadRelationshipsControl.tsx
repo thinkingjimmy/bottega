@@ -50,7 +50,6 @@ import {
   GitForkIcon,
   MessagesSquareIcon,
   MoreHorizontalIcon,
-  PanelRightIcon,
   PlusIcon,
   SquareIcon,
   UnplugIcon,
@@ -89,7 +88,6 @@ import { ThreadLineageWorkflowRow } from "./ThreadLineageWorkflowRow";
 import { reconcileProjectedSubagent } from "./threadSubagentsPanel.logic";
 import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
 import { openSideThread, resolveThreadOpenRoute } from "../../lib/sideChatPane";
-import { useRightPanelStore } from "../../rightPanelStore";
 
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "../ui/tooltip";
@@ -99,6 +97,11 @@ import { Spinner } from "../ui/spinner";
 import { cn } from "~/lib/utils";
 // bottega: Align lineage and side-chat folding with the unified thread details collapsible section.
 import { ThreadDetailsStoredCollapsibleSection } from "~/bottega/composer/ThreadDetailsCollapsibleSection";
+// bottega: Move the subagents panel launcher to the right rail with popover-dismiss and active-panel sync.
+import {
+  ThreadDetailsLineagePanelAction,
+  ThreadDetailsLineageSectionIcon,
+} from "~/bottega/composer/ThreadDetailsLineagePanelAction";
 // bottega: Render subdued level-2 lineage group headers and text-aligned level-3 indentation.
 import {
   THREAD_DETAILS_LINEAGE_NESTED_LIST_CLASS,
@@ -1137,52 +1140,31 @@ export function ThreadRelationshipsPanel(props: {
     runningCount > 0
       ? gt`Lineage · ${{ runningCount }} running`
       : gt({ context: "thread details section: parent and child agents" })`Lineage`;
-  const lineageActions =
-    hasSubagents || canDetach ? (
-      <div className="flex items-center gap-0.5">
-        {hasSubagents ? (
-          <SharedTooltipTrigger
-            render={
-              <ThreadDetailsControl
-                size="icon-xs"
-                variant="ghost"
-                part="icon"
-                aria-label={gt`Open subagents in panel`}
-                onClick={() => useRightPanelStore.getState().open(ref, "subagents")}
-              />
-            }
-            label={gt`Open subagents in panel`}
-            side="left"
-          >
-            <PanelRightIcon className="size-3.5" />
-          </SharedTooltipTrigger>
-        ) : null}
-        {canDetach ? (
-          <Menu>
-            <MenuTrigger
-              render={
-                <ThreadDetailsControl
-                  size="icon-xs"
-                  variant="ghost"
-                  part="icon"
-                  aria-label={gt`More thread actions`}
-                  disabled={busyAction !== null}
-                />
-              }
-            >
-              <MoreHorizontalIcon className="size-3.5" />
-            </MenuTrigger>
-            {/* bottega: Anchor the menu to the trigger's start edge now that header actions sit beside the title. */}
-            <MenuPopup align="start" className="min-w-60 max-w-(--available-width)">
-              <MenuItem onClick={() => void detach()}>
-                <UnplugIcon className="size-3.5" />
-                <T>Disconnect agent session</T>
-              </MenuItem>
-            </MenuPopup>
-          </Menu>
-        ) : null}
-      </div>
-    ) : null;
+  // bottega: Keep only the disconnect menu beside the title; the subagents panel launcher moves to the right rail.
+  const lineageActions = canDetach ? (
+    <Menu>
+      <MenuTrigger
+        render={
+          <ThreadDetailsControl
+            size="icon-xs"
+            variant="ghost"
+            part="icon"
+            aria-label={gt`More thread actions`}
+            disabled={busyAction !== null}
+          />
+        }
+      >
+        <MoreHorizontalIcon className="size-3.5" />
+      </MenuTrigger>
+      {/* bottega: Anchor the menu to the trigger's start edge now that header actions sit beside the title. */}
+      <MenuPopup align="start" className="min-w-60 max-w-(--available-width)">
+        <MenuItem onClick={() => void detach()}>
+          <UnplugIcon className="size-3.5" />
+          <T>Disconnect agent session</T>
+        </MenuItem>
+      </MenuPopup>
+    </Menu>
+  ) : null;
   const lineageBody = (
     <>
       {delegatedFrom === undefined ? null : (
@@ -1232,14 +1214,14 @@ export function ThreadRelationshipsPanel(props: {
   return (
     <TooltipProvider>
       {lineageVisible ? (
-        // bottega: Delegate persisted collapse state and item count summary to Bottega's section component.
+        // bottega: Delegate persisted collapse state, right-rail panel launcher, and item count summary to Bottega's section component.
         <ThreadDetailsStoredCollapsibleSection
           sectionId="lineage"
           headingId="thread-details-lineage-heading"
           bodyId="thread-details-lineage-body"
           title={lineageTitle}
           accessibleTitle={lineageTitle}
-          icon={<GitForkIcon aria-hidden />}
+          icon={<ThreadDetailsLineageSectionIcon runningCount={runningCount} />}
           counts={[
             related.length,
             active.length,
@@ -1249,6 +1231,9 @@ export function ThreadRelationshipsPanel(props: {
             delegatedFrom !== undefined ? 1 : 0,
           ]}
           actions={lineageActions}
+          trailingAction={
+            hasSubagents ? <ThreadDetailsLineagePanelAction threadRef={ref} /> : undefined
+          }
           data-thread-relationships-panel
         >
           {lineageBody}

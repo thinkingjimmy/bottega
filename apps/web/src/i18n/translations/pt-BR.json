@@ -3185,6 +3185,7 @@
   ],
   "2324770ba91371ac": "URL do endpoint",
   "23272f8283b03525": "Pesquisar modelos...",
+  "232e5d23fb153493": "Arquivar",
   "2336aeedb9bb9c14": "Nota",
   "2340ea100bf80a50": "Turno parado; o processo do agente continuou em execução",
   "234204b40d0639b7": "Mesclando...",
@@ -6437,6 +6438,7 @@
   "42ff19246a0c0d5e": "Let other AI apps use Bottega",
   "43002d6d6a79237b": "adicionar parear backend host código ssh config agente túnel salvo bottega connect",
   "43095f2635761bf7": "Desativado.",
+  "431308d218db86fe": "Reabrir",
   "4313846f0ecda368": "fala voz traduzir inglês detectar automaticamente",
   "431afaa7ca10fdc8": "Não foi possível acessar esse ambiente pelo Bottega Connect com esta conta.",
   "4324218013bcca9f": [
@@ -7656,6 +7658,7 @@
   ],
   "4f35510f82831e79": "Explorador de arquivos",
   "4f398ee8df133b95": "Show frame in flat view",
+  "4f3d891055718444": "Voltar",
   "4f49577c70e87d24": [
     [
       "count",
@@ -10475,6 +10478,7 @@
       }
     ]
   ],
+  "6b761ab28d72b8aa": "Renomear",
   "6b790262919a7486": [
     [
       "count",
@@ -12691,6 +12695,7 @@
   "804788512db53b4b": ["Vincular ", ["target"]],
   "8048ae6fddf973ba": "Não foi possível obter o token de sessão do Bottega Connect.",
   "8049e9ba2e8b4867": "Token de pareamento",
+  "804d8168158b06d7": "Não lido",
   "8052c2981bcf08c8": "Atualizar com rebase",
   "805ab2a23801be1d": "template, opcional",
   "805d4132c9755233": "As versões não foram verificadas. Reconecte o host e verifique as versões.",
@@ -13786,6 +13791,7 @@
     ]
   ],
   "8c1ea46356f640a8": "Diminuir o intervalo de verificação dos provedores",
+  "8c227cefbe4a2413": "Organizar",
   "8c2d81e40e6a8454": [
     {
       "i": 1,
@@ -14319,6 +14325,7 @@
   "92d06a062c5b5236": "Adicionar ambiente",
   "92d17671e6a4dff8": "Reproduzir prévia",
   "92dc35c84197a455": "Cor de destaque",
+  "92dd69c6408f806f": "Concluir",
   "92e0c20d16914811": "Rótulos",
   "92e49aaf78e105ee": ["Workflow iniciado: ", ["title"]],
   "92e7ba839f4303ed": "Não foi possível remover o tema",
@@ -15305,6 +15312,7 @@
       }
     ]
   ],
+  "9e2f66689e873648": "Janela",
   "9e34245727330291": "Outras formas",
   "9e36adf4dc5897ed": "Desligar",
   "9e38d44d094d1f21": ["A opção ", ["position"], " precisa de um ID."],
@@ -17893,6 +17901,7 @@
   "b7e29968f38abad9": "When on, this computer won't run agents itself and other devices won't be able to reach it. Changing this restarts Bottega.",
   "b7ea7dfbb8ca647c": "Do",
   "b7fc3c8b11777d62": ["Abrir ", ["name"]],
+  "b7febfcb374a6d78": "Mais",
   "b80079f025b79057": [
     "Esta build ",
     ["build"],
@@ -22316,6 +22325,7 @@
   "e52d745db2bfc09c": [["minutes"], "min ", ["seconds"], "s"],
   "e52ff92016010426": "Não foi possível receber o stream do dispositivo. Reconecte para tentar novamente.",
   "e5303c69b96c06dc": "Revisar alterações",
+  "e531f0d736f9121a": "Fixar",
   "e53926e46882fb86": "notificação aviso pop-up conclusão resposta aprovação falha",
   "e53a08b8508be90d": "Selecione uma máquina para gerenciá-la.",
   "e53f6cbec5550e10": "retomar em execução ativo interrompido trabalho reiniciar reboot máquina falha atualização do desktop automaticamente",
@@ -24782,6 +24792,7 @@
   "ff2669e4562b9ec4": "Posição de reprodução da gravação",
   "ff2683cc0fc0098e": ["Adicionar ", ["name"], " aos favoritos"],
   "ff2be1207818c3c8": "Escolha o que ele pode fazer",
+  "ff386d34ad74ac8d": "Desafixar",
   "ff4ad0fdb7121f7d": "Diminuir o intervalo de verificação dos provedores",
   "ff4b7df4c8768bb9": [["names"], " reagiu com o emoji de joinha"],
   "ff4de7e6d83a4e9b": "Correção de erros nas pranchetas solicitada",

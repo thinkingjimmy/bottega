@@ -113,7 +113,6 @@ function OtherBranchPullRequestRow({
           parsed,
         ) ?? fallbackProject)
       : fallbackProject);
-  const branchName = link.snapshot?.headBranch ?? null;
   const stopWatching =
     link.watch === undefined
       ? undefined
@@ -129,25 +128,29 @@ function OtherBranchPullRequestRow({
             },
           });
 
+  const baseStatus = prStatusIndicator(pr, linked?.sourceControlProvider, messages);
+  const snapshotBranchSummary = link.snapshot?.headBranch
+    ? link.snapshot.baseBranch
+      ? `${link.snapshot.baseBranch} ← ${link.snapshot.headBranch}`
+      : link.snapshot.headBranch
+    : null;
+  const status =
+    baseStatus && snapshotBranchSummary
+      ? { ...baseStatus, tooltip: `${baseStatus.tooltip} (${snapshotBranchSummary})` }
+      : baseStatus;
+
   return (
     <ThreadDetailsPrRow
       environmentId={environmentId}
       pr={pr}
       number={link.number}
       reference={link}
-      status={prStatusIndicator(pr, linked?.sourceControlProvider, messages)}
+      status={status}
       project={resolvedProject}
       label={`#${link.number}${pr?.title ? `: ${pr.title}` : ""}`}
       onOpen={(event) => openPrLink(event, link.url)}
       onStopWatching={stopWatching}
       composerTarget={composerTarget}
-      metaBadge={
-        branchName ? (
-          <span className="min-w-0 truncate rounded bg-muted px-1.5 py-0.5 font-mono text-2xs text-muted-foreground">
-            {branchName}
-          </span>
-        ) : null
-      }
       {...(onActed ? { onActed } : {})}
     />
   );
