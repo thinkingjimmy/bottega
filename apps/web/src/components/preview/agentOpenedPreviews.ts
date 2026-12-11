@@ -103,6 +103,24 @@ export function revealServerTabs(
   }
 }
 
+const isHiddenFromPanel = (session: PreviewSessionSnapshot, closingTabIds: ReadonlySet<string>) =>
+  (session.runtime === "server" && session.reveal === false) || closingTabIds.has(session.tabId);
+
+/** The tab the browser shortcut opens: never one an agent keeps in the background or one closing. */
+export function panelBrowserTabId(
+  state: ThreadPreviewState,
+  panelTabId: string | null,
+): string | null {
+  const shown = (session: PreviewSessionSnapshot | undefined) =>
+    session && !isHiddenFromPanel(session, state.closingTabIds) ? session : undefined;
+  return (
+    shown(state.activeTabId ? state.sessions[state.activeTabId] : undefined)?.tabId ??
+    shown(panelTabId ? state.sessions[panelTabId] : undefined)?.tabId ??
+    Object.values(state.sessions).findLast((session) => shown(session))?.tabId ??
+    null
+  );
+}
+
 /**
  * Keeps a thread's browser panel tabs and floating browser in step with its
  * preview sessions. Server-hosted sessions are only complete once the first
@@ -141,13 +159,12 @@ export function followPreviewSessions(
     new Set(
       sessions
         // bottega: Design tabs enter the panel on the transport chosen by this client.
-        .filter(
-          (session) =>
-            state.closingTabIds.has(session.tabId) ||
-            (!readOnly &&
-              ((session.runtime === "server" && session.reveal === false) ||
-                (session.artifactItemId !== undefined &&
-                  (session.runtime === "desktop" || nativeDesign)))),
+        .filter((session) =>
+          readOnly
+            ? state.closingTabIds.has(session.tabId)
+            : isHiddenFromPanel(session, state.closingTabIds) ||
+              (session.artifactItemId !== undefined &&
+                (session.runtime === "desktop" || nativeDesign)),
         )
         .map((session) => session.tabId),
     ),
