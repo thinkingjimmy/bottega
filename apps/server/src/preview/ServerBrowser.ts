@@ -414,6 +414,8 @@ export class ServerBrowser extends Context.Service<
       readonly quality: number;
       readonly canOperate: boolean;
       readonly canSendArtifactFeedback?: boolean;
+      // bottega: Auth session owning this preview viewer for session-scoped artifact events.
+      readonly authSessionId?: string;
       // bottega: Desktop renders its local browser without a screencast.
       readonly controlsOnly?: boolean;
       readonly paused?: boolean;
@@ -450,6 +452,7 @@ interface ViewerState {
   readonly canOperate: boolean;
   readonly controlsOnly: boolean;
   readonly canSendArtifactFeedback: boolean;
+  readonly authSessionId?: string | undefined;
   readonly pressedKeys: Map<string, { key: string; code: string }>;
   readonly pressedButtons: Map<"left" | "middle" | "right", { x: number; y: number }>;
   /** Handle for the guarded select under a held left press; its release offers the menu. */
@@ -1514,38 +1517,61 @@ const make = Effect.gen(function* () {
       captureLock: Promise.resolve(),
       capturing: 0,
     };
-    // bottega: Bind feedback to the controller of this managed Design tab.
+    // bottega: Bind feedback and Ask-agent bridging to the controller of this managed artifact tab.
     if (artifactFeedback && snapshot.artifactItemId && "url" in snapshot.navStatus) {
       const shell = URL.parse(snapshot.navStatus.url);
-      if (shell)
-        await artifactFeedback.guardStream(page, shell, async () => {
+      if (shell) {
+        const isSpaceSurface = tab.threadId.startsWith("space-artifact-");
+        const resolveAuthorizedSession = async (): Promise<string | null> => {
           const controller = tab.control.controller;
           if (controller !== null) {
-            return [...tab.viewers].some(
+            const activeViewer = [...tab.viewers].find(
               (viewer) => viewer.id === controller && viewer.canSendArtifactFeedback,
             );
+            return activeViewer ? (activeViewer.authSessionId ?? "local") : null;
           }
-          if (!tab.desktop || tab.closing || tab.agentOperating || !authSessions) return false;
-          const authorized = await runPromise(
+          if (!tab.desktop || tab.closing || tab.agentOperating || !authSessions) return null;
+          const desktopSessionId = await runPromise(
             Effect.gen(function* () {
               const sessions = yield* authSessions.listActive();
-              return (
-                sessions.some(
-                  (session) =>
-                    session.subject === "desktop-bootstrap" &&
-                    session.method === "bearer-access-token" &&
-                    session.connected &&
-                    session.scopes.includes(AuthPreviewOperateScope) &&
-                    session.scopes.includes(AuthOrchestrationOperateScope),
-                ) &&
-                (yield* desktopChannel.isAttached({ threadId: tab.threadId, tabId: tab.tabId }))
+              const matched = sessions.find(
+                (session) =>
+                  session.subject === "desktop-bootstrap" &&
+                  session.method === "bearer-access-token" &&
+                  session.connected &&
+                  session.scopes.includes(AuthPreviewOperateScope) &&
+                  session.scopes.includes(AuthOrchestrationOperateScope),
               );
-            }).pipe(Effect.orElseSucceed(() => false)),
+              if (!matched) return null;
+              const attached = yield* desktopChannel.isAttached({
+                threadId: tab.threadId,
+                tabId: tab.tabId,
+              });
+              return attached ? matched.sessionId : null;
+            }).pipe(Effect.orElseSucceed(() => null)),
           );
-          return (
-            authorized && !tab.closing && !tab.agentOperating && tab.control.controller === null
-          );
-        });
+          return desktopSessionId !== null &&
+            !tab.closing &&
+            !tab.agentOperating &&
+            tab.control.controller === null
+            ? desktopSessionId
+            : null;
+        };
+        await artifactFeedback.guardStream(
+          page,
+          shell,
+          async () => (await resolveAuthorizedSession()) !== null,
+          {
+            mode: isSpaceSurface ? "space" : "thread",
+            resolveSessionId: resolveAuthorizedSession,
+            ...(snapshot.artifactThreadId !== undefined
+              ? { sourceThreadId: snapshot.artifactThreadId }
+              : isSpaceSurface
+                ? {}
+                : { sourceThreadId: tab.threadId }),
+          },
+        );
+      }
     }
     if (!desktop)
       cdp.on("Fetch.authRequired", (event) =>
@@ -3960,6 +3986,7 @@ const make = Effect.gen(function* () {
       canOperate: input.canOperate,
       controlsOnly,
       canSendArtifactFeedback: input.canSendArtifactFeedback === true,
+      ...(input.authSessionId !== undefined ? { authSessionId: input.authSessionId } : {}),
       pressedKeys: new Map(),
       pressedButtons: new Map(),
       selectPress: null,

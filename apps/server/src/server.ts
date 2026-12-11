@@ -112,6 +112,7 @@ import * as TerminalManager from "./terminal/Manager.ts";
 import * as McpHttpServer from "./mcp/McpHttpServer.ts";
 // bottega: Own one Design daemon per server installation.
 import * as OpenArtifact from "./openArtifact/Adapter.ts";
+import * as OpenArtifactThumbnails from "./openArtifact/Thumbnails.ts";
 import * as ArtifactFeedbackAuthorization from "./openArtifact/FeedbackAuthorization.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as PeerForwarding from "./peer/PeerForwarding.ts";
@@ -970,6 +971,8 @@ const layerMakeRoutes = Layer.mergeAll(
     ServerHttp.layerAttachmentUploadRoute,
     // bottega: Serve read-only, sandboxed App and runtime assets.
     AppAssets.layer,
+    // bottega: Serve authenticated Open Artifact thumbnails for Space cards.
+    OpenArtifactThumbnails.layer,
     GuestHttp.layer,
     LinkThreadHttp.layer,
     DeviceHubProxy.layer,

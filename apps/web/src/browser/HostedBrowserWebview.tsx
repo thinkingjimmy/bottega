@@ -6,6 +6,8 @@ import type {
 import { useShallow } from "zustand/react/shallow";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
+// bottega: Hide Ask agent in Thread previews and bridge Ask agent clicks in Space desktop webviews.
+import { useArtifactWebviewBridge } from "~/bottega/artifacts/artifactWebviewBridge";
 import { previewBridge } from "~/components/preview/previewBridge";
 import {
   preventThumbButtonFocus,
@@ -149,6 +151,8 @@ export function HostedBrowserWebview(props: {
   }, [runtimeTabId, serverZoomFactor]);
 
   const [webviewGeneration, setWebviewGeneration] = useState(0);
+  // bottega: Align Desktop Electron webview Open Artifact toolbars with Thread/Space interaction rules.
+  useArtifactWebviewBridge({ webviewRef, threadRef, tabId, runtimeTabId, webviewGeneration });
   const [recoverySrc, setRecoverySrc] = useState(initialSrc);
   const active = presentation.visible && presentation.rect !== null;
   const shown = active || pictureInPicture;

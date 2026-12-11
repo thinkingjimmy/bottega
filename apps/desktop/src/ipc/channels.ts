@@ -105,6 +105,11 @@ export const PREVIEW_RESET_ZOOM_CHANNEL = "desktop:preview-reset-zoom";
 export const PREVIEW_SET_ZOOM_FACTOR_CHANNEL = "desktop:preview-set-zoom-factor";
 export const PREVIEW_HARD_RELOAD_CHANNEL = "desktop:preview-hard-reload";
 export const PREVIEW_SET_COLOR_SCHEME_CHANNEL = "desktop:preview-set-color-scheme";
+// bottega: Propagate typed Open Artifact surface rules and authenticated bridge events for Electron previews.
+export const PREVIEW_SET_ARTIFACT_BRIDGE_CHANNEL = "desktop:preview-set-artifact-bridge";
+export const PREVIEW_RESOLVE_ARTIFACT_BRIDGE_REQUEST_CHANNEL =
+  "desktop:preview-resolve-artifact-bridge-request";
+export const PREVIEW_ARTIFACT_BRIDGE_EVENT_CHANNEL = "desktop:preview-artifact-bridge-event";
 export const PREVIEW_SET_AUDIO_MUTED_CHANNEL = "desktop:preview-set-audio-muted";
 export const PREVIEW_FIND_IN_PAGE_CHANNEL = "desktop:preview-find-in-page";
 export const PREVIEW_STOP_FIND_IN_PAGE_CHANNEL = "desktop:preview-stop-find-in-page";

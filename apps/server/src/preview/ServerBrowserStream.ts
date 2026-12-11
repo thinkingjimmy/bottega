@@ -112,6 +112,8 @@ const makeHandler = Effect.fnUntraced(function* (browser: ServerBrowser.ServerBr
           // bottega: Sending Design feedback starts or queues an agent turn.
           canSendArtifactFeedback:
             canOperate && session.scopes.includes(AuthOrchestrationOperateScope),
+          // bottega: Scope artifact interaction events to the initiating viewer's auth session.
+          authSessionId: session.sessionId,
           maxWidth: intParam(params, "maxWidth", 1280, 7680),
           maxHeight: intParam(params, "maxHeight", 800, 4320),
           quality: intParam(params, "quality", DEFAULT_QUALITY, 100),

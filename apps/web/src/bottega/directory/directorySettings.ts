@@ -14,6 +14,7 @@ import { developerAppSettingsPaths } from "./settings/paths";
 
 export const DEVELOPER_APP_ENTRIES = ["pull-requests", "issues"] as const;
 export type DevEntry = (typeof DEVELOPER_APP_ENTRIES)[number];
+export type DirectorySidebarEntry = "space" | DevEntry;
 
 export const developerAppLinks = {
   "pull-requests": linkOptions({
@@ -30,6 +31,6 @@ export const developerAppSettingsLinks = {
   issues: linkOptions({ to: developerAppSettingsPaths.issues }),
 };
 
-export function useDirectorySidebarEntry(entry: DevEntry) {
+export function useDirectorySidebarEntry(entry: DirectorySidebarEntry) {
   return useLocalStorage(`bottega.directory.${entry}`, false, Schema.Boolean);
 }

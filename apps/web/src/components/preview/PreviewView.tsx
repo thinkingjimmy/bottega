@@ -51,6 +51,8 @@ import {
   INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS,
   INSET_RIGHT_PANEL_CONTENT_RADIUS,
 } from "~/bottega/panel/insetPanelFrame";
+// bottega: Notify thread preview tabs when settled conversations block Open Artifact feedback sends.
+import { useThreadArtifactSettledNotice } from "~/bottega/artifacts/artifactWebviewBridge";
 import { PreviewReleaseMenu } from "~/bottega/panel/PreviewControlMenu";
 import { type ComposerImageAttachment, useComposerDraftStore } from "~/composerDraftStore";
 import { capturePreviewAnnotationScreenshot } from "~/lib/previewAnnotation";
@@ -249,6 +251,8 @@ export function PreviewView({
         : findActiveBrowserRecordingRuntimeTabId(threadRef, tabId)
       : null;
   const snapshot = tabId ? (previewState.sessions[tabId] ?? null) : null;
+  // bottega: Surface a toast when a settled conversation blocks an Open Artifact send-to-agent request.
+  useThreadArtifactSettledNotice({ threadRef, snapshot });
   const nativeServerTab = useRendersServerTabNatively(threadRef.environmentId, snapshot);
   const isServerTab = snapshot?.runtime === "server" && !nativeServerTab;
   // bottega: The local guest draws agent-owned tabs while the server arbitrates their input.

@@ -21,3 +21,5 @@ export const PASSKEY_BRIDGE_ARGUMENT = "--t3code-preview-passkey-bridge";
 export const ANNOTATION_VOICE_EVENT_CHANNEL = "preview:annotation-voice-event";
 export const ANNOTATION_VOICE_STATE_CHANNEL = "preview:annotation-voice-state";
 export const PRIMARY_PASTE_DISABLED_ARGUMENT = "--t3code-preview-primary-paste-disabled";
+// bottega: Authenticated main-frame preload channel for Open Artifact Thread/Space bridge events.
+export const ARTIFACT_BRIDGE_EVENT_CHANNEL = "preview:artifact-bridge-event";

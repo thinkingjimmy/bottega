@@ -7,17 +7,26 @@
 
 import {
   ProjectDbError,
+  baseTableRoute,
   type ProjectDbChanged,
+  type ProjectDbCreateBlankTableInput,
+  type ProjectDbCreateBlankTableResult,
   type ProjectDbExecInput,
   type ProjectDbExecResult,
   type ProjectDbMigrateInput,
   type ProjectDbMigrateResult,
   type ProjectDbQueryInput,
   type ProjectDbQueryResult,
+  type ProjectDbRenameTableInput,
+  type ProjectDbRenameTableResult,
+  type ProjectDbRestoreTableInput,
+  type ProjectDbRestoreTableResult,
   type ProjectDbSubscribeInput,
   type ProjectDbTableInfo,
   type ProjectDbTablesInput,
   type ProjectDbTablesResult,
+  type ProjectDbTrashTableInput,
+  type ProjectDbTrashTableResult,
   type ProjectId,
   type RunId,
   type ThreadId,
@@ -41,7 +50,13 @@ import {
 } from "./ConnectionWorker.ts";
 import { ensureProjectFolder } from "./ProjectFolder.ts";
 import { makeRecordBaseTableCards, type RecordBaseTableCards } from "./ThreadBaseTables.ts";
-import { refreshBaseIndex, setBaseTablePinned } from "./tableIndex/BaseTableIndex.ts";
+import {
+  isBaseTablePinned,
+  refreshBaseIndex,
+  setBaseTablePinned,
+  touchBaseIndexTables,
+} from "./tableIndex/BaseTableIndex.ts";
+import { nameKey } from "./worker/SqlPolicy.ts";
 import type { CommittedMigration } from "./worker/Migrator.ts";
 
 interface ProjectLocation {
@@ -85,6 +100,18 @@ export class ProjectDb extends Context.Service<
     readonly tables: (
       input: ProjectDbTablesInput,
     ) => Effect.Effect<ProjectDbTablesResult, ProjectDbError>;
+    readonly createBlankTable: (
+      input: ProjectDbCreateBlankTableInput,
+    ) => Effect.Effect<ProjectDbCreateBlankTableResult, ProjectDbError>;
+    readonly renameTable: (
+      input: ProjectDbRenameTableInput,
+    ) => Effect.Effect<ProjectDbRenameTableResult, ProjectDbError>;
+    readonly trashTable: (
+      input: ProjectDbTrashTableInput,
+    ) => Effect.Effect<ProjectDbTrashTableResult, ProjectDbError>;
+    readonly restoreTable: (
+      input: ProjectDbRestoreTableInput,
+    ) => Effect.Effect<ProjectDbRestoreTableResult, ProjectDbError>;
     readonly pinTable: (
       projectId: ProjectId,
       table: string,
@@ -97,6 +124,38 @@ export class ProjectDb extends Context.Service<
 >()("bottega/projectDb/ProjectDb") {}
 
 const isDbError = Schema.is(ProjectDbError);
+
+const quoteIdentifier = (name: string) => `"${name.replaceAll('"', '""')}"`;
+
+function validateUserTableName(raw: string): Effect.Effect<string, ProjectDbError> {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 120 || trimmed.includes("\0")) {
+    return Effect.fail(
+      new ProjectDbError({
+        code: "invalid_request",
+        message: "Give a valid table name.",
+      }),
+    );
+  }
+  const key = nameKey(trimmed);
+  if (key.startsWith("_bottega_") || key.startsWith("_base_") || key.startsWith("sqlite_")) {
+    return Effect.fail(
+      new ProjectDbError({
+        code: "reserved_table",
+        message: "That table name is reserved.",
+      }),
+    );
+  }
+  return Effect.succeed(trimmed);
+}
+
+function migrationSlug(prefix: string, name: string): string {
+  const slug = name
+    .toLowerCase()
+    .replace(/[^a-z0-9_]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  return `${prefix}_${slug || "table"}`.slice(0, 40);
+}
 
 // A request reaches the server in one WebSocket message of at most 100 MiB, and a migration keeps
 // its SQL in a file. Base's largest CSV import needs 33 MiB.
@@ -187,11 +246,17 @@ export const make = Effect.fn("ProjectDb.make")(function* (
     ).pipe(Effect.forkIn(scope), Effect.asVoid),
   );
 
-  const refreshIndex = (root: string, connection: ConnectionWorker) =>
+  const refreshIndex = (
+    root: string,
+    connection: ConnectionWorker,
+    touchedTables?: ReadonlyArray<string>,
+  ) =>
     Effect.tryPromise({
       try: () =>
-        refreshBaseIndex(root, (afterMigration) =>
-          connection.call("catalog", afterMigration, limits.tables),
+        refreshBaseIndex(
+          root,
+          (afterMigration) => connection.call("catalog", afterMigration, limits.tables),
+          touchedTables && touchedTables.length > 0 ? { touchedTables } : undefined,
         ),
       catch: dbError,
     }).pipe(Effect.ignoreCause({ log: true }));
@@ -225,7 +290,7 @@ export const make = Effect.fn("ProjectDb.make")(function* (
           });
           cached = { projectId, connection };
           connections.set(root, cached);
-          yield* refreshIndex(root, connection);
+          yield* refreshIndex(root, connection, connection.recoveredTables);
         }
         return yield* use(cached.connection, root);
       }).pipe(Effect.ensuring(scheduleIdleClose(root)), Effect.uninterruptible),
@@ -234,7 +299,7 @@ export const make = Effect.fn("ProjectDb.make")(function* (
 
   const exec = Effect.fn("ProjectDb.exec")(function* (input: ProjectDbExecInput) {
     yield* checkSize(input.sql, input.params);
-    return yield* withProject(input.projectId, (connection) =>
+    return yield* withProject(input.projectId, (connection, root) =>
       Effect.gen(function* () {
         const { projectId, source, ...write } = input;
         const { tables, ...result } = yield* Effect.tryPromise({
@@ -242,6 +307,12 @@ export const make = Effect.fn("ProjectDb.make")(function* (
           catch: dbError,
         });
         if (result.rejected) return result;
+        if (tables.length > 0) {
+          yield* Effect.tryPromise({
+            try: () => touchBaseIndexTables(root, tables),
+            catch: dbError,
+          }).pipe(Effect.ignoreCause({ log: true }));
+        }
         yield* changes.publish({
           projectId,
           tables,
@@ -284,7 +355,8 @@ export const make = Effect.fn("ProjectDb.make")(function* (
         Effect.gen(function* () {
           const migrations = exit._tag === "Success" ? [...recovered, exit.value] : recovered;
           if (!migrations.length) return;
-          yield* refreshIndex(root, connection);
+          const touchedTables = migrations.flatMap((item) => item.tables);
+          yield* refreshIndex(root, connection, touchedTables);
           yield* Effect.forEach(migrations, (item) => publishMigration(projectId, item), {
             discard: true,
           });
@@ -363,6 +435,130 @@ export const make = Effect.fn("ProjectDb.make")(function* (
         }).pipe(Effect.tap(() => refreshIndex(root, connection))),
       ),
     ),
+    createBlankTable: Effect.fn("ProjectDb.createBlankTable")(function* ({
+      projectId,
+      name: rawName,
+      description,
+      pinToSidebar = false,
+    }: ProjectDbCreateBlankTableInput) {
+      const tableName = yield* validateUserTableName(rawName);
+      const tableDescription = description?.trim() || tableName;
+      return yield* withProject(projectId, (connection, root) =>
+        Effect.gen(function* () {
+          const sql = `CREATE TABLE ${quoteIdentifier(tableName)} (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  name TEXT NOT NULL DEFAULT ''\n);`;
+          yield* applyMigration(
+            connection,
+            root,
+            {
+              projectId,
+              name: migrationSlug("create", tableName),
+              sql,
+              tables: [{ name: tableName, description: tableDescription }],
+              source: "user",
+            },
+            limits.createTable,
+            tableName,
+          );
+          if (pinToSidebar) {
+            yield* Effect.tryPromise({
+              try: () => setBaseTablePinned(root, tableName, true),
+              catch: dbError,
+            });
+          }
+          return {
+            name: tableName,
+            route: baseTableRoute(tableName),
+            pinned: pinToSidebar,
+          };
+        }),
+      );
+    }),
+    renameTable: Effect.fn("ProjectDb.renameTable")(function* ({
+      projectId,
+      from: rawFrom,
+      to: rawTo,
+    }: ProjectDbRenameTableInput) {
+      const from = yield* validateUserTableName(rawFrom);
+      const to = yield* validateUserTableName(rawTo);
+      if (from === to) {
+        return { name: to, route: baseTableRoute(to) };
+      }
+      return yield* withProject(projectId, (connection, root) =>
+        Effect.gen(function* () {
+          const sql = `ALTER TABLE ${quoteIdentifier(from)} RENAME TO ${quoteIdentifier(to)};`;
+          yield* applyMigration(
+            connection,
+            root,
+            {
+              projectId,
+              name: migrationSlug("rename", to),
+              sql,
+              source: "user",
+            },
+            limits.migrate,
+          );
+          return { name: to, route: baseTableRoute(to) };
+        }),
+      );
+    }),
+    trashTable: Effect.fn("ProjectDb.trashTable")(function* ({
+      projectId,
+      name: rawName,
+    }: ProjectDbTrashTableInput) {
+      const tableName = yield* validateUserTableName(rawName);
+      return yield* withProject(projectId, (connection, root) =>
+        Effect.gen(function* () {
+          const wasPinned = yield* Effect.tryPromise({
+            try: () => isBaseTablePinned(root, tableName),
+            catch: dbError,
+          });
+          const result = yield* Effect.tryPromise({
+            try: () =>
+              connection.call("trashTable", { name: tableName, wasPinned }, limits.migrate),
+            catch: dbError,
+          });
+          yield* refreshIndex(root, connection);
+          yield* changes.publish({
+            projectId,
+            tables: [result.name],
+            schemaChanged: true,
+            source: "user",
+          });
+          return result;
+        }),
+      );
+    }),
+    restoreTable: Effect.fn("ProjectDb.restoreTable")(function* ({
+      projectId,
+      trashId,
+    }: ProjectDbRestoreTableInput) {
+      return yield* withProject(projectId, (connection, root) =>
+        Effect.gen(function* () {
+          const result = yield* Effect.tryPromise({
+            try: () => connection.call("restoreTable", { trashId }, limits.migrate),
+            catch: dbError,
+          });
+          yield* refreshIndex(root, connection, [result.name]);
+          if (result.wasPinned) {
+            yield* Effect.tryPromise({
+              try: () => setBaseTablePinned(root, result.name, true),
+              catch: dbError,
+            });
+          }
+          yield* changes.publish({
+            projectId,
+            tables: [result.name],
+            schemaChanged: true,
+            source: "user",
+          });
+          return {
+            name: result.name,
+            route: baseTableRoute(result.name),
+            pinned: result.wasPinned,
+          };
+        }),
+      );
+    }),
     pinTable: Effect.fn("ProjectDb.pinTable")(function* (
       projectId: ProjectId,
       table: string,

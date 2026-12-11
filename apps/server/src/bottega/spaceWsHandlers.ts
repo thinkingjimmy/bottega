@@ -1,0 +1,79 @@
+/**
+ * [INPUT]: ProjectDb, AppRegistry, OpenArtifact adapter, and the authenticated WebSocket session ID.
+ * [OUTPUT]: WS RPC handler bindings for Base table CRUD and Open Artifact library operations.
+ * [POS]: Keeps Space and Open Artifact WebSocket dispatch logic out of inherited ws.ts.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+import {
+  BOTTEGA_BASE_APP_ID,
+  OpenArtifactLibraryError,
+  WS_METHODS,
+  type OpenArtifactCreateInput,
+  type OpenArtifactDeleteInput,
+  type OpenArtifactListInput,
+  type OpenArtifactOpenInput,
+  type OpenArtifactResolveChatInput,
+  type OpenArtifactRestoreInput,
+  type OpenArtifactUpdateInput,
+  type ProjectDbCreateBlankTableInput,
+  type ProjectDbRenameTableInput,
+  type ProjectDbRestoreTableInput,
+  type ProjectDbTrashTableInput,
+} from "@t3tools/contracts";
+import * as Effect from "effect/Effect";
+import * as Stream from "effect/Stream";
+import type { AppRegistry } from "../apps/AppRegistry.ts";
+import type { OpenArtifact } from "../openArtifact/Adapter.ts";
+import type { ProjectDb } from "../projectDb/ProjectDb.ts";
+
+const artifactsUnavailable = () =>
+  Effect.fail(
+    new OpenArtifactLibraryError({
+      code: "unavailable",
+      message: "Open Artifact is unavailable on this host.",
+    }),
+  );
+
+export function makeSpaceWsHandlers(deps: {
+  readonly projectDb: ProjectDb["Service"];
+  readonly apps: AppRegistry["Service"];
+  readonly artifacts: OpenArtifact["Service"] | undefined;
+  readonly currentSessionId: string;
+}) {
+  const { projectDb, apps, artifacts, currentSessionId } = deps;
+  return {
+    [WS_METHODS.projectDbCreateBlankTable]: (input: ProjectDbCreateBlankTableInput) =>
+      projectDb
+        .createBlankTable(input)
+        .pipe(Effect.tap(() => apps.notifyRegistryChanged(input.projectId, BOTTEGA_BASE_APP_ID))),
+    [WS_METHODS.projectDbRenameTable]: (input: ProjectDbRenameTableInput) =>
+      projectDb
+        .renameTable(input)
+        .pipe(Effect.tap(() => apps.notifyRegistryChanged(input.projectId, BOTTEGA_BASE_APP_ID))),
+    [WS_METHODS.projectDbTrashTable]: (input: ProjectDbTrashTableInput) =>
+      projectDb
+        .trashTable(input)
+        .pipe(Effect.tap(() => apps.notifyRegistryChanged(input.projectId, BOTTEGA_BASE_APP_ID))),
+    [WS_METHODS.projectDbRestoreTable]: (input: ProjectDbRestoreTableInput) =>
+      projectDb
+        .restoreTable(input)
+        .pipe(Effect.tap(() => apps.notifyRegistryChanged(input.projectId, BOTTEGA_BASE_APP_ID))),
+    [WS_METHODS.openArtifactsList]: (input: OpenArtifactListInput) =>
+      artifacts?.listArtifacts(input) ?? artifactsUnavailable(),
+    [WS_METHODS.openArtifactsCreate]: (input: OpenArtifactCreateInput) =>
+      artifacts?.createArtifact(input) ?? artifactsUnavailable(),
+    [WS_METHODS.openArtifactsUpdate]: (input: OpenArtifactUpdateInput) =>
+      artifacts?.updateArtifact(input) ?? artifactsUnavailable(),
+    [WS_METHODS.openArtifactsDelete]: (input: OpenArtifactDeleteInput) =>
+      artifacts?.deleteArtifact(input) ?? artifactsUnavailable(),
+    [WS_METHODS.openArtifactsRestore]: (input: OpenArtifactRestoreInput) =>
+      artifacts?.restoreArtifact(input) ?? artifactsUnavailable(),
+    [WS_METHODS.openArtifactsOpen]: (input: OpenArtifactOpenInput) =>
+      artifacts?.openArtifact(input) ?? artifactsUnavailable(),
+    [WS_METHODS.openArtifactsResolveChat]: (input: OpenArtifactResolveChatInput) =>
+      artifacts?.resolveChat(input, currentSessionId) ?? artifactsUnavailable(),
+    [WS_METHODS.openArtifactsSubscribe]: () =>
+      artifacts?.subscribeLibrary(currentSessionId) ?? Stream.empty,
+  } as const;
+}

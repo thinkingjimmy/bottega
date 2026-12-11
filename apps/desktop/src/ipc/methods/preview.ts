@@ -12,6 +12,8 @@ import {
   DesktopPreviewRecordingSaveInputSchema,
   DesktopPreviewRegisterWebviewInputSchema,
   DesktopPreviewScreenshotArtifactSchema,
+  DesktopPreviewArtifactRequestActionInputSchema,
+  DesktopPreviewSetArtifactBridgeInputSchema,
   DesktopPreviewSetAudioMutedInputSchema,
   DesktopPreviewSetShownInputSchema,
   DesktopPreviewSetCaptureDrawnInputSchema,
@@ -226,6 +228,29 @@ const setColorScheme = DesktopIpc.makeIpcMethod({
   handler: Effect.fn("desktop.ipc.preview.setColorScheme")(function* ({ tabId, colorScheme }) {
     const manager = yield* PreviewManager.PreviewManager;
     yield* manager.setColorScheme(tabId, colorScheme);
+  }),
+});
+// bottega: Propagate Open Artifact Thread/Space frame rules and resolve held feedback requests in Desktop webviews.
+const setArtifactBridge = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.PREVIEW_SET_ARTIFACT_BRIDGE_CHANNEL,
+  payload: DesktopPreviewSetArtifactBridgeInputSchema,
+  result: Schema.Void,
+  handler: Effect.fn("desktop.ipc.preview.setArtifactBridge")(function* ({ tabId, bridge }) {
+    const manager = yield* PreviewManager.PreviewManager;
+    yield* manager.setArtifactBridge(tabId, bridge);
+  }),
+});
+const resolveArtifactBridgeRequest = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.PREVIEW_RESOLVE_ARTIFACT_BRIDGE_REQUEST_CHANNEL,
+  payload: DesktopPreviewArtifactRequestActionInputSchema,
+  result: Schema.Void,
+  handler: Effect.fn("desktop.ipc.preview.resolveArtifactBridgeRequest")(function* ({
+    tabId,
+    replayId,
+    action,
+  }) {
+    const manager = yield* PreviewManager.PreviewManager;
+    yield* manager.resolveArtifactBridgeRequest(tabId, replayId, action);
   }),
 });
 const setAudioMuted = DesktopIpc.makeIpcMethod({
@@ -574,6 +599,8 @@ export const methods = [
   findInPage,
   stopFindInPage,
   setColorScheme,
+  setArtifactBridge,
+  resolveArtifactBridgeRequest,
   setZoomFactor,
   setAudioMuted,
   setShown,

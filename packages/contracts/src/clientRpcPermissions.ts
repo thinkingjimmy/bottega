@@ -75,6 +75,17 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   // bottega: Database mutation affordances need the destination environment's grant.
   [WS_METHODS.projectDbExec]: AuthOrchestrationOperateScope,
   [WS_METHODS.projectDbMigrate]: AuthOrchestrationOperateScope,
+  [WS_METHODS.projectDbCreateBlankTable]: AuthOrchestrationOperateScope,
+  [WS_METHODS.projectDbRenameTable]: AuthOrchestrationOperateScope,
+  [WS_METHODS.projectDbTrashTable]: AuthOrchestrationOperateScope,
+  [WS_METHODS.projectDbRestoreTable]: AuthOrchestrationOperateScope,
+  // bottega: Open Artifact library writes and preview launches follow the host's grants.
+  [WS_METHODS.openArtifactsCreate]: AuthOrchestrationOperateScope,
+  [WS_METHODS.openArtifactsUpdate]: AuthOrchestrationOperateScope,
+  [WS_METHODS.openArtifactsDelete]: AuthOrchestrationOperateScope,
+  [WS_METHODS.openArtifactsRestore]: AuthOrchestrationOperateScope,
+  [WS_METHODS.openArtifactsOpen]: AuthPreviewOperateScope,
+  [WS_METHODS.openArtifactsResolveChat]: AuthOrchestrationOperateScope,
   [WS_METHODS.appsPin]: AuthOrchestrationOperateScope,
   [WS_METHODS.appsRemove]: AuthOrchestrationOperateScope,
   [WS_METHODS.appsPublish]: AuthOrchestrationOperateScope,

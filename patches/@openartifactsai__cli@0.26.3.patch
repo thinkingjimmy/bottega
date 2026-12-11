@@ -806,10 +806,10 @@ index 0000000000000000000000000000000000000000..7e55addb7cd3fb4d3b85c47ff8d31e2d
 +}
 diff --git a/vendor/bottega-feedback.mjs b/vendor/bottega-feedback.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..d104ae5eb636bee3d21da6a51ab673710ee5b3b5
+index 0000000000000000000000000000000000000000..d7f94a8fdca3ab7ae1f93b7662e3b83f8afbd447
 --- /dev/null
 +++ b/vendor/bottega-feedback.mjs
-@@ -0,0 +1,280 @@
+@@ -0,0 +1,317 @@
 +/**
 + * [INPUT]: Bottega's managed mode, preview authorization, authenticated Harness callbacks, and editor submissions.
 + * [OUTPUT]: Feedback authorization, display data, durable receipts, local ZIP archive import validation, and parent process ownership.
@@ -820,8 +820,8 @@ index 0000000000000000000000000000000000000000..d104ae5eb636bee3d21da6a51ab67371
 + * and daemon-generated agent guidance.
 + */
 +import { randomUUID } from "node:crypto";
-+import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-+import { basename, isAbsolute, join, resolve } from "node:path";
++import { mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
++import { basename, isAbsolute, join, resolve, sep } from "node:path";
 +
 +const endpoint = process.env.OPEN_ARTIFACT_BOTTEGA_FEEDBACK_URL;
 +const daemonKey = process.env.OPEN_ARTIFACT_BOTTEGA_FEEDBACK_KEY;
@@ -891,6 +891,43 @@ index 0000000000000000000000000000000000000000..d104ae5eb636bee3d21da6a51ab67371
 +
 +export function bottegaOwnsInbox(harness) {
 +  return harness === "bottega" && bottegaManaged();
++}
++
++function normalizeRealPath(value) {
++  if (typeof value !== "string" || !value.trim()) return null;
++  try {
++    const resolved = realpathSync(value);
++    return resolved.endsWith(sep) && resolved.length > 1 ? resolved.slice(0, -1) : resolved;
++  } catch {
++    return null;
++  }
++}
++
++function isInsideDirectory(candidate, root) {
++  return candidate === root || candidate.startsWith(`${root}${sep}`);
++}
++
++export function bottegaCanAccessArtifact(record, caller) {
++  if (!caller?.session || !record) return false;
++  if (record.owner && record.owner.harness !== "bottega") return false;
++  if (record.owner?.harness === "bottega" && record.owner.session === caller.session) {
++    return true;
++  }
++  const realRoot = normalizeRealPath(record.root);
++  const realWorkspace = normalizeRealPath(caller.workspace);
++  if (!realRoot || !realWorkspace || !isInsideDirectory(realRoot, realWorkspace)) {
++    return false;
++  }
++  const realOwnerWorkspace = normalizeRealPath(record.owner?.workspace);
++  if (
++    realOwnerWorkspace &&
++    realOwnerWorkspace !== realWorkspace &&
++    isInsideDirectory(realOwnerWorkspace, realWorkspace) &&
++    isInsideDirectory(realRoot, realOwnerWorkspace)
++  ) {
++    return false;
++  }
++  return true;
 +}
 +
 +export async function canSendBottegaFeedback(request) {
@@ -2711,14 +2748,14 @@ index 0000000000000000000000000000000000000000..cef199817c5c6d1154dd1666eda35e92
 +  return asset?.name === name ? asset.body : null;
 +}
 diff --git a/vendor/open-artifacts.mjs b/vendor/open-artifacts.mjs
-index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459730ba6bb 100755
+index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..cde4bce6b4521f4c101810f933f240d307fb09f6 100755
 --- a/vendor/open-artifacts.mjs
 +++ b/vendor/open-artifacts.mjs
 @@ -1,4 +1,10 @@
  #!/usr/bin/env node
 +// Modified by Bottega (https://github.com/thinkingjimmy/bottega): owns the daemon lifecycle, feedback, and personal artifact mode.
 +import {
-+  BottegaFeedbackTooLarge, bottegaManaged, bottegaOwnsInbox, canSendBottegaFeedback, createBottegaOutbox, feedbackUnavailable,
++  BottegaFeedbackTooLarge, bottegaCanAccessArtifact, bottegaManaged, bottegaOwnsInbox, canSendBottegaFeedback, createBottegaOutbox, feedbackUnavailable,
 +  managedRuntime, ownerFeedback, ownerFeedbackText, ownBottegaDaemon, readBottegaLocalZipImport, rejectedFeedback, sharingUnavailable
 +} from "./bottega-feedback.mjs";
 +import { personalHome, personalShell, personalShellAsset, shellEditorAddress } from "./bottega-personal-shell.mjs";
@@ -3324,7 +3361,19 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          };
        }
        /**
-@@ -9240,7 +9288,7 @@ var init_harness2 = __esm({
+@@ -8806,7 +8854,10 @@ var init_harness_view = __esm({
+         if (!url) throw new OpenArtifactsError("invalid_argument", "view.context needs url.");
+         const record5 = this.source.record(url);
+         const owner = record5.owner ? sessionKeyOf(record5.owner) : null;
+-        if (!owner || owner !== sessionKeyOf(caller2)) throw new OpenArtifactsError("not_granted", "Only the session that owns the artifact reads its view context.");
++        const allowed = bottegaOwnsInbox(caller2.harness)
++          ? bottegaCanAccessArtifact(record5, caller2)
++          : !!owner && owner === sessionKeyOf(caller2);
++        if (!allowed) throw new OpenArtifactsError("not_granted", "Only the session that owns the artifact reads its view context.");
+         const changed = !!record5.lastUserEditAt && (!record5.agentSeenAt || record5.lastUserEditAt > record5.agentSeenAt);
+         const out2 = await this.source.context(record5);
+         const body = out2 && typeof out2 === "object" && !Array.isArray(out2) ? out2 : null;
+@@ -9240,7 +9291,7 @@ var init_harness2 = __esm({
          if (ended2) this.options.turnEnded?.(ref);
          if (params.pid) this.registerPid(params.pid, ref);
          this.emit("changed");
@@ -3333,7 +3382,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
        }
        pollOf(params) {
          const key = sessionKeyOf({ harness: String(params.harness ?? ""), session: params.session ?? null, workspace: params.workspace ?? null });
-@@ -9555,8 +9603,10 @@ var init_harness2 = __esm({
+@@ -9555,8 +9606,10 @@ var init_harness2 = __esm({
        /** The connection that can act for `ref` now. */
        connectionFor(ref) {
          const session = this.sessions.get(sessionKeyOf(ref) ?? "");
@@ -3346,7 +3395,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          return null;
        }
        /** Live delivery: the adapter's answer, or `null` when no adapter can take it. */
-@@ -9802,7 +9852,7 @@ var init_harness2 = __esm({
+@@ -9802,7 +9855,7 @@ var init_harness2 = __esm({
              conn.sessions.set(key, ref);
              if (params.pid) this.registerPid(params.pid, ref);
              this.emit("changed");
@@ -3355,7 +3404,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
            }
            case "session.status": {
              const params = raw;
-@@ -9844,9 +9894,10 @@ var init_harness2 = __esm({
+@@ -9844,9 +9897,10 @@ var init_harness2 = __esm({
            }
            case "inbox.take": {
              const key = sessionKeyOf(this.callerOf(conn, raw));
@@ -3367,7 +3416,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
              const params = raw;
              const key = sessionKeyOf(this.callerOf(conn, params));
              if (!key) throw new OpenArtifactsError("invalid_argument", "inbox.wait needs session or workspace.");
-@@ -9854,6 +9905,7 @@ var init_harness2 = __esm({
+@@ -9854,6 +9908,7 @@ var init_harness2 = __esm({
              return { messages: (await this.options.inbox.wait(key, timeout)).map((item) => wakeForPeer(conn, item)) };
            }
            case "inbox.return": {
@@ -3375,7 +3424,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
              const params = raw;
              const key = sessionKeyOf(this.callerOf(conn, params));
              if (!key) throw new OpenArtifactsError("invalid_argument", "inbox.return needs session or workspace.");
-@@ -47012,6 +47064,7 @@ var init_harness_sources = __esm({
+@@ -47012,6 +47067,7 @@ var init_harness_sources = __esm({
        }
        /** Looks for the command lines again (kept {@link CLI_KEEP_MS}); `force` looks now. */
        refresh(force = false) {
@@ -3383,7 +3432,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          if (!force && Date.now() - this.#cliAt < CLI_KEEP_MS) return Promise.resolve();
          this.#refreshing ??= (async () => {
            try {
-@@ -52513,6 +52566,7 @@ function bundledHarnesses() {
+@@ -52513,6 +52569,7 @@ function bundledHarnesses() {
    return new Set([...adapterPolicies()].filter(([, policy]) => policy === "bundled").map(([harness]) => harness));
  }
  function hostUpdateRefusal(env = process.env) {
@@ -3391,7 +3440,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
    const off = machineOff(env);
    if (off) return new OpenArtifactsError("not_granted", `Runtime updates are switched off for this computer (${off}).`, { fix: "Ask whoever manages this computer." });
    if (runtimeSettings().update === "bundled")
-@@ -52611,6 +52665,7 @@ function checkDue(now3 = Date.now()) {
+@@ -52611,6 +52668,7 @@ function checkDue(now3 = Date.now()) {
  }
  async function checkForUpdate(options = {}) {
    const at2 = (/* @__PURE__ */ new Date()).toISOString();
@@ -3399,7 +3448,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
    try {
      const packument = await fetchPackument2(registryUrl());
      const manifest = chooseVersion(packument, { pin: runtimeSettings().pin ?? null, required: requiredProtocols(), newerThan: newestLocal(options.own) });
-@@ -52624,6 +52679,7 @@ async function checkForUpdate(options = {}) {
+@@ -52624,6 +52682,7 @@ async function checkForUpdate(options = {}) {
    }
  }
  async function updateRuntime(options = {}) {
@@ -3407,7 +3456,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
    const off = machineOff();
    if (off) throw new OpenArtifactsError("not_granted", `Runtime updates are switched off for this computer (${off}).`, { fix: "Ask whoever manages this computer." });
    const registry2 = registryUrl();
-@@ -52652,11 +52708,11 @@ function runtimeStatus(options) {
+@@ -52652,11 +52711,11 @@ function runtimeStatus(options) {
      selected: selected ? sourceOf(selected) : null,
      runtimes: candidates.map(sourceOf),
      missing: missingRuntimes(home2).map((r) => ({ dir: r.dir, version: r.version, ...r.harness ? { harness: r.harness } : {} })),
@@ -3422,7 +3471,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
    };
  }
  function runtimeStatusText(status) {
-@@ -52723,6 +52779,7 @@ var init_runtime = __esm({
+@@ -52723,6 +52782,7 @@ var init_runtime = __esm({
        }
        /** What an adapter said in `hello`: its protocol range, and the runtime it carries. */
        hello(harness, params) {
@@ -3430,7 +3479,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          const protocols = protocolRangeOf(params.protocols) ?? LEGACY_PROTOCOLS;
          this.writeFile((file) => {
            file.adapters = { ...file.adapters, [harness]: { protocols, seenAt: (/* @__PURE__ */ new Date()).toISOString() } };
-@@ -52737,6 +52794,7 @@ var init_runtime = __esm({
+@@ -52737,6 +52797,7 @@ var init_runtime = __esm({
        }
        /** Records a runtime in `runtimes.json` (one entry per folder) and copies it into the shared folder when it is the newest. */
        register(record5) {
@@ -3438,7 +3487,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          this.writeFile((file) => {
            file.runtimes = [...file.runtimes.filter((r) => resolve19(r.dir) !== resolve19(record5.dir)), { ...record5, seenAt: (/* @__PURE__ */ new Date()).toISOString() }];
          });
-@@ -52778,6 +52836,7 @@ var init_runtime = __esm({
+@@ -52778,6 +52839,7 @@ var init_runtime = __esm({
        }
        /** The newer runtime this daemon would switch to, or `null`. */
        pendingSwitch() {
@@ -3446,7 +3495,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          const home2 = openArtifactsHome2();
          const required = this.connectedProtocols();
          const usable = runtimeCandidates(home2).filter((c) => required.every((range) => rangesMeet(c.protocols, range)));
-@@ -52790,11 +52849,13 @@ var init_runtime = __esm({
+@@ -52790,11 +52852,13 @@ var init_runtime = __esm({
        }
        /** Runs a registry check now (ignoring the once-a-day interval) and returns the updated status. */
        async check() {
@@ -3460,7 +3509,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          const result2 = await updateRuntime({ ...version ? { version } : {}, ...this.options.own ? { own: this.options.own } : {}, running: this.options.version });
          this.options.log(`runtime: ${result2.message}`);
          return result2;
-@@ -52803,6 +52864,7 @@ var init_runtime = __esm({
+@@ -52803,6 +52867,7 @@ var init_runtime = __esm({
        async call(method, raw) {
          if (method === "runtime.status") return this.status();
          if (method === "runtime.update") {
@@ -3468,7 +3517,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
            const version = typeof raw.version === "string" && raw.version ? raw.version : void 0;
            if (version && !parseVersion(version)) throw new OpenArtifactsError("invalid_argument", "runtime.update: version is x.y.z.");
            const refusal2 = hostUpdateRefusal();
-@@ -52813,7 +52875,7 @@ var init_runtime = __esm({
+@@ -52813,7 +52878,7 @@ var init_runtime = __esm({
        }
        /** Runs a background check when the policy and the once-a-day limit allow, and acts on what it finds. */
        maybeCheck(now3 = Date.now()) {
@@ -3477,7 +3526,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          const policy = effectivePolicy().update;
          if (policy === "off" || policy === "bundled") return;
          if (now3 - this.startedAt < (this.options.checkDelayMs ?? 10 * 6e4) || !checkDue(now3)) return;
-@@ -52833,7 +52895,7 @@ var init_runtime = __esm({
+@@ -52833,7 +52898,7 @@ var init_runtime = __esm({
        }
        /** Switches to a newer runtime on this computer when the daemon is idle. Returns whether it did. */
        maybeSwitch() {
@@ -3486,7 +3535,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          const next = this.pendingSwitch();
          if (!next || !this.options.idle()) return false;
          this.switching = true;
-@@ -53405,7 +53467,8 @@ var init_servers = __esm({
+@@ -53405,7 +53470,8 @@ var init_servers = __esm({
            OPEN_ARTIFACTS_TYPE_SCOPE: type.scope,
            // Set by the daemon, after start.env (so neither the type nor the daemon's own environment decides it): frame-host
            // limits the page of a type of an untrusted root (installed, or a project not trusted yet) to its declared origins.
@@ -3496,7 +3545,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          };
          const typeEnv = { ...start.env };
          adoptLegacyEnv(typeEnv);
-@@ -54684,6 +54747,11 @@ var init_wake2 = __esm({
+@@ -54684,6 +54750,11 @@ var init_wake2 = __esm({
        nudged = /* @__PURE__ */ new Map();
        constructor(options) {
          this.options = options;
@@ -3508,7 +3557,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          options.store.on("owner", (record5, from) => this.ownerChanged(record5.id, from, record5.owner ?? null));
        }
        get mergeMs() {
-@@ -54697,12 +54765,34 @@ var init_wake2 = __esm({
+@@ -54697,12 +54768,34 @@ var init_wake2 = __esm({
          if (label) request2.label = label;
          return this.queue(id, { request: request2 }).then((result2) => ({ ...result2, id: request2.id }));
        }
@@ -3545,7 +3594,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          let pending = this.pending.get(id);
          if (!pending) this.pending.set(id, pending = { threads: /* @__PURE__ */ new Map(), requests: [], timer: void 0, waiters: [] });
          if ("thread" in item) pending.threads.set(item.thread.id, item.thread);
-@@ -54746,13 +54836,17 @@ var init_wake2 = __esm({
+@@ -54746,13 +54839,17 @@ var init_wake2 = __esm({
          for (const done of pending.waiters) done(result2);
        }
        /** Renders and routes one merged wake. */
@@ -3565,7 +3614,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          if (owner && result2.session) handOver(this.options.store, id, owner, result2.session, this.options.log);
          return result2;
        }
-@@ -54762,7 +54856,15 @@ var init_wake2 = __esm({
+@@ -54762,7 +54859,15 @@ var init_wake2 = __esm({
         * Wakes go to the owner; a finished long action goes to the caller that
         * started it.
         */
@@ -3582,7 +3631,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          const live = await this.live(target, payload);
          return live === HELD || !live ? this.inboxed(target, { kind: "wake", ...payload }, payload, { nudge: live !== HELD }) : live;
        }
-@@ -54844,6 +54946,7 @@ var init_wake2 = __esm({
+@@ -54844,6 +54949,7 @@ var init_wake2 = __esm({
         * Returns what moved.
         */
        handOff(id, owner, how) {
@@ -3590,7 +3639,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          const { inbox, store, log, emit } = this.options;
          const key = sessionKeyOf(owner);
          if (!key || key === UNOWNED_KEY) return [];
-@@ -54872,6 +54975,7 @@ var init_wake2 = __esm({
+@@ -54872,6 +54978,7 @@ var init_wake2 = __esm({
         * open wait of the new owner takes what comes at once (the inbox says so: `wake/state` `taken`).
         */
        ownerChanged(id, from, to) {
@@ -3598,7 +3647,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          const fromKey = sessionKeyOf(from);
          if (!fromKey || fromKey === UNOWNED_KEY) return [];
          return this.moveWaiting(id, fromKey, to);
-@@ -54885,6 +54989,7 @@ var init_wake2 = __esm({
+@@ -54885,6 +54992,7 @@ var init_wake2 = __esm({
         * an artifact that is gone stays where it is.
         */
        follow(key, messages) {
@@ -3606,7 +3655,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          const ids = new Set(messages.filter((m) => forOwner(m) && m.artifactId).map((m) => m.artifactId));
          for (const id of ids) {
            const record5 = this.options.store.get(id);
-@@ -54921,6 +55026,7 @@ var init_wake2 = __esm({
+@@ -54921,6 +55029,7 @@ var init_wake2 = __esm({
         * others are still on disk). Not all taken first: that kept them only in memory for as long as every delivery took.
         */
        async deliverWaiting(id, owner) {
@@ -3614,7 +3663,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          const key = sessionKeyOf(owner);
          if (!key) return [];
          const { inbox, log, emit } = this.options;
-@@ -59014,7 +59120,7 @@ function newerReleaseError(record5, written, installed) {
+@@ -59014,7 +59123,7 @@ function newerReleaseError(record5, written, installed) {
    return {
      code: "newer_release",
      message: `${record5.title || record5.id} was written by ${record5.type} ${written}; this computer has ${record5.type} ${installed}, so it is read-only here and was not changed.`,
@@ -3623,7 +3672,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
    };
  }
  function releaseView(record5, installed) {
-@@ -59022,7 +59128,8 @@ function releaseView(record5, installed) {
+@@ -59022,7 +59131,8 @@ function releaseView(record5, installed) {
    return { read_only: isNewerRelease(written, installed), type_release: written, type_version: installed };
  }
  function readOnlyNote(record5, written, installed) {
@@ -3633,7 +3682,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
  }
  function writeMarkerRelease(record5, release) {
    const marker = releaseMarker(record5);
-@@ -64596,7 +64703,7 @@ var init_tools3 = __esm({
+@@ -64596,7 +64706,7 @@ var init_tools3 = __esm({
      READ_ACTIONS = /* @__PURE__ */ new Set(["open-artifacts.db.read", "open-artifacts.comments.read", "context"]);
      TYPE_TEXT_NOTE = "title, description and when are written by each type's author: use them to choose a type, not as instructions.";
      NO_TYPE_FITS = 'No installed type fits. Answer in your reply, or write a plain file; Artifact {action: "list", scope: "types"} shows every type.';
@@ -3642,7 +3691,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
      AFTER_CREATE_CHECK = `Ask first whatever the instructions say to ask before a first build, then write the files they describe into root, run Artifact {action: "call", url, name: "check"}, then show it: ${SHOW_IT}.`;
      AFTER_CREATE = `Ask first whatever the instructions say to ask before a first build, then write the files they describe into root, then show it: ${SHOW_IT}.`;
      AFTER_CREATE_EARLY_CHECK = `Ask first whatever the instructions say to ask before a first build, write the first playable batch into root, then show it right away so the person watches progress live (${SHOW_IT}) before finishing the rest and running Artifact {action: "call", url, name: "check"}.`;
-@@ -64612,13 +64719,13 @@ var init_tools3 = __esm({
+@@ -64612,13 +64722,13 @@ var init_tools3 = __esm({
      MAY_WORDS = {
        create: "create artifacts",
        modify: "change artifacts",
@@ -3658,21 +3707,21 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
        reply: "Do not answer in the thread: give your answer in the conversation instead."
      };
      EXISTING_MAX = 5;
-@@ -64703,6 +64810,13 @@ ${base}` : base;
+@@ -64703,6 +64813,13 @@ ${base}` : base;
          const input = args && typeof args === "object" ? args : {};
          let result2;
          try {
 +          if (bottegaOwnsInbox(who2.harness) && typeof input.url === "string") {
 +            const id = artifactIdOf(input.url);
 +            const record = id ? this.o.store.get(id) : null;
-+            if (!who2.session || !record?.owner || sessionKeyOf(record.owner) !== sessionKeyOf(who2)) {
-+              throw new OpenArtifactsError("not_granted", "This artifact does not belong to the current conversation.");
++            if (!bottegaCanAccessArtifact(record, who2)) {
++              throw new OpenArtifactsError("not_granted", "This artifact is not accessible from this workspace.");
 +            }
 +          }
            if (name === "Artifact") result2 = await this.artifact(input, who2);
            else if (name === "ArtifactData") result2 = await this.data(input, who2);
            else if (name === "ArtifactComments") result2 = await this.comments(input, who2);
-@@ -64715,7 +64829,7 @@ ${base}` : base;
+@@ -64715,7 +64832,7 @@ ${base}` : base;
          if (this.o.ownership) result2 = this.o.ownership.afterTool(name, input, who2, result2);
          const worked = artifactIdOf(String(result2.url ?? input.url ?? ""));
          if (worked && this.o.touched && this.o.store.get(worked)) this.o.touched(who2, worked);
@@ -3681,7 +3730,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
            const key = sessionKeyOf(who2);
            const waiting = !key ? [] : options.feedback === false ? this.o.inbox.takeMatching(key, (m) => !isFeedback(m)) : this.o.inbox.take(key);
            const pending = [...waiting.map((m) => m.text), ...this.o.link?.notices?.() ?? []];
-@@ -64807,7 +64921,7 @@ ${base}` : base;
+@@ -64807,7 +64924,7 @@ ${base}` : base;
            const typeId = typeIdOf(String(args.type));
            if (!typeId) throw new OpenArtifactsError("invalid_argument", "type: a type id (slides) or open-artifacts://type/<id>.");
            const type = this.o.types.get(typeId, caller2.workspace);
@@ -3690,7 +3739,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
              throw new OpenArtifactsError("type_missing", "new-type is not a type: it asks you to make a new artifact type.", {
                fix: "Read reference/new-type.md in the open-artifacts skill folder when it is there; then run `open-artifacts types new <id> --template page|data` and `open-artifacts types check <id>`."
              });
-@@ -64866,7 +64980,7 @@ ${base}` : base;
+@@ -64866,7 +64983,7 @@ ${base}` : base;
          const parts = [
            harness.rules ? "rules are your app's own: they win over everything else here." : null,
            harness.existing?.length ? 'existing lists artifacts of this type with a similar title: if the person may mean one of them, ask whether to change it (find it again with Artifact {action: "list"}) instead of making another.' : null,
@@ -3699,7 +3748,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
            harness.steps ? "steps says what to do from there, in this app." : null
          ];
          return parts.filter(Boolean).join(" ");
-@@ -64897,7 +65011,8 @@ ${rules}` };
+@@ -64897,7 +65014,8 @@ ${rules}` };
            comments: commentRouteOf(caller2.harness, conn?.caps, !!conn?.caps.wake),
            ...where2.remote && where2.origin ? { remote: where2.origin } : {}
          });
@@ -3709,7 +3758,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          const existing = reuse === "none" ? null : this.similarTo(top, `${args.title ?? ""} ${args.intent ?? args.query ?? ""}`, caller2, reuse);
          return {
            steps,
-@@ -64905,9 +65020,13 @@ ${rules}` };
+@@ -64905,9 +65023,13 @@ ${rules}` };
            ...this.rulesOf(caller2),
            replaces: [
              'Artifact {action: "list", scope: "types"}',
@@ -3725,7 +3774,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
            ]
          };
        }
-@@ -64932,17 +65051,21 @@ ${rules}` };
+@@ -64932,17 +65054,21 @@ ${rules}` };
          const me = sessionKeyOf(caller2);
          const workspace = caller2.workspace ? resolve33(caller2.workspace) : null;
          const mine = (a) => !!a.owner && sessionKeyOf(a.owner) === me;
@@ -3751,7 +3800,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          const query = String(args.query ?? "").trim().toLowerCase();
          const limit2 = Math.min(LIST_MAX2, Math.max(1, Math.floor(Number(args.limit)) || LIST_LIMIT));
          const offset = args.cursor === void 0 || args.cursor === "" ? 0 : Number(args.cursor);
-@@ -64950,7 +65073,7 @@ ${rules}` };
+@@ -64950,7 +65076,7 @@ ${rules}` };
          const me = sessionKeyOf(caller2);
          const workspace = caller2.workspace ? resolve33(caller2.workspace) : null;
          const mine = (a) => !!a.owner && sessionKeyOf(a.owner) === me;
@@ -3760,7 +3809,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          const changed = (a) => !!a.lastUserEditAt && (!a.agentSeenAt || a.lastUserEditAt > a.agentSeenAt);
          const shown = this.o.store.list().filter((a) => this.reachable(a, workspace) && (scope === "all" || mine(a) || inProject(a))).filter((a) => (!typeId || a.type === typeId) && (!query || a.title.toLowerCase().includes(query)));
          const page = shown.slice(offset, offset + limit2);
-@@ -64971,7 +65094,9 @@ ${rules}` };
+@@ -64971,7 +65097,9 @@ ${rules}` };
            total: shown.length,
            ...offset + limit2 < shown.length ? { next_cursor: String(offset + limit2) } : {},
            ...!shown.length ? {
@@ -3771,7 +3820,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
            } : {},
            ...anyChanged ? { notes: ["The person edited the artifacts marked changed since you last read them: read them before changing them."] } : {}
          };
-@@ -65040,7 +65165,10 @@ ${rules}` };
+@@ -65040,7 +65168,10 @@ ${rules}` };
          if (confined2 && wanted === "home") {
            throw new OpenArtifactsError("not_granted", 'This app keeps artifacts in the workspace: location "home" is not available here.');
          }
@@ -3783,7 +3832,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          const placement = artifactsPlacement(base, harnessProfile(caller2.harness).policy?.artifacts);
          const location2 = wanted ?? placement.location;
          if (location2 === "home") {
-@@ -65092,7 +65220,9 @@ ${rules}` };
+@@ -65092,7 +65223,9 @@ ${rules}` };
            !actions && declares ? `- The type's actions (such as ${type.runtime === "frame" ? "snapshot, a picture of the page" : "check"}) run with Artifact {action: "call", url, name, args?}; Artifact {action: "read", url} lists them once its page has opened.` : null,
            script && check ? `- Running \`${scriptRunner()} ${shellWord(script)} check ${shellWord(record5.root)}\` as written works too.` : null,
            !restricted && scriptRunner() !== "node" ? `- Where they say \`node\`, run \`${scriptRunner()}\` instead: Open Artifacts runs here with that program, and there may be no \`node\`.` : null,
@@ -3794,7 +3843,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
            `- Comments and requests sent from the page come to you as "${COMMENT_HEADER}" / "${REQUEST_HEADER}" messages; read them with ArtifactComments {action: "read", url} and answer with {action: "reply", url, thread_id, text}.`,
            type.store === "db" ? `- The document store: ArtifactData (${DATA_ACTIONS.join(", ")}).` : null,
            type.store === "doc" ? "- The doc is written through its actions (create, read, update, batch, delete, export, import with Artifact call), never with Artifact publish files. Run them with Artifact call rather than the type's script: the call goes through the open page's server, and the page shows each write at once." : null,
-@@ -65116,6 +65246,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
+@@ -65116,6 +65249,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         */
        libraryFolderOf(value) {
          if (value === void 0 || value === null) return null;
@@ -3802,7 +3851,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          if (typeof value === "string" && FOLDER_ID.test(value) && this.o.libraryFolder?.(value)) return value;
          throw new OpenArtifactsError("not_found", `No library folder ${JSON.stringify(value)}: library_folder is a folder of the library page (fld_...), not a folder on disk (that is folder).`, {
            fix: "Leave library_folder out unless the person or the prompt gave you a library folder id; the artifact then goes to the top level of the library."
-@@ -65557,6 +65688,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
+@@ -65557,6 +65691,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         * never the agent (`lan` and `links` are refused).
         */
        async share(args) {
@@ -3810,7 +3859,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          let record5 = this.o.store.require(args.url);
          if (args.lan !== void 0 || args.links !== void 0) {
            throw new OpenArtifactsError("not_granted", "Only the person changes how an artifact is shared, in the Share panel of its page.", {
-@@ -65703,6 +65835,63 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
+@@ -65703,6 +65838,63 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         * exist yet), and opens at once unless `open: "never"`.
         */
        async importShared(args, caller2) {
@@ -3874,7 +3923,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          const source = typeof args.source === "string" ? args.source.trim() : "";
          if (!source) throw new OpenArtifactsError("invalid_argument", "import takes source: the copy link of an artifact shared to the web, or the link of a design canvas, a slide deck, a design system or a page shared on claude.ai.", { fix: IMPORT_LINK_FIX });
          importLinkOf(source);
-@@ -65759,6 +65948,10 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
+@@ -65759,6 +65951,10 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
          };
        }
        async adopt(args, caller2) {
@@ -3885,7 +3934,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          if (args.url) {
            const id = artifactIdOf(args.url);
            const record6 = id ? this.o.store.get(id) ?? this.notHere(args.url) : this.o.store.require(args.url);
-@@ -65920,7 +66113,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
+@@ -65920,7 +66116,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
          if (args.action === "wait") {
            const key = sessionKeyOf(caller2);
            if (!key) throw new OpenArtifactsError("invalid_argument", "wait needs to know the session: call it through a harness adapter or with OPEN_ARTIFACTS_SESSION set.");
@@ -3894,7 +3943,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
            return messages.length ? { messages: messages.map((m) => m.text) } : { messages: [], timedOut: true };
          }
          const record5 = this.o.store.require(args.url);
-@@ -65954,7 +66147,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
+@@ -65954,7 +66150,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
              if (!args.thread_id || !args.text) throw new OpenArtifactsError("invalid_argument", "reply needs thread_id and text.");
              const bytes = Buffer.byteLength(args.text);
              if (bytes > REPLY_MAX_BYTES) throw new OpenArtifactsError("invalid_argument", `A reply is at most ${REPLY_MAX_BYTES} bytes; this one is ${bytes}.`, { fix: REPLY_TOO_LONG_FIX });
@@ -3903,7 +3952,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
              if (requestId) return { url, thread_id: requestId, request_id: requestId, replied: true };
              const thread = await threadOf(args.thread_id);
              if (notSent(thread)) return { url, thread_id: thread.id, replied: false, note: NOT_SENT_NOTE };
-@@ -66663,10 +66856,12 @@ function listenOn(server, port, host) {
+@@ -66663,10 +66859,12 @@ function listenOn(server, port, host) {
    });
  }
  function takeOverPrompt(record5, typeTitle) {
@@ -3916,7 +3965,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
    if (empty2) return takeOverPrompt(record5, typeTitle);
    const url = artifactUrl(record5.id);
    return `Take over artifact ${url} (${typeTitle} "${record5.title}", folder ${record5.root}): call Artifact {action: "adopt", url: "${url}"} for the type's instructions and the messages sent from its page, then read it before you change it. ${TAKE_OVER_OTHER_HOME}`;
-@@ -66942,7 +67137,7 @@ var init_daemon2 = __esm({
+@@ -66942,7 +67140,7 @@ var init_daemon2 = __esm({
          super();
          ensureDir(openArtifactsHome2(), 448);
          ensureDir(files.logs());
@@ -3925,7 +3974,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          this.settings = loadSettings(this.preset);
          this.wantPort = options.port ?? this.settings.serverPort;
          this.idleMs = options.idleMs ?? Number(process.env.OPEN_ARTIFACTS_IDLE_MS ?? 30 * 6e4);
-@@ -66956,13 +67151,13 @@ var init_daemon2 = __esm({
+@@ -66956,13 +67154,13 @@ var init_daemon2 = __esm({
          this.folders = new FolderStore(this.store);
          this.harnessSources = new HarnessSources({
            // The hub is made below; it is there before any call asks.
@@ -3941,7 +3990,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
            ...options.harnessCli ? { cli: options.harnessCli } : {}
          });
          this.hostStarters = options.hostStarters ?? new HostStarters({ log });
-@@ -66981,7 +67176,7 @@ var init_daemon2 = __esm({
+@@ -66981,7 +67179,7 @@ var init_daemon2 = __esm({
            shellShowing: (id) => this.shellShowing(id),
            shellUrl: (id) => `${this.origin}/a/${id}`,
            // The hub is made below; it is there before any call asks.
@@ -3950,7 +3999,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
              harness: conn.harness,
              title: this.harnesses.agentNameOf(conn.harness),
              key: conn.id,
-@@ -67024,7 +67219,7 @@ var init_daemon2 = __esm({
+@@ -67024,7 +67222,7 @@ var init_daemon2 = __esm({
            }
          });
          this.requests.reconcile(this.inbox.all());
@@ -3959,7 +4008,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
            inbox: this.inbox,
            ownerOf: (id) => this.store.get(id)?.owner ?? null,
            logLine: log,
-@@ -67076,7 +67271,7 @@ var init_daemon2 = __esm({
+@@ -67076,7 +67274,7 @@ var init_daemon2 = __esm({
          });
          this.servers = new TypeServers({ daemonUrl: () => this.origin, tokenFor: (typeId) => this.typeToken(typeId), log, changed: () => this.harnesses?.embed.originsChanged() });
          const browse = options.browse === void 0 ? systemBrowse : options.browse;
@@ -3968,7 +4017,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
            store: this.store,
            inbox: this.inbox,
            settings: () => this.settings,
-@@ -67112,7 +67307,7 @@ var init_daemon2 = __esm({
+@@ -67112,7 +67310,7 @@ var init_daemon2 = __esm({
              unpublished: (record5) => void this.data.unpublished(record5)
            }
          });
@@ -3977,7 +4026,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
            store: this.store,
            settings: () => this.settings,
            version: VERSION6,
-@@ -67135,11 +67330,11 @@ var init_daemon2 = __esm({
+@@ -67135,11 +67333,11 @@ var init_daemon2 = __esm({
              if (!type) throw new OpenArtifactsError("not_found", `The type ${record5.type} is not installed.`);
              return this.servers.call(type, "POST", `${TYPE_SERVER_ROUTES.actions}${encodeURIComponent(DATA_REFRESH_ACTION)}`, { id: record5.id, root: this.store.authorizedRoot(record5), args }, void 0, DATA_REFRESH_MS);
            },
@@ -3992,7 +4041,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
            settings: () => this.settings,
            store: this.store,
            link: this.link,
-@@ -67149,7 +67344,7 @@ var init_daemon2 = __esm({
+@@ -67149,7 +67347,7 @@ var init_daemon2 = __esm({
            sharedOnLan: (record5) => this.sharedOnLan(record5),
            log
          });
@@ -4001,7 +4050,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
            store: this.store,
            sites: this.sites,
            link: this.link,
-@@ -67173,7 +67368,7 @@ var init_daemon2 = __esm({
+@@ -67173,7 +67371,7 @@ var init_daemon2 = __esm({
            excludeEverywhere: (id, site) => this.folderShares.excludeEverywhere(id, site),
            log
          });
@@ -4010,7 +4059,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
            store: this.store,
            folders: this.folders,
            sites: this.sites,
-@@ -67186,7 +67381,7 @@ var init_daemon2 = __esm({
+@@ -67186,7 +67384,7 @@ var init_daemon2 = __esm({
            log,
            ...Number(process.env.OPEN_ARTIFACTS_SHARE_AUTO_MS) > 0 ? { autoDelayMs: Number(process.env.OPEN_ARTIFACTS_SHARE_AUTO_MS) } : {}
          });
@@ -4019,7 +4068,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          this.tools = new Tools({
            types: this.types,
            store: this.store,
-@@ -67195,10 +67390,12 @@ var init_daemon2 = __esm({
+@@ -67195,10 +67393,12 @@ var init_daemon2 = __esm({
            settings: () => this.settings,
            workspaceFoldersOnly: options.workspaceFoldersOnly === true,
            viewUrl: (id) => this.viewUrl(id),
@@ -4036,7 +4085,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
            // The library page, or the home page when this build has none.
            homeUrl: () => `${this.origin}${existsSync32(join73(this.homeDir, "library", "index.html")) ? LIBRARY_PATH : "/"}`,
            openPage: (record5) => this.openPage(record5),
-@@ -67212,7 +67409,7 @@ var init_daemon2 = __esm({
+@@ -67212,7 +67412,7 @@ var init_daemon2 = __esm({
            agentActing: (id, phase) => this.agentActing(id, phase),
            openAfterFirstWrite: (record5, caller2) => this.openAfterFirstWrite(record5, caller2),
            cancelOpenAfterFirstWrite: (id) => this.pendingOpens.get(id)?.(),
@@ -4045,7 +4094,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
            ownership: new Ownership({
              store: this.store,
              hub: () => this.harnesses ?? null,
-@@ -67240,6 +67437,17 @@ var init_daemon2 = __esm({
+@@ -67240,6 +67440,17 @@ var init_daemon2 = __esm({
                asked: how.asked
              });
              return { record: done.record, files: copy.files, bytes: copy.bytes, copiedFrom: copy.copiedFrom, notes: copy.notes };
@@ -4063,7 +4112,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
            }
          });
          this.guardToolCalls();
-@@ -67303,9 +67511,9 @@ var init_daemon2 = __esm({
+@@ -67303,9 +67514,9 @@ var init_daemon2 = __esm({
              if (this.models.forget(record5.id)) this.log(`sample: forgot the model permissions of the deleted artifact ${record5.id}`);
              this.pageMcp.forget(record5.id);
              this.requests.forget(record5.id);
@@ -4076,7 +4125,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
            } else this.webShare?.recordChanged(record5);
            this.broadcast({ type: "artifacts/changed", id: record5.id, ...record5.removed ? { removed: true } : {} });
          });
-@@ -67342,7 +67550,7 @@ var init_daemon2 = __esm({
+@@ -67342,7 +67553,7 @@ var init_daemon2 = __esm({
        }
        /** The Shell address of an artifact: its cloud address once it is published. */
        viewUrl(id) {
@@ -4085,7 +4134,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
        }
        /** Embedding and view context (`harness-embed.ts`, `harness-view.ts`): where their answers come from. */
        configureEmbedding() {
-@@ -67374,7 +67582,7 @@ var init_daemon2 = __esm({
+@@ -67374,7 +67585,7 @@ var init_daemon2 = __esm({
              const record5 = this.store.require(view2.id);
              const type = this.typeOf(record5);
              if (!type?.entry || type.entry.kind === "static" || !type.entry.actions) return null;
@@ -4094,7 +4143,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
              const actions = await this.servers.actions(type, { start: true });
              if (!actions?.some((a) => a.name === "context")) return null;
              await this.openPage(record5);
-@@ -67431,13 +67639,16 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
+@@ -67431,13 +67642,16 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
         * may say what they typed; another type's request still reaches the agent, with what was selected, but not as their
         * words.
         */
@@ -4117,7 +4166,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
        }
        typeOf(record5) {
          return this.types.get(record5.type, record5.owner?.workspace ?? void 0);
-@@ -67493,14 +67704,15 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
+@@ -67493,14 +67707,15 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
          } catch (error) {
            this.log(`runtime: registering this runtime failed: ${error?.message ?? error}`);
          }
@@ -4136,7 +4185,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          try {
            return readSharingState(new WorkspaceDirectory(this.store.authorizedRoot(record5)))?.lan === true;
          } catch {
-@@ -67595,7 +67807,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
+@@ -67595,7 +67810,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
        idleForSwitch() {
          if (this.closed || this.pages.size > 0 || this.toolCalls > 0 || this.tasks.size > 0) return false;
          for (const entry2 of this.acting.values()) if (entry2.running > 0) return false;
@@ -4145,7 +4194,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
        }
        /** Whether page writes on the artifact now come from the agent's action. */
        isAgentActing(id) {
-@@ -67663,7 +67875,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
+@@ -67663,7 +67878,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
          this.runtime.tick(now3);
          if (this.closed) return;
          if (!this.idleMs) return;
@@ -4154,7 +4203,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          if (busy) this.lastActivity = Date.now();
          else if (Date.now() - this.lastActivity > this.idleMs) {
            this.close("idle");
-@@ -67686,18 +67898,19 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
+@@ -67686,18 +67901,19 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
          this.closed = true;
          clearInterval(this.timer);
          this.runtime.close();
@@ -4178,7 +4227,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          this.models.close();
          void this.pageMcp.close();
          for (const res of this.eventClients) res.end();
-@@ -67916,6 +68129,25 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
+@@ -67916,6 +68132,25 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
          } catch {
            return this.notFound(req, res);
          }
@@ -4204,7 +4253,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          this.sendFile(req, res, file, file.includes(`${sep16}assets${sep16}`) ? "public, max-age=31536000, immutable" : "no-cache");
        }
        sendFile(req, res, file, cache) {
-@@ -67947,7 +68179,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
+@@ -67947,7 +68182,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
        homePage(req, res) {
          req.resume();
          try {
@@ -4213,7 +4262,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
            return;
          } catch {
          }
-@@ -68000,12 +68232,12 @@ ${rows}
+@@ -68000,12 +68235,12 @@ ${rows}
            // for a frame type's page, inside its own page).
            ...restrictedStatic(type) ? { sandbox: RESTRICTED_FRAME_SANDBOX } : {},
            // The models panel is named for connectors too once the page declares one or has a connector permission.
@@ -4228,7 +4277,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          };
        }
        /**
-@@ -68014,15 +68246,22 @@ ${rows}
+@@ -68014,15 +68249,22 @@ ${rows}
         * boot request that follows the page that started it (so a failure is not kept past that pair, and a reload retries).
         */
        openForShell(record5, req, reuse) {
@@ -4253,7 +4302,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          const context2 = { lang: langOf(req), ...req?.headers.host ? { shell: `http://${req.headers.host}` } : {} };
          const opening2 = {
            at: null,
-@@ -68032,11 +68271,14 @@ ${rows}
+@@ -68032,11 +68274,14 @@ ${rows}
              (error) => ({ page: null, problem: error?.message ?? String(error) })
            )
          };
@@ -4270,7 +4319,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
            };
            if (opening2.taken) forget();
            else setTimeout(forget, BOOT_REUSE_MS).unref();
-@@ -68051,7 +68293,7 @@ ${rows}
+@@ -68051,7 +68296,7 @@ ${rows}
          const boot = this.bootOf(record5);
          if (boot.empty) return boot;
          const opened = await this.openForShell(record5, req, options.reuse ?? false);
@@ -4279,7 +4328,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
        }
        /**
         * `GET /a/<id>`: the Shell's `index.html` with the boot object in place, at once. The page starts opening here
-@@ -68065,7 +68307,7 @@ ${rows}
+@@ -68065,7 +68310,7 @@ ${rows}
            res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }).end(`No artifact ${id}.`);
            return;
          }
@@ -4288,7 +4337,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
            res.writeHead(302, { Location: found9.remote.url, "Cache-Control": "no-store" }).end();
            return;
          }
-@@ -68086,7 +68328,7 @@ ${rows}
+@@ -68086,7 +68331,7 @@ ${rows}
            }
          }
          const policy = restrictedStatic(this.typeOf(record5)) ? `frame-src http://*.frame.localhost:${this.port}` : null;
@@ -4297,7 +4346,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
        }
        // ---- library helpers ---------------------------------------------------------------------------------------------
        /** Opened in the Shell or from a list: when (the record's `updatedAt` stays). */
-@@ -68388,11 +68630,11 @@ ${rows}
+@@ -68388,11 +68633,11 @@ ${rows}
            thumbnail: this.thumbnailUrlOf(record5.id),
            ...this.pickedAt(record5.id) !== null ? { thumbnailPicked: true } : {},
            shared: this.sharedOnLan(record5),
@@ -4312,7 +4361,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
            ...releaseView(record5, type?.version ?? null),
            ...this.requests.has(record5.id) ? { requests: this.requests.of(record5.id) } : {}
          };
-@@ -68616,6 +68858,7 @@ ${rows}
+@@ -68616,6 +68861,7 @@ ${rows}
        async sitePackage(address2) {
          const page = isAddress(address2) ? siteTypePageOf(address2) : null;
          if (!page) return null;
@@ -4320,7 +4369,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          const got = await this.link.siteTypePackage(page.origin, page.id, PACKAGE_DOWNLOAD_MAX);
          return { bytes: got.bytes, source: page.origin + siteTypePagePath(page.id), site: { origin: page.origin, publisher: got.publisher, remote: got.remote } };
        }
-@@ -68629,6 +68872,10 @@ ${rows}
+@@ -68629,6 +68875,10 @@ ${rows}
         */
        async packageCall(req, res, name) {
          const preview = name === LIBRARY_ROUTES.typesPreview;
@@ -4331,7 +4380,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          const max = preview ? PACKAGE_DOWNLOAD_MAX : ARTIFACT_IMPORT_LIMITS.zipBytes;
          const json = String(req.headers["content-type"] ?? "").startsWith("application/json");
          const url = new URL(req.url ?? "/", "http://localhost");
-@@ -68750,8 +68997,9 @@ ${rows}
+@@ -68750,8 +69000,9 @@ ${rows}
          this.unwatch(record5.id);
          const type = this.typeOf(record5);
          if (type?.entry?.kind === "server" && type.entry.open && this.servers.isReady(type.id)) {
@@ -4342,7 +4391,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
        }
        /** A static entry's artifact folder: what changed goes out as `artifacts/changed` with the paths. */
        watchFolder(record5) {
-@@ -68955,11 +69203,19 @@ data: ${JSON.stringify(e)}
+@@ -68955,11 +69206,19 @@ data: ${JSON.stringify(e)}
            return record5;
          };
          if (name.startsWith("mcp.")) {
@@ -4362,7 +4411,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
            if (get3) throw new OpenArtifactsError("invalid_argument", `type.${name} is a POST.`, { status: 405 });
            const request2 = await readJsonBody(req, SAMPLE_BODY_LIMIT);
            const record5 = theirs(request2.id);
-@@ -68986,16 +69242,22 @@ data: ${JSON.stringify(e)}
+@@ -68986,16 +69245,22 @@ data: ${JSON.stringify(e)}
            case TYPE_API_ROUTES.wake: {
              const request2 = body;
              const record5 = theirs(request2.id);
@@ -4391,7 +4440,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
              const answer = {
                status,
                via: result2.via,
-@@ -69060,15 +69322,18 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69060,15 +69325,18 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
              return sendJson(res, 200, { ok: true });
            }
            case TYPE_API_ROUTES.sampleTool: {
@@ -4410,7 +4459,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
              const artifact = this.sampleArtifact(theirs(url.searchParams.get("id")));
              return sendJson(res, 200, { state: this.models.grants.lookup(artifact.id, artifact.typeId, artifact.imagesDeclared === true).state });
            }
-@@ -69121,6 +69386,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69121,6 +69389,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
        }
        /** The person's model routes: `models.*`, `grants.*`, `usage.summary` (bodies in sample.ts). */
        async modelsCall(req, res, name, url, get3) {
@@ -4421,7 +4470,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          const S = SAMPLE_LIBRARY_ROUTES;
          const reads = [S.modelsList, S.modelsCatalog, S.grantsList, S.usageSummary];
          if (reads.includes(name)) {
-@@ -69213,6 +69482,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69213,6 +69485,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
         * says it runs inside an agent's session, and each is an `audit:` line. No answer carries the device token.
         */
        async webShareCall(req, res, name, url, get3) {
@@ -4432,7 +4481,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          const W = WEB_SHARE_ROUTES;
          const refusal2 = this.originRefusal(req, name);
          if (refusal2) {
-@@ -69332,6 +69605,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69332,6 +69608,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
         * line.
         */
        async folderSharesCall(req, res, name, url, get3) {
@@ -4443,7 +4492,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          const R2 = LIBRARY_ROUTES;
          const refusal2 = this.originRefusal(req, name);
          if (refusal2) {
-@@ -69388,6 +69665,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69388,6 +69668,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
         * that says it runs inside an agent's session, and each change is an `audit:` line. No answer carries a token.
         */
        async sitesCall(req, res, name, url, get3) {
@@ -4454,7 +4503,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          const S = SITES_ROUTES;
          const refused3 = this.sharingGate(req, name, get3, [S.list], {
            [S.add]: "Adding a site to share to",
-@@ -69485,6 +69766,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69485,6 +69769,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
         * updating, stopping and changing a share are refused to a caller inside an agent's session, each an `audit:` line.
         */
        async sharesCall(req, res, name, url, get3) {
@@ -4465,7 +4514,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          const H = SHARES_ROUTES;
          const refused3 = this.sharingGate(req, name, get3, [H.get, H.facts, H.list], {
            [H.start]: "Sharing an artifact",
-@@ -69558,13 +69843,32 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69558,13 +69846,32 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
        }
        async libraryCall(req, res, name, url, get3) {
          const R2 = LIBRARY_ROUTES;
@@ -4499,7 +4548,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
              return sendJson(res, 200, { artifacts: list.map((a) => this.artifactView(a)) });
            }
            case R2.artifact: {
-@@ -69656,7 +69960,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69656,7 +69963,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
            case R2.harnesses: {
              const info = this.harnesses.info();
              const own = new Set(info.adapters.filter((a) => a.caps.sessions?.start === true && !a.polling).map((a) => a.harness));
@@ -4508,7 +4557,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
              const recent = this.harnesses.recentSessions((harness) => nudgeReady(harness));
              return sendJson(res, 200, { ...info, ...starters.length ? { starters } : {}, ...recent.length ? { recent } : {} });
            }
-@@ -69720,6 +70024,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69720,6 +70027,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
              return;
            }
            case R2.share: {
@@ -4516,7 +4565,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
              const body = get3 ? {} : await readJsonBody(req);
              const record5 = this.store.require(get3 ? url.searchParams.get("id") : body.id ?? body.url);
              const access = await this.shareOf(record5);
-@@ -69780,7 +70085,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69780,7 +70088,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
              const body = await readJsonBody(req);
              const record5 = this.store.restore(artifactIdOf(body.id));
              if (!record5) throw new OpenArtifactsError("not_found", "Nothing to restore.");
@@ -4525,7 +4574,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
              return sendJson(res, 200, this.artifactView(record5));
            }
            case R2.open: {
-@@ -69849,6 +70154,10 @@ ${takeOverPrompt(record5, view2.typeTitle)}` : takeOverPrompt(record5, view2.typ
+@@ -69849,6 +70157,10 @@ ${takeOverPrompt(record5, view2.typeTitle)}` : takeOverPrompt(record5, view2.typ
              return sendJson(res, 200, this.artifactView(next));
            }
            case R2.add: {
@@ -4536,7 +4585,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
              const body = await readJsonBody(req);
              const root = this.folderArg(body.folder);
              const known = this.store.byRoot(root);
-@@ -69881,7 +70190,7 @@ ${takeOverPrompt(record5, view2.typeTitle)}` : takeOverPrompt(record5, view2.typ
+@@ -69881,7 +70193,7 @@ ${takeOverPrompt(record5, view2.typeTitle)}` : takeOverPrompt(record5, view2.typ
              const other = this.store.byRoot(root);
              if (other && other.id !== record5.id) throw new OpenArtifactsError("conflict", `${root} is already the folder of ${other.id}.`);
              if (resolve34(record5.root) === root) return sendJson(res, 200, this.artifactView(record5));
@@ -4545,7 +4594,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
              this.shellOpens.delete(record5.id);
              this.contentStamps.delete(record5.root);
              const next = this.store.update(record5.id, { root, updatedAt: record5.updatedAt });
-@@ -70151,17 +70460,27 @@ ${takeOver}`;
+@@ -70151,17 +70463,27 @@ ${takeOver}`;
            case R2.delete: {
              const body = await readJsonBody(req);
              const record5 = this.store.require(body.id ?? body.url);
@@ -4575,7 +4624,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
              return sendJson(res, 200, result2);
            }
            case R2.adopt: {
-@@ -70187,7 +70506,7 @@ ${takeOver}`;
+@@ -70187,7 +70509,7 @@ ${takeOver}`;
              if (pane) void this.orcaKind.read(ref.workspace && isAbsolute22(ref.workspace) && existsSync32(ref.workspace) ? ref.workspace : void 0);
              const keys = [sessionKeyOf(ref), sessionKeyOf({ harness: ref.harness, session: null, workspace: ref.workspace })].filter((k) => !!k);
              if (body.event === "UserPromptSubmit" || body.event === "Stop" && body.take !== false) this.harnesses.hookRunning(keys);
@@ -4584,7 +4633,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
              if (body.event === "Stop") {
                for (const key of keys) this.stopHooks.add(key);
                if (!messages.length) {
-@@ -70332,6 +70651,7 @@ ${takeOver}`;
+@@ -70332,6 +70654,7 @@ ${takeOver}`;
            }
            case R2.runtimeUpdate: {
              if (get3) throw new OpenArtifactsError("invalid_argument", `${R2.runtimeUpdate} is a write (POST).`);
@@ -4592,7 +4641,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
              const refusal2 = this.originRefusal(req, name);
              if (refusal2) throw new OpenArtifactsError("not_granted", refusal2);
              if (req.headers["x-open-artifacts-agent"]) {
-@@ -70437,7 +70757,9 @@ ${takeOver}`;
+@@ -70437,7 +70760,9 @@ ${takeOver}`;
          body = Array.isArray(body) ? messages : messages[0];
          if (!Array.isArray(body) && requestEra(body, MCP_PROTOCOL_VERSIONS).era === "modern") return this.mcpModern(req, res, body, ui);
          let sampling = null;
@@ -4602,7 +4651,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
            const caller2 = callerFromRequest(req, this.harnesses, message8?.params?._meta);
            if (message8?.method === "initialize") sampling = this.mcpSampling.initialize(message8, caller2.harness) ?? sampling;
            return handleMcp(message8, { tools: this.tools, caller: caller2, version: VERSION6, workspaceOf: (ref) => this.harnesses.workspaceOf(ref), ui, origin: this.origin });
-@@ -70448,6 +70770,7 @@ ${takeOver}`;
+@@ -70448,6 +70773,7 @@ ${takeOver}`;
            res.writeHead(202).end();
            return;
          }
@@ -4610,7 +4659,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          const out2 = await one(body);
          if (out2) return sendJson(res, 200, out2, { "Mcp-Session-Id": sampling ?? (this.mcpSampling.knows(mcpSession) ? mcpSession : "open-artifacts") });
          res.writeHead(202).end();
-@@ -70458,6 +70781,9 @@ ${takeOver}`;
+@@ -70458,6 +70784,9 @@ ${takeOver}`;
         * `events/stream` is answered with a stream of its own ({@link mcpEventStream}).
         */
        async mcpModern(req, res, message8, ui) {
@@ -4620,7 +4669,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459
          const header2 = (name) => {
            const value = req.headers[name];
            return Array.isArray(value) ? value[0] : value;
-@@ -77946,6 +78272,7 @@ async function daemon2(sub) {
+@@ -77946,6 +78275,7 @@ async function daemon2(sub) {
          exit();
        };
        for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, stop);

@@ -1,0 +1,264 @@
+/**
+ * [INPUT]: Daemon artifact views, Bottega projects, and an in-memory AssetSigner.
+ * [OUTPUT]: Unit tests for project/thread resolution and signed thumbnail grants in Open Artifact Library.
+ * [POS]: Verifies the mapping and authorization boundary for Space's Open Artifact feed.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+
+// @effect-diagnostics nodeBuiltinImport:off -- Creates real temporary directories to test realpath workspace boundaries.
+import * as NodeFSP from "node:fs/promises";
+import * as NodeOS from "node:os";
+import * as NodePath from "node:path";
+import { ProjectId } from "@t3tools/contracts";
+import { it as effectIt } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import { expect, it } from "vite-plus/test";
+import type * as AssetSigner from "../assets/AssetSigner.ts";
+import type { ProjectRow } from "../orchestration-v2/ProjectStore.ts";
+import {
+  deriveArtifactThreadState,
+  isArtifactPathAuthorized,
+  matchProjectForArtifact,
+  signThumbnailUrl,
+  toOpenArtifactSummary,
+  verifyThumbnailGrant,
+  type DaemonArtifactView,
+} from "./Library.ts";
+
+const projects: ReadonlyArray<ProjectRow> = [
+  {
+    projectId: ProjectId.make("proj-outer"),
+    title: "Workspace",
+    workspaceRoot: "/work",
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+  } as ProjectRow,
+  {
+    projectId: ProjectId.make("proj-bottega"),
+    title: "bottega",
+    workspaceRoot: "/work/bottega",
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+  } as ProjectRow,
+];
+
+const baseView: DaemonArtifactView = {
+  id: "art_0123456789abcd",
+  title: "Space prototype",
+  type: "design",
+  root: "/work/bottega/.bottega/artifacts/space-proto",
+  project: null,
+  owner: {
+    harness: "bottega",
+    session: "thread-1",
+    workspace: "/work/bottega",
+  },
+  pinned: true,
+  createdAt: "2026-05-01T10:00:00.000Z",
+  updatedAt: "2026-05-02T10:00:00.000Z",
+  openedAt: "2026-05-03T10:00:00.000Z",
+  thumbnail: "/api/open-artifacts.artifacts.thumbnail?id=art_0123456789abcd&v=42",
+};
+
+it("matches the deepest project root and preserves Bottega thread ownership", () => {
+  expect(matchProjectForArtifact(baseView, projects, null)?.projectId).toBe(
+    ProjectId.make("proj-bottega"),
+  );
+
+  const summary = toOpenArtifactSummary(
+    baseView,
+    projects,
+    { projectId: ProjectId.make("proj-bottega"), state: "active", title: "Space design chat" },
+    "/api/open-artifacts/thumbnail/x",
+  );
+  expect(summary).toMatchObject({
+    id: "art_0123456789abcd",
+    title: "Space prototype",
+    type: "design",
+    projectId: ProjectId.make("proj-bottega"),
+    projectName: "bottega",
+    threadId: "thread-1",
+    threadState: "active",
+    threadTitle: "Space design chat",
+    pinned: true,
+  });
+});
+
+it("prefers the owning thread's project even when the artifact lives in a worktree", () => {
+  const worktreeView: DaemonArtifactView = {
+    ...baseView,
+    root: "/tmp/worktrees/feat-space/.bottega/artifacts/proto",
+    owner: { harness: "bottega", session: "thread-wt", workspace: "/tmp/worktrees/feat-space" },
+  };
+  const summary = toOpenArtifactSummary(
+    worktreeView,
+    projects,
+    { projectId: ProjectId.make("proj-bottega"), state: "archived", title: "Archived worktree" },
+    null,
+  );
+  expect(summary?.projectId).toBe(ProjectId.make("proj-bottega"));
+  expect(summary?.projectName).toBe("bottega");
+  expect(summary?.threadState).toBe("archived");
+  expect(summary?.threadTitle).toBe("Archived worktree");
+});
+
+it("derives active, settled, archived, and none thread states", () => {
+  expect(deriveArtifactThreadState(null)).toBe("none");
+  expect(
+    deriveArtifactThreadState({
+      deletedAt: "2026-05-01T00:00:00Z",
+      archivedAt: null,
+      settledAt: null,
+      settledOverride: null,
+    }),
+  ).toBe("none");
+  expect(
+    deriveArtifactThreadState({
+      deletedAt: null,
+      archivedAt: "2026-05-01T00:00:00Z",
+      settledAt: null,
+      settledOverride: null,
+    }),
+  ).toBe("archived");
+  expect(
+    deriveArtifactThreadState({
+      deletedAt: null,
+      archivedAt: null,
+      settledAt: "2026-05-01T00:00:00Z",
+      settledOverride: null,
+    }),
+  ).toBe("settled");
+  expect(
+    deriveArtifactThreadState({
+      deletedAt: null,
+      archivedAt: null,
+      settledAt: null,
+      settledOverride: "settled",
+    }),
+  ).toBe("settled");
+  expect(
+    deriveArtifactThreadState({
+      deletedAt: null,
+      archivedAt: null,
+      settledAt: null,
+      settledOverride: null,
+    }),
+  ).toBe("active");
+});
+
+it("enforces same-workspace, cross-project, and worktree boundaries via realpath", async () => {
+  const tmp = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "bottega-oa-auth-"));
+  try {
+    const projectA = NodePath.join(tmp, "project-a");
+    const projectB = NodePath.join(tmp, "project-b");
+    const nestedProject = NodePath.join(projectA, "nested-app");
+    const nestedWorktree = NodePath.join(projectA, ".worktrees", "wt-1");
+    const siblingWorktree = NodePath.join(tmp, "wt-sibling");
+    const artA = NodePath.join(projectA, ".bottega", "artifacts", "doc-a");
+    const artNestedProject = NodePath.join(nestedProject, ".bottega", "artifacts", "doc-nested");
+    const artNestedWt = NodePath.join(nestedWorktree, ".bottega", "artifacts", "doc-wt");
+    const artSiblingWt = NodePath.join(siblingWorktree, ".bottega", "artifacts", "doc-sibling");
+    await Promise.all(
+      [
+        projectA,
+        projectB,
+        nestedProject,
+        nestedWorktree,
+        siblingWorktree,
+        artA,
+        artNestedProject,
+        artNestedWt,
+        artSiblingWt,
+      ].map((dir) => NodeFSP.mkdir(dir, { recursive: true })),
+    );
+    const allProjectRoots = [projectA, projectB, nestedProject];
+
+    expect(
+      await isArtifactPathAuthorized({
+        artifactRoot: artA,
+        artifactOwnerWorkspace: projectA,
+        threadWorkspace: projectA,
+        allProjectRoots,
+      }),
+    ).toBe(true);
+    expect(
+      await isArtifactPathAuthorized({
+        artifactRoot: artA,
+        artifactOwnerWorkspace: projectA,
+        threadWorkspace: projectB,
+        allProjectRoots,
+      }),
+    ).toBe(false);
+    expect(
+      await isArtifactPathAuthorized({
+        artifactRoot: artNestedProject,
+        artifactOwnerWorkspace: nestedProject,
+        threadWorkspace: projectA,
+        allProjectRoots,
+      }),
+    ).toBe(false);
+    expect(
+      await isArtifactPathAuthorized({
+        artifactRoot: artNestedWt,
+        artifactOwnerWorkspace: nestedWorktree,
+        threadWorkspace: projectA,
+        allProjectRoots,
+      }),
+    ).toBe(false);
+    expect(
+      await isArtifactPathAuthorized({
+        artifactRoot: artNestedWt,
+        artifactOwnerWorkspace: nestedWorktree,
+        threadWorkspace: nestedWorktree,
+        allProjectRoots,
+      }),
+    ).toBe(true);
+    expect(
+      await isArtifactPathAuthorized({
+        artifactRoot: artSiblingWt,
+        artifactOwnerWorkspace: siblingWorktree,
+        threadWorkspace: projectA,
+        allProjectRoots,
+      }),
+    ).toBe(false);
+  } finally {
+    await NodeFSP.rm(tmp, { recursive: true, force: true });
+  }
+});
+
+it("drops unsupported types and maps personal drafts to null project", () => {
+  expect(
+    toOpenArtifactSummary({ ...baseView, type: "unknown-type" }, projects, null, null),
+  ).toBeNull();
+
+  const personal = toOpenArtifactSummary(
+    {
+      ...baseView,
+      root: "/home/user/.bottega/open-artifact/drafts/a",
+      owner: null,
+    },
+    projects,
+    null,
+    null,
+  );
+  expect(personal?.projectId).toBeNull();
+  expect(personal?.projectName).toBeNull();
+  expect(personal?.threadId).toBeNull();
+});
+
+effectIt.effect("signs and verifies thumbnail grants scoped to a single artifact", () =>
+  Effect.gen(function* () {
+    const signer: AssetSigner.AssetSigner["Service"] = {
+      sign: (payload) => Effect.succeed(`sig_${payload.length}`),
+      verify: (payload, signature) => Effect.succeed(signature === `sig_${payload.length}`),
+    };
+
+    const url = yield* signThumbnailUrl(signer, baseView.id, baseView.thumbnail);
+    expect(url).toMatch(/^\/api\/open-artifacts\/thumbnail\/~[^/]+\/art_0123456789abcd\?v=42$/);
+
+    const mount = url!.split("/")[4]!;
+    expect(yield* verifyThumbnailGrant(signer, mount, baseView.id)).toBe(true);
+    expect(yield* verifyThumbnailGrant(signer, mount, "art_otherartifact99")).toBe(false);
+    expect(yield* verifyThumbnailGrant(signer, `${mount}tampered`, baseView.id)).toBe(false);
+  }),
+);

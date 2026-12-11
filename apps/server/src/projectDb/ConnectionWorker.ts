@@ -178,8 +178,12 @@ export function makeConnectionWorkers(
       });
     }
 
+    let recoveredTables: ReadonlyArray<string> = [];
     const connection = {
       call,
+      get recoveredTables() {
+        return recoveredTables;
+      },
       isDiscarded: () => discarded,
       close: () => stop(dbError("The project database closed.")),
     };
@@ -187,7 +191,7 @@ export function makeConnectionWorkers(
     if (!sea) send(workerSource);
 
     try {
-      await call("open", directory, openLimit);
+      recoveredTables = await call("open", directory, openLimit);
     } catch (cause) {
       await connection.close();
       throw cause;

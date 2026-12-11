@@ -6,11 +6,17 @@
  */
 
 import { artifactCardTitle } from "@t3tools/client-runtime/user-message";
-import { AuthPreviewOperateScope, type ScopedThreadRef, type TurnItemId } from "@t3tools/contracts";
+import {
+  AuthPreviewOperateScope,
+  type OpenArtifactId,
+  type ScopedThreadRef,
+  type TurnItemId,
+} from "@t3tools/contracts";
 import { useGT, useMessages } from "gt-react";
 import { BoxesIcon } from "lucide-react";
 import { useEnvironmentScope } from "~/state/session";
 import { PanelOpenButton } from "../panel/PanelOpenButton";
+import { useSpaceWorkbenchCardTarget } from "../space/spaceWorkbenchContext";
 import { artifactTypeIcons } from "./artifactTypeIcons";
 import { useOpenArtifact } from "./openArtifactPreview";
 
@@ -19,12 +25,16 @@ export function ArtifactCard({
   item,
 }: {
   threadRef: ScopedThreadRef;
-  item: Parameters<typeof artifactCardTitle>[0] & { readonly id: TurnItemId };
+  item: Parameters<typeof artifactCardTitle>[0] & {
+    readonly id: TurnItemId;
+    readonly openArtifactId?: typeof OpenArtifactId.Type | undefined;
+  };
 }) {
   const gt = useGT();
   const m = useMessages();
   const canOpen = useEnvironmentScope(threadRef.environmentId, AuthPreviewOperateScope);
   const openArtifact = useOpenArtifact(threadRef);
+  const spaceWorkbench = useSpaceWorkbenchCardTarget();
   const title = artifactCardTitle(item, m);
 
   return (
@@ -33,7 +43,19 @@ export function ArtifactCard({
       icon={item.openArtifactType ? artifactTypeIcons[item.openArtifactType] : BoxesIcon}
       label={gt`Open artifact ${{ title }}`}
       disabled={!canOpen}
-      onClick={() => void openArtifact(item.id)}
+      onClick={() => {
+        if (spaceWorkbench && item.openArtifactId) {
+          spaceWorkbench.openArtifact({
+            artifactId: item.openArtifactId,
+            sourceThreadRef: threadRef,
+            itemId: item.id,
+            title,
+            type: item.openArtifactType,
+          });
+          return;
+        }
+        void openArtifact(item.id);
+      }}
     />
   );
 }

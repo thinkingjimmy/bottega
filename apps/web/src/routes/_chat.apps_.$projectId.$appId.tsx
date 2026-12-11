@@ -18,15 +18,17 @@ export const Route = createFileRoute("/_chat/apps_/$projectId/$appId")({
     ...(typeof value.route === "string" && value.route.length <= 2_000
       ? { route: value.route }
       : {}),
+    ...(value.from === "space" ? { from: "space" as const } : {}),
   }),
   component: () => {
     const { projectId, appId } = Route.useParams();
-    const { environmentId, route } = Route.useSearch();
+    const { environmentId, route, from } = Route.useSearch();
     return (
       <AppPage
         app={{ projectId: ProjectId.make(projectId), appId }}
         environmentId={environmentId}
         route={route}
+        fromSpace={from === "space"}
       />
     );
   },

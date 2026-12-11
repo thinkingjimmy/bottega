@@ -110,10 +110,12 @@ function FramedBasePage({
   route,
   sidebarState = "expanded",
   topTabs = false,
+  fromSpace,
 }: {
   route: string;
   sidebarState?: "expanded" | "collapsed";
   topTabs?: boolean;
+  fromSpace?: boolean;
 }) {
   return (
     <div
@@ -122,7 +124,12 @@ function FramedBasePage({
       {...(topTabs ? { "data-workspace-top-tabs": "true" } : {})}
     >
       <SidebarProvider defaultOpen={sidebarState === "expanded"}>
-        <AppPage app={baseApp} environmentId={environmentId} route={route} />
+        <AppPage
+          app={baseApp}
+          environmentId={environmentId}
+          route={route}
+          {...(fromSpace !== undefined ? { fromSpace } : {})}
+        />
       </SidebarProvider>
     </div>
   );
@@ -171,6 +178,14 @@ it("hides the page header for a pinned Base table when the desktop sidebar is op
     state.emitStatus?.("navigated");
   });
   expect(getComputedStyle(header()).display).toBe("flex");
+
+  // Opening even a pinned Base table from Space keeps the lightweight Space back bar visible.
+  await screen.rerender(<FramedBasePage route={baseTableRoute("Ledger")} fromSpace />);
+  await act(() => {
+    state.emitStatus?.("ready");
+  });
+  expect(getComputedStyle(header()).display).toBe("flex");
+  await expect.element(screen.getByRole("link", { name: "Space" })).toBeVisible();
 });
 
 it("renders one merged header and forwards pin, More, and Back on narrow mobile web Base", async () => {

@@ -173,6 +173,7 @@ it.effect.each([
           quality: 70,
           canOperate,
           canSendArtifactFeedback: canOperate && canSendMessages,
+          authSessionId: "stream-test",
         },
       ]);
       expect(auth.requests).toEqual([resource]);
@@ -638,6 +639,7 @@ it.effect("pauses and resumes frame streaming over the wire for read-only viewer
         quality: 70,
         canOperate: false,
         canSendArtifactFeedback: false,
+        authSessionId: "stream-test",
         paused: true,
       },
     ]);

@@ -213,7 +213,20 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.projectDbExec]: AuthOrchestrationOperateScope,
   [WS_METHODS.projectDbMigrate]: AuthOrchestrationOperateScope,
   [WS_METHODS.projectDbTables]: AuthOrchestrationReadScope,
+  [WS_METHODS.projectDbCreateBlankTable]: AuthOrchestrationOperateScope,
+  [WS_METHODS.projectDbRenameTable]: AuthOrchestrationOperateScope,
+  [WS_METHODS.projectDbTrashTable]: AuthOrchestrationOperateScope,
+  [WS_METHODS.projectDbRestoreTable]: AuthOrchestrationOperateScope,
   [WS_METHODS.projectDbSubscribe]: AuthOrchestrationReadScope,
+  // bottega: Open Artifact library follows read, operate, and preview scopes.
+  [WS_METHODS.openArtifactsList]: AuthOrchestrationReadScope,
+  [WS_METHODS.openArtifactsCreate]: AuthOrchestrationOperateScope,
+  [WS_METHODS.openArtifactsUpdate]: AuthOrchestrationOperateScope,
+  [WS_METHODS.openArtifactsDelete]: AuthOrchestrationOperateScope,
+  [WS_METHODS.openArtifactsRestore]: AuthOrchestrationOperateScope,
+  [WS_METHODS.openArtifactsOpen]: AuthPreviewOperateScope,
+  [WS_METHODS.openArtifactsResolveChat]: AuthOrchestrationOperateScope,
+  [WS_METHODS.openArtifactsSubscribe]: AuthOrchestrationReadScope,
   [WS_METHODS.appsList]: AuthOrchestrationReadScope,
   [WS_METHODS.appsGet]: AuthOrchestrationReadScope,
   [WS_METHODS.appsVersions]: AuthOrchestrationReadScope,
@@ -381,6 +394,10 @@ const requiredScopesForRpcCall = (
   // bottega: Inspecting host AVD directories reads arbitrary host paths during settings configuration.
   if (method === WS_METHODS.deviceInspectAndroidAvdDirectory) {
     return [AuthSettingsWriteScope, AuthFilesystemReadScope];
+  }
+  // bottega: Opening an Open Artifact preview also returns library metadata and a signed thumbnail URL.
+  if (method === WS_METHODS.openArtifactsOpen) {
+    return [AuthPreviewOperateScope, AuthOrchestrationReadScope];
   }
   // These send the credential they are given to a URL the caller names, as a saved setting would.
   if (

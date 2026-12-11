@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- Native SQLite opens the database with a host filesystem path.
+// @effect-diagnostics nodeBuiltinImport:off globalDate:off -- Native SQLite opens the database and records trash timestamps in a subprocess without an Effect clock.
 import type * as NodePath from "node:path";
 import type * as NodeSqlite from "node:sqlite";
 import type {
@@ -37,8 +37,32 @@ export interface ExecResult extends ProjectDbExecResult {
 
 export interface BaseCatalog {
   readonly migrationId: number;
-  readonly tables: ReadonlyArray<{ readonly name: string; readonly description: string }>;
+  readonly tables: ReadonlyArray<{
+    readonly name: string;
+    readonly description: string;
+    readonly createdAt?: string;
+  }>;
   readonly moves: ReadonlyArray<ReadonlyArray<TableMove>>;
+}
+
+export interface TrashTableInput {
+  readonly name: string;
+  readonly wasPinned: boolean;
+}
+
+export interface TrashTableResult {
+  readonly trashId: string;
+  readonly name: string;
+  readonly wasPinned: boolean;
+}
+
+export interface RestoreTableInput {
+  readonly trashId: string;
+}
+
+export interface RestoreTableResult {
+  readonly name: string;
+  readonly wasPinned: boolean;
 }
 
 // Host.ts sends this function to the worker as source text. Use only its parameters and globals.
@@ -74,6 +98,19 @@ export function makeConnection({
       migration_id INTEGER PRIMARY KEY REFERENCES _bottega_migrations(id),
       moves        TEXT NOT NULL
     ) WITHOUT ROWID;
+
+    CREATE TABLE IF NOT EXISTS _bottega_trashed_tables (
+      id                TEXT PRIMARY KEY,
+      original_name     TEXT NOT NULL,
+      trashed_name      TEXT NOT NULL UNIQUE,
+      description       TEXT NOT NULL,
+      group_label       TEXT,
+      created_by_thread TEXT,
+      created_by_app    TEXT,
+      created_at        TEXT NOT NULL,
+      was_pinned        INTEGER NOT NULL DEFAULT 0,
+      trashed_at        TEXT NOT NULL
+    ) WITHOUT ROWID;
   `;
 
   function safeInteger(value: number | bigint): number | string {
@@ -101,16 +138,22 @@ export function makeConnection({
         .map(({ moves }) => JSON.parse(String(moves)) as readonly TableMove[]);
       const tables = db
         .prepare(`
-          SELECT s.name, coalesce(c.description, '') AS description
+          SELECT s.name, coalesce(c.description, '') AS description, c.created_at AS createdAt
           FROM sqlite_schema s LEFT JOIN _bottega_tables c ON c.name = s.name
           WHERE s.type = 'table' ORDER BY s.name COLLATE NOCASE, s.name
         `)
         .all()
-        .flatMap(({ name, description }) => {
+        .flatMap(({ name, description, createdAt }) => {
           const table = String(name);
           return policy.isReserved(table) || policy.isInternal(table)
             ? []
-            : [{ name: table, description: String(description) }];
+            : [
+                {
+                  name: table,
+                  description: String(description),
+                  ...(typeof createdAt === "string" && createdAt ? { createdAt } : {}),
+                },
+              ];
         });
       return { migrationId: Number(latest ?? 0), tables, moves };
     } finally {
@@ -518,6 +561,307 @@ export function makeConnection({
     }
   }
 
+  function sqlReferencesTable(sql: string, targetName: string): boolean {
+    const targetKey = policy.nameKey(targetName);
+    const tablePositionKeywords = new Set(["from", "join", "into", "update", "on", "table"]);
+    const clauseTerminators = new Set([
+      "where",
+      "group",
+      "order",
+      "having",
+      "limit",
+      "union",
+      "except",
+      "intersect",
+      "select",
+      "set",
+      "values",
+    ]);
+    let expectTable = false;
+    let inFromClause = false;
+    let i = 0;
+    while (i < sql.length) {
+      const ch = sql[i]!;
+      const next = sql[i + 1];
+      if (/\s/.test(ch)) {
+        i += 1;
+        continue;
+      }
+      // Skip line comments (-- ...)
+      if (ch === "-" && next === "-") {
+        i += 2;
+        while (i < sql.length && sql[i] !== "\n") i += 1;
+        continue;
+      }
+      // Skip block comments (/* ... */)
+      if (ch === "/" && next === "*") {
+        i += 2;
+        while (i < sql.length && !(sql[i] === "*" && sql[i + 1] === "/")) i += 1;
+        i += 2;
+        continue;
+      }
+      // Single-quoted token: SQLite treats 'table' as a table reference in table positions (FROM/JOIN/INTO/UPDATE/ON/TABLE or comma in FROM),
+      // while ordinary string literals like SELECT 'teams' AS label are not table dependencies.
+      if (ch === "'") {
+        i += 1;
+        let ident = "";
+        while (i < sql.length) {
+          if (sql[i] === "'") {
+            if (sql[i + 1] === "'") {
+              ident += "'";
+              i += 2;
+            } else {
+              i += 1;
+              break;
+            }
+          } else {
+            ident += sql[i];
+            i += 1;
+          }
+        }
+        if (expectTable && policy.nameKey(ident) === targetKey) return true;
+        expectTable = false;
+        continue;
+      }
+      // Double-quoted or backtick-quoted identifier
+      if (ch === '"' || ch === "`") {
+        const quote = ch;
+        i += 1;
+        let ident = "";
+        while (i < sql.length) {
+          if (sql[i] === quote) {
+            if (sql[i + 1] === quote) {
+              ident += quote;
+              i += 2;
+            } else {
+              i += 1;
+              break;
+            }
+          } else {
+            ident += sql[i];
+            i += 1;
+          }
+        }
+        if (policy.nameKey(ident) === targetKey) return true;
+        expectTable = false;
+        continue;
+      }
+      // Bracket-quoted identifier ([...])
+      if (ch === "[") {
+        i += 1;
+        let ident = "";
+        while (i < sql.length && sql[i] !== "]") {
+          ident += sql[i];
+          i += 1;
+        }
+        if (sql[i] === "]") i += 1;
+        if (policy.nameKey(ident) === targetKey) return true;
+        expectTable = false;
+        continue;
+      }
+      // Unquoted identifier / keyword
+      if (/[A-Za-z_\u0080-\uffff]/.test(ch)) {
+        let end = i + 1;
+        while (end < sql.length && /[A-Za-z0-9_$\u0080-\uffff]/.test(sql[end]!)) end += 1;
+        const word = sql.slice(i, end);
+        const lower = word.toLowerCase();
+        if (policy.nameKey(word) === targetKey) return true;
+        if (tablePositionKeywords.has(lower)) {
+          expectTable = true;
+          if (lower === "from") inFromClause = true;
+        } else if (clauseTerminators.has(lower)) {
+          expectTable = false;
+          inFromClause = false;
+        } else {
+          expectTable = false;
+        }
+        i = end;
+        continue;
+      }
+      if (ch === "," && inFromClause) {
+        expectTable = true;
+      } else if (ch === ";") {
+        expectTable = false;
+        inFromClause = false;
+      } else if (ch !== ".") {
+        expectTable = false;
+      }
+      i += 1;
+    }
+    return false;
+  }
+
+  async function trashTable(
+    db: NodeSqlite.DatabaseSync,
+    input: TrashTableInput,
+  ): Promise<TrashTableResult> {
+    const requested = input.name.trim();
+    if (
+      !requested ||
+      policy.isReserved(requested) ||
+      policy.isInternal(requested) ||
+      policy.nameKey(requested).startsWith("_base_")
+    ) {
+      throw fail("reserved_table", "Bottega manages that table.");
+    }
+    return policy.inTransaction(db, true, () => {
+      const existing = db
+        .prepare("SELECT name FROM sqlite_schema WHERE type = 'table' AND name = ? COLLATE NOCASE")
+        .get(requested);
+      if (!existing || typeof existing.name !== "string") {
+        throw fail("invalid_request", `Table "${requested}" does not exist.`);
+      }
+      const exactName = existing.name;
+      const targetKey = policy.nameKey(exactName);
+      // Reject trashing when live tables, views, or triggers depend on this table, because
+      // SQLite rewrites foreign keys and view definitions to point at the hidden trash name.
+      const otherTables = db
+        .prepare("SELECT name FROM sqlite_schema WHERE type = 'table' AND name != ?")
+        .all(exactName);
+      for (const row of otherTables) {
+        const otherName = String(row.name);
+        if (policy.nameKey(otherName).startsWith("_bottega_trash_")) continue;
+        const foreignKeys = db
+          .prepare(`PRAGMA foreign_key_list(${policy.quoteIdentifier(otherName)})`)
+          .all();
+        if (foreignKeys.some((fk) => policy.nameKey(String(fk.table)) === targetKey)) {
+          throw fail(
+            "invalid_request",
+            `Cannot delete "${exactName}" while table "${otherName}" references it with a foreign key.`,
+          );
+        }
+      }
+      const dependentObjects = db
+        .prepare(
+          "SELECT type, name, tbl_name, sql FROM sqlite_schema WHERE type IN ('view', 'trigger')",
+        )
+        .all();
+      for (const obj of dependentObjects) {
+        const objType = String(obj.type);
+        const objName = String(obj.name);
+        const tblName = typeof obj.tbl_name === "string" ? obj.tbl_name : "";
+        const objSql = typeof obj.sql === "string" ? obj.sql : "";
+        if (
+          policy.nameKey(tblName) === targetKey ||
+          (objSql.length > 0 && sqlReferencesTable(objSql, exactName))
+        ) {
+          throw fail(
+            "invalid_request",
+            `Cannot delete "${exactName}" while ${objType} "${objName}" depends on it.`,
+          );
+        }
+      }
+      const trashId = newConnectionId();
+      const trashedName = `_bottega_trash_${trashId.replaceAll("-", "")}`;
+      const meta = db.prepare("SELECT * FROM _bottega_tables WHERE name = ?").get(exactName) as
+        | {
+            description?: string;
+            group_label?: string | null;
+            created_by_thread?: string | null;
+            created_by_app?: string | null;
+            created_at?: string;
+          }
+        | undefined;
+      const now = new Date().toISOString();
+      db.prepare(`
+        INSERT INTO _bottega_trashed_tables
+          (id, original_name, trashed_name, description, group_label, created_by_thread, created_by_app, created_at, was_pinned, trashed_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        trashId,
+        exactName,
+        trashedName,
+        meta?.description ?? "",
+        meta?.group_label ?? null,
+        meta?.created_by_thread ?? null,
+        meta?.created_by_app ?? null,
+        meta?.created_at ?? now,
+        input.wasPinned ? 1 : 0,
+        now,
+      );
+      db.prepare("DELETE FROM _bottega_tables WHERE name = ?").run(exactName);
+      db.exec(
+        `ALTER TABLE ${policy.quoteIdentifier(exactName)} RENAME TO ${policy.quoteIdentifier(trashedName)}`,
+      );
+      const exists = db.prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = ?");
+      for (const metadata of ["_base_fields", "_base_views"]) {
+        if (exists.get(metadata)) {
+          db.prepare(
+            `UPDATE ${policy.quoteIdentifier(metadata)} SET table_name = ? WHERE table_name = ? COLLATE NOCASE`,
+          ).run(trashedName, exactName);
+        }
+      }
+      return { trashId, name: exactName, wasPinned: input.wasPinned };
+    });
+  }
+
+  async function restoreTable(
+    db: NodeSqlite.DatabaseSync,
+    input: RestoreTableInput,
+  ): Promise<RestoreTableResult> {
+    const trashId = input.trashId.trim();
+    if (!trashId) throw fail("invalid_request", "Nothing to restore.");
+    return policy.inTransaction(db, true, () => {
+      const entry = db
+        .prepare("SELECT * FROM _bottega_trashed_tables WHERE id = ?")
+        .get(trashId) as
+        | {
+            original_name: string;
+            trashed_name: string;
+            description: string;
+            group_label: string | null;
+            created_by_thread: string | null;
+            created_by_app: string | null;
+            created_at: string;
+            was_pinned: number;
+          }
+        | undefined;
+      if (!entry) {
+        throw fail("invalid_request", "Nothing to restore.");
+      }
+      const trashedExists = db
+        .prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = ?")
+        .get(entry.trashed_name);
+      if (!trashedExists) {
+        db.prepare("DELETE FROM _bottega_trashed_tables WHERE id = ?").run(trashId);
+        throw fail("invalid_request", "Nothing to restore.");
+      }
+      const conflict = db
+        .prepare(
+          "SELECT name FROM sqlite_schema WHERE type IN ('table', 'view') AND name = ? COLLATE NOCASE",
+        )
+        .get(entry.original_name);
+      if (conflict) {
+        throw fail("invalid_request", `"${entry.original_name}" already exists.`);
+      }
+      db.exec(
+        `ALTER TABLE ${policy.quoteIdentifier(entry.trashed_name)} RENAME TO ${policy.quoteIdentifier(entry.original_name)}`,
+      );
+      db.prepare(`
+        INSERT OR REPLACE INTO _bottega_tables
+          (name, description, group_label, created_by_thread, created_by_app, created_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `).run(
+        entry.original_name,
+        entry.description,
+        entry.group_label,
+        entry.created_by_thread,
+        entry.created_by_app,
+        entry.created_at,
+      );
+      const exists = db.prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = ?");
+      for (const metadata of ["_base_fields", "_base_views"]) {
+        if (exists.get(metadata)) {
+          db.prepare(
+            `UPDATE ${policy.quoteIdentifier(metadata)} SET table_name = ? WHERE table_name = ? COLLATE NOCASE`,
+          ).run(entry.original_name, entry.trashed_name);
+        }
+      }
+      db.prepare("DELETE FROM _bottega_trashed_tables WHERE id = ?").run(trashId);
+      return { name: entry.original_name, wasPinned: entry.was_pinned === 1 };
+    });
+  }
+
   function listTables(db: NodeSqlite.DatabaseSync): ProjectDbTablesResult {
     const entries = db
       .prepare(`
@@ -685,6 +1029,18 @@ export function makeConnection({
         recordWrites,
         tables: () => run(() => listTables(readConnection)),
         catalog: (afterMigration: number) => run(() => catalog(readConnection, afterMigration)),
+        trashTable: (input: TrashTableInput) =>
+          run(async () => {
+            const result = await trashTable(writer, input);
+            recordWrites([result.name]);
+            return result;
+          }),
+        restoreTable: (input: RestoreTableInput) =>
+          run(async () => {
+            const result = await restoreTable(writer, input);
+            recordWrites([result.name]);
+            return result;
+          }),
         close() {
           readConnection.close();
           writer.close();

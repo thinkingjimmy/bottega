@@ -22,7 +22,7 @@ import {
 } from "./baseSchemas.ts";
 import { ModelSelection } from "./modelSelection.ts";
 import { OPEN_ARTIFACT_TYPE_IDS } from "./openArtifactTypes.ts";
-import { PREVIEW_URL_MAX_LENGTH } from "./preview.ts";
+import { PREVIEW_URL_MAX_LENGTH, PreviewRuntime, PreviewSessionSnapshot } from "./preview.ts";
 import { ProviderInstanceId } from "./providerInstance.ts";
 
 export { OPEN_ARTIFACT_TYPE_IDS, isOpenArtifactTypeId } from "./openArtifactTypes.ts";
@@ -435,7 +435,55 @@ export const BaseTableIndexEntry = Schema.Struct({
   name: Schema.String,
   description: Schema.String,
   pinned: Schema.Boolean,
+  createdAt: Schema.optionalKey(IsoDateTime),
+  updatedAt: Schema.optionalKey(IsoDateTime),
 });
+export const ProjectDbCreateBlankTableInput = Schema.Struct({
+  projectId: ProjectId,
+  name: TrimmedNonEmptyString.check(Schema.isMaxLength(120)),
+  description: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(400))),
+  pinToSidebar: Schema.optionalKey(Schema.Boolean),
+});
+export type ProjectDbCreateBlankTableInput = typeof ProjectDbCreateBlankTableInput.Type;
+export const ProjectDbCreateBlankTableResult = Schema.Struct({
+  name: TrimmedNonEmptyString,
+  route: Schema.String,
+  pinned: Schema.Boolean,
+});
+export type ProjectDbCreateBlankTableResult = typeof ProjectDbCreateBlankTableResult.Type;
+export const ProjectDbRenameTableInput = Schema.Struct({
+  projectId: ProjectId,
+  from: TrimmedNonEmptyString.check(Schema.isMaxLength(120)),
+  to: TrimmedNonEmptyString.check(Schema.isMaxLength(120)),
+});
+export type ProjectDbRenameTableInput = typeof ProjectDbRenameTableInput.Type;
+export const ProjectDbRenameTableResult = Schema.Struct({
+  name: TrimmedNonEmptyString,
+  route: Schema.String,
+});
+export type ProjectDbRenameTableResult = typeof ProjectDbRenameTableResult.Type;
+export const ProjectDbTrashTableInput = Schema.Struct({
+  projectId: ProjectId,
+  name: TrimmedNonEmptyString.check(Schema.isMaxLength(120)),
+});
+export type ProjectDbTrashTableInput = typeof ProjectDbTrashTableInput.Type;
+export const ProjectDbTrashTableResult = Schema.Struct({
+  trashId: TrimmedNonEmptyString,
+  name: TrimmedNonEmptyString,
+  wasPinned: Schema.Boolean,
+});
+export type ProjectDbTrashTableResult = typeof ProjectDbTrashTableResult.Type;
+export const ProjectDbRestoreTableInput = Schema.Struct({
+  projectId: ProjectId,
+  trashId: TrimmedNonEmptyString.check(Schema.isMaxLength(128)),
+});
+export type ProjectDbRestoreTableInput = typeof ProjectDbRestoreTableInput.Type;
+export const ProjectDbRestoreTableResult = Schema.Struct({
+  name: TrimmedNonEmptyString,
+  route: Schema.String,
+  pinned: Schema.Boolean,
+});
+export type ProjectDbRestoreTableResult = typeof ProjectDbRestoreTableResult.Type;
 export const AppMigrationWarningInput = Schema.Struct({
   projectId: ProjectId,
   table: bounded(1, 512),
@@ -696,6 +744,121 @@ export const PreviewResolveArtifactResult = Schema.Struct({
   url: TrimmedNonEmptyString.check(Schema.isMaxLength(PREVIEW_URL_MAX_LENGTH)),
 });
 export type PreviewResolveArtifactResult = typeof PreviewResolveArtifactResult.Type;
+
+export const OPEN_ARTIFACT_THUMBNAIL_ROUTE_PREFIX = "/api/open-artifacts/thumbnail";
+
+export const OpenArtifactThreadState = Schema.Literals(["active", "settled", "archived", "none"]);
+export type OpenArtifactThreadState = typeof OpenArtifactThreadState.Type;
+
+export const OpenArtifactSummary = Schema.Struct({
+  id: OpenArtifactId,
+  title: Schema.String,
+  type: OpenArtifactTypeIdSchema,
+  projectId: Schema.NullOr(ProjectId),
+  projectName: Schema.NullOr(Schema.String),
+  root: Schema.String,
+  threadId: Schema.NullOr(ThreadId),
+  threadState: OpenArtifactThreadState,
+  threadTitle: Schema.NullOr(Schema.String),
+  pinned: Schema.Boolean,
+  createdAt: IsoDateTime,
+  updatedAt: IsoDateTime,
+  openedAt: Schema.NullOr(IsoDateTime),
+  thumbnailUrl: Schema.NullOr(Schema.String),
+});
+export type OpenArtifactSummary = typeof OpenArtifactSummary.Type;
+
+export const OpenArtifactListInput = Schema.Struct({
+  type: Schema.optionalKey(OpenArtifactTypeIdSchema),
+});
+export type OpenArtifactListInput = typeof OpenArtifactListInput.Type;
+
+export const OpenArtifactListResult = Schema.Struct({
+  artifacts: Schema.Array(OpenArtifactSummary),
+});
+export type OpenArtifactListResult = typeof OpenArtifactListResult.Type;
+
+export const OpenArtifactCreateInput = Schema.Struct({
+  type: OpenArtifactTypeIdSchema,
+  title: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(200))),
+  projectId: Schema.optionalKey(ProjectId),
+});
+export type OpenArtifactCreateInput = typeof OpenArtifactCreateInput.Type;
+
+export const OpenArtifactUpdateInput = Schema.Struct({
+  id: OpenArtifactId,
+  title: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(200))),
+  pinned: Schema.optionalKey(Schema.Boolean),
+});
+export type OpenArtifactUpdateInput = typeof OpenArtifactUpdateInput.Type;
+
+export const OpenArtifactDeleteInput = Schema.Struct({
+  id: OpenArtifactId,
+});
+export type OpenArtifactDeleteInput = typeof OpenArtifactDeleteInput.Type;
+
+export const OpenArtifactDeleteResult = Schema.Struct({
+  deleted: OpenArtifactId,
+});
+export type OpenArtifactDeleteResult = typeof OpenArtifactDeleteResult.Type;
+
+export const OpenArtifactRestoreInput = Schema.Struct({
+  id: OpenArtifactId,
+});
+export type OpenArtifactRestoreInput = typeof OpenArtifactRestoreInput.Type;
+
+export const OpenArtifactOpenInput = Schema.Struct({
+  id: OpenArtifactId,
+  runtime: Schema.optionalKey(PreviewRuntime),
+});
+export type OpenArtifactOpenInput = typeof OpenArtifactOpenInput.Type;
+
+export const OpenArtifactOpenResult = Schema.Struct({
+  artifact: OpenArtifactSummary,
+  preview: PreviewSessionSnapshot,
+});
+export type OpenArtifactOpenResult = typeof OpenArtifactOpenResult.Type;
+
+export const OpenArtifactResolveChatInput = Schema.Struct({
+  id: OpenArtifactId,
+  mode: Schema.Literals(["new", "reopen"]),
+  pendingRequestId: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(128))),
+  projectId: Schema.optionalKey(ProjectId),
+});
+export type OpenArtifactResolveChatInput = typeof OpenArtifactResolveChatInput.Type;
+
+export const OpenArtifactResolveChatResult = Schema.Struct({
+  artifact: OpenArtifactSummary,
+  threadId: ThreadId,
+  projectId: ProjectId,
+  pendingFeedbackDelivered: Schema.optionalKey(Schema.Boolean),
+});
+export type OpenArtifactResolveChatResult = typeof OpenArtifactResolveChatResult.Type;
+
+export const OpenArtifactChanged = Schema.Struct({
+  id: Schema.optionalKey(OpenArtifactId),
+  eventId: Schema.optionalKey(Schema.String),
+  reason: Schema.Literals([
+    "library",
+    "ask_agent",
+    "comment_sent",
+    "comment_needs_chat",
+    "settled_send_blocked",
+  ]),
+  threadId: Schema.optionalKey(Schema.NullOr(ThreadId)),
+  threadState: Schema.optionalKey(OpenArtifactThreadState),
+  threadTitle: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  pendingRequestId: Schema.optionalKey(Schema.String),
+});
+export type OpenArtifactChanged = typeof OpenArtifactChanged.Type;
+
+export class OpenArtifactLibraryError extends Schema.TaggedError<OpenArtifactLibraryError>()(
+  "OpenArtifactLibraryError",
+  {
+    code: Schema.Literals(["unavailable", "not_found", "invalid_request"]),
+    message: Schema.String,
+  },
+) {}
 
 export const DeviceInspectAndroidAvdDirectoryInput = Schema.Struct({
   /** Optional custom directory path to resolve, validate, and scan for AVDs. */

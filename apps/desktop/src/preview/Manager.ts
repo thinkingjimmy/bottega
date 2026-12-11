@@ -11,6 +11,7 @@ import type {
   DesktopPreviewAnnotationTheme,
   DesktopPreviewAnnotationVoiceConfig,
   DesktopPreviewAnnotationVoiceState,
+  DesktopPreviewArtifactBridgeConfig,
   DesktopPreviewColorScheme,
   DesktopPreviewFavicon,
   DesktopPreviewFindResultEvent,
@@ -29,6 +30,8 @@ import type {
 } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { matchesKeybindingShortcut } from "@t3tools/shared/keybindings";
+// bottega: Delegate Open Artifact Thread/Space frame bridge lifecycle and authenticated events to a Bottega module.
+import { createDesktopArtifactBridgeController } from "./ArtifactFrameBridge.ts";
 import { normalizePreviewUrl } from "@t3tools/shared/preview";
 import {
   BrowserWindow,
@@ -664,6 +667,8 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
   let currentMainWindow: BrowserWindow | undefined;
   /** Guests this window's toolbar, shortcut or mouse buttons are leaving, until the navigation starts or the page blocks it. */
   const leavingGuests = new Set<number>();
+  // bottega: Owns per-tab Open Artifact bridge state, authenticated IPC verification, and request replay.
+  const artifactBridge = createDesktopArtifactBridgeController();
   let mainWindowCleanupFiber: Fiber.Fiber<void, never> | undefined;
   const tabLifecycleLocks = new Map<
     string,
@@ -1259,6 +1264,8 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
     const scope = yield* Scope.fork(parentScope, "sequential");
     const attachmentId = Symbol();
     let detachPasskeys = () => {};
+    // bottega: Teardown handle for per-guest Open Artifact bridge listeners.
+    let detachArtifactBridge = () => {};
     let documentId = 0;
     let nextRequestId = 0;
     let activeCapture: {
@@ -1760,6 +1767,8 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
         wc.ipc.off(RECORDING_INPUT_CHANNEL, recordingInput);
         wc.ipc.off(PAGE_UNHANDLED_SHORTCUT_CHANNEL, pageUnhandledShortcut);
         detachPasskeys();
+        // bottega: Detach Open Artifact frame listeners on guest teardown.
+        detachArtifactBridge();
       }).pipe(Effect.ignore),
     );
     const install = Effect.fn("PreviewManager.installWebContentsListeners")(function* () {
@@ -1781,6 +1790,8 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
         wc.ipc.on(RECORDING_INPUT_CHANNEL, recordingInput);
         wc.ipc.on(PAGE_UNHANDLED_SHORTCUT_CHANNEL, pageUnhandledShortcut);
         detachPasskeys = passkeys.attachGuest(wc);
+        // bottega: Attach authenticated Open Artifact bridge listeners for this guest.
+        detachArtifactBridge = artifactBridge.attachGuest(tabId, wc);
         wc.setWindowOpenHandler((details) => {
           const action = previewWindowOpenAction(details);
           if (action === "popup") {
@@ -1977,6 +1988,8 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
   });
 
   const closeTab = Effect.fn("PreviewManager.closeTab")(function* (tabId: string) {
+    // bottega: Clear any Open Artifact bridge config bound to the closing tab.
+    artifactBridge.closeTab(tabId);
     const claimed = yield* Ref.modify(closingTabIdsRef, (closingTabIds) => {
       if (closingTabIds.has(tabId)) return [false, closingTabIds] as const;
       return [true, new Set([...closingTabIds, tabId])] as const;
@@ -2771,6 +2784,32 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
     if (!wc || wc.isDestroyed()) return;
     yield* applyColorScheme(tabId, wc, colorScheme);
   });
+
+  // bottega: Delegate Open Artifact bridge updates to ArtifactFrameBridge.
+  const setArtifactBridge = Effect.fn("PreviewManager.setArtifactBridge")(function* (
+    tabId: string,
+    bridge: DesktopPreviewArtifactBridgeConfig | null,
+  ) {
+    const webContentsId = (yield* SynchronizedRef.get(tabsRef)).get(tabId)?.webContentsId;
+    artifactBridge.setConfig(
+      tabId,
+      bridge,
+      webContentsId != null ? webContents.fromId(webContentsId) : undefined,
+    );
+  });
+
+  // bottega: Replay or discard held Open Artifact feedback requests in Desktop webviews.
+  const resolveArtifactBridgeRequest = Effect.fn("PreviewManager.resolveArtifactBridgeRequest")(
+    function* (tabId: string, replayId: string, action: "replay" | "discard") {
+      const webContentsId = (yield* SynchronizedRef.get(tabsRef)).get(tabId)?.webContentsId;
+      artifactBridge.resolveRequest(
+        tabId,
+        replayId,
+        action,
+        webContentsId != null ? webContents.fromId(webContentsId) : undefined,
+      );
+    },
+  );
 
   const setShown = Effect.fn("PreviewManager.setShown")(function* (tabId: string, shown: boolean) {
     const serverTab = (yield* SynchronizedRef.get(tabsRef)).get(tabId)?.serverTab;
@@ -3957,6 +3996,8 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
     setShown,
     setCaptureDrawn,
     setColorScheme,
+    setArtifactBridge,
+    resolveArtifactBridgeRequest,
     setMainWindow,
     setForwardedShortcuts: (shortcuts: ReadonlyArray<PreviewForwardedShortcut>) =>
       Effect.sync(() => {
@@ -4183,6 +4224,16 @@ export class PreviewManager extends Context.Service<
       tabId: string,
       colorScheme: DesktopPreviewColorScheme,
     ) => Effect.Effect<void, PreviewManagerError>;
+    // bottega: Propagate Open Artifact Thread/Space frame rules and replay held feedback requests.
+    readonly setArtifactBridge: (
+      tabId: string,
+      bridge: DesktopPreviewArtifactBridgeConfig | null,
+    ) => Effect.Effect<void>;
+    readonly resolveArtifactBridgeRequest: (
+      tabId: string,
+      replayId: string,
+      action: "replay" | "discard",
+    ) => Effect.Effect<void>;
     readonly setZoomFactor: (
       tabId: string,
       zoomFactor: number,
@@ -4354,6 +4405,9 @@ export const make = Effect.gen(function* PreviewManagerMake() {
     findInPage: operations.findInPage,
     stopFindInPage: operations.stopFindInPage,
     setColorScheme: operations.setColorScheme,
+    // bottega: Expose Open Artifact frame bridge controls on the PreviewManager service.
+    setArtifactBridge: operations.setArtifactBridge,
+    resolveArtifactBridgeRequest: operations.resolveArtifactBridgeRequest,
     setZoomFactor: operations.setZoomFactor,
     setAudioMuted: operations.setAudioMuted,
     setShown: operations.setShown,

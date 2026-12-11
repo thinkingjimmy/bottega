@@ -795,8 +795,16 @@ export function makeMigrator({
     }
   }
 
-  function recover(connection: MigrationConnection): Promise<void> {
-    return applyPendingThen(connection, () => undefined);
+  async function recover(connection: MigrationConnection): Promise<ReadonlyArray<string>> {
+    const touched = new Set<string>();
+    await applyPendingThen(
+      connection,
+      () => undefined,
+      (committed) => {
+        for (const table of committed.tables) touched.add(table);
+      },
+    );
+    return [...touched];
   }
 
   return { migrate, migrateCheck, recover };

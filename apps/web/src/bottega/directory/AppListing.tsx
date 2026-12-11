@@ -6,8 +6,8 @@
  */
 
 import { T } from "gt-react";
-import { PanelRightIcon, type LucideIcon } from "lucide-react";
-import { useId, type ReactNode } from "react";
+import { PanelRightIcon } from "lucide-react";
+import { useId, type ComponentType, type ReactNode } from "react";
 import { cn } from "~/lib/utils";
 
 const iconSizes = {
@@ -30,7 +30,7 @@ export function AppListingIcon({
   tone,
   size = "lg",
 }: {
-  icon: LucideIcon;
+  icon: ComponentType<{ className?: string; strokeWidth?: number }>;
   tone: string;
   size?: keyof typeof iconSizes;
 }) {

@@ -22,7 +22,7 @@ import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { appList } from "../apps/appRpc";
 import { directoryCatalogGroups, directoryEnvironmentIds } from "./AppDirectory.logic";
 import { AppListingIcon } from "./AppListing";
-import { BaseDirectoryCover } from "./base/BaseDirectoryCover";
+import { SpaceDirectoryCover } from "./space/SpaceDirectoryCover";
 import { DEVELOPER_APP_ENTRIES } from "./directorySettings";
 
 const directoryCatalog = environmentAtomList("bottega:directory:catalog", (environmentId) =>
@@ -171,7 +171,7 @@ function ProjectCards({
 }
 
 export function AppDirectory() {
-  const { groups, hasBaseTables } = useDirectoryCatalog();
+  const { groups } = useDirectoryCatalog();
   return (
     <DirectoryLayout>
       <section aria-labelledby="directory-project-apps">
@@ -179,7 +179,7 @@ export function AppDirectory() {
           <T>Workspace</T>
         </h2>
         <ul className="grid gap-2 sm:grid-cols-2">
-          <BaseDirectoryCover hasTables={hasBaseTables} />
+          <SpaceDirectoryCover />
           {groups.map((group) => (
             <ProjectCards key={group.environmentId} {...group} />
           ))}

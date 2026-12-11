@@ -56,6 +56,8 @@ function setup() {
     "artifact-2f3d0f7847c6a6ad5d0dde1b2bbf10334e462bb5579f40ad94e8c77c2f8b69fe",
   );
   let archivedAt: typeof when | null = null;
+  let settledAt: typeof when | null = null;
+  let settledOverride: "settled" | "unsettled" | null = null;
   let deletedAt: typeof when | null = null;
   let cardOwner = owner;
   let cardPresent = true;
@@ -68,6 +70,8 @@ function setup() {
           projectId: ProjectId.make("artifact-project"),
           activeRunId: RunId.make("artifact-run"),
           archivedAt: threadId === owner ? archivedAt : null,
+          settledAt: threadId === owner ? settledAt : null,
+          settledOverride: threadId === owner ? settledOverride : null,
           deletedAt,
           lineage: { sideChat: false, parentThreadId: null },
         } as OrchestrationV2ThreadShell),
@@ -145,6 +149,10 @@ function setup() {
     },
     archive: (value: typeof when | null) => {
       archivedAt = value;
+    },
+    settle: (value: typeof when | null, override: "settled" | "unsettled" | null = null) => {
+      settledAt = value;
+      settledOverride = override;
     },
     deleteOwner: () => {
       deletedAt = when;
@@ -468,7 +476,7 @@ it.effect(
 );
 
 it.effect(
-  "keeps archived feedback pending until the same thread can accept it, or is deleted",
+  "keeps archived and settled feedback pending until the same thread can accept it, or is deleted",
   () => {
     const fixture = setup();
     return Effect.gen(function* () {
@@ -478,6 +486,13 @@ it.effect(
       expect(yield* host.deliver(params)).toEqual({ status: "failed" });
       expect(fixture.sent).toHaveLength(0);
       fixture.archive(null);
+      fixture.settle(when);
+      expect(yield* host.deliver(params)).toEqual({ status: "failed" });
+      expect(fixture.sent).toHaveLength(0);
+      fixture.settle(null, "settled");
+      expect(yield* host.deliver(params)).toEqual({ status: "failed" });
+      expect(fixture.sent).toHaveLength(0);
+      fixture.settle(null, null);
       expect(yield* host.deliver(params)).toEqual({ status: "queued" });
       fixture.archive(when);
       fixture.deleteOwner();

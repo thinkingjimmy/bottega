@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { useAtomValue } from "@effect/atom-react";
+import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
   AuthOrchestrationReadScope,
@@ -14,26 +14,40 @@ import {
   baseTableRoute,
   type AppSummary,
   type EnvironmentId,
+  type OpenArtifactSummary,
 } from "@t3tools/contracts";
 import { Link, useLocation } from "@tanstack/react-router";
 import { AsyncResult } from "effect/reactivity";
 import { T, useGT } from "gt-react";
-import { AppWindow } from "lucide-react";
+import { AppWindow, PencilIcon, Trash2Icon } from "lucide-react";
+import { useContext, useState } from "react";
+import { MenuItem } from "../../components/ui/menu";
 import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
 } from "../../components/ui/sidebar";
+import { toastManager } from "../../components/ui/toast";
 import { useConnectedEnvironmentIds } from "../../state/environments";
 import { environmentAtomList, environmentIdsKey } from "../../state/environmentAtomList";
 import { primaryEnvironmentIdAtom } from "../../state/primaryEnvironment";
 import { useEnvironmentsWithScope } from "../../state/session";
 import { useQuietThreadShells } from "../../state/entities";
 import { SidebarDeveloperApps } from "../directory/SidebarDeveloperApps";
-import { AppMenu, SidebarAppRow } from "./appNavigation";
+import { useDirectorySidebarEntry } from "../directory/directorySettings";
+import { RenameItemDialog } from "../space/RenameItemDialog";
+import { SpaceGlyph, SpaceTypeIcon } from "../space/spaceTypes";
+import { usePinnedOpenArtifacts } from "../space/useSpaceCatalog";
+import { AppActionsMenu, AppMenu, AppSidebarMenuItem, SidebarAppRow } from "./appNavigation";
 import { SidebarGridIcon } from "../sidebar/SidebarRowIcons";
-import { appList } from "./appRpc";
+import {
+  appList,
+  deleteOpenArtifact,
+  restoreOpenArtifact,
+  runAppCommand,
+  updateOpenArtifact,
+} from "./appRpc";
 
 export const listedApps = environmentAtomList("bottega:sidebar:apps", (environmentId) =>
   appList({ environmentId, input: {} }),
@@ -112,6 +126,7 @@ export function SidebarApps() {
           </span>
         </SidebarMenuButton>
       </SidebarMenuItem>
+      <SidebarSpaceEntry path={path} dismiss={dismiss} />
       {groups.map(({ environmentId: id, threads, apps }) => (
         <SidebarEnvironmentApps
           key={id}
@@ -125,9 +140,179 @@ export function SidebarApps() {
           dismiss={dismiss}
         />
       ))}
+      <SidebarPinnedOpenArtifacts
+        primaryEnvironmentId={primaryEnvironmentId}
+        activePath={path}
+        activeEnvironmentId={environmentId}
+        dismiss={dismiss}
+      />
       <SidebarDeveloperApps path={path} dismiss={dismiss} />
     </SidebarMenu>
   );
+}
+
+function SidebarSpaceEntry({ path, dismiss }: { path: string; dismiss: () => void }) {
+  const [added, setAdded] = useDirectorySidebarEntry("space");
+  const gt = useGT();
+  if (!added) return null;
+  const label = gt`Space`;
+  return (
+    <SidebarMenuItem>
+      <SidebarAppRow
+        actions={
+          <AppActionsMenu name={label} align="start">
+            <AppSidebarMenuItem added={added} toggle={() => setAdded(false)} />
+          </AppActionsMenu>
+        }
+        isActive={path === "/apps/space"}
+        onClick={dismiss}
+        render={<Link to="/apps/space" activeOptions={{ exact: true }} />}
+      >
+        <SpaceGlyph />
+        <span>{label}</span>
+      </SidebarAppRow>
+    </SidebarMenuItem>
+  );
+}
+
+function SidebarPinnedOpenArtifactRow({
+  environmentId,
+  isPrimary,
+  artifact,
+  isActive,
+  dismiss,
+}: {
+  environmentId: EnvironmentId;
+  isPrimary: boolean;
+  artifact: OpenArtifactSummary;
+  isActive: boolean;
+  dismiss: () => void;
+}) {
+  const gt = useGT();
+  const registry = useContext(RegistryContext);
+  const [renameOpen, setRenameOpen] = useState(false);
+
+  async function handleUnpin() {
+    try {
+      await runAppCommand(registry, updateOpenArtifact, {
+        environmentId,
+        input: { id: artifact.id, pinned: false },
+      });
+    } catch {
+      toastManager.add({ type: "error", title: gt`Could not update the sidebar.` });
+    }
+  }
+
+  async function handleRename(nextTitle: string) {
+    await runAppCommand(registry, updateOpenArtifact, {
+      environmentId,
+      input: { id: artifact.id, title: nextTitle },
+    });
+  }
+
+  async function handleDelete() {
+    const deletedTitle = artifact.title;
+    const deletedId = artifact.id;
+    try {
+      await runAppCommand(registry, deleteOpenArtifact, {
+        environmentId,
+        input: { id: deletedId },
+      });
+      toastManager.add({
+        type: "info",
+        title: gt`Moved "${{ name: deletedTitle }}" to trash`,
+        actionProps: {
+          children: gt`Undo`,
+          onClick: () => {
+            void runAppCommand(registry, restoreOpenArtifact, {
+              environmentId,
+              input: { id: deletedId },
+            }).catch(() => {
+              toastManager.add({
+                type: "error",
+                title: gt`Could not restore "${{ name: deletedTitle }}".`,
+              });
+            });
+          },
+        },
+      });
+    } catch {
+      toastManager.add({
+        type: "error",
+        title: gt`Could not delete "${{ name: deletedTitle }}".`,
+      });
+    }
+  }
+
+  return (
+    <SidebarMenuItem>
+      <SidebarAppRow
+        actions={
+          <AppActionsMenu name={artifact.title} align="start">
+            <AppSidebarMenuItem added={true} toggle={handleUnpin} />
+            <MenuItem onClick={() => setRenameOpen(true)}>
+              <PencilIcon />
+              <T>Rename</T>
+            </MenuItem>
+            <MenuItem variant="destructive" onClick={() => void handleDelete()}>
+              <Trash2Icon />
+              <T>Delete</T>
+            </MenuItem>
+          </AppActionsMenu>
+        }
+        isActive={isActive}
+        onClick={dismiss}
+        render={
+          <Link
+            to="/apps/space/artifact/$artifactId"
+            params={{ artifactId: artifact.id }}
+            search={isPrimary ? {} : { environmentId }}
+            activeOptions={{ exact: true }}
+          />
+        }
+      >
+        <SpaceTypeIcon type={artifact.type} tinted />
+        <span>{artifact.title}</span>
+      </SidebarAppRow>
+      <RenameItemDialog
+        key={artifact.id}
+        open={renameOpen}
+        initialTitle={artifact.title}
+        onOpenChange={setRenameOpen}
+        onConfirm={handleRename}
+      />
+    </SidebarMenuItem>
+  );
+}
+
+function SidebarPinnedOpenArtifacts({
+  primaryEnvironmentId,
+  activePath,
+  activeEnvironmentId,
+  dismiss,
+}: {
+  primaryEnvironmentId: EnvironmentId | null;
+  activePath: string;
+  activeEnvironmentId: unknown;
+  dismiss: () => void;
+}) {
+  const pinned = usePinnedOpenArtifacts();
+  return pinned.map(({ environmentId, artifact }) => {
+    const isPrimary = environmentId === primaryEnvironmentId;
+    const matchesEnv = (activeEnvironmentId ?? primaryEnvironmentId) === environmentId;
+    const isActive =
+      matchesEnv && activePath === `/apps/space/artifact/${encodeURIComponent(artifact.id)}`;
+    return (
+      <SidebarPinnedOpenArtifactRow
+        key={`${environmentId}:${artifact.id}`}
+        environmentId={environmentId}
+        isPrimary={isPrimary}
+        artifact={artifact}
+        isActive={isActive}
+        dismiss={dismiss}
+      />
+    );
+  });
 }
 
 function SidebarEnvironmentApps({
