@@ -9083,6 +9083,7 @@
   "5d0073f8f89c6872": "Lancer un fil de projet",
   "5d029724f9064b65": "Le texte apparaît quand l’agent a terminé son tour.",
   "5d09342051320986": "Utiliser le checkout du projet",
+  "5d0dca5d38304087": [["version"], " · En cours"],
   "5d104ed7b2891f52": "La page de connexion ne s'est pas ouverte",
   "5d10a3131a8d5949": "Automatisation",
   "5d1c75098c21a509": "L’hôte du backend de ce lien d’appairage n’est pas valide.",
@@ -11956,6 +11957,7 @@
   "78f24f0bffc911e5": [["organization"], " limite les fils au mode Supervisé."],
   "78f6d1e1dbb5b986": "Emoji",
   "78fceaa32d1160c9": "Ignorer",
+  "78fd6b4fbfd33603": "Sous-agents",
   "79088ee5bdc1853e": "Impossible d’approuver la commande",
   "790951b4fc82052f": "Tester le modèle",
   "790f22fda326432d": "Le lien fonctionne une seule fois et expire dans 24 heures.",
@@ -16141,6 +16143,7 @@
   "a64cd4ce499fb678": "Activé",
   "a64fc1719e73c34e": "Lire à partir d'ici",
   "a6528cf818473317": [["environment"], " se reconnecte"],
+  "a65ad03dda72be9a": "Tout",
   "a65b3d08581f3b91": [
     [
       "term",
@@ -16864,6 +16867,7 @@
     ["role"],
     " » doit être une couleur CSS littérale, comme oklch(0.62 0.2 280)."
   ],
+  "ad352b58c5eb029f": "En cours",
   "ad35914203cbbcf8": "Nettoyage automatique des worktrees",
   "ad38faa02e661207": "Tour arrêté ; l’agent est encore en train de s’arrêter",
   "ad422c0ee1a91555": "Couleur du trait",
@@ -17681,6 +17685,7 @@
     },
     ". L’agent peut utiliser cette association telle quelle ; modifiez son accès dans Paramètres → Environnements."
   ],
+  "b45f7845b836192d": "Base",
   "b45f9c97ff41e89b": "Web",
   "b46c8cabe10d10dc": "Ce qu'a fait l'exécution",
   "b4707ca271ed6492": "Refuser",
@@ -18323,6 +18328,7 @@
   "bb92b468263bf828": "Impossible de charger la clé d’autorisation de l’environnement.",
   "bba3fea528c14d4f": ["Placer cette commande en tête de la file d’attente (", ["shortcut"], ")"],
   "bba997742bff6876": "Moyen",
+  "bbb056dfb2f5537f": "Artefacts",
   "bbb06b41a032f146": "Sous-agents en cours",
   "bbb158c9f8808458": "Le commentaire n’a pas pu être publié",
   "bbb46141e6b2842e": "ID ou lien",
@@ -24665,6 +24671,7 @@
   "fc859072a76ba3d6": "Rechercher des personnes",
   "fc9af00a3347422a": "HEAD détachée : basculez sur une branche avant de pousser.",
   "fca3d4d32e9d71cf": "Les fichiers de thème doivent avoir une apparence « light » ou « dark ».",
+  "fca8a7e8c6329130": "Appareils",
   "fcafd534bdeb8f94": [
     {
       "i": 1,
@@ -24834,6 +24841,14 @@
   "fe30b5b63681a5f9": "Votre modification non enregistrée a été conservée dans la zone de saisie.",
   "fe315230bfb476ef": "Modèles de transcription",
   "fe33af1e2475e4d0": "Ce paramètre est enregistré sur un serveur, et l’app hébergée n’est rattachée à aucun. Modifiez-le depuis l’app desktop ou depuis l’adresse du serveur.",
+  "fe36778a8f4690cd": [
+    "Tout (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
   "fe36b9c792852ca1": "Où démarrent les nouveaux fils. Les projets et leur t3.json peuvent le remplacer.",
   "fe37795066feca8e": "Aucune exécution de workflow pour l’instant",
   "fe3b3460786d3529": "Sous-agent de",

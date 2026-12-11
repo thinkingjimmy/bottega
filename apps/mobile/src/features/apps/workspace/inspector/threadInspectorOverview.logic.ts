@@ -95,6 +95,33 @@ export function buildThreadInspectorOverviewItems(
   return items;
 }
 
+/**
+ * Matches `apps/base/src/ui/BaseApp.tsx` `(max-width: 640px) and (pointer: coarse)` so Base's
+ * "All" launcher button only appears where the destination renders Base's TableList screen.
+ */
+const MOBILE_BASE_TABLE_LIST_MAX_WIDTH = 640;
+
+export function supportsMobileBaseTableList(windowWidth: number): boolean {
+  return windowWidth <= MOBILE_BASE_TABLE_LIST_MAX_WIDTH;
+}
+
+/**
+ * Drops launcher rows whose category is already expanded directly above in the sheet or overview.
+ */
+export function filterLauncherMoreItems(
+  items: ReadonlyArray<ThreadInspectorOverviewItem>,
+  expanded: {
+    readonly hasExpandedAgents: boolean;
+    readonly hasExpandedDevices: boolean;
+  },
+): ReadonlyArray<ThreadInspectorOverviewItem> {
+  return items.filter((item) => {
+    if (expanded.hasExpandedAgents && item.key === "agents") return false;
+    if (expanded.hasExpandedDevices && item.key === "device") return false;
+    return true;
+  });
+}
+
 export type ThreadInspectorSurfaceAction =
   | { readonly kind: "inspector-mode"; readonly mode: "files" | "route" | "agents" }
   | { readonly kind: "inspector-preview"; readonly targetType: "device" }

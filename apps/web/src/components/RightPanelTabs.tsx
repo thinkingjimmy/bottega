@@ -5,8 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// bottega: List the thread's Designs in both panel launchers.
-import { ArtifactPanelMenu, ArtifactPanelPicker } from "~/bottega/artifacts/ArtifactPanelEntry";
+// bottega: List the thread's Designs in the add-surface menu.
+import { ArtifactPanelMenu } from "~/bottega/artifacts/ArtifactPanelEntry";
 // bottega: Apply the product feature policy at this entry point.
 import { isVisiblePanelLauncherAction } from "~/bottega/featureVisibility";
 // bottega: Add the App picker, which lists Base first, to both panel launchers.
@@ -27,6 +27,8 @@ import { PreviewMenuTarget } from "~/bottega/panel/PreviewControlMenu";
 // bottega: Align fixed no-drag overlay inside the card header when the top tab bar is active.
 import { TOP_TABS_FIXED_TITLEBAR_CONTROLS_CLASS } from "~/bottega/sidebar/workspaceFrame";
 import { INSET_RIGHT_PANEL_CONTENT_FRAME_CLASS } from "~/bottega/panel/insetPanelFrame";
+// bottega: Expand thread-associated Artifacts, Base tables, Subagents, and Devices in the empty right panel.
+import { RightPanelThreadLauncherShell } from "~/bottega/panel/RightPanelThreadLauncher";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { contextMenuSourceOf } from "../contextMenuSource";
 import {
@@ -98,7 +100,6 @@ import {
   WorkflowIcon,
 } from "lucide-react";
 import {
-  Fragment,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type ReactElement,
@@ -431,6 +432,8 @@ function RightPanelEmptyState(props: {
   const panelApps = usePanelApps(props.appTarget);
   const [appMenuOpen, setAppMenuOpen] = useState(false);
   const appTriggerRef = useRef<HTMLButtonElement>(null);
+  // bottega: Scroll highlighted native rows into view when resource cards sit above the list.
+  const launcherRef = useRef<HTMLDivElement>(null);
   if (!panelApps.available && appMenuOpen) setAppMenuOpen(false);
 
   const actions = [
@@ -565,25 +568,34 @@ function RightPanelEmptyState(props: {
     return () => window.removeEventListener("keydown", handler, true);
   }, []);
 
+  const scrollHighlightIntoView = (nextIndex: number) => {
+    launcherRef.current
+      ?.querySelector<HTMLElement>(`[data-launcher-action-index="${nextIndex}"]`)
+      ?.scrollIntoView({ block: "nearest" });
+  };
+
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.target !== event.currentTarget) return;
     if (availableActions.length === 0) return;
     if (event.key === "ArrowDown" || event.key === "ArrowRight") {
       event.preventDefault();
-      setHighlight((highlightIndex + 1) % availableActions.length);
+      const nextIndex = (highlightIndex + 1) % availableActions.length;
+      setHighlight(nextIndex);
+      scrollHighlightIntoView(nextIndex);
       return;
     }
     if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
       event.preventDefault();
-      setHighlight(
+      const nextIndex =
         highlightIndex === -1
           ? availableActions.length - 1
-          : (highlightIndex - 1 + availableActions.length) % availableActions.length,
-      );
+          : (highlightIndex - 1 + availableActions.length) % availableActions.length;
+      setHighlight(nextIndex);
+      scrollHighlightIntoView(nextIndex);
       return;
     }
     if (event.key === "Enter") {
-      if (event.target !== event.currentTarget) return;
       const action = availableActions[highlightIndex];
       if (!action) return;
       event.preventDefault();
@@ -610,6 +622,7 @@ function RightPanelEmptyState(props: {
 
   return (
     <div
+      ref={launcherRef}
       data-workspace-focus-default
       tabIndex={0}
       onKeyDown={handleKeyDown}
@@ -618,20 +631,29 @@ function RightPanelEmptyState(props: {
         props.open ? availableActions.map((action) => action.shortcut ?? "").join("") : undefined
       }
       className={cn(
-        "scrollbar-gutter-both flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 outline-none",
+        "scrollbar-gutter-both flex min-h-0 flex-1 flex-col overflow-y-auto px-6 outline-none",
         "pb-(--workspace-topbar-height)",
       )}
     >
-      <div className="w-full max-w-xs py-6">
-        <h3 className="mb-3 text-center font-medium text-foreground text-sm">
-          <T>Open a surface</T>
-        </h3>
+      {/* bottega: Expand thread-associated Artifacts, Base tables, Subagents, and Devices above the native launcher list. */}
+      <RightPanelThreadLauncherShell
+        target={props.appTarget}
+        onAddSubagents={props.onAddSubagents}
+        subagentsAvailable={props.subagentsAvailable}
+        onAddDevice={props.onAddDevice}
+        deviceAvailable={props.deviceAvailable}
+      >
         <div className="flex flex-col gap-0.5">
           {actions.map((action) =>
             // bottega: Render App with its dropdown picker inside the shared launcher list.
             action.kind === "app" ? (
               props.appTarget ? (
-                <Fragment key={action.kind}>
+                <div
+                  key={action.kind}
+                  data-launcher-action-index={
+                    action.available ? availableActions.indexOf(action) : undefined
+                  }
+                >
                   <AppPanelPicker
                     target={props.appTarget}
                     open={appMenuOpen}
@@ -645,12 +667,12 @@ function RightPanelEmptyState(props: {
                       )
                     }
                   />
-                  <ArtifactPanelPicker threadRef={props.appTarget.threadRef} />
-                </Fragment>
+                </div>
               ) : null
             ) : action.available ? (
               <div
                 key={action.label}
+                data-launcher-action-index={availableActions.indexOf(action)}
                 className="group relative"
                 onMouseEnter={() => setHighlight(availableActions.indexOf(action))}
                 onMouseLeave={() =>
@@ -717,7 +739,7 @@ function RightPanelEmptyState(props: {
             ),
           )}
         </div>
-      </div>
+      </RightPanelThreadLauncherShell>
     </div>
   );
 }

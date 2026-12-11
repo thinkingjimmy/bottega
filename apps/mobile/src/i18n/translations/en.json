@@ -430,6 +430,13 @@
   "0959611c48dfe55f": "Rotate URL",
   "096cc0de15e75327": "Install",
   "098016eeb5240d42": "Coalesce key template",
+  "0993338da3314802": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · Running"
+  ],
   "099eef32a2cf82a1": "Image template",
   "099f09dc56979b98": "Loading more files…",
   "09ac9dd6becaf880": [
@@ -698,6 +705,7 @@
   ],
   "0e2233fb297f7c07": "Intervals must be at least 1 minute. Update this interval before saving.",
   "0e2fac3a29f00795": "Stopped command",
+  "0e39fcdf4b153508": "More surfaces",
   "0e43d97c7b6e8181": [
     "This device's sign-in to ",
     ["host"],
@@ -3669,6 +3677,7 @@
   "46537f0d9f731ba8": "Could not open the sign-in page.",
   "465f0a0a3fb6f95c": "Send attachments",
   "46662d828180d1bc": "Mark ready for review",
+  "46694a7bc1cbc864": ["All (", ["count"], ")"],
   "4669773d3fc591ca": "Inspect changes, uncommitted edits, and turn diffs",
   "4679260d9418bfce": ["Tab ", ["position"]],
   "4680723b6d1db669": [
@@ -8376,6 +8385,7 @@
     ["error"]
   ],
   "9a427e40d22ced70": "Agent for AI calls",
+  "9a471246c0b75e69": "Subagents",
   "9a4c4e1a10272353": [
     "Reported: ",
     ["platform"],
@@ -9304,6 +9314,7 @@
   "ad14937d0c6903d6": "Edit",
   "ad23f0f364e5ddc1": ["Failed to connect. Reconnecting... Reason: ", ["error"]],
   "ad271893f311ae30": "This archive contains more than 2,048 entries.",
+  "ad352b58c5eb029f": "Running",
   "ad363313c369fced": "Bluetooth",
   "ad38faa02e661207": "Turn stopped; the agent is still shutting down",
   "ad3fe30b154b130f": "Threads",
@@ -10050,6 +10061,7 @@
   "bb92b468263bf828": "Could not load the environment authorization key.",
   "bba28cfada090552": "A step failed.",
   "bba997742bff6876": "Medium",
+  "bbb056dfb2f5537f": "Artifacts",
   "bbb06b41a032f146": "Running subagents",
   "bbb46141e6b2842e": "ID or link",
   "bbb646ab4aec078f": "Select text",
@@ -10884,6 +10896,7 @@
     ]
   ],
   "cc563f6e2a0129a4": "This ZIP directory is damaged.",
+  "cc61c0e08d01bcfe": "All",
   "cc68f10e6c5a1150": "Agents keep waiting while the system frees up memory, so they may stop responding. Stopping the largest agent helps the rest.",
   "cc6b97daa44e416c": "The server shut down before the turn finished.",
   "cc6d02876c26af67": "Cancel commit",
@@ -11717,6 +11730,7 @@
     ]
   ],
   "d99c1065f27bc4be": "Try a different project name or workspace path.",
+  "d9aadc7676c2ce79": "Running",
   "d9bd02973d2041d5": ["Reset ", ["date"], "."],
   "d9c09b63603efb6d": ["Base branch: ", ["branch"]],
   "d9c64da1818935e9": ["Bottega on ", ["host"], " sent an unexpected answer"],
@@ -11925,6 +11939,7 @@
     ["organization"],
     "'s policy does not allow project worktree layout commands."
   ],
+  "dd52aea15db9ef48": "Devices",
   "dd55ffa14363ed2b": [["organization"], "'s policy does not allow importing browser cookies."],
   "dd60f32ec278b01d": "Agent tools",
   "dd633616606eb095": "Search labels",

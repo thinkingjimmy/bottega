@@ -10,9 +10,11 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   buildThreadInspectorOverviewItems,
+  filterLauncherMoreItems,
   resolveInspectorColumnCollapseHandoff,
   resolveThreadInspectorSurfaceAction,
   shouldFoldBrowserPaneBackControl,
+  supportsMobileBaseTableList,
 } from "./threadInspectorOverview.logic";
 
 const LABELS = {
@@ -414,6 +416,40 @@ describe("threadInspectorOverview.logic", () => {
       },
       underAgents: { environmentId: ENV_ID, threadId: THREAD_ID },
     });
+  });
+
+  it("drops expanded Agents and Devices rows from the bottom More surfaces list", () => {
+    const items = buildThreadInspectorOverviewItems({
+      hasWorkspace: true,
+      projectName: "bottega",
+      agentStatus: "1 running",
+      hasLiveAgents: true,
+      browserTabCount: 1,
+      browserStatus: "1 tab",
+      deviceCount: 1,
+      deviceStatus: "1 running · iPhone 16 Pro",
+      labels: LABELS,
+    });
+
+    expect(
+      filterLauncherMoreItems(items, {
+        hasExpandedAgents: true,
+        hasExpandedDevices: true,
+      }).map((item) => item.key),
+    ).toEqual(["files", "browser"]);
+
+    expect(
+      filterLauncherMoreItems(items, {
+        hasExpandedAgents: false,
+        hasExpandedDevices: true,
+      }).map((item) => item.key),
+    ).toEqual(["files", "agents", "browser"]);
+  });
+
+  it("shows Base All only at widths where Base renders TableList (640pt or less)", () => {
+    expect(supportsMobileBaseTableList(390)).toBe(true);
+    expect(supportsMobileBaseTableList(640)).toBe(true);
+    expect(supportsMobileBaseTableList(768)).toBe(false);
   });
 
   it("folds history Back into the browser menu in narrow inspector panes including 260pt minimum width", () => {

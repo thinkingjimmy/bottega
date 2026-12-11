@@ -45,6 +45,10 @@
       "types": "./src/bottega/steadyShellAlwaysOn.ts",
       "default": "./src/bottega/steadyShellAlwaysOn.ts"
     },
+    "./bottega/thread-panel-resources": {
+      "types": "./src/bottega/threadPanelResources.ts",
+      "default": "./src/bottega/threadPanelResources.ts"
+    },
     "./pull-request-diff-fold": {
       "types": "./src/pullRequestDiffFold.ts",
       "default": "./src/pullRequestDiffFold.ts"

@@ -9057,6 +9057,7 @@
   "5d0073f8f89c6872": "Projekt-Thread starten",
   "5d029724f9064b65": "Der Text erscheint, sobald der Agent seine Runde beendet hat.",
   "5d09342051320986": "Projekt-Checkout verwenden",
+  "5d0dca5d38304087": [["version"], " · Läuft"],
   "5d104ed7b2891f52": "Anmeldeseite wurde nicht geöffnet",
   "5d10a3131a8d5949": "Automatisierung",
   "5d1c75098c21a509": "Dieser Kopplungslink enthält einen ungültigen Backend-Host.",
@@ -11924,6 +11925,7 @@
   "78f24f0bffc911e5": [["organization"], " beschränkt Threads auf „Beaufsichtigt“."],
   "78f6d1e1dbb5b986": "Emoji",
   "78fceaa32d1160c9": "Ignorieren",
+  "78fd6b4fbfd33603": "Subagenten",
   "79088ee5bdc1853e": "Der Befehl konnte nicht genehmigt werden",
   "790951b4fc82052f": "Modell testen",
   "790f22fda326432d": "Der Link funktioniert einmal und läuft in 24 Stunden ab.",
@@ -16091,6 +16093,7 @@
   "a64cd4ce499fb678": "Aktiviert",
   "a64fc1719e73c34e": "Ab hier vorlesen",
   "a6528cf818473317": [["environment"], " verbindet sich neu"],
+  "a65ad03dda72be9a": "Alle",
   "a65b3d08581f3b91": [
     [
       "term",
@@ -16818,6 +16821,7 @@
     ["role"],
     "“ muss eine literale CSS-Farbe sein, etwa oklch(0.62 0.2 280)."
   ],
+  "ad352b58c5eb029f": "Läuft",
   "ad35914203cbbcf8": "Automatische Worktree-Bereinigung",
   "ad38faa02e661207": "Runde gestoppt; der Agent wird noch beendet",
   "ad422c0ee1a91555": "Strichfarbe",
@@ -17633,6 +17637,7 @@
     },
     " verknüpft. Der Agent kann diese Verknüpfung so verwenden; ändere den Zugriff unter Einstellungen → Umgebungen."
   ],
+  "b45f7845b836192d": "Base",
   "b45f9c97ff41e89b": "Web",
   "b46c8cabe10d10dc": "Was der Lauf getan hat",
   "b4707ca271ed6492": "Ablehnen",
@@ -18276,6 +18281,7 @@
     ")"
   ],
   "bba997742bff6876": "Mittel",
+  "bbb056dfb2f5537f": "Artefakte",
   "bbb06b41a032f146": "Laufende Subagenten",
   "bbb158c9f8808458": "Der Kommentar konnte nicht gepostet werden",
   "bbb46141e6b2842e": "ID oder Link",
@@ -24616,6 +24622,7 @@
   "fc859072a76ba3d6": "Personen suchen",
   "fc9af00a3347422a": "Detached HEAD: Checke vor dem Pushen einen Branch aus.",
   "fca3d4d32e9d71cf": "Design-Dateien brauchen eine Darstellung „light“ oder „dark“.",
+  "fca8a7e8c6329130": "Geräte",
   "fcafd534bdeb8f94": [
     {
       "i": 1,
@@ -24787,6 +24794,14 @@
   "fe30b5b63681a5f9": "Deine nicht gespeicherte Änderung wurde im Eingabefeld behalten.",
   "fe315230bfb476ef": "Transkriptionsmodelle",
   "fe33af1e2475e4d0": "Diese Einstellung wird auf einem Server gespeichert, und die gehostete App ist an keinen gebunden. Ändere sie in der Desktop-App oder über die eigene Adresse des Servers.",
+  "fe36778a8f4690cd": [
+    "Alle (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
   "fe36b9c792852ca1": "Wo neue Threads starten. Projekte und ihre t3.json können das überschreiben.",
   "fe37795066feca8e": "Noch keine Workflow-Ausführungen",
   "fe3b3460786d3529": "Subagent von",

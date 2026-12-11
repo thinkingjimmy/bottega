@@ -436,6 +436,13 @@
   "0959611c48dfe55f": "Trocar URL",
   "096cc0de15e75327": "Instalar",
   "098016eeb5240d42": "Template da chave de agrupamento",
+  "0993338da3314802": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · Em execução"
+  ],
   "099eef32a2cf82a1": "Modelo de imagem",
   "099f09dc56979b98": "Carregando mais arquivos…",
   "09ac9dd6becaf880": [
@@ -711,6 +718,7 @@
   ],
   "0e2233fb297f7c07": "Os intervalos devem ser de pelo menos 1 minuto. Atualize este intervalo antes de salvar.",
   "0e2fac3a29f00795": "Comando interrompido",
+  "0e39fcdf4b153508": "Mais painéis",
   "0e43d97c7b6e8181": [
     "O login deste dispositivo em ",
     ["host"],
@@ -3716,6 +3724,7 @@
   "46537f0d9f731ba8": "Não foi possível abrir a página de login.",
   "465f0a0a3fb6f95c": "Enviar anexos",
   "46662d828180d1bc": "Marcar como pronto para revisão",
+  "46694a7bc1cbc864": ["Todos (", ["count"], ")"],
   "4669773d3fc591ca": "Inspecione alterações, edições sem commit e diffs dos turnos",
   "4679260d9418bfce": ["Aba ", ["position"]],
   "4680723b6d1db669": [
@@ -8465,6 +8474,7 @@
     ["error"]
   ],
   "9a427e40d22ced70": "Agente para chamadas de IA",
+  "9a471246c0b75e69": "Subagentes",
   "9a4c4e1a10272353": [
     "Informado: ",
     ["platform"],
@@ -9411,6 +9421,7 @@
   "ad14937d0c6903d6": "Editar",
   "ad23f0f364e5ddc1": ["Falha ao conectar. Reconectando... Motivo: ", ["error"]],
   "ad271893f311ae30": "Este arquivo compactado contém mais de 2.048 entradas.",
+  "ad352b58c5eb029f": "Em execução",
   "ad363313c369fced": "Bluetooth",
   "ad38faa02e661207": "Turno parado; o agente ainda está encerrando",
   "ad3fe30b154b130f": "Threads",
@@ -10171,6 +10182,7 @@
   "bb92b468263bf828": "Não foi possível carregar a chave de autorização do ambiente.",
   "bba28cfada090552": "Uma etapa falhou.",
   "bba997742bff6876": "Médio",
+  "bbb056dfb2f5537f": "Artefatos",
   "bbb06b41a032f146": "Subagentes em execução",
   "bbb46141e6b2842e": "ID ou link",
   "bbb646ab4aec078f": "Selecionar texto",
@@ -11026,6 +11038,7 @@
     ]
   ],
   "cc563f6e2a0129a4": "Este diretório ZIP está danificado.",
+  "cc61c0e08d01bcfe": "Todos",
   "cc68f10e6c5a1150": "Os agentes ficam esperando enquanto o sistema libera memória, então podem parar de responder. Parar o maior agente ajuda os demais.",
   "cc6b97daa44e416c": "O servidor foi desligado antes do fim do turno.",
   "cc6d02876c26af67": "Cancelar commit",
@@ -11866,6 +11879,7 @@
     ]
   ],
   "d99c1065f27bc4be": "Tente outro nome de projeto ou caminho de workspace.",
+  "d9aadc7676c2ce79": "Em execução",
   "d9bd02973d2041d5": ["Redefinido em ", ["date"], "."],
   "d9c09b63603efb6d": ["Branch base: ", ["branch"]],
   "d9c64da1818935e9": ["O Bottega em ", ["host"], " enviou uma resposta inesperada"],
@@ -12079,6 +12093,7 @@
     ["organization"],
     " não permite comandos de layout de worktree de projetos."
   ],
+  "dd52aea15db9ef48": "Dispositivos",
   "dd55ffa14363ed2b": [
     "A política de ",
     ["organization"],

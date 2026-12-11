@@ -9509,6 +9509,7 @@
   "5d0073f8f89c6872": "Uruchom wątek projektu",
   "5d029724f9064b65": "Tekst pojawia się po zakończeniu tury przez agenta.",
   "5d09342051320986": "Użyj checkoutu projektu",
+  "5d0dca5d38304087": [["version"], " · Uruchomiono"],
   "5d104ed7b2891f52": "Strona logowania się nie otworzyła",
   "5d10a3131a8d5949": "Automatyzacja",
   "5d1c75098c21a509": "Ten link parowania ma nieprawidłowy host backendu.",
@@ -12581,6 +12582,7 @@
   "78f24f0bffc911e5": [["organization"], " ogranicza wątki do trybu Nadzorowany."],
   "78f6d1e1dbb5b986": "Emoji",
   "78fceaa32d1160c9": "Ignoruj",
+  "78fd6b4fbfd33603": "Podagenci",
   "79088ee5bdc1853e": "Nie udało się zatwierdzić polecenia",
   "790951b4fc82052f": "Przetestuj model",
   "790f22fda326432d": "Link działa jednorazowo i wygasa po 24 godzinach.",
@@ -16992,6 +16994,7 @@
   "a64cd4ce499fb678": "Włączone",
   "a64fc1719e73c34e": "Czytaj od tego miejsca",
   "a6528cf818473317": [["environment"], " ponownie się łączy"],
+  "a65ad03dda72be9a": "Wszystkie",
   "a65b3d08581f3b91": [
     [
       "term",
@@ -17774,6 +17777,7 @@
     ["role"],
     "\" musi być dosłownym kolorem CSS, np. oklch(0.62 0.2 280)."
   ],
+  "ad352b58c5eb029f": "Uruchomiono",
   "ad35914203cbbcf8": "Automatyczne czyszczenie worktree",
   "ad38faa02e661207": "Tura zatrzymana; agent nadal się wyłącza",
   "ad422c0ee1a91555": "Kolor linii",
@@ -18675,6 +18679,7 @@
     },
     ". Agent może użyć tego powiązania w obecnej formie; zmień jego dostęp w Ustawienia → Środowiska."
   ],
+  "b45f7845b836192d": "Base",
   "b45f9c97ff41e89b": "Web",
   "b46c8cabe10d10dc": "Co zrobiło uruchomienie",
   "b4707ca271ed6492": "Odrzuć",
@@ -19348,6 +19353,7 @@
   "bb92b468263bf828": "Nie udało się załadować klucza autoryzacji środowiska.",
   "bba3fea528c14d4f": ["Przenieś to polecenie na początek kolejki (", ["shortcut"], ")"],
   "bba997742bff6876": "Średni",
+  "bbb056dfb2f5537f": "Artefakty",
   "bbb06b41a032f146": "Działające podagenty",
   "bbb158c9f8808458": "Nie udało się opublikować komentarza",
   "bbb46141e6b2842e": "ID lub link",
@@ -26096,6 +26102,7 @@
   "fc859072a76ba3d6": "Szukaj osób",
   "fc9af00a3347422a": "Odłączony HEAD: przed pushem checkoutnij gałąź.",
   "fca3d4d32e9d71cf": "Pliki motywów potrzebują wyglądu \"light\" lub \"dark\".",
+  "fca8a7e8c6329130": "Urządzenia",
   "fcafd534bdeb8f94": [
     {
       "i": 1,
@@ -26303,6 +26310,14 @@
   "fe30b5b63681a5f9": "Twoja niezapisana edycja została zachowana w kompozytorze.",
   "fe315230bfb476ef": "Modele transkrypcji",
   "fe33af1e2475e4d0": "To ustawienie jest zapisywane na serwerze, a aplikacja hostowana nie jest powiązana z żadnym. Zmień je z aplikacji desktopowej albo z własnego adresu serwera.",
+  "fe36778a8f4690cd": [
+    "Wszystkie (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
   "fe36b9c792852ca1": "Gdzie zaczynają się nowe wątki. Projekty i ich t3.json mogą to nadpisać.",
   "fe37795066feca8e": "Nie ma jeszcze uruchomień workflowów",
   "fe3b3460786d3529": "Subagent od",

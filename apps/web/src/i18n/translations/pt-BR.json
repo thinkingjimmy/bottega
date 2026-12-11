@@ -9020,6 +9020,7 @@
   "5d0073f8f89c6872": "Iniciar uma thread de projeto",
   "5d029724f9064b65": "O texto aparece quando o agente termina o turno.",
   "5d09342051320986": "Usar o checkout do projeto",
+  "5d0dca5d38304087": [["version"], " · Em execução"],
   "5d104ed7b2891f52": "A página de login não abriu",
   "5d10a3131a8d5949": "Automação",
   "5d1c75098c21a509": "Este link de pareamento tem um host de backend inválido.",
@@ -11892,6 +11893,7 @@
   "78f24f0bffc911e5": [["organization"], " limita as threads a Supervisionado."],
   "78f6d1e1dbb5b986": "Emoji",
   "78fceaa32d1160c9": "Ignorar",
+  "78fd6b4fbfd33603": "Subagentes",
   "79088ee5bdc1853e": "Não foi possível aprovar o comando",
   "790951b4fc82052f": "Testar modelo",
   "790f22fda326432d": "O link funciona uma vez e expira em 24 horas.",
@@ -16083,6 +16085,7 @@
   "a64cd4ce499fb678": "Ativado",
   "a64fc1719e73c34e": "Ler a partir daqui",
   "a6528cf818473317": [["environment"], " está se reconectando"],
+  "a65ad03dda72be9a": "Todos",
   "a65b3d08581f3b91": [
     [
       "term",
@@ -16808,6 +16811,7 @@
     ["role"],
     "\" precisa ser uma cor CSS literal, como oklch(0.62 0.2 280)."
   ],
+  "ad352b58c5eb029f": "Em execução",
   "ad35914203cbbcf8": "Limpeza automática de worktrees",
   "ad38faa02e661207": "Turno parado; o agente ainda está encerrando",
   "ad422c0ee1a91555": "Cor do traço",
@@ -17604,6 +17608,7 @@
     },
     ". O agente pode usar esse vínculo como está; altere o acesso em Configurações → Ambientes."
   ],
+  "b45f7845b836192d": "Base",
   "b45f9c97ff41e89b": "Web",
   "b46c8cabe10d10dc": "O que a execução fez",
   "b4707ca271ed6492": "Recusar",
@@ -18246,6 +18251,7 @@
   "bb92b468263bf828": "Não foi possível carregar a chave de autorização do ambiente.",
   "bba3fea528c14d4f": ["Mover este comando para o início da fila (", ["shortcut"], ")"],
   "bba997742bff6876": "Médio",
+  "bbb056dfb2f5537f": "Artefatos",
   "bbb06b41a032f146": "Subagentes em execução",
   "bbb158c9f8808458": "Não foi possível publicar o comentário",
   "bbb46141e6b2842e": "ID ou link",
@@ -24570,6 +24576,7 @@
   "fc859072a76ba3d6": "Pesquisar pessoas",
   "fc9af00a3347422a": "HEAD desanexado: faça checkout de um branch antes de fazer push.",
   "fca3d4d32e9d71cf": "Arquivos de tema precisam de uma aparência \"light\" ou \"dark\".",
+  "fca8a7e8c6329130": "Dispositivos",
   "fcafd534bdeb8f94": [
     {
       "i": 1,
@@ -24739,6 +24746,14 @@
   "fe30b5b63681a5f9": "Sua edição não salva foi mantida no editor de mensagens.",
   "fe315230bfb476ef": "Modelos de transcrição",
   "fe33af1e2475e4d0": "Esta configuração é salva em um servidor, e o app hospedado não está ligado a nenhum. Altere-a pelo app para desktop ou pelo endereço do próprio servidor.",
+  "fe36778a8f4690cd": [
+    "Todos (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
   "fe36b9c792852ca1": "Onde as novas threads começam. Os projetos e o t3.json deles podem substituir isso.",
   "fe37795066feca8e": "Nenhuma execução de workflow ainda",
   "fe3b3460786d3529": "Subagente de",

@@ -437,6 +437,13 @@
   "0959611c48dfe55f": "Renouveler l’URL",
   "096cc0de15e75327": "Installer",
   "098016eeb5240d42": "Modèle de clé de regroupement",
+  "0993338da3314802": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · En cours"
+  ],
   "099eef32a2cf82a1": "Modèle d’image",
   "099f09dc56979b98": "Chargement d’autres fichiers…",
   "09ac9dd6becaf880": [
@@ -715,6 +722,7 @@
   ],
   "0e2233fb297f7c07": "Les intervalles doivent être d’au moins 1 minute. Modifiez cet intervalle avant d’enregistrer.",
   "0e2fac3a29f00795": "Commande arrêtée",
+  "0e39fcdf4b153508": "Plus de volets",
   "0e43d97c7b6e8181": [
     "La connexion de cet appareil à ",
     ["host"],
@@ -3724,6 +3732,7 @@
   "46537f0d9f731ba8": "Impossible d’ouvrir la page de connexion.",
   "465f0a0a3fb6f95c": "Envoyer des pièces jointes",
   "46662d828180d1bc": "Marquer comme prête pour la revue",
+  "46694a7bc1cbc864": ["Tout (", ["count"], ")"],
   "4669773d3fc591ca": "Inspecter les modifications, les changements non commités et les diffs des tours",
   "4679260d9418bfce": ["Onglet ", ["position"]],
   "4680723b6d1db669": [
@@ -8497,6 +8506,7 @@
     ["error"]
   ],
   "9a427e40d22ced70": "Agent pour les appels IA",
+  "9a471246c0b75e69": "Sous-agents",
   "9a4c4e1a10272353": [
     "Indiqué : ",
     ["platform"],
@@ -9433,6 +9443,7 @@
   "ad14937d0c6903d6": "Modifier",
   "ad23f0f364e5ddc1": ["Échec de la connexion. Reconnexion... Raison : ", ["error"]],
   "ad271893f311ae30": "Cette archive contient plus de 2 048 entrées.",
+  "ad352b58c5eb029f": "En cours",
   "ad363313c369fced": "Bluetooth",
   "ad38faa02e661207": "Tour arrêté ; l’agent est encore en train de s’arrêter",
   "ad3fe30b154b130f": "Conversations",
@@ -10203,6 +10214,7 @@
   "bb92b468263bf828": "Impossible de charger la clé d’autorisation de l’environnement.",
   "bba28cfada090552": "Une étape a échoué.",
   "bba997742bff6876": "Moyen",
+  "bbb056dfb2f5537f": "Artefacts",
   "bbb06b41a032f146": "Sous-agents en cours",
   "bbb46141e6b2842e": "ID ou lien",
   "bbb646ab4aec078f": "Sélectionner du texte",
@@ -11053,6 +11065,7 @@
     ]
   ],
   "cc563f6e2a0129a4": "Ce répertoire ZIP est endommagé.",
+  "cc61c0e08d01bcfe": "Tout",
   "cc68f10e6c5a1150": "Les agents attendent sans cesse que le système libère de la mémoire, ils peuvent donc cesser de répondre. Arrêter le plus gros agent aide les autres.",
   "cc6b97daa44e416c": "Le serveur s’est arrêté avant la fin du tour.",
   "cc6d02876c26af67": "Annuler le commit",
@@ -11895,6 +11908,7 @@
     ]
   ],
   "d99c1065f27bc4be": "Essayez un autre nom de projet ou chemin d’espace de travail.",
+  "d9aadc7676c2ce79": "En cours",
   "d9bd02973d2041d5": ["Réinitialisé le ", ["date"], "."],
   "d9c09b63603efb6d": ["Branche de base : ", ["branch"]],
   "d9c64da1818935e9": ["Bottega sur ", ["host"], " a envoyé une réponse inattendue"],
@@ -12112,6 +12126,7 @@
     ["organization"],
     " n’autorise pas les commandes de disposition des worktrees des projets."
   ],
+  "dd52aea15db9ef48": "Appareils",
   "dd55ffa14363ed2b": [
     "La politique de ",
     ["organization"],
