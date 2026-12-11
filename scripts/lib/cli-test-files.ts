@@ -3,7 +3,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 
-const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/;
+const TEST_FILE = /\.(test|spec|story)\.[cm]?[jt]sx?$/;
 
 const existingTestFiles = Effect.fn("cliTestFiles.existingTestFiles")(function* (
   filter: ReadonlyArray<string>,
