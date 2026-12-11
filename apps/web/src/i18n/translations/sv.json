@@ -3171,6 +3171,7 @@
   ],
   "2324770ba91371ac": "Slutpunktens URL",
   "23272f8283b03525": "Sök modeller...",
+  "232e5d23fb153493": "Arkivera",
   "2336aeedb9bb9c14": "Obs",
   "2340ea100bf80a50": "Omgången stoppades; agentprocessen fortsatte att köras",
   "234204b40d0639b7": "Mergar...",
@@ -6408,6 +6409,7 @@
   "42ff19246a0c0d5e": "Let other AI apps use Bottega",
   "43002d6d6a79237b": "lägg till parkoppla backend värd kod ssh-konfiguration agent tunnel sparad bottega connect",
   "43095f2635761bf7": "Av.",
+  "431308d218db86fe": "Öppna igen",
   "4313846f0ecda368": "tal röst översätt engelska identifiera automatiskt",
   "431afaa7ca10fdc8": "Kunde inte nå den miljön via Bottega Connect med det här kontot.",
   "4324218013bcca9f": [
@@ -7620,6 +7622,7 @@
   ],
   "4f35510f82831e79": "Filutforskare",
   "4f398ee8df133b95": "Show frame in flat view",
+  "4f3d891055718444": "Tillbaka",
   "4f49577c70e87d24": [
     [
       "count",
@@ -10409,6 +10412,7 @@
       }
     ]
   ],
+  "6b761ab28d72b8aa": "Byt namn",
   "6b790262919a7486": [
     [
       "count",
@@ -12612,6 +12616,7 @@
   "804788512db53b4b": ["Länka ", ["target"]],
   "8048ae6fddf973ba": "Kunde inte hämta sessionstoken för Bottega Connect.",
   "8049e9ba2e8b4867": "Parkopplingstoken",
+  "804d8168158b06d7": "Oläst",
   "8052c2981bcf08c8": "Uppdatera med rebase",
   "805ab2a23801be1d": "mall, valfritt",
   "805d4132c9755233": "Versionerna har inte kontrollerats. Återanslut värden och kontrollera versionerna.",
@@ -13689,6 +13694,7 @@
     ]
   ],
   "8c1ea46356f640a8": "Minska intervall för leverantörens hälsokontroll",
+  "8c227cefbe4a2413": "Organisera",
   "8c2d81e40e6a8454": [
     {
       "i": 1,
@@ -14218,6 +14224,7 @@
   "92d06a062c5b5236": "Lägg till miljö",
   "92d17671e6a4dff8": "Spela upp förhandsvisning",
   "92dc35c84197a455": "Accentfärg",
+  "92dd69c6408f806f": "Klar",
   "92e0c20d16914811": "Etiketter",
   "92e49aaf78e105ee": ["Arbetsflödet startades: ", ["title"]],
   "92e7ba839f4303ed": "Kunde inte ta bort temat",
@@ -15196,6 +15203,7 @@
       }
     ]
   ],
+  "9e2f66689e873648": "Eget fönster",
   "9e34245727330291": "Andra sätt",
   "9e36adf4dc5897ed": "Stäng av",
   "9e38d44d094d1f21": ["Alternativ ", ["position"], " behöver ett id."],
@@ -17756,6 +17764,7 @@
   "b7e29968f38abad9": "When on, this computer won't run agents itself and other devices won't be able to reach it. Changing this restarts Bottega.",
   "b7ea7dfbb8ca647c": "Sö",
   "b7fc3c8b11777d62": ["Öppna ", ["name"]],
+  "b7febfcb374a6d78": "Mer",
   "b80079f025b79057": [
     "Den här ",
     ["build"],
@@ -22159,6 +22168,7 @@
   "e52d745db2bfc09c": [["minutes"], " min ", ["seconds"], " s"],
   "e52ff92016010426": "Kunde inte ta emot enhetens ström. Återanslut för att försöka igen.",
   "e5303c69b96c06dc": "Granska ändringar",
+  "e531f0d736f9121a": "Fäst",
   "e53926e46882fb86": "avisering toast popup slutförd indata godkännande fel",
   "e53a08b8508be90d": "Välj en maskin för att hantera den.",
   "e53f6cbec5550e10": "återuppta pågående aktiv avbrutet arbete omstart starta om dator krasch skrivbord uppdatering automatiskt",
@@ -24597,6 +24607,7 @@
   "ff2669e4562b9ec4": "Uppspelningsposition för inspelningen",
   "ff2683cc0fc0098e": ["Lägg till ", ["name"], " i favoriter"],
   "ff2be1207818c3c8": "Välj vad den får göra",
+  "ff386d34ad74ac8d": "Lossa",
   "ff4ad0fdb7121f7d": "Minska intervall för leverantörens hälsokontroll",
   "ff4b7df4c8768bb9": [["names"], " reagerade med tummen upp-emoji"],
   "ff4de7e6d83a4e9b": "Begärde en rättning av fel på ritytorna",

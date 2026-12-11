@@ -9,6 +9,13 @@ import { msg } from "gt-react";
 
 import { m } from "./i18n/messages";
 import { trackSafePolygon, type SafePolygonSide } from "./lib/safePolygon";
+// bottega: Delegate missing icons, quick-action bar layout, and aligned leading slots to Bottega's menu module.
+import {
+  appendContextMenuLeadingSlot,
+  BOTTEGA_CONTEXT_MENU_ICONS,
+  mountContextMenuQuickActions,
+  resolveQuickBarKeyTarget,
+} from "./bottega/menus/contextMenuQuickActions";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -192,6 +199,8 @@ const ICON_PATHS: Record<string, ReadonlyArray<{ tag: string; attrs: Record<stri
     { tag: "line", attrs: { x1: "10", x2: "10", y1: "11", y2: "17" } },
     { tag: "line", attrs: { x1: "14", x2: "14", y1: "11", y2: "17" } },
   ],
+  // bottega: Cover pop-out and submenu icons used by Bottega menus.
+  ...BOTTEGA_CONTEXT_MENU_ICONS,
 };
 
 function createIconElement(name: string, tone: "neutral" | "destructive"): SVGSVGElement | null {
@@ -356,48 +365,55 @@ export function showContextMenuFallback<T extends string>(
       );
       const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
       let target: HTMLButtonElement | undefined;
-      switch (event.key) {
-        case "ArrowDown":
-          target = buttons[(index + 1) % buttons.length];
-          break;
-        case "ArrowUp":
-          target =
-            buttons[(index < 0 ? buttons.length - 1 : index - 1 + buttons.length) % buttons.length];
-          break;
-        case "Home":
-          target = buttons[0];
-          break;
-        case "End":
-          target = buttons.at(-1);
-          break;
-        case "ArrowRight":
-          if (buttons[index]?.getAttribute("aria-haspopup") !== "menu") return;
-          buttons[index]?.click();
-          break;
-        case " ":
-        case "Enter":
-          // Keyboard activation must not depend on the opening pointer gesture's frame.
-          canDismissFromPointer = true;
-          buttons[index]?.click();
-          break;
-        case "ArrowLeft":
-          if (level === 0) return;
-        // Fall through to cancel this submenu only.
-        case "Escape": {
-          const parent = submenuTriggerStack[level];
-          if (parent) {
-            parent.focus({ preventScroll: true });
-            closeMenusFromLevel(level);
-          } else cleanup(null);
-          break;
+      // bottega: Support horizontal/vertical navigation across the top quick-action bar.
+      const quickBarTarget = resolveQuickBarKeyTarget(event.key, buttons, index);
+      if (quickBarTarget) {
+        target = quickBarTarget;
+      } else
+        switch (event.key) {
+          case "ArrowDown":
+            target = buttons[(index + 1) % buttons.length];
+            break;
+          case "ArrowUp":
+            target =
+              buttons[
+                (index < 0 ? buttons.length - 1 : index - 1 + buttons.length) % buttons.length
+              ];
+            break;
+          case "Home":
+            target = buttons[0];
+            break;
+          case "End":
+            target = buttons.at(-1);
+            break;
+          case "ArrowRight":
+            if (buttons[index]?.getAttribute("aria-haspopup") !== "menu") return;
+            buttons[index]?.click();
+            break;
+          case " ":
+          case "Enter":
+            // Keyboard activation must not depend on the opening pointer gesture's frame.
+            canDismissFromPointer = true;
+            buttons[index]?.click();
+            break;
+          case "ArrowLeft":
+            if (level === 0) return;
+          // Fall through to cancel this submenu only.
+          case "Escape": {
+            const parent = submenuTriggerStack[level];
+            if (parent) {
+              parent.focus({ preventScroll: true });
+              closeMenusFromLevel(level);
+            } else cleanup(null);
+            break;
+          }
+          case "Tab":
+            // Tab closes the menu and continues from the element that opened it.
+            cleanup(null);
+            return;
+          default:
+            return;
         }
-        case "Tab":
-          // Tab closes the menu and continues from the element that opened it.
-          cleanup(null);
-          return;
-        default:
-          return;
-      }
       stopSafePolygonFromLevel(0);
       event.preventDefault();
       event.stopPropagation();
@@ -475,15 +491,32 @@ export function showContextMenuFallback<T extends string>(
       inner.style.cssText =
         "max-height:calc(100vh - 0.5rem);min-width:0;max-width:24rem;overflow-x:hidden;overflow-y:auto;padding:0.25rem;";
 
-      for (const item of entries) {
+      const appendSeparator = () => {
+        const separator = document.createElement("div");
+        separator.className = "mx-2 my-1 h-px bg-border";
+        separator.style.cssText =
+          "height:1px;margin:0.25rem 0.5rem;background:var(--contrast-border);";
+        separator.dataset.contextMenuSeparator = "true";
+        separator.setAttribute("role", "separator");
+        inner.appendChild(separator);
+      };
+      // bottega: Mount Bottega's adaptive quick-action bar and determine shared leading-slot alignment.
+      const { listItems, hasLeadingSlot } = mountContextMenuQuickActions({
+        container: inner,
+        entries,
+        level,
+        createIcon: createIconElement,
+        appendSeparator,
+        onHover: () => closeMenusFromLevel(level + 1),
+        onActivate: (id) => {
+          stopSafePolygonFromLevel(level);
+          if (canDismissFromPointer) cleanup(id);
+        },
+      });
+
+      for (const item of listItems) {
         if (item.separatorBefore === true && inner.children.length > 0) {
-          const separator = document.createElement("div");
-          separator.className = "mx-2 my-1 h-px bg-border";
-          separator.style.cssText =
-            "height:1px;margin:0.25rem 0.5rem;background:var(--contrast-border);";
-          separator.dataset.contextMenuSeparator = "true";
-          separator.setAttribute("role", "separator");
-          inner.appendChild(separator);
+          appendSeparator();
         }
 
         if (item.header === true) {
@@ -523,31 +556,14 @@ export function showContextMenuFallback<T extends string>(
           button.style.pointerEvents = "none";
         }
 
-        if (typeof item.checked === "boolean") {
-          button.setAttribute("role", "menuitemradio");
-          button.setAttribute("aria-checked", item.checked ? "true" : "false");
-          const check = item.checked ? createIconElement("check", "neutral") : null;
-          if (check) {
-            button.appendChild(check);
-          } else {
-            const spacer = document.createElement("span");
-            spacer.className = "size-4.5 shrink-0 sm:size-4";
-            spacer.style.cssText = "display:inline-block;width:1rem;height:1rem;flex-shrink:0;";
-            spacer.setAttribute("aria-hidden", "true");
-            button.appendChild(spacer);
-          }
-        } else if (typeof item.iconImage === "string") {
-          const image = document.createElement("img");
-          image.src = item.iconImage;
-          image.alt = "";
-          image.className = "size-4.5 shrink-0 sm:size-4";
-          button.appendChild(image);
-        } else if (typeof item.icon === "string") {
-          const icon = createIconElement(item.icon, isLeafDestructive ? "destructive" : "neutral");
-          if (icon) {
-            button.appendChild(icon);
-          }
-        }
+        // bottega: Render leading check/image/icon or matching responsive spacer so all labels share one axis.
+        appendContextMenuLeadingSlot({
+          button,
+          item,
+          isLeafDestructive,
+          hasLeadingSlot,
+          createIcon: createIconElement,
+        });
 
         const label = document.createElement("span");
         label.className = "min-w-0 flex-1 truncate";

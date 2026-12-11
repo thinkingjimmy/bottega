@@ -40,7 +40,7 @@ export function ThreadDetailsDisclosureChevron({
 
 /**
  * Full-width 32px collapsible header row matching Bottega's unified list grammar:
- * [15px icon] [13px medium label] [optional sibling actions] ... [summary] [14px rotating >].
+ * [15px icon] [13px medium label] [optional sibling actions] ... [optional trailing action] [summary] [14px rotating >].
  * Keeps every section's summary and disclosure chevron locked to the same far-right rail
  * without nesting interactive controls inside the toggle button.
  */
@@ -51,6 +51,7 @@ export function ThreadDetailsCollapsibleHeader({
   title,
   summary,
   actions,
+  trailingAction,
   expanded,
   onToggle,
   ariaLabel,
@@ -62,15 +63,17 @@ export function ThreadDetailsCollapsibleHeader({
   readonly icon: ReactNode;
   readonly title: ReactNode;
   readonly summary?: ReactNode | undefined;
-  /** Interactive controls placed outside the toggle button to preserve valid HTML and hit targets. */
+  /** Interactive controls placed beside the title outside the toggle button. */
   readonly actions?: ReactNode | undefined;
+  /** Interactive control placed on the right rail immediately before the summary and chevron. */
+  readonly trailingAction?: ReactNode | undefined;
   readonly expanded: boolean;
   readonly onToggle: () => void;
   readonly ariaLabel?: string | undefined;
   readonly bodyId?: string | undefined;
   readonly className?: string | undefined;
 }) {
-  if (!actions) {
+  if (!actions && !trailingAction) {
     return (
       <div className={cn("flex min-w-0 items-center", className)}>
         <h3 id={headingId} aria-label={accessibleTitle} className="m-0 min-w-0 flex-auto">
@@ -84,7 +87,7 @@ export function ThreadDetailsCollapsibleHeader({
           >
             <span
               aria-hidden
-              className="inline-flex size-4 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-[15px]"
+              className="relative inline-flex size-4 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-[15px]"
             >
               {icon}
             </span>
@@ -109,6 +112,7 @@ export function ThreadDetailsCollapsibleHeader({
         "group/collapsible-header relative flex h-8 min-w-0 items-center gap-1.5 rounded-lg border border-transparent px-2.5",
         "hover:bg-black/[0.035] dark:hover:bg-white/[0.08]",
         "has-[>[data-header-actions]:hover]:bg-transparent dark:has-[>[data-header-actions]:hover]:bg-transparent",
+        "has-[[data-header-trailing-action]:hover]:bg-transparent dark:has-[[data-header-trailing-action]:hover]:bg-transparent",
         "has-[>h3>button:focus-visible]:ring-2 has-[>h3>button:focus-visible]:ring-inset has-[>h3>button:focus-visible]:ring-ring has-[>h3>button:focus-visible]:ring-offset-1 has-[>h3>button:focus-visible]:ring-offset-background",
         className,
       )}
@@ -131,27 +135,41 @@ export function ThreadDetailsCollapsibleHeader({
         >
           <span
             aria-hidden
-            className="inline-flex size-4 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-[15px]"
+            className="relative inline-flex size-4 shrink-0 items-center justify-center text-muted-foreground [&>svg]:size-[15px]"
           >
             {icon}
           </span>
           <span className={cn("min-w-0 truncate", THREAD_DETAILS_PANEL_LABEL_CLASS)}>{title}</span>
         </button>
       </h3>
-      <div
-        data-header-actions=""
-        className="relative z-10 flex min-w-6 shrink-[999] items-center gap-0.5 opacity-55 transition-opacity duration-150 group-hover/collapsible-header:opacity-100 focus-within:opacity-100 has-[[aria-expanded='true']]:opacity-100 has-[[data-popup-open]]:opacity-100 pointer-coarse:opacity-100 [@media(hover:none)]:opacity-100"
-      >
-        {actions}
-      </div>
+      {actions ? (
+        <div
+          data-header-actions=""
+          className="relative z-10 flex min-w-6 shrink-[999] items-center gap-0.5 opacity-55 transition-opacity duration-150 group-hover/collapsible-header:opacity-100 focus-within:opacity-100 has-[[aria-expanded='true']]:opacity-100 has-[[data-popup-open]]:opacity-100 pointer-coarse:opacity-100 [@media(hover:none)]:opacity-100"
+        >
+          {actions}
+        </div>
+      ) : null}
       <span aria-hidden className="pointer-events-none flex-1" />
-      <span className="pointer-events-none flex shrink-0 items-center gap-2.5">
-        {summary ? (
-          <span className="flex shrink-0 items-center gap-1.5 text-xs font-normal tabular-nums text-muted-foreground">
-            {summary}
+      <span className="flex shrink-0 items-center gap-2.5">
+        {trailingAction || summary ? (
+          <span className="flex shrink-0 items-center gap-1">
+            {trailingAction ? (
+              <span
+                data-header-trailing-action=""
+                className="relative z-10 inline-flex shrink-0 items-center"
+              >
+                {trailingAction}
+              </span>
+            ) : null}
+            {summary ? (
+              <span className="pointer-events-none flex shrink-0 items-center gap-1.5 text-xs font-normal tabular-nums text-muted-foreground">
+                {summary}
+              </span>
+            ) : null}
           </span>
         ) : null}
-        <ThreadDetailsDisclosureChevron expanded={expanded} />
+        <ThreadDetailsDisclosureChevron expanded={expanded} className="pointer-events-none" />
       </span>
     </div>
   );
@@ -169,6 +187,7 @@ export function ThreadDetailsCollapsibleSection({
   icon,
   summary,
   actions,
+  trailingAction,
   expanded,
   onToggle,
   ariaLabel,
@@ -186,6 +205,7 @@ export function ThreadDetailsCollapsibleSection({
   readonly icon: ReactNode;
   readonly summary?: ReactNode | undefined;
   readonly actions?: ReactNode | undefined;
+  readonly trailingAction?: ReactNode | undefined;
   readonly expanded: boolean;
   readonly onToggle: () => void;
   readonly ariaLabel?: string | undefined;
@@ -207,6 +227,7 @@ export function ThreadDetailsCollapsibleSection({
         title={title}
         summary={summary}
         actions={actions}
+        trailingAction={trailingAction}
         expanded={expanded}
         onToggle={onToggle}
         ariaLabel={ariaLabel}

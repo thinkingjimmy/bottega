@@ -3209,6 +3209,7 @@
   ],
   "2324770ba91371ac": "URL du point de terminaison",
   "23272f8283b03525": "Rechercher des modèles...",
+  "232e5d23fb153493": "Archiver",
   "2336aeedb9bb9c14": "Remarque",
   "2340ea100bf80a50": "Tour arrêté ; le processus de l’agent continue de tourner",
   "234204b40d0639b7": "Fusion...",
@@ -6482,6 +6483,7 @@
   "42ff19246a0c0d5e": "Let other AI apps use Bottega",
   "43002d6d6a79237b": "ajouter appairer backend hôte code ssh config agent tunnel enregistré bottega connect",
   "43095f2635761bf7": "Désactivé.",
+  "431308d218db86fe": "Rouvrir",
   "4313846f0ecda368": "parole voix traduire anglais détection auto",
   "431afaa7ca10fdc8": "Impossible de joindre cet environnement via Bottega Connect avec ce compte.",
   "4324218013bcca9f": [
@@ -7714,6 +7716,7 @@
   ],
   "4f35510f82831e79": "Explorateur de fichiers",
   "4f398ee8df133b95": "Show frame in flat view",
+  "4f3d891055718444": "Ramener",
   "4f49577c70e87d24": [
     [
       "count",
@@ -10530,6 +10533,7 @@
       }
     ]
   ],
+  "6b761ab28d72b8aa": "Renommer",
   "6b790262919a7486": [
     [
       "count",
@@ -12759,6 +12763,7 @@
   "804788512db53b4b": ["Associer ", ["target"]],
   "8048ae6fddf973ba": "Impossible d’obtenir le jeton de session Bottega Connect.",
   "8049e9ba2e8b4867": "Jeton d’appairage",
+  "804d8168158b06d7": "Non lu",
   "8052c2981bcf08c8": "Mettre à jour avec un rebase",
   "805ab2a23801be1d": "modèle, facultatif",
   "805d4132c9755233": "Les versions n’ont pas été vérifiées. Reconnectez l’hôte et vérifiez les versions.",
@@ -13843,6 +13848,7 @@
     ]
   ],
   "8c1ea46356f640a8": "Diminuer l’intervalle de vérification de l’état des fournisseurs",
+  "8c227cefbe4a2413": "Organiser",
   "8c2d81e40e6a8454": [
     {
       "i": 1,
@@ -14380,6 +14386,7 @@
   "92d06a062c5b5236": "Ajouter un environnement",
   "92d17671e6a4dff8": "Lire l’aperçu",
   "92dc35c84197a455": "Couleur d’accent",
+  "92dd69c6408f806f": "Clôturer",
   "92e0c20d16914811": "Libellés",
   "92e49aaf78e105ee": ["Workflow démarré : ", ["title"]],
   "92e7ba839f4303ed": "Impossible de supprimer le thème",
@@ -15362,6 +15369,7 @@
       }
     ]
   ],
+  "9e2f66689e873648": "Détacher",
   "9e34245727330291": "Autres méthodes",
   "9e36adf4dc5897ed": "Éteindre",
   "9e38d44d094d1f21": ["L’option ", ["position"], " nécessite un ID."],
@@ -17970,6 +17978,7 @@
   "b7e29968f38abad9": "When on, this computer won't run agents itself and other devices won't be able to reach it. Changing this restarts Bottega.",
   "b7ea7dfbb8ca647c": "Di",
   "b7fc3c8b11777d62": ["Ouvrir ", ["name"]],
+  "b7febfcb374a6d78": "Plus",
   "b80079f025b79057": [
     "Cette version ",
     ["build"],
@@ -22402,6 +22411,7 @@
   "e52d745db2bfc09c": [["minutes"], " min ", ["seconds"], " s"],
   "e52ff92016010426": "Impossible de recevoir le flux de l’appareil. Reconnectez-vous pour réessayer.",
   "e5303c69b96c06dc": "Vérifier les modifications",
+  "e531f0d736f9121a": "Épingler",
   "e53926e46882fb86": "notification toast popup fin saisie approbation échec",
   "e53a08b8508be90d": "Sélectionnez une machine pour la gérer.",
   "e53f6cbec5550e10": "reprendre en cours actif interrompu travail redémarrer redémarrage machine plantage mise à jour bureau automatiquement",
@@ -24881,6 +24891,7 @@
   "ff2669e4562b9ec4": "Position de lecture de l’enregistrement",
   "ff2683cc0fc0098e": ["Ajouter ", ["name"], " aux favoris"],
   "ff2be1207818c3c8": "Choisissez ce qu’il peut faire",
+  "ff386d34ad74ac8d": "Détacher",
   "ff4ad0fdb7121f7d": "Diminuer l’intervalle de vérification des fournisseurs",
   "ff4b7df4c8768bb9": [["names"], " a réagi avec l’emoji pouce levé"],
   "ff4de7e6d83a4e9b": "Correction des erreurs de plan de travail demandée",

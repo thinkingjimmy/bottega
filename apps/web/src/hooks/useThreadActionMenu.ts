@@ -32,6 +32,8 @@ import {
   threadActionRequiresOperate,
   type ThreadActionMenuId,
 } from "../components/threadActionMenu.logic";
+// bottega: Format shared thread menus with Bottega's adaptive quick-action bar and compact grouping.
+import { formatBottegaThreadContextMenu } from "~/bottega/menus/threadContextMenu";
 import { titleRegenerationToast } from "../components/threadTitleRegenerationToast";
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
 import { copyThreadReference } from "../lib/copyThreadReference";
@@ -431,7 +433,10 @@ export function useThreadActionMenu(input: {
         );
         return;
       }
-      const clicked = await settlePromise(() => api.contextMenu.show(menu.items, position, source));
+      // bottega: Present the thread menu with Bottega's adaptive quick-action bar while keeping readMenu canonical for the command palette.
+      const clicked = await settlePromise(() =>
+        api.contextMenu.show(formatBottegaThreadContextMenu(menu.items), position, source),
+      );
       if (clicked._tag === "Failure" || clicked.value === null) return;
       await menu.run(clicked.value);
     })();

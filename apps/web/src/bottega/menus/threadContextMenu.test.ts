@@ -1,0 +1,150 @@
+/**
+ * [INPUT]: Canonical thread action menu states from buildThreadActionMenuItems.
+ * [OUTPUT]: Unit test coverage for Bottega's adaptive quick-action bar and Apple HIG menu grouping.
+ * [POS]: Verifies formatBottegaThreadContextMenu across Settings pop-out states, permissions, and edge cases.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+import { describe, expect, it } from "vite-plus/test";
+
+import {
+  buildThreadActionMenuItems,
+  type ThreadActionMenuState,
+} from "~/components/threadActionMenu.logic";
+import { formatBottegaThreadContextMenu } from "./threadContextMenu";
+
+const baseState: ThreadActionMenuState = {
+  canOperate: true,
+  branch: "main",
+  projectFilter: { label: "bottega", isActive: false },
+  grouped: false,
+  groups: [],
+  canMoveWorkspace: true,
+  canPopout: true,
+  isPoppedOut: false,
+  isPinned: false,
+  isSettled: false,
+  autoSettleEnabled: true,
+  isSnoozed: false,
+  canSnoozeNow: true,
+  isRegeneratingTitle: false,
+  isRunning: false,
+  hasCompletedRun: true,
+  supports: {
+    settlement: true,
+    autoSettleOptOut: true,
+    snooze: true,
+    pinning: true,
+    titleRegeneration: true,
+  },
+  snoozePresets: [
+    { id: "hour", label: "In 1 hour", whenLabel: "3:00 PM", snoozedUntil: "2026-08-07T15:00:00Z" },
+  ],
+};
+
+describe("formatBottegaThreadContextMenu", () => {
+  it("adapts the top quick-action bar between 4, 3, 2, and 0 tiles based on pop-out setting and thread state", () => {
+    const four = formatBottegaThreadContextMenu(buildThreadActionMenuItems(baseState));
+    expect(four.filter((item) => item.quickAction).map((item) => item.id)).toEqual([
+      "pin",
+      "settle",
+      "mark-unread",
+      "popout",
+    ]);
+
+    const threeNoPopout = formatBottegaThreadContextMenu(
+      buildThreadActionMenuItems({ ...baseState, canPopout: false }),
+    );
+    expect(threeNoPopout.filter((item) => item.quickAction).map((item) => item.id)).toEqual([
+      "pin",
+      "settle",
+      "mark-unread",
+    ]);
+
+    const twoRunningNoPopout = formatBottegaThreadContextMenu(
+      buildThreadActionMenuItems({ ...baseState, canPopout: false, isRunning: true }),
+    );
+    expect(twoRunningNoPopout.filter((item) => item.quickAction).map((item) => item.id)).toEqual([
+      "pin",
+      "settle",
+    ]);
+
+    // A single eligible quick action falls back to a regular list row instead of a 1-tile bar.
+    const singleFallback = formatBottegaThreadContextMenu(
+      buildThreadActionMenuItems({
+        ...baseState,
+        canPopout: false,
+        hasCompletedRun: false,
+        supports: { ...baseState.supports, pinning: false },
+      }),
+    );
+    expect(singleFallback.filter((item) => item.quickAction)).toEqual([]);
+    expect(singleFallback[0]?.id).toBe("settle");
+  });
+
+  it("places Project settings directly above Archive outside More, and keeps Organize/More compact", () => {
+    const formatted = formatBottegaThreadContextMenu(buildThreadActionMenuItems(baseState));
+    const topIds = formatted.map((item) => item.id);
+    expect(topIds).toEqual([
+      "pin",
+      "settle",
+      "mark-unread",
+      "popout",
+      "snooze",
+      "rename",
+      "organize",
+      "copy",
+      "more",
+      "project-settings",
+      "archive",
+      "delete",
+    ]);
+
+    const archive = formatted.find((item) => item.id === "archive");
+    expect(archive?.separatorBefore).toBe(true);
+
+    const more = formatted.find((item) => item.id === "more");
+    expect(more?.children?.map((child) => child.id)).toEqual([
+      "regenerate-title",
+      "auto-settle",
+      "filter-by-project",
+    ]);
+    expect(
+      more?.children
+        ?.find((child) => child.id === "auto-settle")
+        ?.children?.map((child) => ({ id: child.id, checked: child.checked })),
+    ).toEqual([
+      { id: "auto-settle:enabled", checked: true },
+      { id: "auto-settle:disabled", checked: false },
+    ]);
+
+    const organize = formatted.find((item) => item.id === "organize");
+    expect(organize?.children?.map((child) => child.id)).toEqual([
+      "group",
+      "move-workspace",
+      "new-thread-on-branch",
+    ]);
+  });
+
+  it("unwraps single-child More/Organize and preserves Auto-settle submenu choices", () => {
+    const { grouped: _grouped, ...withoutGroup } = baseState;
+    const formatted = formatBottegaThreadContextMenu(
+      buildThreadActionMenuItems({
+        ...withoutGroup,
+        branch: null,
+        canMoveWorkspace: false,
+        projectFilter: null,
+        autoSettleEnabled: false,
+        supports: { ...baseState.supports, titleRegeneration: false },
+      }),
+    );
+    expect(formatted.some((item) => item.id === "organize")).toBe(false);
+    expect(formatted.some((item) => item.id === "more")).toBe(false);
+    const autoSettle = formatted.find((item) => item.id === "auto-settle");
+    expect(autoSettle?.children?.map((child) => ({ id: child.id, checked: child.checked }))).toEqual(
+      [
+        { id: "auto-settle:enabled", checked: false },
+        { id: "auto-settle:disabled", checked: true },
+      ],
+    );
+  });
+});

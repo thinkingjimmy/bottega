@@ -48,6 +48,10 @@ export interface ContextMenuItem<T extends string = string> {
   iconImage?: string;
   separatorBefore?: boolean;
   checked?: boolean;
+  // bottega: Marks leading single-step actions for the adaptive top quick-action bar.
+  quickAction?: boolean;
+  // bottega: Compact tile label used when rendered inside the horizontal quick-action bar.
+  shortLabel?: string;
   children?: readonly ContextMenuItem<T>[];
 }
 
