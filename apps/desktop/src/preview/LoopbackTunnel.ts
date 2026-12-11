@@ -30,6 +30,8 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import * as Socket from "effect/socket/Socket";
 
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
+// bottega: Delegate single-retry 401 refresh logic to a Bottega helper.
+import { dialPreviewTunnelWithUnauthorizedRetry } from "../bottega/previewTunnelRetry.ts";
 import { PREVIEW_TUNNEL_ACCESS_REQUEST_CHANNEL } from "../ipc/channels.ts";
 
 const ACCESS_TIMEOUT = "15 seconds";
@@ -147,6 +149,8 @@ const dialDestination = Effect.fn("LoopbackTunnel.dialDestination")(function* (
   tunnelUrl: string,
   port: number,
   onPortRefused?: () => void,
+  // bottega: Surface HTTP 401 upgrade rejections so callers can refresh a stale ticket once.
+  onUnauthorized?: () => void,
 ) {
   if (isTunnelEndpoint(tunnelUrl, port)) {
     const endpoint = yield* NodeSocket.makeNet({
@@ -161,9 +165,12 @@ const dialDestination = Effect.fn("LoopbackTunnel.dialDestination")(function* (
     Effect.sync(() => {
       // Closing before the handshake finishes emits an error after Socket's listeners are gone.
       const tunnel = new NodeWS.WebSocket(url).on("error", () => undefined);
-      if (onPortRefused) {
+      // bottega: Listen for unexpected-response when either port-refused or 401 tracking is requested.
+      if (onPortRefused || onUnauthorized) {
         tunnel.on("unexpected-response", (_request, response) => {
-          if (response.headers[PORT_REFUSED_HEADER] !== undefined) onPortRefused();
+          if (response.headers[PORT_REFUSED_HEADER] !== undefined) onPortRefused?.();
+          // bottega: Notify callers on HTTP 401 so they can invalidate and re-mint the cached ticket.
+          if (response.statusCode === 401) onUnauthorized?.();
           // Handled here, so `ws` leaves aborting the handshake to us.
           tunnel.terminate();
         });
@@ -360,6 +367,8 @@ const make = Effect.gen(function* () {
   // connection; it decides how long a ticket is reused.
   const requestAccess = Effect.fn("LoopbackTunnel.requestAccess")(function* (
     environmentId: string,
+    // bottega: Pass a rejected URL so the renderer refreshes its cached ticket instead of returning the same one.
+    rejectedUrl?: string,
   ) {
     const window = yield* electronWindow.currentMainOrFirst;
     if (Option.isNone(window) || window.value.isDestroyed()) return null;
@@ -369,6 +378,8 @@ const make = Effect.gen(function* () {
     window.value.webContents.send(PREVIEW_TUNNEL_ACCESS_REQUEST_CHANNEL, {
       requestId,
       environmentId,
+      // bottega: Include rejectedUrl when refreshing after a 401 upgrade rejection.
+      ...(rejectedUrl === undefined ? {} : { rejectedUrl }),
     } as DesktopPreviewTunnelAccessRequest);
     return yield* Deferred.await(answer).pipe(
       Effect.timeoutOption(ACCESS_TIMEOUT),
@@ -441,7 +452,13 @@ const make = Effect.gen(function* () {
         if ("refusal" in request) return yield* writer.write(socksReply(request.refusal));
         const tunnelUrl = yield* requestAccess(environmentId);
         if (tunnelUrl === null) return yield* writer.write(socksReply(REPLY_FAILURE));
-        const destination = yield* dialDestination(tunnelUrl, request.port).pipe(Effect.option);
+        // bottega: Recover from an expired or rotated session ticket on HTTP 401.
+        const destination = yield* dialPreviewTunnelWithUnauthorizedRetry({
+          initialUrl: tunnelUrl,
+          dial: (url, onUnauthorized) =>
+            dialDestination(url, request.port, undefined, onUnauthorized),
+          refreshUrl: (rejectedUrl) => requestAccess(environmentId, rejectedUrl),
+        });
         if (Option.isNone(destination)) return yield* writer.write(socksReply(REPLY_FAILURE));
         yield* writer.write(socksReply(REPLY_SUCCEEDED));
         return yield* Effect.raceFirst(
@@ -468,10 +485,16 @@ const make = Effect.gen(function* () {
         if (!(yield* isOwnConnection())) return;
         const tunnelUrl = yield* requestAccess(environmentId);
         if (tunnelUrl === null) return;
-        const destination = yield* dialDestination(tunnelUrl, port);
+        // bottega: Recover from an expired or rotated session ticket on HTTP 401.
+        const destination = yield* dialPreviewTunnelWithUnauthorizedRetry({
+          initialUrl: tunnelUrl,
+          dial: (url, onUnauthorized) => dialDestination(url, port, undefined, onUnauthorized),
+          refreshUrl: (rejectedUrl) => requestAccess(environmentId, rejectedUrl),
+        });
+        if (Option.isNone(destination)) return;
         return yield* Effect.raceFirst(
-          pump(pull, destination.writer.writeAll),
-          pump(destination.pull, writer.writeAll),
+          pump(pull, destination.value.writer.writeAll),
+          pump(destination.value.pull, writer.writeAll),
         );
       },
       Effect.scoped,
@@ -521,13 +544,20 @@ const make = Effect.gen(function* () {
         )
         .pipe(Effect.forkScoped);
       let portRefused = false;
-      const destination = yield* dialDestination(
-        tunnelUrl,
-        (probe.address as NetAddress.InetAddress).port,
-        () => {
-          portRefused = true;
-        },
-      ).pipe(Effect.option);
+      // bottega: Recover from an expired or rotated session ticket on HTTP 401.
+      const destination = yield* dialPreviewTunnelWithUnauthorizedRetry({
+        initialUrl: tunnelUrl,
+        dial: (url, onUnauthorized) =>
+          dialDestination(
+            url,
+            (probe.address as NetAddress.InetAddress).port,
+            () => {
+              portRefused = true;
+            },
+            onUnauthorized,
+          ),
+        refreshUrl: (rejectedUrl) => requestAccess(environmentId, rejectedUrl),
+      });
       if (Option.isNone(destination)) {
         if (portRefused) return false;
         return yield* unavailable;

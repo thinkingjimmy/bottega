@@ -5,8 +5,13 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import type { HttpClient } from "effect/http";
-import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
+import { Atom, AtomRegistry } from "effect/reactivity";
 
+// bottega: Delegate rejected-URL cache invalidation to a Bottega helper.
+import {
+  isPreviewTunnelAccessReusable,
+  type PreviewTunnelAccessOptions,
+} from "../bottega/previewTunnelAccess.ts";
 import type { PreparedConnection } from "../connection/model.ts";
 import { environmentEndpointUrl } from "../environment/endpoint.ts";
 import { mintMediaTicket } from "./deviceHubAccess.ts";
@@ -59,16 +64,23 @@ export function createPreviewTunnelAccessReader<R, E>(input: {
       .pipe(Atom.setIdleTTL(5 * 60_000), Atom.withLabel(`preview-tunnel-access:${environmentId}`)),
   );
 
-  return (environmentId: EnvironmentId): Promise<PreviewTunnelAccess | null> =>
+  return (
+    environmentId: EnvironmentId,
+    // bottega: Allow callers to pass a rejected URL to force-refresh a stale cached ticket.
+    options?: PreviewTunnelAccessOptions,
+  ): Promise<PreviewTunnelAccess | null> =>
     Effect.runPromise(
       Effect.gen(function* () {
         const atom = accessAtom(environmentId);
         const current = input.registry.get(atom);
         const now = yield* Clock.currentTimeMillis;
-        const reusable =
-          AsyncResult.isSuccess(current) &&
-          current.value !== null &&
-          current.value.expiresAtMillis - now > TICKET_REFRESH_MARGIN_MS;
+        // bottega: Re-mint when a caller reports that the cached ticket URL was rejected.
+        const reusable = isPreviewTunnelAccessReusable(
+          current,
+          now,
+          TICKET_REFRESH_MARGIN_MS,
+          options,
+        );
         if (!reusable && !current.waiting) input.registry.refresh(atom);
         return yield* AtomRegistry.getResult(input.registry, atom, {
           suspendOnWaiting: true,
@@ -93,6 +105,10 @@ export function createPreviewTunnelUrlReader<R, E>(input: {
   ) => Atom.Atom<Option.Option<PreparedConnection>>;
 }) {
   const readAccess = createPreviewTunnelAccessReader(input);
-  return (environmentId: EnvironmentId): Promise<string | null> =>
-    readAccess(environmentId).then((access) => access?.url ?? null);
+  return (
+    environmentId: EnvironmentId,
+    // bottega: Forward rejected-URL invalidation options to the access reader.
+    options?: PreviewTunnelAccessOptions,
+  ): Promise<string | null> =>
+    readAccess(environmentId, options).then((access) => access?.url ?? null);
 }

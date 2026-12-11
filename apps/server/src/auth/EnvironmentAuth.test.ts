@@ -1098,5 +1098,72 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
         Effect.provide(layerEnvironmentAuth({ desktopBootstrapToken: "desktop-bootstrap-token" })),
       ),
     );
+
+    // bottega: Regression test ensuring WebSocket ticket expiry clamps to the persisted session row, not a renewable access token's shorter expiry.
+    it.effect(
+      "clamps a WebSocket ticket's expiry to the persisted session's remaining lifetime",
+      () =>
+        Effect.gen(function* () {
+          const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
+          const sessions = yield* SessionStore.SessionStore;
+          const key = makeDpopKey();
+          const fixedExchange = yield* serverAuth.exchangeBootstrapCredentialForAccessToken(
+            "desktop-bootstrap-token",
+            ["terminal:operate"],
+            requestMetadata,
+            { proofKeyThumbprint: key.thumbprint },
+          );
+          const fixedSession = yield* sessions.verify(fixedExchange.access_token);
+          const pairing = yield* serverAuth.issuePairingCredential({
+            scopes: ["terminal:operate"],
+          });
+          const renewableExchange = yield* serverAuth.exchangeBootstrapCredentialForAccessToken(
+            pairing.credential,
+            undefined,
+            requestMetadata,
+            { proofKeyThumbprint: key.thumbprint },
+          );
+          const renewableSession = yield* sessions.verify(renewableExchange.access_token);
+
+          const issuedAt = yield* DateTime.now;
+          const fresh = yield* serverAuth.issueWebSocketTicket(fixedSession, { use: "media" });
+          expect(fresh.expiresAt.epochMilliseconds).toBe(
+            DateTime.add(issuedAt, { minutes: 5 }).epochMilliseconds,
+          );
+
+          // At minute 58, fixed 1-hour sessions clamp to minute 60 while 30-day renewable sessions keep all 5 minutes.
+          yield* TestClock.adjust("58 minutes");
+          const minute58 = yield* DateTime.now;
+          const clamped = yield* serverAuth.issueWebSocketTicket(fixedSession, { use: "media" });
+          expect(fixedSession.expiresAt).toBeDefined();
+          expect(clamped.expiresAt.epochMilliseconds).toBe(
+            fixedSession.expiresAt?.epochMilliseconds,
+          );
+
+          const renewableTicket = yield* serverAuth.issueWebSocketTicket(renewableSession, {
+            use: "media",
+          });
+          expect(renewableTicket.expiresAt.epochMilliseconds).toBe(
+            DateTime.add(minute58, { minutes: 5 }).epochMilliseconds,
+          );
+
+          // Past minute 60, the renewable session's ticket still authenticates even without access-token renewal.
+          yield* TestClock.adjust("3 minutes");
+          const upgraded = yield* serverAuth.authenticateWebSocketUpgrade(
+            {
+              method: "GET",
+              url: `/api/preview/tunnel?wsTicket=${Redacted.value(renewableTicket.ticket)}&port=55285`,
+              cookies: {},
+              headers: { host: "192.168.1.50:3773" },
+            } as never,
+            "media",
+          );
+          expect(upgraded.sessionId).toBe(renewableSession.sessionId);
+        }).pipe(
+          Effect.provide(
+            layerEnvironmentAuth({ desktopBootstrapToken: "desktop-bootstrap-token" }),
+          ),
+        ),
+    );
   },
 );
