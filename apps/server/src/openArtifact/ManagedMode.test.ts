@@ -477,6 +477,18 @@ it.live(
         });
         expect(httpLocalImport.status).toBe(409);
 
+        const httpOwnerlessToolImport = yield* daemonJson(daemon, "tools.call", {
+          method: "POST",
+          body: {
+            name: "Artifact",
+            arguments: { action: "import", source: motionZipPath, open: "never" },
+            caller: { workspace },
+          },
+        });
+        expect(httpOwnerlessToolImport.body).toMatchObject({
+          error: { code: "not_granted" },
+        });
+
         const httpAddFolder = yield* daemonJson(daemon, "artifacts.add", {
           method: "POST",
           body: { folder: importedMotion.root },
