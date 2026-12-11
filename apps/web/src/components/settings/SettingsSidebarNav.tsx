@@ -245,7 +245,8 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
     setActiveResultIndex(0);
   };
   const handleSearchResultClick = (item: SettingsSearchItem) => {
-    clearSearch();
+    // The narrow sheet closes after picking a result, so clear its query there.
+    if (isMobile) clearSearch();
     closeMobileSidebar();
     const targetId = item.targetId ?? item.id;
     revealSettingsSearchTarget(targetId);
