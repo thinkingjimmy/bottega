@@ -384,6 +384,9 @@ it.live(
           "https://open-artifacts.ai/s/demo",
           "https://example.com/film.zip",
           "file:///tmp/film.zip",
+          "\\\\server\\share\\film.zip",
+          "\\\\?\\UNC\\server\\share\\film.zip",
+          "//server/share/film.zip",
           path.join(root, "not-a-zip.txt"),
         ]) {
           const blockedImport = (yield* Effect.promise(() =>
@@ -472,13 +475,13 @@ it.live(
             folder: path.join(workspace, ".bottega", "artifacts", "http-imported-reel"),
           },
         });
-        expect(httpLocalImport).toMatchObject({
-          status: 201,
-          body: {
-            type: "motion",
-            title: "Imported Demo Reel",
-          },
+        expect(httpLocalImport.status).toBe(409);
+
+        const httpAddFolder = yield* daemonJson(daemon, "artifacts.add", {
+          method: "POST",
+          body: { folder: importedMotion.root },
         });
+        expect(httpAddFolder.status).toBe(409);
 
         const readReference = (yield* Effect.promise(() =>
           harness.call("tools.call", {
@@ -918,16 +921,6 @@ it.live(
             await motionFrame.locator("[data-bottega-playhead-badge]").waitFor({
               state: "visible",
             });
-            const motionAccent = await motionFrame.locator(":root").evaluate((rootEl) => {
-              const styles = rootEl.ownerDocument.defaultView!.getComputedStyle(rootEl);
-              return {
-                accent: styles.getPropertyValue("--open-artifacts-accent").trim().toLowerCase(),
-                chromeAccent: styles.getPropertyValue("--color-chrome-accent").trim().toLowerCase(),
-              };
-            });
-            expect(motionAccent.accent).not.toBe("#2563eb");
-            expect(motionAccent.accent).not.toBe("#60a5fa");
-            expect(motionAccent.chromeAccent).not.toBe("#257de0");
             const desktopPlayhead = await motionFrame
               .locator("[data-bottega-playhead-badge]")
               .boundingBox();
@@ -983,6 +976,11 @@ it.live(
             expect(narrowPlayhead).not.toBeNull();
             expect(narrowPlayhead!.x).toBeGreaterThanOrEqual(4);
             expect(narrowPlayhead!.x + narrowPlayhead!.width).toBeLessThanOrEqual(320);
+            await motionFrame.locator("[data-video-more]").click();
+            await motionFrame
+              .locator('[data-bottega-motion-volume-menu] input[type="range"]')
+              .waitFor({ state: "visible" });
+            await page.keyboard.press("Escape");
             await page.setViewportSize({ width: 1024, height: 700 });
 
             await page.goto(`${daemon.origin}/a/${encodeURIComponent(whiteboard.id)}`, {

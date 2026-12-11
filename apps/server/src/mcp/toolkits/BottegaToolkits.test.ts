@@ -147,6 +147,22 @@ const cases = [
     invalid: { action: "quickstart", type_url: "open-artifact://type/unknown" },
   },
   {
+    name: artifact.artifact,
+    valid: { action: "import", source: "/tmp/demo-reel.zip", open: "never" },
+    result: { owner: thread.id, tool: "Artifact" },
+    invalid: { action: "import", source: "/tmp/demo-reel.zip", open: "after_first_write" },
+  },
+  {
+    name: artifact.artifact,
+    valid: {
+      action: "publish",
+      type_url: "open-artifact://type/design",
+      open: "after_first_write",
+    },
+    result: { owner: thread.id, tool: "Artifact" },
+    invalid: { action: "publish", type_url: "open-artifact://type/design", open: "never" },
+  },
+  {
     name: artifact.data,
     valid: { action: "get", url, path: "table/record" },
     result: { owner: thread.id, tool: "ArtifactData" },

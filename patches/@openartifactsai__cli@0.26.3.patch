@@ -806,7 +806,7 @@ index 0000000000000000000000000000000000000000..7e55addb7cd3fb4d3b85c47ff8d31e2d
 +}
 diff --git a/vendor/bottega-feedback.mjs b/vendor/bottega-feedback.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..c9feecf20e6147a0424798530712eede8eb771d3
+index 0000000000000000000000000000000000000000..d104ae5eb636bee3d21da6a51ab673710ee5b3b5
 --- /dev/null
 +++ b/vendor/bottega-feedback.mjs
 @@ -0,0 +1,280 @@
@@ -845,7 +845,7 @@ index 0000000000000000000000000000000000000000..c9feecf20e6147a0424798530712eede
 +  if (!raw) {
 +    return { error: { code: "invalid_argument", status: 400, message: "import takes source: a local path to a .zip archive." } };
 +  }
-+  if ((importUrlScheme.test(raw) && !windowsDrivePath.test(raw)) || raw.startsWith("//")) {
++  if ((importUrlScheme.test(raw) && !windowsDrivePath.test(raw)) || /^[/\\]{2}/.test(raw)) {
 +    return { error: { code: "unsupported", status: 409, message: "Only local .zip archives can be imported in Bottega; external links are not supported." } };
 +  }
 +  if (!/\.zip$/i.test(raw)) {
@@ -1092,10 +1092,10 @@ index 0000000000000000000000000000000000000000..c9feecf20e6147a0424798530712eede
 +}
 diff --git a/vendor/bottega-personal-shell.mjs b/vendor/bottega-personal-shell.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..53a783cc5b48083ce49ead143e0fd418e72df7aa
+index 0000000000000000000000000000000000000000..cef199817c5c6d1154dd1666eda35e925982fdc0
 --- /dev/null
 +++ b/vendor/bottega-personal-shell.mjs
-@@ -0,0 +1,1580 @@
+@@ -0,0 +1,1614 @@
 +/**
 + * [INPUT]: Open Artifacts 0.26.3 Shell, Home, and editor documents and their pinned entry assets.
 + * [OUTPUT]: Personal mode, artifact refresh, feedback, unified managed toolbars and floating panels, Motion theme and portrait alignment, held-back feature guards, remote capability timeouts, randomUUID fallback, and the editor address for a Shell reached as localhost.
@@ -2584,13 +2584,47 @@ index 0000000000000000000000000000000000000000..53a783cc5b48083ce49ead143e0fd418
 +    ],
 +    [
 +      'yd({id:"loop",group:Ed.playback,order:10,shown:()=>!Zq(SB),render:()=>v.createElement(JWe)}),',
-+      'yd({id:"loop",group:Ed.playback,order:10,shown:()=>!Zq(SB),render:()=>v.createElement(JWe)}),yd({id:"fullscreen",group:Ed.playback,order:15,shown:()=>Ose()&&!Zq(mt.getState().fullscreen?GWe:UWe),render:()=>m.jsx(Yt,{icon:mt.getState().fullscreen?m.jsx(I0e,{}):m.jsx(w0e,{}),onSelect:Lse,children:mt.getState().fullscreen?GWe:UWe})}),',
++      'yd({id:"loop",group:Ed.playback,order:10,shown:()=>!Zq(SB),render:()=>v.createElement(JWe)}),yd({id:"fullscreen",group:Ed.playback,order:15,shown:()=>Ose()&&!Zq(mt.getState().fullscreen?GWe:UWe),render:()=>m.jsx(Yt,{icon:mt.getState().fullscreen?m.jsx(I0e,{}):m.jsx(w0e,{}),onSelect:Lse,children:mt.getState().fullscreen?GWe:UWe})}),yd({id:"volume",group:Ed.playback,order:18,shown:()=>typeof window<"u"&&window.matchMedia("(max-width: 520px)").matches,render:()=>v.createElement(BottegaMotionVolumeItem)}),',
 +    ],
 +    [
 +      'mentionPeople(){const{known:D,threads:L}=h.getState(),F=[...D,...e.people?.()??[]],U=[];for(const j of L)for(const G of j.messages){G.author.kind==="person"&&G.author.name&&F.push({key:G.author.name,name:G.author.name});for(const q of G.to??[])q!==Er&&U.push({key:q,name:q})}return[...F,...U]}',
 +      'mentionPeople(){return[]}',
 +    ],
 +  ],
++  extension: `function BottegaMotionVolumeItem() {
++  const muted = Pe((state) => state.muted);
++  const volume = Pe((state) => state.volume);
++  const silent = muted || volume === 0;
++  return m.jsxs("div", {
++    "data-bottega-motion-volume-menu": "",
++    className: "flex items-center gap-2 px-2 py-1.5",
++    onPointerDown: (ev) => ev.stopPropagation(),
++    onClick: (ev) => ev.stopPropagation(),
++    children: [
++      m.jsx("button", {
++        type: "button",
++        "aria-label": silent ? FWe : LWe,
++        className: "flex size-6 shrink-0 items-center justify-center rounded text-chrome-fg hover:bg-chrome-hover",
++        onClick: pse,
++        children: silent ? m.jsx(H0e, {}) : m.jsx(j0e, {}),
++      }),
++      m.jsx("div", {
++        className: "min-w-28 flex-1",
++        children: m.jsx(oO, {
++          value: silent ? 0 : Math.round(volume * 100),
++          min: 0,
++          max: 100,
++          step: 5,
++          unit: "%",
++          thumbAlignment: "edge-client-only",
++          look: Wrt,
++          "aria-label": PWe,
++          onChange: (next) => R9e(next / 100),
++        }),
++      }),
++    ],
++  });
++}`,
 +};
 +
 +const editorBundles = new Map([
@@ -2677,7 +2711,7 @@ index 0000000000000000000000000000000000000000..53a783cc5b48083ce49ead143e0fd418
 +  return asset?.name === name ? asset.body : null;
 +}
 diff --git a/vendor/open-artifacts.mjs b/vendor/open-artifacts.mjs
-index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..a2d0a8bc5b5b6107327f9298002a96003b68181f 100755
+index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..d368debbe0a4718aa7a91dcd2c53b109eff086d7 100755
 --- a/vendor/open-artifacts.mjs
 +++ b/vendor/open-artifacts.mjs
 @@ -1,4 +1,10 @@
@@ -2868,11 +2902,10 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..a2d0a8bc5b5b6107327f9298002a9600
 +        } },
          open: {
            type: "string",
--          enum: ["after_first_write", "now", "never"],
+           enum: ["after_first_write", "now", "never"],
 -          description: "publish without url: after_first_write (the default) opens the page in your app once your first write lands; now opens it at once; never leaves it closed. import: now (the default) opens the copy once it is made; never leaves it closed. Where your app cannot show pages by itself the result says so: open view_url in your app's built-in browser, if you have one."
-+          enum: bottegaManaged() ? ["after_first_write", "now"] : ["after_first_write", "now", "never"],
 +          description: bottegaManaged()
-+            ? "publish without url: after_first_write (the default) opens the page in this conversation once your first write lands; now opens it at once."
++            ? "publish without url: after_first_write (the default) opens the page in this conversation once your first write lands; now opens it at once. import: now (the default) opens the copy once it is made; never leaves it closed."
 +            : "publish without url: after_first_write (the default) opens the page in your app once your first write lands; now opens it at once; never leaves it closed. import: now (the default) opens the copy once it is made; never leaves it closed. Where your app cannot show pages by itself the result says so: open view_url in your app's built-in browser, if you have one."
          },
          related: { type: "boolean", description: "quickstart: list existing artifacts the recommended type can build on, such as design systems (default true)." },
@@ -4261,26 +4294,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..a2d0a8bc5b5b6107327f9298002a9600
        }
        // ---- library helpers ---------------------------------------------------------------------------------------------
        /** Opened in the Shell or from a list: when (the record's `updatedAt` stays). */
-@@ -68165,7 +68404,17 @@ ${rows}
-        * type. Other failures throw. `title`: its title, rather than the one its content or folder name gives.
-        */
-       async adoptFolder(folder, title) {
--        const result2 = await this.tools.call("Artifact", { action: "adopt", folder, ...title ? { title } : {} }, {});
-+        let result2;
-+        if (bottegaManaged()) {
-+          try {
-+            result2 = await this.tools.adoptInternal({ action: "adopt", folder, ...title ? { title } : {} }, {});
-+          } catch (error) {
-+            if (error instanceof OpenArtifactsError && (error.code === "not_found" || error.code === "invalid_argument")) return null;
-+            throw error;
-+          }
-+        } else {
-+          result2 = await this.tools.call("Artifact", { action: "adopt", folder, ...title ? { title } : {} }, {});
-+        }
-         if (result2.error) {
-           if (result2.error.code === "not_found" || result2.error.code === "invalid_argument") return null;
-           throw new OpenArtifactsError(result2.error.code, result2.error.message);
-@@ -68388,11 +68637,11 @@ ${rows}
+@@ -68388,11 +68627,11 @@ ${rows}
            thumbnail: this.thumbnailUrlOf(record5.id),
            ...this.pickedAt(record5.id) !== null ? { thumbnailPicked: true } : {},
            shared: this.sharedOnLan(record5),
@@ -4295,7 +4309,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..a2d0a8bc5b5b6107327f9298002a9600
            ...releaseView(record5, type?.version ?? null),
            ...this.requests.has(record5.id) ? { requests: this.requests.of(record5.id) } : {}
          };
-@@ -68616,6 +68865,7 @@ ${rows}
+@@ -68616,6 +68855,7 @@ ${rows}
        async sitePackage(address2) {
          const page = isAddress(address2) ? siteTypePageOf(address2) : null;
          if (!page) return null;
@@ -4303,38 +4317,18 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..a2d0a8bc5b5b6107327f9298002a9600
          const got = await this.link.siteTypePackage(page.origin, page.id, PACKAGE_DOWNLOAD_MAX);
          return { bytes: got.bytes, source: page.origin + siteTypePagePath(page.id), site: { origin: page.origin, publisher: got.publisher, remote: got.remote } };
        }
-@@ -68647,7 +68897,7 @@ ${rows}
-           bytes = raw;
-           body = { name: url.searchParams.get("name") ?? void 0, as: url.searchParams.get("as") ?? void 0, folder: url.searchParams.get("folder") ?? void 0 };
-         }
--        const label = typeof body.name === "string" && body.name ? (json ? basename12(body.name) : body.name).slice(0, 1e3) : preview ? "the package" : "the archive";
-+        let label = typeof body.name === "string" && body.name ? (json ? basename12(body.name) : body.name).slice(0, 1e3) : preview ? "the package" : "the archive";
-         if (preview) {
-           const as = typeof body.as === "string" && body.as ? body.as : null;
-           if (!bytes) {
-@@ -68668,6 +68918,21 @@ ${rows}
-           for (let n = 2; existsSync32(dest); n++) dest = `${base}-${n}`;
-           return dest;
-         };
-+        if (bottegaManaged()) {
-+          // bottega: allow local .zip imports on artifacts.import while rejecting external URLs.
-+          if (json && typeof body.url === "string" && body.url) {
-+            throw new OpenArtifactsError("unsupported", sharingUnavailable, { status: 409 });
-+          }
-+          if (!bytes && json && typeof body.source === "string") {
-+            if (!this.hasToken(req)) {
-+              throw new OpenArtifactsError("not_granted", "Importing a local archive path requires daemon authorization.", { status: 403 });
-+            }
-+            const local = readBottegaLocalZipImport(body.source, { workspace, maxBytes: ARTIFACT_IMPORT_LIMITS.zipBytes });
-+            if (local.error) throw new OpenArtifactsError(local.error.code, local.error.message, { status: local.error.status });
-+            bytes = local.bytes;
-+            label = local.label;
-+          }
+@@ -68629,6 +68869,10 @@ ${rows}
+        */
+       async packageCall(req, res, name) {
+         const preview = name === LIBRARY_ROUTES.typesPreview;
++        if (!preview && bottegaManaged()) {
++          req.resume();
++          throw new OpenArtifactsError("unsupported", sharingUnavailable, { status: 409 });
 +        }
-         if (!bytes && json && typeof body.url === "string" && body.url) {
-           const copy = await fetchLinkedCopy(body.url);
-           const title = copy.title;
-@@ -68955,11 +69220,19 @@ data: ${JSON.stringify(e)}
+         const max = preview ? PACKAGE_DOWNLOAD_MAX : ARTIFACT_IMPORT_LIMITS.zipBytes;
+         const json = String(req.headers["content-type"] ?? "").startsWith("application/json");
+         const url = new URL(req.url ?? "/", "http://localhost");
+@@ -68955,11 +69199,19 @@ data: ${JSON.stringify(e)}
            return record5;
          };
          if (name.startsWith("mcp.")) {
@@ -4354,7 +4348,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..a2d0a8bc5b5b6107327f9298002a9600
            if (get3) throw new OpenArtifactsError("invalid_argument", `type.${name} is a POST.`, { status: 405 });
            const request2 = await readJsonBody(req, SAMPLE_BODY_LIMIT);
            const record5 = theirs(request2.id);
-@@ -68986,16 +69259,22 @@ data: ${JSON.stringify(e)}
+@@ -68986,16 +69238,22 @@ data: ${JSON.stringify(e)}
            case TYPE_API_ROUTES.wake: {
              const request2 = body;
              const record5 = theirs(request2.id);
@@ -4383,7 +4377,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..a2d0a8bc5b5b6107327f9298002a9600
              const answer = {
                status,
                via: result2.via,
-@@ -69060,15 +69339,18 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69060,15 +69318,18 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
              return sendJson(res, 200, { ok: true });
            }
            case TYPE_API_ROUTES.sampleTool: {
@@ -4402,7 +4396,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..a2d0a8bc5b5b6107327f9298002a9600
              const artifact = this.sampleArtifact(theirs(url.searchParams.get("id")));
              return sendJson(res, 200, { state: this.models.grants.lookup(artifact.id, artifact.typeId, artifact.imagesDeclared === true).state });
            }
-@@ -69121,6 +69403,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69121,6 +69382,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
        }
        /** The person's model routes: `models.*`, `grants.*`, `usage.summary` (bodies in sample.ts). */
        async modelsCall(req, res, name, url, get3) {
@@ -4413,7 +4407,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..a2d0a8bc5b5b6107327f9298002a9600
          const S = SAMPLE_LIBRARY_ROUTES;
          const reads = [S.modelsList, S.modelsCatalog, S.grantsList, S.usageSummary];
          if (reads.includes(name)) {
-@@ -69213,6 +69499,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69213,6 +69478,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
         * says it runs inside an agent's session, and each is an `audit:` line. No answer carries the device token.
         */
        async webShareCall(req, res, name, url, get3) {
@@ -4424,7 +4418,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..a2d0a8bc5b5b6107327f9298002a9600
          const W = WEB_SHARE_ROUTES;
          const refusal2 = this.originRefusal(req, name);
          if (refusal2) {
-@@ -69332,6 +69622,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69332,6 +69601,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
         * line.
         */
        async folderSharesCall(req, res, name, url, get3) {
@@ -4435,7 +4429,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..a2d0a8bc5b5b6107327f9298002a9600
          const R2 = LIBRARY_ROUTES;
          const refusal2 = this.originRefusal(req, name);
          if (refusal2) {
-@@ -69388,6 +69682,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69388,6 +69661,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
         * that says it runs inside an agent's session, and each change is an `audit:` line. No answer carries a token.
         */
        async sitesCall(req, res, name, url, get3) {
@@ -4446,7 +4440,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..a2d0a8bc5b5b6107327f9298002a9600
          const S = SITES_ROUTES;
          const refused3 = this.sharingGate(req, name, get3, [S.list], {
            [S.add]: "Adding a site to share to",
-@@ -69485,6 +69783,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69485,6 +69762,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
         * updating, stopping and changing a share are refused to a caller inside an agent's session, each an `audit:` line.
         */
        async sharesCall(req, res, name, url, get3) {
@@ -4457,7 +4451,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..a2d0a8bc5b5b6107327f9298002a9600
          const H = SHARES_ROUTES;
          const refused3 = this.sharingGate(req, name, get3, [H.get, H.facts, H.list], {
            [H.start]: "Sharing an artifact",
-@@ -69558,13 +69860,32 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69558,13 +69839,32 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
        }
        async libraryCall(req, res, name, url, get3) {
          const R2 = LIBRARY_ROUTES;
@@ -4491,7 +4485,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..a2d0a8bc5b5b6107327f9298002a9600
              return sendJson(res, 200, { artifacts: list.map((a) => this.artifactView(a)) });
            }
            case R2.artifact: {
-@@ -69656,7 +69977,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69656,7 +69956,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
            case R2.harnesses: {
              const info = this.harnesses.info();
              const own = new Set(info.adapters.filter((a) => a.caps.sessions?.start === true && !a.polling).map((a) => a.harness));
@@ -4500,7 +4494,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..a2d0a8bc5b5b6107327f9298002a9600
              const recent = this.harnesses.recentSessions((harness) => nudgeReady(harness));
              return sendJson(res, 200, { ...info, ...starters.length ? { starters } : {}, ...recent.length ? { recent } : {} });
            }
-@@ -69720,6 +70041,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69720,6 +70020,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
              return;
            }
            case R2.share: {
@@ -4508,7 +4502,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..a2d0a8bc5b5b6107327f9298002a9600
              const body = get3 ? {} : await readJsonBody(req);
              const record5 = this.store.require(get3 ? url.searchParams.get("id") : body.id ?? body.url);
              const access = await this.shareOf(record5);
-@@ -69780,7 +70102,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69780,7 +70081,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
              const body = await readJsonBody(req);
              const record5 = this.store.restore(artifactIdOf(body.id));
              if (!record5) throw new OpenArtifactsError("not_found", "Nothing to restore.");
@@ -4517,7 +4511,18 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..a2d0a8bc5b5b6107327f9298002a9600
              return sendJson(res, 200, this.artifactView(record5));
            }
            case R2.open: {
-@@ -70151,17 +70473,27 @@ ${takeOver}`;
+@@ -69849,6 +70150,10 @@ ${takeOverPrompt(record5, view2.typeTitle)}` : takeOverPrompt(record5, view2.typ
+             return sendJson(res, 200, this.artifactView(next));
+           }
+           case R2.add: {
++            if (bottegaManaged()) {
++              req.resume();
++              throw new OpenArtifactsError("unsupported", sharingUnavailable, { status: 409 });
++            }
+             const body = await readJsonBody(req);
+             const root = this.folderArg(body.folder);
+             const known = this.store.byRoot(root);
+@@ -70151,17 +70456,27 @@ ${takeOver}`;
            case R2.delete: {
              const body = await readJsonBody(req);
              const record5 = this.store.require(body.id ?? body.url);
@@ -4547,7 +4552,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..a2d0a8bc5b5b6107327f9298002a9600
              return sendJson(res, 200, result2);
            }
            case R2.adopt: {
-@@ -70187,7 +70519,7 @@ ${takeOver}`;
+@@ -70187,7 +70502,7 @@ ${takeOver}`;
              if (pane) void this.orcaKind.read(ref.workspace && isAbsolute22(ref.workspace) && existsSync32(ref.workspace) ? ref.workspace : void 0);
              const keys = [sessionKeyOf(ref), sessionKeyOf({ harness: ref.harness, session: null, workspace: ref.workspace })].filter((k) => !!k);
              if (body.event === "UserPromptSubmit" || body.event === "Stop" && body.take !== false) this.harnesses.hookRunning(keys);
@@ -4556,7 +4561,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..a2d0a8bc5b5b6107327f9298002a9600
              if (body.event === "Stop") {
                for (const key of keys) this.stopHooks.add(key);
                if (!messages.length) {
-@@ -70332,6 +70664,7 @@ ${takeOver}`;
+@@ -70332,6 +70647,7 @@ ${takeOver}`;
            }
            case R2.runtimeUpdate: {
              if (get3) throw new OpenArtifactsError("invalid_argument", `${R2.runtimeUpdate} is a write (POST).`);
@@ -4564,7 +4569,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..a2d0a8bc5b5b6107327f9298002a9600
              const refusal2 = this.originRefusal(req, name);
              if (refusal2) throw new OpenArtifactsError("not_granted", refusal2);
              if (req.headers["x-open-artifacts-agent"]) {
-@@ -70437,7 +70770,9 @@ ${takeOver}`;
+@@ -70437,7 +70753,9 @@ ${takeOver}`;
          body = Array.isArray(body) ? messages : messages[0];
          if (!Array.isArray(body) && requestEra(body, MCP_PROTOCOL_VERSIONS).era === "modern") return this.mcpModern(req, res, body, ui);
          let sampling = null;
@@ -4574,7 +4579,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..a2d0a8bc5b5b6107327f9298002a9600
            const caller2 = callerFromRequest(req, this.harnesses, message8?.params?._meta);
            if (message8?.method === "initialize") sampling = this.mcpSampling.initialize(message8, caller2.harness) ?? sampling;
            return handleMcp(message8, { tools: this.tools, caller: caller2, version: VERSION6, workspaceOf: (ref) => this.harnesses.workspaceOf(ref), ui, origin: this.origin });
-@@ -70448,6 +70783,7 @@ ${takeOver}`;
+@@ -70448,6 +70766,7 @@ ${takeOver}`;
            res.writeHead(202).end();
            return;
          }
@@ -4582,7 +4587,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..a2d0a8bc5b5b6107327f9298002a9600
          const out2 = await one(body);
          if (out2) return sendJson(res, 200, out2, { "Mcp-Session-Id": sampling ?? (this.mcpSampling.knows(mcpSession) ? mcpSession : "open-artifacts") });
          res.writeHead(202).end();
-@@ -70458,6 +70794,9 @@ ${takeOver}`;
+@@ -70458,6 +70777,9 @@ ${takeOver}`;
         * `events/stream` is answered with a stream of its own ({@link mcpEventStream}).
         */
        async mcpModern(req, res, message8, ui) {
@@ -4592,7 +4597,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..a2d0a8bc5b5b6107327f9298002a9600
          const header2 = (name) => {
            const value = req.headers[name];
            return Array.isArray(value) ? value[0] : value;
-@@ -77946,6 +78285,7 @@ async function daemon2(sub) {
+@@ -77946,6 +78268,7 @@ async function daemon2(sub) {
          exit();
        };
        for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, stop);

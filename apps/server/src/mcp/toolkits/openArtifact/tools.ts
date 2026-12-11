@@ -58,7 +58,10 @@ export const OpenArtifactToolkit = Toolkit.make(
       }),
       if_match: Schema.optionalKey(Schema.Record(Schema.String, Schema.NullOr(Schema.String))),
       check: flag,
-      open: Schema.optionalKey(Schema.Literals(["now", "after_first_write"])),
+      open: Schema.optionalKey(Schema.Literals(["now", "after_first_write", "never"])).annotate({
+        description:
+          'For publish: "after_first_write" (default) or "now". For import: "now" (default) or "never".',
+      }),
       name: text.annotate({ description: "For call, an action the artifact type provides." }),
       args: Schema.optionalKey(jsonObject).annotate({
         description:
@@ -74,7 +77,19 @@ export const OpenArtifactToolkit = Toolkit.make(
       cursor: text,
       path: text,
       paths: Schema.optionalKey(Schema.Array(Schema.String)),
-    }),
+    }).pipe(
+      Schema.check(
+        Schema.makeFilter((input) => {
+          if (input.action === "import" && input.open === "after_first_write") {
+            return 'For import, open must be "now" or "never".';
+          }
+          if (input.action === "publish" && input.open === "never") {
+            return 'For publish, open must be "now" or "after_first_write".';
+          }
+          return true;
+        }),
+      ),
+    ),
   })
     .annotate(Tool.Meta, meta)
     .annotate(McpSchema.EnabledWhen, hiddenFromOutsideClients),
