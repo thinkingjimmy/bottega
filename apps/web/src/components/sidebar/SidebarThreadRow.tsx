@@ -26,7 +26,7 @@ import { requestCustomSnooze } from "../customSnoozeDialogStore";
 import { useSupportsMultiplePullRequests } from "~/hooks/useSupportsMultiplePullRequests";
 import { useDeadlinePassed } from "~/hooks/useDeadline";
 import { useClientSettings } from "../../hooks/useSettings";
-import { resolveSidebarRowLayout } from "./sidebarRowLayout";
+import { resolveSidebarRowLayout, sidebarRowItemFlexClassName } from "./sidebarRowLayout";
 import { SnoozeStatusIcon } from "~/bottega/notices/SnoozeStatusIcon";
 import { renderLaneRowLines, LANE_LINE_CLASS_NAME } from "~/bottega/sidebar/rows/LaneRowContent";
 // bottega: Center the status text and elapsed time together beside the icon.
@@ -1346,7 +1346,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       onCommit={() => onCommitRename(threadRef, renamingTitle)}
       onCancel={onCancelRename}
       // Card lines clip their overflow, so only padded slim and folder rows can let the frame bleed.
-      className={variant === "card" ? undefined : "-mx-1"}
+      // Stretched, so a spacer on the title's line cannot take half the field.
+      className={cn(
+        sidebarRowItemFlexClassName({ id: "title", form: null, key: "title" }, true),
+        variant !== "card" && "-mx-1",
+      )}
     />
   ) : (
     <span
@@ -1708,6 +1712,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           layout: laneLayout,
           variant: variant === "outline" ? "folder-multiline" : variant,
           items: laneItems,
+          titleStretches: isRenaming,
         })
       : null;
   const laneShows = (id: string) =>
@@ -2064,7 +2069,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               ) : (
                 <span
                   className={cn(
-                    "group/sidebar-status-slot relative ml-auto flex h-5 min-w-8 shrink-0 items-stretch justify-end text-xs",
+                    "group/sidebar-status-slot relative ml-auto flex h-5 shrink-0 items-stretch justify-end text-xs",
                     props.sweepAction !== null && "hidden",
                     jumpHintLabel && JUMP_HINT_SLOT_CLASS_NAME,
                   )}
