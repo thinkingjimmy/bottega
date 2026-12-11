@@ -296,10 +296,13 @@ export function MeterRow({
           <span className="shrink-0 whitespace-nowrap text-muted-foreground">{aside}</span>
         ) : null}
       </div>
-      <span className="relative h-1 w-full rounded-full bg-muted-foreground/15">
+      <span className="relative h-1 w-full rounded-full bg-muted-foreground/15 forced-colors:outline">
         {fill > 0 ? (
           <span
-            className={cn("absolute inset-y-0 left-0 rounded-full", barClassName)}
+            className={cn(
+              "absolute inset-y-0 left-0 rounded-full forced-colors:bg-[Highlight]",
+              barClassName,
+            )}
             style={{ width: `max(${Math.min(100, fill)}%, 4px)` }}
           />
         ) : null}
