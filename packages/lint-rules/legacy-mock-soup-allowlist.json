@@ -529,6 +529,7 @@
   "apps/web/src/hooks/useThreadActions.permissions.test.ts",
   "apps/web/src/hooks/useThreadActions.undo.test.ts",
   "apps/web/src/hooks/useThreadVisitedMigration.test.ts",
+  "apps/web/src/keybindings.test.ts",
   "apps/web/src/lib/addProjectToMachine.test.ts",
   "apps/web/src/lib/attachmentUploadQueue.test.ts",
   "apps/web/src/lib/backgroundActivityReporter.test.ts",
