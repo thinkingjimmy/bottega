@@ -16,7 +16,7 @@ import { OpenArtifactUnavailableError } from "@t3tools/contracts";
 // bottega: Keep Space Base table CRUD and Open Artifact WS dispatchers out of inherited ws.ts.
 import { makeSpaceWsHandlers } from "./bottega/spaceWsHandlers.ts";
 import { OpenArtifact } from "./openArtifact/Adapter.ts";
-// @effect-diagnostics-next-line nodeBuiltinImport:off -- A synchronous digest inside the pure provider mapping.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- A synchronous digest inside the pure provider mapping.
 import * as NodeCrypto from "node:crypto";
 import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
 import * as HostProcess from "@t3tools/shared/HostProcess";

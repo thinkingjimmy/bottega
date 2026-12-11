@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import
 /**
  * [INPUT]: Model captures, case fixtures, and the live MCP tool declarations.
  * [OUTPUT]: The MCP tool-use case schema, runner, and trajectory grading.
@@ -3296,7 +3296,7 @@ const main = Effect.gen(function* () {
   for (const testCase of selected) {
     const key = baseKey(testCase);
     if (bases.has(key)) continue;
-    const [role = "top", device, browser, forge, feedback, openArtifact] = key.split(":") as [
+    const [role, device, browser, forge, feedback, openArtifact] = key.split(":") as [
       McpToolUseCase["setup"]["role"],
       string,
       string,

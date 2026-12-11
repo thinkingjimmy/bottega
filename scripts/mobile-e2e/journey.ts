@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalTimers:off - Host-side device automation.
+// oxlint-disable effecttsgo/node-builtin-import -- Host-side device automation.
 
 /**
  * [INPUT]: A mobile device session, an isolated host pairing link, and a report directory.

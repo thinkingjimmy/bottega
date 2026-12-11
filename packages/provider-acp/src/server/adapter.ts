@@ -1,5 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off
-
 import { BOTTEGA_MCP_SERVER_NAME } from "@t3tools/shared/bottega/brand";
 import {
   type ChatAttachment,

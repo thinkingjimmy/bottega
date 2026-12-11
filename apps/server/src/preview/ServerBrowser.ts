@@ -4,13 +4,7 @@
  * [POS]: Owns the server browser and arbitrates input between agents and viewers.
  * [PROTOCOL]: Update this header when making changes.
  */
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off globalTimers:off - Playwright callbacks run outside the Effect runtime.
-/**
- * [INPUT]: Preview sessions, the private desktop browser channel, and client session permissions.
- * [OUTPUT]: The server browser service for tab automation, streaming, and managed Design requests.
- * [POS]: Controls browser pages on the host and connects to tabs drawn by Electron.
- * [PROTOCOL]: Update this header when making changes.
- */
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date, effecttsgo/global-timers -- Playwright callbacks run outside the Effect runtime.
 // Screencasts ignore emulated device scale; real 2x keeps captures sharp.
 // --disable-gpu uses cheaper software compositing while preserving SwiftShader WebGL.
 import {

@@ -1,7 +1,7 @@
-// @effect-diagnostics nodeBuiltinImport:off - hashes inputs with node:crypto and sizes the budget with node:os.
-// Runs CI's fast checks for this branch's changes: format and lint of the
-// changed files, knip, generated GraphQL operations, a workspace typecheck, the
-// test files beside the changed files, and
+// oxlint-disable effecttsgo/node-builtin-import -- hashes inputs with node:crypto and sizes the budget with node:os.
+// Runs CI's fast checks for this branch's changes: format of the
+// changed files, knip, generated GraphQL operations, lint and type check of the
+// affected packages and their dependents, the test files beside the changed files, and
 // the cross-file checks those miss (agent context budget, React Compiler
 // coverage of the changed client files).
 // A dependency change also gets the unused-patch install check below. CI still
@@ -508,6 +508,16 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
     "packages/source-control-github",
   ].filter((dir) => files.some((file) => file.startsWith(`${dir}/`)));
   const command = (name: string, args: ReadonlyArray<string>) => ({ name, run: vp(args) });
+  // The affected packages include dependents, so a change is checked against its callers too.
+  // A change that affects every package checks the whole workspace, root files included.
+  const affectedDirs = packages.filter((pkg) => affected.includes(pkg.name)).map((pkg) => pkg.dir);
+  const checkPaths =
+    affectedDirs.length === packages.length
+      ? []
+      : [
+          ...affectedDirs,
+          ...code.filter((file) => !affectedDirs.some((dir) => file.startsWith(`${dir}/`))),
+        ];
   const compilerFiles = compilerApps.reduce((count, app) => count + app.names.length, 0);
 
   const steps: Array<Step<never>> = [
@@ -515,8 +525,22 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
     ...(present.length > 0
       ? [command("format", ["fmt", "--check", "--no-error-on-unmatched-pattern", ...present])]
       : []),
-    ...(code.length > 0
-      ? [command("lint", ["lint", "--no-error-on-unmatched-pattern", ...code])]
+    ...(code.length > 0 || affected.length > 0
+      ? [
+          {
+            // Lint rules, type errors and the Effect rules, which only this build of Oxlint has.
+            ...command("check", [
+              "exec",
+              "effect-tsgo",
+              "vp",
+              "check",
+              "--no-fmt",
+              "--no-error-on-unmatched-pattern",
+              ...checkPaths,
+            ]),
+            weight: concurrency,
+          },
+        ]
       : []),
     ...(runKnip
       ? knipPasses.map((args, index) => command(`knip ${index + 1}/${knipPasses.length}`, args))
@@ -524,22 +548,6 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
     ...graphql.map((dir) =>
       command(`graphql (${dir})`, ["run", "--filter", `./${dir}`, "generate", "--check"]),
     ),
-    ...(affected.length > 0
-      ? [
-          // One pass over the workspace, so a change is checked against its dependents too.
-          {
-            ...command("typecheck", [
-              "exec",
-              "effect-tsgo",
-              "vp",
-              "check",
-              "--no-fmt",
-              "--no-lint",
-            ]),
-            weight: concurrency,
-          },
-        ]
-      : []),
     // From the repo root, the root vite.config.ts hands each file to its package's config.
     ...(vitestTests.length > 0
       ? [

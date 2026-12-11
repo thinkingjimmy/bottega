@@ -459,7 +459,7 @@ export function searchThreadList<
   threads: readonly T[],
   query: string,
   contentMatchKeys: ReadonlySet<string> = EMPTY_KEYS,
-  // @effect-diagnostics-next-line globalDate:off -- Search recency uses wall-clock time outside an Effect runtime.
+  // oxlint-disable-next-line effecttsgo/global-date -- Search recency uses wall-clock time outside an Effect runtime.
   now = Date.now(),
   searchOptions?: ThreadListSearchOptions<T>,
 ): { readonly titleMatches: T[]; readonly contentMatches: T[] } {
@@ -533,7 +533,7 @@ export function resolveOlderSettledScopes(input: {
 /** Compact elapsed time for list rows: "<1m", "5m", "3h", "2d". */
 export function relativeTime(
   input: string,
-  // @effect-diagnostics-next-line globalDate:off -- compact relative time uses wall clock outside Effect
+  // oxlint-disable-next-line effecttsgo/global-date -- compact relative time uses wall clock outside Effect
   nowMs: number = Date.now(),
   resolve: M = mFallback,
 ): string {
