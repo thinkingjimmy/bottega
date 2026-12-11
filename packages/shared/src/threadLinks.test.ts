@@ -343,6 +343,12 @@ describe("hosted thread links", () => {
           "https://app.getbottega.app/threads/there/t1?prompt=go",
           "https://app.getbottega.app/threads/local/task.foo?prompt=go",
           "https://app.getbottega.app/threads/local/task.foo/extra",
+          "https://app.getbottega.app/threads/local/mcp:launch:1234",
+          "https://app.getbottega.app/threads/there/t1+extra https://app.getbottega.app/threads/there/t1&a=1",
+          "https://app.getbottega.app/threads/there/t1;v=2 https://app.getbottega.app/threads/there/t1!v2",
+          "[https://app.getbottega.app/threads/there/t1] https://app.getbottega.app/threads/there/t1。",
+          'https://app.getbottega.app/threads/there/t1&amp; https://app.getbottega.app/threads/there/t1<a title="https://app.getbottega.app/threads/there/t1">x</a>',
+          "“https://app.getbottega.app/threads/there/t1” https://app.getbottega.app/threads/there/t1’s https://app.getbottega.app/threads/there/t1… https://app.getbottega.app/threads/there/t1🎉",
         ].join("\n"),
         local,
         title,
@@ -360,6 +366,12 @@ describe("hosted thread links", () => {
         "https://app.getbottega.app/threads/there/t1?prompt=go",
         "https://app.getbottega.app/threads/local/task.foo?prompt=go",
         "https://app.getbottega.app/threads/local/task.foo/extra",
+        "https://app.getbottega.app/threads/local/mcp:launch:1234",
+        "https://app.getbottega.app/threads/there/t1+extra https://app.getbottega.app/threads/there/t1&a=1",
+        "https://app.getbottega.app/threads/there/t1;v=2 https://app.getbottega.app/threads/there/t1!v2",
+        "[[There](t3-thread://v2/there/t1)] [There](t3-thread://v2/there/t1)。",
+        '[There](t3-thread://v2/there/t1)&amp; [There](t3-thread://v2/there/t1)<a title="https://app.getbottega.app/threads/there/t1">x</a>',
+        "“[There](t3-thread://v2/there/t1)” [There](t3-thread://v2/there/t1)’s [There](t3-thread://v2/there/t1)… [There](t3-thread://v2/there/t1)🎉",
       ].join("\n"),
     );
     expect(
@@ -371,6 +383,9 @@ describe("hosted thread links", () => {
     expect(threadLinkRefs("https://app.getbottega.app/threads/local/task.foo", local)).toEqual([
       ref("local", "task.foo"),
     ]);
+    expect(
+      threadLinkRefs("|a|\n|-|\n|https://app.getbottega.app/threads/local/t1|", local),
+    ).toEqual([ref("local", "t1")]);
     expect(
       threadLinkRefs("https://app.getbottega.app/threads/local/task.foo?prompt=go", local),
     ).toEqual([]);
