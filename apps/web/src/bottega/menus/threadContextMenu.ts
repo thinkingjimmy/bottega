@@ -56,13 +56,7 @@ function withFirstSeparator(
   return [{ ...first!, separatorBefore: true }, ...rest];
 }
 
-/**
- * Reorganizes the flat thread action list into Bottega's compact Apple HIG context menu:
- * - Adaptive 2–4 tile horizontal quick-action bar (Pin / Settle / Unread / Pop out when enabled)
- * - Core actions (Find, Snooze, Rename, Organize submenu)
- * - Utilities & Project (Copy, More submenu, Project settings directly above Archive)
- * - Destructive footer (Archive, Discard draft, Delete)
- */
+/** Reorganizes flat thread actions into an adaptive quick-action bar, Organize/More submenus, and Project settings above Archive. */
 export function formatBottegaThreadContextMenu(
   items: ReadonlyArray<ThreadMenuItem>,
   resolve: MessageResolver = m,
@@ -146,7 +140,14 @@ export function formatBottegaThreadContextMenu(
   }
 
   const organizeChildren: ThreadMenuItem[] = [];
-  for (const id of ["groups", "group", "ungroup", "move-workspace", "continue-elsewhere", "turn-into-project"] as const) {
+  for (const id of [
+    "groups",
+    "group",
+    "ungroup",
+    "move-workspace",
+    "continue-elsewhere",
+    "turn-into-project",
+  ] as const) {
     const item = byId.get(id);
     if (item) organizeChildren.push(item);
   }

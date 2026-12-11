@@ -157,7 +157,7 @@ export function ThreadDetailsCollapsibleHeader({
             {trailingAction ? (
               <span
                 data-header-trailing-action=""
-                className="relative z-10 inline-flex shrink-0 items-center"
+                className="relative z-10 inline-flex shrink-0 items-center opacity-45 transition-opacity duration-150 group-hover/collapsible-header:opacity-100 focus-within:opacity-100 has-[[data-active='true']]:opacity-100 pointer-coarse:opacity-100 [@media(hover:none)]:opacity-100"
               >
                 {trailingAction}
               </span>

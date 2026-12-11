@@ -56,14 +56,10 @@ export function ThreadDetailsLineagePanelAction({
           size="icon-xs"
           variant="ghost"
           part="icon"
+          tone={isSubagentsPanelOpen ? "primary" : "muted"}
           aria-label={label}
           data-active={isSubagentsPanelOpen ? "true" : undefined}
-          className={cn(
-            "size-5.5 sm:size-5.5 transition-[opacity,background-color,color] duration-150",
-            isSubagentsPanelOpen
-              ? "bg-info/10 text-info opacity-100 hover:!bg-info/15 hover:text-info dark:bg-info/15 dark:hover:!bg-info/22"
-              : "text-muted-foreground opacity-45 hover:text-foreground group-hover/collapsible-header:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 [@media(hover:none)]:opacity-100",
-          )}
+          className="size-5.5 sm:size-5.5"
           onClick={() => {
             const store = useRightPanelStore.getState();
             store.open(threadRef, "subagents");
@@ -75,7 +71,10 @@ export function ThreadDetailsLineagePanelAction({
       label={label}
       side="left"
     >
-      <ArrowUpRightIcon aria-hidden className="size-3.5" />
+      <ArrowUpRightIcon
+        aria-hidden
+        className={cn("size-3.5", isSubagentsPanelOpen && "text-info")}
+      />
     </SharedTooltipTrigger>
   );
 }

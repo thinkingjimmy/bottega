@@ -140,11 +140,11 @@ describe("formatBottegaThreadContextMenu", () => {
     expect(formatted.some((item) => item.id === "organize")).toBe(false);
     expect(formatted.some((item) => item.id === "more")).toBe(false);
     const autoSettle = formatted.find((item) => item.id === "auto-settle");
-    expect(autoSettle?.children?.map((child) => ({ id: child.id, checked: child.checked }))).toEqual(
-      [
-        { id: "auto-settle:enabled", checked: false },
-        { id: "auto-settle:disabled", checked: true },
-      ],
-    );
+    expect(
+      autoSettle?.children?.map((child) => ({ id: child.id, checked: child.checked })),
+    ).toEqual([
+      { id: "auto-settle:enabled", checked: false },
+      { id: "auto-settle:disabled", checked: true },
+    ]);
   });
 });

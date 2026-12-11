@@ -272,9 +272,7 @@ export function resolveQuickBarKeyTarget(
   buttons: readonly HTMLButtonElement[],
   currentIndex: number,
 ): HTMLButtonElement | undefined {
-  const quickButtons = buttons.filter(
-    (button) => button.dataset.contextMenuQuickAction === "true",
-  );
+  const quickButtons = buttons.filter((button) => button.dataset.contextMenuQuickAction === "true");
   if (quickButtons.length === 0 || currentIndex < 0) return undefined;
 
   const current = buttons[currentIndex];
