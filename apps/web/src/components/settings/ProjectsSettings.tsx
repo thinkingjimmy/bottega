@@ -1,21 +1,27 @@
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { EnvironmentId } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
-import { LayersIcon } from "lucide-react";
+import { FolderOpenIcon, FolderPlusIcon, LayersIcon } from "lucide-react";
 
 // bottega: Import into the selected environment without leaving Settings.
 import { ProjectImportDialog } from "../../bottega/projectImport/ProjectImportDialog";
+import { openCommandPalette } from "../../commandPaletteBus";
+import { PageEmptyState } from "../PageEmptyState";
 import { Button } from "../ui/button";
 import { ProjectActionsSettings } from "./ProjectActionsSettings";
 import { ProjectSettingsPanel } from "./ProjectSettingsPanel";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { SettingsScopeNotice } from "./SettingsScopeNotice";
 import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
-import { ALL_ENVIRONMENTS_VALUE, selectEnvironmentAxis } from "./settingsScopeAxis";
+import {
+  ALL_ENVIRONMENTS_VALUE,
+  projectScopeMenuGroups,
+  selectEnvironmentAxis,
+} from "./settingsScopeAxis";
 
 export function ProjectsSettings() {
   const gt = useGT();
-  const { search: value, scope, selectScope, environment } = useSettingsScope();
+  const { search: value, scope, selectScope, groups } = useSettingsScope();
   const unavailable =
     scope.kind === "unavailable" ? (
       <SettingsPageContainer>
@@ -32,6 +38,7 @@ export function ProjectsSettings() {
             </Button>
           ) : null}
         </div>
+        <ImportProjectsSection />
       </SettingsPageContainer>
     ) : null;
   // Keep the panel mounted so it can follow members when regrouping changes the project key.
@@ -40,40 +47,68 @@ export function ProjectsSettings() {
     scope.kind === "checkout" ||
     (scope.kind === "unavailable" &&
       (scope.reason === "project-missing" || scope.reason === "checkout-missing"));
-  const importProjectsTitle = gt`Import projects and their threads`;
-  if (value.project && projectScope) {
-    return (
-      <ProjectSettingsPanel
-        projectKey={value.project}
-        environmentId={value.machine ? EnvironmentId.make(value.machine) : null}
-        checkoutKey={value.checkout ?? null}
-        unavailable={unavailable}
-      />
-    );
-  }
-  if (unavailable) return unavailable;
   return (
-    <SettingsPageContainer className="gap-6">
-      {/* bottega: The history-import policy also applies when reopening the importer from Settings. */}
-      {!isHidden("history-import") && environment ? (
-        <SettingsSection title={importProjectsTitle} hideTitle>
-          <SettingsRow
-            title={importProjectsTitle}
-            description={environment.label}
-            control={
-              <ProjectImportDialog
-                key={environment.environmentId}
-                environmentId={environment.environmentId}
-                environmentLabel={environment.label}
-              />
-            }
+    <div className="flex min-h-0 flex-1 flex-col">
+      {value.project && projectScope ? (
+        <ProjectSettingsPanel
+          projectKey={value.project}
+          environmentId={value.machine ? EnvironmentId.make(value.machine) : null}
+          checkoutKey={value.checkout ?? null}
+          unavailable={unavailable}
+        />
+      ) : unavailable ? (
+        unavailable
+      ) : (
+        <SettingsPageContainer className="min-h-full">
+          <div className="flex flex-1 flex-col justify-center gap-4">
+            <PageEmptyState
+              icon={<FolderOpenIcon />}
+              title={gt`Choose a project`}
+              description={gt`Choose a project to manage its name, icon, checkouts and actions.`}
+            >
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => openCommandPalette({ open: "add-project" })}
+              >
+                <FolderPlusIcon />
+                <T>Add project</T>
+              </Button>
+            </PageEmptyState>
+            <ImportProjectsSection />
+            {projectScopeMenuGroups(groups, value).length > 0 ? (
+              <SettingsSection title={gt`Your projects`} variant="plain">
+                <SettingsScopeNotice inline target="project" />
+              </SettingsSection>
+            ) : null}
+            <ProjectActionsSettings />
+          </div>
+        </SettingsPageContainer>
+      )}
+    </div>
+  );
+}
+
+/** Environment-wide, so it follows each page state's own content. */
+function ImportProjectsSection() {
+  const gt = useGT();
+  const { environment } = useSettingsScope();
+  // bottega: The history-import policy also applies when reopening the importer from Settings.
+  if (isHidden("history-import") || !environment) return null;
+  const title = gt`Import projects and their threads`;
+  return (
+    <SettingsSection title={title} hideTitle>
+      <SettingsRow
+        title={title}
+        description={environment.label}
+        control={
+          <ProjectImportDialog
+            key={environment.environmentId}
+            environmentId={environment.environmentId}
+            environmentLabel={environment.label}
           />
-        </SettingsSection>
-      ) : null}
-      <ProjectActionsSettings />
-      <SettingsScopeNotice inline target="project">
-        {gt`Choose a project to manage its name, icon, checkouts and actions.`}
-      </SettingsScopeNotice>
-    </SettingsPageContainer>
+        }
+      />
+    </SettingsSection>
   );
 }
