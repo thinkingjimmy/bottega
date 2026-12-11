@@ -1039,7 +1039,7 @@ export const WINDOWS_SERVER_ASAR_RESOURCE = "server.asar";
 export const WINDOWS_NATIVE_ASAR_UNPACK_GLOB =
   "{**/*.node,**/*.dll,**/*.exe,**/*.so,**/*.so.*,**/*.dylib}";
 // bottega: The daemon links its Design type into the data directory through the OS filesystem.
-const OPEN_ARTIFACT_CLI_PATH = "node_modules/@open-artifact/cli";
+const OPEN_ARTIFACT_CLI_PATH = "node_modules/@openartifactsai/cli";
 const OPEN_ARTIFACT_RUNTIME_DIRS = ["scripts", "vendor"] as const;
 const OPEN_ARTIFACT_ASAR_UNPACK_GLOB = `**/${OPEN_ARTIFACT_CLI_PATH}/{${OPEN_ARTIFACT_RUNTIME_DIRS.join(",")}}/**/*`;
 export const WINDOWS_SERVER_ASAR_UNPACK_GLOBS = [

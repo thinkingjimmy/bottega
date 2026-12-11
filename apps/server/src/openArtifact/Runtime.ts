@@ -17,13 +17,13 @@ import {
   type OpenArtifactTypeId,
 } from "@t3tools/contracts/openArtifactTypes";
 
-const daemonEntry = "scripts/open-artifact.mjs";
+const daemonEntry = "scripts/open-artifacts.mjs";
 const daemonWorker = "__open-artifact-daemon";
 const typeEntry = "scripts/cli.mjs";
 
 export function artifactPackageRoot() {
   const require = NodeModule.createRequire(NodeSea.isSea() ? process.execPath : import.meta.url);
-  const root = NodePath.dirname(require.resolve("@open-artifact/cli/package.json"));
+  const root = NodePath.dirname(require.resolve("@openartifactsai/cli/package.json"));
   const unpacked = root.replace(/\.asar([\\/])/g, ".asar.unpacked$1");
   return unpacked !== root && NodeFS.existsSync(NodePath.join(unpacked, daemonEntry))
     ? unpacked
@@ -47,7 +47,7 @@ export function artifactDaemonArgs(packageRoot: string) {
 export async function runPackagedArtifactWorker(load: (url: string) => Promise<unknown>) {
   if (!NodeSea.isSea()) return false;
   const [worker, ...args] = process.argv.slice(2);
-  const type = process.env.OPEN_ARTIFACT_TYPE;
+  const type = process.env.OPEN_ARTIFACTS_TYPE ?? process.env.OPEN_ARTIFACT_TYPE;
   let entry: string;
   if (worker === daemonWorker) {
     entry = NodePath.join(artifactPackageRoot(), daemonEntry);

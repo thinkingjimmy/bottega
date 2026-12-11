@@ -1169,7 +1169,7 @@ T3 已有的 `skill` 类型是对 provider 自己的 skill 的引用，不携带
 
 - 服务端启动时以子进程运行 Open Artifact 的 daemon。数据在当前 Bottega 数据目录下的 `open-artifact/`，默认是 `~/.bottega/open-artifact`。daemon 通过父进程的管道检测退出并释放锁，重启时继续使用同一数据目录。
 - 版本固定在 `<repo>/apps/server/package.json`。
-- `@open-artifact/cli` 使用 Apache-2.0 许可。Bottega 分发它的修改版，补丁在 `<repo>/patches/@open-artifact__cli@0.20.0.patch`。修改的上游文件在开头带有修改声明，许可文本和 NOTICE 收录在 `third-party-licenses.json`。升级这个包时，必须基于新版本的 vendor 文件重新制作补丁，并保留修改声明。
+- `@openartifactsai/cli` 使用 Apache-2.0 许可。Bottega 分发它的修改版，补丁在 `<repo>/patches/@openartifactsai__cli@0.26.3.patch`。修改的上游文件在开头带有修改声明，许可文本和 NOTICE 收录在 `third-party-licenses.json`。升级这个包时，必须基于新版本的 vendor 文件重新制作补丁，并保留修改声明。
 - daemon 注册八种随包类型。它和各类型服务只监听回环地址。daemon 通过 `OPEN_ARTIFACT_DOWNLOADS=browser` 让已配对的用户按权限编辑并在当前设备保存导出文件。服务端关闭局域网分享、访客会话、运行时自更新和云同步，并暂不开放未决策的上游新增能力（页面模型采样、页面连接器代理、成员提及、评论指派、Data 连接器分享与共享草稿、Slides 独立窗口放映）。
 
 ### 13.2 适配器

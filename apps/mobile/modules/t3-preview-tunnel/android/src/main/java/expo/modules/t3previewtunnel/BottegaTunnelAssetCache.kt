@@ -13,8 +13,9 @@ import java.util.UUID
 import java.util.concurrent.Executors
 
 /**
- * Persistent, port-agnostic disk cache for verified immutable `/_open-artifact/.../assets/...`
- * HTTP responses. Only server-verified Open Artifact ports may read or write this cache.
+ * Persistent, port-agnostic disk cache for verified immutable `/_open-artifacts/.../assets/...`
+ * (and legacy `/_open-artifact/.../assets/...`) HTTP responses. Only server-verified Open Artifact
+ * ports may read or write this cache.
  */
 internal class BottegaTunnelAssetCache(private val directory: File) {
   data class ParsedRequestHead(
@@ -109,7 +110,7 @@ internal class BottegaTunnelAssetCache(private val directory: File) {
     }
 
     fun isCacheableAssetPath(path: String): Boolean {
-      return path.startsWith("/_open-artifact/") &&
+      return (path.startsWith("/_open-artifacts/") || path.startsWith("/_open-artifact/")) &&
         !path.contains("..") &&
         !path.contains("?") &&
         path.contains("/assets/")

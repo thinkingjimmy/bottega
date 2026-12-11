@@ -1,11 +1,12 @@
 /**
- * [INPUT]: The patched Open Artifact 0.20.0 daemon, temporary isolated state directories, and loopback HTTP/Harness clients.
+ * [INPUT]: The patched Open Artifacts 0.26.3 daemon, temporary isolated state directories, and loopback HTTP/Harness clients.
  * [OUTPUT]: End-to-end checks for managed-mode boundaries, held-back upstream features, browser downloads, and 0.17.0 upgrade compatibility.
  * [POS]: Integration tests for Bottega's managed Open Artifact daemon and type servers.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- Tests raw loopback Host/Origin headers against the real daemon and type server.
+// @effect-diagnostics nodeBuiltinImport:off -- Tests raw loopback Host/Origin headers against the real daemon and polls receipt cleanup.
+import * as NodeFSP from "node:fs/promises";
 import * as NodeHttp from "node:http";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
@@ -20,6 +21,61 @@ import { startDaemon, type Daemon } from "./Daemon.ts";
 import { connectHarness } from "./Harness.ts";
 
 const testLayer = Layer.merge(NodeServices.layer, FetchHttpClient.layer);
+
+function crc32(bytes: Uint8Array): number {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) {
+      crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+    }
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function buildStoredZip(entries: ReadonlyArray<readonly [string, string]>): Uint8Array {
+  const localParts: Buffer[] = [];
+  const centralParts: Buffer[] = [];
+  let offset = 0;
+  for (const [name, text] of entries) {
+    const nameBytes = Buffer.from(name, "utf8");
+    const dataBytes = Buffer.from(text, "utf8");
+    const checksum = crc32(dataBytes);
+    const localHeader = Buffer.alloc(30);
+    localHeader.writeUInt32LE(0x04034b50, 0);
+    localHeader.writeUInt16LE(20, 4);
+    localHeader.writeUInt16LE(0x0800, 6);
+    localHeader.writeUInt16LE(0, 8);
+    localHeader.writeUInt32LE(checksum, 14);
+    localHeader.writeUInt32LE(dataBytes.length, 18);
+    localHeader.writeUInt32LE(dataBytes.length, 22);
+    localHeader.writeUInt16LE(nameBytes.length, 26);
+    localParts.push(localHeader, nameBytes, dataBytes);
+
+    const centralHeader = Buffer.alloc(46);
+    centralHeader.writeUInt32LE(0x02014b50, 0);
+    centralHeader.writeUInt16LE(20, 4);
+    centralHeader.writeUInt16LE(20, 6);
+    centralHeader.writeUInt16LE(0x0800, 8);
+    centralHeader.writeUInt16LE(0, 10);
+    centralHeader.writeUInt32LE(checksum, 16);
+    centralHeader.writeUInt32LE(dataBytes.length, 20);
+    centralHeader.writeUInt32LE(dataBytes.length, 24);
+    centralHeader.writeUInt16LE(nameBytes.length, 28);
+    centralHeader.writeUInt32LE(offset, 42);
+    centralParts.push(centralHeader, nameBytes);
+
+    offset += localHeader.length + nameBytes.length + dataBytes.length;
+  }
+  const centralSize = centralParts.reduce((sum, part) => sum + part.length, 0);
+  const endRecord = Buffer.alloc(22);
+  endRecord.writeUInt32LE(0x06054b50, 0);
+  endRecord.writeUInt16LE(entries.length, 8);
+  endRecord.writeUInt16LE(entries.length, 10);
+  endRecord.writeUInt32LE(centralSize, 12);
+  endRecord.writeUInt32LE(offset, 16);
+  return Buffer.concat([...localParts, ...centralParts, endRecord]);
+}
 
 function withDaemon(home: string, authEnv: Readonly<Record<string, string>> = {}) {
   return Effect.acquireRelease(
@@ -217,6 +273,8 @@ it.live(
         const features = Array.isArray(hello.features) ? hello.features : [];
         expect(features).not.toContain("sample.create");
         expect(features).not.toContain("mcp.proxy");
+        expect(features).not.toContain("session.start");
+        expect(features).not.toContain("session.models");
 
         const harness = yield* Effect.acquireRelease(
           Effect.promise(() => connectHarness(daemon, async () => ({ opened: true }))),
@@ -233,6 +291,9 @@ it.live(
         const commentsTool = toolsList.tools.find((t) => t.name === "ArtifactComments");
         expect(artifactTool?.inputSchema?.properties?.action?.enum).not.toContain("share");
         expect(artifactTool?.inputSchema?.properties?.action?.enum).not.toContain("adopt");
+        expect(artifactTool?.inputSchema?.properties?.action?.enum).toContain("import");
+        expect(artifactTool?.inputSchema?.properties?.library_folder).toBeUndefined();
+        expect(artifactTool?.inputSchema?.properties?.source).toBeDefined();
         expect(artifactTool?.inputSchema?.properties?.panel?.enum).toEqual(["export"]);
         expect(commentsTool?.inputSchema?.properties?.action?.enum).not.toContain("wait");
 
@@ -266,12 +327,48 @@ it.live(
           ["models.set", "POST", { provider: "openai", apiKey: "sk-test" }],
           ["grants.list", "GET", undefined],
           ["usage.summary", "GET", undefined],
+          ["webshare.status?id=art_1234567890", "GET", undefined],
+          ["webshare.start", "POST", { id: "art_1234567890" }],
+          ["sites", "GET", undefined],
+          ["shares?id=art_1234567890", "GET", undefined],
+          ["folders", "GET", undefined],
+          ["folders.create", "POST", { name: "Blocked" }],
+          ["folders.share", "POST", { id: "fld_1234567890", site: "default" }],
+          ["artifacts.assign", "POST", { id: "art_1234567890", session: "s" }],
+          ["artifacts.start", "POST", { id: "art_1234567890", adapter: "bottega" }],
+          ["harnesses.models?adapter=bottega", "GET", undefined],
+          ["artifacts.import", "POST", { url: "https://claude.ai/artifact/demo" }],
+          ["artifacts.import", "POST", { source: "https://open-artifacts.ai/s/demo" }],
+          ["artifacts.thumbnail.pick", "POST", { id: "art_1234567890", picture: null }],
+          ["artifacts.thumbnail.view", "POST", { id: "art_1234567890" }],
         ] as const) {
           const response = yield* daemonJson(daemon, route, {
             method,
             ...(body ? { body } : {}),
           });
           expect(response.status).toBe(409);
+        }
+
+        for (const mcpMethod of [
+          "server/discover",
+          "events/list",
+          "events/poll",
+          "events/stream",
+        ] as const) {
+          const mcpBlocked = yield* httpJson(`${daemon.origin}/mcp`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${daemon.token}` },
+            body: {
+              jsonrpc: "2.0",
+              id: 1,
+              method: mcpMethod,
+              params: { _meta: { protocolVersion: "2026-07-28" } },
+            },
+          });
+          expect(mcpBlocked.status).toBe(404);
+          expect(mcpBlocked.body).toMatchObject({
+            error: { code: -32601 },
+          });
         }
 
         const homeResponse = yield* http.get(`${daemon.origin}/`);
@@ -282,6 +379,136 @@ it.live(
         yield* Effect.promise(() =>
           harness.call("session.attach", { session, workspace, title: "Managed Check" }),
         );
+
+        for (const blockedSource of [
+          "https://claude.ai/artifact/demo",
+          "https://open-artifacts.ai/s/demo",
+          "https://example.com/film.zip",
+          "file:///tmp/film.zip",
+          "\\\\server\\share\\film.zip",
+          "\\\\?\\UNC\\server\\share\\film.zip",
+          "//server/share/film.zip",
+          path.join(root, "not-a-zip.txt"),
+        ]) {
+          const blockedImport = (yield* Effect.promise(() =>
+            harness.call("tools.call", {
+              name: "Artifact",
+              arguments: { action: "import", source: blockedSource },
+              caller: { session, workspace },
+            }),
+          )) as { error?: { code?: string } };
+          expect(blockedImport.error?.code).toBe("unsupported");
+        }
+
+        const motionZipPath = path.join(root, "imported-demo-reel.zip");
+        yield* fs.writeFile(
+          motionZipPath,
+          buildStoredZip([
+            [
+              "imported-demo-reel/film/meta.json",
+              JSON.stringify({
+                v: 1,
+                title: "Imported Demo Reel",
+                updatedAt: "2026-12-10T00:00:00.000Z",
+              }),
+            ],
+            ["imported-demo-reel/film/script.js", "window.CUT = kit.scenes();\n"],
+            [
+              "imported-demo-reel/modules/scenes.json",
+              JSON.stringify({
+                v: 1,
+                stage: "rough",
+                prompt: "2",
+                width: 1920,
+                height: 1080,
+                fps: 30,
+                background: "#F7F7F5",
+                scenes: [
+                  { id: "intro", name: "Opening Title", dur: 3, desc: "Title fades in." },
+                  { id: "outro", name: "End Card", dur: 3, desc: "Closing card." },
+                ],
+              }),
+            ],
+            [
+              "imported-demo-reel/modules/base.css",
+              "#stage { --ground:#F7F7F5; --main:#1C1C1A; --second:#5C5C57; --accent:#18181B; color:var(--main); font-family:system-ui, sans-serif; }\n.ground { position:absolute; inset:0; background:var(--ground); }\n",
+            ],
+          ]),
+        );
+        const importedMotion = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: { action: "import", source: motionZipPath, open: "never" },
+            caller: { session, workspace },
+          }),
+        )) as { url?: string; root?: string; type?: string; title?: string; error?: unknown };
+        expect(importedMotion.error).toBeUndefined();
+        expect(importedMotion.type).toBe("motion");
+        expect(importedMotion.title).toBe("Imported Demo Reel");
+        expect(importedMotion.root?.startsWith(path.join(workspace, ".bottega", "artifacts"))).toBe(
+          true,
+        );
+        const importedMotionId = String(importedMotion.url).slice(
+          "open-artifact://artifact/".length,
+        );
+        const importedRecord = yield* daemonJson(
+          daemon,
+          `artifact?id=${encodeURIComponent(importedMotionId)}`,
+        );
+        expect(importedRecord.status).toBe(200);
+        expect(importedRecord.body).toMatchObject({
+          id: importedMotionId,
+          type: "motion",
+          owner: { harness: "bottega", session },
+        });
+        const importedBoot = yield* daemonJson(
+          daemon,
+          `artifacts.boot?id=${encodeURIComponent(importedMotionId)}`,
+        );
+        expect(importedBoot.status).toBe(200);
+        expect(new URL(String(importedBoot.body.page)).hostname).toBe("127.0.0.1");
+        expect(importedBoot.body.computer).toMatchObject({ downloads: "browser" });
+
+        const httpLocalImport = yield* daemonJson(daemon, "artifacts.import", {
+          method: "POST",
+          body: {
+            source: motionZipPath,
+            folder: path.join(workspace, ".bottega", "artifacts", "http-imported-reel"),
+          },
+        });
+        expect(httpLocalImport.status).toBe(409);
+
+        const httpOwnerlessToolImport = yield* daemonJson(daemon, "tools.call", {
+          method: "POST",
+          body: {
+            name: "Artifact",
+            arguments: { action: "import", source: motionZipPath, open: "never" },
+            caller: { workspace },
+          },
+        });
+        expect(httpOwnerlessToolImport.body).toMatchObject({
+          error: { code: "not_granted" },
+        });
+
+        const httpAddFolder = yield* daemonJson(daemon, "artifacts.add", {
+          method: "POST",
+          body: { folder: importedMotion.root },
+        });
+        expect(httpAddFolder.status).toBe(409);
+
+        const readReference = (yield* Effect.promise(() =>
+          harness.call("tools.call", {
+            name: "Artifact",
+            arguments: {
+              action: "read",
+              type_url: "open-artifact://type/design",
+              path: "reference/canvas.md",
+            },
+            caller: { session, workspace },
+          }),
+        )) as { content?: string; error?: unknown };
+        expect(readReference.error).toBeUndefined();
+        expect(readReference.content).toContain("canvas.json");
 
         const publishAndBoot = (type: OpenArtifactTypeId, title: string) =>
           Effect.gen(function* () {
@@ -332,7 +559,7 @@ it.live(
         expect(localhostPage.hostname).toBe("localhost");
         expect(localhostPage.port).toBe(docs.page.port);
         expect(localhostPageUrl.hostname).toBe("localhost");
-        expect(localhostPage.searchParams.get("open_artifact_shell")).toBe(localhostOrigin);
+        expect(localhostPage.searchParams.get("open_artifacts_shell")).toBe(localhostOrigin);
         const localhostSession = yield* Effect.promise(() =>
           loopbackGet(Number(localhostPage.port), new URL("_api/session", localhostPage).pathname, {
             host: localhostPage.host,
@@ -346,6 +573,7 @@ it.live(
         });
         expect(docs.boot.computer).toMatchObject({ downloads: "browser" });
         expect(docs.boot.connectors).toBeUndefined();
+        expect(docs.boot.webShare).toBeUndefined();
 
         const lanShare = yield* daemonJson(daemon, "artifact.share", {
           method: "POST",
@@ -435,6 +663,7 @@ it.live(
           string,
           unknown
         >;
+        expect(bootAfterRelocate).toMatchObject({ problem: null, empty: false });
         const relocatedPage = new URL(String(bootAfterRelocate.page));
         expect(relocatedPage.pathname).not.toBe(localhostPage.pathname);
         const relocatedSession = yield* Effect.promise(() =>
@@ -527,7 +756,7 @@ it.live(
         // Every bundled artifact type and the Shell must resolve their derived Bottega bundle
         // rather than falling back to the unpatched upstream entry point.
         const shellEntryMatch =
-          /src="(\/_open-artifact\/shell\/assets\/bottega-shell-[a-f0-9]{64}\.js)"/.exec(
+          /src="(\/_open-artifacts\/shell\/assets\/bottega-shell-[a-f0-9]{64}\.js)"/.exec(
             shell127.text,
           );
         expect(shellEntryMatch?.[1]).toBeTruthy();
@@ -545,7 +774,7 @@ it.live(
         for (const type of OPEN_ARTIFACT_TYPE_IDS) {
           const editorHtml = yield* (yield* http.get(bootedByType[type].page.href)).text;
           const entryPattern = new RegExp(
-            `src="(\\/_open-artifact\\/editors\\/${type}\\/assets\\/bottega-${type}-[a-f0-9]{64}\\.js)"`,
+            `src="(\\/_open-artifacts\\/editors\\/${type}\\/assets\\/bottega-${type}-[a-f0-9]{64}\\.js)"`,
           );
           const editorEntryMatch = entryPattern.exec(editorHtml);
           expect(editorEntryMatch?.[1]).toBeTruthy();
@@ -575,7 +804,7 @@ it.live(
             const historyPanel = frame.locator('[aria-label="Version history"]');
 
             await historyButton.waitFor({ state: "visible" });
-            await frame.locator('button[aria-label="More"]').waitFor({ state: "visible" });
+            await frame.locator('[data-testid="doc-foot-more"]').waitFor({ state: "visible" });
 
             await titleButton.click();
             await page.locator('[role="menuitem"]', { hasText: "Ask Agent" }).click();
@@ -584,6 +813,7 @@ it.live(
 
             await historyButton.click();
             await historyPanel.waitFor({ state: "visible" });
+            expect(await historyPanel.getAttribute("data-bottega-artifact-card")).toBe("docs");
             await askCard.waitFor({ state: "hidden" });
 
             await titleButton.click();
@@ -594,19 +824,178 @@ it.live(
             await askCard.locator('button[aria-label="Hide"]').click();
             await askCard.waitFor({ state: "hidden" });
 
+            // Add an inline comment and verify closing All comments returns to margin mode so
+            // inline comment markers remain visible in the document.
+            await frame.locator(".ProseMirror").click();
+            await page.keyboard.type("Keep inline comment markers visible");
+            await page.keyboard.press("ControlOrMeta+a");
+            await page.keyboard.press("ControlOrMeta+Alt+m");
+            const commentInput = frame.locator("[data-comment-composer] textarea");
+            await commentInput.waitFor({ state: "visible" });
+            await commentInput.fill("Margin anchor check");
+            await commentInput.press("ControlOrMeta+Enter");
+            await frame.locator(".doc-comment-anchor").first().waitFor({ state: "visible" });
+
             await page.locator('header button[aria-label="Show all comments"]').click();
             await page.locator('header button[aria-label="Hide comments"]').waitFor({
               state: "visible",
             });
+            await frame.locator('aside[aria-label="Comments"]').waitFor({ state: "visible" });
             await page.locator('header button[aria-label="Hide comments"]').click();
             await page.locator('header button[aria-label="Show all comments"]').waitFor({
               state: "visible",
             });
+            await frame.locator('aside[aria-label="Comments"]').waitFor({ state: "hidden" });
+            expect(await frame.locator(".doc-comment-anchor").count()).toBeGreaterThan(0);
 
-            await frame.locator('button[aria-label="More"]').click();
-            await frame
-              .locator('[role="menuitem"]', { hasText: "Hide comments" })
+            await page.goto(`${daemon.origin}/a/${encodeURIComponent(design.id)}`, {
+              waitUntil: "domcontentloaded",
+            });
+            const designFrame = page.frameLocator("iframe");
+            await designFrame.locator('[data-focus-region="tools"]').waitFor({ state: "visible" });
+            await designFrame.locator('button[aria-label="Show the properties panel"]').click();
+            await designFrame.locator("[data-properties-panel]").waitFor({ state: "visible" });
+            expect(
+              await designFrame
+                .locator("[data-properties-panel]")
+                .getAttribute("data-bottega-artifact-card"),
+            ).toBe("design");
+            await historyButton.click();
+            await designFrame
+              .locator('[aria-label="Version history"]')
               .waitFor({ state: "visible" });
+            await designFrame.locator("[data-properties-panel]").waitFor({ state: "hidden" });
+            await historyButton.click();
+            await designFrame
+              .locator('[aria-label="Version history"]')
+              .waitFor({ state: "hidden" });
+            await designFrame.locator('button[aria-label^="Zoom "]').click();
+            expect(
+              await designFrame.locator('[role="menuitem"]', { hasText: "Toolbar at top" }).count(),
+            ).toBe(0);
+            await page.keyboard.press("Escape");
+            await page.setViewportSize({ width: 320, height: 640 });
+            await designFrame.locator("[data-bottega-more-tools]").waitFor({ state: "visible" });
+            const narrowToolbar = await designFrame
+              .locator('[data-focus-region="tools"]')
+              .boundingBox();
+            expect(narrowToolbar).not.toBeNull();
+            expect(narrowToolbar!.x).toBeGreaterThanOrEqual(0);
+            expect(narrowToolbar!.x + narrowToolbar!.width).toBeLessThanOrEqual(320);
+            expect(narrowToolbar!.height).toBeLessThanOrEqual(48);
+            const narrowTopbar = await designFrame
+              .locator("[data-bottega-design-topbar]")
+              .boundingBox();
+            const narrowTopbarLeft = await designFrame
+              .locator("[data-bottega-design-topbar-left]")
+              .boundingBox();
+            const narrowTopbarRight = await designFrame
+              .locator("[data-bottega-design-topbar-right]")
+              .boundingBox();
+            expect(narrowTopbar).not.toBeNull();
+            expect(narrowTopbarLeft).not.toBeNull();
+            expect(narrowTopbarRight).not.toBeNull();
+            expect(narrowTopbar!.x).toBeGreaterThanOrEqual(0);
+            expect(narrowTopbar!.x + narrowTopbar!.width).toBeLessThanOrEqual(320);
+            expect(narrowTopbar!.height).toBeLessThanOrEqual(40);
+            expect(narrowTopbarLeft!.x + narrowTopbarLeft!.width).toBeLessThanOrEqual(
+              narrowTopbarRight!.x,
+            );
+            await page.setViewportSize({ width: 1024, height: 700 });
+
+            // Verify Design's Export popover omits Share switcher and upsell banner, and agent `show` works.
+            await titleButton.click();
+            await page.locator('[role="menuitem"]', { hasText: "Export" }).click();
+            const exportPop = page.locator("[data-share-pop]");
+            await exportPop.waitFor({ state: "visible" });
+            expect(await exportPop.locator('button[value="share"]').count()).toBe(0);
+            expect(await exportPop.getByText("Sending this to someone?").count()).toBe(0);
+            await page.keyboard.press("Escape");
+
+            const showResult = (await harness.call("tools.call", {
+              name: "Artifact",
+              arguments: {
+                action: "call",
+                url: `open-artifact://artifact/${design.id}`,
+                name: "show",
+                args: { page: "main" },
+              },
+              caller: { session, workspace },
+            })) as { error?: unknown; shows?: unknown };
+            expect(showResult.error).toBeUndefined();
+            expect(showResult.shows).toBeTruthy();
+
+            // Verify Motion at desktop (1024x700) and narrow portrait (320x640):
+            // Bottega monochrome accent tokens, floating Properties card & Comments mutual exclusion,
+            // unclipped playhead badge, zero Share/peer leaks, and zero portrait bottom-bar overflow.
+            await page.goto(`${daemon.origin}/a/${encodeURIComponent(importedMotionId)}`, {
+              waitUntil: "domcontentloaded",
+            });
+            const motionFrame = page.frameLocator("iframe");
+            await motionFrame.locator("[data-bottega-playhead-badge]").waitFor({
+              state: "visible",
+            });
+            const desktopPlayhead = await motionFrame
+              .locator("[data-bottega-playhead-badge]")
+              .boundingBox();
+            expect(desktopPlayhead).not.toBeNull();
+            expect(desktopPlayhead!.x).toBeGreaterThanOrEqual(4);
+            expect(
+              await page.locator('header button[aria-label="Share"]').boundingBox(),
+            ).toMatchObject({ width: 0 });
+            await motionFrame.locator('button[aria-label="Properties"]').click();
+            await motionFrame
+              .locator('[data-bottega-artifact-card="motion"]')
+              .waitFor({ state: "visible" });
+            await page.locator('header button[aria-label="Show all comments"]').click();
+            await motionFrame
+              .locator('[data-bottega-artifact-card="motion"]')
+              .waitFor({ state: "hidden" });
+            await motionFrame.locator("[data-comments-pin-mode]").waitFor({ state: "visible" });
+            await page.locator('header button[aria-label="Hide comments"]').click();
+
+            await page.setViewportSize({ width: 320, height: 640 });
+            const bottomBar = motionFrame.locator("[data-bottega-motion-bottombar]");
+            await bottomBar.waitFor({ state: "visible" });
+            const bottomBarMetrics = await bottomBar.evaluate((bar) => {
+              const view = bar.ownerDocument.defaultView!;
+              const rect = bar.getBoundingClientRect();
+              const buttons = [...bar.querySelectorAll("button")]
+                .filter((btn) => view.getComputedStyle(btn).display !== "none")
+                .map((btn) => {
+                  const r = btn.getBoundingClientRect();
+                  return { left: r.left, right: r.right, width: r.width };
+                });
+              return {
+                left: rect.left,
+                right: rect.right,
+                scrollWidth: bar.scrollWidth,
+                clientWidth: bar.clientWidth,
+                buttons,
+              };
+            });
+            expect(bottomBarMetrics.left).toBeGreaterThanOrEqual(0);
+            expect(bottomBarMetrics.right).toBeLessThanOrEqual(320.5);
+            expect(bottomBarMetrics.scrollWidth).toBeLessThanOrEqual(
+              bottomBarMetrics.clientWidth + 1,
+            );
+            expect(bottomBarMetrics.buttons.length).toBeGreaterThanOrEqual(5);
+            for (const btn of bottomBarMetrics.buttons) {
+              expect(btn.left).toBeGreaterThanOrEqual(0);
+              expect(btn.right).toBeLessThanOrEqual(320.5);
+            }
+            const narrowPlayhead = await motionFrame
+              .locator("[data-bottega-playhead-badge]")
+              .boundingBox();
+            expect(narrowPlayhead).not.toBeNull();
+            expect(narrowPlayhead!.x).toBeGreaterThanOrEqual(4);
+            expect(narrowPlayhead!.x + narrowPlayhead!.width).toBeLessThanOrEqual(320);
+            await motionFrame.locator("[data-video-more]").click();
+            await motionFrame
+              .locator('[data-bottega-motion-volume-menu] input[type="range"]')
+              .waitFor({ state: "visible" });
+            await page.keyboard.press("Escape");
+            await page.setViewportSize({ width: 1024, height: 700 });
 
             await page.goto(`${daemon.origin}/a/${encodeURIComponent(whiteboard.id)}`, {
               waitUntil: "domcontentloaded",
@@ -765,12 +1154,10 @@ it.live("reopens a 0.17.0 artifact and delivers queued 0.17.0 feedback receipts 
       expect(delivered[0]?.text).toContain("First queued note from 0.17.0");
       expect(delivered[1]?.text).toContain("Second queued note from 0.17.0");
 
-      const remainingPrimary = yield* fs.readDirectory(path.join(home, "bottega-feedback"));
-      const remainingFallback = yield* fs.readDirectory(
-        path.join(home, "inbox", "bottega-feedback"),
-      );
-      expect(remainingPrimary).toEqual([]);
-      expect(remainingFallback).toEqual([]);
+      const primaryDir = path.join(home, "bottega-feedback");
+      const fallbackDir = path.join(home, "inbox", "bottega-feedback");
+      yield* Effect.promise(() => expect.poll(() => NodeFSP.readdir(primaryDir)).toEqual([]));
+      yield* Effect.promise(() => expect.poll(() => NodeFSP.readdir(fallbackDir)).toEqual([]));
     }),
   ).pipe(Effect.provide(testLayer)),
 );

@@ -37,16 +37,31 @@ export const OpenArtifactToolkit = Toolkit.make(
     description:
       "Create, read, update, validate, or open a private artifact in this conversation. Use quickstart with the selected type_url for its instructions.",
     parameters: Schema.Struct({
-      action: Schema.Literals(["quickstart", "list", "publish", "read", "open", "call", "delete"]),
+      action: Schema.Literals([
+        "quickstart",
+        "list",
+        "publish",
+        "read",
+        "open",
+        "call",
+        "import",
+        "delete",
+      ]),
       type_url: Schema.optionalKey(typeUrl),
       url: text.annotate({ description: "The open-artifact://artifact/ URL returned by publish." }),
+      source: text.annotate({
+        description: "For import, a local filesystem path to a Motion source .zip archive.",
+      }),
       title: text,
       files: Schema.optionalKey(jsonObject).annotate({
         description: "Map each artifact-relative path to its file content.",
       }),
       if_match: Schema.optionalKey(Schema.Record(Schema.String, Schema.NullOr(Schema.String))),
       check: flag,
-      open: Schema.optionalKey(Schema.Literals(["now", "after_first_write"])),
+      open: Schema.optionalKey(Schema.Literals(["now", "after_first_write", "never"])).annotate({
+        description:
+          'For publish: "after_first_write" (default) or "now". For import: "now" (default) or "never".',
+      }),
       name: text.annotate({ description: "For call, an action the artifact type provides." }),
       args: Schema.optionalKey(jsonObject).annotate({
         description:
@@ -62,7 +77,19 @@ export const OpenArtifactToolkit = Toolkit.make(
       cursor: text,
       path: text,
       paths: Schema.optionalKey(Schema.Array(Schema.String)),
-    }),
+    }).pipe(
+      Schema.check(
+        Schema.makeFilter((input) => {
+          if (input.action === "import" && input.open === "after_first_write") {
+            return 'For import, open must be "now" or "never".';
+          }
+          if (input.action === "publish" && input.open === "never") {
+            return 'For publish, open must be "now" or "after_first_write".';
+          }
+          return true;
+        }),
+      ),
+    ),
   })
     .annotate(Tool.Meta, meta)
     .annotate(McpSchema.EnabledWhen, hiddenFromOutsideClients),

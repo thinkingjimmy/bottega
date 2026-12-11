@@ -41,7 +41,7 @@ const hostOpen = Schema.decodeUnknownOption(
   }),
 );
 const wakeSource = Schema.Struct({
-  kind: Schema.Literal("open-artifact.event"),
+  kind: Schema.Literals(["open-artifact.event", "open-artifacts.event"]),
   artifactId: OpenArtifactId,
   url: Schema.String,
   title: Schema.optionalKey(Schema.String),
@@ -80,7 +80,7 @@ const requestFeedback = Schema.decodeUnknownOption(
   }),
 );
 const legacyFeedback = { kind: "legacy" } as const;
-const artifactIdFromUrl = /^open-artifact:\/\/artifact\/(art_[0-9a-z]{10,40})$/;
+const artifactIdFromUrl = /^open-artifacts?:\/\/artifact\/(art_[0-9a-z]{10,40})$/;
 const digest = (...parts: ReadonlyArray<string>) =>
   NodeCrypto.createHash("sha256").update(JSON.stringify(parts)).digest("hex");
 const artifactCardId = (threadId: ThreadId, id: string) =>

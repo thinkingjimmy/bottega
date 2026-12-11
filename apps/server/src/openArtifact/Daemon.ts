@@ -83,7 +83,9 @@ export async function startDaemon(
     ]);
 
     const env = Object.fromEntries(
-      Object.entries(process.env).filter(([key]) => !key.startsWith("OPEN_ARTIFACT_")),
+      Object.entries(process.env).filter(
+        ([key]) => !key.startsWith("OPEN_ARTIFACT_") && !key.startsWith("OPEN_ARTIFACTS_"),
+      ),
     );
     const platform = HostProcess.Platform.defaultValue();
     const browser = previewBrowserInstallation(platform, HostProcess.Architecture.defaultValue());
@@ -164,7 +166,12 @@ export async function startDaemon(
         child.once("error", reject);
         void exited.then(() => reject(new Error("Daemon exited before it was ready.")));
         lines.on("line", (line) => {
-          if (line.startsWith("open-artifact daemon at ")) resolve();
+          if (
+            line.startsWith("open-artifacts daemon at ") ||
+            line.startsWith("open-artifact daemon at ")
+          ) {
+            resolve();
+          }
         });
         lines.once("close", () => clearTimeout(deadline));
         // Keep draining stderr after readiness, since the daemon also logs tool failures there.

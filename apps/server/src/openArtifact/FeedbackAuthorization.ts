@@ -33,7 +33,10 @@ import * as ServerConfig from "../config.ts";
 
 const feedbackHeader = "x-bottega-artifact-feedback";
 const budgetRequestMaxBytes = 8 * 1024 * 1024;
-const shellAskPath = "/api/open-artifact.artifacts.ask";
+const shellAskPaths = new Set([
+  "/api/open-artifacts.artifacts.ask",
+  "/api/open-artifact.artifacts.ask",
+]);
 const editorSendPath =
   /^(\/([a-z-]+)\/[a-f0-9]{32}\/)(_api\/(?:agent\/send|comments\/send|sheet\/import|sheet\/send))$/;
 const isArtifactId = Schema.is(OpenArtifactId);
@@ -78,7 +81,11 @@ function asksAboutArtifact(request: Request, artifactId: string) {
     if (typeof body !== "object" || body === null) return false;
     const requested =
       ("id" in body ? body.id : undefined) ?? ("url" in body ? body.url : undefined);
-    return requested === artifactId || requested === `open-artifact://artifact/${artifactId}`;
+    return (
+      requested === artifactId ||
+      requested === `open-artifact://artifact/${artifactId}` ||
+      requested === `open-artifacts://artifact/${artifactId}`
+    );
   } catch {
     return false;
   }
@@ -298,7 +305,7 @@ const make = Effect.gen(function* () {
         return active?.origin === shell.origin && active.pathname === shell.pathname;
       };
       const shellAsk = (destination: URL) =>
-        destination.origin === shell.origin && destination.pathname === shellAskPath;
+        destination.origin === shell.origin && shellAskPaths.has(destination.pathname);
       await page.route(
         (url) => shellAsk(url) || editorTarget(url) !== undefined,
         async (route) => {
