@@ -452,7 +452,12 @@ export function getThreadListV2OrderedSection(input: {
       ? reconcilePendingThreadOrder(input.pendingOrder, ordered)
       : null;
   // Moves plan against the visible order, which keeps group members together.
-  return [...adjacentGroupMembers(applyPendingThreadOrder(ordered, input.section, pending))];
+  return [
+    ...adjacentGroupMembers(
+      applyPendingThreadOrder(ordered, input.section, pending),
+      input.section !== "pinned",
+    ),
+  ];
 }
 
 export interface ThreadListV2Item {
@@ -950,13 +955,15 @@ export function buildThreadListV2Items(input: {
             "active",
             pending,
           ),
+    true,
   );
-  const orderedWorking = adjacentGroupMembers(sortWorkingThreadsBySend(working));
+  const orderedWorking = adjacentGroupMembers(sortWorkingThreadsBySend(working), true);
   const orderedSnoozed = adjacentGroupMembers(
     [...snoozed].sort(
       (left, right) =>
         parseTimestampMs(left.snoozedUntil ?? "") - parseTimestampMs(right.snoozedUntil ?? ""),
     ),
+    true,
   );
   const selectedThreadKey = input.selectedThreadKey ?? null;
   const visibleWorking =
