@@ -56,7 +56,7 @@ export function SteppedSliderTrack({
     <div
       {...props}
       className={cn(
-        "relative h-(--slider-thumb-size) shrink-0 touch-none select-none rounded-full bg-input/60 [--slider-thumb-size:2rem] dark:bg-input/40",
+        "relative h-(--slider-thumb-size) shrink-0 touch-none select-none rounded-full bg-input/60 [--slider-thumb-size:2rem] dark:bg-input/40 forced-colors:outline",
         className,
       )}
       style={
@@ -69,7 +69,7 @@ export function SteppedSliderTrack({
       {index >= 0 && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 w-[calc(var(--slider-thumb-left)+var(--slider-thumb-size))] overflow-hidden rounded-full bg-primary transition-[width] duration-200 ease-glide motion-reduce:transition-none"
+          className="pointer-events-none absolute inset-y-0 left-0 w-[calc(var(--slider-thumb-left)+var(--slider-thumb-size))] overflow-hidden rounded-full bg-primary transition-[width] duration-200 ease-glide motion-reduce:transition-none forced-colors:bg-[Highlight]"
         >
           {fill}
         </span>
@@ -84,7 +84,7 @@ export function SteppedSliderThumb({ className, ...props }: ComponentProps<"div"
     <div
       {...props}
       className={cn(
-        "absolute top-0 left-(--slider-thumb-left) grid size-(--slider-thumb-size) place-items-center rounded-full bg-white shadow-sm ring-1 ring-black/10 outline-none transition-[left,transform] duration-200 ease-glide focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset motion-reduce:transition-none",
+        "absolute top-0 left-(--slider-thumb-left) grid size-(--slider-thumb-size) place-items-center rounded-full bg-white shadow-sm ring-1 ring-black/10 outline-none transition-[left,transform] duration-200 ease-glide focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset motion-reduce:transition-none forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2",
         className,
       )}
     />
