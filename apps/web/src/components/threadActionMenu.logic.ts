@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { ContextMenuItem, ThreadGroup } from "@t3tools/contracts";
+import type { ContextMenuItem, KeybindingCommand, ThreadGroup } from "@t3tools/contracts";
 import type { SnoozePreset } from "@t3tools/client-runtime/state/thread-settled";
 import { mSource, msg } from "gt-react";
 
@@ -157,6 +157,8 @@ export interface ThreadActionMenuState {
   readonly canMoveWorkspace?: boolean;
   /** A No project thread with its own folder, on a server that can promote it. */
   readonly canTurnIntoProject?: boolean;
+  /** Only for the open thread's menu: elsewhere these shortcuts would act on another thread. */
+  readonly shortcutLabel?: (command: KeybindingCommand) => string | null;
 }
 
 /** Local actions remain available to read-only clients. */
@@ -243,11 +245,35 @@ export function buildGroupMenuItems(
   ];
 }
 
+/** Thread actions whose keyboard shortcut runs the same action on the open thread. */
+export const THREAD_ACTION_SHORTCUTS: Partial<Record<ThreadActionMenuId, KeybindingCommand>> = {
+  // bottega: Keep desktop pop-out and toggle-read shortcuts synced across thread menus and palette.
+  popout: "thread.popout",
+  settle: "thread.settle",
+  unsettle: "thread.settle",
+  pin: "thread.pin",
+  unpin: "thread.pin",
+  "mark-unread": "thread.toggleRead",
+  "regenerate-title": "thread.regenerateTitle",
+};
+
+function withShortcutDetails(
+  items: ReadonlyArray<ContextMenuItem<ThreadActionMenuId>>,
+  shortcutLabel: ThreadActionMenuState["shortcutLabel"],
+): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
+  if (!shortcutLabel) return items;
+  return items.map((item) => {
+    const command = THREAD_ACTION_SHORTCUTS[item.id];
+    const label = command ? shortcutLabel(command) : null;
+    return label ? { ...item, detail: label } : item;
+  });
+}
+
 export function buildThreadActionMenuItems(
   state: ThreadActionMenuState,
   resolve: MessageResolver = mSource,
 ): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
-  const items: ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> = [
+  const menuItems: ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> = [
     // The way back leads a popped-out thread's menu.
     ...(state.canPopout && state.isPoppedOut
       ? [
@@ -466,6 +492,7 @@ export function buildThreadActionMenuItems(
       icon: "trash",
     },
   ];
+  const items = withShortcutDetails(menuItems, state.shortcutLabel);
   return state.canOperate
     ? items
     : items.map((item) =>

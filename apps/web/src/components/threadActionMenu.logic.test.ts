@@ -77,4 +77,28 @@ describe("buildThreadActionMenuItems", () => {
     expect(items.find((item) => item.id === "turn-into-project")?.disabled).toBe(true);
     expect(items.find((item) => item.id === "continue-elsewhere")?.disabled).toBe(true);
   });
+
+  it("attaches shortcut details only when shortcutLabel is provided", () => {
+    const withoutShortcuts = buildThreadActionMenuItems({ ...baseState, canPopout: true });
+    expect(withoutShortcuts.find((item) => item.id === "pin")?.detail).toBeUndefined();
+    expect(withoutShortcuts.find((item) => item.id === "settle")?.detail).toBeUndefined();
+
+    const withShortcuts = buildThreadActionMenuItems({
+      ...baseState,
+      canPopout: true,
+      shortcutLabel: (command) =>
+        command === "thread.pin"
+          ? "⇧⌘P"
+          : command === "thread.settle"
+            ? "⇧⌘S"
+            : command === "thread.regenerateTitle"
+              ? "⇧⌘R"
+              : null,
+    });
+    expect(withShortcuts.find((item) => item.id === "pin")?.detail).toBe("⇧⌘P");
+    expect(withShortcuts.find((item) => item.id === "settle")?.detail).toBe("⇧⌘S");
+    expect(withShortcuts.find((item) => item.id === "regenerate-title")?.detail).toBe("⇧⌘R");
+    expect(withShortcuts.find((item) => item.id === "popout")?.detail).toBeUndefined();
+    expect(withShortcuts.find((item) => item.id === "rename")?.detail).toBeUndefined();
+  });
 });

@@ -85,6 +85,7 @@ function buildQuickActionBar<T extends string>(input: {
   bar.dataset.contextMenuQuickBar = "true";
   bar.setAttribute("role", "group");
   bar.className = "grid grid-flow-col auto-cols-[minmax(0,1fr)] gap-0.5";
+  const hasDetail = input.items.some((item) => Boolean(item.detail));
 
   for (const item of input.items) {
     const button = document.createElement("button");
@@ -94,15 +95,16 @@ function buildQuickActionBar<T extends string>(input: {
     button.disabled = isDisabled;
     button.tabIndex = -1;
     button.setAttribute("role", "menuitem");
-    button.setAttribute("aria-label", item.label);
+    button.setAttribute("aria-label", item.detail ? `${item.label}, ${item.detail}` : item.label);
     button.setAttribute("aria-disabled", String(isDisabled));
-    button.title = item.label;
+    button.title = item.detail ? `${item.label} (${item.detail})` : item.label;
     button.dataset.contextMenuQuickAction = "true";
 
     // Equal-width concentric rounded tiles (12px outer - 5px padding = 7px radius).
     button.className = cn(
-      "group flex h-11.5 min-w-0 flex-col items-center justify-center gap-1",
-      "select-none px-1 text-center font-sans transition-colors",
+      "group flex min-w-0 flex-col items-center justify-center",
+      hasDetail ? "h-14 gap-0.5 px-1.5" : "h-11.5 gap-1 px-1",
+      "select-none text-center font-sans transition-colors",
       "enabled:cursor-pointer disabled:pointer-events-none disabled:opacity-55",
       "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground/65 hover:focus-visible:outline-none",
       "motion-safe:enabled:active:scale-96",
@@ -124,11 +126,23 @@ function buildQuickActionBar<T extends string>(input: {
     const label = document.createElement("span");
     label.className = cn(
       "max-w-full truncate text-2xs leading-none transition-colors",
+      hasDetail && "mt-0.5",
       !isDestructive &&
         "text-muted-foreground group-hover:text-foreground group-focus:text-foreground",
     );
     label.textContent = item.shortLabel ?? item.label;
     button.appendChild(label);
+
+    if (hasDetail) {
+      const detail = document.createElement("span");
+      detail.dataset.contextMenuQuickShortcut = "true";
+      detail.setAttribute("aria-hidden", "true");
+      detail.className = item.detail
+        ? "max-w-full truncate text-[10px] leading-none tracking-tight text-muted-foreground/75 tabular-nums"
+        : "h-2.5";
+      detail.textContent = item.detail ?? "";
+      button.appendChild(detail);
+    }
 
     if (!isDisabled) {
       button.addEventListener("mouseenter", () => {
@@ -177,7 +191,7 @@ export function mountContextMenuQuickActions<T extends string>(input: {
   }
   if (hasQuickBar) {
     input.menu.dataset.contextMenuQuickBarHost = "true";
-    input.menu.style.minWidth = "14rem";
+    input.menu.style.minWidth = quickItems.some((item) => Boolean(item.detail)) ? "15rem" : "14rem";
     input.container.appendChild(
       buildQuickActionBar({
         items: quickItems,
