@@ -657,7 +657,7 @@ function Toasts({ position }: { position: ToastPosition }) {
               className={cn(
                 // bottega: A dark solid card on every theme.
                 TOAST_CARD_CLASS,
-                "absolute z-[calc(9999-var(--toast-index))] w-full overflow-visible select-none text-popover-foreground [transition:transform_.5s_cubic-bezier(.22,1,.36,1),opacity_.5s,height_.15s]",
+                "absolute z-[calc(9999-var(--toast-index))] w-full overflow-visible select-none text-popover-foreground [transition:transform_.5s_cubic-bezier(.22,1,.36,1),opacity_.5s,height_.15s] motion-reduce:transition-none",
                 "data-[position*=right]:right-0 data-[position*=right]:left-auto",
                 "data-[position*=left]:right-auto data-[position*=left]:left-0",
                 "data-[position*=center]:right-0 data-[position*=center]:left-0",
