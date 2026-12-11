@@ -1025,6 +1025,8 @@ export const DesktopPreviewConfigInputSchema = Schema.Struct({
 export interface DesktopPreviewTunnelAccessRequest {
   readonly requestId: string;
   readonly environmentId: EnvironmentId;
+  // bottega: Force-refresh a cached ticket URL rejected by the environment (e.g. HTTP 401).
+  readonly rejectedUrl?: string;
 }
 
 export const DesktopPreviewTunnelAccessResolutionInputSchema = Schema.Struct({

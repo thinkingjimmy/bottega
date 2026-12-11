@@ -25,6 +25,8 @@ import * as Stream from "effect/Stream";
 import * as Option from "effect/Option";
 
 import * as ServerConfig from "../config.ts";
+// bottega: Clamp issued WebSocket ticket expiry to the persisted backing session's deadline.
+import { clampWebSocketTicketExpiry } from "../bottega/webSocketTicketExpiry.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as AuthSessions from "../persistence/AuthSessions.ts";
 import type {
@@ -451,6 +453,8 @@ export class SessionStore extends Context.Service<
         readonly ttl?: Duration.Duration;
         readonly audience?: AuthWebSocketTicketUse;
         readonly proofKeyThumbprint?: string;
+        // bottega: Clamp ticket expiry against the persisted session row's deadline.
+        readonly clampToSessionExpiry?: boolean;
       },
     ) => Effect.Effect<
       {
@@ -1060,9 +1064,18 @@ const make = Effect.gen(function* () {
     "SessionStore.issueWebSocketToken",
   )(function* (sessionId, input) {
     const issuedAt = yield* DateTime.now;
-    const expiresAt = DateTime.add(issuedAt, {
+    const defaultExpiresAt = DateTime.add(issuedAt, {
       milliseconds: Duration.toMillis(input?.ttl ?? DEFAULT_WEBSOCKET_TOKEN_TTL),
     });
+    // bottega: Clamp against the persisted session row expiry so renewable sessions keep their full window while fixed sessions do not outlive their row.
+    const persistedExpiry =
+      input?.clampToSessionExpiry === true
+        ? yield* authSessions.getById({ sessionId }).pipe(
+            Effect.map(Option.map((row) => row.expiresAt)),
+            Effect.mapError((cause) => new WebSocketTokenIssueError({ sessionId, cause })),
+          )
+        : Option.none<DateTime.DateTime>();
+    const expiresAt = clampWebSocketTicketExpiry(defaultExpiresAt, persistedExpiry);
     const claims: WebSocketClaims = {
       v: 1,
       kind: "websocket",

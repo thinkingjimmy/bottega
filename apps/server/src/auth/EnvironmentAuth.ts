@@ -1667,6 +1667,8 @@ export const make = Effect.gen(function* () {
         ...(input?.use === "rpc" && session.proofKeyThumbprint
           ? { proofKeyThumbprint: session.proofKeyThumbprint }
           : {}),
+        // bottega: Clamp ticket expiry against the persisted session deadline so clients do not cache past expiry.
+        clampToSessionExpiry: true,
       })
       .pipe(
         Effect.mapError((cause) => new ServerAuthWebSocketTokenIssueError({ cause })),

@@ -120,10 +120,12 @@ export function startElectronBrowserHost(): () => void {
       useBrowserPointerStore.getState().apply(event);
     }),
     preview.onOpenLink(openLinkInPreview),
-    preview.onTunnelAccessRequest(({ requestId, environmentId }) => {
-      void readPreviewTunnelUrl(environmentId).then((url) =>
-        preview.resolveTunnelAccess(requestId, url),
-      );
+    // bottega: Forward rejectedUrl so the tunnel reader re-mints after a 401 rejection.
+    preview.onTunnelAccessRequest(({ requestId, environmentId, rejectedUrl }) => {
+      void readPreviewTunnelUrl(
+        environmentId,
+        rejectedUrl === undefined ? undefined : { rejectedUrl },
+      ).then((url) => preview.resolveTunnelAccess(requestId, url));
     }),
   ];
   return () => {

@@ -54,25 +54,44 @@ const listenDecoyOn = (host: string) =>
 const listenDecoy = listenDecoyOn("127.0.0.1");
 
 /** Stands in for the environment's /api/preview/tunnel: echoes each frame behind a 0xee byte. */
-const listenEndpoint = Effect.acquireRelease(
-  Effect.promise(
-    () =>
-      new Promise<{ server: NodeWS.WebSocketServer; requests: string[] }>((resolve) => {
-        const requests: string[] = [];
-        const server: NodeWS.WebSocketServer = new NodeWS.WebSocketServer(
-          { port: 0, host: "127.0.0.1" },
-          () => resolve({ server, requests }),
-        );
-        server.on("connection", (socket: NodeWS.WebSocket, request: { url?: string }) => {
-          requests.push(request.url ?? "");
-          socket.on("message", (data: Buffer) =>
-            socket.send(Buffer.concat([Uint8Array.of(0xee), data])),
+const makeEndpoint = (
+  // bottega: Optional ticket filter lets tests simulate HTTP 401 rejections on the shared fixture.
+  acceptedTicket?: string,
+) =>
+  Effect.acquireRelease(
+    Effect.promise(
+      () =>
+        new Promise<{ server: NodeWS.WebSocketServer; requests: string[] }>((resolve) => {
+          const requests: string[] = [];
+          const server: NodeWS.WebSocketServer = new NodeWS.WebSocketServer(
+            {
+              port: 0,
+              host: "127.0.0.1",
+              ...(acceptedTicket === undefined
+                ? {}
+                : {
+                    verifyClient: (info, done) => {
+                      const url = info.req.url ?? "";
+                      requests.push(url);
+                      const ticket = new URL(url, "ws://x").searchParams.get("wsTicket");
+                      if (ticket === acceptedTicket) done(true);
+                      else done(false, 401, "Unauthorized");
+                    },
+                  }),
+            },
+            () => resolve({ server, requests }),
           );
-        });
-      }),
-  ),
-  ({ server }) => closeServer(server),
-);
+          server.on("connection", (socket: NodeWS.WebSocket, request: { url?: string }) => {
+            if (acceptedTicket === undefined) requests.push(request.url ?? "");
+            socket.on("message", (data: Buffer) =>
+              socket.send(Buffer.concat([Uint8Array.of(0xee), data])),
+            );
+          });
+        }),
+    ),
+    ({ server }) => closeServer(server),
+  );
+const listenEndpoint = makeEndpoint();
 
 const unusedPort = Effect.promise(
   () =>
@@ -93,16 +112,24 @@ type HostLayer =
 /** The tunnel service, with every access request answered with `tunnelUrl`. */
 const makeTunnel = (
   /** A function answers each access request with its current value. */
-  tunnelUrl: string | null | (() => string | null),
+  tunnelUrl:
+    | string
+    | null
+    | ((request: { readonly requestId: string; readonly rejectedUrl?: string }) => string | null),
   host?: HostLayer,
 ) =>
   Effect.gen(function* () {
-    const accessRequests = yield* Queue.unbounded<string>();
+    const accessRequests = yield* Queue.unbounded<{
+      readonly requestId: string;
+      readonly rejectedUrl?: string;
+    }>();
     const window = {
       isDestroyed: () => false,
       webContents: {
-        send: (_channel: string, request: { readonly requestId: string }) =>
-          Queue.offerUnsafe(accessRequests, request.requestId),
+        send: (
+          _channel: string,
+          request: { readonly requestId: string; readonly rejectedUrl?: string },
+        ) => Queue.offerUnsafe(accessRequests, request),
       },
     };
     const services = yield* Layer.build(
@@ -122,10 +149,10 @@ const makeTunnel = (
     );
     const tunnel = Context.get(services, LoopbackTunnel.LoopbackTunnel);
     yield* Queue.take(accessRequests).pipe(
-      Effect.flatMap((requestId) =>
+      Effect.flatMap((request) =>
         tunnel.resolveAccess({
-          requestId,
-          url: typeof tunnelUrl === "function" ? tunnelUrl() : tunnelUrl,
+          requestId: request.requestId,
+          url: typeof tunnelUrl === "function" ? tunnelUrl(request) : tunnelUrl,
         }),
       ),
       Effect.forever,
@@ -135,7 +162,13 @@ const makeTunnel = (
   });
 
 /** Routes a stand-in session through the tunnel and returns its SOCKS listener port. */
-const routeThroughTunnel = (tunnelUrl: string | null, host?: HostLayer) =>
+const routeThroughTunnel = (
+  tunnelUrl:
+    | string
+    | null
+    | ((request: { readonly requestId: string; readonly rejectedUrl?: string }) => string | null),
+  host?: HostLayer,
+) =>
   Effect.gen(function* () {
     const tunnel = yield* makeTunnel(tunnelUrl, host);
     let proxyRules = "";
@@ -612,4 +645,45 @@ it.effect.each([{ case: "the environment reports nothing on the probe port", ref
         expect(yield* refusesConnections(remotePort)).toBe(true);
       }
     }),
+);
+
+// bottega: Regression tests for refreshing stale preview tunnel tickets once on HTTP 401.
+it.effect("refreshes a rejected 401 tunnel ticket once and completes the SOCKS connection", () =>
+  Effect.gen(function* () {
+    const decoy = yield* listenDecoy;
+    const endpoint = yield* makeEndpoint("fresh");
+    const base = `ws://127.0.0.1:${addressPort(endpoint.server)}/api/preview/tunnel`;
+    const staleUrl = `${base}?wsTicket=stale`;
+    const freshUrl = `${base}?wsTicket=fresh`;
+    const seenRejectedUrls: Array<string | undefined> = [];
+    const proxyPort = yield* routeThroughTunnel(({ rejectedUrl }) => {
+      seenRejectedUrls.push(rejectedUrl);
+      return rejectedUrl === staleUrl ? freshUrl : staleUrl;
+    });
+
+    const { reply } = yield* socksConnect(proxyPort, "127.0.0.1", addressPort(decoy.server));
+    expect(reply[1]).toBe(0);
+    expect(seenRejectedUrls).toEqual([undefined, staleUrl]);
+    expect(endpoint.requests).toEqual([
+      `/api/preview/tunnel?wsTicket=stale&port=${addressPort(decoy.server)}`,
+      `/api/preview/tunnel?wsTicket=fresh&port=${addressPort(decoy.server)}`,
+    ]);
+  }),
+);
+
+it.effect("stops after one 401 retry when the refreshed ticket is still rejected", () =>
+  Effect.gen(function* () {
+    const decoy = yield* listenDecoy;
+    const endpoint = yield* makeEndpoint("never");
+    const base = `ws://127.0.0.1:${addressPort(endpoint.server)}/api/preview/tunnel`;
+    let count = 0;
+    const proxyPort = yield* routeThroughTunnel(() => `${base}?wsTicket=t${++count}`);
+
+    const { reply } = yield* socksConnect(proxyPort, "127.0.0.1", addressPort(decoy.server));
+    expect(reply[1]).not.toBe(0);
+    expect(endpoint.requests).toEqual([
+      `/api/preview/tunnel?wsTicket=t1&port=${addressPort(decoy.server)}`,
+      `/api/preview/tunnel?wsTicket=t2&port=${addressPort(decoy.server)}`,
+    ]);
+  }),
 );
