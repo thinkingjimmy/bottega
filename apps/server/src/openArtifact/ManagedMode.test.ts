@@ -5,7 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- Tests raw loopback Host/Origin headers against the real daemon and type server.
+// @effect-diagnostics nodeBuiltinImport:off -- Tests raw loopback Host/Origin headers against the real daemon and polls receipt cleanup.
+import * as NodeFSP from "node:fs/promises";
 import * as NodeHttp from "node:http";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
@@ -662,6 +663,7 @@ it.live(
           string,
           unknown
         >;
+        expect(bootAfterRelocate).toMatchObject({ problem: null, empty: false });
         const relocatedPage = new URL(String(bootAfterRelocate.page));
         expect(relocatedPage.pathname).not.toBe(localhostPage.pathname);
         const relocatedSession = yield* Effect.promise(() =>
@@ -1152,12 +1154,10 @@ it.live("reopens a 0.17.0 artifact and delivers queued 0.17.0 feedback receipts 
       expect(delivered[0]?.text).toContain("First queued note from 0.17.0");
       expect(delivered[1]?.text).toContain("Second queued note from 0.17.0");
 
-      const remainingPrimary = yield* fs.readDirectory(path.join(home, "bottega-feedback"));
-      const remainingFallback = yield* fs.readDirectory(
-        path.join(home, "inbox", "bottega-feedback"),
-      );
-      expect(remainingPrimary).toEqual([]);
-      expect(remainingFallback).toEqual([]);
+      const primaryDir = path.join(home, "bottega-feedback");
+      const fallbackDir = path.join(home, "inbox", "bottega-feedback");
+      yield* Effect.promise(() => expect.poll(() => NodeFSP.readdir(primaryDir)).toEqual([]));
+      yield* Effect.promise(() => expect.poll(() => NodeFSP.readdir(fallbackDir)).toEqual([]));
     }),
   ).pipe(Effect.provide(testLayer)),
 );

@@ -2711,7 +2711,7 @@ index 0000000000000000000000000000000000000000..cef199817c5c6d1154dd1666eda35e92
 +  return asset?.name === name ? asset.body : null;
 +}
 diff --git a/vendor/open-artifacts.mjs b/vendor/open-artifacts.mjs
-index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..26259b32f477c9ea8d4eab3b738915f37a12ab9d 100755
+index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..c7580e476444b3b7bfaa0b6fc8217459730ba6bb 100755
 --- a/vendor/open-artifacts.mjs
 +++ b/vendor/open-artifacts.mjs
 @@ -1,4 +1,10 @@
@@ -4331,7 +4331,18 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..26259b32f477c9ea8d4eab3b738915f3
          const max = preview ? PACKAGE_DOWNLOAD_MAX : ARTIFACT_IMPORT_LIMITS.zipBytes;
          const json = String(req.headers["content-type"] ?? "").startsWith("application/json");
          const url = new URL(req.url ?? "/", "http://localhost");
-@@ -68955,11 +69202,19 @@ data: ${JSON.stringify(e)}
+@@ -68750,8 +68997,9 @@ ${rows}
+         this.unwatch(record5.id);
+         const type = this.typeOf(record5);
+         if (type?.entry?.kind === "server" && type.entry.open && this.servers.isReady(type.id)) {
+-          this.servers.call(type, "POST", TYPE_SERVER_ROUTES.close, { id: record5.id }).catch(() => void 0);
++          return this.servers.call(type, "POST", TYPE_SERVER_ROUTES.close, { id: record5.id }).catch(() => void 0);
+         }
++        return Promise.resolve();
+       }
+       /** A static entry's artifact folder: what changed goes out as `artifacts/changed` with the paths. */
+       watchFolder(record5) {
+@@ -68955,11 +69203,19 @@ data: ${JSON.stringify(e)}
            return record5;
          };
          if (name.startsWith("mcp.")) {
@@ -4351,7 +4362,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..26259b32f477c9ea8d4eab3b738915f3
            if (get3) throw new OpenArtifactsError("invalid_argument", `type.${name} is a POST.`, { status: 405 });
            const request2 = await readJsonBody(req, SAMPLE_BODY_LIMIT);
            const record5 = theirs(request2.id);
-@@ -68986,16 +69241,22 @@ data: ${JSON.stringify(e)}
+@@ -68986,16 +69242,22 @@ data: ${JSON.stringify(e)}
            case TYPE_API_ROUTES.wake: {
              const request2 = body;
              const record5 = theirs(request2.id);
@@ -4380,7 +4391,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..26259b32f477c9ea8d4eab3b738915f3
              const answer = {
                status,
                via: result2.via,
-@@ -69060,15 +69321,18 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69060,15 +69322,18 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
              return sendJson(res, 200, { ok: true });
            }
            case TYPE_API_ROUTES.sampleTool: {
@@ -4399,7 +4410,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..26259b32f477c9ea8d4eab3b738915f3
              const artifact = this.sampleArtifact(theirs(url.searchParams.get("id")));
              return sendJson(res, 200, { state: this.models.grants.lookup(artifact.id, artifact.typeId, artifact.imagesDeclared === true).state });
            }
-@@ -69121,6 +69385,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69121,6 +69386,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
        }
        /** The person's model routes: `models.*`, `grants.*`, `usage.summary` (bodies in sample.ts). */
        async modelsCall(req, res, name, url, get3) {
@@ -4410,7 +4421,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..26259b32f477c9ea8d4eab3b738915f3
          const S = SAMPLE_LIBRARY_ROUTES;
          const reads = [S.modelsList, S.modelsCatalog, S.grantsList, S.usageSummary];
          if (reads.includes(name)) {
-@@ -69213,6 +69481,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69213,6 +69482,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
         * says it runs inside an agent's session, and each is an `audit:` line. No answer carries the device token.
         */
        async webShareCall(req, res, name, url, get3) {
@@ -4421,7 +4432,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..26259b32f477c9ea8d4eab3b738915f3
          const W = WEB_SHARE_ROUTES;
          const refusal2 = this.originRefusal(req, name);
          if (refusal2) {
-@@ -69332,6 +69604,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69332,6 +69605,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
         * line.
         */
        async folderSharesCall(req, res, name, url, get3) {
@@ -4432,7 +4443,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..26259b32f477c9ea8d4eab3b738915f3
          const R2 = LIBRARY_ROUTES;
          const refusal2 = this.originRefusal(req, name);
          if (refusal2) {
-@@ -69388,6 +69664,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69388,6 +69665,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
         * that says it runs inside an agent's session, and each change is an `audit:` line. No answer carries a token.
         */
        async sitesCall(req, res, name, url, get3) {
@@ -4443,7 +4454,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..26259b32f477c9ea8d4eab3b738915f3
          const S = SITES_ROUTES;
          const refused3 = this.sharingGate(req, name, get3, [S.list], {
            [S.add]: "Adding a site to share to",
-@@ -69485,6 +69765,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69485,6 +69766,10 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
         * updating, stopping and changing a share are refused to a caller inside an agent's session, each an `audit:` line.
         */
        async sharesCall(req, res, name, url, get3) {
@@ -4454,7 +4465,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..26259b32f477c9ea8d4eab3b738915f3
          const H = SHARES_ROUTES;
          const refused3 = this.sharingGate(req, name, get3, [H.get, H.facts, H.list], {
            [H.start]: "Sharing an artifact",
-@@ -69558,13 +69842,32 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69558,13 +69843,32 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
        }
        async libraryCall(req, res, name, url, get3) {
          const R2 = LIBRARY_ROUTES;
@@ -4488,7 +4499,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..26259b32f477c9ea8d4eab3b738915f3
              return sendJson(res, 200, { artifacts: list.map((a) => this.artifactView(a)) });
            }
            case R2.artifact: {
-@@ -69656,7 +69959,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69656,7 +69960,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
            case R2.harnesses: {
              const info = this.harnesses.info();
              const own = new Set(info.adapters.filter((a) => a.caps.sessions?.start === true && !a.polling).map((a) => a.harness));
@@ -4497,7 +4508,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..26259b32f477c9ea8d4eab3b738915f3
              const recent = this.harnesses.recentSessions((harness) => nudgeReady(harness));
              return sendJson(res, 200, { ...info, ...starters.length ? { starters } : {}, ...recent.length ? { recent } : {} });
            }
-@@ -69720,6 +70023,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69720,6 +70024,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
              return;
            }
            case R2.share: {
@@ -4505,7 +4516,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..26259b32f477c9ea8d4eab3b738915f3
              const body = get3 ? {} : await readJsonBody(req);
              const record5 = this.store.require(get3 ? url.searchParams.get("id") : body.id ?? body.url);
              const access = await this.shareOf(record5);
-@@ -69780,7 +70084,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
+@@ -69780,7 +70085,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record5) })}
              const body = await readJsonBody(req);
              const record5 = this.store.restore(artifactIdOf(body.id));
              if (!record5) throw new OpenArtifactsError("not_found", "Nothing to restore.");
@@ -4514,7 +4525,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..26259b32f477c9ea8d4eab3b738915f3
              return sendJson(res, 200, this.artifactView(record5));
            }
            case R2.open: {
-@@ -69849,6 +70153,10 @@ ${takeOverPrompt(record5, view2.typeTitle)}` : takeOverPrompt(record5, view2.typ
+@@ -69849,6 +70154,10 @@ ${takeOverPrompt(record5, view2.typeTitle)}` : takeOverPrompt(record5, view2.typ
              return sendJson(res, 200, this.artifactView(next));
            }
            case R2.add: {
@@ -4525,7 +4536,16 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..26259b32f477c9ea8d4eab3b738915f3
              const body = await readJsonBody(req);
              const root = this.folderArg(body.folder);
              const known = this.store.byRoot(root);
-@@ -70151,17 +70459,27 @@ ${takeOver}`;
+@@ -69881,7 +70190,7 @@ ${takeOverPrompt(record5, view2.typeTitle)}` : takeOverPrompt(record5, view2.typ
+             const other = this.store.byRoot(root);
+             if (other && other.id !== record5.id) throw new OpenArtifactsError("conflict", `${root} is already the folder of ${other.id}.`);
+             if (resolve34(record5.root) === root) return sendJson(res, 200, this.artifactView(record5));
+-            this.closePage(record5);
++            await this.closePage(record5);
+             this.shellOpens.delete(record5.id);
+             this.contentStamps.delete(record5.root);
+             const next = this.store.update(record5.id, { root, updatedAt: record5.updatedAt });
+@@ -70151,17 +70460,27 @@ ${takeOver}`;
            case R2.delete: {
              const body = await readJsonBody(req);
              const record5 = this.store.require(body.id ?? body.url);
@@ -4555,7 +4575,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..26259b32f477c9ea8d4eab3b738915f3
              return sendJson(res, 200, result2);
            }
            case R2.adopt: {
-@@ -70187,7 +70505,7 @@ ${takeOver}`;
+@@ -70187,7 +70506,7 @@ ${takeOver}`;
              if (pane) void this.orcaKind.read(ref.workspace && isAbsolute22(ref.workspace) && existsSync32(ref.workspace) ? ref.workspace : void 0);
              const keys = [sessionKeyOf(ref), sessionKeyOf({ harness: ref.harness, session: null, workspace: ref.workspace })].filter((k) => !!k);
              if (body.event === "UserPromptSubmit" || body.event === "Stop" && body.take !== false) this.harnesses.hookRunning(keys);
@@ -4564,7 +4584,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..26259b32f477c9ea8d4eab3b738915f3
              if (body.event === "Stop") {
                for (const key of keys) this.stopHooks.add(key);
                if (!messages.length) {
-@@ -70332,6 +70650,7 @@ ${takeOver}`;
+@@ -70332,6 +70651,7 @@ ${takeOver}`;
            }
            case R2.runtimeUpdate: {
              if (get3) throw new OpenArtifactsError("invalid_argument", `${R2.runtimeUpdate} is a write (POST).`);
@@ -4572,7 +4592,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..26259b32f477c9ea8d4eab3b738915f3
              const refusal2 = this.originRefusal(req, name);
              if (refusal2) throw new OpenArtifactsError("not_granted", refusal2);
              if (req.headers["x-open-artifacts-agent"]) {
-@@ -70437,7 +70756,9 @@ ${takeOver}`;
+@@ -70437,7 +70757,9 @@ ${takeOver}`;
          body = Array.isArray(body) ? messages : messages[0];
          if (!Array.isArray(body) && requestEra(body, MCP_PROTOCOL_VERSIONS).era === "modern") return this.mcpModern(req, res, body, ui);
          let sampling = null;
@@ -4582,7 +4602,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..26259b32f477c9ea8d4eab3b738915f3
            const caller2 = callerFromRequest(req, this.harnesses, message8?.params?._meta);
            if (message8?.method === "initialize") sampling = this.mcpSampling.initialize(message8, caller2.harness) ?? sampling;
            return handleMcp(message8, { tools: this.tools, caller: caller2, version: VERSION6, workspaceOf: (ref) => this.harnesses.workspaceOf(ref), ui, origin: this.origin });
-@@ -70448,6 +70769,7 @@ ${takeOver}`;
+@@ -70448,6 +70770,7 @@ ${takeOver}`;
            res.writeHead(202).end();
            return;
          }
@@ -4590,7 +4610,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..26259b32f477c9ea8d4eab3b738915f3
          const out2 = await one(body);
          if (out2) return sendJson(res, 200, out2, { "Mcp-Session-Id": sampling ?? (this.mcpSampling.knows(mcpSession) ? mcpSession : "open-artifacts") });
          res.writeHead(202).end();
-@@ -70458,6 +70780,9 @@ ${takeOver}`;
+@@ -70458,6 +70781,9 @@ ${takeOver}`;
         * `events/stream` is answered with a stream of its own ({@link mcpEventStream}).
         */
        async mcpModern(req, res, message8, ui) {
@@ -4600,7 +4620,7 @@ index f6de5a8b2c0177d2b2f0696cc3e7e584584da116..26259b32f477c9ea8d4eab3b738915f3
          const header2 = (name) => {
            const value = req.headers[name];
            return Array.isArray(value) ? value[0] : value;
-@@ -77946,6 +78271,7 @@ async function daemon2(sub) {
+@@ -77946,6 +78272,7 @@ async function daemon2(sub) {
          exit();
        };
        for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, stop);
