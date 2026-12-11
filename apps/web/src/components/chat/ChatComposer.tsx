@@ -165,6 +165,8 @@ import {
 // bottega: Dual-trigger (@ and /) drill-down menu and local recents.
 import type { ComposerTriggerMenuEntry } from "@t3tools/client-runtime/bottega/composer-trigger-menu";
 import { useComposerTriggerMenu } from "~/bottega/composer/triggerMenu/useComposerTriggerMenu";
+// bottega: Hide the expanded stash trigger while typing so the prompt editor keeps full width.
+import { shouldShowComposerStashBadge } from "~/bottega/composer/composerStashVisibility";
 import {
   attachmentsToReleaseOnUploadCapabilityLoss,
   classifyComposerAttachmentFile,
@@ -4355,17 +4357,21 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     if (composerTrigger) dismissComposerTrigger(composerTrigger);
     toggleStashMenuStable();
   });
-  const stashBadge =
-    stashQueue.length > 0 ? (
-      <ComposerStashBadge
-        ref={setStashMenuAnchor}
-        count={stashQueue.length}
-        menuOpen={isStashMenuOpen && !composerMenuOpen}
-        pulseKey={stashPulseKey}
-        popupId={stashPopupId}
-        onToggleMenu={toggleStashFromComposer}
-      />
-    ) : null;
+  // bottega: Hide the expanded stash trigger while typing so the editor keeps full width.
+  const stashBadge = shouldShowComposerStashBadge({
+    stashCount: stashQueue.length,
+    editorText: activePendingProgress ? activePendingProgress.customAnswer : prompt,
+    isCollapsedMobile: showCollapsedMobilePromptRow,
+  }) ? (
+    <ComposerStashBadge
+      ref={setStashMenuAnchor}
+      count={stashQueue.length}
+      menuOpen={isStashMenuOpen && !composerMenuOpen}
+      pulseKey={stashPulseKey}
+      popupId={stashPopupId}
+      onToggleMenu={toggleStashFromComposer}
+    />
+  ) : null;
   // Resolved outside the footer's JSX: inline, the prompt becomes a dependency of the whole footer and every typed character rebuilds it.
   const alternateSendShortcutLabel = shortcutLabelForCommand(
     keybindings,
