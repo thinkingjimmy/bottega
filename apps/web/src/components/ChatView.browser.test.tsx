@@ -14,6 +14,8 @@ import { AppRoot } from "~/AppRoot";
 import "~/components/ChatView";
 import { DraftId, readComposerDraftPrompt, useComposerDraftStore } from "~/composerDraftStore";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
+// bottega: Seed stashed prompts in memory for the composer stash visibility test.
+import { usePromptStashStore } from "~/promptStashStore";
 import { getRouter } from "~/router";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { environmentThreadDetails } from "~/state/threads";
@@ -391,6 +393,73 @@ it("a stashed prompt ending in a file chip restores with the chip", async () => 
   await vi.waitFor(() => expect(editor.element().textContent).toContain("Check"));
   expect(editor.element().textContent).not.toContain("[package.json](package.json)");
   await expect.element(chip).toBeVisible();
+});
+
+// bottega: Expanded composers hide the stash badge while typing so the editor keeps full width; collapsed mobile rows keep it reachable.
+it("hides the stash badge while typing in expanded composers and keeps it when collapsed on mobile", async () => {
+  const thread = threadWithHistory("thread-stash-width", 1);
+  using _environment = installFakeEnvironment([thread]);
+  const previousStashEntries = usePromptStashStore.getState().entries;
+  using _stash = {
+    [Symbol.dispose]: () => {
+      usePromptStashStore.setState({ entries: previousStashEntries });
+    },
+  };
+  usePromptStashStore.setState({
+    entries: [
+      {
+        id: "stashed-1",
+        createdAt: "2026-12-11T00:00:00.000Z",
+        prompt: "Saved draft",
+        attachments: [],
+        droppedImageNames: [],
+      },
+    ],
+  });
+  const initialViewport = { width: window.innerWidth, height: window.innerHeight };
+  await using _viewport = {
+    [Symbol.asyncDispose]: () => page.viewport(initialViewport.width, initialViewport.height),
+  };
+  await page.viewport(1280, 800);
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, {
+    // AppRoot brings its own router.
+    router: false,
+  });
+  await expect.element(page.getByText(`Answer 0 for ${thread.id}.`)).toBeVisible();
+
+  const badge = page.getByRole("button", { name: "Stashed prompts: 1. Open stash." });
+  const editor = page.getByTestId("composer-editor");
+  await expect.element(badge).toBeVisible();
+
+  await userEvent.click(editor);
+  await insertText("Drafting a long message");
+  await expect.element(badge).not.toBeInTheDocument();
+
+  await page.viewport(390, 844);
+  await userEvent.click(page.getByText(`Answer 0 for ${thread.id}.`));
+  const expandMobile = page.getByRole("button", { name: "Expand composer" });
+  await expect.element(expandMobile).toBeVisible();
+  await expect.element(badge).toBeVisible();
+
+  await userEvent.click(badge);
+  const stashList = page.getByRole("list", { name: "Stashed prompts" });
+  await expect.element(stashList).toBeVisible();
+  await expect.element(badge).not.toBeInTheDocument();
+  await userEvent.keyboard("{Escape}");
+  await expect.element(stashList).not.toBeInTheDocument();
+
+  await page.viewport(1280, 800);
+  await userEvent.click(editor);
+  await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}{Backspace}");
+  await expect.element(badge).toBeVisible();
 });
 
 it("a rejected send leaves the timeline when a new draft was typed meanwhile", async () => {
