@@ -162,6 +162,20 @@ describe("searchSettings", () => {
     ).toBe(false);
   });
 
+  it("finds settings by the section heading they sit under", () => {
+    const ids = (query: string) => searchSettings(query).map((item) => item.id);
+    expect(ids("creation")).toEqual(
+      expect.arrayContaining([
+        "storage-worktrees-location",
+        "worktree-submodules",
+        "start-from-origin",
+      ]),
+    );
+    expect(ids("confirmations")).toEqual(
+      expect.arrayContaining(["unpin-confirmation", "terminal-close-confirmation"]),
+    );
+  });
+
   it("matches query words across fields and ranks the strongest result first", () => {
     expect(searchSettings("remote phone", ITEMS).map((item) => item.id)).toEqual([
       "connections-environment",
