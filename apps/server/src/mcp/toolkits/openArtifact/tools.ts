@@ -37,9 +37,21 @@ export const OpenArtifactToolkit = Toolkit.make(
     description:
       "Create, read, update, validate, or open a private artifact in this conversation. Use quickstart with the selected type_url for its instructions.",
     parameters: Schema.Struct({
-      action: Schema.Literals(["quickstart", "list", "publish", "read", "open", "call", "delete"]),
+      action: Schema.Literals([
+        "quickstart",
+        "list",
+        "publish",
+        "read",
+        "open",
+        "call",
+        "import",
+        "delete",
+      ]),
       type_url: Schema.optionalKey(typeUrl),
       url: text.annotate({ description: "The open-artifact://artifact/ URL returned by publish." }),
+      source: text.annotate({
+        description: "For import, a local filesystem path to a Motion source .zip archive.",
+      }),
       title: text,
       files: Schema.optionalKey(jsonObject).annotate({
         description: "Map each artifact-relative path to its file content.",
