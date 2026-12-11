@@ -433,6 +433,13 @@
   "0959611c48dfe55f": "Rotera URL",
   "096cc0de15e75327": "Installera",
   "098016eeb5240d42": "Mall för sammanslagningsnyckel",
+  "0993338da3314802": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · Körs"
+  ],
   "099eef32a2cf82a1": "Bildmall",
   "099f09dc56979b98": "Läser in fler filer…",
   "09ac9dd6becaf880": [
@@ -708,6 +715,7 @@
   ],
   "0e2233fb297f7c07": "Intervall måste vara minst 1 minut. Uppdatera intervallet innan du sparar.",
   "0e2fac3a29f00795": "Stoppat kommando",
+  "0e39fcdf4b153508": "Fler paneler",
   "0e43d97c7b6e8181": [
     "Den här enhetens inloggning till ",
     ["host"],
@@ -3686,6 +3694,7 @@
   "46537f0d9f731ba8": "Kunde inte öppna inloggningssidan.",
   "465f0a0a3fb6f95c": "Skicka bilagor",
   "46662d828180d1bc": "Markera som redo för granskning",
+  "46694a7bc1cbc864": ["Alla (", ["count"], ")"],
   "4669773d3fc591ca": "Granska ändringar, ej committade redigeringar och omgångsdiffar",
   "4679260d9418bfce": ["Flik ", ["position"]],
   "4680723b6d1db669": [
@@ -8413,6 +8422,7 @@
     ["error"]
   ],
   "9a427e40d22ced70": "Agent för AI-anrop",
+  "9a471246c0b75e69": "Underagenter",
   "9a4c4e1a10272353": [
     "Rapporterat: ",
     ["platform"],
@@ -9330,6 +9340,7 @@
   "ad14937d0c6903d6": "Redigera",
   "ad23f0f364e5ddc1": ["Det gick inte att ansluta. Återansluter... Orsak: ", ["error"]],
   "ad271893f311ae30": "Det här arkivet innehåller fler än 2 048 poster.",
+  "ad352b58c5eb029f": "Körs",
   "ad363313c369fced": "Bluetooth",
   "ad38faa02e661207": "Omgången stoppades; agenten håller fortfarande på att stängas av",
   "ad3fe30b154b130f": "Trådar",
@@ -10093,6 +10104,7 @@
   "bb92b468263bf828": "Kunde inte läsa in miljöns auktoriseringsnyckel.",
   "bba28cfada090552": "Ett steg misslyckades.",
   "bba997742bff6876": "Medel",
+  "bbb056dfb2f5537f": "Artefakter",
   "bbb06b41a032f146": "Körande subagenter",
   "bbb46141e6b2842e": "ID eller länk",
   "bbb646ab4aec078f": "Markera text",
@@ -10938,6 +10950,7 @@
     ]
   ],
   "cc563f6e2a0129a4": "Den här ZIP-katalogen är skadad.",
+  "cc61c0e08d01bcfe": "Alla",
   "cc68f10e6c5a1150": "Agenterna väntar hela tiden medan systemet frigör minne och kan sluta svara. Att stoppa den största agenten hjälper resten.",
   "cc6b97daa44e416c": "Servern stängdes av innan omgången var klar.",
   "cc6d02876c26af67": "Avbryt commit",
@@ -11766,6 +11779,7 @@
     ]
   ],
   "d99c1065f27bc4be": "Prova ett annat projektnamn eller en annan sökväg till arbetsytan.",
+  "d9aadc7676c2ce79": "Körs",
   "d9bd02973d2041d5": ["Återställdes ", ["date"], "."],
   "d9c09b63603efb6d": ["Basgren: ", ["branch"]],
   "d9c64da1818935e9": ["Bottega på ", ["host"], " skickade ett oväntat svar"],
@@ -11975,6 +11989,7 @@
     ["organization"],
     " tillåter inte projekts layoutkommandon för worktrees."
   ],
+  "dd52aea15db9ef48": "Enheter",
   "dd55ffa14363ed2b": [
     "Policyn för ",
     ["organization"],

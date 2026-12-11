@@ -9,10 +9,9 @@ import { artifactCardTitle } from "@t3tools/client-runtime/user-message";
 import { AuthPreviewOperateScope, type ScopedThreadRef } from "@t3tools/contracts";
 import { T, useMessages } from "gt-react";
 import { BoxesIcon } from "lucide-react";
-import type { ComponentProps } from "react";
 import { useTimelineVisibleTurnItems } from "~/state/entities";
 import { useEnvironmentScope } from "~/state/session";
-import { PanelPicker, PanelPickerMenu } from "../panel/PanelPicker";
+import { PanelPickerMenu } from "../panel/PanelPicker";
 import { artifactTypeIcons } from "./artifactTypeIcons";
 import { useOpenArtifact } from "./openArtifactPreview";
 
@@ -43,15 +42,6 @@ function useArtifactPicker(threadRef: ScopedThreadRef) {
           .toReversed()
       : [],
   };
-}
-
-type PickerState = Pick<ComponentProps<typeof PanelPicker>, "open" | "onOpenChange">;
-
-export function ArtifactPanelPicker({
-  threadRef,
-  ...state
-}: PickerState & { threadRef: ScopedThreadRef }) {
-  return <PanelPicker {...useArtifactPicker(threadRef)} {...state} />;
 }
 
 export function ArtifactPanelMenu({

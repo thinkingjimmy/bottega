@@ -9027,6 +9027,7 @@
   "5d0073f8f89c6872": "Abrir un hilo de proyecto",
   "5d029724f9064b65": "El texto aparece cuando el agente termina su turno.",
   "5d09342051320986": "Usar el checkout del proyecto",
+  "5d0dca5d38304087": [["version"], " · En ejecución"],
   "5d104ed7b2891f52": "La página de inicio de sesión no se abrió",
   "5d10a3131a8d5949": "Automatización",
   "5d1c75098c21a509": "Este enlace de emparejamiento tiene un host de backend no válido.",
@@ -11895,6 +11896,7 @@
   "78f24f0bffc911e5": [["organization"], " limita los hilos a Supervisado."],
   "78f6d1e1dbb5b986": "Emoji",
   "78fceaa32d1160c9": "Ignorar",
+  "78fd6b4fbfd33603": "Subagentes",
   "79088ee5bdc1853e": "No se pudo aprobar el comando",
   "790951b4fc82052f": "Probar modelo",
   "790f22fda326432d": "El enlace funciona una vez y caduca en 24 horas.",
@@ -16067,6 +16069,7 @@
   "a64cd4ce499fb678": "Activado",
   "a64fc1719e73c34e": "Leer desde aquí",
   "a6528cf818473317": [["environment"], " se está reconectando"],
+  "a65ad03dda72be9a": "Todo",
   "a65b3d08581f3b91": [
     [
       "term",
@@ -16790,6 +16793,7 @@
     ["role"],
     "\" debe ser un color CSS literal, como oklch(0.62 0.2 280)."
   ],
+  "ad352b58c5eb029f": "En ejecución",
   "ad35914203cbbcf8": "Limpieza automática de worktrees",
   "ad38faa02e661207": "Turno detenido; el agente aún se está cerrando",
   "ad422c0ee1a91555": "Color del trazo",
@@ -17602,6 +17606,7 @@
     },
     ". El agente puede usar ese vínculo tal cual; cambia su acceso en Ajustes → Entornos."
   ],
+  "b45f7845b836192d": "Base",
   "b45f9c97ff41e89b": "Web",
   "b46c8cabe10d10dc": "Lo que hizo la ejecución",
   "b4707ca271ed6492": "Rechazar",
@@ -18241,6 +18246,7 @@
   "bb92b468263bf828": "No se pudo cargar la clave de autorización del entorno.",
   "bba3fea528c14d4f": ["Mover este comando al principio de la cola (", ["shortcut"], ")"],
   "bba997742bff6876": "Medio",
+  "bbb056dfb2f5537f": "Artefactos",
   "bbb06b41a032f146": "Subagentes en ejecución",
   "bbb158c9f8808458": "No se pudo publicar el comentario",
   "bbb46141e6b2842e": "ID o enlace",
@@ -24544,6 +24550,7 @@
   "fc859072a76ba3d6": "Buscar personas",
   "fc9af00a3347422a": "HEAD desacoplado: haz checkout de una rama antes de hacer push.",
   "fca3d4d32e9d71cf": "Los archivos de tema necesitan una apariencia \"light\" o \"dark\".",
+  "fca8a7e8c6329130": "Dispositivos",
   "fcafd534bdeb8f94": [
     {
       "i": 1,
@@ -24713,6 +24720,14 @@
   "fe30b5b63681a5f9": "Tu edición sin guardar se conservó en el cuadro de mensaje.",
   "fe315230bfb476ef": "Modelos de transcripción",
   "fe33af1e2475e4d0": "Este ajuste se guarda en un servidor, y la app alojada no está anclada a ninguno. Cámbialo desde la app de escritorio o desde la dirección del propio servidor.",
+  "fe36778a8f4690cd": [
+    "Todo (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
   "fe36b9c792852ca1": "Dónde empiezan los nuevos hilos. Los proyectos y su t3.json pueden anularlo.",
   "fe37795066feca8e": "Aún no hay ejecuciones de flujos de trabajo",
   "fe3b3460786d3529": "Subagente de",

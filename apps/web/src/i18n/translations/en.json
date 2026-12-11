@@ -8917,6 +8917,7 @@
   "5d0073f8f89c6872": "Launch a project thread",
   "5d029724f9064b65": "Text appears once the agent finishes its turn.",
   "5d09342051320986": "Use the project checkout",
+  "5d0dca5d38304087": [["version"], " · Running"],
   "5d104ed7b2891f52": "Sign-in page didn't open",
   "5d10a3131a8d5949": "Automation",
   "5d1c75098c21a509": "This pairing link has an invalid backend host.",
@@ -11744,6 +11745,7 @@
   "78f24f0bffc911e5": [["organization"], " limits threads to Supervised."],
   "78f6d1e1dbb5b986": "Emoji",
   "78fceaa32d1160c9": "Ignore",
+  "78fd6b4fbfd33603": "Subagents",
   "79088ee5bdc1853e": "Could not approve the command",
   "790951b4fc82052f": "Test model",
   "790f22fda326432d": "The link works once and expires in 24 hours.",
@@ -15872,6 +15874,7 @@
   "a64cd4ce499fb678": "Enabled",
   "a64fc1719e73c34e": "Read from here",
   "a6528cf818473317": [["environment"], " is reconnecting"],
+  "a65ad03dda72be9a": "All",
   "a65b3d08581f3b91": [
     [
       "term",
@@ -16580,6 +16583,7 @@
     ["role"],
     "\" must be a literal CSS color such as oklch(0.62 0.2 280)."
   ],
+  "ad352b58c5eb029f": "Running",
   "ad35914203cbbcf8": "Automatic worktree cleanup",
   "ad38faa02e661207": "Turn stopped; the agent is still shutting down",
   "ad422c0ee1a91555": "Stroke color",
@@ -17369,6 +17373,7 @@
     },
     ". The agent can use that link as it is; change its access in Settings → Environments."
   ],
+  "b45f7845b836192d": "Base",
   "b45f9c97ff41e89b": "Web",
   "b46c8cabe10d10dc": "What the run did",
   "b4707ca271ed6492": "Decline",
@@ -18000,6 +18005,7 @@
   "bb92b468263bf828": "Could not load the environment authorization key.",
   "bba3fea528c14d4f": ["Move this command to the front of the queue (", ["shortcut"], ")"],
   "bba997742bff6876": "Medium",
+  "bbb056dfb2f5537f": "Artifacts",
   "bbb06b41a032f146": "Running subagents",
   "bbb158c9f8808458": "The comment could not be posted",
   "bbb46141e6b2842e": "ID or link",
@@ -24231,6 +24237,7 @@
   "fc859072a76ba3d6": "Search people",
   "fc9af00a3347422a": "Detached HEAD: check out a branch before pushing.",
   "fca3d4d32e9d71cf": "Theme files need an appearance of \"light\" or \"dark\".",
+  "fca8a7e8c6329130": "Devices",
   "fcafd534bdeb8f94": [
     {
       "i": 1,
@@ -24400,6 +24407,14 @@
   "fe30b5b63681a5f9": "Your unsaved edit was kept in the composer.",
   "fe315230bfb476ef": "Transcription models",
   "fe33af1e2475e4d0": "This setting is saved on a server, and the hosted app is not anchored to one. Change it from the desktop app or from the server's own address.",
+  "fe36778a8f4690cd": [
+    "All (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
   "fe36b9c792852ca1": "Where new threads start. Projects and their t3.json can override it.",
   "fe37795066feca8e": "No workflow runs yet",
   "fe3b3460786d3529": "Subagent of",

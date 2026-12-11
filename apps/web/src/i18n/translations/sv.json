@@ -8972,6 +8972,7 @@
   "5d0073f8f89c6872": "Starta en projekttråd",
   "5d029724f9064b65": "Texten visas när agenten har avslutat sin omgång.",
   "5d09342051320986": "Använd projektets utcheckning",
+  "5d0dca5d38304087": [["version"], " · Körs"],
   "5d104ed7b2891f52": "Inloggningssidan öppnades inte",
   "5d10a3131a8d5949": "Automatisering",
   "5d1c75098c21a509": "Den här parkopplingslänken har en ogiltig backend-värd.",
@@ -11814,6 +11815,7 @@
   "78f24f0bffc911e5": [["organization"], " begränsar trådar till Övervakat."],
   "78f6d1e1dbb5b986": "Emoji",
   "78fceaa32d1160c9": "Ignorera",
+  "78fd6b4fbfd33603": "Underagenter",
   "79088ee5bdc1853e": "Det gick inte att godkänna kommandot",
   "790951b4fc82052f": "Testa modell",
   "790f22fda326432d": "Länken fungerar en gång och går ut om 24 timmar.",
@@ -15964,6 +15966,7 @@
   "a64cd4ce499fb678": "Aktiverad",
   "a64fc1719e73c34e": "Läs upp härifrån",
   "a6528cf818473317": [["environment"], " återansluter"],
+  "a65ad03dda72be9a": "Alla",
   "a65b3d08581f3b91": [
     [
       "term",
@@ -16656,6 +16659,7 @@
     ["role"],
     "” måste vara en literal CSS-färg, till exempel oklch(0.62 0.2 280)."
   ],
+  "ad352b58c5eb029f": "Körs",
   "ad35914203cbbcf8": "Automatisk rensning av worktrees",
   "ad38faa02e661207": "Omgången stoppades; agenten håller fortfarande på att stängas av",
   "ad422c0ee1a91555": "Streckfärg",
@@ -17468,6 +17472,7 @@
     },
     ". Agenten kan använda den länken som den är; ändra dess åtkomst under Inställningar → Miljöer."
   ],
+  "b45f7845b836192d": "Base",
   "b45f9c97ff41e89b": "Webb",
   "b46c8cabe10d10dc": "Vad körningen gjorde",
   "b4707ca271ed6492": "Avböj",
@@ -18109,6 +18114,7 @@
   "bb92b468263bf828": "Kunde inte läsa in miljöns auktoriseringsnyckel.",
   "bba3fea528c14d4f": ["Flytta det här kommandot först i kön (", ["shortcut"], ")"],
   "bba997742bff6876": "Medel",
+  "bbb056dfb2f5537f": "Artefakter",
   "bbb06b41a032f146": "Körande subagenter",
   "bbb158c9f8808458": "Kommentaren kunde inte publiceras",
   "bbb46141e6b2842e": "ID eller länk",
@@ -24385,6 +24391,7 @@
   "fc859072a76ba3d6": "Sök personer",
   "fc9af00a3347422a": "Frånkopplat HEAD: checka ut en gren innan du pushar.",
   "fca3d4d32e9d71cf": "Temafiler behöver utseendet ”light” eller ”dark”.",
+  "fca8a7e8c6329130": "Enheter",
   "fcafd534bdeb8f94": [
     {
       "i": 1,
@@ -24554,6 +24561,14 @@
   "fe30b5b63681a5f9": "Din osparade ändring behölls i inmatningsfältet.",
   "fe315230bfb476ef": "Transkriberingsmodeller",
   "fe33af1e2475e4d0": "Den här inställningen sparas på en server, och den webbaserade appen är inte knuten till någon. Ändra den från skrivbordsappen eller från serverns egen adress.",
+  "fe36778a8f4690cd": [
+    "Alla (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
   "fe36b9c792852ca1": "Var nya trådar startar. Projekt och deras t3.json kan åsidosätta det.",
   "fe37795066feca8e": "Inga arbetsflödeskörningar än",
   "fe3b3460786d3529": "Subagent till",

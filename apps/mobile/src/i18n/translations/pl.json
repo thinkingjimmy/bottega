@@ -444,6 +444,13 @@
   "0959611c48dfe55f": "Zmień adres URL",
   "096cc0de15e75327": "Zainstaluj",
   "098016eeb5240d42": "Szablon klucza scalania",
+  "0993338da3314802": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · Uruchomiono"
+  ],
   "099eef32a2cf82a1": "Szablon obrazu",
   "099f09dc56979b98": "Wczytywanie kolejnych plików…",
   "09ac9dd6becaf880": [
@@ -719,6 +726,7 @@
   ],
   "0e2233fb297f7c07": "Interwały muszą wynosić co najmniej 1 minutę. Zaktualizuj ten interwał przed zapisaniem.",
   "0e2fac3a29f00795": "Zatrzymane polecenie",
+  "0e39fcdf4b153508": "Więcej paneli",
   "0e43d97c7b6e8181": [
     "Logowanie tego urządzenia do ",
     ["host"],
@@ -3880,6 +3888,7 @@
   "46537f0d9f731ba8": "Nie udało się otworzyć strony logowania.",
   "465f0a0a3fb6f95c": "Wyślij załączniki",
   "46662d828180d1bc": "Oznacz jako gotowy do przeglądu",
+  "46694a7bc1cbc864": ["Wszystkie (", ["count"], ")"],
   "4669773d3fc591ca": "Zbadaj zmiany, niezacommitowane edycje i diffy wymian",
   "4679260d9418bfce": ["Karta ", ["position"]],
   "4680723b6d1db669": [
@@ -9077,6 +9086,7 @@
     ["error"]
   ],
   "9a427e40d22ced70": "Agent for AI calls",
+  "9a471246c0b75e69": "Podagenci",
   "9a4c4e1a10272353": [
     "Zgłoszone: ",
     ["platform"],
@@ -10083,6 +10093,7 @@
   "ad14937d0c6903d6": "Edytuj",
   "ad23f0f364e5ddc1": ["Nie udało się połączyć. Łączenie ponownie... Powód: ", ["error"]],
   "ad271893f311ae30": "To archiwum zawiera więcej niż 2048 wpisów.",
+  "ad352b58c5eb029f": "Uruchomiono",
   "ad363313c369fced": "Bluetooth",
   "ad38faa02e661207": "Wymiana zatrzymana; agent jeszcze się wyłącza",
   "ad3fe30b154b130f": "Wątki",
@@ -10903,6 +10914,7 @@
   "bb92b468263bf828": "Nie udało się wczytać klucza autoryzacji środowiska.",
   "bba28cfada090552": "Krok nie powiódł się.",
   "bba997742bff6876": "Średni",
+  "bbb056dfb2f5537f": "Artefakty",
   "bbb06b41a032f146": "Działające podagenty",
   "bbb46141e6b2842e": "ID lub link",
   "bbb646ab4aec078f": "Zaznacz tekst",
@@ -11836,6 +11848,7 @@
     ]
   ],
   "cc563f6e2a0129a4": "Ten katalog ZIP jest uszkodzony.",
+  "cc61c0e08d01bcfe": "Wszystkie",
   "cc68f10e6c5a1150": "Agenci ciągle czekają, aż system zwolni pamięć, więc mogą przestać odpowiadać. Zatrzymanie największego agenta pomoże pozostałym.",
   "cc6b97daa44e416c": "The server shut down before the turn finished.",
   "cc6d02876c26af67": "Anuluj commit",
@@ -12759,6 +12772,7 @@
     ]
   ],
   "d99c1065f27bc4be": "Spróbuj innej nazwy projektu lub ścieżki obszaru roboczego.",
+  "d9aadc7676c2ce79": "Uruchomiono",
   "d9bd02973d2041d5": ["Resetuj ", ["date"], "."],
   "d9c09b63603efb6d": ["Gałąź bazowa: ", ["branch"]],
   "d9c64da1818935e9": ["Bottega na ", ["host"], " wysłał nieoczekiwaną odpowiedź"],
@@ -12999,6 +13013,7 @@
     ["organization"],
     " nie pozwala na polecenia układu worktree projektów."
   ],
+  "dd52aea15db9ef48": "Urządzenia",
   "dd55ffa14363ed2b": [
     "Polityka ",
     ["organization"],

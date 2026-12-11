@@ -433,6 +433,13 @@
   "0959611c48dfe55f": "URL rotieren",
   "096cc0de15e75327": "Installieren",
   "098016eeb5240d42": "Vorlage für Zusammenfassungsschlüssel",
+  "0993338da3314802": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · Läuft"
+  ],
   "099eef32a2cf82a1": "Bildvorlage",
   "099f09dc56979b98": "Weitere Dateien werden geladen…",
   "09ac9dd6becaf880": [
@@ -711,6 +718,7 @@
   ],
   "0e2233fb297f7c07": "Intervalle müssen mindestens 1 Minute betragen. Passe dieses Intervall vor dem Speichern an.",
   "0e2fac3a29f00795": "Befehl gestoppt",
+  "0e39fcdf4b153508": "Weitere Bereiche",
   "0e43d97c7b6e8181": [
     "Die Anmeldung dieses Geräts bei ",
     ["host"],
@@ -3743,6 +3751,7 @@
   "46537f0d9f731ba8": "Die Anmeldeseite konnte nicht geöffnet werden.",
   "465f0a0a3fb6f95c": "Anhänge senden",
   "46662d828180d1bc": "Als bereit für Review markieren",
+  "46694a7bc1cbc864": ["Alle (", ["count"], ")"],
   "4669773d3fc591ca": "Änderungen, nicht committete Bearbeitungen und Diffs der Runden untersuchen",
   "4679260d9418bfce": ["Tab ", ["position"]],
   "4680723b6d1db669": [
@@ -8472,6 +8481,7 @@
     ["error"]
   ],
   "9a427e40d22ced70": "Agent für KI-Aufrufe",
+  "9a471246c0b75e69": "Subagenten",
   "9a4c4e1a10272353": [
     "Gemeldet: ",
     ["platform"],
@@ -9423,6 +9433,7 @@
   "ad14937d0c6903d6": "Bearbeiten",
   "ad23f0f364e5ddc1": ["Verbindung fehlgeschlagen. Verbinde neu... Grund: ", ["error"]],
   "ad271893f311ae30": "Dieses Archiv enthält mehr als 2.048 Einträge.",
+  "ad352b58c5eb029f": "Läuft",
   "ad363313c369fced": "Bluetooth",
   "ad38faa02e661207": "Runde gestoppt; der Agent wird noch beendet",
   "ad3fe30b154b130f": "Threads",
@@ -10195,6 +10206,7 @@
   "bb92b468263bf828": "Der Autorisierungsschlüssel der Umgebung konnte nicht geladen werden.",
   "bba28cfada090552": "Ein Schritt ist fehlgeschlagen.",
   "bba997742bff6876": "Mittel",
+  "bbb056dfb2f5537f": "Artefakte",
   "bbb06b41a032f146": "Laufende Subagenten",
   "bbb46141e6b2842e": "ID oder Link",
   "bbb646ab4aec078f": "Text auswählen",
@@ -11053,6 +11065,7 @@
     ]
   ],
   "cc563f6e2a0129a4": "Dieses ZIP-Verzeichnis ist beschädigt.",
+  "cc61c0e08d01bcfe": "Alle",
   "cc68f10e6c5a1150": "Agents warten immer wieder, während das System Arbeitsspeicher freigibt, und reagieren eventuell nicht mehr. Den größten Agent zu stoppen hilft den übrigen.",
   "cc6b97daa44e416c": "Der Server wurde vor Abschluss dieses Durchlaufs heruntergefahren.",
   "cc6d02876c26af67": "Commit abbrechen",
@@ -11904,6 +11917,7 @@
     ]
   ],
   "d99c1065f27bc4be": "Versuch einen anderen Projektnamen oder Arbeitsbereichspfad.",
+  "d9aadc7676c2ce79": "Läuft",
   "d9bd02973d2041d5": ["Wurde am ", ["date"], " zurückgesetzt."],
   "d9c09b63603efb6d": ["Basis-Branch: ", ["branch"]],
   "d9c64da1818935e9": ["Bottega auf ", ["host"], " hat eine unerwartete Antwort gesendet"],
@@ -12117,6 +12131,7 @@
     ["organization"],
     " erlaubt keine Worktree-Layout-Befehle von Projekten."
   ],
+  "dd52aea15db9ef48": "Geräte",
   "dd55ffa14363ed2b": [
     "Die Richtlinie von ",
     ["organization"],

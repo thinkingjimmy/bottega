@@ -431,6 +431,13 @@
   "0959611c48dfe55f": "Rotar URL",
   "096cc0de15e75327": "Instalar",
   "098016eeb5240d42": "Plantilla de la clave de agrupación",
+  "0993338da3314802": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · En ejecución"
+  ],
   "099eef32a2cf82a1": "Plantilla de imagen",
   "099f09dc56979b98": "Cargando más archivos…",
   "09ac9dd6becaf880": [
@@ -706,6 +713,7 @@
   ],
   "0e2233fb297f7c07": "Los intervalos deben ser de al menos 1 minuto. Actualiza este intervalo antes de guardar.",
   "0e2fac3a29f00795": "Comando detenido",
+  "0e39fcdf4b153508": "Más paneles",
   "0e43d97c7b6e8181": [
     "El inicio de sesión de este dispositivo en ",
     ["host"],
@@ -3710,6 +3718,7 @@
   "46537f0d9f731ba8": "No se pudo abrir la página de inicio de sesión.",
   "465f0a0a3fb6f95c": "Enviar adjuntos",
   "46662d828180d1bc": "Marcar como lista para revisión",
+  "46694a7bc1cbc864": ["Todo (", ["count"], ")"],
   "4669773d3fc591ca": "Inspecciona los cambios, las ediciones sin commit y los diffs de turnos",
   "4679260d9418bfce": ["Pestaña ", ["position"]],
   "4680723b6d1db669": [
@@ -8472,6 +8481,7 @@
     ["error"]
   ],
   "9a427e40d22ced70": "Agente para llamadas de IA",
+  "9a471246c0b75e69": "Subagentes",
   "9a4c4e1a10272353": [
     "Informado: ",
     ["platform"],
@@ -9417,6 +9427,7 @@
   "ad14937d0c6903d6": "Editar",
   "ad23f0f364e5ddc1": ["No se pudo conectar. Reconectando... Motivo: ", ["error"]],
   "ad271893f311ae30": "Este archivo comprimido contiene más de 2048 entradas.",
+  "ad352b58c5eb029f": "En ejecución",
   "ad363313c369fced": "Bluetooth",
   "ad38faa02e661207": "Turno detenido; el agente aún se está cerrando",
   "ad3fe30b154b130f": "Hilos",
@@ -10187,6 +10198,7 @@
   "bb92b468263bf828": "No se pudo cargar la clave de autorización del entorno.",
   "bba28cfada090552": "Falló un paso.",
   "bba997742bff6876": "Medio",
+  "bbb056dfb2f5537f": "Artefactos",
   "bbb06b41a032f146": "Subagentes en ejecución",
   "bbb46141e6b2842e": "ID o enlace",
   "bbb646ab4aec078f": "Seleccionar texto",
@@ -11040,6 +11052,7 @@
     ]
   ],
   "cc563f6e2a0129a4": "Este directorio ZIP está dañado.",
+  "cc61c0e08d01bcfe": "Todo",
   "cc68f10e6c5a1150": "Los agentes esperan una y otra vez mientras el sistema libera memoria, así que pueden dejar de responder. Detener el agente más grande ayuda al resto.",
   "cc6b97daa44e416c": "El servidor se apagó antes de que terminara el turno.",
   "cc6d02876c26af67": "Cancelar commit",
@@ -11882,6 +11895,7 @@
     ]
   ],
   "d99c1065f27bc4be": "Prueba con otro nombre de proyecto u otra ruta de espacio de trabajo.",
+  "d9aadc7676c2ce79": "En ejecución",
   "d9bd02973d2041d5": ["Se restableció ", ["date"], "."],
   "d9c09b63603efb6d": ["Rama base: ", ["branch"]],
   "d9c64da1818935e9": ["Bottega en ", ["host"], " envió una respuesta inesperada"],
@@ -12095,6 +12109,7 @@
     ["organization"],
     " no permite comandos de diseño de worktrees de proyectos."
   ],
+  "dd52aea15db9ef48": "Dispositivos",
   "dd55ffa14363ed2b": [
     "La política de ",
     ["organization"],

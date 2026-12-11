@@ -32,14 +32,18 @@ import {
 } from "../../settings/iosSettingsStyle";
 import { AndroidCenteredSheetHeader } from "../AndroidCenteredSheetHeader";
 import { createSheetDismissCoordinator } from "../thread-details/threadDetailsSheet.logic";
-import type {
-  ThreadInspectorOverviewItem,
-  ThreadInspectorSurface,
+import {
+  filterLauncherMoreItems,
+  supportsMobileBaseTableList,
+  type ThreadInspectorOverviewItem,
+  type ThreadInspectorSurface,
 } from "./threadInspectorOverview.logic";
+import { CompactLauncherResourceSections } from "./ThreadInspectorResourceSections";
 import {
   useThreadInspectorOverviewItems,
   type ThreadInspectorOverviewSource,
 } from "./useThreadInspectorOverviewItems";
+import { useThreadInspectorResources } from "./useThreadInspectorResources";
 
 const ICON_TILE_SIZE = 17;
 /** Aligns row hairlines with text after px-4 (16px) + size-8 tile (32px) + gap-3 (12px). */
@@ -159,7 +163,7 @@ export function ThreadInspectorLauncherSheet(
   },
 ) {
   const gt = useGT();
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const android = Platform.OS === "android";
   const containerStyle = useResolveClassNames(android ? "bg-sheet-solid" : "bg-sheet");
   const rippleStyle = useResolveClassNames("bg-subtle-strong");
@@ -170,11 +174,11 @@ export function ThreadInspectorLauncherSheet(
   const [sheetOpen, setSheetOpen] = useState(true);
   const [coordinator] = useState(createSheetDismissCoordinator);
   const dismiss = () => setSheetOpen(false);
+  const scheduleAction = (action: () => void) => {
+    coordinator.schedule(action, () => setSheetOpen(false));
+  };
   const select = (surface: ThreadInspectorSurface) => {
-    coordinator.schedule(
-      () => onOpen(surface),
-      () => setSheetOpen(false),
-    );
+    scheduleAction(() => onOpen(surface));
   };
   const handleClosed = () => {
     coordinator.settle(onClose);
@@ -183,6 +187,17 @@ export function ThreadInspectorLauncherSheet(
   useFocusEffect(useCallback(() => onClose, [onClose]));
 
   const items = useThreadInspectorOverviewItems(props);
+  const resources = useThreadInspectorResources(props, {
+    supportsInspectorColumn: false,
+    onOpenSurface: select,
+    scheduleAction,
+  });
+  const remainingItems = resources.hasAny
+    ? filterLauncherMoreItems(items, {
+        hasExpandedAgents: resources.subagentRows.length > 0,
+        hasExpandedDevices: resources.devices.length > 0,
+      })
+    : items;
   const title = gt`Open a surface`;
 
   return (
@@ -211,21 +226,39 @@ export function ThreadInspectorLauncherSheet(
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
                 className="grow-0 shrink"
-                style={{ maxHeight: height * 0.78 }}
-                contentContainerClassName="px-4 pt-1"
+                style={{ maxHeight: height * (resources.hasAny ? 0.84 : 0.78) }}
+                contentContainerClassName={resources.hasAny ? "gap-4.5 pt-1" : "px-4 pt-1"}
                 contentContainerStyle={{ paddingBottom: android ? 16 : 20 }}
               >
-                <ListSection radius={IOS_SETTINGS_GROUP_RADIUS}>
-                  {items.map((item, index) => (
-                    <LauncherSheetRow
-                      key={item.key}
-                      item={item}
-                      separated={index > 0}
-                      rippleColor={rippleColor}
-                      onPress={() => select(item.key)}
-                    />
-                  ))}
-                </ListSection>
+                {resources.hasAny ? (
+                  <CompactLauncherResourceSections
+                    environmentId={props.environmentId}
+                    resources={resources}
+                    showAllBase={supportsMobileBaseTableList(width)}
+                    rippleColor={rippleColor}
+                    onOpenAllSubagents={() => select("agents")}
+                  />
+                ) : null}
+                {remainingItems.length > 0 ? (
+                  <View className={resources.hasAny ? "gap-2 px-4" : undefined}>
+                    {resources.hasAny ? (
+                      <AppText className="px-1.5 text-xs font-t3-medium text-foreground-muted">
+                        {gt`More surfaces`}
+                      </AppText>
+                    ) : null}
+                    <ListSection radius={IOS_SETTINGS_GROUP_RADIUS}>
+                      {remainingItems.map((item, index) => (
+                        <LauncherSheetRow
+                          key={item.key}
+                          item={item}
+                          separated={index > 0}
+                          rippleColor={rippleColor}
+                          onPress={() => select(item.key)}
+                        />
+                      ))}
+                    </ListSection>
+                  </View>
+                ) : null}
               </ScrollView>
             </IosSettingsStyleContext>
           </View>
