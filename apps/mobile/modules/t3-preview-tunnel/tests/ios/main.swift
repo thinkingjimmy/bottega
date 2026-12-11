@@ -616,10 +616,18 @@ do {
   let largeJsBody = String(repeating: "const host = \"localhost\";\n", count: 6000) // ~156 KiB -> tests deflate + WINDOW refill!
   let realDigest = BottegaTunnelAssetCache.sha256Hex(Data(largeJsBody.utf8))
   let spoofedDigest = String(repeating: "b", count: 64)
-  let bottegaAssetPath = "/_open-artifact/editors/design/assets/bottega-design-\(realDigest).js"
-  let spoofedBottegaPath = "/_open-artifact/editors/design/assets/bottega-design-\(spoofedDigest).js"
-  let viteAssetPath = "/_open-artifact/shell/assets/index-Czdbo5B2.js"
-  let unrelatedAssetPath = "/_open-artifact/shell/assets/from-other-service-12345678.js"
+  let bottegaAssetPath = "/_open-artifacts/editors/design/assets/bottega-design-\(realDigest).js"
+  let legacyBottegaAssetPath = "/_open-artifact/editors/design/assets/bottega-design-\(realDigest).js"
+  let spoofedBottegaPath = "/_open-artifacts/editors/design/assets/bottega-design-\(spoofedDigest).js"
+  let viteAssetPath = "/_open-artifacts/shell/assets/index-DvyopLlo.js"
+  let legacyViteAssetPath = "/_open-artifact/shell/assets/index-Czdbo5B2.js"
+  let unrelatedAssetPath = "/_open-artifacts/shell/assets/from-other-service-12345678.js"
+  check(BottegaTunnelAssetCache.isCacheableAssetPath(bottegaAssetPath), "Plural /_open-artifacts/ editor path should be cacheable")
+  check(BottegaTunnelAssetCache.isCacheableAssetPath(legacyBottegaAssetPath), "Legacy /_open-artifact/ editor path should remain cacheable")
+  check(BottegaTunnelAssetCache.isCacheableAssetPath(viteAssetPath), "Plural /_open-artifacts/ shell path should be cacheable")
+  check(BottegaTunnelAssetCache.isCacheableAssetPath(legacyViteAssetPath), "Legacy /_open-artifact/ shell path should remain cacheable")
+  check(BottegaTunnelAssetCache.contentHashedBottegaDigest(bottegaAssetPath) == realDigest, "Plural /_open-artifacts/ bundle digest should extract cleanly")
+  check(BottegaTunnelAssetCache.contentHashedBottegaDigest(legacyBottegaAssetPath) == realDigest, "Legacy /_open-artifact/ bundle digest should extract cleanly")
   let viteJsBody = "export const shellHost = 'localhost';\n"
   let unrelatedBody = "console.log('unrelated dev server');\n"
 
@@ -795,10 +803,10 @@ do {
   let overflowTee = BottegaAssetResponseTee(
     cache: coldDiskCache,
     environmentId: envId,
-    path: "/_open-artifact/shell/assets/overflow-12345678.js"
+    path: "/_open-artifacts/shell/assets/overflow-12345678.js"
   )
   overflowTee.appendRaw(Data("HTTP/1.1 200 OK\r\nCache-Control: immutable\r\nContent-Length: \(Int.max)\r\n\r\nhello".utf8))
-  check(coldDiskCache.lookup(environmentId: envId, path: "/_open-artifact/shell/assets/overflow-12345678.js") == nil, "Oversized Content-Length must never cache or crash")
+  check(coldDiskCache.lookup(environmentId: envId, path: "/_open-artifacts/shell/assets/overflow-12345678.js") == nil, "Oversized Content-Length must never cache or crash")
 
   // 4. Non-cacheable API request on verified artifact port 57077 still hits upstream.
   let requestsBeforeApi = server.requests.count

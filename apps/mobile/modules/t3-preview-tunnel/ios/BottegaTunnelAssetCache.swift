@@ -6,8 +6,9 @@
 import CryptoKit
 import Foundation
 
-/// Persistent, port-agnostic disk cache for verified immutable `/_open-artifact/.../assets/...`
-/// HTTP responses. Only verified Open Artifact service ports may read or write this cache.
+/// Persistent, port-agnostic disk cache for verified immutable `/_open-artifacts/.../assets/...`
+/// (and legacy `/_open-artifact/.../assets/...`) HTTP responses. Only verified Open Artifact
+/// service ports may read or write this cache.
 final class BottegaTunnelAssetCache: @unchecked Sendable {
   static let maxEntryBytes = 20 * 1024 * 1024
   static let maxDiskBytes = 80 * 1024 * 1024
@@ -30,9 +31,9 @@ final class BottegaTunnelAssetCache: @unchecked Sendable {
     try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
   }
 
-  /// Only content-addressed immutable static assets under `/_open-artifact/` are eligible.
+  /// Only content-addressed immutable static assets under `/_open-artifacts/` or `/_open-artifact/` are eligible.
   static func isCacheableAssetPath(_ path: String) -> Bool {
-    guard path.hasPrefix("/_open-artifact/"),
+    guard path.hasPrefix("/_open-artifacts/") || path.hasPrefix("/_open-artifact/"),
       !path.contains(".."),
       !path.contains("?"),
       path.contains("/assets/")
@@ -64,7 +65,7 @@ final class BottegaTunnelAssetCache: @unchecked Sendable {
   }
 
   /// Open Artifact Shell and Editor HTML entry pages get `Connection: close` so the WebView opens
-  /// fresh loopback sockets for their immutable `/_open-artifact/.../assets/*` subresources.
+  /// fresh loopback sockets for their immutable `/_open-artifacts/.../assets/*` subresources.
   static func isArtifactHtmlEntryPath(_ path: String) -> Bool {
     let clean = path.split(separator: "?", maxSplits: 1).first.map(String.init) ?? path
     if clean.hasPrefix("/a/art_") && !clean.dropFirst("/a/".count).contains("/") {

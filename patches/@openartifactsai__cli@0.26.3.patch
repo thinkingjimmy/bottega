@@ -1062,10 +1062,10 @@ index 0000000..370c5bb
 +}
 diff --git a/vendor/bottega-personal-shell.mjs b/vendor/bottega-personal-shell.mjs
 new file mode 100644
-index 0000000..c27f54c
+index 0000000..059a620
 --- /dev/null
 +++ b/vendor/bottega-personal-shell.mjs
-@@ -0,0 +1,953 @@
+@@ -0,0 +1,1337 @@
 +/**
 + * [INPUT]: Open Artifacts 0.26.3 Shell, Home, and editor documents and their pinned entry assets.
 + * [OUTPUT]: Personal mode, artifact refresh, feedback, unified managed toolbars and floating panels, held-back feature guards, remote capability timeouts, randomUUID fallback, and the editor address for a Shell reached as localhost.
@@ -1094,6 +1094,8 @@ index 0000000..c27f54c
 +    '[role="menuitem"]:has(> svg.lucide-share)',
 +    '[role="tab"][value="share"]',
 +    '[role="dialog"] div:has(> svg.lucide-users):has(> div > div > button > svg.lucide-copy)',
++    '[data-details-card]',
++    '[data-details-edit]',
 +  ],
 +  design: [
 +    '[data-presence-layer] > div[aria-hidden="true"]',
@@ -1151,6 +1153,12 @@ index 0000000..c27f54c
 +  /* Leave the Design editor's top-right canvas controls accessible. */
 +  top: 60px;
 +}
++[data-bottega-artifact-card="docs"] {
++  /* Leave Docs' top-right view pill and bottom formatting toolbar accessible. */
++  top: 60px;
++  bottom: 64px;
++  z-index: 35;
++}
 +@media (max-width: 760px) {
 +  [data-bottega-artifact-card="design"] {
 +    top: 102px;
@@ -1179,7 +1187,7 @@ index 0000000..c27f54c
 +const controlRadius = process.env.OPEN_ARTIFACT_BOTTEGA_CONTROL_RADIUS?.match(/^\d*\.?\d+(?:rem|px)$/)?.[0] ?? "var(--radius-lg)";
 +function themeColor(name, fallback) {
 +  const pair = process.env[`OPEN_ARTIFACT_BOTTEGA_${name}`];
-+  return /^#[\da-f]{6},#[\da-f]{6}$/i.test(pair ?? "") ? `light-dark(${pair})` : `var(--open-artifact-${fallback})`;
++  return /^#[\da-f]{6},#[\da-f]{6}$/i.test(pair ?? "") ? `light-dark(${pair})` : `var(--open-artifacts-${fallback})`;
 +}
 +const sharedSurfaceStyles = `
 +:root { --radius-control: ${controlRadius}; }
@@ -1274,7 +1282,7 @@ index 0000000..c27f54c
 +  --color-chrome-focus: var(--color-accent-fg);
 +}`;
 +const slidesToolbarStyles = `
-+[data-open-artifact-foot-row], [data-open-artifact-end-row] {
++[data-open-artifacts-foot-row], [data-open-artifacts-end-row] {
 +  --bottega-focus: ${themeColor("FOCUS", "fg")};
 +  --color-accent: ${themeColor("PRIMARY", "fg")};
 +  --color-accent-fg: ${themeColor("PRIMARY_FG", "surface")};
@@ -1285,14 +1293,14 @@ index 0000000..c27f54c
 +  --color-chrome-pressed-fg: var(--color-accent-fg);
 +  --color-chrome-focus: var(--bottega-focus);
 +}
-+[data-open-artifact-foot-row] {
++[data-open-artifacts-foot-row] {
 +  bottom: max(12px, env(safe-area-inset-bottom));
 +}
-+[data-open-artifact-foot-row] [role="toolbar"] {
++[data-open-artifacts-foot-row] [role="toolbar"] {
 +  max-width: calc(100vw - 16px);
 +}
-+[data-open-artifact-foot-row] button:enabled,
-+[data-open-artifact-end-row] button:enabled { cursor: pointer; }`;
++[data-open-artifacts-foot-row] button:enabled,
++[data-open-artifacts-end-row] button:enabled { cursor: pointer; }`;
 +const whiteboardToolbarStyles = `
 +[data-wb-region="toolbar"], .wb-ask-panel {
 +  --bottega-focus: ${themeColor("FOCUS", "fg")};
@@ -1335,9 +1343,9 @@ index 0000000..c27f54c
 +:root[data-theme="dark"],
 +:root[data-theme="light"],
 +:root:not([data-theme="light"]) {
-+  --open-artifact-accent: ${themeColor("PRIMARY", "fg")};
-+  --open-artifact-accent-fg: ${themeColor("PRIMARY_FG", "surface")};
-+  --open-artifact-accent-soft: color-mix(in srgb, ${themeColor("PRIMARY", "fg")} 12%, transparent);
++  --open-artifacts-accent: ${themeColor("PRIMARY", "fg")};
++  --open-artifacts-accent-fg: ${themeColor("PRIMARY_FG", "surface")};
++  --open-artifacts-accent-soft: color-mix(in srgb, ${themeColor("PRIMARY", "fg")} 12%, transparent);
 +  --color-chrome-accent: ${themeColor("PRIMARY", "fg")};
 +  --color-chrome-focus: ${themeColor("FOCUS", "fg")};
 +}`;
@@ -1349,8 +1357,8 @@ index 0000000..c27f54c
 +  max-width: calc(100% - 24px);
 +  border: 0;
 +  border-radius: var(--radius-control);
-+  background: var(--open-artifact-surface, var(--dec-card));
-+  box-shadow: 0 8px 24px -6px #0000002e, 0 0 0 1px var(--open-artifact-line);
++  background: var(--open-artifacts-surface, var(--dec-card));
++  box-shadow: 0 8px 24px -6px #0000002e, 0 0 0 1px var(--open-artifacts-line);
 +  overflow: hidden;
 +}
 +.dash-side[data-panel="history"] > .dash-panel-resizer {
@@ -1383,13 +1391,13 @@ index 0000000..c27f54c
 +}
 +[data-bottega-preview-toolbar] [role="radio"] {
 +  box-shadow: none;
-+  color: var(--open-artifact-fg);
++  color: var(--open-artifacts-fg);
 +}
 +[data-bottega-preview-toolbar] [role="radio"][aria-checked="true"] {
-+  background: var(--open-artifact-fg);
-+  color: var(--open-artifact-surface);
++  background: var(--open-artifacts-fg);
++  color: var(--open-artifacts-surface);
 +}
-+[data-bottega-preview-toolbar] [role="radio"][aria-checked="false"]:hover { background: var(--open-artifact-hover); }
++[data-bottega-preview-toolbar] [role="radio"][aria-checked="false"]:hover { background: var(--open-artifacts-hover); }
 +@media (max-width: 420px) {
 +  [data-bottega-preview-toolbar] { flex-wrap: wrap; padding-inline: 8px; }
 +  [data-bottega-preview-back-label] { display: none; }
@@ -1415,15 +1423,15 @@ index 0000000..c27f54c
 +${style.shell.join(",\n")} { display: none !important }
 +[role="menuitem"][hidden], [role="tab"][hidden], [role="dialog"] [hidden] { display: none !important }
 +[data-bottega-artifact-title] {
-+  background: var(--open-artifact-surface-2);
-+  border: 1px solid var(--open-artifact-line);
++  background: var(--open-artifacts-surface-2);
++  border: 1px solid var(--open-artifacts-line);
 +}
 +[data-bottega-artifact-title]:hover,
 +[data-bottega-artifact-title][data-popup-open],
 +[data-bottega-current-artifact][data-highlighted] {
-+  background: var(--open-artifact-hover);
++  background: var(--open-artifacts-hover);
 +}
-+[data-bottega-current-artifact] { background: var(--open-artifact-surface-2); }
++[data-bottega-current-artifact] { background: var(--open-artifacts-surface-2); }
 +:where([data-bottega-toolbar]) [data-bottega-artifact-title] {
 +  background: transparent;
 +  border-color: transparent;
@@ -1485,6 +1493,7 @@ index 0000000..c27f54c
 +      'l.jsx(vt,{icon:l.jsx(JC,{className:"size-3.5"}),disabled:!fc(m),onSelect:()=>W.openShare("export"),children:y("export")}),!e.typeServer&&OO(jr(e),E.getState().share.view?.cloud?.settings??e.cloud?.settings)?l.jsx(vt,{icon:l.jsx($b,{className:"size-3.5"}),onSelect:()=>{const state=E.getState();bottegaSetAskOpen(!(state.askOpen&&!state.report.historyOpen))},children:y("ask",{agent:T})}):null,',
 +    ],
 +    ['$?.thumbnail?l.jsx(vt,{icon:l.jsx(Bb,{className:"size-3.5"}),onSelect:()=>W.openDetails("thumbnail"),children:y("detailsEditThumbnail")}):null,', ''],
++    ['return n7({typeServer:!!e.typeServer,mayEdit:NO(t),cloud:s,docs:e.type==="docs",docRenames:a,host:r})', 'return null'],
 +    ['||f.createdAt:null,P=BO(b??[],w).list.length', '||f.createdAt:null'],
 +    [
 +      'label:l.jsxs("span",{className:"flex items-center justify-between gap-4",children:[y("switchArtifact"),b?l.jsx("span",{className:"text-xs text-fg-subtle",children:P}):null]})',
@@ -1590,6 +1599,62 @@ index 0000000..c27f54c
 +  return snapshot;
 +}
 +
++function bottegaDesignFilesChanged(artifact, getState, getViewState, projectPath, applyRemote, restartPreview, notify) {
++  let refreshing = false;
++  const chinese = /^zh\b/i.test(navigator.language);
++  function savedHashes() {
++    const { boards, canvasHash } = getState();
++    return new Map([
++      [projectPath("canvas.json"), canvasHash],
++      ...Object.entries(boards).map(([file, board]) => [projectPath(file), board.hash]),
++    ]);
++  }
++  async function refresh() {
++    const view = getViewState();
++    const before = savedHashes();
++    const files = await artifact.list();
++    const changes = {};
++    const contents = new Map();
++    for (const path of new Set([...before.keys(), ...Object.keys(files)])) {
++      if (path !== projectPath("canvas.json") && !(path.startsWith("project/") && path.endsWith(".dc.html"))) continue;
++      const hash = files[path]?.sha256 ?? null;
++      if (hash === (before.get(path) ?? null)) continue;
++      if (hash !== null) contents.set(path, await artifact.readText(path));
++      changes[path] = hash;
++    }
++    // A save or live update that completed during the read takes precedence.
++    const current = savedHashes();
++    for (const path of Object.keys(changes)) {
++      if (current.get(path) !== before.get(path)) delete changes[path];
++    }
++    await applyRemote(changes, { contents });
++    restartPreview(view);
++    notify({ title: chinese ? "已刷新当前制品" : "Artifact refreshed" });
++  }
++  return (paths) => {
++    if (paths.length) return true;
++    if (getState().status !== "ready") return false;
++    if (!refreshing) {
++      refreshing = true;
++      void refresh().catch((error) => notify({
++        title: chinese ? "刷新失败" : "Could not refresh the artifact",
++        description: error instanceof Error ? error.message : String(error),
++      })).finally(() => { refreshing = false; });
++    }
++    return true;
++  };
++}
++
++function bottegaFocusPreview(state, path) {
++  if (!path) return { mode: "canvas", focused: null, previewStart: null };
++  const fromScreen = state.screen
++    ? { screen: null, screenBehind: state.screen.file, lastScreen: state.screen.file, panelOpen: state.canvasPanelOpen }
++    : {};
++  const next = { mode: "focused", focused: path, playing: null, hover: null, hoverObject: null, ...fromScreen };
++  if (state.mode === "focused") return next;
++  return { ...next, previewStart: path, previewRun: state.previewRun + 1 };
++}
++
 +const editorEntryPattern = /(<script\s+type="module"\s+crossorigin\s+src="\.\/assets\/)([^"\/]+)("\s*>)/g;
 +
 +// Comment cards and their menus live in a shadow root with its own stylesheet.
@@ -1603,9 +1668,114 @@ index 0000000..c27f54c
 +  kind: "design",
 +  filename: "index-B0Up7tVP.js",
 +  digest: "b2ec2d199249a7ef62312cc99a85ec1d9a13592f5e201ba64387a9d82ad3ea98",
-+  change: "align comment cards, preserve exact Ask/comment text and design-repair actions, and hold back people mentions",
++  change: "adapt Design panels and toolbars, float playback controls, restart previews, preserve exact Ask/comment text and design-repair actions, and hold back people mentions",
 +  replacements: [
 +    ...commentCardReplacements,
++    [
++      'd.jsxs(_t,{size:"lg",pressed:A,className:Ke(o?"px-1.5":"ml-1 min-w-[100px] gap-1.5 bg-chrome-hover px-3 hover:bg-chrome-line",!t.available&&!A&&"text-chrome-muted"),onClick:()=>n(!A),children:[t.busy?d.jsx("span",{className:"size-1.5 shrink-0 animate-pulse rounded-full bg-warning"}):null,d.jsxs("span",{className:o&&!t.available?"sr-only":void 0,children:["Ask ",i]}),o&&!t.available?d.jsx(Km,{className:"size-4"}):null]})',
++      'd.jsxs(_t,{size:"lg",pressed:A,"aria-label":`Ask ${i}`,"data-bottega-ask-tool":"",className:Ke(o?"px-1.5":"ml-1 min-w-[100px] gap-1.5 bg-chrome-hover px-3 hover:bg-chrome-line",!t.available&&!A&&"text-chrome-muted"),onClick:()=>n(!A),children:[t.busy?d.jsx("span",{"data-bottega-ask-busy":"",className:"size-1.5 shrink-0 animate-pulse rounded-full bg-warning"}):null,d.jsxs("span",{"data-bottega-ask-label":"",className:o&&!t.available?"sr-only":void 0,children:["Ask ",i]}),d.jsx(Um,{"data-bottega-ask-icon":"","aria-hidden":!0,className:"size-5",strokeWidth:1.5}),o&&!t.available?d.jsx(Km,{"data-bottega-ask-fallback-icon":"",className:"size-4"}):null]})',
++    ],
++    [
++      'function P$({compact:e=!1}){const t=z(o=>o.readOnly),A=q(o=>o.tool),n=ei(o=>o.available)&&Sg()&&!e;return d.jsxs("div",{role:"toolbar","aria-label":"Canvas tools","data-focus-region":"tools",className:Ke("pointer-events-auto flex items-center text-chrome-fg",e?"dc-compact-tools gap-0.5":"gap-1 rounded-[12px] bg-chrome p-1 shadow-chrome"),children:[d.jsx(lS,{spec:HTe}),d.jsx(lS,{spec:JTe}),t?null:d.jsxs(d.Fragment,{children:[d.jsx(kl,{className:"mx-0"}),PTe.map(o=>d.jsx(lS,{spec:o,optionsFor:o.tool==="pen"?["path"]:[],children:o.tool==="pen"?d.jsx(_Te,{label:A==="path"?"Pen options":"Pencil options"}):null},o.tool)),d.jsx(VTe,{}),d.jsx($Te,{})]}),n?d.jsxs(d.Fragment,{children:[d.jsx(kl,{className:"mx-0"}),d.jsx(ZTe,{})]}):null,t?null:d.jsx(WTe,{})]})}function XTe(){',
++      'function P$({compact:e=!1}){return d.jsx(BottegaCanvasTools,{compact:e})}function XTe(){',
++    ],
++    [
++      'className:"pointer-events-auto w-[min(560px,calc(100vw-32px))] rounded-xl bg-surface p-2 shadow-popup"',
++      '"data-bottega-ask":"",className:"pointer-events-auto w-[min(560px,calc(100vw-32px))] rounded-xl bg-surface p-2 shadow-popup"',
++    ],
++    [
++      '"data-properties-panel":!0,className:"relative flex h-full shrink-0 flex-col border-l border-chrome-sep bg-chrome text-chrome-fg"',
++      '"data-properties-panel":!0,"data-bottega-artifact-card":"design",className:"flex flex-col bg-surface text-chrome-fg shadow-popup"',
++    ],
++    ['qu=()=>Math.min(560,window.innerWidth-120)', 'qu=()=>Math.min(560,window.innerWidth-24)'],
++    ['OM=336,zu=285', 'OM=360,zu=285'],
++    ['inset-y-0 -left-1 z-20 w-2 cursor-col-resize', 'inset-y-0 left-0 z-20 w-2 cursor-col-resize'],
++    [
++      's.setListOpen(r),r&&t.store.getState().open',
++      'if(r)bottegaClosePropertiesPanel();s.setListOpen(r),r&&t.store.getState().open',
++    ],
++    [
++      't.toggle(s),s&&e.store.getState().setListOpen(!1)',
++      'if(s)bottegaClosePropertiesPanel();t.toggle(s),s&&e.store.getState().setListOpen(!1)',
++    ],
++    [
++      'setPanel(A,n=!0){e({panel:A,panelOpen:n,...t().screen?{playing:yu(t().screen,n)}:{}})},togglePanel(){const A=!t().panelOpen;e({panelOpen:A,...t().screen?{playing:yu(t().screen,A)}:{}})}',
++      'setPanel:bottegaSetPropertiesPanel,togglePanel(){const view=t();view.setPanel(view.panel,!view.panelOpen)}',
++    ],
++    [
++      'className:"flex w-80 shrink-0 flex-col border-l border-line bg-surface","aria-label":"Version history"',
++      '"data-bottega-artifact-card":"design",className:"flex flex-col bg-surface shadow-popup","aria-label":"Version history"',
++    ],
++    [
++      'className:"flex h-full bg-canvas text-fg"',
++      '"data-bottega-toolbar-bottom":a?void 0:"",className:"relative flex h-full bg-canvas text-fg"',
++    ],
++    [
++      'function TTe(){const e=q(a=>a.camera.zoom),t=q(a=>a.selection)',
++      'function TTe(){const bottegaTitleMenu=JG(ft().shell,"actions"),e=q(a=>a.camera.zoom),t=q(a=>a.selection)',
++    ],
++    [
++      'd.jsx(lt,{checked:i,onSelect:()=>q.getState().setToolbarTop(!i),children:"Toolbar at top"})',
++      'bottegaTitleMenu?null:d.jsx(lt,{checked:i,onSelect:()=>q.getState().setToolbarTop(!i),children:"Toolbar at top"})',
++    ],
++    [
++      '...s.available?{history:!0}:{}',
++      'toolbarTop:q.getState().toolbarTop,...s.available?{history:!0,historyOpen:s.open}:{}',
++    ],
++    ['c.available!==a.available&&i()', '(c.available!==a.available||c.open!==a.open)&&i()'],
++    ['case"history":return o(),!0', 'case"history":return o(i.open),!0'],
++    [
++      'e.onFilesChanged(()=>!0)',
++      'e.onFilesChanged(bottegaDesignFilesChanged(ft().artifact,z.getState,q.getState,(file)=>"project/"+file,ZR.applyRemote,bottegaRestartPreview,(notice)=>me.add(notice)))',
++    ],
++    ['focusedExportWidth:null,playing:null', 'focusedExportWidth:null,previewStart:null,previewRun:0,playing:null'],
++    [
++      'focus(A){const{screen:n,canvasPanelOpen:o}=t();if(A){const i=n?{screen:null,screenBehind:n.file,lastScreen:n.file,panelOpen:o}:{};e({mode:"focused",focused:A,playing:null,hover:null,hoverObject:null,...i});return}e({mode:"canvas",focused:null})}',
++      'focus(A){e(bottegaFocusPreview(t(),A))}',
++    ],
++    [
++      'play(A){const{screen:n}=t();if(n&&A===null){e({playing:null,panel:"properties",panelOpen:!0});return}if(n&&A===n.file){e({playing:A,panelOpen:!1,hover:null,selection:Yn,tool:"select",noteEdit:null,textEdit:null});return}e({playing:A,hover:null,selection:Yn,tool:"select",noteEdit:null,textEdit:null})}',
++      'play(A,continuePreview=!1){const{screen:n}=t(),run=continuePreview?{}:{previewStart:A,previewRun:t().previewRun+1};if(n&&A===null){e({playing:null,panel:"properties",panelOpen:!0});return}if(n&&A===n.file){e({playing:A,...run,panelOpen:!1,hover:null,selection:Yn,tool:"select",noteEdit:null,textEdit:null});return}e({playing:A,...run,hover:null,selection:Yn,tool:"select",noteEdit:null,textEdit:null})}',
++    ],
++    ['function U$(e){', 'function U$(e,restarting=!1){'],
++    ['n.setPage(hn(t,A)),n.play(e),Vs([e])', 'n.setPage(hn(t,A)),n.play(e,!!n.playing&&!restarting),Vs([e])'],
++    [
++      '}):a!==null?d.jsx("button",{type:"button","data-board-action":"play",',
++      '}):a!==null?d.jsxs(d.Fragment,{children:[d.jsx(mt,{label:bottegaPreviewLabels.restart,children:d.jsx("button",{type:"button","data-board-action":"restart","aria-label":bottegaPreviewLabels.restart,onClick:()=>bottegaRestartPreview(q.getState()),className:em,children:d.jsx(jc,{className:"size-3"})})}),d.jsx("button",{type:"button","data-board-action":"play",',
++    ],
++    [
++      'children:d.jsx("span",{className:"text-canvas",children:a==="edit"?"Edit":"Stop"})}):null]',
++      'children:d.jsx("span",{className:"text-canvas",children:a==="edit"?"Edit":"Stop"})})]}):null]',
++    ],
++    [
++      'function tTe({boards:e,notes:t}){const A=',
++      'function tTe({boards:e,notes:t}){const bottegaPreviewRun=q(state=>state.playing?state.previewRun:void 0),A=',
++    ],
++    [
++      'onNavigate:U$,width:I.w,height:I.h,interactive:o?.board===u||n===u,hideUntilBooted:!!C,hidden:B}',
++      'onNavigate:U$,width:I.w,height:I.h,interactive:o?.board===u||n===u,hideUntilBooted:!!C,hidden:B},n===u?bottegaPreviewRun:void 0',
++    ],
++    [
++      'function nTe({path:e,entry:t,interactive:A,playing:n}){const o=',
++      'function nTe({path:e,entry:t,interactive:A,playing:n}){const bottegaPreviewRun=q(state=>state.playing===e?state.previewRun:void 0),o=',
++    ],
++    [
++      'onNavigate:U$,width:t.w,height:t.h,interactive:A})',
++      'onNavigate:U$,width:t.w,height:t.h,interactive:A},bottegaPreviewRun)',
++    ],
++    ['function fTe({path:e}){const t=', 'function fTe({path:e}){const bottegaPreviewRun=q(state=>state.previewRun),t='],
++    [
++      'd.jsxs("header",{className:"flex h-12 shrink-0 items-center gap-1 border-b border-chrome-line bg-chrome px-2 text-chrome-fg",children:[d.jsx(mt,{label:"Back to canvas",shortcut:"Esc",children:d.jsx(_t,{"data-focus-landing":"",square:!0,"aria-label":"Back to canvas",onClick:()=>r(null),children:d.jsx(qoe,{className:"size-4"})})}),d.jsx("h1",{className:"min-w-0 flex-1 truncate px-1 text-[14px] font-medium leading-5",children:o?R:""}),o?d.jsxs(d.Fragment,{children:[c?null:d.jsx(CTe,{}),F?null:d.jsx(hTe,{value:E,onChange:Q,shown:U.width,scale:U.scale,boardWidth:o.w}),d.jsx(T$,{fit:F,onChange:L=>{B(L),dTe(L)}})]}):null]})',
++      'd.jsx(BottegaPreviewToolbar,{title:o?R:"",onBack:()=>r(null),controls:o?[c?null:d.jsx(CTe,{},"export"),F?null:d.jsx(hTe,{value:E,onChange:Q,shown:U.width,scale:U.scale,boardWidth:o.w},"width"),d.jsx(T$,{fit:F,onChange:L=>{B(L),dTe(L)}},"size")]:null})',
++    ],
++    [
++      'interactive:!0,onNavigate:K,canSwipe:x,onSwipe:N},e)',
++      'interactive:!0,onNavigate:K,canSwipe:x,onSwipe:N},e+":"+bottegaPreviewRun)',
++    ],
++    [
++      'role:"radio","aria-checked":e===n,onClick:()=>t(n)',
++      'role:"radio","aria-checked":e===n,onKeyDown:event=>{if(event.key===" "||event.key==="Enter")event.stopPropagation()},onClick:()=>t(n)',
++    ],
 +    ['const WN=4096,XCe=', 'const WN=1e4,XCe='],
 +    ['function Ahe(e){return the.encode(e).length}', 'function Ahe(e){return e.length}'],
 +    [
@@ -1633,7 +1803,221 @@ index 0000000..c27f54c
 +      'mentionPeople(){return[]}',
 +    ],
 +  ],
-+  extension: `${bottegaDesignSelection.toString()}`,
++  extension: `${bottegaDesignSelection.toString()}
++${bottegaDesignFilesChanged.toString()}
++${bottegaFocusPreview.toString()}
++function bottegaSetPropertiesPanel(panel, open = true) {
++  if (open && Is.store.getState().open) _I.toggleHistoryPanel(false);
++  if (open && bn.store.getState().listOpen) _I.toggleCommentList(false);
++  const state = q.getState();
++  q.setState({ panel, panelOpen: open, ...(state.screen ? { playing: yu(state.screen, open) } : {}) });
++}
++function bottegaClosePropertiesPanel() {
++  const state = q.getState();
++  if (state.panelOpen) q.setState({ panelOpen: false, ...(state.screen ? { playing: yu(state.screen, false) } : {}) });
++}
++const bottegaPreviewLabels = /^zh\\b/i.test(navigator.language)
++  ? { back: "返回画布", restart: "重新开始预览", controls: "播放控件" }
++  : { back: "Back to canvas", restart: "Restart preview", controls: "Playback controls" };
++const bottegaToolLabels = /^zh\\b/i.test(navigator.language)
++  ? { more: "更多工具" }
++  : { more: "More tools" };
++function bottegaSubscribeResize(listener) {
++  window.addEventListener("resize", listener);
++  return () => window.removeEventListener("resize", listener);
++}
++function bottegaViewportWidth() {
++  return window.innerWidth;
++}
++function bottegaUseViewportWidth() {
++  return D.useSyncExternalStore(bottegaSubscribeResize, bottegaViewportWidth, () => 1024);
++}
++function bottegaActiveMiddleTool(tool) {
++  if (tool === "pen" || tool === "path") return "pen";
++  if (PTe.some((spec) => spec.tool === tool)) return tool;
++  if (aS.some((spec) => spec.tool === tool)) return "shapes";
++  return null;
++}
++function bottegaRenderMiddleTool(id, activeTool) {
++  if (id === "shapes") return d.jsx(VTe, {}, "shapes");
++  if (id === "undo") return d.jsx($Te, {}, "undo");
++  const spec = PTe.find((item) => item.tool === id);
++  if (!spec) return null;
++  return d.jsx(lS, {
++    spec,
++    optionsFor: spec.tool === "pen" ? ["path"] : [],
++    children: spec.tool === "pen" ? d.jsx(_Te, { label: activeTool === "path" ? "Pen options" : "Pencil options" }) : null,
++  }, spec.tool);
++}
++function BottegaMoreToolsMenu({ overflowIds }) {
++  const side = hh();
++  const canUndo = z((state) => state.undo.length > 0);
++  const canRedo = z((state) => state.redo.length > 0);
++  const overflowSet = new Set(overflowIds);
++  const drawSpecs = PTe.filter((spec) => overflowSet.has(spec.tool));
++  const hasShapes = overflowSet.has("shapes");
++  const hasUndo = overflowSet.has("undo");
++  return d.jsxs(vo, {
++    side,
++    align: "center",
++    mark: "data-bottega-more-menu",
++    tip: { label: bottegaToolLabels.more, side },
++    trigger: d.jsx(_t, {
++      size: "lg",
++      square: true,
++      "data-bottega-more-tools": "",
++      "aria-label": bottegaToolLabels.more,
++      children: d.jsx(Km, { className: "size-5", strokeWidth: 1.75 }),
++    }),
++    children: [
++      drawSpecs.map((spec) => d.jsx(lt, {
++        icon: spec.icon,
++        shortcut: spec.key,
++        onSelect: () => H$(spec.tool),
++        children: spec.label,
++      }, spec.tool)),
++      drawSpecs.length > 0 && hasShapes ? d.jsx(zA, {}, "sep-shapes") : null,
++      hasShapes ? aS.map((spec) => d.jsx(lt, {
++        icon: spec.icon,
++        shortcut: spec.key,
++        onSelect: () => H$(spec.tool),
++        children: spec.label,
++      }, spec.tool)) : null,
++      (drawSpecs.length > 0 || hasShapes) && hasUndo ? d.jsx(zA, {}, "sep-undo") : null,
++      hasUndo ? d.jsxs(d.Fragment, {
++        children: [
++          d.jsx(lt, {
++            icon: d.jsx(Bie, { className: "size-4", strokeWidth: 1.75 }),
++            shortcut: \`\${mn}Z\`,
++            disabled: !canUndo,
++            onSelect: ih,
++            children: "Undo",
++          }, "undo"),
++          d.jsx(lt, {
++            icon: d.jsx(Bie, { className: "size-4", style: { transform: "scaleX(-1)" }, strokeWidth: 1.75 }),
++            shortcut: \`⇧\${mn}Z\`,
++            disabled: !canRedo,
++            onSelect: Gy,
++            children: "Redo",
++          }, "redo"),
++        ],
++      }) : null,
++    ],
++  });
++}
++function BottegaCanvasTools({ compact = false }) {
++  const readOnly = z((state) => state.readOnly);
++  const tool = q((state) => state.tool);
++  const showComment = ei((state) => state.available) && Sg() && !compact;
++  const hasUndo = nF();
++  const viewportWidth = bottegaUseViewportWidth();
++  const middleIds = readOnly
++    ? []
++    : [...PTe.map((spec) => spec.tool), "shapes", ...(hasUndo ? ["undo"] : [])];
++  let visibleIds = middleIds;
++  let overflowIds = [];
++  if (!readOnly) {
++    const btn = 32;
++    const gap = compact ? 2 : 4;
++    const pad = 8;
++    const sep = 5;
++    const askCompact = viewportWidth <= 520;
++    const askWidth = compact ? (askCompact ? 28 : 96) : (askCompact ? 32 : 124);
++    const fixedWidth = pad + 2 * btn + sep + askWidth + (showComment ? sep + btn : 0) + (showComment ? 5 : 3) * gap;
++    const slotStep = btn + gap;
++    const maxToolbarWidth = compact
++      ? (viewportWidth <= 760 ? viewportWidth - 24 : viewportWidth - 360)
++      : viewportWidth - 32;
++    const maxSlots = Math.max(1, Math.floor((maxToolbarWidth - fixedWidth) / slotStep));
++    if (maxSlots < middleIds.length) {
++      const visibleCount = Math.max(0, maxSlots - 1);
++      const activeMiddle = bottegaActiveMiddleTool(tool);
++      const baseVisible = middleIds.slice(0, visibleCount);
++      visibleIds = activeMiddle && !baseVisible.includes(activeMiddle)
++        ? [...baseVisible.slice(0, Math.max(0, visibleCount - 1)), activeMiddle]
++        : baseVisible;
++      const visibleSet = new Set(visibleIds);
++      overflowIds = middleIds.filter((id) => !visibleSet.has(id));
++    }
++  }
++  return d.jsxs("div", {
++    role: "toolbar",
++    "aria-label": "Canvas tools",
++    "data-focus-region": "tools",
++    className: Ke(
++      "pointer-events-auto flex items-center text-chrome-fg",
++      compact ? "dc-compact-tools gap-0.5" : "gap-1 rounded-[12px] bg-chrome p-1 shadow-chrome",
++    ),
++    children: [
++      d.jsx(lS, { spec: HTe }),
++      d.jsx(lS, { spec: JTe }),
++      readOnly ? null : d.jsxs(d.Fragment, {
++        children: [
++          d.jsx(kl, { className: "mx-0" }),
++          visibleIds.map((id) => bottegaRenderMiddleTool(id, tool)),
++          overflowIds.length > 0 ? d.jsx(BottegaMoreToolsMenu, { overflowIds }) : null,
++        ],
++      }),
++      showComment ? d.jsxs(d.Fragment, {
++        children: [d.jsx(kl, { className: "mx-0" }), d.jsx(ZTe, {})],
++      }) : null,
++      readOnly ? null : d.jsx(WTe, {}),
++    ],
++  });
++}
++function BottegaPreviewToolbar({ title, onBack, controls }) {
++  return d.jsxs("header", {
++    "data-bottega-preview-toolbar": "",
++    children: [
++      d.jsxs(Mg, {
++        className: "h-9 min-w-0 max-w-full px-1 py-px",
++        children: [
++          d.jsx(mt, { label: bottegaPreviewLabels.back, shortcut: "Esc", children: d.jsxs(_t, {
++            "data-focus-landing": "",
++            "aria-label": bottegaPreviewLabels.back,
++            onClick: onBack,
++            children: [
++              d.jsx(qoe, { className: "size-4" }),
++              d.jsx("span", { "data-bottega-preview-back-label": "", children: bottegaPreviewLabels.back }),
++            ],
++          }) }),
++          title ? d.jsx("h1", {
++            className: "min-w-0 truncate px-1 text-[14px] font-medium leading-5",
++            children: title,
++          }) : null,
++        ],
++      }),
++      controls ? d.jsxs(Mg, {
++        role: "group",
++        "aria-label": bottegaPreviewLabels.controls,
++        className: "ml-auto h-9 shrink-0 px-1 py-px",
++        children: [
++          d.jsx(mt, { label: bottegaPreviewLabels.restart, children: d.jsx(_t, {
++            square: true,
++            "aria-label": bottegaPreviewLabels.restart,
++            onClick: () => bottegaRestartPreview(q.getState()),
++            children: d.jsx(jc, { className: "size-4", "aria-hidden": true }),
++          }) }),
++          controls,
++        ],
++      }) : null,
++    ],
++  });
++}
++function bottegaRestartPreview(expected) {
++  const view = q.getState();
++  if (view.mode !== expected.mode || view.previewRun !== expected.previewRun) return;
++  const fullscreen = view.mode === "focused";
++  if (!fullscreen && !expected.playing) return;
++  const current = fullscreen ? view.focused : view.playing;
++  if (!current) return;
++  const { boards } = z.getState().canvas;
++  const start = view.previewStart && boards[view.previewStart] ? view.previewStart : current;
++  if (!boards[start]) return;
++  if (fullscreen) q.setState({ focused: start, previewRun: view.previewRun + 1 });
++  else if (start === current) view.play(start);
++  else U$(start,true);
++}`,
 +};
 +
 +const docsBundle = {

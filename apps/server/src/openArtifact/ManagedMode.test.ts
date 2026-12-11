@@ -639,7 +639,7 @@ it.live(
             const historyPanel = frame.locator('[aria-label="Version history"]');
 
             await historyButton.waitFor({ state: "visible" });
-            await frame.locator('button[aria-label="More"]').waitFor({ state: "visible" });
+            await frame.locator('[data-testid="doc-foot-more"]').waitFor({ state: "visible" });
 
             await titleButton.click();
             await page.locator('[role="menuitem"]', { hasText: "Ask Agent" }).click();
@@ -648,6 +648,7 @@ it.live(
 
             await historyButton.click();
             await historyPanel.waitFor({ state: "visible" });
+            expect(await historyPanel.getAttribute("data-bottega-artifact-card")).toBe("docs");
             await askCard.waitFor({ state: "hidden" });
 
             await titleButton.click();
@@ -658,19 +659,66 @@ it.live(
             await askCard.locator('button[aria-label="Hide"]').click();
             await askCard.waitFor({ state: "hidden" });
 
+            // Add an inline comment and verify closing All comments returns to margin mode so
+            // inline comment markers remain visible in the document.
+            await frame.locator(".ProseMirror").click();
+            await page.keyboard.type("Keep inline comment markers visible");
+            await page.keyboard.press("ControlOrMeta+a");
+            await page.keyboard.press("ControlOrMeta+Alt+m");
+            const commentInput = frame.locator("[data-comment-composer] textarea");
+            await commentInput.waitFor({ state: "visible" });
+            await commentInput.fill("Margin anchor check");
+            await commentInput.press("ControlOrMeta+Enter");
+            await frame.locator(".doc-comment-anchor").first().waitFor({ state: "visible" });
+
             await page.locator('header button[aria-label="Show all comments"]').click();
             await page.locator('header button[aria-label="Hide comments"]').waitFor({
               state: "visible",
             });
+            await frame.locator('aside[aria-label="Comments"]').waitFor({ state: "visible" });
             await page.locator('header button[aria-label="Hide comments"]').click();
             await page.locator('header button[aria-label="Show all comments"]').waitFor({
               state: "visible",
             });
+            await frame.locator('aside[aria-label="Comments"]').waitFor({ state: "hidden" });
+            expect(await frame.locator(".doc-comment-anchor").count()).toBeGreaterThan(0);
 
-            await frame.locator('button[aria-label="More"]').click();
-            await frame
-              .locator('[role="menuitem"]', { hasText: "Hide comments" })
+            await page.goto(`${daemon.origin}/a/${encodeURIComponent(design.id)}`, {
+              waitUntil: "domcontentloaded",
+            });
+            const designFrame = page.frameLocator("iframe");
+            await designFrame.locator('[data-focus-region="tools"]').waitFor({ state: "visible" });
+            await designFrame.locator('button[aria-label="Show the properties panel"]').click();
+            await designFrame.locator("[data-properties-panel]").waitFor({ state: "visible" });
+            expect(
+              await designFrame
+                .locator("[data-properties-panel]")
+                .getAttribute("data-bottega-artifact-card"),
+            ).toBe("design");
+            await historyButton.click();
+            await designFrame
+              .locator('[aria-label="Version history"]')
               .waitFor({ state: "visible" });
+            await designFrame.locator("[data-properties-panel]").waitFor({ state: "hidden" });
+            await historyButton.click();
+            await designFrame
+              .locator('[aria-label="Version history"]')
+              .waitFor({ state: "hidden" });
+            await designFrame.locator('button[aria-label^="Zoom "]').click();
+            expect(
+              await designFrame.locator('[role="menuitem"]', { hasText: "Toolbar at top" }).count(),
+            ).toBe(0);
+            await page.keyboard.press("Escape");
+            await page.setViewportSize({ width: 320, height: 640 });
+            await designFrame.locator("[data-bottega-more-tools]").waitFor({ state: "visible" });
+            const narrowToolbar = await designFrame
+              .locator('[data-focus-region="tools"]')
+              .boundingBox();
+            expect(narrowToolbar).not.toBeNull();
+            expect(narrowToolbar!.x).toBeGreaterThanOrEqual(0);
+            expect(narrowToolbar!.x + narrowToolbar!.width).toBeLessThanOrEqual(320);
+            expect(narrowToolbar!.height).toBeLessThanOrEqual(48);
+            await page.setViewportSize({ width: 1024, height: 700 });
 
             await page.goto(`${daemon.origin}/a/${encodeURIComponent(whiteboard.id)}`, {
               waitUntil: "domcontentloaded",
