@@ -2767,6 +2767,8 @@ describe("CodexAdapterV2 post-settle continuation", () => {
             },
           ],
           disabledSkills: [],
+          // Only a server Codex's config defines takes the switch; another name would fail it.
+          disabledAgentMcpServers: ["absent", "dotted.name", "remote"],
           fingerprint: "a",
         },
       });
@@ -2839,6 +2841,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
               env: { T3CODE_THREAD_ID: `thread-${scenario}` },
             },
             "mcp_servers.switched": { url: "https://example.com/mcp", http_headers: {} },
+            "mcp_servers.remote.enabled": false,
             "mcp_servers.bottega": {
               url: "http://127.0.0.1:43123/mcp",
               tool_timeout_sec: 3_900,
@@ -10020,9 +10023,40 @@ describe("CodexAdapterV2 post-settle continuation", () => {
             },
             {
               type: "expect_outbound",
-              label: "resume unloaded native thread",
+              label: "read the thread's saved cwd",
               frame: {
                 id: 4,
+                method: "thread/read",
+                params: { threadId: nativeThreadId, includeTurns: false },
+              },
+            },
+            {
+              type: "emit_inbound",
+              label: "thread's saved cwd",
+              frame: {
+                id: 4,
+                result: { thread: { id: nativeThreadId, cwd: "/weather-project" } },
+              },
+            },
+            {
+              type: "expect_outbound",
+              label: "read that project's MCP servers",
+              frame: {
+                id: 5,
+                method: "config/read",
+                params: { cwd: "/weather-project", includeLayers: false },
+              },
+            },
+            {
+              type: "emit_inbound",
+              label: "project config",
+              frame: { id: 5, result: { config: {}, origins: {} } },
+            },
+            {
+              type: "expect_outbound",
+              label: "resume unloaded native thread",
+              frame: {
+                id: 6,
                 method: "thread/resume",
                 params: {
                   threadId: nativeThreadId,
@@ -10035,7 +10069,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
               type: "emit_inbound",
               label: "native thread resumed",
               frame: {
-                id: 4,
+                id: 6,
                 result: {
                   thread: { id: nativeThreadId, updatedAt: 1782622450 },
                 },
@@ -10045,7 +10079,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
               type: "expect_outbound",
               label: "retry MCP resource read",
               frame: {
-                id: 5,
+                id: 7,
                 method: "mcpServer/resource/read",
                 params: {
                   threadId: nativeThreadId,
@@ -10057,15 +10091,17 @@ describe("CodexAdapterV2 post-settle continuation", () => {
             {
               type: "emit_inbound",
               label: "MCP resource read succeeds",
-              frame: { id: 5, result: resourceResult },
+              frame: { id: 7, result: resourceResult },
             },
           ],
         });
 
         const resumeParams: Array<unknown> = [];
+        const configReads: Array<unknown> = [];
         const harness = yield* makeCodexReplayHarness(transcript, undefined, (method, params) =>
           Effect.sync(() => {
             if (method === "thread/resume") resumeParams.push(params);
+            if (method === "config/read") configReads.push(params);
           }),
         );
         const mcpApps = harness.runtime.mcpApps;
@@ -10084,6 +10120,8 @@ describe("CodexAdapterV2 post-settle continuation", () => {
         assert.equal(resumeParams.length, 1);
         assert.ok(!Predicate.hasProperty(resumeParams[0], "cwd"), "resume must not send a cwd");
         assert.ok(!Predicate.hasProperty(resumeParams[0], "model"), "resume must not send a model");
+        // Its project's servers are the ones a per-name override can reach.
+        assert.deepEqual(configReads.at(-1), { cwd: "/weather-project", includeLayers: false });
       }).pipe(
         Effect.provide(
           Layer.mergeAll(
@@ -11516,6 +11554,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
                   id: nativeThreadId,
                   historyMode: "paginated",
                   status: { type: "notLoaded" },
+                  cwd: "/archived-project",
                 },
               },
             },
@@ -11553,7 +11592,12 @@ describe("CodexAdapterV2 post-settle continuation", () => {
           ),
         ],
       });
-      const harness = yield* makeCodexReplayHarness(transcript);
+      const configReads: Array<unknown> = [];
+      const harness = yield* makeCodexReplayHarness(transcript, undefined, (method, params) =>
+        Effect.sync(() => {
+          if (method === "config/read") configReads.push(params);
+        }),
+      );
       const now = yield* DateTime.now;
       const firstTurn = codexReplaySourceTurn({
         id: "provider-turn-first",
@@ -11583,6 +11627,8 @@ describe("CodexAdapterV2 post-settle continuation", () => {
 
       assert.equal(snapshot.providerThread.nativeThreadRef?.nativeId, nativeThreadId);
       assert.deepEqual(snapshot.providerThread.nativeConversationHeadRef, firstTurn.nativeTurnRef);
+      // The resume reads the servers of the thread's own project.
+      assert.deepEqual(configReads.at(-1), { cwd: "/archived-project", includeLayers: false });
     }).pipe(
       Effect.scoped,
       Effect.provide(
