@@ -22,7 +22,7 @@ import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { useShallow } from "zustand/react/shallow";
 import { terminalContextDisplayLabels } from "~/lib/terminalContext";
 import { cn } from "~/lib/utils";
-import { markdownProseDirection } from "~/textDirection";
+import { markdownProseDirection, textDirection } from "~/textDirection";
 import { resolveSidebarRowAccessibility } from "../Sidebar.logic";
 import { ProjectFavicon, type ProjectFaviconProject } from "../ProjectFavicon";
 import { Button } from "../ui/button";
@@ -142,7 +142,10 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
                 className="size-4 shrink-0"
               />
             ) : null}
-            <span className="min-w-0 flex-1 truncate text-xs text-secondary-label">
+            <span
+              className="min-w-0 flex-1 truncate text-xs text-secondary-label"
+              dir={props.projectDisplayName ? textDirection(props.projectDisplayName) : undefined}
+            >
               {props.projectDisplayName}
             </span>
             {/* bottega: Match the status slot of a persisted thread card. */}
