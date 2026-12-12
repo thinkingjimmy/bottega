@@ -259,6 +259,7 @@ it.live("loads only local artwork and read-only editor requests for a Space thum
   Effect.scoped(
     Effect.gen(function* () {
       const requests: Array<string> = [];
+      let missingCover = false;
       const server = yield* Effect.acquireDisposable(
         Effect.callback<NodeHttp.Server>((resume) => {
           const fixture = NodeHttp.createServer((request, response) => {
@@ -268,15 +269,21 @@ it.live("loads only local artwork and read-only editor requests for a Space thum
               response.end(`<!doctype html><body><script>
                 Promise.allSettled([
                   fetch("_api/files"),
-                  fetch("cover.png"),
                   fetch("_api/feedback", { method: "POST" }),
                   fetch("/other-board/secret"),
                   fetch("redirect"),
                   window.RTCPeerConnection && fetch("webrtc-enabled"),
                 ]).then(() => {
-                  document.body.innerHTML = "<main>Cover</main>";
+                  document.body.innerHTML = '<main><img src="project/ds/cover.svg" width="240" height="120"></main>';
                 });
               </script>`);
+              return;
+            }
+            if (request.url === "/board/project/ds/cover.svg") {
+              response.writeHead(missingCover ? 404 : 200, { "Content-Type": "image/svg+xml" });
+              response.end(
+                '<svg xmlns="http://www.w3.org/2000/svg"><rect width="240" height="120" fill="green"/></svg>',
+              );
               return;
             }
             if (request.url === "/board/redirect") {
@@ -290,13 +297,16 @@ it.live("loads only local artwork and read-only editor requests for a Space thum
       const address = server.address();
       if (!address || typeof address === "string") throw new Error("Missing editor port");
       const capture = yield* makeThumbnailCapture();
-      yield* capture(new URL(`http://127.0.0.1:${address.port}/board/`), "data");
+      const mount = new URL(`http://127.0.0.1:${address.port}/board/`);
+      yield* capture(mount, "data");
       expect(requests.toSorted()).toEqual([
         "GET /board/",
         "GET /board/_api/files",
-        "GET /board/cover.png",
+        "GET /board/project/ds/cover.svg",
         "GET /board/redirect",
       ]);
+      missingCover = true;
+      expect(yield* Effect.isFailure(capture(mount, "data"))).toBe(true);
     }),
   ),
 );

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: A managed editor mount, scoped snapshot reads and a locally installed Chromium browser.
- * [OUTPUT]: A JPEG after artwork and its local images load in a disposable, offline browser context.
+ * [OUTPUT]: A JPEG after the artwork's local images and fonts load in a disposable, offline browser context.
  * [POS]: Renders missing Space covers without navigating a user's preview or opening a chat.
  * [PROTOCOL]: Update this header when making changes.
  */
@@ -70,7 +70,7 @@ function canRead(request: Request, url: URL, mount: URL) {
 }
 
 async function render(context: BrowserContext, mount: URL, type: OpenArtifactTypeId) {
-  const uploads: Request[] = [];
+  const assets: Request[] = [];
   // Keep Chromium offline. Only fulfill local editor reads, without following redirects.
   await context.addInitScript(
     "delete window.RTCPeerConnection; delete window.webkitRTCPeerConnection;",
@@ -82,11 +82,14 @@ async function render(context: BrowserContext, mount: URL, type: OpenArtifactTyp
       // Resolve uploads inside this mount. The editor's global path also searches other open files.
       if (url.origin === mount.origin && /^\/_blob\/[a-f0-9]{32}$/.test(url.pathname)) {
         url.pathname = mount.pathname + url.pathname.slice(1);
-        if (request.resourceType() === "image" || request.resourceType() === "font") {
-          uploads.push(request);
-        }
       }
       if (!canRead(request, url, mount)) return await route.abort();
+      if (
+        url.pathname.startsWith(mount.pathname) &&
+        (request.resourceType() === "image" || request.resourceType() === "font")
+      ) {
+        assets.push(request);
+      }
       const response = await route.fetch({
         url: url.href,
         headers: { ...request.headers(), "x-bottega-thumbnail": "1" },
@@ -104,14 +107,7 @@ async function render(context: BrowserContext, mount: URL, type: OpenArtifactTyp
   await page.goto(mount.href, { waitUntil: "domcontentloaded" });
   const subject = await captureSubject(page, type);
   await subject.first().waitFor();
-  // A board can have layout before its CSS backgrounds load. Never cache a failed upload.
   await Promise.all(page.frames().map((frame) => frame.waitForLoadState("load")));
-  await Promise.all(
-    uploads.map(async (request) => {
-      const response = await request.response();
-      if (!response?.ok() || (await response.finished())) throw captureFailed();
-    }),
-  );
   // Preserve the arrangement of visible boards. Limit long documents to the initial viewport.
   const boxes = await Promise.all(
     (await subject.all()).slice(0, 8).map((part) => part.boundingBox()),
@@ -122,6 +118,13 @@ async function render(context: BrowserContext, mount: URL, type: OpenArtifactTyp
   const right = Math.min(viewport.width, Math.max(...visible.map((box) => box.x + box.width)));
   const bottom = Math.min(viewport.height, Math.max(...visible.map((box) => box.y + box.height)));
   if (right <= x || bottom <= y) throw captureFailed();
+  // Slides can request project images and fonts after the frame loads. Never cache a partial cover.
+  await Promise.all(
+    assets.map(async (request) => {
+      const response = await request.response();
+      if (!response?.ok() || (await response.finished())) throw captureFailed();
+    }),
+  );
   return page.screenshot({
     type: "jpeg",
     quality: 82,
