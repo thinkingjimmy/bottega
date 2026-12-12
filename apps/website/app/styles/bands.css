@@ -168,20 +168,12 @@
 }
 
 .footer-brand-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
   color: var(--ink);
 }
 
-.footer-brand-link img {
-  border-radius: 6px;
-}
-
 .footer-brand-link .bottega-wordmark {
-  width: 74px;
-  height: 27px;
-  translate: 0 1px;
+  width: 98px;
+  height: 31px;
 }
 
 .footer-tagline {

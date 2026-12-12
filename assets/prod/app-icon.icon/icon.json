@@ -9,27 +9,13 @@
           "image-name": "text.svg",
           "name": "Mark",
           "position": {
-            "scale": 8.0,
+            "scale": 8,
             "translation-in-points": [0, 0]
-          }
+          },
+          "glass": false
         }
       ],
-      "shadow": {
-        "kind": "neutral",
-        "opacity": 0.75
-      }
-    },
-    {
-      "layers": [
-        {
-          "image-name": "sky.png",
-          "name": "MilkyWay",
-          "position": {
-            "scale": 1.0,
-            "translation-in-points": [0, 0]
-          }
-        }
-      ]
+      "specular": false
     }
   ],
   "supported-platforms": {

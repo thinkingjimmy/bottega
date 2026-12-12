@@ -67,7 +67,7 @@ const RELEASE_ASSETS = {
   appIcon: fromRepoRoot(BRAND_ASSET_PATHS.productionIosIconPng),
   iosIcon: fromRepoRoot(BRAND_ASSET_PATHS.productionIconComposerProject),
   splashIcon: fromRepoRoot(BRAND_ASSET_PATHS.productionIosIconPng),
-  // bottega: Restore the dot texture used by the Mac icon.
+  // bottega: Use the flat brush on the production background.
   androidAdaptiveForeground: "./assets/android-icon-foreground.png",
   androidAdaptiveBackgroundColor: "#060607",
   androidAdaptiveBackgroundImage: "./assets/android-icon-background-prod.png",

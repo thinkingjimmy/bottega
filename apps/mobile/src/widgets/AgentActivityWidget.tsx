@@ -116,7 +116,11 @@ export function AgentActivityWidget(
   // and tint it through a container the resizable image fills.
   const renderLogo = (height: number) => (
     <HStack
-      modifiers={[frame({ width: height * 1.5, height }), foregroundStyle(primaryForeground)]}
+      // bottega: The widget runs without module imports. Match the template's 74 by 124 viewBox.
+      modifiers={[
+        frame({ width: (height * 74) / 124, height }),
+        foregroundStyle(primaryForeground),
+      ]}
     >
       <Image assetName="T3Mark" modifiers={[resizable()]} />
     </HStack>

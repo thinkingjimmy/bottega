@@ -1,12 +1,11 @@
 /**
- * [INPUT]: Bottega brand mark path, wordmark asset, mobile theme tokens, and AppSymbol/AppText primitives.
+ * [INPUT]: Bottega horizontal wordmark, mobile theme tokens, and AppSymbol/AppText primitives.
  * [OUTPUT]: PC-aligned 6/8/10/14px onboarding buttons, back bar, brand lockup, provider marks, and wide welcome preview.
  * [POS]: Shared visual primitives for the redesigned mobile onboarding screens.
  * [PROTOCOL]: Update this header when making changes.
  */
 
 import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
-import { BOTTEGA_MARK_PATH, BOTTEGA_MARK_VIEWBOX } from "@t3tools/shared/bottega/mark";
 import { Image } from "expo-image";
 import { useGT } from "gt-react-native";
 import type { ReactNode } from "react";
@@ -152,30 +151,17 @@ export function OnboardingBackButton(props: {
 }
 
 export function OnboardingBrandLockup() {
-  const primaryFg = StyleSheet.flatten(useResolveClassNames("text-primary-foreground"))?.color;
   const fg = StyleSheet.flatten(useResolveClassNames("text-foreground"))?.color;
-  const markColor = typeof primaryFg === "string" ? primaryFg : "#fafafa";
-  const wordmarkTint = typeof fg === "string" ? fg : "#171717";
 
   return (
-    <View className="flex-row items-center gap-3">
-      <View
-        accessible={false}
-        className="size-[42px] items-center justify-center rounded-[14px] bg-primary"
-      >
-        <Svg width={18} height={22} viewBox={BOTTEGA_MARK_VIEWBOX}>
-          <Path d={BOTTEGA_MARK_PATH} fill={markColor} fillRule="evenodd" />
-        </Svg>
-      </View>
-      <Image
-        accessibilityLabel={BOTTEGA_NAME}
-        accessible
-        source={wordmark}
-        contentFit="contain"
-        tintColor={wordmarkTint}
-        style={styles.wordmark}
-      />
-    </View>
+    <Image
+      accessibilityLabel={BOTTEGA_NAME}
+      accessible
+      source={wordmark}
+      contentFit="contain"
+      tintColor={typeof fg === "string" ? fg : "#171717"}
+      style={styles.wordmark}
+    />
   );
 }
 
@@ -342,7 +328,7 @@ export function OnboardingWorkspacePreview() {
 }
 
 const styles = StyleSheet.create({
-  wordmark: { width: 84, height: 28, transform: [{ translateY: 1 }] },
+  wordmark: { width: 124, height: 42 },
   previewWordmark: { width: 58, height: 20 },
   previewFrame: {
     position: "absolute",

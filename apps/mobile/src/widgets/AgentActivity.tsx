@@ -253,7 +253,12 @@ function AgentActivity(
   // inherits.
   const renderLogo = (height: number, color: Foreground, modifiers: typeof linkModifiers = []) => (
     <HStack
-      modifiers={[frame({ width: height * 1.5, height }), foregroundStyle(color), ...modifiers]}
+      // bottega: The live activity runs without imports. Keep the template's 74 by 124 aspect ratio.
+      modifiers={[
+        frame({ width: (height * 74) / 124, height }),
+        foregroundStyle(color),
+        ...modifiers,
+      ]}
     >
       <Image assetName="T3Mark" modifiers={[resizable()]} />
     </HStack>

@@ -759,7 +759,7 @@ export function SidebarPreviewStage({
             ))}
           </div>
 
-          {/* Authentic Bottega script wordmark + 3 header action icons */}
+          {/* Match the horizontal wordmark in the sidebar. */}
           <div className="mb-0.5 flex h-7.5 shrink-0 items-center px-3.5 pr-2">
             <span
               aria-hidden
