@@ -4,7 +4,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { AudioModule, RecordingPresets, type RecordingStatus } from "expo-audio";
 import { File } from "expo-file-system";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
-import { useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import { Platform } from "react-native";
 import * as Effect from "effect/Effect";
 import * as Atom from "effect/reactivity/Atom";
@@ -247,6 +247,7 @@ export function useGlobalVoiceInput() {
   const m = useMessages();
   return {
     ...snapshot,
+    ownerFocused: snapshot.ownerKey !== null && snapshot.focusedOwners.has(snapshot.ownerKey),
     state: resolveVoiceInputState(snapshot.state, m),
     isAvailable: isTranscriberAvailable,
     canRetry: !snapshot.rawAudio && isTranscriberAvailable,
@@ -254,6 +255,10 @@ export function useGlobalVoiceInput() {
     isBusy: voiceInputBlocksSubmission(snapshot.state),
     session,
     stop: () => session.controller.stop(),
-    cancel: () => session.controller.cancel(),
+    cancel: useCallback(() => {
+      if (snapshot.state.phase === "error" && session.getSnapshot().state !== snapshot.state)
+        return;
+      session.cancel(snapshot.ownerKey);
+    }, [session, snapshot.ownerKey, snapshot.state]),
   };
 }

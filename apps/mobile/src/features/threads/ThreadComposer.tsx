@@ -739,6 +739,16 @@ function EditableThreadComposer(props: ThreadComposerProps) {
   const editorPlaceholderHint = offeredPromptSuggestion === null ? undefined : gt`Space to use`;
   const showsCommandMenu =
     !isEditorLocked && composerMenu.trigger !== null && composerMenu.trigger !== undefined;
+  const dictationError =
+    voiceInput.state.phase === "error" &&
+    (!showsCommandMenu || voiceInput.state.errorCode !== "no-speech") ? (
+      <ComposerDictationError
+        floating={!showsCommandMenu}
+        error={voiceInput.state.error}
+        code={voiceInput.state.errorCode}
+        onDismiss={voiceInput.cancel}
+      />
+    ) : null;
   const [compactRowWidth, setCompactRowWidth] = useState(0);
   const compactAttachmentLimit = compactRowWidth >= 500 ? 3 : 1;
   // Animate only while typing; a thread switch or restored draft lands in place.
@@ -1052,8 +1062,14 @@ function EditableThreadComposer(props: ThreadComposerProps) {
           setComposerHeight((current) => (current === next ? current : next))
         }
         popover={
-          showsCommandMenu || showDictationLevel ? (
-            <ComposerPopoverAnchor passthrough={!showsCommandMenu}>
+          showsCommandMenu ||
+          showDictationLevel ||
+          (dictationError !== null && !showsCommandMenu) ? (
+            <ComposerPopoverAnchor
+              passthrough={
+                !showsCommandMenu && (!dictationError || voiceInput.state.errorCode === "no-speech")
+              }
+            >
               <View className="gap-2">
                 {showsCommandMenu && composerMenu.trigger ? (
                   <ComposerCommandPopover
@@ -1103,6 +1119,8 @@ function EditableThreadComposer(props: ThreadComposerProps) {
                 {showDictationLevel ? (
                   <ComposerDictationLevelPill audioLevels={voiceInput.audioLevels} />
                 ) : null}
+                {/* The menu owns the popover. Let silence wait, but keep other errors dismissible. */}
+                {dictationError && !showsCommandMenu ? dictationError : null}
               </View>
             </ComposerPopoverAnchor>
           ) : null
@@ -1138,10 +1156,7 @@ function EditableThreadComposer(props: ThreadComposerProps) {
         ) : null}
 
         <ThreadComposerSurface chrome={props.chrome}>
-          <ComposerDictationError
-            error={voiceInput.state.phase === "error" ? voiceInput.state.error : null}
-            onDismiss={voiceInput.cancel}
-          />
+          {showsCommandMenu ? dictationError : null}
           {showAttachmentStrip ? editingAttachments : null}
           {attachmentBlockReason !== null ? (
             <View className="flex-row items-center gap-1.5 px-4 py-1.5">
