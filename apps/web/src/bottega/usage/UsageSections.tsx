@@ -34,6 +34,7 @@ import { useThreadDetailsSectionExpanded } from "~/bottega/composer/threadDetail
 import { nextPoolReset, poolSources } from "~/components/chat/ThreadDetailsUsage.logic";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { useClientSettings } from "~/hooks/useSettings";
+import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { formatContextWindowTokens as tokens } from "~/lib/contextWindow";
 import { cn } from "~/lib/utils";
 import { useEnvironmentScope } from "~/state/session";
@@ -141,11 +142,13 @@ export function ContextSection({
   readonly compaction: ThreadCompaction | null;
 }) {
   const gt = useGT();
+  const locale = useFormattingLocale();
   const detailsId = useId();
   const [ownExpanded, setOwnExpanded] = useState(false);
   const showDetails = expanded ?? ownExpanded;
   const toggleDetails = onToggle ?? (() => setOwnExpanded((value) => !value));
-  const { breakdown, used, max, fill, threshold } = metrics;
+  const { breakdown, used, max, fill, threshold, inputTokens, cachedInputTokens, outputTokens } =
+    metrics;
   const compact = useCompactAction(compaction ?? details, used);
   const label =
     fill !== null
@@ -202,6 +205,23 @@ export function ContextSection({
           </span>
         </div>
         <ContextWindowBar used={used} fill={fill} breakdown={breakdown} label={label} />
+        {inputTokens !== null || outputTokens !== null ? (
+          <div
+            data-composer-usage-tokens="true"
+            className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-2xs text-muted-foreground tabular-nums"
+          >
+            {inputTokens !== null ? (
+              <span>
+                {cachedInputTokens !== null && cachedInputTokens > 0
+                  ? gt`Input: ${{ tokens: inputTokens.toLocaleString(locale) }}, ${{ cached: cachedInputTokens.toLocaleString(locale) }} cached`
+                  : gt`Input: ${{ tokens: inputTokens.toLocaleString(locale) }}`}
+              </span>
+            ) : null}
+            {outputTokens !== null ? (
+              <span>{gt`Output: ${{ tokens: outputTokens.toLocaleString(locale) }}`}</span>
+            ) : null}
+          </div>
+        ) : null}
         {compact.compacting ? (
           <span className="text-2xs text-muted-foreground">
             {gt`Summarizing earlier messages to free up space…`}
