@@ -134,14 +134,20 @@ function ProviderCustomColorPicker(props: {
                 type="button"
                 size="icon-sm"
                 variant="outline"
-                className={normalized ? "forced-colors:forced-color-adjust-none" : undefined}
                 style={normalized ? { backgroundColor: normalized } : undefined}
                 aria-label={triggerLabel}
               >
                 {normalized ? (
-                  <span className="sr-only">
-                    <T>Change accent color</T>
-                  </span>
+                  <>
+                    <span className="sr-only">
+                      <T>Change accent color</T>
+                    </span>
+                    <span
+                      aria-hidden
+                      className="absolute inset-1 hidden rounded-sm forced-color-adjust-none forced-colors:block"
+                      style={{ backgroundColor: normalized }}
+                    />
+                  </>
                 ) : (
                   <PaletteIcon className="size-3.5" aria-hidden />
                 )}
