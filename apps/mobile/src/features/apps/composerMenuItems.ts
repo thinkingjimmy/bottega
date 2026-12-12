@@ -36,7 +36,7 @@ import type {
   ServerProviderSkill,
   ThreadId,
 } from "@t3tools/contracts";
-import type { ComposerTrigger } from "@t3tools/shared/composerTrigger";
+import { isTriggerAtPromptStart, type ComposerTrigger } from "@t3tools/shared/composerTrigger";
 import { insertRankedSearchResult, normalizeSearchQuery } from "@t3tools/shared/searchRanking";
 import { USAGE_LIMITS_COMMAND } from "@t3tools/shared/usageLimits";
 import { msg } from "gt-react-native";
@@ -293,7 +293,7 @@ export function buildComposerMenuItems(
     const commandItems = buildComposerSlashCommandItems(
       {
         query: q,
-        atMessageStart: trigger.rangeStart === 0,
+        atMessageStart: isTriggerAtPromptStart(draftMessage, trigger),
         hasThread,
         hasCompactableConversation,
         offersUsageLimits,
