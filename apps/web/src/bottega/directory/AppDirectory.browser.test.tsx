@@ -7,24 +7,24 @@
 
 import "~/index.css";
 
-import { expect, it, vi } from "vite-plus/test";
+import { RegistryProvider } from "@effect/atom-react";
+import { expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
+import { environmentCatalog } from "~/connection/catalog";
 import { render } from "../../../test/render";
 import { AppDirectory } from "./AppDirectory";
 
-vi.mock(import("~/connection/catalog"), async (original) => {
-  const { environmentCatalog } = await original();
-  const { Atom } = await import("effect/reactivity");
-  return {
-    environmentCatalog: {
-      ...environmentCatalog,
-      catalogValueAtom: Atom.make({ isReady: true, entries: new Map() }),
-    },
-  };
-});
+function BuiltinApps() {
+  const catalog = { isReady: true, entries: new Map() };
+  return (
+    <RegistryProvider initialValues={[[environmentCatalog.catalogValueAtom, catalog]]}>
+      <AppDirectory />
+    </RegistryProvider>
+  );
+}
 
 it("tabs from Space to Pull Requests without a second stop on the Space card", async () => {
-  await using screen = await render(<AppDirectory />, { router: "/apps" });
+  await using screen = await render(<BuiltinApps />, { router: "/apps" });
 
   await userEvent.tab();
   await expect.element(screen.getByRole("link", { name: /^Space\b/ })).toHaveFocus();
@@ -33,7 +33,7 @@ it("tabs from Space to Pull Requests without a second stop on the Space card", a
 });
 
 it("routes clicks on the Space preview and action to the same listing", async () => {
-  await using screen = await render(<AppDirectory />, { router: "/apps" });
+  await using screen = await render(<BuiltinApps />, { router: "/apps" });
   const workspace = screen.getByRole("region", { name: "Workspace" });
   const link = workspace.getByRole("link", { name: /^Space\b/ }).element();
 
