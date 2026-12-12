@@ -1,14 +1,17 @@
 /**
  * [INPUT]: Enabled tabs, persisted slot preferences, and multi-host pinned Apps/Base summaries.
- * [OUTPUT]: Unit tests for 1+2+1 dock slot resolution, Slot 2/3 mutual exclusion, E2 Slot 4 memory, and preference sanitization.
+ * [OUTPUT]: Checks dock slot resolution, saved and live pins, menu choices, and preference sanitization.
  * [POS]: Covers shared mobile bottom dock logic across iOS and Android.
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import { ConnectionBlockedError } from "@t3tools/client-runtime/connection";
 import { BOTTEGA_BASE_APP_ID, EnvironmentId, ProjectId, type AppSummary } from "@t3tools/contracts";
+import { AsyncResult } from "effect/reactivity";
 import { describe, expect, it } from "vite-plus/test";
 
 import { PullRequestGlyph } from "../../pull-requests/pullRequestGlyphs";
+import { dockAccessDenied } from "./homeDockPinCache";
 import {
   collectPinnedDockApps,
   homeDockTargetKey,
@@ -93,8 +96,32 @@ describe("collectPinnedDockApps", () => {
   });
 
   it("retains loaded host catalogs across transient session/list failures and clears on denial or removal", () => {
-    const initial = reconcileHostDockCatalog(new Map(), [
-      { environmentId: ENV, canRead: true, denied: false, apps: [BASE_SUMMARY] },
+    const offline = {
+      environmentId: ENV,
+      denied: false,
+      apps: null,
+      cachedApps: [{ ...BASE_SUMMARY, pinned: false }],
+    };
+    const restored = reconcileHostDockCatalog(new Map(), [offline]);
+    expect(collectPinnedDockApps(restored.entries).map((item) => item.name)).toEqual(["Tasks"]);
+
+    // Disabling a computer preserves its cache. Removing it invalidates saved selections.
+    const disabled = reconcileHostDockCatalog(
+      restored.byEnvironment,
+      [],
+      undefined,
+      new Set([ENV]),
+    );
+    expect(disabled.entries).toEqual([]);
+    const enabled = reconcileHostDockCatalog(
+      disabled.byEnvironment,
+      [offline],
+      disabled.unavailableEnvironmentIds,
+    );
+    expect(enabled.entries).toEqual(restored.entries);
+
+    const initial = reconcileHostDockCatalog(restored.byEnvironment, [
+      { ...offline, apps: [BASE_SUMMARY] },
     ]);
     expect(collectPinnedDockApps(initial.entries, LABELS.base).map((item) => item.name)).toEqual([
       "Base",
@@ -104,7 +131,7 @@ describe("collectPinnedDockApps", () => {
 
     // Transient session refresh failure keeps the last displayed catalog and authoritative readiness.
     const afterSessionFailure = reconcileHostDockCatalog(initial.byEnvironment, [
-      { environmentId: ENV, canRead: false, denied: false, apps: null },
+      { environmentId: ENV, denied: false, apps: null },
     ]);
     expect(
       collectPinnedDockApps(afterSessionFailure.entries, LABELS.base).map((item) => item.name),
@@ -113,11 +140,10 @@ describe("collectPinnedDockApps", () => {
 
     // Unpinning empties the catalog; a subsequent failed refresh must keep it authoritative so the saved slot stays evicted.
     const afterUnpin = reconcileHostDockCatalog(afterSessionFailure.byEnvironment, [
-      { environmentId: ENV, canRead: true, denied: false, apps: [] },
+      { environmentId: ENV, denied: false, apps: [] },
     ]);
-    const afterFailedRefresh = reconcileHostDockCatalog(afterUnpin.byEnvironment, [
-      { environmentId: ENV, canRead: true, denied: false, apps: null },
-    ]);
+    const afterFailedRefresh = reconcileHostDockCatalog(afterUnpin.byEnvironment, [offline]);
+    expect(collectPinnedDockApps(afterFailedRefresh.entries)).toEqual([]);
     expect(afterFailedRefresh.readyEnvironmentIds.has(ENV)).toBe(true);
     const baseTarget = collectPinnedDockApps(initial.entries, LABELS.base)[0]!.target;
     const resolvedAfterFailure = resolveHomeDockSlots({
@@ -134,12 +160,24 @@ describe("collectPinnedDockApps", () => {
       { kind: "tab", tab: "issues" },
     ]);
 
-    // Explicit scope denial and host removal both clear the cached catalog and evict saved slots.
+    // A credential can be refused before the first session lookup.
+    const failure = new ConnectionBlockedError({
+      reason: "authentication",
+      detail: "Credential revoked",
+      hop: "server",
+    });
     const afterDenial = reconcileHostDockCatalog(afterSessionFailure.byEnvironment, [
-      { environmentId: ENV, canRead: false, denied: true, apps: null },
+      { ...offline, denied: dockAccessDenied(AsyncResult.initial(), failure) },
     ]);
     expect(afterDenial.entries).toEqual([]);
     expect(afterDenial.unavailableEnvironmentIds.has(ENV)).toBe(true);
+    const pending = reconcileHostDockCatalog(
+      afterDenial.byEnvironment,
+      [offline],
+      afterDenial.unavailableEnvironmentIds,
+    );
+    expect(pending.entries).toEqual([]);
+    expect(pending.unavailableEnvironmentIds.has(ENV)).toBe(true);
     const resolvedAfterDenial = resolveHomeDockSlots({
       enabledTabs: ["threads", "pullRequests", "issues"],
       selectedTab: "threads",
@@ -165,8 +203,7 @@ describe("collectPinnedDockApps", () => {
     expect(afterRemoval.entries).toEqual([]);
     expect(afterRemoval.byEnvironment.size).toBe(0);
     expect(afterRemoval.unavailableEnvironmentIds.has(ENV)).toBe(true);
-    // Subsequent reconciliation while the host remains absent from projects still marks it unavailable
-    // even if the host stays in the enabled environment catalog.
+    // A later refresh must not revive a removed computer's saved slots.
     const afterNextRefresh = reconcileHostDockCatalog(
       afterRemoval.byEnvironment,
       [],
@@ -240,13 +277,14 @@ describe("resolveHomeDockSlots & menus", () => {
       ["overflow", "Expense Log", true],
     ]);
 
-    const switcher = resolveOverflowSwitcherOptions({
+    const choices = {
       direct: state.direct,
       remembered: state.remembered,
       enabledTabs: ["threads", "pullRequests", "issues"],
       pinnedApps: pinned,
       labels: LABELS,
-    });
+    } as const;
+    const switcher = resolveOverflowSwitcherOptions(choices);
     expect(switcher.items.map((item) => [item.label, item.isSelected])).toEqual([
       ["Tasks", false],
       ["Expense Log", true],
@@ -254,6 +292,9 @@ describe("resolveHomeDockSlots & menus", () => {
     ]);
     expect(switcher.settingsItem.label).toBe("Settings");
     expect(switcher.settingsItem.isSelected).toBe(false);
+    // A saved selection alone cannot establish that the app is still pinned.
+    const empty = resolveOverflowSwitcherOptions({ ...choices, pinnedApps: [] });
+    expect(empty.items.map((item) => item.label)).toEqual(["Issues"]);
   });
 
   it("backfills unpinned direct slots, falls Slot 4 back to Settings, and validates catalog readiness per host", () => {

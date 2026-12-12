@@ -1,16 +1,17 @@
 /**
- * [INPUT]: Enabled navigation tabs, persisted home dock slot preferences, live pinned Apps/Base catalog, and localized labels.
+ * [INPUT]: Enabled navigation tabs, saved dock slots, live and cached App and Base pins, and localized labels.
  * [OUTPUT]: Resolved 1+2+1 bottom dock slots, E2 remembered overflow switcher options, Slot 2/3 replacement choices, and preference sanitizers.
  * [POS]: Pure cross-platform state model shared by AndroidHomeDock and iOS WorkspaceTabDock.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import type { AppSummary, EnvironmentId, ProjectId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import { BOTTEGA_BASE_APP_ID, baseTableRoute } from "@t3tools/contracts/baseRoutes";
 
 import type { AppSymbolName } from "../../../components/ui/AppSymbol";
 import type { NavigationTab } from "../../layout/workspace/navigation-tab-order";
 import { PullRequestGlyph } from "../../pull-requests/pullRequestGlyphs";
+import type { DockAppSummary } from "./homeDockPinCache";
 
 export type HomeDockDirectTab = "pullRequests" | "issues";
 export type HomeDockBuiltInTab = HomeDockDirectTab | "settings";
@@ -182,51 +183,56 @@ function resolveAppKind(target: HomeDockAppTarget): HomeDockAppKind {
 
 export interface HostDockCatalogEntry {
   readonly environmentId: EnvironmentId;
-  readonly apps: ReadonlyArray<AppSummary>;
+  readonly apps: readonly DockAppSummary[];
 }
 
 export interface HostDockCatalogInput {
   readonly environmentId: EnvironmentId;
-  readonly canRead: boolean;
   readonly denied: boolean;
-  readonly apps: ReadonlyArray<AppSummary> | null;
+  readonly apps: readonly DockAppSummary[] | null;
+  readonly cachedApps?: readonly DockAppSummary[] | null;
 }
 
 export interface ReconciledHostDockCatalog {
   readonly entries: readonly HostDockCatalogEntry[];
-  readonly byEnvironment: ReadonlyMap<EnvironmentId, ReadonlyArray<AppSummary>>;
+  readonly byEnvironment: ReadonlyMap<EnvironmentId, readonly DockAppSummary[]>;
+  readonly knownEnvironmentIds: ReadonlySet<EnvironmentId>;
   readonly readyEnvironmentIds: ReadonlySet<EnvironmentId>;
   readonly unavailableEnvironmentIds: ReadonlySet<EnvironmentId>;
 }
 
 export function reconcileHostDockCatalog(
-  previous: ReadonlyMap<EnvironmentId, ReadonlyArray<AppSummary>>,
+  previous: ReadonlyMap<EnvironmentId, readonly DockAppSummary[]>,
   hosts: readonly HostDockCatalogInput[],
   previousUnavailable?: ReadonlySet<EnvironmentId>,
+  registeredEnvironmentIds?: ReadonlySet<EnvironmentId>,
 ): ReconciledHostDockCatalog {
   const entries: HostDockCatalogEntry[] = [];
-  const byEnvironment = new Map<EnvironmentId, ReadonlyArray<AppSummary>>();
+  const byEnvironment = new Map<EnvironmentId, readonly DockAppSummary[]>();
   const readyEnvironmentIds = new Set<EnvironmentId>();
   const unavailableEnvironmentIds = new Set<EnvironmentId>();
   const presentEnvironmentIds = new Set<EnvironmentId>();
 
   for (const host of hosts) {
     presentEnvironmentIds.add(host.environmentId);
-    if (host.denied) {
+    // A removed or denied computer must answer again before any of its shortcuts can return.
+    if (host.denied || (host.apps === null && previousUnavailable?.has(host.environmentId))) {
       unavailableEnvironmentIds.add(host.environmentId);
       continue;
     }
-    const apps = host.canRead
-      ? (host.apps ?? previous.get(host.environmentId) ?? null)
-      : (previous.get(host.environmentId) ?? null);
+    const apps = host.apps ?? previous.get(host.environmentId) ?? host.cachedApps ?? null;
     if (apps === null) continue;
     entries.push({ environmentId: host.environmentId, apps });
     byEnvironment.set(host.environmentId, apps);
     readyEnvironmentIds.add(host.environmentId);
   }
 
+  // Disabled computers are still registered and keep their pins for a later offline restart.
   for (const environmentId of previous.keys()) {
-    if (!presentEnvironmentIds.has(environmentId)) {
+    if (
+      !presentEnvironmentIds.has(environmentId) &&
+      !registeredEnvironmentIds?.has(environmentId)
+    ) {
       unavailableEnvironmentIds.add(environmentId);
     }
   }
@@ -241,6 +247,7 @@ export function reconcileHostDockCatalog(
   return {
     entries,
     byEnvironment,
+    knownEnvironmentIds: presentEnvironmentIds,
     readyEnvironmentIds,
     unavailableEnvironmentIds,
   };

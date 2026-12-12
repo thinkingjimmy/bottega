@@ -1,14 +1,13 @@
 /**
- * [INPUT]: Mobile preferences, enabled navigation tabs, connected environments, and live host App catalogs.
+ * [INPUT]: Mobile preferences, enabled navigation tabs, enabled computers, and live and cached dock pins.
  * [OUTPUT]: Shared reactive hook providing resolved 1+2+1 home dock state, menu options, and slot mutation/navigation actions.
  * [POS]: Backs both AndroidHomeDock and iOS WorkspaceTabDock with one synchronized pin catalog and preference model.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import { useAtomValue } from "@effect/atom-react";
+import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import { useNavigation } from "@react-navigation/native";
 import { enabledEnvironmentIds } from "@t3tools/client-runtime/state/connections";
-import { sessionDeniesScope } from "@t3tools/client-runtime/state/session";
 import {
   AuthOrchestrationReadScope,
   type AppSummary,
@@ -19,12 +18,13 @@ import { AsyncResult, Atom } from "effect/reactivity";
 import { useGT } from "gt-react-native";
 
 import { environmentCatalog } from "../../../connection/catalog";
+import { connectionAtomRuntime } from "../../../connection/runtime";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../../state/preferences";
-import { environmentProjects } from "../../../state/projects";
 import { environmentSession, sessionHasScope } from "../../../state/session";
 import { useAtomCommand } from "../../../state/use-atom-command";
 import type { NavigationTab } from "../../layout/workspace/navigation-tab-order";
 import { mobileApps } from "../mobileApps";
+import { dockAccessDenied, syncHomeDockPins } from "./homeDockPinCache";
 import {
   collectPinnedDockApps,
   reconcileHostDockCatalog,
@@ -39,61 +39,71 @@ import {
   type ReconciledHostDockCatalog,
 } from "./homeDockSlots.logic";
 
-const EMPTY_CATALOG: ReconciledHostDockCatalog = {
-  entries: [],
-  byEnvironment: new Map<EnvironmentId, ReadonlyArray<AppSummary>>(),
-  readyEnvironmentIds: new Set<EnvironmentId>(),
-  unavailableEnvironmentIds: new Set<EnvironmentId>(),
-};
+type DockCatalog = readonly AppSummary[] | "denied" | null;
 
-interface HostAppsSnapshot extends ReconciledHostDockCatalog {
-  readonly knownEnvironmentIds?: ReadonlySet<EnvironmentId> | undefined;
-}
+const dockAccessAtom = Atom.family((environmentId: EnvironmentId) =>
+  Atom.make((get) => {
+    const session = get(environmentSession.sessionStateAtom(environmentId));
+    const state = AsyncResult.getOrElse(
+      get(environmentCatalog.stateAtom(environmentId)),
+      () => null,
+    );
+    if (dockAccessDenied(session, state?.lastFailure ?? null)) return "denied";
+    return sessionHasScope(session, AuthOrchestrationReadScope) ? "granted" : "pending";
+  }),
+);
 
-const EMPTY_SNAPSHOT: HostAppsSnapshot = EMPTY_CATALOG;
+const hostDockAppsAtom = Atom.family((environmentId: EnvironmentId) => {
+  const source = Atom.make((get): DockCatalog => {
+    const access = get(dockAccessAtom(environmentId));
+    if (access === "denied") return "denied";
+    const previous = Option.getOrNull(get.self<DockCatalog>());
+    if (access !== "granted") return previous;
+    const list = get(mobileApps.appList({ environmentId, input: {} }));
+    return AsyncResult.isSuccess(list) && !list.waiting ? list.value : previous;
+  });
+  const cache = connectionAtomRuntime.atom((get) => syncHomeDockPins(environmentId, get(source)));
 
-const hostAppsSnapshotAtom = Atom.make((get): HostAppsSnapshot => {
-  const previousSnapshot = Option.getOrElse(get.self<HostAppsSnapshot>(), () => EMPTY_SNAPSHOT);
+  return Atom.make((get): HostDockCatalogInput | null => {
+    const apps = get(source);
+    const saved = get(cache);
+    // The saved slot may predate an unpin or access denial in the local cache.
+    if (apps === null && AsyncResult.isInitial(saved)) return null;
+    return {
+      environmentId,
+      denied: apps === "denied",
+      apps: apps === "denied" ? null : apps,
+      cachedApps: AsyncResult.getOrElse(saved, () => null),
+    };
+  });
+});
+
+const hostAppsSnapshotAtom = Atom.make((get): ReconciledHostDockCatalog => {
+  const previous = Option.getOrUndefined(get.self<ReconciledHostDockCatalog>());
   const catalog = get(environmentCatalog.catalogValueAtom);
-  const knownEnvironmentIds = catalog.isReady ? new Set(enabledEnvironmentIds(catalog)) : undefined;
-  const projects = get(environmentProjects.projectsAtom);
-  const envIds: EnvironmentId[] = [];
-  const seen = new Set<EnvironmentId>();
-  for (const project of projects) {
-    if (!seen.has(project.environmentId)) {
-      seen.add(project.environmentId);
-      envIds.push(project.environmentId);
+  const hosts = Array.from(enabledEnvironmentIds(catalog), (id) =>
+    get(hostDockAppsAtom(id)),
+  ).filter((host) => host !== null);
+  return reconcileHostDockCatalog(
+    previous?.byEnvironment ?? new Map(),
+    hosts,
+    previous?.unavailableEnvironmentIds,
+    new Set(catalog.entries.keys()),
+  );
+}).pipe(Atom.keepAlive, Atom.withLabel("mobile:home-dock:pinned-apps"));
+
+// The dock stays mounted. Give each menu opening its own chance to revalidate a stale or failed list.
+const menuPinsAtom = Atom.make((get) => {
+  for (const environmentId of get(hostAppsSnapshotAtom).knownEnvironmentIds) {
+    if (get(dockAccessAtom(environmentId)) === "granted") {
+      get(mobileApps.appList({ environmentId, input: {} }, "home-dock-menu"));
     }
   }
-  if (envIds.length === 0) {
-    const reconciled = reconcileHostDockCatalog(
-      previousSnapshot.byEnvironment,
-      [],
-      previousSnapshot.unavailableEnvironmentIds,
-    );
-    return { ...reconciled, knownEnvironmentIds };
-  }
+});
 
-  const hosts: HostDockCatalogInput[] = [];
-  for (const environmentId of envIds) {
-    const session = get(environmentSession.sessionStateAtom(environmentId));
-    const denied = sessionDeniesScope(session, AuthOrchestrationReadScope);
-    const canRead = !denied && sessionHasScope(session, AuthOrchestrationReadScope);
-    const apps = canRead
-      ? AsyncResult.getOrElse(get(mobileApps.appList({ environmentId, input: {} })), () => null)
-      : null;
-    hosts.push({ environmentId, canRead, denied, apps });
-  }
-
-  return {
-    ...reconcileHostDockCatalog(
-      previousSnapshot.byEnvironment,
-      hosts,
-      previousSnapshot.unavailableEnvironmentIds,
-    ),
-    knownEnvironmentIds,
-  };
-}).pipe(Atom.keepAlive, Atom.withLabel("mobile:home-dock:pinned-apps"));
+export function useHomeDockMenuRefresh() {
+  useAtomMount(menuPinsAtom);
+}
 
 export function useHomeDockSlots(options: {
   readonly enabledTabs: readonly NavigationTab[];

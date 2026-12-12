@@ -16,6 +16,8 @@ export const ClientCacheKind = Schema.Literals([
   "server-config",
   "vcs-refs",
   "project-favicon",
+  // bottega: Clear dock shortcuts with the rest of their computer's cache.
+  "home-dock",
   "pull-request",
 ]);
 export type ClientCacheKind = typeof ClientCacheKind.Type;
