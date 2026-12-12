@@ -4,6 +4,8 @@ import {
   type AuthSessionState,
   type ServerConfig,
 } from "@t3tools/contracts";
+// bottega: Match client visibility when linked-environments is hidden in BOTTEGA_HIDDEN_FEATURES.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -82,7 +84,8 @@ describe("createThreadRowPermissionsAtom", () => {
       canOperateThread: true,
       triageOnly: false,
       canShareWithGuest: true,
-      canMoveThreads: true,
+      // bottega: linked-environments is hidden in BOTTEGA_HIDDEN_FEATURES.
+      canMoveThreads: !isHidden("linked-environments"),
     });
     expect(granted.get(ENV_B)).toBe(previousB);
 

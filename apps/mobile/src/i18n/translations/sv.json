@@ -1385,7 +1385,6 @@
   "1bd9dfcadea4c554": ["Kör ", ["groups"]],
   "1beaf4a85c14844b": "Parkopplingskod",
   "1c044052eb832c83": ["Logga in på ", ["product"], " för att ansluta den här miljön."],
-  "1c1929d5704758d3": "Länkade miljöer",
   "1c536540feb64924": "Uppdatera köat meddelande",
   "1c58480c6ab4f8f5": [
     [
@@ -6149,6 +6148,7 @@
     ]
   ],
   "770878424f70f1ce": "Läs trådkonfigurationen",
+  "771962ef67527f6f": "Mellanslag för att använda",
   "772245fdd12318ab": "användningsstaplar",
   "7727e51950850a6e": "Körningar fortsätter en konversation. Om den tas bort tas även den här uppgiften bort.",
   "7737084b366844d3": [
@@ -6879,7 +6879,6 @@
   "83b0225b2d79b155": "Vibrera medan svar strömmas in.",
   "83c448ff4958b14c": "App",
   "83d282f3430621a8": "Kopiera bild-URL",
-  "83d4b58f3b272668": "Röstinspelningar är begränsade till fem minuter.",
   "83deabb11b24d127": "Webbläsarvisaren kunde inte läsas in. Återanslut för att försöka igen.",
   "83e4e78fbe042194": "Kunde inte läsa DPoP-bevisnyckeln.",
   "83ed1551f2c3d1be": "Aktivera aviseringar i systeminställningarna för att visa pågående agentaktivitet.",
@@ -10791,7 +10790,6 @@
   "c7931b9f43618117": "Direktanslutning",
   "c799e4f42463451c": "Ta bort miljön",
   "c79c264491fe6fdf": "Användarnamn",
-  "c7bf5f50c9f01bd4": "Låt agenter på en dator arbeta på dina andra datorer, och deras på den. Aktivera det på varje dator. När det är av startar inget nytt via en länk; pågående uppgifter slutförs.",
   "c7d81854deaeea8d": "Ingen markering",
   "c7e754bdace59255": ["Den kan vara borttagen eller inte finnas på ", ["environment"], "."],
   "c800cb87b7a3067d": "Android-emulatorns skärm",

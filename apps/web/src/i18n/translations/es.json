@@ -6190,6 +6190,7 @@
   "3fd09d59d28b6cff": "Use this computer from anywhere",
   "3fe420ed9b5bdb75": "Ejecutar ahora",
   "3fe7f357b504912f": "Se revocó el consentimiento de voz.",
+  "3fe91fa543770231": "Configurar…",
   "3fe9728594a7340c": "Limpiar filtros",
   "3fee85a44fb6e14e": "No se pudieron cargar las solicitudes de equipos.",
   "3fefb8cc98706b0e": [
@@ -7925,7 +7926,6 @@
     ]
   ],
   "50fbd8d1734a2f2a": "Transcribiendo…",
-  "5100b41c18d510a4": "beta vincular otra máquina vps agentes pares trabajar allí delegar",
   "51010804cdb18f40": "Abrir vistas previas en el navegador y automatizar el navegador del host.",
   "5103edea2c6ef17d": "Actualizando los resultados del ACP Registry.",
   "5104a3fd52b9baa2": ["Configurar ", ["agent"]],
@@ -13061,7 +13061,6 @@
   "83c448ff4958b14c": "Aplicación",
   "83ca942c7163904f": "Combina los repositorios coincidentes de distintos entornos.",
   "83d23a73a0803165": "Audio no disponible",
-  "83d4b58f3b272668": "Las grabaciones de voz están limitadas a cinco minutos.",
   "83df3974f69b8f9e": "No se pudo restablecer la instancia del proveedor",
   "83e9890e28774019": "Etiqueta de versión",
   "83f1507db48c66df": "se restablece ahora",
@@ -13400,7 +13399,6 @@
   "87e975b43ae0f3b2": ["Celda ", ["number"]],
   "87f474254f5564fe": "Desactivado en la configuración.",
   "87f5a4a50c13781c": "Transcripción de prueba",
-  "87f5d0c61b335f38": "Consulta el uso en ChatGPT con tu cuenta conectada.",
   "87fb0a5eaba4f3c3": ["En ejecución: ", ["url"]],
   "880416cf8c4578ec": "No se pudo añadir la carpeta",
   "8808ccb28390d7b6": [
@@ -15886,6 +15884,7 @@
   "a33947f17a81a235": "Aprobar",
   "a34017c7bb90d72b": "Usa Hacer captura en la paleta de comandos para elegir una ventana.",
   "a341e665c0919cf8": [["step"], " está trabajando"],
+  "a348c948219c6dbf": "Restaurar el frontend incluido",
   "a34a786b38317a5a": "Introduce una URL http o https que contenga %s. Hasta entonces, las búsquedas usan DuckDuckGo.",
   "a34ef1f51c97fcba": "Cambiar a vista de cuadrícula",
   "a35015b99f6767d7": "Los entornos SSH solo están disponibles en la app de escritorio.",
@@ -16675,6 +16674,7 @@
   "ab732b0fa2fbcd09": "Transcripción en streaming",
   "ab8222ce9132da09": "Descripción",
   "ab83e8515a739c23": "Arrastra un más sobre una máquina para vincularlas.",
+  "ab87d14b862648c5": "Este generador de texto ya no existe.",
   "ab8c13ed56c1c28b": "Sugerir el siguiente prompt",
   "aba29d437ae25c42": "Preferencias",
   "aba29e77e52bca46": "Eliminar",
@@ -18733,16 +18733,6 @@
   "bfe64d19a9ab2aa8": "Lista para fusionar",
   "bfea440b9c1f4c9d": "Guardar cambios",
   "bfec903268f98568": "fallido",
-  "bff0033ea41eb38e": [
-    "Permite que los agentes de aquí trabajen en tus otras máquinas, y los de ellas aquí. Actívalo en cada máquina y luego vincúlalas en",
-    " ",
-    {
-      "c": "Conexiones",
-      "i": 1,
-      "t": "Link"
-    },
-    ". Mientras esté desactivado, no se inicia nada nuevo a través de un vínculo; las tareas en curso terminan."
-  ],
   "bff148052d4f9ff3": ["En ", ["label"], " a través de ", ["via"]],
   "bff2cac3aec08574": "Descargando…",
   "bff56e91e88129a9": "Inspeccionar enlaces de emparejamiento y clientes autorizados.",
@@ -20336,6 +20326,7 @@
   "cfb1a85746fe42a4": "Dando estrella…",
   "cfb5a6c51e948b3f": "Este enlace no indica de qué ejecución proviene.",
   "cfbbe439fd61d6dd": "Cuenta de ChatGPT que conectar",
+  "cfbdf75fdb0c8102": "Frontend personalizado",
   "cfc0a563a750ab00": "Hora de ejecución no válida",
   "cfc3016eac06d8e0": "Control total",
   "cfc3f175863ddf0f": "Detenido",
@@ -21661,6 +21652,7 @@
   "dcd6d2153897f9d9": "Mensaje del usuario",
   "dce85eef4a49db6c": ["Xcode y el simulador de iOS están disponibles en ", ["host"], "."],
   "dce9a5486e536bcd": "Aplicación",
+  "dcefaa8ae3ee40f0": "Bottega no puede mostrar los límites de las conexiones de ChatGPT. Consulta tu uso en ChatGPT o usa un inicio de sesión con suscripción de Codex CLI para ver los límites aquí.",
   "dcf7fd3cc178c7d3": "Tarea en pausa",
   "dcfb78b72269e855": ["Continuó durante ", ["duration"]],
   "dd05e52097323d6a": "Lee su historial de sesiones.",

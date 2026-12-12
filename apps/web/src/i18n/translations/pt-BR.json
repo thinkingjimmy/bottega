@@ -6178,6 +6178,7 @@
   "3fd09d59d28b6cff": "Use this computer from anywhere",
   "3fe420ed9b5bdb75": "Executar agora",
   "3fe7f357b504912f": "O consentimento de voz foi revogado.",
+  "3fe91fa543770231": "Configurar…",
   "3fe9728594a7340c": "Limpar filtros",
   "3fee85a44fb6e14e": "Não foi possível carregar as solicitações de máquinas.",
   "3fefb8cc98706b0e": [
@@ -7918,7 +7919,6 @@
     " atualizados"
   ],
   "50fbd8d1734a2f2a": "Transcrevendo…",
-  "5100b41c18d510a4": "beta vincular outra máquina vps par agentes trabalham lá delegar",
   "51010804cdb18f40": "Abrir pré-visualizações no navegador e hospedar automação de navegador.",
   "5103edea2c6ef17d": "Atualizando os resultados do ACP Registry.",
   "5104a3fd52b9baa2": ["Configurar ", ["agent"]],
@@ -13059,7 +13059,6 @@
   "83c448ff4958b14c": "Aplicativo",
   "83ca942c7163904f": "Combina repositórios correspondentes entre ambientes.",
   "83d23a73a0803165": "Áudio indisponível",
-  "83d4b58f3b272668": "As gravações de voz são limitadas a cinco minutos.",
   "83df3974f69b8f9e": "Não foi possível redefinir a instância do provedor",
   "83e9890e28774019": "Pílula de versão",
   "83f1507db48c66df": "renova agora",
@@ -13392,7 +13391,6 @@
   "87e975b43ae0f3b2": ["Célula ", ["number"]],
   "87f474254f5564fe": "Desativado nas configurações.",
   "87f5a4a50c13781c": "Transcrição de teste",
-  "87f5d0c61b335f38": "Veja o uso no ChatGPT com sua conta conectada.",
   "87fb0a5eaba4f3c3": ["Em execução: ", ["url"]],
   "880416cf8c4578ec": "Falha ao adicionar a pasta",
   "8808ccb28390d7b6": [
@@ -15895,6 +15893,7 @@
   "a33947f17a81a235": "Aprovar",
   "a34017c7bb90d72b": "Use Tirar snapshot na paleta de comandos para escolher uma janela.",
   "a341e665c0919cf8": [["step"], " está trabalhando"],
+  "a348c948219c6dbf": "Restaurar o frontend incluído",
   "a34a786b38317a5a": "Informe uma URL http ou https que contenha %s. Até lá, as pesquisas usam o DuckDuckGo.",
   "a34ef1f51c97fcba": "Mudar para visualização em grade",
   "a35015b99f6767d7": "Ambientes SSH só estão disponíveis no app para desktop.",
@@ -16693,6 +16692,7 @@
   "ab732b0fa2fbcd09": "Transcrição em streaming",
   "ab8222ce9132da09": "Descrição",
   "ab83e8515a739c23": "Arraste um mais sobre uma máquina para vinculá-las.",
+  "ab87d14b862648c5": "Este gerador de texto não existe mais.",
   "ab8c13ed56c1c28b": "Sugerir próximo prompt",
   "aba29d437ae25c42": "Preferências",
   "aba29e77e52bca46": "Excluir",
@@ -18736,16 +18736,6 @@
   "bfe64d19a9ab2aa8": "Pronto para merge",
   "bfea440b9c1f4c9d": "Salvar alterações",
   "bfec903268f98568": "com falha",
-  "bff0033ea41eb38e": [
-    "Permite que os agentes daqui trabalhem nas suas outras máquinas, e os delas aqui. Ative em cada máquina e depois vincule-as em",
-    " ",
-    {
-      "c": "Conexões",
-      "i": 1,
-      "t": "Link"
-    },
-    ". Enquanto desativado, nada novo começa por um vínculo; as tarefas em execução terminam."
-  ],
   "bff148052d4f9ff3": ["Em ", ["label"], " via ", ["via"]],
   "bff2cac3aec08574": "Baixando…",
   "bff56e91e88129a9": "Inspecionar links de pareamento e clientes autorizados.",
@@ -20345,6 +20335,7 @@
   "cfb1a85746fe42a4": "Dando estrela…",
   "cfb5a6c51e948b3f": "Este link não diz de qual execução isto vem.",
   "cfbbe439fd61d6dd": "Conta do ChatGPT a conectar",
+  "cfbdf75fdb0c8102": "Frontend personalizado",
   "cfc0a563a750ab00": "Horário de execução inválido",
   "cfc3016eac06d8e0": "Controle total",
   "cfc3f175863ddf0f": "Parado",
@@ -21683,6 +21674,7 @@
   "dcd6d2153897f9d9": "Mensagem do usuário",
   "dce85eef4a49db6c": ["O Xcode e o iOS Simulator estão disponíveis em ", ["host"], "."],
   "dce9a5486e536bcd": "Aplicativo",
+  "dcefaa8ae3ee40f0": "O Bottega não consegue mostrar os limites das conexões do ChatGPT. Veja seu uso no ChatGPT ou use um login de assinatura do Codex CLI para ver os limites aqui.",
   "dcf7fd3cc178c7d3": "Tarefa pausada",
   "dcfb78b72269e855": ["Continuou por ", ["duration"]],
   "dd05e52097323d6a": "Lê o histórico de sessões.",

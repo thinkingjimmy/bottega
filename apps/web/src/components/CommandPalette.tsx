@@ -1592,7 +1592,13 @@ function OpenCommandPaletteDialog(props: {
   }
 
   const desktopBridge = window.desktopBridge;
-  if (desktopBridge?.chooseCustomFrontend && desktopBridge.restoreBundledFrontend) {
+  // bottega: Hide the custom frontend command palette entry until approved by the product owner.
+  if (
+    !isHidden("custom-desktop-frontend-palette") &&
+    !isHidden("custom-desktop-frontend") &&
+    desktopBridge?.chooseCustomFrontend &&
+    desktopBridge.restoreBundledFrontend
+  ) {
     const { chooseCustomFrontend, restoreBundledFrontend } = desktopBridge;
     actionItems.push({
       kind: "submenu",

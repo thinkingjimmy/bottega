@@ -2788,7 +2788,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
         // The projected goal records this pause across provider process restarts.
         const goalsPausedForWake = new Set<string>();
         // Threads loaded to continue a run a server restart cut off, until that run's turn starts.
-        // Codex continues an active goal on load in a turn no run owns. T3 stops that turn and keeps
+        // Codex continues an active goal on load in a turn no run owns. Bottega stops that turn and keeps
         // the goal active for the run's turn. Until Codex accepts the load, another writer can own
         // the thread, so a load that ends before then pauses the goal once such a turn shows up.
         const restartLoads = new Map<
@@ -8915,7 +8915,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
           const owned = () => restartLoads.get(threadId) === load;
           if (!owned()) return;
           if (!load.loaded) {
-            // No answer yet: the goal is not T3's to pause, and Stop does not wait for Codex.
+            // No answer yet: the goal is not Bottega's to pause, and Stop does not wait for Codex.
             if (runEnded) load.ended = true;
             else restartLoads.delete(threadId);
             return;
@@ -9743,7 +9743,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
             function* (unloadInput) {
               const nativeThreadId = yield* getNativeThreadId(unloadInput.providerThread);
               sessionApprovals.delete(nativeThreadId);
-              // Another writer can take an unloaded thread, so its goal is no longer T3's to pause.
+              // Another writer can take an unloaded thread, so its goal is no longer Bottega's to pause.
               restartLoads.delete(nativeThreadId);
               // Archive also unloads, inline and without thread/closed; resumeNativeThread
               // unarchives it on the next turn.

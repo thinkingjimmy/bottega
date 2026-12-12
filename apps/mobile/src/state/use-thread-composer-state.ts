@@ -1,3 +1,4 @@
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { useComposerAttachmentActions } from "./use-composer-attachment-actions";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import * as Effect from "effect/Effect";
@@ -501,8 +502,12 @@ export function useThreadComposerState(input: {
       : null;
   // Older servers decode the missing setting as false, so true also proves the method exists.
   const latestRun = selectedThread?.latestRun ?? null;
+  // bottega: Hide mobile prompt-suggestion fetching while mobile-prompt-suggestion-space waits for a product decision.
   const promptSuggestionQuery = useEnvironmentQuery(
-    selectedThread && latestRun !== null && serverConfig?.settings.promptSuggestionsEnabled === true
+    !isHidden("mobile-prompt-suggestion-space") &&
+      selectedThread &&
+      latestRun !== null &&
+      serverConfig?.settings.promptSuggestionsEnabled === true
       ? orchestrationEnvironment.v2.promptSuggestion({
           environmentId: selectedThread.environmentId,
           input: { threadId: selectedThread.id },

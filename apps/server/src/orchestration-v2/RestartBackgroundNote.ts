@@ -242,7 +242,7 @@ export function stoppedDelegatedTasksNote(tasks: ReadonlyArray<OrchestrationV2Su
 }
 
 /**
- * Whether the run before this one on its provider thread failed and T3 interrupted its turn.
+ * Whether the run before this one on its provider thread failed and Bottega interrupted its turn.
  * Claude records that interrupt as the user rejecting the running tool, so the next turn corrects it.
  */
 export function previousTurnInterruptedOnFailure(input: {
@@ -264,7 +264,7 @@ export function previousTurnInterruptedOnFailure(input: {
 }
 
 export const SERVER_FAILURE_INTERRUPT_NOTE =
-  "Note: T3 Code stopped your previous turn because of a server error, not because of the user. A tool call reported as rejected or interrupted by the user in that turn was cut short by that error; no person asked you to stop.";
+  "Note: Bottega stopped your previous turn because of a server error, not because of the user. A tool call reported as rejected or interrupted by the user in that turn was cut short by that error; no person asked you to stop.";
 
 type ProviderTurnState = Pick<
   OrchestrationV2ProviderTurn,

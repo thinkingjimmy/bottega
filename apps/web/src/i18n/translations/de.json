@@ -6202,6 +6202,7 @@
   "3fd09d59d28b6cff": "Use this computer from anywhere",
   "3fe420ed9b5bdb75": "Jetzt ausführen",
   "3fe7f357b504912f": "Die Einwilligung zur Spracheingabe wurde widerrufen.",
+  "3fe91fa543770231": "Konfigurieren…",
   "3fe9728594a7340c": "Filter zurücksetzen",
   "3fee85a44fb6e14e": "Rechneranfragen konnten nicht geladen werden.",
   "3fefb8cc98706b0e": [
@@ -7955,7 +7956,6 @@
     " aktualisiert"
   ],
   "50fbd8d1734a2f2a": "Wird transkribiert…",
-  "5100b41c18d510a4": "beta anderen rechner verknüpfen vps peer agenten dort arbeiten delegieren",
   "51010804cdb18f40": "Browservorschauen öffnen und die Browserautomatisierung des Hosts nutzen.",
   "5103edea2c6ef17d": "Ergebnisse der ACP Registry werden aktualisiert.",
   "5104a3fd52b9baa2": [["agent"], " einrichten"],
@@ -13078,7 +13078,6 @@
   "83c448ff4958b14c": "App",
   "83ca942c7163904f": "Gleiche Repositorys aus verschiedenen Umgebungen zusammenfassen.",
   "83d23a73a0803165": "Audio nicht verfügbar",
-  "83d4b58f3b272668": "Sprachaufnahmen sind auf fünf Minuten begrenzt.",
   "83df3974f69b8f9e": "Anbieterinstanz konnte nicht zurückgesetzt werden",
   "83e9890e28774019": "Versions-Badge",
   "83f1507db48c66df": "wird jetzt zurückgesetzt",
@@ -13411,7 +13410,6 @@
   "87e975b43ae0f3b2": ["Zelle ", ["number"]],
   "87f474254f5564fe": "In den Einstellungen deaktiviert.",
   "87f5a4a50c13781c": "Testtranskript",
-  "87f5d0c61b335f38": "Nutzung in ChatGPT mit deinem verbundenen Konto ansehen.",
   "87fb0a5eaba4f3c3": ["Aktiv: ", ["url"]],
   "880416cf8c4578ec": "Ordner konnte nicht hinzugefügt werden",
   "8808ccb28390d7b6": [
@@ -15902,6 +15900,7 @@
   "a33947f17a81a235": "Genehmigen",
   "a34017c7bb90d72b": "Verwende „Snapshot aufnehmen“ in der Befehlspalette, um ein Fenster zu wählen.",
   "a341e665c0919cf8": [["step"], " arbeitet"],
+  "a348c948219c6dbf": "Mitgeliefertes Frontend wiederherstellen",
   "a34a786b38317a5a": "Gib eine http- oder https-URL mit %s ein. Bis dahin wird DuckDuckGo verwendet.",
   "a34ef1f51c97fcba": "Zur Rasteransicht wechseln",
   "a35015b99f6767d7": "SSH-Umgebungen sind nur in der Desktop-App verfügbar.",
@@ -16696,6 +16695,7 @@
   "ab732b0fa2fbcd09": "Streaming-Transkription",
   "ab8222ce9132da09": "Beschreibung",
   "ab83e8515a739c23": "Ziehe ein Plus auf einen Rechner, um beide zu verknüpfen.",
+  "ab87d14b862648c5": "Dieser Textgenerator existiert nicht mehr.",
   "ab8c13ed56c1c28b": "Nächsten Prompt vorschlagen",
   "aba29d437ae25c42": "Präferenzen",
   "aba29e77e52bca46": "Löschen",
@@ -18763,16 +18763,6 @@
   "bfe64d19a9ab2aa8": "Merge-Bereitschaft",
   "bfea440b9c1f4c9d": "Änderungen speichern",
   "bfec903268f98568": "fehlgeschlagen",
-  "bff0033ea41eb38e": [
-    "Lass Agenten hier auf deinen anderen Rechnern arbeiten und deren Agenten hier. Schalte es für jeden Rechner ein und verknüpfe sie dann unter",
-    " ",
-    {
-      "c": "Verbindungen",
-      "i": 1,
-      "t": "Link"
-    },
-    ". Solange es aus ist, startet nichts Neues über eine Verknüpfung; laufende Aufgaben werden beendet."
-  ],
   "bff148052d4f9ff3": ["Auf ", ["label"], " über ", ["via"]],
   "bff2cac3aec08574": "Wird heruntergeladen…",
   "bff56e91e88129a9": "Kopplungslinks und autorisierte Clients prüfen.",
@@ -20397,6 +20387,7 @@
   "cfb1a85746fe42a4": "Stern wird vergeben…",
   "cfb5a6c51e948b3f": "Dieser Link nennt nicht die Ausführung, aus der das stammt.",
   "cfbbe439fd61d6dd": "Zu verbindendes ChatGPT-Konto",
+  "cfbdf75fdb0c8102": "Eigenes Frontend",
   "cfc0a563a750ab00": "Ungültige Ausführungszeit",
   "cfc3016eac06d8e0": "Volle Kontrolle",
   "cfc3f175863ddf0f": "Gestoppt",
@@ -21738,6 +21729,7 @@
   "dcd6d2153897f9d9": "Benutzernachricht",
   "dce85eef4a49db6c": ["Xcode und iOS-Simulator sind auf ", ["host"], " verfügbar."],
   "dce9a5486e536bcd": "App",
+  "dcefaa8ae3ee40f0": "Bottega kann für ChatGPT-Verbindungen keine Limits anzeigen. Sieh dir deine Nutzung in ChatGPT an oder verwende ein Codex-CLI-Abo-Login, um die Limits hier zu sehen.",
   "dcf7fd3cc178c7d3": "Aufgabe pausiert",
   "dcfb78b72269e855": [["duration"], " weitergearbeitet"],
   "dd05e52097323d6a": "Liest den Sitzungsverlauf.",

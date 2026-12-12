@@ -1400,7 +1400,6 @@
   "1bd9dfcadea4c554": ["Exécution de ", ["groups"]],
   "1beaf4a85c14844b": "Code d’appairage",
   "1c044052eb832c83": ["Connectez-vous à ", ["product"], " pour connecter cet environnement."],
-  "1c1929d5704758d3": "Environnements associés",
   "1c536540feb64924": "Mettre à jour le message en file d’attente",
   "1c58480c6ab4f8f5": [
     [
@@ -6219,6 +6218,7 @@
     ]
   ],
   "770878424f70f1ce": "Lire la configuration du fil",
+  "771962ef67527f6f": "Espace pour utiliser",
   "772245fdd12318ab": "barres d’utilisation",
   "7727e51950850a6e": "Les exécutions poursuivent une même conversation. Supprimer le fil supprime aussi cette tâche.",
   "7737084b366844d3": [
@@ -6960,7 +6960,6 @@
   "83b0225b2d79b155": "Vibrer pendant la réception des réponses.",
   "83c448ff4958b14c": "App",
   "83d282f3430621a8": "Copier l’URL de l’image",
-  "83d4b58f3b272668": "Les enregistrements vocaux sont limités à cinq minutes.",
   "83deabb11b24d127": "La visionneuse du navigateur n’a pas pu se charger. Reconnectez-vous pour réessayer.",
   "83e4e78fbe042194": "Impossible de lire la clé de preuve DPoP.",
   "83ed1551f2c3d1be": "Activez les notifications dans les Réglages du système pour afficher l’activité en cours des agents.",
@@ -10906,7 +10905,6 @@
   "c7931b9f43618117": "Connexion directe",
   "c799e4f42463451c": "Supprimer l’environnement",
   "c79c264491fe6fdf": "Nom d’utilisateur",
-  "c7bf5f50c9f01bd4": "Permet aux agents d’une machine de travailler sur vos autres machines, et aux leurs de travailler sur celle-ci. Activez l’option sur chaque machine. Tant qu’elle est désactivée, rien de nouveau ne démarre via une association ; les tâches en cours se terminent.",
   "c7d81854deaeea8d": "Aucune sélection",
   "c7e754bdace59255": ["Il a peut-être été supprimé ou n’est pas sur ", ["environment"], "."],
   "c800cb87b7a3067d": "Écran de l’émulateur Android",

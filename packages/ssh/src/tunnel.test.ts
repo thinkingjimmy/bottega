@@ -1165,7 +1165,8 @@ server.listen(Number(flag("--port") ?? 0), host, () => {
           "--port",
           "0",
           "--base-dir",
-          `${home}/.t3`,
+          // bottega: Bottega stores its remote state under ~/.bottega.
+          `${home}/.bottega`,
         ]),
       );
       const externalPort = Number(
@@ -1184,7 +1185,8 @@ server.listen(Number(flag("--port") ?? 0), host, () => {
               process.kill(
                 Number(
                   JSON.parse(
-                    NodeFS.readFileSync(`${home}/.t3/userdata/server-runtime.json`, "utf8"),
+                    // bottega: Bottega stores its remote state under ~/.bottega.
+                    NodeFS.readFileSync(`${home}/.bottega/userdata/server-runtime.json`, "utf8"),
                   ).pid,
                 ),
                 "SIGKILL",

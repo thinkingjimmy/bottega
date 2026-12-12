@@ -270,6 +270,8 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
         path,
         platform: "linux",
         arch: "x64",
+        // bottega: Bottega requires an explicit release source.
+        releaseBaseUrl: "https://releases.example/download",
         httpClient: HttpClient.make((request) => {
           if (request.url.endsWith("/SHA256SUMS")) {
             return archiveHex(archive).pipe(
@@ -360,6 +362,8 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
         path,
         platform: "linux",
         arch: "x64",
+        // bottega: Bottega requires an explicit release source.
+        releaseBaseUrl: "https://releases.example/download",
         httpClient: HttpClient.make((request) => {
           if (request.url.endsWith("/SHA256SUMS")) {
             return Effect.succeed(HttpClientResponse.fromWeb(request, new Response(checksums)));

@@ -1371,7 +1371,6 @@
   "1bd9dfcadea4c554": ["Running ", ["groups"]],
   "1beaf4a85c14844b": "Pairing code",
   "1c044052eb832c83": ["Sign in to ", ["product"], " to connect this environment."],
-  "1c1929d5704758d3": "Linked environments",
   "1c536540feb64924": "Update queued message",
   "1c58480c6ab4f8f5": [
     [
@@ -6127,6 +6126,7 @@
     ]
   ],
   "770878424f70f1ce": "Read thread configuration",
+  "771962ef67527f6f": "Space to use",
   "772245fdd12318ab": "usage bars",
   "7727e51950850a6e": "Runs continue one conversation. Deleting it also deletes this task.",
   "7737084b366844d3": [
@@ -6849,7 +6849,6 @@
   "83b0225b2d79b155": "Vibrate while replies stream in.",
   "83c448ff4958b14c": "App",
   "83d282f3430621a8": "Copy Image URL",
-  "83d4b58f3b272668": "Voice recordings are limited to five minutes.",
   "83deabb11b24d127": "Browser viewer could not load. Reconnect to try again.",
   "83e4e78fbe042194": "Could not read the DPoP proof key.",
   "83ed1551f2c3d1be": "Enable notifications in system Settings to show ongoing agent activity.",
@@ -10737,7 +10736,6 @@
   "c7931b9f43618117": "Direct connection",
   "c799e4f42463451c": "Remove environment",
   "c79c264491fe6fdf": "Username",
-  "c7bf5f50c9f01bd4": "Let agents on a machine work on your other machines, and theirs on it. Turn it on for each machine. While off, nothing new starts over a link; running tasks finish.",
   "c7d81854deaeea8d": "No selection",
   "c7e754bdace59255": ["It may be deleted or not on ", ["environment"], "."],
   "c800cb87b7a3067d": "Android Emulator screen",

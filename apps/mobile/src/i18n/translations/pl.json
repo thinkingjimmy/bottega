@@ -1415,7 +1415,6 @@
   "1bd9dfcadea4c554": ["Uruchomiono ", ["groups"]],
   "1beaf4a85c14844b": "Kod parowania",
   "1c044052eb832c83": ["Zaloguj się do ", ["product"], ", aby połączyć to środowisko."],
-  "1c1929d5704758d3": "Powiązane środowiska",
   "1c536540feb64924": "Zaktualizuj wiadomość w kolejce",
   "1c58480c6ab4f8f5": [
     [
@@ -6548,6 +6547,7 @@
     ]
   ],
   "770878424f70f1ce": "Przeczytaj konfigurację wątku",
+  "771962ef67527f6f": "Spacja, by użyć",
   "772245fdd12318ab": "paski użycia",
   "7727e51950850a6e": "Uruchomienia kontynuują jedną rozmowę. Usunięcie go usuwa też to zadanie.",
   "7737084b366844d3": [
@@ -7355,7 +7355,6 @@
   "83b0225b2d79b155": "Wibruj podczas strumieniowania odpowiedzi.",
   "83c448ff4958b14c": "Aplikacja",
   "83d282f3430621a8": "Skopiuj adres URL obrazu",
-  "83d4b58f3b272668": "Nagrania głosowe są ograniczone do pięciu minut.",
   "83deabb11b24d127": "Nie udało się wczytać przeglądarki podglądu. Połącz się ponownie i spróbuj ponownie.",
   "83e4e78fbe042194": "Nie udało się odczytać klucza dowodowego DPoP.",
   "83ed1551f2c3d1be": "Włącz powiadomienia w ustawieniach systemu, aby pokazywać bieżącą aktywność agenta.",
@@ -11683,7 +11682,6 @@
   "c7931b9f43618117": "Połączenie bezpośrednie",
   "c799e4f42463451c": "Usuń środowisko",
   "c79c264491fe6fdf": "Nazwa użytkownika",
-  "c7bf5f50c9f01bd4": "Pozwól agentom na maszynie pracować na Twoich innych maszynach, a ich agentom na niej. Włącz to dla każdej maszyny. Gdy wyłączone, nic nowego nie startuje przez łącze; działające zadania się kończą.",
   "c7d81854deaeea8d": "Brak zaznaczenia",
   "c7e754bdace59255": ["Mógł zostać usunięty albo nie ma go na ", ["environment"], "."],
   "c800cb87b7a3067d": "Ekran emulatora Android",

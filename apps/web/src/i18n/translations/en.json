@@ -6110,6 +6110,7 @@
   "3fd09d59d28b6cff": "Use this computer from anywhere",
   "3fe420ed9b5bdb75": "Run now",
   "3fe7f357b504912f": "Voice consent was revoked.",
+  "3fe91fa543770231": "Configure…",
   "3fe9728594a7340c": "Clear filters",
   "3fee85a44fb6e14e": "Could not load machine requests.",
   "3fefb8cc98706b0e": [
@@ -7839,7 +7840,6 @@
     ]
   ],
   "50fbd8d1734a2f2a": "Transcribing…",
-  "5100b41c18d510a4": "beta link another machine vps peer agents work there delegate",
   "51010804cdb18f40": "Open browser previews and host browser automation.",
   "5103edea2c6ef17d": "Refreshing ACP Registry results.",
   "5104a3fd52b9baa2": ["Set up ", ["agent"]],
@@ -12885,7 +12885,6 @@
   "83c448ff4958b14c": "App",
   "83ca942c7163904f": "Combine matching repositories across environments.",
   "83d23a73a0803165": "Audio unavailable",
-  "83d4b58f3b272668": "Voice recordings are limited to five minutes.",
   "83df3974f69b8f9e": "Could not reset provider instance",
   "83e9890e28774019": "Version pill",
   "83f1507db48c66df": "resets now",
@@ -13215,7 +13214,6 @@
   "87e975b43ae0f3b2": ["Cell ", ["number"]],
   "87f474254f5564fe": "Turned off in settings.",
   "87f5a4a50c13781c": "Test transcript",
-  "87f5d0c61b335f38": "View usage in ChatGPT with your connected account.",
   "87fb0a5eaba4f3c3": ["Running: ", ["url"]],
   "880416cf8c4578ec": "Failed to add folder",
   "8808ccb28390d7b6": [
@@ -15678,6 +15676,7 @@
   "a33947f17a81a235": "Approve",
   "a34017c7bb90d72b": "Use Take snapshot from the command palette to choose a window.",
   "a341e665c0919cf8": [["step"], " is working"],
+  "a348c948219c6dbf": "Restore bundled frontend",
   "a34a786b38317a5a": "Enter an http or https URL containing %s. Searches use DuckDuckGo until then.",
   "a34ef1f51c97fcba": "Switch to grid view",
   "a35015b99f6767d7": "SSH environments are only available in the desktop app.",
@@ -16458,6 +16457,7 @@
   "ab732b0fa2fbcd09": "Streaming transcription",
   "ab8222ce9132da09": "Description",
   "ab83e8515a739c23": "Drag a plus onto a machine to link them.",
+  "ab87d14b862648c5": "This text generator no longer exists.",
   "ab8c13ed56c1c28b": "Suggest next prompt",
   "aba29d437ae25c42": "Preferences",
   "aba29e77e52bca46": "Delete",
@@ -18471,16 +18471,6 @@
   "bfe64d19a9ab2aa8": "Merge readiness",
   "bfea440b9c1f4c9d": "Save changes",
   "bfec903268f98568": "failed",
-  "bff0033ea41eb38e": [
-    "Let agents here work on your other machines, and theirs here. Turn it on for each machine, then link them in",
-    " ",
-    {
-      "t": "Link",
-      "i": 1,
-      "c": "Connections"
-    },
-    ". While off, nothing new starts over a link; running tasks finish."
-  ],
   "bff148052d4f9ff3": ["On ", ["label"], " via ", ["via"]],
   "bff2cac3aec08574": "Downloading…",
   "bff56e91e88129a9": "Inspect pairing links and authorized clients.",
@@ -20065,6 +20055,7 @@
   "cfb1a85746fe42a4": "Starring…",
   "cfb5a6c51e948b3f": "This link does not say which run this is from.",
   "cfbbe439fd61d6dd": "ChatGPT account to connect",
+  "cfbdf75fdb0c8102": "Custom frontend",
   "cfc0a563a750ab00": "Invalid run time",
   "cfc3016eac06d8e0": "Full control",
   "cfc3f175863ddf0f": "Stopped",
@@ -21386,6 +21377,7 @@
   "dcd6d2153897f9d9": "User message",
   "dce85eef4a49db6c": ["Xcode and iOS Simulator are available on ", ["host"], "."],
   "dce9a5486e536bcd": "App",
+  "dcefaa8ae3ee40f0": "Bottega cannot show limits for ChatGPT connections. View your usage in ChatGPT, or use a Codex CLI subscription login to see limits here.",
   "dcf7fd3cc178c7d3": "Task paused",
   "dcfb78b72269e855": ["Continued for ", ["duration"]],
   "dd05e52097323d6a": "Reads its session history.",

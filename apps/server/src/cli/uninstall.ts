@@ -81,7 +81,7 @@ const ownsLauncher = Effect.fn("cli.uninstall.owns_launcher")(function* (
         )
       : yield* readPosixLauncherTarget(launcher);
   // The link or script text keeps a pruned (dangling) target; the real path sees through a
-  // symlinked or junctioned T3 home.
+  // symlinked or junctioned Bottega home.
   const targets = [
     ...(platform === "win32"
       ? []

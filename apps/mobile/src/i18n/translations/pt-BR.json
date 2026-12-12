@@ -1391,7 +1391,6 @@
   "1bd9dfcadea4c554": ["Executando ", ["groups"]],
   "1beaf4a85c14844b": "Código de pareamento",
   "1c044052eb832c83": ["Entre no ", ["product"], " para conectar este ambiente."],
-  "1c1929d5704758d3": "Ambientes vinculados",
   "1c536540feb64924": "Atualizar mensagem na fila",
   "1c58480c6ab4f8f5": [
     [
@@ -6189,6 +6188,7 @@
     ]
   ],
   "770878424f70f1ce": "Ler a configuração da thread",
+  "771962ef67527f6f": "Espaço para usar",
   "772245fdd12318ab": "barras de uso",
   "7727e51950850a6e": "As execuções continuam uma única conversa. Excluí-la também exclui esta tarefa.",
   "7737084b366844d3": [
@@ -6923,7 +6923,6 @@
   "83b0225b2d79b155": "Vibrar enquanto as respostas chegam.",
   "83c448ff4958b14c": "App",
   "83d282f3430621a8": "Copiar URL da imagem",
-  "83d4b58f3b272668": "As gravações de voz são limitadas a cinco minutos.",
   "83deabb11b24d127": "O visualizador do navegador não pôde carregar. Reconecte para tentar novamente.",
   "83e4e78fbe042194": "Não foi possível ler a chave de prova DPoP.",
   "83ed1551f2c3d1be": "Ative as notificações nos Ajustes do sistema para mostrar a atividade dos agentes em andamento.",
@@ -10879,7 +10878,6 @@
   "c7931b9f43618117": "Conexão direta",
   "c799e4f42463451c": "Remover ambiente",
   "c79c264491fe6fdf": "Nome de usuário",
-  "c7bf5f50c9f01bd4": "Permite que os agentes de uma máquina trabalhem nas suas outras máquinas, e os delas nela. Ative em cada máquina. Enquanto desativado, nada novo começa por um vínculo; as tarefas em execução terminam.",
   "c7d81854deaeea8d": "Nenhuma seleção",
   "c7e754bdace59255": ["Ela pode ter sido excluída ou não estar em ", ["environment"], "."],
   "c800cb87b7a3067d": "Tela do Android Emulator",

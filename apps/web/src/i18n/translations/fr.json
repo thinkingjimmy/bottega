@@ -6223,6 +6223,7 @@
   "3fd09d59d28b6cff": "Use this computer from anywhere",
   "3fe420ed9b5bdb75": "Exécuter maintenant",
   "3fe7f357b504912f": "Le consentement vocal a été révoqué.",
+  "3fe91fa543770231": "Configurer…",
   "3fe9728594a7340c": "Effacer les filtres",
   "3fee85a44fb6e14e": "Impossible de charger les demandes de machines.",
   "3fefb8cc98706b0e": [
@@ -7976,7 +7977,6 @@
     " mis à jour"
   ],
   "50fbd8d1734a2f2a": "Transcription…",
-  "5100b41c18d510a4": "bêta associer une autre machine vps pair agents y travaillent déléguer",
   "51010804cdb18f40": "Ouvrir des aperçus dans le navigateur et héberger l’automatisation du navigateur.",
   "5103edea2c6ef17d": "Actualisation des résultats de l’ACP Registry.",
   "5104a3fd52b9baa2": ["Configurer ", ["agent"]],
@@ -13121,7 +13121,6 @@
   "83c448ff4958b14c": "Application",
   "83ca942c7163904f": "Regroupe les dépôts identiques de tous les environnements.",
   "83d23a73a0803165": "Audio indisponible",
-  "83d4b58f3b272668": "Les enregistrements vocaux sont limités à cinq minutes.",
   "83df3974f69b8f9e": "Impossible de réinitialiser l’instance du fournisseur",
   "83e9890e28774019": "Pastille de version",
   "83f1507db48c66df": "réinitialisation maintenant",
@@ -13458,7 +13457,6 @@
   "87e975b43ae0f3b2": ["Cellule ", ["number"]],
   "87f474254f5564fe": "Désactivé dans les paramètres.",
   "87f5a4a50c13781c": "Transcription de test",
-  "87f5d0c61b335f38": "Consultez l’utilisation dans ChatGPT avec votre compte connecté.",
   "87fb0a5eaba4f3c3": ["En cours : ", ["url"]],
   "880416cf8c4578ec": "Échec de l’ajout du dossier",
   "8808ccb28390d7b6": [
@@ -15955,6 +15953,7 @@
   "a33947f17a81a235": "Approuver",
   "a34017c7bb90d72b": "Utilisez Prendre une capture dans la palette de commandes pour choisir une fenêtre.",
   "a341e665c0919cf8": [["step"], " est en cours"],
+  "a348c948219c6dbf": "Restaurer le frontend intégré",
   "a34a786b38317a5a": "Saisissez une URL http ou https contenant %s. En attendant, les recherches utilisent DuckDuckGo.",
   "a34ef1f51c97fcba": "Passer en vue grille",
   "a35015b99f6767d7": "Les environnements SSH ne sont disponibles que dans l’app desktop.",
@@ -16749,6 +16748,7 @@
   "ab732b0fa2fbcd09": "Transcription en continu",
   "ab8222ce9132da09": "Description",
   "ab83e8515a739c23": "Faites glisser un plus sur une machine pour les associer.",
+  "ab87d14b862648c5": "Ce générateur de texte n’existe plus.",
   "ab8c13ed56c1c28b": "Suggérer le prochain prompt",
   "aba29d437ae25c42": "Préférences",
   "aba29e77e52bca46": "Supprimer",
@@ -18810,16 +18810,6 @@
   "bfe64d19a9ab2aa8": "Prête à fusionner",
   "bfea440b9c1f4c9d": "Enregistrer les modifications",
   "bfec903268f98568": "en échec",
-  "bff0033ea41eb38e": [
-    "Permet aux agents d’ici de travailler sur vos autres machines, et aux leurs de travailler ici. Activez l’option sur chaque machine, puis associez-les dans",
-    " ",
-    {
-      "c": "Connexions",
-      "i": 1,
-      "t": "Link"
-    },
-    ". Tant qu’elle est désactivée, rien de nouveau ne démarre via une association ; les tâches en cours se terminent."
-  ],
   "bff148052d4f9ff3": ["Sur ", ["label"], " via ", ["via"]],
   "bff2cac3aec08574": "Téléchargement…",
   "bff56e91e88129a9": "Inspecter les liens d’appairage et les clients autorisés.",
@@ -20425,6 +20415,7 @@
   "cfb1a85746fe42a4": "Ajout de l’étoile…",
   "cfb5a6c51e948b3f": "Ce lien n’indique pas de quelle exécution cela provient.",
   "cfbbe439fd61d6dd": "Compte ChatGPT à connecter",
+  "cfbdf75fdb0c8102": "Frontend personnalisé",
   "cfc0a563a750ab00": "Heure d’exécution non valide",
   "cfc3016eac06d8e0": "Contrôle total",
   "cfc3f175863ddf0f": "Arrêté",
@@ -21765,6 +21756,7 @@
   "dcd6d2153897f9d9": "Message de l’utilisateur",
   "dce85eef4a49db6c": ["Xcode et le simulateur iOS sont disponibles sur ", ["host"], "."],
   "dce9a5486e536bcd": "Application",
+  "dcefaa8ae3ee40f0": "Bottega ne peut pas afficher les limites des connexions ChatGPT. Consultez votre utilisation dans ChatGPT ou utilisez une connexion par abonnement Codex CLI pour voir les limites ici.",
   "dcf7fd3cc178c7d3": "Tâche en pause",
   "dcfb78b72269e855": ["A continué pendant ", ["duration"]],
   "dd05e52097323d6a": "Lit son historique de sessions.",

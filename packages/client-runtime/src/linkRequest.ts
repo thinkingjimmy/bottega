@@ -10,6 +10,8 @@ import {
   resolveEnvironmentMachineKind,
   type ServerConfig,
 } from "@t3tools/contracts";
+// bottega: Keep linked environments hidden in clients while BOTTEGA_HIDDEN_FEATURES hides them.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { isLocalLoopbackHost } from "@t3tools/shared/hostClassification";
 import * as Option from "effect/Option";
 
@@ -25,6 +27,8 @@ export type LinkRequestItem = Extract<OrchestrationV2TurnItem, { readonly type: 
 export const offersLinkedEnvironments = (
   config: Pick<ServerConfig, "environment" | "managedPolicy"> | null | undefined,
 ): boolean =>
+  // bottega: Respect BOTTEGA_HIDDEN_FEATURES for linked-environments across all client entry points.
+  !isHidden("linked-environments") &&
   config?.environment.capabilities.peerLinks === true &&
   config.managedPolicy?.limits?.linkedEnvironments !== false;
 

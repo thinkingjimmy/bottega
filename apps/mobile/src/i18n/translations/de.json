@@ -1389,7 +1389,6 @@
   "1bd9dfcadea4c554": ["Führt ", ["groups"], " aus"],
   "1beaf4a85c14844b": "Kopplungscode",
   "1c044052eb832c83": ["Melde dich bei ", ["product"], " an, um diese Umgebung zu verbinden."],
-  "1c1929d5704758d3": "Verknüpfte Umgebungen",
   "1c536540feb64924": "Nachricht in der Warteschlange aktualisieren",
   "1c58480c6ab4f8f5": [
     [
@@ -6221,6 +6220,7 @@
     ]
   ],
   "770878424f70f1ce": "Thread-Konfiguration lesen",
+  "771962ef67527f6f": "Leertaste zum Übernehmen",
   "772245fdd12318ab": "nutzungsbalken",
   "7727e51950850a6e": "Ausführungen setzen eine Unterhaltung fort. Beim Löschen des Threads wird auch diese Aufgabe gelöscht.",
   "7737084b366844d3": [
@@ -6951,7 +6951,6 @@
   "83b0225b2d79b155": "Vibrieren, während Antworten gestreamt werden.",
   "83c448ff4958b14c": "App",
   "83d282f3430621a8": "Bild-URL kopieren",
-  "83d4b58f3b272668": "Sprachaufnahmen sind auf fünf Minuten begrenzt.",
   "83deabb11b24d127": "Browser-Viewer konnte nicht geladen werden. Verbinde dich erneut, um es noch einmal zu versuchen.",
   "83e4e78fbe042194": "Der DPoP-Proof-Schlüssel konnte nicht gelesen werden.",
   "83ed1551f2c3d1be": "Aktiviere Benachrichtigungen in den Systemeinstellungen, um laufende Agentenaktivität anzuzeigen.",
@@ -10898,7 +10897,6 @@
   "c7931b9f43618117": "Direkte Verbindung",
   "c799e4f42463451c": "Umgebung entfernen",
   "c79c264491fe6fdf": "Benutzername",
-  "c7bf5f50c9f01bd4": "Lass Agenten auf einem Rechner auf deinen anderen Rechnern arbeiten und deren Agenten auf ihm. Schalte es für jeden Rechner ein. Solange es aus ist, startet nichts Neues über eine Verknüpfung; laufende Aufgaben werden beendet.",
   "c7d81854deaeea8d": "Keine Auswahl",
   "c7e754bdace59255": ["Er wurde vielleicht gelöscht oder ist nicht auf ", ["environment"], "."],
   "c800cb87b7a3067d": "Bildschirm des Android-Emulators",

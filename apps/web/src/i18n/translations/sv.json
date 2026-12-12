@@ -6147,6 +6147,7 @@
   "3fd09d59d28b6cff": "Use this computer from anywhere",
   "3fe420ed9b5bdb75": "Kör nu",
   "3fe7f357b504912f": "Samtycket till röstinspelning återkallades.",
+  "3fe91fa543770231": "Konfigurera…",
   "3fe9728594a7340c": "Rensa filter",
   "3fee85a44fb6e14e": "Det gick inte att läsa in datorbegäranden.",
   "3fefb8cc98706b0e": [
@@ -7882,7 +7883,6 @@
     ]
   ],
   "50fbd8d1734a2f2a": "Transkriberar…",
-  "5100b41c18d510a4": "beta länka en annan dator vps peer agenter arbetar där delegera",
   "51010804cdb18f40": "Öppna förhandsvisningar i webbläsaren och vara värd för webbläsarautomatisering.",
   "5103edea2c6ef17d": "Uppdaterar resultat från ACP Registry.",
   "5104a3fd52b9baa2": ["Konfigurera ", ["agent"]],
@@ -12974,7 +12974,6 @@
   "83c448ff4958b14c": "App",
   "83ca942c7163904f": "Slå ihop matchande repon från olika miljöer.",
   "83d23a73a0803165": "Ljudet är inte tillgängligt",
-  "83d4b58f3b272668": "Röstinspelningar är begränsade till fem minuter.",
   "83df3974f69b8f9e": "Kunde inte återställa leverantörsinstansen",
   "83e9890e28774019": "Versionsetikett",
   "83f1507db48c66df": "återställs nu",
@@ -13307,7 +13306,6 @@
   "87e975b43ae0f3b2": ["Cell ", ["number"]],
   "87f474254f5564fe": "Avstängd i inställningarna.",
   "87f5a4a50c13781c": "Testtranskription",
-  "87f5d0c61b335f38": "Visa användning i ChatGPT med ditt anslutna konto.",
   "87fb0a5eaba4f3c3": ["Körs: ", ["url"]],
   "880416cf8c4578ec": "Det gick inte att lägga till mappen",
   "8808ccb28390d7b6": [
@@ -15782,6 +15780,7 @@
   "a33947f17a81a235": "Godkänn",
   "a34017c7bb90d72b": "Använd Ta ögonblicksbild i kommandopaletten för att välja ett fönster.",
   "a341e665c0919cf8": [["step"], " arbetar"],
+  "a348c948219c6dbf": "Återställ det medföljande gränssnittet",
   "a34a786b38317a5a": "Ange en http- eller https-URL som innehåller %s. Sökningar använder DuckDuckGo tills dess.",
   "a34ef1f51c97fcba": "Byt till rutnätsvy",
   "a35015b99f6767d7": "SSH-miljöer finns bara i skrivbordsappen.",
@@ -16550,6 +16549,7 @@
   "ab732b0fa2fbcd09": "Strömmande transkribering",
   "ab8222ce9132da09": "Beskrivning",
   "ab83e8515a739c23": "Dra ett plus till en maskin för att länka dem.",
+  "ab87d14b862648c5": "Textgeneratorn finns inte längre.",
   "ab8c13ed56c1c28b": "Föreslå nästa prompt",
   "aba29d437ae25c42": "Inställningar",
   "aba29e77e52bca46": "Ta bort",
@@ -18597,16 +18597,6 @@
   "bfe64d19a9ab2aa8": "Redo för merge",
   "bfea440b9c1f4c9d": "Spara ändringar",
   "bfec903268f98568": "misslyckad",
-  "bff0033ea41eb38e": [
-    "Låt agenter här arbeta på dina andra datorer, och deras här. Aktivera det på varje dator och länka dem sedan under",
-    " ",
-    {
-      "c": "Anslutningar",
-      "i": 1,
-      "t": "Link"
-    },
-    ". När det är av startar inget nytt via en länk; pågående uppgifter slutförs."
-  ],
   "bff148052d4f9ff3": ["På ", ["label"], " via ", ["via"]],
   "bff2cac3aec08574": "Laddar ned…",
   "bff56e91e88129a9": "Granska parkopplingslänkar och auktoriserade klienter.",
@@ -20196,6 +20186,7 @@
   "cfb1a85746fe42a4": "Stjärnmärker…",
   "cfb5a6c51e948b3f": "Länken säger inte vilken körning det kommer från.",
   "cfbbe439fd61d6dd": "ChatGPT-konto att ansluta",
+  "cfbdf75fdb0c8102": "Anpassat gränssnitt",
   "cfc0a563a750ab00": "Ogiltig körtid",
   "cfc3016eac06d8e0": "Full kontroll",
   "cfc3f175863ddf0f": "Stoppad",
@@ -21531,6 +21522,7 @@
   "dcd6d2153897f9d9": "Användarmeddelande",
   "dce85eef4a49db6c": ["Xcode och iOS-simulatorn är tillgängliga på ", ["host"], "."],
   "dce9a5486e536bcd": "App",
+  "dcefaa8ae3ee40f0": "Bottega kan inte visa gränser för ChatGPT-anslutningar. Visa din användning i ChatGPT eller använd en prenumerationsinloggning i Codex CLI för att se gränserna här.",
   "dcf7fd3cc178c7d3": "Uppgiften är pausad",
   "dcfb78b72269e855": ["Fortsatte i ", ["duration"]],
   "dd05e52097323d6a": "Läser sessionshistoriken.",
