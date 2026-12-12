@@ -1,3 +1,5 @@
+// bottega: Hide PR header two-click approve control until reviewed.
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import {
   parsePullRequestAnchor,
   pullRequestLinkCommit,
@@ -1844,7 +1846,8 @@ export function PullRequestDetailPanel({
                   }}
                 />
               ) : null}
-              {viewerReview !== null ? (
+              {/* bottega: Hide PR header two-click approve control until reviewed. */}
+              {!isHidden("pr-header-approve") && viewerReview !== null ? (
                 <PullRequestApproveAction
                   key={pullRequestKey}
                   environmentId={environmentId}

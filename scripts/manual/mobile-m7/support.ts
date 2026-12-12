@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalConsole:off globalFetch:off cryptoRandomUUID:off processEnv:off childProcess:off -- standalone manual node:test script, no Effect runtime
+// oxlint-disable effecttsgo/node-builtin-import -- standalone manual node:test script, no Effect runtime
 /**
  * [INPUT]: The repository dev runner and Playwright browser pages and locators.
  * [OUTPUT]: Isolated stack startup, workspace navigation, RPC, preview handoff, and Base actions.

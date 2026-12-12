@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- The subprocess has no Effect runtime and loads the Node built-ins itself.
+// oxlint-disable effecttsgo/node-builtin-import -- The subprocess has no Effect runtime and loads the Node built-ins itself.
 import type * as NodeCrypto from "node:crypto";
 import type * as NodeFS from "node:fs";
 import type * as NodePath from "node:path";

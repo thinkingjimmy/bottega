@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- Creates real temporary directories to test realpath workspace boundaries.
+// oxlint-disable effecttsgo/node-builtin-import -- Creates real temporary directories to test realpath workspace boundaries.
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";

@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- Tests raw loopback Host/Origin headers against the real daemon and polls receipt cleanup.
+// oxlint-disable effecttsgo/node-builtin-import -- Tests raw loopback Host/Origin headers against the real daemon and polls receipt cleanup.
 import * as NodeFSP from "node:fs/promises";
 import * as NodeHttp from "node:http";
 import * as NodeServices from "@effect/platform-node/NodeServices";

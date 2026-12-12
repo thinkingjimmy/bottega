@@ -63,7 +63,7 @@ export function McpSignInSheet(props: {
   const canDismiss = useEnvironmentScope(props.environmentId, AuthSettingsWriteScope);
   const settings = useAtomValue(serverEnvironment.settingsValueAtom(props.environmentId));
   const dismissedServers = settings?.dismissedMcpSignIns;
-  // A server T3 gives agents is switched in Settings; the agent's own one is turned off.
+  // A server Bottega gives agents is switched in Settings; the agent's own one is turned off.
   // Codex config overrides split keys on every dot, so a dotted name cannot be turned off there.
   // bottega: Hide turning off an agent's MCP server from the sign-in sheet until approved.
   const ownServer =
@@ -199,7 +199,7 @@ export function McpSignInSheet(props: {
         {canDismiss && settings != null && ownServer ? (
           <Button
             label={gt`Turn off`}
-            accessibilityLabel={gt`Turn off ${{ server }} for agents in T3 Code`}
+            accessibilityLabel={gt`Turn off ${{ server }} for agents in Bottega`}
             tone="secondary"
             disabled={busy}
             onPress={async () => {

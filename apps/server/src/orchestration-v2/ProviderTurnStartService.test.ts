@@ -98,7 +98,6 @@ const normalize = (target: string) => {
 const layerWorktreeLocation = (worktreesDir = managedWorktreesDir) =>
   Layer.mergeAll(
     Path.layer,
-    NodeCrypto.layer,
     Layer.mock(ServerConfig.ServerConfig)({
       worktreesDir,
       stateDir: "/tmp/provider-turn-start-state",
@@ -187,7 +186,7 @@ function startWithMissingWorktree(
         }),
         Layer.mock(ContextHandoffService.ContextHandoffServiceV2)({}),
         Layer.mock(EventSink.EventSinkV2)({ writeIfRunCurrent }),
-        IdAllocator.layer,
+        IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layer)),
         Layer.mock(TurnItemPositionStore.TurnItemPositionStoreV2)({}),
         FileSystem.layerNoop({
           exists: () => Effect.succeed(worktreeExists),
@@ -353,6 +352,7 @@ const layerRestoreLeaseTest = () =>
                 ),
         } as never),
         layerWorktreeLocation(),
+        NodeCrypto.layer,
         Layer.mock(GitWorkflow.GitWorkflowService)({
           pruneWorktrees: () => Effect.void,
           createWorktree: restoreLeaseCreateWorktree,
@@ -458,6 +458,7 @@ effectIt.effect("hands a checkout left by a failed recreate to the next restore 
               remove: (target: string) => Effect.sync(() => pendingSetupMarkers.delete(target)),
             } as never),
             layerWorktreeLocation(),
+            NodeCrypto.layer,
             Layer.mock(GitWorkflow.GitWorkflowService)({
               pruneWorktrees: () => Effect.void,
               createWorktree,
@@ -1590,7 +1591,7 @@ function makeLocalCommandHarness(input: {
               return [];
             }),
         }),
-        IdAllocator.layer,
+        IdAllocator.layer.pipe(Layer.provide(NodeCrypto.layer)),
         Layer.mock(TurnItemPositionStore.TurnItemPositionStoreV2)({
           allocate: () => Effect.sync(() => allocatedPositionCount++),
         }),

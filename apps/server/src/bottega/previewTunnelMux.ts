@@ -5,7 +5,6 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- Raw RFC 1951 deflate runs in-process on server tunnel frames.
 import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequest";
 import type * as NodeNet from "node:net";
 import * as NodeZlib from "node:zlib";

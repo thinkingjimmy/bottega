@@ -29,6 +29,9 @@ const FEATURES_THE_FORK_HIDES = [
   "connect-direct-pairing",
   "custom-desktop-frontend-palette",
   "mobile-prompt-suggestion-space",
+  "mcp-sign-in-disable-server",
+  "scheduled-task-gate-scripts",
+  "pr-header-approve",
 ];
 
 it("reports every feature the fork hides as hidden", () => {

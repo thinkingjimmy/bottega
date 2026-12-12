@@ -141,8 +141,9 @@ export function MobileConnectMoreSettings({
   const refreshOsNotificationPermission = () => {
     void Notifications.getPermissionsAsync()
       .then((perm) => {
-        const granted = perm.granted || perm.status === "granted";
-        setOsPermStatus(granted ? "granted" : perm.status === "denied" ? "denied" : "undetermined");
+        const status = String(perm.status);
+        const granted = perm.granted || status === "granted";
+        setOsPermStatus(granted ? "granted" : status === "denied" ? "denied" : "undetermined");
         setNotificationsOn(granted);
       })
       .catch(() => {});
@@ -154,8 +155,9 @@ export function MobileConnectMoreSettings({
     void Notifications.getPermissionsAsync()
       .then((perm) => {
         if (!active) return;
-        const granted = perm.granted || perm.status === "granted";
-        setOsPermStatus(granted ? "granted" : perm.status === "denied" ? "denied" : "undetermined");
+        const status = String(perm.status);
+        const granted = perm.granted || status === "granted";
+        setOsPermStatus(granted ? "granted" : status === "denied" ? "denied" : "undetermined");
         setNotificationsOn(granted);
       })
       .catch(() => {});

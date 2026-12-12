@@ -12,7 +12,7 @@ export function networkTransportFromState(state: Network.NetworkState): NetworkT
   if (state.isConnected === false) {
     return "unknown";
   }
-  switch (state.type) {
+  switch (String(state.type)) {
     case "WIFI":
       return "wifi";
     case "CELLULAR":

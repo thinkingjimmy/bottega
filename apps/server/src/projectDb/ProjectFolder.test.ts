@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- The protection logic is a real filesystem boundary.
+// oxlint-disable effecttsgo/node-builtin-import -- The protection logic is a real filesystem boundary.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";

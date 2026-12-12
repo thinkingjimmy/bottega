@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off -- File staging and native SQLite transactions share one synchronous filesystem boundary in a process without an Effect clock.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date -- File staging and native SQLite transactions share one synchronous filesystem boundary in a process without an Effect clock.
 import type * as NodeCrypto from "node:crypto";
 import type * as NodeFS from "node:fs";
 import type * as NodePath from "node:path";

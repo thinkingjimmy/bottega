@@ -80,6 +80,9 @@ const BOTTEGA_HIDDEN_FEATURES: ReadonlySet<string> = new Set([
   // Upstream Sync 12 features waiting for a product decision before exposing entry points.
   "custom-desktop-frontend-palette",
   "mobile-prompt-suggestion-space",
+  "mcp-sign-in-disable-server",
+  "scheduled-task-gate-scripts",
+  "pr-header-approve",
 ]);
 
 export function isHidden(feature: string): boolean {

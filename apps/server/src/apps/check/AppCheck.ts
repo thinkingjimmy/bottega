@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- Copy checks must run against a private snapshot of the working tree.
+// oxlint-disable effecttsgo/node-builtin-import -- Copy checks must run against a private snapshot of the working tree.
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import {

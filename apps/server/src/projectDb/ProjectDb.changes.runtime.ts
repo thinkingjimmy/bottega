@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- Node's own test runner exercises the real filesystem and a separate SQLite process.
+// oxlint-disable effecttsgo/node-builtin-import -- Node's own test runner exercises the real filesystem and a separate SQLite process.
 import * as NodeAssert from "node:assert/strict";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeTest from "node:test";

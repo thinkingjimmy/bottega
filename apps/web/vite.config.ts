@@ -1,6 +1,6 @@
 // bottega: Stamp the splash with the same colors as the rendered shell.
 import { fillBottegaColorPlaceholders } from "@t3tools/shared/bottega/theme";
-// @effect-diagnostics-next-line nodeBuiltinImport:off -- Vite config runs before any Effect runtime.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Vite config runs before any Effect runtime.
 import * as NodeFSP from "node:fs/promises";
 import * as NodeZlib from "node:zlib";
 

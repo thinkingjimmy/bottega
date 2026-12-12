@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- A bounded file read prevents loading oversized skill bodies.
+// oxlint-disable effecttsgo/node-builtin-import -- A bounded file read prevents loading oversized skill bodies.
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import {

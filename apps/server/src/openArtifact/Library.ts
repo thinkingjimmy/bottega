@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off -- Local artifact paths are matched against project workspace roots.
+// oxlint-disable effecttsgo/node-builtin-import -- Local artifact paths are matched against project workspace roots.
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import {
@@ -117,6 +117,9 @@ export const signThumbnailUrl = Effect.fn("OpenArtifactLibrary.signThumbnailUrl"
     }
     const expiresAt = (yield* Clock.currentTimeMillis) + APP_ASSET_GRANT_TTL_MS;
     const encoded = yield* encodeThumbnailGrant({ id, expiresAt }).pipe(
+      Effect.tapError((cause) =>
+        Effect.logDebug("Failed to encode artifact thumbnail grant", { cause }),
+      ),
       Effect.mapError(
         () =>
           new OpenArtifactLibraryError({
@@ -127,6 +130,9 @@ export const signThumbnailUrl = Effect.fn("OpenArtifactLibrary.signThumbnailUrl"
     );
     const payload = base64UrlEncode(encoded);
     const signature = yield* signer.sign(thumbnailPayload(payload)).pipe(
+      Effect.tapError((cause) =>
+        Effect.logDebug("Failed to sign artifact thumbnail grant", { cause }),
+      ),
       Effect.mapError(
         () =>
           new OpenArtifactLibraryError({

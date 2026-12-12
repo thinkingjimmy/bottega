@@ -345,6 +345,7 @@
   "0660957f179fffed": "Sign in to your Bottega account on your computers and this phone. They connect automatically.",
   "0670e7f30dbecd48": "Oczekiwanie na zatwierdzenie urządzenia",
   "06714781700eb884": "Wyświetlanie wyjścia terminala.",
+  "06789aa1367c6de6": "Uruchom tam Bottega, a następnie połącz się ponownie, aby połączyć bez kodu parowania.",
   "0678cdfc2a655f4f": [
     ["computer"],
     " korzysta ze starszej wersji Bottega. Otwórz tam Bottega, aby zaktualizować, a telefon połączy się automatycznie."
@@ -754,6 +755,7 @@
   "0f07629ec19e8b16": "Na tej maszynie nie ma dostępnego projektu.",
   "0f1e41a02b11074e": "Usuń współdzielony klucz API",
   "0f31682a17c49180": ["wykorzystano ", ["used"], "%"],
+  "0f383e3376d7de0b": ["Sprawdzanie dostępu na ", ["target"], "…"],
   "0f3a7823d6ec8641": [["provider"], " na ", ["environment"]],
   "0f504cbe523e5f00": "Do ustąpienia problemu",
   "0f76020eb2fe072e": ["Zaloguj się do ", ["provider"]],
@@ -1244,6 +1246,23 @@
   "1949c114495c4a8e": "Diamond",
   "19525502f7f9d83d": "Przyczyna",
   "195408eb265c7db4": "Zamknij pliki",
+  "1957ad8996a70911": [
+    "W kolejce (#",
+    ["position"],
+    ", ",
+    [
+      "state",
+      "select",
+      {
+        "locked": "zablokowano",
+        "mergeable": "gotowe do scalenia",
+        "other": "oczekiwanie na testy",
+        "queued": "oczekiwanie",
+        "unmergeable": "nie można scalić"
+      }
+    ],
+    ")"
+  ],
   "1968340fef77df87": "Rozwiązane",
   "1970dd579f8318a4": "Przetworzone tokeny",
   "1979bbf40d54e473": [
@@ -1607,6 +1626,7 @@
   "1e7fb12988ab82be": "typografia",
   "1e849a5eb5bbdb8f": "Zaktualizuj gałąź",
   "1e9683e8ced34c3f": "Przejdź w górę",
+  "1ea17acfdb86b419": "Użyj zamiast tego kodu parowania",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
   "1eaee247ae41504e": ["Adres tunelu ", ["host"], " nie został rozstrzygnięty"],
   "1eda8f0046341481": ["Przeczytano ", ["path"]],
@@ -2993,6 +3013,7 @@
   "36dae310b3c1b364": "Dostępne po pierwszej wiadomości",
   "36e611becc48c0fc": "Brak skryptów projektu",
   "36ece9a6a959f73c": "Nie udało się rozpocząć klonowania.",
+  "36f90da0385c22bf": ["Łączenie z ", ["target"], "…"],
   "36fc198463ae7b87": "Hosty wyłączone",
   "3701c1824a7a9640": "Strumień urządzenia się zatrzymał. Łączenie ponownie…",
   "3706b4712aa54731": "Połącz się z tym środowiskiem przed bezpośrednim parowaniem.",
@@ -3011,6 +3032,7 @@
     " i nie mogą być tu zmienione."
   ],
   "3751256d2cd6d469": "Skopiuj pełną ścieżkę",
+  "375a5129f8602c27": [["target"], " jest wyłączone w tej aplikacji."],
   "375a956a303bff4e": [
     [
       "count",
@@ -5588,6 +5610,7 @@
   "685d0fc8abc6fe08": "Prompt z linku",
   "686e0a1bf23da03a": "Przekroczono limit czasu uzyskiwania tokena sesji Bottega Connect.",
   "686ff5c5493e3e5b": "Filtry modeli",
+  "688280f8a1e75025": "Wyłącz",
   "688481c7d3782a33": "Nowy worktree",
   "689e6589f69aad05": "Źródło",
   "68a6002c522ab033": ["Przeczytano plik +", ["count"], " więcej"],
@@ -6992,6 +7015,7 @@
   "7d0b5223ec4c79e0": "Połącz ponownie, aby usunąć tę gałąź.",
   "7d35634b7d263808": "Ten wątek nie ma gotowych diffów tur, a diff worktree jest pusty.",
   "7d3ed21c942e923d": "Pobierz kod parowania na maszynie: Ustawienia → Udostępnianie i dostęp → Dodaj urządzenie → Pozwól innemu komputerowi sterować → Ta sama sieć Wi-Fi, a potem wklej go tutaj.",
+  "7d45d006412e4910": ["Wyłącz ", ["server"], " dla agentów w Bottega"],
   "7d58eea9b7b3617b": "Nie udało się zsynchronizować danych środowiska.",
   "7d74a624fd65f8a2": "Przytrzymaj, aby skopiować.",
   "7d81dfc4935197f7": "Obserwuj zmiany",
@@ -9066,6 +9090,7 @@
   "99a86c1ad3985d94": "Zaktualizuj metadane wątku T3",
   "99bb2928628f0d6e": "prefiks gałęzi",
   "99cbd8bf436ad5dd": "Pokazuj w aktywności",
+  "99cddd640ca89e9f": "Włącz je, aby połączyć bez kodu parowania.",
   "99cecd2c46bc6ed7": "Utworzono forka",
   "99d14fc7983cfb3c": "Najpierw połącz środowisko.",
   "99d18c196f32dd0e": ["Ukryj ", ["tab"]],
@@ -9077,6 +9102,7 @@
   ],
   "9a025cfcfe00ea91": "Open Bottega on your computer",
   "9a0ac34f1d8f0881": "Sketch",
+  "9a0dec0467a9d35e": ["Nie udało się połączyć z ", ["target"], "."],
   "9a26c77caf8469e4": "Brak aktywnych agentów",
   "9a2772060dcbd67b": [
     [
@@ -9556,6 +9582,7 @@
   "a20baba0c6f9c47f": "Połącz środowisko",
   "a2195e7a986c1341": "Oczekujące",
   "a21dc78925a16ea3": "Aplikacja desktopowa wznowiła działanie bez zainstalowania przygotowanej aktualizacji.",
+  "a225a064cdcfc41a": ["Urządzenie nie zostało jeszcze zatwierdzone na ", ["target"], "."],
   "a23040dd4c83ab42": [
     [
       "count",
@@ -9808,6 +9835,7 @@
   "a5f0bcfda41e0b8c": "Wznów czytanie",
   "a5f1381358ff85c4": "Mało pamięci",
   "a5f8407d3022c4c2": "Kod",
+  "a5f87c8cf33a6fcb": "Nie znaleziono mikrofonu.",
   "a603eec21fd47433": "Dopasuj do ekranu",
   "a61622d82b10ffb3": "zdalna",
   "a61a3b4dd5176a9b": ["Otwórz lub zrestartuj Bottega na ", ["host"], "."],
@@ -9972,6 +10000,7 @@
   "a8d3f1c412a28aa6": "Wprowadzanie głosowe używa pierwszego połączonego mikrofonu z tej listy. Mikrofon przewodowy lub Bluetooth jest dodawany po nazwie przy pierwszym dyktowaniu z nim połączonym; do tego czasu jest w Inne. Przesuń w lewo nazwany mikrofon, aby go zapomnieć.",
   "a8d56811af708de0": "Skopiuj ścieżkę względną",
   "a8d5b9d8311f2ff6": "Rozpakowane archiwum przekracza limit rozmiaru podglądu lub współczynnika kompresji.",
+  "a8edc9a3b31cf829": "Usuń z kolejki?",
   "a8ee96b0bd7d584c": "Chwila.",
   "a8f24103897e078c": ["Możesz załączyć do ", ["max"], " załączników na wiadomość."],
   "a8fc51f0b2663813": "Wątek uśpiony",
@@ -10789,6 +10818,7 @@
   "b72837cc5bcc62ce": "Nie udało się utworzyć wyzwania linku środowiska relaya:",
   "b745d481a18e6108": "Wyłączone",
   "b7508c3a0ad5f520": "język",
+  "b751a2090c6d9411": "Uruchamia się przed każdym zaplanowanym uruchomieniem. Agent startuje tylko, gdy skrypt zakończy się kodem 0.",
   "b752d257b98e76e8": "Repozytorium Git",
   "b7593803ebac3aeb": "Filtruj według autora",
   "b75ae5933cbf7748": "Style",
@@ -10883,6 +10913,7 @@
   "b92ed6e2a1ff7185": "Worktree",
   "b93991e0f6be998a": ["Aplikacja będzie automatycznie ponawiać próby. ", ["error"]],
   "b93a0fc300745519": "Nie udało się zsynchronizować wiadomości",
+  "b94341b87c064d6e": [["target"], " nie jest online w Bottega."],
   "b952e870e15fafd2": "No matching environments",
   "b9581c6450f30308": "Narzędzia urządzenia",
   "b95a220c0339e4a2": "Szablon prezentacji",
@@ -11583,6 +11614,8 @@
   "c5385a5c132bc69a": "Przestać udostępniać?",
   "c574c9ec59fa6145": "limity użycia",
   "c576ae38108ad78e": [["names"], " zareagował emoji śmiechu"],
+  "c582e63ceef6b938": "Skrypt warunku (opcjonalnie)",
+  "c58b93a7d1fc5b54": "Zgłoszenie",
   "c5b11890aa7f406f": "Nad czym mamy pracować?",
   "c5b5baa12282ba8b": "Nie może kontynuować, dopóki jego wersja workflow nie zostanie ponownie zarejestrowana.",
   "c5cef962664c63f1": "Original message",
@@ -11697,6 +11730,7 @@
     ". Aplikacja desktopowa zostanie zamknięta i uruchomiona ponownie. Działające wątki mogą zostać przerwane."
   ],
   "c854db8fc304af0d": "lock screen",
+  "c868b348e6b2f4b0": "Usuń z kolejki",
   "c86bded629290a45": [
     [
       "count",
@@ -14187,6 +14221,7 @@
   "ed1938784d630b61": "AI history",
   "ed297ef8e7dfae31": ["zmienił nazwę na „", ["title"], "”"],
   "ed2b58aa84b4ca1c": "Nie usypiaj, gdy pracują agenci",
+  "ed38905fcb789a13": ["Twoja sesja na ", ["targetName"], " nie może tworzyć kodów parowania."],
   "ed3ad83cd5f9a146": "Nie udało się przeszukać użytkowników na hoście",
   "ed41217140d59b44": "Uśpij do resetu",
   "ed540e076c53684e": "Przeczytaj motywy",

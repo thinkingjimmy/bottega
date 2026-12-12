@@ -332,6 +332,7 @@
   "0660957f179fffed": "Sign in to your Bottega account on your computers and this phone. They connect automatically.",
   "0670e7f30dbecd48": "Esperando la aprobación del dispositivo",
   "06714781700eb884": "Viendo la salida de la terminal.",
+  "06789aa1367c6de6": "Inicia Bottega allí y vuelve a conectar para vincular sin un código de emparejamiento.",
   "0678cdfc2a655f4f": [
     ["computer"],
     " ejecuta una versión anterior de Bottega. Abre Bottega allí para actualizar y este teléfono se conectará automáticamente."
@@ -737,6 +738,7 @@
   "0f07629ec19e8b16": "No hay ningún proyecto disponible en esta máquina.",
   "0f1e41a02b11074e": "Quitar la clave de API compartida",
   "0f31682a17c49180": [["used"], "% usado"],
+  "0f383e3376d7de0b": ["Comprobando el acceso en ", ["target"], "…"],
   "0f3a7823d6ec8641": [["provider"], " en ", ["environment"]],
   "0f504cbe523e5f00": "Hasta que se resuelva",
   "0f76020eb2fe072e": ["Iniciar sesión en ", ["provider"]],
@@ -1218,6 +1220,23 @@
   "1949c114495c4a8e": "Rombo",
   "19525502f7f9d83d": "Causa",
   "195408eb265c7db4": "Cerrar archivos",
+  "1957ad8996a70911": [
+    "En cola (#",
+    ["position"],
+    ", ",
+    [
+      "state",
+      "select",
+      {
+        "locked": "bloqueada",
+        "mergeable": "lista para fusionar",
+        "other": "esperando comprobaciones",
+        "queued": "en espera",
+        "unmergeable": "no se puede fusionar"
+      }
+    ],
+    ")"
+  ],
   "1968340fef77df87": "Resuelta",
   "1970dd579f8318a4": "Tokens procesados",
   "1979bbf40d54e473": [
@@ -1559,6 +1578,7 @@
   "1e7fb12988ab82be": "tipografía",
   "1e849a5eb5bbdb8f": "Actualizar rama",
   "1e9683e8ced34c3f": "Subir un nivel",
+  "1ea17acfdb86b419": "Usar un código de emparejamiento en su lugar",
   "1ea3c341fb2af932": "It will be removed from all of your devices until you sign in on it again.",
   "1eaee247ae41504e": ["No se pudo resolver la dirección del túnel de ", ["host"]],
   "1eda8f0046341481": ["Leyó ", ["path"]],
@@ -2877,6 +2897,7 @@
   "36dae310b3c1b364": "Disponible tras el primer mensaje",
   "36e611becc48c0fc": "No hay scripts del proyecto",
   "36ece9a6a959f73c": "No se pudo iniciar la clonación.",
+  "36f90da0385c22bf": ["Conectando con ", ["target"], "…"],
   "36fc198463ae7b87": "Hosts desactivados",
   "3701c1824a7a9640": "La transmisión del dispositivo se atascó. Reconectando…",
   "3706b4712aa54731": "Conéctate a este entorno antes de emparejar directamente.",
@@ -2895,6 +2916,7 @@
     " y no se pueden cambiar aquí."
   ],
   "3751256d2cd6d469": "Copiar ruta completa",
+  "375a5129f8602c27": [["target"], " está desactivado en esta app."],
   "375a956a303bff4e": [
     [
       "count",
@@ -5344,6 +5366,7 @@
   "685d0fc8abc6fe08": "Prompt desde un enlace",
   "686e0a1bf23da03a": "Se agotó el tiempo al obtener el token de sesión de Bottega Connect.",
   "686ff5c5493e3e5b": "Filtros de modelos",
+  "688280f8a1e75025": "Desactivar",
   "688481c7d3782a33": "Nuevo worktree",
   "689e6589f69aad05": "Origen",
   "68a6002c522ab033": ["Leyó un archivo y ", ["count"], " más"],
@@ -6599,6 +6622,7 @@
   "7d0b5223ec4c79e0": "Vuelve a conectarte para eliminar esta rama.",
   "7d35634b7d263808": "Este hilo no tiene diffs de turno listos y el diff del worktree está vacío.",
   "7d3ed21c942e923d": "Consigue un código de emparejamiento en una máquina: Ajustes → Compartir y acceso → Añadir dispositivo → Que otro ordenador controle → Misma red Wi-Fi, y pégalo aquí.",
+  "7d45d006412e4910": ["Desactivar ", ["server"], " para los agentes en Bottega"],
   "7d58eea9b7b3617b": "No se pudieron sincronizar los datos del entorno.",
   "7d74a624fd65f8a2": "Mantén pulsado para copiar.",
   "7d81dfc4935197f7": "Seguir los cambios",
@@ -8463,6 +8487,7 @@
   "99a86c1ad3985d94": "Actualizar los metadatos del hilo de Bottega",
   "99bb2928628f0d6e": "prefijo de ramas",
   "99cbd8bf436ad5dd": "Mostrar en la actividad",
+  "99cddd640ca89e9f": "Actívalo para vincular sin un código de emparejamiento.",
   "99cecd2c46bc6ed7": "Bifurcación creada",
   "99d14fc7983cfb3c": "Primero conecta un entorno.",
   "99d18c196f32dd0e": ["Ocultar ", ["tab"]],
@@ -8474,6 +8499,7 @@
   ],
   "9a025cfcfe00ea91": "Open Bottega on your computer",
   "9a0ac34f1d8f0881": "Boceto",
+  "9a0dec0467a9d35e": ["No se pudo conectar con ", ["target"], "."],
   "9a26c77caf8469e4": "No hay agentes activos",
   "9a2772060dcbd67b": [
     [
@@ -8933,6 +8959,7 @@
   "a20baba0c6f9c47f": "Conectar un entorno",
   "a2195e7a986c1341": "Pendiente",
   "a21dc78925a16ea3": "La app de escritorio se reanudó sin instalar la actualización preparada.",
+  "a225a064cdcfc41a": [["target"], " aún no ha aprobado este dispositivo."],
   "a23040dd4c83ab42": [
     [
       "count",
@@ -9175,6 +9202,7 @@
   "a5f0bcfda41e0b8c": "Reanudar lectura",
   "a5f1381358ff85c4": "Poca memoria",
   "a5f8407d3022c4c2": "Código",
+  "a5f87c8cf33a6fcb": "No se encontró ningún micrófono.",
   "a603eec21fd47433": "Ajustar a la pantalla",
   "a61622d82b10ffb3": "remota",
   "a61a3b4dd5176a9b": ["Abre o reinicia Bottega en ", ["host"], "."],
@@ -9313,6 +9341,7 @@
   "a8d3f1c412a28aa6": "La entrada de voz usa el primer micrófono conectado de esta lista. Un micrófono con cable o Bluetooth se añade por su nombre la primera vez que dictas con él conectado; hasta entonces aparece en Otros. Desliza hacia la izquierda sobre un micrófono con nombre para olvidarlo.",
   "a8d56811af708de0": "Copiar ruta relativa",
   "a8d5b9d8311f2ff6": "El archivo comprimido descomprimido supera el límite de tamaño o de tasa de compresión de la vista previa.",
+  "a8edc9a3b31cf829": "¿Quitar de la cola?",
   "a8ee96b0bd7d584c": "Un momento.",
   "a8f24103897e078c": ["Puedes adjuntar hasta ", ["max"], " archivos por mensaje."],
   "a8fc51f0b2663813": "Hilo pospuesto",
@@ -10077,6 +10106,7 @@
   "b72837cc5bcc62ce": "No se pudo crear el desafío de vinculación de entorno del relay:",
   "b745d481a18e6108": "Desactivado",
   "b7508c3a0ad5f520": "idioma",
+  "b751a2090c6d9411": "Se ejecuta antes de cada ejecución programada. El agente solo empieza si termina con 0.",
   "b752d257b98e76e8": "Repositorio Git",
   "b7593803ebac3aeb": "Filtrar por autor",
   "b75ae5933cbf7748": "Estilos",
@@ -10169,6 +10199,7 @@
   "b92ed6e2a1ff7185": "Worktree",
   "b93991e0f6be998a": ["La app seguirá reintentándolo automáticamente. ", ["error"]],
   "b93a0fc300745519": "No se pudieron sincronizar los mensajes",
+  "b94341b87c064d6e": [["target"], " no está en línea en Bottega."],
   "b952e870e15fafd2": "No hay entornos que coincidan",
   "b9581c6450f30308": "Herramientas del dispositivo",
   "b95a220c0339e4a2": "Plantilla de presentación",
@@ -10797,6 +10828,8 @@
   "c5385a5c132bc69a": "¿Dejar de compartir?",
   "c574c9ec59fa6145": "límites de uso",
   "c576ae38108ad78e": [["names"], " reaccionó con el emoji de risa"],
+  "c582e63ceef6b938": "Script de control (opcional)",
+  "c58b93a7d1fc5b54": "Issue",
   "c5b11890aa7f406f": "¿En qué trabajamos?",
   "c5b5baa12282ba8b": "No puede continuar hasta que su versión del flujo de trabajo vuelva a registrarse.",
   "c5cef962664c63f1": "Mensaje original",
@@ -10907,6 +10940,7 @@
     ". La app de escritorio se cerrará y se volverá a abrir. Los hilos en ejecución pueden interrumpirse."
   ],
   "c854db8fc304af0d": "lock screen",
+  "c868b348e6b2f4b0": "Quitar de la cola",
   "c86bded629290a45": [
     [
       "count",
@@ -13172,6 +13206,11 @@
   "ed1938784d630b61": "Historial de IA",
   "ed297ef8e7dfae31": ["cambió el título a «", ["title"], "»"],
   "ed2b58aa84b4ca1c": "Mantener activo mientras trabajan los agentes",
+  "ed38905fcb789a13": [
+    "Tu sesión en ",
+    ["targetName"],
+    " no puede crear códigos de emparejamiento."
+  ],
   "ed3ad83cd5f9a146": "No se pudieron buscar usuarios en el host",
   "ed41217140d59b44": "Posponer hasta que se restablezca",
   "ed540e076c53684e": "Leer los temas",

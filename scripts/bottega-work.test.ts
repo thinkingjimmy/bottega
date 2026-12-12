@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off - Wall-clock mtimes age the fixture git files.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date -- Wall-clock mtimes age the fixture git files.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";

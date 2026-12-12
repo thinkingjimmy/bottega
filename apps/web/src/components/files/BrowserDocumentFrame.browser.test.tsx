@@ -193,7 +193,8 @@ describe("HtmlRenderDocument", () => {
     await expect
       .element(page.getByRole("dialog").getByRole("img", { name: "Riviera" }))
       .toBeVisible();
-    await page.getByRole("button", { name: "Close image preview" }).click();
+    // bottega: ExpandedImageDialog labels its close button "Close".
+    await page.getByRole("button", { name: "Close" }).click();
     await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
 
     await frame.getByAltText("Top").click();

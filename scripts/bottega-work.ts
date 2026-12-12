@@ -6,7 +6,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off globalConsole:off globalDate:off - A one-shot maintainer tool; synchronous Node APIs keep it small.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console, effecttsgo/global-date -- A one-shot maintainer tool; synchronous Node APIs keep it small.
 //
 //   node scripts/bottega-work.ts tree <name> [git worktree add arguments…]   sweep, then add a worktree in bottega-work/trees
 //   node scripts/bottega-work.ts artifacts <name>                            make bottega-work/artifacts/<name>, print its path

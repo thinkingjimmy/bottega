@@ -5,7 +5,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off globalFetch:off -- A standalone ACP agent process without an Effect runtime; it speaks raw MCP over HTTP.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-fetch -- A standalone ACP agent process without an Effect runtime; it speaks raw MCP over HTTP.
 import * as NodeAssert from "node:assert/strict";
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";

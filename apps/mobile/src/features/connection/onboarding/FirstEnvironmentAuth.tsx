@@ -75,7 +75,7 @@ async function runOAuthAttempt(
       await result.setActive({ session: result.createdSessionId });
       return null;
     }
-    const sessionType = result.authSessionResult?.type;
+    const sessionType: string | undefined = result.authSessionResult?.type;
     if (sessionType === "cancel" || sessionType === "dismiss") return null;
     return messages.incomplete;
   } catch (caught) {

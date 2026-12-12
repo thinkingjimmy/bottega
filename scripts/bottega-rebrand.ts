@@ -6,7 +6,7 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
-// @effect-diagnostics nodeBuiltinImport:off globalConsole:off - A one-shot maintainer tool; synchronous Node APIs keep it small.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console -- A one-shot maintainer tool; synchronous Node APIs keep it small.
 //
 //   node scripts/bottega-rebrand.ts resolve        settle the mechanical conflicts of a stopped pick
 //   node scripts/bottega-rebrand.ts apply <rev>    rename the lines added since <rev>, the commit before the sync
