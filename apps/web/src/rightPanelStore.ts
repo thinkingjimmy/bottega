@@ -200,6 +200,7 @@ export interface ThreadRightPanelState {
   maximized?: true;
   proactiveDiffTurnId?: RunId;
   proactiveSubagentsKey?: string;
+  proactivePullRequestsKey?: string;
 }
 
 export interface ThreadPanelVisibility {
@@ -223,7 +224,8 @@ interface RightPanelStoreState {
   openProactive: (
     ref: ScopedThreadRef,
     request:
-      | Extract<RightPanelSurface, { kind: "pull-request" | "pull-requests" }>
+      | Extract<RightPanelSurface, { kind: "pull-request" }>
+      | (Extract<RightPanelSurface, { kind: "pull-requests" }> & { key?: string })
       | { kind: "subagents"; key: string }
       | { kind: "diff"; turnId: RunId },
     expectedUserActionRevision: number,
@@ -539,7 +541,8 @@ const updateThreadStateMap = (
     next.surfaces.length === 0 &&
     !next.dismissedDeviceSurfaceIds?.length &&
     next.proactiveDiffTurnId === undefined &&
-    next.proactiveSubagentsKey === undefined
+    next.proactiveSubagentsKey === undefined &&
+    next.proactivePullRequestsKey === undefined
   ) {
     if (!(threadKey in byThreadKey)) return byThreadKey;
     const { [threadKey]: _removed, ...rest } = byThreadKey;
@@ -900,6 +903,9 @@ export function migratePersistedRightPanelState(persistedState: unknown): {
                   ...(typeof validThreadState?.proactiveSubagentsKey === "string"
                     ? { proactiveSubagentsKey: validThreadState.proactiveSubagentsKey }
                     : {}),
+                  ...(typeof validThreadState?.proactivePullRequestsKey === "string"
+                    ? { proactivePullRequestsKey: validThreadState.proactivePullRequestsKey }
+                    : {}),
                   ...(Array.isArray(validThreadState?.dismissedDeviceSurfaceIds)
                     ? {
                         dismissedDeviceSurfaceIds:
@@ -943,12 +949,15 @@ function subagentsKeyIds(key: string | undefined): string[] {
 function subagentsKeyAlreadySeen(seenKey: string | undefined, nextKey: string): boolean {
   const nextIds = subagentsKeyIds(nextKey);
   if (nextIds.length === 0) return true;
-  const seenIds = new Set(subagentsKeyIds(seenKey));
-  return nextIds.every((id) => seenIds.has(id));
+  const seenIds = new Set(subagentsKeyIds(seenKey).flatMap((entry) => entry.split("|")));
+  // One child's records are `|`-joined; a follow-up adds a record to an entry already offered.
+  return nextIds.every((entry) => entry.split("|").some((id) => seenIds.has(id)));
 }
 
 function mergeSubagentsKeys(seenKey: string | undefined, nextKey: string): string {
-  const merged = new Set([...subagentsKeyIds(seenKey), ...subagentsKeyIds(nextKey)]);
+  const merged = new Set(
+    [...subagentsKeyIds(seenKey), ...subagentsKeyIds(nextKey)].flatMap((entry) => entry.split("|")),
+  );
   return [...merged].sort().join(",");
 }
 
@@ -1002,7 +1011,15 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
           }
           if (request.kind === "subagents") {
             const current = selectThreadRightPanelState(state.byThreadKey, ref);
-            if (subagentsKeyAlreadySeen(current.proactiveSubagentsKey, request.key)) return state;
+            if (subagentsKeyAlreadySeen(current.proactiveSubagentsKey, request.key)) {
+              // Keep a seen child's new aliases, so it stays seen once its older records drop out.
+              const merged = mergeSubagentsKeys(current.proactiveSubagentsKey, request.key);
+              if (merged === current.proactiveSubagentsKey) return state;
+              return automaticUpdate(state, threadKey, (thread) => ({
+                ...thread,
+                proactiveSubagentsKey: merged,
+              }));
+            }
             const alreadyInSurfaces =
               !activateExisting &&
               current.isOpen &&
@@ -1016,22 +1033,21 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
               proactiveSubagentsKey: mergeSubagentsKeys(thread.proactiveSubagentsKey, request.key),
             }));
           }
-          if (
-            (state.userActionRevisionByThreadKey[threadKey] ?? 0) !== expectedUserActionRevision
-          ) {
-            return state;
-          }
+          const current = selectThreadRightPanelState(state.byThreadKey, ref);
+          const offerKey =
+            request.kind === "pull-requests" ? (request.key ?? request.id) : request.id;
+          if (!activateExisting && current.proactivePullRequestsKey === offerKey) return state;
           // Keep an existing PR tab where the user left it when revisiting a thread.
-          if (
-            !activateExisting &&
-            selectThreadRightPanelState(state.byThreadKey, ref).surfaces.some(
-              (entry) => entry.id === request.id,
-            )
-          ) {
-            return state;
-          }
-          opened = true;
-          return automaticUpdate(state, threadKey, (current) => upsertSurface(current, request));
+          opened =
+            (state.userActionRevisionByThreadKey[threadKey] ?? 0) === expectedUserActionRevision &&
+            (activateExisting || !current.surfaces.some((entry) => entry.id === request.id));
+          const surface: RightPanelSurface =
+            request.kind === "pull-requests" ? { id: request.id, kind: request.kind } : request;
+          // Record the offer even when refused, so a revisit does not reopen a closed tab.
+          return automaticUpdate(state, threadKey, (thread) => ({
+            ...(opened ? upsertSurface(thread, surface) : thread),
+            proactivePullRequestsKey: offerKey,
+          }));
         });
         return opened;
       },

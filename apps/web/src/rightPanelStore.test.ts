@@ -262,6 +262,22 @@ describe("rightPanelStore", () => {
     });
   });
 
+  it.each([
+    { name: "Linked items", surface: { id: "pull-requests", kind: "pull-requests" } as const },
+    { name: "linked pull request", surface: linkedPullRequest },
+  ])(
+    "keeps a closed proactive $name tab closed when the thread is revisited",
+    async ({ surface }) => {
+      const store = useRightPanelStore.getState();
+      expect(store.openProactive(refA, surface, store.getUserActionRevision(refA))).toBe(true);
+
+      store.closeSurface(refA, surface.id);
+      await reloadRightPanelStore();
+      expect(store.openProactive(refA, surface, store.getUserActionRevision(refA))).toBe(false);
+      expect(selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, refA)).toBeNull();
+    },
+  );
+
   it("offers each completed diff once across dismissal, panel changes, and reload", async () => {
     const store = useRightPanelStore.getState();
     expect(store.openProactive(refA, completedDiff, store.getUserActionRevision(refA))).toBe(true);
@@ -377,6 +393,15 @@ describe("rightPanelStore", () => {
 
     store.closeSurface(refA, "subagents");
     expect(store.openProactive(refA, { kind: "subagents", key: "c1,c2" }, rev())).toBe(false);
+    expect(activePanel()).toBeNull();
+    // A follow-up joins its child's entry, which was offered under its spawn record id.
+    expect(
+      store.openProactive(refA, { kind: "subagents", key: "c1|c4|thread:k1,c2,c3" }, rev()),
+    ).toBe(false);
+    // Its child stays seen once the spawn record drops out of the loaded window.
+    expect(store.openProactive(refA, { kind: "subagents", key: "c4|thread:k1" }, rev())).toBe(
+      false,
+    );
     expect(activePanel()).toBeNull();
   });
 
