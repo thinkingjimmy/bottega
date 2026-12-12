@@ -301,6 +301,54 @@ it.live("loads only local artwork and read-only editor requests for a Space thum
   ),
 );
 
+it.live("checks the authorized workspace before serving a mounted thumbnail upload", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "bottega-oa-cover-" });
+      const workspace = path.join(root, "workspace");
+      yield* fs.makeDirectory(workspace);
+      const daemon = yield* withDaemon(path.join(root, "home"), {
+        OPEN_ARTIFACTS_WORKSPACE_FOLDERS_ONLY: "1",
+      });
+      const harness = yield* Effect.acquireRelease(
+        Effect.promise(() => connectHarness(daemon, async () => ({ opened: true }))),
+        (conn) => Effect.sync(() => conn.close()),
+      );
+      const caller = { session: "cover", workspace };
+      yield* Effect.promise(() => harness.call("session.attach", caller));
+      const published = (yield* Effect.promise(() =>
+        harness.call("tools.call", {
+          name: "Artifact",
+          arguments: {
+            action: "publish",
+            type_url: "open-artifact://type/design",
+            title: "Cover",
+            open: "never",
+          },
+          caller,
+        }),
+      )) as { url: string };
+      const id = published.url.slice("open-artifact://artifact/".length);
+      yield* daemonJson(daemon, "artifacts.blank", { method: "POST", body: { id } });
+      const preview = yield* daemonJson(daemon, "artifacts.preview", {
+        method: "POST",
+        body: { id, thumbnail: true },
+      });
+      const upload = new URL(
+        "_blob/0123456789abcdef0123456789abcdef",
+        String(preview.body.page_url),
+      );
+      const headers = { "x-bottega-thumbnail": "1" };
+      expect((yield* httpJson(upload, { headers })).status).toBe(404);
+      yield* fs.rename(workspace, path.join(root, "moved"));
+      yield* fs.makeDirectory(workspace);
+      expect((yield* httpJson(upload, { headers })).status).toBe(403);
+    }),
+  ).pipe(Effect.provide(testLayer)),
+);
+
 it.live(
   "enforces loopback-only managed mode, browser downloads, feedback gating, and held-back upstream features",
   () =>
@@ -580,6 +628,15 @@ it.live(
               // A gallery visit must not count as the publisher's first write.
               yield* thumbnail(OpenArtifactId.make(id));
               expect(yield* fs.exists(path.join(doc, "doc.json"))).toBe(false);
+            }
+            if (type === "sheets") {
+              const marker = path.join(published.root, "sheet", "sheet.json");
+              const partial = '{"id":"unfinished';
+              yield* fs.makeDirectory(path.dirname(marker), { recursive: true });
+              yield* fs.writeFileString(marker, partial);
+              yield* thumbnail(OpenArtifactId.make(id));
+              expect(yield* fs.readFileString(marker)).toBe(partial);
+              yield* fs.remove(marker);
             }
             const blanked = yield* daemonJson(daemon, "artifacts.blank", {
               method: "POST",

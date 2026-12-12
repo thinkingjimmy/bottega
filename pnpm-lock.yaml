@@ -413,7 +413,7 @@ patchedDependencies:
   '@ff-labs/fff-node@0.11.0': 93f62a76399b435a76588b2bef237db0a1e85880c1ac0d0759c416e9cc579252
   '@legendapp/list@3.7.3': c4bf72fc2117c7357839807722ed379370cdd91dffd4edaa6b836236597d83ae
   '@muse-code/sdk@1.4.6': e77dbb28105a39fad317279d9f89343903dcdd4e7048dfc6733338cdb9c234f9
-  '@openartifactsai/cli@0.26.3': cb6a267de5b4b85c0734ff52c4b6d4c9cba2fd1628fc3e5db798df4b3c3fd652
+  '@openartifactsai/cli@0.26.3': a408dcf540d6ba6dbb7c23dafaeaa67906c40baa280c0199d0da64d7594cf85b
   '@pierre/diffs@1.7.0-beta.4': f7ff4fb80e70dc80d895647d67737a791316b30795743cc7812ef54ee3def57d
   '@react-native-menu/menu@2.0.0': 6872ba71b9847c5a0210b1b896923dadc3860faedfe28d9f062bcedfe786ef1d
   '@react-native/normalize-colors@0.88.1': 0c038b393348a4a113ca2e152d982c76f09f0cf5e46b19383c6232032b1e0928
@@ -975,7 +975,7 @@ importers:
         version: 1.4.6(patch_hash=e77dbb28105a39fad317279d9f89343903dcdd4e7048dfc6733338cdb9c234f9)(@types/node@24.12.4)
       '@openartifactsai/cli':
         specifier: 0.26.3
-        version: 0.26.3(patch_hash=cb6a267de5b4b85c0734ff52c4b6d4c9cba2fd1628fc3e5db798df4b3c3fd652)
+        version: 0.26.3(patch_hash=a408dcf540d6ba6dbb7c23dafaeaa67906c40baa280c0199d0da64d7594cf85b)
       '@t3tools/issue-tracker-jira':
         specifier: workspace:*
         version: link:../../packages/issue-tracker-jira
@@ -17334,7 +17334,7 @@ snapshots:
   '@noxcturnal/noxcturnal-win32-x64-msvc@0.1.14':
     optional: true
 
-  '@openartifactsai/cli@0.26.3(patch_hash=cb6a267de5b4b85c0734ff52c4b6d4c9cba2fd1628fc3e5db798df4b3c3fd652)': {}
+  '@openartifactsai/cli@0.26.3(patch_hash=a408dcf540d6ba6dbb7c23dafaeaa67906c40baa280c0199d0da64d7594cf85b)': {}
 
   '@opencode-ai/sdk@1.15.13':
     dependencies:
