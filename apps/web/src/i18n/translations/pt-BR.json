@@ -75,6 +75,7 @@
   "0065f3caf86e60a1": "Não foi possível preparar a transcrição de voz.",
   "006696ad3b4cd3fd": "Remover projeto",
   "007822d7fd32df98": "Guarde novamente quando a compressão terminar.",
+  "007a765ab70443ef": "No horário",
   "007d60ba5506e8a4": "removeu a atribuição de alguém",
   "007f3f98f8b363b9": [
     [
@@ -174,6 +175,7 @@
   "014ce9d78c4cf59d": "Seu nome foi mantido. Salve-o como uma nova visualização ou cancele.",
   "014f348c5f38b427": "Importar",
   "014fa4b777e09303": "Aguardando",
+  "015a485547489ae6": "Nenhuma mensagem ainda",
   "016a8894ec3445da": "Desagrupar threads",
   "01717a8c21b9b8f8": [
     "Esta ação vai fazer push dos commits locais em \"",
@@ -653,6 +655,7 @@
   "075797c48575b7e8": "Mostrar o código Markdown",
   "075d29f5f2849178": "Apps que exigem um client ID próprio não conseguem se conectar.",
   "0765135698602fa1": "Latitude",
+  "077259073ec2e2e7": "Nenhuma tarefa agendada ainda",
   "0778e0c500d63f63": "Vincular Bottega account",
   "0785d19a6f4077ec": "Laranja",
   "0786bb63fb05fb38": "Use sua CLI local do Codex no terminal e o login existente.",
@@ -2906,6 +2909,7 @@
   "1f5e04895bb5ed00": ["Thread, ", ["title"]],
   "1f6bf8c7cb64883d": "Carregando configurações do provedor",
   "1f72c99a5d039dd0": "Laranja",
+  "1f78b910c2f0f606": "Transcrição em tempo real",
   "1f7a97cb2d7aeefd": "Navegação: voltar",
   "1f7eedafdb6423d7": "Enviando mensagem",
   "1f8486f9b5a75976": "Não foi possível salvar o acesso ao uso",
@@ -3879,6 +3883,7 @@
   "2a1064967909956d": "Não foi possível selecionar o modelo",
   "2a1bb6d6e945a5e9": "Copiar detalhes",
   "2a1ec0dca9cd50a0": "Transcrição",
+  "2a2a42b92a143046": "Este host de dispositivos não existe mais.",
   "2a2f509dc02395c0": "Clicar no navegador de pré-visualização",
   "2a2fa55f8a6965af": "Objetivo",
   "2a30fc2634766ea1": "Conversa",
@@ -6686,6 +6691,26 @@
   "44ef16f15cee8fc2": "Pasta do projeto",
   "44ef83b3044fe629": "Não foi possível atualizar o grupo da thread",
   "44f0287ad13c4ac1": "Nunca",
+  "44f4b38d4af447bd": [
+    "Atualizar ",
+    [
+      "providers",
+      "plural",
+      {
+        "one": [["providers"], " provedor"],
+        "other": [["providers"], " provedores"]
+      }
+    ],
+    " em ",
+    [
+      "machines",
+      "plural",
+      {
+        "one": [["machines"], " máquina"],
+        "other": [["machines"], " máquinas"]
+      }
+    ]
+  ],
   "44f66a3d0b227aa6": "Atribuído",
   "44f7c61f6dae5296": "Pesquisar comandos, projetos e threads...",
   "44ffe89f0d8b4186": [
@@ -6990,6 +7015,7 @@
   "47767104cca3319b": "Editar arquivos do workspace e salvar planos no disco.",
   "477d148a74f0ac47": "Aprovação de alteração de arquivo",
   "477d4252dc7c3df4": "Caminho da pasta",
+  "478049513e5dde48": "Arquive uma thread",
   "47858a23ae75e538": "Checkout trocado, mas não foi possível atualizar a thread",
   "4785cb44c3a35f8c": "Atualizado",
   "4789486105d5b4aa": "modelo api chave de api openai openrouter anthropic ollama lm studio endpoint personalizado url base títulos de threads mensagens de commit",
@@ -8466,7 +8492,6 @@
   "55c60f20f43cc38d": "Disponível só no app para desktop.",
   "55d02b5365b94beb": ["O Bottega em ", ["host"], " não aceitou este dispositivo"],
   "55d15220d26b8a35": "Considere compactar antes de tarefas longas.",
-  "55d9530a0a1374e0": ["Configurações · ", ["section"]],
   "55da8e860c27f213": [["tokens"], " até a compactação automática"],
   "55db22de95835682": "Informe o host do backend.",
   "55deb73d09aefc3a": "Aguardando aprovação…",
@@ -8615,6 +8640,18 @@
   "578735bb1c0efe74": "A entrada de voz está pronta",
   "5788fa069068d1f3": "Selecione Sign in para ele em Settings → MCP.",
   "578d93cf12c118e9": "Informe uma duração positiva.",
+  "5792186af998d39a": [
+    "Arquivada ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · Criada ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "57943d12141efe5b": "Pré-visualização da fonte do prompt",
   "5794512fbf5eb6cb": "Não foi possível gravar a chave DPoP.",
   "5795a0816a769bb2": "Mostrar o código HTML",
@@ -10208,6 +10245,7 @@
       }
     ]
   ],
+  "6926af8ef81aa40a": "Desktop",
   "693a46777fff9c2c": "Lê o banco de dados de uso e a chave do Go para consultar na OpenCode seus limites do Go.",
   "693b52d94887fcc3": "É necessário acesso ao microfone para a entrada de voz. Permita o acesso nas configurações do navegador ou do sistema e tente novamente.",
   "693e114c9f789723": "Não foi possível criar o tema.",
@@ -10703,6 +10741,7 @@
   "6d08f0285e2bbf34": "Adicionar pasta",
   "6d094f19f872ffda": "Ferramentas",
   "6d1165b931746846": "Pular",
+  "6d130bb4120262af": "Uma tarefa executa um prompt em um agendamento, em um checkout do projeto ou em uma worktree nova, e aparece na barra lateral como uma thread quando é executada.",
   "6d1395f41c06e0c9": "Tipo",
   "6d17c9d09a90fab6": [
     "Merge automático da pilha (",
@@ -11028,6 +11067,7 @@
   ],
   "6f65538547a7a4fb": [["access"], ". ", ["reachable"], " de ", ["count"], " acessíveis"],
   "6f744f67d3675b25": "Corrigir as verificações com falha nesta thread",
+  "6f761b53152a16a0": "A tarefa começa no horário dela, desde que o ambiente esteja em execução.",
   "6f7e44be914c0df1": "Nenhum arquivo ignorado para copiar.",
   "6f873dc5b4143e8a": "Crie seu primeiro app",
   "6f912b1f808787d4": ["Fixar ", ["name"]],
@@ -11369,7 +11409,6 @@
   "732f68fd72e6c3ad": "Conecte um ambiente para ver as configurações e o acesso dele.",
   "73362bc5cf137b77": "Não foi possível restaurar a versão do app.",
   "733db4a56e82c7a4": "Um token do git.cafe, usado antes de CAFE_TOKEN e do cafe login, para que o GitCafe funcione sem login na CLI.",
-  "733f2678bd120c7e": "As threads arquivadas aparecerão aqui.",
   "734122215c56149a": ["Preço de ", ["field"], " para ", ["model"]],
   "734725a3b19dae02": "Não foi possível encontrar o acesso deste dispositivo em nenhum computador conectado.",
   "734a300760368b8c": [
@@ -11969,6 +12008,7 @@
   "790f22fda326432d": "O link funciona uma vez e expira em 24 horas.",
   "791034d8f578b489": "Copiar comando de atualização",
   "79183ccad52902e4": "Entrada do terminal",
+  "79223fd2dc2e037f": "Transcreve durante a gravação. Nos dois modos, o rascunho só é atualizado depois que você para. Desative para transcrever depois de parar, o que pode ajudar quando a transcrição fica para trás.",
   "7923ca876208ea61": "Aviso",
   "7925ae502ce5cf55": "valor",
   "792ac45bbfe850bd": "Esta conexão não pode ver nem alterar a exposição na rede.",
@@ -12804,6 +12844,7 @@
   "80a98fbe1ba4772d": "Média",
   "80aef62df7099103": "Pré-visualizar uma página HTML",
   "80b2d0995e0674a7": "Não foi possível conectar o ambiente do relay.",
+  "80b5e637e4e2b99b": "Os comentários devem estar vinculados a uma linha dentro do diff.",
   "80bbda74ee500b82": "Máquina",
   "80c048a9aa342fd6": "mover",
   "80c1884a08d542b2": "interrompido",
@@ -13097,7 +13138,6 @@
   "84207cfdd492fd97": "Contexto, sem código",
   "842bb9fcde62390a": "Não foi possível abrir a conversa.",
   "842d1da3568f931c": ["As alterações valem para ", ["destination"]],
-  "842f60f1e7756e7f": "Pré-visualização ao vivo",
   "8431b608a2a2db79": "O chat paralelo foi criado, mas não chegou a este cliente.",
   "8439849a7c713585": "Empilhados",
   "843cddde704c0c07": "A API da área de transferência não está disponível ao copiar a seleção do terminal.",
@@ -13982,7 +14022,6 @@
   "8d8ea0e6429a03f8": ["Mesclar #", ["number"]],
   "8d9150851ebc6c50": "Os outros clientes pareados vão precisar de um novo link de pareamento para se reconectar.",
   "8d962e28492f3fd6": [["minutes"], " min"],
-  "8da0cf9e4d783da6": "Copiar só o código",
   "8da8a448c6efc2b2": "Que me mencionam",
   "8dabcdb67e306bd5": "Ninguém pode ser atribuído aqui.",
   "8daf99417e8bf8ee": "Valores sensíveis são armazenados separadamente e nunca são devolvidos ao app.",
@@ -14752,6 +14791,7 @@
   "96416bed11a3cdfc": "Mostrar código",
   "9648647691fbd9e4": "Alterar atalho",
   "964dfac8128e3c84": "Modo de pouca energia",
+  "9650fe80711554d9": "Este modelo pode transcrever sua fala durante a gravação.",
   "96519fc477521468": "Remova para enviar",
   "96589a63cda862e8": "mobile push notifications live activities phone",
   "96596a9c1cf43dcc": "Não foi possível ler em voz alta",
@@ -14841,6 +14881,7 @@
   "97979066245a093e": ["Mostrar mais ", ["count"]],
   "97997b64983b4f64": "Próximo turno",
   "97a0918368637d1a": "O Android SDK está disponível.",
+  "97a623ff8f124677": "Um checkout do projeto ou uma worktree nova, com o modelo que você escolheu.",
   "97b38194c60f3fc7": ["Desconectar ", ["tracker"]],
   "97b6b88a5ee56086": "Adicionar",
   "97b85134b9d73306": "Responsivo",
@@ -15603,6 +15644,7 @@
   "a033a865a7861bfe": ["Autenticado como ", ["account"], " · ", ["detail"]],
   "a034c6eed75c3256": "Nenhum editor instalado encontrado",
   "a03f1edc7c67a30c": "A confirmação da atualização falhou.",
+  "a04b8b310b86dada": "Copiar só o código",
   "a05212269019c5d8": "Roda nesta máquina. O Bottega ainda mantém o login.",
   "a05911fc822484b4": "Entre no Bottega Connect antes de vincular o Bottega account.",
   "a060187e70ab99ff": "Novo modelo",
@@ -16363,7 +16405,6 @@
       }
     ]
   ],
-  "a7e74fc6f2e96237": "Mostra as palavras no seu rascunho enquanto você fala, antes de a gravação terminar.",
   "a7e9f255bcf28417": "Tipo de agendamento",
   "a7ed9f047a895afc": "Pular blocos de código ao ler",
   "a7f525695195f5b3": "Renomear…",
@@ -16730,6 +16771,7 @@
   "ab87d14b862648c5": "Este gerador de texto não existe mais.",
   "ab8c13ed56c1c28b": "Sugerir próximo prompt",
   "ab8f35e31aabf233": "beta compactar compactação contexto janela de contexto resumir pausa codex claude pi opencode",
+  "ab997b43212e2afa": "Este host de dispositivos não existe mais.",
   "aba29d437ae25c42": "Preferências",
   "aba29e77e52bca46": "Excluir",
   "aba2a272447af3df": "Tamanho da fonte da interface",
@@ -17500,6 +17542,7 @@
   "b2ba395d5f642f3f": "Revisão necessária",
   "b2c0f3e7631946a4": "Carregando a imagem…",
   "b2c710b504122c28": "Não foi possível atualizar as preferências de nuvem do ambiente.",
+  "b2c855fe7aff25cf": "Executar em",
   "b2ca78e944d7f42b": "Não foi possível atualizar a automação",
   "b2cf1a7da9b4aca6": "O Bottega Connect está dessincronizado. Este ambiente está vinculado só para publicar a atividade dos agentes, então outros dispositivos não podem se conectar. Ative o Bottega Connect para corrigir.",
   "b2d8f33a1225dbf3": ["JSON de headers somente gravação do ", ["provider"]],
@@ -17745,7 +17788,9 @@
   ],
   "b49050ab2461b353": "Perguntar ao agente",
   "b493dfbf4be54572": "Não foi possível mostrar o arquivo",
+  "b496347fa0c25ab7": "Tablet",
   "b4a42c255cfd77b7": "Texto do alerta",
+  "b4a448c0c71dc178": "Como uma execução funciona",
   "b4ae29a86f8a6ade": "Tokens",
   "b4bd920198f2446f": [
     [
@@ -18632,7 +18677,6 @@
   "be5fdf183449bb2d": "Falha no download. A fonte atual foi mantida.",
   "be6f0736b9bed582": "Começar sem importar",
   "be70f543a8ce23d6": "Estrela",
-  "be77eeb30301c795": "Copiar código",
   "be7ff035ead03fdb": [["shortcut"], " para enviar"],
   "be81ceabbb653b72": ["Editando ", ["label"]],
   "be82bbfef472ab44": "Nenhuma configuração encontrada",
@@ -19237,6 +19281,7 @@
   "c576ae38108ad78e": [["names"], " reagiu com o emoji de risada"],
   "c57cf74f4032f4ac": "Definido no ambiente",
   "c586847a4804bd0e": ["Falha no comando de dobrar (", ["status"], ")."],
+  "c5883735186dbe90": "Como uma thread",
   "c58b93a7d1fc5b54": "Issue",
   "c58ba8b3cb30b7ea": "Importar projetos e suas threads",
   "c5a7e552ba583177": [
@@ -20159,6 +20204,7 @@
       }
     ]
   ],
+  "ce399c8daf2eb57c": "Removida de Concluídas.",
   "ce3cd163937e0408": ["A política de ", ["organization"], " não permite tarefas de webhook."],
   "ce3e67b64d87bb9c": "Saindo…",
   "ce4436e92abbcc3a": "Variantes clara e escura do tema",
@@ -20274,6 +20320,7 @@
   "cf29d70fe35f9529": "Reverter repositórios também",
   "cf2d0f7908e7e145": "O relay rejeitou a prova DPoP.",
   "cf3513e606774b3b": ["Código único de ", ["site"]],
+  "cf351d5d12aa11e4": "Bot",
   "cf35ea137abe2ac4": "Redimensionar a viewport do navegador pelo canto inferior esquerdo",
   "cf362bc1264f9954": "Caminho do home do Codex",
   "cf44cf4e3479ea7a": "Todos os commits",
@@ -20468,18 +20515,6 @@
   "d0e044944aaf0bfb": "Este modelo não está disponível em um ambiente selecionado. Selecione esse ambiente para escolher o modelo dele separadamente.",
   "d0e96f3fe761fab8": "Endpoint de API personalizado",
   "d0eb90f0a42166b7": "Não permitir",
-  "d0f1c09ce8cffc05": [
-    "Arquivada ",
-    {
-      "i": 1,
-      "v": "rt"
-    },
-    " · Criada ",
-    {
-      "i": 2,
-      "v": "rt"
-    }
-  ],
   "d0f59e3bd18a620a": "Quando compactar uma thread do Claude ociosa com mais de 200.000 tokens: depois que você voltar, logo antes de o cache do prompt expirar ou nunca. Cada provedor Claude pode substituir isso.",
   "d0fc32ed0bc10add": "Instalar runtime gerenciado",
   "d0ff3301635f91ab": "Mostrar erro",
@@ -21806,6 +21841,7 @@
   "dde823a184dc8596": "Perfil padrão do navegador",
   "dde8a7d665e59257": "Substituir rascunho",
   "ddeef0c04500cfb2": "Quando",
+  "de02a440be900529": "As threads que você arquiva continuam aqui e podem ser restauradas a qualquer momento.",
   "de0e3d2eecc3ba36": "Atalho removido.",
   "de111af2fe5653a6": "Não foi possível carregar os clientes móveis",
   "de15a761c845d969": "Resultado anterior",
@@ -22201,6 +22237,7 @@
   ],
   "e2899c8054fbb173": "Não foi possível configurar o acesso do ambiente ao relay.",
   "e28a7ce4dcbfd8ac": [["project"], " · ", ["count"], " threads"],
+  "e29138233134f2b1": "Celular",
   "e2927f34730718d0": "Interrupção solicitada",
   "e294915783acc627": "Falha na chamada de ferramenta",
   "e2963dc9e5aa5b5d": [
@@ -23402,7 +23439,6 @@
   ],
   "ee013911cb499b1e": "Pull requests vinculados",
   "ee028b4f46a2c336": "CPU",
-  "ee06631d954671d1": "Transcreve durante a gravação. Desative para transcrever depois de parar, o que pode ajudar quando a transcrição ao vivo fica para trás.",
   "ee07a37a7d4fa36f": "Falha ao carregar a próxima página.",
   "ee07cdc25d1562d0": "Atualizar o Codex",
   "ee09132fd00f7052": "em execução",
@@ -23561,6 +23597,7 @@
   ],
   "ef8d60e92c2f08a2": "Carregando o detalhamento",
   "ef8e07afd76da1f0": ["↻ ", ["duration"]],
+  "ef9d2fa913e924e7": "Este servidor MCP não existe mais.",
   "efa31f38b611e912": "Não foi possível reproduzir esta gravação. Tente gravar novamente.",
   "efa55bbb1d3aa45e": "Revisar alterações",
   "efae3b7c2acd13c8": "Pré-visualização cancelada.",
@@ -23658,6 +23695,7 @@
   "f0d5a188e60dd51a": "Amostragem sob demanda",
   "f0dee97ffafeeb7d": ["Ver o texto citado do assistente: ", ["label"]],
   "f0e72f780902f355": "URL do pull request ou #42",
+  "f0e943bdf993c7da": "Pelo menu dela na barra lateral.",
   "f0f10661820bdfea": "Copiado",
   "f0f60d747f7bcd07": "Não foi possível atualizar a issue",
   "f1002e7e5d33605c": "Usar um código de login",
@@ -23824,6 +23862,7 @@
   "f26f56b87cc55f5d": "A mensagem não está mais na fila",
   "f26ff5861e819ae9": "Mais provedores",
   "f27e279e67a9c931": "Backend adicionado",
+  "f280632a884eba1f": "Ela aparece na barra lateral como uma thread, como qualquer outra execução.",
   "f29b5cd5f7b28391": "Não foi possível ler esse arquivo. Cole o JSON abaixo.",
   "f2a687289f3b3c81": "Entregas",
   "f2a8281b4b9a0ea7": "Instalando o device hub…",
@@ -24247,6 +24286,7 @@
   "f7c3ae7a79ede728": "Testar",
   "f7dd19c838cedc00": "Janela aberta",
   "f7e17fa98210e03d": "Solte os arquivos para anexar",
+  "f7f0a9d69c94e53c": "No workspace dela",
   "f7f2709e6c390635": "Não foi possível trocar de máquina",
   "f7f865090f468286": "A API da área de transferência não está disponível ao copiar o link.",
   "f7fb3d2fbe739eec": "Concluir",

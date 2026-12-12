@@ -751,11 +751,16 @@ describe("workspace image previews", () => {
       fileRevision: "revision-1",
     };
     const image = () => screen.container.querySelector("img[src^='/favicon-16x16.png']");
-    await using screen = await render(filePreview("diagram.png", "mutation-1"));
+    // bottega: Keep the panel wide enough for Bottega's split file explorer on image previews.
+    await using screen = await render(
+      <div style={{ width: 900 }}>{filePreview("diagram.png", "mutation-1")}</div>,
+    );
     await vi.waitFor(() => expect(image()).not.toBeNull(), { timeout: 5_000 });
     const loaded = image();
 
-    await screen.rerender(filePreview("diagram.png", "mutation-2"));
+    await screen.rerender(
+      <div style={{ width: 900 }}>{filePreview("diagram.png", "mutation-2")}</div>,
+    );
     expect(image(), "an unchanged image was remounted").toBe(loaded);
 
     await userEvent.click(screen.getByRole("button", { name: "Refresh workspace files" }));
