@@ -11,6 +11,7 @@ import { useEffect, useRef, type RefObject } from "react";
 
 import { Button } from "~/components/ui/button";
 import { Spinner } from "~/components/ui/spinner";
+import { useOwnerWindow } from "~/lib/ownerWindow";
 import { cn } from "~/lib/utils";
 import {
   classifyWorkspaceAddableDevices,
@@ -33,6 +34,7 @@ export function BottegaDeviceAddPopover(props: {
   readonly onClose: () => void;
 }) {
   const gt = useGT();
+  const ownerWindow = useOwnerWindow();
   const { onClose, triggerRef } = props;
   const cardRef = useRef<HTMLDivElement | null>(null);
   const groups = classifyWorkspaceAddableDevices({
@@ -57,13 +59,13 @@ export function BottegaDeviceAddPopover(props: {
         onClose();
       }
     };
-    window.addEventListener("pointerdown", onPointerDown, true);
-    window.addEventListener("keydown", onKeyDown, true);
+    ownerWindow.addEventListener("pointerdown", onPointerDown, true);
+    ownerWindow.addEventListener("keydown", onKeyDown, true);
     return () => {
-      window.removeEventListener("pointerdown", onPointerDown, true);
-      window.removeEventListener("keydown", onKeyDown, true);
+      ownerWindow.removeEventListener("pointerdown", onPointerDown, true);
+      ownerWindow.removeEventListener("keydown", onKeyDown, true);
     };
-  }, [onClose, triggerRef]);
+  }, [onClose, ownerWindow, triggerRef]);
 
   const sections: ReadonlyArray<{
     readonly id: string;

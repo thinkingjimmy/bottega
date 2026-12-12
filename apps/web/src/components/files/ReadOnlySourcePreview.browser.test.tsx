@@ -1,10 +1,14 @@
 import type { ReactNode } from "react";
+// bottega: Portal a read-only preview into a child document to test pop-out quoting and Select All.
+import { createPortal } from "react-dom";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import "~/index.css";
 
 import { render } from "../../../test/render";
 
+import { PortalContainerContext } from "~/components/ui/portal-container";
+import { OwnerWindowContext } from "~/lib/ownerWindow";
 import { getSyntaxHighlighterPromise } from "~/lib/syntaxHighlighting";
 
 // The pool starts its workers before showing any code, which can outlast a cold CI browser.
@@ -222,5 +226,97 @@ describe("ReadOnlySourcePreview", () => {
     await vi.waitFor(() =>
       expect(document.querySelector("[data-file-selection-toolbar]")).toBeNull(),
     );
+  });
+
+  // bottega: Verify read-only file quoting and Select All use root.ownerDocument in child pop-out windows.
+  it("quotes highlighted lines and handles Select All inside a child document", async () => {
+    const source = "line 1\nline 2\nline 3\nline 4\n";
+    const onQuoteSelection = vi.fn();
+    await getSyntaxHighlighterPromise("text");
+
+    const iframe = document.createElement("iframe");
+    iframe.style.width = "640px";
+    iframe.style.height = "480px";
+    iframe.style.border = "0";
+    document.body.append(iframe);
+    using _cleanup = { [Symbol.dispose]: () => iframe.remove() };
+
+    const childWindow = iframe.contentWindow! as Window & typeof globalThis;
+    const childDocument = iframe.contentDocument!;
+    // Let the newly appended iframe settle its initial layout resize before mounting the preview.
+    await new Promise<void>((resolve) => childWindow.requestAnimationFrame(() => resolve()));
+    const style = childDocument.createElement("style");
+    style.textContent =
+      ".contents { display: contents; } .file-preview-virtualizer { flex: 1; min-height: 0; overflow: auto; }";
+    childDocument.head.append(style);
+    const mount = childDocument.createElement("div");
+    mount.style.display = "flex";
+    mount.style.flexDirection = "column";
+    mount.style.height = "400px";
+    childDocument.body.append(mount);
+
+    await using _screen = await render(
+      createPortal(
+        <OwnerWindowContext.Provider value={childWindow}>
+          <PortalContainerContext.Provider value={childDocument.body}>
+            <ReadOnlySourcePreview
+              name="readonly.txt"
+              text={source}
+              wordWrap={false}
+              onQuoteSelection={onQuoteSelection}
+            />
+          </PortalContainerContext.Provider>
+        </OwnerWindowContext.Provider>,
+        mount,
+      ),
+    );
+
+    const root = mount.querySelector("diffs-container")!.shadowRoot!;
+    const rows = () => root.querySelectorAll<HTMLElement>("[data-line]");
+    await vi.waitFor(() => expect(rows().length).toBeGreaterThanOrEqual(4));
+
+    const startNode = rows()[1]!.querySelector("span")!.firstChild!;
+    const endNode = rows()[3]!.querySelector("span")!.firstChild!;
+    const scroller = mount.querySelector<HTMLElement>(".file-preview-virtualizer")!;
+    scroller.dispatchEvent(
+      new childWindow.PointerEvent("pointerdown", { bubbles: true, button: 0, isPrimary: true }),
+    );
+    childDocument.getSelection()!.setBaseAndExtent(startNode, 0, endNode, 6);
+    childDocument.dispatchEvent(new childWindow.Event("selectionchange"));
+    childWindow.dispatchEvent(
+      new childWindow.PointerEvent("pointerup", { bubbles: true, button: 0, isPrimary: true }),
+    );
+    childWindow.dispatchEvent(new childWindow.MouseEvent("mouseup", { bubbles: true, button: 0 }));
+
+    const quoteButton = await vi.waitFor(() => {
+      const button = childDocument.querySelector<HTMLButtonElement>(
+        '[data-file-selection-toolbar] button[aria-label="Quote selection in composer"]',
+      );
+      expect(button).not.toBeNull();
+      return button!;
+    });
+
+    quoteButton.click();
+    expect(onQuoteSelection).toHaveBeenCalledWith({
+      startLine: 2,
+      endLine: 4,
+      contents: source,
+    });
+
+    // Select All selects inside the child document's selection rather than the main window.
+    const isMac = /mac/i.test(navigator.platform);
+    scroller.dispatchEvent(
+      new childWindow.KeyboardEvent("keydown", {
+        key: "a",
+        metaKey: isMac,
+        ctrlKey: !isMac,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    const childSelection = childDocument.getSelection();
+    expect(childSelection?.isCollapsed).toBe(false);
+    expect(childSelection?.toString()).toContain("line 1");
+    expect(childSelection?.toString()).toContain("line 4");
   });
 });

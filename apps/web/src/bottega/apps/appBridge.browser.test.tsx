@@ -7,11 +7,13 @@
 
 import { EnvironmentId, ProjectId, type AppDetail } from "@t3tools/contracts";
 import { AtomRegistry } from "effect/reactivity";
+import { createPortal } from "react-dom";
 import { expect, it, vi } from "vite-plus/test";
 import { render } from "../../../test/render";
 import { attachAppBridge } from "./appBridge";
 
 function loadDocument(frame: HTMLIFrameElement, id: number) {
+  const hostWindow = frame.ownerDocument.defaultView ?? window;
   const { resolve, promise } = Promise.withResolvers<{ local: MessagePort; host: MessagePort }>();
   let local: MessagePort | undefined;
   function receive(event: MessageEvent) {
@@ -19,10 +21,10 @@ function loadDocument(frame: HTMLIFrameElement, id: number) {
     if (event.source !== frame.contentWindow || !port) return;
     if (event.data?.fixture === id) local = port;
     if (!local || event.data?.method !== "init" || event.data.id !== id) return;
-    window.removeEventListener("message", receive);
+    hostWindow.removeEventListener("message", receive);
     resolve({ local, host: port });
   }
-  window.addEventListener("message", receive);
+  hostWindow.addEventListener("message", receive);
   frame.srcdoc = `<script>
     const channel = new MessageChannel();
     parent.postMessage({ fixture: ${id} }, "*", [channel.port1]);
@@ -31,7 +33,10 @@ function loadDocument(frame: HTMLIFrameElement, id: number) {
       params: { sdk: "1" }
     }, "*", [channel.port2]);
   </script>`;
-  return { promise, [Symbol.dispose]: () => window.removeEventListener("message", receive) };
+  return {
+    promise,
+    [Symbol.dispose]: () => hostWindow.removeEventListener("message", receive),
+  };
 }
 
 function nextResponse(port: MessagePort) {
@@ -133,4 +138,76 @@ it("rejects a sibling iframe and revokes the old channel when the App document i
     [],
   );
   expect(await renewed).toMatchObject({ id: 4, result: {} });
+});
+
+it("completes the SDK handshake when the App iframe lives inside a pop-out child window", async () => {
+  const hostFrame = document.createElement("iframe");
+  document.body.append(hostFrame);
+  using _hostCleanup = { [Symbol.dispose]: () => hostFrame.remove() };
+  const childDocument = hostFrame.contentDocument!;
+  await using _childScreen = await render(
+    createPortal(<iframe title="App document" sandbox="allow-scripts" />, childDocument.body),
+  );
+  const appFrame = childDocument.querySelector("iframe")!;
+
+  const registry = AtomRegistry.make();
+  using _registry = { [Symbol.dispose]: () => registry.dispose() };
+  const app: AppDetail = {
+    projectId: ProjectId.make("expenses-project"),
+    projectName: "Expenses",
+    appId: "expenses",
+    name: "Expenses",
+    description: "Track expenses",
+    icon: "wallet",
+    pinned: false,
+    builtIn: false,
+    version: 1,
+    snapshotId: "version-1",
+    accessExpiresAt: 0,
+    runtimeVersion: "1",
+    entryUrl: "/app",
+    fileUrlPrefix: "/files/",
+    manifest: {
+      id: "expenses",
+      name: "Expenses",
+      description: "Track expenses",
+      version: 1,
+      entry: "index.html",
+      tables: [],
+      sdk: "1",
+    },
+  };
+  const access = {
+    entryUrl: "https://host.example/app",
+    fileUrlPrefix: "https://host.example/files/",
+  };
+  const bridge = attachAppBridge({
+    frame: appFrame,
+    session: "test-session",
+    registry,
+    environmentId: EnvironmentId.make("test"),
+    app,
+    context: () => ({
+      route: "",
+      routeRevision: 0,
+      locale: "en",
+      canWrite: true,
+      theme: "light",
+      surface: "panel",
+    }),
+    access: () => access,
+    renewAccess: async () => access,
+    onReady: () => {},
+    onTask: () => {},
+  });
+  using _bridge = { [Symbol.dispose]: () => bridge.close() };
+
+  using loaded = loadDocument(appFrame, 10);
+  const { local } = await loaded.promise;
+  using _port = { [Symbol.dispose]: () => local.close() };
+  expect(await nextResponse(local)).toMatchObject({
+    id: 10,
+    result: { appId: app.appId, projectId: app.projectId },
+  });
+  expect(bridge.generation()).toBe(1);
 });

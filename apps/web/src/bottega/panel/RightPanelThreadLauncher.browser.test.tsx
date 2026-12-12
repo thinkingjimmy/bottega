@@ -7,7 +7,7 @@
 
 import "~/index.css";
 
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { ThreadSubagentOverviewRow } from "@t3tools/client-runtime/state/thread-subagents";
 import {
   BOTTEGA_BASE_APP_ID,
@@ -27,6 +27,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
 import { RightPanelTabs, type RightPanelTabsProps } from "~/components/RightPanelTabs";
+import { selectThreadRightPanelState, useRightPanelStore } from "~/rightPanelStore";
+import { useThreadPopoutStore } from "~/threadPopoutStore";
 import { render } from "../../../test/render";
 import {
   RightPanelThreadLauncherSections,
@@ -400,6 +402,61 @@ describe("RightPanelThreadLauncherSections", () => {
     await userEvent.keyboard("{ArrowUp}");
     expect(sideChatButton.getBoundingClientRect().bottom).toBeLessThanOrEqual(
       launcher.getBoundingClientRect().bottom + 1,
+    );
+  });
+
+  it("navigates instead of opening a hidden conversation tab when clicking a subagent in a popped-out thread", async () => {
+    const data = makeData();
+    const noop = () => {};
+    useRightPanelStore.setState({ byThreadKey: {} });
+    const previousPopouts = useThreadPopoutStore.getState().popouts;
+    useThreadPopoutStore.setState({
+      popouts: [
+        {
+          key: scopedThreadKey(TARGET.threadRef),
+          name: "t3-thread-popout:test",
+          threadRef: TARGET.threadRef,
+          window,
+          chat: document.createElement("div"),
+          popups: document.createElement("div"),
+          ChatView: (() => null) as never,
+          stopMirroringStyles: noop,
+        },
+      ],
+    });
+    using _cleanup = {
+      [Symbol.dispose]() {
+        useThreadPopoutStore.setState({ popouts: previousPopouts });
+        useRightPanelStore.setState({ byThreadKey: {} });
+      },
+    };
+
+    await using screen = await render(
+      <RightPanelThreadLauncherSections
+        target={TARGET}
+        data={data}
+        onAddSubagents={noop}
+        subagentsAvailable
+        onAddDevice={noop}
+        deviceAvailable
+      />,
+    );
+    const navigateSpy = vi.spyOn(screen.router!, "navigate");
+
+    await screen.getByRole("button", { name: /Competitor Analysis/ }).click();
+
+    expect(
+      selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, TARGET.threadRef)
+        .surfaces,
+    ).toEqual([]);
+    expect(navigateSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: "/$environmentId/$threadId",
+        params: expect.objectContaining({
+          environmentId: ENV_ID,
+          threadId: CHILD_THREAD_ID,
+        }),
+      }),
     );
   });
 });

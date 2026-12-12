@@ -58,11 +58,12 @@ export function attachAppBridge(
     if (receive) port.onmessage = ({ data }) => receive(data);
   }
 
-  window.addEventListener("message", handshake);
+  const ownerWindow = input.frame.ownerDocument.defaultView ?? window;
+  ownerWindow.addEventListener("message", handshake);
   return {
     ...bridge,
     close() {
-      window.removeEventListener("message", handshake);
+      ownerWindow.removeEventListener("message", handshake);
       bridge.close();
     },
   };

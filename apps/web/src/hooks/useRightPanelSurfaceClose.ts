@@ -20,6 +20,7 @@ import {
   selectActiveRightPanelSurface,
   selectThreadRightPanelState,
   useRightPanelStore,
+  withoutConversationSurfaces,
   type RightPanelSurface,
 } from "../rightPanelStore";
 import { readThreadShell, waitForThreadShellRemoval } from "../state/entities";
@@ -62,9 +63,13 @@ export function useRightPanelSurfaceClose(input: {
   const previewState = useThreadPreviewState(threadRef);
   const terminalActions = useThreadTerminalActions(threadRef);
   const storeCloseTerminal = useTerminalUiStateStore((state) => state.closeTerminal);
-  const surfaces = useRightPanelStore(
-    (state) => selectThreadRightPanelState(state.byThreadKey, threadRef).surfaces,
+  const storedPanelState = useRightPanelStore((state) =>
+    selectThreadRightPanelState(state.byThreadKey, threadRef),
   );
+  // bottega: Pop-out windows hide conversation tabs so bulk close must exclude them.
+  const surfaces = (
+    view !== window ? withoutConversationSurfaces(storedPanelState) : storedPanelState
+  ).surfaces;
 
   const releaseSurfaceResources = (ref: ScopedThreadRef, surface: RightPanelSurface) => {
     // Without preview access, server state remains until an authorized close or restart.
@@ -194,8 +199,18 @@ export function useRightPanelSurfaceClose(input: {
   };
   const labelFor = (terminalId: string) =>
     terminalLabelsById.get(terminalId) ?? getTerminalLabel(terminalId, m);
-  const closeSurfaces = (toClose: readonly RightPanelSurface[]) => {
+  const closeSurfaces = (candidates: readonly RightPanelSurface[]) => {
     if (!threadRef) return;
+    // bottega: Exclude hidden conversation tabs before releasing resources in pop-out windows.
+    const toClose =
+      view !== window
+        ? withoutConversationSurfaces({
+            surfaces: [...candidates],
+            activeSurfaceId: null,
+            isOpen: true,
+          }).surfaces
+        : candidates;
+    if (toClose.length === 0) return;
     closeAfterAgentBrowserConfirmation(toClose, () => {
       const labels = readEnvironmentScope(threadRef.environmentId, AuthTerminalOperateScope)
         ? toClose.flatMap((surface) =>
