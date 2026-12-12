@@ -27,6 +27,7 @@ import { Menu, MenuItem, MenuPopup, MenuShortcut, MenuTrigger } from "../ui/menu
 import { Spinner } from "../ui/spinner";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { ComposerFilledPillContext } from "./ComposerSpeechButton";
 import {
   alternateComposerDispatchAction,
   resolveComposerDispatchMode,
@@ -45,6 +46,10 @@ interface PendingActionState {
 interface ComposerPrimaryActionsProps {
   /** Footer controls (dictation) that always sit right before the primary button. */
   children?: ReactNode;
+  /** Dictation's mic, or its recording controls, sharing one capsule with send and stop. */
+  speechAction?: ReactNode;
+  /** Dictation's floating status: an error, a model download, or transcript cleanup. */
+  speechNotice?: ReactNode;
   compact: boolean;
   canOperateThread: boolean;
   pendingAction: PendingActionState | null;
@@ -112,6 +117,61 @@ const messageActionPillClassName =
 const preventPointerFocus: PointerEventHandler<HTMLElement> = (event) => {
   event.preventDefault();
 };
+
+/** Floats dictation's status above its control, inside a `relative` parent, so nothing beside it moves. */
+export function ComposerFloatingNotice(props: { children: ReactNode }) {
+  return props.children ? (
+    <span className="absolute end-0 bottom-full z-20 mb-2 w-max max-w-[min(22rem,calc(100vw-2rem))]">
+      {props.children}
+    </span>
+  ) : null;
+}
+
+/**
+ * Joins dictation to the primary button in one capsule, so the mic turning into Stop and
+ * Send finishing the recording read as one control. Without dictation it adds nothing.
+ */
+function ComposerJoinedActions(props: {
+  speechAction: ReactNode;
+  /** Dictation's error, download or cleanup status. It floats, so nothing beside the pill moves. */
+  notice: ReactNode;
+  /** Send's own fill, spread behind the mic too. Absent for Stop, which stays a separate button. */
+  fill?: { readonly art: ReactNode } | undefined;
+  children: ReactNode;
+}) {
+  if (!props.speechAction) return props.children;
+  const notice = <ComposerFloatingNotice>{props.notice}</ComposerFloatingNotice>;
+  if (!props.fill) {
+    return (
+      // The gaps make this as wide as the filled pill, so a turn starting or ending moves nothing.
+      <span
+        data-composer-joined-actions="true"
+        className="relative flex shrink-0 items-center gap-2 sm:gap-1"
+      >
+        {notice}
+        {props.speechAction}
+        {props.children}
+      </span>
+    );
+  }
+  return (
+    <span data-composer-joined-actions="true" className="relative flex shrink-0">
+      {notice}
+      <span
+        className={cn(
+          "relative isolate flex items-center overflow-hidden rounded-full shadow-xs inset-shadow-control-highlight",
+          props.fill.art
+            ? "text-white shadow-black/24"
+            : "bg-message-action text-message-action-foreground shadow-message-action/24",
+        )}
+      >
+        {props.fill.art}
+        <ComposerFilledPillContext value={true}>{props.speechAction}</ComposerFilledPillContext>
+        {props.children}
+      </span>
+    </span>
+  );
+}
 
 type StopPhase = "pending" | "timedOut" | "landed" | null;
 
@@ -295,6 +355,8 @@ function ComposerDispatchMenu({
 
 export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
   children,
+  speechAction = null,
+  speechNotice = null,
   compact,
   canOperateThread,
   pendingAction,
@@ -347,6 +409,53 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
   const menuAction = alternateAction === "queue" ? "queue" : "steer";
   const isSendDisabled = !canOperateThread || sendDisabledReason !== null;
   const stageBackdropVariant = useSidebarStageBackdropVariant(environmentIdentificationMode);
+
+  const showResume = canResume && !hasSendableContent && !isEditingQueuedMessage;
+  const compactTokens =
+    compactBeforeSendTokens !== null && !showResume && !isEditingQueuedMessage
+      ? formatContextWindowTokens(compactBeforeSendTokens)
+      : null;
+  const compactsBeforeSend = compactTokens !== null && !keepFullHistory;
+  const isBusyOrHeld = isSendBusy || isSendHeld;
+  const isSubmitDisabled =
+    isBusyOrHeld ||
+    isSendDisabled ||
+    isEnvironmentUnavailable ||
+    (!hasSendableContent && !showResume);
+  // bottega: While a turn runs, a menu beside Send picks steer or queue for this one message.
+  // Track its visibility across every render path and hold it steady during dictation so starting
+  // voice on an empty draft does not shift Stop left under Send.
+  const canShowDispatchMenu =
+    !pendingAction &&
+    isRunning &&
+    canSteer &&
+    !isEditingQueuedMessage &&
+    !showResume &&
+    !compactsBeforeSend &&
+    hasSendableContent &&
+    !isSubmitDisabled &&
+    onSubmitWithAction !== undefined;
+  const [voiceDispatchLock, setVoiceDispatchLock] = useState<{
+    readonly active: boolean;
+    readonly allowed: boolean;
+  }>({ active: false, allowed: false });
+  const [lastIdleDispatchMenu, setLastIdleDispatchMenu] = useState(false);
+  let showDispatchMenu = canShowDispatchMenu;
+  if (voiceInputActive) {
+    if (!voiceDispatchLock.active) {
+      setVoiceDispatchLock({ active: true, allowed: lastIdleDispatchMenu });
+      showDispatchMenu = canShowDispatchMenu && lastIdleDispatchMenu;
+    } else {
+      showDispatchMenu = canShowDispatchMenu && voiceDispatchLock.allowed;
+    }
+  } else {
+    if (voiceDispatchLock.active) {
+      setVoiceDispatchLock({ active: false, allowed: false });
+    }
+    if (lastIdleDispatchMenu !== canShowDispatchMenu) {
+      setLastIdleDispatchMenu(canShowDispatchMenu);
+    }
+  }
 
   const renderStopGenerationButton = (insidePendingAction: boolean) => (
     <StopGenerationButton
@@ -443,18 +552,12 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
     return (
       <>
         {children}
-        {renderStopGenerationButton(false)}
+        <ComposerJoinedActions speechAction={speechAction} notice={speechNotice}>
+          {renderStopGenerationButton(false)}
+        </ComposerJoinedActions>
       </>
     );
   }
-
-  const showResume = canResume && !hasSendableContent && !isEditingQueuedMessage;
-
-  const compactTokens =
-    compactBeforeSendTokens !== null && !showResume && !isEditingQueuedMessage
-      ? formatContextWindowTokens(compactBeforeSendTokens)
-      : null;
-  const compactsBeforeSend = compactTokens !== null && !keepFullHistory;
 
   const submitLabel = showResume
     ? gt`Resume thread`
@@ -496,41 +599,41 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
         ? dispatchTooltip
         : submitLabel);
 
-  const isBusyOrHeld = isSendBusy || isSendHeld;
-  const isSubmitDisabled =
-    isBusyOrHeld ||
-    isSendDisabled ||
-    isEnvironmentUnavailable ||
-    (!hasSendableContent && !showResume);
-  // bottega: While a turn runs, a menu beside Send picks steer or queue for this one message.
-  const showDispatchMenu =
-    isRunning &&
-    canSteer &&
-    !isEditingQueuedMessage &&
-    !showResume &&
-    !compactsBeforeSend &&
-    hasSendableContent &&
-    !isSubmitDisabled &&
-    onSubmitWithAction !== undefined;
   const surfaceClassName = stageBackdropVariant
     ? "bg-transparent text-white"
     : "bg-message-action text-message-action-foreground";
+  const sendButtonArt = stageBackdropVariant ? (
+    <span className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+      <StageBackdropButtonArt variant={stageBackdropVariant} />
+    </span>
+  ) : null;
+  // Inside the filled pill the pill carries the fill, so Send is only its glyph and hover.
+  const sendSharesPill = Boolean(speechAction);
 
   const sendButton = (
     <button
       type={showResume ? "button" : "submit"}
-      className={cn(
-        "relative isolate flex h-9 w-9 items-center justify-center overflow-hidden rounded-full transition-all duration-150 enabled:cursor-pointer disabled:pointer-events-none sm:h-8 sm:w-8 [&_svg]:pointer-events-none",
-        showDispatchMenu
-          ? "outline-none hover:bg-white/14 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring dark:hover:bg-black/10"
-          : cn(
-              "shadow-xs enabled:inset-shadow-control-highlight hover:scale-105 active:inset-shadow-control-pressed active:shadow-none disabled:shadow-none disabled:hover:scale-100",
-              surfaceClassName,
+      className={
+        sendSharesPill
+          ? cn(
+              "relative flex h-9 w-9 items-center justify-center rounded-full text-current outline-none transition-colors duration-150 enabled:cursor-pointer focus-visible:ring-2 focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 sm:h-8 sm:w-8 [&_svg]:pointer-events-none",
               stageBackdropVariant
-                ? "enabled:shadow-black/24 enabled:hover:brightness-110 disabled:opacity-64"
-                : "enabled:shadow-message-action/24 hover:bg-message-action-hover disabled:bg-foreground/12 disabled:text-muted-foreground",
-            ),
-      )}
+                ? "enabled:hover:bg-white/16 focus-visible:ring-white/70"
+                : "enabled:hover:bg-white/14 focus-visible:ring-ring dark:enabled:hover:bg-black/10",
+            )
+          : cn(
+              "relative isolate flex h-9 w-9 items-center justify-center overflow-hidden rounded-full transition-all duration-150 enabled:cursor-pointer disabled:pointer-events-none sm:h-8 sm:w-8 [&_svg]:pointer-events-none",
+              showDispatchMenu
+                ? "outline-none hover:bg-white/14 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring dark:hover:bg-black/10"
+                : cn(
+                    "shadow-xs enabled:inset-shadow-control-highlight hover:scale-105 active:inset-shadow-control-pressed active:shadow-none disabled:shadow-none disabled:hover:scale-100",
+                    surfaceClassName,
+                    stageBackdropVariant
+                      ? "enabled:shadow-black/24 enabled:hover:brightness-110 disabled:opacity-64"
+                      : "enabled:shadow-message-action/24 hover:bg-message-action-hover disabled:bg-foreground/12 disabled:text-muted-foreground",
+                  ),
+            )
+      }
       {...pointerFocusProps}
       onClick={(event) => {
         if (stopPhase === "landed") {
@@ -544,11 +647,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
       aria-label={submitStatus ?? submitLabel}
       aria-busy={isBusyOrHeld || undefined}
     >
-      {stageBackdropVariant && !showDispatchMenu ? (
-        <span className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-          <StageBackdropButtonArt variant={stageBackdropVariant} />
-        </span>
-      ) : null}
+      {sendSharesPill || showDispatchMenu ? null : sendButtonArt}
       {isBusyOrHeld ? (
         <Spinner size="sm" aria-hidden="true" />
       ) : showResume ? (
@@ -579,22 +678,9 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
       <TooltipPopup>{submitTooltip}</TooltipPopup>
     </Tooltip>
   );
-  const submit = showDispatchMenu ? (
-    <span
-      key="submit"
-      data-chat-composer-dispatch-split="true"
-      className={cn(
-        "relative isolate inline-flex items-center overflow-hidden rounded-full shadow-xs inset-shadow-control-highlight",
-        surfaceClassName,
-        stageBackdropVariant ? "shadow-black/24" : "shadow-message-action/24",
-      )}
-    >
-      {stageBackdropVariant ? (
-        <span className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-          <StageBackdropButtonArt variant={stageBackdropVariant} />
-        </span>
-      ) : null}
-      {submitWithTooltip}
+  // bottega: Place Bottega's steer/queue menu inside the joined pill beside Send when shown.
+  const dispatchMenu =
+    showDispatchMenu && onSubmitWithAction ? (
       <ComposerDispatchMenu
         action={menuAction}
         shortcutHint={alternateShortcutLabel ?? gt`${{ modifier }}-click`}
@@ -604,6 +690,31 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
           onSubmitWithAction(menuAction);
         }}
       />
+    ) : null;
+  const submit = sendSharesPill ? (
+    <ComposerJoinedActions
+      key="submit"
+      speechAction={speechAction}
+      notice={speechNotice}
+      fill={{ art: sendButtonArt }}
+    >
+      {submitWithTooltip}
+      {/* bottega: Keep the steer/queue dispatch menu inside the joined capsule when visible. */}
+      {dispatchMenu}
+    </ComposerJoinedActions>
+  ) : showDispatchMenu ? (
+    <span
+      key="submit"
+      data-chat-composer-dispatch-split="true"
+      className={cn(
+        "relative isolate inline-flex items-center overflow-hidden rounded-full shadow-xs inset-shadow-control-highlight",
+        surfaceClassName,
+        stageBackdropVariant ? "shadow-black/24" : "shadow-message-action/24",
+      )}
+    >
+      {sendButtonArt}
+      {submitWithTooltip}
+      {dispatchMenu}
     </span>
   ) : (
     submitWithTooltip

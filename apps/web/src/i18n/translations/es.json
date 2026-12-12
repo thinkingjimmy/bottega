@@ -683,6 +683,16 @@
     ]
   ],
   "079c8574e85d4255": "Abrir su Compartir y acceso",
+  "079c938b15263152": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["shown"], " hilo con pull request"],
+        "other": [["shown"], " hilos con pull request"]
+      }
+    ]
+  ],
   "079f16d412360407": "Inicio de Bottega",
   "07a2b40b2bd52db5": "La búsqueda de hilos no está disponible en este servidor.",
   "07b150c1a548cb7e": "Abrir Bottega",
@@ -2147,7 +2157,6 @@
     "»?"
   ],
   "171d2bd28d10fcc1": "Ya existe una vista con este nombre.",
-  "1729510a38d64340": "Transcripción en directo",
   "172bd168010e1783": "Ningún modelo de voz coincide.",
   "172d26ad9ab3c6e3": ["No se pudo quitar ", ["path"], ". ", ["message"]],
   "1731ac538131a5ed": "Directorio personalizado",
@@ -5564,7 +5573,6 @@
   "3a736de489f995bd": "Coste por tipo",
   "3a7c4d8b58c5c28b": "Mostrar ejemplo",
   "3a7cb50c01031bdc": "No define ningún flujo de trabajo",
-  "3a81dfd73de98e14": "Cancelar entrada de voz",
   "3a851981dc1fdfc4": "Cada intervalo",
   "3a882e26ada182a3": [
     [
@@ -6717,6 +6725,7 @@
   "44e71e90eca5da2f": "No se pudo acceder al micrófono.",
   "44ef16f15cee8fc2": "Carpeta del proyecto",
   "44ef83b3044fe629": "No se pudo actualizar el grupo del hilo",
+  "44efb3045fac788d": "Cancelar descarga",
   "44f0287ad13c4ac1": "Nunca",
   "44f4b38d4af447bd": [
     "Actualizar ",
@@ -9202,6 +9211,7 @@
   "5d8d278ff828102d": "Todos los flujos de trabajo",
   "5d8d78631b06ce9e": ["Sonido de captura: ", ["sound"]],
   "5d909061745095f6": "nadie respondió",
+  "5d91deb6e6c5cb88": "Listo",
   "5d9225bd1bc83965": "Desactivado por defecto. Envía la transcripción y el texto cercano del borrador, nunca el audio, al modelo de limpieza.",
   "5d9415f814e7cbc1": ["Restablecer el precio de ", ["model"], " a automático"],
   "5d941e754e3b1b2f": "Pospuesto",
@@ -10088,6 +10098,7 @@
   "67470327cb21eb7f": "worktrees nuevos empiezan remoto origin última rama obtenida local",
   "6753deea17e91bf5": "Uso compartido de ChatGPT",
   "675567eb861d9bf5": "Falló la acción sobre el contenido.",
+  "6756ae8537340415": "Esc descarta la grabación",
   "67571d84e5950239": "Restaurando...",
   "67684646fd3d0740": "Incluye también las skills en el menú de comandos /. Las skills siempre aparecen al escribir $.",
   "6769d95831ddd2d2": "Base",
@@ -11685,6 +11696,7 @@
   ],
   "754ba940c1d26125": "El hilo ya no está disponible",
   "754eed5f716dcb87": "Activa la captura para continuar",
+  "75564189a4660dd1": "Buscar en la terminal",
   "755c6b1e21a98f04": "Se solicitó actualizar la tabla",
   "756a1dc784ba21da": "Encuentra temas de código abierto de Open VSX.",
   "756cd5b9680a8ab3": "El objetivo alcanzó un límite de uso",
@@ -12264,7 +12276,6 @@
     "."
   ],
   "7a679c7892b828b7": "No se pudo copiar el informe de error al portapapeles.",
-  "7a69052b947a709b": "Terminar entrada de voz",
   "7a6c6ecad7f35995": "Controlados desde este ordenador",
   "7a7799c708bace36": "Separar la vista previa en otra ventana",
   "7a78b9628ed26e38": "Bottega Connect guarda las solicitudes de webhook hasta 24 horas mientras este entorno está sin conexión.",
@@ -13259,7 +13270,6 @@
   "84f1752d64c3152e": "Añade las acciones que declara este checkout sin editarlas antes.",
   "84f1da06fe6a969e": "Open VSX devolvió una respuesta de búsqueda ilegible.",
   "84f3d2cefc8d2a74": "Pregunta antes de eliminar un hilo y su historial de chat.",
-  "84f46bbfb6d142e3": "Entrada",
   "84f4cf2931251360": "Envía comentarios para rechazar esta solicitud",
   "84f8299ec3ca6406": "Actualización disponible: instala la última versión del proveedor.",
   "84fa7d3765db7e84": "Aún no hay hilos",
@@ -15656,6 +15666,7 @@
   "a004925201ea5f96": ["Fragmento de terminal, ", ["label"]],
   "a00d971844a867cc": "Ámbar",
   "a00e74aaa421c524": "restante",
+  "a00f790f49e96b07": "No descargado",
   "a0115a6c72e4a254": "Las sesiones se facturan a la cuenta de Expo del proyecto. \"Del proyecto del hilo\" lee extra.eas.projectId de la configuración de la app del proyecto.",
   "a01ecc122d40324f": "Show a subtle rounded border around the flat simulator screen without 3D tilt.",
   "a03251d945b936ec": "Activar el ajuste de línea",
@@ -17180,6 +17191,7 @@
   "af2a13a679e006f4": "Progreso de la conexión",
   "af31ac2ec89b2b15": "No se pudo guardar el título",
   "af3cbefebb560df6": [["host"], ": comprobaciones de conexión superadas"],
+  "af3f008d527296eb": "Detener entrada de voz",
   "af3f797794ef32f6": "Retener webhooks sin conexión",
   "af431acfc9a22dfc": [
     "Cuadro de mensaje de la ",
@@ -21041,6 +21053,11 @@
   "d6507d680b0c7a1c": "Mantiene líneas vacías en hilos con menos detalles para que todas las filas queden alineadas.",
   "d65253205c9f4a93": "No se pudo confirmar la instalación del cliente del relay.",
   "d654e5ddaaf7538b": "Copiar dirección",
+  "d659486fcc3a2f0b": [
+    "Tu primer dictado usa ",
+    ["label"],
+    ", así que el audio se queda en este ordenador."
+  ],
   "d65a3304c413acbc": "Reinicia Bottega para terminar de conectar tu atajo.",
   "d65b72af52d06bad": "Objetivo bloqueado",
   "d65c42826207b5ea": ", terminado",
@@ -21177,6 +21194,7 @@
   ],
   "d71dae2d1974f886": ["Pulsa ", ["shortcut"], " otra vez para salir"],
   "d71f604a01deec35": "Error",
+  "d72471303c3d1414": "Reconocimiento",
   "d724ac4919368a30": "Fondo de actualización",
   "d72c13c30407b66f": "Túnel gestionado",
   "d732f806391636c1": "Importar",
@@ -23714,6 +23732,7 @@
   "f0974c4ebb196184": "Escribe tu respuesta",
   "f09f5d0ff34c855e": ["También en ", ["labels"]],
   "f0a212aadfe1257b": "Cargando el editor…",
+  "f0b5887a12663c84": "Pulsa el micrófono para empezar a dictar.",
   "f0ca7f4a753eb8c2": "Veredicto de la revisión",
   "f0d1a3ad1f6a872f": [
     "Esa dirección lleva a ",

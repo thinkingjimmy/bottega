@@ -689,6 +689,16 @@
     ]
   ],
   "079c8574e85d4255": "Ouvrir son Partage et accès",
+  "079c938b15263152": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["shown"], " fil avec une pull request"],
+        "other": [["shown"], " fils avec une pull request"]
+      }
+    ]
+  ],
   "079f16d412360407": "Accueil Bottega",
   "07a2b40b2bd52db5": "La recherche de fils n’est pas disponible sur ce serveur.",
   "07b150c1a548cb7e": "Ouvrir Bottega",
@@ -2161,7 +2171,6 @@
     " » ?"
   ],
   "171d2bd28d10fcc1": "Une vue portant ce nom existe déjà.",
-  "1729510a38d64340": "Transcription en direct",
   "172bd168010e1783": "Aucun modèle vocal ne correspond.",
   "172d26ad9ab3c6e3": ["Impossible de supprimer ", ["path"], ". ", ["message"]],
   "1731ac538131a5ed": "Répertoire personnalisé",
@@ -5597,7 +5606,6 @@
   "3a736de489f995bd": "Coût par type",
   "3a7c4d8b58c5c28b": "Afficher l’exemple",
   "3a7cb50c01031bdc": "Ne définit aucun workflow",
-  "3a81dfd73de98e14": "Annuler la saisie vocale",
   "3a851981dc1fdfc4": "À intervalle",
   "3a882e26ada182a3": [
     [
@@ -6750,6 +6758,7 @@
   "44e71e90eca5da2f": "Impossible d’accéder au microphone.",
   "44ef16f15cee8fc2": "Dossier du projet",
   "44ef83b3044fe629": "Le groupe du fil n’a pas pu être mis à jour",
+  "44efb3045fac788d": "Annuler le téléchargement",
   "44f0287ad13c4ac1": "Jamais",
   "44f4b38d4af447bd": [
     "Mettre à jour ",
@@ -9258,6 +9267,7 @@
   "5d8d278ff828102d": "Tous les workflows",
   "5d8d78631b06ce9e": ["Son de capture : ", ["sound"]],
   "5d909061745095f6": "personne n’a répondu",
+  "5d91deb6e6c5cb88": "Prêt",
   "5d9225bd1bc83965": "Désactivé par défaut. Envoie la transcription et le texte du brouillon voisin, jamais l’audio, au modèle de nettoyage.",
   "5d9415f814e7cbc1": ["Remettre le prix de ", ["model"], " en automatique"],
   "5d941e754e3b1b2f": "Reporté",
@@ -10147,6 +10157,7 @@
   "67470327cb21eb7f": "nouveaux worktrees démarrer remote origin dernière branche récupérée locale",
   "6753deea17e91bf5": "Utilisation partagée ChatGPT",
   "675567eb861d9bf5": "L’action sur le média a échoué.",
+  "6756ae8537340415": "Esc annule l'enregistrement",
   "67571d84e5950239": "Restauration...",
   "67684646fd3d0740": "Inclut aussi les skills dans le menu de commandes /. Les skills apparaissent toujours quand vous tapez $.",
   "6769d95831ddd2d2": "Base",
@@ -11742,6 +11753,7 @@
   ],
   "754ba940c1d26125": "Fil plus disponible",
   "754eed5f716dcb87": "Activez la capture pour continuer",
+  "75564189a4660dd1": "Rechercher dans le terminal",
   "755c6b1e21a98f04": "Actualisation du tableau demandée",
   "756a1dc784ba21da": "Trouvez des thèmes open source sur Open VSX.",
   "756cd5b9680a8ab3": "L’objectif a atteint une limite d’utilisation",
@@ -12325,7 +12337,6 @@
     "."
   ],
   "7a679c7892b828b7": "Impossible de copier le rapport d’erreur dans le presse-papiers.",
-  "7a69052b947a709b": "Terminer la saisie vocale",
   "7a6c6ecad7f35995": "Contrôlés par cet ordinateur",
   "7a7799c708bace36": "Détacher l’aperçu dans une fenêtre séparée",
   "7a78b9628ed26e38": "Bottega Connect conserve les requêtes webhook jusqu’à 24 heures pendant que cet environnement est hors ligne.",
@@ -13315,7 +13326,6 @@
   "84f1752d64c3152e": "Ajoute les actions déclarées par ce checkout sans les modifier d’abord.",
   "84f1da06fe6a969e": "Open VSX a renvoyé une réponse de recherche illisible.",
   "84f3d2cefc8d2a74": "Demande confirmation avant de supprimer un fil et son historique de discussion.",
-  "84f46bbfb6d142e3": "Entrée",
   "84f4cf2931251360": "Envoyez un commentaire pour refuser cette demande",
   "84f8299ec3ca6406": "Mise à jour disponible : installez la dernière version du fournisseur.",
   "84fa7d3765db7e84": "Aucun fil pour l’instant",
@@ -15725,6 +15735,7 @@
   "a004925201ea5f96": ["Extrait du terminal, ", ["label"]],
   "a00d971844a867cc": "Ambre",
   "a00e74aaa421c524": "restant",
+  "a00f790f49e96b07": "Non téléchargé",
   "a0115a6c72e4a254": "Les sessions sont facturées au compte Expo du projet. « Depuis le projet du fil » lit extra.eas.projectId dans la config de l’app du projet.",
   "a01ecc122d40324f": "Show a subtle rounded border around the flat simulator screen without 3D tilt.",
   "a03251d945b936ec": "Activer le retour à la ligne",
@@ -17258,6 +17269,7 @@
   "af2a13a679e006f4": "Progression de la connexion",
   "af31ac2ec89b2b15": "Impossible d’enregistrer le titre",
   "af3cbefebb560df6": [["host"], " : vérifications de connexion réussies"],
+  "af3f008d527296eb": "Arrêter la saisie vocale",
   "af3f797794ef32f6": "Conserver les webhooks hors ligne",
   "af431acfc9a22dfc": [
     "Zone de saisie de la ",
@@ -21137,6 +21149,11 @@
   "d6507d680b0c7a1c": "Conserve les lignes vides sur les fils courts pour garder un alignement régulier.",
   "d65253205c9f4a93": "Impossible de confirmer l’installation du client relais.",
   "d654e5ddaaf7538b": "Copier l’adresse",
+  "d659486fcc3a2f0b": [
+    "Votre première dictée utilise ",
+    ["label"],
+    ", l’audio reste donc sur cet ordinateur."
+  ],
   "d65a3304c413acbc": "Redémarrez Bottega pour terminer la connexion de votre raccourci.",
   "d65b72af52d06bad": "Objectif bloqué",
   "d65c42826207b5ea": ", terminé",
@@ -21274,6 +21291,7 @@
   ],
   "d71dae2d1974f886": ["Appuyez à nouveau sur ", ["shortcut"], " pour quitter"],
   "d71f604a01deec35": "Bug",
+  "d72471303c3d1414": "Reconnaissance",
   "d724ac4919368a30": "Arrière-plan de mise à jour",
   "d72c13c30407b66f": "Tunnel géré",
   "d732f806391636c1": "Importer",
@@ -23831,6 +23849,7 @@
   "f0974c4ebb196184": "Saisissez votre réponse",
   "f09f5d0ff34c855e": ["Aussi sur ", ["labels"]],
   "f0a212aadfe1257b": "Chargement de l’éditeur…",
+  "f0b5887a12663c84": "Appuyez sur le micro pour commencer à dicter.",
   "f0ca7f4a753eb8c2": "Verdict de la revue",
   "f0d1a3ad1f6a872f": [
     "Cette adresse mène à ",

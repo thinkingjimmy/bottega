@@ -689,6 +689,16 @@
     ]
   ],
   "079c8574e85d4255": "Open its Sharing & access",
+  "079c938b15263152": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["shown"], " thread with a pull request"],
+        "other": [["shown"], " threads with a pull request"]
+      }
+    ]
+  ],
   "079f16d412360407": "Bottega home",
   "07a2b40b2bd52db5": "Thread search is unavailable on this server.",
   "07b150c1a548cb7e": "Open Bottega",
@@ -2123,7 +2133,6 @@
     "”?"
   ],
   "171d2bd28d10fcc1": "A view with this name already exists.",
-  "1729510a38d64340": "Live transcription",
   "172bd168010e1783": "No speech model matches.",
   "172d26ad9ab3c6e3": ["Could not remove ", ["path"], ". ", ["message"]],
   "1731ac538131a5ed": "Custom directory",
@@ -5500,7 +5509,6 @@
   "3a736de489f995bd": "Cost by type",
   "3a7c4d8b58c5c28b": "Show example",
   "3a7cb50c01031bdc": "Defines no workflows",
-  "3a81dfd73de98e14": "Cancel voice input",
   "3a851981dc1fdfc4": "Every interval",
   "3a882e26ada182a3": [
     [
@@ -6636,6 +6644,7 @@
   "44e71e90eca5da2f": "Could not access the microphone.",
   "44ef16f15cee8fc2": "Project folder",
   "44ef83b3044fe629": "Failed to update the thread group",
+  "44efb3045fac788d": "Cancel download",
   "44f0287ad13c4ac1": "Never",
   "44f4b38d4af447bd": [
     "Update ",
@@ -9086,6 +9095,7 @@
   "5d8d278ff828102d": "All workflows",
   "5d8d78631b06ce9e": ["Snapshot sound: ", ["sound"]],
   "5d909061745095f6": "nobody answered",
+  "5d91deb6e6c5cb88": "Ready",
   "5d9225bd1bc83965": "Off by default. Sends the transcript and nearby draft text, never audio, to the cleanup model.",
   "5d9415f814e7cbc1": ["Reset price for ", ["model"], " to automatic"],
   "5d941e754e3b1b2f": "Snoozed",
@@ -9969,6 +9979,7 @@
   "67470327cb21eb7f": "new worktrees start remote origin latest fetched branch local",
   "6753deea17e91bf5": "ChatGPT shared usage",
   "675567eb861d9bf5": "The media action failed.",
+  "6756ae8537340415": "Esc discards the recording",
   "67571d84e5950239": "Restoring...",
   "67684646fd3d0740": "Also include skills in the / command menu. Skills always appear when you type $.",
   "6769d95831ddd2d2": "Base",
@@ -11530,6 +11541,7 @@
   ],
   "754ba940c1d26125": "Thread no longer available",
   "754eed5f716dcb87": "Enable capture to continue",
+  "75564189a4660dd1": "Find in terminal",
   "755c6b1e21a98f04": "Requested a table refresh",
   "756a1dc784ba21da": "Find open-source themes from Open VSX.",
   "756cd5b9680a8ab3": "Goal hit a usage limit",
@@ -12104,7 +12116,6 @@
     "."
   ],
   "7a679c7892b828b7": "Failed to copy error-report to the clipboard.",
-  "7a69052b947a709b": "Finish voice input",
   "7a6c6ecad7f35995": "Controlled by this computer",
   "7a7799c708bace36": "Pop preview into separate window",
   "7a78b9628ed26e38": "Bottega Connect keeps webhook requests for up to 24 hours while this environment is offline.",
@@ -13077,7 +13088,6 @@
   "84f1752d64c3152e": "Add actions declared by this checkout without editing them first.",
   "84f1da06fe6a969e": "Open VSX returned an unreadable search response.",
   "84f3d2cefc8d2a74": "Ask before deleting a thread and its chat history.",
-  "84f46bbfb6d142e3": "Input",
   "84f4cf2931251360": "Send feedback to decline this request",
   "84f8299ec3ca6406": "Update available: install the latest provider version.",
   "84fa7d3765db7e84": "No threads yet",
@@ -15449,6 +15459,7 @@
   "a004925201ea5f96": ["Terminal excerpt, ", ["label"]],
   "a00d971844a867cc": "Amber",
   "a00e74aaa421c524": "left",
+  "a00f790f49e96b07": "Not downloaded",
   "a0115a6c72e4a254": "Sessions bill the project's Expo account. \"From the thread's project\" reads extra.eas.projectId from the project's app config.",
   "a01ecc122d40324f": "Show a subtle rounded border around the flat simulator screen without 3D tilt.",
   "a03251d945b936ec": "Enable line wrapping",
@@ -16958,6 +16969,7 @@
   "af2a13a679e006f4": "Connection progress",
   "af31ac2ec89b2b15": "The title could not be saved",
   "af3cbefebb560df6": [["host"], ": connection checks passed"],
+  "af3f008d527296eb": "Stop voice input",
   "af3f797794ef32f6": "Hold webhooks while offline",
   "af431acfc9a22dfc": [
     [
@@ -20768,6 +20780,11 @@
   "d6507d680b0c7a1c": "Keep empty lines on sparse threads so every row aligns cleanly.",
   "d65253205c9f4a93": "Could not confirm relay client installation.",
   "d654e5ddaaf7538b": "Copy address",
+  "d659486fcc3a2f0b": [
+    "Your first dictation uses ",
+    ["label"],
+    ", so audio stays on this computer."
+  ],
   "d65a3304c413acbc": "Restart Bottega to finish connecting your shortcut.",
   "d65b72af52d06bad": "Goal blocked",
   "d65c42826207b5ea": ", done",
@@ -20908,6 +20925,7 @@
   ],
   "d71dae2d1974f886": ["Press ", ["shortcut"], " again to quit"],
   "d71f604a01deec35": "Bug",
+  "d72471303c3d1414": "Recognition",
   "d724ac4919368a30": "Update background",
   "d72c13c30407b66f": "Managed tunnel",
   "d732f806391636c1": "Import",
@@ -23416,6 +23434,7 @@
   "f0974c4ebb196184": "Type your answer",
   "f09f5d0ff34c855e": ["Also on ", ["labels"]],
   "f0a212aadfe1257b": "Loading the editor…",
+  "f0b5887a12663c84": "Press the microphone to start dictating.",
   "f0ca7f4a753eb8c2": "Review verdict",
   "f0d1a3ad1f6a872f": [
     "That address reaches ",

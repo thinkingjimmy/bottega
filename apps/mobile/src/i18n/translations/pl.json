@@ -1229,6 +1229,7 @@
   "190cadff227856cd": "Address or pairing link",
   "191adbb054026bc0": "Głos do czytania na głos",
   "191fbce0f977ee6b": "Aplikacja",
+  "19263db00cd9f2e1": "Modele, dostawcy chmury, mikrofony i czytanie na głos",
   "192a3a2d1ae7c99a": "6-cyfrowy kod weryfikacyjny",
   "192eaedcd8d0b221": [
     [
@@ -2175,7 +2176,6 @@
   "26d505c29e2ee659": "Termin następnego uruchomienia",
   "26e3b5867302b070": "Wiadomości nie są zapisane w pamięci podręcznej",
   "26eefc67379c4b39": "Dokończone",
-  "26fd3bee79115f93": "Pokazuje kontrolki dyktowania",
   "2705d52ee06ccf36": [
     "Nie jest tam zainstalowane, więc żądania GitHub dla ",
     ["repository"],
@@ -2262,7 +2262,6 @@
   "28b1dbe7f0bc5e45": [["names"], " zareagował emoji hura"],
   "28b61d66af6934a2": "Odczyt cache",
   "28c0be74dd5fad3b": "Odśwież zarchiwizowane wątki",
-  "28e0e9951a3121ab": [["status"], ", dyktowanie do ", ["destination"]],
   "28ea3e1a9f9cf7ad": ["Element listy ", ["n"]],
   "28ebfbaba918eec2": "Commity",
   "2901319785f41e37": ["Porzuć ", ["title"]],
@@ -2929,7 +2928,6 @@
   "356b52cd742988fa": "kompaktowanie w tle",
   "356ec2ce33231586": "Gość widzi wątek tak jak Ty, łącznie z wyjściem poleceń i rozumowaniem agenta. Każda wiadomość, którą wyśle, czeka na Ciebie.",
   "357ace21164fa023": ["Użyj ", ["provider"]],
-  "357e12a1c75e47a0": ["Nagrywanie ", ["time"]],
   "3594cfa554c8f4b0": [
     [
       "count",
@@ -3830,6 +3828,7 @@
   "441edae0c83d46b9": "No AI calls yet.",
   "4429ccae147b2b2f": "Wklej raport do zgłoszenia na GitHubie. Zawiera wersję aplikacji, komunikat błędu JavaScript i stos komponentów. Komunikaty błędów mogą cytować wartości z aplikacji, więc przeczytaj go przed udostępnieniem.",
   "4430660a0919afca": "Umiejętność",
+  "44393bcb4395f090": ["Zalecany dla języka ", ["language"], " · ", ["size"]],
   "4453bd64f3953ed4": ["Folder konfiguracji, np. ", ["path"]],
   "4456903b0fe7a3e5": "kontrole nie przechodzą",
   "44589ceaa2c0d8f1": "Tryb wysyłania",
@@ -4049,6 +4048,7 @@
     ["platform"],
     " lub nowszym."
   ],
+  "488fc9e2bd5323f0": ["Pobierz ", ["model"]],
   "489ad2620663935d": "Niedostępny na tym serwerze",
   "48a25443db00cfd3": [
     [
@@ -4218,7 +4218,6 @@
       }
     ]
   ],
-  "4c038f36c3acf7ca": ["Metoda na ", ["environment"]],
   "4c0ada2e443d6ec8": "Zcommituj lub stashuj lokalne zmiany przed pushem.",
   "4c20bbeb65e064d1": "Piątek",
   "4c233923f48b1abf": "Brak zarejestrowanych serwerów",
@@ -4451,6 +4450,7 @@
   "512c0fd8ae5f4b68": "Zarchiwizowane",
   "513d89bb3dc1272b": ["Uzyskaj pomoc od ", ["organization"]],
   "513d92d3dc60aff7": "Kontekst niedostępny",
+  "514df1d43762b1f4": "Wybierz środowisko w sekcji Transkrybuj na, aby zarządzać jego modelami i dostawcą chmury.",
   "51501c6c2d5a471e": "Zadanie w tle",
   "515074fe681f38bb": "Wróć na stronę główną",
   "5154426f23880dcf": "Prompt otworzy się w nowym zadaniu, gdy rozpocznie się klonowanie.",
@@ -5099,6 +5099,7 @@
   "5e206ced69aaa900": "pozostało",
   "5e234c337a1af33b": "Jednorazowo nie jest tu dostępne",
   "5e23ec9df03ed48a": "Brak zmian",
+  "5e35e364facce359": "Mikrofony",
   "5e392fe6184a9cfd": ["Użyto ", ["percent"], "%"],
   "5e3c7c602e902d63": "Przeczytaj wiadomość w kolejce",
   "5e40373706a2f8cd": "Uruchomienia współdzielą jeden wątek, każde w świeżej sesji bez kontekstu wcześniejszych uruchomień. Usunięcie go usuwa też to zadanie.",
@@ -7661,7 +7662,6 @@
       }
     ]
   ],
-  "8826d571202a4a94": "Preferowana kolejność",
   "88371b74f569f3ce": ["Czas, ", ["time"], " ", ["zone"]],
   "883cb1fd1467ce6f": "Użycie",
   "883d489d2c10e9c0": ["Zaakceptowano dla ", ["machine"]],
@@ -9041,6 +9041,7 @@
   "990c7ea1bba8f8d5": "Pisanie przewodnika…",
   "990fbcf67ee6866e": ["Wyczyść ", ["size"], " danych w pamięci podręcznej"],
   "99143ca58211f28b": "Ukryj udane",
+  "9915f362476c5c3d": ["Gotowy w ", ["environment"]],
   "99176868269d7231": "Więcej",
   "991b6ef93df44316": "Historia sesji",
   "99203222db28dd1c": "Ta kopia jest tylko do odczytu.",
@@ -10372,6 +10373,7 @@
   "af19bf6c7bffb90a": "Bottega account",
   "af202eef507795c9": "Niepowodzenie",
   "af303641e397a79c": "Wyłącz powiadomienia",
+  "af3f008d527296eb": "Zatrzymaj wejście głosowe",
   "af66f8779ab54d0d": "Łączenie z Twoim komputerem…",
   "af6b4f3907152a1f": "Trzymaj powiązane wątki komputera razem na liście wątków, z wątkami z innych projektów i komputerów. Jego agenci mogą odczytywać i zmieniać grupy. Włącz to dla każdego komputera. Grupy twórz i edytuj w wersji internetowej lub na komputerze.",
   "af8cf253663d2106": "System prompt",
@@ -10647,10 +10649,12 @@
   "b3e9819921187846": "Nie udało się otworzyć aparatu.",
   "b3fa1369256921f6": "Terminal niedostępny",
   "b401dc3c2f7e61bb": "Nie udało się pobrać tego ZIP-a",
+  "b40f317a248dc666": "Nagrywanie",
   "b41988d3bac56d0c": "Nie wykryto mowy.",
   "b41dac24853bef0c": "Udział",
   "b41df0905d0e909e": "Brak zgłoszonego limitu sesji",
   "b41f90384de12038": ["Chmura przez ", ["environment"]],
+  "b4239818d2052662": "Niedostępne na tym urządzeniu",
   "b42f1e77c4462130": "Wszyscy, którzy używają go do dyktowania, stracą dostęp.",
   "b44898ac71701021": "Działa",
   "b44a17a397f721fb": "Ścieżka",
@@ -11078,6 +11082,7 @@
   "bc5b3e98befaf0e5": ["Środowisko ", ["environmentId"], " jest offline."],
   "bc5b6345bd95438a": "Brak CLI",
   "bc7359ebbe28ba03": "Dostawca ma więcej recenzentów, niż zwrócił. Znajdź dodatkowych recenzentów u dostawcy.",
+  "bc80ec6e30170e5f": "Transkrypcja na urządzeniu",
   "bc8eac5a8919c85d": "Konserwacja",
   "bc98e8d56c68de29": "Commit i push na domyślną gałąź?",
   "bcac0eb9a240997a": "Ładowanie projektów z zapisanego środowiska.",
@@ -11494,7 +11499,6 @@
   "c40cfafd34538c75": "Odpowiedz…",
   "c40dd083ef2241c1": "Pokaż mniej",
   "c431bd0090bc628c": "Relay Bottega account link lookup timed out.",
-  "c43ff42b3f7fabea": "Ukrywa kontrolki dyktowania",
   "c445252646fde1d5": ["Powiększenie (", ["percent"], "%)"],
   "c44bc64b55144f60": "Zostaw puste, aby nadal używać klucza zapisanego już dla dyktowania.",
   "c44d11fba59128ae": [
@@ -14363,7 +14367,6 @@
   "f000b56920d8deae": "Uruchamianie",
   "f00677a25c67c859": "Anulowane",
   "f014b8c4f111a8d0": "Nie udało się zmienić etykiet",
-  "f03e8cc5b9869a42": "Zakończ dyktowanie",
   "f055c2b82118dc5e": "Spróbuj ponownie. Jeśli błąd nadal występuje, wyloguj się z Bottega Connect i zaloguj się ponownie.",
   "f060dfc4581205ca": "Obrazy",
   "f0614adacd73e281": [["server"], " timed out after ", ["seconds"], " seconds"],
