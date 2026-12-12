@@ -219,6 +219,10 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`beta`,
     msg({ context: "settings search keyword" })`fast worktree checkout`,
     msg({ context: "settings search keyword" })`clone cache`,
+    // bottega: Background compaction stays hidden until Bottega decides on the feature.
+    ...(isHidden("background-compaction")
+      ? []
+      : [msg({ context: "settings search keyword" })`background compaction`]),
     msg({ context: "settings search keyword" })`agent feedback`,
   ],
   SettingsEnvironmentMaintenance: [
