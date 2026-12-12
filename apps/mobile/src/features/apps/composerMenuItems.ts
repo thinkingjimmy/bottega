@@ -169,6 +169,7 @@ export function buildComposerModelItems(
           .slice(0, 24)
       : rankComposerModelMentions(readyVisibleOptions, query, (option) => ({
           name: option.label,
+          slug: option.slug,
           ...(option.subtitle ? { subProvider: option.subtitle } : {}),
           driverKind: option.providerDriver,
           providerDisplayName: option.providerLabel,
