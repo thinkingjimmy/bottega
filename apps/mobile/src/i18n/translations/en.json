@@ -5701,6 +5701,7 @@
   "6df4c22a9ae17336": "Manage usage",
   "6e01051c277edcf0": "Response streaming",
   "6e01e12de3f3f856": "This machine cannot start threads without a project.",
+  "6e033e6754f40bdd": "Turn on",
   "6e0ac92f285866e9": ["Not available on this server: ", ["hint"]],
   "6e111c855d823bcf": [
     [
@@ -5720,6 +5721,7 @@
   "6e23c5cd99081fc7": "assigned someone",
   "6e25510bf3a902c4": ["Show ", ["tab"]],
   "6e3f9193be85bbba": "Reconnect the environment to load the preview.",
+  "6e41aa3adbdf3c75": ["Turn ", ["server"], " back on for agents in Bottega"],
   "6e4e11b57aae1847": "devices",
   "6e50bccd02e38b4f": [
     [
