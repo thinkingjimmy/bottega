@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Open Artifact type IDs, localized labels, and upstream visual geometry.
  * [OUTPUT]: Space's signature icon, pastel tile palettes, chalk doodle backgrounds, and type icons for Base and all 8 Open Artifact types.
- * [POS]: Shared visual tokens for the Space main page, Apps directory cover, detail page, and sidebar items.
+ * [POS]: Shared visual tokens for Space, its app listing, and sidebar items.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -108,11 +108,6 @@ export const SPACE_TYPE_META = {
     readonly iconColor: string;
   }
 >;
-
-export const spaceListingAppearance = {
-  icon: "border-[#254ba3] bg-[#2d55b2]",
-  action: "[--primary:#2d55b2] [--primary-foreground:#fff]",
-} as const;
 
 export function SpaceGlyph(props: SVGProps<SVGSVGElement>) {
   return (

@@ -20,9 +20,9 @@ import { environmentAtomList, environmentIdsKey } from "~/state/environmentAtomL
 import { useConnectedEnvironmentIds } from "~/state/environments";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { appList } from "../apps/appRpc";
+import { SpaceGlyph } from "../space/spaceTypes";
 import { directoryCatalogGroups, directoryEnvironmentIds } from "./AppDirectory.logic";
 import { AppListingIcon } from "./AppListing";
-import { SpaceDirectoryCover } from "./space/SpaceDirectoryCover";
 import { DEVELOPER_APP_ENTRIES } from "./directorySettings";
 
 const directoryCatalog = environmentAtomList("bottega:directory:catalog", (environmentId) =>
@@ -38,6 +38,13 @@ export function useDirectoryCatalog() {
 }
 
 export const builtinEntries = {
+  space: {
+    icon: SpaceGlyph,
+    iconTone: "border-[#254ba3] bg-[#2d55b2]",
+    actionTone: "[--primary:#2d55b2]",
+    title: <T>Space</T>,
+    description: <T>Create and manage your Base tables and local creations.</T>,
+  },
   "pull-requests": {
     icon: PullRequestGlyph.pullRequest,
     iconTone: "border-[#413293] bg-[#5241b6]",
@@ -139,6 +146,18 @@ function Card({
   );
 }
 
+function BuiltinCard({ entry }: { entry: keyof typeof builtinEntries }) {
+  const { title, description, icon, iconTone } = builtinEntries[entry];
+  return (
+    <Card
+      entry={entry}
+      label={title}
+      description={description}
+      icon={<AppListingIcon icon={icon} tone={iconTone} size="sm" />}
+    />
+  );
+}
+
 function ProjectCards({
   environmentId,
   publishedApps,
@@ -179,7 +198,7 @@ export function AppDirectory() {
           <T>Workspace</T>
         </h2>
         <ul className="grid gap-2 sm:grid-cols-2">
-          <SpaceDirectoryCover />
+          <BuiltinCard entry="space" />
           {groups.map((group) => (
             <ProjectCards key={group.environmentId} {...group} />
           ))}
@@ -190,18 +209,9 @@ export function AppDirectory() {
           <T>Dev</T>
         </h2>
         <ul className="grid gap-2 sm:grid-cols-2">
-          {DEVELOPER_APP_ENTRIES.map((entry) => {
-            const { title, description, icon, iconTone } = builtinEntries[entry];
-            return (
-              <Card
-                key={entry}
-                entry={entry}
-                label={title}
-                description={description}
-                icon={<AppListingIcon icon={icon} tone={iconTone} size="sm" />}
-              />
-            );
-          })}
+          {DEVELOPER_APP_ENTRIES.map((entry) => (
+            <BuiltinCard key={entry} entry={entry} />
+          ))}
         </ul>
       </section>
     </DirectoryLayout>
