@@ -1,0 +1,231 @@
+/*
+ * [INPUT]: Player duration, playback state and the MacBook illustration.
+ * [OUTPUT]: A single seekable sequence shared by the scene and its chapter markers.
+ * [POS]: Motion scoped to the SnapShots settings example.
+ * [PROTOCOL]: Update this header when making changes.
+ */
+.player {
+  --play-state: paused;
+}
+
+.player[data-running="true"] {
+  --play-state: running;
+}
+
+.camera,
+.approach,
+.press,
+.keys,
+.outline,
+.light,
+.sourceName,
+.draftName,
+.window,
+.flash,
+.draft,
+.attachment,
+.meter {
+  animation-duration: var(--duration);
+  animation-timing-function: ease-in-out;
+  animation-play-state: var(--play-state);
+  animation-fill-mode: both;
+}
+
+.meter {
+  animation-name: fill;
+  animation-timing-function: linear;
+  transform-origin: left;
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* The three exposures share the same desk and keyboard. Only the hands move. */
+.approach {
+  animation-name: reach;
+}
+.press {
+  animation-name: press;
+}
+.keys {
+  animation-name: keys;
+}
+.outline {
+  animation-name: outline;
+}
+.label {
+  filter: drop-shadow(0 5px 10px #0003);
+}
+.light {
+  animation-name: light;
+  filter: drop-shadow(0 0 4px #469fff) drop-shadow(0 0 12px #3497ff);
+}
+
+@keyframes reach {
+  0%,
+  18%,
+  20%,
+  100% {
+    opacity: 0;
+  }
+  18.8%,
+  19.9% {
+    opacity: 1;
+  }
+}
+@keyframes press {
+  0%,
+  19.2% {
+    opacity: 0;
+  }
+  19.9%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes keys {
+  0%,
+  5%,
+  31.7%,
+  100% {
+    opacity: 0;
+  }
+  9.8%,
+  28% {
+    opacity: 1;
+  }
+}
+@keyframes outline {
+  0%,
+  19% {
+    opacity: 1;
+  }
+  19.5%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes light {
+  0%,
+  19.5% {
+    opacity: 0;
+  }
+  21%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Transforms use the coordinates of the outer SVG, independent of viewport width. */
+.camera {
+  animation-name: zoom;
+}
+.window {
+  animation-name: capture;
+  filter: drop-shadow(0 12px 19px #0004);
+}
+.flash {
+  animation-name: flash;
+}
+.draft {
+  animation-name: draft;
+  filter: drop-shadow(0 12px 20px #0003);
+}
+.attachment {
+  animation-name: attachment;
+}
+.sourceName {
+  animation-name: sourceName;
+}
+.draftName {
+  animation-name: draftName;
+}
+
+@keyframes zoom {
+  0% {
+    transform: none;
+  }
+  28% {
+    transform: translate(-19px, -17px) scale(1.024);
+  }
+  43.6% {
+    transform: translate(-548px, 3px) scale(1.695);
+  }
+  78%,
+  100% {
+    transform: translate(-559px, -1px) scale(1.709);
+  }
+}
+@keyframes flash {
+  0%,
+  42.6%,
+  51%,
+  100% {
+    opacity: 0;
+  }
+  44.8%,
+  46.9% {
+    opacity: 1;
+  }
+}
+@keyframes draft {
+  0%,
+  51.4% {
+    opacity: 0;
+    transform: translate(391px, 79px);
+  }
+  58%,
+  100% {
+    opacity: 1;
+    transform: translate(391px, 63px);
+  }
+}
+@keyframes capture {
+  0%,
+  50% {
+    transform: translate(465px, 78px);
+  }
+  52.6% {
+    transform: translate(457px, 73px) scale(1.025);
+  }
+  68.8%,
+  100% {
+    transform: translate(623px, 262px) scale(0.273);
+  }
+}
+@keyframes attachment {
+  0%,
+  68.6% {
+    opacity: 0;
+  }
+  71.4%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes sourceName {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  55.4%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes draftName {
+  0%,
+  55% {
+    opacity: 0;
+  }
+  55.4%,
+  100% {
+    opacity: 1;
+  }
+}
