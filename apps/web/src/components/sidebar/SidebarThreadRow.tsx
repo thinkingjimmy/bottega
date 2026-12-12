@@ -1787,7 +1787,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           // bottega: Reuse the pinned-aware card project icon when lane layout includes projectIcon.
           projectIcon: cardProjectIcon,
           projectName: props.projectDisplayName ? (
-            <span className="min-w-0 truncate font-normal text-secondary-label text-xs">
+            <span
+              className="min-w-0 truncate font-normal text-secondary-label text-xs"
+              dir={textDirection(props.projectDisplayName)}
+            >
               {props.projectDisplayName}
             </span>
           ) : null,
@@ -2236,6 +2239,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       className={cn(
                         "min-w-0 flex-1 truncate font-normal text-secondary-label text-xs",
                       )}
+                      dir={textDirection(props.projectDisplayName)}
                     >
                       {props.projectDisplayName}
                     </span>
