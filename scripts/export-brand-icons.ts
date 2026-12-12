@@ -15,6 +15,8 @@ import { Command, Flag } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { BRAND_ASSET_PATHS, DEVELOPMENT_PUBLIC_ICON_OVERRIDES } from "./lib/brand-assets.ts";
+// bottega: Use the same artwork for the website, sidebars and widget.
+import { addBottegaIcons, renderFlatIcon } from "./lib/bottega-icons.ts";
 import { encodePngIco, readPngDimensions, WINDOWS_ICON_SIZES } from "./lib/icon-export.ts";
 
 const DESIGN_GENERATION = 26;
@@ -581,7 +583,12 @@ const renderVariant = Effect.fn("iconExport.renderVariant")(function* (
     if (cached) return cached;
 
     const outputPath = path.join(temporaryDirectory, `${variant.label}-${platform}-${size}.png`);
-    const contents = yield* renderIcon(toolPath, sourcePath, outputPath, platform, size);
+    // bottega: Keep the platform silhouette without baking highlights into the flat icon.
+    const mask = yield* renderIcon(toolPath, sourcePath, outputPath, platform, size);
+    const contents = yield* Effect.tryPromise({
+      try: () => renderFlatIcon(path, sourcePath, mask, size),
+      catch: (cause) => new IconExportEncodingError({ variant: variant.label, cause }),
+    });
     renditionCache.set(cacheKey, contents);
     return contents;
   });
@@ -764,6 +771,13 @@ export const exportBrandIcons = Effect.fn("exportBrandIcons")(function* (checkOn
     }
     generated.set(override.targetRelativePath, sourceContents);
   }
+
+  // bottega: Check and write these assets together with the platform icons.
+  const path = yield* Path.Path;
+  yield* Effect.tryPromise({
+    try: () => addBottegaIcons(path.join(repositoryRoot, "assets/prod/wordmark.svg"), generated),
+    catch: (cause) => new IconExportEncodingError({ variant: "Bottega", cause }),
+  });
 
   if (checkOnly) {
     const stale = yield* Effect.filter(

@@ -1,11 +1,10 @@
 /**
- * [INPUT]: Uses localized SiteCatalog, CompareCatalog, locale and logical path, next/link, next/image, brand mark, language/theme controls, and public release links.
+ * [INPUT]: Uses localized SiteCatalog, CompareCatalog, locale and logical path, next/link, horizontal wordmark, language/theme controls, and public release links.
  * [OUTPUT]: Exports SiteFooter with brand intro, Product/Compare/Resources link columns, copyright, and language/theme preferences.
  * [POS]: Shared multi-column architectural footer for all website pages.
  * [PROTOCOL]: Update this header when making changes.
  */
 
-import Image from "next/image";
 import Link from "next/link";
 import { COMPARE_SLUGS, getCompareCatalog } from "@/lib/compare";
 import type { SiteCatalog } from "@/lib/i18n";
@@ -71,7 +70,6 @@ export function SiteFooter({
         <div className="footer-brand">
           <div className="footer-brand-top">
             <Link className="footer-brand-link" href={localizedPath(locale, "/")}>
-              <Image src="/mark.png" width={28} height={28} alt="" aria-hidden="true" />
               <BottegaWordmark />
             </Link>
             <p className="footer-tagline">{catalog.footer.tagline}</p>

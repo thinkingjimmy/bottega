@@ -1,5 +1,5 @@
 /**
- * [INPUT]: The script wordmark mask in this directory, TanStack Router's Link and gt-react.
+ * [INPUT]: The horizontal brush wordmark mask in this directory, TanStack Router's Link and gt-react.
  * [OUTPUT]: Provides SidebarWordmarkLink, the Bottega wordmark that leads home.
  * [POS]: apps/web/src/bottega/sidebar's brand mark; SidebarThreadHeader draws it under the window controls.
  * [PROTOCOL]: Update this header when making changes.

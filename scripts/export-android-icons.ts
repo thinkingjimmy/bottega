@@ -20,16 +20,17 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import sharp from "sharp";
+// bottega: Render the brush and letter together, including the single-color silhouette.
+import { androidForeground, androidSilhouette } from "./lib/bottega-icons.ts";
 
 type IconVariant = "dev" | "nightly" | "prod";
 
 const ADAPTIVE_CANVAS = 432;
 // bottega: Match the Mac icon's proportions in Android's central 72dp viewport.
 const ADAPTIVE_VIEWPORT = 288;
-const LAUNCHER_MARK_FRACTION = (0.46 * ADAPTIVE_VIEWPORT) / ADAPTIVE_CANVAS;
-const NOTIFICATION_MARK_FRACTION = 0.42;
+const LAUNCHER_MARK_HEIGHT = ADAPTIVE_VIEWPORT * 0.754;
+const NOTIFICATION_MARK_HEIGHT = 72;
 const SPLASH_CANVAS = 288;
-const TEXT = { x: 34, y: 27, width: 60, height: 74 };
 const SVG_DENSITY = 300;
 const OUTPUT_DIRECTORY = "apps/mobile/assets";
 
@@ -37,13 +38,6 @@ export class AndroidIconRenderError extends Schema.TaggedError<AndroidIconRender
   "AndroidIconRenderError",
   { layer: Schema.String, cause: Schema.Defect() },
 ) {}
-
-const wordmarkTransform = (size: number, fraction: number) => {
-  const scale = (size * fraction) / TEXT.width;
-  const tx = (size - TEXT.width * scale) / 2 - TEXT.x * scale;
-  const ty = (size - TEXT.height * scale) / 2 - TEXT.y * scale;
-  return `translate(${tx.toFixed(3)} ${ty.toFixed(3)}) scale(${scale.toFixed(4)})`;
-};
 
 const canvasSvg = (size: number, inner: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" fill="none">${inner}</svg>`;
@@ -72,39 +66,26 @@ const renderForeground = Effect.fn("androidIcons.renderForeground")(function* (
   variant: IconVariant,
 ) {
   const text = yield* readLayerSource(repositoryRoot, variant, "text.svg");
-  const paths = text.match(/<path[^>]*\/>/g) ?? [];
+  // bottega: Fit all foreground layers in the launcher viewport.
   return yield* rasterize(
     `${variant}-foreground`,
-    canvasSvg(
-      ADAPTIVE_CANVAS,
-      `<g transform="${wordmarkTransform(ADAPTIVE_CANVAS, LAUNCHER_MARK_FRACTION)}">${paths.join("")}</g>`,
-    ),
+    canvasSvg(ADAPTIVE_CANVAS, androidForeground(text, ADAPTIVE_CANVAS, ADAPTIVE_VIEWPORT)),
     ADAPTIVE_CANVAS,
   );
 });
 
-const renderMonochrome = Effect.fn("androidIcons.renderMonochrome")(function* (
-  repositoryRoot: string,
-  size: number,
-  fraction: number,
-) {
-  const logo = yield* readLayerSource(repositoryRoot, "prod", "text.svg");
-  const body = logo.match(/<path[^>]*\/>/)?.[0] ?? "";
-  const mark = body.replace(/fill="[^"]+"/, 'fill="#ffffff"');
-  return yield* rasterize(
-    "monochrome",
-    canvasSvg(size, `<g transform="${wordmarkTransform(size, fraction)}">${mark}</g>`),
-    size,
-  );
-});
+// bottega: The notification and themed launcher share the complete brush silhouette.
+function renderMonochrome(size: number, height: number) {
+  return rasterize("monochrome", canvasSvg(size, androidSilhouette(size, height)), size);
+}
 
-// bottega: Preserve the Mac artwork inside the mask and extend it into the parallax area.
+// bottega: The solid channel background fills the whole adaptive canvas.
 const renderBackground = Effect.fn("androidIcons.renderBackground")(function* (
   repositoryRoot: string,
   variant: IconVariant,
 ) {
   const path = yield* Path.Path;
-  const skyPath = path.join(
+  const background = path.join(
     repositoryRoot,
     "assets",
     variant,
@@ -112,14 +93,8 @@ const renderBackground = Effect.fn("androidIcons.renderBackground")(function* (
     "Assets",
     "sky.png",
   );
-  const bleed = (ADAPTIVE_CANVAS - ADAPTIVE_VIEWPORT) / 2;
   return yield* Effect.tryPromise({
-    try: () =>
-      sharp(skyPath)
-        .resize(ADAPTIVE_VIEWPORT, ADAPTIVE_VIEWPORT)
-        .extend({ top: bleed, left: bleed, bottom: bleed, right: bleed, extendWith: "copy" })
-        .png()
-        .toBuffer(),
+    try: () => sharp(background).resize(ADAPTIVE_CANVAS, ADAPTIVE_CANVAS).png().toBuffer(),
     catch: (cause) => new AndroidIconRenderError({ layer: `${variant}-background`, cause }),
   });
 });
@@ -167,14 +142,9 @@ const exportAndroidIcons = Effect.gen(function* () {
     ["android-icon-background-dev.png", yield* renderBackground(repositoryRoot, "dev")],
     ["android-icon-background-nightly.png", yield* renderBackground(repositoryRoot, "nightly")],
     ["android-icon-background-prod.png", yield* renderBackground(repositoryRoot, "prod")],
-    [
-      "android-icon-mark.png",
-      yield* renderMonochrome(repositoryRoot, ADAPTIVE_CANVAS, LAUNCHER_MARK_FRACTION),
-    ],
-    [
-      "android-notification-icon.png",
-      yield* renderMonochrome(repositoryRoot, 96, NOTIFICATION_MARK_FRACTION),
-    ],
+    // bottega: Size the narrow brush by height so it stays inside the mask.
+    ["android-icon-mark.png", yield* renderMonochrome(ADAPTIVE_CANVAS, LAUNCHER_MARK_HEIGHT)],
+    ["android-notification-icon.png", yield* renderMonochrome(96, NOTIFICATION_MARK_HEIGHT)],
     [
       "android-launch/mark-light.xml",
       Buffer.from(renderSplashMark(BOTTEGA_ANDROID_LAUNCH.light.mark)),

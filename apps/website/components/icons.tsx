@@ -1,5 +1,5 @@
 /**
- * [INPUT]: Uses React JSX, Agent IDs, and the product's script wordmark asset.
+ * [INPUT]: Uses React JSX, Agent IDs, and the shared horizontal wordmark mask.
  * [OUTPUT]: Exports Stroke, Glyph, AgentLogo for CLI and ACP Agents, BottegaWordmark, and shared icon paths.
  * [POS]: The dependency-free icon foundation shared by every Bottega-Website surface
  * [PROTOCOL]: Update this header when making changes.

@@ -1,6 +1,10 @@
 import { BOTTEGA_NAME } from "@t3tools/shared/bottega/brand";
-// bottega: Render the shared brand mark.
-import { BOTTEGA_MARK_PATH, BOTTEGA_MARK_VIEWBOX } from "@t3tools/shared/bottega/mark";
+// bottega: Match the native mark to its shared vector bounds.
+import {
+  BOTTEGA_MARK_ASPECT_RATIO,
+  BOTTEGA_MARK_PATH,
+  BOTTEGA_MARK_VIEWBOX,
+} from "@t3tools/shared/bottega/mark";
 import type { ColorValue } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { withUniwind } from "uniwind";
@@ -12,7 +16,8 @@ export function T3Wordmark(props: {
   readonly color?: ColorValue;
   readonly colorClassName?: string;
 }) {
-  const aspectRatio = 64 / 78;
+  // bottega: Keep the narrow brush silhouette centered during launch.
+  const aspectRatio = BOTTEGA_MARK_ASPECT_RATIO;
   return (
     <Svg
       accessibilityLabel={BOTTEGA_NAME}

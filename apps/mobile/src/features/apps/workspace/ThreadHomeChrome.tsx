@@ -1,5 +1,5 @@
 /**
- * [INPUT]: The desktop wordmark, thread filter state, navigation actions, and mobile theme.
+ * [INPUT]: WorkspaceWordmark, thread filter state, navigation actions, and mobile theme.
  * [OUTPUT]: The static workspace wordmark, Android list header with badged filter trigger, and floating actions.
  * [POS]: Draws the thread workspace chrome in compact and expanded windows.
  * [PROTOCOL]: Update this header when making changes.
@@ -7,7 +7,7 @@
 
 import { part, plural, useGT } from "gt-react-native";
 import { useState } from "react";
-import { Image, Platform, Pressable, View, type ViewStyle } from "react-native";
+import { Platform, Pressable, View, type ViewStyle } from "react-native";
 import { SymbolView, type AppSymbolName } from "../../../components/ui/AppSymbol";
 import { AppText } from "../../../components/ui/AppText";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
@@ -24,8 +24,7 @@ import { ThreadFilterSheet } from "./ThreadFilterSheet";
 import { threadFilterBadgeValue, type ThreadFilterState } from "./threadFilterSheet.logic";
 import { ANDROID_HOME_DOCK_CLEARANCE } from "./androidHomeDock.logic";
 import { AndroidHomeDock } from "./AndroidHomeDock";
-
-const wordmark = require("../../../../../web/src/bottega/sidebar/wordmark.png");
+import { WorkspaceWordmark } from "./WorkspaceWordmark";
 
 function HeaderButton(props: {
   readonly label: string;
@@ -66,7 +65,6 @@ function HeaderButton(props: {
 
 export function ThreadWorkspaceBrand(props: { readonly maxWidth?: number }) {
   const gt = useGT();
-  const { colors } = useControlTheme();
 
   return (
     <View
@@ -75,15 +73,7 @@ export function ThreadWorkspaceBrand(props: { readonly maxWidth?: number }) {
       accessibilityLabel={gt`Bottega, Threads`}
       className="min-h-11 justify-center"
     >
-      <Image
-        source={wordmark}
-        resizeMode="contain"
-        style={{
-          width: Math.min(83, props.maxWidth ?? 83),
-          height: 31,
-          tintColor: colors["--color-drawer-foreground"],
-        }}
-      />
+      <WorkspaceWordmark maxWidth={props.maxWidth} />
     </View>
   );
 }
