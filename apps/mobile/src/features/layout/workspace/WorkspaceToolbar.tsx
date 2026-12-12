@@ -277,8 +277,10 @@ export function WorkspaceToolbar(props: {
                   cancelButtonHidden: foldedSearch,
                   onFocus: searchFocused,
                   onBlur: () => workspace.dispatch({ type: "expand", tab: selectedTab }),
-                  onSearchButtonPress: () => {
-                    if (selectedTab === "pullRequests" && openPullRequestReference(tab.query)) {
+                  onSearchButtonPress: ({ nativeEvent }) => {
+                    // bottega: Read the current native search text so immediate submit after paste does not read a lagging tab.query.
+                    const query = nativeEvent?.text ?? nativeSearchTextRef.current;
+                    if (selectedTab === "pullRequests" && openPullRequestReference(query)) {
                       nativeSearchTextRef.current = "";
                       workspace.dispatch({ type: "query", query: "", tab: selectedTab });
                       searchRef.current?.setText("");

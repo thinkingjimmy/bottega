@@ -136,7 +136,6 @@ function ComposerJoinedActions(props: {
   notice: ReactNode;
   /** Send's own fill, spread behind the mic too. Absent for Stop, which stays a separate button. */
   fill?: { readonly art: ReactNode } | undefined;
-  dispatchSplit?: boolean;
   children: ReactNode;
 }) {
   if (!props.speechAction) return props.children;
@@ -158,7 +157,6 @@ function ComposerJoinedActions(props: {
     <span data-composer-joined-actions="true" className="relative flex shrink-0">
       {notice}
       <span
-        data-chat-composer-dispatch-split={props.dispatchSplit ? "true" : undefined}
         className={cn(
           "relative isolate flex items-center overflow-hidden rounded-full shadow-xs inset-shadow-control-highlight",
           props.fill.art
@@ -403,6 +401,53 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
   const isSendDisabled = !canOperateThread || sendDisabledReason !== null;
   const stageBackdropVariant = useSidebarStageBackdropVariant(environmentIdentificationMode);
 
+  const showResume = canResume && !hasSendableContent && !isEditingQueuedMessage;
+  const compactTokens =
+    compactBeforeSendTokens !== null && !showResume && !isEditingQueuedMessage
+      ? formatContextWindowTokens(compactBeforeSendTokens)
+      : null;
+  const compactsBeforeSend = compactTokens !== null && !keepFullHistory;
+  const isBusyOrHeld = isSendBusy || isSendHeld;
+  const isSubmitDisabled =
+    isBusyOrHeld ||
+    isSendDisabled ||
+    isEnvironmentUnavailable ||
+    (!hasSendableContent && !showResume);
+  // bottega: While a turn runs, a menu beside Send picks steer or queue for this one message.
+  // Track its visibility across every render path and hold it steady during dictation so starting
+  // voice on an empty draft does not shift Stop left under Send.
+  const canShowDispatchMenu =
+    !pendingAction &&
+    isRunning &&
+    canSteer &&
+    !isEditingQueuedMessage &&
+    !showResume &&
+    !compactsBeforeSend &&
+    hasSendableContent &&
+    !isSubmitDisabled &&
+    onSubmitWithAction !== undefined;
+  const [voiceDispatchLock, setVoiceDispatchLock] = useState<{
+    readonly active: boolean;
+    readonly allowed: boolean;
+  }>({ active: false, allowed: false });
+  const [lastIdleDispatchMenu, setLastIdleDispatchMenu] = useState(false);
+  let showDispatchMenu = canShowDispatchMenu;
+  if (voiceInputActive) {
+    if (!voiceDispatchLock.active) {
+      setVoiceDispatchLock({ active: true, allowed: lastIdleDispatchMenu });
+      showDispatchMenu = canShowDispatchMenu && lastIdleDispatchMenu;
+    } else {
+      showDispatchMenu = canShowDispatchMenu && voiceDispatchLock.allowed;
+    }
+  } else {
+    if (voiceDispatchLock.active) {
+      setVoiceDispatchLock({ active: false, allowed: false });
+    }
+    if (lastIdleDispatchMenu !== canShowDispatchMenu) {
+      setLastIdleDispatchMenu(canShowDispatchMenu);
+    }
+  }
+
   const renderStopGenerationButton = (insidePendingAction: boolean) => (
     <StopGenerationButton
       key="interrupt"
@@ -504,14 +549,6 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
     );
   }
 
-  const showResume = canResume && !hasSendableContent && !isEditingQueuedMessage;
-
-  const compactTokens =
-    compactBeforeSendTokens !== null && !showResume && !isEditingQueuedMessage
-      ? formatContextWindowTokens(compactBeforeSendTokens)
-      : null;
-  const compactsBeforeSend = compactTokens !== null && !keepFullHistory;
-
   const submitLabel = showResume
     ? gt`Resume thread`
     : isEditingQueuedMessage
@@ -552,22 +589,6 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
         ? dispatchTooltip
         : submitLabel);
 
-  const isBusyOrHeld = isSendBusy || isSendHeld;
-  const isSubmitDisabled =
-    isBusyOrHeld ||
-    isSendDisabled ||
-    isEnvironmentUnavailable ||
-    (!hasSendableContent && !showResume);
-  // bottega: While a turn runs, a menu beside Send picks steer or queue for this one message.
-  const showDispatchMenu =
-    isRunning &&
-    canSteer &&
-    !isEditingQueuedMessage &&
-    !showResume &&
-    !compactsBeforeSend &&
-    hasSendableContent &&
-    !isSubmitDisabled &&
-    onSubmitWithAction !== undefined;
   const surfaceClassName = stageBackdropVariant
     ? "bg-transparent text-white"
     : "bg-message-action text-message-action-foreground";
@@ -647,26 +668,28 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
       <TooltipPopup>{submitTooltip}</TooltipPopup>
     </Tooltip>
   );
-  const dispatchMenu = showDispatchMenu ? (
-    <ComposerDispatchMenu
-      action={menuAction}
-      shortcutHint={alternateShortcutLabel ?? gt`${{ modifier }}-click`}
-      preserveComposerFocusOnPointerDown={preserveComposerFocusOnPointerDown}
-      onSelect={() => {
-        if (stopPhase === "landed") return;
-        onSubmitWithAction(menuAction);
-      }}
-    />
-  ) : null;
+  // bottega: Place Bottega's steer/queue menu inside the joined pill beside Send when shown.
+  const dispatchMenu =
+    showDispatchMenu && onSubmitWithAction ? (
+      <ComposerDispatchMenu
+        action={menuAction}
+        shortcutHint={alternateShortcutLabel ?? gt`${{ modifier }}-click`}
+        preserveComposerFocusOnPointerDown={preserveComposerFocusOnPointerDown}
+        onSelect={() => {
+          if (stopPhase === "landed") return;
+          onSubmitWithAction(menuAction);
+        }}
+      />
+    ) : null;
   const submit = sendSharesPill ? (
     <ComposerJoinedActions
       key="submit"
       speechAction={speechAction}
       notice={speechNotice}
       fill={{ art: sendButtonArt }}
-      dispatchSplit={showDispatchMenu}
     >
       {submitWithTooltip}
+      {/* bottega: Keep the steer/queue dispatch menu inside the joined capsule when visible. */}
       {dispatchMenu}
     </ComposerJoinedActions>
   ) : showDispatchMenu ? (

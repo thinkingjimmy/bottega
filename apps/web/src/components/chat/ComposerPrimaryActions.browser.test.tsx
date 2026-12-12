@@ -211,3 +211,57 @@ it("sends one message as steer or queue from the menu only while steering is pos
   await screen.rerender(view({ isEditingQueuedMessage: true }));
   expect(screen.getByRole("button", { name: "More send options" }).query()).toBeNull();
 });
+
+it("keeps Stop under the original mic position when dictating an empty draft during a steerable turn", async () => {
+  const props = setup();
+  const onSubmitWithAction = vi.fn();
+  const onStopVoice = vi.fn();
+  const view = (overrides: Partial<ComponentProps<typeof ComposerPrimaryActions>> = {}) => (
+    <form
+      style={{ display: "flex", justifyContent: "flex-end", width: "400px" }}
+      onSubmit={(event) => event.preventDefault()}
+    >
+      <ComposerPrimaryActions
+        {...props}
+        followUpBehavior="steer"
+        onSubmitWithAction={onSubmitWithAction}
+        speechAction={
+          overrides.voiceInputActive ? (
+            <button
+              type="button"
+              className="flex h-8 w-8 items-center justify-center rounded-full"
+              aria-label="Stop voice input"
+              onClick={onStopVoice}
+            />
+          ) : (
+            <button
+              type="button"
+              className="flex h-8 w-8 items-center justify-center rounded-full"
+              aria-label="Start voice input"
+            />
+          )
+        }
+        {...overrides}
+      />
+    </form>
+  );
+  // Start with a non-empty draft, clear it (hitting the early Stop-only return), then start dictation.
+  await using screen = await render(view({ hasSendableContent: true }));
+  expect(screen.getByRole("button", { name: "More send options" }).query()).not.toBeNull();
+  await screen.rerender(view({ hasSendableContent: false }));
+  const mic = screen
+    .getByRole("button", { name: "Start voice input" })
+    .element() as HTMLButtonElement;
+  const { x, y, width, height } = mic.getBoundingClientRect();
+  await screen.rerender(view({ hasSendableContent: true, voiceInputActive: true }));
+  expect(screen.getByRole("button", { name: "More send options" }).query()).toBeNull();
+  const hit = document.elementFromPoint(x + width / 2, y + height / 2)?.closest("button");
+  const stopVoice = screen
+    .getByRole("button", { name: "Stop voice input" })
+    .element() as HTMLButtonElement;
+  expect(hit).toBe(stopVoice);
+  await act(() => hit?.click());
+  expect(onStopVoice).toHaveBeenCalledTimes(1);
+  expect(props.onSubmitMessage).not.toHaveBeenCalled();
+  expect(onSubmitWithAction).not.toHaveBeenCalled();
+});

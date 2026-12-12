@@ -1125,6 +1125,8 @@ function TranscriptionTest(props: {
 }) {
   const setting = useSearchableSetting();
   const gt = useGT();
+  // bottega: Surface the global recording indicator if Advanced collapses or the model row is filtered out during a test.
+  const advancedOpen = useAdvancedSettingsOpen();
   const [transcript, setTranscript] = useState<string | null>(null);
   const draft = transcript ?? "";
   const [showTranscript, setShowTranscript] = useState(false);
@@ -1139,6 +1141,8 @@ function TranscriptionTest(props: {
     projectName: props.projectName,
     ownerKey: JSON.stringify([props.environmentId, props.projectId]),
     cleanup: false,
+    // bottega: Tell the session when this mounted test control is hidden so the global Stop bar appears.
+    presented: advancedOpen && !props.hidden,
     readDraft: () => ({
       text: draftRef.current,
       selection: { start: draftRef.current.length, end: draftRef.current.length },

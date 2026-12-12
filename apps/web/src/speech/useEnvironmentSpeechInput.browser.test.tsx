@@ -37,6 +37,8 @@ const mocks = vi.hoisted(() => ({
   canDictate: new Set<string>(),
   prepared: new Map<string, unknown>(),
   primaryEnvironmentId: "primary-env",
+  clientHostEnvironments: new Set<string>(),
+  statusGates: new Map<string, Promise<void>>(),
   statusRequests: [] as string[],
   statusUnavailable: false,
   statusTier: "accelerated" as "cpu" | "accelerated",
@@ -77,7 +79,10 @@ vi.mock("../state/session", () => ({
     return Option.some(prepared);
   },
 }));
-vi.mock("../state/clientHostEnvironment", () => ({ useIsClientHostEnvironment: () => false }));
+vi.mock("../state/clientHostEnvironment", () => ({
+  useIsClientHostEnvironment: (environmentId: string | null) =>
+    Boolean(environmentId && mocks.clientHostEnvironments.has(environmentId)),
+}));
 vi.mock("../state/environments", () => ({
   usePrimaryEnvironmentId: () => mocks.primaryEnvironmentId,
   useEnvironment: (environmentId: string | null) =>
@@ -121,8 +126,8 @@ vi.mock("./runEnvironmentSpeech", () => ({ runEnvironmentSpeech: Effect.runPromi
 vi.mock("../components/ui/toast", () => ({ toastManager: { add: vi.fn() } }));
 vi.mock("@t3tools/client-runtime/voice-input", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@t3tools/client-runtime/voice-input")>()),
-  getEnvironmentSpeechStatus: (prepared: PreparedConnection) =>
-    Effect.sync(() => {
+  getEnvironmentSpeechStatus: (prepared: PreparedConnection) => {
+    const build = () => {
       mocks.statusRequests.push(prepared.environmentId);
       if (mocks.statusUnavailable) throw new Error("Temporarily offline");
       return {
@@ -138,7 +143,28 @@ vi.mock("@t3tools/client-runtime/voice-input", async (importOriginal) => ({
         modelUnloadTimeout: "min_15",
         gpuDevices: [],
       };
-    }),
+    };
+    const gate = mocks.statusGates.get(prepared.environmentId);
+    if (!gate) return Effect.sync(build);
+    return Effect.promise(async () => {
+      mocks.statusRequests.push(prepared.environmentId);
+      await gate;
+      if (mocks.statusUnavailable) throw new Error("Temporarily offline");
+      return {
+        supported: true,
+        state: mocks.modelState,
+        modelId: mocks.statusModelId,
+        model: "Test",
+        size: 1,
+        supportsStreaming: false,
+        supportsTranslation: false,
+        acceleration: "auto",
+        benchmarkTier: mocks.statusTier,
+        modelUnloadTimeout: "min_15",
+        gpuDevices: [],
+      };
+    });
+  },
   downloadEnvironmentSpeechModel: (_prepared: PreparedConnection, modelId: string) =>
     Effect.promise(async () => {
       const cancelled = await mocks.download(modelId);
@@ -230,6 +256,8 @@ function setup(options: { readonly destination?: string | null } = {}) {
   if (!options.destination) localStorage.removeItem("t3code:voice-audio-grant:v1");
   chooseTranscriptCleanup(false);
   mocks.primaryEnvironmentId = "primary-env";
+  mocks.clientHostEnvironments.clear();
+  mocks.statusGates.clear();
   mocks.connected = new Set(["primary-env", THREAD_ENV, "env-a", "env-b"]);
   mocks.voiceCapable = new Set(["primary-env", THREAD_ENV, "env-a", "env-b"]);
   mocks.cloudVoiceCapable.clear();
@@ -701,5 +729,28 @@ it("cancels a persistent recording immediately on owner switch when the stored d
   mocks.storedDraft = null;
   await screen.rerender(<Probe ownerKey="thread-b" persistent />);
   await vi.waitFor(() => expect(mocks.voice.state.phase).toBe("idle"));
+  expect(mocks.transcribeCalls).toEqual([]);
+});
+
+it("discards a pending first-use local mic press when the destination switches to a remote environment while probing status", async () => {
+  setup();
+  mocks.primaryEnvironmentId = "env-a";
+  mocks.clientHostEnvironments.add("env-a");
+  const localProbe = Promise.withResolvers<void>();
+  mocks.statusGates.set("env-a", localProbe.promise);
+  await using _screen = await render(<Probe />);
+  const pendingStart = mocks.voice.start();
+  await vi.waitFor(() => expect(mocks.statusRequests).toContain("env-a"));
+
+  await act(() => {
+    chooseAudioDestination({ kind: "environment", environmentId: "env-b" as EnvironmentId });
+  });
+  await pendingStart;
+  await vi.waitFor(() => expect(mocks.statusRequests).toContain("env-b"));
+  localProbe.resolve();
+  await Promise.resolve();
+
+  expect(mocks.voice.state.phase).toBe("idle");
+  expect(mocks.microphoneRequests).toEqual([]);
   expect(mocks.transcribeCalls).toEqual([]);
 });

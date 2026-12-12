@@ -73,9 +73,11 @@ export function ListSearchToolbar(props: {
       search={{
         value: tab.query,
         onChangeText: (query) => dispatch({ type: "query", tab: section, query }),
-        onSubmit: () => {
-          if (section === "pullRequests" && openPullRequestReference(tab.query))
+        onSubmit: (query) => {
+          if (section === "pullRequests" && openPullRequestReference(query)) {
             dispatch({ type: "query", tab: section, query: "" });
+            return true;
+          }
         },
         placeholder: section === "issues" ? gt`Search issues` : gt`Search pull requests`,
         active: searching,

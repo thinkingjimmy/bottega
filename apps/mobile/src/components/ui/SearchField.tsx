@@ -12,7 +12,8 @@ export interface SearchFieldProps {
   readonly placeholder: string;
   readonly value: string;
   readonly onChangeText: (value: string) => void;
-  readonly onSubmit?: () => void;
+  // bottega: Forward the submitted native text so immediate submit after paste does not read a lagging query prop.
+  readonly onSubmit?: (value: string) => boolean | void;
 }
 
 export function SearchField({
@@ -71,7 +72,15 @@ export function SearchField({
         style={{ minHeight: Math.max(48, 42 * scale), paddingVertical: 7 * scale }}
         value={field.text}
         onChangeText={changeText}
-        onSubmitEditing={onSubmit}
+        onSubmitEditing={
+          onSubmit
+            ? (event) => {
+                if (onSubmit(event?.nativeEvent?.text ?? field.text) === true) {
+                  setField((current) => ({ ...current, text: "", sent: [...current.sent, ""] }));
+                }
+              }
+            : undefined
+        }
       />
       {field.text.length > 0 ? (
         <Pressable

@@ -76,7 +76,8 @@ export interface AppBarSearch {
   readonly nativeRef?: RefObject<SearchBarCommands | null>;
   readonly value: string;
   readonly onChangeText: (value: string) => void;
-  readonly onSubmit?: () => void;
+  // bottega: Forward the submitted native text so immediate submit after paste does not read a lagging query prop.
+  readonly onSubmit?: (value: string) => boolean | void;
   readonly placeholder: string;
   /** Defaults to the placeholder. */
   readonly accessibilityLabel?: string;
