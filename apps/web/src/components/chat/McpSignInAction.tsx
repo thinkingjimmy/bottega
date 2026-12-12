@@ -8,6 +8,7 @@
 import {
   AuthSettingsWriteScope,
   type EnvironmentId,
+  type McpStartupFailure,
   type ProviderThreadId,
   type ThreadId,
 } from "@t3tools/contracts";
@@ -57,24 +58,6 @@ export function McpSignInAction({
     !server.includes(".");
   const turnedOff = canDisableAgentMcp && settings != null && isAgentMcpServerOff(settings, server);
   const updateSettings = useAtomCommand(serverEnvironment.updateSettings);
-  const start = useAtomCommand(threadEnvironment.mcpSignInStart, { reportFailure: false });
-  const complete = useAtomCommand(threadEnvironment.mcpSignInComplete, { reportFailure: false });
-  const input = { threadId, providerThreadId, server };
-  const { begin, dialog } = useMcpSignInDialog({
-    server,
-    start: async () => {
-      const result = await start({ environmentId, input });
-      return result._tag === "Failure"
-        ? { ok: false, message: formatEnvironmentQueryError(result.cause) }
-        : { ok: true, value: result.value.authorizationUrl };
-    },
-    complete: async (callbackUrl) => {
-      const result = await complete({ environmentId, input: { ...input, callbackUrl } });
-      return result._tag === "Failure"
-        ? { ok: false, message: formatEnvironmentQueryError(result.cause) }
-        : { ok: true, value: result.value };
-    },
-  });
   if (!allowed) return null;
 
   return (
@@ -85,18 +68,11 @@ export function McpSignInAction({
         </span>
       ) : (
         <>
-          {/* bottega: Keep the visible sign-in pill smaller than its hit target. */}
-          <button
-            type="button"
-            aria-label={gt`Sign in to ${{ server }}`}
-            aria-haspopup="dialog"
-            onClick={() => void begin()}
-            className="group/mcp-sign-in inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-md px-0.5 focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            <span className="rounded-md bg-muted-foreground/10 px-2.5 py-1 text-xs font-medium group-hover/mcp-sign-in:bg-muted-foreground/15">
-              <T>Sign in</T>
-            </span>
-          </button>
+          <McpSessionSignIn
+            environmentId={environmentId}
+            target={{ threadId, providerThreadId }}
+            server={server}
+          />
           {canDismiss && settings != null && ownServer ? (
             <button
               type="button"
@@ -134,6 +110,64 @@ export function McpSignInAction({
           ) : null}
         </>
       )}
+    </>
+  );
+}
+
+export function McpSessionSignIn({
+  environmentId,
+  target,
+  server,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly target: McpStartupFailure["signIn"];
+  readonly server: string;
+}) {
+  const gt = useGT();
+  const start = useAtomCommand(threadEnvironment.mcpSignInStart, { reportFailure: false });
+  const complete = useAtomCommand(threadEnvironment.mcpSignInComplete, { reportFailure: false });
+  const input = target && { ...target, server };
+  const { begin, dialog } = useMcpSignInDialog(
+    input
+      ? {
+          server,
+          start: async () => {
+            const result = await start({ environmentId, input });
+            return result._tag === "Failure"
+              ? { ok: false, message: formatEnvironmentQueryError(result.cause) }
+              : { ok: true, value: result.value.authorizationUrl };
+          },
+          complete: async (callbackUrl) => {
+            const result = await complete({ environmentId, input: { ...input, callbackUrl } });
+            return result._tag === "Failure"
+              ? { ok: false, message: formatEnvironmentQueryError(result.cause) }
+              : { ok: true, value: result.value };
+          },
+        }
+      : null,
+  );
+  return (
+    <>
+      {target ? (
+        /* bottega: Keep the visible sign-in pill smaller than its hit target. */
+        <button
+          type="button"
+          aria-label={gt`Sign in to ${{ server }}`}
+          aria-haspopup="dialog"
+          onClick={(event) => {
+            event.stopPropagation();
+            void begin();
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") event.stopPropagation();
+          }}
+          className="group/mcp-sign-in inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-md px-0.5 focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <span className="rounded-md bg-muted-foreground/10 px-2.5 py-1 text-xs font-medium group-hover/mcp-sign-in:bg-muted-foreground/15">
+            <T>Sign in</T>
+          </span>
+        </button>
+      ) : null}
       {dialog}
     </>
   );

@@ -1,3 +1,5 @@
+import { useAtomValue } from "@effect/atom-react";
+import { isHidden } from "@t3tools/shared/bottegaFeatures";
 // bottega: Apply the product feature policy at this entry point.
 import { hasVisibleToolsEnvironment } from "~/bottega/featureVisibility";
 import { useMessages } from "gt-react";
@@ -11,6 +13,7 @@ import { isLocalEnvironmentDisabled } from "~/localEnvironment";
 import { desktopWslStateAtom } from "~/state/desktopWslState";
 import { useEnvironments, usePrimaryEnvironmentId } from "~/state/environments";
 import { usePeerLinkHosts } from "~/state/peerLinks";
+import { hasMcpFailuresAtom } from "~/state/presentation";
 import { useEnvironmentQuery } from "~/state/query";
 import { useEnvironmentScope } from "~/state/session";
 import { isWslSettingsRowVisible } from "./ConnectionsSettings.logic";
@@ -28,11 +31,12 @@ export function useHasSecretProvidersEnvironment() {
   );
 }
 
-/** Any environment with the Labs MCP gateway on; gates the Tools page, nav and search. */
+/** Keep Tools reachable after removal so the user can turn an agent's server back on. */
 export function useHasMcpGatewayEnvironment() {
   const { environments } = useEnvironments();
-  // bottega: Expose Settings -> Tools when the MCP gateway is on or a turned-off agent MCP server needs recovery.
-  return hasVisibleToolsEnvironment(environments);
+  const hasFailures = useAtomValue(hasMcpFailuresAtom);
+  // bottega: Expose Settings -> Tools when the MCP gateway is on, a server needs attention, or a turned-off agent MCP server needs recovery.
+  return (!isHidden("mcp-gateway") && hasFailures) || hasVisibleToolsEnvironment(environments);
 }
 
 export function useAvailableSettingsSearchItems() {

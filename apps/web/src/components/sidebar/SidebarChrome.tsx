@@ -25,6 +25,7 @@ import {
   useCanNavigateHistory,
   type HistoryDirection,
 } from "../../navigationHistory";
+import { hasMcpFailuresAtom } from "../../state/presentation";
 import { primaryServerKeybindingsAtom } from "../../state/server";
 import { cn } from "../../lib/utils";
 import {
@@ -209,6 +210,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     select: ({ pathname }) =>
       isSidebarUtilityPage(pathname) && pathname !== "/pull-requests" && pathname !== "/issues",
   });
+  const hasMcpFailures = useAtomValue(hasMcpFailuresAtom) && !isHidden("mcp-gateway");
   const closeMobileSidebar = () => {
     if (isMobile) {
       setOpenMobile(false);
@@ -238,7 +240,17 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
       ) : (
         <>
           <SidebarUtilityItem
-            icon={<SettingsIcon />}
+            icon={
+              <>
+                <SettingsIcon />
+                {hasMcpFailures ? (
+                  <span
+                    aria-hidden
+                    className="absolute right-1 top-1 size-2 rounded-full bg-warning ring-2 ring-sidebar"
+                  />
+                ) : null}
+              </>
+            }
             label={gt`Settings`}
             onClick={handleSettingsClick}
           />
