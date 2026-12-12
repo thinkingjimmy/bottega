@@ -567,6 +567,7 @@
   "05853523f71247da": "Filtruj według trackera",
   "058666c8064ee0d4": "Prośba gościa",
   "0591b6893eeba4d0": "Nieznane",
+  "0599067c924212bd": "Projekt · 3 obszary robocze",
   "05a88654eabf48e5": "Błędy parsowania",
   "05ab80fdd16c028c": "Zmodyfikowany widok",
   "05ae06c83ad342f6": "Zamknij karty po prawej",
@@ -1700,6 +1701,7 @@
   "123cfce37039602e": "Niedostępny checkout",
   "123d5a1dc0423a93": ["Konflikt z ", ["commands"], "."],
   "123faf45f49f815e": "Rozszerzenie GNOME Bottega pozwala przechwytywać inne okna i przenosić je do Twojego szkicu. Wyloguj się raz po instalacji.",
+  "12596736725a989c": "Prototyp produktu",
   "125988c7cb4700a3": "Sprawdzanie dostępu…",
   "1264a8595d7f54c0": "Zegar tego urządzenia jest źle ustawiony",
   "126a28a1ad4b2d57": "Połącz środowisko, aby wybrać jego model generowania tekstu.",
@@ -26476,6 +26478,7 @@
   ],
   "ff5390ce987074ee": "Środowisko nie jest połączone.",
   "ff56417bdb195448": ["Środowisko: ", ["environment"]],
+  "ff5c6d38a6e7c625": "Base · 32 rekordy",
   "ff5f1c260e87ecde": "Sprawdź, czy backend jest osiągalny z tej przeglądarki, obsługuje CORS dla klientów hostowanych i jest serwowany po HTTPS, gdy ta strona jest otwierana z HTTPS.",
   "ff69810de5340bfb": "gotowe",
   "ff6c7578d7672602": [

@@ -1,7 +1,7 @@
 /**
- * [INPUT]: Space creation icons, App listing frames, and localized example data.
- * [OUTPUT]: Previews of the Space workspace and a pinned Base table.
- * [POS]: Preview section of the Space app listing.
+ * [INPUT]: Shared Space creation icons, chalk doodles, AppListing preview frames, and localized example data.
+ * [OUTPUT]: High-craft Space miniature preview for the /apps cover and dual contrasting preview frames for /apps/catalog/space.
+ * [POS]: Visual preview components shared by SpaceDirectoryCover and SpaceAppListing.
  * [PROTOCOL]: Update this header when making changes.
  */
 
@@ -10,12 +10,13 @@ import { cn } from "~/lib/utils";
 import {
   SPACE_TYPE_META,
   SpaceGlyph,
+  SpaceTileDoodle,
   SpaceTypeIcon,
   type SpaceCreationTypeId,
 } from "../../space/spaceTypes";
 import { AppListingPreviews, AppPreviewFrame } from "../AppListing";
 
-const previewTypes: readonly SpaceCreationTypeId[] = ["base", "docs", "slides", "design"];
+const coverTileTypes: readonly SpaceCreationTypeId[] = ["base", "docs", "slides", "design"];
 
 const exampleCreations = [
   { title: msg("Roadmap tracker"), type: "base" as const },
@@ -28,6 +29,87 @@ const exampleTableRows = [
   { task: msg("Base trash & undo"), status: msg("In progress"), version: "0.1.9", done: false },
   { task: msg("Unified toolbar"), status: msg("Done"), version: "0.1.8", done: true },
 ] as const;
+
+export function SpaceCoverPreview() {
+  const translate = useMessages();
+  return (
+    <div className="flex flex-col text-foreground">
+      <div className="flex items-center justify-between border-b border-border px-3.5 py-2.5">
+        <span className="text-xs font-semibold">
+          <T>Space</T>
+        </span>
+        <span className="text-3xs text-muted-foreground">
+          <T>Example data</T>
+        </span>
+      </div>
+      <div className="flex flex-col gap-3 p-3">
+        <div className="grid grid-cols-4 gap-2">
+          {coverTileTypes.map((typeId) => {
+            const meta = SPACE_TYPE_META[typeId];
+            return (
+              <div key={typeId} className="flex flex-col gap-1">
+                <div
+                  className={cn(
+                    "relative flex aspect-[10/7] items-center justify-center overflow-hidden rounded-lg",
+                    meta.washClass,
+                  )}
+                >
+                  <SpaceTileDoodle type={typeId} />
+                  <SpaceTypeIcon type={typeId} className="relative size-5.5" strokeWidth={1.65} />
+                </div>
+                <span className="truncate pl-0.5 text-3xs text-muted-foreground">
+                  {translate(meta.label)}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <div className="overflow-hidden rounded-lg border border-border bg-card">
+            <div className="h-13.5 overflow-hidden bg-space-surface px-2.5 pt-2">
+              <div className="flex h-full flex-col gap-1.5 rounded-t-sm border border-b-0 border-border bg-background px-2 py-1.5">
+                <div className="flex gap-1">
+                  <span className="h-1 flex-[1.4] rounded-xs bg-space-accent" />
+                  <span className="h-1 flex-[0.7] rounded-xs bg-border" />
+                </div>
+                <div className="flex gap-1">
+                  <span className="h-1 flex-1 rounded-xs bg-border" />
+                  <span className="h-1 flex-[0.9] rounded-xs bg-border" />
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-col gap-0.5 px-2.5 py-1.5">
+              <span className="truncate text-2xs font-semibold">
+                <T>Roadmap tracker</T>
+              </span>
+              <span className="truncate text-3xs text-muted-foreground">
+                <T>Base · 32 records</T>
+              </span>
+            </div>
+          </div>
+
+          <div className="overflow-hidden rounded-lg border border-border bg-card">
+            <div className="h-13.5 overflow-hidden bg-space-design-surface px-2.5 pt-2">
+              <div className="flex h-full items-stretch gap-1.5 rounded-t-sm border border-b-0 border-border bg-background px-2 py-1.5">
+                <span className="flex-[1.2] rounded-xs bg-space-design-accent" />
+                <span className="mt-1.5 flex-[0.8] rounded-xs bg-muted" />
+              </div>
+            </div>
+            <div className="flex flex-col gap-0.5 px-2.5 py-1.5">
+              <span className="truncate text-2xs font-semibold">
+                <T>Product prototype</T>
+              </span>
+              <span className="truncate text-3xs text-muted-foreground">
+                <T>Design · 3 artboards</T>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function SpaceAppPreview() {
   const translate = useMessages();
@@ -46,7 +128,7 @@ export function SpaceAppPreview() {
       >
         <div className="flex flex-col gap-2.5 p-3">
           <div className="grid grid-cols-4 gap-1.5">
-            {previewTypes.map((typeId) => {
+            {coverTileTypes.map((typeId) => {
               const meta = SPACE_TYPE_META[typeId];
               return (
                 <div

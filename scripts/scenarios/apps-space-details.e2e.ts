@@ -20,7 +20,7 @@ test(
     await app.screenshot("apps-directory");
     const space = workspace.getByRole("link");
     await expect(space).toHaveCount(1);
-    await space.tap();
+    await space.getByText("View details").tap();
     await screen.getByRole("button", "Add to sidebar").tap();
     await app.screenshot("space-details");
     await screen.getByRole("link", "Open", { exact: true }).tap();

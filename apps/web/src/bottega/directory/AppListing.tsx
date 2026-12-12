@@ -15,6 +15,10 @@ const iconSizes = {
     frame: "size-9 rounded-lg shadow-sm/15",
     decoration: "-right-2.5 -bottom-4.5 size-9 ring-3",
   },
+  md: {
+    frame: "size-15 rounded-2xl shadow-md/15",
+    decoration: "-right-4 -bottom-8 size-15 ring-8",
+  },
   lg: {
     frame: "size-20 rounded-3xl shadow-md/15 sm:size-28",
     decoration: "-right-8 -bottom-13 size-28 ring-8",

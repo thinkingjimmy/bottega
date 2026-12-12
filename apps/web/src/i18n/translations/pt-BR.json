@@ -526,6 +526,7 @@
   "05853523f71247da": "Filtrar por rastreador",
   "058666c8064ee0d4": "Pedido de convidado",
   "0591b6893eeba4d0": "Desconhecido",
+  "0599067c924212bd": "Design · 3 pranchetas",
   "05a88654eabf48e5": "Erros de análise",
   "05ab80fdd16c028c": "Visualização modificada",
   "05ae06c83ad342f6": "Fechar à direita",
@@ -1622,6 +1623,7 @@
   "123cfce37039602e": "Checkout indisponível",
   "123d5a1dc0423a93": ["Conflita com ", ["commands"], "."],
   "123faf45f49f815e": "A extensão Bottega para GNOME permite capturar outras janelas e trazê-las para o seu rascunho. Saia da sessão uma vez após instalar.",
+  "12596736725a989c": "Protótipo de produto",
   "125988c7cb4700a3": "Verificando o acesso…",
   "1264a8595d7f54c0": "O relógio deste dispositivo está errado",
   "126a28a1ad4b2d57": "Conecte um ambiente para escolher o modelo de geração de texto dele.",
@@ -24904,6 +24906,7 @@
   ],
   "ff5390ce987074ee": "O ambiente não está conectado.",
   "ff56417bdb195448": ["Ambiente: ", ["environment"]],
+  "ff5c6d38a6e7c625": "Base · 32 registros",
   "ff5f1c260e87ecde": "Verifique se o backend está acessível a partir deste navegador, se permite CORS para clientes hospedados e se é servido por HTTPS quando esta página é aberta via HTTPS.",
   "ff69810de5340bfb": "concluído",
   "ff6c7578d7672602": [

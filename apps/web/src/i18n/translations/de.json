@@ -529,6 +529,7 @@
   "05853523f71247da": "Nach Tracker filtern",
   "058666c8064ee0d4": "Gastanfrage",
   "0591b6893eeba4d0": "Unbekannt",
+  "0599067c924212bd": "Design · 3 Zeichenflächen",
   "05a88654eabf48e5": "Parse-Fehler",
   "05ab80fdd16c028c": "Geänderte Ansicht",
   "05ae06c83ad342f6": "Rechts davon schließen",
@@ -1623,6 +1624,7 @@
   "123cfce37039602e": "Checkout nicht verfügbar",
   "123d5a1dc0423a93": ["Kollidiert mit ", ["commands"], "."],
   "123faf45f49f815e": "Mit der GNOME-Erweiterung von Bottega kannst du andere Fenster aufnehmen und in deinen Entwurf übernehmen. Melde dich nach der Installation einmal ab.",
+  "12596736725a989c": "Produktprototyp",
   "125988c7cb4700a3": "Zugriff wird geprüft…",
   "1264a8595d7f54c0": "Die Uhr dieses Geräts geht falsch",
   "126a28a1ad4b2d57": "Verbinde eine Umgebung, um ihr Modell für Textgenerierung zu wählen.",
@@ -24952,6 +24954,7 @@
   ],
   "ff5390ce987074ee": "Umgebung ist nicht verbunden.",
   "ff56417bdb195448": ["Umgebung: ", ["environment"]],
+  "ff5c6d38a6e7c625": "Base · 32 Einträge",
   "ff5f1c260e87ecde": "Prüfe, ob das Backend von diesem Browser aus erreichbar ist, CORS für gehostete Clients unterstützt und über HTTPS ausgeliefert wird, wenn du diese Seite über HTTPS öffnest.",
   "ff69810de5340bfb": "fertig",
   "ff6c7578d7672602": [

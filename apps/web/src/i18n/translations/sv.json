@@ -523,6 +523,7 @@
   "05853523f71247da": "Filtrera efter ärendehanterare",
   "058666c8064ee0d4": "Gästbegäran",
   "0591b6893eeba4d0": "Okänd",
+  "0599067c924212bd": "Design · 3 ritytor",
   "05a88654eabf48e5": "Tolkningsfel",
   "05ab80fdd16c028c": "Ändrad vy",
   "05ae06c83ad342f6": "Stäng till höger",
@@ -1613,6 +1614,7 @@
   "123cfce37039602e": "Utcheckningen är inte tillgänglig",
   "123d5a1dc0423a93": ["Krockar med ", ["commands"], "."],
   "123faf45f49f815e": "Med GNOME-tillägget för Bottega kan du fånga andra fönster och ta in dem i ditt utkast. Logga ut en gång efter installationen.",
+  "12596736725a989c": "Produktprototyp",
   "125988c7cb4700a3": "Kontrollerar åtkomst…",
   "1264a8595d7f54c0": "Den här enhetens klocka går fel",
   "126a28a1ad4b2d57": "Anslut en miljö för att välja dess modell för textgenerering.",
@@ -24719,6 +24721,7 @@
   ],
   "ff5390ce987074ee": "Miljön är inte ansluten.",
   "ff56417bdb195448": ["Miljö: ", ["environment"]],
+  "ff5c6d38a6e7c625": "Base · 32 poster",
   "ff5f1c260e87ecde": "Kontrollera att backenden kan nås från den här webbläsaren, stöder CORS för webbaserade klienter och betjänas via HTTPS när den här sidan öppnas via HTTPS.",
   "ff69810de5340bfb": "klar",
   "ff6c7578d7672602": [
