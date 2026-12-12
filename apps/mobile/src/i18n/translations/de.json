@@ -745,6 +745,7 @@
   "0f06b04571a97324": "Diese Ausführung steht nicht in der Liste",
   "0f07629ec19e8b16": "Auf diesem Rechner ist kein Projekt verfügbar.",
   "0f1e41a02b11074e": "Geteilten API-Schlüssel entfernen",
+  "0f31682a17c49180": [["used"], " % verbraucht"],
   "0f3a7823d6ec8641": [["provider"], " auf ", ["environment"]],
   "0f504cbe523e5f00": "Bis es behoben ist",
   "0f76020eb2fe072e": ["Bei ", ["provider"], " anmelden"],
@@ -1576,6 +1577,7 @@
   "1eaee247ae41504e": ["Die Tunneladresse von ", ["host"], " konnte nicht aufgelöst werden"],
   "1eda8f0046341481": [["path"], " gelesen"],
   "1eeb84dba92f74c0": "Folien",
+  "1eeeba74738311e6": "verbrauchte nutzung anzeigen",
   "1effc18e30eeb787": [
     {
       "i": 1,
@@ -1942,6 +1944,7 @@
   ],
   "24b2406e0c651daa": "gemergt",
   "24b652dda26e8062": "Dieses Guthaben wurde bereits eingelöst.",
+  "24c14f913d529100": "verbraucht",
   "24c1aec317862a40": ["Vorkommen ", ["index"], " von ", ["count"]],
   "24c9086f53cbbcf3": "Issue-Tracker",
   "24cb27df6ff1c9fc": "Genehmigen",
@@ -2978,6 +2981,7 @@
   "38b9653646d9f760": [["label"], ": ", ["summary"]],
   "38c6c6f018794713": "Die ZIP-Datei wird heruntergeladen, damit ihre Dateien aufgelistet werden können.",
   "38d3b175ee996092": "Kontonutzung von Cursor",
+  "38d68ba0b865e92e": ["Segment ", ["index"], ", ", ["account"], ", ", ["used"], " % verbraucht"],
   "38d7dab5d4d934bd": "Direkt koppeln",
   "38e12614234123c2": "Sie wurde möglicherweise bereits gestartet. Deine Bearbeitung ist noch im Eingabefeld.",
   "38eeb45ad3f80152": [
@@ -4598,6 +4602,7 @@
   "58340a699c9ec941": "Nebenchat",
   "583c6fd9e617f5b5": "Läuft",
   "58484d70352b3296": "Dokument wird geöffnet…",
+  "5850f79d2878dffd": "übrig",
   "58531a05c2977b9e": [
     [
       "count",
@@ -4739,6 +4744,21 @@
   "5b5ed7a7a3fd3c62": "Ziel festgelegt",
   "5b60debdda719afc": "Antwortet gerade nicht.",
   "5b7a10450b9b39b8": "Keine Ergebnisse",
+  "5b846858b8f65524": [
+    {
+      "t": "Text",
+      "i": 1,
+      "c": [
+        {
+          "i": 2,
+          "v": "v"
+        },
+        "%"
+      ]
+    },
+    " ",
+    "verbraucht"
+  ],
   "5b87f053a6eade85": "ist einer von",
   "5b8c82da953a2290": "Die Spracheingabe wurde beendet, als die App in den Hintergrund wechselte.",
   "5b9344243abb9763": [
@@ -4929,6 +4949,7 @@
   "60b8d194a07ffea3": "Entfernen",
   "60ba55c0bc79472b": "ausstehend",
   "60bbf444f2350154": "Klonen konnte nicht abgebrochen werden",
+  "60c30249e2f08911": "kontingent",
   "60c9501df6c4b923": "Aufgabe planen",
   "60cda93de4503e9b": "Tipp: Versuche es erneut. Wenn das Problem bestehen bleibt, kopiere die Trace-ID.",
   "60dfc98f29650e37": "Datei",
@@ -5911,6 +5932,7 @@
   ],
   "71ad2e0105adec60": "Die Dateivorschau konnte nicht angezeigt werden.",
   "71c234bec79ffadf": "Wort-Timing",
+  "71c594e13438765f": "balkenrichtung",
   "71c5c59d780cc21a": "Sprachtranskription fehlgeschlagen.",
   "71c90c732af1b506": "Git-Steuerung",
   "71df4cafb61178c6": "Keine Reviewer verfügbar",
@@ -6199,6 +6221,7 @@
     ]
   ],
   "770878424f70f1ce": "Thread-Konfiguration lesen",
+  "772245fdd12318ab": "nutzungsbalken",
   "7727e51950850a6e": "Ausführungen setzen eine Unterhaltung fort. Beim Löschen des Threads wird auch diese Aufgabe gelöscht.",
   "7737084b366844d3": [
     "#",
@@ -8210,6 +8233,17 @@
   "9785a8d8bda168a6": "Bottega-Threads auflisten",
   "97979066245a093e": [["count"], " weitere anzeigen"],
   "97a2c67c2d848980": "Änderungen neu laden",
+  "97ae0f5d60afd341": [
+    "Segment ",
+    ["index"],
+    ", ",
+    ["account"],
+    ", ",
+    ["used"],
+    " % verbraucht, ",
+    ["timeLeft"],
+    " % des Zeitfensters übrig"
+  ],
   "97bbd19475dc182c": [
     "Der Prompt kann ",
     ["body"],
@@ -8560,6 +8594,25 @@
   "9bc76e2b0ed0d8cf": "Website-Vorlage",
   "9bcd8d13791184f6": "Auf diesem Computer läuft eine ältere Version von Bottega, weshalb derzeit keine Verbindung möglich ist. Öffne Bottega auf diesem Computer, um zu aktualisieren.",
   "9bf7e48e6694d2cf": ["Stelle sicher, dass ", ["host"], " wach und online ist."],
+  "9bf9b364249a5911": [
+    "Segment ",
+    ["index"],
+    ", ",
+    ["account"],
+    ", ",
+    ["used"],
+    " % verbraucht, ",
+    ["resetsIn"],
+    ", ",
+    [
+      "credits",
+      "plural",
+      {
+        "one": [["credits"], " Reset-Guthaben angespart"],
+        "other": [["credits"], " Reset-Guthaben angespart"]
+      }
+    ]
+  ],
   "9c14882e16c9eef8": "In Markdown schreiben…",
   "9c1ae7fa9c9b2d0d": "Frühere Schritte werden nicht angezeigt.",
   "9c1bd163f5d267d7": "Anfrage",
@@ -8766,6 +8819,7 @@
   "9f88f92f3dc304d1": "wird beobachtet",
   "9f8dd2a1ed8088ef": [["title"], " neu anordnen"],
   "9fa1f2b28f48c18f": "Auto-Merge deaktivieren?",
+  "9fb5b0ab2b41bf4d": "Nutzungsbalken von 0 % bis 100 % Verbrauch füllen, statt die verbleibende Menge zu leeren.",
   "9fb98cdaf4b1fde3": "Video wird geladen",
   "9fbedce24b1cdb36": "Entferne einige Kontextelemente aus dem Entwurf, bevor du weitere einfügst.",
   "9fbfd08266c021d7": "Warte auf Verbindung…",
@@ -10620,6 +10674,7 @@
   "c378c8beacc25fb8": ["Relay-Zugriff der Umgebung konnte nicht konfiguriert werden: ", ["detail"]],
   "c37bed0bc91263e4": "Laufende Aktivität nicht verfügbar",
   "c37f986818531665": "Ausstehende Nachricht bearbeiten",
+  "c3a48b9bbe9004ae": "Verbrauchte Nutzung anzeigen",
   "c3abaf3f5a16ed12": "oder E-Mail",
   "c3ae82e703d6e80b": "Im Hintergrund läuft nichts.",
   "c3aeaa45820bf6e8": "Verstanden",
@@ -11500,6 +11555,7 @@
   "d37284be709c98cf": "Could not install update",
   "d373676784a91203": "geschlossen",
   "d37430d49c7b81e2": "Zugewiesene Personen",
+  "d3763974939986f2": "prozent",
   "d38572763ff761a9": "Geräte-Viewer wurde unerwartet beendet.",
   "d396f86fed7d14bf": "Bottega-Konto",
   "d39f4427827563b3": "Mehr laden",
@@ -12218,6 +12274,16 @@
   "de704e778acd2c95": "Terminals verwenden",
   "de748d475a22455f": [["count"], " MB"],
   "de8c535b20542f32": "Vergessen",
+  "de9f2cc636afcbcc": [
+    "Segment ",
+    ["index"],
+    ", ",
+    ["account"],
+    ", ",
+    ["used"],
+    " % verbraucht, ",
+    ["resetsIn"]
+  ],
   "dea79845757b440c": "Die Verknüpfung der Relay-Umgebung konnte nicht aufgehoben werden.",
   "deb41defe99b5896": "Verbinde jeden Rechner mit diesem Projekt, um das zu ändern.",
   "ded43a280aed9f20": "Thread öffnen",
@@ -12602,6 +12668,14 @@
       }
     ]
   ],
+  "e38451cf750023a4": [
+    "Gleichmäßiges Tempo: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " % sollten jetzt verbraucht sein"
+  ],
   "e38f5bfa11caa024": "Agenten hier können dann auf jedem ausgewählten Rechner Threads starten, Nachrichten senden und auf sie warten. Jeder erscheint auf dem jeweiligen Rechner unter Freigabe & Zugriff → Verbundene Geräte und kann dort entfernt werden.",
   "e395a22746810e5d": "Diese OpenRouter-Anmeldung ist abgelaufen. Melde dich erneut an.",
   "e3a01750ea5d09a5": [["code"], " eingeben"],
@@ -12664,6 +12738,23 @@
   "e5303c69b96c06dc": "Änderungen prüfen",
   "e53054b98f9108bc": "Leitfaden wird geladen…",
   "e530f384a0d19632": "Diktieren abbrechen",
+  "e5335fa1b7001d1d": [
+    "Segment ",
+    ["index"],
+    ", ",
+    ["account"],
+    ", ",
+    ["used"],
+    " % verbraucht, ",
+    [
+      "credits",
+      "plural",
+      {
+        "one": [["credits"], " Reset-Guthaben angespart"],
+        "other": [["credits"], " Reset-Guthaben angespart"]
+      }
+    ]
+  ],
   "e53efea34895f488": "Update bereit",
   "e5680bbaf9f83c44": "Projekt",
   "e56ad0fd25259308": "Server",
@@ -12794,6 +12885,13 @@
   "e84f143c5318a37a": ["Zeichenfläche ", ["name"]],
   "e86433b0366d0b28": "Details",
   "e86e515f1ecc08b7": "Diese Umgebungssitzung wurde widerrufen. Kopple dieses Gerät erneut, um den Zugriff wiederherzustellen.",
+  "e888395725d21116": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "% verbraucht"
+  ],
   "e893a8622cbc024f": "übersicht",
   "e89422a28c0fd585": "Die geteilten Inhalte sind nicht mehr im Posteingang.",
   "e899c19bd86a5f78": "Der Ordner für Threads ohne Projekt konnte nicht erstellt werden.",
@@ -13778,6 +13876,7 @@
   "fb1c3394deeeedd6": "Alias /btw",
   "fb2c2749f06161e4": "Im Arbeitsbereich speichern",
   "fb2fe827fc0ce688": "Angemeldet",
+  "fb333d76045b519b": "Dieses Gerät ist nicht mehr verfügbar. Öffne es erneut, um fortzufahren.",
   "fb3d7fe2ca54e8d6": [
     [
       "status",

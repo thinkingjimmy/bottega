@@ -373,6 +373,7 @@
   "03ce9bea5f88ddbd": "Appen kan inte bekräfta att det är en av dina datorer. Parkopplingskoden du klistrar in skickas dit.",
   "03d3f7ee253e43a3": ["Öppna ", ["issue"], " på ", ["provider"]],
   "03db396549005c5a": "Kamera",
+  "03dcfe3fc4f779c7": [["label"], " · ", ["used"], " % använt"],
   "03ddd8ea18309981": "Inbox",
   "03de6915d6392cf4": "Genomsök",
   "03f05e395eb0ecad": "proaktiv öppna automatiskt subagenter agenter diff pull request pr högerpanel agent slutförd",
@@ -1460,6 +1461,14 @@
   "10737fd450b56d59": [
     "Kunde inte spara behörigheter för routning av pull requests i den lokala anslutningskatalogen: ",
     ["cause"]
+  ],
+  "10751469b037b920": [
+    ["label"],
+    ": ",
+    ["used"],
+    " % använt, ",
+    ["timeLeft"],
+    " % av fönstret kvar"
   ],
   "1076a1951e6b3b7a": "Att skriva till den här ärendehanteraren kräver skrivomfånget för versionshantering.",
   "1076a32182269155": "Behåller redigeringar och ospårade filer. Tar bort ignorerade filer, inklusive .env.",
@@ -2614,6 +2623,7 @@
   "1ccb63be368ad475": [["environment"], " har nu ytterligare ett sätt att ansluta."],
   "1cd07ed99a80c170": "Skrivande av commits och pull requests",
   "1cd9f4b9279781b9": "Kunde inte kopiera MCP-URL:en till urklipp.",
+  "1ce8ed8a85af072d": [["used"], " % använt · ", ["timeLeft"], " % av fönstret kvar"],
   "1cf82eac83527dee": "Batterisparläge",
   "1cfa1cc6462234b8": "Moln",
   "1cfb37b6d2f91c9e": "Tar bort länk…",
@@ -2624,6 +2634,7 @@
   "1d1ad81fc523bcc6": "Grön/röd (deuteranopi)",
   "1d1fb81999dc9b6b": "Visa nyaste kommentarerna först",
   "1d276746d73a51bd": "Använder återställningskredit…",
+  "1d28859f957f9a4b": "Använt",
   "1d299a360bcea728": [
     "Klicka för att köa, ",
     ["modifier"],
@@ -5389,6 +5400,7 @@
   "39adbae8d6cc5a6e": ["om ", ["duration"]],
   "39aebd2218bc4d01": ["Använd mörk variant, för närvarande ", ["label"]],
   "39b198b273068df8": "Länkar…",
+  "39b83a62239554fc": "Återställ riktning för användningsgränsstaplar till standard",
   "39c1d8fd019489ba": "Hyrminuter",
   "39c2d2c7b54388eb": [
     ["description"],
@@ -5729,6 +5741,7 @@
   "3c5be802ccc64b05": "Öppna GitHub",
   "3c5d56cf95f2d856": "Standard är hubbens värdnamn",
   "3c61027aa279aa3a": "Repot publicerades",
+  "3c6389b97a0c96f7": "Fyll gränsstaplarna från 0 % till 100 % använt i stället för att tömma den återstående kvoten.",
   "3c63a2b469ed60dc": [
     [
       "count",
@@ -6959,6 +6972,7 @@
   "480646ceb98c7163": "Stäng",
   "48127190ce8060ad": "Tryck för att växla, håll ned för att prata",
   "481373fbd4042755": "Bara en session som hanterar åtkomst här kan svara på det här.",
+  "4817dcff4ca87b3a": [["elapsed"], " % använt vid det här laget"],
   "482cd6ac9b45665d": [
     ["range"],
     " · ",
@@ -13873,6 +13887,7 @@
   "8df3d979903384cc": "Du loggade ut från Bottega Connect under parkopplingen.",
   "8df5e79b235d946a": ["Genererar om… (", ["count"], ")"],
   "8df605370a81a1fa": "Hoppa över begäranden äldre än",
+  "8df7cab528d61531": "använt",
   "8dfc8635a4ea9bc3": "Läser in fler refs...",
   "8e06c110d8bdbf7b": ["Använd ", ["model"]],
   "8e204ff0a93b163a": "Hålls utanför chatten, i en privat fil som den här agentens kommandon kan läsa i 24 timmar",
@@ -16509,6 +16524,7 @@
   "aad799ddb3be5d22": "URL:en kopierades",
   "aae1e87a3919b642": "Den kan ha ont om minne. Tvångsstopp dödar dess processer.",
   "aae4e44328ff5289": "Byter grenen du arbetar i.",
+  "aaece382549a115a": [["name"], ": ", ["used"], " % använt"],
   "aaef714545c093db": "Initierar repo",
   "aaf2510c07249f3b": "Sökvägen leder till en plats utanför arbetsytan.",
   "aafd11c2573b140b": "Stängt",
@@ -18840,6 +18856,7 @@
   "c3808951215a00c1": "Kunde inte uppdatera Bottega Connect",
   "c38a2b82dbc18e94": "Visa modeller",
   "c39d3d15fe08b066": "Körningen listar det inte längre.",
+  "c3a48b9bbe9004ae": "Visa förbrukad användning",
   "c3b322e041dd88da": "Skapa en token",
   "c3b53d05717c10dd": "Versionshantering",
   "c3b9d0afcb711282": "Processampel som servern håller i minnet. Servern samplar bara medan diagnostiken är öppen, och detta nollställs när servern startar om.",
@@ -19110,6 +19127,7 @@
     ]
   ],
   "c631ab6e86f950ef": ["Ta bort teman från ”", ["removeDialogCollectionLabel"], "”?"],
+  "c63e9a5eafa16acb": "användning gränser staplar riktning använt återstående kvot procent",
   "c641e18bae73f231": "90 dagar",
   "c64204c20545e11c": "Länk",
   "c6441dec648218e1": "Alla agenter i den här miljön får den.",
@@ -19913,6 +19931,15 @@
   "cddc988a3dec56bf": "Använder den senaste commiten i basgrenens spårade fjärrgren, även om namnet skiljer sig. Annars används grenen med samma namn på origin. Använder din lokala gren om fjärrgrenen saknas.",
   "cddefc89c74b753c": "Leverantörsuppdateringarna misslyckades",
   "cdeb60d92a16086a": "Når alla repon som ditt Atlassian-konto kan nå. Ge den läs- och skrivåtkomst till repon och pull requests, plus read:user:bitbucket och read:workspace:bitbucket.",
+  "cdf3d054142d3cdc": [
+    ["label"],
+    ": ",
+    ["used"],
+    " % använt, ",
+    ["timeLeft"],
+    " % av fönstret kvar, ",
+    ["resetsIn"]
+  ],
   "cdf3e0b86fa4f6c9": ["Håll ned ", ["shortcut"], " eller tryck två gånger för att avsluta"],
   "cdf83c4264ef2b11": "Kunde inte tolka den här filen.",
   "cdfd32ad4d328c61": "Fäll ihop arbetande och bevakade trådar i sektionen Arbetar. De återvänder högst upp när de behöver dig.",
@@ -19978,6 +20005,7 @@
   "ce53e96e7b145637": "Dina egna instruktioner för rensning.",
   "ce555c88d3c5346b": "Tillagd",
   "ce581268956c79c1": "Återställ kontext i inmatningsfältet till standard",
+  "ce5c14971ba74aae": [["label"], ": ", ["used"], " % använt"],
   "ce5c81a41b72193a": "Ny uppgift",
   "ce6972cd8f367f64": ["Kunde inte skicka ", ["signal"]],
   "ce7915c247eab2ba": "Bottega Connect är på, men andra enheter kan inte nå den här miljön.",
@@ -21825,6 +21853,7 @@
   "e0b808b15d869b20": "Sökträffar",
   "e0b83984bb26f730": "Stable",
   "e0ba31a8b02bd1a8": "Aktivera",
+  "e0baa87d79ec7ed5": [["label"], ": ", ["used"], " % använt, ", ["resetsIn"]],
   "e0bb6906c1845d91": "Konfigurera avancerad bakgrundsaktivitet",
   "e0cbb5c79ac6b295": "Det gick inte att ta bort worktree:n",
   "e0d104c2adfd66b8": "Anpassat",
@@ -24325,6 +24354,7 @@
   "fb0ed973eddc882d": "Redigera eller tryck Esc för att avbryta",
   "fb1c3394deeeedd6": "alias /btw",
   "fb297f2e39e7f83f": "Ansluten eller redan tillgänglig lokalt i varje vald miljö.",
+  "fb333d76045b519b": "Den här enheten är inte längre tillgänglig. Öppna den igen för att fortsätta.",
   "fb3d7fe2ca54e8d6": [
     [
       "status",

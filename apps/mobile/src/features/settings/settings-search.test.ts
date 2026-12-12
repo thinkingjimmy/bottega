@@ -73,7 +73,13 @@ describe("filterSettingsSections", () => {
       query: "agents",
       expected: [["Agents", ["Provider accounts", "Usage"]]],
     },
-    { query: "usage limits", expected: [["Agents", ["Usage"]]] },
+    {
+      query: "usage limits",
+      expected: [
+        ["Interface", ["Appearance"]],
+        ["Agents", ["Usage"]],
+      ],
+    },
     { query: "cost", expected: [["Agents", ["Usage"]]] },
     { query: "tokens", expected: [["Agents", ["Usage"]]] },
     { query: "computers", expected: [["Connections", ["Environments"]]] },

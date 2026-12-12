@@ -749,6 +749,7 @@
   "0f06b04571a97324": "Cette exécution n’est pas dans la liste",
   "0f07629ec19e8b16": "Aucun projet n’est disponible sur cette machine.",
   "0f1e41a02b11074e": "Supprimer la clé d’API partagée",
+  "0f31682a17c49180": [["used"], " % utilisé"],
   "0f3a7823d6ec8641": [["provider"], " sur ", ["environment"]],
   "0f504cbe523e5f00": "Jusqu’à résolution",
   "0f76020eb2fe072e": ["Se connecter à ", ["provider"]],
@@ -1580,6 +1581,7 @@
   "1eaee247ae41504e": ["L’adresse du tunnel de ", ["host"], " n’a pas pu être résolue"],
   "1eda8f0046341481": ["Lecture de ", ["path"]],
   "1eeb84dba92f74c0": "Diapositives",
+  "1eeeba74738311e6": "afficher la consommation",
   "1effc18e30eeb787": [
     {
       "i": 1,
@@ -1949,6 +1951,7 @@
   ],
   "24b2406e0c651daa": "fusionnée",
   "24b652dda26e8062": "Ce crédit a déjà été utilisé.",
+  "24c14f913d529100": "utilisé",
   "24c1aec317862a40": ["Occurrence ", ["index"], " sur ", ["count"]],
   "24c9086f53cbbcf3": "Gestionnaire de tickets",
   "24cb27df6ff1c9fc": "Approuver",
@@ -2989,6 +2992,7 @@
   "38b9653646d9f760": [["label"], " : ", ["summary"]],
   "38c6c6f018794713": "Téléchargement du ZIP pour lister ses fichiers.",
   "38d3b175ee996092": "Utilisation du compte depuis Cursor",
+  "38d68ba0b865e92e": ["Segment ", ["index"], ", ", ["account"], ", ", ["used"], " % utilisé"],
   "38d7dab5d4d934bd": "Associer directement",
   "38e12614234123c2": "Il a peut-être déjà démarré. Votre modification est toujours dans la zone de saisie.",
   "38eeb45ad3f80152": [
@@ -4594,6 +4598,7 @@
   "58340a699c9ec941": "Discussion annexe",
   "583c6fd9e617f5b5": "En cours",
   "58484d70352b3296": "Ouverture du document…",
+  "5850f79d2878dffd": "restant",
   "58531a05c2977b9e": [
     [
       "count",
@@ -4735,6 +4740,21 @@
   "5b5ed7a7a3fd3c62": "Objectif défini",
   "5b60debdda719afc": "Ne répond pas pour le moment.",
   "5b7a10450b9b39b8": "Aucun résultat",
+  "5b846858b8f65524": [
+    {
+      "t": "Text",
+      "i": 1,
+      "c": [
+        {
+          "i": 2,
+          "v": "v"
+        },
+        "%"
+      ]
+    },
+    " ",
+    "utilisés"
+  ],
   "5b87f053a6eade85": "fait partie de",
   "5b8c82da953a2290": "La saisie vocale s’est arrêtée quand l’app est passée en arrière-plan.",
   "5b9344243abb9763": [
@@ -4926,6 +4946,7 @@
   "60b8d194a07ffea3": "Supprimer",
   "60ba55c0bc79472b": "en attente",
   "60bbf444f2350154": "Échec de l’annulation du clonage",
+  "60c30249e2f08911": "quota",
   "60c9501df6c4b923": "Planifier une tâche",
   "60cda93de4503e9b": "Astuce : réessayez. Si le problème persiste, copiez l’ID de trace.",
   "60dfc98f29650e37": "Fichier",
@@ -5912,6 +5933,7 @@
   ],
   "71ad2e0105adec60": "Impossible d’afficher l’aperçu du fichier.",
   "71c234bec79ffadf": "Synchronisation des mots",
+  "71c594e13438765f": "sens des barres",
   "71c5c59d780cc21a": "La transcription vocale a échoué.",
   "71c90c732af1b506": "Contrôles git",
   "71df4cafb61178c6": "Aucun relecteur disponible",
@@ -6197,6 +6219,7 @@
     ]
   ],
   "770878424f70f1ce": "Lire la configuration du fil",
+  "772245fdd12318ab": "barres d’utilisation",
   "7727e51950850a6e": "Les exécutions poursuivent une même conversation. Supprimer le fil supprime aussi cette tâche.",
   "7737084b366844d3": [
     "Fusionner #",
@@ -8231,6 +8254,17 @@
   "9785a8d8bda168a6": "Lister les fils Bottega",
   "97979066245a093e": ["Afficher ", ["count"], " de plus"],
   "97a2c67c2d848980": "Recharger les modifications",
+  "97ae0f5d60afd341": [
+    "Segment ",
+    ["index"],
+    ", ",
+    ["account"],
+    ", ",
+    ["used"],
+    " % utilisé, ",
+    ["timeLeft"],
+    " % de la fenêtre restant"
+  ],
   "97bbd19475dc182c": [
     "Le prompt peut utiliser ",
     ["body"],
@@ -8585,6 +8619,25 @@
   "9bc76e2b0ed0d8cf": "Modèle de site",
   "9bcd8d13791184f6": "Cet ordinateur exécute une ancienne version de Bottega et ne peut pas se connecter pour le moment. Ouvrez Bottega sur cet ordinateur pour le mettre à jour.",
   "9bf7e48e6694d2cf": ["Vérifiez que ", ["host"], " est allumé et en ligne."],
+  "9bf9b364249a5911": [
+    "Segment ",
+    ["index"],
+    ", ",
+    ["account"],
+    ", ",
+    ["used"],
+    " % utilisé, ",
+    ["resetsIn"],
+    ", ",
+    [
+      "credits",
+      "plural",
+      {
+        "one": [["credits"], " crédit de réinitialisation en réserve"],
+        "other": [["credits"], " crédits de réinitialisation en réserve"]
+      }
+    ]
+  ],
   "9c14882e16c9eef8": "Écrivez en Markdown…",
   "9c1ae7fa9c9b2d0d": "Les étapes précédentes ne sont pas affichées.",
   "9c1bd163f5d267d7": "Demande",
@@ -8791,6 +8844,7 @@
   "9f88f92f3dc304d1": "suivi",
   "9f8dd2a1ed8088ef": ["Réordonner ", ["title"]],
   "9fa1f2b28f48c18f": "Désactiver la fusion automatique ?",
+  "9fb5b0ab2b41bf4d": "Remplir les barres de limites de 0 % à 100 % utilisés au lieu de vider le quota restant.",
   "9fb98cdaf4b1fde3": "Chargement de la vidéo",
   "9fbedce24b1cdb36": "Retirez des éléments de contexte du brouillon avant d’en coller d’autres.",
   "9fbfd08266c021d7": "En attente de connexion…",
@@ -10631,6 +10685,7 @@
   ],
   "c37bed0bc91263e4": "Activité en cours indisponible",
   "c37f986818531665": "Modifier le message en attente",
+  "c3a48b9bbe9004ae": "Afficher la consommation",
   "c3abaf3f5a16ed12": "ou par e-mail",
   "c3ae82e703d6e80b": "Rien ne s’exécute en arrière-plan.",
   "c3aeaa45820bf6e8": "Compris",
@@ -11495,6 +11550,7 @@
   "d37284be709c98cf": "Could not install update",
   "d373676784a91203": "fermée",
   "d37430d49c7b81e2": "Assignés",
+  "d3763974939986f2": "pourcentage",
   "d38572763ff761a9": "La visionneuse de l’appareil s’est arrêtée de façon inattendue.",
   "d396f86fed7d14bf": "Compte Bottega",
   "d39f4427827563b3": "Charger plus",
@@ -12211,6 +12267,16 @@
   "de704e778acd2c95": "Utiliser les terminaux",
   "de748d475a22455f": [["count"], " Mo"],
   "de8c535b20542f32": "Oublier",
+  "de9f2cc636afcbcc": [
+    "Segment ",
+    ["index"],
+    ", ",
+    ["account"],
+    ", ",
+    ["used"],
+    " % utilisé, ",
+    ["resetsIn"]
+  ],
   "dea79845757b440c": "Impossible de dissocier l’environnement du relais.",
   "deb41defe99b5896": "Connectez chaque machine qui a ce projet pour modifier ce paramètre.",
   "ded43a280aed9f20": "Ouvrir le fil",
@@ -12595,6 +12661,14 @@
       }
     ]
   ],
+  "e38451cf750023a4": [
+    "Rythme régulier : ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " % utilisé à ce stade"
+  ],
   "e38f5bfa11caa024": "Les agents d’ici pourront alors lancer des fils, leur écrire et les attendre sur chaque machine choisie. Chacune apparaît dans Partage et accès → Appareils connectés sur cette machine, où on peut la retirer.",
   "e395a22746810e5d": "Cette connexion OpenRouter a expiré. Reconnectez-vous.",
   "e3a01750ea5d09a5": ["Saisissez ", ["code"]],
@@ -12661,6 +12735,23 @@
   "e5303c69b96c06dc": "Vérifier les modifications",
   "e53054b98f9108bc": "Chargement du guide…",
   "e530f384a0d19632": "Annuler la dictée",
+  "e5335fa1b7001d1d": [
+    "Segment ",
+    ["index"],
+    ", ",
+    ["account"],
+    ", ",
+    ["used"],
+    " % utilisé, ",
+    [
+      "credits",
+      "plural",
+      {
+        "one": [["credits"], " crédit de réinitialisation en réserve"],
+        "other": [["credits"], " crédits de réinitialisation en réserve"]
+      }
+    ]
+  ],
   "e53efea34895f488": "Mise à jour prête",
   "e5680bbaf9f83c44": "Projet",
   "e56ad0fd25259308": "Serveur",
@@ -12791,6 +12882,13 @@
   "e84f143c5318a37a": ["Plan de travail ", ["name"]],
   "e86433b0366d0b28": "Détails",
   "e86e515f1ecc08b7": "Cette session d’environnement a été révoquée. Appairez cet appareil à nouveau pour rétablir l’accès.",
+  "e888395725d21116": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "% utilisés"
+  ],
   "e893a8622cbc024f": "vue d’ensemble",
   "e89422a28c0fd585": "Le contenu partagé n’est plus dans la boîte de réception.",
   "e899c19bd86a5f78": "Le dossier des fils sans projet n’a pas pu être créé.",
@@ -13779,6 +13877,7 @@
   "fb1c3394deeeedd6": "alias /btw",
   "fb2c2749f06161e4": "Enregistrer dans l’espace de travail",
   "fb2fe827fc0ce688": "Connecté",
+  "fb333d76045b519b": "Cet appareil n’est plus disponible. Rouvrez-le pour continuer.",
   "fb3d7fe2ca54e8d6": [
     [
       "status",

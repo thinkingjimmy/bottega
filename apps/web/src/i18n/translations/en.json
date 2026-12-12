@@ -382,6 +382,7 @@
   "03ce9bea5f88ddbd": "This app cannot confirm it is one of your machines. The pairing code you paste is sent there.",
   "03d3f7ee253e43a3": ["Open ", ["issue"], " on ", ["provider"]],
   "03db396549005c5a": "Camera",
+  "03dcfe3fc4f779c7": [["label"], " · ", ["used"], "% used"],
   "03ddd8ea18309981": "Inbox",
   "03de6915d6392cf4": "Scan",
   "03f05e395eb0ecad": "proactive automatically open subagents agents diff pull request pr right panel agent completion",
@@ -1460,6 +1461,7 @@
     "Could not save pull request routing permissions in the local connection catalog: ",
     ["cause"]
   ],
+  "10751469b037b920": [["label"], ": ", ["used"], "% used, ", ["timeLeft"], "% of the window left"],
   "1076a1951e6b3b7a": "Writing to this tracker needs the source-control write scope.",
   "1076a32182269155": "Keeps edits and untracked files. Deletes ignored files, including .env.",
   "1077226a93f293de": "Add a project to start your first thread.",
@@ -2605,6 +2607,7 @@
   "1ccb63be368ad475": [["environment"], " now has another way to connect."],
   "1cd07ed99a80c170": "Commit and pull request writing",
   "1cd9f4b9279781b9": "Failed to copy MCP URL to the clipboard.",
+  "1ce8ed8a85af072d": [["used"], "% used · ", ["timeLeft"], "% of the window left"],
   "1cf82eac83527dee": "Battery saver",
   "1cfa1cc6462234b8": "Cloud",
   "1cfb37b6d2f91c9e": "Unlinking…",
@@ -2615,6 +2618,7 @@
   "1d1ad81fc523bcc6": "Green / red (deuteranopia)",
   "1d1fb81999dc9b6b": "Show newest comments first",
   "1d276746d73a51bd": "Using reset credit…",
+  "1d28859f957f9a4b": "Used",
   "1d299a360bcea728": ["Click to queue, ", ["modifier"], "-click or ", ["shortcut"], " to steer"],
   "1d33877ef8ea3559": "Retry loading API key",
   "1d45e88138b4a837": "Update ready to download",
@@ -5355,6 +5359,7 @@
   "39adbae8d6cc5a6e": ["in ", ["duration"]],
   "39aebd2218bc4d01": ["Use dark variant, currently ", ["label"]],
   "39b198b273068df8": "Linking…",
+  "39b83a62239554fc": "Reset usage limit bar direction to default",
   "39c1d8fd019489ba": "Lease minutes",
   "39c2d2c7b54388eb": [
     ["description"],
@@ -5701,6 +5706,7 @@
   "3c5be802ccc64b05": "Open GitHub",
   "3c5d56cf95f2d856": "Defaults to the hub's host name",
   "3c61027aa279aa3a": "Repository published",
+  "3c6389b97a0c96f7": "Fill usage limit bars from 0% to 100% used instead of draining the remaining allowance.",
   "3c63a2b469ed60dc": [
     [
       "count",
@@ -6927,6 +6933,7 @@
   "480646ceb98c7163": "Close",
   "48127190ce8060ad": "Tap to toggle, hold to talk",
   "481373fbd4042755": "Only a session that manages access here can answer this.",
+  "4817dcff4ca87b3a": [["elapsed"], "% used by now"],
   "482cd6ac9b45665d": [
     ["range"],
     " · ",
@@ -13788,6 +13795,7 @@
   "8df3d979903384cc": "You signed out of Bottega Connect while pairing.",
   "8df5e79b235d946a": ["Regenerating… (", ["count"], ")"],
   "8df605370a81a1fa": "Skip requests older than",
+  "8df7cab528d61531": "used",
   "8dfc8635a4ea9bc3": "Loading more refs...",
   "8e06c110d8bdbf7b": ["Use ", ["model"]],
   "8e204ff0a93b163a": "Kept out of chat, in a private file this agent's commands can read for 24 hours",
@@ -16424,6 +16432,7 @@
   "aad799ddb3be5d22": "URL copied",
   "aae1e87a3919b642": "It may be short on memory. Force stop kills its processes.",
   "aae4e44328ff5289": "Switches the branch you are working in.",
+  "aaece382549a115a": [["name"], ": ", ["used"], "% used"],
   "aaef714545c093db": "Initializing repository",
   "aaf2510c07249f3b": "The path resolves to a location outside the workspace.",
   "aafd11c2573b140b": "Closed",
@@ -18721,6 +18730,7 @@
   "c3808951215a00c1": "Could not update Bottega Connect",
   "c38a2b82dbc18e94": "Show models",
   "c39d3d15fe08b066": "This run no longer lists it.",
+  "c3a48b9bbe9004ae": "Show usage consumed",
   "c3b322e041dd88da": "Create a token",
   "c3b53d05717c10dd": "Source control",
   "c3b9d0afcb711282": "In-memory process samples retained by the server. The server samples only while diagnostics is open, and this resets when the server restarts.",
@@ -18991,6 +19001,7 @@
     ]
   ],
   "c631ab6e86f950ef": ["Remove themes from “", ["removeDialogCollectionLabel"], "”?"],
+  "c63e9a5eafa16acb": "usage limits bars direction used remaining quota percent",
   "c641e18bae73f231": "90 days",
   "c64204c20545e11c": "Link",
   "c6441dec648218e1": "Every agent in this environment gets it.",
@@ -19789,6 +19800,15 @@
   "cddc988a3dec56bf": "Uses the latest commit of the base branch’s tracked remote branch, even if its name differs. Otherwise uses the same-named branch on origin. Uses your local branch if that remote branch is missing.",
   "cddefc89c74b753c": "Provider updates failed",
   "cdeb60d92a16086a": "Reaches every repository your Atlassian account can. Give it read and write access to repositories and pull requests, plus read:user:bitbucket and read:workspace:bitbucket.",
+  "cdf3d054142d3cdc": [
+    ["label"],
+    ": ",
+    ["used"],
+    "% used, ",
+    ["timeLeft"],
+    "% of the window left, ",
+    ["resetsIn"]
+  ],
   "cdf3e0b86fa4f6c9": ["Hold ", ["shortcut"], " or press twice to quit"],
   "cdf83c4264ef2b11": "Could not parse this file.",
   "cdfd32ad4d328c61": "Fold working and monitoring threads into a Working section. They return to the top of the inbox when they need you.",
@@ -19854,6 +19874,7 @@
   "ce53e96e7b145637": "Your own instructions for cleanup.",
   "ce555c88d3c5346b": "Added",
   "ce581268956c79c1": "Reset composer context to default",
+  "ce5c14971ba74aae": [["label"], ": ", ["used"], "% used"],
   "ce5c81a41b72193a": "New task",
   "ce6972cd8f367f64": ["Could not send ", ["signal"]],
   "ce7915c247eab2ba": "Bottega Connect is on, but other devices cannot reach this environment.",
@@ -21683,6 +21704,7 @@
   "e0b808b15d869b20": "Search matches",
   "e0b83984bb26f730": "Stable",
   "e0ba31a8b02bd1a8": "Turn on",
+  "e0baa87d79ec7ed5": [["label"], ": ", ["used"], "% used, ", ["resetsIn"]],
   "e0bb6906c1845d91": "Configure advanced background activity",
   "e0cbb5c79ac6b295": "Failed to delete worktree",
   "e0d104c2adfd66b8": "Custom",
@@ -24171,6 +24193,7 @@
   "fb0ed973eddc882d": "Edit or press Esc to cancel",
   "fb1c3394deeeedd6": "alias /btw",
   "fb297f2e39e7f83f": "Connected or already available locally on each selected environment.",
+  "fb333d76045b519b": "This device is no longer available. Open it again to continue.",
   "fb3d7fe2ca54e8d6": [
     [
       "status",

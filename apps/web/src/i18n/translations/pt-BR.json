@@ -376,6 +376,7 @@
   "03ce9bea5f88ddbd": "Este app não pode confirmar que esta é uma das suas máquinas. O código de pareamento que você colar será enviado para lá.",
   "03d3f7ee253e43a3": ["Abrir ", ["issue"], " no ", ["provider"]],
   "03db396549005c5a": "Câmera",
+  "03dcfe3fc4f779c7": [["label"], " · ", ["used"], "% usado"],
   "03ddd8ea18309981": "Inbox",
   "03de6915d6392cf4": "Verificar",
   "03f05e395eb0ecad": "proativo abrir automaticamente subagentes agentes diff pull request pr painel direito agente conclusão",
@@ -1469,6 +1470,14 @@
   "10737fd450b56d59": [
     "Não foi possível salvar as permissões de roteamento de pull requests no catálogo de conexões local: ",
     ["cause"]
+  ],
+  "10751469b037b920": [
+    ["label"],
+    ": ",
+    ["used"],
+    "% usado, ",
+    ["timeLeft"],
+    "% da janela restante"
   ],
   "1076a1951e6b3b7a": "Escrever neste rastreador exige a permissão de escrita no controle de versão.",
   "1076a32182269155": "Mantém edições e arquivos não rastreados. Exclui arquivos ignorados, incluindo .env.",
@@ -2626,6 +2635,7 @@
   "1ccb63be368ad475": [["environment"], " agora tem outra forma de conexão."],
   "1cd07ed99a80c170": "Escrita de commits e pull requests",
   "1cd9f4b9279781b9": "Falha ao copiar a URL do MCP para a área de transferência.",
+  "1ce8ed8a85af072d": [["used"], "% usado · ", ["timeLeft"], "% da janela restante"],
   "1cf82eac83527dee": "Economia de bateria",
   "1cfa1cc6462234b8": "Nuvem",
   "1cfb37b6d2f91c9e": "Desvinculando…",
@@ -2636,6 +2646,7 @@
   "1d1ad81fc523bcc6": "Verde / vermelho (deuteranopia)",
   "1d1fb81999dc9b6b": "Mostrar os comentários mais recentes primeiro",
   "1d276746d73a51bd": "Usando crédito de redefinição…",
+  "1d28859f957f9a4b": "Usado",
   "1d299a360bcea728": [
     "Clique para enfileirar, ",
     ["modifier"],
@@ -5407,6 +5418,7 @@
   "39adbae8d6cc5a6e": ["em ", ["duration"]],
   "39aebd2218bc4d01": ["Usar variante escura, atualmente ", ["label"]],
   "39b198b273068df8": "Vinculando…",
+  "39b83a62239554fc": "Redefinir a direção das barras de limite de uso para o padrão",
   "39c1d8fd019489ba": "Minutos de reserva",
   "39c2d2c7b54388eb": [
     ["description"],
@@ -5755,6 +5767,7 @@
   "3c5be802ccc64b05": "Abrir o GitHub",
   "3c5d56cf95f2d856": "Usa o nome do host do hub por padrão",
   "3c61027aa279aa3a": "Repositório publicado",
+  "3c6389b97a0c96f7": "Preencher as barras de limite de 0% a 100% usado em vez de esvaziar a cota restante.",
   "3c63a2b469ed60dc": [
     [
       "count",
@@ -6989,6 +7002,7 @@
   "480646ceb98c7163": "Fechar",
   "48127190ce8060ad": "Toque para alternar, segure para falar",
   "481373fbd4042755": "Só uma sessão que gerencia o acesso aqui pode responder a isto.",
+  "4817dcff4ca87b3a": [["elapsed"], "% usado até agora"],
   "482cd6ac9b45665d": [
     ["range"],
     " · ",
@@ -13970,6 +13984,7 @@
   "8df3d979903384cc": "Você saiu do Bottega Connect durante o pareamento.",
   "8df5e79b235d946a": ["Gerando novamente… (", ["count"], ")"],
   "8df605370a81a1fa": "Ignorar requisições com mais de",
+  "8df7cab528d61531": "usado",
   "8dfc8635a4ea9bc3": "Carregando mais refs...",
   "8e06c110d8bdbf7b": ["Usar ", ["model"]],
   "8e204ff0a93b163a": "Fora do chat, em um arquivo privado que os comandos deste agente podem ler por 24 horas",
@@ -16652,6 +16667,7 @@
   "aad799ddb3be5d22": "URL copiada",
   "aae1e87a3919b642": "Talvez esteja com pouca memória. Forçar parada encerra os processos dele.",
   "aae4e44328ff5289": "Troca o branch em que você está trabalhando.",
+  "aaece382549a115a": [["name"], ": ", ["used"], "% usado"],
   "aaef714545c093db": "Inicializando o repositório",
   "aaf2510c07249f3b": "O caminho leva a um local fora do workspace.",
   "aafd11c2573b140b": "Fechada",
@@ -18983,6 +18999,7 @@
   "c3808951215a00c1": "Não foi possível atualizar o Bottega Connect",
   "c38a2b82dbc18e94": "Mostrar modelos",
   "c39d3d15fe08b066": "Esta execução não o lista mais.",
+  "c3a48b9bbe9004ae": "Mostrar uso consumido",
   "c3b322e041dd88da": "Criar um token",
   "c3b53d05717c10dd": "Controle de versão",
   "c3b9d0afcb711282": "Amostras de processos mantidas em memória pelo servidor. O servidor só coleta amostras enquanto o diagnóstico está aberto, e isso é zerado quando o servidor reinicia.",
@@ -19259,6 +19276,7 @@
     ]
   ],
   "c631ab6e86f950ef": ["Remover temas de “", ["removeDialogCollectionLabel"], "”?"],
+  "c63e9a5eafa16acb": "uso limites barras direção usado restante cota porcentagem",
   "c641e18bae73f231": "90 dias",
   "c64204c20545e11c": "Vínculo",
   "c6441dec648218e1": "Todo agente deste ambiente o recebe.",
@@ -20058,6 +20076,15 @@
   "cddc988a3dec56bf": "Usa o commit mais recente do branch remoto rastreado pelo branch base, mesmo que o nome seja diferente. Caso contrário, usa o branch de mesmo nome no origin. Usa seu branch local se esse branch remoto não existir.",
   "cddefc89c74b753c": "Falha ao atualizar os provedores",
   "cdeb60d92a16086a": "Acessa todos os repositórios que sua conta Atlassian acessa. Dê a ele acesso de leitura e gravação a repositórios e pull requests, além de read:user:bitbucket e read:workspace:bitbucket.",
+  "cdf3d054142d3cdc": [
+    ["label"],
+    ": ",
+    ["used"],
+    "% usado, ",
+    ["timeLeft"],
+    "% da janela restante, ",
+    ["resetsIn"]
+  ],
   "cdf3e0b86fa4f6c9": ["Mantenha ", ["shortcut"], " pressionado ou pressione duas vezes para sair"],
   "cdf83c4264ef2b11": "Não foi possível analisar este arquivo.",
   "cdfd32ad4d328c61": "Recolha tópicos em andamento e monitorados na seção Em andamento. Eles voltam ao topo quando precisarem de você.",
@@ -20123,6 +20150,7 @@
   "ce53e96e7b145637": "Suas próprias instruções para a limpeza.",
   "ce555c88d3c5346b": "Adicionado",
   "ce581268956c79c1": "Redefinir o contexto do editor de mensagens para o padrão",
+  "ce5c14971ba74aae": [["label"], ": ", ["used"], "% usado"],
   "ce5c81a41b72193a": "Nova tarefa",
   "ce6972cd8f367f64": ["Não foi possível enviar ", ["signal"]],
   "ce7915c247eab2ba": "O Bottega Connect está ativado, mas outros dispositivos não conseguem acessar este ambiente.",
@@ -21978,6 +22006,7 @@
   "e0b808b15d869b20": "Resultados da pesquisa",
   "e0b83984bb26f730": "Estável",
   "e0ba31a8b02bd1a8": "Ativar",
+  "e0baa87d79ec7ed5": [["label"], ": ", ["used"], "% usado, ", ["resetsIn"]],
   "e0bb6906c1845d91": "Configurar a atividade em segundo plano avançada",
   "e0cbb5c79ac6b295": "Falha ao excluir o worktree",
   "e0d104c2adfd66b8": "Personalizado",
@@ -24508,6 +24537,7 @@
   "fb0ed973eddc882d": "Edite ou pressione Esc para cancelar",
   "fb1c3394deeeedd6": "atalho /btw",
   "fb297f2e39e7f83f": "Conectado ou já disponível localmente em cada ambiente selecionado.",
+  "fb333d76045b519b": "Este dispositivo não está mais disponível. Abra-o novamente para continuar.",
   "fb3d7fe2ca54e8d6": [
     [
       "status",

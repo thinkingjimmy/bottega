@@ -378,6 +378,7 @@
   "03ce9bea5f88ddbd": "Diese App kann nicht bestätigen, dass es einer deiner Rechner ist. Der eingefügte Kopplungscode wird dorthin gesendet.",
   "03d3f7ee253e43a3": [["issue"], " auf ", ["provider"], " öffnen"],
   "03db396549005c5a": "Kamera",
+  "03dcfe3fc4f779c7": [["label"], " · ", ["used"], " % genutzt"],
   "03ddd8ea18309981": "Inbox",
   "03de6915d6392cf4": "Scannen",
   "03f05e395eb0ecad": "proaktiv automatisch öffnen subagenten agenten diff pull request pr rechter bereich agent abschluss",
@@ -1472,6 +1473,14 @@
   "10737fd450b56d59": [
     "Die Routing-Berechtigungen für Pull Requests konnten nicht im lokalen Verbindungskatalog gespeichert werden: ",
     ["cause"]
+  ],
+  "10751469b037b920": [
+    ["label"],
+    ": ",
+    ["used"],
+    " % verbraucht, ",
+    ["timeLeft"],
+    " % des Zeitfensters übrig"
   ],
   "1076a1951e6b3b7a": "Zum Schreiben in diesen Tracker ist die Schreibberechtigung für die Versionskontrolle nötig.",
   "1076a32182269155": "Behält Bearbeitungen und nicht versionierte Dateien. Löscht ignorierte Dateien, einschließlich .env.",
@@ -2624,6 +2633,7 @@
   "1ccb63be368ad475": [["environment"], " hat jetzt eine weitere Verbindungsmöglichkeit."],
   "1cd07ed99a80c170": "Commit- und Pull-Request-Texte",
   "1cd9f4b9279781b9": "Die MCP-URL konnte nicht in die Zwischenablage kopiert werden.",
+  "1ce8ed8a85af072d": [["used"], " % verbraucht · ", ["timeLeft"], " % des Zeitfensters übrig"],
   "1cf82eac83527dee": "Energiesparen",
   "1cfa1cc6462234b8": "Cloud",
   "1cfb37b6d2f91c9e": "Verknüpfung wird gelöst…",
@@ -2634,6 +2644,7 @@
   "1d1ad81fc523bcc6": "Grün / Rot (Deuteranopie)",
   "1d1fb81999dc9b6b": "Neueste Kommentare zuerst anzeigen",
   "1d276746d73a51bd": "Reset-Guthaben wird verwendet…",
+  "1d28859f957f9a4b": "Verbraucht",
   "1d299a360bcea728": [
     "Klicken zum Einreihen, ",
     ["modifier"],
@@ -5415,6 +5426,7 @@
   "39adbae8d6cc5a6e": ["in ", ["duration"]],
   "39aebd2218bc4d01": ["Dunkle Variante verwenden, aktuell ", ["label"]],
   "39b198b273068df8": "Wird verknüpft…",
+  "39b83a62239554fc": "Richtung der Nutzungslimit-Balken auf Standard zurücksetzen",
   "39c1d8fd019489ba": "Leihminuten",
   "39c2d2c7b54388eb": [
     ["description"],
@@ -5758,6 +5770,7 @@
   "3c5be802ccc64b05": "GitHub öffnen",
   "3c5d56cf95f2d856": "Standardmäßig der Hostname des Hubs",
   "3c61027aa279aa3a": "Repository veröffentlicht",
+  "3c6389b97a0c96f7": "Nutzungsbalken von 0 % bis 100 % Verbrauch füllen, statt die verbleibende Menge zu leeren.",
   "3c63a2b469ed60dc": [
     [
       "count",
@@ -7023,6 +7036,7 @@
   "480646ceb98c7163": "Schließen",
   "48127190ce8060ad": "Tippen zum Umschalten, halten zum Sprechen",
   "481373fbd4042755": "Nur eine Sitzung, die hier den Zugriff verwaltet, kann darauf antworten.",
+  "4817dcff4ca87b3a": [["elapsed"], " % sollten jetzt verbraucht sein"],
   "482cd6ac9b45665d": [
     ["range"],
     " · ",
@@ -13983,6 +13997,7 @@
   "8df3d979903384cc": "Du hast dich während der Kopplung von Bottega Connect abgemeldet.",
   "8df5e79b235d946a": ["Wird neu erzeugt… (", ["count"], ")"],
   "8df605370a81a1fa": "Anfragen überspringen, die älter sind als",
+  "8df7cab528d61531": "verbraucht",
   "8dfc8635a4ea9bc3": "Weitere Refs werden geladen...",
   "8e06c110d8bdbf7b": [["model"], " verwenden"],
   "8e204ff0a93b163a": "Nicht im Chat, sondern in einer privaten Datei, die die Befehle dieses Agenten 24 Stunden lang lesen können",
@@ -16655,6 +16670,7 @@
   "aad799ddb3be5d22": "URL kopiert",
   "aae1e87a3919b642": "Möglicherweise ist der Speicher knapp. „Stopp erzwingen“ beendet seine Prozesse.",
   "aae4e44328ff5289": "Wechselt den Branch, in dem du arbeitest.",
+  "aaece382549a115a": [["name"], ": ", ["used"], " % verbraucht"],
   "aaef714545c093db": "Repository wird initialisiert",
   "aaf2510c07249f3b": "Der Pfad verweist auf einen Ort außerhalb des Arbeitsbereichs.",
   "aafd11c2573b140b": "Geschlossen",
@@ -19015,6 +19031,7 @@
   "c3808951215a00c1": "Bottega Connect konnte nicht aktualisiert werden",
   "c38a2b82dbc18e94": "Modelle anzeigen",
   "c39d3d15fe08b066": "Diese Ausführung führt es nicht mehr auf.",
+  "c3a48b9bbe9004ae": "Verbrauchte Nutzung anzeigen",
   "c3b322e041dd88da": "Token erstellen",
   "c3b53d05717c10dd": "Versionskontrolle",
   "c3b9d0afcb711282": "Vom Server im Speicher gehaltene Prozessmesswerte. Der Server misst nur, solange die Diagnose geöffnet ist, und die Werte werden beim Neustart des Servers zurückgesetzt.",
@@ -19286,6 +19303,7 @@
     ]
   ],
   "c631ab6e86f950ef": ["Designs aus „", ["removeDialogCollectionLabel"], "“ entfernen?"],
+  "c63e9a5eafa16acb": "Nutzung Limits Balken Richtung verbraucht verbleibend Kontingent Prozent",
   "c641e18bae73f231": "90 Tage",
   "c64204c20545e11c": "Verknüpfung",
   "c6441dec648218e1": "Jeder Agent in dieser Umgebung erhält ihn.",
@@ -20113,6 +20131,15 @@
   "cddc988a3dec56bf": "Verwendet den neuesten Commit des verfolgten Remote-Branches des Basis-Branches, auch wenn der Name abweicht. Andernfalls den gleichnamigen Branch auf origin. Fehlt dieser Remote-Branch, wird dein lokaler Branch verwendet.",
   "cddefc89c74b753c": "Anbieter-Updates fehlgeschlagen",
   "cdeb60d92a16086a": "Erreicht jedes Repository, auf das dein Atlassian-Konto zugreifen kann. Gib ihm Lese- und Schreibzugriff auf Repositorys und Pull Requests sowie read:user:bitbucket und read:workspace:bitbucket.",
+  "cdf3d054142d3cdc": [
+    ["label"],
+    ": ",
+    ["used"],
+    " % verbraucht, ",
+    ["timeLeft"],
+    " % des Zeitfensters übrig, ",
+    ["resetsIn"]
+  ],
   "cdf3e0b86fa4f6c9": ["Halte ", ["shortcut"], " gedrückt oder drücke zweimal zum Beenden"],
   "cdf83c4264ef2b11": "Diese Datei konnte nicht geparst werden.",
   "cdfd32ad4d328c61": "Laufende und überwachte Threads in einen Abschnitt „In Arbeit“ einklappen. Sie kehren oben in den Posteingang zurück, sobald sie dich brauchen.",
@@ -20177,6 +20204,7 @@
   "ce53e96e7b145637": "Deine eigenen Anweisungen für die Bereinigung.",
   "ce555c88d3c5346b": "Hinzugefügt",
   "ce581268956c79c1": "Kontext im Eingabefeld auf Standard zurücksetzen",
+  "ce5c14971ba74aae": [["label"], ": ", ["used"], " % verbraucht"],
   "ce5c81a41b72193a": "Neue Aufgabe",
   "ce6972cd8f367f64": [["signal"], " konnte nicht gesendet werden"],
   "ce7915c247eab2ba": "Bottega Connect ist aktiv, aber andere Geräte erreichen diese Umgebung nicht.",
@@ -22037,6 +22065,7 @@
   "e0b808b15d869b20": "Suchtreffer",
   "e0b83984bb26f730": "Stable",
   "e0ba31a8b02bd1a8": "Aktivieren",
+  "e0baa87d79ec7ed5": [["label"], ": ", ["used"], " % verbraucht, ", ["resetsIn"]],
   "e0bb6906c1845d91": "Erweiterte Hintergrundaktivität konfigurieren",
   "e0cbb5c79ac6b295": "Worktree konnte nicht gelöscht werden",
   "e0d104c2adfd66b8": "Benutzerdefiniert",
@@ -24556,6 +24585,7 @@
   "fb0ed973eddc882d": "Zum Abbrechen bearbeiten oder Esc drücken",
   "fb1c3394deeeedd6": "Alias /btw",
   "fb297f2e39e7f83f": "In jeder ausgewählten Umgebung verbunden oder lokal bereits verfügbar.",
+  "fb333d76045b519b": "Dieses Gerät ist nicht mehr verfügbar. Öffne es erneut, um fortzufahren.",
   "fb3d7fe2ca54e8d6": [
     [
       "status",

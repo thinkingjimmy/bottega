@@ -728,6 +728,7 @@
   "0f06b04571a97324": "This run is not in the list",
   "0f07629ec19e8b16": "No project is available on this machine.",
   "0f1e41a02b11074e": "Remove shared API key",
+  "0f31682a17c49180": [["used"], "% used"],
   "0f3a7823d6ec8641": [["provider"], " on ", ["environment"]],
   "0f504cbe523e5f00": "Until it clears",
   "0f76020eb2fe072e": ["Sign in to ", ["provider"]],
@@ -1551,6 +1552,7 @@
   "1eaee247ae41504e": [["host"], "'s tunnel address did not resolve"],
   "1eda8f0046341481": ["Read ", ["path"]],
   "1eeb84dba92f74c0": "Slides",
+  "1eeeba74738311e6": "show usage consumed",
   "1effc18e30eeb787": [
     {
       "i": 1,
@@ -1918,6 +1920,7 @@
   ],
   "24b2406e0c651daa": "merged",
   "24b652dda26e8062": "That credit was already redeemed.",
+  "24c14f913d529100": "used",
   "24c1aec317862a40": ["Occurrence ", ["index"], " of ", ["count"]],
   "24c9086f53cbbcf3": "Issue tracker",
   "24cb27df6ff1c9fc": "Approve",
@@ -2941,6 +2944,7 @@
   "38b9653646d9f760": [["label"], ": ", ["summary"]],
   "38c6c6f018794713": "Downloading the ZIP so its files can be listed.",
   "38d3b175ee996092": "Account usage from Cursor",
+  "38d68ba0b865e92e": ["Segment ", ["index"], ", ", ["account"], ", ", ["used"], "% used"],
   "38d7dab5d4d934bd": "Pair directly",
   "38e12614234123c2": "It may have already started. Your edit is still in the composer.",
   "38eeb45ad3f80152": [
@@ -4522,6 +4526,7 @@
   "58340a699c9ec941": "Side chat",
   "583c6fd9e617f5b5": "Running",
   "58484d70352b3296": "Opening document…",
+  "5850f79d2878dffd": "remaining",
   "58531a05c2977b9e": [
     [
       "count",
@@ -4663,6 +4668,21 @@
   "5b5ed7a7a3fd3c62": "Goal set",
   "5b60debdda719afc": "Not answering right now.",
   "5b7a10450b9b39b8": "No results",
+  "5b846858b8f65524": [
+    {
+      "t": "Text",
+      "i": 1,
+      "c": [
+        {
+          "i": 2,
+          "v": "v"
+        },
+        "%"
+      ]
+    },
+    " ",
+    "used"
+  ],
   "5b87f053a6eade85": "is one of",
   "5b8c82da953a2290": "Voice input stopped when the app moved to the background.",
   "5b9344243abb9763": [
@@ -4854,6 +4874,7 @@
   "60b8d194a07ffea3": "Remove",
   "60ba55c0bc79472b": "pending",
   "60bbf444f2350154": "Failed to cancel clone",
+  "60c30249e2f08911": "quota",
   "60c9501df6c4b923": "Schedule a task",
   "60cda93de4503e9b": "Hint: Try again. If the problem continues, copy the trace ID.",
   "60dfc98f29650e37": "File",
@@ -5824,6 +5845,7 @@
   ],
   "71ad2e0105adec60": "Could not display file preview.",
   "71c234bec79ffadf": "Word timing",
+  "71c594e13438765f": "bar direction",
   "71c5c59d780cc21a": "Voice transcription failed.",
   "71c90c732af1b506": "Git controls",
   "71df4cafb61178c6": "No reviewers available",
@@ -6105,6 +6127,7 @@
     ]
   ],
   "770878424f70f1ce": "Read thread configuration",
+  "772245fdd12318ab": "usage bars",
   "7727e51950850a6e": "Runs continue one conversation. Deleting it also deletes this task.",
   "7737084b366844d3": [
     "Merge #",
@@ -8110,6 +8133,17 @@
   "9785a8d8bda168a6": "List Bottega threads",
   "97979066245a093e": ["Show ", ["count"], " more"],
   "97a2c67c2d848980": "Reload changes",
+  "97ae0f5d60afd341": [
+    "Segment ",
+    ["index"],
+    ", ",
+    ["account"],
+    ", ",
+    ["used"],
+    "% used, ",
+    ["timeLeft"],
+    "% of the window left"
+  ],
   "97bbd19475dc182c": [
     "The prompt can use ",
     ["body"],
@@ -8464,6 +8498,25 @@
   "9bc76e2b0ed0d8cf": "Site template",
   "9bcd8d13791184f6": "This computer is running an older version of Bottega and can’t connect right now. Open Bottega on that computer to update.",
   "9bf7e48e6694d2cf": ["Make sure ", ["host"], " is awake and online."],
+  "9bf9b364249a5911": [
+    "Segment ",
+    ["index"],
+    ", ",
+    ["account"],
+    ", ",
+    ["used"],
+    "% used, ",
+    ["resetsIn"],
+    ", ",
+    [
+      "credits",
+      "plural",
+      {
+        "one": [["credits"], " reset credit banked"],
+        "other": [["credits"], " reset credits banked"]
+      }
+    ]
+  ],
   "9c14882e16c9eef8": "Write in Markdown…",
   "9c1ae7fa9c9b2d0d": "Earlier steps are not shown.",
   "9c1bd163f5d267d7": "Request",
@@ -8670,6 +8723,7 @@
   "9f88f92f3dc304d1": "watching",
   "9f8dd2a1ed8088ef": ["Reorder ", ["title"]],
   "9fa1f2b28f48c18f": "Disable auto-merge?",
+  "9fb5b0ab2b41bf4d": "Fill usage limit bars from 0% to 100% used instead of draining the remaining allowance.",
   "9fb98cdaf4b1fde3": "Loading video",
   "9fbedce24b1cdb36": "Remove some context items from the draft before pasting more.",
   "9fbfd08266c021d7": "Waiting for connection…",
@@ -10463,6 +10517,7 @@
   "c378c8beacc25fb8": ["Could not configure environment relay access: ", ["detail"]],
   "c37bed0bc91263e4": "Ongoing activity unavailable",
   "c37f986818531665": "Edit pending message",
+  "c3a48b9bbe9004ae": "Show usage consumed",
   "c3abaf3f5a16ed12": "or email",
   "c3ae82e703d6e80b": "Nothing running in the background.",
   "c3aeaa45820bf6e8": "Got it",
@@ -11328,6 +11383,7 @@
   "d37284be709c98cf": "Could not install update",
   "d373676784a91203": "closed",
   "d37430d49c7b81e2": "Assignees",
+  "d3763974939986f2": "percent",
   "d38572763ff761a9": "Device viewer stopped unexpectedly.",
   "d396f86fed7d14bf": "Bottega Account",
   "d39f4427827563b3": "Load more",
@@ -12021,6 +12077,16 @@
   "de704e778acd2c95": "Use terminals",
   "de748d475a22455f": [["count"], " MB"],
   "de8c535b20542f32": "Forget",
+  "de9f2cc636afcbcc": [
+    "Segment ",
+    ["index"],
+    ", ",
+    ["account"],
+    ", ",
+    ["used"],
+    "% used, ",
+    ["resetsIn"]
+  ],
   "dea79845757b440c": "Could not unlink relay environment.",
   "deb41defe99b5896": "Connect every machine with this project to change this.",
   "ded43a280aed9f20": "Open thread",
@@ -12402,6 +12468,14 @@
       }
     ]
   ],
+  "e38451cf750023a4": [
+    "Even pace: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "% used by now"
+  ],
   "e38f5bfa11caa024": "Agents here can then launch, message and wait on threads on each machine you pick. Each appears under Connected devices in that machine's Sharing & access, where it can be removed.",
   "e395a22746810e5d": "This OpenRouter sign-in expired. Sign in again.",
   "e3a01750ea5d09a5": ["Enter ", ["code"]],
@@ -12453,6 +12527,23 @@
   "e5303c69b96c06dc": "Review changes",
   "e53054b98f9108bc": "Loading guide…",
   "e530f384a0d19632": "Cancel dictation",
+  "e5335fa1b7001d1d": [
+    "Segment ",
+    ["index"],
+    ", ",
+    ["account"],
+    ", ",
+    ["used"],
+    "% used, ",
+    [
+      "credits",
+      "plural",
+      {
+        "one": [["credits"], " reset credit banked"],
+        "other": [["credits"], " reset credits banked"]
+      }
+    ]
+  ],
   "e53efea34895f488": "Update ready",
   "e5680bbaf9f83c44": "Project",
   "e56ad0fd25259308": "Server",
@@ -12579,6 +12670,13 @@
   "e84f143c5318a37a": ["Artboard ", ["name"]],
   "e86433b0366d0b28": "Details",
   "e86e515f1ecc08b7": "This environment session was revoked. Pair this device again to restore access.",
+  "e888395725d21116": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "% used"
+  ],
   "e893a8622cbc024f": "overview",
   "e89422a28c0fd585": "The shared content is no longer in the inbox.",
   "e899c19bd86a5f78": "The folder for threads without a project could not be created.",
@@ -13545,6 +13643,7 @@
   "fb1c3394deeeedd6": "alias /btw",
   "fb2c2749f06161e4": "Save to workspace",
   "fb2fe827fc0ce688": "Signed in",
+  "fb333d76045b519b": "This device is no longer available. Open it again to continue.",
   "fb3d7fe2ca54e8d6": [
     [
       "status",
