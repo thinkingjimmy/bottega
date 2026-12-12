@@ -6,6 +6,7 @@
  */
 // bottega: Apply the product feature policy at this entry point.
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
+import { buildCustomFrontendPaletteItem } from "~/bottega/customFrontendPalette";
 import { developerAppSettingsPaths } from "~/bottega/directory/settings/paths";
 import { USAGE_SETTINGS_PATH } from "~/bottega/usage/settings";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
@@ -354,13 +355,6 @@ function openIntentView(
 }
 
 const NEW_THREAD_NO_PROJECT_VALUE = "new-thread-in:no-project";
-
-// A sync IPC read, so it runs once: switching frontends always reloads the window.
-let runningCustomFrontend: boolean | undefined;
-function isRunningCustomFrontend(): boolean {
-  runningCustomFrontend ??= window.desktopBridge?.isCustomFrontend?.() === true;
-  return runningCustomFrontend;
-}
 
 export function CommandPalette({ children }: { children: ReactNode }) {
   useCommandPaletteMount();
@@ -1591,48 +1585,19 @@ function OpenCommandPaletteDialog(props: {
     });
   }
 
-  const desktopBridge = window.desktopBridge;
-  // bottega: Hide the custom frontend command palette entry until approved by the product owner.
-  if (
-    !isHidden("custom-desktop-frontend-palette") &&
-    !isHidden("custom-desktop-frontend") &&
-    desktopBridge?.chooseCustomFrontend &&
-    desktopBridge.restoreBundledFrontend
-  ) {
-    const { chooseCustomFrontend, restoreBundledFrontend } = desktopBridge;
-    actionItems.push({
-      kind: "submenu",
-      value: "action:custom-frontend",
-      searchTerms: ["custom frontend", "development server", "build folder", "fork", "bundled"],
-      title: gt`Custom frontend`,
-      icon: <AppWindowIcon className={ITEM_ICON_CLASS} />,
-      addonIcon: <AppWindowIcon className={ADDON_ICON_CLASS} />,
-      groups: [
-        {
-          value: "custom-frontend",
-          label: gt`Custom frontend`,
-          items: [
-            {
-              kind: "action",
-              value: "action:use-custom-frontend",
-              searchTerms: ["configure", "use", "choose", "development server", "build folder"],
-              title: gt`Configure…`,
-              icon: <AppWindowIcon className={ITEM_ICON_CLASS} />,
-              run: () => chooseCustomFrontend(),
-            },
-            {
-              kind: "action",
-              value: "action:restore-bundled-frontend",
-              searchTerms: ["restore", "bundled", "default", "reset"],
-              title: gt`Restore bundled frontend`,
-              disabled: !isRunningCustomFrontend(),
-              icon: <RotateCcwIcon className={ITEM_ICON_CLASS} />,
-              run: () => restoreBundledFrontend(),
-            },
-          ],
-        },
-      ],
+  // bottega: Gate custom frontend command palette actions behind the desktop Labs switch while preserving recovery.
+  if (!isHidden("custom-desktop-frontend-palette") && !isHidden("custom-desktop-frontend")) {
+    const customFrontendItem = buildCustomFrontendPaletteItem({
+      desktopBridge: window.desktopBridge,
+      labsEnabled: clientSettings.customDesktopFrontendEnabled,
+      appWindowIcon: <AppWindowIcon className={ITEM_ICON_CLASS} />,
+      appWindowAddonIcon: <AppWindowIcon className={ADDON_ICON_CLASS} />,
+      restoreIcon: <RotateCcwIcon className={ITEM_ICON_CLASS} />,
+      resolve: messages,
     });
+    if (customFrontendItem !== null) {
+      actionItems.push(customFrontendItem);
+    }
   }
 
   if (activeThreadKey !== null && supportsThreadFind) {

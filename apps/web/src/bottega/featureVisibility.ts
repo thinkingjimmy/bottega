@@ -5,6 +5,8 @@
  * [PROTOCOL]: Update this header when making changes.
  */
 
+import type { ServerSettings } from "@t3tools/contracts";
+import { isAgentMcpServerOff } from "@t3tools/shared/agentTools";
 import { isHidden } from "@t3tools/shared/bottegaFeatures";
 import { redirect } from "@tanstack/react-router";
 import { developerAppSettingsPaths } from "./directory/settings/paths";
@@ -64,6 +66,30 @@ export function isVisibleSettingsPath(path: string): boolean {
 
 export function isVisibleSettingsItem(item: { readonly id: string; readonly to: string }): boolean {
   return isVisibleSettingsPath(item.to) && !isHidden(SETTINGS_ITEMS[item.id] ?? "");
+}
+
+/** Exposes Settings -> Tools when an environment runs the MCP gateway or has a turned-off agent MCP server to restore. */
+export function hasVisibleToolsEnvironment(
+  environments: ReadonlyArray<{
+    readonly serverConfig: {
+      readonly settings: Pick<
+        ServerSettings,
+        "mcpGatewayEnabled" | "disabledAgentMcpServers" | "mcpServers" | "projectSettingsOverrides"
+      >;
+    } | null;
+  }>,
+): boolean {
+  if (isHidden("mcp-gateway")) return false;
+  const canManageDisabledAgentMcp = !isHidden("mcp-sign-in-disable-server");
+  return environments.some((environment) => {
+    const settings = environment.serverConfig?.settings;
+    if (!settings) return false;
+    return (
+      settings.mcpGatewayEnabled === true ||
+      (canManageDisabledAgentMcp &&
+        settings.disabledAgentMcpServers.some((name) => isAgentMcpServerOff(settings, name)))
+    );
+  });
 }
 
 export function isVisiblePanel(kind: string): boolean {

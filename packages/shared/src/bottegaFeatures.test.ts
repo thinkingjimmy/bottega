@@ -27,12 +27,7 @@ const FEATURES_THE_FORK_HIDES = [
   "mobile-source-control-legacy-rows",
   "connect-host-requests",
   "connect-direct-pairing",
-  "custom-desktop-frontend-palette",
-  "mobile-prompt-suggestion-space",
-  "mcp-sign-in-disable-server",
-  "scheduled-task-gate-scripts",
-  "pr-header-approve",
-  "background-compaction",
+  "linked-environments",
 ];
 
 it("reports every feature the fork hides as hidden", () => {
@@ -55,6 +50,12 @@ it("keeps a feature outside the hidden list visible", () => {
     "thread-groups",
     "thread-popout-windows",
     "custom-desktop-frontend",
+    "custom-desktop-frontend-palette",
+    "mobile-prompt-suggestion-space",
+    "mcp-sign-in-disable-server",
+    "scheduled-task-gate-scripts",
+    "pr-header-approve",
+    "background-compaction",
   ]) {
     expect(isHidden(feature), feature).toBe(false);
   }

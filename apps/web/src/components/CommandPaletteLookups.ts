@@ -53,6 +53,8 @@ export function useProjectLookups() {
 }
 
 export const selectCommandPaletteClientSettings = (settings: ClientSettings) => ({
+  // bottega: Gate custom frontend command palette actions behind the desktop Labs switch.
+  customDesktopFrontendEnabled: settings.customDesktopFrontendEnabled,
   sidebarProjectGroupingMode: settings.sidebarProjectGroupingMode,
   sidebarProjectGroupingOverrides: settings.sidebarProjectGroupingOverrides,
   sidebarProjectSortOrder: settings.sidebarProjectSortOrder,

@@ -1933,7 +1933,6 @@
   "14cd6f85bcc8f391": "Godziny",
   "14d579e8d08575cc": "Przesyłanie wiadomości",
   "14d74220c6daf9d9": "lub",
-  "14e0ddfa276889b0": "Show Use Custom Frontend in the View menu to load a local build folder or dev server.",
   "14e47f82040ceff1": "Clipboard API jest niedostępne podczas kopiowania polecenia.",
   "14ea8ab4aea36766": [
     [
@@ -11292,6 +11291,7 @@
     ]
   ],
   "6c49a7f003b216bf": "Nie znaleziono nieudanych sprawdzeń do ponownego uruchomienia",
+  "6c506a5509185979": "Show custom frontend options in the View menu and command palette to load a local build folder or dev server.",
   "6c5c588a808764c5": "Host go odrzucił. Sprawdź, czy masz dostęp do zapisu i czy scalenie już nie nastąpiło.",
   "6c5ec6606b79d0c1": ["Reload ", ["name"], " to try again."],
   "6c6205b3a994634c": "Umieść urządzenie nad czatem",

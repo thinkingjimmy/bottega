@@ -1849,7 +1849,6 @@
   "14cd6f85bcc8f391": "Horas",
   "14d579e8d08575cc": "Enviando a mensagem",
   "14d74220c6daf9d9": "ou",
-  "14e0ddfa276889b0": "Mostra Usar interface personalizada no menu Exibir para carregar uma pasta de build local ou um servidor de desenvolvimento.",
   "14e47f82040ceff1": "A API da área de transferência não está disponível ao copiar o comando.",
   "14ea8ab4aea36766": [
     [
@@ -10664,6 +10663,7 @@
     ]
   ],
   "6c49a7f003b216bf": "Nenhuma verificação com falha para executar novamente",
+  "6c506a5509185979": "Mostra as opções de frontend personalizado no menu Exibir e na paleta de comandos para carregar uma pasta de build local ou um servidor de desenvolvimento.",
   "6c5c588a808764c5": "O host recusou. Verifique se você tem acesso de gravação e se o merge ainda não aconteceu.",
   "6c5ec6606b79d0c1": ["Recarregue ", ["name"], " para tentar de novo."],
   "6c6205b3a994634c": "Flutuar o dispositivo sobre o chat",
