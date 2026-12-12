@@ -2,6 +2,20 @@
 
 Ce fichier consigne les jalons du produit, pas les itérations internes d’implémentation.
 
+## 2026-12-12 — v0.1.9
+
+- Sur ordinateur, ouvrez Espace dans Applications pour rechercher des tables Base et des créations Open Artifact dans tous vos projets, puis filtrez les résultats par projet, par type ou par date de dernière ouverture.
+  ![Dans Espace, les tuiles de création apparaissent au-dessus de la galerie et le menu « Trier et filtrer » est ouvert.](/changelog/v0.1.9/space.png)
+- Dans Espace, choisissez une tuile pour créer une table, un document ou une présentation vierge.
+- Le menu ⋯ d’Espace permet de renommer une table ou une création et de l’ajouter à la barre latérale.
+- Si la discussion liée à une création est close, choisissez « Demander à l’agent » dans Espace pour la rouvrir ou en commencer une autre à côté de la création.
+- Sur ordinateur et sur mobile, ouvrez le panneau d’une discussion pour accéder directement à ses créations, à ses tables Base, à ses sous-agents et aux appareils en cours d’exécution.
+- Sur ordinateur, les raccourcis en haut du menu d’une discussion permettent de l’épingler, de la marquer comme non lue ou de la clore.
+- Demandez à votre agent d’importer le fichier ZIP source d’un projet Motion depuis votre ordinateur, puis modifiez l’animation sur la ligne de temps.
+- Sur ordinateur et dans le navigateur mobile, le bouton des brouillons mis de côté disparaît dès que vous tapez pour laisser toute la largeur au texte.
+- Quand vous rouvrez l’application mobile, Bottega Connect se reconnecte plus vite à vos ordinateurs.
+- Les aperçus à distance des créations Open Artifact et des sites locaux se rétablissent automatiquement à l’expiration d’une session.
+
 ## 2026-12-10 — v0.1.8
 
 - Dans une table Base, sélectionnez le résumé d’une colonne pour voir la date la plus ancienne, l’option la plus fréquente ou le pourcentage de cases cochées.

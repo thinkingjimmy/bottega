@@ -2,6 +2,20 @@
 
 Este archivo registra hitos del producto, no iteraciones internas de implementación.
 
+## 2026-12-12 — v0.1.9
+
+- En el ordenador, abre Espacio desde Aplicaciones para buscar tablas de Base y creaciones de Open Artifact en todos tus proyectos y filtrar los resultados por proyecto, tipo o fecha de la última apertura.
+  ![Espacio muestra las opciones para crear contenido sobre la galería, con el menú «Ordenar y filtrar» abierto.](/changelog/v0.1.9/space.png)
+- En Espacio, elige una tarjeta para crear una tabla, un documento o una presentación en blanco.
+- En Espacio, abre el menú ⋯ de una tabla o creación para cambiarle el nombre o añadirla a la barra lateral.
+- Si la conversación de una creación ya ha terminado, elige «Preguntar al agente» en Espacio para reabrirla o empezar otra junto a la creación.
+- En el ordenador y en el móvil, abre el panel de una conversación para acceder directamente a sus creaciones, tablas de Base, subagentes y dispositivos en ejecución.
+- En el ordenador, los accesos directos de la parte superior del menú de una conversación permiten fijarla, marcarla como no leída o darla por resuelta.
+- Pide a tu agente que importe desde el ordenador el ZIP con los archivos fuente de un proyecto de Motion y sigue editando la animación en la línea de tiempo.
+- En el ordenador y en el navegador del móvil, el botón de mensajes guardados se oculta al escribir y deja todo el ancho del cuadro para el borrador.
+- Al volver a abrir la aplicación móvil, Bottega Connect tarda menos en reconectarse a tus ordenadores.
+- Las vistas previas remotas de Open Artifact y de los sitios web locales se recuperan automáticamente cuando caduca la sesión.
+
 ## 2026-12-10 — v0.1.8
 
 - En una tabla de Base, selecciona el resumen de una columna para ver la fecha más antigua, la opción más frecuente o el porcentaje de casillas marcadas.

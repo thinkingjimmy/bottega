@@ -4,6 +4,20 @@
 
 This file records product milestones, not internal implementation iterations. Dates describe when each capability reached its first coherent product form.
 
+## 2026-12-12 — v0.1.9
+
+- On desktop, open Space from Apps to search Base tables and Open Artifacts across projects, then filter by project, type, or when you last opened them.
+  ![Space shows tiles for creating new work above the gallery, with the Sort & filter menu open.](/changelog/v0.1.9/space.png)
+- In Space, choose a tile to start with a blank table, document, or slide deck.
+- In Space, open a table or artifact’s ⋯ menu to rename it or add it to the sidebar.
+- When an artifact’s conversation has ended, choose Ask Agent in Space to reopen that chat or start a new one beside the artifact.
+- On desktop and mobile, open a conversation’s panel to go straight to its artifacts, Base tables, subagents, and running devices.
+- At the top of a conversation’s menu on desktop, you can now pin it, mark it as unread, or settle it.
+- Ask your agent to import a Motion source ZIP from your computer, then edit the animation on the timeline.
+- On desktop and mobile web, the stash button moves out of the way as you type so your draft can use the full width of the composer.
+- Bottega Connect reconnects to your computers faster when you reopen the mobile app.
+- Remote previews of Open Artifacts and local websites no longer stall for several minutes when a session expires.
+
 ## 2026-12-10 — v0.1.8
 
 - In a Base table, select a column summary to see the earliest date, the most common option, or the percentage of checked boxes.
